@@ -33,6 +33,9 @@
 - **EARS + RFC 2119 표기법**: `WHEN [조건] THE SYSTEM SHALL/MUST/SHOULD/MAY [동작]`
   - EARS로 조건-동작 구조화 (WHEN, WHILE, WHERE 등)
   - RFC 2119로 강제 수준 명시 (MUST/SHOULD/MAY)
+- **영어 사고 (English Thinking)**: LLM은 모든 추론을 영어로 수행
+  - Constitution 제5조로 강제 (THINK_001, THINK_002)
+  - 영어로 생각, 한국어로 출력
 - **toon 토큰 최적화**: JSON → toon 압축으로 30~50% 토큰 절감
   - 질문은 toon 형식으로 압축 전송
   - 답변은 JSON으로 수신 (기존 파서 호환)

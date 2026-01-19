@@ -132,6 +132,17 @@ id = "QUAL_001"
 rule = "순환 복잡도 10을 초과하지 않는다"
 severity = "high"
 
+# 제5조: 사고 언어 (AI Thinking)
+[[article_5.rules]]
+id = "THINK_001"
+rule = "LLM은 모든 사고(Thinking) 과정을 영어로 수행해야 한다"
+severity = "critical"
+
+[[article_5.rules]]
+id = "THINK_002"
+rule = "코드 생성, 설계, 분석 등 모든 추론은 영어로 생각하고 한국어로 출력한다"
+severity = "critical"
+
 # 위반 시 처리
 [enforcement]
 critical = { action = "block", message = "CRITICAL 위반 - 진행 불가" }
