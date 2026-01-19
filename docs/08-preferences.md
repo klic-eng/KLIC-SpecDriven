@@ -44,7 +44,7 @@ coverage_target = 85
 
 [git]
 commit_style = "conventional"
-commit_language = "en"
+commit_language = "ko"
 
 principles = [
   "모든 함수는 단일 책임 원칙을 따른다",
