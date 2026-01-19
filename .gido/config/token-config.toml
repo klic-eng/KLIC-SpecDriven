@@ -1,14 +1,22 @@
 # Token Optimization Configuration
 
+# TOON (Token-Oriented Object Notation) 설정
+# 공식 라이브러리: https://github.com/toon-format/toon
+
 [token_optimization]
 enabled = true
-compression_format = "toon"
+format = "toon"
 min_size_threshold = 500  # 500토큰 이상만 압축
 
+[implementation]
+language = "rust"
+library = "toon_format"
+version = "latest"
+
 [compression_rules]
-abbreviate_keys = true
-remove_whitespace = true
-compress_booleans = true
+use_tables = true        # 배열 → 테이블 형식
+use_indentation = true    # YAML 스타일 들여쓰기
+compact_booleans = true  # true→1, false→0
 
 [reporting]
 show_savings = true
