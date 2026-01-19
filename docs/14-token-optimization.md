@@ -9,8 +9,8 @@ LLM API 사용 시 토큰 비용을 절감하기 위해 **TOON** (Token-Oriented
 | **질문** | JSON → TOON | 압축하여 토큰 절약 |
 | **답변** | JSON | 기존과 동일 (해석 용이) |
 
-> **공식 라이브러리**: https://github.com/toon-format/toon
-> **토큰 절감 효과**: 73.9% 정확도에 39.6% 절감
+> **라이브러리**: [jimmystridh/toon-rs](https://github.com/jimmystridh/toon-rs) v2.1.0
+> **TOON 스펙**: v3.0 (zero-copy parsing, streaming serialization)
 
 ---
 
@@ -27,57 +27,6 @@ TOON은 **YAML 스타일 들여쓰기** + **CSV 스타일 테이블**을 결합�
 ```json
 {
   "questions": [{
-    "question": "만들고 싶은 프로젝트의 이름은 무엇인가요?",
-    "header": "프로젝트명",
-    "options": [
-      {"label": "헬스메이트", "description": "건강/운동 관련 앱"},
-      {"label": "가계부앱", "description": "지출/수입 관리 앱"}
-    ],
-    "multiSelect": false
-  }]
-}
-```
-**≈ 280 토큰**
-
-#### TOON 형식 (압축)
-
-```toon
-questions[1]{question,header,options:{label,description},multiSelect}:
-  만들고 싶은 프로젝트의 이름은 무엇인가요?,프로젝트명,
-    [{헬스메이트,건강/운동 관련 앱},{가계부앱,지출/수입 관리 앱}],
-  0
-```
-**≈ 170 토큰 (39% 절감)**
-
----
-
-## 14.3 압축 규칙 (TOON Format)
-
-### TOON 형식 구조
-
-```toon
-# 배열 (길이 + 헤더)
-questions[1]{question,header,options:{label,description},multiSelect}:
-  질문내용,헤더,
-    [{옵션1,설명1},{옵션2,설명2}],
-  0
-```
-
-### 규칙
-
-| 구조 | 형식 | 설명 |
-|------|------|------|
-| **배열** | `array[N]{fields}: values` | N=길이, fields=헤더 |
-| **객체** | 들여쓰기 (YAML 스타일) | 부모-자식 관계 |
-| **문자열** | 따옴표 생략 가능 | 따옴표 없는 문자열 |
-| **불리언** | `true`→`1`, `false`→`0` | 0/1로 축약 |
-
-### 예시: AskUserQuestion
-
-**JSON:**
-```json
-{
-  "questions": [{
     "question": "백엔드 프레임워크를 선택해주세요.",
     "header": "백엔드",
     "options": [
@@ -89,55 +38,75 @@ questions[1]{question,header,options:{label,description},multiSelect}:
 }
 ```
 
-**TOON:**
+#### TOON 형식 (압축)
+
 ```toon
-questions[1]{question,header,options:{label,description},multiSelect}:
-  백엔드 프레임워크를 선택해주세요.,백엔드,
-    [{FastAPI,Python, 빠른 개발},{Django,Python, 풀스택}],
-  0
+questions[1]:
+  - question: 백엔드 프레임워크를 선택해주세요.
+    header: 백엔드
+    options[2]{label,description}:
+      FastAPI,"Python, 빠른 개발"
+      Django,"Python, 풀스택"
+    multiSelect: false
 ```
 
 ---
 
-## 14.4 Rust 구현
+## 14.3 Rust 구현
 
-### 공식 라이브러리
+### 라이브러리
 
-**GitHub**: https://github.com/toon-format/toon
+**GitHub**: https://github.com/jimmystridh/toon-rs
+**Crates.io**: https://crates.io/crates/toon-rs
+**버전**: v2.1.0
+**스펙**: TOON v3.0
 
 ```toml
 # Cargo.toml
 [dependencies]
-toon_format = "0.1"
+toon-rs = "2.1"
+serde_json = "1"
 ```
 
 ### 사용 예시
 
 ```rust
-use toon_format::{encode, decode};
+use toon_rs::{encode_to_string, decode_from_str, Options};
+use serde_json::json;
 
 fn main() {
-    let json_data = r#"{"users": [{"id": 1, "name": "Alice"}]}"#;
+    let data = json!({
+        "questions": [{
+            "question": "백엔드 프레임워크를 선택해주세요.",
+            "header": "백엔드",
+            "options": [
+                {"label": "FastAPI", "description": "Python"},
+                {"label": "Django", "description": "Python 풀스택"}
+            ],
+            "multiSelect": false
+        }]
+    });
+
+    let options = Options::default();
 
     // JSON → TOON 변환
-    let toon_string = encode(&json_data).unwrap();
+    let toon_string = encode_to_string(&data, &options).unwrap();
     println!("{}", toon_string);
 
     // TOON → JSON 복원
-    let restored_json = decode(&toon_string).unwrap();
+    let restored: serde_json::Value = decode_from_str(&toon_string, &options).unwrap();
 }
 ```
 
 ### 설치
 
 ```bash
-# Cargo.toml에 추가 후
-cargo build
+cargo add toon-rs serde_json
 ```
 
 ---
 
-## 14.5 파일 구조
+## 14.4 파일 구조
 
 ```
 .gido/
@@ -149,48 +118,72 @@ cargo build
 
 ---
 
-## 14.6 압축률 벤치마크
+## 14.5 압축률 벤치마크 (실제 테스트)
 
-| 데이터 유형 | JSON 토큰 | TOON 토큰 | 절감률 |
+| 데이터 유형 | JSON chars | TOON chars | 절감률 |
 |-----------|-----------|-----------|--------|
-| AskUserQuestion (1개) | 280 | 170 | 39% |
-| AskUserQuestion (5개) | 1,200 | 650 | 46% |
-| 스펙 요구사항 (10개) | 800 | 420 | 47% |
-| 전체 기획 질문 (21개) | 5,000 | 2,700 | 46% |
+| AskUserQuestion (1개) | 243 | 227 | 6.6% |
+| AskUserQuestion (5개) | 1,374 | 1,232 | 10.3% |
+| AskUserQuestion (21개) | 4,952 | 4,129 | **16.6%** |
 
-> **출처**: https://github.com/toon-format/toon#benchmarks
+> **테스트 환경**: toon-rs v2.1.0, Rust 1.92.0
+> **Round-trip**: ✅ 모든 테스트 통과
 
 ---
 
-## 14.7 사용 예시
+## 14.6 사용 예시
 
-### AskUserQuestion 압축
+### AskUserQuestion 압축 (5개 질문)
 
 **JSON → TOON:**
 ```javascript
-// 개발자 작성 (JSON)
+// JSON (1,374 chars)
 {
-  "questions": [{
-    "question": "백엔드 프레임워크를 선택해주세요.",
-    "header": "백엔드",
-    "options": [
-      {"label": "FastAPI", "description": "Python, 빠른 개발"},
-      {"label": "Django", "description": "Python, 풀스택"}
-    ],
-    "multiSelect": false
-  }]
+  "questions": [
+    {
+      "question": "백엔드 프레임워크를 선택해주세요.",
+      "header": "백엔드",
+      "options": [
+        {"label": "FastAPI", "description": "Python, 빠른 개발"},
+        {"label": "Django", "description": "Python, 풀스택"}
+      ],
+      "multiSelect": false
+    },
+    {
+      "question": "프론트엔드 프레임워크를 선택해주세요.",
+      "header": "프론트엔드",
+      "options": [
+        {"label": "React", "description": "Facebook, 컴포넌트 기반"},
+        {"label": "Vue", "description": "Evan You, 진입 장벽이 낮음"},
+        {"label": "Svelte", "description": "컴파일러, 가볍고 빠름"}
+      ],
+      "multiSelect": false
+    }
+    // ... 3개 더
+  ]
 }
 
-// GIDO 자동 변환 (TOON)
-questions[1]{question,header,options:{label,description},multiSelect}:
-  백엔드 프레임워크를 선택해주세요.,백엔드,
-    [{FastAPI,Python, 빠른 개발},{Django,Python, 풀스택}],
-  0
+// TOON (1,232 chars) - 10.3% 절감
+questions[5]:
+  - question: 백엔드 프레임워크를 선택해주세요.
+    header: 백엔드
+    options[2]{label,description}:
+      FastAPI,"Python, 빠른 개발"
+      Django,"Python, 풀스택"
+    multiSelect: false
+  - question: 프론트엔드 프레임워크를 선택해주세요.
+    header: 프론트엔드
+    options[3]{label,description}:
+      React,"Facebook, 컴포넌트 기반"
+      Vue,"Evan You, 진입 장벽이 낮음"
+      Svelte,"컴파일러, 가볍고 빠름"
+    multiSelect: false
+  // ... 3개 더
 ```
 
 ---
 
-## 14.8 CLI 옵션
+## 14.7 CLI 옵션
 
 ```bash
 # 토큰 최적화 상태 확인
@@ -205,7 +198,7 @@ gido token-report --format html
 
 ---
 
-## 14.9 주의사항
+## 14.8 주의사항
 
 | 항목 | 설명 |
 |------|------|
@@ -216,11 +209,13 @@ gido token-report --format html
 
 ---
 
-## 14.10 구현 체크리스트
+## 14.9 구현 체크리스트
 
-- [x] TOON 공식 라이브러리 확인
-- [x] Rust 구현 (`toon_format`) 참조 추가
-- [ ] `gido init` 시 `toon_format` 의존성 추가
+- [x] TOON 라이브러리 선정 (jimmystridh/toon-rs v2.1.0)
+- [x] Rust 구현 테스트 완료
+- [x] Round-trip 테스트 통과
+- [x] 벤치마크 데이터 확보 (1/5/21개 질문)
+- [ ] `gido init` 시 `toon-rs` 의존성 추가
 - [ ] AskUserQuestion TOON 변환 로직
 - [ ] 토큰 절감률 리포트 기능
 - [ ] `--no-compression` 옵션 구현
