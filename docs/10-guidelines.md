@@ -1,25 +1,12 @@
 # 10. 코드 가이드라인
 
-## 17. 코드 가이드라인 시스템 (Code Guidelines)
-
-### 17.1 개요
+## 10.1 개요
 
 언어/프레임워크별 베스트 프랙티스를 자동으로 적용한다.
 
-### 17.2 가이드라인 구조
+## 10.2 가이드라인 구조
 
 ```
-# KLIC 테마
-.klic/
-└── guidelines/
-    ├── _base.md              # 공통 가이드라인
-    ├── typescript.md         # TypeScript 가이드라인
-    ├── python.md             # Python 가이드라인
-    ├── react.md              # React 가이드라인
-    └── custom/               # 사용자 정의
-        └── my-team-rules.md
-
-# GIDO 테마
 .gido/
 └── guidelines/
     ├── _base.md              # 공통 가이드라인
@@ -30,7 +17,7 @@
         └── my-team-rules.md
 ```
 
-### 17.3 TypeScript 가이드라인
+## 10.3 TypeScript 가이드라인
 
 | ID | 규칙 | 심각도 |
 |----|------|--------|
@@ -49,7 +36,7 @@ function parse(data: any) {}
 function parse(data: unknown) {}
 ```
 
-### 17.4 React 가이드라인
+## 10.4 React 가이드라인
 
 | ID | 규칙 | 심각도 |
 |----|------|--------|
@@ -68,7 +55,7 @@ function parse(data: unknown) {}
 <Button onClick={handleClick} />
 ```
 
-### 17.5 Python 가이드라인
+## 10.5 Python 가이드라인
 
 | ID | 규칙 | 심각도 |
 |----|------|--------|
@@ -86,7 +73,7 @@ def add(a, b): return a + b
 def add(a: int, b: int) -> int: return a + b
 ```
 
-### 17.6 가이드라인 적용
+## 10.6 가이드라인 적용
 
 ```
 User: 로그인 함수를 작성해줘

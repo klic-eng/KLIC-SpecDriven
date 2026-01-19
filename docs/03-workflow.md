@@ -1,194 +1,243 @@
 # 3. 워크플로우
 
-## 3.1 전체 흐름
+## 3.1 전체 개발 흐름
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                   Spec-Driven Workflow                          │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                 │
-│  ┌─────────────────┐     ┌─────────────────┐                   │
-│  │   신규 프로젝트  │     │  레거시 프로젝트  │                   │
-│  └────────┬────────┘     └────────┬────────┘                   │
-│           │                       │                             │
-│           ▼                       ▼                             │
-│  [Phase 1a: 기획]         [Phase 1b: 역공학]                    │
-│  ├── *-plan               ├── *-reverse scan                   │
-│  └── 21개 질문            ├── *-reverse extract                │
-│                           └── *-reverse finalize               │
-│           │                       │                             │
-│           └───────────┬───────────┘                             │
-│                       ▼                                         │
-│  [Phase 2: 스펙 생성]                                           │
-│  └── .specs/{feature}/                                         │
-│      ├── requirements.md (EARS 형식)                           │
-│      ├── design.md (아키텍처)                                  │
-│      └── tasks.md (체크리스트)                                 │
-│                       │                                         │
-│                       ▼                                         │
-│  [Phase 3: 실행]                                                │
-│  ├── *-run {feature}                                           │
-│  ├── TDD (RED-GREEN-REFACTOR)                                  │
-│  └── Agent Hooks 자동화                                        │
-│                       │                                         │
-│                       ▼                                         │
-│  [Phase 4: 품질]                                                │
-│  ├── *-review (2단계 리뷰)                                     │
-│  ├── *-debug (체계적 디버깅)                                   │
-│  └── *-trust (TRUST 5 검증)                                    │
-│                                                                 │
-└─────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    START([프로젝트 시작]) --> INIT{초기화 여부}
+    INIT -->|미초기화| GIDO_INIT["gido init"]
+    INIT -->|이미 초기화됨| SELECT_USER{사용자 유형}
 
-* = klic 또는 gido
-```
+    GIDO_INIT --> SELECT_USER
 
-## 3.2 비개발자 + 신규 (21개 질문)
+    SELECT_USER -->|초보 개발자/비개발자| PLAN["/gido-plan<br/>21개 질문 기획"]
+    SELECT_USER -->|개발자| CHECK_PROJECT{프로젝트 유형}
 
-> **Note:** 21개 질문(Socrates)은 **비개발자 전용**입니다.
+    PLAN --> HADA_Q7{Q7 완료}
+    HADA_Q7 -->|hada 실행| HADA["/gido-hada<br/>창의적 연결"]
+    HADA_Q7 -->|건너뛰기| DOCS[기획 문서 생성]
+    HADA --> DOCS
 
-```
-/klic-plan (또는 /gido-plan)
-    │
-    ├── [1] 환경 체크 (Git 설치 확인)
-    │
-    ├── [2] Q1~Q18 아이디어 정제 질문
-    │   ├── Q1: 프로젝트 이름
-    │   ├── Q2: 한 문장 요약
-    │   ├── Q3: 동기
-    │   ├── Q4: 해결할 문제
-    │   ├── Q5: 주요 사용자 (페르소나)
-    │   ├── Q6: 사용 상황
-    │   ├── Q7: 핵심 기능 3가지 ★
-    │   │       │
-    │   │       ▼
-    │   │   [Hada] 창의적 도메인 연결
-    │   │   └── 10개 분야 중 랜덤 1개 제안
-    │   │       (역사/산업/인문학/트렌드/과학/예술/문학/음악/IT/사무실)
-    │   │
-    │   └── Q8~Q18: 상세 질문 계속...
-    │
-    ├── [3] Q19~Q21 기술 스택 선택
-    │   ├── Q19: 백엔드
-    │   ├── Q20: 프론트엔드
-    │   └── Q21: 데이터베이스
-    │
-    └── [4] 출력: EARS 형식 스펙
-            │
-            ▼
-        .specs/{feature}/
-        ├── requirements.md
-        ├── design.md
-        └── tasks.md
+    DOCS --> SPECS["/gido-spec new<br/>스펙 생성"]
+
+    CHECK_PROJECT -->|신규| DIRECT_SPEC["/gido-spec new<br/>직접 스펙 작성"]
+    CHECK_PROJECT -->|레거시| REVERSE["/gido-reverse<br/>역공학"]
+
+    REVERSE --> SPECS
+    DIRECT_SPEC --> SPECS
+
+    SPECS --> VALIDATE["gido spec validate<br/>검증"]
+    VALIDATE --> AMEN["gido amen<br/>기도 강림<br/>코드 생성"]
+
+    AMEN --> TRUST["/gido-trust<br/>TRUST 5 검증"]
+    TRUST --> REVIEW["/gido-review<br/>2단계 리뷰"]
+
+    REVIEW --> PUSH["gido push<br/>기도 올림<br/>PR 생성"]
+
+    PUSH --> ANSWER["gido prayer-book answer<br/>응답 표시"]
+    ANSWER --> ARCHIVE["gido prayer-book archive<br/>아카이빙"]
+
+    ARCHIVE --> COMPLETE([기도 응답 완료])
+
+    %% 개발 루프
+    COMPLETE -.->|새 기도| SPECS
+
+    %% 품질 검사
+    VALIDATE -.->|품질 불통과| FIX{수정 여부}
+    FIX -->|자동 수정| AUTO_FIX[--auto-fix]
+    FIX -->|수정 안 함| REPORT["gido report<br/>리포트"]
+
+    AUTO_FIX --> VALIDATE
+    REPORT --> STOP([중단])
+
+    %% 디버깅
+    AMEN -.->|버그 발생| DEBUG["/gido-debug<br/>체계적 디버깅"]
+    DEBUG --> AMEN
+
+    style PLAN fill:#e1f5fe
+    style HADA fill:#fff3e0
+    style SPECS fill:#f3e5f5
+    style AMEN fill:#e8f5e9
+    style PUSH fill:#fff9c4
+    style ANSWER fill:#c8e6c9
+    style COMPLETE fill:#a5d6a7
 ```
 
-### Hada 기능 (창의적 연결)
+## 3.2 시나리오별 워크플로우
 
-Q7(핵심 기능) 완료 후, 예상치 못한 분야와 연결하여 창의적 확장을 유도한다.
+### 시나리오 1: 신규 프로젝트 (초보 개발자/비개발자)
 
-**명령어:** `/klic-hada` 또는 `/gido-hada` (독립 실행 가능)
+```mermaid
+flowchart LR
+    A[아이디어] --> B["/gido-plan<br/>21개 질문"]
+    B --> C[Q1~Q6: 기본 정보]
+    C --> D[Q7: 핵심 기능]
+    D --> E{hada 실행?}
+    E -->|예| F["/gido-hada<br/>10가지 도메인 연결]
+    E -->|아니오| G[Q8~Q21]
+    F --> G
+    G --> H[기획 문서 자동 생성]
+    H --> I["/gido-spec new<br/>스펙 변환"]
+    I --> J["gido amen<br/>코드 생성"]
+    J --> K["gido push<br/>PR 생성]
 
-| # | 도메인 | 핵심 관점 |
-|---|--------|----------|
-| 1 | 역사 | 과거의 유사 사례, 역사적 교훈 |
-| 2 | 산업 | 다른 산업의 성공 모델, 업종 간 융합 |
-| 3 | 인문학 | 인간 본성, 철학적 관점 |
-| 4 | 트렌드 | 최신 기술/사회 트렌드, Z세대 문화 |
-| 5 | 과학 | 과학적 원리, 자연에서의 영감 |
-| 6 | 예술 | 예술적 표현, 미학, 감각적 경험 |
-| 7 | 문학 | 스토리텔링, 서사 구조 |
-| 8 | 음악 | 리듬, 조화, 감정적 공명 |
-| 9 | IT | 기존 서비스/앱의 성공 패턴, UX 벤치마킹 |
-| 10 | 사무실 | 업무 프로세스, 협업 방식, 생산성 도구 |
+    style B fill:#e1f5fe
+    style F fill:#fff3e0
+    style I fill:#f3e5f5
+    style J fill:#e8f5e9
+```
 
-**사용법:**
+### 시나리오 2: 신규 프로젝트 (개발자)
+
+```mermaid
+flowchart LR
+    A[명세서/아이디어] --> B["/gido-spec new<br/>직접 스펙 작성]
+    B --> C["gido spec validate<br/>EARS+RFC 2119 검증"]
+    C --> D{검증 통과?}
+    D -->|예| E["gido amen<br/>코드 생성"]
+    D -->|아니오| F[수정]
+    F --> C
+    E --> G["/gido-trust<br/>TRUST 5 검증"]
+    G --> H["/gido-review<br/>2단계 리뷰]
+    H --> I["gido push<br/>PR 생성"]
+
+    style B fill:#f3e5f5
+    style C fill:#fff9c4
+    style E fill:#e8f5e9
+    style G fill:#c8e6c9
+```
+
+### 시나리오 3: 레거시 프로젝트 분석
+
+```mermaid
+flowchart LR
+    A[레거시 코드] --> B["/gido-reverse<br/>역공학"]
+    B --> C[코드 분석]
+    C --> D[스펙 추출]
+    D --> E["gido spec validate<br/>검증"]
+    E --> F{추가 개발?}
+    F -->|예| G["gido amen<br/>코드 생성"]
+    F -->|아니오| H["gido prayer-book<br/>문서화"]
+    G --> I["gido push<br/>PR 생성"]
+
+    style B fill:#fff3e0
+    style D fill:#f3e5f5
+    style G fill:#e8f5e9
+```
+
+### 시나리오 4: 기도 실행 및 PR 생성
+
+```mermaid
+flowchart TD
+    A[스펙 완료] --> B["gido amen &lt;id&gt;<br/>기도 강림"]
+    B --> C{dry-run?}
+    C -->|예| D[시뮬레이션]
+    C -->|아니오| E[코드 생성]
+    D --> F{확인 후 실행?}
+    F -->|예| E
+    F -->|아니오| STOP([중단])
+
+    E --> G["/gido-trust<br/>TRUST 5 검증"]
+    G --> H{품질 점수}
+    H -->|80점 이상| I["/gido-review<br/>2단계 리뷰"]
+    H -->|80점 미만| J{수정?}
+    J -->|예| K["/gido-debug<br/>디버깅"]
+    J -->|아니오| L["gido report<br/>리포트"]
+
+    I --> M["gido push &lt;id&gt;<br/>PR 생성]
+    K --> E
+
+    M --> N{통합 대상}
+    N -->|GitHub| O["gido integrate github"]
+    N -->|Jira| P["gido integrate jira"]
+    N -->|Slack| Q["gido integrate slack"]
+
+    O --> R["gido prayer-book answer<br/>응답 표시"]
+    P --> R
+    Q --> R
+
+    R --> S([기도 응답 완료])
+
+    style B fill:#e8f5e9
+    style E fill:#c8e6c9
+    style G fill:#fff9c4
+    style I fill:#e1f5fe
+    style M fill:#f3e5f5
+    style R fill:#a5d6a7
+    style S fill:#81c784
+```
+
+## 3.3 명령어 조합 예시
+
+### 예시 1: 완전한 기도 사이클
+
 ```bash
-# plan 내부에서 자동 실행 (Q7 후)
-/klic-plan
+# 1. 기도(스펙) 작성
+gido spec new user-auth
 
-# 독립 실행 (아이디어만 확장)
-/klic-hada "식단 기록 앱"
-/gido-hada "프로젝트 관리 도구"
+# 2. 기도 검증
+gido spec validate user-auth
+
+# 3. 기도 상태 확인
+gido spec status user-auth
+
+# 4. 기도 강림 (코드 생성)
+gido amen user-auth --template rest-api --test-framework jest
+
+# 5. TRUST 5 검증
+/gido-trust
+
+# 6. 2단계 리뷰
+/gido-review
+
+# 7. 기도 올림 (PR 생성)
+gido push user-auth --to github --notify
+
+# 8. 응답 표시
+gido prayer-book answer user-auth --quality 95
+
+# 9. 아카이빙
+gido prayer-book archive user-auth
 ```
 
-**예시:**
-```
-User: /gido-hada "식단 기록 앱"
+### 예시 2: 레거시 프로젝트 분석
 
-Claude: [Hada] 음악 도메인과 연결해볼게요.
+```bash
+# 1. 역공학
+/gido-reverse
 
-        "식단 기록 앱"을 '음악'의 관점에서 생각해보면 어떨까요?
+# 2. 추출된 스펙 검토
+gido prayer-book list --status draft
 
-        💡 아이디어:
-        - 식단 기록도 음악처럼 리듬이 있으면?
-        - 건강한 식사 완료 시 기분 좋은 사운드 피드백
-        - 일주일 식단을 멜로디로 표현
+# 3. 스펙 검증
+gido spec validate reverse-extracted-001
 
-        이 방향이 흥미로우신가요?
-        1. 네, 더 발전시켜주세요
-        2. 다른 분야로 연결해주세요
-        3. 건너뛰기
-```
+# 4. 영향 분석
+gido impact reverse-extracted-001 --dot
 
-## 3.3 비개발자 + 레거시 (분석 후 21개 질문)
-
-```
-/klic-plan --analyze (또는 /gido-plan --analyze)
-    │
-    ├── [1] 자동 코드 분석
-    │   ├── 디렉토리 구조 분석
-    │   ├── 도메인 경계 식별
-    │   └── 기존 기능 목록 추출
-    │
-    ├── [2] 분석 결과 기반 질문 스킵
-    │   ├── 이미 존재하는 기능 → 확인만
-    │   └── 새로 추가할 기능 → 질문
-    │
-    └── [3] 출력: EARS 형식 스펙 (기존 + 신규)
+# 5. 리포트 생성
+gido report --format html --output ./reports/legacy-analysis.html
 ```
 
-## 3.4 개발자 + 신규 (직접 작성, 질문 없음)
+### 예시 3: 워크플로우 자동화
 
-```
-/klic-spec new {feature} (또는 /gido-spec new {feature})
-    │
-    ├── [1] 빈 스펙 파일 생성
-    │   └── .specs/{feature}/
-    │       ├── requirements.md (템플릿)
-    │       ├── design.md (템플릿)
-    │       └── tasks.md (템플릿)
-    │
-    ├── [2] 개발자가 직접 EARS 형식 작성
-    │
-    └── [3] *-spec validate로 검증
-```
+```bash
+# 1. 워크플로우 시작
+gido workflow start --name "shopping-cart"
 
-## 3.5 개발자 + 레거시 (역공학, 질문 없음)
+# 2. Git 훅 설정
+gido git setup-hooks
 
-```
-/klic-reverse (또는 /gido-reverse)
-    │
-    ├── [1] scan
-    │   ├── 프로젝트 구조 분석
-    │   ├── 언어/프레임워크 감지
-    │   └── 도메인 후보 + 신뢰도(%)
-    │
-    ├── [2] extract
-    │   ├── 코드에서 스펙 초안 생성
-    │   └── 신뢰도 표시 (높음/중간/낮음)
-    │
-    ├── [3] review
-    │   ├── 개발자가 초안 검토
-    │   └── 승인 / 수정 / 거부
-    │
-    └── [4] finalize
-            │
-            ▼
-        .specs/{domain}/
-        ├── requirements.md
-        ├── design.md
-        └── tasks.md
+# 3. CI/CD 설정
+gido cicd setup --platform github --workflow nodejs
+
+# 4. GitHub 연동
+gido integrate github --create-pr --webhook
+
+# 5. Slack 알림 설정
+gido integrate slack --notify --channel "#dev-notifications"
 ```
 
 ---
 
-[← 진입점](./02-entry-points.md) | [목차](../SKILL-DESIGN.md) | [파일 구조 →](./04-file-structure.md)
+[← 진입점 매트릭스](./02-entry-points.md) | [목차](../SKILL-DESIGN.md) | [파일 구조 & 표기법 →](./04-file-structure.md)

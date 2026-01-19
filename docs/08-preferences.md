@@ -1,28 +1,24 @@
 # 8. 사용자 설정 & 헌법
 
-## 12. 사용자 설정 (User Preferences)
+## 8.1 사용자 설정 (User Preferences)
 
-### 12.1 개요
+### 개요
 
 사용자별 코드 스타일, 성향, 원칙을 설정할 수 있는 구조를 제공한다.
 
-### 12.2 파일 구조
+### 파일 구조
 
 ```
 프로젝트/
-├── .klic/                   # KLIC 테마
-│   ├── preferences.toml
-│   └── constitution.toml
-│
-└── .gido/                   # GIDO 테마
+└── .gido/
     ├── preferences.toml
     └── constitution.toml
 ```
 
-### 12.3 preferences.toml 전체 구조
+### preferences.toml 전체 구조
 
 ```toml
-# .klic/preferences.toml 또는 .gido/preferences.toml
+# .gido/preferences.toml
 
 [user]
 name = "홍길동"
@@ -56,28 +52,54 @@ principles = [
 ]
 ```
 
-### 12.4 설정 초기화
+### 설정 초기화
 
 ```bash
-# KLIC
-klic init
-
-# GIDO
 gido init
+```
+
+```
+Claude: 프로젝트를 초기화합니다.
+
+        [1/4] 사용자 경험 수준은?
+        [1] 초보 개발자/비개발자
+        [2] 주니어 개발자
+        [3] 중급 개발자
+        [4] 시니어 개발자
+
+        [2/4] 주 언어/프레임워크는?
+        [1] TypeScript + React
+        [2] TypeScript + Next.js
+        [3] Python + FastAPI
+        [4] Go + Fiber
+        [5] Rust + Axum
+
+        [3/4] 코드 스타일 프리셋은?
+        [1] Airbnb Style Guide
+        [2] Standard Style
+        [3] Google Style Guide
+        [4] 사용자 정의
+
+        [4/4] TRUST 5 품질 수준은?
+        [1] 엄격 (90점 이상)
+        [2] 표준 (80점 이상)
+        [3] 관대 (70점 이상)
+
+        ✅ 초기화 완료!
 ```
 
 ---
 
-## 13. 헌법 (Constitution)
+## 8.2 헌법 (Constitution)
 
-### 13.1 개요
+### 개요
 
 헌법은 **모든 상황에서 절대 위반할 수 없는 규칙**을 정의한다.
 
-### 13.2 기본 헌법
+### 기본 헌법
 
 ```toml
-# .klic/constitution.toml 또는 .gido/constitution.toml
+# .gido/constitution.toml
 
 version = "1.0.0"
 
@@ -117,7 +139,7 @@ high = { action = "warn_and_confirm", message = "HIGH 위반 - 사용자 확인 
 medium = { action = "warn", message = "MEDIUM 위반 - 권고 사항" }
 ```
 
-### 13.3 Preferences vs Constitution
+### Preferences vs Constitution
 
 | 항목 | Preferences | Constitution |
 |------|-------------|--------------|

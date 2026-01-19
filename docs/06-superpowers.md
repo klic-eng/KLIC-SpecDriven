@@ -1,6 +1,6 @@
 # 6. Superpowers 통합
 
-## 8.1 TDD (test-driven-development)
+## 6.1 TDD (test-driven-development)
 
 ```
 RED → GREEN → REFACTOR
@@ -19,7 +19,7 @@ RED → GREEN → REFACTOR
 NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST
 ```
 
-## 8.2 systematic-debugging
+## 6.2 systematic-debugging
 
 ```
 [Phase 1] Root Cause Investigation
@@ -70,9 +70,9 @@ Fix #3 실패 → ⚠️ STOP! 아키텍처 재검토 필요
 - "대규모 리팩토링이 필요하다"는 수정안
 - 공유 상태/결합도 문제가 계속 나타남
 
-→ **Fix #4 시도 전 반드시 사용자와 아키텍처 논의**
+**Fix #4 시도 전 반드시 사용자와 아키텍처 논의**
 
-## 8.3 2단계 코드 리뷰
+## 6.3 2단계 코드 리뷰
 
 ```
 [Stage 1] Spec Compliance Review
@@ -88,7 +88,7 @@ Fix #3 실패 → ⚠️ STOP! 아키텍처 재검토 필요
 └── 성능/보안
 ```
 
-## 8.4 subagent-driven-development
+## 6.4 subagent-driven-development
 
 ```
 Controller (메인)

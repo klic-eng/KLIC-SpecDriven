@@ -1,21 +1,21 @@
 # 9. 내장 스킬 & 자동 품질
 
-## 15. 내장 스킬 시스템 (Built-in Skills)
+## 9.1 내장 스킬 시스템 (Built-in Skills)
 
-### 15.1 개요
+### 개요
 
-KLIC/GIDO는 **All-in-One** 패키지로, 별도 스킬 설치 없이 모든 핵심 기능을 제공한다.
+GIDO는 **All-in-One** 패키지로, 별도 스킬 설치 없이 모든 핵심 기능을 제공한다.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                    KLIC / GIDO Package                       │
+│                      GIDO Package                           │
 ├─────────────────────────────────────────────────────────────┤
 │  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐          │
 │  │  Core       │  │  Quality    │  │  Workflow   │          │
 │  ├─────────────┤  ├─────────────┤  ├─────────────┤          │
-│  │ • *-plan    │  │ • Linter    │  │ • *-spec    │          │
-│  │ • *-bootstrap│  │ • Formatter │  │ • *-run     │          │
-│  │ • *-reverse │  │ • TDD       │  │ • *-review  │          │
+│  │ • gido-plan │  │ • Linter    │  │ • gido-spec │          │
+│  │ • gido-bootstrap│ • Formatter│  │ • gido-amen │          │
+│  │ • gido-reverse│  │ • TDD      │  │ • gido-review│         │
 │  └─────────────┘  └─────────────┘  └─────────────┘          │
 │                                                              │
 │  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐          │
@@ -26,43 +26,41 @@ KLIC/GIDO는 **All-in-One** 패키지로, 별도 스킬 설치 없이 모든 핵
 │  │ • React     │  │ • OnSave    │  │ • Migration │          │
 │  └─────────────┘  └─────────────┘  └─────────────┘          │
 └─────────────────────────────────────────────────────────────┘
-
-* = klic 또는 gido
 ```
 
-### 15.2 내장 스킬 목록
+### 내장 스킬 목록
 
 #### Core Skills
 
-| 스킬 | KLIC | GIDO | 설명 |
-|------|------|------|------|
-| Plan | `/klic-plan` | `/gido-plan` | 21개 질문 기반 기획 |
-| Hada | `/klic-hada` | `/gido-hada` | 창의적 도메인 연결 (10개 분야) |
-| Bootstrap | `/klic-bootstrap` | `/gido-bootstrap` | 프로젝트 초기화 |
-| Reverse | `/klic-reverse` | `/gido-reverse` | 레거시 역공학 |
+| 스킬 | 명령어 | 설명 |
+|------|--------|------|
+| Plan | `/gido-plan` | 21개 질문 기반 기획 |
+| Hada | `/gido-hada` | 창의적 도메인 연결 (10개 분야) |
+| Bootstrap | `/gido-bootstrap` | 프로젝트 초기화 |
+| Reverse | `/gido-reverse` | 레거시 역공학 |
 
 #### Quality Skills
 
-| 스킬 | KLIC | GIDO | 설명 |
-|------|------|------|------|
-| Linter | (자동) | (자동) | 코드 작성 후 자동 린팅 |
-| Formatter | (자동) | (자동) | 코드 작성 후 자동 포맷팅 |
-| Debug | `/klic-debug` | `/gido-debug` | 체계적 디버깅 |
-| Review | `/klic-review` | `/gido-review` | 2단계 코드 리뷰 |
+| 스킬 | 명령어 | 설명 |
+|------|--------|------|
+| Linter | (자동) | 코드 작성 후 자동 린팅 |
+| Formatter | (자동) | 코드 작성 후 자동 포맷팅 |
+| Debug | `/gido-debug` | 체계적 디버깅 |
+| Review | `/gido-review` | 2단계 코드 리뷰 |
 
 #### Workflow Skills
 
-| 스킬 | KLIC | GIDO | 설명 |
-|------|------|------|------|
-| Spec | `/klic-spec` | `/gido-spec` | 스펙 관리 |
-| Run | `/klic-run` | `/gido-run` | 스펙 기반 구현 |
-| Trust | `/klic-trust` | `/gido-trust` | TRUST 5 검증 |
+| 스킬 | 명령어 | 설명 |
+|------|--------|------|
+| Spec | `gido spec` | 스펙 관리 |
+| Amen | `gido amen` | 기도 강림 (코드 생성) |
+| Trust | `/gido-trust` | TRUST 5 검증 |
 
 ---
 
-## 16. 자동 코드 품질 시스템
+## 9.2 자동 코드 품질 시스템
 
-### 16.1 Post-Write Hook (자동 린팅/포맷팅)
+### Post-Write Hook (자동 린팅/포맷팅)
 
 ```
 코드 작성 완료
@@ -88,7 +86,7 @@ mypy      tsc
 ✅ 통과   ⚠️ 알림 + 자동 수정
 ```
 
-### 16.2 지원 도구
+### 지원 도구
 
 | 언어 | 린터 | 포맷터 |
 |------|------|--------|

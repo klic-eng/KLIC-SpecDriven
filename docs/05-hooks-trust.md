@@ -1,12 +1,12 @@
 # 5. Agent Hooks & TRUST 5
 
-## 6. Agent Hooks
+## 5.1 Agent Hooks
 
-### 6.1 개요
+### 개요
 
-파일 이벤트 기반으로 자동 작업을 실행한다.
+파일 이벤트 기반으로 자동 작업을 실행합니다.
 
-### 6.2 on_save.yaml
+### on_save.yaml
 
 ```yaml
 # .hooks/on_save.yaml
@@ -38,7 +38,7 @@ triggers:
         command: prettier --write {file}
 ```
 
-### 6.3 on_task_complete.yaml
+### on_task_complete.yaml
 
 ```yaml
 # .hooks/on_task_complete.yaml
@@ -56,7 +56,7 @@ triggers:
         command: coverage report
 ```
 
-### 6.4 on_commit.yaml
+### on_commit.yaml
 
 ```yaml
 # .hooks/on_commit.yaml
@@ -76,9 +76,9 @@ triggers:
 
 ---
 
-## 7. TRUST 5 품질 프레임워크
+## 5.2 TRUST 5 품질 프레임워크
 
-### 7.1 5가지 원칙
+### 5가지 원칙
 
 | 원칙 | 의미 | 기준 |
 |------|------|------|
@@ -88,10 +88,10 @@ triggers:
 | **S**ecured | 보안 | OWASP Top 10 준수 |
 | **T**rackable | 추적성 | Conventional Commits, SPEC-REQ 매핑 |
 
-### 7.2 config.toml
+### config.yaml
 
-```toml
-# .trust/config.toml
+```yaml
+# .trust/config.yaml
 [trust5]
 enabled = true
 
@@ -111,16 +111,9 @@ secured = ["bandit -r src/", "pip-audit", "detect-secrets scan"]
 trackable = ["commitlint"]
 ```
 
-### 7.3 검증 명령어
+### 검증 명령어
 
 ```bash
-# KLIC
-/klic-trust validate              # 전체 TRUST 5 검증
-/klic-trust validate --testable   # 개별 원칙 검증
-/klic-trust validate --secured
-/klic-trust report                # 리포트 생성
-
-# GIDO
 /gido-trust validate              # 전체 TRUST 5 검증
 /gido-trust validate --testable   # 개별 원칙 검증
 /gido-trust validate --secured
@@ -129,4 +122,4 @@ trackable = ["commitlint"]
 
 ---
 
-[← 파일 구조](./04-file-structure.md) | [목차](../SKILL-DESIGN.md) | [Superpowers →](./06-superpowers.md)
+[← 파일 구조 & 표기법](./04-file-structure.md) | [목차](../SKILL-DESIGN.md) | [Superpowers →](./06-superpowers.md)
