@@ -240,4 +240,4 @@ Claude: [Docker 시작 중...]
 
 ---
 
-[← 설치](./11-installation.md) | [목차](../SKILL-DESIGN.md)
+[← 설치](./11-installation.md) | [목차](../SKILL-DESIGN.md) | [21개 질문 →](./13-21-questions.md)

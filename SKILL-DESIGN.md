@@ -47,6 +47,7 @@
 |---|------|------|
 | 1 | [개요](./docs/01-overview.md) | 목적, 통합 대상, Kiro 장점 |
 | 2 | [진입점 매트릭스](./docs/02-entry-points.md) | 비개발자/개발자 × 신규/레거시 |
+| 2.5 | [소크라테스 21개 질문](./docs/13-21-questions.md) | /gido-plan 질문 목록, hada 도메인 |
 | 3 | [워크플로우](./docs/03-workflow.md) | 전체 흐름, 4가지 시나리오 |
 | 4 | [파일 구조 & 표기법](./docs/04-file-structure.md) | .specs/, EARS + RFC 2119 |
 
