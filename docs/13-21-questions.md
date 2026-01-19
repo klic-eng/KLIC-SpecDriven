@@ -173,4 +173,4 @@ Contract-First TDD (계약 우선 개발)
 
 ---
 
-[← Bootstrap](./12-bootstrap.md) | [목차](../SKILL-DESIGN.md)
+[← Bootstrap](./12-bootstrap.md) | [목차](../SKILL-DESIGN.md) | [토큰 최적화 →](./14-token-optimization.md)

@@ -33,6 +33,9 @@
 - **EARS + RFC 2119 표기법**: `WHEN [조건] THE SYSTEM SHALL/MUST/SHOULD/MAY [동작]`
   - EARS로 조건-동작 구조화 (WHEN, WHILE, WHERE 등)
   - RFC 2119로 강제 수준 명시 (MUST/SHOULD/MAY)
+- **toon 토큰 최적화**: JSON → toon 압축으로 30~50% 토큰 절감
+  - 질문은 toon 형식으로 압축 전송
+  - 답변은 JSON으로 수신 (기존 파서 호환)
 - **3파일 구조**: requirements.md, design.md, tasks.md
 - **All-in-One**: 하나만 설치하면 모든 기능 사용
 - **Rust 기반**: 단일 바이너리, 크로스 플랫폼, 빠른 실행
@@ -48,6 +51,7 @@
 | 1 | [개요](./docs/01-overview.md) | 목적, 통합 대상, Kiro 장점 |
 | 2 | [진입점 매트릭스](./docs/02-entry-points.md) | 비개발자/개발자 × 신규/레거시 |
 | 2.5 | [소크라테스 21개 질문](./docs/13-21-questions.md) | /gido-plan 질문 목록, hada 도메인 |
+| 2.6 | [토큰 최적화](./docs/14-token-optimization.md) | toon 압축, 30~50% 절감 |
 | 3 | [워크플로우](./docs/03-workflow.md) | 전체 흐름, 4가지 시나리오 |
 | 4 | [파일 구조 & 표기법](./docs/04-file-structure.md) | .specs/, EARS + RFC 2119 |
 
