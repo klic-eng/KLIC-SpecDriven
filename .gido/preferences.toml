@@ -1,0 +1,36 @@
+# GIDO User Preferences
+# 사용자별 코드 스타일, 성향, 원칙 설정
+
+[user]
+name = "개발자"
+language = "ko"
+experience_level = "intermediate"
+
+[code_style.naming]
+variables = "camelCase"
+functions = "camelCase"
+classes = "PascalCase"
+files = "kebab-case"
+components = "PascalCase"
+constants = "UPPER_SNAKE_CASE"
+
+[code_style.formatting]
+indent = 2
+quotes = "single"
+semicolons = false
+
+[testing]
+framework = "jest"
+coverage_target = 85
+
+[git]
+commit_style = "conventional"
+commit_language = "ko"
+
+[thinking]
+language = "en"  # AI 사고 언어 (영어 고정)
+
+principles = [
+  "모든 함수는 단일 책임 원칙을 따른다",
+  "any 타입 사용을 지양한다",
+]

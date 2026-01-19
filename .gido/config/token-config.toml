@@ -1,0 +1,19 @@
+# Token Optimization Configuration
+
+[token_optimization]
+enabled = true
+compression_format = "toon"
+min_size_threshold = 500  # 500토큰 이상만 압축
+
+[compression_rules]
+abbreviate_keys = true
+remove_whitespace = true
+compress_booleans = true
+
+[reporting]
+show_savings = true
+log_compression_ratio = true
+
+[thinking]
+language = "en"  # AI 사고 언어 (영어 고정)
+output_language = "ko"  # 사용자 출력 언어
