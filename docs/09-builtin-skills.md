@@ -15,9 +15,9 @@ GIDO는 **All-in-One** 패키지로, 별도 스킬 설치 없이 모든 핵심 �
 │  ├─────────────┤  ├─────────────┤  ├─────────────┤          │
 │  │ • gido-plan │  │ • Linter    │  │ • gido-spec │          │
 │  │ • gido-bootstrap│ • Formatter│  │ • gido-amen │          │
-│  │ • gido-reverse│  │ • TDD      │  │ • gido-review│         │
+│  │ • gido-reverse│  │ • TDD      │ │ • gido-review│         │
 │  └─────────────┘  └─────────────┘  └─────────────┘          │
-│                                                              │
+│                                                             │
 │  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐          │
 │  │  Guidelines │  │  Hooks      │  │  Updater    │          │
 │  ├─────────────┤  ├─────────────┤  ├─────────────┤          │

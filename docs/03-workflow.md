@@ -241,3 +241,7 @@ gido integrate slack --notify --channel "#dev-notifications"
 ---
 
 [← 진입점 매트릭스](./02-entry-points.md) | [목차](../SKILL-DESIGN.md) | [파일 구조 & 표기법 →](./04-file-structure.md)
+
+---
+
+**← [SKILL-DESIGN.md](../SKILL-DESIGN.md)로 돌아가기**
