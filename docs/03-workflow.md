@@ -34,8 +34,8 @@ flowchart TD
 
     REVIEW --> PUSH["gido push<br/>기도 올림<br/>PR 생성"]
 
-    PUSH --> ANSWER["gido prayer-book answer<br/>응답 표시"]
-    ANSWER --> ARCHIVE["gido prayer-book archive<br/>아카이빙"]
+    PUSH --> ANSWER["gido book answer<br/>응답 표시"]
+    ANSWER --> ARCHIVE["gido book archive<br/>아카이빙"]
 
     ARCHIVE --> COMPLETE([기도 응답 완료])
 
@@ -117,7 +117,7 @@ flowchart LR
     D --> E["gido spec validate<br/>검증"]
     E --> F{추가 개발?}
     F -->|예| G["gido amen<br/>코드 생성"]
-    F -->|아니오| H["gido prayer-book<br/>문서화"]
+    F -->|아니오| H["gido book<br/>문서화"]
     G --> I["gido push<br/>PR 생성"]
 
     style B fill:#fff3e0
@@ -152,7 +152,7 @@ flowchart TD
     N -->|Jira| P["gido integrate jira"]
     N -->|Slack| Q["gido integrate slack"]
 
-    O --> R["gido prayer-book answer<br/>응답 표시"]
+    O --> R["gido book answer<br/>응답 표시"]
     P --> R
     Q --> R
 
@@ -194,10 +194,10 @@ gido amen user-auth --template rest-api --test-framework jest
 gido push user-auth --to github --notify
 
 # 8. 응답 표시
-gido prayer-book answer user-auth --quality 95
+gido book answer user-auth --quality 95
 
 # 9. 아카이빙
-gido prayer-book archive user-auth
+gido book archive user-auth
 ```
 
 ### 예시 2: 레거시 프로젝트 분석
@@ -207,7 +207,7 @@ gido prayer-book archive user-auth
 /gido-reverse
 
 # 2. 추출된 스펙 검토
-gido prayer-book list --status draft
+gido book list --status draft
 
 # 3. 스펙 검증
 gido spec validate reverse-extracted-001

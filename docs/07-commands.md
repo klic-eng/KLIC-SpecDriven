@@ -52,11 +52,11 @@
 
 | 명령어 | 설명 |
 |--------|------|
-| `gido prayer-book list` | 기도 목록 |
-| `gido prayer-book list --status draft` | 상태별 필터링 |
-| `gido prayer-book answer {id}` | 응답 표시 |
-| `gido prayer-book archive {id}` | 아카이빙 |
-| `gido prayer-book delete {id}` | 삭제 |
+| `gido book list` | 기도 목록 |
+| `gido book list --status draft` | 상태별 필터링 |
+| `gido book answer {id}` | 응답 표시 |
+| `gido book archive {id}` | 아카이빙 |
+| `gido book delete {id}` | 삭제 |
 
 ### 통합 (Integration)
 
@@ -263,14 +263,14 @@ Claude: 기도 올림 (PR 생성)을 시작합니다...
               • ✅ 통합 테스트 8개 통과
               • ✅ 커버리지 91%
 
-User: gido prayer-book answer user-auth --quality 95
+User: gido book answer user-auth --quality 95
 
 Claude: 🙏 기도 응답 완료!
 
         user-auth 기도가 응답되었습니다.
         품질 점수: 95/100
 
-User: gido prayer-book archive user-auth
+User: gido book archive user-auth
 
 Claude: ✅ 기도북에 아카이빙되었습니다.
 ```

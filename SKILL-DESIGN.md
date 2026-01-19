@@ -160,12 +160,12 @@ gido push <id>                 # 기도 올림 (PR 생성) (--to, --notify, --al
 
 #### 기도북 (스펙 대시보드)
 ```bash
-gido prayer-book stats         # 기도북 통계 (--json)
-gido prayer-book list          # 기도 목록 (--status, --domain, --intensity)
-gido prayer-book answer <id>   # 기도 응답 표시 (--quality)
-gido prayer-book archive <id>  # 기도 아카이빙
-gido prayer-book delete <id>   # 기도 삭제
-gido prayer-book manifest <id> # 응답 기록 (PR, commit 연결)
+gido book stats         # 기도북 통계 (--json)
+gido book list          # 기도 목록 (--status, --domain, --intensity)
+gido book answer <id>   # 기도 응답 표시 (--quality)
+gido book archive <id>  # 기도 아카이빙
+gido book delete <id>   # 기도 삭제
+gido book manifest <id> # 응답 기록 (PR, commit 연결)
 ```
 
 #### 통합
@@ -271,7 +271,7 @@ gido change <id>                # 변경 제안 (--title, --base)
 **Last Updated:** 2026-01-19
 **Changelog:**
 - v3.2.0 - 전체 워크플로우 추가 (Mermaid 다이어그램, 4가지 시나리오, 명령어 조합 예시)
-- v3.1.0 - 기도(Prayer) 체계 서브명령어 추가 (amen, prayer-book, integrate, workflow 등)
+- v3.1.0 - 기도(Prayer) 체계 서브명령어 추가 (amen, book, integrate, workflow 등)
 - v3.0.0 - GIDO 단일 테마로 통합 (KLIC 제거)
 - v2.1.3 - hada 도메인 확장 (8→10개: IT, 사무실 추가)
 - v2.1.2 - hada 브랜딩 추가 (세렌디피티 → hada로 독립형 명령어)
