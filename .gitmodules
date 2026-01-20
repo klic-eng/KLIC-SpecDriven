@@ -1,3 +1,9 @@
 [submodule ".claude/everything-claude-code"]
 	path = .claude/everything-claude-code
 	url = https://github.com/affaan-m/everything-claude-code
+[submodule ".claude/superpowers"]
+	path = .claude/superpowers
+	url = https://github.com/obra/superpowers.git
+[submodule ".claude/moai-adk"]
+	path = .claude/moai-adk
+	url = https://github.com/modu-ai/moai-adk.git
