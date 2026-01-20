@@ -1,9 +1,12 @@
-[submodule ".claude/everything-claude-code"]
-	path = .claude/everything-claude-code
+[submodule ".gido/sdd-tool"]
+	path = .gido/sdd-tool
+	url = https://github.com/JakeB-5/sdd-tool
+[submodule ".gido/everything-claude-code"]
+	path = .gido/everything-claude-code
 	url = https://github.com/affaan-m/everything-claude-code
-[submodule ".claude/superpowers"]
-	path = .claude/superpowers
-	url = https://github.com/obra/superpowers.git
-[submodule ".claude/moai-adk"]
-	path = .claude/moai-adk
+[submodule ".gido/moai-adk"]
+	path = .gido/moai-adk
 	url = https://github.com/modu-ai/moai-adk.git
+[submodule ".gido/superpowers"]
+	path = .gido/superpowers
+	url = https://github.com/obra/superpowers.git
