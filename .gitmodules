@@ -1,12 +1,15 @@
-[submodule ".gido/sdd-tool"]
-	path = .gido/sdd-tool
-	url = https://github.com/JakeB-5/sdd-tool
-[submodule ".gido/everything-claude-code"]
-	path = .gido/everything-claude-code
+[submodule ".gido/sub-modules/workflow/everything-claude-code"]
+	path = .gido/sub-modules/workflow/everything-claude-code
 	url = https://github.com/affaan-m/everything-claude-code
-[submodule ".gido/moai-adk"]
-	path = .gido/moai-adk
+[submodule ".gido/sub-modules/workflow/get-shit-done"]
+	path = .gido/sub-modules/workflow/get-shit-done
+	url = https://github.com/glittercowboy/get-shit-done
+[submodule ".gido/sub-modules/workflow/moai-adk"]
+	path = .gido/sub-modules/workflow/moai-adk
 	url = https://github.com/modu-ai/moai-adk.git
-[submodule ".gido/superpowers"]
-	path = .gido/superpowers
+[submodule ".gido/sub-modules/workflow/superpowers"]
+	path = .gido/sub-modules/workflow/superpowers
 	url = https://github.com/obra/superpowers.git
+[submodule ".gido/sub-modules/tools/agent-browser"]
+	path = .gido/sub-modules/tools/agent-browser
+	url = https://github.com/vercel-labs/agent-browser
