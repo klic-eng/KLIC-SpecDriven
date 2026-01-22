@@ -1,6 +1,12 @@
 # GIDO CLI
 
-![GIDO Compliance](docs/compliance.png)
+<p align="center">
+  <img src="docs/compliance.png" alt="GIDO - Korean AI Basic Law Compliance" width="800">
+</p>
+
+<p align="center">
+  <b>한국 AI 기본법 준수 검사 도구 내장 (2026-01-22 시행)</b>
+</p>
 
 ```
                                         ╔█╗
