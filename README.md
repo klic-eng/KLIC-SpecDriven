@@ -1,5 +1,15 @@
 # KLIC-SpecDriven
 
+<p align="center">
+  <img src="GIDO/docs/compliance.png" alt="GIDO - Korean AI Basic Law Compliance" width="800">
+</p>
+
+<p align="center">
+  <b>한국 AI 기본법 준수 검사 도구 내장 (2026-01-22 시행)</b>
+</p>
+
+---
+
 **Spec-Driven Development (SDD) Toolkit** - 5가지 개발 방법론을 통합한 GIDO 시스템
 
 ## 개요
@@ -13,27 +23,51 @@ KLIC-SpecDriven은 비개발자부터 숙련 개발자까지 사용할 수 있�
 | Legacy Reverse Engineering | 기존 코드베이스 분석 및 스펙 추출 |
 | Token Optimization | toon-rs 압축으로 30-50% 토큰 절감 |
 | TDD Workflow | TRUST 5 품질 프레임워크 |
+| **AI 기본법 준수** | 한국 AI 기본법(2026) 준수 검사 내장 |
+
+## 한국 AI 기본법 준수 (2026-01-22 시행)
+
+```bash
+# 전체 준법성 검사
+gido compliance check input.txt
+
+# 개인정보(PII) 검사
+gido compliance pii input.txt
+
+# 딥페이크 위험도 평가
+gido compliance deepfake
+
+# 초보자용 안전 체크
+gido compliance beginner
+
+# 직장인/크리에이터 체크리스트
+gido compliance office
+gido compliance creator
+```
 
 ## 설치
 
 ```bash
 # 레포지토리 클론 (submodule 포함)
-git clone --recursive https://github.com/your-org/KLIC-SpecDriven.git
+git clone --recursive https://github.com/klic-eng/gido.git
 
 # 또는 기존 클론에서 submodule 초기화
 git submodule update --init --recursive
+
+# GIDO CLI 빌드
+cd GIDO
+cargo build --release
 ```
 
 ## 디렉토리 구조
 
 ```
 KLIC-SpecDriven/
-├── .gido/                          # GIDO 설정
+├── .gido-dev/                          # GIDO 설정
 │   ├── preferences.toml            # 사용자 설정
-│   ├── constitution.toml           # 절대 규칙
+│   ├── constitution.toml           # 절대 규칙 (AI 기본법 포함)
 │   ├── guidelines/                 # 언어별 코딩 가이드라인
 │   └── token-optimization/         # toon 압축 라이브러리
-│
 ├── .claude/                        # Claude Code 설정
 │   ├── everything-claude-code/     # [Submodule] 에이전트/규칙/스킬
 │   ├── agents -> everything-claude-code/agents
@@ -41,9 +75,13 @@ KLIC-SpecDriven/
 │   ├── commands -> everything-claude-code/commands
 │   ├── skills -> everything-claude-code/skills
 │   └── hooks.json -> everything-claude-code/hooks/hooks.json
-│
 ├── .specs/                         # 스펙 파일 (gido spec new 생성)
-├── Project-TEST/                   # Rust CLI 구현
+├── GIDO/                           # Rust CLI 구현
+│   ├── src/
+│   │   ├── commands/               # CLI 명령어
+│   │   └── compliance/             # AI 기본법 준수 모듈
+│   └── docs/
+│       └── compliance.png          # 준수 다이어그램
 ├── docs/                           # 설계 문서
 └── backup/                         # 참조 구현체 백업
 ```
@@ -51,55 +89,20 @@ KLIC-SpecDriven/
 ## 빠른 시작
 
 ### 비개발자/초보자
+
 ```bash
 /gido-plan              # 21개 질문으로 프로젝트 기획
 /gido-plan --analyze    # 기존 프로젝트 분석
 ```
 
 ### 개발자
+
 ```bash
 gido spec new user-auth     # 새 스펙 생성
 gido spec validate          # EARS + RFC 2119 검증
 gido amen user-auth         # TDD 기반 코드 생성
 gido push --to github       # PR 생성
 ```
-
-## Submodule 관리
-
-### everything-claude-code 업데이트
-
-```bash
-cd .claude/everything-claude-code
-git pull origin main
-cd ../..
-git add .claude/everything-claude-code
-git commit -m "chore: update everything-claude-code submodule"
-```
-
-### 포함된 에이전트
-
-| Agent | 용도 |
-|-------|------|
-| architect | 시스템 설계 |
-| build-error-resolver | 빌드 에러 해결 |
-| code-reviewer | 코드 리뷰 |
-| security-reviewer | 보안 취약점 분석 |
-| tdd-guide | TDD 워크플로우 |
-| e2e-runner | Playwright E2E 테스트 |
-| planner | 구현 계획 |
-| refactor-cleaner | 리팩토링 |
-| doc-updater | 문서 동기화 |
-
-### 포함된 Commands
-
-- `/build-fix` - 빌드 에러 수정
-- `/code-review` - 코드 리뷰
-- `/tdd` - TDD 워크플로우
-- `/e2e` - E2E 테스트
-- `/plan` - 구현 계획
-- `/refactor-clean` - 리팩토링
-- `/test-coverage` - 테스트 커버리지
-- `/update-docs` - 문서 업데이트
 
 ## 핵심 개념
 
@@ -132,4 +135,5 @@ MIT
 
 ## 관련 링크
 
+- [GIDO CLI](GIDO/) - Rust CLI 구현
 - [everything-claude-code](https://github.com/affaan-m/everything-claude-code) - Claude Code 설정 컬렉션
