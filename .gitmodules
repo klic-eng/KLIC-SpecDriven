@@ -13,3 +13,15 @@
 [submodule ".gido/sub-modules/tools/agent-browser"]
 	path = .gido/sub-modules/tools/agent-browser
 	url = https://github.com/vercel-labs/agent-browser
+[submodule "GIDO/.gido/sub-modules/tools/agent-browser"]
+	path = GIDO/.gido/sub-modules/tools/agent-browser
+	url = https://github.com/vercel-labs/agent-browser
+[submodule "GIDO/.gido/sub-modules/tools/agent-skills"]
+	path = GIDO/.gido/sub-modules/tools/agent-skills
+	url = https://github.com/vercel-labs/agent-skills
+[submodule "GIDO/.gido/sub-modules/tools/svelte-claude-skills"]
+	path = GIDO/.gido/sub-modules/tools/svelte-claude-skills
+	url = https://github.com/spences10/svelte-claude-skills
+[submodule "GIDO/.gido/sub-modules/tools/ui-ux-pro-max-skill"]
+	path = GIDO/.gido/sub-modules/tools/ui-ux-pro-max-skill
+	url = https://github.com/nextlevelbuilder/ui-ux-pro-max-skill

@@ -1,0 +1,233 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "GIDO Command Mapping",
+  "description": "워크플로우별 명령어 위임 매핑",
+  "version": "2.0.0",
+
+  "namespace": {
+    "auto": "/gido:{command}",
+    "direct": "/gido:{workflow}-{command}",
+    "tool": "/gido:{tool}-{action}",
+    "examples": [
+      "/gido:plan            → 자동 위임 (plugins.toml 기반)",
+      "/gido:gsd-plan        → GSD 직접 호출",
+      "/gido:sp-plan         → Superpowers 직접 호출",
+      "/gido:moai-auto       → MoAI 완전 자동화",
+      "/gido:browser-open    → AI 브라우저 URL 열기",
+      "/gido:browser-snapshot → 페이지 스냅샷",
+      "/gido:skills-react    → React 성능 최적화",
+      "/gido:skills-svelte   → Svelte 5 runes 가이드",
+      "/gido:uiux-design     → 디자인 시스템 생성",
+      "/gido:uiux-review     → UI/UX 코드 리뷰"
+    ]
+  },
+
+  "workflows": {
+    "gsd": {
+      "name": "Get Shit Done",
+      "prefix": "/gsd:",
+      "path": ".gido-dev/sub-modules/workflow/get-shit-done"
+    },
+    "sp": {
+      "name": "Superpowers",
+      "prefix": "/sp:",
+      "path": ".gido-dev/sub-modules/workflow/superpowers"
+    },
+    "moai": {
+      "name": "MoAI ADK",
+      "prefix": "/moai:",
+      "path": ".gido-dev/sub-modules/workflow/moai-adk"
+    },
+    "ecc": {
+      "name": "Everything Claude Code",
+      "prefix": "/ecc:",
+      "path": ".gido-dev/sub-modules/workflow/everything-claude-code"
+    }
+  },
+
+  "tools": {
+    "browser": {
+      "name": "agent-browser",
+      "description": "AI 친화적 헤드리스 브라우저 자동화",
+      "source": "https://github.com/vercel-labs/agent-browser",
+      "path": ".gido-dev/sub-modules/tools/agent-browser",
+      "cli": "gido browser",
+      "actions": {
+        "open": { "description": "URL 열기", "args": ["url"] },
+        "snapshot": { "description": "접근성 트리 스냅샷", "args": [] },
+        "click": { "description": "요소 클릭", "args": ["element"] },
+        "type": { "description": "텍스트 입력", "args": ["element", "text"] },
+        "scroll": { "description": "페이지 스크롤", "args": ["direction"] },
+        "close": { "description": "브라우저 닫기", "args": [] },
+        "status": { "description": "설치 상태 확인", "args": [] }
+      }
+    },
+    "skills": {
+      "name": "agent-skills",
+      "description": "AI 코딩 스킬 컬렉션",
+      "source": "https://github.com/vercel-labs/agent-skills",
+      "path": ".gido-dev/sub-modules/tools/agent-skills",
+      "actions": {
+        "react": { "description": "React/Next.js 성능 최적화 (40+ 규칙)", "skill": "react-best-practices" },
+        "web": { "description": "웹 디자인 가이드라인 (100+ 규칙)", "skill": "web-design-guidelines" }
+      }
+    },
+    "svelte-skills": {
+      "name": "svelte-claude-skills",
+      "description": "Svelte 5/SvelteKit 스킬",
+      "source": "https://github.com/spences10/svelte-claude-skills",
+      "path": ".gido-dev/sub-modules/tools/svelte-claude-skills",
+      "actions": {
+        "svelte": { "description": "Svelte 5 runes 가이드 (90% 검증)", "skill": "svelte-runes" },
+        "sveltekit": { "description": "SvelteKit 데이터 흐름 (95% 검증)", "skill": "sveltekit-data-flow" }
+      }
+    },
+    "uiux": {
+      "name": "ui-ux-pro-max",
+      "description": "UI/UX 디자인 인텔리전스",
+      "source": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+      "path": ".gido-dev/sub-modules/tools/ui-ux-pro-max-skill",
+      "cli": "npx uipro-cli",
+      "actions": {
+        "design": { "description": "AI 디자인 시스템 생성 (67 스타일)", "args": ["project", "stack"] },
+        "review": { "description": "UI/UX 코드 리뷰 (100 규칙)", "args": ["file"] }
+      }
+    }
+  },
+
+  "commands": {
+    "plan": {
+      "description": "구현 계획 수립",
+      "gido_only": false,
+      "mapping": {
+        "gsd": "plan-phase",
+        "sp": "plan",
+        "moai": "plan",
+        "gido": "내장 TDD 계획"
+      }
+    },
+    "implement": {
+      "description": "순차적 구현",
+      "gido_only": false,
+      "mapping": {
+        "gsd": "execute-plan",
+        "sp": "implement",
+        "moai": "execute",
+        "gido": "내장 TDD 구현"
+      }
+    },
+    "review": {
+      "description": "코드 리뷰",
+      "gido_only": false,
+      "mapping": {
+        "gsd": "review",
+        "sp": "review",
+        "moai": "review",
+        "gido": "내장 2단계 리뷰"
+      }
+    },
+    "debug": {
+      "description": "문제 분석",
+      "gido_only": false,
+      "mapping": {
+        "gsd": "debug",
+        "sp": "debug",
+        "moai": "expert-debug",
+        "gido": "내장 5단계 디버깅"
+      }
+    },
+    "progress": {
+      "description": "진행 상황 확인",
+      "gido_only": false,
+      "mapping": {
+        "gsd": "progress",
+        "sp": "status",
+        "moai": "status",
+        "gido": "기도북 대시보드"
+      }
+    },
+    "brainstorm": {
+      "description": "아이디어 탐색",
+      "gido_only": false,
+      "mapping": {
+        "gsd": "discuss-phase",
+        "sp": "brainstorm",
+        "moai": "discuss",
+        "gido": "hada 창의적 연결"
+      }
+    },
+    "auto": {
+      "description": "자동 실행",
+      "gido_only": false,
+      "mapping": {
+        "gsd": null,
+        "sp": null,
+        "moai": "auto",
+        "gido": "미지원"
+      }
+    },
+    "spec": {
+      "description": "EARS + RFC 2119 스펙 작성",
+      "gido_only": true,
+      "mapping": {
+        "gido": "전용"
+      }
+    },
+    "validate": {
+      "description": "스펙 검증",
+      "gido_only": true,
+      "mapping": {
+        "gido": "전용"
+      }
+    },
+    "amen": {
+      "description": "스펙 → 코드 (TDD)",
+      "gido_only": true,
+      "mapping": {
+        "gido": "전용"
+      }
+    },
+    "tdd": {
+      "description": "TDD 사이클",
+      "gido_only": true,
+      "mapping": {
+        "gido": "전용"
+      }
+    },
+    "fix": {
+      "description": "오류 수정",
+      "gido_only": true,
+      "mapping": {
+        "gido": "전용"
+      }
+    },
+    "verify": {
+      "description": "최종 검증",
+      "gido_only": true,
+      "mapping": {
+        "gido": "전용"
+      }
+    },
+    "start": {
+      "description": "통합 진입점",
+      "gido_only": true,
+      "mapping": {
+        "gido": "전용"
+      }
+    },
+    "help": {
+      "description": "도움말",
+      "gido_only": true,
+      "mapping": {
+        "gido": "전용"
+      }
+    }
+  },
+
+  "priority": ["gsd", "sp", "moai", "gido"],
+
+  "fallback": {
+    "none_active": "gido",
+    "command_not_found": "gido"
+  }
+}

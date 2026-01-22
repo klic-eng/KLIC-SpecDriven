@@ -1,0 +1,29 @@
+[package]
+name = "gido"
+version = "0.1.0"
+edition = "2021"
+description = "GIDO - Spec-Driven Development CLI (EARS + RFC 2119)"
+authors = ["KLIC Engineering"]
+license = "MIT"
+repository = "https://github.com/klic-sdd/gido"
+keywords = ["cli", "spec-driven", "tdd", "claude-code", "ai"]
+categories = ["command-line-utilities", "development-tools"]
+readme = "README.md"
+include = [
+    "src/**/*",
+    "main-modules/**/*",
+    "Cargo.toml",
+    "README.md",
+]
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toon-rs = "2.1.0"
+fs_extra = "1.3"
+colored = "2.1"
+chrono = "0.4"
+dialoguer = "0.12.0"
+include_dir = "0.7.4"
+dirs = "6.0.0"
