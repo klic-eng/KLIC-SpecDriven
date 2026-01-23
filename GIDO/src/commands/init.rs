@@ -9,7 +9,10 @@ use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::utils::{find_gido_source, copy_dir_recursive};
+use crate::utils::{
+    find_gido_source, copy_dir_recursive,
+    setup_path_auto, install_gido_binary, get_reload_instruction,
+};
 use crate::installers::{
     install_ecc, install_gido_core, install_gsd, install_superpowers, install_moai,
     create_gido_dev_structure, create_gido_dev_structure_at,
@@ -380,6 +383,13 @@ pub fn init_project(name: &str, workflow: Workflow, mode: InitMode, scope: Insta
     println!("{}", "⚙️  설정 파일 복사...".cyan());
     copy_config_files(&gido_source, &gido_target)?;
 
+    // ========================================
+    // 통합 네임스페이스 스킬 링크 (.claude/skills/gido/)
+    // ========================================
+    println!();
+    println!("{}", "🔗 통합 네임스페이스 설정 (.claude/skills/gido/)".cyan().bold());
+    setup_unified_skill_links(&target_dir, &gido_source)?;
+
     // plugins.toml 생성
     create_plugins_toml(&gido_target, workflow)?;
 
@@ -398,6 +408,38 @@ pub fn init_project(name: &str, workflow: Workflow, mode: InitMode, scope: Insta
         install_workflow_deps(&gido_source, workflow, scope == InstallScope::Global)?;
     }
 
+    // ========================================
+    // PATH 환경변수 설정 (글로벌 설치 시)
+    // ========================================
+    if matches!(scope, InstallScope::Global | InstallScope::Both) {
+        println!();
+        println!("{}", "🔧 PATH 환경변수 설정".cyan().bold());
+
+        // gido 바이너리를 ~/.gido/bin에 복사
+        match install_gido_binary() {
+            Ok(_) => println!("  {} gido 바이너리 설치 완료", "✓".green()),
+            Err(e) => println!("  {} 바이너리 설치 실패: {}", "⚠".yellow(), e),
+        }
+
+        // PATH 자동 설정
+        let path_result = setup_path_auto();
+
+        if path_result.success {
+            println!("  {} {}", "✓".green(), path_result.message);
+
+            if path_result.needs_reload {
+                if let Some(ref config_path) = path_result.config_path {
+                    let reload_cmd = get_reload_instruction(path_result.shell, config_path);
+                    println!();
+                    println!("  {} 셸 재로드 필요:", "ℹ".blue());
+                    println!("    {}", reload_cmd.yellow());
+                }
+            }
+        } else {
+            println!("  {} {}", "⚠".yellow(), path_result.message);
+        }
+    }
+
     // 플랫폼별 설치 요약
     print_platform_summary(&target_dir);
 
@@ -414,18 +456,32 @@ pub fn init_project(name: &str, workflow: Workflow, mode: InitMode, scope: Insta
     println!("  • Layer 0: everything-claude-code + GIDO 코어");
     println!("  • Layer 1: {} 워크플로우", workflow_name(workflow));
     println!();
-    println!("{}", "통합 명령어 (모든 플랫폼 공통):".cyan());
-    println!("  {} - 스펙 작성", "/gido:spec".cyan());
-    println!("  {} - 스펙 검증", "/gido:validate".cyan());
-    println!("  {} - 구현 (TDD)", "/gido:amen".cyan());
-    println!("  {} - 계획 수립", "/gido:plan".cyan());
-    println!("  {} - 실행", "/gido:implement".cyan());
-    println!("  {} - 검증", "/gido:verify".cyan());
-    println!("  {} - 코드 리뷰", "/gido:review".cyan());
-    println!("  {} - 자동 실행", "/gido:auto".cyan());
+    println!("{}", "통합 네임스페이스 명령어:".cyan());
+    println!("  {} - 스펙 작성", "/gido:core:spec".cyan());
+    println!("  {} - 스펙 검증", "/gido:core:validate".cyan());
+    println!("  {} - 구현 (TDD)", "/gido:core:amen".cyan());
+    println!("  {} - 갭 분석", "/gido:core:gap".cyan());
+    println!("  {} - 역공학", "/gido:core:reverse".cyan());
+    println!("  {} - GSD 진행", "/gido:gsd:progress".cyan());
+    println!("  {} - MoAI 상태", "/gido:moai:status".cyan());
     println!();
     println!("활성 워크플로우: {}", workflow_name(workflow).cyan());
     println!("설정 변경: {} 편집", ".gido/plugins.toml".yellow());
+
+    // PATH 설정 안내 (프로젝트 로컬 설치 시)
+    if scope == InstallScope::Project {
+        println!();
+        println!("{}", "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━".dimmed());
+        println!("{}", "💡 gido CLI를 어디서든 사용하려면:".yellow().bold());
+        println!();
+        println!("  {} 글로벌 설치 (권장):", "방법 1.".cyan());
+        println!("    {}", "gido init . --global".yellow());
+        println!("    → ~/.gido/bin에 설치 + PATH 자동 설정");
+        println!();
+        println!("  {} 수동 PATH 설정:", "방법 2.".cyan());
+        print_path_instructions();
+        println!("{}", "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━".dimmed());
+    }
 
     Ok(())
 }
@@ -533,6 +589,120 @@ default = "gido_core"  # GIDO 기본 TDD 워크플로우
 
     fs::write(&plugins_path, content)?;
     println!("  {} plugins.toml 생성", "✓".green());
+
+    Ok(())
+}
+
+/// 통합 네임스페이스 스킬 링크 생성 (.claude/skills/gido/)
+fn setup_unified_skill_links(
+    target_dir: &Path,
+    gido_source: &Path,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let claude_skills = target_dir.join(".claude").join("skills");
+    let gido_skills = claude_skills.join("gido");
+
+    // .claude/skills 디렉토리가 심볼릭 링크면 제거
+    if claude_skills.is_symlink() {
+        fs::remove_file(&claude_skills)?;
+    }
+
+    // 디렉토리 생성
+    fs::create_dir_all(&gido_skills)?;
+
+    // 기존 링크 정리
+    let links = ["core", "gsd", "moai", "sp", "ecc"];
+    for link in links {
+        let link_path = gido_skills.join(link);
+        if link_path.exists() || link_path.is_symlink() {
+            if link_path.is_dir() && !link_path.is_symlink() {
+                fs::remove_dir_all(&link_path)?;
+            } else {
+                fs::remove_file(&link_path)?;
+            }
+        }
+    }
+
+    // 상대 경로로 심볼릭 링크 생성
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::symlink;
+
+        // core → .gido/main-modules/gido
+        symlink("../../../.gido/main-modules/gido", gido_skills.join("core"))?;
+        println!("  {} core → main-modules/gido", "✓".green());
+
+        // gsd → .gido/sub-modules/workflow/get-shit-done (존재하면)
+        let gsd_src = gido_source.join("sub-modules").join("workflow").join("get-shit-done");
+        if gsd_src.exists() {
+            symlink("../../../.gido/sub-modules/workflow/get-shit-done", gido_skills.join("gsd"))?;
+            println!("  {} gsd → sub-modules/workflow/get-shit-done", "✓".green());
+        }
+
+        // moai → .gido/sub-modules/workflow/moai-adk (존재하면)
+        let moai_src = gido_source.join("sub-modules").join("workflow").join("moai-adk");
+        if moai_src.exists() {
+            symlink("../../../.gido/sub-modules/workflow/moai-adk", gido_skills.join("moai"))?;
+            println!("  {} moai → sub-modules/workflow/moai-adk", "✓".green());
+        }
+
+        // sp → .gido/sub-modules/workflow/superpowers (존재하면)
+        let sp_src = gido_source.join("sub-modules").join("workflow").join("superpowers");
+        if sp_src.exists() {
+            symlink("../../../.gido/sub-modules/workflow/superpowers", gido_skills.join("sp"))?;
+            println!("  {} sp → sub-modules/workflow/superpowers", "✓".green());
+        }
+
+        // ecc → .gido/sub-modules/workflow/everything-claude-code (존재하면)
+        let ecc_src = gido_source.join("sub-modules").join("workflow").join("everything-claude-code");
+        if ecc_src.exists() {
+            symlink("../../../.gido/sub-modules/workflow/everything-claude-code", gido_skills.join("ecc"))?;
+            println!("  {} ecc → sub-modules/workflow/everything-claude-code", "✓".green());
+        }
+    }
+
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::symlink_dir;
+
+        // Windows에서는 절대 경로 사용
+        let main_modules = gido_source.join("main-modules").join("gido");
+        if main_modules.exists() {
+            symlink_dir(&main_modules, gido_skills.join("core"))?;
+            println!("  {} core → main-modules/gido", "✓".green());
+        }
+
+        let gsd_src = gido_source.join("sub-modules").join("workflow").join("get-shit-done");
+        if gsd_src.exists() {
+            symlink_dir(&gsd_src, gido_skills.join("gsd"))?;
+            println!("  {} gsd → sub-modules/workflow/get-shit-done", "✓".green());
+        }
+
+        let moai_src = gido_source.join("sub-modules").join("workflow").join("moai-adk");
+        if moai_src.exists() {
+            symlink_dir(&moai_src, gido_skills.join("moai"))?;
+            println!("  {} moai → sub-modules/workflow/moai-adk", "✓".green());
+        }
+
+        let sp_src = gido_source.join("sub-modules").join("workflow").join("superpowers");
+        if sp_src.exists() {
+            symlink_dir(&sp_src, gido_skills.join("sp"))?;
+            println!("  {} sp → sub-modules/workflow/superpowers", "✓".green());
+        }
+
+        let ecc_src = gido_source.join("sub-modules").join("workflow").join("everything-claude-code");
+        if ecc_src.exists() {
+            symlink_dir(&ecc_src, gido_skills.join("ecc"))?;
+            println!("  {} ecc → sub-modules/workflow/everything-claude-code", "✓".green());
+        }
+    }
+
+    // 라우터 SKILL.md 복사
+    let router_skill_src = gido_source.join("scripts").join("SKILL.md");
+    let router_skill_dst = gido_skills.join("SKILL.md");
+    if router_skill_src.exists() && !router_skill_dst.exists() {
+        fs::copy(&router_skill_src, &router_skill_dst)?;
+        println!("  {} SKILL.md (라우터)", "✓".green());
+    }
 
     Ok(())
 }
@@ -730,4 +900,36 @@ fn prompt_tools_install() -> Vec<&'static str> {
 
     println!();
     tools
+}
+
+/// PATH 설정 안내 출력
+fn print_path_instructions() {
+    let home = crate::utils::dirs_home();
+    let bin_path = home.join(".gido").join("bin");
+    let bin_str = bin_path.display();
+
+    // 현재 OS 감지
+    #[cfg(target_os = "macos")]
+    {
+        println!("    # macOS (zsh):");
+        println!("    echo 'export PATH=\"{}:$PATH\"' >> ~/.zshrc", bin_str);
+        println!("    source ~/.zshrc");
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        println!("    # Linux (bash):");
+        println!("    echo 'export PATH=\"{}:$PATH\"' >> ~/.bashrc", bin_str);
+        println!("    source ~/.bashrc");
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        println!("    # Windows (PowerShell):");
+        println!("    Add-Content $PROFILE '$env:PATH = \"{}\\bin;$env:PATH\"'",
+                 home.display().to_string().replace('/', "\\"));
+        println!("    . $PROFILE");
+    }
+
+    println!();
 }
