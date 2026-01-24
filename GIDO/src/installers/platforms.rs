@@ -24,6 +24,24 @@ impl Platform {
         }
     }
 
+    /// 개발 모드 디렉토리 이름 (-dev 접미사)
+    pub fn dir_name_dev(&self) -> &'static str {
+        match self {
+            Platform::Claude => ".claude-dev",
+            Platform::Gemini => ".gemini-dev",
+            Platform::Codex => ".codex-dev",
+        }
+    }
+
+    /// dev 모드 여부에 따라 디렉토리 이름 반환
+    pub fn get_dir_name(&self, dev_mode: bool) -> &'static str {
+        if dev_mode {
+            self.dir_name_dev()
+        } else {
+            self.dir_name()
+        }
+    }
+
     pub fn display_name(&self) -> &'static str {
         match self {
             Platform::Claude => "Claude (Anthropic)",
@@ -71,7 +89,16 @@ pub fn create_platform_structure(
     target_dir: &Path,
     platform: Platform,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let platform_dir = target_dir.join(platform.dir_name());
+    create_platform_structure_with_dev(target_dir, platform, false)
+}
+
+/// 플랫폼별 디렉토리 구조 생성 (dev 모드 지원)
+pub fn create_platform_structure_with_dev(
+    target_dir: &Path,
+    platform: Platform,
+    dev_mode: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let platform_dir = target_dir.join(platform.get_dir_name(dev_mode));
 
     let dirs = [
         "skills",
@@ -137,9 +164,18 @@ pub fn create_specific_platform_structures(
     target_dir: &Path,
     platforms: &[Platform],
 ) -> Result<(), Box<dyn std::error::Error>> {
+    create_specific_platform_structures_with_dev(target_dir, platforms, false)
+}
+
+/// 지정된 플랫폼들에 디렉토리 구조 생성 (dev 모드 지원)
+pub fn create_specific_platform_structures_with_dev(
+    target_dir: &Path,
+    platforms: &[Platform],
+    dev_mode: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
     for platform in platforms {
-        create_platform_structure(target_dir, *platform)?;
-        println!("  {} {}/", "✓".green(), platform.dir_name());
+        create_platform_structure_with_dev(target_dir, *platform, dev_mode)?;
+        println!("  {} {}/", "✓".green(), platform.get_dir_name(dev_mode));
     }
 
     Ok(())

@@ -34,8 +34,8 @@ language = "en"  # AI 사고 언어 (영어 고정)
 # true = 해당 서브모듈로 위임, false = GIDO 기본 TDD 사용
 # 통합 네임스페이스: /gido:core:*, /gido:gsd:*, /gido:moai:*, /gido:sp:*, /gido:ecc:*
 [workflow]
-delegation = true  # 워크플로우 위임 전체 활성화/비활성화 (false면 모든 위임 OFF)
-gsd = false        # /gido:gsd:* → Get-Shit-Done 워크플로우
+delegation = false
+gsd = false
 superpowers = false  # /gido:sp:* → Superpowers 워크플로우
 moai = false       # /gido:moai:* → MoAI 멀티에이전트 워크플로우
 ecc = false        # /gido:ecc:* → Everything Claude Code

@@ -1,0 +1,63 @@
+# GIDO User Preferences
+# 사용자별 코드 스타일, 성향, 원칙 설정
+
+[user]
+name = "개발자"
+language = "ko"
+experience_level = "intermediate"
+
+[code_style.naming]
+variables = "camelCase"
+functions = "camelCase"
+classes = "PascalCase"
+files = "kebab-case"
+components = "PascalCase"
+constants = "UPPER_SNAKE_CASE"
+
+[code_style.formatting]
+indent = 2
+quotes = "single"
+semicolons = false
+
+[testing]
+framework = "jest"
+coverage_target = 85
+
+[git]
+commit_style = "conventional"
+commit_language = "ko"
+
+[thinking]
+language = "en"  # AI 사고 언어 (영어 고정)
+
+# 워크플로우 위임 설정
+# true = 해당 서브모듈로 위임, false = GIDO 기본 TDD 사용
+[workflow]
+delegation = true  # 워크플로우 위임 전체 활성화/비활성화
+gsd = false        # Get-Shit-Done 워크플로우
+superpowers = false  # Superpowers 워크플로우
+moai = false       # MoAI 멀티에이전트 워크플로우
+# 모두 false면 GIDO 기본 TDD 워크플로우 사용
+
+# 프롬프트 반복 설정 (Prompt Repetition)
+# 비추론형 LLM의 인과적 제약 우회를 통한 정확도 향상
+# 참고: Leviathan et al. - 70회 테스트 중 47승 0패
+[prompt_repetition]
+enabled = true           # 기능 활성화
+auto = true              # 임계값 초과 시 자동 적용
+threshold = 500          # 자동 적용 토큰 임계값
+count = 2                # 기본 반복 횟수 (2=Q+Q, 3=Q+Q+Q)
+style = "raw"            # raw | verbose | partial
+skip_on_thinking = true  # 추론 모드(thinking) 시 건너뛰기
+
+# 태스크별 반복 설정 오버라이드
+[prompt_repetition.overrides]
+validate = { count = 2, enabled = true }   # 스펙 검증
+extract = { count = 3, enabled = true }    # 정보 추출 (정밀도 최대화)
+review = { count = 2, enabled = true }     # 코드 리뷰
+simple = { enabled = false }               # 단순 질문은 반복 불필요
+
+principles = [
+  "모든 함수는 단일 책임 원칙을 따른다",
+  "any 타입 사용을 지양한다",
+]

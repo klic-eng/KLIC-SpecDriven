@@ -1,0 +1,50 @@
+core_enabled = true
+
+[skills.moai]
+path = ".gido/sub-modules/workflow/moai-adk"
+enabled = false
+installed = false
+description = "MoAI 멀티에이전트"
+skill_type = "workflow"
+commands = []
+
+[skills.gsd]
+path = ".gido/sub-modules/workflow/get-shit-done"
+enabled = true
+installed = true
+install_location = "local"
+description = "Get-Shit-Done 워크플로우"
+skill_type = "workflow"
+commands = []
+install_script = "bin/install.js"
+
+[skills.ecc]
+path = ".gido/sub-modules/workflow/everything-claude-code"
+enabled = false
+installed = false
+description = "Everything Claude Code"
+skill_type = "workflow"
+commands = [
+    "build-fix",
+    "code-review",
+    "e2e",
+    "learn",
+    "plan",
+    "refactor-clean",
+    "tdd",
+    "test-coverage",
+    "update-codemaps",
+    "update-docs",
+]
+
+[skills.sp]
+path = ".gido/sub-modules/workflow/superpowers"
+enabled = false
+installed = false
+description = "Superpowers 스킬"
+skill_type = "workflow"
+commands = [
+    "brainstorm",
+    "execute-plan",
+    "write-plan",
+]
