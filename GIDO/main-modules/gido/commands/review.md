@@ -1,13 +1,7 @@
 ---
-name: gido:review
-description: 코드 리뷰 실행
-arguments:
-  - name: path
-    description: 리뷰할 파일/디렉토리 (예: src/auth/)
-    required: false
-  - name: --staged
-    description: 스테이징된 변경사항만 리뷰
-    required: false
+description: "코드 리뷰 실행. [path] [--staged]"
+argument-hint: "<path> [--staged]"
+disable-model-invocation: true
 ---
 
 # /gido:review - 코드 리뷰

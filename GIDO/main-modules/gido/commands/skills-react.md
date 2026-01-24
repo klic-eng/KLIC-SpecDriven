@@ -1,12 +1,7 @@
 ---
-name: gido:skills-react
-description: React/Next.js 성능 최적화 리뷰
-arguments:
-  - name: file
-    description: 리뷰할 파일 경로 (선택)
-    required: false
-delegates_to: agent-skills/react-best-practices
-tool: agent-skills
+description: "React/Next.js 성능 최적화 리뷰. <file>"
+argument-hint: "<file>"
+disable-model-invocation: true
 ---
 
 # /gido:skills-react - React 성능 최적화 리뷰

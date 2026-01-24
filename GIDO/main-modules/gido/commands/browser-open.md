@@ -1,12 +1,7 @@
 ---
-name: gido:browser-open
-description: AI 브라우저로 URL 열기
-arguments:
-  - name: url
-    description: 열 URL
-    required: true
-delegates_to: gido browser open
-tool: agent-browser
+description: "AI 브라우저로 URL 열기. <url>"
+argument-hint: "<url>"
+disable-model-invocation: true
 ---
 
 # /gido:browser-open - AI 브라우저 URL 열기

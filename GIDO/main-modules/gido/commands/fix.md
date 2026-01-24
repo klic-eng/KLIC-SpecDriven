@@ -1,13 +1,7 @@
 ---
-name: gido:fix
-description: 빌드 오류 또는 버그 수정
-arguments:
-  - name: --type
-    description: 오류 유형 (build, type, runtime, test)
-    required: false
-  - name: --error
-    description: 특정 에러 메시지
-    required: false
+description: "빌드 오류 또는 버그 수정. [--type] [--error]"
+argument-hint: "[--type] [--error]"
+disable-model-invocation: true
 ---
 
 # /gido:fix - 빌드/오류 수정

@@ -1,11 +1,7 @@
 ---
-name: gido:sp-plan
-description: Superpowers plan 직접 호출
-arguments:
-  - name: feature
-    description: 기능명
-    required: false
-delegates_to: /sp:plan
+description: "Superpowers plan 직접 호출. <feature>"
+argument-hint: "<feature>"
+disable-model-invocation: true
 ---
 
 # /gido:sp-plan - Superpowers 계획 직접 호출

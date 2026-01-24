@@ -1,16 +1,7 @@
 ---
-name: gido:spec
-description: EARS + RFC 2119 형식으로 스펙(기도) 작성
-arguments:
-  - name: feature
-    description: 기능명 (예: post-editor, media-gallery)
-    required: false
-  - name: --21questions
-    description: 21개 질문으로 상세 요구사항 도출
-    required: false
-  - name: --template
-    description: 템플릿 사용 (api, ui, batch)
-    required: false
+description: "EARS + RFC 2119 형식으로 스펙(기도) 작성. [feature] [--21questions] [--template TYPE]"
+argument-hint: "<feature> [--21questions] [--template TYPE]"
+disable-model-invocation: true
 ---
 
 # /gido:spec - 스펙(기도) 작성

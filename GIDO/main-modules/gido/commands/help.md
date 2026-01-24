@@ -1,10 +1,7 @@
 ---
-name: gido:help
-description: GIDO 통합 명령어 도움말
-arguments:
-  - name: command
-    description: 특정 명령어 상세 도움말 (예: spec, amen)
-    required: false
+description: "GIDO 통합 명령어 도움말. <command>"
+argument-hint: "<command>"
+disable-model-invocation: true
 ---
 
 # /gido:help - GIDO 도움말

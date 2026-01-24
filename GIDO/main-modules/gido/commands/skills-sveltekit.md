@@ -1,12 +1,7 @@
 ---
-name: gido:skills-sveltekit
-description: SvelteKit 데이터 흐름 및 구조 가이드
-arguments:
-  - name: topic
-    description: "주제 (data-flow, structure, remote)"
-    required: false
-delegates_to: svelte-claude-skills
-tool: svelte-claude-skills
+description: "SvelteKit 데이터 흐름 및 구조 가이드. <topic>"
+argument-hint: "<topic>"
+disable-model-invocation: true
 ---
 
 # /gido:skills-sveltekit - SvelteKit 개발 가이드

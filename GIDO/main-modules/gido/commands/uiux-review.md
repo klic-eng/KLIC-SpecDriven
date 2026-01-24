@@ -1,15 +1,7 @@
 ---
-name: gido:uiux-review
-description: UI/UX 코드 리뷰 (100개 추론 규칙)
-arguments:
-  - name: file
-    description: 리뷰할 파일/디렉토리 경로
-    required: false
-  - name: stack
-    description: "기술 스택 (자동 감지)"
-    required: false
-delegates_to: ui-ux-pro-max-skill
-tool: ui-ux-pro-max
+description: "UI/UX 코드 리뷰 (100개 추론 규칙). <file> <stack>"
+argument-hint: "<file> <stack>"
+disable-model-invocation: true
 ---
 
 # /gido:uiux-review - UI/UX 코드 리뷰

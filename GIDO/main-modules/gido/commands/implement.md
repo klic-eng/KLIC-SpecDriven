@@ -1,16 +1,7 @@
 ---
-name: gido:implement
-description: 순차적 구현 실행
-arguments:
-  - name: feature
-    description: 기능명 (예: draft-publish, revision-history)
-    required: false
-  - name: --task
-    description: 특정 태스크부터 시작 (예: 2.1)
-    required: false
-  - name: --continue
-    description: 이전 작업 이어서 진행
-    required: false
+description: "순차적 구현 실행. <feature> [--task] [--continue]"
+argument-hint: "<feature> [--task] [--continue]"
+disable-model-invocation: true
 ---
 
 # /gido:implement - 순차적 구현

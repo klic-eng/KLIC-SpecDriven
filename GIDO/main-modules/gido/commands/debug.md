@@ -1,16 +1,7 @@
 ---
-name: gido:debug
-description: 체계적인 디버깅 수행
-arguments:
-  - name: file
-    description: 디버깅할 파일 (예: src/content/parser.ts)
-    required: false
-  - name: --error
-    description: 특정 에러 메시지
-    required: false
-  - name: --trace
-    description: 스택 트레이스 분석
-    required: false
+description: "체계적인 디버깅 수행. <file> [--error] [--trace]"
+argument-hint: "<file> [--error] [--trace]"
+disable-model-invocation: true
 ---
 
 # /gido:debug - 체계적 디버깅

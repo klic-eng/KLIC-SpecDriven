@@ -1,16 +1,7 @@
 ---
-name: gido:start
-description: 새 프로젝트 또는 기능 개발 시작
-arguments:
-  - name: feature
-    description: 기능명 (예: template-system, tag-manager)
-    required: false
-  - name: --guided
-    description: 21문항 가이드 질문으로 시작
-    required: false
-  - name: --from-legacy
-    description: 레거시 코드에서 역추출
-    required: false
+description: "새 프로젝트 또는 기능 개발 시작. [feature] [--guided] [--from-legacy]"
+argument-hint: "<feature> [--guided] [--from-legacy]"
+disable-model-invocation: true
 ---
 
 # /gido:start - 프로젝트/기능 시작

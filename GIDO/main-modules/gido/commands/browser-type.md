@@ -1,15 +1,7 @@
 ---
-name: gido:browser-type
-description: 브라우저 요소에 텍스트 입력
-arguments:
-  - name: element
-    description: 요소 참조 (예: @e1)
-    required: true
-  - name: text
-    description: 입력할 텍스트
-    required: true
-delegates_to: gido browser type
-tool: agent-browser
+description: "브라우저 요소에 텍스트 입력. <element> <text>"
+argument-hint: "<element> <text>"
+disable-model-invocation: true
 ---
 
 # /gido:browser-type - 텍스트 입력

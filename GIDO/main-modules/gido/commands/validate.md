@@ -1,16 +1,7 @@
 ---
-name: gido:validate
-description: 스펙 문서 EARS + RFC 2119 형식 검증
-arguments:
-  - name: feature
-    description: 기능명 (예: post-editor)
-    required: false
-  - name: --all
-    description: 모든 스펙 검증
-    required: false
-  - name: --strict
-    description: 엄격 모드 (경고도 오류 처리)
-    required: false
+description: "스펙 문서 EARS + RFC 2119 형식 검증. [feature] [--all] [--strict]"
+argument-hint: "<feature> [--all] [--strict]"
+disable-model-invocation: true
 ---
 
 # /gido:validate - 스펙 검증

@@ -1,16 +1,7 @@
 ---
-name: gido:tdd
-description: TDD 사이클 실행 (RED → GREEN → REFACTOR)
-arguments:
-  - name: feature
-    description: 기능명 (예: post-editor)
-    required: false
-  - name: --coverage
-    description: 커버리지 리포트 포함
-    required: false
-  - name: --watch
-    description: 파일 변경 감시 모드
-    required: false
+description: "TDD 사이클 실행 (RED → GREEN → REFACTOR). [feature] [--coverage] [--watch]"
+argument-hint: "<feature> [--coverage] [--watch]"
+disable-model-invocation: true
 ---
 
 # /gido:tdd - 테스트 주도 개발

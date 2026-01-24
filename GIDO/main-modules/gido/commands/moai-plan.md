@@ -1,11 +1,7 @@
 ---
-name: gido:moai-plan
-description: MoAI plan 직접 호출
-arguments:
-  - name: feature
-    description: 기능명
-    required: false
-delegates_to: /moai:plan
+description: "MoAI plan 직접 호출. <feature>"
+argument-hint: "<feature>"
+disable-model-invocation: true
 ---
 
 # /gido:moai-plan - MoAI 계획 직접 호출

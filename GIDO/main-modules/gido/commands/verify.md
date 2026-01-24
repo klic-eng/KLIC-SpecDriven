@@ -1,16 +1,7 @@
 ---
-name: gido:verify
-description: 작업 검증 (테스트, 스펙 준수, 커버리지)
-arguments:
-  - name: feature
-    description: 기능명 (예: post-editor)
-    required: false
-  - name: --quick
-    description: 빠른 검증 (테스트만)
-    required: false
-  - name: --all
-    description: 모든 기능 검증
-    required: false
+description: "작업 검증 (테스트, 스펙 준수, 커버리지). [feature] [--quick] [--all]"
+argument-hint: "<feature> [--quick] [--all]"
+disable-model-invocation: true
 ---
 
 # /gido:verify - 작업 검증

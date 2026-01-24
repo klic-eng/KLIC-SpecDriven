@@ -1,9 +1,6 @@
 ---
-name: gido:browser-snapshot
-description: 현재 페이지의 AI 친화적 스냅샷 생성
-arguments: []
-delegates_to: gido browser snapshot
-tool: agent-browser
+description: "현재 페이지의 AI 친화적 스냅샷 생성. "
+disable-model-invocation: true
 ---
 
 # /gido:browser-snapshot - 페이지 스냅샷

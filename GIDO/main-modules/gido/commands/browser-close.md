@@ -1,9 +1,6 @@
 ---
-name: gido:browser-close
-description: AI 브라우저 세션 종료
-arguments: []
-delegates_to: gido browser close
-tool: agent-browser
+description: "AI 브라우저 세션 종료. "
+disable-model-invocation: true
 ---
 
 # /gido:browser-close - 브라우저 닫기

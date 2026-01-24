@@ -1,11 +1,7 @@
 ---
-name: gido:gsd-do
-description: GSD execute-plan 직접 호출
-arguments:
-  - name: task
-    description: 실행할 태스크
-    required: false
-delegates_to: /gsd:execute-plan
+description: "GSD execute-plan 직접 호출. <task>"
+argument-hint: "<task>"
+disable-model-invocation: true
 ---
 
 # /gido:gsd-do - GSD 실행 직접 호출

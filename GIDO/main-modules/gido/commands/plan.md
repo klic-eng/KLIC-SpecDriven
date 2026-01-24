@@ -1,15 +1,8 @@
 ---
-name: gido:plan
-description: 스펙 기반 구현 계획 수립
-arguments:
-  - name: feature
-    description: 기능명 (예: tag-manager, comment-system)
-    required: false
-  - name: --phase
-    description: 특정 페이즈만 계획
-    required: false
+description: "스펙 기반 구현 계획 수립. [feature] [--phase NUM]"
+argument-hint: "<feature> [--phase NUM]"
+disable-model-invocation: true
 ---
-
 # /gido:plan - 구현 계획 수립
 
 스펙(기도)을 기반으로 구현 계획을 수립합니다.

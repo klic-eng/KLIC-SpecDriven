@@ -1,12 +1,7 @@
 ---
-name: gido:browser-click
-description: 브라우저 요소 클릭
-arguments:
-  - name: element
-    description: 요소 참조 (예: @e1, @e2)
-    required: true
-delegates_to: gido browser click
-tool: agent-browser
+description: "브라우저 요소 클릭. <element>"
+argument-hint: "<element>"
+disable-model-invocation: true
 ---
 
 # /gido:browser-click - 요소 클릭

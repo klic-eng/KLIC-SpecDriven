@@ -1,12 +1,7 @@
 ---
-name: gido:skills-svelte
-description: Svelte 5 runes 가이드
-arguments:
-  - name: topic
-    description: "주제 (runes, components, deployment)"
-    required: false
-delegates_to: svelte-claude-skills
-tool: svelte-claude-skills
+description: "Svelte 5 runes 가이드. <topic>"
+argument-hint: "<topic>"
+disable-model-invocation: true
 ---
 
 # /gido:skills-svelte - Svelte 5 개발 가이드

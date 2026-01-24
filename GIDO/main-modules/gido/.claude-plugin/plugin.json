@@ -1,0 +1,13 @@
+{
+  "name": "gido",
+  "description": "GIDO (기도) - Spec-Driven Development CLI with EARS + RFC 2119",
+  "version": "1.0.0",
+  "author": {
+    "name": "GIDO Team",
+    "email": "gido@example.com"
+  },
+  "homepage": "https://github.com/gido-dev/gido",
+  "repository": "https://github.com/gido-dev/gido",
+  "license": "MIT",
+  "keywords": ["spec-driven-development", "tdd", "ears", "rfc2119", "claude-code"]
+}

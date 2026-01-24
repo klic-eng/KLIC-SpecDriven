@@ -1,9 +1,6 @@
 ---
-name: gido:browser-status
-description: agent-browser 설치/실행 상태 확인
-arguments: []
-delegates_to: gido browser status
-tool: agent-browser
+description: "agent-browser 설치/실행 상태 확인. "
+disable-model-invocation: true
 ---
 
 # /gido:browser-status - 브라우저 상태 확인

@@ -1,15 +1,7 @@
 ---
-name: gido:uiux-design
-description: AI 기반 디자인 시스템 생성
-arguments:
-  - name: project
-    description: 프로젝트 이름/설명
-    required: true
-  - name: stack
-    description: "기술 스택 (nextjs, react, vue, svelte, flutter, swiftui)"
-    required: false
-delegates_to: ui-ux-pro-max-skill
-tool: ui-ux-pro-max
+description: "AI 기반 디자인 시스템 생성. <project> <stack>"
+argument-hint: "<project> <stack>"
+disable-model-invocation: true
 ---
 
 # /gido:uiux-design - AI 디자인 시스템 생성

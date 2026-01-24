@@ -1,19 +1,7 @@
 ---
-name: gido:amen
-description: 스펙(기도)을 코드(아멘)로 변환 - TDD 기반 구현
-arguments:
-  - name: feature
-    description: 기능명 (예: post-editor, media-gallery)
-    required: false
-  - name: --task
-    description: 특정 태스크만 구현 (예: 2.1)
-    required: false
-  - name: --continue
-    description: 이전 작업 계속
-    required: false
-  - name: --dry-run
-    description: 실제 코드 작성 없이 계획만 확인
-    required: false
+description: "스펙(기도)을 코드(아멘)로 변환 - TDD 기반 구현. [feature] [--task ID] [--continue] [--dry-run]"
+argument-hint: "<feature> [--task ID] [--continue] [--dry-run]"
+disable-model-invocation: true
 ---
 
 # /gido:amen - 스펙 기반 TDD 구현

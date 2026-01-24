@@ -1,16 +1,7 @@
 ---
-name: gido:auto
-description: 완전 자동 실행 (스펙 → 구현 → 검증)
-arguments:
-  - name: feature
-    description: 기능명 (예: category-tree, template-system)
-    required: true
-  - name: --dry-run
-    description: 실제 실행 없이 계획만 확인
-    required: false
-  - name: --confirm-each
-    description: 각 단계마다 확인
-    required: false
+description: "완전 자동 실행 (스펙 → 구현 → 검증). <feature> [--dry-run] [--confirm-each]"
+argument-hint: "<feature> [--dry-run] [--confirm-each]"
+disable-model-invocation: true
 ---
 
 # /gido:auto - 완전 자동 실행

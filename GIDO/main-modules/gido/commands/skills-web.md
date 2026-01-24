@@ -1,12 +1,7 @@
 ---
-name: gido:skills-web
-description: 웹 인터페이스 디자인 가이드라인 리뷰
-arguments:
-  - name: file
-    description: 리뷰할 파일 경로 (선택)
-    required: false
-delegates_to: agent-skills/web-design-guidelines
-tool: agent-skills
+description: "웹 인터페이스 디자인 가이드라인 리뷰. <file>"
+argument-hint: "<file>"
+disable-model-invocation: true
 ---
 
 # /gido:skills-web - 웹 디자인 가이드라인 리뷰

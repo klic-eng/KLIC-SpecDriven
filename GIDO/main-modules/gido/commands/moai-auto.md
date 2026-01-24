@@ -1,11 +1,7 @@
 ---
-name: gido:moai-auto
-description: MoAI 완전 자동화 모드
-arguments:
-  - name: feature
-    description: 기능명
-    required: true
-delegates_to: /moai:auto
+description: "MoAI 완전 자동화 모드. <feature>"
+argument-hint: "<feature>"
+disable-model-invocation: true
 ---
 
 # /gido:moai-auto - MoAI 완전 자동화

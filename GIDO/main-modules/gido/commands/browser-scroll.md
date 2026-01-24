@@ -1,12 +1,7 @@
 ---
-name: gido:browser-scroll
-description: 브라우저 페이지 스크롤
-arguments:
-  - name: direction
-    description: 스크롤 방향 (up, down, left, right)
-    required: true
-delegates_to: gido browser scroll
-tool: agent-browser
+description: "브라우저 페이지 스크롤. <direction>"
+argument-hint: "<direction>"
+disable-model-invocation: true
 ---
 
 # /gido:browser-scroll - 페이지 스크롤

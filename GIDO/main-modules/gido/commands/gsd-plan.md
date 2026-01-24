@@ -1,11 +1,7 @@
 ---
-name: gido:gsd-plan
-description: GSD plan-phase 직접 호출
-arguments:
-  - name: feature
-    description: 기능명 또는 페이즈명
-    required: false
-delegates_to: /gsd:plan-phase
+description: "GSD plan-phase 직접 호출. <feature>"
+argument-hint: "<feature>"
+disable-model-invocation: true
 ---
 
 # /gido:gsd-plan - GSD 계획 직접 호출
