@@ -443,12 +443,16 @@ pub fn is_code_file(file_path: &str) -> bool {
 }
 use std::process::Command;
 
-/// GIDO 소스 디렉토리 찾기
+/// everything-claude-code 저장소 URL
+const ECC_REPO_URL: &str = "https://github.com/anthropics/claude-code-sdk-python";
+const ECC_COMMUNITY_REPO_URL: &str = "https://github.com/affaan-m/everything-claude-code";
+
+/// GIDO 소스 디렉토리 찾기 (자동 탐색 + 설치)
 pub fn find_gido_source() -> Result<PathBuf, Box<dyn std::error::Error>> {
     // 1. 환경 변수 확인
     if let Ok(path) = env::var("GIDO_HOME") {
         let p = PathBuf::from(path);
-        if p.join("sub-modules").join("workflow").join("everything-claude-code").exists() {
+        if has_ecc_structure(&p) {
             return Ok(p);
         }
     }
@@ -456,27 +460,37 @@ pub fn find_gido_source() -> Result<PathBuf, Box<dyn std::error::Error>> {
     // 2. 실행 파일 위치 기준
     if let Ok(exe_path) = env::current_exe() {
         if let Some(parent) = exe_path.parent() {
-            // 개발 환경: target/debug 또는 target/release에서 실행
-            let dev_path = parent.parent().and_then(|p| p.parent()).map(|p| p.join(".gido"));
-            if let Some(ref p) = dev_path {
-                if p.join("sub-modules").join("workflow").join("everything-claude-code").exists() {
-                    return Ok(p.clone());
+            // 개발 환경: target/debug -> 프로젝트/.gido-dev
+            if let Some(project_root) = parent.parent().and_then(|p| p.parent()) {
+                let dev_path = project_root.join(".gido-dev");
+                if has_ecc_structure(&dev_path) {
+                    return Ok(dev_path);
                 }
-            }
-
-            // 설치 환경: ~/.gido
-            let home_gido = dirs_home().join(".gido");
-            if home_gido.join("sub-modules").join("workflow").join("everything-claude-code").exists() {
-                return Ok(home_gido);
+                let gido_path = project_root.join(".gido");
+                if has_ecc_structure(&gido_path) {
+                    return Ok(gido_path);
+                }
             }
         }
     }
 
-    // 3. 현재 디렉토리의 상위에서 찾기 (개발 중)
+    // 3. 글로벌 설치 (~/.gido)
+    let home_gido = dirs_home().join(".gido");
+    if has_ecc_structure(&home_gido) {
+        return Ok(home_gido);
+    }
+
+    // 4. 현재 디렉토리 상위에서 찾기
     let mut current = env::current_dir()?;
     for _ in 0..5 {
+        // .gido-dev (개발 환경)
+        let dev_path = current.join(".gido-dev");
+        if has_ecc_structure(&dev_path) {
+            return Ok(dev_path);
+        }
+        // .gido (사용자 프로젝트)
         let gido_path = current.join(".gido");
-        if gido_path.join("sub-modules").join("workflow").join("everything-claude-code").exists() {
+        if has_ecc_structure(&gido_path) {
             return Ok(gido_path);
         }
         if !current.pop() {
@@ -484,7 +498,141 @@ pub fn find_gido_source() -> Result<PathBuf, Box<dyn std::error::Error>> {
         }
     }
 
-    Err("GIDO 소스를 찾을 수 없습니다. GIDO_HOME 환경변수를 설정하거나 gido를 올바르게 설치해주세요.".into())
+    // 5. 기존 everything-claude-code 설치 탐색
+    if let Some(ecc_path) = find_existing_ecc() {
+        return Ok(ecc_path);
+    }
+
+    // 6. 자동 설치 시도
+    install_ecc_to_global()
+}
+
+/// everything-claude-code 구조가 있는지 확인
+fn has_ecc_structure(path: &Path) -> bool {
+    // sub-modules/workflow/everything-claude-code 구조
+    if path.join("sub-modules").join("workflow").join("everything-claude-code").exists() {
+        return true;
+    }
+    // 직접 everything-claude-code 디렉토리
+    if path.join("everything-claude-code").exists() {
+        return true;
+    }
+    // agents와 commands가 있는 ECC 구조
+    if path.join("agents").exists() && path.join("commands").exists() {
+        return true;
+    }
+    false
+}
+
+/// 기존 everything-claude-code 설치 탐색
+fn find_existing_ecc() -> Option<PathBuf> {
+    // 탐색할 위치들
+    let search_paths = vec![
+        // 글로벌 설치 위치들
+        dirs_home().join(".claude").join("everything-claude-code"),
+        dirs_home().join(".config").join("claude-code").join("everything-claude-code"),
+        dirs_home().join("everything-claude-code"),
+        // 개발 도구 위치
+        dirs_home().join("dev").join("everything-claude-code"),
+        dirs_home().join("projects").join("everything-claude-code"),
+        dirs_home().join("src").join("everything-claude-code"),
+        // XDG 위치
+        env::var("XDG_DATA_HOME")
+            .map(PathBuf::from)
+            .unwrap_or_else(|_| dirs_home().join(".local").join("share"))
+            .join("claude-code")
+            .join("everything-claude-code"),
+    ];
+
+    for path in search_paths {
+        if path.exists() && (path.join("agents").exists() || path.join("commands").exists()) {
+            // 발견하면 wrapper 디렉토리 생성
+            let wrapper = dirs_home().join(".gido");
+            let ecc_dest = wrapper.join("sub-modules").join("workflow").join("everything-claude-code");
+
+            if !ecc_dest.exists() {
+                if let Err(_) = fs::create_dir_all(ecc_dest.parent().unwrap()) {
+                    continue;
+                }
+                // 심볼릭 링크 생성
+                #[cfg(unix)]
+                {
+                    if std::os::unix::fs::symlink(&path, &ecc_dest).is_ok() {
+                        eprintln!("  ✓ 기존 ECC 발견: {}", path.display());
+                        eprintln!("  ✓ 링크 생성: {}", ecc_dest.display());
+                        return Some(wrapper);
+                    }
+                }
+                #[cfg(windows)]
+                {
+                    // Windows에서는 junction 사용
+                    if std::os::windows::fs::symlink_dir(&path, &ecc_dest).is_ok() {
+                        eprintln!("  ✓ 기존 ECC 발견: {}", path.display());
+                        eprintln!("  ✓ 링크 생성: {}", ecc_dest.display());
+                        return Some(wrapper);
+                    }
+                }
+            }
+            return Some(wrapper);
+        }
+    }
+    None
+}
+
+/// 글로벌 위치에 everything-claude-code 설치
+fn install_ecc_to_global() -> Result<PathBuf, Box<dyn std::error::Error>> {
+    let home_gido = dirs_home().join(".gido");
+    let ecc_path = home_gido.join("sub-modules").join("workflow").join("everything-claude-code");
+
+    eprintln!("\n  ⚠ GIDO 소스를 찾을 수 없습니다.");
+    eprintln!("  ↓ everything-claude-code 자동 설치 중...\n");
+
+    // 디렉토리 생성
+    fs::create_dir_all(ecc_path.parent().unwrap())?;
+
+    // Git clone 시도 (커뮤니티 저장소 먼저)
+    let clone_result = Command::new("git")
+        .args(["clone", "--depth", "1", ECC_COMMUNITY_REPO_URL, &ecc_path.to_string_lossy()])
+        .output();
+
+    match clone_result {
+        Ok(output) if output.status.success() => {
+            eprintln!("  ✓ everything-claude-code 설치 완료");
+            eprintln!("  → {}\n", ecc_path.display());
+
+            // GIDO_HOME 환경변수 설정 안내
+            print_gido_home_setup(&home_gido);
+
+            Ok(home_gido)
+        }
+        _ => {
+            // 실패 시 정리
+            let _ = fs::remove_dir_all(&ecc_path);
+            Err(format!(
+                "everything-claude-code 설치 실패.\n\
+                 수동 설치:\n\
+                   git clone {} ~/.gido/sub-modules/workflow/everything-claude-code\n\
+                 또는 GIDO_HOME 환경변수를 설정해주세요.",
+                ECC_COMMUNITY_REPO_URL
+            ).into())
+        }
+    }
+}
+
+/// GIDO_HOME 환경변수 설정 안내 출력
+fn print_gido_home_setup(gido_home: &Path) {
+    let shell = env::var("SHELL").unwrap_or_default();
+    let rc_file = if shell.contains("zsh") {
+        "~/.zshrc"
+    } else {
+        "~/.bashrc"
+    };
+
+    eprintln!("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
+    eprintln!("💡 GIDO_HOME 환경변수를 설정하면 더 빠르게 실행됩니다:\n");
+    eprintln!("  echo 'export GIDO_HOME=\"{}\"' >> {}", gido_home.display(), rc_file);
+    eprintln!("  source {}", rc_file);
+    eprintln!("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n");
 }
 
 /// GIDO 내장 코어 모듈 소스 디렉토리 찾기
