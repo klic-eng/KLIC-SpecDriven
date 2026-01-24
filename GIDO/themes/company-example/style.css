@@ -1,0 +1,175 @@
+/**
+ * TechCorp Theme - style.css
+ *
+ * Extends default theme with company-specific styles.
+ * CSS Variables are injected from theme.toml.
+ */
+
+/* Import base styles (or copy and modify) */
+/* Note: In production, you might want to copy default/style.css here */
+
+/* ============================================
+   TechCorp Custom Styles
+   ============================================ */
+
+/* Custom Header Styling */
+.custom-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 32px;
+    border-bottom: 2px solid var(--primary);
+    background: linear-gradient(135deg, var(--card-bg) 0%, var(--background) 100%);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+/* TechCorp Logo Animation */
+.custom-header img {
+    height: 32px;
+    transition: transform 0.2s ease;
+}
+
+.custom-header img:hover {
+    transform: scale(1.05);
+}
+
+/* Enhanced Requirement Cards - TechCorp Style */
+.requirement {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-left: 4px solid var(--primary);
+    border-radius: 0 var(--card-radius) var(--card-radius) 0;
+    padding: 20px 24px;
+    margin: 16px 0;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.requirement::before {
+    content: '';
+    position: absolute;
+    left: -4px;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: var(--primary);
+    transition: width 0.2s ease;
+}
+
+.requirement:hover {
+    border-color: var(--primary);
+    box-shadow: 0 8px 24px rgba(0, 82, 204, 0.15);
+    transform: translateY(-2px);
+}
+
+.requirement:hover::before {
+    width: 6px;
+}
+
+/* Badge styles with TechCorp colors */
+.req-badge {
+    font-family: var(--font-family);
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+/* Section headers with TechCorp accent */
+h2 {
+    position: relative;
+    padding-left: 16px;
+}
+
+h2::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 4px;
+    height: 24px;
+    background: var(--primary);
+    border-radius: 2px;
+}
+
+/* TOC with TechCorp styling */
+.toc-sidebar {
+    background: linear-gradient(180deg, var(--card-bg) 0%, var(--background) 100%);
+}
+
+.toc-list a:hover {
+    background: var(--primary);
+    color: white;
+    transform: translateX(4px);
+}
+
+/* Table enhancements */
+table {
+    border-radius: var(--card-radius);
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+th {
+    background: var(--primary);
+    color: white;
+    font-weight: 600;
+}
+
+/* Code blocks with company style */
+pre {
+    border-left: 4px solid var(--g-dat);
+    border-radius: 0 var(--card-radius) var(--card-radius) 0;
+}
+
+/* Mermaid diagram container */
+.mermaid {
+    border: 2px dashed var(--border-color);
+    background: linear-gradient(135deg, var(--card-bg) 0%, var(--background) 100%);
+}
+
+/* Custom Footer */
+.custom-footer {
+    background: var(--card-bg);
+    border-top: 2px solid var(--primary);
+    padding: 32px;
+    text-align: center;
+}
+
+/* Print styles for TechCorp documents */
+@media print {
+    .custom-header {
+        position: relative;
+        border-bottom: 2px solid #000;
+    }
+
+    .requirement {
+        border: 1px solid #ddd;
+        page-break-inside: avoid;
+    }
+
+    .custom-footer {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        border-top: 1px solid #000;
+        font-size: 10px;
+    }
+}
+
+/* Animation for interactive elements */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.requirement {
+    animation: fadeIn 0.3s ease-out;
+}
+
+section {
+    animation: fadeIn 0.5s ease-out;
+}

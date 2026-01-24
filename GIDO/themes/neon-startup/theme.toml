@@ -1,0 +1,119 @@
+# Neon Startup Theme
+# 네온 컬러의 모던 스타트업 테마
+
+[meta]
+name = "Neon Startup"
+version = "1.0.0"
+description = "네온 그라디언트 스타일의 모던 스타트업 테마"
+author = "GIDO Team"
+
+# ============================================
+# Branding
+# ============================================
+[branding]
+logo_url = ""
+logo_base64 = ""
+company_name = "NeonLabs"
+tagline = "Build Fast, Ship Faster"
+
+# ============================================
+# Colors - Light Mode (Neon accents)
+# ============================================
+[colors.light]
+primary = "#7C3AED"                     # Violet
+secondary = "#EC4899"                   # Pink
+background = "#FAFAFA"
+text = "#18181B"
+card_bg = "#FFFFFF"
+border = "#E4E4E7"
+code_bg = "#F4F4F5"
+
+# GIDO Style ID colors (Neon palette)
+g_fun = "#10B981"       # Emerald
+g_ops = "#F59E0B"       # Amber
+g_biz = "#3B82F6"       # Blue
+g_dat = "#8B5CF6"       # Violet
+
+# RFC 2119 keyword colors (Neon gradients)
+kw_must = "linear-gradient(135deg, #EF4444, #DC2626)"
+kw_should = "linear-gradient(135deg, #F59E0B, #D97706)"
+kw_may = "linear-gradient(135deg, #10B981, #059669)"
+
+# ============================================
+# Colors - Dark Mode (Full Neon)
+# ============================================
+[colors.dark]
+primary = "#A78BFA"                     # Light Violet
+secondary = "#F472B6"                   # Light Pink
+background = "#0F0F23"                  # Deep dark blue
+text = "#E4E4E7"
+card_bg = "#1A1A2E"
+border = "#2D2D44"
+code_bg = "#16162A"
+
+g_fun = "#34D399"       # Emerald light
+g_ops = "#FBBF24"       # Amber light
+g_biz = "#60A5FA"       # Blue light
+g_dat = "#A78BFA"       # Violet light
+
+kw_must = "linear-gradient(135deg, #F87171, #EF4444)"
+kw_should = "linear-gradient(135deg, #FBBF24, #F59E0B)"
+kw_may = "linear-gradient(135deg, #34D399, #10B981)"
+
+# ============================================
+# Typography (Modern fonts)
+# ============================================
+[typography]
+font_family = "'Plus Jakarta Sans', 'Pretendard', -apple-system, sans-serif"
+heading_font = "'Plus Jakarta Sans', 'Pretendard', sans-serif"
+code_font = "'JetBrains Mono', 'Fira Code', monospace"
+font_size = "15px"
+
+# ============================================
+# Layout
+# ============================================
+[layout]
+max_width = "1280px"
+toc_width = "260px"
+content_padding = "40px 48px"
+card_radius = "16px"
+
+# ============================================
+# Header - 네온 스타일 헤더
+# ============================================
+[header]
+enabled = true
+html = """
+<header class="neon-header">
+    <div class="header-left">
+        <span class="logo-text">{company_name}</span>
+        <span class="logo-dot"></span>
+    </div>
+    <div class="header-right">
+        <span class="header-badge">SPEC DOCUMENT</span>
+    </div>
+</header>
+"""
+
+# ============================================
+# Footer
+# ============================================
+[footer]
+enabled = true
+html = """
+<footer class="neon-footer">
+    <div class="footer-glow"></div>
+    <p class="footer-brand">{company_name}</p>
+    <p class="footer-tagline">{tagline}</p>
+    <p class="footer-credit">Powered by GIDO CLI</p>
+</footer>
+"""
+
+# ============================================
+# Features
+# ============================================
+[features]
+mermaid = true
+syntax_highlight = true
+smooth_scroll = true
+print_optimized = true

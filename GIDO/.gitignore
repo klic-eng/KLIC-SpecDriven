@@ -78,3 +78,15 @@ coverage/
 
 # Debug
 debug/
+
+# Temporary files
+tmp/
+*.tmp
+
+# Generated HTML exports
+samples/.specs/**/*.html
+samples/themes
+
+# GIDO internal duplicates
+GIDO/
+backup-*.md
