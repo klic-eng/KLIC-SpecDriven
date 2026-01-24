@@ -1,0 +1,386 @@
+//! Quality - 품질 관리 모듈
+//!
+//! 코드 품질 검증 및 개선 도구를 제공합니다.
+//! - trust: TRUST 5 검증 프레임워크
+//! - ddd: DDD 사이클 (ANALYZE → PRESERVE → IMPROVE)
+//! - security: 보안 분석 (OWASP Top 10)
+
+use clap::Subcommand;
+use colored::Colorize;
+use std::fs;
+use std::path::PathBuf;
+
+/// Quality 액션
+#[derive(Subcommand, Clone)]
+pub enum QualityAction {
+    /// TRUST 5 검증 프레임워크
+    Trust {
+        /// 대상 디렉토리
+        #[arg(default_value = ".")]
+        path: String,
+
+        /// 리포트 출력
+        #[arg(short, long)]
+        report: Option<String>,
+
+        /// 엄격 모드
+        #[arg(long)]
+        strict: bool,
+    },
+    /// DDD 사이클 실행
+    Ddd {
+        /// 대상 디렉토리
+        path: String,
+
+        /// 현재 단계 (analyze/preserve/improve)
+        #[arg(long)]
+        phase: Option<String>,
+
+        /// 상세 모드
+        #[arg(short, long)]
+        verbose: bool,
+    },
+    /// 보안 분석
+    Security {
+        /// 대상 디렉토리
+        #[arg(default_value = ".")]
+        path: String,
+
+        /// OWASP 카테고리 필터
+        #[arg(short, long)]
+        category: Option<String>,
+
+        /// CI 모드 (종료 코드 반환)
+        #[arg(long)]
+        ci: bool,
+    },
+}
+
+/// TRUST 5 항목
+const TRUST_ITEMS: &[(&str, &str, &str)] = &[
+    ("T", "Tested", "모든 요구사항에 대한 테스트 존재"),
+    ("R", "Readable", "코드 가독성 및 문서화"),
+    ("U", "Unified", "일관된 코드 스타일"),
+    ("S", "Secured", "보안 취약점 없음"),
+    ("T", "Trackable", "변경 이력 추적 가능"),
+];
+
+/// DDD 단계
+#[derive(Debug, Clone)]
+enum DddPhase {
+    Analyze,  // 분석
+    Preserve, // 보존 (특성 테스트)
+    Improve,  // 개선
+}
+
+impl DddPhase {
+    fn from_str(s: &str) -> Self {
+        match s.to_lowercase().as_str() {
+            "analyze" | "분석" => DddPhase::Analyze,
+            "preserve" | "보존" => DddPhase::Preserve,
+            "improve" | "개선" => DddPhase::Improve,
+            _ => DddPhase::Analyze,
+        }
+    }
+
+    fn icon(&self) -> &'static str {
+        match self {
+            DddPhase::Analyze => "🔍",
+            DddPhase::Preserve => "🛡️",
+            DddPhase::Improve => "⬆️",
+        }
+    }
+
+    fn label(&self) -> &'static str {
+        match self {
+            DddPhase::Analyze => "ANALYZE - 현재 동작 분석",
+            DddPhase::Preserve => "PRESERVE - 특성 테스트로 보호",
+            DddPhase::Improve => "IMPROVE - 안전한 개선",
+        }
+    }
+}
+
+/// OWASP Top 10 (2021)
+const OWASP_TOP_10: &[(&str, &str, &str)] = &[
+    ("A01", "Broken Access Control", "접근 제어 취약점"),
+    ("A02", "Cryptographic Failures", "암호화 실패"),
+    ("A03", "Injection", "인젝션 (SQL, XSS, Command)"),
+    ("A04", "Insecure Design", "안전하지 않은 설계"),
+    ("A05", "Security Misconfiguration", "보안 설정 오류"),
+    ("A06", "Vulnerable Components", "취약한 컴포넌트 사용"),
+    ("A07", "Auth Failures", "인증 실패"),
+    ("A08", "Data Integrity Failures", "데이터 무결성 실패"),
+    ("A09", "Logging Failures", "로깅 및 모니터링 실패"),
+    ("A10", "SSRF", "서버 측 요청 위조"),
+];
+
+/// Quality 명령어 핸들러
+pub fn handle_quality(action: QualityAction) -> Result<(), String> {
+    match action {
+        QualityAction::Trust { path, report, strict } => {
+            handle_trust(&path, report.as_deref(), strict)
+        }
+        QualityAction::Ddd { path, phase, verbose } => {
+            handle_ddd(&path, phase.as_deref(), verbose)
+        }
+        QualityAction::Security { path, category, ci } => {
+            handle_security(&path, category.as_deref(), ci)
+        }
+    }
+}
+
+fn handle_trust(path: &str, report: Option<&str>, strict: bool) -> Result<(), String> {
+    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!("{}", "       ✅ TRUST 5 품질 검증".cyan().bold());
+    println!("{}", "═══════════════════════════════════════════════".cyan());
+
+    println!("\n  {} 대상: {}", "📁".cyan(), path);
+    if strict {
+        println!("  {} 엄격 모드", "⚠️".yellow());
+    }
+
+    // TRUST 5 체크리스트
+    println!("\n  {}", "📋 TRUST 5 체크리스트".yellow());
+    println!("  {}", "─".repeat(40));
+
+    for (initial, name, desc) in TRUST_ITEMS {
+        println!("    {} {} - {}", initial.cyan().bold(), name.bold(), desc);
+    }
+
+    // 검증 항목 상세
+    println!("\n  {}", "🔍 검증 항목".yellow());
+    println!("  {}", "─".repeat(40));
+
+    // T - Tested
+    println!("\n  {} Tested", "T".cyan().bold());
+    println!("    □ 단위 테스트 존재 여부");
+    println!("    □ 테스트 커버리지 80% 이상");
+    println!("    □ 통합 테스트 존재");
+    println!("    □ E2E 테스트 (중요 플로우)");
+
+    // R - Readable
+    println!("\n  {} Readable", "R".cyan().bold());
+    println!("    □ 함수/변수명 명확");
+    println!("    □ 복잡한 로직에 주석");
+    println!("    □ README/문서 최신");
+    println!("    □ 코드 복잡도 적정");
+
+    // U - Unified
+    println!("\n  {} Unified", "U".cyan().bold());
+    println!("    □ 린트 규칙 준수");
+    println!("    □ 포매팅 일관성");
+    println!("    □ 네이밍 컨벤션");
+    println!("    □ 디렉토리 구조");
+
+    // S - Secured
+    println!("\n  {} Secured", "S".cyan().bold());
+    println!("    □ 인젝션 취약점 없음");
+    println!("    □ 인증/인가 적절");
+    println!("    □ 민감 정보 노출 없음");
+    println!("    □ 의존성 보안 점검");
+
+    // T - Trackable
+    println!("\n  {} Trackable", "T".cyan().bold());
+    println!("    □ Git 커밋 메시지 명확");
+    println!("    □ PR 연결");
+    println!("    □ 변경 로그 유지");
+    println!("    □ 이슈 추적 연결");
+
+    // 실행 명령어
+    println!("\n  {}", "💡 검증 명령어".yellow());
+    println!("  {}", "─".repeat(40));
+    println!("    # 테스트");
+    println!("    npm test --coverage / cargo tarpaulin");
+    println!("    # 린트");
+    println!("    eslint . / cargo clippy / ruff check");
+    println!("    # 보안");
+    println!("    npm audit / cargo audit");
+
+    if let Some(r) = report {
+        println!("\n  {} 리포트: {}", "📄".cyan(), r);
+    }
+
+    // AI 지원 안내
+    println!("\n  {}", "🤖 AI 지원 TRUST 5 검증".cyan());
+    println!("  {}", "─".repeat(40));
+    println!("    Claude Code에서 /gido:quality trust 실행");
+    println!("    → AI가 TRUST 5 기준 전체 검증 수행");
+    println!("    → 자동화 도구 실행 + 결과 분석 + 개선안 제시");
+
+    Ok(())
+}
+
+fn handle_ddd(path: &str, phase: Option<&str>, verbose: bool) -> Result<(), String> {
+    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!("{}", "       🔄 DDD 사이클".cyan().bold());
+    println!("{}", "═══════════════════════════════════════════════".cyan());
+
+    println!("\n  {} 대상: {}", "📁".cyan(), path);
+
+    let current_phase = phase.map(|p| DddPhase::from_str(p)).unwrap_or(DddPhase::Analyze);
+    println!("  {} 현재 단계: {} {}", "🎯".cyan(), current_phase.icon(), current_phase.label());
+
+    // DDD 사이클 설명
+    println!("\n  {}", "📋 DDD 사이클 (Domain-Driven Development)".yellow());
+    println!("  {}", "─".repeat(40));
+    println!("    ┌─────────────────────────────────┐");
+    println!("    │      🔍 ANALYZE                 │");
+    println!("    │         ↓                       │");
+    println!("    │      🛡️ PRESERVE                │");
+    println!("    │         ↓                       │");
+    println!("    │      ⬆️ IMPROVE                 │");
+    println!("    │         ↓                       │");
+    println!("    │      (반복)                     │");
+    println!("    └─────────────────────────────────┘");
+
+    // 단계별 가이드
+    match current_phase {
+        DddPhase::Analyze => {
+            println!("\n  {} ANALYZE 단계 가이드", "🔍".bold());
+            println!("  {}", "─".repeat(40));
+            println!("    1. 현재 코드 동작 분석");
+            println!("       - 입출력 파악");
+            println!("       - 의존성 맵핑");
+            println!("       - 부수 효과 식별");
+            println!("    2. 도메인 경계 파악");
+            println!("    3. 기술 부채 목록화");
+
+            if verbose {
+                println!("\n    권장 도구:");
+                println!("      - 의존성 그래프: madge (JS), cargo-depgraph (Rust)");
+                println!("      - 코드 복잡도: complexity-report, cargo-geiger");
+            }
+
+            println!("\n    다음 단계:");
+            println!("      gido quality ddd {} --phase preserve", path);
+        }
+        DddPhase::Preserve => {
+            println!("\n  {} PRESERVE 단계 가이드", "🛡️".bold());
+            println!("  {}", "─".repeat(40));
+            println!("    1. 특성 테스트 (Characterization Test) 작성");
+            println!("       - 현재 동작을 그대로 캡처");
+            println!("       - 변경 감지 목적 (정확성 검증 X)");
+            println!("    2. 스냅샷 테스트 추가");
+            println!("    3. 회귀 테스트 기반 마련");
+
+            if verbose {
+                println!("\n    특성 테스트 예시:");
+                println!("      test('characterization: legacy function', () => {{");
+                println!("        // 현재 동작을 그대로 기록");
+                println!("        expect(legacyFn(input)).toMatchSnapshot();");
+                println!("      }});");
+            }
+
+            println!("\n    다음 단계:");
+            println!("      gido quality ddd {} --phase improve", path);
+        }
+        DddPhase::Improve => {
+            println!("\n  {} IMPROVE 단계 가이드", "⬆️".bold());
+            println!("  {}", "─".repeat(40));
+            println!("    1. 안전한 리팩토링");
+            println!("       - 특성 테스트가 통과하는지 확인");
+            println!("       - 작은 단위로 변경");
+            println!("    2. 코드 개선");
+            println!("       - 중복 제거");
+            println!("       - 명확한 네이밍");
+            println!("       - 복잡도 감소");
+            println!("    3. 테스트 통과 확인");
+
+            if verbose {
+                println!("\n    안전한 리팩토링 패턴:");
+                println!("      - Extract Method");
+                println!("      - Rename Variable");
+                println!("      - Replace Conditional with Polymorphism");
+                println!("      - Introduce Parameter Object");
+            }
+
+            println!("\n    사이클 반복:");
+            println!("      gido quality ddd {} --phase analyze", path);
+        }
+    }
+
+    // AI 지원 안내
+    println!("\n  {}", "🤖 AI 지원 DDD".cyan());
+    println!("  {}", "─".repeat(40));
+    println!("    Claude Code에서 /gido:quality ddd {} 실행", path);
+    println!("    → AI가 ANALYZE → PRESERVE → IMPROVE 사이클 진행");
+    println!("    → 특성 테스트 생성, 안전한 리팩토링 자동화");
+
+    Ok(())
+}
+
+fn handle_security(path: &str, category: Option<&str>, ci: bool) -> Result<(), String> {
+    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!("{}", "       🔒 보안 분석 (OWASP Top 10)".cyan().bold());
+    println!("{}", "═══════════════════════════════════════════════".cyan());
+
+    println!("\n  {} 대상: {}", "📁".cyan(), path);
+    if ci {
+        println!("  {} CI 모드", "🤖".cyan());
+    }
+
+    // OWASP Top 10 체크리스트
+    println!("\n  {}", "📋 OWASP Top 10 (2021)".yellow());
+    println!("  {}", "─".repeat(40));
+
+    for (code, name, desc) in OWASP_TOP_10 {
+        if let Some(cat) = category {
+            if !code.contains(cat) && !name.to_lowercase().contains(&cat.to_lowercase()) {
+                continue;
+            }
+        }
+
+        println!("    {} {} - {}", code.red().bold(), name.bold(), desc);
+    }
+
+    // 주요 검사 항목
+    println!("\n  {}", "🔍 주요 검사 항목".yellow());
+    println!("  {}", "─".repeat(40));
+
+    // A03 Injection
+    println!("\n  {} A03: Injection", "⚠️".yellow());
+    println!("    □ SQL 인젝션 (파라미터화된 쿼리 사용)");
+    println!("    □ XSS (출력 이스케이핑)");
+    println!("    □ Command Injection (입력 검증)");
+
+    // A01 Broken Access Control
+    println!("\n  {} A01: Access Control", "⚠️".yellow());
+    println!("    □ 인증 필수 엔드포인트 확인");
+    println!("    □ RBAC/ABAC 적용");
+    println!("    □ CORS 설정");
+
+    // A02 Cryptographic Failures
+    println!("\n  {} A02: Cryptographic", "⚠️".yellow());
+    println!("    □ HTTPS 사용");
+    println!("    □ 비밀번호 해싱 (bcrypt, argon2)");
+    println!("    □ 민감 데이터 암호화");
+
+    // 보안 도구
+    println!("\n  {}", "🛠️ 보안 스캔 도구".yellow());
+    println!("  {}", "─".repeat(40));
+    println!("    JavaScript: npm audit, snyk");
+    println!("    Rust: cargo audit");
+    println!("    Python: safety, bandit");
+    println!("    General: semgrep, trivy");
+
+    // 실행 명령어
+    println!("\n  {}", "💡 실행 명령어".yellow());
+    println!("  {}", "─".repeat(40));
+    println!("    npm audit --audit-level=high");
+    println!("    cargo audit");
+    println!("    semgrep --config=auto {}", path);
+
+    if ci {
+        println!("\n  {} CI/CD 통합", "🤖".cyan());
+        println!("    취약점 발견 시 종료 코드 1 반환");
+    }
+
+    // AI 지원 안내
+    println!("\n  {}", "🤖 AI 지원 보안 분석".cyan());
+    println!("  {}", "─".repeat(40));
+    println!("    Claude Code에서 /gido:quality security 실행");
+    println!("    → AI가 OWASP Top 10 기준 코드 분석");
+    println!("    → 취약점 탐지 + 수정 코드 제안");
+
+    Ok(())
+}

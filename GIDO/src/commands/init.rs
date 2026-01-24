@@ -20,7 +20,7 @@ use crate::installers::{
     install_tools_submodules, install_tools_submodules_at,
     list_available_tools, TOOLS_SUBMODULES,
     init_all_submodules,
-    create_specific_platform_structures, print_platform_summary,
+    create_specific_platform_structures_with_dev, print_platform_summary,
     detect_existing_platforms,
     Platform,
     extract_main_modules,
@@ -174,8 +174,15 @@ fn prompt_platform_selection() -> Vec<Platform> {
 }
 
 /// gido init 명령어 실행
-pub fn init_project(name: &str, workflow: Workflow, mode: InitMode, scope: InstallScope, platform_strs: &[String], install_deps: Option<bool>, install_tools: Option<Vec<String>>) -> Result<(), Box<dyn std::error::Error>> {
+pub fn init_project(name: &str, workflow: Workflow, mode: InitMode, scope: InstallScope, platform_strs: &[String], install_deps: Option<bool>, install_tools: Option<Vec<String>>, dev_mode: bool) -> Result<(), Box<dyn std::error::Error>> {
     println!("{}", "🙏 GIDO 프로젝트 초기화 시작...".cyan().bold());
+
+    // 개발 모드 (모든 플랫폼에 -dev 접미사)
+    let is_dev_mode = dev_mode;
+    if is_dev_mode {
+        println!("  {} 개발 모드: 모든 플랫폼에 -dev 접미사 적용", "⚙".yellow());
+        println!("    {} .claude-dev, .gemini-dev, .codex-dev", "→".dimmed());
+    }
 
     let scope_str = match scope {
         InstallScope::Project => "프로젝트 로컬 (.gido-dev/)",
@@ -203,7 +210,9 @@ pub fn init_project(name: &str, workflow: Workflow, mode: InitMode, scope: Insta
 
     // .gido 디렉토리 처리
     let gido_target = target_dir.join(".gido");
-    let claude_target = target_dir.join(".claude");
+    // Claude 디렉토리는 첫 번째 플랫폼 기준으로 결정 (보통 Claude)
+    let claude_dir_name = if is_dev_mode { ".claude-dev" } else { ".claude" };
+    let claude_target = target_dir.join(claude_dir_name);
 
     // 기존 디렉토리 존재 시 모드별 처리
     if gido_target.exists() || claude_target.exists() {
@@ -249,7 +258,7 @@ pub fn init_project(name: &str, workflow: Workflow, mode: InitMode, scope: Insta
     for p in &platforms {
         println!("  {} {}", "→".dimmed(), p.display_name());
     }
-    create_specific_platform_structures(&target_dir, &platforms)?;
+    create_specific_platform_structures_with_dev(&target_dir, &platforms, is_dev_mode)?;
 
     // ========================================
     // Step 0: 서브모듈 설치 (scope에 따라 분기)
@@ -354,14 +363,14 @@ pub fn init_project(name: &str, workflow: Workflow, mode: InitMode, scope: Insta
 
     // 선택된 플랫폼들에 ECC 설치
     for platform in &platforms {
-        let platform_target = target_dir.join(platform.dir_name());
+        let platform_target = target_dir.join(platform.get_dir_name(is_dev_mode));
         install_ecc(&gido_source, &platform_target)?;
     }
 
     println!("  {}", "GIDO 코어 (스펙 중심 개발)".dimmed());
     // 선택된 플랫폼들에 GIDO 코어 설치
     for platform in &platforms {
-        let platform_target = target_dir.join(platform.dir_name());
+        let platform_target = target_dir.join(platform.get_dir_name(is_dev_mode));
         install_gido_core(&gido_source, &gido_target, &platform_target)?;
     }
 
@@ -373,7 +382,7 @@ pub fn init_project(name: &str, workflow: Workflow, mode: InitMode, scope: Insta
         println!("{}", format!("🔧 Layer 1: 워크플로우 플러그인 ({})", workflow_name(workflow)).cyan().bold());
         // 선택된 플랫폼들에 워크플로우 플러그인 설치
         for platform in &platforms {
-            let platform_target = target_dir.join(platform.dir_name());
+            let platform_target = target_dir.join(platform.get_dir_name(is_dev_mode));
             install_workflow_plugins(&gido_source, &gido_target, &platform_target, workflow)?;
         }
     }
@@ -387,8 +396,8 @@ pub fn init_project(name: &str, workflow: Workflow, mode: InitMode, scope: Insta
     // 통합 네임스페이스 스킬 링크 (.claude/skills/gido/)
     // ========================================
     println!();
-    println!("{}", "🔗 통합 네임스페이스 설정 (.claude/skills/gido/)".cyan().bold());
-    setup_unified_skill_links(&target_dir, &gido_source)?;
+    println!("{}", format!("🔗 통합 네임스페이스 설정 ({}/skills/gido/)", claude_dir_name).cyan().bold());
+    setup_unified_skill_links(&target_dir, &gido_source, claude_dir_name)?;
 
     // plugins.toml 생성
     create_plugins_toml(&gido_target, workflow)?;
@@ -449,7 +458,7 @@ pub fn init_project(name: &str, workflow: Workflow, mode: InitMode, scope: Insta
     println!();
     println!("설치된 플랫폼:");
     for p in &platforms {
-        println!("  • {} {}  ({})", "✓".green(), p.dir_name(), p.display_name());
+        println!("  • {} {}  ({})", "✓".green(), p.get_dir_name(is_dev_mode), p.display_name());
     }
     println!();
     println!("설치된 구성:");
@@ -597,8 +606,9 @@ default = "gido_core"  # GIDO 기본 TDD 워크플로우
 fn setup_unified_skill_links(
     target_dir: &Path,
     gido_source: &Path,
+    claude_dir: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let claude_skills = target_dir.join(".claude").join("skills");
+    let claude_skills = target_dir.join(claude_dir).join("skills");
     let gido_skills = claude_skills.join("gido");
 
     // .claude/skills 디렉토리가 심볼릭 링크면 제거
