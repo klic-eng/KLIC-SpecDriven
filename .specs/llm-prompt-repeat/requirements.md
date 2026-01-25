@@ -1,7 +1,7 @@
 # 프롬프트 반복 (Prompt Repetition) 요구사항
 
 ---
-spec_id: "prompt-repetition"
+spec_id: "llm-prompt-repeat"
 version: "1.0.0"
 title: "프롬프트 반복"
 title_en: "Prompt Repetition"

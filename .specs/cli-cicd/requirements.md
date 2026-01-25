@@ -1,7 +1,7 @@
 # CI/CD - 파이프라인 강화
 
 ---
-spec_id: "cicd"
+spec_id: "cli-cicd"
 version: "1.0.0"
 title: "CI/CD 파이프라인"
 title_en: "CI/CD Pipeline Enhancement"
@@ -21,7 +21,7 @@ quality_gates:
 related_files:
   - ".github/workflows/"
 dependencies:
-  - sync
+  - spec-sync
 ---
 
 ## 1. 개요

@@ -1,7 +1,7 @@
 # Export - 스펙 내보내기
 
 ---
-spec_id: "export"
+spec_id: "spec-export"
 version: "1.0.0"
 title: "스펙 내보내기"
 title_en: "Spec Export"

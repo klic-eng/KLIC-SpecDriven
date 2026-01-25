@@ -1,7 +1,7 @@
 # Sync - 스펙-코드 동기화 검증
 
 ---
-spec_id: "sync"
+spec_id: "spec-sync"
 version: "1.0.0"
 title: "스펙-코드 동기화 검증"
 title_en: "Spec-Code Synchronization Verification"

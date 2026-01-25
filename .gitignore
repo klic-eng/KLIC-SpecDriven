@@ -17,3 +17,8 @@ node_modules/
 # OS
 .DS_Store
 Thumbs.db
+
+# Auto-generated CLAUDE.md in subdirectories
+.specs/**/CLAUDE.md
+**/CLAUDE.md
+!CLAUDE.md

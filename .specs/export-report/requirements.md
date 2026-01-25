@@ -1,5 +1,5 @@
 ---
-spec_id: "doc-report"
+spec_id: "export-report"
 version: "1.0.0"
 title: "문서 보고용 내보내기"
 title_en: "Document Report Export"
@@ -23,7 +23,7 @@ quality_gates:
   test_coverage: 80
   browser_test: required
 dependencies:
-  - "html-export-ui"
+  - "export-html-ui"
 ---
 
 # 문서 보고용 내보내기 - 요구사항 명세서

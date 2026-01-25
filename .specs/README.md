@@ -151,15 +151,15 @@ dependencies:
 
 | 스펙 ID | 제목 | 티어 | 상태 |
 |---------|------|------|------|
-| cicd | CI/CD 파이프라인 | Core | draft |
-| diff | 스펙 변경사항 시각화 | Core | draft |
-| doc-report | 문서 보고용 내보내기 | Core | draft |
+| cli-cicd | CI/CD 파이프라인 | Core | draft |
 | docs-site | 문서 사이트 | Core | draft |
-| export | 스펙 내보내기 | Core | draft |
-| html-export-ui | HTML 내보내기 UI 개선 | Core | draft |
-| prompt-repetition | 프롬프트 반복 | Product | draft |
+| export-html-ui | HTML 내보내기 UI 개선 | Core | draft |
+| export-report | 문서 보고용 내보내기 | Core | draft |
+| llm-prompt-repeat | 프롬프트 반복 | Product | draft |
+| spec-diff | 스펙 변경사항 시각화 | Core | draft |
+| spec-export | 스펙 내보내기 | Core | draft |
+| spec-sync | 스펙-코드 동기화 검증 | Core | draft |
 | spec-workflow | 스펙 워크플로우 통합 | RFP | draft |
-| sync | 스펙-코드 동기화 검증 | Core | draft |
 
 ---
 

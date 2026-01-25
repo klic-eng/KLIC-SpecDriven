@@ -1,7 +1,7 @@
 # HTML Export UI Enhancement - 요구사항 명세서
 
 ---
-spec_id: "html-export-ui"
+spec_id: "export-html-ui"
 version: "1.0.0"
 title: "HTML 내보내기 UI 개선"
 title_en: "HTML Export UI Enhancement"

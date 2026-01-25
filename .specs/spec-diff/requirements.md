@@ -1,7 +1,7 @@
 # Diff - 스펙 변경사항 시각화
 
 ---
-spec_id: "diff"
+spec_id: "spec-diff"
 version: "1.0.0"
 title: "스펙 변경사항 시각화"
 title_en: "Spec Diff Visualization"
