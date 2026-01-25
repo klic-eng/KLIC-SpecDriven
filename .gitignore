@@ -19,6 +19,11 @@ node_modules/
 Thumbs.db
 
 # Auto-generated CLAUDE.md in subdirectories
-.specs/**/CLAUDE.md
+.gido/**/CLAUDE.md
+.gido-dev/**/CLAUDE.md
 **/CLAUDE.md
 !CLAUDE.md
+
+# GIDO cache
+.gido/cache/
+.gido-dev/cache/
