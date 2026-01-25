@@ -1,17 +1,26 @@
 # Docs Site - 문서 사이트
 
-## 메타데이터
-
-| 항목 | 값 |
-|------|-----|
-| SPEC ID | docs-site |
-| 버전 | 1.0.0 |
-| 상태 | Approved |
-| 우선순위 | Medium |
-| 생성일 | 2025-12-24 |
-| 관련 파일 | `docs/` |
-| 의존성 | cicd |
-
+---
+spec_id: "docs-site"
+version: "1.0.0"
+title: "문서 사이트"
+title_en: "Documentation Site"
+tier: "core"
+status: draft
+priority: medium
+created_at: "2025-12-24"
+updated_at: "2026-01-25"
+tags: ["docs", "nextra", "i18n", "search"]
+estimation:
+  complexity: "medium"
+  scope: "large"
+quality_gates:
+  test_coverage: 70
+  lint_pass: true
+related_files:
+  - "docs/"
+dependencies:
+  - cicd
 ---
 
 ## 1. 개요
@@ -28,69 +37,90 @@ GIDO CLI의 사용법, 가이드, API 레퍼런스를 제공하는 공식 문서
 
 ---
 
-## 2. 기능 요구사항 (G-FUN-*)
+## 2. 기능 요구사항 (G-SFR-*)
 
 ### 2.1 문서 구조
 
-**G-FUN-DOCS-001**: THE SYSTEM SHALL 시작하기(Getting Started) 가이드를 제공해야 한다 (MUST)
+✅ **[G-SFR-DOCS-001]** MVP
+시스템은 **MUST** 시작하기(Getting Started) 가이드를 제공해야 한다
 
-**G-FUN-DOCS-002**: THE SYSTEM SHALL CLI 명령어 레퍼런스를 제공해야 한다 (MUST)
+✅ **[G-SFR-DOCS-002]** MVP
+시스템은 **MUST** CLI 명령어 레퍼런스를 제공해야 한다
 
-**G-FUN-DOCS-003**: THE SYSTEM SHALL 슬래시 커맨드(/gido:*) 가이드를 제공해야 한다 (MUST)
+✅ **[G-SFR-DOCS-003]** MVP
+시스템은 **MUST** 슬래시 커맨드(/gido:*) 가이드를 제공해야 한다
 
-**G-FUN-DOCS-004**: THE SYSTEM SHALL 스펙 작성 가이드(EARS + RFC 2119)를 제공해야 한다 (MUST)
+✅ **[G-SFR-DOCS-004]** MVP
+시스템은 **MUST** 스펙 작성 가이드(EARS + RFC 2119)를 제공해야 한다
 
-**G-FUN-DOCS-005**: THE SYSTEM SHALL API 레퍼런스를 제공해야 한다 (SHOULD)
+🔵 **[G-SFR-DOCS-005]** Core+
+시스템은 **SHOULD** API 레퍼런스를 제공해야 한다
 
 ### 2.2 검색 기능
 
-**G-FUN-SEARCH-001**: THE SYSTEM SHALL 전문 검색을 지원해야 한다 (MUST)
+✅ **[G-SFR-SEARCH-001]** MVP
+시스템은 **MUST** 전문 검색을 지원해야 한다
 
-**G-FUN-SEARCH-002**: THE SYSTEM SHALL 한국어 검색을 지원해야 한다 (MUST)
+✅ **[G-SFR-SEARCH-002]** MVP
+시스템은 **MUST** 한국어 검색을 지원해야 한다
 
 ### 2.3 다국어 지원
 
-**G-FUN-I18N-001**: THE SYSTEM SHALL 한국어를 기본 언어로 지원해야 한다 (MUST)
+✅ **[G-SFR-I18N-001]** MVP
+시스템은 **MUST** 한국어를 기본 언어로 지원해야 한다
 
-**G-FUN-I18N-002**: THE SYSTEM SHALL 영어 문서를 제공해야 한다 (SHOULD)
+🔵 **[G-SFR-I18N-002]** Core+
+시스템은 **SHOULD** 영어 문서를 제공해야 한다
 
 ### 2.4 테마
 
-**G-FUN-THEME-001**: THE SYSTEM SHALL 다크/라이트 모드를 지원해야 한다 (MUST)
+✅ **[G-SFR-THEME-001]** MVP
+시스템은 **MUST** 다크/라이트 모드를 지원해야 한다
 
-**G-FUN-THEME-002**: THE SYSTEM SHALL 반응형 디자인을 제공해야 한다 (MUST)
+✅ **[G-SFR-THEME-002]** MVP
+시스템은 **MUST** 반응형 디자인을 제공해야 한다
 
 ---
 
-## 3. 운영/품질 요구사항 (G-OPS-*)
+## 3. 운영 요구사항 (G-OPR-*)
 
 ### 3.1 배포
 
-**G-OPS-DEPLOY-001**: THE SYSTEM SHALL GitHub Pages에 배포되어야 한다 (MUST)
+✅ **[G-OPR-DEPLOY-001]** MVP
+시스템은 **MUST** GitHub Pages에 배포되어야 한다
 
-**G-OPS-DEPLOY-002**: THE SYSTEM SHALL 커스텀 도메인을 지원할 수 있다 (MAY)
-
-### 3.2 성능
-
-**G-OPS-PERF-001**: THE SYSTEM SHALL 페이지 로드를 3초 이내에 완료해야 한다 (SHOULD)
+🟡 **[G-OPR-DEPLOY-002]** Product+
+시스템은 **MAY** 커스텀 도메인을 지원할 수 있다
 
 ---
 
-## 4. 비즈니스 요구사항 (G-BIZ-*)
+## 4. 성능 요구사항 (G-PER-*)
 
-### 4.1 브랜딩
+### 4.1 성능
 
-**G-BIZ-BRAND-001**: THE SYSTEM SHALL GIDO 로고를 표시해야 한다 (MUST)
-
-**G-BIZ-BRAND-002**: THE SYSTEM SHALL "기도(祈禱)" 컨셉을 반영해야 한다 (SHOULD)
+🔵 **[G-PER-LOAD-001]** Core+
+시스템은 **SHOULD** 페이지 로드를 3초 이내에 완료해야 한다
 
 ---
 
-## 5. 데이터 요구사항 (G-DAT-*)
+## 5. 사용자경험 요구사항 (G-USR-*)
 
-### 5.1 문서 구조
+### 5.1 브랜딩
 
-**G-DAT-STRUCT-001**: THE SYSTEM SHALL 다음 구조로 문서를 구성해야 한다 (MUST):
+✅ **[G-USR-BRAND-001]** MVP
+시스템은 **MUST** GIDO 로고를 표시해야 한다
+
+🔵 **[G-USR-BRAND-002]** Core+
+시스템은 **SHOULD** "기도(祈禱)" 컨셉을 반영해야 한다
+
+---
+
+## 6. 데이터 요구사항 (G-DAR-*)
+
+### 6.1 문서 구조
+
+✅ **[G-DAR-STRUCT-001]** MVP
+시스템은 **MUST** 다음 구조로 문서를 구성해야 한다:
 ```
 docs/
 ├── index.md             # 홈페이지
@@ -114,13 +144,19 @@ docs/
 
 ---
 
-## 6. 수락 기준
+## 7. 수락 기준
 
+### ✅ MVP 티어
 - [ ] 시작하기 가이드 페이지 존재
 - [ ] CLI 명령어 레퍼런스 완성
 - [ ] 한국어 검색 동작
 - [ ] 다크/라이트 모드 전환
 - [ ] GitHub Pages 배포 완료
+
+### 🔵 Core 티어
+- [ ] 영어 문서 제공
+- [ ] API 레퍼런스 완성
+- [ ] 페이지 로드 3초 이내
 
 ---
 
@@ -129,3 +165,4 @@ docs/
 | 버전 | 날짜 | 변경 내용 | 작성자 |
 |------|------|----------|--------|
 | 1.0.0 | 2025-12-24 | SDD 형식에서 GIDO G-* 형식으로 변환 | GIDO |
+| 1.1.0 | 2026-01-25 | 12-카테고리, 4-티어 형식으로 변환 | GIDO |

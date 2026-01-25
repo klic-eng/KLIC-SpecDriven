@@ -1,10 +1,43 @@
 # 프롬프트 반복 (Prompt Repetition) 요구사항
 
+---
+spec_id: "prompt-repetition"
+version: "1.0.0"
+title: "프롬프트 반복"
+title_en: "Prompt Repetition"
+tier: "product"
+status: draft
+priority: medium
+created_at: "2025-12-24"
+updated_at: "2026-01-25"
+tags: ["prompt", "llm", "optimization", "accuracy"]
+estimation:
+  complexity: "high"
+  scope: "medium"
+quality_gates:
+  test_coverage: 80
+  lint_pass: true
+references:
+  - "Leviathan et al. - Prompt Repetition for Non-Reasoning LLMs"
+  - "Xu et al. (2024). RE2: Re-Reading Improves Reasoning"
+  - "Springer et al. (2024). Repetition in Text Embeddings"
+---
+
 ## 1. 개요
 
-- **목적**: 비추론형 LLM의 인과적 제약(Causal Constraint)을 우회하여 정확도 향상
-- **범위**: GIDO 전체 명령어 및 Claude Code 통합
-- **근거**: Leviathan et al. 연구 - 70회 테스트 중 47승 0패
+### 1.1 목적
+
+비추론형 LLM의 인과적 제약(Causal Constraint)을 우회하여 정확도 향상
+
+### 1.2 범위
+
+GIDO 전체 명령어 및 Claude Code 통합
+
+### 1.3 근거
+
+Leviathan et al. 연구 - 70회 테스트 중 47승 0패
+
+---
 
 ## 2. 핵심 원리
 
@@ -25,20 +58,24 @@
       → 유사 양방향(Pseudo-bidirectional) 어텐션 효과
 ```
 
-## 3. 기능 요구사항
+---
 
-### REP-001: 자동 프롬프트 반복
-WHEN 프롬프트 길이가 임계값(threshold)을 초과하고 repetition.auto = true이면
-THE SYSTEM SHALL 프롬프트를 자동으로 반복하여 전송해야 한다 (MUST)
+## 3. 기능 요구사항 (G-SFR-*)
+
+### 3.1 자동 프롬프트 반복
+
+🔵 **[G-SFR-REP-001]** Core+
+WHEN 프롬프트 길이가 임계값(threshold)을 초과하고 repetition.auto = true이면, 시스템은 **MUST** 프롬프트를 자동으로 반복하여 전송해야 한다
 
 **검증 기준:**
 - [ ] threshold 이상의 프롬프트에서 자동 반복 적용
 - [ ] 반복 횟수 설정 준수 (2회 또는 3회)
 - [ ] 지연 시간 증가 없음 확인
 
-### REP-002: 반복 횟수 설정
-WHEN 사용자가 repetition.count를 설정하면
-THE SYSTEM SHALL 해당 횟수만큼 프롬프트를 반복해야 한다 (MUST)
+### 3.2 반복 횟수 설정
+
+🔵 **[G-SFR-REP-002]** Core+
+WHEN 사용자가 repetition.count를 설정하면, 시스템은 **MUST** 해당 횟수만큼 프롬프트를 반복해야 한다
 
 **옵션:**
 | count | 형식 | 권장 시나리오 |
@@ -46,9 +83,10 @@ THE SYSTEM SHALL 해당 횟수만큼 프롬프트를 반복해야 한다 (MUST)
 | 2 | Q+Q | 일반적인 쿼리 (기본값) |
 | 3 | Q+Q+Q | 대규모 목록 인덱싱, 정밀 추출 |
 
-### REP-003: 반복 스타일 선택
-WHEN 사용자가 repetition.style을 설정하면
-THE SYSTEM SHALL 해당 스타일로 프롬프트를 구성해야 한다 (SHOULD)
+### 3.3 반복 스타일 선택
+
+🟡 **[G-SFR-REP-003]** Product+
+WHEN 사용자가 repetition.style을 설정하면, 시스템은 **SHOULD** 해당 스타일로 프롬프트를 구성해야 한다
 
 **스타일 옵션:**
 | style | 형식 | 설명 |
@@ -57,9 +95,10 @@ THE SYSTEM SHALL 해당 스타일로 프롬프트를 구성해야 한다 (SHOULD
 | verbose | {Q} Let me repeat: {Q} | 자연어 연결 |
 | partial | {context}{instruction}{instruction} | 지시사항만 반복 |
 
-### REP-004: 태스크별 자동 적용
-WHEN 특정 태스크 유형이 감지되면
-THE SYSTEM SHALL 최적의 반복 설정을 자동 적용해야 한다 (SHOULD)
+### 3.4 태스크별 자동 적용
+
+🔵 **[G-SFR-REP-004]** Core+
+WHEN 특정 태스크 유형이 감지되면, 시스템은 **SHOULD** 최적의 반복 설정을 자동 적용해야 한다
 
 **자동 적용 규칙:**
 | 태스크 유형 | 자동 설정 | 근거 |
@@ -69,36 +108,64 @@ THE SYSTEM SHALL 최적의 반복 설정을 자동 적용해야 한다 (SHOULD)
 | 코드 리뷰 (review) | count=2 | 전역적 맥락 통합 필요 |
 | 단순 질문 (simple) | count=1 | 반복 불필요 |
 
-### REP-005: 순서 민감도 극복
-WHEN 입력 순서가 비표준(Options-first 등)이면
-THE SYSTEM SHALL 프롬프트 반복으로 순서 민감도를 보정해야 한다 (MUST)
+### 3.5 순서 민감도 극복
+
+🔵 **[G-SFR-REP-005]** Core+
+WHEN 입력 순서가 비표준(Options-first 등)이면, 시스템은 **MUST** 프롬프트 반복으로 순서 민감도를 보정해야 한다
 
 **검증 기준:**
 - [ ] Options-first 형식에서 Question-first와 동등한 정확도
 - [ ] 입력 구조에 관계없는 일관된 성능
 
-### REP-006: 추론 모드 감지
-WHEN 모델이 추론 모드(thinking)로 동작 중이면
-THE SYSTEM SHALL 프롬프트 반복을 건너뛸 수 있어야 한다 (MAY)
+### 3.6 추론 모드 감지
+
+🟡 **[G-SFR-REP-006]** Product+
+WHEN 모델이 추론 모드(thinking)로 동작 중이면, 시스템은 **MAY** 프롬프트 반복을 건너뛸 수 있어야 한다
 
 **근거:**
 - 추론 모델은 CoT에서 이미 재인코딩 수행
 - 중복 전략으로 인한 정보 과잉 방지
 - 단, 적용해도 성능 저하 없음 (5승 1패 22무)
 
-## 4. 비기능 요구사항
+---
 
-### 4.1 성능
-- **지연 시간**: 프리필 단계 병렬 처리로 증가 없음 (MUST)
-- **토큰 효율**: 입력 토큰 2배 증가, 출력 토큰 불변 (MUST)
-- **정확도 향상**: 비추론형 모델에서 최소 10% 향상 목표 (SHOULD)
+## 4. 성능 요구사항 (G-PER-*)
 
-### 4.2 호환성
+### 4.1 지연 시간
+
+🔵 **[G-PER-REP-001]** Core+
+시스템은 **MUST** 프리필 단계 병렬 처리로 지연 시간 증가 없이 동작해야 한다
+
+### 4.2 토큰 효율
+
+🔵 **[G-PER-REP-002]** Core+
+시스템은 **MUST** 입력 토큰 2배 증가, 출력 토큰 불변을 유지해야 한다
+
+### 4.3 정확도 향상
+
+🔵 **[G-PER-REP-003]** Core+
+시스템은 **SHOULD** 비추론형 모델에서 최소 10% 정확도 향상을 달성해야 한다
+
+---
+
+## 5. 제약 요구사항 (G-COR-*)
+
+### 5.1 호환성
+
+🔵 **[G-COR-REP-001]** Core+
+시스템은 **SHOULD** 다음 모델별 특성을 고려해야 한다:
 - Claude 3.x 계열: 긴 쿼리 시 지연 시간 주의 (예외 처리)
 - Gemini, GPT-4o: 전면 적용 권장
 - 추론 모델: 선택적 적용
 
-## 5. 설정 스키마
+---
+
+## 6. 데이터 요구사항 (G-DAR-*)
+
+### 6.1 설정 스키마
+
+🔵 **[G-DAR-REP-001]** Core+
+시스템은 **MUST** 다음 설정 스키마를 지원해야 한다:
 
 ```toml
 [prompt_repetition]
@@ -117,7 +184,9 @@ review = { count = 2 }
 simple = { enabled = false }
 ```
 
-## 6. 적용 시나리오
+---
+
+## 7. 적용 시나리오
 
 ### 시나리오 1: 스펙 검증 (gido spec validate)
 
@@ -155,19 +224,26 @@ flowchart LR
   - 3회 반복: ~97%
 ```
 
-## 7. 구현 우선순위
+---
 
-| 우선순위 | 요구사항 ID | 설명 |
-|---------|------------|------|
-| P0 | REP-001 | 자동 프롬프트 반복 |
-| P0 | REP-002 | 반복 횟수 설정 |
-| P1 | REP-004 | 태스크별 자동 적용 |
-| P1 | REP-005 | 순서 민감도 극복 |
-| P2 | REP-003 | 반복 스타일 선택 |
-| P2 | REP-006 | 추론 모드 감지 |
+## 8. 수락 기준
 
-## 8. 참고 문헌
+### 🔵 Core 티어
+- [ ] 자동 프롬프트 반복 동작
+- [ ] 반복 횟수 설정 준수
+- [ ] 태스크별 자동 적용
+- [ ] 지연 시간 증가 없음
 
-- Leviathan, Y. et al. (2025). "Prompt Repetition for Non-Reasoning LLMs"
-- Xu et al. (2024). RE2: Re-Reading Improves Reasoning
-- Springer et al. (2024). Repetition in Text Embeddings
+### 🟡 Product 티어
+- [ ] 반복 스타일 선택 가능
+- [ ] 추론 모드 감지 동작
+- [ ] 10% 이상 정확도 향상 검증
+
+---
+
+## 변경 이력
+
+| 버전 | 날짜 | 변경 내용 | 작성자 |
+|------|------|----------|--------|
+| 1.0.0 | 2025-12-24 | 초안 작성 | GIDO |
+| 1.1.0 | 2026-01-25 | 12-카테고리, 4-티어 형식으로 변환 | GIDO |
