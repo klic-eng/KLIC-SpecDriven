@@ -10,23 +10,23 @@
       "name_ko": "최소 기능 검증",
       "description": "빠른 가설 검증, 해커톤, 프로토타입",
       "color": "#4CAF50",
-      "categories": ["G-SFR", "G-DAR", "G-INR"],
-      "count": 3
+      "categories": ["G-SFR", "G-DAR", "G-INR", "G-COR"],
+      "count": 4
     },
     "core": {
       "name": "Core",
       "name_ko": "핵심 제품 개발",
       "description": "스타트업 초기, 사이드프로젝트, PoC",
       "color": "#2196F3",
-      "categories": ["G-SFR", "G-DAR", "G-INR", "G-PER", "G-SER", "G-TER"],
-      "count": 6
+      "categories": ["G-SFR", "G-DAR", "G-INR", "G-COR", "G-PER", "G-SER", "G-TER"],
+      "count": 7
     },
     "product": {
       "name": "Product",
       "name_ko": "상용 제품 출시",
       "description": "B2B SaaS, 엔터프라이즈, 정식 런칭",
       "color": "#9C27B0",
-      "categories": ["G-SFR", "G-DAR", "G-INR", "G-PER", "G-SER", "G-TER", "G-QUR", "G-STR", "G-COR"],
+      "categories": ["G-SFR", "G-DAR", "G-INR", "G-COR", "G-PER", "G-SER", "G-TER", "G-QUR", "G-STR"],
       "count": 9
     },
     "rfp": {
@@ -34,7 +34,7 @@
       "name_ko": "정부/공공기관",
       "description": "제안서, SI, 공공사업",
       "color": "#F44336",
-      "categories": ["G-SFR", "G-DAR", "G-INR", "G-PER", "G-SER", "G-TER", "G-QUR", "G-STR", "G-COR", "G-ECR", "G-PMR", "G-PSR"],
+      "categories": ["G-SFR", "G-DAR", "G-INR", "G-COR", "G-PER", "G-SER", "G-TER", "G-QUR", "G-STR", "G-ECR", "G-PMR", "G-PSR"],
       "count": 12
     }
   },
@@ -141,11 +141,11 @@
       "rfp_code": "COR",
       "name_ko": "제약 요구사항",
       "name_en": "Constraint Requirement",
-      "question": "법적 제약은?",
-      "description": "시스템 구축에 필요한 제약 및 법적 요건",
+      "question": "제약조건은?",
+      "description": "기술적/법적/비즈니스 제약 요건",
       "color": "#795548",
       "icon": "block",
-      "tier": ["product", "rfp"],
+      "tier": ["mvp", "core", "product", "rfp"],
       "iso": null
     },
     {
