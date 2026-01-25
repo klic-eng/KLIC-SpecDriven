@@ -102,6 +102,10 @@ WHEN 사용자가 유효한 자격증명을 입력하면, 시스템은 **MUST** 
 │       └── tasks.md           # 구현 작업 목록
 ├── guidelines/                # 코딩 가이드라인
 ├── modules/                   # 메인/서브 모듈
+├── themes/                    # HTML 내보내기 테마
+│   ├── default/
+│   ├── company-example/
+│   └── neon-startup/
 ├── cache/                     # 캐시 (gitignore)
 └── CHANGELOG.md               # 변경 이력
 ```
@@ -169,6 +173,7 @@ dependencies:
 | spec-export | 스펙 내보내기 | Core | draft |
 | spec-sync | 스펙-코드 동기화 검증 | Core | draft |
 | spec-workflow | 스펙 워크플로우 통합 | RFP | draft |
+| web-viewer | 스펙 웹 뷰어 | Core | draft |
 
 ---
 

@@ -33,7 +33,7 @@ pub enum ExportAction {
         #[arg(long, default_value = "light")]
         theme: String,
 
-        /// 테마 이름 (themes/ 디렉토리에서 로드)
+        /// 테마 이름 (.gido/themes/ 디렉토리에서 로드)
         #[arg(long, default_value = "default")]
         theme_name: String,
 
@@ -217,7 +217,12 @@ impl Default for ThemeConfig {
 
 /// 테마 로드
 fn load_theme(theme_name: &str) -> ThemeConfig {
-    let theme_dir = PathBuf::from("themes").join(theme_name);
+    // .gido-dev/themes/ (개발) 또는 .gido/themes/ (프로덕션) 순서로 탐색
+    let theme_dir = if PathBuf::from(".gido-dev/themes").join(theme_name).exists() {
+        PathBuf::from(".gido-dev/themes").join(theme_name)
+    } else {
+        PathBuf::from(".gido/themes").join(theme_name)
+    };
     let mut config = ThemeConfig::default();
     config.name = theme_name.to_string();
 
