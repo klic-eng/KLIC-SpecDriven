@@ -87,6 +87,5 @@ tmp/
 samples/.specs/**/*.html
 samples/themes
 
-# GIDO internal duplicates
-GIDO/
+# GIDO internal duplicates (nested folders)
 backup-*.md
