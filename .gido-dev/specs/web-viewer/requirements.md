@@ -18,7 +18,7 @@ quality_gates:
   test_coverage: 80
   lint_pass: true
 related_files:
-  - ".gido/themes/"
+  - ".gido/modules/themes/"
   - "src/web/"
 dependencies:
   - spec-export
@@ -101,7 +101,7 @@ GIDO CLI로 생성된 스펙 문서를 웹 기반으로 프리뷰하고, 테마�
 │  │  ████   │ │   ＋    │               │
 │  └─────────┘ └─────────┘               │
 ├─────────────────────────────────────────┤
-│  테마 경로: .gido/themes/               │
+│  테마 경로: .gido/modules/themes/               │
 │  [테마 폴더 열기] [새 테마 생성]        │
 └─────────────────────────────────────────┘
 ```
@@ -224,7 +224,7 @@ WHEN 스펙 폴더에 design.md, tasks.md가 있으면, 시스템은 **SHOULD** 
 시스템은 **MUST** 다크/라이트 모드를 지원해야 한다
 
 ✅ **[G-SFR-THEME-002]** MVP
-시스템은 **MUST** `.gido/themes/` 디렉토리에서 테마를 로드해야 한다
+시스템은 **MUST** `.gido/modules/themes/` 디렉토리에서 테마를 로드해야 한다
 
 🔵 **[G-SFR-THEME-003]** Core+
 시스템은 **SHOULD** 테마 미리보기 패널을 제공해야 한다
@@ -291,7 +291,7 @@ gido viewer --export-on-save     # 저장 시 자동 내보내기
 ✅ **[G-DAR-THEME-001]** MVP
 시스템은 **MUST** 다음 테마 디렉토리 구조를 지원해야 한다:
 ```
-.gido/themes/
+.gido/modules/themes/
 ├── default/
 │   ├── theme.toml        # 테마 메타데이터
 │   ├── style.css         # 메인 스타일

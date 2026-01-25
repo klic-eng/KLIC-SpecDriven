@@ -101,11 +101,13 @@ WHEN 사용자가 유효한 자격증명을 입력하면, 시스템은 **MUST** 
 │       ├── design.md          # 설계 문서
 │       └── tasks.md           # 구현 작업 목록
 ├── guidelines/                # 코딩 가이드라인
-├── modules/                   # 메인/서브 모듈
-├── themes/                    # HTML 내보내기 테마
-│   ├── default/
-│   ├── company-example/
-│   └── neon-startup/
+├── modules/                   # 모듈
+│   ├── main/                  # 메인 모듈
+│   ├── sub/                   # 서브 모듈
+│   └── themes/                # HTML 내보내기 테마
+│       ├── default/
+│       ├── company-example/
+│       └── neon-startup/
 ├── cache/                     # 캐시 (gitignore)
 └── CHANGELOG.md               # 변경 이력
 ```
