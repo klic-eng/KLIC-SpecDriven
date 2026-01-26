@@ -145,7 +145,7 @@ fn handle_validate_all(strict: bool) -> Result<(), String> {
                     status
                 );
             }
-            Err(e) => {
+            Err(_e) => {
                 println!("  {:<20} {:>8} {:>8} {:>8} {}", name_str, "-", "-", "-", "❌");
                 total_errors += 1;
             }

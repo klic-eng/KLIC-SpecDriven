@@ -1,0 +1,75 @@
+//! 스펙(기도) 관리 명령어
+//!
+//! EARS + RFC 2119 형식의 스펙 생성, 검증, 관리
+
+use clap::Subcommand;
+
+mod new;
+mod validate;
+mod list;
+mod parse;
+mod helpers;
+mod scan;
+mod templates;
+
+/// 스펙 액션
+#[derive(Subcommand, Clone)]
+pub enum SpecAction {
+    /// 새 스펙 생성
+    New {
+        /// 기능명 (예: user-auth, post-editor)
+        name: String,
+        /// 템플릿 사용 (api, ui, batch)
+        #[arg(short, long)]
+        template: Option<String>,
+        /// 21개 질문으로 상세 요구사항 도출
+        #[arg(long)]
+        questions: bool,
+        /// 프로젝트 스캔으로 작업 크기 자동 분류
+        #[arg(long)]
+        auto_classify: bool,
+        /// 자동 분류 대상 경로 (기본: src/)
+        #[arg(long, default_value = "src")]
+        scan_path: String,
+    },
+    /// 스펙 검증 (EARS + RFC 2119)
+    Validate {
+        /// 기능명 (없으면 전체 검증)
+        name: Option<String>,
+        /// 엄격 모드 (경고도 오류 처리)
+        #[arg(long)]
+        strict: bool,
+    },
+    /// 스펙 목록 조회
+    List {
+        /// 상세 정보 표시
+        #[arg(short, long)]
+        verbose: bool,
+    },
+    /// 스펙 상태 확인
+    Status {
+        /// 기능명
+        name: String,
+    },
+    /// 스펙 파싱 (마크다운 → JSON)
+    Parse {
+        /// 특정 스펙만 파싱 (없으면 전체)
+        name: Option<String>,
+        /// 출력 디렉토리 (기본: .gido/data)
+        #[arg(short, long, default_value = ".gido/data")]
+        output: String,
+    },
+}
+
+/// 스펙 명령어 핸들러
+pub fn handle_spec(action: SpecAction) -> Result<(), String> {
+    match action {
+        SpecAction::New { name, template, questions, auto_classify, scan_path } => {
+            new::handle_new(&name, template, questions, auto_classify, &scan_path)
+        },
+        SpecAction::Validate { name, strict } => validate::handle_validate(name.as_deref(), strict),
+        SpecAction::List { verbose } => list::handle_list(verbose),
+        SpecAction::Status { name } => list::handle_status(&name),
+        SpecAction::Parse { name, output } => parse::handle_parse(name.as_deref(), &output),
+    }
+}

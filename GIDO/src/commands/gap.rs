@@ -508,7 +508,7 @@ fn scan_implementation(spec_name: &str) -> HashSet<String> {
     }
 
     // 스펙 이름 관련 파일도 스캔
-    let spec_related = format!("*{}*", spec_name.replace("-", "_"));
+    let _spec_related = format!("*{}*", spec_name.replace("-", "_"));
     // (추후 glob 패턴 매칭 추가)
 
     keywords

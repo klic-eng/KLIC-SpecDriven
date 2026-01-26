@@ -38,6 +38,10 @@ pub mod diff;       // 스펙 변경 시각화 (Git)
 pub mod search;     // 스펙 검색
 pub mod list;       // 스펙 목록
 pub mod export;     // 스펙 내보내기 (HTML, JSON, CSV)
+pub mod template;   // 템플릿 동기화
+
+// Phase Web: 웹 대시보드
+pub mod web;        // 웹 대시보드 서버
 
 pub use init::*;
 pub use browser::*;
@@ -74,3 +78,7 @@ pub use diff::*;
 pub use search::*;
 pub use list::*;
 pub use export::*;
+pub use template::*;
+
+// Phase Web: 웹 대시보드
+pub use web::*;

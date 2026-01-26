@@ -48,7 +48,7 @@ impl GidoLsp {
     }
 
     /// EARS 형식 검증
-    async fn validate_document(&self, uri: &Url, text: &str) -> Vec<Diagnostic> {
+    async fn validate_document(&self, _uri: &Url, text: &str) -> Vec<Diagnostic> {
         let mut diagnostics = Vec::new();
 
         for (line_num, line) in text.lines().enumerate() {

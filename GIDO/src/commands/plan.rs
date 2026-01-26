@@ -310,7 +310,7 @@ created_at: {}
     content
 }
 
-fn run_interactive_session(name: &str) -> Result<Vec<(String, String)>, String> {
+fn run_interactive_session(_name: &str) -> Result<Vec<(String, String)>, String> {
     println!("\n  {} 21개 질문에 답변해주세요.", "📝".cyan());
     println!("  {} Enter를 두 번 누르면 다음 질문으로 넘어갑니다.", "→".dimmed());
     println!("  {} 'skip'을 입력하면 나중에 답변할 수 있습니다.\n", "→".dimmed());

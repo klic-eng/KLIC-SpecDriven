@@ -319,7 +319,7 @@ fn handle_post_write(input: &HookInput) -> HookOutput {
 
     // 작업 크기 분류
     let task_size = classify_task_by_lines(&content);
-    let pdca_level = get_pdca_level(&task_size);
+    let _pdca_level = get_pdca_level(&task_size);
 
     // 소스 파일이 아니면 건너뛰기
     if !is_source_file(&file_path) {

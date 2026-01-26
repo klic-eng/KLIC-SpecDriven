@@ -1,0 +1,318 @@
+//! 코드 생성 실행 및 템플릿
+
+use colored::Colorize;
+use std::fs;
+use std::path::PathBuf;
+use chrono::Local;
+
+use super::types::{CodeType, GenerationPlan, GenerationItem, GenerationResult};
+
+/// 코드 생성 실행
+pub fn execute_generation(
+    plan: &GenerationPlan,
+    output_dir: &str,
+    verbose: bool,
+) -> Result<GenerationResult, String> {
+    let mut files_created = Vec::new();
+    let mut files_updated = Vec::new();
+    let mut tests_created = 0;
+
+    for item in &plan.items {
+        let file_path = PathBuf::from(output_dir).join(&item.file_path);
+
+        // 디렉토리 생성
+        if let Some(parent) = file_path.parent() {
+            fs::create_dir_all(parent)
+                .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+        }
+
+        // 파일 존재 여부 확인
+        let file_exists = file_path.exists();
+
+        // 코드 생성
+        let code = generate_code_content(item, &plan.spec_name)?;
+
+        // 파일 쓰기
+        fs::write(&file_path, code)
+            .map_err(|e| format!("파일 쓰기 실패: {}", e))?;
+
+        let path_str = file_path.to_string_lossy().to_string();
+        if file_exists {
+            files_updated.push(path_str.clone());
+            if verbose {
+                println!("    {} 업데이트: {}", "📝".yellow(), path_str);
+            }
+        } else {
+            files_created.push(path_str.clone());
+            if verbose {
+                println!("    {} 생성: {}", "✨".green(), path_str);
+            }
+        }
+
+        if item.code_type == CodeType::Test {
+            tests_created += 1;
+        }
+    }
+
+    Ok(GenerationResult {
+        spec_name: plan.spec_name.clone(),
+        files_created,
+        files_updated,
+        tests_created,
+        match_rate_before: 0.0,
+        match_rate_after: 0.0,
+        iterations: 1,
+    })
+}
+
+fn generate_code_content(
+    item: &GenerationItem,
+    spec_name: &str,
+) -> Result<String, String> {
+    let date = Local::now().format("%Y-%m-%d").to_string();
+    let snake_name = spec_name.replace("-", "_");
+    let pascal_name = spec_name
+        .split('-')
+        .map(|s| {
+            let mut c = s.chars();
+            match c.next() {
+                None => String::new(),
+                Some(f) => f.to_uppercase().collect::<String>() + c.as_str(),
+            }
+        })
+        .collect::<String>();
+
+    let code = match item.code_type {
+        CodeType::Test => generate_test_code(&snake_name, &pascal_name, &item.requirement_ids, &date),
+        CodeType::Model => generate_model_code(&snake_name, &pascal_name, &item.requirement_ids, &date),
+        CodeType::Service => generate_service_code(&snake_name, &pascal_name, &item.requirement_ids, &date),
+        CodeType::Handler => generate_handler_code(&snake_name, &pascal_name, &item.requirement_ids, &date),
+        CodeType::Utility => generate_utility_code(&snake_name, &pascal_name, &item.requirement_ids, &date),
+    };
+
+    Ok(code)
+}
+
+fn generate_test_code(snake_name: &str, pascal_name: &str, req_ids: &[String], date: &str) -> String {
+    let mut code = format!(r#"//! {} 테스트
+//!
+//! 스펙: .specs/{}/requirements.md
+//! 생성일: {}
+//! 요구사항: {}
+
+#[cfg(test)]
+mod tests {{
+    use super::*;
+
+"#, pascal_name, snake_name.replace("_", "-"), date, req_ids.join(", "));
+
+    for (i, req_id) in req_ids.iter().enumerate() {
+        code.push_str(&format!(r#"    /// {} 테스트
+    #[test]
+    fn test_{}_requirement_{}() {{
+        // Given: 초기 상태 설정
+        // TODO: 테스트 데이터 준비
+
+        // When: 테스트 대상 실행
+        // TODO: 테스트 대상 호출
+
+        // Then: 결과 검증
+        // TODO: 어서션 추가
+        assert!(true, "{} 요구사항 테스트 구현 필요");
+    }}
+
+"#, req_id, snake_name, i + 1, req_id));
+    }
+
+    code.push_str("}\n");
+    code
+}
+
+fn generate_model_code(snake_name: &str, pascal_name: &str, req_ids: &[String], date: &str) -> String {
+    format!(r#"//! {} 데이터 모델
+//!
+//! 스펙: .specs/{}/requirements.md
+//! 생성일: {}
+//! 요구사항: {}
+
+use serde::{{Deserialize, Serialize}};
+
+/// {} 모델
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct {} {{
+    /// 고유 식별자
+    pub id: String,
+    // TODO: 스펙에 따라 필드 추가
+}}
+
+impl {} {{
+    /// 새 {} 인스턴스 생성
+    pub fn new(id: impl Into<String>) -> Self {{
+        Self {{
+            id: id.into(),
+        }}
+    }}
+}}
+
+impl Default for {} {{
+    fn default() -> Self {{
+        Self {{
+            id: String::new(),
+        }}
+    }}
+}}
+
+#[cfg(test)]
+mod tests {{
+    use super::*;
+
+    #[test]
+    fn test_{}_new() {{
+        let instance = {}::new("test-id");
+        assert_eq!(instance.id, "test-id");
+    }}
+}}
+"#,
+        pascal_name, snake_name.replace("_", "-"), date, req_ids.join(", "),
+        pascal_name, pascal_name, pascal_name, pascal_name, pascal_name,
+        snake_name, pascal_name
+    )
+}
+
+fn generate_service_code(snake_name: &str, pascal_name: &str, req_ids: &[String], date: &str) -> String {
+    format!(r#"//! {} 서비스
+//!
+//! 스펙: .specs/{}/requirements.md
+//! 생성일: {}
+//! 요구사항: {}
+
+use std::error::Error;
+
+/// {} 서비스 결과 타입
+pub type Result<T> = std::result::Result<T, Box<dyn Error>>;
+
+/// {} 서비스
+pub struct {}Service {{
+    // TODO: 의존성 주입 필드 추가
+}}
+
+impl {}Service {{
+    /// 새 서비스 인스턴스 생성
+    pub fn new() -> Self {{
+        Self {{}}
+    }}
+
+    // TODO: 각 요구사항에 대한 메서드 구현
+    // 요구사항: {}
+}}
+
+impl Default for {}Service {{
+    fn default() -> Self {{
+        Self::new()
+    }}
+}}
+
+#[cfg(test)]
+mod tests {{
+    use super::*;
+
+    #[test]
+    fn test_{}_service_new() {{
+        let service = {}Service::new();
+        // TODO: 서비스 초기화 테스트
+    }}
+}}
+"#,
+        pascal_name, snake_name.replace("_", "-"), date, req_ids.join(", "),
+        pascal_name, pascal_name, pascal_name, pascal_name,
+        req_ids.join(", "),
+        pascal_name, snake_name, pascal_name
+    )
+}
+
+fn generate_handler_code(snake_name: &str, pascal_name: &str, req_ids: &[String], date: &str) -> String {
+    format!(r#"//! {} API 핸들러
+//!
+//! 스펙: .specs/{}/requirements.md
+//! 생성일: {}
+//! 요구사항: {}
+
+use std::error::Error;
+
+/// {} 핸들러 결과 타입
+pub type Result<T> = std::result::Result<T, Box<dyn Error>>;
+
+/// {} API 요청
+#[derive(Debug)]
+pub struct {}Request {{
+    // TODO: 요청 필드 추가
+}}
+
+/// {} API 응답
+#[derive(Debug)]
+pub struct {}Response {{
+    pub success: bool,
+    pub message: String,
+    // TODO: 응답 필드 추가
+}}
+
+/// {} 핸들러
+pub async fn handle_{}(request: {}Request) -> Result<{}Response> {{
+    // TODO: 요구사항 구현
+    // 요구사항: {}
+
+    Ok({}Response {{
+        success: true,
+        message: "OK".to_string(),
+    }})
+}}
+
+#[cfg(test)]
+mod tests {{
+    use super::*;
+
+    #[tokio::test]
+    async fn test_handle_{}() {{
+        let request = {}Request {{}};
+        let response = handle_{}(request).await;
+        assert!(response.is_ok());
+    }}
+}}
+"#,
+        pascal_name, snake_name.replace("-", "_"), date, req_ids.join(", "),
+        pascal_name, pascal_name, pascal_name, pascal_name, pascal_name,
+        pascal_name, snake_name, pascal_name, pascal_name,
+        req_ids.join(", "),
+        pascal_name,
+        snake_name, pascal_name, snake_name
+    )
+}
+
+fn generate_utility_code(snake_name: &str, pascal_name: &str, req_ids: &[String], date: &str) -> String {
+    format!(r#"//! {} 유틸리티
+//!
+//! 스펙: .specs/{}/requirements.md
+//! 생성일: {}
+//! 요구사항: {}
+
+/// {} 관련 유틸리티 함수
+pub mod {} {{
+    // TODO: 유틸리티 함수 구현
+    // 요구사항: {}
+}}
+
+#[cfg(test)]
+mod tests {{
+    use super::*;
+
+    #[test]
+    fn test_{}_utils() {{
+        // TODO: 유틸리티 테스트
+    }}
+}}
+"#,
+        pascal_name, snake_name.replace("_", "-"), date, req_ids.join(", "),
+        pascal_name, snake_name, req_ids.join(", "),
+        snake_name
+    )
+}

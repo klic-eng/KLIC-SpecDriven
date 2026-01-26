@@ -4,7 +4,7 @@
 use chrono::Local;
 use clap::ValueEnum;
 use colored::Colorize;
-use dialoguer::{Select, MultiSelect, theme::ColorfulTheme};
+use dialoguer::{MultiSelect, theme::ColorfulTheme};
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -18,7 +18,6 @@ use crate::installers::{
     create_gido_dev_structure, create_gido_dev_structure_at,
     install_workflow_submodules, install_workflow_submodules_at,
     install_tools_submodules, install_tools_submodules_at,
-    list_available_tools, TOOLS_SUBMODULES,
     init_all_submodules,
     create_specific_platform_structures_with_dev, print_platform_summary,
     detect_existing_platforms,
@@ -786,7 +785,7 @@ fn backup_existing(
 }
 
 /// 의존성 설치 여부 프롬프트
-fn prompt_deps_install(gido_source: &Path, workflow: Workflow) -> bool {
+fn prompt_deps_install(_gido_source: &Path, workflow: Workflow) -> bool {
     use std::io::IsTerminal;
 
     // 설치가 필요한 서브모듈 확인

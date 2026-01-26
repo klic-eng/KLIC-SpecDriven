@@ -1,0 +1,378 @@
+//! 스펙 관련 API 핸들러
+//!
+//! 대시보드, 스펙 목록, 상세 조회, CRUD 기능
+
+use axum::{
+    extract::Path,
+    response::Json,
+    http::StatusCode,
+};
+
+use crate::analyzers::SpecTrust5Analyzer;
+use super::super::types::*;
+use super::super::helpers::*;
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 대시보드 핸들러
+// ═══════════════════════════════════════════════════════════════════════════
+
+pub async fn dashboard_handler() -> Json<DashboardResponse> {
+    // 실제 데이터 로드 (utils 모듈 활용)
+    let specs = load_specs();
+    let (implemented, missing) = count_sync_status(&specs);
+
+    let mut categories = std::collections::HashMap::new();
+    let mut tiers = TierDistribution { mvp: 0, core: 0, product: 0, rfp: 0 };
+    let mut total_reqs = 0u32;
+
+    for spec in &specs {
+        total_reqs += spec.requirements.total;
+        tiers.mvp += spec.requirements.mvp;
+        tiers.core += spec.requirements.core;
+        tiers.product += spec.requirements.product;
+        tiers.rfp += spec.requirements.rfp;
+
+        // 카테고리 집계 (ID prefix 기반)
+        *categories.entry("G-SFR".to_string()).or_insert(0) += spec.requirements.mvp + spec.requirements.core;
+    }
+
+    // 기본 카테고리 설정
+    if categories.is_empty() {
+        categories.insert("G-SFR".to_string(), total_reqs);
+    }
+
+    let sync_rate = if implemented + missing > 0 {
+        (implemented as f64 / (implemented + missing) as f64) * 100.0
+    } else {
+        0.0
+    };
+
+    Json(DashboardResponse {
+        project: ProjectInfo {
+            name: "GIDO".to_string(),
+            specs_count: specs.len() as u32,
+            requirements_count: total_reqs,
+        },
+        compliance: ComplianceInfo {
+            rate: 100.0,
+            violations: 0,
+            warnings: 0,
+        },
+        sync: SyncInfo {
+            rate: sync_rate,
+            implemented,
+            missing,
+        },
+        tiers,
+        categories,
+        recent_specs: specs.into_iter().take(5).collect(),
+    })
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 스펙 목록/상세 핸들러
+// ═══════════════════════════════════════════════════════════════════════════
+
+pub async fn specs_list_handler() -> Json<SpecListResponse> {
+    let specs = load_specs();
+    let total = specs.len() as u32;
+
+    Json(SpecListResponse {
+        specs,
+        total,
+        filters: SpecFilters {
+            tier: None,
+            status: None,
+            search: None,
+        },
+    })
+}
+
+pub async fn spec_detail_handler(Path(id): Path<String>) -> Result<Json<SpecDetail>, StatusCode> {
+    let specs_dir = find_specs_dir().ok_or(StatusCode::NOT_FOUND)?;
+    let spec_dir = specs_dir.join(&id);
+
+    if !spec_dir.exists() {
+        return Err(StatusCode::NOT_FOUND);
+    }
+
+    // requirements.md 읽기
+    let req_path = spec_dir.join("requirements.md");
+    let requirements_content = std::fs::read_to_string(&req_path)
+        .unwrap_or_default();
+
+    // design.md 읽기 (있으면)
+    let design_path = spec_dir.join("design.md");
+    let design_content = std::fs::read_to_string(&design_path).ok();
+
+    // tasks.md 읽기 (있으면)
+    let tasks_path = spec_dir.join("tasks.md");
+    let tasks_content = std::fs::read_to_string(&tasks_path).ok();
+
+    // acceptance.md 읽기 (있으면)
+    let acceptance_path = spec_dir.join("acceptance.md");
+    let acceptance_content = std::fs::read_to_string(&acceptance_path).ok();
+
+    // 메타데이터 파싱
+    let (title, tier, status, priority, tags) = parse_spec_metadata(&requirements_content);
+
+    // 요구사항 파싱
+    let requirements = parse_requirements(&requirements_content);
+    let _req_counts = count_requirements(&requirements);
+
+    let implemented = requirements.iter().filter(|r| r.implemented).count() as u32;
+    let missing = requirements.len() as u32 - implemented;
+    let sync_rate = if requirements.is_empty() {
+        0.0
+    } else {
+        (implemented as f64 / requirements.len() as f64) * 100.0
+    };
+
+    // TRUST 5 스펙 품질 분석 수행
+    let analyzer = SpecTrust5Analyzer::new(&spec_dir);
+    let analysis = analyzer.analyze();
+
+    let trust5 = Trust5Scores {
+        tested: analysis.tested,
+        readable: analysis.readable,
+        unified: analysis.unified,
+        secured: analysis.secured,
+        trackable: analysis.trackable,
+        details: Trust5ScoreDetails {
+            has_acceptance: analysis.details.has_acceptance,
+            acceptance_criteria_count: analysis.details.acceptance_criteria_count,
+            has_test_checklist: analysis.details.has_test_checklist,
+            test_checklist_count: analysis.details.test_checklist_count,
+            ears_format_count: analysis.details.ears_format_count,
+            total_requirements: analysis.details.total_requirements,
+            ears_compliance_rate: analysis.details.ears_compliance_rate,
+            has_proper_sections: analysis.details.has_proper_sections,
+            has_glossary: analysis.details.has_glossary,
+            has_frontmatter: analysis.details.has_frontmatter,
+            has_requirements_md: analysis.details.has_requirements_md,
+            has_design_md: analysis.details.has_design_md,
+            has_tasks_md: analysis.details.has_tasks_md,
+            template_compliance_rate: analysis.details.template_compliance_rate,
+            security_requirements_count: analysis.details.security_requirements_count,
+            has_security_section: analysis.details.has_security_section,
+            requirement_ids_count: analysis.details.requirement_ids_count,
+            has_status_tracking: analysis.details.has_status_tracking,
+            tasks_with_status: analysis.details.tasks_with_status,
+            total_tasks: analysis.details.total_tasks,
+        },
+    };
+
+    Ok(Json(SpecDetail {
+        id: id.clone(),
+        title,
+        title_en: None,
+        metadata: SpecMetadata {
+            version: "1.0.0".to_string(),
+            tier,
+            status,
+            priority,
+            tags,
+            created_at: "2026-01-25".to_string(),
+            updated_at: "2026-01-25".to_string(),
+        },
+        content: SpecContent {
+            requirements: requirements_content,
+            design: design_content,
+            tasks: tasks_content,
+            acceptance: acceptance_content,
+        },
+        requirements,
+        sync_status: SpecSyncStatus {
+            implemented,
+            missing,
+            rate: sync_rate,
+        },
+        quality: SpecQuality {
+            overall_score: analysis.overall_score(),
+            trust5,
+        },
+    }))
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Spec CRUD 핸들러
+// ═══════════════════════════════════════════════════════════════════════════
+
+pub async fn create_spec_handler(
+    Json(payload): Json<CreateSpecRequest>,
+) -> Result<Json<SpecMutationResponse>, StatusCode> {
+    let specs_dir = find_specs_dir().ok_or(StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    // 스펙 ID 검증 (알파벳, 숫자, 하이픈만 허용)
+    let id_regex = regex::Regex::new(r"^[a-z0-9-]+$").unwrap();
+    if !id_regex.is_match(&payload.id) {
+        return Ok(Json(SpecMutationResponse {
+            success: false,
+            spec_id: payload.id,
+            message: "스펙 ID는 영소문자, 숫자, 하이픈만 사용할 수 있습니다".to_string(),
+        }));
+    }
+
+    let spec_dir = specs_dir.join(&payload.id);
+
+    // 이미 존재하는지 확인
+    if spec_dir.exists() {
+        return Ok(Json(SpecMutationResponse {
+            success: false,
+            spec_id: payload.id,
+            message: "동일한 ID의 스펙이 이미 존재합니다".to_string(),
+        }));
+    }
+
+    // 디렉토리 생성
+    std::fs::create_dir_all(&spec_dir).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    // YAML frontmatter + requirements 내용 생성
+    let tags_str = payload.tags.iter()
+        .map(|t| format!("\"{}\"", t))
+        .collect::<Vec<_>>()
+        .join(", ");
+
+    let content = format!(
+        r#"---
+title: "{}"
+tier: "{}"
+priority: "{}"
+status: "draft"
+tags: [{}]
+created_at: "{}"
+updated_at: "{}"
+---
+
+# {} - 요구사항 명세서
+
+## 1. 개요
+
+{}
+"#,
+        payload.title,
+        payload.tier,
+        payload.priority,
+        tags_str,
+        chrono::Local::now().format("%Y-%m-%d"),
+        chrono::Local::now().format("%Y-%m-%d"),
+        payload.title,
+        payload.requirements_content
+    );
+
+    // requirements.md 파일 작성
+    let req_path = spec_dir.join("requirements.md");
+    std::fs::write(&req_path, content).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    Ok(Json(SpecMutationResponse {
+        success: true,
+        spec_id: payload.id,
+        message: "스펙이 생성되었습니다".to_string(),
+    }))
+}
+
+pub async fn update_spec_handler(
+    Path(id): Path<String>,
+    Json(payload): Json<UpdateSpecRequest>,
+) -> Result<Json<SpecMutationResponse>, StatusCode> {
+    let specs_dir = find_specs_dir().ok_or(StatusCode::NOT_FOUND)?;
+    let spec_dir = specs_dir.join(&id);
+
+    if !spec_dir.exists() {
+        return Err(StatusCode::NOT_FOUND);
+    }
+
+    // requirements.md 읽기
+    let req_path = spec_dir.join("requirements.md");
+    let mut content = std::fs::read_to_string(&req_path).unwrap_or_default();
+
+    // requirements_content 업데이트
+    if let Some(new_content) = &payload.requirements_content {
+        // YAML frontmatter 보존하고 내용만 교체
+        if let Some(end_idx) = content.find("\n---\n") {
+            let yaml_part = &content[..end_idx + 5];
+            content = format!("{}\n{}", yaml_part, new_content);
+        } else {
+            content = new_content.clone();
+        }
+    }
+
+    // YAML frontmatter 메타데이터 업데이트
+    if payload.title.is_some() || payload.tier.is_some() || payload.priority.is_some() || payload.status.is_some() || payload.tags.is_some() {
+        // 간단한 YAML 업데이트 (실제 구현에서는 yaml 크레이트 사용)
+        if let Some(ref title) = payload.title {
+            content = content.replace(
+                &format!("title: \"{}\"", extract_yaml_value(&content, "title")),
+                &format!("title: \"{}\"", title)
+            );
+        }
+        if let Some(ref tier) = payload.tier {
+            let old_tier = extract_yaml_value(&content, "tier");
+            if !old_tier.is_empty() {
+                content = content.replace(
+                    &format!("tier: \"{}\"", old_tier),
+                    &format!("tier: \"{}\"", tier)
+                );
+            }
+        }
+        if let Some(ref status) = payload.status {
+            let old_status = extract_yaml_value(&content, "status");
+            if !old_status.is_empty() {
+                content = content.replace(
+                    &format!("status: \"{}\"", old_status),
+                    &format!("status: \"{}\"", status)
+                );
+            }
+        }
+
+        // updated_at 업데이트
+        let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let old_date = extract_yaml_value(&content, "updated_at");
+        if !old_date.is_empty() {
+            content = content.replace(
+                &format!("updated_at: \"{}\"", old_date),
+                &format!("updated_at: \"{}\"", today)
+            );
+        }
+    }
+
+    std::fs::write(&req_path, content).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    // design.md 업데이트
+    if let Some(design_content) = &payload.design_content {
+        let design_path = spec_dir.join("design.md");
+        std::fs::write(&design_path, design_content).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    }
+
+    // tasks.md 업데이트
+    if let Some(tasks_content) = &payload.tasks_content {
+        let tasks_path = spec_dir.join("tasks.md");
+        std::fs::write(&tasks_path, tasks_content).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    }
+
+    Ok(Json(SpecMutationResponse {
+        success: true,
+        spec_id: id,
+        message: "스펙이 수정되었습니다".to_string(),
+    }))
+}
+
+pub async fn delete_spec_handler(
+    Path(id): Path<String>,
+) -> Result<Json<SpecMutationResponse>, StatusCode> {
+    let specs_dir = find_specs_dir().ok_or(StatusCode::NOT_FOUND)?;
+    let spec_dir = specs_dir.join(&id);
+
+    if !spec_dir.exists() {
+        return Err(StatusCode::NOT_FOUND);
+    }
+
+    // 디렉토리와 모든 파일 삭제
+    std::fs::remove_dir_all(&spec_dir).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    Ok(Json(SpecMutationResponse {
+        success: true,
+        spec_id: id,
+        message: "스펙이 삭제되었습니다".to_string(),
+    }))
+}

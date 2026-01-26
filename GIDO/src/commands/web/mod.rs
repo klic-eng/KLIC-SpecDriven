@@ -1,0 +1,270 @@
+//! 웹 대시보드 서버 (Phase Web)
+//!
+//! GIDO 웹 대시보드를 제공하는 Axum 기반 서버입니다.
+//! React SPA를 정적 파일로 제공하고 REST API를 통해 스펙 데이터를 전달합니다.
+
+use axum::{
+    Router,
+    routing::get,
+    response::{IntoResponse, Response},
+    http::{header, StatusCode, Uri},
+};
+use clap::Subcommand;
+use colored::Colorize;
+use include_dir::{include_dir, Dir};
+use std::net::SocketAddr;
+use tower_http::cors::{CorsLayer, Any};
+
+// 정적 파일 (빌드 시 포함)
+static WEB_DIST: Dir = include_dir!("$CARGO_MANIFEST_DIR/web/dist");
+
+pub mod types;
+pub mod helpers;
+pub mod handlers;
+
+pub use types::*;
+pub use helpers::*;
+pub use handlers::*;
+
+#[derive(Subcommand, Clone)]
+pub enum WebAction {
+    /// 웹 대시보드 서버 시작
+    Start {
+        /// 포트 번호 (기본: 5555)
+        #[arg(short, long, default_value = "5555")]
+        port: u16,
+
+        /// 브라우저 자동 열기
+        #[arg(long)]
+        open: bool,
+
+        /// 백그라운드에서 실행
+        #[arg(short, long)]
+        background: bool,
+    },
+
+    /// 웹 대시보드 서버 중지
+    Stop,
+
+    /// 웹 대시보드 서버 상태 확인
+    Status,
+}
+
+// 정적 파일 핸들러
+async fn static_handler(uri: Uri) -> Response {
+    let path = uri.path().trim_start_matches('/');
+    let path = if path.is_empty() { "index.html" } else { path };
+
+    match WEB_DIST.get_file(path) {
+        Some(file) => {
+            let mime = mime_guess::from_path(path).first_or_octet_stream();
+            (
+                [(header::CONTENT_TYPE, mime.as_ref())],
+                file.contents(),
+            ).into_response()
+        }
+        None => {
+            // SPA fallback - index.html 반환
+            match WEB_DIST.get_file("index.html") {
+                Some(file) => {
+                    (
+                        [(header::CONTENT_TYPE, "text/html")],
+                        file.contents(),
+                    ).into_response()
+                }
+                None => StatusCode::NOT_FOUND.into_response(),
+            }
+        }
+    }
+}
+
+pub fn handle_web(action: WebAction) -> Result<(), String> {
+    match action {
+        WebAction::Start { port, open, background } => {
+            // 이미 실행 중인지 확인 (자기 자신이 아닌 다른 프로세스만 체크)
+            let current_pid = std::process::id();
+            if let Some(pid) = read_pid() {
+                if pid != current_pid && is_process_running(pid) {
+                    println!("{} 웹 대시보드가 이미 실행 중입니다 (PID: {})", "Info:".cyan(), pid);
+                    println!("  {} http://localhost:{}", "URL:".cyan(), port);
+                    println!("  {} gido web stop", "Stop:".cyan());
+                    return Ok(());
+                }
+            }
+
+            if background {
+                // 백그라운드 실행
+                use std::process::{Command, Stdio};
+
+                let exe = std::env::current_exe()
+                    .map_err(|e| format!("Failed to get executable path: {}", e))?;
+
+                let current_dir = std::env::current_dir()
+                    .map_err(|e| format!("Failed to get current directory: {}", e))?;
+
+                let mut cmd = Command::new(&exe);
+                cmd.args(["web", "start", "-p", &port.to_string()]);
+                if open {
+                    cmd.arg("--open");
+                }
+
+                // 현재 디렉토리 유지
+                cmd.current_dir(&current_dir);
+
+                // 로그 파일로 출력 리디렉션
+                let log_dir = current_dir.join(".gido");
+                if !log_dir.exists() {
+                    let _ = std::fs::create_dir_all(&log_dir);
+                }
+                let log_file = std::fs::File::create(log_dir.join("web.log"))
+                    .map_err(|e| format!("Failed to create log file: {}", e))?;
+                let log_file_err = log_file.try_clone()
+                    .map_err(|e| format!("Failed to clone log file: {}", e))?;
+
+                cmd.stdin(Stdio::null())
+                    .stdout(Stdio::from(log_file))
+                    .stderr(Stdio::from(log_file_err));
+
+                #[cfg(unix)]
+                {
+                    use std::os::unix::process::CommandExt;
+                    // setsid로 새 세션 생성 (터미널과 분리)
+                    unsafe {
+                        cmd.pre_exec(|| {
+                            libc::setsid();
+                            Ok(())
+                        });
+                    }
+                }
+
+                let child = cmd.spawn()
+                    .map_err(|e| format!("Failed to start background process: {}", e))?;
+
+                let pid = child.id();
+                write_pid(pid);
+
+                println!("{} 웹 대시보드를 백그라운드에서 시작했습니다", "Started".green().bold());
+                println!("  {} {}", "PID:".cyan(), pid);
+                println!("  {} http://localhost:{}", "URL:".cyan(), port);
+                println!("  {} gido web stop", "Stop:".cyan());
+                println!("  {} gido web status", "Status:".cyan());
+                println!("  {} .gido/web.log", "Log:".cyan());
+
+                // 서버 시작 대기 후 브라우저 열기
+                if open {
+                    let url = format!("http://localhost:{}", port);
+                    std::thread::sleep(std::time::Duration::from_millis(1000));
+                    if let Err(e) = open::that(&url) {
+                        eprintln!("{} Failed to open browser: {}", "Warning:".yellow(), e);
+                    }
+                }
+
+                Ok(())
+            } else {
+                // PID 저장 (포그라운드 실행)
+                write_pid(std::process::id());
+                start_server(port, open)
+            }
+        }
+        WebAction::Stop => {
+            if let Some(pid) = read_pid() {
+                if is_process_running(pid) {
+                    #[cfg(unix)]
+                    {
+                        use std::process::Command;
+                        let _ = Command::new("kill").arg(pid.to_string()).status();
+                    }
+                    #[cfg(windows)]
+                    {
+                        use std::process::Command;
+                        let _ = Command::new("taskkill")
+                            .args(["/F", "/PID", &pid.to_string()])
+                            .status();
+                    }
+                    remove_pid();
+                    println!("{} 웹 대시보드를 중지했습니다 (PID: {})", "Stopped".red().bold(), pid);
+                } else {
+                    remove_pid();
+                    println!("{} 웹 대시보드가 실행 중이 아닙니다", "Info:".yellow());
+                }
+            } else {
+                println!("{} 웹 대시보드가 실행 중이 아닙니다", "Info:".yellow());
+            }
+            Ok(())
+        }
+        WebAction::Status => {
+            if let Some(pid) = read_pid() {
+                if is_process_running(pid) {
+                    println!("{} 웹 대시보드가 실행 중입니다", "Running".green().bold());
+                    println!("  {} {}", "PID:".cyan(), pid);
+                    println!("  {} gido web stop", "Stop:".cyan());
+                } else {
+                    remove_pid();
+                    println!("{} 웹 대시보드가 실행 중이 아닙니다", "Stopped".red().bold());
+                }
+            } else {
+                println!("{} 웹 대시보드가 실행 중이 아닙니다", "Stopped".red().bold());
+            }
+            Ok(())
+        }
+    }
+}
+
+#[tokio::main]
+async fn start_server(port: u16, open_browser: bool) -> Result<(), String> {
+    // CORS 설정
+    let cors = CorsLayer::new()
+        .allow_origin(Any)
+        .allow_methods(Any)
+        .allow_headers(Any);
+
+    // 라우터 설정
+    let app = Router::new()
+        // API 라우트
+        .route("/api/dashboard", get(dashboard_handler))
+        .route("/api/specs", get(specs_list_handler).post(create_spec_handler))
+        .route("/api/specs/{id}", get(spec_detail_handler).put(update_spec_handler).delete(delete_spec_handler))
+        .route("/api/constitution", get(constitution_handler))
+        .route("/api/sync", get(sync_handler))
+        // Core 티어 API
+        .route("/api/validate", get(validation_handler))
+        .route("/api/gap", get(gap_handler))
+        .route("/api/quality", get(quality_handler))
+        .route("/api/phases", get(phases_handler))
+        .route("/api/search", get(search_handler))
+        .route("/api/diff/{id}", get(diff_handler))
+        .route("/api/export/{id}", get(export_handler))
+        // Product 티어 API
+        .route("/api/impact/{id}", get(impact_handler))
+        .route("/api/compliance", get(ai_compliance_handler))
+        .route("/api/plan", get(plan_handler).post(create_plan_session_handler))
+        .route("/api/plan/{id}", get(plan_session_detail_handler).put(update_plan_session_handler).delete(delete_plan_session_handler))
+        .route("/api/amen", get(amen_handler).post(execute_amen_handler))
+        // 정적 파일 (SPA)
+        .fallback(static_handler)
+        .layer(cors);
+
+    let addr = SocketAddr::from(([127, 0, 0, 1], port));
+    let url = format!("http://localhost:{}", port);
+
+    println!("{} Web Dashboard", "Starting".green().bold());
+    println!("  {} {}", "URL:".cyan(), url.yellow());
+    println!("  {} Ctrl+C", "Stop:".cyan());
+    println!();
+
+    // 브라우저 열기
+    if open_browser {
+        if let Err(e) = open::that(&url) {
+            eprintln!("{} Failed to open browser: {}", "Warning:".yellow(), e);
+        }
+    }
+
+    // 서버 시작
+    let listener = tokio::net::TcpListener::bind(addr).await
+        .map_err(|e| format!("Failed to bind to port {}: {}", port, e))?;
+
+    axum::serve(listener, app).await
+        .map_err(|e| format!("Server error: {}", e))?;
+
+    Ok(())
+}

@@ -1,0 +1,205 @@
+//! Export 헬퍼 함수
+//!
+//! 파일 읽기, 스펙 수집, 이스케이프 등 공통 함수
+
+use std::fs;
+use std::path::PathBuf;
+use regex::Regex;
+
+use super::types::{Requirement, TocEntry};
+
+/// 스펙 디렉토리 찾기 (.gido/specs 우선, .specs 폴백)
+pub fn find_specs_dir() -> PathBuf {
+    let current = std::env::current_dir().unwrap_or_default();
+
+    // .gido/specs 확인
+    let gido_specs = current.join(".gido").join("specs");
+    if gido_specs.exists() {
+        return gido_specs;
+    }
+
+    // GIDO/.gido/specs 확인 (개발 환경)
+    let dev_specs = current.join("GIDO").join(".gido").join("specs");
+    if dev_specs.exists() {
+        return dev_specs;
+    }
+
+    // .specs 확인 (레거시)
+    let legacy_specs = current.join(".specs");
+    if legacy_specs.exists() {
+        return legacy_specs;
+    }
+
+    // 기본값: .gido/specs
+    gido_specs
+}
+
+/// 스펙 이름 목록 수집
+pub fn collect_spec_names(spec_dir: &PathBuf) -> Result<Vec<String>, String> {
+    let mut names = Vec::new();
+    if let Ok(entries) = fs::read_dir(spec_dir) {
+        for entry in entries.filter_map(|e| e.ok()) {
+            if entry.path().is_dir() {
+                if let Some(name) = entry.file_name().to_str() {
+                    names.push(name.to_string());
+                }
+            }
+        }
+    }
+    Ok(names)
+}
+
+/// 스펙 파일 읽기
+pub fn read_spec_file(spec_path: &PathBuf, filename: &str) -> Result<String, String> {
+    let file_path = spec_path.join(filename);
+    if !file_path.exists() {
+        return Err(format!("파일이 존재하지 않습니다: {}", filename));
+    }
+    fs::read_to_string(&file_path).map_err(|e| format!("파일 읽기 실패: {}", e))
+}
+
+/// 요구사항 추출
+pub fn extract_requirements(spec_dir: &PathBuf, name: &str) -> Result<Vec<Requirement>, String> {
+    let req_path = spec_dir.join(name).join("requirements.md");
+    if !req_path.exists() {
+        return Ok(Vec::new());
+    }
+
+    let content = fs::read_to_string(&req_path)
+        .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+
+    let re = Regex::new(r"\*\*((G-(FUN|OPS|BIZ|DAT)|REQ|NFR|BIZ|DATA)-[A-Z0-9-]+)\*\*[:\s]*(.*)").unwrap();
+    let mut reqs = Vec::new();
+
+    for cap in re.captures_iter(&content) {
+        let id = cap[1].to_string();
+        let req_type = if id.starts_with("G-") {
+            id[2..5].to_string()
+        } else {
+            id.split('-').next().unwrap_or("REQ").to_string()
+        };
+        let description = cap.get(4).map_or("", |m| m.as_str()).to_string();
+
+        let priority = if description.contains("MUST") || description.contains("SHALL") {
+            "P0".to_string()
+        } else if description.contains("SHOULD") {
+            "P1".to_string()
+        } else if description.contains("MAY") {
+            "P2".to_string()
+        } else {
+            "P1".to_string()
+        };
+
+        reqs.push(Requirement {
+            id,
+            req_type,
+            description,
+            priority,
+            spec_name: name.to_string(),
+        });
+    }
+
+    Ok(reqs)
+}
+
+/// TOC 항목 추출
+pub fn extract_toc_entries(req: &str, design: Option<&str>, tasks: Option<&str>) -> Vec<TocEntry> {
+    let mut entries = Vec::new();
+
+    entries.push(TocEntry {
+        level: 1,
+        text: "📋 Requirements".to_string(),
+        anchor: "requirements".to_string(),
+    });
+
+    // Requirements 섹션의 헤딩 추출
+    extract_headings_from_content(req, &mut entries);
+
+    if design.is_some() {
+        entries.push(TocEntry {
+            level: 1,
+            text: "🏗️ Design".to_string(),
+            anchor: "design".to_string(),
+        });
+    }
+
+    if tasks.is_some() {
+        entries.push(TocEntry {
+            level: 1,
+            text: "✅ Tasks".to_string(),
+            anchor: "tasks".to_string(),
+        });
+    }
+
+    entries
+}
+
+/// 컨텐츠에서 헤딩 추출
+pub fn extract_headings_from_content(content: &str, entries: &mut Vec<TocEntry>) {
+    for line in content.lines() {
+        if line.starts_with("## ") {
+            let text = line[3..].trim().to_string();
+            let anchor = slugify(&text);
+            entries.push(TocEntry { level: 2, text, anchor });
+        } else if line.starts_with("### ") {
+            let text = line[4..].trim().to_string();
+            let anchor = slugify(&text);
+            entries.push(TocEntry { level: 3, text, anchor });
+        }
+    }
+}
+
+/// 텍스트를 URL 친화적인 형태로 변환
+pub fn slugify(text: &str) -> String {
+    text.to_lowercase()
+        .chars()
+        .map(|c| if c.is_alphanumeric() { c } else { '-' })
+        .collect::<String>()
+        .split('-')
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join("-")
+}
+
+/// HTML 이스케이프
+pub fn escape_html(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+/// JSON 이스케이프
+pub fn escape_json(s: &str) -> String {
+    s.replace('\\', "\\\\")
+        .replace('"', "\\\"")
+        .replace('\n', "\\n")
+        .replace('\r', "\\r")
+        .replace('\t', "\\t")
+}
+
+/// 첫 번째 헤딩 제거
+pub fn remove_first_heading(content: &str) -> String {
+    let lines: Vec<&str> = content.lines().collect();
+    let mut result = Vec::new();
+    let mut found_first = false;
+
+    for line in lines {
+        if !found_first && line.starts_with('#') && !line.starts_with("##") {
+            found_first = true;
+            continue;
+        }
+        result.push(line);
+    }
+
+    result.join("\n")
+}
+
+/// 문자열 자르기
+pub fn truncate(s: &str, max_len: usize) -> String {
+    if s.len() > max_len {
+        format!("{}...", &s[..max_len])
+    } else {
+        s.to_string()
+    }
+}

@@ -9,7 +9,7 @@ use std::process::Command;
 
 use crate::installers::{
     SUBMODULE_DEPS, DepsType, SubmoduleDeps,
-    install_submodule_deps, needs_install, print_deps_summary,
+    install_submodule_deps,
 };
 
 /// deps 서브커맨드

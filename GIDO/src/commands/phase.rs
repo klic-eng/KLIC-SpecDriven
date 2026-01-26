@@ -13,8 +13,6 @@
 
 use clap::Subcommand;
 use colored::Colorize;
-use std::fs;
-use std::path::PathBuf;
 
 /// Phase 액션
 #[derive(Subcommand, Clone)]
