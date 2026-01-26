@@ -17,6 +17,32 @@ use regex::Regex;
 use std::fs;
 use std::path::PathBuf;
 
+/// 스펙 디렉토리 찾기 (.gido/specs 우선, .specs 폴백)
+fn find_specs_dir() -> PathBuf {
+    let current = std::env::current_dir().unwrap_or_default();
+
+    // .gido/specs 확인
+    let gido_specs = current.join(".gido").join("specs");
+    if gido_specs.exists() {
+        return gido_specs;
+    }
+
+    // GIDO/.gido/specs 확인 (개발 환경)
+    let dev_specs = current.join("GIDO").join(".gido").join("specs");
+    if dev_specs.exists() {
+        return dev_specs;
+    }
+
+    // .specs 확인 (레거시)
+    let legacy_specs = current.join(".specs");
+    if legacy_specs.exists() {
+        return legacy_specs;
+    }
+
+    // 기본값: .gido/specs
+    gido_specs
+}
+
 /// Export 액션
 #[derive(Subcommand, Clone)]
 pub enum ExportAction {
@@ -377,9 +403,9 @@ fn handle_html(name: Option<&str>, output: Option<&str>, color_mode: &str, theme
     println!("{}", "       📄 HTML 내보내기".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let spec_dir = PathBuf::from(".specs");
+    let spec_dir = find_specs_dir();
     if !spec_dir.exists() {
-        return Err(".specs 디렉토리가 존재하지 않습니다.".to_string());
+        return Err("스펙 디렉토리가 존재하지 않습니다. (.gido/specs 또는 .specs)".to_string());
     }
 
     // 테마 로드
@@ -412,7 +438,7 @@ fn handle_html(name: Option<&str>, output: Option<&str>, color_mode: &str, theme
                 format!("{}/{}.html", o, spec_name)
             }
         } else {
-            format!(".specs/{}/{}.html", spec_name, spec_name)
+            format!("{}/{}/{}.html", spec_dir.display(), spec_name, spec_name)
         };
 
         // 디렉토리 생성
@@ -1684,9 +1710,9 @@ fn handle_json(name: Option<&str>, output: Option<&str>, pretty: bool) -> Result
     println!("{}", "       📊 JSON 내보내기".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let spec_dir = PathBuf::from(".specs");
+    let spec_dir = find_specs_dir();
     if !spec_dir.exists() {
-        return Err(".specs 디렉토리가 존재하지 않습니다.".to_string());
+        return Err("스펙 디렉토리가 존재하지 않습니다. (.gido/specs 또는 .specs)".to_string());
     }
 
     let specs = if let Some(n) = name {
@@ -1739,7 +1765,7 @@ fn handle_markdown(name: &str, output: Option<&str>, toc: bool) -> Result<(), St
     println!("{}", "       📝 Markdown 병합".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let spec_dir = PathBuf::from(".specs").join(name);
+    let spec_dir = find_specs_dir().join(name);
     if !spec_dir.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", name));
     }
@@ -1792,7 +1818,7 @@ fn handle_markdown(name: &str, output: Option<&str>, toc: bool) -> Result<(), St
     }
 
     let out_path = output.map(|s| s.to_string())
-        .unwrap_or_else(|| format!(".specs/{}/{}-merged.md", name, name));
+        .unwrap_or_else(|| format!("{}/{}-merged.md", spec_dir.display(), name));
 
     fs::write(&out_path, &merged).map_err(|e| format!("파일 쓰기 실패: {}", e))?;
     println!("  {} → {}", "✅".green(), out_path);
@@ -1812,9 +1838,9 @@ fn handle_csv(name: Option<&str>, output: Option<&str>, delimiter: &str) -> Resu
     println!("{}", "       📊 CSV 내보내기".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let spec_dir = PathBuf::from(".specs");
+    let spec_dir = find_specs_dir();
     if !spec_dir.exists() {
-        return Err(".specs 디렉토리가 존재하지 않습니다.".to_string());
+        return Err("스펙 디렉토리가 존재하지 않습니다. (.gido/specs 또는 .specs)".to_string());
     }
 
     let specs = if let Some(n) = name {
@@ -1857,8 +1883,8 @@ fn handle_csv(name: Option<&str>, output: Option<&str>, delimiter: &str) -> Resu
         fs::write(out_path, &csv).map_err(|e| format!("파일 쓰기 실패: {}", e))?;
         println!("  {} → {}", "✅".green(), out_path);
     } else {
-        let default_path = ".specs/requirements.csv";
-        fs::write(default_path, &csv).map_err(|e| format!("파일 쓰기 실패: {}", e))?;
+        let default_path = format!("{}/requirements.csv", spec_dir.display());
+        fs::write(&default_path, &csv).map_err(|e| format!("파일 쓰기 실패: {}", e))?;
         println!("  {} → {}", "✅".green(), default_path);
     }
 

@@ -125,7 +125,7 @@ interface LoginRequest {
 
 ## 출력 위치
 
-변환된 스펙은 `.specs/{domain}/{spec-name}/` 디렉토리에 저장됩니다.
+변환된 스펙은 `.gido/specs/{feature}/` 디렉토리에 저장됩니다.
 
 ## 참고사항
 

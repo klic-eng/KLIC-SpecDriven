@@ -162,7 +162,52 @@ dependencies:
 
 ---
 
-### 9. 스펙 목록
+### 9. 필수 요구사항 (헌법 준수)
+
+모든 스펙은 다음 필수 요구사항을 포함해야 한다 (헌법 SPEC_004 준수):
+
+> **CLI 검증**: `gido sync --constitution` 명령으로 모든 스펙의 헌법 준수 여부를 자동 검증
+> **자동 수정**: `gido sync --fix` 명령으로 누락된 필수 요구사항을 자동 삽입
+
+#### 9.1 헌법 준수 (G-COR-CONST-*)
+
+```markdown
+✅ **[G-COR-CONST-001]** MVP
+시스템은 **MUST** GIDO 헌법 v2.3의 모든 CRITICAL 규칙을 준수해야 한다
+
+🔵 **[G-COR-CONST-002]** Core+
+WHEN AI 기능을 사용하면, 시스템은 **MUST** 한국 AI 기본법 제10장을 준수해야 한다
+```
+
+#### 9.2 AI 투명성 (G-SER-AI-*) - AI 기능 사용 시 필수
+
+```markdown
+✅ **[G-SER-AI-001]** MVP
+WHEN AI가 콘텐츠를 생성하면, 시스템은 **MUST** AI 생성 표시를 포함해야 한다
+
+🔵 **[G-SER-AI-002]** Core+
+WHEN AI가 콘텐츠를 생성하면, 시스템은 **SHOULD** 투명성 메타데이터를 포함해야 한다:
+- `generated_by: "AI"`
+- `model: "{model_name}"`
+- `timestamp: "{ISO8601}"`
+
+🟡 **[G-SER-AI-003]** Product+
+시스템은 **MAY** AI 생성 콘텐츠에 비가시 워터마크를 삽입할 수 있다
+```
+
+#### 9.3 개인정보 보호 (G-SER-PII-*) - 외부 데이터 처리 시 필수
+
+```markdown
+✅ **[G-SER-PII-001]** MVP
+WHEN 외부 문서를 AI에 전달하면, 시스템은 **MUST** PII 경고를 표시해야 한다
+
+🔵 **[G-SER-PII-002]** Core+
+시스템은 **SHOULD** 민감 정보 자동 마스킹 옵션을 제공해야 한다
+```
+
+---
+
+### 10. 스펙 목록
 
 | 스펙 ID | 제목 | 티어 | 상태 |
 |---------|------|------|------|
@@ -175,7 +220,7 @@ dependencies:
 | spec-export | 스펙 내보내기 | Core | draft |
 | spec-sync | 스펙-코드 동기화 검증 | Core | draft |
 | spec-workflow | 스펙 워크플로우 통합 | RFP | draft |
-| web-viewer | 스펙 웹 뷰어 | Core | draft |
+| web-dashboard | GIDO 웹 대시보드 (스펙 웹 뷰어 포함) | Core | draft |
 
 ---
 
@@ -184,3 +229,5 @@ dependencies:
 | 버전 | 날짜 | 변경 내용 |
 |------|------|----------|
 | 1.0.0 | 2026-01-25 | 초안 작성 |
+| 1.1.0 | 2026-01-25 | 헌법 준수 필수 요구사항 섹션 추가 (G-COR-CONST, G-SER-AI, G-SER-PII) |
+| 1.2.0 | 2026-01-25 | CLI 검증 명령어 안내 추가 (gido sync --constitution, --fix) |

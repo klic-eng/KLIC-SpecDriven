@@ -26,6 +26,7 @@ GIDO 스펙 기반 개발 도구의 통합 명령어 도움말입니다.
 | 명령어 | 설명 |
 |--------|------|
 | `/gido:spec` | 스펙 작성 (EARS + RFC 2119) |
+| `/gido:spec-check` | 체크리스트 기반 반복 검토 스펙 작성 |
 | `/gido:validate` | 스펙 검증 |
 | `/gido:start` | 새 기능 시작 (대화형) |
 
@@ -33,7 +34,7 @@ GIDO 스펙 기반 개발 도구의 통합 명령어 도움말입니다.
 
 | 명령어 | 설명 |
 |--------|------|
-| `/gido:plan` | 구현 계획 수립 |
+| `/gido:plan` | 구현 계획 수립 (21-Question) |
 | `/gido:amen` | TDD 기반 구현 |
 | `/gido:implement` | 순차적 구현 실행 |
 | `/gido:tdd` | TDD 사이클 실행 |
@@ -56,7 +57,7 @@ GIDO 스펙 기반 개발 도구의 통합 명령어 도움말입니다.
 | 명령어 | 설명 |
 |--------|------|
 | `/gido:fix` | 빌드/오류 수정 |
-| `/gido:debug` | 디버깅 |
+| `/gido:debug` | 체계적 디버깅 |
 
 ### 기타
 
@@ -65,30 +66,6 @@ GIDO 스펙 기반 개발 도구의 통합 명령어 도움말입니다.
 | `/gido:progress` | 진행 상황 확인 |
 | `/gido:brainstorm` | 브레인스토밍 |
 | `/gido:help` | 이 도움말 |
-
-## 워크플로우 설정
-
-활성 워크플로우는 `.gido/plugins.toml`에서 설정합니다:
-
-```toml
-[meta]
-version = "1.0"
-primary_workflow = "gsd"  # 다중 활성화 시 우선순위
-
-[workflows]
-gsd = true          # 빠른 반복 개발
-superpowers = false # 서브에이전트 TDD
-moai = false        # 완전 자동화
-```
-
-## 위임 로직
-
-GIDO 통합 명령어는 활성화된 워크플로우에 따라 내부적으로 위임됩니다:
-
-- **gsd**: GSD (get-shit-done) 명령어로 위임
-- **superpowers**: Superpowers 명령어/스킬로 위임
-- **moai**: MoAI-ADK 명령어로 위임
-- **기본**: GIDO 기본 TDD 로직 실행
 
 ## 기본 워크플로우
 
@@ -104,9 +81,8 @@ GIDO 통합 명령어는 활성화된 워크플로우에 따라 내부적으로 
 ## 관련 파일
 
 - `CLAUDE.md` - 프로젝트 가이드라인
-- `.gido/constitution.toml` - 절대 규칙
-- `.gido/plugins.toml` - 워크플로우 설정
-- `.specs/` - 스펙 문서
+- `.gido/config/constitution.toml` - 절대 규칙
+- `.gido/specs/` - 스펙 문서
 
 ## 사용 예시
 

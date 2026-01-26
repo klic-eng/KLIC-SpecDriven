@@ -76,17 +76,21 @@ fn check_gido_setup() -> Result<(), String> {
         println!("    {} .claude/ (Claude Code 연동 없음)", "⚪".dimmed());
     }
 
-    // preferences.toml 확인
-    let prefs_path = gido_dev.join("preferences.toml");
-    let prefs_alt = gido.join("preferences.toml");
-    if prefs_path.exists() || prefs_alt.exists() {
+    // preferences.toml 확인 (config/ 디렉토리)
+    let prefs_path = gido_dev.join("config/preferences.toml");
+    let prefs_alt = gido.join("config/preferences.toml");
+    let prefs_legacy1 = gido_dev.join("preferences.toml");
+    let prefs_legacy2 = gido.join("preferences.toml");
+    if prefs_path.exists() || prefs_alt.exists() || prefs_legacy1.exists() || prefs_legacy2.exists() {
         println!("    {} preferences.toml", "✅".green());
     }
 
-    // constitution.toml 확인
-    let const_path = gido_dev.join("constitution.toml");
-    let const_alt = gido.join("constitution.toml");
-    if const_path.exists() || const_alt.exists() {
+    // constitution.toml 확인 (config/ 디렉토리)
+    let const_path = gido_dev.join("config/constitution.toml");
+    let const_alt = gido.join("config/constitution.toml");
+    let const_legacy1 = gido_dev.join("constitution.toml");
+    let const_legacy2 = gido.join("constitution.toml");
+    if const_path.exists() || const_alt.exists() || const_legacy1.exists() || const_legacy2.exists() {
         println!("    {} constitution.toml", "✅".green());
     }
 
@@ -194,8 +198,10 @@ fn check_workflow_status() -> Result<(), String> {
 
     // preferences.toml에서 워크플로우 설정 읽기
     let prefs_paths = [
-        PathBuf::from(".gido-dev/preferences.toml"),
-        PathBuf::from(".gido/preferences.toml"),
+        PathBuf::from(".gido-dev/config/preferences.toml"),
+        PathBuf::from(".gido/config/preferences.toml"),
+        PathBuf::from(".gido-dev/preferences.toml"),  // 레거시
+        PathBuf::from(".gido/preferences.toml"),      // 레거시
     ];
 
     let mut workflow_found = false;

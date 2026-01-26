@@ -1,5 +1,10 @@
 # GIDO User Preferences
 # 사용자별 코드 스타일, 성향, 원칙 설정
+#
+# 적용 범위:
+# - [user], [code_style], [git], [thinking], [prompt_repetition]: Claude Code 전용
+# - [workflow]: CLI (gido status) + Claude Code 공용
+# - [testing]: CLI (gido amen) + Claude Code 공용
 
 [user]
 name = "개발자"
@@ -30,14 +35,12 @@ commit_language = "ko"
 [thinking]
 language = "en"  # AI 사고 언어 (영어 고정)
 
-# 워크플로우 위임 설정
-# true = 해당 서브모듈로 위임, false = GIDO 기본 TDD 사용
+# 워크플로우 위임 설정 (CLI: gido status에서 표시)
 [workflow]
-delegation = true  # 워크플로우 위임 전체 활성화/비활성화
-gsd = false        # Get-Shit-Done 워크플로우
-superpowers = false  # Superpowers 워크플로우
-moai = false       # MoAI 멀티에이전트 워크플로우
-# 모두 false면 GIDO 기본 TDD 워크플로우 사용
+delegation = false  # 마스터 스위치: false = 모든 위임 OFF, GIDO 기본 TDD 사용
+gsd = false         # Get-Shit-Done 워크플로우 위임
+superpowers = false # Superpowers 워크플로우 위임
+moai = false        # MoAI 멀티에이전트 워크플로우 위임
 
 # 프롬프트 반복 설정 (Prompt Repetition)
 # 비추론형 LLM의 인과적 제약 우회를 통한 정확도 향상

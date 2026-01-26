@@ -82,7 +82,7 @@ graph LR
 
 ## 도메인 구조
 
-도메인은 `.specs/domains.yml` 파일로 관리됩니다:
+도메인은 `.gido/specs/domains.yml` 파일로 관리됩니다:
 
 ```yaml
 version: "1.0"
