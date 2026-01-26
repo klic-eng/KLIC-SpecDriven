@@ -2,7 +2,6 @@
 
 use colored::Colorize;
 use std::fs;
-use std::path::Path;
 use walkdir::WalkDir;
 use regex::Regex;
 

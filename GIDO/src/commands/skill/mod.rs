@@ -7,8 +7,7 @@ pub mod helpers;
 pub mod handlers;
 pub mod install;
 
-pub use types::{SkillArgs, SkillAction, SkillEntry};
-pub use registry::SkillRegistry;
+pub use types::{SkillArgs, SkillAction};
 
 use handlers::*;
 use install::*;
