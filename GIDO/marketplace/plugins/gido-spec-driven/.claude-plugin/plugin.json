@@ -1,0 +1,24 @@
+{
+  "name": "gido-spec-driven",
+  "version": "0.1.0",
+  "description": "Spec-Driven Development methodology for Claude Code - EARS + RFC 2119 based requirements engineering with TDD workflow",
+  "author": {
+    "name": "KLIC Engineering",
+    "email": "engineering@klic.dev",
+    "url": "https://github.com/klic-sdd/gido"
+  },
+  "homepage": "https://github.com/klic-sdd/gido",
+  "repository": "https://github.com/klic-sdd/gido",
+  "license": "MIT",
+  "keywords": [
+    "spec-driven",
+    "tdd",
+    "requirements",
+    "ears",
+    "rfc2119",
+    "claude-code",
+    "workflow"
+  ],
+  "skills": ["./skills/"],
+  "commands": ["./commands/"]
+}

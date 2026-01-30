@@ -1,0 +1,19 @@
+{
+  "name": "gido-marketplace",
+  "owner": {
+    "name": "KLIC Engineering",
+    "email": "engineering@klic.dev"
+  },
+  "metadata": {
+    "description": "GIDO - Spec-Driven Development tools and plugins for Claude Code. EARS + RFC 2119 based requirements engineering with TDD workflow.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "gido-spec-driven",
+      "description": "Spec-Driven Development methodology with EARS + RFC 2119 standards",
+      "source": "./plugins/gido-spec-driven",
+      "version": "0.1.0"
+    }
+  ]
+}
