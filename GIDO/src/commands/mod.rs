@@ -40,6 +40,9 @@ pub mod list;       // 스펙 목록
 pub mod export;     // 스펙 내보내기 (HTML, JSON, CSV)
 pub mod template;   // 템플릿 동기화
 
+// Phase Chobo: 초보자용 PDCA
+pub mod chobo;
+
 // Phase Web: 웹 대시보드
 pub mod web;        // 웹 대시보드 서버
 
@@ -79,6 +82,9 @@ pub use search::*;
 pub use list::*;
 pub use export::*;
 pub use template::*;
+
+// Phase Chobo: 초보자용 PDCA
+pub use chobo::*;
 
 // Phase Web: 웹 대시보드
 pub use web::*;

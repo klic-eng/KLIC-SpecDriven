@@ -6,6 +6,8 @@
 //! - commands: CLI 명령어 처리 (init, browser, tools)
 //! - compliance: AI 기본법 준수 모듈 (위험도 평가, 편향성 필터, 워터마크)
 
+#![allow(dead_code)]
+
 use clap::{Parser, Subcommand};
 use colored::Colorize;
 
@@ -42,8 +44,12 @@ use commands::{
     PlanAction, ValidateAction, ProgressAction, DevAction, FixAction, IdeaAction, QualityAction, PhaseAction,
     handle_plan, handle_validate, handle_progress, handle_dev, handle_fix, handle_idea, handle_quality, handle_phase,
     // Phase 3: sdd-tool 유틸리티 (CLI 독자 수행)
-    SyncAction, DiffAction, SearchAction, ListAction, ExportAction,
-    handle_sync, handle_diff, handle_search, handle_list, handle_export,
+    SyncAction, DiffAction, SearchAction, ListAction, ExportAction, TemplateAction,
+    handle_sync, handle_diff, handle_search, handle_list, handle_export, handle_template,
+    // Phase Chobo: 초보자용 PDCA
+    ChoboAction, handle_chobo,
+    // Phase Web: 웹 대시보드
+    WebAction, handle_web,
 };
 
 #[derive(Parser)]
@@ -58,17 +64,18 @@ EARS + RFC 2119 표기법을 사용한 명세 기반 개발 도구입니다.
 21가지 질문으로 요구사항을 정의하고, TDD 방식으로 코드를 생성합니다.
 
 사용 예시:
+  gido                          웹 대시보드 시작 (기본)
   gido init my-project          새 프로젝트 생성
-  gido init . --workflow gsd    현재 디렉토리에 GSD 워크플로우로 초기화
+  gido spec new user-auth       새 스펙 생성
+  gido spec validate            스펙 검증
   gido tool list                설치된 도구 목록 확인
   gido browser start            AI 브라우저 자동화 시작
-  gido update all               모든 서브모듈 업데이트
 
 자세한 정보: https://github.com/klic-sdd/gido
 "#)]
 struct Cli {
     #[command(subcommand)]
-    command: Commands,
+    command: Option<Commands>,
 }
 
 #[derive(Subcommand)]
@@ -82,9 +89,6 @@ enum Commands {
 
 워크플로우 종류:
   spec (기본)  - EARS + RFC 2119 명세 기반 개발
-  quick        - Get Shit Done 빠른 개발
-  subagent     - Superpowers 스킬 기반 개발
-  auto         - MoAI 멀티 에이전트 개발
 
 설치 범위:
   project (기본) - 프로젝트 로컬 설치 (.gido-dev/)
@@ -107,7 +111,6 @@ enum Commands {
   gido init my-app -p gemini          Gemini만 설치
   gido init my-app -p claude,gemini   여러 플랫폼 설치
   gido init my-app -p auto            기존 폴더 자동 탐색
-  gido init my-app -w quick           GSD 워크플로우로 생성
   gido init . --force                 기존 설정 백업 후 덮어쓰기
 "#)]
     Init {
@@ -204,8 +207,6 @@ GIDO 워크플로우 서브모듈을 최신 버전으로 업데이트합니다.
 
 예시:
   gido update all               모든 서브모듈 업데이트
-  gido update gsd               GSD 워크플로우만 업데이트
-  gido update moai              MoAI 워크플로우만 업데이트
 "#)]
     Update {
         #[command(subcommand)]
@@ -230,15 +231,12 @@ GIDO 버전별 변경사항(CHANGELOG)을 조회합니다.
 서브모듈의 의존성(npm, pip 등)을 관리합니다.
 
 서브모듈별 의존성:
-  get-shit-done    - npm (Node.js)
-  moai-adk         - pip (Python)
   agent-browser    - npm + Playwright
 
 예시:
   gido deps status              의존성 상태 확인
   gido deps check               패키지 매니저 확인
   gido deps install             모든 의존성 설치
-  gido deps install -m moai-adk 특정 모듈만 설치
 "#)]
     Deps {
         #[command(subcommand)]
@@ -308,9 +306,8 @@ EARS + RFC 2119 표기법을 사용한 스펙(기도)을 관리합니다.
 GIDO 프로젝트의 전체 상태를 확인합니다.
 
 확인 항목:
-  - GIDO 설정 (.gido-dev/, .gido/, .claude/)
+  - GIDO 설정 (.gido/, .claude/)
   - 스펙 상태 (Draft/Active/Completed)
-  - 워크플로우 설정 (GSD, Superpowers, MoAI)
   - 서브모듈 설치 상태
 
 예시:
@@ -746,6 +743,43 @@ TDD 기반 개발 워크플로우를 제공합니다.
         action: QualityAction,
     },
 
+    /// 초보자용 PDCA 워크플로우 (비개발자/PM/기획자용)
+    #[command(long_about = r#"
+비개발자, PM, 기획자를 위한 간소화 PDCA 방법론입니다.
+
+서브커맨드 (미러링):
+  new <name>       새 chobo 스펙 생성
+  list             프로젝트 목록
+  status <name>    상태 확인
+  validate [name]  검증
+  export <name>    내보내기
+  scan             chobo 폴더 스캔
+
+서브커맨드 (chobo 전용):
+  next <name>      다음 PDCA 단계 안내
+  guide            워크플로우 가이드
+  archive <name>   완료 프로젝트 보관
+  convert <name>   정식 스펙으로 승격
+
+PDCA 단계:
+  1. Plan (requirements.md)   기획
+  2. Design (design.md)       설계
+  3. Tasks (tasks.md)         작업 목록
+  4. Check (acceptance.md)    검증
+  5. Report (report.md)       완료 보고
+
+예시:
+  gido chobo new my-project      새 프로젝트 시작
+  gido chobo next my-project     다음 단계 안내
+  gido chobo guide               워크플로우 가이드
+  gido chobo archive my-project  완료 후 보관
+  gido chobo convert my-project  정식 스펙으로 승격
+"#)]
+    Chobo {
+        #[command(subcommand)]
+        action: ChoboAction,
+    },
+
     /// 9단계 개발 파이프라인
     #[command(long_about = r#"
 체계적인 개발 프로세스를 9단계로 나눠 실행합니다.
@@ -914,6 +948,63 @@ Git을 사용하여 스펙 파일의 변경 사항을 시각화합니다.
         #[command(subcommand)]
         action: ExportAction,
     },
+
+    /// 템플릿 동기화 (메인 → 샘플)
+    #[command(long_about = r#"
+메인 템플릿과 샘플 템플릿 간 동기화를 관리합니다.
+
+메인 템플릿의 구조(프론트매터, 아이콘 등)가 변경되면,
+샘플 템플릿들도 동일하게 업데이트해야 합니다.
+
+서브커맨드:
+  sync [name]       동기화 실행
+  check [name]      동기화 상태 확인
+  list              템플릿 목록 조회
+
+옵션:
+  --dry-run         변경 없이 미리보기만
+  --json            JSON 형식 출력
+  -v, --verbose     상세 출력
+
+예시:
+  gido template check                    전체 상태 확인
+  gido template check docs-site          특정 템플릿 확인
+  gido template sync --dry-run           미리보기
+  gido template sync                     전체 동기화
+  gido template sync docs-site           특정 템플릿 동기화
+  gido template list -v                  상세 목록
+"#)]
+    Template {
+        #[command(subcommand)]
+        action: TemplateAction,
+    },
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // Phase Web: 웹 대시보드
+    // ═══════════════════════════════════════════════════════════════════════════
+
+    /// 웹 대시보드 서버
+    #[command(long_about = r#"
+GIDO 웹 대시보드를 시작합니다.
+
+스펙 목록, 헌법 준수 현황, 동기화 상태를 웹 브라우저에서 확인할 수 있습니다.
+
+서브커맨드:
+  start             웹 서버 시작
+
+옵션:
+  -p, --port <port> 포트 번호 (기본: 5555)
+  --open            브라우저 자동 열기
+
+예시:
+  gido web start              기본 포트(5555)로 시작
+  gido web start -p 8080      포트 8080으로 시작
+  gido web start --open       브라우저 자동 열기
+"#)]
+    Web {
+        #[command(subcommand)]
+        action: WebAction,
+    },
 }
 
 fn print_logo() {
@@ -924,12 +1015,17 @@ fn print_logo() {
 fn main() {
     let cli = Cli::parse();
 
+    // 서브커맨드 없으면 웹 대시보드 자동 시작 (포그라운드)
+    let command = cli.command.unwrap_or(Commands::Web {
+        action: WebAction::Start { port: 5555, open: true, background: false },
+    });
+
     // Hook 커맨드는 로고 출력 안함 (JSON 출력만)
-    if !matches!(cli.command, Commands::Hook { .. }) {
+    if !matches!(command, Commands::Hook { .. }) {
         print_logo();
     }
 
-    match cli.command {
+    match command {
         Commands::Init { name, workflow, scope, global, force, clean, platform, deps, no_deps, tools, no_tools, report, dev } => {
             let mode = if clean {
                 InitMode::Clean
@@ -1122,6 +1218,12 @@ fn main() {
                 std::process::exit(1);
             }
         }
+        Commands::Chobo { action } => {
+            if let Err(e) = handle_chobo(action) {
+                eprintln!("{} {}", "Error:".red().bold(), e);
+                std::process::exit(1);
+            }
+        }
 
         // Phase 3: sdd-tool 유틸리티 명령어
         Commands::Sync { action } => {
@@ -1150,6 +1252,20 @@ fn main() {
         }
         Commands::Export { action } => {
             if let Err(e) = handle_export(action) {
+                eprintln!("{} {}", "Error:".red().bold(), e);
+                std::process::exit(1);
+            }
+        }
+        Commands::Template { action } => {
+            if let Err(e) = handle_template(action) {
+                eprintln!("{} {}", "Error:".red().bold(), e);
+                std::process::exit(1);
+            }
+        }
+
+        // Phase Web: 웹 대시보드
+        Commands::Web { action } => {
+            if let Err(e) = handle_web(action) {
                 eprintln!("{} {}", "Error:".red().bold(), e);
                 std::process::exit(1);
             }

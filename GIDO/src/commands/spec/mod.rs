@@ -22,6 +22,9 @@ pub enum SpecAction {
         /// 템플릿 사용 (api, ui, batch)
         #[arg(short, long)]
         template: Option<String>,
+        /// Chobo 템플릿 사용 (초보자용 간소화 PDCA)
+        #[arg(long)]
+        chobo: bool,
         /// 21개 질문으로 상세 요구사항 도출
         #[arg(long)]
         questions: bool,
@@ -64,8 +67,13 @@ pub enum SpecAction {
 /// 스펙 명령어 핸들러
 pub fn handle_spec(action: SpecAction) -> Result<(), String> {
     match action {
-        SpecAction::New { name, template, questions, auto_classify, scan_path } => {
-            new::handle_new(&name, template, questions, auto_classify, &scan_path)
+        SpecAction::New { name, template, chobo, questions, auto_classify, scan_path } => {
+            if chobo {
+                // chobo new로 위임
+                crate::commands::chobo::new::handle_new(&name)
+            } else {
+                new::handle_new(&name, template, questions, auto_classify, &scan_path)
+            }
         },
         SpecAction::Validate { name, strict } => validate::handle_validate(name.as_deref(), strict),
         SpecAction::List { verbose } => list::handle_list(verbose),
