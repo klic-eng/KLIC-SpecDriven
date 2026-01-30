@@ -110,7 +110,8 @@ pub fn create_platform_structure_with_dev(
 
     for dir in dirs {
         let path = platform_dir.join(dir);
-        if !path.exists() {
+        // symlink이 있는 경우(깨진 링크 포함)도 건너뛰기
+        if !path.exists() && !path.is_symlink() {
             fs::create_dir_all(&path)?;
         }
     }

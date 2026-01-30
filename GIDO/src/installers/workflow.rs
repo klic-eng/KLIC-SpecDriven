@@ -7,6 +7,11 @@ use std::path::Path;
 
 use crate::utils::{copy_dir_recursive, find_gido_core_source};
 
+/// 설치 가능 여부 체크 (깨진 심볼릭 링크 포함)
+fn can_install(dst: &Path) -> bool {
+    !dst.exists() && !dst.is_symlink()
+}
+
 /// Layer 0: everything-claude-code 기반 설치 (ecc/ 네임스페이스)
 pub fn install_ecc(source: &Path, claude_target: &Path) -> Result<(), Box<dyn std::error::Error>> {
     let ecc_source = source.join("sub-modules").join("workflow").join("everything-claude-code");
@@ -19,7 +24,7 @@ pub fn install_ecc(source: &Path, claude_target: &Path) -> Result<(), Box<dyn st
     let agents_src = ecc_source.join("agents");
     let agents_dst = claude_target.join("agents").join("ecc");
 
-    if agents_src.exists() && !agents_dst.exists() {
+    if agents_src.exists() && can_install(&agents_dst) {
         copy_dir_recursive(&agents_src, &agents_dst)?;
         println!("  {} ECC 에이전트 → agents/ecc/", "✓".green());
     }
@@ -28,7 +33,7 @@ pub fn install_ecc(source: &Path, claude_target: &Path) -> Result<(), Box<dyn st
     let rules_src = ecc_source.join("rules");
     let rules_dst = claude_target.join("rules");
 
-    if rules_src.exists() && !rules_dst.exists() {
+    if rules_src.exists() && can_install(&rules_dst) {
         copy_dir_recursive(&rules_src, &rules_dst)?;
         println!("  {} ECC 규칙 → rules/ (공통)", "✓".green());
     }
@@ -37,7 +42,7 @@ pub fn install_ecc(source: &Path, claude_target: &Path) -> Result<(), Box<dyn st
     let skills_src = ecc_source.join("skills");
     let skills_dst = claude_target.join("skills").join("ecc");
 
-    if skills_src.exists() && !skills_dst.exists() {
+    if skills_src.exists() && can_install(&skills_dst) {
         copy_dir_recursive(&skills_src, &skills_dst)?;
         println!("  {} ECC 스킬 → skills/ecc/", "✓".green());
     }
@@ -46,7 +51,7 @@ pub fn install_ecc(source: &Path, claude_target: &Path) -> Result<(), Box<dyn st
     let commands_src = ecc_source.join("commands");
     let commands_dst = claude_target.join("commands").join("_internal").join("ecc");
 
-    if commands_src.exists() && !commands_dst.exists() {
+    if commands_src.exists() && can_install(&commands_dst) {
         fs::create_dir_all(commands_dst.parent().unwrap())?;
         copy_dir_recursive(&commands_src, &commands_dst)?;
         println!("  {} ECC 커맨드 → _internal/ecc/ (위임용)", "✓".green());
@@ -56,7 +61,7 @@ pub fn install_ecc(source: &Path, claude_target: &Path) -> Result<(), Box<dyn st
     let hooks_src = ecc_source.join("hooks");
     let hooks_dst = claude_target.join("hooks").join("ecc");
 
-    if hooks_src.exists() && !hooks_dst.exists() {
+    if hooks_src.exists() && can_install(&hooks_dst) {
         copy_dir_recursive(&hooks_src, &hooks_dst)?;
         println!("  {} ECC 훅 → hooks/ecc/", "✓".green());
     }
@@ -70,7 +75,7 @@ pub fn install_gido_core(_source: &Path, gido_target: &Path, claude_target: &Pat
 
     // .specs 디렉토리 생성 (GIDO 스펙 저장 위치)
     let specs_dir = gido_target.parent().unwrap().join(".specs");
-    if !specs_dir.exists() {
+    if !specs_dir.exists() && !specs_dir.is_symlink() {
         fs::create_dir_all(&specs_dir)?;
         println!("  {} .specs 디렉토리 생성", "✓".green());
     }
@@ -79,7 +84,7 @@ pub fn install_gido_core(_source: &Path, gido_target: &Path, claude_target: &Pat
     let commands_src = gido_core_source.join("commands");
     if commands_src.exists() {
         let commands_dst = claude_target.join("commands").join("gido");
-        if !commands_dst.exists() {
+        if can_install(&commands_dst) {
             copy_dir_recursive(&commands_src, &commands_dst)?;
             println!("  {} GIDO 커맨드 - /gido:*", "✓".green());
         }
@@ -89,7 +94,7 @@ pub fn install_gido_core(_source: &Path, gido_target: &Path, claude_target: &Pat
     let templates_src = gido_core_source.join("templates");
     if templates_src.exists() {
         let templates_dst = gido_target.join("templates");
-        if !templates_dst.exists() {
+        if can_install(&templates_dst) {
             copy_dir_recursive(&templates_src, &templates_dst)?;
             println!("  {} GIDO 템플릿", "✓".green());
         }
@@ -99,7 +104,7 @@ pub fn install_gido_core(_source: &Path, gido_target: &Path, claude_target: &Pat
     let schemas_src = gido_core_source.join("schemas");
     if schemas_src.exists() {
         let schemas_dst = gido_target.join("schemas");
-        if !schemas_dst.exists() {
+        if can_install(&schemas_dst) {
             copy_dir_recursive(&schemas_src, &schemas_dst)?;
             println!("  {} GIDO 스키마", "✓".green());
         }
@@ -121,7 +126,7 @@ pub fn install_gsd(source: &Path, _gido_target: &Path, claude_target: &Path) -> 
     let agents_src = gsd_source.join("agents");
     let agents_dst = claude_target.join("agents").join("gsd");
 
-    if agents_src.exists() && !agents_dst.exists() {
+    if agents_src.exists() && can_install(&agents_dst) {
         fs::create_dir_all(&agents_dst)?;
         let mut count = 0;
         for entry in fs::read_dir(&agents_src)? {
@@ -131,7 +136,7 @@ pub fn install_gsd(source: &Path, _gido_target: &Path, claude_target: &Path) -> 
                 let file_name = entry.file_name().to_string_lossy().to_string();
                 let new_name = file_name.strip_prefix("gsd-").unwrap_or(&file_name);
                 let dst_path = agents_dst.join(new_name);
-                if !dst_path.exists() {
+                if can_install(&dst_path) {
                     fs::copy(&src_path, &dst_path)?;
                     count += 1;
                 }
@@ -144,7 +149,7 @@ pub fn install_gsd(source: &Path, _gido_target: &Path, claude_target: &Path) -> 
     let commands_src = gsd_source.join("commands").join("gsd");
     let commands_dst = claude_target.join("commands").join("_internal").join("gsd");
 
-    if commands_src.exists() && !commands_dst.exists() {
+    if commands_src.exists() && can_install(&commands_dst) {
         fs::create_dir_all(commands_dst.parent().unwrap())?;
         copy_dir_recursive(&commands_src, &commands_dst)?;
         println!("  {} GSD 커맨드 → _internal/gsd/ (위임용)", "✓".green());
@@ -154,7 +159,7 @@ pub fn install_gsd(source: &Path, _gido_target: &Path, claude_target: &Path) -> 
     let hooks_src = gsd_source.join("hooks");
     let hooks_dst = claude_target.join("hooks").join("gsd");
 
-    if hooks_src.exists() && !hooks_dst.exists() {
+    if hooks_src.exists() && can_install(&hooks_dst) {
         copy_dir_recursive(&hooks_src, &hooks_dst)?;
         println!("  {} GSD 훅 → hooks/gsd/", "✓".green());
     }
@@ -175,7 +180,7 @@ pub fn install_superpowers(source: &Path, _gido_target: &Path, claude_target: &P
     let agents_src = sp_source.join("agents");
     let agents_dst = claude_target.join("agents").join("sp");
 
-    if agents_src.exists() && !agents_dst.exists() {
+    if agents_src.exists() && can_install(&agents_dst) {
         copy_dir_recursive(&agents_src, &agents_dst)?;
         println!("  {} Superpowers 에이전트 → agents/sp/", "✓".green());
     }
@@ -184,7 +189,7 @@ pub fn install_superpowers(source: &Path, _gido_target: &Path, claude_target: &P
     let skills_src = sp_source.join("skills");
     let skills_dst = claude_target.join("skills").join("sp");
 
-    if skills_src.exists() && !skills_dst.exists() {
+    if skills_src.exists() && can_install(&skills_dst) {
         copy_dir_recursive(&skills_src, &skills_dst)?;
         println!("  {} Superpowers 스킬 (14개) → skills/sp/", "✓".green());
     }
@@ -193,7 +198,7 @@ pub fn install_superpowers(source: &Path, _gido_target: &Path, claude_target: &P
     let commands_src = sp_source.join("commands");
     let commands_dst = claude_target.join("commands").join("_internal").join("sp");
 
-    if commands_src.exists() && !commands_dst.exists() {
+    if commands_src.exists() && can_install(&commands_dst) {
         fs::create_dir_all(commands_dst.parent().unwrap())?;
         copy_dir_recursive(&commands_src, &commands_dst)?;
         println!("  {} Superpowers 커맨드 → _internal/sp/ (위임용)", "✓".green());
@@ -203,7 +208,7 @@ pub fn install_superpowers(source: &Path, _gido_target: &Path, claude_target: &P
     let hooks_src = sp_source.join("hooks");
     let hooks_dst = claude_target.join("hooks").join("sp");
 
-    if hooks_src.exists() && !hooks_dst.exists() {
+    if hooks_src.exists() && can_install(&hooks_dst) {
         copy_dir_recursive(&hooks_src, &hooks_dst)?;
         println!("  {} Superpowers 훅 → hooks/sp/", "✓".green());
     }
@@ -222,7 +227,7 @@ pub fn install_moai(source: &Path, gido_target: &Path, claude_target: &Path) -> 
 
     // .moai 디렉토리 구조 생성
     let moai_dir = gido_target.parent().unwrap().join(".moai");
-    if !moai_dir.exists() {
+    if !moai_dir.exists() && !moai_dir.is_symlink() {
         fs::create_dir_all(&moai_dir)?;
         fs::create_dir_all(moai_dir.join("specs"))?;
         fs::create_dir_all(moai_dir.join("config"))?;
@@ -233,7 +238,7 @@ pub fn install_moai(source: &Path, gido_target: &Path, claude_target: &Path) -> 
     let agents_src = moai_source.join(".claude").join("agents").join("moai");
     let agents_dst = claude_target.join("agents").join("moai");
 
-    if agents_src.exists() && !agents_dst.exists() {
+    if agents_src.exists() && can_install(&agents_dst) {
         copy_dir_recursive(&agents_src, &agents_dst)?;
         println!("  {} MoAI 에이전트 (19개) → agents/moai/", "✓".green());
     }
@@ -242,7 +247,7 @@ pub fn install_moai(source: &Path, gido_target: &Path, claude_target: &Path) -> 
     let commands_src = moai_source.join(".claude").join("commands").join("moai");
     let commands_dst = claude_target.join("commands").join("_internal").join("moai");
 
-    if commands_src.exists() && !commands_dst.exists() {
+    if commands_src.exists() && can_install(&commands_dst) {
         fs::create_dir_all(commands_dst.parent().unwrap())?;
         copy_dir_recursive(&commands_src, &commands_dst)?;
         println!("  {} MoAI 커맨드 (9개) → _internal/moai/ (위임용)", "✓".green());
@@ -252,7 +257,7 @@ pub fn install_moai(source: &Path, gido_target: &Path, claude_target: &Path) -> 
     let hooks_src = moai_source.join(".claude").join("hooks").join("moai");
     let hooks_dst = claude_target.join("hooks").join("moai");
 
-    if hooks_src.exists() && !hooks_dst.exists() {
+    if hooks_src.exists() && can_install(&hooks_dst) {
         copy_dir_recursive(&hooks_src, &hooks_dst)?;
         println!("  {} MoAI 훅 → hooks/moai/", "✓".green());
     }
