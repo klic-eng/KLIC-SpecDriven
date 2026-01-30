@@ -1,7 +1,7 @@
 {
   "name": "gido-spec-driven",
   "version": "0.1.0",
-  "description": "Spec-Driven Development methodology for Claude Code - EARS + RFC 2119 based requirements engineering with TDD workflow",
+  "description": "Spec-Driven Development methodology for Claude Code - EARS + RFC 2119 based requirements engineering with TDD workflow. Includes Chobo (PDCA) for non-developers.",
   "author": {
     "name": "KLIC Engineering",
     "email": "engineering@klic.dev",
@@ -17,7 +17,11 @@
     "ears",
     "rfc2119",
     "claude-code",
-    "workflow"
+    "workflow",
+    "chobo",
+    "pdca",
+    "pm",
+    "planning"
   ],
   "skills": ["./skills/"],
   "commands": ["./commands/"]
