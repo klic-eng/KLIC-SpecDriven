@@ -35,6 +35,7 @@ pub fn handle_skill(args: SkillArgs) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use registry::SkillRegistry;
     use types::SkillEntry;
 
     #[test]

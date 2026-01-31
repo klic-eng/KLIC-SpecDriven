@@ -1,0 +1,188 @@
+@import "tailwindcss";
+
+/* 커스텀 색상 */
+@theme {
+  --color-gido-green: #22c55e;
+  --color-gido-blue: #3b82f6;
+  --color-gido-yellow: #eab308;
+  --color-gido-red: #ef4444;
+  --color-gido-purple: #a855f7;
+  --color-gido-orange: #f97316;
+}
+
+/* 기본 스타일 */
+body {
+  @apply bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100;
+  @apply min-h-screen;
+}
+
+/* 스크롤바 스타일 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-gray-100 dark:bg-gray-800;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-gray-300 dark:bg-gray-600 rounded;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-gray-400 dark:bg-gray-500;
+}
+
+/* 마크다운 스타일 */
+.markdown-body {
+  @apply text-gray-900 dark:text-gray-100;
+}
+
+.markdown-body h1 {
+  @apply text-2xl font-bold mt-6 mb-4 pb-2 border-b border-gray-200 dark:border-gray-700;
+}
+
+.markdown-body h2 {
+  @apply text-xl font-bold mt-5 mb-3 pb-1 border-b border-gray-200 dark:border-gray-700;
+}
+
+.markdown-body h3 {
+  @apply text-lg font-semibold mt-4 mb-2;
+}
+
+.markdown-body p {
+  @apply my-3 leading-relaxed;
+}
+
+.markdown-body ul, .markdown-body ol {
+  @apply my-3 pl-6;
+}
+
+.markdown-body li {
+  @apply my-1;
+}
+
+.markdown-body code {
+  @apply bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded text-sm font-mono;
+}
+
+.markdown-body pre {
+  @apply bg-gray-100 dark:bg-gray-800 p-4 rounded-lg overflow-x-auto my-4;
+}
+
+.markdown-body pre code {
+  @apply bg-transparent p-0;
+}
+
+.markdown-body table {
+  @apply w-full border-collapse my-4;
+}
+
+.markdown-body th, .markdown-body td {
+  @apply border border-gray-200 dark:border-gray-700 px-3 py-2 text-left;
+}
+
+.markdown-body th {
+  @apply bg-gray-50 dark:bg-gray-800 font-semibold;
+}
+
+.markdown-body blockquote {
+  @apply border-l-4 border-gray-300 dark:border-gray-600 pl-4 my-4 italic text-gray-600 dark:text-gray-400;
+}
+
+/* 요구사항 ID 하이라이트 */
+.req-mvp {
+  @apply bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 px-1.5 py-0.5 rounded font-mono text-sm font-semibold;
+}
+
+.req-core {
+  @apply bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 px-1.5 py-0.5 rounded font-mono text-sm font-semibold;
+}
+
+.req-product {
+  @apply bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300 px-1.5 py-0.5 rounded font-mono text-sm font-semibold;
+}
+
+.req-rfp {
+  @apply bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300 px-1.5 py-0.5 rounded font-mono text-sm font-semibold;
+}
+
+/* EARS 키워드 하이라이트 */
+.ears-when {
+  @apply bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 px-1.5 py-0.5 rounded font-semibold;
+}
+
+.ears-system {
+  @apply text-gray-600 dark:text-gray-400 font-medium italic;
+}
+
+.ears-must {
+  @apply bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 px-1 py-0.5 rounded font-bold;
+}
+
+.ears-should {
+  @apply bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300 px-1 py-0.5 rounded font-bold;
+}
+
+.ears-may {
+  @apply bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 px-1 py-0.5 rounded font-bold;
+}
+
+/* 요구사항 카드 */
+.req-card {
+  @apply transition-all duration-200;
+}
+
+.req-card:hover {
+  @apply shadow-md transform translate-x-1;
+}
+
+.req-card .requirement-content {
+  @apply text-gray-800 dark:text-gray-200 leading-relaxed;
+}
+
+/* 섹션 헤더 */
+.section-header {
+  @apply border-b-2 border-gray-200 dark:border-gray-700 pb-2;
+}
+
+.section-number {
+  @apply inline-flex items-center justify-center min-w-[2rem];
+}
+
+/* 접기/펼치기 섹션 */
+.collapsible-section {
+  @apply border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden;
+}
+
+.collapsible-section > button {
+  @apply bg-gray-50 dark:bg-gray-800/50;
+}
+
+/* 체크리스트 스타일 */
+.markdown-body input[type="checkbox"] {
+  @apply w-4 h-4 mr-2 rounded border-gray-300 dark:border-gray-600;
+}
+
+.markdown-body li:has(input[type="checkbox"]:checked) {
+  @apply text-gray-500 dark:text-gray-500 line-through;
+}
+
+/* 테이블 개선 */
+.markdown-body table {
+  @apply shadow-sm rounded-lg overflow-hidden;
+}
+
+.markdown-body thead tr {
+  @apply bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-700;
+}
+
+.markdown-body tbody tr:hover {
+  @apply bg-gray-50 dark:bg-gray-800/50;
+}
+
+/* 인용구 개선 */
+.markdown-body blockquote {
+  @apply bg-gray-50 dark:bg-gray-800/50 rounded-r-lg;
+}

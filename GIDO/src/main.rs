@@ -31,6 +31,7 @@ mod commands;
 mod compliance;
 mod analyzers;
 mod reverse;
+mod llm;
 
 use commands::{
     // 기존 imports

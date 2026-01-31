@@ -38,6 +38,7 @@ syn = { version = "2.0", features = ["full", "parsing"] }
 proc-macro2 = "1.0"
 quote = "1.0"
 walkdir = "2.5"
+glob = "0.3"
 
 # Tree-sitter 기반 다중 언어 분석기
 tree-sitter = "0.24"
@@ -59,5 +60,23 @@ notify-debouncer-mini = "0.4"
 tower-lsp = "0.20"
 tokio = { version = "1.0", features = ["full"] }
 
+# Phase Web: Web Dashboard
+axum = "0.8"
+tokio-stream = "0.1"
+async-stream = "0.3"
+tower-http = { version = "0.6", features = ["cors", "fs"] }
+mime_guess = "2.0"
+open = "5.3"
+
+# Phase Web: Background Process
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+# Auto-Fix: GLM API 호출 (EARS 자동 수정)
+reqwest = { version = "0.12", default-features = false, features = ["json", "blocking", "rustls-tls"] }
+
 # Phase 5.5: Rizin 통합 (외부 프로세스 호출 방식 - 추가 의존성 없음)
 # rizin CLI가 설치되어 있으면 자동으로 사용
+
+[dev-dependencies]
+tempfile = "3.10"

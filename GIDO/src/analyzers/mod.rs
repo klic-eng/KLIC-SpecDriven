@@ -12,6 +12,8 @@ pub mod treesitter;
 pub mod binary;
 pub mod graph;
 pub mod rizin;
+pub mod trust5;
+pub mod spec_trust5;
 
 pub use traits::*;
 pub use rust_analyzer::RustAnalyzer;
@@ -19,6 +21,8 @@ pub use treesitter::TreeSitterAnalyzer;
 pub use binary::BinaryAnalyzer;
 pub use graph::{GraphGenerator, GraphFormat, GraphType, PdfConverter, GraphvizConverter, ReportGenerator, SensitiveInfo, SensitiveType, BuildInfo};
 pub use rizin::{RizinAnalyzer, RizinAnalysis, ControlFlowGraph, BasicBlock, XRef, RzFunction};
+pub use trust5::{Trust5Analyzer, Trust5Analysis, Trust5Details};
+pub use spec_trust5::SpecTrust5Analyzer;
 
 use std::collections::HashMap;
 use std::path::Path;

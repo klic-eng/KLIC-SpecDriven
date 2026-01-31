@@ -7,9 +7,11 @@ pub mod analysis;
 pub mod export;
 pub mod plan;
 pub mod amen;
+pub mod llm;
 
 pub use spec::*;
 pub use analysis::*;
 pub use export::*;
 pub use plan::*;
 pub use amen::*;
+pub use llm::*;

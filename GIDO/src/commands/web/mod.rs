@@ -239,6 +239,11 @@ async fn start_server(port: u16, open_browser: bool) -> Result<(), String> {
         .route("/api/plan", get(plan_handler).post(create_plan_session_handler))
         .route("/api/plan/{id}", get(plan_session_detail_handler).put(update_plan_session_handler).delete(delete_plan_session_handler))
         .route("/api/amen", get(amen_handler).post(execute_amen_handler))
+        // LLM API
+        .route("/api/llm/commands", get(llm_commands_handler))
+        .route("/api/llm/specs", get(llm_specs_handler))
+        .route("/api/llm/providers", get(llm_providers_handler))
+        .route("/api/llm/execute", get(llm_execute_handler).post(llm_execute_json_handler))
         // 정적 파일 (SPA)
         .fallback(static_handler)
         .layer(cors);
