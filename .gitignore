@@ -27,3 +27,6 @@ Thumbs.db
 # GIDO cache
 .gido/cache/
 .gido-dev/cache/
+
+# Git worktrees
+.worktrees/
