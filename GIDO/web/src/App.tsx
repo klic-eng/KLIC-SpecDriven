@@ -20,7 +20,6 @@ import { Compliance } from './pages/Compliance';
 import { Amen } from './pages/Amen';
 import { DiagramCompare } from './pages/DiagramCompare';
 import { AutoFix } from './pages/AutoFix';
-import { LlmConsole } from './pages/LlmConsole';
 import { GidoAssistant } from './pages/GidoAssistant';
 
 // 인증된 라우트를 위한 래퍼 컴포넌트
@@ -60,7 +59,6 @@ function AppRoutes() {
         <Route path="/amen" element={<Amen />} />
         <Route path="/diagram-compare" element={<DiagramCompare />} />
         <Route path="/autofix" element={<AutoFix />} />
-        <Route path="/llm" element={<LlmConsole />} />
         <Route path="/assistant" element={<GidoAssistant />} />
       </Route>
     </Routes>
