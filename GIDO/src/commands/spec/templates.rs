@@ -154,7 +154,18 @@ refs: []
     md.push_str("- **가용성**: 99.9% uptime (SHOULD)\n\n");
     md.push_str("---\n\n## 제약사항\n\n");
     md.push_str("- 기존 시스템과의 호환성 유지\n");
-    md.push_str("- 프로젝트 코딩 가이드라인 준수\n");
+    md.push_str("- 프로젝트 코딩 가이드라인 준수\n\n");
+
+    // 피드백 섹션 추가 (TRUST+ User-centric 점수용)
+    md.push_str("---\n\n## 이해관계자 피드백\n\n");
+    md.push_str("### 검토 상태\n\n");
+    md.push_str("| 역할 | 검토자 | 상태 | 일자 |\n");
+    md.push_str("|------|--------|------|------|\n");
+    md.push_str("| PM | - | 대기 | - |\n");
+    md.push_str("| 개발팀 | - | 대기 | - |\n");
+    md.push_str("| QA | - | 대기 | - |\n\n");
+    md.push_str("### 피드백 이력\n\n");
+    md.push_str("<!-- 피드백 내용을 여기에 기록하세요 -->\n");
 
     md
 }
@@ -207,6 +218,21 @@ sequenceDiagram
 | 항목 | 선택 | 근거 |
 |------|------|------|
 | | | |
+
+## 6. 요구사항 추적 매트릭스 (RTM)
+
+> 요구사항-설계-코드-테스트 연결 추적표
+
+| 요구사항 ID | 설계 섹션 | 코드 위치 | 테스트 케이스 | 상태 |
+|-------------|----------|----------|--------------|------|
+| {name}-001 | #3. API 설계 | src/ | test_ | 대기 |
+| {name}-002 | #2. 데이터 모델 | src/ | test_ | 대기 |
+
+### RTM 범례
+- **대기**: 구현 전
+- **진행중**: 구현 중
+- **완료**: 구현 및 테스트 완료
+- **검증됨**: QA 검증 완료
 "#, name=name, date=date)
 }
 
@@ -306,4 +332,82 @@ tags: [tasks, implementation, {name}]
     tier_desc=tdd_guideline.level.description(),
     notes=tdd_guideline.notes,
     tdd_checklist=tdd_checklist)
+}
+
+/// acceptance.md 생성 (TRUST+ Tested 점수용)
+pub fn generate_acceptance_md(name: &str, date: &str, requirements: &[Requirement]) -> String {
+    let mut md = String::new();
+
+    // Frontmatter
+    md.push_str(&format!(r#"---
+id: {name}-acceptance
+title: "{name} 인수 조건"
+version: "1.0.0"
+type: acceptance
+status: draft
+created: {date}
+updated: {date}
+spec_id: {name}
+depends: [{name}]
+platforms:
+  claude: {{ enabled: true, model: sonnet }}
+  gemini: {{ enabled: true, model: auto }}
+  codex: {{ enabled: true, model: codex }}
+instructions:
+  language: ko
+  format: gherkin
+tags: [acceptance, testing, {name}]
+---
+
+# {name} 인수 조건 (Acceptance Criteria)
+
+> 각 요구사항의 인수 조건을 Given-When-Then 형식으로 정의합니다.
+
+---
+
+"#, name=name, date=date));
+
+    // 요구사항별 인수 조건 생성
+    for (idx, req) in requirements.iter().enumerate() {
+        let ac_id = format!("AC-{:03}", idx + 1);
+        md.push_str(&format!("## {} - {}\n\n", ac_id, req.title));
+        md.push_str(&format!("**요구사항 ID**: {}\n\n", req.id));
+        md.push_str("### 시나리오 1: 정상 케이스\n\n");
+        md.push_str("```gherkin\n");
+        md.push_str("Given 사용자가 시스템에 접근한 상태에서\n");
+        md.push_str(&format!("When {}을(를) 수행하면\n", req.title));
+        md.push_str("Then 요청이 성공적으로 처리되어야 한다\n");
+        md.push_str("And 결과가 올바르게 반환되어야 한다\n");
+        md.push_str("```\n\n");
+        md.push_str("### 시나리오 2: 예외 케이스\n\n");
+        md.push_str("```gherkin\n");
+        md.push_str("Given 잘못된 입력이 주어진 상태에서\n");
+        md.push_str(&format!("When {}을(를) 수행하면\n", req.title));
+        md.push_str("Then 적절한 오류 메시지가 반환되어야 한다\n");
+        md.push_str("```\n\n");
+        md.push_str("---\n\n");
+    }
+
+    // TDD 체크리스트
+    md.push_str("## 테스트 체크리스트\n\n");
+    md.push_str("> TDD 사이클: RED → GREEN → REFACTOR\n\n");
+
+    for req in requirements.iter() {
+        md.push_str(&format!("### {} 테스트\n\n", req.id));
+        md.push_str("- [ ] 단위 테스트 작성 (RED)\n");
+        md.push_str("- [ ] 최소 구현 (GREEN)\n");
+        md.push_str("- [ ] 리팩토링 (REFACTOR)\n");
+        md.push_str("- [ ] 통합 테스트 통과\n");
+        md.push_str("- [ ] 엣지 케이스 테스트\n\n");
+    }
+
+    // 검증 요약
+    md.push_str("---\n\n## 검증 요약\n\n");
+    md.push_str("| 요구사항 | 인수 조건 | 테스트 상태 | 비고 |\n");
+    md.push_str("|----------|----------|------------|------|\n");
+    for (idx, req) in requirements.iter().enumerate() {
+        md.push_str(&format!("| {} | AC-{:03} | 대기 | - |\n", req.id, idx + 1));
+    }
+
+    md
 }

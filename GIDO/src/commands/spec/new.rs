@@ -9,7 +9,7 @@ use dialoguer::{Input, Select, theme::ColorfulTheme};
 use crate::utils::PdcaLevel;
 use super::helpers::{Requirement, list_available_templates, copy_template_dir};
 use super::scan::scan_project_for_classification;
-use super::templates::{generate_requirements_md_with_classification, generate_design_md, generate_tasks_md_with_tdd};
+use super::templates::{generate_requirements_md_with_classification, generate_design_md, generate_tasks_md_with_tdd, generate_acceptance_md};
 
 /// 새 스펙 생성
 pub fn handle_new(name: &str, template: Option<String>, questions: bool, auto_classify: bool, scan_path: &str) -> Result<(), String> {
@@ -21,7 +21,7 @@ pub fn handle_new(name: &str, template: Option<String>, questions: bool, auto_cl
     let base_dir = if PathBuf::from(".gido/specs").exists() || PathBuf::from(".gido").exists() {
         PathBuf::from(".gido/specs")
     } else {
-        PathBuf::from(".specs")
+        PathBuf::from(".gido/specs")
     };
     let spec_dir = base_dir.join(name);
 
@@ -100,6 +100,9 @@ pub fn handle_new(name: &str, template: Option<String>, questions: bool, auto_cl
     fs::write(spec_dir.join("tasks.md"), generate_tasks_md_with_tdd(name, &date, scan_result.as_ref()))
         .map_err(|e| format!("tasks.md 쓰기 실패: {}", e))?;
 
+    fs::write(spec_dir.join("acceptance.md"), generate_acceptance_md(name, &date, &requirements))
+        .map_err(|e| format!("acceptance.md 쓰기 실패: {}", e))?;
+
     // 완료 메시지
     println!("\n{}", "═══════════════════════════════════════════════".green());
     println!("{}", "    ✅ 스펙 생성 완료".green().bold());
@@ -108,6 +111,7 @@ pub fn handle_new(name: &str, template: Option<String>, questions: bool, auto_cl
     println!("    {} {}/requirements.md", "📄".cyan(), spec_dir.display());
     println!("    {} {}/design.md", "📐".cyan(), spec_dir.display());
     println!("    {} {}/tasks.md", "✅".cyan(), spec_dir.display());
+    println!("    {} {}/acceptance.md", "🧪".cyan(), spec_dir.display());
 
     if let (Some(_ts), Some(pl)) = (&task_size, &pdca_level) {
         println!("\n  {}", "자동 분류 결과:".yellow());
