@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, FileText, Scale, RefreshCw, CheckSquare, Shield, GitBranch, Search, ShieldCheck, Sparkles, Network, GitMerge, LogOut, User, Wrench, Bot } from 'lucide-react';
+import { LayoutDashboard, FileText, Scale, RefreshCw, CheckSquare, Shield, GitBranch, Search, ShieldCheck, Sparkles, Network, GitMerge, LogOut, User, Wrench, Bot, MessageCircle } from 'lucide-react';
 import clsx from 'clsx';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -12,6 +12,7 @@ const navItems = [
   { to: '/impact', icon: Network, label: '영향 분석' },
   { to: '/search', icon: Search, label: '검색' },
   { to: '/amen', icon: Sparkles, label: '코드 생성' },
+  { to: '/assistant', icon: MessageCircle, label: 'GIDO Assistant' },
   { to: '/llm', icon: Bot, label: 'LLM Console' },
   { to: '/autofix', icon: Wrench, label: 'Auto-Fix' },
   { to: '/constitution', icon: Scale, label: '헌법 준수' },

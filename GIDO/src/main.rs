@@ -32,13 +32,14 @@ mod compliance;
 mod analyzers;
 mod reverse;
 mod llm;
+mod assistant;
 
 use commands::{
     // 기존 imports
-    Workflow, InitMode, InstallScope, BrowserAction, ToolAction, UpdateAction, ChangelogAction,
+    InitMode, InstallScope, BrowserAction, ToolAction, UpdateAction, ChangelogAction,
     DepsAction, ComplianceAction, SpecAction, HookAction, GapAction, ReverseAction, ImpactAction,
     WatchAction, CiAction, LspAction, AmenArgs, SkillArgs,
-    init_project, handle_browser, handle_tool, handle_update, handle_changelog, handle_deps,
+    init_project, prompt_scope_selection, handle_browser, handle_tool, handle_update, handle_changelog, handle_deps,
     handle_compliance, handle_spec, handle_status, handle_start, handle_hook, handle_gap,
     handle_reverse, handle_impact, handle_watch, handle_ci, handle_lsp, handle_amen, handle_skill,
     // Phase 2: Plugin → CLI 동기화
@@ -51,6 +52,8 @@ use commands::{
     ChoboAction, handle_chobo,
     // Phase Web: 웹 대시보드
     WebAction, handle_web,
+    // Auto-Fix: 자동 수정
+    AutoFixAction, handle_autofix,
 };
 
 #[derive(Parser)]
@@ -92,7 +95,7 @@ enum Commands {
   spec (기본)  - EARS + RFC 2119 명세 기반 개발
 
 설치 범위:
-  project (기본) - 프로젝트 로컬 설치 (.gido-dev/)
+  project (기본) - 프로젝트 로컬 설치 (.gido/)
   global         - 글로벌 설치 (~/.gido/)
   both           - 둘 다 설치
 
@@ -119,16 +122,12 @@ enum Commands {
         #[arg(default_value = ".")]
         name: String,
 
-        /// 워크플로우 선택 [spec, quick, subagent, auto]
-        #[arg(short, long, value_enum, default_value = "spec")]
-        workflow: Workflow,
-
-        /// 설치 범위 [project, global, both]
-        #[arg(short, long, value_enum, default_value = "project")]
-        scope: InstallScope,
+        /// 설치 범위 [project, global, both] (미지정 시 대화형)
+        #[arg(short, long, value_enum)]
+        scope: Option<InstallScope>,
 
         /// 글로벌 설치 (--scope global의 단축)
-        #[arg(long, conflicts_with = "scope")]
+        #[arg(long)]
         global: bool,
 
         /// 백업 후 덮어쓰기 (.gido 존재 시)
@@ -142,26 +141,6 @@ enum Commands {
         /// 플랫폼 선택 [claude, gemini, codex, auto] (쉼표로 복수 지정)
         #[arg(short, long, default_value = "claude", value_delimiter = ',')]
         platform: Vec<String>,
-
-        /// 서브모듈 의존성 설치 (npm, pip 등)
-        #[arg(long)]
-        deps: bool,
-
-        /// 의존성 설치 건너뛰기
-        #[arg(long, conflicts_with = "deps")]
-        no_deps: bool,
-
-        /// 도구 설치 [all, agent-browser, agent-skills, svelte-claude-skills, ui-ux-pro-max-skill]
-        #[arg(short, long, value_delimiter = ',')]
-        tools: Vec<String>,
-
-        /// 도구 설치 건너뛰기
-        #[arg(long, conflicts_with = "tools")]
-        no_tools: bool,
-
-        /// AI 위험평가 보고서 생성 (고영향 AI용)
-        #[arg(long)]
-        report: bool,
 
         /// 개발 모드 (모든 플랫폼에 -dev 접미사: .claude-dev, .gemini-dev, .codex-dev)
         #[arg(long)]
@@ -981,6 +960,48 @@ Git을 사용하여 스펙 파일의 변경 사항을 시각화합니다.
     },
 
     // ═══════════════════════════════════════════════════════════════════════════
+    // Auto-Fix: 자동 수정
+    // ═══════════════════════════════════════════════════════════════════════════
+
+    /// 스펙 자동 수정 (EARS + RFC 2119 준수)
+    #[command(long_about = r#"
+스펙 파일의 EARS 형식 및 RFC 2119 키워드 오류를 자동으로 수정합니다.
+
+서브커맨드:
+  fix [name]        반복 자동 수정 (목표 매치율까지)
+  status [name]     스펙별 매치율 현황
+  report <name>     반복 리포트 조회
+
+평가기 (--evaluator):
+  ears              EARS 형식 검증 (WHEN/IF/THE SYSTEM SHALL)
+  rfc               RFC 2119 키워드 검증 (MUST/SHALL/SHOULD/MAY)
+  gap               설계-구현 갭 분석
+  all               모든 평가기
+
+옵션:
+  --until           목표 매치율 (예: --until 90)
+  --threshold       목표 매치율 (--until의 별칭)
+  --max-iterations  최대 반복 횟수 (기본: 5)
+  --evaluator       평가기 선택 (ears, rfc, gap, all)
+  --dry-run         수정 없이 분석만
+  -v, --verbose     상세 출력
+  -o, --output      리포트 파일 생성
+
+예시:
+  gido autofix status                       현재 매치율 확인
+  gido autofix fix --until 90               90%까지 반복
+  gido autofix fix --evaluator ears         EARS 형식만 검증
+  gido autofix fix --evaluator rfc          RFC 키워드만 검증
+  gido autofix fix --evaluator all          모든 평가기 실행
+  gido autofix fix --dry-run -v             드라이런 + 상세
+  gido autofix report user-auth             리포트 조회
+"#)]
+    Autofix {
+        #[command(subcommand)]
+        action: AutoFixAction,
+    },
+
+    // ═══════════════════════════════════════════════════════════════════════════
     // Phase Web: 웹 대시보드
     // ═══════════════════════════════════════════════════════════════════════════
 
@@ -1018,7 +1039,7 @@ fn main() {
 
     // 서브커맨드 없으면 웹 대시보드 자동 시작 (포그라운드)
     let command = cli.command.unwrap_or(Commands::Web {
-        action: WebAction::Start { port: 5555, open: true, background: false },
+        action: WebAction::Start { port: 5555, host: "127.0.0.1".to_string(), open: true, background: false },
     });
 
     // Hook 커맨드는 로고 출력 안함 (JSON 출력만)
@@ -1027,7 +1048,7 @@ fn main() {
     }
 
     match command {
-        Commands::Init { name, workflow, scope, global, force, clean, platform, deps, no_deps, tools, no_tools, report, dev } => {
+        Commands::Init { name, scope, global, force, clean, platform, dev } => {
             let mode = if clean {
                 InitMode::Clean
             } else if force {
@@ -1037,28 +1058,14 @@ fn main() {
             };
             let actual_scope = if global {
                 InstallScope::Global
+            } else if let Some(s) = scope {
+                s
             } else {
-                scope
+                prompt_scope_selection()
             };
-            // deps: true면 설치, false면 대화형, no_deps면 스킵
-            let install_deps = if no_deps { Some(false) } else if deps { Some(true) } else { None };
-            // tools: 지정하면 설치, no_tools면 스킵, 없으면 대화형
-            let install_tools = if no_tools { Some(vec![]) } else if !tools.is_empty() { Some(tools) } else { None };
-            if let Err(e) = init_project(&name, workflow, mode, actual_scope, &platform, install_deps, install_tools, dev) {
+            if let Err(e) = init_project(&name, mode, actual_scope, &platform, dev) {
                 eprintln!("{} {}", "Error:".red().bold(), e);
                 std::process::exit(1);
-            }
-
-            // --report 플래그: 위험평가 보고서 생성
-            if report {
-                println!();
-                if let Err(e) = handle_compliance(ComplianceAction::Report {
-                    name: Some(name),
-                    output: None,
-                }) {
-                    eprintln!("{} {}", "Error:".red().bold(), e);
-                    std::process::exit(1);
-                }
             }
         }
         Commands::Browser { action } => {
@@ -1259,6 +1266,12 @@ fn main() {
         }
         Commands::Template { action } => {
             if let Err(e) = handle_template(action) {
+                eprintln!("{} {}", "Error:".red().bold(), e);
+                std::process::exit(1);
+            }
+        }
+        Commands::Autofix { action } => {
+            if let Err(e) = handle_autofix(action) {
                 eprintln!("{} {}", "Error:".red().bold(), e);
                 std::process::exit(1);
             }

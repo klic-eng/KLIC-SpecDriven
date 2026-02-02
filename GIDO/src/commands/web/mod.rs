@@ -33,6 +33,10 @@ pub enum WebAction {
         #[arg(short, long, default_value = "5555")]
         port: u16,
 
+        /// 바인딩 호스트 주소 (기본: 127.0.0.1, 외부 접근: 0.0.0.0)
+        #[arg(long, default_value = "127.0.0.1")]
+        host: String,
+
         /// 브라우저 자동 열기
         #[arg(long)]
         open: bool,
@@ -79,13 +83,13 @@ async fn static_handler(uri: Uri) -> Response {
 
 pub fn handle_web(action: WebAction) -> Result<(), String> {
     match action {
-        WebAction::Start { port, open, background } => {
+        WebAction::Start { port, host, open, background } => {
             // 이미 실행 중인지 확인 (자기 자신이 아닌 다른 프로세스만 체크)
             let current_pid = std::process::id();
             if let Some(pid) = read_pid() {
                 if pid != current_pid && is_process_running(pid) {
                     println!("{} 웹 대시보드가 이미 실행 중입니다 (PID: {})", "Info:".cyan(), pid);
-                    println!("  {} http://localhost:{}", "URL:".cyan(), port);
+                    println!("  {} http://{}:{}", "URL:".cyan(), if host == "0.0.0.0" { "localhost" } else { &host }, port);
                     println!("  {} gido web stop", "Stop:".cyan());
                     return Ok(());
                 }
@@ -102,7 +106,7 @@ pub fn handle_web(action: WebAction) -> Result<(), String> {
                     .map_err(|e| format!("Failed to get current directory: {}", e))?;
 
                 let mut cmd = Command::new(&exe);
-                cmd.args(["web", "start", "-p", &port.to_string()]);
+                cmd.args(["web", "start", "-p", &port.to_string(), "--host", &host]);
                 if open {
                     cmd.arg("--open");
                 }
@@ -142,9 +146,13 @@ pub fn handle_web(action: WebAction) -> Result<(), String> {
                 let pid = child.id();
                 write_pid(pid);
 
+                let display_host = if host == "0.0.0.0" { "localhost" } else { &host };
                 println!("{} 웹 대시보드를 백그라운드에서 시작했습니다", "Started".green().bold());
                 println!("  {} {}", "PID:".cyan(), pid);
-                println!("  {} http://localhost:{}", "URL:".cyan(), port);
+                println!("  {} http://{}:{}", "URL:".cyan(), display_host, port);
+                if host == "0.0.0.0" {
+                    println!("  {} 외부 접근 가능 (0.0.0.0)", "Mode:".cyan());
+                }
                 println!("  {} gido web stop", "Stop:".cyan());
                 println!("  {} gido web status", "Status:".cyan());
                 println!("  {} .gido/web.log", "Log:".cyan());
@@ -162,7 +170,7 @@ pub fn handle_web(action: WebAction) -> Result<(), String> {
             } else {
                 // PID 저장 (포그라운드 실행)
                 write_pid(std::process::id());
-                start_server(port, open)
+                start_server(port, &host, open)
             }
         }
         WebAction::Stop => {
@@ -210,7 +218,7 @@ pub fn handle_web(action: WebAction) -> Result<(), String> {
 }
 
 #[tokio::main]
-async fn start_server(port: u16, open_browser: bool) -> Result<(), String> {
+async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), String> {
     // CORS 설정
     let cors = CorsLayer::new()
         .allow_origin(Any)
@@ -223,6 +231,7 @@ async fn start_server(port: u16, open_browser: bool) -> Result<(), String> {
         .route("/api/dashboard", get(dashboard_handler))
         .route("/api/specs", get(specs_list_handler).post(create_spec_handler))
         .route("/api/specs/{id}", get(spec_detail_handler).put(update_spec_handler).delete(delete_spec_handler))
+        .route("/api/specs/{id}/{phase}", get(spec_detail_with_phase_handler))
         .route("/api/constitution", get(constitution_handler))
         .route("/api/sync", get(sync_handler))
         // Core 티어 API
@@ -234,7 +243,9 @@ async fn start_server(port: u16, open_browser: bool) -> Result<(), String> {
         .route("/api/diff/{id}", get(diff_handler))
         .route("/api/export/{id}", get(export_handler))
         // Product 티어 API
+        .route("/api/code-deps/{id}", get(code_dependencies_handler))
         .route("/api/impact/{id}", get(impact_handler))
+        .route("/api/impact/{id}/{phase}", get(impact_handler_with_phase))
         .route("/api/compliance", get(ai_compliance_handler))
         .route("/api/plan", get(plan_handler).post(create_plan_session_handler))
         .route("/api/plan/{id}", get(plan_session_detail_handler).put(update_plan_session_handler).delete(delete_plan_session_handler))
@@ -244,15 +255,28 @@ async fn start_server(port: u16, open_browser: bool) -> Result<(), String> {
         .route("/api/llm/specs", get(llm_specs_handler))
         .route("/api/llm/providers", get(llm_providers_handler))
         .route("/api/llm/execute", get(llm_execute_handler).post(llm_execute_json_handler))
+        // GIDO Assistant API
+        .route("/api/assistant/chat", axum::routing::post(assistant_chat_handler))
+        .route("/api/assistant/session/{session_id}", get(assistant_session_handler).delete(assistant_delete_session_handler))
+        .route("/api/assistant/history/{session_id}", get(assistant_history_handler))
+        .route("/api/assistant/clear/{session_id}", axum::routing::post(assistant_clear_handler))
         // 정적 파일 (SPA)
         .fallback(static_handler)
         .layer(cors);
 
-    let addr = SocketAddr::from(([127, 0, 0, 1], port));
-    let url = format!("http://localhost:{}", port);
+    // 호스트 주소 파싱
+    let ip: std::net::IpAddr = host.parse()
+        .map_err(|_| format!("Invalid host address: {}", host))?;
+    let addr = SocketAddr::from((ip, port));
+
+    let display_host = if host == "0.0.0.0" { "localhost" } else { host };
+    let url = format!("http://{}:{}", display_host, port);
 
     println!("{} Web Dashboard", "Starting".green().bold());
     println!("  {} {}", "URL:".cyan(), url.yellow());
+    if host == "0.0.0.0" {
+        println!("  {} 외부 접근 가능 (0.0.0.0)", "Mode:".cyan());
+    }
     println!("  {} Ctrl+C", "Stop:".cyan());
     println!();
 
