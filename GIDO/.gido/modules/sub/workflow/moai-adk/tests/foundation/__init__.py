@@ -1,3 +1,0 @@
-"""
-Foundation module tests package.
-"""

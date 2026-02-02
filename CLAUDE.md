@@ -2,262 +2,211 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Project Overview
+## 프로젝트 개요
 
-**KLIC-SpecDriven** is a Spec-Driven Development (SDD) toolkit that integrates 5 existing development approaches into a unified system called **GIDO**. The project provides:
+**GIDO CLI** (Get It Done with Order)는 Rust로 작성된 스펙 주도 개발 도구입니다. EARS (Easy Approach to Requirements Syntax) + RFC 2119 표기법을 사용하여 명시적인 요구사항 기반 개발을 지원합니다.
 
-- **21-question planning** (`/gido-plan`) for non-developers and beginners
-- **Spec-driven development** using EARS + RFC 2119 notation
-- **Legacy reverse engineering** (`/gido-reverse`)
-- **Token optimization** using toon-rs compression (30-50% savings)
-- **TDD workflow** with TRUST 5 quality framework
-- **Rust-based CLI** (`gido`) for single-binary installation
+주요 기능:
+- EARS + RFC 2119 스펙 파싱 및 검증
+- 21가지 질문 기반 요구사항 도출
+- TDD 워크플로우 강제
+- 스펙 시각화 및 Gap 분석 웹 대시보드
+- 한국 AI 기본법 (2026-01-22 시행) 준수 검사
+- tree-sitter 기반 다중 언어 코드 분석 (Python, TypeScript, JavaScript, Go, Java)
 
-### Key Concepts
+## 빌드 명령어
 
-| Term | Meaning |
-|------|---------|
-| **기도 (Prayer)** | Spec/Requirements document |
-| **?�멘 (Amen)** | Code generation from spec |
-| **기도�?(Prayer Book)** | Spec dashboard |
-| **hada** | Creative domain connection (10 domains) |
-| **GIDO** | Creative, Indie theme brand |
+**모든 Cargo 명령어는 `GIDO/` 디렉토리에서 실행해야 합니다.**
 
-## Architecture
-
-### Directory Structure
-
-```
-KLIC-SpecDriven/
-?��??� .gido-dev/                    # GIDO configuration
-??  ?��??� preferences.toml      # User settings (code style, language)
-??  ?��??� constitution.toml     # Absolute project rules
-??  ?��??� guidelines/           # Coding standards per language
-??  ?��??� main-modules/         # GIDO core modules
-??  ??  ?��??� gido/             # GIDO commands & skills
-??  ??      ?��??� commands/     # Slash commands (/gido:*)
-??  ??      ?��??� skills/       # Auto-selected skills
-??  ?��??� sub-modules/          # External workflow integrations
-??  ??  ?��??� workflow/         # Workflow frameworks (git submodules)
-??  ??      ?��??� everything-claude-code/  # ECC agents
-??  ??      ?��??� get-shit-done/           # GSD workflow
-??  ??      ?��??� moai-adk/                # MoAI multi-agent
-??  ??      ?��??� superpowers/             # SP skills
-??  ?��??� token-optimization/   # toon compression library
-??  ?��??� config/               # Token optimization config
-???��??� .specs/                   # Spec files (created by gido spec new)
-??  ?��??� {feature}/
-??      ?��??� requirements.md   # EARS + RFC 2119 format
-??      ?��??� design.md         # Architecture, diagrams
-??      ?��??� tasks.md          # Implementation checklist
-???��??� .claude/                  # Claude Code settings
-??  ?��??� rules/                # Project-specific rules (agents, patterns)
-??  ?��??� skills/               # User-invocable skills
-??  ?��??� commands/             # Slash command definitions
-???��??� GIDO/             # Rust implementation (gido CLI)
-??  ?��??� src/main.rs           # toon-rs token optimization test
-??  ?��??� Cargo.toml            # Rust dependencies
-???��??� docs/                     # Design documentation
-?��??� backup/                   # Reference implementations from 5 integrated tools
-?��??� SKILL-DESIGN.md           # Complete design document
-```
-
-### Entry Points
-
-| User Type | Project Type | Command |
-|-----------|--------------|---------|
-| Beginner/Non-developer | New | `/gido-plan` (21 questions) |
-| Beginner/Non-developer | Legacy | `/gido-plan --analyze` |
-| Developer | New | `/gido-spec new {name}` |
-| Developer | Legacy | `/gido-reverse` |
-
-## Common Commands
-
-### Building the Rust CLI (gido)
-
+### Rust 백엔드
 ```bash
 cd GIDO
-cargo build --release
-cargo test
-cargo run
+cargo build --release          # 프로덕션 빌드
+cargo build                    # 개발 빌드
+cargo run -- <command>         # 직접 실행
 ```
 
-### Testing Token Optimization
+### 웹 프론트엔드 (React 19 + Vite + Tailwind 4)
+```bash
+cd GIDO/web
+npm install                    # 의존성 설치
+npm run build                  # 프로덕션 빌드 (출력: dist/)
+npm run dev                    # HMR 개발 서버 (http://localhost:5173)
+```
 
-The `GIDO/src/main.rs` demonstrates the toon-rs compression library used to optimize the 21-question format:
+### 전체 빌드 (중요)
+웹 대시보드는 `include_dir!` 매크로로 컴파일 타임에 Rust 바이너리에 임베드됩니다. **웹 변경 시 두 빌드 모두 필요**:
+```bash
+cd GIDO/web && npm run build && cd .. && cargo build --release
+```
+
+## 테스트 및 린트 명령어
 
 ```bash
+# Rust (GIDO/ 디렉토리에서)
 cd GIDO
-cargo run
-# Shows JSON ??TOON compression savings (30-50%)
+cargo test                           # 전체 테스트 실행
+cargo test <test_name>               # 특정 테스트 함수 실행
+cargo test --lib commands::spec      # 특정 모듈 테스트
+cargo test -- --nocapture            # 테스트 출력 보기
+cargo fmt --check                    # 포맷 검사
+cargo clippy -- -D warnings          # 린트 검사
+
+# 프론트엔드 (GIDO/web 디렉토리에서)
+cd GIDO/web
+npm run lint                   # ESLint
+npm run build                  # TypeScript 타입 검사 포함
 ```
 
-### Spec Workflow
+## CLI 사용법
 
 ```bash
-# Create new spec
-gido spec new post-editor
+gido spec new <name>           # 새 스펙 생성
+gido spec new <name> --questions    # 21가지 질문 모드
+gido spec validate             # 전체 스펙 검증
+gido spec validate --strict    # 엄격 모드 (경고도 오류 처리)
+gido spec list                 # 스펙 목록
+gido spec parse                # 스펙을 JSON으로 파싱
 
-# Validate spec (EARS + RFC 2119 compliance)
-gido spec validate post-editor
+gido web start                 # 대시보드 시작 (:5555)
+gido web start --port 3000     # 포트 지정
+gido web stop                  # 서버 종료
 
-# Generate code from spec (TDD)
-gido amen post-editor
-
-# Create PR
-gido push post-editor --to github
-
-# View spec status
-gido book answer post-editor --quality 95
+gido compliance check <file>   # AI 기본법 준수 검사
+gido compliance pii <file>     # 개인정보(PII) 검출
+gido compliance deepfake       # 딥페이크 위험 평가
 ```
 
-## Requirements Notation (EARS + RFC 2119)
+## 아키텍처
 
-All specs in `.specs/` use this format:
+```
+GIDO/
+├── src/
+│   ├── main.rs              # CLI 엔트리포인트 (clap derive 기반)
+│   ├── utils.rs             # 공통 유틸리티
+│   ├── commands/            # 명령어 핸들러 (30+ 서브커맨드)
+│   │   ├── spec/            # spec new/validate/list/parse
+│   │   ├── web/             # 웹 대시보드 (Axum 서버 + REST API)
+│   │   │   ├── mod.rs       # 라우터 설정, 정적 파일 서빙
+│   │   │   └── handlers/    # API 엔드포인트 핸들러
+│   │   ├── compliance/      # AI 기본법 준수
+│   │   ├── amen/            # 스펙→코드 생성 (TDD)
+│   │   ├── chobo/           # 비개발자용 PDCA 워크플로우
+│   │   ├── impact/          # 영향 분석
+│   │   ├── reverse/         # 레거시 코드→스펙 추출
+│   │   └── skill/           # 동적 스킬 레지스트리
+│   ├── compliance/          # AI 기본법 준수 모듈 (PII, 딥페이크, 편향성)
+│   ├── analyzers/           # 코드 분석
+│   │   ├── treesitter.rs    # 다중 언어 파싱 (Python, TS, JS, Go, Java)
+│   │   ├── rust_analyzer.rs # Rust syn 기반 네이티브 분석
+│   │   ├── binary.rs        # ELF/PE/Mach-O 분석 (goblin)
+│   │   └── trust5.rs        # TRUST 5 품질 프레임워크
+│   ├── auto_fix/            # LLM 기반 스펙 자동 수정
+│   ├── reverse/             # 역공학 스펙 생성
+│   ├── llm/                 # LLM 연동 (Claude API)
+│   └── installers/          # 플랫폼별 설치 (Claude, Gemini, Codex)
+├── web/                     # React 19 + Vite + Tailwind 4
+│   ├── src/pages/           # 라우트별 페이지 컴포넌트
+│   ├── src/components/      # 재사용 컴포넌트
+│   ├── src/hooks/           # 커스텀 React 훅
+│   ├── src/api/             # REST API 클라이언트
+│   └── src/contexts/        # React Context (Auth 등)
+└── .gido/
+    ├── specs/               # 스펙 파일 (.gido/specs/{name}/)
+    ├── templates/           # 참조용 템플릿
+    ├── config/              # constitution.toml, preferences.toml
+    └── data/                # 파싱된 JSON 출력
+```
 
+### 핵심 데이터 흐름
+
+1. **스펙 생성**: `gido spec new` → `.gido/specs/{name}/requirements.md` 생성
+2. **스펙 검증**: EARS 패턴 + RFC 2119 키워드 파싱 → 검증 결과 리포트
+3. **Gap 분석**: requirements.md ↔ 실제 코드 비교 → 매치율 계산
+4. **Auto-Fix**: LLM API 호출 → 스펙 자동 수정 → 재검증 반복
+5. **웹 대시보드**: Rust Axum 서버 + 임베딩된 React SPA
+
+### 웹 API 엔드포인트 (포트 5555)
+
+```
+GET  /api/specs              # 스펙 목록
+GET  /api/specs/{id}         # 스펙 상세
+POST /api/specs              # 스펙 생성
+GET  /api/specs/{id}/gap     # Gap 분석
+POST /api/autofix/fix        # 자동 수정 실행
+GET  /api/constitution       # 헌법 준수 현황
+POST /api/llm/stream         # LLM 스트리밍 응답
+```
+
+## 스펙 형식
+
+스펙은 `.gido/specs/{feature-name}/`에 다음 파일로 구성:
+- `requirements.md` - EARS + RFC 2119 요구사항
+- `design.md` - 설계 문서
+- `tasks.md` - 구현 태스크
+
+요구사항 형식:
 ```markdown
-WHEN [condition/event] THE SYSTEM SHALL/MUST/SHOULD/MAY [action]
+---
+spec_id: "feature-name"
+version: "1.0.0"
+tier: "mvp|core|product|rfp"
+status: "draft|review|approved|implemented"
+---
 
-Example:
-1.1 WHEN ?�용?��? ?�효???�메?�과 비�?번호�??�력?�면
-    THE SYSTEM SHALL ?�증?�고 JWT ?�큰??반환?�야 ?�다 (MUST)
+✅ **[G-SFR-AUTH-001]** MVP
+WHEN 사용자가 유효한 자격증명을 제출하면, 시스템은 JWT 토큰을 **MUST** 발급한다
 ```
 
-| Keyword | Meaning | Exceptions Allowed |
-|---------|---------|-------------------|
-| MUST/SHALL | Absolute required | No |
-| SHOULD | Strongly recommended | Yes (with justification) |
-| MAY | Optional | Yes |
+요구사항 카테고리: G-SFR (기능), G-DAR (데이터), G-INR (인터페이스), G-COR (제약), G-PER (성능), G-SER (보안), G-TER (테스트), G-ACR (접근성), G-OPR (운영), G-MNR (유지보수), G-USR (UX), G-SUR (지속가능성)
 
-## Constitution Rules (from `.gido-dev/constitution.toml`)
+티어: ✅ MVP → 🔵 Core → 🟡 Product → 🔴 RFP
 
-**CRITICAL violations block execution:**
-- **TEST_001**: Write failing tests before production code (TDD)
-- **TEST_002**: No merge without tests
-- **SPEC_001**: Implement only features in requirements.md
-- **SEC_001**: No hardcoded secrets
-- **THINK_001**: All LLM thinking must be in English
-- **THINK_002**: Think in English, output in Korean
+## 개발 규칙 (Constitution)
 
-## Code Style Guidelines
+`.gido/config/constitution.toml` 기반:
 
-Located in `.gido-dev/guidelines/`:
-- `_base.md`: Common rules (naming, formatting)
-- `typescript.md`, `react.md`, `python.md`, `rust.md`: Language-specific
+- **K-TDD-001/002**: 프로덕션 코드 작성 전 실패하는 테스트 먼저 작성. 테스트 없이 머지 금지.
+- **K-SPEC-001**: requirements.md에 없는 기능 구현 금지
+- **K-SPEC-002**: EARS + RFC 2119 표기법 사용 (MUST, SHOULD, MAY)
+- **K-SPEC-003**: 티어 제약 준수 (목표 티어 초과 금지)
+- **K-SEC-001**: 시크릿 하드코딩 금지
+- **K-SEC-002**: OWASP Top 10 취약점 방지
 
-Default style (from `preferences.toml`):
-- Variables: `camelCase`
-- Classes: `PascalCase`
-- Files: `kebab-case`
-- Indent: 2 spaces
-- Quotes: Single (`'`)
-- Semicolons: Optional
-
-## Agent Orchestration
-
-Available agents (defined in `.claude/rules/agents.md`):
-- **planner**: Implementation planning
-- **architect**: System design
-- **tdd-guide**: Test-driven development
-- **code-reviewer**: Code review (use after writing code)
-- **security-reviewer**: Security analysis
-- **build-error-resolver**: Build errors
-- **e2e-runner**: Playwright E2E testing
-
-Use agents proactively and in parallel for independent operations.
-
-## Workflow Delegation Settings
-
-Located in `.gido-dev/preferences.toml`:
-
-```toml
-[workflow]
-delegation = true  # Master switch: false = all delegation OFF
-gsd = false        # Get-Shit-Done workflow
-superpowers = false  # Superpowers workflow
-moai = false       # MoAI multi-agent workflow
+헌법 준수 검증:
+```bash
+gido sync --constitution
+gido sync --fix              # 위반 자동 수정
 ```
 
-| Setting | ON (true) | OFF (false) |
-|---------|-----------|-------------|
-| `delegation` | Enable sub-module delegation | Use GIDO default TDD for all |
-| `gsd` | Delegate to GSD commands | Use GIDO default TDD |
-| `superpowers` | Delegate to SP skills | Use GIDO default TDD |
-| `moai` | Delegate to MoAI agents | Use GIDO default TDD |
+## 주요 기술 세부사항
 
-When `delegation = false`, all sub-modules in `.gido-dev/sub-modules/workflow/` are disabled and Claude Code uses only GIDO's built-in TDD workflow.
+- **웹 임베딩**: `include_dir!` 매크로로 `web/dist/`를 컴파일 타임에 바이너리에 포함
+- **비동기 런타임**: Tokio (full features)
+- **웹 서버**: Axum 0.8 + tower-http 미들웨어 (CORS, 정적 파일)
+- **코드 분석**: tree-sitter 다중 언어 파싱 + syn (Rust 네이티브)
+- **바이너리 분석**: goblin (ELF/PE/Mach-O) + capstone (디스어셈블리)
+- **LLM 연동**: reqwest로 Claude API 호출 (auto-fix 기능)
+- **프론트엔드**: React 19 + Vite 7 + Tailwind 4 + React Query
 
-## Development Workflow
-
-1. **Plan** - Use `/gido-plan` for 21-question planning or `/gido-spec new` for direct spec creation
-2. **Validate** - Run `gido spec validate` to check EARS+RFC 2119 compliance
-3. **Implement** - Run `gido amen` for TDD-based code generation
-4. **Quality** - Run `/gido-trust` (TRUST 5) and `/gido-review` (2-stage review)
-5. **Push** - Run `gido push` to create PR
-6. **Archive** - Run `gido book archive` when complete
-
-## Language Rules
-
-- **AI Thinking**: English (required by constitution THINK_001, THINK_002)
-- **Output/Communication**: Korean (user preference in `preferences.toml`)
-- **Code Comments**: Korean (project convention)
-- **Commit Messages**: Korean (configured in preferences)
-
-## Token Optimization
-
-The project uses **toon-rs v2.1.0** for compressing the 21-question format:
-- Questions are sent in compressed toon format
-- Responses received in JSON (backward compatible)
-- Achieves 30-50% token savings
-
-See `GIDO/src/main.rs` for implementation example.
-
-## Prompt Repetition (?�롬?�트 반복)
-
-A technique to bypass causal constraints in decoder-only transformers, improving accuracy without latency increase.
-
-### Principle
+## 커밋 컨벤션
 
 ```
-Problem: Token t_i can only reference t_{<i} (future tokens blocked)
-Solution: Repeat query Q ??Q' = [Q][Q]
-Effect: Second pass sees entire first pass ??pseudo-bidirectional attention
+feat: 새 기능 추가
+fix: 버그 수정
+chore: 유지보수/정리
+refactor: 코드 리팩토링
+test: 테스트 추가
+docs: 문서 업데이트
 ```
 
-### Configuration (`.gido-dev/preferences.toml`)
+## 주요 CLI 커맨드 카테고리
 
-```toml
-[prompt_repetition]
-enabled = true           # Enable feature
-auto = true              # Auto-apply above threshold
-threshold = 500          # Token threshold for auto-apply
-count = 2                # Repetition count (2=Q+Q, 3=Q+Q+Q)
-style = "raw"            # raw | verbose | partial
-skip_on_thinking = true  # Skip when model is in thinking mode
-
-[prompt_repetition.overrides]
-validate = { count = 2 }   # Spec validation
-extract = { count = 3 }    # Data extraction (max precision)
-review = { count = 2 }     # Code review
-simple = { enabled = false }
-```
-
-### Performance Impact
-
-| Metric | Baseline | With Repetition |
-|--------|----------|-----------------|
-| Accuracy (NameIndex) | 21% | 97% (+76%) |
-| Latency | baseline | ~same (prefill parallelization) |
-| Output tokens | N | N (unchanged) |
-
-### When to Apply
-
-| Task Type | Recommended | Reason |
-|-----------|-------------|--------|
-| Spec validation | count=2 | Complex EARS parsing |
-| Data extraction | count=3 | Maximum precision needed |
-| Code review | count=2 | Global context integration |
-| Simple queries | disabled | No benefit |
-| Thinking mode | skip | CoT already re-encodes |
-
-Reference: Leviathan et al. - 47 wins, 0 losses in 70 tests.
+| 카테고리 | 명령어 | 설명 |
+|----------|--------|------|
+| 스펙 관리 | `spec`, `validate`, `gap`, `autofix` | EARS 스펙 생성/검증/수정 |
+| 코드 생성 | `amen`, `reverse` | 스펙→코드, 코드→스펙 |
+| 분석 | `impact`, `quality`, `search` | 영향/품질/검색 분석 |
+| 준법 | `compliance` | AI 기본법 준수 검사 |
+| 워크플로우 | `chobo`, `phase`, `plan` | 개발 프로세스 가이드 |
+| 인프라 | `web`, `ci`, `lsp`, `watch` | 대시보드/CI/LSP/감시 |
