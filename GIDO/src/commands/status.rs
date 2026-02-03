@@ -33,14 +33,14 @@ pub fn handle_status() -> Result<(), String> {
 fn check_gido_setup() -> Result<(), String> {
     println!("\n  {}", "📁 GIDO 설정".yellow().bold());
 
-    let gido_dev = PathBuf::from(".gido-dev");
+    let gido_dev = PathBuf::from(".gido");
     let gido = PathBuf::from(".gido");
-    let specs = PathBuf::from(".specs");
+    let specs = PathBuf::from(".gido/specs");
     let claude = PathBuf::from(".claude");
 
-    // .gido-dev 또는 .gido 확인
+    // .gido 또는 .gido 확인
     let has_gido = if gido_dev.exists() {
-        println!("    {} .gido-dev/ (프로젝트 설정)", "✅".green());
+        println!("    {} .gido/ (프로젝트 설정)", "✅".green());
         true
     } else if gido.exists() {
         println!("    {} .gido/ (프로젝트 설정)", "✅".green());
@@ -51,14 +51,14 @@ fn check_gido_setup() -> Result<(), String> {
         false
     };
 
-    // .specs 확인
+    // .gido/specs 확인
     if specs.exists() {
         let spec_count = fs::read_dir(&specs)
             .map(|entries| entries.filter(|e| e.as_ref().map(|e| e.path().is_dir()).unwrap_or(false)).count())
             .unwrap_or(0);
-        println!("    {} .specs/ ({} 스펙)", "✅".green(), spec_count);
+        println!("    {} .gido/specs/ ({} 스펙)", "✅".green(), spec_count);
     } else {
-        println!("    {} .specs/ (스펙 없음)", "⚪".dimmed());
+        println!("    {} .gido/specs/ (스펙 없음)", "⚪".dimmed());
     }
 
     // .claude 확인
@@ -105,7 +105,7 @@ fn check_gido_setup() -> Result<(), String> {
 fn check_specs_status() -> Result<(), String> {
     println!("\n  {}", "📜 스펙(기도) 상태".yellow().bold());
 
-    let specs_dir = PathBuf::from(".specs");
+    let specs_dir = PathBuf::from(".gido/specs");
     if !specs_dir.exists() {
         println!("    {} 등록된 스펙 없음", "⚪".dimmed());
         println!("      → {} 로 새 스펙 생성", "gido spec new <name>".cyan());
@@ -198,9 +198,9 @@ fn check_workflow_status() -> Result<(), String> {
 
     // preferences.toml에서 워크플로우 설정 읽기
     let prefs_paths = [
-        PathBuf::from(".gido-dev/config/preferences.toml"),
         PathBuf::from(".gido/config/preferences.toml"),
-        PathBuf::from(".gido-dev/preferences.toml"),  // 레거시
+        PathBuf::from(".gido/config/preferences.toml"),
+        PathBuf::from(".gido/preferences.toml"),  // 레거시
         PathBuf::from(".gido/preferences.toml"),      // 레거시
     ];
 
@@ -251,10 +251,10 @@ fn check_workflow_status() -> Result<(), String> {
 
     // 서브모듈 상태 확인
     let submodule_paths = [
-        (".gido-dev/sub-modules/workflow/get-shit-done", "GSD"),
-        (".gido-dev/sub-modules/workflow/superpowers", "Superpowers"),
-        (".gido-dev/sub-modules/workflow/moai-adk", "MoAI"),
-        (".gido-dev/sub-modules/workflow/everything-claude-code", "ECC"),
+        (".gido/sub-modules/workflow/get-shit-done", "GSD"),
+        (".gido/sub-modules/workflow/superpowers", "Superpowers"),
+        (".gido/sub-modules/workflow/moai-adk", "MoAI"),
+        (".gido/sub-modules/workflow/everything-claude-code", "ECC"),
     ];
 
     let mut installed_count = 0;
@@ -275,7 +275,7 @@ fn check_workflow_status() -> Result<(), String> {
 fn suggest_next_steps() -> Result<(), String> {
     println!("\n  {}", "💡 다음 단계".yellow().bold());
 
-    let specs_dir = PathBuf::from(".specs");
+    let specs_dir = PathBuf::from(".gido/specs");
     let has_specs = specs_dir.exists() && fs::read_dir(&specs_dir)
         .map(|mut entries| entries.next().is_some())
         .unwrap_or(false);

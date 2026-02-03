@@ -7,7 +7,7 @@
 //! AI를 처음 사용하는 분들이 "이거 해도 되나?"라고 고민될 때
 //! 간단한 질문으로 답을 얻을 수 있도록 도와드립니다.
 
-use super::{pii_filter, deepfake};
+use super::pii_filter;
 use serde::{Deserialize, Serialize};
 
 /// 초보자용 통합 체크 결과

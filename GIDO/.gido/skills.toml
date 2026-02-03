@@ -1,0 +1,72 @@
+core_enabled = true
+
+[skills.agent_skills]
+path = ".gido/sub-modules/tools/agent-skills"
+enabled = true
+installed = false
+description = "A collection of skills for AI coding agents. Skills are packaged instructions an..."
+skill_type = "workflow"
+commands = []
+
+[skills.gido]
+path = "marketplace/plugins/gido"
+enabled = true
+installed = true
+install_location = "local"
+description = "gido 스킬"
+skill_type = "workflow"
+commands = [
+    "amen",
+    "auto",
+    "brainstorm",
+    "compliance",
+    "debug",
+    "fix",
+    "help",
+    "implement",
+    "index",
+    "init",
+    "plan",
+    "progress",
+    "reverse",
+    "review",
+    "spec-check",
+    "spec",
+    "start",
+    "tdd",
+    "validate",
+    "verify",
+]
+
+[skills.ecc]
+path = ".gido/sub-modules/workflow/everything-claude-code"
+enabled = false
+installed = false
+description = "Everything Claude Code"
+skill_type = "workflow"
+commands = [
+    "build-fix",
+    "checkpoint",
+    "code-review",
+    "e2e",
+    "eval",
+    "evolve",
+    "go-build",
+    "go-review",
+    "go-test",
+    "instinct-export",
+    "instinct-import",
+    "instinct-status",
+    "learn",
+    "orchestrate",
+    "plan",
+    "refactor-clean",
+    "setup-pm",
+    "skill-create",
+    "tdd",
+    "test-coverage",
+    "update-codemaps",
+    "update-docs",
+    "verify",
+]
+install_script = "npm"

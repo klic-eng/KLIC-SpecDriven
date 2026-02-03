@@ -1,4 +1,4 @@
-//! Plan - 21개 질문 기획 (Socrates 21 Questions)
+//! Plan - 티어 기반 구현 계획 (MVP/Core/Product/RFP)
 //!
 //! 비개발자/초보 개발자를 위한 단계별 요구사항 도출 시스템
 
@@ -17,7 +17,7 @@ pub enum PlanAction {
         #[arg(short, long)]
         name: Option<String>,
 
-        /// 출력 파일 (기본: .specs/{name}/planning.md)
+        /// 출력 파일 (기본: .gido/specs/{name}/planning.md)
         #[arg(short, long)]
         output: Option<String>,
 
@@ -35,11 +35,11 @@ pub enum PlanAction {
         /// 기획 이름 (없으면 전체)
         name: Option<String>,
     },
-    /// 21개 질문 목록 보기
+    /// 기획 질문 목록 보기
     Questions,
 }
 
-/// 21개 질문 카테고리
+/// 기획 질문 카테고리
 const QUESTION_CATEGORIES: &[(&str, &[&str])] = &[
     ("🎯 비전 & 목표", &[
         "이 프로젝트/기능의 핵심 목표는 무엇인가요?",
@@ -102,7 +102,7 @@ fn handle_start(
     non_interactive: bool,
 ) -> Result<(), String> {
     println!("\n{}", "═══════════════════════════════════════════════".cyan());
-    println!("{}", "       🎯 GIDO Plan - 21개 질문 기획".cyan().bold());
+    println!("{}", "       🎯 GIDO Plan - 티어 기반 구현 계획".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
     // 프로젝트 이름 결정
@@ -124,7 +124,7 @@ fn handle_start(
 
     // 출력 경로 결정
     let output_path = output.map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(".specs").join(&project_name));
+        .unwrap_or_else(|| PathBuf::from(".gido/specs").join(&project_name));
 
     fs::create_dir_all(&output_path)
         .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
@@ -158,7 +158,7 @@ fn handle_start(
 
     println!("\n  {} AI 지원 기획:", "🤖".cyan());
     println!("    Claude Code에서 /gido:plan {} 실행", project_name);
-    println!("    → AI가 대화형으로 21개 질문 진행 + 스펙 자동 생성");
+    println!("    → AI가 대화형으로 티어 기반 계획 수립 + 스펙 자동 생성");
 
     Ok(())
 }
@@ -168,7 +168,7 @@ fn handle_resume(name: &str) -> Result<(), String> {
     println!("{}", "       🔄 기획 세션 이어하기".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let planning_file = PathBuf::from(".specs").join(name).join("planning.md");
+    let planning_file = PathBuf::from(".gido/specs").join(name).join("planning.md");
 
     if !planning_file.exists() {
         return Err(format!("기획 파일이 없습니다: {}", planning_file.display()));
@@ -203,9 +203,9 @@ fn handle_status(name: Option<&str>) -> Result<(), String> {
     println!("{}", "       📊 기획 상태".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let specs_dir = PathBuf::from(".specs");
+    let specs_dir = PathBuf::from(".gido/specs");
     if !specs_dir.exists() {
-        return Err(".specs 디렉토리가 없습니다. 먼저 gido plan start를 실행하세요.".to_string());
+        return Err(".gido/specs 디렉토리가 없습니다. 먼저 gido plan start를 실행하세요.".to_string());
     }
 
     if let Some(n) = name {
@@ -251,7 +251,7 @@ fn handle_status(name: Option<&str>) -> Result<(), String> {
 
 fn handle_questions() -> Result<(), String> {
     println!("\n{}", "═══════════════════════════════════════════════".cyan());
-    println!("{}", "       📋 21개 질문 목록".cyan().bold());
+    println!("{}", "       📋 기획 질문 목록".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
     let mut q_num = 1;
@@ -284,7 +284,7 @@ created_at: {}
 
 # {} 기획 문서
 
-> 21개 질문에 답변하여 요구사항을 정의합니다.
+> 기획 질문에 답변하여 요구사항을 정의합니다.
 
 "#, name, chrono_lite_now(), name);
 
@@ -311,7 +311,7 @@ created_at: {}
 }
 
 fn run_interactive_session(_name: &str) -> Result<Vec<(String, String)>, String> {
-    println!("\n  {} 21개 질문에 답변해주세요.", "📝".cyan());
+    println!("\n  {} 기획 질문에 답변해주세요.", "📝".cyan());
     println!("  {} Enter를 두 번 누르면 다음 질문으로 넘어갑니다.", "→".dimmed());
     println!("  {} 'skip'을 입력하면 나중에 답변할 수 있습니다.\n", "→".dimmed());
 

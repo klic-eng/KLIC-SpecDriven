@@ -65,7 +65,7 @@ fn handle_show(name: &str, base: &str, color: bool) -> Result<(), String> {
     println!("{}", "       📝 스펙 변경 사항".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let spec_dir = PathBuf::from(".specs").join(name);
+    let spec_dir = PathBuf::from(".gido/specs").join(name);
     if !spec_dir.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", name));
     }
@@ -79,7 +79,7 @@ fn handle_show(name: &str, base: &str, color: bool) -> Result<(), String> {
     }
 
     // Git diff 실행
-    let spec_path = format!(".specs/{}", name);
+    let spec_path = format!(".gido/specs/{}", name);
     let color_arg = if color { "--color=always" } else { "--color=never" };
 
     let output = Command::new("git")
@@ -123,9 +123,9 @@ fn handle_all(base: &str, summary: bool) -> Result<(), String> {
     println!("{}", "       📝 전체 스펙 변경 사항".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let spec_dir = PathBuf::from(".specs");
+    let spec_dir = PathBuf::from(".gido/specs");
     if !spec_dir.exists() {
-        return Err(".specs 디렉토리가 존재하지 않습니다.".to_string());
+        return Err(".gido/specs 디렉토리가 존재하지 않습니다.".to_string());
     }
 
     if !is_git_repo() {
@@ -135,7 +135,7 @@ fn handle_all(base: &str, summary: bool) -> Result<(), String> {
     println!("\n  {} 비교 대상: {}", "🔀".cyan(), base);
 
     // 전체 스펙 디렉토리 diff
-    let stats = get_diff_stats(".specs", base)?;
+    let stats = get_diff_stats(".gido/specs", base)?;
 
     if stats.files_changed == 0 {
         println!("\n  {} {} 이후 변경 사항 없음", "✅".green(), base);
@@ -161,7 +161,7 @@ fn handle_all(base: &str, summary: bool) -> Result<(), String> {
     if !summary {
         // 파일별 상세 변경 목록
         let output = Command::new("git")
-            .args(["diff", "--stat", base, "--", ".specs"])
+            .args(["diff", "--stat", base, "--", ".gido/specs"])
             .output()
             .map_err(|e| format!("Git 실행 실패: {}", e))?;
 
@@ -197,10 +197,10 @@ fn handle_history(name: Option<&str>, limit: usize) -> Result<(), String> {
 
     let path = if let Some(n) = name {
         println!("\n  {} 스펙: {}", "📜".cyan(), n.bold());
-        format!(".specs/{}", n)
+        format!(".gido/specs/{}", n)
     } else {
         println!("\n  {} 전체 스펙", "📜".cyan());
-        ".specs".to_string()
+        ".gido/specs".to_string()
     };
 
     // Git log 실행
@@ -319,7 +319,7 @@ fn get_diff_stats(path: &str, base: &str) -> Result<DiffStats, String> {
 /// 변경된 스펙 목록 가져오기
 fn get_changed_specs(base: &str) -> Result<Vec<String>, String> {
     let output = Command::new("git")
-        .args(["diff", "--name-only", base, "--", ".specs"])
+        .args(["diff", "--name-only", base, "--", ".gido/specs"])
         .output()
         .map_err(|e| format!("Git 실행 실패: {}", e))?;
 
@@ -327,9 +327,9 @@ fn get_changed_specs(base: &str) -> Result<Vec<String>, String> {
 
     let mut specs: std::collections::HashSet<String> = std::collections::HashSet::new();
     for line in file_list.lines() {
-        // .specs/spec-name/file.md → spec-name 추출
+        // .gido/specs/spec-name/file.md → spec-name 추출
         let parts: Vec<&str> = line.split('/').collect();
-        if parts.len() >= 2 && parts[0] == ".specs" {
+        if parts.len() >= 2 && parts[0] == ".gido/specs" {
             specs.insert(parts[1].to_string());
         }
     }
@@ -339,7 +339,7 @@ fn get_changed_specs(base: &str) -> Result<Vec<String>, String> {
 
 /// 요구사항 변경 분석
 fn analyze_requirement_changes(name: &str, base: &str) -> Result<(), String> {
-    let req_path = format!(".specs/{}/requirements.md", name);
+    let req_path = format!(".gido/specs/{}/requirements.md", name);
 
     // 현재 버전 요구사항 ID
     let current_reqs = extract_req_ids(&req_path);

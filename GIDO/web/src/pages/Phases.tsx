@@ -75,15 +75,15 @@ export function Phases() {
             />
           </div>
           <div className="mt-2 flex justify-between text-sm text-gray-500 dark:text-gray-400">
-            <span>Phase {data.current_phase} 진행 중</span>
-            <span>{completedPhases} / {data.phases.length} 완료</span>
+            <span>{data.phases.length > 0 ? `${data.phases[data.current_phase - 1]?.name_ko || '스펙'} 진행 중` : '진행 중인 스펙 없음'}</span>
+            <span>{completedPhases} / {data.phases.length} 스펙 완료</span>
           </div>
         </div>
 
-        {/* Phase 타임라인 */}
+        {/* 스펙별 진행상황 */}
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-6">
-            9단계 개발 파이프라인
+            스펙별 진행상황 ({data.phases.length}개 스펙)
           </h3>
 
           <div className="space-y-4">
@@ -113,12 +113,12 @@ export function Phases() {
                   <div className="flex items-center justify-between mb-2">
                     <div>
                       <span className="text-sm text-gray-500 dark:text-gray-400">
-                        Phase {phase.number}
+                        #{phase.number}
                       </span>
                       <h4 className="font-semibold text-gray-900 dark:text-gray-100">
                         {phase.name_ko}
                       </h4>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">
+                      <p className="text-sm text-gray-500 dark:text-gray-400 font-mono">
                         {phase.name}
                       </p>
                     </div>

@@ -187,7 +187,7 @@ pub fn check_self_assessment(content: &str, content_type: ContentType) -> SelfAs
 }
 
 /// 고영향 AI 판단 확인
-fn check_high_impact_determination(content: &str, content_type: ContentType) -> ChecklistItem {
+fn check_high_impact_determination(content: &str, _content_type: ContentType) -> ChecklistItem {
     // 고위험 키워드 포함 여부로 판단
     let high_risk_keywords = [
         "medical", "healthcare", "finance", "autonomous", "weapon",

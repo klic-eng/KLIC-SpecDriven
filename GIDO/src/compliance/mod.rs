@@ -1,13 +1,17 @@
 //! AI 기본법 준수 모듈
 //!
-//! 한국 AI 기본법(2026) 및 과학기술정보통신부 가이드라인 준수를 위한 모듈
+//! GIDO Constitution v3.0 및 한국 AI 기본법(2026) 준수를 위한 모듈
 //!
 //! 주요 기능:
+//! - 헌법 검증 (Constitution Checking) - 제9장, 제10장
 //! - 고영향 AI 위험도 평가 (Risk Assessment)
 //! - 데이터 편향성 필터링 (Bias Filtering)
 //! - 콘텐츠 워터마크 삽입 (Watermarking)
 //! - 자율점검표 검증 (Self-Assessment)
+//!
+//! 참고: Claude 헌법은 모델에 내장되어 자동 적용됩니다 (2026-01-22 Anthropic 발표)
 
+pub mod constitution;
 pub mod risk_assessment;
 pub mod bias_filter;
 pub mod watermark;
@@ -16,13 +20,7 @@ pub mod pii_filter;
 pub mod deepfake;
 pub mod beginner;
 
-pub use risk_assessment::*;
-pub use bias_filter::*;
-pub use watermark::*;
 pub use self_assessment::*;
-pub use pii_filter::*;
-pub use deepfake::*;
-pub use beginner::*;
 
 use serde::{Deserialize, Serialize};
 

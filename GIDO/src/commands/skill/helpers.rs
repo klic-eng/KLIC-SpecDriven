@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 /// 코어 명령어 정의 (내장)
 pub const CORE_COMMANDS: &[(&str, &str)] = &[
     ("spec", "EARS+RFC2119 스펙 생성/검증"),
-    ("plan", "21-Question 플래닝"),
+    ("plan", "티어 기반 구현 계획"),
     ("amen", "스펙 기반 코드 생성 (TDD)"),
     ("gap", "설계-구현 갭 분석"),
     ("reverse", "레거시 코드 역공학"),

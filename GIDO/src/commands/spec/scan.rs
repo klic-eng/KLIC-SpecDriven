@@ -38,7 +38,7 @@ pub fn scan_project_for_classification(scan_path: &str) -> ScanResult {
         "node_modules", ".git", "dist", "build", ".next",
         "__pycache__", ".venv", "venv", "coverage",
         ".pytest_cache", "target", ".cargo", "vendor",
-        ".specs", ".gido", ".claude",
+        ".gido/specs", ".gido", ".claude",
     ];
 
     if path.exists() && path.is_dir() {

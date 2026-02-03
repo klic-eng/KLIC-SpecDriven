@@ -13,7 +13,7 @@ pub fn handle_status(spec_name: &str) -> Result<(), String> {
     println!("{}", format!("       📊 Amen 상태: {}", spec_name).cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let spec_dir = PathBuf::from(".specs").join(spec_name);
+    let spec_dir = PathBuf::from(".gido/specs").join(spec_name);
     if !spec_dir.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", spec_name));
     }
@@ -57,7 +57,7 @@ pub fn handle_list(spec_name: Option<&str>) -> Result<(), String> {
     println!("{}", "       📁 생성된 코드 목록".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let specs_dir = PathBuf::from(".specs");
+    let specs_dir = PathBuf::from(".gido/specs");
     if !specs_dir.exists() {
         println!("\n  {} 스펙이 없습니다.", "⚠".yellow());
         return Ok(());

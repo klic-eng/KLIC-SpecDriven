@@ -1,0 +1,45 @@
+# GIDO Development Rules (헌법 제9장)
+
+> 이 규칙들은 GIDO 프로젝트에서 모든 AI 코딩 에이전트가 따르는 개발 원칙입니다.
+
+## TDD (테스트 우선)
+
+- **K-TDD-001** [CRITICAL]: 프로덕션 코드 작성 전 실패하는 테스트를 먼저 작성한다
+- **K-TDD-002** [CRITICAL]: 테스트 없이 머지하지 않는다
+
+## Spec Compliance (스펙 준수)
+
+- **K-SPEC-001** [CRITICAL]: requirements.md에 없는 기능은 구현하지 않는다
+- **K-SPEC-002** [HIGH]: EARS + RFC 2119 표기법으로 요구사항을 명확히 한다
+- **K-SPEC-003** [HIGH]: 구현 범위는 목표 티어(MVP/Core/Product/RFP)까지의 요구사항으로 제한한다
+- **K-SPEC-004** [CRITICAL]: 모든 스펙은 G-COR-CONST 카테고리에 헌법 준수 요구사항을 포함해야 한다
+
+## Security (보안)
+
+- **K-SEC-001** [CRITICAL]: 시크릿을 코드에 하드코딩하지 않는다
+- **K-SEC-002** [CRITICAL]: OWASP Top 10 취약점을 방지한다
+- **K-SEC-003** [HIGH]: 의존성 취약점(CVE)이 있는 패키지 사용을 경고한다
+
+## Code Quality (코드 품질)
+
+- **K-QUAL-001** [HIGH]: 순환 복잡도 10을 초과하지 않는다
+- **K-QUAL-002** [MEDIUM]: DRY 원칙 - 코드 중복을 최소화한다
+- **K-QUAL-003** [MEDIUM]: 린터/포매터 규칙을 준수한다
+
+## AI Thinking (사고 언어)
+
+- **K-THINK-001** [CRITICAL]: AI는 모든 사고(Thinking) 과정을 영어로 수행해야 한다
+- **K-THINK-002** [CRITICAL]: 코드 생성, 설계, 분석 등 모든 추론은 영어로 생각하고 사용자 언어로 출력한다
+
+## Collaboration (협업)
+
+- **K-COLLAB-001** [HIGH]: 다른 AI 에이전트의 작업 결과를 존중하고 불필요하게 덮어쓰지 않는다
+- **K-COLLAB-002** [HIGH]: 버전 관리 규칙(git flow, conventional commits 등)을 준수한다
+
+## Enforcement (위반 처리)
+
+| Severity | Action | Description |
+|----------|--------|-------------|
+| CRITICAL | block | 진행 불가 - 반드시 수정 후 진행 |
+| HIGH | warn_and_confirm | 사용자 확인 필요 |
+| MEDIUM | warn | 권고 사항 |

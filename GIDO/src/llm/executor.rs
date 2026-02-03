@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 
-use super::{LlmClient, LlmError};
+use super::LlmClient;
 use super::command_loader::{CommandLoader, CommandDefinition};
 use super::context_builder::{ContextBuilder, SpecContext};
 

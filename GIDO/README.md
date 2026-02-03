@@ -1,13 +1,5 @@
 # GIDO CLI
 
-<p align="center">
-  <img src="docs/compliance.png" alt="GIDO - Korean AI Basic Law Compliance" width="800">
-</p>
-
-<p align="center">
-  <b>한국 AI 기본법 준수 검사 도구 내장 (2026-01-22 시행)</b>
-</p>
-
 ```
                                         ╔█╗
    ██████╗  ██╗ ██████╗   ██████╗      ╔█ █╗
@@ -21,191 +13,178 @@
 ```
 
 EARS + RFC 2119 표기법을 사용한 명세 기반 개발 도구입니다.
+**한국 AI 기본법 (2026-01-22 시행) 준수 검사 내장**
 
 ## 주요 기능
 
 - **스펙 기반 개발**: EARS + RFC 2119 표기법으로 요구사항 정의
-- **21가지 질문**: 비개발자도 쉽게 요구사항을 정의
-- **TDD 워크플로우**: 테스트 주도 개발 지원
-- **한국 AI 기본법 준수**: 2026-01-22 시행 법률 준수 검사 내장
-
-## 한국 AI 기본법 준수 (2026-01-22 시행)
-
-GIDO는 한국 AI 기본법 준수를 위한 검사 도구를 내장하고 있습니다.
-
-```bash
-# 전체 준법성 검사
-gido compliance check input.txt
-
-# 개인정보(PII) 검사
-gido compliance pii input.txt
-
-# 딥페이크 위험도 평가
-gido compliance deepfake
-
-# 초보자용 안전 체크 (5가지 질문)
-gido compliance beginner
-
-# 직장인 체크리스트
-gido compliance office
-
-# 크리에이터 체크리스트
-gido compliance creator
-```
-
-### 초보자용 빠른 체크 (5가지 질문)
-
-1. **개인정보가 포함되어 있나요?** → 주민번호, 계좌번호, 비밀번호 = 절대 NO
-2. **다른 사람의 얼굴/목소리를 사용하나요?** → 동의 필수
-3. **그 사람의 동의를 받았나요?** → 미동의 시 법적 처벌 가능
-4. **AI로 만들었다고 표시할 건가요?** → 표시 권장
-5. **회사 업무용인가요?** → 회사 정책 확인 필수
+- **21가지 질문**: 비개발자도 쉽게 요구사항 도출
+- **TDD 워크플로우**: 테스트 주도 개발 강제
+- **Gap 분석**: 스펙 ↔ 코드 동기화율 자동 계산
+- **자동 수정**: LLM 기반 스펙 자동 수정 (목표 매치율까지 반복)
+- **웹 대시보드**: 스펙 시각화, 검증, Gap 분석 통합 UI
+- **다중 언어 분석**: Python, TypeScript, JavaScript, Go, Java, Rust
 
 ## 설치
 
-### 빌드
+```bash
+# 빌드
+cargo build --release
+
+# PATH에 추가 (선택)
+sudo cp ./target/release/gido /usr/local/bin/   # Linux/macOS
+```
+
+### 웹 대시보드 빌드
+
+웹 대시보드는 `include_dir!` 매크로로 바이너리에 컴파일 타임 임베드됩니다.
 
 ```bash
+cd web && npm install && npm run build && cd ..
 cargo build --release
 ```
 
-### 바이너리 설치
+## 핵심 명령어
+
+### 스펙 관리
 
 ```bash
-./target/release/gido
+gido spec new user-auth              # 새 스펙 생성
+gido spec new user-auth --questions  # 21가지 질문 모드
+gido spec new user-auth --chobo      # 비개발자용 PDCA 스펙
+gido spec validate                   # 모든 스펙 검증
+gido spec validate --strict          # 엄격 모드
+gido spec list                       # 스펙 목록
 ```
 
-### PATH에 추가 (선택)
+### Gap 분석 및 자동 수정
 
 ```bash
-# Linux/macOS
-sudo cp ./target/release/gido /usr/local/bin/
-
-# Windows
-copy .\target\release\gido.exe C:\Windows\System32\
+gido gap analyze user-auth           # Gap 분석
+gido autofix status                  # 현재 매치율 확인
+gido autofix fix --until 90          # 90%까지 자동 수정
+gido autofix fix --evaluator ears    # EARS 형식만 검증
 ```
 
-## 사용법
-
-### 프로젝트 초기화
+### 웹 대시보드
 
 ```bash
-# 새 디렉토리에 프로젝트 생성
-gido init my-project
-
-# 현재 디렉토리에 초기화
-gido init .
-
-# 특정 워크플로우로 초기화
-gido init my-project --workflow gsd
+gido                                 # 웹 대시보드 시작 (기본)
+gido web start                       # 포트 5555로 시작
+gido web start --port 3000           # 포트 지정
 ```
 
-### 워크플로우 종류
-
-| 워크플로우 | 설명 |
-|-----------|------|
-| `spec` (기본) | EARS + RFC 2119 명세 기반 개발 |
-| `gsd` | Get Shit Done - 빠른 반복 개발 |
-| `moai` | MoAI 멀티 에이전트 자동화 |
-| `sp` | Superpowers 스킬 기반 TDD |
-
-### 도구 관리
+### AI 기본법 준수 검사
 
 ```bash
-# 설치된 도구 목록
-gido tool list
-
-# 도구 설치
-gido tool install agent-browser
-
-# 도구 제거
-gido tool remove agent-browser
+gido compliance check input.txt      # 전체 준법성 검사
+gido compliance pii input.txt        # 개인정보(PII) 검사
+gido compliance deepfake             # 딥페이크 위험도 평가
+gido compliance beginner             # 초보자용 5가지 질문
 ```
 
-### 브라우저 자동화
+### 코드 분석
 
 ```bash
-# 브라우저 세션 시작
-gido browser start
-
-# 상태 확인
-gido browser status
-
-# 세션 종료
-gido browser stop
+gido reverse scan                    # 코드→스펙 자동 추출
+gido reverse scan src/ -v            # 상세 출력
+gido impact spec user-auth           # 스펙 변경 영향 분석
+gido impact file src/auth.rs         # 파일 변경 영향 분석
 ```
 
-### 서브모듈 업데이트
+## 스펙 형식
 
-```bash
-# 모든 워크플로우 업데이트
-gido update all
+스펙은 `.gido/specs/{name}/` 디렉토리에 저장됩니다:
 
-# 특정 워크플로우만 업데이트
-gido update gsd
-gido update moai
+```
+.gido/specs/{feature-name}/
+├── requirements.md    # EARS + RFC 2119 요구사항
+├── design.md          # 설계 문서
+└── tasks.md           # 구현 태스크
 ```
 
-### 변경사항 조회
+### 요구사항 형식
 
-```bash
-# 전체 변경사항
-gido changelog show
+```markdown
+---
+spec_id: "feature-name"
+version: "1.0.0"
+tier: "mvp|core|product|rfp"
+status: "draft|review|approved|implemented"
+---
 
-# 최신 버전만
-gido changelog latest
+✅ **[G-SFR-AUTH-001]** MVP
+WHEN 사용자가 유효한 자격증명을 제출하면, 시스템은 JWT 토큰을 **MUST** 발급한다
 ```
+
+**티어 진행**: ✅ MVP → 🔵 Core → 🟡 Product → 🔴 RFP
+
+**카테고리**: G-SFR(기능), G-DAR(데이터), G-SER(보안), G-PER(성능), G-TER(테스트)
+
+## 웹 대시보드 기능
+
+| 페이지 | 설명 |
+|--------|------|
+| 대시보드 | 프로젝트 전체 현황, 진행률 |
+| 스펙 목록 | 모든 스펙 카드 뷰, 필터링 |
+| 스펙 상세 | 요구사항/설계/작업 탭, PDF 내보내기 |
+| Gap 분석 | 스펙 ↔ 코드 동기화 분석 |
+| 품질 분석 | TRUST 5 품질 메트릭 |
+| AI 준법성 | 한국 AI 기본법 준수 검사 |
 
 ## 프로젝트 구조
 
 ```
 GIDO/
-├── Cargo.toml              # Rust 패키지 설정
-├── Cargo.lock              # 의존성 잠금
 ├── src/
-│   ├── main.rs             # CLI 엔트리포인트
-│   ├── utils.rs            # 공통 유틸리티
-│   ├── commands/           # CLI 명령어 처리
-│   │   ├── mod.rs
-│   │   ├── init.rs         # gido init
-│   │   ├── browser.rs      # gido browser
-│   │   ├── tools.rs        # gido tool
-│   │   ├── update.rs       # gido update, changelog
-│   │   └── compliance.rs   # gido compliance (AI 기본법)
-│   ├── compliance/         # AI 기본법 준수 모듈
-│   │   ├── mod.rs          # 준법성 검사기
-│   │   ├── pii_filter.rs   # 개인정보 필터링
-│   │   ├── deepfake.rs     # 딥페이크 위험 평가
-│   │   ├── beginner.rs     # 초보자용 체크리스트
-│   │   ├── watermark.rs    # AI 콘텐츠 워터마크
-│   │   └── bias_filter.rs  # 편향성 필터링
-│   └── installers/         # 설치 모듈
-│       ├── mod.rs
-│       ├── workflow.rs     # 워크플로우 설치
-│       └── tools.rs        # 외부 도구 설치
-├── docs/
-│   └── compliance.png      # AI 기본법 준수 다이어그램
-└── target/
-    └── release/
-        └── gido            # 빌드된 바이너리
+│   ├── main.rs              # CLI 엔트리포인트 (clap derive)
+│   ├── commands/            # 30+ 서브커맨드 핸들러
+│   │   ├── spec/            # 스펙 CRUD
+│   │   ├── web/             # Axum 웹서버 + REST API
+│   │   ├── compliance/      # AI 기본법 준수
+│   │   ├── amen/            # 스펙→코드 생성
+│   │   └── reverse/         # 코드→스펙 추출
+│   ├── analyzers/           # 코드 분석기
+│   │   ├── treesitter.rs    # Python, TS, JS, Go, Java
+│   │   ├── rust_analyzer.rs # Rust (syn 기반)
+│   │   └── binary.rs        # ELF/PE/Mach-O (goblin)
+│   ├── compliance/          # PII, 딥페이크, 편향성 필터
+│   ├── auto_fix/            # LLM 기반 자동 수정
+│   └── llm/                 # Claude/OpenAI/Gemini API
+├── web/                     # React 19 + Vite 7 + Tailwind 4
+│   ├── src/pages/           # 페이지 컴포넌트
+│   ├── src/components/      # 공통 컴포넌트
+│   └── dist/                # 빌드 출력 (Rust에 임베드)
+└── .gido/
+    ├── specs/               # 스펙 파일
+    ├── config/              # constitution.toml
+    └── data/                # 파싱된 JSON
 ```
 
-## 의존성
+## 기술 스택
 
-| 크레이트 | 버전 | 용도 |
-|---------|------|------|
-| clap | 4.5 | CLI 파서 |
-| serde | 1.0 | 직렬화 |
-| serde_json | 1.0 | JSON 처리 |
-| toon-rs | 2.1.0 | 토큰 최적화 압축 |
-| fs_extra | 1.3 | 파일 시스템 유틸 |
-| colored | 2.1 | 터미널 색상 |
-| chrono | 0.4 | 날짜/시간 |
+### Rust (CLI)
+
+| 크레이트 | 용도 |
+|---------|------|
+| clap 4.5 | CLI 파서 |
+| axum 0.8 | 웹 서버 |
+| tokio | 비동기 런타임 |
+| tree-sitter | 다중 언어 파싱 |
+| syn | Rust AST 분석 |
+| goblin | 바이너리 분석 |
+| reqwest | LLM API 호출 |
+
+### Web (프론트엔드)
+
+| 패키지 | 용도 |
+|--------|------|
+| React 19 | UI 프레임워크 |
+| Vite 7 | 빌드 도구 |
+| Tailwind 4 | 스타일링 |
+| React Query | 서버 상태 관리 |
+| Mermaid | 다이어그램 |
 
 ## 라이선스
 
-KLIC Engineering
-
-## 관련 링크
-
-- [KLIC-SpecDriven](https://github.com/klic-sdd/gido) - 메인 프로젝트
+MIT License - KLIC Engineering

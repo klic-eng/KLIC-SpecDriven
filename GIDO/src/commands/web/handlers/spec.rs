@@ -89,8 +89,17 @@ pub async fn specs_list_handler() -> Json<SpecListResponse> {
 }
 
 pub async fn spec_detail_handler(Path(id): Path<String>) -> Result<Json<SpecDetail>, StatusCode> {
+    get_spec_detail(&id).await
+}
+
+pub async fn spec_detail_with_phase_handler(Path((id, phase)): Path<(String, String)>) -> Result<Json<SpecDetail>, StatusCode> {
+    let full_id = format!("{}/{}", id, phase);
+    get_spec_detail(&full_id).await
+}
+
+async fn get_spec_detail(id: &str) -> Result<Json<SpecDetail>, StatusCode> {
     let specs_dir = find_specs_dir().ok_or(StatusCode::NOT_FOUND)?;
-    let spec_dir = specs_dir.join(&id);
+    let spec_dir = specs_dir.join(id);
 
     if !spec_dir.exists() {
         return Err(StatusCode::NOT_FOUND);
@@ -133,28 +142,48 @@ pub async fn spec_detail_handler(Path(id): Path<String>) -> Result<Json<SpecDeta
     let analysis = analyzer.analyze();
 
     let trust5 = Trust5Scores {
+        traceability: analysis.traceability,
         tested: analysis.tested,
+        rapid: analysis.rapid,
         readable: analysis.readable,
+        user_centric: analysis.user_centric,
         unified: analysis.unified,
+        standard: analysis.standard,
         secured: analysis.secured,
+        test_driven: analysis.test_driven,
         trackable: analysis.trackable,
         details: Trust5ScoreDetails {
+            has_rtm: analysis.details.has_rtm,
+            rtm_entries: analysis.details.rtm_entries,
+            requirement_to_design_link: analysis.details.requirement_to_design_link,
+            requirement_to_task_link: analysis.details.requirement_to_task_link,
             has_acceptance: analysis.details.has_acceptance,
             acceptance_criteria_count: analysis.details.acceptance_criteria_count,
             has_test_checklist: analysis.details.has_test_checklist,
             test_checklist_count: analysis.details.test_checklist_count,
+            has_sprint_plan: analysis.details.has_sprint_plan,
+            sprint_count: analysis.details.sprint_count,
+            has_risk_management: analysis.details.has_risk_management,
             ears_format_count: analysis.details.ears_format_count,
             total_requirements: analysis.details.total_requirements,
             ears_compliance_rate: analysis.details.ears_compliance_rate,
             has_proper_sections: analysis.details.has_proper_sections,
             has_glossary: analysis.details.has_glossary,
+            has_user_stories: analysis.details.has_user_stories,
+            user_story_count: analysis.details.user_story_count,
+            has_feedback_section: analysis.details.has_feedback_section,
             has_frontmatter: analysis.details.has_frontmatter,
             has_requirements_md: analysis.details.has_requirements_md,
             has_design_md: analysis.details.has_design_md,
             has_tasks_md: analysis.details.has_tasks_md,
             template_compliance_rate: analysis.details.template_compliance_rate,
+            has_egovframe: analysis.details.has_egovframe,
+            follows_nia_standards: analysis.details.follows_nia_standards,
+            has_compliance_checklist: analysis.details.has_compliance_checklist,
             security_requirements_count: analysis.details.security_requirements_count,
             has_security_section: analysis.details.has_security_section,
+            has_tdd_section: analysis.details.has_tdd_section,
+            tdd_mention_count: analysis.details.tdd_mention_count,
             requirement_ids_count: analysis.details.requirement_ids_count,
             has_status_tracking: analysis.details.has_status_tracking,
             tasks_with_status: analysis.details.tasks_with_status,
@@ -163,7 +192,7 @@ pub async fn spec_detail_handler(Path(id): Path<String>) -> Result<Json<SpecDeta
     };
 
     Ok(Json(SpecDetail {
-        id: id.clone(),
+        id: id.to_string(),
         title,
         title_en: None,
         metadata: SpecMetadata {
@@ -360,11 +389,39 @@ pub async fn update_spec_handler(
 pub async fn delete_spec_handler(
     Path(id): Path<String>,
 ) -> Result<Json<SpecMutationResponse>, StatusCode> {
+    // 안전 검증: 빈 ID 거부
+    if id.is_empty() {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    // 안전 검증: 경로 탈출 시도 거부
+    if id.contains("..") || id.starts_with('/') || id.starts_with('\\') {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
     let specs_dir = find_specs_dir().ok_or(StatusCode::NOT_FOUND)?;
     let spec_dir = specs_dir.join(&id);
 
+    // 안전 검증: 정규화된 경로가 specs_dir 내에 있는지 확인
+    let canonical_specs = specs_dir.canonicalize().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let canonical_spec = spec_dir.canonicalize().map_err(|_| StatusCode::NOT_FOUND)?;
+
+    if !canonical_spec.starts_with(&canonical_specs) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    // specs_dir 자체를 삭제하려는 시도 방지
+    if canonical_spec == canonical_specs {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
     if !spec_dir.exists() {
         return Err(StatusCode::NOT_FOUND);
+    }
+
+    // requirements.md가 있는 실제 스펙 디렉토리인지 확인
+    if !spec_dir.join("requirements.md").exists() {
+        return Err(StatusCode::BAD_REQUEST);
     }
 
     // 디렉토리와 모든 파일 삭제

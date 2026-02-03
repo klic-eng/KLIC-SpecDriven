@@ -1,5 +1,5 @@
 //! Git 서브모듈 설치 모듈
-//! gido init 시 .gido-dev에 서브모듈 설치
+//! gido init 시 .gido에 서브모듈 설치
 
 use colored::Colorize;
 use std::fs;
@@ -124,9 +124,9 @@ pub const SUBMODULES: &[SubmoduleInfo] = &[
     },
 ];
 
-/// .gido-dev 디렉토리 구조 생성 (프로젝트 로컬)
+/// .gido 디렉토리 구조 생성 (프로젝트 로컬)
 pub fn create_gido_dev_structure(target_dir: &Path) -> Result<(), Box<dyn std::error::Error>> {
-    let gido_dev = target_dir.join(".gido-dev");
+    let gido_dev = target_dir.join(".gido");
     create_gido_dev_structure_at(&gido_dev)
 }
 
@@ -135,18 +135,15 @@ pub fn create_gido_dev_structure_at(gido_dev: &Path) -> Result<(), Box<dyn std::
 
     // 디렉토리 구조 생성
     let dirs = [
-        "sub-modules/workflow",
-        "sub-modules/tools",
-        "sub-modules/integrations",
-        "sub-modules/templates",
-        "main-modules/gido/commands",
-        "main-modules/gido/skills",
-        "main-modules/gido/schemas",
-        "main-modules/gido/templates",
-        "guidelines",
+        "plugins/gido/commands",
+        "plugins/gido/skills",
+        "plugins/gido/agents",
+        "plugins/gido/templates",
+        "plugins/gido/rules",
+        "plugins/gido/hooks",
+        "specs",
         "config",
-        "changelogs/workflow",
-        "changelogs/tools",
+        "data",
     ];
 
     for dir in dirs {
@@ -156,7 +153,7 @@ pub fn create_gido_dev_structure_at(gido_dev: &Path) -> Result<(), Box<dyn std::
         }
     }
 
-    println!("  {} .gido-dev 디렉토리 구조 생성", "✓".green());
+    println!("  {} .gido 디렉토리 구조 생성", "✓".green());
     Ok(())
 }
 
@@ -166,7 +163,7 @@ pub fn install_submodule(
     info: &SubmoduleInfo,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let submodule_path = format!(
-        ".gido-dev/sub-modules/{}/{}",
+        ".gido/sub-modules/{}/{}",
         info.category, info.name
     );
     let full_path = target_dir.join(&submodule_path);
@@ -217,7 +214,7 @@ fn clone_fallback(
     info: &SubmoduleInfo,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let submodule_path = target_dir
-        .join(".gido-dev/sub-modules")
+        .join(".gido/sub-modules")
         .join(info.category)
         .join(info.name);
 
@@ -407,7 +404,7 @@ pub fn update_submodule(
     name: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let submodule_path = target_dir
-        .join(".gido-dev/sub-modules")
+        .join(".gido/sub-modules")
         .join(category)
         .join(name);
 

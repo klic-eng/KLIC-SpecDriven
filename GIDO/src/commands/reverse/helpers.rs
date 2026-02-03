@@ -153,3 +153,21 @@ pub fn handle_languages() -> Result<(), String> {
 
     Ok(())
 }
+
+/// AST-based code analysis legitimacy notice
+/// Displayed before any reverse engineering operation
+pub fn print_ast_analysis_notice() {
+    println!("\n  {}", "📋 AST-Based Code Analysis Notice".bright_blue().bold());
+    println!("  {}", "─".repeat(50));
+    println!("  This tool is intended for the following purposes only:");
+    println!();
+    println!("  {} Analyzing your own code (refactoring/structure analysis)", "✅".green());
+    println!("  {} Learning open-source libraries (license compliant)", "✅".green());
+    println!("  {} Developing static analysis tools (compilers/linters)", "✅".green());
+    println!("  {} Extracting requirements for spec-driven development", "✅".green());
+    println!();
+    println!("  {} Unauthorized analysis/copying of copyrighted code", "❌".red());
+    println!("  {} Reusing code in violation of licenses", "❌".red());
+    println!("  {} Analyzing for malicious exploitation purposes", "❌".red());
+    println!("  {}", "─".repeat(50));
+}

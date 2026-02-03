@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use crate::analyzers::{BinaryAnalyzer, GraphGenerator, PdfConverter, ReportGenerator, RizinAnalyzer};
 use crate::reverse::SpecGenerator;
 
-use super::helpers::{save_spec_metadata, truncate_str};
+use super::helpers::{print_ast_analysis_notice, save_spec_metadata, truncate_str};
 use super::advanced::{handle_cfg_generation, handle_disassembly, handle_xrefs, handle_hexdump};
 
 /// 바이너리 분석 핸들러
@@ -34,6 +34,9 @@ pub fn handle_binary(
     println!("\n{}", "═══════════════════════════════════════════════".cyan());
     println!("{}", "       🔬 Binary Analysis (ELF/PE/Mach-O)".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
+
+    // AST analysis legitimacy notice
+    print_ast_analysis_notice();
 
     let path = Path::new(file_path);
     if !path.exists() {
@@ -267,7 +270,7 @@ pub fn handle_binary(
         println!("\n  {}", "스펙 생성 중...".yellow());
 
         let output_path = output_dir.map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from(".specs").join("legacy"));
+            .unwrap_or_else(|| PathBuf::from(".gido/specs").join("legacy"));
         let spec_dir = output_path.join(name);
         fs::create_dir_all(&spec_dir)
             .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;

@@ -460,9 +460,9 @@ pub fn find_gido_source() -> Result<PathBuf, Box<dyn std::error::Error>> {
     // 2. 실행 파일 위치 기준
     if let Ok(exe_path) = env::current_exe() {
         if let Some(parent) = exe_path.parent() {
-            // 개발 환경: target/debug -> 프로젝트/.gido-dev
+            // 개발 환경: target/debug -> 프로젝트/.gido
             if let Some(project_root) = parent.parent().and_then(|p| p.parent()) {
-                let dev_path = project_root.join(".gido-dev");
+                let dev_path = project_root.join(".gido");
                 if has_ecc_structure(&dev_path) {
                     return Ok(dev_path);
                 }
@@ -483,8 +483,8 @@ pub fn find_gido_source() -> Result<PathBuf, Box<dyn std::error::Error>> {
     // 4. 현재 디렉토리 상위에서 찾기
     let mut current = env::current_dir()?;
     for _ in 0..5 {
-        // .gido-dev (개발 환경)
-        let dev_path = current.join(".gido-dev");
+        // .gido (개발 환경)
+        let dev_path = current.join(".gido");
         if has_ecc_structure(&dev_path) {
             return Ok(dev_path);
         }
@@ -636,47 +636,52 @@ fn print_gido_home_setup(gido_home: &Path) {
 }
 
 /// GIDO 내장 코어 모듈 소스 디렉토리 찾기
-/// 우선순위: 실행파일 옆 > GIDO 프로젝트 내 > ~/.gido > .gido-dev
+/// 우선순위: 실행파일 옆 > GIDO 프로젝트 내 > ~/.gido > .gido
 pub fn find_gido_core_source() -> Result<PathBuf, Box<dyn std::error::Error>> {
     // 1. 실행 파일 위치 기준
     if let Ok(exe_path) = env::current_exe() {
         if let Some(parent) = exe_path.parent() {
-            // 배포 환경: 실행파일 옆 main-modules/gido
-            let gido_path = parent.join("main-modules").join("gido");
+            // 배포 환경: 실행파일 옆 plugins/gido
+            let gido_path = parent.join("plugins").join("gido");
             if gido_path.join("commands").exists() {
                 return Ok(gido_path);
             }
 
-            // 개발 환경: GIDO/target/debug -> GIDO/main-modules/gido
-            // parent = target/debug, parent.parent = target, parent.parent.parent = GIDO
+            // 개발 환경: GIDO/target/release -> GIDO/marketplace/plugins/gido
             if let Some(gido_project) = parent.parent().and_then(|p| p.parent()) {
-                let dev_path = gido_project.join("main-modules").join("gido");
-                if dev_path.join("commands").exists() {
-                    return Ok(dev_path);
+                // 개발 소스: marketplace/plugins/gido (빌드 시 임베드되는 원본)
+                let dev_source = gido_project.join("marketplace").join("plugins").join("gido");
+                if dev_source.join("commands").exists() {
+                    return Ok(dev_source);
+                }
+                // 설치 결과물: .gido/plugins/gido
+                let dev_installed = gido_project.join(".gido").join("plugins").join("gido");
+                if dev_installed.join("commands").exists() {
+                    return Ok(dev_installed);
                 }
             }
         }
     }
 
-    // 2. ~/.gido/main-modules/gido (글로벌 설치)
-    let home_gido = dirs_home().join(".gido").join("main-modules").join("gido");
+    // 2. ~/.gido/plugins/gido (글로벌 설치)
+    let home_gido = dirs_home().join(".gido").join("plugins").join("gido");
     if home_gido.join("commands").exists() {
         return Ok(home_gido);
     }
 
-    // 3. 현재 디렉토리에서 .gido-dev/main-modules/gido 찾기
+    // 3. 현재 디렉토리에서 찾기
     let mut current = env::current_dir()?;
     for _ in 0..5 {
-        // .gido-dev (개발 환경)
-        let dev_path = current.join(".gido-dev").join("main-modules").join("gido");
-        if dev_path.join("commands").exists() {
-            return Ok(dev_path);
+        // 개발 소스: marketplace/plugins/gido
+        let dev_source = current.join("marketplace").join("plugins").join("gido");
+        if dev_source.join("commands").exists() {
+            return Ok(dev_source);
         }
 
-        // .gido (사용자 프로젝트)
-        let gido_path = current.join(".gido").join("main-modules").join("gido");
-        if gido_path.join("commands").exists() {
-            return Ok(gido_path);
+        // 설치 결과물: .gido/plugins/gido
+        let installed_path = current.join(".gido").join("plugins").join("gido");
+        if installed_path.join("commands").exists() {
+            return Ok(installed_path);
         }
 
         if !current.pop() {
@@ -684,7 +689,7 @@ pub fn find_gido_core_source() -> Result<PathBuf, Box<dyn std::error::Error>> {
         }
     }
 
-    Err("GIDO 코어 모듈을 찾을 수 없습니다. (main-modules/gido)".into())
+    Err("GIDO 플러그인을 찾을 수 없습니다. (marketplace/plugins/gido 또는 .gido/plugins/gido)".into())
 }
 
 /// 홈 디렉토리 가져오기
@@ -693,6 +698,36 @@ pub fn dirs_home() -> PathBuf {
         .or_else(|_| env::var("USERPROFILE"))
         .map(PathBuf::from)
         .unwrap_or_else(|_| PathBuf::from("."))
+}
+
+/// 디렉토리 병합 복사 (새 파일만 추가, 기존 파일 유지)
+/// 템플릿 업데이트 시 사용자 수정 파일 보존
+pub fn merge_dir_recursive(src: &Path, dst: &Path) -> Result<usize, Box<dyn std::error::Error>> {
+    if !dst.exists() {
+        fs::create_dir_all(dst)?;
+    }
+
+    let mut count = 0;
+    for entry in fs::read_dir(src)? {
+        let entry = entry?;
+        let src_path = entry.path();
+        let dst_path = dst.join(entry.file_name());
+
+        // .git 디렉토리 건너뛰기
+        if src_path.file_name().map(|n| n == ".git").unwrap_or(false) {
+            continue;
+        }
+
+        if src_path.is_dir() {
+            count += merge_dir_recursive(&src_path, &dst_path)?;
+        } else if !dst_path.exists() {
+            // 새 파일만 복사 (기존 파일은 유지)
+            fs::copy(&src_path, &dst_path)?;
+            count += 1;
+        }
+    }
+
+    Ok(count)
 }
 
 /// 디렉토리 재귀 복사

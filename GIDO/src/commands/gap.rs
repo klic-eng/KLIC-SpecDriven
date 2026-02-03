@@ -116,7 +116,7 @@ fn handle_analyze_single(spec_name: &str, output: Option<String>, verbose: bool)
     println!("{}", format!("       🔍 Gap 분석: {}", spec_name).cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let spec_dir = PathBuf::from(".specs").join(spec_name);
+    let spec_dir = PathBuf::from(".gido/specs").join(spec_name);
     if !spec_dir.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", spec_name));
     }
@@ -145,9 +145,9 @@ fn handle_analyze_all(output: Option<String>, verbose: bool) -> Result<(), Strin
     println!("{}", "       🔍 전체 스펙 Gap 분석".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let specs_dir = PathBuf::from(".specs");
+    let specs_dir = PathBuf::from(".gido/specs");
     if !specs_dir.exists() {
-        return Err(".specs 디렉토리가 없습니다. 먼저 gido spec new를 실행하세요.".to_string());
+        return Err(".gido/specs 디렉토리가 없습니다. 먼저 gido spec new를 실행하세요.".to_string());
     }
 
     let specs: Vec<_> = fs::read_dir(&specs_dir)
@@ -224,9 +224,9 @@ fn handle_summary() -> Result<(), String> {
     println!("{}", "       📊 Gap 분석 대시보드".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let specs_dir = PathBuf::from(".specs");
+    let specs_dir = PathBuf::from(".gido/specs");
     if !specs_dir.exists() {
-        return Err(".specs 디렉토리가 없습니다.".to_string());
+        return Err(".gido/specs 디렉토리가 없습니다.".to_string());
     }
 
     let specs: Vec<_> = fs::read_dir(&specs_dir)
@@ -321,7 +321,7 @@ fn handle_summary() -> Result<(), String> {
 // 스펙 분석 핵심 로직
 // ============================================================================
 
-fn analyze_spec(spec_dir: &Path) -> Result<GapAnalysisResult, String> {
+pub fn analyze_spec(spec_dir: &Path) -> Result<GapAnalysisResult, String> {
     let spec_name = spec_dir.file_name()
         .and_then(|n| n.to_str())
         .unwrap_or("unknown")

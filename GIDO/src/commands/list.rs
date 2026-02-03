@@ -68,12 +68,12 @@ pub fn handle_list(action: ListAction) -> Result<(), String> {
 }
 
 fn handle_all(verbose: bool, json: bool, status_filter: Option<&str>) -> Result<(), String> {
-    let spec_dir = PathBuf::from(".specs");
+    let spec_dir = PathBuf::from(".gido/specs");
     if !spec_dir.exists() {
         if json {
             println!("{{\"specs\": [], \"count\": 0}}");
         } else {
-            println!("\n  {} .specs 디렉토리가 존재하지 않습니다.", "ℹ️".blue());
+            println!("\n  {} .gido/specs 디렉토리가 존재하지 않습니다.", "ℹ️".blue());
         }
         return Ok(());
     }
@@ -138,9 +138,9 @@ fn handle_recent(limit: usize) -> Result<(), String> {
     println!("{}", "       🕐 최근 수정된 스펙".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let spec_dir = PathBuf::from(".specs");
+    let spec_dir = PathBuf::from(".gido/specs");
     if !spec_dir.exists() {
-        println!("\n  {} .specs 디렉토리가 존재하지 않습니다.", "ℹ️".blue());
+        println!("\n  {} .gido/specs 디렉토리가 존재하지 않습니다.", "ℹ️".blue());
         return Ok(());
     }
 
@@ -184,9 +184,9 @@ fn handle_stats(detailed: bool) -> Result<(), String> {
     println!("{}", "       📊 스펙 통계".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let spec_dir = PathBuf::from(".specs");
+    let spec_dir = PathBuf::from(".gido/specs");
     if !spec_dir.exists() {
-        println!("\n  {} .specs 디렉토리가 존재하지 않습니다.", "ℹ️".blue());
+        println!("\n  {} .gido/specs 디렉토리가 존재하지 않습니다.", "ℹ️".blue());
         return Ok(());
     }
 

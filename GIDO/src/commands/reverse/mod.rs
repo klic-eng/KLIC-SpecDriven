@@ -19,8 +19,14 @@ use helpers::handle_languages;
 /// Reverse 명령어 핸들러
 pub fn handle_reverse(action: ReverseAction) -> Result<(), String> {
     match action {
-        ReverseAction::Scan { path, name, output, min_confidence, english, verbose } => {
-            handle_scan(&path, name.as_deref(), output.as_deref(), min_confidence, english, verbose)
+        ReverseAction::Scan {
+            path, name, output, min_confidence, english, verbose,
+            extract_only, merge, show_domains, detailed_confidence
+        } => {
+            handle_scan(
+                &path, name.as_deref(), output.as_deref(), min_confidence, english, verbose,
+                extract_only, merge, show_domains, detailed_confidence
+            )
         }
         ReverseAction::Binary { file, name, output, strings, imports, exports, sections, all, graph, pdf, verbose, rizin, no_rizin, cfg, disasm, hexdump, xrefs, format } => {
             handle_binary(

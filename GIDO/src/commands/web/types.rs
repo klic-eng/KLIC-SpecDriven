@@ -300,38 +300,64 @@ pub struct QualityResponse {
 
 #[derive(Serialize)]
 pub struct Trust5Scores {
-    pub tested: f64,      // T - 테스트됨
-    pub readable: f64,    // R - 가독성
-    pub unified: f64,     // U - 통일성
-    pub secured: f64,     // S - 보안
-    pub trackable: f64,   // T - 추적성
+    // NIA-TRUST+ (10개 요소)
+    pub traceability: f64,    // T - Traceability: 추적성
+    pub tested: f64,          // T - Tested: 검증 완료
+    pub rapid: f64,           // R - Rapid: 신속성
+    pub readable: f64,        // R - Readable: 가독성
+    pub user_centric: f64,    // U - User-centric: 사용자 중심
+    pub unified: f64,         // U - Unified: 통일성
+    pub standard: f64,        // S - Standard: 표준 준수
+    pub secured: f64,         // S - Secured: 보안성
+    pub test_driven: f64,     // T - Test-driven: 테스트 주도
+    pub trackable: f64,       // T - Trackable: 추적 가능성
     // 상세 정보
     pub details: Trust5ScoreDetails,
 }
 
 #[derive(Serialize)]
 pub struct Trust5ScoreDetails {
-    // Tested - 인수 조건
+    // Traceability - 추적성
+    pub has_rtm: bool,
+    pub rtm_entries: usize,
+    pub requirement_to_design_link: bool,
+    pub requirement_to_task_link: bool,
+    // Tested - 검증 완료
     pub has_acceptance: bool,
     pub acceptance_criteria_count: usize,
     pub has_test_checklist: bool,
     pub test_checklist_count: usize,
+    // Rapid - 신속성
+    pub has_sprint_plan: bool,
+    pub sprint_count: usize,
+    pub has_risk_management: bool,
     // Readable - 가독성
     pub ears_format_count: usize,
     pub total_requirements: usize,
     pub ears_compliance_rate: f64,
     pub has_proper_sections: bool,
     pub has_glossary: bool,
+    // User-centric - 사용자 중심
+    pub has_user_stories: bool,
+    pub user_story_count: usize,
+    pub has_feedback_section: bool,
     // Unified - 통일성
     pub has_frontmatter: bool,
     pub has_requirements_md: bool,
     pub has_design_md: bool,
     pub has_tasks_md: bool,
     pub template_compliance_rate: f64,
-    // Secured - 보안
+    // Standard - 표준 준수
+    pub has_egovframe: bool,
+    pub follows_nia_standards: bool,
+    pub has_compliance_checklist: bool,
+    // Secured - 보안성
     pub security_requirements_count: usize,
     pub has_security_section: bool,
-    // Trackable - 추적성
+    // Test-driven - 테스트 주도
+    pub has_tdd_section: bool,
+    pub tdd_mention_count: usize,
+    // Trackable - 추적 가능성
     pub requirement_ids_count: usize,
     pub has_status_tracking: bool,
     pub tasks_with_status: usize,

@@ -8,7 +8,7 @@ use regex::Regex;
 
 use super::types::{Requirement, TocEntry};
 
-/// 스펙 디렉토리 찾기 (.gido/specs 우선, .specs 폴백)
+/// 스펙 디렉토리 찾기 (.gido/specs 우선, .gido/specs 폴백)
 pub fn find_specs_dir() -> PathBuf {
     let current = std::env::current_dir().unwrap_or_default();
 
@@ -24,8 +24,8 @@ pub fn find_specs_dir() -> PathBuf {
         return dev_specs;
     }
 
-    // .specs 확인 (레거시)
-    let legacy_specs = current.join(".specs");
+    // .gido/specs 확인 (레거시)
+    let legacy_specs = current.join(".gido/specs");
     if legacy_specs.exists() {
         return legacy_specs;
     }
@@ -201,5 +201,78 @@ pub fn truncate(s: &str, max_len: usize) -> String {
         format!("{}...", &s[..max_len])
     } else {
         s.to_string()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_slugify_basic() {
+        assert_eq!(slugify("Hello World"), "hello-world");
+        assert_eq!(slugify("Test 123"), "test-123");
+    }
+
+    #[test]
+    fn test_slugify_special_chars() {
+        assert_eq!(slugify("Hello! @World#"), "hello-world");
+        assert_eq!(slugify("Test...123"), "test-123");
+    }
+
+    #[test]
+    fn test_slugify_multiple_dashes() {
+        assert_eq!(slugify("hello   world"), "hello-world");
+        assert_eq!(slugify("--test--"), "test");
+    }
+
+    #[test]
+    fn test_escape_html_basic() {
+        assert_eq!(escape_html("<script>"), "&lt;script&gt;");
+        assert_eq!(escape_html("\"quote\""), "&quot;quote&quot;");
+        assert_eq!(escape_html("a & b"), "a &amp; b");
+    }
+
+    #[test]
+    fn test_escape_html_mixed() {
+        assert_eq!(escape_html("<a href=\"test\">link</a>"), "&lt;a href=&quot;test&quot;&gt;link&lt;/a&gt;");
+    }
+
+    #[test]
+    fn test_escape_json_basic() {
+        assert_eq!(escape_json("line1\nline2"), "line1\\nline2");
+        assert_eq!(escape_json("tab\there"), "tab\\there");
+        assert_eq!(escape_json("quote\"here"), "quote\\\"here");
+    }
+
+    #[test]
+    fn test_escape_json_backslash() {
+        assert_eq!(escape_json("path\\to\\file"), "path\\\\to\\\\file");
+    }
+
+    #[test]
+    fn test_truncate_short_string() {
+        assert_eq!(truncate("hello", 10), "hello");
+    }
+
+    #[test]
+    fn test_truncate_long_string() {
+        assert_eq!(truncate("hello world", 5), "hello...");
+    }
+
+    #[test]
+    fn test_remove_first_heading() {
+        let content = "# Title\n## Section\nContent";
+        let result = remove_first_heading(content);
+        assert!(!result.contains("# Title"));
+        assert!(result.contains("## Section"));
+        assert!(result.contains("Content"));
+    }
+
+    #[test]
+    fn test_remove_first_heading_no_heading() {
+        let content = "Just text\nMore text";
+        let result = remove_first_heading(content);
+        assert_eq!(result, content);
     }
 }

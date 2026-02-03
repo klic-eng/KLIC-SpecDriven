@@ -7,7 +7,7 @@ pub mod tools;
 pub mod context;
 
 pub use intent::{Intent, IntentClassifier};
-pub use tools::{Tool, ToolExecutor, ToolResult};
+pub use tools::{ToolExecutor, ToolResult};
 pub use context::{ConversationContext, Message, MessageRole};
 
 use serde::{Deserialize, Serialize};

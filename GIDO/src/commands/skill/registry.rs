@@ -27,10 +27,10 @@ pub struct SkillRegistry {
 impl SkillRegistry {
     /// 레지스트리 파일 경로
     pub fn registry_path() -> PathBuf {
-        // .gido/skills.toml 우선, 없으면 .gido-dev/skills.toml
+        // .gido/skills.toml 우선, 없으면 .gido/skills.toml
         let paths = vec![
             PathBuf::from(".gido/skills.toml"),
-            PathBuf::from(".gido-dev/skills.toml"),
+            PathBuf::from(".gido/skills.toml"),
         ];
 
         for path in &paths {
@@ -43,7 +43,7 @@ impl SkillRegistry {
         if Path::new(".gido").exists() {
             PathBuf::from(".gido/skills.toml")
         } else {
-            PathBuf::from(".gido-dev/skills.toml")
+            PathBuf::from(".gido/skills.toml")
         }
     }
 

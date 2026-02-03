@@ -55,8 +55,8 @@ pub fn copy_template_dir(src: &Path, dst: &Path) -> Result<(), String> {
 pub fn get_specs_base_dir() -> PathBuf {
     if PathBuf::from(".gido/specs").exists() {
         PathBuf::from(".gido/specs")
-    } else if PathBuf::from(".specs").exists() {
-        PathBuf::from(".specs")
+    } else if PathBuf::from(".gido/specs").exists() {
+        PathBuf::from(".gido/specs")
     } else {
         PathBuf::from(".gido/specs")
     }

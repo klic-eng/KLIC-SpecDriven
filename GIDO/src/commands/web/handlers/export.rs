@@ -245,6 +245,17 @@ pub struct DependencyInfo {
 pub async fn impact_handler(
     Path(id): Path<String>,
 ) -> Result<Json<ImpactResponse>, StatusCode> {
+    impact_internal(id).await
+}
+
+pub async fn impact_handler_with_phase(
+    Path((id, phase)): Path<(String, String)>,
+) -> Result<Json<ImpactResponse>, StatusCode> {
+    let full_id = format!("{}/{}", id, phase);
+    impact_internal(full_id).await
+}
+
+async fn impact_internal(id: String) -> Result<Json<ImpactResponse>, StatusCode> {
     let specs_dir = find_specs_dir().ok_or(StatusCode::NOT_FOUND)?;
     let spec_path = specs_dir.join(&id);
 
@@ -252,60 +263,187 @@ pub async fn impact_handler(
         return Err(StatusCode::NOT_FOUND);
     }
 
-    // 데모 데이터 - 실제로는 코드 분석을 통해 생성
-    let affected_files = vec![
-        AffectedFile {
-            path: format!("src/commands/{}.rs", id.replace("-", "_")),
-            change_type: "modified".to_string(),
-            lines_changed: 45,
-        },
-        AffectedFile {
-            path: format!("src/handlers/{}_handler.rs", id.replace("-", "_")),
-            change_type: "added".to_string(),
-            lines_changed: 120,
-        },
-        AffectedFile {
-            path: "src/lib.rs".to_string(),
-            change_type: "modified".to_string(),
-            lines_changed: 5,
-        },
-    ];
+    // design.md 읽어서 Mermaid 다이어그램 추출
+    let design_path = spec_path.join("design.md");
+    let mermaid_diagram = if let Ok(content) = std::fs::read_to_string(&design_path) {
+        extract_mermaid_diagram(&content)
+    } else {
+        // design.md가 없으면 기본 다이어그램
+        format!(
+            r#"graph TD
+    A[{}] --> B[설계 문서 없음]
+    B --> C[design.md를 생성해주세요]"#,
+            id
+        )
+    };
 
-    let dependencies = vec![
-        DependencyInfo {
-            from: format!("{}.rs", id.replace("-", "_")),
-            to: "lib.rs".to_string(),
-            dep_type: "imports".to_string(),
-        },
-        DependencyInfo {
-            from: format!("{}_handler.rs", id.replace("-", "_")),
-            to: format!("{}.rs", id.replace("-", "_")),
-            dep_type: "uses".to_string(),
-        },
-        DependencyInfo {
-            from: "main.rs".to_string(),
-            to: format!("{}_handler.rs", id.replace("-", "_")),
-            dep_type: "imports".to_string(),
-        },
-    ];
+    // tasks.md 읽어서 의존성 정보 추출
+    let tasks_path = spec_path.join("tasks.md");
+    let dependencies = if let Ok(content) = std::fs::read_to_string(&tasks_path) {
+        extract_tasks_dependencies(&content)
+    } else {
+        vec![]
+    };
 
-    let mermaid = format!(
-        r#"graph TD
-    A[main.rs] --> B[{}_handler.rs]
-    B --> C[{}.rs]
-    C --> D[lib.rs]
-    B --> E[utils.rs]
-    C --> E"#,
-        id.replace("-", "_"),
-        id.replace("-", "_")
-    );
+    // 영향받는 파일 (requirements.md의 related_files 기반)
+    let req_path = spec_path.join("requirements.md");
+    let affected_files = if let Ok(content) = std::fs::read_to_string(&req_path) {
+        extract_related_files(&content, &id)
+    } else {
+        vec![]
+    };
+
+    // 의존성 결합 (tasks.md + design.md)
+    let design_dependencies = parse_mermaid_dependencies(&mermaid_diagram);
+    let dependencies = if dependencies.is_empty() {
+        design_dependencies
+    } else {
+        // 두 의존성 목록 결합 (중복 제거)
+        let mut combined = dependencies;
+        for dep in design_dependencies {
+            if !combined.iter().any(|d| d.from == dep.from && d.to == dep.to) {
+                combined.push(dep);
+            }
+        }
+        combined
+    };
 
     Ok(Json(ImpactResponse {
         spec_id: id,
         affected_files,
         dependencies,
-        mermaid_diagram: mermaid,
+        mermaid_diagram: mermaid_diagram,
     }))
+}
+
+/// design.md에서 Mermaid 다이어그램 추출
+fn extract_mermaid_diagram(content: &str) -> String {
+    // 첫 번째 mermaid 블록 추출
+    let start = content.find("```mermaid");
+    if start.is_none() {
+        return String::new();
+    }
+
+    let start = start.unwrap() + "```mermaid".len();
+    let remaining = &content[start..];
+
+    // 다음 ``` 찾기
+    let end = remaining.find("```");
+    if end.is_none() {
+        return String::new();
+    }
+
+    let end = end.unwrap();
+    let diagram = &remaining[..end];
+
+    // 앞뒤 공백과 개행 제거
+    diagram.trim().to_string()
+}
+
+/// requirements.md에서 related_files 추출
+fn extract_related_files(content: &str, spec_id: &str) -> Vec<AffectedFile> {
+    let files_re = regex::Regex::new(
+        r#"related_files:\s*\n\s*-\s+"([^"]+)""#
+    ).unwrap();
+
+    let mut files = Vec::new();
+    for caps in files_re.captures_iter(content) {
+        if let Some(file) = caps.get(1) {
+            files.push(AffectedFile {
+                path: file.as_str().to_string(),
+                change_type: "modified".to_string(),
+                lines_changed: 0,
+            });
+        }
+    }
+
+    // related_files가 없으면 기본 파일들 추가
+    if files.is_empty() {
+        files.push(AffectedFile {
+            path: format!("src/main/java/egovframework/edu/{}", spec_id.replace("-", "/")),
+            change_type: "added".to_string(),
+            lines_changed: 0,
+        });
+    }
+
+    files
+}
+
+/// Mermaid 다이어그램에서 의존성 관계 파싱
+fn parse_mermaid_dependencies(mermaid: &str) -> Vec<DependencyInfo> {
+    let mut dependencies = Vec::new();
+
+    // CRLF를 LF로 정규화
+    let normalized = mermaid.replace("\r\n", "\n");
+
+    // 간단한 파싱: A --> B 형식 추출 (노드 ID는 영숫자+하이픈 언더스코어)
+    // M1, M2, TASK-001, T001, Admin, AuthModule 같은 패턴 지원
+    let edge_re = regex::Regex::new(r#"([A-Z][A-Za-z0-9_-]*)\s*-->\s*([A-Z][A-Za-z0-9_-]*)"#).unwrap();
+
+    for caps in edge_re.captures_iter(&normalized) {
+        let from = caps.get(1).map(|m| m.as_str()).unwrap_or("").to_string();
+        let to = caps.get(2).map(|m| m.as_str()).unwrap_or("").to_string();
+
+        // 관계 유형 추출 (관련 라벨 확인)
+        let dep_type = if normalized.contains(&format!("{} --> {} : imports", from, to)) {
+            "imports".to_string()
+        } else if normalized.contains(&format!("{} --> {} : implements", from, to)) {
+            "implements".to_string()
+        } else if normalized.contains(&format!("{} --> {} : extends", from, to)) {
+            "extends".to_string()
+        } else if normalized.contains(&format!("{} --> {} : uses", from, to)) {
+            "uses".to_string()
+        } else {
+            "depends_on".to_string() // 기본값
+        };
+
+        dependencies.push(DependencyInfo {
+            from,
+            to,
+            dep_type,
+        });
+    }
+
+    dependencies
+}
+
+/// tasks.md의 Section 2 Dependency Tree에서 Mermaid 다이어그램 추출 후 의존성 파싱
+fn extract_tasks_dependencies(content: &str) -> Vec<DependencyInfo> {
+    // tasks.md의 Section 2 "Dependency Tree" 찾기 (유연한 패턴)
+    let mut dependencies = Vec::new();
+
+    // Section 2의 시작 찾기 ("## 2."로 시작하고 "Dependency" 또는 "의존성" 포함)
+    let section_re = regex::Regex::new(r"(?m)^## 2\.\s+.*(?:Dependency|의존성)").unwrap();
+    let section_start = section_re.find(content);
+
+    if let Some(mat) = section_start {
+        let remaining = &content[mat.end()..];
+        // Section 3 또는 파일 끝까지 찾기
+        let section_end = remaining.find("\n## 3.").map_or(remaining.len(), |pos| pos);
+
+        let section_content = &remaining[..section_end];
+
+        // CRLF 정규화
+        let normalized = section_content.replace("\r\n", "\n");
+
+        // 직접 파싱으로 mermaid 블록 추출
+        let mut search_start = 0;
+        while let Some(mermaid_start) = normalized[search_start..].find("```mermaid") {
+            let mermaid_start = search_start + mermaid_start + "```mermaid".len();
+            let remaining_after = &normalized[mermaid_start..];
+
+            if let Some(mermaid_end) = remaining_after.find("```") {
+                let diagram = &remaining_after[..mermaid_end];
+                // 이 다이어그램에서 의존성 추출
+                dependencies.extend(parse_mermaid_dependencies(diagram));
+                search_start = mermaid_start + mermaid_end + 3;
+            } else {
+                break;
+            }
+        }
+    }
+
+    dependencies
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

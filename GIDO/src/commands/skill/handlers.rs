@@ -464,7 +464,7 @@ pub fn handle_doctor() -> Result<(), String> {
     println!("  🔍 미등록 서브모듈 탐색:");
     let submodule_dirs = [
         ".gido/sub-modules/workflow",
-        ".gido-dev/sub-modules/workflow",
+        ".gido/sub-modules/workflow",
     ];
 
     let mut unregistered = Vec::new();
@@ -585,8 +585,8 @@ pub fn handle_scan(register: bool, enable: bool) -> Result<(), String> {
         ".gido/sub-modules/workflow",
         ".gido/sub-modules/tools",
         ".gido/sub-modules/integrations",
-        ".gido-dev/sub-modules/workflow",
-        ".gido-dev/sub-modules/tools",
+        ".gido/sub-modules/workflow",
+        ".gido/sub-modules/tools",
     ];
 
     let mut discovered: Vec<(String, String, String, bool)> = Vec::new(); // (name, path, desc, has_skill_md)

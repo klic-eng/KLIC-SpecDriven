@@ -314,9 +314,9 @@ fn status_icon(ok: bool) -> colored::ColoredString {
 }
 
 fn find_gido_dev() -> Result<std::path::PathBuf, Box<dyn std::error::Error>> {
-    // 현재 디렉토리에서 .gido-dev 찾기
+    // 현재 디렉토리에서 .gido 찾기
     let cwd = env::current_dir()?;
-    let gido_dev = cwd.join(".gido-dev");
+    let gido_dev = cwd.join(".gido");
 
     if gido_dev.exists() {
         return Ok(gido_dev);

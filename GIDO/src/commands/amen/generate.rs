@@ -96,7 +96,7 @@ fn generate_code_content(
 fn generate_test_code(snake_name: &str, pascal_name: &str, req_ids: &[String], date: &str) -> String {
     let mut code = format!(r#"//! {} 테스트
 //!
-//! 스펙: .specs/{}/requirements.md
+//! 스펙: .gido/specs/{}/requirements.md
 //! 생성일: {}
 //! 요구사항: {}
 
@@ -131,7 +131,7 @@ mod tests {{
 fn generate_model_code(snake_name: &str, pascal_name: &str, req_ids: &[String], date: &str) -> String {
     format!(r#"//! {} 데이터 모델
 //!
-//! 스펙: .specs/{}/requirements.md
+//! 스펙: .gido/specs/{}/requirements.md
 //! 생성일: {}
 //! 요구사항: {}
 
@@ -182,7 +182,7 @@ mod tests {{
 fn generate_service_code(snake_name: &str, pascal_name: &str, req_ids: &[String], date: &str) -> String {
     format!(r#"//! {} 서비스
 //!
-//! 스펙: .specs/{}/requirements.md
+//! 스펙: .gido/specs/{}/requirements.md
 //! 생성일: {}
 //! 요구사항: {}
 
@@ -233,7 +233,7 @@ mod tests {{
 fn generate_handler_code(snake_name: &str, pascal_name: &str, req_ids: &[String], date: &str) -> String {
     format!(r#"//! {} API 핸들러
 //!
-//! 스펙: .specs/{}/requirements.md
+//! 스펙: .gido/specs/{}/requirements.md
 //! 생성일: {}
 //! 요구사항: {}
 
@@ -291,7 +291,7 @@ mod tests {{
 fn generate_utility_code(snake_name: &str, pascal_name: &str, req_ids: &[String], date: &str) -> String {
     format!(r#"//! {} 유틸리티
 //!
-//! 스펙: .specs/{}/requirements.md
+//! 스펙: .gido/specs/{}/requirements.md
 //! 생성일: {}
 //! 요구사항: {}
 

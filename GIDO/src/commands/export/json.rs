@@ -14,7 +14,7 @@ pub fn handle_json(name: Option<&str>, output: Option<&str>, pretty: bool) -> Re
 
     let spec_dir = find_specs_dir();
     if !spec_dir.exists() {
-        return Err("스펙 디렉토리가 존재하지 않습니다. (.gido/specs 또는 .specs)".to_string());
+        return Err("스펙 디렉토리가 존재하지 않습니다. (.gido/specs 또는 .gido/specs)".to_string());
     }
 
     let specs = if let Some(n) = name {

@@ -9,7 +9,7 @@ use dialoguer::{Input, Select, theme::ColorfulTheme};
 use crate::utils::PdcaLevel;
 use super::helpers::{Requirement, list_available_templates, copy_template_dir};
 use super::scan::scan_project_for_classification;
-use super::templates::{generate_requirements_md_with_classification, generate_design_md, generate_tasks_md_with_tdd, generate_acceptance_md};
+use super::templates::{generate_requirements_md_with_classification, generate_design_md, generate_tasks_md_with_tdd, generate_acceptance_md, generate_constitution_md};
 
 /// 새 스펙 생성
 pub fn handle_new(name: &str, template: Option<String>, questions: bool, auto_classify: bool, scan_path: &str) -> Result<(), String> {
@@ -75,9 +75,9 @@ pub fn handle_new(name: &str, template: Option<String>, questions: bool, auto_cl
         (None, None, None)
     };
 
-    // 21개 질문 모드
+    // 대화형 질문 모드 (deprecated, --chobo 권장)
     let (description, requirements) = if questions {
-        collect_21_questions(name)?
+        collect_interactive_questions(name)?
     } else {
         let desc = prompt_description(name)?;
         let reqs = prompt_basic_requirements(name)?;
@@ -103,6 +103,10 @@ pub fn handle_new(name: &str, template: Option<String>, questions: bool, auto_cl
     fs::write(spec_dir.join("acceptance.md"), generate_acceptance_md(name, &date, &requirements))
         .map_err(|e| format!("acceptance.md 쓰기 실패: {}", e))?;
 
+    // K-SPEC-004: 헌법 준수 요구사항 포함
+    fs::write(spec_dir.join("constitution.md"), generate_constitution_md(name, &date))
+        .map_err(|e| format!("constitution.md 쓰기 실패: {}", e))?;
+
     // 완료 메시지
     println!("\n{}", "═══════════════════════════════════════════════".green());
     println!("{}", "    ✅ 스펙 생성 완료".green().bold());
@@ -112,6 +116,7 @@ pub fn handle_new(name: &str, template: Option<String>, questions: bool, auto_cl
     println!("    {} {}/design.md", "📐".cyan(), spec_dir.display());
     println!("    {} {}/tasks.md", "✅".cyan(), spec_dir.display());
     println!("    {} {}/acceptance.md", "🧪".cyan(), spec_dir.display());
+    println!("    {} {}/constitution.md", "📜".cyan(), spec_dir.display());
 
     if let (Some(_ts), Some(pl)) = (&task_size, &pdca_level) {
         println!("\n  {}", "자동 분류 결과:".yellow());
@@ -190,14 +195,14 @@ fn prompt_basic_requirements(name: &str) -> Result<Vec<Requirement>, String> {
     Ok(requirements)
 }
 
-fn collect_21_questions(name: &str) -> Result<(String, Vec<Requirement>), String> {
+fn collect_interactive_questions(name: &str) -> Result<(String, Vec<Requirement>), String> {
     use std::io::IsTerminal;
 
     if !std::io::stdin().is_terminal() {
-        return Err("21개 질문은 대화형 터미널에서만 사용 가능합니다.".to_string());
+        return Err("대화형 질문은 터미널에서만 사용 가능합니다. --chobo 옵션을 권장합니다.".to_string());
     }
 
-    println!("\n{}", "  📋 21개 질문으로 요구사항 도출".yellow().bold());
+    println!("\n{}", "  📋 대화형 질문으로 요구사항 도출".yellow().bold());
     println!("  {}\n", "(간단히 답하세요. 빈 칸은 건너뜁니다)".dimmed());
 
     let questions = [

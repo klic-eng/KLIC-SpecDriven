@@ -19,9 +19,8 @@ pub use traits::*;
 pub use rust_analyzer::RustAnalyzer;
 pub use treesitter::TreeSitterAnalyzer;
 pub use binary::BinaryAnalyzer;
-pub use graph::{GraphGenerator, GraphFormat, GraphType, PdfConverter, GraphvizConverter, ReportGenerator, SensitiveInfo, SensitiveType, BuildInfo};
-pub use rizin::{RizinAnalyzer, RizinAnalysis, ControlFlowGraph, BasicBlock, XRef, RzFunction};
-pub use trust5::{Trust5Analyzer, Trust5Analysis, Trust5Details};
+pub use graph::{GraphGenerator, PdfConverter, GraphvizConverter, ReportGenerator};
+pub use rizin::RizinAnalyzer;
 pub use spec_trust5::SpecTrust5Analyzer;
 
 use std::collections::HashMap;

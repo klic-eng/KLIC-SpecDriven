@@ -15,7 +15,7 @@ pub struct GapAnalysisResult {
 /// 갭 분석 실행
 pub fn run_gap_analysis(spec_name: &str) -> Result<GapAnalysisResult, String> {
     // Gap 분석 실행 (간소화 - 실제로는 gap.rs의 로직 재사용)
-    let spec_dir = PathBuf::from(".specs").join(spec_name);
+    let spec_dir = PathBuf::from(".gido/specs").join(spec_name);
     let req_path = spec_dir.join("requirements.md");
 
     if !req_path.exists() {

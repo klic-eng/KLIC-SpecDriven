@@ -100,9 +100,9 @@ fn handle_query(keyword: &str, ignore_case: bool, use_regex: bool, spec: Option<
     println!("{}", "       🔍 스펙 검색".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let spec_dir = PathBuf::from(".specs");
+    let spec_dir = PathBuf::from(".gido/specs");
     if !spec_dir.exists() {
-        return Err(".specs 디렉토리가 존재하지 않습니다.".to_string());
+        return Err(".gido/specs 디렉토리가 존재하지 않습니다.".to_string());
     }
 
     println!("\n  {} 검색어: {}", "🔎".cyan(), keyword.bold());
@@ -199,9 +199,9 @@ fn handle_id(id: &str, search_code: bool, code_path: &str) -> Result<(), String>
     println!("{}", "       🔍 요구사항 ID 검색".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let spec_dir = PathBuf::from(".specs");
+    let spec_dir = PathBuf::from(".gido/specs");
     if !spec_dir.exists() {
-        return Err(".specs 디렉토리가 존재하지 않습니다.".to_string());
+        return Err(".gido/specs 디렉토리가 존재하지 않습니다.".to_string());
     }
 
     println!("\n  {} 요구사항 ID: {}", "🔎".cyan(), id.bold());
@@ -282,9 +282,9 @@ fn handle_tag(tag: &str, verbose: bool) -> Result<(), String> {
     println!("{}", "       🏷️ 태그 검색".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let spec_dir = PathBuf::from(".specs");
+    let spec_dir = PathBuf::from(".gido/specs");
     if !spec_dir.exists() {
-        return Err(".specs 디렉토리가 존재하지 않습니다.".to_string());
+        return Err(".gido/specs 디렉토리가 존재하지 않습니다.".to_string());
     }
 
     println!("\n  {} 태그: {}", "🏷️".cyan(), tag.bold());
@@ -347,9 +347,9 @@ fn handle_status(status: &str, verbose: bool) -> Result<(), String> {
     println!("{}", "       📊 상태별 스펙 검색".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let spec_dir = PathBuf::from(".specs");
+    let spec_dir = PathBuf::from(".gido/specs");
     if !spec_dir.exists() {
-        return Err(".specs 디렉토리가 존재하지 않습니다.".to_string());
+        return Err(".gido/specs 디렉토리가 존재하지 않습니다.".to_string());
     }
 
     let status_lower = status.to_lowercase();

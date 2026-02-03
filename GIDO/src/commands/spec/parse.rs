@@ -72,13 +72,13 @@ pub fn handle_parse(name: Option<&str>, output_dir: &str) -> Result<(), String> 
     println!("{}", "       📊 스펙 파싱 (마크다운 → JSON)".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    // 소스 디렉토리 확인 (.gido/specs 또는 .specs)
+    // 소스 디렉토리 확인 (.gido/specs 또는 .gido/specs)
     let specs_dir = if PathBuf::from(".gido/specs").exists() {
         PathBuf::from(".gido/specs")
-    } else if PathBuf::from(".specs").exists() {
-        PathBuf::from(".specs")
+    } else if PathBuf::from(".gido/specs").exists() {
+        PathBuf::from(".gido/specs")
     } else {
-        return Err("스펙 디렉토리를 찾을 수 없습니다 (.gido/specs 또는 .specs)".to_string());
+        return Err("스펙 디렉토리를 찾을 수 없습니다 (.gido/specs 또는 .gido/specs)".to_string());
     };
 
     // 출력 디렉토리 생성
@@ -287,20 +287,29 @@ fn parse_frontmatter(content: &str, default_id: &str) -> Result<ParsedSpecMeta, 
     })
 }
 
-/// 요구사항 파싱
+/// 요구사항 파싱 (YAML frontmatter 우선, 본문 EARS fallback)
 fn parse_requirements(content: &str) -> Vec<ParsedRequirement> {
+    // 1. YAML frontmatter에서 requirements 테이블 파싱 시도
+    if let Some(yaml_reqs) = parse_yaml_requirements(content) {
+        if !yaml_reqs.is_empty() {
+            return yaml_reqs;
+        }
+    }
+
+    // 2. Fallback: 본문에서 EARS 기반 파싱
     let mut requirements = Vec::new();
 
-    // 티어 아이콘 매핑
+    // 티어 아이콘 매핑 (우리 스펙 형식 지원)
     let tier_map = [
-        ("✅", "mvp"),
+        ("🟢", "mvp"),    // 우리 스펙 형식
+        ("✅", "mvp"),    // 레거시 호환
         ("🔵", "core"),
         ("🟡", "product"),
         ("🔴", "rfp"),
     ];
 
-    // 요구사항 ID 패턴 (예: G-SFR-001, AUTH-001)
-    let id_pattern = regex::Regex::new(r"([A-Z]+-[A-Z]*-?\d+)").ok();
+    // 요구사항 ID 패턴 (예: G-SFR-001, G-SER-001)
+    let id_pattern = regex::Regex::new(r"([A-Z]+-[A-Z]+-\d{3})").ok();
 
     for line in content.lines() {
         let line = line.trim();
@@ -310,37 +319,58 @@ fn parse_requirements(content: &str) -> Vec<ParsedRequirement> {
             if line.starts_with(icon) {
                 let rest = line[icon.len()..].trim();
 
+                // 볼드체 처리: **[G-SFR-001]** 형식
+                let rest = rest.replace("**[", "").replace("]**", "");
+                let rest = rest.trim();
+
                 // ID 추출
                 let id = id_pattern.as_ref()
                     .and_then(|re| re.find(rest))
                     .map(|m| m.as_str().to_string())
-                    .unwrap_or_else(|| format!("REQ-{:03}", requirements.len() + 1));
+                    .unwrap_or_else(|| format!("G-S-REQ-{:03}", requirements.len() + 1));
 
-                // 제목과 설명 분리
-                let (title, description) = if let Some(idx) = rest.find(':') {
-                    (rest[..idx].trim().to_string(), rest[idx+1..].trim().to_string())
+                // 설명에서 제목과 내용 분리
+                let (title, description) = if let Some(colon_idx) = rest.find(':') {
+                    let desc_part = &rest[colon_idx + 1..];
+                    // WHEN ... THE SYSTEM SHALL ... 형식 추출
+                    let when_re = regex::Regex::new(r"WHEN\s+(.+?)\s+THE\s+SYSTEM\s+(?:SHALL|MUST|SHOULD|MAY)\s+(.+)").ok();
+                    let (when_content, shall_content) = when_re
+                        .and_then(|re| re.captures(desc_part))
+                        .map(|caps| (
+                            caps.get(1).map(|m| m.as_str().to_string()),
+                            caps.get(2).map(|m| m.as_str().to_string())
+                        ))
+                        .unwrap_or((None, None));
+
+                    if let (Some(when), Some(shall)) = (when_content, shall_content) {
+                        (format!("[{}] WHEN {}", id, when), shall.to_string())
+                    } else {
+                        (rest[..colon_idx].trim().to_string(), desc_part.trim().to_string())
+                    }
                 } else {
                     (rest.to_string(), String::new())
                 };
 
-                // 우선순위 추출
-                let priority = if rest.contains("MUST") || rest.contains("SHALL") {
+                // 우선순위 추출 (개선됨)
+                let priority = if line.contains("(MUST)") || line.contains("(SHALL)") {
                     "MUST"
-                } else if rest.contains("SHOULD") {
+                } else if line.contains("(SHOULD)") {
                     "SHOULD"
-                } else if rest.contains("MAY") {
+                } else if line.contains("(MAY)") {
                     "MAY"
                 } else {
                     "SHOULD"
                 }.to_string();
 
-                // EARS 패턴 추출
-                let ears_pattern = if rest.contains("WHEN") {
+                // EARS 패턴 추출 (개선됨)
+                let ears_pattern = if line.contains("WHEN") {
                     Some("event-driven".to_string())
-                } else if rest.contains("IF") {
+                } else if line.contains("IF") {
                     Some("conditional".to_string())
-                } else if rest.contains("WHERE") {
+                } else if line.contains("WHERE") {
                     Some("state-driven".to_string())
+                } else if line.contains("THE SYSTEM SHALL") || line.contains("시스템은") {
+                    Some("ubiquitous".to_string())
                 } else {
                     None
                 };
@@ -362,6 +392,89 @@ fn parse_requirements(content: &str) -> Vec<ParsedRequirement> {
     }
 
     requirements
+}
+
+/// YAML frontmatter에서 requirements 테이블 파싱
+fn parse_yaml_requirements(content: &str) -> Option<Vec<ParsedRequirement>> {
+    // frontmatter 영역 추출
+    if !content.starts_with("---") {
+        return None;
+    }
+
+    let end_idx = content[3..].find("---")?;
+    let frontmatter = &content[3..end_idx + 3];
+
+    // requirements: 섹션이 있는지 확인
+    if !frontmatter.contains("requirements:") {
+        return None;
+    }
+
+    let mut requirements = Vec::new();
+
+    // 정규식: { id: G-SFR-WEB-001, tier: MVP, priority: MUST, status: pending, desc: "..." }
+    // ID 패턴: G-{카테고리}-{번호} 형식 지원 (카테고리에 하이픈 포함 가능)
+    let re = regex::Regex::new(
+        r#"(?m)\{\s*id:\s*([A-Z]+-[A-Z0-9\-]+-\d+),?\s*tier:\s*(\w+),?\s*priority:\s*(\w+),?\s*status:\s*(\w+),?\s*desc:\s*"([^"]+)"\s*\}"#
+    ).ok()?;
+
+    // 동일한 패턴 사용 (이미 위에서 복합 패턴 지원)
+    let array_re = regex::Regex::new(
+        r#"(?m)\{\s*id:\s*([A-Z]+-[A-Z0-9\-]+-\d+),?\s*tier:\s*(\w+),?\s*priority:\s*(\w+),?\s*status:\s*(\w+),?\s*desc:\s*"([^"]+)"\s*\}"#
+    ).ok()?;
+
+    for cap in re.captures_iter(frontmatter).chain(array_re.captures_iter(frontmatter)) {
+        let id = cap.get(1)?.as_str().to_string();
+        let tier_raw = cap.get(2)?.as_str().to_lowercase();
+        let priority = cap.get(3)?.as_str().to_uppercase();
+        let _status = cap.get(4)?.as_str();
+        let desc = cap.get(5)?.as_str().to_string();
+
+        // tier 정규화 (MVP → mvp)
+        let tier = match tier_raw.as_str() {
+            "mvp" => "mvp",
+            "core" => "core",
+            "product" => "product",
+            "rfp" => "rfp",
+            _ => "core",
+        }.to_string();
+
+        // tier에 따른 아이콘 (신규 형식 우선)
+        let tier_icon: String = match tier.as_str() {
+            "mvp" => "🟢",
+            "core" => "🔵",
+            "product" => "🟡",
+            "rfp" => "🔴",
+            _ => "⚪",
+        }.to_string();
+
+        // EARS 패턴 추출
+        let ears_pattern = if desc.contains("WHEN") {
+            Some("event-driven".to_string())
+        } else if desc.contains("IF") {
+            Some("conditional".to_string())
+        } else if desc.contains("WHERE") {
+            Some("state-driven".to_string())
+        } else {
+            None
+        };
+
+        requirements.push(ParsedRequirement {
+            id: id.clone(),
+            title: format!("[{}] {}", id, desc),
+            tier,
+            tier_icon,
+            priority,
+            description: desc,
+            ears_pattern,
+            criteria: Vec::new(),
+        });
+    }
+
+    if requirements.is_empty() {
+        None
+    } else {
+        Some(requirements)
+    }
 }
 
 /// 비기능 요구사항 파싱

@@ -9,7 +9,7 @@ import { SpecList } from './pages/SpecList';
 import { SpecDetail } from './pages/SpecDetail';
 import { Constitution } from './pages/Constitution';
 import { SyncStatus } from './pages/SyncStatus';
-import { Validation } from './pages/Validation';
+// Validation 페이지 제거됨 - Quality 페이지로 통합
 import { Quality } from './pages/Quality';
 import { Phases } from './pages/Phases';
 import { Search } from './pages/Search';
@@ -47,7 +47,6 @@ function AppRoutes() {
         <Route path="/specs/:id/:phase" element={<SpecDetail />} />
         <Route path="/constitution" element={<Constitution />} />
         <Route path="/sync" element={<SyncStatus />} />
-        <Route path="/validation" element={<Validation />} />
         <Route path="/quality" element={<Quality />} />
         <Route path="/phases" element={<Phases />} />
         <Route path="/search" element={<Search />} />

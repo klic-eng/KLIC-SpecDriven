@@ -168,3 +168,67 @@ fn colorize_score(score: usize) -> colored::ColoredString {
     else if score >= 60 { score_str.yellow() }
     else { score_str.red() }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_validate_ears_format_present() {
+        let content = "WHEN user submits form, THE SYSTEM SHALL validate input";
+        let result = validate_spec_content(content, false);
+        // EARS 형식이 있으면 해당 오류가 없어야 함
+        assert!(!result.errors.iter().any(|e| e.contains("EARS")));
+    }
+
+    #[test]
+    fn test_validate_ears_format_missing() {
+        let content = "사용자가 양식을 제출하면 시스템이 입력을 검증한다";
+        let result = validate_spec_content(content, false);
+        assert!(result.errors.iter().any(|e| e.contains("EARS")));
+    }
+
+    #[test]
+    fn test_validate_rfc2119_keywords_present() {
+        let content = "WHEN something happens, THE SYSTEM MUST respond";
+        let result = validate_spec_content(content, false);
+        assert!(!result.errors.iter().any(|e| e.contains("RFC 2119")));
+    }
+
+    #[test]
+    fn test_validate_rfc2119_keywords_missing() {
+        let content = "WHEN something happens, THE SYSTEM will respond";
+        let result = validate_spec_content(content, false);
+        assert!(result.errors.iter().any(|e| e.contains("RFC 2119")));
+    }
+
+    #[test]
+    fn test_validate_ambiguous_terms_detected() {
+        let content = "WHEN user acts, THE SYSTEM MUST respond 빠르게";
+        let result = validate_spec_content(content, false);
+        assert!(result.warnings.iter().any(|w| w.contains("빠르게")));
+    }
+
+    #[test]
+    fn test_validate_strict_mode_converts_warnings_to_errors() {
+        let content = "WHEN user acts, THE SYSTEM MUST respond 빠르게";
+        let result = validate_spec_content(content, true);
+        // strict 모드에서는 warnings가 errors로 변환됨
+        assert!(result.errors.iter().any(|e| e.contains("빠르게")));
+        assert!(result.warnings.is_empty());
+    }
+
+    #[test]
+    fn test_validate_score_perfect_spec() {
+        let content = "AUTH-001\nWHEN user submits, THE SYSTEM MUST validate\n검증 기준:\nGIVEN x WHEN y THEN z";
+        let result = validate_spec_content(content, false);
+        assert!(result.score >= 80);
+    }
+
+    #[test]
+    fn test_validate_score_incomplete_spec() {
+        let content = "시스템이 처리한다";
+        let result = validate_spec_content(content, false);
+        assert!(result.score < 80);
+    }
+}

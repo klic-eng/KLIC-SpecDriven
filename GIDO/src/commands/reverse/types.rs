@@ -15,7 +15,7 @@ pub enum ReverseAction {
         #[arg(short, long)]
         name: Option<String>,
 
-        /// 출력 디렉토리 (기본: .specs/legacy/)
+        /// 출력 디렉토리 (기본: .gido/specs/legacy/)
         #[arg(short, long)]
         output: Option<String>,
 
@@ -30,6 +30,24 @@ pub enum ReverseAction {
         /// 상세 출력
         #[arg(short, long)]
         verbose: bool,
+
+        // === Phase 6: SDD-tool 개선 포인트 ===
+
+        /// 심볼만 추출 (스펙 생성 없이 JSON 출력)
+        #[arg(long)]
+        extract_only: bool,
+
+        /// 기존 스펙과 병합 (새 요소만 추가)
+        #[arg(long)]
+        merge: bool,
+
+        /// 도메인별 분류 표시
+        #[arg(long)]
+        show_domains: bool,
+
+        /// 상세 신뢰도 표시 (구조/문서/테스트/네이밍)
+        #[arg(long)]
+        detailed_confidence: bool,
     },
     /// 바이너리 분석 (ELF/PE/Mach-O)
     Binary {
@@ -40,7 +58,7 @@ pub enum ReverseAction {
         #[arg(short, long)]
         name: Option<String>,
 
-        /// 출력 디렉토리 (기본: .specs/legacy/)
+        /// 출력 디렉토리 (기본: .gido/specs/legacy/)
         #[arg(short, long)]
         output: Option<String>,
 

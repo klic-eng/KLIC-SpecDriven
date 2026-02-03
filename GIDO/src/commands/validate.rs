@@ -70,7 +70,7 @@ fn handle_validate_spec(name: &str, strict: bool) -> Result<(), String> {
     println!("{}", "       🔍 스펙 검증 (EARS + RFC 2119)".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let spec_path = PathBuf::from(".specs").join(name).join("requirements.md");
+    let spec_path = PathBuf::from(".gido/specs").join(name).join("requirements.md");
     if !spec_path.exists() {
         return Err(format!("스펙 파일이 없습니다: {}", spec_path.display()));
     }
@@ -96,9 +96,9 @@ fn handle_validate_all(strict: bool) -> Result<(), String> {
     println!("{}", "       🔍 전체 스펙 검증".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let specs_dir = PathBuf::from(".specs");
+    let specs_dir = PathBuf::from(".gido/specs");
     if !specs_dir.exists() {
-        return Err(".specs 디렉토리가 없습니다.".to_string());
+        return Err(".gido/specs 디렉토리가 없습니다.".to_string());
     }
 
     let entries: Vec<_> = fs::read_dir(&specs_dir)
@@ -178,7 +178,7 @@ fn handle_validate_all(strict: bool) -> Result<(), String> {
 
 fn handle_validate_ci(spec: Option<&str>) -> Result<(), String> {
     // CI 모드: 조용한 출력, 종료 코드로 결과 반환
-    let specs_dir = PathBuf::from(".specs");
+    let specs_dir = PathBuf::from(".gido/specs");
 
     let specs_to_check: Vec<PathBuf> = if let Some(name) = spec {
         let path = specs_dir.join(name).join("requirements.md");

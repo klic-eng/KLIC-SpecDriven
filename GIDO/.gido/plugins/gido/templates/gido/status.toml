@@ -1,0 +1,49 @@
+# GIDO Spec Status
+# Auto-generated - Do not edit manually
+
+[spec]
+name = "{{spec-name}}"
+version = "1.0.0"
+created = "{{date}}"
+updated = "{{date}}"
+status = "draft"  # draft | review | approved | implementing | done
+
+[progress]
+total_requirements = 0
+implemented = 0
+tested = 0
+verified = 0
+
+[tiers]
+mvp = { total = 0, done = 0 }
+core = { total = 0, done = 0 }
+product = { total = 0, done = 0 }
+rfp = { total = 0, done = 0 }
+
+[tasks]
+total = 0
+pending = 0
+in_progress = 0
+completed = 0
+blocked = 0
+
+[tests]
+unit = { total = 0, passed = 0, failed = 0 }
+integration = { total = 0, passed = 0, failed = 0 }
+e2e = { total = 0, passed = 0, failed = 0 }
+coverage = 0.0
+
+[review]
+code_review = false
+qa_approval = false
+pm_approval = false
+
+[metadata]
+author = ""
+reviewer = ""
+last_modified_by = ""
+
+[git]
+branch = ""
+last_commit = ""
+pr_number = ""

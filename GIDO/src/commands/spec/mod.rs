@@ -10,7 +10,7 @@ mod list;
 mod parse;
 mod helpers;
 mod scan;
-mod templates;
+pub mod templates;  // 다른 모듈에서 헌법 템플릿 사용을 위해 pub
 
 /// 스펙 액션
 #[derive(Subcommand, Clone)]
@@ -25,8 +25,8 @@ pub enum SpecAction {
         /// Chobo 템플릿 사용 (초보자용 간소화 PDCA)
         #[arg(long)]
         chobo: bool,
-        /// 21개 질문으로 상세 요구사항 도출
-        #[arg(long)]
+        /// (Deprecated) 대화형 요구사항 도출 - --chobo 권장
+        #[arg(long, hide = true)]
         questions: bool,
         /// 프로젝트 스캔으로 작업 크기 자동 분류
         #[arg(long)]

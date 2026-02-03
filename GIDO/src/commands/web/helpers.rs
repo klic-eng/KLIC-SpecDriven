@@ -12,7 +12,7 @@ use super::types::{RequirementCounts, RequirementItem, SpecSummary};
 // 스펙 디렉토리 관련
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// 스펙 디렉토리 찾기 (.gido/specs 우선, .specs 폴백)
+/// 스펙 디렉토리 찾기 (.gido/specs 우선, .gido/specs 폴백)
 pub fn find_specs_dir() -> Option<PathBuf> {
     let current = std::env::current_dir().ok()?;
 
@@ -28,8 +28,8 @@ pub fn find_specs_dir() -> Option<PathBuf> {
         return Some(dev_specs);
     }
 
-    // .specs 확인 (레거시)
-    let legacy_specs = current.join(".specs");
+    // .gido/specs 확인 (레거시)
+    let legacy_specs = current.join(".gido/specs");
     if legacy_specs.exists() {
         return Some(legacy_specs);
     }
@@ -154,8 +154,10 @@ pub fn parse_requirements(content: &str) -> Vec<RequirementItem> {
     let mut requirements = Vec::new();
     let mut seen_ids = HashSet::new();
 
-    // 1. YAML frontmatter 형식 파싱: { id: G-SFR-CAM-001, tier: MVP, priority: MUST }
-    let yaml_re = regex::Regex::new(r#"\{\s*id:\s*(G-[A-Z]+-[A-Z0-9]+-\d+)[^}]*tier:\s*(\w+)[^}]*priority:\s*(\w+)"#).unwrap();
+    // 1. YAML frontmatter 형식 파싱
+    // 형식 1: { id: G-SFR-301, tier: MVP, priority: MUST, ... }
+    // 형식 2: { id: G-SFR-CAM-001, tier: MVP, priority: MUST, ... }
+    let yaml_re = regex::Regex::new(r#"\{\s*id:\s*([A-Z]+-[A-Z]+-\d+(?:-\d+)?)[^}]*tier:\s*(\w+)[^}]*priority:\s*(\w+)"#).unwrap();
     for cap in yaml_re.captures_iter(content) {
         let id = cap[1].to_string();
         if seen_ids.contains(&id) { continue; }
@@ -173,8 +175,8 @@ pub fn parse_requirements(content: &str) -> Vec<RequirementItem> {
         });
     }
 
-    // 2. 테이블 형식 파싱: | G-SFR-CAM-001 | 🟢 MVP | MUST |
-    let table_re = regex::Regex::new(r"\|\s*(G-[A-Z]+-[A-Z0-9]+-\d+)\s*\|\s*(🟢|🔵|🟡|🔴)?\s*(\w+)?\s*\|\s*(MUST|SHOULD|MAY)\s*\|").unwrap();
+    // 2. 테이블 형식 파싱: | G-SFR-301 | 🟢 MVP | MUST |
+    let table_re = regex::Regex::new(r"\|\s*([A-Z]+-[A-Z]+-\d+(?:-\d+)?)\s*\|\s*(🟢|🔵|🟡|🔴)?\s*(\w+)?\s*\|\s*(MUST|SHOULD|MAY)\s*\|").unwrap();
     for cap in table_re.captures_iter(content) {
         let id = cap[1].to_string();
         if seen_ids.contains(&id) { continue; }
@@ -206,8 +208,42 @@ pub fn parse_requirements(content: &str) -> Vec<RequirementItem> {
         });
     }
 
-    // 3. 레거시 형식 파싱: **[G-SFR-CAM-001]**
-    let legacy_re = regex::Regex::new(r"\*\*\[([A-Z]-[A-Z]+-[A-Z]+-\d+)\]\*\*").unwrap();
+    // 3. 본문 형식 파싱: 🟢 **[G-SFR-301]** MVP
+    let body_re = regex::Regex::new(r"(🟢|🔵|🟡|🔴|✅)\s*\*\*\[([A-Z]+-[A-Z]+-\d+(?:-\d+)?)\]\*\*").unwrap();
+    for cap in body_re.captures_iter(content) {
+        let emoji = cap[1].to_string();
+        let id = cap[2].to_string();
+        if seen_ids.contains(&id) { continue; }
+        seen_ids.insert(id.clone());
+
+        let tier = match emoji.as_str() {
+            "🟢" | "✅" => "mvp",
+            "🔵" => "core",
+            "🟡" => "product",
+            "🔴" => "rfp",
+            _ => "mvp",
+        };
+
+        // 해당 라인에서 MUST/SHOULD/MAY 찾기
+        let keyword = if content.contains(&format!("[{}]** MVP", id)) && content.contains("MUST") {
+            "MUST"
+        } else if content.contains("SHOULD") {
+            "SHOULD"
+        } else {
+            "MAY"
+        };
+
+        requirements.push(RequirementItem {
+            id: id.clone(),
+            tier: tier.to_string(),
+            keyword: keyword.to_string(),
+            description: format!("Requirement {}", id),
+            implemented: tier == "mvp",
+        });
+    }
+
+    // 4. 레거시 형식 파싱: **[G-SFR-CAM-001]** (이모지 없음)
+    let legacy_re = regex::Regex::new(r"\*\*\[([A-Z]+-[A-Z]+-(?:[A-Z]+-)?(?:\d+))\]\*\*").unwrap();
     for cap in legacy_re.captures_iter(content) {
         let id = cap[1].to_string();
         if seen_ids.contains(&id) { continue; }

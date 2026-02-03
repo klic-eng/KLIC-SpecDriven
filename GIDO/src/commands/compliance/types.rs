@@ -50,6 +50,30 @@ pub enum ComplianceAction {
         #[arg(short, long)]
         output: Option<String>,
     },
+    /// GIDO 헌법 검증 (제9장: 개발 원칙, 제10장: KLAW)
+    Constitution {
+        /// 검사할 파일 경로 (기본: 현재 디렉토리)
+        #[arg(default_value = ".")]
+        path: String,
+        /// 제9장만 검사 (GIDO 개발 원칙)
+        #[arg(long)]
+        chapter9: bool,
+        /// 제10장만 검사 (한국 AI 기본법)
+        #[arg(long)]
+        chapter10: bool,
+        /// 엄격 모드 (경고도 실패 처리)
+        #[arg(short, long)]
+        strict: bool,
+        /// 상세 출력
+        #[arg(short, long)]
+        verbose: bool,
+    },
+    /// [Hook] 코드 편집 전 스펙/보안 검사 (Claude Code PreToolCall:Edit)
+    CheckEdit,
+    /// [Hook] 파일 생성 전 스펙 검사 (Claude Code PreToolCall:Write)
+    CheckWrite,
+    /// [Hook] 커밋 후 TDD 규칙 확인 (Claude Code PostToolCall:Bash git commit)
+    PostCommit,
 }
 
 /// 스캔 결과 집계

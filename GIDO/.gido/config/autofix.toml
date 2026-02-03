@@ -1,0 +1,68 @@
+# GIDO Auto-Fix 설정 파일 예시
+# 이 파일을 ~/.gido/config/autofix.toml 또는 프로젝트의 .gido/config/autofix.toml로 복사하여 사용하세요.
+
+[general]
+# 자동 적용 모드 (confirm 없이 바로 적용)
+auto_apply = false
+
+# 백업 자동 생성
+create_backup = true
+
+# 백업 보관 일수
+backup_retention_days = 30
+
+[llm]
+# GLM API 설정 (Anthropic 호환 형식)
+api_key = "d8a3bfcba559482cb5ce85772f63d66c.5N9PqyTvjNsZ24W2"
+api_endpoint = "https://api.z.ai/api/anthropic/v1/messages"
+model = "claude-sonnet-4-20250514"
+timeout_seconds = 60
+max_retries = 3
+max_tokens = 16384
+
+[llm.defaults]
+# 기본 수정 스타일: minimal, verbose, examples, template_compliant
+style = "template_compliant"
+
+# 최대 수정 제안 수
+max_suggestions = 10
+
+# 컨텍스트 포함 (관련 요구사항 등)
+include_context = true
+
+[filters]
+# 기본 필터링 규칙
+
+# 심각도 필터: error, warning, suggestion, info
+# 빈 문자열("")은 전체 표시
+severity = ""
+
+# 자동 수정 가능한 이슈만 표시
+auto_fixable_only = false
+
+# 무당할 이슈 유형 (쉼표로 구분)
+ignore_types = []
+
+[ui]
+# CLI UI 설정
+
+# 색상 출력: true, false
+color_output = true
+
+# 상세 모드: true, false
+verbose = false
+
+# 진행률 표시: true, false
+show_progress = true
+
+[web]
+# 웹 대시보드 설정
+
+# 세션 타임아웃 (초)
+session_timeout = 3600
+
+# 최대 동시 세션 수
+max_sessions = 100
+
+# 폴링 간격 (밀리초)
+polling_interval = 2000

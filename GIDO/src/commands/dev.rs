@@ -145,7 +145,7 @@ fn handle_tdd(spec: &str, test: Option<&str>, phase: Option<&str>) -> Result<(),
     println!("{}", "       🔄 TDD 사이클".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let spec_dir = PathBuf::from(".specs").join(spec);
+    let spec_dir = PathBuf::from(".gido/specs").join(spec);
     if !spec_dir.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", spec));
     }
@@ -162,7 +162,7 @@ fn handle_tdd(spec: &str, test: Option<&str>, phase: Option<&str>) -> Result<(),
     match current_phase {
         TddPhase::Red => {
             println!("    1. 요구사항 확인:");
-            println!("       cat .specs/{}/requirements.md", spec);
+            println!("       cat .gido/specs/{}/requirements.md", spec);
             println!("    2. 실패하는 테스트 작성:");
             println!("       - 테스트가 실패하는지 확인 (필수)");
             println!("       - 하나의 요구사항에 집중");
@@ -314,7 +314,7 @@ fn handle_worktree(action: WorktreeAction) -> Result<(), String> {
             println!("{}", "       🌳 Worktree 생성".cyan().bold());
             println!("{}", "═══════════════════════════════════════════════".cyan());
 
-            let worktree_path = format!("../{}-worktree", branch);
+            let worktree_path = format!(".gido/worktree/{}", branch);
 
             println!("\n  {} 브랜치: {}", "🔀".cyan(), branch.bold());
             println!("  {} 경로: {}", "📁".cyan(), worktree_path);
@@ -324,7 +324,8 @@ fn handle_worktree(action: WorktreeAction) -> Result<(), String> {
 
             println!("\n  {}", "💡 실행 명령어".yellow());
             println!("  {}", "─".repeat(40));
-            println!("    git worktree add {} -b {}", worktree_path, branch);
+            println!("    mkdir -p .gido/worktree");
+            println!("    git worktree add {} -b feat/{}", worktree_path, branch);
 
             Ok(())
         }
@@ -349,10 +350,11 @@ fn handle_worktree(action: WorktreeAction) -> Result<(), String> {
         WorktreeAction::Remove { branch, force } => {
             println!("\n  {} Worktree 삭제: {}", "🗑️".cyan(), branch);
 
+            let worktree_path = format!(".gido/worktree/{}", branch);
             let cmd = if force {
-                format!("git worktree remove ../{}-worktree --force", branch)
+                format!("git worktree remove {} --force", worktree_path)
             } else {
-                format!("git worktree remove ../{}-worktree", branch)
+                format!("git worktree remove {}", worktree_path)
             };
 
             println!("\n  {}", "💡 실행 명령어".yellow());
@@ -363,7 +365,7 @@ fn handle_worktree(action: WorktreeAction) -> Result<(), String> {
         WorktreeAction::Switch { branch } => {
             println!("\n  {} Worktree 전환: {}", "🔀".cyan(), branch);
             println!("\n  {}", "💡 실행 명령어".yellow());
-            println!("    cd ../{}-worktree", branch);
+            println!("    cd .gido/worktree/{}", branch);
 
             Ok(())
         }

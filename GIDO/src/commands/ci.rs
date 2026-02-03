@@ -165,10 +165,10 @@ fn handle_ci_check(path: &str, check_spec: bool, check_gap: bool, verbose: bool)
     };
 
     // 스펙 디렉토리 확인
-    let specs_dir = Path::new(path).join(".specs");
+    let specs_dir = Path::new(path).join(".gido/specs");
     if !specs_dir.exists() {
         if !is_ci {
-            println!("\n  {} .specs 디렉토리가 없습니다.", "⚠".yellow());
+            println!("\n  {} .gido/specs 디렉토리가 없습니다.", "⚠".yellow());
         }
         // 스펙 없으면 성공으로 처리
         print_ci_result(&result, is_ci);
@@ -393,9 +393,9 @@ fn print_ci_result(result: &CiCheckResult, is_ci: bool) {
 
 fn handle_ci_report(format: &str, output: Option<&str>, spec_filter: Option<&str>) -> Result<(), String> {
     // 검증 실행
-    let specs_dir = Path::new(".specs");
+    let specs_dir = Path::new(".gido/specs");
     if !specs_dir.exists() {
-        return Err(".specs 디렉토리가 없습니다.".to_string());
+        return Err(".gido/specs 디렉토리가 없습니다.".to_string());
     }
 
     let specs = if let Some(name) = spec_filter {
@@ -569,10 +569,10 @@ fn handle_ci_gate(threshold: u32, spec_filter: Option<&str>, allow_failure: bool
         println!("\n  {} 최소 기준: {}%", "📊".cyan(), threshold);
     }
 
-    let specs_dir = Path::new(".specs");
+    let specs_dir = Path::new(".gido/specs");
     if !specs_dir.exists() {
         if !is_ci {
-            println!("\n  {} .specs 디렉토리가 없습니다. Gate 통과.", "✓".green());
+            println!("\n  {} .gido/specs 디렉토리가 없습니다. Gate 통과.", "✓".green());
         }
         return Ok(());
     }

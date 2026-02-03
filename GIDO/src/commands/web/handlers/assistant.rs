@@ -12,7 +12,7 @@ use tokio::sync::RwLock;
 
 use crate::assistant::{
     GidoAssistant, AssistantRequest,
-    ConversationContext, Message, MessageRole,
+    MessageRole,
     context::SessionManager,
 };
 

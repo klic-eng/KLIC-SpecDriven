@@ -3,7 +3,7 @@
 //! 바이너리 분석 결과를 Mermaid/DOT 그래프로 변환
 //! RzWeb 스타일의 시각화 지원
 
-use super::binary::{BinaryAnalysis, SectionInfo, BinaryImport};
+use super::binary::BinaryAnalysis;
 use std::collections::HashMap;
 use std::path::Path;
 use std::process::Command;

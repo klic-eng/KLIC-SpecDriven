@@ -10,10 +10,10 @@
   },
   "plugins": [
     {
-      "name": "gido-spec-driven",
-      "description": "Spec-Driven Development methodology with EARS + RFC 2119 standards",
-      "source": "./plugins/gido-spec-driven",
-      "version": "0.1.0"
+      "name": "gido",
+      "description": "EARS + RFC 2119 스펙 기반 TDD",
+      "source": "./plugins/gido",
+      "version": "0.2.0"
     }
   ]
 }

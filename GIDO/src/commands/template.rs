@@ -102,7 +102,7 @@ pub fn handle_template(action: TemplateAction) -> Result<(), String> {
 fn find_template_dir() -> Result<PathBuf, String> {
     let paths = [
         PathBuf::from(".gido/templates"),
-        PathBuf::from(".gido-dev/templates"),
+        PathBuf::from(".gido/templates"),
         PathBuf::from("GIDO/.gido/templates"),
     ];
 

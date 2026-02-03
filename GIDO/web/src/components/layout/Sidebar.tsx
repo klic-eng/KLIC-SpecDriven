@@ -1,12 +1,11 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, FileText, Scale, RefreshCw, CheckSquare, Shield, GitBranch, Search, ShieldCheck, Sparkles, Network, GitMerge, LogOut, User, Wrench, MessageCircle } from 'lucide-react';
+import { LayoutDashboard, FileText, Scale, RefreshCw, Shield, GitBranch, Search, ShieldCheck, Sparkles, Network, GitMerge, LogOut, User, Wrench, MessageCircle } from 'lucide-react';
 import clsx from 'clsx';
 import { useAuth } from '../../contexts/AuthContext';
 
 const navItems = [
   { to: '/', icon: LayoutDashboard, label: '대시보드' },
   { to: '/specs', icon: FileText, label: '스펙 목록' },
-  { to: '/validation', icon: CheckSquare, label: '스펙 검증' },
   { to: '/quality', icon: Shield, label: '품질 분석' },
   { to: '/phases', icon: GitBranch, label: '개발 Phase' },
   { to: '/impact', icon: Network, label: '영향 분석' },

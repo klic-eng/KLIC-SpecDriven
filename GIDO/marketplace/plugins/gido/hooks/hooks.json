@@ -1,0 +1,9 @@
+{
+  "$schema": "https://claude.ai/schemas/hooks.json",
+  "description": "GIDO hooks (disabled)",
+  "hooks": {
+    "PreToolCall": [],
+    "PostToolCall": [],
+    "SessionStart": []
+  }
+}

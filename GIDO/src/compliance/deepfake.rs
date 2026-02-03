@@ -176,7 +176,7 @@ pub enum SubjectType {
 
 /// 딥페이크 위험 평가
 pub fn assess_deepfake_risk(
-    content_type: DeepfakeContentType,
+    _content_type: DeepfakeContentType,
     subject: SubjectType,
     has_consent: bool,
     has_disclosure: bool,

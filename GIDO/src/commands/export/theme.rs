@@ -9,9 +9,9 @@ use super::types::{ThemeConfig, ThemeColors};
 
 /// 테마 로드
 pub fn load_theme(theme_name: &str) -> ThemeConfig {
-    // .gido-dev/modules/themes/ (개발) 또는 .gido/modules/themes/ (프로덕션) 순서로 탐색
-    let theme_dir = if PathBuf::from(".gido-dev/modules/themes").join(theme_name).exists() {
-        PathBuf::from(".gido-dev/modules/themes").join(theme_name)
+    // .gido/modules/themes/ (개발) 또는 .gido/modules/themes/ (프로덕션) 순서로 탐색
+    let theme_dir = if PathBuf::from(".gido/modules/themes").join(theme_name).exists() {
+        PathBuf::from(".gido/modules/themes").join(theme_name)
     } else {
         PathBuf::from(".gido/modules/themes").join(theme_name)
     };

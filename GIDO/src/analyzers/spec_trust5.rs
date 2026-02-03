@@ -259,8 +259,10 @@ impl SpecTrust5Analyzer {
             r"\[Optional Feature\]",
             r"\[State-Driven\]",
             r"\[Unwanted Behavior\]",
-            r"WHEN\s+.+\s+THE\s+SYSTEM\s+(SHALL|MUST|SHOULD)",
-            r"시스템은\s+(MUST|SHALL|SHOULD|MAY)",
+            // EARS 기본 패턴 (마크다운 볼드 지원)
+            r"WHEN\s+.+\s+THE\s+SYSTEM\s+\*?\*?(SHALL|MUST|SHOULD)\*?\*?",
+            r"THE\s+SYSTEM\s+\*?\*?(SHALL|MUST|SHOULD|MAY)\*?\*?",
+            r"시스템은\s+\*?\*?(MUST|SHALL|SHOULD|MAY)\*?\*?",
             // 이모지 기반 요구사항 패턴
             r"🟢\*\*\[G-S[FR|ER]-\d{3}\]\*\*",  // MVP
             r"🔵\*\*\[G-S[FR|ER]-\d{3}\]\*\*",  // Core
@@ -271,6 +273,8 @@ impl SpecTrust5Analyzer {
             r#"priority:\s*(MUST|SHALL|SHOULD|MAY)"#,
             r#"priority:\s*'(MUST|SHALL|SHOULD|MAY)'"#,
             r##"priority:\s*"(MUST|SHALL|SHOULD|MAY)""##,
+            // 한글 패턴
+            r"(반드시|필수로|권장|선택적으로).*(해야|한다|할 수 있다)",
         ];
 
         let mut ears_count = 0;
@@ -303,8 +307,8 @@ impl SpecTrust5Analyzer {
             0.0
         };
 
-        // 섹션 구조화 확인 (## 헤더)
-        let section_pattern = Regex::new(r"^##\s+\d+.").unwrap();
+        // 섹션 구조화 확인 (## 헤더) - 멀티라인 모드로 각 줄 검사
+        let section_pattern = Regex::new(r"(?m)^##\s+\d+\.").unwrap();
         analysis.details.has_proper_sections = section_pattern.is_match(requirements);
 
         // 용어 정의 확인

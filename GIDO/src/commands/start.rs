@@ -42,7 +42,7 @@ enum ProjectState {
 /// 프로젝트 상태 분석
 fn analyze_project_state() -> ProjectState {
     // GIDO 설정 확인
-    let gido_dev = PathBuf::from(".gido-dev");
+    let gido_dev = PathBuf::from(".gido");
     let gido = PathBuf::from(".gido");
 
     if !gido_dev.exists() && !gido.exists() {
@@ -50,7 +50,7 @@ fn analyze_project_state() -> ProjectState {
     }
 
     // 스펙 디렉토리 확인
-    let specs_dir = PathBuf::from(".specs");
+    let specs_dir = PathBuf::from(".gido/specs");
     if !specs_dir.exists() {
         return ProjectState::NoSpecs;
     }
@@ -134,7 +134,7 @@ fn handle_no_specs() -> Result<(), String> {
 
     let options = vec![
         "새 스펙 생성 (gido spec new)",
-        "21개 질문으로 상세 스펙 (gido spec new --questions)",
+        "비개발자용 PDCA 스펙 (gido spec new --chobo)",
         "기존 코드에서 스펙 추출 (gido reverse)",
         "도움말 보기 (gido help)",
     ];
@@ -154,8 +154,8 @@ fn handle_no_specs() -> Result<(), String> {
             println!("  예: gido spec new user-auth");
         }
         1 => {
-            println!("\n  실행: {}", "gido spec new <feature-name> --questions".cyan());
-            println!("  21개 질문으로 상세 요구사항을 도출합니다.");
+            println!("\n  실행: {}", "gido spec new <feature-name> --chobo".cyan());
+            println!("  비개발자용 PDCA 5파일 템플릿으로 스펙을 생성합니다.");
         }
         2 => {
             println!("\n  실행: {}", "gido reverse".cyan());

@@ -62,7 +62,7 @@ fn handle_generate(
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
     // 1. 스펙 확인
-    let spec_dir = PathBuf::from(".specs").join(spec_name);
+    let spec_dir = PathBuf::from(".gido/specs").join(spec_name);
     if !spec_dir.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", spec_name));
     }

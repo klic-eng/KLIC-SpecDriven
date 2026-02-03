@@ -89,3 +89,6 @@ samples/themes
 
 # GIDO internal duplicates (nested folders)
 backup-*.md
+
+# Git worktrees (isolated development environments)
+.gido/worktree/

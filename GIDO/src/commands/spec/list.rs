@@ -1,6 +1,7 @@
 //! 스펙 목록 및 상태 조회
 
 use colored::Colorize;
+use regex::Regex;
 use std::fs;
 use super::helpers::{get_specs_base_dir, list_available_templates};
 
@@ -62,12 +63,11 @@ pub fn handle_list(verbose: bool) -> Result<(), String> {
                         .unwrap_or("unknown");
                     println!("      상태: {}", status);
 
-                    // 요구사항 수 카운트
-                    let req_count = content.matches("MUST").count() +
-                                   content.matches("SHALL").count() +
-                                   content.matches("SHOULD").count() +
-                                   content.matches("MAY").count();
-                    println!("      요구사항: {} 건", req_count);
+                    // 요구사항 수 카운트 (YAML frontmatter 우선)
+                    let (must_count, should_count, may_count) = count_requirements_from_yaml(&content);
+                    let req_count = must_count + should_count + may_count;
+                    println!("      요구사항: {} 건 (MUST: {}, SHOULD: {}, MAY: {})",
+                        req_count, must_count, should_count, may_count);
                 }
             }
             println!("      파일: {} {} {}",
@@ -109,14 +109,14 @@ pub fn handle_status(name: &str) -> Result<(), String> {
     if req_path.exists() {
         let content = fs::read_to_string(&req_path).map_err(|e| e.to_string())?;
 
-        let must_count = content.matches("MUST").count() + content.matches("SHALL").count();
-        let should_count = content.matches("SHOULD").count();
-        let may_count = content.matches("MAY").count();
+        let (must_count, should_count, may_count) = count_requirements_from_yaml(&content);
+        let total = must_count + should_count + may_count;
 
         println!("\n  {}", "요구사항 분석:".yellow());
-        println!("    {} MUST/SHALL: {} 건", "🔴", must_count);
-        println!("    {} SHOULD: {} 건", "🟡", should_count);
-        println!("    {} MAY: {} 건", "🟢", may_count);
+        println!("    총 요구사항: {} 건", total);
+        println!("    {} MUST/SHALL: {} 건", "🟢", must_count);
+        println!("    {} SHOULD: {} 건", "🔵", should_count);
+        println!("    {} MAY: {} 건", "🟡", may_count);
     }
 
     // 태스크 진행률
@@ -141,6 +141,38 @@ pub fn handle_status(name: &str) -> Result<(), String> {
     println!("\n{}", "═══════════════════════════════════════════════".cyan());
 
     Ok(())
+}
+
+/// YAML frontmatter에서 요구사항 수 카운트 (MUST, SHOULD, MAY)
+fn count_requirements_from_yaml(content: &str) -> (usize, usize, usize) {
+    let mut must_count = 0;
+    let mut should_count = 0;
+    let mut may_count = 0;
+
+    // YAML frontmatter에서 priority: MUST/SHOULD/MAY 패턴 찾기
+    // 패턴: priority: MUST, priority: SHOULD, priority: MAY
+    if let Ok(re) = Regex::new(r"priority:\s*(MUST|SHALL|SHOULD|MAY)") {
+        for cap in re.captures_iter(content) {
+            if let Some(priority) = cap.get(1) {
+                match priority.as_str() {
+                    "MUST" | "SHALL" => must_count += 1,
+                    "SHOULD" => should_count += 1,
+                    "MAY" => may_count += 1,
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    // YAML 파싱 실패 시 fallback: 본문에서 이모지 패턴 카운트
+    if must_count == 0 && should_count == 0 && may_count == 0 {
+        // 🟢 **[G-SFR-xxx]** MVP ... MUST
+        must_count = content.matches("🟢").count() + content.matches("✅").count();
+        should_count = content.matches("🔵").count();
+        may_count = content.matches("🟡").count();
+    }
+
+    (must_count, should_count, may_count)
 }
 
 /// 재귀적으로 서브폴더에서 스펙 검색 (requirements.md가 있는 디렉토리를 스펙으로 인식)
@@ -169,5 +201,58 @@ fn collect_specs_recursive(
                 collect_specs_recursive(base_dir, &path, specs);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_count_requirements_must_and_shall() {
+        let content = r#"
+priority: MUST
+priority: MUST
+priority: SHALL
+"#;
+        let (must, should, may) = count_requirements_from_yaml(content);
+        assert_eq!(must, 3);  // MUST와 SHALL 모두 must로 카운트
+        assert_eq!(should, 0);
+        assert_eq!(may, 0);
+    }
+
+    #[test]
+    fn test_count_requirements_should() {
+        let content = "priority: SHOULD\npriority: SHOULD";
+        let (must, should, may) = count_requirements_from_yaml(content);
+        assert_eq!(must, 0);
+        assert_eq!(should, 2);
+        assert_eq!(may, 0);
+    }
+
+    #[test]
+    fn test_count_requirements_may() {
+        let content = "priority: MAY";
+        let (must, should, may) = count_requirements_from_yaml(content);
+        assert_eq!(must, 0);
+        assert_eq!(should, 0);
+        assert_eq!(may, 1);
+    }
+
+    #[test]
+    fn test_count_requirements_emoji_fallback() {
+        // YAML 패턴이 없으면 이모지로 fallback
+        let content = "🟢 REQ-001\n🟢 REQ-002\n🔵 REQ-003\n🟡 REQ-004";
+        let (must, should, may) = count_requirements_from_yaml(content);
+        assert_eq!(must, 2);   // 🟢
+        assert_eq!(should, 1); // 🔵
+        assert_eq!(may, 1);    // 🟡
+    }
+
+    #[test]
+    fn test_count_requirements_empty() {
+        let content = "일반 텍스트입니다. 요구사항이 없습니다.";
+        let (must, should, may) = count_requirements_from_yaml(content);
+        assert_eq!(must + should + may, 0);
     }
 }

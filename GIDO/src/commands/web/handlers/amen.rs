@@ -87,11 +87,11 @@ fn check_constitution_compliance(
 ) -> ComplianceResult {
     let mut checks = Vec::new();
 
-    // TEST_001: 테스트 먼저 작성 (TDD)
+    // K-TDD-001: 테스트 먼저 작성 (TDD)
     let has_tests = files.iter().any(|f| f.file_type == "test");
     let test_001_compliant = mode == "tests_only" || mode == "full" && has_tests;
     checks.push(ConstitutionCheck {
-        rule_id: "TEST_001".to_string(),
+        rule_id: "K-TDD-001".to_string(),
         rule: "프로덕션 코드 작성 전 실패하는 테스트를 먼저 작성한다".to_string(),
         severity: "critical".to_string(),
         compliant: test_001_compliant,
@@ -102,9 +102,9 @@ fn check_constitution_compliance(
         },
     });
 
-    // TEST_002: 테스트 없이 머지 금지
+    // K-TDD-002: 테스트 없이 머지 금지
     checks.push(ConstitutionCheck {
-        rule_id: "TEST_002".to_string(),
+        rule_id: "K-TDD-002".to_string(),
         rule: "테스트 없이 머지하지 않는다".to_string(),
         severity: "critical".to_string(),
         compliant: has_tests || mode == "tests_only",
@@ -115,12 +115,12 @@ fn check_constitution_compliance(
         },
     });
 
-    // SPEC_001: requirements.md에 없는 기능 금지
+    // K-SPEC-001: requirements.md에 없는 기능 금지
     // REQ- 또는 G- (GIDO 형식) 요구사항 ID 확인
     let has_requirements = !spec_content.is_empty() &&
         (spec_content.contains("REQ-") || spec_content.contains("G-"));
     checks.push(ConstitutionCheck {
-        rule_id: "SPEC_001".to_string(),
+        rule_id: "K-SPEC-001".to_string(),
         rule: "requirements.md에 없는 기능은 구현하지 않는다".to_string(),
         severity: "critical".to_string(),
         compliant: has_requirements,
@@ -131,18 +131,18 @@ fn check_constitution_compliance(
         },
     });
 
-    // SEC_001: 시크릿 하드코딩 금지 (시뮬레이션에서는 항상 통과)
+    // K-SEC-001: 시크릿 하드코딩 금지 (시뮬레이션에서는 항상 통과)
     checks.push(ConstitutionCheck {
-        rule_id: "SEC_001".to_string(),
+        rule_id: "K-SEC-001".to_string(),
         rule: "시크릿을 코드에 하드코딩하지 않는다".to_string(),
         severity: "critical".to_string(),
         compliant: true,
         message: None,
     });
 
-    // QUAL_001: 순환 복잡도 10 이하 (시뮬레이션에서는 항상 통과)
+    // K-QUAL-001: 순환 복잡도 10 이하 (시뮬레이션에서는 항상 통과)
     checks.push(ConstitutionCheck {
-        rule_id: "QUAL_001".to_string(),
+        rule_id: "K-QUAL-001".to_string(),
         rule: "순환 복잡도 10을 초과하지 않는다".to_string(),
         severity: "high".to_string(),
         compliant: true,

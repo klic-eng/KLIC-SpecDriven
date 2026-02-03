@@ -1,12 +1,15 @@
 //! Quality - 품질 관리 모듈
 //!
 //! 코드 품질 검증 및 개선 도구를 제공합니다.
-//! - trust: TRUST 5 검증 프레임워크
+//! - trust: TRUST+ 5 검증 프레임워크 (스펙 분석 포함)
 //! - ddd: DDD 사이클 (ANALYZE → PRESERVE → IMPROVE)
 //! - security: 보안 분석 (OWASP Top 10)
 
 use clap::Subcommand;
 use colored::Colorize;
+use std::fs;
+use std::path::Path;
+use crate::analyzers::spec_trust5::SpecTrust5Analyzer;
 
 /// Quality 액션
 #[derive(Subcommand, Clone)]
@@ -129,7 +132,7 @@ pub fn handle_quality(action: QualityAction) -> Result<(), String> {
 
 fn handle_trust(path: &str, report: Option<&str>, strict: bool) -> Result<(), String> {
     println!("\n{}", "═══════════════════════════════════════════════".cyan());
-    println!("{}", "       ✅ TRUST 5 품질 검증".cyan().bold());
+    println!("{}", "       ✅ TRUST+ 5 품질 검증".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
     println!("\n  {} 대상: {}", "📁".cyan(), path);
@@ -137,7 +140,129 @@ fn handle_trust(path: &str, report: Option<&str>, strict: bool) -> Result<(), St
         println!("  {} 엄격 모드", "⚠️".yellow());
     }
 
-    // TRUST 5 체크리스트
+    // 스펙 디렉토리 탐지 및 분석
+    let specs_dir = Path::new(".gido/specs");
+    let target_path = Path::new(path);
+
+    // 스펙 분석 실행
+    let specs_to_analyze: Vec<_> = if target_path.join("requirements.md").exists() {
+        // 직접 스펙 디렉토리 지정
+        vec![target_path.to_path_buf()]
+    } else if specs_dir.exists() {
+        // .gido/specs 전체 스캔
+        fs::read_dir(specs_dir)
+            .map_err(|e| e.to_string())?
+            .filter_map(|e| e.ok())
+            .filter(|e| e.path().is_dir() && e.path().join("requirements.md").exists())
+            .map(|e| e.path())
+            .collect()
+    } else {
+        vec![]
+    };
+
+    if !specs_to_analyze.is_empty() {
+        println!("\n  {}", "📊 스펙 TRUST+ 5 분석 결과".yellow().bold());
+        println!("  {}", "─".repeat(45));
+
+        let mut total_score = 0.0;
+        let mut spec_count = 0;
+
+        for spec_path in &specs_to_analyze {
+            let spec_name = spec_path.file_name().and_then(|n| n.to_str()).unwrap_or("unknown");
+            let analyzer = SpecTrust5Analyzer::new(spec_path);
+            let result = analyzer.analyze();
+            let overall = result.overall_score();
+            total_score += overall;
+            spec_count += 1;
+
+            println!("\n  {} {}", "📜".cyan(), spec_name.bold());
+            println!("    {}", format!("총점: {:.0}/100", overall).bold());
+            println!();
+
+            // 개별 점수 출력
+            print_score_bar("T", "Traceability", result.traceability, "RTM, 요구사항-설계 연결");
+            print_score_bar("T", "Tested", result.tested, "acceptance.md, 인수 조건");
+            print_score_bar("R", "Readable", result.readable, "EARS 형식, 용어 정의");
+            print_score_bar("U", "Unified", result.unified, "템플릿 준수");
+            print_score_bar("S", "Secured", result.secured, "보안 요구사항");
+            print_score_bar("T", "Trackable", result.trackable, "요구사항 ID, 상태 추적");
+
+            // 상세 정보
+            println!("\n    {}", "상세:".dimmed());
+            let d = &result.details;
+            if d.has_rtm { println!("      {} RTM 존재 ({}개 엔트리)", "✓".green(), d.rtm_entries); }
+            else { println!("      {} RTM 없음", "✗".red()); }
+
+            if d.has_acceptance { println!("      {} acceptance.md ({}개 AC)", "✓".green(), d.acceptance_criteria_count); }
+            else { println!("      {} acceptance.md 없음", "✗".red()); }
+
+            if d.has_glossary { println!("      {} 용어 정의 섹션", "✓".green()); }
+            else { println!("      {} 용어 정의 없음", "✗".yellow()); }
+
+            if d.has_feedback_section { println!("      {} 피드백 섹션", "✓".green()); }
+            else { println!("      {} 피드백 섹션 없음", "✗".yellow()); }
+
+            println!("      {} EARS 준수율: {:.0}%", "📝".cyan(), d.ears_compliance_rate);
+            println!("      {} 요구사항: {}개", "📋".cyan(), d.total_requirements);
+            println!("      {} 보안 요구사항: {}개", "🔒".cyan(), d.security_requirements_count);
+        }
+
+        // 전체 평균
+        if spec_count > 0 {
+            let avg = total_score / spec_count as f64;
+            println!("\n  {}", "─".repeat(45));
+            println!("  {} 전체 평균: {}/100 ({} 스펙)",
+                "📊".cyan(),
+                colorize_score_f64(avg),
+                spec_count
+            );
+
+            if strict && avg < 80.0 {
+                println!("\n  {} 엄격 모드: 80점 미만 - 품질 개선 필요", "⚠️".red());
+                return Err("품질 점수 미달".to_string());
+            }
+        }
+    } else {
+        // 스펙이 없으면 기존 체크리스트 출력
+        println!("\n  {} 스펙 디렉토리 없음 - 체크리스트 모드", "ℹ️".cyan());
+        print_trust5_checklist();
+    }
+
+    // 리포트 출력
+    if let Some(r) = report {
+        println!("\n  {} 리포트 저장: {}", "📄".cyan(), r);
+        // TODO: JSON/MD 리포트 생성
+    }
+
+    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+
+    Ok(())
+}
+
+fn print_score_bar(initial: &str, name: &str, score: f64, desc: &str) {
+    let bar_len = (score / 10.0).round() as usize;
+    let bar = "█".repeat(bar_len) + &"░".repeat(10 - bar_len);
+    let score_color = if score >= 80.0 { score.to_string().green() }
+        else if score >= 60.0 { score.to_string().yellow() }
+        else { score.to_string().red() };
+
+    println!("    {} {:<12} {} {:>3.0} - {}",
+        initial.cyan().bold(),
+        name,
+        bar.dimmed(),
+        score_color,
+        desc.dimmed()
+    );
+}
+
+fn colorize_score_f64(score: f64) -> colored::ColoredString {
+    let score_str = format!("{:.0}", score);
+    if score >= 80.0 { score_str.green() }
+    else if score >= 60.0 { score_str.yellow() }
+    else { score_str.red() }
+}
+
+fn print_trust5_checklist() {
     println!("\n  {}", "📋 TRUST 5 체크리스트".yellow());
     println!("  {}", "─".repeat(40));
 
@@ -145,67 +270,25 @@ fn handle_trust(path: &str, report: Option<&str>, strict: bool) -> Result<(), St
         println!("    {} {} - {}", initial.cyan().bold(), name.bold(), desc);
     }
 
-    // 검증 항목 상세
-    println!("\n  {}", "🔍 검증 항목".yellow());
-    println!("  {}", "─".repeat(40));
-
-    // T - Tested
     println!("\n  {} Tested", "T".cyan().bold());
     println!("    □ 단위 테스트 존재 여부");
     println!("    □ 테스트 커버리지 80% 이상");
-    println!("    □ 통합 테스트 존재");
-    println!("    □ E2E 테스트 (중요 플로우)");
 
-    // R - Readable
     println!("\n  {} Readable", "R".cyan().bold());
     println!("    □ 함수/변수명 명확");
-    println!("    □ 복잡한 로직에 주석");
     println!("    □ README/문서 최신");
-    println!("    □ 코드 복잡도 적정");
 
-    // U - Unified
     println!("\n  {} Unified", "U".cyan().bold());
     println!("    □ 린트 규칙 준수");
     println!("    □ 포매팅 일관성");
-    println!("    □ 네이밍 컨벤션");
-    println!("    □ 디렉토리 구조");
 
-    // S - Secured
     println!("\n  {} Secured", "S".cyan().bold());
     println!("    □ 인젝션 취약점 없음");
-    println!("    □ 인증/인가 적절");
-    println!("    □ 민감 정보 노출 없음");
     println!("    □ 의존성 보안 점검");
 
-    // T - Trackable
     println!("\n  {} Trackable", "T".cyan().bold());
     println!("    □ Git 커밋 메시지 명확");
-    println!("    □ PR 연결");
-    println!("    □ 변경 로그 유지");
     println!("    □ 이슈 추적 연결");
-
-    // 실행 명령어
-    println!("\n  {}", "💡 검증 명령어".yellow());
-    println!("  {}", "─".repeat(40));
-    println!("    # 테스트");
-    println!("    npm test --coverage / cargo tarpaulin");
-    println!("    # 린트");
-    println!("    eslint . / cargo clippy / ruff check");
-    println!("    # 보안");
-    println!("    npm audit / cargo audit");
-
-    if let Some(r) = report {
-        println!("\n  {} 리포트: {}", "📄".cyan(), r);
-    }
-
-    // AI 지원 안내
-    println!("\n  {}", "🤖 AI 지원 TRUST 5 검증".cyan());
-    println!("  {}", "─".repeat(40));
-    println!("    Claude Code에서 /gido:quality trust 실행");
-    println!("    → AI가 TRUST 5 기준 전체 검증 수행");
-    println!("    → 자동화 도구 실행 + 결과 분석 + 개선안 제시");
-
-    Ok(())
 }
 
 fn handle_ddd(path: &str, phase: Option<&str>, verbose: bool) -> Result<(), String> {

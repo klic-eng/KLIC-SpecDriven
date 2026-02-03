@@ -19,7 +19,7 @@ pub fn handle_html(name: Option<&str>, output: Option<&str>, color_mode: &str, t
 
     let spec_dir = find_specs_dir();
     if !spec_dir.exists() {
-        return Err("스펙 디렉토리가 존재하지 않습니다. (.gido/specs 또는 .specs)".to_string());
+        return Err("스펙 디렉토리가 존재하지 않습니다. (.gido/specs 또는 .gido/specs)".to_string());
     }
 
     // 테마 로드
