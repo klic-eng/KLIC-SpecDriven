@@ -1,7 +1,7 @@
 //! 커맨드 모듈
 //! init, browser, tools, update, deps, compliance, spec, status, start, hook, gap, reverse,
 //! impact, watch, ci, lsp, amen, skill, plan, validate, progress, dev, fix, idea, quality, phase,
-//! sync, diff, search, list, export 등 CLI 명령어 처리
+//! sync, diff, search, list, export, domain, change 등 CLI 명령어 처리
 
 pub mod init;
 pub mod browser;
@@ -22,8 +22,12 @@ pub mod lsp;
 pub mod amen;
 pub mod skill;
 
+// Domain & Change 관리
+pub mod domain;
+pub mod change;
+
 // Phase 2: Plugin → CLI 동기화 모듈
-pub mod plan;       // 21개 질문 기획
+pub mod plan;       // 티어 기반 구현 계획
 pub mod validate;   // 스펙 검증 (EARS + RFC 2119)
 pub mod progress;   // 기도북 (스펙 대시보드)
 pub mod dev;        // 개발 도구 (tdd, review, verify, worktree)
@@ -46,6 +50,9 @@ pub mod chobo;
 // Phase Web: 웹 대시보드
 pub mod web;        // 웹 대시보드 서버
 
+// Auto-Fix: 자동 수정
+pub mod autofix;
+
 pub use init::*;
 pub use browser::*;
 pub use tools::*;
@@ -64,6 +71,10 @@ pub use ci::*;
 pub use lsp::*;
 pub use amen::*;
 pub use skill::*;
+
+// Domain & Change 관리
+pub use domain::*;
+pub use change::*;
 
 // Phase 2: Plugin → CLI 동기화
 pub use plan::*;
@@ -88,3 +99,6 @@ pub use chobo::*;
 
 // Phase Web: 웹 대시보드
 pub use web::*;
+
+// Auto-Fix: 자동 수정
+pub use autofix::*;

@@ -42,6 +42,9 @@ use commands::{
     init_project, prompt_scope_selection, handle_browser, handle_tool, handle_update, handle_changelog, handle_deps,
     handle_compliance, handle_spec, handle_status, handle_start, handle_hook, handle_gap,
     handle_reverse, handle_impact, handle_watch, handle_ci, handle_lsp, handle_amen, handle_skill,
+    // Domain & Change 관리
+    DomainAction, handle_domain,
+    ChangeAction, handle_change,
     // Phase 2: Plugin → CLI 동기화
     PlanAction, ValidateAction, ProgressAction, DevAction, FixAction, IdeaAction, QualityAction, PhaseAction,
     handle_plan, handle_validate, handle_progress, handle_dev, handle_fix, handle_idea, handle_quality, handle_phase,
@@ -264,13 +267,13 @@ EARS + RFC 2119 표기법을 사용한 스펙(기도)을 관리합니다.
   status <name>  특정 스펙 상태 확인
 
 옵션:
-  --questions    21개 질문으로 상세 스펙 생성
   --template     템플릿 지정 (api, ui, backend 등)
   --strict       엄격 모드 검증 (경고도 에러 처리)
+  --chobo        비개발자용 PDCA 모드
 
 예시:
   gido spec new user-auth              새 스펙 생성
-  gido spec new user-auth --questions  21개 질문으로 상세 스펙
+  gido spec new user-auth --chobo      비개발자용 PDCA 스펙
   gido spec validate                   모든 스펙 검증
   gido spec validate user-auth         특정 스펙 검증
   gido spec list -v                    상세 목록 보기
@@ -566,26 +569,91 @@ GIDO 동적 스킬 레지스트리입니다.
     Skill(SkillArgs),
 
     // ═══════════════════════════════════════════════════════════════════════════
+    // Domain & Change 관리 명령어
+    // ═══════════════════════════════════════════════════════════════════════════
+
+    /// 도메인 관리 (스펙 그룹화, 의존성 그래프)
+    #[command(long_about = r#"
+스펙을 논리적 도메인으로 그룹화하고 의존성 그래프를 관리합니다.
+
+서브커맨드:
+  create <id> -d "설명"      새 도메인 생성
+  list [--verbose] [--json]  도메인 목록
+  show <id>                  도메인 상세 정보
+  delete <id> [--force]      도메인 삭제
+  rename <old> <new>         도메인 이름 변경
+  link <domain> <spec...>    스펙을 도메인에 연결
+  unlink <domain> <spec...>  스펙 연결 해제
+  depends <src> <target>     도메인 의존성 추가
+  graph [--format mermaid]   의존성 그래프 생성
+  validate                   구조 검증 (사이클, 고아 스펙)
+  switch <domain...>         활성 도메인 전환
+  context                    현재 컨텍스트 표시
+
+예시:
+  gido domain create auth -d "인증 도메인"
+  gido domain link auth user-auth oauth
+  gido domain depends order auth -t uses
+  gido domain graph --format mermaid -o deps.md
+  gido domain validate
+"#)]
+    Domain {
+        #[command(subcommand)]
+        action: DomainAction,
+    },
+
+    /// 변경 제안 관리 (Change Proposal 워크플로우)
+    #[command(long_about = r#"
+스펙 변경을 체계적으로 제안, 검토, 적용하는 워크플로우입니다.
+
+상태 흐름:
+  draft → proposed → approved → applied → archived
+            ↓                      ↓
+         rejected              archived
+
+서브커맨드:
+  create "제목" --specs X --reason "이유"  새 변경 제안
+  list [--status draft] [--all]            변경 목록
+  show <id> [--full]                       변경 상세
+  status <id> proposed|approved|rejected   상태 변경
+  apply <id> [--dry-run]                   변경 적용
+  archive <id>                             아카이브
+  validate <id>                            검증
+  diff <id> [--format unified]             차이 보기
+  edit <id> [--add-spec X]                 수정
+
+예시:
+  gido change create "OAuth 추가" --specs auth --reason "소셜 로그인"
+  gido change status CHG-001 proposed -m "검토 요청"
+  gido change diff CHG-001
+  gido change apply CHG-001 --dry-run
+"#)]
+    Change {
+        #[command(subcommand)]
+        action: ChangeAction,
+    },
+
+    // ═══════════════════════════════════════════════════════════════════════════
     // Phase 2: Plugin → CLI 동기화 명령어
     // ═══════════════════════════════════════════════════════════════════════════
 
-    /// 21개 질문 기획 (비개발자용)
+    /// 티어 기반 구현 계획 (MVP/Core/Product/RFP)
     #[command(long_about = r#"
-21가지 질문을 통해 아이디어를 구체적인 스펙으로 발전시킵니다.
-비개발자도 쉽게 요구사항을 정의할 수 있습니다.
+스펙을 티어별로 분석하여 구현 계획을 수립합니다.
+MVP → Core → Product → RFP 순서로 구현 우선순위를 결정합니다.
 
 서브커맨드:
-  start             새 기획 시작
-  resume <name>     기존 기획 재개
-  status            기획 상태 확인
-  questions         21개 질문 목록 보기
+  start             새 계획 시작
+  resume <name>     기존 계획 재개
+  status            계획 상태 확인
+  list              티어별 요구사항 목록 보기
 
 예시:
-  gido plan start                새 기획 시작
+  gido plan start                새 계획 시작
   gido plan start --name my-app  이름 지정하여 시작
-  gido plan resume my-app        기획 재개
+  gido plan resume my-app        계획 재개
   gido plan status               상태 확인
-  gido plan questions            질문 목록 보기
+  gido plan list                 티어별 목록 보기
 "#)]
     Plan {
         #[command(subcommand)]
@@ -1172,6 +1240,20 @@ fn main() {
         }
         Commands::Skill(args) => {
             if let Err(e) = handle_skill(args) {
+                eprintln!("{} {}", "Error:".red().bold(), e);
+                std::process::exit(1);
+            }
+        }
+
+        // Domain & Change 관리 명령어
+        Commands::Domain { action } => {
+            if let Err(e) = handle_domain(action) {
+                eprintln!("{} {}", "Error:".red().bold(), e);
+                std::process::exit(1);
+            }
+        }
+        Commands::Change { action } => {
+            if let Err(e) = handle_change(action) {
                 eprintln!("{} {}", "Error:".red().bold(), e);
                 std::process::exit(1);
             }

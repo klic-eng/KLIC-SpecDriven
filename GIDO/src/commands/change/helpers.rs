@@ -1,0 +1,307 @@
+//! Change 모듈 헬퍼 함수
+//!
+//! 파일 I/O, ID 생성 등 유틸리티 함수
+
+use std::path::PathBuf;
+use super::types::ChangeProposal;
+
+/// .gido 디렉토리 경로
+pub fn gido_dir() -> PathBuf {
+    PathBuf::from(".gido")
+}
+
+/// changes 디렉토리 경로
+pub fn changes_dir() -> PathBuf {
+    gido_dir().join("changes")
+}
+
+/// 특정 변경 디렉토리 경로
+pub fn change_dir(id: &str) -> PathBuf {
+    changes_dir().join(id)
+}
+
+/// proposal.md 파일 경로
+pub fn proposal_path(id: &str) -> PathBuf {
+    change_dir(id).join("proposal.md")
+}
+
+/// delta.md 파일 경로
+pub fn delta_path(id: &str) -> PathBuf {
+    change_dir(id).join("delta.md")
+}
+
+/// archive 디렉토리 경로
+pub fn archive_dir() -> PathBuf {
+    gido_dir().join("archive")
+}
+
+/// 월별 아카이브 디렉토리 경로
+pub fn monthly_archive_dir() -> PathBuf {
+    let now = chrono::Utc::now();
+    archive_dir().join(now.format("%Y-%m").to_string())
+}
+
+/// 스펙 디렉토리 경로
+pub fn specs_dir() -> PathBuf {
+    gido_dir().join("specs")
+}
+
+/// 다음 변경 ID 생성
+pub fn next_change_id() -> Result<String, String> {
+    let dir = changes_dir();
+    if !dir.exists() {
+        return Ok("CHG-001".to_string());
+    }
+
+    let entries = std::fs::read_dir(&dir)
+        .map_err(|e| format!("changes 디렉토리 읽기 실패: {}", e))?;
+
+    let mut max_num = 0;
+    for entry in entries.flatten() {
+        if let Some(name) = entry.file_name().to_str() {
+            if let Some(num_str) = name.strip_prefix("CHG-") {
+                if let Ok(num) = num_str.parse::<u32>() {
+                    max_num = max_num.max(num);
+                }
+            }
+        }
+    }
+
+    Ok(format!("CHG-{:03}", max_num + 1))
+}
+
+/// 변경 제안 저장
+pub fn save_change(proposal: &ChangeProposal) -> Result<(), String> {
+    let dir = change_dir(&proposal.id);
+    std::fs::create_dir_all(&dir)
+        .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+
+    // proposal.md 저장
+    let proposal_content = generate_proposal_md(proposal);
+    std::fs::write(proposal_path(&proposal.id), proposal_content)
+        .map_err(|e| format!("proposal.md 저장 실패: {}", e))?;
+
+    // delta.md 저장
+    let delta_content = generate_delta_md(proposal);
+    std::fs::write(delta_path(&proposal.id), delta_content)
+        .map_err(|e| format!("delta.md 저장 실패: {}", e))?;
+
+    // JSON 저장 (머신 리더블)
+    let json_path = change_dir(&proposal.id).join("proposal.json");
+    let json_content = serde_json::to_string_pretty(proposal)
+        .map_err(|e| format!("JSON 변환 실패: {}", e))?;
+    std::fs::write(json_path, json_content)
+        .map_err(|e| format!("JSON 저장 실패: {}", e))?;
+
+    Ok(())
+}
+
+/// 변경 제안 로드
+pub fn load_change(id: &str) -> Result<ChangeProposal, String> {
+    let json_path = change_dir(id).join("proposal.json");
+
+    if !json_path.exists() {
+        return Err(format!("변경 제안을 찾을 수 없습니다: {}", id));
+    }
+
+    let content = std::fs::read_to_string(&json_path)
+        .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+
+    serde_json::from_str(&content)
+        .map_err(|e| format!("JSON 파싱 실패: {}", e))
+}
+
+/// 모든 변경 제안 목록
+pub fn list_changes() -> Result<Vec<ChangeProposal>, String> {
+    let dir = changes_dir();
+    if !dir.exists() {
+        return Ok(Vec::new());
+    }
+
+    let entries = std::fs::read_dir(&dir)
+        .map_err(|e| format!("changes 디렉토리 읽기 실패: {}", e))?;
+
+    let mut proposals = Vec::new();
+    for entry in entries.flatten() {
+        if entry.path().is_dir() {
+            if let Some(name) = entry.file_name().to_str() {
+                if name.starts_with("CHG-") {
+                    if let Ok(proposal) = load_change(name) {
+                        proposals.push(proposal);
+                    }
+                }
+            }
+        }
+    }
+
+    // ID 기준 정렬
+    proposals.sort_by(|a, b| a.id.cmp(&b.id));
+    Ok(proposals)
+}
+
+/// 변경 제안 삭제
+pub fn delete_change(id: &str) -> Result<(), String> {
+    let dir = change_dir(id);
+    if dir.exists() {
+        std::fs::remove_dir_all(&dir)
+            .map_err(|e| format!("삭제 실패: {}", e))?;
+    }
+    Ok(())
+}
+
+/// proposal.md 내용 생성
+fn generate_proposal_md(proposal: &ChangeProposal) -> String {
+    let specs_list = if proposal.affected_specs.is_empty() {
+        "_영향받는 스펙 없음_".to_string()
+    } else {
+        proposal.affected_specs.iter()
+            .map(|s| format!("- {}", s))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+
+    let domains_list = if proposal.affected_domains.is_empty() {
+        "_영향받는 도메인 없음_".to_string()
+    } else {
+        proposal.affected_domains.iter()
+            .map(|d| format!("- {}", d))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+
+    let status_history = if proposal.status_history.is_empty() {
+        "_이력 없음_".to_string()
+    } else {
+        proposal.status_history.iter()
+            .map(|h| {
+                let msg = h.message.as_ref()
+                    .map(|m| format!(" - {}", m))
+                    .unwrap_or_default();
+                format!("- {} → {} ({}){}", h.from.as_str(), h.to.as_str(), h.timestamp, msg)
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+
+    format!(
+        r#"---
+id: "{}"
+title: "{}"
+status: "{}"
+author: "{}"
+created_at: "{}"
+updated_at: "{}"
+---
+
+# {} - {}
+
+## 변경 이유
+
+{}
+
+## 영향도
+
+{}
+
+## 영향받는 스펙
+
+{}
+
+## 영향받는 도메인
+
+{}
+
+## 상태 이력
+
+{}
+
+## 설명
+
+{}
+"#,
+        proposal.id,
+        proposal.title,
+        proposal.status.as_str(),
+        proposal.author,
+        proposal.created_at,
+        proposal.updated_at,
+        proposal.id,
+        proposal.title,
+        proposal.reason,
+        proposal.impact,
+        specs_list,
+        domains_list,
+        status_history,
+        proposal.description
+    )
+}
+
+/// delta.md 내용 생성
+fn generate_delta_md(proposal: &ChangeProposal) -> String {
+    let deltas_content = if proposal.deltas.is_empty() {
+        "_델타 없음_".to_string()
+    } else {
+        proposal.deltas.iter()
+            .map(|d| {
+                let before = d.before.as_ref()
+                    .map(|b| format!("\n### Before\n```\n{}\n```", b))
+                    .unwrap_or_default();
+                let after = d.after.as_ref()
+                    .map(|a| format!("\n### After\n```\n{}\n```", a))
+                    .unwrap_or_default();
+                let req_id = d.requirement_id.as_ref()
+                    .map(|r| format!(" ({})", r))
+                    .unwrap_or_default();
+
+                format!(
+                    "## {} `{}`{}\n\n**Spec:** {}\n**File:** {}{}{}",
+                    match d.delta_type {
+                        super::types::DeltaType::Added => "[+] Added",
+                        super::types::DeltaType::Modified => "[~] Modified",
+                        super::types::DeltaType::Removed => "[-] Removed",
+                    },
+                    d.spec_id,
+                    req_id,
+                    d.spec_id,
+                    d.file_path,
+                    before,
+                    after
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("\n\n---\n\n")
+    };
+
+    format!(
+        r#"# {} - Delta
+
+**Total Changes:** {}
+
+---
+
+{}
+"#,
+        proposal.id,
+        proposal.deltas.len(),
+        deltas_content
+    )
+}
+
+/// 스펙 존재 여부 확인
+pub fn spec_exists(spec_id: &str) -> bool {
+    specs_dir().join(spec_id).exists()
+}
+
+/// ID 유효성 검사
+pub fn validate_change_id(id: &str) -> Result<(), String> {
+    if !id.starts_with("CHG-") {
+        return Err("변경 ID는 'CHG-'로 시작해야 합니다".to_string());
+    }
+
+    let num_part = &id[4..];
+    if num_part.parse::<u32>().is_err() {
+        return Err("변경 ID 형식이 올바르지 않습니다 (예: CHG-001)".to_string());
+    }
+
+    Ok(())
+}

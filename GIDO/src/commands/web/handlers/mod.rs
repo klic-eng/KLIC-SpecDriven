@@ -8,6 +8,11 @@ pub mod export;
 pub mod plan;
 pub mod amen;
 pub mod llm;
+pub mod code_deps;
+pub mod assistant;
+pub mod domain;
+pub mod change;
+// pub mod autofix;  // TODO: 빌드 오류 수정 필요
 
 pub use spec::*;
 pub use analysis::*;
@@ -15,3 +20,8 @@ pub use export::*;
 pub use plan::*;
 pub use amen::*;
 pub use llm::*;
+pub use code_deps::*;
+pub use assistant::*;
+pub use domain::*;
+pub use change::*;
+// pub use autofix::*;

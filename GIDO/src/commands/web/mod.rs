@@ -260,6 +260,19 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         .route("/api/assistant/session/{session_id}", get(assistant_session_handler).delete(assistant_delete_session_handler))
         .route("/api/assistant/history/{session_id}", get(assistant_history_handler))
         .route("/api/assistant/clear/{session_id}", axum::routing::post(assistant_clear_handler))
+        // Domain API
+        .route("/api/domains", get(domains_list_handler).post(create_domain_handler))
+        .route("/api/domains/graph", get(domains_graph_handler))
+        .route("/api/domains/{id}", get(domain_detail_handler).put(update_domain_handler).delete(delete_domain_handler))
+        .route("/api/domains/{id}/link", axum::routing::post(link_specs_handler))
+        .route("/api/domains/{id}/unlink", axum::routing::post(unlink_specs_handler))
+        // Change API
+        .route("/api/changes", get(changes_list_handler).post(create_change_handler))
+        .route("/api/changes/{id}", get(change_detail_handler).put(update_change_handler))
+        .route("/api/changes/{id}/status", axum::routing::post(change_status_handler))
+        .route("/api/changes/{id}/apply", axum::routing::post(apply_change_handler))
+        .route("/api/changes/{id}/archive", axum::routing::post(archive_change_handler))
+        .route("/api/changes/{id}/diff", get(change_diff_handler))
         // 정적 파일 (SPA)
         .fallback(static_handler)
         .layer(cors);
