@@ -21,6 +21,7 @@ import { Amen } from './pages/Amen';
 import { DiagramCompare } from './pages/DiagramCompare';
 import { AutoFix } from './pages/AutoFix';
 import { GidoAssistant } from './pages/GidoAssistant';
+import { MappingPage } from './pages/MappingPage';
 
 // 인증된 라우트를 위한 래퍼 컴포넌트
 function ProtectedLayout() {
@@ -59,6 +60,7 @@ function AppRoutes() {
         <Route path="/diagram-compare" element={<DiagramCompare />} />
         <Route path="/autofix" element={<AutoFix />} />
         <Route path="/assistant" element={<GidoAssistant />} />
+        <Route path="/mapping" element={<MappingPage />} />
       </Route>
     </Routes>
   );
