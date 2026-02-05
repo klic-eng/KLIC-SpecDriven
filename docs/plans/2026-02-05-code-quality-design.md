@@ -172,10 +172,39 @@ Quality Rules:
 
 ### 4.1 기반 기술
 
-**rust-code-analysis 확장**
-- Tree-sitter로 AST 파싱 (GIDO가 이미 사용 중)
-- 메트릭 수집: 복잡도, LOC, Halstead 등
-- 커스텀 린트 규칙 추가 (Rust 함수로 구현)
+**하이브리드 접근: rust-code-analysis (메트릭) + Tree-sitter (린트)**
+
+**1) rust-code-analysis의 역할 (메트릭 전용):**
+- ✅ **순환 복잡도** (Cyclomatic Complexity)
+- ✅ **Halstead 메트릭** (복잡도, 난이도, 노력)
+- ✅ **LOC** (Lines of Code, SLOC)
+- ✅ **코드 범위** (Function/Method 범위)
+- ❌ **린트 규칙 미제공** (보안, 베스트 프랙티스 등)
+
+**2) Tree-sitter 기반 커스텀 린트 규칙 (직접 구현):**
+- GIDO가 이미 사용 중인 Tree-sitter 활용
+- AST 노드 순회 및 패턴 매칭
+- Rust로 린트 규칙 함수 구현
+- 스펙별 매핑 정보 기반 규칙 적용
+
+**3) 통합 아키텍처:**
+```rust
+// 1. rust-code-analysis로 메트릭 수집
+let metrics = rust_code_analysis::metrics(&source_code);
+
+// 2. Tree-sitter로 AST 파싱 (GIDO 기존 인프라)
+let ast = parse_file_with_tree_sitter(file_path, language)?;
+
+// 3. 커스텀 린트 규칙 적용
+let violations = apply_lint_rules(&ast, &source_code, &quality_rules)?;
+
+// 4. 메트릭 + 위반사항 통합
+QualityReport {
+    metrics,        // rust-code-analysis 결과
+    violations,     // 커스텀 린트 결과
+    spec_mapping,   // 스펙 매핑 정보
+}
+```
 
 ### 4.2 린트 규칙 카테고리
 
@@ -202,27 +231,137 @@ Quality Rules:
 - `test-coverage-required`: 테스트 필수
 - `no-panic-in-tests`: 테스트에서 panic 금지
 
-### 4.3 규칙 구현 예시
+### 4.3 규칙 구현 예시 (Tree-sitter 기반)
+
+**보안 규칙: no-hardcoded-secrets**
 
 ```rust
 // GIDO/src/quality/rules/security.rs
 
-use tree_sitter::Node;
+use tree_sitter::{Node, Parser, Language};
+use regex::Regex;
 
-pub fn check_hardcoded_secrets(node: &Node, source: &str) -> Vec<Violation> {
+pub struct SecretPatterns {
+    api_key: Regex,
+    aws_key: Regex,
+    jwt: Regex,
+}
+
+impl SecretPatterns {
+    pub fn new() -> Self {
+        Self {
+            api_key: Regex::new(r"(?i)(api[_-]?key|secret[_-]?key)['\"]?\s*[:=]\s*['\"]([a-zA-Z0-9]{20,})").unwrap(),
+            aws_key: Regex::new(r"AKIA[0-9A-Z]{16}").unwrap(),
+            jwt: Regex::new(r"eyJ[a-zA-Z0-9_-]+\.eyJ[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+").unwrap(),
+        }
+    }
+}
+
+pub fn check_hardcoded_secrets(
+    node: &Node,
+    source: &str,
+    file_path: &str
+) -> Vec<Violation> {
     let mut violations = Vec::new();
+    let patterns = SecretPatterns::new();
 
-    // 문자열 리터럴 검사
-    if node.kind() == "string_literal" {
-        let text = node.utf8_text(source.as_bytes()).unwrap();
+    // Tree-sitter AST 노드 순회
+    let mut cursor = node.walk();
+    visit_node(&mut cursor, source, &patterns, &mut violations, file_path);
 
-        // API 키 패턴
-        if text.contains("sk-") || text.contains("api_key") {
+    violations
+}
+
+fn visit_node(
+    cursor: &mut tree_sitter::TreeCursor,
+    source: &str,
+    patterns: &SecretPatterns,
+    violations: &mut Vec<Violation>,
+    file_path: &str,
+) {
+    let node = cursor.node();
+
+    // 문자열 리터럴만 검사
+    if node.kind() == "string_literal" || node.kind() == "string_fragment" {
+        let text = node.utf8_text(source.as_bytes()).unwrap_or("");
+
+        // 패턴 매칭
+        if patterns.api_key.is_match(text) {
             violations.push(Violation {
                 rule: "no-hardcoded-secrets",
                 severity: Severity::Critical,
+                file: file_path.to_string(),
                 line: node.start_position().row + 1,
-                message: "Hardcoded secret detected".to_string(),
+                column: node.start_position().column + 1,
+                message: format!("Hardcoded API key detected: '{}'", shorten(text, 30)),
+                suggestion: Some("Use environment variable: process.env.API_KEY or std::env::var(\"API_KEY\")".to_string()),
+            });
+        }
+
+        if patterns.aws_key.is_match(text) {
+            violations.push(Violation {
+                rule: "no-hardcoded-secrets",
+                severity: Severity::Critical,
+                file: file_path.to_string(),
+                line: node.start_position().row + 1,
+                column: node.start_position().column + 1,
+                message: "AWS Access Key detected".to_string(),
+                suggestion: Some("Use AWS SDK credential provider or environment variables".to_string()),
+            });
+        }
+    }
+
+    // 재귀적으로 자식 노드 방문
+    if cursor.goto_first_child() {
+        loop {
+            visit_node(cursor, source, patterns, violations, file_path);
+            if !cursor.goto_next_sibling() {
+                break;
+            }
+        }
+        cursor.goto_parent();
+    }
+}
+
+fn shorten(text: &str, max_len: usize) -> String {
+    if text.len() > max_len {
+        format!("{}...", &text[..max_len])
+    } else {
+        text.to_string()
+    }
+}
+```
+
+**복잡도 규칙: max-complexity (rust-code-analysis + 검증)**
+
+```rust
+// GIDO/src/quality/rules/complexity.rs
+
+use rust_code_analysis::metrics;
+
+pub fn check_max_complexity(
+    file_path: &str,
+    source: &str,
+    max_allowed: usize,
+) -> Vec<Violation> {
+    let mut violations = Vec::new();
+
+    // rust-code-analysis로 복잡도 계산
+    let metrics_result = metrics(source, file_path);
+
+    for function in metrics_result.functions {
+        if function.cyclomatic > max_allowed {
+            violations.push(Violation {
+                rule: "max-complexity",
+                severity: Severity::Warning,
+                file: file_path.to_string(),
+                line: function.line_start,
+                column: 0,
+                message: format!(
+                    "Function '{}' has complexity {} (max: {})",
+                    function.name, function.cyclomatic, max_allowed
+                ),
+                suggestion: Some("Consider breaking down into smaller functions".to_string()),
             });
         }
     }
@@ -261,89 +400,127 @@ report.summary(); // "2 files, 3 issues (1 critical, 2 warnings)"
 
 ## 5. CLI 명령어 사양
 
-### 5.1 스펙 품질 (`gido quality-spec`)
+**기존 GIDO 명령어와의 통합:**
+- 기존: `gido spec validate`, `gido quality trust/ddd/security`, `gido gap analyze`, `gido reverse scan`
+- 신규: 매핑 시스템, 코드 품질 검사 추가
+- 전략: 기존 명령어 확장 + 신규 서브커맨드 추가
 
+### 5.1 스펙 품질 (`gido spec` 확장)
+
+**기존 명령어 확장:**
 ```bash
-# 스펙 검증 (EARS + RFC 2119)
-gido quality-spec validate [spec-id]
+# 기존 스펙 검증 + TRUST 점수 통합
+gido spec validate [spec-id]
   --tier [mvp|core|product|rfp]  # 특정 티어만
   --category [SFR|DAR|SER|...]   # 특정 카테고리만
+  --quality                      # TRUST 점수 표시 (NEW)
+  --output [text|json]           # 출력 형식 (NEW)
 
-# TRUST 점수 계산
-gido quality-spec score [spec-id]
-  --output [text|json]
+# TRUST 점수 상세 보고서 (기존 gido quality trust 유지)
+gido quality trust [path]
+  --report [파일명]
+  --strict
 
-# 전체 스펙 품질 보고서
-gido quality-spec report
+# 전체 스펙 품질 보고서 (NEW)
+gido spec report
   --format [text|json|html|pdf]
   --output [파일명]
+  --include-quality              # TRUST 점수 포함
 ```
 
-### 5.2 코드 품질 (`gido quality-code`)
+### 5.2 코드 품질 (`gido quality` 확장)
+
+**기존 `gido quality` 서브커맨드:**
+- `trust` - TRUST 5 검증 (기존)
+- `ddd` - DDD 사이클 (기존)
+- `security` - OWASP 보안 (기존)
+- `code` - 스펙 기반 코드 품질 (NEW)
 
 ```bash
-# 코드 품질 검사
-gido quality-code check [file/directory]
+# 코드 품질 검사 (NEW)
+gido quality code check [file/directory]
   --spec [spec-id]               # 특정 스펙 관련 코드만
   --rules [rule1,rule2,...]      # 특정 규칙만
   --severity [critical|warning|info]  # 심각도 필터
 
-# 자동 수정 (가능한 것만)
-gido quality-code fix [file]
+# 자동 수정 (NEW)
+gido quality code fix [file]
   --dry-run                      # 미리보기만
 
-# 코드 품질 보고서
-gido quality-code report
+# 코드 품질 보고서 (NEW)
+gido quality code report
   --format [text|json|html|pdf]
   --output [파일명]
   --group-by [file|spec|rule]   # 그룹화 기준
+
+# 통합 품질 검사 (기존 trust, ddd, security + 신규 code)
+gido quality all [path]
+  --tier [mvp|core|product|rfp]
+  --report [파일명]
 ```
 
-### 5.3 매핑 관리 (`gido map`)
+### 5.3 매핑 관리 (`gido mapping`)
+
+**새로운 최상위 명령어 (`map` 대신 `mapping` 사용):**
+- 이유: `gido reverse scan`과 기능 유사하지만 명시적 매핑 관리에 특화
 
 ```bash
 # 매핑 추가
-gido map add <spec-id> <file>
+gido mapping add <spec-id> <file>
   --test                         # 테스트 파일로 추가
   --rules [rule1,rule2,...]      # 품질 규칙 지정
+  --line-range [start:end]       # 라인 범위 (선택)
 
 # 매핑 제거
-gido map remove <spec-id> <file>
+gido mapping remove <spec-id> <file>
 
 # 파일 존재 검증
-gido map sync
+gido mapping sync
   --fix                          # 존재하지 않는 파일 자동 제거
 
-# Tree-sitter 자동 스캔
-gido map scan [directory]
+# Tree-sitter 자동 스캔 (함수 레벨 매핑)
+gido mapping scan [directory]
   --update                       # mappings.toml 업데이트
+  --spec [spec-id]               # 특정 스펙만 업데이트
 
 # 매핑 정보 표시
-gido map show [spec-id]
+gido mapping show [spec-id]
   --verbose                      # 상세 정보 (함수 목록 등)
 
 # 전체 매핑 목록
-gido map list
+gido mapping list
   --format [text|json|table]
   --filter [implemented|missing] # 필터
+
+# 기존 Gap 분석 결과를 매핑으로 변환 (마이그레이션)
+gido mapping init
+  --from-gap                     # gido gap analyze 결과 기반 초기화
 ```
 
-### 5.4 통합 품질 (`gido quality`)
+**`gido reverse scan`과의 차이:**
+- `gido reverse scan`: 코드 → 스펙 생성 (레거시 코드 역공학)
+- `gido mapping scan`: 기존 스펙 → 코드 파일 매핑 (함수/라인 범위 식별)
 
+### 5.4 통합 명령어
+
+**웹 대시보드 (기존 `gido web` 확장):**
 ```bash
-# 스펙 + 코드 전체 검사
-gido quality check-all
-  --tier [mvp|core|product|rfp]
-
-# 웹 대시보드 시작
-gido quality dashboard
+# 웹 대시보드 시작 (기존)
+gido web start
   --port [포트]
   --host [호스트]
 
-# 통합 보고서 생성
-gido quality report
-  --format [html|pdf|json]
+# 또는 단축 명령어 (기존과 동일)
+gido                              # 기본 포트 5555로 웹 대시보드 시작
+```
+
+**통합 보고서:**
+```bash
+# CLI 통합 보고서
+gido report
+  --format [html|pdf|json|markdown]
   --output [파일명]
+  --include [spec,code,quality,mapping]  # 포함 항목 선택
 ```
 
 ---
@@ -462,17 +639,59 @@ quality_rules = ["no-hardcoded-secrets", "error-handling-required"]
 
 ### 7.3 REST API 추가
 
+**기존 API와의 충돌 해결:**
+- 기존: `/api/quality` → TRUST 품질 검사 (단일 엔드포인트)
+- 해결: 기존 API를 `/api/quality/trust`로 이동 (하위 호환성 유지)
+
+**마이그레이션 전략:**
 ```
-GET  /api/quality/summary           # 전체 품질 요약
-GET  /api/quality/specs              # 스펙별 품질 목록
-GET  /api/quality/specs/{id}         # 스펙별 상세
-GET  /api/quality/code               # 파일별 품질 목록
-GET  /api/quality/code/{path}        # 파일별 상세
-POST /api/quality/check              # 품질 검사 실행
-POST /api/quality/fix                # 자동 수정 실행
-GET  /api/map/list                   # 매핑 목록
-POST /api/map/add                    # 매핑 추가
-DELETE /api/map/remove               # 매핑 제거
+기존 (Deprecated):
+  GET  /api/quality               # → /api/quality/trust로 리다이렉트
+
+신규 API 구조:
+  GET  /api/quality/trust         # TRUST 5 검증 (기존 기능)
+  GET  /api/quality/ddd           # DDD 사이클 (기존 기능)
+  GET  /api/quality/code/*        # 코드 품질 (NEW)
+```
+
+**신규 API 엔드포인트:**
+
+```
+# 통합 품질 관리
+GET  /api/quality/summary           # 전체 품질 요약 (NEW)
+GET  /api/quality/trust             # TRUST 5 검증 (기존 이동)
+GET  /api/quality/ddd               # DDD 사이클 (기존 이동)
+
+# 스펙 품질
+GET  /api/quality/specs              # 스펙별 품질 목록 (NEW)
+GET  /api/quality/specs/{id}         # 스펙별 상세 (NEW)
+
+# 코드 품질
+GET  /api/quality/code               # 파일별 품질 목록 (NEW)
+GET  /api/quality/code/{path}        # 파일별 상세 (NEW)
+POST /api/quality/code/check         # 품질 검사 실행 (NEW)
+POST /api/quality/code/fix           # 자동 수정 실행 (NEW)
+
+# 매핑 관리
+GET  /api/mapping/list               # 매핑 목록 (NEW)
+GET  /api/mapping/{spec-id}          # 스펙별 매핑 상세 (NEW)
+POST /api/mapping/add                # 매핑 추가 (NEW)
+DELETE /api/mapping/remove           # 매핑 제거 (NEW)
+POST /api/mapping/sync               # 파일 존재 검증 (NEW)
+POST /api/mapping/scan               # Tree-sitter 자동 스캔 (NEW)
+
+# 하위 호환성 (Deprecated, v2.0에서 제거 예정)
+GET  /api/quality                    # → 301 Redirect to /api/quality/trust
+```
+
+**버전 헤더 (선택):**
+```
+Request:
+  X-GIDO-API-Version: 2
+
+Response:
+  X-GIDO-API-Version: 2
+  X-Deprecated: false
 ```
 
 ---
@@ -785,68 +1004,148 @@ AI 원하지만 프라이버시 필요:
 
 ## 9. 구현 계획
 
-### Phase 1: 매핑 시스템 (2주)
+**Phase 간 의존성:**
+```
+Phase 1 (매핑 시스템) ───┐
+                        ├──→ Phase 3 (통합 & 대시보드)
+Phase 2 (코드 품질 엔진)─┘
+```
+
+### Phase 1: 매핑 시스템 (3주) ⚠️ 기간 조정
 
 **목표**: 스펙 ↔ 코드 추적성 구축
 
+**시작 조건:** 없음 (독립 실행 가능)
+
 **작업:**
-1. `mappings.toml` 파일 구조 정의
-2. `gido map` CLI 명령어 구현
-   - `add`, `remove`, `show`, `list`, `sync`
-3. `gido amen` 수정: 매핑 자동 생성
-4. Tree-sitter 함수 스캔 (`map scan`)
-5. 웹 API: `/api/map/*` 엔드포인트
-6. 웹 UI: 매핑 정보 표시
+1. **매핑 파일 구조 정의** (1일)
+   - `.gido/mappings/requirements.toml` 스키마
+   - 라인 범위 지원 포함 (Phase 4 → Phase 1로 이동)
+   - 데이터 구조 문서화
+
+2. **CLI 명령어 구현** (5일)
+   - `gido mapping` 명령어 (`map` 대신 `mapping` 사용)
+   - `add`, `remove`, `show`, `list`, `sync`, `scan`, `init`
+   - `gido amen` 수정: 매핑 자동 생성
+   - `gido gap analyze` 결과 → 매핑 변환 (`mapping init --from-gap`)
+
+3. **Tree-sitter 함수 스캔** (4일)
+   - AST 기반 함수 식별
+   - 라인 범위 자동 추출
+   - 주석 기반 힌트 지원 (`@spec G-SFR-AUTH-001`)
+
+4. **웹 API** (3일)
+   - `/api/mapping/*` 엔드포인트
+   - 기존 `/api/gap` 통합
+
+5. **웹 UI** (5일)
+   - 매핑 정보 표시 컴포넌트
+   - 스펙 상세 페이지에 매핑 섹션 추가
 
 **산출물:**
-- `GIDO/src/commands/map.rs`
+- `GIDO/src/commands/mapping.rs` (기존 `map.rs` 대신)
 - `GIDO/src/mapping/manager.rs`
+- `GIDO/src/mapping/scanner.rs` (Tree-sitter 기반)
 - `.gido/mappings/requirements.toml` (템플릿)
+- `GIDO/web/src/components/mapping/*`
 
-### Phase 2: 코드 품질 엔진 (3주)
+### Phase 2: 코드 품질 엔진 (4-5주) ⚠️ 기간 조정
 
-**목표**: rust-code-analysis 기반 린트 시스템
+**목표**: Tree-sitter 기반 린트 시스템 + rust-code-analysis 메트릭
+
+**시작 조건:** Phase 1 완료 (매핑 시스템 필요)
 
 **작업:**
-1. rust-code-analysis 의존성 추가
-2. 린트 규칙 엔진 구현
-   - 보안 규칙 5개 (no-hardcoded-secrets, no-sql-injection 등)
-   - 품질 규칙 5개 (error-handling, max-complexity 등)
-3. `gido quality-code` CLI 명령어
-   - `check`, `fix`, `report`
-4. 매핑 기반 규칙 적용 로직
-5. 웹 API: `/api/quality/code/*`
-6. 웹 UI: 코드 품질 페이지
+1. **rust-code-analysis 통합** (2일)
+   - 의존성 추가 (`Cargo.toml`)
+   - 메트릭 수집 (복잡도, LOC, Halstead)
+
+2. **Tree-sitter 린트 규칙 엔진** (10일)
+   - 보안 규칙 5개:
+     - `no-hardcoded-secrets` (정규식 패턴)
+     - `no-sql-injection`
+     - `no-eval`
+     - `secure-random`
+     - `input-validation-required`
+   - 품질 규칙 5개:
+     - `error-handling-required` (.unwrap() 금지)
+     - `max-complexity:N` (rust-code-analysis 연동)
+     - `max-function-length:N`
+     - `no-dead-code`
+     - `consistent-naming`
+
+3. **CLI 명령어** (3일)
+   - `gido quality code check/fix/report`
+   - `gido quality all` (기존 trust, ddd, security + 신규 code 통합)
+
+4. **매핑 기반 규칙 적용** (4일)
+   - `mappings.toml`에서 `quality_rules` 읽기
+   - 스펙별 맞춤 검사
+
+5. **웹 API** (3일)
+   - `/api/quality/code/*`
+   - 기존 `/api/quality` 리팩토링 (`/api/quality/trust`로 이동)
+
+6. **웹 UI** (5일)
+   - 코드 품질 페이지
+   - 위반사항 목록, 필터링
 
 **산출물:**
 - `GIDO/src/quality/engine.rs`
-- `GIDO/src/quality/rules/*.rs`
-- `GIDO/src/commands/quality_code.rs`
+- `GIDO/src/quality/rules/{security,quality}.rs`
+- `GIDO/src/commands/quality.rs` (확장)
+- `GIDO/web/src/pages/QualityCode.tsx`
 
-### Phase 3: 통합 & 대시보드 (2주)
+### Phase 3: 통합 & 대시보드 (2-3주)
 
 **목표**: 스펙 + 코드 통합 품질 시스템
 
+**시작 조건:** Phase 1, Phase 2 완료
+
 **작업:**
-1. `gido quality-spec` CLI (기존 `spec validate` 확장)
-2. `gido quality check-all` 통합 검사
-3. 웹 대시보드 `/quality` 페이지
-4. 스펙 상세 페이지에 품질 탭 추가
-5. 통합 보고서 생성 (HTML, PDF)
-6. GitHub Actions 워크플로우 예시
+1. **스펙 품질 통합** (2일)
+   - `gido spec validate --quality` (TRUST 점수 표시)
+   - `gido spec report --include-quality`
+
+2. **통합 검사** (3일)
+   - `gido quality all` 확장 (trust + ddd + security + code)
+   - `gido report` 통합 보고서
+
+3. **웹 대시보드** (6일)
+   - `/quality` 통합 대시보드 페이지
+   - 스펙 품질 vs 코드 품질 비교 차트
+   - 위반 사항 심각도별 분포
+
+4. **스펙 상세 페이지 확장** (3일)
+   - 품질 탭 추가
+   - 매핑된 코드 품질 표시
+
+5. **보고서 생성** (3일)
+   - HTML, PDF 출력
+   - 통합 메트릭
+
+6. **GitHub Actions** (2일)
+   - 워크플로우 예시 작성
+   - 문서화
 
 **산출물:**
 - `GIDO/web/src/pages/Quality*.tsx`
-- `GIDO/src/commands/quality.rs`
+- `GIDO/src/commands/report.rs`
 - `.github/workflows/quality.yml` (예시)
+- `docs/github-actions-integration.md`
 
 ### Phase 4 (선택): 고급 기능
 
-- LLM 기반 자동 매핑 (`gido map auto`)
-- 더 많은 린트 규칙 (20+ → 50+)
-- 자동 수정 고도화 (`quality-code fix`)
-- 라인 범위 추적 (`files = ["src/auth/login.rs:23-45"]`)
+**목표:** 추가 편의 기능
+
+**작업:**
+- LLM 기반 자동 매핑 (`gido mapping auto`)
+- 더 많은 린트 규칙 (10개 → 30개)
+- 자동 수정 고도화 (`gido quality code fix --auto`)
 - VS Code 확장 (인라인 경고 표시)
+- CI/CD 통합 가이드 확장
+
+**예상 기간:** 총 9-11주 (Phase 1-3)
 
 ---
 
@@ -922,10 +1221,16 @@ gido quality dashboard
 ---
 
 **작성자**: Claude Code + 사용자
-**버전**: 1.1
-**최종 수정**: 2026-02-05
-**상태**: 설계 완료, 구현 대기
+**버전**: 1.2
+**최종 수정**: 2026-02-06
+**상태**: 설계 완료 (논리적 검토 반영), 구현 대기
 
 **변경 이력:**
+- v1.2 (2026-02-06): **Critical 이슈 수정** (planner agent 검토 반영)
+  - CLI 명령어 충돌 해결: `gido mapping` (독립), `gido quality code` (서브커맨드), 기존 명령어 확장
+  - rust-code-analysis 역할 명확화: 메트릭 전용 + Tree-sitter 기반 커스텀 린트 규칙
+  - API 엔드포인트 충돌 해결: `/api/quality` → `/api/quality/trust` 이동, 하위 호환성 유지
+  - Phase 의존성 명확화: Phase 2는 Phase 1 완료 후 시작, 라인 범위 지원 Phase 1로 이동
+  - 예상 기간 현실화: Phase 1 (3주), Phase 2 (4-5주), Phase 3 (2-3주)
 - v1.1 (2026-02-05): CodeRabbit 대안 및 프라이버시 고려사항 추가 (섹션 8.2-8.4)
 - v1.0 (2026-02-05): 초기 설계 완료
