@@ -5,7 +5,7 @@ interface StatusBadgeProps {
   status: SpecStatus;
 }
 
-const statusConfig: Record<SpecStatus, { label: string; className: string }> = {
+const statusConfig: Record<string, { label: string; className: string }> = {
   draft: {
     label: 'Draft',
     className: 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300',
@@ -22,10 +22,17 @@ const statusConfig: Record<SpecStatus, { label: string; className: string }> = {
     label: 'Implemented',
     className: 'bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-300',
   },
+  in_progress: {
+    label: 'In Progress',
+    className: 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-600 dark:text-yellow-300',
+  },
 };
 
 export function StatusBadge({ status }: StatusBadgeProps) {
-  const config = statusConfig[status];
+  const config = statusConfig[status] ?? {
+    label: status,
+    className: 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300',
+  };
 
   return (
     <span
