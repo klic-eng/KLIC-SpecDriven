@@ -59,6 +59,8 @@ use commands::{
     AutoFixAction, handle_autofix,
     // Flow: 병렬 에이전트 오케스트레이션
     FlowAction, handle_flow,
+    // Mapping: 스펙-코드 매핑 관리
+    MappingAction, handle_mapping,
 };
 
 #[derive(Parser)]
@@ -1113,6 +1115,23 @@ Git을 사용하여 스펙 파일의 변경 사항을 시각화합니다.
         action: FlowAction,
     },
 
+    /// Spec-to-code mapping management
+    #[command(long_about = r#"
+스펙과 코드 파일 간의 명시적 매핑을 관리합니다.
+
+.gido/mappings/requirements.toml 파일에 매핑 정보를 저장하고,
+Tree-sitter를 사용하여 함수/메소드를 자동으로 스캔합니다.
+
+사용 예시:
+  gido mapping add G-SFR-AUTH-001 src/auth/login.rs
+  gido mapping scan src/
+  gido mapping list
+"#)]
+    Mapping {
+        #[command(subcommand)]
+        action: MappingAction,
+    },
+
     // ═══════════════════════════════════════════════════════════════════════════
     // Phase Web: 웹 대시보드
     // ═══════════════════════════════════════════════════════════════════════════
@@ -1406,6 +1425,14 @@ fn main() {
         // Flow: 병렬 에이전트 오케스트레이션
         Commands::Flow { action } => {
             if let Err(e) = handle_flow(action) {
+                eprintln!("{} {}", "Error:".red().bold(), e);
+                std::process::exit(1);
+            }
+        }
+
+        // Mapping: 스펙-코드 매핑 관리
+        Commands::Mapping { action } => {
+            if let Err(e) = handle_mapping(action) {
                 eprintln!("{} {}", "Error:".red().bold(), e);
                 std::process::exit(1);
             }

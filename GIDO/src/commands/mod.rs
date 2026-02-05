@@ -56,6 +56,9 @@ pub mod autofix;
 // Flow: 병렬 에이전트 오케스트레이션
 pub mod flow;
 
+// Mapping: 스펙-코드 매핑 관리
+pub mod mapping;
+
 pub use init::*;
 pub use browser::*;
 pub use tools::*;
@@ -108,3 +111,6 @@ pub use autofix::*;
 
 // Flow: 병렬 에이전트 오케스트레이션
 pub use flow::*;
+
+// Mapping: 스펙-코드 매핑 관리
+pub use mapping::*;
