@@ -273,6 +273,13 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         .route("/api/changes/{id}/apply", axum::routing::post(apply_change_handler))
         .route("/api/changes/{id}/archive", axum::routing::post(archive_change_handler))
         .route("/api/changes/{id}/diff", get(change_diff_handler))
+        // Mapping API
+        .route("/api/mapping/list", axum::routing::get(list_mappings))
+        .route("/api/mapping/:spec_id", axum::routing::get(get_mapping))
+        .route("/api/mapping/add", axum::routing::post(add_mapping))
+        .route("/api/mapping/remove", axum::routing::post(remove_mapping))
+        .route("/api/mapping/sync", axum::routing::get(sync_mappings))
+        .route("/api/mapping/scan", axum::routing::get(scan_directory))
         // 정적 파일 (SPA)
         .fallback(static_handler)
         .layer(cors);
