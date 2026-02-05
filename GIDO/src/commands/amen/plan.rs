@@ -120,7 +120,8 @@ fn extract_requirements_for_generation(content: &str) -> Vec<GenerationRequireme
     let mut requirements = Vec::new();
 
     // 요구사항 ID 패턴
-    let header_re = Regex::new(r"###\s+([A-Z]{2,4}-\d{3}):\s*(.+)").ok();
+    // Support both original format (GFR-001) and GIDO standard format (G-SFR-TEST-001)
+    let header_re = Regex::new(r"###\s+([A-Z](?:-[A-Z]{2,4}-[A-Z]+)?-\d{3}):\s*(.+)").ok();
     let priority_re = Regex::new(r"\(?(MUST|SHALL|SHOULD|MAY)\)?").ok();
 
     let lines: Vec<&str> = content.lines().collect();

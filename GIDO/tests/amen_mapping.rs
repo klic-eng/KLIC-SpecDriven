@@ -7,8 +7,7 @@ use std::fs;
 fn test_amen_updates_mapping() {
     let dir = tempdir().unwrap();
 
-    // Create spec with format that satisfies both validation and plan generation
-    // ID format must match amen's regex: ([A-Z]{2,4}-\d{3})
+    // Create spec with GIDO standard format (G-SFR-XXX-XXX)
     let spec_dir = dir.path().join(".gido/specs/test-spec");
     fs::create_dir_all(&spec_dir).unwrap();
     fs::write(spec_dir.join("requirements.md"), r#"
@@ -17,7 +16,7 @@ spec_id: "test-spec"
 tier: "mvp"
 ---
 
-### GFR-001: User Authentication Service (MUST)
+### G-SFR-TEST-001: User Authentication Service (MUST)
 
 WHEN user submits credentials, THE SYSTEM SHALL authenticate the user.
 
