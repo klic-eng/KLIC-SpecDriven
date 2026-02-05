@@ -1,6 +1,5 @@
 // tests/mapping_io.rs
 use gido::mapping::{MappingFile, MappingManager, MappingEntry};
-use std::path::PathBuf;
 use tempfile::tempdir;
 
 #[test]

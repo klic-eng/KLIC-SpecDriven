@@ -5,4 +5,4 @@
 pub mod mapping;
 
 // Re-export commonly used types
-pub use mapping::{SpecMapping, MappingFile, MappingEntry, MappingManager};
+pub use mapping::{SpecMapping, MappingFile, MappingEntry, MappingManager, FunctionScanner};
