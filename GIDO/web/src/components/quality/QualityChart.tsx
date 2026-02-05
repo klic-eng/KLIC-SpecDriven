@@ -1,5 +1,5 @@
 // web/src/components/quality/QualityChart.tsx
-import { MetricScores } from '../../api/quality';
+import type { MetricScores } from '../../api/quality';
 
 interface QualityChartProps {
   metrics: MetricScores;

@@ -66,3 +66,9 @@ export const useQualityCheck = () => {
     },
   });
 };
+
+// Legacy fetchQuality function for compatibility with useQuality hook
+export async function fetchQuality(): Promise<QualityAnalysisResponse> {
+  const response = await fetch('/api/quality/analyze');
+  return response.json();
+}
