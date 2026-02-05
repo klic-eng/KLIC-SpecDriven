@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use chrono::Local;
 
 use super::types::{CodeType, GenerationPlan, GenerationItem, GenerationResult};
+use gido::mapping::{MappingManager, MappingEntry};
 
 /// 코드 생성 실행
 pub fn execute_generation(
@@ -16,6 +17,7 @@ pub fn execute_generation(
     let mut files_created = Vec::new();
     let mut files_updated = Vec::new();
     let mut tests_created = 0;
+    let mut all_generated_files = Vec::new();  // Track all generated files
 
     for item in &plan.items {
         let file_path = PathBuf::from(output_dir).join(&item.file_path);
@@ -39,11 +41,13 @@ pub fn execute_generation(
         let path_str = file_path.to_string_lossy().to_string();
         if file_exists {
             files_updated.push(path_str.clone());
+            all_generated_files.push(path_str.clone());  // Track for mapping
             if verbose {
                 println!("    {} 업데이트: {}", "📝".yellow(), path_str);
             }
         } else {
             files_created.push(path_str.clone());
+            all_generated_files.push(path_str.clone());  // Track for mapping
             if verbose {
                 println!("    {} 생성: {}", "✨".green(), path_str);
             }
@@ -52,6 +56,13 @@ pub fn execute_generation(
         if item.code_type == CodeType::Test {
             tests_created += 1;
         }
+    }
+
+    // Update mapping file with generated files
+    if !all_generated_files.is_empty() {
+        let project_root = std::env::current_dir()
+            .map_err(|e| format!("Failed to get current directory: {}", e))?;
+        let _ = update_mapping_for_spec(&project_root, &plan.spec_name, all_generated_files);
     }
 
     Ok(GenerationResult {
@@ -63,6 +74,37 @@ pub fn execute_generation(
         match_rate_after: 0.0,
         iterations: 1,
     })
+}
+
+/// Update mapping file with generated code files
+fn update_mapping_for_spec(
+    project_root: &PathBuf,
+    spec_name: &str,
+    generated_files: Vec<String>,
+) -> Result<(), String> {
+    let manager = MappingManager::new(project_root.to_path_buf());
+    let mut mapping_file = manager.load()?;
+
+    // Use spec_name as the key (can be refined later to use requirement IDs)
+    let entry = mapping_file.mappings.entry(spec_name.to_string())
+        .or_insert_with(|| MappingEntry {
+            files: vec![],
+            functions: vec![],
+            tests: vec![],
+            quality_rules: vec![],
+        });
+
+    for file in generated_files {
+        if !entry.files.contains(&file) {
+            entry.files.push(file);
+        }
+    }
+
+    manager.save(&mapping_file)?;
+
+    println!("  {} Updated mapping for {}", "✓".green(), spec_name.cyan());
+
+    Ok(())
 }
 
 fn generate_code_content(
