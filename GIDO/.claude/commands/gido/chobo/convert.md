@@ -1,6 +1,6 @@
 ---
 name: chobo:convert
-description: Chobo 스펙을 GIDO 스펙으로 변환
+description: Chobo → GIDO 변환
 arguments:
   - name: spec-name
     description: 스펙 이름

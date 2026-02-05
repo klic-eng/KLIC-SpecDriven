@@ -1,6 +1,6 @@
 ---
 name: gido:fix
-description: 빌드 오류 또는 버그 수정
+description: 빌드/오류 수정
 arguments:
   - name: --type
     description: 오류 유형 (build, type, runtime, test)

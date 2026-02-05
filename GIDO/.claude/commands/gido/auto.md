@@ -1,6 +1,6 @@
 ---
 name: gido:auto
-description: 완전 자동 실행 (스펙 → 구현 → 검증)
+description: 완전 자동 실행
 arguments:
   - name: feature
     description: 기능명 (예: category-tree)

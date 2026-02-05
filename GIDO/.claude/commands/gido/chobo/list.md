@@ -1,6 +1,6 @@
 ---
 name: chobo:list
-description: Chobo 스펙 목록 조회
+description: Chobo 스펙 목록
 arguments:
   - name: --status
     description: 상태별 필터링 (draft|review|approved|done)

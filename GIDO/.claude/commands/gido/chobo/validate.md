@@ -1,6 +1,6 @@
 ---
 name: chobo:validate
-description: Chobo 스펙 유효성 검증
+description: 스펙 검증
 arguments:
   - name: spec-name
     description: 스펙 이름

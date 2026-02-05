@@ -1,6 +1,6 @@
 ---
 name: chobo:archive
-description: 완료된 Chobo 스펙 아카이브
+description: 스펙 아카이브
 arguments:
   - name: spec-name
     description: 스펙 이름

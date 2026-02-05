@@ -3,7 +3,7 @@ name: spec-writer
 description: GIDO 스펙 작성 에이전트 - EARS + RFC 2119 규격 준수 스펙 문서 생성
 tools: Read, Write, Edit, Glob, Grep
 model: sonnet
-permissionMode: default
+permissionMode: acceptEdits
 skills: gido, gido/spec
 ---
 

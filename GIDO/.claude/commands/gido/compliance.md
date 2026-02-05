@@ -1,6 +1,6 @@
 ---
 name: gido:compliance
-description: 한국 AI 기본법 및 GIDO Constitution 준수 검사
+description: 준수 검사
 arguments:
   - name: action
     description: "check|pii|deepfake|scan|project|report|constitution"

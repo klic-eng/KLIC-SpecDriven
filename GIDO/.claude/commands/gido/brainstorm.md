@@ -1,6 +1,6 @@
 ---
 name: gido:brainstorm
-description: 아이디어 탐색 및 설계 브레인스토밍
+description: 브레인스토밍
 arguments:
   - name: topic
     description: 브레인스토밍 주제 (예: "사용자 인증 시스템")

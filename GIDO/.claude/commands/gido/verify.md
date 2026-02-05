@@ -1,6 +1,6 @@
 ---
 name: gido:verify
-description: 작업 검증 (테스트, 스펙 준수, 커버리지)
+description: 작업 검증
 arguments:
   - name: feature
     description: 기능명 (예: post-editor)

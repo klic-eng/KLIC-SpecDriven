@@ -1,6 +1,6 @@
 ---
 name: chobo:new
-description: 새 Chobo 스펙 생성 (비개발자용 PDCA 5파일)
+description: 새 Chobo 스펙 생성
 arguments:
   - name: spec-name
     description: 스펙 이름

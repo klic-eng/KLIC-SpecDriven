@@ -142,34 +142,96 @@ refs: []
         }
     }
 
-    md.push_str("---\n\n");
-    md.push_str("## 1. 기능 요구사항\n\n");
+    // EARS + RFC 2119 형식 가이드 추가
+    md.push_str("---\n\n## EARS + RFC 2119 형식 가이드\n\n");
+    md.push_str("| 패턴 | 구조 | 예시 |\n");
+    md.push_str("|------|------|------|\n");
+    md.push_str("| **When** (이벤트) | When <이벤트>, the <시스템> **SHALL** <반응> | When 사용자가 로그인하면, 시스템은 **SHALL** 토큰을 발급해야 한다 |\n");
+    md.push_str("| **While** (상태) | While <상태>, the <시스템> **SHALL** <반응> | While 세션이 활성 상태일 때, 시스템은 **SHALL** 하트비트를 유지해야 한다 |\n");
+    md.push_str("| **Where** (옵션) | Where <옵션>, the <시스템> **MAY** <반응> | Where OAuth가 설정된 경우, 시스템은 **MAY** SSO를 지원할 수 있다 |\n\n");
 
-    for req in requirements {
-        md.push_str(&format!("### {}: {}\n\n", req.id, req.title));
-        md.push_str(&format!("{} ({})\n\n", req.description, req.priority));
-        md.push_str("**검증 기준:**\n");
-        md.push_str("- [ ] 성공 시나리오 테스트\n");
-        md.push_str("- [ ] 실패 시나리오 테스트\n");
-        md.push_str("- [ ] 엣지 케이스 테스트\n\n");
+    // 헌법 준수 섹션 추가
+    md.push_str("---\n\n## 0. 헌법 준수 (G-COR-CONST)\n\n");
+    md.push_str("### 0.1 GIDO 개발 규칙\n\n");
+    md.push_str("✅ **[G-COR-CONST-001]** MVP\n");
+    md.push_str("When 개발자가 새로운 기능을 구현하면, 시스템은 **SHALL** 프로덕션 코드 작성 전 실패하는 테스트를 먼저 작성해야 한다.\n");
+    md.push_str("- K-TDD-001 준수\n\n");
+    md.push_str("✅ **[G-COR-CONST-002]** MVP\n");
+    md.push_str("When 기능을 구현하면, 시스템은 **SHALL** 이 requirements.md에 명시된 요구사항만 구현해야 한다.\n");
+    md.push_str("- K-SPEC-001 준수\n\n");
+    md.push_str("### 0.2 한국 AI 기본법\n\n");
+    md.push_str("✅ **[G-COR-CONST-003]** MVP\n");
+    md.push_str("When AI 기능이 사용자 데이터를 처리하면, 시스템은 **SHALL** 고영향 AI 여부를 평가해야 한다.\n");
+    md.push_str("- KLAW_001, KLAW_002 준수\n\n");
+
+    md.push_str("---\n\n## 1. 기능 요구사항\n\n");
+
+    for (idx, req) in requirements.iter().enumerate() {
+        let tier_icon = match req.priority.to_lowercase().as_str() {
+            "must" | "critical" | "high" => "✅",
+            "should" | "medium" => "🔵",
+            "may" | "low" => "🟡",
+            _ => "✅",
+        };
+        let tier_name = match req.priority.to_lowercase().as_str() {
+            "must" | "critical" | "high" => "MVP",
+            "should" | "medium" => "Core",
+            "may" | "low" => "Product",
+            _ => "MVP",
+        };
+        let rfc_keyword = match req.priority.to_lowercase().as_str() {
+            "must" | "critical" | "high" => "SHALL",
+            "should" | "medium" => "SHALL",
+            "may" | "low" => "SHOULD",
+            _ => "SHALL",
+        };
+
+        md.push_str(&format!("{} **[{}]** {}\n", tier_icon, req.id, tier_name));
+        md.push_str(&format!("When {}, 시스템은 **{}** {}해야 한다.\n",
+            req.title.to_lowercase(),
+            rfc_keyword,
+            req.description.trim_end_matches('.')
+        ));
+        md.push_str("- **검증 기준**:\n");
+        md.push_str("  - [ ] 성공 시나리오 테스트\n");
+        md.push_str("  - [ ] 실패 시나리오 테스트\n");
+        if idx < requirements.len() - 1 {
+            md.push_str("\n");
+        }
     }
 
-    md.push_str("---\n\n## 2. 비기능 요구사항\n\n");
-    md.push_str("- **성능**: 응답 시간 200ms 이내 (SHOULD)\n");
-    md.push_str("- **보안**: 인증/인가 필수 (MUST)\n");
-    md.push_str("- **가용성**: 99.9% uptime (SHOULD)\n\n");
+    md.push_str("\n---\n\n## 2. 비기능 요구사항\n\n");
+    md.push_str("### 2.1 성능 (G-SNR-PERF)\n\n");
+    md.push_str("🔵 **[G-SNR-PERF-001]** Core\n");
+    md.push_str("When 사용자가 요청하면, 시스템은 **SHALL** 200ms 이내에 응답해야 한다.\n\n");
+    md.push_str("### 2.2 보안 (G-SNR-SEC)\n\n");
+    md.push_str("✅ **[G-SNR-SEC-001]** MVP\n");
+    md.push_str("When 보호된 리소스에 접근하면, 시스템은 **SHALL** 인증/인가를 요구해야 한다.\n\n");
+    md.push_str("### 2.3 가용성 (G-SNR-REL)\n\n");
+    md.push_str("🔵 **[G-SNR-REL-001]** Core\n");
+    md.push_str("While 시스템이 운영 중일 때, 시스템은 **SHALL** 99.9% 가용성을 유지해야 한다.\n\n");
+
     md.push_str("---\n\n## 3. 제약사항\n\n");
     md.push_str("- 기존 시스템과의 호환성 유지\n");
     md.push_str("- 프로젝트 코딩 가이드라인 준수\n\n");
 
     // 용어 정의 섹션 추가 (TRUST+ Readable 점수용)
     md.push_str("---\n\n## 4. 용어 정의\n\n");
-    md.push_str("| 용어 | 정의 |\n");
+    md.push_str("### EARS 패턴\n\n");
+    md.push_str("| 패턴 | 설명 |\n");
     md.push_str("|------|------|\n");
-    md.push_str(&format!("| {} | 본 스펙에서 정의하는 기능 |\n", name));
-    md.push_str("| MUST | RFC 2119 - 반드시 구현해야 함 |\n");
-    md.push_str("| SHOULD | RFC 2119 - 권장 사항 |\n");
-    md.push_str("| MAY | RFC 2119 - 선택 사항 |\n\n");
+    md.push_str("| When | 이벤트 기반 - 특정 이벤트 발생 시 |\n");
+    md.push_str("| While | 상태 기반 - 특정 상태에서 |\n");
+    md.push_str("| Where | 옵션 기반 - 기능이 활성화된 경우 |\n");
+    md.push_str("| If-Then | 조건 기반 - 조건 충족 시 |\n\n");
+    md.push_str("### RFC 2119 키워드\n\n");
+    md.push_str("| 키워드 | 의미 | 티어 |\n");
+    md.push_str("|--------|------|------|\n");
+    md.push_str("| **SHALL** | 필수 (= MUST) | MVP, Core |\n");
+    md.push_str("| **SHALL NOT** | 금지 (= MUST NOT) | MVP, Core |\n");
+    md.push_str("| **SHOULD** | 권장 | Product |\n");
+    md.push_str("| **MAY** | 선택 | RFP |\n\n");
+    md.push_str(&format!("| {} | 본 스펙에서 정의하는 기능 |\n\n", name));
 
     // 피드백 섹션 추가 (TRUST+ User-centric 점수용)
     md.push_str("---\n\n## 5. 이해관계자 피드백\n\n");

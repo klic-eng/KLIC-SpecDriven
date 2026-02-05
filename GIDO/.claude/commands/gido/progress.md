@@ -1,6 +1,6 @@
 ---
 name: gido:progress
-description: 프로젝트/기능 개발 진행 상황 확인 (기도북)
+description: 진행 상황 (기도북)
 arguments:
   - name: feature
     description: 특정 기능 진행 상황 (예: media-gallery)

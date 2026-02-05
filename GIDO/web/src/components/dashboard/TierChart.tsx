@@ -1,5 +1,6 @@
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
 import type { TierDistribution } from '../../types/dashboard';
+import { useTheme } from '../../hooks/useTheme';
 
 interface TierChartProps {
   data: TierDistribution;
@@ -20,11 +21,20 @@ const LABELS = {
 };
 
 export function TierChart({ data }: TierChartProps) {
+  const { theme } = useTheme();
+
   const chartData = Object.entries(data).map(([key, value]) => ({
     name: LABELS[key as keyof typeof LABELS],
     value,
     color: COLORS[key as keyof typeof COLORS],
   }));
+
+  const tooltipStyle = {
+    backgroundColor: theme === 'dark' ? '#1f2937' : '#ffffff',
+    border: theme === 'dark' ? 'none' : '1px solid #e5e7eb',
+    borderRadius: '8px',
+    color: theme === 'dark' ? '#ffffff' : '#111827',
+  };
 
   return (
     <div className="p-6 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
@@ -48,12 +58,7 @@ export function TierChart({ data }: TierChartProps) {
             ))}
           </Pie>
           <Tooltip
-            contentStyle={{
-              backgroundColor: 'var(--color-gray-800)',
-              border: 'none',
-              borderRadius: '8px',
-              color: 'white',
-            }}
+            contentStyle={tooltipStyle}
           />
           <Legend />
         </PieChart>

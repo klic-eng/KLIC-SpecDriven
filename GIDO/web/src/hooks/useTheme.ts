@@ -9,11 +9,11 @@ export function useTheme() {
     const saved = localStorage.getItem('gido-theme') as Theme;
     if (saved) return saved;
 
-    // 시스템 설정 확인
+    // 시스템 설정 확인 (G-SFR-DARK-003)
     if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
       return 'dark';
     }
-    return 'dark'; // 기본값: 다크 모드
+    return 'light'; // 시스템이 라이트 모드인 경우 라이트 모드 기본값
   });
 
   useEffect(() => {

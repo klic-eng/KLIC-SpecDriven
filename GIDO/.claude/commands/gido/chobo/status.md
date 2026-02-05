@@ -1,6 +1,6 @@
 ---
 name: chobo:status
-description: Chobo 스펙 상태 확인 (PDCA 진행률)
+description: Chobo 스펙 상태
 arguments:
   - name: spec-name
     description: 스펙 이름

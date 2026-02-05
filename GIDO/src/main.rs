@@ -57,6 +57,8 @@ use commands::{
     WebAction, handle_web,
     // Auto-Fix: 자동 수정
     AutoFixAction, handle_autofix,
+    // Flow: 병렬 에이전트 오케스트레이션
+    FlowAction, handle_flow,
 };
 
 #[derive(Parser)]
@@ -1070,6 +1072,48 @@ Git을 사용하여 스펙 파일의 변경 사항을 시각화합니다.
     },
 
     // ═══════════════════════════════════════════════════════════════════════════
+    // Flow: 병렬 에이전트 오케스트레이션
+    // ═══════════════════════════════════════════════════════════════════════════
+
+    /// 병렬 에이전트 오케스트레이션
+    #[command(long_about = r#"
+다중 에이전트를 병렬 또는 순차로 실행하여 복잡한 작업을 처리합니다.
+
+워크플로우 타입:
+  feature   기능 구현 (planner → [tdd ║ security] → review)
+  bugfix    버그 수정 (debug → tdd → review)
+  refactor  리팩토링 (planner → [tdd ║ review] → verify)
+  security  보안 검토 (security → review → verify)
+  custom    사용자 정의
+
+에이전트:
+  planner           티어 기반 구현 계획
+  tdd-implementer   RED-GREEN-REFACTOR TDD 구현
+  security-reviewer OWASP + KLAW 보안 검토
+  code-reviewer     스펙 준수 및 품질 검사
+  debug-agent       체계적 버그 분석
+
+옵션:
+  --sequential    순차 실행 (병렬 비활성화)
+  --spec <name>   관련 스펙 지정
+  --agents <list> 커스텀 에이전트 (쉼표 구분)
+  -v, --verbose   상세 출력
+
+예시:
+  gido flow feature "사용자 인증 추가"
+  gido flow bugfix "로그인 실패"
+  gido flow refactor "API 레이어 분리" --sequential
+  gido flow security "인증 모듈"
+  gido flow custom "작업" --agents "planner,tdd,review"
+  gido flow list -v
+  gido flow agents --json
+"#)]
+    Flow {
+        #[command(subcommand)]
+        action: FlowAction,
+    },
+
+    // ═══════════════════════════════════════════════════════════════════════════
     // Phase Web: 웹 대시보드
     // ═══════════════════════════════════════════════════════════════════════════
 
@@ -1354,6 +1398,14 @@ fn main() {
         }
         Commands::Autofix { action } => {
             if let Err(e) = handle_autofix(action) {
+                eprintln!("{} {}", "Error:".red().bold(), e);
+                std::process::exit(1);
+            }
+        }
+
+        // Flow: 병렬 에이전트 오케스트레이션
+        Commands::Flow { action } => {
+            if let Err(e) = handle_flow(action) {
                 eprintln!("{} {}", "Error:".red().bold(), e);
                 std::process::exit(1);
             }

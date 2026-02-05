@@ -1,6 +1,6 @@
 ---
 name: chobo:next
-description: 다음 PDCA 단계 안내
+description: 다음 단계 안내
 arguments:
   - name: spec-name
     description: 스펙 이름

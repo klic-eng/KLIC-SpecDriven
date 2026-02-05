@@ -53,6 +53,9 @@ pub mod web;        // 웹 대시보드 서버
 // Auto-Fix: 자동 수정
 pub mod autofix;
 
+// Flow: 병렬 에이전트 오케스트레이션
+pub mod flow;
+
 pub use init::*;
 pub use browser::*;
 pub use tools::*;
@@ -102,3 +105,6 @@ pub use web::*;
 
 // Auto-Fix: 자동 수정
 pub use autofix::*;
+
+// Flow: 병렬 에이전트 오케스트레이션
+pub use flow::*;

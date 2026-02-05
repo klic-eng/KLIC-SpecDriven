@@ -1,6 +1,6 @@
 ---
 name: gido:spec
-description: EARS + RFC 2119 형식으로 스펙(기도) 작성
+description: 스펙(기도) 작성
 arguments:
   - name: feature
     description: 기능명 (예: post-editor, media-gallery)

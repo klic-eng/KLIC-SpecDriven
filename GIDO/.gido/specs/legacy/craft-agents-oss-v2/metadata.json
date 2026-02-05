@@ -1,0 +1,22 @@
+{
+  "name": "craft-agents-oss-v2",
+  "version": "2.0.0",
+  "status": "draft",
+  "confidence": 0.85,
+  "analysis_method": "AI semantic analysis",
+  "requirements_count": 45,
+  "generated_at": "2026-02-03 14:45:00",
+  "analyzed_files": 590,
+  "author": "Claude (AI Analysis)",
+  "comparison": {
+    "v1_method": "CLI mechanical extraction",
+    "v2_method": "AI semantic understanding",
+    "improvements": [
+      "도메인 기반 요구사항 분류",
+      "EARS + RFC 2119 정확한 형식",
+      "비즈니스 로직 추론",
+      "보안 요구사항 명시",
+      "헌법 준수 체크리스트"
+    ]
+  }
+}

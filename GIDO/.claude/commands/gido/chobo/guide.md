@@ -1,6 +1,6 @@
 ---
 name: chobo:guide
-description: PDCA 방법론 가이드
+description: PDCA 가이드
 arguments:
   - name: phase
     description: 특정 단계 (plan|design|check|act|report)

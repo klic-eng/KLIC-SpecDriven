@@ -40,6 +40,7 @@ Claude Code에서 사용하는 GIDO 슬래시 커맨드 가이드입니다.
 
 | 커맨드 | 설명 |
 |--------|------|
+| [`/gido:flow`](flow.md) | 병렬 에이전트 오케스트레이션 |
 | [`/gido:tdd`](tdd.md) | TDD 사이클 (RED→GREEN→REFACTOR) |
 | [`/gido:implement`](implement.md) | 태스크별 순차 구현 |
 | [`/gido:review`](review.md) | 코드 리뷰 |
@@ -72,6 +73,24 @@ graph LR
     C --> D["/gido:amen"]
     D --> E["/gido:review"]
     E --> F["/gido:verify"]
+```
+
+### 병렬 에이전트 워크플로우
+
+```bash
+# 기능 개발 (병렬 에이전트)
+/gido:flow feature "결제 시스템 추가"
+
+# 버그 수정 (병렬 에이전트)
+/gido:flow bugfix "로그인 실패"
+
+# 보안 검토 (병렬 에이전트)
+/gido:flow security "인증 모듈"
+```
+
+```
+planner → [tdd ║ security] → review
+              ↑ 병렬 실행
 ```
 
 ### 버그 수정

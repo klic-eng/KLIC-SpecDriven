@@ -1,6 +1,6 @@
 ---
 name: gido:plan
-description: 티어 기반 구현 계획 수립 (MVP → Core → Product → RFP)
+description: 티어 기반 구현 계획
 arguments:
   - name: feature
     description: 기능명 (예: post-editor)

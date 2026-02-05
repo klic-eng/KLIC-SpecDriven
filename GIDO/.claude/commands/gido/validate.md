@@ -1,6 +1,6 @@
 ---
 name: gido:validate
-description: 스펙 문서 EARS + RFC 2119 형식 검증
+description: 스펙 검증
 arguments:
   - name: feature
     description: 기능명 (예: post-editor)

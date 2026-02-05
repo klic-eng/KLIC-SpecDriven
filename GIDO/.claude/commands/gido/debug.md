@@ -1,6 +1,6 @@
 ---
 name: gido:debug
-description: 체계적인 디버깅 수행
+description: 체계적 디버깅
 arguments:
   - name: file
     description: 디버깅할 파일 (예: src/content/parser.ts)

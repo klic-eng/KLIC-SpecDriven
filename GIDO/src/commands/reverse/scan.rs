@@ -194,9 +194,14 @@ pub fn handle_scan(
     println!("\n  {}", "스펙 생성 중...".yellow());
     let spec = generator.generate(name, &analyses);
 
-    // 감지된 프레임워크 표시
+    // 감지된 프레임워크 및 필터링 통계 표시
     let framework = generator.detected_framework();
-    println!("\n  {} 감지된 프레임워크: {}", "🔍".cyan(), framework.display_name().green());
+    let skipped = generator.skipped_count();
+    println!("\n  {} 프레임워크 감지:", "🔍".cyan());
+    println!("    사용 프레임워크: {}", framework.display_name().green());
+    if skipped > 0 {
+        println!("    필터링된 보일러플레이트: {} 건 ({})", skipped, "프레임워크 기본 코드 제외".yellow());
+    }
 
     // ========================================================================
     // Phase 6: Merge 모드 (기존 스펙과 병합)

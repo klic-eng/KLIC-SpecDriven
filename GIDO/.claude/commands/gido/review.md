@@ -1,6 +1,6 @@
 ---
 name: gido:review
-description: 코드 리뷰 실행
+description: 코드 리뷰
 arguments:
   - name: path
     description: 리뷰할 파일/디렉토리 (예: src/auth/)

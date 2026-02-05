@@ -3,6 +3,7 @@ import { StatCard } from '../components/dashboard/StatCard';
 import { RecentSpecs } from '../components/dashboard/RecentSpecs';
 import { TierChart } from '../components/dashboard/TierChart';
 import { CategoryChart } from '../components/dashboard/CategoryChart';
+import { ThemeToggle } from '../components/common/ThemeToggle';
 import { FileText, CheckCircle, AlertTriangle, Activity, Database, Target, Shield, Sparkles } from 'lucide-react';
 import clsx from 'clsx';
 
@@ -65,6 +66,7 @@ export function Dashboard() {
           <span className="px-2 py-1 bg-teal-500/10 text-teal-600 dark:text-teal-400 text-xs font-medium rounded">
             GIDO
           </span>
+          <ThemeToggle />
         </div>
       </div>
 

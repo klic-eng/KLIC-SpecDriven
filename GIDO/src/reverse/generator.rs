@@ -30,6 +30,8 @@ pub struct SpecGenerator {
     detected_domains: HashMap<Domain, usize>,
     /// Phase 6: 테스트 파일 목록 (신뢰도 계산용)
     test_files: Vec<String>,
+    /// 필터링된 보일러플레이트 수
+    skipped_boilerplate: usize,
 }
 
 impl SpecGenerator {
@@ -49,7 +51,13 @@ impl SpecGenerator {
             framework: FrameworkType::Generic,
             detected_domains: HashMap::new(),
             test_files: Vec::new(),
+            skipped_boilerplate: 0,
         }
+    }
+
+    /// 필터링된 보일러플레이트 수 반환
+    pub fn skipped_count(&self) -> usize {
+        self.skipped_boilerplate
     }
 
     /// 프레임워크 감지 (파일 분석 결과 기반) - 50+ 프레임워크 지원
@@ -529,7 +537,7 @@ impl SpecGenerator {
     /// 다중 파일 분석 결과에서 스펙 생성
     pub fn generate(&mut self, spec_name: &str, analyses: &[FileAnalysis]) -> GeneratedSpec {
         let mut requirements = Vec::new();
-        let mut _skipped_boilerplate = 0usize;
+        self.skipped_boilerplate = 0;
 
         // Phase 6: 프레임워크 및 도메인 자동 감지
         self.detect_framework(analyses);
@@ -545,19 +553,19 @@ impl SpecGenerator {
                 if func.visibility == Visibility::Public {
                     // 유틸리티 클래스의 모든 메서드는 스킵
                     if is_util_class {
-                        _skipped_boilerplate += 1;
+                        self.skipped_boilerplate += 1;
                         continue;
                     }
                     // 프레임워크 특화 필터링
                     if self.framework.has_special_filter() {
                         if filter.is_skippable(&analysis.path, func) {
-                            _skipped_boilerplate += 1;
+                            self.skipped_boilerplate += 1;
                             continue;
                         }
                     }
                     // 보일러플레이트 필터링
                     if is_boilerplate(func) {
-                        _skipped_boilerplate += 1;
+                        self.skipped_boilerplate += 1;
                         continue;
                     }
                     if let Some(req) = self.generate_function_requirement(func, &analysis.path, false) {
@@ -583,19 +591,19 @@ impl SpecGenerator {
                         if method.visibility == Visibility::Public {
                             // 유틸리티 클래스는 스킵
                             if is_util_class {
-                                _skipped_boilerplate += 1;
+                                self.skipped_boilerplate += 1;
                                 continue;
                             }
                             // 프레임워크 특화 필터링
                             if self.framework.has_special_filter() {
                                 if filter.is_skippable(&analysis.path, method) {
-                                    _skipped_boilerplate += 1;
+                                    self.skipped_boilerplate += 1;
                                     continue;
                                 }
                             }
                             // 보일러플레이트 필터링
                             if is_boilerplate(method) {
-                                _skipped_boilerplate += 1;
+                                self.skipped_boilerplate += 1;
                                 continue;
                             }
                             if let Some(req) = self.generate_function_requirement(

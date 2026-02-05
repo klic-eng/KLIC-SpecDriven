@@ -1,6 +1,6 @@
 ---
 name: gido:start
-description: 새 프로젝트 또는 기능 개발 시작
+description: 프로젝트/기능 시작
 arguments:
   - name: feature
     description: 기능명 (예: template-system)

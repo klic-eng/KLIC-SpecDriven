@@ -389,11 +389,27 @@ impl SpecGenerator {
         output.push_str("> 각 요구사항의 인수 조건을 Given-When-Then 형식으로 정의합니다.\n\n");
         output.push_str("---\n\n");
 
-        // MVP 기능 요구사항에 대한 인수 조건 생성
-        let func_reqs: Vec<_> = spec.requirements.iter()
+        // MVP 기능 요구사항에 대한 인수 조건 생성 (MVP가 없으면 신뢰도 상위 요구사항 사용)
+        let mut func_reqs: Vec<_> = spec.requirements.iter()
             .filter(|r| r.category == RequirementCategory::Functional && r.tier == RequirementTier::Mvp)
             .take(10)
             .collect();
+
+        // MVP가 없으면 신뢰도 상위 Functional 요구사항 사용 (fallback)
+        if func_reqs.is_empty() {
+            let mut sorted: Vec<_> = spec.requirements.iter()
+                .filter(|r| r.category == RequirementCategory::Functional)
+                .collect();
+            sorted.sort_by(|a, b| b.confidence.partial_cmp(&a.confidence).unwrap_or(std::cmp::Ordering::Equal));
+            func_reqs = sorted.into_iter().take(10).collect();
+        }
+
+        // 그래도 없으면 모든 요구사항에서 상위 10개 사용
+        if func_reqs.is_empty() {
+            let mut sorted: Vec<_> = spec.requirements.iter().collect();
+            sorted.sort_by(|a, b| b.confidence.partial_cmp(&a.confidence).unwrap_or(std::cmp::Ordering::Equal));
+            func_reqs = sorted.into_iter().take(10).collect();
+        }
 
         for (idx, req) in func_reqs.iter().enumerate() {
             output.push_str(&format!("## AC-{:03} - {}\n\n", idx + 1, self.extract_short_title(&req.source.element_name)));

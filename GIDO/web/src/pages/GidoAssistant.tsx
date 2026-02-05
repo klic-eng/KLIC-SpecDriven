@@ -3,6 +3,7 @@ import { Bot, Send, Trash2 } from 'lucide-react';
 import { ChatMessage } from '../components/assistant/ChatMessage';
 import { QuickActions } from '../components/assistant/QuickActions';
 import { SpecSelector } from '../components/llm/SpecSelector';
+import { ThemeToggle } from '../components/common/ThemeToggle';
 import { useLlmSpecs } from '../hooks/useLlm';
 import { useAssistant } from '../hooks/useAssistant';
 
@@ -66,18 +67,21 @@ export function GidoAssistant() {
           </div>
         </div>
 
-        {/* 스펙 선택 */}
-        <div className="w-64">
-          {specsLoading ? (
-            <div className="animate-pulse h-10 bg-gray-200 dark:bg-gray-700 rounded-lg" />
-          ) : (
-            <SpecSelector
-              specs={specsData?.specs || []}
-              value={selectedSpec}
-              onChange={setSelectedSpec}
-              disabled={assistant.isLoading}
-            />
-          )}
+        <div className="flex items-center gap-4">
+          {/* 스펙 선택 */}
+          <div className="w-64">
+            {specsLoading ? (
+              <div className="animate-pulse h-10 bg-gray-200 dark:bg-gray-700 rounded-lg" />
+            ) : (
+              <SpecSelector
+                specs={specsData?.specs || []}
+                value={selectedSpec}
+                onChange={setSelectedSpec}
+                disabled={assistant.isLoading}
+              />
+            )}
+          </div>
+          <ThemeToggle />
         </div>
       </div>
 

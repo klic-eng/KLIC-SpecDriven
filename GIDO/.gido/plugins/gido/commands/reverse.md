@@ -18,7 +18,7 @@ arguments:
 
 # /gido:reverse - 레거시 역공학 스펙 생성
 
-레거시 코드베이스를 분석하여 EARS 형식의 스펙 문서를 자동 생성합니다.
+레거시 코드베이스를 분석하여 EARS + RFC 2119 형식의 스펙 문서를 자동 생성합니다.
 
 ## 사용법
 
@@ -55,7 +55,7 @@ gido reverse languages
 │        │                │                │                  │
 │        ▼                ▼                ▼                  │
 │   .specs/legacy/   requirements.md   4. FINALIZE           │
-│   {name}/draft     (EARS 형식)      ┌─────────┐            │
+│   {name}/draft  (EARS+RFC2119)   ┌─────────┐            │
 │                                     │ 최종    │            │
 │                                     │ 확정    │            │
 │                                     └─────────┘            │
@@ -79,9 +79,9 @@ gido reverse languages
 | Binary (ELF/PE/Mach-O) | goblin + capstone | 70% |
 | Binary (고급) | Rizin | 85% |
 
-## EARS 형식 자동 변환
+## EARS + RFC 2119 형식 자동 변환
 
-코드 요소에서 EARS 요구사항으로 자동 변환:
+코드 요소에서 EARS + RFC 2119 요구사항으로 자동 변환:
 
 ```rust
 // 원본 코드
@@ -188,16 +188,20 @@ gido reverse finalize my-project
 ## 출력 구조
 
 ```
-.specs/legacy/{name}/
-├── requirements.md      # EARS 형식 요구사항
-├── metadata.json        # 분석 메타데이터
-├── confidence.json      # 신뢰도 상세
-└── sources.json         # 소스 매핑 정보
+.gido/specs/legacy/{name}/
+├── requirements.md      # EARS + RFC 2119 형식 요구사항
+├── design.md            # 아키텍처 및 데이터 모델
+├── tasks.md             # TDD 가이드라인 포함 태스크
+├── acceptance.md        # Given-When-Then 인수 조건
+├── constitution.md      # 헌법 준수 체크리스트
+└── metadata.json        # 분석 메타데이터
 
-.specs/{name}/           # finalize 후
-├── requirements.md      # 확정된 요구사항
-├── design.md           # (수동 작성 필요)
-└── tasks.md            # (수동 작성 필요)
+.gido/specs/{name}/      # finalize 후 (공식 스펙)
+├── requirements.md
+├── design.md
+├── tasks.md
+├── acceptance.md
+└── constitution.md
 ```
 
 ---

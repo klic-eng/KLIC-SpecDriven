@@ -1,6 +1,6 @@
 ---
 name: gido:spec-check
-description: 체크리스트 기반 반복 검토 스펙 작성
+description: 반복 검토 스펙 작성
 arguments:
   - name: feature
     description: 기능명 (예: post-editor)

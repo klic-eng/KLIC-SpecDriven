@@ -1,6 +1,6 @@
 ---
 name: gido:implement
-description: 순차적 구현 실행
+description: 순차적 구현
 arguments:
   - name: feature
     description: 기능명 (예: draft-publish)

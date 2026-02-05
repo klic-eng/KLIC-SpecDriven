@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Tailwind CSS 4 다크모드 설정 (G-SFR-DARK-001) */
+@variant dark (&:where(.dark, .dark *));
+
 /* 커스텀 색상 */
 @theme {
   --color-gido-green: #22c55e;

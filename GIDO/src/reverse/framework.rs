@@ -66,6 +66,8 @@ pub enum FrameworkType {
     Gatsby,
     /// Electron
     Electron,
+    /// Tauri
+    Tauri,
 
     // ===== Python =====
     /// Django
@@ -165,6 +167,7 @@ impl FrameworkType {
             FrameworkType::Remix => "Remix",
             FrameworkType::Gatsby => "Gatsby",
             FrameworkType::Electron => "Electron",
+            FrameworkType::Tauri => "Tauri",
             // Python
             FrameworkType::Django => "Django",
             FrameworkType::Flask => "Flask",
@@ -215,7 +218,9 @@ impl FrameworkType {
             FrameworkType::Vue |
             FrameworkType::Nextjs |
             FrameworkType::Flutter |
-            FrameworkType::Android
+            FrameworkType::Android |
+            FrameworkType::Electron |
+            FrameworkType::Tauri
         )
     }
 }
@@ -244,6 +249,8 @@ impl FrameworkFilter {
             FrameworkType::Vue | FrameworkType::Nuxtjs => self.is_vue_skippable(path, func),
             FrameworkType::Flutter => self.is_flutter_skippable(path, func),
             FrameworkType::Android => self.is_android_skippable(path, func),
+            FrameworkType::Electron => self.is_electron_skippable(path, func),
+            FrameworkType::Tauri => self.is_tauri_skippable(path, func),
             _ => false,
         }
     }
@@ -604,6 +611,106 @@ impl FrameworkFilter {
 
         false
     }
+
+    /// Electron 특화 필터링 - 프레임워크 보일러플레이트 제외
+    fn is_electron_skippable(&self, path: &str, func: &FunctionInfo) -> bool {
+        let path_lower = path.to_lowercase();
+        let func_name = func.name.to_lowercase();
+
+        // 1. Electron 메인/프리로드/렌더러 프레임워크 코드 스킵
+        if path_lower.contains("/main/") || path_lower.contains("/preload/") {
+            // IPC 핸들러, 윈도우 관리 등 프레임워크 코드
+            let framework_patterns = [
+                "createwindow", "setupipc", "handleipc", "registeripc",
+                "createbrowserwindow", "loadurl", "loadfile",
+                "onclosed", "onready", "onactivate", "onbeforequit",
+                "contextbridge", "exposeinmainworld",
+            ];
+            if framework_patterns.iter().any(|p| func_name.contains(p)) {
+                return true;
+            }
+        }
+
+        // 2. node_modules 스킵
+        if path_lower.contains("node_modules") {
+            return true;
+        }
+
+        // 3. Electron 빌드 관련 스킵
+        if path_lower.contains("/dist/") || path_lower.contains("/out/")
+            || path_lower.contains("/release/") || path_lower.contains("/build/") {
+            return true;
+        }
+
+        // 4. Electron 설정 파일 스킵
+        if path_lower.contains("electron-builder") || path_lower.contains("forge.config") {
+            return true;
+        }
+
+        // 5. 프리로드 브릿지 메서드 스킵
+        if func_name.starts_with("ipc") || func_name.starts_with("invoke")
+            || func_name.starts_with("send") || func_name.starts_with("on") {
+            if path_lower.contains("preload") {
+                return true;
+            }
+        }
+
+        // 6. Electron 라이프사이클 이벤트 핸들러 스킵
+        let lifecycle = [
+            "app.on", "app.once", "app.when", "browserwindow.on",
+            "ready", "activate", "window-all-closed", "before-quit",
+        ];
+        if lifecycle.iter().any(|l| func_name.contains(l)) {
+            return true;
+        }
+
+        false
+    }
+
+    /// Tauri 특화 필터링 - 프레임워크 보일러플레이트 제외
+    fn is_tauri_skippable(&self, path: &str, func: &FunctionInfo) -> bool {
+        let path_lower = path.to_lowercase();
+        let func_name = func.name.to_lowercase();
+
+        // 1. Tauri 생성 코드 스킵 (src-tauri/)
+        if path_lower.contains("src-tauri/") {
+            // Tauri 명령 핸들러는 비즈니스 로직이므로 유지
+            // 하지만 설정/빌드 관련은 스킵
+            if path_lower.contains("build.rs") || path_lower.contains("tauri.conf") {
+                return true;
+            }
+        }
+
+        // 2. Tauri 자동 생성 바인딩 스킵
+        if path_lower.contains("/target/") || path_lower.contains("/gen/") {
+            return true;
+        }
+
+        // 3. Tauri 프레임워크 매크로/함수 스킵
+        let tauri_framework = [
+            "tauri::builder", "tauri::generate_handler", "tauri::generate_context",
+            "invoke_handler", "setup", "run",
+        ];
+        if tauri_framework.iter().any(|t| func_name.contains(t)) {
+            return true;
+        }
+
+        // 4. Tauri 플러그인 보일러플레이트 스킵
+        if path_lower.contains("/plugins/") && func_name.contains("register") {
+            return true;
+        }
+
+        // 5. Tauri 윈도우/이벤트 관리 스킵
+        let window_events = [
+            "create_window", "get_window", "emit", "listen", "once",
+            "on_window_event", "on_menu_event",
+        ];
+        if window_events.iter().any(|w| func_name.contains(w)) {
+            return true;
+        }
+
+        false
+    }
 }
 
 /// 유틸리티 클래스 경로 판별
@@ -771,6 +878,7 @@ pub fn get_framework_patterns() -> Vec<(FrameworkType, Vec<&'static str>, Vec<&'
         (FrameworkType::Remix, vec!["@remix-run/"], vec!["remix"]),
         (FrameworkType::Gatsby, vec!["gatsby", "from 'gatsby'"], vec!["gatsby"]),
         (FrameworkType::Electron, vec!["electron", "from 'electron'"], vec!["electron", "main.js", "preload.js"]),
+        (FrameworkType::Tauri, vec!["tauri", "@tauri-apps/api", "tauri::"], vec!["tauri", "src-tauri", "tauri.conf"]),
 
         // ===== Python =====
         (FrameworkType::Django, vec!["django", "from django"], vec!["django", "settings.py", "urls.py", "views.py"]),

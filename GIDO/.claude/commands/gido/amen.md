@@ -1,6 +1,6 @@
 ---
 name: gido:amen
-description: 스펙(기도)을 코드(아멘)로 변환 - TDD 기반 구현
+description: 스펙 기반 TDD 구현
 arguments:
   - name: feature
     description: 기능명 (예: post-editor)

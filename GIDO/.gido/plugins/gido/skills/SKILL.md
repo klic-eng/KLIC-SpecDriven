@@ -26,6 +26,7 @@ GIDO(Get It Done with Order)는 EARS + RFC 2119 기반의 스펙 주도 개발 �
 | `/gido:start` | Initialize new feature development |
 | `/gido:spec` | Write EARS + RFC 2119 requirements |
 | `/gido:plan` | Create tier-based implementation plan |
+| `/gido:flow` | Parallel agent orchestration |
 | `/gido:amen` | Convert spec to code via TDD |
 | `/gido:implement` | Sequential task implementation |
 | `/gido:tdd` | RED-GREEN-REFACTOR cycle |
@@ -159,5 +160,17 @@ gido web start              # Start web dashboard
 
 - `gido/spec` - Detailed spec writing guide
 - `gido/plan` - Planning methodology
+- `gido/flow` - Parallel agent orchestration
 - `gido/tdd` - TDD implementation patterns
 - `gido/review` - Code review checklist
+
+## Agents
+
+| Agent | Purpose |
+|-------|---------|
+| `gido:spec-writer` | EARS + RFC 2119 스펙 작성 |
+| `gido:tdd-implementer` | RED-GREEN-REFACTOR TDD 구현 |
+| `gido:planner` | 티어 기반 구현 계획 |
+| `gido:security-reviewer` | 보안 취약점 및 KLAW 검사 |
+| `gido:code-reviewer` | 스펙 준수 및 품질 검사 |
+| `gido:debug-agent` | 체계적 버그 분석 |

@@ -1,6 +1,6 @@
 ---
 name: gido:tdd
-description: TDD 사이클 실행 (RED → GREEN → REFACTOR)
+description: 테스트 주도 개발
 arguments:
   - name: feature
     description: 기능명 (예: post-editor)

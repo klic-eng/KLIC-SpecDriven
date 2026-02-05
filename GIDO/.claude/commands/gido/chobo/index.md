@@ -1,3 +1,8 @@
+---
+name: gido:chobo
+description: 비개발자(PM, 기획자)용 PDCA 간소화 스펙 워크플로우
+---
+
 # Chobo 슬래시 커맨드
 
 비개발자(PM, 기획자)를 위한 간소화된 PDCA 워크플로우입니다.

@@ -1,6 +1,6 @@
 ---
 name: gido:init
-description: GIDO 프로젝트 초기화 (플러그인 설치 후 프로젝트 설정)
+description: 프로젝트 초기화
 arguments:
   - name: path
     description: 초기화할 경로 (기본: 현재 디렉토리)
