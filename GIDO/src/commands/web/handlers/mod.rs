@@ -13,6 +13,7 @@ pub mod assistant;
 pub mod domain;
 pub mod change;
 pub mod mapping;
+pub mod quality;
 // pub mod autofix;  // TODO: 빌드 오류 수정 필요
 
 pub use spec::*;
@@ -26,4 +27,5 @@ pub use assistant::*;
 pub use domain::*;
 pub use change::*;
 pub use mapping::*;
+pub use quality::*;
 // pub use autofix::*;

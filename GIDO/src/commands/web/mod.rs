@@ -280,6 +280,10 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         .route("/api/mapping/remove", axum::routing::post(remove_mapping))
         .route("/api/mapping/sync", axum::routing::get(sync_mappings))
         .route("/api/mapping/scan", axum::routing::get(scan_directory))
+        // Quality API
+        .route("/api/quality/analyze", axum::routing::get(analyze_quality))
+        .route("/api/quality/check", axum::routing::post(check_quality))
+        .route("/api/quality/report", axum::routing::get(generate_report))
         // 정적 파일 (SPA)
         .fallback(static_handler)
         .layer(cors);
