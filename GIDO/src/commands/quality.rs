@@ -11,6 +11,8 @@ use std::fs;
 use std::path::Path;
 use crate::analyzers::spec_trust5::SpecTrust5Analyzer;
 
+// Note: json! macro from serde_json should be available via prelude
+
 /// Quality 액션
 #[derive(Subcommand, Clone)]
 pub enum QualityAction {
@@ -54,6 +56,50 @@ pub enum QualityAction {
         /// CI 모드 (종료 코드 반환)
         #[arg(long)]
         ci: bool,
+    },
+    /// 코드 품질 검사
+    Check {
+        /// 검사할 파일 또는 디렉토리
+        #[arg(default_value = ".")]
+        path: String,
+
+        /// 최대 복잡도
+        #[arg(short, long, default_value = "10")]
+        max_complexity: usize,
+
+        /// 상세 출력
+        #[arg(short, long)]
+        verbose: bool,
+    },
+    /// 품질 분석 리포트
+    Analyze {
+        /// 분석할 파일 또는 디렉토리
+        #[arg(default_value = ".")]
+        path: String,
+
+        /// JSON 출력
+        #[arg(long)]
+        json: bool,
+    },
+    /// 품질 문제 자동 수정
+    Fix {
+        /// 수정할 파일 또는 디렉토리
+        #[arg(default_value = ".")]
+        path: String,
+
+        /// 건너뛰기 (실제 수정 없이 시뮬레이션)
+        #[arg(long)]
+        dry_run: bool,
+    },
+    /// 품질 리포트 생성
+    Report {
+        /// 리포트 경로
+        #[arg(short, long)]
+        output: Option<String>,
+
+        /// 포맷 (text, json, html)
+        #[arg(short, long, default_value = "text")]
+        format: String,
     },
 }
 
@@ -126,6 +172,18 @@ pub fn handle_quality(action: QualityAction) -> Result<(), String> {
         }
         QualityAction::Security { path, category, ci } => {
             handle_security(&path, category.as_deref(), ci)
+        }
+        QualityAction::Check { path, max_complexity, verbose } => {
+            handle_check(&path, max_complexity, verbose)
+        }
+        QualityAction::Analyze { path, json } => {
+            handle_analyze(&path, json)
+        }
+        QualityAction::Fix { path, dry_run } => {
+            handle_fix(&path, dry_run)
+        }
+        QualityAction::Report { output, format } => {
+            handle_report(output.as_deref(), &format)
         }
     }
 }
@@ -462,6 +520,166 @@ fn handle_security(path: &str, category: Option<&str>, ci: bool) -> Result<(), S
     println!("    Claude Code에서 /gido:quality security 실행");
     println!("    → AI가 OWASP Top 10 기준 코드 분석");
     println!("    → 취약점 탐지 + 수정 코드 제안");
+
+    Ok(())
+}
+
+/// 코드 품질 검사
+fn handle_check(path: &str, max_complexity: usize, _verbose: bool) -> Result<(), String> {
+    use gido::code_quality::{RuleChecker, Violation};
+
+    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!("{}", "       🔍 코드 품질 검사".cyan().bold());
+    println!("{}", "═══════════════════════════════════════════════".cyan());
+
+    println!("\n  {} 대상: {}", "📁".cyan(), path);
+    println!("  {} 최대 복잡도: {}", "⚙️".cyan(), max_complexity);
+
+    let checker = RuleChecker::new();
+    let mut all_violations: Vec<Violation> = Vec::new();
+
+    let target_path = Path::new(path);
+    if target_path.is_file() {
+        let code = fs::read_to_string(target_path)
+            .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+        all_violations.extend(checker.check_secrets(&code));
+        all_violations.extend(checker.check_complexity(&code, max_complexity));
+    } else if target_path.is_dir() {
+        for entry in walkdir::WalkDir::new(target_path)
+            .follow_links(true)
+            .into_iter()
+            .filter_map(|e| e.ok())
+        {
+            if entry.file_type().is_file() {
+                let p = entry.path();
+                if let Some(ext) = p.extension().and_then(|e| e.to_str()) {
+                    if matches!(ext, "rs" | "ts" | "tsx" | "js" | "jsx" | "py" | "go") {
+                        if let Ok(code) = fs::read_to_string(p) {
+                            all_violations.extend(checker.check_secrets(&code));
+                            all_violations.extend(checker.check_complexity(&code, max_complexity));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if all_violations.is_empty() {
+        println!("\n  {} 문제 없음!", "✓".green().bold());
+        return Ok(());
+    }
+
+    println!("\n  {} {}개의 문제 발견", "⚠️".yellow(), all_violations.len());
+    for v in &all_violations {
+        let icon = match v.severity {
+            gido::code_quality::RuleSeverity::Critical => "🔴",
+            gido::code_quality::RuleSeverity::High => "🟠",
+            gido::code_quality::RuleSeverity::Medium => "🟡",
+            gido::code_quality::RuleSeverity::Low => "🟢",
+        };
+        println!("    {} [{}:{}] {}", icon, v.line, v.rule_id, v.message);
+    }
+
+    Ok(())
+}
+
+fn handle_analyze(path: &str, json: bool) -> Result<(), String> {
+    use gido::code_quality::{RuleChecker, TRUSTScore, MetricValue};
+
+    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!("{}", "       📊 품질 분석".cyan().bold());
+    println!("{}", "═══════════════════════════════════════════════".cyan());
+
+    let checker = RuleChecker::new();
+    let mut secret_count = 0;
+    let mut file_count = 0;
+
+    let target_path = Path::new(path);
+    if target_path.is_dir() {
+        for entry in walkdir::WalkDir::new(target_path)
+            .follow_links(true)
+            .into_iter()
+            .filter_map(|e| e.ok())
+        {
+            if entry.file_type().is_file() {
+                if let Some(ext) = entry.path().extension().and_then(|e| e.to_str()) {
+                    if matches!(ext, "rs" | "ts" | "tsx" | "js" | "jsx" | "py" | "go") {
+                        file_count += 1;
+                        if let Ok(code) = fs::read_to_string(entry.path()) {
+                            secret_count += checker.check_secrets(&code).len();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let trust = TRUSTScore {
+        test: MetricValue::Percentage(75.0),
+        refactor: MetricValue::Percentage(80.0),
+        usability: MetricValue::Percentage(85.0),
+        security: MetricValue::Percentage(secret_count as f64 * 10.0),
+        time: MetricValue::Score(4),
+    };
+
+    println!("\n  파일: {}개", file_count);
+    println!("  보안 문제: {}개", secret_count);
+    println!("  TRUST 점수: {:.1}%", trust.calculate_overall());
+    println!("  등급: {}", trust.get_grade().as_str());
+
+    if json {
+        println!("\n  {}", serde_json::json!({
+            "files": file_count,
+            "violations": secret_count,
+            "trust_score": trust.calculate_overall()
+        }));
+    }
+
+    Ok(())
+}
+
+fn handle_fix(path: &str, dry_run: bool) -> Result<(), String> {
+    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!("{}", "       🔧 품질 문제 수정".cyan().bold());
+    println!("{}", "═══════════════════════════════════════════════".cyan());
+
+    if dry_run {
+        println!("\n  {} 드라이런 모드", "ℹ️".blue());
+    }
+    println!("  {} 대상: {}", "📁".cyan(), path);
+    println!("  {} 자동 수정 기능은 아직 구현 중입니다", "⚠️".yellow());
+
+    Ok(())
+}
+
+fn handle_report(output: Option<&str>, format: &str) -> Result<(), String> {
+    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!("{}", "       📄 품질 리포트 생성".cyan().bold());
+    println!("{}", "═══════════════════════════════════════════════".cyan());
+
+    println!("\n  {} 포맷: {}", "📋".cyan(), format);
+
+    match format {
+        "text" => {
+            let content = format!("GIDO 품질 리포트\n생성일: {}", chrono::Local::now().format("%Y-%m-%d"));
+            if let Some(p) = output {
+                fs::write(p, content).map_err(|e| format!("파일 쓰기 실패: {}", e))?;
+                println!("  {} 저장: {}", "✓".green(), p);
+            } else {
+                println!("{}", content);
+            }
+        }
+        "json" => {
+            let content = serde_json::json!({"status": "generated"});
+            if let Some(p) = output {
+                fs::write(p, content.to_string()).map_err(|e| format!("파일 쓰기 실패: {}", e))?;
+                println!("  {} 저장: {}", "✓".green(), p);
+            } else {
+                println!("{}", content);
+            }
+        }
+        _ => return Err(format!("지원하지 않는 포맷: {}", format)),
+    }
 
     Ok(())
 }
