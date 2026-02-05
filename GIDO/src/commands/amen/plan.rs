@@ -119,9 +119,9 @@ pub fn create_generation_plan(
 fn extract_requirements_for_generation(content: &str) -> Vec<GenerationRequirement> {
     let mut requirements = Vec::new();
 
-    // 요구사항 ID 패턴
-    // Support both original format (GFR-001) and GIDO standard format (G-SFR-TEST-001)
-    let header_re = Regex::new(r"###\s+([A-Z](?:-[A-Z]{2,4}-[A-Z]+)?-\d{3}):\s*(.+)").ok();
+    // 요구사항 ID 패턴 - 모든 형식 지원
+    // G-SFR-TEST-001, GFR-001, KLAW-001, US-MENU-001 등
+    let header_re = Regex::new(r"###\s+([A-Z][A-Z0-9-]+-\d{3}):\s*(.+)").ok();
     let priority_re = Regex::new(r"\(?(MUST|SHALL|SHOULD|MAY)\)?").ok();
 
     let lines: Vec<&str> = content.lines().collect();
