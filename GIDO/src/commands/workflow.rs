@@ -496,27 +496,27 @@ fn list_agents(json: bool) -> Result<(), Box<dyn std::error::Error>> {
             tools: vec!["Read", "Write", "Edit", "Bash", "Glob", "Grep"].iter().map(|s| s.to_string()).collect(),
         },
         Agent {
-            name: "security-reviewer".to_string(),
+            name: "gido:security-reviewer".to_string(),
             description: "OWASP Top 10 및 KLAW 준수 검사".to_string(),
             tools: vec!["Read", "Grep", "Glob", "Bash"].iter().map(|s| s.to_string()).collect(),
         },
         Agent {
-            name: "code-reviewer".to_string(),
+            name: "gido:code-reviewer".to_string(),
             description: "스펙 준수 및 품질 검사".to_string(),
             tools: vec!["Read", "Grep", "Glob"].iter().map(|s| s.to_string()).collect(),
         },
         Agent {
-            name: "debug-agent".to_string(),
+            name: "gido:debug-agent".to_string(),
             description: "체계적 버그 분석 및 근본 원인 탐색".to_string(),
             tools: vec!["Read", "Grep", "Glob", "Bash"].iter().map(|s| s.to_string()).collect(),
         },
         Agent {
-            name: "spec-writer".to_string(),
+            name: "gido:spec-writer".to_string(),
             description: "EARS + RFC 2119 스펙 작성".to_string(),
             tools: vec!["Read", "Write", "Edit", "Glob", "Grep"].iter().map(|s| s.to_string()).collect(),
         },
         Agent {
-            name: "flow-orchestrator".to_string(),
+            name: "gido:flow-orchestrator".to_string(),
             description: "병렬/순차 에이전트 워크플로우 조율".to_string(),
             tools: vec!["Read", "Glob", "Grep", "Task"].iter().map(|s| s.to_string()).collect(),
         },
@@ -525,27 +525,27 @@ fn list_agents(json: bool) -> Result<(), Box<dyn std::error::Error>> {
     // 새 에이전트 (프로젝트 운영용)
     let project_agents = vec![
         Agent {
-            name: "technical".to_string(),
+            name: "gido:technical".to_string(),
             description: "SRE Logic - 가용성 및 원인 규명 (증상→재현→기대→시도→긴급도)".to_string(),
             tools: vec!["Read", "Grep", "Glob", "Bash"].iter().map(|s| s.to_string()).collect(),
         },
         Agent {
-            name: "rebuild".to_string(),
+            name: "gido:rebuild".to_string(),
             description: "Legacy Expert - 부채 정산 및 전환 (현행→이유→유지→제거→데이터→호환)".to_string(),
             tools: vec!["Read", "Write", "Edit", "Grep", "Bash"].iter().map(|s| s.to_string()).collect(),
         },
         Agent {
-            name: "ideation".to_string(),
+            name: "gido:ideation".to_string(),
             description: "Creative Consultant - 확장 및 발산 (목표→제약→방향→영감→평가기준)".to_string(),
             tools: vec!["Read", "Grep", "Glob", "Task"].iter().map(|s| s.to_string()).collect(),
         },
         Agent {
-            name: "planning-pm".to_string(),
+            name: "gido:planning-pm".to_string(),
             description: "Senior PM - 비즈니스 가치 및 설계 ([Gate 1-4] 목적→목표→조사→전략)".to_string(),
             tools: vec!["Read", "Glob", "Grep"].iter().map(|s| s.to_string()).collect(),
         },
         Agent {
-            name: "implementation".to_string(),
+            name: "gido:implementation".to_string(),
             description: "Full-Stack Dev - 구현 및 검증 (기능→시나리오→UI/UX→연동→검증)".to_string(),
             tools: vec!["Read", "Write", "Edit", "Bash", "Glob", "Grep"].iter().map(|s| s.to_string()).collect(),
         },
