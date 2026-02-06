@@ -1,4 +1,6 @@
 //! Project 명령어 - 프로젝트 관리 (new hierarchical command)
+//!
+//! 프로젝트 초기화, 상태 조회, 워크플로우, 도메인/변경 관리를 포함합니다.
 
 use clap::Subcommand;
 
@@ -37,6 +39,11 @@ pub enum ProjectAction {
     },
     /// 프로젝트 상태 조회
     Status,
+    /// 워크플로우 관리 (세션 + 병렬 에이전트 오케스트레이션)
+    Workflow {
+        #[command(subcommand)]
+        action: super::WorkflowAction,
+    },
     /// 도메인 관리
     Domain {
         #[command(subcommand)]
@@ -76,6 +83,9 @@ pub fn handle_project(action: ProjectAction) -> Result<(), String> {
         }
         ProjectAction::Status => {
             super::status::handle_status()
+        }
+        ProjectAction::Workflow { action } => {
+            super::handle_workflow(action)
         }
         ProjectAction::Domain { action } => {
             super::domain::handle_domain(action)

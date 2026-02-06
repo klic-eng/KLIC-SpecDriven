@@ -66,7 +66,6 @@ use commands::{
     CodeAction, handle_code,
     CheckAction, handle_check,
     AnalyzeAction, handle_analyze,
-    WorkflowAction, handle_workflow,
     ProjectAction, handle_project,
     ToolsAction, handle_tools,
     UtilAction, handle_util,
@@ -1189,52 +1188,29 @@ GIDO 웹 대시보드를 시작합니다.
         action: AnalyzeAction,
     },
 
-    /// 워크플로우 관리 (new hierarchical command)
-    #[command(long_about = r#"
-개발 워크플로우를 관리합니다.
-
-세션 관리:
-  start         워크플로우 시작
-  plan          구현 계획 수립
-  execute       계획 실행
-  status        진행 상태 확인
-  phase         특정 단계 실행
-
-병렬 에이전트 워크플로우:
-  feature       기능 구현 (planner → [tdd ║ security] → review)
-  bugfix        버그 수정 (debug → tdd → review)
-  refactor      리팩토링 (planner → [tdd ║ review] → verify)
-  security      보안 검토 (security → review → verify)
-  custom        사용자 정의 (--agents로 지정)
-
-정보:
-  list          워크플로우 목록
-  agents        에이전트 목록
-
-예시:
-  gido workflow start
-  gido workflow plan user-auth
-  gido workflow feature "사용자 인증 추가"
-  gido workflow bugfix "로그인 실패"
-  gido workflow list
-"#)]
-    Workflow {
-        #[command(subcommand)]
-        action: WorkflowAction,
-    },
-
     /// 프로젝트 관리 (new hierarchical command)
     #[command(long_about = r#"
-프로젝트 초기화, 도메인/변경 관리를 수행합니다.
+프로젝트 초기화, 워크플로우, 도메인/변경 관리를 수행합니다.
 
 하위 명령어:
   init          프로젝트 초기화
   status        프로젝트 상태 확인
+  workflow      워크플로우 관리 (세션 + 병렬 에이전트)
   domain        도메인 관리
   change        변경 관리
 
+워크플로우 하위 명령어:
+  start         워크플로우 세션 시작
+  plan          구현 계획 수립
+  feature       기능 구현 (planner → [tdd ║ security] → review)
+  bugfix        버그 수정 (debug → tdd → review)
+  list          워크플로우 목록
+
 예시:
   gido project init my-app
+  gido project status
+  gido project workflow start
+  gido project workflow feature "사용자 인증 추가"
   gido project domain add auth
 "#)]
     Project {
@@ -1586,12 +1562,6 @@ fn main() {
         }
         Commands::Analyze { action } => {
             if let Err(e) = handle_analyze(action) {
-                eprintln!("{} {}", "Error:".red().bold(), e);
-                std::process::exit(1);
-            }
-        }
-        Commands::Workflow { action } => {
-            if let Err(e) = handle_workflow(action) {
                 eprintln!("{} {}", "Error:".red().bold(), e);
                 std::process::exit(1);
             }
