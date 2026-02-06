@@ -22,32 +22,52 @@ impl CheckService {
 
     /// AI 기본법 준수 검사
     pub fn compliance(&self, file: &str) -> Result<(), ServiceError> {
-        println!("  AI 기본법 준수 검사: {}", file);
-        Ok(())
+        use crate::commands::compliance::{ComplianceAction, handle_compliance};
+        handle_compliance(ComplianceAction::Check {
+            file: file.to_string(),
+        }).map_err(ServiceError::Internal)
     }
 
     /// 코드 품질 검사
-    pub fn quality(&self, path: &str) -> Result<(), ServiceError> {
-        println!("  코드 품질 검사: {}", path);
-        Ok(())
+    pub fn quality(&self, path: &str, max_complexity: usize, verbose: bool) -> Result<(), ServiceError> {
+        use crate::commands::quality::{QualityAction, handle_quality};
+        handle_quality(QualityAction::Check {
+            path: path.to_string(),
+            max_complexity,
+            verbose,
+        }).map_err(ServiceError::Internal)
     }
 
     /// 보안 검사
-    pub fn security(&self, path: &str) -> Result<(), ServiceError> {
-        println!("  보안 검사: {}", path);
-        Ok(())
+    pub fn security(&self, path: &str, category: Option<&str>, ci: bool) -> Result<(), ServiceError> {
+        use crate::commands::quality::{QualityAction, handle_quality};
+        handle_quality(QualityAction::Security {
+            path: path.to_string(),
+            category: category.map(|s| s.to_string()),
+            ci,
+        }).map_err(ServiceError::Internal)
     }
 
     /// 스펙 검증
     pub fn spec(&self, name: &str) -> Result<(), ServiceError> {
-        println!("  스펙 검증: {}", name);
-        Ok(())
+        crate::commands::spec::validate::handle_validate(Some(name), false)
+            .map_err(ServiceError::Internal)
     }
 
     /// 전체 검사 실행
     pub fn all(&self) -> Result<(), ServiceError> {
-        println!("  전체 검사 실행");
+        // Run all checks: compliance, quality, security, spec
+        self.compliance(".")?;
+        self.quality(".")?;
+        self.security(".")?;
+        self.spec_all()?;
         Ok(())
+    }
+
+    /// All specs validation
+    fn spec_all(&self) -> Result<(), ServiceError> {
+        crate::commands::spec::validate::handle_validate(None, false)
+            .map_err(ServiceError::Internal)
     }
 }
 
@@ -67,12 +87,12 @@ impl Service for CheckService {
                 self.compliance(&file)?;
                 Ok(CheckOutput::Success)
             }
-            CheckInput::Quality { path } => {
-                self.quality(&path)?;
+            CheckInput::Quality { path, max_complexity, verbose } => {
+                self.quality(&path, max_complexity, verbose)?;
                 Ok(CheckOutput::Success)
             }
-            CheckInput::Security { path } => {
-                self.security(&path)?;
+            CheckInput::Security { path, category, ci } => {
+                self.security(&path, category.as_deref(), ci)?;
                 Ok(CheckOutput::Success)
             }
             CheckInput::Spec { name } => {
@@ -89,8 +109,8 @@ impl Service for CheckService {
 
 pub enum CheckInput {
     Compliance { file: String },
-    Quality { path: String },
-    Security { path: String },
+    Quality { path: String, max_complexity: usize, verbose: bool },
+    Security { path: String, category: Option<String>, ci: bool },
     Spec { name: String },
     All,
 }

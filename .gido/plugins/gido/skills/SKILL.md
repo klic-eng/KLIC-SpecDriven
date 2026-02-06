@@ -154,6 +154,40 @@ gido spec parse <feature>   # Parse spec file
 gido web start              # Start web dashboard
 ```
 
+### Service Layer Integration
+
+The GIDO Service Layer provides a clean API for programmatic access:
+
+```rust
+use gido::services::{SpecService, CodeService, CheckService};
+
+// Spec operations
+let spec_service = SpecService::new();
+spec_service.create("user-auth", None, false, false, "src")?;
+spec_service.validate(Some("user-auth"), true)?;
+
+// Code operations
+let code_service = CodeService::new();
+code_service.create("user-auth", true, false, 3, 90, "src", false, false)?;
+code_service.fix(None)?;
+
+// Check operations
+let check_service = CheckService::new();
+check_service.compliance(".")?;
+check_service.quality("src", 10, false)?;
+check_service.all()?;
+```
+
+### Command Migration Guide (v0.2.0)
+
+| Old Command | New Command | Status |
+|-------------|-------------|--------|
+| `gido amen` | `gido code create` | ⚠️ Deprecated |
+| `gido compliance` | `gido check compliance` | ⚠️ Deprecated |
+| `gido quality` | `gido check quality` | ⚠️ Deprecated |
+| `gido gap` | `gido analyze gap` | ⚠️ Deprecated |
+| `gido reverse` | `gido analyze reverse` | ⚠️ Deprecated |
+
 ---
 
 ## Related Skills

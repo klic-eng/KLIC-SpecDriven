@@ -82,9 +82,36 @@ pub fn handle_check(action: CheckAction) -> Result<(), String> {
         CheckAction::Spec { name, strict } => {
             super::spec::validate::handle_validate(name.as_deref(), strict)
         }
-        CheckAction::All { verbose: _ } => {
-            println!("  전체 검사 실행");
-            println!("  이 기능은 추후 구현 예정입니다.");
+        CheckAction::All { verbose } => {
+            // Run all checks
+            let results = vec![
+                ("Compliance", super::compliance::handle_compliance(
+                    super::compliance::ComplianceAction::Check { file: ".".to_string() }
+                )),
+                ("Quality", super::quality::handle_quality(
+                    super::quality::QualityAction::Check { path: ".".to_string(), max_complexity: 10, verbose }
+                )),
+                ("Security", super::quality::handle_quality(
+                    super::quality::QualityAction::Security { path: ".".to_string(), category: None, ci: false }
+                )),
+                ("Spec", super::spec::validate::handle_validate(None, false)),
+            ];
+
+            let mut failed = Vec::new();
+            for (name, result) in results {
+                if let Err(e) = result {
+                    failed.push((name, e));
+                }
+            }
+
+            if !failed.is_empty() {
+                return Err(format!("일부 검사가 실패했습니다:\n{}",
+                    failed.into_iter()
+                        .map(|(name, e)| format!("  - {}: {}", name, e))
+                        .collect::<Vec<_>>()
+                        .join("\n")
+                ));
+            }
             Ok(())
         }
     }
