@@ -363,17 +363,17 @@ fn list_agents(verbose: bool) -> Result<(), String> {
     println!();
 
     let agents = vec![
-        ("inverter", "The Inverter", "역전 사고", "지독한 현실주의자이자 리스크 매니저", "🛡️"),
-        ("reducer", "The Reducer", "제1원리", "물리학자이자 논리학자", "🔬"),
-        ("moonshoter", "The Moonshoter", "10X 사고", "대담한 혁신가이자 비전가", "🚀"),
-        ("governor", "The Governor", "원칙 관리", "현명한 기록관이자 시스템 설계자", "📜"),
+        ("gido:hada-inverter", "The Inverter", "역전 사고", "지독한 현실주의자이자 리스크 매니저", "🛡️"),
+        ("gido:hada-reducer", "The Reducer", "제1원리", "물리학자이자 논리학자", "🔬"),
+        ("gido:hada-moonshoter", "The Moonshoter", "10X 사고", "대담한 혁신가이자 비전가", "🚀"),
+        ("gido:hada-governor", "The Governor", "원칙 관리", "현명한 기록관이자 시스템 설계자", "📜"),
     ];
 
-    println!("{:<12} {:<15} {:<10} {}", "에이전트", "페르소나", "역할", "아이콘");
+    println!("{:<25} {:<15} {:<10} {}", "에이전트", "페르소나", "역할", "아이콘");
     println!("{}", "─".repeat(80));
 
     for (id, name, role, persona, icon) in agents {
-        println!("{:<12} {:<15} {:<10} {} {}", id.green(), name.cyan(), role.yellow(), icon, persona.white());
+        println!("{:<25} {:<15} {:<10} {} {}", id.green(), name.cyan(), role.yellow(), icon, persona.white());
     }
 
     if verbose {
