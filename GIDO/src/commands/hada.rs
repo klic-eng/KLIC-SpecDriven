@@ -13,8 +13,9 @@ use clap::Subcommand;
 use colored::Colorize;
 
 // HADA 3단계 검토를 위한 임포트
-use gido::hada_types::{PhaseResult, Agent, AgentRequest, PhaseSummary};
+use gido::hada_types::{PhaseResult, Agent, AgentRequest, PhaseSummary, ReviewOption, Principle, GuardrailResult, Blocker, check_principle_compliance, generate_improvements};
 use gido::hada_agents::execute_agent;
+use colored::Color;
 
 /// Hada 액션
 #[derive(Subcommand, Clone)]
@@ -603,6 +604,56 @@ pub async fn prompt_user_selection(options: &[gido::ReviewOption]) -> Result<usi
     .map_err(|e| format!("spawn_blocking error: {}", e))??;
 
     Ok(selected_index)
+}
+
+/// Paradox Guardrail 판정 (실제 원칙별 LLM 검사)
+pub async fn run_guardrail(
+    selection: &ReviewOption,
+    principles: &[Principle],
+    context: &str,
+) -> Result<GuardrailResult, String> {
+    println!();
+    println!("{}", "📜 Guardrail 검증 (원칙별 LLM 검사 중...)".yellow());
+    println!();
+
+    let mut scores = Vec::new();
+    let mut blockers = Vec::new();
+
+    for principle in principles {
+        let check = check_principle_compliance(selection, principle, context).await?;
+
+        if let Some(violation) = check.violation {
+            blockers.push(Blocker {
+                principle: principle.name.clone(),
+                violation,
+                severity: check.severity,
+            });
+        }
+
+        scores.push((principle.name.clone(), check.score));
+    }
+
+    let avg_score = scores.iter().map(|(_, s)| s).sum::<f64>() / scores.len() as f64;
+    let passed = avg_score >= 0.8 && blockers.is_empty();
+
+    println!();
+    for (principle, score) in &scores {
+        let icon = if *score >= 0.9 { "✓" } else if *score >= 0.8 { "△" } else { "✗" };
+        let color = if *score >= 0.9 { Color::Green } else if *score >= 0.8 { Color::Yellow } else { Color::Red };
+        println!("  {} {} ({:.2})", icon, principle.color(color), score);
+    }
+
+    println!();
+
+    let recommendations = generate_improvements(&blockers, &scores);
+
+    Ok(GuardrailResult {
+        passed,
+        score: avg_score,
+        blockers: blockers.iter().map(|b| format!("{}: {}", b.principle, b.violation)).collect(),
+        recommendations,
+        principle_scores: scores,
+    })
 }
 
 
