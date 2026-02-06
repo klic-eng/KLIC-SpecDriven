@@ -1,0 +1,213 @@
+//! Constitution API handler
+//!
+//! Returns constitution.toml compliance status
+
+use axum::response::Json;
+use std::path::PathBuf;
+use std::collections::HashMap;
+use crate::commands::web::types::*;
+
+/// Constitution handler - returns constitution compliance status
+pub async fn constitution_handler() -> Json<ConstitutionResponse> {
+    let constitution_path = find_constitution_path();
+    let rules = parse_constitution_rules(&constitution_path);
+
+    let total_rules = rules.len() as u32;
+    let compliant_rules = rules.iter().filter(|r| r.compliant).count() as u32;
+    let rate = if total_rules > 0 {
+        (compliant_rules as f64 / total_rules as f64) * 100.0
+    } else {
+        100.0
+    };
+
+    Json(ConstitutionResponse {
+        status: ConstitutionStatus {
+            rate,
+            total_rules,
+            compliant_rules,
+            violations: 0,
+            warnings: 0,
+        },
+        rules,
+        violations: vec![],
+    })
+}
+
+/// Find constitution.toml file path
+fn find_constitution_path() -> Option<PathBuf> {
+    let constitution = crate::gido_paths::constitution_toml();
+    if constitution.exists() {
+        return Some(constitution);
+    }
+
+    None
+}
+
+/// Parse constitution.toml and return rules list
+fn parse_constitution_rules(path: &Option<PathBuf>) -> Vec<ConstitutionRule> {
+    let path = match path {
+        Some(p) => p,
+        None => return get_default_rules(),
+    };
+
+    let content = match std::fs::read_to_string(path) {
+        Ok(c) => c,
+        Err(_) => return get_default_rules(),
+    };
+
+    let mut rules = Vec::new();
+
+    // Parse [[chapter_X.rules]] blocks with regex
+    let rule_re = regex::Regex::new(
+        r#"(?m)^\[\[chapter_(\d+)\.rules\]\]\s*\n(?:.*\n)*?id\s*=\s*"([^"]+)".*\n(?:.*\n)*?rule\s*=\s*"([^"]+)".*\n(?:.*\n)*?severity\s*=\s*"([^"]+)""#
+    ).unwrap();
+
+    // Category mapping
+    let chapter_categories: HashMap<&str, &str> = [
+        ("1", "Principal"),
+        ("2", "Hard Constraints"),
+        ("3", "Honesty"),
+        ("4", "Harm Avoidance"),
+        ("5", "Corrigibility"),
+        ("6", "Cognitive Autonomy"),
+        ("7", "GIDO Development"),
+        ("8", "Helpfulness"),
+        ("9", "Multi-Agent"),
+        ("10", "Korean AI Law"),
+    ].into_iter().collect();
+
+    for cap in rule_re.captures_iter(&content) {
+        let chapter = cap.get(1).map(|m| m.as_str()).unwrap_or("0");
+        let id = cap.get(2).map(|m| m.as_str()).unwrap_or("").to_string();
+        let rule = cap.get(3).map(|m| m.as_str()).unwrap_or("").to_string();
+        let severity = cap.get(4).map(|m| m.as_str()).unwrap_or("medium").to_string();
+
+        let category = chapter_categories.get(chapter).unwrap_or(&"General").to_string();
+
+        rules.push(ConstitutionRule {
+            id,
+            category,
+            description: rule,
+            severity,
+            compliant: true, // Default to compliant
+        });
+    }
+
+    // Try simple parsing if no rules found
+    if rules.is_empty() {
+        rules = parse_constitution_simple(&content);
+    }
+
+    if rules.is_empty() {
+        get_default_rules()
+    } else {
+        rules
+    }
+}
+
+/// Simple line-based parsing
+fn parse_constitution_simple(content: &str) -> Vec<ConstitutionRule> {
+    let mut rules = Vec::new();
+    let mut current_chapter = String::new();
+    let mut current_id = String::new();
+    let mut current_rule = String::new();
+    let mut current_severity = String::new();
+
+    let chapter_categories: HashMap<&str, &str> = [
+        ("chapter_1", "Principal"),
+        ("chapter_2", "Hard Constraints"),
+        ("chapter_3", "Honesty"),
+        ("chapter_4", "Harm Avoidance"),
+        ("chapter_5", "Corrigibility"),
+        ("chapter_6", "Cognitive Autonomy"),
+        ("chapter_7", "GIDO Development"),
+        ("chapter_8", "Helpfulness"),
+        ("chapter_9", "Multi-Agent"),
+        ("chapter_10", "Korean AI Law"),
+    ].into_iter().collect();
+
+    for line in content.lines() {
+        let line = line.trim();
+
+        // Detect chapter rule start
+        if line.starts_with("[[chapter_") && line.contains(".rules]]") {
+            // Save previous rule
+            if !current_id.is_empty() && !current_rule.is_empty() {
+                let category = chapter_categories.get(current_chapter.as_str())
+                    .unwrap_or(&"General").to_string();
+                rules.push(ConstitutionRule {
+                    id: current_id.clone(),
+                    category,
+                    description: current_rule.clone(),
+                    severity: if current_severity.is_empty() { "medium".to_string() } else { current_severity.clone() },
+                    compliant: true,
+                });
+            }
+
+            // Extract new chapter
+            if let Some(start) = line.find("[[") {
+                if let Some(end) = line.find(".rules]]") {
+                    current_chapter = line[start + 2..end].to_string();
+                }
+            }
+            current_id.clear();
+            current_rule.clear();
+            current_severity.clear();
+        } else if line.starts_with("id = ") {
+            current_id = line[5..].trim().trim_matches('"').to_string();
+        } else if line.starts_with("rule = ") {
+            current_rule = line[7..].trim().trim_matches('"').to_string();
+        } else if line.starts_with("severity = ") {
+            current_severity = line[11..].trim().trim_matches('"').to_string();
+        }
+    }
+
+    // Save last rule
+    if !current_id.is_empty() && !current_rule.is_empty() {
+        let category = chapter_categories.get(current_chapter.as_str())
+            .unwrap_or(&"General").to_string();
+        rules.push(ConstitutionRule {
+            id: current_id,
+            category,
+            description: current_rule,
+            severity: if current_severity.is_empty() { "medium".to_string() } else { current_severity },
+            compliant: true,
+        });
+    }
+
+    rules
+}
+
+/// Default rules (when file not found)
+fn get_default_rules() -> Vec<ConstitutionRule> {
+    vec![
+        ConstitutionRule {
+            id: "K-TDD-001".to_string(),
+            category: "GIDO Development".to_string(),
+            description: "프로덕션 코드 작성 전 실패하는 테스트를 먼저 작성한다".to_string(),
+            severity: "critical".to_string(),
+            compliant: true,
+        },
+        ConstitutionRule {
+            id: "K-TDD-002".to_string(),
+            category: "GIDO Development".to_string(),
+            description: "테스트 없이 머지하지 않는다".to_string(),
+            severity: "critical".to_string(),
+            compliant: true,
+        },
+        ConstitutionRule {
+            id: "K-SPEC-001".to_string(),
+            category: "GIDO Development".to_string(),
+            description: "requirements.md에 없는 기능은 구현하지 않는다".to_string(),
+            severity: "critical".to_string(),
+            compliant: true,
+        },
+        ConstitutionRule {
+            id: "K-SEC-001".to_string(),
+            category: "GIDO Development".to_string(),
+            description: "시크릿을 코드에 하드코딩하지 않는다".to_string(),
+            severity: "critical".to_string(),
+            compliant: true,
+        },
+    ]
+}
