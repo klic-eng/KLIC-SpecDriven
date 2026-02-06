@@ -92,6 +92,51 @@ gido impact spec user-auth           # 스펙 변경 영향 분석
 gido impact file src/auth.rs         # 파일 변경 영향 분석
 ```
 
+### HADA 3단계 검토 (인지적 사고)
+
+스펙/코드 작성 후 HADA 인지적 사고 3단계 검토를 통해 품질을 보증합니다.
+
+```bash
+# Interactive 모드 (사용자 선택)
+gido project hada review --spec <name>
+gido project hada review --code <path>
+
+# 단일 에이전트 실행
+gido project hada think "과제"        # 4에이전트 순차 실행
+gido project hada inverter "과제"     # 역전 사고 (리스크 식별)
+gido project hada reducer "과제"      # 제1원리 (해결책 생성)
+gido project hada moonshoter "과제"   # 10X 사고 (혁신적 대안)
+gido project hada governor "과제"     # 원칙 관리 (점진적 대안)
+
+# 결과 확인
+cat .gido/data/hada/reviews/<name>-<timestamp>-<uuid>.json
+```
+
+**워크플로우:**
+```
+[Phase 1] [Phase 2] 병렬 → [Phase 3] 순차
+    ↓            ↓             ↓
+선택지 1개      선택지 2개      선택지 1개
+    ↓            ↓             ↓
+    └──────────┬───────────┘
+              ↓
+       총 5개 선택지 중 1개 선택
+              ↓
+       Paradox Guardrail (원칙별 LLM 검사)
+              ↓
+       PASS / NEEDS_REVIEW (최대 3회 재시도)
+```
+
+**에이전트 역할:**
+
+| 에이전트 | 역할 | 선택지 생성 |
+|----------|------|-------------|
+| Inverter | 리스크 식별자 | ❌ (위험 목록만) |
+| Reducer | 해결책 생성자 | ✅ 보수적 대안 |
+| Moonshoter | 혁신 대안 생성자 | ✅ 혁신적 대안 |
+| Governor | 원칙 검토자 | ✅ 점진적 대안 |
+| Paradox | 종합 조율자 | ✅ 균형적 대안 |
+
 ## 스펙 형식
 
 스펙은 `.gido/specs/{name}/` 디렉토리에 저장됩니다:
