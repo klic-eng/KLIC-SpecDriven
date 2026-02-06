@@ -34,7 +34,7 @@ impl CheckService {
         handle_quality(QualityAction::Check {
             path: path.to_string(),
             max_complexity,
-            verbose,
+            verbose: verbose || self.context.verbose,
         }).map_err(ServiceError::Internal)
     }
 
@@ -56,10 +56,11 @@ impl CheckService {
 
     /// 전체 검사 실행
     pub fn all(&self) -> Result<(), ServiceError> {
+        let verbose = self.context.verbose;
         // Run all checks: compliance, quality, security, spec
         self.compliance(".")?;
-        self.quality(".")?;
-        self.security(".")?;
+        self.quality(".", 10, verbose)?;
+        self.security(".", None, false)?;
         self.spec_all()?;
         Ok(())
     }
@@ -96,7 +97,11 @@ impl Service for CheckService {
                 Ok(CheckOutput::Success)
             }
             CheckInput::Spec { name } => {
-                self.spec(&name)?;
+                if name == "all" {
+                    self.spec_all()?;
+                } else {
+                    self.spec(&name)?;
+                }
                 Ok(CheckOutput::Success)
             }
             CheckInput::All => {

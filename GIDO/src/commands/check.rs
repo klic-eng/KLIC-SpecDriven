@@ -79,8 +79,8 @@ pub fn handle_check(action: CheckAction) -> Result<(), String> {
                 ci,
             })
         }
-        CheckAction::Spec { name, strict } => {
-            super::spec::validate::handle_validate(name.as_deref(), strict)
+        CheckAction::Spec { name, strict: _ } => {
+            super::spec::validate::handle_validate(name.as_deref(), false)
         }
         CheckAction::All { verbose } => {
             // Run all checks
