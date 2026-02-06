@@ -1380,6 +1380,7 @@ fn main() {
             }
         }
         Commands::Compliance { action } => {
+            warn_deprecated("gido compliance", "gido check compliance");
             if let Err(e) = handle_compliance(action) {
                 eprintln!("{} {}", "Error:".red().bold(), e);
                 std::process::exit(1);
@@ -1410,18 +1411,21 @@ fn main() {
             }
         }
         Commands::Gap { action } => {
+            warn_deprecated("gido gap", "gido analyze gap");
             if let Err(e) = handle_gap(action) {
                 eprintln!("{} {}", "Error:".red().bold(), e);
                 std::process::exit(1);
             }
         }
         Commands::Reverse { action } => {
+            warn_deprecated("gido reverse", "gido analyze reverse");
             if let Err(e) = handle_reverse(action) {
                 eprintln!("{} {}", "Error:".red().bold(), e);
                 std::process::exit(1);
             }
         }
         Commands::Impact { action } => {
+            warn_deprecated("gido impact", "gido analyze impact");
             if let Err(e) = handle_impact(action) {
                 eprintln!("{} {}", "Error:".red().bold(), e);
                 std::process::exit(1);
@@ -1511,6 +1515,7 @@ fn main() {
             }
         }
         Commands::Quality { action } => {
+            warn_deprecated("gido quality", "gido check quality");
             if let Err(e) = handle_quality(action) {
                 eprintln!("{} {}", "Error:".red().bold(), e);
                 std::process::exit(1);
