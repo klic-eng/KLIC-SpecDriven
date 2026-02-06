@@ -255,17 +255,17 @@ fn run_feature_workflow(
     println!("{}", "워크플로우:".yellow().bold());
     if sequential {
         println!("  {} → {} → {} → {}",
-            "planner".cyan(),
-            "tdd-implementer".cyan(),
-            "security-reviewer".cyan(),
-            "code-reviewer".cyan()
+            "planning-pm".cyan(),
+            "gido:tdd-implementer".cyan(),
+            "gido:security-reviewer".cyan(),
+            "gido:code-reviewer".cyan()
         );
     } else {
         println!("  {} → [{} ║ {}] → {}",
-            "planner".cyan(),
-            "tdd-implementer".green(),
-            "security-reviewer".green(),
-            "code-reviewer".cyan()
+            "planning-pm".cyan(),
+            "gido:tdd-implementer".green(),
+            "gido:security-reviewer".green(),
+            "gido:code-reviewer".cyan()
         );
         println!("             {} 병렬 실행", "↑".green());
     }
@@ -279,10 +279,10 @@ fn run_feature_workflow(
     // 에이전트 안내
     if verbose {
         println!("{}", "에이전트 설명:".yellow().bold());
-        println!("  {} - 티어 기반 구현 계획 수립", "planner".cyan());
-        println!("  {} - RED-GREEN-REFACTOR TDD 구현", "tdd-implementer".cyan());
-        println!("  {} - OWASP + KLAW 보안 검토", "security-reviewer".cyan());
-        println!("  {} - 스펙 준수 및 품질 검사", "code-reviewer".cyan());
+        println!("  {} - 티어 기반 구현 계획 수립", "planning-pm".cyan());
+        println!("  {} - RED-GREEN-REFACTOR TDD 구현", "gido:tdd-implementer".cyan());
+        println!("  {} - OWASP + KLAW 보안 검토", "gido:security-reviewer".cyan());
+        println!("  {} - 스펙 준수 및 품질 검사", "gido:code-reviewer".cyan());
     }
 
     Ok(())
@@ -305,9 +305,9 @@ fn run_bugfix_workflow(
 
     println!("{}", "워크플로우:".yellow().bold());
     println!("  {} → {} → {}",
-        "debug-agent".cyan(),
-        "tdd-implementer".cyan(),
-        "code-reviewer".cyan()
+        "gido:debug-agent".cyan(),
+        "gido:tdd-implementer".cyan(),
+        "gido:code-reviewer".cyan()
     );
     println!();
 
@@ -317,9 +317,9 @@ fn run_bugfix_workflow(
 
     if verbose {
         println!("{}", "에이전트 설명:".yellow().bold());
-        println!("  {} - 체계적 버그 분석 및 근본 원인 탐색", "debug-agent".cyan());
-        println!("  {} - 테스트 추가 및 버그 수정", "tdd-implementer".cyan());
-        println!("  {} - 수정 코드 리뷰", "code-reviewer".cyan());
+        println!("  {} - 체계적 버그 분석 및 근본 원인 탐색", "gido:debug-agent".cyan());
+        println!("  {} - 테스트 추가 및 버그 수정", "gido:tdd-implementer".cyan());
+        println!("  {} - 수정 코드 리뷰", "gido:code-reviewer".cyan());
     }
 
     Ok(())
@@ -348,16 +348,16 @@ fn run_refactor_workflow(
     println!("{}", "워크플로우:".yellow().bold());
     if sequential {
         println!("  {} → {} → {} → {}",
-            "planner".cyan(),
-            "tdd-implementer".cyan(),
-            "code-reviewer".cyan(),
+            "planning-pm".cyan(),
+            "gido:tdd-implementer".cyan(),
+            "gido:code-reviewer".cyan(),
             "verify".cyan()
         );
     } else {
         println!("  {} → [{} ║ {}] → {}",
-            "planner".cyan(),
-            "tdd-implementer".green(),
-            "code-reviewer".green(),
+            "planning-pm".cyan(),
+            "gido:tdd-implementer".green(),
+            "gido:code-reviewer".green(),
             "verify".cyan()
         );
     }
@@ -386,8 +386,8 @@ fn run_security_workflow(
 
     println!("{}", "워크플로우:".yellow().bold());
     println!("  {} → {} → {}",
-        "security-reviewer".red(),
-        "code-reviewer".cyan(),
+        "gido:security-reviewer".red(),
+        "gido:code-reviewer".cyan(),
         "verify".cyan()
     );
     println!();
@@ -450,10 +450,10 @@ fn list_workflows(verbose: bool) -> Result<(), Box<dyn std::error::Error>> {
     println!();
 
     let workflows = vec![
-        ("feature", "기능 구현", "planner → [tdd ║ security] → review"),
-        ("bugfix", "버그 수정", "debug → tdd → review"),
-        ("refactor", "리팩토링", "planner → [tdd ║ review] → verify"),
-        ("security", "보안 검토", "security → review → verify"),
+        ("feature", "기능 구현", "planning-pm → [gido:tdd ║ gido:security] → gido:review"),
+        ("bugfix", "버그 수정", "gido:debug → gido:tdd → gido:review"),
+        ("refactor", "리팩토링", "planning-pm → [gido:tdd ║ gido:review] → verify"),
+        ("security", "보안 검토", "gido:security → gido:review → verify"),
         ("custom", "사용자 정의", "--agents로 지정"),
     ];
 
@@ -486,12 +486,12 @@ fn list_agents(json: bool) -> Result<(), Box<dyn std::error::Error>> {
     // 기존 에이전트 (스펙 작성용)
     let spec_agents = vec![
         Agent {
-            name: "planner".to_string(),
+            name: "planning-pm".to_string(),
             description: "티어 기반 구현 계획 수립".to_string(),
             tools: vec!["Read", "Glob", "Grep"].iter().map(|s| s.to_string()).collect(),
         },
         Agent {
-            name: "tdd-implementer".to_string(),
+            name: "gido:tdd-implementer".to_string(),
             description: "RED-GREEN-REFACTOR TDD 구현".to_string(),
             tools: vec!["Read", "Write", "Edit", "Bash", "Glob", "Grep"].iter().map(|s| s.to_string()).collect(),
         },
