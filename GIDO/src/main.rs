@@ -28,18 +28,15 @@ fn map_string_error(e: String) -> Box<dyn std::error::Error> {
 fn main() {
     let cli = Cli::parse();
 
-    // 서브커맨드 없으면 웹 대시보드 자동 시작 (포그라운드)
-    let command = cli.command.unwrap_or(cli::Commands::Web {
-        action: commands::web::WebAction::Start {
-            port: 5555,
-            host: "127.0.0.1".to_string(),
-            open: true,
-            background: false,
+    // 서브커맨드 없으면 스펙 목록 보기
+    let command = cli.command.unwrap_or(cli::Commands::Spec {
+        action: crate::commands::spec::SpecAction::List {
+            verbose: false,
         }
     });
 
     // Hook 커맨드는 로고 출력 안함 (JSON 출력만)
-    if !matches!(command, cli::Commands::Hook { .. }) {
+    if !matches!(command, cli::Commands::Project { action: crate::commands::project::ProjectAction::Workflow { .. } }) {
         cli::print_logo();
     }
 
@@ -52,82 +49,9 @@ fn run_match(command: cli::Commands) {
     
 
     let result = match command {
-        cli::Commands::Init { name, scope, global, force, clean, platform, dev } => {
-            let mode = if clean {
-                commands::init::InitMode::Clean
-            } else if force {
-                commands::init::InitMode::Force
-            } else {
-                commands::init::InitMode::Merge
-            };
-            let actual_scope = if global {
-                commands::init::InstallScope::Global
-            } else if let Some(s) = scope {
-                s
-            } else {
-                commands::init::prompt_scope_selection()
-            };
-            commands::init::init_project(&name, mode, actual_scope, &platform, dev)
-        }
-
-        cli::Commands::Browser { action } => commands::browser::handle_browser(action),
-        cli::Commands::Tool { action } => commands::tool::handle_tool(action)
-            .map_err(map_string_error),
-        cli::Commands::Update { action } => commands::update::handle_update(action),
-        cli::Commands::Changelog { action } => commands::update::handle_changelog(action),
-        cli::Commands::Deps { action } => commands::deps::handle_deps(action),
-
         cli::Commands::Spec { action } => commands::spec::handle_spec(action)
             .map_err(map_string_error),
-        cli::Commands::Status => commands::status::handle_status()
-            .map_err(map_string_error),
-        cli::Commands::Start => commands::start::handle_start()
-            .map_err(map_string_error),
-        cli::Commands::Hook { action } => commands::hook::handle_hook(action),
-
-        cli::Commands::Watch { action } => commands::watch::handle_watch(action)
-            .map_err(map_string_error),
-        cli::Commands::Ci { action } => commands::ci::handle_ci(action)
-            .map_err(map_string_error),
-        cli::Commands::Lsp { action } => commands::lsp::handle_lsp(action)
-            .map_err(map_string_error),
-
-        cli::Commands::Skill(args) => commands::skill::handle_skill(args)
-            .map_err(map_string_error),
-
-        // Domain & Change
-        cli::Commands::Domain { action } => commands::domain::handle_domain(action)
-            .map_err(map_string_error),
-        cli::Commands::Change { action } => commands::change::handle_change(action)
-            .map_err(map_string_error),
-
-        // Phase 2: Plugin → CLI 동기화
-        cli::Commands::Plan { action } => commands::plan::handle_plan(action)
-            .map_err(map_string_error),
-        cli::Commands::Validate { action } => commands::validate::handle_validate(action)
-            .map_err(map_string_error),
-        cli::Commands::Progress { action } => commands::progress::handle_progress(action)
-            .map_err(map_string_error),
-        cli::Commands::Dev { action } => commands::dev::handle_dev(action)
-            .map_err(map_string_error),
-        cli::Commands::Fix { action } => commands::fix::handle_fix(action)
-            .map_err(map_string_error),
-        cli::Commands::Idea { action } => commands::idea::handle_idea(action)
-            .map_err(map_string_error),
-
-        cli::Commands::Phase { action } => commands::phase::handle_phase(action)
-            .map_err(map_string_error),
         cli::Commands::Chobo { action } => commands::chobo::handle_chobo(action)
-            .map_err(map_string_error),
-
-        cli::Commands::Template { action } => commands::template::handle_template(action)
-            .map_err(map_string_error),
-
-        cli::Commands::Mapping { action } => commands::mapping::handle_mapping(action)
-            .map_err(map_string_error),
-
-        // Phase Web
-        cli::Commands::Web { action } => commands::web::handle_web(action)
             .map_err(map_string_error),
 
         // Phase 2: New Hierarchical Commands

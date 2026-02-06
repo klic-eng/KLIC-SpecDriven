@@ -21,6 +21,11 @@ pub enum ToolsAction {
         /// 도구 이름
         name: String,
     },
+    /// 웹 대시보드 서버
+    Web {
+        #[command(subcommand)]
+        action: super::web::WebAction,
+    },
 }
 
 /// Tools 명령어 핸들러
@@ -38,6 +43,9 @@ pub fn handle_tools(action: ToolsAction) -> Result<(), String> {
             // Note: ToolAction uses "Remove", ToolsAction uses "Uninstall"
             // Map to Remove action
             super::tool::handle_tool(super::tool::ToolAction::Remove { name })
+        }
+        ToolsAction::Web { action } => {
+            super::web::handle_web(action)
         }
     }
 }

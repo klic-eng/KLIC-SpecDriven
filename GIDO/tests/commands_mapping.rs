@@ -1,6 +1,6 @@
 // tests/commands_mapping.rs
 //! Tests for spec-code mapping commands
-//! Note: `gido mapping` remains a standalone command (not deprecated)
+//! Note: `gido mapping` moved to `gido analyze mapping`
 
 use assert_cmd::Command;
 use predicates::prelude::*;
@@ -14,6 +14,7 @@ fn test_mapping_add_command() {
 
     let mut cmd = Command::cargo_bin("gido").unwrap();
     cmd.current_dir(dir.path())
+        .arg("analyze")
         .arg("mapping")
         .arg("add")
         .arg("G-SFR-AUTH-001")
@@ -43,6 +44,7 @@ functions = ["authenticate_user"]
 
     let mut cmd = Command::cargo_bin("gido").unwrap();
     cmd.current_dir(dir.path())
+        .arg("analyze")
         .arg("mapping")
         .arg("list");
 

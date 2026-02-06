@@ -53,145 +53,12 @@ pub enum Commands {
     // Core Commands
     // ═══════════════════════════════════════════════════════════════════════════
 
-    /// 새 프로젝트 초기화
-    #[command(long_about = r#"
-새 GIDO 프로젝트를 초기화합니다.
-
-.gido/ 디렉토리와 기본 설정 파일들을 생성합니다.
-워크플로우 옵션으로 개발 방식을 선택할 수 있습니다.
-
-워크플로우 종류:
-  spec (기본)  - EARS + RFC 2119 명세 기반 개발
-
-설치 범위:
-  project (기본) - 프로젝트 로컬 설치 (.gido/)
-  global         - 글로벌 설치 (~/.gido/)
-  both           - 둘 다 설치
-
-플랫폼 (AI 코딩 어시스턴트):
-  claude (기본)  - Anthropic Claude Code
-  gemini         - Google Gemini CLI
-  codex          - OpenAI Codex
-  auto           - 기존 폴더 자동 탐색
-
-초기화 모드:
-  (기본)       - 누락된 파일만 추가 (스마트 머지)
-  --force      - 백업 후 덮어쓰기
-  --clean      - 기존 삭제 후 새로 설치
-
-예시:
-  gido init my-app                    Claude만 설치 (기본)
-  gido init my-app -p gemini          Gemini만 설치
-  gido init my-app -p claude,gemini   여러 플랫폼 설치
-  gido init my-app -p auto            기존 폴더 자동 탐색
-  gido init . --force                 기존 설정 백업 후 덮어쓰기
-"#)]
-    Init {
-        /// 프로젝트 이름 또는 경로 ('.'이면 현재 디렉토리)
-        #[arg(default_value = ".")]
-        name: String,
-
-        /// 설치 범위 [project, global, both] (미지정 시 대화형)
-        #[arg(short, long, value_enum)]
-        scope: Option<crate::commands::init::InstallScope>,
-
-        /// 글로벌 설치 (--scope global의 단축)
-        #[arg(long)]
-        global: bool,
-
-        /// 백업 후 덮어쓰기 (.gido 존재 시)
-        #[arg(long, conflicts_with = "clean")]
-        force: bool,
-
-        /// 기존 삭제 후 새로 설치 (.gido 존재 시)
-        #[arg(long, conflicts_with = "force")]
-        clean: bool,
-
-        /// 플랫폼 선택 [claude, gemini, codex, auto] (쉼표로 복수 지정)
-        #[arg(short, long, default_value = "claude", value_delimiter = ',')]
-        platform: Vec<String>,
-
-        /// 개발 모드 (모든 플랫폼에 -dev 접미사: .claude-dev, .gemini-dev, .codex-dev)
-        #[arg(long)]
-        dev: bool,
-    },
-
-    /// AI 브라우저 자동화 (Playwright 기반)
-    #[command(long_about = r#"
-AI 기반 브라우저 자동화 도구입니다.
-
-agent-browser를 래핑하여 웹 테스트, 스크래핑, 자동화 작업을 수행합니다.
-
-예시:
-  gido browser start            브라우저 세션 시작
-  gido browser stop             브라우저 세션 종료
-  gido browser status           현재 상태 확인
-"#)]
-    Browser {
-        #[command(subcommand)]
-	action: crate::commands::browser::BrowserAction,
-    },
-
-    /// 외부 도구 관리 (설치/제거/목록)
-    #[command(long_about = r#"
-GIDO에서 사용하는 외부 도구들을 관리합니다.
-
-설치 가능한 도구:
-  agent-browser    - AI 브라우저 자동화
-  toon-rs          - 토큰 최적화 압축 라이브러리
-
-예시:
-  gido tool list                설치된 도구 목록
-  gido tool install agent-browser   도구 설치
-  gido tool remove agent-browser    도구 제거
-"#)]
-    Tool {
-        #[command(subcommand)]
-	action: crate::commands::tool::ToolAction,
-    },
-
-    /// Git 서브모듈 업데이트
-    #[command(long_about = r#"
-GIDO 워크플로우 서브모듈을 최신 버전으로 업데이트합니다.
-
-예시:
-  gido update all               모든 서브모듈 업데이트
-"#)]
-    Update {
-        #[command(subcommand)]
-	action: crate::commands::update::UpdateAction,
-    },
-
-    /// 버전별 변경사항 조회
-    #[command(long_about = r#"
-GIDO 버전별 변경사항(CHANGELOG)을 조회합니다.
-
-예시:
-  gido changelog show           전체 변경사항 보기
-  gido changelog latest         최신 버전 변경사항만 보기
-"#)]
-    Changelog {
-        #[command(subcommand)]
-	action: crate::commands::update::ChangelogAction,
-    },
-
-    /// 서브모듈 의존성 관리 (npm, pip 등)
-    #[command(long_about = r#"
-서브모듈의 의존성(npm, pip 등)을 관리합니다.
-
-서브모듈별 의존성:
-  agent-browser    - npm + Playwright
-
-예시:
-  gido deps status              의존성 상태 확인
-  gido deps check               패키지 매니저 확인
-  gido deps install             모든 의존성 설치
-"#)]
-    Deps {
-        #[command(subcommand)]
-	action: crate::commands::deps::DepsAction,
-    },
-
+  
+  
+    
+    
+    
+    
     /// 스펙(기도) 관리 (생성/검증/목록/상태)
     #[command(long_about = r#"
 EARS + RFC 2119 표기법을 사용한 스펙(기도)을 관리합니다.
@@ -220,58 +87,9 @@ EARS + RFC 2119 표기법을 사용한 스펙(기도)을 관리합니다.
 	action: crate::commands::spec::SpecAction,
     },
 
-    /// 프로젝트 상태 확인
-    #[command(long_about = r#"
-GIDO 프로젝트의 전체 상태를 확인합니다.
-
-확인 항목:
-  - GIDO 설정 (.gido/, .claude/)
-  - 스펙 상태 (Draft/Active/Completed)
-  - 서브모듈 설치 상태
-
-예시:
-  gido status                          프로젝트 상태 확인
-"#)]
-    Status,
-
-    /// GIDO 워크플로우 시작
-    #[command(long_about = r#"
-프로젝트 상태를 분석하고 적절한 다음 단계로 안내합니다.
-
-상태별 안내:
-  - 초기화 안됨 → gido init 안내
-  - 스펙 없음 → gido spec new 안내
-  - Draft 스펙 → gido spec validate 안내
-  - Active 스펙 → gido plan / gido amen 안내
-  - 모두 완료 → 새 스펙 생성 또는 상태 확인 안내
-
-예시:
-  gido start                           워크플로우 시작
-"#)]
-    Start,
-
-    /// Claude Code Hook 처리 (stdin JSON → stdout JSON)
-    #[command(long_about = r#"
-Claude Code hooks를 Rust로 처리합니다.
-
-서브커맨드:
-  session-start  세션 시작 시 프로젝트 분석
-  post-write     파일 작성 후 갭 분석 제안
-  pre-tool       도구 실행 전 검증
-  stop           작업 완료 시 요약
-
-입력: stdin으로 JSON 수신
-출력: stdout으로 JSON 출력
-
-예시:
-  echo '{}' | gido hook session-start
-  echo '{"tool_name":"Write","tool_input":{"file_path":"src/main.rs"}}' | gido hook post-write
-"#)]
-    Hook {
-        #[command(subcommand)]
-	action: crate::commands::hook::HookAction,
-    },
-
+    
+    
+    
     /// 설계-구현 Gap 분석 (Phase 4)
     #[command(long_about = r#"
 requirements.md와 실제 구현 코드 간의 차이(Gap)를 분석합니다.
@@ -354,88 +172,9 @@ requirements.md와 실제 구현 코드 간의 차이(Gap)를 분석합니다.
   gido impact graph src/ -o deps.md    의존성 그래프 생성
 "#)]
 
-    /// 파일 감시 모드 (Phase 7) - 실시간 변경 감지 및 자동 분석
-    #[command(long_about = r#"
-파일 변경을 실시간으로 감지하고 자동으로 영향 분석을 실행합니다.
-
-서브커맨드:
-  start [path]    파일 감시 시작 (기본: src/)
-  status          감시 상태 확인
-
-옵션:
-  --spec <name>      특정 스펙 관련 파일만 감시
-  --auto-analyze     변경 시 자동 영향 분석 실행
-  --debounce <ms>    디바운스 시간 (기본: 500ms)
-  -v, --verbose      상세 출력
-
-예시:
-  gido watch start                     src/ 감시 시작
-  gido watch start .                   현재 디렉토리 전체 감시
-  gido watch start --auto-analyze      자동 분석 활성화
-  gido watch start --spec user-auth    특정 스펙 관련 파일만
-  gido watch start --debounce 1000     1초 디바운스
-  gido watch status                    감시 상태 확인
-"#)]
-    Watch {
-        #[command(subcommand)]
-	action: crate::commands::watch::WatchAction,
-    },
-
-    /// CI/CD 통합 (Phase 8) - 자동화 검증 및 리포트
-    #[command(long_about = r#"
-CI/CD 파이프라인에서 사용할 수 있는 자동화 명령어입니다.
-
-서브커맨드:
-  check           전체 검증 (exit code 반환)
-  report          리포트 생성 (JSON/JUnit/Markdown)
-  gate            품질 게이트 검증
-  init [platform] 워크플로우 템플릿 생성
-
-옵션:
-  --format <fmt>     리포트 형식 (json, junit, markdown)
-  --threshold <n>    품질 게이트 기준 (0-100, 기본: 70)
-  --spec <name>      특정 스펙만 검증
-  --allow-failure    실패해도 exit 0
-
-예시:
-  gido ci check                        전체 검증
-  gido ci report --format junit        JUnit 리포트 생성
-  gido ci gate --threshold 80          80% 기준 품질 게이트
-  gido ci init github                  GitHub Actions 템플릿 생성
-  gido ci init gitlab                  GitLab CI 템플릿 생성
-"#)]
-    Ci {
-        #[command(subcommand)]
-	action: crate::commands::ci::CiAction,
-    },
-
-    /// LSP 통합 (Phase 9) - 에디터 실시간 지원
-    #[command(long_about = r#"
-VS Code, Neovim 등 에디터에서 GIDO 스펙 파일을 실시간으로 검증합니다.
-
-서브커맨드:
-  start           LSP 서버 시작 (stdio)
-  status          상태 확인 및 설정 안내
-  setup [editor]  에디터 설정 생성
-
-지원 기능:
-  - EARS 형식 실시간 검증
-  - RFC 2119 키워드 자동완성
-  - 요구사항 패턴 스니펫
-  - 키워드 호버 설명
-
-예시:
-  gido lsp start              LSP 서버 시작
-  gido lsp start --debug      디버그 모드
-  gido lsp status             상태 및 설정 안내
-  gido lsp setup vscode       VS Code 설정 생성
-  gido lsp setup neovim       Neovim 설정 생성
-"#)]
-    Lsp {
-        #[command(subcommand)]
-	action: crate::commands::lsp::LspAction,
-    },
-
+    
+    
+    
     /// 스펙 기반 코드 생성 (Amen)
     #[command(long_about = r#"
 스펙(기도)에서 코드(아멘)를 생성합니다.
@@ -452,237 +191,17 @@ requirements.md를 분석하여 TDD 방식으로 코드를 자동 생성합니�
   -o, --output     출력 디렉토리 (기본: src/)
   -v, --verbose    상세 출력
 
-    /// 스킬 라우터 (Phase 11) - 동적 스킬 레지스트리
-    #[command(long_about = r#"
-GIDO 동적 스킬 레지스트리입니다.
-스킬을 추가/삭제/활성화하고, skill:command 형식으로 실행합니다.
-
-서브커맨드:
-  add <name> --path <path>   스킬 추가
-  remove <name> [--force]    스킬 삭제
-  enable <name>              스킬 활성화
-  disable <name>             스킬 비활성화
-  run <skill:command>        스킬 실행
-  list [--enabled] [--json]  스킬 목록
-  info <name>                스킬 정보
-  init [--force]             레지스트리 초기화
-  doctor                     라우터 진단
-
-레지스트리:
-  .gido/skills.toml          스킬 등록 정보
-
-예시:
-  gido skill init                                    기본 스킬 초기화
-  gido skill add my-flow --path ./my-workflow        스킬 추가
-  gido skill enable gsd                              스킬 활성화
-  gido skill run gsd:progress                        스킬 실행
-  gido skill remove my-flow --force                  스킬 삭제
-  gido skill list --json                             JSON 출력
-  gido skill doctor                                  진단
-"#)]
-    Skill(crate::commands::skill::SkillArgs),
-
-    // ═══════════════════════════════════════════════════════════════════════════
-    // Domain & Change 관리 명령어
-    // ═══════════════════════════════════════════════════════════════════════════
-
-    /// 도메인 관리 (스펙 그룹화, 의존성 그래프)
-    #[command(long_about = r#"
-스펙을 논리적 도메인으로 그룹화하고 의존성 그래프를 관리합니다.
-
-서브커맨드:
-  create <id> -d "설명"      새 도메인 생성
-  list [--verbose] [--json]  도메인 목록
-  show <id>                  도메인 상세 정보
-  delete <id> [--force]      도메인 삭제
-  rename <old> <new>         도메인 이름 변경
-  link <domain> <spec...>    스펙을 도메인에 연결
-  unlink <domain> <spec...>  스펙 연결 해제
-  depends <src> <target>     도메인 의존성 추가
-  graph [--format mermaid]   의존성 그래프 생성
-  validate                   구조 검증 (사이클, 고아 스펙)
-  switch <domain...>         활성 도메인 전환
-  context                    현재 컨텍스트 표시
-
-예시:
-  gido domain create auth -d "인증 도메인"
-  gido domain link auth user-auth oauth
-  gido domain depends order auth -t uses
-  gido domain graph --format mermaid -o deps.md
-  gido domain validate
-"#)]
-    Domain {
-        #[command(subcommand)]
-	action: crate::commands::domain::DomainAction,
-    },
-
-    /// 변경 제안 관리 (Change Proposal 워크플로우)
-    #[command(long_about = r#"
-스펙 변경을 체계적으로 제안, 검토, 적용하는 워크플로우입니다.
-
-상태 흐름:
-  draft → proposed → approved → applied → archived
-            ↓                      ↓
-         rejected              archived
-
-서브커맨드:
-  create "제목" --specs X --reason "이유"  새 변경 제안
-  list [--status draft] [--all]            변경 목록
-  show <id> [--full]                       변경 상세
-  status <id> proposed|approved|rejected   상태 변경
-  apply <id> [--dry-run]                   변경 적용
-  archive <id>                             아카이브
-  validate <id>                            검증
-  diff <id> [--format unified]             차이 보기
-  edit <id> [--add-spec X]                 수정
-
-예시:
-  gido change create "OAuth 추가" --specs auth --reason "소셜 로그인"
-  gido change status CHG-001 proposed -m "검토 요청"
-  gido change diff CHG-001
-  gido change apply CHG-001 --dry-run
-"#)]
-    Change {
-        #[command(subcommand)]
-	action: crate::commands::change::ChangeAction,
-    },
-
-    // ═══════════════════════════════════════════════════════════════════════════
-    // Phase 2: Plugin → CLI 동기화 명령어
-    // ═══════════════════════════════════════════════════════════════════════════
-
-    /// 티어 기반 구현 계획 (MVP/Core/Product/RFP)
-    #[command(long_about = r#"
-스펙을 티어별로 분석하여 구현 계획을 수립합니다.
-MVP → Core → Product → RFP 순서로 구현 우선순위를 결정합니다.
-
-서브커맨드:
-  start             새 계획 시작
-  resume <name>     기존 계획 재개
-  status            계획 상태 확인
-  list              티어별 요구사항 목록 보기
-
-예시:
-  gido plan start                새 계획 시작
-  gido plan start --name my-app  이름 지정하여 시작
-  gido plan resume my-app        계획 재개
-  gido plan status               상태 확인
-  gido plan list                 티어별 목록 보기
-"#)]
-    Plan {
-        #[command(subcommand)]
-	action: crate::commands::plan::PlanAction,
-    },
-
-    /// 스펙 검증 (EARS + RFC 2119)
-    #[command(long_about = r#"
-requirements.md 파일의 EARS 형식 및 RFC 2119 키워드 준수 여부를 검증합니다.
-
-서브커맨드:
-  spec <name>       특정 스펙 검증
-  all               전체 스펙 검증
-  ci                CI 모드 (종료 코드 반환)
-
-옵션:
-  --strict          엄격 모드 (경고도 에러 처리)
-
-예시:
-  gido validate spec user-auth        특정 스펙 검증
-  gido validate spec user-auth --strict  엄격 모드
-  gido validate all                   전체 검증
-  gido validate ci                    CI 파이프라인용
-"#)]
-    Validate {
-        #[command(subcommand)]
-	action: crate::commands::validate::ValidateAction,
-    },
-
-    /// 기도북 (스펙 진행 상황 대시보드)
-    #[command(long_about = r#"
-프로젝트의 모든 스펙(기도) 상태를 한눈에 보여줍니다.
-
-서브커맨드:
-  show              전체 현황 보기
-  spec <name>       특정 스펙 상세
-
-옵션:
-  --detail, -d      상세 정보 포함
-
-예시:
-  gido progress show            전체 현황
-  gido progress show --detail   상세 현황
-  gido progress spec user-auth  특정 스펙 상세
-"#)]
-    Progress {
-        #[command(subcommand)]
-	action: crate::commands::progress::ProgressAction,
-    },
-
-    /// 개발 도구 (TDD, 리뷰, 검증, Worktree)
-    #[command(long_about = r#"
-TDD 기반 개발 워크플로우를 제공합니다.
-
-서브커맨드:
-  tdd <spec>        TDD 사이클 관리
-  review [target]   2단계 코드 리뷰
-  verify [spec]     TRUST 5 최종 검증
-  worktree <action> Git Worktree 격리 개발
-
-예시:
-  gido dev tdd user-auth              TDD 사이클 시작
-  gido dev tdd user-auth --phase green  GREEN 단계
-  gido dev review                     코드 리뷰
-  gido dev review --security          보안 리뷰 포함
-  gido dev verify --all               전체 검증
-  gido dev worktree create feat-auth  Worktree 생성
-"#)]
-    Dev {
-        #[command(subcommand)]
-	action: crate::commands::dev::DevAction,
-    },
-
-    /// 문제 해결 (빌드, 디버그, 자동 수정)
-    #[command(long_about = r#"
-빌드 오류, 디버깅, 자동 수정 기능을 제공합니다.
-
-서브커맨드:
-  build             빌드 오류 분석 및 수정
-  debug [target]    4단계 체계적 디버깅
-  auto [path]       자동 수정 루프
-
-예시:
-  gido fix build                      빌드 오류 분석
-  gido fix build --log build.log      로그 분석
-  gido fix build --auto-fix           자동 수정 시도
-  gido fix debug                      4단계 디버깅
-  gido fix debug src/auth.rs -v       상세 디버깅
-  gido fix auto --max-iterations 3    자동 수정 루프
-"#)]
-    Fix {
-        #[command(subcommand)]
-	action: crate::commands::fix::FixAction,
-    },
-
-    /// 아이디어 (브레인스토밍, hada, 태스크)
-    #[command(long_about = r#"
-창의적 기획 및 아이디어 발전을 지원합니다.
-
-서브커맨드:
-  brainstorm <topic>  아이디어 브레인스토밍
-  hada <topic>        10개 도메인 창의적 연결
-  tasks <spec>        기획 → 태스크 자동 생성
-
-예시:
-  gido idea brainstorm "사용자 인증"   브레인스토밍
-  gido idea hada "결제 시스템"         hada 연결
-  gido idea hada "결제 시스템" -v      상세 질문 포함
-  gido idea tasks user-auth           태스크 생성
-"#)]
-    Idea {
-        #[command(subcommand)]
-	action: crate::commands::idea::IdeaAction,
-    },
-
+    
+  
+    
+    
+    
+    
+    
+    
+    
+    
+    
     /// 초보자용 PDCA 워크플로우 (비개발자/PM/기획자용)
     #[command(long_about = r#"
 비개발자, PM, 기획자를 위한 간소화 PDCA 방법론입니다.
@@ -720,42 +239,8 @@ PDCA 단계:
 	action: crate::commands::chobo::ChoboAction,
     },
 
-    /// 9단계 개발 파이프라인
-    #[command(long_about = r#"
-체계적인 개발 프로세스를 9단계로 나눠 실행합니다.
-
-단계:
-  1. Schema/Terminology   용어 및 데이터 구조
-  2. Coding Convention    코딩 규칙
-  3. Mockup Development   목업 개발
-  4. API Design/Impl      API 설계 및 구현
-  5. Design System        디자인 시스템
-  6. UI Integration       UI 통합
-  7. SEO/Security         SEO 및 보안
-  8. Review               코드 리뷰
-  9. Deployment           배포
-
-서브커맨드:
-  status            전체 현황
-  run <number>      특정 단계 실행
-  guide <number>    단계 가이드
-  checklist <spec>  체크리스트 생성
-
-예시:
-  gido phase status              현황 확인
-  gido phase run 1 --spec my-app  Phase 1 실행
-  gido phase guide 4             Phase 4 가이드
-  gido phase checklist my-app    체크리스트 생성
-"#)]
-    Phase {
-        #[command(subcommand)]
-	action: crate::commands::phase::PhaseAction,
-    },
-
-    // ═══════════════════════════════════════════════════════════════════════════
-    // Phase 3: sdd-tool 유틸리티 명령어 (CLI 독자 수행)
-    // ═══════════════════════════════════════════════════════════════════════════
-
+    
+    
     /// 스펙 검색
     #[command(long_about = r#"
 스펙 파일에서 키워드, 요구사항 ID, 태그 등을 검색합니다.
@@ -829,40 +314,8 @@ PDCA 단계:
   gido export csv -o requirements.csv  CSV 내보내기
 "#)]
 
-    /// 템플릿 동기화 (메인 → 샘플)
-    #[command(long_about = r#"
-메인 템플릿과 샘플 템플릿 간 동기화를 관리합니다.
-
-메인 템플릿의 구조(프론트매터, 아이콘 등)가 변경되면,
-샘플 템플릿들도 동일하게 업데이트해야 합니다.
-
-서브커맨드:
-  sync [name]       동기화 실행
-  check [name]      동기화 상태 확인
-  list              템플릿 목록 조회
-
-옵션:
-  --dry-run         변경 없이 미리보기만
-  --json            JSON 형식 출력
-  -v, --verbose     상세 출력
-
-예시:
-  gido template check                    전체 상태 확인
-  gido template check docs-site          특정 템플릿 확인
-  gido template sync --dry-run           미리보기
-  gido template sync                     전체 동기화
-  gido template sync docs-site           특정 템플릿 동기화
-  gido template list -v                  상세 목록
-"#)]
-    Template {
-        #[command(subcommand)]
-	action: crate::commands::template::TemplateAction,
-    },
-
-    // ═══════════════════════════════════════════════════════════════════════════
-    // Auto-Fix: 자동 수정
-    // ═══════════════════════════════════════════════════════════════════════════
-
+    
+    
     /// 스펙 자동 수정 (EARS + RFC 2119 준수)
     #[command(long_about = r#"
 스펙 파일의 EARS 형식 및 RFC 2119 키워드 오류를 자동으로 수정합니다.
@@ -897,50 +350,9 @@ PDCA 단계:
   gido autofix report user-auth             리포트 조회
 "#)]
 
-    /// Spec-to-code mapping management
-    #[command(long_about = r#"
-스펙과 코드 파일 간의 명시적 매핑을 관리합니다.
-
-.gido/mappings/requirements.toml 파일에 매핑 정보를 저장하고,
-Tree-sitter를 사용하여 함수/메소드를 자동으로 스캔합니다.
-
-사용 예시:
-  gido mapping add G-SFR-AUTH-001 src/auth/login.rs
-  gido mapping scan src/
-  gido mapping list
-"#)]
-    Mapping {
-        #[command(subcommand)]
-	action: crate::commands::mapping::MappingAction,
-    },
-
-    // ═══════════════════════════════════════════════════════════════════════════
-    // Phase Web: 웹 대시보드
-    // ═══════════════════════════════════════════════════════════════════════════
-
-    /// 웹 대시보드 서버
-    #[command(long_about = r#"
-GIDO 웹 대시보드를 시작합니다.
-
-스펙 목록, 헌법 준수 현황, 동기화 상태를 웹 브라우저에서 확인할 수 있습니다.
-
-서브커맨드:
-  start             웹 서버 시작
-
-옵션:
-  -p, --port <port> 포트 번호 (기본: 5555)
-  --open            브라우저 자동 열기
-
-예시:
-  gido web start              기본 포트(5555)로 시작
-  gido web start -p 8080      포트 8080으로 시작
-  gido web start --open       브라우저 자동 열기
-"#)]
-    Web {
-        #[command(subcommand)]
-	action: crate::commands::web::WebAction,
-    },
-
+    
+    
+    
     // ==================== Phase 2: New Hierarchical Commands ====================
 
     /// 코드 관리 (new hierarchical command)

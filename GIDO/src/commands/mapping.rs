@@ -4,7 +4,7 @@ use clap::Subcommand;
 use colored::Colorize;
 use std::path::PathBuf;
 
-#[derive(Subcommand)]
+#[derive(Subcommand, Clone)]
 pub enum MappingAction {
     /// Add spec-to-code mapping
     Add {

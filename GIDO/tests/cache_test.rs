@@ -4,9 +4,9 @@
 
 #[test]
 fn test_web_command_exists() {
-    // 웹 명령어가 존재하는지 확인
+    // 웹 명령어가 존재하는지 확인 (tools web로 이동)
     let mut cmd = assert_cmd::cargo::cargo_bin_cmd!("gido");
-    cmd.args(["web", "--help"]);
+    cmd.args(["tools", "web", "--help"]);
     cmd.assert().success();
 }
 

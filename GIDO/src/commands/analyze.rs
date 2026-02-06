@@ -62,12 +62,9 @@ pub enum AnalyzeAction {
     },
     /// 매핑 조회
     Mapping {
-        /// 특정 스펙만 조회
-        spec: Option<String>,
-
-        /// 상세 정보 표시
-        #[arg(short, long)]
-        verbose: bool,
+        /// 하위 명령어
+        #[command(subcommand)]
+        action: super::mapping::MappingAction,
     },
     /// 리버스 엔지니어링
     Reverse {
@@ -108,15 +105,8 @@ pub fn handle_analyze(action: AnalyzeAction) -> Result<(), String> {
                 color,
             })
         }
-        AnalyzeAction::Mapping { spec, verbose: _ } => {
-            // Use Show if spec provided, otherwise List
-            if let Some(spec_id) = spec {
-                super::mapping::handle_mapping(super::mapping::MappingAction::Show {
-                    spec_id,
-                })
-            } else {
-                super::mapping::handle_mapping(super::mapping::MappingAction::List)
-            }
+        AnalyzeAction::Mapping { action } => {
+            super::mapping::handle_mapping(action)
         }
         AnalyzeAction::Reverse { path } => {
             super::reverse::handle_reverse(super::reverse::ReverseAction::Scan {
