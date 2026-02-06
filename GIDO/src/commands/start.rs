@@ -4,7 +4,6 @@
 
 use colored::Colorize;
 use std::fs;
-use std::path::PathBuf;
 use dialoguer::{Select, theme::ColorfulTheme};
 
 /// GIDO 시작 핸들러
@@ -42,15 +41,14 @@ enum ProjectState {
 /// 프로젝트 상태 분석
 fn analyze_project_state() -> ProjectState {
     // GIDO 설정 확인
-    let gido_dev = PathBuf::from(".gido");
-    let gido = PathBuf::from(".gido");
+    let gido_dir = crate::gido_paths::gido_dir();
 
-    if !gido_dev.exists() && !gido.exists() {
+    if !gido_dir.exists() {
         return ProjectState::NotInitialized;
     }
 
     // 스펙 디렉토리 확인
-    let specs_dir = PathBuf::from(".gido/specs");
+    let specs_dir = crate::gido_paths::specs_dir();
     if !specs_dir.exists() {
         return ProjectState::NoSpecs;
     }

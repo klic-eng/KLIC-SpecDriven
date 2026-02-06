@@ -1,4 +1,6 @@
 // tests/amen_mapping.rs
+#![allow(deprecated)]
+
 use assert_cmd::Command;
 use tempfile::tempdir;
 use std::fs;

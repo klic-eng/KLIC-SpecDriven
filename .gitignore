@@ -24,9 +24,12 @@ Thumbs.db
 **/CLAUDE.md
 !CLAUDE.md
 
-# GIDO cache
+# GIDO cache & runtime files
 .gido/cache/
 .gido-dev/cache/
+.gido/web.pid
+.gido/web.log
+.gido/api.pid
 
 # Git worktrees
 .worktrees/

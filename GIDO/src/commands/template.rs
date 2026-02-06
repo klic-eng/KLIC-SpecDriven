@@ -101,8 +101,7 @@ pub fn handle_template(action: TemplateAction) -> Result<(), String> {
 /// 템플릿 디렉토리 찾기
 fn find_template_dir() -> Result<PathBuf, String> {
     let paths = [
-        PathBuf::from(".gido/templates"),
-        PathBuf::from(".gido/templates"),
+        crate::gido_paths::templates_dir(),
         PathBuf::from("GIDO/.gido/templates"),
     ];
 
@@ -112,7 +111,7 @@ fn find_template_dir() -> Result<PathBuf, String> {
         }
     }
 
-    Err("템플릿 디렉토리를 찾을 수 없습니다. (.gido/templates)".to_string())
+    Err(format!("템플릿 디렉토리를 찾을 수 없습니다. ({})", crate::gido_paths::templates_dir().display()))
 }
 
 /// 메인 템플릿 파일 목록

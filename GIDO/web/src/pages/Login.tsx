@@ -89,7 +89,7 @@ export function Login() {
     };
 
     const handleCredentialResponse = (response: { credential: string }) => {
-      login(response as any);
+      login(response as google.accounts.oauth2.IdTokenResponse);
       navigate('/');
     };
 

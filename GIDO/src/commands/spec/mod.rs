@@ -59,8 +59,8 @@ pub enum SpecAction {
         /// 특정 스펙만 파싱 (없으면 전체)
         name: Option<String>,
         /// 출력 디렉토리 (기본: .gido/data)
-        #[arg(short, long, default_value = ".gido/data")]
-        output: String,
+        #[arg(short, long)]
+        output: Option<String>,
     },
 }
 
@@ -78,6 +78,9 @@ pub fn handle_spec(action: SpecAction) -> Result<(), String> {
         SpecAction::Validate { name, strict } => validate::handle_validate(name.as_deref(), strict),
         SpecAction::List { verbose } => list::handle_list(verbose),
         SpecAction::Status { name } => list::handle_status(&name),
-        SpecAction::Parse { name, output } => parse::handle_parse(name.as_deref(), &output),
+        SpecAction::Parse { name, output } => {
+            let output_dir = output.unwrap_or_else(|| crate::gido_paths::data_dir().to_string_lossy().to_string());
+            parse::handle_parse(name.as_deref(), &output_dir)
+        },
     }
 }

@@ -93,7 +93,7 @@ impl Domain {
         Self {
             id: id.to_string(),
             description: description.to_string(),
-            path: format!(".gido/domains/{}", id),
+            path: crate::gido_paths::gido_dir().join("domains").join(id).to_string_lossy().to_string(),
             specs: Vec::new(),
             dependencies: Vec::new(),
             tags: Vec::new(),

@@ -1,5 +1,6 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState } from 'react';
 import type { ReactNode } from 'react';
+import { parseJwt } from '../utils/jwt';
 
 // Google OAuth 타입 정의
 declare global {
@@ -28,32 +29,41 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 const ALLOWED_DOMAINS = ['klic.co.kr', 'gmail.com']; // 허용된 도메인
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [user, setUser] = useState<google.accounts.oauth2.IdTokenResponse | null>(null);
-
-  useEffect(() => {
-    // 세션 스토리지에서 인증 정보 확인
+  // 동기적으로 sessionStorage에서 인증 상태 복원 (새로고침 시 현재 페이지 유지)
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
     const storedAuth = sessionStorage.getItem('gido_auth');
     const skippedAuth = sessionStorage.getItem('gido_skip_auth');
-
     if (storedAuth) {
       try {
-        const authData = JSON.parse(storedAuth);
-        setIsAuthenticated(true);
-        setUser(authData);
-      } catch (e) {
+        JSON.parse(storedAuth);
+        return true;
+      } catch {
         sessionStorage.removeItem('gido_auth');
+        return false;
       }
-    } else if (skippedAuth === 'true') {
-      // 개발 모드 인증 건너뛰기
-      setIsAuthenticated(true);
     }
-  }, []);
+    return skippedAuth === 'true';
+  });
+  const [user, setUser] = useState<google.accounts.oauth2.IdTokenResponse | null>(() => {
+    const storedAuth = sessionStorage.getItem('gido_auth');
+    if (storedAuth) {
+      try {
+        return JSON.parse(storedAuth);
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  });
 
   const login = (response: google.accounts.oauth2.IdTokenResponse) => {
     // 이메일 도메인 검증
     const payload = parseJwt(response.credential);
-    const email = payload.email as string;
+    const email = payload?.email;
+    if (typeof email !== 'string' || !email.includes('@')) {
+      alert('Invalid token: 이메일 정보를 찾을 수 없습니다');
+      return;
+    }
     const domain = email.split('@')[1];
 
     if (!ALLOWED_DOMAINS.includes(domain)) {
@@ -67,7 +77,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const skipAuth = () => {
-    // 개발용 인증 건너뛰기
+    // 개발용 인증 건너뛰기 (프로덕션에서는 비활성화)
+    if (import.meta.env.PROD) {
+      console.warn('skipAuth is disabled in production');
+      return;
+    }
     setIsAuthenticated(true);
     sessionStorage.setItem('gido_skip_auth', 'true');
   };
@@ -92,21 +106,4 @@ export function useAuth() {
     throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
-}
-
-// JWT 파싱 헬퍼 함수
-function parseJwt(token: string) {
-  try {
-    const base64Url = token.split('.')[1];
-    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-    const jsonPayload = decodeURIComponent(
-      atob(base64)
-        .split('')
-        .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-        .join('')
-    );
-    return JSON.parse(jsonPayload);
-  } catch (e) {
-    return {};
-  }
 }

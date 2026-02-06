@@ -44,9 +44,17 @@ cd GIDO/web && npm run build && cd .. && cargo build --release
 ## 아키텍처
 
 ```
+.gido/                           # 프로젝트 루트에 위치 (gido_paths.rs로 자동 탐색)
+├── specs/                       # 스펙 파일 저장소
+├── config/                      # constitution.toml 등
+├── mappings/                    # 스펙-코드 매핑
+├── plugins/                     # 플러그인
+├── templates/                   # 스펙 템플릿
+└── data/                        # 프로젝트 데이터
 GIDO/
 ├── src/
 │   ├── main.rs              # CLI 엔트리포인트 (clap derive)
+│   ├── gido_paths.rs        # .gido 경로 중앙 관리 모듈
 │   ├── commands/            # 30+ 서브커맨드 핸들러
 │   │   ├── spec/            # 스펙 CRUD
 │   │   ├── web/             # Axum 웹서버 + REST API
@@ -61,10 +69,7 @@ GIDO/
 │   ├── compliance/          # PII, 딥페이크, 편향성 필터
 │   ├── auto_fix/            # LLM 기반 스펙 자동 수정
 │   └── llm/                 # Claude/OpenAI/Gemini API
-├── web/                     # React 19 + Vite + Tailwind 4
-└── .gido/
-    ├── specs/               # 스펙 파일 저장소
-    └── config/              # constitution.toml
+└── web/                     # React 19 + Vite + Tailwind 4
 ```
 
 ### 핵심 데이터 흐름

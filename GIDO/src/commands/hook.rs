@@ -148,13 +148,16 @@ fn detect_project_level() -> &'static str {
         "src/services",
         "lib/bkend",
         "supabase",
-        ".gido/specs",
     ];
 
     for indicator in dynamic_indicators {
         if cwd.join(indicator).exists() {
             return "dynamic";
         }
+    }
+
+    if crate::gido_paths::specs_dir().exists() {
+        return "dynamic";
     }
 
     // .env 파일 확인
@@ -197,8 +200,7 @@ fn detect_pdca_phase() -> u8 {
 
 /// 스펙 파일 존재 확인
 fn has_specs() -> bool {
-    let cwd = env::current_dir().unwrap_or_default();
-    let specs_dir = cwd.join(".gido/specs");
+    let specs_dir = crate::gido_paths::specs_dir();
 
     if specs_dir.is_dir() {
         if let Ok(entries) = fs::read_dir(&specs_dir) {
@@ -210,8 +212,7 @@ fn has_specs() -> bool {
 
 /// 스펙 목록 가져오기
 fn get_spec_list() -> Vec<String> {
-    let cwd = env::current_dir().unwrap_or_default();
-    let specs_dir = cwd.join(".gido/specs");
+    let specs_dir = crate::gido_paths::specs_dir();
     let mut specs = Vec::new();
 
     if specs_dir.is_dir() {

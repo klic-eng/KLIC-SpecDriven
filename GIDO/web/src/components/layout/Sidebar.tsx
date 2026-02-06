@@ -1,12 +1,13 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, FileText, Scale, RefreshCw, Shield, GitBranch, Search, ShieldCheck, Sparkles, Network, GitMerge, LogOut, User, Wrench, MessageCircle, Link } from 'lucide-react';
+import { LayoutDashboard, FileText, Scale, RefreshCw, GitBranch, Search, ShieldCheck, Sparkles, Network, GitMerge, LogOut, User, Wrench, MessageCircle, Link } from 'lucide-react';
 import clsx from 'clsx';
 import { useAuth } from '../../contexts/AuthContext';
+import { parseJwt } from '../../utils/jwt';
 
 const navItems = [
   { to: '/', icon: LayoutDashboard, label: '대시보드' },
   { to: '/specs', icon: FileText, label: '스펙 목록' },
-  { to: '/quality', icon: Shield, label: '품질 분석' },
+  { to: '/quality', icon: Wrench, label: '품질 도구' },
   { to: '/phases', icon: GitBranch, label: '개발 Phase' },
   { to: '/impact', icon: Network, label: '영향 분석' },
   { to: '/search', icon: Search, label: '검색' },
@@ -24,25 +25,7 @@ export function Sidebar() {
   const { user, logout } = useAuth();
 
   // JWT에서 이메일 추출
-  const getEmail = () => {
-    if (!user?.credential) return 'Unknown';
-    try {
-      const base64Url = user.credential.split('.')[1];
-      const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-      const jsonPayload = decodeURIComponent(
-        atob(base64)
-          .split('')
-          .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-          .join('')
-      );
-      const payload = JSON.parse(jsonPayload);
-      return payload.email;
-    } catch {
-      return 'Unknown';
-    }
-  };
-
-  const email = getEmail();
+  const email = user?.credential ? parseJwt(user.credential).email || 'Unknown' : 'Unknown';
 
   return (
     <aside className="w-56 bg-gray-50 dark:bg-gray-800/50 border-r border-gray-200 dark:border-gray-700 flex flex-col">
@@ -98,7 +81,7 @@ export function Sidebar() {
         {/* 버전 정보 */}
         <div className="px-4 py-2">
           <p className="text-xs text-gray-400 dark:text-gray-500">
-            GIDO v0.1.0
+            GIDO {import.meta.env.VITE_APP_VERSION || 'dev'}
           </p>
         </div>
       </div>

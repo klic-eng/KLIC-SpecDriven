@@ -462,9 +462,10 @@ pub fn handle_doctor() -> Result<(), String> {
 
     // 미등록 서브모듈 탐지
     println!("  🔍 미등록 서브모듈 탐색:");
+    let workflow_submod = crate::gido_paths::submodules_dir().join("workflow");
     let submodule_dirs = [
-        ".gido/sub-modules/workflow",
-        ".gido/sub-modules/workflow",
+        workflow_submod.clone(),
+        workflow_submod,
     ];
 
     let mut unregistered = Vec::new();
@@ -581,12 +582,13 @@ pub fn handle_scan(register: bool, enable: bool) -> Result<(), String> {
     let mut registry = SkillRegistry::load();
 
     // 탐색 대상 디렉토리
+    let submod_base = crate::gido_paths::submodules_dir();
     let scan_dirs = [
-        ".gido/sub-modules/workflow",
-        ".gido/sub-modules/tools",
-        ".gido/sub-modules/integrations",
-        ".gido/sub-modules/workflow",
-        ".gido/sub-modules/tools",
+        submod_base.join("workflow"),
+        submod_base.join("tools"),
+        submod_base.join("integrations"),
+        submod_base.join("workflow"),
+        submod_base.join("tools"),
     ];
 
     let mut discovered: Vec<(String, String, String, bool)> = Vec::new(); // (name, path, desc, has_skill_md)

@@ -79,7 +79,7 @@ fn add_mapping(
     file: &str,
     rules: Option<Vec<String>>,
 ) -> std::result::Result<(), String> {
-    let manager = MappingManager::new(project_root.clone());
+    let manager = MappingManager::new();
     let mut mapping_file = manager.load()?;
 
     // Scan functions from file
@@ -126,8 +126,8 @@ fn add_mapping(
     Ok(())
 }
 
-fn remove_mapping(project_root: &PathBuf, spec_id: &str, file: &str) -> std::result::Result<(), String> {
-    let manager = MappingManager::new(project_root.clone());
+fn remove_mapping(_project_root: &PathBuf, spec_id: &str, file: &str) -> std::result::Result<(), String> {
+    let manager = MappingManager::new();
     let mut mapping_file = manager.load()?;
 
     if let Some(entry) = mapping_file.mappings.get_mut(spec_id) {
@@ -147,7 +147,7 @@ fn remove_mapping(project_root: &PathBuf, spec_id: &str, file: &str) -> std::res
 }
 
 fn sync_mappings(project_root: &PathBuf) -> std::result::Result<(), String> {
-    let manager = MappingManager::new(project_root.clone());
+    let manager = MappingManager::new();
     let mapping_file = manager.load()?;
 
     let mut missing_files: Vec<(String, String)> = Vec::new();
@@ -196,8 +196,8 @@ fn scan_mappings(project_root: &PathBuf, directory: Option<PathBuf>) -> std::res
     Ok(())
 }
 
-fn show_mapping(project_root: &PathBuf, spec_id: &str) -> std::result::Result<(), String> {
-    let manager = MappingManager::new(project_root.clone());
+fn show_mapping(_project_root: &PathBuf, spec_id: &str) -> std::result::Result<(), String> {
+    let manager = MappingManager::new();
     let mapping_file = manager.load()?;
 
     if let Some(entry) = mapping_file.mappings.get(spec_id) {
@@ -238,8 +238,8 @@ fn show_mapping(project_root: &PathBuf, spec_id: &str) -> std::result::Result<()
     Ok(())
 }
 
-fn list_mappings(project_root: &PathBuf) -> std::result::Result<(), String> {
-    let manager = MappingManager::new(project_root.clone());
+fn list_mappings(_project_root: &PathBuf) -> std::result::Result<(), String> {
+    let manager = MappingManager::new();
     let mapping_file = manager.load()?;
 
     if mapping_file.mappings.is_empty() {
@@ -262,12 +262,12 @@ fn list_mappings(project_root: &PathBuf) -> std::result::Result<(), String> {
     Ok(())
 }
 
-fn init_mappings(project_root: &PathBuf, from_gap: bool) -> std::result::Result<(), String> {
+fn init_mappings(_project_root: &PathBuf, from_gap: bool) -> std::result::Result<(), String> {
     if from_gap {
         return Err("--from-gap not yet implemented (requires gap analysis integration)".to_string());
     }
 
-    let manager = MappingManager::new(project_root.clone());
+    let manager = MappingManager::new();
 
     if manager.exists() {
         println!("{}", "⚠ Mapping file already exists".yellow());
@@ -282,7 +282,7 @@ fn init_mappings(project_root: &PathBuf, from_gap: bool) -> std::result::Result<
     manager.save(&mapping_file)?;
 
     println!("{}", "✓ Initialized mapping file".green().bold());
-    println!("  Location: {}", ".gido/mappings/requirements.toml".yellow());
+    println!("  Location: {}", format!("{}/requirements.toml", crate::gido_paths::mappings_dir().display()).yellow());
 
     Ok(())
 }

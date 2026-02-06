@@ -4,7 +4,7 @@ use colored::Colorize;
 use std::fs;
 use std::path::PathBuf;
 
-use super::CHOBO_BASE_DIR;
+use super::{chobo_base_dir, chobo_archive_dir};
 
 /// chobo 폴더 스캔
 pub fn handle_scan() -> Result<(), String> {
@@ -12,10 +12,10 @@ pub fn handle_scan() -> Result<(), String> {
     println!("{}", "       🔍 Chobo 폴더 스캔".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let base_dir = PathBuf::from(CHOBO_BASE_DIR);
+    let base_dir = chobo_base_dir();
 
     if !base_dir.exists() {
-        println!("\n  {} chobo 폴더가 없습니다: {}", "ℹ".blue(), CHOBO_BASE_DIR);
+        println!("\n  {} chobo 폴더가 없습니다: {}", "ℹ".blue(), base_dir.display());
         println!("    {} gido chobo new <name> 으로 시작하세요", "→".cyan());
         return Ok(());
     }
@@ -50,7 +50,7 @@ pub fn handle_scan() -> Result<(), String> {
     }
 
     // 아카이브
-    let archive_dir = PathBuf::from(super::CHOBO_ARCHIVE_DIR);
+    let archive_dir = chobo_archive_dir();
     if archive_dir.exists() {
         println!("\n  {} 보관된 프로젝트: {}", "📦".dimmed(), archived);
     }

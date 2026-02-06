@@ -260,7 +260,7 @@ export function Constitution() {
       }
     }
 
-    return Object.entries(groups).filter(([_, rules]) => rules.length > 0);
+    return Object.entries(groups).filter(([, rules]) => rules.length > 0);
   }, [aiLawRules, searchQuery, severityFilter]);
 
   const toggleCategory = (category: string) => {

@@ -25,6 +25,7 @@ const LOGO: &str = r#"
    ╚═════╝  ╚═╝ ╚═════╝   ╚═════╝   ╚═════════╝
 "#;
 
+mod gido_paths;
 mod utils;
 mod installers;
 mod commands;

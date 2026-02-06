@@ -68,7 +68,7 @@ export function SpecCreateModal({ isOpen, onClose }: Props) {
       } else {
         setError(result.message);
       }
-    } catch (err) {
+    } catch {
       setError('스펙 생성에 실패했습니다');
     }
   };

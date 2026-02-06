@@ -72,7 +72,7 @@ fn test_mapping_integration() {
     mapping_file.mappings.insert("GFR-001".to_string(), entry);
 
     // Save and load
-    let manager = MappingManager::new(dir.path().to_path_buf());
+    let manager = MappingManager::with_root(dir.path().to_path_buf());
     manager.save(&mapping_file).unwrap();
     let loaded = manager.load().unwrap();
 

@@ -3,14 +3,13 @@
 //! 품질 분석 및 리포트 REST API 핸들러
 
 use axum::{
-    extract::Path,
     http::StatusCode,
     response::Json,
 };
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
-use gido::code_quality::{TRUSTScore, MetricValue, QualityGrade, RuleChecker};
+use gido::code_quality::{TRUSTScore, MetricValue, RuleChecker};
 
 #[derive(Serialize)]
 pub struct QualityAnalysisResponse {
@@ -45,9 +44,27 @@ pub struct QualityCheckResponse {
 #[derive(Serialize)]
 pub struct ViolationInfo {
     pub rule_id: String,
+    pub file: String,
     pub line: usize,
     pub message: String,
     pub severity: String,
+}
+
+/// Per-file violation summary (matches frontend CodeFileViolation)
+#[derive(Serialize)]
+pub struct CodeFileViolation {
+    pub path: String,
+    pub violation_count: usize,
+    pub critical_count: usize,
+    pub violations: Vec<ViolationInfo>,
+}
+
+/// Response for GET /api/quality/code (matches frontend CodeQualityResponse)
+#[derive(Serialize)]
+pub struct CodeQualityResponse {
+    pub files: Vec<CodeFileViolation>,
+    pub total_files: usize,
+    pub total_violations: usize,
 }
 
 #[derive(Serialize)]
@@ -58,7 +75,7 @@ pub struct QualityReportResponse {
 }
 
 pub async fn analyze_quality() -> Result<Json<QualityAnalysisResponse>, StatusCode> {
-    let project_root = std::env::current_dir().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let _project_root = std::env::current_dir().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let checker = RuleChecker::new();
 
     let mut secret_count = 0;
@@ -142,9 +159,11 @@ pub async fn check_quality(Json(payload): Json<QualityCheckRequest>) -> Result<J
         }
     }
 
+    let display_path = payload.path.clone();
     let violations: Vec<ViolationInfo> = all_violations.iter().map(|v| {
         ViolationInfo {
             rule_id: v.rule_id.clone(),
+            file: display_path.clone(),
             line: v.line,
             message: v.message.clone(),
             severity: format!("{:?}", v.severity),
@@ -159,23 +178,135 @@ pub async fn check_quality(Json(payload): Json<QualityCheckRequest>) -> Result<J
     }))
 }
 
-pub async fn generate_report() -> Result<Json<QualityReportResponse>, StatusCode> {
-    let trust_score = 85.0; // Would be calculated from actual analysis
-    let grade = "Good"; // Would be calculated
+/// Query parameters for report generation
+#[derive(Deserialize)]
+pub struct ReportQuery {
+    /// Output format: json, markdown, html (default: json)
+    pub format: Option<String>,
+}
 
-    let content = format!(
-        "GIDO 품질 리포트\n\
-        생성일: {}\n\
-        TRUST 점수: {:.1}\n\
-        등급: {}",
-        chrono::Local::now().format("%Y-%m-%d"),
-        trust_score,
-        grade
-    );
+pub async fn generate_report(
+    query: axum::extract::Query<ReportQuery>,
+) -> Result<Json<QualityReportResponse>, StatusCode> {
+    use crate::commands::quality::report::{QualityReportGenerator, to_json, to_markdown, to_html};
+
+    let specs_dir = crate::gido_paths::specs_dir();
+    let fmt = query.format.as_deref().unwrap_or("json");
+
+    if !specs_dir.exists() {
+        // No specs directory — return empty report
+        return Ok(Json(QualityReportResponse {
+            format: fmt.to_string(),
+            content: match fmt {
+                "markdown" | "md" => "# 품질 리포트\n\n스펙이 없습니다. `gido spec new`로 스펙을 생성하세요.".to_string(),
+                "html" => "<h1>품질 리포트</h1><p>스펙이 없습니다.</p>".to_string(),
+                _ => r#"{"summary":{"total_specs":0,"overall_score":0}}"#.to_string(),
+            },
+            generated_at: chrono::Local::now().to_rfc3339(),
+        }));
+    }
+
+    let generator = QualityReportGenerator::new(specs_dir);
+    let report = generator.generate().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    let content = match fmt {
+        "markdown" | "md" => to_markdown(&report),
+        "html" => to_html(&report),
+        _ => to_json(&report).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?,
+    };
 
     Ok(Json(QualityReportResponse {
-        format: "text".to_string(),
+        format: fmt.to_string(),
         content,
         generated_at: chrono::Local::now().to_rfc3339(),
+    }))
+}
+
+/// GET /api/quality/code — file-level violation details
+pub async fn code_quality(
+) -> Result<Json<CodeQualityResponse>, StatusCode> {
+    let checker = RuleChecker::new();
+    let target_path = PathBuf::from(".");
+
+    let mut file_violations: Vec<CodeFileViolation> = Vec::new();
+    let mut total_violations = 0usize;
+
+    if target_path.is_dir() {
+        for entry in walkdir::WalkDir::new(&target_path)
+            .follow_links(true)
+            .max_depth(10)
+            .into_iter()
+            .filter_map(|e| e.ok())
+        {
+            if !entry.file_type().is_file() {
+                continue;
+            }
+
+            let path = entry.path();
+
+            // Skip target/, node_modules/, .git/
+            let path_str = path.to_string_lossy();
+            if path_str.contains("/target/")
+                || path_str.contains("/node_modules/")
+                || path_str.contains("/.git/")
+            {
+                continue;
+            }
+
+            let _ext = match path.extension().and_then(|e| e.to_str()) {
+                Some(ext) if matches!(ext, "rs" | "ts" | "tsx" | "js" | "jsx" | "py" | "go") => ext,
+                _ => continue,
+            };
+
+            let code = match std::fs::read_to_string(path) {
+                Ok(c) => c,
+                Err(_) => continue,
+            };
+
+            let raw_violations = checker.check_all(&code, 10, 4, 50, 5);
+            if raw_violations.is_empty() {
+                continue;
+            }
+
+            let display_path = path.strip_prefix("./").unwrap_or(path).display().to_string();
+            let mut critical_count = 0usize;
+
+            let violations: Vec<ViolationInfo> = raw_violations
+                .iter()
+                .map(|v| {
+                    if matches!(v.severity, gido::code_quality::RuleSeverity::Critical) {
+                        critical_count += 1;
+                    }
+                    ViolationInfo {
+                        rule_id: v.rule_id.clone(),
+                        file: display_path.clone(),
+                        line: v.line,
+                        message: v.message.clone(),
+                        severity: format!("{:?}", v.severity),
+                    }
+                })
+                .collect();
+
+            let count = violations.len();
+            total_violations += count;
+
+            file_violations.push(CodeFileViolation {
+                path: display_path,
+                violation_count: count,
+                critical_count,
+                violations,
+            });
+        }
+    }
+
+    // Sort by violation count descending
+    file_violations.sort_by(|a, b| b.violation_count.cmp(&a.violation_count));
+
+    let total_files = file_violations.len();
+
+    Ok(Json(CodeQualityResponse {
+        files: file_violations,
+        total_files,
+        total_violations,
     }))
 }

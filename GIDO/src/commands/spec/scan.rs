@@ -34,15 +34,21 @@ pub fn scan_project_for_classification(scan_path: &str) -> ScanResult {
     };
 
     // 제외 패턴
-    let exclude_patterns = [
+    let gido_specs_str = crate::gido_paths::specs_dir().to_string_lossy().to_string();
+    let gido_dir_str = crate::gido_paths::gido_dir().to_string_lossy().to_string();
+    let exclude_patterns: Vec<&str> = vec![
         "node_modules", ".git", "dist", "build", ".next",
         "__pycache__", ".venv", "venv", "coverage",
         ".pytest_cache", "target", ".cargo", "vendor",
-        ".gido/specs", ".gido", ".claude",
+        ".claude",
     ];
+    let exclude_owned = vec![gido_specs_str, gido_dir_str];
+    let all_excludes: Vec<&str> = exclude_patterns.iter().copied()
+        .chain(exclude_owned.iter().map(|s| s.as_str()))
+        .collect();
 
     if path.exists() && path.is_dir() {
-        scan_directory_recursive(path, &exclude_patterns, &mut total_lines, &mut file_count, &mut tier_breakdown);
+        scan_directory_recursive(path, &all_excludes, &mut total_lines, &mut file_count, &mut tier_breakdown);
     } else if path.exists() && path.is_file() {
         // 단일 파일
         if let Ok(content) = fs::read_to_string(path) {

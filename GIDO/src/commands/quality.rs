@@ -4,6 +4,9 @@
 //! - trust: TRUST+ 5 검증 프레임워크 (스펙 분석 포함)
 //! - ddd: DDD 사이클 (ANALYZE → PRESERVE → IMPROVE)
 //! - security: 보안 분석 (OWASP Top 10)
+//! - report: 품질 리포트 생성 (JSON/Markdown/HTML)
+
+pub mod report;
 
 use clap::Subcommand;
 use colored::Colorize;
@@ -93,12 +96,16 @@ pub enum QualityAction {
     },
     /// 품질 리포트 생성
     Report {
-        /// 리포트 경로
+        /// 분석할 스펙 디렉토리 (기본: .gido/specs)
+        #[arg(short, long, default_value = ".gido/specs")]
+        path: String,
+
+        /// 리포트 저장 경로
         #[arg(short, long)]
         output: Option<String>,
 
-        /// 포맷 (text, json, html)
-        #[arg(short, long, default_value = "text")]
+        /// 포맷 (json, markdown, html)
+        #[arg(short, long, default_value = "markdown")]
         format: String,
     },
 }
@@ -182,8 +189,8 @@ pub fn handle_quality(action: QualityAction) -> Result<(), String> {
         QualityAction::Fix { path, dry_run } => {
             handle_fix(&path, dry_run)
         }
-        QualityAction::Report { output, format } => {
-            handle_report(output.as_deref(), &format)
+        QualityAction::Report { path, output, format } => {
+            handle_report(&path, output.as_deref(), &format)
         }
     }
 }
@@ -199,7 +206,8 @@ fn handle_trust(path: &str, report: Option<&str>, strict: bool) -> Result<(), St
     }
 
     // 스펙 디렉토리 탐지 및 분석
-    let specs_dir = Path::new(".gido/specs");
+    let specs_dir_buf = crate::gido_paths::specs_dir();
+    let specs_dir = specs_dir_buf.as_path();
     let target_path = Path::new(path);
 
     // 스펙 분석 실행
@@ -639,47 +647,234 @@ fn handle_analyze(path: &str, json: bool) -> Result<(), String> {
 }
 
 fn handle_fix(path: &str, dry_run: bool) -> Result<(), String> {
+    use gido::code_quality::RuleChecker;
+
     println!("\n{}", "═══════════════════════════════════════════════".cyan());
-    println!("{}", "       🔧 품질 문제 수정".cyan().bold());
+    println!("{}", "       🔧 품질 문제 자동 수정".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
     if dry_run {
-        println!("\n  {} 드라이런 모드", "ℹ️".blue());
+        println!("\n  {} 드라이런 모드 (실제 수정 없음)", "ℹ️".blue());
     }
     println!("  {} 대상: {}", "📁".cyan(), path);
-    println!("  {} 자동 수정 기능은 아직 구현 중입니다", "⚠️".yellow());
+
+    let checker = RuleChecker::new();
+    let target_path = Path::new(path);
+    let mut total_fixed = 0usize;
+    let mut total_skipped = 0usize;
+    let mut files_modified = 0usize;
+
+    let files: Vec<_> = if target_path.is_file() {
+        vec![target_path.to_path_buf()]
+    } else if target_path.is_dir() {
+        walkdir::WalkDir::new(target_path)
+            .follow_links(true)
+            .into_iter()
+            .filter_map(|e| e.ok())
+            .filter(|e| {
+                e.file_type().is_file()
+                    && e.path().extension().and_then(|ext| ext.to_str())
+                        .map(|ext| matches!(ext, "rs" | "ts" | "tsx" | "js" | "jsx" | "py" | "go"))
+                        .unwrap_or(false)
+            })
+            .map(|e| e.path().to_path_buf())
+            .collect()
+    } else {
+        return Err(format!("경로를 찾을 수 없습니다: {}", path));
+    };
+
+    println!("  {} {}개 파일 스캔 중...\n", "🔍".cyan(), files.len());
+
+    for file_path in &files {
+        let code = match fs::read_to_string(file_path) {
+            Ok(c) => c,
+            Err(_) => continue,
+        };
+
+        let mut new_lines: Vec<String> = Vec::new();
+        let mut file_fixes = 0usize;
+        let mut file_skips = 0usize;
+        let display_path = file_path.display();
+
+        for (line_num, line) in code.lines().enumerate() {
+            let mut fixed_line = line.to_string();
+            let mut was_fixed = false;
+
+            // Fix 1: console.log / println! 제거
+            if regex::Regex::new(r#"^\s*console\.(log|debug|info)\s*\("#).unwrap().is_match(line) {
+                fixed_line = String::new();
+                was_fixed = true;
+                if dry_run {
+                    println!("    {} [{}:{}] console.log 제거", "→".yellow(), display_path, line_num + 1);
+                }
+            }
+
+            // Fix 2: TODO/FIXME 주석 제거 (코드 라인이 주석만인 경우)
+            if regex::Regex::new(r#"^\s*//\s*(TODO|FIXME|HACK)\b"#).unwrap().is_match(&fixed_line) {
+                fixed_line = String::new();
+                was_fixed = true;
+                if dry_run {
+                    println!("    {} [{}:{}] TODO/FIXME 제거", "→".yellow(), display_path, line_num + 1);
+                }
+            }
+
+            // Fix 3: 하드코딩된 시크릿 → 환경변수 플레이스홀더
+            if checker.check_secrets(line).len() > 0 {
+                // 시크릿은 자동 수정이 위험하므로 스킵하고 경고만
+                file_skips += 1;
+                if dry_run {
+                    println!("    {} [{}:{}] 하드코딩된 시크릿 (수동 수정 필요)", "⚠️".red(), display_path, line_num + 1);
+                }
+            }
+
+            if was_fixed {
+                file_fixes += 1;
+                // 빈 줄로 대체된 경우, 연속 빈 줄 방지를 위해 스킵
+                if fixed_line.is_empty() {
+                    continue;
+                }
+            }
+
+            new_lines.push(fixed_line);
+        }
+
+        if file_fixes > 0 {
+            files_modified += 1;
+            total_fixed += file_fixes;
+            total_skipped += file_skips;
+
+            if !dry_run {
+                let new_content = new_lines.join("\n");
+                // 원본 파일이 newline으로 끝났으면 유지
+                let new_content = if code.ends_with('\n') {
+                    format!("{}\n", new_content)
+                } else {
+                    new_content
+                };
+                fs::write(file_path, new_content)
+                    .map_err(|e| format!("파일 쓰기 실패 {}: {}", display_path, e))?;
+                println!("  {} {} ({}건 수정)", "✓".green(), display_path, file_fixes);
+            }
+        } else if file_skips > 0 {
+            total_skipped += file_skips;
+        }
+    }
+
+    // 결과 요약
+    println!("\n  {}", "─".repeat(45));
+    if dry_run {
+        println!("  {} 드라이런 결과:", "📊".cyan());
+        println!("    수정 가능: {}건", total_fixed.to_string().green());
+        println!("    수동 수정 필요: {}건", total_skipped.to_string().yellow());
+        println!("    대상 파일: {}개", files_modified);
+        println!("\n  {} 실제 수정: gido quality fix {}", "💡".yellow(), path);
+    } else {
+        println!("  {} 수정 완료:", "✓".green().bold());
+        println!("    수정됨: {}건", total_fixed.to_string().green());
+        println!("    수동 수정 필요: {}건", total_skipped.to_string().yellow());
+        println!("    수정된 파일: {}개", files_modified);
+    }
 
     Ok(())
 }
 
-fn handle_report(output: Option<&str>, format: &str) -> Result<(), String> {
+fn handle_report(path: &str, output: Option<&str>, format: &str) -> Result<(), String> {
+    use crate::commands::quality::report::{QualityReportGenerator, ReportFormat, to_json, to_markdown, to_html};
+    use std::path::PathBuf;
+
     println!("\n{}", "═══════════════════════════════════════════════".cyan());
     println!("{}", "       📄 품질 리포트 생성".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    println!("\n  {} 포맷: {}", "📋".cyan(), format);
+    // 포맷 파싱
+    let report_format = format.parse::<ReportFormat>()
+        .map_err(|e| e)?;
 
-    match format {
-        "text" => {
-            let content = format!("GIDO 품질 리포트\n생성일: {}", chrono::Local::now().format("%Y-%m-%d"));
-            if let Some(p) = output {
-                fs::write(p, content).map_err(|e| format!("파일 쓰기 실패: {}", e))?;
-                println!("  {} 저장: {}", "✓".green(), p);
-            } else {
-                println!("{}", content);
-            }
-        }
-        "json" => {
-            let content = serde_json::json!({"status": "generated"});
-            if let Some(p) = output {
-                fs::write(p, content.to_string()).map_err(|e| format!("파일 쓰기 실패: {}", e))?;
-                println!("  {} 저장: {}", "✓".green(), p);
-            } else {
-                println!("{}", content);
-            }
-        }
-        _ => return Err(format!("지원하지 않는 포맷: {}", format)),
+    // 스펙 디렉토리 찾기 (기본값이면 gido_paths 사용)
+    let specs_dir = if path == ".gido/specs" {
+        crate::gido_paths::specs_dir()
+    } else {
+        PathBuf::from(path)
+    };
+    if !specs_dir.exists() {
+        return Err(format!("스펙 디렉토리를 찾을 수 없습니다: {}", specs_dir.display()));
     }
+
+    println!("\n  {} 분석 중...", "🔍".cyan());
+    let generator = QualityReportGenerator::new(specs_dir);
+    let report = generator.generate()?;
+
+    println!("  {} 분석 완료: {}개 스펙", "✓".green(), report.summary.total_specs);
+
+    // 포맷별 출력 생성
+    let content = match report_format {
+        ReportFormat::Json => to_json(&report)?,
+        ReportFormat::Markdown => to_markdown(&report),
+        ReportFormat::Html => to_html(&report),
+        ReportFormat::Pdf => {
+            let html = to_html(&report);
+            // PDF는 HTML을 생성하지만 .pdf 확장자로 저장
+            html.replace("</body>", r#"
+    <script>
+      // 자동 인쇄 (URL 파라미터로 제어)
+      window.onload = function() {
+        if (window.location.search.includes('print=1')) {
+          window.print();
+        }
+      };
+    </script>
+  </body>"#)
+        }
+    };
+
+    // 출력 또는 저장
+    if let Some(path) = output {
+        // PDF 포맷일 경우 HTML을 저장하지만 파일명은 .pdf로 안내
+        let actual_path = if matches!(report_format, ReportFormat::Pdf) {
+            // 사용자가 .html로 지정하면 그대로 저장, .pdf로 지정하면 .html로 저장 후 안내
+            if path.ends_with(".pdf") {
+                let html_path = path.replace(".pdf", ".html");
+                fs::write(&html_path, content)
+                    .map_err(|e| format!("파일 쓰기 실패: {}", e))?;
+                println!("  {} HTML 저장: {}", "✓".green(), html_path);
+                println!("  {} 브라우저에서 열고 인쇄(Ctrl+P)하여 PDF로 저장하세요", "💡".yellow());
+                println!("  {} URL 인쇄: file://$PWD/{}", "💡".yellow(), html_path);
+                return Ok(());
+            } else {
+                fs::write(path, content)
+                    .map_err(|e| format!("파일 쓰기 실패: {}", e))?;
+                path
+            }
+        } else {
+            fs::write(path, content)
+                .map_err(|e| format!("파일 쓰기 실패: {}", e))?;
+            path
+        };
+
+        println!("  {} 저장: {}", "✓".green(), actual_path);
+    } else {
+        if matches!(report_format, ReportFormat::Pdf) {
+            // PDF는 파일로만 출력 가능하도록 안내
+            let temp_path = format!("gido-quality-report-{}.html",
+                chrono::Local::now().format("%Y%m%d-%H%M%S"));
+            fs::write(&temp_path, &content)
+                .map_err(|e| format!("파일 쓰기 실패: {}", e))?;
+            println!("  {} HTML 파일 저장: {}", "✓".green(), temp_path);
+            println!("  {} 브라우저에서 열고 인쇄(Ctrl+P)하여 PDF로 저장하세요", "💡".yellow());
+        } else {
+            println!("{}", content);
+        }
+    }
+
+    // 요약 출력
+    println!("\n  {} 요약", "📊".cyan());
+    println!("  {} 종합 점수: {:.1}/100", "•".cyan(), report.summary.overall_score);
+    println!("  {} TRUST5 평균: {:.1}", "•".cyan(),
+        (report.trust5_scores.traceability + report.trust5_scores.tested
+            + report.trust5_scores.rapid + report.trust5_scores.readable
+            + report.trust5_scores.user_centric + report.trust5_scores.unified
+            + report.trust5_scores.standard + report.trust5_scores.secured
+            + report.trust5_scores.test_driven + report.trust5_scores.trackable) / 10.0);
 
     Ok(())
 }

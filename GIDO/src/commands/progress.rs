@@ -5,7 +5,6 @@
 use clap::Subcommand;
 use colored::Colorize;
 use std::fs;
-use std::path::PathBuf;
 
 /// Progress 액션
 #[derive(Subcommand, Clone)]
@@ -155,7 +154,7 @@ fn handle_spec(name: &str) -> Result<(), String> {
     println!("{}", format!("       📜 {} 상세", name).cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let spec_dir = PathBuf::from(".gido/specs").join(name);
+    let spec_dir = crate::gido_paths::specs_dir().join(name);
     if !spec_dir.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", name));
     }
@@ -243,7 +242,7 @@ fn handle_spec(name: &str) -> Result<(), String> {
 // ============================================================================
 
 fn collect_specs() -> Result<Vec<SpecInfo>, String> {
-    let specs_dir = PathBuf::from(".gido/specs");
+    let specs_dir = crate::gido_paths::specs_dir();
     if !specs_dir.exists() {
         return Ok(Vec::new());
     }
@@ -324,7 +323,7 @@ fn extract_req_id(line: &str) -> String {
 }
 
 fn get_spec_title(name: &str) -> String {
-    let req_path = PathBuf::from(".gido/specs").join(name).join("requirements.md");
+    let req_path = crate::gido_paths::specs_dir().join(name).join("requirements.md");
     if let Ok(content) = fs::read_to_string(&req_path) {
         // # Title 형식 찾기
         for line in content.lines() {

@@ -2,9 +2,8 @@
 
 use colored::Colorize;
 use std::fs;
-use std::path::PathBuf;
 
-use super::{CHOBO_BASE_DIR, CHOBO_ARCHIVE_DIR};
+use super::{chobo_base_dir, chobo_archive_dir};
 
 /// 완료 프로젝트 보관
 pub fn handle_archive(name: &str, force: bool) -> Result<(), String> {
@@ -12,8 +11,8 @@ pub fn handle_archive(name: &str, force: bool) -> Result<(), String> {
     println!("{}", format!("       📦 {} 보관", name).cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let spec_dir = PathBuf::from(CHOBO_BASE_DIR).join(name);
-    let archive_dir = PathBuf::from(CHOBO_ARCHIVE_DIR);
+    let spec_dir = chobo_base_dir().join(name);
+    let archive_dir = chobo_archive_dir();
 
     if !spec_dir.exists() {
         return Err(format!("프로젝트를 찾을 수 없습니다: {}", name));

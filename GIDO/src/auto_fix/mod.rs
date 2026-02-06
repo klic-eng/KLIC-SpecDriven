@@ -87,9 +87,7 @@ pub fn backup_spec_file(spec_path: &Path) -> Result<PathBuf, AutoFixError> {
         timestamp
     );
 
-    let backup_path = spec_path.parent()
-        .unwrap_or(Path::new("."))
-        .join(".gido")
+    let backup_path = crate::gido_paths::gido_dir()
         .join("backups")
         .join(backup_name);
 

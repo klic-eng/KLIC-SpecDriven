@@ -53,8 +53,8 @@ pub struct ScanResult {
 }
 
 pub async fn list_mappings() -> Result<Json<MappingListResponse>, StatusCode> {
-    let project_root = std::env::current_dir().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-    let manager = MappingManager::new(project_root);
+    let _project_root = std::env::current_dir().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let manager = MappingManager::new();
     let mapping_file = manager.load().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     let mappings = mapping_file.mappings.iter().map(|(spec_id, entry)| {
@@ -70,8 +70,8 @@ pub async fn list_mappings() -> Result<Json<MappingListResponse>, StatusCode> {
 }
 
 pub async fn get_mapping(Path(spec_id): Path<String>) -> Result<Json<MappingDetailResponse>, StatusCode> {
-    let project_root = std::env::current_dir().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-    let manager = MappingManager::new(project_root);
+    let _project_root = std::env::current_dir().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let manager = MappingManager::new();
     let mapping_file = manager.load().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     if let Some(entry) = mapping_file.mappings.get(&spec_id) {
@@ -89,7 +89,7 @@ pub async fn get_mapping(Path(spec_id): Path<String>) -> Result<Json<MappingDeta
 
 pub async fn add_mapping(Json(payload): Json<AddMappingRequest>) -> Result<StatusCode, StatusCode> {
     let project_root = std::env::current_dir().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-    let manager = MappingManager::new(project_root.clone());
+    let manager = MappingManager::new();
     let mut mapping_file = manager.load().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     let file_path = project_root.join(&payload.file);
@@ -132,8 +132,8 @@ pub async fn add_mapping(Json(payload): Json<AddMappingRequest>) -> Result<Statu
 }
 
 pub async fn remove_mapping(Json(payload): Json<RemoveMappingRequest>) -> Result<StatusCode, StatusCode> {
-    let project_root = std::env::current_dir().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-    let manager = MappingManager::new(project_root);
+    let _project_root = std::env::current_dir().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let manager = MappingManager::new();
     let mut mapping_file = manager.load().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     if let Some(entry) = mapping_file.mappings.get_mut(&payload.spec_id) {
@@ -151,7 +151,7 @@ pub async fn remove_mapping(Json(payload): Json<RemoveMappingRequest>) -> Result
 
 pub async fn sync_mappings() -> Result<Json<Vec<String>>, StatusCode> {
     let project_root = std::env::current_dir().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-    let manager = MappingManager::new(project_root.clone());
+    let manager = MappingManager::new();
     let mapping_file = manager.load().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     let mut missing_files: Vec<String> = Vec::new();

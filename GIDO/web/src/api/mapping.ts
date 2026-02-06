@@ -27,6 +27,9 @@ export const useMappingList = () => {
     queryKey: ['mappings'],
     queryFn: async () => {
       const response = await fetch('/api/mapping/list');
+      if (!response.ok) {
+        throw new Error(`Failed to fetch mappings: ${response.status}`);
+      }
       const data = await response.json();
       return data.mappings;
     },
@@ -38,6 +41,9 @@ export const useMappingDetail = (specId: string) => {
     queryKey: ['mapping', specId],
     queryFn: async () => {
       const response = await fetch(`/api/mapping/${specId}`);
+      if (!response.ok) {
+        throw new Error(`Failed to fetch mapping detail: ${response.status}`);
+      }
       return response.json();
     },
     enabled: !!specId,

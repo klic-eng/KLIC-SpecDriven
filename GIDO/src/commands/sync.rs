@@ -157,19 +157,12 @@ pub fn handle_sync(action: SyncAction) -> Result<(), String> {
 
 /// 스펙 디렉토리 찾기 (.gido/specs 또는 .gido/specs)
 fn find_spec_dir() -> Result<PathBuf, String> {
-    let paths = [
-        PathBuf::from(".gido/specs"),
-        PathBuf::from(".gido/specs"),
-        PathBuf::from(".gido/specs"),
-    ];
-
-    for path in paths {
-        if path.exists() {
-            return Ok(path);
-        }
+    let specs = crate::gido_paths::specs_dir();
+    if specs.exists() {
+        return Ok(specs);
     }
 
-    Err("스펙 디렉토리를 찾을 수 없습니다. (.gido/specs 또는 .gido/specs)".to_string())
+    Err("스펙 디렉토리를 찾을 수 없습니다.".to_string())
 }
 
 fn handle_check(name: Option<&str>, code_path: &str, verbose: bool) -> Result<(), String> {

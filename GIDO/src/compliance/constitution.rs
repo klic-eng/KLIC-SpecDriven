@@ -455,20 +455,20 @@ fn check_constitution_requirement(content: &str) -> RuleCheckResult {
 
 /// K-SEC-001: 시크릿 하드코딩 금지
 fn check_no_hardcoded_secrets(content: &str) -> RuleCheckResult {
-    let secret_patterns = [
-        r#"password\s*=\s*["']"#,
-        r#"api_key\s*=\s*["']"#,
-        r#"secret\s*=\s*["']"#,
-        r#"token\s*=\s*["'](?!{)"#,
-        "sk-",
-        "ghp_",
-        "gho_",
-        "-----BEGIN",
-    ];
+    // Use regex patterns for proper matching
+    let password_regex = regex::Regex::new(r#"(?i)password\s*=\s*["'][^"']+["']"#).unwrap();
+    let api_key_regex = regex::Regex::new(r#"(?i)api_key\s*=\s*["'][^"']+["']"#).unwrap();
+    let secret_regex = regex::Regex::new(r#"(?i)secret\s*=\s*["'][^"']+["']"#).unwrap();
+    let token_regex = regex::Regex::new(r#"(?i)token\s*=\s*["'][^"']+["']"#).unwrap();
 
-    let has_secrets = secret_patterns
-        .iter()
-        .any(|p| content.to_lowercase().contains(&p.to_lowercase()));
+    let has_secrets = password_regex.is_match(content)
+        || api_key_regex.is_match(content)
+        || secret_regex.is_match(content)
+        || token_regex.is_match(content)
+        || content.contains("sk-")
+        || content.contains("ghp_")
+        || content.contains("gho_")
+        || content.contains("-----BEGIN");
 
     RuleCheckResult {
         rule_id: "K-SEC-001".to_string(),

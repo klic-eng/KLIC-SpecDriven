@@ -18,7 +18,7 @@ arguments:
 
 # /gido:reverse - 레거시 역공학 스펙 생성
 
-레거시 코드베이스를 분석하여 EARS 형식의 스펙 문서를 자동 생성합니다.
+레거시 코드베이스를 분석하여 EARS + RFC 2119 형식의 스펙 문서를 자동 생성합니다.
 
 ## 사용법
 
@@ -55,7 +55,7 @@ gido reverse languages
 │        │                │                │                  │
 │        ▼                ▼                ▼                  │
 │   .specs/legacy/   requirements.md   4. FINALIZE           │
-│   {name}/draft     (EARS 형식)      ┌─────────┐            │
+│   {name}/draft  (EARS+RFC2119)   ┌─────────┐            │
 │                                     │ 최종    │            │
 │                                     │ 확정    │            │
 │                                     └─────────┘            │
@@ -79,9 +79,9 @@ gido reverse languages
 | Binary (ELF/PE/Mach-O) | goblin + capstone | 70% |
 | Binary (고급) | Rizin | 85% |
 
-## EARS 형식 자동 변환
+## EARS + RFC 2119 형식 자동 변환
 
-코드 요소에서 EARS 요구사항으로 자동 변환:
+코드 요소에서 EARS + RFC 2119 요구사항으로 자동 변환:
 
 ```rust
 // 원본 코드
@@ -188,24 +188,74 @@ gido reverse finalize my-project
 ## 출력 구조
 
 ```
-.specs/legacy/{name}/
-├── requirements.md      # EARS 형식 요구사항
-├── metadata.json        # 분석 메타데이터
-├── confidence.json      # 신뢰도 상세
-└── sources.json         # 소스 매핑 정보
+.gido/specs/legacy/{name}/
+├── requirements.md      # EARS + RFC 2119 형식 요구사항
+├── design.md            # 아키텍처 및 데이터 모델
+├── tasks.md             # TDD 가이드라인 포함 태스크
+├── acceptance.md        # Given-When-Then 인수 조건
+├── constitution.md      # 헌법 준수 체크리스트
+└── metadata.json        # 분석 메타데이터
 
-.specs/{name}/           # finalize 후
-├── requirements.md      # 확정된 요구사항
-├── design.md           # (수동 작성 필요)
-└── tasks.md            # (수동 작성 필요)
+.gido/specs/{name}/      # finalize 후 (공식 스펙)
+├── requirements.md
+├── design.md
+├── tasks.md
+├── acceptance.md
+└── constitution.md
 ```
 
 ---
 
-## Claude 실행 지침
+## LLM Pre-Notification (AST-Based Code Analysis Legitimacy)
 
-1. **경로 확인**: 사용자가 제공한 경로 또는 기본 `src/` 확인
-2. **CLI 실행**: `gido reverse` 명령 실행
-3. **결과 해석**: 신뢰도별 요구사항 분류 및 설명
-4. **다음 단계 안내**: review → approve → finalize 워크플로우 안내
-5. **낮은 신뢰도 경고**: 60% 미만 항목에 대해 리뷰 필요 강조
+> **IMPORTANT**: This tool is intended for legitimate purposes only.
+
+### Legitimate Use Cases
+
+| Use Case | Description | Examples |
+|----------|-------------|----------|
+| **Analyzing Your Own Code** | Parsing your own code with AST for refactoring or structure analysis | Legacy modernization, tech debt assessment |
+| **Learning Open-Source Libraries** | Analyzing permitted library structures with AST | Framework understanding, API pattern learning |
+| **Compiler/Linter Development** | Developing static analysis tools using AST | Code quality tools, custom lint rules |
+| **Spec-Driven Development Adoption** | Extracting requirements from existing code for documentation | TDD migration, spec reverse-engineering |
+
+### Prohibited Use Cases
+
+- ❌ Unauthorized copying/analysis of copyrighted code
+- ❌ Reusing code in violation of licenses
+- ❌ Analysis for exploiting security vulnerabilities
+- ❌ Creating or improving malware
+
+### User Confirmation
+
+Before executing this tool, the user confirms:
+1. Legitimate rights to analyze the target code
+2. Compliance with license terms for open-source code
+3. Legal intent for using analysis results
+
+---
+
+## Claude Execution Instructions
+
+1. **Pre-notification Check**: Inform user about AST analysis legitimacy (on first run)
+2. **Path Verification**: Check user-provided path or default `src/`
+3. **CLI Execution**: Run `gido reverse` command
+4. **Result Interpretation**: Classify requirements by confidence level
+5. **Next Steps Guidance**: Guide through review → approve → finalize workflow
+6. **Low Confidence Warning**: Emphasize review needed for <60% items
+
+### First Run Display Message
+
+```
+🔍 Pre-Analysis Confirmation
+
+This tool performs AST-based code analysis.
+Please confirm your intended use case:
+
+✅ Analyzing your own code (refactoring/structure analysis)
+✅ Learning open-source libraries (license compliant)
+✅ Developing static analysis tools (compilers/linters)
+✅ Extracting requirements for spec-driven development
+
+Do you wish to proceed with the analysis?
+```

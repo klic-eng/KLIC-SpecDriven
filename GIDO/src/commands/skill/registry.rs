@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::fs;
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 
 use super::types::SkillEntry;
@@ -27,24 +27,7 @@ pub struct SkillRegistry {
 impl SkillRegistry {
     /// 레지스트리 파일 경로
     pub fn registry_path() -> PathBuf {
-        // .gido/skills.toml 우선, 없으면 .gido/skills.toml
-        let paths = vec![
-            PathBuf::from(".gido/skills.toml"),
-            PathBuf::from(".gido/skills.toml"),
-        ];
-
-        for path in &paths {
-            if path.exists() {
-                return path.clone();
-            }
-        }
-
-        // 기본 경로
-        if Path::new(".gido").exists() {
-            PathBuf::from(".gido/skills.toml")
-        } else {
-            PathBuf::from(".gido/skills.toml")
-        }
+        crate::gido_paths::skills_toml()
     }
 
     /// 레지스트리 로드
@@ -155,26 +138,29 @@ impl SkillRegistry {
         self.core_enabled = true;
 
         // 서브모듈 디렉토리 스캔하여 기본 스킬 등록
-        let submodule_paths = [
-            (".gido/sub-modules/workflow/get-shit-done", "gsd", "Get-Shit-Done 워크플로우"),
-            (".gido/sub-modules/workflow/moai-adk", "moai", "MoAI 멀티에이전트"),
-            (".gido/sub-modules/workflow/superpowers", "sp", "Superpowers 스킬"),
-            (".gido/sub-modules/workflow/everything-claude-code", "ecc", "Everything Claude Code"),
+        let workflow_dir = crate::gido_paths::submodules_dir().join("workflow");
+        let submodule_entries: Vec<(&str, &str, &str)> = vec![
+            ("get-shit-done", "gsd", "Get-Shit-Done 워크플로우"),
+            ("moai-adk", "moai", "MoAI 멀티에이전트"),
+            ("superpowers", "sp", "Superpowers 스킬"),
+            ("everything-claude-code", "ecc", "Everything Claude Code"),
         ];
 
-        for (path, name, desc) in submodule_paths {
-            if Path::new(path).exists() {
+        for (dir_name, name, desc) in submodule_entries {
+            let path = workflow_dir.join(dir_name);
+            if path.exists() {
+                let path_str = path.to_string_lossy().to_string();
                 // 설치 스크립트 탐색
-                let install_script = find_install_script(path);
+                let install_script = find_install_script(&path_str);
 
                 self.skills.insert(name.to_string(), SkillEntry {
-                    path: path.to_string(),
+                    path: path_str.clone(),
                     enabled: false,
                     installed: false,
                     install_location: None,
                     description: desc.to_string(),
                     skill_type: "workflow".to_string(),
-                    commands: scan_skill_commands(path),
+                    commands: scan_skill_commands(&path_str),
                     install_script,
                 });
             }

@@ -358,7 +358,8 @@ fn handle_checklist(spec: &str, output: Option<&str>) -> Result<(), String> {
 
     println!("\n  {} 스펙: {}", "📜".cyan(), spec.bold());
 
-    let output_path = output.unwrap_or(".gido/specs/{spec}/pipeline-checklist.md");
+    let default_output = format!("{}/{{spec}}/pipeline-checklist.md", crate::gido_paths::specs_dir().display());
+    let output_path = output.unwrap_or(&default_output);
     let resolved_path = output_path.replace("{spec}", spec);
     println!("  {} 출력: {}", "📄".cyan(), resolved_path);
 

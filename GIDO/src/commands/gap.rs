@@ -7,7 +7,7 @@ use clap::Subcommand;
 use colored::Colorize;
 use std::collections::HashSet;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use chrono::Local;
 use regex::Regex;
 
@@ -116,7 +116,7 @@ fn handle_analyze_single(spec_name: &str, output: Option<String>, verbose: bool)
     println!("{}", format!("       🔍 Gap 분석: {}", spec_name).cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let spec_dir = PathBuf::from(".gido/specs").join(spec_name);
+    let spec_dir = crate::gido_paths::specs_dir().join(spec_name);
     if !spec_dir.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", spec_name));
     }
@@ -145,9 +145,9 @@ fn handle_analyze_all(output: Option<String>, verbose: bool) -> Result<(), Strin
     println!("{}", "       🔍 전체 스펙 Gap 분석".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let specs_dir = PathBuf::from(".gido/specs");
+    let specs_dir = crate::gido_paths::specs_dir();
     if !specs_dir.exists() {
-        return Err(".gido/specs 디렉토리가 없습니다. 먼저 gido spec new를 실행하세요.".to_string());
+        return Err("스펙 디렉토리가 없습니다. 먼저 gido spec new를 실행하세요.".to_string());
     }
 
     let specs: Vec<_> = fs::read_dir(&specs_dir)
@@ -224,9 +224,9 @@ fn handle_summary() -> Result<(), String> {
     println!("{}", "       📊 Gap 분석 대시보드".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let specs_dir = PathBuf::from(".gido/specs");
+    let specs_dir = crate::gido_paths::specs_dir();
     if !specs_dir.exists() {
-        return Err(".gido/specs 디렉토리가 없습니다.".to_string());
+        return Err("스펙 디렉토리가 없습니다.".to_string());
     }
 
     let specs: Vec<_> = fs::read_dir(&specs_dir)

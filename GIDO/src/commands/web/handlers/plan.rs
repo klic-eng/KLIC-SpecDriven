@@ -81,23 +81,14 @@ pub struct PlanQuestion {
 
 // 세션 저장 디렉토리 찾기
 fn find_sessions_dir() -> Option<std::path::PathBuf> {
-    let current = std::env::current_dir().ok()?;
-
-    // .gido/sessions 확인
-    let gido_sessions = current.join(".gido").join("sessions");
-    if gido_sessions.exists() {
-        return Some(gido_sessions);
-    }
-
-    // GIDO/.gido/sessions 확인 (개발 환경)
-    let dev_sessions = current.join("GIDO").join(".gido").join("sessions");
-    if dev_sessions.exists() {
-        return Some(dev_sessions);
+    let sessions = crate::gido_paths::sessions_dir();
+    if sessions.exists() {
+        return Some(sessions);
     }
 
     // 디렉토리 생성
-    let _ = std::fs::create_dir_all(&gido_sessions);
-    Some(gido_sessions)
+    let _ = std::fs::create_dir_all(&sessions);
+    Some(sessions)
 }
 
 // 21 질문 목록 (GIDO Plan)

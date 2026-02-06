@@ -7,17 +7,17 @@ use super::types::{DomainRegistry, DomainContext, Domain};
 
 /// .gido 디렉토리 경로
 pub fn gido_dir() -> PathBuf {
-    PathBuf::from(".gido")
+    crate::gido_paths::gido_dir()
 }
 
 /// 도메인 레지스트리 파일 경로
 pub fn registry_path() -> PathBuf {
-    gido_dir().join("config").join("domains.toml")
+    crate::gido_paths::config_dir().join("domains.toml")
 }
 
 /// 도메인 디렉토리 경로
 pub fn domains_dir() -> PathBuf {
-    gido_dir().join("domains")
+    crate::gido_paths::gido_dir().join("domains")
 }
 
 /// 특정 도메인 디렉토리 경로
@@ -32,12 +32,12 @@ pub fn domain_metadata_path(id: &str) -> PathBuf {
 
 /// 컨텍스트 파일 경로
 pub fn context_path() -> PathBuf {
-    gido_dir().join("context.toml")
+    crate::gido_paths::gido_dir().join("context.toml")
 }
 
 /// 스펙 디렉토리 경로
 pub fn specs_dir() -> PathBuf {
-    gido_dir().join("specs")
+    crate::gido_paths::specs_dir()
 }
 
 /// 도메인 레지스트리 로드

@@ -100,8 +100,8 @@ impl LlmExecutor {
     pub fn new<P: Into<PathBuf>>(project_root: P) -> Self {
         let root = project_root.into();
         Self {
-            command_loader: CommandLoader::new(root.join(".gido/modules/main/gido/commands")),
-            context_builder: ContextBuilder::new(root.join(".gido/specs")),
+            command_loader: CommandLoader::new(crate::gido_paths::modules_dir().join("main/gido/commands")),
+            context_builder: ContextBuilder::new(crate::gido_paths::specs_dir()),
             project_root: root,
         }
     }

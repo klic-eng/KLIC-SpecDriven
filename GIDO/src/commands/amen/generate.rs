@@ -78,11 +78,11 @@ pub fn execute_generation(
 
 /// Update mapping file with generated code files
 fn update_mapping_for_spec(
-    project_root: &PathBuf,
+    _project_root: &PathBuf,
     spec_name: &str,
     generated_files: Vec<String>,
 ) -> Result<(), String> {
-    let manager = MappingManager::new(project_root.to_path_buf());
+    let manager = MappingManager::new();
     let mut mapping_file = manager.load()?;
 
     // Use spec_name as the key (can be refined later to use requirement IDs)

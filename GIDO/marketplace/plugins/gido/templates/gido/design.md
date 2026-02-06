@@ -1,8 +1,8 @@
 ---
 template: gido/design
-version: 1.0.0
+version: 2.0.0
 format: architecture
-description: GIDO 설계 템플릿 - 시스템 아키텍처
+description: GIDO 설계 템플릿 - 시스템 아키텍처 (Mermaid 포함)
 variables:
   - spec-name
   - date
@@ -17,43 +17,93 @@ variables:
 
 ## Architecture Overview
 
-### System Context
+### System Context (Mermaid)
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                      System Boundary                        │
-│  ┌─────────┐    ┌─────────┐    ┌─────────┐    ┌─────────┐  │
-│  │   UI    │───▶│   API   │───▶│ Service │───▶│   DB    │  │
-│  └─────────┘    └─────────┘    └─────────┘    └─────────┘  │
-└─────────────────────────────────────────────────────────────┘
+```mermaid
+graph LR
+    subgraph System["System Boundary"]
+        UI[UI Layer]
+        API[API Layer]
+        SVC[Service Layer]
+        DB[(Database)]
+    end
+
+    User((User)) --> UI
+    UI --> API
+    API --> SVC
+    SVC --> DB
+    SVC --> EXT[External APIs]
 ```
 
-### Component Diagram
+### Component Diagram (Mermaid)
 
-```
-┌──────────────────────────────────────────┐
-│              Presentation Layer          │
-│  ┌────────────┐  ┌────────────────────┐  │
-│  │ Components │  │      Pages         │  │
-│  └────────────┘  └────────────────────┘  │
-├──────────────────────────────────────────┤
-│              Business Layer              │
-│  ┌────────────┐  ┌────────────────────┐  │
-│  │  Services  │  │     Validators     │  │
-│  └────────────┘  └────────────────────┘  │
-├──────────────────────────────────────────┤
-│                Data Layer                │
-│  ┌────────────┐  ┌────────────────────┐  │
-│  │ Repository │  │      Models        │  │
-│  └────────────┘  └────────────────────┘  │
-└──────────────────────────────────────────┘
+```mermaid
+graph TB
+    subgraph Presentation["Presentation Layer"]
+        COMP[Components]
+        PAGES[Pages]
+    end
+
+    subgraph Business["Business Layer"]
+        SVC[Services]
+        VAL[Validators]
+    end
+
+    subgraph Data["Data Layer"]
+        REPO[Repository]
+        MODEL[Models]
+    end
+
+    COMP --> SVC
+    PAGES --> SVC
+    SVC --> VAL
+    SVC --> REPO
+    REPO --> MODEL
 ```
 
 ---
 
 ## Data Model
 
-### Entities
+### ERD (Mermaid)
+
+```mermaid
+erDiagram
+    USER ||--o{ SESSION : has
+    USER ||--o{ ORDER : places
+    ORDER ||--|{ ORDER_ITEM : contains
+    PRODUCT ||--o{ ORDER_ITEM : "ordered in"
+
+    USER {
+        uuid id PK
+        string email UK
+        string name
+        timestamp created_at
+    }
+
+    SESSION {
+        uuid id PK
+        uuid user_id FK
+        string token
+        timestamp expires_at
+    }
+
+    ORDER {
+        uuid id PK
+        uuid user_id FK
+        enum status
+        decimal total
+    }
+
+    ORDER_ITEM {
+        uuid id PK
+        uuid order_id FK
+        uuid product_id FK
+        int quantity
+    }
+```
+
+### Entities (TypeScript)
 
 ```typescript
 interface User {
@@ -65,7 +115,7 @@ interface User {
 }
 ```
 
-### Database Schema
+### Database Schema (SQL)
 
 ```sql
 CREATE TABLE users (
@@ -75,14 +125,6 @@ CREATE TABLE users (
   created_at TIMESTAMP DEFAULT NOW(),
   updated_at TIMESTAMP DEFAULT NOW()
 );
-```
-
-### Entity Relationships
-
-```
-User (1) ──────< Session (N)
-User (1) ──────< Order (N)
-Order (1) ─────< OrderItem (N)
 ```
 
 ---
@@ -134,20 +176,98 @@ Response (201 Created):
 
 ## Sequence Diagrams
 
-### User Registration Flow
+### User Registration Flow (Mermaid)
 
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant A as API
+    participant S as Service
+    participant D as Database
+
+    C->>A: POST /users
+    A->>S: validate(data)
+    S->>D: checkDuplicate(email)
+    D-->>S: result
+    S->>S: hashPassword()
+    S->>D: insert(user)
+    D-->>S: user
+    S-->>A: user
+    A-->>C: 201 Created
 ```
-Client          API           Service         DB
-  │              │              │              │
-  │─ POST /users ▶              │              │
-  │              │─ validate ──▶│              │
-  │              │              │─ check dup ─▶│
-  │              │              │◀─ result ────│
-  │              │              │─ hash pwd ──▶│
-  │              │              │─ insert ────▶│
-  │              │              │◀─ user ──────│
-  │              │◀─ user ──────│              │
-  │◀─ 201 ───────│              │              │
+
+### Authentication Flow (Mermaid)
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant A as API
+    participant Auth as AuthService
+    participant D as Database
+
+    C->>A: POST /login
+    A->>Auth: authenticate(credentials)
+    Auth->>D: findUser(email)
+    D-->>Auth: user
+    Auth->>Auth: verifyPassword()
+    Auth->>Auth: generateToken()
+    Auth-->>A: token
+    A-->>C: 200 OK + JWT
+```
+
+---
+
+## State Diagrams
+
+### Order Status (Mermaid)
+
+```mermaid
+stateDiagram-v2
+    [*] --> Pending: 주문 생성
+    Pending --> Confirmed: 결제 완료
+    Pending --> Cancelled: 취소
+    Confirmed --> Processing: 처리 시작
+    Processing --> Shipped: 배송 시작
+    Shipped --> Delivered: 배송 완료
+    Delivered --> [*]
+
+    Confirmed --> Refunded: 환불 요청
+    Refunded --> [*]
+```
+
+---
+
+## Class Diagram (Mermaid)
+
+```mermaid
+classDiagram
+    class User {
+        +string id
+        +string email
+        +string name
+        +Date createdAt
+        +createSession()
+        +placeOrder()
+    }
+
+    class Order {
+        +string id
+        +OrderStatus status
+        +decimal total
+        +addItem()
+        +removeItem()
+        +confirm()
+        +cancel()
+    }
+
+    class OrderItem {
+        +string id
+        +int quantity
+        +decimal price
+    }
+
+    User "1" --> "*" Order : places
+    Order "1" --> "*" OrderItem : contains
 ```
 
 ---

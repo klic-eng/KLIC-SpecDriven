@@ -165,10 +165,14 @@ fn handle_ci_check(path: &str, check_spec: bool, check_gap: bool, verbose: bool)
     };
 
     // 스펙 디렉토리 확인
-    let specs_dir = Path::new(path).join(".gido/specs");
+    let specs_dir = if path == "." {
+        crate::gido_paths::specs_dir()
+    } else {
+        Path::new(path).join(".gido/specs").to_path_buf()
+    };
     if !specs_dir.exists() {
         if !is_ci {
-            println!("\n  {} .gido/specs 디렉토리가 없습니다.", "⚠".yellow());
+            println!("\n  {} 스펙 디렉토리가 없습니다.", "⚠".yellow());
         }
         // 스펙 없으면 성공으로 처리
         print_ci_result(&result, is_ci);
@@ -393,15 +397,15 @@ fn print_ci_result(result: &CiCheckResult, is_ci: bool) {
 
 fn handle_ci_report(format: &str, output: Option<&str>, spec_filter: Option<&str>) -> Result<(), String> {
     // 검증 실행
-    let specs_dir = Path::new(".gido/specs");
+    let specs_dir = crate::gido_paths::specs_dir();
     if !specs_dir.exists() {
-        return Err(".gido/specs 디렉토리가 없습니다.".to_string());
+        return Err("스펙 디렉토리가 없습니다.".to_string());
     }
 
     let specs = if let Some(name) = spec_filter {
         vec![name.to_string()]
     } else {
-        list_specs(specs_dir)?
+        list_specs(&specs_dir)?
     };
 
     let mut result = CiCheckResult {
@@ -569,10 +573,10 @@ fn handle_ci_gate(threshold: u32, spec_filter: Option<&str>, allow_failure: bool
         println!("\n  {} 최소 기준: {}%", "📊".cyan(), threshold);
     }
 
-    let specs_dir = Path::new(".gido/specs");
+    let specs_dir = crate::gido_paths::specs_dir();
     if !specs_dir.exists() {
         if !is_ci {
-            println!("\n  {} .gido/specs 디렉토리가 없습니다. Gate 통과.", "✓".green());
+            println!("\n  {} 스펙 디렉토리가 없습니다. Gate 통과.", "✓".green());
         }
         return Ok(());
     }
@@ -580,7 +584,7 @@ fn handle_ci_gate(threshold: u32, spec_filter: Option<&str>, allow_failure: bool
     let specs = if let Some(name) = spec_filter {
         vec![name.to_string()]
     } else {
-        list_specs(specs_dir)?
+        list_specs(&specs_dir)?
     };
 
     let mut passed = true;

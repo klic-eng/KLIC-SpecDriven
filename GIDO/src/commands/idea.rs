@@ -8,7 +8,6 @@
 use clap::Subcommand;
 use colored::Colorize;
 use std::fs;
-use std::path::PathBuf;
 
 /// Idea 액션
 #[derive(Subcommand, Clone)]
@@ -202,7 +201,7 @@ fn handle_tasks(spec: &str, output: Option<&str>, priority: bool) -> Result<(), 
     println!("{}", "       📝 태스크 자동 생성".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let spec_dir = PathBuf::from(".gido/specs").join(spec);
+    let spec_dir = crate::gido_paths::specs_dir().join(spec);
     if !spec_dir.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", spec));
     }
@@ -254,7 +253,8 @@ fn handle_tasks(spec: &str, output: Option<&str>, priority: bool) -> Result<(), 
     }
 
     // 출력 파일
-    let output_path = output.unwrap_or(".gido/specs/{spec}/tasks.md");
+    let default_output = format!("{}/{{spec}}/tasks.md", crate::gido_paths::specs_dir().display());
+    let output_path = output.unwrap_or(&default_output);
     println!("\n  {} 출력: {}", "📄".cyan(), output_path.replace("{spec}", spec));
 
     // 태스크 템플릿

@@ -4,7 +4,6 @@
 //! Anthropic API 호환 형식 사용
 
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
 
 /// GLM API 기본 설정
 const DEFAULT_API_URL: &str = "https://api.z.ai/api/anthropic/v1/messages";
@@ -128,7 +127,7 @@ impl GlmClient {
     /// autofix.toml 설정 파일 로드
     fn load_config() -> AutofixConfig {
         let config_paths = [
-            PathBuf::from(".gido/config/autofix.toml"),
+            crate::gido_paths::config_dir().join("autofix.toml"),
             dirs::home_dir()
                 .map(|h| h.join(".gido/config/autofix.toml"))
                 .unwrap_or_default(),

@@ -1,4 +1,6 @@
 // tests/commands_mapping.rs
+#![allow(deprecated)]
+
 use assert_cmd::Command;
 use predicates::prelude::*;
 use tempfile::tempdir;

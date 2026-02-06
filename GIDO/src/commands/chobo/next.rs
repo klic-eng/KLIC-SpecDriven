@@ -2,9 +2,8 @@
 
 use colored::Colorize;
 use std::fs;
-use std::path::PathBuf;
 
-use super::CHOBO_BASE_DIR;
+use super::chobo_base_dir;
 
 /// 다음 PDCA 단계 안내
 pub fn handle_next(name: &str) -> Result<(), String> {
@@ -12,7 +11,7 @@ pub fn handle_next(name: &str) -> Result<(), String> {
     println!("{}", format!("       🚀 {} 다음 단계", name).cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let spec_dir = PathBuf::from(CHOBO_BASE_DIR).join(name);
+    let spec_dir = chobo_base_dir().join(name);
 
     if !spec_dir.exists() {
         println!("\n  {} 프로젝트가 없습니다.", "❌".red());

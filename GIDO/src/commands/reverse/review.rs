@@ -2,7 +2,7 @@
 
 use colored::Colorize;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use super::helpers::{read_spec_summary, truncate_str, format_status, update_spec_status};
 
@@ -12,7 +12,7 @@ pub fn handle_review(spec_name: Option<&str>) -> Result<(), String> {
     println!("{}", "       📝 Reverse Spec Review".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let legacy_dir = PathBuf::from(".gido/specs").join("legacy");
+    let legacy_dir = crate::gido_paths::specs_dir().join("legacy");
     if !legacy_dir.exists() {
         return Err("생성된 스펙이 없습니다. 먼저 gido reverse scan을 실행하세요.".to_string());
     }
@@ -151,7 +151,7 @@ pub fn handle_approve(name: &str) -> Result<(), String> {
     println!("{}", "       ✅ Spec Approval".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let spec_dir = PathBuf::from(".gido/specs").join("legacy").join(name);
+    let spec_dir = crate::gido_paths::specs_dir().join("legacy").join(name);
     if !spec_dir.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", name));
     }
@@ -183,8 +183,8 @@ pub fn handle_finalize(spec_name: Option<&str>) -> Result<(), String> {
     println!("{}", "       🎯 Spec Finalization".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let legacy_dir = PathBuf::from(".gido/specs").join("legacy");
-    let target_dir = PathBuf::from(".gido/specs");
+    let legacy_dir = crate::gido_paths::specs_dir().join("legacy");
+    let target_dir = crate::gido_paths::specs_dir();
 
     if let Some(name) = spec_name {
         finalize_single_spec(&legacy_dir, &target_dir, name)?;

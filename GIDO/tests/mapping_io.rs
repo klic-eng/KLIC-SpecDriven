@@ -5,7 +5,7 @@ use tempfile::tempdir;
 #[test]
 fn test_load_mapping_file() {
     let dir = tempdir().unwrap();
-    let mapping_path = dir.path().join(".gido/mappings/requirements.toml");
+    let mapping_path = dir.path().join("mappings/requirements.toml");
     std::fs::create_dir_all(mapping_path.parent().unwrap()).unwrap();
 
     let content = r#"
@@ -15,7 +15,7 @@ functions = ["authenticate_user"]
 "#;
     std::fs::write(&mapping_path, content).unwrap();
 
-    let manager = MappingManager::new(dir.path().to_path_buf());
+    let manager = MappingManager::with_root(dir.path().to_path_buf());
     let mapping_file = manager.load().unwrap();
 
     assert!(mapping_file.mappings.contains_key("G-SFR-AUTH-001"));
@@ -24,7 +24,7 @@ functions = ["authenticate_user"]
 #[test]
 fn test_save_mapping_file() {
     let dir = tempdir().unwrap();
-    let manager = MappingManager::new(dir.path().to_path_buf());
+    let manager = MappingManager::with_root(dir.path().to_path_buf());
 
     let mut mapping_file = MappingFile { mappings: Default::default() };
     let entry = MappingEntry {

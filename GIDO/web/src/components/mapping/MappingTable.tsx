@@ -16,7 +16,7 @@ export function MappingTable() {
   if (error) {
     return (
       <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-        <p className="text-red-800">Failed to load mappings</p>
+        <p className="text-red-800">매핑 목록을 불러올 수 없습니다</p>
       </div>
     );
   }
@@ -24,9 +24,9 @@ export function MappingTable() {
   if (!mappings || mappings.length === 0) {
     return (
       <div className="text-center py-12">
-        <p className="text-gray-500 mb-4">No mappings found</p>
+        <p className="text-gray-500 mb-4">매핑이 없습니다</p>
         <p className="text-sm text-gray-400">
-          Use "Add Mapping" to create your first spec-to-code mapping
+          "매핑 추가" 버튼으로 첫 번째 스펙-코드 매핑을 생성하세요
         </p>
       </div>
     );
@@ -38,25 +38,25 @@ export function MappingTable() {
         <thead className="bg-gray-50 dark:bg-gray-800">
           <tr>
             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-              Spec ID
+              스펙 ID
             </th>
             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-              Files
+              파일
             </th>
             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-              Functions
+              함수
             </th>
             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-              Rules
+              규칙
             </th>
             <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-              Actions
+              작업
             </th>
           </tr>
         </thead>
         <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
           {mappings.map((mapping) => (
-            <tr key={mapping.spec_id} className="hover:bg-gray-50 dark:hover:bg-gray-800">
+            <tr key={`${mapping.spec_id}-${mapping.file_count}`} className="hover:bg-gray-50 dark:hover:bg-gray-800">
               <td className="px-6 py-4 whitespace-nowrap">
                 <Link
                   to={`/mapping/${mapping.spec_id}`}
@@ -79,7 +79,7 @@ export function MappingTable() {
                   to={`/mapping/${mapping.spec_id}`}
                   className="text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300"
                 >
-                  View
+                  상세
                 </Link>
               </td>
             </tr>

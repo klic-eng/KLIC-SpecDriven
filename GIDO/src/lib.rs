@@ -2,6 +2,7 @@
 //!
 //! This library exposes GIDO's core functionality for testing and reuse.
 
+pub mod gido_paths;
 pub mod mapping;
 pub mod code_quality;
 

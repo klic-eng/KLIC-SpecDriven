@@ -169,7 +169,7 @@ fn handle_watch_start(
 
 /// 스펙 키워드 로드
 fn load_spec_keywords(spec_name: &str) -> Result<HashSet<String>, String> {
-    let spec_path = PathBuf::from(".gido/specs").join(spec_name).join("requirements.md");
+    let spec_path = crate::gido_paths::specs_dir().join(spec_name).join("requirements.md");
 
     if !spec_path.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", spec_name));

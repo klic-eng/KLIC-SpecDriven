@@ -106,8 +106,7 @@ impl ToolExecutor {
 
     /// 스펙 파일 읽기
     fn read_spec(&self, spec_id: &str) -> ToolResult {
-        let spec_path = self.project_root
-            .join(".gido/specs")
+        let spec_path = crate::gido_paths::specs_dir()
             .join(spec_id)
             .join("requirements.md");
 
@@ -167,8 +166,7 @@ impl ToolExecutor {
 
     /// 스펙 검증
     fn validate_spec(&self, spec_id: &str) -> ToolResult {
-        let spec_path = self.project_root
-            .join(".gido/specs")
+        let spec_path = crate::gido_paths::specs_dir()
             .join(spec_id)
             .join("requirements.md");
 
@@ -276,8 +274,7 @@ impl ToolExecutor {
 
     /// Gap 분석 - 실제 GIDO gap 모듈 연동
     fn gap_analyze(&self, spec_id: &str) -> ToolResult {
-        let spec_dir = self.project_root
-            .join(".gido/specs")
+        let spec_dir = crate::gido_paths::specs_dir()
             .join(spec_id);
 
         if !spec_dir.exists() {
@@ -344,8 +341,7 @@ impl ToolExecutor {
 
     /// 준수 검사 - 실제 GIDO compliance 모듈 연동
     fn compliance_check(&self, spec_id: &str) -> ToolResult {
-        let spec_path = self.project_root
-            .join(".gido/specs")
+        let spec_path = crate::gido_paths::specs_dir()
             .join(spec_id)
             .join("requirements.md");
 
@@ -480,8 +476,7 @@ impl ToolExecutor {
         );
 
         // 파일에 저장
-        let cr_path = self.project_root
-            .join(".gido/specs")
+        let cr_path = crate::gido_paths::specs_dir()
             .join(spec_id)
             .join("change-requests.md");
 
@@ -638,8 +633,7 @@ impl ToolExecutor {
 
     /// reviews.json 업데이트
     fn update_reviews_json(&self, spec_id: &str, cr_id: &str, request: &str) {
-        let reviews_path = self.project_root
-            .join(".gido/specs")
+        let reviews_path = crate::gido_paths::specs_dir()
             .join(spec_id)
             .join("reviews.json");
 
@@ -965,8 +959,7 @@ impl ToolExecutor {
 
     /// reviews.json 읽기
     fn read_reviews_json(&self, spec_id: &str) -> serde_json::Value {
-        let reviews_path = self.project_root
-            .join(".gido/specs")
+        let reviews_path = crate::gido_paths::specs_dir()
             .join(spec_id)
             .join("reviews.json");
 
@@ -990,8 +983,7 @@ impl ToolExecutor {
 
     /// reviews.json 저장
     fn save_reviews_json(&self, spec_id: &str, data: &serde_json::Value) {
-        let reviews_path = self.project_root
-            .join(".gido/specs")
+        let reviews_path = crate::gido_paths::specs_dir()
             .join(spec_id)
             .join("reviews.json");
 
@@ -1000,8 +992,7 @@ impl ToolExecutor {
 
     /// requirements.md에 리뷰 기록 추가
     fn append_review_to_spec(&self, spec_id: &str, action: &str, comment: &str) {
-        let spec_path = self.project_root
-            .join(".gido/specs")
+        let spec_path = crate::gido_paths::specs_dir()
             .join(spec_id)
             .join("requirements.md");
 

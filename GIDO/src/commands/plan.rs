@@ -124,7 +124,7 @@ fn handle_start(
 
     // 출력 경로 결정
     let output_path = output.map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(".gido/specs").join(&project_name));
+        .unwrap_or_else(|| crate::gido_paths::specs_dir().join(&project_name));
 
     fs::create_dir_all(&output_path)
         .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
@@ -168,7 +168,7 @@ fn handle_resume(name: &str) -> Result<(), String> {
     println!("{}", "       🔄 기획 세션 이어하기".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let planning_file = PathBuf::from(".gido/specs").join(name).join("planning.md");
+    let planning_file = crate::gido_paths::specs_dir().join(name).join("planning.md");
 
     if !planning_file.exists() {
         return Err(format!("기획 파일이 없습니다: {}", planning_file.display()));
@@ -203,9 +203,9 @@ fn handle_status(name: Option<&str>) -> Result<(), String> {
     println!("{}", "       📊 기획 상태".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let specs_dir = PathBuf::from(".gido/specs");
+    let specs_dir = crate::gido_paths::specs_dir();
     if !specs_dir.exists() {
-        return Err(".gido/specs 디렉토리가 없습니다. 먼저 gido plan start를 실행하세요.".to_string());
+        return Err("스펙 디렉토리가 없습니다. 먼저 gido plan start를 실행하세요.".to_string());
     }
 
     if let Some(n) = name {

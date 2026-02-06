@@ -8,30 +8,22 @@ use regex::Regex;
 
 use super::types::{Requirement, TocEntry};
 
-/// 스펙 디렉토리 찾기 (.gido/specs 우선, .gido/specs 폴백)
+/// 스펙 디렉토리 찾기 (crate::gido_paths 우선, 개발 환경 폴백)
 pub fn find_specs_dir() -> PathBuf {
-    let current = std::env::current_dir().unwrap_or_default();
-
-    // .gido/specs 확인
-    let gido_specs = current.join(".gido").join("specs");
-    if gido_specs.exists() {
-        return gido_specs;
+    let specs = crate::gido_paths::specs_dir();
+    if specs.exists() {
+        return specs;
     }
 
-    // GIDO/.gido/specs 확인 (개발 환경)
-    let dev_specs = current.join("GIDO").join(".gido").join("specs");
+    // 개발 환경: CWD 상위의 .gido/specs 확인
+    let current = std::env::current_dir().unwrap_or_default();
+    let dev_specs = current.join("..").join(".gido").join("specs");
     if dev_specs.exists() {
         return dev_specs;
     }
 
-    // .gido/specs 확인 (레거시)
-    let legacy_specs = current.join(".gido/specs");
-    if legacy_specs.exists() {
-        return legacy_specs;
-    }
-
-    // 기본값: .gido/specs
-    gido_specs
+    // 기본값: gido_paths::specs_dir()
+    crate::gido_paths::specs_dir()
 }
 
 /// 스펙 이름 목록 수집

@@ -72,14 +72,11 @@ pub fn handle_parse(name: Option<&str>, output_dir: &str) -> Result<(), String> 
     println!("{}", "       📊 스펙 파싱 (마크다운 → JSON)".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    // 소스 디렉토리 확인 (.gido/specs 또는 .gido/specs)
-    let specs_dir = if PathBuf::from(".gido/specs").exists() {
-        PathBuf::from(".gido/specs")
-    } else if PathBuf::from(".gido/specs").exists() {
-        PathBuf::from(".gido/specs")
-    } else {
-        return Err("스펙 디렉토리를 찾을 수 없습니다 (.gido/specs 또는 .gido/specs)".to_string());
-    };
+    // 소스 디렉토리 확인
+    let specs_dir = crate::gido_paths::specs_dir();
+    if !specs_dir.exists() {
+        return Err(format!("스펙 디렉토리를 찾을 수 없습니다: {}", specs_dir.display()));
+    }
 
     // 출력 디렉토리 생성
     let output_path = PathBuf::from(output_dir);

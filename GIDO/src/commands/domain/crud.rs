@@ -37,7 +37,7 @@ pub fn handle_create(id: &str, description: &str) -> Result<(), String> {
 
     println!("{} 도메인을 생성했습니다: {}", "Created".green().bold(), id.cyan());
     println!("  {} {}", "Description:".dimmed(), description);
-    println!("  {} .gido/domains/{}/", "Path:".dimmed(), id);
+    println!("  {} {}/", "Path:".dimmed(), super::helpers::domain_dir(id).display());
 
     Ok(())
 }
@@ -217,7 +217,7 @@ pub fn handle_rename(old_id: &str, new_id: &str) -> Result<(), String> {
 
     // ID와 경로 업데이트
     domain.id = new_id.to_string();
-    domain.path = format!(".gido/domains/{}", new_id);
+    domain.path = super::helpers::domain_dir(new_id).to_string_lossy().to_string();
     domain.updated_at = chrono::Utc::now().to_rfc3339();
 
     // 디렉토리 이름 변경

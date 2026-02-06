@@ -8,7 +8,6 @@
 
 use clap::Subcommand;
 use colored::Colorize;
-use std::path::PathBuf;
 use std::process::Command;
 
 /// Dev 액션
@@ -145,7 +144,7 @@ fn handle_tdd(spec: &str, test: Option<&str>, phase: Option<&str>) -> Result<(),
     println!("{}", "       🔄 TDD 사이클".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let spec_dir = PathBuf::from(".gido/specs").join(spec);
+    let spec_dir = crate::gido_paths::specs_dir().join(spec);
     if !spec_dir.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", spec));
     }

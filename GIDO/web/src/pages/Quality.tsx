@@ -1,7 +1,9 @@
 import { useState, useMemo, useEffect } from 'react';
-import { Shield, TestTube, BookOpen, Layers, Lock, GitCommit, Info, CheckSquare, Square } from 'lucide-react';
+import { Shield, TestTube, BookOpen, Layers, Lock, GitCommit, Info, CheckSquare, Square, ClipboardList, Code2, AlertCircle, AlertTriangle, ChevronDown, ChevronRight } from 'lucide-react';
 import { Header } from '../components/layout/Header';
 import { useSpecs } from '../hooks/useSpecs';
+import { useQualityAnalysis, useCodeQuality } from '../api/quality';
+import type { CodeFileViolation } from '../api/quality';
 import clsx from 'clsx';
 import type { SpecSummary } from '../types/spec';
 
@@ -125,30 +127,42 @@ type QualityData = {
   };
 };
 
+type TabType = 'spec' | 'code';
+
 export function Quality() {
+  const [activeTab, setActiveTab] = useState<TabType>('spec');
   const { data: specsData, isLoading, error } = useSpecs();
   const [selectedSpecs, setSelectedSpecs] = useState<Set<string>>(new Set());
   const [qualityData, setQualityData] = useState<QualityData | null>(null);
   const [qualityLoading, setQualityLoading] = useState(true);
+  const { data: analysisData, isLoading: analysisLoading } = useQualityAnalysis();
+  const { data: codeData, isLoading: codeLoading } = useCodeQuality();
 
   // 스펙 목록
   const specs: SpecSummary[] = specsData?.specs || [];
 
-  // 품질 데이터 가져오기
+  // 품질 데이터 가져오기 (스펙 선택 시 필터링된 데이터 재요청)
   useEffect(() => {
     const fetchQuality = async () => {
+      setQualityLoading(true);
       try {
-        const response = await fetch('http://localhost:5555/api/quality');
+        const params = selectedSpecs.size > 0
+          ? `?specs=${Array.from(selectedSpecs).join(',')}`
+          : '';
+        const response = await fetch(`/api/quality${params}`);
+        if (!response.ok) {
+          throw new Error(`Failed to fetch quality data: ${response.status}`);
+        }
         const data = await response.json();
         setQualityData(data);
-      } catch (err) {
-        console.error('Failed to fetch quality data:', err);
+      } catch {
+        // fetch error - keep previous data
       } finally {
         setQualityLoading(false);
       }
     };
     fetchQuality();
-  }, []);
+  }, [selectedSpecs]);
 
   // TRUST+ 5개 카테고리 점수 계산
   const categoryScores = useMemo(() => {
@@ -164,28 +178,8 @@ export function Quality() {
     return { t_map, r_syntax, u_std, s_sec, t_cov };
   }, [qualityData]);
 
-  // 선택된 스펙들의 품질 점수 집계
-  const aggregatedQuality = useMemo(() => {
-    if (selectedSpecs.size === 0) {
-      // 전체 스펙 평균 (API에서 가져온 전체 점수 사용)
-      return {
-        overall: qualityData?.overall_score ?? 0,
-        count: specs.length,
-        isAll: true,
-      };
-    }
-
-    // 선택된 스펙만 평균
-    const selectedScores = specs
-      .filter(s => selectedSpecs.has(s.id))
-      .map(s => s.quality_score ?? 0);
-    const avg = selectedScores.length > 0 ? selectedScores.reduce((a, b) => a + b, 0) / selectedScores.length : 0;
-    return {
-      overall: avg,
-      count: selectedScores.length,
-      isAll: false,
-    };
-  }, [specs, selectedSpecs, qualityData]);
+  // 종합 점수 (API에서 반환, 선택된 스펙 기준으로 이미 필터됨)
+  const overallScore = qualityData?.overall_score ?? 0;
 
   // 스펙 선택 토글
   const toggleSpec = (id: string) => {
@@ -212,7 +206,7 @@ export function Quality() {
   if (isLoading || qualityLoading) {
     return (
       <div className="h-full">
-        <Header title="품질 분석" />
+        <Header title="품질 도구" />
         <div className="flex items-center justify-center h-96">
           <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500" />
         </div>
@@ -223,7 +217,7 @@ export function Quality() {
   if (error) {
     return (
       <div className="h-full">
-        <Header title="품질 분석" />
+        <Header title="품질 도구" />
         <div className="flex items-center justify-center h-96 text-red-500">
           품질 분석 결과를 불러올 수 없습니다
         </div>
@@ -254,8 +248,40 @@ export function Quality() {
 
   return (
     <div className="h-full">
-      <Header title="품질 분석" />
+      <Header title="품질 도구" />
 
+      {/* Tab Bar */}
+      <div className="border-b border-gray-200 dark:border-gray-700 px-6">
+        <nav className="flex gap-6" aria-label="Tabs">
+          <button
+            onClick={() => setActiveTab('spec')}
+            className={clsx(
+              'flex items-center gap-2 py-3 px-1 border-b-2 text-sm font-medium transition-colors',
+              activeTab === 'spec'
+                ? 'border-blue-500 text-blue-600 dark:text-blue-400'
+                : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300'
+            )}
+          >
+            <ClipboardList className="w-4 h-4" />
+            스펙 품질
+          </button>
+          <button
+            onClick={() => setActiveTab('code')}
+            className={clsx(
+              'flex items-center gap-2 py-3 px-1 border-b-2 text-sm font-medium transition-colors',
+              activeTab === 'code'
+                ? 'border-blue-500 text-blue-600 dark:text-blue-400'
+                : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300'
+            )}
+          >
+            <Code2 className="w-4 h-4" />
+            코드 품질
+          </button>
+        </nav>
+      </div>
+
+      {/* Tab Content: 스펙 품질 */}
+      {activeTab === 'spec' && (
       <div className="p-6 space-y-6">
         {/* TRUST+ 설명 배너 */}
         <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl border border-blue-200 dark:border-blue-800">
@@ -324,15 +350,13 @@ export function Quality() {
               ))}
             </div>
 
-            <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
-              <div className="text-sm text-gray-500 dark:text-gray-400">
-                {aggregatedQuality.isAll ? (
-                  <span>전체 {aggregatedQuality.count}개 스펙 평균</span>
-                ) : (
-                  <span>선택된 {aggregatedQuality.count}개 스펙 평균</span>
-                )}
+            {selectedSpecs.size > 0 && (
+              <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                <div className="text-sm text-blue-600 dark:text-blue-400 font-medium">
+                  {selectedSpecs.size}개 스펙 선택됨
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           {/* 오른쪽: 품질 분석 결과 */}
@@ -342,10 +366,10 @@ export function Quality() {
               <div className="flex items-center gap-6">
                 <div className={clsx(
                   'w-28 h-28 rounded-full flex items-center justify-center text-4xl font-bold flex-shrink-0',
-                  getScoreBg(aggregatedQuality.overall),
-                  getScoreColor(aggregatedQuality.overall)
+                  getScoreBg(overallScore),
+                  getScoreColor(overallScore)
                 )}>
-                  {aggregatedQuality.overall.toFixed(0)}
+                  {overallScore.toFixed(0)}
                 </div>
                 <div>
                   <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">
@@ -353,14 +377,14 @@ export function Quality() {
                   </h3>
                   <span className={clsx(
                     'inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium',
-                    getScoreBg(aggregatedQuality.overall),
-                    getScoreColor(aggregatedQuality.overall)
+                    getScoreBg(overallScore),
+                    getScoreColor(overallScore)
                   )}>
-                    {getScoreStatus(aggregatedQuality.overall).icon}
-                    {getScoreStatus(aggregatedQuality.overall).label}
+                    {getScoreStatus(overallScore).icon}
+                    {getScoreStatus(overallScore).label}
                   </span>
                   <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-                    {aggregatedQuality.isAll ? '전체' : '선택된'} {aggregatedQuality.count}개 스펙 기준 · 목표: 85점 이상
+                    {selectedSpecs.size > 0 ? `${selectedSpecs.size}개 스펙` : `전체 ${specs.length}개 스펙`} 기준 · 목표: 85점 이상
                   </p>
                 </div>
               </div>
@@ -734,6 +758,192 @@ export function Quality() {
           </div>
         </div>
       </div>
+      )}
+
+      {/* Tab Content: 코드 품질 */}
+      {activeTab === 'code' && (
+      <div className="p-6 space-y-6">
+        {/* TRUST Score 요약 카드 */}
+        {analysisLoading ? (
+          <div className="flex items-center justify-center h-32">
+            <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500" />
+          </div>
+        ) : analysisData ? (
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className={clsx(
+              'p-5 rounded-xl border',
+              analysisData.trust_score >= 85 ? 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800' :
+              analysisData.trust_score >= 70 ? 'bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800' :
+              analysisData.trust_score >= 50 ? 'bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800' :
+              'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800'
+            )}>
+              <div className="text-sm text-gray-500 dark:text-gray-400 mb-1">TRUST Score</div>
+              <div className={clsx('text-3xl font-bold', getScoreColor(analysisData.trust_score))}>
+                {analysisData.trust_score.toFixed(1)}
+              </div>
+              <div className={clsx(
+                'mt-1 text-sm font-medium',
+                analysisData.grade === 'A' ? 'text-green-600 dark:text-green-400' :
+                analysisData.grade === 'B' ? 'text-yellow-600 dark:text-yellow-400' :
+                analysisData.grade === 'C' ? 'text-orange-600 dark:text-orange-400' :
+                'text-red-600 dark:text-red-400'
+              )}>
+                Grade {analysisData.grade}
+              </div>
+            </div>
+
+            <div className="p-5 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+              <div className="text-sm text-gray-500 dark:text-gray-400 mb-1">분석 파일</div>
+              <div className="text-3xl font-bold text-gray-900 dark:text-gray-100">
+                {analysisData.file_count}
+              </div>
+              <div className="mt-1 text-sm text-gray-500 dark:text-gray-400">개 파일</div>
+            </div>
+
+            <div className="p-5 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+              <div className="text-sm text-gray-500 dark:text-gray-400 mb-1">총 위반 사항</div>
+              <div className={clsx(
+                'text-3xl font-bold',
+                analysisData.violation_count === 0 ? 'text-green-600 dark:text-green-400' :
+                analysisData.violation_count <= 5 ? 'text-yellow-600 dark:text-yellow-400' :
+                'text-red-600 dark:text-red-400'
+              )}>
+                {analysisData.violation_count}
+              </div>
+              <div className="mt-1 text-sm text-gray-500 dark:text-gray-400">건</div>
+            </div>
+
+            <div className="p-5 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+              <div className="text-sm text-gray-500 dark:text-gray-400 mb-1">메트릭 요약</div>
+              <div className="space-y-1 mt-2">
+                {Object.entries(analysisData.metrics).map(([key, value]) => (
+                  <div key={key} className="flex items-center justify-between text-sm">
+                    <span className="text-gray-600 dark:text-gray-400 capitalize">{key}</span>
+                    <span className={clsx('font-medium', getScoreColor(value))}>{value.toFixed(0)}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-xl border border-yellow-200 dark:border-yellow-800 text-yellow-700 dark:text-yellow-300 text-sm">
+            코드 품질 분석 데이터를 불러올 수 없습니다.
+          </div>
+        )}
+
+        {/* 위반 파일 목록 */}
+        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+          <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+              파일별 위반 목록
+            </h3>
+          </div>
+
+          {codeLoading ? (
+            <div className="flex items-center justify-center h-32">
+              <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500" />
+            </div>
+          ) : codeData && codeData.files.length > 0 ? (
+            <div className="divide-y divide-gray-200 dark:divide-gray-700">
+              {codeData.files.map((file) => (
+                <FileViolationRow key={file.path} file={file} />
+              ))}
+            </div>
+          ) : (
+            <div className="p-8 text-center text-gray-500 dark:text-gray-400">
+              {codeData ? '위반 사항이 없습니다. 코드 품질이 우수합니다!' : '코드 품질 데이터를 불러올 수 없습니다.'}
+            </div>
+          )}
+
+          {codeData && codeData.total_violations > 0 && (
+            <div className="px-6 py-3 bg-gray-50 dark:bg-gray-800/50 border-t border-gray-200 dark:border-gray-700 text-sm text-gray-500 dark:text-gray-400">
+              총 {codeData.total_files}개 파일에서 {codeData.total_violations}건의 위반 발견
+            </div>
+          )}
+        </div>
+      </div>
+      )}
+    </div>
+  );
+}
+
+// Severity icon helper
+function SeverityIcon({ severity }: { severity: string }) {
+  switch (severity.toLowerCase()) {
+    case 'critical':
+      return <span className="inline-flex items-center gap-1 text-red-600 dark:text-red-400"><AlertCircle className="w-4 h-4" /> Critical</span>;
+    case 'high':
+      return <span className="inline-flex items-center gap-1 text-orange-600 dark:text-orange-400"><AlertTriangle className="w-4 h-4" /> High</span>;
+    case 'medium':
+      return <span className="inline-flex items-center gap-1 text-yellow-600 dark:text-yellow-400"><AlertTriangle className="w-4 h-4" /> Medium</span>;
+    case 'low':
+      return <span className="inline-flex items-center gap-1 text-green-600 dark:text-green-400"><Info className="w-4 h-4" /> Low</span>;
+    default:
+      return <span className="text-gray-500">{severity}</span>;
+  }
+}
+
+// Expandable file violation row
+function FileViolationRow({ file }: { file: CodeFileViolation }) {
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <div>
+      <button
+        onClick={() => setExpanded(!expanded)}
+        className="w-full flex items-center gap-4 px-6 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors text-left"
+      >
+        {expanded ? (
+          <ChevronDown className="w-4 h-4 text-gray-400 flex-shrink-0" />
+        ) : (
+          <ChevronRight className="w-4 h-4 text-gray-400 flex-shrink-0" />
+        )}
+        <div className="flex-1 min-w-0">
+          <span className="font-mono text-sm text-gray-900 dark:text-gray-100 truncate block">
+            {file.path}
+          </span>
+        </div>
+        <div className="flex items-center gap-3 flex-shrink-0">
+          {file.critical_count > 0 && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300">
+              {file.critical_count} critical
+            </span>
+          )}
+          <span className={clsx(
+            'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium',
+            file.violation_count === 0 ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300' :
+            file.violation_count <= 3 ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300' :
+            'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300'
+          )}>
+            {file.violation_count}건
+          </span>
+        </div>
+      </button>
+
+      {expanded && file.violations.length > 0 && (
+        <div className="px-6 pb-3 ml-8">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-gray-500 dark:text-gray-400">
+                <th className="pb-2 pr-3 font-medium">라인</th>
+                <th className="pb-2 pr-3 font-medium">규칙</th>
+                <th className="pb-2 pr-3 font-medium">심각도</th>
+                <th className="pb-2 font-medium">메시지</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 dark:divide-gray-700/50">
+              {file.violations.map((v, i) => (
+                <tr key={i}>
+                  <td className="py-2 pr-3 font-mono text-gray-600 dark:text-gray-400">{v.line}</td>
+                  <td className="py-2 pr-3 font-mono text-xs text-gray-500 dark:text-gray-400">{v.rule_id}</td>
+                  <td className="py-2 pr-3"><SeverityIcon severity={v.severity} /></td>
+                  <td className="py-2 text-gray-700 dark:text-gray-300">{v.message}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

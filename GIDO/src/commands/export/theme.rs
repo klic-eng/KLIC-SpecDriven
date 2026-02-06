@@ -3,18 +3,14 @@
 //! .gido/modules/themes/ 디렉토리에서 테마 로드
 
 use std::fs;
-use std::path::PathBuf;
 
 use super::types::{ThemeConfig, ThemeColors};
 
 /// 테마 로드
 pub fn load_theme(theme_name: &str) -> ThemeConfig {
-    // .gido/modules/themes/ (개발) 또는 .gido/modules/themes/ (프로덕션) 순서로 탐색
-    let theme_dir = if PathBuf::from(".gido/modules/themes").join(theme_name).exists() {
-        PathBuf::from(".gido/modules/themes").join(theme_name)
-    } else {
-        PathBuf::from(".gido/modules/themes").join(theme_name)
-    };
+    // .gido/modules/themes/ 디렉토리에서 테마 탐색
+    let themes_base = crate::gido_paths::modules_dir().join("themes");
+    let theme_dir = themes_base.join(theme_name);
     let mut config = ThemeConfig::default();
     config.name = theme_name.to_string();
 

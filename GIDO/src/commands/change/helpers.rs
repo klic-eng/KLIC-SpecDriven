@@ -7,12 +7,12 @@ use super::types::ChangeProposal;
 
 /// .gido 디렉토리 경로
 pub fn gido_dir() -> PathBuf {
-    PathBuf::from(".gido")
+    crate::gido_paths::gido_dir()
 }
 
 /// changes 디렉토리 경로
 pub fn changes_dir() -> PathBuf {
-    gido_dir().join("changes")
+    crate::gido_paths::changes_dir()
 }
 
 /// 특정 변경 디렉토리 경로
@@ -32,7 +32,7 @@ pub fn delta_path(id: &str) -> PathBuf {
 
 /// archive 디렉토리 경로
 pub fn archive_dir() -> PathBuf {
-    gido_dir().join("archive")
+    crate::gido_paths::archive_dir()
 }
 
 /// 월별 아카이브 디렉토리 경로
@@ -43,7 +43,7 @@ pub fn monthly_archive_dir() -> PathBuf {
 
 /// 스펙 디렉토리 경로
 pub fn specs_dir() -> PathBuf {
-    gido_dir().join("specs")
+    crate::gido_paths::specs_dir()
 }
 
 /// 다음 변경 ID 생성

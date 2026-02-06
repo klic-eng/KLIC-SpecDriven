@@ -2,17 +2,32 @@
 use super::types::MappingFile;
 use std::path::PathBuf;
 
+impl Default for MappingManager {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 pub struct MappingManager {
-    project_root: PathBuf,
+    test_root: Option<PathBuf>,
 }
 
 impl MappingManager {
-    pub fn new(project_root: PathBuf) -> Self {
-        Self { project_root }
+    pub fn new() -> Self {
+        Self { test_root: None }
+    }
+
+    /// 테스트용: 지정된 경로를 사용하는 매니저 생성
+    pub fn with_root(root: PathBuf) -> Self {
+        Self { test_root: Some(root) }
     }
 
     fn mapping_path(&self) -> PathBuf {
-        self.project_root.join(".gido/mappings/requirements.toml")
+        if let Some(root) = &self.test_root {
+            root.join("mappings/requirements.toml")
+        } else {
+            crate::gido_paths::mappings_dir().join("requirements.toml")
+        }
     }
 
     pub fn load(&self) -> std::result::Result<MappingFile, String> {
@@ -33,7 +48,9 @@ impl MappingManager {
     pub fn save(&self, mapping_file: &MappingFile) -> std::result::Result<(), String> {
         let path = self.mapping_path();
 
-        std::fs::create_dir_all(path.parent().unwrap())
+        let parent = path.parent()
+            .ok_or_else(|| format!("Invalid path: {}", path.display()))?;
+        std::fs::create_dir_all(parent)
             .map_err(|e| format!("Failed to create mappings directory: {}", e))?;
 
         let content = toml::to_string_pretty(mapping_file)

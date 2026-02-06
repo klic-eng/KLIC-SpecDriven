@@ -2,9 +2,8 @@
 
 use colored::Colorize;
 use std::fs;
-use std::path::PathBuf;
 
-use super::CHOBO_BASE_DIR;
+use super::chobo_base_dir;
 
 /// chobo 스펙 상태 확인
 pub fn handle_status(name: &str) -> Result<(), String> {
@@ -12,7 +11,7 @@ pub fn handle_status(name: &str) -> Result<(), String> {
     println!("{}", format!("       📊 {} 상태", name).cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let spec_dir = PathBuf::from(CHOBO_BASE_DIR).join(name);
+    let spec_dir = chobo_base_dir().join(name);
 
     if !spec_dir.exists() {
         return Err(format!("프로젝트를 찾을 수 없습니다: {}", name));

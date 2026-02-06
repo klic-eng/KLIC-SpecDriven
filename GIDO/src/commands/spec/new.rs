@@ -2,7 +2,6 @@
 
 use colored::Colorize;
 use std::fs;
-use std::path::PathBuf;
 use chrono::Local;
 use dialoguer::{Input, Select, theme::ColorfulTheme};
 
@@ -18,11 +17,7 @@ pub fn handle_new(name: &str, template: Option<String>, questions: bool, auto_cl
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
     // 스펙 디렉토리 경로
-    let base_dir = if PathBuf::from(".gido/specs").exists() || PathBuf::from(".gido").exists() {
-        PathBuf::from(".gido/specs")
-    } else {
-        PathBuf::from(".gido/specs")
-    };
+    let base_dir = crate::gido_paths::specs_dir();
     let spec_dir = base_dir.join(name);
 
     if spec_dir.exists() {
@@ -31,7 +26,7 @@ pub fn handle_new(name: &str, template: Option<String>, questions: bool, auto_cl
 
     // 템플릿 사용 시 복사
     if let Some(ref tpl_name) = template {
-        let template_dir = PathBuf::from(".gido/templates").join(tpl_name);
+        let template_dir = crate::gido_paths::templates_dir().join(tpl_name);
         if template_dir.exists() {
             println!("\n  {} 템플릿 '{}' 사용", "📋".cyan(), tpl_name);
             copy_template_dir(&template_dir, &spec_dir)?;

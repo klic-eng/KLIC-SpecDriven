@@ -270,7 +270,7 @@ pub fn handle_binary(
         println!("\n  {}", "스펙 생성 중...".yellow());
 
         let output_path = output_dir.map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from(".gido/specs").join("legacy"));
+            .unwrap_or_else(|| crate::gido_paths::specs_dir().join("legacy"));
         let spec_dir = output_path.join(name);
         fs::create_dir_all(&spec_dir)
             .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;

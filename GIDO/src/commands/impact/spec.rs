@@ -3,7 +3,7 @@
 use colored::Colorize;
 use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 use regex::Regex;
 
@@ -23,7 +23,7 @@ pub fn handle_spec_impact(
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
     // 스펙 경로 확인
-    let spec_dir = PathBuf::from(".gido/specs").join(spec_name);
+    let spec_dir = crate::gido_paths::specs_dir().join(spec_name);
     if !spec_dir.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", spec_name));
     }

@@ -13,7 +13,7 @@ pub struct Requirement {
 
 /// 사용 가능한 템플릿 목록 조회
 pub fn list_available_templates() -> Vec<String> {
-    let templates_dir = PathBuf::from(".gido/templates");
+    let templates_dir = crate::gido_paths::templates_dir();
     if !templates_dir.exists() {
         return Vec::new();
     }
@@ -53,11 +53,5 @@ pub fn copy_template_dir(src: &Path, dst: &Path) -> Result<(), String> {
 
 /// 스펙 기본 디렉토리 경로 반환
 pub fn get_specs_base_dir() -> PathBuf {
-    if PathBuf::from(".gido/specs").exists() {
-        PathBuf::from(".gido/specs")
-    } else if PathBuf::from(".gido/specs").exists() {
-        PathBuf::from(".gido/specs")
-    } else {
-        PathBuf::from(".gido/specs")
-    }
+    crate::gido_paths::specs_dir()
 }

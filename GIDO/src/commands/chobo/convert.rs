@@ -4,7 +4,7 @@ use colored::Colorize;
 use std::fs;
 use std::path::PathBuf;
 
-use super::{CHOBO_BASE_DIR, CHOBO_ARCHIVE_DIR};
+use super::{chobo_base_dir, chobo_archive_dir};
 use super::validate::handle_validate;
 
 /// 정식 스펙으로 승격
@@ -13,9 +13,9 @@ pub fn handle_convert(name: &str) -> Result<(), String> {
     println!("{}", format!("       🚀 {} 정식 스펙 승격", name).cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let chobo_dir = PathBuf::from(CHOBO_BASE_DIR).join(name);
-    let specs_dir = PathBuf::from(".gido/specs").join(name);
-    let archive_dir = PathBuf::from(CHOBO_ARCHIVE_DIR);
+    let chobo_dir = chobo_base_dir().join(name);
+    let specs_dir = crate::gido_paths::specs_dir().join(name);
+    let archive_dir = chobo_archive_dir();
 
     if !chobo_dir.exists() {
         return Err(format!("프로젝트를 찾을 수 없습니다: {}", name));

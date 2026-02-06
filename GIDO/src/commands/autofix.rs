@@ -126,11 +126,7 @@ pub fn handle_autofix(action: AutoFixAction) -> Result<(), String> {
 
 /// 스펙 디렉토리 경로 가져오기
 fn get_specs_dir() -> PathBuf {
-    let gido_specs = PathBuf::from(".gido/specs");
-    if gido_specs.exists() {
-        return gido_specs;
-    }
-    PathBuf::from(".gido/specs")
+    crate::gido_paths::specs_dir()
 }
 
 /// 반복 자동 수정 (Evaluator-Optimizer 패턴)
@@ -930,13 +926,13 @@ fn handle_status(name: Option<String>) -> Result<(), String> {
 
 /// 반복 리포트 조회
 fn handle_report(name: String) -> Result<(), String> {
-    let report_path = PathBuf::from(".gido/reports")
+    let report_path = crate::gido_paths::reports_dir()
         .join(format!("{}.iteration-report.md", name));
 
     if !report_path.exists() {
         println!("\n  {} 리포트가 없습니다: {}", "ℹ️".blue(), name);
-        println!("  {} gido autofix fix {} -o .gido/reports/{}.iteration-report.md",
-            "→".dimmed(), name, name);
+        println!("  {} gido autofix fix {} -o {}/{}.iteration-report.md",
+            "→".dimmed(), name, crate::gido_paths::reports_dir().display(), name);
         return Ok(());
     }
 

@@ -207,11 +207,10 @@ pub fn handle_project(verbose: bool) -> Result<(), String> {
     let current_dir = std::env::current_dir()
         .map_err(|e| format!("현재 디렉토리 확인 실패: {}", e))?;
 
-    // .gido 또는 .gido 디렉토리 확인
-    let gido_dir = current_dir.join(".gido");
-    let gido_alt = current_dir.join(".gido");
+    // .gido 디렉토리 확인
+    let gido_dir = crate::gido_paths::gido_dir();
 
-    if !gido_dir.exists() && !gido_alt.exists() {
+    if !gido_dir.exists() {
         return Err("GIDO 프로젝트가 아닙니다. 먼저 'gido init'을 실행하세요.".to_string());
     }
 
@@ -231,7 +230,7 @@ pub fn handle_project(verbose: bool) -> Result<(), String> {
     print_scan_result(&result);
 
     // .gido/specs 디렉토리 스캔 (별도 경고)
-    let specs_dir = current_dir.join(".gido/specs");
+    let specs_dir = crate::gido_paths::specs_dir();
     if specs_dir.exists() {
         println!("\n{}", "[ .gido/specs 디렉토리 검사 ]".yellow().bold());
         let mut specs_result = ScanResult::default();

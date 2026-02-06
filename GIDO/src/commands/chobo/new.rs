@@ -2,10 +2,9 @@
 
 use colored::Colorize;
 use std::fs;
-use std::path::PathBuf;
 use chrono::Local;
 
-use super::CHOBO_BASE_DIR;
+use super::chobo_base_dir;
 
 /// 새 chobo 스펙 생성
 pub fn handle_new(name: &str) -> Result<(), String> {
@@ -13,7 +12,7 @@ pub fn handle_new(name: &str) -> Result<(), String> {
     println!("{}", "       📝 새 Chobo 프로젝트 생성".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let spec_dir = PathBuf::from(CHOBO_BASE_DIR).join(name);
+    let spec_dir = chobo_base_dir().join(name);
 
     if spec_dir.exists() {
         return Err(format!("프로젝트가 이미 존재합니다: {}", spec_dir.display()));

@@ -38,29 +38,22 @@ pub fn available_tools() -> Vec<ToolInfo> {
 
 /// 도구 설치 여부 확인
 pub fn is_tool_installed(name: &str) -> bool {
-    if let Ok(gido_source) = find_gido_source() {
-        let tool_path = gido_source.join("sub-modules").join("tools").join(name);
-        tool_path.exists()
-    } else {
-        false
-    }
+    let tool_path = crate::gido_paths::submodules_dir().join("tools").join(name);
+    tool_path.exists()
 }
 
 /// 도구 경로 가져오기
 pub fn get_tool_path(name: &str) -> Option<std::path::PathBuf> {
-    if let Ok(gido_source) = find_gido_source() {
-        let tool_path = gido_source.join("sub-modules").join("tools").join(name);
-        if tool_path.exists() {
-            return Some(tool_path);
-        }
+    let tool_path = crate::gido_paths::submodules_dir().join("tools").join(name);
+    if tool_path.exists() {
+        return Some(tool_path);
     }
     None
 }
 
 /// 설치된 도구 목록 조회
 pub fn list_installed_tools() -> Result<Vec<String>, Box<dyn std::error::Error>> {
-    let gido_source = find_gido_source()?;
-    let tools_dir = gido_source.join("sub-modules").join("tools");
+    let tools_dir = crate::gido_paths::submodules_dir().join("tools");
 
     let mut tools = Vec::new();
 
@@ -110,11 +103,11 @@ pub fn install_tool(name: &str) -> Result<(), Box<dyn std::error::Error>> {
 
 /// 도구가 설치된 카테고리 찾기
 fn find_tool_category(name: &str) -> Result<Option<String>, Box<dyn std::error::Error>> {
-    let gido_source = find_gido_source()?;
+    let submod_base = crate::gido_paths::submodules_dir();
     let categories = ["tools", "workflow", "integrations", "templates"];
 
     for category in categories {
-        let tool_path = gido_source.join("sub-modules").join(category).join(name);
+        let tool_path = submod_base.join(category).join(name);
         if tool_path.exists() {
             return Ok(Some(category.to_string()));
         }

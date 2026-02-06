@@ -1,4 +1,6 @@
 // tests/commands_quality_check.rs
+#![allow(deprecated)]
+
 use assert_cmd::Command;
 use tempfile::tempdir;
 use std::fs;

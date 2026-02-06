@@ -98,9 +98,7 @@ impl ContextBuilder {
 
     /// 기본 경로로 ContextBuilder 생성 (.gido/specs/)
     pub fn default_path() -> Self {
-        let base = std::env::current_dir()
-            .unwrap_or_else(|_| PathBuf::from("."));
-        Self::new(base.join(".gido/specs"))
+        Self::new(crate::gido_paths::specs_dir())
     }
 
     /// 스펙 ID에 해당하는 컨텍스트 빌드

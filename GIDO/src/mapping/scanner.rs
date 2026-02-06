@@ -4,6 +4,12 @@ use tree_sitter::{Parser, Language, Node};
 
 pub struct FunctionScanner;
 
+impl Default for FunctionScanner {
+    fn default() -> Self {
+        Self
+    }
+}
+
 impl FunctionScanner {
     pub fn new() -> Self {
         Self
@@ -69,19 +75,17 @@ impl FunctionScanner {
 
         // Handle arrow functions (lexical_declaration with arrow_function)
         // Example: const logout = () => {}
-        if matches!(ext, "ts" | "tsx" | "js" | "jsx") {
-            if node.kind() == "lexical_declaration" {
-                // Find variable_declarator -> identifier
-                for i in 0..node.child_count() {
-                    if let Some(child) = node.child(i) {
-                        if child.kind() == "variable_declarator" {
-                            if let Some(name_node) = child.child_by_field_name("name") {
-                                // Check if value is arrow_function
-                                if let Some(value_node) = child.child_by_field_name("value") {
-                                    if value_node.kind() == "arrow_function" {
-                                        let name = &source[name_node.byte_range()];
-                                        functions.push(name.to_string());
-                                    }
+        if matches!(ext, "ts" | "tsx" | "js" | "jsx") && node.kind() == "lexical_declaration" {
+            // Find variable_declarator -> identifier
+            for i in 0..node.child_count() {
+                if let Some(child) = node.child(i) {
+                    if child.kind() == "variable_declarator" {
+                        if let Some(name_node) = child.child_by_field_name("name") {
+                            // Check if value is arrow_function
+                            if let Some(value_node) = child.child_by_field_name("value") {
+                                if value_node.kind() == "arrow_function" {
+                                    let name = &source[name_node.byte_range()];
+                                    functions.push(name.to_string());
                                 }
                             }
                         }

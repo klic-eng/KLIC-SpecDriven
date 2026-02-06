@@ -108,5 +108,10 @@ pub fn handle_chobo(action: ChoboAction) -> Result<(), String> {
 }
 
 /// Chobo 기본 경로
-pub const CHOBO_BASE_DIR: &str = ".gido/specs/chobo";
-pub const CHOBO_ARCHIVE_DIR: &str = ".gido/specs/chobo/_archive";
+pub fn chobo_base_dir() -> std::path::PathBuf {
+    crate::gido_paths::specs_dir().join("chobo")
+}
+
+pub fn chobo_archive_dir() -> std::path::PathBuf {
+    crate::gido_paths::specs_dir().join("chobo").join("_archive")
+}

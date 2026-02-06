@@ -4,7 +4,7 @@ use colored::Colorize;
 use std::fs;
 use std::path::PathBuf;
 
-use super::CHOBO_BASE_DIR;
+use super::chobo_base_dir;
 
 /// chobo 스펙 검증
 pub fn handle_validate(name: Option<&str>, strict: bool) -> Result<(), String> {
@@ -12,7 +12,7 @@ pub fn handle_validate(name: Option<&str>, strict: bool) -> Result<(), String> {
     println!("{}", "       🔍 Chobo 스펙 검증".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
-    let base_dir = PathBuf::from(CHOBO_BASE_DIR);
+    let base_dir = chobo_base_dir();
 
     if !base_dir.exists() {
         return Err("chobo 프로젝트가 없습니다.".to_string());

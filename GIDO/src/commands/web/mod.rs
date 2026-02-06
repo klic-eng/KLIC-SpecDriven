@@ -115,11 +115,11 @@ pub fn handle_web(action: WebAction) -> Result<(), String> {
                 cmd.current_dir(&current_dir);
 
                 // 로그 파일로 출력 리디렉션
-                let log_dir = current_dir.join(".gido");
+                let log_dir = crate::gido_paths::gido_dir();
                 if !log_dir.exists() {
                     let _ = std::fs::create_dir_all(&log_dir);
                 }
-                let log_file = std::fs::File::create(log_dir.join("web.log"))
+                let log_file = std::fs::File::create(crate::gido_paths::web_log_file())
                     .map_err(|e| format!("Failed to create log file: {}", e))?;
                 let log_file_err = log_file.try_clone()
                     .map_err(|e| format!("Failed to clone log file: {}", e))?;
@@ -155,7 +155,7 @@ pub fn handle_web(action: WebAction) -> Result<(), String> {
                 }
                 println!("  {} gido web stop", "Stop:".cyan());
                 println!("  {} gido web status", "Status:".cyan());
-                println!("  {} .gido/web.log", "Log:".cyan());
+                println!("  {} {}", "Log:".cyan(), crate::gido_paths::web_log_file().display());
 
                 // 서버 시작 대기 후 브라우저 열기
                 if open {
@@ -284,6 +284,7 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         .route("/api/quality/analyze", axum::routing::get(analyze_quality))
         .route("/api/quality/check", axum::routing::post(check_quality))
         .route("/api/quality/report", axum::routing::get(generate_report))
+        .route("/api/quality/code", axum::routing::get(code_quality))
         // 정적 파일 (SPA)
         .fallback(static_handler)
         .layer(cors);

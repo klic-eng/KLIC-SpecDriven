@@ -47,7 +47,7 @@ pub fn handle_scan(
 
     // 출력 디렉토리 설정
     let output_path = output_dir.map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(".gido/specs").join("legacy"));
+        .unwrap_or_else(|| crate::gido_paths::specs_dir().join("legacy"));
 
     println!("\n  {} 스캔 대상: {}", "📁".cyan(), scan_path);
     println!("  {} 스펙 이름: {}", "📜".cyan(), name);

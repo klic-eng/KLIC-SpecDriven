@@ -19,6 +19,7 @@ export interface QualityAnalysisResponse {
 
 export interface ViolationInfo {
   rule_id: string;
+  file: string;
   line: number;
   message: string;
   severity: string;
@@ -39,6 +40,9 @@ export const useQualityAnalysis = () => {
     queryKey: ['quality', 'analyze'],
     queryFn: async () => {
       const response = await fetch('/api/quality/analyze');
+      if (!response.ok) {
+        throw new Error(`Quality analysis failed: ${response.status}`);
+      }
       return response.json();
     },
   });
@@ -70,5 +74,34 @@ export const useQualityCheck = () => {
 // Legacy fetchQuality function for compatibility with useQuality hook
 export async function fetchQuality(): Promise<QualityAnalysisResponse> {
   const response = await fetch('/api/quality/analyze');
+  if (!response.ok) {
+    throw new Error(`Quality analysis failed: ${response.status}`);
+  }
   return response.json();
 }
+
+export interface CodeFileViolation {
+  path: string;
+  violation_count: number;
+  critical_count: number;
+  violations: ViolationInfo[];
+}
+
+export interface CodeQualityResponse {
+  files: CodeFileViolation[];
+  total_files: number;
+  total_violations: number;
+}
+
+export const useCodeQuality = () => {
+  return useQuery<CodeQualityResponse>({
+    queryKey: ['quality', 'code'],
+    queryFn: async () => {
+      const response = await fetch('/api/quality/code');
+      if (!response.ok) {
+        throw new Error('Failed to fetch code quality data');
+      }
+      return response.json();
+    },
+  });
+};

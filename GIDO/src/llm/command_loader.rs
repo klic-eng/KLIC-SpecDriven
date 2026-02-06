@@ -83,9 +83,7 @@ impl CommandLoader {
 
     /// 기본 경로로 CommandLoader 생성 (.gido/modules/main/gido/commands/)
     pub fn default_path() -> Self {
-        let base = std::env::current_dir()
-            .unwrap_or_else(|_| PathBuf::from("."));
-        Self::new(base.join(".gido/modules/main/gido/commands"))
+        Self::new(crate::gido_paths::modules_dir().join("main/gido/commands"))
     }
 
     /// 명령어 로드
