@@ -2,7 +2,7 @@
 //!
 //! TRUST 5가지 메트릭을 표시하는 카드 컴포넌트
 
-import { useQualityAnalysis } from '@/api/quality';
+import { useQualityAnalysis } from '../../api/quality';
 import { CheckCircle, AlertTriangle, XCircle } from 'lucide-react';
 import clsx from 'clsx';
 

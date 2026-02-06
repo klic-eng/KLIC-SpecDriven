@@ -294,6 +294,10 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         .route("/api/quality/trends", axum::routing::get(get_quality_trends))
         // Service Layer Status API
         .route("/api/service-status", axum::routing::get(get_service_status))
+        // HADA Review API
+        .route("/api/hada/reviews", axum::routing::get(list_reviews_handler).post(create_review_handler))
+        .route("/api/hada/reviews/{id}", axum::routing::get(get_review_handler).delete(delete_review_handler))
+        .route("/api/hada/agent", axum::routing::post(execute_agent_handler))
         // 정적 파일 (SPA)
         .fallback(static_handler)
         .layer(axum::extract::Extension(api_cache))

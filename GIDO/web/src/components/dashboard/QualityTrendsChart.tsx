@@ -2,7 +2,7 @@
 //!
 //! 품질 트렌드를 시각화하는 라인 차트 컴포넌트
 
-import { useQualityTrends } from '@/api/quality';
+import { useQualityTrends } from '../../api/quality';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import clsx from 'clsx';
 

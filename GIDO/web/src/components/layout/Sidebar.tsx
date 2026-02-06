@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, FileText, Scale, RefreshCw, GitBranch, Search, ShieldCheck, Sparkles, Network, GitMerge, LogOut, User, Wrench, MessageCircle, Link } from 'lucide-react';
+import { LayoutDashboard, FileText, Scale, RefreshCw, GitBranch, Search, ShieldCheck, Sparkles, Network, GitMerge, LogOut, User, Wrench, MessageCircle, Link, Brain } from 'lucide-react';
 import clsx from 'clsx';
 import { useAuth } from '../../contexts/AuthContext';
 import { parseJwt } from '../../utils/jwt';
@@ -8,6 +8,7 @@ const navItems = [
   { to: '/', icon: LayoutDashboard, label: '대시보드' },
   { to: '/specs', icon: FileText, label: '스펙 목록' },
   { to: '/quality', icon: Wrench, label: '품질 도구' },
+  { to: '/hada', icon: Brain, label: 'HADA Review' },
   { to: '/phases', icon: GitBranch, label: '개발 Phase' },
   { to: '/impact', icon: Network, label: '영향 분석' },
   { to: '/search', icon: Search, label: '검색' },

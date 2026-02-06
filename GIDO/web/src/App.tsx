@@ -22,6 +22,7 @@ import { DiagramCompare } from './pages/DiagramCompare';
 import { AutoFix } from './pages/AutoFix';
 import { GidoAssistant } from './pages/GidoAssistant';
 import { MappingPage } from './pages/MappingPage';
+import { HadaReview } from './pages/HadaReview';
 
 // 인증된 라우트를 위한 래퍼 컴포넌트
 function ProtectedLayout() {
@@ -61,6 +62,7 @@ function AppRoutes() {
         <Route path="/autofix" element={<AutoFix />} />
         <Route path="/assistant" element={<GidoAssistant />} />
         <Route path="/mapping" element={<MappingPage />} />
+        <Route path="/hada" element={<HadaReview />} />
       </Route>
     </Routes>
   );
