@@ -3,6 +3,7 @@ import { StatCard } from '../components/dashboard/StatCard';
 import { RecentSpecs } from '../components/dashboard/RecentSpecs';
 import { TierChart } from '../components/dashboard/TierChart';
 import { CategoryChart } from '../components/dashboard/CategoryChart';
+import { ServiceStatusCard } from '../components/dashboard/ServiceStatusCard';
 import { ThemeToggle } from '../components/common/ThemeToggle';
 import { FileText, CheckCircle, AlertTriangle, Activity, Database, Target, Shield, Sparkles } from 'lucide-react';
 import clsx from 'clsx';
@@ -115,6 +116,9 @@ export function Dashboard() {
         {/* 카테고리별 분포 */}
         <CategoryChart data={categories} />
       </div>
+
+      {/* Service Layer 상태 */}
+      <ServiceStatusCard />
 
       {/* 최근 스펙 */}
       <RecentSpecs specs={recent_specs} />

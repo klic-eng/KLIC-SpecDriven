@@ -43,6 +43,11 @@ fn find_gido_root() -> Option<PathBuf> {
 
 // === Public path accessors ===
 
+/// The project root directory containing `.gido/`
+pub fn project_root() -> PathBuf {
+    GIDO_ROOT.clone()
+}
+
 /// The `.gido/` directory absolute path
 pub fn gido_dir() -> PathBuf {
     GIDO_ROOT.join(".gido")

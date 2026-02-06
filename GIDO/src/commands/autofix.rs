@@ -242,15 +242,43 @@ fn run_iteration_cycle(
     // 이슈 표시
     print_issues_list(&scores, verbose);
 
-    // 반복 루프
+    // 반복 루프 - Adaptive stopping criteria
     let mut iteration = 0;
     let mut no_improvement_count = 0;
     let _total_issues = scores.ears_issues.len() + scores.rfc_issues.len();
+    let mut previous_rate = current_rate;
+    let convergence_threshold = 0.01; // 1% improvement threshold
+    let max_no_improvement = 3; // Stop if no improvement for 3 iterations
 
-    while current_rate < target_rate as f64 && iteration < max_iterations {
+    // Minimum iterations (ensure at least 2 attempts)
+    let min_iterations = 2u32;
+
+    while iteration < max_iterations {
+        // Check if target reached
+        if current_rate >= target_rate as f64 {
+            println!("\n    {} 목표 도달!", "🎉".green());
+            break;
+        }
+
+        // Check convergence (no significant improvement)
+        if iteration >= min_iterations {
+            let improvement = current_rate - previous_rate;
+            if improvement < convergence_threshold {
+                no_improvement_count += 1;
+                if no_improvement_count >= max_no_improvement {
+                    println!("\n    {} 수렴됨 (개선 없음 - {}번 반복)", "📊".blue(), max_no_improvement);
+                    break;
+                }
+            } else {
+                no_improvement_count = 0; // Reset on improvement
+            }
+        }
+
         iteration += 1;
+        previous_rate = current_rate;
         println!("\n{}", format!("    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━").dimmed());
-        println!("    {} 반복 {} / {}", "🔄".yellow(), iteration, max_iterations);
+        println!("    {} 반복 {} / {} (개선: {}%)", "🔄".yellow(), iteration, max_iterations,
+            format!("{:.1}", (current_rate - initial_rate) * 100.0));
         println!("{}", format!("    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━").dimmed());
 
         // 평가 결과 테이블

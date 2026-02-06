@@ -285,6 +285,9 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         .route("/api/quality/check", axum::routing::post(check_quality))
         .route("/api/quality/report", axum::routing::get(generate_report))
         .route("/api/quality/code", axum::routing::get(code_quality))
+        .route("/api/quality/trends", axum::routing::get(get_quality_trends))
+        // Service Layer Status API
+        .route("/api/service-status", axum::routing::get(get_service_status))
         // 정적 파일 (SPA)
         .fallback(static_handler)
         .layer(cors);
