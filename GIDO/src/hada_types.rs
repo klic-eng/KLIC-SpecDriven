@@ -1,0 +1,266 @@
+//! HADA 3단계 검토 워크플로우 데이터 구조 (수정본)
+
+use serde::{Deserialize, Serialize};
+use chrono::{DateTime, Utc};
+
+/// HADA 검토 결과
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HadaReview {
+    pub target: ReviewTarget,
+    pub phases: Vec<PhaseResult>,
+    pub final_selection: Option<Selection>,
+    pub guardrail: Option<GuardrailResult>,
+    pub timestamp: DateTime<Utc>,
+    pub retry_count: u32,
+    pub id: String,  // UUID (파일명 충돌 방지)
+}
+
+/// 검토 대상
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub enum ReviewTarget {
+    #[serde(rename = "spec")]
+    Spec(String),
+    #[serde(rename = "code")]
+    Code(Vec<String>),
+}
+
+/// 단계별 결과
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PhaseResult {
+    #[serde(rename = "phase")]
+    pub phase: u8,
+    #[serde(rename = "agents")]
+    pub agents: Vec<String>,
+    #[serde(rename = "options")]
+    pub options: Vec<ReviewOption>,
+}
+
+/// 검토 선택지
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ReviewOption {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "title")]
+    pub title: String,
+    #[serde(rename = "description")]
+    pub description: String,
+    #[serde(rename = "pros")]
+    pub pros: Vec<String>,
+    #[serde(rename = "cons")]
+    pub cons: Vec<String>,
+    #[serde(rename = "from_agent")]
+    pub from_agent: String,
+}
+
+/// 최종 선택
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Selection {
+    #[serde(rename = "option_id")]
+    pub option_id: String,
+    #[serde(rename = "reason")]
+    pub reason: String,
+    #[serde(rename = "confidence")]
+    pub confidence: f64,
+}
+
+/// Guardrail 판정 결과 (수정본)
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GuardrailResult {
+    #[serde(rename = "passed")]
+    pub passed: bool,
+    #[serde(rename = "score")]
+    pub score: f64,
+    #[serde(rename = "blockers")]
+    pub blockers: Vec<String>,  // Changed from Vec<Blocker> for JSON compatibility
+    #[serde(rename = "recommendations")]
+    pub recommendations: Vec<String>,
+    #[serde(rename = "principle_scores")]
+    pub principle_scores: Vec<(String, f64)>,
+}
+
+/// 구체적 위반 내용
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Blocker {
+    #[serde(rename = "principle")]
+    pub principle: String,
+    #[serde(rename = "violation")]
+    pub violation: String,
+    #[serde(rename = "severity")]
+    pub severity: Severity,
+}
+
+/// 심각도
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub enum Severity {
+    #[serde(rename = "critical")]
+    Critical,
+    #[serde(rename = "high")]
+    High,
+    #[serde(rename = "medium")]
+    Medium,
+}
+
+/// 원칙 정의
+#[derive(Debug, Clone)]
+pub struct Principle {
+    pub name: String,
+    pub description: String,
+    pub check_prompt: String,
+}
+
+/// 에이전트 Enum (타입 안전성)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum Agent {
+    Inverter,
+    Reducer,
+    Moonshoter,
+    Governor,
+    Paradox,
+}
+
+impl Agent {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Agent::Inverter => "gido:hada-inverter",
+            Agent::Reducer => "gido:hada-reducer",
+            Agent::Moonshoter => "gido:hada-moonshoter",
+            Agent::Governor => "gido:hada-governor",
+            Agent::Paradox => "gido:hada-paradox",
+        }
+    }
+
+    pub fn emoji(&self) -> &'static str {
+        match self {
+            Agent::Inverter => "🛡️",
+            Agent::Reducer => "🔬",
+            Agent::Moonshoter => "🚀",
+            Agent::Governor => "📜",
+            Agent::Paradox => "🧩",
+        }
+    }
+}
+
+/// 에이전트 요청 (LLM 연동용)
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AgentRequest {
+    pub agent: Agent,
+    pub task: String,
+    pub context: String,
+    pub input_options: Vec<ReviewOption>,  // Reducer/Paradox용
+}
+
+/// 에이전트 응답 (LLM 연동용)
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AgentResponse {
+    pub agent: Agent,
+    pub analysis: String,
+    pub options: Vec<ReviewOption>,
+}
+
+/// 원칙 준수 검사 결과
+#[derive(Debug, Clone)]
+pub struct PrincipleCheck {
+    pub principle: String,
+    pub score: f64,
+    pub violation: Option<String>,
+    pub severity: Severity,
+}
+
+/// 에이전트 실행 요약 (Phase 3용)
+#[derive(Debug, Clone)]
+pub struct PhaseSummary {
+    pub phase: u8,
+    pub options: Vec<ReviewOption>,
+    pub conflicts: Vec<String>,  // Conflict Map
+}
+
+/// 원칙별 준수 검사
+pub async fn check_principle_compliance(
+    selection: &ReviewOption,
+    principle: &Principle,
+    _context: &str,
+) -> Result<PrincipleCheck, String> {
+    use tokio::time::sleep;
+    use std::time::Duration;
+
+    // TODO: 추후 LLM으로 실제 검사
+    // 현재는 mock 구현
+    sleep(Duration::from_millis(300)).await;
+
+    let (score, violation, severity) = match principle.name.as_str() {
+        "사용자 가치 최우선" => {
+            if selection.from_agent.contains("moonshoter") {
+                (0.7, Some("혁신적 접근은 사용자 경험을 저해할 수 있음".to_string()), Severity::Medium)
+            } else if selection.from_agent.contains("inverter") {
+                (0.8, None, Severity::Medium)
+            } else {
+                (0.95, None, Severity::Medium)
+            }
+        }
+        "기술적 탁월성 추구" => {
+            if selection.title.contains("빠른") {
+                (0.6, Some("기술적 부채 초래 가능".to_string()), Severity::High)
+            } else {
+                (0.87, None, Severity::Medium)
+            }
+        }
+        "투명한 의사결정" => {
+            if selection.description.len() < 20 {
+                (0.75, Some("근거가 불충분함".to_string()), Severity::Medium)
+            } else {
+                (0.92, None, Severity::Medium)
+            }
+        }
+        _ => (0.8, None, Severity::Medium)
+    };
+
+    Ok(PrincipleCheck {
+        principle: principle.name.clone(),
+        score,
+        violation,
+        severity,
+    })
+}
+
+/// 개선 권장사항 생성
+pub fn generate_improvements(
+    blockers: &[Blocker],
+    scores: &[(String, f64)],
+) -> Vec<String> {
+    let mut recommendations = Vec::new();
+
+    for blocker in blockers {
+        match blocker.severity {
+            Severity::Critical => {
+                recommendations.push(format!(
+                    "[CRITICAL] {}: {} - 즉시 수정 필요",
+                    blocker.principle, blocker.violation
+                ));
+            }
+            Severity::High => {
+                recommendations.push(format!(
+                    "[HIGH] {}: {} - 수정 권장",
+                    blocker.principle, blocker.violation
+                ));
+            }
+            Severity::Medium => {
+                recommendations.push(format!(
+                    "[MEDIUM] {}: {} - 개선 권장",
+                    blocker.principle, blocker.violation
+                ));
+            }
+        }
+    }
+
+    // 점수가 낮은 원칙 개선 권장
+    for (principle, score) in scores {
+        if *score < 0.8 {
+            recommendations.push(format!(
+                "[점수] {} {:.2}점 → 0.8 이상 목표",
+                principle, score
+            ));
+        }
+    }
+
+    recommendations
+}
