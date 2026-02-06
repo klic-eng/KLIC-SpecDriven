@@ -255,17 +255,17 @@ fn run_feature_workflow(
     println!("{}", "워크플로우:".yellow().bold());
     if sequential {
         println!("  {} → {} → {} → {}",
-            "planning-pm".cyan(),
-            "gido:tdd-implementer".cyan(),
-            "gido:security-reviewer".cyan(),
-            "gido:code-reviewer".cyan()
+            "gido:spec-planner".cyan(),
+            "gido:spec-tdd".cyan(),
+            "gido:spec-security".cyan(),
+            "gido:spec-code".cyan()
         );
     } else {
         println!("  {} → [{} ║ {}] → {}",
-            "planning-pm".cyan(),
-            "gido:tdd-implementer".green(),
-            "gido:security-reviewer".green(),
-            "gido:code-reviewer".cyan()
+            "gido:spec-planner".cyan(),
+            "gido:spec-tdd".green(),
+            "gido:spec-security".green(),
+            "gido:spec-code".cyan()
         );
         println!("             {} 병렬 실행", "↑".green());
     }
@@ -279,10 +279,10 @@ fn run_feature_workflow(
     // 에이전트 안내
     if verbose {
         println!("{}", "에이전트 설명:".yellow().bold());
-        println!("  {} - 티어 기반 구현 계획 수립", "planning-pm".cyan());
-        println!("  {} - RED-GREEN-REFACTOR TDD 구현", "gido:tdd-implementer".cyan());
-        println!("  {} - OWASP + KLAW 보안 검토", "gido:security-reviewer".cyan());
-        println!("  {} - 스펙 준수 및 품질 검사", "gido:code-reviewer".cyan());
+        println!("  {} - 티어 기반 구현 계획 수립", "gido:spec-planner".cyan());
+        println!("  {} - RED-GREEN-REFACTOR TDD 구현", "gido:spec-tdd".cyan());
+        println!("  {} - OWASP + KLAW 보안 검토", "gido:spec-security".cyan());
+        println!("  {} - 스펙 준수 및 품질 검사", "gido:spec-code".cyan());
     }
 
     Ok(())
@@ -305,9 +305,9 @@ fn run_bugfix_workflow(
 
     println!("{}", "워크플로우:".yellow().bold());
     println!("  {} → {} → {}",
-        "gido:debug-agent".cyan(),
-        "gido:tdd-implementer".cyan(),
-        "gido:code-reviewer".cyan()
+        "gido:spec-debug".cyan(),
+        "gido:spec-tdd".cyan(),
+        "gido:spec-code".cyan()
     );
     println!();
 
@@ -317,9 +317,9 @@ fn run_bugfix_workflow(
 
     if verbose {
         println!("{}", "에이전트 설명:".yellow().bold());
-        println!("  {} - 체계적 버그 분석 및 근본 원인 탐색", "gido:debug-agent".cyan());
-        println!("  {} - 테스트 추가 및 버그 수정", "gido:tdd-implementer".cyan());
-        println!("  {} - 수정 코드 리뷰", "gido:code-reviewer".cyan());
+        println!("  {} - 체계적 버그 분석 및 근본 원인 탐색", "gido:spec-debug".cyan());
+        println!("  {} - 테스트 추가 및 버그 수정", "gido:spec-tdd".cyan());
+        println!("  {} - 수정 코드 리뷰", "gido:spec-code".cyan());
     }
 
     Ok(())
@@ -348,16 +348,16 @@ fn run_refactor_workflow(
     println!("{}", "워크플로우:".yellow().bold());
     if sequential {
         println!("  {} → {} → {} → {}",
-            "planning-pm".cyan(),
-            "gido:tdd-implementer".cyan(),
-            "gido:code-reviewer".cyan(),
+            "gido:spec-planner".cyan(),
+            "gido:spec-tdd".cyan(),
+            "gido:spec-code".cyan(),
             "verify".cyan()
         );
     } else {
         println!("  {} → [{} ║ {}] → {}",
-            "planning-pm".cyan(),
-            "gido:tdd-implementer".green(),
-            "gido:code-reviewer".green(),
+            "gido:spec-planner".cyan(),
+            "gido:spec-tdd".green(),
+            "gido:spec-code".green(),
             "verify".cyan()
         );
     }
@@ -386,8 +386,8 @@ fn run_security_workflow(
 
     println!("{}", "워크플로우:".yellow().bold());
     println!("  {} → {} → {}",
-        "gido:security-reviewer".red(),
-        "gido:code-reviewer".cyan(),
+        "gido:spec-security".red(),
+        "gido:spec-code".cyan(),
         "verify".cyan()
     );
     println!();
@@ -450,10 +450,10 @@ fn list_workflows(verbose: bool) -> Result<(), Box<dyn std::error::Error>> {
     println!();
 
     let workflows = vec![
-        ("feature", "기능 구현", "planning-pm → [gido:tdd ║ gido:security] → gido:review"),
-        ("bugfix", "버그 수정", "gido:debug → gido:tdd → gido:review"),
-        ("refactor", "리팩토링", "planning-pm → [gido:tdd ║ gido:review] → verify"),
-        ("security", "보안 검토", "gido:security → gido:review → verify"),
+        ("feature", "기능 구현", "gido:spec-planner → [gido:spec-tdd ║ gido:spec-security] → gido:spec-code"),
+        ("bugfix", "버그 수정", "gido:spec-debug → gido:spec-tdd → gido:spec-code"),
+        ("refactor", "리팩토링", "gido:spec-planner → [gido:spec-tdd ║ gido:spec-code] → verify"),
+        ("security", "보안 검토", "gido:spec-security → gido:spec-code → verify"),
         ("custom", "사용자 정의", "--agents로 지정"),
     ];
 
@@ -486,27 +486,27 @@ fn list_agents(json: bool) -> Result<(), Box<dyn std::error::Error>> {
     // 기존 에이전트 (스펙 작성용)
     let spec_agents = vec![
         Agent {
-            name: "planning-pm".to_string(),
+            name: "gido:spec-planner".to_string(),
             description: "티어 기반 구현 계획 수립".to_string(),
             tools: vec!["Read", "Glob", "Grep"].iter().map(|s| s.to_string()).collect(),
         },
         Agent {
-            name: "gido:tdd-implementer".to_string(),
+            name: "gido:spec-tdd".to_string(),
             description: "RED-GREEN-REFACTOR TDD 구현".to_string(),
             tools: vec!["Read", "Write", "Edit", "Bash", "Glob", "Grep"].iter().map(|s| s.to_string()).collect(),
         },
         Agent {
-            name: "gido:security-reviewer".to_string(),
+            name: "gido:spec-security".to_string(),
             description: "OWASP Top 10 및 KLAW 준수 검사".to_string(),
             tools: vec!["Read", "Grep", "Glob", "Bash"].iter().map(|s| s.to_string()).collect(),
         },
         Agent {
-            name: "gido:code-reviewer".to_string(),
+            name: "gido:spec-code".to_string(),
             description: "스펙 준수 및 품질 검사".to_string(),
             tools: vec!["Read", "Grep", "Glob"].iter().map(|s| s.to_string()).collect(),
         },
         Agent {
-            name: "gido:debug-agent".to_string(),
+            name: "gido:spec-debug".to_string(),
             description: "체계적 버그 분석 및 근본 원인 탐색".to_string(),
             tools: vec!["Read", "Grep", "Glob", "Bash"].iter().map(|s| s.to_string()).collect(),
         },
@@ -516,7 +516,7 @@ fn list_agents(json: bool) -> Result<(), Box<dyn std::error::Error>> {
             tools: vec!["Read", "Write", "Edit", "Glob", "Grep"].iter().map(|s| s.to_string()).collect(),
         },
         Agent {
-            name: "gido:flow-orchestrator".to_string(),
+            name: "gido:spec-orchestrator".to_string(),
             description: "병렬/순차 에이전트 워크플로우 조율".to_string(),
             tools: vec!["Read", "Glob", "Grep", "Task"].iter().map(|s| s.to_string()).collect(),
         },
@@ -525,27 +525,27 @@ fn list_agents(json: bool) -> Result<(), Box<dyn std::error::Error>> {
     // 새 에이전트 (프로젝트 운영용)
     let project_agents = vec![
         Agent {
-            name: "gido:technical".to_string(),
+            name: "gido:project-technical".to_string(),
             description: "SRE Logic - 가용성 및 원인 규명 (증상→재현→기대→시도→긴급도)".to_string(),
             tools: vec!["Read", "Grep", "Glob", "Bash"].iter().map(|s| s.to_string()).collect(),
         },
         Agent {
-            name: "gido:rebuild".to_string(),
+            name: "gido:project-rebuild".to_string(),
             description: "Legacy Expert - 부채 정산 및 전환 (현행→이유→유지→제거→데이터→호환)".to_string(),
             tools: vec!["Read", "Write", "Edit", "Grep", "Bash"].iter().map(|s| s.to_string()).collect(),
         },
         Agent {
-            name: "gido:ideation".to_string(),
+            name: "gido:project-ideation".to_string(),
             description: "Creative Consultant - 확장 및 발산 (목표→제약→방향→영감→평가기준)".to_string(),
             tools: vec!["Read", "Grep", "Glob", "Task"].iter().map(|s| s.to_string()).collect(),
         },
         Agent {
-            name: "gido:planning-pm".to_string(),
+            name: "gido:project-planning-pm".to_string(),
             description: "Senior PM - 비즈니스 가치 및 설계 ([Gate 1-4] 목적→목표→조사→전략)".to_string(),
             tools: vec!["Read", "Glob", "Grep"].iter().map(|s| s.to_string()).collect(),
         },
         Agent {
-            name: "gido:implementation".to_string(),
+            name: "gido:project-implementation".to_string(),
             description: "Full-Stack Dev - 구현 및 검증 (기능→시나리오→UI/UX→연동→검증)".to_string(),
             tools: vec!["Read", "Write", "Edit", "Bash", "Glob", "Grep"].iter().map(|s| s.to_string()).collect(),
         },
