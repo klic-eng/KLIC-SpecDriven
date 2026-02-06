@@ -12,6 +12,10 @@
 use clap::Subcommand;
 use colored::Colorize;
 
+// HADA 3단계 검토를 위한 임포트
+use gido::hada_types::{PhaseResult, Agent, AgentRequest};
+use gido::hada_agents::execute_agent;
+
 /// Hada 액션
 #[derive(Subcommand, Clone)]
 pub enum HadaAction {
@@ -395,3 +399,108 @@ fn list_agents(verbose: bool) -> Result<(), String> {
 
     Ok(())
 }
+
+// ============================================================================
+// HADA 3단계 검토 워크플로우 (병렬 실행)
+// ============================================================================
+
+/// 1단계 실행: Inverter → Reducer (순차)
+pub async fn execute_phase1(task: &str) -> Result<PhaseResult, String> {
+    println!("{}", "═══ Phase 1: Inverter → Reducer ═══".red());
+
+    // Inverter: 리스크 식별
+    let inverter_req = AgentRequest {
+        agent: Agent::Inverter,
+        task: task.to_string(),
+        context: "리스크 분석".to_string(),
+        input_options: vec![],
+    };
+
+    let inverter_resp = execute_agent(&inverter_req).await?;
+    println!("  🛡️ {} {}", inverter_resp.agent.emoji(), inverter_resp.agent.name());
+    println!("  분석: {}", inverter_resp.analysis.cyan());
+
+    // Reducer: 해결책 생성 (Inverter 결과 활용)
+    let risks = inverter_resp.analysis.clone(); // 간단히 분석 결과
+    let reducer_req = AgentRequest {
+        agent: Agent::Reducer,
+        task: task.to_string(),
+        context: format!("리스크: {}", risks),
+        input_options: vec![],
+    };
+
+    let reducer_resp = execute_agent(&reducer_req).await?;
+    println!("  🔬 {} {}", reducer_resp.agent.emoji(), reducer_resp.agent.name());
+    println!("  대안: {}", reducer_resp.analysis.cyan());
+
+    // 선택지 표시
+    println!();
+    println!("{}", "📊 선택지 1개:".yellow());
+    for opt in &reducer_resp.options {
+        println!("  [{}] {} - {}", 1, opt.title.cyan(), opt.description);
+        println!("      ✓ {}", opt.pros.join(", "));
+        println!("      ✗ {}", opt.cons.join(", "));
+        println!();
+    }
+
+    Ok(PhaseResult {
+        phase: 1,
+        agents: vec![Agent::Inverter.name().to_string(), Agent::Reducer.name().to_string()],
+        options: reducer_resp.options,
+    })
+}
+
+/// 2단계 실행: Moonshoter ‖ Governor (병렬)
+pub async fn execute_phase2(task: &str) -> Result<PhaseResult, String> {
+    println!("{}", "═══ Phase 2: Moonshoter ║ Governor ═══".green());
+
+    // 병렬 실행
+    let (moonshoter_result, governor_result) = tokio::join!(
+        async {
+            let req = AgentRequest {
+                agent: Agent::Moonshoter,
+                task: task.to_string(),
+                context: "10X 달성 방안".to_string(),
+                input_options: vec![],
+            };
+            execute_agent(&req).await
+        },
+        async {
+            let req = AgentRequest {
+                agent: Agent::Governor,
+                task: task.to_string(),
+                context: "원칙 준수 점진적 대안".to_string(),
+                input_options: vec![],
+            };
+            execute_agent(&req).await
+        }
+    );
+
+    let moonshoter_resp = moonshoter_result?;
+    let governor_resp = governor_result?;
+
+    println!("  🚀 {} {}", moonshoter_resp.agent.emoji(), moonshoter_resp.agent.name());
+    println!("  ║");
+    println!("  📜 {} {}", governor_resp.agent.emoji(), governor_resp.agent.name());
+
+    // 선택지 병합
+    let mut options = moonshoter_resp.options;
+    options.extend(governor_resp.options);
+
+    // 선택지 표시
+    println!();
+    println!("{}", "📊 선택지 2개:".yellow());
+    for (i, opt) in options.iter().enumerate() {
+        println!("  [{}] {} - {}", i + 2, opt.title.cyan(), opt.description);
+        println!("      ✓ {}", opt.pros.join(", "));
+        println!("      ✗ {}", opt.cons.join(", "));
+        println!();
+    }
+
+    Ok(PhaseResult {
+        phase: 2,
+        agents: vec![Agent::Moonshoter.name().to_string(), Agent::Governor.name().to_string()],
+        options,
+    })
+}
+
