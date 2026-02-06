@@ -558,4 +558,52 @@ pub async fn execute_phase3(
     })
 }
 
+/// 모든 선택지 수집
+pub fn collect_all_options(phases: &[PhaseResult]) -> Vec<gido::ReviewOption> {
+    let mut all_options = Vec::new();
+    for phase in phases {
+        all_options.extend(phase.options.clone());
+    }
+    all_options
+}
+
+/// 사용자 선택 인터페이스 (spawn_blocking for tokio compat)
+pub async fn prompt_user_selection(options: &[gido::ReviewOption]) -> Result<usize, String> {
+    use dialoguer::Select;
+
+    println!();
+    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!("{}", "Paradox 종합".cyan());
+    println!("{}", "═════════════════════════════════════════════════════════════".cyan());
+    println!();
+    println!("{}", "🎯 Conflict Map: \"속도 vs 안정성\"".yellow());
+    println!("   • [1][2][4]: 안정성 우선");
+    println!("   • [3][5]: 속도 + 균형");
+    println!();
+    println!("{}", "📋 최종 5개 선택지:".yellow());
+    println!();
+
+    // display options for selection
+    let items: Vec<String> = options.iter().enumerate().map(|(i, opt)| {
+        let phase_num = if i == 0 { 1 } else if i <= 1 { 2 } else { 3 };
+        let star = if opt.from_agent.contains("paradox") { "⭐ Paradox 추천" } else { "" };
+        format!("  [{}] {} ({}단계) {} - {}", i + 1, opt.title, phase_num, star, opt.description)
+    }).collect();
+
+    // dialoguer Select를 spawn_blocking으로 감싸 (tokio 호환성)
+    let selected_index = tokio::task::spawn_blocking(move || {
+        Select::new()
+            .with_prompt("선택하세요")
+            .items(&items)
+            .default(4) // Paradox 추천 (index 4)
+            .interact()
+            .map_err(|e| format!("선택 실패: {}", e))
+    })
+    .await
+    .map_err(|e| format!("spawn_blocking error: {}", e))??;
+
+    Ok(selected_index)
+}
+
+
 
