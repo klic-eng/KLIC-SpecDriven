@@ -367,6 +367,7 @@ fn list_agents(verbose: bool) -> Result<(), String> {
         ("gido:hada-reducer", "The Reducer", "제1원리", "물리학자이자 논리학자", "🔬"),
         ("gido:hada-moonshoter", "The Moonshoter", "10X 사고", "대담한 혁신가이자 비전가", "🚀"),
         ("gido:hada-governor", "The Governor", "원칙 관리", "현명한 기록관이자 시스템 설계자", "📜"),
+        ("gido:hada-paradox", "The Paradox Orchestrator", "패러독스 조율", "Conflict Map + Tri-Strategy + Guardrail", "🧩"),
     ];
 
     println!("{:<25} {:<15} {:<10} {}", "에이전트", "페르소나", "역할", "아이콘");
@@ -380,6 +381,7 @@ fn list_agents(verbose: bool) -> Result<(), String> {
         println!();
         println!("{}", "워크플로우:".yellow().bold());
         println!("  gido project hada think \"과제\"");
+        println!("    → Inverter → Reducer → Moonshoter → Governor → Paradox");
         println!();
         println!("{}", "단일 에이전트 실행:".yellow().bold());
         println!("  gido project hada inverter \"과제\"");
@@ -388,7 +390,7 @@ fn list_agents(verbose: bool) -> Result<(), String> {
         println!("  gido project hada governor \"과제\"");
         println!();
         println!("{}", "Paradox 조율자:".magenta().bold());
-        println!("  🧩 The Paradox Orchestrator: Conflict Map + Tri-Strategy + Guardrail");
+        println!("  🧩 gido:hada-paradox: Conflict Map + Tri-Strategy + Guardrail");
     }
 
     Ok(())
