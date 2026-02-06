@@ -108,7 +108,7 @@ pub fn handle_analyze(action: AnalyzeAction) -> Result<(), String> {
                 color,
             })
         }
-        AnalyzeAction::Mapping { spec, verbose } => {
+        AnalyzeAction::Mapping { spec, verbose: _ } => {
             // Use Show if spec provided, otherwise List
             if let Some(spec_id) = spec {
                 super::mapping::handle_mapping(super::mapping::MappingAction::Show {

@@ -27,22 +27,17 @@ pub enum ToolsAction {
 pub fn handle_tools(action: ToolsAction) -> Result<(), String> {
     match action {
         ToolsAction::List { verbose } => {
-            println!("  {} 도구 목록", "🔧");
-            if verbose {
-                println!("  상세 모드: {}", verbose);
-            }
-            println!("  {} 이 기능은 기존 'gido tool list' 명령어를 사용해주세요.", "ℹ");
-            Ok(())
+            // Delegate to legacy tool handler
+            super::tool::handle_tool(super::tool::ToolAction::List { verbose })
         }
         ToolsAction::Install { name } => {
-            println!("  {} 도구 설치: {}", "📦", name);
-            println!("  {} 이 기능은 기존 'gido tool install' 명령어를 사용해주세요.", "ℹ");
-            Ok(())
+            // Delegate to legacy tool handler
+            super::tool::handle_tool(super::tool::ToolAction::Install { name })
         }
         ToolsAction::Uninstall { name } => {
-            println!("  {} 도구 제거: {}", "🗑️", name);
-            println!("  {} 이 기능은 기존 'gido tool uninstall' 명령어를 사용해주세요.", "ℹ");
-            Ok(())
+            // Note: ToolAction uses "Remove", ToolsAction uses "Uninstall"
+            // Map to Remove action
+            super::tool::handle_tool(super::tool::ToolAction::Remove { name })
         }
     }
 }

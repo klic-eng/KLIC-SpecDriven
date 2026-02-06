@@ -72,7 +72,7 @@ pub enum UtilAction {
 /// Util 명령어 핸들러
 pub fn handle_util(action: UtilAction) -> Result<(), String> {
     match action {
-        UtilAction::Search { keyword, spec, in_requirements, in_design, in_tasks, output } => {
+        UtilAction::Search { keyword, spec, in_requirements: _, in_design: _, in_tasks: _, output: _ } => {
             // Map to Query action - basic keyword search
             super::search::handle_search(super::search::SearchAction::Query {
                 keyword,
@@ -82,7 +82,7 @@ pub fn handle_util(action: UtilAction) -> Result<(), String> {
                 context: 2,
             })
         }
-        UtilAction::List { target, verbose } => {
+        UtilAction::List { target: _, verbose } => {
             // Map to All action
             super::list::handle_list(super::list::ListAction::All {
                 verbose,

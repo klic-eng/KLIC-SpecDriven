@@ -82,7 +82,7 @@ pub fn handle_check(action: CheckAction) -> Result<(), String> {
         CheckAction::Spec { name, strict } => {
             super::spec::validate::handle_validate(name.as_deref(), strict)
         }
-        CheckAction::All { verbose } => {
+        CheckAction::All { verbose: _ } => {
             println!("  전체 검사 실행");
             println!("  이 기능은 추후 구현 예정입니다.");
             Ok(())

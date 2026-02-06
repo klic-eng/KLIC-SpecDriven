@@ -8,7 +8,6 @@ pub mod embedded;
 pub mod deps;
 
 pub use workflow::*;
-pub use tools::*;
 pub use submodule::*;
 pub use platforms::*;
 pub use embedded::*;
