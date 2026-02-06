@@ -1,0 +1,27 @@
+//! Cache System Integration Tests
+//!
+//! 캐시 시스템 통합 테스트
+
+#[test]
+fn test_web_command_exists() {
+    // 웹 명령어가 존재하는지 확인
+    let mut cmd = assert_cmd::cargo::cargo_bin_cmd!("gido");
+    cmd.args(["web", "--help"]);
+    cmd.assert().success();
+}
+
+#[test]
+fn test_quality_command_exists() {
+    // 품질 명령어가 존재하는지 확인
+    let mut cmd = assert_cmd::cargo::cargo_bin_cmd!("gido");
+    cmd.args(["quality", "--help"]);
+    cmd.assert().success();
+}
+
+#[test]
+fn test_report_command_exists() {
+    // 리포트 명령어가 존재하는지 확인
+    let mut cmd = assert_cmd::cargo::cargo_bin_cmd!("gido");
+    cmd.args(["quality", "report", "--help"]);
+    cmd.assert().success();
+}

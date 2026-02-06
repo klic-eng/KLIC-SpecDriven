@@ -5,13 +5,17 @@
 use axum::{
     http::StatusCode,
     response::Json,
+    extract::Extension,
 };
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use gido::code_quality::{TRUSTScore, MetricValue, RuleChecker};
+use super::quality_trends::{save_quality_snapshot, QualityScores};
+use super::super::cache::ApiCache;
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 pub struct QualityAnalysisResponse {
     pub trust_score: f64,
     pub grade: String,
@@ -20,7 +24,7 @@ pub struct QualityAnalysisResponse {
     pub violation_count: usize,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 pub struct MetricScores {
     pub test: f64,
     pub refactor: f64,
@@ -74,7 +78,17 @@ pub struct QualityReportResponse {
     pub generated_at: String,
 }
 
-pub async fn analyze_quality() -> Result<Json<QualityAnalysisResponse>, StatusCode> {
+pub async fn analyze_quality(
+    Extension(cache): Extension<Arc<ApiCache>>,
+) -> Result<Json<QualityAnalysisResponse>, StatusCode> {
+    // Try cache first
+    let cache_key = "quality_analyze_global";
+    if let Some(cached) = cache.quality_analysis.get(cache_key).await {
+        if let Ok(data) = serde_json::from_str::<QualityAnalysisResponse>(&cached) {
+            return Ok(Json(data));
+        }
+    }
+
     let _project_root = std::env::current_dir().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let checker = RuleChecker::new();
 
@@ -129,7 +143,19 @@ pub async fn analyze_quality() -> Result<Json<QualityAnalysisResponse>, StatusCo
     let overall = trust.calculate_overall();
     let grade = trust.get_grade();
 
-    Ok(Json(QualityAnalysisResponse {
+    // Auto-save quality snapshot for trends tracking
+    // Use "global" as spec_id for project-wide analysis
+    let scores = QualityScores {
+        trust_score: overall,
+        t_map: 0.0,  // Not calculated in project-wide analysis
+        r_syntax: 0.0,
+        u_std: 0.0,
+        s_sec: security_score.to_percentage(),
+        t_cov: test_score.to_percentage(),
+    };
+    let _ = save_quality_snapshot("global", &scores);  // Non-blocking: save fails silently
+
+    let response = QualityAnalysisResponse {
         trust_score: overall,
         grade: grade.as_str().to_string(),
         metrics: MetricScores {
@@ -141,7 +167,14 @@ pub async fn analyze_quality() -> Result<Json<QualityAnalysisResponse>, StatusCo
         },
         file_count,
         violation_count: secret_count + complexity_count,
-    }))
+    };
+
+    // Cache the result
+    if let Ok(json_str) = serde_json::to_string(&response) {
+        cache.quality_analysis.set(cache_key.to_string(), json_str, None).await;
+    }
+
+    Ok(Json(response))
 }
 
 pub async fn check_quality(Json(payload): Json<QualityCheckRequest>) -> Result<Json<QualityCheckResponse>, StatusCode> {

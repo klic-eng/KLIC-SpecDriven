@@ -2,9 +2,13 @@
 //!
 //! Service Layer 건강 상태 확인 API
 
-use axum::{response::Json, http::StatusCode};
+use axum::{response::Json, http::StatusCode, extract::Extension};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::sync::Arc;
+use std::time::Instant;
+
+use super::super::cache::ApiCache;
 
 /// 서비스 상태
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -24,9 +28,32 @@ pub struct ServiceStatusResponse {
     pub version: String,
 }
 
-/// Service Status 핸들러
-pub async fn get_service_status() -> Result<Json<ServiceStatusResponse>, StatusCode> {
-    use std::time::Instant;
+/// Service Status 핸들러 with caching
+pub async fn get_service_status(
+    Extension(cache): Extension<Arc<ApiCache>>,
+) -> Result<Json<ServiceStatusResponse>, StatusCode> {
+    // Try cache first
+    let cache_key = "service_status";
+    if let Some(cached) = cache.service_status.get(cache_key).await {
+        if let Ok(response) = serde_json::from_str::<ServiceStatusResponse>(&cached) {
+            return Ok(Json(response));
+        }
+        // If cache is corrupted, fall through to generate fresh data
+    }
+
+    // Generate fresh data
+    let response = generate_service_status().await;
+
+    // Cache the response as JSON string
+    if let Ok(json_str) = serde_json::to_string(&response) {
+        cache.service_status.set(cache_key.to_string(), json_str, None).await;
+    }
+
+    Ok(Json(response))
+}
+
+/// Generate service status data
+async fn generate_service_status() -> ServiceStatusResponse {
 
     let mut services = HashMap::new();
     let mut total_latency = 0.0;
@@ -88,13 +115,13 @@ pub async fn get_service_status() -> Result<Json<ServiceStatusResponse>, StatusC
         .map(|s| s.operations.len())
         .sum();
 
-    Ok(Json(ServiceStatusResponse {
+    ServiceStatusResponse {
         services,
         total_operations,
         healthy_services: healthy_count,
         average_latency_ms: total_latency / 4.0,
         version: env!("CARGO_PKG_VERSION").to_string(),
-    }))
+    }
 }
 
 fn check_spec_service() -> bool {

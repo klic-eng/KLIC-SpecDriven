@@ -13,7 +13,7 @@ use crate::commands::gap::analyze_spec;
 use crate::llm::LlmClient;
 
 /// Evaluator 유형
-#[derive(Clone, Debug, ValueEnum)]
+#[derive(Clone, Debug, PartialEq, ValueEnum)]
 pub enum EvaluatorType {
     /// EARS 형식 검증 (WHEN/IF/THE SYSTEM SHALL)
     Ears,
@@ -59,6 +59,10 @@ pub enum AutoFixAction {
         /// 평가기 선택 (gap, quality, all)
         #[arg(long, value_enum, default_value = "gap")]
         evaluator: EvaluatorType,
+
+        /// 평가기 가중치 (예: --evaluator-weights ears:0.3,rfc:0.3,gap:0.4)
+        #[arg(long, value_delimiter = ',', value_name = "EVALUATOR_WEIGHTS")]
+        evaluator_weights: Option<Vec<String>>,
 
         /// 드라이런 (수정 없이 분석만)
         #[arg(long)]
@@ -114,10 +118,11 @@ pub fn handle_autofix(action: AutoFixAction) -> Result<(), String> {
     match action {
         AutoFixAction::Fix {
             name, until, threshold, max_iterations,
-            evaluator, dry_run, verbose, output
+            evaluator, evaluator_weights, dry_run, verbose, output
         } => {
             let target = until.or(threshold).unwrap_or(90);
-            handle_iterative_fix(name, target, max_iterations, evaluator, dry_run, verbose, output)
+            let weights = parse_evaluator_weights(evaluator_weights)?;
+            handle_iterative_fix(name, target, max_iterations, evaluator, weights, dry_run, verbose, output)
         }
         AutoFixAction::Status { name } => handle_status(name),
         AutoFixAction::Report { name } => handle_report(name),
@@ -129,12 +134,72 @@ fn get_specs_dir() -> PathBuf {
     crate::gido_paths::specs_dir()
 }
 
+/// 기본 가중치와 비교
+fn weights_eq_default(weights: &EvaluatorWeights) -> bool {
+    let default = EvaluatorWeights::default();
+    (weights.ears - default.ears).abs() < 0.01
+        && (weights.rfc - default.rfc).abs() < 0.01
+        && (weights.gap - default.gap).abs() < 0.01
+}
+
+/// 반복 자동 수정 (Evaluator-Optimizer 패턴)
+/// Evaluator 가중치
+#[derive(Debug, Clone)]
+pub struct EvaluatorWeights {
+    pub ears: f64,
+    pub rfc: f64,
+    pub gap: f64,
+}
+
+impl Default for EvaluatorWeights {
+    fn default() -> Self {
+        Self {
+            ears: 0.33,
+            rfc: 0.33,
+            gap: 0.34,
+        }
+    }
+}
+
+/// 가중치 파싱
+fn parse_evaluator_weights(weights_opt: Option<Vec<String>>) -> Result<EvaluatorWeights, String> {
+    let weights = match weights_opt {
+        Some(w) if !w.is_empty() => {
+            let mut result = EvaluatorWeights::default();
+            for item in w {
+                let parts: Vec<&str> = item.split(':').collect();
+                if parts.len() != 2 {
+                    return Err(format!("Invalid weight format: {}. Expected 'evaluator:weight'", item));
+                }
+                let value: f64 = parts[1].parse()
+                    .map_err(|_| format!("Invalid weight value: {}", parts[1]))?;
+
+                match parts[0].to_lowercase().as_str() {
+                    "ears" => result.ears = value,
+                    "rfc" => result.rfc = value,
+                    "gap" => result.gap = value,
+                    _ => return Err(format!("Unknown evaluator: {}", parts[0])),
+                }
+            }
+            // Validate sum is approximately 1.0
+            let sum = result.ears + result.rfc + result.gap;
+            if (sum - 1.0).abs() > 0.1 {
+                return Err(format!("Weights must sum to 1.0, got: {}", sum));
+            }
+            result
+        }
+        _ => EvaluatorWeights::default(),
+    };
+    Ok(weights)
+}
+
 /// 반복 자동 수정 (Evaluator-Optimizer 패턴)
 fn handle_iterative_fix(
     name: Option<String>,
     target_rate: u32,
     max_iterations: u32,
     evaluator: EvaluatorType,
+    weights: EvaluatorWeights,
     dry_run: bool,
     verbose: bool,
     output: Option<String>,
@@ -187,6 +252,7 @@ fn handle_iterative_fix(
             target_rate,
             max_iterations,
             &evaluator,
+            &weights,
             dry_run,
             verbose,
         )?;
@@ -213,16 +279,30 @@ fn run_iteration_cycle(
     target_rate: u32,
     max_iterations: u32,
     evaluator: &EvaluatorType,
+    weights: &EvaluatorWeights,
     dry_run: bool,
     verbose: bool,
 ) -> Result<IterationSummary, String> {
     // 초기 평가
     let scores = evaluate_spec(spec_dir, evaluator);
 
-    // 주요 점수 계산 (평가기에 따라)
-    let initial_rate = calculate_overall_score(&scores, evaluator);
+    // 주요 점수 계산 (평가기에 따라, 가중치 적용)
+    let initial_rate = if *evaluator == EvaluatorType::All && !weights_eq_default(weights) {
+        calculate_weighted_score(&scores, weights)
+    } else {
+        calculate_overall_score(&scores, evaluator)
+    };
     let mut current_rate = initial_rate;
     let mut iterations: Vec<IterationResult> = Vec::new();
+
+    // 가중치 정보 출력
+    if *evaluator == EvaluatorType::All && !weights_eq_default(weights) {
+        println!("    평가기 가중치: EARS={}%, RFC={}%, Gap={}%",
+            format!("{:.0}", weights.ears * 100.0),
+            format!("{:.0}", weights.rfc * 100.0),
+            format!("{:.0}", weights.gap * 100.0)
+        );
+    }
 
     println!("    초기 점수: {}%", colorize_match_rate(current_rate));
 
@@ -795,6 +875,23 @@ fn calculate_overall_score(scores: &EvaluationScores, evaluator: &EvaluatorType)
     } else {
         100.0
     }
+}
+
+/// 가중치 적용 전체 점수 계산
+fn calculate_weighted_score(scores: &EvaluationScores, weights: &EvaluatorWeights) -> f64 {
+    let mut weighted_sum = 0.0;
+
+    if let Some(s) = scores.ears_score {
+        weighted_sum += s * weights.ears;
+    }
+    if let Some(s) = scores.rfc_score {
+        weighted_sum += s * weights.rfc;
+    }
+    if let Some(s) = scores.gap_score {
+        weighted_sum += s * weights.gap;
+    }
+
+    weighted_sum
 }
 
 /// 진행 상황 테이블 출력

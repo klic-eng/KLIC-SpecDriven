@@ -2,12 +2,13 @@
 //!
 //! JSON 파일 기반 품질 추적 API
 
-use axum::{response::Json, extract::Query, http::StatusCode};
+use axum::{response::Json, extract::{Query, Extension}, http::StatusCode};
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
 use std::fs;
-use std::io::Write;
+use std::sync::Arc;
 use chrono::{Utc, Duration};
+
+use super::super::cache::ApiCache;
 
 const TRENDS_DIR: &str = ".gido/data/trends";
 
@@ -30,7 +31,7 @@ pub struct QualitySnapshot {
     pub t_cov: f64,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct TrendSummary {
     pub spec_id: String,
     pub period_days: u64,
@@ -41,8 +42,22 @@ pub struct TrendSummary {
     pub trend: String,  // "improving", "declining", "stable"
 }
 
-/// Quality Trends 핸들러
-pub async fn get_quality_trends(Query(query): Query<TrendsQuery>) -> Result<Json<Vec<TrendSummary>>, StatusCode> {
+/// Quality Trends 핸들러 with caching
+pub async fn get_quality_trends(
+    Query(query): Query<TrendsQuery>,
+    Extension(cache): Extension<Arc<ApiCache>>,
+) -> Result<Json<Vec<TrendSummary>>, StatusCode> {
+    // Generate cache key from query parameters
+    let cache_key = format!("trends:{}:{}", query.spec.as_deref().unwrap_or("all"), query.days.unwrap_or(30));
+
+    // Try cache first
+    if let Some(cached) = cache.quality_trends.get(&cache_key).await {
+        if let Ok(data) = serde_json::from_str::<Vec<TrendSummary>>(&cached) {
+            return Ok(Json(data));
+        }
+    }
+
+    // Generate fresh data
     let trends_dir = crate::gido_paths::project_root().join(TRENDS_DIR);
 
     if !trends_dir.exists() {
@@ -126,6 +141,12 @@ pub async fn get_quality_trends(Query(query): Query<TrendsQuery>) -> Result<Json
     }
 
     summaries.sort_by(|a, b| b.spec_id.cmp(&a.spec_id));
+
+    // Cache the result
+    if let Ok(json_str) = serde_json::to_string(&summaries) {
+        cache.quality_trends.set(cache_key, json_str, None).await;
+    }
+
     Ok(Json(summaries))
 }
 

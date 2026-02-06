@@ -105,3 +105,72 @@ export const useCodeQuality = () => {
     },
   });
 };
+
+// Service Status API
+export interface ServiceStatus {
+  status: 'healthy' | 'degraded' | 'down';
+  operations: string[];
+  latency_ms: number;
+}
+
+export interface ServiceStatusResponse {
+  services: Record<string, ServiceStatus>;
+  total_operations: number;
+  healthy_services: number;
+  average_latency_ms: number;
+  version: string;
+}
+
+export const useServiceStatus = (refetchInterval: number = 30000) => {
+  return useQuery<ServiceStatusResponse>({
+    queryKey: ['service-status'],
+    queryFn: async () => {
+      const response = await fetch('/api/service-status');
+      if (!response.ok) {
+        throw new Error('Failed to fetch service status');
+      }
+      return response.json();
+    },
+    refetchInterval,
+  });
+};
+
+// Quality Trends API
+export interface QualitySnapshot {
+  date: string;
+  timestamp: number;
+  spec_id: string;
+  trust_score: number;
+  t_map: number;
+  r_syntax: number;
+  u_std: number;
+  s_sec: number;
+  t_cov: number;
+}
+
+export interface TrendSummary {
+  spec_id: string;
+  period_days: number;
+  snapshots: QualitySnapshot[];
+  latest_score: number;
+  earliest_score: number;
+  change_percent: number;
+  trend: 'improving' | 'declining' | 'stable';
+}
+
+export const useQualityTrends = (spec?: string, days: number = 30) => {
+  return useQuery<TrendSummary[]>({
+    queryKey: ['quality', 'trends', spec, days],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (spec) params.set('spec', spec);
+      params.set('days', days.toString());
+
+      const response = await fetch(`/api/quality/trends?${params}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch quality trends');
+      }
+      return response.json();
+    },
+  });
+};

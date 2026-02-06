@@ -309,7 +309,7 @@ pub fn to_markdown(report: &QualityReport) -> String {
     md
 }
 
-/// HTML 포맷으로 변환
+/// HTML 포맷으로 변환 (개선된 스타일과 차트)
 pub fn to_html(report: &QualityReport) -> String {
     let mut html = String::new();
 
@@ -318,76 +318,185 @@ pub fn to_html(report: &QualityReport) -> String {
     html.push_str("  <meta name='viewport' content='width=device-width, initial-scale=1.0'>\n");
     html.push_str("  <title>GIDO 품질 리포트</title>\n");
     html.push_str("  <style>\n");
-    html.push_str("    body { font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 20px; background: #f5f5f5; }\n");
-    html.push_str("    .container { max-width: 1200px; margin: 0 auto; background: white; border-radius: 8px; padding: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }\n");
-    html.push_str("    h1 { color: #2c3e50; border-bottom: 3px solid #3498db; padding-bottom: 10px; }\n");
-    html.push_str("    .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin: 20px 0; }\n");
-    html.push_str("    .metric { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px; text-align: center; }\n");
-    html.push_str("    .metric-value { font-size: 2em; font-weight: bold; }\n");
-    html.push_str("    .score-bar { height: 30px; background: #ecf0f1; border-radius: 15px; overflow: hidden; margin: 5px 0; }\n");
-    html.push_str("    .score-fill { height: 100%; transition: width 0.5s; }\n");
+    html.push_str("    * { box-sizing: border-box; }\n");
+    html.push_str("    body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; margin: 0; padding: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }\n");
+    html.push_str("    .container { max-width: 1400px; margin: 0 auto; background: white; border-radius: 16px; padding: 40px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }\n");
+    html.push_str("    h1 { color: #2c3e50; border-bottom: 4px solid #667eea; padding-bottom: 15px; margin-bottom: 30px; font-size: 2em; }\n");
+    html.push_str("    h2 { color: #34495e; margin-top: 40px; margin-bottom: 20px; font-size: 1.5em; border-left: 4px solid #667eea; padding-left: 15px; }\n");
+    html.push_str("    .header-info { color: #7f8c8d; font-size: 0.9em; margin-bottom: 30px; }\n");
+
+    // Summary cards
+    html.push_str("    .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin: 30px 0; }\n");
+    html.push_str("    .metric { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 25px; border-radius: 12px; text-align: center; box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4); transition: transform 0.3s; }\n");
+    html.push_str("    .metric:hover { transform: translateY(-5px); }\n");
+    html.push_str("    .metric-value { font-size: 2.5em; font-weight: bold; margin-bottom: 5px; }\n");
+    html.push_str("    .metric-label { font-size: 0.9em; opacity: 0.9; text-transform: uppercase; letter-spacing: 1px; }\n");
+
+    // Score bars with animation
+    html.push_str("    .score-bar-container { margin: 15px 0; }\n");
+    html.push_str("    .score-bar-header { display: flex; justify-content: space-between; margin-bottom: 5px; }\n");
+    html.push_str("    .score-bar { height: 35px; background: #ecf0f1; border-radius: 20px; overflow: hidden; position: relative; }\n");
+    html.push_str("    .score-fill { height: 100%; transition: width 1s ease-out; display: flex; align-items: center; justify-content: flex-end; padding-right: 15px; color: white; font-weight: bold; }\n");
     html.push_str("    .score-high { background: linear-gradient(90deg, #27ae60, #2ecc71); }\n");
     html.push_str("    .score-medium { background: linear-gradient(90deg, #f39c12, #f1c40f); }\n");
     html.push_str("    .score-low { background: linear-gradient(90deg, #e74c3c, #c0392b); }\n");
-    html.push_str("    table { width: 100%; border-collapse: collapse; margin: 20px 0; }\n");
-    html.push_str("    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #dee2e6; }\n");
-    html.push_str("    @media print { .no-print { display: none; } }\n");
+
+    // Table styling
+    html.push_str("    table { width: 100%; border-collapse: collapse; margin: 20px 0; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden; }\n");
+    html.push_str("    th { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 15px; text-align: left; font-weight: 600; }\n");
+    html.push_str("    td { padding: 15px; border-bottom: 1px solid #dee2e6; }\n");
+    html.push_str("    tr:last-child td { border-bottom: none; }\n");
+    html.push_str("    tr:nth-child(even) { background: #f8f9fa; }\n");
+
+    // Radar chart container
+    html.push_str("    .chart-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px; margin: 30px 0; }\n");
+    html.push_str("    .chart-box { background: #f8f9fa; border-radius: 12px; padding: 20px; text-align: center; }\n");
+    html.push_str("    .chart-title { font-size: 1.1em; font-weight: 600; margin-bottom: 15px; color: #2c3e50; }\n");
+
+    // Spec cards
+    html.push_str("    .spec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; margin: 20px 0; }\n");
+    html.push_str("    .spec-card { background: white; border: 1px solid #e0e0e0; border-radius: 12px; padding: 20px; transition: all 0.3s; }\n");
+    html.push_str("    .spec-card:hover { box-shadow: 0 8px 25px rgba(0,0,0,0.15); border-color: #667eea; }\n");
+    html.push_str("    .spec-card h3 { margin: 0 0 10px 0; color: #667eea; font-size: 1.2em; }\n");
+    html.push_str("    .spec-card p { margin: 5px 0; color: #555; }\n");
+    html.push_str("    .spec-score { font-size: 1.5em; font-weight: bold; color: #2c3e50; margin: 10px 0; }\n");
+
+    // Recommendations
+    html.push_str("    .recommendations { background: #fff9e6; border-left: 4px solid #f39c12; padding: 20px; border-radius: 8px; margin: 20px 0; }\n");
+    html.push_str("    .recommendations li { margin: 10px 0; line-height: 1.6; }\n");
+
+    html.push_str("    @media print { .no-print { display: none; } body { background: white; } .container { box-shadow: none; } }\n");
     html.push_str("  </style>\n");
+
+    // Chart.js for visualization
+    html.push_str("  <script src='https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js'></script>\n");
     html.push_str("</head>\n<body>\n");
     html.push_str("  <div class='container'>\n");
     html.push_str(&format!("    <h1>📊 GIDO 품질 리포트</h1>\n"));
-    html.push_str(&format!("    <p><strong>생성일:</strong> {}</p>\n", report.generated_at));
+    html.push_str(&format!("    <div class='header-info'><strong>생성일:</strong> {} | <strong>분석된 스펙:</strong> {}개</div>\n",
+        report.generated_at, report.summary.total_specs));
 
+    // Summary cards
     html.push_str("    <div class='summary'>\n");
-    html.push_str(&format!("      <div class='metric'><div class='metric-value'>{}</div><div class='metric-label'>전체 스펙</div></div>\n", report.summary.total_specs));
-    html.push_str(&format!("      <div class='metric'><div class='metric-value'>{:.0}</div><div class='metric-label'>종합 점수</div></div>\n", report.summary.overall_score));
-    html.push_str(&format!("      <div class='metric'><div class='metric-value'>{}</div><div class='metric-label'>위반 사항</div></div>\n", report.summary.total_violations));
+
+    let overall_class = if report.summary.overall_score >= 80.0 { "background: linear-gradient(135deg, #27ae60, #2ecc71);" }
+                         else if report.summary.overall_score >= 50.0 { "background: linear-gradient(135deg, #f39c12, #f1c40f);" }
+                         else { "background: linear-gradient(135deg, #e74c3c, #c0392b);" };
+
+    html.push_str(&format!("      <div class='metric' style='{}'><div class='metric-value'>{}</div><div class='metric-label'>전체 스펙</div></div>\n",
+        "background: linear-gradient(135deg, #3498db, #2980b9);", report.summary.total_specs));
+    html.push_str(&format!("      <div class='metric' style='{}'><div class='metric-value'>{:.0}</div><div class='metric-label'>종합 점수</div></div>\n",
+        overall_class, report.summary.overall_score));
+    html.push_str(&format!("      <div class='metric' style='{}'><div class='metric-value'>{}</div><div class='metric-label'>위반 사항</div></div>\n",
+        if report.summary.total_violations == 0 { "background: linear-gradient(135deg, #27ae60, #2ecc71);" } else { "background: linear-gradient(135deg, #e74c3c, #c0392b);" },
+        report.summary.total_violations));
     html.push_str("    </div>\n");
 
-    html.push_str("    <h2>🎯 TRUST+ 5 점수</h2>\n");
-    html.push_str("    <table>\n");
-    html.push_str("      <tr><th>항목</th><th>점수</th><th>진행률</th></tr>\n");
+    // Charts section
+    html.push_str("    <div class='chart-container'>\n");
+    html.push_str("      <div class='chart-box'>\n");
+    html.push_str("        <div class='chart-title'>📈 TRUST+ 점수 분포</div>\n");
+    html.push_str("        <canvas id='scoresChart'></canvas>\n");
+    html.push_str("      </div>\n");
+    html.push_str("      <div class='chart-box'>\n");
+    html.push_str("        <div class='chart-title'>🎯 품질 등급 비율</div>\n");
+    html.push_str("        <canvas id='gradeChart'></canvas>\n");
+    html.push_str("      </div>\n");
+    html.push_str("    </div>\n");
+
+    // TRUST+ 5 Scores table
+    html.push_str("    <h2>🎯 TRUST+ 5 점수 상세</h2>\n");
 
     let score_items = [
-        ("추적성", report.trust5_scores.traceability),
-        ("검증됨", report.trust5_scores.tested),
-        ("신속성", report.trust5_scores.rapid),
-        ("가독성", report.trust5_scores.readable),
-        ("사용자 중심", report.trust5_scores.user_centric),
-        ("통일성", report.trust5_scores.unified),
-        ("표준 준수", report.trust5_scores.standard),
-        ("보안성", report.trust5_scores.secured),
-        ("TDD", report.trust5_scores.test_driven),
-        ("추적 가능", report.trust5_scores.trackable),
+        ("추적성 (T)", report.trust5_scores.traceability),
+        ("검증됨 (T)", report.trust5_scores.tested),
+        ("신속성 (R)", report.trust5_scores.rapid),
+        ("가독성 (R)", report.trust5_scores.readable),
+        ("사용자 중심 (U)", report.trust5_scores.user_centric),
+        ("통일성 (U)", report.trust5_scores.unified),
+        ("표준 준수 (S)", report.trust5_scores.standard),
+        ("보안성 (S)", report.trust5_scores.secured),
+        ("TDD (T)", report.trust5_scores.test_driven),
+        ("추적 가능 (T)", report.trust5_scores.trackable),
     ];
 
     for (name, score) in score_items {
         let class = if score >= 80.0 { "score-high" }
                     else if score >= 50.0 { "score-medium" }
                     else { "score-low" };
-        html.push_str(&format!("      <tr><td>{}</td><td>{:.1}</td><td><div class='score-bar'><div class='score-fill {}' style='width: {}%'></div></div></td></tr>\n",
-            name, score, class, score));
+        html.push_str(&format!("    <div class='score-bar-container'>\n"));
+        html.push_str(&format!("      <div class='score-bar-header'><span>{}</span><span>{:.1}점</span></div>\n", name, score));
+        html.push_str(&format!("      <div class='score-bar'><div class='score-fill {}' style='width: {}%'>{:.0}%</div></div>\n", class, score, score));
+        html.push_str(&format!("    </div>\n"));
     }
-    html.push_str("    </table>\n");
 
+    // Recommendations
     html.push_str("    <h2>💡 추천사항</h2>\n");
+    html.push_str("    <div class='recommendations'>\n");
     html.push_str("    <ul>\n");
     for rec in &report.recommendations {
         html.push_str(&format!("      <li>{}</li>\n", rec));
     }
     html.push_str("    </ul>\n");
+    html.push_str("    </div>\n");
 
+    // Spec details
     html.push_str("    <h2>📋 스펙별 현황</h2>\n");
+    html.push_str("    <div class='spec-grid'>\n");
     for spec in &report.analyzed_specs {
-        html.push_str("    <div class='spec-card'>\n");
-        html.push_str(&format!("      <h3>{}</h3>\n", spec.spec_id));
-        html.push_str(&format!("      <p><strong>제목:</strong> {}</p>\n", spec.title));
-        html.push_str(&format!("      <p><strong>TRUST5 점수:</strong> {:.1}</p>\n", spec.trust5_score));
-        html.push_str(&format!("      <p><strong>위반 사항:</strong> {}건</p>\n", spec.violation_count));
-        html.push_str("    </div>\n");
+        let score_class = if spec.trust5_score >= 80.0 { "color: #27ae60;" }
+                          else if spec.trust5_score >= 50.0 { "color: #f39c12;" }
+                          else { "color: #e74c3c;" };
+        html.push_str(&format!("      <div class='spec-card'>\n"));
+        html.push_str(&format!("        <h3>{}</h3>\n", spec.spec_id));
+        html.push_str(&format!("        <p><strong>제목:</strong> {}</p>\n", spec.title));
+        html.push_str(&format!("        <div class='spec-score' style='{}'>{:.1}점</div>\n", score_class, spec.trust5_score));
+        html.push_str(&format!("        <p><strong>위반 사항:</strong> {}건</p>\n", spec.violation_count));
+        html.push_str(&format!("      </div>\n"));
     }
+    html.push_str("    </div>\n");
 
     html.push_str("  </div>\n");
+
+    // Chart.js initialization
+    html.push_str("  <script>\n");
+    html.push_str("    const scoresData = {\n");
+    html.push_str(&format!("      labels: {},\n", serde_json::to_string(&(score_items.iter().map(|(n, _)| n.to_string()).collect::<Vec<_>>())).unwrap()));
+    html.push_str(&format!("      datasets: [{{\n"));
+    html.push_str(&format!("        label: 'TRUST+ 점수',\n"));
+    html.push_str(&format!("        data: {},\n", serde_json::to_string(&(score_items.iter().map(|(_, s)| *s).collect::<Vec<_>>())).unwrap()));
+    html.push_str(&format!("        backgroundColor: 'rgba(102, 126, 234, 0.8)',\n"));
+    html.push_str(&format!("        borderColor: 'rgba(102, 126, 234, 1)',\n"));
+    html.push_str(&format!("        borderWidth: 2\n"));
+    html.push_str(&format!("      }}]\n"));
+    html.push_str(&format!("    }};\n"));
+
+    // Calculate grade distribution
+    let high = report.analyzed_specs.iter().filter(|s| s.trust5_score >= 80.0).count();
+    let medium = report.analyzed_specs.iter().filter(|s| s.trust5_score >= 50.0 && s.trust5_score < 80.0).count();
+    let low = report.analyzed_specs.iter().filter(|s| s.trust5_score < 50.0).count();
+
+    html.push_str(&format!("    const gradeData = {{\n"));
+    html.push_str(&format!("      labels: ['양호 (80+)', '보통 (50-79)', '개선 필요 (<50)'],\n"));
+    html.push_str(&format!("      datasets: [{{\n"));
+    html.push_str(&format!("        data: [{}, {}, {}],\n", high, medium, low));
+    html.push_str(&format!("        backgroundColor: ['rgba(39, 174, 96, 0.8)', 'rgba(243, 156, 18, 0.8)', 'rgba(231, 76, 60, 0.8)']\n"));
+    html.push_str(&format!("      }}]\n"));
+    html.push_str(&format!("    }};\n"));
+
+    html.push_str("    new Chart(document.getElementById('scoresChart'), {\n");
+    html.push_str("      type: 'bar',\n");
+    html.push_str("      data: scoresData,\n");
+    html.push_str("      options: { responsive: true, scales: { y: { beginAtZero: true, max: 100 } } }\n");
+    html.push_str("    });\n");
+
+    html.push_str("    new Chart(document.getElementById('gradeChart'), {\n");
+    html.push_str("      type: 'doughnut',\n");
+    html.push_str("      data: gradeData,\n");
+    html.push_str("      options: { responsive: true, plugins: { legend: { position: 'bottom' } } }\n");
+    html.push_str("    });\n");
+    html.push_str("  </script>\n");
+
     html.push_str("</body>\n");
     html.push_str("</html>\n");
 
@@ -396,22 +505,117 @@ pub fn to_html(report: &QualityReport) -> String {
 
 /// PDF 포맷으로 변환
 ///
-/// PDF 생성을 위해 먼저 HTML로 변환한 후, 웹 브라우저의 인쇄 기능을 사용하거나
-/// wkhtmltopdf 같은 도구를 사용하여 PDF로 변환합니다.
+/// 참고: 실제 PDF 생성을 위해서는 외부 도구가 필요합니다:
+/// 1. wkhtmltopdf: `wkhtmltopdf input.html output.pdf`
+/// 2. Chrome headless: `chrome --headless --print-to-pdf=output.pdf input.html`
+/// 3. 이 함수는 HTML을 파일로 저장하고 변환 명령어를 안내합니다.
 pub fn to_pdf(report: &QualityReport) -> Result<Vec<u8>, String> {
-    // HTML을 생성하고 PDF 변환 안내를 포함
-    let html = to_html(report);
-    let html_with_script = html.replace("</body>", r#"
-    <script>
-      // 브라우저 인쇄 시 자동으로 PDF 다운로드
-      window.onload = function() {
-        if (window.location.search.includes('print=1')) {
-          window.print();
-        }
-      };
-    </script>
-    </body>"#);
+    use std::env;
+    use std::process::Command;
 
-    // HTML을 바이트로 반환
-    Ok(html_with_script.into_bytes())
+    // HTML 생성
+    let html = to_html(report);
+
+    // 임시 파일 경로 생성
+    let temp_dir = env::temp_dir();
+    let timestamp = chrono::Local::now().format("%Y%m%d_%H%M%S");
+    let html_path = temp_dir.join(format!("gido_report_{}.html", timestamp));
+    let pdf_path = temp_dir.join(format!("gido_report_{}.pdf", timestamp));
+
+    // HTML 파일 저장
+    fs::write(&html_path, &html)
+        .map_err(|e| format!("HTML 파일 저장 실패: {}", e))?;
+
+    // PDF 변환 시도
+    let pdf_generated = if cfg!(target_os = "windows") {
+        // Windows: Chrome headless
+        Command::new("cmd")
+            .args(["/C", "chrome", "--headless", "--print-to-pdf="])
+            .arg(&pdf_path)
+            .arg(&html_path)
+            .output().ok()
+            .and_then(|o| if o.status.success() { Some(()) } else { None })
+            .is_some()
+    } else {
+        // Linux/Mac: wkhtmltopdf 또는 Chrome headless
+        Command::new("wkhtmltopdf")
+            .arg(&html_path)
+            .arg(&pdf_path)
+            .output().ok()
+            .and_then(|o| if o.status.success() { Some(()) } else { None })
+            .is_some()
+            ||
+        Command::new("google-chrome")
+            .args(["--headless", "--print-to-pdf="])
+            .arg(&pdf_path)
+            .arg(&html_path)
+            .output().ok()
+            .and_then(|o| if o.status.success() { Some(()) } else { None })
+            .is_some()
+    };
+
+    if pdf_generated {
+        // PDF 파일 읽기
+        let pdf_bytes = fs::read(&pdf_path)
+            .map_err(|e| format!("PDF 파일 읽기 실패: {}", e))?;
+
+        // 임시 파일 정리
+        let _ = fs::remove_file(&html_path);
+        let _ = fs::remove_file(&pdf_path);
+
+        Ok(pdf_bytes)
+    } else {
+        // PDF 변환 실패 시 HTML 반환 및 안내 메시지
+        let mut html_with_note = html.clone();
+        html_with_note.push_str(r#"
+        <div style='position: fixed; top: 0; left: 0; right: 0; background: #ffecb3; padding: 15px; text-align: center; z-index: 1000;'>
+            <strong>PDF 생성 도구가 설치되지 않았습니다.</strong>
+            설치 후 다시 실행하거나, 브라우저 인쇄 기능으로 PDF 저장하세요.<br>
+            <small>권장: wkhtmltopdf 또는 Chrome headless 모드</small>
+        </div>
+        <script>
+          // 브라우저 인쇄 시 자동으로 PDF 다운로드
+          window.onload = function() {
+            if (window.location.search.includes('print=1')) {
+              window.print();
+            }
+          };
+        </script>
+        "#);
+        Ok(html_with_note.into_bytes())
+    }
+}
+
+/// PDF 파일로 직접 저장
+pub fn save_to_pdf_file(report: &QualityReport, output_path: &std::path::Path) -> Result<(), String> {
+    use std::process::Command;
+
+    let html = to_html(report);
+    let html_path = output_path.with_extension("html");
+
+    // HTML 파일 저장
+    fs::write(&html_path, &html)
+        .map_err(|e| format!("HTML 파일 저장 실패: {}", e))?;
+
+    // wkhtmltopdf 시도
+    let result = Command::new("wkhtmltopdf")
+        .arg(&html_path)
+        .arg(&output_path)
+        .output();
+
+    match result {
+        Ok(output) if output.status.success() => {
+            let _ = fs::remove_file(&html_path);
+            Ok(())
+        }
+        _ => {
+            // 실패 시 안내 메시지
+            Err(format!(
+                "PDF 생성 실패. wkhtmltopdf가 설치되지 않았습니다.\n\
+                 HTML 파일: {}\n\
+                 수동 변환: wkhtmltopdf \"{}\" \"{}\"",
+                 html_path.display(), html_path.display(), output_path.display()
+            ))
+        }
+    }
 }

@@ -105,6 +105,7 @@ pub fn handle_code(action: CodeAction) -> Result<(), String> {
                 threshold: None,
                 max_iterations: 5,
                 evaluator: super::autofix::EvaluatorType::Gap,
+                evaluator_weights: None,
                 dry_run: false,
                 verbose: false,
                 output: None,

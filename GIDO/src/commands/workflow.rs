@@ -1,46 +1,180 @@
-//! Workflow 명령어 - 워크플로우 관리 (new hierarchical command)
+//! Workflow - 워크플로우 관리 모듈
+//!
+//! 세션 관리 + 병렬 에이전트 오케스트레이션을 통합합니다.
+//! - 세션 관리: start, plan, status, phase
+//! - 워크플로우: feature, bugfix, refactor, security, custom
+//! - 정보: list, agents
 
 use clap::Subcommand;
+use colored::Colorize;
 
 /// Workflow 액션
 #[derive(Subcommand, Clone)]
 pub enum WorkflowAction {
-    /// 워크플로우 시작
+    // ==================== 세션 관리 ====================
+
+    /// 워크플로우 세션 시작
     Start,
-    /// 계획 수립
+
+    /// 구현 계획 수립
     Plan {
         /// 스펙 이름
         spec: String,
     },
-    /// 실행
+
+    /// 계획 실행 (현재는 feature workflow로 위임)
     Execute {
         /// 스펙 이름
         spec: String,
     },
-    /// 상태 조회
+
+    /// 진행 상태 확인
     Status {
-        /// 상세 보기
+        /// 상세 정보 표시
         #[arg(short, long)]
         detail: bool,
     },
-    /// 단계 이동
+
+    /// 특정 단계 실행
     Phase {
         /// 단계 번호 (1-9)
         number: u32,
 
-        /// 스펙 이름
+        /// 관련 스펙 이름
         #[arg(short, long)]
         spec: Option<String>,
 
-        /// 상세 모드
+        /// 상세 출력
         #[arg(short, long)]
         verbose: bool,
     },
+
+    // ==================== 병렬 에이전트 워크플로우 ====================
+
+    /// 기능 구현 워크플로우
+    Feature {
+        /// 작업 설명
+        task: String,
+
+        /// 관련 스펙 이름
+        #[arg(short, long)]
+        spec: Option<String>,
+
+        /// 순차 실행 모드 (병렬 비활성화)
+        #[arg(long)]
+        sequential: bool,
+
+        /// 상세 출력
+        #[arg(short, long)]
+        verbose: bool,
+    },
+
+    /// 버그 수정 워크플로우
+    Bugfix {
+        /// 버그 설명
+        task: String,
+
+        /// 관련 스펙 이름
+        #[arg(short, long)]
+        spec: Option<String>,
+
+        /// 상세 출력
+        #[arg(short, long)]
+        verbose: bool,
+    },
+
+    /// 리팩토링 워크플로우
+    Refactor {
+        /// 리팩토링 설명
+        task: String,
+
+        /// 대상 경로
+        #[arg(short, long)]
+        path: Option<String>,
+
+        /// 순차 실행 모드
+        #[arg(long)]
+        sequential: bool,
+
+        /// 상세 출력
+        #[arg(short, long)]
+        verbose: bool,
+    },
+
+    /// 보안 검토 워크플로우
+    Security {
+        /// 검토 대상 설명
+        task: String,
+
+        /// 대상 경로
+        #[arg(short, long)]
+        path: Option<String>,
+
+        /// 상세 출력
+        #[arg(short, long)]
+        verbose: bool,
+    },
+
+    /// 커스텀 워크플로우
+    Custom {
+        /// 작업 설명
+        task: String,
+
+        /// 에이전트 목록 (쉼표 구분)
+        #[arg(short, long)]
+        agents: String,
+
+        /// 순차 실행 모드
+        #[arg(long)]
+        sequential: bool,
+
+        /// 상세 출력
+        #[arg(short, long)]
+        verbose: bool,
+    },
+
+    /// 워크플로우 목록 및 정보
+    List {
+        /// 상세 정보 표시
+        #[arg(short, long)]
+        verbose: bool,
+    },
+
+    /// 에이전트 목록
+    Agents {
+        /// JSON 형식 출력
+        #[arg(long)]
+        json: bool,
+    },
 }
 
-/// Workflow 명령어 핸들러
+/// 워크플로우 정의
+#[derive(Debug, Clone)]
+struct Workflow {
+    name: String,
+    description: String,
+    agents: Vec<AgentStep>,
+}
+
+/// 에이전트 단계 (순차 또는 병렬)
+#[derive(Debug, Clone)]
+enum AgentStep {
+    Sequential(String),
+    Parallel(Vec<String>),
+}
+
+/// 에이전트 정보
+#[derive(Debug, Clone)]
+struct Agent {
+    name: String,
+    description: String,
+    tools: Vec<String>,
+}
+
+/// Workflow 명령 핸들러
 pub fn handle_workflow(action: WorkflowAction) -> Result<(), String> {
     match action {
+        // 세션 관리
         WorkflowAction::Start => {
             super::start::handle_start()
         }
@@ -52,12 +186,9 @@ pub fn handle_workflow(action: WorkflowAction) -> Result<(), String> {
             })
         }
         WorkflowAction::Execute { spec } => {
-            super::flow::handle_flow(super::flow::FlowAction::Feature {
-                task: format!("implement {}", spec),
-                spec: Some(spec),
-                sequential: false,
-                verbose: false,
-            }).map_err(|e| e.to_string())
+            // Execute는 feature workflow로 직접 실행 (flow 모듈 제거)
+            run_feature_workflow(&format!("implement {}", spec), Some(&spec), false, false)
+                .map_err(|e| e.to_string())
         }
         WorkflowAction::Status { detail } => {
             super::progress::handle_progress(super::progress::ProgressAction::Show { detail })
@@ -69,5 +200,356 @@ pub fn handle_workflow(action: WorkflowAction) -> Result<(), String> {
                 verbose,
             })
         }
+
+        // 병렬 에이전트 워크플로우 (flow.rs에서 통합)
+        WorkflowAction::Feature { task, spec, sequential, verbose } => {
+            run_feature_workflow(&task, spec.as_deref(), sequential, verbose)
+                .map_err(|e| e.to_string())
+        }
+        WorkflowAction::Bugfix { task, spec, verbose } => {
+            run_bugfix_workflow(&task, spec.as_deref(), verbose)
+                .map_err(|e| e.to_string())
+        }
+        WorkflowAction::Refactor { task, path, sequential, verbose } => {
+            run_refactor_workflow(&task, path.as_deref(), sequential, verbose)
+                .map_err(|e| e.to_string())
+        }
+        WorkflowAction::Security { task, path, verbose } => {
+            run_security_workflow(&task, path.as_deref(), verbose)
+                .map_err(|e| e.to_string())
+        }
+        WorkflowAction::Custom { task, agents, sequential, verbose } => {
+            run_custom_workflow(&task, &agents, sequential, verbose)
+                .map_err(|e| e.to_string())
+        }
+        WorkflowAction::List { verbose } => {
+            list_workflows(verbose).map_err(|e| e.to_string())
+        }
+        WorkflowAction::Agents { json } => {
+            list_agents(json).map_err(|e| e.to_string())
+        }
     }
+}
+
+/// Feature 워크플로우 실행
+fn run_feature_workflow(
+    task: &str,
+    spec: Option<&str>,
+    sequential: bool,
+    verbose: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
+    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!("{} {}", "WORKFLOW:".cyan().bold(), "feature".green().bold());
+    println!("{} {}", "TASK:".cyan(), task);
+    if let Some(s) = spec {
+        println!("{} {}", "SPEC:".cyan(), s);
+    }
+    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!();
+
+    let mode = if sequential { "순차" } else { "병렬" };
+    println!("{} {} 모드로 실행합니다.", "INFO:".blue(), mode);
+    println!();
+
+    // 워크플로우 단계 표시
+    println!("{}", "워크플로우:".yellow().bold());
+    if sequential {
+        println!("  {} → {} → {} → {}",
+            "planner".cyan(),
+            "tdd-implementer".cyan(),
+            "security-reviewer".cyan(),
+            "code-reviewer".cyan()
+        );
+    } else {
+        println!("  {} → [{} ║ {}] → {}",
+            "planner".cyan(),
+            "tdd-implementer".green(),
+            "security-reviewer".green(),
+            "code-reviewer".cyan()
+        );
+        println!("             {} 병렬 실행", "↑".green());
+    }
+    println!();
+
+    // Claude Code 안내
+    println!("{}", "Claude Code에서 실행:".yellow().bold());
+    println!("  {}", format!("/gido:flow feature \"{}\"", task).white());
+    println!();
+
+    // 에이전트 안내
+    if verbose {
+        println!("{}", "에이전트 설명:".yellow().bold());
+        println!("  {} - 티어 기반 구현 계획 수립", "planner".cyan());
+        println!("  {} - RED-GREEN-REFACTOR TDD 구현", "tdd-implementer".cyan());
+        println!("  {} - OWASP + KLAW 보안 검토", "security-reviewer".cyan());
+        println!("  {} - 스펙 준수 및 품질 검사", "code-reviewer".cyan());
+    }
+
+    Ok(())
+}
+
+/// Bugfix 워크플로우 실행
+fn run_bugfix_workflow(
+    task: &str,
+    spec: Option<&str>,
+    verbose: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
+    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!("{} {}", "WORKFLOW:".cyan().bold(), "bugfix".yellow().bold());
+    println!("{} {}", "TASK:".cyan(), task);
+    if let Some(s) = spec {
+        println!("{} {}", "SPEC:".cyan(), s);
+    }
+    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!();
+
+    println!("{}", "워크플로우:".yellow().bold());
+    println!("  {} → {} → {}",
+        "debug-agent".cyan(),
+        "tdd-implementer".cyan(),
+        "code-reviewer".cyan()
+    );
+    println!();
+
+    println!("{}", "Claude Code에서 실행:".yellow().bold());
+    println!("  {}", format!("/gido:flow bugfix \"{}\"", task).white());
+    println!();
+
+    if verbose {
+        println!("{}", "에이전트 설명:".yellow().bold());
+        println!("  {} - 체계적 버그 분석 및 근본 원인 탐색", "debug-agent".cyan());
+        println!("  {} - 테스트 추가 및 버그 수정", "tdd-implementer".cyan());
+        println!("  {} - 수정 코드 리뷰", "code-reviewer".cyan());
+    }
+
+    Ok(())
+}
+
+/// Refactor 워크플로우 실행
+fn run_refactor_workflow(
+    task: &str,
+    path: Option<&str>,
+    sequential: bool,
+    _verbose: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
+    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!("{} {}", "WORKFLOW:".cyan().bold(), "refactor".magenta().bold());
+    println!("{} {}", "TASK:".cyan(), task);
+    if let Some(p) = path {
+        println!("{} {}", "PATH:".cyan(), p);
+    }
+    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!();
+
+    let mode = if sequential { "순차" } else { "병렬" };
+    println!("{} {} 모드로 실행합니다.", "INFO:".blue(), mode);
+    println!();
+
+    println!("{}", "워크플로우:".yellow().bold());
+    if sequential {
+        println!("  {} → {} → {} → {}",
+            "planner".cyan(),
+            "tdd-implementer".cyan(),
+            "code-reviewer".cyan(),
+            "verify".cyan()
+        );
+    } else {
+        println!("  {} → [{} ║ {}] → {}",
+            "planner".cyan(),
+            "tdd-implementer".green(),
+            "code-reviewer".green(),
+            "verify".cyan()
+        );
+    }
+    println!();
+
+    println!("{}", "Claude Code에서 실행:".yellow().bold());
+    println!("  {}", format!("/gido:flow refactor \"{}\"", task).white());
+
+    Ok(())
+}
+
+/// Security 워크플로우 실행
+fn run_security_workflow(
+    task: &str,
+    path: Option<&str>,
+    _verbose: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
+    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!("{} {}", "WORKFLOW:".cyan().bold(), "security".red().bold());
+    println!("{} {}", "TASK:".cyan(), task);
+    if let Some(p) = path {
+        println!("{} {}", "PATH:".cyan(), p);
+    }
+    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!();
+
+    println!("{}", "워크플로우:".yellow().bold());
+    println!("  {} → {} → {}",
+        "security-reviewer".red(),
+        "code-reviewer".cyan(),
+        "verify".cyan()
+    );
+    println!();
+
+    println!("{}", "검사 항목:".yellow().bold());
+    println!("  • OWASP Top 10 취약점");
+    println!("  • 시크릿 하드코딩");
+    println!("  • 입력 검증");
+    println!("  • 한국 AI 기본법(KLAW) 준수");
+    println!();
+
+    println!("{}", "Claude Code에서 실행:".yellow().bold());
+    println!("  {}", format!("/gido:flow security \"{}\"", task).white());
+
+    Ok(())
+}
+
+/// Custom 워크플로우 실행
+fn run_custom_workflow(
+    task: &str,
+    agents: &str,
+    sequential: bool,
+    _verbose: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let agent_list: Vec<&str> = agents.split(',').map(|s| s.trim()).collect();
+
+    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!("{} {}", "WORKFLOW:".cyan().bold(), "custom".white().bold());
+    println!("{} {}", "TASK:".cyan(), task);
+    println!("{} {}", "AGENTS:".cyan(), agents);
+    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!();
+
+    let mode = if sequential { "순차" } else { "병렬 가능" };
+    println!("{} {} 모드", "MODE:".blue(), mode);
+    println!();
+
+    println!("{}", "워크플로우:".yellow().bold());
+    print!("  ");
+    for (i, agent) in agent_list.iter().enumerate() {
+        if i > 0 {
+            print!(" → ");
+        }
+        print!("{}", agent.cyan());
+    }
+    println!();
+    println!();
+
+    println!("{}", "Claude Code에서 실행:".yellow().bold());
+    println!("  {}", format!("/gido:flow custom \"{}\" --agents \"{}\"", task, agents).white());
+
+    Ok(())
+}
+
+/// 워크플로우 목록 표시
+fn list_workflows(verbose: bool) -> Result<(), Box<dyn std::error::Error>> {
+    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!("{}", "GIDO Workflow".cyan().bold());
+    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!();
+
+    let workflows = vec![
+        ("feature", "기능 구현", "planner → [tdd ║ security] → review"),
+        ("bugfix", "버그 수정", "debug → tdd → review"),
+        ("refactor", "리팩토링", "planner → [tdd ║ review] → verify"),
+        ("security", "보안 검토", "security → review → verify"),
+        ("custom", "사용자 정의", "--agents로 지정"),
+    ];
+
+    println!("{:<12} {:<15} {}", "워크플로우", "설명", "에이전트 체인");
+    println!("{}", "─".repeat(60));
+
+    for (name, desc, chain) in workflows {
+        println!("{:<12} {:<15} {}",
+            name.green(),
+            desc,
+            chain.cyan()
+        );
+    }
+
+    if verbose {
+        println!();
+        println!("{}", "사용법:".yellow().bold());
+        println!("  gido workflow feature \"작업 설명\"");
+        println!("  gido workflow bugfix \"버그 설명\"");
+        println!("  gido workflow refactor \"리팩토링 설명\"");
+        println!("  gido workflow security \"검토 대상\"");
+        println!("  gido workflow custom \"작업\" --agents \"agent1,agent2\"");
+    }
+
+    Ok(())
+}
+
+/// 에이전트 목록 표시
+fn list_agents(json: bool) -> Result<(), Box<dyn std::error::Error>> {
+    let agents = vec![
+        Agent {
+            name: "planner".to_string(),
+            description: "티어 기반 구현 계획 수립".to_string(),
+            tools: vec!["Read", "Glob", "Grep"].iter().map(|s| s.to_string()).collect(),
+        },
+        Agent {
+            name: "tdd-implementer".to_string(),
+            description: "RED-GREEN-REFACTOR TDD 구현".to_string(),
+            tools: vec!["Read", "Write", "Edit", "Bash", "Glob", "Grep"].iter().map(|s| s.to_string()).collect(),
+        },
+        Agent {
+            name: "security-reviewer".to_string(),
+            description: "OWASP Top 10 및 KLAW 준수 검사".to_string(),
+            tools: vec!["Read", "Grep", "Glob", "Bash"].iter().map(|s| s.to_string()).collect(),
+        },
+        Agent {
+            name: "code-reviewer".to_string(),
+            description: "스펙 준수 및 품질 검사".to_string(),
+            tools: vec!["Read", "Grep", "Glob"].iter().map(|s| s.to_string()).collect(),
+        },
+        Agent {
+            name: "debug-agent".to_string(),
+            description: "체계적 버그 분석 및 근본 원인 탐색".to_string(),
+            tools: vec!["Read", "Grep", "Glob", "Bash"].iter().map(|s| s.to_string()).collect(),
+        },
+        Agent {
+            name: "spec-writer".to_string(),
+            description: "EARS + RFC 2119 스펙 작성".to_string(),
+            tools: vec!["Read", "Write", "Edit", "Glob", "Grep"].iter().map(|s| s.to_string()).collect(),
+        },
+        Agent {
+            name: "flow-orchestrator".to_string(),
+            description: "병렬/순차 에이전트 워크플로우 조율".to_string(),
+            tools: vec!["Read", "Glob", "Grep", "Task"].iter().map(|s| s.to_string()).collect(),
+        },
+    ];
+
+    if json {
+        // JSON 출력
+        println!("[");
+        for (i, agent) in agents.iter().enumerate() {
+            let comma = if i < agents.len() - 1 { "," } else { "" };
+            println!("  {{");
+            println!("    \"name\": \"{}\",", agent.name);
+            println!("    \"description\": \"{}\",", agent.description);
+            println!("    \"tools\": {:?}", agent.tools);
+            println!("  }}{}", comma);
+        }
+        println!("]");
+    } else {
+        println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+        println!("{}", "GIDO Workflow 에이전트".cyan().bold());
+        println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+        println!();
+
+        println!("{:<20} {:<40} {}", "에이전트", "설명", "도구");
+        println!("{}", "─".repeat(80));
+
+        for agent in agents {
+            println!("{:<20} {:<40} {}",
+                agent.name.green(),
+                agent.description,
+                agent.tools.join(", ").cyan()
+            );
+        }
+    }
+
+    Ok(())
 }

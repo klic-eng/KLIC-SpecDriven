@@ -13,6 +13,7 @@ use clap::Subcommand;
 use colored::Colorize;
 use include_dir::{include_dir, Dir};
 use std::net::SocketAddr;
+use std::sync::Arc;
 use tower_http::cors::{CorsLayer, Any};
 
 // 정적 파일 (빌드 시 포함)
@@ -21,9 +22,11 @@ static WEB_DIST: Dir = include_dir!("$CARGO_MANIFEST_DIR/web/dist");
 pub mod types;
 pub mod helpers;
 pub mod handlers;
+pub mod cache;
 
 pub use helpers::*;
 pub use handlers::*;
+pub use cache::*;
 
 #[derive(Subcommand, Clone)]
 pub enum WebAction {
@@ -225,6 +228,9 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         .allow_methods(Any)
         .allow_headers(Any);
 
+    // API Cache 생성
+    let api_cache = Arc::new(ApiCache::new());
+
     // 라우터 설정
     let app = Router::new()
         // API 라우트
@@ -290,6 +296,7 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         .route("/api/service-status", axum::routing::get(get_service_status))
         // 정적 파일 (SPA)
         .fallback(static_handler)
+        .layer(axum::extract::Extension(api_cache))
         .layer(cors);
 
     // 호스트 주소 파싱
