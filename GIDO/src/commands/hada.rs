@@ -13,7 +13,7 @@ use clap::Subcommand;
 use colored::Colorize;
 
 // HADA 3단계 검토를 위한 임포트
-use gido::hada_types::{PhaseResult, Agent, AgentRequest};
+use gido::hada_types::{PhaseResult, Agent, AgentRequest, PhaseSummary};
 use gido::hada_agents::execute_agent;
 
 /// Hada 액션
@@ -503,4 +503,59 @@ pub async fn execute_phase2(task: &str) -> Result<PhaseResult, String> {
         options,
     })
 }
+
+/// 3단계 실행: Paradox만 (1,2단계 결과 입력)
+pub async fn execute_phase3(
+    task: &str,
+    phase1: &PhaseResult,
+    phase2: &PhaseResult,
+) -> Result<PhaseResult, String> {
+    println!("{}", "═══ Phase 3: Paradox 종합 ═══".magenta());
+
+    // 1,2단계 요약 생성
+    let _summary1 = PhaseSummary {
+        phase: 1,
+        options: phase1.options.clone(),
+        conflicts: vec![],
+    };
+
+    let _summary2 = PhaseSummary {
+        phase: 2,
+        options: phase2.options.clone(),
+        conflicts: vec![],
+    };
+
+    // Paradox: 4개 선택지 종합 분석 → 1개 균형적 대안
+    let paradox_req = AgentRequest {
+        agent: Agent::Paradox,
+        task: task.to_string(),
+        context: "Conflict Map + Tri-Strategy 종합".to_string(),
+        input_options: [phase1.options.clone(), phase2.options.clone()].concat(),
+    };
+
+    let paradox_resp = execute_agent(&paradox_req).await?;
+
+    println!("  🧩 {} {}", Agent::Paradox.emoji(), Agent::Paradox.name());
+    println!("  분석: {}", paradox_resp.analysis.cyan());
+
+    println!();
+    println!("{}", "🎯 Conflict Map:".yellow());
+    println!("   주요 논쟁점: \"속도 vs 안정성\"");
+
+    println!();
+    println!("{}", "📊 선택지 1개:".yellow());
+    for opt in &paradox_resp.options {
+        println!("  [{}] {} - {}", 5, opt.title.cyan(), opt.description);
+        println!("      ✓ {}", opt.pros.join(", "));
+        println!("      ✗ {}", opt.cons.join(", "));
+        println!();
+    }
+
+    Ok(PhaseResult {
+        phase: 3,
+        agents: vec![Agent::Paradox.name().to_string()],
+        options: paradox_resp.options,
+    })
+}
+
 
