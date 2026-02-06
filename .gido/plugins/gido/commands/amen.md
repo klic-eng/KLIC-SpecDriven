@@ -1,6 +1,6 @@
 ---
 name: gido:amen
-description: 스펙 기반 TDD 구현
+description: 스펙 기반 TDD 구현 (DEPRECATED - use /gido:code-create)
 arguments:
   - name: feature
     description: 기능명 (예: post-editor)
@@ -14,6 +14,12 @@ arguments:
 ---
 
 # /gido:amen - 스펙 기반 TDD 구현
+
+> **⚠️ DEPRECATED** (0.3.0에서 제거 예정)
+>
+> 새로운 명령어를 사용해주세요: **/gido:code-create**
+>
+> CLI: `gido code create <spec>` (기존: `gido amen <spec>`)
 
 스펙(기도)을 코드(아멘)로 변환합니다.
 

@@ -5,6 +5,7 @@
 
 pub mod init;
 pub mod browser;
+pub mod tool;
 pub mod tools;
 pub mod update;
 pub mod deps;
@@ -59,8 +60,17 @@ pub mod flow;
 // Mapping: 스펙-코드 매핑 관리
 pub mod mapping;
 
+// Phase 2: New Hierarchical Command Handlers
+pub mod code;
+pub mod check;
+pub mod analyze;
+pub mod workflow;
+pub mod project;
+pub mod util;
+
 pub use init::*;
 pub use browser::*;
+pub use tool::*;
 pub use tools::*;
 pub use update::*;
 pub use deps::*;
@@ -114,3 +124,11 @@ pub use flow::*;
 
 // Mapping: 스펙-코드 매핑 관리
 pub use mapping::*;
+
+// Phase 2: New Hierarchical Commands (new handlers)
+pub use code::*;
+pub use check::*;
+pub use analyze::*;
+pub use workflow::*;
+pub use project::*;
+pub use util::*;

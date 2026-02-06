@@ -1,6 +1,6 @@
 ---
 name: gido:compliance
-description: 준수 검사
+description: 준수 검사 (DEPRECATED - use /gido:check-compliance)
 arguments:
   - name: action
     description: "check|pii|deepfake|scan|project|report|constitution"
@@ -23,6 +23,12 @@ arguments:
 ---
 
 # /gido:compliance - 준수 검사
+
+> **⚠️ DEPRECATED** (0.3.0에서 제거 예정)
+>
+> 새로운 명령어를 사용해주세요: **/gido:check-compliance**
+>
+> CLI: `gido check compliance <file>` (기존: `gido compliance check <file>`)
 
 GIDO Constitution v3.0 및 한국 AI 기본법(2026) 준수 여부를 검사합니다.
 

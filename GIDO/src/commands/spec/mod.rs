@@ -4,12 +4,13 @@
 
 use clap::Subcommand;
 
-mod new;
-mod validate;
-mod list;
-mod parse;
-mod helpers;
-mod scan;
+// Service Layer에서 직접 접근할 수 있도록 pub으로 변경
+pub mod new;
+pub mod validate;
+pub mod list;
+pub mod parse;
+pub mod helpers;
+pub mod scan;
 pub mod templates;  // 다른 모듈에서 헌법 템플릿 사용을 위해 pub
 
 /// 스펙 액션

@@ -213,16 +213,57 @@ WHEN 사용자가 유효한 자격증명을 제출하면, 시스템은 JWT 토�
 
 ## 주요 CLI 명령어
 
+### New Hierarchical Commands (0.2.0+)
+
 ```bash
-gido                              # 웹 대시보드 시작 (기본)
+# === 스펙 관리 ===
 gido spec new <name>              # 새 스펙 생성
-gido spec new <name> --questions  # 21가지 질문 모드
 gido spec validate                # 스펙 검증
-gido gap analyze <name>           # Gap 분석
-gido autofix fix --until 90       # 90% 매치율까지 자동 수정
-gido compliance check <file>      # AI 기본법 준수 검사
-gido reverse scan                 # 코드→스펙 추출
+
+# === 코드 관리 ===
+gido code create <spec>           # 스펙에서 코드 생성 (new: amen → code create)
+gido code review [target]         # 코드 검토
+gido code fix [name]              # 코드 수정 (new: autofix → code fix)
+
+# === 검사/검증 ===
+gido check compliance <file>      # AI 기본법 준수 검사 (new)
+gido check quality <path>         # 코드 품질 검사 (new)
+gido check security <path>        # 보안 검사 (new)
+gido check spec [name]            # 스펙 검증 (new)
+
+# === 분석 ===
+gido analyze gap <spec>           # 갭 분석 (new)
+gido analyze impact <spec>        # 영향 분석 (new)
+gido analyze reverse <path>       # 코드→스펙 추출 (new)
+
+# === 유틸리티 ===
+gido util search <keyword>        # 스펙 검색 (new)
+gido util list [target]           # 목록 조회 (new)
+gido util export <spec>           # 내보내기 (new)
+
+# === 프로젝트 관리 ===
+gido project init <name>          # 프로젝트 초기화 (new)
+gido project status               # 프로젝트 상태 확인 (new)
 ```
+
+### Deprecated Commands (0.3.0에서 제거 예정)
+
+| 구 명령어 | 신 명령어 |
+|----------|----------|
+| `gido amen <spec>` | `gido code create <spec>` |
+| `gido compliance check` | `gido check compliance` |
+| `gido quality check` | `gido check quality` |
+| `gido gap analyze` | `gido analyze gap` |
+| `gido impact` | `gido analyze impact` |
+| `gido search` | `gido util search` |
+| `gido list` | `gido util list` |
+| `gido export` | `gido util export` |
+| `gido autofix fix` | `gido code fix` |
+| `gido sync` | `gido analyze sync` |
+| `gido diff` | `gido analyze diff` |
+| `gido reverse` | `gido analyze reverse` |
+
+> **참고**: 구 명령어는 여전히 작동하지만, deprecation warning가 표시됩니다.
 
 ## 커밋 컨벤션
 

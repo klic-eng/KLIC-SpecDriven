@@ -35,6 +35,8 @@ mod reverse;
 mod llm;
 mod assistant;
 
+use utils::warn_deprecated;
+
 use commands::{
     // 기존 imports
     InitMode, InstallScope, BrowserAction, ToolAction, UpdateAction, ChangelogAction,
@@ -62,6 +64,14 @@ use commands::{
     FlowAction, handle_flow,
     // Mapping: 스펙-코드 매핑 관리
     MappingAction, handle_mapping,
+    // Phase 2: New Hierarchical Commands
+    CodeAction, handle_code,
+    CheckAction, handle_check,
+    AnalyzeAction, handle_analyze,
+    WorkflowAction, handle_workflow,
+    ProjectAction, handle_project,
+    ToolsAction, handle_tools,
+    UtilAction, handle_util,
 };
 
 #[derive(Parser)]
@@ -1159,6 +1169,145 @@ GIDO 웹 대시보드를 시작합니다.
         #[command(subcommand)]
         action: WebAction,
     },
+
+    // ==================== Phase 2: New Hierarchical Commands ====================
+
+    /// 코드 관리 (new hierarchical command)
+    #[command(long_about = r#"
+스펙 기반 코드 생성, 검토, 수정을 수행합니다.
+
+하위 명령어:
+  create <spec>  스펙에서 코드 생성 (amen → code create)
+  review        코드 검토
+  fix           코드 수정
+  quality       코드 품질 검사
+
+예시:
+  gido code create user-auth       스펙에서 코드 생성
+  gido code review                 전체 코드 검토
+  gido code fix user-auth          user-auth 스펙 매치율 개선
+"#)]
+    Code {
+        #[command(subcommand)]
+        action: CodeAction,
+    },
+
+    /// 검사/검증 (new hierarchical command)
+    #[command(long_about = r#"
+준규 검사, 코드 품질, 보안 검사를 수행합니다.
+
+하위 명령어:
+  compliance    AI 기본법 준수 검사
+  quality       코드 품질 검사
+  security      보안 검사
+  spec          스펙 검증
+
+예시:
+  gido check compliance input.txt
+  gido check quality src/
+  gido check security src/
+"#)]
+    Check {
+        #[command(subcommand)]
+        action: CheckAction,
+    },
+
+    /// 분석 (new hierarchical command)
+    #[command(long_about = r#"
+갭 분석, 영향 분석, 동기화 상태를 확인합니다.
+
+하위 명령어:
+  gap           갭 분석 (스펙 vs 코드)
+  impact        변경 영향 분석
+  sync          동기화 상태 확인
+  diff          Git 기반 변경 비교
+  reverse       코드 → 스펙 추출
+
+예시:
+  gido analyze gap user-auth
+  gido analyze impact user-auth
+  gido analyze reverse src/
+"#)]
+    Analyze {
+        #[command(subcommand)]
+        action: AnalyzeAction,
+    },
+
+    /// 워크플로우 관리 (new hierarchical command)
+    #[command(long_about = r#"
+개발 워크플로우를 관리합니다.
+
+하위 명령어:
+  start         워크플로우 시작
+  plan          구현 계획 수립
+  execute       계획 실행
+  status        진행 상태 확인
+
+예시:
+  gido workflow start
+  gido workflow plan user-auth
+"#)]
+    Workflow {
+        #[command(subcommand)]
+        action: WorkflowAction,
+    },
+
+    /// 프로젝트 관리 (new hierarchical command)
+    #[command(long_about = r#"
+프로젝트 초기화, 도메인/변경 관리를 수행합니다.
+
+하위 명령어:
+  init          프로젝트 초기화
+  status        프로젝트 상태 확인
+  domain        도메인 관리
+  change        변경 관리
+
+예시:
+  gido project init my-app
+  gido project domain add auth
+"#)]
+    Project {
+        #[command(subcommand)]
+        action: ProjectAction,
+    },
+
+    /// 도구 관리 (new hierarchical command)
+    #[command(long_about = r#"
+외부 도구 설치/관리를 수행합니다.
+
+하위 명령어:
+  list          설치된 도구 목록
+  install       도구 설치
+  uninstall     도구 제거
+
+예시:
+  gido tools list
+  gido tools install agent-browser
+"#)]
+    Tools {
+        #[command(subcommand)]
+        action: ToolsAction,
+    },
+
+    /// 유틸리티 (new hierarchical command)
+    #[command(long_about = r#"
+검색, 목록, 내보내기, 감시 등 유틸리티 기능을 제공합니다.
+
+하위 명령어:
+  search        스펙 검색
+  list          목록 조회
+  export        내보내기
+  watch         파일 변경 감시
+
+예시:
+  gido util search "authentication"
+  gido util list specs
+  gido util export user-auth --format html
+"#)]
+    Util {
+        #[command(subcommand)]
+        action: UtilAction,
+    },
 }
 
 fn print_logo() {
@@ -1297,6 +1446,7 @@ fn main() {
             }
         }
         Commands::Amen(args) => {
+            warn_deprecated("gido amen", "gido code create");
             if let Err(e) = handle_amen(args) {
                 eprintln!("{} {}", "Error:".red().bold(), e);
                 std::process::exit(1);
@@ -1381,30 +1531,35 @@ fn main() {
 
         // Phase 3: sdd-tool 유틸리티 명령어
         Commands::Sync { action } => {
+            warn_deprecated("gido sync", "gido analyze sync");
             if let Err(e) = handle_sync(action) {
                 eprintln!("{} {}", "Error:".red().bold(), e);
                 std::process::exit(1);
             }
         }
         Commands::Diff { action } => {
+            warn_deprecated("gido diff", "gido analyze diff");
             if let Err(e) = handle_diff(action) {
                 eprintln!("{} {}", "Error:".red().bold(), e);
                 std::process::exit(1);
             }
         }
         Commands::Search { action } => {
+            warn_deprecated("gido search", "gido util search");
             if let Err(e) = handle_search(action) {
                 eprintln!("{} {}", "Error:".red().bold(), e);
                 std::process::exit(1);
             }
         }
         Commands::List { action } => {
+            warn_deprecated("gido list", "gido util list");
             if let Err(e) = handle_list(action) {
                 eprintln!("{} {}", "Error:".red().bold(), e);
                 std::process::exit(1);
             }
         }
         Commands::Export { action } => {
+            warn_deprecated("gido export", "gido util export");
             if let Err(e) = handle_export(action) {
                 eprintln!("{} {}", "Error:".red().bold(), e);
                 std::process::exit(1);
@@ -1417,6 +1572,7 @@ fn main() {
             }
         }
         Commands::Autofix { action } => {
+            warn_deprecated("gido autofix", "gido code fix");
             if let Err(e) = handle_autofix(action) {
                 eprintln!("{} {}", "Error:".red().bold(), e);
                 std::process::exit(1);
@@ -1442,6 +1598,50 @@ fn main() {
         // Phase Web: 웹 대시보드
         Commands::Web { action } => {
             if let Err(e) = handle_web(action) {
+                eprintln!("{} {}", "Error:".red().bold(), e);
+                std::process::exit(1);
+            }
+        }
+
+        // Phase 2: New Hierarchical Commands
+        Commands::Code { action } => {
+            if let Err(e) = handle_code(action) {
+                eprintln!("{} {}", "Error:".red().bold(), e);
+                std::process::exit(1);
+            }
+        }
+        Commands::Check { action } => {
+            if let Err(e) = handle_check(action) {
+                eprintln!("{} {}", "Error:".red().bold(), e);
+                std::process::exit(1);
+            }
+        }
+        Commands::Analyze { action } => {
+            if let Err(e) = handle_analyze(action) {
+                eprintln!("{} {}", "Error:".red().bold(), e);
+                std::process::exit(1);
+            }
+        }
+        Commands::Workflow { action } => {
+            if let Err(e) = handle_workflow(action) {
+                eprintln!("{} {}", "Error:".red().bold(), e);
+                std::process::exit(1);
+            }
+        }
+        Commands::Project { action } => {
+            if let Err(e) = handle_project(action) {
+                eprintln!("{} {}", "Error:".red().bold(), e);
+                std::process::exit(1);
+            }
+        }
+        Commands::Tools { action } => {
+            if let Err(e) = handle_tools(action) {
+                eprintln!("{} {}", "Error:".red().bold(), e);
+                std::process::exit(1);
+            }
+        }
+        Commands::Util { action } => {
+            if let Err(e) = handle_util(action) {
                 eprintln!("{} {}", "Error:".red().bold(), e);
                 std::process::exit(1);
             }

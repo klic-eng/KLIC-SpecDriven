@@ -1,5 +1,6 @@
 // tests/commands_mapping.rs
-#![allow(deprecated)]
+//! Tests for spec-code mapping commands
+//! Note: `gido mapping` remains a standalone command (not deprecated)
 
 use assert_cmd::Command;
 use predicates::prelude::*;

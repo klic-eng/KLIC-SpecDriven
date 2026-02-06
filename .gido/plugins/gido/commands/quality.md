@@ -1,6 +1,6 @@
 ---
 name: gido:quality
-description: 품질 관리 허브
+description: 품질 관리 허브 (DEPRECATED - use /gido:check-quality)
 arguments:
   - name: action
     description: "trust|check|fix|report|ddd|security"
@@ -17,6 +17,12 @@ arguments:
 ---
 
 # /gido:quality - 품질 관리 허브
+
+> **⚠️ DEPRECATED** (0.3.0에서 제거 예정)
+>
+> 새로운 명령어를 사용해주세요: **/gido:check-quality**
+>
+> CLI: `gido check quality <path>` (기존: `gido quality check <path>`)
 
 TRUST+ 5 프레임워크 기반 코드 및 스펙 품질 분석, 자동 수정, 리포트 생성을 수행합니다.
 

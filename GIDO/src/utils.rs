@@ -1102,3 +1102,27 @@ impl ColoredStr for &str {
         format!("\x1b[36m{}\x1b[0m", self)
     }
 }
+
+// ============================================================================
+// Deprecation Warnings (Phase 2.3)
+// ============================================================================
+
+/// Print deprecation warning for legacy commands
+pub fn warn_deprecated(legacy_cmd: &str, new_cmd: &str) {
+    use colored::Colorize;
+    eprintln!("\n{} '{}' 명령어는 곧 삭제될 예정입니다.", "⚠".yellow(), legacy_cmd.bold());
+    eprintln!("  {} 새로운 명령어를 사용해주세요: {}", "ℹ".blue(), new_cmd.bold().green());
+    eprintln!();
+}
+
+/// Check if we should show deprecation warning (not for help/version)
+pub fn should_show_deprecation() -> bool {
+    // Skip deprecation for help/version subcommands
+    let args: Vec<String> = env::args().collect();
+    if args.len() > 1 {
+        let cmd = &args[1];
+        !matches!(cmd.as_str(), "help" | "--help" | "-h" | "version" | "--version" | "-V")
+    } else {
+        true
+    }
+}
