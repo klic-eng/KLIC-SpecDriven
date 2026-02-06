@@ -56,31 +56,3 @@ fn helper(x: i32) -> i32 {
     // Should pass without issues
     cmd.assert().success();
 }
-
-/// Test legacy quality check command still works (backward compatibility)
-#[test]
-#[allow(deprecated)]
-fn test_legacy_quality_check_still_works() {
-    let dir = tempdir().unwrap();
-
-    // Create source file with violations
-    let src_dir = dir.path().join("src");
-    fs::create_dir_all(&src_dir).unwrap();
-    fs::write(src_dir.join("legacy.rs"), r#"
-fn legacy_login() {
-    let api_key = "secret123";
-}
-"#).unwrap();
-
-    let mut cmd = Command::cargo_bin("gido").unwrap();
-    cmd.current_dir(dir.path())
-        .arg("quality")
-        .arg("check")
-        .arg("src/legacy.rs")
-        .env("NO_COLOR", "1");  // Suppress deprecation warning colors
-
-    // Should still work even though deprecated
-    cmd.assert()
-        .success()
-        .stdout(predicate::str::contains("no-hardcoded-secrets"));
-}

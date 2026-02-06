@@ -78,11 +78,6 @@ fn run_match(command: cli::Commands) {
         cli::Commands::Changelog { action } => commands::update::handle_changelog(action),
         cli::Commands::Deps { action } => commands::deps::handle_deps(action),
 
-        cli::Commands::Compliance { action } => {
-            warn_deprecated("gido compliance", "gido check compliance");
-            commands::compliance::handle_compliance(action).map_err(map_string_error)
-        }
-
         cli::Commands::Spec { action } => commands::spec::handle_spec(action)
             .map_err(map_string_error),
         cli::Commands::Status => commands::status::handle_status()
@@ -91,32 +86,12 @@ fn run_match(command: cli::Commands) {
             .map_err(map_string_error),
         cli::Commands::Hook { action } => commands::hook::handle_hook(action),
 
-        cli::Commands::Gap { action } => {
-            warn_deprecated("gido gap", "gido analyze gap");
-            commands::gap::handle_gap(action).map_err(map_string_error)
-        }
-
-        cli::Commands::Reverse { action } => {
-            warn_deprecated("gido reverse", "gido analyze reverse");
-            commands::reverse::handle_reverse(action).map_err(map_string_error)
-        }
-
-        cli::Commands::Impact { action } => {
-            warn_deprecated("gido impact", "gido analyze impact");
-            commands::impact::handle_impact(action).map_err(map_string_error)
-        }
-
         cli::Commands::Watch { action } => commands::watch::handle_watch(action)
             .map_err(map_string_error),
         cli::Commands::Ci { action } => commands::ci::handle_ci(action)
             .map_err(map_string_error),
         cli::Commands::Lsp { action } => commands::lsp::handle_lsp(action)
             .map_err(map_string_error),
-
-        cli::Commands::Amen(args) => {
-            warn_deprecated("gido amen", "gido code create");
-            commands::amen::handle_amen(args).map_err(map_string_error)
-        }
 
         cli::Commands::Skill(args) => commands::skill::handle_skill(args)
             .map_err(map_string_error),
@@ -141,49 +116,13 @@ fn run_match(command: cli::Commands) {
         cli::Commands::Idea { action } => commands::idea::handle_idea(action)
             .map_err(map_string_error),
 
-        cli::Commands::Quality { action } => {
-            warn_deprecated("gido quality", "gido check quality");
-            commands::quality::handle_quality(action).map_err(map_string_error)
-        }
-
         cli::Commands::Phase { action } => commands::phase::handle_phase(action)
             .map_err(map_string_error),
         cli::Commands::Chobo { action } => commands::chobo::handle_chobo(action)
             .map_err(map_string_error),
 
-        // Phase 3: sdd-tool 유틸리티
-        cli::Commands::Sync { action } => {
-            warn_deprecated("gido sync", "gido analyze sync");
-            commands::sync::handle_sync(action).map_err(map_string_error)
-        }
-
-        cli::Commands::Diff { action } => {
-            warn_deprecated("gido diff", "gido analyze diff");
-            commands::diff::handle_diff(action).map_err(map_string_error)
-        }
-
-        cli::Commands::Search { action } => {
-            warn_deprecated("gido search", "gido util search");
-            commands::search::handle_search(action).map_err(map_string_error)
-        }
-
-        cli::Commands::List { action } => {
-            warn_deprecated("gido list", "gido util list");
-            commands::list::handle_list(action).map_err(map_string_error)
-        }
-
-        cli::Commands::Export { action } => {
-            warn_deprecated("gido export", "gido util export");
-            commands::export::handle_export(action).map_err(map_string_error)
-        }
-
         cli::Commands::Template { action } => commands::template::handle_template(action)
             .map_err(map_string_error),
-
-        cli::Commands::Autofix { action } => {
-            warn_deprecated("gido autofix", "gido code fix");
-            commands::autofix::handle_autofix(action).map_err(map_string_error)
-        }
 
         cli::Commands::Mapping { action } => commands::mapping::handle_mapping(action)
             .map_err(map_string_error),

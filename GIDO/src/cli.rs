@@ -192,36 +192,6 @@ GIDO 버전별 변경사항(CHANGELOG)을 조회합니다.
 	action: crate::commands::deps::DepsAction,
     },
 
-    /// 한국 AI 기본법 준수 검사 (2026-01-22 시행)
-    #[command(long_about = r#"
-한국 AI 기본법(2026-01-22 시행) 준수 여부를 검사합니다.
-
-검사 항목:
-  - 개인정보(PII) 포함 여부 (주민번호, 계좌번호, 비밀번호 등)
-  - 딥페이크/합성 콘텐츠 위험도
-  - 편향성 검사
-  - AI 콘텐츠 워터마크 확인
-
-초보자용 빠른 체크 (5가지 질문):
-  1. 개인정보가 포함되어 있나요?
-  2. 다른 사람의 얼굴/목소리를 사용하나요?
-  3. 그 사람의 동의를 받았나요?
-  4. AI로 만들었다고 표시할 건가요?
-  5. 회사 업무용인가요?
-
-예시:
-  gido compliance check input.txt       전체 준법성 검사
-  gido compliance pii input.txt         개인정보 검사
-  gido compliance deepfake              딥페이크 위험도 평가
-  gido compliance beginner              초보자용 대화형 체크
-  gido compliance office                직장인 체크리스트 출력
-  gido compliance creator               크리에이터 체크리스트 출력
-"#)]
-    Compliance {
-        #[command(subcommand)]
-	action: crate::commands::compliance::ComplianceAction,
-    },
-
     /// 스펙(기도) 관리 (생성/검증/목록/상태)
     #[command(long_about = r#"
 EARS + RFC 2119 표기법을 사용한 스펙(기도)을 관리합니다.
@@ -323,10 +293,6 @@ requirements.md와 실제 구현 코드 간의 차이(Gap)를 분석합니다.
   gido gap all                         전체 스펙 분석
   gido gap summary                     대시보드 보기
 "#)]
-    Gap {
-        #[command(subcommand)]
-	action: crate::commands::gap::GapAction,
-    },
 
     /// 레거시 코드 → 스펙 자동 추출 (Phase 5)
     #[command(long_about = r#"
@@ -359,10 +325,6 @@ requirements.md와 실제 구현 코드 간의 차이(Gap)를 분석합니다.
   gido reverse finalize my-feature     최종 확정
   gido reverse languages               지원 언어 목록
 "#)]
-    Reverse {
-        #[command(subcommand)]
-	action: crate::commands::reverse::ReverseAction,
-    },
 
     /// 영향 분석 (Phase 6) - 스펙/코드 변경 영향 범위 분석
     #[command(long_about = r#"
@@ -391,10 +353,6 @@ requirements.md와 실제 구현 코드 간의 차이(Gap)를 분석합니다.
   gido impact symbol login             심볼 영향 분석
   gido impact graph src/ -o deps.md    의존성 그래프 생성
 "#)]
-    Impact {
-        #[command(subcommand)]
-	action: crate::commands::impact::ImpactAction,
-    },
 
     /// 파일 감시 모드 (Phase 7) - 실시간 변경 감지 및 자동 분석
     #[command(long_about = r#"
@@ -493,16 +451,6 @@ requirements.md를 분석하여 TDD 방식으로 코드를 자동 생성합니�
   --list           생성된 파일 목록
   -o, --output     출력 디렉토리 (기본: src/)
   -v, --verbose    상세 출력
-
-예시:
-  gido amen user-auth                       기본 코드 생성
-  gido amen user-auth --tdd                 TDD 모드 (테스트 먼저)
-  gido amen user-auth --iterate             자동 반복 개선
-  gido amen user-auth --dry-run             시뮬레이션
-  gido amen user-auth --status              생성 상태 확인
-  gido amen user-auth --list                생성된 파일 목록
-"#)]
-    Amen(crate::commands::amen::AmenArgs),
 
     /// 스킬 라우터 (Phase 11) - 동적 스킬 레지스트리
     #[command(long_about = r#"
@@ -735,28 +683,6 @@ TDD 기반 개발 워크플로우를 제공합니다.
 	action: crate::commands::idea::IdeaAction,
     },
 
-    /// 품질 관리 (TRUST 5, DDD, 보안)
-    #[command(long_about = r#"
-코드 품질 검증 및 개선 도구를 제공합니다.
-
-서브커맨드:
-  trust [path]      TRUST 5 검증 프레임워크
-  ddd <path>        DDD 사이클 실행
-  security [path]   보안 분석 (OWASP Top 10)
-
-예시:
-  gido quality trust                  TRUST 5 검증
-  gido quality trust --strict         엄격 모드
-  gido quality ddd src/               DDD 사이클
-  gido quality ddd src/ --phase analyze  분석 단계
-  gido quality security               보안 분석
-  gido quality security --ci          CI 모드
-"#)]
-    Quality {
-        #[command(subcommand)]
-	action: crate::commands::quality::QualityAction,
-    },
-
     /// 초보자용 PDCA 워크플로우 (비개발자/PM/기획자용)
     #[command(long_about = r#"
 비개발자, PM, 기획자를 위한 간소화 PDCA 방법론입니다.
@@ -830,54 +756,6 @@ PDCA 단계:
     // Phase 3: sdd-tool 유틸리티 명령어 (CLI 독자 수행)
     // ═══════════════════════════════════════════════════════════════════════════
 
-    /// 스펙-코드 동기화 검증
-    #[command(long_about = r#"
-코드에서 요구사항 ID(REQ-*, NFR-*)를 스캔하고 동기화율을 계산합니다.
-
-서브커맨드:
-  check [name]      동기화 상태 검사
-  report <name>     상세 동기화 리포트
-
-옵션:
-  --path <path>     코드 경로 (기본: src/)
-  -v, --verbose     상세 출력
-  -o, --output      출력 파일
-
-예시:
-  gido sync check                      전체 동기화 검사
-  gido sync check user-auth -v         특정 스펙 상세 검사
-  gido sync report user-auth -o sync.md  리포트 저장
-"#)]
-    Sync {
-        #[command(subcommand)]
-	action: crate::commands::sync::SyncAction,
-    },
-
-    /// 스펙 변경 시각화 (Git 기반)
-    #[command(long_about = r#"
-Git을 사용하여 스펙 파일의 변경 사항을 시각화합니다.
-
-서브커맨드:
-  show <name>       특정 스펙 변경 보기
-  all               전체 스펙 변경 보기
-  history [name]    변경 이력 보기
-
-옵션:
-  --base <ref>      비교 대상 (기본: HEAD)
-  --summary         요약만 출력
-  --limit <n>       이력 최대 개수
-
-예시:
-  gido diff show user-auth             스펙 변경 보기
-  gido diff show user-auth --base HEAD~5  5커밋 전과 비교
-  gido diff all --summary              전체 변경 요약
-  gido diff history --limit 20         변경 이력 20개
-"#)]
-    Diff {
-        #[command(subcommand)]
-	action: crate::commands::diff::DiffAction,
-    },
-
     /// 스펙 검색
     #[command(long_about = r#"
 스펙 파일에서 키워드, 요구사항 ID, 태그 등을 검색합니다.
@@ -901,10 +779,6 @@ Git을 사용하여 스펙 파일의 변경 사항을 시각화합니다.
   gido search tag security             태그 검색
   gido search status active            상태별 검색
 "#)]
-    Search {
-        #[command(subcommand)]
-	action: crate::commands::search::SearchAction,
-    },
 
     /// 스펙 목록 및 통계
     #[command(long_about = r#"
@@ -929,10 +803,6 @@ Git을 사용하여 스펙 파일의 변경 사항을 시각화합니다.
   gido list recent --limit 10          최근 10개
   gido list stats --detailed           상세 통계
 "#)]
-    List {
-        #[command(subcommand)]
-	action: crate::commands::list::ListAction,
-    },
 
     /// 스펙 내보내기 (HTML, JSON, CSV, Markdown)
     #[command(long_about = r#"
@@ -958,10 +828,6 @@ Git을 사용하여 스펙 파일의 변경 사항을 시각화합니다.
   gido export markdown user-auth --toc 목차 포함 병합
   gido export csv -o requirements.csv  CSV 내보내기
 "#)]
-    Export {
-        #[command(subcommand)]
-	action: crate::commands::export::ExportAction,
-    },
 
     /// 템플릿 동기화 (메인 → 샘플)
     #[command(long_about = r#"
@@ -1030,10 +896,6 @@ Git을 사용하여 스펙 파일의 변경 사항을 시각화합니다.
   gido autofix fix --dry-run -v             드라이런 + 상세
   gido autofix report user-auth             리포트 조회
 "#)]
-    Autofix {
-        #[command(subcommand)]
-	action: crate::commands::autofix::AutoFixAction,
-    },
 
     /// Spec-to-code mapping management
     #[command(long_about = r#"
