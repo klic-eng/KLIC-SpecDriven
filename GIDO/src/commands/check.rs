@@ -49,6 +49,11 @@ pub enum CheckAction {
         #[arg(long)]
         strict: bool,
     },
+    /// 품질 게이트 (CI/CD용)
+    Gate {
+        #[command(subcommand)]
+        action: super::quality_gates::GateAction,
+    },
     /// 전체 검사 실행
     All {
         /// 상세 출력
@@ -81,6 +86,9 @@ pub fn handle_check(action: CheckAction) -> Result<(), String> {
         }
         CheckAction::Spec { name, strict: _ } => {
             super::spec::validate::handle_validate(name.as_deref(), false)
+        }
+        CheckAction::Gate { action } => {
+            super::quality_gates::handle_gate(action)
         }
         CheckAction::All { verbose } => {
             // Run all checks

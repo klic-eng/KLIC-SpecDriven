@@ -238,11 +238,11 @@ impl RuleChecker {
                 in_function = true;
                 function_start = line_num;
                 function_lines = 1;
-                brace_count = line.matches("{").count() - line.matches("}").count();
+                brace_count = line.matches("{").count().saturating_sub(line.matches("}").count());
             } else if in_function {
                 function_lines += 1;
                 brace_count += line.matches("{").count();
-                brace_count -= line.matches("}").count();
+                brace_count = brace_count.saturating_sub(line.matches("}").count());
 
                 if brace_count == 0 {
                     if function_lines > max_lines {

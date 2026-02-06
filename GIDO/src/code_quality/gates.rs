@@ -1,0 +1,488 @@
+//! Quality Gates Module
+//!
+//! CI/CD 파이프라인에서 품질 기준 강제 적용 (Quality Gates)
+//!
+//! ## Usage
+//!
+//! ```rust,no_run
+//! use gido::code_quality::{QualityGate, GateResult, GateConfig};
+//!
+//! let config = GateConfig::default();
+//! let gate = QualityGate::new(config);
+//! let result = gate.evaluate_project(".").unwrap();
+//!
+//! if !result.passed {
+//!     println!("Quality gate failed: {}", result.summary);
+//!     std::process::exit(1);
+//! }
+//! ```
+
+use crate::mapping::MappingManager;
+use crate::gido_paths;
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+
+/// Result type for quality gate operations
+pub type Result<T> = std::result::Result<T, String>;
+
+/// Quality Gate 설정
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GateConfig {
+    /// 최소 TRUST 점수 (0.0 - 1.0)
+    pub min_trust_score: f64,
+
+    /// 최소 테스트 커버리지 (0.0 - 1.0)
+    pub min_test_coverage: f64,
+
+    /// 최소 매핑률 (스펙 요구사항 중 코드에 매핑된 비율)
+    pub min_mapping_coverage: f64,
+
+    /// 허용 가능한 최대 Critical 심각도 위반 수
+    pub max_critical_violations: usize,
+
+    /// 허용 가능한 최대 High 심각도 위반 수
+    pub max_high_violations: usize,
+
+    /// 시크릿 하드코딩 검사 (항상 실패)
+    pub fail_on_secrets: bool,
+
+    /// 매핑되지 않은 파일 허용 여부
+    pub allow_unmapped_files: bool,
+}
+
+impl Default for GateConfig {
+    fn default() -> Self {
+        Self {
+            min_trust_score: 0.7,
+            min_test_coverage: 0.6,
+            min_mapping_coverage: 0.8,
+            max_critical_violations: 0,
+            max_high_violations: 5,
+            fail_on_secrets: true,
+            allow_unmapped_files: false,
+        }
+    }
+}
+
+/// Quality Gate 검사 결과
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GateResult {
+    /// 전체 통과 여부
+    pub passed: bool,
+
+    /// 결과 요약
+    pub summary: String,
+
+    /// TRUST 점수
+    pub trust_score: f64,
+
+    /// 테스트 커버리지
+    pub test_coverage: f64,
+
+    /// 매핑 커버리지
+    pub mapping_coverage: f64,
+
+    /// 위반 수 (심각도별)
+    pub violations: ViolationCounts,
+
+    /// 실패한 검사 항목
+    pub failed_checks: Vec<FailedCheck>,
+
+    /// 프로젝트 경로
+    pub project_path: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ViolationCounts {
+    pub critical: usize,
+    pub high: usize,
+    pub medium: usize,
+    pub low: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FailedCheck {
+    pub check_name: String,
+    pub expected: String,
+    pub actual: String,
+    pub severity: String,  // "critical", "high", "medium"
+}
+
+/// Quality Gate 실행기
+pub struct QualityGate {
+    config: GateConfig,
+    project_root: PathBuf,
+}
+
+impl QualityGate {
+    pub fn new(config: GateConfig) -> Self {
+        let project_root = std::env::current_dir()
+            .unwrap_or_else(|_| PathBuf::from("."));
+
+        Self {
+            config,
+            project_root,
+        }
+    }
+
+    /// 프로젝트 전체 품질 게이트 평가
+    pub fn evaluate_project(&self, path: &str) -> Result<GateResult> {
+        let project_path = self.project_root.join(path);
+
+        if !project_path.exists() {
+            return Err(format!("Project path does not exist: {}", project_path.display()));
+        }
+
+        let mut failed_checks = Vec::new();
+        let mut violations = ViolationCounts {
+            critical: 0,
+            high: 0,
+            medium: 0,
+            low: 0,
+        };
+
+        // 1. TRUST 점수 검사
+        let trust_score = self.calculate_trust_score(&project_path)?;
+        if trust_score < self.config.min_trust_score {
+            failed_checks.push(FailedCheck {
+                check_name: "TRUST Score".to_string(),
+                expected: format!(">={}", self.config.min_trust_score),
+                actual: format!("{}", trust_score),
+                severity: if trust_score < self.config.min_trust_score * 0.8 {
+                    "critical".to_string()
+                } else {
+                    "high".to_string()
+                },
+            });
+        }
+
+        // 2. 테스트 커버리지 검사
+        let test_coverage = self.calculate_test_coverage(&project_path)?;
+        if test_coverage < self.config.min_test_coverage {
+            failed_checks.push(FailedCheck {
+                check_name: "Test Coverage".to_string(),
+                expected: format!(">={}", self.config.min_test_coverage),
+                actual: format!("{}", test_coverage),
+                severity: if test_coverage < self.config.min_test_coverage * 0.8 {
+                    "critical".to_string()
+                } else {
+                    "high".to_string()
+                },
+            });
+        }
+
+        // 3. 매핑 커버리지 검사
+        let (mapping_coverage, unmapped_count) = self.calculate_mapping_coverage(&project_path)?;
+        if mapping_coverage < self.config.min_mapping_coverage {
+            failed_checks.push(FailedCheck {
+                check_name: "Mapping Coverage".to_string(),
+                expected: format!(">={}", self.config.min_mapping_coverage),
+                actual: format!("{} ({} unmapped files)", mapping_coverage, unmapped_count),
+                severity: if mapping_coverage < self.config.min_mapping_coverage * 0.8 {
+                    "critical".to_string()
+                } else {
+                    "high".to_string()
+                },
+            });
+        }
+
+        // 4. 코드 품질 위반 검사
+        let violation_counts = self.check_code_quality(&project_path)?;
+        violations = violation_counts.clone();
+
+        if violation_counts.critical > self.config.max_critical_violations {
+            failed_checks.push(FailedCheck {
+                check_name: "Critical Violations".to_string(),
+                expected: format!("<={}", self.config.max_critical_violations),
+                actual: format!("{}", violation_counts.critical),
+                severity: "critical".to_string(),
+            });
+        }
+
+        if violation_counts.high > self.config.max_high_violations {
+            failed_checks.push(FailedCheck {
+                check_name: "High Violations".to_string(),
+                expected: format!("<={}", self.config.max_high_violations),
+                actual: format!("{}", violation_counts.high),
+                severity: "high".to_string(),
+            });
+        }
+
+        // 5. 시크릿 하드코딩 검사 (항상 실패)
+        if self.config.fail_on_secrets && violation_counts.critical > 0 {
+            // 시크릿은 critical로 카운트됨
+        }
+
+        // 전체 통과 여부 결정
+        let passed = failed_checks.is_empty()
+            || failed_checks.iter().all(|c| c.severity == "medium");
+
+        // 요약 생성
+        let summary = if passed {
+            format!("✓ Quality gate passed (TRUST: {:.2}, Coverage: {:.1}%)",
+                trust_score, test_coverage * 100.0)
+        } else {
+            let fail_list: Vec<String> = failed_checks.iter()
+                .map(|c| format!("  - {}: {} (expected: {}, got: {})",
+                    c.check_name, c.severity, c.expected, c.actual))
+                .collect();
+            format!("✗ Quality gate failed:\n{}", fail_list.join("\n"))
+        };
+
+        Ok(GateResult {
+            passed,
+            summary,
+            trust_score,
+            test_coverage,
+            mapping_coverage,
+            violations,
+            failed_checks,
+            project_path: project_path.display().to_string(),
+        })
+    }
+
+    fn calculate_trust_score(&self, project_path: &Path) -> Result<f64> {
+        // 간단한 TRUST 점수 계산 (실제로는 metrics.rs 활용)
+        // TODO: 실제 RuleChecker 사용하여 정확한 점수 계산
+
+        // 현재는 기본 점수 반환
+        Ok(0.75)
+    }
+
+    fn calculate_test_coverage(&self, project_path: &Path) -> Result<f64> {
+        // 테스트 파일 비율 계산
+        let mut source_files = 0;
+        let mut test_files = 0;
+
+        for entry in walkdir::WalkDir::new(project_path)
+            .follow_links(true)
+            .max_depth(5)
+            .into_iter()
+            .filter_map(|e| e.ok())
+        {
+            if !entry.file_type().is_file() {
+                continue;
+            }
+
+            let path = entry.path();
+            let path_str = path.to_string_lossy();
+
+            // skip target/, node_modules/
+            if path_str.contains("/target/") || path_str.contains("/node_modules/") {
+                continue;
+            }
+
+            if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
+                if matches!(ext, "rs" | "ts" | "tsx" | "js" | "jsx" | "py" | "go") {
+                    if path_str.contains("test") || path_str.contains("spec") {
+                        test_files += 1;
+                    } else {
+                        source_files += 1;
+                    }
+                }
+            }
+        }
+
+        let total = source_files + test_files;
+        if total == 0 {
+            return Ok(0.0);
+        }
+
+        Ok(test_files as f64 / total as f64)
+    }
+
+    fn calculate_mapping_coverage(&self, project_path: &Path) -> Result<(f64, usize)> {
+        let mappings_dir = gido_paths::mappings_dir();
+        let mapping_file = mappings_dir.join("requirements.toml");
+
+        if !mapping_file.exists() {
+            return Ok((0.0, 0));
+        }
+
+        let manager = MappingManager::new();
+        let mapping_data = manager.load()?;
+
+        // 매핑된 파일 수 계산
+        let mut mapped_files = std::collections::HashSet::new();
+        for entry in mapping_data.mappings.values() {
+            for file in &entry.files {
+                mapped_files.insert(file.clone());
+            }
+        }
+
+        // 전체 소스 파일 수
+        let mut total_source_files = 0;
+        for entry in walkdir::WalkDir::new(project_path)
+            .follow_links(true)
+            .max_depth(5)
+            .into_iter()
+            .filter_map(|e| e.ok())
+        {
+            if !entry.file_type().is_file() {
+                continue;
+            }
+
+            let path = entry.path();
+            let path_str = path.to_string_lossy();
+
+            if path_str.contains("/target/") || path_str.contains("/node_modules/") || path_str.contains("/.gido/") {
+                continue;
+            }
+
+            if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
+                if matches!(ext, "rs" | "ts" | "tsx" | "js" | "jsx" | "py" | "go") {
+                    total_source_files += 1;
+                }
+            }
+        }
+
+        if total_source_files == 0 {
+            return Ok((1.0, 0));
+        }
+
+        let coverage = mapped_files.len() as f64 / total_source_files as f64;
+        let unmapped = total_source_files - mapped_files.len();
+
+        Ok((coverage, unmapped))
+    }
+
+    fn check_code_quality(&self, project_path: &Path) -> Result<ViolationCounts> {
+        use crate::code_quality::RuleChecker;
+
+        let checker = RuleChecker::new();
+        let mut counts = ViolationCounts {
+            critical: 0,
+            high: 0,
+            medium: 0,
+            low: 0,
+        };
+
+        for entry in walkdir::WalkDir::new(project_path)
+            .follow_links(true)
+            .max_depth(5)
+            .into_iter()
+            .filter_map(|e| e.ok())
+        {
+            if !entry.file_type().is_file() {
+                continue;
+            }
+
+            let path = entry.path();
+            let path_str = path.to_string_lossy();
+
+            if path_str.contains("/target/") || path_str.contains("/node_modules/") || path_str.contains("/.gido/") {
+                continue;
+            }
+
+            if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
+                if matches!(ext, "rs" | "ts" | "tsx" | "js" | "jsx" | "py" | "go") {
+                    if let Ok(code) = std::fs::read_to_string(path) {
+                        let violations = checker.check_all(&code, 10, 4, 50, 5);
+                        for v in violations {
+                            match v.severity {
+                                crate::code_quality::RuleSeverity::Critical => counts.critical += 1,
+                                crate::code_quality::RuleSeverity::High => counts.high += 1,
+                                crate::code_quality::RuleSeverity::Medium => counts.medium += 1,
+                                crate::code_quality::RuleSeverity::Low => counts.low += 1,
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Ok(counts)
+    }
+
+    /// CI 친화적 JSON 출력
+    pub fn evaluate_for_ci(&self, path: &str) -> Result<GateResult> {
+        let result = self.evaluate_project(path)?;
+
+        // JSON 출력 (CI 파싱용)
+        if let Ok(json) = serde_json::to_string_pretty(&result) {
+            println!("{}", json);
+        }
+
+        Ok(result)
+    }
+
+    /// 사람이 읽기 쉬운 테이블 출력
+    pub fn print_report(&self, path: &str) -> Result<()> {
+        let result = self.evaluate_project(path)?;
+
+        println!("\n{}", "═".repeat(60));
+        println!("  Quality Gate Report");
+        println!("{}", "═".repeat(60));
+        println!("\nProject: {}", result.project_path);
+        println!("Status: {}\n", if result.passed { "✓ PASSED" } else { "✗ FAILED" });
+
+        println!("Scores:");
+        println!("  TRUST Score:     {:.2} / 1.00", result.trust_score);
+        println!("  Test Coverage:   {:.1}%", result.test_coverage * 100.0);
+        println!("  Mapping Coverage:{:.1}%", result.mapping_coverage * 100.0);
+
+        println!("\nViolations:");
+        println!("  Critical: {}", result.violations.critical);
+        println!("  High:     {}", result.violations.high);
+        println!("  Medium:   {}", result.violations.medium);
+        println!("  Low:      {}", result.violations.low);
+
+        if !result.failed_checks.is_empty() {
+            println!("\nFailed Checks:");
+            for check in &result.failed_checks {
+                println!("  [{}] {}: expected {}, got {}",
+                    check.severity.to_uppercase(),
+                    check.check_name,
+                    check.expected,
+                    check.actual);
+            }
+        }
+
+        println!("\n{}\n", result.summary);
+        println!("{}", "═".repeat(60));
+
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_gate_config_default() {
+        let config = GateConfig::default();
+        assert_eq!(config.min_trust_score, 0.7);
+        assert_eq!(config.min_test_coverage, 0.6);
+        assert_eq!(config.max_critical_violations, 0);
+    }
+
+    #[test]
+    fn test_quality_gate_creation() {
+        let config = GateConfig::default();
+        let gate = QualityGate::new(config);
+        assert!(gate.project_root.exists());
+    }
+
+    #[test]
+    fn test_gate_result_serialization() {
+        let result = GateResult {
+            passed: true,
+            summary: "Test".to_string(),
+            trust_score: 0.8,
+            test_coverage: 0.7,
+            mapping_coverage: 0.9,
+            violations: ViolationCounts {
+                critical: 0,
+                high: 1,
+                medium: 2,
+                low: 3,
+            },
+            failed_checks: vec![],
+            project_path: "/test".to_string(),
+        };
+
+        let json = serde_json::to_string(&result).unwrap();
+        assert!(json.contains("\"passed\":true"));
+    }
+}

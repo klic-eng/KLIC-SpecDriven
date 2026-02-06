@@ -57,6 +57,9 @@ pub mod autofix;
 // Mapping: 스펙-코드 매핑 관리
 pub mod mapping;
 
+// Quality Gates: CI/CD 품질 게이트
+pub mod quality_gates;
+
 // Hada: 인지적 사고 에이전트
 pub mod hada;
 
