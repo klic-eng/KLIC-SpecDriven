@@ -13,9 +13,13 @@ use clap::Subcommand;
 use colored::Colorize;
 
 // HADA 3단계 검토를 위한 임포트
-use gido::hada_types::{PhaseResult, Agent, AgentRequest, PhaseSummary, ReviewOption, Principle, GuardrailResult, Blocker, check_principle_compliance, generate_improvements};
+use gido::hada_types::{PhaseResult, Agent, AgentRequest, PhaseSummary, ReviewOption, Principle, GuardrailResult, Blocker, check_principle_compliance, generate_improvements, HadaReview, Selection, ReviewTarget};
 use gido::hada_agents::execute_agent;
+use gido::gido_paths::hada_reviews_dir;
 use colored::Color;
+use uuid::Uuid;
+use tokio::runtime::Runtime;
+use chrono::Utc;
 
 /// Hada 액션
 #[derive(Subcommand, Clone)]
@@ -653,6 +657,230 @@ pub async fn run_guardrail(
         blockers: blockers.iter().map(|b| format!("{}: {}", b.principle, b.violation)).collect(),
         recommendations,
         principle_scores: scores,
+    })
+}
+
+/// 검토 결과 저장 (UUID 포함)
+fn save_review(review: &HadaReview, target_name: &str) -> Result<(), String> {
+    use std::fs;
+
+    // 디렉토리 생성
+    let reviews_dir = hada_reviews_dir();
+    fs::create_dir_all(&reviews_dir)
+        .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+
+    // UUID 사용 (파일명 충돌 방지)
+    let id = Uuid::new_v4();
+    let timestamp = Utc::now().format("%Y%m%d-%H%M%S");
+    let filename = format!("{}-{}-{}.json", target_name, timestamp, id);
+    let filepath = reviews_dir.join(&filename);
+
+    // JSON 저장
+    let json = serde_json::to_string_pretty(review)
+        .map_err(|e| format!("JSON 변환 실패: {}", e))?;
+
+    fs::write(&filepath, json)
+        .map_err(|e| format!("파일 쓰기 실패: {}", e))?;
+
+    println!();
+    println!("{} {}", "Review 결과 저장:".cyan(), filepath.display());
+
+    Ok(())
+}
+
+/// 3단계 검토 실행 (수정본: 1,2병렬 → 3순차)
+pub fn run_review(target: &str, is_spec: bool, is_code: bool, json_output: bool, _verbose: bool) -> Result<(), String> {
+    let review_target = if is_spec {
+        ReviewTarget::Spec(target.to_string())
+    } else if is_code {
+        ReviewTarget::Code(vec![target.to_string()])
+    } else {
+        ReviewTarget::Spec(target.to_string())
+    };
+
+    // 원칙 정의
+    let principles = vec![
+        Principle {
+            name: "사용자 가치 최우선".to_string(),
+            description: "모든 결정은 사용자 가치를 최우선으로 고려".to_string(),
+            check_prompt: "이 선택지가 사용자 경험을 저해하지 않는가?".to_string(),
+        },
+        Principle {
+            name: "기술적 탁월성 추구".to_string(),
+            description: "기술적 부채를 피하고 탁월성을 유지".to_string(),
+            check_prompt: "이 선택지가 기술적 부채를 초래하지 않는가?".to_string(),
+        },
+        Principle {
+            name: "투명한 의사결정".to_string(),
+            description: "의사결정 과정과 근거가 투명해야 함".to_string(),
+            check_prompt: "이 선택지의 근거가 명확하게 설명되는가?".to_string(),
+        },
+    ];
+
+    let max_retries = 3;
+    let mut retry_count = 0;
+
+    // JSON 모드는 비Interactive 실행
+    if json_output {
+        let rt = Runtime::new().map_err(|e| format!("Runtime 생성 실패: {}", e))?;
+        let result = rt.block_on(async {
+            execute_json_review(target, &review_target, &principles).await
+        })?;
+        println!("{}", serde_json::to_string_pretty(&result).unwrap());
+        return Ok(());
+    }
+
+    // Interactive 모드: 루프
+    let rt = Runtime::new().map_err(|e| format!("Runtime 생성 실패: {}", e))?;
+
+    loop {
+        println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+        if retry_count > 0 {
+            println!("{} {} ({}/{})",
+                "HADA 3단계 검토 -".cyan(),
+                target.white(),
+                retry_count.to_string().yellow(),
+                max_retries.to_string().white()
+            );
+        } else {
+            println!("{} {}", "HADA 3단계 검토 -".cyan(), target.white());
+        }
+        println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+        println!();
+
+        // 비동기 실행
+        let review_result = rt.block_on(async {
+            execute_three_phase_review_with_selection(target, &review_target, &principles).await
+        });
+
+        let (phases, selected_option, guardrail_result, _principles_used) = review_result?;
+
+        let selection = Selection {
+            option_id: selected_option.id.clone(),
+            reason: format!("사용자 선택: {}", selected_option.title),
+            confidence: 0.9,
+        };
+
+        // 검토 결과 생성
+        let review = HadaReview {
+            target: review_target.clone(),
+            phases,
+            final_selection: Some(selection),
+            guardrail: Some(guardrail_result.clone()),
+            timestamp: Utc::now(),
+            retry_count,
+            id: Uuid::new_v4().to_string(),
+        };
+
+        println!();
+
+        if guardrail_result.passed {
+            println!("{}", "✅ 검토 통과! 계속 진행하세요.".green());
+
+            // 저장
+            save_review(&review, target)?;
+
+            break;
+        } else {
+            retry_count += 1;
+
+            if retry_count >= max_retries {
+                println!("{}", "⛔ 최대 재시도 횟수 초과. 강제 종료.".red());
+                return Err("최대 재시도 횟수 초과".to_string());
+            }
+
+            println!();
+            println!("{}", "═══ 보완 지침 ═══".yellow());
+            for (i, rec) in guardrail_result.recommendations.iter().enumerate() {
+                println!("  {}. {}", i + 1, rec.cyan());
+            }
+            println!();
+            println!("{}", "🔄 2초 후 1단계부터 재시작합니다...".yellow());
+
+            // 대기 후 재시작
+            std::thread::sleep(std::time::Duration::from_secs(2));
+        }
+    }
+
+    Ok(())
+}
+
+/// 3단계 실행 + 선택지 반환 (async)
+async fn execute_three_phase_review_with_selection(
+    task: &str,
+    _target: &ReviewTarget,
+    principles: &[Principle],
+) -> Result<(Vec<PhaseResult>, ReviewOption, GuardrailResult, Vec<Principle>), String> {
+    println!("{}", "🔄 1,2단계 병렬 실행 중...".yellow());
+    println!();
+
+    // 1,2단계 병렬 실행
+    let (phase1_result, phase2_result) = tokio::join!(
+        execute_phase1(task),
+        execute_phase2(task),
+    );
+
+    let phase1 = phase1_result?;
+    let phase2 = phase2_result?;
+
+    // 3단계 실행 (1,2단계 결과 입력)
+    let phase3_result = execute_phase3(task, &phase1, &phase2).await?;
+
+    let phases = vec![phase1, phase2, phase3_result];
+
+    // 선택지 수집
+    let all_options = collect_all_options(&phases);
+
+    // 사용자 선택
+    let selected_index = prompt_user_selection(&all_options).await?;
+    let selected_option = all_options[selected_index].clone();
+
+    println!();
+    println!("✅ 선택: {}", selected_option.title.cyan());
+
+    // Guardrail 판정
+    let guardrail_result = run_guardrail(&selected_option, principles, task).await?;
+
+    Ok((phases, selected_option, guardrail_result, principles.to_vec()))
+}
+
+/// JSON 모드 검토 (비Interactive)
+async fn execute_json_review(
+    task: &str,
+    target: &ReviewTarget,
+    principles: &[Principle],
+) -> Result<HadaReview, String> {
+    // 1,2단계 병렬 실행
+    let (phase1, phase2) = tokio::join!(
+        execute_phase1(task),
+        execute_phase2(task),
+    );
+
+    let phase1 = phase1?;
+    let phase2 = phase2?;
+
+    // 3단계 실행
+    let phase3 = execute_phase3(task, &phase1, &phase2).await?;
+
+    let phases = vec![phase1, phase2, phase3];
+
+    // Paradox 자동 선택
+    let paradox_option = phases[2].options[0].clone(); // 3단계 유일 선택지
+
+    let guardrail = run_guardrail(&paradox_option, principles, task).await?;
+
+    Ok(HadaReview {
+        target: target.clone(),
+        phases,
+        final_selection: Some(Selection {
+            option_id: paradox_option.id.clone(),
+            reason: "Paradox 자동 선택 (JSON 모드)".to_string(),
+            confidence: 0.85,
+        }),
+        guardrail: Some(guardrail),
+        timestamp: Utc::now(),
+        retry_count: 0,
+        id: Uuid::new_v4().to_string(),
     })
 }
 

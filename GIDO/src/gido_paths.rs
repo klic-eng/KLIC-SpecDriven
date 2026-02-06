@@ -187,3 +187,8 @@ pub fn hooks_scripts_dir() -> PathBuf {
 pub fn hooks_logs_dir() -> PathBuf {
     hooks_dir().join("logs")
 }
+
+/// HADA 검토 결과 디렉토리
+pub fn hada_reviews_dir() -> PathBuf {
+    data_dir().join("hada/reviews")
+}
