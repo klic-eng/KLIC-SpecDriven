@@ -57,6 +57,9 @@ pub mod autofix;
 // Mapping: 스펙-코드 매핑 관리
 pub mod mapping;
 
+// Hada: 인지적 사고 에이전트
+pub mod hada;
+
 // Phase 2: New Hierarchical Command Handlers
 pub mod code;
 pub mod check;
@@ -118,6 +121,9 @@ pub use autofix::*;
 
 // Mapping: 스펙-코드 매핑 관리
 pub use mapping::*;
+
+// Hada: 인지적 사고 에이전트
+pub use hada::*;
 
 // Phase 2: New Hierarchical Commands (new handlers)
 pub use code::*;

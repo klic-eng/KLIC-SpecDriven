@@ -67,6 +67,7 @@ use commands::{
     CheckAction, handle_check,
     AnalyzeAction, handle_analyze,
     ProjectAction, handle_project,
+    HadaAction, handle_hada,
     ToolsAction, handle_tools,
     UtilAction, handle_util,
 };
@@ -1190,12 +1191,13 @@ GIDO 웹 대시보드를 시작합니다.
 
     /// 프로젝트 관리 (new hierarchical command)
     #[command(long_about = r#"
-프로젝트 초기화, 워크플로우, 도메인/변경 관리를 수행합니다.
+프로젝트 초기화, 워크플로우, 인지적 사고, 도메인/변경 관리를 수행합니다.
 
 하위 명령어:
   init          프로젝트 초기화
   status        프로젝트 상태 확인
   workflow      워크플로우 관리 (세션 + 병렬 에이전트)
+  hada          인지적 사고 (생각하는 AI)
   domain        도메인 관리
   change        변경 관리
 
@@ -1206,11 +1208,21 @@ GIDO 웹 대시보드를 시작합니다.
   bugfix        버그 수정 (debug → tdd → review)
   list          워크플로우 목록
 
+Hada 하위 명령어 (인지적 사고):
+  think         전체 Paradox 워크플로우 (4에이전트 + 조율자)
+  inverter      역전 사고 (위험/실패 분석)
+  reducer       제1원리 (사고 해체)
+  moonshoter    10X 사고 (질적 도약)
+  governor      원칙 관리 (시스템화)
+  list          에이전트 목록
+
 예시:
   gido project init my-app
   gido project status
   gido project workflow start
   gido project workflow feature "사용자 인증 추가"
+  gido project hada think "새로운 기능 아이디어"
+  gido project hada inverter "계획 위험 분석"
   gido project domain add auth
 "#)]
     Project {
