@@ -673,7 +673,7 @@ Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>"
 
 ---
 
-### Task 1.4: Implement `gido mapping` CLI Commands
+### Task 1.4: Implement `gido analyze mapping` CLI Commands
 
 **Files:**
 - Create: `GIDO/src/commands/mapping.rs`
@@ -706,6 +706,7 @@ fn test_mapping_add_command() {
 
     let mut cmd = Command::cargo_bin("gido").unwrap();
     cmd.current_dir(dir.path())
+        .arg("analyze")
         .arg("mapping")
         .arg("add")
         .arg("G-SFR-AUTH-001")
@@ -735,6 +736,7 @@ functions = ["authenticate_user"]
 
     let mut cmd = Command::cargo_bin("gido").unwrap();
     cmd.current_dir(dir.path())
+        .arg("analyze")
         .arg("mapping")
         .arg("list");
 
@@ -1003,7 +1005,7 @@ fn list_mappings(project_root: &PathBuf) -> Result<()> {
 
     if mapping_file.mappings.is_empty() {
         println!("{}", "No mappings found".yellow());
-        println!("Use {} to create your first mapping", "gido mapping add".cyan());
+        println!("Use {} to create your first mapping", "gido analyze mapping add".cyan());
         return Ok(());
     }
 
@@ -1030,7 +1032,7 @@ fn init_mappings(project_root: &PathBuf, from_gap: bool) -> Result<()> {
 
     if manager.exists() {
         println!("{}", "⚠ Mapping file already exists".yellow());
-        println!("Use {} to add mappings", "gido mapping add".cyan());
+        println!("Use {} to add mappings", "gido analyze mapping add".cyan());
         return Ok(());
     }
 
@@ -1071,9 +1073,9 @@ pub use mapping::*;
 Tree-sitter를 사용하여 함수/메소드를 자동으로 스캔합니다.
 
 사용 예시:
-  gido mapping add G-SFR-AUTH-001 src/auth/login.rs
-  gido mapping scan src/
-  gido mapping list
+  gido analyze mapping add G-SFR-AUTH-001 src/auth/login.rs
+  gido analyze mapping scan src/
+  gido analyze mapping list
 "#)]
     Mapping {
         #[command(subcommand)]
@@ -1112,9 +1114,9 @@ Expected: PASS (2 tests)
 ```bash
 cd GIDO
 cargo build
-./target/debug/gido mapping init
-./target/debug/gido mapping add G-TEST-001 src/main.rs
-./target/debug/gido mapping list
+./target/debug/gido analyze mapping init
+./target/debug/gido analyze mapping add G-TEST-001 src/main.rs
+./target/debug/gido analyze mapping list
 ```
 
 Expected: Mapping file created and listed
@@ -1124,7 +1126,7 @@ Expected: Mapping file created and listed
 ```bash
 cd GIDO
 git add src/commands/mapping.rs tests/commands_mapping.rs src/commands/mod.rs src/main.rs Cargo.toml
-git commit -m "feat(cli): add gido mapping commands
+git commit -m "feat(cli): add gido analyze mapping commands
 
 - Implement 7 mapping subcommands: add, remove, sync, scan, show, list, init
 - Integrate with Tree-sitter function scanner
@@ -1138,22 +1140,22 @@ Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>"
 
 ---
 
-### Task 1.5: Integrate Mapping with `gido amen`
+### Task 1.5: Integrate Mapping with `gido code create`
 
 **Files:**
-- Modify: `GIDO/src/commands/amen/generate.rs`
-- Create: `GIDO/tests/amen_mapping.rs`
+- Modify: `GIDO/src/commands/code/create.rs` (or `GIDO/src/commands/amen/generate.rs`)
+- Create: `GIDO/tests/code_mapping.rs` (or `tests/amen_mapping.rs`)
 
 **Step 1: Write the failing test for amen mapping integration**
 
 ```rust
-// tests/amen_mapping.rs
+// tests/code_mapping.rs (or tests/amen_mapping.rs)
 use assert_cmd::Command;
 use tempfile::tempdir;
 use std::fs;
 
 #[test]
-fn test_amen_updates_mapping() {
+fn test_code_updates_mapping() {
     let dir = tempdir().unwrap();
 
     // Create spec
@@ -1175,8 +1177,8 @@ WHEN user requests test, system MUST respond
 
     let mut cmd = Command::cargo_bin("gido").unwrap();
     cmd.current_dir(dir.path())
-        .arg("amen")
-        .arg("generate")
+        .arg("code")
+        .arg("create")
         .arg("test-spec")
         .arg("--tier")
         .arg("mvp");
@@ -1198,33 +1200,36 @@ WHEN user requests test, system MUST respond
 
 ```bash
 cd GIDO
-cargo test test_amen_updates_mapping -- --nocapture
+cargo test test_code_updates_mapping -- --nocapture
+# or: cargo test test_amen_updates_mapping -- --nocapture
 ```
 
 Expected: FAIL (mapping not updated after amen generate)
 
-**Step 3: Analyze amen/generate.rs structure**
+**Step 3: Analyze code/create (or amen/generate) structure**
 
 ```bash
 cd GIDO
-# Check the actual structure of generate.rs
-grep -n "fn execute_generation" src/commands/amen/generate.rs
-grep -n "fs::write" src/commands/amen/generate.rs
+# Check the actual structure of generate.rs or create.rs
+grep -n "fn execute_generation" src/commands/amen/generate.rs src/commands/code/create.rs 2>/dev/null
+grep -n "fs::write" src/commands/amen/generate.rs src/commands/code/create.rs 2>/dev/null
 ```
 
 Expected output:
 - `execute_generation` function at line 11
 - `fs::write` at line 36
 
-**Step 4: Add mapping update function to generate.rs**
+**Step 4: Add mapping update function to code/create (or amen/generate)**
 
 ```rust
-// src/commands/amen/generate.rs (add at top with other use statements, around line 1-8)
+// src/commands/code/create.rs or src/commands/amen/generate.rs
+// (add at top with other use statements, around line 1-8)
 use crate::mapping::{MappingManager, MappingEntry};
 ```
 
 ```rust
-// src/commands/amen/generate.rs (add after execute_generation function, around line 67)
+// src/commands/code/create.rs or src/commands/amen/generate.rs
+// (add after execute_generation function, around line 67)
 /// Update mapping file with generated code files
 fn update_mapping_for_spec(
     project_root: &std::path::Path,
@@ -1259,10 +1264,10 @@ fn update_mapping_for_spec(
 }
 ```
 
-**Step 5: Integrate mapping update into execute_generation**
+**Step 5: Integrate mapping update into execute_generation (or create function)**
 
 ```rust
-// src/commands/amen/generate.rs
+// src/commands/code/create.rs or src/commands/amen/generate.rs
 // Modify execute_generation function (lines 11-66)
 
 // At line 12 (after function signature), add tracking vector:
@@ -1283,10 +1288,11 @@ fn update_mapping_for_spec(
     }
 ```
 
-**Step 6: Add import at top of generate.rs**
+**Step 6: Add import at top of create.rs (or generate.rs)**
 
 ```rust
-// src/commands/amen/generate.rs (verify imports around line 1-8)
+// src/commands/code/create.rs or src/commands/amen/generate.rs
+// (verify imports around line 1-8)
 use gido::mapping::{MappingManager, MappingEntry};
 ```
 
@@ -1294,7 +1300,8 @@ use gido::mapping::{MappingManager, MappingEntry};
 
 ```bash
 cd GIDO
-cargo test test_amen_updates_mapping -- --nocapture
+cargo test test_code_updates_mapping -- --nocapture
+# or: cargo test test_amen_updates_mapping -- --nocapture
 ```
 
 Expected: PASS
@@ -1303,10 +1310,12 @@ Expected: PASS
 
 ```bash
 cd GIDO
-git add src/commands/amen/generate.rs tests/amen_mapping.rs
-git commit -m "feat(amen): auto-update mappings after code generation
+git add src/commands/code/create.rs tests/code_mapping.rs
+# or if using old path:
+# git add src/commands/amen/generate.rs tests/amen_mapping.rs
+git commit -m "feat(code): auto-update mappings after code generation
 
-- Integrate MappingManager with amen generate
+- Integrate MappingManager with code create (amen generate)
 - Automatically add generated files to spec mapping
 - Update .gido/mappings/requirements.toml after each generation
 - Track all generated files (implementation + tests)
@@ -1578,7 +1587,7 @@ Expected: SUCCESS
 
 ```bash
 cd GIDO
-cargo run -- web start &
+cargo run -- tools web start &
 sleep 2
 curl http://localhost:5555/api/mapping/list
 curl -X POST http://localhost:5555/api/mapping/add \
@@ -2046,8 +2055,8 @@ At this point, Phase 1 (Mapping System) is complete. You should have:
 - ✅ Mapping data structures (types.rs)
 - ✅ File I/O for mappings (io.rs)
 - ✅ Tree-sitter function scanner with arrow function support (scanner.rs)
-- ✅ CLI commands (mapping.rs with 7 subcommands)
-- ✅ Integration with `gido amen` (generate.rs)
+- ✅ CLI commands (mapping.rs with 7 subcommands under `gido analyze mapping`)
+- ✅ Integration with `gido code create` (amen/generate)
 - ✅ REST API endpoints (web/handlers/mapping.rs)
 - ✅ Web UI components (MappingPage, MappingTable, AddMappingDialog)
 - ✅ Sidebar navigation with Mappings link
@@ -2064,16 +2073,17 @@ cargo build --lib
 cargo test mapping -- --nocapture
 
 # 3. Test CLI
-./target/release/gido mapping init
-./target/release/gido mapping add G-TEST-001 src/main.rs
-./target/release/gido mapping list
-./target/release/gido mapping scan src/
+./target/release/gido analyze mapping init
+./target/release/gido analyze mapping add G-TEST-001 src/main.rs
+./target/release/gido analyze mapping list
+./target/release/gido analyze mapping scan src/
 
 # 4. Test API
 cargo test web_mapping -- --nocapture
 
 # 5. Test Web UI
-./target/release/gido web start
+./target/release/gido tools web start
+# or simply: ./target/release/gido
 # Navigate to http://localhost:5555/mapping
 # - Verify table displays
 # - Click "Add Mapping"
