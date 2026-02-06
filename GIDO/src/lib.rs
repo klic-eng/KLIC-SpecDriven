@@ -8,6 +8,7 @@ pub mod code_quality;
 
 // HADA 3단계 검토
 pub mod hada_types;
+pub mod hada_agents;
 pub use hada_types::*;
 
 // Re-export commonly used types
