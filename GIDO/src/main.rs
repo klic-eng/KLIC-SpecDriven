@@ -19,7 +19,6 @@ use clap::Parser;
 use cli::Cli;
 use colored::Colorize;
 
-use commands::*;
 
 /// Helper to convert String error to Box<dyn Error>
 fn map_string_error(e: String) -> Box<dyn std::error::Error> {
@@ -50,7 +49,7 @@ fn main() {
 
 /// Run command matching (separated for better organization)
 fn run_match(command: cli::Commands) {
-    use utils::warn_deprecated;
+    
 
     let result = match command {
         cli::Commands::Init { name, scope, global, force, clean, platform, dev } => {

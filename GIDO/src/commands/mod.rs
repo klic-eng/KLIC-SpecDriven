@@ -69,66 +69,25 @@ pub mod project;
 pub mod util;
 
 pub use init::*;
-pub use browser::*;
-pub use tool::*;
-pub use tools::*;
-pub use update::*;
-pub use deps::*;
-pub use compliance::*;
-pub use spec::*;
-pub use status::*;
-pub use start::*;
-pub use hook::*;
-pub use gap::*;
-pub use reverse::*;
-pub use impact::*;
-pub use watch::*;
-pub use ci::*;
-pub use lsp::*;
-pub use amen::*;
-pub use skill::*;
 
 // Domain & Change 관리
 pub use domain::*;
 pub use change::*;
 
 // Phase 2: Plugin → CLI 동기화
-pub use plan::*;
-pub use validate::*;
-pub use progress::*;
-pub use dev::*;
-pub use fix::*;
-pub use idea::*;
-pub use quality::*;
-pub use phase::*;
 
 // Phase 3: sdd-tool 유틸리티
-pub use sync::*;
-pub use diff::*;
-pub use search::*;
-pub use list::*;
-pub use export::*;
-pub use template::*;
 
 // Phase Chobo: 초보자용 PDCA
-pub use chobo::*;
 
 // Phase Web: 웹 대시보드
-pub use web::*;
 
 // Auto-Fix: 자동 수정
-pub use autofix::*;
 
 // Mapping: 스펙-코드 매핑 관리
-pub use mapping::*;
 
 // Hada: 인지적 사고 에이전트
 pub use hada::*;
 
 // Phase 2: New Hierarchical Commands (new handlers)
-pub use code::*;
-pub use check::*;
-pub use analyze::*;
 pub use workflow::*;
-pub use project::*;
-pub use util::*;
