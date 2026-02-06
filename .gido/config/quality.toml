@@ -1,0 +1,5 @@
+[schedule]
+interval = "daily"
+enabled = true
+scan_path = "."
+max_snapshot_age_days = 90

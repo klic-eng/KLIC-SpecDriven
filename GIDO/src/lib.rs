@@ -14,3 +14,5 @@ pub use hada_types::*;
 // Re-export commonly used types
 pub use mapping::{SpecMapping, MappingFile, MappingEntry, MappingManager, FunctionScanner};
 pub use code_quality::{QualityMetric, TRUSTScore, MetricValue, QualityGrade, Rule, RuleRegistry, RuleChecker, RuleSeverity, RuleCategory, Violation};
+pub use code_quality::{MappingQualityIntegrator, MappingQualityReport, SpecQualitySummary, FileQualitySummary, UnmappedFileWithIssues};
+pub use code_quality::{Scheduler, ScanInterval, QualitySnapshot, ScheduleConfig, SchedulerError, GitHook, install_git_hooks};

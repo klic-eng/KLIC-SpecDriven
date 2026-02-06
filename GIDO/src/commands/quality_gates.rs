@@ -4,9 +4,11 @@
 
 use clap::Subcommand;
 use colored::Colorize;
-use std::path::PathBuf;
 
-use gido::code_quality::{QualityGate, GateConfig};
+use gido::code_quality::{
+    QualityGate, GateConfig,
+    Scheduler, ScanInterval, ScheduleConfig, GitHook, install_git_hooks
+};
 
 #[derive(Subcommand, Clone)]
 pub enum GateAction {
@@ -42,6 +44,49 @@ pub enum GateAction {
     },
     /// 품질 게이트 설정 표시
     Config,
+    /// 주기적 스캔 스케줄 설정
+    Schedule {
+        /// 스캔 주기 (hourly, daily, weekly)
+        interval: String,
+
+        /// 스케줄 활성화
+        #[arg(long)]
+        enable: bool,
+
+        /// 스캔할 경로
+        #[arg(short, long, default_value = ".")]
+        path: String,
+
+        /// 스냅샷 보관 일수
+        #[arg(long, default_value = "90")]
+        retention_days: usize,
+    },
+    /// 수동 품질 스캔 실행 (스냅샷 저장)
+    Scan {
+        /// 검사할 경로 (기본: 현재 디렉토리)
+        #[arg(short, long, default_value = ".")]
+        path: String,
+    },
+    /// Git 훅 설치
+    InstallHooks {
+        /// pre-commit 훅 설치
+        #[arg(long)]
+        pre_commit: bool,
+
+        /// pre-push 훅 설치
+        #[arg(long)]
+        pre_push: bool,
+
+        /// 모든 훅 설치
+        #[arg(long)]
+        all: bool,
+    },
+    /// 품질 트렌드 조회
+    Trends {
+        /// 최근 N개의 스냅샷만 표시
+        #[arg(short, long, default_value = "10")]
+        count: usize,
+    },
 }
 
 pub fn handle_gate(action: GateAction) -> Result<(), String> {
@@ -52,6 +97,18 @@ pub fn handle_gate(action: GateAction) -> Result<(), String> {
         GateAction::Config => {
             show_gate_config();
             Ok(())
+        }
+        GateAction::Schedule { interval, enable, path, retention_days } => {
+            set_schedule(interval, enable, path, retention_days)
+        }
+        GateAction::Scan { path } => {
+            run_manual_scan(path)
+        }
+        GateAction::InstallHooks { pre_commit, pre_push, all } => {
+            install_hooks(pre_commit, pre_push, all)
+        }
+        GateAction::Trends { count } => {
+            show_trends(count)
         }
     }
 }
@@ -123,4 +180,143 @@ fn show_gate_config() {
     println!("Exit codes:");
     println!("  0 - All checks passed");
     println!("  1 - One or more checks failed");
+}
+
+fn set_schedule(
+    interval: String,
+    enable: bool,
+    path: String,
+    retention_days: usize,
+) -> Result<(), String> {
+    let scan_interval = ScanInterval::from_str(&interval)
+        .map_err(|e| e.to_string())?;
+
+    let config = ScheduleConfig {
+        interval: scan_interval,
+        enabled: enable,
+        scan_path: path,
+        max_snapshot_age_days: retention_days,
+    };
+
+    Scheduler::save_config(&config)
+        .map_err(|e| e.to_string())?;
+
+    println!("{}", "✓ Schedule configuration saved".cyan().bold());
+    println!();
+    println!("Current schedule:");
+    println!("  Interval: {}", config.interval.as_str());
+    println!("  Enabled: {}", if config.enabled { "Yes" } else { "No" });
+    println!("  Scan path: {}", config.scan_path);
+    println!("  Retention: {} days", config.max_snapshot_age_days);
+    println!();
+    println!("Note: Scheduler requires a background process. Use:");
+    println!("  gido check gate scan     # Manual scan");
+    println!("  Or run as a daemon/service for automatic scans");
+
+    Ok(())
+}
+
+fn run_manual_scan(path: String) -> Result<(), String> {
+    println!("{}", "🔍 Running manual quality scan...".cyan().bold());
+    println!();
+
+    let config = ScheduleConfig {
+        interval: ScanInterval::Daily,
+        enabled: true,
+        scan_path: path,
+        max_snapshot_age_days: 90,
+    };
+
+    let scheduler = Scheduler::from_config(config);
+    let snapshot = scheduler.run_scan()
+        .map_err(|e| e.to_string())?;
+
+    println!();
+    println!("{}", "✓ Scan completed and snapshot saved".cyan().bold());
+    println!();
+    println!("Results:");
+    println!("  TRUST Score:     {:.2}", snapshot.trust_score);
+    println!("  Test Coverage:   {:.1}%", snapshot.test_coverage * 100.0);
+    println!("  Mapping Coverage:{:.1}%", snapshot.mapping_coverage * 100.0);
+    println!();
+    println!("Violations:");
+    println!("  Critical: {}", snapshot.critical_violations);
+    println!("  High:     {}", snapshot.high_violations);
+    println!("  Medium:   {}", snapshot.medium_violations);
+    println!("  Low:      {}", snapshot.low_violations);
+
+    Ok(())
+}
+
+fn install_hooks(pre_commit: bool, pre_push: bool, all: bool) -> Result<(), String> {
+    let mut hooks_to_install = Vec::new();
+
+    if all || pre_commit {
+        hooks_to_install.push(GitHook::PreCommit);
+    }
+    if all || pre_push {
+        hooks_to_install.push(GitHook::PrePush);
+    }
+
+    if hooks_to_install.is_empty() {
+        println!("No hooks specified. Use --all or specify hooks with --pre-commit or --pre-push");
+        return Ok(());
+    }
+
+    install_git_hooks(&hooks_to_install)
+        .map_err(|e| e.to_string())?;
+
+    println!();
+    println!("{}", "✓ Git hooks installed successfully".cyan().bold());
+    println!();
+    println!("Installed hooks:");
+    for hook in &hooks_to_install {
+        println!("  - {}", hook.filename());
+    }
+    println!();
+    println!("Note: Hooks will run before git operations.");
+    println!("Use --no-verify with git command to bypass hooks temporarily.");
+
+    Ok(())
+}
+
+fn show_trends(count: usize) -> Result<(), String> {
+    let mut snapshots = Scheduler::load_snapshots()
+        .map_err(|e| e.to_string())?;
+
+    if snapshots.is_empty() {
+        println!("No quality snapshots found.");
+        println!("Run 'gido check gate scan' to create the first snapshot.");
+        return Ok(());
+    }
+
+    // Take the last N snapshots
+    snapshots.reverse();
+    snapshots.truncate(count.min(snapshots.len()));
+
+    println!("{}", "📊 Quality Trends".cyan().bold());
+    println!();
+
+    let mut idx = 1;
+    for snapshot in &snapshots {
+        // Format timestamp for display
+        let datetime = snapshot.timestamp.split('T').next().unwrap_or("unknown");
+
+        println!("{}. {} | TRUST: {:.2} | Coverage: {:.1}% | Violations: C:{} H:{} M:{} L:{}",
+            idx,
+            datetime,
+            snapshot.trust_score,
+            snapshot.test_coverage * 100.0,
+            snapshot.critical_violations,
+            snapshot.high_violations,
+            snapshot.medium_violations,
+            snapshot.low_violations,
+        );
+        idx += 1;
+    }
+
+    println!();
+    println!("Total snapshots: {} (showing last {})", snapshots.len(), snapshots.len());
+
+    Ok(())
 }

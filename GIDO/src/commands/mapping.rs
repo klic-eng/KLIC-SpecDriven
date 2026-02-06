@@ -42,6 +42,14 @@ pub enum MappingAction {
         #[arg(long)]
         from_gap: bool,
     },
+    /// Analyze mapping-quality integration
+    Quality {
+        /// Spec ID to analyze (optional - shows all if not provided)
+        spec_id: Option<String>,
+        /// JSON output
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 pub fn handle_mapping(action: MappingAction) -> std::result::Result<(), String> {
@@ -69,6 +77,9 @@ pub fn handle_mapping(action: MappingAction) -> std::result::Result<(), String> 
         }
         MappingAction::Init { from_gap } => {
             init_mappings(&project_root, from_gap)
+        }
+        MappingAction::Quality { spec_id, json } => {
+            quality_analysis(&project_root, spec_id, json)
         }
     }
 }
@@ -285,4 +296,140 @@ fn init_mappings(_project_root: &PathBuf, from_gap: bool) -> std::result::Result
     println!("  Location: {}", format!("{}/requirements.toml", crate::gido_paths::mappings_dir().display()).yellow());
 
     Ok(())
+}
+
+/// Mapping-quality integration analysis
+fn quality_analysis(project_root: &PathBuf, spec_id: Option<String>, json: bool) -> std::result::Result<(), String> {
+    use gido::code_quality::MappingQualityIntegrator;
+
+    let integrator = MappingQualityIntegrator::new(project_root);
+
+    if let Some(spec) = spec_id {
+        // Analyze single spec
+        if let Some(summary) = integrator.get_spec_quality(&spec)? {
+            if json {
+                let output = serde_json::to_string_pretty(&summary)
+                    .map_err(|e| format!("Failed to serialize JSON: {}", e))?;
+                println!("{}", output);
+            } else {
+                print_spec_quality_summary(&summary);
+            }
+        } else {
+            println!("{}", format!("⚠ No mapping found for spec: {}", spec).yellow());
+        }
+    } else {
+        // Generate full report
+        let report = integrator.generate_report()?;
+
+        if json {
+            let output = serde_json::to_string_pretty(&report)
+                .map_err(|e| format!("Failed to serialize JSON: {}", e))?;
+            println!("{}", output);
+        } else {
+            print_mapping_quality_report(&report);
+        }
+    }
+
+    Ok(())
+}
+
+/// Print mapping-quality report in table format
+fn print_mapping_quality_report(report: &gido::code_quality::MappingQualityReport) {
+    println!("\n{}", "═".repeat(60));
+    println!("  Mapping-Quality Report");
+    println!("{}", "═".repeat(60));
+    println!("\nProject: {}", report.project_path);
+    println!("\nStatistics:");
+    println!("  Total Specs:      {}", report.total_specs);
+    println!("  Total Files:      {}", report.total_files);
+    println!("  Mapped Files:     {}", report.mapped_files.to_string().green());
+    println!("  Unmapped Files:   {}", report.unmapped_files.to_string().yellow());
+    println!("  Overall Quality:  {:.2} ({})", report.overall_quality_score, report.overall_grade);
+
+    if !report.spec_summaries.is_empty() {
+        println!("\n{}", "─".repeat(60));
+        println!("  Spec Quality Summaries");
+        println!("{}", "─".repeat(60));
+
+        for spec in &report.spec_summaries {
+            println!("\n  Spec: {}", spec.spec_id.cyan());
+            println!("    Files:     {} / {} ({:.0}%)",
+                spec.mapped_files,
+                spec.total_files,
+                spec.coverage * 100.0
+            );
+            println!("    Quality:   {:.2} ({})", spec.quality_score, spec.grade);
+            println!("    Violations: {}", spec.total_violations);
+
+            if !spec.file_summaries.is_empty() {
+                println!("    Files:");
+                for file in &spec.file_summaries {
+                    let status = if file.violation_count == 0 {
+                        "✓".green().to_string()
+                    } else if file.critical_count > 0 {
+                        "✗".red().to_string()
+                    } else {
+                        "⚠".yellow().to_string()
+                    };
+                    println!("      {} {} ({:.2}, {} violations)",
+                        status,
+                        file.path,
+                        file.quality_score,
+                        file.violation_count
+                    );
+                }
+            }
+        }
+    }
+
+    if !report.unmapped_with_issues.is_empty() {
+        println!("\n{}", "─".repeat(60));
+        println!("  Unmapped Files with Violations");
+        println!("{}", "─".repeat(60));
+
+        for unmapped in &report.unmapped_with_issues {
+            println!("  ⚠ {} ({:.2}, {} violations)",
+                unmapped.path.yellow(),
+                unmapped.quality_score,
+                unmapped.violation_count
+            );
+        }
+    }
+
+    println!("\n{}\n", "═".repeat(60));
+}
+
+/// Print spec quality summary
+fn print_spec_quality_summary(summary: &gido::code_quality::SpecQualitySummary) {
+    println!("\n{}", "═".repeat(50));
+    println!("  Spec: {}", summary.spec_id.cyan());
+    println!("{}", "═".repeat(50));
+    println!("\nFiles: {} / {} ({:.0}%)",
+        summary.mapped_files,
+        summary.total_files,
+        summary.coverage * 100.0
+    );
+    println!("Quality: {:.2} ({})", summary.quality_score, summary.grade);
+    println!("Violations: {}", summary.total_violations);
+
+    if !summary.file_summaries.is_empty() {
+        println!("\nMapped Files:");
+        for file in &summary.file_summaries {
+            let status = if file.violation_count == 0 {
+                "✓".green().to_string()
+            } else if file.critical_count > 0 {
+                "✗".red().to_string()
+            } else {
+                "⚠".yellow().to_string()
+            };
+            println!("  {} {} ({:.2}, {} violations)",
+                status,
+                file.path,
+                file.quality_score,
+                file.violation_count
+            );
+        }
+    }
+
+    println!("\n{}\n", "═".repeat(50));
 }

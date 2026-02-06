@@ -81,6 +81,7 @@ uuid = { version = "1.6", features = ["v4"] }
 lru = "0.12"
 lazy_static = "1.4"
 md5 = "0.7"
+thiserror = "1.0"
 
 # Phase 5.5: Rizin 통합 (외부 프로세스 호출 방식 - 추가 의존성 없음)
 # rizin CLI가 설치되어 있으면 자동으로 사용

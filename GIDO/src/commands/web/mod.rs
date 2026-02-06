@@ -286,12 +286,16 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         .route("/api/mapping/remove", axum::routing::post(remove_mapping))
         .route("/api/mapping/sync", axum::routing::get(sync_mappings))
         .route("/api/mapping/scan", axum::routing::get(scan_directory))
+        .route("/api/mapping/quality", axum::routing::get(mapping_quality))
+        .route("/api/mapping/quality/{spec_id}", axum::routing::get(spec_mapping_quality))
         // Quality API
         .route("/api/quality/analyze", axum::routing::get(analyze_quality))
         .route("/api/quality/check", axum::routing::post(check_quality))
         .route("/api/quality/report", axum::routing::get(generate_report))
         .route("/api/quality/code", axum::routing::get(code_quality))
         .route("/api/quality/trends", axum::routing::get(get_quality_trends))
+        .route("/api/quality/gate", axum::routing::get(quality_gate))
+        .route("/api/quality/spec/{id}", axum::routing::get(get_spec_quality))
         // Service Layer Status API
         .route("/api/service-status", axum::routing::get(get_service_status))
         // HADA Review API

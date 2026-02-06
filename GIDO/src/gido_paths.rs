@@ -192,3 +192,8 @@ pub fn hooks_logs_dir() -> PathBuf {
 pub fn hada_reviews_dir() -> PathBuf {
     data_dir().join("hada/reviews")
 }
+
+/// Trends directory: `.gido/data/trends/`
+pub fn trends_dir() -> PathBuf {
+    data_dir().join("trends")
+}

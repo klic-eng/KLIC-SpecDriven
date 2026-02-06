@@ -10,6 +10,7 @@ use axum::{
 use serde::{Deserialize, Serialize};
 
 use gido::mapping::{MappingManager, MappingEntry, FunctionScanner};
+use gido::code_quality::{MappingQualityReport, SpecQualitySummary, FileQualitySummary};
 
 #[derive(Serialize)]
 pub struct MappingListResponse {
@@ -179,4 +180,88 @@ pub async fn scan_directory() -> Result<Json<Vec<ScanResult>>, StatusCode> {
     }).collect();
 
     Ok(Json(scan_results))
+}
+
+/// GET /api/mapping/quality - Full mapping-quality report
+pub async fn mapping_quality() -> Result<Json<MappingQualityReport>, StatusCode> {
+    let project_root = std::env::current_dir().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let integrator = gido::code_quality::MappingQualityIntegrator::new(&project_root);
+
+    let report = integrator.generate_report()
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    Ok(Json(report))
+}
+
+/// GET /api/mapping/quality/:spec_id - Per-spec quality summary
+pub async fn spec_mapping_quality(
+    Path(spec_id): Path<String>,
+) -> Result<Json<SpecQualitySummaryData>, StatusCode> {
+    let project_root = std::env::current_dir().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let integrator = gido::code_quality::MappingQualityIntegrator::new(&project_root);
+
+    let summary = integrator.get_spec_quality(&spec_id)
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
+        .ok_or(StatusCode::NOT_FOUND)?;
+
+    Ok(Json(SpecQualitySummaryData::from(summary)))
+}
+
+/// Spec quality summary for API response (matches frontend expectation)
+#[derive(Serialize)]
+pub struct SpecQualitySummaryData {
+    pub spec_id: String,
+    pub mapped_files: usize,
+    pub total_files: usize,
+    pub coverage: f64,
+    pub quality_score: f64,
+    pub grade: String,
+    pub total_violations: usize,
+    pub file_summaries: Vec<FileQualitySummaryData>,
+}
+
+#[derive(Serialize)]
+pub struct FileQualitySummaryData {
+    pub path: String,
+    pub quality_score: f64,
+    pub violation_count: usize,
+    pub critical_count: usize,
+    pub high_count: usize,
+    pub medium_count: usize,
+    pub low_count: usize,
+    pub grade: String,
+    pub is_mapped: bool,
+}
+
+impl From<SpecQualitySummary> for SpecQualitySummaryData {
+    fn from(summary: SpecQualitySummary) -> Self {
+        Self {
+            spec_id: summary.spec_id,
+            mapped_files: summary.mapped_files,
+            total_files: summary.total_files,
+            coverage: summary.coverage,
+            quality_score: summary.quality_score,
+            grade: summary.grade,
+            total_violations: summary.total_violations,
+            file_summaries: summary.file_summaries.into_iter()
+                .map(FileQualitySummaryData::from)
+                .collect(),
+        }
+    }
+}
+
+impl From<FileQualitySummary> for FileQualitySummaryData {
+    fn from(summary: FileQualitySummary) -> Self {
+        Self {
+            path: summary.path,
+            quality_score: summary.quality_score,
+            violation_count: summary.violation_count,
+            critical_count: summary.critical_count,
+            high_count: summary.high_count,
+            medium_count: summary.medium_count,
+            low_count: summary.low_count,
+            grade: summary.grade,
+            is_mapped: summary.is_mapped,
+        }
+    }
 }

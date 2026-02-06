@@ -1,5 +1,6 @@
 import { useDashboard } from '../hooks/useDashboard';
 import { StatCard } from '../components/dashboard/StatCard';
+import { QualityGateWidget } from '../components/dashboard/QualityGateWidget';
 import { RecentSpecs } from '../components/dashboard/RecentSpecs';
 import { TierChart } from '../components/dashboard/TierChart';
 import { CategoryChart } from '../components/dashboard/CategoryChart';
@@ -71,7 +72,7 @@ export function Dashboard() {
         </div>
       </div>
 
-      {/* 주요 지표 카드 */}
+      {/* 주요 지표 카드 + 품질 게이트 */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* 스펙 수 */}
         <StatCard
@@ -98,15 +99,18 @@ export function Dashboard() {
           subtitle={`위반 ${compliance.violations}건, 경고 ${compliance.warnings}건`}
         />
 
-        {/* 동기화율 */}
-        <StatCard
-          title="구현 동기화율"
-          value={`${sync.rate.toFixed(2)}%`}
-          icon={<Activity className="w-5 h-5" />}
-          status={getSyncStatus()}
-          subtitle={`${sync.implemented}/${sync.implemented + sync.missing} 구현`}
-        />
+        {/* 품질 게이트 위젯 */}
+        <QualityGateWidget />
       </div>
+
+      {/* 동기화율 카드 (전체 폭) */}
+      <StatCard
+        title="구현 동기화율"
+        value={`${sync.rate.toFixed(2)}%`}
+        icon={<Activity className="w-5 h-5" />}
+        status={getSyncStatus()}
+        subtitle={`${sync.implemented}/${sync.implemented + sync.missing} 구현`}
+      />
 
       {/* 차트 영역 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
