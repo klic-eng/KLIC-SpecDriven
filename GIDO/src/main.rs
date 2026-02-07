@@ -30,6 +30,9 @@ fn map_string_error(e: String) -> Box<dyn std::error::Error> {
 }
 
 fn main() {
+    // .env 파일 로드 (가장 먼저 실행)
+    dotenvy::dotenv().ok();
+
     let cli = Cli::parse();
 
     // 서브커맨드 없으면 스펙 목록 보기
