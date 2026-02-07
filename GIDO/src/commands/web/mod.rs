@@ -266,6 +266,7 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         .route("/api/assistant/session/{session_id}", get(assistant_session_handler).delete(assistant_delete_session_handler))
         .route("/api/assistant/history/{session_id}", get(assistant_history_handler))
         .route("/api/assistant/clear/{session_id}", axum::routing::post(assistant_clear_handler))
+        .route("/api/assistant/status", get(assistant_status_handler))
         // Domain API
         .route("/api/domains", get(domains_list_handler).post(create_domain_handler))
         .route("/api/domains/graph", get(domains_graph_handler))

@@ -4,8 +4,10 @@ import { ChatMessage } from '../components/assistant/ChatMessage';
 import { QuickActions } from '../components/assistant/QuickActions';
 import { SpecSelector } from '../components/llm/SpecSelector';
 import { ThemeToggle } from '../components/common/ThemeToggle';
+import { LlmStatusBadge } from '../components/assistant/LlmStatusBadge';
 import { useLlmSpecs } from '../hooks/useLlm';
 import { useAssistant } from '../hooks/useAssistant';
+import { useLlmStatus } from '../hooks/useLlmStatus';
 
 export function GidoAssistant() {
   const [selectedSpec, setSelectedSpec] = useState('');
@@ -14,6 +16,7 @@ export function GidoAssistant() {
 
   const { data: specsData, isLoading: specsLoading } = useLlmSpecs();
   const assistant = useAssistant(selectedSpec);
+  const llmStatus = useLlmStatus();
 
   // 메시지 스크롤
   useEffect(() => {
@@ -41,6 +44,7 @@ export function GidoAssistant() {
       validate: '이 스펙에 문제가 있는지 검증해줘',
       gap: '구현 진행 상황을 알려줘',
       compliance: 'AI 기본법 준수 검사해줘',
+      hada_think: 'HADA Think 워크플로우로 분석해줘',
       review: '리뷰 상태를 확인해줘',
     };
 
@@ -58,11 +62,22 @@ export function GidoAssistant() {
             <Bot className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-gray-900 dark:text-white">
-              GIDO Assistant
-            </h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-bold text-gray-900 dark:text-white">
+                GIDO Assistant
+              </h1>
+              {/* LLM 상태 배지 */}
+              <LlmStatusBadge
+                online={llmStatus.online}
+                provider={llmStatus.provider ?? undefined}
+                model={llmStatus.model ?? undefined}
+                onClick={() => llmStatus.refetch()}
+              />
+            </div>
             <p className="text-sm text-gray-500 dark:text-gray-400">
-              스펙에 대해 무엇이든 물어보세요
+              {llmStatus.online && llmStatus.provider
+                ? `${llmStatus.provider} ${llmStatus.model} 연결됨`
+                : '로컬 모드 - HADA Think는 온라인 전환 필요'}
             </p>
           </div>
         </div>

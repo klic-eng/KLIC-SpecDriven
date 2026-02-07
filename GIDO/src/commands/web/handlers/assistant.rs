@@ -67,6 +67,14 @@ pub struct MessageDto {
     pub timestamp: String,
 }
 
+/// LLM 상태 응답
+#[derive(Debug, Serialize)]
+pub struct LlmStatus {
+    pub online: bool,
+    pub provider: Option<String>,
+    pub model: Option<String>,
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // 핸들러
 // ═══════════════════════════════════════════════════════════════════════════
@@ -175,4 +183,67 @@ pub async fn assistant_clear_handler(
         "success": true,
         "message": "대화 히스토리가 초기화되었습니다"
     })))
+}
+
+/// LLM 상태 확인
+fn check_llm_status() -> LlmStatus {
+    let provider = std::env::var("LLM_PROVIDER").ok();
+
+    match provider.as_deref() {
+        Some("zhipu") => {
+            let has_key = std::env::var("ZHIPU_API_KEY")
+                .ok()
+                .filter(|k| !k.is_empty())
+                .is_some();
+            LlmStatus {
+                online: has_key,
+                provider: Some("zhipu".to_string()),
+                model: has_key.then(|| "glm-4.7".to_string()),
+            }
+        }
+        Some("openai") => {
+            let has_key = std::env::var("OPENAI_API_KEY")
+                .ok()
+                .filter(|k| !k.is_empty())
+                .is_some();
+            LlmStatus {
+                online: has_key,
+                provider: Some("openai".to_string()),
+                model: has_key.then(|| "gpt-4".to_string()),
+            }
+        }
+        Some("anthropic") => {
+            let has_key = std::env::var("ANTHROPIC_API_KEY")
+                .ok()
+                .filter(|k| !k.is_empty())
+                .is_some();
+            LlmStatus {
+                online: has_key,
+                provider: Some("anthropic".to_string()),
+                model: has_key.then(|| "claude-3-5-sonnet".to_string()),
+            }
+        }
+        Some("gemini") => {
+            let has_key = std::env::var("GEMINI_API_KEY")
+                .ok()
+                .filter(|k| !k.is_empty())
+                .is_some();
+            LlmStatus {
+                online: has_key,
+                provider: Some("gemini".to_string()),
+                model: has_key.then(|| "gemini-2.0-flash".to_string()),
+            }
+        }
+        _ => LlmStatus {
+            online: false,
+            provider: None,
+            model: None,
+        }
+    }
+}
+
+/// GET /api/assistant/status - LLM 연결 상태 확인
+pub async fn assistant_status_handler() -> impl IntoResponse {
+    let status = check_llm_status();
+    Json(status)
 }
