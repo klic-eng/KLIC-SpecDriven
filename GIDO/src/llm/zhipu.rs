@@ -71,7 +71,7 @@ impl ZhipuClient {
             .map_err(|_| "ZHIPU_API_KEY 환경변수가 설정되지 않았습니다".to_string())?;
 
         let api_endpoint = std::env::var("ZHIPU_API_ENDPOINT")
-            .unwrap_or_else(|_| "https://open.bigmodel.cn/api/paas/v4/chat/completions".to_string());
+            .unwrap_or_else(|_| "https://api.z.ai/api/coding/paas/v4/chat/completions".to_string());
 
         let model = std::env::var("ZHIPU_MODEL")
             .unwrap_or_else(|_| "glm-4.7".to_string());
