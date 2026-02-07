@@ -209,29 +209,24 @@ fn run_inverter(task: &str, _verbose: bool) -> Result<(), String> {
     println!("임무: 모든 계획의 파멸 시나리오를 작성");
     println!();
 
-    println!("{}", "질문:".yellow());
-    println!("  1. 이 계획이 망할 수 있는 '독이 든 사과'는?");
-    println!("  2. 되돌릴 수 없는 결정(One-way door)은?");
-    println!("  3. '망하지 않으려면 이것만은 하지 마' 체크리스트:");
+    println!("{} {}", "과제:".yellow(), task.white());
     println!();
 
-    println!("{}", "분석:".cyan());
-    println!("  과제: {}", task.white());
+    // 실제 LLM API 호출
+    let rt = Runtime::new().map_err(|e| format!("Runtime 생성 실패: {}", e))?;
+    let response = rt.block_on(async {
+        let req = AgentRequest {
+            agent: Agent::Inverter,
+            task: task.to_string(),
+            context: "리스크 분석 - 모든 계획의 파멸 시나리오 작성".to_string(),
+            input_options: vec![],
+        };
+        execute_agent(&req).await
+    })?;
+
     println!();
-    println!("  🔴 {}", "잠재적 리스크:".red());
-    println!("     - 구현 기술적 난이도 과소평가");
-    println!("     - 시장 타이밍 부적합");
-    println!("     - 리소스(시간/예산) 고갈");
-    println!();
-    println!("  ⚠️ {}", "되돌릴 수 없는 결정:".yellow());
-    println!("     - 기술 스택 선정");
-    println!("     - 초기 팀 구성");
-    println!("     - 핵심 아키텍처");
-    println!();
-    println!("  ✓ {}", "생존 체크리스트:".green());
-    println!("     - [ ] MVP 범위 확인");
-    println!("     - [ ] 기술적 PoC 완료");
-    println!("     - [ ] 초기 고객 인터뷰 5건 이상");
+    println!("{}", "🔴 리스크 분석:".red());
+    println!("  {}", response.analysis.cyan());
     println!();
 
     println!("{}", "Claude Code에서 실행:".yellow().bold());
@@ -248,36 +243,36 @@ fn run_reducer(task: &str, _verbose: bool) -> Result<(), String> {
     println!("임무: 관습을 해체하고 순수 데이터와 물리적 제약만 남김");
     println!();
 
-    println!("{}", "질문:".yellow());
-    println!("  1. 이것이 '사실'인가, '가정'인가?");
-    println!("  2. '원래 그렇다'는 주장에 '왜?'를 5번 물어보기");
-    println!("  3. 가장 기초적인 재료(원가, 시간, 물리법칙)로 재조합");
+    println!("{} {}", "과제:".yellow(), task.white());
     println!();
 
-    println!("{}", "분석:".cyan());
-    println!("  과제: {}", task.white());
+    // 실제 LLM API 호출
+    let rt = Runtime::new().map_err(|e| format!("Runtime 생성 실패: {}", e))?;
+    let response = rt.block_on(async {
+        let req = AgentRequest {
+            agent: Agent::Reducer,
+            task: task.to_string(),
+            context: "제1원리 분석 - 관습 해체, 순수 데이터와 물리적 제약 추출".to_string(),
+            input_options: vec![],
+        };
+        execute_agent(&req).await
+    })?;
+
     println!();
-    println!("  📊 {}", "사실 vs 가정 분리:".blue());
-    println!("     사실(Fact):");
-    println!("       - 사용자는 하루 2시간 여유 있음");
-    println!("       - 모바일 접속 가능 환경");
-    println!("     가정(Assumption):");
-    println!("       - 웹이면 충분할 것이다");
-    println!("       - 광고로 수익화 가능할 것이다");
+    println!("{}", "📊 분석 결과:".blue());
+    println!("  {}", response.analysis.cyan());
     println!();
-    println!("  🔍 {}", "5번 '왜?' 체인:".blue());
-    println!("     1. 왜 웹이냐? → 접근성");
-    println!("     2. 왜 접근성이 중요하냐? → 사용자 편의");
-    println!("     3. 왜 편의가 중요하냐? → 시간 제약");
-    println!("     4. 왜 시간 제약이 있냐? → 직장/육아 병행");
-    println!("     5. 왜 병행이 필요하냐? → 경제적 필연");
-    println!("     → 핵심: 단 5분 안에 해결되어야 함");
-    println!();
-    println!("  🧱 {}", "기초 제약:".blue());
-    println!("     - 시간: 5분/세션");
-    println!("     - 주의: 산만한 환경");
-    println!("     - 디바이스: 한손 사용 (유아 안고)");
-    println!();
+
+    // 선택지 표시
+    if !response.options.is_empty() {
+        println!("{}", "📋 대안:".yellow());
+        for (i, opt) in response.options.iter().enumerate() {
+            println!("  [{}] {} - {}", i + 1, opt.title.cyan(), opt.description);
+            println!("      ✓ {}", opt.pros.join(", "));
+            println!("      ✗ {}", opt.cons.join(", "));
+        }
+        println!();
+    }
 
     println!("{}", "Claude Code에서 실행:".yellow().bold());
     println!("  {}", format!("/gido:hada reducer \"{}\"", task).white());
@@ -293,30 +288,36 @@ fn run_moonshoter(task: &str, _verbose: bool) -> Result<(), String> {
     println!("임무: 점진적 개선을 거부하고 질적 도약을 강제");
     println!();
 
-    println!("{}", "질문:".yellow());
-    println!("  1. 기존 방식 사용 금지 (Constraints 설정)");
-    println!("  2. 가장 큰 병목에 모든 자원 집중 (비선형 경로)");
-    println!("  3. '만약 비용/시간이 0이라면?' 극단적 가설");
+    println!("{} {}", "과제:".yellow(), task.white());
     println!();
 
-    println!("{}", "분석:".cyan());
-    println!("  과제: {}", task.white());
+    // 실제 LLM API 호출
+    let rt = Runtime::new().map_err(|e| format!("Runtime 생성 실패: {}", e))?;
+    let response = rt.block_on(async {
+        let req = AgentRequest {
+            agent: Agent::Moonshoter,
+            task: task.to_string(),
+            context: "10X 달성 방안 - 점진적 개선 거부, 질적 도약 강제".to_string(),
+            input_options: vec![],
+        };
+        execute_agent(&req).await
+    })?;
+
     println!();
-    println!("  🚫 {}", "기존 방식 사용 금지:".green());
-    println!("     - 긴 텍스트 입력 ❌");
-    println!("     - 복잡한 설정 ❌");
-    println!("     - 계정 필요 ❌");
+    println!("{}", "🚀 10X 방안:".green());
+    println!("  {}", response.analysis.cyan());
     println!();
-    println!("  🎯 {}", "비선형 병목 공략:".green());
-    println!("     가장 큰 병목: '입력 부담'");
-    println!("     해결책: 음성 + AI 자동완성");
-    println!("     기대 효과: 10배 빠른 입력");
-    println!();
-    println!("  💡 {}", "극단적 가설:".green());
-    println!("     가정: 입력이 0초라면?");
-    println!("     결과: 생각만으로 완성 (Brain-Computer Interface)");
-    println!("     현실화: 음성 인식 → 텍스트보다 3배 빠름");
-    println!();
+
+    // 선택지 표시
+    if !response.options.is_empty() {
+        println!("{}", "💡 혁신적 대안:".yellow());
+        for (i, opt) in response.options.iter().enumerate() {
+            println!("  [{}] {} - {}", i + 1, opt.title.cyan(), opt.description);
+            println!("      ✓ {}", opt.pros.join(", "));
+            println!("      ✗ {}", opt.cons.join(", "));
+        }
+        println!();
+    }
 
     println!("{}", "Claude Code에서 실행:".yellow().bold());
     println!("  {}", format!("/gido:hada moonshoter \"{}\"", task).white());
@@ -332,31 +333,36 @@ fn run_governor(task: &str, _verbose: bool) -> Result<(), String> {
     println!("임무: 결정의 일관성 유지, 학습 시스템 구축");
     println!();
 
-    println!("{}", "질문:".yellow());
-    println!("  1. 이 결정의 근거는 무엇인가? (반대 의견 포함)");
-    println!("  2. 기존 원칙과 일관되는가?");
-    println!("  3. 사후 검토를 통해 원칙을 업데이트할 것");
+    println!("{} {}", "과제:".yellow(), task.white());
     println!();
 
-    println!("{}", "분석:".cyan());
-    println!("  과제: {}", task.white());
+    // 실제 LLM API 호출
+    let rt = Runtime::new().map_err(|e| format!("Runtime 생성 실패: {}", e))?;
+    let response = rt.block_on(async {
+        let req = AgentRequest {
+            agent: Agent::Governor,
+            task: task.to_string(),
+            context: "원칙 준수 검토 - 결정 일관성 유지, 학습 시스템 구축".to_string(),
+            input_options: vec![],
+        };
+        execute_agent(&req).await
+    })?;
+
     println!();
-    println!("  📋 {}", "결정 기록:".yellow());
-    println!("     결정: 모바일 우선 개발");
-    println!("     근거: 사용자 80% 모바일 접속");
-    println!("     반대 의견: 웹 사용성 고려 필요");
-    println!("     최종: 모바일 + PWA로 접충");
+    println!("{}", "📜 원칙 검토:".yellow());
+    println!("  {}", response.analysis.cyan());
     println!();
-    println!("  📐 {}", "기존 원칙 검증:".yellow());
-    println!("     원칙1: '사용자 중심' ✓");
-    println!("     원칙2: '기술 가능성' △ (기술 부채 우려)");
-    println!("     원칙3: '비용 효율' ✓");
-    println!();
-    println!("  🔄 {}", "학습 루프:".yellow());
-    println!("     1주일 후: 사용자 피드백 수집");
-    println!("     1달 후: 원칙 검토 및 수정");
-    println!("     분기별: 원칙 시스템 업데이트");
-    println!();
+
+    // 선택지 표시
+    if !response.options.is_empty() {
+        println!("{}", "📋 점진적 대안:".yellow());
+        for (i, opt) in response.options.iter().enumerate() {
+            println!("  [{}] {} - {}", i + 1, opt.title.cyan(), opt.description);
+            println!("      ✓ {}", opt.pros.join(", "));
+            println!("      ✗ {}", opt.cons.join(", "));
+        }
+        println!();
+    }
 
     println!("{}", "Claude Code에서 실행:".yellow().bold());
     println!("  {}", format!("/gido:hada governor \"{}\"", task).white());
