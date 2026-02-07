@@ -287,9 +287,9 @@ export function Quality() {
         <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl border border-blue-200 dark:border-blue-800">
           <div className="flex items-start gap-3">
             <Info className="w-6 h-6 text-blue-500 mt-0.5 flex-shrink-0" />
-            <div>
-              <h3 className="font-semibold text-blue-900 dark:text-blue-100 mb-1">
-                TRUST+ 스펙 품질 프레임워크 (NIA-TRUST+)
+            <div className="flex-1">
+              <h3 className="font-semibold text-blue-900 dark:text-blue-100 mb-2">
+                🎯 품질 점수 이해하기
               </h3>
               <p className="text-sm text-blue-700 dark:text-blue-300">
                 <strong>Total Score = (T_map × 0.2) + (R_syntax × 0.2) + (U_std × 0.2) + (S_sec × 0.2) + (T_cov × 0.2)</strong><br/>

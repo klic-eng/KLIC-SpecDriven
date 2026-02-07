@@ -100,6 +100,9 @@ pub struct ApiCache {
 
     /// 품질 트렌드 캼시 (600초 - 10분)
     pub quality_trends: MemoryCache<String>,
+
+    /// 품질 게이트 캐시 (30초)
+    pub quality_gate: MemoryCache<String>,
 }
 
 impl ApiCache {
@@ -110,6 +113,7 @@ impl ApiCache {
             spec_detail: MemoryCache::new(Duration::from_secs(120)),
             quality_analysis: MemoryCache::new(Duration::from_secs(300)),
             quality_trends: MemoryCache::new(Duration::from_secs(600)),
+            quality_gate: MemoryCache::new(Duration::from_secs(30)),
         }
     }
 

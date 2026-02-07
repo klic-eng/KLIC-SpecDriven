@@ -5,11 +5,15 @@
 use axum::{
     http::StatusCode,
     response::Json,
+    extract::Extension,
 };
 use serde::{Deserialize, Serialize};
 use chrono::Utc;
+use std::sync::Arc;
+use std::time::Duration;
 
 use gido::code_quality::{QualityGate, GateConfig};
+use super::super::cache::ApiCache;
 
 /// Quality Gate Status Response
 #[derive(Serialize, Deserialize)]
@@ -69,7 +73,17 @@ impl From<gido::code_quality::FailedCheck> for FailedCheckDto {
 /// GET /api/quality/gate
 ///
 /// Returns the current quality gate status for the project
-pub async fn quality_gate() -> Result<Json<QualityGateStatusResponse>, StatusCode> {
+pub async fn quality_gate(
+    Extension(cache): Extension<Arc<ApiCache>>,
+) -> Result<Json<QualityGateStatusResponse>, StatusCode> {
+    // Try cache first (30 second TTL for quality gate since it scans codebase)
+    let cache_key = "quality_gate_status";
+    if let Some(cached) = cache.quality_gate.get(cache_key).await {
+        if let Ok(response) = serde_json::from_str::<QualityGateStatusResponse>(&cached) {
+            return Ok(Json(response));
+        }
+    }
+
     let config = GateConfig::default();
     let gate = QualityGate::new(config);
 
@@ -95,6 +109,11 @@ pub async fn quality_gate() -> Result<Json<QualityGateStatusResponse>, StatusCod
         mapping_coverage: result.mapping_coverage,
         summary: result.summary,
     };
+
+    // Cache for 30 seconds (quality gate scans are expensive)
+    if let Ok(json_str) = serde_json::to_string(&response) {
+        cache.quality_gate.set(cache_key.to_string(), json_str, Some(Duration::from_secs(30))).await;
+    }
 
     Ok(Json(response))
 }
