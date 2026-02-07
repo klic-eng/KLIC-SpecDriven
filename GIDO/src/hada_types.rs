@@ -211,6 +211,42 @@ pub async fn check_principle_compliance(
                 (0.92, None, Severity::Medium)
             }
         }
+        // Phase 3: 품질 게이트 준수
+        "품질 게이트 준수" => {
+            if selection.title.contains("품질 게이트") || selection.title.contains("Quality Gate") {
+                if selection.description.contains("통과") {
+                    (0.95, None, Severity::Medium)
+                } else {
+                    (0.6, Some("품질 게이트 실패는 CI/CD 파이프라인을 차단함. 실패 원인을 해결하거나 예외 처리 필요".to_string()), Severity::High)
+                }
+            } else {
+                (0.9, None, Severity::Medium)
+            }
+        }
+        // Phase 3: 주기 스캔 효율성
+        "주기 스캔 효율성" => {
+            if selection.description.contains("hourly") || selection.description.contains("매시") {
+                (0.5, Some("매시 스캔은 시스템 부하를 유발할 수 있음".to_string()), Severity::High)
+            } else if selection.description.contains("daily") {
+                (0.85, None, Severity::Medium)
+            } else if selection.description.contains("weekly") {
+                (0.9, None, Severity::Medium)
+            } else {
+                (0.8, None, Severity::Medium)
+            }
+        }
+        // Phase 3: 스펙-코드 매핑 완결도
+        "스펙-코드 매핑 완결도" => {
+            if selection.description.contains("0%") || selection.description.contains("매핑되지 않음") {
+                (0.3, Some("매핑되지 않은 코드는 품질 추적이 불가능함".to_string()), Severity::Critical)
+            } else if selection.description.contains("50% 미만") {
+                (0.6, Some("매핑률이 낮아 품질 관리가 어려움".to_string()), Severity::High)
+            } else if selection.description.contains("80% 이상") {
+                (0.95, None, Severity::Medium)
+            } else {
+                (0.75, None, Severity::Medium)
+            }
+        }
         _ => (0.8, None, Severity::Medium)
     };
 

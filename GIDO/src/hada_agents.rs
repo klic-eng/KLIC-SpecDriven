@@ -70,43 +70,62 @@ async fn mock_agent_response(request: &AgentRequest) -> AgentResponse {
             }
         }
         Agent::Reducer => {
-            // Reducer: Inverter의 리스크 분석 결과를 보고 보수적 대안 생성
+            // Reducer: Inverter의 리스크 분석 결과를 보고 보수적 대안 생성 (Phase 3: 품질 게이트 통합)
             let risks = extract_risks_from_context(&request.context);
             AgentResponse {
                 agent: Agent::Reducer,
                 analysis: format!("식별된 리스크 회피 대안 생성 완료"),
-                options: vec![ReviewOption {
-                    id: format!("{}-opt1", Agent::Reducer.name()),
-                    title: "보수적 접근".to_string(),
-                    description: format!("{}. MVP 범위 축소 후 검증", risks.join(", ")),
-                    pros: vec![
-                        format!("{} 회피", risks[0]),
-                        "기술 부채 최소화".to_string(),
-                    ],
-                    cons: vec![
-                        "시간 소요".to_string(),
-                        "초기 기능 제한".to_string(),
-                    ],
-                    from_agent: Agent::Reducer.name().to_string(),
-                }],
+                options: vec![
+                    ReviewOption {
+                        id: format!("{}-opt1", Agent::Reducer.name()),
+                        title: "품질 게이트 도입".to_string(),
+                        description: format!("CI/CD 파이프라인에 품질 게이트 추가. {}", risks.join(", ")),
+                        pros: vec![
+                            "코드 품질 강제".to_string(),
+                            "자동화된 검증".to_string(),
+                            format!("{} 리스크 완화", risks[0]),
+                        ],
+                        cons: vec![
+                            "빌드 시간 증가".to_string(),
+                            "거부할 수 있는 코드 반영".to_string(),
+                        ],
+                        from_agent: Agent::Reducer.name().to_string(),
+                    },
+                    ReviewOption {
+                        id: format!("{}-opt2", Agent::Reducer.name()),
+                        title: "보수적 접근".to_string(),
+                        description: format!("{}. MVP 범위 축소 후 검증", risks.join(", ")),
+                        pros: vec![
+                            format!("{} 회피", risks[0]),
+                            "기술 부채 최소화".to_string(),
+                        ],
+                        cons: vec![
+                            "시간 소요".to_string(),
+                            "초기 기능 제한".to_string(),
+                        ],
+                        from_agent: Agent::Reducer.name().to_string(),
+                    },
+                ],
             }
         }
         Agent::Moonshoter => {
-            // Moonshoter: 혁신적 대안 생성
+            // Moonshoter: 혁신적 대안 생성 (Phase 3: 품질 시스템 자동화)
             AgentResponse {
                 agent: Agent::Moonshoter,
                 analysis: format!("10X 달성 방안 분석 완료"),
                 options: vec![ReviewOption {
                     id: format!("{}-opt1", Agent::Moonshoter.name()),
-                    title: "혁신적 접근".to_string(),
-                    description: "음성 인식 + AI 자동완성, 10배 빠른 입력".to_string(),
+                    title: "AI 기반 품질 자동화".to_string(),
+                    description: "LLM으로 스펙→코드 자동 생성 + 품질 게이트 자동 검증".to_string(),
                     pros: vec![
-                        "비선형 혁신".to_string(),
-                        "기술적 리더십".to_string(),
+                        "10배 빠른 개발".to_string(),
+                        "인건 실수 최소화".to_string(),
+                        "품질 일관성 보장".to_string(),
                     ],
                     cons: vec![
-                        "기술적 리스크".to_string(),
-                        "구현 난이도".to_string(),
+                        "LLM API 비용".to_string(),
+                        "품질 기준 설정 필요".to_string(),
+                        "거대참 위험".to_string(),
                     ],
                     from_agent: Agent::Moonshoter.name().to_string(),
                 }],
