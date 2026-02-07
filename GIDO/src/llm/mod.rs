@@ -4,6 +4,7 @@
 //! 지원 제공자: GLM, Claude, Gemini, ChatGPT, Custom OpenAI
 
 pub mod glm;
+pub mod zhipu;
 pub mod anthropic;
 pub mod gemini;
 pub mod openai;
@@ -13,6 +14,7 @@ pub mod context_builder;
 pub mod executor;
 
 pub use glm::GlmClient;
+pub use zhipu::{ZhipuClient, HadaAgentResponse};
 pub use anthropic::AnthropicClient;
 pub use gemini::GeminiClient;
 pub use openai::OpenAiClient;

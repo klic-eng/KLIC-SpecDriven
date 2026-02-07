@@ -5,6 +5,7 @@
 pub mod gido_paths;
 pub mod mapping;
 pub mod code_quality;
+pub mod llm;
 
 // HADA 3단계 검토
 pub mod hada_types;

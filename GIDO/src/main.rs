@@ -15,6 +15,10 @@ mod reverse;
 mod llm;
 mod assistant;
 
+// HADA 3단계 검토
+mod hada_types;
+mod hada_agents;
+
 use clap::Parser;
 use cli::Cli;
 use colored::Colorize;

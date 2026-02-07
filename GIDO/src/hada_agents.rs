@@ -1,10 +1,10 @@
-//! HADA 에이전트 실행 모듈 (수정본)
+//! HADA 에이전트 실행 모듈
 //!
-//! LLM/Claude API 연동을 위한 스텁 구조 + 캐싱
+//! Zhipu AI (GLM-4.7) API 연동 + 캐싱
 
 use crate::hada_types::{AgentRequest, AgentResponse, ReviewOption, Agent};
+use crate::llm::zhipu::ZhipuClient;
 use std::time::Duration;
-use tokio::time::sleep;
 use lru::LruCache;
 use std::sync::Mutex;
 use lazy_static::lazy_static;
@@ -43,9 +43,23 @@ pub async fn execute_agent(request: &AgentRequest) -> Result<AgentResponse, Stri
 
     println!("    🔄 LLM 호출: {} {}", request.agent.emoji(), request.agent.name());
 
-    // TODO: 추후 Claude/OpenAI API 호출
-    // 현재는 mock 응답 반환
-    let response = mock_agent_response(request).await;
+    // Zhipu API 클라이언트 생성 및 호출
+    let client = ZhipuClient::from_env()?;
+
+    let hada_response = client
+        .execute_agent(
+            request.agent,
+            &request.task,
+            &request.context,
+            &request.input_options,
+        )
+        .await?;
+
+    let response = AgentResponse {
+        agent: hada_response.agent,
+        analysis: hada_response.analysis,
+        options: hada_response.options,
+    };
 
     // 캐시 저장 (1시간 TTL)
     {
@@ -56,8 +70,9 @@ pub async fn execute_agent(request: &AgentRequest) -> Result<AgentResponse, Stri
     Ok(response)
 }
 
-/// Mock 에이전트 응답 (추후 LLM API로 대체)
+/// Mock 에이전트 응답 (API 연동 실패 시 폴백)
 async fn mock_agent_response(request: &AgentRequest) -> AgentResponse {
+    use tokio::time::sleep;
     sleep(Duration::from_millis(500)).await; // 시뮬레이션
 
     match request.agent {
