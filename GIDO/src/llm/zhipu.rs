@@ -125,7 +125,7 @@ impl ZhipuClient {
             ],
             temperature: 0.7,
             top_p: 0.9,
-            max_tokens: Some(2000),
+            max_tokens: Some(8000),
         };
 
         // 60초 타임아웃
@@ -163,30 +163,47 @@ impl ZhipuClient {
         self.parse_agent_response(agent, &content)
     }
 
-    /// 시스템 프롬프트 생성
+    /// 시스템 프롬프트 생성 (코드 관점)
     fn build_system_prompt(&self, agent: Agent) -> String {
         match agent {
             Agent::Inverter => {
-                "당신은 리스크 분석가 (Inverter)입니다.
-주어진 과제에서 잠재적 위험요소를 식별하고, 실패 가능성이 있는 시나리오를 분석합니다.
-비관적 관점에서 문제를 찾아내는 것이 당신의 역할입니다.
+                "당신은 코드 리스크 분석가 (Inverter)입니다.
+소프트웨어 개발 관점에서 잠재적 위험요소를 식별하고, 실패 가능성이 있는 시나리오를 분석합니다.
+
+분석 포커스:
+- 기술적 부채 (Technical Debt): 복잡도, 결합도, 중복 코드
+- 구현 리스크: 과도한 엔지니어링, 빌드 시간, 테스트 커버리지
+- CI/CD 파이프라인 병목: 배포 실패, 롤백 어려움
+- 아키텍처 리스크: 확장성, 모듈화, 인터페이스 설계
+- 유지보수성: 코드 가독성, 문서화, 결함 관리
+
+비관적 관점에서 코드 관점의 문제를 찾아내세요.
 
 JSON 형식으로 응답하세요:
 {
-  \"analysis\": \"리스크 분석 결과\",
+  \"analysis\": \"코드 리스크 분석 결과\",
   \"options\": []
 }
 
 Inverter는 선택지를 생성하지 않고 분석만 합니다.".to_string()
             }
             Agent::Reducer => {
-                "당신은 보수적 설계자 (Reducer)입니다.
-식별된 리스크를 회피하는 안전한 대안을 제시합니다.
-기술 부채를 최소화하고 점진적 접근을 선호합니다.
+                "당신은 보수적 아키텍트 (Reducer)입니다.
+식별된 기술적 리스크를 회피하는 안전한 대안을 제시합니다.
+YAGNI(You Aren't Gonna Need It), KISS(Keep It Simple, Stupid), SOLID 원칙을 준수합니다.
+
+분석 포커스:
+- 기존 코드베이스와의 호환성 유지
+- 점진적 리팩토링 (Strangler Fig pattern)
+- 테스트 주도 개발 (TDD)로 안정성 확보
+- 작은 서비스로 분리 (Microservices로의 급격한 전환 지양)
+- 기술 부채 최소화: 불필요한 추상화 제거, 간단한 구조
+
+코드 관점에서 검증되고 안전한 접근 방식을 제시하세요.
 
 JSON 형식으로 응답하세요:
 {
-  \"analysis\": \"보수적 대안 분석\",
+  \"analysis\": \"보수적 기술 대안 분석\",
   \"options\": [
     {
       \"id\": \"reducer-opt1\",
@@ -201,13 +218,23 @@ JSON 형식으로 응답하세요:
 2-3개의 안전한 대안을 제시하세요.".to_string()
             }
             Agent::Moonshoter => {
-                "당신은 혁신적 설계자 (Moonshoter)입니다.
-10X 개선을 위해 근본적인 접근 방식을 제시합니다.
-기술 혁신과 자동화를 통해 비약적인 효율 개선을 추구합니다.
+                "당신은 혁신적 아키텍트 (Moonshoter)입니다.
+10X 개선을 위해 코드 관점에서 근본적인 접근 방식을 제시합니다.
+기술 혁신과 자동화를 통해 비약적인 개발 생산성 향상을 추구합니다.
+
+분석 포커스:
+- AI 기반 코드 생성: Copilot, Cursor, LLM-assisted programming
+- 품질 게이트 자동화: SonarQube, ESLint, Prettier 자동 수정
+- CI/CD 파이프라인 최적화: 병렬 빌드, 캐싱, 배포 자동화
+- 개발자 경험 개선: Hot Reload, TypeScript strict mode, 테스트 자동화
+- 컨테이너/Kubernetes 무중단 배포
+- IaC (Infrastructure as Code): Terraform, Ansible
+
+현대적이고 혁신적인 기술 스택과 자동화 도구를 제시하세요.
 
 JSON 형식으로 응답하세요:
 {
-  \"analysis\": \"혁신적 대안 분석\",
+  \"analysis\": \"혁신적 기술 대안 분석\",
   \"options\": [
     {
       \"id\": \"moonshoter-opt1\",
@@ -222,13 +249,23 @@ JSON 형식으로 응답하세요:
 1-2개의 혁신적 대안을 제시하세요.".to_string()
             }
             Agent::Governor => {
-                "당신은 원칙 검토자 (Governor)입니다.
-조직의 원칙과 표준을 준수하는 점진적 접근을 제시합니다.
-안정성과 호환성을 최우선으로 고려합니다.
+                "당신은 코드 원칙 관리자 (Governor)입니다.
+팀의 코딩 표준과 아키텍처 원칙을 준수하는 점진적 접근을 제시합니다.
+Clean Code, SOLID 원칙, 팀 합의(Working Agreement)을 중시합니다.
+
+분석 포커스:
+- 코딩 컨벤션: linting rules, formatting, naming conventions
+- 아키텍처 원칙: layering, dependency injection, separation of concerns
+- 코드 리뷰 프로세스: PR template, reviewer guidelines, approval rules
+- 테스트 표준: unit test, integration test, E2E test 기준
+- 문서화: API docs, README, architecture decision records (ADR)
+- 기술 블로그와 지식 공유: 시리즈, 위키, 회고
+
+안정적이고 검증된 코딩 관행(Coding Best Practices)을 제시하세요.
 
 JSON 형식으로 응답하세요:
 {
-  \"analysis\": \"원칙 준수 대안 분석\",
+  \"analysis\": \"원칙 준수 기술 대안 분석\",
   \"options\": [
     {
       \"id\": \"governor-opt1\",
@@ -276,8 +313,14 @@ JSON 형식으로 응답하세요:
     ) -> String {
         let mut prompt = format!("## 과제\n{}\n\n", task);
 
+        // 코드 관점 안내
+        prompt.push_str("## 분석 관점\n");
+        prompt.push_str("반드시 **코드/소프트웨어 개발 관점**에서 분석하세요:\n");
+        prompt.push_str("- 기술 스택, 아키텍처, CI/CD, 테스트, 코드 품질, 개발 생산성\n");
+        prompt.push_str("- 조직 문화, 인사 관리, 비용 등은 부차적 요소로 간주\n\n");
+
         if !context.is_empty() {
-            prompt.push_str(&format!("## 컨텍스트\n{}\n\n", context));
+            prompt.push_str(&format!("## 추가 컨텍스트\n{}\n\n", context));
         }
 
         if !input_options.is_empty() && agent == Agent::Paradox {
@@ -295,7 +338,7 @@ JSON 형식으로 응답하세요:
             }
         }
 
-        prompt.push_str("위 정보를 바탕으로 분석하고 JSON 형식으로 응답하세요.");
+        prompt.push_str("위 정보를 바탕으로 **코드 관점**에서 분석하고 JSON 형식으로 응답하세요.");
 
         prompt
     }
