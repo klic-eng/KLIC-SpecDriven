@@ -5,10 +5,12 @@
 pub mod intent;
 pub mod tools;
 pub mod context;
+pub mod commands_adapter;
 
 pub use intent::{Intent, IntentClassifier};
 pub use tools::{ToolExecutor, ToolResult};
 pub use context::{ConversationContext, Message, MessageRole};
+pub use commands_adapter::*;
 
 use serde::{Deserialize, Serialize};
 
@@ -116,6 +118,8 @@ impl GidoAssistant {
 • **스펙 이해하기** - "이 스펙이 뭐야?", "요구사항 설명해줘"
 • **검증하기** - "문제 있어?", "스펙 검증해줘"
 • **진행 확인** - "구현 얼마나 됐어?", "진행률 알려줘"
+• **HADA 분석** - "HADA Think로 분석해줘", "종합 분석해줘"
+• **준수 검사** - "AI 기본법 준수 검사해줘"
 • **수정 요청** - "OTP 기능 추가해줘", "이 부분 수정해줘"
 • **리뷰** - "스펙 승인할게", "리뷰 상태 알려줘"
 
