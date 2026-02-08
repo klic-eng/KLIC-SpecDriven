@@ -1,0 +1,6 @@
+# .dockerignore
+target/
+.git/
+.gitignore
+*.md
+!docker-compose.yml

@@ -233,3 +233,13 @@ GIDO/
 ## 라이선스
 
 MIT License - KLIC Engineering
+
+## QMD Docker Service
+
+MUSE는 QMD 하이브리드 검색을 위해 Docker 컨테이너를 사용합니다:
+
+```bash
+docker-compose up -d qmd
+```
+
+See docs/plans/2026-02-08-muse-phase0-foundation.md for details.
