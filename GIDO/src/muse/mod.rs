@@ -16,6 +16,7 @@ pub mod generators;
 pub mod feedback;
 pub mod confidence;
 pub mod resilience;
+pub mod instincts;
 
 // Re-export commonly used types
 pub use types::{Observation, Pattern, InstinctDomain};
@@ -24,3 +25,4 @@ pub use generators::{Generator, Suggestion, SuggestionType, SkillGenerator, Rule
 pub use feedback::{Feedback, FeedbackAction, FeedbackStore, FeedbackStats};
 pub use confidence::ConfidenceCalculator;
 pub use resilience::{ResilientResult, ResilienceStrategy};
+pub use instincts::{Instinct, InstinctSource, InstinctStore};

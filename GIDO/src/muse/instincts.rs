@@ -1,0 +1,211 @@
+//! Instinct Management (Homunculus 영감)
+//!
+//! 학습된 패턴을 영구 본능으로 저장 및 관리
+
+use serde::{Deserialize, Serialize};
+use std::path::Path;
+
+/// 본능 소스
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum InstinctSource {
+    /// 자동 발견
+    AutoDiscovered,
+    /// 사용자 수동 추가
+    Manual,
+    /// 팀원 것 (import)
+    Inherited,
+}
+
+/// 본능 (학습된 패턴)
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Instinct {
+    pub id: String,
+    pub domain: String,
+    pub trigger: String,
+    pub action: String,
+    pub confidence: f64,
+    pub evidence: String,
+    pub source: InstinctSource,
+    pub created_at: chrono::DateTime<chrono::Utc>,
+    pub last_used: Option<chrono::DateTime<chrono::Utc>>,
+}
+
+impl Instinct {
+    /// 새 본능 생성
+    pub fn new(id: String, domain: String, action: String, confidence: f64) -> Self {
+        Self {
+            id,
+            domain,
+            trigger: String::new(), // 나중에 설정
+            action,
+            confidence,
+            evidence: String::new(),
+            source: InstinctSource::AutoDiscovered,
+            created_at: chrono::Utc::now(),
+            last_used: None,
+        }
+    }
+
+    /// 승격 가능 여부 확인
+    pub fn can_promote(&self, threshold: f64) -> bool {
+        self.confidence >= threshold && self.source == InstinctSource::AutoDiscovered
+    }
+
+    /// JSON 직렬화
+    pub fn to_json(&self) -> Result<String, String> {
+        serde_json::to_string_pretty(self)
+            .map_err(|e| format!("Failed to serialize instinct: {}", e))
+    }
+
+    /// JSON에서 역직렬화
+    pub fn from_json(json: &str) -> Result<Self, String> {
+        serde_json::from_str(json)
+            .map_err(|e| format!("Failed to deserialize instinct: {}", e))
+    }
+
+    /// 마지막 사용 시간 업데이트
+    pub fn mark_used(&mut self) {
+        self.last_used = Some(chrono::Utc::now());
+    }
+}
+
+/// 본능 저장소
+pub struct InstinctStore {
+    base_dir: std::path::PathBuf,
+}
+
+impl InstinctStore {
+    /// 새 저장소 생성
+    pub fn new(base_dir: &Path) -> Self {
+        Self {
+            base_dir: base_dir.to_path_buf(),
+        }
+    }
+
+    /// 프로젝트 루트에서 생성
+    pub fn from_project() -> Self {
+        Self::new(&crate::gido_paths::muse_dir().join("instincts"))
+    }
+
+    /// 본능 저장
+    pub fn save(&self, instinct: &Instinct) -> Result<(), String> {
+        // personal 디렉토리
+        let personal_dir = self.base_dir.join("personal");
+        std::fs::create_dir_all(&personal_dir)
+            .map_err(|e| format!("Failed to create instincts dir: {}", e))?;
+
+        // 파일 경로
+        let file_path = personal_dir.join(format!("{}.json", instinct.id));
+
+        // JSON 파일 저장
+        let json = instinct.to_json()?;
+        std::fs::write(&file_path, json)
+            .map_err(|e| format!("Failed to write instinct file: {}", e))
+    }
+
+    /// 본능 로드
+    pub fn load(&self, id: &str) -> Result<Instinct, String> {
+        let file_path = self.base_dir.join("personal").join(format!("{}.json", id));
+
+        let json = std::fs::read_to_string(&file_path)
+            .map_err(|e| format!("Failed to read instinct file: {}", e))?;
+
+        Instinct::from_json(&json)
+    }
+
+    /// 전체 본능 목록
+    pub fn list_all(&self) -> Result<Vec<Instinct>, String> {
+        let personal_dir = self.base_dir.join("personal");
+
+        if !personal_dir.exists() {
+            return Ok(Vec::new());
+        }
+
+        let mut instincts = Vec::new();
+
+        for entry in std::fs::read_dir(&personal_dir)
+            .map_err(|e| format!("Failed to read instincts dir: {}", e))?
+        {
+            let entry = entry.map_err(|e| format!("Failed to read dir entry: {}", e))?;
+            let path = entry.path();
+
+            if path.extension().and_then(|s| s.to_str()) == Some("json") {
+                let json = std::fs::read_to_string(&path)
+                    .map_err(|e| format!("Failed to read instinct file: {}", e))?;
+
+                let instinct = Instinct::from_json(&json)?;
+                instincts.push(instinct);
+            }
+        }
+
+        instincts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+        Ok(instincts)
+    }
+
+    /// 도메인별 본능 목록
+    pub fn list_by_domain(&self, domain: &str) -> Result<Vec<Instinct>, String> {
+        let all = self.list_all()?;
+        Ok(all.into_iter()
+            .filter(|i| i.domain == domain)
+            .collect())
+    }
+
+    /// 본능 삭제
+    pub fn delete(&self, id: &str) -> Result<(), String> {
+        let file_path = self.base_dir.join("personal").join(format!("{}.json", id));
+
+        std::fs::remove_file(&file_path)
+            .map_err(|e| format!("Failed to delete instinct file: {}", e))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::TempDir;
+
+    #[test]
+    fn test_instinct_store_roundtrip() {
+        let temp_dir = TempDir::new().unwrap();
+        let store = InstinctStore::new(temp_dir.path());
+
+        let instinct = Instinct::new(
+            "test-001".to_string(),
+            "testing".to_string(),
+            "Write tests first".to_string(),
+            0.8
+        );
+
+        store.save(&instinct).unwrap();
+
+        let loaded = store.load("test-001").unwrap();
+        assert_eq!(loaded.id, "test-001");
+        assert_eq!(loaded.action, "Write tests first");
+    }
+
+    #[test]
+    fn test_instinct_store_list() {
+        let temp_dir = TempDir::new().unwrap();
+        let store = InstinctStore::new(temp_dir.path());
+
+        let instinct1 = Instinct::new(
+            "test-001".to_string(),
+            "testing".to_string(),
+            "TDD".to_string(),
+            0.7
+        );
+
+        let instinct2 = Instinct::new(
+            "test-002".to_string(),
+            "debugging".to_string(),
+            "Debug".to_string(),
+            0.6
+        );
+
+        store.save(&instinct1).unwrap();
+        store.save(&instinct2).unwrap();
+
+        let all = store.list_all().unwrap();
+        assert_eq!(all.len(), 2);
+    }
+}
