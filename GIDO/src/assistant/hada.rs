@@ -126,8 +126,17 @@ impl HadaThinkExecutor {
     async fn execute_online_async(spec_id: &str, task: &str, _spec_content: &str) -> Result<HadaThinkResult, String> {
         use tokio::time::{timeout, Duration};
 
-        // 10초 타임아웃으로 LLM 호출 (빠른 폴백을 위해)
-        let phases = match timeout(Duration::from_secs(10), Self::run_agents(task)).await {
+        // HADA Think는 각 에이전트별로 90초, 전체 120초 타임아웃
+        let phases = match timeout(Duration::from_secs(120), async {
+            // 4개 에이전트 병렬 호출
+            let (inverter, reducer, moonshoter, governor) = tokio::join!(
+                Self::run_single_agent("Inverter", task, "리스크 분석 - 모든 계획의 파멸 시나리오 작성"),
+                Self::run_single_agent("Reducer", task, "제1원리 분석 - 관습 해체, 순수 데이터와 물리적 제약 추출"),
+                Self::run_single_agent("Moonshoter", task, "10X 사고 - 질적 도약 전략 제안"),
+                Self::run_single_agent("Governor", task, "원칙 관리 - 결정 일관성 유지, 학습 시스템 구축")
+            );
+            (inverter, reducer, moonshoter, governor)
+        }).await {
             Ok(phases_tuple) => phases_tuple,  // 타임아웃 내에 완료
             Err(_) => {
                 // 타임아웃 시 오프라인 모드로 폴백
@@ -241,6 +250,31 @@ impl HadaThinkExecutor {
             report_path: report_path.to_string_lossy().to_string(),
             is_online: true,
         })
+    }
+
+    /// 단일 에이전트 실행 (타임아웃 방지용)
+    async fn run_single_agent(
+        agent_name: &str,
+        task: &str,
+        context: &str
+    ) -> Result<crate::hada_types::AgentResponse, String> {
+        use crate::hada_agents::execute_agent;
+        use crate::hada_types::{Agent, AgentRequest};
+
+        let agent = match agent_name {
+            "Inverter" => Agent::Inverter,
+            "Reducer" => Agent::Reducer,
+            "Moonshoter" => Agent::Moonshoter,
+            "Governor" => Agent::Governor,
+            _ => return Err("Unknown agent".to_string()),
+        };
+
+        execute_agent(&AgentRequest {
+            agent,
+            task: task.to_string(),
+            context: context.to_string(),
+            input_options: vec![],
+        }).await
     }
 
     /// 에이전트 실행 헬퍼 (async 함수)
