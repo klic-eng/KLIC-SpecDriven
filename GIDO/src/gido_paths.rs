@@ -197,3 +197,24 @@ pub fn hada_reviews_dir() -> PathBuf {
 pub fn trends_dir() -> PathBuf {
     data_dir().join("trends")
 }
+
+/// MUSE 데이터 디렉토리 반환
+pub fn muse_dir() -> PathBuf {
+    gido_dir().join("muse")
+}
+
+/// SOUL.md 경로 반환
+pub fn soul_md() -> PathBuf {
+    muse_dir().join("soul.md")
+}
+
+/// MEMORY.md 경로 반환
+pub fn memory_md() -> PathBuf {
+    muse_dir().join("memory.md")
+}
+
+/// HEARTBEAT.md 경로 반환
+pub fn heartbeat_md() -> PathBuf {
+    muse_dir().join("heartbeat.md")
+}
+

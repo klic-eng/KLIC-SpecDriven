@@ -3,6 +3,7 @@
 //! LocalGPT 영감의 사람이 읽을 수 있는 영구 저장소
 //! SOUL.md, MEMORY.md, HEARTBEAT.md 관리
 
+use crate::gido_paths;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::fs::{self, File, OpenOptions};
@@ -144,9 +145,21 @@ impl MarkdownStorage {
         }
     }
 
+    /// 프로젝트 루트에서 새 저장소 생성 (gido_paths 사용)
+    pub fn from_project_root() -> Self {
+        Self {
+            base_dir: gido_paths::project_root(),
+        }
+    }
+
     /// MUSE 디렉토리 경로 반환
     pub fn muse_dir(&self) -> PathBuf {
         self.base_dir.join(".gido").join("muse")
+    }
+
+    /// MUSE 디렉토리 경로 반환 (gido_paths 사용 - 프로덕션용)
+    pub fn muse_dir_with_gido_paths() -> PathBuf {
+        gido_paths::muse_dir()
     }
 
     /// 초기화 (파일 생성)
