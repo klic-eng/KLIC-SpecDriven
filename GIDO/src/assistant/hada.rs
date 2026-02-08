@@ -25,8 +25,22 @@ pub struct PhaseResult {
 pub struct HadaThinkExecutor;
 
 impl HadaThinkExecutor {
-    /// HADA Think 워크플로우 실행
+    /// HADA Think 워크플로우 실행 (sync - CLI용)
     pub fn execute(spec_id: &str, task: &str) -> Result<HadaThinkResult, String> {
+        // 스펙 파일 읽기
+        let spec_path = crate::gido_paths::specs_dir()
+            .join(spec_id)
+            .join("requirements.md");
+
+        let spec_content = std::fs::read_to_string(&spec_path)
+            .map_err(|e| format!("스펙 파일을 읽을 수 없습니다: {}", e))?;
+
+        // CLI에서는 오프라인 모드만 지원 (런타임 충돌 방지)
+        Self::execute_offline(spec_id, task, &spec_content)
+    }
+
+    /// HADA Think 워크플로우 실행 (async - 웹용)
+    pub async fn execute_async(spec_id: &str, task: &str) -> Result<HadaThinkResult, String> {
         // 스펙 파일 읽기
         let spec_path = crate::gido_paths::specs_dir()
             .join(spec_id)
@@ -43,7 +57,7 @@ impl HadaThinkExecutor {
                 || std::env::var("GEMINI_API_KEY").is_ok());
 
         if is_online {
-            Self::execute_online(spec_id, task, &spec_content)
+            Self::execute_online_async(spec_id, task, &spec_content).await
         } else {
             Self::execute_offline(spec_id, task, &spec_content)
         }
@@ -108,25 +122,18 @@ impl HadaThinkExecutor {
         })
     }
 
-    /// 온라인 실행 (LLM API)
-    fn execute_online(spec_id: &str, task: &str, _spec_content: &str) -> Result<HadaThinkResult, String> {
-        use crate::hada_agents::execute_agent;
-        use crate::hada_types::{Agent, AgentRequest};
-        use tokio::runtime::{Handle, Runtime};
+    /// 온라인 실행 (LLM API) - async 버전 (웹용)
+    async fn execute_online_async(spec_id: &str, task: &str, _spec_content: &str) -> Result<HadaThinkResult, String> {
+        use tokio::time::{timeout, Duration};
 
-        // 웹 서버에서는 LLM 호출이 너무 느리거나 중단될 수 있으므로
-        // 오프라인 모드로 폴백 (빠른 응답 보장)
-        if Handle::try_current().is_ok() {
-            return Self::execute_offline(spec_id, task, _spec_content);
-        }
-
-        // CLI 등 런타임 없음: 새 런타임 생성
-        let rt = Runtime::new()
-            .map_err(|e| format!("런타임 생성 실패: {}", e))?;
-
-        let phases = rt.block_on(async {
-            Self::run_agents(task).await
-        });
+        // 10초 타임아웃으로 LLM 호출 (빠른 폴백을 위해)
+        let phases = match timeout(Duration::from_secs(10), Self::run_agents(task)).await {
+            Ok(phases_tuple) => phases_tuple,  // 타임아웃 내에 완료
+            Err(_) => {
+                // 타임아웃 시 오프라인 모드로 폴백
+                return Self::execute_offline(spec_id, task, _spec_content);
+            }
+        };
 
         let phase_results = vec![
             PhaseResult {

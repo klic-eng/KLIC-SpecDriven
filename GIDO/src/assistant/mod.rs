@@ -55,6 +55,11 @@ impl GidoAssistant {
         }
     }
 
+    /// 의도 분류 (공개 메서드)
+    pub fn classify_intent(&self, message: &str, context: &ConversationContext) -> Intent {
+        self.intent_classifier.classify(message, context)
+    }
+
     /// 메시지 처리
     pub fn process(
         &self,

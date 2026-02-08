@@ -83,6 +83,8 @@ pub struct LlmStatus {
 pub async fn assistant_chat_handler(
     Json(req): Json<ChatRequest>,
 ) -> impl IntoResponse {
+    use crate::assistant::{Intent, GidoAssistant};
+
     // 세션 관리자에서 컨텍스트 가져오기/생성
     let manager = SESSION_MANAGER.read().await;
     let mut context = manager.get_or_create(&req.session_id, &req.spec_id);
@@ -90,13 +92,70 @@ pub async fn assistant_chat_handler(
 
     // Assistant 실행
     let assistant = GidoAssistant::new();
-    let request = AssistantRequest {
-        session_id: req.session_id.clone(),
-        spec_id: req.spec_id.clone(),
-        message: req.message,
+
+    // 의도 분류
+    let intent = assistant.classify_intent(&req.message, &context);
+
+    // HADA Think는 async로 직접 처리 (LLM 호출 지원)
+    let response = if intent == Intent::HadaThink {
+        // 현재 메시지 저장
+        context.add_message(crate::assistant::Message {
+            role: crate::assistant::MessageRole::User,
+            content: req.message.clone(),
+            timestamp: chrono::Utc::now(),
+        });
+        context.set_current_message(&req.message);
+
+        // 비동기 HADA Think 실행
+        match crate::assistant::hada::HadaThinkExecutor::execute_async(&req.spec_id, &req.message).await {
+            Ok(result) => {
+                let output = format!(
+                    "## 🧩 HADA Think 완료\n\n**과제:** {}\n\n{}",
+                    result.task,
+                    result.phases.iter()
+                        .map(|p| format!("### {} {}\n\n{}", p.icon, p.name, p.content))
+                        .collect::<Vec<_>>()
+                        .join("\n\n")
+                );
+
+                crate::assistant::AssistantResponse {
+                    message: output,
+                    intent: Some("HadaThink".to_string()),
+                    tool_used: Some("hada_think".to_string()),
+                    data: Some(serde_json::json!({
+                        "spec_id": req.spec_id,
+                        "task": result.task,
+                        "report_path": result.report_path,
+                        "is_online": result.is_online,
+                        "phases": result.phases.iter().map(|p| p.name.clone()).collect::<Vec<_>>(),
+                    })),
+                }
+            },
+            Err(e) => {
+                crate::assistant::AssistantResponse {
+                    message: format!("❌ HADA Think 실행 실패: {}", e),
+                    intent: Some("Error".to_string()),
+                    tool_used: Some("hada_think".to_string()),
+                    data: None,
+                }
+            }
+        }
+    } else {
+        // 다른 의도는 기존 sync 처리 사용
+        let request = crate::assistant::AssistantRequest {
+            session_id: req.session_id.clone(),
+            spec_id: req.spec_id.clone(),
+            message: req.message,
+        };
+        assistant.process(&request, &mut context)
     };
 
-    let response = assistant.process(&request, &mut context);
+    // 어시스턴트 응답 저장
+    context.add_message(crate::assistant::Message {
+        role: crate::assistant::MessageRole::Assistant,
+        content: response.message.clone(),
+        timestamp: chrono::Utc::now(),
+    });
 
     // 컨텍스트 업데이트
     let manager = SESSION_MANAGER.write().await;
