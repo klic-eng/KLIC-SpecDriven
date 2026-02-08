@@ -19,6 +19,7 @@ pub mod resilience;
 pub mod instincts;
 pub mod domains;
 pub mod evolve;
+pub mod export_import;
 
 // Re-export commonly used types
 pub use types::{Observation, Pattern, InstinctDomain};
@@ -30,3 +31,4 @@ pub use resilience::{ResilientResult, ResilienceStrategy};
 pub use instincts::{Instinct, InstinctSource, InstinctStore};
 pub use domains::{Domain, DomainClusterer};
 pub use evolve::{EvolutionGenerator, EvolutionProposal};
+pub use export_import::{InstinctExporter, InstinctImporter};
