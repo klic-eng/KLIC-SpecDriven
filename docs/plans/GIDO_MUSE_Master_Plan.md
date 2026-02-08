@@ -18,6 +18,9 @@
 > - LLM 비용 프로젝션 테이블 추가 (Section 9.1)
 > - 의존성 DAG 명확화 (Critical Path 시각화)
 > - 충돌 해결 전략 추가 (KeepMarkdown 기본)
+> - **🆕 Section 6.2: Phase별 테스트 커버리지 요구사항 (80%+ 목표)**
+> - **🆕 QMD 업그레이드/롤백 절차 추가 (이미지 백업/복구)**
+> - **🆕 Rust 네이티브 마이그레이션 로드맵 (Phase 11+, 18주)**
 > - MCP Server 유지 (Claude Desktop용)
 > - 타임라인 31주로 현실화 (버퍼 포함)
 > - Section 9.3 추가: QMD vs Rig vs LlamaIndex 검색 기술 비교 분석
@@ -1611,7 +1614,57 @@ docker exec gido-qmd qmd serve --watch /workspace
 **A**: **아니요** - `qmd-data` 볼륨에 지속 저장되어 유지됨
 
 **Q**: MUSE 학습 데이터는 어디에 저장되나요?
-**A**: **`.gido/muse/`** - GIDO가 직접 관리, QMD와 별도
+**A**: **`.gido/muse/`** - GIDO가 직접 관리, QMD와 별개
+
+---
+
+### QMD 업그레이드 및 롤백 절차
+
+**정기 업그레이드:**
+```bash
+# 1. 최신 이미지 pull
+docker-compose pull qmd
+
+# 2. 인덱스 백업
+docker run --rm -v gido_qmd-data:/data -v $(pwd)/backup:/backup \
+  alpine tar czf /backup/qmd-index-backup.tar.gz /data
+
+# 3. 컨테이너 재시작
+docker-compose up -d qmd
+
+# 4. 건강성 확인
+curl http://localhost:3719/health
+```
+
+**롤백 절차 (업그레이드 실패 시):**
+
+| 단계 | 명령어 | 설명 |
+|------|--------|------|
+| 1 | `docker-compose stop qmd` | 문제 컨테이너 중지 |
+| 2 | `docker tag ghcr.io/tobi/qmd:latest ghcr.io/tobi/qmd:failed` | 실패 이미지 태그 |
+| 3 | `docker tag ghcr.io/tobi/qmd:previous ghcr.io/tobi/qmd:latest` | 이전 이미지 복원 |
+| 4 | `docker-compose start qmd` | 컨테이너 시작 |
+| 5 | `curl http://localhost:3719/health` | 건강성 확인 |
+| 6 | 인덱스 손상 시 | `docker run --rm -v gido_qmd-data:/data -v $(pwd)/backup:/backup alpine tar xzf /backup/qmd-index-backup.tar.gz -C /` |
+
+**GIDO 자동 폴백 (롤백 중에도):**
+```
+QMD 다운 ▶ GIDO 자동으로 키워드 검색 사용
+              ▼
+   사용자는 "검색 품질 낮음" 알림 수신
+              ▼
+   QMD 복구 시 자동으로 하이브리드 복귀
+```
+
+**이미지 버전 관리:**
+```yaml
+# docker-compose.yml (프로덕션)
+services:
+  qmd:
+    image: ghcr.io/tobi/qmd:v1.2.3  # 특정 버전 고정
+    # 또는
+    image: ghcr.io/tobi/qmd:latest  # 최신 (개발)
+```
 
 
 **HTTP API 통신 (헬스체크 + 폴백):**
@@ -1842,6 +1895,59 @@ Foundation         Hooks              Storage            Markdown
 **v2.0 vs v2.1**:
 - v2.0: 23주 (비현실적)
 - v2.1: 31주 (현실적, 버퍼 포함, MCP 복원 포함)
+
+---
+
+## 6.2 Phase별 테스트 커버리지 요구사항
+
+> **목표**: 전체 프로젝트 80%+ 커버리지 달성 (Constitution K-TDD-002)
+
+| Phase | 커버리지 목표 | 테스트 유형 | 필수 테스트 | 예시 파일 |
+|-------|-------------|------------|------------|----------|
+| P0 | 90%+ | Unit | 타입 정의, enum variants | `types_test.rs` |
+| P1 | 85%+ | Unit + Integration | Hook 등록/실행, Matcher 평가 | `hooks/registry_test.rs` |
+| P2 | 85%+ | Unit + Integration | JSONL CRUD, 상태 전이, 동기화 | `muse/storage_test.rs` |
+| P2.5 | 80%+ | Unit + Integration | Markdown 파싱, 파일 I/O | `muse/markdown_test.rs` |
+| P3 | 80%+ | Unit | Jaccard 유사도, GSP 알고리즘 | `muse/analyzers/jaccard_test.rs` |
+| P4 | 75%+ | Integration | LLM 호출 mock, 스킬 생성 | `muse/generators/skill_test.rs` |
+| P5 | 75%+ | Unit + Integration | 피드백 루프, CLI 명령 | `commands/muse_test.rs` |
+| P6 | 75%+ | Unit | 도메인 클러스터링, 진화 로직 | `muse/domains_test.rs` |
+| P7 | 80%+ | Integration + E2E | **QMD HTTP 통신**, 헬스체크, 폴백 | `muse/search/qmd_client_test.rs` |
+| P8 | 75%+ | Integration | 6계층 컨텍스트 주입 | `muse/context/injector_test.rs` |
+| P9 | 70%+ | Integration | MCP 툴 등록/호출 | `muse/mcp/server_test.rs` |
+| P10 | 60%+ | E2E | 웹 대시보드 사용자 플로우 | `web/src/muse/*.test.tsx` |
+| P11 | 70%+ | Integration | Claude 스킬 호출 | `muse/claude/skills_test.rs` |
+
+**테스트 우선순위:**
+1. **CRITICAL**: P0, P1, P2 (기초 인프라) → 85%+ 필수
+2. **HIGH**: P7 (QMD 통신), P2.5 (동기화) → 80%+ 필수
+3. **MEDIUM**: 나머지 Phase → 70-80% 권장
+
+**테스트 전략:**
+```rust
+// P7 QMD 클라이언트 테스트 예시
+#[tokio::test]
+async fn qmd_health_check_failure_activates_fallback() {
+    let client = QmdClient::new("http://unreachable:3719");
+
+    // 헬스체크 실패 시
+    assert!(!client.health_check().await);
+
+    // 폴백 모드로 작동
+    let results = client.query_with_fallback("test").await.unwrap();
+    assert_eq!(results.source, SearchResultSource::Keyword);
+}
+
+#[tokio::test]
+async fn qmd_query_success_returns_results() {
+    let mock_server = MockQmdServer::start().await;
+    let client = QmdClient::new(mock_server.url());
+
+    let results = client.query_with_fallback("auth").await.unwrap();
+    assert!(!results.is_empty());
+    assert_eq!(results.source, SearchResultSource::QmdHybrid);
+}
+```
 
 ---
 
@@ -2256,6 +2362,140 @@ pub struct MuseNativeSearch {
 
 ---
 
+### 9.3.7 Rust 네이티브 마이그레이션 로드맵 (Phase 11+)
+
+> **목표**: QMD Docker 의존성 제거, 완전한 Rust 생태계 통합
+
+#### 마이그레이션 조건 (Milestones)
+
+| 마일스톤 | 조건 | 예상 타임라인 | 우선순위 |
+|----------|------|--------------|----------|
+| **M1: 기본 안정화** | Phase 7 프로덕션 3개월 운영 | +12주 | HIGH |
+| **M2: 토큰 절감 검증** | 92% 절감 지표 달성 확인 | +8주 | CRITICAL |
+| **M3: 사용자 피드백** | QMD 사용성 이슈 수렴 완료 | +4주 | MEDIUM |
+| **M4: 기술 준비** | Rig 안정화, Tantivy 문서화 | 지속적 | HIGH |
+
+#### 단계별 마이그레이션 계획
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│           Rust Native Migration Timeline (Phase 11+)             │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                   │
+│  Phase 11+ (a): 기초 모듈 교체 (6주)                             │
+│  ┌───────────────────────────────────────────────────────────┐  │
+│  │ 1. Tantivy BM25 직접 구현                    (2주)         │  │
+│  │ 2. LanceDB 연동 (rig-lancedb)                (2주)         │  │
+│  │ 3. RRF Fusion 알고리즘 구현                  (1주)         │  │
+│  │ 4. 기초 통합 테스트                          (1주)         │  │
+│  └───────────────────────────────────────────────────────────┘  │
+│                              │                                   │
+│                              ▼                                   │
+│  Phase 11+ (b): 고급 기능 추가 (8주)                             │
+│  ┌───────────────────────────────────────────────────────────┐  │
+│  │ 5. Query Expansion (LLM)                   (2주)         │  │
+│  │ 6. ONNX Re-ranking (Qwen3)                   (3주)         │  │
+│  │ 7. Position-Aware Blending                  (1주)         │  │
+│  │ 8. 성능 최적화 + 벤치마크                  (2주)         │  │
+│  └───────────────────────────────────────────────────────────┘  │
+│                              │                                   │
+│                              ▼                                   │
+│  Phase 11+ (c): 이전 & 폐기 (4주)                               │
+│  ┌───────────────────────────────────────────────────────────┐  │
+│  │ 9. QMD → Rust 데이터 마이그레이션             (2주)         │  │
+│  │ 10. docker-compose.yml에서 QMD 제거            (1주)         │  │
+│  │ 11. 사용자 문서 업데이트 + 릴리스            (1주)         │  │
+│  └───────────────────────────────────────────────────────────┘  │
+│                                                                   │
+│  합계: 18주 (약 4.5개월)                                          │
+│                                                                   │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+#### 의사결정 트리
+
+```
+                  MUSE v2.0 출시 (Phase 7-10 완료)
+                           │
+                           ▼
+                  ┌─────────────────────┐
+                  │ 3개월 운영 평가     │
+                  │ - 토큰 절감률       │
+                  │ - 사용성            │
+                  │ - 안정성            │
+                  └─────────┬───────────┘
+                            │
+            ┌───────────────┴───────────────┐
+            │                               │
+        92% 달성                      92% 미달성
+            │                               │
+            ▼                               ▼
+    ┌───────────────┐              ┌───────────────┐
+    │ QMD 유지      │              │ QMD 최적화    │
+    │ (성공)        │              │ 후 재평가     │
+    └───────┬───────┘              └───────┬───────┘
+            │                              │
+            │ 6개월 후                   │
+            ▼                              ▼
+    ┌───────────────┐              ┌───────────────┐
+    │ Rust Native  │              │ QMD 계속 사용  │
+    │ 마이그레이션  │              │ (타협안)       │
+    └───────────────┘              └───────────────┘
+```
+
+#### 기술 구현 예시 (Rig 기반)
+
+```rust
+// Phase 11+ (a): Rust 네이티브 검색 엔진
+use rig::lancedb::LanceDB;
+use tantivy::{Index, Searcher};
+use qwen_onnx::Reranker;
+
+pub struct MuseNativeSearch {
+    bm25: TantivyIndex,           // Tantivy BM25
+    vector: LanceDB,              // Rig 통합
+    reranker: Option<Reranker>,   // ONNX (선택)
+}
+
+impl MuseNativeSearch {
+    pub async fn hybrid_search(&self, query: &str) -> Vec<SearchResult> {
+        // 1. Query Expansion (선택)
+        let expanded = self.expand_query(query).await?;
+
+        // 2. 병렬 BM25 + Vector
+        let (bm25, vec) = tokio::join!(
+            self.bm25.search(&expanded),
+            self.vector.search(query)
+        );
+
+        // 3. RRF Fusion
+        let fused = rrf_fusion(bm25, vec, k=60);
+
+        // 4. Re-ranking (선택)
+        match &self.reranker {
+            Some(r) => r.rerank(&fused).await,
+            None => Ok(fused),
+        }
+    }
+}
+```
+
+#### 마이그레이션 체크리스트
+
+- [ ] M1: QMD 프로덕션 3개월 안정 운영
+- [ ] M2: 92% 토큰 절감 지표 달성
+- [ ] M3: 사용자 피드백 분석 완료
+- [ ] M4: Rig crate 안정화 확인 (v0.30+)
+- [ ] Tantivy 문서 완성성 검토
+- [ ] ONNX 런타임 성능 벤치마크
+- [ ] 기존 QMD 인덱스 마이그레이션 도구
+- [ ] 회귀 테스트 스위트 작성
+- [ ] 롤백 계획 수립 (Rust → QMD)
+
+**결론**: QMD로 빠르게 시작하고, 프로덕션 검증 후 Rust 네이티브로 점진적 마이그레이션
+
+---
+
 ## 10. GIDO 시스템 설계 통합 (System Integration)
 
 > **기존 GIDO 아키텍처와의 조화를 고려한 설계 원칙**
@@ -2631,4 +2871,4 @@ semantic-search = ["fastembed"]  # Optional
 
 *MUSE v2.1: Memory-Understanding-Skill-Evolution - GIDO의 자기강화 학습 시스템*
 *Dash, Homunculus, QMD, LocalGPT, Rig, LlamaIndex의 장점을 통합한 차세대 학습 플랫폼*
-*v2.1: Phase 0 추가, 저장소 상태 머신 명확화, MCP 복원, 검색 기술 비교 분석 추가, 도커 운영 방식 채택, 31주 현실적 일정*
+*v2.1: Phase 0 코드 스켈레톤, 저장소 상태 머신 명확화, MCP 복원, 검색 기술 비교 분석, 도커 운영, 테스트 커버리지, QMD 롤백, Rust 네이티브 로드맵, 31주 현실적 일정*
