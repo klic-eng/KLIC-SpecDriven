@@ -1,0 +1,10 @@
+{
+  "timestamp": "2026-02-07T00:14:35.654018963+00:00",
+  "trust_score": 0.75,
+  "test_coverage": 0.1111111111111111,
+  "mapping_coverage": 0.0,
+  "critical_violations": 62,
+  "high_violations": 6678,
+  "medium_violations": 72,
+  "low_violations": 3911
+}

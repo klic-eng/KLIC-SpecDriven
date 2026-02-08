@@ -103,6 +103,8 @@ export const useCodeQuality = () => {
       }
       return response.json();
     },
+    staleTime: 5 * 60 * 1000, // 5분간 캐시 사용 (백엔드와 동일)
+    gcTime: 10 * 60 * 1000, // 10분 후 메모리 정리
   });
 };
 

@@ -98,6 +98,9 @@ pub struct ApiCache {
     /// 품질 분석 캐시 (300초 - 5분)
     pub quality_analysis: MemoryCache<String>,
 
+    /// 품질 코드 스캔 캐시 (300초 - 5분)
+    pub quality_code: MemoryCache<String>,
+
     /// 품질 트렌드 캼시 (600초 - 10분)
     pub quality_trends: MemoryCache<String>,
 
@@ -112,6 +115,7 @@ impl ApiCache {
             specs_list: MemoryCache::new(Duration::from_secs(60)),
             spec_detail: MemoryCache::new(Duration::from_secs(120)),
             quality_analysis: MemoryCache::new(Duration::from_secs(300)),
+            quality_code: MemoryCache::new(Duration::from_secs(300)),
             quality_trends: MemoryCache::new(Duration::from_secs(600)),
             quality_gate: MemoryCache::new(Duration::from_secs(30)),
         }
@@ -123,6 +127,7 @@ impl ApiCache {
         self.specs_list.purge_expired().await;
         self.spec_detail.purge_expired().await;
         self.quality_analysis.purge_expired().await;
+        self.quality_code.purge_expired().await;
         self.quality_trends.purge_expired().await;
     }
 }

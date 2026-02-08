@@ -45,7 +45,7 @@ pub struct QualityCheckResponse {
     pub total_count: usize,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize, Clone)]
 pub struct ViolationInfo {
     pub rule_id: String,
     pub file: String,
@@ -55,7 +55,7 @@ pub struct ViolationInfo {
 }
 
 /// Per-file violation summary (matches frontend CodeFileViolation)
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize, Clone)]
 pub struct CodeFileViolation {
     pub path: String,
     pub violation_count: usize,
@@ -64,7 +64,7 @@ pub struct CodeFileViolation {
 }
 
 /// Response for GET /api/quality/code (matches frontend CodeQualityResponse)
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 pub struct CodeQualityResponse {
     pub files: Vec<CodeFileViolation>,
     pub total_files: usize,
@@ -257,7 +257,16 @@ pub async fn generate_report(
 
 /// GET /api/quality/code — file-level violation details
 pub async fn code_quality(
+    Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<CodeQualityResponse>, StatusCode> {
+    // Try cache first
+    let cache_key = "quality_code_global";
+    if let Some(cached) = cache.quality_code.get(cache_key).await {
+        if let Ok(data) = serde_json::from_str::<CodeQualityResponse>(&cached) {
+            return Ok(Json(data));
+        }
+    }
+
     let checker = RuleChecker::new();
     let target_path = PathBuf::from(".");
 
@@ -337,9 +346,17 @@ pub async fn code_quality(
 
     let total_files = file_violations.len();
 
-    Ok(Json(CodeQualityResponse {
-        files: file_violations,
+    let response = CodeQualityResponse {
+        files: file_violations.clone(),
         total_files,
         total_violations,
-    }))
+    };
+
+    // Cache the result for 5 minutes
+    if let Ok(json_str) = serde_json::to_string(&response) {
+        use std::time::Duration;
+        cache.quality_code.set(cache_key.to_string(), json_str, Some(Duration::from_secs(300))).await;
+    }
+
+    Ok(Json(response))
 }

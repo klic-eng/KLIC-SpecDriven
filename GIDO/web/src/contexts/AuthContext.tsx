@@ -77,8 +77,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const skipAuth = () => {
-    // 개발용 인증 건너뛰기 (프로덕션에서는 비활성화)
-    if (import.meta.env.PROD) {
+    // 개발용 인증 건너뛰기 (localhost에서는 항상 허용)
+    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    if (import.meta.env.PROD && !isLocalhost) {
       console.warn('skipAuth is disabled in production');
       return;
     }

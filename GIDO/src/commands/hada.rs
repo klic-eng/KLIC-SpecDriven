@@ -14,6 +14,7 @@ use colored::Colorize;
 
 // HADA 3단계 검토를 위한 임포트
 use gido::hada_types::{PhaseResult, Agent, AgentRequest, PhaseSummary, ReviewOption, Principle, GuardrailResult, Blocker, check_principle_compliance, generate_improvements, HadaReview, Selection, ReviewTarget};
+use gido::hada_types::AgentResponse as HadaAgentResponse;
 use gido::hada_agents::execute_agent;
 use gido::gido_paths::hada_reviews_dir;
 use colored::Color;
@@ -106,7 +107,7 @@ pub fn handle_hada(action: HadaAction) -> Result<(), String> {
     }
 }
 
-/// 전체 생각 워크플로우 (순차 실행)
+/// 전체 생각 워크플로우 (순차 실행 + Paradox 종합)
 fn run_think_workflow(task: &str, verbose: bool) -> Result<(), String> {
     println!("{}", "═══════════════════════════════════════════════════════════".cyan());
     println!("{} {}", "HADA:".cyan().bold(), "Think Workflow".white().bold());
@@ -120,83 +121,199 @@ fn run_think_workflow(task: &str, verbose: bool) -> Result<(), String> {
         "2. Reducer".blue(),
         "3. Moonshoter".green(),
         "4. Governor".yellow(),
-        "5. Synthesis".magenta()
+        "5. Paradox".magenta()
     );
     println!();
 
-    // 1. 역전 사고
+    // 4개 에이전트 응답 수집
+    let rt = Runtime::new().map_err(|e| format!("Runtime 생성 실패: {}", e))?;
+
+    let inverter_response: HadaAgentResponse = rt.block_on(async {
+        let req = AgentRequest {
+            agent: Agent::Inverter,
+            task: task.to_string(),
+            context: "리스크 분석 - 모든 계획의 파멸 시나리오 작성".to_string(),
+            input_options: vec![],
+        };
+        execute_agent(&req).await
+    })?;
+
+    let reducer_response: HadaAgentResponse = rt.block_on(async {
+        let req = AgentRequest {
+            agent: Agent::Reducer,
+            task: task.to_string(),
+            context: "제1원리 분석 - 관습 해체, 순수 데이터와 물리적 제약 추출".to_string(),
+            input_options: vec![],
+        };
+        execute_agent(&req).await
+    })?;
+
+    let moonshoter_response: HadaAgentResponse = rt.block_on(async {
+        let req = AgentRequest {
+            agent: Agent::Moonshoter,
+            task: task.to_string(),
+            context: "10X 사고 - 질적 도약 전략 제안".to_string(),
+            input_options: vec![],
+        };
+        execute_agent(&req).await
+    })?;
+
+    let governor_response: HadaAgentResponse = rt.block_on(async {
+        let req = AgentRequest {
+            agent: Agent::Governor,
+            task: task.to_string(),
+            context: "원칙 관리 - 결정 일관성 유지, 학습 시스템 구축".to_string(),
+            input_options: vec![],
+        };
+        execute_agent(&req).await
+    })?;
+
+    // Phase 1-4 출력 (기존과 동일하게)
     println!("\n{}", "═══ Phase 1: The Inverter (역전 사고) ═══".red());
-    run_inverter(task, verbose)?;
+    println!("{}", "🛡️ The Inverter".red().bold());
+    println!("페르소나: 지독한 현실주의자이자 리스크 매니저");
+    println!();
+    println!("{} {}", "과제:".yellow(), task.white());
+    println!();
+    println!("{}", "🔴 리스크 분석:".red());
+    println!("  {}", inverter_response.analysis.cyan());
+    println!();
 
-    // 2. 제1원리
     println!("\n{}", "═══ Phase 2: The Reducer (제1원리) ═══".blue());
-    run_reducer(task, verbose)?;
+    println!("{}", "🔬 The Reducer".blue().bold());
+    println!("페르소나: 물리학자이자 논리학자");
+    println!();
+    println!("{} {}", "과제:".yellow(), task.white());
+    println!();
+    println!("{}", "📊 분석 결과:".blue());
+    println!("  {}", reducer_response.analysis.cyan());
+    if !reducer_response.options.is_empty() {
+        println!();
+        println!("{}", "📋 대안:".yellow());
+        for (i, opt) in reducer_response.options.iter().enumerate() {
+            println!("  [{}] {} - {}", i + 1, opt.title.cyan(), opt.description);
+        }
+    }
+    println!();
 
-    // 3. 10X 사고
     println!("\n{}", "═══ Phase 3: The Moonshoter (10X 사고) ═══".green());
-    run_moonshoter(task, verbose)?;
+    println!("{}", "🚀 The Moonshoter".green().bold());
+    println!("페르소나: 대담한 혁신가이자 비전가");
+    println!();
+    println!("{} {}", "과제:".yellow(), task.white());
+    println!();
+    println!("{}", "🚀 10X 방안:".green());
+    println!("  {}", moonshoter_response.analysis.cyan());
+    if !moonshoter_response.options.is_empty() {
+        println!();
+        println!("{}", "💡 혁신적 대안:".yellow());
+        for (i, opt) in moonshoter_response.options.iter().enumerate() {
+            println!("  [{}] {} - {}", i + 1, opt.title.cyan(), opt.description);
+        }
+    }
+    println!();
 
-    // 4. 원칙 관리
     println!("\n{}", "═══ Phase 4: The Governor (원칙 관리) ═══".yellow());
-    run_governor(task, verbose)?;
+    println!("{}", "📜 The Governor".yellow().bold());
+    println!("페르소나: 현명한 기록관이자 시스템 설계자");
+    println!();
+    println!("{} {}", "과제:".yellow(), task.white());
+    println!();
+    println!("{}", "📜 원칙 검토:".yellow());
+    println!("  {}", governor_response.analysis.cyan());
+    if !governor_response.options.is_empty() {
+        println!();
+        println!("{}", "📋 점진적 대안:".yellow());
+        for (i, opt) in governor_response.options.iter().enumerate() {
+            println!("  [{}] {} - {}", i + 1, opt.title.cyan(), opt.description);
+        }
+    }
+    println!();
 
-    // 5. Paradox 조율
+    // Phase 5: Paradox 종합 (4개 에이전트 결과를 기반으로 동적 생성)
     println!("\n{}", "═══ Phase 5: The Paradox Orchestrator (패러독스 조율) ═══".magenta());
     println!();
     println!("{}", "🧩 The Paradox Orchestrator".magenta().bold());
     println!();
-
-    // 1. Conflict Map
-    println!("{}", "1. Conflict Map (논쟁점 지도)".yellow());
-    println!("   가장 크게 부딪히는 논쟁점 1가지:");
-    println!("   🎯 {}", "속도 vs 안정성".white());
-    println!("      - Inverter: \"신속 개발은 기술 부채를 초래\"");
-    println!("      - Moonshoter: \"완벽함은 경쟁에서 패배\"");
+    println!("{}", "임무: 4가지 사고를 통합하여 유기적·논리적으로 재배열한 최종 해석".magenta());
     println!();
 
-    // 2. Tri-Strategy Options
-    println!("{}", "2. Tri-Strategy Options (3가지 전략)".yellow());
-    println!("   🛡️ {} - 리스크 0% 지향 (Primary: Inverter)", "안전 우선".red());
-    println!("      → MVP 범위 축소, 검증 후 확장");
-    println!();
-    println!("   ⚖️ {} - 사실 기반 효율 (Primary: Reducer)", "균형 최적".blue());
-    println!("      → 데이터 기반 단계적 개선");
-    println!();
-    println!("   🚀 {} - 10X 성장 전략 (Primary: Moonshoter)", "극단적 도약".green());
-    println!("      → 비선형 혁신, 기술적 리더십");
+    // 4개 에이전트의 결과를 종합한 컨텍스트 구성
+    let synthesis_context = format!(
+        "## 4가지 에이전트 분석 결과 종합\n\n\
+         ### 🛡️ Inverter (역전 사고)\n\
+         {}\n\n\
+         ### 🔬 Reducer (제1원리)\n\
+         {}\n\n\
+         ### 🚀 Moonshoter (10X 사고)\n\
+         {}\n\n\
+         ### 📜 Governor (원칙 관리)\n\
+         {}\n\n\
+         ## 요청:\n\
+         위 4가지 관점을 통합하여 유기적·논리적으로 재배열하고,\n\
+         Conflict Map(논쟁점), Tri-Strategy(3가지 전략), First Domino(첫 도미노),\n\
+         Guardrail(원칙 검증), 최종 권장 실행 계획을 종합적으로 도출하세요.",
+        inverter_response.analysis,
+        reducer_response.analysis,
+        moonshoter_response.analysis,
+        governor_response.analysis
+    );
+
+    // Paradox 호출하여 종합 분석 생성 (API 실패 시 오프라인 모드로 폴백)
+    let paradox_response: HadaAgentResponse = match rt.block_on(async {
+        let req = AgentRequest {
+            agent: Agent::Paradox,
+            task: task.to_string(),
+            context: synthesis_context,
+            input_options: vec![],
+        };
+        execute_agent(&req).await
+    }) {
+        Ok(response) => {
+            println!("    ✅ Paradox API 성공");
+            response
+        }
+        Err(e) => {
+            if e.contains("API") || e.contains("error sending request") {
+                println!("    ⚠️  Paradox API 실패 - 오프라인 모드로 전환");
+                use gido::hada_agents::offline_paradox_synthesis;
+                gido::hada_agents::offline_paradox_synthesis(
+                    task,
+                    &inverter_response,
+                    &reducer_response,
+                    &moonshoter_response,
+                    &governor_response,
+                )
+            } else {
+                return Err(e)
+            }
+        }
+    };
+
+    // Paradox 종합 결과 출력
+    println!("{}", "🧩 Paradox 종합 해석:".magenta());
+    println!("  {}", paradox_response.analysis.cyan());
     println!();
 
-    // 3. The First Domino
-    println!("{}", "3. The First Domino (첫 번째 도미노)".yellow());
-    println!("   💡 {}", "선택과 상관없이 지금 당장 확인해야 할 사실:".white());
-    println!("      \"사용자는 정말 이 문제를 가치 있게 느끼는가?\"");
-    println!("      → 첫 주에 10명 사용자 인터뷰 실행");
-    println!();
-
-    // 4. Governor's Guardrail
-    println!("{}", "4. Governor's Guardrail (원칙 검증)".yellow());
-    println!("   📜 {}", "팀 핵심 원칙:".white());
-    println!("      1. 사용자 가치 최우선");
-    println!("      2. 기술적 탁월성 추구");
-    println!("      3. 투명한 의사결정");
-    println!();
-    println!("   ✅ {}", "최종 판정:".green());
-    println!("      어떤 전략을 선택하더라도 핵심 원칙 훼손 없음");
-    println!();
-
-    // 최종 권장
-    println!("{}", "═══════════════════════════════════════════════".magenta());
-    println!("{}", "🎯 추천 실행 계획".magenta().bold());
-    println!("{}", "═══════════════════════════════════════════════".magenta());
-    println!();
-    println!("1주차: First Domino 실행 (사용자 인터뷰 10건)");
-    println!("2주차: 균형 최적 전략으로 MVP 개발");
-    println!("3주차: 안전 우선으로 베타 테스트");
-    println!("4주차: 극단적 도약으로 10X 기능 추가");
-    println!();
+    if !paradox_response.options.is_empty() {
+        println!("{}", "═══════════════════════════════════════════════".magenta());
+        println!("{}", "🎯 Paradox 권장 실행 옵션".magenta().bold());
+        println!("{}", "═══════════════════════════════════════════════".magenta());
+        println!();
+        for (i, opt) in paradox_response.options.iter().enumerate() {
+            println!("  [{}] {} - {}", i + 1, opt.title.cyan(), opt.description);
+            if !opt.pros.is_empty() {
+                println!("      ✓ {}", opt.pros.join(", "));
+            }
+            if !opt.cons.is_empty() {
+                println!("      ✗ {}", opt.cons.join(", "));
+            }
+            println!();
+        }
+    }
 
     println!("{}", "Claude Code에서 실행:".yellow().bold());
-    println!("  {}", format!("/gido:flow think \"{}\"", task).white());
+    println!("  {}", format!("/gido:hada paradox \"{}\"", task).white());
 
     Ok(())
 }

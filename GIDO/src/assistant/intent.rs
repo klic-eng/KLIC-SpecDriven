@@ -26,6 +26,8 @@ pub enum Intent {
     Reject,
     /// 검토 시작
     StartReview,
+    /// HADA Think 워크플로우
+    HadaThink,
     /// 인사
     Greeting,
     /// 도움말
@@ -97,6 +99,11 @@ impl IntentClassifier {
         // 리뷰 상태 확인
         if self.matches_any(&msg, &["리뷰", "검토", "상태", "승인", "반려"]) {
             return Intent::Review;
+        }
+
+        // HADA Think 워크플로우
+        if self.matches_any(&msg, &["hada", "생각", "think", "분석", "종합", "해석"]) {
+            return Intent::HadaThink;
         }
 
         // 이해하기 (기본)

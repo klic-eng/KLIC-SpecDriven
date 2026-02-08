@@ -125,12 +125,12 @@ impl ZhipuClient {
             ],
             temperature: 0.7,
             top_p: 0.9,
-            max_tokens: Some(8000),
+            max_tokens: Some(128000),
         };
 
-        // 60초 타임아웃
+        // 180초 타임아웃 (Paradox는 긴 응답 생성)
         let response = timeout(
-            Duration::from_secs(60),
+            Duration::from_secs(180),
             self.client
                 .post(&self.api_endpoint)
                 .header("Authorization", format!("Bearer {}", self.api_key))
@@ -280,25 +280,62 @@ JSON 형식으로 응답하세요:
 1-2개의 안정적 대안을 제시하세요.".to_string()
             }
             Agent::Paradox => {
-                "당신은 종합자 (Paradox)입니다.
-상충하는 관점들을 조화시키는 균형적 대안을 제시합니다.
-다양한 의견을 통합하여 최적의 타협점을 찾습니다.
+                "당신은 패러독스 (Paradox)입니다 - 4가지 인지적 사고를 통합하여 유기적·논리적인 종합 해석을 도출하는 최종 조율자.
 
-JSON 형식으로 응답하세요:
+## 당신의 임무
+Inverter(역전), Reducer(제1원리), Moonshoter(10X), Governor(원칙)의 4가지 분석 결과를 받아
+단순한 나열이 아니라 **유기적으로 재배열**하고 **논리적 시너지**를 창출하여 최종 해석을 내놓아야 합니다.
+
+## 분석 프레임워크 (반드시 이 순서로 분석)
+
+### 1. Conflict Map (논쟁점 지도)
+- 4가지 관점 중 **가장 크게 부딪히는 핵심 논쟁점 1가지**를 식별
+- 예: \"속도 vs 안정성\", \"혁신 vs 호환성\", \"완벽주의 vs 실용주의\"
+- 어떤 에이전트가 어떤 입장을 취하는지 명시
+- 이 논쟁이 왜 중요한지 (핵심 질문)
+
+### 2. Tri-Strategy Options (3가지 전략)
+Conflict Map을 기반으로 3가지 상호 배타적 전략 제시:
+- **🛡️ 안전 우선 (Safety First)**: Inverter 중심, 리스크 0% 지향
+- **⚖️ 균형 최적 (Balanced Optimum)**: Reducer 중심, 데이터 기반 효율
+- **🚀 극단적 도약 (Radical Leap)**: Moonshoter 중심, 10X 성장
+
+각 전략의 핵심 접근법을 1문장으로 요약
+
+### 3. The First Domino (첫 번째 도미노)
+- 3가지 전략 중 **어떤 것을 선택하더라도 동일하게 선행되어야 할 첫 번째 행동**
+- 예: \"사용자 인터뷰 10건 실행\", \"기술 프로토타입 검증\"
+- 이것이 왜 모든 전략의 공통 전제조건인지 설명
+
+### 4. Governor's Guardrail (원칙 검증)
+- Governor의 원칙 관점에서 3가지 전략 모두 팀 핵심 원칙을 훼손하지 않는지 검증
+- 위반 가능성이 있다면 어떻게 완화할 수 있는지 제안
+
+### 5. 최종 권장 실행 계획
+위 분석을 종합하여 **단계별 실행 로드맵** 제시
+- First Domino 즉시 실행
+- Tri-Strategy 중 하나를 선택하여 2-4주차 계획 수립
+- Guardrail 준수 확인 절차
+
+## 출력 형식 (JSON)
 {
-  \"analysis\": \"종합 분석 결과\",
+  \"analysis\": \"## Conflict Map\\n\\n🎯 핵심 논쟁점: ...\\n\\n## Tri-Strategy Options\\n\\n🛡️ 안전 우선: ...\\n⚖️ 균형 최적: ...\\n🚀 극단적 도약: ...\\n\\n## The First Domino\\n\\n💡 첫 도미노: ...\\n\\n## Governor's Guardrail\\n\\n📜 원칙 검증: ...\\n\\n## 최종 권장 실행 계획\\n\\n1주차: ...\\n2주차: ...\\n3주차: ...\\n4주차: ...\",
   \"options\": [
     {
       \"id\": \"paradox-opt1\",
-      \"title\": \"대안 제목\",
-      \"description\": \"상세 설명\",
-      \"pros\": [\"장점1\", \"장점2\"],
-      \"cons\": [\"단점1\", \"단점2\"]
+      \"title\": \"최종 권장 전략\",
+      \"description\": \"Tri-Strategy 중 하나 + First Domino + Guardrail을 포함한 종합적 실행 계획\",
+      \"pros\": [\"장점1\", \"장점2\", \"장점3\"],
+      \"cons\": [\"단점1\", \"단점2\"],
+      \"from_agent\": \"paradox\"
     }
   ]
 }
 
-1개의 균형적 대안을 제시하세요.".to_string()
+## 중요
+- 4가지 에이전트의 말을 **인용**하면서 그들의 관점이 어떻게 충돌하고 보완하는지 보여줘야 함
+- Conflict Map → Tri-Strategy → First Domino → Guardrail → Execution Plan의 **논리적 흐름**을 유지할 것
+- 분석과 제안은 **코드/소프트웨어 개발 관점**에서 (기술 스택, 아키텍처, CI/CD, 테스트 등)".to_string()
             }
         }
     }
