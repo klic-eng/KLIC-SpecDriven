@@ -114,22 +114,19 @@ impl HadaThinkExecutor {
         use crate::hada_types::{Agent, AgentRequest};
         use tokio::runtime::{Handle, Runtime};
 
-        // 이미 실행 중인 런타임이 있는지 확인
-        let phases = if let Ok(handle) = Handle::try_current() {
-            // 웹 서버 등 기존 런타임 내부: block_in_place 사용
-            tokio::task::block_in_place(|| {
-                handle.block_on(async {
-                    Self::run_agents(task).await
-                })
-            })
-        } else {
-            // CLI 등 런타임 없음: 새 런타임 생성
-            let rt = Runtime::new()
-                .map_err(|e| format!("런타임 생성 실패: {}", e))?;
-            rt.block_on(async {
-                Self::run_agents(task).await
-            })
-        };
+        // 웹 서버에서는 LLM 호출이 너무 느리거나 중단될 수 있으므로
+        // 오프라인 모드로 폴백 (빠른 응답 보장)
+        if Handle::try_current().is_ok() {
+            return Self::execute_offline(spec_id, task, _spec_content);
+        }
+
+        // CLI 등 런타임 없음: 새 런타임 생성
+        let rt = Runtime::new()
+            .map_err(|e| format!("런타임 생성 실패: {}", e))?;
+
+        let phases = rt.block_on(async {
+            Self::run_agents(task).await
+        });
 
         let phase_results = vec![
             PhaseResult {

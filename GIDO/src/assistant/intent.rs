@@ -52,7 +52,7 @@ impl IntentClassifier {
         // TODO: LLM 기반 분류로 업그레이드
 
         // 인사
-        if self.matches_any(&msg, &["안녕", "하이", "hello", "hi"]) {
+        if self.matches_any(&msg, &["안녕", "하이", "hello"]) {
             return Intent::Greeting;
         }
 
