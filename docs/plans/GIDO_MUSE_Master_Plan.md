@@ -1,12 +1,20 @@
 # GIDO MUSE 마스터 계획서
 
 > **Memory-Understanding-Skill-Evolution: 통합 훅 시스템 + 자기강화 학습**
-> 버전: 2.0.0 | 작성일: 2026-02-08 | 업데이트: 2026-02-08
+> 버전: 2.1.0 | 작성일: 2026-02-08 | 업데이트: 2026-02-08
 >
 > **참조 프로젝트:**
 > - [humanplane/homunculus](https://github.com/humanplane/homunculus) - Instinct-based learning, Hook-based observation
 > - [agno-agi/dash](https://github.com/agno-agi/dash) - 6-layer context model, Knowledge vs Learnings
-> - [tobi/qmd](https://github.com/tobi/qmd) - Hybrid search (BM25 + Vector), RRF fusion, MCP server
+> - [tobi/qmd](https://github.com/tobi/qmd) - Hybrid search (BM25 + Vector), RRF fusion
+> - [localgpt-app](https://github.com/localgpt-app) - Markdown persistent storage (SOUL/MEMORY/HEARTBEAT)
+>
+> **v2.1 변경사항:**
+> - Phase 0 추가: 아키텍처 해결
+> - 저장소 상태 머신 명확화
+> - 컨텍스트 시스템 통합 (layers + injector)
+> - MCP Server 유지 (Claude Desktop용)
+> - 타임라인 31주로 현실화 (버퍼 포함)
 
 ---
 
@@ -198,10 +206,11 @@ GIDO/
 │   │   │   ├── mod.rs
 │   │   │   ├── server.rs         # MCP 서버
 │   │   │   └── tools.rs          # MCP tools
-│   │   ├── context/              # Dash 영감 6계층 컨텍스트
+│   │   ├── context/              # Dash 영감 + Claude Code 통합
 │   │   │   ├── mod.rs
-│   │   │   ├── layers.rs         # 6계층 정의
-│   │   │   └── retrieval.rs      # 하이브리드 검색
+│   │   │   ├── layers.rs         # 6계층 컨텍스트 정의
+│   │   │   ├── retrieval.rs      # 하이브리드 검색
+│   │   │   └── injector.rs       # Claude Code 컨텍스트 주입
 │   │   ├── analyzers/
 │   │   │   ├── mod.rs
 │   │   │   ├── jaccard.rs        # 프롬프트 클러스터링
@@ -1286,7 +1295,24 @@ impl MuseSkill {
 
 ## 6. 구현 로드맵
 
-### Phase 1: Hook Infrastructure (2주)
+### Phase 0: 아키텍처 해결 (2주) - 🆕 CRITICAL
+
+**목적**: CRITICAL 이슈 해결 후 구현 시작
+
+| 작업 | 설명 | 산출물 |
+|------|------|--------|
+| P0.1 | 저장소 상태 머신 정의 | JSONL ↔ Markdown 동기화 명세 |
+| P0.2 | 컨텍스트 시스템 통합 | layers.rs + injector.rs 통합 설계 |
+| P0.3 | Hook/MUSE 의존성 명확화 | CLI 구조 최종 확정 |
+| P0.4 | QMD 통합 방식 결정 | Rust vs Node.js 외부 호출 |
+| P0.5 | 에러 복구 전략 | resilience.rs 설계 |
+| P0.6 | 개발 환경 세팅 | Rust + Node.js (QMD) + 테스트 하네스 |
+
+**PREREQUISITE**: Phase 0 완료 전 Phase 1 시작 불가
+
+---
+
+### Phase 1: Hook Infrastructure (3주) - 수정됨
 
 | 작업 | 파일 | 설명 |
 |------|------|------|
@@ -1297,28 +1323,32 @@ impl MuseSkill {
 | P1.5 | `src/hooks/script.rs` | 스크립트 실행기 |
 | P1.6 | `src/commands/hooks.rs` | 훅 관리 CLI |
 
-### Phase 2: MUSE Observer + Storage + Memory (2주)
+### Phase 2: MUSE Observer + Storage + Memory (3주) - 수정됨
 
 | 작업 | 파일 | 설명 |
 |------|------|------|
 | P2.1 | `src/muse/observer.rs` | 관찰 데이터 수집 |
-| P2.2 | `src/muse/storage.rs` | JSONL 저장/조회 |
+| P2.2 | `src/muse/storage.rs` | JSONL 저장/조회 + 상태 머신 |
 | P2.3 | `src/muse/memory.rs` | 메모리 로딩/저장/검색 |
 | P2.4 | `src/muse/rules.rs` | 규칙 관리 |
 | P2.5 | `src/muse/errors.rs` | 에러 학습 |
+| P2.6 | `src/muse/sync.rs` | JSONL ↔ Markdown 동기화 |
 
-### Phase 2.5: Markdown Storage (1주) - LocalGPT 영감
+**PREREQUISITE**: Phase 1 완료 필수
+
+### Phase 2.5: Markdown Storage (2주) - LocalGPT 영감, 수정됨
 
 | 작업 | 파일 | 설명 |
 |------|------|------|
 | P2.5.1 | `src/muse/markdown.rs` | Markdown 저장소 (SOUL, MEMORY, HEARTBEAT) |
-| P2.5.2 | `src/muse/sync.rs` | JSONL ↔ Markdown 자동 동기화 |
-| P2.5.3 | `.gido/muse/soul.md` | 어시스턴트 정체성 (초기 템플릿) |
-| P2.5.4 | `.gido/muse/memory.md` | 영구 기억 (초기 템플릿) |
-| P2.5.5 | `.gido/muse/heartbeat.md` | 활동 로그 |
-| P2.5.6 | `src/commands/muse.rs` | markdown CLI 추가 |
+| P2.5.2 | `.gido/muse/soul.md` | 어시스턴트 정체성 (초기 템플릿) |
+| P2.5.3 | `.gido/muse/memory.md` | 영구 기억 (초기 템플릿) |
+| P2.5.4 | `.gido/muse/heartbeat.md` | 활동 로그 |
+| P2.5.5 | `src/commands/muse.rs` | markdown CLI 추가 |
 
-### Phase 3: 분석 엔진 (3주)
+**PREREQUISITE**: Phase 2 완료 필수 (storage schema 안정화)
+
+### Phase 3: 분석 엔진 (4주) - 수정됨
 
 | 작업 | 파일 | 설명 |
 |------|------|------|
@@ -1326,23 +1356,29 @@ impl MuseSkill {
 | P3.2 | `src/muse/analyzers/gsp.rs` | 시퀀스 마이닝 |
 | P3.3 | `src/muse/analyzers/error.rs` | 에러 패턴 분석 |
 
-### Phase 4: 생성기 (2주)
+### Phase 4: 생성기 (3주) - 수정됨
 
 | 작업 | 파일 | 설명 |
 |------|------|------|
 | P4.1 | `src/muse/generators/skill.rs` | 스킬 생성 |
 | P4.2 | `src/muse/generators/rule.rs` | CLAUDE.md 규칙 |
 | P4.3 | `src/muse/generators/hook.rs` | PreToolUse 훅 |
+| P4.4 | `src/muse/llm.rs` | LLM 통합 테스트 |
 
-### Phase 5: 피드백 + CLI (1주)
+**PREREQUISITE**: Phase 3 완료 필수
+
+### Phase 5: 피드백 + CLI (2주) - 수정됨
 
 | 작업 | 파일 | 설명 |
 |------|------|------|
 | P5.1 | `src/muse/feedback.rs` | Accept/Reject |
 | P5.2 | `src/muse/confidence.rs` | 신뢰도 계산 |
-| P5.3 | `src/commands/muse.rs` | MUSE CLI |
+| P5.3 | `src/commands/muse.rs` | MUSE CLI 완성 |
+| P5.4 | `src/muse/resilience.rs` | 에러 복구 전략 |
 
-### Phase 6: Instincts + Evolution (2주) - Homunculus 영감
+**CAN START**: Phase 4 완료 후 병렬 가능
+
+### Phase 6: Instincts + Evolution (3주) - Homunculus 영감, 수정됨
 
 | 작업 | 파일 | 설명 |
 |------|------|------|
@@ -1350,52 +1386,95 @@ impl MuseSkill {
 | P6.2 | `src/muse/domains.rs` | 도메인 클러스터링 |
 | P6.3 | `src/muse/evolve.rs` | 진화 생성기 |
 | P6.4 | `src/muse/export_import.rs` | Export/Import |
+| P6.5 | `src/muse/security.rs` | 프라이버시 필터 |
 
-### Phase 7: QMD Hybrid Search (3주) - QMD 영감
+**PREREQUISITE**: Phase 3 완료 필수
+
+### Phase 7: QMD Hybrid Search (5주) - QMD 영향, 수정됨
 
 | 작업 | 파일 | 설명 |
 |------|------|------|
-| P7.1 | `src/muse/search/hybrid.rs` | BM25 + Vector |
+| P7.1 | `src/muse/search/hybrid.rs` | BM25 + Vector (외부 QMD 호출) |
 | P7.2 | `src/muse/search/rrf.rs` | RRF Fusion |
 | P7.3 | `src/muse/search/expansion.rs` | Query Expansion |
 | P7.4 | `src/muse/search/rerank.rs` | LLM Re-ranking |
+| P7.5 | `src/muse/qmd_bridge.rs` | Node.js QMD FFI 브릿지 |
 
-### Phase 8: 6-Layer Context + Dash Integration (2주) - Dash 영감
+**OPTIONAL**: Feature flag `semantic-search`로 비활성화 가능
+
+### Phase 8: 6-Layer Context + Dash Integration (4주) - Dash 영감, 수정됨
 
 | 작업 | 파일 | 설명 |
 |------|------|------|
 | P8.1 | `src/muse/context/layers.rs` | 6계층 정의 |
 | P8.2 | `src/muse/context/retrieval.rs` | 하이브리드 검색 |
-| P8.3 | `src/muse/knowledge.rs` | Knowledge vs Learnings |
+| P8.3 | `src/muse/context/injector.rs` | Claude Code 컨텍스트 주입 |
+| P8.4 | `src/muse/knowledge.rs` | Knowledge vs Learnings |
+| P8.5 | `src/muse/migration.rs` | 스키마 마이그레이션 |
 
-### Phase 9: MCP Server (1주) - QMD 영감
+**PREREQUISITE**: Phase 7 완료 필수
+
+### Phase 9: MCP Server (2주) - QMD 영감, 복원됨
 
 | 작업 | 파일 | 설명 |
 |------|------|------|
 | P9.1 | `src/muse/mcp/server.rs` | MCP 서버 |
 | P9.2 | `src/muse/mcp/tools.rs` | MCP tools |
+| P9.3 | `.claude/settings.json` | MCP 설정 |
 
-### Phase 10: 웹 대시보드 (3주)
+**CAN START**: Phase 7 완료 후 병렬 가능
 
-| 작업 | 파일 | 설명 |
-|------|------|------|
-| P10.1 | `web/src/pages/Hooks.tsx` | 훅 관리 UI |
-| P10.2 | `web/src/pages/MuseDashboard.tsx` | MUSE 현황 |
-| P10.3 | `web/src/pages/MuseInstincts.tsx` | 본능 관리 |
-| P10.4 | `web/src/pages/MuseSearch.tsx` | 검색 UI |
-| P10.5 | REST API | `/api/muse/*` |
-
-### Phase 11: Claude Code 스킬 (1주) - Homunculus/QMD 영감
+### Phase 10: 웹 대시보드 (4주) - 수정됨, 원래 Phase 10, 재번호됨
 
 | 작업 | 파일 | 설명 |
 |------|------|------|
-| P11.1 | `src/muse/claude.rs` | Claude Code 스킬 로직 |
-| P11.2 | `.claude/SKILLS/gido-muse/SKILL.md` | 스킬 정의 |
-| P11.3 | `src/muse/context/injector.rs` | 컨텍스트 자동 주입 |
-| P11.4 | `src/commands/muse.rs` | slash command 핸들러 |
-| P11.5 | MCP tools 확장 | 스킬 전용 도구 추가 |
+| P9.1 | `web/src/pages/Hooks.tsx` | 훅 관리 UI |
+| P9.2 | `web/src/pages/MuseDashboard.tsx` | MUSE 현황 |
+| P9.3 | `web/src/pages/MuseInstincts.tsx` | 본능 관리 |
+| P9.4 | `web/src/pages/MuseSearch.tsx` | 검색 UI |
+| P9.5 | `web/src/pages/MuseMemory.tsx` | 메모리 UI |
+| P9.6 | REST API | `/api/muse/*` |
 
-**총 기간: 23주 (약 6개월)**
+**CAN START**: Phase 5 완료 후 병렬 가능
+
+### Phase 11: Claude Code 스킬 (2주) - 수정됨, 원래 Phase 11, 재번호됨
+
+| 작업 | 파일 | 설명 |
+|------|------|------|
+| P10.1 | `src/muse/claude.rs` | Claude Code 스킬 로직 |
+| P10.2 | `.claude/SKILLS/gido-muse/SKILL.md` | 스킬 정의 |
+| P10.3 | `src/muse/context/injector.rs` | 컨텍스트 자동 주입 |
+| P10.4 | `src/commands/muse.rs` | slash command 핸들러 |
+
+**PREREQUISITE**: Phase 8 완료 권장 (컨텍스트 시스템 필요)
+
+---
+
+## 6.1 수정된 타임라인 요약
+
+| Phase | 기간 | 선행 조건 | 병렬 가능 |
+|-------|------|-----------|-----------|
+| P0: 아키텍처 해결 | 2주 | 없음 | ❌ |
+| P1: Hook Infrastructure | 3주 | P0 완료 | ❌ |
+| P2: Observer+Storage | 3주 | P1 완료 | ❌ |
+| P2.5: Markdown | 2주 | P2 완료 | ❌ |
+| P3: Analyzers | 4주 | P2 완료 | ❌ |
+| P4: Generators | 3주 | P3 완료 | ❌ |
+| P5: Feedback+CLI | 2주 | P4 완료 | ✅ (P4와 부분) |
+| P6: Instincts | 3주 | P3 완료 | ✅ (P4/P5와) |
+| P7: QMD Search | 5주 | P2 완료 | ✅ (P3-P6와 병렬) |
+| P8: 6-Layer | 4주 | P7 완료 | ❌ |
+| P9: MCP Server | 2주 | P7 완료 | ✅ (P8와 병렬) |
+| P10: Web Dashboard | 4주 | P5 완료 | ✅ (P7-P9와 병렬) |
+| P11: Claude Skills | 2주 | P8 완료 | ✅ (P9-P10과 병렬) |
+
+**최소 순차 경로**: P0(2) → P1(3) → P2(3) → P2.5(2) → P3(4) → P4(3) → P7(5) → P8(4) = **26주**
+
+**전체 기간**: **31주 (약 7.75개월)** - 병렬 실행 고려
+
+**v2.0 vs v2.1**:
+- v2.0: 23주 (비현실적)
+- v2.1: 31주 (현실적, 버퍼 포함, MCP 복원 포함)
 
 ---
 
@@ -1606,6 +1685,74 @@ Read(필요한 2개만) → 250토큰 ✅
 1. Markdown (사람이 직접 수정한 내용)
 2. JSONL (자동 수집된 관찰)
 
+### 10.2.1 저장소 상태 머신 (Storage State Machine)
+
+```rust
+// src/muse/sync.rs
+pub enum StorageState {
+    /// Fresh Observation - Hook에서 새로 관찰됨
+    FreshObservation {
+        timestamp: DateTime<Utc>,
+        event_type: String,
+    },
+
+    /// Session Summary - 세션 종료 시 LLM 요약
+    SessionSummary {
+        date: String,
+        observation_count: usize,
+        key_patterns: Vec<String>,
+    },
+
+    /// Human Edit - 사용자가 Markdown 직접 수정
+    HumanEdit {
+        file: MarkdownFile,
+        markdown_dirty: bool,  // true = Markdown이 JSONL보다 새로움
+    },
+
+    /// Pattern Promotion - 패턴 수락 3회 → instincts/로 승격
+    PatternPromotion {
+        pattern_id: String,
+        confidence: f64,
+    },
+}
+
+impl StorageState {
+    pub fn transition(self) -> Result<()> {
+        match self {
+            StorageState::FreshObservation { .. } => {
+                // Hook → observations.jsonl append
+                // Markdown write 없음
+            }
+            StorageState::SessionSummary { .. } => {
+                // LLM summarize → sessions/daily/{date}.jsonl
+                // Key patterns → MEMORY.md sync
+            }
+            StorageState::HumanEdit { file, markdown_dirty } => {
+                if markdown_dirty {
+                    // 다음 read 시 Markdown > JSONL 우선
+                    // Conflict resolution: 사용자 확인
+                }
+            }
+            StorageState::PatternPromotion { .. } => {
+                // instincts/personal/{id}.jsonl 쓰기
+                // instincts/personal/{id}.md도 쓰기 (이중 저장)
+            }
+        }
+        Ok(())
+    }
+}
+```
+
+**상태 전이 규칙:**
+
+| 현재 상태 | 트리거 | 다음 상태 | 동작 |
+|----------|--------|----------|------|
+| Fresh | Hook 실행 | Fresh | `observations.jsonl`에 append |
+| Fresh | 세션 종료 | Session | LLM 요약 → `sessions/daily/{date}.jsonl` |
+| Session | 패턴 발견 | Human Edit | 주요 패턴 → `MEMORY.md` sync |
+| Human Edit | 수락 3회 | Pattern | `instincts/personal/*.jsonl` + `.md` |
+| Any | 충돌 발견 | Conflict | 사용자 확인 대기 |
+
 ### 10.3 gido_paths 중앙화
 
 **MUSE는 모든 경로에 `crate::gido_paths::*` 사용 MUST**
@@ -1717,6 +1864,7 @@ web/src/pages/
 
 | Phase | 내용 | 우선순위 | 이유 |
 |-------|------|----------|------|
+| P0 | 아키텍처 해결 | P0 | CRITICAL 이슈 해결 (MUSE v2.1 추가) |
 | P1 | Hook Infrastructure | P0 | 인프라 기반 (MUSE 전제) |
 | P2 | Observer + Storage | P0 | 데이터 수집 (MUSE 핵심) |
 | P2.5 | Markdown Storage | P1 | 사람-readable 저장소 (LocalGPT) |
@@ -1725,9 +1873,9 @@ web/src/pages/
 | P11 | Claude Code 스킬 | P1 | Claude Code 통합 |
 | P6 | Instincts + Evolution | P2 | 진화 시스템 |
 | P7 | QMD Hybrid Search | P2 | 고급 검색 (토큰 절감) |
+| P9 | MCP Server | P2 | Claude Desktop 연동 |
 | P4 | Generators | P2 | 스킬/규칙 생성 |
 | P8 | 6-Layer Context | P2 | Dash 통합 |
-| P9 | MCP Server | P2 | 외부 연동 |
 | P10 | 웹 대시보드 | P3 | UI (기존 웹 확장) |
 
 **우선순위 설명:**
@@ -1775,7 +1923,7 @@ web/src/pages/
 
 ## 11. 구현 고려사항 (Implementation Notes)
 
-### 10.1 Hook 실행 속도 (Latency)
+### 11.1 Hook 실행 속도 (Latency)
 
 | 문제 | 해결책 |
 |------|--------|
@@ -1787,7 +1935,7 @@ Hook 실행 → observations.jsonl Append (< 10ms)
 세션 종료 → 일괄 분석/임베딩 (비동기)
 ```
 
-### 10.2 파일 동시성 (Concurrency)
+### 11.2 파일 동시성 (Concurrency)
 
 | 문제 | 해결책 |
 |------|--------|
@@ -1808,7 +1956,7 @@ default = []
 semantic-search = ["fastembed"]  # Optional
 ```
 
-### 10.4 LLM 비용 최적화
+### 11.4 LLM 비용 최적화
 
 | Agent | 처리 방식 | 비용 |
 |-------|----------|------|
@@ -1820,7 +1968,7 @@ semantic-search = ["fastembed"]  # Optional
 
 > **원칙**: 알고리즘 우선, LLM은 최종 단계에서만 제한적 호출
 
-### 10.5 모델 의존성 (QMD 영감)
+### 11.5 모델 의존성 (QMD 영감)
 
 | 모델 | 목적 | 크기 | 선택 |
 |------|------|------|------|
@@ -1830,12 +1978,12 @@ semantic-search = ["fastembed"]  # Optional
 
 ---
 
-## 11. 참조
+## 12. 참조
 
-### 11.1 기존 계획
+### 12.1 기존 계획
 - `docs/plans/2026-02-06-hook-system-and-indexing.md`
 
-### 11.2 외부 참조
+### 12.2 외부 참조
 | 프로젝트 | 주요 영감 |
 |----------|-----------|
 | [humanplane/homunculus](https://github.com/humanplane/homunculus) | Instinct model, Hook-based observation, Export/Import |
@@ -1845,7 +1993,7 @@ semantic-search = ["fastembed"]  # Optional
 | [gemini-oauth-mcp](https://github.com/insightflo/gemini-oauth-mcp) | Gemini 인증 MCP |
 | [glm-agent-mcp](https://github.com/hwandam77/glm-agent-mcp) | GLM-4 API MCP |
 
-### 11.3 추가 참고 자료
+### 12.3 추가 참고 자료
 - [You're Using Claude Code Wrong (Save 95% Tokens)](https://medium.com/@simonsruggi/youre-using-claude-code-wrong-here-s-how-to-save-95-of-tokens-db6114c1f4d6) - QMD 토큰 절감 전략
 - [Show HN: LocalGPT](https://news.ycombinator.com/item?id=46930391) - LocalGPT HN 토론
 - [LocalGPT Reddit Discussion](https://www.reddit.com/r/rust/comments/1qyvewg/localgpt_a_localfirst_ai_assistant_with/) - r/rust 토론
@@ -1853,5 +2001,6 @@ semantic-search = ["fastembed"]  # Optional
 
 ---
 
-*MUSE v2.0: Memory-Understanding-Skill-Evolution - GIDO의 자기강화 학습 시스템*
+*MUSE v2.1: Memory-Understanding-Skill-Evolution - GIDO의 자기강화 학습 시스템*
 *Dash, Homunculus, QMD, LocalGPT의 장점을 통합한 차세대 학습 플랫폼*
+*v2.1: Phase 0 추가, 저장소 상태 머신 명확화, MCP 복원, 31주 현실적 일정*
