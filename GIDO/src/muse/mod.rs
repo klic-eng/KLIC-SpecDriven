@@ -7,6 +7,9 @@ pub mod observer;
 pub mod storage;
 pub mod memory;
 pub mod state;
+pub mod rules;
+pub mod errors;
+pub mod sync;
 
 // Re-export commonly used types
 pub use types::{Observation, Pattern, InstinctDomain};
