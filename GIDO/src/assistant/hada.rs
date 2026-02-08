@@ -112,45 +112,25 @@ impl HadaThinkExecutor {
     fn execute_online(spec_id: &str, task: &str, _spec_content: &str) -> Result<HadaThinkResult, String> {
         use crate::hada_agents::execute_agent;
         use crate::hada_types::{Agent, AgentRequest};
-        use tokio::runtime::Runtime;
+        use tokio::runtime::{Handle, Runtime};
 
-        let rt = Runtime::new()
-            .map_err(|e| format!("런타임 생성 실패: {}", e))?;
+        // 이미 실행 중인 런타임이 있는지 확인
+        let phases = if let Ok(handle) = Handle::try_current() {
+            // 웹 서버 등 기존 런타임 내부: block_in_place 사용
+            tokio::task::block_in_place(|| {
+                handle.block_on(async {
+                    Self::run_agents(task).await
+                })
+            })
+        } else {
+            // CLI 등 런타임 없음: 새 런타임 생성
+            let rt = Runtime::new()
+                .map_err(|e| format!("런타임 생성 실패: {}", e))?;
+            rt.block_on(async {
+                Self::run_agents(task).await
+            })
+        };
 
-        // 4개 에이전트 응답 수집
-        let phases = rt.block_on(async {
-            let inverter = execute_agent(&AgentRequest {
-                agent: Agent::Inverter,
-                task: task.to_string(),
-                context: "리스크 분석 - 모든 계획의 파멸 시나리오 작성".to_string(),
-                input_options: vec![],
-            }).await;
-
-            let reducer = execute_agent(&AgentRequest {
-                agent: Agent::Reducer,
-                task: task.to_string(),
-                context: "제1원리 분석 - 관습 해체, 순수 데이터와 물리적 제약 추출".to_string(),
-                input_options: vec![],
-            }).await;
-
-            let moonshoter = execute_agent(&AgentRequest {
-                agent: Agent::Moonshoter,
-                task: task.to_string(),
-                context: "10X 사고 - 질적 도약 전략 제안".to_string(),
-                input_options: vec![],
-            }).await;
-
-            let governor = execute_agent(&AgentRequest {
-                agent: Agent::Governor,
-                task: task.to_string(),
-                context: "원칙 관리 - 결정 일관성 유지, 학습 시스템 구축".to_string(),
-                input_options: vec![],
-            }).await;
-
-            (inverter, reducer, moonshoter, governor)
-        });
-
-        // 결과 변환
         let phase_results = vec![
             PhaseResult {
                 name: "Inverter".to_string(),
@@ -257,6 +237,47 @@ impl HadaThinkExecutor {
             report_path: report_path.to_string_lossy().to_string(),
             is_online: true,
         })
+    }
+
+    /// 에이전트 실행 헬퍼 (async 함수)
+    async fn run_agents(task: &str) -> (
+        Result<crate::hada_types::AgentResponse, String>,
+        Result<crate::hada_types::AgentResponse, String>,
+        Result<crate::hada_types::AgentResponse, String>,
+        Result<crate::hada_types::AgentResponse, String>,
+    ) {
+        use crate::hada_agents::execute_agent;
+        use crate::hada_types::{Agent, AgentRequest};
+
+        let inverter = execute_agent(&AgentRequest {
+            agent: Agent::Inverter,
+            task: task.to_string(),
+            context: "리스크 분석 - 모든 계획의 파멸 시나리오 작성".to_string(),
+            input_options: vec![],
+        }).await;
+
+        let reducer = execute_agent(&AgentRequest {
+            agent: Agent::Reducer,
+            task: task.to_string(),
+            context: "제1원리 분석 - 관습 해체, 순수 데이터와 물리적 제약 추출".to_string(),
+            input_options: vec![],
+        }).await;
+
+        let moonshoter = execute_agent(&AgentRequest {
+            agent: Agent::Moonshoter,
+            task: task.to_string(),
+            context: "10X 사고 - 질적 도약 전략 제안".to_string(),
+            input_options: vec![],
+        }).await;
+
+        let governor = execute_agent(&AgentRequest {
+            agent: Agent::Governor,
+            task: task.to_string(),
+            context: "원칙 관리 - 결정 일관성 유지, 학습 시스템 구축".to_string(),
+            input_options: vec![],
+        }).await;
+
+        (inverter, reducer, moonshoter, governor)
     }
 
     // 템플릿 함수들
