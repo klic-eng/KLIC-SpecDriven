@@ -321,6 +321,10 @@ pub async fn code_quality(
                 || path_str.contains("/.next/")
                 || path_str.contains("/.nuxt/")
                 || path_str.contains("/.cache/")
+                || path_str.contains("/site-packages/")
+                || path_str.contains("/pkg/mod/")
+                || path_str.contains("/.m2/repository")
+                || path_str.contains("/.cargo/registry/")
             {
                 continue;
             }
