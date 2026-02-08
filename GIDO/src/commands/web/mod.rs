@@ -23,10 +23,12 @@ pub mod types;
 pub mod helpers;
 pub mod handlers;
 pub mod cache;
+pub mod scan_state;
 
 pub use helpers::*;
 pub use handlers::*;
 pub use cache::*;
+pub use scan_state::*;
 
 #[derive(Subcommand, Clone)]
 pub enum WebAction {
@@ -231,6 +233,9 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
     // API Cache 생성
     let api_cache = Arc::new(ApiCache::new());
 
+    // Scan State 생성
+    let scan_state = Arc::new(ScanState::new());
+
     // 라우터 설정
     let app = Router::new()
         // API 라우트
@@ -297,6 +302,9 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         .route("/api/quality/trends", axum::routing::get(get_quality_trends))
         .route("/api/quality/gate", axum::routing::get(quality_gate))
         .route("/api/quality/spec/{id}", axum::routing::get(get_spec_quality))
+        // Manual Scan API
+        .route("/api/quality/scan/start", axum::routing::post(start_scan))
+        .route("/api/quality/scan/status", axum::routing::get(get_scan_status))
         // Service Layer Status API
         .route("/api/service-status", axum::routing::get(get_service_status))
         // HADA Review API
@@ -306,6 +314,7 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         // 정적 파일 (SPA)
         .fallback(static_handler)
         .layer(axum::extract::Extension(api_cache))
+        .layer(axum::extract::Extension(scan_state))
         .layer(cors);
 
     // 호스트 주소 파싱

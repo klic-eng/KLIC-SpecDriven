@@ -176,3 +176,44 @@ export const useQualityTrends = (spec?: string, days: number = 30) => {
     },
   });
 };
+
+// Scan Status API
+export interface ScanStatus {
+  status: 'idle' | 'running' | 'completed' | 'failed';
+  started_at: string | null;
+  completed_at: string | null;
+  progress: number; // 0.0 ~ 1.0
+  message: string;
+  files_scanned: number;
+  total_files: number;
+}
+
+/// 수동 스캔 시작
+export async function startScan(): Promise<ScanStatus> {
+  const response = await fetch('/api/quality/scan/start', {
+    method: 'POST',
+  });
+  if (!response.ok) {
+    throw new Error('Failed to start scan');
+  }
+  return response.json();
+}
+
+/// 스캔 상태 조회
+export async function getScanStatus(): Promise<ScanStatus> {
+  const response = await fetch('/api/quality/scan/status');
+  if (!response.ok) {
+    throw new Error('Failed to get scan status');
+  }
+  return response.json();
+}
+
+/// 스캔 상태 훅 (폴링)
+export const useScanStatus = (enabled: boolean = false) => {
+  return useQuery<ScanStatus>({
+    queryKey: ['quality', 'scan-status'],
+    queryFn: getScanStatus,
+    refetchInterval: enabled ? 1000 : false, // 실행 중일 때 1초마다 폴링
+    enabled,
+  });
+};

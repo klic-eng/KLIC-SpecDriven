@@ -1,8 +1,8 @@
 import { useState, useMemo, useEffect } from 'react';
-import { Shield, TestTube, BookOpen, Layers, Lock, GitCommit, Info, CheckSquare, Square, ClipboardList, Code2, AlertCircle, AlertTriangle, ChevronDown, ChevronRight } from 'lucide-react';
+import { Shield, TestTube, BookOpen, Layers, Lock, GitCommit, Info, CheckSquare, Square, ClipboardList, Code2, AlertCircle, AlertTriangle, ChevronDown, ChevronRight, RefreshCw } from 'lucide-react';
 import { Header } from '../components/layout/Header';
 import { useSpecs } from '../hooks/useSpecs';
-import { useQualityAnalysis, useCodeQuality } from '../api/quality';
+import { useQualityAnalysis, useCodeQuality, startScan, useScanStatus } from '../api/quality';
 import type { CodeFileViolation } from '../api/quality';
 import clsx from 'clsx';
 import type { SpecSummary } from '../types/spec';
@@ -136,7 +136,11 @@ export function Quality() {
   const [qualityData, setQualityData] = useState<QualityData | null>(null);
   const [qualityLoading, setQualityLoading] = useState(true);
   const { data: analysisData, isLoading: analysisLoading } = useQualityAnalysis();
-  const { data: codeData, isLoading: codeLoading } = useCodeQuality();
+  const { data: codeData, isLoading: codeLoading, refetch: refetchCodeQuality } = useCodeQuality();
+
+  // 수동 스캔 상태
+  const [isScanning, setIsScanning] = useState(false);
+  const { data: scanStatus } = useScanStatus(isScanning);
 
   // 스펙 목록
   const specs: SpecSummary[] = specsData?.specs || [];
@@ -202,6 +206,26 @@ export function Quality() {
       setSelectedSpecs(new Set(specs.map(s => s.id)));
     }
   };
+
+  // 수동 스캔 시작
+  const handleStartScan = async () => {
+    try {
+      setIsScanning(true);
+      await startScan();
+    } catch (err) {
+      console.error('Failed to start scan:', err);
+      setIsScanning(false);
+    }
+  };
+
+  // 스캔 완료 시 처리
+  useEffect(() => {
+    if (scanStatus?.status === 'completed' || scanStatus?.status === 'failed') {
+      setIsScanning(false);
+      // 데이터 갱신
+      refetchCodeQuality();
+    }
+  }, [scanStatus?.status, refetchCodeQuality]);
 
   if (isLoading || qualityLoading) {
     return (
@@ -763,6 +787,35 @@ export function Quality() {
       {/* Tab Content: 코드 품질 */}
       {activeTab === 'code' && (
       <div className="p-6 space-y-6">
+        {/* 헤더: 새로고침 버튼 */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">코드 품질 분석</h2>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+              프로젝트 전체의 코드 품질 위반 사항을 분석합니다
+            </p>
+          </div>
+          <button
+            onClick={handleStartScan}
+            disabled={isScanning}
+            className={clsx(
+              'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors',
+              isScanning
+                ? 'bg-gray-100 dark:bg-gray-700 text-gray-400 cursor-not-allowed'
+                : 'bg-blue-600 dark:bg-blue-500 text-white hover:bg-blue-700 dark:hover:bg-blue-600'
+            )}
+          >
+            <RefreshCw className={clsx('w-4 h-4', isScanning && 'animate-spin')} />
+            {isScanning ? (
+              <span>
+                스캔 중... {scanStatus ? `${Math.round(scanStatus.progress * 100)}%` : ''}
+              </span>
+            ) : (
+              <span>새로고침</span>
+            )}
+          </button>
+        </div>
+
         {/* TRUST Score 요약 카드 */}
         {analysisLoading ? (
           <div className="flex items-center justify-center h-32">

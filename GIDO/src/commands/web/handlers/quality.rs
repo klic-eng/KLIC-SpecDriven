@@ -14,6 +14,7 @@ use std::sync::Arc;
 use gido::code_quality::{TRUSTScore, MetricValue, RuleChecker};
 use super::quality_trends::{save_quality_snapshot, QualityScores};
 use super::super::cache::ApiCache;
+use super::super::scan_state::{ScanState, ScanStateInfo, ScanStatus};
 
 #[derive(Serialize, Deserialize)]
 pub struct QualityAnalysisResponse {
@@ -359,4 +360,188 @@ pub async fn code_quality(
     }
 
     Ok(Json(response))
+}
+
+// ========== Manual Scan Handlers ==========
+
+/// POST /api/quality/scan/start - 수동 스캔 시작
+pub async fn start_scan(
+    Extension(cache): Extension<Arc<ApiCache>>,
+    Extension(scan_state): Extension<Arc<ScanState>>,
+) -> Result<Json<ScanStateInfo>, StatusCode> {
+    // 이미 실행 중인지 확인
+    let current_state = scan_state.get().await;
+    if current_state.status == ScanStatus::Running {
+        return Ok(Json(current_state));
+    }
+
+    // 백그라운드에서 스캔 실행
+    let scan_state_clone = scan_state.clone();
+    let cache_clone = cache.clone();
+
+    tokio::spawn(async move {
+        // 파일 개수 먼저 파악
+        let target_path = PathBuf::from(".");
+        let total_files = count_code_files(&target_path);
+
+        scan_state_clone.start(total_files).await;
+
+        match run_code_scan(&scan_state_clone, &cache_clone).await {
+            Ok(_) => {
+                scan_state_clone.complete("스캔 완료".to_string()).await;
+                // 캐시 무효화 (새 데이터가 있으므로)
+                cache_clone.quality_code.invalidate("quality_code_global").await;
+            }
+            Err(e) => {
+                scan_state_clone.fail(e).await;
+            }
+        }
+    });
+
+    Ok(Json(scan_state.get().await))
+}
+
+/// GET /api/quality/scan/status - 스캔 상태 조회
+pub async fn get_scan_status(
+    Extension(scan_state): Extension<Arc<ScanState>>,
+) -> Result<Json<ScanStateInfo>, StatusCode> {
+    Ok(Json(scan_state.get().await))
+}
+
+/// 코드 파일 개수 계산
+fn count_code_files(path: &PathBuf) -> usize {
+    let mut count = 0;
+    if path.is_dir() {
+        for entry in walkdir::WalkDir::new(path)
+            .follow_links(true)
+            .max_depth(10)
+            .into_iter()
+            .filter_map(|e| e.ok())
+        {
+            if !entry.file_type().is_file() {
+                continue;
+            }
+
+            let path_str = entry.path().to_string_lossy();
+            if path_str.contains("/target/")
+                || path_str.contains("/node_modules/")
+                || path_str.contains("/.git/")
+            {
+                continue;
+            }
+
+            if let Some(ext) = entry.path().extension().and_then(|e| e.to_str()) {
+                if matches!(ext, "rs" | "ts" | "tsx" | "js" | "jsx" | "py" | "go") {
+                    count += 1;
+                }
+            }
+        }
+    }
+    count
+}
+
+/// 백그라운드 스캔 실행
+async fn run_code_scan(
+    scan_state: &ScanState,
+    cache: &Arc<ApiCache>,
+) -> Result<(), String> {
+    use std::time::Duration;
+    let checker = RuleChecker::new();
+    let target_path = PathBuf::from(".");
+
+    let mut file_violations: Vec<CodeFileViolation> = Vec::new();
+    let mut total_violations = 0usize;
+    let mut files_scanned = 0usize;
+
+    if target_path.is_dir() {
+        for entry in walkdir::WalkDir::new(&target_path)
+            .follow_links(true)
+            .max_depth(10)
+            .into_iter()
+            .filter_map(|e| e.ok())
+        {
+            if !entry.file_type().is_file() {
+                continue;
+            }
+
+            let path = entry.path();
+            let path_str = path.to_string_lossy();
+
+            // Skip directories
+            if path_str.contains("/target/")
+                || path_str.contains("/node_modules/")
+                || path_str.contains("/.git/")
+            {
+                continue;
+            }
+
+            let ext = match path.extension().and_then(|e| e.to_str()) {
+                Some(ext) if matches!(ext, "rs" | "ts" | "tsx" | "js" | "jsx" | "py" | "go") => ext,
+                _ => continue,
+            };
+
+            let code = match std::fs::read_to_string(path) {
+                Ok(c) => c,
+                Err(_) => continue,
+            };
+
+            let raw_violations = checker.check_all(&code, 10, 4, 50, 5);
+            if raw_violations.is_empty() {
+                files_scanned += 1;
+                // 10개 파일마다 진행률 업데이트
+                if files_scanned % 10 == 0 {
+                    scan_state.update_progress(files_scanned, format!("스캔 중... ({}/{})", files_scanned, scan_state.get().await.total_files)).await;
+                }
+                continue;
+            }
+
+            let display_path = path.strip_prefix("./").unwrap_or(path).display().to_string();
+            let mut critical_count = 0usize;
+
+            let violations: Vec<ViolationInfo> = raw_violations
+                .iter()
+                .map(|v| {
+                    if matches!(v.severity, gido::code_quality::RuleSeverity::Critical) {
+                        critical_count += 1;
+                    }
+                    ViolationInfo {
+                        rule_id: v.rule_id.clone(),
+                        file: display_path.clone(),
+                        line: v.line,
+                        message: v.message.clone(),
+                        severity: format!("{:?}", v.severity),
+                    }
+                })
+                .collect();
+
+            let count = violations.len();
+            total_violations += count;
+            files_scanned += 1;
+
+            file_violations.push(CodeFileViolation {
+                path: display_path,
+                violation_count: count,
+                critical_count,
+                violations,
+            });
+        }
+    }
+
+    // Sort by violation count descending
+    file_violations.sort_by(|a, b| b.violation_count.cmp(&a.violation_count));
+
+    let total_files = file_violations.len();
+
+    let response = CodeQualityResponse {
+        files: file_violations,
+        total_files,
+        total_violations,
+    };
+
+    // 캐시에 저장
+    if let Ok(json_str) = serde_json::to_string(&response) {
+        cache.quality_code.set("quality_code_global".to_string(), json_str, Some(Duration::from_secs(300))).await;
+    }
+
+    Ok(())
 }
