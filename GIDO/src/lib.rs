@@ -12,6 +12,10 @@ pub mod hada_types;
 pub mod hada_agents;
 pub use hada_types::*;
 
+// MUSE 시스템
+pub mod muse;
+pub mod hooks;
+
 // Re-export commonly used types
 pub use mapping::{SpecMapping, MappingFile, MappingEntry, MappingManager, FunctionScanner};
 pub use code_quality::{QualityMetric, TRUSTScore, MetricValue, QualityGrade, Rule, RuleRegistry, RuleChecker, RuleSeverity, RuleCategory, Violation};

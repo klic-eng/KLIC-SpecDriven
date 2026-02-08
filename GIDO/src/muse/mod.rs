@@ -1,0 +1,11 @@
+//! MUSE (Memory-Understanding-Skill-Evolution) Module
+//!
+//! 자기강화 학습 시스템의 핵심 모듈
+
+pub mod types;
+pub mod observer;
+pub mod storage;
+pub mod memory;
+
+// Re-export commonly used types
+pub use types::{Observation, Pattern, InstinctDomain};
