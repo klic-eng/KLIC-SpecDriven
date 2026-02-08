@@ -10,12 +10,17 @@
 > - [localgpt-app](https://github.com/localgpt-app) - Markdown persistent storage (SOUL/MEMORY/HEARTBEAT)
 >
 > **v2.1 변경사항:**
-> - Phase 0 추가: 아키텍처 해결
-> - 저장소 상태 머신 명확화
-> - 컨텍스트 시스템 통합 (layers + injector)
+> - Phase 0 재정의: 기초 코드 스켈레톤 + 타입 (문서가 아닌 실제 코드)
+> - 저장소 상태 머신 Phase 2로 이동 (구현 후 설계)
+> - 컨텍스트 디렉토리 중복 해결 (Phase 8로 통합)
+> - QMD 헬스체크 + 폴백 메커니즘 추가
+> - MCP 툴 10개로 통합 (Section 5.13 = Section 8)
+> - LLM 비용 프로젝션 테이블 추가 (Section 9.1)
+> - 의존성 DAG 명확화 (Critical Path 시각화)
+> - 충돌 해결 전략 추가 (KeepMarkdown 기본)
 > - MCP Server 유지 (Claude Desktop용)
 > - 타임라인 31주로 현실화 (버퍼 포함)
-> - Section 9.2 추가: QMD vs Rig vs LlamaIndex 검색 기술 비교 분석
+> - Section 9.3 추가: QMD vs Rig vs LlamaIndex 검색 기술 비교 분석
 > - Phase 7 도커 운영 방식 채택 (HTTP API 통신)
 
 ---
@@ -189,9 +194,6 @@ GIDO/
 │   │   ├── markdown.rs           # Markdown 저장소 (LocalGPT 영감)
 │   │   ├── sync.rs               # JSONL ↔ Markdown 동기화
 │   │   ├── claude.rs             # 🆕 Claude Code 스킬 통합
-│   │   ├── context/
-│   │   │   ├── mod.rs
-│   │   │   └── injector.rs      # 컨텍스트 자동 주입
 │   │   ├── rules.rs              # 간단한 규칙 관리
 │   │   ├── errors.rs             # 에러 학습
 │   │   ├── instincts.rs          # 본능 관리 (Homunculus)
@@ -1297,20 +1299,47 @@ impl MuseSkill {
 
 ## 6. 구현 로드맵
 
-### Phase 0: 아키텍처 해결 (2주) - 🆕 CRITICAL
+### Phase 0: Foundation & Skeleton (2주) - 🆕 CRITICAL
 
-**목적**: CRITICAL 이슈 해결 후 구현 시작
+**목적**: 기초 코드 스켈레톤과 타입 정의
 
-| 작업 | 설명 | 산출물 |
-|------|------|--------|
-| P0.1 | 저장소 상태 머신 정의 | JSONL ↔ Markdown 동기화 명세 |
-| P0.2 | 컨텍스트 시스템 통합 | layers.rs + injector.rs 통합 설계 |
-| P0.3 | Hook/MUSE 의존성 명확화 | CLI 구조 최종 확정 |
-| P0.4 | QMD 통합 방식 결정 | Rust vs Node.js 외부 호출 |
-| P0.5 | 에러 복구 전략 | resilience.rs 설계 |
-| P0.6 | 개발 환경 세팅 | Rust + Node.js (QMD) + 테스트 하네스 |
+| 작업 | 파일 | 설명 |
+|------|------|------|
+| P0.1 | `src/muse/mod.rs` | MUSE 모듈 뼈대 + 공개 API |
+| P0.2 | `src/muse/types.rs` | 기초 타입 (Observation, Pattern, Instinct) |
+| P0.3 | `src/hooks/mod.rs` | Hook 모듈 뼈대 |
+| P0.4 | `src/hooks/types.rs` | HookEvent, Hook, Matcher 타입 정의 |
+| P0.5 | `docker-compose.yml` | QMD 도커 서비스 정의 |
+| P0.6 | `tests/muse/mod.rs` | 테스트 하네스 설정 |
 
-**PREREQUISITE**: Phase 0 완료 전 Phase 1 시작 불가
+**산출물 - 실제 코드:**
+```rust
+// src/muse/types.rs
+pub struct Observation {
+    pub id: String,
+    pub timestamp: DateTime<Utc>,
+    pub event_type: String,
+    pub data: serde_json::Value,
+}
+
+pub struct Pattern {
+    pub id: String,
+    pub confidence: f64,
+    pub occurrences: usize,
+}
+
+pub enum InstinctDomain {
+    CodeStyle,
+    Testing,
+    Git,
+    Debugging,
+    FileOrg,
+    Tooling,
+    GidoRules,
+}
+```
+
+**PREREQUISITE**: Phase 0 완료 필수 (다른 Phase들의 기초)
 
 ---
 
@@ -1330,11 +1359,36 @@ impl MuseSkill {
 | 작업 | 파일 | 설명 |
 |------|------|------|
 | P2.1 | `src/muse/observer.rs` | 관찰 데이터 수집 |
-| P2.2 | `src/muse/storage.rs` | JSONL 저장/조회 + 상태 머신 |
+| P2.2 | `src/muse/storage.rs` | JSONL 저장/조회 + **저장소 상태 머신** |
 | P2.3 | `src/muse/memory.rs` | 메모리 로딩/저장/검색 |
 | P2.4 | `src/muse/rules.rs` | 규칙 관리 |
 | P2.5 | `src/muse/errors.rs` | 에러 학습 |
-| P2.6 | `src/muse/sync.rs` | JSONL ↔ Markdown 동기화 |
+| P2.6 | `src/muse/sync.rs` | JSONL ↔ Markdown 동기화 + **충돌 해결** |
+
+**저장소 상태 머신 (P2.2):**
+```rust
+pub enum StorageState {
+    FreshObservation { timestamp: DateTime<Utc>, event_type: String },
+    SessionSummary { date: String, observation_count: usize, key_patterns: Vec<String> },
+    HumanEdit { file: MarkdownFile, markdown_dirty: bool },
+    PatternPromotion { pattern_id: String, confidence: f64 },
+}
+```
+
+**충돌 해결 전략 (P2.6):**
+```rust
+pub enum ConflictResolution {
+    KeepMarkdown,    // 사람 편집 우선 (기본)
+    KeepJsonl,       // 자동화 우선
+    Merge,           // 병합 시도
+    PromptUser,      // 대화형 해결
+}
+
+// 동기화 우선순위:
+// 1. Markdown (사람 편집) - 최신 타임스탬프
+// 2. JSONL (자동 수집)
+// 3. 충돌 시 KeepMarkdown (사람 우선)
+```
 
 **PREREQUISITE**: Phase 1 완료 필수
 
@@ -1414,24 +1468,164 @@ services:
     ports:
       - "3719:3719"  # QMD HTTP API
     volumes:
-      - qmd-data:/app/data
-      - ./:/workspace  # 코드 인덱싱
+      - qmd-data:/app/data              # 인덱스 지속 저장
+      - ./:/workspace                   # 🔑 로컬 코드 마운트
+      - ~/.gido:/workspace/.gido:ro     # GIDO 데이터 읽기 전용
     command: ["qmd", "serve", "--host", "0.0.0.0"]
     restart: unless-stopped
+    working_dir: /workspace
 
 volumes:
   qmd-data:
 ```
 
-**HTTP API 통신:**
+**데이터 흐름:**
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    QMD Docker Volume Architecture                │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                   │
+│   Host (로컬 머신)                    Container (qmd)            │
+│   ┌─────────────────────┐             ┌─────────────────────┐   │
+│   │ /project/           │─────────────▶│ /workspace/          │   │
+│   │ ├── src/            │  Mount      │ ├── src/             │   │
+│   │ ├── docs/           │  (Read/Write)│ ├── docs/            │   │
+│   │ ├── tests/          │             │ ├── tests/            │   │
+│   │ └── .gido/          │             │ └── .gido/           │   │
+│   │                     │             │                      │   │
+│   │                     │             │ 🔍 QMD 인덱싱       │   │
+│   │                     │             │      ↓               │   │
+│   │                     │             │ /app/data/           │   │
+│   │                     │             │ ├── .qmd_index/      │   │
+│   │                     │             │ ├── embeddings/      │   │
+│   │                     │             │ └── bm25/            │   │
+│   └─────────────────────┘             └─────────────────────┘   │
+│         ▲                                                    │   │
+│         │                                                    │   │
+│         ▼                                                    │   │
+│   Docker Volume (qmd-data)                                     │
+│   ┌─────────────────────┐                                     │   │
+│   │ 인덱스 지속 저장      │ ◀─── 컨테이너 재시작 시 유지          │   │
+│   │ - 임베딩             │                                     │   │
+│   │ - BM25 인덱스       │                                     │   │
+│   │ - 메타데이터        │                                     │   │
+│   └─────────────────────┘                                     │
+│                                                                   │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+**볼륨 마운트 설명:**
+
+| 마운트 | 호스트 경로 | 컨테이너 경로 | 용도 |
+|--------|-----------|-------------|------|
+| **코드** | `./` | `/workspace` | 소스 코드 읽기/인덱싱 |
+| **GIDO 데이터** | `~/.gido` | `/workspace/.gido` | 스펙, 설정 읽기 (ro) |
+| **인덱스** | (Docker Volume) | `/app/data` | QMD 인덱스 저장 |
+
+**작동 방식:**
+1. **코드 인덱싱**: QMD는 `/workspace`에 마운트된 로컬 코드를 주기적으로 인덱싱
+2. **파일 감지**: 파일 변경 시 자동으로 재인덱싱 (watch mode)
+3. **지속성**: `qmd-data` 볼륨에 인덱스 저장 → 컨테이너 재시작 시 유지
+4. **HTTP 통신**: GIDO는 HTTP API로만 접근 (파일 시스템 직접 접근 불필요)
+
+**초기 인덱싱:**
+```bash
+# 첫 실행 시 인덱싱
+docker-compose up -d qmd
+docker exec gido-qmd qmd index /workspace
+
+# 또는 자동 인덱싱 (서버 시작 시)
+docker exec gido-qmd qmd serve --watch /workspace
+```
+
+**MUSE 데이터 vs QMD 인덱스:**
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                  MUSE Storage Architecture                       │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                   │
+│   1. MUSE 학습 데이터 (GIDO 직접 관리)                            │
+│   ┌───────────────────────────────────────────────────────────┐  │
+│   │ .gido/muse/                                               │  │
+│   │ ├── observations.jsonl    # 세션 관찰 기록                 │  │
+│   │ ├── patterns.jsonl        # 발견된 패턴                    │  │
+│   │ ├── instincts.jsonl       # 본능 데이터                    │  │
+│   │ ├── soul.md               # 어시스턴트 정체성               │  │
+│   │ ├── memory.md             # 영구 기억                      │  │
+│   │ └── heartbeat.md          # 활동 로그                      │  │
+│   └───────────────────────────────────────────────────────────┘  │
+│                              │                                   │
+│                              │ 검색 대상                         │
+│                              ▼                                   │
+│   2. QMD 인덱스 (도커 볼륨, 자동 생성)                           │
+│   ┌───────────────────────────────────────────────────────────┐  │
+│   │ Docker Volume: qmd-data                                   │  │
+│   │ ├── code/                  # 소스 코드 인덱스               │  │
+│   │ │   ├── embeddings/        # 벡터 임베딩                  │  │
+│   │ │   └── bm25/              # BM25 인덱스                  │  │
+│   │ └── docs/                  # 문서 인덱스                   │  │
+│   │       ├── embeddings/      # 벡터 임베딩                  │  │
+│   │       └── bm25/            # BM25 인덱스                  │  │
+│   └───────────────────────────────────────────────────────────┘  │
+│                              │                                   │
+│                              │ HTTP API                          │
+│                              ▼                                   │
+│   3. 검색 통합 (GIDO 라우터)                                     │
+│   ┌───────────────────────────────────────────────────────────┐  │
+│   │ hybrid_search(query) {                                    │  │
+│   │   // 코드 검색: QMD                                        │  │
+│   │   code_results = qmd_client.query(query, "code")           │  │
+│   │                                                          │  │
+│   │   // 학습 데이터 검색: MUSE JSONL                          │  │
+│   │   muse_results = jsonl_search(".gido/muse/observations")   │  │
+│   │                                                          │  │
+│   │   // 병합                                                  │  │
+│   │   return merge_and_rerank(code_results, muse_results)     │  │
+│   │ }                                                        │  │
+│   └───────────────────────────────────────────────────────────┘  │
+│                                                                   │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+**검색 범위:**
+
+| 검색 대상 | 저장소 | 인덱스 위치 | 검색 방식 |
+|----------|--------|-----------|----------|
+| 소스 코드 | 로컬 파일 | QMD 도커 볼륨 | QMD HTTP API |
+| 문서 (.md) | 로컬 파일 | QMD 도커 볼륨 | QMD HTTP API |
+| MUSE 관찰 | `.gido/muse/*.jsonl` | MUSE 내부 | GIDO 직접 |
+| MUSE 본능 | `.gido/muse/instincts.jsonl` | MUSE 내부 | GIDO 직접 |
+| MUSE 기억 | `.gido/muse/memory.md` | MUSE 내부 | GIDO 직접 |
+
+---
+
+### 핵심 요약
+
+**Q**: 도커 컨테이너가 로컬 코드를 어떻게 접근하나요?
+**A**: **Volume Mount** - 호스트 `./`를 컨테이너 `/workspace`에 마운트
+
+**Q**: 코드 변경 시 인덱스는 어떻게 갱신되나요?
+**A**: **Watch Mode** - QMD가 파일 변경을 자동 감지하고 재인덱싱
+
+**Q**: 컨테이너를 재시작하면 인덱스가 사라지나요?
+**A**: **아니요** - `qmd-data` 볼륨에 지속 저장되어 유지됨
+
+**Q**: MUSE 학습 데이터는 어디에 저장되나요?
+**A**: **`.gido/muse/`** - GIDO가 직접 관리, QMD와 별도
+
+
+**HTTP API 통신 (헬스체크 + 폴백):**
 ```rust
 // src/muse/search/qmd_client.rs
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
+use std::time::Duration;
 
 pub struct QmdClient {
     base_url: String,
     client: Client,
+    timeout: Duration,
+    enabled: AtomicBool,  // 헬스체크 실패 시 비활성화
 }
 
 #[derive(Deserialize)]
@@ -1445,17 +1639,85 @@ impl QmdClient {
         Self {
             base_url: base_url.into(),
             client: Client::new(),
+            timeout: Duration::from_secs(5),
+            enabled: AtomicBool::new(true),
         }
     }
 
-    pub async fn query(&self, query: &str) -> Result<QmdResponse> {
+    // 헬스체크
+    pub async fn health_check(&self) -> bool {
+        let result = self.client
+            .get(format!("{}/health", self.base_url))
+            .timeout(self.timeout)
+            .send()
+            .await;
+
+        let is_healthy = result.is_ok();
+        self.enabled.store(is_healthy, Ordering::SeqCst);
+
+        if !is_healthy {
+            warn!("QMD unavailable, falling back to keyword search");
+        }
+
+        is_healthy
+    }
+
+    // 폴백 포함 검색
+    pub async fn query_with_fallback(&self, query: &str) -> Result<Vec<SearchResult>> {
+        // QMD 활성화되고 헬스체크 통과 시
+        if self.enabled.load(Ordering::SeqCst) && self.health_check().await {
+            match self.query(query).await {
+                Ok(response) => return Ok(response.results),
+                Err(e) => {
+                    warn!("QMD query failed: {}, falling back to keyword search", e);
+                    self.enabled.store(false, Ordering::SeqCst);
+                }
+            }
+        }
+
+        // 폴백: JSONL 키워드 검색
+        self.keyword_search(query).await
+    }
+
+    // QMD 직접 호출
+    async fn query(&self, query: &str) -> Result<QmdResponse> {
         self.client
             .post(format!("{}/api/query", self.base_url))
-            .json(&serde_json::json!!({ "query": query }))
+            .json(&serde_json::json!({ "query": query }))
+            .timeout(self.timeout)
             .send()
             .await?
             .json()
             .await
+            .map_err(Into::into)
+    }
+
+    // 폴백: 키워드 검색 (JSONL grep)
+    async fn keyword_search(&self, query: &str) -> Result<Vec<SearchResult>> {
+        // JSONL 파일에서 직접 grep 검색
+        // 구현은 Phase 2.2 (storage.rs)
+        search_jsonl(query).await
+    }
+}
+```
+
+**장애 조치 흐름:**
+```
+User Query
+     │
+     ▼
+QMD Health Check ───OK──▶ QMD Query ───OK──▶ Results
+     │                      │
+    Fail                   Fail
+     │                      │
+     ▼                      ▼
+ ┌────────────────────────────────┐
+ │  Fallback: Keyword Search     │
+ │  - JSONL grep                 │
+ │  - No semantic search         │
+ │  - Warning to user            │
+ └────────────────────────────────┘
+```
             .map_err(Into::into)
     }
 }
@@ -1515,19 +1777,63 @@ impl QmdClient {
 
 | Phase | 기간 | 선행 조건 | 병렬 가능 |
 |-------|------|-----------|-----------|
-| P0: 아키텍처 해결 | 2주 | 없음 | ❌ |
+| P0: Foundation | 2주 | 없음 | ❌ |
 | P1: Hook Infrastructure | 3주 | P0 완료 | ❌ |
 | P2: Observer+Storage | 3주 | P1 완료 | ❌ |
 | P2.5: Markdown | 2주 | P2 완료 | ❌ |
 | P3: Analyzers | 4주 | P2 완료 | ❌ |
 | P4: Generators | 3주 | P3 완료 | ❌ |
-| P5: Feedback+CLI | 2주 | P4 완료 | ✅ (P4와 부분) |
-| P6: Instincts | 3주 | P3 완료 | ✅ (P4/P5와) |
+| P5: Feedback+CLI | 2주 | P4 완료 | ✅ (P4 완료 후) |
+| P6: Instincts | 3주 | P3 완료 | ✅ (P3 완료 후) |
 | P7: QMD Search | 5주 | P2 완료 | ✅ (P3-P6와 병렬) |
 | P8: 6-Layer | 4주 | P7 완료 | ❌ |
 | P9: MCP Server | 2주 | P7 완료 | ✅ (P8와 병렬) |
-| P10: Web Dashboard | 4주 | P5 완료 | ✅ (P7-P9와 병렬) |
+| P10: Web Dashboard | 4주 | P5 완료 | ✅ (P5 완료 후) |
 | P11: Claude Skills | 2주 | P8 완료 | ✅ (P9-P10과 병렬) |
+
+### 의존성 DAG (Directed Acyclic Graph)
+
+```
+                  ┌─────────────────────────────────────────────┐
+                  │              CRITICAL PATH                   │
+                  └─────────────────────────────────────────────┘
+                           │
+                           ▼
+P0 (2w) ──────────▶ P1 (3w) ──────────▶ P2 (3w) ──────────▶ P2.5 (2w)
+Foundation         Hooks              Storage            Markdown
+                           │                                    │
+                           │                                    ▼
+                           │                              P3 (4w) ──────────▶ P4 (3w)
+                           │                              Analyzers        Generators
+                           │                                    │
+                           │                    ┌─────────────┴───────┐
+                           │                    │                     │
+                           ▼                    ▼                     ▼
+                       ┌───┴────┐          P6 (3w)                P5 (2w)
+                       │  P7    │          Instincts              Feedback
+                       │ (5w)   │               │                     │
+                       │  QMD   │               │                     │
+                       └───┬────┘               │                     │
+                           │                    │                     │
+                           ▼                    ▼                     ▼
+                       P8 (4w) ─────────────────────────────────────────┘
+                       6-Layer               (P3-P6 병렬 가능)
+                           │
+                    ┌──────┴─────┐
+                    ▼            ▼
+                 P9 (2w)      P10 (4w)
+                 MCP          Web (P5 완료 필요)
+                    │            │
+                    └────┬───────┘
+                         ▼
+                      P11 (2w)
+                      Claude Skills
+```
+
+**범례:**
+- `──` : 필수 선행 관계
+- `┌───┐` : 병렬 실행 가능
+- **굵은 선** : Critical Path (최소 소요 시간)
 
 **최소 순차 경로**: P0(2) → P1(3) → P2(3) → P2.5(2) → P3(4) → P4(3) → P7(5) → P8(4) = **26주**
 
@@ -1567,14 +1873,18 @@ impl QmdClient {
 
 ## 8. MCP Tools (QMD 영감)
 
-| Tool | 설명 |
-|------|------|
-| `muse_search` | 빠른 BM25 키워드 검색 |
-| `muse_vsearch` | 시맨틱 벡터 검색 |
-| `muse_query` | 하이브리드 검색 + Re-ranking |
-| `muse_get` | 문서/패턴/본능 조회 |
-| `muse_instincts_list` | 모든 본능 목록 |
-| `muse_memory_recall` | 현재 컨텍스트 기억 조회 |
+| Tool | 설명 | 매개변수 |
+|------|------|----------|
+| `muse_search` | 빠른 BM25 키워드 검색 | query, collection?, min_score |
+| `muse_vsearch` | 시맨틱 벡터 검색 | query, collection?, min_score |
+| `muse_query` | 하이브리드 검색 + Re-ranking | query, collection?, min_score |
+| `muse_get` | 문서/패턴/본능 조회 | id_or_path |
+| `muse_instincts_list` | 모든 본능 목록 | domain? |
+| `muse_memory_recall` | 현재 컨텍스트 기억 조회 | current_context |
+| `muse_patterns` | 패턴 목록 | domain?, confidence? |
+| `muse_suggest` | 대기 중 제안 | limit? |
+| `muse_accept` | 제안 수락 | id |
+| `muse_reject` | 제안 거부 | id |
 
 ---
 
@@ -1589,9 +1899,27 @@ impl QmdClient {
 | 검색 정확도 | 85%+ | NDCG@10 |
 | 토큰 절감률 | 90%+ | 필터 적용 전후 |
 
+### 9.1 LLM 비용 프로젝션
+
+| Phase | LLM 사용처 | 빈도 | 예상 비용/월 | 유형 |
+|-------|-----------|------|-------------|------|
+| P4 (Generators) | 스킬/규칙 생성 | 주간 | $5-10 | ONEWAY (Claude) |
+| P5 (Advisor) | 제안 생성 | 일일 | $10-20 | ONEWAY |
+| Session Summary | 세션 종료 시 | 매일 | $5-15 | ONEWAY |
+| P7 (QMD Expansion) | Query Expansion (선택) | 검색 시 | $2-5 | ONEWAY |
+| P7 (QMD Re-ranker) | 로컬 모델 | 무료 | $0 | LOCAL (Qwen3-0.6B) |
+| **합계 (MVP)** | - | - | **$20-50/월** | - |
+| **합계 (v2.0)** | - | - | **$25-60/월** | - |
+
+**비용 최적화 전략:**
+1. **로컬 모델 우선**: Re-ranking은 Qwen3-0.6B (무료)
+2. **캐싱**: 동일 쿼리는 24시간 캐시
+3. **배치 처리**: 제안은 10개 단위로 배치 처리
+4. **사용자 제어**: `--no-llm` 플래그로 LLM 사용 안 함
+
 ---
 
-## 9.1 토큰 절감 전략 (QMD 핵심 영감)
+## 9.2 토큰 절감 전략 (QMD 핵심 영감)
 
 ### 문제: Claude Code의 "토큰 세금"
 
@@ -1691,7 +2019,7 @@ Read(필요한 2개만) → 250토큰 ✅
 
 ---
 
-## 9.2 검색 기술 비교 분석: QMD vs Rig vs LlamaIndex
+## 9.3 검색 기술 비교 분석: QMD vs Rig vs LlamaIndex
 
 > **분석 목적**: 92% 토큰 절감을 달성하기 위한 최적의 검색 기술 선택
 
