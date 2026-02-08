@@ -15,6 +15,7 @@ pub mod analyzers;
 pub mod generators;
 pub mod feedback;
 pub mod confidence;
+pub mod resilience;
 
 // Re-export commonly used types
 pub use types::{Observation, Pattern, InstinctDomain};
@@ -22,3 +23,4 @@ pub use analyzers::{Analyzer, AnalyzerResult, AnalysisEngine, JaccardAnalyzer, G
 pub use generators::{Generator, Suggestion, SuggestionType, SkillGenerator, RuleGenerator, HookGenerator, GeneratorEngine};
 pub use feedback::{Feedback, FeedbackAction, FeedbackStore, FeedbackStats};
 pub use confidence::ConfidenceCalculator;
+pub use resilience::{ResilientResult, ResilienceStrategy};
