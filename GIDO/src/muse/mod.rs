@@ -11,6 +11,7 @@ pub mod rules;
 pub mod errors;
 pub mod sync;
 pub mod markdown;
+pub mod analyzers;
 
 // Re-export commonly used types
 pub use types::{Observation, Pattern, InstinctDomain};
