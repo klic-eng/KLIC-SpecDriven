@@ -494,6 +494,33 @@ Hada 하위 명령어 (인지적 사고):
         #[command(subcommand)]
 	action: crate::commands::util::UtilAction,
     },
+
+    /// 웹 대시보드 서버
+    #[command(long_about = r#"
+GIDO 웹 대시보드를 시작합니다. React SPA와 REST API를 제공합니다.
+
+서브커맨드:
+  start          웹 대시보드 서버 시작 (기본)
+  stop           서버 중지
+  status         서버 상태 확인
+
+옵션:
+  --port <n>     포트 번호 (기본: 5555)
+  --host <addr>  바인딩 주소 (기본: 127.0.0.1)
+  --open         브라우저 자동 열기
+  --background   백그라운드 실행
+
+예시:
+  gido web start                    웹 대시보드 시작
+  gido web start --port 3000        포트 3000 사용
+  gido web start --open             브라우저 자동 열기
+  gido web stop                     서버 중지
+  gido web status                   상태 확인
+"#)]
+    Web {
+        #[command(subcommand)]
+        action: crate::commands::web::WebAction,
+    },
 }
 
 /// Print GIDO logo and version

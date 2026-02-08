@@ -74,6 +74,10 @@ fn run_match(command: cli::Commands) {
             .map_err(map_string_error),
         cli::Commands::Util { action } => commands::util::handle_util(action)
             .map_err(map_string_error),
+
+        // Web Dashboard
+        cli::Commands::Web { action } => commands::web::handle_web(action)
+            .map_err(map_string_error),
     };
 
     // Handle errors
