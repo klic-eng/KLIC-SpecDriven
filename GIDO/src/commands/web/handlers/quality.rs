@@ -104,14 +104,34 @@ pub async fn analyze_quality(
             .into_iter()
             .filter_map(|e| e.ok())
         {
-            if entry.file_type().is_file() {
-                if let Some(ext) = entry.path().extension().and_then(|e| e.to_str()) {
-                    if matches!(ext, "rs" | "ts" | "tsx" | "js" | "jsx" | "py" | "go") {
-                        file_count += 1;
-                        if let Ok(code) = std::fs::read_to_string(entry.path()) {
-                            secret_count += checker.check_secrets(&code).len();
-                            complexity_count += checker.check_complexity(&code, 10).len();
-                        }
+            if !entry.file_type().is_file() {
+                continue;
+            }
+
+            // Skip build artifacts, dependencies, and cache directories
+            let path_str = entry.path().to_string_lossy();
+            if path_str.contains("/target/")
+                || path_str.contains("/node_modules/")
+                || path_str.contains("/.git/")
+                || path_str.contains("/vendor/")
+                || path_str.contains("/dist/")
+                || path_str.contains("/build/")
+                || path_str.contains("/.venv/")
+                || path_str.contains("/venv/")
+                || path_str.contains("/__pycache__/")
+                || path_str.contains("/.next/")
+                || path_str.contains("/.nuxt/")
+                || path_str.contains("/.cache/")
+            {
+                continue;
+            }
+
+            if let Some(ext) = entry.path().extension().and_then(|e| e.to_str()) {
+                if matches!(ext, "rs" | "ts" | "tsx" | "js" | "jsx" | "py" | "go") {
+                    file_count += 1;
+                    if let Ok(code) = std::fs::read_to_string(entry.path()) {
+                        secret_count += checker.check_secrets(&code).len();
+                        complexity_count += checker.check_complexity(&code, 10).len();
                     }
                 }
             }
@@ -287,11 +307,20 @@ pub async fn code_quality(
 
             let path = entry.path();
 
-            // Skip target/, node_modules/, .git/
+            // Skip build artifacts, dependencies, and cache directories
             let path_str = path.to_string_lossy();
             if path_str.contains("/target/")
                 || path_str.contains("/node_modules/")
                 || path_str.contains("/.git/")
+                || path_str.contains("/vendor/")
+                || path_str.contains("/dist/")
+                || path_str.contains("/build/")
+                || path_str.contains("/.venv/")
+                || path_str.contains("/venv/")
+                || path_str.contains("/__pycache__/")
+                || path_str.contains("/.next/")
+                || path_str.contains("/.nuxt/")
+                || path_str.contains("/.cache/")
             {
                 continue;
             }
@@ -423,9 +452,19 @@ fn count_code_files(path: &PathBuf) -> usize {
             }
 
             let path_str = entry.path().to_string_lossy();
+            // Skip build artifacts, dependencies, and cache directories
             if path_str.contains("/target/")
                 || path_str.contains("/node_modules/")
                 || path_str.contains("/.git/")
+                || path_str.contains("/vendor/")
+                || path_str.contains("/dist/")
+                || path_str.contains("/build/")
+                || path_str.contains("/.venv/")
+                || path_str.contains("/venv/")
+                || path_str.contains("/__pycache__/")
+                || path_str.contains("/.next/")
+                || path_str.contains("/.nuxt/")
+                || path_str.contains("/.cache/")
             {
                 continue;
             }
