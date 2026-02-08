@@ -495,6 +495,32 @@ Hada 하위 명령어 (인지적 사고):
 	action: crate::commands::util::UtilAction,
     },
 
+    /// MUSE 자기강화 학습 시스템
+    #[command(long_about = r#"
+MUSE (Memory-Understanding-Skill-Evolution) 패턴 생성 시스템입니다.
+
+서브커맨드:
+  suggest        패턴에서 제안 생성 (SKILL.md, 규칙, 훅)
+  suggestions   대기 중인 제안 목록
+
+옵션:
+  --analyze      패턴 분석 후 제안 생성 (자동)
+
+예시:
+  gido muse suggest           제안 생성
+  gido muse suggestions       제안 목록
+
+워크플로우:
+  1. 개발 중 관찰 데이터 자동 수집
+  2. gido analyze muse        패턴 분석
+  3. gido muse suggest         제안 생성
+  4. gido muse suggestions     제안 확인
+"#)]
+    Muse {
+        #[command(subcommand)]
+        action: crate::commands::muse::MuseCommand,
+    },
+
     /// 웹 대시보드 서버
     #[command(long_about = r#"
 GIDO 웹 대시보드를 시작합니다. React SPA와 REST API를 제공합니다.

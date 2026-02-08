@@ -63,6 +63,9 @@ pub mod quality_gates;
 // Hada: 인지적 사고 에이전트
 pub mod hada;
 
+// MUSE: 자기강화 학습 시스템
+pub mod muse;
+
 // Phase 2: New Hierarchical Command Handlers
 pub mod code;
 pub mod check;

@@ -75,6 +75,16 @@ fn run_match(command: cli::Commands) {
         cli::Commands::Util { action } => commands::util::handle_util(action)
             .map_err(map_string_error),
 
+        // MUSE System
+        cli::Commands::Muse { action } => {
+            // Create runtime for async commands
+            let rt = tokio::runtime::Runtime::new()
+                .expect("Failed to create Tokio runtime");
+            rt.block_on(async {
+                action.run().await
+            }).map_err(map_string_error)
+        }
+
         // Web Dashboard
         cli::Commands::Web { action } => commands::web::handle_web(action)
             .map_err(map_string_error),
