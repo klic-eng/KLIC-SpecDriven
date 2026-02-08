@@ -5,6 +5,8 @@
 use crate::muse::{
     state::{StorageState, MarkdownFile},
     storage::JsonlStorage,
+    markdown::{MarkdownStorage, MarkdownType, MarkdownEntry},
+    types::Observation,
 };
 use std::path::Path;
 
@@ -128,5 +130,108 @@ impl SyncEngine {
         std::fs::metadata(path)
             .ok()
             .and_then(|m| m.modified().ok())
+    }
+}
+
+/// Markdown 동기화 엔진
+pub struct MarkdownSync {
+    jsonl_storage: JsonlStorage,
+    md_storage: MarkdownStorage,
+}
+
+impl MarkdownSync {
+    /// 새 동기화 엔진 생성
+    pub fn new(jsonl_storage: JsonlStorage, md_storage: MarkdownStorage) -> Self {
+        Self {
+            jsonl_storage,
+            md_storage,
+        }
+    }
+
+    /// observations.jsonl → MEMORY.md 동기화
+    pub async fn sync_to_memory(&self) -> Result<(), String> {
+        // 관찰 데이터 로드
+        let observations = self.jsonl_storage.load_all::<Observation>().await?;
+
+        if observations.is_empty() {
+            return Ok(());
+        }
+
+        // 패턴 발견 내용 추출
+        let patterns: Vec<_> = observations
+            .iter()
+            .filter(|obs| obs.event_type == "PatternDetected")
+            .collect();
+
+        if !patterns.is_empty() {
+            let entry = MarkdownEntry::new(
+                "자동 동기화된 패턴".to_string(),
+                format!(
+                    "{}개의 패턴이 발견되었습니다.\n\n{}",
+                    patterns.len(),
+                    patterns.iter()
+                        .enumerate()
+                        .map(|(i, obs)| {
+                            let pattern = obs.data.get("pattern")
+                                .and_then(|v| v.as_str())
+                                .unwrap_or("Unknown");
+                            let desc = obs.data.get("description")
+                                .and_then(|v| v.as_str())
+                                .unwrap_or("");
+                            format!("{}. **{}**: {}", i + 1, pattern, desc)
+                        })
+                        .collect::<Vec<_>>()
+                        .join("\n")
+                ),
+                vec!["sync".to_string(), "pattern".to_string()]
+            );
+
+            self.md_storage.append(MarkdownType::Memory, &entry).await?;
+        }
+
+        // 에러 해결 내용 추출
+        let errors: Vec<_> = observations
+            .iter()
+            .filter(|obs| obs.event_type == "ErrorResolved")
+            .collect();
+
+        if !errors.is_empty() {
+            let entry = MarkdownEntry::new(
+                "자동 동기화된 에러 해결".to_string(),
+                format!(
+                    "{}개의 에러가 해결되었습니다.\n\n{}",
+                    errors.len(),
+                    errors.iter()
+                        .enumerate()
+                        .map(|(i, obs)| {
+                            let error = obs.data.get("error")
+                                .and_then(|v| v.as_str())
+                                .unwrap_or("Unknown");
+                            let solution = obs.data.get("solution")
+                                .and_then(|v| v.as_str())
+                                .unwrap_or("");
+                            format!("{}. **{}**: {}", i + 1, error, solution)
+                        })
+                        .collect::<Vec<_>>()
+                        .join("\n")
+                ),
+                vec!["sync".to_string(), "error".to_string()]
+            );
+
+            self.md_storage.append(MarkdownType::Memory, &entry).await?;
+        }
+
+        Ok(())
+    }
+
+    /// 관찰 데이터를 HEARTBEAT.md에 기록
+    pub async fn log_heartbeat(&self, activity: &str) -> Result<(), String> {
+        let entry = MarkdownEntry::new(
+            "세션 활동".to_string(),
+            activity.to_string(),
+            vec!["heartbeat".to_string()]
+        );
+
+        self.md_storage.append(MarkdownType::Heartbeat, &entry).await
     }
 }
