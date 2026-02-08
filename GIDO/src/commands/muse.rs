@@ -29,6 +29,13 @@ pub enum MuseCommand {
         reason: Option<String>,
     },
 
+    /// 진화 제안 생성
+    Evolve {
+        /// 특정 도메인만 (선택)
+        #[arg(short, long)]
+        domain: Option<String>,
+    },
+
     /// MUSE 상태 확인
     Status,
 
@@ -54,6 +61,10 @@ impl MuseCommand {
 
             MuseCommand::Reject { id, reason } => {
                 self.reject_suggestion(id, reason.clone()).await
+            }
+
+            MuseCommand::Evolve { domain } => {
+                self.evolve(domain.clone()).await
             }
 
             MuseCommand::Status => {
@@ -395,6 +406,82 @@ impl MuseCommand {
         println!("\nPatterns & Suggestions:");
         println!("  Patterns Detected: {}", pattern_count.len());
         println!("  Suggestions Generated: {}", suggestion_count.len());
+
+        Ok(())
+    }
+
+    /// 진화 제안 생성
+    async fn evolve(&self, domain_filter: Option<String>) -> Result<(), String> {
+        use gido::muse::evolve::EvolutionGenerator;
+        use gido::muse::instincts::InstinctStore;
+        use gido::muse::domains::Domain;
+
+        println!("{} Analyzing instincts for evolution...\n", "🧬".cyan());
+
+        // 1. 본능 로드
+        let store = InstinctStore::from_project();
+        let instincts = store.list_all()?;
+
+        if instincts.is_empty() {
+            println!("{} No instincts found. Learn more patterns first!", "ℹ".blue());
+            println!("   Run 'gido muse analyze' to detect patterns.");
+            return Ok(());
+        }
+
+        println!("{} Loaded {} instincts\n", "📊".blue(), instincts.len());
+
+        // 2. 진화 생성기 실행
+        let generator = EvolutionGenerator::new();
+
+        let proposals = if let Some(domain_name) = domain_filter {
+            // 특정 도메인만
+            let domain = match domain_name.as_str() {
+                "testing" => Domain::Testing,
+                "code-style" => Domain::CodeStyle,
+                "debugging" => Domain::Debugging,
+                _ => return Err(format!("Unknown domain: {}", domain_name)),
+            };
+
+            let filtered: Vec<_> = instincts.iter()
+                .filter(|i| i.domain == domain_name)
+                .cloned()
+                .collect();
+
+            generator.generate(&filtered)
+        } else {
+            // 전체 도메인
+            generator.generate(&instincts)
+        };
+
+        if proposals.is_empty() {
+            println!("{} No domains ready for evolution.", "ℹ".blue());
+            println!("   Requirements: 5+ instincts, 0.6+ avg confidence\n");
+
+            // 도메인별 현황
+            let clusters = generator.clusterer.cluster(&instincts);
+
+            for (domain, instincts) in clusters {
+                println!("  {} ({} instincts)", domain, instincts.len());
+            }
+
+            return Ok(());
+        }
+
+        // 3. 제안 출력
+        println!("{} Found {} evolution proposals:\n", "✅".green(), proposals.len());
+
+        for (i, proposal) in proposals.iter().enumerate() {
+            println!("{}. {}", i + 1, proposal.suggested_skill_name);
+            println!("   {}", proposal.description());
+            println!("   Instincts: {}", proposal.instincts.join(", "));
+            println!();
+        }
+
+        // 4. 저장
+        generator.save_proposals(&proposals).await?;
+
+        println!("{} Proposals saved to .gido/muse/proposals.jsonl", "💾".yellow());
+        println!("{} Review proposals and accept applicable ones", "💡".yellow());
 
         Ok(())
     }
