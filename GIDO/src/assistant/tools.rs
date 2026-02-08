@@ -1056,62 +1056,9 @@ impl ToolExecutor {
 
     /// HADA Think 워크플로우 - 5단계 인지 통합 분석
     fn hada_think(&self, spec_id: &str, user_message: &str) -> ToolResult {
-        // LLM 온라인 상태 확인
-        let provider = std::env::var("LLM_PROVIDER").ok();
-        let is_online = match provider.as_deref() {
-            Some("zhipu") => std::env::var("ZHIPU_API_KEY")
-                .ok()
-                .filter(|k| !k.is_empty())
-                .is_some(),
-            Some("openai") => std::env::var("OPENAI_API_KEY")
-                .ok()
-                .filter(|k| !k.is_empty())
-                .is_some(),
-            Some("anthropic") => std::env::var("ANTHROPIC_API_KEY")
-                .ok()
-                .filter(|k| !k.is_empty())
-                .is_some(),
-            Some("gemini") => std::env::var("GEMINI_API_KEY")
-                .ok()
-                .filter(|k| !k.is_empty())
-                .is_some(),
-            _ => false,
-        };
+        use super::hada::HadaThinkExecutor;
 
-        if !is_online {
-            let provider_hint = provider.as_deref()
-                .map(|p| format!("(현재 설정: {})", p))
-                .unwrap_or_else(|| "(.env에서 LLM_PROVIDER 설정)".to_string());
-
-            return ToolResult::Success {
-                tool: "hada_think".to_string(),
-                output: format!(r#"## ⚠️ HADA Think 온라인 모드 필요
-
-HADA Think는 LLM 연결이 필요합니다.
-
-### 🔄 온라인 전환 방법
-1. `.env` 파일에서 LLM 제공자를 설정하세요:
-   ```
-   LLM_PROVIDER=zhipu|openai|anthropic|gemini
-   {{PROVIDER}}_API_KEY=your_key_here
-   ```
-2. 헤더의 상태 배지를 클릭하여 새로고침하세요
-
-{}
-
-### 📋 오프라인 모드에서 가능한 기능
-- 스펙 요약
-- 스펙 검증
-- Gap 분석
-- 준수 검사
-- 수정 요청 생성
-
-온라인 전환 후 다시 시도해주세요."#, provider_hint),
-                data: None,
-            };
-        }
-
-        // 스펙 파일 읽기
+        // 스펙 파일 읽기 (제목 추출용)
         let spec_path = crate::gido_paths::specs_dir()
             .join(spec_id)
             .join("requirements.md");
@@ -1138,246 +1085,34 @@ HADA Think는 LLM 연결이 필요합니다.
                 .to_string()
         };
 
-        // HADA Think 워크플로우 오프라인 실행
-        let result = self.run_hada_think_workflow(&task, &spec_content);
+        // HADA Think 실행 (온라인/오프라인 자동 선택)
+        match HadaThinkExecutor::execute(spec_id, &task) {
+            Ok(result) => {
+                let output = format!(
+                    "## 🧩 HADA Think 완료\n\n**과제:** {}\n\n{}",
+                    result.task,
+                    result.phases.iter()
+                        .map(|p| format!("### {} {}\n\n{}", p.icon, p.name, p.content))
+                        .collect::<Vec<_>>()
+                        .join("\n\n")
+                );
 
-        // 결과를 markdown 파일로 저장
-        let docs_dir = std::path::Path::new("docs");
-        let _ = std::fs::create_dir_all(docs_dir);
-
-        let filename = format!("hada_think_{}.md",
-            chrono::Local::now().format("%Y%m%d_%H%M%S")
-        );
-        let report_path = docs_dir.join(&filename);
-        let _ = std::fs::write(&report_path, &result);
-
-        // 응답 생성
-        let output = format!(
-            r#"## 🧩 HADA Think 워크플로우 완료
-
-**과제**: {}
-**스펙**: {}
-
----
-
-{}
-
----
-
-📄 **전체 보고서**: `{}`
-📊 **분석 항목**:
-- 🛡️ Phase 1: Inverter (역전 사고) - 리스크 분석
-- 🔬 Phase 2: Reducer (제1원리) - 보수적 대안
-- 🚀 Phase 3: Moonshoter (10X 사고) - 혁신적 접근
-- 📜 Phase 4: Governor (원칙 관리) - 점진적 전략
-- 🧩 Phase 5: Paradox (패러독스 조율) - 종합 해석
-
----
-
-💡 **더 자세한 분석**:
-- CLI: `gido project hada think '{}'`
-- 보고서: `{}`"#,
-            task, spec_id, result, filename, task, report_path.display()
-        );
-
-        ToolResult::Success {
-            tool: "hada_think".to_string(),
-            output,
-            data: Some(serde_json::json!({
-                "spec_id": spec_id,
-                "task": task,
-                "report_path": report_path.to_string_lossy(),
-                "phases": ["Inverter", "Reducer", "Moonshoter", "Governor", "Paradox"],
-            })),
+                ToolResult::Success {
+                    tool: "hada_think".to_string(),
+                    output,
+                    data: Some(serde_json::json!({
+                        "spec_id": spec_id,
+                        "task": result.task,
+                        "report_path": result.report_path,
+                        "is_online": result.is_online,
+                        "phases": result.phases.iter().map(|p| p.name.clone()).collect::<Vec<_>>(),
+                    })),
+                }
+            },
+            Err(e) => ToolResult::Error { message: e },
         }
     }
 
-    /// HADA Think 워크플로우 실행 (오프라인)
-    fn run_hada_think_workflow(&self, task: &str, spec_content: &str) -> String {
-        let mut output = String::new();
-
-        // Phase 1: Inverter (역전 사고) - 리스크 분석
-        output.push_str("═══ Phase 1: The Inverter (역전 사고) ═══\n\n");
-        output.push_str("🛡️ The Inverter\n");
-        output.push_str("페르소나: 지독한 현실주의자이자 리스크 매니저\n\n");
-        output.push_str(&format!("과제: {}\n\n", task));
-        output.push_str("🔴 리스크 분석:\n");
-        output.push_str(&self.analyze_inverter_risks(task, spec_content));
-        output.push_str("\n\n");
-
-        // Phase 2: Reducer (제1원리) - 보수적 대안
-        output.push_str("═══ Phase 2: The Reducer (제1원리) ═══\n\n");
-        output.push_str("🔬 The Reducer\n");
-        output.push_str("페르소나: 물리학자이자 논리학자\n\n");
-        output.push_str(&format!("과제: {}\n\n", task));
-        output.push_str("📊 분석 결과:\n");
-        output.push_str(&self.analyze_reducer_approach(task, spec_content));
-        output.push_str("\n\n");
-
-        // Phase 3: Moonshoter (10X 사고) - 혁신적 접근
-        output.push_str("═══ Phase 3: The Moonshoter (10X 사고) ═══\n\n");
-        output.push_str("🚀 The Moonshoter\n");
-        output.push_str("페르소나: 대담한 혁신가이자 비전가\n\n");
-        output.push_str(&format!("과제: {}\n\n", task));
-        output.push_str("🚀 10X 방안:\n");
-        output.push_str(&self.analyze_moonshoter_vision(task, spec_content));
-        output.push_str("\n\n");
-
-        // Phase 4: Governor (원칙 관리) - 점진적 전략
-        output.push_str("═══ Phase 4: The Governor (원칙 관리) ═══\n\n");
-        output.push_str("📜 The Governor\n");
-        output.push_str("페르소나: 현명한 기록관이자 시스템 설계자\n\n");
-        output.push_str(&format!("과제: {}\n\n", task));
-        output.push_str("📜 원칙 검토:\n");
-        output.push_str(&self.analyze_governor_principles(task, spec_content));
-        output.push_str("\n\n");
-
-        // Phase 5: Paradox (패러독스 조율) - 종합 해석
-        output.push_str("═══ Phase 5: The Paradox Orchestrator (패러독스 조율) ═══\n\n");
-        output.push_str("🧩 The Paradox Orchestrator\n");
-        output.push_str("임무: 4가지 사고를 통합하여 유기적·논리적으로 재배열한 최종 해석\n\n");
-        output.push_str("🧩 Paradox 종합 해석:\n");
-        output.push_str(&self.synthesize_paradox_analysis(task));
-
-        output
-    }
-
-    /// Inverter 리스크 분석
-    fn analyze_inverter_risks(&self, task: &str, _spec: &str) -> String {
-        format!(r#"  '{}' 도입은 이론적으로는 가치를 제공하지만, 현실적 관점에서 볼 때 다음과 같은 파멸적 시나리오를 야기할 수 있습니다.
-
-**1. 형식주의적 함정 (Formalism Trap)**
-검증 지표를 충족시키기 위한 '가짜 활동'이 양산될 수 있습니다. 실제 품질 개선이 아닌, 지표 달성을 위한 활동에 집중하게 되어 본질적인 가치가 훼손될 위험이 큽니다.
-
-**2. 생산성의 마비 (Productivity Paralysis)**
-검증 프로세스가 개발 워크플로우의 병목이 되어, 실제 가치 창출 활동이 지연되거나 방해받을 수 있습니다. 특히 긴급한 상황에서 신속한 대응이 불가능해질 위험이 있습니다.
-
-**3. 기술적 부채의 증폭 (Technical Debt Amplification)**
-검증을 위한 추가 코드와 인프라가 오히려 시스템의 복잡도를 높이고, 유지보수 비용을 증가시켜 장기적으로 기술적 부채를 누적시킬 수 있습니다."#,
-            task
-        )
-    }
-
-    /// Reducer 제1원리 분석
-    fn analyze_reducer_approach(&self, task: &str, _spec: &str) -> String {
-        format!(r#"  '{}'은(는) 복잡한 개념을 기본적인 원리로 환원하여 분석할 수 있습니다.
-
-**제1원리 분석:**
-1. **데이터 무결성**: 입력과 출력이 명확히 정의되어야 합니다
-2. **자동화된 검증**: 사람의 개입 없이 자동으로 검증 가능해야 합니다
-3. **점진적 도입**: 기존 시스템을 파괴하지 않고 점진적으로 적용해야 합니다
-
-📋 대안:
-[1] 기존 시스템 유지하며 최소한의 검증 추가
-    - 장점: 낮은 리스크, 빠른 도입 가능
-    - 단점: 제한된 효과
-
-[2] 핵심 모듈에 집중적 검증 도입
-    - 장점: 효과적인 리소스 사용
-    - 단점: 부분적 개선
-
-[3] 전체 시스템에 점진적 검증 확장
-    - 장점: 포괄적 개선
-    - 단점: 장기간 소요"#,
-            task
-        )
-    }
-
-    /// Moonshoter 10X 비전
-    fn analyze_moonshoter_vision(&self, task: &str, _spec: &str) -> String {
-        format!(r#"  전통적인 접근 방식을 넘어 10배의 향상을 위해서는 근본적인 패러다임 전환이 필요합니다.
-
-**10X 방안:**
-1. **Shift-Left**: 개발 초기 단계에서 검증을 자동화
-2. **Self-Healing**: 시스템이 스스로 오류를 감지하고 수정
-3. **AI-Driven**: 머신러닝으로 검증 규칙을 자동 학습
-
-💡 혁신적 대안:
-[1] AI 기반 실시간 품질 관리 시스템
-    - 장점: 10배 빠른 피드백, 자동화된 수정
-    - 단점: 높은 초기 투자, AI 모델 관리 필요
-
-[2] Zero-Touch 검증 파이프라인
-    - 장점: 완전 자동화, 인간 오류 제거
-    - 단점: 복잡한 초기 설정
-
-**과제:** {}"#,
-            task
-        )
-    }
-
-    /// Governor 원칙 검토
-    fn analyze_governor_principles(&self, task: &str, _spec: &str) -> String {
-        format!(r#"  지속 가능한 시스템을 위해서는 원칙 기반의 점진적 접근이 필요합니다.
-
-**원칙 검토:**
-1. **투명성**: 모든 검증 결과가 투명하게 공개되어야 함
-2. **일관성**: 동일한 기준이 모든 모듈에 적용되어야 함
-3. **책임성**: 검증 실패 시 명확한 책임 소재가 있어야 함
-
-📋 점진적 대안:
-[1] 기존 프로세스에 검증 단계 추가
-    - 장점: 최소한의 변화로 품질 향상
-    - 단점: 점진적 개선 속도 느림
-
-[2] 자동화된 품질 게이트 도입
-    - 장점: 강제된 품질 기준, 자동화된 검증
-    - 단점: 초기 설정 시간 필요
-
-**과제:** {}"#,
-            task
-        )
-    }
-
-    /// Paradox 종합 분석
-    fn synthesize_paradox_analysis(&self, task: &str) -> String {
-        format!(r#"
-## Conflict Map (논쟁점 지도)
-
-| 🎯 핵심 논쟁점 | 🛡️ Inverter (회피) | 🔬 Reducer (보수) | 🚀 Moonshoter (혁신) | 📜 Governor (점진) |
-|---------------|-------------------|-------------------|---------------------|-------------------|
-| **형식주의 vs 실질** | 메트릭 중심 팽창 경계 | 정적 분석 강제 | AI 자동화로 해결 | 점진적 도입 |
-| **생산성 vs 품질** | 병목 경계 | 핵심에 집중 | Shift-Left로 해결 | 단계적 롤아웃 |
-| **리스크 vs 혁신** | 안정성 우선 | 최소 변경 | 10X 추구 | 균형 접근 |
-
-## Tri-Strategy Options
-
-| 전략 | 특징 | 장점 | 단점 |
-|------|------|------|------|
-| **보수적 접근** | Reducer+Governor 중심 | 안정성, 낮은 리스크 | 혁신 부족 |
-| **혁신적 젵근** | Moonshoter 중심 | 10X 생산성 | 높은 리스크 |
-| **균형적 접근** ⭐ | 모든 관점 통합 | 속도+안정성 균형 | 균형 맞추기 난이도 |
-
-## First Domino (첫 번째 도미노)
-
-**첫 번째 행동:** 핵심 요구사항에 대한 기본 검증 도구 도입
-
-**이유:**
-1. 가장 낮은 리스크로 즉시 시작 가능
-2. 자동화된 강제력으로 품질 하한선 보장
-3. 이후 단계의 기반이 됨
-
-## Guardrail Verification (가드레일 검증)
-
-✅ **Inverter 리스크 완화:** 점진적 도입으로 형식주의 함정 회피
-✅ **Reducer 제1원리 준수:** 자동화된 검증으로 물리적 제약 강제
-✅ **Moonshoter 10X 방향:** 점진적 혁신으로 리스크 관리
-✅ **Governor 원칙 관리:** 투명한 기준으로 일관성 확보
-
-## 권장 실행 옵션
-
-**[1] 균형적 접근** ⭐ (권장)
-- **설명:** MVP + 핵심 혁신 조합, 리스크 관리 + 성장 동시 달성
-- **장점:** 속도와 안정성 균형, 리스크 관리, 성장 동력
-- **단점:** 균형 맞추기 난이도
-
----
-
-**과제:** {}
-**분석 완료:** HADA Think 오프라인 모드"#,
-            task
-        )
-    }
 }
 
 impl Default for ToolExecutor {
