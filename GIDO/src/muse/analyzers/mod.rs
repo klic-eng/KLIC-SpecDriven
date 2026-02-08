@@ -5,13 +5,15 @@
 pub mod jaccard;
 pub mod gsp;
 pub mod error_;
+pub mod engine;
 
 pub use jaccard::JaccardAnalyzer;
 pub use gsp::GspAnalyzer;
 pub use error_::ErrorAnalyzer;
+pub use engine::AnalysisEngine;
 
 /// 분석 결과
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize)]
 pub enum AnalyzerResult {
     /// 패턴 감지
     PatternDetected {

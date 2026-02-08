@@ -13,8 +13,8 @@ impl Tokenizer {
     pub fn tokenize(text: &str) -> HashSet<String> {
         text.to_lowercase()
             .split_whitespace()
-            .flat_map(|word| {
-                // 알파벳/숫자만 추출, 최소 3글자
+            .map(|word| {
+                // 알파벳/숫자만 추출
                 word.chars()
                     .filter(|c| c.is_alphanumeric())
                     .collect::<String>()

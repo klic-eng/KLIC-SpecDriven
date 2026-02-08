@@ -5,6 +5,9 @@
 use clap::Subcommand;
 use colored::Colorize;
 
+// MUSE analyzer imports
+use gido::muse::analyzers::{AnalysisEngine, AnalyzerResult};
+
 /// Analyze 액션
 #[derive(Subcommand, Clone)]
 pub enum AnalyzeAction {
@@ -72,6 +75,28 @@ pub enum AnalyzeAction {
         #[arg(default_value = "src")]
         path: String,
     },
+    /// MUSE 패턴 분석 (Phase 3)
+    Muse {
+        /// 관찰 데이터 파일 경로 (JSONL 형식)
+        #[arg(short, long)]
+        input: Option<String>,
+
+        /// 최소 신뢰도 (0.0 ~ 1.0)
+        #[arg(short, long, default_value = "0.5")]
+        confidence: f64,
+
+        /// Jaccard 유사도 임계값 (0.0 ~ 1.0)
+        #[arg(long, default_value = "0.6")]
+        jaccard_threshold: f64,
+
+        /// GSP 최소 지지도
+        #[arg(long, default_value = "2")]
+        min_support: usize,
+
+        /// JSON 출력
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 /// Analyze 명령어 핸들러
@@ -122,5 +147,122 @@ pub fn handle_analyze(action: AnalyzeAction) -> Result<(), String> {
                 detailed_confidence: false,
             })
         }
+        AnalyzeAction::Muse { input, confidence, jaccard_threshold, min_support, json } => {
+            handle_muse_analyze(input, confidence, jaccard_threshold, min_support, json)
+        }
     }
+}
+
+/// MUSE 패턴 분석 핸들러
+fn handle_muse_analyze(
+    input: Option<String>,
+    min_confidence: f64,
+    jaccard_threshold: f64,
+    min_support: usize,
+    json_output: bool,
+) -> Result<(), String> {
+    println!("{}", "\n═══════════════════════════════════════════════════════════════".cyan());
+    println!("{}", "  MUSE Pattern Analysis (Phase 3)".cyan().bold());
+    println!("{}", "═══════════════════════════════════════════════════════════════".cyan());
+    println!();
+
+    // 입력 데이터 로드
+    let input_path = input.unwrap_or_else(|| ".gido/data/muse/observations.jsonl".to_string());
+    let observations = load_observations(&input_path)?;
+
+    println!("{} {} observations loaded from {}", "✓".green(), observations.len(), input_path);
+    println!();
+
+    // 분석 엔진 생성
+    let engine = AnalysisEngine::new()
+        .with_min_confidence(min_confidence)
+        .with_jaccard_threshold(jaccard_threshold)
+        .with_gsp_support(min_support);
+
+    // 분석 실행
+    let results = engine.analyze_all(&serde_json::to_value(&observations).unwrap());
+
+    if results.is_empty() {
+        println!("{} No patterns detected", "ℹ".blue());
+        return Ok(());
+    }
+
+    // 결과 출력
+    if json_output {
+        println!("{}", serde_json::to_string_pretty(&results).unwrap());
+    } else {
+        print_results_human_readable(&results);
+    }
+
+    println!();
+    println!("{}", "═══════════════════════════════════════════════════════════════".cyan());
+    Ok(())
+}
+
+/// 관찰 데이터 로드
+fn load_observations(path: &str) -> Result<Vec<serde_json::Value>, String> {
+    use std::fs::File;
+    use std::io::{BufRead, BufReader};
+
+    let file = File::open(path).map_err(|e| format!("Failed to open {}: {}", path, e))?;
+    let reader = BufReader::new(file);
+    let mut observations = Vec::new();
+
+    for line in reader.lines() {
+        let line = line.map_err(|e| format!("Failed to read line: {}", e))?;
+        if line.trim().is_empty() {
+            continue;
+        }
+        let value: serde_json::Value = serde_json::from_str(&line)
+            .map_err(|e| format!("Failed to parse JSON: {}", e))?;
+        observations.push(value);
+    }
+
+    Ok(observations)
+}
+
+/// 사람이 읽기 쉬운 형식으로 결과 출력
+fn print_results_human_readable(results: &[AnalyzerResult]) {
+    use colored::Colorize;
+
+    let mut pattern_count = 0;
+    let mut sequence_count = 0;
+    let mut error_count = 0;
+
+    for result in results {
+        match result {
+            AnalyzerResult::PatternDetected { pattern_id, confidence, description } => {
+                pattern_count += 1;
+                println!("{} {}", "🔍".cyan(), "Pattern Detected".bold());
+                println!("  ID:        {}", pattern_id);
+                println!("  Confidence: {:.2}", confidence);
+                println!("  Description: {}", description);
+                println!();
+            }
+            AnalyzerResult::SequencePattern { sequence_id, steps, frequency } => {
+                sequence_count += 1;
+                println!("{} {}", "🔗".blue(), "Sequence Pattern".bold());
+                println!("  ID:        {}", sequence_id);
+                println!("  Frequency: {} times", frequency);
+                println!("  Steps:     {}", steps.join(" → "));
+                println!();
+            }
+            AnalyzerResult::ErrorPattern { error_id, error_type, pattern, solution } => {
+                error_count += 1;
+                println!("{} {}", "⚠️".yellow(), "Error Pattern".bold());
+                println!("  ID:        {}", error_id);
+                println!("  Type:      {}", error_type);
+                println!("  Pattern:   {}", pattern);
+                if let Some(sol) = solution {
+                    println!("  Solution:  {}", sol);
+                }
+                println!();
+            }
+        }
+    }
+
+    println!("{}", "Summary:".bold());
+    println!("  Patterns:  {} {}", pattern_count, "detected".cyan());
+    println!("  Sequences: {} {}", sequence_count, "found".blue());
+    println!("  Errors:    {} {}", error_count, "patterns".yellow());
 }
