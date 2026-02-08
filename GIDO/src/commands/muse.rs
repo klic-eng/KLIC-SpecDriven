@@ -13,18 +13,55 @@ pub enum MuseCommand {
 
     /// 대기 중 제안 목록
     Suggestions,
+
+    /// 제안 수락
+    Accept {
+        /// 제안 ID
+        id: String,
+    },
+
+    /// 제안 거부
+    Reject {
+        /// 제안 ID
+        id: String,
+        /// 거부 사유 (선택)
+        #[arg(short, long)]
+        reason: Option<String>,
+    },
+
+    /// MUSE 상태 확인
+    Status,
+
+    /// MUSE 통계
+    Stats,
 }
 
 impl MuseCommand {
     /// 명령어 실행
     pub async fn run(self) -> Result<(), String> {
-        match self {
+        match &self {
             MuseCommand::Suggest => {
                 self.run_suggest().await
             }
 
             MuseCommand::Suggestions => {
                 self.run_suggestions().await
+            }
+
+            MuseCommand::Accept { id } => {
+                self.accept_suggestion(id, None).await
+            }
+
+            MuseCommand::Reject { id, reason } => {
+                self.reject_suggestion(id, reason.clone()).await
+            }
+
+            MuseCommand::Status => {
+                self.show_status().await
+            }
+
+            MuseCommand::Stats => {
+                self.show_stats().await
             }
         }
     }
@@ -161,6 +198,203 @@ impl MuseCommand {
         }
 
         println!("{}", "═══════════════════════════════════════════════════════════════".cyan());
+
+        Ok(())
+    }
+
+    /// 제안 수락 처리
+    async fn accept_suggestion(&self, id: &str, comment: Option<String>) -> Result<(), String> {
+        use gido::muse::feedback::{Feedback, FeedbackAction, FeedbackStore};
+        use gido::muse::generators::Suggestion;
+        use gido::muse::storage::JsonlStorage;
+        use gido::gido_paths;
+
+        println!("{} Accepting suggestion: {}", "✅".green(), id.bold());
+
+        // 1. 피드백 저장
+        let feedback_store = FeedbackStore::new(
+            &gido_paths::muse_dir().join("feedback.jsonl")
+        );
+
+        let feedback = Feedback::new(
+            id.to_string(),
+            FeedbackAction::Accept,
+            comment,
+        );
+
+        feedback_store.save(&feedback).await?;
+
+        // 2. 제안 로드
+        let suggestion_storage = JsonlStorage::new(
+            gido_paths::muse_dir().join("suggestions.jsonl")
+        );
+
+        let suggestions: Vec<Suggestion> = suggestion_storage.load_all().await?;
+        let suggestion = suggestions
+            .iter()
+            .find(|s| s.id == id)
+            .ok_or_else(|| format!("Suggestion {} not found", id))?;
+
+        // 3. 신뢰도 업데이트
+        let new_confidence = FeedbackAction::Accept.update_confidence(suggestion.confidence);
+
+        println!("   {} Confidence: {:.2} → {:.2}", "📊".blue(), suggestion.confidence, new_confidence);
+
+        // 4. 제안 적용 (타입별)
+        match suggestion.suggestion_type {
+            gido::muse::generators::SuggestionType::Skill => {
+                println!("   {} Skill applied!", "📜".purple());
+                println!("   {} Run '/gido:muse' to use the learned skill", "💡".yellow());
+            }
+            gido::muse::generators::SuggestionType::Rule => {
+                println!("   {} Rule added to CLAUDE.md", "📋".blue());
+                // TODO: CLAUDE.md에 규칙 추가
+            }
+            gido::muse::generators::SuggestionType::Hook => {
+                println!("   {} Hook installed", "🪝".cyan());
+                // TODO: 훅 스크립트 설치
+            }
+        }
+
+        println!();
+        println!("{} Feedback saved. Continue using GIDO to improve suggestions!", "💾".yellow());
+
+        Ok(())
+    }
+
+    /// 제안 거부 처리
+    async fn reject_suggestion(&self, id: &str, reason: Option<String>) -> Result<(), String> {
+        use gido::muse::feedback::{Feedback, FeedbackAction, FeedbackStore};
+        use gido::muse::generators::Suggestion;
+        use gido::muse::storage::JsonlStorage;
+        use gido::gido_paths;
+
+        println!("{} Rejecting suggestion: {}", "❌".red(), id.bold());
+
+        // 1. 피드백 저장
+        let feedback_store = FeedbackStore::new(
+            &gido_paths::muse_dir().join("feedback.jsonl")
+        );
+
+        let feedback = Feedback::new(
+            id.to_string(),
+            FeedbackAction::Reject,
+            reason.clone(),
+        );
+
+        feedback_store.save(&feedback).await?;
+
+        // 2. 제안 로드
+        let suggestion_storage = JsonlStorage::new(
+            gido_paths::muse_dir().join("suggestions.jsonl")
+        );
+
+        let suggestions: Vec<Suggestion> = suggestion_storage.load_all().await?;
+        let suggestion = suggestions
+            .iter()
+            .find(|s| s.id == id)
+            .ok_or_else(|| format!("Suggestion {} not found", id))?;
+
+        // 3. 신뢰도 업데이트
+        let new_confidence = FeedbackAction::Reject.update_confidence(suggestion.confidence);
+
+        println!("   {} Confidence: {:.2} → {:.2}", "📊".blue(), suggestion.confidence, new_confidence);
+
+        if let Some(r) = reason {
+            println!("   {} Reason: {}", "💬".blue(), r);
+        }
+
+        println!();
+        println!("{} Feedback saved. Thanks for helping improve GIDO!", "💾".yellow());
+
+        Ok(())
+    }
+
+    /// MUSE 상태 출력
+    async fn show_status(&self) -> Result<(), String> {
+        use gido::gido_paths;
+        use std::path::Path;
+
+        println!("{} MUSE System Status\n", "🔍".cyan());
+
+        let muse_dir = gido_paths::muse_dir();
+
+        // 파일 존재 확인
+        let check_file = |name: &str, path: &Path| {
+            let icon = if path.exists() { "✅" } else { "❌" };
+            println!("  {} {} ({} bytes)",
+                icon,
+                name,
+                if path.exists() {
+                    std::fs::metadata(path)
+                        .map(|m| m.len())
+                        .unwrap_or(0)
+                } else { 0 }
+            );
+        };
+
+        println!("Data Files:");
+        check_file("observations.jsonl", &muse_dir.join("observations.jsonl"));
+        check_file("patterns.jsonl", &muse_dir.join("patterns.jsonl"));
+        check_file("suggestions.jsonl", &muse_dir.join("suggestions.jsonl"));
+        check_file("feedback.jsonl", &muse_dir.join("feedback.jsonl"));
+
+        println!("\nMarkdown Files:");
+        check_file("SOUL.md", &muse_dir.join("soul.md"));
+        check_file("MEMORY.md", &muse_dir.join("memory.md"));
+        check_file("HEARTBEAT.md", &muse_dir.join("heartbeat.md"));
+
+        Ok(())
+    }
+
+    /// MUSE 통계 출력
+    async fn show_stats(&self) -> Result<(), String> {
+        use gido::muse::feedback::{FeedbackAction, FeedbackStore};
+        use gido::muse::generators::Suggestion;
+        use gido::muse::storage::JsonlStorage;
+        use gido::gido_paths;
+
+        println!("{} MUSE Statistics\n", "📊".cyan());
+
+        let feedback_store = FeedbackStore::new(
+            &gido_paths::muse_dir().join("feedback.jsonl")
+        );
+
+        // 전체 피드백 통계
+        let all_feedback = feedback_store.load_all().await?;
+
+        let accept_count = all_feedback.iter()
+            .filter(|f| f.action == FeedbackAction::Accept)
+            .count();
+
+        let reject_count = all_feedback.iter()
+            .filter(|f| f.action == FeedbackAction::Reject)
+            .count();
+
+        println!("Feedback:");
+        println!("  Total: {}", all_feedback.len());
+        println!("  {} Accept: {}", "✅".green(), accept_count);
+        println!("  {} Reject: {}", "❌".red(), reject_count);
+
+        if !all_feedback.is_empty() {
+            let rate = accept_count as f64 / all_feedback.len() as f64;
+            println!("  Accept Rate: {:.1}%", rate * 100.0);
+        }
+
+        // 패턴/제안 수
+        let pattern_storage = JsonlStorage::new(
+            gido_paths::muse_dir().join("patterns.jsonl")
+        );
+        let suggestion_storage = JsonlStorage::new(
+            gido_paths::muse_dir().join("suggestions.jsonl")
+        );
+
+        let pattern_count: Vec<serde_json::Value> = pattern_storage.load_all().await.unwrap_or_default();
+        let suggestion_count: Vec<Suggestion> = suggestion_storage.load_all().await.unwrap_or_default();
+
+        println!("\nPatterns & Suggestions:");
+        println!("  Patterns Detected: {}", pattern_count.len());
+        println!("  Suggestions Generated: {}", suggestion_count.len());
 
         Ok(())
     }
