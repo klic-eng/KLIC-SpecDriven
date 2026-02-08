@@ -61,6 +61,11 @@ impl IntentClassifier {
             return Intent::Help;
         }
 
+        // HADA Think 워크플로우 (더 구체적인 키워드 우선)
+        if self.matches_any(&msg, &["hada think", "hada 워크플로우", "hada workflow", "종합 분석", "인지 분석"]) {
+            return Intent::HadaThink;
+        }
+
         // 검증
         if self.matches_any(&msg, &["검증", "validate", "문제", "이슈", "오류", "확인해"]) {
             return Intent::Validate;
@@ -101,8 +106,8 @@ impl IntentClassifier {
             return Intent::Review;
         }
 
-        // HADA Think 워크플로우
-        if self.matches_any(&msg, &["hada", "생각", "think", "분석", "종합", "해석"]) {
+        // HADA Think (단축 키워드)
+        if self.matches_any(&msg, &["hada", "think", "생각", "종합", "해석", "분석해줘", "분석해"]) {
             return Intent::HadaThink;
         }
 
