@@ -7,4 +7,6 @@ pub mod registry;
 pub mod matcher;
 pub mod runner;
 
+// Re-exports added after types are implemented
 pub use types::{HookEvent, Hook, Matcher};
+
