@@ -13,8 +13,10 @@ pub mod sync;
 pub mod markdown;
 pub mod analyzers;
 pub mod generators;
+pub mod feedback;
 
 // Re-export commonly used types
 pub use types::{Observation, Pattern, InstinctDomain};
 pub use analyzers::{Analyzer, AnalyzerResult, AnalysisEngine, JaccardAnalyzer, GspAnalyzer, ErrorAnalyzer};
 pub use generators::{Generator, Suggestion, SuggestionType, SkillGenerator, RuleGenerator, HookGenerator, GeneratorEngine};
+pub use feedback::{Feedback, FeedbackAction, FeedbackStore, FeedbackStats};
