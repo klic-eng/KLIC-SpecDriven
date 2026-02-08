@@ -21,6 +21,10 @@ pub mod domains;
 pub mod evolve;
 pub mod export_import;
 pub mod security;
+pub mod search;
+pub mod context;
+pub mod mcp;
+pub mod claude;
 
 // Re-export commonly used types
 pub use types::{Observation, Pattern, InstinctDomain};
@@ -34,3 +38,8 @@ pub use domains::{Domain, DomainClusterer};
 pub use evolve::{EvolutionGenerator, EvolutionProposal};
 pub use export_import::{InstinctExporter, InstinctImporter};
 pub use security::{SecurityFilter, PII_PATTERN};
+pub use search::{QmdClient, QmdConfig, QmdSearchResult, HybridSearch, SearchResult, SearchSource};
+pub use context::{ContextLayer, ContextItem, ContextMetadata, ContextQuery, ContextResult, ContextStore, ContextSearch};
+pub use mcp::{MuseMcpServer, McpConfig, McpRequest, McpResponse, McpTool, ToolRegistry, ToolOutput};
+pub use claude::{MuseSkill, MuseStatus, EvolutionSuggestion, ClaudeSuggestionType};
+pub use claude::hooks::{on_session_start, on_query, on_session_end, SessionSummary};

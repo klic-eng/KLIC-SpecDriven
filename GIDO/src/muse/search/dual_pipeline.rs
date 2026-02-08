@@ -1,0 +1,269 @@
+//! Dual Pipeline for Korean Search
+//!
+//! 원문과 형태소 토큰을 이중 저장하는 파이프라인
+
+use crate::gido_paths;
+use crate::muse::search::korean_tokenizer::KoreanTokenizer;
+use std::path::{Path, PathBuf};
+use std::fs;
+use std::io;
+
+/// 듀얼 파이프라인 에러
+#[derive(Debug, Clone)]
+pub enum DualPipelineError {
+    DirectoryError(String),
+    WriteError(String),
+    ReadError(String),
+    TokenizerError(String),
+}
+
+impl std::fmt::Display for DualPipelineError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            DualPipelineError::DirectoryError(msg) => write!(f, "Directory error: {}", msg),
+            DualPipelineError::WriteError(msg) => write!(f, "Write error: {}", msg),
+            DualPipelineError::ReadError(msg) => write!(f, "Read error: {}", msg),
+            DualPipelineError::TokenizerError(msg) => write!(f, "Tokenizer error: {}", msg),
+        }
+    }
+}
+
+impl std::error::Error for DualPipelineError {}
+
+/// 듀얼 파이프라인
+///
+/// QMD 검색을 위한 이중 저장소:
+/// - original: 원문 (Vector 임베딩용)
+/// - tokenized: 형태소 토큰 (BM25용)
+pub struct DualPipeline {
+    tokenizer: KoreanTokenizer,
+    original_dir: PathBuf,
+    tokenized_dir: PathBuf,
+}
+
+impl DualPipeline {
+    /// 새 듀얼 파이프라인 생성
+    pub fn new() -> Result<Self, DualPipelineError> {
+        let muse_dir = gido_paths::muse_dir();
+        let documents_dir = muse_dir.join("documents");
+        let original_dir = documents_dir.join("original");
+        let tokenized_dir = documents_dir.join("tokenized");
+
+        // 디렉토리 생성
+        fs::create_dir_all(&original_dir)
+            .map_err(|e| DualPipelineError::DirectoryError(
+                format!("Failed to create original dir: {}", e)
+            ))?;
+        fs::create_dir_all(&tokenized_dir)
+            .map_err(|e| DualPipelineError::DirectoryError(
+                format!("Failed to create tokenized dir: {}", e)
+            ))?;
+
+        Ok(Self {
+            tokenizer: KoreanTokenizer::new()
+                .map_err(|e| DualPipelineError::TokenizerError(format!("{:?}", e)))?,
+            original_dir,
+            tokenized_dir,
+        })
+    }
+
+    /// 문서 추가 (이중 저장)
+    pub fn add_document(&self, name: &str, content: &str) -> Result<(), DualPipelineError> {
+        // 1. 원문 저장
+        let original_path = self.original_dir.join(name);
+        fs::write(&original_path, content)
+            .map_err(|e| DualPipelineError::WriteError(
+                format!("Failed to write original: {}", e)
+            ))?;
+
+        // 2. 형태소 토큰 저장
+        let tokenized = self.tokenizer.tokenize_for_fts(content);
+        let tokenized_path = self.tokenized_dir.join(name);
+        fs::write(&tokenized_path, tokenized)
+            .map_err(|e| DualPipelineError::WriteError(
+                format!("Failed to write tokenized: {}", e)
+            ))?;
+
+        Ok(())
+    }
+
+    /// 문서 삭제 (이중 삭제)
+    pub fn remove_document(&self, name: &str) -> Result<(), DualPipelineError> {
+        let original_path = self.original_dir.join(name);
+        let tokenized_path = self.tokenized_dir.join(name);
+
+        // 원문 삭제
+        if original_path.exists() {
+            fs::remove_file(&original_path)
+                .map_err(|e| DualPipelineError::DirectoryError(
+                    format!("Failed to remove original: {}", e)
+                ))?;
+        }
+
+        // 토큰 삭제
+        if tokenized_path.exists() {
+            fs::remove_file(&tokenized_path)
+                .map_err(|e| DualPipelineError::DirectoryError(
+                    format!("Failed to remove tokenized: {}", e)
+                ))?;
+        }
+
+        Ok(())
+    }
+
+    /// 원문 읽기
+    pub fn read_original(&self, name: &str) -> Result<String, DualPipelineError> {
+        let path = self.original_dir.join(name);
+        fs::read_to_string(&path)
+            .map_err(|e| DualPipelineError::ReadError(
+                format!("Failed to read original: {}", e)
+            ))
+    }
+
+    /// 형태소 토큰 읽기
+    pub fn read_tokenized(&self, name: &str) -> Result<String, DualPipelineError> {
+        let path = self.tokenized_dir.join(name);
+        fs::read_to_string(&path)
+            .map_err(|e| DualPipelineError::ReadError(
+                format!("Failed to read tokenized: {}", e)
+            ))
+    }
+
+    /// QMD 컬렉션 경로 반환
+    pub fn collection_paths(&self) -> (&Path, &Path) {
+        (&self.original_dir, &self.tokenized_dir)
+    }
+
+    /// 원문 디렉토리 경로 반환
+    pub fn original_dir(&self) -> &Path {
+        &self.original_dir
+    }
+
+    /// 토큰 디렉토리 경로 반환
+    pub fn tokenized_dir(&self) -> &Path {
+        &self.tokenized_dir
+    }
+
+    /// 모든 문서 목록
+    pub fn list_documents(&self) -> Result<Vec<String>, DualPipelineError> {
+        let mut docs = Vec::new();
+
+        let entries = fs::read_dir(&self.original_dir)
+            .map_err(|e| DualPipelineError::DirectoryError(
+                format!("Failed to read directory: {}", e)
+            ))?;
+
+        for entry in entries {
+            let entry = entry.map_err(|e| DualPipelineError::DirectoryError(
+                format!("Failed to read entry: {}", e)
+            ))?;
+
+            if let Some(name) = entry.file_name().to_str() {
+                docs.push(name.to_string());
+            }
+        }
+
+        docs.sort();
+        Ok(docs)
+    }
+
+    /// 문서 존재 확인
+    pub fn exists(&self, name: &str) -> bool {
+        self.original_dir.join(name).exists()
+    }
+
+    /// 디스크 사용량 확인
+    pub fn disk_usage(&self) -> Result<(u64, u64), DualPipelineError> {
+        fn dir_size(path: &Path) -> io::Result<u64> {
+            let mut size = 0u64;
+            if path.is_dir() {
+                for entry in fs::read_dir(path)? {
+                    let entry = entry?;
+                    let path = entry.path();
+                    if path.is_dir() {
+                        size += dir_size(&path)?;
+                    } else {
+                        size += entry.metadata()?.len();
+                    }
+                }
+            }
+            Ok(size)
+        }
+
+        let original_size = dir_size(&self.original_dir)
+            .map_err(|e| DualPipelineError::DirectoryError(format!("{}", e)))?;
+        let tokenized_size = dir_size(&self.tokenized_dir)
+            .map_err(|e| DualPipelineError::DirectoryError(format!("{}", e)))?;
+
+        Ok((original_size, tokenized_size))
+    }
+}
+
+impl Default for DualPipeline {
+    fn default() -> Self {
+        Self::new().unwrap_or_else(|_| {
+            // Fallback: 임시 디렉토리 사용
+            Self {
+                tokenizer: KoreanTokenizer::default(),
+                original_dir: PathBuf::from("/tmp/gido/original"),
+                tokenized_dir: PathBuf::from("/tmp/gido/tokenized"),
+            }
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::TempDir;
+
+    #[test]
+    fn test_dual_pipeline_creation() {
+        let temp = TempDir::new().unwrap();
+        let pipeline = DualPipeline::new().unwrap();
+
+        // 디렉토리 확인
+        assert!(pipeline.original_dir().exists());
+        assert!(pipeline.tokenized_dir().exists());
+    }
+
+    #[test]
+    fn test_add_document() {
+        let pipeline = DualPipeline::new().unwrap();
+
+        let content = "서울에서 회의를 했습니다";
+        let result = pipeline.add_document("test.md", content);
+
+        assert!(result.is_ok());
+        assert!(pipeline.exists("test.md"));
+
+        // 원문 확인
+        let original = pipeline.read_original("test.md").unwrap();
+        assert_eq!(original, content);
+
+        // 토큰 확인
+        let tokenized = pipeline.read_tokenized("test.md").unwrap();
+        assert!(tokenized.contains("서울"));
+        assert!(tokenized.contains("회의"));
+    }
+
+    #[test]
+    fn test_list_documents() {
+        let pipeline = DualPipeline::new().unwrap();
+
+        // 기존 문서 수 확인
+        let initial_count = pipeline.list_documents().unwrap().len();
+
+        pipeline.add_document("test_a.md", "content a").unwrap();
+        pipeline.add_document("test_b.md", "content b").unwrap();
+
+        let docs = pipeline.list_documents().unwrap();
+        assert!(docs.len() >= initial_count + 2);
+        assert!(docs.contains(&"test_a.md".to_string()));
+        assert!(docs.contains(&"test_b.md".to_string()));
+
+        // 정리
+        let _ = pipeline.remove_document("test_a.md");
+        let _ = pipeline.remove_document("test_b.md");
+    }
+}

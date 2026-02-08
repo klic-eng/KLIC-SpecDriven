@@ -1,0 +1,322 @@
+//! Claude Code 스킬 연동
+//!
+//! MUSE와 Claude Code를 통합하는 스킬 로직
+
+pub mod hooks;
+
+use crate::muse::instincts::{Instinct, InstinctStore};
+use anyhow::{Context, Result};
+use std::path::PathBuf;
+
+/// MUSE Claude Code 스킬
+pub struct MuseSkill {
+    base_path: PathBuf,
+    instincts: InstinctStore,
+}
+
+impl MuseSkill {
+    /// 새 스킬 인스턴스 생성
+    pub fn new(base_path: PathBuf) -> Result<Self> {
+        let instincts_path = base_path.join("instincts");
+        let instincts = InstinctStore::new(&instincts_path);
+
+        Ok(Self {
+            base_path,
+            instincts,
+        })
+    }
+
+    /// 스킬 실행 (Claude Code에서 호출)
+    pub fn execute(&self, command: &str, args: &[String]) -> Result<String> {
+        match command {
+            "patterns" => self.cmd_patterns(args),
+            "instincts" => self.cmd_instincts(args),
+            "memory" => self.cmd_memory(args),
+            "search" => self.cmd_search(args),
+            "evolve" => self.cmd_evolve(args),
+            "" | "status" | "dashboard" => self.cmd_dashboard(),
+            _ => Err(anyhow::anyhow!("Unknown command: {}", command)),
+        }
+    }
+
+    /// 대시보드 명령
+    fn cmd_dashboard(&self) -> Result<String> {
+        let status = self.get_status()?;
+
+        Ok(format!(
+            r#"
+=== GIDO MUSE Dashboard ===
+
+Total Observations: {}
+Detected Patterns: {}
+Learned Instincts: {}
+Pending Suggestions: {}
+Acceptance Rate: {:.1}%
+
+Active Domains:
+{}
+
+Last Analysis: {}
+"#,
+            status.total_observations,
+            status.total_patterns,
+            status.total_instincts,
+            status.total_suggestions,
+            status.acceptance_rate,
+            if status.active_domains.is_empty() {
+                "None".to_string()
+            } else {
+                status.active_domains.join(", ")
+            },
+            status.last_analysis
+        ))
+    }
+
+    /// 패턴 명령
+    fn cmd_patterns(&self, _args: &[String]) -> Result<String> {
+        // TODO: Implement pattern store integration
+        Ok("=== MUSE Patterns ===\n\nPattern store integration coming soon.\n".to_string())
+    }
+
+    /// 본능 명령
+    fn cmd_instincts(&self, args: &[String]) -> Result<String> {
+        let domain = args.first().map(|s| s.as_str());
+
+        let instincts = if let Some(d) = domain {
+            self.instincts.list_by_domain(d)
+                .map_err(|e| anyhow::anyhow!("Failed to list instincts: {}", e))?
+        } else {
+            self.instincts.list_all()
+                .map_err(|e| anyhow::anyhow!("Failed to list instincts: {}", e))?
+        };
+
+        if instincts.is_empty() {
+            return Ok("No instincts found".to_string());
+        }
+
+        let mut output = format!("=== MUSE Instincts: {} ===\n\n", domain.unwrap_or("all"));
+
+        for instinct in instincts.iter().take(10) {
+            output.push_str(&format!(
+                "[{}] confidence: {:.2}\nTrigger: {}\nAction: {}\nEvidence: {}\nDomain: {}\n\n",
+                instinct.id,
+                instinct.confidence,
+                instinct.trigger,
+                instinct.action,
+                instinct.evidence,
+                instinct.domain
+            ));
+        }
+
+        if instincts.len() > 10 {
+            output.push_str(&format!("... and {} more\n", instincts.len() - 10));
+        }
+
+        Ok(output)
+    }
+
+    /// 메모리 명령
+    fn cmd_memory(&self, _args: &[String]) -> Result<String> {
+        // Read MEMORY.md
+        let memory_path = self.base_path.join("memory.md");
+        if memory_path.exists() {
+            let content = std::fs::read_to_string(&memory_path)
+                .unwrap_or_else(|_| "Unable to read memory.md".to_string());
+            Ok(format!("=== MUSE Memory ===\n\n{}\n", content))
+        } else {
+            Ok("=== MUSE Memory ===\n\nNo memory file found.\n".to_string())
+        }
+    }
+
+    /// 검색 명령
+    fn cmd_search(&self, args: &[String]) -> Result<String> {
+        if args.is_empty() {
+            return Err(anyhow::anyhow!("Search query required"));
+        }
+
+        let query = &args[0];
+        let _mode = args.get(1).map(|s| s.as_str()).unwrap_or("keyword");
+
+        // TODO: Integrate with context search
+        Ok(format!(
+            "=== MUSE Search: {} ===\n\nSearch integration coming soon.\n",
+            query
+        ))
+    }
+
+    /// 진화 명령
+    fn cmd_evolve(&self, args: &[String]) -> Result<String> {
+        let domain = args
+            .iter()
+            .find(|a| a.starts_with("--domain="))
+            .and_then(|a| a.strip_prefix("--domain="))
+            .or_else(|| {
+                args.iter()
+                    .position(|a| a == "--domain")
+                    .and_then(|i| args.get(i + 1).map(|s| s.as_str()))
+            });
+
+        let domain = domain.context("--domain argument required")?;
+
+        let instincts = self.instincts.list_by_domain(domain)
+            .map_err(|e| anyhow::anyhow!("Failed to list instincts: {}", e))?;
+
+        if instincts.len() < 3 {
+            return Ok(format!(
+                "Domain '{}' has only {} instincts (need 3+ for evolution)",
+                domain,
+                instincts.len()
+            ));
+        }
+
+        // 진화 제안 생성
+        let suggestion = self.generate_evolution(domain, &instincts)?;
+
+        Ok(format!(
+            "=== Evolution Suggestion for {} ===\n\nType: {}\nTitle: {}\n\n{}\n\nConfidence: {:.0}%",
+            domain,
+            suggestion.suggestion_type,
+            suggestion.title,
+            suggestion.description,
+            suggestion.confidence * 100.0
+        ))
+    }
+
+    /// 컨텍스트 주입 (스킬 활성화 시 자동 호출)
+    pub fn inject_context(&self, _current_query: Option<&str>) -> String {
+        // Read SOUL.md
+        let soul_path = self.base_path.join("soul.md");
+        let soul = if soul_path.exists() {
+            std::fs::read_to_string(&soul_path).unwrap_or_default()
+        } else {
+            "# GIDO MUSE Soul\n\nTDD Guide persona active.".to_string()
+        };
+
+        // Read MEMORY.md
+        let memory_path = self.base_path.join("memory.md");
+        let memory = if memory_path.exists() {
+            std::fs::read_to_string(&memory_path).unwrap_or_default()
+        } else {
+            "# GIDO MUSE Memory\n\nProject patterns and learnings.".to_string()
+        };
+
+        format!(
+            r#"
+# GIDO MUSE Context
+
+## SOUL
+{}
+
+## MEMORY
+{}
+"#,
+            soul, memory
+        )
+    }
+
+    /// 상태 조회
+    fn get_status(&self) -> Result<MuseStatus> {
+        let instincts = self.instincts.list_all()
+            .map_err(|e| anyhow::anyhow!("Failed to list instincts: {}", e))
+            .unwrap_or_default();
+
+        // Active domains from instincts
+        let mut domains = std::collections::HashSet::new();
+        for instinct in &instincts {
+            domains.insert(instinct.domain.clone());
+        }
+
+        Ok(MuseStatus {
+            total_observations: 0, // TODO: count from observations.jsonl
+            total_patterns: 0,     // TODO: count from patterns.jsonl
+            total_instincts: instincts.len(),
+            total_suggestions: 0,  // TODO: count from suggestions.jsonl
+            acceptance_rate: 0.0,  // TODO: calculate from feedback
+            active_domains: domains.into_iter().collect(),
+            last_analysis: {
+                let heartbeat_path = self.base_path.join("heartbeat.md");
+                if heartbeat_path.exists() {
+                    let meta = std::fs::metadata(&heartbeat_path);
+                    meta.ok()
+                        .and_then(|m| m.modified().ok())
+                        .map(|t| format!("{:?}", t))
+                        .unwrap_or_else(|| "Unknown".to_string())
+                } else {
+                    "Never".to_string()
+                }
+            },
+        })
+    }
+
+    /// 진화 제안 생성
+    fn generate_evolution(&self, domain: &str, instincts: &[Instinct]) -> Result<EvolutionSuggestion> {
+        // 본능 클러스터링 기반 제안 생성
+        let suggestion_type = match domain {
+            "testing" => ClaudeSuggestionType::Skill,
+            "code-style" => ClaudeSuggestionType::Rule,
+            "git" => ClaudeSuggestionType::Hook,
+            _ => ClaudeSuggestionType::Skill,
+        };
+
+        let confidence = if instincts.is_empty() {
+            0.0
+        } else {
+            instincts.iter().map(|i| i.confidence).sum::<f64>() / instincts.len() as f64
+        };
+
+        Ok(EvolutionSuggestion {
+            suggestion_type,
+            title: format!("Evolve {} domain", domain),
+            description: format!(
+                "Based on {} instincts in {} domain, consider creating a {}",
+                instincts.len(),
+                domain,
+                match suggestion_type {
+                    ClaudeSuggestionType::Skill => "skill",
+                    ClaudeSuggestionType::Rule => "rule",
+                    ClaudeSuggestionType::Hook => "hook",
+                }
+            ),
+            confidence,
+        })
+    }
+}
+
+/// MUSE 상태 정보
+#[derive(Debug)]
+pub struct MuseStatus {
+    pub total_observations: usize,
+    pub total_patterns: usize,
+    pub total_instincts: usize,
+    pub total_suggestions: usize,
+    pub acceptance_rate: f64,
+    pub active_domains: Vec<String>,
+    pub last_analysis: String,
+}
+
+/// 제안 타입
+#[derive(Debug, Clone, Copy)]
+pub enum ClaudeSuggestionType {
+    Skill,
+    Rule,
+    Hook,
+}
+
+impl std::fmt::Display for ClaudeSuggestionType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Skill => write!(f, "skill"),
+            Self::Rule => write!(f, "rule"),
+            Self::Hook => write!(f, "hook"),
+        }
+    }
+}
+
+/// 진화 제안
+#[derive(Debug)]
+pub struct EvolutionSuggestion {
+    pub suggestion_type: ClaudeSuggestionType,
+    pub title: String,
+    pub description: String,
+    pub confidence: f64,
+}

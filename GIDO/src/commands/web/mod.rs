@@ -311,6 +311,8 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         .route("/api/hada/reviews", axum::routing::get(list_reviews_handler).post(create_review_handler))
         .route("/api/hada/reviews/{id}", axum::routing::get(get_review_handler).delete(delete_review_handler))
         .route("/api/hada/agent", axum::routing::post(execute_agent_handler))
+        // TODO: MUSE API routes - handlers implemented in src/commands/web/handlers/muse.rs
+        // Need to be added after fixing axum router type resolution issues
         // 정적 파일 (SPA)
         .fallback(static_handler)
         .layer(axum::extract::Extension(api_cache))

@@ -23,6 +23,12 @@ import { AutoFix } from './pages/AutoFix';
 import { GidoAssistant } from './pages/GidoAssistant';
 import { MappingPage } from './pages/MappingPage';
 import { HadaReview } from './pages/HadaReview';
+// MUSE pages
+import { MuseDashboard } from './pages/MuseDashboard';
+import { MusePatterns } from './pages/MusePatterns';
+import { MuseInstincts } from './pages/MuseInstincts';
+import { MuseSearch } from './pages/MuseSearch';
+import { MuseMemory } from './pages/MuseMemory';
 
 // 인증된 라우트를 위한 래퍼 컴포넌트
 function ProtectedLayout() {
@@ -63,6 +69,12 @@ function AppRoutes() {
         <Route path="/assistant" element={<GidoAssistant />} />
         <Route path="/mapping" element={<MappingPage />} />
         <Route path="/hada" element={<HadaReview />} />
+        {/* MUSE Routes */}
+        <Route path="/muse" element={<MuseDashboard />} />
+        <Route path="/muse/patterns" element={<MusePatterns />} />
+        <Route path="/muse/instincts" element={<MuseInstincts />} />
+        <Route path="/muse/search" element={<MuseSearch />} />
+        <Route path="/muse/memory" element={<MuseMemory />} />
       </Route>
     </Routes>
   );

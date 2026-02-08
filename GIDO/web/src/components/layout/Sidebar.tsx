@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, FileText, Scale, RefreshCw, GitBranch, Search, ShieldCheck, Sparkles, Network, GitMerge, LogOut, User, Wrench, MessageCircle, Link, Brain } from 'lucide-react';
+import { LayoutDashboard, FileText, Scale, RefreshCw, GitBranch, Search, ShieldCheck, Sparkles, Network, GitMerge, LogOut, User, Wrench, MessageCircle, Link, Brain, Lightbulb } from 'lucide-react';
 import clsx from 'clsx';
 import { useAuth } from '../../contexts/AuthContext';
 import { parseJwt } from '../../utils/jwt';
@@ -20,6 +20,7 @@ const navItems = [
   { to: '/compliance', icon: ShieldCheck, label: 'AI 준법성' },
   { to: '/sync', icon: RefreshCw, label: '동기화 현황' },
   { to: '/diagram-compare', icon: GitMerge, label: '다이어그램 비교' },
+  { to: '/muse', icon: Lightbulb, label: 'MUSE' },
 ];
 
 export function Sidebar() {

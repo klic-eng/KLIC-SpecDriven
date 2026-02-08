@@ -547,6 +547,37 @@ GIDO 웹 대시보드를 시작합니다. React SPA와 REST API를 제공합니�
         #[command(subcommand)]
         action: crate::commands::web::WebAction,
     },
+
+    /// Claude Code 스킬 명령어
+    #[command(long_about = r#"
+Claude Code와 통합되는 MUSE 스킬 명령어입니다.
+
+서브커맨드:
+  muse <cmd> [args]    MUSE 스킬 명령 실행
+  inject-context      컨텍스트 주입
+
+MUSE 명령어:
+  (empty)              대시보드 표시
+  patterns [kw]        패턴 검색
+  instincts [dom]      본능 목록
+  memory [query]       메모리 검색
+  search <q> [mode]    하이브리드 검색
+  evolve --domain <d>  진화 제안
+
+옵션:
+  --query <q>          검색어 (inject-context)
+
+예시:
+  gido claude muse ""                    대시보드
+  gido claude muse patterns TDD          패턴 검색
+  gido claude muse instincts testing     본능 목록
+  gido claude muse search "borrow"       검색
+  gido claude inject-context --query TDD 컨텍스트 주입
+"#)]
+    Claude {
+        #[command(subcommand)]
+        action: crate::commands::claude::ClaudeCommand,
+    },
 }
 
 /// Print GIDO logo and version

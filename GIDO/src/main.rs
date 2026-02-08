@@ -29,6 +29,11 @@ fn map_string_error(e: String) -> Box<dyn std::error::Error> {
     Box::new(std::io::Error::new(std::io::ErrorKind::Other, e))
 }
 
+/// Helper to convert anyhow error to Box<dyn Error>
+fn map_anyhow_error(e: anyhow::Error) -> Box<dyn std::error::Error> {
+    Box::new(std::io::Error::new(std::io::ErrorKind::Other, e.to_string()))
+}
+
 fn main() {
     // .env 파일 로드 (가장 먼저 실행)
     dotenvy::dotenv().ok();
@@ -88,6 +93,10 @@ fn run_match(command: cli::Commands) {
         // Web Dashboard
         cli::Commands::Web { action } => commands::web::handle_web(action)
             .map_err(map_string_error),
+
+        // Claude Code Skills
+        cli::Commands::Claude { action } => action.execute()
+            .map_err(map_anyhow_error),
     };
 
     // Handle errors

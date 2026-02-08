@@ -66,6 +66,9 @@ pub mod hada;
 // MUSE: 자기강화 학습 시스템
 pub mod muse;
 
+// Claude: Claude Code 스킬 연동
+pub mod claude;
+
 // Phase 2: New Hierarchical Command Handlers
 pub mod code;
 pub mod check;
