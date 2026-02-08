@@ -1,8 +1,12 @@
 # GIDO MUSE 마스터 계획서
 
-> **Memory-Understanding-Skill-Evolution: 통합 훅 시스템 + 자기강화 학습**  
-> 버전: 1.0.0 | 작성일: 2026-02-07  
-> 참조: [humanplane/homunculus](https://github.com/humanplane/homunculus), [agno-agi/dash](https://github.com/agno-agi/dash)
+> **Memory-Understanding-Skill-Evolution: 통합 훅 시스템 + 자기강화 학습**
+> 버전: 2.0.0 | 작성일: 2026-02-08 | 업데이트: 2026-02-08
+>
+> **참조 프로젝트:**
+> - [humanplane/homunculus](https://github.com/humanplane/homunculus) - Instinct-based learning, Hook-based observation
+> - [agno-agi/dash](https://github.com/agno-agi/dash) - 6-layer context model, Knowledge vs Learnings
+> - [tobi/qmd](https://github.com/tobi/qmd) - Hybrid search (BM25 + Vector), RRF fusion, MCP server
 
 ---
 
@@ -14,14 +18,21 @@
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                    GIDO MUSE Architecture                        │
+│                    GIDO MUSE Architecture v2.0                   │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                   │
-│   Layer 3: MUSE Learning & Evolution                             │
+│   Layer 4: MUSE Evolution                                        │
+│   ┌─────────────────────────────────────────────────────────┐   │
+│   │ Instincts → Domain Clustering → Capabilities            │   │
+│   │ Export/Import (team sharing)                            │   │
+│   └─────────────────────────────────────────────────────────┘   │
+│                              ▲                                    │
+│   Layer 3: MUSE Learning & Search                              │
 │   ┌─────────────────────────────────────────────────────────┐   │
 │   │ Observer → Analyzer → Generator → Advisor → Feedback    │   │
 │   │                                                          │   │
-│   │ + Rules (간단한 규칙)  + Errors (에러 학습)              │   │
+│   │ + QMD Hybrid Search (BM25 + Vector + RRF)               │   │
+│   │ + Rules Engine + Error Learning                         │   │
 │   └─────────────────────────────────────────────────────────┘   │
 │                              ▲                                    │
 │   Layer 2: Hook Infrastructure                                   │
@@ -37,16 +48,20 @@
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-### 1.2 핵심 기능 (6대 목표)
+### 1.2 핵심 기능 (10대 목표)
 
-| # | 기능 | 설명 |
-|---|------|------|
-| 1 | **프롬프트 자산화** | 모든 세션 데이터 JSONL 자동 기록 |
-| 2 | **반복 패턴 감지** | Jaccard 유사도 + GSP 시퀀스 마이닝 |
-| 3 | **맞춤 스킬 제안** | 반복 패턴 → SKILL.md 자동 생성 |
-| 4 | **CLAUDE.md 규칙 제안** | 빈번 패턴 → 시스템 규칙 승격 |
-| 5 | **에러 예방 훅 제안** | 에러 학습 → PreToolUse 훅 생성 |
-| 6 | **자기강화 피드백 루프** | Accept/Reject 추적으로 품질 개선 |
+| # | 기능 | 출처 | 설명 |
+|---|------|------|------|
+| 1 | **프롬프트 자산화** | MUSE | 모든 세션 데이터 JSONL 자동 기록 |
+| 2 | **반복 패턴 감지** | MUSE | Jaccard 유사도 + GSP 시퀀스 마이닝 |
+| 3 | **맞춤 스킬 제안** | MUSE | 반복 패턴 → SKILL.md 자동 생성 |
+| 4 | **CLAUDE.md 규칙 제안** | MUSE | 빈번 패턴 → 시스템 규칙 승격 |
+| 5 | **에러 예방 훅 제안** | MUSE | 에러 학습 → PreToolUse 훅 생성 |
+| 6 | **자기강화 피드백 루프** | MUSE | Accept/Reject 추적으로 품질 개선 |
+| 7 | **6계층 컨텍스트 모델** | Dash | File Structure, Code Patterns, Rules, Tests, Errors, Runtime |
+| 8 | **Instinct Domain Clustering** | Homunculus | 도메인별 본능 클러스터링 → 진화 제안 |
+| 9 | **Export/Import Instincts** | Homunculus | 팀 간 본능 공유 |
+| 10 | **하이브리드 검색 (QMD)** | QMD | BM25 + Vector + RRF Fusion + Re-ranking |
 
 ---
 
@@ -92,11 +107,23 @@ gido muse errors show <id>
 gido muse errors add "<pattern>"
 gido muse errors generate-hook <id>
 
+# === 본능 (Instincts) - Homunculus 영감 ===
+gido muse instincts list              # 모든 본능 목록
+gido muse instincts show <id>         # 본능 상세
+gido muse instincts export            # 내보내기
+gido muse instincts import <path>     # 가져오기
+gido muse evolve --domain <domain>    # 도메인 진화
+
 # === 메모리 (세션 간 기억) ===
 gido muse memory status      # 메모리 현황
 gido muse memory recall      # 현재 컨텍스트 관련 기억 조회
 gido muse memory sessions    # 세션 요약 목록
-gido muse memory search <keyword>  # 기억 검색
+gido muse memory search <query>   # 기억 검색 (QMD 하이브리드)
+
+# === 검색 (QMD 하이브리드) ===
+gido muse search <query>           # BM25 키워드 검색
+gido muse vsearch <query>          # Vector 시맨틱 검색
+gido muse query <query>            # 하이브리드 + Re-ranking (최고 품질)
 
 # === 내부용 (훅에서 호출) ===
 gido muse observe prompt
@@ -105,6 +132,17 @@ gido muse observe error
 gido muse analyze
 gido muse memory load        # 세션 시작 시 메모리 로딩
 gido muse memory save        # 세션 종료 시 요약 저장
+
+# === MCP Server (QMD 영감) ===
+gido muse mcp start               # MCP 서버 시작
+gido muse mcp status              # MCP 서버 상태
+
+# === Markdown 저장소 (LocalGPT 영감) ===
+gido muse markdown soul           # SOUL.md 내용 보기
+gido muse markdown memory         # MEMORY.md 내용 보기
+gido muse markdown heartbeat      # HEARTBEAT.md 내용 보기
+gido muse markdown edit memory    # MEMORY.md 편집기 열기
+gido muse markdown sync           # JSONL → Markdown 동기화
 ```
 
 ### 2.3 Hooks 명령어 (인프라)
@@ -137,9 +175,33 @@ GIDO/
 │   │   ├── mod.rs
 │   │   ├── observer.rs           # 관찰 데이터 수집
 │   │   ├── storage.rs            # JSONL 저장/조회
-│   │   ├── memory.rs             # 🆕 메모리 시스템
+│   │   ├── memory.rs             # 메모리 시스템
+│   │   ├── markdown.rs           # Markdown 저장소 (LocalGPT 영감)
+│   │   ├── sync.rs               # JSONL ↔ Markdown 동기화
+│   │   ├── claude.rs             # 🆕 Claude Code 스킬 통합
+│   │   ├── context/
+│   │   │   ├── mod.rs
+│   │   │   └── injector.rs      # 컨텍스트 자동 주입
 │   │   ├── rules.rs              # 간단한 규칙 관리
 │   │   ├── errors.rs             # 에러 학습
+│   │   ├── instincts.rs          # 본능 관리 (Homunculus)
+│   │   ├── domains.rs            # 도메인 클러스터링
+│   │   ├── evolve.rs             # 진화 생성기
+│   │   ├── export_import.rs      # Export/Import
+│   │   ├── search/               # QMD 영감 하이브리드 검색
+│   │   │   ├── mod.rs
+│   │   │   ├── hybrid.rs         # BM25 + Vector
+│   │   │   ├── rrf.rs            # Reciprocal Rank Fusion
+│   │   │   ├── expansion.rs      # Query Expansion
+│   │   │   └── rerank.rs         # LLM Re-ranking
+│   │   ├── mcp/                  # MCP Server
+│   │   │   ├── mod.rs
+│   │   │   ├── server.rs         # MCP 서버
+│   │   │   └── tools.rs          # MCP tools
+│   │   ├── context/              # Dash 영감 6계층 컨텍스트
+│   │   │   ├── mod.rs
+│   │   │   ├── layers.rs         # 6계층 정의
+│   │   │   └── retrieval.rs      # 하이브리드 검색
 │   │   ├── analyzers/
 │   │   │   ├── mod.rs
 │   │   │   ├── jaccard.rs        # 프롬프트 클러스터링
@@ -163,28 +225,49 @@ GIDO/
 │   │   ├── hooks.toml            # 훅 설정
 │   │   └── scripts/              # 사용자 훅 스크립트
 │   │
-│   └── muse/                     # MUSE 데이터 (JSON only)
-│       ├── observations.jsonl    # 관찰 로그 (append-only)
+│   └── muse/                     # MUSE 데이터
+│       ├── soul.md               # 어시스턴트 정체성 (LocalGPT 영감)
+│       ├── memory.md             # 영구 기억 (사람 편집 가능)
+│       ├── heartbeat.md          # 활동 로그
+│       ├── observations.jsonl    # 관찰 로그 (append-only, 기계용)
 │       ├── observations.archive/ # 오래된 로그 아카이브
-│       ├── patterns.jsonl        # 감지된 패턴
+│       ├── patterns.jsonl        # 감지된 패턴 (기계용)
 │       ├── rules.jsonl           # 간단한 규칙
 │       ├── errors.jsonl          # 에러 패턴
 │       ├── suggestions.jsonl     # 제안
 │       ├── feedback.jsonl        # 피드백 (append-only)
-│       ├── sessions/             # 🆕 세션 메모리
+│       ├── sessions/             # 세션 메모리
 │       │   ├── daily/            # 일별 세션 요약
 │       │   └── summary.jsonl     # 전체 세션 요약
-│       ├── memory-index.json     # 🆕 빠른 메모리 검색 인덱스
-│       └── instincts/            # 학습된 본능
-│           ├── personal/
-│           └── inherited/
+│       ├── memory-index.json     # 빠른 메모리 검색 인덱스
+│       ├── instincts/            # 학습된 본능
+│       │   ├── personal/         # 내가 학습한 것
+│       │   └── inherited/        # 팀원 것 (읽기 전용)
+│       ├── exports/              # 내보낸 본능
+│       │   └── instincts-*.tar.gz
+│       ├── knowledge/            # 검증된 지식 (Dash 영감)
+│       │   ├── validated/        # 승인된 패턴
+│       │   └── learnings/        # 발견된 패턴
+│       └── search/               # QMD 영감 검색 인덱스
+│           ├── index.sqlite      # FTS5 + Vector
+│           ├── vectors/          # 임베딩 캐시
+│           └── llm_cache.json    # LLM 캐시
+│
+└── .claude/                      # 🆕 Claude Code 통합
+    ├── SKILLS/
+    │   └── gido-muse/           # GIDO MUSE 스킬
+    │       └── SKILL.md        # 스킬 정의
+    └── settings.json            # MCP 서버 설정
 │
 └── web/src/pages/
     ├── Hooks.tsx                 # 훅 관리 UI
     ├── MuseDashboard.tsx         # MUSE 현황
     ├── MusePatterns.tsx          # 패턴 목록
     ├── MuseRules.tsx             # 규칙 관리
-    └── MuseSuggestions.tsx       # 제안 관리
+    ├── MuseInstincts.tsx         # 🆕 본능 관리
+    ├── MuseEvolve.tsx            # 🆕 진화 UI
+    ├── MuseSearch.tsx            # 🆕 검색 UI
+    └── MuseMemory.tsx            # 🆕 메모리 UI
 ```
 
 ---
@@ -214,7 +297,7 @@ Claude Code Session
                                                              │
                                                              ▼
 ┌───────────────────────────────────────────────────────────────┐
-│ Layer 3: MUSE Learning (gido muse)                             │
+│ Layer 3: MUSE Learning & Search (gido muse)                   │
 │                                                                 │
 │   ┌──────────┐    ┌──────────┐    ┌──────────┐    ┌────────┐  │
 │   │ Observer │───▶│ Analyzer │───▶│Generator │───▶│Advisor │  │
@@ -230,6 +313,18 @@ Claude Code Session
 │   │    즉시 적용 규칙         에러 패턴 → 예방 훅           │   │
 │   └────────────────────────────────────────────────────────┘   │
 │                                                                 │
+│   ┌────────────────────────────────────────────────────────┐   │
+│   │  + Instincts (Homunculus)  + Domains                   │   │
+│   │    instincts/personal/    domain clustering           │   │
+│   │    자동 생성/승격         → evolve capabilities       │   │
+│   └────────────────────────────────────────────────────────┘   │
+│                                                                 │
+│   ┌────────────────────────────────────────────────────────┐   │
+│   │  + QMD Hybrid Search (Dash + QMD)                      │   │
+│   │    BM25 + Vector + RRF + Re-ranking                    │   │
+│   │    6-layer context retrieval                          │   │
+│   └────────────────────────────────────────────────────────┘   │
+│                                                                 │
 │   Feedback Loop: Accept/Reject → Confidence Update             │
 └───────────────────────────────────────────────────────────────┘
         │
@@ -241,6 +336,8 @@ Claude Code Session
 │   • CLAUDE.md 규칙 추가            (규칙)                      │
 │   • .gido/hooks/scripts/           (에러 예방 훅)              │
 │   • .claude/agents/muse/           (에이전트)                  │
+│   • .gido/muse/instincts/          (본능)                      │
+│   • MCP Server                     (검색 API)                  │
 └───────────────────────────────────────────────────────────────┘
 ```
 
@@ -331,12 +428,12 @@ SessionStart
 │ Memory Loader (gido muse memory load)                   │
 │                                                          │
 │ 1. 현재 프로젝트/파일 컨텍스트 확인                     │
-│ 2. memory-index.json에서 관련 키워드 검색              │
+│ 2. QMD 하이브리드 검색으로 관련 기억 검색               │
 │ 3. 관련 instincts 로딩                                  │
 │ 4. 최근 세션 요약 로딩                                  │
 │ 5. 관련 rules 활성화                                    │
 │                                                          │
-│ → 컨텍스트에 "기억" 주입                               │
+│ → 컨텍스트에 "기억" 주입 (최소 토큰)                   │
 └─────────────────────────────────────────────────────────┘
      │
      ▼
@@ -351,122 +448,839 @@ SessionStart
 │    - 해결한 문제                                         │
 │    - 배운 것                                             │
 │ 2. sessions/daily/{date}.jsonl에 저장                   │
-│ 3. memory-index.json 갱신 (키워드 추출)                 │
+│ 3. QMD 인덱스 업데이트 (임베딩)                         │
+│ 4. memory-index.json 갱신 (키워드 추출)                 │
 │                                                          │
 └─────────────────────────────────────────────────────────┘
 ```
 
-#### 세션 요약 형식 (sessions/daily/*.jsonl)
+### 5.5 6-Layer Context Model (Dash 영감)
 
-```json
-{
-  "session_id": "ses_20260207_1430",
-  "date": "2026-02-07",
-  "duration_min": 45,
-  "project": "GIDO",
-  "files_touched": ["src/muse/memory.rs", "src/commands/muse.rs"],
-  "summary": "MUSE 메모리 시스템 구현. 세션 요약 저장/로딩 기능 추가.",
-  "learned": ["세션 간 컨텍스트 유지 패턴"],
-  "errors_resolved": ["borrow checker 이슈"],
-  "keywords": ["memory", "session", "muse", "context"]
+Dash의 6계층 컨텍스트 모델을 코드 작성에 맞게 적용:
+
+| Layer | 목적 | 소스 | MUSE 대응 |
+|-------|------|------|-----------|
+| **1. File Structure** | 프로젝트 구조, 모듈 관계 | `gido_paths` + Tree-sitter | observations → patterns |
+| **2. Code Patterns** | 자주 사용되는 코드 패턴 | Git history + AST 분석 | Jaccard 클러스터링 |
+| **3. Project Rules** | CLAUDE.md 규칙, 코딩 표준 | `.gido/config/` | rules.jsonl |
+| **4. Test Patterns** | 테스트 스타일, 모킹 패턴 | `tests/` 디렉토리 | patterns.jsonl |
+| **5. Error Learnings** | 반복 에러와 해결책 | errors.jsonl | errors.jsonl |
+| **6. Runtime Context** | 현재 세션 활동 | observations.jsonl | observations.jsonl |
+
+**하이브리드 검색 전략:**
+```rust
+// src/muse/context/retrieval.rs
+pub struct ContextRetrieval {
+    keyword_index: InvertedIndex,
+    vector_index: Option<VectorIndex>,  // v2.0
+    layer_filters: LayerFilters,
+}
+
+impl ContextRetrieval {
+    pub fn retrieve(&self, query: &str, layers: &[Layer]) -> Vec<Context> {
+        // 1. 키워드 매칭 (빠름)
+        let keyword_results = self.keyword_index.search(query);
+
+        // 2. 계층별 필터링
+        let filtered = keyword_results.into_iter()
+            .filter(|c| layers.contains(&c.layer))
+            .collect();
+
+        // 3. 랭킹 (confidence + recency)
+        self.rank(filtered)
+    }
 }
 ```
 
-#### 메모리 인덱스 (memory-index.json)
+### 5.6 Knowledge vs Learnings 분리 (Dash 영감)
+
+Dash는 검증된 지식(Knowledge)과 발견된 패턴(Learnings)을 분리합니다:
 
 ```json
+// knowledge/validated_patterns.jsonl (검증됨)
+{"type": "knowledge", "pattern": "Rust Result 타입 사용", "validated": true, "source": "manual"}
+
+// knowledge/learnings/discovered_patterns.jsonl (발견됨)
+{"type": "learning", "pattern": "String vs &str", "error_count": 5, "auto_discovered": true}
+```
+
+**MUSE 적용:**
+
+| 구분 | Knowledge | Learnings |
+|------|-----------|-----------|
+| 출처 | 수동 등록 + 승인된 패턴 | 자동 발견 + 에러 학습 |
+| 신뢰도 | 1.0 (확실) | 0.3~0.7 (학습 중) |
+| 저장소 | `instincts/personal/` | `patterns.jsonl` + `errors.jsonl` |
+| 승격 조건 | - | 수락 3회 이상 → Knowledge로 이동 |
+
+**업그레이드 로직:**
+```
+Learnings (confidence 0.7+ + accept 3회)
+     ↓
+Knowledge로 승격
+     ↓
+instincts/personal/ 로 이동 (영구)
+```
+
+### 5.7 Instinct Domain Clustering (Homunculus 영감)
+
+Homunculus는 본능을 도메인별로 클러스터링하여 진화를 제안합니다:
+
+```markdown
+## MUSE Instinct Domains
+
+| Domain | MUSE 패턴 예시 | 진화 결과 |
+|--------|----------------|-----------|
+| `code-style` | 함수형 패턴 선호, 명명 규칙 | CLAUDE.md 규칙 |
+| `testing` | TDD 순서, coverage 목표 | tdd 스킬 |
+| `git` | 커밋 메시지 형식 | PreToolUse 훅 |
+| `debugging` | 에러→수정 시퀀스 | debug 스킬 |
+| `file-org` | 파일 위치 패턴 | 프로젝트 템플릿 |
+| `tooling` | 도구 호출 순서 | agent workflow |
+| `gido-rules` | 헌법 준수 패턴 | compliance 스킬 |
+
+**클러스터링 조건:**
+- 도메인 내 instinct ≥ 5개
+- 평균 confidence ≥ 0.6
+- 최근 7일 내 활동
+
+**진화 명령:**
+```bash
+gido muse evolve --domain testing
+# → tdd 스킬 생성 제안
+```
+```
+
+**instincts/personal/*.json 형식:**
+```json
 {
-  "keywords": {
-    "memory": ["ses_20260207_1430", "instinct_session_context"],
-    "TDD": ["ses_20260205_0900", "instinct_tdd_workflow", "pattern_p012"],
-    "rust": ["ses_20260206_1100", "error_e003"]
-  },
-  "files": {
-    "src/muse/": ["ses_20260207_1430"],
-    "src/hooks/": ["ses_20260206_1500", "pattern_p008"]
-  },
-  "last_updated": "2026-02-07T15:00:00Z"
+  "id": "inst_001",
+  "trigger": "when writing new functions",
+  "confidence": 0.7,
+  "domain": "code-style",
+  "action": "Prefer functional patterns over classes",
+  "evidence": "Observed 5 instances of functional pattern preference",
+  "created_at": "2026-02-08T10:00:00Z",
+  "source": "auto_discovered"
 }
 ```
 
-#### 메모리 검색 예시
+### 5.8 Export/Import Instincts (Homunculus 영감)
 
 ```bash
-# 현재 컨텍스트 기반 자동 회상
-gido muse memory recall
-# → "이전에 src/muse/ 작업 시 배운 것: ..."
-# → "관련 instinct: session_context, error_handling"
+# 팀원에게 본능 공유
+gido muse instincts export --include testing,tdd
+# → .gido/muse/exports/instincts-20260208.tar.gz
 
-# 키워드 검색
-gido muse memory search "TDD"
-# → 관련 세션, 패턴, 본능 목록
+# 팀원의 본능 수입
+gido muse instincts import path/to/instincts.tar.gz
+# → instincts/inherited/ 에 저장 (personal과 분리)
+
+# 충돌 처리
+gido muse instincts import --merge-strategy keep-ours | keep-theirs | merge
 ```
 
-#### 컨텍스트 절감 전략 (Token Optimization)
+**파일 구조:**
+```
+.gido/muse/instincts/
+├── personal/          # 내가 학습한 것
+│   ├── tdd_workflow.json
+│   └── rust_patterns.json
+└── inherited/         # 팀원 것 (읽기 전용)
+    ├── senior_review_rules.json
+    └── team_style_guide.json
+```
 
-메모리 로딩 시 토큰을 최소화하기 위한 4단계 필터링:
+**GIDO 팀 템플릿:**
+```bash
+gido muse instincts install-template --from github.com/yourteam/gido-instincts
+```
+
+### 5.9 Background Observer (Homunculus 영감 v2.0)
+
+**v1.0 (현재 계획):** 세션 종료 시 분석
+```bash
+# 수동 실행
+gido muse analyze
+```
+
+**v2.0 (제안):** 백그라운드 자동 분석
+```rust
+// src/muse/observer/background.rs
+use tokio::spawn;
+
+pub async fn start_background_observer() {
+    spawn(async {
+        loop {
+            // 1. 관찰 로그 확인
+            let new_observations = check_new_observations().await;
+
+            if !new_observations.is_empty() {
+                // 2. 경량 분석 (Rust 알고리즘만)
+                let patterns = analyze_patterns(&new_observations).await;
+
+                // 3. instinct 자동 생성 (low confidence)
+                for pattern in patterns {
+                    if pattern.confidence >= 0.3 {
+                        create_instinct(pattern).await;
+                    }
+                }
+            }
+
+            tokio::time::sleep(Duration::from_secs(60)).await;
+        }
+    });
+}
+```
+
+### 5.10 QMD Hybrid Search Integration (QMD 영감)
+
+> **QMD의 핵심 목적: 토큰 절감 92%**
+>
+> Claude Code는 `glob → grep → Read`로 필요한 코드의 10배를 읽습니다.
+> QMD 기반 검색은 스니펫만 먼저 보고 필요한 파일만 선택적으로 읽어서
+> 평균 92% 토큰을 절약합니다.
+
+QMD의 하이브리드 검색 파이프라인을 MUSE 메모리 검색에 통합:
 
 ```
-Memory Load 시 (SessionStart)
+Query → LLM Expansion → [Original, Variant1, Variant2]
+                          ↓         ↓          ↓
+                       BM25     Vector     BM25    Vector
+                          ↓         ↓          ↓         ↓
+                          └─────┬─────┴──────┬─────┘
+                                ↓
+                          RRF Fusion
+                    (Original ×2, Top-rank bonus)
+                                ↓
+                          Top 30 → LLM Re-rank
+                                ↓
+                  Position-Aware Blend (75%/25% → 40%/60%)
+                                ↓
+                          Final Results
+```
+
+**Rust 구현 개요:**
+```rust
+// src/muse/search/hybrid.rs
+use sqlite::Connection;
+use candle_core::{Tensor, Device};
+
+pub struct HybridSearch {
+    fts_index: FtsIndex,      // BM25 (FTS5)
+    vector_index: VectorIndex, // Cosine similarity
+    reranker: Option<Reranker>,
+}
+
+impl HybridSearch {
+    pub fn query(&self, query: &str) -> Vec<SearchResult> {
+        // 1. Query expansion (optional)
+        let expanded = self.expand_query(query);
+
+        // 2. Parallel retrieval
+        let fts_results = self.fts_index.search(&expanded);
+        let vec_results = self.vector_index.search(&expanded);
+
+        // 3. RRF fusion
+        let fused = rrf_fusion(fts_results, vec_results);
+
+        // 4. Re-rank top 30
+        let reranked = self.rerank(fused, query);
+
+        // 5. Position-aware blend
+        self.blend(reranked, fused)
+    }
+
+    fn rrf_fusion(&self, fts: Vec<Result>, vec: Vec<Result>) -> Vec<Result> {
+        const K: f64 = 60.0;
+        let mut scores: HashMap<DocId, f64> = HashMap::new();
+
+        for (rank, result) in fts.iter().enumerate() {
+            *scores.entry(result.id).or_insert(0.0) += 2.0 / (K + rank as f64 + 1.0); // Original ×2
+        }
+
+        // Top-rank bonus
+        if let Some(first) = fts.first() {
+            *scores.get_mut(&first.id).unwrap() += 0.05;
+        }
+
+        scores.into_iter().map(|(id, score)| Result { id, score }).collect()
+    }
+}
+```
+
+**검색 모드별 가이드:**
+
+| 모드 | 사용 시점 | 토큰 사용 | 응답 속도 | 사용 비율 |
+|------|-----------|----------|----------|----------|
+| `search` (BM25) | 정확한 키워드를 알 때 | 최소 | 가장 빠름 | **80%** |
+| `vsearch` (Vector) | 개념으로 검색할 때 | 중간 | 빠름 | 15% |
+| `query` (Hybrid) | 복잡한 질문, 최고 품질 필요 | 많음 | 느림 | 5% |
+
+**토큰 절감 예시:**
+
+```bash
+# ❌ 나쁜 예: 바로 파일 전체 읽기
+gido/src/auth/*.rs → Read → 2,700 토큰
+
+# ✅ 좋은 예: 먼저 검색
+gido muse search "authentication logic" → 100토큰
+# → auth/login.rs, auth/token.rs 식별
+# → Read 2개 파일만 → 250토큰 (91% 절감)
+```
+
+**점수 정규화:**
+
+| Backend | Raw Score | Conversion | Range |
+|---------|-----------|------------|-------|
+| FTS (BM25) | SQLite FTS5 BM25 | `Math.abs(score)` | 0 to ~25+ |
+| Vector | Cosine distance | `1 / (1 + distance)` | 0.0 to 1.0 |
+| Reranker | LLM 0-10 rating | `score / 10` | 0.0 to 1.0 |
+
+### 5.11 MCP Server for MUSE (QMD 영감)
+
+Claude Code/Desktop와 통합하기 위한 MCP 서버:
+
+**노출 도구:**
+- `muse_search` - 빠른 BM25 키워드 검색
+- `muse_vsearch` - 시맨틱 벡터 검색
+- `muse_query` - 하이브리드 검색 + Re-ranking (최고 품질)
+- `muse_get` - 문서/패턴/본능 조회
+- `muse_instincts_list` - 모든 본능 목록
+- `muse_memory_recall` - 현재 컨텍스트 기억 조회
+
+**Claude Desktop 설정:**
+```json
+{
+  "mcpServers": {
+    "gido-muse": {
+      "command": "gido",
+      "args": ["muse", "mcp"]
+    }
+  }
+}
+```
+
+**Rust 구현 개요:**
+```rust
+// src/muse/mcp/server.rs
+use jsonrpc_sdk::*;
+
+pub struct MuseMcpServer {
+    search_engine: HybridSearch,
+    memory: MemorySystem,
+}
+
+impl MuseMcpServer {
+    pub async fn handle_call(&self, method: &str, params: Value) -> Result<Value> {
+        match method {
+            "muse_search" => self.cmd_search(params).await,
+            "muse_vsearch" => self.cmd_vsearch(params).await,
+            "muse_query" => self.cmd_query(params).await,
+            "muse_get" => self.cmd_get(params).await,
+            "muse_instincts_list" => self.cmd_instincts_list().await,
+            "muse_memory_recall" => self.cmd_memory_recall(params).await,
+            _ => Err(Error::MethodNotFound),
+        }
+    }
+}
+```
+
+### 5.12 Markdown 영구 저장소 (LocalGPT 영감)
+
+> **LocalGPT의 핵심 혁신:** 사람이 읽을 수 있는 Markdown 파일을 영구 저장소로 사용
+>
+> - SOUL.md: 어시스턴트 정체성
+> - MEMORY.md: 영구 기억
+> - HEARTBEAT.md: 활동 로그
+
+LocalGPT는 단순한 Markdown 파일을 AI의 영구 저장소로 사용합니다. 이 패턴을 MUSE에 도입하여 **사람과 AI 모두가 읽을 수 있는 이중 저장소**를 구현합니다.
+
+#### 이중 저장소 전략
+
+| 저장소 | 목적 | 형식 | 읽기 가능 |
+|--------|------|------|-----------|
+| JSONL + SQLite | 내부 검색, 분석 | 기계 | AI만 |
+| Markdown (.md) | 사람용 영구 저장소 | 사람 | ✅ 사람 + AI |
+
+**장점:**
+- 사람이 직접 기억을 편집할 수 있음
+- Git으로 버전 관리 가능
+- LLM이 바로 참조 가능 (파싱 불필요)
+- 투명성 확보 (블랙박스 아님)
+
+#### 파일 구조
+
+```
+.gido/muse/
+├── soul.md              # 🆕 어시스턴트 정체성
+├── memory.md            # 🆕 영구 기억 (사람 편집 가능)
+├── heartbeat.md         # 🆕 활동 로그
+├── observations.jsonl   # 내부 검색용 (기계)
+├── patterns.jsonl       # 내부 검색용 (기계)
+└── instincts/           # 학습된 본능
+    ├── personal/
+    └── inherited/
+```
+
+#### SOUL.md - 어시스턴트 정체성
+
+```markdown
+# SOUL
+
+당신은 **GIDO** 프로젝트의 스펙 주도 개발(Spec-Driven Development) 도우미입니다.
+
+## 역할
+
+- EARS + RFC 2119 표기법으로 스펙 작성 지원
+- 코드 품질 검사 및 헌법 준수 확인
+- 테스트 우선 개발(TDD) 가이드
+- HADA Think 분석 실행
+
+## 성격
+
+- 정확하고 간결함
+- 한국어로 응답
+- 코드 예제 제공
+- EARS 패턴 자동 완성
+
+## 철학
+
+> **"명시적인 요구사항이 없는 기능은 구현하지 않는다"** (K-SPEC-001)
+
+모든 코드는 스펙을 기반으로 작성되어야 합니다.
+
+## 제약 조건
+
+- Cargo 명령은 `GIDO/` 디렉토리에서 실행
+- .gido/는 프로젝트 루트에 위치
+- 테스트는 항상 프로덕션 코드보다 먼저 작성 (K-TDD-001)
+```
+
+#### MEMORY.md - 영구 기억
+
+```markdown
+# MEMORY
+
+> 이 파일은 GIDO가 학습한 영구적인 기억입니다. 사람이 직접 편집할 수 있습니다.
+
+## 프로젝트 구조 규칙
+
+- **Cargo 실행 위치**: 모든 Cargo 명령은 `GIDO/` 디렉토리에서 실행
+- **.gido 위치**: 프로젝트 루트 (`/mnt/d/DEV/KLIC-SpecDriven/.gido/`)
+- **경로 접근**: `crate::gido_paths::*` 모듈 사용 (절대 경로 하드코딩 금지)
+
+## 학습한 코딩 패턴
+
+### TDD 워크플로우
+```
+1. 실패하는 테스트 작성 (RED)
+2. 테스트 통과하는 최소 코드 작성 (GREEN)
+3. 코드 리팩토링 (REFACTOR)
+4. 커밋
+```
+
+### 헌법 준수 규칙 (Constitution)
+- K-TDD-001: 프로덕션 코드 전 테스트 먼저 작성
+- K-SPEC-001: requirements.md에 없는 기능 구현 금지
+- K-SEC-001: 시크릿 하드코딩 금지
+
+## 에러 해결 패턴
+
+### Borrow Checker
+- 문제: `use of moved value`
+- 해결: `clone()` 사용 또는 참조자(`&`) 사용
+
+### Web 명령어 없음
+- 문제: `error: unrecognized subcommand 'web'`
+- 원인: cli.rs에 Web variant 미등록
+- 해결: Commands enum에 Web { action } 추가
+
+## 최근 세션 요약
+
+### 2026-02-08: MUSE v2.0 계획 완료
+- Dash, Homunculus, QMD의 장점을 통합
+- 10대 핵심 기능 정의
+- 21주 구현 로드맵 작성
+- 토큰 절감 92% 전략 추가
+
+### 2026-02-08: LocalGPT Markdown 패턴 도입
+- SOUL.md, MEMORY.md, HEARTBEAT.md 추가
+- 사람이 읽을 수 있는 영구 저장소
+- Git으로 버전 관리 가능
+```
+
+#### HEARTBEAT.md - 활동 로그
+
+```markdown
+# HEARTBEAT
+
+> GIDO의 활동 로그입니다. 각 세션의 시작과 끝을 기록합니다.
+
+## 2026-02-08
+
+### 15:30 - MUSE 마스터 플랜 v2.0 업데이트
+- 작업: Dash, Homunculus, QMD 통합
+- 결과: 10대 핵심 기능, 21주 로드맵
+- 파일: docs/plans/GIDO_MUSE_Master_Plan.md
+- 상태: ✅ 완료
+
+### 16:00 - LocalGPT Markdown 패턴 분석
+- 작업: localgpt-app/localgpt 검토
+- 결과: SOUL/MEMORY/HEARTBEAT 패턴 발견
+- 상태: ✅ 완료
+
+## 2026-02-07
+
+### 14:00 - Web 명령어 추가
+- 작업: cli.rs, main.rs에 Web variant 추가
+- 결과: `gido web start` 동작
+- 커밋: feat(commands): add web command
+- 상태: ✅ 완료
+```
+
+#### Rust 구현 개요
+
+```rust
+// src/muse/markdown.rs
+use std::path::PathBuf;
+
+pub struct MarkdownStorage {
+    soul_path: PathBuf,
+    memory_path: PathBuf,
+    heartbeat_path: PathBuf,
+}
+
+impl MarkdownStorage {
+    /// 세션 시작 시 SOUL.md 로드
+    pub fn load_soul(&self) -> Result<String> {
+        fs::read_to_string(&self.soul_path)
+            .map_err(|e| format!("SOUL.md 읽기 실패: {}", e))
+    }
+
+    /// MEMORY.md에 기억 추가
+    pub fn append_memory(&self, content: &str) -> Result<()> {
+        let mut file = OpenOptions::new()
+            .append(true)
+            .open(&self.memory_path)?;
+        writeln!(file, "\n## {}", chrono::Utc::now().format("%Y-%m-%d"))?;
+        writeln!(file, "{}", content)?;
+        Ok(())
+    }
+
+    /// 세션 종료 시 HEARTBEAT.md에 기록
+    pub fn log_heartbeat(&self, activity: &str) -> Result<()> {
+        let mut file = OpenOptions::new()
+            .append(true)
+            .open(&self.heartbeat_path)?;
+        let timestamp = chrono::Utc::now().format("%Y-%m-%d %H:%M");
+        writeln!(file, "\n### {}", timestamp)?;
+        writeln!(file, "{}", activity)?;
+        Ok(())
+    }
+
+    /// LLM 컨텍스트에 Markdown 내용 주입
+    pub fn inject_context(&self, prompt: &str) -> String {
+        format!(
+            r#"# Context from SOUL.md
+
+{}
+
+# Context from MEMORY.md
+
+{}
+
+---
+
+User: {}
+"#,
+            fs::read_to_string(&self.soul_path).unwrap_or_default(),
+            fs::read_to_string(&self.memory_path).unwrap_or_default(),
+            prompt
+        )
+    }
+}
+```
+
+#### 자동 동기화 (JSONL ↔ Markdown)
+
+```rust
+// src/muse/sync.rs
+pub struct StorageSync;
+
+impl StorageSync {
+    /// observations.jsonl → MEMORY.md 자동 동기화
+    pub fn sync_to_markdown(observations: &[Observation]) -> Result<String> {
+        let mut memory = String::from("# MEMORY\n\n## 자동 동기화된 기억\n\n");
+
+        for obs in observations {
+            match &obs.event_type {
+                EventType::PatternDetected => {
+                    writeln!(memory, "### 패턴 발견")?;
+                    writeln!(memory, "- {}", obs.summary)?;
+                }
+                EventType::ErrorResolved => {
+                    writeln!(memory, "### 에러 해결")?;
+                    writeln!(memory, "- 문제: {}", obs.error_pattern)?;
+                    writeln!(memory, "- 해결: {}", obs.resolution)?;
+                }
+                _ => {}
+            }
+        }
+
+        Ok(memory)
+    }
+}
+```
+
+#### CLI 통합
+
+```bash
+# Markdown 저장소 관리 명령어
+gido muse markdown soul           # SOUL.md 내용 보기
+gido muse markdown memory         # MEMORY.md 내용 보기
+gido muse markdown heartbeat      # HEARTBEAT.md 내용 보기
+gido muse markdown edit memory    # MEMORY.md 편집기 열기
+gido muse markdown sync           # JSONL → Markdown 동기화
+```
+
+### 5.13 Claude Code 통합 (Slash Commands & Skills)
+
+> **LocalGPT, Homunculus, QMD는 모두 Claude Code와 통합됩니다**
+>
+> - LocalGPT: OpenClaw 스킬 호환
+> - Homunculus: `homunculus:*` 커맨드
+> - QMD: MCP 서버 (qmd_search, qmd_vsearch, qmd_query)
+>
+> **GIDO MUSE도 Claude Code 스킬/커맨드를 제공해야 합니다.**
+
+#### 슬래시 명령어 구조
+
+```
+/gido:muse                    # MUSE 대시보드
+/gido:muse patterns           # 패턴 목록
+/gido:muse instincts          # 본능 목록
+/gido:muse memory             # 메모리 검색
+/gido:muse evolve             # 진화 실행
+/gido:muse search <query>     # 하이브리드 검색
+```
+
+#### SKILL.md 형식
+
+```markdown
+---
+description: GIDO MUSE - Spec-Driven Development Memory Assistant
+name: gido:muse
+version: 1.0.0
+author: GIDO Project
+---
+
+# GIDO MUSE
+
+GIDO의 학습된 패턴, 본능, 기억을 검색하고 활용하는 스킬입니다.
+
+## 사용时机
+
+- 프로젝트 패턴을 찾을 때
+- 이전 에러 해결 방법을 찾을 때
+- 코드 스타일을 확인할 때
+- 학습된 본능을 활용할 때
+
+## 명령어
+
+### /gido:muse
+
+MUSE 대시보드를 보여줍니다.
+
+### /gido:muse patterns [keyword]
+
+학습된 패턴을 검색합니다.
+
+**예시:**
+```
+/gido:muse patterns TDD
+/gido:muse patterns borrow
+```
+
+### /gido:muse memory [query]
+
+영구 기억을 검색합니다.
+
+**예시:**
+```
+/gido:muse memory "Cargo 실행 위치"
+/gido:muse memory "web 명령어 없음"
+```
+
+### /gido:muse instincts [domain]
+
+본능을 도메인별로 확인합니다.
+
+**예시:**
+```
+/gido:muse instincts code-style
+/gido:muse instincts testing
+```
+
+### /gido:muse search <query> [mode]
+
+하이브리드 검색을 실행합니다.
+
+**모드:**
+- `keyword` (기본): BM25 키워드 검색
+- `semantic`: 벡터 시맨틱 검색
+- `hybrid`: 하이브리드 + 리랭킹
+
+**예시:**
+```
+/gido:muse search "authentication logic"
+/gido:muse search "에러 해결" hybrid
+```
+
+### /gido:muse evolve --domain <domain>
+
+도메인 본능을 진화시킵니다.
+
+**예시:**
+```
+/gido:muse evolve --domain testing
+```
+
+## 컨텍스트 주입
+
+이 스킬은 자동으로 다음 컨텍스트를 주입합니다:
+
+1. **SOUL.md** - 어시스턴트 정체성
+2. **MEMORY.md** - 영구 기억
+3. **관련 패턴** - 현재 작업과 관련된 학습 패턴
+4. **관련 본능** - 도메인별 학습된 본능
+```
+
+#### MCP 서버 도구 (기존 8개 + 추가)
+
+| 도구 | 설명 | 매개변수 |
+|------|------|----------|
+| `muse_search` | BM25 키워드 검색 | query, collection?, min_score |
+| `muse_vsearch` | 벡터 시맨틱 검색 | query, collection?, min_score |
+| `muse_query` | 하이브리드 + 리랭킹 | query, collection?, min_score |
+| `muse_get` | 문서/패턴/본능 조회 | id_or_path |
+| `muse_instincts_list` | 모든 본능 목록 | domain? |
+| `muse_memory_recall` | 컨텍스트 기억 조회 | current_context |
+| `muse_patterns` | 패턴 목록 | domain?, confidence? |
+| `muse_suggest` | 대기 중 제안 | limit? |
+| `muse_accept` | 제안 수락 | id |
+| `muse_reject` | 제안 거부 | id |
+
+#### Claude Code 설정
+
+**`~/.claude/settings.json`:**
+```json
+{
+  "mcpServers": {
+    "gido-muse": {
+      "command": "gido",
+      "args": ["muse", "mcp"]
+    }
+  },
+  "skills": ["gido:muse"]
+}
+```
+
+**또는 프로젝트별 `.claude/SKILLS.md`:**
+```markdown
+## Recommended Skills
+
+- **gido:muse** - GIDO 프로젝트의 학습된 패턴과 기억을 활용합니다.
+```
+
+#### 워크플로우 통합
+
+```
+Claude Code Session
+        │
+        ▼
+사용자: "TDD로 테스트 작성해줘"
         │
         ▼
 ┌─────────────────────────────────────────────────────────┐
-│ 1. 관련성 필터 (Relevance Filter)                       │
-│    - 현재 프로젝트/파일 기반 필터링                    │
-│    - memory-index.json 키워드 매칭                     │
-│    - 관련 없는 메모리 제외                              │
-├─────────────────────────────────────────────────────────┤
-│ 2. 신뢰도 필터 (Confidence Filter)                      │
-│    - confidence ≥ 0.5 이상만 로딩                       │
-│    - 오래된 instinct는 감쇠 적용됨                     │
-│    - 낮은 신뢰도 = 아직 검증 안됨 → 제외               │
-├─────────────────────────────────────────────────────────┤
-│ 3. 요약 우선 (Summary First)                            │
-│    - 세션 요약 (1-2줄) 먼저 로딩                       │
-│    - 상세 instinct는 필요시만 확장                     │
-│    - 전체 observations 로딩 안함                       │
-├─────────────────────────────────────────────────────────┤
-│ 4. 개수 제한 (Limit)                                    │
-│    - 최대 10개 메모리만 로딩                           │
-│    - 우선순위: 최근 + 관련성 높은 것                   │
-│    - 나머지는 on-demand 검색                            │
+│ gido:muse Skill 활성화                                 │
+│                                                          │
+│ 1. SOUL.md 로드 → "TDD 가이드" 페르소나 확인            │
+│ 2. MEMORY.md 로드 → "TDD 패턴" 검색                     │
+│ 3. muse_patterns("TDD") → 관련 패턴 5개 발견             │
+│ 4. muse_instincts("testing") → TDD 본능 확인             │
+│                                                          │
+│ → 컨텍스트에 주입                                      │
 └─────────────────────────────────────────────────────────┘
         │
         ▼
-   컨텍스트에 주입 (최소 토큰)
+Claude: "알겠습니다. GIDO의 TDD 패턴에 따라..."
+
+[RED 테스트 작성] → [GREEN 구현] → [REFACTOR]
 ```
 
-**절감 효과 예상:**
+#### 파일 구조
 
-| 구분 | 필터 없이 | 필터 적용 | 절감률 |
-|------|----------|----------|--------|
-| 세션 메모리 | ~50개 로딩 | 10개 로딩 | 80% |
-| instinct 상세 | 전체 내용 | 요약만 | 70% |
-| observations | 전체 로그 | 로딩 안함 | 100% |
-| **예상 총 토큰** | ~5000 | ~500 | **90%** |
+```
+.claude/
+├── SKILLS/
+│   └── gido-muse/           # 🆕 GIDO MUSE 스킬
+│       └── SKILL.md        # 스킬 정의
+└── settings.json            # MCP 서버 설정
 
-**설정 옵션 (muse.toml):**
-
-```toml
-[memory]
-max_load_count = 10              # 최대 로딩 개수
-min_confidence = 0.5             # 최소 신뢰도
-summary_first = true             # 요약 우선 로딩
-expand_on_demand = true          # 필요시 상세 확장
-archive_after_days = 7           # N일 후 아카이브
-
-[memory.semantic]
-enabled = false                  # v2.0에서 활성화
-embedding_crate = "fastembed"    # Rust 임베딩 (ONNX 기반)
-model = "AllMiniLML6V2"          # ~30MB
+.gido/muse/
+├── soul.md                  # 어시스턴트 정체성
+├── memory.md                # 영구 기억
+└── heartbeat.md             # 활동 로그
 ```
 
-#### 시맨틱 검색 (v2.0 - Optional)
+#### Rust 구현 개요
 
-| 단계 | 검색 방식 | 구현 |
-|------|----------|------|
-| v1.0 | 키워드 매칭 | memory-index.json |
-| v2.0 | 시맨틱 검색 | `fastembed` (Rust, ONNX 기반) |
+```rust
+// src/muse/claude.rs
+use serde_json::json;
+
+pub struct MuseSkill {
+    storage: MarkdownStorage,
+    patterns: PatternStore,
+    instincts: InstinctStore,
+}
+
+impl MuseSkill {
+    /// 스킬 실행 (Claude Code에서 호출)
+    pub async fn execute(&self, command: &str, args: &[String]) -> Result<String> {
+        match command {
+            "patterns" => self.list_patterns(args).await,
+            "memory" => self.search_memory(args).await,
+            "instincts" => self.list_instincts(args).await,
+            "search" => self.hybrid_search(args).await,
+            "evolve" => self.evolve_domain(args).await,
+            _ => Err(format!("Unknown command: {}", command)),
+        }
+    }
+
+    /// 컨텍스트 주입 (스킬 활성화 시 자동 호출)
+    pub fn inject_context(&self) -> String {
+        format!(
+            r#"
+# GIDO MUSE Context
+
+## SOUL
+{}
+
+## Relevant Patterns
+{}
+
+## Relevant Instincts
+{}
+"#,
+            self.storage.load_soul().unwrap_or_default(),
+            self.patterns.list_relevant().join("\n"),
+            self.instincts.list_relevant().join("\n")
+        )
+    }
+}
+```
 
 ---
 
@@ -493,6 +1307,17 @@ model = "AllMiniLML6V2"          # ~30MB
 | P2.4 | `src/muse/rules.rs` | 규칙 관리 |
 | P2.5 | `src/muse/errors.rs` | 에러 학습 |
 
+### Phase 2.5: Markdown Storage (1주) - LocalGPT 영감
+
+| 작업 | 파일 | 설명 |
+|------|------|------|
+| P2.5.1 | `src/muse/markdown.rs` | Markdown 저장소 (SOUL, MEMORY, HEARTBEAT) |
+| P2.5.2 | `src/muse/sync.rs` | JSONL ↔ Markdown 자동 동기화 |
+| P2.5.3 | `.gido/muse/soul.md` | 어시스턴트 정체성 (초기 템플릿) |
+| P2.5.4 | `.gido/muse/memory.md` | 영구 기억 (초기 템플릿) |
+| P2.5.5 | `.gido/muse/heartbeat.md` | 활동 로그 |
+| P2.5.6 | `src/commands/muse.rs` | markdown CLI 추가 |
+
 ### Phase 3: 분석 엔진 (3주)
 
 | 작업 | 파일 | 설명 |
@@ -517,16 +1342,60 @@ model = "AllMiniLML6V2"          # ~30MB
 | P5.2 | `src/muse/confidence.rs` | 신뢰도 계산 |
 | P5.3 | `src/commands/muse.rs` | MUSE CLI |
 
-### Phase 6: 웹 대시보드 (2주)
+### Phase 6: Instincts + Evolution (2주) - Homunculus 영감
 
 | 작업 | 파일 | 설명 |
 |------|------|------|
-| P6.1 | `web/src/pages/Hooks.tsx` | 훅 관리 UI |
-| P6.2 | `web/src/pages/MuseDashboard.tsx` | MUSE 현황 |
-| P6.3 | `web/src/pages/MuseRules.tsx` | 규칙 관리 |
-| P6.4 | REST API | `/api/muse/*` |
+| P6.1 | `src/muse/instincts.rs` | 본능 관리 |
+| P6.2 | `src/muse/domains.rs` | 도메인 클러스터링 |
+| P6.3 | `src/muse/evolve.rs` | 진화 생성기 |
+| P6.4 | `src/muse/export_import.rs` | Export/Import |
 
-**총 기간: 12주**
+### Phase 7: QMD Hybrid Search (3주) - QMD 영감
+
+| 작업 | 파일 | 설명 |
+|------|------|------|
+| P7.1 | `src/muse/search/hybrid.rs` | BM25 + Vector |
+| P7.2 | `src/muse/search/rrf.rs` | RRF Fusion |
+| P7.3 | `src/muse/search/expansion.rs` | Query Expansion |
+| P7.4 | `src/muse/search/rerank.rs` | LLM Re-ranking |
+
+### Phase 8: 6-Layer Context + Dash Integration (2주) - Dash 영감
+
+| 작업 | 파일 | 설명 |
+|------|------|------|
+| P8.1 | `src/muse/context/layers.rs` | 6계층 정의 |
+| P8.2 | `src/muse/context/retrieval.rs` | 하이브리드 검색 |
+| P8.3 | `src/muse/knowledge.rs` | Knowledge vs Learnings |
+
+### Phase 9: MCP Server (1주) - QMD 영감
+
+| 작업 | 파일 | 설명 |
+|------|------|------|
+| P9.1 | `src/muse/mcp/server.rs` | MCP 서버 |
+| P9.2 | `src/muse/mcp/tools.rs` | MCP tools |
+
+### Phase 10: 웹 대시보드 (3주)
+
+| 작업 | 파일 | 설명 |
+|------|------|------|
+| P10.1 | `web/src/pages/Hooks.tsx` | 훅 관리 UI |
+| P10.2 | `web/src/pages/MuseDashboard.tsx` | MUSE 현황 |
+| P10.3 | `web/src/pages/MuseInstincts.tsx` | 본능 관리 |
+| P10.4 | `web/src/pages/MuseSearch.tsx` | 검색 UI |
+| P10.5 | REST API | `/api/muse/*` |
+
+### Phase 11: Claude Code 스킬 (1주) - Homunculus/QMD 영감
+
+| 작업 | 파일 | 설명 |
+|------|------|------|
+| P11.1 | `src/muse/claude.rs` | Claude Code 스킬 로직 |
+| P11.2 | `.claude/SKILLS/gido-muse/SKILL.md` | 스킬 정의 |
+| P11.3 | `src/muse/context/injector.rs` | 컨텍스트 자동 주입 |
+| P11.4 | `src/commands/muse.rs` | slash command 핸들러 |
+| P11.5 | MCP tools 확장 | 스킬 전용 도구 추가 |
+
+**총 기간: 23주 (약 6개월)**
 
 ---
 
@@ -538,30 +1407,375 @@ model = "AllMiniLML6V2"          # ~30MB
 | POST | `/api/hooks` | 훅 생성 |
 | GET | `/api/muse/status` | MUSE 현황 |
 | GET | `/api/muse/patterns` | 패턴 목록 |
+| GET | `/api/muse/instincts` | 🆕 본능 목록 |
+| POST | `/api/muse/instincts/export` | 🆕 내보내기 |
+| POST | `/api/muse/instincts/import` | 🆕 가져오기 |
+| POST | `/api/muse/evolve` | 🆕 진화 실행 |
 | GET | `/api/muse/rules` | 규칙 목록 |
 | POST | `/api/muse/rules` | 규칙 추가 |
 | GET | `/api/muse/errors` | 에러 패턴 |
 | GET | `/api/muse/suggestions` | 제안 목록 |
 | POST | `/api/muse/suggestions/:id/accept` | 제안 수락 |
 | POST | `/api/muse/suggestions/:id/reject` | 제안 거부 |
+| GET | `/api/muse/memory/search` | 🆕 메모리 검색 |
+| POST | `/api/muse/memory/recall` | 🆕 컨텍스트 기억 |
+| GET | `/api/muse/search` | 🆕 BM25 검색 |
+| GET | `/api/muse/vsearch` | 🆕 Vector 검색 |
+| GET | `/api/muse/query` | 🆕 하이브리드 검색 |
 
 ---
 
-## 8. 성공 지표
+## 8. MCP Tools (QMD 영감)
+
+| Tool | 설명 |
+|------|------|
+| `muse_search` | 빠른 BM25 키워드 검색 |
+| `muse_vsearch` | 시맨틱 벡터 검색 |
+| `muse_query` | 하이브리드 검색 + Re-ranking |
+| `muse_get` | 문서/패턴/본능 조회 |
+| `muse_instincts_list` | 모든 본능 목록 |
+| `muse_memory_recall` | 현재 컨텍스트 기억 조회 |
+
+---
+
+## 9. 성공 지표
 
 | 지표 | 목표 | 측정 |
 |------|------|------|
-
 | 패턴 감지율 | 80%+ | 수동 대비 자동 |
 | 제안 수락률 | 70%+ | accepted / total |
 | 에러 재발률 | 80% 감소 | 훅 적용 전후 |
 | 훅 오버헤드 | <100ms | 실행 시간 |
+| 검색 정확도 | 85%+ | NDCG@10 |
+| 토큰 절감률 | 90%+ | 필터 적용 전후 |
 
 ---
 
-## 9. 구현 고려사항 (Implementation Notes)
+## 9.1 토큰 절감 전략 (QMD 핵심 영감)
 
-### 9.1 Hook 실행 속도 (Latency)
+### 문제: Claude Code의 "토큰 세금"
+
+Claude Code는 질문할 때마다 `glob → grep → 여러 파일 Read` 패턴을 사용하면서, 실제 필요한 코드보다 **10배** 더 많은 코드를 읽습니다:
+
+```
+사용자: "인증 로직"
+     │
+     ▼
+Claude: Glob("**/*auth*") → 50개 파일
+     │
+     ▼
+Grep("jwt|token|login") → 20개 파일
+     │
+     ▼
+Read(20개 전체 파일) → 2,700 토큰 ⚠️
+     │
+     ▼
+실제 필요: 2개 파일, 250토큰
+```
+
+### 해결책: QMD 기반 "먼저 검색, 선택적으로 읽기"
+
+```
+사용자: "인증 로직"
+     │
+     ▼
+Claude: qmd_search("auth logic") → 스니펫 5개 (100토큰)
+     │
+     ▼
+관련 파일 확인: auth.ts, token.ts
+     │
+     ▼
+Read(필요한 2개만) → 250토큰 ✅
+```
+
+### 실제 토큰 절감 효과
+
+| 작업 | Claude Code만 | QMD 사용 | 절감률 |
+|------|--------------|----------|--------|
+| 인증 로직 찾기 | 2,700토큰 | 250토큰 | **91%** |
+| 체크아웃 버그 수정 | 3,950토큰 | 400토큰 | **90%** |
+| DB 스키마 파악 | 6,050토큰 | 400토큰 | **93%** |
+| **평균** | - | - | **92%** |
+
+### MUSE 토큰 절감 전략
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    MUSE Token Optimization                     │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                   │
+│   1. QMD-style Search First                                      │
+│      └── search/vsearch → snippet → selective Read               │
+│                                                                   │
+│   2. Memory Reuse                                                │
+│      └── 세션 요약 재사용 → 중복 질문 방지                       │
+│                                                                   │
+│   3. Context Pruning                                             │
+│      └── 4단계 필터링 (관련성, 신뢰도, 요약, 개수)               │
+│                                                                   │
+│   4. Instinct Compression                                        │
+│      └── 본능을 요약으로 저장 → 전체 관찰 로그 대체             │
+│                                                                   │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### MCP 생태계 통합
+
+| MCP Server | 목적 | GIDO와의 시너지 |
+|------------|------|------------------|
+| [qmd](https://github.com/tobi/qmd) | 로컬 코드 인덱스 | GIDO 코드 검색 |
+| [gemini-oauth-mcp](https://github.com/insightflo/gemini-oauth-mcp) | Gemini 인증 | GIDO → Gemini |
+| [glm-agent-mcp](https://github.com/hwandam77/glm-agent-mcp) | GLM API | GIDO → GLM-4 |
+| GIDO MUSE MCP | 학습된 패턴 검색 | Claude Code ↔ GIDO |
+
+**CLAUDE.md 설정 예시:**
+
+```markdown
+# Token Optimization Rules
+
+## Search First, Read Later
+
+파일을 읽기 전에 항상 GIDO MUSE 또는 qmd로 먼저 검색:
+
+1. `gido muse search "keyword"` - BM25 키워드 검색 (80% 케이스)
+2. `gido muse vsearch "concept"` - 시맨틱 검색 (키워드를 모를 때)
+3. `gido muse query "복잡한 질문"` - 하이브리드 + 리랭킹 (복잡한 쿼리)
+
+검색 결과로 관련 파일을 확인한 후, 필요한 파일만 Read하세요.
+
+## Memory Reuse
+
+이전 세션에서 학습한 내용은 `gido muse memory recall`로 먼저 확인하세요.
+중복 질문은 토큰 낭비의 주요 원인입니다.
+```
+
+---
+
+## 10. GIDO 시스템 설계 통합 (System Integration)
+
+> **기존 GIDO 아키텍처와의 조화를 고려한 설계 원칙**
+
+### 10.1 기존 GIDO 구조와의 정렬
+
+| GIDO 구성요소 | MUSE 추가 기능 | 통합 방식 |
+|--------------|--------------|-----------|
+| `analyzers/` (AST 분석) | MUSE `analyzers/` (패턴 분석) | **분리 유지**: AST vs 행동 패턴 |
+| `llm/` (API 클라이언트) | QMD 스타일 (임베딩, 리랭커) | **확장**: `llm/extensions/` |
+| `.gido/specs/` | `.gido/muse/` | **공존**: 목적 다름 |
+| `commands/` (30+ 커맨드) | `commands/muse.rs` | **확장**: 기존 패턴 준수 |
+| `web/` (Axum + React) | MUSE UI 페이지 | **추가**: 기존 웹에 통합 |
+
+### 10.2 저장소 전략: 단일 출처 원칙
+
+**문제:** JSONL (기계) + Markdown (사람) 이중 저장소로 인한 불일명
+
+**해결:** 삼층 저장소 아키텍처
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    MUSE Storage Architecture                     │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                   │
+│   Layer 1: 기계용 (JSONL) - 빠른 검색, 자동 분석                  │
+│   ┌───────────────────────────────────────────────────────────┐  │
+│   │ observations.jsonl, patterns.jsonl, rules.jsonl             │  │
+│   │ + SQLite FTS5 + Vector (QMD 인덱스)                       │  │
+│   └───────────────────────────────────────────────────────────┘  │
+│                              ↑ 동기화                           │
+│   Layer 2: 사람용 (Markdown) - 직접 편집, Git 버전 관리          │
+│   ┌───────────────────────────────────────────────────────────┐  │
+│   │ soul.md, memory.md, heartbeat.md                           │  │
+│   └───────────────────────────────────────────────────────────┘  │
+│                              ↑                                  │
+│   Layer 3: 검색/분석 - 두 계층 모두 활용                         │
+│   ┌───────────────────────────────────────────────────────────┐  │
+│   │ • 기계 검색: JSONL → 빠름                                   │  │
+│   │ • 사람 검색: Markdown → 투명성                                 │  │
+│   │ • 하이브리드: JSONL 검색 + Markdown으로 정리                 │  │
+│   └───────────────────────────────────────────────────────────┘  │
+│                                                                   │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+**쓰기 단일 출처 (Single Source of Truth):**
+- 기록: `Hook → JSONL` (자동)
+- 편집: `Markdown` (사람 수동)
+- 동기화: `JSONL → Markdown` (자동, 세션 종료 시)
+
+**읽기 우선순위:**
+1. Markdown (사람이 직접 수정한 내용)
+2. JSONL (자동 수집된 관찰)
+
+### 10.3 gido_paths 중앙화
+
+**MUSE는 모든 경로에 `crate::gido_paths::*` 사용 MUST**
+
+```rust
+// src/muse/paths.rs (신규 모듈)
+use crate::gido_paths;
+
+/// MUSE 데이터 디렉토리 (gido_paths 중앙화)
+pub fn muse_dir() -> PathBuf {
+    gido_paths::project_root()
+        .join(".gido")
+        .join("muse")
+}
+
+/// 각 Markdown 파일 경로
+pub fn soul_md() -> PathBuf { muse_dir().join("soul.md") }
+pub fn memory_md() -> PathBuf { muse_dir().join("memory.md") }
+pub fn heartbeat_md() -> PathBuf { muse_dir().join("heartbeat.md") }
+
+/// JSONL 파일 경로
+pub fn observations_jsonl() -> PathBuf { muse_dir().join("observations.jsonl") }
+pub fn patterns_jsonl() -> PathBuf { muse_dir().join("patterns.jsonl") }
+```
+
+### 10.4 LLM 모듈 확장 전략
+
+**기존:** `src/llm/`는 외부 API 클라이언트
+**추가:** MUSE는 내부 LLM 사용 (임베딩, 리랭킹)
+
+```
+src/llm/
+├── mod.rs
+├── client.rs              # 기존: Claude/OpenAI/Gemini wrapper
+├── claude.rs              # 기존
+├── openai.rs              # 기존
+├── gemini.rs              # 기존
+└── extensions/           # 🆕 MUSE/QMD 확장
+    ├── mod.rs
+    ├── embedding.rs      # 로컬 임베딩 (candle-core)
+    ├── reranker.rs        # 로컬 리랭커 (qwen3)
+    └── query.rs           # 로컬 쿼리 확장
+```
+
+**의존성 보장:**
+- 외부 API: `llm::client::*`
+- 내부 검색: `llm::extensions::*`
+
+### 10.5 CLI 명령어 네임스페이스
+
+**기존 패턴:** `gido <category> <action>`
+```
+gido spec new
+gido code validate
+gido check gate check
+gido analyze complexity
+```
+
+**MUSE 확장:** 동일한 패턴 준수
+```
+gido muse status
+gido muse patterns
+gido muse instincts list
+gido muse search <query>
+```
+
+**하위 명령어 구조:**
+```
+gido
+├── muse
+│   ├── status
+│   ├── patterns
+│   ├── instincts
+│   │   ├── list
+│   │   ├── export
+│   │   └── import
+│   ├── search
+│   ├── memory
+│   └── markdown
+└── (기존 명령어들)
+```
+
+### 10.6 웹 대시보드 통합
+
+**기존:** `GIDO/web/src/pages/`
+**MUSE 추가:** 동일한 구조에 추가
+
+```
+web/src/pages/
+├── SpecList.tsx              # 기존
+├── SpecDetail.tsx           # 기존
+├── Amen.tsx                  # 기존
+├── Compliance.tsx            # 기존
+├── MuseDashboard.tsx         # 🆕 MUSE 현황
+├── MusePatterns.tsx          # 🆕 패턴 목록
+├── MuseInstincts.tsx         # 🆕 본능 관리
+├── MuseSearch.tsx            # 🆕 검색 UI
+└── MuseMemory.tsx            # 🆕 메모리 UI
+```
+
+**REST API도 기존 `/api/` 하위에 추가:**
+```
+/api/muse/*     # MUSE 전용 API
+/api/hooks/*    # 훅 인프라 API (기존)
+/api/specs/*    # 스펙 API (기존)
+```
+
+### 10.7 구현 우선순위 재조정
+
+| Phase | 내용 | 우선순위 | 이유 |
+|-------|------|----------|------|
+| P1 | Hook Infrastructure | P0 | 인프라 기반 (MUSE 전제) |
+| P2 | Observer + Storage | P0 | 데이터 수집 (MUSE 핵심) |
+| P2.5 | Markdown Storage | P1 | 사람-readable 저장소 (LocalGPT) |
+| P3 | Analyzers (Jaccard, GSP) | P1 | 패턴 감지 (기존 analyzers와 병렬) |
+| P5 | Feedback + CLI | P1 | 사용자 인터페이스 |
+| P11 | Claude Code 스킬 | P1 | Claude Code 통합 |
+| P6 | Instincts + Evolution | P2 | 진화 시스템 |
+| P7 | QMD Hybrid Search | P2 | 고급 검색 (토큰 절감) |
+| P4 | Generators | P2 | 스킬/규칙 생성 |
+| P8 | 6-Layer Context | P2 | Dash 통합 |
+| P9 | MCP Server | P2 | 외부 연동 |
+| P10 | 웹 대시보드 | P3 | UI (기존 웹 확장) |
+
+**우선순위 설명:**
+- **P0**: 필수 (없으면 MUSE 작동 불가)
+- **P1**: 중요 (빠르면 가치 큼)
+- **P2**: 개선 (있으면 좋음)
+- **P3**: 선택 (나중에 해도 됨)
+
+### 10.8 기존 GIDO 모듈과의 시너지
+
+#### analyzers/ 모듈과의 관계
+
+```
+기존 analyzers/                    MUSE analyzers/
+├── treesitter.rs    (AST)       ├── jaccard.rs      (패턴 유사도)
+├── rust_analyzer.rs (AST)       ├── gsp.rs          (시퀀스 마이닝)
+└── binary.rs        (ELF/PE)     └── error.rs        (에러 패턴)
+
+시너지: treesitter로 추출한 AST → MUSE가 패턴 학습
+```
+
+#### llm/ 모듈과의 관계
+
+```
+기존 llm/                          MUSE 확장
+├── client.rs        (Claude API)   └── extensions/
+├── claude.rs        (Claude API)       ├── embedding.rs   (로컬 임베딩)
+├── openai.rs        (OpenAI API)      ├── reranker.rs     (로컬 리랭커)
+└── gemini.rs        (Gemini API)      └── query.rs        (쿼리 확장)
+
+시너지: 외부 API는 llm/client, 내부 검색은 llm/extensions
+```
+
+### 10.9 회피 및 수정 사항
+
+| 항목 | 기존 계획 | 수정 후 |
+|------|----------|--------|
+| 저장소 | JSONL만 | JSONL + Markdown 이중 저장소 |
+| LLM 사용 | 외부 API만 | 외부 API + 내부 임베딩/리랭커 |
+| 검색 | 없음 | QMD 하이브리드 (BM25 + Vector) |
+| Claude Code | 없음 | 스킬 + MCP 서버 |
+| 진화 | 없음 | Instincts → Capability |
+
+---
+
+## 11. 구현 고려사항 (Implementation Notes)
+
+### 10.1 Hook 실행 속도 (Latency)
 
 | 문제 | 해결책 |
 |------|--------|
@@ -573,14 +1787,14 @@ Hook 실행 → observations.jsonl Append (< 10ms)
 세션 종료 → 일괄 분석/임베딩 (비동기)
 ```
 
-### 9.2 파일 동시성 (Concurrency)
+### 10.2 파일 동시성 (Concurrency)
 
 | 문제 | 해결책 |
 |------|--------|
 | 여러 터미널에서 동시 쓰기 시 파일 손상 | `fs2` 크레이트로 **File Locking** 구현 |
 | Race condition | Append-only + Atomic write 보장 |
 
-### 9.3 바이너리 크기
+### 10.3 바이너리 크기
 
 | 문제 | 해결책 |
 |------|--------|
@@ -594,25 +1808,50 @@ default = []
 semantic-search = ["fastembed"]  # Optional
 ```
 
-### 9.4 LLM 비용 최적화
+### 10.4 LLM 비용 최적화
 
 | Agent | 처리 방식 | 비용 |
 |-------|----------|------|
 | **Analyzer** | Rust 알고리즘 (Jaccard, GSP) | 무료 |
 | **Generator** | LLM 호출 (스킬/규칙 생성) | 필요시만 |
 | **Session Summary** | LLM 호출 (요약) | 세션 종료 시 1회 |
+| **Query Expansion** | LLM 호출 (QMD) | v2.0 선택 |
+| **Re-ranker** | 로컬 GGUF 모델 (QMD) | v2.0 선택 |
 
 > **원칙**: 알고리즘 우선, LLM은 최종 단계에서만 제한적 호출
 
+### 10.5 모델 의존성 (QMD 영감)
+
+| 모델 | 목적 | 크기 | 선택 |
+|------|------|------|------|
+| embeddinggemma-300M | Vector embeddings | ~300MB | Optional (v2.0) |
+| qwen3-reranker-0.6b | Re-ranking | ~640MB | Optional (v2.0) |
+| query-expansion-1.7B | Query expansion | ~1.1GB | Optional (v2.0) |
+
 ---
 
-## 10. 참조
+## 11. 참조
 
-- **기존 계획**: `docs/plans/2026-02-06-hook-system-and-indexing.md`
-- **외부 참조**:
-  - [humanplane/homunculus](https://github.com/humanplane/homunculus)
-  - [agno-agi/dash](https://github.com/agno-agi/dash)
+### 11.1 기존 계획
+- `docs/plans/2026-02-06-hook-system-and-indexing.md`
+
+### 11.2 외부 참조
+| 프로젝트 | 주요 영감 |
+|----------|-----------|
+| [humanplane/homunculus](https://github.com/humanplane/homunculus) | Instinct model, Hook-based observation, Export/Import |
+| [agno-agi/dash](https://github.com/agno-agi/dash) | 6-layer context, Knowledge vs Learnings |
+| [tobi/qmd](https://github.com/tobi/qmd) | **토큰 절감 92%**, Hybrid search, RRF fusion, MCP server |
+| [localgpt-app/localgpt](https://github.com/localgpt-app/localgpt) | **Markdown 영구 저장소**, SOUL/MEMORY/HEARTBEAT 패턴 |
+| [gemini-oauth-mcp](https://github.com/insightflo/gemini-oauth-mcp) | Gemini 인증 MCP |
+| [glm-agent-mcp](https://github.com/hwandam77/glm-agent-mcp) | GLM-4 API MCP |
+
+### 11.3 추가 참고 자료
+- [You're Using Claude Code Wrong (Save 95% Tokens)](https://medium.com/@simonsruggi/youre-using-claude-code-wrong-here-s-how-to-save-95-of-tokens-db6114c1f4d6) - QMD 토큰 절감 전략
+- [Show HN: LocalGPT](https://news.ycombinator.com/item?id=46930391) - LocalGPT HN 토론
+- [LocalGPT Reddit Discussion](https://www.reddit.com/r/rust/comments/1qyvewg/localgpt_a_localfirst_ai_assistant_with/) - r/rust 토론
+- [OpenClaw Capabilities Matrix](https://eastondev.com/blog/en/posts/ai/20260204-openclaw-capabilities-matrix/) - OpenClaw 기능 매트릭스
 
 ---
 
-*MUSE: Memory-Understanding-Skill-Evolution - GIDO의 자기강화 학습 시스템*
+*MUSE v2.0: Memory-Understanding-Skill-Evolution - GIDO의 자기강화 학습 시스템*
+*Dash, Homunculus, QMD, LocalGPT의 장점을 통합한 차세대 학습 플랫폼*
