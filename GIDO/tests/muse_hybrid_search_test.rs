@@ -7,8 +7,9 @@ use gido::muse::search::qmd_client::{QmdClient, QmdConfig};
 async fn test_hybrid_search_with_qmd() {
     // QMD 사용 가능한 경우 (실제 통신 없이 테스트만)
     let client = QmdClient::new(QmdConfig {
-        base_url: "http://mock:3719".to_string(),
-        timeout: 1000,
+        container_name: "mock-qmd".to_string(),
+        workspace_path: "/workspace".to_string(),
+        timeout_ms: 1000,
     });
 
     let search = HybridSearch::new(client);
@@ -19,8 +20,9 @@ async fn test_hybrid_search_with_qmd() {
 #[tokio::test]
 async fn test_hybrid_search_fallback() {
     let client = QmdClient::new(QmdConfig {
-        base_url: "http://unavailable:3719".to_string(),
-        timeout: 1000,
+        container_name: "unavailable-qmd".to_string(),
+        workspace_path: "/workspace".to_string(),
+        timeout_ms: 1000,
     });
 
     let mut search = HybridSearch::new(client);

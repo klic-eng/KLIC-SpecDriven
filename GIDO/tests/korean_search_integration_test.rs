@@ -166,8 +166,9 @@ fn test_hybrid_search_creation() {
 #[tokio::test]
 async fn test_hybrid_search_fallback_mode() {
     let client = QmdClient::new(QmdConfig {
-        base_url: "http://unavailable:3719".to_string(),
-        timeout: 1000,
+        container_name: "unavailable-qmd".to_string(),
+        workspace_path: "/workspace".to_string(),
+        timeout_ms: 1000,
     });
 
     let mut search = HybridSearch::new(client);

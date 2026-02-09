@@ -87,11 +87,8 @@ tags: [constitution, compliance, chobo, "{{PROJECT_NAME}}"]
 ## 검증 방법
 
 ```bash
-# 헌법 준수 확인
-gido sync --constitution
-
-# 개인정보 검사
-gido compliance pii <파일>
+gido sync --constitution    # 헌법 준수 확인
+gido compliance pii <파일>   # 개인정보 검사
 ```
 
 ---

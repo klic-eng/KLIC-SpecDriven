@@ -7,15 +7,17 @@ async fn test_phase7_qmd_client() {
     let client = QmdClient::new(QmdConfig::default());
 
     // 기본 설정 확인
-    assert_eq!(client.config.base_url, "http://localhost:3719");
-    assert_eq!(client.config.timeout, 5000);
+    assert_eq!(client.config.container_name, "gido-qmd");
+    assert_eq!(client.config.workspace_path, "/workspace");
+    assert_eq!(client.config.timeout_ms, 30000);
 }
 
 #[tokio::test]
 async fn test_phase7_hybrid_search_fallback() {
     let client = QmdClient::new(QmdConfig {
-        base_url: "http://unavailable:3719".to_string(),
-        timeout: 1000,
+        container_name: "unavailable-qmd".to_string(),
+        workspace_path: "/workspace".to_string(),
+        timeout_ms: 1000,
     });
 
     let mut search = HybridSearch::new(client);

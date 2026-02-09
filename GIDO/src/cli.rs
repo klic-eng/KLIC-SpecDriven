@@ -53,12 +53,6 @@ pub enum Commands {
     // Core Commands
     // ═══════════════════════════════════════════════════════════════════════════
 
-  
-  
-    
-    
-    
-    
     /// 스펙(기도) 관리 (생성/검증/목록/상태)
     #[command(long_about = r#"
 EARS + RFC 2119 표기법을 사용한 스펙(기도)을 관리합니다.
@@ -87,9 +81,6 @@ EARS + RFC 2119 표기법을 사용한 스펙(기도)을 관리합니다.
 	action: crate::commands::spec::SpecAction,
     },
 
-    
-    
-    
     /// 설계-구현 Gap 분석 (Phase 4)
     #[command(long_about = r#"
 requirements.md와 실제 구현 코드 간의 차이(Gap)를 분석합니다.
@@ -111,6 +102,10 @@ requirements.md와 실제 구현 코드 간의 차이(Gap)를 분석합니다.
   gido gap all                         전체 스펙 분석
   gido gap summary                     대시보드 보기
 "#)]
+    Gap {
+        #[command(subcommand)]
+        action: crate::commands::gap::GapAction,
+    },
 
     /// 레거시 코드 → 스펙 자동 추출 (Phase 5)
     #[command(long_about = r#"
@@ -143,6 +138,10 @@ requirements.md와 실제 구현 코드 간의 차이(Gap)를 분석합니다.
   gido reverse finalize my-feature     최종 확정
   gido reverse languages               지원 언어 목록
 "#)]
+    Reverse {
+        #[command(subcommand)]
+        action: crate::commands::reverse::ReverseAction,
+    },
 
     /// 영향 분석 (Phase 6) - 스펙/코드 변경 영향 범위 분석
     #[command(long_about = r#"
@@ -171,10 +170,11 @@ requirements.md와 실제 구현 코드 간의 차이(Gap)를 분석합니다.
   gido impact symbol login             심볼 영향 분석
   gido impact graph src/ -o deps.md    의존성 그래프 생성
 "#)]
+    Impact {
+        #[command(subcommand)]
+        action: crate::commands::impact::ImpactAction,
+    },
 
-    
-    
-    
     /// 스펙 기반 코드 생성 (Amen)
     #[command(long_about = r#"
 스펙(기도)에서 코드(아멘)를 생성합니다.
@@ -191,17 +191,17 @@ requirements.md를 분석하여 TDD 방식으로 코드를 자동 생성합니�
   -o, --output     출력 디렉토리 (기본: src/)
   -v, --verbose    상세 출력
 
-    
-  
-    
-    
-    
-    
-    
-    
-    
-    
-    
+예시:
+  gido amen user-auth                   코드 생성
+  gido amen user-auth --tdd             TDD 모드
+  gido amen user-auth --iterate         자동 반복 개선
+  gido amen user-auth --dry-run         시뮬레이션
+"#)]
+    Amen {
+        #[command(flatten)]
+        args: crate::commands::amen::AmenArgs,
+    },
+
     /// 초보자용 PDCA 워크플로우 (비개발자/PM/기획자용)
     #[command(long_about = r#"
 비개발자, PM, 기획자를 위한 간소화 PDCA 방법론입니다.
@@ -239,8 +239,6 @@ PDCA 단계:
 	action: crate::commands::chobo::ChoboAction,
     },
 
-    
-    
     /// 스펙 검색
     #[command(long_about = r#"
 스펙 파일에서 키워드, 요구사항 ID, 태그 등을 검색합니다.
@@ -264,6 +262,10 @@ PDCA 단계:
   gido search tag security             태그 검색
   gido search status active            상태별 검색
 "#)]
+    Search {
+        #[command(subcommand)]
+        action: crate::commands::search::SearchAction,
+    },
 
     /// 스펙 목록 및 통계
     #[command(long_about = r#"
@@ -288,6 +290,10 @@ PDCA 단계:
   gido list recent --limit 10          최근 10개
   gido list stats --detailed           상세 통계
 "#)]
+    List {
+        #[command(subcommand)]
+        action: crate::commands::list::ListAction,
+    },
 
     /// 스펙 내보내기 (HTML, JSON, CSV, Markdown)
     #[command(long_about = r#"
@@ -313,9 +319,11 @@ PDCA 단계:
   gido export markdown user-auth --toc 목차 포함 병합
   gido export csv -o requirements.csv  CSV 내보내기
 "#)]
+    Export {
+        #[command(subcommand)]
+        action: crate::commands::export::ExportAction,
+    },
 
-    
-    
     /// 스펙 자동 수정 (EARS + RFC 2119 준수)
     #[command(long_about = r#"
 스펙 파일의 EARS 형식 및 RFC 2119 키워드 오류를 자동으로 수정합니다.
@@ -349,10 +357,11 @@ PDCA 단계:
   gido autofix fix --dry-run -v             드라이런 + 상세
   gido autofix report user-auth             리포트 조회
 "#)]
+    Autofix {
+        #[command(subcommand)]
+        action: crate::commands::autofix::AutoFixAction,
+    },
 
-    
-    
-    
     // ==================== Phase 2: New Hierarchical Commands ====================
 
     /// 코드 관리 (new hierarchical command)
@@ -493,6 +502,88 @@ Hada 하위 명령어 (인지적 사고):
     Util {
         #[command(subcommand)]
 	action: crate::commands::util::UtilAction,
+    },
+
+    /// Hooks 관리 (Claude Code 이벤트 후킹)
+    #[command(long_about = r#"
+Claude Code 호환 이벤트 후킹(Hooks)을 관리합니다.
+
+서브커맨드:
+  list            등록된 훅 목록 조회
+  register        훅 등록 (JSON 파일 또는 대화형)
+  run <id>        훅 실행 (테스트)
+  remove <id>     훅 삭제
+
+등록 방법:
+   1. JSON 파일: gido hooks register --file hook.json
+  2. 대화형: gido hooks register --id my-hook --name "My Hook" --event PreToolUse --script ./script.sh
+
+옵션:
+  --verbose       상세 출력
+
+훅 구조 (JSON):
+  {
+    "id": "my-hook",
+    "name": "My Hook",
+    "matcher": {
+      "type": "EventEquals",
+      "event": "PreToolUse"
+    },
+    "script": "./script.sh"
+  }
+
+지원 이벤트:
+  UserPromptSubmit    사용자 프롬프트 제출 전
+  PreToolUse         도구 사용 전
+  PostToolUse        도구 사용 후
+  Stop               세션 종료 시
+
+예시:
+  gido hooks list                    등록된 훅 목록
+  gido hooks register --file hook.json    JSON 파일로 등록
+  gido hooks register --id lint --name "Lint Hook" --event PreToolUse --script ./lint.sh
+  gido hooks run lint --event PreToolUse   훅 테스트 실행
+  gido hooks remove lint                훅 삭제
+"#)]
+    Hooks {
+        #[command(subcommand)]
+        action: crate::commands::hooks::HooksAction,
+    },
+
+    /// Markdown 저장소 관리 (MUSE SOUL/MEMORY/HEARTBEAT)
+    #[command(long_about = r#"
+MUSE Markdown 저장소를 관리합니다.
+
+서브커맨드:
+  init            Markdown 파일 초기화 (soul.md, memory.md, heartbeat.md)
+  list            Markdown 파일 목록 조회
+  read            Markdown 파일 읽기
+  append          Markdown 파일에 엔트리 추가
+  write           Markdown 파일 직접 쓰기
+
+파일 타입:
+  soul            어시스턴트 정체성 (SOUL.md)
+  memory          영구 기억 (MEMORY.md)
+  heartbeat       활동 로그 (HEARTBEAT.md)
+
+옵션:
+  --force         강제 초기화 (기존 파일 백업 후 덮어쓰기)
+  --content       목록 조회 시 내용도 표시
+  --type          파일 타입 지정
+  --title         엔트리 제목
+  --tags          엔트리 태그 (쉼표로 구분)
+
+예시:
+  gido markdown init                        Markdown 초기화
+  gido markdown list                        파일 목록
+  gido markdown list --content              내용 포함 목록
+  gido markdown read --type memory          memory.md 읽기
+  gido markdown append --type memory --title "프로젝트 규칙" --content "내용" --tags "규칙,중요"
+  gido markdown write --type soul --content $'# SOUL\n...'
+"#)]
+    Markdown {
+        #[command(subcommand)]
+        action: crate::commands::markdown::MarkdownAction,
     },
 
     /// MUSE 자기강화 학습 시스템

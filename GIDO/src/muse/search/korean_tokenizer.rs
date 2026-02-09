@@ -380,4 +380,125 @@ mod tests {
         // 현재는 pure Rust fallback만 사용
         assert!(!KoreanTokenizer::is_kiwi_available());
     }
+
+    // Edge case tests
+
+    #[test]
+    fn test_empty_string() {
+        let t = KoreanTokenizer::new().unwrap();
+        assert_eq!(t.to_chosung(""), "");
+        assert_eq!(t.tokenize_for_fts(""), "");
+        let result = t.tokenize("");
+        assert_eq!(result.original, "");
+        assert_eq!(result.morphemes, "");
+        assert_eq!(result.chosung, "");
+    }
+
+    #[test]
+    fn test_only_whitespace() {
+        let t = KoreanTokenizer::new().unwrap();
+        assert_eq!(t.tokenize_for_fts("   \n\t"), "");
+        assert_eq!(t.to_chosung("   \n\t"), "   \n\t");
+    }
+
+    #[test]
+    fn test_only_punctuation() {
+        let t = KoreanTokenizer::new().unwrap();
+        assert_eq!(t.tokenize_for_fts("!@#$%"), "");
+    }
+
+    #[test]
+    fn test_double_consonant_chosung() {
+        let t = KoreanTokenizer::new().unwrap();
+        // 쌍자음 초성: ㄲ, ㄸ, ㅃ, ㅆ, ㅉ
+        assert_eq!(t.to_chosung("까치"), "ㄲㅊ");
+        assert_eq!(t.to_chosung("빨리"), "ㅃㄹ");
+        assert_eq!(t.to_chosung("싸다"), "ㅆㄷ");
+        assert_eq!(t.to_chosung("짜다"), "ㅉㄷ");
+    }
+
+    #[test]
+    fn test_complex_jamo() {
+        let t = KoreanTokenizer::new().unwrap();
+        // 받침 있는 글자
+        let decomposed = t.decompose_hangul("한글");
+        assert_eq!(decomposed.len(), 2);
+        // 한 = ㅎ + ㅏ + ㄴ
+        assert!(decomposed[0].contains('ㅎ'));
+        assert!(decomposed[0].contains('ㅏ'));
+        assert!(decomposed[0].contains('ㄴ'));
+        // 글 = ㄱ + ㅡ + ㄹ
+        assert!(decomposed[1].contains('ㄱ'));
+        assert!(decomposed[1].contains('ㅡ'));
+        assert!(decomposed[1].contains('ㄹ'));
+    }
+
+    #[test]
+    fn test_vowel_only() {
+        let t = KoreanTokenizer::new().unwrap();
+        // 모음만 있는 경우 (초성 없음은 한글 완성형에 없음)
+        // ㅏ, ㅑ, ㅓ 등은 자음 없이 독립 문자로 사용 가능
+        assert_eq!(t.to_chosung("ㅏㅑㅓㅔ"), "ㅏㅑㅓㅔ"); // 변환 없음
+    }
+
+    #[test]
+    fn test_numbers_and_english() {
+        let t = KoreanTokenizer::new().unwrap();
+        assert_eq!(t.to_chosung("ABC123"), "ABC123");
+        assert_eq!(t.tokenize_for_fts("ABC123 서울"), "ABC123 서울");
+    }
+
+    #[test]
+    fn test_korean_english_mixed() {
+        let t = KoreanTokenizer::new().unwrap();
+        let result = t.tokenize("서울 Seoul 도쿄 Tokyo");
+        assert_eq!(result.original, "서울 Seoul 도쿄 Tokyo");
+        assert!(result.morphemes.contains("서울"));
+        assert!(result.morphemes.contains("Seoul"));
+        assert!(result.morphemes.contains("도쿄"));
+        assert!(result.morphemes.contains("Tokyo"));
+    }
+
+    #[test]
+    fn test_tokenized_result_serialization() {
+        let t = KoreanTokenizer::new().unwrap();
+        let result = t.tokenize("서울 회의");
+        let json = serde_json::to_string(&result);
+        assert!(json.is_ok());
+
+        let deserialized: Result<TokenizedResult, _> = serde_json::from_str(&json.unwrap());
+        assert!(deserialized.is_ok());
+        let parsed = deserialized.unwrap();
+        assert_eq!(parsed.original, "서울 회의");
+        assert_eq!(parsed.chosung, "ㅅㅇ ㅎㅇ");
+    }
+
+    #[test]
+    fn test_tokenizer_default() {
+        let t = KoreanTokenizer::default();
+        assert_eq!(t.to_chosung("테스트"), "ㅌㅅㅌ"); // 테=ㅌ, 스=ㅅ, 트=ㅌ
+    }
+
+    #[test]
+    fn test_all_chosung_chars() {
+        let t = KoreanTokenizer::new().unwrap();
+        // 모든 초성 확인
+        let all_chosung = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+        // 각 초성으로 시작하는 글자
+        let test_words = ["가", "까", "나", "다", "따", "라", "마", "바", "빠", "사",
+                         "싸", "아", "자", "짜", "차", "카", "타", "파", "하"];
+        let result = t.to_chosung(&test_words.join(""));
+        assert_eq!(result, all_chosung);
+    }
+
+    #[test]
+    fn test_query_with_special_chars() {
+        let t = KoreanTokenizer::new().unwrap();
+        let queries = t.normalize_query("서울!@# 회의...");
+        assert_eq!(queries.len(), 2);
+        assert!(queries[0].contains("서울"));
+        assert!(queries[0].contains("회의"));
+        // chosung conversion keeps special chars
+        assert_eq!(queries[1], "ㅅㅇ!@# ㅎㅇ...");
+    }
 }

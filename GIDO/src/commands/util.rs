@@ -26,6 +26,10 @@ pub enum UtilAction {
         #[arg(long)]
         in_tasks: bool,
 
+        /// 한국어 검색 (초성 + 형태소)
+        #[arg(long)]
+        korean: bool,
+
         /// 출력 파일
         #[arg(short, long)]
         output: Option<String>,
@@ -72,7 +76,7 @@ pub enum UtilAction {
 /// Util 명령어 핸들러
 pub fn handle_util(action: UtilAction) -> Result<(), String> {
     match action {
-        UtilAction::Search { keyword, spec, in_requirements: _, in_design: _, in_tasks: _, output: _ } => {
+        UtilAction::Search { keyword, spec, in_requirements: _, in_design: _, in_tasks: _, korean, output: _ } => {
             // Map to Query action - basic keyword search
             super::search::handle_search(super::search::SearchAction::Query {
                 keyword,
@@ -80,6 +84,7 @@ pub fn handle_util(action: UtilAction) -> Result<(), String> {
                 regex: false,
                 spec,
                 context: 2,
+                korean,
             })
         }
         UtilAction::List { target: _, verbose } => {

@@ -63,7 +63,48 @@ fn run_match(command: cli::Commands) {
     let result = match command {
         cli::Commands::Spec { action } => commands::spec::handle_spec(action)
             .map_err(map_string_error),
+
+        // Gap Analysis
+        cli::Commands::Gap { action } => commands::gap::handle_gap(action)
+            .map_err(map_string_error),
+
+        // Reverse Engineering
+        cli::Commands::Reverse { action } => commands::reverse::handle_reverse(action)
+            .map_err(map_string_error),
+
+        // Impact Analysis
+        cli::Commands::Impact { action } => commands::impact::handle_impact(action)
+            .map_err(map_string_error),
+
+        // Amen Code Generation
+        cli::Commands::Amen { args } => commands::amen::handle_amen(args)
+            .map_err(map_string_error),
+
         cli::Commands::Chobo { action } => commands::chobo::handle_chobo(action)
+            .map_err(map_string_error),
+
+        // Search
+        cli::Commands::Search { action } => commands::search::handle_search(action)
+            .map_err(map_string_error),
+
+        // List
+        cli::Commands::List { action } => commands::list::handle_list(action)
+            .map_err(map_string_error),
+
+        // Export
+        cli::Commands::Export { action } => commands::export::handle_export(action)
+            .map_err(map_string_error),
+
+        // Autofix
+        cli::Commands::Autofix { action } => commands::autofix::handle_autofix(action)
+            .map_err(map_string_error),
+
+        // Hooks (Claude Code 호환)
+        cli::Commands::Hooks { action } => commands::hooks::handle_hooks(action)
+            .map_err(map_string_error),
+
+        // Markdown 저장소
+        cli::Commands::Markdown { action } => commands::markdown::handle_markdown(action)
             .map_err(map_string_error),
 
         // Phase 2: New Hierarchical Commands

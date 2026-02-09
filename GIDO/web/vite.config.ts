@@ -10,4 +10,7 @@ export default defineConfig({
       '/api': 'http://localhost:5555',
     },
   },
+  build: {
+    chunkSizeWarningLimit: 3000, // 3MB (index.js가 2.36MB라 경고 방지)
+  },
 })

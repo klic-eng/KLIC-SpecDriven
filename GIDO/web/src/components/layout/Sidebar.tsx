@@ -12,7 +12,7 @@ const navItems = [
   { to: '/phases', icon: GitBranch, label: '개발 Phase' },
   { to: '/impact', icon: Network, label: '영향 분석' },
   { to: '/search', icon: Search, label: '검색' },
-  { to: '/muse', icon: Sparkles, label: '뮤즈 스킬 진화' },
+  { to: '/muse', icon: Sparkles, label: '뮤즈 기술 진화' },
   { to: '/assistant', icon: MessageCircle, label: 'GIDO Assistant' },
   { to: '/mapping', icon: Link, label: '매핑 관리' },
   { to: '/autofix', icon: Wrench, label: 'Auto-Fix' },

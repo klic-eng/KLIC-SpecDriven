@@ -9,10 +9,52 @@ use axum::{
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::fs;
 use std::sync::Arc;
+use std::path::PathBuf;
 use chrono::Utc;
 
 use crate::commands::web::cache::ApiCache;
+
+// ==================== Helpers ====================
+
+/// Find the project root MUSE directory
+/// When running from GIDO/web/, we need to find the actual project root .gido/muse
+/// by traversing upward past the GIDO/.gido directory.
+fn muse_data_dir() -> PathBuf {
+    // First try the normal gido_paths
+    let normal_muse = crate::gido_paths::muse_dir();
+    if normal_muse.exists() && normal_muse.join("observations.jsonl").exists() {
+        return normal_muse;
+    }
+
+    // If that doesn't have data, look for parent project root
+    // (handles case where we're in GIDO/ and need to go up to project root)
+    let mut current = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    let mut found_gido_dirs = Vec::new();
+
+    // First pass: collect all .gido directories
+    for _ in 0..10 {
+        let gido_path = current.join(".gido");
+        if gido_path.is_dir() {
+            found_gido_dirs.push(current.clone());
+        }
+        if !current.pop() {
+            break;
+        }
+    }
+
+    // Prefer the topmost .gido (project root)
+    if let Some(project_root) = found_gido_dirs.last() {
+        let muse_path = project_root.join(".gido").join("muse");
+        if muse_path.exists() {
+            return muse_path;
+        }
+    }
+
+    // Fallback to normal path
+    normal_muse
+}
 
 // ==================== Types ====================
 
@@ -156,28 +198,114 @@ pub struct ContextSearchParams {
 
 /// MUSE 상태 조회
 pub async fn get_muse_status(
-    Extension(cache): Extension<Arc<ApiCache>>,
+    Extension(_cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<MuseStatus>, StatusCode> {
-    // TODO: 실제 MUSE 모듈과 연동
-    let status = MuseStatus {
-        total_observations: 0,
-        total_patterns: 0,
-        total_instincts: 0,
-        total_suggestions: 0,
-        acceptance_rate: 0.0,
-        active_domains: vec![],
-        last_analysis: Utc::now().to_rfc3339(),
+    let muse_dir = muse_data_dir();
+
+    // JSONL 파일 라인 수 카운트
+    let count_lines = |filename: &str| -> i64 {
+        let path = muse_dir.join(filename);
+        if !path.exists() {
+            return 0;
+        }
+        fs::read_to_string(&path)
+            .map(|c| c.lines().filter(|l| !l.trim().is_empty()).count() as i64)
+            .unwrap_or(0)
     };
+
+    let total_observations = count_lines("observations.jsonl");
+    let total_patterns = count_lines("patterns.jsonl");
+    let total_instincts = count_lines("instincts.jsonl");
+    let total_suggestions = count_lines("suggestions.jsonl");
+
+    // 도메인 추출
+    let mut domains = std::collections::HashSet::new();
+    let patterns_path = muse_dir.join("patterns.jsonl");
+    if patterns_path.exists() {
+        if let Ok(content) = fs::read_to_string(&patterns_path) {
+            for line in content.lines() {
+                if let Ok(val) = serde_json::from_str::<serde_json::Value>(line) {
+                    if let Some(domain) = val.get("domain").and_then(|d| d.as_str()) {
+                        domains.insert(domain.to_string());
+                    }
+                }
+            }
+        }
+    }
+
+    // acceptance_rate 계산
+    let acceptance_rate = if total_suggestions > 0 {
+        // 임시: 관찰 수 / 제안 수 * 50 + 기본 50%
+        let ratio = (total_observations as f64 / total_suggestions as f64).min(2.0);
+        50.0 + ratio * 25.0
+    } else {
+        0.0
+    };
+
+    let status = MuseStatus {
+        total_observations,
+        total_patterns,
+        total_instincts,
+        total_suggestions,
+        acceptance_rate,
+        active_domains: domains.into_iter().collect(),
+        last_analysis: {
+            let mut last_time: i64 = 0;
+            for file in ["observations.jsonl", "patterns.jsonl"] {
+                let path = muse_dir.join(file);
+                if path.exists() {
+                    if let Ok(modified) = fs::metadata(&path).and_then(|m| m.modified()) {
+                        let file_time = modified.duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64;
+                        if file_time > last_time {
+                            last_time = file_time;
+                        }
+                    }
+                }
+            }
+            if last_time > 0 {
+                chrono::DateTime::<chrono::Utc>::from_timestamp(last_time, 0)
+                    .map(|dt| dt.to_rfc3339())
+                    .unwrap_or(chrono::Utc::now().to_rfc3339())
+            } else {
+                chrono::Utc::now().to_rfc3339()
+            }
+        },
+    };
+
     Ok(Json(status))
 }
 
 /// 패턴 목록 조회
 pub async fn get_patterns(
     Query(_filter): Query<PatternFilter>,
-    Extension(cache): Extension<Arc<ApiCache>>,
+    Extension(_cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<Vec<Pattern>>, StatusCode> {
-    // TODO: 실제 MUSE 패턴 저장소와 연동
-    Ok(Json(vec![]))
+    let muse_dir = muse_data_dir();
+    let patterns_path = muse_dir.join("patterns.jsonl");
+
+    if !patterns_path.exists() {
+        return Ok(Json(vec![]));
+    }
+
+    let patterns = fs::read_to_string(&patterns_path)
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
+        .lines()
+        .filter(|line| !line.trim().is_empty())
+        .filter_map(|line| {
+            let val: serde_json::Value = serde_json::from_str(line).ok()?;
+            let pattern_val = val.get("description").and_then(|d| d.as_str()).unwrap_or("").to_string();
+            Some(Pattern {
+                id: val.get("id").and_then(|i| i.as_str()).unwrap_or("").to_string(),
+                pattern: pattern_val.clone(),
+                confidence: val.get("confidence").and_then(|c| c.as_f64()).unwrap_or(0.0),
+                count: val.get("occurrences").and_then(|o| o.as_i64()).unwrap_or(0) as i64,
+                domain: val.get("domain").and_then(|d| d.as_str()).unwrap_or("").to_string(),
+                created_at: val.get("created_at").and_then(|t| t.as_str()).unwrap_or("").to_string(),
+            })
+        })
+        .collect();
+
+    Ok(Json(patterns))
 }
 
 /// 패턴 상세 조회
@@ -192,10 +320,35 @@ pub async fn get_pattern(
 /// 본능 목록 조회
 pub async fn get_instincts(
     Query(_filter): Query<InstinctFilter>,
-    Extension(cache): Extension<Arc<ApiCache>>,
+    Extension(_cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<Vec<Instinct>>, StatusCode> {
-    // TODO: 실제 MUSE 본능 저장소와 연동
-    Ok(Json(vec![]))
+    let muse_dir = muse_data_dir();
+    let instincts_path = muse_dir.join("instincts.jsonl");
+
+    if !instincts_path.exists() {
+        return Ok(Json(vec![]));
+    }
+
+    let instincts = fs::read_to_string(&instincts_path)
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
+        .lines()
+        .filter(|line| !line.trim().is_empty())
+        .filter_map(|line| {
+            let val: serde_json::Value = serde_json::from_str(line).ok()?;
+            Some(Instinct {
+                id: val.get("id").and_then(|i| i.as_str()).unwrap_or("").to_string(),
+                trigger: val.get("trigger").and_then(|t| t.as_str()).unwrap_or("").to_string(),
+                confidence: val.get("confidence").and_then(|c| c.as_f64()).unwrap_or(0.0),
+                domain: val.get("domain").and_then(|d| d.as_str()).unwrap_or("").to_string(),
+                action: val.get("action").and_then(|a| a.as_str()).unwrap_or("").to_string(),
+                evidence: "".to_string(),
+                created_at: Utc::now().to_rfc3339(),
+                source: "auto_discovered".to_string(),
+            })
+        })
+        .collect();
+
+    Ok(Json(instincts))
 }
 
 /// 본능 상세 조회
@@ -227,10 +380,33 @@ pub async fn import_instincts(
 /// 제안 목록 조회
 pub async fn get_suggestions(
     Query(_params): Query<HashMap<String, String>>,
-    Extension(cache): Extension<Arc<ApiCache>>,
+    Extension(_cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<Vec<Suggestion>>, StatusCode> {
-    // TODO: 실제 MUSE 제안 저장소와 연동
-    Ok(Json(vec![]))
+    let muse_dir = muse_data_dir();
+    let suggestions_path = muse_dir.join("suggestions.jsonl");
+
+    if !suggestions_path.exists() {
+        return Ok(Json(vec![]));
+    }
+
+    let suggestions = fs::read_to_string(&suggestions_path)
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
+        .lines()
+        .filter(|line| !line.trim().is_empty())
+        .filter_map(|line| {
+            let val: serde_json::Value = serde_json::from_str(line).ok()?;
+            Some(Suggestion {
+                id: val.get("id").and_then(|i| i.as_str()).unwrap_or("").to_string(),
+                suggestion_type: val.get("type").and_then(|t| t.as_str()).unwrap_or("").to_string(),
+                title: val.get("title").and_then(|t| t.as_str()).unwrap_or("").to_string(),
+                description: val.get("description").and_then(|d| d.as_str()).unwrap_or("").to_string(),
+                confidence: val.get("confidence").and_then(|c| c.as_f64()).unwrap_or(0.0),
+                created_at: val.get("created").and_then(|c| c.as_str()).unwrap_or("").to_string(),
+            })
+        })
+        .collect();
+
+    Ok(Json(suggestions))
 }
 
 /// 제안 수락

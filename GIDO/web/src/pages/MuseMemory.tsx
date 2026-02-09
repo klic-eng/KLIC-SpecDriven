@@ -40,9 +40,9 @@ export function MuseMemory() {
   };
 
   const tabs = [
-    { id: 'memory' as const, label: '메모리', icon: Brain },
-    { id: 'soul' as const, label: '영혼', icon: FileText },
-    { id: 'heartbeat' as const, label: '심박', icon: Activity },
+    { id: 'memory' as const, label: '기억', icon: Brain },
+    { id: 'soul' as const, label: '정체성', icon: FileText },
+    { id: 'heartbeat' as const, label: '활동 로그', icon: Activity },
   ];
 
   return (
@@ -50,10 +50,10 @@ export function MuseMemory() {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-          뮤즈 메모리
+          뮤즈 기억
         </h1>
         <p className="text-gray-600 dark:text-gray-400 mt-1">
-          세션 간 지속되는 메모리
+          세션 간 지속되는 기억
         </p>
       </div>
 

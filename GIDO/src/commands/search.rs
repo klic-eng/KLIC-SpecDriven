@@ -15,6 +15,7 @@ use colored::Colorize;
 use regex::Regex;
 use std::fs;
 use std::path::PathBuf;
+use gido::muse::search::KoreanTokenizer;
 
 /// Search 액션
 #[derive(Subcommand, Clone)]
@@ -39,6 +40,10 @@ pub enum SearchAction {
         /// 컨텍스트 라인 수
         #[arg(short = 'C', long, default_value = "2")]
         context: usize,
+
+        /// 한국어 검색 (초성 + 형태소)
+        #[arg(long)]
+        korean: bool,
     },
     /// 요구사항 ID 검색
     Id {
@@ -86,8 +91,8 @@ struct SearchResult {
 /// Search 명령어 핸들러
 pub fn handle_search(action: SearchAction) -> Result<(), String> {
     match action {
-        SearchAction::Query { keyword, ignore_case, regex, spec, context } => {
-            handle_query(&keyword, ignore_case, regex, spec.as_deref(), context)
+        SearchAction::Query { keyword, ignore_case, regex, spec, context, korean } => {
+            handle_query(&keyword, ignore_case, regex, spec.as_deref(), context, korean)
         }
         SearchAction::Id { id, code, code_path } => handle_id(&id, code, &code_path),
         SearchAction::Tag { tag, verbose } => handle_tag(&tag, verbose),
@@ -95,9 +100,13 @@ pub fn handle_search(action: SearchAction) -> Result<(), String> {
     }
 }
 
-fn handle_query(keyword: &str, ignore_case: bool, use_regex: bool, spec: Option<&str>, context: usize) -> Result<(), String> {
+fn handle_query(keyword: &str, ignore_case: bool, use_regex: bool, spec: Option<&str>, context: usize, korean: bool) -> Result<(), String> {
     println!("\n{}", "═══════════════════════════════════════════════".cyan());
-    println!("{}", "       🔍 스펙 검색".cyan().bold());
+    if korean {
+        println!("{}", "       🔍 한국어 스펙 검색 (초성 + 형태소)".cyan().bold());
+    } else {
+        println!("{}", "       🔍 스펙 검색".cyan().bold());
+    }
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
     let spec_dir = crate::gido_paths::specs_dir();
@@ -112,22 +121,44 @@ fn handle_query(keyword: &str, ignore_case: bool, use_regex: bool, spec: Option<
     if use_regex {
         println!("  {} 정규식 모드", "ℹ️".blue());
     }
+    if korean {
+        println!("  {} 한국어 검색 (형태소 + 초성)", "🇰🇷".green());
+    }
 
-    // 검색 패턴 생성
-    let pattern = if use_regex {
-        if ignore_case {
+    // 한국어 검색인 경우 토크나이저로 정규화
+    let search_patterns = if korean {
+        let tokenizer = KoreanTokenizer::new()
+            .map_err(|e| format!("한국어 토크나이저 초기화 실패: {}", e))?;
+        let normalized_queries = tokenizer.normalize_query(keyword);
+        println!("  {} 정규화된 쿼리:", "ℹ️".blue());
+        for (i, query) in normalized_queries.iter().enumerate() {
+            println!("     {}. {}", i + 1, query);
+        }
+        normalized_queries
+    } else {
+        vec![keyword.to_string()]
+    };
+
+    // 검색 패턴 생성 (한국어 검색은 여러 패턴 지원)
+    let patterns: Vec<Regex> = if korean {
+        search_patterns.iter().map(|query| {
+            let escaped = regex::escape(query);
+            Regex::new(&escaped).map_err(|e| format!("패턴 오류: {}", e))
+        }).collect::<Result<Vec<_>, _>>()?
+    } else if use_regex {
+        vec![if ignore_case {
             Regex::new(&format!("(?i){}", keyword))
         } else {
             Regex::new(keyword)
-        }
+        }.map_err(|e| format!("패턴 오류: {}", e))?]
     } else {
         let escaped = regex::escape(keyword);
-        if ignore_case {
+        vec![if ignore_case {
             Regex::new(&format!("(?i){}", escaped))
         } else {
             Regex::new(&escaped)
-        }
-    }.map_err(|e| format!("패턴 오류: {}", e))?;
+        }.map_err(|e| format!("패턴 오류: {}", e))?]
+    };
 
     // 스펙 디렉토리 검색
     let specs = if let Some(s) = spec {
@@ -137,16 +168,32 @@ fn handle_query(keyword: &str, ignore_case: bool, use_regex: bool, spec: Option<
     };
 
     let mut total_results = 0;
+    let mut seen_results = std::collections::HashSet::new();
 
     for spec_name in &specs {
         let spec_path = spec_dir.join(spec_name);
-        let results = search_in_directory(&spec_path, &pattern, context)?;
+        let mut all_results = Vec::new();
 
-        if !results.is_empty() {
+        // 한국어 검색은 여러 패턴으로 검색
+        for pattern in &patterns {
+            let results = search_in_directory(&spec_path, pattern, context)?;
+            all_results.extend(results);
+        }
+
+        // 중복 제거 (같은 파일+라인 중복 방지)
+        let mut unique_results = Vec::new();
+        for result in all_results {
+            let key = format!("{}:{}", result.file, result.line);
+            if seen_results.insert(key) {
+                unique_results.push(result);
+            }
+        }
+
+        if !unique_results.is_empty() {
             println!("\n  {} {}", "📜".yellow(), spec_name.bold());
             println!("  {}", "─".repeat(40));
 
-            for result in &results {
+            for result in &unique_results {
                 let path = PathBuf::from(&result.file);
                 let file_name = path
                     .file_name()
@@ -160,8 +207,8 @@ fn handle_query(keyword: &str, ignore_case: bool, use_regex: bool, spec: Option<
                     println!("      {}", ctx.dimmed());
                 }
 
-                // 매칭 라인 (하이라이트)
-                let highlighted = pattern.replace_all(&result.content, |caps: &regex::Captures| {
+                // 매칭 라인 (하이라이트) - 첫 번째 패턴 사용
+                let highlighted = patterns.first().unwrap().replace_all(&result.content, |caps: &regex::Captures| {
                     format!("{}", &caps[0].yellow().bold())
                 });
                 println!("    → {}", highlighted);

@@ -1,5 +1,5 @@
 //! 커맨드 모듈
-//! init, browser, tools, update, deps, compliance, spec, status, start, hook, gap, reverse,
+//! init, browser, tools, update, deps, compliance, spec, status, start, hooks, gap, reverse,
 //! impact, watch, ci, lsp, amen, skill, plan, validate, progress, dev, fix, idea, quality, phase,
 //! sync, diff, search, list, export, domain, change 등 CLI 명령어 처리
 
@@ -13,7 +13,8 @@ pub mod compliance;
 pub mod spec;
 pub mod status;
 pub mod start;
-pub mod hook;
+pub mod hooks;
+pub mod markdown;
 pub mod gap;
 pub mod reverse;
 pub mod impact;

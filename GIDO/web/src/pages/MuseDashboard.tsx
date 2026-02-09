@@ -29,7 +29,7 @@ export function MuseDashboard() {
   if (error) {
     return (
       <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
-        <p className="text-red-600 dark:text-red-400">Failed to load MUSE status</p>
+        <p className="text-red-600 dark:text-red-400">MUSE 상태 로드 실패</p>
       </div>
     );
   }
@@ -42,7 +42,7 @@ export function MuseDashboard() {
           뮤즈 대시보드
         </h1>
         <p className="text-gray-600 dark:text-gray-400 mt-1">
-          메모리-이해-스킬-진화 시스템
+          기억-이해-기술-진화 시스템
         </p>
       </div>
 
@@ -50,7 +50,7 @@ export function MuseDashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <MuseStatCard
           icon={Database}
-          label="총 관찰"
+          label="관찰 데이터"
           value={status?.total_observations || 0}
           color="blue"
         />
@@ -62,13 +62,13 @@ export function MuseDashboard() {
         />
         <MuseStatCard
           icon={Brain}
-          label="학습된 본능"
+          label="학습된 패턴 자동화"
           value={status?.total_instincts || 0}
           color="purple"
         />
         <MuseStatCard
           icon={Bell}
-          label="대기 중 제안"
+          label="검토 대기 중"
           value={status?.total_suggestions || 0}
           color="orange"
         />
@@ -108,7 +108,7 @@ export function MuseDashboard() {
       {/* Quick Actions */}
       <div className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm border border-gray-200 dark:border-gray-700">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-          빠른 작업
+          바로가기
         </h3>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <a
@@ -116,28 +116,28 @@ export function MuseDashboard() {
             className="flex flex-col items-center gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors"
           >
             <Lightbulb className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-            <span className="text-sm text-gray-900 dark:text-gray-100">Patterns</span>
+            <span className="text-sm text-gray-900 dark:text-gray-100">패턴</span>
           </a>
           <a
             href="/muse/instincts"
             className="flex flex-col items-center gap-2 p-3 bg-purple-50 dark:bg-purple-900/20 rounded-lg hover:bg-purple-100 dark:hover:bg-purple-900/30 transition-colors"
           >
             <Brain className="w-5 h-5 text-purple-600 dark:text-purple-400" />
-            <span className="text-sm text-gray-900 dark:text-gray-100">Instincts</span>
+            <span className="text-sm text-gray-900 dark:text-gray-100">본능</span>
           </a>
           <a
             href="/muse/search"
             className="flex flex-col items-center gap-2 p-3 bg-green-50 dark:bg-green-900/20 rounded-lg hover:bg-green-100 dark:hover:bg-green-900/30 transition-colors"
           >
             <TrendingUp className="w-5 h-5 text-green-600 dark:text-green-400" />
-            <span className="text-sm text-gray-900 dark:text-gray-100">Search</span>
+            <span className="text-sm text-gray-900 dark:text-gray-100">검색</span>
           </a>
           <a
             href="/muse/memory"
             className="flex flex-col items-center gap-2 p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg hover:bg-orange-100 dark:hover:bg-orange-900/30 transition-colors"
           >
             <Database className="w-5 h-5 text-orange-600 dark:text-orange-400" />
-            <span className="text-sm text-gray-900 dark:text-gray-100">Memory</span>
+            <span className="text-sm text-gray-900 dark:text-gray-100">메모리</span>
           </a>
         </div>
       </div>

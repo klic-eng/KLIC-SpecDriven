@@ -13,3 +13,4 @@ Starting Web Dashboard
   URL: http://127.0.0.1:5555
   Stop: Ctrl+C
 
+Error: Failed to bind to port 5555: Address already in use (os error 98)

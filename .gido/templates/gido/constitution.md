@@ -63,18 +63,6 @@ tags: [constitution, compliance, klaw, "{{PROJECT_NAME}}"]
 | `./AGENTS.md` | 에이전트별 역할과 협업 규칙 | 존재할 경우 |
 | `./.gido/specs/{{PROJECT_NAME}}/requirements.md` | 이 스펙의 요구사항 | 구현 전 |
 
-### 읽기 명령어
-
-```bash
-# Claude Code에서
-cat ./CLAUDE.md          # 프로젝트 규칙
-cat ./AGENTS.md          # 에이전트 규칙 (있는 경우)
-
-# 또는 Read 도구 사용
-Read ./CLAUDE.md
-Read ./AGENTS.md
-```
-
 ### AI 에이전트 체크리스트
 
 - [ ] `CLAUDE.md` 읽고 프로젝트 구조 파악
@@ -87,7 +75,6 @@ Read ./AGENTS.md
 ## Claude 헌법 (자동 적용)
 
 > **참고**: Claude 헌법은 Claude 모델 훈련 과정에 이미 내장되어 있습니다.
-> 별도 명시 없이도 자동 적용됩니다. (2026-01-22 Anthropic 공식 발표)
 
 ---
 
@@ -143,54 +130,15 @@ Read ./AGENTS.md
 |----|------|--------|------|
 | K-SEC-001 | 시크릿을 코드에 하드코딩하지 않는다 | CRITICAL | ☐ |
 | K-SEC-002 | OWASP Top 10 취약점을 방지한다 | CRITICAL | ☐ |
-| K-SEC-003 | 의존성 취약점(CVE) 경고 | HIGH | ☐ |
-
-### 코드 품질
-
-| ID | 규칙 | 심각도 | 적용 |
-|----|------|--------|------|
-| K-QUAL-001 | 순환 복잡도 10 초과 금지 | HIGH | ☐ |
-| K-QUAL-002 | DRY 원칙 준수 | MEDIUM | ☐ |
-| K-QUAL-003 | 린터/포매터 규칙 준수 | MEDIUM | ☐ |
-
----
-
-## 프로젝트별 헌법 추가 (선택)
-
-> 이 스펙에만 적용되는 추가 규칙을 여기에 정의하세요.
-
-| ID | 규칙 | 심각도 | 적용 |
-|----|------|--------|------|
-| {{PROJECT_NAME}}-CONST-001 | (프로젝트 특화 규칙 추가) | TBD | ☐ |
 
 ---
 
 ## 검증 명령어
 
 ```bash
-# 헌법 준수 검사
-gido sync --constitution
-
-# 위반 자동 수정
-gido sync --fix
-
-# PII 검사
-gido compliance pii <file>
-
-# AI 기본법 준수 검사
-gido compliance check <file>
+gido sync --constitution    # 헌법 준수 검사
+gido compliance pii <file>  # PII 검사
 ```
-
----
-
-## 위반 처리 기준
-
-| 심각도 | 조치 | 설명 |
-|--------|------|------|
-| ABSOLUTE | block_permanent | 절대 금지 - 실행 불가 |
-| CRITICAL | block | 진행 불가 - 반드시 수정 후 진행 |
-| HIGH | warn_and_confirm | 사용자 확인 필요 |
-| MEDIUM | warn | 권고 사항 |
 
 ---
 

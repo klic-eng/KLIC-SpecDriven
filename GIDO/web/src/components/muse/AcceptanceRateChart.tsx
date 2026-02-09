@@ -17,15 +17,15 @@ export function AcceptanceRateChart({ acceptanceRate, totalSuggestions }: Accept
   const pending = totalSuggestions - accepted - rejected;
 
   const data = [
-    { name: 'Accepted', value: Math.max(accepted, 0), color: COLORS.accepted },
-    { name: 'Rejected', value: Math.max(rejected, 0), color: COLORS.rejected },
-    { name: 'Pending', value: Math.max(pending, 0), color: COLORS.pending },
+    { name: '수락', value: Math.max(accepted, 0), color: COLORS.accepted },
+    { name: '거절', value: Math.max(rejected, 0), color: COLORS.rejected },
+    { name: '대기 중', value: Math.max(pending, 0), color: COLORS.pending },
   ].filter(d => d.value > 0);
 
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm border border-gray-200 dark:border-gray-700">
       <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-        Suggestion Acceptance Rate
+        제안 수락률
       </h3>
       <ResponsiveContainer width="100%" height={200}>
         <PieChart>
@@ -48,7 +48,7 @@ export function AcceptanceRateChart({ acceptanceRate, totalSuggestions }: Accept
       </ResponsiveContainer>
       <div className="mt-4 text-center">
         <p className="text-3xl font-bold text-green-600 dark:text-green-400">{acceptanceRate.toFixed(1)}%</p>
-        <p className="text-sm text-gray-500 dark:text-gray-400">Acceptance Rate</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">수락률</p>
       </div>
     </div>
   );
