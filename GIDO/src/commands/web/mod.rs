@@ -8,7 +8,6 @@ use axum::{
     routing::get,
     response::{IntoResponse, Response},
     http::{header, StatusCode, Uri},
-    extract::{Request, Extension, State},
 };
 use clap::Subcommand;
 use colored::Colorize;

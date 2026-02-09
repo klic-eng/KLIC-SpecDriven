@@ -4,7 +4,6 @@
 
 use serde::{Deserialize, Serialize};
 use std::process::Command;
-use std::time::Duration;
 
 /// QMD 설정
 #[derive(Debug, Clone)]

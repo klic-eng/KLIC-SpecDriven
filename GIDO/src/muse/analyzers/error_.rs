@@ -95,7 +95,7 @@ impl ErrorAnalyzer {
                 let normalized = self.normalize_error(&msg);
                 pattern_map
                     .entry(normalized)
-                    .or_insert_with(Vec::new)
+                    .or_default()
                     .push(error);
             }
         }

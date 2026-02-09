@@ -21,8 +21,10 @@ struct LlmConfig {
     api_key: Option<String>,
     api_endpoint: Option<String>,
     model: Option<String>,
-    timeout_seconds: Option<u64>,
-    max_retries: Option<u32>,
+    #[serde(default)]
+    _timeout_seconds: Option<u64>,
+    #[serde(default)]
+    _max_retries: Option<u32>,
     max_tokens: Option<u32>,
 }
 

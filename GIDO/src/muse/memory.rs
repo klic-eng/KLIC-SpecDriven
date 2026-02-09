@@ -4,11 +4,11 @@
 
 use crate::muse::storage::JsonlStorage;
 use std::collections::HashMap;
-use std::path::PathBuf;
 use std::sync::Arc;
 
 /// MUSE Memory System
 pub struct Memory {
+    #[allow(dead_code)]
     storage: Arc<JsonlStorage>,
     cache: Arc<tokio::sync::RwLock<HashMap<String, String>>>,
 }

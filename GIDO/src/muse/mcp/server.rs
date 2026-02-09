@@ -10,17 +10,11 @@ use tokio::sync::Mutex;
 
 /// MCP 서버 설정
 #[derive(Debug, Clone)]
+#[derive(Default)]
 pub struct McpConfig {
     pub server_info: ServerInfo,
 }
 
-impl Default for McpConfig {
-    fn default() -> Self {
-        Self {
-            server_info: ServerInfo::default(),
-        }
-    }
-}
 
 /// MCP 서버
 pub struct MuseMcpServer {
@@ -106,19 +100,11 @@ impl MuseMcpServer {
                 log::trace!("Received initialized notification");
                 McpResponse::Result(McpResultResponse::new(request.id, serde_json::json!({})))
             }
-
-            _ => {
-                McpResponse::Error(McpErrorResponse::from_code(
-                    request.id,
-                    error_codes::METHOD_NOT_FOUND,
-                    "Method not found"
-                ))
-            }
         }
     }
 
     /// initialize 처리
-    async fn handle_initialize(&self, params: InitializeParams) -> McpResponse {
+    async fn handle_initialize(&self, _params: InitializeParams) -> McpResponse {
         *self.initialized.lock().await = true;
 
         let capabilities = ServerCapabilities {

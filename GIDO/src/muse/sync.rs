@@ -11,8 +11,10 @@ use crate::muse::{
 use std::path::Path;
 
 /// 충돌 해결 전략
+#[derive(Default)]
 pub enum ConflictResolution {
     /// 사람 편집 우선 (기본)
+    #[default]
     KeepMarkdown,
     /// 자동화 우선
     KeepJsonl,
@@ -22,11 +24,6 @@ pub enum ConflictResolution {
     PromptUser,
 }
 
-impl Default for ConflictResolution {
-    fn default() -> Self {
-        Self::KeepMarkdown
-    }
-}
 
 /// 동기화 엔진
 pub struct SyncEngine {
@@ -91,14 +88,14 @@ impl SyncEngine {
     /// 상태 확인
     pub async fn check_state(&self) -> StorageState {
         // JSONL 수정 시간 확인
-        let json_time = self.get_file_modified_time(&self.storage.path()).await;
+        let json_time = self.get_file_modified_time(self.storage.path()).await;
 
         // Markdown 수정 시간 확인
         let md_path = self.base_dir.join("memory.md");
         let md_time = self.get_file_modified_time(&md_path).await;
 
         // 비교하여 상태 반환
-        use std::time::UNIX_EPOCH;
+        
         if let (Some(json), Some(md)) = (json_time, md_time) {
             if json > md {
                 StorageState::FreshObservation {

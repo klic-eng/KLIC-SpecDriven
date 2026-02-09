@@ -209,18 +209,15 @@ impl HybridSearch {
 
         // 초성으로만 검색 (FTS)
         if self.client.is_available() {
-            match self.client.search(&chosung_query, Some("tokenized")).await {
-                Ok(results) => {
-                    return Ok(results.into_iter()
-                        .map(|r| SearchResult {
-                            id: r.docid.clone(),
-                            content: r.snippet.clone(),
-                            score: r.score * 0.9, // 초성 매칭은 약간 페널티
-                            source: SearchSource::Qmd,
-                        })
-                        .collect());
-                }
-                Err(_) => {}
+            if let Ok(results) = self.client.search(&chosung_query, Some("tokenized")).await {
+                return Ok(results.into_iter()
+                    .map(|r| SearchResult {
+                        id: r.docid.clone(),
+                        content: r.snippet.clone(),
+                        score: r.score * 0.9, // 초성 매칭은 약간 페널티
+                        source: SearchSource::Qmd,
+                    })
+                    .collect());
             }
         }
 

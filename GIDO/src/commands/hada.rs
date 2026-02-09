@@ -108,7 +108,7 @@ pub fn handle_hada(action: HadaAction) -> Result<(), String> {
 }
 
 /// 전체 생각 워크플로우 (순차 실행 + Paradox 종합)
-fn run_think_workflow(task: &str, verbose: bool) -> Result<(), String> {
+fn run_think_workflow(task: &str, _verbose: bool) -> Result<(), String> {
     println!("{}", "═══════════════════════════════════════════════════════════".cyan());
     println!("{} {}", "HADA:".cyan().bold(), "Think Workflow".white().bold());
     println!("{} {}", "TASK:".cyan(), task);
@@ -276,7 +276,7 @@ fn run_think_workflow(task: &str, verbose: bool) -> Result<(), String> {
         Err(e) => {
             if e.contains("API") || e.contains("error sending request") {
                 println!("    ⚠️  Paradox API 실패 - 오프라인 모드로 전환");
-                use gido::hada_agents::offline_paradox_synthesis;
+                
                 gido::hada_agents::offline_paradox_synthesis(
                     task,
                     &inverter_response,

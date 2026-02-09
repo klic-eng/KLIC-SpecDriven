@@ -2,7 +2,6 @@
 //!
 //! MUSE 시스템 CLI 명령어 처리
 
-use clap::Subcommand;
 use colored::Colorize;
 
 /// MUSE 명령어
@@ -465,7 +464,7 @@ impl MuseCommand {
 
         let proposals = if let Some(domain_name) = domain_filter {
             // 특정 도메인만
-            let domain = match domain_name.as_str() {
+            let _domain = match domain_name.as_str() {
                 "testing" => Domain::Testing,
                 "code-style" => Domain::CodeStyle,
                 "debugging" => Domain::Debugging,

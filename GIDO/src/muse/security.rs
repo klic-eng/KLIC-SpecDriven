@@ -6,7 +6,7 @@ use regex::Regex;
 
 /// PII 패턴
 #[derive(Debug, Clone)]
-pub enum PII_PATTERN {
+pub enum PiiPattern {
     Email,
     PhoneNumber,
     APIKey,
@@ -16,37 +16,37 @@ pub enum PII_PATTERN {
     SecretToken,
 }
 
-impl PII_PATTERN {
+impl PiiPattern {
     /// 정규식 패턴 반환
     fn regex(&self) -> &str {
         match self {
-            PII_PATTERN::Email => r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}",
-            PII_PATTERN::PhoneNumber => r"\d{2,4}-\d{3,4}-\d{4}",
-            PII_PATTERN::APIKey => r"(sk-|api_key|apikey|token)\s*[:=]\s*[a-zA-Z0-9_\-]{10,}",
-            PII_PATTERN::IPAddress => r"\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}",
-            PII_PATTERN::CreditCard => r"\d{4}[-\s]?\d{4}[-\s]?\d{4}[-\s]?\d{4}",
-            PII_PATTERN::SSN => r"\d{3}-\d{2}-\d{4}",
-            PII_PATTERN::SecretToken => r"(password|secret|token)\s*[:=]\s*\S+",
+            PiiPattern::Email => r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}",
+            PiiPattern::PhoneNumber => r"\d{2,4}-\d{3,4}-\d{4}",
+            PiiPattern::APIKey => r"(sk-|api_key|apikey|token)\s*[:=]\s*[a-zA-Z0-9_\-]{10,}",
+            PiiPattern::IPAddress => r"\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}",
+            PiiPattern::CreditCard => r"\d{4}[-\s]?\d{4}[-\s]?\d{4}[-\s]?\d{4}",
+            PiiPattern::SSN => r"\d{3}-\d{2}-\d{4}",
+            PiiPattern::SecretToken => r"(password|secret|token)\s*[:=]\s*\S+",
         }
     }
 }
 
 /// 보안 필터
 pub struct SecurityFilter {
-    patterns: Vec<(PII_PATTERN, Regex)>,
+    patterns: Vec<(PiiPattern, Regex)>,
 }
 
 impl SecurityFilter {
     /// 새 필터 생성
     pub fn new() -> Self {
         let patterns = vec![
-            (PII_PATTERN::Email, Regex::new(PII_PATTERN::Email.regex()).unwrap()),
-            (PII_PATTERN::PhoneNumber, Regex::new(PII_PATTERN::PhoneNumber.regex()).unwrap()),
-            (PII_PATTERN::APIKey, Regex::new(PII_PATTERN::APIKey.regex()).unwrap()),
-            (PII_PATTERN::IPAddress, Regex::new(PII_PATTERN::IPAddress.regex()).unwrap()),
-            (PII_PATTERN::CreditCard, Regex::new(PII_PATTERN::CreditCard.regex()).unwrap()),
-            (PII_PATTERN::SSN, Regex::new(PII_PATTERN::SSN.regex()).unwrap()),
-            (PII_PATTERN::SecretToken, Regex::new(PII_PATTERN::SecretToken.regex()).unwrap()),
+            (PiiPattern::Email, Regex::new(PiiPattern::Email.regex()).unwrap()),
+            (PiiPattern::PhoneNumber, Regex::new(PiiPattern::PhoneNumber.regex()).unwrap()),
+            (PiiPattern::APIKey, Regex::new(PiiPattern::APIKey.regex()).unwrap()),
+            (PiiPattern::IPAddress, Regex::new(PiiPattern::IPAddress.regex()).unwrap()),
+            (PiiPattern::CreditCard, Regex::new(PiiPattern::CreditCard.regex()).unwrap()),
+            (PiiPattern::SSN, Regex::new(PiiPattern::SSN.regex()).unwrap()),
+            (PiiPattern::SecretToken, Regex::new(PiiPattern::SecretToken.regex()).unwrap()),
         ];
 
         Self { patterns }
@@ -66,7 +66,7 @@ impl SecurityFilter {
     pub fn redact_pii(&self, text: &str) -> String {
         let mut result = text.to_string();
 
-        for (pattern_type, regex) in &self.patterns {
+        for (_pattern_type, regex) in &self.patterns {
             result = regex.replace_all(&result, "[REDACTED]").to_string();
         }
 

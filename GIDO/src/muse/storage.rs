@@ -2,11 +2,10 @@
 //!
 //! JSONL 기반 저장소 - 빠른 검색과 자동 분석을 위한 기계용 저장
 
-use crate::muse::state::StorageState;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use std::fs::{File, OpenOptions};
-use std::io::{BufRead, BufWriter, Write};
+use std::io::{BufRead, Write};
 use std::path::Path;
 
 /// JSONL Storage

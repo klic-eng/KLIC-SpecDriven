@@ -518,7 +518,7 @@ async fn run_code_scan(
                 continue;
             }
 
-            let ext = match path.extension().and_then(|e| e.to_str()) {
+            let _ext = match path.extension().and_then(|e| e.to_str()) {
                 Some(ext) if matches!(ext, "rs" | "ts" | "tsx" | "js" | "jsx" | "py" | "go") => ext,
                 _ => continue,
             };

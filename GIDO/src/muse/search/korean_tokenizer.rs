@@ -126,8 +126,8 @@ impl KoreanTokenizer {
         let mut result = Vec::new();
 
         for c in text.chars() {
-            if c >= '가' && c <= '힣' {
-                let base = (c as u32 - '가' as u32) as u32;
+            if ('가'..='힣').contains(&c) {
+                let base = c as u32 - '가' as u32;
                 let chosung_idx = (base / 28 / 21) as usize;
                 let jungsung_idx = ((base / 28) % 21) as usize;
                 let jongsung_idx = (base % 28) as usize;
@@ -150,8 +150,8 @@ impl KoreanTokenizer {
     pub fn to_chosung(&self, text: &str) -> String {
         text.chars()
             .map(|c| {
-                if c >= '가' && c <= '힣' {
-                    let base = (c as u32 - '가' as u32) as u32;
+                if ('가'..='힣').contains(&c) {
+                    let base = c as u32 - '가' as u32;
                     let chosung_idx = (base / 28 / 21) as usize;
                     if chosung_idx < CHOSUNG.len() {
                         CHOSUNG[chosung_idx]
@@ -250,7 +250,7 @@ impl KoreanTokenizer {
 
     /// 한글 문자인지 확인
     pub fn is_hangul(c: char) -> bool {
-        c >= '가' && c <= '힣'
+        ('가'..='힣').contains(&c)
     }
 
     /// 한글 완성형에서 자모 인덱스 추출
@@ -259,7 +259,7 @@ impl KoreanTokenizer {
             return None;
         }
 
-        let base = (c as u32 - '가' as u32) as u32;
+        let base = c as u32 - '가' as u32;
         let chosung_idx = (base / 28 / 21) as usize;
         let jungsung_idx = ((base / 28) % 21) as usize;
         let jongsung_idx = (base % 28) as usize;
@@ -282,7 +282,7 @@ impl KoreanTokenizer {
 
 impl Default for KoreanTokenizer {
     fn default() -> Self {
-        Self::new().unwrap_or_else(|_| Self {
+        Self::new().unwrap_or(Self {
             kiwi_available: false,
             _private: (),
         })

@@ -3,7 +3,6 @@
 //! 훅을 실행하고 결과를 반환하는 러너
 
 use crate::hooks::{Hook, types::HookEvent, Matcher};
-use std::process::Command;
 use std::time::Duration;
 use tokio::process::Command as AsyncCommand;
 

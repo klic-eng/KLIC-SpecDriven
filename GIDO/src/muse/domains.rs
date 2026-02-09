@@ -102,7 +102,7 @@ impl DomainClusterer {
         for instinct in instincts {
             if instinct.confidence >= self.min_confidence {
                 let domain = self.parse_domain(&instinct.domain);
-                clusters.entry(domain).or_insert_with(Vec::new).push(instinct);
+                clusters.entry(domain).or_default().push(instinct);
             }
         }
 

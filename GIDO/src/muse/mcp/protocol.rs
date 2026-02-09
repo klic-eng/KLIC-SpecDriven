@@ -3,7 +3,6 @@
 //! Model Context Protocol (MCP) JSON-RPC 2.0 타입 정의
 
 use serde::{Deserialize, Serialize};
-use anyhow::Result;
 
 /// MCP 요청
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -63,19 +62,12 @@ pub struct InitializeParams {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Default)]
 pub struct ClientCapabilities {
     pub experimental: Option<serde_json::Value>,
     pub sampling: Option<serde_json::Value>,
 }
 
-impl Default for ClientCapabilities {
-    fn default() -> Self {
-        Self {
-            experimental: None,
-            sampling: None,
-        }
-    }
-}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ClientInfo {

@@ -2,7 +2,7 @@
 //!
 //! 오프라인 템플릿 + 온라인 LLM 실행 모두 지원
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use std::path::Path;
 
 /// HADA Think 결과

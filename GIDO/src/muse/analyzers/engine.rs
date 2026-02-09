@@ -24,7 +24,7 @@ impl AnalysisEngine {
         Self {
             jaccard: JaccardAnalyzer::default(),
             gsp: GspAnalyzer::default(),
-            error: ErrorAnalyzer::default(),
+            error: ErrorAnalyzer,
             min_confidence: 0.5,
         }
     }

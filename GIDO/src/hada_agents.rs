@@ -411,7 +411,7 @@ pub fn offline_paradox_synthesis(
     );
 
     // Paradox 추천 옵션 (균형 최적 전략)
-    let recommended_option = &strategies[1]; // Reducer 중심 균형 전략
+    let _recommended_option = &strategies[1]; // Reducer 중심 균형 전략
 
     AgentResponse {
         agent: Agent::Paradox,
@@ -607,7 +607,7 @@ fn generate_tri_strategies(task: &str, _conflict: &ConflictTheme) -> Vec<Strateg
 
 /// 전략 포맷팅
 fn format_strategies(strategies: &[Strategy]) -> String {
-    strategies.iter().enumerate().map(|(_i, s)| {
+    strategies.iter().map(|s| {
         format!(
             "### {}
 
@@ -683,7 +683,8 @@ fn verify_guardrails(strategies: &[Strategy]) -> String {
     result
 }
 
-/// 실행 계획 포맷팅
+/// 실행 계획 포맷팅 (향후 사용 예정)
+#[allow(dead_code)]
 fn format_execution_plan(_strategies: &[Strategy], domino: &FirstDomino) -> String {
     format!(
         "### 1주차: First Domino 실행

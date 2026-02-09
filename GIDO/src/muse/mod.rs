@@ -37,7 +37,7 @@ pub use instincts::{Instinct, InstinctSource, InstinctStore};
 pub use domains::{Domain, DomainClusterer};
 pub use evolve::{EvolutionGenerator, EvolutionProposal};
 pub use export_import::{InstinctExporter, InstinctImporter};
-pub use security::{SecurityFilter, PII_PATTERN};
+pub use security::{SecurityFilter, PiiPattern};
 pub use search::{QmdClient, QmdConfig, QmdSearchResult, HybridSearch, SearchResult, SearchSource};
 pub use context::{ContextLayer, ContextItem, ContextMetadata, ContextQuery, ContextResult, ContextStore, ContextSearch};
 pub use mcp::{MuseMcpServer, McpConfig, McpRequest, McpResponse, McpTool, ToolRegistry, ToolOutput};

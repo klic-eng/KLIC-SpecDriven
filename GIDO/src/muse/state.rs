@@ -2,7 +2,7 @@
 //!
 //! JSONL과 Markdown의 동기화 상태를 관리
 
-use chrono::{DateTime, Utc, SecondsFormat};
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 /// 저장소 상태 머신

@@ -91,7 +91,8 @@ pub struct LlmExecutor {
     command_loader: CommandLoader,
     /// 컨텍스트 빌더
     context_builder: ContextBuilder,
-    /// 프로젝트 루트 경로
+    /// 프로젝트 루트 경로 (향후 사용 예정)
+    #[allow(dead_code)]
     project_root: PathBuf,
 }
 

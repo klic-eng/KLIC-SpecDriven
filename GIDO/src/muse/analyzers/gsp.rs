@@ -135,12 +135,11 @@ impl GspAnalyzer {
 
             // 새 세션이면 이전 시퀀스 저장
             if let (Some(last), Some(current)) = (&last_id, &session_id) {
-                if last != current {
-                    if !current_sequence.is_empty() {
+                if last != current
+                    && !current_sequence.is_empty() {
                         sequences.push(Sequence::new(current_sequence.clone()));
                         current_sequence.clear();
                     }
-                }
             }
 
             // 툴 이름 추출

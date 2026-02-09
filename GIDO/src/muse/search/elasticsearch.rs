@@ -77,13 +77,15 @@ struct SearchResponse {
 
 #[derive(Debug, Deserialize)]
 struct SearchHits {
-    total: HitsTotal,
+    #[serde(default)]
+    _total: HitsTotal,
     hits: Vec<Hit>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Default)]
 struct HitsTotal {
-    value: usize,
+    #[serde(default)]
+    _value: usize,
 }
 
 #[derive(Debug, Deserialize)]

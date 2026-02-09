@@ -28,20 +28,25 @@ pub struct Message {
 #[derive(Debug, Deserialize)]
 struct ZhipuResponse {
     choices: Vec<Choice>,
-    usage: Option<Usage>,
+    #[serde(default)]
+    _usage: Option<Usage>,
 }
 
 #[derive(Debug, Deserialize)]
 struct Choice {
     message: Message,
-    finish_reason: Option<String>,
+    #[serde(default)]
+    _finish_reason: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
 struct Usage {
-    prompt_tokens: u32,
-    completion_tokens: u32,
-    total_tokens: u32,
+    #[serde(default)]
+    _prompt_tokens: u32,
+    #[serde(default)]
+    _completion_tokens: u32,
+    #[serde(default)]
+    _total_tokens: u32,
 }
 
 /// HADA 에이전트 응답 (기존과 호환)
@@ -155,8 +160,7 @@ impl ZhipuClient {
 
         let content = zhipu_response
             .choices
-            .first()
-            .and_then(|c| Some(c.message.content.clone()))
+            .first().map(|c| c.message.content.clone())
             .unwrap_or_else(|| "응답 없음".to_string());
 
         // JSON 형식 응답 파싱

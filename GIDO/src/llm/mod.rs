@@ -14,7 +14,6 @@ pub mod context_builder;
 pub mod executor;
 
 pub use glm::GlmClient;
-pub use zhipu::{ZhipuClient, HadaAgentResponse};
 pub use anthropic::AnthropicClient;
 pub use gemini::GeminiClient;
 pub use openai::OpenAiClient;

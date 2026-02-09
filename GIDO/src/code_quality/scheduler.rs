@@ -263,7 +263,7 @@ impl Scheduler {
 
         let gate = QualityGate::new(crate::code_quality::GateConfig::default());
         let result = gate.evaluate_project(&self.config.scan_path)
-            .map_err(|e| SchedulerError::ScanFailed(e))?;
+            .map_err(SchedulerError::ScanFailed)?;
 
         let snapshot = QualitySnapshot::new(
             result.trust_score,
@@ -293,7 +293,7 @@ impl Scheduler {
         std::fs::create_dir_all(&trends_dir)
             .map_err(|e| SchedulerError::Io(e.to_string()))?;
 
-        let snapshot_file = trends_dir.join(&snapshot.filename());
+        let snapshot_file = trends_dir.join(snapshot.filename());
         let json = serde_json::to_string_pretty(snapshot)
             .map_err(|e| SchedulerError::Serialization(e.to_string()))?;
 

@@ -107,7 +107,7 @@ impl CommandLoader {
         if let Ok(entries) = fs::read_dir(&self.base_path) {
             for entry in entries.filter_map(|e| e.ok()) {
                 let path = entry.path();
-                if path.extension().map_or(false, |ext| ext == "md") {
+                if path.extension().is_some_and(|ext| ext == "md") {
                     if let Some(name) = path.file_stem().and_then(|s| s.to_str()) {
                         // index.md는 제외 (인덱스 파일)
                         if name == "index" {

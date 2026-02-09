@@ -4,7 +4,6 @@
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 
 /// 후킹 가능한 이벤트 타입 (Claude Code 호환)
 #[derive(Debug, Clone, Serialize, Deserialize)]

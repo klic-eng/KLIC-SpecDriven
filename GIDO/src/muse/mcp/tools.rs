@@ -33,7 +33,7 @@ impl ToolOutput {
     /// JSON 출력 생성
     pub fn json(data: impl Serialize) -> Result<Self, String> {
         serde_json::to_string_pretty(&data)
-            .map(|content| Self::new(content))
+            .map(Self::new)
             .map_err(|e| format!("Failed to serialize to JSON: {}", e))
     }
 

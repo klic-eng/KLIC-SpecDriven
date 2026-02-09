@@ -11,8 +11,6 @@ pub mod hada;
 pub use intent::{Intent, IntentClassifier};
 pub use tools::{ToolExecutor, ToolResult};
 pub use context::{ConversationContext, Message, MessageRole};
-pub use commands_adapter::*;
-pub use hada::*;
 
 use serde::{Deserialize, Serialize};
 

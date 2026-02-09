@@ -81,7 +81,7 @@ pub fn handle_hooks(action: HooksAction) -> Result<(), String> {
 }
 
 /// 훅 목록 조회
-fn list_hooks(verbose: bool) -> Result<(), String> {
+fn list_hooks(_verbose: bool) -> Result<(), String> {
     let hooks_json = gido_paths::hooks_json();
 
     if !hooks_json.exists() {

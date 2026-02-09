@@ -11,7 +11,6 @@ use std::sync::{Arc, LazyLock};
 use tokio::sync::RwLock;
 
 use crate::assistant::{
-    GidoAssistant, AssistantRequest,
     MessageRole,
     context::SessionManager,
 };

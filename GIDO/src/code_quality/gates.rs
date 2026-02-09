@@ -134,12 +134,7 @@ impl QualityGate {
         }
 
         let mut failed_checks = Vec::new();
-        let mut violations = ViolationCounts {
-            critical: 0,
-            high: 0,
-            medium: 0,
-            low: 0,
-        };
+         // Will be assigned below
 
         // 1. TRUST 점수 검사
         let trust_score = self.calculate_trust_score(&project_path)?;
@@ -188,7 +183,7 @@ impl QualityGate {
 
         // 4. 코드 품질 위반 검사
         let violation_counts = self.check_code_quality(&project_path)?;
-        violations = violation_counts.clone();
+        let violations = violation_counts.clone();
 
         if violation_counts.critical > self.config.max_critical_violations {
             failed_checks.push(FailedCheck {
@@ -241,7 +236,7 @@ impl QualityGate {
         })
     }
 
-    fn calculate_trust_score(&self, project_path: &Path) -> Result<f64> {
+    fn calculate_trust_score(&self, _project_path: &Path) -> Result<f64> {
         // 간단한 TRUST 점수 계산 (실제로는 metrics.rs 활용)
         // TODO: 실제 RuleChecker 사용하여 정확한 점수 계산
 

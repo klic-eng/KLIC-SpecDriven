@@ -2,8 +2,6 @@
 //!
 //! Shell 스크립트를 실행하는 유틸리티
 
-use std::collections::HashMap;
-use std::process::Output;
 use tokio::process::Command;
 
 /// 스크립트 실행 결과
