@@ -63,25 +63,25 @@ variables:
 
 ### 0.1 GIDO 개발 규칙
 
-✅ **[G-COR-CONST-001]** MVP
+🟢 **[G-COR-CONST-001]** MVP
 When 개발자가 새로운 기능을 구현하면, 시스템은 **SHALL** 프로덕션 코드 작성 전 실패하는 테스트를 먼저 작성해야 한다.
 - K-TDD-001 준수
 
-✅ **[G-COR-CONST-002]** MVP
+🟢 **[G-COR-CONST-002]** MVP
 When 코드가 머지 요청되면, 시스템은 **SHALL** 해당 기능에 대한 테스트 존재 여부를 검증해야 한다.
 - K-TDD-002 준수
 
-✅ **[G-COR-CONST-003]** MVP
+🟢 **[G-COR-CONST-003]** MVP
 When 기능을 구현하면, 시스템은 **SHALL** 이 requirements.md에 명시된 요구사항만 구현해야 한다.
 - K-SPEC-001 준수
 
 ### 0.2 한국 AI 기본법
 
-✅ **[G-COR-CONST-004]** MVP
+🟢 **[G-COR-CONST-004]** MVP
 When AI 기능이 사용자 데이터를 처리하면, 시스템은 **SHALL** 고영향 AI 여부를 평가하고 해당 시 사용자에게 고지해야 한다.
 - KLAW_001, KLAW_002 준수
 
-✅ **[G-COR-CONST-005]** MVP
+🟢 **[G-COR-CONST-005]** MVP
 When 시스템이 사용자 입력을 받으면, 시스템은 **SHALL NOT** 개인정보(주민등록번호, 카드번호 등) 및 기밀정보를 AI에 전달해야 한다.
 - KLAW_024-030 준수
 
@@ -91,13 +91,13 @@ When 시스템이 사용자 입력을 받으면, 시스템은 **SHALL NOT** 개�
 
 ### 1.1 {{Domain 1}}
 
-✅ **[G-SFR-XXX-001]** MVP
+🟢 **[G-SFR-XXX-001]** MVP
 When {{trigger condition}}, 시스템은 **SHALL** {{action}}해야 한다.
 - **Acceptance Criteria**:
   - [ ] {{criterion 1}}
   - [ ] {{criterion 2}}
 
-✅ **[G-SFR-XXX-002]** MVP
+🟢 **[G-SFR-XXX-002]** MVP
 When {{trigger condition}}, 시스템은 **SHALL** {{action}}해야 한다.
 
 🔵 **[G-SFR-XXX-003]** Core
@@ -117,7 +117,7 @@ When {{trigger condition}}, 시스템은 **SHOULD** {{action}}해야 한다.
 
 ### 2.1 Performance (G-SNR-PERF)
 
-✅ **[G-SNR-PERF-001]** MVP
+🟢 **[G-SNR-PERF-001]** MVP
 When 사용자가 요청하면, 시스템은 **SHALL** 2초 이내에 응답해야 한다.
 
 🔵 **[G-SNR-PERF-002]** Core
@@ -125,10 +125,10 @@ While 시스템이 운영 중일 때, 시스템은 **SHALL** 100명의 동시 �
 
 ### 2.2 Security (G-SNR-SEC)
 
-✅ **[G-SNR-SEC-001]** MVP
+🟢 **[G-SNR-SEC-001]** MVP
 When 데이터가 전송되면, 시스템은 **SHALL** TLS 1.2 이상으로 암호화해야 한다.
 
-✅ **[G-SNR-SEC-002]** MVP
+🟢 **[G-SNR-SEC-002]** MVP
 When 보호된 엔드포인트에 접근하면, 시스템은 **SHALL** 인증을 요구해야 한다.
 
 ### 2.3 Reliability (G-SNR-REL)
@@ -142,15 +142,15 @@ While 시스템이 운영 중일 때, 시스템은 **SHALL** 99.9% 가용성을 
 
 ### 3.1 UI Requirements (G-UIR)
 
-✅ **[G-UIR-001]** MVP
+🟢 **[G-UIR-001]** MVP
 When UI가 렌더링되면, 시스템은 **SHALL** 320px ~ 1920px 화면 너비를 지원해야 한다.
 
 ### 3.2 API Requirements (G-BIR-API)
 
-✅ **[G-BIR-API-001]** MVP
+🟢 **[G-BIR-API-001]** MVP
 When API가 호출되면, 시스템은 **SHALL** RESTful 엔드포인트를 제공해야 한다.
 
-✅ **[G-BIR-API-002]** MVP
+🟢 **[G-BIR-API-002]** MVP
 When API가 응답하면, 시스템은 **SHALL** JSON 형식으로 반환해야 한다.
 
 ---
@@ -179,7 +179,7 @@ When API가 응답하면, 시스템은 **SHALL** JSON 형식으로 반환해야 
 
 | 아이콘 | 티어 | RFC 2119 | 설명 |
 |--------|------|----------|------|
-| ✅ | MVP | SHALL | 필수 구현 |
+| 🟢 | MVP | SHALL | 필수 구현 |
 | 🔵 | Core | SHALL | 핵심 기능 |
 | 🟡 | Product | SHOULD | 권장 기능 |
 | 🔴 | RFP | MAY | 선택 기능 |

@@ -153,14 +153,14 @@ refs: []
     // 헌법 준수 섹션 추가
     md.push_str("---\n\n## 0. 헌법 준수 (G-COR-CONST)\n\n");
     md.push_str("### 0.1 GIDO 개발 규칙\n\n");
-    md.push_str("✅ **[G-COR-CONST-001]** MVP\n");
+    md.push_str("🟢 **[G-COR-CONST-001]** MVP\n");
     md.push_str("When 개발자가 새로운 기능을 구현하면, 시스템은 **SHALL** 프로덕션 코드 작성 전 실패하는 테스트를 먼저 작성해야 한다.\n");
     md.push_str("- K-TDD-001 준수\n\n");
-    md.push_str("✅ **[G-COR-CONST-002]** MVP\n");
+    md.push_str("🟢 **[G-COR-CONST-002]** MVP\n");
     md.push_str("When 기능을 구현하면, 시스템은 **SHALL** 이 requirements.md에 명시된 요구사항만 구현해야 한다.\n");
     md.push_str("- K-SPEC-001 준수\n\n");
     md.push_str("### 0.2 한국 AI 기본법\n\n");
-    md.push_str("✅ **[G-COR-CONST-003]** MVP\n");
+    md.push_str("🟢 **[G-COR-CONST-003]** MVP\n");
     md.push_str("When AI 기능이 사용자 데이터를 처리하면, 시스템은 **SHALL** 고영향 AI 여부를 평가해야 한다.\n");
     md.push_str("- KLAW_001, KLAW_002 준수\n\n");
 
@@ -168,10 +168,10 @@ refs: []
 
     for (idx, req) in requirements.iter().enumerate() {
         let tier_icon = match req.priority.to_lowercase().as_str() {
-            "must" | "critical" | "high" => "✅",
+            "must" | "critical" | "high" => "🟢",
             "should" | "medium" => "🔵",
             "may" | "low" => "🟡",
-            _ => "✅",
+            _ => "🟢",
         };
         let tier_name = match req.priority.to_lowercase().as_str() {
             "must" | "critical" | "high" => "MVP",
@@ -205,7 +205,7 @@ refs: []
     md.push_str("🔵 **[G-SNR-PERF-001]** Core\n");
     md.push_str("When 사용자가 요청하면, 시스템은 **SHALL** 200ms 이내에 응답해야 한다.\n\n");
     md.push_str("### 2.2 보안 (G-SNR-SEC)\n\n");
-    md.push_str("✅ **[G-SNR-SEC-001]** MVP\n");
+    md.push_str("🟢 **[G-SNR-SEC-001]** MVP\n");
     md.push_str("When 보호된 리소스에 접근하면, 시스템은 **SHALL** 인증/인가를 요구해야 한다.\n\n");
     md.push_str("### 2.3 가용성 (G-SNR-REL)\n\n");
     md.push_str("🔵 **[G-SNR-REL-001]** Core\n");

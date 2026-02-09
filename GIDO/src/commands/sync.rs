@@ -214,7 +214,7 @@ fn handle_check(name: Option<&str>, code_path: &str, verbose: bool) -> Result<()
     println!("  {}", "─".repeat(40));
 
     let status_icon = if sync_rate >= 90.0 {
-        "✅"
+        "🟢"
     } else if sync_rate >= 70.0 {
         "⚠️"
     } else {
@@ -322,7 +322,7 @@ fn handle_report(name: &str, code_path: &str, output: Option<&str>) -> Result<()
     report.push_str("## 요구사항별 상세\n\n");
     for req in &requirements {
         let refs = ref_map.get(&req.id);
-        let status = if refs.is_some() { "✅" } else { "❌" };
+        let status = if refs.is_some() { "🟢" } else { "❌" };
         report.push_str(&format!("### {} {}\n\n", status, req.id));
         report.push_str(&format!("> {}\n\n", req.description));
 
@@ -348,7 +348,7 @@ fn handle_report(name: &str, code_path: &str, output: Option<&str>) -> Result<()
     // 콘솔 요약
     println!("  {}", "─".repeat(40));
     println!("  {} 요구사항: {} 개", "📋".cyan(), requirements.len());
-    println!("  {} 구현됨: {} 개", "✅".green(), implemented_count);
+    println!("  {} 구현됨: {} 개", "🟢".green(), implemented_count);
     println!("  {} 미구현: {} 개", "❌".red(), requirements.len() - implemented_count);
     println!("  {} 동기화율: {:.1}%", "📊".cyan(), sync_rate);
 
@@ -474,7 +474,7 @@ fn handle_constitution(name: Option<&str>, fix: bool, json: bool, verbose: bool)
         }
 
         // 5. 티어 마커 검증
-        let has_tier_marker = content.contains("✅") ||
+        let has_tier_marker = content.contains("🟢") ||
             content.contains("🔵") ||
             content.contains("🟡") ||
             content.contains("🔴");
@@ -486,7 +486,7 @@ fn handle_constitution(name: Option<&str>, fix: bool, json: bool, verbose: bool)
                 violation: ViolationType::InvalidTierMarker,
                 severity: ViolationSeverity::Medium,
                 auto_fixable: false,
-                message: "티어 마커 (✅MVP/🔵Core/🟡Product/🔴RFP) 미사용".to_string(),
+                message: "티어 마커 (🟢MVP/🔵Core/🟡Product/🔴RFP) 미사용".to_string(),
             });
         }
 
@@ -494,7 +494,7 @@ fn handle_constitution(name: Option<&str>, fix: bool, json: bool, verbose: bool)
             let status = if violations.iter().any(|v| v.spec_id == *spec_name) {
                 "❌".red()
             } else {
-                "✅".green()
+                "🟢".green()
             };
             println!("  {} {}", status, spec_name);
         }
@@ -531,7 +531,7 @@ fn handle_constitution(name: Option<&str>, fix: bool, json: bool, verbose: bool)
     println!("  {}", "─".repeat(40));
 
     let status_icon = if compliance_rate >= 100.0 {
-        "✅"
+        "🟢"
     } else if compliance_rate >= 80.0 {
         "⚠️"
     } else {
@@ -608,13 +608,13 @@ fn handle_constitution(name: Option<&str>, fix: bool, json: bool, verbose: bool)
                 let result = apply_fix(v);
                 if result.is_ok() {
                     fixed_count += 1;
-                    println!("    {} {} - {:?}", "✅".green(), v.spec_id, v.violation);
+                    println!("    {} {} - {:?}", "🟢".green(), v.spec_id, v.violation);
                 } else {
                     println!("    {} {} - 수정 실패", "❌".red(), v.spec_id);
                 }
             }
 
-            println!("\n  {} {} 개 위반 사항 수정 완료", "✅".green(), fixed_count);
+            println!("\n  {} {} 개 위반 사항 수정 완료", "🟢".green(), fixed_count);
         }
     } else if violations.iter().any(|v| v.auto_fixable) {
         println!("\n  {}", "💡 자동 수정 가능".yellow());
@@ -711,7 +711,7 @@ fn insert_g_cor_const(content: &str) -> String {
 
 ### 헌법 준수 (필수)
 
-✅ **[G-COR-CONST-001]** MVP
+🟢 **[G-COR-CONST-001]** MVP
 시스템은 **MUST** GIDO 헌법 v2.3의 모든 CRITICAL 규칙을 준수해야 한다
 
 "#;
@@ -741,7 +741,7 @@ fn insert_g_ser_ai(content: &str) -> String {
     let section = r#"
 ### AI 투명성 (G-SER-AI-*) - 헌법 KLAW 준수
 
-✅ **[G-SER-AI-001]** MVP
+🟢 **[G-SER-AI-001]** MVP
 WHEN AI가 콘텐츠를 생성하면, 시스템은 **MUST** AI 생성 표시를 포함해야 한다
 
 🔵 **[G-SER-AI-002]** Core+
@@ -784,7 +784,7 @@ fn insert_g_ser_pii(content: &str) -> String {
     let section = r#"
 ### 개인정보 보호 (G-SER-PII-*) - 헌법 KLAW 준수
 
-✅ **[G-SER-PII-001]** MVP
+🟢 **[G-SER-PII-001]** MVP
 WHEN 외부 데이터를 처리하면, 시스템은 **MUST** PII 경고를 표시해야 한다
 
 🔵 **[G-SER-PII-002]** Core+

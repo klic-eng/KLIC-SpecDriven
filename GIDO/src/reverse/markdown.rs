@@ -84,7 +84,7 @@ impl SpecGenerator {
 
         for (idx, req) in mvp_reqs.iter().enumerate() {
             output.push_str(&format!(
-                "✅ **[US-{:03}]** MVP - {}\n",
+                "🟢 **[US-{:03}]** MVP - {}\n",
                 idx + 1,
                 self.extract_short_title(&req.source.element_name)
             ));
@@ -190,7 +190,7 @@ impl SpecGenerator {
         output.push_str("| 항목 | 값 |\n");
         output.push_str("|------|----|\n");
         output.push_str(&format!("| 전체 요구사항 | {} |\n", spec.requirements.len()));
-        output.push_str(&format!("| ✅ MVP | {} |\n", mvp_count));
+        output.push_str(&format!("| 🟢 MVP | {} |\n", mvp_count));
         output.push_str(&format!("| 🔵 Core | {} |\n", core_count));
         output.push_str(&format!("| 🟡 Product | {} |\n", product_count));
         output.push_str(&format!("| 분석 파일 수 | {} |\n", spec.analyzed_files.len()));
@@ -314,7 +314,7 @@ impl SpecGenerator {
 
         // Phase 1: MVP
         if !mvp_reqs.is_empty() {
-            output.push_str("## Phase 1: MVP (✅)\n\n");
+            output.push_str("## Phase 1: MVP (🟢)\n\n");
             for (idx, req) in mvp_reqs.iter().enumerate() {
                 output.push_str(&format!(
                     "- [ ] **TASK-MVP-{:03}**: {} ({})\n",

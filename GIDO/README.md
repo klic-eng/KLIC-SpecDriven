@@ -158,11 +158,11 @@ tier: "mvp|core|product|rfp"
 status: "draft|review|approved|implemented"
 ---
 
-✅ **[G-SFR-AUTH-001]** MVP
+🟢 **[G-SFR-AUTH-001]** MVP
 WHEN 사용자가 유효한 자격증명을 제출하면, 시스템은 JWT 토큰을 **MUST** 발급한다
 ```
 
-**티어 진행**: ✅ MVP → 🔵 Core → 🟡 Product → 🔴 RFP
+**티어 진행**: 🟢 MVP → 🔵 Core → 🟡 Product → 🔴 RFP
 
 **카테고리**: G-SFR(기능), G-DAR(데이터), G-SER(보안), G-PER(성능), G-TER(테스트)
 
