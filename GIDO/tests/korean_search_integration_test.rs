@@ -209,6 +209,7 @@ fn test_tokenized_result_serialization() {
         morphemes: "서울 회의 하 다".to_string(),
         original: "서울에서 회의했습니다".to_string(),
         chosung: "ㅅㅇ ㅎㅇ".to_string(),
+        tags: None,
     };
 
     // JSON 직렬화 테스트

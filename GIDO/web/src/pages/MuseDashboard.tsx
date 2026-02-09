@@ -39,10 +39,10 @@ export function MuseDashboard() {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-          MUSE Dashboard
+          뮤즈 대시보드
         </h1>
         <p className="text-gray-600 dark:text-gray-400 mt-1">
-          Memory-Understanding-Skill-Evolution System
+          메모리-이해-스킬-진화 시스템
         </p>
       </div>
 
@@ -50,25 +50,25 @@ export function MuseDashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <MuseStatCard
           icon={Database}
-          label="Total Observations"
+          label="총 관찰"
           value={status?.total_observations || 0}
           color="blue"
         />
         <MuseStatCard
           icon={Lightbulb}
-          label="Detected Patterns"
+          label="발견된 패턴"
           value={status?.total_patterns || 0}
           color="green"
         />
         <MuseStatCard
           icon={Brain}
-          label="Learned Instincts"
+          label="학습된 본능"
           value={status?.total_instincts || 0}
           color="purple"
         />
         <MuseStatCard
           icon={Bell}
-          label="Pending Suggestions"
+          label="대기 중 제안"
           value={status?.total_suggestions || 0}
           color="orange"
         />
@@ -84,7 +84,7 @@ export function MuseDashboard() {
         {/* Active Domains */}
         <div className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm border border-gray-200 dark:border-gray-700">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-            Active Domains
+            활성 도메인
           </h3>
           <div className="space-y-2">
             {(status?.active_domains || []).map((domain) => (
@@ -98,7 +98,7 @@ export function MuseDashboard() {
             ))}
             {(status?.active_domains.length === 0) && (
               <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-4">
-                No active domains yet
+                아직 활성 도메인이 없습니다
               </p>
             )}
           </div>
@@ -108,7 +108,7 @@ export function MuseDashboard() {
       {/* Quick Actions */}
       <div className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm border border-gray-200 dark:border-gray-700">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-          Quick Actions
+          빠른 작업
         </h3>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <a

@@ -38,10 +38,10 @@ export function MuseSearch() {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-          Context Search
+          컨텍스트 검색
         </h1>
         <p className="text-gray-600 dark:text-gray-400 mt-1">
-          Search through MUSE's 6-layer context model
+          뮤즈의 6계층 컨텍스트 모델 검색
         </p>
       </div>
 
@@ -55,7 +55,7 @@ export function MuseSearch() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-              placeholder="Search for patterns, rules, errors, memories..."
+              placeholder="패턴, 규칙, 오류, 메모리 검색..."
               className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
             />
           </div>
@@ -64,7 +64,7 @@ export function MuseSearch() {
             disabled={query.length === 0}
             className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Search
+            검색
           </button>
         </div>
 
@@ -73,7 +73,7 @@ export function MuseSearch() {
           <div className="flex items-center gap-2 mb-2">
             <Filter className="w-4 h-4 text-gray-500" />
             <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
-              Filter by Layers:
+              레이어 필터:
             </span>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -100,13 +100,13 @@ export function MuseSearch() {
           {results && (
             <div className="flex items-center justify-between text-sm text-gray-600 dark:text-gray-400">
               <p>
-                Found <span className="font-medium text-gray-900 dark:text-gray-100">{results.total_found}</span> results
-                in <span className="font-medium text-gray-900 dark:text-gray-100">{results.search_time_ms}ms</span>
+                <span className="font-medium text-gray-900 dark:text-gray-100">{results.total_found}</span>개 결과
+                (<span className="font-medium text-gray-900 dark:text-gray-100">{results.search_time_ms}ms</span>)
               </p>
               <div className="flex items-center gap-1">
                 <Clock className="w-4 h-4" />
                 <span>
-                  Layers: {results.layers_queried.join(', ')}
+                  레이어: {results.layers_queried.join(', ')}
                 </span>
               </div>
             </div>
@@ -128,7 +128,7 @@ export function MuseSearch() {
             <div className="text-center py-12">
               <SearchIcon className="w-12 h-12 text-gray-400 mx-auto mb-4" />
               <p className="text-gray-600 dark:text-gray-400">
-                No results found for "{query}"
+                "{query}"에 대한 결과가 없습니다
               </p>
             </div>
           )}

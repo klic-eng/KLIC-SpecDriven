@@ -23,10 +23,10 @@ export function MusePatterns() {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-          Detected Patterns
+          발견된 패턴
         </h1>
         <p className="text-gray-600 dark:text-gray-400 mt-1">
-          Patterns automatically discovered from your coding behavior
+          코딩 행동에서 자동으로 발견된 패턴
         </p>
       </div>
 
@@ -36,7 +36,7 @@ export function MusePatterns() {
           <div className="flex items-center gap-2">
             <Filter className="w-4 h-4 text-gray-500" />
             <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
-              Filters:
+              필터:
             </span>
           </div>
 
@@ -45,7 +45,7 @@ export function MusePatterns() {
             onChange={(e) => setSelectedDomain(e.target.value || undefined)}
             className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm"
           >
-            <option value="">All Domains</option>
+            <option value="">전체 도메인</option>
             {DOMAINS.map((domain) => (
               <option key={domain} value={domain}>{domain}</option>
             ))}
@@ -53,7 +53,7 @@ export function MusePatterns() {
 
           <div className="flex items-center gap-2">
             <label className="text-sm text-gray-600 dark:text-gray-400">
-              Min Confidence: {(minConfidence * 100).toFixed(0)}%
+              최소 신뢰도: {(minConfidence * 100).toFixed(0)}%
             </label>
             <input
               type="range"
@@ -85,7 +85,7 @@ export function MusePatterns() {
         <div className="text-center py-12">
           <Search className="w-12 h-12 text-gray-400 mx-auto mb-4" />
           <p className="text-gray-600 dark:text-gray-400">
-            No patterns found matching your filters
+            필터에 맞는 패턴이 없습니다
           </p>
         </div>
       )}

@@ -17,8 +17,6 @@ import { Diff } from './pages/Diff';
 import { Impact } from './pages/Impact';
 import { ImpactList } from './pages/ImpactList';
 import { Compliance } from './pages/Compliance';
-import { Amen } from './pages/Amen';
-import { DiagramCompare } from './pages/DiagramCompare';
 import { AutoFix } from './pages/AutoFix';
 import { GidoAssistant } from './pages/GidoAssistant';
 import { MappingPage } from './pages/MappingPage';
@@ -63,8 +61,7 @@ function AppRoutes() {
         <Route path="/impact/:id/:phase" element={<Impact />} />
         <Route path="/impact/:id" element={<Impact />} />
         <Route path="/compliance" element={<Compliance />} />
-        <Route path="/amen" element={<Amen />} />
-        <Route path="/diagram-compare" element={<DiagramCompare />} />
+        <Route path="/amen" element={<Navigate to="/muse" replace />} />
         <Route path="/autofix" element={<AutoFix />} />
         <Route path="/assistant" element={<GidoAssistant />} />
         <Route path="/mapping" element={<MappingPage />} />

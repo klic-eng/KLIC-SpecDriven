@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, FileText, Scale, RefreshCw, GitBranch, Search, ShieldCheck, Sparkles, Network, GitMerge, LogOut, User, Wrench, MessageCircle, Link, Brain, Lightbulb } from 'lucide-react';
+import { LayoutDashboard, FileText, Scale, RefreshCw, GitBranch, Search, ShieldCheck, Sparkles, Network, LogOut, User, Wrench, MessageCircle, Link, Brain } from 'lucide-react';
 import clsx from 'clsx';
 import { useAuth } from '../../contexts/AuthContext';
 import { parseJwt } from '../../utils/jwt';
@@ -12,15 +12,13 @@ const navItems = [
   { to: '/phases', icon: GitBranch, label: '개발 Phase' },
   { to: '/impact', icon: Network, label: '영향 분석' },
   { to: '/search', icon: Search, label: '검색' },
-  { to: '/amen', icon: Sparkles, label: '코드 생성' },
+  { to: '/muse', icon: Sparkles, label: '뮤즈 스킬 진화' },
   { to: '/assistant', icon: MessageCircle, label: 'GIDO Assistant' },
   { to: '/mapping', icon: Link, label: '매핑 관리' },
   { to: '/autofix', icon: Wrench, label: 'Auto-Fix' },
   { to: '/constitution', icon: Scale, label: '헌법 준수' },
   { to: '/compliance', icon: ShieldCheck, label: 'AI 준법성' },
   { to: '/sync', icon: RefreshCw, label: '동기화 현황' },
-  { to: '/diagram-compare', icon: GitMerge, label: '다이어그램 비교' },
-  { to: '/muse', icon: Lightbulb, label: 'MUSE' },
 ];
 
 export function Sidebar() {
@@ -36,7 +34,7 @@ export function Sidebar() {
         <span className="text-xl font-bold bg-gradient-to-r from-green-500 to-blue-500 bg-clip-text text-transparent">
           GIDO
         </span>
-        <span className="ml-2 text-sm text-gray-500 dark:text-gray-400">기도북</span>
+        <span className="ml-2 text-sm text-gray-500 dark:text-gray-400">Spec-Driven CLI</span>
       </div>
 
       {/* 네비게이션 */}

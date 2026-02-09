@@ -55,17 +55,17 @@ export function MuseInstincts() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-            Learned Instincts
+            학습된 본능
           </h1>
           <p className="text-gray-600 dark:text-gray-400 mt-1">
-            Automatic behaviors learned from your patterns
+            패턴에서 학습된 자동 동작
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <label className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors cursor-pointer">
             <Upload className="w-4 h-4" />
-            <span>Import</span>
+            <span>가져오기</span>
             <input
               type="file"
               accept=".tar.gz,.json"
@@ -80,7 +80,7 @@ export function MuseInstincts() {
             className="flex items-center gap-2 px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors disabled:opacity-50"
           >
             <Download className="w-4 h-4" />
-            <span>Export</span>
+            <span>내보내기</span>
           </button>
         </div>
       </div>
@@ -96,7 +96,7 @@ export function MuseInstincts() {
                 : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
             }`}
           >
-            All Domains
+            전체 도메인
           </button>
           {DOMAINS.map((domain) => (
             <button
@@ -122,10 +122,10 @@ export function MuseInstincts() {
               <Sparkles className="w-5 h-5 text-purple-600" />
               <div>
                 <p className="font-medium text-gray-900 dark:text-gray-100">
-                  Evolve {selectedDomain} domain
+                  {selectedDomain} 도메인 진화
                 </p>
                 <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Generate capabilities from {selectedDomain} instincts
+                  {selectedDomain} 본능에서 기능 생성
                 </p>
               </div>
             </div>
@@ -133,7 +133,7 @@ export function MuseInstincts() {
               onClick={() => handleEvolve(selectedDomain)}
               className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
             >
-              Evolve
+              진화
             </button>
           </div>
         </div>
@@ -156,7 +156,7 @@ export function MuseInstincts() {
         <div className="text-center py-12">
           <Brain className="w-12 h-12 text-gray-400 mx-auto mb-4" />
           <p className="text-gray-600 dark:text-gray-400">
-            No instincts found
+            본능을 찾지 못했습니다
           </p>
         </div>
       )}

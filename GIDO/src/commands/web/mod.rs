@@ -8,6 +8,7 @@ use axum::{
     routing::get,
     response::{IntoResponse, Response},
     http::{header, StatusCode, Uri},
+    extract::{Request, Extension, State},
 };
 use clap::Subcommand;
 use colored::Colorize;
@@ -236,8 +237,8 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
     // Scan State 생성
     let scan_state = Arc::new(ScanState::new());
 
-    // 라우터 설정
-    let app = Router::new()
+    // API 라우터 (레이어 적용)
+    let api_routes = Router::new()
         // API 라우트
         .route("/api/dashboard", get(dashboard_handler))
         .route("/api/specs", get(specs_list_handler).post(create_spec_handler))
@@ -311,13 +312,30 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         .route("/api/hada/reviews", axum::routing::get(list_reviews_handler).post(create_review_handler))
         .route("/api/hada/reviews/{id}", axum::routing::get(get_review_handler).delete(delete_review_handler))
         .route("/api/hada/agent", axum::routing::post(execute_agent_handler))
-        // TODO: MUSE API routes - handlers implemented in src/commands/web/handlers/muse.rs
-        // Need to be added after fixing axum router type resolution issues
-        // 정적 파일 (SPA)
-        .fallback(static_handler)
+        // MUSE API
+        .route("/api/muse/status", axum::routing::get(get_muse_status))
+        .route("/api/muse/patterns", axum::routing::get(get_patterns))
+        .route("/api/muse/patterns/{id}", axum::routing::get(get_pattern))
+        .route("/api/muse/instincts", axum::routing::get(get_instincts))
+        .route("/api/muse/instincts/{id}", axum::routing::get(get_instinct))
+        .route("/api/muse/suggestions", axum::routing::get(get_suggestions))
+        .route("/api/muse/suggestions/accept", axum::routing::post(accept_suggestion))
+        .route("/api/muse/suggestions/reject", axum::routing::post(reject_suggestion))
+        .route("/api/muse/evolve", axum::routing::get(evolve_domain))
+        .route("/api/muse/rules", axum::routing::get(get_rules))
+        .route("/api/muse/rules", axum::routing::post(add_rule))
+        .route("/api/muse/rules/{id}", axum::routing::delete(remove_rule))
+        .route("/api/muse/rules/{id}/enable", axum::routing::post(enable_rule))
+        .route("/api/muse/rules/{id}/disable", axum::routing::post(disable_rule))
+        .route("/api/muse/memory", axum::routing::get(get_memory_summary))
+        .route("/api/muse/search", axum::routing::get(search_memory))
+        .route("/api/muse/domains", axum::routing::get(get_domains))
         .layer(axum::extract::Extension(api_cache))
         .layer(axum::extract::Extension(scan_state))
         .layer(cors);
+
+    // 전체 앱 (API + 정적 파일)
+    let app = api_routes.fallback(static_handler);
 
     // 호스트 주소 파싱
     let ip: std::net::IpAddr = host.parse()
@@ -346,7 +364,8 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
     let listener = tokio::net::TcpListener::bind(addr).await
         .map_err(|e| format!("Failed to bind to port {}: {}", port, e))?;
 
-    axum::serve(listener, app).await
+    axum::serve(listener, app)
+        .await
         .map_err(|e| format!("Server error: {}", e))?;
 
     Ok(())

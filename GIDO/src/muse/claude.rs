@@ -90,11 +90,12 @@ Last Analysis: {}
                 .map_err(|e| anyhow::anyhow!("Failed to list instincts: {}", e))?
         };
 
-        if instincts.is_empty() {
-            return Ok("No instincts found".to_string());
-        }
-
         let mut output = format!("=== MUSE Instincts: {} ===\n\n", domain.unwrap_or("all"));
+
+        if instincts.is_empty() {
+            output.push_str("No instincts found. Use MUSE to learn patterns from your work.\n");
+            return Ok(output);
+        }
 
         for instinct in instincts.iter().take(10) {
             output.push_str(&format!(
@@ -320,3 +321,6 @@ pub struct EvolutionSuggestion {
     pub description: String,
     pub confidence: f64,
 }
+
+// Re-export from hooks module for convenience
+pub use hooks::SessionSummary;

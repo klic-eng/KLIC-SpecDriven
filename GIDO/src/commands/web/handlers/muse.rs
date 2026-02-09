@@ -3,7 +3,7 @@
 //! MUSE (Memory-Understanding-Skill-Evolution) REST API 핸들러
 
 use axum::{
-    extract::{Path, Query, State},
+    extract::{Path, Query, Extension},
     http::StatusCode,
     response::{IntoResponse, Json, Response, Html},
 };
@@ -156,7 +156,7 @@ pub struct ContextSearchParams {
 
 /// MUSE 상태 조회
 pub async fn get_muse_status(
-    State(cache): State<Arc<ApiCache>>,
+    Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<MuseStatus>, StatusCode> {
     // TODO: 실제 MUSE 모듈과 연동
     let status = MuseStatus {
@@ -174,7 +174,7 @@ pub async fn get_muse_status(
 /// 패턴 목록 조회
 pub async fn get_patterns(
     Query(_filter): Query<PatternFilter>,
-    State(cache): State<Arc<ApiCache>>,
+    Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<Vec<Pattern>>, StatusCode> {
     // TODO: 실제 MUSE 패턴 저장소와 연동
     Ok(Json(vec![]))
@@ -183,7 +183,7 @@ pub async fn get_patterns(
 /// 패턴 상세 조회
 pub async fn get_pattern(
     Path(_id): Path<String>,
-    State(cache): State<Arc<ApiCache>>,
+    Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<Pattern>, StatusCode> {
     // TODO: 실제 MUSE 패턴 저장소와 연동
     Err(StatusCode::NOT_FOUND)
@@ -192,7 +192,7 @@ pub async fn get_pattern(
 /// 본능 목록 조회
 pub async fn get_instincts(
     Query(_filter): Query<InstinctFilter>,
-    State(cache): State<Arc<ApiCache>>,
+    Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<Vec<Instinct>>, StatusCode> {
     // TODO: 실제 MUSE 본능 저장소와 연동
     Ok(Json(vec![]))
@@ -201,7 +201,7 @@ pub async fn get_instincts(
 /// 본능 상세 조회
 pub async fn get_instinct(
     Path(_id): Path<String>,
-    State(cache): State<Arc<ApiCache>>,
+    Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<Instinct>, StatusCode> {
     // TODO: 실제 MUSE 본능 저장소와 연동
     Err(StatusCode::NOT_FOUND)
@@ -210,7 +210,7 @@ pub async fn get_instinct(
 /// 본능 내보내기
 pub async fn export_instincts(
     Query(_params): Query<HashMap<String, String>>,
-    State(cache): State<Arc<ApiCache>>,
+    Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<Response, StatusCode> {
     // TODO: 실제 export 구현
     Err(StatusCode::NOT_IMPLEMENTED)
@@ -218,7 +218,7 @@ pub async fn export_instincts(
 
 /// 본능 가져오기 (not implemented)
 pub async fn import_instincts(
-    State(cache): State<Arc<ApiCache>>,
+    Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<ImportResult>, StatusCode> {
     // TODO: multipart form-data 처리 필요
     Ok(Json(ImportResult { imported: 0 }))
@@ -227,7 +227,7 @@ pub async fn import_instincts(
 /// 제안 목록 조회
 pub async fn get_suggestions(
     Query(_params): Query<HashMap<String, String>>,
-    State(cache): State<Arc<ApiCache>>,
+    Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<Vec<Suggestion>>, StatusCode> {
     // TODO: 실제 MUSE 제안 저장소와 연동
     Ok(Json(vec![]))
@@ -236,7 +236,7 @@ pub async fn get_suggestions(
 /// 제안 수락
 pub async fn accept_suggestion(
     Path(_id): Path<String>,
-    State(cache): State<Arc<ApiCache>>,
+    Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<StatusCode, StatusCode> {
     // TODO: 실제 MUSE feedback 시스템과 연동
     Ok(StatusCode::OK)
@@ -245,7 +245,7 @@ pub async fn accept_suggestion(
 /// 제안 거부
 pub async fn reject_suggestion(
     Path(_id): Path<String>,
-    State(cache): State<Arc<ApiCache>>,
+    Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<StatusCode, StatusCode> {
     // TODO: 실제 MUSE feedback 시스템과 연동
     Ok(StatusCode::OK)
@@ -253,7 +253,7 @@ pub async fn reject_suggestion(
 
 /// 규칙 목록 조회
 pub async fn get_rules(
-    State(cache): State<Arc<ApiCache>>,
+    Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<Vec<Rule>>, StatusCode> {
     // TODO: 실제 MUSE 규칙 저장소와 연동
     Ok(Json(vec![]))
@@ -261,7 +261,7 @@ pub async fn get_rules(
 
 /// 규칙 추가
 pub async fn add_rule(
-    State(cache): State<Arc<ApiCache>>,
+    Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<Rule>, StatusCode> {
     // TODO: 실제 MUSE 규칙 저장소와 연동
     Err(StatusCode::NOT_IMPLEMENTED)
@@ -270,7 +270,7 @@ pub async fn add_rule(
 /// 규칙 삭제
 pub async fn remove_rule(
     Path(_id): Path<String>,
-    State(cache): State<Arc<ApiCache>>,
+    Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<StatusCode, StatusCode> {
     // TODO: 실제 MUSE 규칙 저장소와 연동
     Ok(StatusCode::OK)
@@ -279,7 +279,7 @@ pub async fn remove_rule(
 /// 규칙 활성화
 pub async fn enable_rule(
     Path(_id): Path<String>,
-    State(cache): State<Arc<ApiCache>>,
+    Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<StatusCode, StatusCode> {
     // TODO: 실제 MUSE 규칙 저장소와 연동
     Ok(StatusCode::OK)
@@ -288,7 +288,7 @@ pub async fn enable_rule(
 /// 규칙 비활성화
 pub async fn disable_rule(
     Path(_id): Path<String>,
-    State(cache): State<Arc<ApiCache>>,
+    Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<StatusCode, StatusCode> {
     // TODO: 실제 MUSE 규칙 저장소와 연동
     Ok(StatusCode::OK)
@@ -296,7 +296,7 @@ pub async fn disable_rule(
 
 /// 에러 목록 조회
 pub async fn get_errors(
-    State(cache): State<Arc<ApiCache>>,
+    Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<Vec<ErrorEntry>>, StatusCode> {
     // TODO: 실제 MUSE 에러 저장소와 연동
     Ok(Json(vec![]))
@@ -305,7 +305,7 @@ pub async fn get_errors(
 /// 에러 상세 조회
 pub async fn get_error(
     Path(_id): Path<String>,
-    State(cache): State<Arc<ApiCache>>,
+    Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<ErrorEntry>, StatusCode> {
     // TODO: 실제 MUSE 에러 저장소와 연동
     Err(StatusCode::NOT_FOUND)
@@ -314,7 +314,7 @@ pub async fn get_error(
 /// 에러 훅 생성
 pub async fn generate_error_hook(
     Path(_id): Path<String>,
-    State(cache): State<Arc<ApiCache>>,
+    Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<Rule>, StatusCode> {
     // TODO: 실제 MUSE 훅 생성기와 연동
     Err(StatusCode::NOT_IMPLEMENTED)
@@ -322,7 +322,7 @@ pub async fn generate_error_hook(
 
 /// 메모리 요약 조회
 pub async fn get_memory_summary(
-    State(cache): State<Arc<ApiCache>>,
+    Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<MemorySummary>, StatusCode> {
     // TODO: 실제 MUSE 메모리 시스템과 연동
     Ok(Json(MemorySummary {
@@ -335,7 +335,7 @@ pub async fn get_memory_summary(
 /// Markdown 내용 조회
 pub async fn get_markdown(
     Path(memory_type): Path<String>,
-    State(cache): State<Arc<ApiCache>>,
+    Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<Html<String>, StatusCode> {
     // TODO: 실제 MUSE markdown 파일 읽기
     let content = match memory_type.as_str() {
@@ -350,7 +350,7 @@ pub async fn get_markdown(
 /// Markdown 업데이트
 pub async fn update_markdown(
     Path(_memory_type): Path<String>,
-    State(cache): State<Arc<ApiCache>>,
+    Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<StatusCode, StatusCode> {
     // TODO: 실제 MUSE markdown 파일 쓰기
     Ok(StatusCode::OK)
@@ -359,7 +359,7 @@ pub async fn update_markdown(
 /// 메모리 검색
 pub async fn search_memory(
     Query(_params): Query<HashMap<String, String>>,
-    State(cache): State<Arc<ApiCache>>,
+    Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<ContextSearchResult>, StatusCode> {
     // TODO: 실제 MUSE 검색과 연동
     Ok(Json(ContextSearchResult {
@@ -373,7 +373,7 @@ pub async fn search_memory(
 /// 컨텍스트 검색
 pub async fn search_context(
     Query(_params): Query<ContextSearchParams>,
-    State(cache): State<Arc<ApiCache>>,
+    Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<ContextSearchResult>, StatusCode> {
     // TODO: 실제 MUSE 컨텍스트 검색과 연동
     Ok(Json(ContextSearchResult {
@@ -386,7 +386,7 @@ pub async fn search_context(
 
 /// 도메인 목록 조회
 pub async fn get_domains(
-    State(cache): State<Arc<ApiCache>>,
+    Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<Vec<DomainInfo>>, StatusCode> {
     // TODO: 실제 MUSE 도메인 클러스터링과 연동
     Ok(Json(vec![
@@ -399,7 +399,7 @@ pub async fn get_domains(
 /// 도메인 진화
 pub async fn evolve_domain(
     Path(_domain): Path<String>,
-    State(cache): State<Arc<ApiCache>>,
+    Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<Suggestion>, StatusCode> {
     // TODO: 실제 MUSE 진화 생성기와 연동
     Err(StatusCode::NOT_IMPLEMENTED)

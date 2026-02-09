@@ -2,7 +2,7 @@
 //!
 //! Unit tests for MuseSkill and integration tests for CLI commands
 
-use gido::muse::claude::{MuseSkill, MuseStatus, ClaudeSuggestionType, SessionSummary};
+use gido::muse::claude::{MuseSkill, ClaudeSuggestionType, SessionSummary};
 use std::path::PathBuf;
 
 #[test]

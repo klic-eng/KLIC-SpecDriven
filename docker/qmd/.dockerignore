@@ -1,0 +1,37 @@
+# Docker ignore for QMD build
+target/
+**/*.rs.bk
+*.pid
+.git/
+.gitignore
+*.md
+!README.md
+.env*
+.vscode/
+.idea/
+node_modules/
+dist/
+*.log
+coverage/
+.DS_Store
+*.swp
+*.swo
+*~
+.byebug_history
+.ruby-vars
+
+# GIDO specific
+.gido/
+backup/
+docs/plans/
+*.tmp
+
+# CI/CD
+.github/
+.gitlab-ci.yml
+.travis.yml
+
+# Testing
+tests/
+benches/
+*.test

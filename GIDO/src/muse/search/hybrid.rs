@@ -52,8 +52,8 @@ impl HybridSearch {
                 Ok(results) => {
                     return Ok(results.into_iter()
                         .map(|r| SearchResult {
-                            id: r.id,
-                            content: r.content,
+                            id: r.docid.clone(),
+                            content: r.snippet.clone(),
                             score: r.score,
                             source: SearchSource::Qmd,
                         })
@@ -86,8 +86,8 @@ impl HybridSearch {
 
         Ok(results.into_iter()
             .map(|r| SearchResult {
-                id: r.id,
-                content: r.content,
+                id: r.docid.clone(),
+                content: r.snippet.clone(),
                 score: r.score,
                 source: SearchSource::Qmd,
             })
@@ -104,8 +104,8 @@ impl HybridSearch {
 
         Ok(results.into_iter()
             .map(|r| SearchResult {
-                id: r.id,
-                content: r.content,
+                id: r.docid.clone(),
+                content: r.snippet.clone(),
                 score: r.score,
                 source: SearchSource::Qmd,
             })
@@ -213,8 +213,8 @@ impl HybridSearch {
                 Ok(results) => {
                     return Ok(results.into_iter()
                         .map(|r| SearchResult {
-                            id: r.id,
-                            content: r.content,
+                            id: r.docid.clone(),
+                            content: r.snippet.clone(),
                             score: r.score * 0.9, // 초성 매칭은 약간 페널티
                             source: SearchSource::Qmd,
                         })
@@ -249,15 +249,15 @@ impl HybridSearch {
         // FTS 결과 (BM25)
         for (i, result) in fts_results.iter().enumerate() {
             let score = 1.0 / (K + i as f64);
-            *scores.entry(result.id.clone()).or_insert(0.0) += score * 1.0; // BM25 가중치
-            contents.entry(result.id.clone()).or_insert_with(|| result.content.clone());
+            *scores.entry(result.docid.clone()).or_insert(0.0) += score * 1.0; // BM25 가중치
+            contents.entry(result.docid.clone()).or_insert_with(|| result.snippet.clone());
         }
 
         // Vector 결과
         for (i, result) in vec_results.iter().enumerate() {
             let score = 1.0 / (K + i as f64);
-            *scores.entry(result.id.clone()).or_insert(0.0) += score * 1.2; // Vector 가중치 (약간 높게)
-            contents.entry(result.id.clone()).or_insert_with(|| result.content.clone());
+            *scores.entry(result.docid.clone()).or_insert(0.0) += score * 1.2; // Vector 가중치 (약간 높게)
+            contents.entry(result.docid.clone()).or_insert_with(|| result.snippet.clone());
         }
 
         // 결과 변환 및 정렬

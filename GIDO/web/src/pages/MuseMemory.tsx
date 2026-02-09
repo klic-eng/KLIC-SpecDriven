@@ -40,9 +40,9 @@ export function MuseMemory() {
   };
 
   const tabs = [
-    { id: 'memory' as const, label: 'Memory', icon: Brain },
-    { id: 'soul' as const, label: 'Soul', icon: FileText },
-    { id: 'heartbeat' as const, label: 'Heartbeat', icon: Activity },
+    { id: 'memory' as const, label: '메모리', icon: Brain },
+    { id: 'soul' as const, label: '영혼', icon: FileText },
+    { id: 'heartbeat' as const, label: '심박', icon: Activity },
   ];
 
   return (
@@ -50,10 +50,10 @@ export function MuseMemory() {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-          MUSE Memory
+          뮤즈 메모리
         </h1>
         <p className="text-gray-600 dark:text-gray-400 mt-1">
-          Persistent memory across sessions
+          세션 간 지속되는 메모리
         </p>
       </div>
 
@@ -61,19 +61,19 @@ export function MuseMemory() {
       {summary && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm border border-gray-200 dark:border-gray-700">
-            <p className="text-sm text-gray-500 dark:text-gray-400">Total Sessions</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">전체 세션</p>
             <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
               {summary.total_sessions}
             </p>
           </div>
           <div className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm border border-gray-200 dark:border-gray-700">
-            <p className="text-sm text-gray-500 dark:text-gray-400">Memory Size</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">메모리 크기</p>
             <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
               {(summary.memory_size / 1024).toFixed(1)} KB
             </p>
           </div>
           <div className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm border border-gray-200 dark:border-gray-700">
-            <p className="text-sm text-gray-500 dark:text-gray-400">Recent Sessions</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">최근 세션</p>
             <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
               {summary.recent_sessions.length}
             </p>
@@ -123,7 +123,7 @@ export function MuseMemory() {
                       className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
                     >
                       <Save className="w-4 h-4" />
-                      Save
+                      저장
                     </button>
                     <button
                       onClick={() => {
@@ -132,7 +132,7 @@ export function MuseMemory() {
                       }}
                       className="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors"
                     >
-                      Cancel
+                      취소
                     </button>
                   </div>
                 </div>
@@ -143,7 +143,7 @@ export function MuseMemory() {
                       onClick={() => setEditing(true)}
                       className="px-3 py-1.5 text-sm bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
                     >
-                      Edit
+                      편집
                     </button>
                   </div>
                   <div className="prose dark:prose-invert max-w-none">
