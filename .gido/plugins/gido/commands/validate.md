@@ -1,118 +1,368 @@
 ---
 name: gido:validate
-description: 스펙 검증
+description: Use when validating spec format (EARS + RFC 2119 compliance)
+cli_command: gido validate [feature] [options]
+category: check
 arguments:
   - name: feature
-    description: 기능명 (예: post-editor)
+    description: Spec name to validate (validates all if omitted)
     required: false
+    type: string
   - name: --all
-    description: 모든 스펙 검증
+    description: Validate all specs
     required: false
+    type: boolean
   - name: --strict
-    description: 엄격 모드 (경고도 오류 처리)
+    description: Strict mode (warnings treated as errors)
     required: false
+    type: boolean
+  - name: --fix
+    description: Auto-fix common issues
+    required: false
+    type: boolean
+  - name: --format
+    description: Output format (text, json, markdown)
+    required: false
+    type: string
+examples:
+  - command: gido validate user-auth
+    description: Validate user-auth spec
+  - command: gido validate --all --strict
+    description: Validate all specs in strict mode
+  - command: gido validate user-auth --fix
+    description: Validate and auto-fix issues
+related:
+  - gido:check:spec
+  - gido:spec
+  - gido:quality:report
+workflows:
+  - name: "Validation Workflow"
+    steps:
+      - Write spec
+      - gido:validate
+      - Fix issues
+      - gido:check:spec
 ---
 
-# /gido:validate - 스펙 검증
+# /gido:validate - Spec Validation
 
-스펙 문서가 EARS + RFC 2119 형식을 준수하는지 검증합니다.
+## Overview
 
-## 검증 항목
+Validate spec documents for EARS + RFC 2119 format compliance. Ensures requirements are well-formed, testable, and unambiguous.
 
-### 1. EARS 형식 검증
+**Core principle**: Quality starts with specs. Invalid specs produce invalid code.
 
-- [ ] WHEN 절 존재 여부
-- [ ] THE SYSTEM 주어 사용
-- [ ] SHALL/MUST/SHOULD/MAY 키워드 사용
-- [ ] 동사 원형 사용
+## When to Use
 
-### 2. RFC 2119 검증
+**Use when:**
+- After writing or editing specs
+- Before implementation
+- During spec review
+- Pre-commit validation
+- Quality gate checks
 
-- [ ] 키워드 일관성 (대문자)
-- [ ] 의무/권장/선택 구분 명확
-- [ ] 키워드 남용 없음
+**Don't use when:**
+- Quick format check (use `gido check spec` instead)
+- Full quality assessment (use `gido quality:report` instead)
 
-### 3. 완전성 검증
-
-- [ ] 모든 요구사항에 고유 ID
-- [ ] 테스트 가능성 확인
-- [ ] 모호한 표현 없음 ("빠르게", "적절히" 등)
-- [ ] 검증 기준 명시
-
-### 4. 일관성 검증
-
-- [ ] 요구사항 간 충돌 없음
-- [ ] 용어 일관성
-- [ ] ID 체계 일관성
-
-## 검증 규칙
-
-### 모호한 표현 감지
-
-```
-❌ "빠르게 응답해야 한다"
-✅ "100ms 이내에 응답해야 한다"
-
-❌ "적절한 에러 처리"
-✅ "400 Bad Request와 에러 메시지 반환"
-
-❌ "사용자 친화적"
-✅ "3초 이내 피드백 제공"
-```
-
-### EARS 패턴 검증
-
-```
-✅ WHEN 사용자가 로그인하면 THE SYSTEM SHALL 토큰을 반환해야 한다
-❌ 사용자 로그인 시 토큰 반환 (EARS 형식 아님)
-```
-
-## 출력 형식
-
-```markdown
-## 스펙 검증 결과: post-editor
-
-### 형식 검증
-✅ EARS 형식: 10/10 준수
-✅ RFC 2119: 10/10 준수
-
-### 품질 검증
-✅ 완전성: PASS
-⚠️ 모호성: 1건 발견
-  - AUTH-003: "빠르게" → 구체적 시간 명시 필요
-
-### 일관성 검증
-✅ 충돌 없음
-✅ 용어 일관성
-
-### 상세 결과
-| ID | 항목 | EARS | RFC | 테스트 가능 |
-|----|------|------|-----|------------|
-| AUTH-001 | 로그인 | ✅ | ✅ | ✅ |
-| AUTH-002 | 실패 처리 | ✅ | ✅ | ✅ |
-| AUTH-003 | 응답 시간 | ✅ | ✅ | ⚠️ |
-
-### 전체 점수: 95/100
-```
-
-## 사용 예시
+## CLI Command
 
 ```bash
-# 특정 기능 스펙 검증
-/gido:validate post-editor
-
-# 모든 스펙 검증
-/gido:validate --all
-
-# 엄격 모드 (경고도 오류 처리)
-/gido:validate post-editor --strict
-
-# 자동 수정 제안
-/gido:validate post-editor --fix
+gido validate [feature] [options]
 ```
 
-## 다음 단계
+## Arguments
 
-검증 통과 후:
-1. `/gido:plan` - 구현 계획 수립
-2. `/gido:amen` - TDD 구현 시작
+| Argument | Type | Required | Description |
+|----------|------|----------|-------------|
+| `feature` | string | No | Spec name to validate (validates all if omitted) |
+
+## Options
+
+| Option | Type | Description | Default |
+|--------|------|-------------|---------|
+| `--all` | flag | Validate all specs | false |
+| `--strict` | flag | Treat warnings as errors | false |
+| `--fix` | flag | Auto-fix common issues | false |
+| `--format` | string | Output: text, json, markdown | text |
+| `--verbose` | flag | Detailed validation output | false |
+
+## Validation Categories
+
+### 1. EARS Format Validation
+
+Checks for proper EARS (Easy Approach to Requirements Syntax) format:
+
+| Check | Description | Example |
+|-------|-------------|---------|
+| WHEN clause | Condition/event specified | `WHEN user submits credentials` |
+| THE SYSTEM SHALL | Proper subject phrase | `THE SYSTEM SHALL authenticate` |
+| RFC 2119 keyword | MUST/SHOULD/MAY present | `(MUST)` |
+| Verb form | Base verb used | `authenticate` not `authenticating` |
+
+**Valid:**
+```markdown
+✅ WHEN user submits valid credentials THE SYSTEM SHALL authenticate (MUST)
+```
+
+**Invalid:**
+```markdown
+❌ User authentication should be implemented
+❌ WHEN login, auth happens
+❌ THE SYSTEM SHOULD authenticate properly
+```
+
+### 2. RFC 2119 Validation
+
+Checks for proper RFC 2119 keyword usage:
+
+| Keyword | Meaning | Usage |
+|---------|---------|-------|
+| MUST/SHALL | Absolute requirement | No exceptions allowed |
+| SHOULD | Strongly recommended | Valid reasons to skip |
+| MAY | Optional | Optional feature |
+
+**Rules:**
+- Keywords MUST be uppercase
+- One keyword per requirement
+- Keyword MUST be at the end in parentheses
+- No mixed keywords (MUST/SHOULD)
+
+### 3. Completeness Validation
+
+Ensures requirements are complete and testable:
+
+| Check | Description |
+|-------|-------------|
+| Unique ID | Every requirement has unique ID |
+| Testability | Requirement can be tested |
+| No ambiguity | No vague terms ("fast", "properly") |
+| Verification | Acceptance criteria specified |
+
+**Ambiguity Detection:**
+```
+❌ "빠르게 응답해야 한다" → "Must respond quickly"
+✅ "100ms 이내에 응답해야 한다" → "Must respond within 100ms"
+
+❌ "적절한 에러 처리" → "Proper error handling"
+✅ "400 Bad Request와 에러 메시지 반환" → "Return 400 Bad Request with error message"
+```
+
+### 4. Consistency Validation
+
+Checks for internal consistency:
+
+| Check | Description |
+|-------|-------------|
+| No conflicts | Requirements don't contradict |
+| Terminology | Consistent term usage |
+| ID format | Consistent ID scheme (G-XXX-YYY-ZZZ) |
+| Tier consistency | Tier matches priority |
+
+## Usage Examples
+
+### Validate Single Spec
+
+```bash
+gido validate user-auth
+```
+
+**Output:**
+```markdown
+## Spec Validation: user-auth
+
+### Format Validation
+✅ EARS Format: 8/8 requirements compliant
+✅ RFC 2119: 8/8 keywords correct
+
+### Quality Validation
+✅ Completeness: PASS
+⚠️ Ambiguity: 1 issue found
+  - AUTH-003: "빠르게" → Replace with specific time
+
+### Consistency Validation
+✅ No conflicts detected
+✅ Terminology consistent
+✅ ID format correct
+
+### Detailed Results
+| ID | EARS | RFC | Testable | Status |
+|----|------|-----|----------|--------|
+| G-SFR-AUTH-001 | ✅ | ✅ | ✅ | PASS |
+| G-SFR-AUTH-002 | ✅ | ✅ | ✅ | PASS |
+| G-SFR-AUTH-003 | ✅ | ✅ | ⚠️ | REVIEW |
+
+### Overall Score: 95/100
+```
+
+### Validate All Specs
+
+```bash
+gido validate --all
+```
+
+Validates all specs in `.gido/specs/`.
+
+### Strict Mode
+
+```bash
+gido validate user-auth --strict
+```
+
+Treats warnings as errors. Non-zero exit if any issues.
+
+### Auto-Fix Mode
+
+```bash
+gido validate user-auth --fix
+```
+
+Automatically fixes common issues:
+- Lowercase keywords → Uppercase
+- Missing parentheses → Added
+- Common ambiguities → Flagged for review
+
+### JSON Output
+
+```bash
+gido validate user-auth --format json
+```
+
+**Output:**
+```json
+{
+  "spec": "user-auth",
+  "valid": false,
+  "score": 95,
+  "issues": [
+    {
+      "id": "AUTH-003",
+      "severity": "warning",
+      "category": "ambiguity",
+      "message": "Ambiguous term: '빠르게'",
+      "suggestion": "Use specific time: '100ms 이내에'"
+    }
+  ],
+  "summary": {
+    "ears_compliance": "100%",
+    "rfc_compliance": "100%",
+    "completeness": "PASS",
+    "consistency": "PASS"
+  }
+}
+```
+
+## Validation Rules
+
+### EARS Patterns
+
+| Pattern | Structure | Example |
+|---------|-----------|---------|
+| Ubiquity | THE SYSTEM SHALL [behavior] (MUST) | System-wide requirement |
+| Event-driven | WHEN [event] THE SYSTEM SHALL [behavior] (MUST) | Response to event |
+| State-driven | WHILE [state] THE SYSTEM SHALL [behavior] (MUST) | Continuous behavior |
+| Optional | WHERE [condition] THE SYSTEM MAY [behavior] (MAY) | Conditional feature |
+
+### Common Issues
+
+| Issue | Pattern | Fix |
+|-------|---------|-----|
+| Missing WHEN | `User login` | `WHEN user logs in THE SYSTEM SHALL...` |
+| Wrong keyword | `should` | `SHOULD` (uppercase) |
+| Ambiguous | "fast" | Specific metric |
+| Multiple keywords | "MUST AND SHOULD" | Choose one |
+| Missing parentheses | `THE SYSTEM SHALL do MUST` | `THE SYSTEM SHALL do (MUST)` |
+
+## Exit Codes
+
+| Code | Meaning | Action |
+|------|---------|--------|
+| 0 | All specs valid | Proceed with implementation |
+| 1 | Validation failed | Fix issues |
+| 2 | Spec not found | Check spec name |
+| 3 | Parse error | Fix spec syntax |
+| 4 | Strict mode failed | Fix all warnings |
+
+## Related Commands
+
+| Command | Purpose |
+|---------|---------|
+| `/gido:check:spec` | Comprehensive spec check |
+| `/gido:spec` | Edit spec |
+| `/gido:quality:report` | Full quality report |
+
+## Tips
+
+- **Run Early**: Validate after writing each spec
+- **Use Strict**: `--strict` for quality gates
+- **Auto-Fix First**: Use `--fix` for quick fixes
+- **Review Output**: Check detailed results for issues
+- **Fix Ambiguity**: Replace vague terms with metrics
+
+## Troubleshooting
+
+| Issue | Solution |
+|-------|----------|
+| "Parse error" | Check YAML frontmatter and markdown syntax |
+| "Invalid ID format" | Use G-XXX-YYY-ZZZ format |
+| "Ambiguous term" | Replace with specific metric |
+| "Conflicting requirements" | Review requirements for contradictions |
+
+## Validation Workflow
+
+```
+Write Spec → gido validate → Issues? → Fix → gido validate → Valid
+                                     ↓
+                               gido check spec
+```
+
+## Best Practices
+
+### 1. Write Valid Requirements
+
+```markdown
+✅ **[G-SFR-AUTH-001]** MVP
+WHEN user submits valid email and password
+THE SYSTEM SHALL authenticate and return JWT token (MUST)
+
+❌ **[G-SFR-AUTH-001]** MVP
+User login with JWT
+```
+
+### 2. Use Specific Metrics
+
+```markdown
+✅ THE SYSTEM SHALL respond within 100ms (MUST)
+❌ THE SYSTEM SHALL respond quickly (MUST)
+```
+
+### 3. One Keyword Per Requirement
+
+```markdown
+✅ THE SYSTEM SHALL authenticate users (MUST)
+❌ THE SYSTEM SHALL authenticate users (MUST/SHOULD)
+```
+
+### 4. Testable Requirements
+
+```markdown
+✅ WHEN input is invalid THE SYSTEM SHALL return 400 error (MUST)
+❌ THE SYSTEM SHALL handle errors gracefully (SHOULD)
+```
+
+## Auto-Fixable Issues
+
+The `--fix` option can automatically fix:
+
+| Issue | Auto-Fix |
+|-------|----------|
+| Lowercase keywords | ✅ Convert to uppercase |
+| Missing parentheses | ✅ Add around keyword |
+| Extra whitespace | ✅ Trim |
+| Common typos | ✅ Correct |
+
+**Not auto-fixed** (requires manual review):
+- Ambiguous terms
+- Conflicting requirements
+- Testability issues
+- Missing acceptance criteria

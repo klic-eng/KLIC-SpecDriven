@@ -33,3 +33,8 @@ Thumbs.db
 
 # Git worktrees
 .worktrees/
+
+# Session logs and transcripts (JSONL)
+*.jsonl
+.claude/projects/**/*.jsonl
+.claude/memory/*.md
