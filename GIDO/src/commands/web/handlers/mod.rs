@@ -20,6 +20,7 @@ pub mod service_status;
 pub mod quality_trends;
 pub mod hada;
 pub mod muse;
+pub mod steering;
 // pub mod autofix;  // TODO: 빌드 오류 수정 필요
 
 pub use spec::*;
@@ -40,4 +41,5 @@ pub use service_status::*;
 pub use quality_trends::*;
 pub use hada::*;
 pub use muse::*;
+pub use steering::*;
 // pub use autofix::*;

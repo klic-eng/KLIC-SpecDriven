@@ -105,10 +105,10 @@ pub fn handle_web(action: WebAction) -> Result<(), String> {
                 use std::process::{Command, Stdio};
 
                 let exe = std::env::current_exe()
-                    .map_err(|e| format!("Failed to get executable path: {}", e))?;
+                    .map_err(|e| format!("실행 파일 경로 가져오기 실패: {}", e))?;
 
                 let current_dir = std::env::current_dir()
-                    .map_err(|e| format!("Failed to get current directory: {}", e))?;
+                    .map_err(|e| format!("현재 디렉토리 가져오기 실패: {}", e))?;
 
                 let mut cmd = Command::new(&exe);
                 cmd.args(["web", "start", "-p", &port.to_string(), "--host", &host]);
@@ -125,9 +125,9 @@ pub fn handle_web(action: WebAction) -> Result<(), String> {
                     let _ = std::fs::create_dir_all(&log_dir);
                 }
                 let log_file = std::fs::File::create(crate::gido_paths::web_log_file())
-                    .map_err(|e| format!("Failed to create log file: {}", e))?;
+                    .map_err(|e| format!("로그 파일 생성 실패: {}", e))?;
                 let log_file_err = log_file.try_clone()
-                    .map_err(|e| format!("Failed to clone log file: {}", e))?;
+                    .map_err(|e| format!("로그 파일 복제 실패: {}", e))?;
 
                 cmd.stdin(Stdio::null())
                     .stdout(Stdio::from(log_file))
@@ -146,28 +146,28 @@ pub fn handle_web(action: WebAction) -> Result<(), String> {
                 }
 
                 let child = cmd.spawn()
-                    .map_err(|e| format!("Failed to start background process: {}", e))?;
+                    .map_err(|e| format!("백그라운드 프로세스 시작 실패: {}", e))?;
 
                 let pid = child.id();
                 write_pid(pid);
 
                 let display_host = if host == "0.0.0.0" { "localhost" } else { &host };
-                println!("{} 웹 대시보드를 백그라운드에서 시작했습니다", "Started".green().bold());
+                println!("{} 웹 대시보드를 백그라운드에서 시작했습니다", "시작됨".green().bold());
                 println!("  {} {}", "PID:".cyan(), pid);
                 println!("  {} http://{}:{}", "URL:".cyan(), display_host, port);
                 if host == "0.0.0.0" {
-                    println!("  {} 외부 접근 가능 (0.0.0.0)", "Mode:".cyan());
+                    println!("  {} 외부 접근 가능 (0.0.0.0)", "모드:".cyan());
                 }
-                println!("  {} gido web stop", "Stop:".cyan());
-                println!("  {} gido web status", "Status:".cyan());
-                println!("  {} {}", "Log:".cyan(), crate::gido_paths::web_log_file().display());
+                println!("  {} gido web stop", "중지:".cyan());
+                println!("  {} gido web status", "상태:".cyan());
+                println!("  {} {}", "로그:".cyan(), crate::gido_paths::web_log_file().display());
 
                 // 서버 시작 대기 후 브라우저 열기
                 if open {
                     let url = format!("http://localhost:{}", port);
                     std::thread::sleep(std::time::Duration::from_millis(1000));
                     if let Err(e) = open::that(&url) {
-                        eprintln!("{} Failed to open browser: {}", "Warning:".yellow(), e);
+                        eprintln!("{} 브라우저 열기 실패: {}", "경고:".yellow(), e);
                     }
                 }
 
@@ -207,7 +207,7 @@ pub fn handle_web(action: WebAction) -> Result<(), String> {
         WebAction::Status => {
             if let Some(pid) = read_pid() {
                 if is_process_running(pid) {
-                    println!("{} 웹 대시보드가 실행 중입니다", "Running".green().bold());
+                    println!("{} 웹 대시보드가 실행 중입니다", "실행 중".green().bold());
                     println!("  {} {}", "PID:".cyan(), pid);
                     println!("  {} gido web stop", "Stop:".cyan());
                 } else {
@@ -313,6 +313,8 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         .route("/api/hada/agent", axum::routing::post(execute_agent_handler))
         // MUSE API
         .route("/api/muse/status", axum::routing::get(get_muse_status))
+        .route("/api/muse/observations", axum::routing::get(get_observations))
+        .route("/api/muse/observations/stats", axum::routing::get(get_observations_stats))
         .route("/api/muse/patterns", axum::routing::get(get_patterns))
         .route("/api/muse/patterns/{id}", axum::routing::get(get_pattern))
         .route("/api/muse/instincts", axum::routing::get(get_instincts))
@@ -329,6 +331,9 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         .route("/api/muse/memory", axum::routing::get(get_memory_summary))
         .route("/api/muse/search", axum::routing::get(search_memory))
         .route("/api/muse/domains", axum::routing::get(get_domains))
+        // Steering API
+        .route("/api/specs/{id}/steering", axum::routing::get(get_steering_handler).put(update_steering_handler))
+        .route("/api/specs/{id}/pre-steering", axum::routing::post(generate_pre_steering_handler))
         .layer(axum::extract::Extension(api_cache))
         .layer(axum::extract::Extension(scan_state))
         .layer(cors);
@@ -338,34 +343,34 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
 
     // 호스트 주소 파싱
     let ip: std::net::IpAddr = host.parse()
-        .map_err(|_| format!("Invalid host address: {}", host))?;
+        .map_err(|_| format!("잘못된 호스트 주소: {}", host))?;
     let addr = SocketAddr::from((ip, port));
 
     let display_host = if host == "0.0.0.0" { "localhost" } else { host };
     let url = format!("http://{}:{}", display_host, port);
 
-    println!("{} Web Dashboard", "Starting".green().bold());
+    println!("{} 웹 대시보드", "시작 중".green().bold());
     println!("  {} {}", "URL:".cyan(), url.yellow());
     if host == "0.0.0.0" {
-        println!("  {} 외부 접근 가능 (0.0.0.0)", "Mode:".cyan());
+        println!("  {} 외부 접근 가능 (0.0.0.0)", "모드:".cyan());
     }
-    println!("  {} Ctrl+C", "Stop:".cyan());
+    println!("  {} Ctrl+C", "중지:".cyan());
     println!();
 
     // 브라우저 열기
     if open_browser {
         if let Err(e) = open::that(&url) {
-            eprintln!("{} Failed to open browser: {}", "Warning:".yellow(), e);
+            eprintln!("{} 브라우저 열기 실패: {}", "경고:".yellow(), e);
         }
     }
 
     // 서버 시작
     let listener = tokio::net::TcpListener::bind(addr).await
-        .map_err(|e| format!("Failed to bind to port {}: {}", port, e))?;
+        .map_err(|e| format!("포트 {} 바인드 실패: {}", port, e))?;
 
     axum::serve(listener, app)
         .await
-        .map_err(|e| format!("Server error: {}", e))?;
+        .map_err(|e| format!("서버 오류: {}", e))?;
 
     Ok(())
 }

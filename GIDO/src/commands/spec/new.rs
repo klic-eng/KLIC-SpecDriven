@@ -8,7 +8,7 @@ use dialoguer::{Input, Select, theme::ColorfulTheme};
 use crate::utils::PdcaLevel;
 use super::helpers::{Requirement, list_available_templates, copy_template_dir};
 use super::scan::scan_project_for_classification;
-use super::templates::{generate_requirements_md_with_classification, generate_design_md, generate_tasks_md_with_tdd, generate_acceptance_md, generate_constitution_md};
+use super::templates::{generate_requirements_md_with_classification, generate_design_md, generate_tasks_md_with_tdd, generate_acceptance_md, generate_constitution_md, generate_steering_md};
 
 /// 새 스펙 생성
 pub fn handle_new(name: &str, template: Option<String>, questions: bool, auto_classify: bool, scan_path: &str) -> Result<(), String> {
@@ -102,11 +102,16 @@ pub fn handle_new(name: &str, template: Option<String>, questions: bool, auto_cl
     fs::write(spec_dir.join("constitution.md"), generate_constitution_md(name, &date))
         .map_err(|e| format!("constitution.md 쓰기 실패: {}", e))?;
 
+    // Steering 문서: Product/Tech/Structure 3축 방향 정의
+    fs::write(spec_dir.join("steering.md"), generate_steering_md(name, &date))
+        .map_err(|e| format!("steering.md 쓰기 실패: {}", e))?;
+
     // 완료 메시지
     println!("\n{}", "═══════════════════════════════════════════════".green());
     println!("{}", "    ✅ 스펙 생성 완료".green().bold());
     println!("{}", "═══════════════════════════════════════════════".green());
     println!("\n  생성된 파일:");
+    println!("    {} {}/steering.md", "🧭".cyan(), spec_dir.display());
     println!("    {} {}/requirements.md", "📄".cyan(), spec_dir.display());
     println!("    {} {}/design.md", "📐".cyan(), spec_dir.display());
     println!("    {} {}/tasks.md", "✅".cyan(), spec_dir.display());

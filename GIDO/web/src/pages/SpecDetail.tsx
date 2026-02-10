@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, GitCommit, FoldVertical, UnfoldVertical, Shield, TestTube, BookOpen, Layers, Lock } from 'lucide-react';
+import { ArrowLeft, GitCommit, FoldVertical, UnfoldVertical, Shield, TestTube, BookOpen, Layers, Lock, Compass } from 'lucide-react';
 import clsx from 'clsx';
 import { Header } from '../components/layout/Header';
 import { TierBadge } from '../components/specs/TierBadge';
@@ -65,6 +65,13 @@ export function SpecDetail() {
             목록으로
           </Link>
           <div className="flex items-center gap-2">
+            <Link
+              to={`/specs/${id}/steering`}
+              className="inline-flex items-center gap-2 px-3 py-1.5 text-sm bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors"
+            >
+              <Compass className="w-4 h-4" />
+              Steering
+            </Link>
             <Link
               to={`/diff/${id}`}
               className="inline-flex items-center gap-2 px-3 py-1.5 text-sm bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"

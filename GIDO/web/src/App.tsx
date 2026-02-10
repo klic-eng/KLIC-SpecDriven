@@ -21,6 +21,7 @@ import { AutoFix } from './pages/AutoFix';
 import { GidoAssistant } from './pages/GidoAssistant';
 import { MappingPage } from './pages/MappingPage';
 import { HadaReview } from './pages/HadaReview';
+import { SteeringPage } from './pages/SteeringPage';
 // MUSE pages
 import { MuseDashboard } from './pages/MuseDashboard';
 import { MusePatterns } from './pages/MusePatterns';
@@ -51,6 +52,7 @@ function AppRoutes() {
         <Route path="/specs" element={<SpecList />} />
         <Route path="/specs/:id" element={<SpecDetail />} />
         <Route path="/specs/:id/:phase" element={<SpecDetail />} />
+        <Route path="/specs/:id/steering" element={<SteeringPage />} />
         <Route path="/constitution" element={<Constitution />} />
         <Route path="/sync" element={<SyncStatus />} />
         <Route path="/quality" element={<Quality />} />
