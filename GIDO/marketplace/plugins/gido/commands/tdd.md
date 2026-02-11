@@ -1,32 +1,32 @@
 ---
-name: gido:tdd
-description: Use when implementing any feature or bugfix using Test-Driven Development cycle
+name: 기도:tdd
+description: TDD(Test-Driven Development) 주기를 사용하여 기능이나 버그 수정을 구현할 때 사용
 cli_command: gido tdd [feature]
 category: development
 arguments:
   - name: feature
-    description: Feature name to run TDD cycle for
+    description: TDD 주기를 실행할 기능 이름
     required: false
     type: string
   - name: --coverage
-    description: Include coverage report
+    description: 커버리지 보고서 포함
     required: false
     type: boolean
   - name: --watch
-    description: Watch mode for file changes
+    description: 파일 변경 감지 와치 모드
     required: false
     type: boolean
 examples:
   - command: gido tdd user-auth
-    description: Run TDD cycle for user authentication
+    description: 사용자 인증에 대한 TDD 주기 실행
   - command: gido tdd --watch
-    description: Start TDD watch mode
+    description: TDD 와치 모드 시작
 related:
   - gido:code:create
   - gido:code:review
   - superpowers:test-driven-development
 workflows:
-  - name: "TDD Development"
+  - name: "TDD 개발"
     steps:
       - gido:spec
       - gido:tdd
@@ -34,141 +34,141 @@ workflows:
       - gido:verify
 ---
 
-# /gido:tdd - Test-Driven Development Cycle
+# /gido:tdd - TDD(Test-Driven Development) 주기
 
-## Overview
+## 개요
 
-Execute the TDD (Test-Driven Development) cycle: RED (write failing test) → GREEN (make it pass) → REFACTOR (improve code).
+TDD(Test-Driven Development) 주기를 실행합니다: RED(실패하는 테스트 작성) → GREEN(통과하게 만들기) → REFACTOR(코드 개선).
 
-**Core principle**: If you didn't watch the test fail, you don't know if it tests the right thing.
+**핵심 원칙**: 테스트가 실패하는 것을 보지 못하면, 올바른 것을 테스트하는지 알 수 없습니다.
 
-**Violating the letter of the rules is violating the spirit of the rules.**
+**규칙의 문자를 위반하는 것은 규칙의 정신을 위반하는 것입니다.**
 
-## When to Use
+## 사용 시기
 
-**Always:**
-- New features
-- Bug fixes
-- Refactoring
-- Behavior changes
+**항상:**
+- 새 기능
+- 버그 수정
+- 리팩토링
+- 동작 변경
 
-**Exceptions (ask first):**
-- Throwaway prototypes
-- Generated code
-- Configuration files
+**예외 (먼저 물어보세요):**
+- 일회용 프로토타입
+- 생성된 코드
+- 구성 파일
 
-Thinking "skip TDD just this once"? Stop. That's rationalization.
+"이번만 TDD 건너뛰자"라고 생각하나요? 멈추세요. 그것은 합리화입니다.
 
-## CLI Command
+## CLI 명령어
 
 ```bash
 gido tdd [feature] [options]
 ```
 
-## Arguments
+## 인자
 
-| Argument | Type | Required | Description |
+| 인자 | 타입 | 필수 | 설명 |
 |----------|------|----------|-------------|
-| `feature` | string | No | Feature name (optional in watch mode) |
+| `feature` | string | 아니오 | 기능 이름 (와치 모드에서는 선택 사항) |
 
-## Options
+## 옵션
 
-| Option | Type | Description | Default |
+| 옵션 | 타입 | 설명 | 기본값 |
 |--------|------|-------------|---------|
-| `--coverage` | flag | Show coverage report | false |
-| `--watch` | flag | Watch file changes | false |
+| `--coverage` | flag | 커버리지 보고서 표시 | false |
+| `--watch` | flag | 파일 변경 감지 | false |
 
-## The Iron Law
+## 강철 법칙
 
 ```
-NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST
+실패하는 테스트 없이 프로덕션 코드를 작성하지 마세요
 ```
 
-Write code before the test? Delete it. Start over.
+테스트 전에 코드를 작성했나요? 삭제하세요. 처음부터 다시 시작하세요.
 
-**No exceptions:**
-- Don't keep it as "reference"
-- Don't "adapt" it while writing tests
-- Don't look at it
-- Delete means delete
+**예외 없음:**
+- "참고용"으로 유지하지 마세요
+- 테스트 작성 중 "적용"하지 마세요
+- 보지 마세요
+- 삭제는 삭제를 의미합니다
 
-Implement fresh from tests. Period.
+테스트에서 새로 구현합니다. 기간입니다.
 
-## Red-Green-Refactor Cycle
+## Red-Green-Refactor 주기
 
 ```dot
 digraph tdd_cycle {
     rankdir=LR;
-    red [label="RED\nWrite failing test", shape=box, style=filled, fillcolor="#ffcccc"];
-    verify_red [label="Verify fails\ncorrectly", shape=diamond];
-    green [label="GREEN\nMinimal code", shape=box, style=filled, fillcolor="#ccffcc"];
-    verify_green [label="Verify passes\nAll green", shape=diamond];
-    refactor [label="REFACTOR\nClean up", shape=box, style=filled, fillcolor="#ccccff"];
-    next [label="Next", shape=ellipse];
+    red [label="RED\n실패하는 테스트 작성", shape=box, style=filled, fillcolor="#ffcccc"];
+    verify_red [label="올바르게\n실패하는지 확인", shape=diamond];
+    green [label="GREEN\n최소 코드", shape=box, style=filled, fillcolor="#ccffcc"];
+    verify_green [label="통과하는지\n모두 초록색인지 확인", shape=diamond];
+    refactor [label="REFACTOR\n정리", shape=box, style=filled, fillcolor="#ccccff"];
+    next [label="다음", shape=ellipse];
 
     red -> verify_red;
-    verify_red -> green [label="yes"];
-    verify_red -> red [label="wrong\nfailure"];
+    verify_red -> green [label="예"];
+    verify_red -> red [label="잘못된\n실패"];
     green -> verify_green;
-    verify_green -> refactor [label="yes"];
-    verify_green -> green [label="no"];
-    refactor -> verify_green [label="stay\ngreen"];
+    verify_green -> refactor [label="예"];
+    verify_green -> green [label="아니오"];
+    refactor -> verify_green [label="초록색\n유지"];
     verify_green -> next;
     next -> red;
 }
 ```
 
-### RED - Write Failing Test
+### RED - 실패하는 테스트 작성
 
-Write one minimal test showing what should happen.
+무슨 일이 일어나야 하는지 보여주는 최소 테스트를 하나 작성하세요.
 
-**Good Test:**
+**좋은 테스트:**
 ```rust
 #[test]
-fn test_login_with_valid_credentials_returns_token() {
+fn test_유효한_자격증명으로_로그인하면_토큰을_반환한다() {
     let response = auth::login("user@example.com", "validpass");
     assert!(response.token.is_some());
     assert_eq!(response.status, StatusCode::OK);
 }
 ```
-Clear name, tests real behavior, one thing
+명확한 이름, 실제 동작 테스트, 한 가지만
 
-**Bad Test:**
+**나쁜 테스트:**
 ```rust
 #[test]
 fn test_login_works() {
-    // ... vague implementation details
+    // ... 모호한 구현 세부 정보
 }
 ```
-Vague name, tests implementation not behavior
+모호한 이름, 구현 테스트(동작 아님)
 
-**Requirements:**
-- One behavior
-- Clear name
-- Real code (no mocks unless unavoidable)
+**요구사항:**
+- 한 가지 동작
+- 명확한 이름
+- 실제 코드 (불가피한 경우가 아니면 모크 금지)
 
-### Verify RED - Watch It Fail
+### RED 검증 - 실패하는 것 확인
 
-**MANDATORY. Never skip.**
+**필수. 절대 건너뛰지 마세요.**
 
 ```bash
-cargo test test_login_with_valid_credentials
+cargo test test_유효한_자격증명으로_로그인하면_토큰을_반환한다
 ```
 
-Confirm:
-- Test fails (not errors)
-- Failure message is expected
-- Fails because feature missing (not typos)
+확인:
+- 테스트가 실패합니다 (오류 아님)
+- 실패 메시지가 예상대로입니다
+- 기능이 없어서 실패합니다 (오타 아님)
 
-**Test passes?** You're testing existing behavior. Fix test.
+**테스트가 통과하나요?** 기존 동작을 테스트하고 있습니다. 테스트를 수정하세요.
 
-**Test errors?** Fix error, re-run until it fails correctly.
+**테스트가 오류가 나나요?** 오류를 수정하고 올바르게 실패할 때까지 다시 실행하세요.
 
-### GREEN - Minimal Code
+### GREEN - 최소 코드
 
-Write simplest code to pass the test.
+테스트를 통과하는 가장 간단한 코드를 작성하세요.
 
-**Good Implementation:**
+**좋은 구현:**
 ```rust
 pub fn login(email: &str, password: &str) -> AuthResponse {
     if validate_credentials(email, password) {
@@ -178,128 +178,128 @@ pub fn login(email: &str, password: &str) -> AuthResponse {
     }
 }
 ```
-Just enough to pass
+통과하기에 충분합니다
 
-**Bad Implementation:**
+**나쁜 구현:**
 ```rust
-// ... over-engineered with options, configs, abstractions
+// ... 옵션, 구성, 추상화로 과잉 엔지니어링
 ```
-Over-engineered
+과잉 엔지니어링
 
-Don't add features, refactor other code, or "improve" beyond the test.
+테스트 이상의 기능을 추가하거나, 다른 코드를 리팩토링하거나, 테스트 이상으로 "개선"하지 마세요.
 
-### Verify GREEN - Watch It Pass
+### GREEN 검증 - 통과하는 것 확인
 
-**MANDATORY.**
+**필수.**
 
 ```bash
 cargo test
 ```
 
-Confirm:
-- Test passes
-- Other tests still pass
-- Output pristine (no errors, warnings)
+확인:
+- 테스트가 통과합니다
+- 다른 테스트도 여전히 통과합니다
+- 출력이 깨끗합니다 (오류, 경고 없음)
 
-**Test fails?** Fix code, not test.
+**테스트가 실패하나요?** 코드를 수정하세요, 테스트를 말고.
 
-**Other tests fail?** Fix now.
+**다른 테스트가 실패하나요?** 지금 수정하세요.
 
-### REFACTOR - Clean Up
+### REFACTOR - 정리
 
-After green only:
-- Remove duplication
-- Improve names
-- Extract helpers
+초록색이 된 후에만:
+- 중복 제거
+- 이름 개선
+- 헬퍼 추출
 
-Keep tests green. Don't add behavior.
+테스트를 초록색으로 유지하세요. 동작을 추가하지 마세요.
 
-## Usage Examples
+## 사용 예시
 
-### Basic TDD Cycle
+### 기본 TDD 주기
 
 ```bash
 gido tdd user-auth
 ```
 
-**Output:**
+**출력:**
 ```markdown
-## TDD Cycle: user-auth
+## TDD 주기: user-auth
 
-### Current: AUTH-001 - User Login
+### 현재: AUTH-001 - 사용자 로그인
 
-| Phase | Status | File |
+| 단계 | 상태 | 파일 |
 |-------|--------|------|
-| RED | ✅ Complete | tests/auth_test.rs |
-| GREEN | 🔄 Running | src/auth.rs |
-| REFACTOR | ⏳ Pending | - |
+| RED | ✅ 완료 | tests/auth_test.rs |
+| GREEN | 🔄 실행 중 | src/auth.rs |
+| REFACTOR | ⏳ 대기 중 | - |
 
-### Test Results
-- Passing: 12 / Failing: 1
-- Coverage: 72% → Target: 80%
+### 테스트 결과
+- 통과: 12 / 실패: 1
+- 커버리지: 72% → 목표: 80%
 ```
 
-### With Coverage Report
+### 커버리지 보고서 포함
 
 ```bash
 gido tdd user-auth --coverage
 ```
 
-Shows detailed coverage breakdown by module.
+모듈별 상세 커버리지 breakdown을 표시합니다.
 
-### Watch Mode
+### 와치 모드
 
 ```bash
 gido tdd --watch
 ```
 
-Automatically re-runs tests when files change.
+파일이 변경되면 자동으로 테스트를 다시 실행합니다.
 
-## Constitution Compliance
+## 헌법 준수
 
-| Rule | Severity | Description |
+| 규칙 | 심각도 | 설명 |
 |------|----------|-------------|
-| **K-TDD-001** | CRITICAL | Write failing test before production code |
-| **K-TDD-002** | CRITICAL | No merge without tests |
-| **K-SPEC-001** | CRITICAL | Only implement features in spec |
+| **K-TDD-001** | CRITICAL | 프로덕션 코드 전에 실패하는 테스트 작성 |
+| **K-TDD-002** | CRITICAL | 테스트 없이 머지 금지 |
+| **K-SPEC-001** | CRITICAL | 스펙에 있는 기능만 구현 |
 
-## Common Rationalizations
+## 일반적인 합리화
 
-| Excuse | Reality |
+| 변명 | 현실 |
 |--------|---------|
-| "Too simple to test" | Simple code breaks. Test takes 30 seconds. |
-| "I'll test after" | Tests passing immediately prove nothing. |
-| "Tests after achieve same goals" | Tests-after = "what does this do?" Tests-first = "what should this do?" |
-| "Already manually tested" | Ad-hoc ≠ systematic. No record, can't re-run. |
-| "Deleting X hours is wasteful" | Sunk cost fallacy. Keeping untested code is technical debt. |
-| "TDD is dogmatic, I'm being pragmatic" | TDD IS pragmatic. Finds bugs faster than debugging. |
+| "너무 간단해서 테스트할 필요가 없어" | 간단한 코드도 깨집니다. 테스트는 30초 걸립니다. |
+| "나중에 테스트할게" | 즉시 통과하는 테스트는 아무것도 증명하지 않습니다. |
+| "테스트 후에도 같은 목표를 달성해" | 테스트 후 = "이게 뭐야?" 테스트 먼저 = "이게 뭘 해야 해?" |
+| "이미 수동으로 테스트했어" | 임시적 ≠ 체계적. 기록 없음, 재실행 불가. |
+| "X시간 삭제는 낭비야" | 매몰 비용 오류. 테스트되지 않은 코드 유지는 기술 부채입니다. |
+| "TDD는 독단적, 나는 실용적이야" | TDD가 실용적입니다. 디버깅보다 버그를 더 빨리 찾습니다. |
 
-## Red Flags - STOP and Start Over
+## 적신호 - 멈추고 처음부터 다시 시작
 
-- Code before test
-- Test after implementation
-- Test passes immediately
-- Can't explain why test failed
-- Tests added "later"
-- Rationalizing "just this once"
-- "I already manually tested it"
-- "It's about spirit not ritual"
-- "Keep as reference" or "adapt existing code"
-- "Already spent X hours, deleting is wasteful"
-- "This is different because..."
+- 테스트 전 코드
+- 구현 후 테스트
+- 테스트가 즉시 통과
+- 테스트가 실패한 이유를 설명할 수 없음
+- "나중에" 테스트 추가
+- "이번만" 합리화
+- "이미 수동으로 테스트했어"
+- "의식이 아니라 정신"
+- "참고용으로 유지" 또는 "기존 코드 적용"
+- "이미 X시간을 썼는데, 삭제는 낭비야"
+- "이건 다른 이유 때문에..."
 
-**All of these mean: Delete code. Start over with TDD.**
+**모든 이것은 의미합니다: 코드를 삭제하세요. TDD로 처음부터 다시 시작하세요.**
 
-## Related Commands
+## 관련 명령어
 
-| Command | Purpose |
+| 명령어 | 목적 |
 |---------|---------|
-| `/gido:code:create` | Generate code from spec with TDD |
-| `/gido:code:review` | Review code after TDD |
-| `/gido:verify` | Verify implementation complete |
-| `superpowers:test-driven-development` | Full TDD methodology |
+| `/gido:code:create` | TDD로 스펙에서 코드 생성 |
+| `/gido:code:review` | TDD 후 코드 검토 |
+| `/gido:verify` | 구현 완료 검증 |
+| `superpowers:test-driven-development` | 전체 TDD 방법론 |
 
-## Workflow Context
+## 워크플로우 컨텍스트
 
 ```mermaid
 graph LR
@@ -308,9 +308,9 @@ graph LR
     C --> D["/gido:verify"]
 ```
 
-## Tips
+## 팁
 
-- **One behavior per test**: "and" in name? Split it
-- **Clear names**: `test_login_works` → `test_login_with_valid_credentials_returns_token`
-- **Real code**: Avoid mocks when possible
-- **Watch it fail**: Never skip RED verification
+- **테스트당 하나의 동작**: 이름에 "and"가 있나요? 나누세요
+- **명확한 이름**: `test_login_works` → `test_유효한_자격증명으로_로그인하면_토큰을_반환한다`
+- **실제 코드**: 가능하면 모크 피하기
+- **실패하는 것 확인**: RED 검증 건너뛰지 마기

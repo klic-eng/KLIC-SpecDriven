@@ -1,331 +1,331 @@
 ---
 name: gido:muse:read
-description: Use when reading MUSE memory files (soul, memory, heartbeat)
+description: MUSE 메모리 파일 읽기 시 사용 (soul, memory, heartbeat)
 cli_command: gido muse read --type <type>
 category: muse
 arguments:
   - name: --type
-    description: File type to read (soul, memory, heartbeat, instincts)
+    description: 읽을 파일 유형 (soul, memory, heartbeat, instincts)
     required: true
     type: string
   - name: --format
-    description: Output format (text, markdown, json)
+    description: 출력 형식 (text, markdown, json)
     required: false
     type: string
 examples:
   - command: gido muse read --type soul
-    description: Read project soul
+    description: 프로젝트 soul 읽기
   - command: gido muse read --type memory --format json
-    description: Read memory as JSON
+    description: 메모리를 JSON으로 읽기
 related:
   - gido:muse:list
   - gido:muse:write
   - gido:muse:append
 workflows:
-  - name: "MUSE Read Workflow"
+  - name: "MUSE 읽기 워크플로우"
     steps:
       - gido:muse:list
       - gido:muse:read
-      - Review content
-      - gido:muse:append or gido:muse:write
+      - 내용 검토
+      - gido:muse:append 또는 gido:muse:write
 ---
 
-# /gido:muse:read - Read MUSE Files
+# /gido:muse:read - MUSE 파일 읽기
 
-## Overview
+## 개요
 
-Read and display MUSE memory files. Access project soul, learned memory, activity heartbeat, or instinct patterns.
+MUSE 메모리 파일을 읽고 표시합니다. 프로젝트 soul, 학습된 메모리, 활동 heartbeat, 또는 직관 패턴에 액세스합니다.
 
-**Core principle**: Access learned knowledge. Read memory to understand what has been learned.
+**핵심 원칙**: 학습된 지식 액세스. 무엇이 학습되었는지 이해하기 위해 메모리를 읽으세요.
 
-## When to Use
+## 사용 시기
 
-**Use when:**
-- Reviewing project identity and vision
-- Checking learned patterns and knowledge
-- Viewing activity history
-- Reading instinct patterns for analysis
+**다음 경우에 사용:**
+- 프로젝트 정체성과 비전 검토 시
+- 학습된 패턴과 지식 확인 시
+- 활동 기록 보기 시
+- 분석을 위한 직관 패턴 읽기 시
 
-**Don't use when:**
-- Adding new entries (use `/gido:muse:append` instead)
-- Writing file content (use `/gido:muse:write` instead)
-- Running pattern analysis (use `/gido:muse:analyze` instead)
+**다음 경우에 사용하지 마세요:**
+- 새 엔트리 추가 시 (`/gido:muse:append` 사용)
+- 파일 내용 쓰기 시 (`/gido:muse:write` 사용)
+- 패턴 분석 실행 시 (`/gido:muse:analyze` 사용)
 
-## CLI Command
+## CLI 명령어
 
 ```bash
 gido muse read --type <type> [options]
 ```
 
-## Arguments
+## 인자
 
-| Argument | Type | Required | Description |
+| 인자 | 타입 | 필수 | 설명 |
 |----------|------|----------|-------------|
-| `--type` | string | Yes | File type: soul, memory, heartbeat, instincts |
+| `--type` | string | 예 | 파일 유형: soul, memory, heartbeat, instincts |
 
-## Options
+## 옵션
 
-| Option | Type | Description | Default |
+| 옵션 | 타입 | 설명 | 기본값 |
 |--------|------|-------------|---------|
-| `--format` | string | Output: text, markdown, json | text |
-| `--limit` | number | Limit output lines (for large files) | 100 |
-| `--filter` | string | Filter content by keyword | - |
+| `--format` | string | 출력: text, markdown, json | text |
+| `--limit` | number | 출력 줄 제한 (큰 파일용) | 100 |
+| `--filter` | string | 키워드로 내용 필터링 | - |
 
-## Usage Examples
+## 사용 예시
 
-### Read Project Soul
+### 프로젝트 Soul 읽기
 
 ```bash
 gido muse read --type soul
 ```
 
-**Output:**
+**출력:**
 ```markdown
-# Project Soul
+# 프로젝트 Soul
 
-## Vision
-A spec-driven development tool that makes Test-Driven Development accessible to everyone through simplified workflows.
+## 비전
+단순화된 워크플로우를 통해 모두에게 테스트 주도 개발을 접근 가능하게 하는 스펙 주도 개발 도구.
 
-## Philosophy
-- **Simple specs, formal implementation**: PMs write Chobo (PDCA), developers implement GIDO (EARS + RFC 2119)
-- **Bridge worlds**: Translate between non-technical requirements and formal specifications
-- **Quality through automation**: Automated validation, testing, and compliance checking
-- **Learning continuously**: MUSE system learns from every session and codebase
+## 철학
+- **간단한 스펙, 공식적 구현**: PM은 Chobo (PDCA) 작성, 개발자는 GIDO (EARS + RFC 2119) 구현
+- **세계 연결**: 비기술적 요구사항과 공식적 스펙 사이 번역
+- **자동화를 통한 품질**: 자동화된 검증, 테스트, 준수 검사
+- **지속적 학습**: 모든 세션과 코드베이스에서 학습하는 MUSE 시스템
 
-## Identity
+## 정체성
 **GIDO CLI**: Get It Done with Order
 
-We are a Rust-based command-line tool for spec-driven development. We use:
-- EARS (Easy Approach to Requirements Syntax) for clear requirements
-- RFC 2119 keywords (MUST/SHOULD/MAY) for unambiguous specifications
-- TDD (Test-Driven Development) for quality code
-- PDCA workflow for non-developers
+우리는 스펙 주도 개발을 위한 Rust 기반 명령줄 도구입니다. 다음을 사용합니다:
+- 명확한 요구사항을 위한 EARS (Easy Approach to Requirements Syntax)
+- 모호하지 않은 스펙을 위한 RFC 2119 키워드 (MUST/SHOULD/MAY)
+- 품질 코드를 위한 TDD (Test-Driven Development)
+- 비개발자를 위한 PDCA 워크플로우
 
-## Values
-- **Quality First**: No compromise on code quality, ever
-- **Automation Everywhere**: If it can be automated, it should be
-- **Learning Continuously**: Every session teaches us something new
-- **User Empathy**: Make tools accessible to PMs and planners, not just developers
-- **Standards Compliance**: Follow Korean AI Basic Law and constitutional rules
+## 가치
+- **품질 우선**: 코드 품질을 타협하지 않음
+- **모든 곳에 자동화**: 자동화할 수 있다면 해야 함
+- **지속적 학습**: 모든 세션은 새로운 것을 가르침
+- **사용자 공감**: PM과 기획자에게도 도구를 접근 가능하게
+- **표준 준수**: 한국 AI 기본법과 헌법 규칙 준수
 
-## Goals
+## 목표
 
-### Short-term (0-3 months)
-- Complete Tier 1-5 skill refinement (44/58 skills)
-- Integrate MUSE learning system
-- Achieve 168+ test coverage
-- Polish web dashboard
+### 단기 (0-3개월)
+- 티어 1-5 스킬 개선 완료 (44/58 스킬)
+- MUSE 학습 시스템 통합
+- 168+ 테스트 커버리지 달성
+- 웹 대시보드 다듬기
 
-### Medium-term (3-6 months)
-- Full MUSE automation with Claude Code
-- Multi-language support (beyond Rust)
-- Enterprise features (team collaboration)
-- Integration with popular tools
+### 중기 (3-6개월)
+- Claude Code와 완전한 MUSE 자동화
+- 다국어 지원 (Rust 이상)
+- 엔터프라이즈 기능 (팀 협업)
+- 인기 도구와 통합
 
-### Long-term (6+ months)
-- Self-improving AI system
-- Autonomous pattern discovery
-- Cross-project knowledge transfer
-- Industry-standard spec-driven development
+### 장기 (6개월 이상)
+- 자기 개선 AI 시스템
+- 자율 패턴 발견
+- 프로젝트 간 지식 전이
+- 업계 표준 스펙 주도 개발
 
-## Core Principles
+## 핵심 원칙
 
-1. **K-SPEC-001**: Requirements drive implementation
-2. **K-TDD-001**: Tests before code
-3. **K-THINK-001**: Think in English, output in Korean
-4. **KLAW compliance**: Follow Korean AI Basic Law
+1. **K-SPEC-001**: 요구사항이 구현을 주도
+2. **K-TDD-001**: 코드 전에 테스트
+3. **K-THINK-001**: 영어로 생각, 한국어로 출력
+4. **KLAW 준수**: 한국 AI 기본법 준수
 
 ---
-*Last Updated: 2026-02-09*
+*마지막 업데이트: 2026-02-09*
 ```
 
-### Read Learned Memory
+### 학습된 메모리 읽기
 
 ```bash
 gido muse read --type memory
 ```
 
-**Output:**
+**출력:**
 ```markdown
-# MUSE Memory
+# MUSE 메모리
 
-## Learning Statistics
+## 학습 통계
 
-- **Total Patterns**: 142
-- **Skills Extracted**: 5
-- **Rules Established**: 3
-- **Learning Velocity**: 12 patterns/day
+- **전체 패턴**: 142개
+- **추출된 스킬**: 5개
+- **확립된 규칙**: 3개
+- **학습 속도**: 하루 12개 패턴
 
-## Domain Knowledge
+## 도메인 지식
 
-### Authentication (42 patterns)
-**Most Common Patterns:**
-- JWT token creation with 15min expiration (95% confidence)
-- Password hashing using bcrypt (88% confidence)
-- Error propagation with `?` operator (92% confidence)
+### 인증 (42개 패턴)
+**가장 일반적인 패턴:**
+- 15분 만료 JWT 토큰 생성 (95% 신뢰도)
+- bcrypt를 사용한 비밀번호 해싱 (88% 신뢰도)
+- `?` 연산자로 오류 전파 (92% 신뢰도)
 
-**Learned from:**
-- `src/auth/login.rs` (23 occurrences)
-- `src/auth/token.rs` (15 occurrences)
-- `src/api/auth.rs` (4 occurrences)
+**학습 출처:**
+- `src/auth/login.rs` (23회 발생)
+- `src/auth/token.rs` (15회 발생)
+- `src/api/auth.rs` (4회 발생)
 
-### Database (38 patterns)
-**Most Common Patterns:**
-- Diesel ORM query structure (91% confidence)
-- Transaction handling with blocks (85% confidence)
-- Connection pooling configuration (78% confidence)
+### 데이터베이스 (38개 패턴)
+**가장 일반적인 패턴:**
+- Diesel ORM 쿼리 구조 (91% 신뢰도)
+- 트랜잭션 블록 처리 (85% 신뢰도)
+- 연결 풀링 구성 (78% 신뢰도)
 
-### API Design (35 patterns)
-**Most Common Patterns:**
-- Axum router with `/:id` parameters (87% confidence)
-- JSON response format consistency (94% confidence)
-- Error handling with `ApiError` enum (89% confidence)
+### API 설계 (35개 패턴)
+**가장 일반적인 패턴:**
+- `/:id` 파라미터와 Axum 라우터 (87% 신뢰도)
+- JSON 응답 형식 일관성 (94% 신뢰도)
+- `ApiError` 열거형으로 오류 처리 (89% 신뢰도)
 
-### Testing (31 patterns)
-**Most Common Patterns:**
-- Unit test file naming: `*_test.rs` (98% confidence)
-- Integration test setup with Testcontainers (76% confidence)
-- Test case description format (82% confidence)
+### 테스트 (31개 패턴)
+**가장 일반적인 패턴:**
+- 단위 테스트 파일 명명: `*_test.rs` (98% 신뢰도)
+- Testcontainers로 통합 테스트 설정 (76% 신뢰도)
+- 테스트 케이스 설명 형식 (82% 신뢰도)
 
-## Code Patterns
+## 코드 패턴
 
-### Rust Patterns (67 patterns)
-- Result type error handling
-- Async/await with tokio
-- Builder pattern for complex structs
-- Clone vs Copy semantics
-- Lifetime annotations
+### Rust 패턴 (67개 패턴)
+- Result 타입 오류 처리
+- tokio와 비동기/await
+- 복잡한 구조체용 빌더 패턴
+- Clone vs Copy 의미론
+- 수명 주석
 
-### TypeScript Patterns (28 patterns)
-- Interface-first design
-- Async/await patterns
-- React hooks patterns
-- Type guards for discriminated unions
+### TypeScript 패턴 (28개 패턴)
+- 인터페이스 우선 설계
+- 비동기/await 패턴
+- React 훅 패턴
+- 판별된 공용체를 위한 타입 가드
 
-### Python Patterns (15 patterns)
-- Type hints for all functions
-- Context managers for resources
-- Dataclass for structured data
-- Generator patterns for sequences
+### Python 패턴 (15개 패턴)
+- 모든 함수에 타입 힌트
+- 리소스를 위한 컨텍스트 관리자
+- 구조화된 데이터를 위한 데이터클래스
+- 시퀀스를 위한 제너레이터 패턴
 
-## Lessons Learned
+## 학습한 교훈
 
-### Session 2026-02-09: Spec Refinement Project
-**Pattern Learned**: Enhanced skill template format
-- **Before**: Simple frontmatter
-- **After**: Comprehensive frontmatter with name, description, cli_command, category, arguments, examples, related, workflows
-- **Result**: Better discoverability and usage
+### 세션 2026-02-09: 스펙 개선 프로젝트
+**학습된 패턴**: 향상된 스킬 템플릿 형식
+- **이전**: 간단한 frontmatter
+- **이후**: name, description, cli_command, category, arguments, examples, related, workflows가 포함된 포괄적 frontmatter
+- **결과**: 더 나은 발견 가능성과 사용
 
-**Key Insight**: Users need:
-- Clear "Use when" guidance
-- Comprehensive examples
-- Related command references
-- Workflow diagrams
+**핵심 통찰**: 사용자는 다음이 필요합니다:
+- 명확한 "사용 시기" 지침
+- 포괄적인 예시
+- 관련 명령어 참조
+- 워크플로우 다이어그램
 
-### Session 2026-02-08: Chobo PDCA Implementation
-**Pattern Learned**: PDCA for non-developers
-- Chobo (simplified) → GIDO (formal) conversion
-- 5-file structure: requirements, design, tasks, acceptance, report
-- Successfully tested with PM users
+### 세션 2026-02-08: Chobo PDCA 구현
+**학습된 패턴**: 비개발자를 위한 PDCA
+- Chobo (단순화) → GIDO (공식) 변환
+- 5개 파일 구조: requirements, design, tasks, acceptance, report
+- PM 사용자와 성공적으로 테스트 완료
 
-**Key Insight**: Language and complexity matter
-- Non-developers find EARS + RFC 2119 intimidating
-- Simple conversational format works better for PMs
-- Conversion bridge enables developer handoff
+**핵심 통찰**: 언어와 복잡성이 중요합니다
+- 비개발자는 EARS + RFC 2119를 어렵게 느낌
+- PM에는 간단한 대화 형식이 더 효과적
+- 변환 브릿지가 개발자 인수인계를 가능하게 함
 
-### Session 2026-02-07: MUSE System Design
-**Pattern Learned**: Self-reinforcement learning
-- instincts.jsonl for atomic patterns
-- skills/ for reusable capabilities
-- rules/ for enforceable standards
-- hooks/ for automation triggers
+### 세션 2026-02-07: MUSE 시스템 설계
+**학습된 패턴**: 자기 강화 학습
+- 원자적 패턴을 위한 instincts.jsonl
+- 재사용 가능한 기능을 위한 skills/
+- 강제 가능한 표준을 위한 rules/
+- 자동화 트리거를 위한 hooks/
 
-**Key Insight**: Systematic pattern capture
-- Every session produces learnable patterns
-- Confidence scores indicate reliability
-- High confidence (90%+) = auto-apply
-- Medium confidence (70-89%) = suggest with confirmation
-- Low confidence (<70%) = manual review only
+**핵심 통찰**: 체계적인 패턴 캡처
+- 모든 세션은 학습 가능한 패턴을 생성
+- 신뢰도 점수는 신뢰성을 나타냄
+- 높은 신뢰도 (90%+) = 자동 적용
+- 중간 신뢰도 (70-89%) = 확인과 제안
+- 낮은 신뢰도 (<70%) = 수동 검토만
 
 ---
-*Total Patterns: 142*
-*Last Updated: 2026-02-09 17:00*
+*전체 패턴: 142개*
+*마지막 업데이트: 2026-02-09 17:00*
 ```
 
-### Read Activity Heartbeat
+### 활동 Heartbeat 읽기
 
 ```bash
 gido muse read --type heartbeat
 ```
 
-**Output:**
+**출력:**
 ```markdown
 # MUSE Heartbeat
 
-## Activity Log
+## 활동 로그
 
-| Date | Event | Details | Impact |
+| 날짜 | 이벤트 | 상세 | 영향 |
 |------|-------|---------|--------|
-| 2026-02-09 17:00 | Pattern Learning | Learned 12 new patterns from code analysis | +12 instincts |
-| 2026-02-09 16:45 | Skill Extraction | Extracted error-handling skill | +1 skill |
-| 2026-02-09 15:30 | Spec Refinement | Completed Tier 5 skills (9 Chobo commands) | +9 skills |
-| 2026-02-09 14:30 | MUSE Init | Initialized MUSE memory system | System ready |
-| 2026-02-08 10:00 | Chobo Creation | Created PDCA workflow for PMs | +1 workflow |
-| 2026-02-07 09:15 | Rule Addition | Added K-THINK-001 (English thinking) | +1 rule |
+| 2026-02-09 17:00 | 패턴 학습 | 코드 분석에서 12개 새 패턴 학습 | +12 직관 |
+| 2026-02-09 16:45 | 스킬 추출 | 오류 처리 스킬 추출 | +1 스킬 |
+| 2026-02-09 15:30 | 스펙 개선 | 티어 5 스킬 완료 (9개 Chobo 명령) | +9 스킬 |
+| 2026-02-09 14:30 | MUSE 초기화 | MUSE 메모리 시스템 초기화 | 시스템 준비 |
+| 2026-02-08 10:00 | Chobo 생성 | PM을 위한 PDCA 워크플로우 생성 | +1 워크플로우 |
+| 2026-02-07 09:15 | 규칙 추가 | K-THINK-001 추가 (영어로 생각) | +1 규칙 |
 
-## Learning Velocity
+## 학습 속도
 
-| Period | Patterns | Skills | Rules | Average Confidence |
+| 기간 | 패턴 | 스킬 | 규칙 | 평균 신뢰도 |
 |--------|----------|--------|-------|-------------------|
-| Week 1 | 45 | 2 | 1 | 82% |
-| Week 2 | 67 | 3 | 1 | 85% |
-| Week 3 | 30 | 0 | 1 | 88% |
-| **Total** | **142** | **5** | **3** | **85%** |
+| 1주차 | 45 | 2 | 1 | 82% |
+| 2주차 | 67 | 3 | 1 | 85% |
+| 3주차 | 30 | 0 | 1 | 88% |
+| **전체** | **142** | **5** | **3** | **85%** |
 
-## Milestones
+## 마일스톤
 
-- [x] MUSE system initialized
-- [x] First pattern learned
-- [x] First skill extracted
-- [x] 100 patterns milestone
-- [x] First automation hook active
-- [ ] 200 patterns milestone
-- [ ] 10 skills extracted
-- [ ] Full Claude Code integration
+- [x] MUSE 시스템 초기화됨
+- [x] 첫 패턴 학습됨
+- [x] 첫 스킬 추출됨
+- [x] 100 패턴 마일스톤
+- [x] 첫 자동화 훅 활성화
+- [ ] 200 패턴 마일스톤
+- [ ] 10개 스킬 추출
+- [ ] 완전한 Claude Code 통합
 
-## Learning Trend
+## 학습 추세
 
 ```
-Patterns Learned
+학습된 패턴
       |
-  180  |                    ● Latest
+  180  |                    ● 최신
       |               ●
   120  |          ● ●
       |     ● ● ●
    60  |● ● ● ● ●
       +---------------------
-        W1  W2  W3  W4  W5
+        1주  2주  3주  4주  5주
 ```
 
-## Health Status
+## 건강 상태
 
-**Overall**: 🟢 Healthy
-- **Learning Rate**: 12 patterns/day (active)
-- **Pattern Quality**: 85% avg confidence (high)
-- **Memory Growth**: Sustainable
-- **Automation**: 4 hooks active
+**전체**: 🟢 건강함
+- **학습률**: 하루 12 패턴 (활동)
+- **패턴 품질**: 85% 평균 신뢰도 (높음)
+- **메모리 성장**: 지속 가능
+- **자동화**: 4개 훅 활성화
 
 ---
-*Last Heartbeat: 2026-02-09 17:00*
+*마지막 Heartbeat: 2026-02-09 17:00*
 ```
 
-### Read Instinct Patterns
+### 직관 패턴 읽기
 
 ```bash
 gido muse read --type instincts --limit 20
 ```
 
-**Output:**
+**출력:**
 ```json
 {"id": "instinct_001", "pattern": "jwt_creation", "trigger": "user_authenticated", "action": "create_jwt_token_with_15min_expiration", "confidence": 0.95, "occurrences": 42, "created_at": "2026-02-08T10:00:00Z", "source": "code_analysis"}
 {"id": "instinct_002", "pattern": "error_propagation", "trigger": "function_returns_result", "action": "use_question_operator_for_propagation", "confidence": 0.92, "occurrences": 67, "created_at": "2026-02-08T10:05:00Z", "source": "code_analysis"}
@@ -333,53 +333,53 @@ gido muse read --type instincts --limit 20
 {"id": "instinct_004", "pattern": "transaction_handling", "trigger": "database_write_operation", "action": "use_transaction_blocks", "confidence": 0.85, "occurrences": 23, "created_at": "2026-02-08T10:15:00Z", "source": "code_analysis"}
 ```
 
-## Related Commands
+## 관련 명령어
 
-| Command | Purpose |
+| 명령어 | 목적 |
 |---------|---------|
-| `/gido:muse:list` | List all MUSE files |
-| `/gido:muse:write` | Write MUSE file directly |
-| `/guse:muse:append` | Add entries to MUSE files |
-| `/gido:muse:analyze` | Analyze patterns for learning |
+| `/gido:muse:list` | 모든 MUSE 파일 나열 |
+| `/gido:muse:write` | MUSE 파일 직접 쓰기 |
+| `/guse:muse:append` | MUSE 파일에 엔트리 추가 |
+| `/gido:muse:analyze` | 학습을 위한 패턴 분석 |
 
-## Tips
+## 팁
 
-- **Use --limit**: For large files like instincts.jsonl, use `--limit` to preview
-- **Filter Content**: Use `--filter` to search for specific keywords
-- **JSON Format**: Use `--format json` for programmatic access
-- **Regular Reviews**: Read memory weekly to refresh on learned patterns
+- **--limit 사용**: instincts.jsonl 같은 큰 파일의 경우 `--limit`로 미리보기
+- **내용 필터링**: 특정 키워드 검색에 `--filter` 사용
+- **JSON 형식**: 프로그래밍 방식 액세스에 `--format json` 사용
+- **정기 검토**: 학습된 패턴 새로고침을 위해 주간으로 메모리 읽기
 
-## Troubleshooting
+## 문제 해결
 
-| Issue | Solution |
+| 문제 | 해결책 |
 |-------|----------|
-| "File not found" | Run `gido muse init` first |
-| "File empty" | No patterns learned yet, run `gido muse analyze` |
-| "Permission denied" | Check file permissions |
+| "파일을 찾을 수 없음" | 먼저 `gido muse init` 실행 |
+| "파일 비어있음" | 아직 학습된 패턴 없음, `gido muse analyze` 실행 |
+| "권한 거부됨" | 파일 권한 확인 |
 
-## Exit Codes
+## 종료 코드
 
-| Code | Meaning | Action |
+| 코드 | 의미 | 작업 |
 |------|---------|--------|
-| 0 | File read successfully | Review content |
-| 1 | File not found | Run `gido muse init` |
-| 2 | Invalid type | Use valid type: soul, memory, heartbeat, instincts |
-| 3 | Read error | Check permissions and file format
+| 0 | 파일 읽기 성공 | 내용 검토 |
+| 1 | 파일을 찾을 수 없음 | `gido muse init` 실행 |
+| 2 | 유효하지 않은 유형 | 유효한 유형 사용: soul, memory, heartbeat, instincts |
+| 3 | 읽기 오류 | 권한과 파일 형식 확인 |
 
-## Filtering Examples
+## 필터링 예시
 
-### Filter Memory by Keyword
+### 키워드로 메모리 필터링
 
 ```bash
 gido muse read --type memory --filter "authentication"
 ```
 
-Shows only authentication-related patterns.
+인증 관련 패턴만 표시합니다.
 
-### Limit Output
+### 출력 제한
 
 ```bash
 gido muse read --type instincts --limit 10
 ```
 
-Shows only first 10 instinct patterns.
+처음 10개 직관 패턴만 표시합니다.

@@ -68,7 +68,7 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
 
 // 티어별 스타일
 const TIER_STYLES: Record<string, { bg: string; border: string; icon: string }> = {
-  mvp: { bg: 'bg-green-50 dark:bg-green-900/20', border: 'border-green-300 dark:border-green-700', icon: '✅' },
+  mvp: { bg: 'bg-green-50 dark:bg-green-900/20', border: 'border-green-300 dark:border-green-700', icon: '🟢' },
   core: { bg: 'bg-blue-50 dark:bg-blue-900/20', border: 'border-blue-300 dark:border-blue-700', icon: '🔵' },
   product: { bg: 'bg-yellow-50 dark:bg-yellow-900/20', border: 'border-yellow-300 dark:border-yellow-700', icon: '🟡' },
   rfp: { bg: 'bg-red-50 dark:bg-red-900/20', border: 'border-red-300 dark:border-red-700', icon: '🔴' },
@@ -81,7 +81,7 @@ function highlightRequirementIds(text: string): string {
     /\[?(G-[A-Z]{3}-[A-Z]+-\d{3})\]?/g,
     (_match, id) => {
       // 티어 판단 (이모지 기반)
-      if (text.includes('✅') && text.includes(id)) {
+      if (text.includes('🟢') && text.includes(id)) {
         return `<span class="req-mvp">${id}</span>`;
       } else if (text.includes('🔵') && text.includes(id)) {
         return `<span class="req-core">${id}</span>`;
@@ -317,7 +317,7 @@ export function MarkdownRenderer({
       const text = extractText(children);
 
       // 요구사항 라인 감지 (티어 이모지 + ID 패턴)
-      const isRequirement = /^[✅🔵🟡🔴]\s*\*?\*?\[?G-[A-Z]{3}/.test(text);
+      const isRequirement = /^[🟢🔵🟡🔴]\s*\*?\*?\[?G-[A-Z]{3}/.test(text);
 
       if (highlightRequirements && isRequirement) {
         // 티어 판단
@@ -325,6 +325,7 @@ export function MarkdownRenderer({
         if (text.startsWith('🔵')) tier = 'core';
         else if (text.startsWith('🟡')) tier = 'product';
         else if (text.startsWith('🔴')) tier = 'rfp';
+        else if (text.startsWith('🟢')) tier = 'mvp';
 
         // EARS + 요구사항 ID 하이라이트 적용
         const highlightedText = highlightEarsKeywords(highlightRequirementIds(text));
@@ -366,11 +367,12 @@ export function MarkdownRenderer({
       const text = extractText(children);
 
       // 요구사항 라인 감지
-      if (highlightRequirements && /[✅🔵🟡🔴]\s*\*?\*?\[?G-[A-Z]{3}/.test(text)) {
+      if (highlightRequirements && /[🟢🔵🟡🔴]\s*\*?\*?\[?G-[A-Z]{3}/.test(text)) {
         let tier = 'mvp';
         if (text.includes('🔵')) tier = 'core';
         else if (text.includes('🟡')) tier = 'product';
         else if (text.includes('🔴')) tier = 'rfp';
+        else if (text.includes('🟢')) tier = 'mvp';
 
         const highlightedText = highlightEarsKeywords(highlightRequirementIds(text));
 

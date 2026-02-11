@@ -20,11 +20,31 @@ arguments:
     description: Non-developer PDCA mode
     required: false
     type: boolean
+  - name: --interactive
+    description: Interactive mode with 5-stage prompts (steering, requirements, design, tasks, acceptance)
+    required: false
+    type: boolean
+  - name: --auto-classify
+    description: Auto-classify task size and PDCA level
+    required: false
+    type: boolean
 examples:
   - command: gido spec new user-auth
     description: Create new user authentication spec
   - command: gido spec new api-gateway --template api
     description: Create API spec using template
+  - command: gido spec new user-auth --interactive
+    description: Create spec with interactive 5-stage prompts
+  - command: gido spec edit user-auth --file steering
+    description: Edit steering.md document
+  - command: gido spec edit user-auth --file requirements
+    description: Edit requirements.md document
+  - command: gido spec edit user-auth --file design
+    description: Edit design.md document
+  - command: gido spec edit user-auth --file tasks
+    description: Edit tasks.md document
+  - command: gido spec edit user-auth --file acceptance
+    description: Edit acceptance.md document
 related:
   - gido:check:spec
   - gido:project:init
@@ -64,8 +84,29 @@ Write spec requirements using EARS (Easy Approach to Requirements Syntax) + RFC 
 ## CLI Command
 
 ```bash
+# Spec editing
+gido spec edit <name> [--file <type>] [--editor <editor>] [--validate]
+
+# Spec creation
 gido spec new <name> [options]
 ```
+
+## Commands
+
+| Command | Purpose |
+|----------|---------|
+| `gido spec edit <name>` | Edit spec files (opens in editor) |
+| `gido spec new <name>` | Create new spec |
+| `gido spec validate [name]` | Validate spec format |
+| `gido spec list` | List all specs |
+
+## Edit Options
+
+| Option | Type | Description | Default |
+|--------|------|-------------|---------|
+| `--file` | string | File type to edit (requirements, design, tasks, acceptance, constitution, steering) | requirements |
+| `--editor` | string | Editor to use (vi, nano, vim, code) | auto-detect |
+| `--validate` | flag | Auto-validate after edit | false |
 
 ## Arguments
 
@@ -80,6 +121,20 @@ gido spec new <name> [options]
 | `--template` | string | Template type (api, ui, backend) | default |
 | `--strict` | flag | Treat warnings as errors | false |
 | `--chobo` | flag | Non-developer PDCA mode | false |
+| `--interactive` | flag | Interactive 5-stage mode | false |
+| `--auto-classify` | flag | Auto-classify task size | false |
+
+## Interactive Mode (--interactive)
+
+When using `--interactive`, GIDO guides you through 5 stages:
+
+| Stage | Document | Description |
+|-------|----------|-------------|
+| 1 | **steering.md** | Product/Tech/Structure 3-axis direction |
+| 2 | **requirements.md** | EARS + RFC 2119 requirements |
+| 3 | **design.md** | Architecture, components, API, database |
+| 4 | **tasks.md** | TDD-based implementation tasks |
+| 5 | **acceptance.md** | Gherkin format acceptance criteria |
 
 ## EARS + RFC 2119 Format
 
@@ -154,6 +209,40 @@ THE SYSTEM SHOULD 장기 lived 토큰을 발급해야 한다 (SHOULD)
 
 ## Usage Examples
 
+### Edit Existing Spec
+
+```bash
+# Edit requirements.md (default)
+gido spec edit user-auth
+
+# Edit steering.md (3-axis direction)
+gido spec edit user-auth --file steering
+
+# Edit requirements.md (EARS requirements)
+gido spec edit user-auth --file requirements
+
+# Edit design.md (technical design)
+gido spec edit user-auth --file design
+
+# Edit tasks.md (implementation tasks)
+gido spec edit user-auth --file tasks
+
+# Edit acceptance.md (acceptance criteria)
+gido spec edit user-auth --file acceptance
+
+# Edit constitution.md (compliance)
+gido spec edit user-auth --file constitution
+
+# Use specific editor
+gido spec edit user-auth --file steering --editor vim
+gido spec edit user-auth --file requirements --editor code
+
+# Edit with auto-validation
+gido spec edit user-auth --file requirements --validate
+```
+
+### Basic Spec Creation
+
 ### Basic Spec Creation
 
 ```bash
@@ -203,6 +292,22 @@ gido spec new dashboard --template ui
 gido spec new data-cli --template cli-cicd
 ```
 
+### Interactive Mode
+
+```bash
+# Full interactive spec creation with 5 stages
+gido spec new user-auth --interactive
+
+# Interactive mode with auto-classification
+gido spec new payment-api --interactive --auto-classify
+```
+
+**Stage 1 - Steering**: Questions about target users, product goal, tech stack, team structure
+**Stage 2 - Requirements**: EARS format requirement entries with tier/priority selection
+**Stage 3 - Design**: Architecture pattern, components, data models, API style, database
+**Stage 4 - Tasks**: Task list with TDD methodology
+**Stage 5 - Acceptance**: Gherkin format (Given-When-Then) test scenarios
+
 ### Strict Validation
 
 ```bash
@@ -210,6 +315,30 @@ gido spec new user-auth --strict
 ```
 
 Treats all EARS/RFC violations as errors (not warnings).
+
+## Available Editors
+
+The edit command auto-detects available editors in this order:
+1. `code` (VS Code) - GUI editor (requires terminal)
+2. `nano` - Simple terminal editor
+3. `vim` - Advanced terminal editor
+4. `vi` - Basic terminal editor
+
+You can override with `--editor` option:
+```bash
+gido spec edit my-feature --editor vim
+```
+
+## Available File Types
+
+| File | Description | Auto-Validated |
+|------|-------------|----------------|
+| `requirements` | EARS + RFC 2119 requirements (CORE) | ✅ Yes |
+| `design` | Technical design & architecture | ❌ No |
+| `tasks` | Implementation tasks with TDD | ❌ No |
+| `acceptance` | Acceptance criteria | ❌ No |
+| `constitution` | Constitution compliance (K-SPEC-004) | ❌ No |
+| `steering` | Product/Tech/Structure 3-axis alignment | ❌ No |
 
 ## Available Templates
 
@@ -223,6 +352,48 @@ Reference existing specs in `.gido/templates/`:
 ├── spec-workflow/      # Spec workflow tools
 └── README.md           # Template guide
 ```
+
+## Template Variables (템플릿 변수)
+
+Templates use Korean variable names for consistency. When rendering templates, these variables are automatically substituted:
+
+| 변수 (Variable) | 설명 (Description) | 예시 (Example) | 사용되는 템플릿 |
+|-----------------|-------------------|----------------|----------------|
+| `{{스펙명}}` | 스펙 식별자 (kebab-case) | `user-auth` | requirements, design, tasks, steering |
+| `{{기능명}}` | 기능 표시 이름 (Title Case) | `User Authentication` | requirements, design, tasks, steering |
+| `{{날짜}}` | 생성 날짜 (YYYY-MM-DD) | `2026-02-11` | requirements, design, tasks, steering, acceptance |
+| `{{프로젝트명}}` | 프로젝트 식별자 | `my-project` | constitution |
+| `{{완료일}}` | 완료 날짜 | `2026-03-01` | report (chobo) |
+| `{{작성자}}` | 작성자 이름 | `홍길동` | report (chobo) |
+| `{{스펙_아이디}}` | 스펙 아이디 | `user-auth` | acceptance |
+
+### Variable Naming Convention
+
+```yaml
+# Template YAML frontmatter
+---
+template: gido/requirements
+version: 2.0.0
+variables:
+  - 스펙명      # Korean variable names
+  - 날짜       # for consistency
+  - 기능명
+---
+
+# Template body
+# {{기능명}} 요구사항
+
+> 스펙: {{스펙명}}
+> 작성일: {{날짜}}
+```
+
+### GIDO 템플릿 vs Chobo 템플릿
+
+| 템플릿 유형 | 파일 | 주요 변수 |
+|------------|------|-----------|
+| GIDO | requirements, design, tasks, steering, acceptance | 스펙명, 날짜, 기능명 |
+| GIDO | constitution | 프로젝트명, 날짜, 스펙명 |
+| Chobo | requirements, design, tasks, acceptance, constitution, report | 스펙명, 날짜, 기능명, 작성자, 완료일 |
 
 ## Spec File Structure
 
@@ -262,6 +433,7 @@ gido analyze gap user-auth
 
 | Command | Purpose |
 |---------|---------|
+| `/gido:spec` | Create or edit spec requirements |
 | `/gido:check:spec` | Validate spec format |
 | `/gido:analyze:gap` | Check spec vs code gap |
 | `/gido:project:plan` | Create implementation plan |

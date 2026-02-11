@@ -128,9 +128,9 @@ refs: []
     let feature_name = to_feature_name(name);
     let body_raw = strip_template_frontmatter(TPL_REQUIREMENTS);
     let body = render(body_raw, &[
-        ("spec-name",    name),
-        ("Feature Name", &feature_name),
-        ("date",         date),
+        ("스펙명",      name),
+        ("기능명",     &feature_name),
+        ("날짜",       date),
     ]);
 
     // 4. PDCA 가이드라인 배너 (있을 경우)
@@ -269,9 +269,9 @@ tags: [design, architecture, {name}]
     let body = render(
         strip_template_frontmatter(TPL_DESIGN),
         &[
-            ("spec-name",    name),
-            ("Feature Name", &feature_name),
-            ("date",         date),
+            ("스펙명",      name),
+            ("기능명",     &feature_name),
+            ("날짜",       date),
         ],
     );
 
@@ -342,9 +342,9 @@ tags: [tasks, implementation, {name}]
     let body = render(
         strip_template_frontmatter(TPL_TASKS),
         &[
-            ("spec-name",    name),
-            ("Feature Name", &feature_name),
-            ("date",         date),
+            ("스펙명",      name),
+            ("기능명",     &feature_name),
+            ("날짜",       date),
         ],
     );
 
@@ -390,9 +390,9 @@ tags: [acceptance, testing, {name}]
         strip_template_frontmatter(TPL_ACCEPTANCE),
         &[
             ("spec_id",      name),
-            ("spec-name",    name),
-            ("Feature Name", &feature_name),
-            ("date",         date),
+            ("스펙명",      name),
+            ("기능명",     &feature_name),
+            ("날짜",       date),
             ("author",       "GIDO CLI"),
         ],
     );
@@ -485,9 +485,9 @@ tags: [constitution, compliance, klaw, {name}]
     let body = render(
         strip_template_frontmatter(TPL_CONSTITUTION),
         &[
-            ("PROJECT_NAME", name),
-            ("DATE",         date),
-            ("spec-name",    name),
+            ("프로젝트명",      name),
+            ("날짜",           date),
+            ("스펙명",         name),
         ],
     );
 
@@ -525,9 +525,9 @@ tags: [steering, product, tech, structure, {name}]
     let body = render(
         strip_template_frontmatter(TPL_STEERING),
         &[
-            ("spec-name",    name),
-            ("Feature Name", &feature_name),
-            ("date",         date),
+            ("스펙명",      name),
+            ("기능명",     &feature_name),
+            ("날짜",       date),
         ],
     );
 
@@ -597,4 +597,378 @@ mod tests {
         assert!(md.contains("my-project"), "PROJECT_NAME substituted");
         assert!(md.contains("K-SPEC-004"), "constitution content present");
     }
+}
+
+// ─── metadata.json ─────────────────────────────────────────────────────────
+
+/// metadata.json 생성 (스펙 메타데이터)
+pub fn generate_metadata_json(
+    name: &str,
+    date: &str,
+    description: &str,
+    task_size: Option<&TaskSize>,
+    pdca_level: Option<&PdcaLevel>,
+) -> String {
+    let feature_name = to_feature_name(name);
+    let size = task_size.map(|t| t.name()).unwrap_or("unknown");
+    let pdca = pdca_level.map(|p| p.name()).unwrap_or("none");
+
+    format!(r##"{{
+  "id": "{name}",
+  "name": "{feature_name}",
+  "description": "{description}",
+  "version": "1.0.0",
+  "status": "draft",
+  "tier": "mvp",
+  "created": "{date}",
+  "updated": "{date}",
+  "classification": {{
+    "task_size": "{size}",
+    "pdca_level": "{pdca}"
+  }},
+  "authors": [],
+  "reviewers": [],
+  "stakeholders": [],
+  "tags": [],
+  "dependencies": [],
+  "related_specs": []
+}}"##)
+}
+
+// ─── Interactive Template Generation ───────────────────────────────────────────
+
+/// steering.md 생성 (인터랙티브 모드)
+pub fn generate_steering_md_custom(
+    name: &str,
+    date: &str,
+    product_users: &str,
+    product_goal: &str,
+    tech_architecture: &str,
+    tech_stack: &str,
+    team_structure: &str,
+    development_process: &str,
+) -> String {
+    format!(r##"---
+id: {name}-steering
+title: "{name} Steering"
+type: steering
+status: draft
+created: {date}
+updated: {date}
+---
+
+# 🧭 {name} Steering Document
+
+## Overview
+
+Steering document defines the 3-axis strategic direction for **{name}**:
+
+- **Product**: What are we building and why?
+- **Tech**: How are we building it?
+- **Structure**: Who is building it and how?
+
+---
+
+## Product Axis
+
+### Target Users
+{product_users}
+
+### Product Goal
+{product_goal}
+
+---
+
+## Tech Axis
+
+### Architecture Style
+**{tech_architecture}**
+
+### Tech Stack
+{tech_stack}
+
+---
+
+## Structure Axis
+
+### Team Structure
+**{team_structure}**
+
+### Development Process
+{development_process}
+
+---
+
+*Last Updated: {date}*
+"##)
+}
+
+/// requirements.md 생성 (인터랙티브 모드)
+pub fn generate_requirements_md_interactive(
+    name: &str,
+    date: &str,
+    purpose: &str,
+    scope: &str,
+    requirements: &[crate::commands::spec::interactive::RequirementEntry],
+    task_size: Option<&TaskSize>,
+    pdca_level: Option<&PdcaLevel>,
+) -> String {
+    let feature_name = to_feature_name(name);
+
+    // 요구사항 섹션 생성
+    let mut requirements_md = String::new();
+    for req in requirements {
+        requirements_md.push_str(&format!("{}\n\n", req.full_text()));
+    }
+
+    // 분류 섹션 생성
+    let classification_section = build_interactive_classification_section(task_size, pdca_level);
+
+    format!(r##"---
+id: {name}
+title: "{feature_name} Requirements"
+version: "1.0.0"
+tier: mvp
+status: draft
+created: {date}
+updated: {date}
+type: requirements
+---
+
+# 📄 {feature_name} Requirements
+
+## Overview
+
+### Purpose
+{purpose}
+
+### Scope
+{scope}
+
+---
+
+## Functional Requirements
+
+{requirements_md}
+
+---
+
+## Classification
+
+{classification_section}
+
+---
+
+*Last Updated: {date}*
+"##)
+}
+
+fn build_interactive_classification_section(
+    task_size: Option<&TaskSize>,
+    pdca_level: Option<&PdcaLevel>,
+) -> String {
+    let mut section = String::new();
+
+    if let Some(ts) = task_size {
+        section.push_str(&format!("**Task Size**: {}\n", ts.name()));
+        section.push_str(&format!("**Description**: {}\n\n", ts.description()));
+    }
+
+    if let Some(pl) = pdca_level {
+        section.push_str(&format!("**PDCA Level**: {}\n", pl.name()));
+        section.push_str(&format!("**Guidance**: {}\n\n", pl.guidance(1000)));
+    }
+
+    if section.trim().is_empty() {
+        "미분류 (Classification 정보 없음)".to_string()
+    } else {
+        section
+    }
+}
+
+/// design.md 생성 (인터랙티브 모드)
+pub fn generate_design_md_interactive(
+    name: &str,
+    date: &str,
+    architecture: &str,
+    components: &str,
+    data_models: &str,
+    api_style: &str,
+    database: &str,
+) -> String {
+    let feature_name = to_feature_name(name);
+
+    format!(r##"---
+id: {name}-design
+title: "{feature_name} Design"
+type: design
+status: draft
+created: {date}
+updated: {date}
+---
+
+# 📐 {feature_name} Technical Design
+
+## Overview
+
+Technical design document for **{name}** feature.
+
+---
+
+## Architecture
+
+### Architecture Pattern
+**{architecture}**
+
+### Components
+{components}
+
+---
+
+## Data Model
+
+{data_models}
+
+---
+
+## API Design
+
+### API Style
+**{api_style}**
+
+### Endpoints
+(TBD - 구현 시 확정)
+
+---
+
+## Database
+
+### Database Selection
+**{database}**
+
+### Schema Design
+(TBD - 구현 시 확정)
+
+---
+
+## Security
+
+- Authentication: (TBD)
+- Authorization: (TBD)
+- Data Encryption: (TBD)
+
+---
+
+*Last Updated: {date}*
+"##)
+}
+
+/// tasks.md 생성 (인터랙티브 모드)
+pub fn generate_tasks_md_interactive(
+    name: &str,
+    date: &str,
+    task_list: &str,
+) -> String {
+    let feature_name = to_feature_name(name);
+
+    format!(r##"---
+id: {name}-tasks
+title: "{feature_name} Tasks"
+type: tasks
+status: draft
+created: {date}
+updated: {date}
+---
+
+# ✅ {feature_name} Implementation Tasks
+
+## Overview
+
+Implementation tasks for **{name}** feature.
+
+---
+
+## Task List
+
+{task_list}
+
+---
+
+## TDD Guidelines
+
+1. **RED**: 실패하는 테스트 먼저 작성
+2. **GREEN**: 테스트 통과하는 최소 구현
+3. **REFACTOR**: 코드 리팩토링
+
+---
+
+## Definition of Done
+
+- [ ] All requirements implemented
+- [ ] All tests passing
+- [ ] Code reviewed
+- [ ] Documentation updated
+
+---
+
+*Last Updated: {date}*
+"##)
+}
+
+/// acceptance.md 생성 (인터랙티브 모드)
+pub fn generate_acceptance_md_interactive(
+    name: &str,
+    date: &str,
+    acceptance_criteria: &str,
+) -> String {
+    let feature_name = to_feature_name(name);
+
+    format!(r##"---
+id: {name}-acceptance
+title: "{feature_name} Acceptance Criteria"
+type: acceptance
+status: draft
+created: {date}
+updated: {date}
+---
+
+# 🧪 {feature_name} Acceptance Criteria
+
+## Overview
+
+Acceptance criteria for **{name}** feature.
+
+---
+
+## Acceptance Criteria
+
+{acceptance_criteria}
+
+---
+
+## Test Scenarios
+
+### Scenario 1: Basic Flow
+- **Given**: 사용자가 로그인 정보를 입력한다
+- **When**: 로그인 버튼을 클릭한다
+- **Then**: 메인 화면으로 이동한다
+
+### Scenario 2: Error Handling
+- **Given**: 사용자가 잘못된 비밀번호를 입력한다
+- **When**: 로그인 버튼을 클릭한다
+- **Then**: 에러 메시지가 표시된다
+
+---
+
+## Definition of Done
+
+- [ ] All acceptance criteria met
+- [ ] No critical bugs
+- [ ] Performance requirements met
+- [ ] Security requirements met
+
+---
+
+*Last Updated: {date}*
+"##)
 }

@@ -1,190 +1,190 @@
 ---
 name: gido:analyze:mapping
-description: Use when viewing spec-to-code mappings, finding where requirements are implemented
+description: 스펙-코드 매핑을 보고 요구사항이 구현된 위치를 찾을 때 사용
 cli_command: gido analyze mapping [options]
 category: analyze
 arguments:
   - name: --spec
-    description: Filter by spec name
+    description: 스펙 이름으로 필터링
     required: false
     type: string
   - name: --code
-    description: Filter by code file path
+    description: 코드 파일 경로로 필터링
     required: false
     type: string
   - name: --requirement
-    description: Filter by requirement ID
+    description: 요구사항 ID로 필터링
     required: false
     type: string
   - name: --output
-    description: Export mapping to file
+    description: 매핑을 파일로 내보내기
     required: false
     type: string
 examples:
   - command: gido analyze mapping --spec user-auth
-    description: Show all mappings for user-auth spec
+    description: user-auth 스펙의 모든 매핑 표시
   - command: gido analyze mapping --code src/auth.rs
-    description: Show what requirements auth.rs implements
+    description: auth.rs가 구현한 요구사항 표시
   - command: gido analyze mapping --requirement G-SFR-001
-    description: Find where G-SFR-001 is implemented
+    description: G-SFR-001이 구현된 위치 찾기
 related:
   - gido:analyze:gap
   - gido:analyze:sync
   - gido:code:create
   - gido:code:review
 workflows:
-  - name: "Mapping Query Workflow"
+  - name: "매핑 조회 워크플로우"
     steps:
       - gido:analyze:mapping
-      - Review implementation locations
-      - Navigate to code
-      - Verify or update
+      - 구현 위치 검토
+      - 코드로 이동
+      - 검증 또는 업데이트
 ---
 
-# /gido:analyze:mapping - Spec-to-Code Mapping Viewer
+# /gido:analyze:mapping - 스펙-코드 매핑 뷰어
 
-## Overview
+## 개요
 
-View and query spec-to-code mappings. Find where requirements are implemented and which code implements which requirements.
+스펙-코드 매핑을 보고 쿼리합니다. 요구사항이 구현된 위치와 어떤 코드가 어떤 요구사항을 구현하는지 찾습니다.
 
-**Core principle**: Every requirement should map to code. Every code should map to requirements.
+**핵심 원칙**: 모든 요구사항은 코드에 매핑되어야 합니다. 모든 코드는 요구사항에 매핑되어야 합니다.
 
-## When to Use
+## 사용 시점
 
-**Use when:**
-- Finding where a requirement is implemented
-- Understanding what a code file implements
-- Code navigation
-- Before refactoring
-- Documentation generation
+**다음 경우에 사용:**
+- 요구사항이 구현된 위치 찾기
+- 코드 파일이 구현하는 것 이해
+- 코드 탐색
+- 리팩토링 전
+- 문서 생성
 
-**Don't use when:**
-- Just viewing spec (use `/gido:spec` instead)
-- Quick quality check (use `/gido:check:quality` instead)
+**다음 경우에는 사용하지 마세요:**
+- 스펙만 보려는 경우 (대신 `/gido:spec` 사용)
+- 빠른 품질 확인 (대신 `/gido:check:quality` 사용)
 
-## CLI Command
+## CLI 명령어
 
 ```bash
 gido analyze mapping [options]
 ```
 
-## Arguments
+## 인자
 
-No positional arguments. All options are filters.
+위치 인자 없음. 모든 옵션이 필터입니다.
 
-## Options
+## 옵션
 
-| Option | Type | Description | Default |
-|--------|------|-------------|---------|
-| `--spec` | string | Filter by spec name | All specs |
-| `--code` | string | Filter by code file path | All files |
-| `--requirement` | string | Filter by requirement ID | All requirements |
-| `--output` | string | Export mapping to file | stdout |
+| 옵션 | 타입 | 설명 | 기본값 |
+|------|------|------|--------|
+| `--spec` | string | 스펙 이름으로 필터링 | 모든 스펙 |
+| `--code` | string | 코드 파일 경로로 필터링 | 모든 파일 |
+| `--requirement` | string | 요구사항 ID로 필터링 | 모든 요구사항 |
+| `--output` | string | 매핑을 파일로 내보내기 | stdout |
 
-## Query Types
+## 쿼리 타입
 
-### 1. Spec-Based Mapping
+### 1. 스펙 기반 매핑
 
-Show all requirements in a spec and their implementation locations:
+스펙의 모든 요구사항과 구현 위치 표시:
 
 ```bash
 gido analyze mapping --spec user-auth
 ```
 
-**Output:**
+**출력:**
 ```markdown
-## Mapping: user-auth
+## 매핑: user-auth
 
-### Requirements
+### 요구사항
 
-| ID | Tier | Requirement | Implementation | Status |
-|----|------|-------------|----------------|--------|
-| G-SFR-AUTH-001 | MVP | User login with JWT | src/auth/login.rs:42 | ✅ |
-| G-SFR-AUTH-002 | MVP | Password hashing | src/auth/hash.rs:15 | ✅ |
-| G-SFR-API-001 | MVP | Login endpoint | src/api/auth.rs:88 | ✅ |
-| G-SFR-AUTH-003 | Core | Token refresh | ⚠️ Not implemented | 🔴 |
-| G-SER-API-002 | Core | Rate limiting | ⚠️ Not implemented | 🔴 |
+| ID | 티어 | 요구사항 | 구현 | 상태 |
+|----|------|---------|---------|------|
+| G-SFR-AUTH-001 | MVP | JWT 사용자 로그인 | src/auth/login.rs:42 | ✅ |
+| G-SFR-AUTH-002 | MVP | 비밀번호 해싱 | src/auth/hash.rs:15 | ✅ |
+| G-SFR-API-001 | MVP | 로그인 엔드포인트 | src/api/auth.rs:88 | ✅ |
+| G-SFR-AUTH-003 | Core | 토큰 갱신 | ⚠️ 미구현 | 🔴 |
+| G-SER-API-002 | Core | 속도 제한 | ⚠️ 미구현 | 🔴 |
 
-### Implementation Files
-| File | Requirements | Lines |
-|------|--------------|-------|
+### 구현 파일
+| 파일 | 요구사항 | 줄 |
+|------|---------|-----|
 | src/auth/login.rs | G-SFR-AUTH-001 | 42 |
 | src/auth/hash.rs | G-SFR-AUTH-002 | 15 |
 | src/api/auth.rs | G-SFR-AUTH-API-001 | 88 |
 ```
 
-### 2. Code-Based Mapping
+### 2. 코드 기반 매핑
 
-Show what requirements a code file implements:
+코드 파일이 구현하는 요구사항 표시:
 
 ```bash
 gido analyze mapping --code src/auth/login.rs
 ```
 
-**Output:**
+**출력:**
 ```markdown
-## Mapping: src/auth/login.rs
+## 매핑: src/auth/login.rs
 
-### Implements Requirements
+### 구현한 요구사항
 
-| ID | Tier | Requirement |
-|----|------|-------------|
-| G-SFR-AUTH-001 | MVP | WHEN user submits valid credentials THE SYSTEM SHALL issue JWT token (MUST) |
+| ID | 티어 | 요구사항 |
+|----|------|---------|
+| G-SFR-AUTH-001 | MVP | WHEN 사용자가 유효한 자격증명을 제출하면 시스템은 JWT 토큰을 발급해야 한다 (MUST) |
 
-### Implementation Details
-- Function: `login()`
-- Lines: 42-67
-- Test: tests/auth_test.rs:55
-- Coverage: 100%
+### 구현 상세
+- 함수: `login()`
+- 줄: 42-67
+- 테스트: tests/auth_test.rs:55
+- 커버리지: 100%
 ```
 
-### 3. Requirement-Based Mapping
+### 3. 요구사항 기반 매핑
 
-Find where a specific requirement is implemented:
+특정 요구사항이 구현된 위치 찾기:
 
 ```bash
 gido analyze mapping --requirement G-SFR-AUTH-001
 ```
 
-**Output:**
+**출력:**
 ```markdown
-## Mapping: G-SFR-AUTH-001
+## 매핑: G-SFR-AUTH-001
 
-### Requirement
+### 요구사항
 **G-SFR-AUTH-001** (MVP)
-WHEN user submits valid credentials
-THE SYSTEM SHALL issue JWT token (MUST)
+WHEN 사용자가 유효한 자격증명을 제출하면
+시스템은 JWT 토큰을 발급해야 한다 (MUST)
 
-### Implementation
-- **File**: src/auth/login.rs
-- **Function**: `login()`
-- **Lines**: 42-67
-- **Test**: tests/auth_test.rs:55
+### 구현
+- **파일**: src/auth/login.rs
+- **함수**: `login()`
+- **줄**: 42-67
+- **테스트**: tests/auth_test.rs:55
 
-### Related Code
-- src/auth/token.rs - Token generation
-- src/middleware/auth.rs - Token validation
-- src/api/auth.rs - Login endpoint
+### 관련 코드
+- src/auth/token.rs - 토큰 생성
+- src/middleware/auth.rs - 토큰 검증
+- src/api/auth.rs - 로그인 엔드포인트
 ```
 
-### All Mappings
+### 모든 매핑
 
 ```bash
 gido analyze mapping
 ```
 
-Shows all spec-to-code mappings in the project.
+프로젝트의 모든 스펙-코드 매핑을 표시합니다.
 
-## Mapping Status
+## 매핑 상태
 
-| Status | Icon | Meaning | Action |
-|--------|------|---------|--------|
-| **Implemented** | ✅ | Code exists and mapped | None |
-| **Not Found** | 🔴 | No implementation found | Implement |
-| **Partial** | ⚠️ | Partially implemented | Complete |
-| **Extra** | 🔵 | Code not in spec | Add to spec or remove |
+| 상태 | 아이콘 | 의미 | 조치 |
+|------|------|------|------|
+| **구현됨** | ✅ | 코드 존재 및 매핑됨 | 없음 |
+| **찾을 수 없음** | 🔴 | 구현을 찾을 수 없음 | 구현 |
+| **부분** | ⚠️ | 부분적으로 구현됨 | 완료 |
+| **추가** | 🔵 | 스펙에 없는 코드 | 스펙에 추가 또는 제거 |
 
-## Mapping Data Structure
+## 매핑 데이터 구조
 
 ```json
 {
@@ -205,136 +205,136 @@ Shows all spec-to-code mappings in the project.
 }
 ```
 
-## Usage Examples
+## 사용 예시
 
-### Find All Unimplemented Requirements
+### 모든 미구현 요구사항 찾기
 
 ```bash
-# Find all requirements with no implementation
-gido analyze mapping | grep "Not implemented"
+# 구현되지 않은 모든 요구사항 찾기
+gido analyze mapping | grep "미구현"
 ```
 
-### Export Mapping Report
+### 매핑 보고서 내보내기
 
 ```bash
 gido analyze mapping --output mapping-report.md
 ```
 
-Generates comprehensive mapping documentation.
+포괄적인 매핑 문서를 생성합니다.
 
-### Search by Pattern
+### 패턴으로 검색
 
 ```bash
-# Find all auth-related mappings
+# 인증 관련 모든 매핑 찾기
 gido analyze mapping --spec auth
 ```
 
-Fuzzy matches spec names containing "auth".
+"auth"가 포함된 스펙 이름을 퍼지 매칭합니다.
 
-## Mapping Sources
+## 매핑 소스
 
-Mappings are created from:
+매핑은 다음에서 생성됩니다:
 
-1. **Code Comments**
+1. **코드 주석**
 ```rust
-// G-SFR-AUTH-001: User login
+// G-SFR-AUTH-001: 사용자 로그인
 pub fn login(email: &str, password: &str) -> Result<Token> {
 ```
 
-2. **Test References**
+2. **테스트 참조**
 ```rust
 #[test]
 fn test_g_sfr_auth_001_login() {
-    // Test for G-SFR-AUTH-001
+    // G-SFR-AUTH-001용 테스트
 }
 ```
 
-3. **Configuration Files**
+3. **구성 파일**
 `.gido/mappings/{spec}.json`
 
-4. **Auto-Detection**
-Automatic analysis of function names, test names, and file names.
+4. **자동 감지**
+함수 이름, 테스트 이름, 파일 이름의 자동 분석.
 
-## Related Commands
+## 관련 명령어
 
-| Command | Purpose |
-|---------|---------|
-| `/gido:analyze:gap` | Find implementation gaps |
-| `/gido:analyze:sync` | Check sync status |
-| `/gido:code:create` | Implement missing requirements |
-| `/gido:code:review` | Review mapped code |
+| 명령어 | 용도 |
+|--------|------|
+| `/gido:analyze:gap` | 구현 갭 찾기 |
+| `/gido:analyze:sync` | 동기화 상태 확인 |
+| `/gido:code:create` | 누락된 요구사항 구현 |
+| `/gido:code:review` | 매핑된 코드 리뷰 |
 
-## Workflow Context
+## 워크플로우 맥락
 
 ```mermaid
 graph LR
-    A["/gido:analyze:mapping"] --> B{Found?}
-    B -->|Yes| C[View Code]
-    B -->|No| D["/gido:code:create"]
-    C --> E[Verify]
+    A["/gido:analyze:mapping"] --> B{발견?}
+    B -->|예| C[코드 보기]
+    B -->|아니오| D["/gido:code:create"]
+    C --> E[검증]
     D --> E
 ```
 
-## Tips
+## 팁
 
-- **Use Specific Queries**: Filter by spec, code, or requirement for precision
-- **Check Coverage**: Mapping shows test coverage for each requirement
-- **Update Mappings**: Run after code changes to refresh mappings
-- **Document Public APIs**: Mapping helps understand code structure
-- **Refactoring Guide**: Check mappings before refactoring
+- **특정 쿼리 사용**: 정확도를 위해 스펙, 코드, 또는 요구사항으로 필터링
+- **커버리지 확인**: 매핑은 각 요구사항의 테스트 커버리지를 표시
+- **매핑 업데이트**: 매핑을 새로고치려면 코드 변경 후 실행
+- **공개 API 문서화**: 매핑은 코드 구조 이해에 도움
+- **리팩토링 가이드**: 리팩토링 전 매핑 확인
 
-## Troubleshooting
+## 문제 해결
 
-| Issue | Solution |
-|-------|----------|
-| "No mapping found" | Add spec comments to code or run mapping generator |
-| "Multiple mappings" | Verify only one primary implementation |
-| "Outdated mapping" | Run mapping update after code changes |
-| "Can't find requirement" | Check requirement ID format (G-XXX-YYY-ZZZ) |
+| 문제 | 해결책 |
+|------|--------|
+| "매핑을 찾을 수 없음" | 코드에 스펙 주석 추가 또는 매핑 생성기 실행 |
+| "여러 매핑" | 하나의 기본 구현만 있는지 확인 |
+| "오래된 매핑" | 코드 변경 후 매핑 업데이트 실행 |
+| "요구사항을 찾을 수 없음" | 요구사항 ID 형식 확인 (G-XXX-YYY-ZZZ) |
 
-## Exit Codes
+## 종료 코드
 
-| Code | Meaning | Action |
-|------|---------|--------|
-| 0 | Mapping found | Review result |
-| 1 | Spec not found | Check spec name |
-| 2 | Code not found | Check file path |
-| 3 | Requirement not found | Check requirement ID |
+| 코드 | 의미 | 조치 |
+|------|------|------|
+| 0 | 매핑 발견 | 결과 검토 |
+| 1 | 스펙을 찾을 수 없음 | 스펙 이름 확인 |
+| 2 | 코드를 찾을 수 없음 | 파일 경로 확인 |
+| 3 | 요구사항을 찾을 수 없음 | 요구사항 ID 확인 |
 
-## Mapping Best Practices
+## 매핑 모범 사례
 
-### 1. Code Comments
+### 1. 코드 주석
 
-Add requirement references in code:
+코드에 요구사항 참조 추가:
 
 ```rust
-// G-SFR-AUTH-001: User login with JWT token
+// G-SFR-AUTH-001: JWT 토큰 사용자 로그인
 pub fn login(email: &str, password: &str) -> Result<Token> {
-    // Implementation
+    // 구현
 }
 ```
 
-### 2. Test Naming
+### 2. 테스트 명명
 
-Name tests after requirements:
+요구사항 후에 테스트 이름 지정:
 
 ```rust
 #[test]
 fn test_g_sfr_auth_001_login_with_valid_credentials_returns_token() {
-    // Test for G-SFR-AUTH-001
+    // G-SFR-AUTH-001용 테스트
 }
 ```
 
-### 3. Consistent IDs
+### 3. 일관된 ID
 
-Use exact requirement IDs:
+정확한 요구사항 ID 사용:
 - ✅ G-SFR-AUTH-001
 - ❌ G-SFR-AUTH1
 - ❌ auth-001
 
-### 4. File Organization
+### 4. 파일 조직
 
-Organize code by requirement:
+요구사항별로 코드 조직:
 
 ```
 src/
@@ -346,41 +346,41 @@ src/
     └── auth.rs       # G-SFR-API-001
 ```
 
-## Mapping Formats
+## 매핑 형식
 
-### Text Format (Default)
+### 텍스트 형식 (기본값)
 
-Human-readable table format.
+사람이 읽기 쉬운 테이블 형식.
 
-### JSON Format
+### JSON 형식
 
-Machine-readable for automation:
+자동화를 위한 기계 판독 가능 형식:
 
 ```bash
 gido analyze mapping --spec user-auth --format json --output mapping.json
 ```
 
-### Markdown Format
+### 마크다운 형식
 
-Documentation-friendly:
+문서 친화적:
 
 ```bash
 gido analyze mapping --output MAPPING.md
 ```
 
-## Mapping Coverage
+## 매핑 커버리지
 
-Track mapping coverage:
+매핑 커버리지 추적:
 
 ```markdown
-## Mapping Coverage
+## 매핑 커버리지
 
-| Spec | Requirements | Mapped | Coverage |
-|------|-------------|--------|----------|
+| 스펙 | 요구사항 | 매핑됨 | 커버리지 |
+|------|---------|--------|----------|
 | user-auth | 5 | 5 | 100% |
 | payment | 8 | 6 | 75% |
 | cart | 4 | 2 | 50% |
-| **Total** | **17** | **13** | **76%** |
+| **전체** | **17** | **13** | **76%** |
 
-**Target**: 100% mapped
+**목표**: 100% 매핑
 ```

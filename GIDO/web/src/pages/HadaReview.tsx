@@ -252,7 +252,7 @@ function ReviewDetail({ review, onClose }: { review: HadaReview; onClose: () => 
           </h3>
           <div className="flex items-center gap-4 mb-3">
             <div className="text-2xl font-bold">
-              {review.guardrail.passed ? '✅ PASS' : '⚠️ NEEDS_REVIEW'}
+              {review.guardrail.passed ? '🟢 PASS' : '⚠️ NEEDS_REVIEW'}
             </div>
             <div className="text-lg">
               점수: {Math.round(review.guardrail.score * 100)}%

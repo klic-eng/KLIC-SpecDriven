@@ -9,7 +9,7 @@ interface TierBadgeProps {
 const tierConfig: Record<Tier, { label: string; emoji: string; className: string }> = {
   mvp: {
     label: 'MVP',
-    emoji: '✅',
+    emoji: '🟢',
     className: 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 border-green-300 dark:border-green-700',
   },
   core: {

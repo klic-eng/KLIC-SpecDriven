@@ -1,20 +1,20 @@
 ---
 template: chobo/requirements
 version: 2.0.0
-phase: plan
+phase: 계획
 format: ears-simplified
-description: Chobo PDCA 요구사항 템플릿 - 비개발자를 위한 간소화 형식
+description: 초보 PDCA 요구사항 템플릿 - 비개발자를 위한 간소화 형식
 variables:
-  - spec-name
-  - date
-  - author
+  - 스펙명
+  - 작성일
+  - 작성자
 ---
 
-# 요구사항 (Plan)
+# 요구사항 (계획)
 
-> 스펙: {{spec-name}}
-> 작성일: {{date}}
-> 작성자: {{author}}
+> 스펙: {{스펙명}}
+> 작성일: {{작성일}}
+> 작성자: {{작성자}}
 
 ---
 
@@ -57,21 +57,21 @@ variables:
 
 ## 요구사항
 
-### 필수 (Must Have) [필수]
+### 필수 (반드시 필요) [필수]
 
 반드시 있어야 하는 기능:
 
 1. **[REQ-001]** 사용자가 ~하면, 시스템은 ~해야 한다
 2. **[REQ-002]** 사용자가 ~하면, 시스템은 ~해야 한다
 
-### 권장 (Should Have) [권장]
+### 권장 (있으면 좋음) [권장]
 
 있으면 좋지만 첫 출시에 필수는 아닌 기능:
 
 1. **[REQ-010]** ~한 상태일 때, 시스템은 ~해야 한다
 2.
 
-### 선택 (Nice to Have) [선택]
+### 선택 (나중에 추가) [선택]
 
 나중에 추가해도 되는 기능:
 
@@ -82,11 +82,11 @@ variables:
 
 ## 범위
 
-### 포함 (In Scope)
+### 포함 범위
 
 - 이번에 구현할 것
 
-### 제외 (Out of Scope)
+### 제외 범위
 
 - 이번에 안 할 것
 - 추후 검토할 것

@@ -184,7 +184,12 @@ pub fn init_project(
     platform_strs: &[String],
     dev_mode: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    println!("{}", "🙏 GIDO 프로젝트 초기화 시작...".cyan().bold());
+    // Header
+    println!();
+    println!("{}", "╔══════════════════════════════════════════════════════════════╗".cyan());
+    println!("{}", "║           ✨ GIDO 프로젝트 초기화 ✨                        ║".cyan());
+    println!("{}", "╚══════════════════════════════════════════════════════════════╝".cyan());
+    println!();
 
     let is_dev_mode = dev_mode;
     if is_dev_mode {
@@ -248,7 +253,10 @@ pub fn init_project(
 
     // 플랫폼 파싱 및 디렉토리 생성
     let platforms = parse_platforms(platform_strs, &target_dir);
-    println!("{}", "📁 플랫폼 설치".cyan());
+
+    println!("{}", "┌─────────────────────────────────────────────────────────────┐".dimmed());
+    println!("{}", "│  📁 플랫폼 설치                                              │".cyan());
+    println!("{}", "└─────────────────────────────────────────────────────────────┘".dimmed());
     for p in &platforms {
         println!("  {} {}", "→".dimmed(), p.display_name());
     }
@@ -282,8 +290,21 @@ pub fn init_project(
                 std::os::unix::fs::symlink(&global_gido, &gido_dev_path)?;
                 #[cfg(windows)]
                 std::os::windows::fs::symlink_dir(&global_gido, &gido_dev_path)?;
-                println!("  {} 심볼릭 링크 생성", "✓".green());
+                println!("  {} .gido 심볼릭 링크 생성", "✓".green());
             }
+
+            // .claude/ 심볼릭 링크도 함께 처리 (CLI skills 연결)
+            let global_claude = home_dir.join(&claude_dir_name);
+            let claude_dev_path = target_dir.join(&claude_dir_name);
+            if global_claude.exists() && !claude_dev_path.exists() {
+                println!("  {} 프로젝트 링크: .claude/ → ~/.claude/", "→".dimmed());
+                #[cfg(unix)]
+                std::os::unix::fs::symlink(&global_claude, &claude_dev_path)?;
+                #[cfg(windows)]
+                std::os::windows::fs::symlink_dir(&global_claude, &claude_dev_path)?;
+                println!("  {} .claude 심볼릭 링크 생성", "✓".green());
+            }
+
             global_gido.clone()
         }
     };
@@ -292,14 +313,18 @@ pub fn init_project(
     // GIDO 플러그인 추출 (임베디드)
     // ========================================
     println!();
-    println!("{}", "📦 GIDO 플러그인 설치 (임베디드)".cyan().bold());
+    println!("{}", "┌─────────────────────────────────────────────────────────────┐".dimmed());
+    println!("{}", "│  📦 GIDO 플러그인 설치 (임베디드)                              │".cyan());
+    println!("{}", "└─────────────────────────────────────────────────────────────┘".dimmed());
     extract_main_modules(&gido_source)?;
 
     // ========================================
     // GIDO 코어 설치
     // ========================================
     println!();
-    println!("{}", "📦 GIDO 코어 설치".cyan().bold());
+    println!("{}", "┌─────────────────────────────────────────────────────────────┐".dimmed());
+    println!("{}", "│  📦 GIDO 코어 설치                                            │".cyan());
+    println!("{}", "└─────────────────────────────────────────────────────────────┘".dimmed());
     for platform in &platforms {
         let platform_target = target_dir.join(platform.get_dir_name(is_dev_mode));
         install_gido_core(&gido_source, &gido_target, &platform_target)?;
@@ -307,7 +332,9 @@ pub fn init_project(
 
     // 기본 설정 파일 복사
     println!();
-    println!("{}", "⚙️  설정 파일 복사...".cyan());
+    println!("{}", "┌─────────────────────────────────────────────────────────────┐".dimmed());
+    println!("{}", "│  ⚙️  설정 파일 복사                                            │".cyan());
+    println!("{}", "└─────────────────────────────────────────────────────────────┘".dimmed());
     copy_config_files(&gido_source, &gido_target)?;
 
     // ========================================
@@ -341,39 +368,58 @@ pub fn init_project(
     // 플랫폼별 설치 요약
     print_platform_summary(&target_dir);
 
+    // ========================================
+    // CLI Skills 연결 (.claude/skills/gido/)
+    // ========================================
+    println!();
+    println!("{}", "┌─────────────────────────────────────────────────────────────┐".dimmed());
+    println!("{}", "│  🔗 CLI Skills 연결                                          │".cyan());
+    println!("{}", "└─────────────────────────────────────────────────────────────┘".dimmed());
+    setup_unified_skill_links(&target_dir, &gido_source, claude_dir_name)?;
+
     // 완료 메시지
     println!();
-    println!("{}", "✨ GIDO 프로젝트 초기화 완료!".green().bold());
+    println!("{}", "╔══════════════════════════════════════════════════════════════╗".green());
+    println!("{}", "║         ✨ GIDO 프로젝트 초기화 완료! ✨                        ║".green());
+    println!("{}", "╚══════════════════════════════════════════════════════════════╝".green());
     println!();
-    println!("설치된 플랫폼:");
+
+    println!("{}", "┌─────────────────────────────────────────────────────────────┐".dimmed());
+    println!("{}", "│  설치된 플랫폼                                                │".cyan());
+    println!("{}", "└─────────────────────────────────────────────────────────────┘".dimmed());
     for p in &platforms {
         println!("  • {} {}  ({})", "✓".green(), p.get_dir_name(is_dev_mode), p.display_name());
     }
     println!();
-    println!("{}", "사용 가능한 명령어:".cyan());
-    println!("  {} - 스펙 작성", "/gido:spec".cyan());
-    println!("  {} - 구현 계획", "/gido:plan".cyan());
-    println!("  {} - TDD 구현", "/gido:tdd".cyan());
-    println!("  {} - 검증", "/gido:verify".cyan());
+
+    println!("{}", "┌─────────────────────────────────────────────────────────────┐".dimmed());
+    println!("{}", "│  사용 가능한 명령어                                           │".cyan());
+    println!("{}", "└─────────────────────────────────────────────────────────────┘".dimmed());
+    println!("  {} - 스펙 작성", "  /gido:spec  ".cyan().on_white().black());
+    println!("  {} - 구현 계획", "  /gido:plan  ".cyan().on_white().black());
+    println!("  {} - TDD 구현", "   /gido:tdd   ".cyan().on_white().black());
+    println!("  {} - 검증", "  /gido:verify ".cyan().on_white().black());
 
     // PATH 설정 안내 (프로젝트 로컬 설치 시)
     if scope == InstallScope::Project {
         println!();
-        println!("{}", "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━".dimmed());
-        println!("{}", "💡 gido CLI를 어디서든 사용하려면:".yellow().bold());
+        println!("{}", "┌─────────────────────────────────────────────────────────────┐".yellow());
+        println!("{}", "│  💡 gido CLI를 어디서든 사용하려면:                            │".yellow().bold());
+        println!("{}", "└─────────────────────────────────────────────────────────────┘".yellow());
         println!();
-        println!("  {} 글로벌 설치 (권장):", "방법 1.".cyan());
+        println!("  {} 글로벌 설치 (권장):", "•".cyan());
         println!("    {}", "gido init . --global".yellow());
         println!("    → ~/.gido/bin에 설치 + PATH 자동 설정");
         println!();
-        println!("  {} 수동 PATH 설정:", "방법 2.".cyan());
+        println!("  {} 수동 PATH 설정:", "•".cyan());
         print_path_instructions();
-        println!("{}", "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━".dimmed());
     }
 
     // 웹 대시보드 자동 시작
     println!();
-    println!("{}", "🌐 웹 대시보드 시작 중...".cyan().bold());
+    println!("{}", "┌─────────────────────────────────────────────────────────────┐".dimmed());
+    println!("{}", "│  🌐 웹 대시보드 시작 중...                                      │".cyan());
+    println!("{}", "└─────────────────────────────────────────────────────────────┘".dimmed());
     match handle_web(WebAction::Start { port: 5555, host: "127.0.0.1".to_string(), open: true, background: true }) {
         Ok(_) => {},
         Err(e) => {
@@ -386,6 +432,9 @@ pub fn init_project(
 }
 
 /// 통합 네임스페이스 스킬 링크 생성 (.claude/skills/gido/)
+///
+/// GIDO CLI 명령어(/gido:*) 연결을 위해 .gido/plugins/gido/skills/*.md를
+/// .claude/skills/gido/ 경로에서 접근 가능하게 만듭니다.
 fn setup_unified_skill_links(
     target_dir: &Path,
     _gido_source: &Path,
@@ -394,8 +443,11 @@ fn setup_unified_skill_links(
     let claude_skills = target_dir.join(claude_dir).join("skills");
     let gido_skills = claude_skills.join("gido");
 
+    // .claude 자체가 symlink인 경우 제거 (Both scope에서 처리됨)
     if claude_skills.is_symlink() {
-        fs::remove_file(&claude_skills)?;
+        // 이미 전체 .claude가 symlink로 연결된 경우, 스킬 링크 불필요
+        println!("  {} .claude/ 이미 글로벌 연결됨", "ℹ".blue());
+        return Ok(());
     }
 
     fs::create_dir_all(&gido_skills)?;
@@ -410,22 +462,37 @@ fn setup_unified_skill_links(
         }
     }
 
-    // core → .gido/plugins/gido
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::symlink;
-        symlink("../../../.gido/plugins/gido", gido_skills.join("core"))?;
-        println!("  {} core → plugins/gido", "✓".green());
-    }
+    // .gido/가 symlink인지 확인하고 실제 경로 찾기
+    let project_gido = target_dir.join(".gido");
+    let gido_plugins_dir = if project_gido.is_symlink() {
+        // Both scope: .gido → ~/.gido/
+        project_gido.canonicalize()?.join("plugins").join("gido")
+    } else {
+        // Project scope: .gido is local
+        project_gido.join("plugins").join("gido")
+    };
 
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::symlink_dir;
-        let gido_plugin = gido_source.join("plugins").join("gido");
-        if gido_plugin.exists() {
-            symlink_dir(&gido_plugin, gido_skills.join("core"))?;
-            println!("  {} core → plugins/gido", "✓".green());
+    // core → .gido/plugins/gido (실제 경로 사용)
+    if gido_plugins_dir.exists() {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::symlink;
+            symlink(&gido_plugins_dir, gido_skills.join("core"))?;
+            println!("  {} core → {}", "✓".green(),
+                gido_plugins_dir.display()
+            );
         }
+
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::symlink_dir;
+            symlink_dir(&gido_plugins_dir, gido_skills.join("core"))?;
+            println!("  {} core → {}", "✓".green(),
+                gido_plugins_dir.display()
+            );
+        }
+    } else {
+        println!("  {} GIDO plugins 디렉토리 없음 (임베디드 모드)", "ℹ".blue());
     }
 
     Ok(())

@@ -1,215 +1,453 @@
-# GIDO Systematic Debugging Guide
+---
+name: gido:debug
+description: 체계적 디버깅
+cli_command: gido debug [file] [options]
+category: debug
+arguments:
+  - name: file
+    description: File to debug (optional, auto-detects)
+    required: false
+    type: string
+  - name: --error
+    description: Specific error message to debug
+    required: false
+    type: string
+  - name: --trace
+    description: Analyze stack trace
+    required: false
+    type: boolean
+examples:
+  - command: gido debug
+    description: Debug with auto-detection
+  - command: gido debug src/auth.rs
+    description: Debug specific file
+  - command: gido debug --error "TypeError"
+    description: Debug specific error
+related:
+  - gido:fix
+  - gido:code:review
+  - gido:validate
+workflows:
+    - name: "Debug Workflow"
+    steps:
+      - gido:debug
+      - Identify root cause
+      - Apply minimal fix
+      - gido:validate
+      - Test
+---
 
-근본 원인을 찾기 전까지는 절대 수정하지 않는 철계를 따릅니다.
+# /gido:debug - Systematic Debugging
 
-## 철계 (Iron Law)
+## Overview
+
+5-step systematic debugging process for isolating and fixing bugs. Structured approach replaces trial-and-error with methodical problem-solving.
+
+**Core principle**: Debug systematically. Reproduce → Analyze → Hypothesize → Verify → Fix.
+
+## When to Use
+
+**Use when:**
+- Investigating bugs
+- Analyzing errors
+- Understanding failures
+- Root cause analysis
+- Complex issues
+
+**Don't use when:**
+- Simple errors (use `gido fix` instead)
+- Type errors (use `gido fix type` instead)
+- Quick fixes (use editor instead)
+
+## CLI Command
+
+```bash
+gido debug [file] [options]
+```
+
+## Arguments
+
+| Argument | Type | Required | Description |
+|----------|------|----------|-------------|
+| `file` | string | No | File to debug (auto-detects if omitted) |
+
+## Options
+
+| Option | Type | Description | Default |
+|--------|------|-------------|---------|
+| `--error` | string | Specific error message | Auto-detected |
+| `--trace` | flag | Analyze stack trace | false |
+| `--verbose` | flag | Detailed debug output | false |
+| `--interactive` | flag | Interactive debugging mode | false |
+
+## 5-Step Debugging Process
+
+### Step 1: Reproduce (재현)
+
+Recreate the bug consistently:
+
+```markdown
+## Bug: Login fails with special characters
+
+### Reproduction Steps
+1. Navigate to /login
+2. Enter email: test@example.com
+3. Enter password: P@$$w0rd!
+4. Click Login
+
+### Observed Behavior
+Error: 500 Internal Server Error
+```
+
+### Step 2: Analyze (분석)
+
+Analyze error and stack trace:
+
+```markdown
+### Error Analysis
+
+**Error Message**: `TypeError: Cannot read property 'hash' of undefined`
+
+**Stack Trace**:
+```
+at parsePassword (src/auth/login.ts:42)
+at authenticate (src/auth/login.ts:28)
+at loginHandler (src/api/auth.ts:88)
+```
+
+**Analysis**:
+- Error occurs in parsePassword function
+- hash property is undefined
+- Likely cause: Missing salt parameter
+```
+
+### Step 3: Hypothesize (가설)
+
+Generate possible root causes:
+
+```markdown
+### Hypotheses (Ranked by Probability)
+
+1. **High Probability (85%)** - Missing salt parameter
+   - Hash function requires salt but not provided
+   - Evidence: hash property undefined
+
+2. **Medium Probability (40%)** - Invalid password format
+   - Special characters break parser
+   - Evidence: Error occurs with special chars
+
+3. **Low Probability (10%)** - Environment issue
+   - Missing crypto library
+   - Evidence: Would fail earlier
+```
+
+### Step 4: Verify (검증)
+
+Test each hypothesis:
+
+```markdown
+### Verification Tests
+
+#### Hypothesis 1: Missing salt (HIGH)
+```bash
+# Test: Add salt parameter
+- const hash = crypto.hash(password);
++ const hash = crypto.hash(password, salt);
+```
+Result: ✅ Bug reproduced with fix
+
+#### Hypothesis 2: Invalid format (MEDIUM)
+```bash
+# Test: Sanitize input first
+- const hash = crypto.hash(password);
++ const hash = crypto.hash(sanitize(password));
+```
+Result: ❌ Bug still occurs
+
+### Conclusion
+Hypothesis 1 confirmed: Missing salt parameter
+```
+
+### Step 5: Fix (수정)
+
+Apply minimal fix:
+
+```diff
+### Fix Applied
+- const hash = crypto.hash(password);
++ const hash = crypto.hash(password, config.salt);
+```
+
+### Verification
+```bash
+✅ Fix applied
+✅ Bug no longer reproducible
+✅ Tests: 24/24 passing
+✅ Edge cases tested
+```
+
+## Usage Examples
+
+### Auto-Detect and Debug
+
+```bash
+gido debug
+```
+
+Auto-detects recent errors and starts debugging.
+
+### Debug Specific File
+
+```bash
+gido debug src/auth/login.rs
+```
+
+Focuses debugging on specific file.
+
+### Debug Specific Error
+
+```bash
+gido debug --error "TypeError: Cannot read property"
+```
+
+Investigates all instances of this error.
+
+### Stack Trace Analysis
+
+```bash
+gido debug --trace
+```
+
+Analyzes stack traces for root cause.
+
+### Interactive Debugging
+
+```bash
+gido debug --interactive
+```
+
+Guides through debugging process interactively.
+
+## Debug Patterns
+
+### 1. Binary Search Debugging
+
+Isolate problem by halving search space:
+
+```bash
+# 1. Comment out half the code
+# 2. Test if bug still occurs
+# 3. Keep relevant half, discard other half
+# 4. Repeat until bug isolated
+```
+
+### 2. Rubber Duck Debugging
+
+Explain code line by line to find logic errors:
+
+```bash
+gido debug --interactive --method rubber-duck
+```
+
+### 3. Null Pointer Analysis
+
+Trace undefined/null values:
 
 ```
-근본 원인 조사 없이 수정 불가
-NO FIXES WITHOUT ROOT CAUSE INVESTIGATION FIRST
+Error: Cannot read property 'x' of undefined
+       ↑
+    Trace back to find undefined variable
 ```
 
-## 사용 시기
+### 4. Concurrency Bugs
 
-모든 기술적 이슈에 적용:
-- 테스트 실패
-- 프로덕션 버그
-- 예상치 못한 동작
-- 성능 문제
-- 빌드 실패
-- 통합 이슈
+Debug race conditions and timing issues:
 
-**특히 중요할 때:**
-- 시간 압박이 있을 때 (긴급 상황일 때 추측하게 됨)
-- "빠르게 하나만 고치자"라고 생각할 때
-- 이미 여러 수정을 시도했을 때
-- 이전 수정이 효과가 없었을 때
-- 문제를 완전히 이해하지 못했을 때
+```bash
+# Add logging to identify race
+# Use debugger to pause execution
+# Add delays to expose timing issues
+```
 
-## 4단계 프로세스
+## Debug Output
 
-각 단계를 완료하기 전까지 다음 단계로 진행하지 마세요.
+### Full Debug Report
 
-### 1단계: 근본 원인 조사
+```bash
+gido debug src/auth/login.rs --verbose
+```
 
-**수정 시도 전에 반드시:**
+**출력:**
+```markdown
+## 디버그 보고서: src/auth/login.rs
 
-1. **에러 메시지 주의 깊게 읽기**
-   - 에러나 경고를 건너뛰지 마세요
-   - 정확한 해결책이 포함되어 있을 때가 많습니다
-   - 스택 트레이스를 완전히 읽으세요
-   - 라인 번호, 파일 경로, 에러 코드를 기록하세요
+### 버그 요약
+- **설명**: 특수 문자가 포함된 비밀번호로 로그인 실패
+- **심각도**: 높음 (인증 오류)
+- **빈도**: 항상 (100% 재현 가능)
 
-2. **일관되게 재현하기**
-   - 신뢰할 있게 트리거할 수 있나요?
-   - 정확한 단계는 무엇인가요?
-   - 매번 발생하나요?
-   - 재현 불가능 → 더 많은 데이터 수집, 추측 금지
+### 재현
+- **단계**: 위 참조
+- **환경**: Production, Node 18, PostgreSQL 14
+- **데이터**: test@example.com / P@$$w0rd!
 
-3. **최근 변경 사항 확인**
-   - 이를 일으킬 수 있는 변경 사항은 무엇인가요?
-   - Git diff, 최근 커밋 확인
-   - 새로운 의존성, 설정 변경
-   - 환경 차이점
+### 근본 원인
+- **위치**: src/auth/login.ts:42
+- **문제**: 해시 함수에 salt 매개변수 누락
+- **유형**: 필수 매개변수 누락
 
-4. **다 컴포넌트 시스템에서 증거 수집**
+### 적용된 수정
+```diff
+- const hash = crypto.hash(password);
++ const hash = crypto.hash(password, config.salt);
+```
 
-   **WHEN 시스템에 여러 컴포넌트가 있을 때 (CI → build → signing, API → service → database):**
+### 검증
+- ✅ 버그 수정됨
+- ✅ 모든 테스트 통과
+- ✅ 엣지 케이스 커버됨
+- ✅ 회귀 없음
 
-   **수정 제안 전에 진단 계측 추가:**
-   ```
-   각 컴포넌트 경계에 대해:
-     - 컴포넌트에 들어가는 데이터 로그
-     - 컴포넌트에서 나가는 데이터 로그
-     - 환경/설정 전파 확인
-     - 각 레이어의 상태 확인
+### 소요 시간
+- 분석: 15분
+- 수정: 2분
+- 검증: 8분
+- **전체**: 25분
+```
 
-   한 번 실행하여 어디서 깨지는지 증거 수집
-   THEN 증거를 분석하여 실패 컴포넌트 식별
-   THEN 해당 특정 컴포넌트 조사
-   ```
+## Error Categories
 
-5. **데이터 플로우 추적**
+### By Severity
 
-   **WHEN 에러가 호출 스택 깊숙이 있을 때:**
+| 심각도 | 설명 | 조치 시간 |
+|----------|-------------|-------------|
+| 치명적 | 애플리케이션 중단 | 즉시 |
+| 높음 | 주요 기능 오동작 | 4시간 이내 |
+| 중간 | 사소한 기능 오동작 | 24시간 이내 |
+| 낮음 | 미관 문제 | 편할 때 |
 
-   - 나쁜 값이 어디서 시작되는가?
-   - 이것이 나쁜 값으로 호출한 것은 무엇인가?
-   - 소스를 찾을 때까지 계속 추적
-   - 증상이 아닌 소스에서 수정
+### 유형별
 
-### 2단계: 패턴 분석
+| 유형 | 예시 | 디버깅 접근법 |
+|------|----------|---------------|
+| 로직 | 잘못된 알고리즘, 엣지 케이스 | 고무 오리, 추적 |
+| 상태 | 예상치 못한 상태, 경쟁 조건 | 로깅, 중단점 |
+| 타입 | 타입 불일치, null 참조 | 타입 체커, null 확인 |
+| 환경 | 의존성 누락, 구성 문제 | 환경 확인 |
 
-**수정 전 패턴 찾기:**
+## Related Commands
 
-1. **작동하는 예제 찾기**
-   - 동일한 코드베이스에서 유사한 작동 코드 찾기
-   - 깨진 것과 유사하게 작동하는 것은 무엇인가?
+| Command | Purpose |
+|---------|---------|
+| `/gido:fix` | Quick error fixing |
+| `/gido:code:review` | Code review for issues |
+| `/gido:validate` | Validate after fix |
 
-2. **참조와 비교**
-   - 패턴을 구현하는 경우 참조 구현을 완전히 읽으세요
-   - 훑어보지 마세요 - 모든 줄을 읽으세요
-   - 적용하기 전에 패턴을 완전히 이해하세요
+## Tips
 
-3. **차이점 식별**
-   - 작동하는 것과 깨진 것의 차이점은 무엇인가요?
-   - 아무리 작아도 모든 차이점을 나열하세요
-   - "상관없을 것"이라고 가정하지 마세요
+- **Reproduce First**: Consistent reproduction is key
+- **Take Notes**: Document each step and observation
+- **One Change at a Time**: Isolate variables
+- **Use Version Control**: Git bisect to find when bug introduced
+- **Add Logging**: Strategic logging for investigation
 
-4. **의존성 이해**
-   - 이것에 필요한 다른 컴포넌트는 무엇인가요?
-   - 어떤 설정, 구성, 환경?
-   - 어떤 가정을 하나요?
+## Troubleshooting
 
-### 3단계: 가설 및 테스트
+| Issue | Solution |
+|-------|----------|
+| "Cannot reproduce" | Get exact reproduction steps from reporter |
+| "Multiple causes" | Break down into individual issues |
+| "Intermittent bug" | Add logging, use debugger, stress test |
+| "No stack trace" | Enable better error reporting |
 
-**과학적 방법:**
+## Exit Codes
 
-1. **단일 가설 형성**
-   - 명확하게 진술: "Y 때문에 X가 근본 원인이라고 생각합니다"
-   - 적어두세요
-   - 모호하지 않고 구체적으로
+| Code | Meaning | Action |
+|------|---------|--------|
+| 0 | Debug complete, fix applied | Run tests |
+| 1 | Bug not reproducible | Get better reproduction steps |
+| 2 | Root cause not found | Use deeper analysis tools |
+| 3 | Fix failed | Try alternative fix |
 
-2. **최소로 테스트**
-   - 가설을 테스트하기 위한 가장 작은 변경 가능
-   - 한 번에 하나의 변수
-   - 한꺼번에 여러 것을 수정하지 마세요
+## Debug Best Practices
 
-3. **계속하기 전에 확인**
-   - 작동했나요? 예 → 4단계
-   - 작동하지 않았나요? 새 가설 형성
-   - 위에 더 많은 수정을 추가하지 마세요
+### 1. Documentation
 
-4. **모를 때**
-   - "X를 이해하지 못합니다"라고 말하세요
-   - 아는 척하지 마세요
-   - 도움 요청
-   - 더 연구
+```markdown
+## Bug Report Template
 
-### 4단계: 구현
+### Bug Description
+Clear description of what went wrong
 
-**근본 원인 수정, 증상 수정 아님:**
+### Reproduction Steps
+1. Step one
+2. Step two
+3. Step three
 
-1. **실패하는 테스트 케이스 생성**
-   - 가능한 가장 간단한 재현
-   - 가능하면 자동화된 테스트
-   - 프레임워크가 없으면 일회용 테스트 스크립트
-   - 수정 전에 반드시 필요
-   - `/gido:tdd` 사용하여 적절한 실패 테스트 작성
+### Expected Behavior
+What should happen
 
-2. **단일 수정 구현**
-   - 식별된 근본 원인 처리
-   - 한 번에 하나의 변경
-   - "이왕 하는 김에" 개선 없음
-   - 번들로 된 리팩토링 없음
+### Actual Behavior
+What actually happened
 
-3. **수정 확인**
-   - 이제 테스트 통과?
-   - 다른 테스트가 깨지지 않았나요?
-   - 문제가 실제로 해결되었나요?
+### Environment
+- OS:
+- Version:
+- Browser/Runtime:
+```
 
-4. **수정이 작동하지 않으면**
-   - 중지
-   - 카운트: 몇 개의 수정을 시도했나요?
-   - < 3: 새 정보로 1단계로 복귀, 재분석
-   - **≥ 3: 중지하고 아키텍처 질문 (5단계)**
-   - **추가 수정 시도하지 마세요**
+### 2. Systematic Process
 
-5. **3+ 수정 실패 시: 아키텍처 질문**
+```
+1. Reproduce ✅
+2. Analyze ✅
+3. Hypothesize ✅
+4. Verify ✅
+5. Fix ✅
+```
 
-   **아키텍처 문제를 나타내는 패턴:**
-   - 각 수정은 다른 곳에 새로운 공유 상태/결합/문제를 드러냄
-   - 수정에는 "대규모 리팩토링"이 필요함
-   - 각 수정은 다른 곳에 새로운 증상을 만듦
+### 3. Fix Validation
 
-   **중지하고 기본 사항 질문:**
-   - 이 패턴이 근본적으로 건전한가?
-   - "관성으로 고수하고 있는가"?
-   - 증상을 계속 수정하기보다 아키텍처를 리팩토링해야 하는가?
+- Minimal change only
+- No feature additions
+- Tests still pass
+- No regressions
+- Spec compliance maintained
 
-## 적신호 - 중지하고 프로세스 따르기
+### 4. Prevention
 
-다음과 같이 생각하면 중지:
-- "지금 빠르게 수정, 나중에 조사"
-- "X를 바꾸고 작동하는지 보자"
-- "여러 변경 추가, 테스트 실행"
-- "테스트 건너뛰기, 수동으로 확인할게"
-- "아마 X일 것이다, 고치자"
-- "완전히 이해하지는 못하지만 작동할 수도 있다"
-- "패턴은 X라고 하는데 다르게 적용할게"
-- "조사 없이 수정 나열 [목록]"
-- 데이터 플로우 추적 전 솔루션 제안
-- **"수정 시도 한 번 더" (이미 2+ 시도했을 때)**
-- **각 수정은 다른 곳에 새로운 문제를 드러냄**
+- Add unit test for bug scenario
+- Update documentation
+- Add validation for edge cases
+- Review similar code for same issue
+```
 
-**이 모든 것은: 중지. 1단계로 복귀.**
+## Git Bisect
 
-## 흔한 합리화
+For bugs introduced over time:
 
-| 변명 | 현실 |
-|------|------|
-| "문제가 간단해서 프로세스가 필요 없어" | 간단한 문제에도 근본 원인이 있음. 간단한 버그에는 프로세스가 빠름 |
-| "긴급 상황, 프로세스할 시간 없어" | 체계적 디버깅이 추측 검사보다 빠름 |
-| "이것 먼저 시도하고, 나중에 조사할게" | 첫 수정이 패턴을 설정함. 처음부터 제대로 |
-| "작동하는지 확인 후 테스트 작성할게" | 테스트되지 않은 수정은 유지되지 않음. 테스트 우선이 증명함 |
-| "한꺼번에 여러 수정이 시간 절약" | 무엇이 작동했는지 격리 불가. 새 버그 유발 |
-| "참조가 너무 길어서 패턴을 적용할게" | 불완전한 이해는 버그 보장. 완전히 읽으세요 |
-| "문제를 봤어, 고치게" | 증상 보기 ≠ 근본 원인 이해 |
-| "수정 시도 한 번 더" (2+ 실패 후) | 3+ 실패 = 아키텍처 문제. 패턴 질문, 다시 수정하지 마세요 |
+```bash
+# Find when bug was introduced
+git bisect start
+git bisect bad HEAD    # Current version has bug
+git bisect good v1.0.0  # Known good version
+git bisect run        # Auto-find commit
 
-## 요약
+# Result: Bug introduced in abc1234
+```
 
-| 단계 | 주요 활동 | 성공 기준 |
-|-------|---------------|------------------|
-| **1. 근본 원인** | 에러 읽기, 재현, 변경 확인, 증거 수집 | WHAT과 WHY 이해 |
-| **2. 패턴** | 작동 예제 찾기, 비교 | 차이점 식별 |
-| **3. 가설** | 이론 형성, 최소 테스트 | 확인 또는 새 가설 |
-| **4. 구현** | 테스트 생성, 수정, 확인 | 버그 해결, 테스트 통과 |
+## Performance Debugging
 
-## GIDO 통합
+Debugging performance issues:
 
-디버깅 완료 후:
+```bash
+gido debug --type performance --file src/api/handler.rs
+```
 
-1. **스펙 업데이트**: 발견한 문제를 요구사항에 반영
-2. **테스트 추가**: `/gido:tdd`로 재발 방지 테스트 작성
-3. **검증**: `/gido:verify`로 수정 완료 확인
+**Approach:**
+1. Profile to find slow functions
+2. Analyze complexity
+3. Check database queries
+4. Review algorithm efficiency
+5. Add caching if appropriate
+```

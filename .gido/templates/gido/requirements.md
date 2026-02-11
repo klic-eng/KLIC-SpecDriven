@@ -87,7 +87,7 @@ When 시스템이 사용자 입력을 받으면, 시스템은 **SHALL NOT** 개�
 
 ---
 
-## 1. Functional Requirements
+## 1. Functional Requirements (G-SFR)
 
 ### 1.1 {{Domain 1}}
 
@@ -113,45 +113,145 @@ When {{trigger condition}}, 시스템은 **SHOULD** {{action}}해야 한다.
 
 ---
 
-## 2. Non-Functional Requirements
+## 2. System & Deployment Requirements (G-ECR)
 
-### 2.1 Performance (G-SNR-PERF)
+### 2.1 Infrastructure
 
-✅ **[G-SNR-PERF-001]** MVP
-When 사용자가 요청하면, 시스템은 **SHALL** 2초 이내에 응답해야 한다.
+✅ **[G-ECR-INFRA-001]** MVP
+When 시스템이 배포되면, 시스템은 **SHALL** Docker 컨테이너로 실행되어야 한다.
 
-🔵 **[G-SNR-PERF-002]** Core
-While 시스템이 운영 중일 때, 시스템은 **SHALL** 100명의 동시 사용자를 지원해야 한다.
-
-### 2.2 Security (G-SNR-SEC)
-
-✅ **[G-SNR-SEC-001]** MVP
-When 데이터가 전송되면, 시스템은 **SHALL** TLS 1.2 이상으로 암호화해야 한다.
-
-✅ **[G-SNR-SEC-002]** MVP
-When 보호된 엔드포인트에 접근하면, 시스템은 **SHALL** 인증을 요구해야 한다.
-
-### 2.3 Reliability (G-SNR-REL)
-
-🔵 **[G-SNR-REL-001]** Core
-While 시스템이 운영 중일 때, 시스템은 **SHALL** 99.9% 가용성을 유지해야 한다.
+🔵 **[G-ECR-INFRA-002]** Core
+When 시스템이 확장되면, 시스템은 **SHALL** Kubernetes 환경을 지원해야 한다.
 
 ---
 
-## 3. Interface Requirements
+## 3. Data Requirements (G-DAR)
 
-### 3.1 UI Requirements (G-UIR)
+### 3.1 Data Model
 
-✅ **[G-UIR-001]** MVP
+✅ **[G-DAR-DATA-001]** MVP
+When 데이터가 저장되면, 시스템은 **SHALL** PostgreSQL 데이터베이스를 사용해야 한다.
+
+### 3.2 Migration
+
+🔵 **[G-DAR-MIG-001]** Core
+When 스키마가 변경되면, 시스템은 **SHALL** 버전 관리된 마이그레이션을 제공해야 한다.
+
+---
+
+## 4. Interface Requirements (G-SIR)
+
+### 4.1 UI Requirements
+
+✅ **[G-SIR-UI-001]** MVP
 When UI가 렌더링되면, 시스템은 **SHALL** 320px ~ 1920px 화면 너비를 지원해야 한다.
 
-### 3.2 API Requirements (G-BIR-API)
+### 4.2 API Requirements
 
-✅ **[G-BIR-API-001]** MVP
+✅ **[G-SIR-API-001]** MVP
 When API가 호출되면, 시스템은 **SHALL** RESTful 엔드포인트를 제공해야 한다.
 
-✅ **[G-BIR-API-002]** MVP
+✅ **[G-SIR-API-002]** MVP
 When API가 응답하면, 시스템은 **SHALL** JSON 형식으로 반환해야 한다.
+
+---
+
+## 5. Performance Requirements (G-PER)
+
+### 5.1 Response Time
+
+✅ **[G-PER-RES-001]** MVP
+When 사용자가 요청하면, 시스템은 **SHALL** 2초 이내에 응답해야 한다.
+
+🔵 **[G-PER-RES-002]** Core
+While 시스템이 운영 중일 때, 시스템은 **SHALL** 100명의 동시 사용자를 지원해야 한다.
+
+---
+
+## 6. Security Requirements (G-SER)
+
+### 6.1 Encryption
+
+✅ **[G-SER-ENC-001]** MVP
+When 데이터가 전송되면, 시스템은 **SHALL** TLS 1.2 이상으로 암호화해야 한다.
+
+### 6.2 Authentication
+
+✅ **[G-SER-AUTH-001]** MVP
+When 보호된 엔드포인트에 접근하면, 시스템은 **SHALL** 인증을 요구해야 한다.
+
+---
+
+## 7. Quality Requirements (G-QUR)
+
+### 7.1 Reliability
+
+🔵 **[G-QUR-REL-001]** Core
+While 시스템이 운영 중일 때, 시스템은 **SHALL** 99.9% 가용성을 유지해야 한다.
+
+### 7.2 Maintainability
+
+🟡 **[G-QUR-MAINT-001]** Product
+When 코드가 작성되면, 시스템은 **SHOULD** 80% 이상의 테스트 커버리지를 유지해야 한다.
+
+---
+
+## 8. Standards Requirements (G-STR)
+
+### 8.1 Web Standards
+
+✅ **[G-STR-WEB-001]** MVP
+When 웹 페이지가 제공되면, 시스템은 **SHALL** WCAG 2.1 AA 수준의 접근성을 준수해야 한다.
+
+### 8.2 Coding Standards
+
+✅ **[G-STR-CODE-001]** MVP
+When 코드가 작성되면, 시스템은 **SHALL** 프로젝트 코딩 컨벤션을 준수해야 한다.
+
+---
+
+## 9. Constraints (G-COR)
+
+### Technical Constraints
+
+- {{constraint 1}}
+- {{constraint 2}}
+
+### Business Constraints
+
+- {{constraint 1}}
+
+---
+
+## 10. Test Requirements (G-TER)
+
+### 10.1 Unit Tests
+
+✅ **[G-TER-UNIT-001]** MVP
+When 함수가 구현되면, 시스템은 **SHALL** 해당 함수에 대한 단위 테스트를 포함해야 한다.
+
+### 10.2 Integration Tests
+
+🔵 **[G-TER-INT-001]** Core
+When API가 구현되면, 시스템은 **SHALL** 통합 테스트를 포함해야 한다.
+
+---
+
+## 11. Project Management Requirements (G-PMR)
+
+### 11.1 Schedule
+
+✅ **[G-PMR-SCHED-001]** MVP
+When 프로젝트가 시작되면, 시스템은 **SHALL** 마일스톤 일정을 정의해야 한다.
+
+---
+
+## 12. Support Requirements (G-PSR)
+
+### 12.1 Documentation
+
+✅ **[G-PSR-DOC-001]** MVP
+When 기능이 구현되면, 시스템은 **SHALL** 사용자 매뉴얼을 제공해야 한다.
 
 ---
 

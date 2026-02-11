@@ -73,14 +73,14 @@ pub fn handle_markdown(action: MarkdownAction) -> Result<(), String> {
         }
         MarkdownAction::Append { r#type, title, content, tags } => {
             let rt = tokio::runtime::Runtime::new()
-                .map_err(|e| format!("Failed to create Tokio runtime: {}", e))?;
+                .map_err(|e| format!("Tokio 런타임 생성 실패: {}", e))?;
             rt.block_on(async {
                 append_markdown(&r#type, &title, &content, tags).await
             })
         }
         MarkdownAction::Write { r#type, content } => {
             let rt = tokio::runtime::Runtime::new()
-                .map_err(|e| format!("Failed to create Tokio runtime: {}", e))?;
+                .map_err(|e| format!("Tokio 런타임 생성 실패: {}", e))?;
             rt.block_on(async {
                 write_markdown(&r#type, &content).await
             })
@@ -94,7 +94,7 @@ fn parse_markdown_type(s: &str) -> Result<MarkdownType, String> {
         "soul" => Ok(MarkdownType::Soul),
         "memory" => Ok(MarkdownType::Memory),
         "heartbeat" => Ok(MarkdownType::Heartbeat),
-        _ => Err(format!("Invalid markdown type: {}. Expected: soul, memory, heartbeat", s)),
+        _ => Err(format!("잘못된 markdown 타입: {}. 예상값: soul, memory, heartbeat", s)),
     }
 }
 
@@ -110,10 +110,10 @@ fn init_markdown(force: bool) -> Result<(), String> {
         return Ok(());
     }
 
-    println!("{} Markdown 초기화 중...", "Initializing".cyan().bold());
+    println!("{} Markdown 초기화 중...", "초기화 중".cyan().bold());
 
     let rt = tokio::runtime::Runtime::new()
-        .map_err(|e| format!("Failed to create Tokio runtime: {}", e))?;
+        .map_err(|e| format!("Tokio 런타임 생성 실패: {}", e))?;
 
     rt.block_on(async {
         if force && muse_dir.exists() {
@@ -123,8 +123,8 @@ fn init_markdown(force: bool) -> Result<(), String> {
                 if path.exists() {
                     let backup_path = path.with_extension(&format!("md.{}", chrono::Utc::now().timestamp()));
                     std::fs::copy(&path, &backup_path)
-                        .map_err(|e| format!("Failed to backup {}: {}", md_type.filename(), e))?;
-                    println!("  {} {} -> {}", "Backed up:".yellow(), md_type.filename(), backup_path.display());
+                        .map_err(|e| format!("{} 백업 실패: {}", md_type.filename(), e))?;
+                    println!("  {} {} -> {}", "백업 완료:".yellow(), md_type.filename(), backup_path.display());
                 }
             }
         }
@@ -132,8 +132,8 @@ fn init_markdown(force: bool) -> Result<(), String> {
         storage.initialize().await
     })?;
 
-    println!("{} Markdown 초기화 완료", "Success".green().bold());
-    println!("  {} {}", "Path:".cyan(), muse_dir.display());
+    println!("{} Markdown 초기화 완료", "성공".green().bold());
+    println!("  {} {}", "경로:".cyan(), muse_dir.display());
     println!();
     println!("생성된 파일:");
     println!("  - soul.md       어시스턴트 정체성");
@@ -158,7 +158,7 @@ fn list_markdown(show_content: bool) -> Result<(), String> {
     println!("  {} {}\n", "Path:".yellow(), muse_dir.display());
 
     let rt = tokio::runtime::Runtime::new()
-        .map_err(|e| format!("Failed to create Tokio runtime: {}", e))?;
+        .map_err(|e| format!("Tokio 런타임 생성 실패: {}", e))?;
 
     rt.block_on(async {
         for md_type in [MarkdownType::Soul, MarkdownType::Memory, MarkdownType::Heartbeat] {
@@ -166,7 +166,7 @@ fn list_markdown(show_content: bool) -> Result<(), String> {
 
             if path.exists() {
                 let metadata = std::fs::metadata(&path)
-                    .map_err(|e| format!("Failed to get metadata: {}", e))?;
+                    .map_err(|e| format!("메타데이터 가져오기 실패: {}", e))?;
 
                 let modified = metadata.modified()
                     .ok()
@@ -215,7 +215,7 @@ fn read_markdown(type_str: &str) -> Result<(), String> {
     }
 
     let rt = tokio::runtime::Runtime::new()
-        .map_err(|e| format!("Failed to create Tokio runtime: {}", e))?;
+        .map_err(|e| format!("Tokio 런타임 생성 실패: {}", e))?;
 
     let content = rt.block_on(async {
         storage.read(md_type).await

@@ -4,54 +4,54 @@ version: 2.0.0
 format: architecture
 description: GIDO 설계 템플릿 - 시스템 아키텍처 (Mermaid 포함)
 variables:
-  - spec-name
-  - date
-  - Feature Name
+  - 스펙명
+  - 날짜
+  - 기능명
 ---
 
-# {{Feature Name}} Design
+# {{기능명}} 설계
 
-> Spec: {{spec-name}}
-> Version: 1.0.0
-> Created: {{date}}
+> 스펙: {{스펙명}}
+> 버전: 1.0.0
+> 작성일: {{날짜}}
 
-## Architecture Overview
+## 아키텍처 개요
 
-### System Context (Mermaid)
+### 시스템 컨텍스트 (Mermaid)
 
 ```mermaid
 graph LR
-    subgraph System["System Boundary"]
-        UI[UI Layer]
-        API[API Layer]
-        SVC[Service Layer]
-        DB[(Database)]
+    subgraph System["시스템 경계"]
+        UI[UI 계층]
+        API[API 계층]
+        SVC[서비스 계층]
+        DB[(데이터베이스)]
     end
 
-    User((User)) --> UI
+    User((사용자)) --> UI
     UI --> API
     API --> SVC
     SVC --> DB
-    SVC --> EXT[External APIs]
+    SVC --> EXT[외부 API]
 ```
 
-### Component Diagram (Mermaid)
+### 컴포넌트 다이어그램 (Mermaid)
 
 ```mermaid
 graph TB
-    subgraph Presentation["Presentation Layer"]
-        COMP[Components]
-        PAGES[Pages]
+    subgraph Presentation["프레젠테이션 계층"]
+        COMP[컴포넌트]
+        PAGES[페이지]
     end
 
-    subgraph Business["Business Layer"]
-        SVC[Services]
-        VAL[Validators]
+    subgraph Business["비즈니스 계층"]
+        SVC[서비스]
+        VAL[검증기]
     end
 
-    subgraph Data["Data Layer"]
-        REPO[Repository]
-        MODEL[Models]
+    subgraph Data["데이터 계층"]
+        REPO[리포지토리]
+        MODEL[모델]
     end
 
     COMP --> SVC
@@ -63,16 +63,16 @@ graph TB
 
 ---
 
-## Data Model
+## 데이터 모델
 
 ### ERD (Mermaid)
 
 ```mermaid
 erDiagram
-    USER ||--o{ SESSION : has
-    USER ||--o{ ORDER : places
-    ORDER ||--|{ ORDER_ITEM : contains
-    PRODUCT ||--o{ ORDER_ITEM : "ordered in"
+    USER ||--o{ SESSION : 보유
+    USER ||--o{ ORDER : 생성
+    ORDER ||--|{ ORDER_ITEM : 포함
+    PRODUCT ||--o{ ORDER_ITEM : "주문됨"
 
     USER {
         uuid id PK
@@ -103,7 +103,7 @@ erDiagram
     }
 ```
 
-### Entities (TypeScript)
+### 엔티티 (TypeScript)
 
 ```typescript
 interface User {
@@ -115,7 +115,7 @@ interface User {
 }
 ```
 
-### Database Schema (SQL)
+### 데이터베이스 스키마 (SQL)
 
 ```sql
 CREATE TABLE users (
@@ -129,61 +129,61 @@ CREATE TABLE users (
 
 ---
 
-## API Design
+## API 설계
 
-### Endpoints
+### 엔드포인트
 
-| Method | Path | Description | Auth |
-|--------|------|-------------|------|
-| POST | /api/v1/users | Create user | No |
-| GET | /api/v1/users/:id | Get user | Yes |
-| PUT | /api/v1/users/:id | Update user | Yes |
-| DELETE | /api/v1/users/:id | Delete user | Yes |
+| 메서드 | 경로 | 설명 | 인증 |
+|--------|------|------|------|
+| POST | /api/v1/users | 사용자 생성 | 아니오 |
+| GET | /api/v1/users/:id | 사용자 조회 | 예 |
+| PUT | /api/v1/users/:id | 사용자 수정 | 예 |
+| DELETE | /api/v1/users/:id | 사용자 삭제 | 예 |
 
-### Request/Response Examples
+### 요청/응답 예시
 
 **POST /api/v1/users**
 
-Request:
+요청:
 ```json
 {
   "email": "user@example.com",
-  "name": "John Doe",
+  "name": "홍길동",
   "password": "securePassword123"
 }
 ```
 
-Response (201 Created):
+응답 (201 Created):
 ```json
 {
   "id": "uuid-here",
   "email": "user@example.com",
-  "name": "John Doe",
+  "name": "홍길동",
   "createdAt": "2024-01-01T00:00:00Z"
 }
 ```
 
-### Error Responses
+### 오류 응답
 
-| Status | Code | Message |
-|--------|------|---------|
-| 400 | VALIDATION_ERROR | Invalid input |
-| 401 | UNAUTHORIZED | Authentication required |
-| 404 | NOT_FOUND | Resource not found |
-| 500 | INTERNAL_ERROR | Server error |
+| 상태 | 코드 | 메시지 |
+|------|------|--------|
+| 400 | VALIDATION_ERROR | 잘못된 입력 |
+| 401 | UNAUTHORIZED | 인증 필요 |
+| 404 | NOT_FOUND | 리소스를 찾을 수 없음 |
+| 500 | INTERNAL_ERROR | 서버 오류 |
 
 ---
 
-## Sequence Diagrams
+## 시퀀스 다이어그램
 
-### User Registration Flow (Mermaid)
+### 사용자 등록 플로우 (Mermaid)
 
 ```mermaid
 sequenceDiagram
-    participant C as Client
+    participant C as 클라이언트
     participant A as API
-    participant S as Service
-    participant D as Database
+    participant S as 서비스
+    participant D as 데이터베이스
 
     C->>A: POST /users
     A->>S: validate(data)
@@ -196,14 +196,14 @@ sequenceDiagram
     A-->>C: 201 Created
 ```
 
-### Authentication Flow (Mermaid)
+### 인증 플로우 (Mermaid)
 
 ```mermaid
 sequenceDiagram
-    participant C as Client
+    participant C as 클라이언트
     participant A as API
     participant Auth as AuthService
-    participant D as Database
+    participant D as 데이터베이스
 
     C->>A: POST /login
     A->>Auth: authenticate(credentials)
@@ -217,27 +217,27 @@ sequenceDiagram
 
 ---
 
-## State Diagrams
+## 상태 다이어그램
 
-### Order Status (Mermaid)
+### 주문 상태 (Mermaid)
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Pending: 주문 생성
-    Pending --> Confirmed: 결제 완료
-    Pending --> Cancelled: 취소
-    Confirmed --> Processing: 처리 시작
-    Processing --> Shipped: 배송 시작
-    Shipped --> Delivered: 배송 완료
-    Delivered --> [*]
+    [*] --> 대기: 주문 생성
+    대기 --> 확정: 결제 완료
+    대기 --> 취소됨: 취소
+    확정 --> 처리중: 처리 시작
+    처리중 --> 배송중: 배송 시작
+    배송중 --> 배송완료: 배송 완료
+    배송완료 --> [*]
 
-    Confirmed --> Refunded: 환불 요청
-    Refunded --> [*]
+    확정 --> 환불됨: 환불 요청
+    환불됨 --> [*]
 ```
 
 ---
 
-## Class Diagram (Mermaid)
+## 클래스 다이어그램 (Mermaid)
 
 ```mermaid
 classDiagram
@@ -266,67 +266,67 @@ classDiagram
         +decimal price
     }
 
-    User "1" --> "*" Order : places
-    Order "1" --> "*" OrderItem : contains
+    User "1" --> "*" Order : 생성
+    Order "1" --> "*" OrderItem : 포함
 ```
 
 ---
 
-## Security Design
+## 보안 설계
 
-### Authentication
+### 인증
 
-- Method: JWT Bearer Token
-- Token Expiry: 1 hour
-- Refresh Token: 7 days
+- 방식: JWT Bearer Token
+- 토큰 만료: 1시간
+- 갱신 토큰: 7일
 
-### Authorization
+### 권한 부여
 
-| Role | Permissions |
-|------|-------------|
-| Admin | Full access |
-| User | Own resources |
-| Guest | Public only |
+| 역할 | 권한 |
+|------|------|
+| 관리자 | 전체 접근 |
+| 사용자 | 자신의 리소스 |
+| 게스트 | 공개 리소스만 |
 
-### Data Protection
+### 데이터 보호
 
-- Passwords: bcrypt (cost 12)
-- Sensitive data: AES-256 encryption
-- Transport: TLS 1.2+
-
----
-
-## Technology Stack
-
-| Layer | Technology |
-|-------|------------|
-| Frontend | React, TypeScript |
-| Backend | Node.js, Express |
-| Database | PostgreSQL |
-| Cache | Redis |
-| Queue | Bull |
+- 비밀번호: bcrypt (cost 12)
+- 민감 데이터: AES-256 암호화
+- 전송: TLS 1.2+
 
 ---
 
-## Traceability
+## 기술 스택
 
-| Requirement | Design Component |
+| 계층 | 기술 |
+|-------|------|
+| 프론트엔드 | React, TypeScript |
+| 백엔드 | Node.js, Express |
+| 데이터베이스 | PostgreSQL |
+| 캐시 | Redis |
+| 큐 | Bull |
+
+---
+
+## 추적 가능성
+
+| 요구사항 | 설계 컴포넌트 |
 |-------------|------------------|
 | G-SFR-XXX-001 | UserService.create() |
 | G-SFR-XXX-002 | AuthMiddleware |
-| G-SNR-PERF-001 | Redis caching |
+| G-SNR-PERF-001 | Redis 캐싱 |
 
 ---
 
-## Open Questions
+## 미해결 과제
 
-- [ ] Question 1?
-- [ ] Question 2?
+- [ ] 질문 1?
+- [ ] 질문 2?
 
 ---
 
-## Revision History
+## 수정 이력
 
-| Version | Date | Author | Changes |
+| 버전 | 날짜 | 작성자 | 변경사항 |
 |---------|------|--------|---------|
-| 1.0.0 | {{date}} | | Initial design |
+| 1.0.0 | {{날짜}} | | 초기 설계 |

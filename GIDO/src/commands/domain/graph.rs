@@ -320,7 +320,7 @@ pub fn handle_validate() -> Result<(), String> {
         is_valid = false;
         println!("  {} 존재하지 않는 의존성 대상", "✗".red());
         for (source, target) in &missing_targets {
-            println!("    {} {} → {}", "Missing:".red(), source, target);
+            println!("    {} {} → {}", "누락:".red(), source, target);
         }
     } else {
         println!("  {} 모든 의존성 대상 존재", "✓".green());
@@ -351,7 +351,7 @@ pub fn handle_validate() -> Result<(), String> {
     // 4. 빌드 순서 출력
     println!();
     if let Ok(order) = topological_sort(&registry) {
-        println!("  {} 빌드 순서:", "Build Order".cyan());
+        println!("  {} 빌드 순서:", "빌드 순서".cyan());
         for (i, domain) in order.iter().enumerate() {
             println!("    {}. {}", i + 1, domain);
         }
@@ -359,9 +359,9 @@ pub fn handle_validate() -> Result<(), String> {
 
     println!();
     if is_valid {
-        println!("{} 도메인 구조가 유효합니다", "Valid".green().bold());
+        println!("{} 도메인 구조가 유효합니다", "유효함".green().bold());
     } else {
-        println!("{} 도메인 구조에 문제가 있습니다", "Invalid".red().bold());
+        println!("{} 도메인 구조에 문제가 있습니다", "잘못됨".red().bold());
     }
 
     Ok(())

@@ -1,11 +1,11 @@
-# {{spec_id}}: Acceptance Criteria
+# {{스펙_아이디}}: 인수 조건
 
 ---
-spec_id: "{{spec_id}}"
-phase: "acceptance"
+spec_id: "{{스펙_아이디}}"
+phase: "인수"
 version: "1.0.0"
-created_at: "{{date}}"
-updated_at: "{{date}}"
+created_at: "{{날짜}}"
+updated_at: "{{날짜}}"
 
 # 자동화용 인수 조건 테이블
 acceptance:
@@ -42,7 +42,7 @@ definition_of_done:
     - code_review_done
 ---
 
-## 1. Quality Gate Criteria (품질 게이트 기준)
+## 1. 품질 게이트 기준
 
 ### 1.1 코드 품질
 
@@ -71,47 +71,47 @@ definition_of_done:
 
 ---
 
-## 2. Acceptance Test Scenarios (인수 테스트 시나리오)
+## 2. 인수 테스트 시나리오
 
 ### AC-001: [시나리오 제목]
 
-**Requirement Reference**: G-SFR-001
+**요구사항 참조**: G-SFR-001
 
 ```gherkin
-Feature: [기능명]
-  As a [역할]
-  I want to [행동]
-  So that [가치]
+기능: [기능명]
+  [역할]로서
+  [행동]을 원한다
+  [가치]를 위해서
 
-  Scenario: [시나리오명]
-    Given [전제 조건]
-    When [행동]
-    Then [기대 결과]
-    And [추가 검증]
+  시나리오: [시나리오명]
+    전제 [전제 조건]
+    일 때 [행동]
+    그러면 [기대 결과]
+    그리고 [추가 검증]
 ```
 
 ---
 
 ### AC-002: [시나리오 제목]
 
-**Requirement Reference**: G-SFR-002, G-SFR-003
+**요구사항 참조**: G-SFR-002, G-SFR-003
 
 ```gherkin
-Feature: [기능명]
-  Scenario: [정상 케이스]
-    Given [전제 조건]
-    When [행동]
-    Then [기대 결과]
+기능: [기능명]
+  시나리오: [정상 케이스]
+    전제 [전제 조건]
+    일 때 [행동]
+    그러면 [기대 결과]
 
-  Scenario: [에러 케이스]
-    Given [전제 조건]
-    When [잘못된 행동]
-    Then [에러 처리]
+  시나리오: [에러 케이스]
+    전제 [전제 조건]
+    일 때 [잘못된 행동]
+    그러면 [에러 처리]
 ```
 
 ---
 
-## 3. Definition of Done (완료 정의)
+## 3. 완료 정의
 
 ### 3.1 기능 완료 기준
 
@@ -141,7 +141,7 @@ Feature: [기능명]
 
 ---
 
-## 4. Verification Methods (검증 방법)
+## 4. 검증 방법
 
 ### 4.1 자동화 테스트
 
@@ -170,16 +170,16 @@ cargo test --test e2e
 
 ---
 
-## 5. Traceability Matrix (추적 매트릭스)
+## 5. 추적 매트릭스
 
-| AC ID | Requirement ID | Test File | Status |
-|-------|----------------|-----------|--------|
-| AC-001 | G-SFR-001 | tests/{{spec_id}}/service_test.rs | ⏸️ Pending |
-| AC-002 | G-SFR-002, G-SFR-003 | tests/{{spec_id}}/config_test.rs | ⏸️ Pending |
+| AC ID | 요구사항 ID | 테스트 파일 | 상태 |
+|-------|-------------|-------------|------|
+| AC-001 | G-SFR-001 | tests/{{스펙_아이디}}/service_test.rs | ⏸️ 대기 중 |
+| AC-002 | G-SFR-002, G-SFR-003 | tests/{{스펙_아이디}}/config_test.rs | ⏸️ 대기 중 |
 
 ---
 
-## 6. TDD Acceptance Criteria (TDD 인수 조건)
+## 6. TDD 인수 조건
 
 ### 6.1 RED-GREEN-REFACTOR 사이클
 
@@ -203,18 +203,18 @@ graph LR
 
 ### 6.3 TDD 체크리스트
 
-#### RED Phase (테스트 작성)
+#### RED 단계 (테스트 작성)
 - [ ] 요구사항 ID (G-SFR-XXX)를 테스트 파일명에 포함
 - [ ] 인수 조건 (AC-XXX)를 테스트 설명에 명시
 - [ ] GIVEN-WHEN-THEN 구조 사용
 - [ ] 실패하는 것을 확인 (테스트 실행 → 실패)
 
-#### GREEN Phase (최소 구현)
+#### GREEN 단계 (최소 구현)
 - [ ] 테스트를 통과하는 최소한 코드만 작성
 - [ ] 과도한 구현 피하기
 - [ ] 모든 테스트가 통과하는 것을 확인
 
-#### REFACTOR Phase (리팩터링)
+#### REFACTOR 단계 (리팩터링)
 - [ ] 코드 중복 제거
 - [ ] 의미 있는 이름 사용
 - [ ] 함수/메서드 분리
@@ -222,7 +222,7 @@ graph LR
 
 ---
 
-## 7. Non-Functional Acceptance (비기능 인수 조건)
+## 7. 비기능 인수 조건
 
 ### 7.1 성능 인수 조건
 
@@ -238,7 +238,7 @@ graph LR
 cargo bench --bench perf_benchmark
 
 # 프로파일링
-cargo flamegraph --bin {{spec_id}}
+cargo flamegraph --bin {{스펙_아이디}}
 ```
 
 ### 7.2 보안 인수 조건
@@ -279,7 +279,7 @@ cargo install cargo-audit && cargo audit
 
 ---
 
-## 8. Edge Cases & Error Scenarios (엣지 케이스 및 에러 시나리오)
+## 8. 엣지 케이스 및 에러 시나리오
 
 ### 8.1 엣지 케이스
 
@@ -302,7 +302,7 @@ cargo install cargo-audit && cargo audit
 
 ---
 
-## 9. Regression Testing (회귀 테스트)
+## 9. 회귀 테스트
 
 ### 9.1 회귀 테스트 목록
 
@@ -310,37 +310,37 @@ cargo install cargo-audit && cargo audit
 
 | 기능 | 테스트 케이스 | 우선순위 |
 |------|-------------|----------|
-| [핵심 기능 1] | 정상 입력 → 정상 출력 | High |
-| [핵심 기능 2] | 정상 입력 → 정상 출력 | High |
-| [에러 처리] | 잘못된 입력 → 에러 메시지 | Medium |
+| [핵심 기능 1] | 정상 입력 → 정상 출력 | 높음 |
+| [핵심 기능 2] | 정상 입력 → 정상 출력 | 높음 |
+| [에러 처리] | 잘못된 입력 → 에러 메시지 | 보통 |
 
 ### 9.2 스모크 테스트
 
 ```gherkin
-Feature: Smoke Tests
-  Scenario: 기본 기능 확인
-    Given 시스템이 정상적으로 시작되면
-    When 핵심 API를 호출하면
-    Then 정상적인 응답을 받는다
+기능: 스모크 테스트
+  시나리오: 기본 기능 확인
+    전제 시스템이 정상적으로 시작되면
+    일 때 핵심 API를 호출하면
+    그러면 정상적인 응답을 받는다
 ```
 
 ---
 
-## 10. User Acceptance Testing (사용자 인수 테스트)
+## 10. 사용자 인수 테스트
 
 ### 10.1 UAT 시나리오
 
 실제 사용자 환경에서의 테스트 시나리오:
 
 1. **시나리오 A: [주요 사용자 작업]**
-   - **Given**: 사용자가 로그인되어 있고
-   - **When**: [기능]을 사용하면
-   - **Then**: [기대 결과]를 확인한다
+   - **전제**: 사용자가 로그인되어 있고
+   - **일 때**: [기능]을 사용하면
+   - **그러면**: [기대 결과]를 확인한다
 
 2. **시나리오 B: [복잡한 사용자 작업]**
-   - **Given**: [사전 조건]
-   - **When**: [여러 단계의 작업]을 수행하면
-   - **Then**: [최종 결과]를 얻는다
+   - **전제**: [사전 조건]
+   - **일 때**: [여러 단계의 작업]을 수행하면
+   - **그러면**: [최종 결과]를 얻는다
 
 ### 10.2 UAT 체크리스트
 
@@ -355,26 +355,26 @@ Feature: Smoke Tests
 
 ---
 
-## 11. Sign-off Criteria (승인 기준)
+## 11. 승인 기준
 
 ### 11.1 승인자 및 역할
 
 | 역할 | 이름 | 승인 조건 | 상태 |
 |------|------|-----------|------|
-| Product Owner | TBD | 모든 P0 AC 통과 | ⏸️ |
-| Tech Lead | TBD | 모든 품질 게이트 통과 | ⏸️ |
-| Security Reviewer | TBD | 보안 AC 통과 | ⏸️ |
-| QA Lead | TBD | 모든 테스트 통과 | ⏸️ |
+| 제품 책임자 | TBD | 모든 P0 AC 통과 | ⏸️ |
+| 기술 리드 | TBD | 모든 품질 게이트 통과 | ⏸️ |
+| 보안 검토자 | TBD | 보안 AC 통과 | ⏸️ |
+| QA 리드 | TBD | 모든 테스트 통과 | ⏸️ |
 
 ### 11.2 승인 프로세스
 
 1. **개발 완료**: 개발자가 "완료" 상태로 변경
 2. **자체 검토**: 개발자가 체크리스트 확인
 3. **PR 생성**: Pull Request 생성 및 리뷰 요청
-4. **코드 리뷰**: Tech Lead가 코드 리뷰
+4. **코드 리뷰**: 기술 리드가 코드 리뷰
 5. **QA 테스트**: QA가 인수 테스트 수행
-6. **보안 검토**: Security Reviewer가 보안 검토
-7. **최종 승인**: Product Owner가 최종 승인
+6. **보안 검토**: 보안 검토자가 보안 검토
+7. **최종 승인**: 제품 책임자가 최종 승인
 
 ---
 
@@ -382,7 +382,7 @@ Feature: Smoke Tests
 
 | 버전 | 날짜 | 변경 내용 | 작성자 |
 |------|------|----------|--------|
-| 1.0.0 | {{date}} | 초안 작성 | {{author}} |
+| 1.0.0 | {{날짜}} | 초안 작성 | {{작성자}} |
 
 ---
 

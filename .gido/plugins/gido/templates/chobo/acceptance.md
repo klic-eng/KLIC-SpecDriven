@@ -10,8 +10,8 @@ variables:
 
 # 수용 기준 (Act)
 
-> 스펙: {{spec-name}}
-> 작성일: {{date}}
+> 스펙: {{스펙명}}
+> 작성일: {{날짜}}
 
 ## 완료 정의 (Definition of Done)
 

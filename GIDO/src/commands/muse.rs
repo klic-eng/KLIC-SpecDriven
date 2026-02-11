@@ -58,6 +58,21 @@ pub enum MuseCommand {
         /// 검색 쿼리
         query: String,
     },
+
+    /// 컨텍스트 수집 실행
+    Collect {
+        /// 특정 레이어만 (선택)
+        #[arg(short, long)]
+        layer: Option<String>,
+
+        /// 병렬 실행
+        #[arg(short, long)]
+        parallel: bool,
+
+        /// 기존 컨텍스트 초기화 후 수집
+        #[arg(short, long)]
+        reset: bool,
+    },
 }
 
 impl MuseCommand {
@@ -103,6 +118,10 @@ impl MuseCommand {
             MuseCommand::Query { query } => {
                 self.run_query(query).await
             }
+
+            MuseCommand::Collect { layer, parallel, reset } => {
+                self.run_collect(layer.clone(), *parallel, *reset).await
+            }
         }
     }
 
@@ -114,24 +133,24 @@ impl MuseCommand {
         use gido::gido_paths;
 
         println!("{}", "\n═══════════════════════════════════════════════════════════════".cyan());
-        println!("{}", "  MUSE Pattern Generators".cyan().bold());
+        println!("{}", "  MUSE 패턴 생성기".cyan().bold());
         println!("{}", "═══════════════════════════════════════════════════════════════".cyan());
         println!();
 
-        println!("{} Loading patterns from observations...", "🔍".cyan());
+        println!("{} 관찰 데이터에서 패턴 로딩 중...", "🔍".cyan());
 
         // 1. patterns.jsonl 로드 (관찰 데이터에서 패턴 분석)
         let observations_path = gido_paths::muse_dir().join("observations.jsonl");
 
         // 관찰 데이터가 없으면 안내 메시지
         if !observations_path.exists() {
-            println!("{} No observations found.", "ℹ".blue());
-            println!("{} Run 'gido analyze muse' first to generate observations.", "💡".yellow());
+            println!("{} 관찰 데이터를 찾을 수 없습니다.", "ℹ".blue());
+            println!("{} 관찰 데이터를 생성하려면 먼저 'gido analyze muse'를 실행하세요.", "💡".yellow());
             println!();
-            println!("Usage:");
-            println!("  1. Record observations during development");
-            println!("  2. Run: gido analyze muse");
-            println!("  3. Run: gido muse suggest");
+            println!("사용법:");
+            println!("  1. 개발 중 관찰 데이터 기록");
+            println!("  2. 실행: gido analyze muse");
+            println!("  3. 실행: gido muse suggest");
             return Ok(());
         }
 
@@ -139,46 +158,53 @@ impl MuseCommand {
         let observations: Vec<serde_json::Value> = storage.load_all().await?;
 
         if observations.is_empty() {
-            println!("{} No observations found.", "ℹ".blue());
+            println!("{} 관찰 데이터를 찾을 수 없습니다.", "ℹ".blue());
             return Ok(());
         }
 
-        println!("{} {} observations loaded", "✓".green(), observations.len());
+        println!("{} {}개의 관찰 데이터 로드됨", "✓".green(), observations.len());
 
         // 2. 패턴 분석 (AnalysisEngine 사용)
-        println!("{} Analyzing patterns...", "🔬".cyan());
+        println!("{} 패턴 분석 중...", "🔬".cyan());
         let analysis_engine = gido::muse::analyzers::AnalysisEngine::new();
         let patterns_json = serde_json::to_value(&observations)
-            .map_err(|e| format!("Failed to serialize observations: {}", e))?;
+            .map_err(|e| format!("관찰 데이터 직렬화 실패: {}", e))?;
 
         let patterns: Vec<AnalyzerResult> = analysis_engine.analyze_all(&patterns_json);
 
         if patterns.is_empty() {
-            println!("{} No patterns detected from observations.", "ℹ".blue());
-            println!("{} Patterns need to occur {} times to be detected.", "💡".yellow(), "2+");
+            println!("{} 관찰 데이터에서 패턴을 감지하지 못했습니다.", "ℹ".blue());
+            println!("{} 패턴은 {}번 이상 발생해야 감지됩니다.", "💡".yellow(), "2+");
             return Ok(());
         }
 
-        println!("{} {} patterns detected", "✓".green(), patterns.len());
+        println!("{} {}개의 패턴 감지됨", "✓".green(), patterns.len());
+
+        // 2.5 패턴을 patterns.jsonl에 저장
+        let patterns_path = gido_paths::muse_dir().join("patterns.jsonl");
+        let pattern_storage = JsonlStorage::new(patterns_path);
+        for pattern in &patterns {
+            pattern_storage.append(pattern).await.ok();
+        }
 
         // 3. 생성기 실행
-        println!("{} Generating suggestions...", "🎨".purple());
+        println!("{} 제안 생성 중...", "🎨".purple());
         let engine = GeneratorEngine::new();
         let suggestions = engine.generate_all(&patterns);
 
         if suggestions.is_empty() {
-            println!("{} No suggestions generated.", "ℹ".blue());
-            println!("{} Patterns may not meet thresholds (confidence >= 0.7).", "💡".yellow());
+            println!("{} 생성된 제안이 없습니다.", "ℹ".blue());
+            println!("{} 패턴이 임계값을 충족하지 않을 수 있습니다 (신뢰도 >= 0.7).", "💡".yellow());
             return Ok(());
         }
 
         // 4. suggestions.jsonl에 저장
-        println!("{} Saving suggestions...", "💾".yellow());
+        println!("{} 제안 저장 중...", "💾".yellow());
         engine.save_suggestions(&suggestions).await?;
 
         // 5. 결과 출력
         println!();
-        println!("{}", "✅ Generated Suggestions:".green().bold());
+        println!("{}", "✅ 생성된 제안:".green().bold());
 
         for (i, suggestion) in suggestions.iter().enumerate() {
             let icon = match suggestion.suggestion_type {
@@ -373,16 +399,61 @@ impl MuseCommand {
             );
         };
 
+        // Instincts count (stored as individual JSON files)
+        let instinct_count = {
+            use gido::muse::instincts::InstinctStore;
+            InstinctStore::from_project().list_all().unwrap_or_default().len()
+        };
+
         println!("Data Files:");
         check_file("observations.jsonl", &muse_dir.join("observations.jsonl"));
         check_file("patterns.jsonl", &muse_dir.join("patterns.jsonl"));
+        // Also count instincts.jsonl
+        let instincts_jsonl = muse_dir.join("instincts.jsonl");
+        let jsonl_count = if instincts_jsonl.exists() {
+            std::fs::read_to_string(&instincts_jsonl)
+                .map(|c| c.lines().filter(|l| !l.trim().is_empty()).count())
+                .unwrap_or(0)
+        } else { 0 };
+        let total_instincts = instinct_count + jsonl_count;
+        println!("  {} instincts ({} total: {} in jsonl, {} in personal/)",
+            if total_instincts > 0 { "✅" } else { "⚪" },
+            total_instincts, jsonl_count, instinct_count
+        );
         check_file("suggestions.jsonl", &muse_dir.join("suggestions.jsonl"));
         check_file("feedback.jsonl", &muse_dir.join("feedback.jsonl"));
+
+        check_file("context.jsonl", &muse_dir.join("context.jsonl"));
 
         println!("\nMarkdown Files:");
         check_file("SOUL.md", &muse_dir.join("soul.md"));
         check_file("MEMORY.md", &muse_dir.join("memory.md"));
         check_file("HEARTBEAT.md", &muse_dir.join("heartbeat.md"));
+
+        // 6계층 컨텍스트 현황
+        let context_path = muse_dir.join("context.jsonl");
+        if context_path.exists() {
+            use gido::muse::context::{ContextCollectorService, ContextLayer};
+            if let Ok(service) = ContextCollectorService::new() {
+                if let Ok(status) = service.status() {
+                    if status.total_items > 0 {
+                        println!("\n6-Layer Context ({} items):", status.total_items);
+                        for layer in ContextLayer::all() {
+                            let count = status.items_per_layer.get(layer.as_str()).unwrap_or(&0);
+                            let icon = if *count > 0 { "  ✅" } else { "  ❌" };
+                            println!("{} Layer {}: {} - {} items", icon, layer.priority(), layer.korean_name(), count);
+                        }
+                        println!("\n  Run 'gido muse collect' to refresh context");
+                    } else {
+                        println!("\n6-Layer Context: ⚪ Empty");
+                        println!("  Run 'gido muse collect' to populate context");
+                    }
+                }
+            }
+        } else {
+            println!("\n6-Layer Context: ⚪ Not collected");
+            println!("  Run 'gido muse collect' to start context collection");
+        }
 
         Ok(())
     }
@@ -629,6 +700,62 @@ impl MuseCommand {
                 println!("{} Start QMD: docker-compose up -d qmd", "💡".yellow());
             }
         }
+
+        Ok(())
+    }
+
+    /// 컨텍스트 수집 명령어
+    async fn run_collect(&self, layer: Option<String>, parallel: bool, reset: bool) -> Result<(), String> {
+        use gido::muse::context::{ContextCollectorService, ContextLayer};
+
+        println!("{}", "\n═══════════════════════════════════════════════════════════════".cyan());
+        println!("{}", "  MUSE Context Collector".cyan().bold());
+        println!("{}", "═══════════════════════════════════════════════════════════════".cyan());
+        println!();
+
+        let service = ContextCollectorService::new()?;
+
+        // Reset if requested
+        if reset {
+            println!("{} Clearing existing context...", "[INFO]".yellow());
+            service.clear()?;
+            println!();
+        }
+
+        let summary = if let Some(layer_name) = layer {
+            // Collect specific layer
+            let layer_enum = ContextLayer::from_str(&layer_name)
+                .ok_or_else(|| format!("Unknown layer: {}", layer_name))?;
+
+            println!("{} Collecting layer: {}", "[INFO]".cyan(), layer_enum.korean_name());
+            println!();
+
+            let mut items_per_layer = std::collections::HashMap::new();
+            let count = service.collect_layer(layer_enum).await?;
+            items_per_layer.insert(layer_enum.as_str().to_string(), count);
+
+            gido::muse::context::ContextCollectionSummary::new(items_per_layer)
+        } else if parallel {
+            // Collect all layers in parallel
+            service.collect_layers_parallel(ContextLayer::all()).await?
+        } else {
+            // Collect all layers sequentially
+            service.collect_all().await?
+        };
+
+        println!();
+        println!("{}", "Collection Summary:".bold());
+        println!("  Total Items: {}", summary.total_items);
+        println!("  Layers Collected: {}", summary.layers_collected.len());
+        for layer in &summary.layers_collected {
+            let count = summary.items_per_layer.get(layer).unwrap_or(&0);
+            println!("    - {}: {} items", layer, count);
+        }
+        println!();
+        println!("{}", "═══════════════════════════════════════════════════════════════".cyan());
+        println!("{} Saved to {}", "💾".yellow(), ".gido/muse/context.jsonl".cyan());
+        println!("{} Run 'gido muse status' to view collection status", "💡".yellow());
+        println!("{}", "═══════════════════════════════════════════════════════════════".cyan());
 
         Ok(())
     }

@@ -15,8 +15,8 @@ use install::*;
 /// 스킬 핸들러
 pub fn handle_skill(args: SkillArgs) -> Result<(), String> {
     match args.action {
-        SkillAction::Add { name, path, description, enable } => {
-            handle_add(&name, &path, description, enable)
+        SkillAction::Add { name, path, description, enable, agent } => {
+            handle_add(&name, &path, description, enable, agent)
         }
         SkillAction::Remove { name, force } => handle_remove(&name, force),
         SkillAction::Enable { name } => handle_enable(&name),
@@ -27,8 +27,14 @@ pub fn handle_skill(args: SkillArgs) -> Result<(), String> {
         SkillAction::Doctor => handle_doctor(),
         SkillAction::Init { force } => handle_init(force),
         SkillAction::Scan { register, enable } => handle_scan(register, enable),
-        SkillAction::Install { name, global, local } => handle_install(&name, global, local),
+        SkillAction::Install { name, global, local, link, copy, dir, agent } => {
+            handle_install(&name, global, local, link, copy, dir, agent)
+        }
         SkillAction::Uninstall { name, force } => handle_uninstall(&name, force),
+        SkillAction::Update { name, pull, force } => handle_update(&name, pull, force),
+        SkillAction::Find { keyword, registry, local, verbose } => {
+            handle_find(keyword, registry, local, verbose)
+        }
     }
 }
 
@@ -61,6 +67,8 @@ mod tests {
             enabled: true,
             installed: false,
             install_location: None,
+            install_method: None,
+            target_agent: None,
             description: "Test skill".to_string(),
             skill_type: "workflow".to_string(),
             commands: vec!["cmd1".to_string()],

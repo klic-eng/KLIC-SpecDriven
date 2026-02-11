@@ -1,405 +1,405 @@
 ---
-name: gido:project:workflow
-description: Use when managing project workflows with parallel agent orchestration
+name: 기도:프로젝트:워크플로우
+description: 병렬 에이전트 오케스트레이션으로 프로젝트 워크플로우를 관리할 때 사용
 cli_command: gido project workflow <action> [args]
 category: project
 arguments:
   - name: action
-    description: Workflow action (start, plan, feature, bugfix, list)
+    description: 워크플로우 동작 (start, plan, feature, bugfix, list)
     required: true
     type: string
   - name: --args
-    description: Additional workflow arguments
+    description: 추가 워크플로우 인자
     required: false
     type: string
   - name: --parallel
-    description: Number of parallel agents
+    description: 병렬 에이전트 수
     required: false
     type: number
 examples:
   - command: gido project workflow feature "payment system"
-    description: Implement feature with parallel agents
+    description: 병렬 에이전트로 기능 구현
   - command: gido project workflow bugfix "login error"
-    description: Fix bug with systematic debugging
+    description: 체계적인 디버깅으로 버그 수정
   - command: gido project workflow list
-    description: List active workflows
+    description: 활성 워크플로우 목록
 related:
   - gido:flow
   - gido:project:plan
   - gido:debug
 workflows:
-  - name: "Workflow Orchestration"
+  - name: "워크플로우 오케스트레이션"
     steps:
       - gido:project:workflow plan
       - gido:project:workflow feature
-      - Review results
-      - Verify
+      - 결과 검토
+      - 검증
 ---
 
-# /gido:project:workflow - Workflow Management
+# /gido:project:workflow - 워크플로우 관리
 
-## Overview
+## 개요
 
-Manage complex development workflows with parallel agent orchestration. Coordinate multiple agents for efficient feature development, bug fixing, and planning.
+병렬 에이전트 오케스트레이션으로 복잡한 개발 워크플로우를 관리합니다. 효율적인 기능 개발, 버그 수정, 계획을 위해 여러 에이전트를 조정합니다.
 
-**Core principle**: Parallel execution. Multiple agents working independently = faster delivery.
+**핵심 원칙**: 병렬 실행. 독립적으로 작업하는 여러 에이전트 = 더 빠른 전달.
 
-## When to Use
+## 사용 시기
 
-**Use when:**
-- Implementing complex features
-- Fixing multi-faceted bugs
-- Coordinating parallel work
-- Running systematic analysis
-- Managing team workflows
+**다음 경우에 사용:**
+- 복잡한 기능 구현
+- 다면적인 버그 수정
+- 병렬 작업 조정
+- 체계적인 분석 실행
+- 팀 워크플로우 관리
 
-**Don't use when:**
-- Simple tasks (use direct commands instead)
-- Single-file changes (use editor)
-- Quick fixes (use `gido fix` instead)
+**다음 경우에 사용하지 마세요:**
+- 단순 작업 (대신 직접 명령어 사용)
+- 단일 파일 변경 (편집기 사용)
+- 빠른 수정 (대신 `gido fix` 사용)
 
-## CLI Command
+## CLI 명령어
 
 ```bash
 gido project workflow <action> [args]
 ```
 
-## Arguments
+## 인자
 
-| Argument | Type | Required | Description |
+| 인자 | 타입 | 필수 | 설명 |
 |----------|------|----------|-------------|
-| `action` | string | Yes | Action: start, plan, feature, bugfix, list |
+| `action` | string | 예 | 동작: start, plan, feature, bugfix, list |
 
-## Options
+## 옵션
 
-| Option | Type | Description | Default |
+| 옵션 | 타입 | 설명 | 기본값 |
 |--------|------|-------------|---------|
-| `--args` | string | Additional workflow arguments | - |
-| `--parallel` | number | Number of parallel agents | 3 |
-| `--dry-run` | flag | Preview workflow without execution | false |
-| `--verbose` | flag | Detailed workflow output | false |
+| `--args` | string | 추가 워크플로우 인자 | - |
+| `--parallel` | number | 병렬 에이전트 수 | 3 |
+| `--dry-run` | flag | 실행 없이 워크플로우 미리보기 | false |
+| `--verbose` | flag | 상세한 워크플로우 출력 | false |
 
-## Workflow Actions
+## 워크플로우 동작
 
-### 1. Plan (`plan`)
+### 1. 계획 (`plan`)
 
-Create implementation plan with analysis:
+분석으로 구현 계획 생성:
 
 ```bash
 gido project workflow plan "user authentication system"
 ```
 
-**Workflow:**
+**워크플로우:**
 ```
-planner agent → Analyze requirements → Create tier-based plan → Present for approval
+planner agent → 요구사항 분석 → 티어 기반 계획 생성 → 승인을 위해 제시
 ```
 
-**Output:**
+**출력:**
 ```markdown
-## Implementation Plan: user authentication system
+## 구현 계획: user authentication system
 
-### MVP Tier (Priority 1)
-- User registration
-- Email/password login
-- JWT token generation
-- Session management
+### MVP 티어 (우선순위 1)
+- 사용자 등록
+- 이메일/비밀번호 로그인
+- JWT 토큰 생성
+- 세션 관리
 
-### Core Tier (Priority 2)
-- Password reset
-- OAuth integration
-- 2FA support
-- Session refresh
+### Core 티어 (우선순위 2)
+- 비밀번호 재설정
+- OAuth 통합
+- 2FA 지원
+- 세션 새로고침
 
-### Product Tier (Priority 3)
-- Social login
-- SSO integration
-- Biometric auth
+### Product 티어 (우선순위 3)
+- 소셜 로그인
+- SSO 통합
+- 생체 인증
 
-### Estimated Effort
-- MVP: 2 weeks
-- Core: 1 week
-- Product: 1 week
+### 예상 작업량
+- MVP: 2주
+- Core: 1주
+- Product: 1주
 
-### Risks
-- Security: High (authentication requires proper security)
-- Complexity: Medium (OAuth integration)
+### 위험 요소
+- 보안: 높음 (인증은 적절한 보안이 필요)
+- 복잡도: 중간 (OAuth 통합)
 ```
 
-### 2. Feature (`feature`)
+### 2. 기능 (`feature`)
 
-Implement feature with parallel agents:
+병렬 에이전트로 기능 구현:
 
 ```bash
 gido project workflow feature "payment processing"
 ```
 
-**Workflow:**
+**워크플로우:**
 ```
 planner → [tdd ║ security ║ tests] → review → verify
-          ↑ parallel execution
+          ↑ 병렬 실행
 ```
 
-**Parallel Agents:**
-- **tdd**: Test-driven implementation
-- **security**: Security analysis and requirements
-- **tests**: E2E test coverage
+**병렬 에이전트:**
+- **tdd**: TDD 구현
+- **security**: 보안 분석 및 요구사항
+- **tests**: E2E 테스트 커버리지
 
-**Output:**
+**출력:**
 ```markdown
-## Feature Workflow: payment processing
+## 기능 워크플로우: payment processing
 
-### Agents Launched: 3
-1. tdd - TDD Implementation
-2. security - Security Analysis
-3. tests - E2E Tests
+### 시작된 에이전트: 3명
+1. tdd - TDD 구현
+2. security - 보안 분석
+3. tests - E2E 테스트
 
-### Parallel Execution
+### 병렬 실행
 ```
 ┌─────────────────────────────────────────┐
 │ planner                                   │
-│   ↓ Creates plan                          │
+│   ↓ 계획 생성                            │
 ├─────────────────────────────────────────┤
-│ [tdd ║ security ║ tests] ← Parallel     │
+│ [tdd ║ security ║ tests] ← 병렬        │
 │   ↓   ↓    ↓       ↓                     │
-│ implementation │ analysis │ e2e          │
+│ 구현 │ 분석 │ e2e                        │
 ├─────────────────────────────────────────┤
-│ review → Consolidate results            │
+│ review → 결과 통합                       │
 │   ↓                                       │
-│ verify → Final verification               │
+│ verify → 최종 검증                        │
 └─────────────────────────────────────────┘
 ```
 
-### Results
-- ✅ Implementation complete
-- ✅ Security verified
-- ✅ E2E tests passing
-- ⚠️ 1 security recommendation implemented
+### 결과
+- ✅ 구현 완료
+- ✅ 보안 검증 완료
+- ✅ E2E 테스트 통과
+- ⚠️ 1개 보안 권장사항 구현됨
 
-### Total Time: 45 minutes (parallel) vs 2 hours (sequential)
+### 총 시간: 45분 (병렬) vs 2시간 (순차)
 ```
 
-### 3. Bugfix (`bugfix`)
+### 3. 버그 수정 (`bugfix`)
 
-Systematic bug fixing workflow:
+체계적인 버그 수정 워크플로우:
 
 ```bash
 gido project workflow bugfix "login fails with special characters"
 ```
 
-**Workflow:**
+**워크플로우:**
 ```
 debug → analyze → hypothesis → verify → fix → test
 ```
 
-**Stages:**
-1. **Reproduce** - Recreate the bug
-2. **Analyze** - Root cause analysis
-3. **Hypothesize** - Generate possible causes
-4. **Verify** - Test each hypothesis
-5. **Fix** - Apply minimal fix
-6. **Test** - Verify fix works
+**단계:**
+1. **재현** - 버그 재현
+2. **분석** - 근본 원인 분석
+3. **가설** - 가능한 원인 생성
+4. **검증** - 각 가설 테스트
+5. **수정** - 최소 수정 적용
+6. **테스트** - 수정 작동 확인
 
-### 4. List (`list`)
+### 4. 목록 (`list`)
 
-List active workflows:
+활성 워크플로우 목록:
 
 ```bash
 gido project workflow list
 ```
 
-**Output:**
+**출력:**
 ```markdown
-## Active Workflows
+## 활성 워크플로우
 
-| ID | Type | Target | Status | Agents |
+| ID | 타입 | 대상 | 상태 | 에이전트 |
 |----|------|--------|--------|--------|
-| wf-001 | feature | payment processing | 🔄 Running | 3 |
-| wf-002 | bugfix | login error | ✅ Complete | 1 |
-| wf-003 | plan | notifications | 📋 Planned | 0 |
+| wf-001 | feature | payment processing | 🔄 실행 중 | 3 |
+| wf-002 | bugfix | login error | ✅ 완료 | 1 |
+| wf-003 | plan | notifications | 📋 계획됨 | 0 |
 
-### wf-001 Details
-- Type: Feature Implementation
-- Target: payment processing
-- Agents: tdd, security, tests
-- Progress: 60%
-- ETA: 20 minutes
+### wf-001 상세
+- 타입: 기능 구현
+- 대상: payment processing
+- 에이전트: tdd, security, tests
+- 진행률: 60%
+- 예상 시간: 20분
 ```
 
-## Parallel Execution
+## 병렬 실행
 
-### Configure Parallelism
+### 병렬성 구성
 
 ```bash
 gido project workflow feature "api" --parallel 5
 ```
 
-Launches 5 parallel agents.
+5개의 병렬 에이전트를 시작합니다.
 
-### Agent Types
+### 에이전트 타입
 
-| Agent | Purpose | When to Use |
+| 에이전트 | 목적 | 사용 시기 |
 |-------|---------|-------------|
-| planner | Create plans | New features |
-| tdd | TDD implementation | All features |
-| security | Security analysis | User data, payments |
-| tests | E2E tests | Critical flows |
-| review | Code review | Before merge |
-| debug | Systematic debugging | Bug fixing |
+| planner | 계획 생성 | 새 기능 |
+| tdd | TDD 구현 | 모든 기능 |
+| security | 보안 분석 | 사용자 데이터, 결제 |
+| tests | E2E 테스트 | 중요 플로우 |
+| review | 코드 검토 | 머지 전 |
+| debug | 체계적 디버깅 | 버그 수정 |
 
-## Workflow Templates
+## 워크플로우 템플릿
 
-### Feature Development
+### 기능 개발
 
 ```bash
 gido project workflow feature "<name>" --parallel 3
 ```
 
-Default agents: tdd, tests, review
+기본 에이전트: tdd, tests, review
 
-### Security Review
+### 보안 검토
 
 ```bash
 gido project workflow feature "<name>" --parallel security,tdd,tests
 ```
 
-Security-focused workflow.
+보안 중심 워크플로우.
 
-### Bug Investigation
+### 버그 조사
 
 ```bash
 gido project workflow bugfix "<description>"
 ```
 
-Sequential debugging workflow.
+순차적 디버깅 워크플로우.
 
-### Quick Plan
+### 빠른 계획
 
 ```bash
 gido project workflow plan "<feature>"
 ```
 
-Fast planning without execution.
+실행 없이 빠른 계획.
 
-## Usage Examples
+## 사용 예시
 
-### Implement Payment Feature
+### 결제 기능 구현
 
 ```bash
 gido project workflow feature "payment gateway"
 ```
 
-Parallel implementation with default agents.
+기본 에이전트로 병렬 구현.
 
-### Fix Login Bug
+### 로그인 버그 수정
 
 ```bash
 gido project workflow bugfix "login timeout after 30s"
 ```
 
-Systematic debugging and fix.
+체계적인 디버깅 및 수정.
 
-### Plan Feature
+### 기능 계획
 
 ```bash
 gido project workflow plan "multi-tenant support"
 ```
 
-Creates implementation plan.
+구현 계획 생성.
 
-### Custom Parallel Agents
+### 사용자 정의 병렬 에이전트
 
 ```bash
 gido project workflow feature "api" --parallel 5 --agents tdd,security,performance,tests,review
 ```
 
-Custom agent configuration.
+사용자 정의 에이전트 구성.
 
-## Workflow Output
+## 워크플로우 출력
 
-### Real-time Updates
+### 실시간 업데이트
 
 ```bash
 gido project workflow feature "api" --verbose
 ```
 
-Shows:
-- Agent launch status
-- Progress updates
-- Intermediate results
-- Final consolidation
+다음을 표시:
+- 에이전트 시작 상태
+- 진행률 업데이트
+- 중간 결과
+- 최종 통합
 
-### Results Summary
+### 결과 요약
 
 ```markdown
-## Workflow Results: api feature
+## 워크플로우 결과: api 기능
 
-### Execution Summary
-- Total Time: 38 minutes
-- Agents Used: 3 (tdd, security, tests)
-- Parallel Efficiency: 2.5x faster
+### 실행 요약
+- 총 시간: 38분
+- 사용된 에이전트: 3명 (tdd, security, tests)
+- 병렬 효율성: 2.5배 더 빠름
 
-### Agent Results
-| Agent | Status | Output |
+### 에이전트 결과
+| 에이전트 | 상태 | 출력 |
 |-------|--------|--------|
-| tdd | ✅ Complete | 8 functions implemented |
-| security | ✅ Complete | 3 security findings addressed |
-| tests | ✅ Complete | 15 E2E tests passing |
+| tdd | ✅ 완료 | 8개 함수 구현됨 |
+| security | ✅ 완료 | 3개 보안 이슈 해결됨 |
+| tests | ✅ 완료 | 15개 E2E 테스트 통과 |
 
-### Consolidated Results
-- Implementation: ✅ Complete
-- Security: ✅ Verified
-- Tests: ✅ All passing
-- Recommendations: 2 suggestions
+### 통합된 결과
+- 구현: ✅ 완료
+- 보안: ✅ 검증됨
+- 테스트: ✅ 모두 통과
+- 권장사항: 2개 제안
 
-### Artifacts
-- Code: src/api/
-- Tests: tests/api_test.rs
-- Report: workflow-report.md
+### 산출물
+- 코드: src/api/
+- 테스트: tests/api_test.rs
+- 보고서: workflow-report.md
 ```
 
-## Related Commands
+## 관련 명령어
 
-| Command | Purpose |
+| 명령어 | 목적 |
 |---------|---------|
-| `/gido:flow` | Detailed flow orchestration |
-| `/gido:project:plan` | Create implementation plan |
-| `/gido:debug` | Systematic debugging |
+| `/gido:flow` | 상세한 플로우 오케스트레이션 |
+| `/gido:project:plan` | 구현 계획 생성 |
+| `/gido:debug` | 체계적 디버깅 |
 
-## Tips
+## 팁
 
-- **Start with Plan**: Use `plan` action to create strategy
-- **Use Parallel**: Leverage multiple agents for speed
-- **Customize Agents**: Choose agents for specific needs
-- **Review Output**: Check consolidated results
-- **Dry Run First**: Use `--dry-run` to preview workflow
+- **계획부터 시작**: `plan` 동작으로 전략 생성
+- **병렬 활용**: 속도를 위해 여러 에이전트 활용
+- **에이전트 사용자 정의**: 특정 요구사항에 맞는 에이전트 선택
+- **출력 검토**: 통합된 결과 확인
+- **먼저 시운전**: `--dry-run`으로 워크플로우 미리보기
 
-## Troubleshooting
+## 문제 해결
 
-| Issue | Solution |
+| 이슈 | 해결책 |
 |-------|----------|
-| "Agent launch failed" | Check agent availability |
-| "Workflow timeout" | Reduce `--parallel` count |
-| "Conflict in results" | Manual resolution needed |
-| "Dry-run shows errors" | Fix before actual execution |
+| "에이전트 시작 실패" | 에이전트 가용성 확인 |
+| "워크플로우 시간 초과" | `--parallel` 수량 줄이기 |
+| "결과 충돌" | 수동 해결 필요 |
+| "시운전에서 오류 표시" | 실제 실행 전 수정 |
 
-## Exit Codes
+## 종료 코드
 
-| Code | Meaning | Action |
+| 코드 | 의미 | 조치 |
 |------|---------|--------|
-| 0 | Workflow complete | Review results |
-| 1 | Workflow failed | Check error output |
-| 2 | Invalid action | Use valid action |
-| 3 | Agent error | Check agent configuration |
+| 0 | 워크플로우 완료 | 결과 검토 |
+| 1 | 워크플로우 실패 | 오류 출력 확인 |
+| 2 | 잘못된 동작 | 유효한 동작 사용 |
+| 3 | 에이전트 오류 | 에이전트 구성 확인 |
 
-## Parallel Efficiency
+## 병렬 효율성
 
 ```
-Sequential:  120 minutes
-Parallel:    45 minutes (3 agents)
-Efficiency:  2.7x faster
+순차:  120분
+병렬:  45분 (3개 에이전트)
+효율성: 2.7배 더 빠름
 ```
 
-Speed gains depend on:
-- Task independence
-- Agent availability
-- Resource constraints
+속도 향상은 다음에 따라 달라집니다:
+- 작업 독립성
+- 에이전트 가용성
+- 리소스 제약

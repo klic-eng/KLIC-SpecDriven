@@ -8,13 +8,84 @@ use dialoguer::{Input, Select, theme::ColorfulTheme};
 use crate::utils::PdcaLevel;
 use super::helpers::{Requirement, list_available_templates, copy_template_dir};
 use super::scan::scan_project_for_classification;
-use super::templates::{generate_requirements_md_with_classification, generate_design_md, generate_tasks_md_with_tdd, generate_acceptance_md, generate_constitution_md, generate_steering_md};
+use super::templates::{generate_requirements_md_with_classification, generate_design_md, generate_tasks_md_with_tdd, generate_acceptance_md, generate_constitution_md, generate_steering_md, generate_metadata_json};
 
 /// 새 스펙 생성
 pub fn handle_new(name: &str, template: Option<String>, questions: bool, auto_classify: bool, scan_path: &str) -> Result<(), String> {
     println!("\n{}", "═══════════════════════════════════════════════".cyan());
     println!("{}", "       📜 새 스펙(기도) 생성".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
+
+    // 1단계: 스펙 기본 정보 확인 및 제안
+    println!("\n{}", "┌─────────────────────────────────────────────────────────────┐".cyan());
+    println!("{}", "│  1단계: 스펙 기본 정보 확인                                      │".cyan());
+    println!("{}", "└─────────────────────────────────────────────────────────────┘".cyan());
+
+    println!("\n  📋 스펙 정보");
+    println!("     이름: {}", name.cyan());
+
+    // 기능 설명 입력 (비대화형 환경 지원)
+    let _description = prompt_description(name)?;
+
+    // 자동 분석 결과 기반 제안
+    let (_task_size, pdca_level, _scan_result) = if auto_classify {
+        println!("\n  🔍 프로젝트 분석 중...");
+        let result = scan_project_for_classification(scan_path);
+
+        println!("\n  📊 분석 결과");
+        println!("     작업 크기: {} ({})", result.task_size.name().cyan(), result.task_size.description().dimmed());
+        println!("     PDCA 레벨: {} ({})", result.pdca_level.name().cyan(), result.pdca_level.guidance(result.total_lines).dimmed());
+        println!("     주요 언어: {} ({})", result.primary_tier.name().cyan(), result.primary_tier.description().dimmed());
+        println!("     파일: {} 개, 라인: {} 개", result.file_count.to_string().green(), result.total_lines.to_string().green());
+
+        let tdd = result.primary_tier.tdd_guideline();
+        println!("     TDD 커버리지: {}% ({})", tdd.coverage_target.to_string().cyan(), tdd.level.name().cyan());
+
+        // 분석 기반 제안
+        println!("\n  💡 AI 추천:");
+        if result.total_lines < 500 {
+            println!("     → 작업 크기가 작으므로 Quick Fix로 진행해도 됩니다.");
+        }
+        if matches!(result.pdca_level, crate::utils::PdcaLevel::None) {
+            println!("     → PDCA 없이 바로 구현해도 됩니다.");
+        }
+
+        (Some(result.task_size), Some(result.pdca_level), Some(result))
+    } else {
+        (None, None, None)
+    };
+
+    // 2단계: 생성 전 확인
+    println!("\n{}", "┌─────────────────────────────────────────────────────────────┐".cyan());
+    println!("{}", "│  2단계: 생성 전 확인                                            │".cyan());
+    println!("{}", "└─────────────────────────────────────────────────────────────┘".cyan());
+
+    println!("\n  📋 생성될 문서:");
+    println!("     ✅ metadata.json      - 스펙 메타데이터");
+    println!("     ✅ requirements.md    - EARS + RFC 2119 요구사항");
+    println!("     ✅ design.md         - 기술 설계");
+    println!("     ✅ tasks.md          - 구현 태스크");
+    println!("     ✅ acceptance.md     - 인수 조건");
+
+    if let Some(ref pl) = pdca_level {
+        if matches!(pl, crate::utils::PdcaLevel::Required) {
+            println!("\n  ⚠️  PDCA 레벨 '필수'입니다:");
+            println!("     → design.md 작성이 필수입니다.");
+        }
+    }
+
+    println!("\n  계속하시겠습니까?");
+    println!("     [Enter] 계속     [Ctrl+C] 취소");
+
+    // 비대화형 환경에서는 자동으로 진행
+    use std::io::IsTerminal;
+    if !std::io::stdin().is_terminal() {
+        println!("  (비대화형 환경: 자동 진행)");
+    } else {
+        // 사용자 확인 (간단히 Enter 키로 계속)
+        let mut input = String::new();
+        std::io::stdin().read_line(&mut input).map_err(|e| format!("입력 읽기 실패: {}", e))?;
+    }
 
     // 스펙 디렉토리 경로
     let base_dir = crate::gido_paths::specs_dir();
@@ -74,6 +145,7 @@ pub fn handle_new(name: &str, template: Option<String>, questions: bool, auto_cl
     let (description, requirements) = if questions {
         collect_interactive_questions(name)?
     } else {
+        // prompt_description와 prompt_basic_requirements는 비대화형 환경을 처리함
         let desc = prompt_description(name)?;
         let reqs = prompt_basic_requirements(name)?;
         (desc, reqs)
@@ -98,6 +170,11 @@ pub fn handle_new(name: &str, template: Option<String>, questions: bool, auto_cl
     fs::write(spec_dir.join("acceptance.md"), generate_acceptance_md(name, &date, &requirements))
         .map_err(|e| format!("acceptance.md 쓰기 실패: {}", e))?;
 
+    // metadata.json 자동 생성
+    let metadata_content = generate_metadata_json(name, &date, &description, task_size.as_ref(), pdca_level.as_ref());
+    fs::write(spec_dir.join("metadata.json"), metadata_content)
+        .map_err(|e| format!("metadata.json 쓰기 실패: {}", e))?;
+
     // K-SPEC-004: 헌법 준수 요구사항 포함
     fs::write(spec_dir.join("constitution.md"), generate_constitution_md(name, &date))
         .map_err(|e| format!("constitution.md 쓰기 실패: {}", e))?;
@@ -110,12 +187,14 @@ pub fn handle_new(name: &str, template: Option<String>, questions: bool, auto_cl
     println!("\n{}", "═══════════════════════════════════════════════".green());
     println!("{}", "    ✅ 스펙 생성 완료".green().bold());
     println!("{}", "═══════════════════════════════════════════════".green());
-    println!("\n  생성된 파일:");
-    println!("    {} {}/steering.md", "🧭".cyan(), spec_dir.display());
+    println!("\n  생성된 5개 핵심 문서:");
+    println!("    {} {}/metadata.json", "📋".cyan(), spec_dir.display());
     println!("    {} {}/requirements.md", "📄".cyan(), spec_dir.display());
     println!("    {} {}/design.md", "📐".cyan(), spec_dir.display());
     println!("    {} {}/tasks.md", "✅".cyan(), spec_dir.display());
     println!("    {} {}/acceptance.md", "🧪".cyan(), spec_dir.display());
+    println!("\n  추가 지원 문서:");
+    println!("    {} {}/steering.md", "🧭".cyan(), spec_dir.display());
     println!("    {} {}/constitution.md", "📜".cyan(), spec_dir.display());
 
     if let (Some(_ts), Some(pl)) = (&task_size, &pdca_level) {
@@ -141,6 +220,13 @@ pub fn handle_new(name: &str, template: Option<String>, questions: bool, auto_cl
 
 fn prompt_description(name: &str) -> Result<String, String> {
     println!("\n  {} {}", "기능:".yellow(), name.cyan());
+
+    use std::io::IsTerminal;
+    if !std::io::stdin().is_terminal() {
+        // 비대화형 환경: 기본값 반환
+        return Ok(format!("{} 기능 구현", name));
+    }
+
     Input::with_theme(&ColorfulTheme::default())
         .with_prompt("  기능 설명 (한 줄)")
         .interact_text()
@@ -148,6 +234,19 @@ fn prompt_description(name: &str) -> Result<String, String> {
 }
 
 fn prompt_basic_requirements(name: &str) -> Result<Vec<Requirement>, String> {
+    use std::io::IsTerminal;
+    if !std::io::stdin().is_terminal() {
+        // 비대화형 환경: 기본 요구사항 반환
+        return Ok(vec![
+            Requirement {
+                id: format!("{}-001", name.to_uppercase().chars().take(4).collect::<String>()),
+                priority: "MUST".to_string(),
+                title: format!("{} 기능 구현", name),
+                description: format!("{}의 핵심 기능을 구현한다", name),
+            }
+        ]);
+    }
+
     println!("\n  {} (빈 줄 입력 시 종료)", "요구사항 입력:".yellow());
 
     let mut requirements = Vec::new();

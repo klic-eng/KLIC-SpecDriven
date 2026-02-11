@@ -91,10 +91,10 @@ fn list_hooks(_verbose: bool) -> Result<(), String> {
     }
 
     let content = fs::read_to_string(&hooks_json)
-        .map_err(|e| format!("Failed to read hooks.json: {}", e))?;
+        .map_err(|e| format!("hooks.json 읽기 실패: {}", e))?;
 
     let hooks: Vec<Hook> = serde_json::from_str(&content)
-        .map_err(|e| format!("Failed to parse hooks.json: {}", e))?;
+        .map_err(|e| format!("hooks.json 파싱 실패: {}", e))?;
 
     if hooks.is_empty() {
         println!("{} 등록된 훅이 없습니다", "Info:".yellow().bold());
@@ -126,10 +126,10 @@ fn register_hook(
         // JSON 파일에서 로드
         let path = PathBuf::from(&file_path);
         let content = fs::read_to_string(&path)
-            .map_err(|e| format!("Failed to read file {}: {}", file_path, e))?;
+            .map_err(|e| format!("파일 {} 읽기 실패: {}", file_path, e))?;
 
         serde_json::from_str(&content)
-            .map_err(|e| format!("Failed to parse hook JSON: {}", e))?
+            .map_err(|e| format!("훅 JSON 파싱 실패: {}", e))?
     } else {
         // 대화형 등록
         let id = id.ok_or("--id 또는 --file이 필요합니다")?;
@@ -150,7 +150,7 @@ fn register_hook(
     // 기존 훅 로드
     let mut hooks: Vec<Hook> = if hooks_json.exists() {
         let content = fs::read_to_string(&hooks_json)
-            .map_err(|e| format!("Failed to read hooks.json: {}", e))?;
+            .map_err(|e| format!("hooks.json 읽기 실패: {}", e))?;
         serde_json::from_str(&content)
             .unwrap_or_default()
     } else {
@@ -159,7 +159,7 @@ fn register_hook(
 
     // 중복 체크
     if hooks.iter().any(|h| h.id == hook.id) {
-        return Err(format!("Hook {} already exists. Use 'gido hooks remove {}' first.", hook.id, hook.id));
+        return Err(format!("훅 {}이(가) 이미 존재합니다. 먼저 'gido hooks remove {}'를 실행하세요.", hook.id, hook.id));
     }
 
     hooks.push(hook.clone());
@@ -167,7 +167,7 @@ fn register_hook(
     // 저장
     save_hooks(&hooks)?;
 
-    println!("{} 훅을 등록했습니다", "Registered".green().bold());
+    println!("{} 훅을 등록했습니다", "등록 완료".green().bold());
     println!("  {} {}", "ID:".cyan(), hook.id);
     println!("  {} {}", "Name:".cyan(), hook.name);
     println!("  {} {:?}", "Event:".cyan(), hook.matcher);
@@ -185,7 +185,7 @@ async fn run_hook(id: &str, event: &str) -> Result<(), String> {
     }
 
     let hooks: Vec<Hook> = serde_json::from_str(&fs::read_to_string(&hooks_json).unwrap())
-        .map_err(|e| format!("Failed to parse hooks.json: {}", e))?;
+        .map_err(|e| format!("hooks.json 파싱 실패: {}", e))?;
 
     let hook = hooks.iter()
         .find(|h| h.id == id)
@@ -194,7 +194,7 @@ async fn run_hook(id: &str, event: &str) -> Result<(), String> {
     // 테스트 이벤트 생성
     let hook_event = create_test_event(event)?;
 
-    println!("{} 훅 실행 중...", "Running".cyan().bold());
+    println!("{} 훅 실행 중...", "실행 중".cyan().bold());
     println!("  {} {}", "Hook:".yellow(), id);
     println!("  {} {}", "Event:".yellow(), event);
 
@@ -204,25 +204,25 @@ async fn run_hook(id: &str, event: &str) -> Result<(), String> {
 
     match result {
         Ok(res) if res.success => {
-            println!("{} 훅 실행 성공", "Success".green().bold());
+            println!("{} 훅 실행 성공", "성공".green().bold());
             if !res.output.is_empty() {
-                println!("  {} {}", "Output:".cyan(), res.output);
+                println!("  {} {}", "출력:".cyan(), res.output);
             }
         }
         Ok(res) => {
-            println!("{} 훅 실행 실패", "Failed".red().bold());
+            println!("{} 훅 실행 실패", "실패".red().bold());
             if let Some(error) = &res.error {
-                println!("  {} {}", "Error:".red(), error);
+                println!("  {} {}", "오류:".red(), error);
             }
         }
         Err(e) => {
             // Matcher 미스매치는 훅이 실행되지 않은 것이므로 정상적인 경우일 수 있음
             if e.contains("does not match") {
-                println!("{} 훅 매처가 이벤트와 일치하지 않습니다", "Skipped".yellow().bold());
-                println!("  {} {}", "Info:".yellow(), "훅은 정상적으로 등록되어 있지만, 이 이벤트에 대해 실행되지 않습니다.");
+                println!("{} 훅 매처가 이벤트와 일치하지 않습니다", "건너뜀".yellow().bold());
+                println!("  {} {}", "정보:".yellow(), "훅은 정상적으로 등록되어 있지만, 이 이벤트에 대해 실행되지 않습니다.");
             } else {
-                println!("{} 훅 실행 실패", "Failed".red().bold());
-                println!("  {} {}", "Error:".red(), e);
+                println!("{} 훅 실행 실패", "실패".red().bold());
+                println!("  {} {}", "오류:".red(), e);
             }
         }
     }
@@ -251,7 +251,7 @@ fn create_test_event(event_type: &str) -> Result<HookEvent, String> {
         "Stop" => Ok(HookEvent::Stop {
             timestamp: now,
         }),
-        _ => Err(format!("Unknown event type: {}", event_type)),
+        _ => Err(format!("알 수 없는 이벤트 타입: {}", event_type)),
     }
 }
 
@@ -264,18 +264,18 @@ fn remove_hook(id: &str) -> Result<(), String> {
     }
 
     let mut hooks: Vec<Hook> = serde_json::from_str(&fs::read_to_string(&hooks_json).unwrap())
-        .map_err(|e| format!("Failed to parse hooks.json: {}", e))?;
+        .map_err(|e| format!("hooks.json 파싱 실패: {}", e))?;
 
     let original_len = hooks.len();
     hooks.retain(|h| h.id != id);
 
     if hooks.len() == original_len {
-        return Err(format!("Hook {} not found", id));
+        return Err(format!("훅 {}을(를) 찾을 수 없습니다", id));
     }
 
     save_hooks(&hooks)?;
 
-    println!("{} 훅을 삭제했습니다", "Removed".green().bold());
+    println!("{} 훅을 삭제했습니다", "삭제 완료".green().bold());
     println!("  {} {}", "ID:".cyan(), id);
 
     Ok(())
@@ -288,14 +288,14 @@ fn save_hooks(hooks: &[Hook]) -> Result<(), String> {
     // 디렉토리 생성
     if let Some(parent) = hooks_json.parent() {
         fs::create_dir_all(parent)
-            .map_err(|e| format!("Failed to create hooks directory: {}", e))?;
+            .map_err(|e| format!("훅 디렉토리 생성 실패: {}", e))?;
     }
 
     let content = serde_json::to_string_pretty(hooks)
-        .map_err(|e| format!("Failed to serialize hooks: {}", e))?;
+        .map_err(|e| format!("훅 직렬화 실패: {}", e))?;
 
     fs::write(&hooks_json, content)
-        .map_err(|e| format!("Failed to write hooks.json: {}", e))?;
+        .map_err(|e| format!("hooks.json 쓰기 실패: {}", e))?;
 
     Ok(())
 }

@@ -1,0 +1,67 @@
+{
+  "spec_id": "nlp-trend-curation",
+  "name": "NLP 기반 실시간 트렌드 큐레이션 & 얼리 시그널 플랫폼",
+  "tagline": "광고성 리뷰는 걷어내고, '진짜 트렌드'만 남깁니다.",
+  "version": "1.0.0",
+  "status": "draft",
+  "tier": "mvp",
+  "created_at": "2026-02-10T00:00:00Z",
+  "updated_at": "2026-02-10T00:00:00Z",
+  "categories": {
+    "G-COR": 6,
+    "G-SFR": 17,
+    "G-SNR": 10,
+    "G-UIR": 2,
+    "G-BIR": 3,
+    "G-DAR": 3
+  },
+  "total_requirements": 41,
+  "tier_breakdown": {
+    "mvp": 33,
+    "core": 6,
+    "product": 2,
+    "rfp": 0
+  },
+  "files": {
+    "requirements": "requirements.md",
+    "design": "design.md",
+    "tasks": "tasks.md",
+    "acceptance": null,
+    "constitution": null
+  },
+  "tech_stack": {
+    "frontend": ["React 19", "TypeScript", "Tailwind 4", "Vite"],
+    "backend": ["Python 3.11", "FastAPI", "Pydantic"],
+    "database": ["PostgreSQL 16", "Redis 7.2"],
+    "nlp": ["KoBERT", "HuggingFace Transformers", "PyTorch"],
+    "crawler": ["BeautifulSoup4", "aiohttp", "APScheduler"],
+    "hosting": ["AWS EC2", "CloudFront", "Lambda"]
+  },
+  "milestones": [
+    {
+      "name": "MVP",
+      "target_date": "2026-02-20",
+      "tasks": 18,
+      "description": "해커톤 목표 - 기능 완성"
+    },
+    {
+      "name": "Core",
+      "target_date": "2026-03-01",
+      "tasks": 6,
+      "description": "1차 릴리스 - 안정화"
+    },
+    {
+      "name": "Product",
+      "target_date": "2026-03-15",
+      "tasks": 2,
+      "description": "확장 기능"
+    }
+  ],
+  "tags": ["nlp", "trend", "curation", "affiliate", "korean", "hackathon"],
+  "compliance": {
+    "gido_constitution": true,
+    "korean_ai_law": true,
+    "tdd_required": true,
+    "test_coverage_target": 80
+  }
+}

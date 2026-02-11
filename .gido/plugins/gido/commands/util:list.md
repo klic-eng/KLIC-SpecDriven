@@ -1,104 +1,104 @@
 ---
-name: gido:util:list
-description: Use when listing specs, tools, domains, or other project resources
+name: 기도:유틸:목록
+description: 스펙, 도구, 도메인 또는 기타 프로젝트 리소스를 나열할 때 사용
 cli_command: gido util list <target> [options]
 category: util
 arguments:
   - name: target
-    description: List target (specs, tools, domains, tiers, categories)
+    description: 나열 대상 (specs, tools, domains, tiers, categories)
     required: true
     type: string
   - name: --status
-    description: Filter by status (draft, review, approved, implemented)
+    description: 상태로 필터링 (draft, review, approved, implemented)
     required: false
     type: string
   - name: --tier
-    description: Filter by tier (mvp, core, product, rfp)
+    description: 티어로 필터링 (mvp, core, product, rfp)
     required: false
     type: string
   - name: --format
-    description: Output format (text, json, markdown)
+    description: 출력 형식 (text, json, markdown)
     required: false
     type: string
   - name: --sort
-    description: Sort order (name, date, status, tier)
+    description: 정렬 순서 (name, date, status, tier)
     required: false
     type: string
 examples:
   - command: gido util list specs
-    description: List all specs
+    description: 모든 스펙 나열
   - command: gido util list specs --status implemented
-    description: List implemented specs only
+    description: 구현된 스펙만 나열
   - command: gido util list tools
-    description: List available tools
+    description: 사용 가능한 도구 나열
 related:
   - gido:util:search
   - gido:spec
   - gido:project:status
 workflows:
-  - name: "List Workflow"
+  - name: "목록 워크플로우"
     steps:
       - gido:util:list
-      - Select item
-      - View details or edit
+      - 항목 선택
+      - 상세 보기 또는 편집
 ---
 
-# /gido:util:list - Resource Listing
+# /gido:util:list - 리소스 나열
 
-## Overview
+## 개요
 
-List specs, tools, domains, and other project resources with filtering and sorting options.
+필터링 및 정렬 옵션과 함께 스펙, 도구, 도메인 및 기타 프로젝트 리소스를 나열합니다.
 
-**Core principle**: Know what you have. Visibility enables planning.
+**핵심 원칙**: 자신이 가진 것을 알아야 합니다. 가시성은 계획을 가능하게 합니다.
 
-## When to Use
+## 사용 시점
 
-**Use when:**
-- Browsing all specs
-- Finding specs by status
-- Checking available tools
-- Listing domains or categories
-- Project inventory
+**다음 경우에 사용:**
+- 모든 스펙 검색 시
+- 상태별 스펙 찾기 시
+- 사용 가능한 도구 확인 시
+- 도메인 또는 카테고리 나열 시
+- 프로젝트 인벤토리 시
 
-**Don't use when:**
-- Finding specific requirement (use `/gido:util:search` instead)
-- Viewing spec details (use `/gido:spec` instead)
-- Quick status check (use `/gido:project:status` instead)
+**다음 경우에는 사용하지 않음:**
+- 특정 요구사항 찾기 (대신 `/gido:util:search` 사용)
+- 스펙 상세 보기 (대신 `/gido:spec` 사용)
+- 빠른 상태 확인 (대신 `/gido:project:status` 사용)
 
-## CLI Command
+## CLI 명령어
 
 ```bash
 gido util list <target> [options]
 ```
 
-## Arguments
+## 인자
 
-| Argument | Type | Required | Description |
+| 인자 | 타입 | 필수 | 설명 |
 |----------|------|----------|-------------|
-| `target` | string | Yes | What to list: specs, tools, domains, tiers, categories |
+| `target` | string | 예 | 나열할 대상: specs, tools, domains, tiers, categories |
 
-## Options
+## 옵션
 
-| Option | Type | Description | Default |
+| 옵션 | 타입 | 설명 | 기본값 |
 |--------|------|-------------|---------|
-| `--status` | string | Filter by status | All |
-| `--tier` | string | Filter by tier | All |
-| `--format` | string | Output: text, json, markdown | text |
-| `--sort` | string | Sort by: name, date, status, tier | name |
-| `--reverse` | flag | Reverse sort order | false |
-| `--verbose` | flag | Detailed information | false |
+| `--status` | string | 상태로 필터링 | 모두 |
+| `--tier` | string | 티어로 필터링 | 모두 |
+| `--format` | string | 출력: text, json, markdown | text |
+| `--sort` | string | 정렬 기준: name, date, status, tier | name |
+| `--reverse` | flag | 역순 정렬 | false |
+| `--verbose` | flag | 상세 정보 | false |
 
-## List Targets
+## 나열 대상
 
-### 1. Specs (`specs`)
+### 1. 스펙 (`specs`)
 
-List all specifications:
+모든 사양서 나열:
 
 ```bash
 gido util list specs
 ```
 
-**Output:**
+**출력:**
 ```markdown
 ## Specs (12 total)
 
@@ -119,15 +119,15 @@ gido util list specs
 - **Pending**: 9 (75%)
 ```
 
-### 2. Tools (`tools`)
+### 2. 도구 (`tools`)
 
-List available GIDO tools:
+사용 가능한 GIDO 도구 나열:
 
 ```bash
 gido util list tools
 ```
 
-**Output:**
+**출력:**
 ```markdown
 ## Available Tools
 
@@ -142,15 +142,15 @@ gido util list tools
 | prettier | Format | Code formatting | ✅ Available |
 ```
 
-### 3. Domains (`domains`)
+### 3. 도메인 (`domains`)
 
-List all project domains:
+모든 프로젝트 도메인 나열:
 
 ```bash
 gido util list domains
 ```
 
-**Output:**
+**출력:**
 ```markdown
 ## Domains
 
@@ -163,15 +163,15 @@ gido util list domains
 | notification | 1 | 6 | 📋 Planned |
 ```
 
-### 4. Tiers (`tiers`)
+### 4. 티어 (`tiers`)
 
-List requirements by tier:
+티어별 요구사항 나열:
 
 ```bash
 gido util list tiers
 ```
 
-**Output:**
+**출력:**
 ```markdown
 ## Requirements by Tier
 
@@ -185,15 +185,15 @@ gido util list tiers
 ### Total: 103 requirements
 ```
 
-### 5. Categories (`categories`)
+### 5. 카테고리 (`categories`)
 
-List by requirement categories:
+요구사항 카테고리별 나열:
 
 ```bash
 gido util list categories
 ```
 
-**Output:**
+**출력:**
 ```markdown
 ## Requirements by Category
 
@@ -206,59 +206,59 @@ gido util list categories
 | G-TER | Test Requirements | 8 | 4 |
 ```
 
-## Filtering
+## 필터링
 
-### Status Filter
+### 상태 필터
 
 ```bash
 gido util list specs --status implemented
 ```
 
-| Status | Icon | Description |
+| 상태 | 아이콘 | 설명 |
 |--------|------|-------------|
-| `draft` | 📝 | Being written |
-| `review` | 👀 | Under review |
-| `approved` | ✅ | Approved for implementation |
-| `implemented` | ✅ | Fully implemented |
+| `draft` | 📝 | 작성 중 |
+| `review` | 👀 | 검토 중 |
+| `approved` | ✅ | 구현 승인됨 |
+| `implemented` | ✅ | 완전히 구현됨 |
 
-### Tier Filter
+### 티어 필터
 
 ```bash
 gido util list specs --tier mvp
 ```
 
-Lists only MVP specs.
+MVP 스펙만 나열합니다.
 
-### Combined Filters
+### 복합 필터
 
 ```bash
 gido util list specs --tier core --status review
 ```
 
-Lists core specs currently in review.
+현재 검토 중인 코어 스펙을 나열합니다.
 
-## Sorting
+## 정렬
 
 ```bash
-# Sort by status
+# 상태별 정렬
 gido util list specs --sort status
 
-# Sort by tier
+# 티어별 정렬
 gido util list specs --sort tier
 
-# Reverse order
+# 역순
 gido util list specs --sort date --reverse
 ```
 
-## Output Formats
+## 출력 형식
 
-### JSON Format
+### JSON 형식
 
 ```bash
 gido util list specs --format json
 ```
 
-**Output:**
+**출력:**
 ```json
 {
   "target": "specs",
@@ -276,58 +276,58 @@ gido util list specs --format json
 }
 ```
 
-### Markdown Format
+### Markdown 형식
 
 ```bash
 gido util list specs --format markdown --output SPECS.md
 ```
 
-Generates documentation table.
+문서 테이블 생성.
 
-## Usage Examples
+## 사용 예시
 
-### Quick Overview
+### 빠른 개요
 
 ```bash
 gido util list specs
 ```
 
-See all specs at a glance.
+모든 스펙을 한눈에 확인.
 
-### Find Next Tasks
+### 다음 작업 찾기
 
 ```bash
 gido util list specs --status draft --tier mvp
 ```
 
-Shows MVP specs that need to be started.
+시작해야 할 MVP 스펙 표시.
 
-### Progress Report
+### 진행률 보고서
 
 ```bash
 gido util list tiers --sort tier
 ```
 
-Shows completion status by tier.
+티어별 완료 상태 표시.
 
-### Inventory
+### 인벤토리
 
 ```bash
 gido util list tools --verbose
 ```
 
-Shows all available tools with details.
+상세 정보와 함께 모든 사용 가능한 도구 표시.
 
-## Related Commands
+## 관련 명령어
 
-| Command | Purpose |
+| 명령어 | 목적 |
 |---------|---------|
-| `/gido:util:search` | Search specific items |
-| `/gido:spec` | View/edit spec |
-| `/gido:project:status` | Project status summary |
-| `/gido:progress` | Progress dashboard |
+| `/gido:util:search` | 특정 항목 검색 |
+| `/gido:spec` | 스펙 보기/편집 |
+| `/gido:project:status` | 프로젝트 상태 요약 |
+| `/gido:progress` | 진행률 대시보드 |
 
-## Workflow Context
+## 워크플로우 컨텍스트
 
 ```mermaid
 graph LR
@@ -340,54 +340,54 @@ graph LR
     E --> G["/gido:code:create"]
 ```
 
-## Tips
+## 팁
 
-- **Status First**: Use `--status` to focus on relevant items
-- **Sort Smart**: Sort by status to see what needs attention
-- **Save Lists**: Use `--format markdown --output` for documentation
-- **Combine Filters**: `--tier mvp --status draft` for precision
-- **Verbose Mode**: Use `--verbose` for more details
+- **상태 우선**: 관련 항목에 집중하기 위해 `--status` 사용
+- **스마트 정렬**: 주의가 필요한 항목을 보기 위해 상태별 정렬
+- **목록 저장**: 문서화를 위해 `--format markdown --output` 사용
+- **필터 결합**: 정밀도를 위해 `--tier mvp --status draft`
+- **상세 모드**: 더 많은 정보를 위해 `--verbose` 사용
 
-## Troubleshooting
+## 문제 해결
 
-| Issue | Solution |
+| 문제 | 해결책 |
 |-------|----------|
-| "Unknown target" | Use: specs, tools, domains, tiers, categories |
-| "Invalid status" | Use: draft, review, approved, implemented |
-| "Invalid tier" | Use: mvp, core, product, rfp |
-| "Empty list" | No items match filters, try broader criteria |
+| "Unknown target" | 사용: specs, tools, domains, tiers, categories |
+| "Invalid status" | 사용: draft, review, approved, implemented |
+| "Invalid tier" | 사용: mvp, core, product, rfp |
+| "Empty list" | 필터와 일치하는 항목 없음, 더 넓은 기준 시도 |
 
-## Exit Codes
+## 종료 코드
 
-| Code | Meaning | Action |
+| 코드 | 의미 | 조치 |
 |------|---------|--------|
-| 0 | List generated | Review results |
-| 1 | Invalid target | Check target name |
-| 2 | Filter error | Check status/tier values |
-| 3 | Read error | Check file permissions |
+| 0 | 목록 생성됨 | 결과 검토 |
+| 1 | 잘못된 대상 | 대상 이름 확인 |
+| 2 | 필터 오류 | status/tier 값 확인 |
+| 3 | 읽기 오류 | 파일 권한 확인 |
 
-## List Templates
+## 목록 템플릿
 
-### Spec Inventory Template
+### 스펙 인벤토리 템플릿
 
 ```bash
 gido util list specs --format markdown --output SPEC_INVENTORY.md
 ```
 
-Creates spec inventory document.
+스펙 인벤토리 문서 생성.
 
-### Progress Report Template
+### 진행률 보고서 템플릿
 
 ```bash
 gido util list tiers --sort tier --format json > progress.json
 ```
 
-JSON data for reporting dashboards.
+보고 대시보드용 JSON 데이터.
 
-### Work Queue Template
+### 작업 대기열 템플릿
 
 ```bash
 gido util list specs --status draft --tier mvp --sort name
 ```
 
-Shows work to be started.
+시작할 작업 표시.

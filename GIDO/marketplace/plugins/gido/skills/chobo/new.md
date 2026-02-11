@@ -180,6 +180,53 @@ gido chobo new user-api --template api
 - Error handling
 - Authentication
 
+## Template Variables (템플릿 변수)
+
+Chobo templates use Korean variable names for consistency:
+
+| 변수 (Variable) | 설명 (Description) | 예시 (Example) | 사용되는 파일 |
+|-----------------|-------------------|----------------|---------------|
+| `{{스펙명}}` | 스펙 식별자 (kebab-case) | `user-login` | requirements, design, tasks, acceptance |
+| `{{날짜}}` | 생성/수정 날짜 (YYYY-MM-DD) | `2026-02-11` | requirements, design, tasks, acceptance, constitution |
+| `{{기능명}}` | 기능 표시 이름 | `User Login` | requirements, design, tasks |
+| `{{프로젝트명}}` | 프로젝트 식별자 | `my-project` | constitution |
+| `{{완료일}}` | 완료 날짜 (report.md용) | `2026-03-01` | report |
+| `{{작성자}}` | 작성자 이름 (report.md용) | `홍길동` | report |
+
+### Variable Naming Convention
+
+```yaml
+# Template YAML frontmatter
+---
+template: chobo/requirements
+version: 1.0.0
+phase: plan
+variables:
+  - 스펙명      # Korean variable names
+  - 날짜       # for consistency
+  - 기능명
+---
+
+# Template body
+# {{기능명}} 기획서 (Plan)
+
+> 스펙: {{스펙명}}
+> 작성일: {{날짜}}
+```
+
+### GIDO vs Chobo Variables
+
+Both systems use the same Korean variable naming convention:
+
+| 변수 | GIDO 템플릿 | Chobo 템플릿 |
+|------|-------------|--------------|
+| `{{스펙명}}` | ✅ requirements, design, tasks, steering, acceptance | ✅ requirements, design, tasks, acceptance |
+| `{{날짜}}` | ✅ All templates | ✅ All templates |
+| `{{기능명}}` | ✅ requirements, design, tasks, steering | ✅ requirements, design, tasks |
+| `{{프로젝트명}}` | ✅ constitution | ✅ constitution |
+| `{{완료일}}` | ❌ 사용 안 함 | ✅ report |
+| `{{작성자}}` | ❌ 사용 안 함 | ✅ report |
+
 ## Usage Examples
 
 ### Create Basic Spec

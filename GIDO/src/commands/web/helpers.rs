@@ -95,6 +95,34 @@ pub fn collect_specs_recursive(base_dir: &Path, current_dir: &Path, specs: &mut 
 // 메타데이터 파싱
 // ═══════════════════════════════════════════════════════════════════════════
 
+/// YAML frontmatter 추출 (--- ... --- 사이의 텍스트)
+/// 파일 시작 또는 첫 번째 heading 이후에 오는 첫 번째 --- 블록만 추출
+fn extract_frontmatter(content: &str) -> Option<String> {
+    let lines: Vec<&str> = content.lines().collect();
+    let mut start_idx = None;
+
+    // 파일 시작부터 최대 10줄 내에서 --- 찾기
+    // (heading 이후에 오는 --- 도 허용)
+    for (i, line) in lines.iter().enumerate().take(10) {
+        if line.trim() == "---" {
+            start_idx = Some(i);
+            break;
+        }
+    }
+
+    let start = start_idx?;
+
+    // 첫 번째 --- 이후에 닫는 --- 찾기
+    for (i, line) in lines.iter().enumerate().skip(start + 1) {
+        if line.trim() == "---" {
+            // start+1 ~ i-1 사이가 frontmatter
+            return Some(lines[start + 1..i].join("\n"));
+        }
+    }
+
+    None
+}
+
 pub fn parse_spec_metadata(content: &str) -> (String, String, String, String, Vec<String>) {
     let mut title = "Untitled".to_string();
     let mut tier = "core".to_string();
@@ -110,9 +138,10 @@ pub fn parse_spec_metadata(content: &str) -> (String, String, String, String, Ve
         }
     }
 
-    // YAML frontmatter 파싱
-    if content.starts_with("---") || content.contains("\n---\n") {
-        for line in content.lines() {
+    // YAML frontmatter 파싱 - frontmatter 구분자 --- 사이만 파싱
+    let frontmatter = extract_frontmatter(content);
+    if let Some(fm) = frontmatter {
+        for line in fm.lines() {
             let line = line.trim();
             if line.starts_with("tier:") {
                 tier = line.split(':').nth(1).unwrap_or("core").trim().trim_matches('"').to_string();

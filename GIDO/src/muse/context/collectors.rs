@@ -1,0 +1,698 @@
+//! 6-Layer Context Collectors
+//!
+//! Each collector gathers context from a specific layer of the Dash-inspired model
+
+use super::layers::{ContextItem, ContextLayer};
+use crate::gido_paths;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::fs;
+
+/// Generate unique context ID
+fn generate_id(layer: &str, index: usize) -> String {
+    format!("ctx-{}-{:04x}", layer, index)
+}
+
+/// Collect file structure context (Layer 1)
+///
+/// Analyzes directory structure, module relationships, and file counts
+pub async fn collect_file_structure(base_dir: &Path) -> Vec<ContextItem> {
+    let mut items = Vec::new();
+    let src_dir = base_dir.join("src");
+
+    if !src_dir.exists() {
+        return items;
+    }
+
+    let mut content = String::from("# File Structure Analysis\n\n");
+
+    // Collect directory structure
+    content.push_str("## Directory Structure\n\n```\n");
+    if let Ok(tree) = build_directory_tree(&src_dir, 0) {
+        content.push_str(&tree);
+    }
+    content.push_str("```\n\n");
+
+    // Count files by type
+    content.push_str("## File Counts\n\n");
+    let file_counts = count_files_by_extension(&src_dir);
+    for (ext, count) in file_counts.iter() {
+        content.push_str(&format!("- **{}**: {} files\n", ext, count));
+    }
+    content.push('\n');
+
+    // Module relationships
+    content.push_str("## Module Relationships\n\n");
+    if let Ok(modules) = analyze_module_relationships(&src_dir) {
+        content.push_str(&modules);
+    }
+
+    items.push(ContextItem::new(
+        generate_id("file-structure", 1),
+        ContextLayer::FileStructure,
+        content,
+        base_dir.to_path_buf(),
+    ));
+
+    items
+}
+
+/// Build ASCII tree representation of directory
+fn build_directory_tree(dir: &Path, depth: usize) -> Result<String, std::io::Error> {
+    let mut result = String::new();
+    let indent = "  ".repeat(depth);
+
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
+        let name = entry.file_name();
+        let name_str = name.to_string_lossy();
+
+        if entry.file_type()?.is_dir() {
+            // Skip target, build directories
+            if name_str == "target" || name_str == "build" || name_str == "node_modules" {
+                continue;
+            }
+            result.push_str(&format!("{}{}/\n", indent, name_str));
+            result.push_str(&build_directory_tree(&entry.path(), depth + 1)?);
+        } else if entry.file_type()?.is_file() {
+            // Only show source files
+            if let Some(ext) = entry.path().extension() {
+                let ext_str = ext.to_string_lossy();
+                if ["rs", "toml", "md", "json", "yaml", "yml"].contains(&ext_str.as_ref()) {
+                    result.push_str(&format!("{}{}\n", indent, name_str));
+                }
+            }
+        }
+    }
+
+    Ok(result)
+}
+
+/// Count files by extension
+fn count_files_by_extension(dir: &Path) -> HashMap<String, usize> {
+    let mut counts = HashMap::new();
+
+    if let Ok(entries) = fs::read_dir(dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+
+            if path.is_dir() {
+                // Recurse into subdirectories
+                for (ext, count) in count_files_by_extension(&path) {
+                    *counts.entry(ext).or_insert(0) += count;
+                }
+            } else if let Some(ext) = path.extension() {
+                let ext_str = ext.to_string_lossy().to_string();
+                *counts.entry(ext_str).or_insert(0) += 1;
+            }
+        }
+    }
+
+    counts
+}
+
+/// Analyze Rust module relationships
+fn analyze_module_relationships(src_dir: &Path) -> Result<String, std::io::Error> {
+    let mut result = String::from("### Module Declarations\n\n");
+    let mut modules: Vec<String> = Vec::new();
+
+    // Find all mod.rs files and extract module declarations
+    if let Ok(entries) = fs::read_dir(src_dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+
+            if path.is_file() && path.extension().map_or(false, |e| e == "rs") {
+                if let Ok(content) = fs::read_to_string(&path) {
+                    // Extract module declarations
+                    for line in content.lines() {
+                        let line = line.trim();
+                        if line.starts_with("pub mod ") || line.starts_with("mod ") {
+                            let mod_name = line
+                                .trim_start_matches("pub mod ")
+                                .trim_start_matches("mod ")
+                                .trim_end_matches(';')
+                                .trim();
+                            if !mod_name.is_empty() && !mod_name.contains('{') {
+                                modules.push(format!("  - `{}` ({})", mod_name, path.display()));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if modules.is_empty() {
+        result.push_str("No module declarations found.\n");
+    } else {
+        modules.sort();
+        for module in modules {
+            result.push_str(&module);
+            result.push('\n');
+        }
+    }
+
+    Ok(result)
+}
+
+/// Collect code patterns context (Layer 2)
+///
+/// Extracts common patterns: Result<T,E>, async/await, traits, error handling
+pub async fn collect_code_patterns(base_dir: &Path) -> Vec<ContextItem> {
+    let mut items = Vec::new();
+    let src_dir = base_dir.join("src");
+
+    if !src_dir.exists() {
+        return items;
+    }
+
+    let mut patterns: HashMap<String, HashMap<String, Vec<String>>> = HashMap::new();
+    patterns.insert("Result<T,E>".to_string(), HashMap::new());
+    patterns.insert("async/await".to_string(), HashMap::new());
+    patterns.insert("Trait".to_string(), HashMap::new());
+    patterns.insert("Option<T>".to_string(), HashMap::new());
+    patterns.insert("Error Handling".to_string(), HashMap::new());
+
+    // Analyze Rust source files
+    if let Ok(entries) = fs::read_dir(src_dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+
+            if path.extension().map_or(false, |e| e == "rs") {
+                analyze_rust_file(&path, &mut patterns).await;
+            }
+        }
+    }
+
+    let mut content = String::from("# Code Patterns Analysis\n\n");
+
+    for (pattern_name, occurrences) in patterns.iter() {
+        if !occurrences.is_empty() {
+            content.push_str(&format!("## {} Pattern ({} occurrences)\n\n", pattern_name, occurrences.len()));
+
+            for (file, examples) in occurrences.iter().take(5) {
+                content.push_str(&format!("### {}\n\n", file));
+                for example in examples.iter().take(3) {
+                    content.push_str(&format!("```rust\n{}\n```\n", example));
+                }
+                content.push('\n');
+            }
+        }
+    }
+
+    items.push(ContextItem::new(
+        generate_id("code-patterns", 1),
+        ContextLayer::CodePatterns,
+        content,
+        base_dir.to_path_buf(),
+    ));
+
+    items
+}
+
+/// Analyze a single Rust file for patterns
+async fn analyze_rust_file(path: &Path, patterns: &mut HashMap<String, HashMap<String, Vec<String>>>) {
+    if let Ok(content) = fs::read_to_string(path) {
+        let file_name = path.file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("unknown")
+            .to_string();
+
+        let lines: Vec<&str> = content.lines().collect();
+
+        for (i, line) in lines.iter().enumerate() {
+            let trimmed = line.trim();
+
+            // Result<T,E> pattern
+            if trimmed.contains("Result<") && (trimmed.contains("->") || trimmed.contains(":")) {
+                let context = get_context(&lines, i, 2);
+                patterns.get_mut("Result<T,E>")
+                    .unwrap()
+                    .entry(file_name.clone())
+                    .or_insert_with(Vec::new)
+                    .push(context);
+            }
+
+            // async/await pattern
+            if trimmed.starts_with("async fn ") || trimmed.contains(".await") {
+                let context = get_context(&lines, i, 2);
+                patterns.get_mut("async/await")
+                    .unwrap()
+                    .entry(file_name.clone())
+                    .or_insert_with(Vec::new)
+                    .push(context);
+            }
+
+            // Trait pattern
+            if trimmed.starts_with("trait ") || trimmed.starts_with("impl ") {
+                let context = get_context(&lines, i, 2);
+                patterns.get_mut("Trait")
+                    .unwrap()
+                    .entry(file_name.clone())
+                    .or_insert_with(Vec::new)
+                    .push(context);
+            }
+
+            // Option<T> pattern
+            if trimmed.contains("Option<") && (trimmed.contains("->") || trimmed.contains(":")) {
+                let context = get_context(&lines, i, 2);
+                patterns.get_mut("Option<T>")
+                    .unwrap()
+                    .entry(file_name.clone())
+                    .or_insert_with(Vec::new)
+                    .push(context);
+            }
+
+            // Error handling pattern
+            if trimmed.contains("?") || trimmed.contains(".map_err(") || trimmed.contains("unwrap_or") {
+                let context = get_context(&lines, i, 1);
+                patterns.get_mut("Error Handling")
+                    .unwrap()
+                    .entry(file_name.clone())
+                    .or_insert_with(Vec::new)
+                    .push(context);
+            }
+        }
+    }
+}
+
+/// Get context lines around a specific line
+fn get_context(lines: &[&str], index: usize, context_size: usize) -> String {
+    let start = index.saturating_sub(context_size);
+    let end = (index + context_size + 1).min(lines.len());
+
+    lines[start..end]
+        .iter()
+        .map(|s| s.to_string())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Collect project rules context (Layer 3)
+///
+/// Parses CLAUDE.md, constitution.toml, and other config files
+pub async fn collect_project_rules(base_dir: &Path) -> Vec<ContextItem> {
+    let mut items = Vec::new();
+
+    // Collect CLAUDE.md rules
+    let claude_md = base_dir.join("CLAUDE.md");
+    if claude_md.exists() {
+        if let Ok(content) = fs::read_to_string(&claude_md) {
+            items.push(ContextItem::new(
+                generate_id("project-rules", 1),
+                ContextLayer::ProjectRules,
+                format!("# CLAUDE.md Rules\n\n{}", content),
+                claude_md.clone(),
+            ));
+        }
+    }
+
+    // Collect constitution.toml rules
+    let constitution_toml = gido_paths::constitution_toml();
+    if constitution_toml.exists() {
+        if let Ok(content) = fs::read_to_string(&constitution_toml) {
+            items.push(ContextItem::new(
+                generate_id("project-rules", 2),
+                ContextLayer::ProjectRules,
+                format!("# Constitution Rules\n\n```toml\n{}\n```", content),
+                constitution_toml.clone(),
+            ));
+        }
+    }
+
+    // Collect global CLAUDE.md
+    if let Ok(home) = std::env::var("HOME") {
+        let global_claude = PathBuf::from(home).join(".claude/CLAUDE.md");
+        if global_claude.exists() {
+            if let Ok(content) = fs::read_to_string(&global_claude) {
+                items.push(ContextItem::new(
+                    generate_id("project-rules", 3),
+                    ContextLayer::ProjectRules,
+                    format!("# Global CLAUDE.md Rules\n\n{}", content),
+                    global_claude.clone(),
+                ));
+            }
+        }
+    }
+
+    // Collect Cargo.toml metadata
+    let cargo_toml = base_dir.join("Cargo.toml");
+    if cargo_toml.exists() {
+        if let Ok(content) = fs::read_to_string(&cargo_toml) {
+            items.push(ContextItem::new(
+                generate_id("project-rules", 4),
+                ContextLayer::ProjectRules,
+                format!("# Cargo.toml Metadata\n\n```toml\n{}\n```", content),
+                cargo_toml.clone(),
+            ));
+        }
+    }
+
+    items
+}
+
+/// Collect test patterns context (Layer 4)
+///
+/// Analyzes test file naming, test patterns, and coverage goals
+pub async fn collect_test_patterns(base_dir: &Path) -> Vec<ContextItem> {
+    let mut items = Vec::new();
+    let src_dir = base_dir.join("src");
+    let tests_dir = base_dir.join("tests");
+
+    let mut content = String::from("# Test Patterns Analysis\n\n");
+
+    // Test file naming conventions
+    content.push_str("## Test File Naming Conventions\n\n");
+    let mut test_files = Vec::new();
+
+    // Find test modules in src/
+    if let Ok(entries) = fs::read_dir(&src_dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+
+            if path.is_file() {
+                let file_name = path.file_name()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or("");
+
+                if file_name.ends_with("_test.rs") || file_name == "tests.rs" {
+                    test_files.push((file_name.to_string(), path.display().to_string()));
+                }
+            } else if path.is_dir() {
+                // Check for tests.rs in subdirectories
+                let tests_rs = path.join("tests.rs");
+                if tests_rs.exists() {
+                    test_files.push((format!("{}/tests.rs", path.file_name().unwrap().to_string_lossy()),
+                                   tests_rs.display().to_string()));
+                }
+            }
+        }
+    }
+
+    // Check tests/ directory
+    if tests_dir.exists() {
+        if let Ok(entries) = fs::read_dir(&tests_dir) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if let Some(file_name) = path.file_name() {
+                    if let Some(ext) = path.extension() {
+                        if ext == "rs" {
+                            test_files.push((file_name.to_string_lossy().to_string(),
+                                           path.display().to_string()));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if test_files.is_empty() {
+        content.push_str("No test files found.\n");
+    } else {
+        for (name, path) in &test_files {
+            content.push_str(&format!("- **{}**: `{}`\n", name, path));
+        }
+    }
+    content.push('\n');
+
+    // Common test patterns
+    content.push_str("## Common Test Patterns\n\n");
+    let mut test_patterns = HashMap::new();
+
+    for (_name, path) in &test_files {
+        if let Ok(test_content) = fs::read_to_string(path) {
+            // Extract test patterns
+            for line in test_content.lines() {
+                let trimmed = line.trim();
+
+                if trimmed.starts_with("#[test]") {
+                    *test_patterns.entry("Unit Test".to_string()).or_insert(0) += 1;
+                }
+                if trimmed.starts_with("#[tokio::test]") || trimmed.starts_with("#[async_test]") {
+                    *test_patterns.entry("Async Test".to_string()).or_insert(0) += 1;
+                }
+                if trimmed.contains("assert_eq!") || trimmed.contains("assert_ne!") {
+                    *test_patterns.entry("Equality Assertion".to_string()).or_insert(0) += 1;
+                }
+                if trimmed.contains("assert!") {
+                    *test_patterns.entry("Boolean Assertion".to_string()).or_insert(0) += 1;
+                }
+                if trimmed.contains("Result<") && trimmed.contains("Ok(") {
+                    *test_patterns.entry("Result Testing".to_string()).or_insert(0) += 1;
+                }
+            }
+        }
+    }
+
+    for (pattern, count) in test_patterns.iter() {
+        content.push_str(&format!("- **{}**: {} occurrences\n", pattern, count));
+    }
+    content.push('\n');
+
+    // Coverage goals
+    content.push_str("## Coverage Goals\n\n");
+    content.push_str("- Target: 80% minimum coverage\n");
+    content.push_str("- Unit tests: Individual functions, utilities\n");
+    content.push_str("- Integration tests: API endpoints, database operations\n");
+    content.push_str("- E2E tests: Critical user flows\n\n");
+
+    items.push(ContextItem::new(
+        generate_id("test-patterns", 1),
+        ContextLayer::TestPatterns,
+        content,
+        base_dir.to_path_buf(),
+    ));
+
+    items
+}
+
+/// Collect error learnings context (Layer 5)
+///
+/// Extracts ErrorResolved events from observation data
+pub async fn collect_error_learnings(muse_dir: &Path) -> Vec<ContextItem> {
+    let mut items = Vec::new();
+    let observations_path = muse_dir.join("observations.jsonl");
+
+    if !observations_path.exists() {
+        return items;
+    }
+
+    let mut content = String::from("# Error Learnings\n\n");
+    let mut error_patterns: HashMap<String, Vec<(String, String)>> = HashMap::new();
+
+    if let Ok(file_content) = fs::read_to_string(&observations_path) {
+        for line in file_content.lines() {
+            if let Ok(obs) = serde_json::from_str::<serde_json::Value>(line) {
+                if obs.get("event_type")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("") == "ErrorResolved"
+                {
+                    let error_type = obs.get("data")
+                        .and_then(|d| d.get("error_type"))
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("Unknown")
+                        .to_string();
+
+                    let error = obs.get("data")
+                        .and_then(|d| d.get("error"))
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_string();
+
+                    let solution = obs.get("data")
+                        .and_then(|d| d.get("solution"))
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_string();
+
+                    error_patterns
+                        .entry(error_type.clone())
+                        .or_insert_with(Vec::new)
+                        .push((error, solution));
+                }
+            }
+        }
+    }
+
+    if error_patterns.is_empty() {
+        content.push_str("No error learnings recorded yet.\n");
+        content.push_str("\nErrors will be recorded here as you resolve them during development.\n");
+    } else {
+        for (error_type, occurrences) in error_patterns.iter() {
+            content.push_str(&format!("## {} ({} occurrences)\n\n", error_type, occurrences.len()));
+
+            for (error, solution) in occurrences.iter().take(5) {
+                content.push_str(&format!("### Error\n```\n{}\n```\n\n", error));
+                content.push_str(&format!("### Solution\n{}\n\n", solution));
+            }
+        }
+    }
+
+    items.push(ContextItem::new(
+        generate_id("error-learnings", 1),
+        ContextLayer::ErrorLearnings,
+        content,
+        observations_path.clone(),
+    ));
+
+    items
+}
+
+/// Collect runtime context (Layer 6)
+///
+/// Captures current session information: session ID, git branch, environment
+pub async fn collect_runtime_context() -> Vec<ContextItem> {
+    let mut items = Vec::new();
+    let mut content = String::from("# Runtime Context\n\n");
+
+    // Session ID
+    let session_id = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs().to_string())
+        .unwrap_or_else(|_| "unknown".to_string());
+    content.push_str(&format!("## Session ID\n\n`{}`\n\n", session_id));
+
+    // Git branch
+    content.push_str("## Git Information\n\n");
+    if let Ok(branch) = run_git_command("branch", &["--show-current"]) {
+        content.push_str(&format!("- **Branch**: `{}`\n", branch.trim()));
+    } else {
+        content.push_str("- **Branch**: Not a git repository\n");
+    }
+
+    if let Ok(commit) = run_git_command("rev-parse", &["--short", "HEAD"]) {
+        content.push_str(&format!("- **Commit**: `{}`\n", commit.trim()));
+    }
+
+    if let Ok(status) = run_git_command("status", &["--porcelain"]) {
+        let changed_files = status.lines().count();
+        if changed_files > 0 {
+            content.push_str(&format!("- **Changed files**: {}\n", changed_files));
+        } else {
+            content.push_str("- **Working tree**: Clean\n");
+        }
+    }
+    content.push('\n');
+
+    // Environment
+    content.push_str("## Environment\n\n");
+
+    // Try to get Rust version
+    if let Ok(output) = std::process::Command::new("rustc")
+        .arg("--version")
+        .output()
+    {
+        let version = String::from_utf8_lossy(&output.stdout);
+        content.push_str(&format!("- **Rust Version**: {}", version.trim()));
+    }
+
+    // Try to get target architecture
+    if let Ok(target) = std::env::var("CARGO_CFG_TARGET_ARCH") {
+        content.push_str(&format!("- **Target Arch**: {}\n", target));
+    } else {
+        content.push_str("- **Target Arch**: Unknown\n");
+    }
+
+    // Current working directory
+    if let Ok(cwd) = std::env::current_dir() {
+        content.push_str(&format!("- **Working Directory**: `{}`\n", cwd.display()));
+    }
+
+    items.push(ContextItem::new(
+        generate_id("runtime-context", 1),
+        ContextLayer::RuntimeContext,
+        content,
+        std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")),
+    ));
+
+    items
+}
+
+/// Run a git command and return output
+fn run_git_command(subcommand: &str, args: &[&str]) -> Result<String, std::io::Error> {
+    use std::process::Command;
+
+    let output = Command::new("git")
+        .arg(subcommand)
+        .args(args)
+        .output()?;
+
+    if output.status.success() {
+        Ok(String::from_utf8_lossy(&output.stdout).to_string())
+    } else {
+        Err(std::io::Error::new(
+            std::io::ErrorKind::Other,
+            "Git command failed",
+        ))
+    }
+}
+
+/// Collection summary
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct ContextCollectionSummary {
+    pub total_items: usize,
+    pub layers_collected: Vec<String>,
+    pub items_per_layer: std::collections::HashMap<String, usize>,
+    pub timestamp: chrono::DateTime<chrono::Utc>,
+}
+
+impl ContextCollectionSummary {
+    pub fn new(items_per_layer: std::collections::HashMap<String, usize>) -> Self {
+        let total_items = items_per_layer.values().sum();
+        let layers_collected = items_per_layer.keys().cloned().collect();
+
+        Self {
+            total_items,
+            layers_collected,
+            items_per_layer,
+            timestamp: chrono::Utc::now(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn test_generate_id() {
+        let id = generate_id("test", 42);
+        assert!(id.starts_with("ctx-test-"));
+    }
+
+    #[tokio::test]
+    async fn test_collect_file_structure() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let src_dir = temp_dir.path().join("src");
+        fs::create_dir_all(&src_dir).unwrap();
+
+        // Create a test file
+        fs::write(src_dir.join("test.rs"), "fn test() {}").unwrap();
+
+        let items = collect_file_structure(temp_dir.path()).await;
+        assert!(!items.is_empty());
+        assert_eq!(items[0].layer, ContextLayer::FileStructure);
+    }
+
+    #[tokio::test]
+    async fn test_collect_project_rules() {
+        let temp_dir = tempfile::tempdir().unwrap();
+
+        // Create a test CLAUDE.md
+        fs::write(temp_dir.path().join("CLAUDE.md"), "# Test Rules").unwrap();
+
+        let items = collect_project_rules(temp_dir.path()).await;
+        assert!(!items.is_empty());
+
+        let claude_item = items.iter()
+            .find(|i| i.source.ends_with("CLAUDE.md"));
+        assert!(claude_item.is_some());
+    }
+
+    #[tokio::test]
+    async fn test_collect_runtime_context() {
+        let items = collect_runtime_context().await;
+        assert!(!items.is_empty());
+        assert_eq!(items[0].layer, ContextLayer::RuntimeContext);
+    }
+}

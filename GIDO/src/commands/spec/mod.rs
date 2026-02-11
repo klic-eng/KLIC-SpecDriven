@@ -8,6 +8,8 @@ use clap::Subcommand;
 pub mod new;
 pub mod validate;
 pub mod list;
+pub mod edit;
+pub mod interactive;
 pub mod parse;
 pub mod helpers;
 pub mod scan;
@@ -26,6 +28,9 @@ pub enum SpecAction {
         /// Chobo 템플릿 사용 (초보자용 간소화 PDCA)
         #[arg(long)]
         chobo: bool,
+        /// 단계별 인터랙티브 모드 (각 문서별 질문)
+        #[arg(long)]
+        interactive: bool,
         /// (Deprecated) 대화형 요구사항 도출 - --chobo 권장
         #[arg(long, hide = true)]
         questions: bool,
@@ -55,6 +60,20 @@ pub enum SpecAction {
         /// 기능명
         name: String,
     },
+    /// 스펙 편집 (문서 수정)
+    Edit {
+        /// 기능명
+        name: String,
+        /// 편집할 문서 (기본: requirements)
+        #[arg(short, long, default_value = "requirements")]
+        file: String,
+        /// 사용할 에디터 (vi, nano, code, auto)
+        #[arg(short, long)]
+        editor: Option<String>,
+        /// 편집 후 자동 검증
+        #[arg(long)]
+        validate: bool,
+    },
     /// 스펙 파싱 (마크다운 → JSON)
     Parse {
         /// 특정 스펙만 파싱 (없으면 전체)
@@ -68,10 +87,12 @@ pub enum SpecAction {
 /// 스펙 명령어 핸들러
 pub fn handle_spec(action: SpecAction) -> Result<(), String> {
     match action {
-        SpecAction::New { name, template, chobo, questions, auto_classify, scan_path } => {
+        SpecAction::New { name, template, chobo, interactive, questions, auto_classify, scan_path } => {
             if chobo {
                 // chobo new로 위임
                 crate::commands::chobo::new::handle_new(&name)
+            } else if interactive {
+                interactive::handle_interactive_new(&name, auto_classify, &scan_path)
             } else {
                 new::handle_new(&name, template, questions, auto_classify, &scan_path)
             }
@@ -79,6 +100,7 @@ pub fn handle_spec(action: SpecAction) -> Result<(), String> {
         SpecAction::Validate { name, strict } => validate::handle_validate(name.as_deref(), strict),
         SpecAction::List { verbose } => list::handle_list(verbose),
         SpecAction::Status { name } => list::handle_status(&name),
+        SpecAction::Edit { name, file, editor, validate } => edit::handle_edit(&name, &file, editor, validate),
         SpecAction::Parse { name, output } => {
             let output_dir = output.unwrap_or_else(|| crate::gido_paths::data_dir().to_string_lossy().to_string());
             parse::handle_parse(name.as_deref(), &output_dir)

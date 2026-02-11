@@ -22,6 +22,7 @@ cargo test                               # 전체 테스트
 cargo test test_spec_validation          # 특정 테스트 함수
 cargo test --lib commands::spec          # 특정 모듈
 cargo test -- --nocapture                # stdout 출력 보기
+cargo test --test <filename>             # 특정 테스트 파일
 
 # 린트
 cargo fmt --check                        # 포맷 검사
@@ -41,212 +42,108 @@ npm run lint                             # ESLint + TypeScript 검사
 cd GIDO/web && npm run build && cd .. && cargo build --release
 ```
 
-## 아키텍처
+## 핵심 아키텍처 원칙
 
-```
-.gido/                           # 프로젝트 루트에 위치 (gido_paths.rs로 자동 탐색)
-├── specs/                       # 스펙 파일 저장소
-├── config/                      # constitution.toml 등
-├── mappings/                    # 스펙-코드 매핑
-├── plugins/                     # 플러그인
-├── templates/                   # 스펙 템플릿
-└── data/                        # 프로젝트 데이터
-GIDO/
-├── src/
-│   ├── main.rs              # CLI 엔트리포인트 (clap derive)
-│   ├── gido_paths.rs        # .gido 경로 중앙 관리 모듈
-│   ├── commands/            # 30+ 서브커맨드 핸들러
-│   │   ├── spec/            # 스펙 CRUD
-│   │   ├── web/             # Axum 웹서버 + REST API
-│   │   ├── compliance/      # AI 기본법 준수
-│   │   ├── amen/            # 스펙→코드 생성
-│   │   ├── reverse/         # 코드→스펙 추출
-│   │   └── impact/          # 변경 영향 분석
-│   ├── analyzers/           # 코드 분석기
-│   │   ├── treesitter.rs    # Python, TS, JS, Go, Java
-│   │   ├── rust_analyzer.rs # Rust (syn 기반)
-│   │   └── binary.rs        # ELF/PE/Mach-O (goblin)
-│   ├── compliance/          # PII, 딥페이크, 편향성 필터
-│   ├── auto_fix/            # LLM 기반 스펙 자동 수정
-│   └── llm/                 # Claude/OpenAI/Gemini API
-└── web/                     # React 19 + Vite + Tailwind 4
+### .gido 디렉토리 경로 접근
+
+**중요**: `.gido/`는 **프로젝트 루트**에 위치하며, `gido_paths.rs` 모듈을 통해 접근해야 합니다.
+
+```rust
+// ✅ 올바른 방법 - gido_paths 모듈 사용
+use crate::gido_paths;
+let specs_dir = gido_paths::specs_dir();
+let config_file = gido_paths::constitution_toml();
+
+// ❌ 피해야 할 방법 - 하드코딩된 경로
+let specs_dir = PathBuf::from(".gido/specs");
 ```
 
-### 핵심 데이터 흐름
+**예외**: `init.rs`, `utils.rs`, `installers/`는 `.gido/`를 생성하는 초기화 코드이므로 `.join(".gido")` 사용이 허용됩니다.
 
-1. `gido spec new` → `.gido/specs/{name}/requirements.md` 생성
-2. `gido spec validate` → EARS 패턴 + RFC 2119 키워드 검증
-3. `gido gap analyze` → 스펙 ↔ 코드 매치율 계산
-4. `gido autofix fix` → LLM으로 스펙 자동 수정
-5. `gido web start` → Axum 서버 (:5555) + 임베딩된 React SPA
+### 경로 발견 메커니즘
 
-## 웹 대시보드
+`gido_paths.rs`는 다음 순서로 `.gido/` 디렉토리를 찾습니다:
+1. `GIDO_HOME` 환경변수
+2. CWD에서 상위로 10레벨까지 탐색
+3. GIDO CLI 자체의 `.gido/`는 스펙이 없으면 건너뜀
 
-### 서버 실행
+### 템플릿 변수 명명 규칙
 
-```bash
-gido                              # 웹 대시보드 시작 (기본, 포트 5555)
-gido web start --port 3000        # 포트 지정
-gido web start --host 0.0.0.0     # 외부 접근 허용
-gido web stop                     # 서버 중지
-```
+모든 템플릿은 **한국어 변수명**을 사용합니다:
 
-### 개발 모드
+| 변수 | 설명 | 예시 |
+|------|------|------|
+| `{{스펙명}}` | 스펙 식별자 (kebab-case) | `user-auth` |
+| `{{기능명}}` | 기능 표시 이름 | `User Authentication` |
+| `{{날짜}}` | 생성 날짜 (YYYY-MM-DD) | `2026-02-11` |
+| `{{프로젝트명}}` | 프로젝트 식별자 | `my-project` |
 
-```bash
-# 프론트엔드 HMR 개발 서버 (포트 5173)
-cd GIDO/web && npm run dev
+### 티어 아이콘 시스템
 
-# 백엔드 API만 실행 (별도 터미널)
-cd GIDO && cargo run -- web start
-```
+| 티어 | 아이콘 | 색상 | 우선순위 |
+|------|--------|------|----------|
+| MVP | 🟢 | 녹색 | 1순위 (반드시 구현) |
+| Core | 🔵 | 파란색 | 2순위 (첫 릴리스) |
+| Product | 🟡 | 노란색 | 3순위 (향후 릴리스) |
+| RFP | 🔴 | 빨간색 | 4순위 (향후 고려) |
 
-**주의**: 개발 시 Vite는 5173, 프로덕션 Axum은 5555 포트 사용
+## 주요 CLI 명령어 (v0.2.0+)
 
-### 웹 페이지 구조
-
-**스펙 관리**
-| 페이지 | 경로 | 설명 |
-|--------|------|------|
-| Dashboard | `/` | 프로젝트 현황, 진행률 차트, 최근 스펙 |
-| SpecList | `/specs` | 스펙 목록, 필터링, 신규 생성 |
-| SpecDetail | `/specs/:id` | 요구사항/설계/작업 탭, PDF 내보내기 |
-| Search | `/search` | 스펙 키워드 검색, 요구사항 ID 검색 |
-
-**개발 워크플로우**
-| 페이지 | 경로 | 설명 |
-|--------|------|------|
-| Phases | `/phases` | 9단계 개발 파이프라인 관리 |
-| Amen | `/amen` | 스펙→코드 TDD 생성 |
-| AutoFix | `/autofix` | LLM 기반 EARS/RFC 자동 수정 |
-| GidoAssistant | `/assistant` | 자연어 명령 (스펙 생성, 분석 등) |
-
-**품질 분석**
-| 페이지 | 경로 | 설명 |
-|--------|------|------|
-| Quality | `/quality` | TRUST 5 품질 메트릭, EARS 검증 |
-| SyncStatus | `/sync` | 스펙 ↔ 코드 동기화율 |
-| Impact | `/impact/:id` | 변경 영향 분석 그래프 |
-| Diff | `/diff/:id` | Git 기반 스펙 변경 비교 |
-| DiagramCompare | `/diagram-compare` | D3/Cytoscape/ReactFlow 비교 |
-
-**거버넌스**
-| 페이지 | 경로 | 설명 |
-|--------|------|------|
-| Constitution | `/constitution` | 헌법 준수 현황, 위반 목록 |
-| Compliance | `/compliance` | 한국 AI 기본법 준수 검사 |
-
-### 프론트엔드 구조
-
-```
-web/src/
-├── pages/              # 페이지 컴포넌트 (라우트별)
-├── components/         # 재사용 컴포넌트
-│   ├── common/         # MarkdownRenderer, Collapsible, ExportButton
-│   ├── layout/         # Header, Sidebar, Layout
-│   ├── specs/          # TierBadge, StatusBadge, SpecTable
-│   ├── dashboard/      # StatCard, TierChart, CategoryChart
-│   ├── assistant/      # ChatMessage, QuickActions
-│   └── diagram/        # D3Diagram, CytoscapeDiagram, ReactFlowDiagram
-├── hooks/              # 커스텀 React 훅
-├── api/                # REST API 클라이언트 (React Query)
-└── contexts/           # AuthContext 등
-```
-
-### REST API (포트 5555)
-
-| Method | Endpoint | 핸들러 | 설명 |
-|--------|----------|--------|------|
-| GET | /api/specs | spec.rs | 스펙 목록 |
-| GET | /api/specs/{id} | spec.rs | 스펙 상세 |
-| POST | /api/specs | spec.rs | 스펙 생성 |
-| DELETE | /api/specs/{id} | spec.rs | 스펙 삭제 |
-| GET | /api/specs/{id}/gap | analysis.rs | Gap 분석 |
-| GET | /api/specs/{id}/validate | analysis.rs | 스펙 검증 |
-| POST | /api/autofix/fix | autofix.rs | 자동 수정 실행 |
-| GET | /api/autofix/status | autofix.rs | 수정 상태 |
-| POST | /api/llm/stream | llm.rs | LLM 스트리밍 응답 |
-| POST | /api/assistant/chat | assistant.rs | 자연어 명령 처리 |
-| GET | /api/constitution | spec.rs | 헌법 준수 현황 |
-| GET | /api/code-deps/{path} | code_deps.rs | 코드 의존성 |
-| POST | /api/export/{format} | export.rs | PDF/HTML 내보내기 |
-
-## 스펙 형식
-
-스펙은 `.gido/specs/{name}/`에 저장되며 EARS + RFC 2119 표기법 사용:
-
-```markdown
----
-spec_id: "feature-name"
-version: "1.0.0"
-tier: "mvp|core|product|rfp"
-status: "draft|review|approved|implemented"
----
-
-✅ **[G-SFR-AUTH-001]** MVP
-WHEN 사용자가 유효한 자격증명을 제출하면, 시스템은 JWT 토큰을 **MUST** 발급한다
-```
-
-**티어**: ✅ MVP → 🔵 Core → 🟡 Product → 🔴 RFP
-**카테고리**: G-SFR(기능), G-DAR(데이터), G-SER(보안), G-PER(성능), G-TER(테스트) 등
-
-## 개발 규칙 (Constitution)
-
-`.gido/config/constitution.toml`에 정의된 필수 규칙:
-
-| ID | 규칙 | 심각도 |
-|----|------|--------|
-| K-TDD-001 | 프로덕션 코드 전 테스트 먼저 작성 | critical |
-| K-TDD-002 | 테스트 없이 머지 금지 | critical |
-| K-SPEC-001 | requirements.md에 없는 기능 구현 금지 | critical |
-| K-SPEC-002 | EARS + RFC 2119 표기법 사용 | high |
-| K-SEC-001 | 시크릿 하드코딩 금지 | critical |
-
-## 기술 스택
-
-- **CLI**: clap 4.5 (derive 매크로)
-- **비동기**: Tokio (full features)
-- **웹서버**: Axum 0.8 + tower-http
-- **코드분석**: tree-sitter, syn, goblin
-- **LLM**: reqwest (Claude API)
-- **프론트엔드**: React 19, Vite 7, Tailwind 4, React Query
-
-## 주요 CLI 명령어
-
-### New Hierarchical Commands (0.2.0+)
+### 새로운 계층적 명령 구조
 
 ```bash
 # === 스펙 관리 ===
 gido spec new <name>              # 새 스펙 생성
+gido spec edit <name>             # 스펙 편집
 gido spec validate                # 스펙 검증
 
 # === 코드 관리 ===
-gido code create <spec>           # 스펙에서 코드 생성 (new: amen → code create)
+gido code create <spec>           # 스펙에서 코드 생성 (TDD)
 gido code review [target]         # 코드 검토
-gido code fix [name]              # 코드 수정 (new: autofix → code fix)
+gido code fix [name]              # 코드 수정
 
 # === 검사/검증 ===
-gido check compliance <file>      # AI 기본법 준수 검사 (new)
-gido check quality <path>         # 코드 품질 검사 (new)
-gido check security <path>        # 보안 검사 (new)
-gido check spec [name]            # 스펙 검증 (new)
+gido check compliance <file>      # AI 기본법 준수 검사
+gido check quality <path>         # 코드 품질 검사
+gido check security <path>        # 보안 검사
+gido check spec [name]            # 스펙 검증
 
 # === 분석 ===
-gido analyze gap <spec>           # 갭 분석 (new)
-gido analyze impact <spec>        # 영향 분석 (new)
-gido analyze reverse <path>       # 코드→스펙 추출 (new)
+gido analyze gap <spec>           # 갭 분석
+gido analyze impact <spec>        # 영향 분석
+gido analyze reverse <path>       # 코드→스펙 추출
+gido analyze sync [spec]          # 동기화 상태 분석
+gido analyze diff <spec>          # 변경사항 비교
+gido analyze mapping [spec]       # 스펙-코드 매핑
 
 # === 유틸리티 ===
-gido util search <keyword>        # 스펙 검색 (new)
-gido util list [target]           # 목록 조회 (new)
-gido util export <spec>           # 내보내기 (new)
+gido util search <keyword>        # 스펙 검색
+gido util list [target]           # 목록 조회
+gido util export <spec>           # 내보내기
 
 # === 프로젝트 관리 ===
-gido project init <name>          # 프로젝트 초기화 (new)
-gido project status               # 프로젝트 상태 확인 (new)
+gido project init <name>          # 프로젝트 초기화
+gido project plan <spec>          # 티어별 구현 계획
+gido project implement <spec>     # 순차적 TDD 구현
+gido project status               # 프로젝트 상태 확인
+
+# === Chobo (비개발자 PDCA) ===
+gido chobo new <name>             # 간소화 PDCA 스펙 생성
+gido chobo status <name>          # 상태 확인
+gido chobo convert <name>         # GIDO 형식으로 변환
+
+# === MUSE (자기 개선 엔진) ===
+gido muse init                    # MUSE 메모리 초기화
+gido muse list                    # MUSE 파일 목록
+gido muse suggest                 # 개선 제안 생성
+
+# === Hooks (이벤트 자동화) ===
+gido hooks list                   # 등록된 훅 목록
+gido hooks register <id>          # 훅 등록
+gido hooks run <id>               # 훅 실행
 ```
 
-### Deprecated Commands (0.3.0에서 제거 예정)
+### 레거시 명령어 (v0.4.0에서 제거 예정)
 
 | 구 명령어 | 신 명령어 |
 |----------|----------|
@@ -263,7 +160,197 @@ gido project status               # 프로젝트 상태 확인 (new)
 | `gido diff` | `gido analyze diff` |
 | `gido reverse` | `gido analyze reverse` |
 
-> **참고**: 구 명령어는 여전히 작동하지만, deprecation warning가 표시됩니다.
+## 아키텍처
+
+### 디렉토리 구조
+
+```
+.gido/                           # 프로젝트 루트 (gido_paths.rs로 자동 탐색)
+├── specs/                       # 스펙 파일 저장소
+├── config/                      # constitution.toml 등
+├── mappings/                    # 스펙-코드 매핑
+├── plugins/                     # 플러그인
+│   └── gido/                    # GIDO 내장 플러그인
+│       ├── rules/               # 개발 규칙 (헌법)
+│       ├── skills/              # 스킬 문서
+│       ├── templates/           # 스펙 템플릿
+│       └── hooks/               # 훅 스크립트
+├── templates/                   # (레거시) 스펙 템플릿
+├── data/                        # 프로젝트 데이터
+│   ├── hada/                    # HADA 검토 결과
+│   ├── trends/                  # 품질 추이 데이터
+│   └── muse/                    # MUSE 메모리
+├── hooks/                       # 이벤트 훅
+└── web.pid                      # 웹 서버 PID
+GIDO/
+├── src/
+│   ├── main.rs                  # CLI 엔트리포인트
+│   ├── gido_paths.rs            # .gido 경로 중앙 관리 ⭐
+│   ├── cli.rs                   # clap 명령어 정의
+│   ├── commands/                # 서브커맨드 핸들러
+│   │   ├── spec/                # 스펙 CRUD
+│   │   ├── code.rs              # 코드 생성/검토/수정
+│   │   ├── check.rs             # 품질/보안/준수 검사
+│   │   ├── analyze.rs           # 분석 도구
+│   │   ├── project/             # 프로젝트 관리
+│   │   ├── chobo/               # PDCA 워크플로우
+│   │   ├── web/                 # Axum 웹서버
+│   │   ├── amen/                # 코드 생성 (레거시)
+│   │   ├── autofix.rs           # LLM 자동 수정
+│   │   ├── gap.rs               # 갭 분석 (레거시)
+│   │   └── ...
+│   ├── analyzers/               # 코드 분석기
+│   │   ├── spec_trust5.rs       # TRUST+ 품질 분석
+│   │   ├── treesitter.rs        # Python, TS, JS, Go, Java
+│   │   ├── rust_analyzer.rs     # Rust (syn 기반)
+│   │   └── binary.rs            # ELF/PE/Mach-O (goblin)
+│   ├── compliance/              # AI 기본법 준수 검사
+│   ├── llm/                     # Claude/OpenAI/Gemini API
+│   ├── i18n.rs                  # 다국어 지원
+│   └── ...
+└── web/                         # React 19 + Vite + Tailwind 4
+    └── src/
+        ├── pages/               # 라우트별 페이지
+        ├── components/          # 재사용 컴포넌트
+        │   ├── common/          # MarkdownRenderer 등
+        │   ├── specs/           # TierBadge, StatusBadge
+        │   └── diagram/         # D3/Cytoscape/ReactFlow
+        ├── api/                 # REST API 클라이언트
+        └── hooks/               # 커스텀 React 훅
+```
+
+### 핵심 모듈
+
+| 모듈 | 역할 | 주요 함수/타입 |
+|------|------|----------------|
+| `gido_paths.rs` | .gido 경로 중앙 관리 | `specs_dir()`, `gido_dir()`, `config_dir()` |
+| `commands/spec/` | 스펙 CRUD | `handle_spec()`, validate_spec() |
+| `commands/web/` | Axum 서버 | `start_server()`, `build_router()` |
+| `analyzers/spec_trust5.rs` | TRUST+ 분석 | `analyze_spec_trust5()` |
+| `compliance/` | AI 기본법 준수 | `check_pii()`, `check_deepfake()` |
+| `llm/` | LLM API 호출 | `call_claude()`, `stream_response()` |
+
+## 개발 규칙 (Constitution)
+
+`.gido/config/constitution.toml`과 `.gido/plugins/gido/rules/`에 정의된 필수 규칙:
+
+### GIDO 개발 규칙 (제9장)
+
+| ID | 규칙 | 심각도 |
+|----|------|--------|
+| K-TDD-001 | 프로덕션 코드 전 테스트 먼저 작성 | CRITICAL |
+| K-TDD-002 | 테스트 없이 머지 금지 | CRITICAL |
+| K-SPEC-001 | requirements.md에 없는 기능 구현 금지 | CRITICAL |
+| K-SPEC-002 | EARS + RFC 2119 표기법 사용 | HIGH |
+| K-SPEC-003 | 구현 범위는 목표 티어로 제한 | HIGH |
+| K-SPEC-004 | 모든 스펙은 헌법 준수 요구사항 포함 | CRITICAL |
+| K-SEC-001 | 시크릿 하드코딩 금지 | CRITICAL |
+| K-SEC-002 | OWASP Top 10 취약점 방지 | CRITICAL |
+| K-THINK-001 | AI는 모든 사고 과정을 영어로 수행 | CRITICAL |
+| K-THINK-002 | 추론은 영어로, 출력은 사용자 언어로 | CRITICAL |
+
+### 한국 AI 기본법 준수 (제10장)
+
+| ID | 규칙 | 심각도 |
+|----|------|--------|
+| KLAW_004 | AI 생성 콘텐츠 표시 | HIGH |
+| KLAW_024 | 주민번호 등 고유식별정보 입력 금지 | ABSOLUTE |
+| KLAW_025 | 계좌번호, 카드번호 입력 금지 | ABSOLUTE |
+| KLAW_026 | 고객 리스트(개인정보 포함) 입력 금지 | CRITICAL |
+| KLAW_030 | 내부 소스코드를 외부 AI에 그대로 입력 금지 | CRITICAL |
+
+## 스펙 형식
+
+### EARS + RFC 2119 표기법
+
+```markdown
+---
+spec_id: "feature-name"
+version: "1.0.0"
+tier: "mvp|core|product|rfp"
+status: "draft|review|approved|implemented"
+---
+
+🟢 **[G-SFR-AUTH-001]** MVP
+WHEN 사용자가 유효한 자격증명을 제출하면,
+시스템은 JWT 토큰을 **MUST** 발급한다
+```
+
+### 요구사항 ID 체계
+
+#### 1. 기능 및 아키텍처 (Functional & Architecture)
+
+| 접두사 | 카테고리 | 설명 | 예시 |
+|--------|----------|------|------|
+| G-SFR | 기능 요구사항 | 시스템이 수행해야 할 구체적 기능 | G-SFR-AUTH-001 |
+| G-ECR | 시스템/배포 | H/W, S/W 구성 및 도입 내역 | G-ECR-INFRA-001 |
+| G-DAR | 데이터 요구사항 | DB 설계 및 데이터 이관 | G-DAR-USER-001 |
+| G-SIR | 인터페이스 | 내·외부 연계 및 UI 편의성 | G-SIR-API-001 |
+
+#### 2. 비기능 및 품질 (Non-Functional & Quality)
+
+| 접두사 | 카테고리 | 설명 | 예시 |
+|--------|----------|------|------|
+| G-PER | 성능 | 처리 속도, 응답 시간, 가용성 | G-PER-API-001 |
+| G-SER | 보안 | 기밀성, 암호화, 접근 통제 | G-SER-AUTH-001 |
+| G-QUR | 품질 | 신뢰성, 호환성, 유지보수성 | G-QUR-REL-001 |
+| G-STR | 표준 | 법령, 웹 표준, 프레임워크 준수 | G-STR-WEB-001 |
+| G-COR | 제약조건 | 기술적 제약, 지식재산권 등 | G-COR-LIC-001 |
+
+#### 3. 관리 및 지원 (Management & Operation)
+
+| 접두사 | 카테고리 | 설명 | 예시 |
+|--------|----------|------|------|
+| G-TER | 테스트 | 단계별 테스트 계획 및 수행 | G-TER-AUTH-001 |
+| G-PMR | 관리 | 일정, 인력, 위험 관리 | G-PMR-SCHED-001 |
+| G-PSR | 지원 | 교육, 기술이전, 하자보수 | G-PSR-EDU-001 |
+
+#### 4. 특수 목적 (Special Purpose)
+
+| 접두사 | 카테고리 | 설명 | 예시 |
+|--------|----------|------|------|
+| G-COR-CONST | 헌법 준수 | GIDO 개발 규칙 준수 (K-TDD-001 등) | G-COR-CONST-001 |
+| G-SNR-PERF | 성능 | 시스템 성능 요구사항 | G-SNR-PERF-001 |
+| G-SNR-SEC | 보안 | 시스템 보안 요구사항 | G-SNR-SEC-001 |
+| G-SNR-REL | 신뢰성 | 시스템 신뢰성 요구사항 | G-SNR-REL-001 |
+| G-UIR | UI 요구사항 | 사용자 인터페이스 요구사항 | G-UIR-001 |
+| G-BIR-API | API 요구사항 | API 인터페이스 요구사항 | G-BIR-API-001 |
+
+## 웹 대시보드
+
+### 서버 실행
+
+```bash
+gido                              # 웹 대시보드 시작 (포트 5555)
+gido web start --port 3000        # 포트 지정
+gido web stop                     # 서버 중지
+```
+
+### 개발 모드
+
+```bash
+# 프론트엔드 HMR 개발 서버 (포트 5173)
+cd GIDO/web && npm run dev
+
+# 백엔드 API만 실행 (별도 터미널)
+cd GIDO && cargo run -- web start
+```
+
+**주의**: 개발 시 Vite는 5173, 프로덕션 Axum은 5555 포트 사용
+
+### 주요 REST API
+
+| Method | Endpoint | 설명 |
+|--------|----------|------|
+| GET | /api/specs | 스펙 목록 |
+| GET | /api/specs/{id} | 스펙 상세 |
+| POST | /api/specs | 스펙 생성 |
+| DELETE | /api/specs/{id} | 스펙 삭제 |
+| GET | /api/specs/{id}/gap | 갭 분석 |
+| GET | /api/specs/{id}/validate | 스펙 검증 |
+| POST | /api/autofix/fix | 자동 수정 실행 |
+| POST | /api/assistant/chat | 자연어 명령 처리 |
+| GET | /api/constitution | 헌법 준수 현황 |
 
 ## 커밋 컨벤션
 

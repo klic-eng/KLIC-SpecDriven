@@ -1,49 +1,49 @@
 ---
-id: "{{PROJECT_NAME}}-constitution"
-title: "{{PROJECT_NAME}} 헌법 준수"
-version: "1.0.0"
-type: constitution
-workflow: chobo
-status: draft
-created: "{{DATE}}"
-updated: "{{DATE}}"
-spec_id: "{{PROJECT_NAME}}"
-depends: ["{{PROJECT_NAME}}"]
+아이디: "{{프로젝트명}}-헌법"
+제목: "{{프로젝트명}} 헌법 준수"
+버전: "1.0.0"
+유형: 헌법
+워크플로우: 초보
+상태: 초안
+생성일: "{{날짜}}"
+수정일: "{{날짜}}"
+스펙_아이디: "{{프로젝트명}}"
+의존항목: ["{{프로젝트명}}"]
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# AI Agent Context Files (토큰 절약을 위한 참조 방식)
+# AI 에이전트 컨텍스트 파일 (토큰 절약을 위한 참조 방식)
 # 코드 작성 전 반드시 읽어야 하는 파일들
 # ═══════════════════════════════════════════════════════════════════════════════
-context_files:
-  required:                              # 코드 작성 전 필수 읽기
-    - path: "./CLAUDE.md"
-      when: "always"                     # 항상
-      purpose: "프로젝트 구조, 빌드 명령어, 코딩 규칙"
-    - path: "./AGENTS.md"
-      when: "if_exists"                  # 존재할 경우
-      purpose: "에이전트별 역할과 협업 규칙"
-  recommended:                           # 권장 읽기
-    - path: "./.gido/chobo/{{PROJECT_NAME}}/requirements.md"
-      when: "before_implementation"      # 구현 전
-      purpose: "요구사항 확인"
+컨텍스트_파일들:
+  필수_항목:                              # 코드 작성 전 필수 읽기
+    - 경로: "./CLAUDE.md"
+      시점: "항상"                     # 항상
+      목적: "프로젝트 구조, 빌드 명령어, 코딩 규칙"
+    - 경로: "./AGENTS.md"
+      시점: "존재_시"                  # 존재할 경우
+      목적: "에이전트별 역할과 협업 규칙"
+  권장_항목:                           # 권장 읽기
+    - 경로: "./.gido/chobo/{{프로젝트명}}/requirements.md"
+      시점: "구현_전"      # 구현 전
+      목적: "요구사항 확인"
 
 # AI 에이전트 지시사항
-ai_instructions: |
+에이전트_지시사항: |
   1. 코드 작성 전: CLAUDE.md를 읽고 프로젝트 규칙 숙지
   2. 협업 시: AGENTS.md를 읽고 역할 분담 확인
   3. 구현 시: requirements.md의 해당 요구사항 ID 확인
   4. 커밋 전: 헌법 위반 여부 자체 점검
 
-tags: [constitution, compliance, chobo, "{{PROJECT_NAME}}"]
+태그들: [헌법, 준수, 초보, "{{프로젝트명}}"]
 ---
 
-# {{PROJECT_NAME}} 헌법 준수
+# {{프로젝트명}} 헌법 준수
 
 > 비개발자(PM, 기획자)를 위한 간소화된 헌법 준수 문서
 
 ---
 
-## 🔴 AI 에이전트 필수 읽기
+## 🔴 AI 에이전트 필독사항
 
 > 코드를 작성하기 전에 아래 파일들을 반드시 읽으세요.
 
@@ -97,4 +97,4 @@ gido compliance pii <파일>   # 개인정보 검사
 
 | 날짜 | 변경 내용 | 작성자 |
 |------|----------|--------|
-| {{DATE}} | 초기 생성 | GIDO CLI |
+| {{날짜}} | 초기 생성 | GIDO CLI |

@@ -4,125 +4,125 @@ version: 1.0.0
 format: tiered
 description: GIDO 작업 템플릿 - 티어별 분류 (MVP/Core/Product/RFP)
 variables:
-  - spec-name
-  - date
-  - Feature Name
+  - 스펙명
+  - 날짜
+  - 기능명
 ---
 
-# {{Feature Name}} Tasks
+# {{기능명}} 작업 목록
 
-> Spec: {{spec-name}}
-> Version: 1.0.0
-> Created: {{date}}
+> 스펙: {{스펙명}}
+> 버전: 1.0.0
+> 생성일: {{날짜}}
 
-## Progress Summary
+## 진행 현황 요약
 
-| Tier | Total | Done | Progress |
+| 티어 | 전체 | 완료 | 진행률 |
 |------|-------|------|----------|
 | MVP | 0 | 0 | 0% |
 | Core | 0 | 0 | 0% |
 | Product | 0 | 0 | 0% |
 | RFP | 0 | 0 | 0% |
-| **Total** | **0** | **0** | **0%** |
+| **합계** | **0** | **0** | **0%** |
 
 ---
 
-## MVP Tier
+## MVP 티어
 
-> Minimum Viable Product - Must ship first
+> 최소 기능 제품 - 가장 먼저 출시해야 할 항목
 
-### 1. Setup & Infrastructure
+### 1. 설정 및 인프라
 
-- [ ] **1.1** Project scaffolding
-  - Requirement: G-SFR-XXX-001
-  - Est: 2h
-  - Deps: None
+- [ ] **1.1** 프로젝트 스캐폴딩
+  - 요구사항: G-SFR-XXX-001
+  - 예상시간: 2시간
+  - 선행작업: 없음
 
-- [ ] **1.2** Database schema
-  - Requirement: G-SFR-XXX-002
-  - Est: 1h
-  - Deps: 1.1
+- [ ] **1.2** 데이터베이스 스키마
+  - 요구사항: G-SFR-XXX-002
+  - 예상시간: 1시간
+  - 선행작업: 1.1
 
-### 2. Core Features
+### 2. 핵심 기능
 
-- [ ] **2.1** Feature implementation
-  - Requirement: G-SFR-XXX-003
-  - Est: 4h
-  - Deps: 1.2
-  - TDD: Write test first
+- [ ] **2.1** 기능 구현
+  - 요구사항: G-SFR-XXX-003
+  - 예상시간: 4시간
+  - 선행작업: 1.2
+  - TDD: 테스트 먼저 작성
 
-- [ ] **2.2** API endpoints
-  - Requirement: G-SFR-XXX-004
-  - Est: 3h
-  - Deps: 2.1
+- [ ] **2.2** API 엔드포인트
+  - 요구사항: G-SFR-XXX-004
+  - 예상시간: 3시간
+  - 선행작업: 2.1
 
-### 3. Testing
+### 3. 테스트
 
-- [ ] **3.1** Unit tests
-  - Coverage: 80%+
-  - Est: 2h
-  - Deps: 2.1, 2.2
+- [ ] **3.1** 단위 테스트
+  - 커버리지: 80% 이상
+  - 예상시간: 2시간
+  - 선행작업: 2.1, 2.2
 
-- [ ] **3.2** Integration tests
-  - Est: 2h
-  - Deps: 3.1
-
----
-
-## Core Tier
-
-> Essential features for production use
-
-### 4. Enhanced Features
-
-- [ ] **4.1** Feature enhancement
-  - Requirement: G-SFR-YYY-001
-  - Est: 3h
-  - Deps: MVP complete
-
-- [ ] **4.2** Error handling
-  - Requirement: G-SNR-REL-001
-  - Est: 2h
-  - Deps: 4.1
-
-### 5. Performance
-
-- [ ] **5.1** Caching implementation
-  - Requirement: G-SNR-PERF-001
-  - Est: 2h
-  - Deps: 4.1
+- [ ] **3.2** 통합 테스트
+  - 예상시간: 2시간
+  - 선행작업: 3.1
 
 ---
 
-## Product Tier
+## Core 티어
 
-> Polish and user experience
+> 프로덕션 사용을 위한 필수 기능
 
-### 6. UX Improvements
+### 4. 향상된 기능
 
-- [ ] **6.1** UI polish
-  - Est: 4h
-  - Deps: Core complete
+- [ ] **4.1** 기능 고도화
+  - 요구사항: G-SFR-YYY-001
+  - 예상시간: 3시간
+  - 선행작업: MVP 완료
 
-- [ ] **6.2** Accessibility
-  - Requirement: G-UIR-002
-  - Est: 2h
+- [ ] **4.2** 오류 처리
+  - 요구사항: G-SNR-REL-001
+  - 예상시간: 2시간
+  - 선행작업: 4.1
 
----
+### 5. 성능
 
-## RFP Tier (Future)
-
-> Request for Proposal - Future consideration
-
-### 7. Future Features
-
-- [ ] **7.1** Advanced feature
-  - Status: Backlog
-  - Priority: Low
+- [ ] **5.1** 캐싱 구현
+  - 요구사항: G-SNR-PERF-001
+  - 예상시간: 2시간
+  - 선행작업: 4.1
 
 ---
 
-## Task Dependencies
+## Product 티어
+
+> 다듬기 및 사용자 경험
+
+### 6. UX 개선
+
+- [ ] **6.1** UI 다듬기
+  - 예상시간: 4시간
+  - 선행작업: Core 완료
+
+- [ ] **6.2** 접근성
+  - 요구사항: G-UIR-002
+  - 예상시간: 2시간
+
+---
+
+## RFP 티어 (미래)
+
+> 제안 요청 - 향후 고려 사항
+
+### 7. 미래 기능
+
+- [ ] **7.1** 고급 기능
+  - 상태: 백로그
+  - 우선순위: 낮음
+
+---
+
+## 작업 의존성
 
 ```
 1.1 ──▶ 1.2 ──▶ 2.1 ──▶ 2.2 ──▶ 3.1 ──▶ 3.2
@@ -134,36 +134,36 @@ variables:
 
 ---
 
-## TDD Checklist
+## TDD 점검목록
 
-For each implementation task:
+각 구현 작업마다:
 
-1. [ ] Read requirement from requirements.md
-2. [ ] Write failing test (RED)
-3. [ ] Write minimum code to pass (GREEN)
-4. [ ] Refactor if needed (REFACTOR)
-5. [ ] Update task status
+1. [ ] requirements.md에서 요구사항 읽기
+2. [ ] 실패하는 테스트 작성 (RED)
+3. [ ] 테스트 통과를 위한 최소 코드 작성 (GREEN)
+4. [ ] 필요시 리팩토링 (REFACTOR)
+5. [ ] 작업 상태 업데이트
 
 ---
 
-## Blockers & Risks
+## 차단 요소 및 위험
 
-| Issue | Impact | Mitigation | Status |
+| 이슈 | 영향 | 완화 대책 | 상태 |
 |-------|--------|------------|--------|
 | | | | |
 
 ---
 
-## Work Log
+## 작업 로그
 
-| Date | Task | Status | Notes |
+| 날짜 | 작업 | 상태 | 비고 |
 |------|------|--------|-------|
-| {{date}} | Initial planning | ✅ | |
+| {{날짜}} | 초기 계획 | 🟢 | |
 
 ---
 
-## Revision History
+## 수정 이력
 
-| Version | Date | Author | Changes |
+| 버전 | 날짜 | 작성자 | 변경사항 |
 |---------|------|--------|---------|
-| 1.0.0 | {{date}} | | Initial tasks |
+| 1.0.0 | {{날짜}} | | 초기 작업 목록 |

@@ -1,391 +1,391 @@
 ---
 name: gido:muse:suggest
-description: Use when generating suggestions from learned patterns (SKILL.md, rules, hooks)
+description: 학습된 패턴에서 제안 생성 시 사용 (SKILL.md, rules, hooks)
 cli_command: gido muse suggest [options]
 category: muse
 arguments:
   - name: --analyze
-    description: Analyze patterns before suggesting
+    description: 제안 전 패턴 분석
     required: false
     type: boolean
   - name: --type
-    description: Suggestion type (skill, rule, hook, all)
+    description: 제안 유형 (skill, rule, hook, all)
     required: false
     type: string
   - name: --confidence
-    description: Minimum confidence threshold (0-100)
+    description: 최소 신뢰도 임계값 (0-100)
     required: false
     type: number
 examples:
   - command: gido muse suggest --analyze
-    description: Analyze and generate suggestions
+    description: 분석 및 제안 생성
   - command: gido muse suggest --type skill --confidence 90
-    description: Suggest only high-confidence skills
+    description: 높은 신뢰도 스킬만 제안
 related:
   - gido:muse:analyze
   - gido:muse:suggestions
   - gido:muse:evolve
 workflows:
-  - name: "MUSE Suggestion Workflow"
+  - name: "MUSE 제안 워크플로우"
     steps:
       - gido:muse:analyze
       - gido:muse:suggest
-      - Review suggestions
-      - gido:muse:evolve or gido:muse:append
+      - 제안 검토
+      - gido:muse:evolve 또는 gido:muse:append
 ---
 
-# /gido:muse:suggest - Generate Suggestions
+# /gido:muse:suggest - 제안 생성
 
-## Overview
+## 개요
 
-Generate suggestions from learned MUSE patterns. Creates SKILL.md files, rules, and hooks based on high-confidence patterns.
+학습된 MUSE 패턴에서 제안을 생성합니다. 높은 신뢰도 패턴을 기반으로 SKILL.md 파일, 규칙, 훅을 생성합니다.
 
-**Core principle**: Pattern-driven automation. Transform learned patterns into actionable suggestions.
+**핵심 원칙**: 패턴 주도 자동화. 학습된 패턴을 실행 가능한 제안으로 변환하세요.
 
-## When to Use
+## 사용 시기
 
-**Use when:**
-- Converting patterns to reusable skills
-- Creating enforceable rules from patterns
-- Setting up automation hooks
-- Reviewing learned knowledge
-- Planning pattern evolution
+**다음 경우에 사용:**
+- 패턴을 재사용 스킬로 변환 시
+- 패턴에서 강제 가능한 규칙 생성 시
+- 자동화 훅 설정 시
+- 학습된 지식 검토 시
+- 패턴 진화 계획 시
 
-**Don't use when:**
-- Reading existing suggestions (use `/gido:muse:suggestions` instead)
-- Analyzing patterns (use `/gido:muse:analyze` instead)
-- Directly appending to memory (use `/gido:muse:append` instead)
+**다음 경우에 사용하지 마세요:**
+- 기존 제안 읽기 시 (`/gido:muse:suggestions` 사용)
+- 패턴 분석 시 (`/gido:muse:analyze` 사용)
+- 메모리에 직접 추가 시 (`/gido:muse:append` 사용)
 
-## CLI Command
+## CLI 명령어
 
 ```bash
 gido muse suggest [options]
 ```
 
-## Options
+## 옵션
 
-| Option | Type | Description | Default |
-|--------|------|-------------|---------|
-| `--analyze` | flag | Analyze patterns before suggesting | false |
-| `--type` | string | Filter: skill, rule, hook, all | all |
-| `--confidence` | number | Minimum confidence (0-100) | 70 |
-| `--limit` | number | Maximum suggestions to generate | 20 |
-| `--interactive` | flag | Interactive mode with confirmations | false |
-| `--apply` | flag | Auto-apply high-confidence suggestions | false |
+| 옵션 | 타입 | 설명 | 기본값 |
+|------|------|-------------|---------|
+| `--analyze` | flag | 제안 전 패턴 분석 | false |
+| `--type` | string | 필터: skill, rule, hook, all | all |
+| `--confidence` | number | 최소 신뢰도 (0-100) | 70 |
+| `--limit` | number | 생성할 최대 제안 수 | 20 |
+| `--interactive` | flag | 확인과 함께 대화형 모드 | false |
+| `--apply` | flag | 높은 신뢰도 제안 자동 적용 | false |
 
-## Suggestion Types
+## 제안 유형
 
-| Type | Output | Confidence Threshold | Use Case |
+| 유형 | 출력 | 신뢰도 임계값 | 사용 사례 |
 |------|--------|---------------------|----------|
-| skill | SKILL.md files | 80%+ | Reusable capabilities |
-| rule | .toml rules | 85%+ | Enforceable standards |
-| hook | .json hooks | 75%+ | Event automation |
+| skill | SKILL.md 파일 | 80%+ | 재사용 가능한 기능 |
+| rule | .toml 규칙 | 85%+ | 강제 가능한 표준 |
+| hook | .json 훅 | 75%+ | 이벤트 자동화 |
 
-## Usage Examples
+## 사용 예시
 
-### Generate All Suggestions
+### 모든 제안 생성
 
 ```bash
 gido muse suggest
 ```
 
-**Output:**
+**출력:**
 ```markdown
-✅ Generating suggestions from learned patterns...
+✅ 학습된 패턴에서 제안 생성 중...
 
-### Pattern Analysis
-  Total Patterns: 142
-  High Confidence (80%+): 67
-  Medium Confidence (70-79%): 45
+### 패턴 분석
+  전체 패턴: 142개
+  높은 신뢰도 (80%+): 67개
+  중간 신뢰도 (70-79%): 45개
 
-### Suggestions Generated: 8
+### 생성된 제안: 8개
 
-#### SKILL Suggestions (5)
-  ✅ authentication.md (12 patterns, 92% confidence)
-  ✅ database.md (18 patterns, 88% confidence)
-  ✅ testing.md (8 patterns, 85% confidence)
-  ✅ api-endpoint.md (15 patterns, 83% confidence)
-  ✅ error-handling.md (9 patterns, 81% confidence)
+#### SKILL 제안 (5개)
+  ✅ authentication.md (12개 패턴, 92% 신뢰도)
+  ✅ database.md (18개 패턴, 88% 신뢰도)
+  ✅ testing.md (8개 패턴, 85% 신뢰도)
+  ✅ api-endpoint.md (15개 패턴, 83% 신뢰도)
+  ✅ error-handling.md (9개 패턴, 81% 신뢰도)
 
-#### Rule Suggestions (2)
-  ✅ K-ERROR-001 (67 occurrences, 95% confidence)
-  ✅ K-AUTH-001 (42 occurrences, 88% confidence)
+#### 규칙 제안 (2개)
+  ✅ K-ERROR-001 (67회 발생, 95% 신뢰도)
+  ✅ K-AUTH-001 (42회 발생, 88% 신뢰도)
 
-#### Hook Suggestions (1)
-  ✅ post-edit:format-code (23 occurrences, 82% confidence)
+#### 훅 제안 (1개)
+  ✅ post-edit:format-code (23회 발생, 82% 신뢰도)
 
-### Next Steps:
-  Review suggestions: gido muse suggestions
-  Apply suggestions: gido muse suggest --apply
-  Evolve manually: gido muse evolve
+### 다음 단계:
+  제안 검토: gido muse suggestions
+  제안 적용: gido muse suggest --apply
+  수동 진화: gido muse evolve
 ```
 
-### Analyze and Suggest
+### 분석 및 제안
 
 ```bash
 gido muse suggest --analyze
 ```
 
-**Output:**
+**출력:**
 ```markdown
-✅ Analyzing patterns before suggesting...
+✅ 제안 전 패턴 분석 중...
 
-### Analysis Phase
-  Scanning instincts.jsonl... 156 patterns
-  Clustering by domain... 8 domains
-  Calculating confidence... Done
+### 분석 단계
+  instincts.jsonl 스캔 중... 156개 패턴
+  도메인별 클러스터링 중... 8개 도메인
+  신뢰도 계산 중... 완료
 
-### Pattern Clusters Found
-  Authentication: 42 patterns (85% avg confidence)
-  Database: 38 patterns (82% avg confidence)
-  API Design: 35 patterns (78% avg confidence)
-  Testing: 31 patterns (75% avg confidence)
-  Error Handling: 10 patterns (92% avg confidence)
+### 발견된 패턴 클러스터
+  Authentication: 42개 패턴 (85% 평균 신뢰도)
+  Database: 38개 패턴 (82% 평균 신뢰도)
+  API Design: 35개 패턴 (78% 평균 신뢰도)
+  Testing: 31개 패턴 (75% 평균 신뢰도)
+  Error Handling: 10개 패턴 (92% 평균 신뢰도)
 
-### Generating Suggestions...
+### 제안 생성 중...
 
-### High-Value Suggestions
-  🔥 error-handling.md - 92% confidence, 10 patterns
-     → Recommend: Create as SKILL
-     → Impact: High (critical practice)
+### 높은 가치 제안
+  🔥 error-handling.md - 92% 신뢰도, 10개 패턴
+     → 권장: SKILL로 생성
+     → 영향: 높음 (중요한 실무)
 
-  🔥 authentication.md - 85% confidence, 42 patterns
-     → Recommend: Create as SKILL
-     → Impact: High (security-critical)
+  🔥 authentication.md - 85% 신뢰도, 42개 패턴
+     → 권장: SKILL로 생성
+     → 영향: 높음 (보안 중요)
 ```
 
-### Filter by Type
+### 유형별 필터
 
 ```bash
 gido muse suggest --type skill
 ```
 
-**Output:**
+**출력:**
 ```markdown
-✅ Generating skill suggestions only...
+✅ 스킬 제안만 생성 중...
 
-### Skill Suggestions: 5
+### 스킬 제안: 5개
 
-1. **error-handling** (92% confidence)
-   - 10 patterns from 67 occurrences
-   - Rust Result type error propagation
-   - Recommend: Create SKILL.md
+1. **error-handling** (92% 신뢰도)
+   - 67회 발생에서 10개 패턴
+   - Rust Result 타입 오류 전파
+   - 권장: SKILL.md 생성
 
-2. **authentication** (85% confidence)
-   - 42 patterns from auth module
-   - JWT, password hashing, token validation
-   - Recommend: Create SKILL.md
+2. **authentication** (85% 신뢰도)
+   - 인증 모듈에서 42개 패턴
+   - JWT, 비밀번호 해싱, 토큰 검증
+   - 권장: SKILL.md 생성
 
-3. **database** (88% confidence)
-   - 18 patterns from data layer
-   - Diesel ORM, transactions, pooling
-   - Recommend: Create SKILL.md
+3. **database** (88% 신뢰도)
+   - 데이터 계층에서 18개 패턴
+   - Diesel ORM, 트랜잭션, 풀링
+   - 권장: SKILL.md 생성
 
-### Use --apply to create these skills
+### 이 스킬들을 생성하려면 --apply 사용
 ```
 
-### High Confidence Only
+### 높은 신뢰도만
 
 ```bash
 gido muse suggest --confidence 90
 ```
 
-**Output:**
+**출력:**
 ```markdown
-✅ Generating high-confidence suggestions (90%+)...
+✅ 높은 신뢰도 제안 생성 중 (90%+)...
 
-### Qualifying Suggestions: 2
+### 자격 있는 제안: 2개
 
-#### SKILL: error-handling (95% confidence)
-**Patterns**: 10
-**Occurrences**: 67
-**Source**: Code analysis
+#### SKILL: error-handling (95% 신뢰도)
+**패턴**: 10개
+**발생**: 67회
+**출처**: 코드 분석
 
-**Recommended Action**: Create SKILL.md
-**Reason**: Consistent pattern across codebase
+**권장 작업**: SKILL.md 생성
+**이유**: 코드베이스 전체의 일관된 패턴
 
-#### RULE: K-ERROR-001 (92% confidence)
-**Pattern**: Use `?` operator for Result propagation
-**Occurrences**: 67
-**Enforceable**: Yes
+#### RULE: K-ERROR-001 (92% 신뢰도)
+**패턴**: Result 전파에 `?` 연산자 사용
+**발생**: 67회
+**강제 가능**: 예
 
-**Recommended Action**: Create quality.toml rule
-**Reason**: Clear, consistent, automated check
+**권장 작업**: quality.toml 규칙 생성
+**이유**: 명확하고, 일관되며, 자동화된 검사
 ```
 
-### Interactive Mode
+### 대화형 모드
 
 ```bash
 gido muse suggest --interactive
 ```
 
-**Output:**
+**출력:**
 ```markdown
-✅ Interactive suggestion mode...
+✅ 대화형 제안 모드...
 
-### Suggestion 1/5: error-handling SKILL
-Confidence: 92% | Patterns: 10
+### 제안 1/5: error-handling SKILL
+신뢰도: 92% | 패턴: 10개
 
-Based on 67 occurrences of Result error handling:
-- Use `?` operator for propagation
-- Map errors with `.map_err()`
-- Convert errors at boundaries
+67회의 Result 오류 처리 발생 기반:
+- 전파를 위한 `?` 연산자 사용
+- `.map_err()`로 오류 매핑
+- 경계에서 오류 변환
 
-Create this skill? [Y/n/a/d/?]
-  Y = Yes, create
-  n = No, skip
-  a = Apply all remaining
-  d = Show details
-  ? = Help
+이 스킬을 생성하시겠습니까? [Y/n/a/d/?]
+  Y = 예, 생성
+  n = 아니오, 건너뜀
+  a = 나머지 모두 적용
+  d = 세부 정보 표시
+  ? = 도움말
 
 > Y
 
-✅ Created: .gido/muse/skills/error-handling.md
+✅ 생성됨: .gido/muse/skills/error-handling.md
 
-### Suggestion 2/5: authentication SKILL
-Confidence: 85% | Patterns: 42
+### 제안 2/5: authentication SKILL
+신뢰도: 85% | 패턴: 42개
 
-Create this skill? [Y/n/a/d/?]
+이 스킬을 생성하시겠습니까? [Y/n/a/d/?]
 > d
 
-### Details:
-Patterns:
-- jwt_creation (95%, 42 occurrences)
-- password_hashing (88%, 15 occurrences)
-- token_validation (82%, 28 occurrences)
+### 세부 정보:
+패턴:
+- jwt_creation (95%, 42회 발생)
+- password_hashing (88%, 15회 발생)
+- token_validation (82%, 28회 발생)
 
-Example:
+예시:
 ```rust
 let token = create_jwt_token(user.id, Duration::from_secs(900));
 ```
 
-Create this skill? [Y/n/a/d/?]
+이 스킬을 생성하시겠습니까? [Y/n/a/d/?]
 > Y
 
-✅ Created: .gido/muse/skills/authentication.md
+✅ 생성됨: .gido/muse/skills/authentication.md
 ```
 
-### Auto-Apply High Confidence
+### 높은 신뢰도 자동 적용
 
 ```bash
 gido muse suggest --confidence 90 --apply
 ```
 
-**Output:**
+**출력:**
 ```markdown
-✅ Auto-applying high-confidence suggestions (90%+)...
+✅ 높은 신뢰도 제안 자동 적용 중 (90%+)...
 
-### Applying 2 suggestions
+### 2개 제안 적용 중
 
 1. error-handling SKILL
-   ✅ Created: .gido/muse/skills/error-handling.md
-   ✅ Added to skills/index.toml
+   ✅ 생성됨: .gido/muse/skills/error-handling.md
+   ✅ skills/index.toml에 추가됨
 
-2. K-ERROR-001 rule
-   ✅ Created: .gido/muse/rules/error-propagation.toml
-   ✅ Added to quality.toml
+2. K-ERROR-001 규칙
+   ✅ 생성됨: .gido/muse/rules/error-propagation.toml
+   ✅ quality.toml에 추가됨
 
-### Applied: 2/2
-### Skipped: 0
-### Failed: 0
+### 적용됨: 2/2
+### 건너뜀: 0
+### 실패: 0
 
-### Review applied:
+### 적용 항목 검토:
   gido muse list --type skills
   gido muse list --type rules
 ```
 
-## Suggestion Criteria
+## 제안 기준
 
-### Skill Creation
+### 스킬 생성
 
-| Criteria | Threshold | Description |
+| 기준 | 임계값 | 설명 |
 |----------|-----------|-------------|
-| Pattern Count | 5+ | Minimum patterns to form skill |
-| Confidence | 80%+ | Pattern reliability |
-| Occurrences | 10+ | Real-world usage |
-| Domain | Distinct | Clear domain boundary |
+| 패턴 수 | 5개 이상 | 스킬 형성 최소 패턴 |
+| 신뢰도 | 80% 이상 | 패턴 신뢰성 |
+| 발생 | 10회 이상 | 실제 사용 |
+| 도메인 | 고유 | 명확한 도메인 경계 |
 
-**Example:**
+**예시:**
 ```
-Pattern: JWT token creation
-Occurrences: 42
-Confidence: 95%
-Domain: authentication
+패턴: JWT 토큰 생성
+발생: 42회
+신뢰도: 95%
+도메인: authentication
 → CREATE: authentication.md SKILL
 ```
 
-### Rule Creation
+### 규칙 생성
 
-| Criteria | Threshold | Description |
+| 기준 | 임계값 | 설명 |
 |----------|-----------|-------------|
-| Pattern Count | 3+ | Minimum patterns |
-| Confidence | 85%+ | High reliability |
-| Enforceable | Yes | Can check automatically |
-| Clear Violation | Yes | Easy to detect |
+| 패턴 수 | 3개 이상 | 최소 패턴 |
+| 신뢰도 | 85% 이상 | 높은 신뢰성 |
+| 강제 가능 | 예 | 자동 확인 가능 |
+| 명확한 위반 | 예 | 쉽게 감지 |
 
-**Example:**
+**예시:**
 ```
-Pattern: Use `?` for Result propagation
-Occurrences: 67
-Confidence: 92%
-Enforceable: Yes (AST check)
-→ CREATE: K-ERROR-001 rule
+패턴: Result 전파에 `?` 사용
+발생: 67회
+신뢰도: 92%
+강제 가능: 예 (AST 확인)
+→ CREATE: K-ERROR-001 규칙
 ```
 
-### Hook Creation
+### 훅 생성
 
-| Criteria | Threshold | Description |
+| 기준 | 임계값 | 설명 |
 |----------|-----------|-------------|
-| Trigger | Clear | Event type identified |
-| Action | Scriptable | Can automate |
-| Confidence | 75%+ | Reasonable reliability |
-| Safety | High | Won't break workflow |
+| 트리거 | 명확함 | 이벤트 유형 식별됨 |
+| 작업 | 스크립트 가능 | 자동화 가능 |
+| 신뢰도 | 75% 이상 | 합리적 신뢰성 |
+| 안전성 | 높음 | 워크플로우 방해 안 함 |
 
-**Example:**
+**예시:**
 ```
-Trigger: Post file edit
-Action: Format code with rustfmt
-Confidence: 82%
-Safety: High (formatting only)
-→ CREATE: post-edit:format hook
+트리거: 파일 편집 후
+작업: rustfmt로 코드 포맷
+신뢰도: 82%
+안전성: 높음 (포맷만)
+→ CREATE: post-edit:format 훅
 ```
 
-## Suggestion Format
+## 제안 형식
 
-### SKILL.md Template
+### SKILL.md 템플릿
 
 ```markdown
 ---
 name: error-handling
-description: Rust error handling patterns
+description: Rust 오류 처리 패턴
 confidence: 92
 patterns: 10
 occurrences: 67
 domain: rust
 ---
 
-# Error Handling Skill
+# 오류 처리 스킬
 
-## Pattern: Result Propagation
+## 패턴: Result 전파
 
-Use `?` operator for Result type error propagation.
+Result 타입 오류 전파에 `?` 연산자를 사용하세요.
 
-**Occurrences**: 67
-**Confidence**: 95%
+**발생**: 67회
+**신뢰도**: 95%
 
 ```rust
 fn authenticate(user_id: Uuid) -> Result<Token, Error> {
-    let user = get_user(user_id)?;  // ? operator
+    let user = get_user(user_id)?;  // ? 연산자
     create_token(user)
 }
 ```
 
-## Pattern: Error Mapping
+## 패턴: 오류 매핑
 
-Convert errors at module boundaries.
+모듈 경계에서 오류를 변환하세요.
 ```
 
-### Rule Template
+### 규칙 템플릿
 
 ```toml
 [rule]
@@ -395,7 +395,7 @@ severity = "high"
 confidence = 92
 
 [rule.pattern]
-description = "Use ? operator for Result propagation"
+description = "Result 전파에 ? 연산자 사용"
 occurrences = 67
 
 [rule.check]
@@ -403,7 +403,7 @@ type = "ast"
 pattern = "question_operator"
 ```
 
-### Hook Template
+### 훅 템플릿
 
 ```json
 {
@@ -421,99 +421,98 @@ pattern = "question_operator"
 }
 ```
 
-## Related Commands
+## 관련 명령어
 
-| Command | Purpose |
+| 명령어 | 목적 |
 |---------|---------|
-| `/gido:muse:analyze` | Analyze patterns |
-| `/gido:muse:suggestions` | List pending suggestions |
-| `/gido:muse:evolve` | Evolve patterns to skills |
-| `/gido:muse:append` | Manually add to memory |
+| `/gido:muse:analyze` | 패턴 분석 |
+| `/gido:muse:suggestions` | 보류 중인 제안 나열 |
+| `/gido:muse:evolve` | 명령어/에이전트로 패턴 진화 |
 
-## Tips
+## 팁
 
-- **High Confidence**: Use `--confidence 90` for production-ready suggestions
-- **Interactive Mode**: Use `--interactive` for selective application
-- **Review First**: List suggestions before applying with `--apply`
-- **Pattern Quality**: Higher confidence = more reliable patterns
-- **Domain Focus**: Use `--type` to focus on specific areas
+- **높은 신뢰도**: 프로덕션 준비 제안에 `--confidence 90` 사용
+- **대화형 모드**: 선택적 적용에 `--interactive` 사용
+- **먼저 검토**: `--apply`로 적용하기 전에 제안 나열
+- **패턴 품질**: 더 높은 신뢰도 = 더 신뢰할 수 있는 패턴
+- **도메인 집중**: 특정 영역 집중에 `--type` 사용
 
-## Troubleshooting
+## 문제 해결
 
-| Issue | Solution |
+| 문제 | 해결책 |
 |-------|----------|
-| "No suggestions" | Run `gido muse analyze` first, or lower `--confidence` |
-| "Too many suggestions" | Increase `--confidence` or use `--limit` |
-| "Low quality skills" | Review pattern sources, filter by domain |
-| "Hook creation failed" | Check script path and permissions |
+| "제안 없음" | 먼저 `gido muse analyze` 실행 또는 `--confidence` 낮추기 |
+| "너무 많은 제안" | `--confidence` 높이기 또는 `--limit` 사용 |
+| "낮은 품질 스킬" | 패턴 출처 검토, 도메인별 필터링 |
+| "훅 생성 실패" | 스크립트 경로와 권한 확인 |
 
-## Exit Codes
+## 종료 코드
 
-| Code | Meaning | Action |
+| 코드 | 의미 | 작업 |
 |------|---------|--------|
-| 0 | Suggestions generated | Review and apply |
-| 1 | No patterns found | Run `gido muse analyze` |
-| 2 | No qualifying suggestions | Lower confidence threshold |
-| 3 | Analysis failed | Check MUSE files |
-| 4 | Application failed | Check file permissions |
+| 0 | 제안 생성됨 | 검토 및 적용 |
+| 1 | 패턴을 찾을 수 없음 | `gido muse analyze` 실행 |
+| 2 | 자격 있는 제안 없음 | 신뢰도 임계값 낮추기 |
+| 3 | 분석 실패 | MUSE 파일 확인 |
+| 4 | 적용 실패 | 파일 권한 확인 |
 
-## Confidence Levels
+## 신뢰도 수준
 
-| Level | Range | Action |
+| 수준 | 범위 | 작업 |
 |-------|-------|--------|
-| Very High | 95-100% | Auto-apply without review |
-| High | 90-94% | Auto-apply with logging |
-| Medium | 80-89% | Review before applying |
-| Low | 70-79% | Manual review only |
-| Very Low | <70% | Ignore |
+| 매우 높음 | 95-100% | 검토 없이 자동 적용 |
+| 높음 | 90-94% | 로깅과 함께 자동 적용 |
+| 중간 | 80-89% | 적용 전 검토 |
+| 낮음 | 70-79% | 수동 검토만 |
+| 매우 낮음 | <70% | 무시 |
 
-## Workflow Examples
+## 워크플로우 예시
 
-### Daily Learning Workflow
+### 일일 학습 워크플로우
 
 ```bash
-# 1. Analyze recent code
+# 1. 최근 코드 분석
 gido muse analyze
 
-# 2. Generate suggestions
+# 2. 제안 생성
 gido muse suggest --confidence 85
 
-# 3. Review suggestions
+# 3. 제안 검토
 gido muse suggestions
 
-# 4. Apply high-confidence
+# 4. 높은 신뢰도 적용
 gido muse suggest --confidence 90 --apply
 
-# 5. Evolve remaining
+# 5. 나머지 진화
 gido muse evolve --interactive
 ```
 
-### Weekly Review Workflow
+### 주간 검토 워크플로우
 
 ```bash
-# 1. Full analysis
+# 1. 전체 분석
 gido muse analyze --full
 
-# 2. All suggestion types
+# 2. 모든 제안 유형
 gido muse suggest --type all
 
-# 3. Interactive review
+# 3. 대화형 검토
 gido muse suggest --interactive
 
-# 4. Update memory
-gido muse append --type heartbeat --content "Weekly review: 12 new skills created"
+# 4. 메모리 업데이트
+gido muse append --type heartbeat --content "주간 검토: 12개 새 스킬 생성됨"
 ```
 
-## Pattern Evolution
+## 패턴 진화
 
-The suggest command is the first step in pattern evolution:
+suggest 명령은 패턴 진화의 첫 단계입니다:
 
 ```
-instincts.jsonl (raw patterns)
+instincts.jsonl (원시 패턴)
     ↓
-gido muse suggest (generate suggestions)
+gido muse suggest (제안 생성)
     ↓
-SKILL.md / rules / hooks (structured knowledge)
+SKILL.md / rules / hooks (구조화된 지식)
     ↓
-gido muse evolve (full evolution to commands/agents)
+gido muse evolve (명령어/에이전트로 완전 진화)
 ```

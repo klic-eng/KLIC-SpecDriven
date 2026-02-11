@@ -2,35 +2,35 @@
 template: gido/steering
 version: 1.0.0
 format: steering-doc
-description: GIDO Steering 문서 - 제품/기술/구조 3축 기반 프로젝트 방향 정의
+description: GIDO 조종(Steering) 문서 - 제품/기술/구조 3축 기반 프로젝트 방향 정의
 variables:
-  - spec-name
-  - date
-  - Feature Name
+  - 스펙명
+  - 날짜
+  - 기능명
 ---
 
-# {{Feature Name}} Steering Document
+# {{기능명}} 조종(Steering) 문서
 
-> Spec: {{spec-name}}
-> Version: 1.0.0
-> Created: {{date}}
-> Status: Draft
+> 스펙: {{스펙명}}
+> 버전: 1.0.0
+> 작성일: {{날짜}}
+> 상태: 초안(Draft)
 
-이 문서는 **스펙 작성 전** 프로젝트 방향을 확정하는 Steering 문서입니다.
-Product(제품/업무) · Tech(기술 표준) · Structure(구조/레포 운영) 3축을 정의합니다.
+이 문서는 **스펙 작성 전** 프로젝트 방향을 확정하는 조종(Steering) 문서입니다.
+제품(Product/업무) · 기술(Tech/표준) · 구조(Structure/레포 운영) 3축을 정의합니다.
 
 ---
 
-## A. Product 축 (제품/업무)
+## A. 제품(Product) 축
 
-> 무엇을 왜 만드는가 — 팀이 동의한 단 하나의 기준
+> 무엇을 왜 만드는가 — 팀이 합의한 단 하나의 기준
 
-### A-1. 제품 목적 (Problem → Outcome)
+### A-1. 제품 목적 (문제 → 결과)
 
 | 항목 | 내용 |
 |------|------|
-| **Problem** | [해결하려는 문제 한 문장] |
-| **Outcome** | [기대하는 결과 한 문장] |
+| **문제(Problem)** | [해결하려는 문제 한 문장] |
+| **결과(Outcome)** | [기대하는 결과 한 문장] |
 | **한 줄 목적** | "우리는 [누구]가 [문제]를 해결하도록 [어떻게] 돕는다" |
 
 ### A-2. 타깃 사용자 / 이해관계자
@@ -47,7 +47,7 @@ Product(제품/업무) · Tech(기술 표준) · Structure(구조/레포 운영)
 
 > 최대 3개. "입력 → 처리 → 결과" 흐름으로 요약
 
-**Journey 1: [이름]**
+**여정 1: [이름]**
 
 ```
 [입력/트리거]
@@ -59,7 +59,7 @@ Product(제품/업무) · Tech(기술 표준) · Structure(구조/레포 운영)
 [결과/아웃풋]
 ```
 
-**Journey 2: [이름]** _(선택)_
+**여정 2: [이름]** _(선택)_
 
 ```
 [입력/트리거]
@@ -69,7 +69,7 @@ Product(제품/업무) · Tech(기술 표준) · Structure(구조/레포 운영)
 [결과/아웃풋]
 ```
 
-**Journey 3: [이름]** _(선택)_
+**여정 3: [이름]** _(선택)_
 
 ```
 [입력/트리거]
@@ -79,15 +79,15 @@ Product(제품/업무) · Tech(기술 표준) · Structure(구조/레포 운영)
 [결과/아웃풋]
 ```
 
-### A-4. 범위 정의 (In / Out-of-Scope)
+### A-4. 범위 정의 (포함 / 제외)
 
-**In-Scope** (이번 스펙에서 다루는 것):
+**포함 범위(In-Scope)** (이번 스펙에서 다루는 것):
 
 - [ ] [기능 1]
 - [ ] [기능 2]
 - [ ] [기능 3]
 
-**Out-of-Scope** (이번 스펙에서 다루지 않는 것, 최소 5개):
+**제외 범위(Out-of-Scope)** (이번 스펙에서 다루지 않는 것, 최소 5개):
 
 | # | 항목 | 제외 이유 | 추후 검토 |
 |---|------|----------|----------|
@@ -127,19 +127,19 @@ When [조건], 시스템은 **SHALL** [처리]해야 한다.
 
 ### A-7. 리스크 / 가정 / 의존성
 
-**리스크 (Risk)**
+**리스크(Risk)**
 
 | 리스크 | 발생 가능성 | 영향도 | 대응 방안 | 담당 |
 |--------|-----------|--------|----------|------|
 | [리스크 설명] | 상/중/하 | 상/중/하 | [대응] | |
 
-**가정 (Assumption)**
+**가정(Assumption)**
 
 | # | 가정 사항 | 미충족 시 영향 | 검증 방법 |
 |---|----------|--------------|----------|
 | 1 | [가정] | [영향] | [방법] |
 
-**외부 의존성 (Dependency)**
+**외부 의존성(Dependency)**
 
 | 의존 대상 | 유형 | 담당팀/서비스 | 준비 기한 | 상태 |
 |----------|------|-------------|---------|------|
@@ -148,30 +148,30 @@ When [조건], 시스템은 **SHALL** [처리]해야 한다.
 
 ---
 
-## B. Tech 축 (기술 표준)
+## B. 기술(Tech) 축
 
-> 어떻게 만드는가 — 팀이 지키는 기술 기준
+> 어떻게 만드는가 — 팀이 따르는 기술 기준
 
 ### B-1. 표준 기술 스택
 
 | 레이어 | 기술 | 버전 | 선택 근거 |
 |--------|------|------|----------|
-| Language | [언어] | [버전] | |
-| Framework | [프레임워크] | [버전] | |
-| Runtime | [런타임] | [버전] | |
-| Database | [DB] | [버전] | |
-| Cache | [캐시] | [버전] | |
-| Message Queue | [MQ] | [버전] | |
-| Container | [컨테이너] | [버전] | |
+| 언어(Language) | [언어] | [버전] | |
+| 프레임워크(Framework) | [프레임워크] | [버전] | |
+| 런타임(Runtime) | [런타임] | [버전] | |
+| 데이터베이스(Database) | [DB] | [버전] | |
+| 캐시(Cache) | [캐시] | [버전] | |
+| 메시지 큐(Message Queue) | [MQ] | [버전] | |
+| 컨테이너(Container) | [컨테이너] | [버전] | |
 
 ### B-2. 금지 / 제한 사항
 
 | 분류 | 금지/제한 항목 | 이유 | 대안 |
 |------|--------------|------|------|
-| ORM/쿼리 | [예: Raw SQL 직접 사용 금지] | [이유] | [대안] |
+| ORM/쿼리 | [예: 원시 SQL 직접 사용 금지] | [이유] | [대안] |
 | 동시성 | [예: 동기 블로킹 호출 제한] | [이유] | [대안] |
 | 외부 의존 | [예: X 라이브러리 사용 금지] | [이유] | [대안] |
-| 패턴 | [예: God Object 패턴 금지] | [이유] | [대안] |
+| 패턴 | [예: 신의 객체(God Object) 패턴 금지] | [이유] | [대안] |
 
 ### B-3. 품질 기준
 
@@ -188,10 +188,10 @@ When [조건], 시스템은 **SHALL** [처리]해야 한다.
 
 | 도구 유형 | 도구명 | 설정 파일 | 실행 시점 | 강제 여부 |
 |----------|--------|----------|----------|----------|
-| 포맷터 | [예: prettier, rustfmt] | [경로] | pre-commit | 필수 |
-| 린터 | [예: eslint, clippy] | [경로] | pre-commit | 필수 |
-| 타입체크 | [예: tsc, mypy] | [경로] | CI | 필수 |
-| 정적분석 | [예: cargo audit] | [경로] | CI | 권장 |
+| 포맷터(Formatter) | [예: prettier, rustfmt] | [경로] | 제출 전(pre-commit) | 필수 |
+| 린터(Linter) | [예: eslint, clippy] | [경로] | 제출 전(pre-commit) | 필수 |
+| 타입체크(Type Check) | [예: tsc, mypy] | [경로] | CI | 필수 |
+| 정적분석(Static Analysis) | [예: cargo audit] | [경로] | CI | 권장 |
 
 ```bash
 # 로컬 품질 검사 실행 명령
@@ -201,7 +201,7 @@ When [조건], 시스템은 **SHALL** [처리]해야 한다.
 ### B-5. 보안 기본 원칙
 
 🟢 **[SEC-STD-001]** MVP
-When 비밀(API 키, 토큰, 비밀번호)을 관리하면, 시스템은 **SHALL** 환경변수 또는 Secrets Manager를 사용해야 한다.
+When 비밀(API 키, 토큰, 비밀번호)을 관리하면, 시스템은 **SHALL** 환경변수 또는 비밀 관리자(Secrets Manager)를 사용해야 한다.
 - **금지**: 코드/설정파일에 평문 하드코딩
 - **도구**: [Vault / AWS Secrets Manager / .env + gitignore]
 
@@ -215,14 +215,14 @@ When 데이터를 전송하면, 시스템은 **SHALL** TLS 1.2 이상으로 암�
 
 🔵 **[SEC-STD-004]** Core
 When 접근 제어가 필요하면, 시스템은 **SHALL** 최소 권한 원칙을 적용해야 한다.
-- **방식**: [RBAC / ABAC / 정책 기반]
+- **방식**: [역할 기반 접근 제어(RBAC) / 속성 기반 접근 제어(ABAC) / 정책 기반]
 
 | 항목 | 원칙 | 도구/방법 |
 |------|------|----------|
-| 비밀 관리 | 환경변수 / Secrets Manager | [도구명] |
+| 비밀 관리 | 환경변수 / 비밀 관리자 | [도구명] |
 | 키/토큰 | 만료 기한 설정, 주기적 로테이션 | [도구명] |
 | 암호화 | AES-256 저장, TLS 전송 | [방법] |
-| 접근통제 | 최소 권한 원칙, RBAC | [방법] |
+| 접근통제 | 최소 권한 원칙, 역할 기반 접근 제어(RBAC) | [방법] |
 | 의존성 취약점 | 주기적 CVE 스캔 | [도구명] |
 
 ### B-6. 배포 원칙 (CI/CD)
@@ -241,30 +241,30 @@ main ─────────────────────────
 
 | 단계 | 트리거 | 작업 | 통과 기준 |
 |------|--------|------|----------|
-| 1. Lint & Format | PR 생성 | 린터, 포맷터 | 경고 0개 |
-| 2. Test | PR 생성 | 단위/통합 테스트 | 커버리지 ≥ 80% |
-| 3. Security Scan | PR 생성 | CVE, SAST | Critical 0개 |
-| 4. Build | main 머지 | 컨테이너 빌드 | 빌드 성공 |
-| 5. Deploy Staging | main 머지 | 스테이징 배포 | 헬스체크 통과 |
-| 6. Deploy Prod | 태그/수동 승인 | 프로덕션 배포 | 롤백 준비 |
+| 1. 린트 및 포맷(Lint & Format) | PR 생성 | 린터, 포맷터 | 경고 0개 |
+| 2. 테스트(Test) | PR 생성 | 단위/통합 테스트 | 커버리지 ≥ 80% |
+| 3. 보안 스캔(Security Scan) | PR 생성 | CVE, SAST | 치명적(Critical) 0개 |
+| 4. 빌드(Build) | main 머지 | 컨테이너 빌드 | 빌드 성공 |
+| 5. 스테이징 배포(Deploy Staging) | main 머지 | 스테이징 배포 | 헬스체크 통과 |
+| 6. 프로덕션 배포(Deploy Prod) | 태그/수동 승인 | 프로덕션 배포 | 롤백 준비 |
 
-**릴리즈 방식**: [예: Semantic Versioning / 날짜 기반 / Feature Flag]
+**릴리즈 방식**: [예: 시맨틱 버전닝(Semantic Versioning) / 날짜 기반 / 기능 플래그(Feature Flag)]
 
 ### B-7. 관측성 표준 (Observability)
 
 | 항목 | 표준 | 도구 | 알람 기준 |
 |------|------|------|----------|
-| **로그** | JSON 구조화 로그, 레벨(DEBUG/INFO/WARN/ERROR) | [도구] | ERROR 발생 즉시 |
-| **메트릭** | 요청수, 레이턴시 p50/p95/p99, 에러율 | [도구] | 에러율 > 1% |
-| **트레이싱** | 분산 트레이싱, 상관 ID 전파 | [도구] | 레이턴시 > SLO |
-| **알람** | 페이지/슬랙/이메일 채널 구분 | [도구] | [기준] |
+| **로그(Logs)** | JSON 구조화 로그, 레벨(디버그/정보/경고/에러) | [도구] | 에러 발생 즉시 |
+| **메트릭(Metrics)** | 요청수, 레이턴시 p50/p95/p99, 에러율 | [도구] | 에러율 > 1% |
+| **트레이싱(Tracing)** | 분산 트레이싱, 상관 ID 전파 | [도구] | 레이턴시 > SLO |
+| **알람(Alerting)** | 페이지/슬랙/이메일 채널 구분 | [도구] | [기준] |
 
 ```
 # 필수 로그 필드
 {
   "timestamp": "ISO8601",
-  "level": "INFO|WARN|ERROR",
-  "service": "{{spec-name}}",
+  "level": "정보|경고|에러",
+  "service": "{{스펙명}}",
   "trace_id": "UUID",
   "message": "...",
   "context": {}
@@ -289,14 +289,14 @@ main ─────────────────────────
 
 ---
 
-## C. Structure 축 (구조 / 레포 운영)
+## C. 구조(Structure) 축
 
 > 어디에 무엇을 두는가 — 팀이 따르는 구조 기준
 
 ### C-1. 레포 폴더 구조
 
 ```
-{{spec-name}}/
+{{스펙명}}/
 ├── src/
 │   ├── [domain]/          # 도메인 로직 (의존성 없음)
 │   ├── [application]/     # 유스케이스 (domain에만 의존)
@@ -307,11 +307,11 @@ main ─────────────────────────
 │   ├── integration/       # 통합 테스트
 │   └── e2e/               # E2E 테스트
 ├── docs/
-│   ├── adr/               # Architecture Decision Records
-│   ├── runbook/           # 운영 런북
+│   ├── adr/               # 아키텍처 결정 기록
+│   ├── runbook/           # 운영 매뉴얼
 │   └── api/               # API 레퍼런스
 └── .gido/
-    └── specs/{{spec-name}}/
+    └── specs/{{스펙명}}/
         ├── requirements.md
         ├── design.md
         ├── tasks.md
@@ -325,10 +325,10 @@ main ─────────────────────────
 
 ```mermaid
 graph TD
-    Interface["Interface Layer\n(HTTP/CLI/gRPC)"]
-    Application["Application Layer\n(Use Cases)"]
-    Domain["Domain Layer\n(Business Logic)"]
-    Infrastructure["Infrastructure Layer\n(DB/API/Queue)"]
+    Interface["인터페이스 계층\n(HTTP/CLI/gRPC)"]
+    Application["응용 계층\n(유스케이스)"]
+    Domain["도메인 계층\n(비즈니스 로직)"]
+    Infrastructure["인프라 계층\n(DB/API/큐)"]
 
     Interface --> Application
     Application --> Domain
@@ -342,12 +342,12 @@ graph TD
 
 **의존 방향 규칙**:
 
-| 레이어 | 의존 가능 | 의존 금지 |
+| 계층 | 의존 가능 | 의존 금지 |
 |--------|----------|----------|
-| Domain | 없음 (순수 로직) | Application, Infrastructure, Interface |
-| Application | Domain | Infrastructure, Interface |
-| Infrastructure | Application, Domain | Interface |
-| Interface | Application | Domain, Infrastructure (직접 접근) |
+| 도메인(Domain) | 없음 (순수 로직) | 응용, 인프라, 인터페이스 |
+| 응용(Application) | 도메인 | 인프라, 인터페이스 |
+| 인프라(Infrastructure) | 응용, 도메인 | 인터페이스 |
+| 인터페이스(Interface) | 응용 | 도메인, 인프라 (직접 접근) |
 
 **위반 감지**: [import-linter / dependency-cruiser / cargo deny]
 
@@ -355,32 +355,32 @@ graph TD
 
 | 대상 | 규칙 | 예시 | 금지 |
 |------|------|------|------|
-| 패키지/모듈 | snake_case (RS/Py) / kebab-case (TS/JS) | `user_auth` / `user-auth` | camelCase |
-| 파일명 | snake_case (RS/Py) / camelCase (TS/JS) | `user_service.rs` / `UserService.ts` | 공백, 특수문자 |
-| 클래스/타입 | PascalCase | `UserService`, `AuthToken` | 약어 (Svc → Service) |
-| 함수/메서드 | snake_case (RS/Py) / camelCase (TS/JS) | `get_user()` / `getUser()` | 동사 생략 |
-| 환경변수 | SCREAMING_SNAKE_CASE | `DATABASE_URL`, `API_KEY` | 소문자 |
-| 상수 | SCREAMING_SNAKE_CASE | `MAX_RETRY_COUNT` | 소문자 |
-| 브랜치 | `[type]/[spec-name]-[task]` | `feat/user-auth-login` | 공백, 대문자 |
-| 커밋 | Conventional Commits | `feat: add login endpoint` | 자유 형식 |
+| 패키지/모듈 | 스네이크_케이스(Rust/Python) / 케밥-케이스(TypeScript/JS) | `user_auth` / `user-auth` | 카멜케이스 |
+| 파일명 | 스네이크_케이스(Rust/Python) / 카멜케이스(TypeScript/JS) | `user_service.rs` / `UserService.ts` | 공백, 특수문자 |
+| 클래스/타입 | 파스칼케이스 | `UserService`, `AuthToken` | 약어 (Svc → Service) |
+| 함수/메서드 | 스네이크_케이스(Rust/Python) / 카멜케이스(TypeScript/JS) | `get_user()` / `getUser()` | 동사 생략 |
+| 환경변수 | 스크리밍_스네이크_케이스 | `DATABASE_URL`, `API_KEY` | 소문자 |
+| 상수 | 스크리밍_스네이크_케이스 | `MAX_RETRY_COUNT` | 소문자 |
+| 브랜치 | `[타입]/[spec-name]-[작업]` | `feat/user-auth-login` | 공백, 대문자 |
+| 커밋 | 컨벤셔널 커밋(Conventional Commits) | `feat: add login endpoint` | 자유 형식 |
 
 ### C-4. 코드 오너십 규칙
 
 | 컴포넌트 | 소유자 | 리뷰 책임 | 필수 승인자 수 | 승인 기준 |
 |----------|--------|----------|--------------|----------|
-| Domain Layer | [팀/개인] | [팀] | 2명 | 비즈니스 규칙 검증 |
-| API Endpoints | [팀/개인] | [팀] | 1명 | API 컨트랙트 검증 |
-| DB Schema 변경 | [팀/개인] | [팀] | 2명 | 마이그레이션 검토 |
-| 보안 관련 코드 | Security Lead | 전체 | 2명 | 보안 검토 필수 |
+| 도메인 계층(Domain Layer) | [팀/개인] | [팀] | 2명 | 비즈니스 규칙 검증 |
+| API 엔드포인트 | [팀/개인] | [팀] | 1명 | API 계약 검증 |
+| DB 스키마 변경 | [팀/개인] | [팀] | 2명 | 마이그레이션 검토 |
+| 보안 관련 코드 | 보안 리드(Security Lead) | 전체 | 2명 | 보안 검토 필수 |
 | 설정/인프라 | DevOps | DevOps | 1명 | 배포 영향 검토 |
 
-**CODEOWNERS 예시** (`.github/CODEOWNERS`):
+**코드 소유자(CODEOWNERS) 예시** (`.github/CODEOWNERS`):
 
 ```
 # 도메인 로직 — 시니어 리뷰 필수
 src/[domain]/       @[owner1] @[owner2]
 
-# 보안 코드 — Security Lead 리뷰 필수
+# 보안 코드 — 보안 리드 리뷰 필수
 src/*/auth/         @[security-lead]
 
 # 인프라/배포 설정
@@ -392,13 +392,13 @@ Dockerfile          @[devops-team]
 
 | 문서 유형 | 위치 | 형식 | 업데이트 주기 |
 |----------|------|------|-------------|
-| 스펙 (요구사항) | `.gido/specs/[name]/requirements.md` | Markdown (EARS) | 기능 변경 시 |
-| 설계 문서 | `.gido/specs/[name]/design.md` | Markdown (Mermaid) | 아키텍처 변경 시 |
+| 스펙 (요구사항) | `.gido/specs/[name]/requirements.md` | 마크다운(EARS) | 기능 변경 시 |
+| 설계 문서 | `.gido/specs/[name]/design.md` | 마크다운(Mermaid) | 아키텍처 변경 시 |
 | API 레퍼런스 | `docs/api/` | OpenAPI 3.0 | 엔드포인트 변경 시 |
-| ADR (아키텍처 결정) | `docs/adr/ADR-XXX-[제목].md` | Markdown | 결정 시 즉시 |
-| 런북 (운영) | `docs/runbook/` | Markdown | 운영 절차 변경 시 |
-| CHANGELOG | `CHANGELOG.md` | Keep a Changelog | 릴리즈 시 |
-| Steering 문서 | `.gido/specs/[name]/steering.md` | 이 형식 | 방향 전환 시 |
+| ADR (아키텍처 결정) | `docs/adr/ADR-XXX-[제목].md` | 마크다운 | 결정 시 즉시 |
+| 런북(운영 매뉴얼) | `docs/runbook/` | 마크다운 | 운영 절차 변경 시 |
+| 변경로그(CHANGELOG) | `CHANGELOG.md` | Keep a Changelog | 릴리즈 시 |
+| 조종(Steering) 문서 | `.gido/specs/[name]/steering.md` | 이 형식 | 방향 전환 시 |
 
 **ADR 작성 기준**: 아래 상황에서 반드시 ADR 작성
 
@@ -413,7 +413,7 @@ Dockerfile          @[devops-team]
 
 1. **제안**: steering.md에 변경 배경/범위/리스크 기록
 2. **ADR 작성**: `docs/adr/ADR-XXX-refactor-[이름].md` 작성
-3. **팀 리뷰**: 관련 코드 오너 전원 승인
+3. **팀 리뷰**: 관련 코드 소유자 전원 승인
 4. **단계적 실행**: 기능 단위로 분리하여 점진적 머지
 5. **검증**: 각 단계 후 전체 테스트 스위트 통과 확인
 
@@ -429,26 +429,26 @@ When 마이그레이션을 실행하면, 시스템은 **SHALL** 롤백 스크립
 
 | 변경 유형 | 버전 범프 | 지원 기간 | 공지 방법 |
 |----------|----------|---------|---------|
-| 하위호환 추가 (필드 추가) | Minor | - | CHANGELOG |
-| 하위호환 제거 (Breaking) | Major | 최소 3개월 | 공지 + Deprecation 헤더 |
-| 보안 패치 | Patch | - | 즉시 |
+| 하위호환 추가 (필드 추가) | 마이너(Minor) | - | 변경로그 |
+| 하위호환 제거 (Breaking) | 메이저(Major) | 최소 3개월 | 공지 + 폐기(Deprecation) 헤더 |
+| 보안 패치 | 패치(Patch) | - | 즉시 |
 
 ---
 
-## Steering 승인 체크리스트
+## 조종(Steering) 승인 체크리스트
 
 스펙 작성 전 아래 항목을 모두 확인하세요:
 
-### Product 축
-- [ ] A-1. 제품 목적 (Problem → Outcome) 작성 완료
+### 제품(Product) 축
+- [ ] A-1. 제품 목적 (문제 → 결과) 작성 완료
 - [ ] A-2. 타깃 사용자/이해관계자 우선순위 확정
 - [ ] A-3. 핵심 사용자 여정 1개 이상 작성
-- [ ] A-4. Out-of-Scope 5개 이상 정의
+- [ ] A-4. 제외 범위(Out-of-Scope) 5개 이상 정의
 - [ ] A-5. KPI 1개 이상 (측정방법 포함)
 - [ ] A-6. 핵심 비즈니스 규칙 초안 작성
 - [ ] A-7. 외부 의존성 및 리스크 등록
 
-### Tech 축
+### 기술(Tech) 축
 - [ ] B-1. 기술 스택 및 버전 확정
 - [ ] B-2. 금지/제한 사항 정의
 - [ ] B-3. 품질 기준 수치화
@@ -458,7 +458,7 @@ When 마이그레이션을 실행하면, 시스템은 **SHALL** 롤백 스크립
 - [ ] B-7. 관측성 표준 정의
 - [ ] B-8. SLO 목표값 설정
 
-### Structure 축
+### 구조(Structure) 축
 - [ ] C-1. 레포 폴더 구조 확정
 - [ ] C-2. 모듈 의존 방향 규칙 확정
 - [ ] C-3. 네이밍 규칙 최소 세트 확정
@@ -472,14 +472,14 @@ When 마이그레이션을 실행하면, 시스템은 **SHALL** 롤백 스크립
 
 | 역할 | 이름 | 승인 일자 | 상태 |
 |------|------|---------|------|
-| Product Owner | | | ⏸️ 대기 |
-| Tech Lead | | | ⏸️ 대기 |
-| Architecture Lead | | | ⏸️ 대기 |
+| 제품 책임자(Product Owner) | | | ⏸️ 대기 |
+| 기술 리드(Tech Lead) | | | ⏸️ 대기 |
+| 아키텍처 리드(Architecture Lead) | | | ⏸️ 대기 |
 
 ---
 
-## Revision History
+## 수정 기록(Revision History)
 
-| Version | Date | Author | Changes |
+| 버전 | 날짜 | 작성자 | 변경 내용 |
 |---------|------|--------|---------|
-| 1.0.0 | {{date}} | | Initial steering document |
+| 1.0.0 | {{날짜}} | | 초기 조종(Steering) 문서 |

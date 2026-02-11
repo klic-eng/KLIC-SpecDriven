@@ -1,183 +1,183 @@
 ---
 name: gido:analyze:impact
-description: Use when analyzing the impact scope of spec or code changes, identifying affected components
+description: 스펙 또는 코드 변경의 영향 범위를 분석하고 영향받는 구성요소를 식별할 때 사용
 cli_command: gido analyze impact <target>
 category: analyze
 arguments:
   - name: target
-    description: Target to analyze (spec:<name> or file:<path>)
+    description: 분석 대상 (spec:<name> 또는 file:<path>)
     required: true
     type: string
   - name: --simulate
-    description: Simulation mode without actual changes
+    description: 실제 변경 없는 시뮬레이션 모드
     required: false
     type: boolean
   - name: --reverse
-    description: Reverse analysis (what affects this target)
+    description: 역분석 (이 대상에 영향을 주는 것)
     required: false
     type: boolean
   - name: --depth
-    description: Analysis depth level (1-5)
+    description: 분석 깊이 레벨 (1-5)
     required: false
     type: number
   - name: --format
-    description: Output format (text, json, mermaid, graphviz)
+    description: 출력 형식 (text, json, mermaid, graphviz)
     required: false
     type: string
 examples:
   - command: gido analyze impact spec:user-auth
-    description: Analyze impact of user-auth spec changes
+    description: user-auth 스펙 변경의 영향 분석
   - command: gido analyze impact file:src/auth.rs --reverse
-    description: Reverse analysis - what affects auth.rs
+    description: 역분석 - auth.rs에 영향을 주는 것
   - command: gido analyze impact file:src/auth.rs --format mermaid
-    description: Generate mermaid dependency graph
+    description: mermaid 의존성 그래프 생성
 related:
   - gido:analyze:mapping
   - gido:analyze:gap
   - gido:analyze:diff
 workflows:
-  - name: "Impact Analysis Workflow"
+  - name: "영향 분석 워크플로우"
     steps:
-      - Plan changes
-      - gido:analyze:impact (forward)
-      - gido:analyze:impact (reverse)
-      - Review affected components
-      - Implement with confidence
+      - 변경 계획
+      - gido:analyze:impact (정방향)
+      - gido:analyze:impact (역방향)
+      - 영향받는 구성요소 검토
+      - 자신감 있게 구현
 ---
 
-# /gido:analyze:impact - Change Impact Analysis
+# /gido:analyze:impact - 변경 영향 분석
 
-## Overview
+## 개요
 
-Analyze the impact scope of spec or code changes. Identifies directly and indirectly affected components, tests, and dependencies.
+스펙 또는 코드 변경의 영향 범위를 분석합니다. 직접 및 간접적으로 영향받는 구성요소, 테스트, 의존성을 식별합니다.
 
-**Core principle**: Know before changing. Impact analysis prevents breaking changes.
+**핵심 원칙**: 변경하기 전에 알아야 합니다. 영향 분석은 호환성 깨기 변경을 방지합니다.
 
-## When to Use
+## 사용 시점
 
-**Use when:**
-- Planning spec changes
-- Modifying core components
-- Before refactoring
-- Estimating change effort
-- Risk assessment
+**다음 경우에 사용:**
+- 스펙 변경 계획
+- 핵심 구성요소 수정
+- 리팩토링 전
+- 변경 작업량 추정
+- 위험 평가
 
-**Don't use when:**
-- Just viewing code structure (use editor instead)
-- Simple bug fixes with clear scope
-- Trivial changes
+**다음 경우에는 사용하지 마세요:**
+- 코드 구조만 보려는 경우 (대신 에디터 사용)
+- 범위가 명확한 간단한 버그 수정
+- 사소한 변경
 
-## CLI Command
+## CLI 명령어
 
 ```bash
 gido analyze impact <target> [options]
 ```
 
-## Arguments
+## 인자
 
-| Argument | Type | Required | Description |
-|----------|------|----------|-------------|
-| `target` | string | Yes | Target: `spec:<name>` or `file:<path>` |
+| 인자 | 타입 | 필수 | 설명 |
+|-----|------|------|------|
+| `target` | string | 예 | 대상: `spec:<name>` 또는 `file:<path>` |
 
-## Options
+## 옵션
 
-| Option | Type | Description | Default |
-|--------|------|-------------|---------|
-| `--simulate` | flag | Simulation mode (no actual changes) | false |
-| `--reverse` | flag | Reverse analysis (what affects this) | false |
-| `--depth` | number | Analysis depth level (1-5) | 3 |
-| `--format` | string | Output: text, json, mermaid, graphviz | text |
+| 옵션 | 타입 | 설명 | 기본값 |
+|------|------|------|--------|
+| `--simulate` | 플래그 | 시뮬레이션 모드 (실제 변경 없음) | false |
+| `--reverse` | 플래그 | 역분석 (이것에 영향을 주는 것) | false |
+| `--depth` | number | 분석 깊이 레벨 (1-5) | 3 |
+| `--format` | string | 출력: text, json, mermaid, graphviz | text |
 
-## Impact Scope
+## 영향 범위
 
-### Direct Impact
+### 직접 영향
 
-Components that directly reference the target:
-- Functions calling this function
-- Modules importing this module
-- Tests testing this code
-- API endpoints using this service
+대상을 직접 참조하는 구성요소:
+- 이 함수를 호출하는 함수
+- 이 모듈을 가져오는 모듈
+- 이 코드를 테스트하는 테스트
+- 이 서비스를 사용하는 API 엔드포인트
 
-### Indirect Impact
+### 간접 영향
 
-Components transitively affected:
-- Callers of callers
-- Downstream dependencies
-- Dependent features
+전적으로 영향받는 구성요소:
+- 호출자의 호출자
+- 하위 의존성
+- 종속 기능
 
-### Test Impact
+### 테스트 영향
 
-Tests affected by changes:
-- Unit tests for target
-- Integration tests using target
-- E2E tests covering target functionality
+변경으로 영향받는 테스트:
+- 대상의 단위 테스트
+- 대상을 사용하는 통합 테스트
+- 대상 기능을 다루는 E2E 테스트
 
-## Usage Examples
+## 사용 예시
 
-### Forward Analysis (What This Affects)
+### 정방향 분석 (이것이 영향주는 것)
 
 ```bash
 gido analyze impact spec:user-auth
 ```
 
-**Output:**
+**출력:**
 ```markdown
-## Impact Analysis: user-auth
+## 영향 분석: user-auth
 
-### Direct Impact (5 components)
+### 직접 영향 (5개 구성요소)
 
-| Component | Type | Risk | Action |
-|-----------|------|------|--------|
-| src/api/auth.rs | API endpoint | HIGH | Review token handling |
-| src/middleware/auth.rs | Middleware | HIGH | Update auth check |
-| tests/auth_test.rs | Test | MEDIUM | Update test cases |
-| src/services/user.rs | Service | MEDIUM | Verify auth flow |
-| web/src/pages/Login.tsx | Frontend | LOW | Check API calls |
+| 구성요소 | 타입 | 위험 | 조치 |
+|----------|------|------|------|
+| src/api/auth.rs | API 엔드포인트 | 높음 | 토큰 처리 검토 |
+| src/middleware/auth.rs | 미들웨어 | 높음 | 인증 체크 업데이트 |
+| tests/auth_test.rs | 테스트 | 중간 | 테스트 케이스 업데이트 |
+| src/services/user.rs | 서비스 | 중간 | 인증 플로우 확인 |
+| web/src/pages/Login.tsx | 프론트엔드 | 낮음 | API 호출 확인 |
 
-### Indirect Impact (3 components)
+### 간접 영향 (3개 구성요소)
 
-| Component | Path | Risk |
-|-----------|------|------|
-| Payment flow | → api/auth → services/payment | MEDIUM |
-| Admin panel | → middleware/auth → admin/routes | LOW |
-| User profile | → services/user → api/profile | LOW |
+| 구성요소 | 경로 | 위험 |
+|----------|------|------|
+| 결제 플로우 | → api/auth → services/payment | 중간 |
+| 관리자 패널 | → middleware/auth → admin/routes | 낮음 |
+| 사용자 프로필 | → services/user → api/profile | 낮음 |
 
-### Test Impact (4 tests)
+### 테스트 영향 (4개 테스트)
 
-| Test | File | Status |
-|------|------|--------|
-| test_login | tests/auth_test.rs:15 | Needs update |
-| test_token_refresh | tests/auth_test.rs:42 | Needs update |
-| test_logout | tests/auth_test.rs:67 | OK |
-| test_auth_middleware | tests/middleware_test.rs:23 | Needs review |
+| 테스트 | 파일 | 상태 |
+|--------|------|------|
+| test_login | tests/auth_test.rs:15 | 업데이트 필요 |
+| test_token_refresh | tests/auth_test.rs:42 | 업데이트 필요 |
+| test_logout | tests/auth_test.rs:67 | 정상 |
+| test_auth_middleware | tests/middleware_test.rs:23 | 검토 필요 |
 
-### Estimated Effort
-- High risk changes: 2
-- Medium risk changes: 3
-- Tests to update: 2
-- **Total effort**: ~4 hours
+### 예상 작업량
+- 높은 위험 변경: 2개
+- 중간 위험 변경: 3개
+- 업데이트할 테스트: 2개
+- **총 작업량**: 약 4시간
 
-### Recommendations
-1. Update middleware/auth.rs for new token format
-2. Add tests for token refresh edge cases
-3. Verify payment flow integration
+### 권장사항
+1. 새 토큰 형식을 위해 middleware/auth.rs 업데이트
+2. 토큰 갱신 엣지 케이스 테스트 추가
+3. 결제 플로우 통합 확인
 ```
 
-### Reverse Analysis (What Affects This)
+### 역방향 분석 (이것에 영향주는 것)
 
 ```bash
 gido analyze impact file:src/auth.rs --reverse
 ```
 
-Shows what would break if src/auth.rs changes.
+src/auth.rs가 변경되면 무엇이 깨지는지 보여줍니다.
 
-### Dependency Graph (Mermaid)
+### 의존성 그래프 (Mermaid)
 
 ```bash
 gido analyze impact file:src/auth.rs --format mermaid
 ```
 
-**Output:**
+**출력:**
 ```mermaid
 graph TD
     A[src/auth.rs] --> B[src/api/auth.rs]
@@ -188,129 +188,129 @@ graph TD
     D --> G[src/services/payment.rs]
 ```
 
-### Deep Analysis
+### 심층 분석
 
 ```bash
 gido analyze impact spec:user-auth --depth 5
 ```
 
-Analyzes 5 levels of dependencies.
+5단계 의존성을 분석합니다.
 
-### Simulation Mode
+### 시뮬레이션 모드
 
 ```bash
 gido analyze impact spec:user-auth --simulate
 ```
 
-Shows impact without making any changes.
+변경 없이 영향을 보여줍니다.
 
-## Impact Levels
+## 영향 레벨
 
-| Level | Description | Example |
-|-------|-------------|---------|
-| **CRITICAL** | Breaking change for many components | Auth service API change |
-| **HIGH** | Affects multiple components | Database schema change |
-| **MEDIUM** | Affects some components | Utility function change |
-| **LOW** | Minimal impact | Comment update, typo fix |
+| 레벨 | 설명 | 예시 |
+|------|------|------|
+| **치명적** | 많은 구성요소의 호환성 깨기 변경 | 인증 서비스 API 변경 |
+| **높음** | 여러 구성요소에 영향 | 데이터베이스 스키마 변경 |
+| **중간** | 일부 구성요소에 영향 | 유틸리티 함수 변경 |
+| **낮음** | 최소 영향 | 주석 업데이트, 오타 수정 |
 
-## Risk Assessment
+## 위험 평가
 
-### Change Risk Matrix
+### 변경 위험 매트릭스
 
-| Impact | Likelihood | Risk | Action |
-|--------|------------|------|--------|
-| High | High | CRITICAL | Block, extensive testing |
-| High | Medium | HIGH | Careful review, full test suite |
-| High | Low | MEDIUM | Review, targeted tests |
-| Medium | High | MEDIUM | Review, targeted tests |
-| Medium | Medium | LOW | Review |
-| Low | Any | LOW | Standard process |
+| 영향 | 가능성 | 위험 | 조치 |
+|------|---------|------|------|
+| 높음 | 높음 | 치명적 | 차단, 광범위한 테스트 |
+| 높음 | 중간 | 높음 | 신중한 검토, 전체 테스트 스위트 |
+| 높음 | 낮음 | 중간 | 검토, 대상 테스트 |
+| 중간 | 높음 | 중간 | 검토, 대상 테스트 |
+| 중간 | 중간 | 낮음 | 검토 |
+| 낮음 | 모두 | 낮음 | 표준 프로세스 |
 
-## Related Commands
+## 관련 명령어
 
-| Command | Purpose |
-|---------|---------|
-| `/gido:analyze:mapping` | View spec-code mappings |
-| `/gido:analyze:gap` | Check spec vs implementation |
-| `/gido:analyze:diff` | Git-based diff analysis |
+| 명령어 | 용도 |
+|--------|------|
+| `/gido:analyze:mapping` | 스펙-코드 매핑 보기 |
+| `/gido:analyze:gap` | 스펙 vs 구현 확인 |
+| `/gido:analyze:diff` | Git 기반 diff 분석 |
 
-## Workflow Context
+## 워크플로우 맥락
 
 ```mermaid
 graph LR
-    A[Plan Change] --> B["/gido:analyze:impact"]
-    B --> C{Review Impact}
-    C -->|CRITICAL| D[Reconsider]
-    C -->|HIGH| E[Plan Tests]
-    C -->|MEDIUM/LOW| F[Implement]
+    A[변경 계획] --> B["/gido:analyze:impact"]
+    B --> C{영향 검토}
+    C -->|치명적| D[재고려]
+    C -->|높음| E[테스트 계획]
+    C -->|중간/낮음| F[구현]
     E --> F
-    F --> G[Run Tests]
+    F --> G[테스트 실행]
 ```
 
-## Tips
+## 팁
 
-- **Analyze Both Directions**: Forward and reverse for complete picture
-- **Check Depth**: Higher depth = more comprehensive but slower
-- **Review Tests**: Always check test impact
-- **Estimate Effort**: Use impact count for time estimation
-- **Document Dependencies**: Update docs after changes
+- **양방향 분석**: 완전한 그림을 위해 정방향과 역방향 모두 분석
+- **깊이 확인**: 높은 깊이 = 더 포괄적이지만 느림
+- **테스트 검토**: 항상 테스트 영향 확인
+- **작업량 추정**: 영향 수를 시간 추정에 활용
+- **의존성 문서화**: 변경 후 문서 업데이트
 
-## Troubleshooting
+## 문제 해결
 
-| Issue | Solution |
-|-------|----------|
-| "Target not found" | Check spec name or file path |
-| "No dependencies found" | Target may have no dependencies |
-| "Analysis too slow" | Reduce `--depth` level |
-| "Circular dependency" | Review and refactor |
+| 문제 | 해결책 |
+|------|--------|
+| "대상을 찾을 수 없음" | 스펙 이름 또는 파일 경로 확인 |
+| "의존성을 찾을 수 없음" | 대상에 의존성이 없을 수 있음 |
+| "분석이 너무 느림" | `--depth` 레벨 낮추기 |
+| "순환 의존성" | 검토 및 리팩토링 |
 
-## Exit Codes
+## 종료 코드
 
-| Code | Meaning | Action |
-|------|---------|--------|
-| 0 | Analysis complete | Review results |
-| 1 | Target not found | Check target format |
-| 2 | Invalid depth | Use 1-5 |
-| 3 | Parse error | Fix target spec/code |
+| 코드 | 의미 | 조치 |
+|------|------|------|
+| 0 | 분석 완료 | 결과 검토 |
+| 1 | 대상을 찾을 수 없음 | 대상 형식 확인 |
+| 2 | 잘못된 깊이 | 1-5 사용 |
+| 3 | 파싱 오류 | 대상 스펙/코드 수정 |
 
-## Impact Analysis Checklist
+## 영향 분석 체크리스트
 
-Before making changes:
-- [ ] Forward analysis complete
-- [ ] Reverse analysis complete
-- [ ] Test impact assessed
-- [ ] Effort estimated
-- [ ] High-risk components identified
-- [ ] Tests planned for affected areas
+변경 전:
+- [ ] 정방향 분석 완료
+- [ ] 역방향 분석 완료
+- [ ] 테스트 영향 평가
+- [ ] 작업량 추정
+- [ ] 고위험 구성요소 식별
+- [ ] 영향받는 영역용 테스트 계획
 
-## Use Cases
+## 사용 사례
 
-### Use Case 1: Spec Change Impact
+### 사용 사례 1: 스펙 변경 영향
 
 ```bash
-# Planning to add MFA to auth
+# 인증에 MFA 추가 계획
 gido analyze impact spec:user-auth
 
-# Result: Shows 8 components affected
-# Decision: Plan for 1 day of testing
+# 결과: 8개 구성요소 영향받음 표시
+# 결정: 1일 테스트 계획 수립
 ```
 
-### Use Case 2: Refactoring Impact
+### 사용 사례 2: 리팩토링 영향
 
 ```bash
-# Refactoring auth service
+# 인증 서비스 리팩토링
 gido analyze impact file:src/auth.rs --reverse
 
-# Result: 12 components depend on auth.rs
-# Decision: Create feature branch, extensive tests
+# 결과: auth.rs에 12개 구성요소 종속
+# 결정: 기능 브랜치 생성, 광범위한 테스트
 ```
 
-### Use Case 3: Risk Assessment
+### 사용 사례 3: 위험 평가
 
 ```bash
-# Before changing database schema
+# 데이터베이스 스키마 변경 전
 gido analyze impact spec:database --depth 5
 
-# Result: 25+ components affected at depth 5
-# Decision: Schedule migration window, create rollback plan
+# 결과: 깊이 5에서 25+ 구성요소 영향받음
+# 결정: 마이그레이션 윈도우 예약, 롤백 계획 생성
 ```

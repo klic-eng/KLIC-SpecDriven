@@ -1,46 +1,46 @@
 ---
 name: gido:check:security
-description: Use when scanning code for security vulnerabilities including OWASP Top 10, injection attacks, and hardcoded secrets
+description: OWASP Top 10, 인젝션 공격, 하드코딩된 시크릿을 포함한 보안 취약점을 스캔할 때 사용
 cli_command: gido check security <path>
 category: check
 arguments:
   - name: path
-    description: File or directory to scan
+    description: 스캔할 파일 또는 디렉토리
     required: true
     type: string
   - name: --severity
-    description: Minimum severity to report (low, medium, high, critical)
+    description: 보고할 최소 심각도 (low, medium, high, critical)
     required: false
     type: string
   - name: --owasp
-    description: Check OWASP Top 10 only
+    description: OWASP Top 10만 확인
     required: false
     type: boolean
   - name: --secrets
-    description: Check hardcoded secrets only
+    description: 하드코딩된 시크릿만 확인
     required: false
     type: boolean
   - name: --fix
-    description: Auto-fix safe issues only
+    description: 안전한 이슈만 자동 수정
     required: false
     type: boolean
   - name: --verbose
-    description: Detailed output with line numbers
+    description: 라인 번호와 함께 상세 출력
     required: false
     type: boolean
 examples:
   - command: gido check security src/
-    description: Security scan on src directory
+    description: src 디렉토리 보안 스캔
   - command: gido check security src/ --severity high
-    description: Report only high and critical issues
+    description: 높음 및 중요 이슈만 보고
   - command: gido check security . --secrets
-    description: Scan for hardcoded secrets only
+    description: 하드코딩된 시크릿만 스캔
 related:
   - gido:check:compliance
   - gido:check:quality
   - gido:code:review
 workflows:
-  - name: "Security Check Workflow"
+  - name: "보안 검사 워크플로우"
     steps:
       - gido:code:create
       - gido:check:security
@@ -48,169 +48,169 @@ workflows:
       - gido:check:compliance
 ---
 
-# /gido:check:security - Security Vulnerability Scanner
+# /gido:check:security - 보안 취약점 스캐너
 
-## Overview
+## 개요
 
-Scan code for security vulnerabilities including OWASP Top 10, injection attacks, hardcoded secrets, and common security anti-patterns.
+OWASP Top 10, 인젝션 공격, 하드코딩된 시크릿, 일반적인 보안 안티패턴을 포함한 보안 취약점을 스캔합니다.
 
-**Core principle**: Security is not optional. Vulnerabilities are liabilities.
+**핵심 원칙**: 보안은 선택사항이 아닙니다. 취약점은 책임입니다.
 
-## When to Use
+## 사용 시점
 
-**Use when:**
-- After implementing authentication/authorization
-- Handling user input
-- Working with secrets/API keys
-- Before deployment
-- In CI/CD pipeline as security gate
-- After installing new dependencies
+**다음 경우에 사용:**
+- 인증/권한 부여 구현 후
+- 사용자 입력 처리 시
+- 시크릿/API 키 작업 시
+- 배포 전
+- CI/CD 파이프라인의 보안 게이트로
+- 새 의존성 설치 후
 
-**Don't use when:**
-- Just checking code style (use `/gido:check:quality` instead)
-- Compliance focused only (use `/gido:check:compliance` instead)
+**다음 경우에 사용하지 마세요:**
+- 코드 스타일만 확인 (대신 `/gido:check:quality` 사용)
+- 준수만 확인 (대신 `/gido:check:compliance` 사용)
 
-## CLI Command
+## CLI 명령어
 
 ```bash
 gido check security <path> [options]
 ```
 
-## Arguments
+## 인자
 
-| Argument | Type | Required | Description |
+| 인자 | 타입 | 필수 | 설명 |
 |----------|------|----------|-------------|
-| `path` | string | Yes | File or directory to scan |
+| `path` | string | 예 | 스캔할 파일 또는 디렉토리 |
 
-## Options
+## 옵션
 
-| Option | Type | Description | Default |
+| 옵션 | 타입 | 설명 | 기본값 |
 |--------|------|-------------|---------|
-| `--severity` | string | Minimum severity (low, medium, high, critical) | low |
-| `--owasp` | flag | Check OWASP Top 10 only | false |
-| `--secrets` | flag | Check hardcoded secrets only | false |
-| `--fix` | flag | Auto-fix safe issues only | false |
-| `--verbose` | flag | Detailed output with line numbers | false |
+| `--severity` | string | 최소 심각도 (low, medium, high, critical) | low |
+| `--owasp` | flag | OWASP Top 10만 확인 | false |
+| `--secrets` | flag | 하드코딩된 시크릿만 확인 | false |
+| `--fix` | flag | 안전한 이슈만 자동 수정 | false |
+| `--verbose` | flag | 라인 번호와 함께 상세 출력 | false |
 
-## Security Checks
+## 보안 검사
 
 ### OWASP Top 10 (2021)
 
-| Category | Check | Severity |
+| 카테고리 | 검사 | 심각도 |
 |----------|-------|----------|
-| **A01: Broken Access Control** | Missing auth checks, IDOR | CRITICAL |
-| **A02: Cryptographic Failures** | Hardcoded secrets, weak crypto | CRITICAL |
-| **A03: Injection** | SQL, NoSQL, Command, LDAP injection | CRITICAL |
-| **A04: Insecure Design** | Missing security headers | HIGH |
-| **A05: Security Misconfiguration** | Default credentials, debug mode | HIGH |
-| **A06: Vulnerable Components** | Outdated dependencies with CVEs | HIGH |
-| **A07: Auth Failures** | Weak password policies | HIGH |
-| **A08: Data Integrity** | Missing digital signatures | MEDIUM |
-| **A09: Logging Failures** | Sensitive data in logs | MEDIUM |
-| **A10: SSRF** | Unrestricted URL fetch | CRITICAL |
+| **A01: 손상된 접근 제어** | 누락된 인증 확인, IDOR | CRITICAL |
+| **A02: 암호화 실패** | 하드코딩된 시크릿, 약한 암호화 | CRITICAL |
+| **A03: 인젝션** | SQL, NoSQL, 명령, LDAP 인젝션 | CRITICAL |
+| **A04: 안전하지 않은 설계** | 누락된 보안 헤더 | HIGH |
+| **A05: 보안 잘못 구성** | 기본 자격증명, 디버그 모드 | HIGH |
+| **A06: 취약한 구성요소** | CVE가 있는 오래된 의존성 | HIGH |
+| **A07: 인증 실패** | 약한 비밀번호 정책 | HIGH |
+| **A08: 데이터 무결성** | 누락된 디지털 서명 | MEDIUM |
+| **A09: 로깅 실패** | 로그의 민감한 데이터 | MEDIUM |
+| **A10: SSRF** | 제한 없는 URL 가져오기 | CRITICAL |
 
-### Additional Checks
+### 추가 검사
 
-| Category | Check | Severity |
+| 카테고리 | 검사 | 심각도 |
 |----------|-------|----------|
-| **XSS** | Unsafe HTML rendering | CRITICAL |
-| **CSRF** | Missing CSRF tokens | HIGH |
-| **Path Traversal** | Unsanitized file paths | CRITICAL |
-| **XXE** | XML external entities | CRITICAL |
-| **Open Redirect** | Unvalidated redirects | MEDIUM |
+| **XSS** | 안전하지 않은 HTML 렌더링 | CRITICAL |
+| **CSRF** | 누락된 CSRF 토큰 | HIGH |
+| **경로 순회** | 정화되지 않은 파일 경로 | CRITICAL |
+| **XXE** | XML 외부 엔티티 | CRITICAL |
+| **오픈 리디렉션** | 확인되지 않은 리디렉션 | MEDIUM |
 
-## Usage Examples
+## 사용 예시
 
-### Full Security Scan
+### 전체 보안 스캔
 
 ```bash
 gido check security src/
 ```
 
-**Output:**
+**출력:**
 ```markdown
-## Security Scan Results
+## 보안 스캔 결과
 
-### Summary
-- Files scanned: 38
-- Vulnerabilities: 5
-  - CRITICAL: 2
-  - HIGH: 2
-  - MEDIUM: 1
+### 요약
+- 스캔된 파일: 38개
+- 취약점: 5개
+  - CRITICAL: 2개
+  - HIGH: 2개
+  - MEDIUM: 1개
 
-### Vulnerabilities Detail
-| File | Line | Category | Severity | Issue |
+### 취약점 상세
+| 파일 | 라인 | 카테고리 | 심각도 | 이슈 |
 |------|------|----------|----------|-------|
-| src/auth.rs | 42 | A02: Crypto | CRITICAL | Hardcoded JWT secret |
-| src/api.rs | 88 | A03: Injection | CRITICAL | SQL injection risk |
-| src/db.rs | 15 | A05: Config | HIGH | Debug mode enabled |
-| src/user.rs | 23 | A07: Auth | HIGH | Weak password policy |
-| src/log.rs | 56 | A09: Logging | MEDIUM | Sensitive data in logs |
+| src/auth.rs | 42 | A02: 암호화 | CRITICAL | 하드코딩된 JWT 시크릿 |
+| src/api.rs | 88 | A03: 인젝션 | CRITICAL | SQL 인젝션 위험 |
+| src/db.rs | 15 | A05: 구성 | HIGH | 디버그 모드 활성화 |
+| src/user.rs | 23 | A07: 인증 | HIGH | 약한 비밀번호 정책 |
+| src/log.rs | 56 | A09: 로깅 | MEDIUM | 로그의 민감한 데이터 |
 
-### Remediation
-1. src/auth.rs:42 - Use `std::env::var("JWT_SECRET")`
-2. src/api.rs:88 - Use parameterized query
-3. src/db.rs:15 - Disable debug in production
-4. src/user.rs:23 - Enforce min 12 chars, mixed case
-5. src/log.rs:56 - Remove password from logs
+### 수정
+1. src/auth.rs:42 - `std::env::var("JWT_SECRET")` 사용
+2. src/api.rs:88 - 매개변수화된 쿼리 사용
+3. src/db.rs:15 - 프로덕션에서 디버그 비활성화
+4. src/user.rs:23 - 최소 12자, 대소문자 혼합 강제
+5. src/log.rs:56 - 로그에서 비밀번호 제거
 ```
 
-### High Severity Only
+### 높음 심각도만
 
 ```bash
 gido check security src/ --severity high
 ```
 
-### OWASP Top 10 Only
+### OWASP Top 10만
 
 ```bash
 gido check security src/ --owasp
 ```
 
-### Secrets Scan Only
+### 시크릿만 스캔
 
 ```bash
 gido check security . --secrets
 ```
 
-Scans for:
-- API keys (`sk-`, `AIza`, `ghp_`)
-- Passwords (`password =`, `pass =`)
-- Tokens (`token =`, `bearer `)
-- Certificates (`-----BEGIN PRIVATE KEY-----`)
-- Database URLs (`mongodb://`, `postgres://`)
+다음을 스캔합니다:
+- API 키 (`sk-`, `AIza`, `ghp_`)
+- 비밀번호 (`password =`, `pass =`)
+- 토큰 (`token =`, `bearer `)
+- 인증서 (`-----BEGIN PRIVATE KEY-----`)
+- 데이터베이스 URL (`mongodb://`, `postgres://`)
 
-### Auto-Fix Safe Issues
+### 안전한 이슈 자동 수정
 
 ```bash
 gido check security . --fix
 ```
 
-Auto-fixes safe issues like console.log with sensitive data.
+민감한 데이터가 있는 console.log 같은 안전한 이슈를 자동 수정합니다.
 
-## Vulnerability Patterns
+## 취약점 패턴
 
-### SQL Injection
+### SQL 인젝션
 
 ```rust
-// VULNERABLE
+// 취약함
 let query = format!("SELECT * FROM users WHERE id = {}", user_input);
 
-// SAFE
+// 안전함
 let query = "SELECT * FROM users WHERE id = $1";
 client.query_one(query, &[&user_input]).await?;
 ```
 
-### Command Injection
+### 명령 인젝션
 
 ```rust
-// VULNERABLE
+// 취약함
 let output = Command::new("sh")
     .arg("-c")
     .arg(format!("ls {}", user_input))
     .output()?;
 
-// SAFE
+// 안전함
 let output = Command::new("ls")
     .arg(sanitized_path)
     .output()?;
@@ -219,85 +219,85 @@ let output = Command::new("ls")
 ### XSS
 
 ```tsx
-// VULNERABLE
+// 취약함
 <div dangerouslySetInnerHTML={{__html: userInput}} />
 
-// SAFE
+// 안전함
 import DOMPurify from 'dompurify';
 <div dangerouslySetInnerHTML={{__html: DOMPurify.sanitize(userInput)}} />
 ```
 
-### Hardcoded Secrets
+### 하드코딩된 시크릿
 
 ```rust
-// VULNERABLE
+// 취약함
 const API_KEY: &str = "sk-proj-abc123...";
 let jwt_secret = "my-secret-key";
 
-// SAFE
+// 안전함
 let api_key = std::env::var("OPENAI_API_KEY")
     .expect("OPENAI_API_KEY must be set");
 let jwt_secret = std::env::var("JWT_SECRET")
     .expect("JWT_SECRET must be set");
 ```
 
-## Related Commands
+## 관련 명령어
 
-| Command | Purpose |
+| 명령어 | 용도 |
 |---------|---------|
-| `/gido:check:compliance` | Constitution compliance |
-| `/gido:check:quality` | Code quality analysis |
-| `/gido:code:review` | Review code after security check |
+| `/gido:check:compliance` | 헌법 준수 |
+| `/gido:check:quality` | 코드 품질 분석 |
+| `/gido:code:review` | 보안 검사 후 코드 리뷰 |
 
-## Workflow Context
+## 워크플로우 맥락
 
 ```mermaid
 graph LR
     A["/gido:code:create"] --> B["/gido:check:security"]
-    B -->|PASS| C["/gido:check:compliance"]
-    B -->|FAIL| D["/gido:code:fix"]
+    B -->|통과| C["/gido:check:compliance"]
+    B -->|실패| D["/gido:code:fix"]
     C --> E["/gido:verify"]
 ```
 
-## Tips
+## 팁
 
-- **Scan Early**: Security checks during development
-- **Fix CRITICAL First**: Prioritize by severity
-- **Use --fix**: Auto-fix safe issues
-- **Check Dependencies**: Run regularly for CVEs
-- **Review Secrets**: Never commit keys/tokens
+- **조기 스캔**: 개발 중 보안 검사 실행
+- **중요 먼저 수정**: 심각도별 우선순위
+- **--fix 사용**: 안전한 이슈 자동 수정
+- **의존성 확인**: CVE를 위해 정기 실행
+- **시크릿 검토**: 키/토큰 절대 커밋 금지
 
-## Troubleshooting
+## 문제 해결
 
-| Issue | Solution |
+| 이슈 | 해결책 |
 |-------|----------|
-| "Too many false positives" | Adjust --severity threshold |
-| "Can't auto-fix" | Security issues require manual review |
-| "Missing vulnerability" | Report pattern for inclusion |
-| "Slow scan" | Use --owasp for focused scan |
+| "너무 많은 오탐" | --severity 임계값 조정 |
+| "자동 수정 불가" | 보안 이슈는 수동 검토 필요 |
+| "누락된 취약점" | 포함할 패턴 보고 |
+| "느린 스캔" | 집중 스캔을 위해 --owasp 사용 |
 
-## Exit Codes
+## 종료 코드
 
-| Code | Meaning | Action |
+| 코드 | 의미 | 조치 |
 |------|---------|--------|
-| 0 | No vulnerabilities | All clear |
-| 1 | CRITICAL vulnerabilities | Must fix |
-| 2 | HIGH vulnerabilities | Should fix |
-| 3 | Path not found | Check path |
-| 4 | Invalid severity | Use low, medium, high, or critical |
+| 0 | 취약점 없음 | 모두 안전 |
+| 1 | CRITICAL 취약점 | 수정 필수 |
+| 2 | HIGH 취약점 | 수정 권장 |
+| 3 | 경로를 찾을 수 없음 | 경로 확인 |
+| 4 | 유효하지 않은 심각도 | low, medium, high, critical 사용 |
 
-## OWASP Top 10 Reference
+## OWASP Top 10 참고
 
-### A01: Broken Access Control
+### A01: 손상된 접근 제어
 
 ```rust
-// VULNERABLE: IDOR
+// 취약함: IDOR
 pub async fn get_user(user_id: usize) -> User {
-    // No check if current user owns this profile
+    // 현재 사용자가 이 프로필을 소유하는지 확인 없음
     db.get_user(user_id).await
 }
 
-// SAFE: Add ownership check
+// 안전함: 소유권 확인 추가
 pub async fn get_user(current_user: User, user_id: usize) -> Result<User> {
     if current_user.id != user_id && !current_user.is_admin {
         return Err(Error::Forbidden);
@@ -306,41 +306,41 @@ pub async fn get_user(current_user: User, user_id: usize) -> Result<User> {
 }
 ```
 
-### A02: Cryptographic Failures
+### A02: 암호화 실패
 
 ```rust
-// VULNERABLE: Weak algorithm
+// 취약함: 약한 알고리즘
 use md5;
 
-// SAFE: Strong hashing
+// 안전함: 강력한 해싱
 use sha2::{Sha256, Digest};
 let hash = Sha256::digest(password.as_bytes());
 
-// VULNERABLE: Hardcoded IV
+// 취약함: 하드코딩된 IV
 let iv = [0u8; 16];
 
-// SAFE: Random IV
+// 안전함: 랜덤 IV
 let iv = rand::thread_rng().gen::<[u8; 16]>();
 ```
 
-### A03: Injection
+### A03: 인젝션
 
 ```rust
-// VULNERABLE: NoSQL injection
+// 취약함: NoSQL 인젝션
 let query = doc! { "name": user_input };
 
-// SAFE: Type-safe queries
+// 안전함: 타입 안전 쿼리
 use bson::{doc, Bson};
 let query = doc! { "name": Bson::String(user_input.clone()) };
 ```
 
-### A07: Authentication Failures
+### A07: 인증 실패
 
 ```rust
-// WEAK: Simple password check
+// 약함: 간단한 비밀번호 확인
 if password.len() < 6 { return Err(Error::WeakPassword); }
 
-// STRONG: Comprehensive policy
+// 강력함: 포괄적 정책
 if !password_meets_policy(&password) {
     return Err(Error::WeakPassword);
 }
@@ -354,33 +354,33 @@ fn password_meets_policy(pw: &str) -> bool {
 }
 ```
 
-## CI/CD Integration
+## CI/CD 통합
 
 ```yaml
 # .github/workflows/security.yml
-name: Security Scan
+name: 보안 스캔
 on: [pull_request]
 jobs:
   security:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: GIDO Security Scan
+      - name: GIDO 보안 스캔
         run: |
           cargo install gido
           gido check security src/ --severity high
 ```
 
-## Security Checklist
+## 보안 체크리스트
 
-Before committing:
-- [ ] No hardcoded secrets (keys, tokens, passwords)
-- [ ] SQL injection protection (parameterized queries)
-- [ ] XSS protection (input sanitization, output encoding)
-- [ ] CSRF protection (tokens)
-- [ ] Authentication checks on protected endpoints
-- [ ] Authorization checks (user can only access their data)
-- [ ] Input validation on all user inputs
-- [ ] Error messages don't leak sensitive information
-- [ ] Security headers configured
-- [ ] Dependencies up to date (no known CVEs)
+커밋 전:
+- [ ] 하드코딩된 시크릿 없음 (키, 토큰, 비밀번호)
+- [ ] SQL 인젝션 보호 (매개변수화된 쿼리)
+- [ ] XSS 보호 (입력 정제, 출력 인코딩)
+- [ ] CSRF 보호 (토큰)
+- [ ] 보호된 엔드포인트의 인증 확인
+- [ ] 권한 확인 (사용자가 자신의 데이터만 접근)
+- [ ] 모든 사용자 입력의 입력 검증
+- [ ] 오류 메시지가 민감한 정보 유출 안 함
+- [ ] 보안 헤더 구성됨
+- [ ] 의존성 최신 (알려진 CVE 없음)

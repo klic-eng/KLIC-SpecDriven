@@ -1,6 +1,6 @@
-//! GIDO CLI - Spec-Driven Development Tool
+//! GIDO CLI - 스펙 주도 개발 도구
 //!
-//! Entry point for the GIDO CLI application.
+//! GIDO CLI 애플리케이션의 진입점입니다.
 
 #![allow(dead_code)]
 
@@ -14,6 +14,7 @@ mod analyzers;
 mod reverse;
 mod llm;
 mod assistant;
+mod i18n;
 
 // HADA 3단계 검토
 mod hada_types;
@@ -24,12 +25,12 @@ use cli::Cli;
 use colored::Colorize;
 
 
-/// Helper to convert String error to Box<dyn Error>
+/// String 에러를 Box<dyn Error>로 변환
 fn map_string_error(e: String) -> Box<dyn std::error::Error> {
     Box::new(std::io::Error::new(std::io::ErrorKind::Other, e))
 }
 
-/// Helper to convert anyhow error to Box<dyn Error>
+/// anyhow 에러를 Box<dyn Error>로 변환
 fn map_anyhow_error(e: anyhow::Error) -> Box<dyn std::error::Error> {
     Box::new(std::io::Error::new(std::io::ErrorKind::Other, e.to_string()))
 }
@@ -56,46 +57,46 @@ fn main() {
     run_match(command);
 }
 
-/// Run command matching (separated for better organization)
+/// 명령어 매칭 실행 (코드 정리를 위해 분리)
 fn run_match(command: cli::Commands) {
-    
+
 
     let result = match command {
         cli::Commands::Spec { action } => commands::spec::handle_spec(action)
             .map_err(map_string_error),
 
-        // Gap Analysis
+        // 갭 분석
         cli::Commands::Gap { action } => commands::gap::handle_gap(action)
             .map_err(map_string_error),
 
-        // Reverse Engineering
+        // 리버스 엔지니어링
         cli::Commands::Reverse { action } => commands::reverse::handle_reverse(action)
             .map_err(map_string_error),
 
-        // Impact Analysis
+        // 영향 분석
         cli::Commands::Impact { action } => commands::impact::handle_impact(action)
             .map_err(map_string_error),
 
-        // Amen Code Generation
+        // Amen 코드 생성
         cli::Commands::Amen { args } => commands::amen::handle_amen(args)
             .map_err(map_string_error),
 
         cli::Commands::Chobo { action } => commands::chobo::handle_chobo(action)
             .map_err(map_string_error),
 
-        // Search
+        // 검색
         cli::Commands::Search { action } => commands::search::handle_search(action)
             .map_err(map_string_error),
 
-        // List
+        // 목록
         cli::Commands::List { action } => commands::list::handle_list(action)
             .map_err(map_string_error),
 
-        // Export
+        // 내보내기
         cli::Commands::Export { action } => commands::export::handle_export(action)
             .map_err(map_string_error),
 
-        // Autofix
+        // 자동 수정
         cli::Commands::Autofix { action } => commands::autofix::handle_autofix(action)
             .map_err(map_string_error),
 
@@ -107,7 +108,7 @@ fn run_match(command: cli::Commands) {
         cli::Commands::Markdown { action } => commands::markdown::handle_markdown(action)
             .map_err(map_string_error),
 
-        // Phase 2: New Hierarchical Commands
+        // 2단계: 새로운 계층형 명령어
         cli::Commands::Code { action } => commands::code::handle_code(action)
             .map_err(map_string_error),
         cli::Commands::Check { action } => commands::check::handle_check(action)
@@ -121,28 +122,28 @@ fn run_match(command: cli::Commands) {
         cli::Commands::Util { action } => commands::util::handle_util(action)
             .map_err(map_string_error),
 
-        // MUSE System
+        // MUSE 시스템
         cli::Commands::Muse { action } => {
-            // Create runtime for async commands
+            // 비동기 명령어를 위한 런타임 생성
             let rt = tokio::runtime::Runtime::new()
-                .expect("Failed to create Tokio runtime");
+                .expect("Tokio 런타임 생성 실패");
             rt.block_on(async {
                 action.run().await
             }).map_err(map_string_error)
         }
 
-        // Web Dashboard
+        // 웹 대시보드
         cli::Commands::Web { action } => commands::web::handle_web(action)
             .map_err(map_string_error),
 
-        // Claude Code Skills
+        // Claude Code 스킬
         cli::Commands::Claude { action } => action.execute()
             .map_err(map_anyhow_error),
     };
 
-    // Handle errors
+    // 에러 처리
     if let Err(e) = result {
-        eprintln!("{} {}", "Error:".red().bold(), e);
+        eprintln!("{} {}", "오류:".red().bold(), e);
         std::process::exit(1);
     }
 }

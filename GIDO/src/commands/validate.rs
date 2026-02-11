@@ -185,7 +185,7 @@ fn handle_validate_ci(spec: Option<&str>) -> Result<(), String> {
         if path.exists() {
             vec![path]
         } else {
-            eprintln!("Error: Spec not found: {}", name);
+            eprintln!("오류: 스펙을 찾을 수 없습니다: {}", name);
             std::process::exit(1);
         }
     } else {
@@ -221,7 +221,7 @@ fn handle_validate_ci(spec: Option<&str>) -> Result<(), String> {
         std::process::exit(1);
     }
 
-    println!("OK");
+    println!("확인");
     Ok(())
 }
 

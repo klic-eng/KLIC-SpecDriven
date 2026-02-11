@@ -1,246 +1,246 @@
 ---
 name: gido:code:fix
-description: Use when auto-fixing safe quality issues like console.log, TODO comments, and formatting problems
+description: console.log, TODO 주석, 포맷팅 문제 등 안전한 품질 이슈 자동 수정 시 사용
 cli_command: gido code fix [path] [options]
 category: code
 arguments:
   - name: path
-    description: File or directory to fix (default: .)
+    description: 수정할 파일 또는 디렉토리 (기본값: .)
     required: false
     type: string
   - name: --dry-run
-    description: Preview changes without modifying files
+    description: 파일 수정 없이 변경 사항 미리보기
     required: false
     type: boolean
   - name: --severity
-    description: Maximum severity to auto-fix (low, medium, high)
+    description: 자동 수정할 최대 심각도 (low, medium, high)
     required: false
     type: string
   - name: --fix-all
-    description: Fix all safe issues (including formatting)
+    description: 포맷팅을 포함한 모든 안전한 문제 수정
     required: false
     type: boolean
 examples:
   - command: gido code fix --dry-run
-    description: Preview fixes before applying
+    description: 적용 전 수정 사항 미리보기
   - command: gido code fix src/
-    description: Fix safe issues in src directory
+    description: src 디렉토리의 안전한 문제 수정
   - command: gido code fix . --fix-all
-    description: Fix all safe issues including formatting
+    description: 포맷팅을 포함한 모든 안전한 문제 수정
 related:
   - gido:check:quality
   - gido:check:security
   - gido:code:review
 workflows:
-  - name: "Auto-Fix Workflow"
+  - name: "자동 수정 워크플로우"
     steps:
       - gido:check:quality
       - gido:code:fix --dry-run
-      - Review changes
+      - 변경 사항 검토
       - gido:code:fix
-      - gido:check:quality (verify)
+      - gido:check:quality (검증)
 ---
 
-# /gido:code:fix - Auto-Fix Quality Issues
+# /gido:code:fix - 품질 이슈 자동 수정
 
-## Overview
+## 개요
 
-Automatically fix safe quality issues like console.log statements, TODO comments, and formatting problems. Uses dry-run by default for safe preview.
+console.log 문, TODO 주석, 포맷팅 문제와 같은 안전한 품질 이슈를 자동으로 수정합니다. 안전한 미리보기를 위해 기본적으로 dry-run을 사용합니다.
 
-**Core principle**: Auto-fix the safe, manual-fix the critical. Preview first, fix second.
+**핵심 원칙**: 안전한 것은 자동 수정, 중요한 것은 수동 수정. 먼저 미리보기, 그 다음 수정.
 
-## When to Use
+## 사용 시점
 
-**Use when:**
-- After quality check finds LOW severity issues
-- Removing debug statements
-- Cleaning up TODO/FIXME comments
-- Fixing formatting issues
-- Pre-commit cleanup
+**다음 경우에 사용:**
+- 품질 확인에서 LOW 심각도 이슈 발견 후
+- 디버그 문 제거
+- TODO/FIXME 주석 정리
+- 포맷팅 문제 수정
+- 커밋 전 정리
 
-**Don't use when:**
-- Security issues found (manual fix required)
-- CRITICAL violations (review and fix manually)
-- Complex refactoring needed (use `/gido:code:review` first)
+**다음 경우에는 사용하지 마세요:**
+- 보안 이슈 발견 (수동 수정 필요)
+- CRITICAL 위반 (수동으로 검토 후 수정)
+- 복잡한 리팩토링 필요 (먼저 `/gido:code:review` 사용)
 
-## CLI Command
+## CLI 명령어
 
 ```bash
 gido code fix [path] [options]
 ```
 
-## Arguments
+## 인자
 
-| Argument | Type | Required | Description |
+| 인자 | 타입 | 필수 | 설명 |
 |----------|------|----------|-------------|
-| `path` | string | No | File or directory to fix (default: current directory) |
+| `path` | string | 아니오 | 수정할 파일 또는 디렉토리 (기본값: 현재 디렉토리) |
 
-## Options
+## 옵션
 
-| Option | Type | Description | Default |
+| 옵션 | 타입 | 설명 | 기본값 |
 |--------|------|-------------|---------|
-| `--dry-run` | flag | Preview changes without modifying files | true |
-| `--severity` | string | Max severity to auto-fix (low, medium, high) | low |
-| `--fix-all` | flag | Fix all safe issues including formatting | false |
+| `--dry-run` | flag | 파일 수정 없이 변경 사항 미리보기 | true |
+| `--severity` | string | 자동 수정할 최대 심각도 (low, medium, high) | low |
+| `--fix-all` | flag | 포맷팅을 포함한 모든 안전한 문제 수정 | false |
 
-## Auto-Fixable Issues
+## 자동 수정 가능한 이슈
 
-### LOW Severity (Safe to Auto-Fix)
+### LOW 심각도 (자동 수정 안전)
 
-| Issue | Pattern | Fix | Safety |
+| 이슈 | 패턴 | 수정 | 안전성 |
 |-------|---------|-----|--------|
-| **console.log** | `console.log(...)` | Remove line | ✅ Safe |
-| **debug println** | `println!(...)` | Remove line | ✅ Safe |
-| **TODO comment** | `// TODO:` | Remove line | ✅ Safe |
-| **FIXME comment** | `// FIXME:` | Remove line | ✅ Safe |
-| **HACK comment** | `// HACK:` | Remove line | ✅ Safe |
-| **Trailing whitespace** | Line ending with spaces | Trim | ✅ Safe |
-| **Multiple blank lines** | 3+ consecutive newlines | Reduce to 2 | ✅ Safe |
+| **console.log** | `console.log(...)` | 라인 제거 | ✅ 안전 |
+| **debug println** | `println!(...)` | 라인 제거 | ✅ 안전 |
+| **TODO 주석** | `// TODO:` | 라인 제거 | ✅ 안전 |
+| **FIXME 주석** | `// FIXME:` | 라인 제거 | ✅ 안전 |
+| **HACK 주석** | `// HACK:` | 라인 제거 | ✅ 안전 |
+| **후행 공백** | 공백으로 끝나는 라인 | 트림 | ✅ 안전 |
+| **여러 빈 라인** | 3개 이상 연속 개행 | 2개로 줄이기 | ✅ 안전 |
 
-### MEDIUM Severity (Conditional Auto-Fix)
+### MEDIUM 심각도 (조건부 자동 수정)
 
-| Issue | Pattern | Fix | Condition |
+| 이슈 | 패턴 | 수정 | 조건 |
 |-------|---------|-----|-----------|
-| **Unused imports** | `import { unused }` | Remove | If `--fix-all` |
-| **Unused variables** | `const x = ...` (unused) | Comment out | If `--fix-all` |
-| **Inconsistent quotes** | Mixed `'` and `"` | Standardize | If `--fix-all` |
-| **Missing semicolons** | ASI risk points | Add semicolon | If `--fix-all` |
+| **사용하지 않는 import** | `import { unused }` | 제거 | `--fix-all` 시 |
+| **사용하지 않는 변수** | `const x = ...` (미사용) | 주석 처리 | `--fix-all` 시 |
+| **일관성 없는 따옴표** | `'`와 `"` 혼용 | 표준화 | `--fix-all` 시 |
+| **누락된 세미콜론** | ASI 위험 지점 | 세미콜론 추가 | `--fix-all` 시 |
 
-### NEVER Auto-Fixed (Manual Review Required)
+### 절대 자동 수정 안됨 (수동 검토 필요)
 
-| Issue | Severity | Reason |
+| 이슈 | 심각도 | 이유 |
 |-------|----------|--------|
-| Hardcoded secrets | CRITICAL | Security risk |
-| SQL injection | CRITICAL | Logic change needed |
-| XSS vulnerabilities | CRITICAL | Security review needed |
-| Deep nesting | HIGH | Refactoring judgment needed |
-| Long functions | HIGH | Extraction decisions needed |
+| 하드코딩된 시크릿 | CRITICAL | 보안 위험 |
+| SQL 인젝션 | CRITICAL | 로직 변경 필요 |
+| XSS 취약점 | CRITICAL | 보안 검토 필요 |
+| 깊은 중첩 | HIGH | 리팩토링 판단 필요 |
+| 긴 함수 | HIGH | 추출 결정 필요 |
 
-## Usage Examples
+## 사용 예시
 
-### Dry Run (Preview)
+### Dry Run (미리보기)
 
 ```bash
 gido code fix --dry-run
 ```
 
-**Output:**
+**출력:**
 ```markdown
-## Auto-Fix Preview (Dry Run)
+## 자동 수정 미리보기 (Dry Run)
 
-### Safe to Fix: 4 issues
+### 안전하게 수정 가능: 4개 이슈
 
 #### src/utils.rs
-- Line 5: Remove `console.log("debug")`
-- Line 12: Remove `// TODO: Refactor this`
-- Line 23: Trim trailing whitespace
+- 라인 5: `console.log("debug")` 제거
+- 라인 12: `// TODO: Refactor this` 제거
+- 라인 23: 후행 공백 트림
 
 #### src/api.rs
-- Line 8: Remove `println!("Request: {:?}", req)`
+- 라인 8: `println!("Request: {:?}", req)` 제거
 
-### Manual Fix Required: 2 issues
+### 수동 수정 필요: 2개 이슈
 
 #### src/auth.rs
-- Line 15: Hardcoded JWT secret (CRITICAL)
-  Suggestion: `let secret = std::env::var("JWT_SECRET").expect("JWT_SECRET must be set");`
+- 라인 15: 하드코딩된 JWT 시크릿 (CRITICAL)
+  제안: `let secret = std::env::var("JWT_SECRET").expect("JWT_SECRET must be set");`
 
 #### src/db.rs
-- Line 42: Nesting depth 6 (HIGH)
-  Suggestion: Apply Early Return pattern
+- 라인 42: 중첩 깊이 6 (HIGH)
+  제안: Early Return 패턴 적용
 
-### Summary
-- Auto-fixable: 4
-- Manual fix required: 2
-- Files affected: 3
+### 요약
+- 자동 수정 가능: 4
+- 수동 수정 필요: 2
+- 영향받은 파일: 3
 
-### Apply fixes with: gido code fix
+### 다음으로 수정 적용: gido code fix
 ```
 
-### Apply Fixes
+### 수정 적용
 
 ```bash
-# Preview first (recommended)
+# 먼저 미리보기 (권장)
 gido code fix --dry-run
 
-# Apply fixes
+# 수정 적용
 gido code fix
 ```
 
-### Fix Specific Directory
+### 특정 디렉토리 수정
 
 ```bash
 gido code fix src/commands/
 ```
 
-### Fix Medium Severity Issues
+### MEDIUM 심각도 이슈 수정
 
 ```bash
 gido code fix . --severity medium
 ```
 
-Fixes LOW and MEDIUM severity issues (requires `--fix-all` for MEDIUM).
+LOW 및 MEDIUM 심각도 이슈를 수정합니다 (MEDIUM은 `--fix-all` 필요).
 
-### Fix All Safe Issues
+### 모든 안전한 이슈 수정
 
 ```bash
 gido code fix . --fix-all
 ```
 
-Includes formatting, unused imports, quote standardization.
+포맷팅, 사용하지 않는 import, 따옴표 표준화 포함.
 
-## Fix Process
+## 수정 프로세스
 
-### 1. Dry Run (Always First)
+### 1. Dry Run (항상 먼저)
 
 ```bash
 gido code fix --dry-run
 ```
 
-**What it shows:**
-- Files that will be modified
-- Lines that will be removed
-- Issues requiring manual fix
+**표시 내용:**
+- 수정될 파일
+- 제거될 라인
+- 수동 수정이 필요한 이슈
 
-**Review the output carefully before proceeding.**
+**진행 전 출력을 주의 깊게 검토하세요.**
 
-### 2. Apply Fixes
+### 2. 수정 적용
 
 ```bash
 gido code fix
 ```
 
-**What it does:**
-- Removes debug statements
-- Removes TODO/FIXME comments
-- Trims whitespace
-- Creates backup of modified files
+**수행 내용:**
+- 디버그 문 제거
+- TODO/FIXME 주석 제거
+- 공백 트림
+- 수정된 파일의 백업 생성
 
-### 3. Verify
+### 3. 검증
 
 ```bash
-# Re-check quality
+# 품질 재확인
 gido check quality
 
-# Run tests
+# 테스트 실행
 cargo test
 
-# Review changes
+# 변경 사항 검토
 git diff
 ```
 
-## Before and After
+## 수정 전후 비교
 
-### Before
+### 수정 전
 
 ```rust
 // src/auth.rs
 pub fn login(email: &str, password: &str) -> Result<AuthResponse> {
-    console.log("Login attempt");  // ← Will be removed
+    console.log("Login attempt");  // ← 제거됨
     let user = db::find_user(email)?;
-    // TODO: Add rate limiting  // ← Will be removed
+    // TODO: 속도 제한 추가  // ← 제거됨
 
     if verify_password(&user, password) {
-        println!("User logged in");  // ← Will be removed
+        println!("User logged in");  // ← 제거됨
         Ok(AuthResponse { token: generate_token(user.id) })
     } else {
         Err(Error::Unauthorized)
@@ -248,7 +248,7 @@ pub fn login(email: &str, password: &str) -> Result<AuthResponse> {
 }
 ```
 
-### After
+### 수정 후
 
 ```rust
 // src/auth.rs
@@ -263,148 +263,148 @@ pub fn login(email: &str, password: &str) -> Result<AuthResponse> {
 }
 ```
 
-## Safety Principles
+## 안전 원칙
 
-### 1. Dry Run First
+### 1. 먼저 Dry Run
 
-Always preview changes before applying:
+적용 전 항상 변경 사항 미리보기:
 ```bash
-gido code fix --dry-run  # Review output
-gido code fix            # Apply
+gido code fix --dry-run  # 출력 검토
+gido code fix            # 적용
 ```
 
-### 2. No Security Changes
+### 2. 보안 변경 없음
 
-Security issues are NEVER auto-fixed:
-- Hardcoded secrets → Manual review required
-- SQL injection → Manual fix required
-- XSS vulnerabilities → Manual fix required
+보안 이슈는 절대 자동 수정되지 않음:
+- 하드코딩된 시크릿 → 수동 검토 필요
+- SQL 인젝션 → 수동 수정 필요
+- XSS 취약점 → 수동 수정 필요
 
-### 3. No Logic Changes
+### 3. 로직 변경 없음
 
-Auto-fix only removes/adjusts, never changes logic:
-- ✅ Remove `console.log`
-- ✅ Remove `// TODO:`
-- ✅ Trim whitespace
-- ❌ Don't refactor functions
-- ❌ Don't change conditionals
-- ❌ Don't add new code
+자동 수정은 제거/조정만 하며 로직은 변경하지 않음:
+- ✅ `console.log` 제거
+- ✅ `// TODO:` 제거
+- ✅ 공백 트림
+- ❌ 함수 리팩토링 금지
+- ❌ 조건부 변경 금지
+- ❌ 새 코드 추가 금지
 
-### 4. Backup Created
+### 4. 백업 생성
 
-Modified files are backed up:
+수정된 파일은 백업됨:
 ```
 src/auth.rs → src/auth.rs.backup
 src/api.rs → src/api.rs.backup
 ```
 
-## Related Commands
+## 관련 명령어
 
-| Command | Purpose |
+| 명령어 | 목적 |
 |---------|---------|
-| `/gido:check:quality` | Find issues to fix |
-| `/gido:check:security` | Find security issues (manual fix) |
-| `/gido:code:review` | Review after auto-fix |
+| `/gido:check:quality` | 수정할 이슈 찾기 |
+| `/gido:check:security` | 보안 이슈 찾기 (수동 수정) |
+| `/gido:code:review` | 자동 수정 후 검토 |
 
-## Workflow Context
+## 워크플로우 컨텍스트
 
 ```mermaid
 graph LR
     A["/gido:check:quality"] --> B["/gido:code:fix --dry-run"]
-    B --> C{Review}
-    C -->|Approved| D["/gido:code:fix"]
-    C -->|Concerns| E[Manual Review]
+    B --> C{검토}
+    C -->|승인| D["/gido:code:fix"]
+    C -->|우려| E[수동 검토]
     D --> F["/gido:check:quality"]
-    F -->|Pass| G["Commit"]
-    F -->|Fail| E
+    F -->|통과| G["커밋"]
+    F -->|실패| E
 ```
 
-## Tips
+## 팁
 
-- **Always Dry Run**: Preview changes before applying
-- **Fix in Stages**: Fix LOW first, then MEDIUM with `--fix-all`
-- **Review Diff**: Check `git diff` after auto-fix
-- **Run Tests**: Ensure tests still pass after fixes
-- **Commit Separately**: Auto-fix changes in separate commit
+- **항상 Dry Run**: 적용 전 변경 사항 미리보기
+- **단계별 수정**: 먼저 LOW 수정, `--fix-all`로 MEDIUM 수정
+- **Diff 검토**: 자동 수정 후 `git diff` 확인
+- **테스트 실행**: 수정 후에도 테스트 통과 확인
+- **별도 커밋**: 자동 수정 변경사항을 별도로 커밋
 
-## Troubleshooting
+## 문제 해결
 
-| Issue | Solution |
+| 문제 | 해결책 |
 |-------|----------|
-| "Too many changes" | Run with `--dry-run` first, review carefully |
-| "Fix broke tests" | Restore from backup: `*.backup` files |
-| "False positive" | Report pattern for exclusion |
-| "Secret not fixed" | Secrets require manual fix (security) |
-| "Nothing fixed" | Check severity level, use `--severity medium` |
+| "변경 사항이 너무 많음" | 먼저 `--dry-run`으로 실행, 주의 깊게 검토 |
+| "수정으로 테스트 실패" | 백업에서 복원: `*.backup` 파일 |
+| "오탐 양성" | 제외를 위한 패턴 보고 |
+| "시크릿이 수정되지 않음" | 시크릿은 수동 수정 필요 (보안) |
+| "수정된 것이 없음" | 심각도 수준 확인, `--severity medium` 사용 |
 
-## Restore from Backup
+## 백업에서 복원
 
-If auto-fix breaks something:
+자동 수정으로 문제가 발생한 경우:
 
 ```bash
-# Restore single file
+# 단일 파일 복원
 mv src/auth.rs.backup src/auth.rs
 
-# Restore all backups
+# 모든 백업 복원
 find . -name "*.backup" | while read f; do
   mv "$f" "${f%.backup}"
 done
 ```
 
-## Exit Codes
+## 종료 코드
 
-| Code | Meaning | Action |
+| 코드 | 의미 | 동작 |
 |------|---------|--------|
-| 0 | Fixes applied successfully | Review changes |
-| 1 | No fixable issues found | All good |
-| 2 | Path not found | Check path |
-| 3 | Dry run with issues | Review and re-run without `--dry-run` |
-| 4 | Manual fix required | Review suggestions |
+| 0 | 수정 성공 적용 | 변경 사항 검토 |
+| 1 | 수정 가능한 이슈 없음 | 모두 정상 |
+| 2 | 경로를 찾을 수 없음 | 경로 확인 |
+| 3 | 이슈 있는 Dry run | 검토 후 `--dry-run` 없이 재실행 |
+| 4 | 수동 수정 필요 | 제안 사항 검토 |
 
-## Fix Frequency
+## 수정 빈도
 
-### When to Run Auto-Fix
+### 자동 수정 실행 시기
 
-- **Pre-commit**: Clean up before committing
-- **Pre-PR**: Prepare code for review
-- **After refactoring**: Remove leftovers
-- **Regularly**: Weekly cleanup
+- **커밋 전**: 커밋 전 정리
+- **PR 전**: 코드 검토 준비
+- **리팩토링 후**: 잔여물 제거
+- **정기적으로**: 주간 정리
 
-### When NOT to Run
+### 실행하지 않을 시기
 
-- **During active debugging**: Debug statements useful
-- **Before reviewing**: TODO comments contain information
-- **Mid-feature**: Work in progress
+- **활성 디버깅 중**: 디버그 문 유용
+- **검토 전**: TODO 주석에 정보 포함
+- **기능 개발 중**: 진행 중인 작업
 
-## Advanced Usage
+## 고급 사용법
 
-### Fix Specific Patterns Only
+### 특정 패턴만 수정
 
 ```bash
-# Only console.log (custom grep + sed)
+# console.log만 (사용자 정의 grep + sed)
 grep -r "console.log" src/ | cut -d: -f1 | sort -u | xargs sed -i '/console.log/d'
 
-# Only TODO comments
+# TODO 주석만
 grep -r "// TODO:" src/ | cut -d: -f1 | sort -u | xargs sed -i '/\/\/ TODO:/d'
 ```
 
-### Combine with Git
+### Git과 결합
 
 ```bash
-# Fix only staged changes
+# 스테이징된 변경만 수정
 git diff --name-only --cached | xargs gido code fix
 
-# Fix and commit
+# 수정 및 커밋
 gido code fix
 git add .
-git commit -m "chore: auto-fix quality issues"
+git commit -m "chore: 품질 이슈 자동 수정"
 ```
 
-## Manual Fix Guidance
+## 수동 수정 가이드
 
-For issues that can't be auto-fixed, the tool provides guidance:
+자동 수정할 수 없는 이슈의 경우 도구가 가이드를 제공합니다:
 
-### Hardcoded Secrets
+### 하드코딩된 시크릿
 
 ```rust
 // BAD
@@ -415,10 +415,10 @@ let api_key = std::env::var("OPENAI_API_KEY")
     .expect("OPENAI_API_KEY must be set");
 ```
 
-### Deep Nesting
+### 깊은 중첩
 
 ```rust
-// BAD (nesting depth 4)
+// BAD (중첩 깊이 4)
 fn process(user: Option<User>) {
     if let Some(u) = user {
         if u.is_active {
@@ -429,7 +429,7 @@ fn process(user: Option<User>) {
     }
 }
 
-// GOOD (nesting depth 1)
+// GOOD (중첩 깊이 1)
 fn process(user: Option<User>) {
     let user = match user {
         Some(u) if u.is_active => u,

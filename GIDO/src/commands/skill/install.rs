@@ -6,7 +6,15 @@ use std::path::{Path, PathBuf};
 use super::registry::SkillRegistry;
 
 /// 스킬 설치 (순수 Rust 구현 - Node.js/npm 의존성 없음)
-pub fn handle_install(name: &str, global: bool, local: bool) -> Result<(), String> {
+pub fn handle_install(
+    name: &str,
+    global: bool,
+    local: bool,
+    link: bool,
+    copy: bool,
+    dir: Option<String>,
+    agent: Option<String>,
+) -> Result<(), String> {
     println!();
     println!("═══════════════════════════════════════════════");
     println!("       📦 스킬 설치 (GIDO Native)");
@@ -45,7 +53,11 @@ pub fn handle_install(name: &str, global: bool, local: bool) -> Result<(), Strin
     // 설치 위치 결정
     let is_global = global || (!global && !local);
     let location = if is_global { "global" } else { "local" };
-    let target_dir = if is_global {
+
+    // 사용자 정의 디렉토리 또는 기본 위치
+    let target_dir = if let Some(custom_dir) = dir {
+        PathBuf::from(custom_dir)
+    } else if is_global {
         dirs::home_dir()
             .map(|h| h.join(".claude"))
             .unwrap_or_else(|| PathBuf::from(".claude"))
@@ -53,101 +65,144 @@ pub fn handle_install(name: &str, global: bool, local: bool) -> Result<(), Strin
         PathBuf::from(".claude")
     };
 
-    // 경로 치환용 prefix
-    let path_prefix = if is_global { "~/.claude/" } else { "./.claude/" };
+    // 설치 방법 결정 (symlink가 우선순위, copy는 명시적일 때만)
+    let use_symlink = link || (!link && !copy);
+    let install_method = if use_symlink { "symlink" } else { "copy" };
 
     println!("  📍 스킬: {} ({})", name, entry.description);
     println!("  📍 소스: {}", entry.path);
     println!("  📍 대상: {}", target_dir.display());
+    println!("  📍 방법: {}", if use_symlink { "symlink (심볼릭 링크)" } else { "copy (복사)" });
+    if let Some(ref a) = agent {
+        println!("  📍 에이전트: {}", a);
+    }
     println!();
 
     let src = Path::new(&entry.path);
 
-    // 1. commands/ 복사
-    let commands_src = src.join("commands");
-    if commands_src.exists() {
-        let commands_dest = target_dir.join("commands").join(name);
-        copy_dir_with_path_replacement(&commands_src, &commands_dest, path_prefix)?;
-        println!("  ✅ commands/{} 설치됨", name);
-    }
+    // Symlink 모드: skills/에 심볼릭 링크 생성 (추천 방식)
+    if use_symlink {
+        let skills_dest = target_dir.join("skills");
+        fs::create_dir_all(&skills_dest)
+            .map_err(|e| format!("skills/ 디렉토리 생성 실패: {}", e))?;
 
-    // 2. 스킬 루트 디렉토리 복사 (get-shit-done/, superpowers/ 등)
-    // 일부 스킬은 루트에 추가 디렉토리를 가짐
-    let skill_root_names = [name, &entry.path.split('/').last().unwrap_or(name).to_string()];
-    for root_name in skill_root_names {
-        let skill_root_src = src.join(root_name);
-        if skill_root_src.exists() && skill_root_src.is_dir() {
-            let skill_root_dest = target_dir.join(root_name);
-            copy_dir_with_path_replacement(&skill_root_src, &skill_root_dest, path_prefix)?;
-            println!("  ✅ {} 설치됨", root_name);
-            break;
+        let link_path = skills_dest.join(name);
+
+        // 기존 링크/디렉토리 제거
+        if link_path.exists() || link_path.is_symlink() {
+            fs::remove_file(&link_path).ok();
+            fs::remove_dir_all(&link_path).ok();
         }
-    }
 
-    // 3. agents/ 복사 (스킬별 prefix로 기존 파일 보존)
-    let agents_src = src.join("agents");
-    if agents_src.exists() {
-        let agents_dest = target_dir.join("agents");
-        fs::create_dir_all(&agents_dest).ok();
+        // 심볼릭 링크 생성
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(src, &link_path)
+                .map_err(|e| format!("심볼릭 링크 생성 실� {}: {}", link_path.display(), e))?;
+        }
+        #[cfg(not(unix))]
+        {
+            // Windows: junction 또는 directory symlink
+            std::os::windows::fs::symlink_dir(src, &link_path)
+                .map_err(|e| format!("디렉토리 심볼릭 링크 생성 실패 {}: {}", link_path.display(), e))?;
+        }
 
-        // 기존 스킬 에이전트 제거 (name- prefix)
-        if let Ok(entries) = fs::read_dir(&agents_dest) {
-            for entry in entries.flatten() {
-                let file_name = entry.file_name().to_string_lossy().to_string();
-                if file_name.starts_with(&format!("{}-", name)) && file_name.ends_with(".md") {
-                    fs::remove_file(entry.path()).ok();
-                }
+        println!("  ✅ skills/{} → {}", name, src.display());
+        println!();
+        println!("  💡 Symlink 모드: 원본 스킬 업데이트 시 자동 반영됩니다");
+    } else {
+        // Copy 모드: 기존 복사 로직 수행
+        // 경로 치환용 prefix
+        let path_prefix = if is_global { "~/.claude/" } else { "./.claude/" };
+
+        // 1. commands/ 복사
+        let commands_src = src.join("commands");
+        if commands_src.exists() {
+            let commands_dest = target_dir.join("commands").join(name);
+            copy_dir_with_path_replacement(&commands_src, &commands_dest, path_prefix)?;
+            println!("  ✅ commands/{} 설치됨", name);
+        }
+
+        // 2. 스킬 루트 디렉토리 복사 (get-shit-done/, superpowers/ 등)
+        // 일부 스킬은 루트에 추가 디렉토리를 가짐
+        let skill_root_names = [name, &entry.path.split('/').last().unwrap_or(name).to_string()];
+        for root_name in skill_root_names {
+            let skill_root_src = src.join(root_name);
+            if skill_root_src.exists() && skill_root_src.is_dir() {
+                let skill_root_dest = target_dir.join(root_name);
+                copy_dir_with_path_replacement(&skill_root_src, &skill_root_dest, path_prefix)?;
+                println!("  ✅ {} 설치됨", root_name);
+                break;
             }
         }
 
-        // 새 에이전트 복사
-        if let Ok(entries) = fs::read_dir(&agents_src) {
-            for entry in entries.flatten() {
-                if entry.file_name().to_string_lossy().ends_with(".md") {
-                    let src_file = entry.path();
-                    let dest_file = agents_dest.join(entry.file_name());
-                    copy_file_with_path_replacement(&src_file, &dest_file, path_prefix)?;
-                }
-            }
-        }
-        println!("  ✅ agents/ 설치됨");
-    }
+        // 3. agents/ 복사 (스킬별 prefix로 기존 파일 보존)
+        let agents_src = src.join("agents");
+        if agents_src.exists() {
+            let agents_dest = target_dir.join("agents");
+            fs::create_dir_all(&agents_dest).ok();
 
-    // 4. hooks/ 복사 (번들된 JS 또는 sh 파일)
-    let hooks_src = src.join("hooks");
-    let hooks_dist_src = src.join("hooks").join("dist"); // 번들된 훅
-    let hooks_to_copy = if hooks_dist_src.exists() { &hooks_dist_src } else { &hooks_src };
-
-    if hooks_to_copy.exists() {
-        let hooks_dest = target_dir.join("hooks");
-        fs::create_dir_all(&hooks_dest).ok();
-
-        if let Ok(entries) = fs::read_dir(hooks_to_copy) {
-            for entry in entries.flatten() {
-                let file_name = entry.file_name().to_string_lossy().to_string();
-                // 스킬 관련 훅만 복사
-                if file_name.starts_with(name) || file_name.starts_with(&format!("{}-", name)) {
-                    let src_file = entry.path();
-                    if src_file.is_file() {
-                        let dest_file = hooks_dest.join(&file_name);
-                        fs::copy(&src_file, &dest_file)
-                            .map_err(|e| format!("훅 복사 실패: {}", e))?;
+            // 기존 스킬 에이전트 제거 (name- prefix)
+            if let Ok(entries) = fs::read_dir(&agents_dest) {
+                for entry in entries.flatten() {
+                    let file_name = entry.file_name().to_string_lossy().to_string();
+                    if file_name.starts_with(&format!("{}-", name)) && file_name.ends_with(".md") {
+                        fs::remove_file(entry.path()).ok();
                     }
                 }
             }
+
+            // 새 에이전트 복사
+            if let Ok(entries) = fs::read_dir(&agents_src) {
+                for entry in entries.flatten() {
+                    if entry.file_name().to_string_lossy().ends_with(".md") {
+                        let src_file = entry.path();
+                        let dest_file = agents_dest.join(entry.file_name());
+                        copy_file_with_path_replacement(&src_file, &dest_file, path_prefix)?;
+                    }
+                }
+            }
+            println!("  ✅ agents/ 설치됨");
         }
-        println!("  ✅ hooks/ 설치됨");
+
+        // 4. hooks/ 복사 (번들된 JS 또는 sh 파일)
+        let hooks_src = src.join("hooks");
+        let hooks_dist_src = src.join("hooks").join("dist"); // 번들된 훅
+        let hooks_to_copy = if hooks_dist_src.exists() { &hooks_dist_src } else { &hooks_src };
+
+        if hooks_to_copy.exists() {
+            let hooks_dest = target_dir.join("hooks");
+            fs::create_dir_all(&hooks_dest).ok();
+
+            if let Ok(entries) = fs::read_dir(hooks_to_copy) {
+                for entry in entries.flatten() {
+                    let file_name = entry.file_name().to_string_lossy().to_string();
+                    // 스킬 관련 훅만 복사
+                    if file_name.starts_with(name) || file_name.starts_with(&format!("{}-", name)) {
+                        let src_file = entry.path();
+                        if src_file.is_file() {
+                            let dest_file = hooks_dest.join(&file_name);
+                            fs::copy(&src_file, &dest_file)
+                                .map_err(|e| format!("훅 복사 실패: {}", e))?;
+                        }
+                    }
+                }
+            }
+            println!("  ✅ hooks/ 설치됨");
+        }
+
+        // 5. settings.json 업데이트 (훅 등록)
+        let settings_path = target_dir.join("settings.json");
+        update_settings_json(&settings_path, name, &target_dir)?;
+        println!("  ✅ settings.json 업데이트됨");
     }
 
-    // 5. settings.json 업데이트 (훅 등록)
-    let settings_path = target_dir.join("settings.json");
-    update_settings_json(&settings_path, name, &target_dir)?;
-    println!("  ✅ settings.json 업데이트됨");
-
-    // 레지스트리 업데이트
+    // 레지스트리 업데이트 (공통)
     if let Some(skill) = registry.skills.get_mut(name) {
         skill.installed = true;
         skill.install_location = Some(location.to_string());
+        skill.install_method = Some(install_method.to_string());
+        skill.target_agent = agent;
         skill.enabled = true;
     }
     registry.save()?;
@@ -155,6 +210,7 @@ pub fn handle_install(name: &str, global: bool, local: bool) -> Result<(), Strin
     println!();
     println!("  ✅ 스킬 설치 완료: {}", name);
     println!("     위치: {} ({})", target_dir.display(), location);
+    println!("     방법: {}", install_method);
     println!();
     println!("  💡 Claude Code에서 사용:");
     println!("     /{}:help", name);
@@ -383,6 +439,8 @@ pub fn handle_uninstall(name: &str, force: bool) -> Result<(), String> {
     if let Some(skill) = registry.skills.get_mut(name) {
         skill.installed = false;
         skill.install_location = None;
+        skill.install_method = None;
+        skill.target_agent = None;
         skill.enabled = false;
     }
     registry.save()?;

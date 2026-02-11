@@ -2,7 +2,7 @@
 template: chobo/design
 version: 1.0.0
 phase: design
-description: Chobo PDCA 설계 템플릿 - 어떻게 할 것인가?
+description: 초보 PDCA 설계 템플릿 - 어떻게 할 것인가?
 variables:
   - spec-name
   - date
@@ -10,8 +10,8 @@ variables:
 
 # 설계 (Design)
 
-> 스펙: {{spec-name}}
-> 작성일: {{date}}
+> 스펙: {{스펙명}}
+> 작성일: {{날짜}}
 
 ## 화면 구성
 
@@ -37,7 +37,7 @@ variables:
 
 필요시 추가 화면 구성
 
-## 사용자 흐름 (User Flow)
+## 사용자 흐름
 
 ```
 1. 사용자가 페이지 접속
@@ -55,10 +55,10 @@ variables:
 
 | 필드명 | 타입 | 필수 | 설명 | 예시 |
 |--------|------|------|------|------|
-| 이메일 | text | Y | 로그인용 이메일 | user@example.com |
-| 비밀번호 | password | Y | 8자 이상 | ******** |
+| 이메일 | 텍스트 | Y | 로그인용 이메일 | user@example.com |
+| 비밀번호 | 비밀번호 | Y | 8자 이상 | ******** |
 
-## 버튼/액션
+## 버튼 및 동작
 
 | 버튼 | 동작 | 조건 |
 |------|------|------|

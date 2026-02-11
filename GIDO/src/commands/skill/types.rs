@@ -26,6 +26,9 @@ pub enum SkillAction {
         /// 추가 후 바로 활성화
         #[arg(long)]
         enable: bool,
+        /// 대상 에이전트 (multi-agent 환경에서 특정 에이전트에만 설치)
+        #[arg(long)]
+        agent: Option<String>,
     },
     /// 스킬 삭제
     Remove {
@@ -84,7 +87,7 @@ pub enum SkillAction {
         #[arg(long)]
         enable: bool,
     },
-    /// 스킬 설치 (.claude에 복사)
+    /// 스킬 설치 (.claude에 복사 또는 심볼릭 링크)
     Install {
         /// 스킬 이름
         name: String,
@@ -94,6 +97,18 @@ pub enum SkillAction {
         /// 로컬 설치 (./.claude, 기본값)
         #[arg(short, long)]
         local: bool,
+        /// 심볼릭 링크로 설치 (추천, 업데이트 자동 반영)
+        #[arg(long, alias = "symlink")]
+        link: bool,
+        /// 직접 복사로 설치 (독립적인 사본)
+        #[arg(long)]
+        copy: bool,
+        /// 설치 대상 디렉토리 (기본: .claude/skills 또는 ~/.claude/skills)
+        #[arg(long)]
+        dir: Option<String>,
+        /// 대상 에이전트 (multi-agent 환경)
+        #[arg(long)]
+        agent: Option<String>,
     },
     /// 스킬 제거 (.claude에서 삭제)
     Uninstall {
@@ -102,6 +117,31 @@ pub enum SkillAction {
         /// 확인 없이 삭제
         #[arg(short, long)]
         force: bool,
+    },
+    /// 스킬 업데이트 (git pull 또는 재설치)
+    Update {
+        /// 스킬 이름 (all: 전체 스킬 업데이트)
+        name: String,
+        /// Git pull 후 재설치
+        #[arg(long)]
+        pull: bool,
+        /// 확인 없이 업데이트
+        #[arg(short, long)]
+        force: bool,
+    },
+    /// 스킬 검색 (레지스트리 또는 로컬 경로)
+    Find {
+        /// 검색 키워드
+        keyword: Option<String>,
+        /// 전역 레지스트리 검색
+        #[arg(long)]
+        registry: bool,
+        /// 로컬에 설치된 스킬만 검색
+        #[arg(long)]
+        local: bool,
+        /// 상세 출력
+        #[arg(short, long)]
+        verbose: bool,
     },
 }
 
@@ -119,6 +159,12 @@ pub struct SkillEntry {
     /// 설치 위치 (global: ~/.claude, local: ./.claude)
     #[serde(default)]
     pub install_location: Option<String>,
+    /// 설치 방법 (symlink, copy)
+    #[serde(default)]
+    pub install_method: Option<String>,
+    /// 대상 에이전트 (multi-agent 환경)
+    #[serde(default)]
+    pub target_agent: Option<String>,
     /// 스킬 설명
     #[serde(default)]
     pub description: String,
@@ -144,6 +190,8 @@ impl Default for SkillEntry {
             enabled: false,
             installed: false,
             install_location: None,
+            install_method: None,
+            target_agent: None,
             description: String::new(),
             skill_type: default_skill_type(),
             commands: Vec::new(),

@@ -1,0 +1,76 @@
+# MUSE Coding Rules
+
+## GIDO Project Learned Rules
+
+### Rule: Error Type Definition
+
+```toml
+[[rule]]
+id = "G-ERROR-001"
+name = "Use Result<T, E> for Fallible Operations"
+severity = "high"
+check = "function_returns_non_result"
+confidence = 0.95
+```
+
+**Rationale**: 197 occurrences of Result<T, E> found across codebase
+
+---
+
+### Rule: Async API Endpoints
+
+```toml
+[[rule]]
+id = "G-API-001"
+name = "Use pub async fn for Handlers"
+severity = "high"
+check = "axum_handler_not_async"
+confidence = 0.92
+```
+
+**Rationale**: 132 async handler functions for Axum web framework
+
+---
+
+### Rule: Crate Re-exports
+
+```toml
+[[rule]]
+id = "G-MOD-001"
+name = "Use use crate:: for Lib Re-exports"
+severity = "medium"
+check = "lib_module_no_reexport"
+confidence = 0.98
+```
+
+**Rationale**: 627 occurrences - strong convention in this project
+
+---
+
+### Rule: Derive Macros for Serialization
+
+```toml
+[[rule]]
+id = G-SER-001"
+name = "Use #[derive(...)] for Structs/Enums"
+severity = "low"
+check = "struct_missing_derive"
+confidence = 0.97
+```
+
+**Rationale**: 48 derive macros, mainly for Serde serialization
+
+---
+
+### Rule: Trait-Based Abstractions
+
+```toml
+[[rule]]
+id = "G-TRAIT-001"
+name = "Use Traits for Pluggable Components"
+severity = "medium"
+check = "hardcoded_implementation"
+confidence = 0.88
+```
+
+**Rationale**: LlmProvider, Analyzer, Service traits for extensibility

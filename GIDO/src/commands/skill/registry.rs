@@ -158,6 +158,8 @@ impl SkillRegistry {
                     enabled: false,
                     installed: false,
                     install_location: None,
+                    install_method: None,
+                    target_agent: None,
                     description: desc.to_string(),
                     skill_type: "workflow".to_string(),
                     commands: scan_skill_commands(&path_str),

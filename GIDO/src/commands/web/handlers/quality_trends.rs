@@ -154,14 +154,14 @@ pub async fn get_quality_trends(
 pub fn save_quality_snapshot(spec_id: &str, scores: &QualityScores) -> Result<(), String> {
     let trends_dir = crate::gido_paths::project_root().join(TRENDS_DIR);
     fs::create_dir_all(&trends_dir)
-        .map_err(|e| format!("Failed to create trends directory: {}", e))?;
+        .map_err(|e| format!("트렌드 디렉토리 생성 실패: {}", e))?;
 
     let snapshot_file = trends_dir.join(format!("{}.json", spec_id));
 
     // Read existing snapshots
     let mut snapshots: Vec<QualitySnapshot> = if snapshot_file.exists() {
         let content = fs::read_to_string(&snapshot_file)
-            .map_err(|e| format!("Failed to read snapshots: {}", e))?;
+            .map_err(|e| format!("스냅샷 읽기 실패: {}", e))?;
         serde_json::from_str(&content)
             .unwrap_or_default()
     } else {
@@ -194,10 +194,10 @@ pub fn save_quality_snapshot(spec_id: &str, scores: &QualityScores) -> Result<()
 
     // Write back
     let json = serde_json::to_string_pretty(&snapshots)
-        .map_err(|e| format!("Failed to serialize snapshots: {}", e))?;
+        .map_err(|e| format!("스냅샷 직렬화 실패: {}", e))?;
 
     fs::write(&snapshot_file, json)
-        .map_err(|e| format!("Failed to write snapshots: {}", e))?;
+        .map_err(|e| format!("스냅샷 쓰기 실패: {}", e))?;
 
     Ok(())
 }

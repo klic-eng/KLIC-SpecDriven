@@ -1,293 +1,293 @@
 ---
-name: gido:tools:list
-description: Use when listing available GIDO tools and analyzers
+name: 기도:도구:목록
+description: 사용 가능한 GIDO 도구와 분석기를 나열할 때 사용
 cli_command: gido tools list [options]
 category: tools
 arguments:
   - name: --category
-    description: Filter by category (analyzer, builder, test, export)
+    description: 카테고리로 필터링 (analyzer, builder, test, export)
     required: false
     type: string
   - name: --verbose
-    description: Show detailed tool information
+    description: 상세한 도구 정보 표시
     required: false
     type: boolean
 examples:
   - command: gido tools list
-    description: List all available tools
+    description: 모든 사용 가능한 도구 나열
   - command: gido tools list --category analyzer
-    description: List code analysis tools
+    description: 코드 분석 도구 나열
 related:
   - gido:util:list
   - gido:help
 workflows:
-  - name: "Tools Discovery Workflow"
+  - name: "도구 발견 워크플로우"
     steps:
       - gido:tools:list
-      - Review tool capabilities
-      - Use tool in workflow
+      - 도구 기능 검토
+      - 워크플로우에서 도구 사용
 ---
 
-# /gido:tools:list - Available Tools
+# /gido:tools:list - 사용 가능한 도구
 
-## Overview
+## 개요
 
-List all available GIDO tools including analyzers, builders, test runners, and exporters. Shows tool status, capabilities, and version information.
+분석기, 빌더, 테스트 러너, 내보내기 도구를 포함한 모든 사용 가능한 GIDO 도구를 나열합니다. 도구 상태, 기능, 버전 정보를 표시합니다.
 
-**Core principle**: Know your tools. Understanding available capabilities enables better workflow design.
+**핵심 원칙**: 도구를 알세요. 사용 가능한 기능을 이해하면 더 나은 워크플로우 설계가 가능합니다.
 
-## When to Use
+## 사용 시기
 
-**Use when:**
-- Discovering available tools
-- Checking tool installation status
-- Understanding tool capabilities
-- Planning workflows
-- Troubleshooting tool issues
+**다음 경우에 사용:**
+- 사용 가능한 도구 발견
+- 도구 설치 상태 확인
+- 도구 기능 이해
+- 워크플로우 계획
+- 도구 문제 해결
 
-**Don't use when:**
-- Running specific tool (use tool directly instead)
-- Listing specs (use `gido util list specs` instead)
+**다음 경우에 사용하지 마세요:**
+- 특정 도구 실행 (대신 도구를 직접 사용)
+- 스펙 나열 (대신 `gido util list specs` 사용)
 
-## CLI Command
+## CLI 명령어
 
 ```bash
 gido tools list [options]
 ```
 
-## Options
+## 옵션
 
-| Option | Type | Description | Default |
+| 옵션 | 타입 | 설명 | 기본값 |
 |--------|------|-------------|---------|
-| `--category` | string | Filter: analyzer, builder, test, export | All |
-| `--verbose` | flag | Detailed tool information | false |
-| `--format` | string | Output: text, json, markdown | text |
+| `--category` | string | 필터: analyzer, builder, test, export | 전체 |
+| `--verbose` | flag | 상세 도구 정보 | false |
+| `--format` | string | 출력: text, json, markdown | text |
 
-## Tool Categories
+## 도구 카테고리
 
-### 1. Analyzers
+### 1. 분석기
 
-Code analysis and parsing tools:
+코드 분석 및 구문 분석 도구:
 
 ```bash
 gido tools list --category analyzer
 ```
 
-**Output:**
+**출력:**
 ```markdown
-## Code Analyzers
+## 코드 분석기
 
-| Tool | Language | Status | Version | Purpose |
+| 도구 | 언어 | 상태 | 버전 | 목적 |
 |------|----------|--------|---------|---------|
-| tree-sitter | Multi | ✅ Installed | 0.20.0 | AST parsing |
-| syn | Rust | ✅ Installed | 2.0 | Native Rust AST |
-| goblin | Binary | ✅ Installed | 0.7 | Binary analysis |
-| capstone | Binary | ✅ Available | 4.0 | Disassembly |
-| Rizin | Binary | ⚠️ Optional | 0.3 | Advanced binary |
+| tree-sitter | 다중 | ✅ 설치됨 | 0.20.0 | AST 구문 분석 |
+| syn | Rust | ✅ 설치됨 | 2.0 | 네이티브 Rust AST |
+| goblin | 바이너리 | ✅ 설치됨 | 0.7 | 바이너리 분석 |
+| capstone | 바이너리 | ✅ 사용 가능 | 4.0 | 디스어셈블리 |
+| Rizin | 바이너리 | ⚠️ 선택 사항 | 0.3 | 고급 바이너리 |
 
-### Details (Verbose)
-- **tree-sitter**: Supports Python, TS, JS, Go, Java, Rust
-- **syn**: Native Rust parsing, 100% accurate
-- **goblin**: ELF/PE/Mach-O binary parsing
+### 상세 (Verbose)
+- **tree-sitter**: Python, TS, JS, Go, Java, Rust 지원
+- **syn**: 네이티브 Rust 구문 분석, 100% 정확
+- **goblin**: ELF/PE/Mach-O 바이너리 구문 분석
 ```
 
-### 2. Builders
+### 2. 빌더
 
-Build and compilation tools:
+빌드 및 컴파일 도구:
 
 ```bash
 gido tools list --category builder
 ```
 
-**Output:**
+**출력:**
 ```markdown
-## Build Tools
+## 빌드 도구
 
-| Tool | Language | Status | Purpose |
+| 도구 | 언어 | 상태 | 목적 |
 |------|----------|--------|---------|
-| cargo | Rust | ✅ Available | Rust build tool |
-| npm | Node | ✅ Available | Node.js build |
-| pytest | Python | ✅ Available | Python test runner |
-| wasm-pack | Rust | ✅ Available | WebAssembly build |
+| cargo | Rust | ✅ 사용 가능 | Rust 빌드 도구 |
+| npm | Node | ✅ 사용 가능 | Node.js 빌드 |
+| pytest | Python | ✅ 사용 가능 | Python 테스트 러너 |
+| wasm-pack | Rust | ✅ 사용 가능 | WebAssembly 빌드 |
 ```
 
-### 3. Test Tools
+### 3. 테스트 도구
 
-Testing and verification tools:
+테스트 및 검증 도구:
 
 ```bash
 gido tools list --category test
 ```
 
-**Output:**
+**출력:**
 ```markdown
-## Test Tools
+## 테스트 도구
 
-| Tool | Language | Status | Purpose |
+| 도구 | 언어 | 상태 | 목적 |
 |------|----------|--------|---------|
-| cargo-test | Rust | ✅ Available | Rust tests |
-| pytest | Python | ✅ Available | Python tests |
-| jest | JS/TS | ✅ Available | JS/TS tests |
-| playwright | E2E | ✅ Available | E2E tests |
+| cargo-test | Rust | ✅ 사용 가능 | Rust 테스트 |
+| pytest | Python | ✅ 사용 가능 | Python 테스트 |
+| jest | JS/TS | ✅ 사용 가능 | JS/TS 테스트 |
+| playwright | E2E | ✅ 사용 가능 | E2E 테스트 |
 ```
 
-### 4. Exporters
+### 4. 내보내기 도구
 
-Documentation and export tools:
+문서화 및 내보내기 도구:
 
 ```bash
 gido tools list --category export
 ```
 
-**Output:**
+**출력:**
 ```markdown
-## Export Tools
+## 내보내기 도구
 
-| Tool | Format | Status | Purpose |
+| 도구 | 형식 | 상태 | 목적 |
 |------|--------|--------|---------|
-| pandoc | All | ✅ Available | Document conversion |
-| wkhtmltopdf | HTML/PDF | ⚠️ Optional | PDF generation |
-| chromium | HTML/PDF | ✅ Available | Headless PDF |
+| pandoc | 전체 | ✅ 사용 가능 | 문서 변환 |
+| wkhtmltopdf | HTML/PDF | ⚠️ 선택 사항 | PDF 생성 |
+| chromium | HTML/PDF | ✅ 사용 가능 | 헤드리스 PDF |
 ```
 
-## Detailed Information
+## 상세 정보
 
-### Verbose Mode
+### 상세 모드
 
 ```bash
 gido tools list --verbose
 ```
 
-**Output:**
+**출력:**
 ```markdown
-## GIDO Tools - Detailed
+## GIDO 도구 - 상세
 
-### tree-sitter (Analyzer)
-- **Version**: 0.20.0
-- **Status**: ✅ Installed
-- **Languages**: Python, TypeScript, JavaScript, Go, Java, Rust, C, C++
-- **Accuracy**: 95%
-- **Use Cases**: AST parsing, code analysis, syntax highlighting
-- **Location**: /usr/lib/tree-sitter/
+### tree-sitter (분석기)
+- **버전**: 0.20.0
+- **상태**: ✅ 설치됨
+- **언어**: Python, TypeScript, JavaScript, Go, Java, Rust, C, C++
+- **정확도**: 95%
+- **사용 사례**: AST 구문 분석, 코드 분석, 구문 강조
+- **위치**: /usr/lib/tree-sitter/
 
-### syn (Analyzer)
-- **Version**: 2.0.0
-- **Status**: ✅ Installed (Rust native)
-- **Languages**: Rust
-- **Accuracy**: 100%
-- **Use Cases**: Native Rust AST, proc-macro parsing
-- **Crate**: syn (Rust dependency)
+### syn (분석기)
+- **버전**: 2.0.0
+- **상태**: ✅ 설치됨 (Rust 네이티브)
+- **언어**: Rust
+- **정확도**: 100%
+- **사용 사례**: 네이티브 Rust AST, proc-macro 구문 분석
+- **크레이트**: syn (Rust 의존성)
 
-### goblin (Analyzer)
-- **Version**: 0.7.0
-- **Status**: ✅ Installed
-- **Formats**: ELF, PE, Mach-O
-- **Use Cases**: Binary parsing, reverse engineering
-- **Crate**: goblin (Rust dependency)
+### goblin (분석기)
+- **버전**: 0.7.0
+- **상태**: ✅ 설치됨
+- **형식**: ELF, PE, Mach-O
+- **사용 사례**: 바이너리 구문 분석, 리버스 엔지니어링
+- **크레이트**: goblin (Rust 의존성)
 ```
 
-## Tool Status
+## 도구 상태
 
-| Status | Icon | Description |
+| 상태 | 아이콘 | 설명 |
 |--------|------|-------------|
-| Installed | ✅ | Tool available and ready |
-| Available | 📦 | Can be installed on demand |
-| Optional | ⚠️ | Optional enhancement |
-| Missing | ❌ | Not available |
+| 설치됨 | ✅ | 도구 사용 가능 및 준비 완료 |
+| 사용 가능 | 📦 | 요청 시 설치 가능 |
+| 선택 사항 | ⚠️ | 선택적 향상 |
+| 누락 | ❌ | 사용 불가 |
 
-## Usage Examples
+## 사용 예시
 
-### List All Tools
+### 모든 도구 나열
 
 ```bash
 gido tools list
 ```
 
-Shows all tools by category.
+카테고리별 모든 도구를 표시합니다.
 
-### Find Analyzer
+### 분석기 찾기
 
 ```bash
 gido tools list --category analyzer
 ```
 
-Shows code analysis tools.
+코드 분석 도구를 표시합니다.
 
-### Check Installation
+### 설치 확인
 
 ```bash
 gido tools list --verbose | grep Rust
 ```
 
-Shows all Rust-related tools.
+모든 Rust 관련 도구를 표시합니다.
 
-### JSON Export
+### JSON 내보내기
 
 ```bash
 gido tools list --format json
 ```
 
-Machine-readable for automation.
+자동화를 위한 기계 판독 가능.
 
-## Related Commands
+## 관련 명령어
 
-| Command | Purpose |
+| 명령어 | 목적 |
 |---------|---------|
-| `/gido:util:list` | List project resources |
-| `/gido:help` | Command help |
-| `/gido:analyze:reverse` | Uses analyzers |
+| `/gido:util:list` | 프로젝트 리소스 나열 |
+| `/gido:help` | 명령어 도움말 |
+| `/gido:analyze:reverse` | 분석기 사용 |
 
-## Tips
+## 팁
 
-- **Check Before Use**: Verify tool availability before workflows
-- **Verbose for Details**: Use `--verbose` for tool information
-- **Category Filter**: Focus on specific tool types
-- **Status Check**: Ensure critical tools are installed
-- **Export List**: Use `--format json` for automation
+- **사용 전 확인**: 워크플로우 전에 도구 가용성 확인
+- **상세 정보**: 도구 정보에 `--verbose` 사용
+- **카테고리 필터**: 특정 도구 타입에 집중
+- **상태 확인**: 중요한 도구가 설치되어 있는지 확인
+- **목록 내보내기**: 자동화에 `--format json` 사용
 
-## Troubleshooting
+## 문제 해결
 
-| Issue | Solution |
+| 이슈 | 해결책 |
 |-------|----------|
-| "Tool not found" | Install tool or check availability |
-| "Version mismatch" | Update tool to required version |
-| "Missing optional tool" | Tool is not required |
+| "도구를 찾을 수 없음" | 도구 설치 또는 가용성 확인 |
+| "버전 불일치" | 필수 버전으로 도구 업데이트 |
+| "선택적 도구 누락" | 도구가 필요하지 않습니다 |
 
-## Exit Codes
+## 종료 코드
 
-| Code | Meaning | Action |
+| 코드 | 의미 | 조치 |
 |------|---------|--------|
-| 0 | Tools listed | Review output |
-| 1 | Invalid category | Use valid category |
-| 2 | Tool check failed | Install missing tools |
+| 0 | 도구 나열됨 | 출력 검토 |
+| 1 | 잘못된 카테고리 | 유효한 카테고리 사용 |
+| 2 | 도구 검사 실패 | 누락된 도구 설치 |
 
-## Tool Requirements
+## 도구 요구사항
 
-### Minimum Required Tools
+### 최소 필수 도구
 
-For basic GIDO functionality:
-- tree-sitter (analyzer)
-- syn (Rust analyzer)
-- cargo (Rust build)
+기본 GIDO 기능을 위해:
+- tree-sitter (분석기)
+- syn (Rust 분석기)
+- cargo (Rust 빌드)
 
-### Optional Tools
+### 선택적 도구
 
-Enhanced functionality:
-- Rizin (advanced binary analysis)
-- pandoc (all export formats)
-- wkhtmltopdf (PDF export)
+고급 기능:
+- Rizin (고급 바이너리 분석)
+- pandoc (모든 내보내기 형식)
+- wkhtmltopdf (PDF 내보내기)
 
-## Tool Integration
+## 도구 통합
 
-Tools are integrated into GIDO workflows:
+도구는 GIDO 워크플로우에 통합됩니다:
 
 ```bash
-# Code analysis uses tree-sitter
-gido analyze reverse src/  # Uses tree-sitter
+# 코드 분석은 tree-sitter 사용
+gido analyze reverse src/  # tree-sitter 사용
 
-# Rust analysis uses syn
-gido analyze reverse src/  # Uses syn for Rust
+# Rust 분석은 syn 사용
+gido analyze reverse src/  # Rust에 syn 사용
 
-# Binary analysis uses goblin
-gido analyze reverse binary  # Uses goblin
+# 바이너리 분석은 goblin 사용
+gido analyze reverse binary  # goblin 사용
 ```

@@ -268,7 +268,6 @@ impl SpecTrust5Analyzer {
             r"🔵\*\*\[G-S[FR|ER]-\d{3}\]\*\*",  // Core
             r"🟡\*\*\[G-S[FR|ER]-\d{3}\]\*\*",  // Product
             r"🔴\*\*\[G-S[FR|ER]-\d{3}\]\*\*",  // RFP
-            r"✅\*\*\[G-S[FR|ER]-\d{3}\]\*\*",  // 레거시 호환
             // RFC 2119 키워드 (YAML requirements 테이블 지원)
             r#"priority:\s*(MUST|SHALL|SHOULD|MAY)"#,
             r#"priority:\s*'(MUST|SHALL|SHOULD|MAY)'"#,

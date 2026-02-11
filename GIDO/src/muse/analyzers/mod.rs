@@ -12,8 +12,8 @@ pub use gsp::GspAnalyzer;
 pub use error_::ErrorAnalyzer;
 pub use engine::AnalysisEngine;
 
-/// 분석 결과
-#[derive(Debug, Clone, serde::Serialize)]
+/// 분析 결과
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub enum AnalyzerResult {
     /// 패턴 감지
     PatternDetected {

@@ -2,8 +2,25 @@
 name: gido
 description: EARS + RFC 2119 스펙 기반 TDD 워크플로우
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Task
-version: 0.2.0
+version: 0.3.0
 status: active
+---
+
+## Available Sub-Skills
+
+Use these individual skills for specific tasks:
+- `/gido:brainstorm` - Brainstorming and idea refinement
+- `/gido:debug` - Systematic debugging
+- `/gido:flow` - Parallel agent orchestration
+- `/gido:plan` - Tier-based implementation planning
+- `/gido:review` - Code review and quality checks
+- `/gido:spec` - EARS + RFC 2119 spec writing
+- `/gido:tdd` - Test-driven development
+- `/gido:worktree` - Git worktree isolation
+
+Chobo (for PMs/Planners):
+- `/chobo` - PDCA-based simplified spec workflow
+
 ---
 
 # GIDO: Spec-Driven Development

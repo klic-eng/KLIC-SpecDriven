@@ -41,8 +41,12 @@ impl JsonlStorage {
         Ok(())
     }
 
-    /// 전체 아이템 로드
+    /// 전체 아이템 로드 (파일 없으면 빈 Vec 반환)
     pub async fn load_all<T: DeserializeOwned>(&self) -> Result<Vec<T>, String> {
+        if !self.file_path.exists() {
+            return Ok(Vec::new());
+        }
+
         let file = File::open(&self.file_path)
             .map_err(|e| format!("Failed to open file: {}", e))?;
 

@@ -1,6 +1,6 @@
-//! GIDO CLI - Command-line Interface Definitions
+//! GIDO CLI - 명령줄 인터페이스 정의
 //!
-//! This module contains all CLI structures including Commands enum, Cli struct, and helper functions.
+//! 이 모듈은 Commands enum, Cli struct, 헬퍼 함수를 포함한 모든 CLI 구조를 포함합니다.
 
 use clap::{Parser, Subcommand};
 use colored::Colorize;
@@ -24,7 +24,7 @@ pub const LOGO: &str = r#"
 #[command(name = "gido")]
 #[command(author = "KLIC Engineering")]
 #[command(version = "0.1.0")]
-#[command(about = "GIDO - Spec-Driven Development CLI")]
+#[command(about = "GIDO - 스펙 주도 개발 CLI")]
 #[command(long_about = r#"
 GIDO - Spec-Driven Development CLI
 
@@ -671,8 +671,8 @@ MUSE 명령어:
     },
 }
 
-/// Print GIDO logo and version
+/// GIDO 로고와 버전 출력
 pub fn print_logo() {
     println!("{}", LOGO.cyan());
-    println!("  {} {}\n", "Spec-Driven Development CLI".cyan(), format!("v{}", VERSION).yellow().bold());
+    println!("  {} {}\n", "스펙 주도 개발 CLI".cyan(), format!("v{}", VERSION).yellow().bold());
 }

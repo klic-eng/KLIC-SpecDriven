@@ -264,7 +264,7 @@ impl MappingQualityIntegrator {
         }
 
         let code = std::fs::read_to_string(&full_path)
-            .map_err(|e| format!("Failed to read file {}: {}", file_path, e))?;
+            .map_err(|e| format!("파일 {} 읽기 실패: {}", file_path, e))?;
 
         let violations = self.rule_checker.check_all(&code, 10, 4, 50, 5);
 

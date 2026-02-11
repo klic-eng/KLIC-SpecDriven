@@ -1,47 +1,47 @@
 ---
 name: gido:muse:analyze
-description: Use when analyzing development patterns for self-reinforcement learning (MUSE system)
+description: 자기강화 학습(MUSE 시스템)을 위한 개발 패턴 분석 시 사용
 cli_command: gido analyze muse [action] [options]
 category: muse
 arguments:
   - name: action
-    description: Action to perform (analyze, extract, learn, suggest)
+    description: 수행할 작업 (analyze, extract, learn, suggest)
     required: false
     type: string
   - name: --domain
-    description: Domain to analyze (authentication, database, api, etc.)
+    description: 분석할 도메인 (authentication, database, api 등)
     required: false
     type: string
   - name: --pattern
-    description: Pattern type (instinct, skill, rule, hook)
+    description: 패턴 타입 (instinct, skill, rule, hook)
     required: false
     type: string
   - name: --confidence
-    description: Minimum confidence threshold (0.0-1.0)
+    description: 최소 신뢰도 임계값 (0.0-1.0)
     required: false
     type: number
   - name: --output
-    description: Save analysis results to file
+    description: 분석 결과를 파일로 저장
     required: false
     type: string
   - name: --format
-    description: Output format (json, jsonl, markdown)
+    description: 출력 형식 (json, jsonl, markdown)
     required: false
     type: string
 examples:
   - command: gido analyze muse analyze --domain authentication
-    description: Analyze authentication domain patterns
+    description: 인증 도메인 패턴 분석
   - command: gido analyze muse extract --pattern skill --output SKILL.md
-    description: Extract reusable skill from patterns
+    description: 패턴에서 재사용 가능한 스킬 추출
   - command: gido analyze muse learn --confidence 0.8
-    description: Learn patterns with 80%+ confidence
+    description: 80%+ 신뢰도 패턴 학습
 related:
   - gido:muse:suggest
   - gido:muse:status
   - gido:spec
   - gido:quality:report
 workflows:
-  - name: "MUSE Learning Workflow"
+  - name: "MUSE 학습 워크플로우"
     steps:
       - gido:muse:analyze
       - gido:muse:extract
@@ -49,69 +49,69 @@ workflows:
       - gido:muse:suggest
 ---
 
-# /gido:muse:analyze - MUSE Pattern Analysis
+# /gido:muse:analyze - MUSE 패턴 분석
 
-## Overview
+## 개요
 
-Analyze development patterns for self-reinforcement learning. Extract reusable knowledge (instincts, skills, rules, hooks) from code and sessions.
+자기강화 학습을 위한 개발 패턴을 분석합니다. 코드와 세션에서 재사용 가능한 지식(본능, 스킬, 규칙, 훅)을 추출합니다.
 
-**Core principle**: Learn from every session. Patterns become knowledge. Knowledge becomes automation.
+**핵심 원칙**: 모든 세션에서 학습하세요. 패턴이 지식이 되고, 지식이 자동화가 됩니다.
 
-**MUSE** = Meta-cognitive Universal Self-improvement Engine - A system that observes, learns, and evolves from development patterns.
+**MUSE** = Meta-cognitive Universal Self-improvement Engine - 개발 패턴을 관찰, 학습, 진화하는 시스템
 
-## When to Use
+## 사용 시점
 
-**Use when:**
-- Extracting reusable patterns from code
-- Creating skills from successful implementations
-- Learning coding habits and instincts
-- Building automated suggestions
-- Analyzing domain-specific patterns
-- Post-session knowledge extraction
+**사용 경우:**
+- 코드에서 재사용 가능한 패턴을 추출할 때
+- 성공적인 구현에서 스킬을 생성할 때
+- 코딩 습관과 본능을 학습할 때
+- 자동화된 제안을 빌드할 때
+- 도메인별 패턴을 분석할 때
+- 세션 후 지식 추출 시
 
-**Don't use when:**
-- Just viewing code (use editor instead)
-- Quick code review (use `/gido:code:review` instead)
-- Spec validation (use `/gido:check:spec` instead)
+**사용하지 않는 경우:**
+- 단순히 코드를 볼 때 (대신 에디터 사용)
+- 빠른 코드 리뷰 (대신 `/gido:code:review` 사용)
+- 스펙 검증 (대신 `/gido:check:spec` 사용)
 
-## CLI Command
+## CLI 명령어
 
 ```bash
 gido analyze muse <action> [options]
 ```
 
-## Actions
+## 작업
 
-| Action | Description | Default |
+| 작업 | 설명 | 기본값 |
 |--------|-------------|---------|
-| `analyze` | Analyze patterns in codebase | analyze |
-| `extract` | Extract specific pattern type | - |
-| `learn` | Learn patterns into MUSE memory | - |
-| `suggest` | Generate suggestions from patterns | - |
-| `status` | Show MUSE learning status | - |
+| `analyze` | 코드베이스 패턴 분석 | analyze |
+| `extract` | 특정 패턴 타입 추출 | - |
+| `learn` | MUSE 메모리에 패턴 학습 | - |
+| `suggest` | 패턴에서 제안 생성 | - |
+| `status` | MUSE 학습 상태 표시 | - |
 
-## Arguments
+## 인자
 
-| Argument | Type | Required | Description |
+| 인자 | 타입 | 필수 | 설명 |
 |----------|------|----------|-------------|
-| `action` | string | No | Action to perform |
+| `action` | string | 아니오 | 수행할 작업 |
 
-## Options
+## 옵션
 
-| Option | Type | Description | Default |
+| 옵션 | 타입 | 설명 | 기본값 |
 |--------|------|-------------|---------|
-| `--domain` | string | Domain to analyze | All domains |
-| `--pattern` | string | Pattern type: instinct, skill, rule, hook | All types |
-| `--confidence` | number | Minimum confidence (0.0-1.0) | 0.5 |
-| `--output` | string | Save results to file | stdout |
-| `--format` | string | Output: json, jsonl, markdown | jsonl |
-| `--verbose` | flag | Detailed analysis output | false |
+| `--domain` | string | 분석할 도메인 | 모든 도메인 |
+| `--pattern` | string | 패턴 타입: instinct, skill, rule, hook | 모든 타입 |
+| `--confidence` | number | 최소 신뢰도 (0.0-1.0) | 0.5 |
+| `--output` | string | 결과를 파일로 저장 | stdout |
+| `--format` | string | 출력: json, jsonl, markdown | jsonl |
+| `--verbose` | flag | 상세 분석 출력 | false |
 
-## MUSE Pattern Types
+## MUSE 패턴 타입
 
-### 1. Instincts (본능적 패턴)
+### 1. 본능 (Instincts)
 
-Subconscious coding habits and micro-patterns:
+무의식적인 코딩 습관과 마이크로 패턴:
 
 ```json
 {
@@ -124,65 +124,65 @@ Subconscious coding habits and micro-patterns:
 }
 ```
 
-**Examples:**
-- Error handling patterns (Result/Option propagation)
-- Naming conventions (snake_case for Rust)
-- Import ordering patterns
-- Comment style preferences
+**예시:**
+- 오류 처리 패턴 (Result/Option 전파)
+- 명명 규칙 (Rust용 snake_case)
+- 가져오기 순서 패턴
+- 주석 스타일 선호도
 
-### 2. Skills (재사용 가능한 스킬)
+### 2. 스킬 (Skills)
 
-High-level reusable capabilities:
+상위 수준 재사용 가능 기능:
 
 ```markdown
 # SKILL.md
 
-## Pattern: Authentication Flow
+## 패턴: 인증 흐름
 
-### When to Use
-User login, token validation, session management
+### 사용 시점
+사용자 로그인, 토큰 검증, 세션 관리
 
-### Implementation
-1. Validate credentials
-2. Generate JWT token
-3. Return to client
+### 구현
+1. 자격증명 검증
+2. JWT 토큰 생성
+3. 클라이언트에 반환
 
-### Files
+### 파일
 - src/auth/login.rs
 - src/auth/token.rs
 - tests/auth_test.rs
 ```
 
-**Examples:**
-- API endpoint patterns
-- Database query patterns
-- Frontend component patterns
-- Test organization patterns
+**예시:**
+- API 엔드포인트 패턴
+- 데이터베이스 쿼리 패턴
+- 프론트엔드 컴포넌트 패턴
+- 테스트 구성 패턴
 
-### 3. Rules (코딩 규칙)
+### 3. 규칙 (Rules)
 
-Enforceable coding standards:
+강제 가능한 코딩 표준:
 
 ```json
 {
   "rule": "K-QUAL-001",
-  "name": "Cyclomatic Complexity Limit",
-  "check": "count decision points in function",
+  "name": "순환 복잡도 제한",
+  "check": "함수 내 의사결정점 계산",
   "limit": 10,
   "severity": "high",
-  "autofix": "extract smaller functions"
+  "autofix": "더 작은 함수 추출"
 }
 ```
 
-**Examples:**
-- Complexity limits
-- Security requirements
-- Performance guidelines
-- Testing standards
+**예시:**
+- 복잡도 제한
+- 보안 요구사항
+- 성능 가이드라인
+- 테스트 표준
 
-### 4. Hooks (이벤트 후크)
+### 4. 훅 (Hooks)
 
-Trigger points for automation:
+자동화용 트리거 포인트:
 
 ```json
 {
@@ -193,123 +193,123 @@ Trigger points for automation:
 }
 ```
 
-**Examples:**
-- Pre-commit validation
-- Post-edit formatting
-- Test execution triggers
-- Documentation generation
+**예시:**
+- 사전 커밋 검증
+- 사후 편집 포맷팅
+- 테스트 실행 트리거
+- 문서 생성
 
-## Usage Examples
+## 사용 예시
 
-### Analyze Domain Patterns
+### 도메인 패턴 분석
 
 ```bash
 gido analyze muse analyze --domain authentication
 ```
 
-**Output:**
+**출력:**
 ```markdown
-## MUSE Analysis: authentication
+## MUSE 분석: authentication
 
-### Patterns Found: 12
+### 발견된 패턴: 12개
 
-#### Instincts (8)
-| Pattern | Confidence | Occurrences |
+#### 본능 (8개)
+| 패턴 | 신뢰도 | 발생 횟수 |
 |---------|------------|-------------|
-| JWT token creation | 95% | 42 |
-| Password hashing with Argon2id | 88% | 15 |
-| Error propagation with ? operator | 92% | 67 |
-| Early return on validation failure | 85% | 23 |
+| JWT 토큰 생성 | 95% | 42 |
+| Argon2id로 비밀번호 해싱 | 88% | 15 |
+| ? 연산자로 오류 전파 | 92% | 67 |
+| 검증 실패 시 조기 반환 | 85% | 23 |
 
-#### Skills (3)
-| Skill | Files | Reusability |
+#### 스킬 (3개)
+| 스킬 | 파일 | 재사용성 |
 |-------|-------|-------------|
-| Login flow | auth/login.rs, api/auth.rs | HIGH |
-| Token refresh | auth/refresh.rs, tests/ | MEDIUM |
-| Password reset | auth/reset.rs | HIGH |
+| 로그인 흐름 | auth/login.rs, api/auth.rs | 높음 |
+| 토큰 갱신 | auth/refresh.rs, tests/ | 중간 |
+| 비밀번호 재설정 | auth/reset.rs | 높음 |
 
-#### Rules (1)
-| Rule | Severity | Enforcement |
+#### 규칙 (1개)
+| 규칙 | 심각도 | 강제화 |
 |------|----------|-------------|
-| No plaintext passwords | CRITICAL | ✅ Active |
+| 평문 비밀번호 금지 | 중요 | ✅ 활성 |
 
-### Learning Opportunities
-- Extract login flow as reusable skill
-- Create rule for token expiration handling
-- Add instinct for OAuth integration
+### 학습 기회
+- 로그인 흐름을 재사용 가능한 스킬로 추출
+- 토큰 만료 처리 규칙 생성
+- OAuth 통합 본능 추가
 
-### Next Steps
-1. Extract: `gido analyze muse extract --pattern skill --domain auth`
-2. Learn: `gido analyze muse learn --confidence 0.8`
-3. Suggest: `gido analyze muse suggest --domain auth`
+### 다음 단계
+1. 추출: `gido analyze muse extract --pattern skill --domain auth`
+2. 학습: `gido analyze muse learn --confidence 0.8`
+3. 제안: `gido analyze muse suggest --domain auth`
 ```
 
-### Extract Patterns
+### 패턴 추출
 
 ```bash
 gido analyze muse extract --pattern skill --domain authentication --output SKILL.md
 ```
 
-Extracts reusable skill from analyzed patterns.
+분석된 패턴에서 재사용 가능한 스킬을 추출합니다.
 
-### Learn Patterns
+### 패턴 학습
 
 ```bash
 gido analyze muse learn --confidence 0.8
 ```
 
-**Output:**
+**출력:**
 ```markdown
-## MUSE Learning Status
+## MUSE 학습 상태
 
-### New Patterns Learned: 8
+### 새로 학습된 패턴: 8개
 
-#### High Confidence (≥80%)
-- ✅ JWT token creation (95%)
-- ✅ Password hashing with Argon2id (88%)
-- ✅ Error propagation (92%)
+#### 높은 신뢰도 (≥80%)
+- ✅ JWT 토큰 생성 (95%)
+- ✅ Argon2id로 비밀번호 해싱 (88%)
+- ✅ 오류 전파 (92%)
 
-#### Medium Confidence (60-79%)
-- ⚠️ Token refresh rotation (75%)
-- ⚠️ OAuth integration (68%)
+#### 중간 신뢰도 (60-79%)
+- ⚠️ 토큰 갱신 로테이션 (75%)
+- ⚠️ OAuth 통합 (68%)
 
-### Memory Update
-- instincts.jsonl: +8 entries
-- skills/: +3 new skills
-- rules/: +1 new rule
+### 메모리 업데이트
+- instincts.jsonl: +8개 항목
+- skills/: +3개 새 스킬
+- rules/: +1개 새 규칙
 
-### Confidence Score: 82/100
+### 신뢰도 점수: 82/100
 ```
 
-### Generate Suggestions
+### 제안 생성
 
 ```bash
 gido analyze muse suggest --domain authentication
 ```
 
-**Output:**
+**출력:**
 ```markdown
-## MUSE Suggestions: authentication
+## MUSE 제안: authentication
 
-Based on your patterns, I suggest:
+패턴을 기반으로 제안:
 
-### 1. Implement Token Refresh Rotation
-**Confidence**: 95% (42 occurrences)
-**Pattern**: Always rotate refresh tokens on use
+### 1. 토큰 갱신 로테이션 구현
+**신뢰도**: 95% (42회 발생)
+**패턴**: 항상 사용 시 갱신 토큰 로테이션
 
 ```rust
-// Pattern detected in auth/refresh.rs
+// auth/refresh.rs에서 감지된 패턴
 pub fn rotate_refresh_token(old: Token) -> NewToken {
-    // Your consistent approach
+    // 일관된 접근 방식
 }
 ```
 
-### 2. Standardize Error Responses
-**Confidence**: 88% (23 occurrences)
-**Pattern**: Use ApiError enum for auth failures
+### 2. 오류 응답 표준화
+**신뢰도**: 88% (23회 발생)
+**패턴**: 인증 실패용 ApiError enum 사용
 
 ```rust
-// Standardized pattern
+// 표준화된 패턴
 pub enum AuthError {
     InvalidCredentials,
     TokenExpired,
@@ -317,48 +317,48 @@ pub enum AuthError {
 }
 ```
 
-### 3. Add OAuth Integration
-**Similarity**: 78% to existing auth patterns
-**Confidence**: Medium - needs manual review
+### 3. OAuth 통합 추가
+**유사성**: 기존 인증 패턴과 78% 유사
+**신뢰도**: 중간 - 수동 검토 필요
 ```
 
-### Status Report
+### 상태 보고서
 
 ```bash
 gido analyze muse status
 ```
 
-**Output:**
+**출력:**
 ```markdown
-## MUSE Learning Status
+## MUSE 학습 상태
 
-### Memory
-| Type | Count | Last Updated |
+### 메모리
+| 타입 | 개수 | 마지막 업데이트 |
 |------|-------|--------------|
-| Instincts | 156 | 2 minutes ago |
-| Skills | 42 | 1 hour ago |
-| Rules | 15 | Yesterday |
-| Hooks | 8 | 3 days ago |
+| 본능 | 156 | 2분 전 |
+| 스킬 | 42 | 1시간 전 |
+| 규칙 | 15 | 어제 |
+| 훅 | 8 | 3일 전 |
 
-### Confidence Distribution
-| Range | Count |
+### 신뢰도 분포
+| 범위 | 개수 |
 |-------|-------|
 | 90-100% | 45 |
 | 80-89% | 38 |
 | 70-79% | 27 |
 | < 70% | 46 |
 
-### Top Domains
-| Domain | Patterns | Avg Confidence |
+### 상위 도메인
+| 도메인 | 패턴 | 평균 신뢰도 |
 |--------|----------|----------------|
 | authentication | 42 | 85% |
 | database | 38 | 82% |
 | api | 35 | 78% |
 | testing | 31 | 91% |
 
-### Learning Trend
+### 학습 추세
 ```
-Patterns Learned
+학습된 패턴
       |
   180  |                    ●
       |               ●
@@ -366,43 +366,43 @@ Patterns Learned
       |     ●
    60  |●
       +---------------------
-        W1  W2  W3  W4  Today
+        W1  W2  W3  W4  오늘
 ```
 
-## Confidence Levels
+## 신뢰도 수준
 
-| Level | Range | Description | Action |
+| 수준 | 범위 | 설명 | 조치 |
 |-------|-------|-------------|--------|
-| **Mastery** | 90-100% | Consistent, proven pattern | Auto-apply |
-| **Strong** | 80-89% | Reliable pattern | Suggest proactively |
-| **Emerging** | 70-79% | Developing pattern | Suggest with confirmation |
-| **Exploring** | < 70% | Experimental pattern | Manual review only |
+| **숙련** | 90-100% | 일관되고 증명된 패턴 | 자동 적용 |
+| **강력** | 80-89% | 신뢰할 수 있는 패턴 | 능동적 제안 |
+| **개발 중** | 70-79% | 발전 중인 패턴 | 확인 후 제안 |
+| **탐색 중** | < 70% | 실험적 패턴 | 수동 검토만 |
 
-## MUSE Data Structure
+## MUSE 데이터 구조
 
-### Instincts (`.gido/muse/instincts.jsonl`)
+### 본능 (`.gido/muse/instincts.jsonl`)
 
 ```json
 {"id": "instinct_001", "pattern": "jwt_creation", "trigger": "user_authenticated", "action": "generate_token", "confidence": 0.95, "created_at": "2026-02-09T14:30:00Z"}
 {"id": "instinct_002", "pattern": "error_propagation", "trigger": "Result_return", "action": "use_question_operator", "confidence": 0.92, "created_at": "2026-02-09T14:31:00Z"}
 ```
 
-### Skills (`.gido/muse/skills/*.md`)
+### 스킬 (`.gido/muse/skills/*.md`)
 
-Markdown files with reusable patterns.
+재사용 가능한 패턴이 포함된 Markdown 파일.
 
-### Rules (`.gido/muse/rules/*.toml`)
+### 규칙 (`.gido/muse/rules/*.toml`)
 
 ```toml
 [[rule]]
 id = "K-AUTH-001"
-name = "JWT Expiration Check"
+name = "JWT 만료 확인"
 severity = "critical"
 check = "token.expires_at > now()"
 autofix = "return Err(AuthError::TokenExpired)"
 ```
 
-### Hooks (`.gido/muse/hooks/*.json`)
+### 훅 (`.gido/muse/hooks/*.json`)
 
 ```json
 {
@@ -413,194 +413,194 @@ autofix = "return Err(AuthError::TokenExpired)"
 }
 ```
 
-## MUSE Learning Cycle
+## MUSE 학습 주기
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                    MUSE Learning Cycle                      │
+│                    MUSE 학습 주기                           │
 ├─────────────────────────────────────────────────────────────┤
 │                                                             │
-│   1. ANALYZE          2. EXTRACT       3. LEARN            │
+│   1. 분석          2. 추출       3. 학습            │
 │   ┌─────────┐        ┌─────────┐      ┌─────────┐         │
-│   │ Pattern │  ──▶   │ Reusable│  ──▶  │ Memory  │         │
-│   │ Detection│       │ Format  │      │ Storage │         │
+│   │ 패턴    │  ──▶   │재사용   │  ──▶  │ 메모리  │         │
+│   │ 감지    │       │포맷     │      │저장    │         │
 │   └─────────┘        └─────────┘      └─────────┘         │
 │        │                  │                 │               │
 │        ▼                  ▼                 ▼               │
-│   Code + Sessions    SKILL.md       instincts.jsonl        │
-│   Observation        Extracted      Learned Patterns        │
+│   코드 + 세션    SKILL.md       instincts.jsonl            │
+│   관찰           추출됨       학습된 패턴                   │
 │                                             │               │
 │                                             ▼               │
-│                                       4. SUGGEST            │
+│                                       4. 제안              │
 │                                       ┌─────────┐           │
-│                                       │Proactive│           │
-│                                       │Hints    │           │
+│                                       │능동적   │           │
+│                                       │힌트     │           │
 │                                       └─────────┘           │
 │                                             │               │
 │                                             ▼               │
-│                                       Better Code           │
-│                                       (Feedback Loop)       │
+│                                       더 나은 코드          │
+│                                       (피드백 루프)        │
 └─────────────────────────────────────────────────────────────┘
 ```
 
-## Constitution Compliance
+## 헌법 준수
 
-MUSE learning enforces:
+MUSE 학습은 다음을 강제합니다:
 
-| Rule | Check |
+| 규칙 | 확인 |
 |------|-------|
-| **K-THINK-001** | AI thinking in English |
-| **K-SPEC-002** | EARS + RFC 2119 format |
-| **K-QUAL-001** | Complexity limits |
-| **K-TDD-001** | Test-first patterns |
+| **K-THINK-001** | 영어로 AI 사고 |
+| **K-SPEC-002** | EARS + RFC 2119 형식 |
+| **K-QUAL-001** | 복잡도 제한 |
+| **K-TDD-001** | 테스트 우선 패턴 |
 
-## Related Commands
+## 관련 명령어
 
-| Command | Purpose |
+| 명령어 | 용도 |
 |---------|---------|
-| `/gido:muse:suggest` | Generate suggestions from learned patterns |
-| `/gido:muse:status` | Show MUSE learning status |
-| `/gido:spec` | Create new specs |
-| `/gido:quality:report` | Quality metrics |
-| `/gido:code:review` | Review code patterns |
+| `/gido:muse:suggest` | 학습된 패턴에서 제안 생성 |
+| `/gido:muse:status` | MUSE 학습 상태 표시 |
+| `/gido:spec` | 새 스펙 생성 |
+| `/gido:quality:report` | 품질 메트릭 |
+| `/gido:code:review` | 코드 패턴 리뷰 |
 
-## Workflow Context
+## 워크플로우 컨텍스트
 
 ```mermaid
 graph LR
-    A[Code/Session] --> B["/gido:muse:analyze"]
-    B --> C[Patterns Found]
-    C --> D[Extract Skills]
-    D --> E[Learn Patterns]
-    E --> F[Memory Updated]
+    A[코드/세션] --> B["/gido:muse:analyze"]
+    B --> C[발견된 패턴]
+    C --> D[스킬 추출]
+    D --> E[패턴 학습]
+    E --> F[메모리 업데이트]
     F --> G["/gido:muse:suggest"]
-    G --> H[Better Code]
+    G --> H[더 나은 코드]
     H --> A
 ```
 
-## Tips
+## 팁
 
-- **Start with Instincts**: Extract micro-patterns first, they're most reliable
-- **High Confidence Only**: Only auto-apply 90%+ confidence patterns
-- **Domain-Specific**: Analyze by domain for better relevance
-- **Regular Learning**: Run learn command weekly to update memory
-- **Review Suggestions**: Always review suggestions before applying
+- **본능부터 시작**: 마이크로 패턴을 먼저 추출, 가장 신뢰할 수 있음
+- **높은 신뢰도만**: 90%+ 신뢰도 패턴만 자동 적용
+- **도메인별**: 더 나은 관련성을 위해 도메인별 분석
+- **정기 학습**: 메모리 업데이트를 위해 매주 학습 명령 실행
+- **제안 검토**: 적용 전 항상 제안 검토
 
-## Troubleshooting
+## 문제 해결
 
-| Issue | Solution |
+| 문제 | 해결책 |
 |-------|----------|
-| "No patterns found" | Domain may be too new, try broader domain |
-| "Low confidence" | Pattern not consistent, needs more occurrences |
-| "Too many suggestions" | Increase `--confidence` threshold |
-| "Pattern extraction failed" | Check pattern syntax, review manual extraction |
+| "패턴을 찾을 수 없음" | 도메인이 너무 새로움, 더 넓은 도메인 시도 |
+| "신뢰도 낮음" | 패턴이 일관되지 않음, 더 많은 발생 필요 |
+| "제안이 너무 많음" | `--confidence` 임계값 증가 |
+| "패턴 추출 실패" | 패턴 구문 확인, 수동 추출 검토 |
 
-## Exit Codes
+## 종료 코드
 
-| Code | Meaning | Action |
+| 코드 | 의미 | 조치 |
 |------|---------|--------|
-| 0 | Analysis complete | Review results |
-| 1 | Domain not found | Check domain name |
-| 2 | Invalid pattern type | Use instinct, skill, rule, or hook |
-| 3 | Memory write failed | Check permissions |
+| 0 | 분석 완료 | 결과 검토 |
+| 1 | 도메인을 찾을 수 없음 | 도메인 이름 확인 |
+| 2 | 잘못된 패턴 타입 | instinct, skill, rule, 또는 hook 사용 |
+| 3 | 메모리 쓰기 실패 | 권한 확인 |
 
-## Use Cases
+## 사용 사례
 
-### Use Case 1: Extract Reusable Skill
+### 사용 사례 1: 재사용 가능한 스킬 추출
 
 ```bash
-# After implementing authentication
+# 인증 구현 후
 gido analyze muse analyze --domain authentication
-# Shows consistent patterns
+# 일관된 패턴 표시
 
 gido analyze muse extract --pattern skill --domain auth --output auth-skill.md
-# Creates reusable skill file
+# 재사용 가능한 스킬 파일 생성
 ```
 
-### Use Case 2: Learn Coding Habits
+### 사용 사례 2: 코딩 습관 학습
 
 ```bash
-# Learn your error handling patterns
+# 오류 처리 패턴 학습
 gido analyze muse learn --confidence 0.8
 
-# Result: Extracts 23 error handling instincts
-# - Use ? operator for Result propagation (95%)
-# - Early return on validation failure (88%)
-# - Custom error types for domain errors (76%)
+# 결과: 23개 오류 처리 본능 추출
+# - Result 전파용 ? 연산자 사용 (95%)
+# - 검증 실패 시 조기 반환 (88%)
+# - 도메인 오류용 사용자 정의 오류 타입 (76%)
 ```
 
-### Use Case 3: Generate Suggestions
+### 사용 사례 3: 제안 생성
 
 ```bash
-# Before implementing new feature
+# 새 기능 구현 전
 gido analyze muse suggest --domain authentication
 
-# Result: Get 5 suggestions based on learned patterns
-# - Use JWT with 15min expiration
-# - Hash passwords with Argon2id
-# - Return consistent error responses
+# 결과: 학습된 패턴 기반 5개 제안
+# - 15분 만료의 JWT 사용
+# - Argon2id로 비밀번호 해싱
+# - 일관된 오류 응답 반환
 ```
 
-## Best Practices
+## 모범 사례
 
-### 1. Incremental Learning
+### 1. 점진적 학습
 
-Start with high-confidence patterns:
+높은 신뢰도 패턴부터 시작:
 ```bash
-# Only learn proven patterns (90%+)
+# 검증된 패턴만 학습 (90%+)
 gido analyze muse learn --confidence 0.9
 
-# Later expand to emerging patterns
+# 나중에 개발 중 패턴으로 확장
 gido analyze muse learn --confidence 0.7
 ```
 
-### 2. Domain Organization
+### 2. 도메인 구성
 
-Organize by domain for better context:
+더 나은 컨텍스트를 위해 도메인별 구성:
 ```bash
-# Analyze specific domains
+# 특정 도메인 분석
 gido analyze muse analyze --domain authentication
 gido analyze muse analyze --domain database
 gido analyze muse analyze --domain testing
 ```
 
-### 3. Regular Updates
+### 3. 정기 업데이트
 
-Keep MUSE memory current:
+MUSE 메모리를 최신으로 유지:
 ```bash
-# Weekly learning
+# 주간 학습
 gido analyze muse learn --all
 
-# After major features
+# 주요 기능 후
 gido analyze muse analyze --domain <new-feature>
 gido analyze muse extract --pattern skill
 ```
 
-### 4. Validation
+### 4. 검증
 
-Always validate learned patterns:
+항상 학습된 패턴 검증:
 ```bash
-# Review before applying
+# 적용 전 검토
 gido analyze muse suggest --domain auth
 
-# Manually verify high-impact patterns
+# 높은 영향 패턴 수동 검증
 gido analyze muse status --verbose
 ```
 
-## MUSE System Architecture
+## MUSE 시스템 아키텍처
 
 ```
 .gido/muse/
-├── instincts.jsonl       # Atomic patterns (one per line)
-├── skills/               # Reusable skills (Markdown)
+├── instincts.jsonl       # 원자적 패턴 (한 줄에 하나)
+├── skills/               # 재사용 가능한 스킬 (Markdown)
 │   ├── authentication.md
 │   ├── database.md
 │   └── testing.md
-├── rules/                # Enforceable rules (TOML)
+├── rules/                # 강제 가능한 규칙 (TOML)
 │   ├── quality.toml
 │   └── security.toml
-├── hooks/                # Event hooks (JSON)
+├── hooks/                # 이벤트 훅 (JSON)
 │   ├── pre-commit.json
 │   └── post-edit.json
-└── memory.md             # Human-readable memory summary
+└── memory.md             # 사람이 읽을 수 있는 메모리 요약
 ```

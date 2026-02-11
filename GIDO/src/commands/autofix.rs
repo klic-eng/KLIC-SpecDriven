@@ -169,22 +169,22 @@ fn parse_evaluator_weights(weights_opt: Option<Vec<String>>) -> Result<Evaluator
             for item in w {
                 let parts: Vec<&str> = item.split(':').collect();
                 if parts.len() != 2 {
-                    return Err(format!("Invalid weight format: {}. Expected 'evaluator:weight'", item));
+                    return Err(format!("잘못된 가중치 형식: {}. 예상값: 'evaluator:weight'", item));
                 }
                 let value: f64 = parts[1].parse()
-                    .map_err(|_| format!("Invalid weight value: {}", parts[1]))?;
+                    .map_err(|_| format!("잘못된 가중치 값: {}", parts[1]))?;
 
                 match parts[0].to_lowercase().as_str() {
                     "ears" => result.ears = value,
                     "rfc" => result.rfc = value,
                     "gap" => result.gap = value,
-                    _ => return Err(format!("Unknown evaluator: {}", parts[0])),
+                    _ => return Err(format!("알 수 없는 평가기: {}", parts[0])),
                 }
             }
             // Validate sum is approximately 1.0
             let sum = result.ears + result.rfc + result.gap;
             if (sum - 1.0).abs() > 0.1 {
-                return Err(format!("Weights must sum to 1.0, got: {}", sum));
+                return Err(format!("가중치 합계는 1.0이어야 합니다. 현재: {}", sum));
             }
             result
         }

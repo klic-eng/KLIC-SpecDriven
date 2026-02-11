@@ -264,7 +264,7 @@ export function Quality() {
   };
 
   const getScoreStatus = (score: number) => {
-    if (score >= 85) return { label: '우수', icon: '✅', color: 'green' };
+    if (score >= 85) return { label: '우수', icon: '🟢', color: 'green' };
     if (score >= 70) return { label: '양호', icon: '🟡', color: 'yellow' };
     if (score >= 50) return { label: '개선 필요', icon: '🟠', color: 'orange' };
     return { label: '미흡', icon: '❌', color: 'red' };

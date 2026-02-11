@@ -8,7 +8,7 @@ use super::registry::SkillRegistry;
 use super::helpers::{CORE_COMMANDS, find_install_script, scan_skill_commands, extract_skill_description};
 
 /// 스킬 추가
-pub fn handle_add(name: &str, path: &str, description: Option<String>, enable: bool) -> Result<(), String> {
+pub fn handle_add(name: &str, path: &str, description: Option<String>, enable: bool, agent: Option<String>) -> Result<(), String> {
     println!();
     println!("═══════════════════════════════════════════════");
     println!("       ➕ 스킬 추가");
@@ -29,6 +29,8 @@ pub fn handle_add(name: &str, path: &str, description: Option<String>, enable: b
         enabled: enable,
         installed: false,
         install_location: None,
+        install_method: None,
+        target_agent: agent,
         description: description.unwrap_or_else(|| format!("{} 스킬", name)),
         skill_type: "workflow".to_string(),
         commands: scan_skill_commands(path),
@@ -671,6 +673,8 @@ pub fn handle_scan(register: bool, enable: bool) -> Result<(), String> {
                 enabled: enable,
                 installed: false,
                 install_location: None,
+                install_method: None,
+                target_agent: None,
                 description: desc.clone(),
                 skill_type: "workflow".to_string(),
                 commands: scan_skill_commands(path),
@@ -698,6 +702,355 @@ pub fn handle_scan(register: bool, enable: bool) -> Result<(), String> {
     }
 
     println!();
+    println!("═══════════════════════════════════════════════");
+
+    Ok(())
+}
+
+/// 스킬 업데이트
+pub fn handle_update(name: &str, pull: bool, force: bool) -> Result<(), String> {
+    println!();
+    println!("═══════════════════════════════════════════════");
+    println!("       🔄 스킬 업데이트");
+    println!("═══════════════════════════════════════════════");
+    println!();
+
+    let registry = SkillRegistry::load();
+
+    // "all"이면 모든 설치된 스킬 업데이트
+    if name == "all" {
+        let installed: Vec<_> = registry.skills.iter()
+            .filter(|(_, e)| e.installed)
+            .collect();
+
+        if installed.is_empty() {
+            println!("  ⚠️  설치된 스킬이 없습니다.");
+            println!();
+            println!("═══════════════════════════════════════════════");
+            return Ok(());
+        }
+
+        println!("  📦 {} 개 스킬 업데이트 중...", installed.len());
+        println!();
+
+        let mut updated = 0;
+        let mut failed = Vec::new();
+
+        for (skill_name, entry) in installed {
+            print!("     {}... ", skill_name);
+
+            // Git pull (요청 시)
+            if pull {
+                if Path::new(&entry.path).join(".git").exists() {
+                    match std::process::Command::new("git")
+                        .args(["-C", &entry.path, "pull"])
+                        .output()
+                    {
+                        Ok(_) => {
+                            println!("pulled");
+                            // 재설치
+                            if let Err(e) = reinstall_skill(skill_name, entry) {
+                                println!("       ❌ 재설치 실패: {}", e);
+                                failed.push((skill_name.clone(), e));
+                            } else {
+                                updated += 1;
+                            }
+                        }
+                        Err(e) => {
+                            println!("❌ git pull 실패: {}", e);
+                            failed.push((skill_name.clone(), e.to_string()));
+                        }
+                    }
+                } else {
+                    println!("not a git repo");
+                }
+            } else {
+                // 단순 재설치
+                match reinstall_skill(skill_name, entry) {
+                    Ok(()) => {
+                        println!("updated");
+                        updated += 1;
+                    }
+                    Err(e) => {
+                        println!("❌ {}", e);
+                        failed.push((skill_name.clone(), e));
+                    }
+                }
+            }
+        }
+
+        println!();
+        if updated > 0 {
+            println!("  ✅ {} 개 스킬 업데이트 완료", updated);
+        }
+        if !failed.is_empty() {
+            println!("  ⚠️  {} 개 스킬 업데이트 실패:", failed.len());
+            for (name, err) in &failed {
+                println!("     └─ {}: {}", name, err);
+            }
+        }
+        println!();
+        println!("═══════════════════════════════════════════════");
+        return Ok(());
+    }
+
+    // 특정 스킬 업데이트
+    let entry = match registry.get(name) {
+        Some(e) => e.clone(),
+        None => {
+            println!("  ❌ 등록되지 않은 스킬: {}", name);
+            println!();
+            println!("  💡 등록된 스킬: gido skill list");
+            println!();
+            println!("═══════════════════════════════════════════════");
+            return Err(format!("스킬을 찾을 수 없습니다: {}", name));
+        }
+    };
+
+    if !entry.installed {
+        println!("  ⚠️  설치되지 않은 스킬: {}", name);
+        println!();
+        println!("  💡 설치: gido skill install {}", name);
+        println!();
+        println!("═══════════════════════════════════════════════");
+        return Ok(());
+    }
+
+    println!("  📍 스킬: {} ({})", name, entry.description);
+    println!();
+
+    // Git pull (요청 시)
+    if pull {
+        let git_dir = Path::new(&entry.path).join(".git");
+        if git_dir.exists() {
+            println!("  📥 Git pull 실행 중...");
+            match std::process::Command::new("git")
+                .args(["-C", &entry.path, "pull"])
+                .status()
+            {
+                Ok(status) if status.success() => {
+                    println!("  ✅ Git pull 완료");
+                }
+                Ok(_) => {
+                    println!("  ⚠️  Git pull 실패 (변경사항 없거나 충돌)");
+                    if !force {
+                        println!();
+                        println!("  💡 강제 재설치: gido skill update {} --force", name);
+                        println!("═══════════════════════════════════════════════");
+                        return Ok(());
+                    }
+                }
+                Err(e) => {
+                    println!("  ❌ Git pull 실패: {}", e);
+                    if !force {
+                        println!();
+                        println!("  💡 강제 재설치: gido skill update {} --force", name);
+                        println!("═══════════════════════════════════════════════");
+                        return Ok(());
+                    }
+                }
+            }
+        } else {
+            println!("  ⚠️  Git 저장소가 아님 (심볼릭 링크 확인)");
+        }
+        println!();
+    }
+
+    // 재설치
+    let is_global = entry.install_location.as_deref() == Some("global");
+    let use_symlink = entry.install_method.as_deref() == Some("symlink");
+    match reinstall_skill(name, &entry) {
+        Ok(()) => {
+            println!();
+            println!("  ✅ 스킬 업데이트 완료: {}", name);
+            println!("     방법: {}",
+                if use_symlink { "symlink (자동 업데이트됨)" }
+                else if is_global { "copy (global)" }
+                else { "copy (local)" }
+            );
+        }
+        Err(e) => {
+            println!();
+            println!("  ❌ 업데이트 실패: {}", e);
+        }
+    }
+
+    println!();
+    println!("═══════════════════════════════════════════════");
+
+    Ok(())
+}
+
+/// 스킬 재설치 (내부 함수)
+fn reinstall_skill(name: &str, entry: &SkillEntry) -> Result<(), String> {
+    // 먼저 제거
+    let target_dir = match entry.install_location.as_deref() {
+        Some("global") => dirs::home_dir()
+            .map(|h| h.join(".claude"))
+            .unwrap_or_else(|| PathBuf::from(".claude")),
+        _ => PathBuf::from(".claude"),
+    };
+
+    // 스킬 관련 파일 제거
+    let dirs_to_remove = [
+        format!("commands/{}", name),
+        format!("skills/{}", name),
+        name.to_string(),
+    ];
+
+    for dir in dirs_to_remove {
+        let path = target_dir.join(&dir);
+        if path.is_symlink() || path.exists() {
+            fs::remove_dir_all(&path).ok();
+        }
+    }
+
+    // 그 다시 설치 (install.rs의 install logic 재사용)
+    // 간단하게 심볼릭 링크 또는 복사 수행
+    let src = Path::new(&entry.path);
+    let is_symlink = entry.install_method.as_deref() == Some("symlink");
+
+    if is_symlink {
+        // 심볼릭 링크
+        let skills_dest = target_dir.join("skills");
+        fs::create_dir_all(&skills_dest).ok();
+        let link_path = skills_dest.join(name);
+
+        // 기존 링크 제거
+        if link_path.exists() || link_path.is_symlink() {
+            fs::remove_file(&link_path).ok();
+        }
+
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(src, &link_path)
+                .map_err(|e| format!("심볼릭 링크 생성 실패: {}", e))?;
+        }
+        #[cfg(not(unix))]
+        {
+            fs::create_dir(&link_path)
+                .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+        }
+    } else {
+        // 복사 (install.rs 로직 호출하거나 간소화 버전)
+        let commands_src = src.join("commands");
+        if commands_src.exists() {
+            let commands_dest = target_dir.join("commands").join(name);
+            copy_dir_recursive(&commands_src, &commands_dest)?;
+        }
+    }
+
+    Ok(())
+}
+
+/// 디렉토리 재귀적 복사
+fn copy_dir_recursive(src: &Path, dest: &Path) -> Result<(), String> {
+    if dest.exists() {
+        fs::remove_dir_all(dest).ok();
+    }
+    fs::create_dir_all(dest).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+
+    for entry in fs::read_dir(src).map_err(|e| format!("디렉토리 읽기 실패: {}", e))? {
+        let entry = entry.map_err(|e| format!("엔트리 읽기 실패: {}", e))?;
+        let src_path = entry.path();
+        let dest_path = dest.join(entry.file_name());
+
+        if src_path.is_dir() {
+            copy_dir_recursive(&src_path, &dest_path)?;
+        } else {
+            fs::copy(&src_path, &dest_path)
+                .map_err(|e| format!("파일 복사 실패: {}", e))?;
+        }
+    }
+
+    Ok(())
+}
+
+/// 스킬 검색
+pub fn handle_find(keyword: Option<String>, registry: bool, local: bool, verbose: bool) -> Result<(), String> {
+    println!();
+    println!("═══════════════════════════════════════════════");
+    println!("       🔍 스킬 검색");
+    println!("═══════════════════════════════════════════════");
+    println!();
+
+    let skill_registry = SkillRegistry::load();
+
+    // 검색 대상 필터링
+    let mut results: Vec<(String, &SkillEntry)> = skill_registry.skills.iter()
+        .filter(|(name, entry)| {
+            if local && !entry.installed {
+                return false;
+            }
+            if let Some(kw) = &keyword {
+                let lower_kw = kw.to_lowercase();
+                name.to_lowercase().contains(&lower_kw)
+                    || entry.description.to_lowercase().contains(&lower_kw)
+                    || entry.skill_type.to_lowercase().contains(&lower_kw)
+            } else {
+                true
+            }
+        })
+        .map(|(name, entry)| (name.clone(), entry))
+        .collect();
+
+    results.sort_by(|a, b| a.0.cmp(&b.0));
+
+    if results.is_empty() {
+        println!("  (검색 결과 없음)");
+        if keyword.is_some() {
+            println!();
+            println!("  💡 다른 키워드로 검색해보세요.");
+            println!("  💡 전체 목록: gido skill list");
+        }
+        println!();
+        println!("═══════════════════════════════════════════════");
+        return Ok(());
+    }
+
+    println!("  📦 {} 개 스킬 발견", results.len());
+    println!();
+
+    for (name, entry) in &results {
+        let status = if entry.enabled { "✅" } else { "⬜" };
+        let installed = if entry.installed { "📦" } else { "  " };
+        let method = match entry.install_method.as_deref() {
+            Some("symlink") => "🔗",
+            Some("copy") => "📋",
+            Some(_) => "❓", // Unknown method
+            None => "  ",
+        };
+
+        print!("  {} {} {} {}", status, installed, method, name);
+
+        // 대상 에이전트 표시
+        if let Some(agent) = &entry.target_agent {
+            print!(" (@{})", agent);
+        }
+
+        println!();
+        println!("     └─ {}", entry.description);
+
+        if verbose {
+            println!("     └─ 경로: {}", entry.path);
+            println!("     └─ 타입: {}", entry.skill_type);
+            if let Some(loc) = &entry.install_location {
+                println!("     └─ 설치: {}", loc);
+            }
+            if !entry.commands.is_empty() {
+                println!("     └─ 명령: {} 개", entry.commands.len());
+            }
+        }
+        println!();
+    }
+
+    // 레지스트리 검색 옵션 (future: 웹 레지스트리 연동)
+    if registry {
+        println!("  ℹ️  원격 레지스트리 검색은 아직 지원되지 않습니다.");
+        println!("     로컬 스킬만 검색되었습니다.");
+        println!();
+    }
+
     println!("═══════════════════════════════════════════════");
 
     Ok(())

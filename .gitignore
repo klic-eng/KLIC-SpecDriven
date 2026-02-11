@@ -31,6 +31,9 @@ Thumbs.db
 .gido/web.log
 .gido/api.pid
 
+# GIDO plugin symlinks (actual files in .gido/plugins/gido/skills/)
+.gido/plugins/gido/.claude-plugin/skills/
+
 # Git worktrees
 .worktrees/
 

@@ -1,142 +1,142 @@
 ---
-name: gido:verify
-description: Use when verifying implementation completeness against spec requirements, tests, and quality standards
+name: 기도:검증
+description: 스펙 요구사항, 테스트 및 품질 표준에 대한 구현 완전성을 검증할 때 사용
 cli_command: gido verify [feature]
 category: development
 arguments:
   - name: feature
-    description: Feature name to verify
+    description: 검증할 기능 이름
     required: false
     type: string
   - name: --quick
-    description: Quick verification (tests only)
+    description: 빠른 검증 (테스트만)
     required: false
     type: boolean
   - name: --all
-    description: Verify all features
+    description: 모든 기능 검증
     required: false
     type: boolean
 examples:
   - command: gido verify user-auth
-    description: Verify user-auth implementation
+    description: user-auth 구현 검증
   - command: gido verify --quick
-    description: Quick test-only verification
+    description: 빠른 테스트 전용 검증
 related:
   - gido:code:create
   - gido:code:review
   - gido:check:quality
   - gido:analyze:gap
 workflows:
-  - name: "Verification Workflow"
+  - name: "검증 워크플로우"
     steps:
       - gido:code:create
       - gido:code:review
       - gido:verify
 ---
 
-# /gido:verify - Implementation Verification
+# /gido:verify - 구현 검증
 
-## Overview
+## 개요
 
-Verify that implementation is complete, tested, and ready for merge. Comprehensive check of spec compliance, test coverage, and quality standards.
+구현이 완전되고, 테스트되었으며, 병합 준비가 되었는지 검증합니다. 스펙 준수, 테스트 커버리지 및 품질 표준의 포괄적인 확인.
 
-**Core principle**: Don't merge without verification.
+**핵심 원칙**: 검증 없이 병합하지 마십시오.
 
-## When to Use
+## 사용 시점
 
-**Use when:**
-- Completing feature implementation
-- Before creating pull request
-- Final checks before merge
-- In CI/CD pipeline as quality gate
+**다음 경우에 사용:**
+- 기능 구현 완료 시
+- Pull Request 생성 전
+- 병합 전 최종 확인
+- CI/CD 파이프라인에서 품질 게이트로
 
-**Don't use when:**
-- Just running tests (use test runner directly)
-- Early development iteration (use `/gido:tdd` instead)
-- Code review (use `/gido:code:review` first)
+**다음 경우에는 사용하지 않음:**
+- 단순히 테스트 실행 (직접 테스트 러너 사용)
+- 초기 개발 반복 (대신 `/gido:tdd` 사용)
+- 코드 검토 (먼저 `/gido:code:review` 사용)
 
-## CLI Command
+## CLI 명령어
 
 ```bash
 gido verify [feature] [options]
 ```
 
-## Arguments
+## 인자
 
-| Argument | Type | Required | Description |
+| 인자 | 타입 | 필수 | 설명 |
 |----------|------|----------|-------------|
-| `feature` | string | No | Feature name to verify (verifies all if omitted) |
+| `feature` | string | 아니오 | 검증할 기능 이름 (생략 시 모두 검증) |
 
-## Options
+## 옵션
 
-| Option | Type | Description | Default |
+| 옵션 | 타입 | 설명 | 기본값 |
 |--------|------|-------------|---------|
-| `--quick` | flag | Quick verification (tests only) | false |
-| `--all` | flag | Verify all implemented features | false |
+| `--quick` | flag | 빠른 검증 (테스트만) | false |
+| `--all` | flag | 모든 구현된 기능 검증 | false |
 
-## Verification Checklist
+## 검증 체크리스트
 
-### 1. Test Verification
+### 1. 테스트 검증
 
 ```bash
-# Auto-detects package manager and runs tests
-# Supports: cargo, npm, pnpm, yarn, bun, pytest
+# 패키지 관리자 자동 감지 및 테스트 실행
+# 지원: cargo, npm, pnpm, yarn, bun, pytest
 ```
 
-| Check | Criteria | Status |
+| 확인 | 기준 | 상태 |
 |-------|----------|--------|
-| All tests pass | 100% pass rate | ⬜ |
-| Coverage threshold | ≥ 80% coverage | ⬜ |
-| Test spec mapping | All requirements have tests | ⬜ |
-| Test isolation | No test interdependencies | ⬜ |
+| 모든 테스트 통과 | 100% 통과율 | ⬜ |
+| 커버리지 임계값 | ≥ 80% 커버리지 | ⬜ |
+| 테스트 스펙 매핑 | 모든 요구사항에 테스트 있음 | ⬜ |
+| 테스트 격리 | 테스트 간 상호 의존성 없음 | ⬜ |
 
-### 2. Spec Compliance
+### 2. 스펙 준수
 
-| Check | Criteria | Status |
+| 확인 | 기준 | 상태 |
 |-------|----------|--------|
-| MUST requirements | 100% implemented | ⬜ |
-| SHOULD requirements | Documented (implemented or deferred) | ⬜ |
-| Extra features | 0 or documented | ⬜ |
-| Requirements mapped | Code → requirements traceable | ⬜ |
+| MUST 요구사항 | 100% 구현됨 | ⬜ |
+| SHOULD 요구사항 | 문서화됨 (구현됨 또는 연기됨) | ⬜ |
+| 추가 기능 | 0 또는 문서화됨 | ⬜ |
+| 요구사항 매핑 | 코드 → 요구사항 추적 가능 | ⬜ |
 
-### 3. Quality Standards
+### 3. 품질 표준
 
-| Check | Criteria | Status |
+| 확인 | 기준 | 상태 |
 |-------|----------|--------|
-| Build success | `cargo build` / `npm run build` passes | ⬜ |
-| Linter passes | `clippy` / `eslint` passes | ⬜ |
-| Type check | `tsc` / `rust-analyzer` passes | ⬜ |
-| No console.log | Zero `console.log` in source | ⬜ |
-| Function size | All functions < 50 lines | ⬜ |
-| File size | All files < 800 lines | ⬜ |
+| 빌드 성공 | `cargo build` / `npm run build` 통과 | ⬜ |
+| 린터 통과 | `clippy` / `eslint` 통과 | ⬜ |
+| 타입 확인 | `tsc` / `rust-analyzer` 통과 | ⬜ |
+| console.log 없음 | 소스에 `console.log` 0개 | ⬜ |
+| 함수 크기 | 모든 함수 < 50줄 | ⬜ |
+| 파일 크기 | 모든 파일 < 800줄 | ⬜ |
 
-### 4. Constitution Rules
+### 4. 헌법 규칙
 
-| Rule | Severity | Check | Status |
+| 규칙 | 심각도 | 확인 | 상태 |
 |------|----------|-------|--------|
-| **K-TDD-001** | CRITICAL | Tests written before code | ⬜ |
-| **K-TDD-002** | CRITICAL | No merge without tests | ⬜ |
-| **K-SPEC-001** | CRITICAL | Only spec features implemented | ⬜ |
-| **K-SEC-001** | CRITICAL | No hardcoded secrets | ⬜ |
+| **K-TDD-001** | CRITICAL | 코드 전에 테스트 작성 | ⬜ |
+| **K-TDD-002** | CRITICAL | 테스트 없이 병합 금지 | ⬜ |
+| **K-SPEC-001** | CRITICAL | 스펙 기능만 구현 | ⬜ |
+| **K-SEC-001** | CRITICAL | 하드코딩된 시크릿 없음 | ⬜ |
 
-### 5. Security Check
+### 5. 보안 확인
 
-| Check | Criteria | Status |
+| 확인 | 기준 | 상태 |
 |-------|----------|--------|
-| No secrets | Zero hardcoded secrets | ⬜ |
-| Input validation | All user inputs validated | ⬜ |
-| SQL injection | Parameterized queries used | ⬜ |
-| XSS prevention | Output sanitized | ⬜ |
+| 시크릿 없음 | 하드코딩된 시크릿 0개 | ⬜ |
+| 입력 검증 | 모든 사용자 입력 검증됨 | ⬜ |
+| SQL 인젝션 | 매개변수화된 쿼리 사용 | ⬜ |
+| XSS 방지 | 출력 정화됨 | ⬜ |
 
-## Usage Examples
+## 사용 예시
 
-### Verify Single Feature
+### 단일 기능 검증
 
 ```bash
 gido verify user-auth
 ```
 
-**Output:**
+**출력:**
 ```markdown
 ## Verification: user-auth
 
@@ -173,84 +173,84 @@ gido verify user-auth
 ### Overall: ✅ VERIFIED - Ready for merge
 ```
 
-### Quick Verification
+### 빠른 검증
 
 ```bash
 gido verify --quick
 ```
 
-Only runs tests, skips quality and security checks.
+테스트만 실행하고 품질 및 보안 확인은 건너뜁니다.
 
-### Verify All Features
+### 모든 기능 검증
 
 ```bash
 gido verify --all
 ```
 
-Verifies all implemented features in project.
+프로젝트의 모든 구현된 기능을 검증합니다.
 
-## Verification Results
+## 검증 결과
 
-### ✅ VERIFIED - Ready for Merge
+### ✅ VERIFIED - 병합 준비 완료
 
-All checks pass:
-- Tests: 100% pass, ≥80% coverage
-- Spec: 100% MUST requirements
-- Quality: All standards met
-- Constitution: All rules followed
-- Security: No issues found
+모든 확인 통과:
+- 테스트: 100% 통과, ≥80% 커버리지
+- 스펙: 100% MUST 요구사항
+- 품질: 모든 표준 충족
+- 헌법: 모든 규칙 준수
+- 보안: 문제 없음
 
-**Next steps:**
-1. Commit changes
-2. Create pull request
-3. Merge to main
+**다음 단계:**
+1. 변경사항 커밋
+2. Pull Request 생성
+3. main에 병합
 
-### ⚠️ VERIFIED WITH WARNINGS
+### ⚠️ 경고와 함께 검증됨
 
-All critical checks pass, but warnings present:
-- Test coverage: 78% (close to 80%)
-- 1 SHOULD requirement deferred
-- 2 MEDIUM quality issues
+모든 중요한 확인 통과하지만 경고 존재:
+- 테스트 커버리지: 78% (80%에 근접)
+- 1개 SHOULD 요구사항 연기됨
+- 2개 MEDIUM 품질 문제
 
-**Action required:**
-1. Document warnings
-2. Get approval for MEDIUM issues
-3. Can proceed with caution
+**필요한 조치:**
+1. 경고 문서화
+2. MEDIUM 문제에 대한 승인 받기
+3. 주의하며 진행 가능
 
-### ❌ NOT VERIFIED - Issues Found
+### ❌ 검증 실패 - 문제 발견
 
-Critical checks fail:
-- Tests failing OR
-- Coverage < 80% OR
-- Missing MUST requirement OR
-| Constitution rule violated
+중요한 확인 실패:
+- 테스트 실패 또는
+- 커버리지 < 80% 또는
+- 누락된 MUST 요구사항 또는
+- 헌법 규칙 위반
 
-**Action required:**
-1. Fix all CRITICAL issues
-2. Re-run verification
-3. Must pass before merge
+**필요한 조치:**
+1. 모든 CRITICAL 문제 수정
+2. 검증 재실행
+3. 병합 전 통과 필요
 
-## Package Manager Detection
+## 패키지 관리자 감지
 
-Automatically detects and uses appropriate package manager:
+자동으로 적절한 패키지 관리자를 감지하고 사용:
 
-| Language | Detection | Commands |
+| 언어 | 감지 | 명령어 |
 |----------|-----------|----------|
 | Rust | `Cargo.toml` | `cargo build`, `cargo test`, `cargo clippy` |
 | Node.js | `package.json` | `npm/pnpm/yarn/bun test`, `build`, `lint` |
-| Python | `pytest.ini` or `pyproject.toml` | `pytest`, `mypy` |
+| Python | `pytest.ini` 또는 `pyproject.toml` | `pytest`, `mypy` |
 
-## Related Commands
+## 관련 명령어
 
-| Command | Purpose |
+| 명령어 | 목적 |
 |---------|---------|
-| `/gido:code:create` | Generate code from spec |
-| `/gido:code:review` | Review code before verification |
-| `/gido:check:quality` | Detailed quality analysis |
-| `/gido:check:security` | Security-focused verification |
-| `/gido:analyze:gap` | Spec vs code gap analysis |
+| `/gido:code:create` | 스펙에서 코드 생성 |
+| `/gido:code:review` | 검증 전 코드 검토 |
+| `/gido:check:quality` | 상세 품질 분석 |
+| `/gido:check:security` | 보안 중심 검증 |
+| `/gido:analyze:gap` | 스펙 대 코드 갭 분석 |
 
-## Workflow Context
+## 워크플로우 컨텍스트
 
 ```mermaid
 graph LR
@@ -262,57 +262,57 @@ graph LR
     D -->|❌| F["Fix Issues"]
 ```
 
-## Tips
+## 팁
 
-- **Run Full Verification**: Don't skip checks for speed
-- **Fix Issues Immediately**: Don't accumulate technical debt
-- **Document Warnings**: Keep record of why warnings were accepted
-- **Use in CI/CD**: Add `gido verify` to quality gate
-- **Verify Before Commit**: Don't commit unverified code
+- **전체 검증 실행**: 속도를 위해 확인 건너뛰지 않기
+- **즉시 문제 수정**: 기술 부채 누적하지 않기
+- **경고 문서화**: 경고가 수락된 이유 기록 유지
+- **CI/CD에서 사용**: `gido verify`를 품질 게이트에 추가
+- **커밋 전 검증**: 검증되지 않은 코드 커밋하지 않기
 
-## Troubleshooting
+## 문제 해결
 
-| Issue | Solution |
+| 문제 | 해결책 |
 |-------|----------|
-| "Tests failing" | Fix failing tests, ensure coverage ≥80% |
-| "Build failed" | Fix build errors before verification |
-| "No package manager found" | Ensure `Cargo.toml`, `package.json`, or `pyproject.toml` exists |
-| "Spec not found" | Create spec with `/gido:spec` first |
-| "Coverage too low" | Add tests for uncovered requirements |
+| "Tests failing" | 실패한 테스트 수정, 커버리지 ≥80% 확인 |
+| "Build failed" | 검증 전 빌드 오류 수정 |
+| "No package manager found" | `Cargo.toml`, `package.json` 또는 `pyproject.toml` 존재 확인 |
+| "Spec not found" | 먼저 `/gido:spec`으로 스펙 생성 |
+| "Coverage too low" | 커버리지되지 않은 요구사항에 테스트 추가 |
 
-## Exit Codes
+## 종료 코드
 
-| Code | Meaning | Action |
+| 코드 | 의미 | 조치 |
 |------|---------|--------|
-| 0 | All verified | Ready to merge |
-| 1 | Tests failing | Fix tests |
-| 2 | Coverage < 80% | Add more tests |
-| 3 | Build failed | Fix build |
-| 4 | Linter failed | Fix lint issues |
-| 5 | Spec not found | Create spec first |
-| 6 | Missing MUST requirement | Implement requirement |
-| 7 | Constitution violation | Fix violation |
-| 8 | Security issue | Fix security issue |
+| 0 | 모두 검증됨 | 병합 준비 |
+| 1 | 테스트 실패 | 테스트 수정 |
+| 2 | 커버리지 < 80% | 더 많은 테스트 추가 |
+| 3 | 빌드 실패 | 빌드 수정 |
+| 4 | 린터 실패 | 린트 문제 수정 |
+| 5 | 스펙을 찾을 수 없음 | 먼저 스펙 생성 |
+| 6 | 누락된 MUST 요구사항 | 요구사항 구현 |
+| 7 | 헌법 위반 | 위반 수정 |
+| 8 | 보안 문제 | 보안 문제 수정 |
 
-## Quality Standards Reference
+## 품질 표준 참조
 
-### Code Style
+### 코드 스타일
 
-- **Function size**: < 50 lines
-- **File size**: < 800 lines
-- **Nesting depth**: < 4 levels
-- **Name length**: < 30 characters
-- **Cyclomatic complexity**: < 10
+- **함수 크기**: < 50줄
+- **파일 크기**: < 800줄
+- **중첩 깊이**: < 4레벨
+- **이름 길이**: < 30자
+- **복잡도**: < 10
 
-### Error Handling
+### 오류 처리
 
-- All `Result`/`Option` properly handled
-- No `unwrap()` without check
-- All errors propagated correctly
-- User-friendly error messages
+- 모든 `Result`/`Option` 적절히 처리됨
+- 확인 없이 `unwrap()` 없음
+- 모든 오류가 올바르게 전파됨
+- 사용자 친화적 오류 메시지
 
-### Documentation
+### 문서화
 
-- All public functions documented
-- Complex algorithms have comments
-- README updated if behavior changes
+- 모든 공개 함수가 문서화됨
+- 복잡한 알고리즘에 주석 있음
+- 동작이 변경되면 README 업데이트

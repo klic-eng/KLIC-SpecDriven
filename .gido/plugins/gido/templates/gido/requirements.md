@@ -4,17 +4,17 @@ version: 2.0.0
 format: ears-rfc2119
 description: GIDO 요구사항 템플릿 - EARS + RFC 2119 정규 형식
 variables:
-  - spec-name
-  - date
-  - Feature Name
+  - 스펙명
+  - 날짜
+  - 기능명
 ---
 
-# {{Feature Name}} Requirements
+# {{기능명}} 요구사항
 
-> Spec: {{spec-name}}
-> Version: 1.0.0
-> Created: {{date}}
-> Status: Draft
+> 스펙: {{스펙명}}
+> 버전: 1.0.0
+> 작성일: {{날짜}}
+> 상태: 초안
 
 ## EARS + RFC 2119 형식 가이드
 
@@ -22,10 +22,10 @@ variables:
 
 | 패턴 | 구조 | 예시 |
 |------|------|------|
-| **When** (이벤트) | When <이벤트>, the <시스템> **SHALL** <반응> | When 사용자가 로그인하면, 시스템은 **SHALL** 토큰을 발급해야 한다 |
-| **While** (상태) | While <상태>, the <시스템> **SHALL** <반응> | While 세션이 활성 상태일 때, 시스템은 **SHALL** 하트비트를 유지해야 한다 |
-| **Where** (옵션) | Where <옵션>, the <시스템> **MAY** <반응> | Where OAuth가 설정된 경우, 시스템은 **MAY** SSO를 지원할 수 있다 |
-| **If-Then** (조건) | If <조건> then the <시스템> **SHALL** <반응> | If 권한이 없으면, 시스템은 **SHALL** 403을 반환해야 한다 |
+| **When** (이벤트) | When <이벤트>, THE SYSTEM SHALL <반응> | When 사용자가 로그인하면, THE SYSTEM SHALL 토큰을 발급해야 한다 (MUST) |
+| **While** (상태) | While <상태>, THE SYSTEM SHALL <반응> | While 세션이 활성 상태일 때, THE SYSTEM SHALL 하트비트를 유지해야 한다 (MUST) |
+| **Where** (옵션) | Where <옵션>, THE SYSTEM MAY <반응> | Where OAuth가 설정된 경우, THE SYSTEM MAY SSO를 지원할 수 있다 (MAY) |
+| **If-Then** (조건) | If <조건> THEN THE SYSTEM SHALL <반응> | If 권한이 없으면, THE SYSTEM SHALL 403을 반환해야 한다 (MUST) |
 
 ### RFC 2119 키워드
 
@@ -38,24 +38,24 @@ variables:
 
 ---
 
-## Overview
+## 개요 (Overview)
 
-### Purpose
+### 목적 (Purpose)
 
-[Brief description of the feature purpose]
+[기능 목적에 대한 간단한 설명]
 
-### Scope
+### 범위 (Scope)
 
-- **In Scope**: [What is included]
-- **Out of Scope**: [What is excluded]
+- **포함 (In Scope)**: [포함되는 항목]
+- **제외 (Out of Scope)**: [제외되는 항목]
 
-### Stakeholders
+### 이해관계자 (Stakeholders)
 
-| Role | Name | Responsibility |
+| 역할 | 이름 | 책임 |
 |------|------|----------------|
-| Product Owner | | Approval |
-| Tech Lead | | Architecture |
-| Developer | | Implementation |
+| Product Owner | | 승인 |
+| Tech Lead | | 아키텍처 |
+| Developer | | 구현 |
 
 ---
 
@@ -63,131 +63,149 @@ variables:
 
 ### 0.1 GIDO 개발 규칙
 
-✅ **[G-COR-CONST-001]** MVP
-When 개발자가 새로운 기능을 구현하면, 시스템은 **SHALL** 프로덕션 코드 작성 전 실패하는 테스트를 먼저 작성해야 한다.
+🟢 **[G-COR-CONST-001]** MVP
+WHEN 개발자가 새로운 기능을 구현하면
+THE SYSTEM SHALL 프로덕션 코드 작성 전 실패하는 테스트를 먼저 작성해야 한다 (MUST)
 - K-TDD-001 준수
 
-✅ **[G-COR-CONST-002]** MVP
-When 코드가 머지 요청되면, 시스템은 **SHALL** 해당 기능에 대한 테스트 존재 여부를 검증해야 한다.
+🟢 **[G-COR-CONST-002]** MVP
+WHEN 코드가 머지 요청되면
+THE SYSTEM SHALL 해당 기능에 대한 테스트 존재 여부를 검증해야 한다 (MUST)
 - K-TDD-002 준수
 
-✅ **[G-COR-CONST-003]** MVP
-When 기능을 구현하면, 시스템은 **SHALL** 이 requirements.md에 명시된 요구사항만 구현해야 한다.
+🟢 **[G-COR-CONST-003]** MVP
+WHEN 기능을 구현하면
+THE SYSTEM SHALL 이 requirements.md에 명시된 요구사항만 구현해야 한다 (MUST)
 - K-SPEC-001 준수
 
 ### 0.2 한국 AI 기본법
 
-✅ **[G-COR-CONST-004]** MVP
-When AI 기능이 사용자 데이터를 처리하면, 시스템은 **SHALL** 고영향 AI 여부를 평가하고 해당 시 사용자에게 고지해야 한다.
+🟢 **[G-COR-CONST-004]** MVP
+WHEN AI 기능이 사용자 데이터를 처리하면
+THE SYSTEM SHALL 고영향 AI 여부를 평가하고 해당 시 사용자에게 고지해야 한다 (MUST)
 - KLAW_001, KLAW_002 준수
 
-✅ **[G-COR-CONST-005]** MVP
-When 시스템이 사용자 입력을 받으면, 시스템은 **SHALL NOT** 개인정보(주민등록번호, 카드번호 등) 및 기밀정보를 AI에 전달해야 한다.
+🟢 **[G-COR-CONST-005]** MVP
+WHEN 시스템이 사용자 입력을 받으면
+THE SYSTEM SHALL NOT 개인정보(주민등록번호, 카드번호 등) 및 기밀정보를 AI에 전달해야 한다 (MUST)
 - KLAW_024-030 준수
 
 ---
 
-## 1. Functional Requirements
+## 1. 기능 요구사항 (Functional Requirements)
 
-### 1.1 {{Domain 1}}
+### 1.1 {{도메인 1}}
 
-✅ **[G-SFR-XXX-001]** MVP
-When {{trigger condition}}, 시스템은 **SHALL** {{action}}해야 한다.
-- **Acceptance Criteria**:
-  - [ ] {{criterion 1}}
-  - [ ] {{criterion 2}}
+🟢 **[G-SFR-XXX-001]** MVP
+WHEN {{트리거 조건}}
+THE SYSTEM SHALL {{동작}}해야 한다 (MUST)
+- **수용 기준 (Acceptance Criteria)**:
+  - [ ] {{기준 1}}
+  - [ ] {{기준 2}}
 
-✅ **[G-SFR-XXX-002]** MVP
-When {{trigger condition}}, 시스템은 **SHALL** {{action}}해야 한다.
+🟢 **[G-SFR-XXX-002]** MVP
+WHEN {{트리거 조건}}
+THE SYSTEM SHALL {{동작}}해야 한다 (MUST)
 
 🔵 **[G-SFR-XXX-003]** Core
-While {{state condition}}, 시스템은 **SHALL** {{action}}해야 한다.
+WHILE {{상태 조건}}
+THE SYSTEM SHALL {{동작}}해야 한다 (MUST)
 
-### 1.2 {{Domain 2}}
+### 1.2 {{도메인 2}}
 
 🔵 **[G-SFR-YYY-001]** Core
-Where {{optional feature}} 설정된 경우, 시스템은 **SHALL** {{action}}해야 한다.
+WHERE {{선택적 기능}} 설정된 경우
+THE SYSTEM SHALL {{동작}}해야 한다 (MUST)
 
 🟡 **[G-SFR-YYY-002]** Product
-When {{trigger condition}}, 시스템은 **SHOULD** {{action}}해야 한다.
+WHEN {{트리거 조건}}
+THE SYSTEM SHOULD {{동작}}해야 한다 (SHOULD)
 
 ---
 
-## 2. Non-Functional Requirements
+## 2. 비기능 요구사항 (Non-Functional Requirements)
 
-### 2.1 Performance (G-SNR-PERF)
+### 2.1 성능 (G-SNR-PERF)
 
-✅ **[G-SNR-PERF-001]** MVP
-When 사용자가 요청하면, 시스템은 **SHALL** 2초 이내에 응답해야 한다.
+🟢 **[G-SNR-PERF-001]** MVP
+WHEN 사용자가 요청하면
+THE SYSTEM SHALL 2초 이내에 응답해야 한다 (MUST)
 
 🔵 **[G-SNR-PERF-002]** Core
-While 시스템이 운영 중일 때, 시스템은 **SHALL** 100명의 동시 사용자를 지원해야 한다.
+WHILE 시스템이 운영 중일 때
+THE SYSTEM SHALL 100명의 동시 사용자를 지원해야 한다 (MUST)
 
-### 2.2 Security (G-SNR-SEC)
+### 2.2 보안 (G-SNR-SEC)
 
-✅ **[G-SNR-SEC-001]** MVP
-When 데이터가 전송되면, 시스템은 **SHALL** TLS 1.2 이상으로 암호화해야 한다.
+🟢 **[G-SNR-SEC-001]** MVP
+WHEN 데이터가 전송되면
+THE SYSTEM SHALL TLS 1.2 이상으로 암호화해야 한다 (MUST)
 
-✅ **[G-SNR-SEC-002]** MVP
-When 보호된 엔드포인트에 접근하면, 시스템은 **SHALL** 인증을 요구해야 한다.
+🟢 **[G-SNR-SEC-002]** MVP
+WHEN 보호된 엔드포인트에 접근하면
+THE SYSTEM SHALL 인증을 요구해야 한다 (MUST)
 
-### 2.3 Reliability (G-SNR-REL)
+### 2.3 신뢰성 (G-SNR-REL)
 
 🔵 **[G-SNR-REL-001]** Core
-While 시스템이 운영 중일 때, 시스템은 **SHALL** 99.9% 가용성을 유지해야 한다.
+WHILE 시스템이 운영 중일 때
+THE SYSTEM SHALL 99.9% 가용성을 유지해야 한다 (MUST)
 
 ---
 
-## 3. Interface Requirements
+## 3. 인터페이스 요구사항 (Interface Requirements)
 
-### 3.1 UI Requirements (G-UIR)
+### 3.1 UI 요구사항 (G-UIR)
 
-✅ **[G-UIR-001]** MVP
-When UI가 렌더링되면, 시스템은 **SHALL** 320px ~ 1920px 화면 너비를 지원해야 한다.
+🟢 **[G-UIR-001]** MVP
+WHEN UI가 렌더링되면
+THE SYSTEM SHALL 320px ~ 1920px 화면 너비를 지원해야 한다 (MUST)
 
-### 3.2 API Requirements (G-BIR-API)
+### 3.2 API 요구사항 (G-BIR-API)
 
-✅ **[G-BIR-API-001]** MVP
-When API가 호출되면, 시스템은 **SHALL** RESTful 엔드포인트를 제공해야 한다.
+🟢 **[G-BIR-API-001]** MVP
+WHEN API가 호출되면
+THE SYSTEM SHALL RESTful 엔드포인트를 제공해야 한다 (MUST)
 
-✅ **[G-BIR-API-002]** MVP
-When API가 응답하면, 시스템은 **SHALL** JSON 형식으로 반환해야 한다.
-
----
-
-## 4. Constraints
-
-### Technical Constraints
-
-- {{constraint 1}}
-- {{constraint 2}}
-
-### Business Constraints
-
-- {{constraint 1}}
+🟢 **[G-BIR-API-002]** MVP
+WHEN API가 응답하면
+THE SYSTEM SHALL JSON 형식으로 반환해야 한다 (MUST)
 
 ---
 
-## 5. Assumptions
+## 4. 제약조건 (Constraints)
 
-- {{assumption 1}}
-- {{assumption 2}}
+### 기술적 제약조건
+
+- {{제약 1}}
+- {{제약 2}}
+
+### 비즈니스 제약조건
+
+- {{제약 1}}
 
 ---
 
-## Tier Classification
+## 5. 가정사항 (Assumptions)
+
+- {{가정 1}}
+- {{가정 2}}
+
+---
+
+## 티어 분류 (Tier Classification)
 
 | 아이콘 | 티어 | RFC 2119 | 설명 |
 |--------|------|----------|------|
-| ✅ | MVP | SHALL | 필수 구현 |
+| 🟢 | MVP | SHALL | 필수 구현 |
 | 🔵 | Core | SHALL | 핵심 기능 |
 | 🟡 | Product | SHOULD | 권장 기능 |
 | 🔴 | RFP | MAY | 선택 기능 |
 
 ---
 
-## Revision History
+## 변경 이력 (Revision History)
 
-| Version | Date | Author | Changes |
+| 버전 | 날짜 | 작성자 | 변경내용 |
 |---------|------|--------|---------|
-| 1.0.0 | {{date}} | | Initial draft |
+| 1.0.0 | {{날짜}} | | 초기 초안 |

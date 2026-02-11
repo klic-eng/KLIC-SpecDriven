@@ -196,6 +196,123 @@ pub struct ContextSearchParams {
 
 // ==================== Handlers ====================
 
+// ==================== Observation Types ====================
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Observation {
+    pub id: String,
+    pub timestamp: String,
+    #[serde(rename = "event_type")]
+    pub event_type: String,
+    #[serde(rename = "session_id")]
+    pub session_id: Option<String>,
+    pub data: serde_json::Value,
+}
+
+// ==================== Handlers ====================
+
+/// 관찰 데이터 목록 조회
+pub async fn get_observations(
+    Query(params): Query<HashMap<String, String>>,
+    Extension(_cache): Extension<Arc<ApiCache>>,
+) -> Result<Json<Vec<Observation>>, StatusCode> {
+    let muse_dir = muse_data_dir();
+    let observations_path = muse_dir.join("observations.jsonl");
+
+    if !observations_path.exists() {
+        return Ok(Json(vec![]));
+    }
+
+    // Parse limit parameter
+    let limit = params.get("limit")
+        .and_then(|l| l.parse::<usize>().ok())
+        .unwrap_or(100);
+
+    // Parse event_type filter
+    let filter_event_type = params.get("event_type").map(|s| s.as_str());
+
+    let observations = fs::read_to_string(&observations_path)
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
+        .lines()
+        .filter(|line| !line.trim().is_empty())
+        .filter_map(|line| {
+            let val: serde_json::Value = serde_json::from_str(line).ok()?;
+            let event_type = val.get("event_type").and_then(|t| t.as_str())?;
+
+            // Apply event_type filter if specified
+            if let Some(filter) = filter_event_type {
+                if event_type != filter {
+                    return None;
+                }
+            }
+
+            Some(Observation {
+                id: val.get("id").and_then(|i| i.as_str()).unwrap_or("").to_string(),
+                timestamp: val.get("timestamp").and_then(|t| t.as_str()).unwrap_or("").to_string(),
+                event_type: event_type.to_string(),
+                session_id: val.get("session_id").and_then(|s| s.as_str()).map(|s| s.to_string()),
+                data: val.get("data").cloned().unwrap_or(serde_json::json!({})),
+            })
+        })
+        .rev() // Most recent first
+        .take(limit)
+        .collect();
+
+    Ok(Json(observations))
+}
+
+/// 관찰 데이터 통계 조회
+pub async fn get_observations_stats(
+    Extension(_cache): Extension<Arc<ApiCache>>,
+) -> Result<Json<serde_json::Value>, StatusCode> {
+    let muse_dir = muse_data_dir();
+    let observations_path = muse_dir.join("observations.jsonl");
+
+    if !observations_path.exists() {
+        return Ok(Json(serde_json::json!({
+            "total": 0,
+            "by_event_type": {},
+            "by_session": {},
+            "latest": null
+        })));
+    }
+
+    let mut total = 0i64;
+    let mut by_event_type: std::collections::HashMap<String, i64> = std::collections::HashMap::new();
+    let mut by_session: std::collections::HashMap<String, i64> = std::collections::HashMap::new();
+    let mut latest: Option<String> = None;
+
+    if let Ok(content) = fs::read_to_string(&observations_path) {
+        for line in content.lines().filter(|l| !l.trim().is_empty()) {
+            if let Ok(val) = serde_json::from_str::<serde_json::Value>(line) {
+                total += 1;
+
+                if let Some(event_type) = val.get("event_type").and_then(|t| t.as_str()) {
+                    *by_event_type.entry(event_type.to_string()).or_insert(0) += 1;
+                }
+
+                if let Some(session_id) = val.get("session_id").and_then(|s| s.as_str()) {
+                    *by_session.entry(session_id.to_string()).or_insert(0) += 1;
+                }
+
+                if let Some(timestamp) = val.get("timestamp").and_then(|t| t.as_str()) {
+                    if latest.as_ref().map_or(true, |l| timestamp > l.as_str()) {
+                        latest = Some(timestamp.to_string());
+                    }
+                }
+            }
+        }
+    }
+
+    Ok(Json(serde_json::json!({
+        "total": total,
+        "by_event_type": by_event_type,
+        "by_session": by_session,
+        "latest": latest,
+        "unique_sessions": by_session.len()
+    })))
+}
+
 /// MUSE 상태 조회
 pub async fn get_muse_status(
     Extension(_cache): Extension<Arc<ApiCache>>,

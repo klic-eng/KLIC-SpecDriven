@@ -204,17 +204,17 @@ fn load_observations(path: &str) -> Result<Vec<serde_json::Value>, String> {
     use std::fs::File;
     use std::io::{BufRead, BufReader};
 
-    let file = File::open(path).map_err(|e| format!("Failed to open {}: {}", path, e))?;
+    let file = File::open(path).map_err(|e| format!("{} 열기 실패: {}", path, e))?;
     let reader = BufReader::new(file);
     let mut observations = Vec::new();
 
     for line in reader.lines() {
-        let line = line.map_err(|e| format!("Failed to read line: {}", e))?;
+        let line = line.map_err(|e| format!("줄 읽기 실패: {}", e))?;
         if line.trim().is_empty() {
             continue;
         }
         let value: serde_json::Value = serde_json::from_str(&line)
-            .map_err(|e| format!("Failed to parse JSON: {}", e))?;
+            .map_err(|e| format!("JSON 파싱 실패: {}", e))?;
         observations.push(value);
     }
 
@@ -233,36 +233,36 @@ fn print_results_human_readable(results: &[AnalyzerResult]) {
         match result {
             AnalyzerResult::PatternDetected { pattern_id, confidence, description } => {
                 pattern_count += 1;
-                println!("{} {}", "🔍".cyan(), "Pattern Detected".bold());
+                println!("{} {}", "🔍".cyan(), "패턴 감지".bold());
                 println!("  ID:        {}", pattern_id);
-                println!("  Confidence: {:.2}", confidence);
-                println!("  Description: {}", description);
+                println!("  신뢰도:     {:.2}", confidence);
+                println!("  설명:       {}", description);
                 println!();
             }
             AnalyzerResult::SequencePattern { sequence_id, steps, frequency } => {
                 sequence_count += 1;
-                println!("{} {}", "🔗".blue(), "Sequence Pattern".bold());
+                println!("{} {}", "🔗".blue(), "시퀀스 패턴".bold());
                 println!("  ID:        {}", sequence_id);
-                println!("  Frequency: {} times", frequency);
-                println!("  Steps:     {}", steps.join(" → "));
+                println!("  빈도:      {}회", frequency);
+                println!("  단계:      {}", steps.join(" → "));
                 println!();
             }
             AnalyzerResult::ErrorPattern { error_id, error_type, pattern, solution } => {
                 error_count += 1;
-                println!("{} {}", "⚠️".yellow(), "Error Pattern".bold());
+                println!("{} {}", "⚠️".yellow(), "오류 패턴".bold());
                 println!("  ID:        {}", error_id);
-                println!("  Type:      {}", error_type);
-                println!("  Pattern:   {}", pattern);
+                println!("  타입:      {}", error_type);
+                println!("  패턴:      {}", pattern);
                 if let Some(sol) = solution {
-                    println!("  Solution:  {}", sol);
+                    println!("  해결책:    {}", sol);
                 }
                 println!();
             }
         }
     }
 
-    println!("{}", "Summary:".bold());
-    println!("  Patterns:  {} {}", pattern_count, "detected".cyan());
-    println!("  Sequences: {} {}", sequence_count, "found".blue());
-    println!("  Errors:    {} {}", error_count, "patterns".yellow());
+    println!("{}", "요약:".bold());
+    println!("  패턴:      {} {}", pattern_count, "감지됨".cyan());
+    println!("  시퀀스:    {} {}", sequence_count, "발견됨".blue());
+    println!("  오류:      {} {}", error_count, "패턴".yellow());
 }

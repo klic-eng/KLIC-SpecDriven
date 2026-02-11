@@ -1,27 +1,27 @@
 ---
 name: gido:project:init
-description: Use when starting a new project or feature, creating the spec directory structure and initial files
+description: 새 프로젝트나 기능을 시작할 때, 스펙 디렉토리 구조와 초기 파일 생성에 사용
 cli_command: gido project init <name>
 category: project
 arguments:
   - name: name
-    description: Feature or project name (e.g., user-auth)
+    description: 기능 또는 프로젝트 이름 (예: user-auth)
     required: true
     type: string
   - name: --from-legacy
-    description: Extract spec from existing codebase
+    description: 기존 코드베이스에서 스펙 추출
     required: false
     type: boolean
 examples:
   - command: gido project init user-auth
-    description: Create new spec structure for user authentication
+    description: 사용자 인증을 위한 새 스펙 구조 생성
   - command: gido project init payment-system --from-legacy
-    description: Extract spec from existing payment code
+    description: 기존 결제 코드에서 스펙 추출
 related:
   - gido:spec
   - gido:chobo new
 workflows:
-  - name: "New Feature Development"
+  - name: "새 기능 개발"
     steps:
       - gido:project:init
       - gido:spec
@@ -29,142 +29,142 @@ workflows:
       - gido:code:create
 ---
 
-# /gido:project:init - Project/Feature Entry Point
+# /gido:project:init - 프로젝트/기능 진입점
 
-## Overview
+## 개요
 
-Creates the initial GIDO spec directory structure for a new project or feature. This is the starting point for all spec-driven development work.
+새 프로젝트나 기능을 위한 초기 GIDO 스펙 디렉토리 구조를 생성합니다. 모든 스펙 주도 개발 작업의 시작점입니다.
 
-**Core principle**: Every feature starts with a clear spec structure.
+**핵심 원칙**: 모든 기능은 명확한 스펙 구조로 시작합니다.
 
-## When to Use
+## 사용 시기
 
-**Use when:**
-- Starting a new feature development
-- Creating a new project
-- Beginning work on a user story
-- Need to extract spec from legacy code
+**다음 경우에 사용:**
+- 새 기능 개발 시작
+- 새 프로젝트 생성
+- 사용자 스토리 작업 시작
+- 레거시 코드에서 스펙 추출 필요
 
-**Don't use when:**
-- Spec already exists (use `/gido:spec` instead)
-- Non-technical project planning (use `/gido:chobo new`)
+**다음 경우에 사용하지 않음:**
+- 스펙이 이미 존재 (대신 `/gido:spec` 사용)
+- 비기술적 프로젝트 계획 (대신 `/gido:chobo new` 사용)
 
-## CLI Command
+## CLI 명령어
 
 ```bash
 gido project init <name> [options]
 ```
 
-## Arguments
+## 인자
 
-| Argument | Type | Required | Description |
+| 인자 | 타입 | 필수 | 설명 |
 |----------|------|----------|-------------|
-| `name` | string | Yes | Feature/project name (kebab-case) |
+| `name` | string | 예 | 기능/프로젝트 이름 (kebab-case) |
 
-## Options
+## 옵션
 
-| Option | Type | Description |
+| 옵션 | 타입 | 설명 |
 |--------|------|-------------|
-| `--from-legacy` | flag | Extract spec from existing codebase |
+| `--from-legacy` | flag | 기존 코드베이스에서 스펙 추출 |
 
-## What It Creates
+## 생성 항목
 
 ```
 .gido/specs/{name}/
-├── requirements.md   # EARS + RFC 2119 requirements
-├── design.md         # Technical design
-├── tasks.md          # Implementation tasks
-└── metadata.json     # Spec metadata
+├── requirements.md   # EARS + RFC 2119 요구사항
+├── design.md         # 기술 설계
+├── tasks.md          # 구현 작업
+└── metadata.json     # 스펙 메타데이터
 ```
 
-## Usage Examples
+## 사용 예시
 
-### Basic Feature Creation
+### 기본 기능 생성
 
 ```bash
 gido project init user-auth
 ```
 
-**Output:**
+**출력:**
 ```
-✅ Created .gido/specs/user-auth/requirements.md
-✅ Created .gido/specs/user-auth/design.md
-✅ Created .gido/specs/user-auth/tasks.md
-✅ Created .gido/specs/user-auth/metadata.json
+✅ .gido/specs/user-auth/requirements.md 생성됨
+✅ .gido/specs/user-auth/design.md 생성됨
+✅ .gido/specs/user-auth/tasks.md 생성됨
+✅ .gido/specs/user-auth/metadata.json 생성됨
 
-Next steps:
-1. Edit requirements.md with EARS format
-2. Run: gido spec validate user-auth
-3. Plan implementation: gido project workflow plan user-auth
+다음 단계:
+1. EARS 형식으로 requirements.md 편집
+2. 실행: gido spec validate user-auth
+3. 구현 계획: gido project workflow plan user-auth
 ```
 
-### Legacy Code Extraction
+### 레거시 코드 추출
 
 ```bash
 gido project init payment-system --from-legacy
 ```
 
-Analyzes existing code and generates initial spec files.
+기존 코드를 분석하고 초기 스펙 파일을 생성합니다.
 
-### Non-Technical Projects
+### 비기술적 프로젝트
 
-For PMs, designers, or non-developers, use Chobo mode:
+PM, 디자이너, 비개발자를 위한 Chobo 모드 사용:
 
 ```bash
 gido chobo new marketing-campaign
 ```
 
-## Template Structure
+## 템플릿 구조
 
-### requirements.md Template
+### requirements.md 템플릿
 
 ```markdown
-# {NAME} Requirements
+# {NAME} 요구사항
 
-## Overview
-- **Purpose**: [Why this feature exists]
-- **Scope**: [What's included/excluded]
+## 개요
+- **목적**: [이 기능이 존재하는 이유]
+- **범위**: [포함/제외 항목]
 
-## Functional Requirements
+## 기능적 요구사항
 
-### [G-SFR-{CATEGORY}-{NNN}] [Tier] [Feature Name]
-WHEN [condition/event]
-THE SYSTEM SHALL [behavior] (MUST/SHOULD/MAY)
+### [G-SFR-{CATEGORY}-{NNN}] [티어] [기능 이름]
+WHEN [조건/이벤트]
+THE SYSTEM SHALL [동작] (MUST/SHOULD/MAY)
 
-Example:
-WHEN user submits valid credentials
-THE SYSTEM SHALL issue JWT token (MUST)
+예시:
+WHEN 사용자가 유효한 자격증명 제출
+THE SYSTEM SHALL JWT 토큰 발급 (MUST)
 
-## Non-Functional Requirements
-### Performance
-### Security
-### Reliability
+## 비기능적 요구사항
+### 성능
+### 보안
+### 신뢰성
 
-## Constraints
+## 제약사항
 ```
 
-## Constitution Compliance
+## 헌법 준수
 
-When writing requirements, follow these rules:
+요구사항 작성 시 다음 규칙을 따르세요:
 
-| Rule | Severity | Description |
+| 규칙 | 심각도 | 설명 |
 |------|----------|-------------|
-| **K-SPEC-001** | CRITICAL | Use EARS + RFC 2119 notation |
-| **K-SPEC-002** | HIGH | Define clear acceptance criteria |
-| **K-SEC-001** | CRITICAL | No hardcoded secrets |
+| **K-SPEC-001** | CRITICAL | EARS + RFC 2119 표기법 사용 |
+| **K-SPEC-002** | HIGH | 명확한 수용 기준 정의 |
+| **K-SEC-001** | CRITICAL | 하드코딩된 시크릿 없음 |
 
-## Related Commands
+## 관련 명령어
 
-| Command | Purpose |
+| 명령어 | 목적 |
 |---------|---------|
-| `/gido:spec` | Write detailed spec content |
-| `/gido:check:spec` | Validate spec format |
-| `/gido:project:plan` | Create implementation plan |
-| `/gido:chobo new` | Non-technical project setup |
+| `/gido:spec` | 상세 스펙 내용 작성 |
+| `/gido:check:spec` | 스펙 형식 검증 |
+| `/gido:project:plan` | 구현 계획 생성 |
+| `/gido:chobo new` | 비기술적 프로젝트 설정 |
 
-## Workflow Context
+## 워크플로우 컨텍스트
 
-### Standard Development Flow
+### 표준 개발 플로우
 
 ```mermaid
 graph LR
@@ -175,23 +175,23 @@ graph LR
     E --> F["/gido:verify"]
 ```
 
-### After Initialization
+### 초기화 후
 
-1. **Write Requirements**: Edit `requirements.md` with EARS format
-2. **Validate**: Run `/gido:check:spec {name}`
-3. **Plan**: Run `/gido:project:plan {name}`
-4. **Implement**: Run `/gido:code:create {name}`
+1. **요구사항 작성**: EARS 형식으로 `requirements.md` 편집
+2. **검증**: `/gido:check:spec {name}` 실행
+3. **계획**: `/gido:project:plan {name}` 실행
+4. **구현**: `/gido:code:create {name}` 실행
 
-## Troubleshooting
+## 문제 해결
 
-| Issue | Solution |
+| 문제 | 해결책 |
 |-------|----------|
-| "Spec already exists" | Use existing spec or delete `.gido/specs/{name}/` |
-| "Invalid name" | Use kebab-case (e.g., `user-auth` not `userAuth`) |
-| "Template not found" | Check `.gido/templates/` directory exists |
+| "스펙이 이미 존재" | 기존 스펙 사용 또는 `.gido/specs/{name}/` 삭제 |
+| "잘못된 이름" | kebab-case 사용 (예: `userAuth` 대신 `user-auth`) |
+| "템플릿을 찾을 수 없음" | `.gido/templates/` 디렉토리 존재 확인 |
 
-## Tips
+## 팁
 
-- **Naming**: Use kebab-case for feature names (`payment-gateway` not `PaymentGateway`)
-- **Scope**: Keep specs focused. One spec = one cohesive feature
-- **Legacy**: `--from-legacy` works best with Rust code (syn parser), partial support for other languages
+- **명명**: 기능 이름에 kebab-case 사용 (`PaymentGateway` 대신 `payment-gateway`)
+- **범위**: 스펙을 집중적으로 유지. 하나의 스펙 = 하나의 응집된 기능
+- **레거시**: `--from-legacy`는 Rust 코드 (syn 파서)에서 가장 잘 작동, 다른 언어는 부분 지원

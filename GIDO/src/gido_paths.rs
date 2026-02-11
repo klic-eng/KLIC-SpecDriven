@@ -15,6 +15,7 @@ static GIDO_ROOT: LazyLock<PathBuf> = LazyLock::new(|| {
 
 /// Find the project root containing `.gido/`.
 /// Priority: GIDO_HOME env → CWD upward traversal (max 10 levels).
+/// Skips GIDO CLI's own .gido directory (contains plugins/gido but no specs).
 fn find_gido_root() -> Option<PathBuf> {
     // 1. GIDO_HOME environment variable
     if let Ok(home) = std::env::var("GIDO_HOME") {
@@ -28,17 +29,77 @@ fn find_gido_root() -> Option<PathBuf> {
         }
     }
 
-    // 2. Traverse upward from CWD
+    // 2. Traverse upward from CWD, collect all candidates
+    let mut candidates: Vec<PathBuf> = Vec::new();
     let mut current = std::env::current_dir().ok()?;
+
     for _ in 0..10 {
-        if current.join(".gido").is_dir() {
-            return Some(current);
+        let gido_path = current.join(".gido");
+        if gido_path.is_dir() {
+            candidates.push(current.clone());
         }
         if !current.pop() {
             break;
         }
     }
-    None
+
+    // 3. Select the best candidate
+    // Priority: has specs with actual requirements.md files
+    let mut best_candidate: Option<(PathBuf, usize)> = None;
+
+    for candidate in &candidates {
+        let gido_dir = candidate.join(".gido");
+        let specs_dir = gido_dir.join("specs");
+
+        // Count specs with requirements.md
+        let spec_count = if specs_dir.is_dir() {
+            std::fs::read_dir(&specs_dir)
+                .ok()
+                .map(|entries| {
+                    entries
+                        .filter_map(|e| e.ok())
+                        .filter(|e| e.path().is_dir())
+                        .filter(|e| e.path().join("requirements.md").is_file())
+                        .count()
+                })
+                .unwrap_or(0)
+        } else {
+            0
+        };
+
+        // Check if this is GIDO CLI's own .gido
+        // GIDO CLI's own .gido typically has: src/, Cargo.toml, marketplace/ at parent
+        // AND has minimal specs (or specs/ is empty/test data)
+        let parent_cargo = candidate.join("Cargo.toml").exists();
+        let parent_src = candidate.join("src").is_dir();
+        let has_gido_structure = parent_cargo && parent_src;
+
+        // Prefer candidates with actual specs, and skip GIDO CLI's own .gido
+        let score = if !has_gido_structure && spec_count > 0 {
+            spec_count * 100 // High priority: real project with specs
+        } else if !has_gido_structure && spec_count > 0 {
+            spec_count * 50 // Medium-high priority: has specs but might be CLI
+        } else if !has_gido_structure {
+            10 // Low priority: non-GIDO-CLI structure .gido
+        } else {
+            1 // Lowest priority: has GIDO CLI structure (might be the CLI itself)
+        };
+
+        // Debug logging (remove in production)
+        #[cfg(debug_assertions)]
+        {
+            eprintln!("DEBUG: candidate={} spec_count={} has_gido_structure={} score={}",
+                candidate.display(), spec_count, has_gido_structure, score);
+        }
+
+        if score > 0 {
+            if best_candidate.is_none() || Some(score) > best_candidate.as_ref().map(|(_, s)| *s) {
+                best_candidate = Some((candidate.clone(), score));
+            }
+        }
+    }
+
+    best_candidate.map(|(c, _)| c)
 }
 
 // === Public path accessors ===
@@ -203,18 +264,43 @@ pub fn muse_dir() -> PathBuf {
     gido_dir().join("muse")
 }
 
+/// MUSE identity 디렉토리 반환
+pub fn muse_identity_dir() -> PathBuf {
+    muse_dir().join("identity")
+}
+
+/// MUSE memory 디렉토리 반환
+pub fn muse_memory_dir() -> PathBuf {
+    muse_dir().join("memory")
+}
+
+/// MUSE learning 디렉토리 반환
+pub fn muse_learning_dir() -> PathBuf {
+    muse_dir().join("learning")
+}
+
+/// MUSE runtime 디렉토리 반환
+pub fn muse_runtime_dir() -> PathBuf {
+    muse_dir().join("runtime")
+}
+
+/// MUSE generated 디렉토리 반환
+pub fn muse_generated_dir() -> PathBuf {
+    muse_dir().join("generated")
+}
+
 /// SOUL.md 경로 반환
 pub fn soul_md() -> PathBuf {
-    muse_dir().join("soul.md")
+    muse_identity_dir().join("soul.md")
 }
 
 /// MEMORY.md 경로 반환
 pub fn memory_md() -> PathBuf {
-    muse_dir().join("memory.md")
+    muse_memory_dir().join("memory.md")
 }
 
 /// HEARTBEAT.md 경로 반환
 pub fn heartbeat_md() -> PathBuf {
-    muse_dir().join("heartbeat.md")
+    muse_identity_dir().join("heartbeat.md")
 }
 

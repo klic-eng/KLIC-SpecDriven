@@ -34,10 +34,10 @@ impl TaskSize {
 
     pub fn description(&self) -> &'static str {
         match self {
-            TaskSize::QuickFix => "Quick Fix (<10 lines)",
-            TaskSize::MinorChange => "Minor Change (<50 lines)",
-            TaskSize::Feature => "Feature (<200 lines)",
-            TaskSize::MajorFeature => "Major Feature (200+ lines)",
+            TaskSize::QuickFix => "빠른 수정 (<10줄)",
+            TaskSize::MinorChange => "사소한 변경 (<50줄)",
+            TaskSize::Feature => "기능 (<200줄)",
+            TaskSize::MajorFeature => "주요 기능 (200+줄)",
         }
     }
 }
@@ -68,9 +68,9 @@ impl PdcaLevel {
     pub fn guidance(&self, line_count: usize) -> String {
         match self {
             PdcaLevel::None => String::new(),
-            PdcaLevel::Light => format!("Minor change ({} lines). PDCA optional.", line_count),
-            PdcaLevel::Recommended => format!("Feature ({} lines). Design doc recommended.", line_count),
-            PdcaLevel::Required => format!("Major feature ({} lines). Design doc strongly recommended.", line_count),
+            PdcaLevel::Light => format!("사소한 변경 ({}줄). PDCA 선택적.", line_count),
+            PdcaLevel::Recommended => format!("기능 ({}줄). 설계 문서 권장.", line_count),
+            PdcaLevel::Required => format!("주요 기능 ({}줄). 설계 문서 필수 권장.", line_count),
         }
     }
 }
@@ -101,7 +101,7 @@ pub fn get_pdca_level(task_size: &TaskSize) -> PdcaLevel {
 }
 
 // ============================================================================
-// Language Tier System (Phase 3)
+// 언어 티어 시스템 (3단계)
 // ============================================================================
 
 /// 언어 티어 분류 (AI 친화도 기준)
@@ -135,22 +135,22 @@ impl LanguageTier {
 
     pub fn description(&self) -> &'static str {
         match self {
-            LanguageTier::Tier1 => "AI-Native Essential",
-            LanguageTier::Tier2 => "Mainstream Recommended",
-            LanguageTier::Tier3 => "Domain Specific",
-            LanguageTier::Tier4 => "Legacy/Niche",
-            LanguageTier::Experimental => "Experimental",
-            LanguageTier::Unknown => "Unknown",
+            LanguageTier::Tier1 => "AI 네이티브 필수",
+            LanguageTier::Tier2 => "주류 권장",
+            LanguageTier::Tier3 => "도메인 특화",
+            LanguageTier::Tier4 => "레거시/니치",
+            LanguageTier::Experimental => "실험적",
+            LanguageTier::Unknown => "알 수 없음",
         }
     }
 
     pub fn pdca_guidance(&self) -> &'static str {
         match self {
-            LanguageTier::Tier1 => "Tier 1 (AI-Native): Full PDCA support. Vibe coding optimized.",
-            LanguageTier::Tier2 => "Tier 2 (Mainstream): Good PDCA support. Most features available.",
-            LanguageTier::Tier3 => "Tier 3 (Domain): Basic PDCA support. Some limitations may apply.",
-            LanguageTier::Tier4 => "Tier 4 (Legacy): Limited PDCA support. Consider migration.",
-            LanguageTier::Experimental => "Experimental: PDCA support varies. Use with caution.",
+            LanguageTier::Tier1 => "티어 1 (AI 네이티브): 완전한 PDCA 지원. 바이브 코딩 최적화.",
+            LanguageTier::Tier2 => "티어 2 (주류): 우수한 PDCA 지원. 대부분 기능 사용 가능.",
+            LanguageTier::Tier3 => "티어 3 (도메인): 기본 PDCA 지원. 일부 제한 가능.",
+            LanguageTier::Tier4 => "티어 4 (레거시): 제한된 PDCA 지원. 마이그레이션 고려.",
+            LanguageTier::Experimental => "실험적: PDCA 지원 가변적. 주의해서 사용.",
             LanguageTier::Unknown => "",
         }
     }
@@ -211,7 +211,7 @@ impl LanguageTier {
 }
 
 // ============================================================================
-// TDD Guideline System (Phase 3.3)
+// TDD 가이드라인 시스템 (3.3단계)
 // ============================================================================
 
 /// TDD 레벨
@@ -1104,10 +1104,10 @@ impl ColoredStr for &str {
 }
 
 // ============================================================================
-// Deprecation Warnings (Phase 2.3)
+// 폐지 경고 (2.3단계)
 // ============================================================================
 
-/// Print deprecation warning for legacy commands
+/// 레거시 명령어에 대한 폐지 경고 출력
 pub fn warn_deprecated(legacy_cmd: &str, new_cmd: &str) {
     use colored::Colorize;
     eprintln!("\n{} '{}' 명령어는 곧 삭제될 예정입니다.", "⚠".yellow(), legacy_cmd.bold());
@@ -1115,9 +1115,9 @@ pub fn warn_deprecated(legacy_cmd: &str, new_cmd: &str) {
     eprintln!();
 }
 
-/// Check if we should show deprecation warning (not for help/version)
+/// 폐지 경고 표시 여부 확인 (help/version 제외)
 pub fn should_show_deprecation() -> bool {
-    // Skip deprecation for help/version subcommands
+    // help/version 서브커맨드는 폐지 경고 건너뜀
     let args: Vec<String> = env::args().collect();
     if args.len() > 1 {
         let cmd = &args[1];

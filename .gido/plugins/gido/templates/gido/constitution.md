@@ -1,13 +1,13 @@
 ---
-id: "{{PROJECT_NAME}}-constitution"
-title: "{{PROJECT_NAME}} 헌법 준수"
+id: "{{프로젝트명}}-헌법"
+title: "{{프로젝트명}} 헌법 준수"
 version: "1.0.0"
 type: constitution
 status: draft
-created: "{{DATE}}"
-updated: "{{DATE}}"
-spec_id: "{{PROJECT_NAME}}"
-depends: ["{{PROJECT_NAME}}"]
+created: "{{날짜}}"
+updated: "{{날짜}}"
+spec_id: "{{프로젝트명}}"
+depends: ["{{프로젝트명}}"]
 platforms:
   claude: { enabled: true, model: sonnet }
   gemini: { enabled: true, model: auto }
@@ -17,7 +17,7 @@ instructions:
   enforcement: strict
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# AI Agent Context Files (토큰 절약을 위한 참조 방식)
+# AI 에이전트 컨텍스트 파일들 (토큰 절약을 위한 참조 방식)
 # 코드 작성 전 반드시 읽어야 하는 파일들
 # ═══════════════════════════════════════════════════════════════════════════════
 context_files:
@@ -32,7 +32,7 @@ context_files:
     - path: "./.gido/config/constitution.toml"
       when: "on_violation"               # 헌법 위반 시
       purpose: "상세 헌법 규칙"
-    - path: "./.gido/specs/{{PROJECT_NAME}}/requirements.md"
+    - path: "./.gido/specs/{{프로젝트명}}/requirements.md"
       when: "before_implementation"      # 구현 전
       purpose: "요구사항 확인"
 
@@ -43,10 +43,10 @@ ai_instructions: |
   3. 구현 시: requirements.md의 해당 요구사항 ID 확인
   4. 커밋 전: 헌법 위반 여부 자체 점검
 
-tags: [constitution, compliance, klaw, "{{PROJECT_NAME}}"]
+tags: [헌법, 준수, 한국ai기본법, "{{프로젝트명}}"]
 ---
 
-# {{PROJECT_NAME}} 헌법 준수 (Constitution Compliance)
+# {{프로젝트명}} 헌법 준수 (Constitution Compliance)
 
 > K-SPEC-004: 모든 스펙은 G-COR-CONST 카테고리에 헌법 준수 요구사항을 포함해야 한다
 
@@ -61,7 +61,7 @@ tags: [constitution, compliance, klaw, "{{PROJECT_NAME}}"]
 |------|------|----------|
 | `./CLAUDE.md` | 프로젝트 구조, 빌드 명령어, 코딩 규칙 | **항상** (코드 작성 전) |
 | `./AGENTS.md` | 에이전트별 역할과 협업 규칙 | 존재할 경우 |
-| `./.gido/specs/{{PROJECT_NAME}}/requirements.md` | 이 스펙의 요구사항 | 구현 전 |
+| `./.gido/specs/{{프로젝트명}}/requirements.md` | 이 스펙의 요구사항 | 구현 전 |
 
 ### AI 에이전트 체크리스트
 
@@ -137,7 +137,7 @@ tags: [constitution, compliance, klaw, "{{PROJECT_NAME}}"]
 
 ```bash
 gido sync --constitution    # 헌법 준수 검사
-gido compliance pii <file>  # PII 검사
+gido compliance pii <파일>  # 개인정보 검사
 ```
 
 ---
@@ -146,4 +146,4 @@ gido compliance pii <file>  # PII 검사
 
 | 날짜 | 변경 내용 | 작성자 |
 |------|----------|--------|
-| {{DATE}} | 초기 생성 | GIDO CLI |
+| {{날짜}} | 초기 생성 | GIDO CLI |

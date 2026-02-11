@@ -1,99 +1,99 @@
 ---
 name: gido:hooks:register
-description: Use when registering new event hooks (JSON file or interactive)
+description: 새 이벤트 훅을 등록할 때 사용 (JSON 파일 또는 대화형)
 cli_command: gido hooks register [options]
 category: hooks
 arguments:
   - name: --file
-    description: JSON file path with hook configuration
+    description: 훅 구성이 포함된 JSON 파일 경로
     required: false
     type: string
   - name: --id
-    description: Hook identifier
+    description: 훅 식별자
     required: false
     type: string
   - name: --name
-    description: Hook name
+    description: 훅 이름
     required: false
     type: string
   - name: --event
-    description: Event type (PreToolUse, PostToolUse, Stop)
+    description: 이벤트 타입 (PreToolUse, PostToolUse, Stop)
     required: false
     type: string
   - name: --script
-    description: Script path to execute
+    description: 실행할 스크립트 경로
     required: false
     type: string
 examples:
   - command: gido hooks register --file my-hook.json
-    description: Register hook from JSON file
-  - command: gido hooks register --id fmt-01 --name "Format Rust" --event PostToolUse
-    description: Register hook interactively
+    description: JSON 파일에서 훅 등록
+  - command: gido hooks register --id fmt-01 --name "Rust 포맷팅" --event PostToolUse
+    description: 대화형 훅 등록
 related:
   - gido:hooks:list
   - gido:hooks:run
   - gido:hooks:remove
 workflows:
-  - name: "Hook Registration Workflow"
+  - name: "훅 등록 워크플로우"
     steps:
-      - Create hook configuration
+      - 훅 구성 생성
       - gido hooks register
-      - gido hooks run (test)
-      - Verify hook triggers correctly
+      - gido hooks run (테스트)
+      - 훅이 올바르게 트리거되는지 검증
 ---
 
-# /gido:hooks:register - Register Hooks
+# /gido:hooks:register - 훅 등록
 
-## Overview
+## 개요
 
-Register Claude Code-compatible event hooks. Hooks automate actions based on tool usage events.
+Claude Code 호환 이벤트 훅을 등록합니다. 훅은 도구 사용 이벤트를 기반으로 동작을 자동화합니다.
 
-**Core principle**: Event-driven automation. Trigger actions automatically during development.
+**핵심 원칙**: 이벤트 기반 자동화. 개발 중 자동으로 동작을 트리거합니다.
 
-## When to Use
+## 사용 시점
 
-**Use when:**
-- Setting up code formatting automation
-- Adding validation checks
-- Configuring session workflows
-- Creating custom triggers
+**다음 경우에 사용:**
+- 코드 포맷팅 자동화 설정
+- 검사 추가
+- 세션 워크플로우 구성
+- 커스텀 트리거 생성
 
-**Don't use when:**
-- Listing existing hooks (use `/gido:hooks:list` instead)
-- Testing hooks (use `/gido:hooks:run` instead)
-- Removing hooks (use `/gido:hooks:remove` instead)
+**다음 경우에는 사용하지 마세요:**
+- 기존 훅 목록 (대신 `/gido:hooks:list` 사용)
+- 훅 테스트 (대신 `/gido:hooks:run` 사용)
+- 훅 삭제 (대신 `/gido:hooks:remove` 사용)
 
-## CLI Command
+## CLI 명령어
 
 ```bash
 gido hooks register [options]
 ```
 
-## Options
+## 옵션
 
-| Option | Type | Description | Default |
+| 옵션 | 타입 | 설명 | 기본값 |
 |--------|------|-------------|---------|
-| `--file` | path | JSON file with hook config | Interactive mode |
-| `--id` | string | Hook identifier | Auto-generated |
-| `--name` | string | Hook name | Required |
-| `--event` | string | Event: PreToolUse, PostToolUse, Stop | Required |
-| `--script` | path | Script file to execute | - |
-| `--command` | string | Command to execute | - |
-| `--trigger-tool` | string | Tool to trigger on | All tools |
-| `--trigger-ext` | string | File extension filter | All files |
-| `--enabled` | flag | Register as enabled | true |
+| `--file` | path | 훅 구성이 포함된 JSON 파일 | 대화형 모드 |
+| `--id` | string | 훅 식별자 | 자동 생성 |
+| `--name` | string | 훅 이름 | 필수 |
+| `--event` | string | 이벤트: PreToolUse, PostToolUse, Stop | 필수 |
+| `--script` | path | 실행할 스크립트 파일 | - |
+| `--command` | string | 실행할 명령어 | - |
+| `--trigger-tool` | string | 트리거할 도구 | 모든 도구 |
+| `--trigger-ext` | string | 파일 확장자 필터 | 모든 파일 |
+| `--enabled` | flag | 활성화된 상태로 등록 | true |
 
-## Hook Events
+## 훅 이벤트
 
-| Event | Description | Use Case |
+| 이벤트 | 설명 | 사용 사례 |
 |-------|-------------|----------|
-| PreToolUse | Before tool execution | Validation, checks |
-| PostToolUse | After tool execution | Formatting, notifications |
-| Stop | Session end | Summary, cleanup |
+| PreToolUse | 도구 실행 전 | 검사, 확인 |
+| PostToolUse | 도구 실행 후 | 포맷팅, 알림 |
+| Stop | 세션 종료 | 요약, 정리 |
 
-## Usage Examples
+## 사용 예시
 
-### Register from JSON File
+### JSON 파일에서 등록
 
 ```bash
 gido hooks register --file format-hook.json
@@ -103,7 +103,7 @@ gido hooks register --file format-hook.json
 ```json
 {
   "id": "fmt-rust-01",
-  "name": "Format Rust Code",
+  "name": "Rust 코드 포맷팅",
   "event": "PostToolUse",
   "trigger": {
     "tool": "Write",
@@ -118,178 +118,178 @@ gido hooks register --file format-hook.json
 }
 ```
 
-**Output:**
+**출력:**
 ```markdown
-✅ Registering hook from file...
+✅ 파일에서 훅 등록 중...
 
-### Reading configuration
-  File: format-hook.json
+### 구성 읽기
+  파일: format-hook.json
   ID: fmt-rust-01
-  Name: Format Rust Code
-  Event: PostToolUse
+  이름: Rust 코드 포맷팅
+  이벤트: PostToolUse
 
-### Validating configuration
-  ✅ Event type valid
-  ✅ Trigger conditions valid
-  ✅ Action command valid
+### 구성 검증
+  ✅ 이벤트 타입 유효
+  ✅ 트리거 조건 유효
+  ✅ 동작 명령어 유효
 
-### Registering hook
-  ✅ Created: .gido/muse/hooks/fmt-rust-01.json
-  ✅ Registered to hook system
-  ✅ Enabled
+### 훅 등록
+  ✅ 생성됨: .gido/muse/hooks/fmt-rust-01.json
+  ✅ 훅 시스템에 등록됨
+  ✅ 활성화됨
 
-### Hook Summary
+### 훅 요약
   ID: fmt-rust-01
-  Triggers: Write tool on .rs files
-  Action: rustfmt $FILE
-  Status: Active
+  트리거: .rs 파일에서 Write 도구
+  동작: rustfmt $FILE
+  상태: 활성
 
-### Test the hook:
+### 훅 테스트:
   gido hooks run fmt-rust-01
 
-### List all hooks:
+### 모든 훅 목록:
   gido hooks list
 ```
 
-### Interactive Registration
+### 대화형 등록
 
 ```bash
-gido hooks register --id "validate-spec" --name "Spec Validation" --event PreToolUse
+gido hooks register --id "validate-spec" --name "스펙 검증" --event PreToolUse
 ```
 
-**Output:**
+**출력:**
 ```markdown
-✅ Interactive hook registration...
+✅ 대화형 훅 등록...
 
-### Hook Configuration
+### 훅 구성
   ID: validate-spec
-  Name: Spec Validation
-  Event: PreToolUse
+  이름: 스펙 검증
+  이벤트: PreToolUse
 
-### Configure trigger conditions:
-  Tool to trigger on? (Write/Edit/Read/All): Write
-  File extension filter? (.md/.rs/.ts/All): .md
-  Path pattern? (src/tests/All): All
+### 트리거 조건 구성:
+  트리거할 도구? (Write/Edit/Read/All): Write
+  파일 확장자 필터? (.md/.rs/.ts/All): .md
+  경로 패턴? (src/tests/All): All
 
-### Configure action:
-  Action type? (command/script/validate): command
-  Command to run: gido
-  Arguments: spec validate $FILE
+### 동작 구성:
+  동작 타입? (command/script/validate): command
+  실행할 명령어: gido
+  인자: spec validate $FILE
 
-### Summary:
-  Trigger: Write tool on .md files
-  Action: gido spec validate $FILE
+### 요약:
+  트리거: .md 파일에서 Write 도구
+  동작: gido spec validate $FILE
 
-### Register? [Y/n]: Y
+### 등록하시겠습니까? [Y/n]: Y
 
-✅ Hook registered: validate-spec
-  Location: .gido/muse/hooks/validate-spec.json
+✅ 훅 등록됨: validate-spec
+  위치: .gido/muse/hooks/validate-spec.json
 
-### Test with:
+### 테스트 방법:
   gido hooks run validate-spec
 ```
 
-### Register Script Hook
+### 스크립트 훅 등록
 
 ```bash
 gido hooks register \
   --id "session-summary" \
-  --name "Session Summary" \
+  --name "세션 요약" \
   --event Stop \
   --script ./scripts/session-summary.sh
 ```
 
-**Output:**
+**출력:**
 ```markdown
-✅ Registering script hook...
+✅ 스크립트 훅 등록 중...
 
-### Hook Configuration
+### 훅 구성
   ID: session-summary
-  Name: Session Summary
-  Event: Stop
-  Script: ./scripts/session-summary.sh
+  이름: 세션 요약
+  이벤트: Stop
+  스크립트: ./scripts/session-summary.sh
 
-### Validating script
-  ✅ Script exists
-  ✅ Executable: Yes
+### 스크립트 검증
+  ✅ 스크립트 존재
+  ✅ 실행 가능: 예
 
-### Registering hook
-  ✅ Created: .gido/muse/hooks/session-summary.json
-  ✅ Script registered
-  ✅ Enabled
+### 훅 등록
+  ✅ 생성됨: .gido/muse/hooks/session-summary.json
+  ✅ 스크립트 등록됨
+  ✅ 활성화됨
 
-### Hook triggers on: Session end
-### Script will run: ./scripts/session-summary.sh
+### 훅 트리거 시점: 세션 종료
+### 실행할 스크립트: ./scripts/session-summary.sh
 ```
 
-### Register Command Hook
+### 명령어 훅 등록
 
 ```bash
 gido hooks register \
   --id "ts-check" \
-  --name "TypeScript Check" \
+  --name "TypeScript 검사" \
   --event PostToolUse \
   --trigger-tool Edit \
   --trigger-ext .ts \
   --command "tsc --noEmit"
 ```
 
-**Output:**
+**출력:**
 ```markdown
-✅ Registering command hook...
+✅ 명령어 훅 등록 중...
 
-### Hook Configuration
+### 훅 구성
   ID: ts-check
-  Name: TypeScript Check
-  Event: PostToolUse
-  Trigger: Edit tool on .ts files
-  Command: tsc --noEmit
+  이름: TypeScript 검사
+  이벤트: PostToolUse
+  트리거: .ts 파일에서 Edit 도구
+  명령어: tsc --noEmit
 
-### Registering hook
-  ✅ Created: .gido/muse/hooks/ts-check.json
-  ✅ Registered
-  ✅ Enabled
+### 훅 등록
+  ✅ 생성됨: .gido/muse/hooks/ts-check.json
+  ✅ 등록됨
+  ✅ 활성화됨
 
-### Hook will run TypeScript check after editing .ts files
+### .ts 파일 편집 후 TypeScript 검사 실행
 ```
 
-### Register Disabled Hook
+### 비활성화된 훅 등록
 
 ```bash
 gido hooks register \
   --id "future-hook" \
-  --name "Future Feature" \
+  --name "미래 기능" \
   --event PostToolUse \
   --command "echo 'not ready'" \
   --no-enabled
 ```
 
-**Output:**
+**출력:**
 ```markdown
-✅ Registering disabled hook...
+✅ 비활성화된 훅 등록 중...
 
-### Hook Configuration
+### 훅 구성
   ID: future-hook
-  Name: Future Feature
-  Status: Disabled (registered but inactive)
+  이름: 미래 기능
+  상태: 비활성화 (등록됐지만 비활성)
 
-### Registering hook
-  ✅ Created: .gido/muse/hooks/future-hook.json
-  ⚠️  Status: Disabled
+### 훅 등록
+  ✅ 생성됨: .gido/muse/hooks/future-hook.json
+  ⚠️  상태: 비활성화
 
-### Enable with:
+### 활성화 방법:
   gido hooks enable future-hook
 ```
 
-## Hook Configuration Format
+## 훅 구성 형식
 
-### Complete Hook JSON
+### 완전한 훅 JSON
 
 ```json
 {
   "id": "hook-id",
-  "name": "Hook Name",
-  "description": "What this hook does",
+  "name": "훅 이름",
+  "description": "이 훅이 하는 일",
   "event": "PostToolUse",
   "enabled": true,
   "priority": 10,
@@ -316,18 +316,18 @@ gido hooks register \
 }
 ```
 
-### Trigger Fields
+### 트리거 필드
 
-| Field | Type | Description | Examples |
+| 필드 | 타입 | 설명 | 예시 |
 |-------|------|-------------|----------|
-| tool | string | Tool name | Write, Edit, Read, Bash |
-| extension | string | File extension | .rs, .ts, .md |
-| path_pattern | string | Path regex | src/, tests/, .* |
-| condition | string | Custom condition | file_exists, spec_complete |
+| tool | string | 도구 이름 | Write, Edit, Read, Bash |
+| extension | string | 파일 확장자 | .rs, .ts, .md |
+| path_pattern | string | 경로 정규식 | src/, tests/, .* |
+| condition | string | 커스텀 조건 | file_exists, spec_complete |
 
-### Action Types
+### 동작 타입
 
-#### Command Action
+#### 명령어 동작
 ```json
 {
   "type": "command",
@@ -336,7 +336,7 @@ gido hooks register \
 }
 ```
 
-#### Script Action
+#### 스크립트 동작
 ```json
 {
   "type": "script",
@@ -345,7 +345,7 @@ gido hooks register \
 }
 ```
 
-#### Validate Action
+#### 검증 동작
 ```json
 {
   "type": "validate",
@@ -354,48 +354,48 @@ gido hooks register \
 }
 ```
 
-## Related Commands
+## 관련 명령어
 
-| Command | Purpose |
+| 명령어 | 용도 |
 |---------|---------|
-| `/gido:hooks:list` | List registered hooks |
-| `/gido:hooks:run` | Test hook execution |
-| `/gido:hooks:remove` | Remove hook |
+| `/gido:hooks:list` | 등록된 훅 목록 |
+| `/gido:hooks:run` | 훅 실행 테스트 |
+| `/gido:hooks:remove` | 훅 삭제 |
 
-## Tips
+## 팁
 
-- **Use JSON Files**: For complex hooks, use `--file` for better configuration
-- **Test After Registering**: Always test with `gido hooks run`
-- **Descriptive Names**: Use clear names for easy identification
-- **Specific Triggers**: Narrow triggers for better control
-- **Handle Failures**: Configure `failure` behavior
+- **JSON 파일 사용**: 복잡한 훅의 경우 더 나은 구성을 위해 `--file` 사용
+- **등록 후 테스트**: 항상 `gido hooks run`으로 테스트
+- **설명적인 이름**: 쉬운 식별을 위해 명확한 이름 사용
+- **특정 트리거**: 더 나은 제어를 위해 좁은 트리거
+- **실패 처리**: `failure` 동작 구성
 
-## Troubleshooting
+## 문제 해결
 
-| Issue | Solution |
+| 문제 | 해결책 |
 |-------|----------|
-| "Invalid event" | Use: PreToolUse, PostToolUse, Stop |
-| "Script not found" | Check script path and permissions |
-| "Hook already exists" | Use different ID or remove existing first |
-| "Command not found" | Verify command is in PATH |
+| "잘못된 이벤트" | PreToolUse, PostToolUse, Stop 사용 |
+| "스크립트를 찾을 수 없음" | 스크립트 경로와 권한 확인 |
+| "훅이 이미 존재" | 다른 ID 사용 또는 기존 훅 먼저 삭제 |
+| "명령어를 찾을 수 없음" | PATH에 명령어가 있는지 확인 |
 
-## Exit Codes
+## 종료 코드
 
-| Code | Meaning | Action |
+| 코드 | 의미 | 작업 |
 |------|---------|--------|
-| 0 | Hook registered | Test with `gido hooks run` |
-| 1 | Configuration error | Fix JSON or parameters |
-| 2 | Hook exists | Use different ID |
-| 3 | File not found | Check script path |
-| 4 | Write failed | Check permissions |
+| 0 | 훅 등록됨 | `gido hooks run`으로 테스트 |
+| 1 | 구성 오류 | JSON 또는 매개변수 수정 |
+| 2 | 훅 존재 | 다른 ID 사용 |
+| 3 | 파일을 찾을 수 없음 | 스크립트 경로 확인 |
+| 4 | 쓰기 실패 | 권한 확인 |
 
-## Common Hook Templates
+## 일반적인 훅 템플릿
 
-### Pre-Commit Spec Validation
+### 커밋 전 스펙 검증
 ```json
 {
   "id": "pre-spec-validate",
-  "name": "Pre-commit Spec Validation",
+  "name": "커밋 전 스펙 검증",
   "event": "PreToolUse",
   "trigger": {
     "tool": "Write",
@@ -409,11 +409,11 @@ gido hooks register \
 }
 ```
 
-### Post-Edit Rust Format
+### 편집 후 Rust 포맷팅
 ```json
 {
   "id": "post-rustfmt",
-  "name": "Auto-format Rust",
+  "name": "Rust 자동 포맷",
   "event": "PostToolUse",
   "trigger": {
     "tool": "Write",
@@ -427,11 +427,11 @@ gido hooks register \
 }
 ```
 
-### Session Summary
+### 세션 요약
 ```json
 {
   "id": "session-summary",
-  "name": "Session Summary",
+  "name": "세션 요약",
   "event": "Stop",
   "trigger": {
     "always": true
@@ -444,12 +444,12 @@ gido hooks register \
 }
 ```
 
-## Hook Variables
+## 훅 변수
 
-| Variable | Description | Example |
+| 변수 | 설명 | 예시 |
 |----------|-------------|---------|
-| $FILE | Affected file path | /path/to/file.rs |
-| $TOOL | Tool used | Write, Edit |
-| $EVENT | Event type | PostToolUse |
-| $SESSION | Session ID | abc-123 |
-| $TIMESTAMP | Event timestamp | 2026-02-09T17:00:00Z |
+| $FILE | 영향받은 파일 경로 | /path/to/file.rs |
+| $TOOL | 사용된 도구 | Write, Edit |
+| $EVENT | 이벤트 타입 | PostToolUse |
+| $SESSION | 세션 ID | abc-123 |
+| $TIMESTAMP | 이벤트 타임스탬프 | 2026-02-09T17:00:00Z |

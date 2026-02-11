@@ -1,313 +1,313 @@
 ---
 name: gido:progress
-description: Use when viewing project progress, spec implementation status (기도북)
+description: 프로젝트 진행률, 스펙 구현 상태를 볼 때 사용 (기도북)
 cli_command: gido project status [feature] [options]
 category: project
 arguments:
   - name: feature
-    description: Specific feature for detailed progress
+    description: 상세 진행률을 위한 특정 기능
     required: false
     type: string
   - name: --detailed
-    description: Show detailed progress with task breakdown
+    description: 작업 분해와 함께 상세 진행률 표시
     required: false
     type: boolean
   - name: --format
-    description: Output format (text, json, markdown)
+    description: 출력 형식 (text, json, markdown)
     required: false
     type: string
 examples:
   - command: gido progress
-    description: Show overall project progress
+    description: 전체 프로젝트 진행률 표시
   - command: gido progress media-gallery --detailed
-    description: Show detailed progress for media-gallery
+    description: media-gallery 상세 진행률 표시
   - command: gido progress --format json
-    description: Export progress as JSON
+    description: 진행률을 JSON으로 내보내기
 related:
   - gido:project:status
   - gido:util:list
   - gido:spec
 workflows:
-  - name: "Progress Workflow"
+  - name: "진행률 워크플로우"
     steps:
       - gido:progress
-      - Identify incomplete items
-      - Plan next steps
-      - Continue implementation
+      - 미완료 항목 식별
+      - 다음 단계 계획
+      - 구현 계속
 ---
 
-# /gido:progress - Project Progress (기도북)
+# /gido:progress - 프로젝트 진행률 (기도북)
 
-## Overview
+## 개요
 
-View project and feature progress. Track spec implementation status, task completion, and test coverage.
+프로젝트 및 기능 진행률을 확인합니다. 스펙 구현 상태, 작업 완료도, 테스트 커버리지를 추적합니다.
 
-**Core principle**: Visibility drives progress. See what's done and what's next.
+**핵심 원칙**: 가시성이 진행을 이끕니다. 완료된 것과 다음 것을 확인하세요.
 
-**기도북 (Prayer Book)** = Spec dashboard
+**기도북 (Prayer Book)** = 스펙 대시보드
 
-## When to Use
+## 사용 시기
 
-**Use when:**
-- Checking project status
-- Reviewing feature progress
-- Planning next steps
-- Sprint reviews
-- Status meetings
+**다음 경우에 사용:**
+- 프로젝트 상태 확인
+- 기능 진행률 검토
+- 다음 단계 계획
+- 스프린트 리뷰
+- 상태 미팅
 
-**Don't use when:**
-- Listing all specs (use `gido util list specs` instead)
-- Checking quality (use `gido quality` instead)
+**다음 경우에 사용하지 않음:**
+- 모든 스펙 나열 (대신 `gido util list specs` 사용)
+- 품질 확인 (대신 `gido quality` 사용)
 
-## CLI Command
+## CLI 명령어
 
 ```bash
 gido project status [feature] [options]
 ```
 
-## Arguments
+## 인자
 
-| Argument | Type | Required | Description |
+| 인자 | 타입 | 필수 | 설명 |
 |----------|------|----------|-------------|
-| `feature` | string | No | Specific feature for detailed progress |
+| `feature` | string | 아니오 | 상세 진행률을 위한 특정 기능 |
 
-## Options
+## 옵션
 
-| Option | Type | Description | Default |
+| 옵션 | 타입 | 설명 | 기본값 |
 |--------|------|-------------|---------|
-| `--detailed` | flag | Show detailed task breakdown | false |
-| `--format` | string | Output: text, json, markdown | text |
-| `--tier` | string | Filter by tier (mvp, core, product, rfp) | All |
-| `--sort` | string | Sort by: name, status, progress | status |
+| `--detailed` | flag | 상세 작업 분해 표시 | false |
+| `--format` | string | 출력: text, json, markdown | text |
+| `--tier` | string | 티어로 필터링 (mvp, core, product, rfp) | 전체 |
+| `--sort` | string | 정렬 기준: name, status, progress | status |
 
-## Progress Display
+## 진행률 표시
 
-### Overall Progress
+### 전체 진행률
 
 ```bash
 gido progress
 ```
 
-**Output:**
+**출력:**
 ```markdown
-## GIDO 기도북 (Prayer Book) - Project Progress
+## GIDO 기도북 (Prayer Book) - 프로젝트 진행률
 
-### Feature Overview
+### 기능 개요
 
-| Feature | Tier | Status | Progress | Tasks | Coverage |
+| 기능 | 티어 | 상태 | 진행률 | 작업 | 커버리지 |
 |---------|------|--------|----------|-------|----------|
-| user-auth | MVP | ✅ Complete | 100% | 5/5 | 87% |
-| database | MVP | ✅ Complete | 100% | 3/3 | 92% |
-| api-core | MVP | 🔄 In Progress | 80% | 12/15 | 72% |
-| media-gallery | MVP | 🔄 In Progress | 67% | 4/6 | 65% |
-| payment | Core | 📝 Draft | 0% | 0/8 | - |
-| admin-panel | Core | 📝 Draft | 0% | 0/10 | - |
-| notifications | Product | ⏳ Planned | 0% | 0/6 | - |
-| analytics | Product | ⏳ Planned | 0% | 0/4 | - |
+| user-auth | MVP | ✅ 완료 | 100% | 5/5 | 87% |
+| database | MVP | ✅ 완료 | 100% | 3/3 | 92% |
+| api-core | MVP | 🔄 진행 중 | 80% | 12/15 | 72% |
+| media-gallery | MVP | 🔄 진행 중 | 67% | 4/6 | 65% |
+| payment | Core | 📝 초안 | 0% | 0/8 | - |
+| admin-panel | Core | 📝 초안 | 0% | 0/10 | - |
+| notifications | Product | ⏳ 계획됨 | 0% | 0/6 | - |
+| analytics | Product | ⏳ 계획됨 | 0% | 0/4 | - |
 
-### Summary
-- **Total Features**: 8
-- **Complete**: 2 (25%)
-- **In Progress**: 2 (25%)
-- **Pending**: 4 (50%)
-- **Overall Progress**: 43%
+### 요약
+- **전체 기능**: 8
+- **완료**: 2 (25%)
+- **진행 중**: 2 (25%)
+- **대기 중**: 4 (50%)
+- **전체 진행률**: 43%
 
-### Tier Progress
-| Tier | Features | Complete | In Progress | Pending |
+### 티어별 진행률
+| 티어 | 기능 | 완료 | 진행 중 | 대기 중 |
 |------|----------|----------|-------------|--------|
 | MVP | 4 | 2 (50%) | 2 (50%) | 0 |
 | Core | 2 | 0 | 0 | 2 (100%) |
 | Product | 2 | 0 | 0 | 2 (100%) |
 
-### Quality Metrics
-- **Average Coverage**: 79%
-- **Spec Compliance**: 100%
-- **Constitution Violations**: 0
-- **TRUST+ 5 Score**: 82/100
+### 품질 지표
+- **평균 커버리지**: 79%
+- **스펙 준수**: 100%
+- **헌법 위반**: 0
+- **TRUST+ 5 점수**: 82/100
 
-### Next Steps
-1. Complete api-core (3 tasks remaining)
-2. Complete media-gallery (2 tasks remaining)
-3. Start payment implementation
+### 다음 단계
+1. api-core 완료 (3개 작업 남음)
+2. media-gallery 완료 (2개 작업 남음)
+3. payment 구현 시작
 ```
 
-### Detailed Feature Progress
+### 상세 기능 진행률
 
 ```bash
 gido progress media-gallery --detailed
 ```
 
-**Output:**
+**출력:**
 ```markdown
-## media-gallery - Detailed Progress
+## media-gallery - 상세 진행률
 
-### Status: 🔄 In Progress (67%)
+### 상태: 🔄 진행 중 (67%)
 
-### Requirements Status
-| ID | Tier | Requirement | Status | Implementation |
+### 요구사항 상태
+| ID | 티어 | 요구사항 | 상태 | 구현 |
 |----|------|-------------|--------|----------------|
-| G-SFR-MEDIA-001 | MVP | Image upload | ✅ | src/upload.rs:42 |
-| G-SFR-MEDIA-002 | MVP | Image resize | ✅ | src/resize.rs:15 |
-| G-SFR-MEDIA-003 | MVP | Metadata extraction | 🔄 | src/metadata.rs:8 |
-| G-SFR-MEDIA-004 | MVP | Thumbnail generation | ⏳ | - |
-| G-DAR-MEDIA-001 | MVP | Storage schema | ✅ | migrations/001.sql |
-| G-SER-MEDIA-001 | MVP | File size limits | 🔄 | src/validate.rs:22 |
+| G-SFR-MEDIA-001 | MVP | 이미지 업로드 | ✅ | src/upload.rs:42 |
+| G-SFR-MEDIA-002 | MVP | 이미지 리사이즈 | ✅ | src/resize.rs:15 |
+| G-SFR-MEDIA-003 | MVP | 메타데이터 추출 | 🔄 | src/metadata.rs:8 |
+| G-SFR-MEDIA-004 | MVP | 썸네일 생성 | ⏳ | - |
+| G-DAR-MEDIA-001 | MVP | 저장소 스키마 | ✅ | migrations/001.sql |
+| G-SER-MEDIA-001 | MVP | 파일 크기 제한 | 🔄 | src/validate.rs:22 |
 
-### Task Breakdown
-| Task | Status | RED | GREEN | REFACTOR | Coverage |
+### 작업 분해
+| 작업 | 상태 | RED | GREEN | REFACTOR | 커버리지 |
 |------|--------|-----|-------|----------|----------|
-| 1. Upload endpoint | ✅ | ✅ | ✅ | ✅ | 85% |
-| 2. Resize service | ✅ | ✅ | ✅ | ✅ | 92% |
-| 3. Metadata parser | 🔄 | ✅ | 🔄 | - | 45% |
-| 4. Thumbnail generator | ⏳ | ❌ | - | - | 0% |
-| 5. Storage backend | ✅ | ✅ | ✅ | ✅ | 88% |
-| 6. Validation middleware | 🔄 | ✅ | ✅ | - | 72% |
+| 1. 업로드 엔드포인트 | ✅ | ✅ | ✅ | ✅ | 85% |
+| 2. 리사이즈 서비스 | ✅ | ✅ | ✅ | ✅ | 92% |
+| 3. 메타데이터 파서 | 🔄 | ✅ | 🔄 | - | 45% |
+| 4. 썸네일 생성기 | ⏳ | ❌ | - | - | 0% |
+| 5. 저장소 백엔드 | ✅ | ✅ | ✅ | ✅ | 88% |
+| 6. 검증 미들웨어 | 🔄 | ✅ | ✅ | - | 72% |
 
-### TDD Progress
-- **RED**: 6/6 tests written ✅
-- **GREEN**: 4/6 tests passing (67%)
-- **REFACTOR**: 3/6 refactored (50%)
+### TDD 진행률
+- **RED**: 6/6 테스트 작성됨 ✅
+- **GREEN**: 4/6 테스트 통과 (67%)
+- **REFACTOR**: 3/6 리팩토링됨 (50%)
 
-### Blockers
-- ⚠️ Task 3: Waiting for image format specification
-- ⚠️ Task 4: Blocked by Task 3
+### 차단 요소
+- ⚠️ 작업 3: 이미지 형식 명세 대기 중
+- ⚠️ 작업 4: 작업 3에 의해 차단됨
 
-### Estimated Completion
-- **Tasks Remaining**: 2
-- **Estimated Effort**: 4 hours
-- **Target Date**: 2026-02-11
+### 예상 완료
+- **남은 작업**: 2
+- **예상 노력**: 4시간
+- **목표 날짜**: 2026-02-11
 ```
 
-## Status Indicators
+## 상태 표시기
 
-| Status | Icon | Description |
+| 상태 | 아이콘 | 설명 |
 |--------|------|-------------|
-| Complete | ✅ | All requirements implemented |
-| In Progress | 🔄 | Implementation in progress |
-| Draft | 📝 | Spec written, not started |
-| Planned | ⏳ | Scheduled, not started |
-| Blocked | 🚫 | Blocked by dependencies |
+| 완료 | ✅ | 모든 요구사항 구현됨 |
+| 진행 중 | 🔄 | 구현 진행 중 |
+| 초안 | 📝 | 스펙 작성됨, 시작되지 않음 |
+| 계획됨 | ⏳ | 예약됨, 시작되지 않음 |
+| 차단됨 | 🚫 | 의존성으로 차단됨 |
 
-## Progress Calculation
+## 진행률 계산
 
 ```
-Feature Progress = (Implemented Requirements / Total Requirements) × 100
-Task Progress = (Completed Tasks / Total Tasks) × 100
-Overall Progress = (Sum of Feature Progress / Total Features)
+기능 진행률 = (구현된 요구사항 / 전체 요구사항) × 100
+작업 진행률 = (완료된 작업 / 전체 작업) × 100
+전체 진행률 = (기능 진행률 합계 / 전체 기능)
 ```
 
-## Usage Examples
+## 사용 예시
 
-### Quick Overview
+### 빠른 개요
 
 ```bash
 gido progress
 ```
 
-Shows all features at a glance.
+모든 기능을 한눈에 표시합니다.
 
-### MVP Progress Only
+### MVP 진행률만
 
 ```bash
 gido progress --tier mvp
 ```
 
-Shows MVP tier progress.
+MVP 티어 진행률을 표시합니다.
 
-### Sorted by Status
+### 상태별 정렬
 
 ```bash
 gido progress --sort progress
 ```
 
-Shows features in completion order.
+완료 순서대로 기능을 표시합니다.
 
-### Export Progress
+### 진행률 내보내기
 
 ```bash
 gido progress --format json --output progress.json
 ```
 
-Exports for reporting dashboards.
+보고 대시보드용으로 내보냅니다.
 
-### Markdown Report
+### 마크다운 보고서
 
 ```bash
 gido progress --format markdown --output PROGRESS.md
 ```
 
-Generates documentation.
+문서를 생성합니다.
 
-## Related Commands
+## 관련 명령어
 
-| Command | Purpose |
+| 명령어 | 목적 |
 |---------|---------|
-| `/gido:project:status` | Project status summary |
-| `/gido:util:list` | List specs and resources |
-| `/gido:spec` | View/edit spec |
+| `/gido:project:status` | 프로젝트 상태 요약 |
+| `/gido:util:list` | 스펙 및 리소스 나열 |
+| `/gido:spec` | 스펙 보기/편집 |
 
-## Tips
+## 팁
 
-- **Review Regularly**: Check progress weekly or bi-weekly
-- **Use Detailed Mode**: Get full task breakdown for features
-- **Track Blockers**: Identify and resolve dependencies
-- **Export Reports**: Use `--format json` for dashboards
-- **Sort by Progress**: See what's closest to completion
+- **정기적으로 검토**: 매주 또는 격주로 진행률 확인
+- **상세 모드 사용**: 기능의 전체 작업 분해 확인
+- **차단 요소 추적**: 의존성 식별 및 해결
+- **보고서 내보내기**: 대시보드용 `--format json` 사용
+- **진행률별 정렬**: 완료가 가까운 것 확인
 
-## Troubleshooting
+## 문제 해결
 
-| Issue | Solution |
+| 문제 | 해결책 |
 |-------|----------|
-| "No progress data" | Run `gido project init` first |
-| "Tasks not showing" | Check tasks.md in spec directory |
-| "Coverage not found" | Run tests first |
-| "Outdated progress" | Run `gido analyze sync` to update |
+| "진행률 데이터 없음" | 먼저 `gido project init` 실행 |
+| "작업 표시 안됨" | 스펙 디렉토리의 tasks.md 확인 |
+| "커버리지를 찾을 수 없음" | 먼저 테스트 실행 |
+| "진행률 오래됨" | 업데이트를 위해 `gido analyze sync` 실행 |
 
-## Exit Codes
+## 종료 코드
 
-| Code | Meaning | Action |
+| 코드 | 의미 | 동작 |
 |------|---------|--------|
-| 0 | Progress displayed | Review output |
-| 1 | Feature not found | Check feature name |
-| 2 | No progress data | Initialize project first |
+| 0 | 진행률 표시됨 | 출력 검토 |
+| 1 | 기능을 찾을 수 없음 | 기능 이름 확인 |
+| 2 | 진행률 데이터 없음 | 먼저 프로젝트 초기화 |
 
-## Progress Tracking
+## 진행률 추적
 
-### Automatic Updates
+### 자동 업데이트
 
-Progress updates automatically when:
-- Tests pass (GREEN status)
-- Requirements implemented
-- Specs validated
+진행률은 다음 때 자동 업데이트:
+- 테스트 통과 (GREEN 상태)
+- 요구사항 구현됨
+- 스펙 검증됨
 
-### Manual Updates
+### 수동 업데이트
 
-Update task status in `tasks.md`:
+`tasks.md`에서 작업 상태 업데이트:
 ```markdown
-## Tasks
-- [x] Task 1 - Complete
-- [ ] Task 2 - In progress
-- [ ] Task 3 - Pending
+## 작업
+- [x] 작업 1 - 완료
+- [ ] 작업 2 - 진행 중
+- [ ] 작업 3 - 대기 중
 ```
 
-### Progress Sources
+### 진행률 데이터 소스
 
-Progress data comes from:
-1. **Spec files** - Requirements and status
-2. **tasks.md** - Task completion
-3. **Test results** - Coverage data
-4. **Mapping data** - Implementation status
+진행률 데이터는 다음에서 가져옵니다:
+1. **스펙 파일** - 요구사항 및 상태
+2. **tasks.md** - 작업 완료
+3. **테스트 결과** - 커버리지 데이터
+4. **매핑 데이터** - 구현 상태
 
-## Dashboard Integration
+## 대시보드 통합
 
-Web dashboard shows real-time progress:
+웹 대시보드에서 실시간 진행률 표시:
 ```bash
 gido web start
-# Visit http://localhost:5555
+# http://localhost:5555 방문
 ```
 
-Dashboard includes:
-- Progress charts
-- Burndown graphs
-- Trend analysis
-- Blocker alerts
+대시보드 포함:
+- 진행률 차트
+- 번다운 그래프
+- 트렌드 분석
+- 차단 요소 알림

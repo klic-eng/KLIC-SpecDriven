@@ -92,3 +92,17 @@ backup-*.md
 
 # Git worktrees (isolated development environments)
 .gido/worktree/
+
+# GIDO runtime data (keep muse/, specs/ for development)
+.gido/web.pid
+.gido/web.log
+.gido/api.pid
+.gido/data/
+.gido/hooks/
+
+# MUSE runtime state (ephemeral)
+.gido/muse/runtime/
+
+# Development test data
+gido-test/
+muse-backup/

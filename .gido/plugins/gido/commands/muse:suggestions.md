@@ -1,147 +1,147 @@
 ---
 name: gido:muse:suggestions
-description: Use when listing pending MUSE suggestions (SKILL.md, rules, hooks)
+description: 보류 중인 MUSE 제안 나열 시 사용 (SKILL.md, rules, hooks)
 cli_command: gido muse suggestions [options]
 category: muse
 arguments: []
 options:
   - name: --type
-    description: Filter by type (skill, rule, hook, all)
+    description: 유형별 필터링 (skill, rule, hook, all)
     required: false
     type: string
   - name: --pending
-    description: Show only pending (not applied) suggestions
+    description: 보류 중인 (적용되지 않은) 제안만 표시
     required: false
     type: boolean
   - name: --format
-    description: Output format (text, json, markdown)
+    description: 출력 형식 (text, json, markdown)
     required: false
     type: string
 examples:
   - command: gido muse suggestions
-    description: List all pending suggestions
+    description: 모든 보류 중인 제안 나열
   - command: gido muse suggestions --type skill
-    description: List only skill suggestions
+    description: 스킬 제안만 나열
 related:
   - gido:muse:suggest
   - gido:muse:analyze
   - gido:muse:evolve
 workflows:
-  - name: "MUSE Review Workflow"
+  - name: "MUSE 검토 워크플로우"
     steps:
       - gido:muse:suggest
       - gido:muse:suggestions
-      - Review and select
-      - Apply or dismiss
+      - 검토 및 선택
+      - 적용 또는 기각
 ---
 
-# /gido:muse:suggestions - List Suggestions
+# /gido:muse:suggestions - 제안 나열
 
-## Overview
+## 개요
 
-List pending MUSE suggestions. Shows generated SKILL.md files, rules, and hooks awaiting review.
+보류 중인 MUSE 제안을 나열합니다. 검토 대기 중인 생성된 SKILL.md 파일, 규칙, 훅을 표시합니다.
 
-**Core principle**: Visibility into pending improvements. Review suggestions before applying.
+**핵심 원칙**: 보류 중인 개선 사항에 대한 가시성. 적용 전에 제안을 검토하세요.
 
-## When to Use
+## 사용 시기
 
-**Use when:**
-- Reviewing generated suggestions
-- Checking pending items
-- Filtering suggestions by type
-- Preparing to apply suggestions
+**다음 경우에 사용:**
+- 생성된 제안 검토 시
+- 보류 중인 항목 확인 시
+- 유형별 제안 필터링 시
+- 제안 적용 준비 시
 
-**Don't use when:**
-- Generating suggestions (use `/gido:muse:suggest` instead)
-- Applying suggestions (use `gido muse suggest --apply` instead)
-- Analyzing patterns (use `/gido:muse:analyze` instead)
+**다음 경우에 사용하지 마세요:**
+- 제안 생성 시 (`/gido:muse:suggest` 사용)
+- 제안 적용 시 (`gido muse suggest --apply` 사용)
+- 패턴 분석 시 (`/gido:muse:analyze` 사용)
 
-## CLI Command
+## CLI 명령어
 
 ```bash
 gido muse suggestions [options]
 ```
 
-## Options
+## 옵션
 
-| Option | Type | Description | Default |
-|--------|------|-------------|---------|
-| `--type` | string | Filter: skill, rule, hook, all | all |
-| `--pending` | flag | Show only pending (not applied) | true |
-| `--format` | string | Output: text, json, markdown | text |
-| `--details` | flag | Show suggestion details | false |
+| 옵션 | 타입 | 설명 | 기본값 |
+|------|------|-------------|---------|
+| `--type` | string | 필터: skill, rule, hook, all | all |
+| `--pending` | flag | 보류 중인 (적용되지 않은)만 표시 | true |
+| `--format` | string | 출력: text, json, markdown | text |
+| `--details` | flag | 제안 세부 정보 표시 | false |
 
-## Usage Examples
+## 사용 예시
 
-### List All Suggestions
+### 모든 제안 나열
 
 ```bash
 gido muse suggestions
 ```
 
-**Output:**
+**출력:**
 ```markdown
-## Pending MUSE Suggestions
+## 보류 중인 MUSE 제안
 
-### Summary
-  Total: 8 suggestions
-  Skills: 5
-  Rules: 2
-  Hooks: 1
+### 요약
+  전체: 8개 제안
+  스킬: 5개
+  규칙: 2개
+  훅: 1개
 
-### SKILL Suggestions (5)
+### SKILL 제안 (5개)
 
-| ID | Name | Confidence | Patterns | Domain | Age |
+| ID | 이름 | 신뢰도 | 패턴 | 도메인 | 경과 시간 |
 |----|------|------------|----------|--------|-----|
-| S001 | error-handling | 95% | 10 | rust | 2h |
-| S002 | authentication | 92% | 12 | auth | 2h |
-| S003 | database | 88% | 18 | db | 2h |
-| S004 | testing | 85% | 8 | test | 2h |
-| S005 | api-endpoint | 83% | 15 | api | 2h |
+| S001 | error-handling | 95% | 10 | rust | 2시간 |
+| S002 | authentication | 92% | 12 | auth | 2시간 |
+| S003 | database | 88% | 18 | db | 2시간 |
+| S004 | testing | 85% | 8 | test | 2시간 |
+| S005 | api-endpoint | 83% | 15 | api | 2시간 |
 
-### Rule Suggestions (2)
+### 규칙 제안 (2개)
 
-| ID | Name | Confidence | Occurrences | Severity |
+| ID | 이름 | 신뢰도 | 발생 | 심각도 |
 |----|------|------------|-------------|----------|
 | R001 | K-ERROR-001 | 95% | 67 | high |
 | R002 | K-AUTH-001 | 88% | 42 | high |
 
-### Hook Suggestions (1)
+### 훅 제안 (1개)
 
-| ID | Event | Confidence | Action |
+| ID | 이벤트 | 신뢰도 | 작업 |
 |----|-------|------------|--------|
 | H001 | PostToolUse | 82% | format-code |
 
-### Actions:
-  View details: gido muse suggestions --details
-  Apply all: gido muse suggest --apply
-  Apply by ID: gido muse apply <id>
-  Dismiss: gido muse dismiss <id>
+### 작업:
+  세부 정보 보기: gido muse suggestions --details
+  모두 적용: gido muse suggest --apply
+  ID로 적용: gido muse apply <id>
+  기각: gido muse dismiss <id>
 ```
 
-### Filter by Type
+### 유형별 필터
 
 ```bash
 gido muse suggestions --type skill
 ```
 
-**Output:**
+**출력:**
 ```markdown
-## Skill Suggestions (5)
+## 스킬 제안 (5개)
 
 ### S001: error-handling
-**Confidence**: 95%
-**Patterns**: 10
-**Occurrences**: 67
-**Domain**: rust
-**Age**: 2 hours
+**신뢰도**: 95%
+**패턴**: 10개
+**발생**: 67회
+**도메인**: rust
+**경과 시간**: 2시간
 
-**Patterns included:**
-- Result propagation with `?` operator (95%, 67 occurrences)
-- Error mapping at boundaries (88%, 23 occurrences)
-- Custom error types (82%, 15 occurrences)
+**포함된 패턴:**
+- `?` 연산자로 Result 전파 (95%, 67회 발생)
+- 경계에서 오류 매핑 (88%, 23회 발생)
+- 사용자 정의 오류 타입 (82%, 15회 발생)
 
-**Preview:**
+**미리보기:**
 ```rust
 fn authenticate(id: Uuid) -> Result<Token, Error> {
     let user = get_user(id)?;
@@ -150,108 +150,108 @@ fn authenticate(id: Uuid) -> Result<Token, Error> {
 ```
 
 ### S002: authentication
-**Confidence**: 92%
-**Patterns**: 12
-**Domain**: auth
+**신뢰도**: 92%
+**패턴**: 12개
+**도메인**: auth
 
-**Patterns included:**
-- JWT token creation (95%, 42 occurrences)
-- Password hashing (88%, 15 occurrences)
-- Token validation (82%, 28 occurrences)
+**포함된 패턴:**
+- JWT 토큰 생성 (95%, 42회 발생)
+- 비밀번호 해싱 (88%, 15회 발생)
+- 토큰 검증 (82%, 28회 발생)
 
 ### S003: database
-**Confidence**: 88%
-**Patterns**: 18
-**Domain**: db
+**신뢰도**: 88%
+**패턴**: 18개
+**도메인**: db
 
-**Patterns included:**
-- Diesel ORM patterns (91%, 38 occurrences)
-- Transaction blocks (85%, 23 occurrences)
-- Connection pooling (78%, 12 occurrences)
+**포함된 패턴:**
+- Diesel ORM 패턴 (91%, 38회 발생)
+- 트랜잭션 블록 (85%, 23회 발생)
+- 연결 풀링 (78%, 12회 발생)
 
 ### S004: testing
-**Confidence**: 85%
-**Patterns**: 8
-**Domain**: test
+**신뢰도**: 85%
+**패턴**: 8개
+**도메인**: test
 
 ### S005: api-endpoint
-**Confidence**: 83%
-**Patterns**: 15
-**Domain**: api
+**신뢰도**: 83%
+**패턴**: 15개
+**도메인**: api
 ```
 
-### Show Details
+### 세부 정보 표시
 
 ```bash
 gido muse suggestions --details
 ```
 
-**Output:**
+**출력:**
 ```markdown
 ## S001: error-handling (SKILL)
 
-### Metadata
+### 메타데이터
 - **ID**: S001
-- **Type**: SKILL
-- **Confidence**: 95%
-- **Patterns**: 10
-- **Occurrences**: 67
-- **Domain**: rust
-- **Created**: 2026-02-09 15:30
-- **Source**: Code analysis
+- **유형**: SKILL
+- **신뢰도**: 95%
+- **패턴**: 10개
+- **발생**: 67회
+- **도메인**: rust
+- **생성일**: 2026-02-09 15:30
+- **출처**: 코드 분석
 
-### Patterns
+### 패턴
 
-1. **Result Propagation** (95%, 67 occurrences)
+1. **Result 전파** (95%, 67회 발생)
    ```rust
    let result = operation()?;
    ```
-   Use `?` operator for Result type error propagation
+   Result 타입 오류 전파에 `?` 연산자 사용
 
-2. **Error Mapping** (88%, 23 occurrences)
+2. **오류 매핑** (88%, 23회 발생)
    ```rust
    .map_err(|e| Error::Authentication(e.to_string()))?
    ```
-   Convert errors at module boundaries
+   모듈 경계에서 오류 변환
 
-3. **Custom Error Types** (82%, 15 occurrences)
+3. **사용자 정의 오류 타입** (82%, 15회 발생)
    ```rust
    #[derive(Debug, thiserror::Error)]
    enum Error { ... }
    ```
-   Define domain-specific error types
+   도메인 특정 오류 타입 정의
 
-### Recommended SKILL.md
+### 권장 SKILL.md
 
 ```markdown
-# Rust Error Handling
+# Rust 오류 처리
 
-## Pattern: Result Propagation
+## 패턴: Result 전파
 
-Use `?` operator for error propagation.
+오류 전파에 `?` 연산자를 사용하세요.
 
-## Pattern: Error Mapping
+## 패턴: 오류 매핑
 
-Convert errors at boundaries with `.map_err()`.
+`.map_err()`로 경계에서 오류를 변환하세요.
 
-## Pattern: Custom Errors
+## 패턴: 사용자 정의 오류
 
-Define domain errors with `thiserror`.
+`thiserror`로 도메인 오류를 정의하세요.
 ```
 
-### Apply or Dismiss
-  Apply: gido muse apply S001
-  Dismiss: gido muse dismiss S001
-  View raw: gido muse suggestions S001 --raw
+### 적용 또는 기각
+  적용: gido muse apply S001
+  기각: gido muse dismiss S001
+  원본 보기: gido muse suggestions S001 --raw
 ```
 
-### JSON Format
+### JSON 형식
 
 ```bash
 gido muse suggestions --format json
 ```
 
-**Output:**
+**출력:**
 ```json
 {
   "total": 8,
@@ -294,108 +294,108 @@ gido muse suggestions --format json
 }
 ```
 
-### Show Applied Too
+### 적용된 항목도 표시
 
 ```bash
 gido muse suggestions --no-pending
 ```
 
-**Output:**
+**출력:**
 ```markdown
-## All Suggestions (Including Applied)
+## 모든 제안 (적용된 항목 포함)
 
-### Pending (8)
-  [Same as above]
+### 보류 중 (8개)
+  [위와 동일]
 
-### Applied (3)
+### 적용됨 (3개)
 
-| ID | Name | Type | Applied At |
+| ID | 이름 | 유형 | 적용일 |
 |----|------|------|------------|
 | S010 | logging | SKILL | 2026-02-08 10:00 |
 | R010 | K-LOG-001 | Rule | 2026-02-08 10:05 |
 | H010 | pre-commit:check | Hook | 2026-02-08 10:10 |
 
-### Dismissed (2)
+### 기각됨 (2개)
 
-| ID | Name | Type | Dismissed At |
+| ID | 이름 | 유형 | 기각일 |
 |----|------|------|-------------|
 | S009 | unused-pattern | SKILL | 2026-02-08 09:00 |
 | R009 | K-OLD-001 | Rule | 2026-02-08 09:05 |
 ```
 
-## Suggestion Status
+## 제안 상태
 
-| Status | Description | Action |
+| 상태 | 설명 | 작업 |
 |--------|-------------|--------|
-| pending | Awaiting review | Apply or dismiss |
-| applied | Created and active | View or remove |
-| dismissed | Rejected | Can restore |
+| pending | 검토 대기 중 | 적용 또는 기각 |
+| applied | 생성되고 활성화됨 | 보기 또는 제거 |
+| dismissed | 거부됨 | 복원 가능 |
 
-## Related Commands
+## 관련 명령어
 
-| Command | Purpose |
+| 명령어 | 목적 |
 |---------|---------|
-| `/gido:muse:suggest` | Generate suggestions |
-| `/gido:muse:analyze` | Analyze patterns |
-| `/gido:muse:evolve` | Evolve to commands/agents |
+| `/gido:muse:suggest` | 제안 생성 |
+| `/gido:muse:analyze` | 패턴 분석 |
+| `/gido:muse:evolve` | 명령어/에이전트로 진화 |
 
-## Tips
+## 팁
 
-- **Review Details**: Use `--details` to see full suggestion content
-- **Filter by Type**: Use `--type` to focus on specific areas
-- **JSON Output**: Use `--format json` for programmatic access
-- **Age Matters**: Older suggestions may be stale
+- **세부 정보 검토**: 전체 제안 내용 보기에 `--details` 사용
+- **유형별 필터**: 특정 영역 집중에 `--type` 사용
+- **JSON 출력**: 프로그래밍 방식 액세스에 `--format json` 사용
+- **경과 시간**: 오래된 제안은 부실할 수 있음
 
-## Troubleshooting
+## 문제 해결
 
-| Issue | Solution |
+| 문제 | 해결책 |
 |-------|----------|
-| "No suggestions" | Run `gido muse suggest` first |
-| "Empty list" | No pending suggestions, check with `--no-pending` |
-| "Invalid format" | Use valid format: text, json, markdown |
+| "제안 없음" | 먼저 `gido muse suggest` 실행 |
+| "빈 목록" | 보류 중인 제안 없음, `--no-pending`로 확인 |
+| "유효하지 않은 형식" | 유효한 형식 사용: text, json, markdown |
 
-## Exit Codes
+## 종료 코드
 
-| Code | Meaning | Action |
+| 코드 | 의미 | 작업 |
 |------|---------|--------|
-| 0 | Suggestions listed | Review output |
-| 1 | No suggestions found | Run `gido muse suggest` |
-| 2 | Invalid type filter | Use valid type name |
+| 0 | 제안 나열됨 | 출력 검토 |
+| 1 | 제안을 찾을 수 없음 | `gido muse suggest` 실행 |
+| 2 | 유효하지 않은 유형 필터 | 유효한 유형 이름 사용 |
 
-## Suggestion Lifecycle
+## 제안 수명주기
 
 ```
-Pattern Analysis
+패턴 분석
     ↓
-Generate (gido muse suggest)
+생성 (gido muse suggest)
     ↓
-Pending (gido muse suggestions)
+보류 중 (gido muse suggestions)
     ↓
-    ├─→ Apply (gido muse apply) → Active
-    ├─→ Dismiss (gido muse dismiss) → Dismissed
-    └─→ Ignore → Stale
+    ├─→ 적용 (gido muse apply) → 활성
+    ├─→ 기각 (gido muse dismiss) → 기각됨
+    └─→ 무시 → 부실
 ```
 
-## Bulk Operations
+## 대량 작업
 
 ```bash
-# Apply all high-confidence skills
+# 높은 신뢰도 스킬 모두 적용
 gido muse suggestions --type skill --format json | \
   jq '.skills[] | select(.confidence >= 0.90)' | \
   xargs -I {} gido muse apply {}
 
-# Dismiss all low-confidence
+# 낮은 신뢰도 모두 기각
 gido muse suggestions --format json | \
   jq '.[] | select(.confidence < 0.70)' | \
   xargs -I {} gido muse dismiss {}
 ```
 
-## Integration with Claude Code
+## Claude Code와의 통합
 
 ```bash
-# Export suggestions for Claude Code review
+# Claude Code 검토를 위해 제안 내보내기
 gido muse suggestions --format json > suggestions.json
 
-# In Claude Code:
-# "Review the suggestions in suggestions.json and recommend which to apply"
+# Claude Code에서:
+# "suggestions.json의 제안을 검토하고 어떤 것을 적용할지 추천하세요"
 ```

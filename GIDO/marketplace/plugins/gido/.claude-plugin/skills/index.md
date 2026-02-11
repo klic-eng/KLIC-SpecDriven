@@ -1,0 +1,1 @@
+/mnt/d/DEV/KLIC-SpecDriven/.gido/plugins/gido/skills/index.md

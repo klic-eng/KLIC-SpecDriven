@@ -1,110 +1,110 @@
 ---
-name: gido:util:search
-description: Use when searching specs, requirements, or code by keyword, ID, or tag
+name: 기도:유틸:검색
+description: 키워드, ID 또는 태그로 스펙, 요구사항 또는 코드를 검색할 때 사용
 cli_command: gido util search <query> [options]
 category: util
 arguments:
   - name: query
-    description: Search query (keyword, requirement ID, or tag)
+    description: 검색 쿼리 (키워드, 요구사항 ID 또는 태그)
     required: true
     type: string
   - name: --in
-    description: Search target (spec, code, all)
+    description: 검색 대상 (spec, code, all)
     required: false
     type: string
   - name: --type
-    description: Search type (keyword, id, tag, regex)
+    description: 검색 유형 (keyword, id, tag, regex)
     required: false
     type: string
   - name: --tier
-    description: Filter by tier (mvp, core, product, rfp)
+    description: 티어로 필터링 (mvp, core, product, rfp)
     required: false
     type: string
   - name: --category
-    description: Filter by requirement category (SFR, DAR, SER, PER, TER)
+    description: 요구사항 카테고리로 필터링 (SFR, DAR, SER, PER, TER)
     required: false
     type: string
   - name: --format
-    description: Output format (text, json, markdown)
+    description: 출력 형식 (text, json, markdown)
     required: false
     type: string
 examples:
   - command: gido util search "authentication" --in spec
-    description: Search specs for authentication keyword
+    description: 인증 키워드로 스펙 검색
   - command: gido util search "G-SFR-AUTH-001" --type id
-    description: Find specific requirement by ID
+    description: ID로 특정 요구사항 찾기
   - command: gido util search "security" --type tag --tier mvp
-    description: Search MVP security requirements
+    description: MVP 보안 요구사항 검색
 related:
   - gido:util:list
   - gido:spec
   - gido:analyze:mapping
 workflows:
-  - name: "Search Workflow"
+  - name: "검색 워크플로우"
     steps:
       - gido:util:search
-      - Review results
-      - Navigate to spec or code
-      - Edit or implement
+      - 결과 검토
+      - 스펙 또는 코드로 이동
+      - 편집 또는 구현
 ---
 
-# /gido:util:search - Spec and Code Search
+# /gido:util:search - 스펙 및 코드 검색
 
-## Overview
+## 개요
 
-Search across specs, requirements, and code by keyword, requirement ID, or tag. Quickly find where features are specified or implemented.
+키워드, 요구사항 ID 또는 태그로 스펙, 요구사항 및 코드를 검색합니다. 기능이 명시되거나 구현된 위치를 빠르게 찾습니다.
 
-**Core principle**: Find anything, instantly. Search is the primary navigation method.
+**핵심 원칙**: 무엇이든 즉시 찾습니다. 검색은 기본 탐색 방법입니다.
 
-## When to Use
+## 사용 시점
 
-**Use when:**
-- Finding a specific requirement
-- Locating where a feature is implemented
-- Searching by keyword across all specs
-- Finding requirements by tag or category
-- Cross-referencing spec and code
+**다음 경우에 사용:**
+- 특정 요구사항 찾기 시
+- 기능이 구현된 위치 찾기 시
+- 모든 스펙에서 키워드 검색 시
+- 태그 또는 카테고리로 요구사항 찾기 시
+- 스펙과 코드 교차 참조 시
 
-**Don't use when:**
-- Browsing all specs (use `/gido:util:list specs` instead)
-- Viewing a specific spec (use `/gido:spec` instead)
-- Checking implementation status (use `/gido:analyze:mapping` instead)
+**다음 경우에는 사용하지 않음:**
+- 모든 스펙 검색 (대신 `/gido:util:list specs` 사용)
+- 특정 스펙 보기 (대신 `/gido:spec` 사용)
+- 구현 상태 확인 (대신 `/gido:analyze:mapping` 사용)
 
-## CLI Command
+## CLI 명령어
 
 ```bash
 gido util search <query> [options]
 ```
 
-## Arguments
+## 인자
 
-| Argument | Type | Required | Description |
+| 인자 | 타입 | 필수 | 설명 |
 |----------|------|----------|-------------|
-| `query` | string | Yes | Search term (keyword, ID, or tag) |
+| `query` | string | 예 | 검색어 (키워드, ID 또는 태그) |
 
-## Options
+## 옵션
 
-| Option | Type | Description | Default |
+| 옵션 | 타입 | 설명 | 기본값 |
 |--------|------|-------------|---------|
-| `--in` | string | Search target: spec, code, all | all |
-| `--type` | string | Search type: keyword, id, tag, regex | keyword |
-| `--tier` | string | Filter by tier: mvp, core, product, rfp | All tiers |
-| `--category` | string | Filter by category: SFR, DAR, SER, PER, TER | All categories |
-| `--format` | string | Output: text, json, markdown | text |
-| `--case-sensitive` | flag | Case-sensitive search | false |
-| `--exact` | flag | Exact match only | false |
+| `--in` | string | 검색 대상: spec, code, all | all |
+| `--type` | string | 검색 유형: keyword, id, tag, regex | keyword |
+| `--tier` | string | 티어로 필터: mvp, core, product, rfp | 모든 티어 |
+| `--category` | string | 카테고리로 필터: SFR, DAR, SER, PER, TER | 모든 카테고리 |
+| `--format` | string | 출력: text, json, markdown | text |
+| `--case-sensitive` | flag | 대소문자 구분 검색 | false |
+| `--exact` | flag | 정확히 일치만 | false |
 
-## Search Types
+## 검색 유형
 
-### 1. Keyword Search (default)
+### 1. 키워드 검색 (기본값)
 
-Search for text in requirement descriptions:
+요구사항 설명에서 텍스트 검색:
 
 ```bash
 gido util search "authentication"
 ```
 
-**Output:**
+**출력:**
 ```markdown
 ## Search Results: "authentication"
 
@@ -126,15 +126,15 @@ gido util search "authentication"
 ### Total Results: 13
 ```
 
-### 2. ID Search
+### 2. ID 검색
 
-Find specific requirement by ID:
+ID로 특정 요구사항 찾기:
 
 ```bash
 gido util search "G-SFR-AUTH-001" --type id
 ```
 
-**Output:**
+**출력:**
 ```markdown
 ## Requirement: G-SFR-AUTH-001
 
@@ -159,128 +159,128 @@ THE SYSTEM SHALL authenticate and return JWT token (MUST)
 ✅ Coverage: 100%
 ```
 
-### 3. Tag Search
+### 3. 태그 검색
 
-Search by custom tags:
+사용자 정의 태그로 검색:
 
 ```bash
 gido util search "security" --type tag
 ```
 
-Finds all requirements tagged with `security`.
+`security`로 태그된 모든 요구사항을 찾습니다.
 
-### 4. Regex Search
+### 4. 정규식 검색
 
-Advanced pattern matching:
+고급 패턴 일치:
 
 ```bash
 gido util search "G-(SFR|DAR)-.*" --type regex
 ```
 
-Searches for all functional and data requirements.
+모든 기능 및 데이터 요구사항을 검색합니다.
 
-## Filters
+## 필터
 
-### Tier Filter
+### 티어 필터
 
-Search only specific tier:
+특정 티어만 검색:
 
 ```bash
 gido util search "authentication" --tier mvp
 ```
 
-### Category Filter
+### 카테고리 필터
 
-Search by requirement category:
+요구사항 카테고리로 검색:
 
-| Category | Description |
+| 카테고리 | 설명 |
 |----------|-------------|
-| **G-SFR** | Functional Requirements |
-| **G-DAR** | Data Requirements |
-| **G-SER** | Security Requirements |
-| **G-PER** | Performance Requirements |
-| **G-TER** | Test Requirements |
+| **G-SFR** | 기능 요구사항 |
+| **G-DAR** | 데이터 요구사항 |
+| **G-SER** | 보안 요구사항 |
+| **G-PER** | 성능 요구사항 |
+| **G-TER** | 테스트 요구사항 |
 
 ```bash
 gido util search "api" --category SFR
 ```
 
-## Search Targets
+## 검색 대상
 
-### Spec Search (`--in spec`)
+### 스펙 검색 (`--in spec`)
 
-Searches in:
+다음에서 검색:
 - `.gido/specs/*/requirements.md`
 - `.gido/specs/*/design.md`
 - `.gido/specs/*/acceptance.md`
 
-### Code Search (`--in code`)
+### 코드 검색 (`--in code`)
 
-Searches in:
-- Source files (`.rs`, `.ts`, `.tsx`, `.py`, etc.)
-- Test files
-- Comments with requirement references
+다음에서 검색:
+- 소스 파일 (`.rs`, `.ts`, `.tsx`, `.py` 등)
+- 테스트 파일
+- 요구사항 참조가 있는 주석
 
-### All Search (`--in all`)
+### 전체 검색 (`--in all`)
 
-Searches both spec and code (default).
+스펙과 코드 모두 검색 (기본값).
 
-## Usage Examples
+## 사용 예시
 
-### Quick Feature Lookup
+### 빠른 기능 조회
 
 ```bash
 gido util search "password reset"
 ```
 
-Find where password reset is specified and implemented.
+비밀번호 재설정이 명시되고 구현된 위치 찾기.
 
-### Find All MVP Requirements
+### 모든 MVP 요구사항 찾기
 
 ```bash
 gido util search "*" --tier mvp --type id
 ```
 
-Lists all MVP requirement IDs.
+모든 MVP 요구사항 ID 나열.
 
-### Find Unimplemented Requirements
+### 구현되지 않은 요구사항 찾기
 
 ```bash
 gido util search "G-SFR-*" --type regex | grep "Not found"
 ```
 
-### Cross-Reference
+### 교차 참조
 
 ```bash
-# Find requirement
+# 요구사항 찾기
 gido util search "G-SFR-AUTH-001" --type id
 
-# Find implementation
+# 구현 찾기
 gido util search "G-SFR-AUTH-001" --in code
 ```
 
-## Search Syntax
+## 검색 구문
 
-### Wildcards
+### 와일드카드
 
-| Pattern | Matches |
+| 패턴 | 일치 |
 |---------|---------|
-| `*` | Any characters |
-| `?` | Single character |
-| `[abc]` | Any character in set |
-| `[!abc]` | Not in set |
+| `*` | 모든 문자 |
+| `?` | 단일 문자 |
+| `[abc]` | 세트의 모든 문자 |
+| `[!abc]` | 세트에 없는 문자 |
 
 ```bash
 gido util search "G-SFR-AUTH-???" --type id
 ```
 
-### Boolean Operators
+### 부울 연산자
 
-| Operator | Description |
+| 연산자 | 설명 |
 |----------|-------------|
-| `AND` | Both terms |
-| `OR` | Either term |
-| `NOT` | Exclude term |
+| `AND` | 두 용어 모두 |
+| `OR` | 어느 한 용어 |
+| `NOT` | 용어 제외 |
 
 ```bash
 gido util search "authentication AND password"
@@ -288,27 +288,27 @@ gido util search "login OR signup"
 gido util search "api NOT graphql"
 ```
 
-### Phrase Search
+### 구문 검색
 
 ```bash
 gido util search '"user authentication"'
 ```
 
-Exact phrase match.
+정확한 구문 일치.
 
-## Output Formats
+## 출력 형식
 
-### Text Format (default)
+### 텍스트 형식 (기본값)
 
-Human-readable table format.
+사람이 읽기 쉬운 테이블 형식.
 
-### JSON Format
+### JSON 형식
 
 ```bash
 gido util search "auth" --format json
 ```
 
-**Output:**
+**출력:**
 ```json
 {
   "query": "auth",
@@ -328,33 +328,33 @@ gido util search "auth" --format json
 }
 ```
 
-### Markdown Format
+### Markdown 형식
 
 ```bash
 gido util search "auth" --format markdown --output search-results.md
 ```
 
-Generates documentation-ready output.
+문서화 준비된 출력 생성.
 
-## Search Performance
+## 검색 성능
 
-| Scope | Files | Typical Time |
+| 범위 | 파일 | 일반적인 시간 |
 |-------|-------|--------------|
-| Single spec | 1 | < 10ms |
-| All specs | 10-50 | < 100ms |
-| All code | 100-500 | < 500ms |
-| All (spec + code) | 500+ | < 1s |
+| 단일 스펙 | 1 | < 10ms |
+| 모든 스펙 | 10-50 | < 100ms |
+| 모든 코드 | 100-500 | < 500ms |
+| 전체 (스펙 + 코드) | 500+ | < 1s |
 
-## Related Commands
+## 관련 명령어
 
-| Command | Purpose |
+| 명령어 | 목적 |
 |---------|---------|
-| `/gido:util:list` | List all specs, tools, domains |
-| `/gido:spec` | View/edit specific spec |
-| `/gido:analyze:mapping` | View spec-to-code mappings |
-| `/gido:analyze:gap` | Check implementation gaps |
+| `/gido:util:list` | 모든 스펙, 도구, 도메인 목록 |
+| `/gido:spec` | 특정 스펙 보기/편집 |
+| `/gido:analyze:mapping` | 스펙-코드 매핑 보기 |
+| `/gido:analyze:gap` | 구현 갭 확인 |
 
-## Workflow Context
+## 워크플로우 컨텍스트
 
 ```mermaid
 graph LR
@@ -366,35 +366,35 @@ graph LR
     E --> B
 ```
 
-## Tips
+## 팁
 
-- **Start Broad**: Use single keyword first, then refine
-- **Use IDs**: Exact ID search is fastest
-- **Filter Early**: Use `--tier` and `--category` to reduce results
-- **Save Queries**: Use `--format json --output results.json` for documentation
-- **Combine Filters**: `--tier mvp --category SFR` for precise results
+- **넓게 시작하라**: 먼저 단일 키워드를 사용한 다음 세분화
+- **ID 사용**: 정확한 ID 검색이 가장 빠름
+- **조기 필터링**: 결과를 줄이기 위해 `--tier`와 `--category` 사용
+- **쿼리 저장**: 문서화를 위해 `--format json --output results.json` 사용
+- **필터 결합**: 정밀한 결과를 위해 `--tier mvp --category SFR`
 
-## Troubleshooting
+## 문제 해결
 
-| Issue | Solution |
+| 문제 | 해결책 |
 |-------|----------|
-| "No results found" | Try broader query or different `--type` |
-| "Too many results" | Add filters (`--tier`, `--category`) |
-| "ID not found" | Check ID format (G-XXX-YYY-ZZZ) |
-| "Search slow" | Reduce scope with `--in spec` |
+| "No results found" | 더 넓은 쿼리나 다른 `--type` 시도 |
+| "Too many results" | 필터 추가 (`--tier`, `--category`) |
+| "ID not found" | ID 형식 확인 (G-XXX-YYY-ZZZ) |
+| "Search slow" | `--in spec`으로 범위 축소 |
 
-## Exit Codes
+## 종료 코드
 
-| Code | Meaning | Action |
+| 코드 | 의미 | 조치 |
 |------|---------|--------|
-| 0 | Results found | Review output |
-| 1 | No results | Try different query |
-| 2 | Invalid search type | Use keyword, id, tag, or regex |
-| 3 | Filter error | Check tier/category values |
+| 0 | 결과 발견 | 출력 검토 |
+| 1 | 결과 없음 | 다른 쿼리 시도 |
+| 2 | 잘못된 검색 유형 | keyword, id, tag 또는 regex 사용 |
+| 3 | 필터 오류 | tier/category 값 확인 |
 
-## Search Best Practices
+## 검색 모범 사례
 
-### 1. Use Consistent IDs
+### 1. 일관된 ID 사용
 
 ```
 ✅ G-SFR-AUTH-001
@@ -402,7 +402,7 @@ graph LR
 ❌ AUTH001
 ```
 
-### 2. Tag Requirements
+### 2. 요구사항 태그 지정
 
 ```markdown
 <!-- requirements.md -->
@@ -411,25 +411,25 @@ graph LR
 WHEN user submits credentials THE SYSTEM SHALL authenticate (MUST)
 ```
 
-### 3. Reference in Code
+### 3. 코드에서 참조
 
 ```rust
 // G-SFR-AUTH-001: User authentication
 pub fn login(email: &str, password: &str) -> Result<Token> {
 ```
 
-### 4. Search Workflow
+### 4. 검색 워크플로우
 
 ```bash
-# 1. Find requirement
+# 1. 요구사항 찾기
 gido util search "authentication" --tier mvp
 
-# 2. View full requirement
+# 2. 전체 요구사항 보기
 gido util search "G-SFR-AUTH-001" --type id
 
-# 3. Find implementation
+# 3. 구현 찾기
 gido util search "G-SFR-AUTH-001" --in code
 
-# 4. Verify mapping
+# 4. 매핑 확인
 gido analyze mapping --requirement G-SFR-AUTH-001
 ```

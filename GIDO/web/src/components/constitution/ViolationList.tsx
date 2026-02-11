@@ -54,7 +54,7 @@ export function ViolationList({ violations }: ViolationListProps) {
   if (violations.length === 0) {
     return (
       <div className="text-center py-8 text-green-600 dark:text-green-400">
-        <div className="text-4xl mb-2">✅</div>
+        <div className="text-4xl mb-2">🟢</div>
         <p className="font-medium">모든 규칙을 준수하고 있습니다!</p>
       </div>
     );

@@ -1,6 +1,6 @@
 //! Security Filter tests
 
-use gido::muse::security::{SecurityFilter, PII_PATTERN};
+use gido::muse::security::SecurityFilter;
 
 #[test]
 fn test_pii_pattern_detection() {

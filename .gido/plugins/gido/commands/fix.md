@@ -1,243 +1,243 @@
 ---
 name: gido:fix
-description: Use when fixing build errors, type errors, or runtime issues
+description: 빌드 오류, 타입 오류, 런타임 문제를 수정할 때 사용
 cli_command: gido fix [type] [options]
 category: fix
 arguments:
   - name: type
-    description: Error type (build, type, runtime, test, all)
+    description: 오류 타입 (build, type, runtime, test, all)
     required: false
     type: string
   - name: --error
-    description: Specific error message to fix
+    description: 수정할 특정 오류 메시지
     required: false
     type: string
   - name: --file
-    description: File containing the error
+    description: 오류가 포함된 파일
     required: false
     type: string
   - name: --dry-run
-    description: Preview fixes without applying
+    description: 적용 없이 수정 내역 미리보기
     required: false
     type: boolean
 examples:
   - command: gido fix build
-    description: Fix build errors
+    description: 빌드 오류 수정
   - command: gido fix type --file src/auth.rs
-    description: Fix type errors in auth.rs
+    description: auth.rs의 타입 오류 수정
   - command: gido fix --error "Cannot find module"
-    description: Fix specific error message
+    description: 특정 오류 메시지 수정
 related:
   - gido:debug
   - gido:code:fix
   - gido:validate
 workflows:
-  - name: "Fix Workflow"
+  - name: "수정 워크플로우"
     steps:
       - gido:fix
-      - Apply fixes
+      - 수정 사항 적용
       - gido:validate
-      - Test
+      - 테스트
 ---
 
-# /gido:fix - Error Fixing
+# /gido:fix - 오류 수정
 
-## Overview
+## 개요
 
-Fix build errors, type errors, runtime issues, and test failures with systematic analysis and minimal changes.
+빌드 오류, 타입 오류, 런타임 문제, 테스트 실패를 체계적인 분석과 최소한의 변경으로 수정합니다.
 
-**Core principle**: Fix the problem, not the code. Minimal changes, maximum effect.
+**핵심 원칙**: 코드가 아니라 문제를 수정하세요. 최소한의 변경, 최대한의 효과.
 
-## When to Use
+## 사용 시점
 
-**Use when:**
-- Build/compilation errors
-- Type checking errors
-- Runtime exceptions
-- Test failures
-- Import/module issues
+**다음 경우에 사용:**
+- 빌드/컴파일 오류
+- 타입 검사 오류
+- 런타임 예외
+- 테스트 실패
+- 임포트/모듈 문제
 
-**Don't use when:**
-- Systematic debugging (use `gido debug` instead)
-- Security vulnerabilities (use `gido check security` instead)
-- Code quality issues (use `gido quality fix` instead)
+**다음 경우에는 사용하지 마세요:**
+- 체계적인 디버깅 (대신 `gido debug` 사용)
+- 보안 취약점 (대신 `gido check security` 사용)
+- 코드 품질 문제 (대신 `gido quality fix` 사용)
 
-## CLI Command
+## CLI 명령어
 
 ```bash
 gido fix [type] [options]
 ```
 
-## Arguments
+## 인자
 
-| Argument | Type | Required | Description |
+| 인자 | 타입 | 필수 | 설명 |
 |----------|------|----------|-------------|
-| `type` | string | No | Error type: build, type, runtime, test, all |
+| `type` | string | 아니오 | 오류 타입: build, type, runtime, test, all |
 
-## Options
+## 옵션
 
-| Option | Type | Description | Default |
+| 옵션 | 타입 | 설명 | 기본값 |
 |--------|------|-------------|---------|
-| `--error` | string | Specific error message to fix | All errors |
-| `--file` | string | File containing the error | All files |
-| `--dry-run` | flag | Preview fixes without applying | false |
-| `--interactive` | flag | Interactive fix mode | false |
-| `--verbose` | flag | Detailed fix process | false |
+| `--error` | string | 수정할 특정 오류 메시지 | 모든 오류 |
+| `--file` | string | 오류가 포함된 파일 | 모든 파일 |
+| `--dry-run` | flag | 적용 없이 수정 내역 미리보기 | false |
+| `--interactive` | flag | 대화형 수정 모드 | false |
+| `--verbose` | flag | 상세한 수정 과정 출력 | false |
 
-## Error Types
+## 오류 타입
 
-### 1. Build Errors
+### 1. 빌드 오류
 
-Compilation and build errors:
+컴파일 및 빌드 오류:
 
 ```bash
 gido fix build
 ```
 
-**Common Build Errors:**
-| Error | Pattern | Fix |
+**일반적인 빌드 오류:**
+| 오류 | 패턴 | 수정 |
 |-------|---------|-----|
-| Missing module | `Cannot find module './utils'` | Fix import path |
-| Undefined variable | `Cannot find name 'x'` | Declare variable |
-| Type mismatch | `Type 'X' is not assignable to 'Y'` | Type cast or interface |
-| Syntax error | `Unexpected token` | Fix syntax |
+| 모듈 없음 | `Cannot find module './utils'` | 임포트 경로 수정 |
+| 정의되지 않은 변수 | `Cannot find name 'x'` | 변수 선언 |
+| 타입 불일치 | `Type 'X' is not assignable to 'Y'` | 타입 캐스팅 또는 인터페이스 |
+| 문법 오류 | `Unexpected token` | 문법 수정 |
 
-### 2. Type Errors
+### 2. 타입 오류
 
-Type checking errors:
+타입 검사 오류:
 
 ```bash
 gido fix type
 ```
 
-**Common Type Errors:**
-| Error | Pattern | Fix |
+**일반적인 타입 오류:**
+| 오류 | 패턴 | 수정 |
 |-------|---------|-----|
-| Wrong type | `Type 'string' is not assignable to 'number'` | Type correction |
-| Missing property | `Property 'x' does not exist on type 'Y'` | Add property |
-| Any type | `Variable is implicitly 'any'` | Add type annotation |
-| Generic mismatch | `Expected X but got Y` | Fix generic type |
+| 잘못된 타입 | `Type 'string' is not assignable to 'number'` | 타입 수정 |
+| 속성 없음 | `Property 'x' does not exist on type 'Y'` | 속성 추가 |
+| Any 타입 | `Variable is implicitly 'any'` | 타입 주석 추가 |
+| 제네릭 불일치 | `Expected X but got Y` | 제네릭 타입 수정 |
 
-### 3. Runtime Errors
+### 3. 런타임 오류
 
-Runtime exceptions:
+런타임 예외:
 
 ```bash
 gido fix runtime
 ```
 
-**Common Runtime Errors:**
-| Error | Pattern | Fix |
+**일반적인 런타임 오류:**
+| 오류 | 패턴 | 수정 |
 |-------|---------|-----|
-| Null reference | `Cannot read property 'x' of undefined` | Add null check |
-| Undefined function | `is not defined` | Import or define |
-| Array bounds | `Cannot read property 'x' of undefined` | Bounds check |
+| Null 참조 | `Cannot read property 'x' of undefined` | Null 체크 추가 |
+| 정의되지 않은 함수 | `is not defined` | 임포트 또는 정의 |
+| 배열 범위 | `Cannot read property 'x' of undefined` | 범위 체크 |
 
-### 4. Test Failures
+### 4. 테스트 실패
 
-Test failures:
+테스트 실패:
 
 ```bash
 gido fix test
 ```
 
-**Common Test Failures:**
-| Error | Pattern | Fix |
+**일반적인 테스트 실패:**
+| 오류 | 패턴 | 수정 |
 |-------|---------|-----|
-| Assertion failed | `Expected X to equal Y` | Fix implementation or test |
-| Timeout | `Test timed out after 5000ms` | Optimize or increase timeout |
-| Missing dependency | `Test setup failed` | Add dependency |
+| 단언 실패 | `Expected X to equal Y` | 구현 또는 테스트 수정 |
+| 시간 초과 | `Test timed out after 5000ms` | 최적화 또는 타임아웃 증가 |
+| 의존성 누락 | `Test setup failed` | 의존성 추가 |
 
-## Fix Process
+## 수정 프로세스
 
-### 1. Error Analysis
+### 1. 오류 분석
 
 ```
-Error detected → Analyze error → Identify root cause → Determine fix strategy → Apply fix → Verify
+오류 감지 → 오류 분석 → 근본 원인 식별 → 수정 전략 결정 → 수정 적용 → 검증
 ```
 
-### 2. Root Cause Analysis
+### 2. 근본 원인 분석
 
 ```bash
 gido fix --error "Cannot find module" --verbose
 ```
 
-**Output:**
+**출력:**
 ```markdown
-## Error Analysis
+## 오류 분석
 
-### Error Message
+### 오류 메시지
 `Cannot find module './utils'`
 
-### Location
-File: src/template/renderer.ts:42
-Line: import { validate } from './utils'
+### 위치
+파일: src/template/renderer.ts:42
+줄: import { validate } from './utils'
 
-### Root Cause
-- Module './utils' does not exist
-- Correct path is '../utils'
+### 근본 원인
+- 모듈 './utils'가 존재하지 않음
+- 올바른 경로는 '../utils'
 
-### Fix Strategy
-Update import path: './utils' → '../utils'
+### 수정 전략
+임포트 경로 업데이트: './utils' → '../utils'
 
-### Confidence
-95% - High confidence based on project structure
+### 신뢰도
+95% - 프로젝트 구조 기반 높은 신뢰도
 ```
 
-### 3. Fix Application
+### 3. 수정 적용
 
 ```diff
 - import { validate } from './utils'
 + import { validate } from '../utils'
 ```
 
-### 4. Verification
+### 4. 검증
 
 ```bash
-✅ Fix applied
-✅ Build: Success
-✅ Tests: 24/24 passing
+✅ 수정 적용 완료
+✅ 빌드: 성공
+✅ 테스트: 24/24 통과
 ```
 
-## Usage Examples
+## 사용 예시
 
-### Fix All Build Errors
+### 모든 빌드 오류 수정
 
 ```bash
 gido fix build
 ```
 
-Auto-detects and fixes all build errors.
+모든 빌드 오류를 자동 감지하고 수정합니다.
 
-### Fix Type Errors in File
+### 파일의 타입 오류 수정
 
 ```bash
 gido fix type --file src/auth.rs
 ```
 
-Fixes type errors in specific file.
+특정 파일의 타입 오류를 수정합니다.
 
-### Fix Specific Error
+### 특정 오류 수정
 
 ```bash
 gido fix --error "Cannot find module"
 ```
 
-Fixes all instances of this error.
+이 오류의 모든 인스턴스를 수정합니다.
 
-### Dry Run
+### 미리보기 실행
 
 ```bash
 gido fix build --dry-run
 ```
 
-Shows fixes without applying.
+적용 없이 수정 내역을 표시합니다.
 
-**Output:**
+**출력:**
 ```markdown
-## Fix Preview (Dry Run)
+## 수정 미리보기 (Dry Run)
 
-### Changes to be applied:
+### 적용될 변경사항:
 
 1. src/template/renderer.ts:42
    ```diff
@@ -251,152 +251,152 @@ Shows fixes without applying.
    + let token: Token = createToken();
    ```
 
-### Summary
-- Files affected: 2
-- Lines changed: 2
-- Confidence: 90%
+### 요약
+- 영향받은 파일: 2개
+- 변경된 줄: 2개
+- 신뢰도: 90%
 ```
 
-### Interactive Fix
+### 대화형 수정
 
 ```bash
 gido fix type --interactive
 ```
 
-Guides through each fix with confirmation.
+확인과 함께 각 수정을 안내합니다.
 
-## Fix Principles
+## 수정 원칙
 
-### 1. Minimal Changes
+### 1. 최소한의 변경
 
 ```diff
-# Good: Minimal fix
+# 좋음: 최소 수정
 - return x + y
 + return (x as number) + (y as number)
 
-# Bad: Over-engineering
+# 나쁨: 과도한 엔지니어링
 - return x + y
 + function add(a: any, b: any): number {
     return Number(a) + Number(b);
   }(x, y)
 ```
 
-### 2. No Architecture Changes
+### 2. 아키텍처 변경 없음
 
-- ✅ Fix import paths
-- ✅ Add type annotations
-- ✅ Fix syntax errors
-- ❌ Refactor code structure
-- ❌ Change algorithm
-- ❌ Add new features
+- ✅ 임포트 경로 수정
+- ✅ 타입 주석 추가
+- ✅ 문법 오류 수정
+- ❌ 코드 구조 리팩토링
+- ❌ 알고리즘 변경
+- ❌ 새 기능 추가
 
-### 3. Spec Compliance
+### 3. 스펙 준수
 
-**K-SPEC-001**: Only fix what's broken. Don't add features.
+**K-SPEC-001**: 깨진 것만 수정하세요. 기능을 추가하지 마세요.
 
 ```rust
-// ✅ Good: Fix error
+// ✅ 좋음: 오류 수정
 - pub fn authenticate(user: &str) -> Token {
 + pub fn authenticate(user: &str) -> Result<Token, AuthError> {
 
-// ❌ Bad: Adding logging (K-SPEC-001 violation)
+// ❌ 나쁨: 로깅 추가 (K-SPEC-001 위반)
 - pub fn authenticate(user: &str) -> Token {
 + pub fn authenticate(user: &str) -> Token {
-+     println!("Authenticating: {}", user);  // Not in spec!
++     println!("Authenticating: {}", user);  // 스펙에 없음!
 ```
 
-### 4. Test First
+### 4. 테스트 우선
 
-After fix, run tests to verify:
+수정 후 테스트를 실행하여 검증:
 
 ```bash
-✅ Fix applied
-✅ cargo test: Success
-✅ All tests passing
+✅ 수정 적용 완료
+✅ cargo test: 성공
+✅ 모든 테스트 통과
 ```
 
-## Fix Strategies
+## 수정 전략
 
-### Import Path Fixes
+### 임포트 경로 수정
 
 ```diff
-# Relative path issues
+# 상대 경로 문제
 - import { foo } from './foo'
 + import { foo } from '../foo'
 
-# Extension fixes
+# 확장자 수정
 - import { Component } from './Button'
 + import { Component } from './Button.tsx'
 ```
 
-### Type Annotation Fixes
+### 타입 주석 수정
 
 ```diff
-# Variable types
+# 변수 타입
 - let result = calculate();
 + let result: number = calculate();
 
-# Function parameters
+# 함수 매개변수
 - fn process(data) {
 + fn process(data: UserData) {
 
-# Return types
+# 반환 타입
 - fn getUser() {
 + fn getUser(): User | null {
 ```
 
-### Null Safety Fixes
+### Null 안전성 수정
 
 ```diff
-# Null checks
+# Null 체크
 - const value = obj.property;
 + const value = obj?.property ?? defaultValue;
 
-# Optional chaining
+# 옵셔널 체이닝
 - if (user.address.city) {
 + if (user.address?.city) {
 ```
 
-## Related Commands
+## 관련 명령어
 
-| Command | Purpose |
+| 명령어 | 용도 |
 |---------|---------|
-| `/gido:debug` | Systematic debugging |
-| `/gido:code:fix` | Auto-fix quality issues |
-| `/gido:validate` | Validate after fixes |
+| `/gido:debug` | 체계적인 디버깅 |
+| `/gido:code:fix` | 품질 문제 자동 수정 |
+| `/gido:validate` | 수정 후 검증 |
 
-## Tips
+## 팁
 
-- **Dry Run First**: Use `--dry-run` to preview fixes
-- **Specific Errors**: Use `--error` to target specific issues
-- **File Scope**: Use `--file` to limit fix scope
-- **Interactive Mode**: Use `--interactive` for review
-- **Verify**: Always run tests after fixes
+- **먼저 미리보기**: 수정 미리보기에 `--dry-run` 사용
+- **특정 오류**: 특정 문제 타겟팅에 `--error` 사용
+- **파일 범위**: 수정 범위 제한에 `--file` 사용
+- **대화형 모드**: 검토를 위해 `--interactive` 사용
+- **검증**: 수정 후 항상 테스트 실행
 
-## Troubleshooting
+## 문제 해결
 
-| Issue | Solution |
+| 문제 | 해결책 |
 |-------|----------|
-| "Cannot auto-fix" | Manual fix required, use `gido debug` |
-| "Multiple fixes possible" | Use `--interactive` to choose |
-| "Fix breaks tests" | Review fix strategy |
-| "Confidence low" | Manual review recommended |
+| "자동 수정 불가" | 수동 수정 필요, `gido debug` 사용 |
+| "여러 수정 가능" | 선택에 `--interactive` 사용 |
+| "수정으로 테스트 실패" | 수정 전략 검토 |
+| "신뢰도 낮음" | 수동 검토 권장 |
 
-## Exit Codes
+## 종료 코드
 
-| Code | Meaning | Action |
+| 코드 | 의미 | 작업 |
 |------|---------|--------|
-| 0 | Fixes applied successfully | Run tests |
-| 1 | No errors found | Nothing to fix |
-| 2 | Fix failed | Manual fix required |
-| 3 | Build still failing | Try different approach |
+| 0 | 수정 성공 적용 | 테스트 실행 |
+| 1 | 오류 없음 | 수정할 것 없음 |
+| 2 | 수정 실패 | 수동 수정 필요 |
+| 3 | 빌드 여전히 실패 | 다른 접근 방식 시도 |
 
-## Fix Workflow
+## 수정 워크플로우
 
 ```
-Error → gido fix → Analyze → Fix → Verify → Complete
+오류 → gido fix → 분석 → 수정 → 검증 → 완료
                                 ↓
-                         Still broken?
+                         여전히 깨진 상태?
                                 ↓
                           gido debug
 ```

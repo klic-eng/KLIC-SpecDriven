@@ -1,202 +1,202 @@
 ---
 name: gido:check:gate
-description: Use when running CI/CD quality gates to ensure code meets all standards before merge
+description: 머지 전 코드가 모든 표준을 충족하는지 확인하는 CI/CD 품질 게이트 실행 시 사용
 cli_command: gido check gate [options]
 category: check
 arguments:
   - name: --tier
-    description: Target tier (mvp, core, product, all)
+    description: 대상 티어 (mvp, core, product, all)
     required: false
     type: string
   - name: --block
-    description: Fail-fast mode (block on any failure)
+    description: 실패 시 즉시 종료 모드
     required: false
     type: boolean
   - name: --coverage
-    description: Minimum coverage threshold (default: 80)
+    description: 최소 커버리지 임계값 (기본값: 80)
     required: false
     type: number
   - name: --skip-tests
-    description: Skip test execution (check coverage only)
+    description: 테스트 실행 건너뛰기 (커버리지만 확인)
     required: false
     type: boolean
 examples:
   - command: gido check gate
-    description: Run all quality gates
+    description: 모든 품질 게이트 실행
   - command: gido check gate --tier mvp --block
-    description: MVP gate with fail-fast
+    description: MVP 티어 실패 시 차단
   - command: gido check gate --coverage 90
-    description: Require 90% coverage
+    description: 90% 커버리지 요구
 related:
   - gido:check:quality
   - gido:check:compliance
   - gido:check:security
   - gido:verify
 workflows:
-  - name: "CI/CD Quality Gate"
+  - name: "CI/CD 품질 게이트"
     steps:
       - gido:check:gate
-      - (pass) → Build & Deploy
-      - (fail) → Block merge
+      - (통과) → 빌드 및 배포
+      - (실패) → 머지 차단
 ---
 
-# /gido:check:gate - CI/CD Quality Gate
+# /gido:check:gate - CI/CD 품질 게이트
 
-## Overview
+## 개요
 
-Execute CI/CD quality gates to ensure code meets all standards before merge. Provides pass/fail results for automated pipelines.
+머지 전 코드가 모든 표준을 충족하는지 확인하는 CI/CD 품질 게이트를 실행합니다. 자동화된 파이프라인을 위한 통과/실패 결과를 제공합니다.
 
-**Core principle**: No merge without passing all gates. Quality gates protect production.
+**핵심 원칙**: 모든 게이트 통과 없이 머지하지 마세요. 품질 게이트가 프로덕션을 보호합니다.
 
-## When to Use
+## 사용 시점
 
-**Use when:**
-- In CI/CD pipeline (pre-merge)
-- Before creating pull request
-- Automated quality enforcement
-- Release blocking
-- Pre-deployment verification
+**다음 경우에 사용:**
+- CI/CD 파이프라인 (프리머지)
+- 풀 리퀘스트 생성 전
+- 자동화된 품질 강제
+- 릴리스 차단
+- 배포 전 검증
 
-**Don't use when:**
-- Development iteration (use individual checks instead)
-- Local debugging (run specific checks)
-- Just viewing results (use `--block` false)
+**다음 경우에 사용하지 마세요:**
+- 개발 반복 (대신 개별 검사 사용)
+- 로컬 디버깅 (특정 검사 실행)
+- 결과만 보기 (`--block` false 사용)
 
-## CLI Command
+## CLI 명령어
 
 ```bash
 gido check gate [options]
 ```
 
-## Arguments
+## 인자
 
-No positional arguments. All options are flags.
+위치 인자 없음. 모든 옵션은 플래그입니다.
 
-## Options
+## 옵션
 
-| Option | Type | Description | Default |
+| 옵션 | 타입 | 설명 | 기본값 |
 |--------|------|-------------|---------|
-| `--tier` | string | Target tier (mvp, core, product, all) | all |
-| `--block` | flag | Fail-fast mode (exit 1 on any failure) | false |
-| `--coverage` | number | Minimum coverage threshold (0-100) | 80 |
-| `--skip-tests` | flag | Skip test execution, check coverage only | false |
+| `--tier` | string | 대상 티어 (mvp, core, product, all) | all |
+| `--block` | flag | 실패 시 즉시 종료 모드 (실패 시 종료 코드 1) | false |
+| `--coverage` | number | 최소 커버리지 임계값 (0-100) | 80 |
+| `--skip-tests` | flag | 테스트 실행 건너뛰기, 커버리지만 확인 | false |
 
-## Quality Gates
+## 품질 게이트
 
-### Core Gates (All Tiers)
+### 핵심 게이트 (모든 티어)
 
-| Gate | Metric | Threshold | MVP | Core | Product |
+| 게이트 | 메트릭 | 임계값 | MVP | Core | Product |
 |------|--------|-----------|-----|------|---------|
-| **Coverage** | Test coverage | ≥ 80% | ✓ | ✓ | ✓ |
-| **Complexity** | Cyclomatic complexity | < 10 | ✓ | ✓ | ✓ |
-| **Spec Compliance** | Features in spec | 100% | ✓ | ✓ | ✓ |
-| **TDD** | Tests first | Yes | ✓ | ✓ | ✓ |
-| **Security** | OWASP Top 10 | Pass | ✓ | ✓ | ✓ |
-| **Secrets** | No hardcoded secrets | 0 | ✓ | ✓ | ✓ |
-| **Build** | Build success | Pass | ✓ | ✓ | ✓ |
-| **Lint** | Linter pass | Pass | ✓ | ✓ | ✓ |
+| **커버리지** | 테스트 커버리지 | ≥ 80% | ✓ | ✓ | ✓ |
+| **복잡도** | 순환 복잡도 | < 10 | ✓ | ✓ | ✓ |
+| **스펙 준수** | 스펙 내 기능 | 100% | ✓ | ✓ | ✓ |
+| **TDD** | 테스트 우선 | 예 | ✓ | ✓ | ✓ |
+| **보안** | OWASP Top 10 | 통과 | ✓ | ✓ | ✓ |
+| **시크릿** | 하드코딩된 시크릿 | 0 | ✓ | ✓ | ✓ |
+| **빌드** | 빌드 성공 | 통과 | ✓ | ✓ | ✓ |
+| **린트** | 린터 통과 | 통과 | ✓ | ✓ | ✓ |
 
-### Additional Gates (Higher Tiers)
+### 추가 게이트 (상위 티어)
 
-| Gate | Metric | Threshold | Core | Product |
+| 게이트 | 메트릭 | 임계값 | Core | Product |
 |------|--------|-----------|------|---------|
-| **Performance** | Response time | < 200ms | ✓ | ✓ |
-| **Accessibility** | WCAG Level | AA | ✓ | ✓ |
-| **Documentation** | API docs | Complete | | ✓ |
-| **E2E Tests** | Critical paths | Pass | ✓ | ✓ |
+| **성능** | 응답 시간 | < 200ms | ✓ | ✓ |
+| **접근성** | WCAG 레벨 | AA | ✓ | ✓ |
+| **문서화** | API 문서 | 완료 | | ✓ |
+| **E2E 테스트** | 중요 경로 | 통과 | ✓ | ✓ |
 
-## Usage Examples
+## 사용 예시
 
-### Full Gate Check
+### 전체 게이트 검사
 
 ```bash
 gido check gate
 ```
 
-**Output:**
+**출력:**
 ```markdown
-## Quality Gate Results
+## 품질 게이트 결과
 
-### Core Gates
-| Gate | Status | Metric | Threshold | Actual |
+### 핵심 게이트
+| 게이트 | 상태 | 메트릭 | 임계값 | 실제 |
 |------|--------|--------|-----------|--------|
-| Coverage | ✅ PASS | 85% | ≥ 80% | 85% |
-| Complexity | ✅ PASS | 7.2 | < 10 | 7.2 |
-| Spec Compliance | ✅ PASS | 100% | 100% | 100% |
-| TDD | ✅ PASS | Yes | Yes | Yes |
-| Security | ✅ PASS | 0 issues | 0 | 0 |
-| Secrets | ✅ PASS | 0 found | 0 | 0 |
-| Build | ✅ PASS | Success | Success | Success |
-| Lint | ✅ PASS | 0 warnings | 0 | 2 |
+| 커버리지 | ✅ 통과 | 85% | ≥ 80% | 85% |
+| 복잡도 | ✅ 통과 | 7.2 | < 10 | 7.2 |
+| 스펙 준수 | ✅ 통과 | 100% | 100% | 100% |
+| TDD | ✅ 통과 | 예 | 예 | 예 |
+| 보안 | ✅ 통과 | 0 이슈 | 0 | 0 |
+| 시크릿 | ✅ 통과 | 0 발견 | 0 | 0 |
+| 빌드 | ✅ 통과 | 성공 | 성공 | 성공 |
+| 린트 | ✅ 통과 | 0 경고 | 0 | 2 |
 
-### Overall Result: ✅ ALL GATES PASSED
+### 전체 결과: ✅ 모든 게이트 통과
 ```
 
-### MVP Tier with Fail-Fast
+### MVP 티어 실패 시 차단
 
 ```bash
 gido check gate --tier mvp --block
 ```
 
-Only checks MVP requirements. Exits with code 1 on any failure (blocks CI/CD).
+MVP 요구사항만 확인합니다. 실패 시 종료 코드 1로 종료합니다 (CI/CD 차단).
 
-### Custom Coverage Threshold
+### 사용자 정의 커버리지 임계값
 
 ```bash
 gido check gate --coverage 90
 ```
 
-Requires 90% test coverage instead of default 80%.
+기본값 80% 대신 90% 테스트 커버리지를 요구합니다.
 
-### Skip Tests (Coverage Check Only)
+### 테스트 건너뛰기 (커버리지만)
 
 ```bash
 gido check gate --skip-tests
 ```
 
-Checks existing coverage report without running tests.
+테스트를 실행하지 않고 기존 커버리지 보고서를 확인합니다.
 
-## Gate Execution Order
+## 게이트 실행 순서
 
 ```
-1. Build Gate
-   ↓ (pass)
-2. Test Gate (Coverage)
-   ↓ (pass)
-3. Lint Gate
-   ↓ (pass)
-4. Complexity Gate
-   ↓ (pass)
-5. Spec Compliance Gate
-   ↓ (pass)
-6. Security Gate
-   ↓ (pass)
-7. Secrets Gate
-   ↓ (pass)
-8. ALL PASSED → Exit 0
+1. 빌드 게이트
+   ↓ (통과)
+2. 테스트 게이트 (커버리지)
+   ↓ (통과)
+3. 린트 게이트
+   ↓ (통과)
+4. 복잡도 게이트
+   ↓ (통과)
+5. 스펙 준수 게이트
+   ↓ (통과)
+6. 보안 게이트
+   ↓ (통과)
+7. 시크릿 게이트
+   ↓ (통과)
+8. 모두 통과 → 종료 코드 0
 ```
 
-## Exit Codes
+## 종료 코드
 
-| Code | Meaning | CI/CD Action |
+| 코드 | 의미 | CI/CD 동작 |
 |------|---------|--------------|
-| 0 | All gates passed | Continue to merge |
-| 1 | One or more gates failed | Block merge, show failures |
-| 2 | Build failed | Stop pipeline |
-| 3 | Tests failed | Stop pipeline |
-| 4 | Lint failed | Stop pipeline |
-| 5 | Coverage below threshold | Stop pipeline |
-| 6 | Spec compliance failed | Stop pipeline |
-| 7 | Security issues found | Stop pipeline |
-| 8 | Secrets detected | Stop pipeline |
+| 0 | 모든 게이트 통과 | 머지 계속 |
+| 1 | 하나 이상 게이트 실패 | 머지 차단, 실패 표시 |
+| 2 | 빌드 실패 | 파이프라인 중지 |
+| 3 | 테스트 실패 | 파이프라인 중지 |
+| 4 | 린트 실패 | 파이프라인 중지 |
+| 5 | 커버리지 미달 | 파이프라인 중지 |
+| 6 | 스펙 준수 실패 | 파이프라인 중지 |
+| 7 | 보안 이슈 발견 | 파이프라인 중지 |
+| 8 | 시크릿 감지됨 | 파이프라인 중지 |
 
-## CI/CD Integration
+## CI/CD 통합
 
 ### GitHub Actions
 
 ```yaml
 # .github/workflows/quality-gate.yml
-name: GIDO Quality Gate
+name: GIDO 품질 게이트
 on: [pull_request]
 
 jobs:
@@ -205,10 +205,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install GIDO
+      - name: GIDO 설치
         run: cargo install gido
 
-      - name: Run Quality Gate
+      - name: 품질 게이트 실행
         run: gido check gate --tier ${{ matrix.tier }} --block
 
     strategy:
@@ -235,7 +235,7 @@ quality-gate:
 // Jenkinsfile
 pipeline {
     stages {
-        stage('Quality Gate') {
+        stage('품질 게이트') {
             steps {
                 sh 'cargo install gido'
                 sh 'gido check gate --tier mvp --block'
@@ -245,72 +245,72 @@ pipeline {
 }
 ```
 
-## Gate Metrics
+## 게이트 메트릭
 
-### Coverage Thresholds by Tier
+### 티어별 커버리지 임계값
 
-| Tier | Minimum | Target | Excellence |
+| 티어 | 최소 | 목표 | 우수 |
 |------|---------|--------|------------|
 | MVP | 80% | 85% | 90%+ |
 | Core | 80% | 85% | 90%+ |
 | Product | 80% | 90% | 95%+ |
 
-### Complexity Thresholds
+### 복잡도 임계값
 
-| Metric | Good | Warning | Critical |
+| 메트릭 | 양호 | 경고 | 위험 |
 |--------|------|---------|----------|
-| Cyclomatic | < 10 | 10-20 | > 20 |
-| Nesting Depth | < 4 | 4-6 | > 6 |
-| Function Size | < 50 | 50-100 | > 100 |
+| 순환 복잡도 | < 10 | 10-20 | > 20 |
+| 중첩 깊이 | < 4 | 4-6 | > 6 |
+| 함수 크기 | < 50 | 50-100 | > 100 |
 
-## Related Commands
+## 관련 명령어
 
-| Command | Purpose |
+| 명령어 | 용도 |
 |---------|---------|
-| `/gido:check:quality` | Detailed quality analysis |
-| `/gido:check:compliance` | Constitution compliance |
-| `/gido:check:security` | Security vulnerability scan |
-| `/gido:verify` | Full verification before merge |
+| `/gido:check:quality` | 상세 품질 분석 |
+| `/gido:check:compliance` | 헌법 준수 |
+| `/gido:check:security` | 보안 취약점 스캔 |
+| `/gido:verify` | 머지 전 전체 검증 |
 
-## Workflow Context
+## 워크플로우 맥락
 
 ```mermaid
 graph LR
-    A[Code Push] --> B[Build Gate]
-    B -->|PASS| C[Test Gate]
-    B -->|FAIL| Z[Block Pipeline]
-    C -->|PASS| D[Lint Gate]
-    C -->|FAIL| Z
-    D -->|PASS| E[Quality Gate]
-    D -->|FAIL| Z
-    E -->|PASS| F[Security Gate]
-    E -->|FAIL| Z
-    F -->|PASS| G[✅ All Passed]
-    F -->|FAIL| Z
-    G --> H[Merge Allowed]
+    A[코드 푸시] --> B[빌드 게이트]
+    B -->|통과| C[테스트 게이트]
+    B -->|실패| Z[파이프라인 차단]
+    C -->|통과| D[린트 게이트]
+    C -->|실패| Z
+    D -->|통과| E[품질 게이트]
+    D -->|실패| Z
+    E -->|통과| F[보안 게이트]
+    E -->|실패| Z
+    F -->|통과| G[✅ 모두 통과]
+    F -->|실패| Z
+    G --> H[머지 허용]
 ```
 
-## Tips
+## 팁
 
-- **Use --block**: For CI/CD, always use fail-fast mode
-- **Start with MVP**: MVP tier is fastest, catches critical issues
-- **Monitor Coverage**: Keep coverage above threshold
-- **Fix Failures Fast**: Gate failures block progress
-- **Custom Thresholds**: Adjust `--coverage` for project needs
+- **--block 사용**: CI/CD용 항상 실패 시 차단 모드 사용
+- **MVP로 시작**: MVP 티어가 가장 빠르고 중요한 이슈를 잡음
+- **커버리지 모니터링**: 임계값 이상 유지
+- **빠른 수정**: 게이트 실패는 진행을 차단함
+- **사용자 정의 임계값**: 프로젝트 요구에 맞게 `--coverage` 조정
 
-## Troubleshooting
+## 문제 해결
 
-| Issue | Solution |
+| 이슈 | 해결책 |
 |-------|----------|
-| "Build gate failed" | Fix build errors first |
-| "Coverage below threshold" | Add tests for uncovered code |
-| "Lint failures" | Fix lint issues automatically |
-| "Spec compliance failed" | Remove features not in spec |
-| "Secrets detected" | Remove hardcoded secrets |
+| "빌드 게이트 실패" | 먼저 빌드 오류 수정 |
+| "커버리지 미달" | 커버리지 되지 않은 코드에 테스트 추가 |
+| "린트 실패" | 린트 이슈 자동 수정 |
+| "스펙 준수 실패" | 스펙 외 기능 제거 |
+| "시크릿 감지됨" | 하드코딩된 시크릿 제거 |
 
-## Gate Configuration
+## 게이트 구성
 
-### Project-Level Config (`.gido/config/quality-gate.toml`)
+### 프로젝트 수준 구성 (`.gido/config/quality-gate.toml`)
 
 ```toml
 [tier.mvp]
@@ -332,23 +332,23 @@ require_docs = true
 require_e2e = true
 ```
 
-## Gate Results Interpretation
+## 게이트 결과 해석
 
-### ✅ ALL GATES PASSED
+### ✅ 모든 게이트 통과
 
-All metrics meet or exceed thresholds. Safe to merge.
+모든 메트릭이 임계값을 충족하거나 초과합니다. 머지해도 안전합니다.
 
-### ⚠️ PASSED WITH WARNINGS
+### ⚠️ 경고와 통과
 
-All gates passed, but some metrics are close to thresholds. Monitor these.
+모든 게이트 통과했지만 일부 메트릭이 임계값에 근접합니다. 이들을 모니터링하세요.
 
-### ❌ GATE FAILED
+### ❌ 게이트 실패
 
-One or more gates failed. Review output and fix before retry.
+하나 이상의 게이트 실패. 출력을 검토하고 재시도 전 수정하세요.
 
-## Progressive Rollout
+## 점진적 롤아웃
 
-### Phase 1: MVP Only (Week 1-2)
+### 1단계: MVP만 (1-2주차)
 
 ```yaml
 quality-gate:
@@ -359,7 +359,7 @@ quality-gate:
     - lint
 ```
 
-### Phase 2: Add Core (Week 3-4)
+### 2단계: Core 추가 (3-4주차)
 
 ```yaml
 quality-gate:
@@ -372,7 +372,7 @@ quality-gate:
     - spec-compliance
 ```
 
-### Phase 3: Full Rollout (Week 5+)
+### 3단계: 전체 롤아웃 (5주차 이후)
 
 ```yaml
 quality-gate:

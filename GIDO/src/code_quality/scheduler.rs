@@ -34,10 +34,10 @@ pub enum SchedulerError {
     #[error("Serialization error: {0}")]
     Serialization(String),
 
-    #[error("Invalid schedule config: {0}")]
+    #[error("잘못된 스케줄 설정: {0}")]
     InvalidConfig(String),
 
-    #[error("Scan failed: {0}")]
+    #[error("스캔 실패: {0}")]
     ScanFailed(String),
 }
 
@@ -79,7 +79,7 @@ impl ScanInterval {
             "daily" => Ok(ScanInterval::Daily),
             "weekly" => Ok(ScanInterval::Weekly),
             _ => Err(SchedulerError::InvalidConfig(format!(
-                "Invalid interval: {}. Must be hourly, daily, or weekly",
+                "잘못된 간격: {}. hourly, daily, 또는 weekly여야 합니다",
                 s
             ))),
         }
@@ -408,8 +408,8 @@ impl GitHook {
 # Installed by GIDO quality scheduler
 
 gido check gate check --max-critical 0 --continue-on-fail || {
-    echo "⚠️  Critical issues found (secrets, etc.)"
-    echo "Run 'gido check gate check' for details"
+    echo "⚠️  치명적 문제가 발견되었습니다 (시크릿 등)"
+    echo "자세한 내용은 'gido check gate check' 실행"
     exit 1
 }
 "#,
@@ -417,15 +417,15 @@ gido check gate check --max-critical 0 --continue-on-fail || {
 # GIDO Pre-Push Hook - Full quality gate
 # Installed by GIDO quality scheduler
 
-echo "Running quality gate before push..."
+echo "푸시 전 품질 게이트 실행 중..."
 
 gido check gate check || {
-    echo "❌ Quality gate failed"
-    echo "Push aborted. Fix issues or use --no-verify to bypass"
+    echo "❌ 품질 게이트 실패"
+    echo "푸시 중단됨. 문제를 수정하거나 --no-verify를 사용하여 우회하세요"
     exit 1
 }
 
-echo "✓ Quality gate passed"
+echo "✓ 품질 게이트 통과"
 "#,
         }
     }
@@ -441,7 +441,7 @@ pub fn install_git_hooks(hooks: &[GitHook]) -> Result<()> {
         let content = hook.script_content();
 
         std::fs::write(&hook_file, content)
-            .map_err(|e| SchedulerError::Io(format!("Failed to write {}: {}", hook.filename(), e)))?;
+            .map_err(|e| SchedulerError::Io(format!("{} 쓰기 실패: {}", hook.filename(), e)))?;
 
         // Make hook executable on Unix
         #[cfg(unix)]
@@ -455,7 +455,7 @@ pub fn install_git_hooks(hooks: &[GitHook]) -> Result<()> {
                 .map_err(|e| SchedulerError::Io(e.to_string()))?;
         }
 
-        println!("Installed git hook: {}", hook.filename());
+        println!("Git 훅 설치됨: {}", hook.filename());
     }
 
     Ok(())
@@ -475,7 +475,7 @@ fn find_git_dir() -> Result<PathBuf> {
 
         if !current.pop() {
             return Err(SchedulerError::Io(
-                "Git repository not found".to_string()
+                "Git 저장소를 찾을 수 없습니다".to_string()
             ));
         }
     }
