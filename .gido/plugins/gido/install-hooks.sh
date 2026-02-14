@@ -1,34 +1,28 @@
 #!/bin/bash
-# Install Git hooks for automatic skills sync
-
+# Install Git hooks - creates symlinks from .git/hooks/ to .gido/hooks/git/
 set -e
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 GIT_ROOT="$(git rev-parse --show-toplevel)"
-HOOKS_DIR="$GIT_ROOT/.git/hooks"
+HOOKS_SRC="$GIT_ROOT/.gido/hooks/git"
+HOOKS_DST="$GIT_ROOT/.git/hooks"
 
 echo "📦 Installing GIDO Git hooks..."
 
-# Create symlink for pre-commit hook
-ln -sf "$SCRIPT_DIR/.githook/pre-commit" "$HOOKS_DIR/pre-commit-gido-sync"
-
-# Add to existing pre-commit or create new
-PRE_COMMIT="$HOOKS_DIR/pre-commit"
-if [ -f "$PRE_COMMIT" ]; then
-    if ! grep -q "gido-sync" "$PRE_COMMIT"; then
-        echo "" >> "$PRE_COMMIT"
-        echo "# GIDO skills sync" >> "$PRE_COMMIT"
-        echo ".git/hooks/pre-commit-gido-sync" >> "$PRE_COMMIT"
-        echo "✅ Added to existing pre-commit hook"
-    fi
-else
-    echo "#!/bin/bash" > "$PRE_COMMIT"
-    echo "# GIDO skills sync" >> "$PRE_COMMIT"
-    echo ".git/hooks/pre-commit-gido-sync" >> "$PRE_COMMIT"
-    chmod +x "$PRE_COMMIT"
-    echo "✅ Created new pre-commit hook"
+# pre-commit
+if [ -f "$HOOKS_SRC/pre-commit.sh" ]; then
+    ln -sf "$HOOKS_SRC/pre-commit.sh" "$HOOKS_DST/pre-commit"
+    echo "  ✅ pre-commit → .gido/hooks/git/pre-commit.sh"
 fi
+
+# pre-push
+if [ -f "$HOOKS_SRC/pre-push.sh" ]; then
+    ln -sf "$HOOKS_SRC/pre-push.sh" "$HOOKS_DST/pre-push"
+    echo "  ✅ pre-push → .gido/hooks/git/pre-push.sh"
+fi
+
+# Clean up legacy
+rm -f "$HOOKS_DST/pre-commit-gido-sync"
 
 echo ""
 echo "🎉 Git hooks installed!"
-echo "   Skills will auto-sync when committing changes to commands/"
+echo "   All hooks managed in .gido/hooks/git/"
