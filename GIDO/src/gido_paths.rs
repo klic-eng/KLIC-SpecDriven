@@ -249,6 +249,11 @@ pub fn hooks_logs_dir() -> PathBuf {
     hooks_dir().join("logs")
 }
 
+/// MUSE hooks directory: `.gido/hooks/muse/`
+pub fn hooks_muse_dir() -> PathBuf {
+    hooks_dir().join("muse")
+}
+
 /// HADA 검토 결과 디렉토리
 pub fn hada_reviews_dir() -> PathBuf {
     data_dir().join("hada/reviews")
