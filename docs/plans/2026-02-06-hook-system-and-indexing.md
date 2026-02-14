@@ -38,8 +38,8 @@
 ├─────────────────────────────────────────────────────────────────────┤
 │  ┌──────────────┐      ┌──────────────┐      ┌──────────────┐     │
 │  │   CLI Layer  │      │   Web Layer  │      │  Script Layer│     │
-│  │ gido hook    │      │ /api/hooks/* │      │ Node.js/Py   │     │
-│  │ gido hooks   │      │ Axum Router │      │ exec hooks   │     │
+│  │ gido hooks   │      │ /api/hooks/* │      │ Node.js/Py   │     │
+│  │ trigger/list │      │ Axum Router │      │ exec hooks   │     │
 │  └──────┬───────┘      └──────┬───────┘      └──────┬───────┘     │
 │         └─────────────────────┴──────────────────────┘             │
 │                    ┌─────────▼──────────┐                          │
@@ -121,10 +121,10 @@ GIDO/
 
 | Event | Status | 설명 |
 |-------|--------|------|
-| session-start | ✅ 기존 | `gido hook session-start` |
-| pre-tool | ✅ 기존 | `gido hook pre-tool` |
-| post-write | ✅ 기존 | `gido hook post-write` |
-| stop | ✅ 기존 | `gido hook stop` |
+| session-start | ✅ 기존 | `gido hooks trigger session-start` |
+| pre-tool | ✅ 기존 | `gido hooks trigger pre-tool` |
+| post-write | ✅ 기존 | `gido hooks trigger post-write` |
+| stop | ✅ 기존 | `gido hooks trigger stop` |
 
 ## Implementation Phases
 
@@ -466,11 +466,11 @@ realtime_enabled = false     # 하나만 true
 
 ### Hook Management
 ```bash
-# Legacy (backward compatible)
-gido hook session-start
-gido hook post-write
-gido hook pre-tool
-gido hook stop
+# Lifecycle triggers (unified into hooks.rs)
+gido hooks trigger session-start
+gido hooks trigger post-write
+gido hooks trigger pre-tool
+gido hooks trigger stop
 
 # New management commands
 gido hooks list
