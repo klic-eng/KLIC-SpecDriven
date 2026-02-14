@@ -400,62 +400,47 @@ impl GitHook {
         }
     }
 
-    /// Get the hook script content
-    pub fn script_content(&self) -> &'static str {
-        match self {
-            GitHook::PreCommit => r#"#!/bin/sh
-# GIDO Pre-Commit Hook - Quick quality check (secrets only)
-# Installed by GIDO quality scheduler
-
-gido check gate check --max-critical 0 --continue-on-fail || {
-    echo "⚠️  치명적 문제가 발견되었습니다 (시크릿 등)"
-    echo "자세한 내용은 'gido check gate check' 실행"
-    exit 1
-}
-"#,
-            GitHook::PrePush => r#"#!/bin/sh
-# GIDO Pre-Push Hook - Full quality gate
-# Installed by GIDO quality scheduler
-
-echo "푸시 전 품질 게이트 실행 중..."
-
-gido check gate check || {
-    echo "❌ 품질 게이트 실패"
-    echo "푸시 중단됨. 문제를 수정하거나 --no-verify를 사용하여 우회하세요"
-    exit 1
-}
-
-echo "✓ 품질 게이트 통과"
-"#,
-        }
+    /// Get the source script path in .gido/hooks/git/
+    pub fn source_path(&self) -> PathBuf {
+        crate::gido_paths::hooks_dir()
+            .join("git")
+            .join(format!("{}.sh", self.filename()))
     }
 }
 
-/// Install git hooks for quality checks
+/// Install git hooks for quality checks (symlink method)
 pub fn install_git_hooks(hooks: &[GitHook]) -> Result<()> {
     let git_dir = find_git_dir()?;
 
     for hook in hooks {
-        let hook_file = git_dir.join("hooks").join(hook.filename());
+        let src = hook.source_path();
+        let dst = git_dir.join("hooks").join(hook.filename());
 
-        let content = hook.script_content();
-
-        std::fs::write(&hook_file, content)
-            .map_err(|e| SchedulerError::Io(format!("{} 쓰기 실패: {}", hook.filename(), e)))?;
-
-        // Make hook executable on Unix
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let mut perms = std::fs::metadata(&hook_file)
-                .map_err(|e| SchedulerError::Io(e.to_string()))?
-                .permissions();
-            perms.set_mode(0o755);
-            std::fs::set_permissions(&hook_file, perms)
-                .map_err(|e| SchedulerError::Io(e.to_string()))?;
+        if !src.exists() {
+            println!("⚠️  {} 스크립트 없음: {}", hook.filename(), src.display());
+            continue;
         }
 
-        println!("Git 훅 설치됨: {}", hook.filename());
+        // Remove existing file/symlink
+        if dst.exists() || dst.is_symlink() {
+            std::fs::remove_file(&dst)
+                .map_err(|e| SchedulerError::Io(format!("{} 제거 실패: {}", hook.filename(), e)))?;
+        }
+
+        // Create symlink
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(&src, &dst)
+                .map_err(|e| SchedulerError::Io(format!("symlink 생성 실패: {}", e)))?;
+        }
+
+        #[cfg(windows)]
+        {
+            std::os::windows::fs::symlink_file(&src, &dst)
+                .map_err(|e| SchedulerError::Io(format!("symlink 생성 실패: {}", e)))?;
+        }
+
+        println!("Git 훅 설치됨: {} → {}", hook.filename(), src.display());
     }
 
     Ok(())
@@ -566,14 +551,12 @@ mod tests {
     }
 
     #[test]
-    fn test_git_hook_script_content() {
-        let pre_commit = GitHook::PreCommit.script_content();
-        assert!(pre_commit.contains("gido check gate check"));
-        assert!(pre_commit.contains("Pre-Commit Hook"));
+    fn test_git_hook_source_path() {
+        let pre_commit = GitHook::PreCommit.source_path();
+        assert!(pre_commit.ends_with("git/pre-commit.sh"));
 
-        let pre_push = GitHook::PrePush.script_content();
-        assert!(pre_push.contains("gido check gate check"));
-        assert!(pre_push.contains("Pre-Push Hook"));
+        let pre_push = GitHook::PrePush.source_path();
+        assert!(pre_push.ends_with("git/pre-push.sh"));
     }
 
     #[test]
