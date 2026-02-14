@@ -4,10 +4,32 @@
 
 use clap::Subcommand;
 use colored::Colorize;
+use serde::{Deserialize, Serialize};
 use gido::hooks::{Hook, HookRunner, types::HookEvent, Matcher};
 use crate::gido_paths;
 use std::fs;
 use std::path::PathBuf;
+
+/// config.json 전체 구조 — 모든 필드를 모델링하여 round-trip 안전성 보장
+#[derive(Deserialize, Serialize, Debug, Default)]
+struct HooksConfig {
+    #[serde(rename = "$schema", default, skip_serializing_if = "Option::is_none")]
+    schema: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    version: Option<String>,
+    #[serde(default)]
+    hooks: HooksConfigInner,
+}
+
+#[derive(Deserialize, Serialize, Debug, Default)]
+struct HooksConfigInner {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    git: Option<serde_json::Value>,
+    #[serde(default)]
+    events: Vec<Hook>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    muse: Option<serde_json::Value>,
+}
 
 #[derive(Subcommand, Clone, Debug)]
 pub enum HooksAction {
@@ -91,10 +113,11 @@ fn list_hooks(_verbose: bool) -> Result<(), String> {
     }
 
     let content = fs::read_to_string(&hooks_json)
-        .map_err(|e| format!("hooks.json 읽기 실패: {}", e))?;
+        .map_err(|e| format!("config.json 읽기 실패: {}", e))?;
 
-    let hooks: Vec<Hook> = serde_json::from_str(&content)
-        .map_err(|e| format!("hooks.json 파싱 실패: {}", e))?;
+    let config: HooksConfig = serde_json::from_str(&content)
+        .map_err(|e| format!("config.json 파싱 실패: {}", e))?;
+    let hooks = config.hooks.events;
 
     if hooks.is_empty() {
         println!("{} 등록된 훅이 없습니다", "Info:".yellow().bold());
@@ -148,24 +171,23 @@ fn register_hook(
     let hooks_json = gido_paths::hooks_json();
 
     // 기존 훅 로드
-    let mut hooks: Vec<Hook> = if hooks_json.exists() {
+    let mut config: HooksConfig = if hooks_json.exists() {
         let content = fs::read_to_string(&hooks_json)
-            .map_err(|e| format!("hooks.json 읽기 실패: {}", e))?;
-        serde_json::from_str(&content)
-            .unwrap_or_default()
+            .map_err(|e| format!("config.json 읽기 실패: {}", e))?;
+        serde_json::from_str(&content).unwrap_or_default()
     } else {
-        vec![]
+        HooksConfig::default()
     };
 
     // 중복 체크
-    if hooks.iter().any(|h| h.id == hook.id) {
+    if config.hooks.events.iter().any(|h| h.id == hook.id) {
         return Err(format!("훅 {}이(가) 이미 존재합니다. 먼저 'gido hooks remove {}'를 실행하세요.", hook.id, hook.id));
     }
 
-    hooks.push(hook.clone());
+    config.hooks.events.push(hook.clone());
 
     // 저장
-    save_hooks(&hooks)?;
+    save_hooks_config(&config)?;
 
     println!("{} 훅을 등록했습니다", "등록 완료".green().bold());
     println!("  {} {}", "ID:".cyan(), hook.id);
@@ -184,8 +206,9 @@ async fn run_hook(id: &str, event: &str) -> Result<(), String> {
         return Err("등록된 훅이 없습니다".to_string());
     }
 
-    let hooks: Vec<Hook> = serde_json::from_str(&fs::read_to_string(&hooks_json).unwrap())
-        .map_err(|e| format!("hooks.json 파싱 실패: {}", e))?;
+    let config: HooksConfig = serde_json::from_str(&fs::read_to_string(&hooks_json).unwrap())
+        .map_err(|e| format!("config.json 파싱 실패: {}", e))?;
+    let hooks = config.hooks.events;
 
     let hook = hooks.iter()
         .find(|h| h.id == id)
@@ -263,17 +286,19 @@ fn remove_hook(id: &str) -> Result<(), String> {
         return Err("등록된 훅이 없습니다".to_string());
     }
 
-    let mut hooks: Vec<Hook> = serde_json::from_str(&fs::read_to_string(&hooks_json).unwrap())
-        .map_err(|e| format!("hooks.json 파싱 실패: {}", e))?;
+    let content = fs::read_to_string(&hooks_json)
+        .map_err(|e| format!("config.json 읽기 실패: {}", e))?;
+    let mut config: HooksConfig = serde_json::from_str(&content)
+        .map_err(|e| format!("config.json 파싱 실패: {}", e))?;
 
-    let original_len = hooks.len();
-    hooks.retain(|h| h.id != id);
+    let original_len = config.hooks.events.len();
+    config.hooks.events.retain(|h| h.id != id);
 
-    if hooks.len() == original_len {
+    if config.hooks.events.len() == original_len {
         return Err(format!("훅 {}을(를) 찾을 수 없습니다", id));
     }
 
-    save_hooks(&hooks)?;
+    save_hooks_config(&config)?;
 
     println!("{} 훅을 삭제했습니다", "삭제 완료".green().bold());
     println!("  {} {}", "ID:".cyan(), id);
@@ -281,21 +306,21 @@ fn remove_hook(id: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// 훅 저장
-fn save_hooks(hooks: &[Hook]) -> Result<(), String> {
-    let hooks_json = gido_paths::hooks_json();
+/// 훅 설정 저장 (round-trip safe)
+fn save_hooks_config(config: &HooksConfig) -> Result<(), String> {
+    let config_path = gido_paths::hooks_json();
 
     // 디렉토리 생성
-    if let Some(parent) = hooks_json.parent() {
+    if let Some(parent) = config_path.parent() {
         fs::create_dir_all(parent)
             .map_err(|e| format!("훅 디렉토리 생성 실패: {}", e))?;
     }
 
-    let content = serde_json::to_string_pretty(hooks)
+    let content = serde_json::to_string_pretty(config)
         .map_err(|e| format!("훅 직렬화 실패: {}", e))?;
 
-    fs::write(&hooks_json, content)
-        .map_err(|e| format!("hooks.json 쓰기 실패: {}", e))?;
+    fs::write(&config_path, content)
+        .map_err(|e| format!("config.json 쓰기 실패: {}", e))?;
 
     Ok(())
 }

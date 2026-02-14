@@ -1,0 +1,15 @@
+{
+  "$schema": "https://gido.dev/schemas/hooks-config.json",
+  "version": "1.0.0",
+  "hooks": {
+    "git": {
+      "pre-commit": { "script": "git/pre-commit.sh", "enabled": true },
+      "pre-push": { "script": "git/pre-push.sh", "enabled": true }
+    },
+    "events": [],
+    "muse": {
+      "auto_generate": true,
+      "directory": "muse/"
+    }
+  }
+}

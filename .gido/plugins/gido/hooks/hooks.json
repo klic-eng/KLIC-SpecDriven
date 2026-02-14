@@ -1,9 +1,0 @@
-{
-  "$schema": "https://claude.ai/schemas/hooks.json",
-  "description": "GIDO 헌법 및 스펙 준수 훅 설정 (임시 비활성화)",
-  "hooks": {
-    "PreToolCall": [],
-    "PostToolCall": [],
-    "SessionStart": []
-  }
-}

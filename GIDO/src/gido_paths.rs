@@ -229,9 +229,9 @@ pub fn hooks_dir() -> PathBuf {
     gido_dir().join("hooks")
 }
 
-/// Hooks config JSON: `.gido/hooks/hooks.json`
+/// Hooks config JSON: `.gido/hooks/config.json`
 pub fn hooks_json() -> PathBuf {
-    hooks_dir().join("hooks.json")
+    hooks_dir().join("config.json")
 }
 
 /// Hooks config TOML: `.gido/hooks/hooks.toml`
