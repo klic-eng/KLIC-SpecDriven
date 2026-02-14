@@ -1,6 +1,6 @@
 //! 개인정보(PII) 필터링 모듈
 //!
-//! 한국 AI 기본법 KLAW_024~030 준수
+//! 한국 AI 기본법 K-LAW_024~030 준수
 //! AI에 절대로 입력해서는 안 되는 정보를 감지하고 경고
 //!
 //! ## 초보자 가이드
@@ -9,6 +9,9 @@
 //! - 계좌번호, 카드번호, 비밀번호
 //! - 의료정보, 건강검진 결과
 //! - 회사 기밀 (재무제표, 계약서 등)
+
+// bin crate (commands/compliance/) uses these pub items via crate::compliance::pii_filter
+#![allow(dead_code)]
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -136,32 +139,6 @@ impl PiiType {
         }
     }
 
-    pub fn severity(&self) -> PiiSeverity {
-        match self {
-            PiiType::ResidentId
-            | PiiType::PassportNumber
-            | PiiType::DriverLicense
-            | PiiType::ForeignerId
-            | PiiType::BankAccount
-            | PiiType::CreditCard
-            | PiiType::CardCvv
-            | PiiType::Password
-            | PiiType::Otp
-            | PiiType::MedicalInfo
-            | PiiType::HealthCheckup => PiiSeverity::Absolute,
-
-            PiiType::FinancialData
-            | PiiType::SalaryInfo
-            | PiiType::HrInfo
-            | PiiType::ContractInfo
-            | PiiType::TradeSecret => PiiSeverity::Critical,
-
-            PiiType::PhoneNumber
-            | PiiType::Email
-            | PiiType::Address => PiiSeverity::High,
-        }
-    }
-
     pub fn legal_basis(&self) -> &'static str {
         match self {
             PiiType::ResidentId
@@ -192,24 +169,6 @@ pub enum PiiSeverity {
     High,
     /// 주의 - 일반 정보
     Medium,
-}
-
-impl PiiSeverity {
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            PiiSeverity::Absolute => "절대금지",
-            PiiSeverity::Critical => "매우위험",
-            PiiSeverity::High => "위험",
-            PiiSeverity::Medium => "주의",
-        }
-    }
-}
-
-/// PII 패턴 정의
-struct PiiPattern {
-    pii_type: PiiType,
-    patterns: Vec<&'static str>,
-    regex_pattern: Option<&'static str>,
 }
 
 /// 주민등록번호 패턴 (YYMMDD-NNNNNNN)
@@ -563,40 +522,6 @@ pub fn check_pii(content: &str) -> PiiCheckResult {
     }
 }
 
-/// PII 마스킹 처리
-pub fn mask_pii(content: &str) -> String {
-    let mut result = content.to_string();
-
-    // 주민등록번호 마스킹
-    // (실제 구현에서는 정규식 사용 권장)
-
-    // 간단한 키워드 기반 마스킹
-    let masks = [
-        ("주민등록번호", "[주민번호-마스킹]"),
-        ("계좌번호", "[계좌번호-마스킹]"),
-        ("카드번호", "[카드번호-마스킹]"),
-        ("비밀번호", "[비밀번호-마스킹]"),
-        ("password", "[PASSWORD-MASKED]"),
-    ];
-
-    for (pattern, mask) in masks {
-        result = result.replace(pattern, mask);
-    }
-
-    result
-}
-
-/// 초보자용 간단 체크
-pub fn quick_check_for_beginners(content: &str) -> (bool, String) {
-    let result = check_pii(content);
-
-    if let Some(warning) = result.beginner_warning {
-        (false, warning)
-    } else {
-        (true, "✅ 확인된 위험 정보가 없습니다. AI에 입력해도 됩니다.".to_string())
-    }
-}
-
 /// 콘솔에 결과 출력
 pub fn print_pii_check_result(result: &PiiCheckResult) {
     println!("\n┌─────────────────────────────────────────────┐");
@@ -615,9 +540,9 @@ pub fn print_pii_check_result(result: &PiiCheckResult) {
         println!("├─────────────────────────────────────────────┤");
         println!("│  감지된 항목:                               │");
         for item in &result.detected_items {
-            println!("│  • {} [{}]",
+            println!("│  • {} [{:?}]",
                 item.pii_type.as_str(),
-                item.severity.as_str());
+                item.severity);
         }
     }
 
