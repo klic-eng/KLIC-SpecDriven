@@ -495,6 +495,49 @@ fn setup_unified_skill_links(
         println!("  {} GIDO plugins 디렉토리 없음 (임베디드 모드)", "ℹ".blue());
     }
 
+    // Git hooks symlink 설정
+    let git_hooks_src = target_dir.join(".gido").join("hooks").join("git");
+    let git_hooks_dst = target_dir.join(".git").join("hooks");
+
+    if git_hooks_src.exists() && git_hooks_dst.exists() {
+        if let Ok(entries) = fs::read_dir(&git_hooks_src) {
+            for entry in entries.filter_map(|e| e.ok()) {
+                let src = entry.path();
+                if src.extension().map_or(false, |e| e == "sh") {
+                    let hook_name = src.file_stem().unwrap().to_string_lossy().to_string();
+                    let dst = git_hooks_dst.join(&hook_name);
+
+                    // 기존 파일/symlink 제거
+                    if dst.exists() || dst.is_symlink() {
+                        let _ = fs::remove_file(&dst);
+                    }
+
+                    #[cfg(unix)]
+                    {
+                        use std::os::unix::fs::symlink;
+                        if symlink(&src, &dst).is_ok() {
+                            println!("  {} {} → {}", "✓".green(), hook_name, src.display());
+                        }
+                    }
+
+                    #[cfg(windows)]
+                    {
+                        use std::os::windows::fs::symlink_file;
+                        if symlink_file(&src, &dst).is_ok() {
+                            println!("  {} {} → {}", "✓".green(), hook_name, src.display());
+                        }
+                    }
+                }
+            }
+
+            // 레거시 정리
+            let legacy = git_hooks_dst.join("pre-commit-gido-sync");
+            if legacy.exists() || legacy.is_symlink() {
+                let _ = fs::remove_file(&legacy);
+            }
+        }
+    }
+
     Ok(())
 }
 
