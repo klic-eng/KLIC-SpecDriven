@@ -1,6 +1,7 @@
 //! Hooks CLI Commands
 //!
 //! Claude Code 호환 훅 관리 CLI 명령어
+//! 라이프사이클 이벤트 트리거 포함 (hook.rs에서 통합)
 
 use clap::Subcommand;
 use colored::Colorize;
@@ -8,7 +9,11 @@ use serde::{Deserialize, Serialize};
 use gido::hooks::{Hook, HookRunner, types::HookEvent, Matcher};
 use crate::gido_paths;
 use std::fs;
-use std::path::PathBuf;
+use std::io::{self, Read as IoRead};
+use std::path::{Path, PathBuf};
+use std::env;
+
+use crate::utils::{TaskSize, LanguageTier, classify_task_by_lines, get_pdca_level, get_language_tier};
 
 /// config.json 전체 구조 — 모든 필드를 모델링하여 round-trip 안전성 보장
 #[derive(Deserialize, Serialize, Debug, Default)]
@@ -30,6 +35,93 @@ struct HooksConfigInner {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     muse: Option<serde_json::Value>,
 }
+
+// ── Trigger 전용 타입 (hook.rs에서 통합) ──────────────────────────────
+
+/// Trigger Hook 입력 JSON 구조 (Claude Code stdin)
+#[derive(Deserialize, Debug, Default)]
+struct TriggerInput {
+    pub tool_name: Option<String>,
+    pub tool_input: Option<TriggerToolInput>,
+    pub session_id: Option<String>,
+}
+
+#[derive(Deserialize, Debug, Default)]
+struct TriggerToolInput {
+    pub file_path: Option<String>,
+    pub path: Option<String>,
+    pub content: Option<String>,
+    pub new_string: Option<String>,
+    pub command: Option<String>,
+    pub old_string: Option<String>,
+}
+
+/// Trigger Hook 출력 JSON 구조
+#[derive(Serialize, Debug)]
+struct TriggerOutput {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub decision: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    #[serde(rename = "systemMessage", skip_serializing_if = "Option::is_none")]
+    pub system_message: Option<String>,
+    #[serde(rename = "hookSpecificOutput", skip_serializing_if = "Option::is_none")]
+    pub hook_specific_output: Option<TriggerSpecificOutput>,
+}
+
+#[derive(Serialize, Debug)]
+struct TriggerSpecificOutput {
+    #[serde(rename = "hookEventName", skip_serializing_if = "Option::is_none")]
+    pub hook_event_name: Option<String>,
+    #[serde(rename = "additionalContext", skip_serializing_if = "Option::is_none")]
+    pub additional_context: Option<String>,
+}
+
+impl TriggerOutput {
+    fn empty() -> Self {
+        TriggerOutput {
+            decision: None,
+            reason: None,
+            system_message: None,
+            hook_specific_output: None,
+        }
+    }
+
+    fn allow(context: Option<String>) -> Self {
+        TriggerOutput {
+            decision: Some("allow".to_string()),
+            reason: None,
+            system_message: None,
+            hook_specific_output: context.map(|ctx| TriggerSpecificOutput {
+                hook_event_name: None,
+                additional_context: Some(ctx),
+            }),
+        }
+    }
+
+    fn block(reason: &str) -> Self {
+        TriggerOutput {
+            decision: Some("block".to_string()),
+            reason: Some(reason.to_string()),
+            system_message: None,
+            hook_specific_output: None,
+        }
+    }
+
+    fn session_start(system_message: &str, context: &str) -> Self {
+        TriggerOutput {
+            decision: None,
+            reason: None,
+            system_message: Some(system_message.to_string()),
+            hook_specific_output: Some(TriggerSpecificOutput {
+                hook_event_name: Some("SessionStart".to_string()),
+                additional_context: Some(context.to_string()),
+            }),
+        }
+    }
+}
+
+// ── CLI 정의 ──────────────────────────────────────────────────────────
 
 #[derive(Subcommand, Clone, Debug)]
 pub enum HooksAction {
@@ -78,6 +170,12 @@ pub enum HooksAction {
         /// 훅 ID
         id: String,
     },
+
+    /// 이벤트 트리거 (라이프사이클 훅 실행)
+    Trigger {
+        /// 이벤트 이름 (session-start, post-write, pre-tool, stop)
+        event: String,
+    },
 }
 
 pub fn handle_hooks(action: HooksAction) -> Result<(), String> {
@@ -99,8 +197,31 @@ pub fn handle_hooks(action: HooksAction) -> Result<(), String> {
         HooksAction::Remove { id } => {
             remove_hook(&id)
         }
+        HooksAction::Trigger { event } => {
+            let input = trigger_read_stdin();
+            let output = match event.as_str() {
+                "session-start" => handle_session_start(),
+                "post-write" => handle_post_write(&input),
+                "pre-tool" => handle_pre_tool(&input),
+                "stop" => handle_stop(),
+                _ => return Err(format!(
+                    "알 수 없는 이벤트: {}. 사용 가능: session-start, post-write, pre-tool, stop", event
+                )),
+            };
+
+            let json = serde_json::to_string(&output)
+                .map_err(|e| format!("JSON 직렬화 실패: {}", e))?;
+            println!("{}", json);
+
+            if output.decision.as_deref() == Some("block") {
+                std::process::exit(2);
+            }
+            Ok(())
+        }
     }
 }
+
+// ── 기존 훅 관리 함수 ────────────────────────────────────────────────
 
 /// 훅 목록 조회
 fn list_hooks(_verbose: bool) -> Result<(), String> {
@@ -323,4 +444,366 @@ fn save_hooks_config(config: &HooksConfig) -> Result<(), String> {
         .map_err(|e| format!("config.json 쓰기 실패: {}", e))?;
 
     Ok(())
+}
+
+// ── Trigger 라이프사이클 함수 (hook.rs에서 통합) ─────────────────────
+
+/// stdin에서 JSON 읽기
+fn trigger_read_stdin() -> TriggerInput {
+    let mut buffer = String::new();
+    match io::stdin().read_to_string(&mut buffer) {
+        Ok(_) => {
+            if buffer.trim().is_empty() {
+                return TriggerInput::default();
+            }
+            serde_json::from_str(&buffer).unwrap_or_default()
+        }
+        Err(_) => TriggerInput::default(),
+    }
+}
+
+/// 프로젝트 레벨 감지
+fn detect_project_level() -> &'static str {
+    let cwd = env::current_dir().unwrap_or_default();
+
+    let enterprise_indicators = [
+        "infra/terraform",
+        "infra/k8s",
+        "kubernetes",
+        "docker-compose.yml",
+    ];
+
+    for indicator in enterprise_indicators {
+        if cwd.join(indicator).exists() {
+            return "enterprise";
+        }
+    }
+
+    let dynamic_indicators = [
+        "src/features",
+        "src/services",
+        "lib/bkend",
+        "supabase",
+    ];
+
+    for indicator in dynamic_indicators {
+        if cwd.join(indicator).exists() {
+            return "dynamic";
+        }
+    }
+
+    if crate::gido_paths::specs_dir().exists() {
+        return "dynamic";
+    }
+
+    let env_path = cwd.join(".env");
+    if env_path.exists() {
+        if let Ok(content) = fs::read_to_string(&env_path) {
+            if content.contains("DATABASE_") || content.contains("AUTH_") {
+                return "dynamic";
+            }
+        }
+    }
+
+    "starter"
+}
+
+/// PDCA 현재 단계 감지
+fn detect_pdca_phase() -> u8 {
+    let cwd = env::current_dir().unwrap_or_default();
+    let status_path = cwd.join("docs/.pdca-status.json");
+
+    if status_path.exists() {
+        if let Ok(content) = fs::read_to_string(&status_path) {
+            if let Some(cap) = content.find("\"currentPhase\"") {
+                let rest = &content[cap..];
+                if let Some(colon) = rest.find(':') {
+                    let after_colon = rest[colon + 1..].trim_start();
+                    if let Some(digit) = after_colon.chars().next() {
+                        if let Some(phase) = digit.to_digit(10) {
+                            return phase as u8;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    1
+}
+
+/// 스펙 파일 존재 확인
+fn has_specs() -> bool {
+    let specs_dir = crate::gido_paths::specs_dir();
+
+    if specs_dir.is_dir() {
+        if let Ok(entries) = fs::read_dir(&specs_dir) {
+            return entries.filter_map(|e| e.ok()).any(|e| e.path().is_dir());
+        }
+    }
+    false
+}
+
+/// 스펙 목록 가져오기
+fn get_spec_list() -> Vec<String> {
+    let specs_dir = crate::gido_paths::specs_dir();
+    let mut specs = Vec::new();
+
+    if specs_dir.is_dir() {
+        if let Ok(entries) = fs::read_dir(&specs_dir) {
+            for entry in entries.filter_map(|e| e.ok()) {
+                let path = entry.path();
+                if path.is_dir() {
+                    if let Some(name) = path.file_name() {
+                        specs.push(name.to_string_lossy().to_string());
+                    }
+                }
+            }
+        }
+    }
+    specs
+}
+
+/// session-start 훅 처리
+fn handle_session_start() -> TriggerOutput {
+    let level = detect_project_level();
+    let phase = detect_pdca_phase();
+    let has_specs = has_specs();
+    let specs = get_spec_list();
+
+    let context = format!(r#"# GIDO Spec-Driven Development v0.1.0 - Session Start
+
+## 🚨 MANDATORY: Session Start Action
+
+When user sends their first message, you MUST use the **AskUserQuestion tool** to ask the following question.
+Do NOT respond with plain text. You MUST invoke the AskUserQuestion tool.
+
+### AskUserQuestion Parameters:
+```json
+{{{{
+  "questions": [{{{{
+    "question": "무엇을 도와드릴까요?",
+    "header": "도움 유형",
+    "options": [
+      {{{{"label": "GIDO 배우기", "description": "GIDO 기능 소개 및 워크플로우 학습"}}}},
+      {{{{"label": "이전 작업 계속", "description": "스펙 상태에서 이어서 작업"}}}},
+      {{{{"label": "새 프로젝트", "description": "새 프로젝트 초기화"}}}},
+      {{{{"label": "새 스펙 생성", "description": "새 기능 스펙 작성"}}}}
+    ],
+    "multiSelect": false
+  }}}}]
+}}}}
+```
+
+### 선택별 동작:
+- **GIDO 배우기** → GIDO 기능 설명 (EARS+RFC2119, TDD, 21 질문 등)
+- **이전 작업 계속** → 스펙 상태 확인 후 다음 단계 안내
+- **새 프로젝트** → `gido init` 실행 안내
+- **새 스펙 생성** → `gido spec new <name>` 실행 안내
+
+## 현재 프로젝트 상태
+- 레벨: {level}
+- PDCA 단계: {phase}
+- 스펙 존재: {has_specs}
+- 스펙 목록: {specs_list}
+
+## 📏 Task Size Rules (코드 변경량 기반)
+| Size | Lines | PDCA Level | Action |
+|------|-------|------------|--------|
+| QuickFix | <10 | None | 바로 진행 |
+| MinorChange | <50 | Light | 선택적 |
+| Feature | <200 | Recommended | 설계 문서 권장 |
+| MajorFeature | >=200 | Required | 설계 문서 필수 |
+
+## 🔄 Check-Act Iteration Loop
+```
+gap-detector (Check) → Match Rate 확인
+    ├── >= 90% → 완료 보고서
+    ├── 70-89% → 수동/자동 선택
+    └── < 70% → 자동 반복 권장
+```
+
+💡 Important: Claude는 완벽하지 않습니다. 중요한 결정은 항상 검증하세요."#,
+        level = level,
+        phase = phase,
+        has_specs = if has_specs { "Yes" } else { "No" },
+        specs_list = if specs.is_empty() { "없음".to_string() } else { specs.join(", ") }
+    );
+
+    TriggerOutput::session_start("GIDO Spec-Driven Development v0.1.0 activated", &context)
+}
+
+/// post-write 훅 처리
+fn handle_post_write(input: &TriggerInput) -> TriggerOutput {
+    let file_path = input.tool_input.as_ref()
+        .and_then(|ti| ti.file_path.clone().or_else(|| ti.path.clone()))
+        .unwrap_or_default();
+
+    if file_path.is_empty() {
+        return TriggerOutput::empty();
+    }
+
+    let content = input.tool_input.as_ref()
+        .and_then(|ti| ti.content.clone().or_else(|| ti.new_string.clone()))
+        .unwrap_or_default();
+
+    let tier = get_language_tier(&file_path);
+    let task_size = classify_task_by_lines(&content);
+    let _pdca_level = get_pdca_level(&task_size);
+
+    if !is_source_file(&file_path) {
+        return TriggerOutput::empty();
+    }
+
+    let guidance = match task_size {
+        TaskSize::QuickFix => return TriggerOutput::empty(),
+        TaskSize::MinorChange => "Minor change. PDCA optional.".to_string(),
+        TaskSize::Feature => format!("Feature-level change ({} lines). Design doc recommended. Run `gido spec new <name>`.", content.lines().count()),
+        TaskSize::MajorFeature => format!("Major feature ({} lines). Design doc strongly recommended. Run `gido spec new <name>` first.", content.lines().count()),
+    };
+
+    let tdd = tier.tdd_guideline();
+    let tdd_info = format!(
+        "TDD: {} | Coverage: {}% | Test First: {}",
+        tdd.level.name(),
+        tdd.coverage_target,
+        if tdd.test_first { "권장" } else { "선택" }
+    );
+
+    let tier_info = format!(
+        "{} ({}): {}",
+        tier.name().to_uppercase(),
+        tier.description(),
+        tdd.notes
+    );
+
+    let context = format!("{}\n{}\n{}", guidance, tier_info, tdd_info);
+    TriggerOutput::allow(Some(context))
+}
+
+/// pre-tool 훅 처리
+fn handle_pre_tool(input: &TriggerInput) -> TriggerOutput {
+    let tool_name = input.tool_name.as_deref().unwrap_or("");
+
+    if tool_name == "Write" || tool_name == "Edit" {
+        let file_path = input.tool_input.as_ref()
+            .and_then(|ti| ti.file_path.clone().or_else(|| ti.path.clone()))
+            .unwrap_or_default();
+
+        if is_env_file(&file_path) {
+            return TriggerOutput::block("환경 파일(.env)은 직접 수정할 수 없습니다. 사용자에게 수동 편집을 안내하세요.");
+        }
+
+        let path = Path::new(&file_path);
+        if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
+            if name.contains("credential") || name.contains("secret") || name.contains("key") {
+                return TriggerOutput::block("보안 파일은 직접 수정할 수 없습니다.");
+            }
+        }
+    }
+
+    TriggerOutput::empty()
+}
+
+/// stop 훅 처리
+fn handle_stop() -> TriggerOutput {
+    let specs = get_spec_list();
+
+    let summary = format!(r#"## GIDO 세션 종료 요약
+
+### 스펙 현황
+- 총 스펙: {} 개
+- 스펙 목록: {}
+
+### 다음 단계 제안
+1. `gido project status` - 프로젝트 상태 확인
+2. `gido check spec` - 스펙 검증
+3. `gido analyze gap <spec-name>` - 갭 분석 실행"#,
+        specs.len(),
+        if specs.is_empty() { "없음".to_string() } else { specs.join(", ") }
+    );
+
+    TriggerOutput::allow(Some(summary))
+}
+
+/// 소스 파일인지 확인
+fn is_source_file(file_path: &str) -> bool {
+    let exclude_patterns = [
+        "node_modules", ".git", "dist", "build", ".next",
+        "__pycache__", ".venv", "venv", "coverage",
+        ".pytest_cache", "target", ".cargo", "vendor"
+    ];
+
+    for pattern in exclude_patterns {
+        if file_path.contains(pattern) {
+            return false;
+        }
+    }
+
+    let exclude_extensions = [".md", ".json", ".yaml", ".yml", ".lock", ".txt", ".log", ".toml"];
+    for ext in exclude_extensions {
+        if file_path.ends_with(ext) {
+            return false;
+        }
+    }
+
+    let path = Path::new(file_path);
+    if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
+        if name.starts_with('.') {
+            return false;
+        }
+    }
+
+    matches!(get_language_tier(file_path), LanguageTier::Tier1 | LanguageTier::Tier2 | LanguageTier::Tier3 | LanguageTier::Tier4 | LanguageTier::Experimental)
+}
+
+/// 환경 파일인지 확인
+fn is_env_file(file_path: &str) -> bool {
+    let path = Path::new(file_path);
+    if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
+        return name.contains(".env") || name.starts_with(".env");
+    }
+    false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_trigger_output_empty() {
+        let output = TriggerOutput::empty();
+        let json = serde_json::to_string(&output).unwrap();
+        assert_eq!(json, "{}");
+    }
+
+    #[test]
+    fn test_trigger_output_allow() {
+        let output = TriggerOutput::allow(Some("test context".to_string()));
+        assert_eq!(output.decision, Some("allow".to_string()));
+    }
+
+    #[test]
+    fn test_trigger_output_block() {
+        let output = TriggerOutput::block("test reason");
+        assert_eq!(output.decision, Some("block".to_string()));
+        assert_eq!(output.reason, Some("test reason".to_string()));
+    }
+
+    #[test]
+    fn test_is_env_file() {
+        assert!(is_env_file(".env"));
+        assert!(is_env_file(".env.local"));
+        assert!(is_env_file("path/to/.env.production"));
+        assert!(!is_env_file("main.rs"));
+    }
+
+    #[test]
+    fn test_is_source_file() {
+        assert!(is_source_file("src/main.rs"));
+        assert!(is_source_file("lib/utils.ts"));
+        assert!(!is_source_file("node_modules/pkg/index.js"));
+        assert!(!is_source_file(".env"));
+        assert!(!is_source_file("README.md"));
+    }
 }

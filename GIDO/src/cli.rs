@@ -513,6 +513,7 @@ Claude Code 호환 이벤트 후킹(Hooks)을 관리합니다.
   register        훅 등록 (JSON 파일 또는 대화형)
   run <id>        훅 실행 (테스트)
   remove <id>     훅 삭제
+  trigger <event> 이벤트 트리거 (session-start, post-write, pre-tool, stop)
 
 등록 방법:
    1. JSON 파일: gido hooks register --file hook.json
@@ -544,6 +545,10 @@ Claude Code 호환 이벤트 후킹(Hooks)을 관리합니다.
   gido hooks register --id lint --name "Lint Hook" --event PreToolUse --script ./lint.sh
   gido hooks run lint --event PreToolUse   훅 테스트 실행
   gido hooks remove lint                훅 삭제
+  gido hooks trigger session-start     세션 시작 트리거
+  gido hooks trigger post-write        파일 작성 후 트리거
+  gido hooks trigger pre-tool          도구 실행 전 트리거
+  gido hooks trigger stop              세션 종료 트리거
 "#)]
     Hooks {
         #[command(subcommand)]
