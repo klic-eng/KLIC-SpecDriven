@@ -3,6 +3,7 @@
 //! amen → code create migration target
 
 use clap::Subcommand;
+use colored::Colorize;
 
 /// Code 액션
 #[derive(Subcommand, Clone)]
@@ -71,6 +72,9 @@ pub enum CodeAction {
 pub fn handle_code(action: CodeAction) -> Result<(), String> {
     match action {
         CodeAction::Create { spec, tdd, iterate, max_iterations, target_rate, output, verbose, dry_run } => {
+            // TIP: Guide users to Claude Code Skills for better LLM context
+            eprintln!("\n{}", "TIP: For better LLM context, use Claude Code Skill instead:".yellow());
+            eprintln!("     {}\n", "/gido:code:create".cyan());
             // Call existing amen handler
             super::amen::handle_amen(super::amen::AmenArgs {
                 name: spec.clone(),
@@ -91,6 +95,9 @@ pub fn handle_code(action: CodeAction) -> Result<(), String> {
             Ok(())
         }
         CodeAction::Review { target } => {
+            // TIP: Guide users to Claude Code Skills for interactive review
+            eprintln!("\n{}", "TIP: For interactive review, use Claude Code Skill instead:".yellow());
+            eprintln!("     {}\n", "/gido:code:review".cyan());
             match target {
                 Some(t) => println!("  코드 검토: {}", t),
                 None => println!("  전체 코드 검토"),
@@ -99,6 +106,9 @@ pub fn handle_code(action: CodeAction) -> Result<(), String> {
             Ok(())
         }
         CodeAction::Fix { name, until } => {
+            // TIP: Guide users to Claude Code Skills for AI-powered fixes
+            eprintln!("\n{}", "TIP: For AI-powered fixes, use Claude Code Skill instead:".yellow());
+            eprintln!("     {}\n", "/gido:code:fix".cyan());
             super::autofix::handle_autofix(super::autofix::AutoFixAction::Fix {
                 name,
                 until,
