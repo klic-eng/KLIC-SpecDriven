@@ -10,7 +10,7 @@ use rand::RngCore;
 
 use super::{OPENAI_CLIENT_ID as CLIENT_ID, OPENAI_AUTH_URL as AUTH_URL, OPENAI_TOKEN_URL as TOKEN_URL};
 
-const REDIRECT_URI: &str = "http://127.0.0.1:1455/auth/callback";
+const REDIRECT_URI: &str = "http://localhost:1455/auth/callback";
 const CALLBACK_PORT: u16 = 1455;
 const CALLBACK_TIMEOUT_SECS: u64 = 120;
 
@@ -329,8 +329,8 @@ mod tests {
     #[test]
     fn test_build_auth_url_uses_encoded_redirect_uri() {
         let url = build_auth_url("c", "s");
-        assert!(url.contains("redirect_uri=http%3A%2F%2F127.0.0.1%3A1455%2Fauth%2Fcallback"));
-        assert!(!url.contains("redirect_uri=http://127.0.0.1:1455"));
+        assert!(url.contains("redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback"));
+        assert!(!url.contains("redirect_uri=http://localhost:1455/"));
     }
 
     #[test]
