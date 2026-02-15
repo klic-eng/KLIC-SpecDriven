@@ -77,8 +77,8 @@ fn find_gido_root() -> Option<PathBuf> {
         // Prefer candidates with actual specs, and skip GIDO CLI's own .gido
         let score = if !has_gido_structure && spec_count > 0 {
             spec_count * 100 // High priority: real project with specs
-        } else if !has_gido_structure && spec_count > 0 {
-            spec_count * 50 // Medium-high priority: has specs but might be CLI
+        } else if has_gido_structure && spec_count > 0 {
+            spec_count * 50 // Medium-high priority: has specs and GIDO structure
         } else if !has_gido_structure {
             10 // Low priority: non-GIDO-CLI structure .gido
         } else {
@@ -92,10 +92,8 @@ fn find_gido_root() -> Option<PathBuf> {
                 candidate.display(), spec_count, has_gido_structure, score);
         }
 
-        if score > 0 {
-            if best_candidate.is_none() || Some(score) > best_candidate.as_ref().map(|(_, s)| *s) {
-                best_candidate = Some((candidate.clone(), score));
-            }
+        if score > 0 && (best_candidate.is_none() || Some(score) > best_candidate.as_ref().map(|(_, s)| *s)) {
+            best_candidate = Some((candidate.clone(), score));
         }
     }
 
