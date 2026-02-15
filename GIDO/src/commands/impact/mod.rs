@@ -2,6 +2,8 @@
 //!
 //! 스펙 또는 코드 변경 시 영향받는 파일/함수/테스트를 분석합니다.
 
+use colored::Colorize;
+
 pub mod types;
 pub mod spec;
 pub mod file;
@@ -18,6 +20,9 @@ use graph::handle_dependency_graph;
 
 /// Impact 명령어 핸들러
 pub fn handle_impact(action: ImpactAction) -> Result<(), String> {
+    eprintln!("\n{}", "💡 TIP: For AI-powered impact analysis, use Skill instead:".yellow());
+    eprintln!("     {}\n", "/gido:analyze:impact".cyan());
+
     match action {
         ImpactAction::Spec { name, simulate, compare, no_diff, verbose } => {
             handle_spec_impact(&name, simulate, &compare, no_diff, verbose)

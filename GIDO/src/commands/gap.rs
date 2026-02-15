@@ -94,6 +94,9 @@ impl GapStatus {
 
 /// Gap 명령어 핸들러
 pub fn handle_gap(action: GapAction) -> Result<(), String> {
+    eprintln!("\n{}", "💡 TIP: For AI-powered gap analysis, use Skill instead:".yellow());
+    eprintln!("     {}\n", "/gido:analyze:gap".cyan());
+
     match action {
         GapAction::Analyze { name, output, verbose } => {
             if let Some(spec_name) = name {
