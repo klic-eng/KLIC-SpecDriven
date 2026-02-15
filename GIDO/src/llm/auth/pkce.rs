@@ -61,6 +61,52 @@ pub fn generate_pkce() -> PkceChallenge {
 /// OAuth scope (offline_access 필수 - refresh_token 발급에 필요)
 const SCOPE: &str = "openid profile email offline_access";
 
+/// HTTP 클라이언트 생성 (Cloudflare 통과용 브라우저 헤더)
+fn build_http_client() -> reqwest::blocking::Client {
+    let mut headers = reqwest::header::HeaderMap::new();
+    headers.insert(
+        reqwest::header::USER_AGENT,
+        reqwest::header::HeaderValue::from_static("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"),
+    );
+    headers.insert(
+        reqwest::header::ACCEPT,
+        reqwest::header::HeaderValue::from_static("application/json, text/plain, */*"),
+    );
+    headers.insert(
+        reqwest::header::ACCEPT_LANGUAGE,
+        reqwest::header::HeaderValue::from_static("en-US,en;q=0.9"),
+    );
+    headers.insert(
+        reqwest::header::HeaderName::from_static("sec-ch-ua"),
+        reqwest::header::HeaderValue::from_static(r#""Not_A Brand";v="8", "Chromium";v="120", "Google Chrome";v="120""#),
+    );
+    headers.insert(
+        reqwest::header::HeaderName::from_static("sec-ch-ua-mobile"),
+        reqwest::header::HeaderValue::from_static("?0"),
+    );
+    headers.insert(
+        reqwest::header::HeaderName::from_static("sec-ch-ua-platform"),
+        reqwest::header::HeaderValue::from_static("Windows"),
+    );
+    headers.insert(
+        reqwest::header::HeaderName::from_static("sec-fetch-dest"),
+        reqwest::header::HeaderValue::from_static("empty"),
+    );
+    headers.insert(
+        reqwest::header::HeaderName::from_static("sec-fetch-mode"),
+        reqwest::header::HeaderValue::from_static("cors"),
+    );
+    headers.insert(
+        reqwest::header::HeaderName::from_static("sec-fetch-site"),
+        reqwest::header::HeaderValue::from_static("same-site"),
+    );
+
+    reqwest::blocking::Client::builder()
+        .default_headers(headers)
+        .build()
+        .unwrap_or_else(|_| reqwest::blocking::Client::new())
+}
+
 /// 인증 URL 생성 (모든 파라미터 URL 인코딩)
 pub fn build_auth_url(challenge: &str, state: &str) -> String {
     let encoded_redirect = urlencoding::encode(REDIRECT_URI);
@@ -87,10 +133,7 @@ pub struct TokenResponse {
 
 /// Authorization code → token 교환
 pub fn exchange_code(code: &str, verifier: &str) -> Result<TokenResponse, PkceError> {
-    let client = reqwest::blocking::Client::builder()
-        .user_agent("codex-cli/1.0")
-        .build()
-        .unwrap_or_else(|_| reqwest::blocking::Client::new());
+    let client = build_http_client();
     let params = [
         ("grant_type", "authorization_code"),
         ("client_id", CLIENT_ID),
@@ -117,10 +160,7 @@ pub fn exchange_code(code: &str, verifier: &str) -> Result<TokenResponse, PkceEr
 
 /// Refresh token으로 새 access_token 획득
 pub fn refresh_token(refresh_tok: &str) -> Result<TokenResponse, PkceError> {
-    let client = reqwest::blocking::Client::builder()
-        .user_agent("codex-cli/1.0")
-        .build()
-        .unwrap_or_else(|_| reqwest::blocking::Client::new());
+    let client = build_http_client();
     let params = [
         ("grant_type", "refresh_token"),
         ("client_id", CLIENT_ID),
