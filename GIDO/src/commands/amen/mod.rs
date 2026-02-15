@@ -25,6 +25,17 @@ use helpers::{print_generation_summary, print_generation_result, update_tasks_fi
 
 /// Amen 명령어 핸들러
 pub fn handle_amen(args: AmenArgs) -> Result<(), String> {
+    // Deprecation warning
+    eprintln!("\n{}", "⚠️  DEPRECATION WARNING".yellow().bold());
+    eprintln!("{}", "   This command has been moved to Claude Code Skills.".yellow());
+    eprintln!("\n   Use instead:");
+    eprintln!("     {}", "/gido:code:create".cyan());
+    eprintln!("\n   Benefits:");
+    eprintln!("     - Full LLM context for better code generation");
+    eprintln!("     - Interactive TDD workflow");
+    eprintln!("     - Better error handling");
+    eprintln!("\n   See: .gido/plugins/gido/skills/gido:code:create.md\n");
+
     if args.status {
         return handle_status(&args.name);
     }
