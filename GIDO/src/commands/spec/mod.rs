@@ -14,6 +14,7 @@ pub mod parse;
 pub mod helpers;
 pub mod scan;
 pub mod templates;  // 다른 모듈에서 헌법 템플릿 사용을 위해 pub
+pub mod export;
 
 /// 스펙 액션
 #[derive(Subcommand, Clone)]
@@ -82,6 +83,17 @@ pub enum SpecAction {
         #[arg(short, long)]
         output: Option<String>,
     },
+    /// 스펙 내보내기
+    Export {
+        /// 내보낼 스펙 (없으면 전체)
+        name: Option<String>,
+        /// 출력 형식 (json, markdown, html, csv)
+        #[arg(short, long, default_value = "markdown")]
+        format: String,
+        /// 출력 파일
+        #[arg(short, long)]
+        output: Option<String>,
+    },
 }
 
 /// 스펙 명령어 핸들러
@@ -104,6 +116,9 @@ pub fn handle_spec(action: SpecAction) -> Result<(), String> {
         SpecAction::Parse { name, output } => {
             let output_dir = output.unwrap_or_else(|| crate::gido_paths::data_dir().to_string_lossy().to_string());
             parse::handle_parse(name.as_deref(), &output_dir)
+        },
+        SpecAction::Export { name, format, output } => {
+            export::handle_export(name.as_deref(), &format, output.as_deref())
         },
     }
 }
