@@ -149,19 +149,23 @@ pub fn resolve_auth_mode(provider: &str) -> Option<AuthMode> {
 
             // 만료 시 refresh 시도 (immutable - 새 credential 생성)
             if !cred.refresh_token.is_empty() {
-                if let Ok(refreshed) = pkce::refresh_token(&cred.refresh_token) {
-                    let new_cred = OAuthCredential {
-                        access_token: refreshed.access_token,
-                        refresh_token: refreshed.refresh_token
-                            .unwrap_or_else(|| cred.refresh_token.clone()),
-                        expires_at: Utc::now() + Duration::seconds(
-                            refreshed.expires_in.unwrap_or(86400) as i64
-                        ),
-                        email: cred.email.clone(),
-                    };
-                    // 갱신된 토큰 저장
-                    let _ = store.save(provider, &new_cred);
-                    return Some(AuthMode::OAuth(new_cred));
+                match pkce::refresh_token(&cred.refresh_token) {
+                    Ok(refreshed) => {
+                        let new_cred = OAuthCredential {
+                            access_token: refreshed.access_token,
+                            refresh_token: refreshed.refresh_token
+                                .unwrap_or_else(|| cred.refresh_token.clone()),
+                            expires_at: Utc::now() + Duration::seconds(
+                                refreshed.expires_in.unwrap_or(86400) as i64
+                            ),
+                            email: cred.email.clone(),
+                        };
+                        let _ = store.save(provider, &new_cred);
+                        return Some(AuthMode::OAuth(new_cred));
+                    }
+                    Err(e) => {
+                        eprintln!("⚠️  OAuth 토큰 갱신 실패: {}. 'gido auth login {}'로 다시 로그인하세요.", e, provider);
+                    }
                 }
             }
         }

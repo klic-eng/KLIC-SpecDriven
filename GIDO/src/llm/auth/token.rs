@@ -44,10 +44,23 @@ pub struct ProviderAuth {
 }
 
 /// auth.json 전체 구조
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AuthStore {
-    #[serde(flatten)]
+    #[serde(default = "default_version")]
+    pub version: u32,
+    #[serde(default)]
     pub providers: HashMap<String, ProviderAuth>,
+}
+
+fn default_version() -> u32 { 1 }
+
+impl Default for AuthStore {
+    fn default() -> Self {
+        Self {
+            version: 1,
+            providers: HashMap::new(),
+        }
+    }
 }
 
 /// 토큰 저장소 에러
@@ -123,6 +136,12 @@ impl TokenStore {
             let perms = std::fs::Permissions::from_mode(0o600);
             std::fs::set_permissions(&self.path, perms)
                 .map_err(|e| TokenError::StorageError(e.to_string()))?;
+        }
+
+        // Windows: 파일 권한 제한 불가 - .gitignore 의존
+        #[cfg(windows)]
+        {
+            eprintln!("⚠️  Windows에서는 auth.json 파일 권한을 제한할 수 없습니다. .gitignore에 포함되어 있는지 확인하세요.");
         }
 
         Ok(())

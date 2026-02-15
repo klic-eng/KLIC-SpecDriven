@@ -599,17 +599,4 @@ mod tests {
         assert!(!result.allow_ai_input);
     }
 
-    // TODO: Re-enable when quick_check_for_beginners is implemented
-    // #[test]
-    // fn test_quick_check_safe() {
-    //     let (safe, _) = quick_check_for_beginners("안녕하세요");
-    //     assert!(safe);
-    // }
-
-    // #[test]
-    // fn test_quick_check_dangerous() {
-    //     let (safe, warning) = quick_check_for_beginners("password = 'test'");
-    //     assert!(!safe);
-    //     assert!(warning.contains("절대") || warning.contains("AI"));
-    // }
 }

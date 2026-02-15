@@ -2,6 +2,7 @@
 //!
 //! Browser-based OAuth with PKCE (RFC 7636)
 //! Local HTTP callback server on 127.0.0.1:9119
+//! 포트 9119는 OpenAI redirect_uri 등록에 고정되어야 함
 
 use sha2::{Sha256, Digest};
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
@@ -60,15 +61,17 @@ pub fn generate_pkce() -> PkceChallenge {
 /// OAuth scope (offline_access 필수 - refresh_token 발급에 필요)
 const SCOPE: &str = "openid profile email offline_access";
 
-/// 인증 URL 생성 (redirect_uri는 URL 인코딩)
+/// 인증 URL 생성 (모든 파라미터 URL 인코딩)
 pub fn build_auth_url(challenge: &str, state: &str) -> String {
     let encoded_redirect = urlencoding::encode(REDIRECT_URI);
     let encoded_scope = urlencoding::encode(SCOPE);
+    let encoded_challenge = urlencoding::encode(challenge);
+    let encoded_state = urlencoding::encode(state);
     format!(
         "{}?client_id={}&response_type=code&code_challenge_method=S256\
          &code_challenge={}&redirect_uri={}&state={}&scope={}\
          &originator=gido_cli&codex_cli_simplified_flow=true",
-        AUTH_URL, CLIENT_ID, challenge, encoded_redirect, state, encoded_scope
+        AUTH_URL, CLIENT_ID, encoded_challenge, encoded_redirect, encoded_state, encoded_scope
     )
 }
 
@@ -155,10 +158,58 @@ pub fn run_pkce_flow() -> Result<TokenResponse, PkceError> {
     exchange_code(&code, &pkce.verifier)
 }
 
+/// HTML 특수문자 이스케이프 (XSS 방지)
+fn html_escape(s: &str) -> String {
+    s.replace('&', "&amp;")
+     .replace('<', "&lt;")
+     .replace('>', "&gt;")
+     .replace('"', "&quot;")
+     .replace('\'', "&#39;")
+}
+
+/// HTTP 성공 응답 전송
+fn send_success_html(stream: &mut std::net::TcpStream) {
+    use std::io::Write;
+    let html = "<html><body><h1>GIDO 인증 완료!</h1><p>이 창을 닫아도 됩니다.</p></body></html>";
+    let response = format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\n\r\n{}",
+        html.len(), html
+    );
+    stream.write_all(response.as_bytes()).ok();
+}
+
+/// HTTP 에러 응답 전송 (HTML 이스케이프 적용)
+fn send_error_html(stream: &mut std::net::TcpStream, error: &str, desc: &str) {
+    use std::io::Write;
+    let html = format!(
+        "<html><body><h1>인증 실패</h1><p>{}: {}</p></body></html>",
+        html_escape(error), html_escape(desc)
+    );
+    let response = format!(
+        "HTTP/1.1 400 Bad Request\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\n\r\n{}",
+        html.len(), html
+    );
+    stream.write_all(response.as_bytes()).ok();
+}
+
+/// 쿼리스트링 파싱
+fn parse_query_params(query: &str) -> std::collections::HashMap<String, String> {
+    query.split('&')
+        .filter_map(|p| {
+            let mut kv = p.split('=');
+            let key = kv.next()?;
+            let value = kv.next()?;
+            // URL 디코딩 적용
+            let decoded = urlencoding::decode(value)
+                .unwrap_or_else(|_| std::borrow::Cow::Borrowed(value));
+            Some((key.to_string(), decoded.to_string()))
+        })
+        .collect()
+}
+
 /// 로컬 HTTP 서버로 OAuth 콜백 대기
 fn wait_for_callback(expected_state: &str) -> Result<String, PkceError> {
-    use std::collections::HashMap;
-    use std::io::{Read, Write};
+    use std::io::Read;
     use std::net::TcpListener;
     use std::time::Duration;
 
@@ -169,7 +220,6 @@ fn wait_for_callback(expected_state: &str) -> Result<String, PkceError> {
         .set_nonblocking(true)
         .map_err(|e| PkceError::ServerError(e.to_string()))?;
 
-    // 타임아웃 설정
     let timeout = Duration::from_secs(CALLBACK_TIMEOUT_SECS);
     let start = std::time::Instant::now();
 
@@ -187,41 +237,8 @@ fn wait_for_callback(expected_state: &str) -> Result<String, PkceError> {
                 let n = stream.read(&mut buf).unwrap_or(0);
                 let request = String::from_utf8_lossy(&buf[..n]);
 
-                // GET /auth/callback?code=xxx&state=yyy 파싱
-                if let Some(query) = request.split(' ').nth(1) {
-                    if let Some(qs) = query.split('?').nth(1) {
-                        let params: HashMap<&str, &str> = qs.split('&')
-                            .filter_map(|p| {
-                                let mut kv = p.split('=');
-                                Some((kv.next()?, kv.next()?))
-                            })
-                            .collect();
-
-                        if let (Some(code), Some(state)) = (params.get("code"), params.get("state")) {
-                            if *state == expected_state {
-                                // 성공 응답
-                                let html = "<html><body><h1>GIDO 인증 완료!</h1><p>이 창을 닫아도 됩니다.</p></body></html>";
-                                let response = format!(
-                                    "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\n\r\n{}",
-                                    html.len(), html
-                                );
-                                stream.write_all(response.as_bytes()).ok();
-                                return Ok(code.to_string());
-                            }
-                        }
-
-                        // 에러 파라미터 체크
-                        if let Some(error) = params.get("error") {
-                            let desc = params.get("error_description").unwrap_or(&"");
-                            let html = format!("<html><body><h1>인증 실패</h1><p>{}: {}</p></body></html>", error, desc);
-                            let response = format!(
-                                "HTTP/1.1 400 Bad Request\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\n\r\n{}",
-                                html.len(), html
-                            );
-                            stream.write_all(response.as_bytes()).ok();
-                            return Err(PkceError::InvalidGrant(format!("{}: {}", error, desc)));
-                        }
-                    }
+                if let Some(result) = handle_callback_request(&request, expected_state, &mut stream) {
+                    return result;
                 }
             }
             Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
@@ -231,6 +248,33 @@ fn wait_for_callback(expected_state: &str) -> Result<String, PkceError> {
             Err(e) => return Err(PkceError::ServerError(e.to_string())),
         }
     }
+}
+
+/// 콜백 HTTP 요청 처리
+fn handle_callback_request(
+    request: &str,
+    expected_state: &str,
+    stream: &mut std::net::TcpStream,
+) -> Option<Result<String, PkceError>> {
+    // GET /auth/callback?code=xxx&state=yyy 파싱
+    let path = request.split(' ').nth(1)?;
+    let qs = path.split('?').nth(1)?;
+    let params = parse_query_params(qs);
+
+    if let (Some(code), Some(state)) = (params.get("code"), params.get("state")) {
+        if state == expected_state {
+            send_success_html(stream);
+            return Some(Ok(code.clone()));
+        }
+    }
+
+    if let Some(error) = params.get("error") {
+        let desc = params.get("error_description").map(|s| s.as_str()).unwrap_or("");
+        send_error_html(stream, error, desc);
+        return Some(Err(PkceError::InvalidGrant(format!("{}: {}", error, desc))));
+    }
+
+    None
 }
 
 #[cfg(test)]
@@ -276,7 +320,6 @@ mod tests {
         assert!(url.contains("redirect_uri="));
         assert!(url.contains("state=test_state"));
         assert!(url.starts_with("https://auth.openai.com/oauth/authorize"));
-        // scope에 offline_access 필수 (refresh_token 발급용)
         assert!(url.contains("offline_access"));
         assert!(url.contains("originator=gido_cli"));
     }
@@ -285,7 +328,21 @@ mod tests {
     fn test_build_auth_url_uses_encoded_redirect_uri() {
         let url = build_auth_url("c", "s");
         assert!(url.contains("redirect_uri=http%3A%2F%2F127.0.0.1%3A9119%2Fauth%2Fcallback"));
-        // URL 인코딩되지 않은 버전은 포함되지 않아야 함
         assert!(!url.contains("redirect_uri=http://127.0.0.1:9119"));
+    }
+
+    #[test]
+    fn test_html_escape_prevents_xss() {
+        let escaped = html_escape("<script>alert('xss')</script>");
+        assert!(!escaped.contains('<'));
+        assert!(!escaped.contains('>'));
+        assert!(escaped.contains("&lt;script&gt;"));
+    }
+
+    #[test]
+    fn test_parse_query_params_decodes_values() {
+        let params = parse_query_params("code=abc%20def&state=xyz");
+        assert_eq!(params.get("code").unwrap(), "abc def");
+        assert_eq!(params.get("state").unwrap(), "xyz");
     }
 }
