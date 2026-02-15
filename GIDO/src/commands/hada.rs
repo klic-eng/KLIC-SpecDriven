@@ -128,9 +128,9 @@ fn run_think_workflow(task: &str, _verbose: bool) -> Result<(), String> {
     // 4개 에이전트 응답 수집
     let rt = Runtime::new().map_err(|e| format!("Runtime 생성 실패: {}", e))?;
 
-    let inverter_response: HadaAgentResponse = rt.block_on(async {
+    let contra_response: HadaAgentResponse = rt.block_on(async {
         let req = AgentRequest {
-            agent: Agent::Inverter,
+            agent: Agent::Contra,
             task: task.to_string(),
             context: "리스크 분석 - 모든 계획의 파멸 시나리오 작성".to_string(),
             input_options: vec![],
@@ -138,9 +138,9 @@ fn run_think_workflow(task: &str, _verbose: bool) -> Result<(), String> {
         execute_agent(&req).await
     })?;
 
-    let reducer_response: HadaAgentResponse = rt.block_on(async {
+    let radix_response: HadaAgentResponse = rt.block_on(async {
         let req = AgentRequest {
-            agent: Agent::Reducer,
+            agent: Agent::Radix,
             task: task.to_string(),
             context: "제1원리 분석 - 관습 해체, 순수 데이터와 물리적 제약 추출".to_string(),
             input_options: vec![],
@@ -148,9 +148,9 @@ fn run_think_workflow(task: &str, _verbose: bool) -> Result<(), String> {
         execute_agent(&req).await
     })?;
 
-    let moonshoter_response: HadaAgentResponse = rt.block_on(async {
+    let astra_response: HadaAgentResponse = rt.block_on(async {
         let req = AgentRequest {
-            agent: Agent::Moonshoter,
+            agent: Agent::Astra,
             task: task.to_string(),
             context: "10X 사고 - 질적 도약 전략 제안".to_string(),
             input_options: vec![],
@@ -158,9 +158,9 @@ fn run_think_workflow(task: &str, _verbose: bool) -> Result<(), String> {
         execute_agent(&req).await
     })?;
 
-    let governor_response: HadaAgentResponse = rt.block_on(async {
+    let lex_response: HadaAgentResponse = rt.block_on(async {
         let req = AgentRequest {
-            agent: Agent::Governor,
+            agent: Agent::Lex,
             task: task.to_string(),
             context: "원칙 관리 - 결정 일관성 유지, 학습 시스템 구축".to_string(),
             input_options: vec![],
@@ -176,7 +176,7 @@ fn run_think_workflow(task: &str, _verbose: bool) -> Result<(), String> {
     println!("{} {}", "과제:".yellow(), task.white());
     println!();
     println!("{}", "🔴 리스크 분석:".red());
-    println!("  {}", inverter_response.analysis.cyan());
+    println!("  {}", contra_response.analysis.cyan());
     println!();
 
     println!("\n{}", "═══ Phase 2: The Reducer (제1원리) ═══".blue());
@@ -186,11 +186,11 @@ fn run_think_workflow(task: &str, _verbose: bool) -> Result<(), String> {
     println!("{} {}", "과제:".yellow(), task.white());
     println!();
     println!("{}", "📊 분석 결과:".blue());
-    println!("  {}", reducer_response.analysis.cyan());
-    if !reducer_response.options.is_empty() {
+    println!("  {}", radix_response.analysis.cyan());
+    if !radix_response.options.is_empty() {
         println!();
         println!("{}", "📋 대안:".yellow());
-        for (i, opt) in reducer_response.options.iter().enumerate() {
+        for (i, opt) in radix_response.options.iter().enumerate() {
             println!("  [{}] {} - {}", i + 1, opt.title.cyan(), opt.description);
         }
     }
@@ -203,11 +203,11 @@ fn run_think_workflow(task: &str, _verbose: bool) -> Result<(), String> {
     println!("{} {}", "과제:".yellow(), task.white());
     println!();
     println!("{}", "🚀 10X 방안:".green());
-    println!("  {}", moonshoter_response.analysis.cyan());
-    if !moonshoter_response.options.is_empty() {
+    println!("  {}", astra_response.analysis.cyan());
+    if !astra_response.options.is_empty() {
         println!();
         println!("{}", "💡 혁신적 대안:".yellow());
-        for (i, opt) in moonshoter_response.options.iter().enumerate() {
+        for (i, opt) in astra_response.options.iter().enumerate() {
             println!("  [{}] {} - {}", i + 1, opt.title.cyan(), opt.description);
         }
     }
@@ -220,11 +220,11 @@ fn run_think_workflow(task: &str, _verbose: bool) -> Result<(), String> {
     println!("{} {}", "과제:".yellow(), task.white());
     println!();
     println!("{}", "📜 원칙 검토:".yellow());
-    println!("  {}", governor_response.analysis.cyan());
-    if !governor_response.options.is_empty() {
+    println!("  {}", lex_response.analysis.cyan());
+    if !lex_response.options.is_empty() {
         println!();
         println!("{}", "📋 점진적 대안:".yellow());
-        for (i, opt) in governor_response.options.iter().enumerate() {
+        for (i, opt) in lex_response.options.iter().enumerate() {
             println!("  [{}] {} - {}", i + 1, opt.title.cyan(), opt.description);
         }
     }
@@ -253,16 +253,16 @@ fn run_think_workflow(task: &str, _verbose: bool) -> Result<(), String> {
          위 4가지 관점을 통합하여 유기적·논리적으로 재배열하고,\n\
          Conflict Map(논쟁점), Tri-Strategy(3가지 전략), First Domino(첫 도미노),\n\
          Guardrail(원칙 검증), 최종 권장 실행 계획을 종합적으로 도출하세요.",
-        inverter_response.analysis,
-        reducer_response.analysis,
-        moonshoter_response.analysis,
-        governor_response.analysis
+        contra_response.analysis,
+        radix_response.analysis,
+        astra_response.analysis,
+        lex_response.analysis
     );
 
     // Paradox 호출하여 종합 분석 생성 (API 실패 시 오프라인 모드로 폴백)
-    let paradox_response: HadaAgentResponse = match rt.block_on(async {
+    let summa_response: HadaAgentResponse = match rt.block_on(async {
         let req = AgentRequest {
-            agent: Agent::Paradox,
+            agent: Agent::Summa,
             task: task.to_string(),
             context: synthesis_context,
             input_options: vec![],
@@ -277,12 +277,12 @@ fn run_think_workflow(task: &str, _verbose: bool) -> Result<(), String> {
             if e.contains("API") || e.contains("error sending request") {
                 println!("    ⚠️  Paradox API 실패 - 오프라인 모드로 전환");
                 
-                gido::hada_agents::offline_paradox_synthesis(
+                gido::hada_agents::offline_summa_synthesis(
                     task,
-                    &inverter_response,
-                    &reducer_response,
-                    &moonshoter_response,
-                    &governor_response,
+                    &contra_response,
+                    &radix_response,
+                    &astra_response,
+                    &lex_response,
                 )
             } else {
                 return Err(e)
@@ -292,15 +292,15 @@ fn run_think_workflow(task: &str, _verbose: bool) -> Result<(), String> {
 
     // Paradox 종합 결과 출력
     println!("{}", "🧩 Paradox 종합 해석:".magenta());
-    println!("  {}", paradox_response.analysis.cyan());
+    println!("  {}", summa_response.analysis.cyan());
     println!();
 
-    if !paradox_response.options.is_empty() {
+    if !summa_response.options.is_empty() {
         println!("{}", "═══════════════════════════════════════════════".magenta());
         println!("{}", "🎯 Paradox 권장 실행 옵션".magenta().bold());
         println!("{}", "═══════════════════════════════════════════════".magenta());
         println!();
-        for (i, opt) in paradox_response.options.iter().enumerate() {
+        for (i, opt) in summa_response.options.iter().enumerate() {
             println!("  [{}] {} - {}", i + 1, opt.title.cyan(), opt.description);
             if !opt.pros.is_empty() {
                 println!("      ✓ {}", opt.pros.join(", "));
@@ -333,7 +333,7 @@ fn run_inverter(task: &str, _verbose: bool) -> Result<(), String> {
     let rt = Runtime::new().map_err(|e| format!("Runtime 생성 실패: {}", e))?;
     let response = rt.block_on(async {
         let req = AgentRequest {
-            agent: Agent::Inverter,
+            agent: Agent::Contra,
             task: task.to_string(),
             context: "리스크 분석 - 모든 계획의 파멸 시나리오 작성".to_string(),
             input_options: vec![],
@@ -367,7 +367,7 @@ fn run_reducer(task: &str, _verbose: bool) -> Result<(), String> {
     let rt = Runtime::new().map_err(|e| format!("Runtime 생성 실패: {}", e))?;
     let response = rt.block_on(async {
         let req = AgentRequest {
-            agent: Agent::Reducer,
+            agent: Agent::Radix,
             task: task.to_string(),
             context: "제1원리 분석 - 관습 해체, 순수 데이터와 물리적 제약 추출".to_string(),
             input_options: vec![],
@@ -412,7 +412,7 @@ fn run_moonshoter(task: &str, _verbose: bool) -> Result<(), String> {
     let rt = Runtime::new().map_err(|e| format!("Runtime 생성 실패: {}", e))?;
     let response = rt.block_on(async {
         let req = AgentRequest {
-            agent: Agent::Moonshoter,
+            agent: Agent::Astra,
             task: task.to_string(),
             context: "10X 달성 방안 - 점진적 개선 거부, 질적 도약 강제".to_string(),
             input_options: vec![],
@@ -457,7 +457,7 @@ fn run_governor(task: &str, _verbose: bool) -> Result<(), String> {
     let rt = Runtime::new().map_err(|e| format!("Runtime 생성 실패: {}", e))?;
     let response = rt.block_on(async {
         let req = AgentRequest {
-            agent: Agent::Governor,
+            agent: Agent::Lex,
             task: task.to_string(),
             context: "원칙 준수 검토 - 결정 일관성 유지, 학습 시스템 구축".to_string(),
             input_options: vec![],
@@ -537,34 +537,34 @@ pub async fn execute_phase1(task: &str) -> Result<PhaseResult, String> {
     println!("{}", "═══ Phase 1: Inverter → Reducer ═══".red());
 
     // Inverter: 리스크 식별
-    let inverter_req = AgentRequest {
-        agent: Agent::Inverter,
+    let contra_req = AgentRequest {
+        agent: Agent::Contra,
         task: task.to_string(),
         context: "리스크 분석".to_string(),
         input_options: vec![],
     };
 
-    let inverter_resp = execute_agent(&inverter_req).await?;
-    println!("  🛡️ {} {}", inverter_resp.agent.emoji(), inverter_resp.agent.name());
-    println!("  분석: {}", inverter_resp.analysis.cyan());
+    let contra_resp = execute_agent(&contra_req).await?;
+    println!("  🛡️ {} {}", contra_resp.agent.emoji(), contra_resp.agent.name());
+    println!("  분석: {}", contra_resp.analysis.cyan());
 
     // Reducer: 해결책 생성 (Inverter 결과 활용)
-    let risks = inverter_resp.analysis.clone(); // 간단히 분석 결과
-    let reducer_req = AgentRequest {
-        agent: Agent::Reducer,
+    let risks = contra_resp.analysis.clone(); // 간단히 분석 결과
+    let radix_req = AgentRequest {
+        agent: Agent::Radix,
         task: task.to_string(),
         context: format!("리스크: {}", risks),
         input_options: vec![],
     };
 
-    let reducer_resp = execute_agent(&reducer_req).await?;
-    println!("  🔬 {} {}", reducer_resp.agent.emoji(), reducer_resp.agent.name());
-    println!("  대안: {}", reducer_resp.analysis.cyan());
+    let radix_resp = execute_agent(&radix_req).await?;
+    println!("  🔬 {} {}", radix_resp.agent.emoji(), radix_resp.agent.name());
+    println!("  대안: {}", radix_resp.analysis.cyan());
 
     // 선택지 표시
     println!();
     println!("{}", "📊 선택지 1개:".yellow());
-    for opt in &reducer_resp.options {
+    for opt in &radix_resp.options {
         println!("  [{}] {} - {}", 1, opt.title.cyan(), opt.description);
         println!("      ✓ {}", opt.pros.join(", "));
         println!("      ✗ {}", opt.cons.join(", "));
@@ -573,8 +573,8 @@ pub async fn execute_phase1(task: &str) -> Result<PhaseResult, String> {
 
     Ok(PhaseResult {
         phase: 1,
-        agents: vec![Agent::Inverter.name().to_string(), Agent::Reducer.name().to_string()],
-        options: reducer_resp.options,
+        agents: vec![Agent::Contra.name().to_string(), Agent::Radix.name().to_string()],
+        options: radix_resp.options,
     })
 }
 
@@ -583,10 +583,10 @@ pub async fn execute_phase2(task: &str) -> Result<PhaseResult, String> {
     println!("{}", "═══ Phase 2: Moonshoter ║ Governor ═══".green());
 
     // 병렬 실행
-    let (moonshoter_result, governor_result) = tokio::join!(
+    let (astra_result, lex_result) = tokio::join!(
         async {
             let req = AgentRequest {
-                agent: Agent::Moonshoter,
+                agent: Agent::Astra,
                 task: task.to_string(),
                 context: "10X 달성 방안".to_string(),
                 input_options: vec![],
@@ -595,7 +595,7 @@ pub async fn execute_phase2(task: &str) -> Result<PhaseResult, String> {
         },
         async {
             let req = AgentRequest {
-                agent: Agent::Governor,
+                agent: Agent::Lex,
                 task: task.to_string(),
                 context: "원칙 준수 점진적 대안".to_string(),
                 input_options: vec![],
@@ -604,16 +604,16 @@ pub async fn execute_phase2(task: &str) -> Result<PhaseResult, String> {
         }
     );
 
-    let moonshoter_resp = moonshoter_result?;
-    let governor_resp = governor_result?;
+    let astra_resp = astra_result?;
+    let lex_resp = lex_result?;
 
-    println!("  🚀 {} {}", moonshoter_resp.agent.emoji(), moonshoter_resp.agent.name());
+    println!("  🚀 {} {}", astra_resp.agent.emoji(), astra_resp.agent.name());
     println!("  ║");
-    println!("  📜 {} {}", governor_resp.agent.emoji(), governor_resp.agent.name());
+    println!("  📜 {} {}", lex_resp.agent.emoji(), lex_resp.agent.name());
 
     // 선택지 병합
-    let mut options = moonshoter_resp.options;
-    options.extend(governor_resp.options);
+    let mut options = astra_resp.options;
+    options.extend(lex_resp.options);
 
     // 선택지 표시
     println!();
@@ -627,7 +627,7 @@ pub async fn execute_phase2(task: &str) -> Result<PhaseResult, String> {
 
     Ok(PhaseResult {
         phase: 2,
-        agents: vec![Agent::Moonshoter.name().to_string(), Agent::Governor.name().to_string()],
+        agents: vec![Agent::Astra.name().to_string(), Agent::Lex.name().to_string()],
         options,
     })
 }
@@ -654,17 +654,17 @@ pub async fn execute_phase3(
     };
 
     // Paradox: 4개 선택지 종합 분석 → 1개 균형적 대안
-    let paradox_req = AgentRequest {
-        agent: Agent::Paradox,
+    let summa_req = AgentRequest {
+        agent: Agent::Summa,
         task: task.to_string(),
         context: "Conflict Map + Tri-Strategy 종합".to_string(),
         input_options: [phase1.options.clone(), phase2.options.clone()].concat(),
     };
 
-    let paradox_resp = execute_agent(&paradox_req).await?;
+    let summa_resp = execute_agent(&summa_req).await?;
 
-    println!("  🧩 {} {}", Agent::Paradox.emoji(), Agent::Paradox.name());
-    println!("  분석: {}", paradox_resp.analysis.cyan());
+    println!("  🧩 {} {}", Agent::Summa.emoji(), Agent::Summa.name());
+    println!("  분석: {}", summa_resp.analysis.cyan());
 
     println!();
     println!("{}", "🎯 Conflict Map:".yellow());
@@ -672,7 +672,7 @@ pub async fn execute_phase3(
 
     println!();
     println!("{}", "📊 선택지 1개:".yellow());
-    for opt in &paradox_resp.options {
+    for opt in &summa_resp.options {
         println!("  [{}] {} - {}", 5, opt.title.cyan(), opt.description);
         println!("      ✓ {}", opt.pros.join(", "));
         println!("      ✗ {}", opt.cons.join(", "));
@@ -681,8 +681,8 @@ pub async fn execute_phase3(
 
     Ok(PhaseResult {
         phase: 3,
-        agents: vec![Agent::Paradox.name().to_string()],
-        options: paradox_resp.options,
+        agents: vec![Agent::Summa.name().to_string()],
+        options: summa_resp.options,
     })
 }
 
@@ -988,15 +988,15 @@ async fn execute_json_review(
     let phases = vec![phase1, phase2, phase3];
 
     // Paradox 자동 선택
-    let paradox_option = phases[2].options[0].clone(); // 3단계 유일 선택지
+    let summa_option = phases[2].options[0].clone(); // 3단계 유일 선택지
 
-    let guardrail = run_guardrail(&paradox_option, principles, task).await?;
+    let guardrail = run_guardrail(&summa_option, principles, task).await?;
 
     Ok(HadaReview {
         target: target.clone(),
         phases,
         final_selection: Some(Selection {
-            option_id: paradox_option.id.clone(),
+            option_id: summa_option.id.clone(),
             reason: "Paradox 자동 선택 (JSON 모드)".to_string(),
             confidence: 0.85,
         }),

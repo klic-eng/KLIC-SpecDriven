@@ -108,34 +108,62 @@ pub struct Principle {
     pub check_prompt: String,
 }
 
-/// 에이전트 Enum (타입 안전성)
+/// HADA 에이전트 Enum (타입 안전성)
+///
+/// 3-Phase 파이프라인:
+/// - Phase 1 (Sequential): Contra → Radix
+/// - Phase 2 (Parallel): Astra ‖ Lex
+/// - Phase 3 (Sequential): Summa
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Agent {
-    Inverter,
-    Reducer,
-    Moonshoter,
-    Governor,
-    Paradox,
+    /// Phase 1: 악마의 변호인 - 리스크 식별 (구: Inverter)
+    Contra,
+    /// Phase 1: 제1원리 탐구자 - 보수적 선택지 (구: Reducer)
+    Radix,
+    /// Phase 2: 별을 향하는 비전가 - 혁신적 선택지 (구: Moonshoter)
+    Astra,
+    /// Phase 2: 원칙의 수호자 - 거버넌스 검증 (구: Governor)
+    Lex,
+    /// Phase 3: 변증법적 통합자 - 최종 합성 (구: Paradox)
+    Summa,
 }
 
 impl Agent {
     pub fn name(&self) -> &'static str {
         match self {
-            Agent::Inverter => "gido:hada-inverter",
-            Agent::Reducer => "gido:hada-reducer",
-            Agent::Moonshoter => "gido:hada-moonshoter",
-            Agent::Governor => "gido:hada-governor",
-            Agent::Paradox => "gido:hada-paradox",
+            Agent::Contra => "gido:hada-contra",
+            Agent::Radix => "gido:hada-radix",
+            Agent::Astra => "gido:hada-astra",
+            Agent::Lex => "gido:hada-lex",
+            Agent::Summa => "gido:hada-summa",
         }
     }
 
     pub fn emoji(&self) -> &'static str {
         match self {
-            Agent::Inverter => "🛡️",
-            Agent::Reducer => "🔬",
-            Agent::Moonshoter => "🚀",
-            Agent::Governor => "📜",
-            Agent::Paradox => "🧩",
+            Agent::Contra => "🛡️",
+            Agent::Radix => "🔬",
+            Agent::Astra => "🚀",
+            Agent::Lex => "📜",
+            Agent::Summa => "🧩",
+        }
+    }
+
+    pub fn alias(&self) -> &'static str {
+        match self {
+            Agent::Contra => "반대",
+            Agent::Radix => "근원",
+            Agent::Astra => "이상",
+            Agent::Lex => "법칙",
+            Agent::Summa => "총합",
+        }
+    }
+
+    pub fn phase(&self) -> u8 {
+        match self {
+            Agent::Contra | Agent::Radix => 1,
+            Agent::Astra | Agent::Lex => 2,
+            Agent::Summa => 3,
         }
     }
 }
@@ -146,7 +174,7 @@ pub struct AgentRequest {
     pub agent: Agent,
     pub task: String,
     pub context: String,
-    pub input_options: Vec<ReviewOption>,  // Reducer/Paradox용
+    pub input_options: Vec<ReviewOption>,  // Radix/Summa용
 }
 
 /// 에이전트 응답 (LLM 연동용)

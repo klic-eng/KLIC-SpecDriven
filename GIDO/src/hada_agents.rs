@@ -90,7 +90,7 @@ pub async fn mock_agent_response(request: &AgentRequest) -> AgentResponse {
     let is_quality_task = request.task.contains("품질") || request.task.contains("Quality");
 
     match request.agent {
-        Agent::Inverter => {
+        Agent::Contra => {
             // Inverter: 리스크 식별 (선택지 없음)
             let analysis = if is_quality_task {
                 r#"품질 시스템 도입은 이론적으로는 소프트웨어의 신뢰성을 높이지만, 코드 및 아키텍처 관점에서 볼 때 '형식주의적 함정'과 '개발 생산성의 마비'라는 파멸적인 시나리오를 야기할 수 있습니다.
@@ -108,12 +108,12 @@ pub async fn mock_agent_response(request: &AgentRequest) -> AgentResponse {
             };
 
             AgentResponse {
-                agent: Agent::Inverter,
+                agent: Agent::Contra,
                 analysis,
                 options: vec![],  // Inverter는 선택지 안 만듦
             }
         }
-        Agent::Reducer => {
+        Agent::Radix => {
             // Reducer: 제1원리 분석
             let analysis = if is_quality_task {
                 r#"'품질 시스템'은 별도의 관리 도구나 거대한 플랫폼이 아닌, 코드가 작성되고 배포되는 파이프라인 내부에 내장된 '자동화된 검증 규칙'으로 정의됩니다. 순수 데이터(코드)에 대한 무결성 검사를 통해 물리적 제약(컴파일 오류, 런타임 에러)을 사전에 차단하는 방식으로 접근합니다."#.to_string()
@@ -124,7 +124,7 @@ pub async fn mock_agent_response(request: &AgentRequest) -> AgentResponse {
             let options = if is_quality_task {
                 vec![
                     ReviewOption {
-                        id: format!("{}-opt1", Agent::Reducer.name()),
+                        id: format!("{}-opt1", Agent::Radix.name()),
                         title: "CI/CD 파이프라인 내 정적 분석 및 품질 게이트 강화".to_string(),
                         description: "외부 SaaS나 복잡한 대시보드 도입 없이, 빌드 서버에 Linter(SonarQube, ESLint 등)를 통합합니다. '코드 컨벤션 위반 시 빌드 실패'라는 물리적 제약을 코드 베이스에 가하여, 레거시 코드의 부패를 방지하고 신규 코드의 품질을 기본 수준으로 보장합니다.".to_string(),
                         pros: vec![
@@ -136,10 +136,10 @@ pub async fn mock_agent_response(request: &AgentRequest) -> AgentResponse {
                             "빌드 시간 일부 증가".to_string(),
                             "초기 규칙 설정 필요".to_string(),
                         ],
-                        from_agent: Agent::Reducer.name().to_string(),
+                        from_agent: Agent::Radix.name().to_string(),
                     },
                     ReviewOption {
-                        id: format!("{}-opt2", Agent::Reducer.name()),
+                        id: format!("{}-opt2", Agent::Radix.name()),
                         title: "핵심 비즈니스 로직에 대한 TDD 및 단위 테스트 도입".to_string(),
                         description: "전체 시스템이 아닌, 변경 빈도가 높거나 리스크가 큰 핵심 도메인 로직에 한해 TDD를 적용합니다. 순수 함수(Pure Function) 형태의 로직을 분리하고, 이를 검증하는 테스트 코드를 리팩토링의 안전망(Safety Net)으로 활용합니다.".to_string(),
                         pros: vec![
@@ -151,10 +151,10 @@ pub async fn mock_agent_response(request: &AgentRequest) -> AgentResponse {
                             "테스트 작성 학습 곡선".to_string(),
                             "순수 함수 분리 노력".to_string(),
                         ],
-                        from_agent: Agent::Reducer.name().to_string(),
+                        from_agent: Agent::Radix.name().to_string(),
                     },
                     ReviewOption {
-                        id: format!("{}-opt3", Agent::Reducer.name()),
+                        id: format!("{}-opt3", Agent::Radix.name()),
                         title: "레거시 모듈 격리를 위한 어댑터 패턴 및 테스트 하네스 구축".to_string(),
                         description: "마이크로서비스로의 전환이 아닌, 모놀리식 내에서 가장 문제가 되는 모듈의 경계에 인터페이스(어댑터)를 도입합니다. 이를 통해 기존 시스템의 영향을 받지 않고 새로운 품질 기준을 적용할 수 있는 '격리된 공간'을 확보하고, 점진적으로 교체하는 Strangler Fig 패턴을 적용합니다.".to_string(),
                         pros: vec![
@@ -166,14 +166,14 @@ pub async fn mock_agent_response(request: &AgentRequest) -> AgentResponse {
                             "초기 설계 복잡도 증가".to_string(),
                             "인터페이스 유지보수 비용".to_string(),
                         ],
-                        from_agent: Agent::Reducer.name().to_string(),
+                        from_agent: Agent::Radix.name().to_string(),
                     },
                 ]
             } else {
                 let risks = extract_risks_from_context(&request.context);
                 vec![
                     ReviewOption {
-                        id: format!("{}-opt1", Agent::Reducer.name()),
+                        id: format!("{}-opt1", Agent::Radix.name()),
                         title: "보수적 접근".to_string(),
                         description: format!("{}. MVP 범위 축소 후 검증", risks.join(", ")),
                         pros: vec![
@@ -184,18 +184,18 @@ pub async fn mock_agent_response(request: &AgentRequest) -> AgentResponse {
                             "시간 소요".to_string(),
                             "초기 기능 제한".to_string(),
                         ],
-                        from_agent: Agent::Reducer.name().to_string(),
+                        from_agent: Agent::Radix.name().to_string(),
                     },
                 ]
             };
 
             AgentResponse {
-                agent: Agent::Reducer,
+                agent: Agent::Radix,
                 analysis,
                 options,
             }
         }
-        Agent::Moonshoter => {
+        Agent::Astra => {
             // Moonshoter: 혁신적 대안 생성
             let analysis = if is_quality_task {
                 r#"전통적인 '품질 시스템'은 코드 작성 후 검토(Lint, Review) 단계에서 발생하는 병목을 초래합니다. 10X 개선을 위해서는 'Shift-Left'와 'AI 자동화'를 통해 품질을 개발 과정 자체에 내장하고, 인간의 개입을 최소화하여 개발자가 비즈니스 로직에만 집중하도록 아키텍처를 재설계해야 합니다."#.to_string()
@@ -206,7 +206,7 @@ pub async fn mock_agent_response(request: &AgentRequest) -> AgentResponse {
             let options = if is_quality_task {
                 vec![
                     ReviewOption {
-                        id: format!("{}-opt1", Agent::Moonshoter.name()),
+                        id: format!("{}-opt1", Agent::Astra.name()),
                         title: "AI-Native Self-Healing Quality Loop & Shift-Left Pipeline".to_string(),
                         description: "개발자가 코드를 작성하는 순간(Local/IDE 단계)부터 AI가 품질을 관리하도록 설계된 시스템입니다. Cursor, GitHub Copilot 등을 활용해 실시간으로 리팩토링을 제안하고, Pre-commit 훅(Husky, lint-staged)을 통해 Prettier, ESLint, SonarLint의 수정 자동화(Auto-fix)를 강제합니다.".to_string(),
                         pros: vec![
@@ -218,10 +218,10 @@ pub async fn mock_agent_response(request: &AgentRequest) -> AgentResponse {
                             "LLM API 비용 발생".to_string(),
                             "IDE 도구 호환성 필요".to_string(),
                         ],
-                        from_agent: Agent::Moonshoter.name().to_string(),
+                        from_agent: Agent::Astra.name().to_string(),
                     },
                     ReviewOption {
-                        id: format!("{}-opt2", Agent::Moonshoter.name()),
+                        id: format!("{}-opt2", Agent::Astra.name()),
                         title: "Architecture-Verified Quality Gate & Contract-Driven Testing".to_string(),
                         description: "코드 스타일뿐만 아니라 '아키텍처적 건전성'을 품질 시스템에 포함합니다. ArchUnit(Java) 또는 TS-Structure(TypeScript) 등을 도입하여 모놀리식 분해 금지, 레이어 간 의존 방향 규칙 등을 테스트 코드로 자동화합니다.".to_string(),
                         pros: vec![
@@ -233,12 +233,12 @@ pub async fn mock_agent_response(request: &AgentRequest) -> AgentResponse {
                             "아키텍처 테스트 학습 곡선".to_string(),
                             "초기 규칙 설정 시간".to_string(),
                         ],
-                        from_agent: Agent::Moonshoter.name().to_string(),
+                        from_agent: Agent::Astra.name().to_string(),
                     },
                 ]
             } else {
                 vec![ReviewOption {
-                    id: format!("{}-opt1", Agent::Moonshoter.name()),
+                    id: format!("{}-opt1", Agent::Astra.name()),
                     title: "혁신적 접근".to_string(),
                     description: "10배 향상을 위한 비전 제시".to_string(),
                     pros: vec![
@@ -249,17 +249,17 @@ pub async fn mock_agent_response(request: &AgentRequest) -> AgentResponse {
                         "높은 리스크".to_string(),
                         "구현 복잡도".to_string(),
                     ],
-                    from_agent: Agent::Moonshoter.name().to_string(),
+                    from_agent: Agent::Astra.name().to_string(),
                 }]
             };
 
             AgentResponse {
-                agent: Agent::Moonshoter,
+                agent: Agent::Astra,
                 analysis,
                 options,
             }
         }
-        Agent::Governor => {
+        Agent::Lex => {
             // Governor: 원칙 검토 후 점진적 대안 생성
             let analysis = if is_quality_task {
                 r#"품질 시스템 도입을 위해서는 '자동화된 품질 게이트(Automated Quality Gates)'와 '구조적 설계 검토 체계(Structural Review System)'의 결합이 필요합니다. 단순히 규칙을 정하는 것을 넘어, CI/CD 파이프라인에 정적 분석(Static Analysis)과 테스트 커버리지를 강제하여 코드 품질의 하한선을 보장해야 합니다."#.to_string()
@@ -270,7 +270,7 @@ pub async fn mock_agent_response(request: &AgentRequest) -> AgentResponse {
             let options = if is_quality_task {
                 vec![
                     ReviewOption {
-                        id: format!("{}-opt1", Agent::Governor.name()),
+                        id: format!("{}-opt1", Agent::Lex.name()),
                         title: "CI/CD 기반 자동화된 품질 게이트 도입".to_string(),
                         description: "Linting, Formatting, Static Analysis(SonarQube 등), Test Coverage를 CI 파이프라인에 통합하여 품질 기준을 충족하지 못한 코드는 병합(Merge)되지 않도록 자동화된 장벽을 구축합니다. 코드 컨벤션은 프로그램적으로 강제하고, 복잡도(Complexity) 및 중복(Duplication)을 실시간으로 감시합니다.".to_string(),
                         pros: vec![
@@ -282,10 +282,10 @@ pub async fn mock_agent_response(request: &AgentRequest) -> AgentResponse {
                             "초기 설정 시간".to_string(),
                             "빌드 시간 일부 증가".to_string(),
                         ],
-                        from_agent: Agent::Governor.name().to_string(),
+                        from_agent: Agent::Lex.name().to_string(),
                     },
                     ReviewOption {
-                        id: format!("{}-opt2", Agent::Governor.name()),
+                        id: format!("{}-opt2", Agent::Lex.name()),
                         title: "ADR 및 정형화된 코드 리뷰 프로세스 구축".to_string(),
                         description: "아키텍처 결정 사항을 기록하는 ADR(Architecture Decision Record) 시스템을 도입하여 설계의 일관성과 추적성을 확보합니다. 또한, PR 템플릿에 SOLID 원칙 준수 여부, 테스트 작성 여부, 성능 고려 사항 등의 체크리스트를 포함시켜 코드 리뷰를 단순한 버그 검토가 아닌 원칙 준수 검토로 발전시킵니다.".to_string(),
                         pros: vec![
@@ -297,12 +297,12 @@ pub async fn mock_agent_response(request: &AgentRequest) -> AgentResponse {
                             "문서 작성 오버헤드".to_string(),
                             "리뷰 시간 일부 증가".to_string(),
                         ],
-                        from_agent: Agent::Governor.name().to_string(),
+                        from_agent: Agent::Lex.name().to_string(),
                     },
                 ]
             } else {
                 vec![ReviewOption {
-                    id: format!("{}-opt1", Agent::Governor.name()),
+                    id: format!("{}-opt1", Agent::Lex.name()),
                     title: "점진적 접근".to_string(),
                     description: "기존 방식 유지하며 점진적 개선".to_string(),
                     pros: vec![
@@ -312,21 +312,21 @@ pub async fn mock_agent_response(request: &AgentRequest) -> AgentResponse {
                     cons: vec![
                         "개선 속도 느림".to_string(),
                     ],
-                    from_agent: Agent::Governor.name().to_string(),
+                    from_agent: Agent::Lex.name().to_string(),
                 }]
             };
 
             AgentResponse {
-                agent: Agent::Governor,
+                agent: Agent::Lex,
                 analysis,
                 options,
             }
         }
-        Agent::Paradox => {
+        Agent::Summa => {
             // Paradox: 4개 선택지 종합 분석 → 균형적 대안
             let (_conflicts, best_option) = analyze_conflicts(&request.input_options);
             AgentResponse {
-                agent: Agent::Paradox,
+                agent: Agent::Summa,
                 analysis: format!("Conflict Map + Tri-Strategy 종합 완료. 최종: {}", best_option.title),
                 options: vec![best_option],
             }
@@ -357,7 +357,7 @@ fn analyze_conflicts(_options: &[ReviewOption]) -> (Vec<String>, ReviewOption) {
     ];
 
     let best_option = ReviewOption {
-        id: format!("{}-opt1", Agent::Paradox.name()),
+        id: format!("{}-opt1", Agent::Summa.name()),
         title: "균형적 접근".to_string(),
         description: "MVP + 핵심 혁신 조합, 리스크 관리 + 성장 동시 달성".to_string(),
         pros: vec![
@@ -368,7 +368,7 @@ fn analyze_conflicts(_options: &[ReviewOption]) -> (Vec<String>, ReviewOption) {
         cons: vec![
             "균형 맞추기 난이도".to_string(),
         ],
-        from_agent: Agent::Paradox.name().to_string(),
+        from_agent: Agent::Summa.name().to_string(),
     };
 
     (conflicts, best_option)
@@ -379,7 +379,7 @@ fn analyze_conflicts(_options: &[ReviewOption]) -> (Vec<String>, ReviewOption) {
 /// API 호출 없이 4개 에이전트(Inverter, Reducer, Moonshoter, Governor)의
 /// 분석 결과를 유기적으로 통합하여 Conflict Map, Tri-Strategy, First Domino,
 /// Guardrail, 실행 계획을 생성합니다.
-pub fn offline_paradox_synthesis(
+pub fn offline_summa_synthesis(
     task: &str,
     inverter: &AgentResponse,
     reducer: &AgentResponse,
@@ -414,7 +414,7 @@ pub fn offline_paradox_synthesis(
     let _recommended_option = &strategies[1]; // Reducer 중심 균형 전략
 
     AgentResponse {
-        agent: Agent::Paradox,
+        agent: Agent::Summa,
         analysis,
         options: vec![
             ReviewOption {

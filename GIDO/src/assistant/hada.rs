@@ -69,27 +69,27 @@ impl HadaThinkExecutor {
             PhaseResult {
                 name: "Inverter".to_string(),
                 icon: "🛡️".to_string(),
-                content: Self::inverter_template(task, spec_content),
+                content: Self::contra_template(task, spec_content),
             },
             PhaseResult {
                 name: "Reducer".to_string(),
                 icon: "🔬".to_string(),
-                content: Self::reducer_template(task, spec_content),
+                content: Self::radix_template(task, spec_content),
             },
             PhaseResult {
                 name: "Moonshoter".to_string(),
                 icon: "🚀".to_string(),
-                content: Self::moonshoter_template(task, spec_content),
+                content: Self::astra_template(task, spec_content),
             },
             PhaseResult {
                 name: "Governor".to_string(),
                 icon: "📜".to_string(),
-                content: Self::governor_template(task, spec_content),
+                content: Self::lex_template(task, spec_content),
             },
             PhaseResult {
                 name: "Paradox".to_string(),
                 icon: "🧩".to_string(),
-                content: Self::paradox_template(task),
+                content: Self::summa_template(task),
             },
         ];
 
@@ -129,13 +129,13 @@ impl HadaThinkExecutor {
         // HADA Think는 각 에이전트별로 90초, 전체 120초 타임아웃
         let phases = match timeout(Duration::from_secs(120), async {
             // 4개 에이전트 병렬 호출
-            let (inverter, reducer, moonshoter, governor) = tokio::join!(
+            let (contra, radix, astra, lex) = tokio::join!(
                 Self::run_single_agent("Inverter", task, "리스크 분석 - 모든 계획의 파멸 시나리오 작성"),
                 Self::run_single_agent("Reducer", task, "제1원리 분석 - 관습 해체, 순수 데이터와 물리적 제약 추출"),
                 Self::run_single_agent("Moonshoter", task, "10X 사고 - 질적 도약 전략 제안"),
                 Self::run_single_agent("Governor", task, "원칙 관리 - 결정 일관성 유지, 학습 시스템 구축")
             );
-            (inverter, reducer, moonshoter, governor)
+            (contra, radix, astra, lex)
         }).await {
             Ok(phases_tuple) => phases_tuple,  // 타임아웃 내에 완료
             Err(_) => {
@@ -262,10 +262,11 @@ impl HadaThinkExecutor {
         use crate::hada_types::{Agent, AgentRequest};
 
         let agent = match agent_name {
-            "Inverter" => Agent::Inverter,
-            "Reducer" => Agent::Reducer,
-            "Moonshoter" => Agent::Moonshoter,
-            "Governor" => Agent::Governor,
+            "Contra" | "Inverter" => Agent::Contra,
+            "Radix" | "Reducer" => Agent::Radix,
+            "Astra" | "Moonshoter" => Agent::Astra,
+            "Lex" | "Governor" => Agent::Lex,
+            "Summa" | "Paradox" => Agent::Summa,
             _ => return Err("Unknown agent".to_string()),
         };
 
@@ -287,39 +288,39 @@ impl HadaThinkExecutor {
         use crate::hada_agents::execute_agent;
         use crate::hada_types::{Agent, AgentRequest};
 
-        let inverter = execute_agent(&AgentRequest {
-            agent: Agent::Inverter,
+        let contra = execute_agent(&AgentRequest {
+            agent: Agent::Contra,
             task: task.to_string(),
             context: "리스크 분석 - 모든 계획의 파멸 시나리오 작성".to_string(),
             input_options: vec![],
         }).await;
 
-        let reducer = execute_agent(&AgentRequest {
-            agent: Agent::Reducer,
+        let radix = execute_agent(&AgentRequest {
+            agent: Agent::Radix,
             task: task.to_string(),
             context: "제1원리 분석 - 관습 해체, 순수 데이터와 물리적 제약 추출".to_string(),
             input_options: vec![],
         }).await;
 
-        let moonshoter = execute_agent(&AgentRequest {
-            agent: Agent::Moonshoter,
+        let astra = execute_agent(&AgentRequest {
+            agent: Agent::Astra,
             task: task.to_string(),
             context: "10X 사고 - 질적 도약 전략 제안".to_string(),
             input_options: vec![],
         }).await;
 
-        let governor = execute_agent(&AgentRequest {
-            agent: Agent::Governor,
+        let lex = execute_agent(&AgentRequest {
+            agent: Agent::Lex,
             task: task.to_string(),
             context: "원칙 관리 - 결정 일관성 유지, 학습 시스템 구축".to_string(),
             input_options: vec![],
         }).await;
 
-        (inverter, reducer, moonshoter, governor)
+        (contra, radix, astra, lex)
     }
 
     // 템플릿 함수들
-    fn inverter_template(task: &str, spec: &str) -> String {
+    fn contra_template(task: &str, spec: &str) -> String {
         format!(r#"🛡️ The Inverter (역전 사고)
 
 **과제:** {}
@@ -342,7 +343,7 @@ impl HadaThinkExecutor {
 ```"#, task, spec.trim())
     }
 
-    fn reducer_template(task: &str, spec: &str) -> String {
+    fn radix_template(task: &str, spec: &str) -> String {
         format!(r#"🔬 The Reducer (제1원리)
 
 **과제:** {}
@@ -366,7 +367,7 @@ impl HadaThinkExecutor {
 ```"#, task, spec.trim())
     }
 
-    fn moonshoter_template(task: &str, spec: &str) -> String {
+    fn astra_template(task: &str, spec: &str) -> String {
         format!(r#"🚀 The Moonshoter (10X 사고)
 
 **과제:** {}
@@ -390,7 +391,7 @@ impl HadaThinkExecutor {
 ```"#, task, spec.trim())
     }
 
-    fn governor_template(task: &str, spec: &str) -> String {
+    fn lex_template(task: &str, spec: &str) -> String {
         format!(r#"📜 The Governor (원칙 관리)
 
 **과제:** {}
@@ -415,7 +416,7 @@ impl HadaThinkExecutor {
 ```"#, task, spec.trim())
     }
 
-    fn paradox_template(task: &str) -> String {
+    fn summa_template(task: &str) -> String {
         format!(r#"🧩 The Paradox Orchestrator (패러독스 조율)
 
 **과제:** {}

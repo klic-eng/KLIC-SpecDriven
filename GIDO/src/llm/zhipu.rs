@@ -170,7 +170,7 @@ impl ZhipuClient {
     /// 시스템 프롬프트 생성 (코드 관점)
     fn build_system_prompt(&self, agent: Agent) -> String {
         match agent {
-            Agent::Inverter => {
+            Agent::Contra => {
                 "당신은 코드 리스크 분석가 (Inverter)입니다.
 소프트웨어 개발 관점에서 잠재적 위험요소를 식별하고, 실패 가능성이 있는 시나리오를 분석합니다.
 
@@ -191,7 +191,7 @@ JSON 형식으로 응답하세요:
 
 Inverter는 선택지를 생성하지 않고 분석만 합니다.".to_string()
             }
-            Agent::Reducer => {
+            Agent::Radix => {
                 "당신은 보수적 아키텍트 (Reducer)입니다.
 식별된 기술적 리스크를 회피하는 안전한 대안을 제시합니다.
 YAGNI(You Aren't Gonna Need It), KISS(Keep It Simple, Stupid), SOLID 원칙을 준수합니다.
@@ -221,7 +221,7 @@ JSON 형식으로 응답하세요:
 
 2-3개의 안전한 대안을 제시하세요.".to_string()
             }
-            Agent::Moonshoter => {
+            Agent::Astra => {
                 "당신은 혁신적 아키텍트 (Moonshoter)입니다.
 10X 개선을 위해 코드 관점에서 근본적인 접근 방식을 제시합니다.
 기술 혁신과 자동화를 통해 비약적인 개발 생산성 향상을 추구합니다.
@@ -252,7 +252,7 @@ JSON 형식으로 응답하세요:
 
 1-2개의 혁신적 대안을 제시하세요.".to_string()
             }
-            Agent::Governor => {
+            Agent::Lex => {
                 "당신은 코드 원칙 관리자 (Governor)입니다.
 팀의 코딩 표준과 아키텍처 원칙을 준수하는 점진적 접근을 제시합니다.
 Clean Code, SOLID 원칙, 팀 합의(Working Agreement)을 중시합니다.
@@ -283,7 +283,7 @@ JSON 형식으로 응답하세요:
 
 1-2개의 안정적 대안을 제시하세요.".to_string()
             }
-            Agent::Paradox => {
+            Agent::Summa => {
                 "당신은 패러독스 (Paradox)입니다 - 4가지 인지적 사고를 통합하여 유기적·논리적인 종합 해석을 도출하는 최종 조율자.
 
 ## 당신의 임무
@@ -364,7 +364,7 @@ Conflict Map을 기반으로 3가지 상호 배타적 전략 제시:
             prompt.push_str(&format!("## 추가 컨텍스트\n{}\n\n", context));
         }
 
-        if !input_options.is_empty() && agent == Agent::Paradox {
+        if !input_options.is_empty() && agent == Agent::Summa {
             prompt.push_str("## 입력된 선택지\n");
             for (i, opt) in input_options.iter().enumerate() {
                 prompt.push_str(&format!(
