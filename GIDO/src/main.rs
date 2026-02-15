@@ -61,43 +61,12 @@ fn main() {
 fn run_match(command: cli::Commands) {
 
 
+
     let result = match command {
         cli::Commands::Spec { action } => commands::spec::handle_spec(action)
             .map_err(map_string_error),
 
-        // 갭 분석
-        cli::Commands::Gap { action } => commands::gap::handle_gap(action)
-            .map_err(map_string_error),
-
-        // 리버스 엔지니어링
-        cli::Commands::Reverse { action } => commands::reverse::handle_reverse(action)
-            .map_err(map_string_error),
-
-        // 영향 분석
-        cli::Commands::Impact { action } => commands::impact::handle_impact(action)
-            .map_err(map_string_error),
-
-        // Amen 코드 생성
-        cli::Commands::Amen { args } => commands::amen::handle_amen(args)
-            .map_err(map_string_error),
-
         cli::Commands::Chobo { action } => commands::chobo::handle_chobo(action)
-            .map_err(map_string_error),
-
-        // 검색
-        cli::Commands::Search { action } => commands::search::handle_search(action)
-            .map_err(map_string_error),
-
-        // 목록
-        cli::Commands::List { action } => commands::list::handle_list(action)
-            .map_err(map_string_error),
-
-        // 내보내기
-        cli::Commands::Export { action } => commands::export::handle_export(action)
-            .map_err(map_string_error),
-
-        // 자동 수정
-        cli::Commands::Autofix { action } => commands::autofix::handle_autofix(action)
             .map_err(map_string_error),
 
         // Hooks (Claude Code 호환)
@@ -108,18 +77,20 @@ fn run_match(command: cli::Commands) {
         cli::Commands::Markdown { action } => commands::markdown::handle_markdown(action)
             .map_err(map_string_error),
 
-        // 2단계: 새로운 계층형 명령어
+        // 계층형 명령어 (Development)
         cli::Commands::Code { action } => commands::code::handle_code(action)
             .map_err(map_string_error),
         cli::Commands::Check { action } => commands::check::handle_check(action)
             .map_err(map_string_error),
         cli::Commands::Analyze { action } => commands::analyze::handle_analyze(action)
             .map_err(map_string_error),
+        cli::Commands::Util { action } => commands::util::handle_util(action)
+            .map_err(map_string_error),
+
+        // 프로젝트 관리
         cli::Commands::Project { action } => commands::project::handle_project(action)
             .map_err(map_string_error),
         cli::Commands::Tools { action } => commands::tools::handle_tools(action)
-            .map_err(map_string_error),
-        cli::Commands::Util { action } => commands::util::handle_util(action)
             .map_err(map_string_error),
 
         // MUSE 시스템
