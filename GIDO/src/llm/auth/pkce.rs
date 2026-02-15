@@ -10,8 +10,8 @@ use rand::RngCore;
 
 use super::{OPENAI_CLIENT_ID as CLIENT_ID, OPENAI_AUTH_URL as AUTH_URL, OPENAI_TOKEN_URL as TOKEN_URL};
 
-const REDIRECT_URI: &str = "http://127.0.0.1:9119/auth/callback";
-const CALLBACK_PORT: u16 = 9119;
+const REDIRECT_URI: &str = "http://127.0.0.1:1455/auth/callback";
+const CALLBACK_PORT: u16 = 1455;
 const CALLBACK_TIMEOUT_SECS: u64 = 120;
 
 /// PKCE 에러
@@ -70,7 +70,8 @@ pub fn build_auth_url(challenge: &str, state: &str) -> String {
     format!(
         "{}?client_id={}&response_type=code&code_challenge_method=S256\
          &code_challenge={}&redirect_uri={}&state={}&scope={}\
-         &originator=gido_cli&codex_cli_simplified_flow=true",
+         &originator=codex_cli_rs&codex_cli_simplified_flow=true\
+         &id_token_add_organizations=true",
         AUTH_URL, CLIENT_ID, encoded_challenge, encoded_redirect, encoded_state, encoded_scope
     )
 }
@@ -321,14 +322,15 @@ mod tests {
         assert!(url.contains("state=test_state"));
         assert!(url.starts_with("https://auth.openai.com/oauth/authorize"));
         assert!(url.contains("offline_access"));
-        assert!(url.contains("originator=gido_cli"));
+        assert!(url.contains("originator=codex_cli_rs"));
+        assert!(url.contains("id_token_add_organizations=true"));
     }
 
     #[test]
     fn test_build_auth_url_uses_encoded_redirect_uri() {
         let url = build_auth_url("c", "s");
-        assert!(url.contains("redirect_uri=http%3A%2F%2F127.0.0.1%3A9119%2Fauth%2Fcallback"));
-        assert!(!url.contains("redirect_uri=http://127.0.0.1:9119"));
+        assert!(url.contains("redirect_uri=http%3A%2F%2F127.0.0.1%3A1455%2Fauth%2Fcallback"));
+        assert!(!url.contains("redirect_uri=http://127.0.0.1:1455"));
     }
 
     #[test]
