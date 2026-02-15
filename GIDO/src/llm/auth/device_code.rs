@@ -85,9 +85,17 @@ struct DeviceAuthResult {
     code_challenge: Option<String>,
 }
 
+/// HTTP 클라이언트 생성 (Cloudflare 통과용 User-Agent 설정)
+fn http_client() -> reqwest::blocking::Client {
+    reqwest::blocking::Client::builder()
+        .user_agent("codex-cli/1.0")
+        .build()
+        .unwrap_or_else(|_| reqwest::blocking::Client::new())
+}
+
 /// Step 1: user_code 요청
 pub fn request_user_code() -> Result<DeviceUserCodeResponse, DeviceCodeError> {
-    let client = reqwest::blocking::Client::new();
+    let client = http_client();
     let body = serde_json::json!({ "client_id": CLIENT_ID });
 
     let response = client
@@ -112,7 +120,7 @@ pub fn poll_and_exchange(
     user_code: &str,
     interval: u64,
 ) -> Result<TokenResponse, DeviceCodeError> {
-    let client = reqwest::blocking::Client::new();
+    let client = http_client();
     let start = std::time::Instant::now();
     let timeout = std::time::Duration::from_secs(DEFAULT_TIMEOUT_SECS);
     let poll_interval = std::time::Duration::from_secs(interval);
@@ -165,7 +173,7 @@ pub fn poll_and_exchange(
 
 /// Step 4: authorization_code → access_token 교환
 fn exchange_device_token(code: &str, verifier: &str) -> Result<TokenResponse, DeviceCodeError> {
-    let client = reqwest::blocking::Client::new();
+    let client = http_client();
     let params = [
         ("grant_type", "authorization_code"),
         ("client_id", CLIENT_ID),

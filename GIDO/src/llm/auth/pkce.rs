@@ -87,7 +87,10 @@ pub struct TokenResponse {
 
 /// Authorization code → token 교환
 pub fn exchange_code(code: &str, verifier: &str) -> Result<TokenResponse, PkceError> {
-    let client = reqwest::blocking::Client::new();
+    let client = reqwest::blocking::Client::builder()
+        .user_agent("codex-cli/1.0")
+        .build()
+        .unwrap_or_else(|_| reqwest::blocking::Client::new());
     let params = [
         ("grant_type", "authorization_code"),
         ("client_id", CLIENT_ID),
@@ -114,7 +117,10 @@ pub fn exchange_code(code: &str, verifier: &str) -> Result<TokenResponse, PkceEr
 
 /// Refresh token으로 새 access_token 획득
 pub fn refresh_token(refresh_tok: &str) -> Result<TokenResponse, PkceError> {
-    let client = reqwest::blocking::Client::new();
+    let client = reqwest::blocking::Client::builder()
+        .user_agent("codex-cli/1.0")
+        .build()
+        .unwrap_or_else(|_| reqwest::blocking::Client::new());
     let params = [
         ("grant_type", "refresh_token"),
         ("client_id", CLIENT_ID),
