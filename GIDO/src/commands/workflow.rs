@@ -179,6 +179,10 @@ pub fn handle_workflow(action: WorkflowAction) -> Result<(), String> {
             super::start::handle_start()
         }
         WorkflowAction::Plan { spec } => {
+            // Skill tip for interactive planning
+            eprintln!("\n{}", "TIP: For interactive planning, use Skill instead:".yellow());
+            eprintln!("     {}\n", "/gido:project:plan".cyan());
+
             super::plan::handle_plan(super::plan::PlanAction::Start {
                 name: Some(spec),
                 output: None,
@@ -186,6 +190,10 @@ pub fn handle_workflow(action: WorkflowAction) -> Result<(), String> {
             })
         }
         WorkflowAction::Execute { spec } => {
+            // Skill tip for guided implementation
+            eprintln!("\n{}", "TIP: For guided implementation, use Skill instead:".yellow());
+            eprintln!("     {}\n", "/gido:project:implement".cyan());
+
             // Execute는 feature workflow로 직접 실행 (flow 모듈 제거)
             run_feature_workflow(&format!("implement {}", spec), Some(&spec), false, false)
                 .map_err(|e| e.to_string())

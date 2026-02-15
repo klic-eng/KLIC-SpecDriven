@@ -8,7 +8,11 @@ use std::path::PathBuf;
 
 /// 프로젝트 상태 핸들러
 pub fn handle_status() -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    // Skill tip for detailed status
+    eprintln!("\n{}", "TIP: For detailed status, use Skill instead:".yellow());
+    eprintln!("     {}\n", "/gido:project:status".cyan());
+
+    println!("{}", "═══════════════════════════════════════════════".cyan());
     println!("{}", "       📊 GIDO 프로젝트 상태".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
 
