@@ -21,7 +21,6 @@ pub use openai::OpenAiClient;
 pub use custom::CustomClient;
 pub use command_loader::CommandInfo;
 pub use executor::{LlmExecutor, ExecuteRequest, SseEvent};
-pub use auth::{AuthMode, TokenStore};
 
 /// LLM 제공자 종류
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

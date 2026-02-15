@@ -81,8 +81,6 @@ where
 struct DeviceAuthResult {
     authorization_code: String,
     code_verifier: String,
-    #[serde(default)]
-    code_challenge: Option<String>,
 }
 
 /// HTTP 클라이언트 생성 (opencode 호환 User-Agent)
@@ -263,14 +261,12 @@ mod tests {
     fn test_device_auth_result_deserialize() {
         let json = r#"{
             "authorization_code": "auth_code_xyz",
-            "code_verifier": "verifier_abc",
-            "code_challenge": "challenge_123"
+            "code_verifier": "verifier_abc"
         }"#;
 
         let resp: DeviceAuthResult = serde_json::from_str(json).unwrap();
         assert_eq!(resp.authorization_code, "auth_code_xyz");
         assert_eq!(resp.code_verifier, "verifier_abc");
-        assert_eq!(resp.code_challenge, Some("challenge_123".to_string()));
     }
 
     #[test]
