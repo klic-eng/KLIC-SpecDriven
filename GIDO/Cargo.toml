@@ -83,6 +83,12 @@ libc = "0.2"
 reqwest = { version = "0.12", default-features = false, features = ["json", "blocking", "rustls-tls"] }
 dotenvy = "0.15"
 
+# OAuth 2.0 PKCE support
+sha2 = "0.10"
+base64 = "0.22"
+rand = "0.8"
+urlencoding = "2"
+
 # HADA 3-phase Review: 인지적 사고 검토 워크플로우
 uuid = { version = "1.6", features = ["v4"] }
 lru = "0.12"
