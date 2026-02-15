@@ -9,6 +9,7 @@ pub mod anthropic;
 pub mod gemini;
 pub mod openai;
 pub mod custom;
+pub mod auth;
 pub mod command_loader;
 pub mod context_builder;
 pub mod executor;
@@ -20,6 +21,7 @@ pub use openai::OpenAiClient;
 pub use custom::CustomClient;
 pub use command_loader::CommandInfo;
 pub use executor::{LlmExecutor, ExecuteRequest, SseEvent};
+pub use auth::{AuthMode, TokenStore};
 
 /// LLM 제공자 종류
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
