@@ -151,12 +151,12 @@ gido
 - [ ] `gido util *` → `gido spec *`로 통합
 - [ ] 사용 안 하는 명령어 제거 (`loop`, `auto`)
 
-### Phase 2: Skills 강화 (2주)
+### Phase 2: Skills 강화 (진행 중)
 
-- [ ] `/gido:spec` 스킬에 대화형 질문 기능 추가
+- [x] `/gido:spec:questions` 스킬 추가 (steering.md 기반 대화형 질문)
+- [x] `/gido:spec` 스킬에서 questions 참조 추가
 - [ ] `/gido:code:create` 스킬 개선
 - [ ] `/gido:project:plan` 스킬 개선
-- [ ] Skills 문서 업데이트
 
 ### Phase 3: 안내 메시지 (1주)
 
