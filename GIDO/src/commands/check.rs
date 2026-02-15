@@ -3,6 +3,7 @@
 //! compliance/quality → check migration target
 
 use clap::Subcommand;
+use colored::Colorize;
 
 /// Check 액션
 #[derive(Subcommand, Clone)]
@@ -66,11 +67,15 @@ pub enum CheckAction {
 pub fn handle_check(action: CheckAction) -> Result<(), String> {
     match action {
         CheckAction::Compliance { file } => {
+            eprintln!("\n{}", "TIP: For AI-powered compliance check, use Skill instead:".yellow());
+            eprintln!("     {}\n", "/gido:check:compliance".cyan());
             super::compliance::handle_compliance(super::compliance::ComplianceAction::Check {
                 file,
             })
         }
         CheckAction::Quality { path, max_complexity, verbose } => {
+            eprintln!("\n{}", "TIP: For detailed quality analysis, use Skill instead:".yellow());
+            eprintln!("     {}\n", "/gido:check:quality".cyan());
             super::quality::handle_quality(super::quality::QualityAction::Check {
                 path,
                 max_complexity,
@@ -78,6 +83,8 @@ pub fn handle_check(action: CheckAction) -> Result<(), String> {
             })
         }
         CheckAction::Security { path, category, ci } => {
+            eprintln!("\n{}", "TIP: For comprehensive security check, use Skill instead:".yellow());
+            eprintln!("     {}\n", "/gido:check:security".cyan());
             super::quality::handle_quality(super::quality::QualityAction::Security {
                 path,
                 category,
