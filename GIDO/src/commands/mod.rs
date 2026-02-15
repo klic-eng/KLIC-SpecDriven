@@ -70,6 +70,9 @@ pub mod muse;
 // Claude: Claude Code 스킬 연동
 pub mod claude;
 
+// Auth: OAuth 인증 관리
+pub mod auth;
+
 // Phase 2: New Hierarchical Command Handlers
 pub mod code;
 pub mod check;

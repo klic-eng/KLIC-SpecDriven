@@ -75,7 +75,7 @@ impl std::fmt::Display for LlmError {
                     LlmProvider::Glm => "GLM_API_KEY",
                     LlmProvider::Anthropic => "ANTHROPIC_API_KEY",
                     LlmProvider::Gemini => "GEMINI_API_KEY",
-                    LlmProvider::OpenAi => "OPENAI_API_KEY",
+                    LlmProvider::OpenAi => "OPENAI_API_KEY 또는 'gido auth login openai'",
                     LlmProvider::Custom => "CUSTOM_LLM_API_KEY",
                 };
                 write!(f, "{} API 키가 설정되지 않았습니다. {} 환경변수를 설정하세요.", provider, env_var)
@@ -137,7 +137,10 @@ impl LlmClient {
                 glm: None,
                 anthropic: None,
                 gemini: None,
-                openai: Some(OpenAiClient::from_env().map_err(|_| LlmError::NoApiKey(LlmProvider::OpenAi))?),
+                openai: Some(OpenAiClient::from_env().map_err(|e| match e {
+                    openai::OpenAiError::NoAuth => LlmError::NoApiKey(LlmProvider::OpenAi),
+                    other => LlmError::RequestFailed(other.to_string()),
+                })?),
                 custom: None,
             });
         }
@@ -201,7 +204,10 @@ impl LlmClient {
                 glm: None,
                 anthropic: None,
                 gemini: None,
-                openai: Some(OpenAiClient::from_env().map_err(|_| LlmError::NoApiKey(provider))?),
+                openai: Some(OpenAiClient::from_env().map_err(|e| match e {
+                    openai::OpenAiError::NoAuth => LlmError::NoApiKey(provider),
+                    other => LlmError::RequestFailed(other.to_string()),
+                })?),
                 custom: None,
             }),
             LlmProvider::Custom => Ok(Self {

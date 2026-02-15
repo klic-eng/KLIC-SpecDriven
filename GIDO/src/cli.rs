@@ -674,6 +674,32 @@ MUSE 명령어:
         #[command(subcommand)]
         action: crate::commands::claude::ClaudeCommand,
     },
+
+    /// OAuth 인증 관리 (로그인/로그아웃/상태)
+    #[command(long_about = r#"
+OAuth 인증을 관리합니다.
+
+서브커맨드:
+  login <provider>     OAuth 로그인 (브라우저 PKCE)
+  logout <provider>    로그아웃 (토큰 삭제)
+  status               인증 상태 확인
+
+옵션:
+  --device             Device Code 방식 (헤드리스 환경)
+
+지원 제공자:
+  openai               OpenAI ChatGPT Plus/Pro
+
+예시:
+  gido auth login openai              브라우저 로그인
+  gido auth login openai --device     Device Code 로그인
+  gido auth logout openai             로그아웃
+  gido auth status                    상태 확인
+"#)]
+    Auth {
+        #[command(subcommand)]
+        action: crate::commands::auth::AuthAction,
+    },
 }
 
 /// GIDO 로고와 버전 출력

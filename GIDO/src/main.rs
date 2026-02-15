@@ -139,6 +139,10 @@ fn run_match(command: cli::Commands) {
         // Claude Code 스킬
         cli::Commands::Claude { action } => action.execute()
             .map_err(map_anyhow_error),
+
+        // Auth (OAuth 인증)
+        cli::Commands::Auth { action } => commands::auth::handle_auth(action)
+            .map_err(map_string_error),
     };
 
     // 에러 처리
