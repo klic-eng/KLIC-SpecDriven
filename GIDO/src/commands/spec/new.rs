@@ -11,7 +11,7 @@ use super::scan::scan_project_for_classification;
 use super::templates::{generate_requirements_md_with_classification, generate_design_md, generate_tasks_md_with_tdd, generate_acceptance_md, generate_constitution_md, generate_steering_md, generate_metadata_json};
 
 /// 새 스펙 생성
-pub fn handle_new(name: &str, template: Option<String>, questions: bool, auto_classify: bool, scan_path: &str) -> Result<(), String> {
+pub fn handle_new(name: &str, template: Option<String>, auto_classify: bool, scan_path: &str) -> Result<(), String> {
     println!("\n{}", "═══════════════════════════════════════════════".cyan());
     println!("{}", "       📜 새 스펙(기도) 생성".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
@@ -141,15 +141,11 @@ pub fn handle_new(name: &str, template: Option<String>, questions: bool, auto_cl
         (None, None, None)
     };
 
-    // 대화형 질문 모드 (deprecated, --chobo 권장)
-    let (description, requirements) = if questions {
-        collect_interactive_questions(name)?
-    } else {
-        // prompt_description와 prompt_basic_requirements는 비대화형 환경을 처리함
-        let desc = prompt_description(name)?;
-        let reqs = prompt_basic_requirements(name)?;
-        (desc, reqs)
-    };
+    // 대화형 질문 모드는 제거됨 - --chobo 또는 Claude Code skills 사용 권장
+    let desc = prompt_description(name)?;
+    let reqs = prompt_basic_requirements(name)?;
+    let description = desc;
+    let requirements = reqs;
 
     let template_type = template.unwrap_or_else(|| "default".to_string());
 
@@ -292,86 +288,4 @@ fn prompt_basic_requirements(name: &str) -> Result<Vec<Requirement>, String> {
     }
 
     Ok(requirements)
-}
-
-fn collect_interactive_questions(name: &str) -> Result<(String, Vec<Requirement>), String> {
-    use std::io::IsTerminal;
-
-    if !std::io::stdin().is_terminal() {
-        return Err("대화형 질문은 터미널에서만 사용 가능합니다. --chobo 옵션을 권장합니다.".to_string());
-    }
-
-    println!("\n{}", "  📋 대화형 질문으로 요구사항 도출".yellow().bold());
-    println!("  {}\n", "(간단히 답하세요. 빈 칸은 건너뜁니다)".dimmed());
-
-    let questions = [
-        ("1. 이 기능의 한 줄 설명은?", true),
-        ("2. 주요 사용자는 누구인가요?", true),
-        ("3. 이 기능이 해결하는 문제는?", true),
-        ("4. 성공 기준은 무엇인가요?", true),
-        ("5. 핵심 유스케이스 하나를 설명해주세요", true),
-        ("6. 필수 입력값은 무엇인가요?", false),
-        ("7. 출력/결과물은 무엇인가요?", false),
-        ("8. 데이터는 어디에 저장되나요?", false),
-        ("9. 외부 연동이 필요한가요?", false),
-        ("10. 에러 상황은 어떻게 처리하나요?", false),
-        ("11. 응답 시간 요구사항은?", false),
-        ("12. 동시 사용자 수는?", false),
-        ("13. 보안 요구사항은?", false),
-        ("14. 접근 권한은 누가 가지나요?", false),
-        ("15. 로깅/모니터링 요구사항은?", false),
-        ("16. 기술 스택 제약은?", false),
-        ("17. 기존 시스템과의 호환성은?", false),
-        ("18. 예산/일정 제약은?", false),
-        ("19. 테스트 방법은?", false),
-        ("20. 인수 조건은?", false),
-        ("21. 추가로 고려할 사항은?", false),
-    ];
-
-    let mut answers: Vec<(String, String)> = Vec::new();
-
-    for (question, required) in questions.iter() {
-        let input: String = Input::with_theme(&ColorfulTheme::default())
-            .with_prompt(format!("  {}", question))
-            .allow_empty(!required)
-            .interact_text()
-            .map_err(|e| e.to_string())?;
-
-        if !input.is_empty() {
-            answers.push((question.to_string(), input));
-        }
-    }
-
-    let description = answers.get(0).map(|(_, a)| a.clone()).unwrap_or_else(|| format!("{} 기능", name));
-    let mut requirements = Vec::new();
-    let prefix = name.to_uppercase().chars().take(4).collect::<String>();
-
-    if let Some((_, usecase)) = answers.iter().find(|(q, _)| q.contains("유스케이스")) {
-        requirements.push(Requirement {
-            id: format!("{}-001", prefix),
-            title: "핵심 유스케이스".to_string(),
-            priority: "MUST".to_string(),
-            description: format!("WHEN 사용자가 요청하면 THE SYSTEM SHALL {} 해야 한다", usecase),
-        });
-    }
-
-    if let Some((_, input)) = answers.iter().find(|(q, _)| q.contains("입력값")) {
-        requirements.push(Requirement {
-            id: format!("{}-002", prefix),
-            title: "입력 처리".to_string(),
-            priority: "MUST".to_string(),
-            description: format!("WHEN {}이(가) 입력되면 THE SYSTEM SHALL 유효성을 검증해야 한다", input),
-        });
-    }
-
-    if requirements.is_empty() {
-        requirements.push(Requirement {
-            id: format!("{}-001", prefix),
-            title: "기본 기능".to_string(),
-            priority: "MUST".to_string(),
-            description: description.clone(),
-        });
-    }
-
-    Ok((description, requirements))
 }

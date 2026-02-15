@@ -31,9 +31,6 @@ pub enum SpecAction {
         /// 단계별 인터랙티브 모드 (각 문서별 질문)
         #[arg(long)]
         interactive: bool,
-        /// (Deprecated) 대화형 요구사항 도출 - --chobo 권장
-        #[arg(long, hide = true)]
-        questions: bool,
         /// 프로젝트 스캔으로 작업 크기 자동 분류
         #[arg(long)]
         auto_classify: bool,
@@ -87,14 +84,14 @@ pub enum SpecAction {
 /// 스펙 명령어 핸들러
 pub fn handle_spec(action: SpecAction) -> Result<(), String> {
     match action {
-        SpecAction::New { name, template, chobo, interactive, questions, auto_classify, scan_path } => {
+        SpecAction::New { name, template, chobo, interactive, auto_classify, scan_path } => {
             if chobo {
                 // chobo new로 위임
                 crate::commands::chobo::new::handle_new(&name)
             } else if interactive {
                 interactive::handle_interactive_new(&name, auto_classify, &scan_path)
             } else {
-                new::handle_new(&name, template, questions, auto_classify, &scan_path)
+                new::handle_new(&name, template, auto_classify, &scan_path)
             }
         },
         SpecAction::Validate { name, strict } => validate::handle_validate(name.as_deref(), strict),
