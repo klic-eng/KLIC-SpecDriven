@@ -155,7 +155,7 @@ gido
 
 - [x] `/gido:spec:questions` 스킬 추가 (steering.md 기반 대화형 질문)
 - [x] `/gido:spec` 스킬에서 questions 참조 추가
-- [ ] `/gido:code:create` 스킬 개선
+- [x] `/gido:code:create` 스킬 개선 (대화형 TDD 모드 추가)
 - [ ] `/gido:project:plan` 스킬 개선
 
 ### Phase 3: 안내 메시지 (1주)
