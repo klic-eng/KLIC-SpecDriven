@@ -51,6 +51,9 @@ pub enum SpecAction {
         /// 상세 정보 표시
         #[arg(short, long)]
         verbose: bool,
+        /// 필터 키워드 (스펙명 검색)
+        #[arg(short, long)]
+        filter: Option<String>,
     },
     /// 스펙 상태 확인
     Status {
@@ -95,7 +98,7 @@ pub fn handle_spec(action: SpecAction) -> Result<(), String> {
             }
         },
         SpecAction::Validate { name, strict } => validate::handle_validate(name.as_deref(), strict),
-        SpecAction::List { verbose } => list::handle_list(verbose),
+        SpecAction::List { verbose, filter } => list::handle_list(verbose, filter.as_deref()),
         SpecAction::Status { name } => list::handle_status(&name),
         SpecAction::Edit { name, file, editor, validate } => edit::handle_edit(&name, &file, editor, validate),
         SpecAction::Parse { name, output } => {

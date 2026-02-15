@@ -45,6 +45,7 @@ fn main() {
     let command = cli.command.unwrap_or(cli::Commands::Spec {
         action: crate::commands::spec::SpecAction::List {
             verbose: false,
+            filter: None,
         }
     });
 

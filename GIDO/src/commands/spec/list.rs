@@ -6,7 +6,7 @@ use std::fs;
 use super::helpers::{get_specs_base_dir, list_available_templates};
 
 /// 스펙 목록 조회
-pub fn handle_list(verbose: bool) -> Result<(), String> {
+pub fn handle_list(verbose: bool, filter: Option<&str>) -> Result<(), String> {
     println!("\n{}", "═══════════════════════════════════════════════".cyan());
     println!("{}", "       📚 스펙(기도) 목록".cyan().bold());
     println!("{}", "═══════════════════════════════════════════════".cyan());
@@ -35,7 +35,21 @@ pub fn handle_list(verbose: bool) -> Result<(), String> {
 
     println!("\n  총 {} 개 스펙\n", specs.len().to_string().cyan());
 
-    for (path, name) in specs {
+    // Filter specs if filter is provided
+    let filtered_specs: Vec<_> = if let Some(keyword) = filter {
+        specs.into_iter()
+            .filter(|(_, name)| name.to_lowercase().contains(&keyword.to_lowercase()))
+            .collect()
+    } else {
+        specs
+    };
+
+    if filtered_specs.is_empty() && filter.is_some() {
+        println!("  {} '{}' 검색 결과 없음", "⚠".yellow(), filter.unwrap());
+        return Ok(());
+    }
+
+    for (path, name) in &filtered_specs {
         let req_path = path.join("requirements.md");
         let has_req = req_path.exists();
         let has_design = path.join("design.md").exists();
