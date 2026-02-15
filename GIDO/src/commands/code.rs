@@ -71,23 +71,16 @@ pub enum CodeAction {
 /// Code 명령어 핸들러
 pub fn handle_code(action: CodeAction) -> Result<(), String> {
     match action {
-        CodeAction::Create { spec, tdd, iterate, max_iterations, target_rate, output, verbose, dry_run } => {
-            // TIP: Guide users to Claude Code Skills for better LLM context
-            eprintln!("\n{}", "TIP: For better LLM context, use Claude Code Skill instead:".yellow());
-            eprintln!("     {}\n", "/gido:code:create".cyan());
-            // Call existing amen handler
-            super::amen::handle_amen(super::amen::AmenArgs {
-                name: spec.clone(),
-                tdd,
-                iterate,
-                max_iterations,
-                target_rate,
-                output,
-                verbose,
-                dry_run,
-                status: false,
-                list: false,
-            })
+        CodeAction::Create { spec, .. } => {
+            eprintln!("\n{}", "⚠️  DEPRECATED: This command has been moved to Claude Code Skills.".yellow().bold());
+            eprintln!("\n  Use instead:");
+            eprintln!("     {}", "/gido:code:create".cyan());
+            eprintln!("\n  Benefits:");
+            eprintln!("     • Full LLM context for better code generation");
+            eprintln!("     • Interactive TDD workflow");
+            eprintln!("     • Can ask questions during implementation");
+            eprintln!("\n  Spec: .gido/specs/{}/requirements.md\n", spec);
+            Ok(())
         }
         CodeAction::Analyze { path } => {
             println!("  코드 분석: {}", path);
@@ -105,21 +98,12 @@ pub fn handle_code(action: CodeAction) -> Result<(), String> {
             println!("  이 기능은 추후 구현 예정입니다.");
             Ok(())
         }
-        CodeAction::Fix { name, until } => {
-            // TIP: Guide users to Claude Code Skills for AI-powered fixes
-            eprintln!("\n{}", "TIP: For AI-powered fixes, use Claude Code Skill instead:".yellow());
-            eprintln!("     {}\n", "/gido:code:fix".cyan());
-            super::autofix::handle_autofix(super::autofix::AutoFixAction::Fix {
-                name,
-                until,
-                threshold: None,
-                max_iterations: 5,
-                evaluator: super::autofix::EvaluatorType::Gap,
-                evaluator_weights: None,
-                dry_run: false,
-                verbose: false,
-                output: None,
-            })
+        CodeAction::Fix { name, .. } => {
+            eprintln!("\n{}", "⚠️  DEPRECATED: This command has been moved to Claude Code Skills.".yellow().bold());
+            eprintln!("\n  Use instead:");
+            eprintln!("     {}", "/gido:code:fix".cyan());
+            eprintln!("\n  Spec: {}\n", name.as_deref().unwrap_or("all specs"));
+            Ok(())
         }
         CodeAction::Quality { path } => {
             super::quality::handle_quality(super::quality::QualityAction::Check {
