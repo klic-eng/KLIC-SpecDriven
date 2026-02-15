@@ -12,8 +12,8 @@
 use super::pkce::TokenResponse;
 use super::{OPENAI_CLIENT_ID as CLIENT_ID, OPENAI_TOKEN_URL as TOKEN_URL};
 
-const DEVICE_USERCODE_URL: &str = "https://auth.openai.com/deviceauth/usercode";
-const DEVICE_TOKEN_URL: &str = "https://auth.openai.com/deviceauth/token";
+const DEVICE_USERCODE_URL: &str = "https://auth.openai.com/api/accounts/deviceauth/usercode";
+const DEVICE_TOKEN_URL: &str = "https://auth.openai.com/api/accounts/deviceauth/token";
 const DEVICE_VERIFY_URL: &str = "https://auth.openai.com/codex/device";
 const DEVICE_REDIRECT_URI: &str = "https://auth.openai.com/deviceauth/callback";
 const DEFAULT_POLL_INTERVAL: u64 = 5;
@@ -85,44 +85,16 @@ struct DeviceAuthResult {
     code_challenge: Option<String>,
 }
 
-/// HTTP 클라이언트 생성 (Cloudflare 통과용 브라우저 헤더)
+/// HTTP 클라이언트 생성 (opencode 호환 User-Agent)
 fn http_client() -> reqwest::blocking::Client {
     let mut headers = reqwest::header::HeaderMap::new();
     headers.insert(
         reqwest::header::USER_AGENT,
-        reqwest::header::HeaderValue::from_static("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"),
+        reqwest::header::HeaderValue::from_static("gido-cli/1.0"),
     );
     headers.insert(
         reqwest::header::ACCEPT,
-        reqwest::header::HeaderValue::from_static("application/json, text/plain, */*"),
-    );
-    headers.insert(
-        reqwest::header::ACCEPT_LANGUAGE,
-        reqwest::header::HeaderValue::from_static("en-US,en;q=0.9"),
-    );
-    headers.insert(
-        reqwest::header::HeaderName::from_static("sec-ch-ua"),
-        reqwest::header::HeaderValue::from_static(r#""Not_A Brand";v="8", "Chromium";v="120", "Google Chrome";v="120""#),
-    );
-    headers.insert(
-        reqwest::header::HeaderName::from_static("sec-ch-ua-mobile"),
-        reqwest::header::HeaderValue::from_static("?0"),
-    );
-    headers.insert(
-        reqwest::header::HeaderName::from_static("sec-ch-ua-platform"),
-        reqwest::header::HeaderValue::from_static("Windows"),
-    );
-    headers.insert(
-        reqwest::header::HeaderName::from_static("sec-fetch-dest"),
-        reqwest::header::HeaderValue::from_static("empty"),
-    );
-    headers.insert(
-        reqwest::header::HeaderName::from_static("sec-fetch-mode"),
-        reqwest::header::HeaderValue::from_static("cors"),
-    );
-    headers.insert(
-        reqwest::header::HeaderName::from_static("sec-fetch-site"),
-        reqwest::header::HeaderValue::from_static("same-site"),
+        reqwest::header::HeaderValue::from_static("application/json"),
     );
 
     reqwest::blocking::Client::builder()
