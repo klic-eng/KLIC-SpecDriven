@@ -164,11 +164,13 @@ gido
 - [x] 예: `gido code create` → "💡 TIP: For better LLM context, use Skill instead"
 - [x] 마이그레이션 가이드 작성 (DEPRECATION.md 업데이트)
 
-### Phase 4: 레거시 제거 (1주)
+### Phase 4: 레거시 제거 ✅ 완료 (2026-02-16)
 
-- [ ] LLM 호출 CLI 코드 제거
-- [ ] `llm/` 모듈은 내부용으로만 유지
-- [ ] 테스트 업데이트
+- [x] LLM 호출 CLI 코드 제거 (code create/fix는 deprecation 메시지만 표시)
+- [x] `llm/` 모듈은 내부용으로만 유지 (웹 API에서 사용)
+- [x] 테스트 업데이트 (빌드 성공)
+
+**참고**: `amen/`, `autofix` 모듈은 웹 API에서 사용하므로 유지. CLI만 LLM 호출 제거.
 
 ---
 
