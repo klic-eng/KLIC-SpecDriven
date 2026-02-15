@@ -2,6 +2,16 @@
 
 > **목표**: CLI는 파일 관리만 담당하고, 지능적 작업(LLM 호출, 대화형 질문)은 Claude Code Skills로 이동
 
+## ✅ Phase 1 완료 (2026-02-16)
+
+| 작업 | 상태 | 커밋 |
+|------|------|------|
+| `--questions` 옵션 제거 | ✅ 완료 | bb5d4ec |
+| `gido amen` deprecation 경고 | ✅ 완료 | eaf51f3 |
+| `spec list --filter` 추가 | ✅ 완료 | 93f8c61 |
+| `spec export` 명령어 추가 | ✅ 완료 | 2a070f2 |
+| DEPRECATION.md 문서 작성 | ✅ 완료 | f0e3f96 |
+
 ## 1. 원칙
 
 ### CLI가 담당해야 할 것
