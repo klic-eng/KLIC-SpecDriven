@@ -12,8 +12,8 @@
 use super::pkce::TokenResponse;
 use super::{OPENAI_CLIENT_ID as CLIENT_ID, OPENAI_TOKEN_URL as TOKEN_URL};
 
-const DEVICE_USERCODE_URL: &str = "https://auth.openai.com/api/accounts/deviceauth/usercode";
-const DEVICE_TOKEN_URL: &str = "https://auth.openai.com/api/accounts/deviceauth/token";
+const DEVICE_USERCODE_URL: &str = "https://auth.openai.com/deviceauth/usercode";
+const DEVICE_TOKEN_URL: &str = "https://auth.openai.com/deviceauth/token";
 const DEVICE_VERIFY_URL: &str = "https://auth.openai.com/codex/device";
 const DEVICE_REDIRECT_URI: &str = "https://auth.openai.com/deviceauth/callback";
 const DEFAULT_POLL_INTERVAL: u64 = 5;
@@ -49,11 +49,32 @@ pub struct DeviceUserCodeResponse {
     pub device_auth_id: String,
     #[serde(alias = "usercode")]
     pub user_code: String,
-    #[serde(default = "default_interval")]
+    #[serde(default = "default_interval", deserialize_with = "deserialize_interval")]
     pub interval: u64,
 }
 
 fn default_interval() -> u64 { DEFAULT_POLL_INTERVAL }
+
+/// interval이 문자열 또는 숫자로 올 수 있음
+fn deserialize_interval<'de, D>(deserializer: D) -> Result<u64, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    use serde::de;
+    struct IntervalVisitor;
+    impl<'de> de::Visitor<'de> for IntervalVisitor {
+        type Value = u64;
+        fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+            f.write_str("a number or string representing interval seconds")
+        }
+        fn visit_u64<E: de::Error>(self, v: u64) -> Result<u64, E> { Ok(v) }
+        fn visit_i64<E: de::Error>(self, v: i64) -> Result<u64, E> { Ok(v as u64) }
+        fn visit_str<E: de::Error>(self, v: &str) -> Result<u64, E> {
+            v.parse().map_err(de::Error::custom)
+        }
+    }
+    deserializer.deserialize_any(IntervalVisitor)
+}
 
 /// Step 3 폴링 성공 응답: authorization_code + code_verifier
 #[derive(Debug, serde::Deserialize)]
@@ -232,6 +253,18 @@ mod tests {
         assert_eq!(resp.authorization_code, "auth_code_xyz");
         assert_eq!(resp.code_verifier, "verifier_abc");
         assert_eq!(resp.code_challenge, Some("challenge_123".to_string()));
+    }
+
+    #[test]
+    fn test_device_user_code_response_string_interval() {
+        let json = r#"{
+            "device_auth_id": "da_abc123",
+            "user_code": "ABCD-EFGH",
+            "interval": "10"
+        }"#;
+
+        let resp: DeviceUserCodeResponse = serde_json::from_str(json).unwrap();
+        assert_eq!(resp.interval, 10);
     }
 
     #[test]
