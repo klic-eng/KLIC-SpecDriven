@@ -158,11 +158,11 @@ gido
 - [x] `/gido:code:create` 스킬 개선 (대화형 TDD 모드 추가)
 - [x] `/gido:project:plan` 스킬 개선 (대화형 계획 수립 모드 추가)
 
-### Phase 3: 안내 메시지 (1주)
+### Phase 3: 안내 메시지 ✅ 완료 (2026-02-16)
 
-- [ ] LLM 호출 명령어 실행 시 Skills 안내
-- [ ] 예: `gido amen` → "Use /gido:code:create skill instead"
-- [ ] 마이그레이션 가이드 작성
+- [x] LLM 호출 명령어 실행 시 Skills 안내 (code, check, analyze, project)
+- [x] 예: `gido code create` → "💡 TIP: For better LLM context, use Skill instead"
+- [x] 마이그레이션 가이드 작성 (DEPRECATION.md 업데이트)
 
 ### Phase 4: 레거시 제거 (1주)
 
