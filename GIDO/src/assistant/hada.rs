@@ -95,13 +95,13 @@ impl HadaThinkExecutor {
 
         // 보고서 저장
         let docs_dir = Path::new("docs");
-        let _ = std::fs::create_dir_all(&docs_dir);
+        let _ = std::fs::create_dir_all(docs_dir);
 
         let filename = format!("hada_think_{}.md",
             chrono::Local::now().format("%Y%m%d_%H%M%S")
         );
         let report_path = docs_dir.join(&filename);
-        let _ = std::fs::write(&report_path, &format!(r#"# HADA Think 분석 보고서
+        let _ = std::fs::write(&report_path, format!(r#"# HADA Think 분석 보고서
 
 **과제**: {}
 **스펙**: {}
@@ -208,14 +208,14 @@ impl HadaThinkExecutor {
 
         // 보고서 저장
         let docs_dir = Path::new("docs");
-        let _ = std::fs::create_dir_all(&docs_dir);
+        let _ = std::fs::create_dir_all(docs_dir);
 
         let filename = format!("hada_think_{}_online.md",
             chrono::Local::now().format("%Y%m%d_%H%M%S")
         );
         let report_path = docs_dir.join(&filename);
 
-        let _ = std::fs::write(&report_path, &format!(r#"## 🧩 HADA Think 온라인 분석 완료
+        let _ = std::fs::write(&report_path, format!(r#"## 🧩 HADA Think 온라인 분석 완료
 
 **과제**: {}
 **스펙**: {}

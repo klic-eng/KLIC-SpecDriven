@@ -134,7 +134,7 @@ fn analyze_dependencies(
             .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
         for entry in glob_match.filter_map(|e| e.ok()) {
-            if entry.extension().and_then(|e| e.to_str()) != Some(pattern.split('*').last().unwrap_or("")) {
+            if entry.extension().and_then(|e| e.to_str()) != Some(pattern.split('*').next_back().unwrap_or("")) {
                 continue;
             }
 
@@ -191,7 +191,7 @@ fn extract_java_imports(content: &str) -> Vec<String> {
         if let Some(import) = caps.get(1) {
             let import_path = import.as_str().trim();
             // 클래스 이름만 추출
-            if let Some(last) = import_path.split('.').last() {
+            if let Some(last) = import_path.split('.').next_back() {
                 imports.insert(last.to_string());
             }
         }
@@ -200,7 +200,7 @@ fn extract_java_imports(content: &str) -> Vec<String> {
     for caps in re_static.captures_iter(content) {
         if let Some(import) = caps.get(1) {
             let import_path = import.as_str().trim();
-            if let Some(last) = import_path.split('.').last() {
+            if let Some(last) = import_path.split('.').next_back() {
                 imports.insert(last.to_string());
             }
         }
@@ -220,7 +220,7 @@ fn extract_js_imports(content: &str) -> Vec<String> {
             let import_path = path.as_str();
             // 로컬 경로만 포함
             if import_path.starts_with('.') || import_path.starts_with('/') {
-                if let Some(name) = import_path.split('/').last() {
+                if let Some(name) = import_path.split('/').next_back() {
                     imports.insert(name.to_string());
                 }
             }
@@ -233,7 +233,7 @@ fn extract_js_imports(content: &str) -> Vec<String> {
         if let Some(path) = caps.get(1) {
             let import_path = path.as_str();
             if import_path.starts_with('.') || import_path.starts_with('/') {
-                if let Some(name) = import_path.split('/').last() {
+                if let Some(name) = import_path.split('/').next_back() {
                     imports.insert(name.to_string());
                 }
             }
@@ -251,7 +251,7 @@ fn extract_python_imports(content: &str) -> Vec<String> {
     let re1 = regex::Regex::new(r#"^import\s+([^\s#]+)"#).unwrap();
     for caps in re1.captures_iter(content) {
         if let Some(module) = caps.get(1) {
-            if let Some(name) = module.as_str().split('.').last() {
+            if let Some(name) = module.as_str().split('.').next_back() {
                 imports.insert(name.to_string());
             }
         }
@@ -261,7 +261,7 @@ fn extract_python_imports(content: &str) -> Vec<String> {
     let re2 = regex::Regex::new(r#"^from\s+([^\s#]+)\s+import"#).unwrap();
     for caps in re2.captures_iter(content) {
         if let Some(module) = caps.get(1) {
-            if let Some(name) = module.as_str().split('.').last() {
+            if let Some(name) = module.as_str().split('.').next_back() {
                 imports.insert(name.to_string());
             }
         }
@@ -285,7 +285,7 @@ fn extract_go_imports(content: &str) -> Vec<String> {
             if let Some(path) = caps.get(1) {
                 let import_path = path.as_str();
                 if import_path.contains('/') {
-                    if let Some(name) = import_path.split('/').last() {
+                    if let Some(name) = import_path.split('/').next_back() {
                         imports.insert(name.to_string());
                     }
                 } else {
@@ -298,7 +298,7 @@ fn extract_go_imports(content: &str) -> Vec<String> {
         let re_single = regex::Regex::new(r#"import\s+"([^"]+)""#).unwrap();
         for caps in re_single.captures_iter(content) {
             if let Some(path) = caps.get(1) {
-                if let Some(name) = path.as_str().split('/').last() {
+                if let Some(name) = path.as_str().split('/').next_back() {
                     imports.insert(name.to_string());
                 }
             }

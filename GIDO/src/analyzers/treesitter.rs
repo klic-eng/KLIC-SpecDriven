@@ -5,7 +5,7 @@
 //! 정확도: 0.95 (incremental parsing)
 
 use std::path::Path;
-use tree_sitter::{Language, Parser, Node, Tree};
+use tree_sitter::{Language, Node, Parser, Tree};
 
 use super::traits::*;
 
@@ -78,12 +78,15 @@ impl SupportedLanguage {
     fn class_node_kinds(&self) -> &[&'static str] {
         match self {
             SupportedLanguage::Python => &["class_definition"],
-            SupportedLanguage::TypeScript | SupportedLanguage::JavaScript => &[
+            SupportedLanguage::TypeScript | SupportedLanguage::JavaScript => {
+                &["class_declaration", "interface_declaration"]
+            }
+            SupportedLanguage::Go => &["type_declaration"],
+            SupportedLanguage::Java => &[
                 "class_declaration",
                 "interface_declaration",
+                "enum_declaration",
             ],
-            SupportedLanguage::Go => &["type_declaration"],
-            SupportedLanguage::Java => &["class_declaration", "interface_declaration", "enum_declaration"],
         }
     }
 }
@@ -92,7 +95,8 @@ impl TreeSitterAnalyzer {
     /// 새 분석기 생성
     pub fn new(language: SupportedLanguage) -> Result<Self, AnalyzerError> {
         let mut parser = Parser::new();
-        parser.set_language(&language.get_language())
+        parser
+            .set_language(&language.get_language())
             .map_err(|e| AnalyzerError::ParseError(format!("Failed to set language: {}", e)))?;
 
         Ok(Self { language, parser })
@@ -125,7 +129,8 @@ impl TreeSitterAnalyzer {
 
     /// AST 파싱
     fn parse(&mut self, content: &str) -> Result<Tree, AnalyzerError> {
-        self.parser.parse(content, None)
+        self.parser
+            .parse(content, None)
             .ok_or_else(|| AnalyzerError::ParseError("Failed to parse content".to_string()))
     }
 
@@ -137,12 +142,10 @@ impl TreeSitterAnalyzer {
     /// 자식 노드 중 특정 종류 찾기
     fn find_child_by_kind<'a>(&self, node: Node<'a>, kind: &str) -> Option<Node<'a>> {
         let mut cursor = node.walk();
-        for child in node.children(&mut cursor) {
-            if child.kind() == kind {
-                return Some(child);
-            }
-        }
-        None
+        let found = node
+            .children(&mut cursor)
+            .find(|child| child.kind() == kind);
+        found
     }
 
     /// 재귀적으로 특정 종류 노드 수집
@@ -186,10 +189,9 @@ impl TreeSitterAnalyzer {
     /// 함수 이름 추출
     fn extract_function_name(&self, node: Node<'_>, content: &str) -> Option<String> {
         match self.language {
-            SupportedLanguage::Python => {
-                self.find_child_by_kind(node, "identifier")
-                    .map(|n| self.node_text(n, content).to_string())
-            }
+            SupportedLanguage::Python => self
+                .find_child_by_kind(node, "identifier")
+                .map(|n| self.node_text(n, content).to_string()),
             SupportedLanguage::TypeScript | SupportedLanguage::JavaScript => {
                 // function_declaration: name is identifier
                 // method_definition: name is property_identifier
@@ -197,14 +199,12 @@ impl TreeSitterAnalyzer {
                     .or_else(|| self.find_child_by_kind(node, "property_identifier"))
                     .map(|n| self.node_text(n, content).to_string())
             }
-            SupportedLanguage::Go => {
-                self.find_child_by_kind(node, "identifier")
-                    .map(|n| self.node_text(n, content).to_string())
-            }
-            SupportedLanguage::Java => {
-                self.find_child_by_kind(node, "identifier")
-                    .map(|n| self.node_text(n, content).to_string())
-            }
+            SupportedLanguage::Go => self
+                .find_child_by_kind(node, "identifier")
+                .map(|n| self.node_text(n, content).to_string()),
+            SupportedLanguage::Java => self
+                .find_child_by_kind(node, "identifier")
+                .map(|n| self.node_text(n, content).to_string()),
         }
     }
 
@@ -248,9 +248,11 @@ impl TreeSitterAnalyzer {
                     });
                 }
                 if kind == "typed_parameter" || kind == "default_parameter" {
-                    let name = self.find_child_by_kind(node, "identifier")
+                    let name = self
+                        .find_child_by_kind(node, "identifier")
                         .map(|n| self.node_text(n, content).to_string())?;
-                    let type_annotation = self.find_child_by_kind(node, "type")
+                    let type_annotation = self
+                        .find_child_by_kind(node, "type")
                         .map(|n| self.node_text(n, content).to_string());
                     return Some(ParamInfo {
                         name,
@@ -262,9 +264,11 @@ impl TreeSitterAnalyzer {
             }
             SupportedLanguage::TypeScript | SupportedLanguage::JavaScript => {
                 if kind == "required_parameter" || kind == "optional_parameter" {
-                    let name = self.find_child_by_kind(node, "identifier")
+                    let name = self
+                        .find_child_by_kind(node, "identifier")
                         .map(|n| self.node_text(n, content).to_string())?;
-                    let type_annotation = self.find_child_by_kind(node, "type_annotation")
+                    let type_annotation = self
+                        .find_child_by_kind(node, "type_annotation")
                         .map(|n| self.node_text(n, content).to_string());
                     return Some(ParamInfo {
                         name,
@@ -276,10 +280,12 @@ impl TreeSitterAnalyzer {
             }
             SupportedLanguage::Go => {
                 if kind == "parameter_declaration" {
-                    let name = self.find_child_by_kind(node, "identifier")
+                    let name = self
+                        .find_child_by_kind(node, "identifier")
                         .map(|n| self.node_text(n, content).to_string())?;
                     // Go의 타입은 마지막 자식
-                    let type_annotation = node.child(node.child_count() - 1)
+                    let type_annotation = node
+                        .child(node.child_count() - 1)
                         .map(|n| self.node_text(n, content).to_string());
                     return Some(ParamInfo {
                         name,
@@ -291,10 +297,12 @@ impl TreeSitterAnalyzer {
             }
             SupportedLanguage::Java => {
                 if kind == "formal_parameter" {
-                    let name = self.find_child_by_kind(node, "identifier")
+                    let name = self
+                        .find_child_by_kind(node, "identifier")
                         .map(|n| self.node_text(n, content).to_string())?;
                     // Java 타입은 첫 번째 자식
-                    let type_annotation = node.child(0)
+                    let type_annotation = node
+                        .child(0)
                         .filter(|n| n.kind() != "modifiers")
                         .map(|n| self.node_text(n, content).to_string());
                     return Some(ParamInfo {
@@ -313,25 +321,26 @@ impl TreeSitterAnalyzer {
     /// 반환 타입 추출
     fn extract_return_type(&self, node: Node<'_>, content: &str) -> Option<String> {
         match self.language {
-            SupportedLanguage::Python => {
-                self.find_child_by_kind(node, "type")
-                    .map(|n| self.node_text(n, content).to_string())
-            }
-            SupportedLanguage::TypeScript => {
-                self.find_child_by_kind(node, "type_annotation")
-                    .map(|n| self.node_text(n, content).to_string())
-            }
+            SupportedLanguage::Python => self
+                .find_child_by_kind(node, "type")
+                .map(|n| self.node_text(n, content).to_string()),
+            SupportedLanguage::TypeScript => self
+                .find_child_by_kind(node, "type_annotation")
+                .map(|n| self.node_text(n, content).to_string()),
             SupportedLanguage::JavaScript => None, // JS에는 타입 없음
-            SupportedLanguage::Go => {
-                self.find_child_by_kind(node, "result")
-                    .map(|n| self.node_text(n, content).to_string())
-            }
+            SupportedLanguage::Go => self
+                .find_child_by_kind(node, "result")
+                .map(|n| self.node_text(n, content).to_string()),
             SupportedLanguage::Java => {
                 // Java 메서드의 반환 타입은 'void' 또는 타입 노드
                 let mut cursor = node.walk();
                 for child in node.children(&mut cursor) {
                     let kind = child.kind();
-                    if kind != "modifiers" && kind != "identifier" && kind != "formal_parameters" && kind != "block" {
+                    if kind != "modifiers"
+                        && kind != "identifier"
+                        && kind != "formal_parameters"
+                        && kind != "block"
+                    {
                         return Some(self.node_text(child, content).to_string());
                     }
                 }
@@ -354,7 +363,11 @@ impl TreeSitterAnalyzer {
                 }
                 // 일반 주석
                 if text.starts_with("//") || text.starts_with("#") || text.starts_with("/*") {
-                    return Some(text.trim_start_matches(&['/', '*', '#', ' '][..]).trim().to_string());
+                    return Some(
+                        text.trim_start_matches(&['/', '*', '#', ' '][..])
+                            .trim()
+                            .to_string(),
+                    );
                 }
             }
             if kind != "comment" && kind != "string" {
@@ -397,7 +410,12 @@ impl TreeSitterAnalyzer {
             SupportedLanguage::Go => {
                 // Go: 대문자로 시작하면 public
                 if let Some(name) = self.extract_function_name(node, content) {
-                    if name.chars().next().map(|c| c.is_uppercase()).unwrap_or(false) {
+                    if name
+                        .chars()
+                        .next()
+                        .map(|c| c.is_uppercase())
+                        .unwrap_or(false)
+                    {
                         return Visibility::Public;
                     }
                 }
@@ -436,7 +454,7 @@ impl TreeSitterAnalyzer {
                 let text = self.node_text(node, content);
                 text.trim_start().starts_with("async ")
             }
-            SupportedLanguage::Go => false, // Go는 async 없음
+            SupportedLanguage::Go => false,   // Go는 async 없음
             SupportedLanguage::Java => false, // Java는 async 없음
         }
     }
@@ -478,27 +496,25 @@ impl TreeSitterAnalyzer {
     /// 클래스 이름 추출
     fn extract_class_name(&self, node: Node<'_>, content: &str) -> Option<String> {
         match self.language {
-            SupportedLanguage::Python => {
-                self.find_child_by_kind(node, "identifier")
-                    .map(|n| self.node_text(n, content).to_string())
-            }
-            SupportedLanguage::TypeScript | SupportedLanguage::JavaScript => {
-                self.find_child_by_kind(node, "type_identifier")
-                    .or_else(|| self.find_child_by_kind(node, "identifier"))
-                    .map(|n| self.node_text(n, content).to_string())
-            }
+            SupportedLanguage::Python => self
+                .find_child_by_kind(node, "identifier")
+                .map(|n| self.node_text(n, content).to_string()),
+            SupportedLanguage::TypeScript | SupportedLanguage::JavaScript => self
+                .find_child_by_kind(node, "type_identifier")
+                .or_else(|| self.find_child_by_kind(node, "identifier"))
+                .map(|n| self.node_text(n, content).to_string()),
             SupportedLanguage::Go => {
                 // type_declaration > type_spec > type_identifier
                 if let Some(type_spec) = self.find_child_by_kind(node, "type_spec") {
-                    return self.find_child_by_kind(type_spec, "type_identifier")
+                    return self
+                        .find_child_by_kind(type_spec, "type_identifier")
                         .map(|n| self.node_text(n, content).to_string());
                 }
                 None
             }
-            SupportedLanguage::Java => {
-                self.find_child_by_kind(node, "identifier")
-                    .map(|n| self.node_text(n, content).to_string())
-            }
+            SupportedLanguage::Java => self
+                .find_child_by_kind(node, "identifier")
+                .map(|n| self.node_text(n, content).to_string()),
         }
     }
 
@@ -523,7 +539,12 @@ impl TreeSitterAnalyzer {
             }
             SupportedLanguage::Go => {
                 if let Some(name) = self.extract_class_name(node, content) {
-                    if name.chars().next().map(|c| c.is_uppercase()).unwrap_or(false) {
+                    if name
+                        .chars()
+                        .next()
+                        .map(|c| c.is_uppercase())
+                        .unwrap_or(false)
+                    {
                         return Visibility::Public;
                     }
                 }
@@ -554,11 +575,16 @@ impl TreeSitterAnalyzer {
                 if let Some(body) = self.find_child_by_kind(node, "class_body") {
                     let mut cursor = body.walk();
                     for child in body.children(&mut cursor) {
-                        if child.kind() == "public_field_definition" || child.kind() == "field_definition" {
-                            if let Some(name_node) = self.find_child_by_kind(child, "property_identifier") {
+                        if child.kind() == "public_field_definition"
+                            || child.kind() == "field_definition"
+                        {
+                            if let Some(name_node) =
+                                self.find_child_by_kind(child, "property_identifier")
+                            {
                                 fields.push(FieldInfo {
                                     name: self.node_text(name_node, content).to_string(),
-                                    type_annotation: self.find_child_by_kind(child, "type_annotation")
+                                    type_annotation: self
+                                        .find_child_by_kind(child, "type_annotation")
                                         .map(|n| self.node_text(n, content).to_string()),
                                     visibility: Visibility::Public,
                                     is_optional: false,
@@ -574,20 +600,31 @@ impl TreeSitterAnalyzer {
                 // Go struct 필드
                 if let Some(type_spec) = self.find_child_by_kind(node, "type_spec") {
                     if let Some(struct_type) = self.find_child_by_kind(type_spec, "struct_type") {
-                        if let Some(field_list) = self.find_child_by_kind(struct_type, "field_declaration_list") {
+                        if let Some(field_list) =
+                            self.find_child_by_kind(struct_type, "field_declaration_list")
+                        {
                             let mut cursor = field_list.walk();
                             for child in field_list.children(&mut cursor) {
                                 if child.kind() == "field_declaration" {
-                                    if let Some(name_node) = self.find_child_by_kind(child, "field_identifier") {
+                                    if let Some(name_node) =
+                                        self.find_child_by_kind(child, "field_identifier")
+                                    {
                                         let name = self.node_text(name_node, content).to_string();
-                                        let visibility = if name.chars().next().map(|c| c.is_uppercase()).unwrap_or(false) {
+                                        let visibility = if name
+                                            .chars()
+                                            .next()
+                                            .map(|c| c.is_uppercase())
+                                            .unwrap_or(false)
+                                        {
                                             Visibility::Public
                                         } else {
                                             Visibility::Private
                                         };
                                         fields.push(FieldInfo {
                                             name,
-                                            type_annotation: child.child(1).map(|n| self.node_text(n, content).to_string()),
+                                            type_annotation: child
+                                                .child(1)
+                                                .map(|n| self.node_text(n, content).to_string()),
                                             visibility,
                                             is_optional: false,
                                             default_value: None,
@@ -606,9 +643,15 @@ impl TreeSitterAnalyzer {
                     let mut cursor = body.walk();
                     for child in body.children(&mut cursor) {
                         if child.kind() == "field_declaration" {
-                            if let Some(declarator) = self.find_child_by_kind(child, "variable_declarator") {
-                                if let Some(name_node) = self.find_child_by_kind(declarator, "identifier") {
-                                    let visibility = if let Some(modifiers) = self.find_child_by_kind(child, "modifiers") {
+                            if let Some(declarator) =
+                                self.find_child_by_kind(child, "variable_declarator")
+                            {
+                                if let Some(name_node) =
+                                    self.find_child_by_kind(declarator, "identifier")
+                                {
+                                    let visibility = if let Some(modifiers) =
+                                        self.find_child_by_kind(child, "modifiers")
+                                    {
                                         let text = self.node_text(modifiers, content);
                                         if text.contains("private") {
                                             Visibility::Private
@@ -622,7 +665,8 @@ impl TreeSitterAnalyzer {
                                     };
                                     fields.push(FieldInfo {
                                         name: self.node_text(name_node, content).to_string(),
-                                        type_annotation: child.child(0)
+                                        type_annotation: child
+                                            .child(0)
                                             .filter(|n| n.kind() != "modifiers")
                                             .map(|n| self.node_text(n, content).to_string()),
                                         visibility,
@@ -658,18 +702,18 @@ impl LanguageAnalyzer for TreeSitterAnalyzer {
     fn analyze_file(&self, path: &Path, content: &str) -> Result<FileAnalysis, AnalyzerError> {
         // Parser는 mutable이 필요하므로 새로 생성
         let mut parser = Parser::new();
-        parser.set_language(&self.language.get_language())
+        parser
+            .set_language(&self.language.get_language())
             .map_err(|e| AnalyzerError::ParseError(format!("Failed to set language: {}", e)))?;
 
-        let tree = parser.parse(content, None)
+        let tree = parser
+            .parse(content, None)
             .ok_or_else(|| AnalyzerError::ParseError("Failed to parse content".to_string()))?;
 
         let root = tree.root_node();
 
-        let mut analysis = FileAnalysis::new(
-            path.to_str().unwrap_or("unknown"),
-            self.language_name(),
-        );
+        let mut analysis =
+            FileAnalysis::new(path.to_str().unwrap_or("unknown"), self.language_name());
 
         // 라인 수 계산
         analysis.total_lines = content.lines().count();
@@ -690,10 +734,17 @@ impl LanguageAnalyzer for TreeSitterAnalyzer {
             // 클래스 내부 메서드는 제외 (클래스에서 처리)
             let parent_kind = func_node.parent().map(|p| p.kind()).unwrap_or("");
             let in_class = match self.language {
-                SupportedLanguage::Python => parent_kind == "block" &&
-                    func_node.parent().and_then(|p| p.parent()).map(|p| p.kind()) == Some("class_definition"),
-                SupportedLanguage::TypeScript | SupportedLanguage::JavaScript =>
-                    parent_kind == "class_body",
+                SupportedLanguage::Python => {
+                    parent_kind == "block"
+                        && func_node
+                            .parent()
+                            .and_then(|p| p.parent())
+                            .map(|p| p.kind())
+                            == Some("class_definition")
+                }
+                SupportedLanguage::TypeScript | SupportedLanguage::JavaScript => {
+                    parent_kind == "class_body"
+                }
                 SupportedLanguage::Go => false, // Go 메서드는 별도로 처리
                 SupportedLanguage::Java => parent_kind == "class_body",
             };
@@ -876,9 +927,18 @@ public class User {
 
     #[test]
     fn test_infer_behavior() {
-        assert_eq!(infer_behavior_from_name("create_user"), Some("새 리소스를 생성".to_string()));
-        assert_eq!(infer_behavior_from_name("getName"), Some("값을 조회".to_string()));
-        assert_eq!(infer_behavior_from_name("is_valid"), Some("상태를 확인".to_string()));
+        assert_eq!(
+            infer_behavior_from_name("create_user"),
+            Some("새 리소스를 생성".to_string())
+        );
+        assert_eq!(
+            infer_behavior_from_name("getName"),
+            Some("값을 조회".to_string())
+        );
+        assert_eq!(
+            infer_behavior_from_name("is_valid"),
+            Some("상태를 확인".to_string())
+        );
         assert!(infer_behavior_from_name("foo").is_none());
     }
 }

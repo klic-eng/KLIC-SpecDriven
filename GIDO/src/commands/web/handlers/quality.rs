@@ -532,7 +532,7 @@ async fn run_code_scan(
             if raw_violations.is_empty() {
                 files_scanned += 1;
                 // 10개 파일마다 진행률 업데이트
-                if files_scanned % 10 == 0 {
+                if files_scanned.is_multiple_of(10) {
                     scan_state.update_progress(files_scanned, format!("스캔 중... ({}/{})", files_scanned, scan_state.get().await.total_files)).await;
                 }
                 continue;

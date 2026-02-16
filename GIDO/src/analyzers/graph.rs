@@ -63,7 +63,9 @@ impl GraphGenerator {
         mmd.push_str("        direction TB\n");
 
         // 섹션을 주소 순으로 정렬
-        let mut sections: Vec<_> = analysis.sections.iter()
+        let mut sections: Vec<_> = analysis
+            .sections
+            .iter()
             .filter(|s| !s.name.is_empty() && s.size > 0)
             .collect();
         sections.sort_by_key(|s| s.address);
@@ -113,7 +115,9 @@ impl GraphGenerator {
         dot.push_str("    rankdir=TB;\n");
         dot.push_str("    node [shape=record, fontname=\"Courier\"];\n\n");
 
-        let mut sections: Vec<_> = analysis.sections.iter()
+        let mut sections: Vec<_> = analysis
+            .sections
+            .iter()
             .filter(|s| !s.name.is_empty() && s.size > 0)
             .collect();
         sections.sort_by_key(|s| s.address);
@@ -134,7 +138,7 @@ impl GraphGenerator {
             ));
         }
 
-        dot.push_str("\n");
+        dot.push('\n');
 
         // 연결
         for i in 1..sections.len() {
@@ -164,7 +168,10 @@ impl GraphGenerator {
         // 모듈별 그룹화
         let mut modules: HashMap<&str, Vec<&str>> = HashMap::new();
         for import in &analysis.imports {
-            modules.entry(&import.module).or_default().push(&import.name);
+            modules
+                .entry(&import.module)
+                .or_default()
+                .push(&import.name);
         }
 
         // 바이너리 노드
@@ -172,8 +179,10 @@ impl GraphGenerator {
             .file_name()
             .and_then(|n| n.to_str())
             .unwrap_or("binary");
-        mmd.push_str(&format!("    BINARY((\"{}\\n{}\\n{}\")):::binary\n",
-            binary_name, analysis.format, analysis.architecture));
+        mmd.push_str(&format!(
+            "    BINARY((\"{}\\n{}\\n{}\")):::binary\n",
+            binary_name, analysis.format, analysis.architecture
+        ));
 
         // 모듈별 서브그래프
         for (module, funcs) in &modules {
@@ -183,14 +192,20 @@ impl GraphGenerator {
             // 함수 최대 10개만 표시
             let display_funcs: Vec<_> = funcs.iter().take(10).collect();
             for func in &display_funcs {
-                let safe_func = format!("{}_{}", safe_module,
-                    func.replace("@", "_").replace(".", "_").replace("-", "_"));
+                let safe_func = format!(
+                    "{}_{}",
+                    safe_module,
+                    func.replace("@", "_").replace(".", "_").replace("-", "_")
+                );
                 mmd.push_str(&format!("        {}[\"{}\"]\n", safe_func, func));
             }
 
             if funcs.len() > 10 {
-                mmd.push_str(&format!("        {}_more[\"... +{} more\"]\n",
-                    safe_module, funcs.len() - 10));
+                mmd.push_str(&format!(
+                    "        {}_more[\"... +{} more\"]\n",
+                    safe_module,
+                    funcs.len() - 10
+                ));
             }
 
             mmd.push_str("    end\n");
@@ -199,7 +214,9 @@ impl GraphGenerator {
             mmd.push_str(&format!("    BINARY --> {}\n", safe_module));
         }
 
-        mmd.push_str("\n    classDef binary fill:#dc3545,stroke:#333,stroke-width:2px,color:#fff\n");
+        mmd.push_str(
+            "\n    classDef binary fill:#dc3545,stroke:#333,stroke-width:2px,color:#fff\n",
+        );
         mmd
     }
 
@@ -220,7 +237,10 @@ impl GraphGenerator {
 
         let mut modules: HashMap<&str, Vec<&str>> = HashMap::new();
         for import in &analysis.imports {
-            modules.entry(&import.module).or_default().push(&import.name);
+            modules
+                .entry(&import.module)
+                .or_default()
+                .push(&import.name);
         }
 
         for (module, funcs) in &modules {
@@ -230,12 +250,17 @@ impl GraphGenerator {
             dot.push_str(&format!("        label=\"{}\";\n", module));
 
             for (i, func) in funcs.iter().take(10).enumerate() {
-                dot.push_str(&format!("        {}_{} [label=\"{}\"];\n", safe_module, i, func));
+                dot.push_str(&format!(
+                    "        {}_{} [label=\"{}\"];\n",
+                    safe_module, i, func
+                ));
             }
 
             dot.push_str("    }\n");
-            dot.push_str(&format!("    binary -> {}_{} [lhead=cluster_{}];\n",
-                safe_module, 0, safe_module));
+            dot.push_str(&format!(
+                "    binary -> {}_{} [lhead=cluster_{}];\n",
+                safe_module, 0, safe_module
+            ));
         }
 
         dot.push_str("}\n");
@@ -268,13 +293,20 @@ impl GraphGenerator {
             .and_then(|n| n.to_str())
             .unwrap_or("binary");
 
-        mmd.push_str(&format!("    ROOT((\"{}\\n{} functions\")):::root\n",
-            binary_name, analysis.functions.len()));
+        mmd.push_str(&format!(
+            "    ROOT((\"{}\\n{} functions\")):::root\n",
+            binary_name,
+            analysis.functions.len()
+        ));
 
         for (prefix, funcs) in groups.iter().take(15) {
             let safe_prefix = prefix.replace(".", "_").replace("-", "_");
-            mmd.push_str(&format!("    subgraph {}_group[\"{}* ({})\"]\n",
-                safe_prefix, prefix, funcs.len()));
+            mmd.push_str(&format!(
+                "    subgraph {}_group[\"{}* ({})\"]\n",
+                safe_prefix,
+                prefix,
+                funcs.len()
+            ));
 
             for (i, func) in funcs.iter().take(5).enumerate() {
                 let safe_func = format!("{}_{}", safe_prefix, i);
@@ -287,8 +319,11 @@ impl GraphGenerator {
             }
 
             if funcs.len() > 5 {
-                mmd.push_str(&format!("        {}_more[\"... +{}\"]\n",
-                    safe_prefix, funcs.len() - 5));
+                mmd.push_str(&format!(
+                    "        {}_more[\"... +{}\"]\n",
+                    safe_prefix,
+                    funcs.len() - 5
+                ));
             }
 
             mmd.push_str("    end\n");
@@ -296,7 +331,10 @@ impl GraphGenerator {
         }
 
         if groups.len() > 15 {
-            mmd.push_str(&format!("    MORE[\"... +{} groups\"]\n", groups.len() - 15));
+            mmd.push_str(&format!(
+                "    MORE[\"... +{} groups\"]\n",
+                groups.len() - 15
+            ));
             mmd.push_str("    ROOT --> MORE\n");
         }
 
@@ -345,42 +383,77 @@ impl GraphGenerator {
         // 메인 바이너리 정보
         mmd.push_str(&format!(
             "    BINARY{{\"🔬 {}\\n{}\\n{}\\n{}bit\"}}:::binary\n",
-            binary_name, analysis.format, analysis.architecture,
+            binary_name,
+            analysis.format,
+            analysis.architecture,
             if analysis.is_64bit { 64 } else { 32 }
         ));
 
         // 섹션 요약
-        let exec_sections: Vec<_> = analysis.sections.iter()
-            .filter(|s| s.is_executable && s.size > 0).collect();
-        let data_sections: Vec<_> = analysis.sections.iter()
-            .filter(|s| !s.is_executable && s.is_writable && s.size > 0).collect();
-        let ro_sections: Vec<_> = analysis.sections.iter()
-            .filter(|s| !s.is_executable && !s.is_writable && s.size > 0).collect();
+        let exec_sections: Vec<_> = analysis
+            .sections
+            .iter()
+            .filter(|s| s.is_executable && s.size > 0)
+            .collect();
+        let data_sections: Vec<_> = analysis
+            .sections
+            .iter()
+            .filter(|s| !s.is_executable && s.is_writable && s.size > 0)
+            .collect();
+        let ro_sections: Vec<_> = analysis
+            .sections
+            .iter()
+            .filter(|s| !s.is_executable && !s.is_writable && s.size > 0)
+            .collect();
 
         let total_exec: u64 = exec_sections.iter().map(|s| s.size).sum();
         let total_data: u64 = data_sections.iter().map(|s| s.size).sum();
         let total_ro: u64 = ro_sections.iter().map(|s| s.size).sum();
 
         mmd.push_str("    subgraph Sections[\"📦 Sections\"]\n");
-        mmd.push_str(&format!("        EXEC[\"🔴 Executable\\n{} sections\\n{}\"]:::exec\n",
-            exec_sections.len(), format_size(total_exec)));
-        mmd.push_str(&format!("        DATA[\"🟢 Writable\\n{} sections\\n{}\"]:::write\n",
-            data_sections.len(), format_size(total_data)));
-        mmd.push_str(&format!("        RODATA[\"⚪ Read-only\\n{} sections\\n{}\"]:::read\n",
-            ro_sections.len(), format_size(total_ro)));
+        mmd.push_str(&format!(
+            "        EXEC[\"🔴 Executable\\n{} sections\\n{}\"]:::exec\n",
+            exec_sections.len(),
+            format_size(total_exec)
+        ));
+        mmd.push_str(&format!(
+            "        DATA[\"🟢 Writable\\n{} sections\\n{}\"]:::write\n",
+            data_sections.len(),
+            format_size(total_data)
+        ));
+        mmd.push_str(&format!(
+            "        RODATA[\"⚪ Read-only\\n{} sections\\n{}\"]:::read\n",
+            ro_sections.len(),
+            format_size(total_ro)
+        ));
         mmd.push_str("    end\n\n");
 
         // 심볼/함수 요약
         mmd.push_str("    subgraph Symbols[\"🔣 Symbols\"]\n");
-        mmd.push_str(&format!("        SYMS[\"Total: {}\"]\n", analysis.symbols.len()));
-        mmd.push_str(&format!("        FUNCS[\"Functions: {}\"]\n", analysis.functions.len()));
-        mmd.push_str(&format!("        IMPORTS[\"Imports: {}\"]\n", analysis.imports.len()));
-        mmd.push_str(&format!("        EXPORTS[\"Exports: {}\"]\n", analysis.exports.len()));
+        mmd.push_str(&format!(
+            "        SYMS[\"Total: {}\"]\n",
+            analysis.symbols.len()
+        ));
+        mmd.push_str(&format!(
+            "        FUNCS[\"Functions: {}\"]\n",
+            analysis.functions.len()
+        ));
+        mmd.push_str(&format!(
+            "        IMPORTS[\"Imports: {}\"]\n",
+            analysis.imports.len()
+        ));
+        mmd.push_str(&format!(
+            "        EXPORTS[\"Exports: {}\"]\n",
+            analysis.exports.len()
+        ));
         mmd.push_str("    end\n\n");
 
         // 문자열 요약
         mmd.push_str("    subgraph Strings[\"📝 Strings\"]\n");
-        mmd.push_str(&format!("        STRS[\"Total: {}\"]\n", analysis.strings.len()));
+        mmd.push_str(&format!(
+            "        STRS[\"Total: {}\"]\n",
+            analysis.strings.len()
+        ));
         mmd.push_str("    end\n\n");
 
         // 연결
@@ -389,7 +462,9 @@ impl GraphGenerator {
         mmd.push_str("    BINARY --> Strings\n");
 
         // 스타일 (라이트/다크 모드 호환)
-        mmd.push_str("\n    classDef binary fill:#6f42c1,stroke:#333,stroke-width:2px,color:#fff\n");
+        mmd.push_str(
+            "\n    classDef binary fill:#6f42c1,stroke:#333,stroke-width:2px,color:#fff\n",
+        );
         mmd.push_str("    classDef exec fill:#dc3545,stroke:#333,stroke-width:2px,color:#fff\n");
         mmd.push_str("    classDef write fill:#28a745,stroke:#333,stroke-width:2px,color:#fff\n");
         mmd.push_str("    classDef read fill:#6c757d,stroke:#333,stroke-width:2px,color:#fff\n");
@@ -407,11 +482,26 @@ impl GraphGenerator {
             analysis.path, analysis.format, analysis.architecture
         ));
 
-        dot.push_str(&format!("    sections [label=\"Sections: {}\"];\n", analysis.sections.len()));
-        dot.push_str(&format!("    symbols [label=\"Symbols: {}\"];\n", analysis.symbols.len()));
-        dot.push_str(&format!("    functions [label=\"Functions: {}\"];\n", analysis.functions.len()));
-        dot.push_str(&format!("    imports [label=\"Imports: {}\"];\n", analysis.imports.len()));
-        dot.push_str(&format!("    strings [label=\"Strings: {}\"];\n", analysis.strings.len()));
+        dot.push_str(&format!(
+            "    sections [label=\"Sections: {}\"];\n",
+            analysis.sections.len()
+        ));
+        dot.push_str(&format!(
+            "    symbols [label=\"Symbols: {}\"];\n",
+            analysis.symbols.len()
+        ));
+        dot.push_str(&format!(
+            "    functions [label=\"Functions: {}\"];\n",
+            analysis.functions.len()
+        ));
+        dot.push_str(&format!(
+            "    imports [label=\"Imports: {}\"];\n",
+            analysis.imports.len()
+        ));
+        dot.push_str(&format!(
+            "    strings [label=\"Strings: {}\"];\n",
+            analysis.strings.len()
+        ));
 
         dot.push_str("    binary -> sections;\n");
         dot.push_str("    binary -> symbols;\n");
@@ -431,9 +521,12 @@ impl GraphGenerator {
             GraphFormat::Mermaid => {
                 report.push_str("# Binary Analysis Report\n\n");
                 report.push_str(&format!("**File:** {}\n\n", analysis.path));
-                report.push_str(&format!("**Format:** {} | **Arch:** {} | **Bits:** {}\n\n",
-                    analysis.format, analysis.architecture,
-                    if analysis.is_64bit { 64 } else { 32 }));
+                report.push_str(&format!(
+                    "**Format:** {} | **Arch:** {} | **Bits:** {}\n\n",
+                    analysis.format,
+                    analysis.architecture,
+                    if analysis.is_64bit { 64 } else { 32 }
+                ));
 
                 report.push_str("## Overview\n\n```mermaid\n");
                 report.push_str(&self.overview(analysis));
@@ -481,7 +574,12 @@ impl PdfConverter {
     /// mmdc 경로 찾기
     fn find_mmdc() -> Option<String> {
         // 1. PATH에서 찾기
-        if Command::new("mmdc").arg("--version").output().map(|o| o.status.success()).unwrap_or(false) {
+        if Command::new("mmdc")
+            .arg("--version")
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false)
+        {
             return Some("mmdc".to_string());
         }
 
@@ -525,15 +623,21 @@ impl PdfConverter {
 
     /// Mermaid 파일을 PDF로 변환
     pub fn convert(input: &Path, output: &Path) -> Result<(), String> {
-        let mmdc_path = Self::find_mmdc()
-            .ok_or_else(|| "mmdc (mermaid-cli) not found. Install with: npm install -g @mermaid-js/mermaid-cli".to_string())?;
+        let mmdc_path = Self::find_mmdc().ok_or_else(|| {
+            "mmdc (mermaid-cli) not found. Install with: npm install -g @mermaid-js/mermaid-cli"
+                .to_string()
+        })?;
 
         let status = Command::new(&mmdc_path)
             .args([
-                "-i", input.to_str().unwrap_or(""),
-                "-o", output.to_str().unwrap_or(""),
-                "-b", "white",
-                "-t", "default",
+                "-i",
+                input.to_str().unwrap_or(""),
+                "-o",
+                output.to_str().unwrap_or(""),
+                "-b",
+                "white",
+                "-t",
+                "default",
             ])
             .status()
             .map_err(|e| format!("Failed to run mmdc: {}", e))?;
@@ -567,7 +671,12 @@ impl GraphvizConverter {
     /// dot 명령어 경로 찾기
     fn find_dot() -> Option<String> {
         // 1. PATH에서 찾기
-        if Command::new("dot").arg("-V").output().map(|o| o.status.success()).unwrap_or(false) {
+        if Command::new("dot")
+            .arg("-V")
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false)
+        {
             return Some("dot".to_string());
         }
 
@@ -575,7 +684,7 @@ impl GraphvizConverter {
         let common_paths = [
             "/usr/bin/dot",
             "/usr/local/bin/dot",
-            "/opt/homebrew/bin/dot",  // macOS Homebrew ARM
+            "/opt/homebrew/bin/dot", // macOS Homebrew ARM
             "C:\\Program Files\\Graphviz\\bin\\dot.exe",
             "C:\\Program Files (x86)\\Graphviz\\bin\\dot.exe",
         ];
@@ -617,7 +726,8 @@ impl GraphvizConverter {
         let status = Command::new(&dot_path)
             .args([
                 &format!("-T{}", format),
-                "-o", output.to_str().unwrap_or(""),
+                "-o",
+                output.to_str().unwrap_or(""),
                 input.to_str().unwrap_or(""),
             ])
             .status()
@@ -651,8 +761,7 @@ impl GraphvizConverter {
         let temp_dir = std::env::temp_dir();
         let temp_file = temp_dir.join("gido_dot_temp.dot");
 
-        std::fs::write(&temp_file, dot)
-            .map_err(|e| format!("Failed to write temp file: {}", e))?;
+        std::fs::write(&temp_file, dot).map_err(|e| format!("Failed to write temp file: {}", e))?;
 
         let result = Self::convert(&temp_file, output, format);
 
@@ -687,8 +796,16 @@ impl GraphvizConverter {
         dot.push_str("        style=rounded;\n");
 
         let exec_count = analysis.sections.iter().filter(|s| s.is_executable).count();
-        let write_count = analysis.sections.iter().filter(|s| s.is_writable && !s.is_executable).count();
-        let ro_count = analysis.sections.iter().filter(|s| !s.is_writable && !s.is_executable).count();
+        let write_count = analysis
+            .sections
+            .iter()
+            .filter(|s| s.is_writable && !s.is_executable)
+            .count();
+        let ro_count = analysis
+            .sections
+            .iter()
+            .filter(|s| !s.is_writable && !s.is_executable)
+            .count();
 
         dot.push_str(&format!("        exec [label=\"Executable\\n{}\", fillcolor=\"#dc3545\", style=filled, fontcolor=white];\n", exec_count));
         dot.push_str(&format!("        write [label=\"Writable\\n{}\", fillcolor=\"#28a745\", style=filled, fontcolor=white];\n", write_count));
@@ -699,13 +816,25 @@ impl GraphvizConverter {
         dot.push_str("    subgraph cluster_symbols {\n");
         dot.push_str("        label=\"Symbols\";\n");
         dot.push_str("        style=rounded;\n");
-        dot.push_str(&format!("        funcs [label=\"Functions\\n{}\"];\n", analysis.functions.len()));
-        dot.push_str(&format!("        imports [label=\"Imports\\n{}\"];\n", analysis.imports.len()));
-        dot.push_str(&format!("        exports [label=\"Exports\\n{}\"];\n", analysis.exports.len()));
+        dot.push_str(&format!(
+            "        funcs [label=\"Functions\\n{}\"];\n",
+            analysis.functions.len()
+        ));
+        dot.push_str(&format!(
+            "        imports [label=\"Imports\\n{}\"];\n",
+            analysis.imports.len()
+        ));
+        dot.push_str(&format!(
+            "        exports [label=\"Exports\\n{}\"];\n",
+            analysis.exports.len()
+        ));
         dot.push_str("    }\n\n");
 
         // 문자열 노드
-        dot.push_str(&format!("    strings [label=\"Strings\\n{}\"];\n\n", analysis.strings.len()));
+        dot.push_str(&format!(
+            "    strings [label=\"Strings\\n{}\"];\n\n",
+            analysis.strings.len()
+        ));
 
         // 연결
         dot.push_str("    binary -> exec;\n");
@@ -726,7 +855,9 @@ impl GraphvizConverter {
         dot.push_str("    rankdir=TB;\n");
         dot.push_str("    node [shape=record, fontname=\"Courier\", fontsize=9];\n\n");
 
-        let mut sections: Vec<_> = analysis.sections.iter()
+        let mut sections: Vec<_> = analysis
+            .sections
+            .iter()
             .filter(|s| !s.name.is_empty() && s.size > 0)
             .collect();
         sections.sort_by_key(|s| s.address);
@@ -776,7 +907,10 @@ impl GraphvizConverter {
         // 모듈별 그룹화
         let mut modules: HashMap<&str, Vec<&str>> = HashMap::new();
         for import in &analysis.imports {
-            modules.entry(&import.module).or_default().push(&import.name);
+            modules
+                .entry(&import.module)
+                .or_default()
+                .push(&import.name);
         }
 
         for (i, (module, funcs)) in modules.iter().enumerate() {
@@ -787,17 +921,27 @@ impl GraphvizConverter {
             dot.push_str("        style=rounded;\n");
 
             for (j, func) in funcs.iter().take(10).enumerate() {
-                dot.push_str(&format!("        {}_{} [label=\"{}\"];\n", safe_module, j, func));
+                dot.push_str(&format!(
+                    "        {}_{} [label=\"{}\"];\n",
+                    safe_module, j, func
+                ));
             }
 
             if funcs.len() > 10 {
-                dot.push_str(&format!("        {}_more [label=\"... +{}\"];\n", safe_module, funcs.len() - 10));
+                dot.push_str(&format!(
+                    "        {}_more [label=\"... +{}\"];\n",
+                    safe_module,
+                    funcs.len() - 10
+                ));
             }
 
             dot.push_str("    }\n");
 
             // 첫 번째 함수에 연결
-            dot.push_str(&format!("    binary -> {}_{} [lhead=cluster_{}];\n", safe_module, 0, i));
+            dot.push_str(&format!(
+                "    binary -> {}_{} [lhead=cluster_{}];\n",
+                safe_module, 0, i
+            ));
         }
 
         dot.push_str("}\n");
@@ -953,10 +1097,18 @@ impl ReportGenerator {
         // 1. 명확한 API 키 접두사 + 최소 길이 + alphanumeric 패턴
         // OpenAI: sk-proj-... (최소 40자), Stripe: sk_live_... (최소 30자)
         let key_patterns: &[(&str, usize)] = &[
-            ("sk-proj-", 40), ("sk-", 40), ("pk-", 40),  // OpenAI 형태
-            ("sk_live_", 30), ("sk_test_", 30), ("pk_live_", 30), ("pk_test_", 30),  // Stripe 형태
-            ("ghp_", 36), ("gho_", 36), ("github_pat_", 40),  // GitHub
-            ("xoxb-", 50), ("xoxp-", 50),  // Slack
+            ("sk-proj-", 40),
+            ("sk-", 40),
+            ("pk-", 40), // OpenAI 형태
+            ("sk_live_", 30),
+            ("sk_test_", 30),
+            ("pk_live_", 30),
+            ("pk_test_", 30), // Stripe 형태
+            ("ghp_", 36),
+            ("gho_", 36),
+            ("github_pat_", 40), // GitHub
+            ("xoxb-", 50),
+            ("xoxp-", 50), // Slack
         ];
 
         for (prefix, min_len) in key_patterns {
@@ -976,14 +1128,23 @@ impl ReportGenerator {
         }
 
         // 2. 키=값 형태 (값이 실제로 존재해야 함)
-        let key_value_patterns = ["api_key=", "apikey=", "api-key=", "secret_key=",
-                                   "access_token=", "authorization: bearer ",
-                                   "x-api-key:", "aws_access_key_id=", "aws_secret_access_key="];
+        let key_value_patterns = [
+            "api_key=",
+            "apikey=",
+            "api-key=",
+            "secret_key=",
+            "access_token=",
+            "authorization: bearer ",
+            "x-api-key:",
+            "aws_access_key_id=",
+            "aws_secret_access_key=",
+        ];
         for pattern in key_value_patterns {
             if let Some(idx) = lower.find(pattern) {
                 let value_start = idx + pattern.len();
                 if value_start < s.len() {
-                    let value: String = s[value_start..].chars()
+                    let value: String = s[value_start..]
+                        .chars()
                         .take_while(|c| !c.is_whitespace() && *c != '"' && *c != '\'')
                         .collect();
                     // 값이 8자 이상이어야 함
@@ -1001,10 +1162,18 @@ impl ReportGenerator {
     fn is_server_address(s: &str) -> bool {
         // URL 패턴 (localhost, 127.0.0.1 제외)
         if (s.starts_with("http://") || s.starts_with("https://"))
-            && !s.contains("localhost") && !s.contains("127.0.0.1") && !s.contains("0.0.0.0") {
+            && !s.contains("localhost")
+            && !s.contains("127.0.0.1")
+            && !s.contains("0.0.0.0")
+        {
             // 실제 도메인이 있는 경우만
-            if s.contains(".com") || s.contains(".io") || s.contains(".net")
-                || s.contains(".org") || s.contains(".dev") || s.contains(".co") {
+            if s.contains(".com")
+                || s.contains(".io")
+                || s.contains(".net")
+                || s.contains(".org")
+                || s.contains(".dev")
+                || s.contains(".co")
+            {
                 return true;
             }
         }
@@ -1013,11 +1182,17 @@ impl ReportGenerator {
         let parts: Vec<&str> = s.split('.').collect();
         if parts.len() == 4 {
             if let (Ok(a), Ok(b), Ok(_c), Ok(_d)) = (
-                parts[0].parse::<u8>(), parts[1].parse::<u8>(),
-                parts[2].parse::<u8>(), parts[3].parse::<u8>()
+                parts[0].parse::<u8>(),
+                parts[1].parse::<u8>(),
+                parts[2].parse::<u8>(),
+                parts[3].parse::<u8>(),
             ) {
                 // 사설 IP 제외: 10.x.x.x, 172.16-31.x.x, 192.168.x.x, 127.x.x.x
-                if a != 10 && a != 127 && !(a == 172 && (16..=31).contains(&b)) && !(a == 192 && b == 168) {
+                if a != 10
+                    && a != 127
+                    && !(a == 172 && (16..=31).contains(&b))
+                    && !(a == 192 && b == 168)
+                {
                     return true;
                 }
             }
@@ -1034,8 +1209,14 @@ impl ReportGenerator {
         }
 
         // 하드코딩된 키 형태 (키=값)
-        let key_patterns = ["private_key=", "public_key=", "encryption_key=",
-                           "aes_key=", "rsa_key=", "secret="];
+        let key_patterns = [
+            "private_key=",
+            "public_key=",
+            "encryption_key=",
+            "aes_key=",
+            "rsa_key=",
+            "secret=",
+        ];
         let lower = s.to_lowercase();
         key_patterns.iter().any(|p| lower.contains(p))
     }
@@ -1047,12 +1228,18 @@ impl ReportGenerator {
         // 라이센스 키 형태 (XXXX-XXXX-XXXX 패턴)
         if s.chars().filter(|c| *c == '-').count() >= 3
             && s.len() >= 15
-            && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+            && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+        {
             return true;
         }
 
         // 키=값 형태
-        let patterns = ["license_key=", "serial_number=", "product_key=", "activation_key="];
+        let patterns = [
+            "license_key=",
+            "serial_number=",
+            "product_key=",
+            "activation_key=",
+        ];
         patterns.iter().any(|p| lower.contains(p))
     }
 
@@ -1061,15 +1248,23 @@ impl ReportGenerator {
         let lower = s.to_lowercase();
 
         // 키=값 형태만 탐지 + 값이 유효한 문자열이어야 함
-        let patterns = ["password=", "passwd=", "pwd=", "secret=",
-                       "username=", "user=", "credential="];
+        let patterns = [
+            "password=",
+            "passwd=",
+            "pwd=",
+            "secret=",
+            "username=",
+            "user=",
+            "credential=",
+        ];
 
         for pattern in patterns {
             if let Some(idx) = lower.find(pattern) {
                 let value_start = idx + pattern.len();
                 if value_start < s.len() {
                     // 값이 printable ASCII 문자로 구성되어야 함
-                    let value: String = s[value_start..].chars()
+                    let value: String = s[value_start..]
+                        .chars()
                         .take_while(|c| !c.is_whitespace() && *c != '"' && *c != '\'' && *c != '&')
                         .collect();
                     // 값이 4자 이상이고 대부분 printable이어야 함
@@ -1102,16 +1297,21 @@ impl ReportGenerator {
     /// 파일 경로 (빌드 시스템 외부 경로만)
     fn is_file_path(s: &str) -> bool {
         // 사용자 홈 디렉토리 경로 (개인정보 노출)
-        if s.contains("/home/") && !s.contains("/.cargo/") && !s.contains("/.rustup/") {
-            if s.len() > 10 && (s.ends_with(".rs") || s.ends_with(".toml") || s.ends_with(".json")) {
-                return true;
-            }
+        if s.contains("/home/")
+            && !s.contains("/.cargo/")
+            && !s.contains("/.rustup/")
+            && s.len() > 10
+            && (s.ends_with(".rs") || s.ends_with(".toml") || s.ends_with(".json"))
+        {
+            return true;
         }
         // Windows 사용자 경로
-        if s.contains("\\Users\\") && !s.contains("\\.cargo\\") {
-            if s.len() > 10 && (s.ends_with(".rs") || s.ends_with(".toml") || s.ends_with(".json")) {
-                return true;
-            }
+        if s.contains("\\Users\\")
+            && !s.contains("\\.cargo\\")
+            && s.len() > 10
+            && (s.ends_with(".rs") || s.ends_with(".toml") || s.ends_with(".json"))
+        {
+            return true;
         }
         false
     }
@@ -1120,7 +1320,7 @@ impl ReportGenerator {
         if s.len() <= 8 {
             "*".repeat(s.len())
         } else {
-            format!("{}...{}", &s[..4], &s[s.len()-4..])
+            format!("{}...{}", &s[..4], &s[s.len() - 4..])
         }
     }
 
@@ -1142,7 +1342,10 @@ impl ReportGenerator {
             if val.contains("rustc ") || val.starts_with("rustc/") {
                 info.compiler = Some("rustc".to_string());
                 if let Some(idx) = val.find("rustc ") {
-                    let ver: String = val[idx+6..].chars().take_while(|c| *c != ' ' && *c != '\n').collect();
+                    let ver: String = val[idx + 6..]
+                        .chars()
+                        .take_while(|c| *c != ' ' && *c != '\n')
+                        .collect();
                     if !ver.is_empty() {
                         info.rust_version = Some(ver);
                     }
@@ -1173,7 +1376,10 @@ impl ReportGenerator {
             }
 
             // 타겟 트리플
-            if val.contains("-linux-gnu") || val.contains("-windows-msvc") || val.contains("-apple-darwin") {
+            if val.contains("-linux-gnu")
+                || val.contains("-windows-msvc")
+                || val.contains("-apple-darwin")
+            {
                 info.target_triple = Some(val.clone());
             }
         }
@@ -1192,15 +1398,18 @@ impl ReportGenerator {
             ("ntdll", "Windows NT"),
             ("user32", "Windows User Interface"),
             ("ws2_32", "Windows Sockets"),
-        ].iter().cloned().collect();
+        ]
+        .iter()
+        .cloned()
+        .collect();
 
         for import in &analysis.imports {
             let module_lower = import.module.to_lowercase();
             for (key, name) in &common_libs {
-                if module_lower.contains(key) {
-                    if !info.linked_libraries.contains(&name.to_string()) {
-                        info.linked_libraries.push(name.to_string());
-                    }
+                if module_lower.contains(key)
+                    && !info.linked_libraries.iter().any(|lib| lib == *name)
+                {
+                    info.linked_libraries.push((*name).to_string());
                 }
             }
         }
@@ -1213,15 +1422,46 @@ impl ReportGenerator {
         let mut categories: HashMap<String, Vec<String>> = HashMap::new();
 
         let category_patterns: Vec<(&str, Vec<&str>)> = vec![
-            ("🔐 Security/Crypto", vec!["crypt", "hash", "aes", "rsa", "ssl", "tls", "auth", "verify", "sign"]),
-            ("📡 Network", vec!["socket", "connect", "send", "recv", "http", "tcp", "udp", "dns"]),
-            ("📁 File I/O", vec!["read", "write", "open", "close", "file", "path", "dir"]),
-            ("🧵 Threading", vec!["thread", "mutex", "lock", "sync", "atomic", "spawn"]),
-            ("💾 Memory", vec!["alloc", "malloc", "free", "heap", "stack", "buffer"]),
-            ("🔧 System", vec!["system", "exec", "fork", "process", "signal", "env"]),
-            ("📝 String/Text", vec!["str", "string", "parse", "format", "print", "log"]),
-            ("🧮 Math", vec!["math", "sqrt", "sin", "cos", "floor", "ceil", "random"]),
-            ("⚙️ Init/Main", vec!["main", "init", "start", "setup", "entry"]),
+            (
+                "🔐 Security/Crypto",
+                vec![
+                    "crypt", "hash", "aes", "rsa", "ssl", "tls", "auth", "verify", "sign",
+                ],
+            ),
+            (
+                "📡 Network",
+                vec![
+                    "socket", "connect", "send", "recv", "http", "tcp", "udp", "dns",
+                ],
+            ),
+            (
+                "📁 File I/O",
+                vec!["read", "write", "open", "close", "file", "path", "dir"],
+            ),
+            (
+                "🧵 Threading",
+                vec!["thread", "mutex", "lock", "sync", "atomic", "spawn"],
+            ),
+            (
+                "💾 Memory",
+                vec!["alloc", "malloc", "free", "heap", "stack", "buffer"],
+            ),
+            (
+                "🔧 System",
+                vec!["system", "exec", "fork", "process", "signal", "env"],
+            ),
+            (
+                "📝 String/Text",
+                vec!["str", "string", "parse", "format", "print", "log"],
+            ),
+            (
+                "🧮 Math",
+                vec!["math", "sqrt", "sin", "cos", "floor", "ceil", "random"],
+            ),
+            (
+                "⚙️ Init/Main",
+                vec!["main", "init", "start", "setup", "entry"],
+            ),
             ("🧪 Test", vec!["test", "assert", "expect", "mock"]),
         ];
 
@@ -1231,14 +1471,20 @@ impl ReportGenerator {
 
             for (category, patterns) in &category_patterns {
                 if patterns.iter().any(|p| func_lower.contains(p)) {
-                    categories.entry(category.to_string()).or_default().push(func.clone());
+                    categories
+                        .entry(category.to_string())
+                        .or_default()
+                        .push(func.clone());
                     categorized = true;
                     break;
                 }
             }
 
             if !categorized {
-                categories.entry("📦 Other".to_string()).or_default().push(func.clone());
+                categories
+                    .entry("📦 Other".to_string())
+                    .or_default()
+                    .push(func.clone());
             }
         }
 
@@ -1263,10 +1509,16 @@ impl ReportGenerator {
         report.push_str("| 항목 | 값 |\n|------|----|\n");
         report.push_str(&format!("| 파일 경로 | `{}` |\n", analysis.path));
         report.push_str(&format!("| 포맷 | {} |\n", analysis.format));
-        report.push_str(&format!("| 아키텍처 | {} ({}-bit) |\n",
-            analysis.architecture, if analysis.is_64bit { 64 } else { 32 }));
-        report.push_str(&format!("| 엔트리 포인트 | `0x{:x}` |\n", analysis.entry_point));
-        report.push_str("\n");
+        report.push_str(&format!(
+            "| 아키텍처 | {} ({}-bit) |\n",
+            analysis.architecture,
+            if analysis.is_64bit { 64 } else { 32 }
+        ));
+        report.push_str(&format!(
+            "| 엔트리 포인트 | `0x{:x}` |\n",
+            analysis.entry_point
+        ));
+        report.push('\n');
 
         // 요약 테이블
         report.push_str("### 📊 분석 요약\n\n");
@@ -1284,24 +1536,28 @@ impl ReportGenerator {
         report.push_str("## 🛠️ 개발 환경 (Development Environment)\n\n");
 
         report.push_str("| 항목 | 정보 |\n|------|------|\n");
-        report.push_str(&format!("| 컴파일러 | {} |\n",
-            build_info.compiler.as_deref().unwrap_or("Unknown")));
+        report.push_str(&format!(
+            "| 컴파일러 | {} |\n",
+            build_info.compiler.as_deref().unwrap_or("Unknown")
+        ));
         if let Some(ref rust_ver) = build_info.rust_version {
             report.push_str(&format!("| Rust 버전 | {} |\n", rust_ver));
         }
         if let Some(ref target) = build_info.target_triple {
             report.push_str(&format!("| 타겟 트리플 | {} |\n", target));
         }
-        report.push_str(&format!("| 빌드 타입 | {} |\n",
-            build_info.build_type.as_deref().unwrap_or("Unknown")));
-        report.push_str("\n");
+        report.push_str(&format!(
+            "| 빌드 타입 | {} |\n",
+            build_info.build_type.as_deref().unwrap_or("Unknown")
+        ));
+        report.push('\n');
 
         if !build_info.linked_libraries.is_empty() {
             report.push_str("### 📚 링크된 라이브러리\n\n");
             for lib in &build_info.linked_libraries {
                 report.push_str(&format!("- {}\n", lib));
             }
-            report.push_str("\n");
+            report.push('\n');
         }
         report.push_str("---\n\n");
 
@@ -1310,18 +1566,26 @@ impl ReportGenerator {
         report.push_str("| 섹션명 | 주소 | 크기 | 권한 |\n");
         report.push_str("|--------|------|------|------|\n");
 
-        let mut sections: Vec<_> = analysis.sections.iter()
+        let mut sections: Vec<_> = analysis
+            .sections
+            .iter()
             .filter(|s| !s.name.is_empty() && s.size > 0)
             .collect();
         sections.sort_by_key(|s| s.address);
 
         for section in sections.iter().take(20) {
-            let perms = format!("{}{}",
+            let perms = format!(
+                "{}{}",
                 if section.is_executable { "X" } else { "-" },
                 if section.is_writable { "W" } else { "R" }
             );
-            report.push_str(&format!("| {} | `0x{:08x}` | {} | {} |\n",
-                section.name, section.address, format_size(section.size), perms));
+            report.push_str(&format!(
+                "| {} | `0x{:08x}` | {} | {} |\n",
+                section.name,
+                section.address,
+                format_size(section.size),
+                perms
+            ));
         }
 
         if sections.len() > 20 {
@@ -1336,7 +1600,10 @@ impl ReportGenerator {
         if sensitive.is_empty() {
             report.push_str("✅ 민감한 정보가 발견되지 않았습니다.\n\n");
         } else {
-            report.push_str(&format!("⚠️ **{}개의 민감 정보 발견**\n\n", sensitive.len()));
+            report.push_str(&format!(
+                "⚠️ **{}개의 민감 정보 발견**\n\n",
+                sensitive.len()
+            ));
             report.push_str("| 위험도 | 유형 | 주소 | 설명 |\n");
             report.push_str("|--------|------|------|------|\n");
 
@@ -1358,8 +1625,10 @@ impl ReportGenerator {
                     SensitiveType::FilePath => "Path",
                     SensitiveType::ErrorMessage => "Error",
                 };
-                report.push_str(&format!("| {} {} | {} | `0x{:x}` | {} |\n",
-                    risk_emoji, info.risk_level, type_str, info.address, info.description));
+                report.push_str(&format!(
+                    "| {} {} | {} | `0x{:x}` | {} |\n",
+                    risk_emoji, info.risk_level, type_str, info.address, info.description
+                ));
             }
 
             if sensitive.len() > 30 {
@@ -1390,7 +1659,7 @@ impl ReportGenerator {
             if funcs.len() > 10 {
                 report.push_str(&format!("- *... {} 개 더*\n", funcs.len() - 10));
             }
-            report.push_str("\n");
+            report.push('\n');
         }
         report.push_str("---\n\n");
 
@@ -1399,7 +1668,10 @@ impl ReportGenerator {
 
         let mut modules: HashMap<&str, Vec<&str>> = HashMap::new();
         for import in &analysis.imports {
-            modules.entry(&import.module).or_default().push(&import.name);
+            modules
+                .entry(&import.module)
+                .or_default()
+                .push(&import.name);
         }
 
         let mut sorted_modules: Vec<_> = modules.iter().collect();
@@ -1413,7 +1685,7 @@ impl ReportGenerator {
             if funcs.len() > 10 {
                 report.push_str(&format!("- *... {} 개 더*\n", funcs.len() - 10));
             }
-            report.push_str("\n");
+            report.push('\n');
         }
 
         if modules.len() > 15 {
@@ -1425,7 +1697,9 @@ impl ReportGenerator {
         report.push_str("## 📝 주요 문자열 (Notable Strings)\n\n");
 
         // URL/서버
-        let urls: Vec<_> = analysis.strings.iter()
+        let urls: Vec<_> = analysis
+            .strings
+            .iter()
             .filter(|s| Self::is_server_address(&s.value))
             .take(20)
             .collect();
@@ -1435,11 +1709,13 @@ impl ReportGenerator {
             for s in &urls {
                 report.push_str(&format!("- `{}` @ `0x{:x}`\n", s.value, s.address));
             }
-            report.push_str("\n");
+            report.push('\n');
         }
 
         // 파일 경로
-        let paths: Vec<_> = analysis.strings.iter()
+        let paths: Vec<_> = analysis
+            .strings
+            .iter()
             .filter(|s| Self::is_file_path(&s.value) && s.value.len() > 10)
             .take(20)
             .collect();
@@ -1449,7 +1725,7 @@ impl ReportGenerator {
             for s in &paths {
                 report.push_str(&format!("- `{}` @ `0x{:x}`\n", s.value, s.address));
             }
-            report.push_str("\n");
+            report.push('\n');
         }
 
         report.push_str("---\n\n");
@@ -1458,13 +1734,22 @@ impl ReportGenerator {
         report.push_str("## 📊 요약 테이블\n\n");
         report.push_str("| 구분 | 주요 획득 정보 | 비고 |\n");
         report.push_str("|------|----------------|------|\n");
-        report.push_str(&format!("| 정적 정보 | 문자열({}), 임포트({}), 섹션({}) | 실행 없이 획득 |\n",
-            analysis.strings.len(), analysis.imports.len(), analysis.sections.len()));
-        report.push_str(&format!("| 민감 정보 | {} 개 발견 | 보안 점검 필요 |\n", sensitive.len()));
-        report.push_str(&format!("| 빌드 환경 | {} | {} |\n",
+        report.push_str(&format!(
+            "| 정적 정보 | 문자열({}), 임포트({}), 섹션({}) | 실행 없이 획득 |\n",
+            analysis.strings.len(),
+            analysis.imports.len(),
+            analysis.sections.len()
+        ));
+        report.push_str(&format!(
+            "| 민감 정보 | {} 개 발견 | 보안 점검 필요 |\n",
+            sensitive.len()
+        ));
+        report.push_str(&format!(
+            "| 빌드 환경 | {} | {} |\n",
             build_info.compiler.as_deref().unwrap_or("-"),
-            build_info.build_type.as_deref().unwrap_or("-")));
-        report.push_str("\n");
+            build_info.build_type.as_deref().unwrap_or("-")
+        ));
+        report.push('\n');
 
         // 푸터
         report.push_str("---\n\n");
@@ -1486,7 +1771,10 @@ impl ReportGenerator {
             .and_then(|n| n.to_str())
             .unwrap_or("binary");
 
-        mmd.push_str(&format!("    BINARY{{\"🔬 {}\"}}:::binary\n\n", binary_name));
+        mmd.push_str(&format!(
+            "    BINARY{{\"🔬 {}\"}}:::binary\n\n",
+            binary_name
+        ));
 
         // 위험도별 그룹화
         let mut by_risk: HashMap<u8, Vec<&SensitiveInfo>> = HashMap::new();
@@ -1509,7 +1797,13 @@ impl ReportGenerator {
                     3 => "🟡",
                     _ => "🟢",
                 };
-                mmd.push_str(&format!("    subgraph R{}[\"{} {} ({})\"]\n", level, emoji, label, items.len()));
+                mmd.push_str(&format!(
+                    "    subgraph R{}[\"{} {} ({})\"]\n",
+                    level,
+                    emoji,
+                    label,
+                    items.len()
+                ));
                 for (i, info) in items.iter().take(8).enumerate() {
                     let type_str = match info.info_type {
                         SensitiveType::ApiKey => "API Key",
@@ -1526,7 +1820,11 @@ impl ReportGenerator {
                     mmd.push_str(&format!("[\"{}\"]\n", type_str));
                 }
                 if items.len() > 8 {
-                    mmd.push_str(&format!("        SEC{}_more[\"... +{}\"]\n", level, items.len() - 8));
+                    mmd.push_str(&format!(
+                        "        SEC{}_more[\"... +{}\"]\n",
+                        level,
+                        items.len() - 8
+                    ));
                 }
                 mmd.push_str("    end\n");
                 mmd.push_str(&format!("    BINARY --> R{}\n", level));
@@ -1538,8 +1836,12 @@ impl ReportGenerator {
             mmd.push_str("    BINARY --> SAFE\n");
         }
 
-        mmd.push_str("\n    classDef binary fill:#6f42c1,stroke:#333,stroke-width:2px,color:#fff\n");
-        mmd.push_str("    classDef critical fill:#dc3545,stroke:#333,stroke-width:2px,color:#fff\n");
+        mmd.push_str(
+            "\n    classDef binary fill:#6f42c1,stroke:#333,stroke-width:2px,color:#fff\n",
+        );
+        mmd.push_str(
+            "    classDef critical fill:#dc3545,stroke:#333,stroke-width:2px,color:#fff\n",
+        );
         mmd.push_str("    classDef high fill:#fd7e14,stroke:#333,stroke-width:2px,color:#fff\n");
         mmd.push_str("    classDef medium fill:#ffc107,stroke:#333,stroke-width:2px,color:#000\n");
         mmd.push_str("    classDef low fill:#28a745,stroke:#333,stroke-width:2px,color:#fff\n");
@@ -1561,20 +1863,33 @@ impl ReportGenerator {
             .and_then(|n| n.to_str())
             .unwrap_or("binary");
 
-        mmd.push_str(&format!("    ENTRY((\"🚀 {}\\nentry: 0x{:x}\")):::entry\n\n",
-            binary_name, analysis.entry_point));
+        mmd.push_str(&format!(
+            "    ENTRY((\"🚀 {}\\nentry: 0x{:x}\")):::entry\n\n",
+            binary_name, analysis.entry_point
+        ));
 
         // 주요 카테고리만 표시
-        let priority_cats = ["⚙️ Init/Main", "🔐 Security/Crypto", "📡 Network", "📁 File I/O"];
+        let priority_cats = [
+            "⚙️ Init/Main",
+            "🔐 Security/Crypto",
+            "📡 Network",
+            "📁 File I/O",
+        ];
 
         for (i, cat) in priority_cats.iter().enumerate() {
             if let Some(funcs) = categories.get(*cat) {
                 let safe_cat = format!("CAT{}", i);
-                mmd.push_str(&format!("    subgraph {}[\"{} ({})\"]\n", safe_cat, cat, funcs.len()));
+                mmd.push_str(&format!(
+                    "    subgraph {}[\"{} ({})\"]\n",
+                    safe_cat,
+                    cat,
+                    funcs.len()
+                ));
 
                 for (j, func) in funcs.iter().take(5).enumerate() {
                     // 함수명에서 특수문자 제거하고 안전한 라벨 생성
-                    let safe_func: String = func.chars()
+                    let safe_func: String = func
+                        .chars()
                         .filter(|c| c.is_alphanumeric() || *c == '_')
                         .take(20)
                         .collect();
@@ -1588,7 +1903,11 @@ impl ReportGenerator {
                 }
 
                 if funcs.len() > 5 {
-                    mmd.push_str(&format!("        FUNC{}_more[\"... +{}\"]\n", i, funcs.len() - 5));
+                    mmd.push_str(&format!(
+                        "        FUNC{}_more[\"... +{}\"]\n",
+                        i,
+                        funcs.len() - 5
+                    ));
                 }
                 mmd.push_str("    end\n");
                 mmd.push_str(&format!("    ENTRY --> {}\n", safe_cat));
@@ -1702,13 +2021,11 @@ mod tests {
             symbols: vec![],
             imports: vec![],
             exports: vec![],
-            strings: vec![
-                super::super::binary::StringInfo {
-                    value: "rustc 1.75.0".to_string(),
-                    address: 0x1000,
-                    section: ".rodata".to_string(),
-                },
-            ],
+            strings: vec![super::super::binary::StringInfo {
+                value: "rustc 1.75.0".to_string(),
+                address: 0x1000,
+                section: ".rodata".to_string(),
+            }],
             functions: vec![],
         };
 

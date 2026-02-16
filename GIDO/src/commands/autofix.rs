@@ -4,10 +4,10 @@
 //! Evaluator-Optimizer 패턴 기반 반복 자동 수정
 //! GLM API (api.z.ai) 를 사용한 EARS 형식 자동 변환
 
+use chrono::Local;
 use clap::{Subcommand, ValueEnum};
 use colored::Colorize;
-use std::path::PathBuf;
-use chrono::Local;
+use std::path::{Path, PathBuf};
 
 use crate::commands::gap::analyze_spec;
 use crate::llm::LlmClient;
@@ -117,12 +117,28 @@ struct IterationSummary {
 pub fn handle_autofix(action: AutoFixAction) -> Result<(), String> {
     match action {
         AutoFixAction::Fix {
-            name, until, threshold, max_iterations,
-            evaluator, evaluator_weights, dry_run, verbose, output
+            name,
+            until,
+            threshold,
+            max_iterations,
+            evaluator,
+            evaluator_weights,
+            dry_run,
+            verbose,
+            output,
         } => {
             let target = until.or(threshold).unwrap_or(90);
             let weights = parse_evaluator_weights(evaluator_weights)?;
-            handle_iterative_fix(name, target, max_iterations, evaluator, weights, dry_run, verbose, output)
+            handle_iterative_fix(
+                name,
+                target,
+                max_iterations,
+                evaluator,
+                weights,
+                dry_run,
+                verbose,
+                output,
+            )
         }
         AutoFixAction::Status { name } => handle_status(name),
         AutoFixAction::Report { name } => handle_report(name),
@@ -169,9 +185,13 @@ fn parse_evaluator_weights(weights_opt: Option<Vec<String>>) -> Result<Evaluator
             for item in w {
                 let parts: Vec<&str> = item.split(':').collect();
                 if parts.len() != 2 {
-                    return Err(format!("잘못된 가중치 형식: {}. 예상값: 'evaluator:weight'", item));
+                    return Err(format!(
+                        "잘못된 가중치 형식: {}. 예상값: 'evaluator:weight'",
+                        item
+                    ));
                 }
-                let value: f64 = parts[1].parse()
+                let value: f64 = parts[1]
+                    .parse()
                     .map_err(|_| format!("잘못된 가중치 값: {}", parts[1]))?;
 
                 match parts[0].to_lowercase().as_str() {
@@ -194,6 +214,7 @@ fn parse_evaluator_weights(weights_opt: Option<Vec<String>>) -> Result<Evaluator
 }
 
 /// 반복 자동 수정 (Evaluator-Optimizer 패턴)
+#[allow(clippy::too_many_arguments)]
 fn handle_iterative_fix(
     name: Option<String>,
     target_rate: u32,
@@ -204,16 +225,30 @@ fn handle_iterative_fix(
     verbose: bool,
     output: Option<String>,
 ) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
-    println!("{}", "       🔄 GIDO Auto-Fix (Evaluator-Optimizer)".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
+    println!(
+        "{}",
+        "       🔄 GIDO Auto-Fix (Evaluator-Optimizer)"
+            .cyan()
+            .bold()
+    );
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("  목표 매치율: {}%", target_rate.to_string().green().bold());
     println!("  최대 반복: {} 회", max_iterations);
     println!("  평가기: {}", evaluator.to_string().yellow());
     if dry_run {
         println!("  모드: {} (수정 없음)", "드라이런".yellow().bold());
     }
-    println!("{}", "───────────────────────────────────────────────".dimmed());
+    println!(
+        "{}",
+        "───────────────────────────────────────────────".dimmed()
+    );
 
     let specs_dir = get_specs_dir();
     if !specs_dir.exists() {
@@ -247,7 +282,7 @@ fn handle_iterative_fix(
         println!("\n  {} {}", "📜".cyan(), spec_name.bold());
 
         let summary = run_iteration_cycle(
-            &spec_dir,
+            spec_dir,
             &spec_name,
             target_rate,
             max_iterations,
@@ -273,8 +308,9 @@ fn handle_iterative_fix(
 }
 
 /// 단일 스펙에 대한 반복 사이클 실행
+#[allow(clippy::too_many_arguments)]
 fn run_iteration_cycle(
-    spec_dir: &PathBuf,
+    spec_dir: &Path,
     spec_name: &str,
     target_rate: u32,
     max_iterations: u32,
@@ -297,10 +333,11 @@ fn run_iteration_cycle(
 
     // 가중치 정보 출력
     if *evaluator == EvaluatorType::All && !weights_eq_default(weights) {
-        println!("    평가기 가중치: EARS={}%, RFC={}%, Gap={}%",
-            format!("{:.0}", weights.ears * 100.0),
-            format!("{:.0}", weights.rfc * 100.0),
-            format!("{:.0}", weights.gap * 100.0)
+        println!(
+            "    평가기 가중치: EARS={:.0}%, RFC={:.0}%, Gap={:.0}%",
+            weights.ears * 100.0,
+            weights.rfc * 100.0,
+            weights.gap * 100.0
         );
     }
 
@@ -346,7 +383,11 @@ fn run_iteration_cycle(
             if improvement < convergence_threshold {
                 no_improvement_count += 1;
                 if no_improvement_count >= max_no_improvement {
-                    println!("\n    {} 수렴됨 (개선 없음 - {}번 반복)", "📊".blue(), max_no_improvement);
+                    println!(
+                        "\n    {} 수렴됨 (개선 없음 - {}번 반복)",
+                        "📊".blue(),
+                        max_no_improvement
+                    );
                     break;
                 }
             } else {
@@ -356,10 +397,18 @@ fn run_iteration_cycle(
 
         iteration += 1;
         previous_rate = current_rate;
-        println!("\n{}", format!("    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━").dimmed());
-        println!("    {} 반복 {} / {} (개선: {}%)", "🔄".yellow(), iteration, max_iterations,
-            format!("{:.1}", (current_rate - initial_rate) * 100.0));
-        println!("{}", format!("    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━").dimmed());
+        println!(
+            "\n{}",
+            "    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━".dimmed()
+        );
+        println!(
+            "    {} 반복 {} / {} (개선: {:.1}%)",
+            "🔄".yellow(),
+            iteration,
+            max_iterations,
+            (current_rate - initial_rate) * 100.0
+        );
+        println!("{}", "    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━".dimmed());
 
         // 평가 결과 테이블
         let current_scores = evaluate_spec(spec_dir, evaluator);
@@ -412,7 +461,11 @@ fn run_iteration_cycle(
             gap_score: new_scores.gap_score.unwrap_or(current_rate),
             quality_score: new_scores.ears_score.unwrap_or(0.0),
             issues_found,
-            issues_fixed: if delta > 0.0 { ((delta / 100.0) * issues_found as f64) as usize } else { 0 },
+            issues_fixed: if delta > 0.0 {
+                ((delta / 100.0) * issues_found as f64) as usize
+            } else {
+                0
+            },
             passed: current_rate >= target_rate as f64,
         });
 
@@ -423,7 +476,11 @@ fn run_iteration_cycle(
                 println!("      {} 3회 연속 개선 없음, 중단", "⚠".yellow());
                 break;
             }
-            println!("      {} 변경 없음 ({}/3)", "⚠".yellow(), no_improvement_count);
+            println!(
+                "      {} 변경 없음 ({}/3)",
+                "⚠".yellow(),
+                no_improvement_count
+            );
             break; // 현재는 자동 수정이 없으므로 바로 중단
         } else {
             no_improvement_count = 0;
@@ -432,7 +489,11 @@ fn run_iteration_cycle(
             } else {
                 format!("{:.1}%", delta).red()
             };
-            println!("      매치율: {}% ({})", colorize_match_rate(current_rate), delta_str);
+            println!(
+                "      매치율: {}% ({})",
+                colorize_match_rate(current_rate),
+                delta_str
+            );
         }
     }
 
@@ -443,16 +504,21 @@ fn run_iteration_cycle(
 
     // 최종 결과
     let success = current_rate >= target_rate as f64;
-    println!("\n    {}", "───────────────────────────────────────".dimmed());
+    println!(
+        "\n    {}",
+        "───────────────────────────────────────".dimmed()
+    );
 
     if success {
-        println!("    {} 목표 달성! {}% → {}%",
+        println!(
+            "    {} 목표 달성! {}% → {}%",
             "✅".green(),
             initial_rate as u32,
             current_rate as u32
         );
     } else {
-        println!("    {} 목표 미달: {}% → {}% (목표: {}%)",
+        println!(
+            "    {} 목표 미달: {}% → {}% (목표: {}%)",
             "⚠".yellow(),
             initial_rate as u32,
             current_rate as u32,
@@ -482,7 +548,7 @@ struct EvaluationScores {
 }
 
 /// 스펙 파일 평가
-fn evaluate_spec(spec_dir: &PathBuf, evaluator: &EvaluatorType) -> EvaluationScores {
+fn evaluate_spec(spec_dir: &Path, evaluator: &EvaluatorType) -> EvaluationScores {
     let req_path = spec_dir.join("requirements.md");
     let content = std::fs::read_to_string(&req_path).unwrap_or_default();
 
@@ -526,16 +592,21 @@ fn validate_ears_format(content: &str) -> (f64, Vec<String>) {
 
     // EARS 패턴: WHEN/IF/WHERE/WHILE ... THE SYSTEM SHALL/MUST/SHOULD/MAY
     let ears_pattern = regex::Regex::new(
-        r"(?i)(WHEN|IF|WHERE|WHILE)\s+.+\s+(THE\s+SYSTEM\s+)?(SHALL|MUST|SHOULD|MAY)\s+"
-    ).ok();
+        r"(?i)(WHEN|IF|WHERE|WHILE)\s+.+\s+(THE\s+SYSTEM\s+)?(SHALL|MUST|SHOULD|MAY)\s+",
+    )
+    .ok();
 
     // 요구사항 패턴: ### REQ-XXX 또는 > 로 시작하는 줄
     for line in content.lines() {
         let trimmed = line.trim();
 
         // 요구사항 문장 찾기
-        if trimmed.starts_with(">") || trimmed.contains("SHALL") || trimmed.contains("MUST")
-           || trimmed.contains("SHOULD") || trimmed.contains("MAY") {
+        if trimmed.starts_with(">")
+            || trimmed.contains("SHALL")
+            || trimmed.contains("MUST")
+            || trimmed.contains("SHOULD")
+            || trimmed.contains("MAY")
+        {
             total_reqs += 1;
 
             if let Some(ref pattern) = ears_pattern {
@@ -565,12 +636,22 @@ fn validate_rfc_keywords(content: &str) -> (f64, Vec<String>) {
     let mut valid_keywords = 0;
 
     // RFC 2119 올바른 키워드
-    let _valid_rfc = ["MUST", "MUST NOT", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT",
-                      "MAY", "REQUIRED", "RECOMMENDED", "OPTIONAL"];
+    let _valid_rfc = [
+        "MUST",
+        "MUST NOT",
+        "SHALL",
+        "SHALL NOT",
+        "SHOULD",
+        "SHOULD NOT",
+        "MAY",
+        "REQUIRED",
+        "RECOMMENDED",
+        "OPTIONAL",
+    ];
 
     // 잘못된 사용 패턴
     let invalid_patterns = [
-        (r"(?i)\bmust\b", "must", "MUST"),     // 소문자
+        (r"(?i)\bmust\b", "must", "MUST"), // 소문자
         (r"(?i)\bshall\b", "shall", "SHALL"),
         (r"(?i)\bshould\b", "should", "SHOULD"),
         (r"(?i)\bmay\b", "may", "MAY"),
@@ -587,7 +668,10 @@ fn validate_rfc_keywords(content: &str) -> (f64, Vec<String>) {
                 if matched == *correct {
                     valid_keywords += 1;
                 } else if matched.to_lowercase() == *wrong {
-                    issues.push(format!("RFC 2119: \"{}\" → \"{}\"로 변경 필요", matched, correct));
+                    issues.push(format!(
+                        "RFC 2119: \"{}\" → \"{}\"로 변경 필요",
+                        matched, correct
+                    ));
                 }
             }
         }
@@ -599,7 +683,10 @@ fn validate_rfc_keywords(content: &str) -> (f64, Vec<String>) {
         let pattern = format!(r"(?i)\b{}\b", word);
         if let Ok(re) = regex::Regex::new(&pattern) {
             if re.is_match(content) {
-                issues.push(format!("모호한 표현: \"{}\" → RFC 2119 키워드 사용 권장", word));
+                issues.push(format!(
+                    "모호한 표현: \"{}\" → RFC 2119 키워드 사용 권장",
+                    word
+                ));
             }
         }
     }
@@ -622,23 +709,41 @@ fn print_evaluation_table(scores: &EvaluationScores, target: u32, _evaluator: &E
 
     // EARS 검증
     if let Some(ears_score) = scores.ears_score {
-        let status = if ears_score >= target as f64 { "✅" } else { "❌" };
-        println!("    │ EARS Format      │ {:>5}%  │ {:>4}%  │ {:>6} │",
-            ears_score as u32, target, status);
+        let status = if ears_score >= target as f64 {
+            "✅"
+        } else {
+            "❌"
+        };
+        println!(
+            "    │ EARS Format      │ {:>5}%  │ {:>4}%  │ {:>6} │",
+            ears_score as u32, target, status
+        );
     }
 
     // RFC 2119 검증
     if let Some(rfc_score) = scores.rfc_score {
-        let status = if rfc_score >= target as f64 { "✅" } else { "❌" };
-        println!("    │ RFC 2119         │ {:>5}%  │ {:>4}%  │ {:>6} │",
-            rfc_score as u32, target, status);
+        let status = if rfc_score >= target as f64 {
+            "✅"
+        } else {
+            "❌"
+        };
+        println!(
+            "    │ RFC 2119         │ {:>5}%  │ {:>4}%  │ {:>6} │",
+            rfc_score as u32, target, status
+        );
     }
 
     // Gap 분석
     if let Some(gap_score) = scores.gap_score {
-        let status = if gap_score >= target as f64 { "✅" } else { "❌" };
-        println!("    │ Gap Analysis     │ {:>5}%  │ {:>4}%  │ {:>6} │",
-            gap_score as u32, target, status);
+        let status = if gap_score >= target as f64 {
+            "✅"
+        } else {
+            "❌"
+        };
+        println!(
+            "    │ Gap Analysis     │ {:>5}%  │ {:>4}%  │ {:>6} │",
+            gap_score as u32, target, status
+        );
     }
 
     println!("    └──────────────────┴─────────┴────────┴────────┘");
@@ -677,18 +782,21 @@ fn extract_non_ears_requirements(content: &str) -> Vec<(usize, String)> {
 
     // EARS 패턴
     let ears_pattern = regex::Regex::new(
-        r"(?i)(WHEN|IF|WHERE|WHILE)\s+.+\s+(THE\s+SYSTEM\s+)?(SHALL|MUST|SHOULD|MAY)\s+"
-    ).ok();
+        r"(?i)(WHEN|IF|WHERE|WHILE)\s+.+\s+(THE\s+SYSTEM\s+)?(SHALL|MUST|SHOULD|MAY)\s+",
+    )
+    .ok();
 
     for (line_num, line) in content.lines().enumerate() {
         let trimmed = line.trim();
 
         // 요구사항 문장 찾기 (>로 시작하거나 RFC 키워드 포함)
-        if (trimmed.starts_with(">") ||
-            trimmed.contains("SHALL") || trimmed.contains("MUST") ||
-            trimmed.contains("SHOULD") || trimmed.contains("MAY")) &&
-           !trimmed.is_empty() {
-
+        if (trimmed.starts_with(">")
+            || trimmed.contains("SHALL")
+            || trimmed.contains("MUST")
+            || trimmed.contains("SHOULD")
+            || trimmed.contains("MAY"))
+            && !trimmed.is_empty()
+        {
             if let Some(ref pattern) = ears_pattern {
                 if !pattern.is_match(trimmed) {
                     // EARS 형식이 아닌 요구사항
@@ -702,37 +810,41 @@ fn extract_non_ears_requirements(content: &str) -> Vec<(usize, String)> {
 }
 
 /// EARS 자동 수정 적용 (LLM API 사용)
-fn apply_ears_fixes_with_llm(spec_dir: &PathBuf) -> Result<usize, String> {
+fn apply_ears_fixes_with_llm(spec_dir: &Path) -> Result<usize, String> {
     let req_path = spec_dir.join("requirements.md");
     if !req_path.exists() {
         return Ok(0);
     }
 
     // LLM 클라이언트 생성 (사용 가능한 제공자 자동 선택)
-    let client = LlmClient::from_env()
-        .map_err(|e| e.to_string())?;
+    let client = LlmClient::from_env().map_err(|e| e.to_string())?;
 
     println!("      {} LLM 제공자: {}", "🤖".cyan(), client.provider());
 
-    let content = std::fs::read_to_string(&req_path)
-        .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+    let content =
+        std::fs::read_to_string(&req_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
 
     let non_ears = extract_non_ears_requirements(&content);
     if non_ears.is_empty() {
         return Ok(0);
     }
 
-    println!("      {} EARS 변환 대상: {} 건", "🔄".yellow(), non_ears.len());
+    println!(
+        "      {} EARS 변환 대상: {} 건",
+        "🔄".yellow(),
+        non_ears.len()
+    );
 
     let mut fixed_content = content.clone();
     let mut fix_count = 0;
 
-    for (line_num, original_line) in non_ears.iter().take(5) {  // 최대 5개씩 처리 (API 호출 제한)
+    for (line_num, original_line) in non_ears.iter().take(5) {
+        // 최대 5개씩 처리 (API 호출 제한)
         let trimmed = original_line.trim();
 
         // 인용 마크(>) 제거하고 내용만 추출
-        let requirement = if trimmed.starts_with(">") {
-            trimmed[1..].trim()
+        let requirement = if let Some(stripped) = trimmed.strip_prefix('>') {
+            stripped.trim()
         } else {
             trimmed
         };
@@ -753,7 +865,7 @@ fn apply_ears_fixes_with_llm(spec_dir: &PathBuf) -> Result<usize, String> {
                 println!("{}", "✅ 변환 완료".green());
             }
             Err(e) => {
-                println!("{}: {}", "❌ 실패".red(), e.to_string());
+                println!("{}: {}", "❌ 실패".red(), e);
             }
         }
     }
@@ -764,22 +876,21 @@ fn apply_ears_fixes_with_llm(spec_dir: &PathBuf) -> Result<usize, String> {
         std::fs::copy(&req_path, &backup_path).ok();
 
         // 저장
-        std::fs::write(&req_path, &fixed_content)
-            .map_err(|e| format!("파일 저장 실패: {}", e))?;
+        std::fs::write(&req_path, &fixed_content).map_err(|e| format!("파일 저장 실패: {}", e))?;
     }
 
     Ok(fix_count)
 }
 
 /// 자동 수정 적용
-fn apply_auto_fixes(spec_dir: &PathBuf, evaluator: &EvaluatorType) -> Result<usize, String> {
+fn apply_auto_fixes(spec_dir: &Path, evaluator: &EvaluatorType) -> Result<usize, String> {
     let req_path = spec_dir.join("requirements.md");
     if !req_path.exists() {
         return Ok(0);
     }
 
-    let content = std::fs::read_to_string(&req_path)
-        .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+    let content =
+        std::fs::read_to_string(&req_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
 
     let mut fixed_content = content.clone();
     let mut fix_count = 0;
@@ -832,8 +943,7 @@ fn apply_auto_fixes(spec_dir: &PathBuf, evaluator: &EvaluatorType) -> Result<usi
         std::fs::copy(&req_path, &backup_path).ok();
 
         // 저장
-        std::fs::write(&req_path, &fixed_content)
-            .map_err(|e| format!("파일 저장 실패: {}", e))?;
+        std::fs::write(&req_path, &fixed_content).map_err(|e| format!("파일 저장 실패: {}", e))?;
     }
 
     Ok(fix_count)
@@ -900,19 +1010,26 @@ fn print_progress_table(iterations: &[IterationResult], initial_rate: f64) {
     println!("    ┌───────────┬─────────┬─────────┬────────┐");
     println!("    │ Iteration │ Gap %   │ Quality │ Status │");
     println!("    ├───────────┼─────────┼─────────┼────────┤");
-    println!("    │ Initial   │ {:>5}%  │    -    │   -    │", initial_rate as u32);
+    println!(
+        "    │ Initial   │ {:>5}%  │    -    │   -    │",
+        initial_rate as u32
+    );
 
     for iter in iterations {
         let status = if iter.passed { "✅" } else { "🔄" };
-        println!("    │ Iter {:>2}   │ {:>5}%  │    -    │ {:>6} │",
-            iter.iteration, iter.gap_score as u32, status);
+        println!(
+            "    │ Iter {:>2}   │ {:>5}%  │    -    │ {:>6} │",
+            iter.iteration, iter.gap_score as u32, status
+        );
     }
 
     if let Some(last) = iterations.last() {
         println!("    ├───────────┼─────────┼─────────┼────────┤");
         let final_status = if last.passed { "✅" } else { "❌" };
-        println!("    │ Final     │ {:>5}%  │    -    │ {:>6} │",
-            last.gap_score as u32, final_status);
+        println!(
+            "    │ Final     │ {:>5}%  │    -    │ {:>6} │",
+            last.gap_score as u32, final_status
+        );
     }
 
     println!("    └───────────┴─────────┴─────────┴────────┘");
@@ -929,12 +1046,20 @@ fn print_next_steps(spec_name: &str) {
 
 /// 전체 요약 출력
 fn print_overall_summary(summaries: &[IterationSummary], _target_rate: u32) {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📊 전체 요약".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
-    println!("\n  {:<25} {:>8} {:>8} {:>8} {:>6}",
-        "스펙", "초기", "최종", "목표", "결과");
+    println!(
+        "\n  {:<25} {:>8} {:>8} {:>8} {:>6}",
+        "스펙", "초기", "최종", "목표", "결과"
+    );
     println!("  {}", "─".repeat(60));
 
     let mut success_count = 0;
@@ -949,7 +1074,8 @@ fn print_overall_summary(summaries: &[IterationSummary], _target_rate: u32) {
         }
 
         let status = if summary.success { "✅" } else { "❌" };
-        println!("  {:<25} {:>6}% {:>6}% {:>6}% {:>6}",
+        println!(
+            "  {:<25} {:>6}% {:>6}% {:>6}% {:>6}",
             truncate_str(&summary.spec_name, 25),
             summary.initial_rate as u32,
             summary.final_rate as u32,
@@ -962,17 +1088,29 @@ fn print_overall_summary(summaries: &[IterationSummary], _target_rate: u32) {
 
     if total_count > 0 {
         let success_rate = (success_count as f64 / total_count as f64) * 100.0;
-        println!("  성공률: {}/{} ({:.0}%)", success_count, total_count, success_rate);
+        println!(
+            "  성공률: {}/{} ({:.0}%)",
+            success_count, total_count, success_rate
+        );
     }
 
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 }
 
 /// 상태 확인
 fn handle_status(name: Option<String>) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📊 GIDO Auto-Fix 상태".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let specs_dir = get_specs_dir();
     if !specs_dir.exists() {
@@ -1017,7 +1155,8 @@ fn handle_status(name: Option<String>) -> Result<(), String> {
                     "❌"
                 };
 
-                println!("  {:<25} {:>8}% {:>10}",
+                println!(
+                    "  {:<25} {:>8}% {:>10}",
                     truncate_str(spec_name, 25),
                     result.match_rate as u32,
                     status_icon
@@ -1027,7 +1166,8 @@ fn handle_status(name: Option<String>) -> Result<(), String> {
                 count += 1;
             }
             Err(e) => {
-                println!("  {:<25} {:>10} {:>10}",
+                println!(
+                    "  {:<25} {:>10} {:>10}",
                     truncate_str(spec_name, 25),
                     "ERROR",
                     format!("⚠ {}", truncate_str(&e, 10))
@@ -1042,27 +1182,41 @@ fn handle_status(name: Option<String>) -> Result<(), String> {
         println!("  {:<25} {:>8}%", "평균", avg_rate as u32);
     }
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
-    println!("  {} gido autofix fix --until 90  # 목표 90%까지 반복", "→".dimmed());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
+    println!(
+        "  {} gido autofix fix --until 90  # 목표 90%까지 반복",
+        "→".dimmed()
+    );
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     Ok(())
 }
 
 /// 반복 리포트 조회
 fn handle_report(name: String) -> Result<(), String> {
-    let report_path = crate::gido_paths::reports_dir()
-        .join(format!("{}.iteration-report.md", name));
+    let report_path =
+        crate::gido_paths::reports_dir().join(format!("{}.iteration-report.md", name));
 
     if !report_path.exists() {
         println!("\n  {} 리포트가 없습니다: {}", "ℹ️".blue(), name);
-        println!("  {} gido autofix fix {} -o {}/{}.iteration-report.md",
-            "→".dimmed(), name, crate::gido_paths::reports_dir().display(), name);
+        println!(
+            "  {} gido autofix fix {} -o {}/{}.iteration-report.md",
+            "→".dimmed(),
+            name,
+            crate::gido_paths::reports_dir().display(),
+            name
+        );
         return Ok(());
     }
 
-    let content = std::fs::read_to_string(&report_path)
-        .map_err(|e| format!("리포트 읽기 실패: {}", e))?;
+    let content =
+        std::fs::read_to_string(&report_path).map_err(|e| format!("리포트 읽기 실패: {}", e))?;
 
     println!("{}", content);
     Ok(())
@@ -1076,7 +1230,8 @@ fn save_iteration_report(
 ) -> Result<(), String> {
     let date = Local::now().format("%Y-%m-%d %H:%M").to_string();
 
-    let mut report = format!(r#"# GIDO Auto-Fix 반복 리포트
+    let mut report = format!(
+        r#"# GIDO Auto-Fix 반복 리포트
 
 ## 개요
 - 분석 일시: {}
@@ -1087,7 +1242,11 @@ fn save_iteration_report(
 
 | 스펙 | 초기 | 최종 | 반복 | 결과 |
 |------|:----:|:----:|:----:|:----:|
-"#, date, target_rate, summaries.len());
+"#,
+        date,
+        target_rate,
+        summaries.len()
+    );
 
     let mut success_count = 0;
 
@@ -1096,7 +1255,8 @@ fn save_iteration_report(
         if summary.success {
             success_count += 1;
         }
-        report.push_str(&format!("| {} | {}% | {}% | {} | {} |\n",
+        report.push_str(&format!(
+            "| {} | {}% | {}% | {} | {} |\n",
             summary.spec_name,
             summary.initial_rate as u32,
             summary.final_rate as u32,
@@ -1106,10 +1266,19 @@ fn save_iteration_report(
     }
 
     // 요약
-    report.push_str(&format!("\n## 요약\n\n"));
-    report.push_str(&format!("- 성공: {} / {} 스펙\n", success_count, summaries.len()));
-    report.push_str(&format!("- 성공률: {:.0}%\n",
-        if summaries.is_empty() { 0.0 } else { (success_count as f64 / summaries.len() as f64) * 100.0 }
+    report.push_str("\n## 요약\n\n");
+    report.push_str(&format!(
+        "- 성공: {} / {} 스펙\n",
+        success_count,
+        summaries.len()
+    ));
+    report.push_str(&format!(
+        "- 성공률: {:.0}%\n",
+        if summaries.is_empty() {
+            0.0
+        } else {
+            (success_count as f64 / summaries.len() as f64) * 100.0
+        }
     ));
 
     // 권장 조치
@@ -1128,8 +1297,7 @@ fn save_iteration_report(
     if let Some(parent) = std::path::Path::new(output_path).parent() {
         std::fs::create_dir_all(parent).ok();
     }
-    std::fs::write(output_path, report)
-        .map_err(|e| format!("리포트 저장 실패: {}", e))
+    std::fs::write(output_path, report).map_err(|e| format!("리포트 저장 실패: {}", e))
 }
 
 /// 매치율 색상화

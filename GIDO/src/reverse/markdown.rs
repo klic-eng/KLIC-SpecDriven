@@ -5,9 +5,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::generator::SpecGenerator;
-use super::types::{
-    GeneratedRequirement, GeneratedSpec, RequirementCategory, RequirementTier,
-};
+use super::types::{GeneratedRequirement, GeneratedSpec, RequirementCategory, RequirementTier};
 
 impl SpecGenerator {
     /// 마크다운 형식으로 스펙 출력 - GIDO 템플릿 형식 (blog-automation 스타일)
@@ -15,9 +13,21 @@ impl SpecGenerator {
         let mut output = String::new();
 
         // 티어별 통계 (프론트매터용)
-        let mvp_count = spec.requirements.iter().filter(|r| r.tier == RequirementTier::Mvp).count();
-        let core_count = spec.requirements.iter().filter(|r| r.tier == RequirementTier::Core).count();
-        let product_count = spec.requirements.iter().filter(|r| r.tier == RequirementTier::Product).count();
+        let mvp_count = spec
+            .requirements
+            .iter()
+            .filter(|r| r.tier == RequirementTier::Mvp)
+            .count();
+        let core_count = spec
+            .requirements
+            .iter()
+            .filter(|r| r.tier == RequirementTier::Core)
+            .count();
+        let product_count = spec
+            .requirements
+            .iter()
+            .filter(|r| r.tier == RequirementTier::Product)
+            .count();
 
         // 티어 결정 (가장 많은 티어 기준)
         let tier = if mvp_count >= core_count && mvp_count >= product_count {
@@ -37,7 +47,10 @@ impl SpecGenerator {
         output.push_str(&format!("created: \"{}\"\n", &spec.generated_at[..10])); // YYYY-MM-DD
         output.push_str(&format!("updated: \"{}\"\n", &spec.generated_at[..10]));
         output.push_str("author: \"GIDO Reverse Engineering\"\n");
-        output.push_str(&format!("description: \"{}개 소스 파일에서 역공학으로 추출한 스펙\"\n", spec.analyzed_files.len()));
+        output.push_str(&format!(
+            "description: \"{}개 소스 파일에서 역공학으로 추출한 스펙\"\n",
+            spec.analyzed_files.len()
+        ));
         output.push_str("standards:\n");
         output.push_str("  - \"EARS (Easy Approach to Requirements Syntax)\"\n");
         output.push_str("  - \"RFC 2119 키워드\"\n");
@@ -77,8 +90,12 @@ impl SpecGenerator {
         output.push_str("### 2.2 User Story 목록\n\n");
 
         // 요구사항에서 User Story 자동 생성 (상위 5개 MVP 기능)
-        let mvp_reqs: Vec<_> = spec.requirements.iter()
-            .filter(|r| r.tier == RequirementTier::Mvp && r.category == RequirementCategory::Functional)
+        let mvp_reqs: Vec<_> = spec
+            .requirements
+            .iter()
+            .filter(|r| {
+                r.tier == RequirementTier::Mvp && r.category == RequirementCategory::Functional
+            })
             .take(5)
             .collect();
 
@@ -97,7 +114,9 @@ impl SpecGenerator {
         // 3. 기능 요구사항
         output.push_str("## 3. 기능 요구사항 (Functional Requirements)\n\n");
 
-        let func_reqs: Vec<_> = spec.requirements.iter()
+        let func_reqs: Vec<_> = spec
+            .requirements
+            .iter()
             .filter(|r| r.category == RequirementCategory::Functional)
             .collect();
 
@@ -125,7 +144,9 @@ impl SpecGenerator {
         output.push_str("## 4. 비기능 요구사항 (Non-Functional Requirements)\n\n");
 
         // 4.1 성능
-        let perf_reqs: Vec<_> = spec.requirements.iter()
+        let perf_reqs: Vec<_> = spec
+            .requirements
+            .iter()
             .filter(|r| r.category == RequirementCategory::Performance)
             .collect();
 
@@ -137,7 +158,9 @@ impl SpecGenerator {
         }
 
         // 4.2 보안
-        let sec_reqs: Vec<_> = spec.requirements.iter()
+        let sec_reqs: Vec<_> = spec
+            .requirements
+            .iter()
             .filter(|r| r.category == RequirementCategory::Security)
             .collect();
 
@@ -149,7 +172,9 @@ impl SpecGenerator {
         }
 
         // 5. 인터페이스 요구사항
-        let if_reqs: Vec<_> = spec.requirements.iter()
+        let if_reqs: Vec<_> = spec
+            .requirements
+            .iter()
             .filter(|r| r.category == RequirementCategory::Interface)
             .collect();
 
@@ -161,7 +186,9 @@ impl SpecGenerator {
         }
 
         // 6. 데이터 요구사항
-        let data_reqs: Vec<_> = spec.requirements.iter()
+        let data_reqs: Vec<_> = spec
+            .requirements
+            .iter()
             .filter(|r| r.category == RequirementCategory::Data)
             .collect();
 
@@ -173,7 +200,9 @@ impl SpecGenerator {
         }
 
         // 7. 제약사항
-        let con_reqs: Vec<_> = spec.requirements.iter()
+        let con_reqs: Vec<_> = spec
+            .requirements
+            .iter()
             .filter(|r| r.category == RequirementCategory::Constraint)
             .collect();
 
@@ -189,12 +218,21 @@ impl SpecGenerator {
         output.push_str("## 요약\n\n");
         output.push_str("| 항목 | 값 |\n");
         output.push_str("|------|----|\n");
-        output.push_str(&format!("| 전체 요구사항 | {} |\n", spec.requirements.len()));
+        output.push_str(&format!(
+            "| 전체 요구사항 | {} |\n",
+            spec.requirements.len()
+        ));
         output.push_str(&format!("| 🟢 MVP | {} |\n", mvp_count));
         output.push_str(&format!("| 🔵 Core | {} |\n", core_count));
         output.push_str(&format!("| 🟡 Product | {} |\n", product_count));
-        output.push_str(&format!("| 분석 파일 수 | {} |\n", spec.analyzed_files.len()));
-        output.push_str(&format!("| 전체 신뢰도 | {:.1}% |\n", spec.overall_confidence * 100.0));
+        output.push_str(&format!(
+            "| 분석 파일 수 | {} |\n",
+            spec.analyzed_files.len()
+        ));
+        output.push_str(&format!(
+            "| 전체 신뢰도 | {:.1}% |\n",
+            spec.overall_confidence * 100.0
+        ));
 
         // RFC 2119 참조
         output.push_str("\n---\n\n");
@@ -212,7 +250,10 @@ impl SpecGenerator {
         output.push_str("## 변경 이력\n\n");
         output.push_str("| 버전 | 날짜 | 작성자 | 변경 내용 |\n");
         output.push_str("|------|------|--------|----------|\n");
-        output.push_str(&format!("| 1.0.0 | {} | GIDO Reverse | 역공학 자동 생성 |\n", &spec.generated_at[..10]));
+        output.push_str(&format!(
+            "| 1.0.0 | {} | GIDO Reverse | 역공학 자동 생성 |\n",
+            &spec.generated_at[..10]
+        ));
 
         output
     }
@@ -256,23 +297,33 @@ impl SpecGenerator {
             output.push_str(&format!("{}\n", file));
         }
         if spec.analyzed_files.len() > 30 {
-            output.push_str(&format!("... and {} more files\n", spec.analyzed_files.len() - 30));
+            output.push_str(&format!(
+                "... and {} more files\n",
+                spec.analyzed_files.len() - 30
+            ));
         }
         output.push_str("```\n\n");
 
         // 3. 데이터 모델 (구조체 기반)
         output.push_str("## 3. 데이터 모델\n\n");
-        output.push_str("> 역공학으로 추출된 데이터 구조입니다. 상세 정의는 소스 코드를 참조하세요.\n\n");
+        output.push_str(
+            "> 역공학으로 추출된 데이터 구조입니다. 상세 정의는 소스 코드를 참조하세요.\n\n",
+        );
 
         // 데이터 요구사항에서 추출
-        let data_reqs: Vec<_> = spec.requirements.iter()
+        let data_reqs: Vec<_> = spec
+            .requirements
+            .iter()
             .filter(|r| r.category == RequirementCategory::Data)
             .take(10)
             .collect();
 
         if !data_reqs.is_empty() {
             for req in data_reqs {
-                output.push_str(&format!("### {}\n\n", self.extract_short_title(&req.source.element_name)));
+                output.push_str(&format!(
+                    "### {}\n\n",
+                    self.extract_short_title(&req.source.element_name)
+                ));
                 output.push_str(&format!("> Source: `{}`\n\n", req.source.file));
             }
         }
@@ -302,13 +353,19 @@ impl SpecGenerator {
         output.push_str("- [ ] 불필요한 요구사항 제거\n\n");
 
         // 티어별 그룹화
-        let mvp_reqs: Vec<_> = spec.requirements.iter()
+        let mvp_reqs: Vec<_> = spec
+            .requirements
+            .iter()
             .filter(|r| r.tier == RequirementTier::Mvp)
             .collect();
-        let core_reqs: Vec<_> = spec.requirements.iter()
+        let core_reqs: Vec<_> = spec
+            .requirements
+            .iter()
             .filter(|r| r.tier == RequirementTier::Core)
             .collect();
-        let product_reqs: Vec<_> = spec.requirements.iter()
+        let product_reqs: Vec<_> = spec
+            .requirements
+            .iter()
             .filter(|r| r.tier == RequirementTier::Product)
             .collect();
 
@@ -323,7 +380,7 @@ impl SpecGenerator {
                     req.id
                 ));
             }
-            output.push_str("\n");
+            output.push('\n');
         }
 
         // Phase 2: Core
@@ -337,7 +394,7 @@ impl SpecGenerator {
                     req.id
                 ));
             }
-            output.push_str("\n");
+            output.push('\n');
         }
 
         // Phase 3: Product
@@ -351,7 +408,7 @@ impl SpecGenerator {
                     req.id
                 ));
             }
-            output.push_str("\n");
+            output.push('\n');
         }
 
         // 요약
@@ -361,8 +418,14 @@ impl SpecGenerator {
         output.push_str("|-------|----------|------|\n");
         output.push_str("| Phase 0: 스펙 검토 | 4 | ☐ 대기 |\n");
         output.push_str(&format!("| Phase 1: MVP | {} | ☐ 대기 |\n", mvp_reqs.len()));
-        output.push_str(&format!("| Phase 2: Core | {} | ☐ 대기 |\n", core_reqs.len()));
-        output.push_str(&format!("| Phase 3: Product | {} | ☐ 대기 |\n", product_reqs.len()));
+        output.push_str(&format!(
+            "| Phase 2: Core | {} | ☐ 대기 |\n",
+            core_reqs.len()
+        ));
+        output.push_str(&format!(
+            "| Phase 3: Product | {} | ☐ 대기 |\n",
+            product_reqs.len()
+        ));
 
         output
     }
@@ -374,7 +437,10 @@ impl SpecGenerator {
         // YAML 프론트매터
         output.push_str("---\n");
         output.push_str(&format!("id: {}-acceptance\n", spec.name));
-        output.push_str(&format!("title: \"{} 인수 조건\"\n", self.humanize_spec_name(&spec.name)));
+        output.push_str(&format!(
+            "title: \"{} 인수 조건\"\n",
+            self.humanize_spec_name(&spec.name)
+        ));
         output.push_str("version: \"1.0.0\"\n");
         output.push_str("type: acceptance\n");
         output.push_str("status: draft\n");
@@ -390,42 +456,66 @@ impl SpecGenerator {
         output.push_str("---\n\n");
 
         // MVP 기능 요구사항에 대한 인수 조건 생성 (MVP가 없으면 신뢰도 상위 요구사항 사용)
-        let mut func_reqs: Vec<_> = spec.requirements.iter()
-            .filter(|r| r.category == RequirementCategory::Functional && r.tier == RequirementTier::Mvp)
+        let mut func_reqs: Vec<_> = spec
+            .requirements
+            .iter()
+            .filter(|r| {
+                r.category == RequirementCategory::Functional && r.tier == RequirementTier::Mvp
+            })
             .take(10)
             .collect();
 
         // MVP가 없으면 신뢰도 상위 Functional 요구사항 사용 (fallback)
         if func_reqs.is_empty() {
-            let mut sorted: Vec<_> = spec.requirements.iter()
+            let mut sorted: Vec<_> = spec
+                .requirements
+                .iter()
                 .filter(|r| r.category == RequirementCategory::Functional)
                 .collect();
-            sorted.sort_by(|a, b| b.confidence.partial_cmp(&a.confidence).unwrap_or(std::cmp::Ordering::Equal));
+            sorted.sort_by(|a, b| {
+                b.confidence
+                    .partial_cmp(&a.confidence)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
             func_reqs = sorted.into_iter().take(10).collect();
         }
 
         // 그래도 없으면 모든 요구사항에서 상위 10개 사용
         if func_reqs.is_empty() {
             let mut sorted: Vec<_> = spec.requirements.iter().collect();
-            sorted.sort_by(|a, b| b.confidence.partial_cmp(&a.confidence).unwrap_or(std::cmp::Ordering::Equal));
+            sorted.sort_by(|a, b| {
+                b.confidence
+                    .partial_cmp(&a.confidence)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
             func_reqs = sorted.into_iter().take(10).collect();
         }
 
         for (idx, req) in func_reqs.iter().enumerate() {
-            output.push_str(&format!("## AC-{:03} - {}\n\n", idx + 1, self.extract_short_title(&req.source.element_name)));
+            output.push_str(&format!(
+                "## AC-{:03} - {}\n\n",
+                idx + 1,
+                self.extract_short_title(&req.source.element_name)
+            ));
             output.push_str(&format!("**요구사항 ID**: {}\n\n", req.id));
 
             output.push_str("### 시나리오 1: 정상 케이스\n\n");
             output.push_str("```gherkin\n");
             output.push_str("Given 시스템이 정상 상태이고\n");
-            output.push_str(&format!("When {} 기능을 실행하면\n", self.extract_short_title(&req.source.element_name)));
+            output.push_str(&format!(
+                "When {} 기능을 실행하면\n",
+                self.extract_short_title(&req.source.element_name)
+            ));
             output.push_str("Then 예상된 결과가 반환되어야 한다\n");
             output.push_str("```\n\n");
 
             output.push_str("### 시나리오 2: 오류 케이스\n\n");
             output.push_str("```gherkin\n");
             output.push_str("Given 잘못된 입력이 주어졌을 때\n");
-            output.push_str(&format!("When {} 기능을 실행하면\n", self.extract_short_title(&req.source.element_name)));
+            output.push_str(&format!(
+                "When {} 기능을 실행하면\n",
+                self.extract_short_title(&req.source.element_name)
+            ));
             output.push_str("Then 적절한 오류 메시지가 표시되어야 한다\n");
             output.push_str("```\n\n");
 
@@ -437,8 +527,7 @@ impl SpecGenerator {
 
     /// 스펙 이름을 사람이 읽기 좋은 형태로 변환
     pub(crate) fn humanize_spec_name(&self, name: &str) -> String {
-        name.replace('-', " ")
-            .replace('_', " ")
+        name.replace(['-', '_'], " ")
             .split_whitespace()
             .map(|word| {
                 let mut chars = word.chars();
@@ -471,9 +560,16 @@ impl SpecGenerator {
         if parts.len() >= 2 {
             // src/commands/blog/ -> "Blog"
             // src/services/auth.rs -> "Auth"
-            if let Some(idx) = parts.iter().position(|&p| p == "commands" || p == "services" || p == "modules" || p == "components") {
+            if let Some(idx) = parts.iter().position(|&p| {
+                p == "commands" || p == "services" || p == "modules" || p == "components"
+            }) {
                 if let Some(domain) = parts.get(idx + 1) {
-                    return self.humanize_spec_name(domain.trim_end_matches(".rs").trim_end_matches(".ts").trim_end_matches(".py"));
+                    return self.humanize_spec_name(
+                        domain
+                            .trim_end_matches(".rs")
+                            .trim_end_matches(".ts")
+                            .trim_end_matches(".py"),
+                    );
                 }
             }
         }
@@ -503,8 +599,7 @@ impl SpecGenerator {
     pub(crate) fn extract_short_title(&self, element_name: &str) -> String {
         // snake_case -> Title Case
         element_name
-            .replace('_', " ")
-            .replace('-', " ")
+            .replace(['_', '-'], " ")
             .split_whitespace()
             .map(|word| {
                 let mut chars = word.chars();
@@ -585,7 +680,7 @@ mod tests {
         let markdown = generator.to_markdown(&spec);
 
         assert!(markdown.contains("My Feature"));
-        assert!(markdown.contains("G-SFR-"));  // 새로운 G-* ID 형식
+        assert!(markdown.contains("G-SFR-")); // 새로운 G-* ID 형식
     }
 
     #[test]
@@ -593,7 +688,10 @@ mod tests {
         let generator = SpecGenerator::new();
 
         assert_eq!(generator.humanize_spec_name("my-feature"), "My Feature");
-        assert_eq!(generator.humanize_spec_name("blog_automation"), "Blog Automation");
+        assert_eq!(
+            generator.humanize_spec_name("blog_automation"),
+            "Blog Automation"
+        );
         // "UserAuth" has no separator, so it's treated as a single word
         assert_eq!(generator.humanize_spec_name("UserAuth"), "UserAuth");
     }

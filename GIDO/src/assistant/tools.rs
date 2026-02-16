@@ -2,21 +2,37 @@
 //!
 //! GIDO CLI 기능을 자연어 인터페이스로 제공
 
-use super::{Intent, ConversationContext};
+use super::{ConversationContext, Intent};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 // GIDO 모듈 연동
 use crate::commands::gap;
-use crate::compliance::{ComplianceChecker, ContentType, pii_filter};
+use crate::compliance::{pii_filter, ComplianceChecker, ContentType};
 
 /// RFC 2119 키워드
-const RFC_2119_KEYWORDS: &[&str] = &["MUST", "SHALL", "SHOULD", "MAY", "MUST NOT", "SHALL NOT", "SHOULD NOT"];
+const RFC_2119_KEYWORDS: &[&str] = &[
+    "MUST",
+    "SHALL",
+    "SHOULD",
+    "MAY",
+    "MUST NOT",
+    "SHALL NOT",
+    "SHOULD NOT",
+];
 
 /// 모호한 표현
 const AMBIGUOUS_TERMS: &[&str] = &[
-    "빠르게", "적절히", "효율적으로", "사용자 친화적", "간단히",
-    "필요에 따라", "가능하면", "적당히", "좋은", "나쁜",
+    "빠르게",
+    "적절히",
+    "효율적으로",
+    "사용자 친화적",
+    "간단히",
+    "필요에 따라",
+    "가능하면",
+    "적당히",
+    "좋은",
+    "나쁜",
 ];
 
 /// 사용 가능한 도구
@@ -48,9 +64,7 @@ pub enum ToolResult {
         data: Option<serde_json::Value>,
     },
     /// 오류
-    Error {
-        message: String,
-    },
+    Error { message: String },
     /// 도구 실행 없음 (일반 대화)
     NoAction,
 }
@@ -95,9 +109,7 @@ impl ToolExecutor {
             Intent::Validate => self.validate_spec(spec_id),
             Intent::Gap => self.gap_analyze(spec_id),
             Intent::Compliance => self.compliance_check(spec_id),
-            Intent::ChangeRequest => {
-                self.create_change_request(spec_id, &_context.last_message)
-            }
+            Intent::ChangeRequest => self.create_change_request(spec_id, &_context.last_message),
             Intent::Review => self.get_review_status(spec_id),
             Intent::Approve => self.approve_spec(spec_id, &_context.last_message),
             Intent::Reject => self.reject_spec(spec_id, &_context.last_message),
@@ -138,7 +150,8 @@ impl ToolExecutor {
         let lines: Vec<&str> = content.lines().collect();
 
         // 요구사항 개수 카운트
-        let req_count = lines.iter()
+        let req_count = lines
+            .iter()
             .filter(|l| l.contains("[G-") && l.contains("]"))
             .count();
 
@@ -148,7 +161,8 @@ impl ToolExecutor {
         let product_count = lines.iter().filter(|l| l.contains("Product")).count();
 
         // 첫 번째 헤딩 추출
-        let title = lines.iter()
+        let title = lines
+            .iter()
             .find(|l| l.starts_with("# "))
             .map(|l| l.trim_start_matches("# "))
             .unwrap_or("(제목 없음)");
@@ -223,26 +237,42 @@ impl ToolExecutor {
         // 모호한 표현 검증
         for term in AMBIGUOUS_TERMS {
             if content.to_lowercase().contains(&term.to_lowercase()) {
-                warnings.push(format!("모호한 표현 발견: '{}' → 구체적인 수치로 변경 권장", term));
+                warnings.push(format!(
+                    "모호한 표현 발견: '{}' → 구체적인 수치로 변경 권장",
+                    term
+                ));
                 score -= 5;
             }
         }
 
         // 검증 기준 확인
-        if !(content.contains("검증") || content.contains("테스트") || content.contains("- [ ]")) {
+        if !(content.contains("검증") || content.contains("테스트") || content.contains("- [ ]"))
+        {
             warnings.push("검증 기준이 명시되지 않았습니다".to_string());
             score -= 10;
         }
 
-        (score.max(0).min(100) as usize, errors, warnings)
+        (score.clamp(0, 100) as usize, errors, warnings)
     }
 
     /// 검증 결과 포맷팅
-    fn format_validation_result(&self, spec_id: &str, score: usize, errors: &[String], warnings: &[String]) -> String {
+    fn format_validation_result(
+        &self,
+        spec_id: &str,
+        score: usize,
+        errors: &[String],
+        warnings: &[String],
+    ) -> String {
         let mut output = format!("## {} 스펙 검증 결과\n\n", spec_id);
 
         // 점수
-        let score_emoji = if score >= 80 { "🟢" } else if score >= 60 { "🟡" } else { "🔴" };
+        let score_emoji = if score >= 80 {
+            "🟢"
+        } else if score >= 60 {
+            "🟡"
+        } else {
+            "🔴"
+        };
         output.push_str(&format!("**점수**: {} {}/100\n\n", score_emoji, score));
 
         // 오류
@@ -277,8 +307,7 @@ impl ToolExecutor {
 
     /// Gap 분석 - 실제 GIDO gap 모듈 연동
     fn gap_analyze(&self, spec_id: &str) -> ToolResult {
-        let spec_dir = crate::gido_paths::specs_dir()
-            .join(spec_id);
+        let spec_dir = crate::gido_paths::specs_dir().join(spec_id);
 
         if !spec_dir.exists() {
             return ToolResult::Error {
@@ -291,24 +320,38 @@ impl ToolExecutor {
             Ok(result) => {
                 // 결과 포맷팅
                 let mut output = format!("## {} 구현 진행 상황\n\n", spec_id);
-                output.push_str(&format!("**전체 매치율**: {}%\n\n", result.match_rate as u32));
+                output.push_str(&format!(
+                    "**전체 매치율**: {}%\n\n",
+                    result.match_rate as u32
+                ));
 
                 output.push_str("### 점수 상세\n");
                 output.push_str(&format!("- 설계 매치율: {}%\n", result.design_match as u32));
-                output.push_str(&format!("- 아키텍처 준수: {}%\n", result.architecture_compliance as u32));
-                output.push_str(&format!("- 컨벤션 준수: {}%\n\n", result.convention_compliance as u32));
+                output.push_str(&format!(
+                    "- 아키텍처 준수: {}%\n",
+                    result.architecture_compliance as u32
+                ));
+                output.push_str(&format!(
+                    "- 컨벤션 준수: {}%\n\n",
+                    result.convention_compliance as u32
+                ));
 
                 output.push_str("### 요구사항 현황\n");
                 output.push_str(&format!("- 전체: {}개\n", result.total_requirements));
                 output.push_str(&format!("- 구현됨: {}개\n", result.matched_requirements));
-                output.push_str(&format!("- 누락: {}개\n\n", result.missing_requirements.len()));
+                output.push_str(&format!(
+                    "- 누락: {}개\n\n",
+                    result.missing_requirements.len()
+                ));
 
                 // 누락된 요구사항 목록
                 if !result.missing_requirements.is_empty() {
                     output.push_str("### 🔴 미구현 요구사항\n");
                     for gap_item in &result.missing_requirements {
-                        output.push_str(&format!("- **{}**: {} ({})\n",
-                            gap_item.id, gap_item.title, gap_item.priority));
+                        output.push_str(&format!(
+                            "- **{}**: {} ({})\n",
+                            gap_item.id, gap_item.title, gap_item.priority
+                        ));
                     }
                     output.push_str("\n자세한 내용을 원하시면 요구사항 ID를 말씀해주세요.\n");
                 } else {
@@ -376,13 +419,18 @@ impl ToolExecutor {
             "❌ 위반"
         };
         output.push_str(&format!("**결과**: {}\n", status));
-        output.push_str(&format!("**위험도 점수**: {:.2}/1.0\n\n", result.risk_score));
+        output.push_str(&format!(
+            "**위험도 점수**: {:.2}/1.0\n\n",
+            result.risk_score
+        ));
 
         // 자율점검표 결과
         output.push_str("### 자율점검 항목\n");
         let checklist = &result.checklist;
-        output.push_str(&format!("**점수**: {:.0}/100 ({}/{})\n\n",
-            checklist.score, checklist.passed_count, checklist.total_count));
+        output.push_str(&format!(
+            "**점수**: {:.0}/100 ({}/{})\n\n",
+            checklist.score, checklist.passed_count, checklist.total_count
+        ));
 
         for item in &checklist.items {
             let check = if item.passed { "[x]" } else { "[ ]" };
@@ -394,9 +442,11 @@ impl ToolExecutor {
         if pii_result.has_pii {
             output.push_str("### ⚠️ 개인정보(PII) 감지\n");
             for item in &pii_result.detected_items {
-                output.push_str(&format!("- {}: {}\n",
+                output.push_str(&format!(
+                    "- {}: {}\n",
                     item.pii_type.beginner_explanation(),
-                    item.masked_preview));
+                    item.masked_preview
+                ));
             }
             output.push_str("\n**권장**: 스펙에서 개인정보를 제거하세요.\n\n");
         }
@@ -405,10 +455,12 @@ impl ToolExecutor {
         if !result.violations.is_empty() {
             output.push_str("### ❌ 위반 사항\n");
             for violation in &result.violations {
-                output.push_str(&format!("- **[{}]** {} ({})\n",
+                output.push_str(&format!(
+                    "- **[{}]** {} ({})\n",
                     violation.rule_id,
                     violation.description,
-                    violation.severity.as_str()));
+                    violation.severity.as_str()
+                ));
                 output.push_str(&format!("  → 조치: {}\n", violation.remediation));
             }
             output.push('\n');
@@ -418,8 +470,10 @@ impl ToolExecutor {
         if !result.warnings.is_empty() {
             output.push_str("### ⚠️ 경고 사항\n");
             for warning in &result.warnings {
-                output.push_str(&format!("- **[{}]** {}\n",
-                    warning.rule_id, warning.message));
+                output.push_str(&format!(
+                    "- **[{}]** {}\n",
+                    warning.rule_id, warning.message
+                ));
                 output.push_str(&format!("  → 권장: {}\n", warning.recommendation));
             }
             output.push('\n');
@@ -429,7 +483,9 @@ impl ToolExecutor {
         if result.passed && !pii_result.has_pii {
             output.push_str("✅ AI 기본법 준수 요건을 충족합니다.\n");
         } else {
-            output.push_str("자세한 준수 보고서를 원하시면 \"준수 보고서 생성해줘\"라고 말씀해주세요.\n");
+            output.push_str(
+                "자세한 준수 보고서를 원하시면 \"준수 보고서 생성해줘\"라고 말씀해주세요.\n",
+            );
         }
 
         ToolResult::Success {
@@ -545,7 +601,10 @@ impl ToolExecutor {
         let req_lower = request.to_lowercase();
 
         // 키워드 기반 티어 추정
-        let tier = if req_lower.contains("보안") || req_lower.contains("인증") || req_lower.contains("otp") {
+        let tier = if req_lower.contains("보안")
+            || req_lower.contains("인증")
+            || req_lower.contains("otp")
+        {
             "Core".to_string()
         } else if req_lower.contains("성능") || req_lower.contains("최적화") {
             "Product".to_string()
@@ -558,7 +617,8 @@ impl ToolExecutor {
         // 요청 내용에서 EARS 형식 생성
         // 간단한 패턴 매칭으로 변환
         let ears = if req_lower.contains("추가") || req_lower.contains("기능") {
-            let action = request.replace("추가해줘", "")
+            let action = request
+                .replace("추가해줘", "")
                 .replace("추가해", "")
                 .replace("해줘", "")
                 .trim()
@@ -568,7 +628,8 @@ impl ToolExecutor {
                 tier, action
             )
         } else if req_lower.contains("변경") || req_lower.contains("수정") {
-            let target = request.replace("변경해줘", "")
+            let target = request
+                .replace("변경해줘", "")
                 .replace("수정해줘", "")
                 .replace("바꿔줘", "")
                 .trim()
@@ -645,11 +706,13 @@ impl ToolExecutor {
             std::fs::read_to_string(&reviews_path)
                 .ok()
                 .and_then(|s| serde_json::from_str(&s).ok())
-                .unwrap_or_else(|| serde_json::json!({
-                    "current_status": "초안",
-                    "reviews": [],
-                    "change_requests": []
-                }))
+                .unwrap_or_else(|| {
+                    serde_json::json!({
+                        "current_status": "초안",
+                        "reviews": [],
+                        "change_requests": []
+                    })
+                })
         } else {
             serde_json::json!({
                 "current_status": "초안",
@@ -667,18 +730,25 @@ impl ToolExecutor {
             "created_at": chrono::Local::now().format("%Y-%m-%dT%H:%M:%S").to_string()
         });
 
-        if let Some(arr) = data.get_mut("change_requests").and_then(|v| v.as_array_mut()) {
+        if let Some(arr) = data
+            .get_mut("change_requests")
+            .and_then(|v| v.as_array_mut())
+        {
             arr.push(new_cr);
         }
 
         // 파일 저장
-        let _ = std::fs::write(&reviews_path, serde_json::to_string_pretty(&data).unwrap_or_default());
+        let _ = std::fs::write(
+            &reviews_path,
+            serde_json::to_string_pretty(&data).unwrap_or_default(),
+        );
     }
 
     /// 리뷰 상태 조회 (상세)
     fn get_review_status(&self, spec_id: &str) -> ToolResult {
         let data = self.read_reviews_json(spec_id);
-        let status = data.get("current_status")
+        let status = data
+            .get("current_status")
             .and_then(|v| v.as_str())
             .unwrap_or("초안");
 
@@ -700,7 +770,10 @@ impl ToolExecutor {
                 output.push_str("### 📜 리뷰 히스토리\n\n");
                 for review in reviews.iter().rev().take(5) {
                     let date = review.get("date").and_then(|v| v.as_str()).unwrap_or("-");
-                    let reviewer = review.get("reviewer").and_then(|v| v.as_str()).unwrap_or("-");
+                    let reviewer = review
+                        .get("reviewer")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("-");
                     let action = review.get("action").and_then(|v| v.as_str()).unwrap_or("-");
                     let comment = review.get("comment").and_then(|v| v.as_str()).unwrap_or("");
 
@@ -711,8 +784,10 @@ impl ToolExecutor {
                         _ => "📝",
                     };
 
-                    output.push_str(&format!("- **{}** {} - {} {}\n",
-                        date, action_icon, reviewer, action));
+                    output.push_str(&format!(
+                        "- **{}** {} - {} {}\n",
+                        date, action_icon, reviewer, action
+                    ));
                     if !comment.is_empty() {
                         output.push_str(&format!("  > {}\n", comment));
                     }
@@ -723,12 +798,16 @@ impl ToolExecutor {
 
         // 대기 중인 수정 요청
         if let Some(crs) = data.get("change_requests").and_then(|v| v.as_array()) {
-            let pending: Vec<_> = crs.iter()
+            let pending: Vec<_> = crs
+                .iter()
                 .filter(|cr| cr.get("status").and_then(|v| v.as_str()) == Some("대기중"))
                 .collect();
 
             if !pending.is_empty() {
-                output.push_str(&format!("### 📋 대기 중인 수정 요청 ({}건)\n\n", pending.len()));
+                output.push_str(&format!(
+                    "### 📋 대기 중인 수정 요청 ({}건)\n\n",
+                    pending.len()
+                ));
                 for cr in pending.iter().take(3) {
                     let id = cr.get("id").and_then(|v| v.as_str()).unwrap_or("-");
                     let request = cr.get("request").and_then(|v| v.as_str()).unwrap_or("-");
@@ -768,7 +847,8 @@ impl ToolExecutor {
     /// 검토 시작
     fn start_review(&self, spec_id: &str) -> ToolResult {
         let mut data = self.read_reviews_json(spec_id);
-        let current_status = data.get("current_status")
+        let current_status = data
+            .get("current_status")
             .and_then(|v| v.as_str())
             .unwrap_or("초안");
 
@@ -825,7 +905,8 @@ impl ToolExecutor {
     /// 스펙 승인
     fn approve_spec(&self, spec_id: &str, message: &str) -> ToolResult {
         let mut data = self.read_reviews_json(spec_id);
-        let current_status = data.get("current_status")
+        let current_status = data
+            .get("current_status")
             .and_then(|v| v.as_str())
             .unwrap_or("초안");
 
@@ -890,7 +971,8 @@ impl ToolExecutor {
     /// 스펙 반려
     fn reject_spec(&self, spec_id: &str, message: &str) -> ToolResult {
         let mut data = self.read_reviews_json(spec_id);
-        let current_status = data.get("current_status")
+        let current_status = data
+            .get("current_status")
             .and_then(|v| v.as_str())
             .unwrap_or("초안");
 
@@ -970,11 +1052,13 @@ impl ToolExecutor {
             std::fs::read_to_string(&reviews_path)
                 .ok()
                 .and_then(|s| serde_json::from_str(&s).ok())
-                .unwrap_or_else(|| serde_json::json!({
-                    "current_status": "초안",
-                    "reviews": [],
-                    "change_requests": []
-                }))
+                .unwrap_or_else(|| {
+                    serde_json::json!({
+                        "current_status": "초안",
+                        "reviews": [],
+                        "change_requests": []
+                    })
+                })
         } else {
             serde_json::json!({
                 "current_status": "초안",
@@ -990,7 +1074,10 @@ impl ToolExecutor {
             .join(spec_id)
             .join("reviews.json");
 
-        let _ = std::fs::write(&reviews_path, serde_json::to_string_pretty(data).unwrap_or_default());
+        let _ = std::fs::write(
+            &reviews_path,
+            serde_json::to_string_pretty(data).unwrap_or_default(),
+        );
     }
 
     /// requirements.md에 리뷰 기록 추가
@@ -1091,7 +1178,9 @@ impl ToolExecutor {
                 let output = format!(
                     "## 🧩 HADA Think 완료\n\n**과제:** {}\n\n{}",
                     result.task,
-                    result.phases.iter()
+                    result
+                        .phases
+                        .iter()
                         .map(|p| format!("### {} {}\n\n{}", p.icon, p.name, p.content))
                         .collect::<Vec<_>>()
                         .join("\n\n")
@@ -1108,11 +1197,10 @@ impl ToolExecutor {
                         "phases": result.phases.iter().map(|p| p.name.clone()).collect::<Vec<_>>(),
                     })),
                 }
-            },
+            }
             Err(e) => ToolResult::Error { message: e },
         }
     }
-
 }
 
 impl Default for ToolExecutor {

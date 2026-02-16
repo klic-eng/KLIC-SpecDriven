@@ -3,7 +3,7 @@
 //! Real code scan-based spec-to-code sync status
 
 use axum::response::Json;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::collections::{HashMap, HashSet};
 use regex::Regex;
 use crate::commands::web::types::*;
@@ -119,7 +119,7 @@ pub async fn sync_handler() -> Json<SyncResponse> {
 }
 
 /// Extract requirement IDs from spec
-fn extract_spec_requirements(spec_dir: &PathBuf, spec_name: &str) -> Vec<RequirementInfo> {
+fn extract_spec_requirements(spec_dir: &Path, spec_name: &str) -> Vec<RequirementInfo> {
     let req_path = spec_dir.join(spec_name).join("requirements.md");
     let mut requirements = Vec::new();
 

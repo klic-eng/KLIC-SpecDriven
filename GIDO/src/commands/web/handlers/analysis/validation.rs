@@ -38,13 +38,13 @@ pub async fn validation_handler() -> Json<ValidationResponse> {
 
                 // EARS format validation (simple pattern check)
                 for (line_num, line) in content.lines().enumerate() {
-                    if line.contains("**[G-") && !line.contains("WHEN") && !line.contains("시스템은") {
-                        if !line.contains("MUST") && !line.contains("SHALL") && !line.contains("SHOULD") && !line.contains("MAY") {
-                            warnings.push(ValidationWarning {
-                                line: (line_num + 1) as u32,
-                                message: "RFC 2119 키워드(MUST/SHOULD/MAY)가 없습니다".to_string(),
-                            });
-                        }
+                    if line.contains("**[G-") && !line.contains("WHEN") && !line.contains("시스템은")
+                        && !line.contains("MUST") && !line.contains("SHALL")
+                        && !line.contains("SHOULD") && !line.contains("MAY") {
+                        warnings.push(ValidationWarning {
+                            line: (line_num + 1) as u32,
+                            message: "RFC 2119 키워드(MUST/SHOULD/MAY)가 없습니다".to_string(),
+                        });
                     }
                 }
             }

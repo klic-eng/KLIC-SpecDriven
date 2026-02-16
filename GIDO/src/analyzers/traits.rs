@@ -2,8 +2,8 @@
 //!
 //! 모든 언어 분석기가 구현해야 하는 공통 인터페이스
 
-use std::path::Path;
 use std::fmt;
+use std::path::Path;
 
 /// 분석 오류
 #[derive(Debug)]
@@ -38,18 +38,13 @@ impl From<std::io::Error> for AnalyzerError {
 }
 
 /// 가시성 수준
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum Visibility {
     Public,
+    #[default]
     Private,
-    Protected,  // 일부 언어용
-    Internal,   // 패키지/모듈 수준
-}
-
-impl Default for Visibility {
-    fn default() -> Self {
-        Visibility::Private
-    }
+    Protected, // 일부 언어용
+    Internal,  // 패키지/모듈 수준
 }
 
 /// 파라미터 정보
@@ -129,7 +124,7 @@ pub struct EnumInfo {
 pub struct ImportInfo {
     pub path: String,
     pub alias: Option<String>,
-    pub items: Vec<String>,  // 특정 아이템만 import할 경우
+    pub items: Vec<String>, // 특정 아이템만 import할 경우
 }
 
 /// 파일 분석 결과
@@ -180,19 +175,27 @@ impl FileAnalysis {
     /// Public API 추출 (스펙 생성용)
     pub fn public_api(&self) -> PublicApi {
         PublicApi {
-            functions: self.functions.iter()
+            functions: self
+                .functions
+                .iter()
                 .filter(|f| f.visibility == Visibility::Public)
                 .cloned()
                 .collect(),
-            structs: self.structs.iter()
+            structs: self
+                .structs
+                .iter()
                 .filter(|s| s.visibility == Visibility::Public)
                 .cloned()
                 .collect(),
-            traits: self.traits.iter()
+            traits: self
+                .traits
+                .iter()
                 .filter(|t| t.visibility == Visibility::Public)
                 .cloned()
                 .collect(),
-            enums: self.enums.iter()
+            enums: self
+                .enums
+                .iter()
                 .filter(|e| e.visibility == Visibility::Public)
                 .cloned()
                 .collect(),

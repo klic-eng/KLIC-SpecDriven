@@ -8,12 +8,25 @@ use chrono::Local;
 
 use crate::analyzers::{FileAnalysis, FunctionInfo, StructInfo, TraitInfo, Visibility};
 
-use super::framework::{get_framework_patterns, is_boilerplate, is_utility_class, FrameworkFilter, FrameworkType};
+use super::framework::{
+    get_framework_patterns, is_boilerplate, is_utility_class, FrameworkFilter, FrameworkType,
+};
 use super::types::{
-    EarsPattern, ElementType, GeneratedRequirement, GeneratedSpec, RequirementCategory,
-    RequirementSource, RequirementTier, Rfc2119Keyword, SpecStatus,
+    ConfidenceBreakdown,
     // Phase 6: SDD-tool 개선 포인트
-    Domain, ConfidenceBreakdown, DomainGroup, ExtractedSymbol, ExtractionResult,
+    Domain,
+    DomainGroup,
+    EarsPattern,
+    ElementType,
+    ExtractedSymbol,
+    ExtractionResult,
+    GeneratedRequirement,
+    GeneratedSpec,
+    RequirementCategory,
+    RequirementSource,
+    RequirementTier,
+    Rfc2119Keyword,
+    SpecStatus,
 };
 
 /// EARS 스펙 생성기
@@ -123,7 +136,9 @@ impl SpecGenerator {
 
     /// 감지된 도메인 목록 반환
     pub fn detected_domains(&self) -> Vec<(Domain, usize)> {
-        let mut domains: Vec<_> = self.detected_domains.iter()
+        let mut domains: Vec<_> = self
+            .detected_domains
+            .iter()
             .map(|(d, c)| (*d, *c))
             .collect();
         domains.sort_by(|a, b| b.1.cmp(&a.1)); // 파일 수 내림차순
@@ -132,7 +147,8 @@ impl SpecGenerator {
 
     /// 주요 도메인 반환 (가장 많은 파일을 가진 도메인)
     pub fn primary_domain(&self) -> Domain {
-        self.detected_domains.iter()
+        self.detected_domains
+            .iter()
             .filter(|(d, _)| **d != Domain::Test && **d != Domain::Utility)
             .max_by_key(|(_, count)| *count)
             .map(|(d, _)| *d)
@@ -148,10 +164,15 @@ impl SpecGenerator {
             groups.entry(domain).or_default().push(req.clone());
         }
 
-        let mut result: Vec<DomainGroup> = groups.into_iter()
+        let mut result: Vec<DomainGroup> = groups
+            .into_iter()
             .map(|(domain, requirements)| {
                 let file_count = self.detected_domains.get(&domain).copied().unwrap_or(0);
-                DomainGroup { domain, requirements, file_count }
+                DomainGroup {
+                    domain,
+                    requirements,
+                    file_count,
+                }
             })
             .collect();
 
@@ -165,7 +186,11 @@ impl SpecGenerator {
     // ========================================================================
 
     /// 상세 신뢰도 계산 (SDD-tool 방식: 구조 30%, 문서 25%, 테스트 25%, 네이밍 20%)
-    fn calculate_detailed_confidence(&self, func: &FunctionInfo, file_path: &str) -> ConfidenceBreakdown {
+    fn calculate_detailed_confidence(
+        &self,
+        func: &FunctionInfo,
+        file_path: &str,
+    ) -> ConfidenceBreakdown {
         let mut breakdown = ConfidenceBreakdown::new();
 
         // 1. 구조 분석 (30%) - 타입 정보 완성도
@@ -196,7 +221,9 @@ impl SpecGenerator {
         if !func.params.is_empty() {
             score += 0.15;
             // 모든 파라미터에 타입 정보가 있으면 추가 점수
-            let typed_params = func.params.iter()
+            let typed_params = func
+                .params
+                .iter()
                 .filter(|p| p.type_annotation.is_some())
                 .count();
             if typed_params == func.params.len() {
@@ -250,8 +277,13 @@ impl SpecGenerator {
             let test_lower = test_path.to_lowercase();
             // 함수명이 테스트 파일에 포함되어 있거나
             // 모듈명이 일치하는 테스트 파일이 있으면
-            test_lower.contains(&func_name_lower) ||
-            test_lower.contains(&file_path.replace(".rs", "").replace(".py", "").replace(".ts", ""))
+            test_lower.contains(&func_name_lower)
+                || test_lower.contains(
+                    &file_path
+                        .replace(".rs", "")
+                        .replace(".py", "")
+                        .replace(".ts", ""),
+                )
         });
 
         if has_related_test {
@@ -279,17 +311,23 @@ impl SpecGenerator {
 
         // 좋은 동사 접두사
         let good_prefixes = [
-            "get", "set", "create", "update", "delete", "find", "search",
-            "validate", "process", "handle", "send", "receive", "is_", "has_",
-            "can_", "should_", "with_", "from_", "to_", "into_", "as_",
+            "get", "set", "create", "update", "delete", "find", "search", "validate", "process",
+            "handle", "send", "receive", "is_", "has_", "can_", "should_", "with_", "from_", "to_",
+            "into_", "as_",
         ];
         if good_prefixes.iter().any(|p| name_lower.starts_with(p)) {
             score += 0.3;
         }
 
         // snake_case 또는 camelCase 준수
-        let is_snake = name.chars().all(|c| c.is_lowercase() || c == '_' || c.is_numeric());
-        let is_camel = name.chars().next().map(|c| c.is_lowercase()).unwrap_or(false)
+        let is_snake = name
+            .chars()
+            .all(|c| c.is_lowercase() || c == '_' || c.is_numeric());
+        let is_camel = name
+            .chars()
+            .next()
+            .map(|c| c.is_lowercase())
+            .unwrap_or(false)
             && !name.contains('_');
         if is_snake || is_camel {
             score += 0.2;
@@ -303,7 +341,11 @@ impl SpecGenerator {
     // ========================================================================
 
     /// 심볼만 추출 (스펙 생성 없이)
-    pub fn extract_symbols(&mut self, spec_name: &str, analyses: &[FileAnalysis]) -> ExtractionResult {
+    pub fn extract_symbols(
+        &mut self,
+        spec_name: &str,
+        analyses: &[FileAnalysis],
+    ) -> ExtractionResult {
         let mut symbols = Vec::new();
 
         // 도메인 먼저 감지
@@ -315,7 +357,9 @@ impl SpecGenerator {
             // 함수 추출
             for func in &analysis.functions {
                 if func.visibility == Visibility::Public {
-                    let signature = func.return_type.as_ref()
+                    let signature = func
+                        .return_type
+                        .as_ref()
                         .map(|ret| format!("fn {}(...) -> {}", func.name, ret))
                         .or_else(|| Some(format!("fn {}(...)", func.name)));
 
@@ -342,7 +386,11 @@ impl SpecGenerator {
                         line: struct_info.line_start,
                         domain: file_domain,
                         visibility: "public".to_string(),
-                        signature: Some(format!("struct {} {{ {} fields }}", struct_info.name, struct_info.fields.len())),
+                        signature: Some(format!(
+                            "struct {} {{ {} fields }}",
+                            struct_info.name,
+                            struct_info.fields.len()
+                        )),
                         doc_comment: struct_info.doc_comment.clone(),
                     });
 
@@ -356,7 +404,9 @@ impl SpecGenerator {
                                 line: method.line_start,
                                 domain: Domain::from_function_name(&method.name),
                                 visibility: "public".to_string(),
-                                signature: method.return_type.as_ref()
+                                signature: method
+                                    .return_type
+                                    .as_ref()
                                     .map(|ret| format!("fn {}(...) -> {}", method.name, ret)),
                                 doc_comment: method.doc_comment.clone(),
                             });
@@ -375,7 +425,11 @@ impl SpecGenerator {
                         line: trait_info.line_start,
                         domain: file_domain,
                         visibility: "public".to_string(),
-                        signature: Some(format!("trait {} {{ {} methods }}", trait_info.name, trait_info.methods.len())),
+                        signature: Some(format!(
+                            "trait {} {{ {} methods }}",
+                            trait_info.name,
+                            trait_info.methods.len()
+                        )),
                         doc_comment: trait_info.doc_comment.clone(),
                     });
                 }
@@ -391,7 +445,11 @@ impl SpecGenerator {
                         line: enum_info.line_start,
                         domain: file_domain,
                         visibility: "public".to_string(),
-                        signature: Some(format!("enum {} {{ {} variants }}", enum_info.name, enum_info.variants.len())),
+                        signature: Some(format!(
+                            "enum {} {{ {} variants }}",
+                            enum_info.name,
+                            enum_info.variants.len()
+                        )),
                         doc_comment: enum_info.doc_comment.clone(),
                     });
                 }
@@ -416,11 +474,17 @@ impl SpecGenerator {
     // ========================================================================
 
     /// 기존 스펙과 병합 (새 요소만 추가)
-    pub fn merge_with_existing(&self, existing: &GeneratedSpec, new_spec: &GeneratedSpec) -> GeneratedSpec {
+    pub fn merge_with_existing(
+        &self,
+        existing: &GeneratedSpec,
+        new_spec: &GeneratedSpec,
+    ) -> GeneratedSpec {
         let mut merged_requirements = existing.requirements.clone();
 
         // 기존 요구사항의 소스 위치 집합
-        let existing_sources: std::collections::HashSet<_> = existing.requirements.iter()
+        let existing_sources: std::collections::HashSet<_> = existing
+            .requirements
+            .iter()
             .map(|r| (&r.source.file, &r.source.element_name))
             .collect();
 
@@ -444,7 +508,10 @@ impl SpecGenerator {
         let overall_confidence = if merged_requirements.is_empty() {
             0.0
         } else {
-            merged_requirements.iter().map(|r| r.confidence).sum::<f64>()
+            merged_requirements
+                .iter()
+                .map(|r| r.confidence)
+                .sum::<f64>()
                 / merged_requirements.len() as f64
         };
 
@@ -502,30 +569,46 @@ impl SpecGenerator {
         let name = func.name.to_lowercase();
 
         // 보안 관련
-        if name.contains("auth") || name.contains("secure") || name.contains("encrypt")
-            || name.contains("password") || name.contains("token") || name.contains("permission")
+        if name.contains("auth")
+            || name.contains("secure")
+            || name.contains("encrypt")
+            || name.contains("password")
+            || name.contains("token")
+            || name.contains("permission")
         {
             return RequirementCategory::Security;
         }
 
         // 인터페이스 관련
-        if name.starts_with("handle_") || name.starts_with("on_") || name.contains("_handler")
-            || name.contains("controller") || name.contains("endpoint") || name.contains("api")
+        if name.starts_with("handle_")
+            || name.starts_with("on_")
+            || name.contains("_handler")
+            || name.contains("controller")
+            || name.contains("endpoint")
+            || name.contains("api")
         {
             return RequirementCategory::Interface;
         }
 
         // 데이터 관련
-        if name.contains("save") || name.contains("load") || name.contains("store")
-            || name.contains("fetch") || name.contains("query") || name.contains("database")
-            || name.contains("dao") || name.contains("repository")
+        if name.contains("save")
+            || name.contains("load")
+            || name.contains("store")
+            || name.contains("fetch")
+            || name.contains("query")
+            || name.contains("database")
+            || name.contains("dao")
+            || name.contains("repository")
         {
             return RequirementCategory::Data;
         }
 
         // 성능 관련
-        if name.contains("cache") || name.contains("optimize") || name.contains("batch")
-            || name.contains("async") || name.contains("parallel")
+        if name.contains("cache")
+            || name.contains("optimize")
+            || name.contains("batch")
+            || name.contains("async")
+            || name.contains("parallel")
         {
             return RequirementCategory::Performance;
         }
@@ -557,18 +640,20 @@ impl SpecGenerator {
                         continue;
                     }
                     // 프레임워크 특화 필터링
-                    if self.framework.has_special_filter() {
-                        if filter.is_skippable(&analysis.path, func) {
-                            self.skipped_boilerplate += 1;
-                            continue;
-                        }
+                    if self.framework.has_special_filter()
+                        && filter.is_skippable(&analysis.path, func)
+                    {
+                        self.skipped_boilerplate += 1;
+                        continue;
                     }
                     // 보일러플레이트 필터링
                     if is_boilerplate(func) {
                         self.skipped_boilerplate += 1;
                         continue;
                     }
-                    if let Some(req) = self.generate_function_requirement(func, &analysis.path, false) {
+                    if let Some(req) =
+                        self.generate_function_requirement(func, &analysis.path, false)
+                    {
                         if req.confidence >= self.min_confidence {
                             requirements.push(req);
                         }
@@ -580,7 +665,8 @@ impl SpecGenerator {
             for struct_info in &analysis.structs {
                 if struct_info.visibility == Visibility::Public {
                     // 구조체 자체의 요구사항
-                    if let Some(req) = self.generate_struct_requirement(struct_info, &analysis.path) {
+                    if let Some(req) = self.generate_struct_requirement(struct_info, &analysis.path)
+                    {
                         if req.confidence >= self.min_confidence {
                             requirements.push(req);
                         }
@@ -595,22 +681,20 @@ impl SpecGenerator {
                                 continue;
                             }
                             // 프레임워크 특화 필터링
-                            if self.framework.has_special_filter() {
-                                if filter.is_skippable(&analysis.path, method) {
-                                    self.skipped_boilerplate += 1;
-                                    continue;
-                                }
+                            if self.framework.has_special_filter()
+                                && filter.is_skippable(&analysis.path, method)
+                            {
+                                self.skipped_boilerplate += 1;
+                                continue;
                             }
                             // 보일러플레이트 필터링
                             if is_boilerplate(method) {
                                 self.skipped_boilerplate += 1;
                                 continue;
                             }
-                            if let Some(req) = self.generate_function_requirement(
-                                method,
-                                &analysis.path,
-                                true,
-                            ) {
+                            if let Some(req) =
+                                self.generate_function_requirement(method, &analysis.path, true)
+                            {
                                 if req.confidence >= self.min_confidence {
                                     requirements.push(req);
                                 }
@@ -665,7 +749,8 @@ impl SpecGenerator {
         let behavior = if self.use_english {
             self.infer_behavior_en(func)
         } else {
-            func.inferred_behavior.as_ref()
+            func.inferred_behavior
+                .as_ref()
                 .map(|b| b.to_string())
                 .unwrap_or_else(|| self.infer_behavior_kr(func))
         };
@@ -685,7 +770,11 @@ impl SpecGenerator {
                 file: file.to_string(),
                 line_start: func.line_start,
                 line_end: func.line_end,
-                element_type: if is_method { ElementType::Method } else { ElementType::Function },
+                element_type: if is_method {
+                    ElementType::Method
+                } else {
+                    ElementType::Function
+                },
                 element_name: func.name.clone(),
             },
             category,
@@ -825,8 +914,10 @@ impl SpecGenerator {
         }
 
         // 5. 공개 API 패턴
-        let good_prefixes = ["get", "set", "create", "update", "delete", "find", "search",
-                            "validate", "process", "handle", "send", "receive"];
+        let good_prefixes = [
+            "get", "set", "create", "update", "delete", "find", "search", "validate", "process",
+            "handle", "send", "receive",
+        ];
         if good_prefixes.iter().any(|p| name_lower.starts_with(p)) {
             score += 0.03;
         }
@@ -838,7 +929,11 @@ impl SpecGenerator {
     }
 
     /// 향상된 신뢰도 계산 (상세 breakdown 포함)
-    pub fn calculate_confidence_with_breakdown(&self, func: &FunctionInfo, file_path: &str) -> (f64, ConfidenceBreakdown) {
+    pub fn calculate_confidence_with_breakdown(
+        &self,
+        func: &FunctionInfo,
+        file_path: &str,
+    ) -> (f64, ConfidenceBreakdown) {
         let breakdown = self.calculate_detailed_confidence(func, file_path);
         (breakdown.total(), breakdown)
     }
@@ -872,7 +967,10 @@ impl SpecGenerator {
             }
             _ => {
                 // 일반적인 좋은 패턴 (함수명이 충분히 길고 의미있으면)
-                if name_lower.len() >= 8 && !name_lower.contains("temp") && !name_lower.contains("test") {
+                if name_lower.len() >= 8
+                    && !name_lower.contains("temp")
+                    && !name_lower.contains("test")
+                {
                     score += 0.01;
                 }
             }
@@ -882,9 +980,18 @@ impl SpecGenerator {
         if let Some(doc) = &func.doc_comment {
             let doc_lower = doc.to_lowercase();
             let annotations = [
-                "@controller", "@service", "@repository", "@component",
-                "@transactional", "@requestmapping", "@getmapping", "@postmapping",
-                "@api", "@endpoint", "@route", "@handler",
+                "@controller",
+                "@service",
+                "@repository",
+                "@component",
+                "@transactional",
+                "@requestmapping",
+                "@getmapping",
+                "@postmapping",
+                "@api",
+                "@endpoint",
+                "@route",
+                "@handler",
             ];
             if annotations.iter().any(|a| doc_lower.contains(a)) {
                 score += 0.01;
@@ -1013,7 +1120,8 @@ impl SpecGenerator {
         let param_desc = if func.params.is_empty() {
             String::new()
         } else {
-            let params: Vec<String> = func.params
+            let params: Vec<String> = func
+                .params
                 .iter()
                 .map(|p| {
                     if let Some(ty) = &p.type_annotation {
@@ -1031,15 +1139,31 @@ impl SpecGenerator {
         };
 
         // 반환 타입 설명
-        let return_desc = func.return_type.as_ref()
+        let return_desc = func
+            .return_type
+            .as_ref()
             .map(|t| format!(" -> {}", t))
             .unwrap_or_default();
 
         // EARS 텍스트 생성
         let text = if self.use_english {
-            self.build_ears_text_en(func, behavior, is_method, &pattern, &param_desc, &return_desc)
+            self.build_ears_text_en(
+                func,
+                behavior,
+                is_method,
+                &pattern,
+                &param_desc,
+                &return_desc,
+            )
         } else {
-            self.build_ears_text_kr(func, behavior, is_method, &pattern, &param_desc, &return_desc)
+            self.build_ears_text_kr(
+                func,
+                behavior,
+                is_method,
+                &pattern,
+                &param_desc,
+                &return_desc,
+            )
         };
 
         (text, keyword, confidence.min(1.0))

@@ -296,7 +296,7 @@ pub async fn get_observations_stats(
                 }
 
                 if let Some(timestamp) = val.get("timestamp").and_then(|t| t.as_str()) {
-                    if latest.as_ref().map_or(true, |l| timestamp > l.as_str()) {
+                    if latest.as_ref().is_none_or(|l| timestamp > l.as_str()) {
                         latest = Some(timestamp.to_string());
                     }
                 }

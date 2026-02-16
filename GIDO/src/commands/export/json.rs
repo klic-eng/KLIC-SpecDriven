@@ -2,19 +2,28 @@
 //!
 //! 스펙을 JSON 형식으로 내보내기
 
-use std::fs;
 use colored::Colorize;
+use std::fs;
+use std::path::Path;
 
-use super::helpers::{find_specs_dir, collect_spec_names, extract_requirements, escape_json};
+use super::helpers::{collect_spec_names, escape_json, extract_requirements, find_specs_dir};
 
 pub fn handle_json(name: Option<&str>, output: Option<&str>, pretty: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📊 JSON 내보내기".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let spec_dir = find_specs_dir();
     if !spec_dir.exists() {
-        return Err("스펙 디렉토리가 존재하지 않습니다. (.gido/specs 또는 .gido/specs)".to_string());
+        return Err(
+            "스펙 디렉토리가 존재하지 않습니다. (.gido/specs 또는 .gido/specs)".to_string(),
+        );
     }
 
     let specs = if let Some(n) = name {
@@ -46,7 +55,10 @@ pub fn handle_json(name: Option<&str>, output: Option<&str>, pretty: bool) -> Re
     } else {
         let combined = format!("{{\"specs\": [{}]}}", all_data.join(", "));
         if pretty {
-            combined.replace("{", "{\n  ").replace("}", "\n}").replace(",", ",\n  ")
+            combined
+                .replace("{", "{\n  ")
+                .replace("}", "\n}")
+                .replace(",", ",\n  ")
         } else {
             combined
         }
@@ -63,22 +75,31 @@ pub fn handle_json(name: Option<&str>, output: Option<&str>, pretty: bool) -> Re
 }
 
 /// JSON 데이터 생성
-fn generate_json_data(spec_dir: &std::path::PathBuf, name: &str) -> Result<String, String> {
+fn generate_json_data(spec_dir: &Path, name: &str) -> Result<String, String> {
     let spec_path = spec_dir.join(name);
     let reqs = extract_requirements(spec_dir, name)?;
     let has_design = spec_path.join("design.md").exists();
     let has_tasks = spec_path.join("tasks.md").exists();
 
-    let reqs_json: Vec<String> = reqs.iter()
-        .map(|r| format!(
-            "{{\"id\":\"{}\",\"type\":\"{}\",\"description\":\"{}\",\"priority\":\"{}\"}}",
-            r.id, r.req_type, escape_json(&r.description), r.priority
-        ))
+    let reqs_json: Vec<String> = reqs
+        .iter()
+        .map(|r| {
+            format!(
+                "{{\"id\":\"{}\",\"type\":\"{}\",\"description\":\"{}\",\"priority\":\"{}\"}}",
+                r.id,
+                r.req_type,
+                escape_json(&r.description),
+                r.priority
+            )
+        })
         .collect();
 
     Ok(format!(
         "{{\"name\":\"{}\",\"hasDesign\":{},\"hasTasks\":{},\"requirements\":[{}]}}",
-        name, has_design, has_tasks, reqs_json.join(",")
+        name,
+        has_design,
+        has_tasks,
+        reqs_json.join(",")
     ))
 }
 

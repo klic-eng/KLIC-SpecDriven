@@ -6,9 +6,9 @@
 //! 참고: https://github.com/IndAlok/rzweb
 
 use std::collections::HashMap;
+use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
-use std::io::Write;
 
 use super::traits::AnalyzerError;
 
@@ -19,7 +19,7 @@ pub struct BasicBlock {
     pub size: u64,
     pub instructions: Vec<RzInstruction>,
     pub jump_target: Option<u64>,
-    pub fail_target: Option<u64>,  // 조건부 점프의 false 경로
+    pub fail_target: Option<u64>, // 조건부 점프의 false 경로
     pub block_type: BlockType,
 }
 
@@ -42,7 +42,7 @@ pub struct RzInstruction {
     pub mnemonic: String,
     pub operands: String,
     pub bytes: Vec<u8>,
-    pub esil: Option<String>,  // ESIL 표현
+    pub esil: Option<String>, // ESIL 표현
     pub comment: Option<String>,
 }
 
@@ -67,8 +67,8 @@ pub struct CfgEdge {
 #[derive(Debug, Clone, PartialEq)]
 pub enum EdgeType {
     Normal,
-    True,   // 조건부 점프의 true
-    False,  // 조건부 점프의 false
+    True,  // 조건부 점프의 true
+    False, // 조건부 점프의 false
     Call,
 }
 
@@ -97,7 +97,7 @@ pub struct RzFunction {
     pub size: u64,
     pub nargs: u32,
     pub nlocals: u32,
-    pub cc: String,  // calling convention
+    pub cc: String, // calling convention
     pub is_pure: bool,
 }
 
@@ -151,7 +151,7 @@ pub struct RzSection {
     pub size: u64,
     pub vaddr: u64,
     pub paddr: u64,
-    pub perm: String,  // rwx
+    pub perm: String, // rwx
 }
 
 /// Rizin 분석기 (외부 프로세스 방식)
@@ -162,9 +162,7 @@ pub struct RizinAnalyzer {
 impl RizinAnalyzer {
     /// 새 분석기 생성
     pub fn new() -> Self {
-        Self {
-            binary_path: None,
-        }
+        Self { binary_path: None }
     }
 
     /// Rizin 설치 여부 확인
@@ -182,14 +180,16 @@ impl RizinAnalyzer {
     pub fn open(&mut self, path: &Path) -> Result<(), AnalyzerError> {
         if !Self::is_available() {
             return Err(AnalyzerError::ParseError(
-                "Rizin not installed. Install with: apt install rizin / brew install rizin".to_string()
+                "Rizin not installed. Install with: apt install rizin / brew install rizin"
+                    .to_string(),
             ));
         }
 
         if !path.exists() {
-            return Err(AnalyzerError::ParseError(
-                format!("File not found: {}", path.display())
-            ));
+            return Err(AnalyzerError::ParseError(format!(
+                "File not found: {}",
+                path.display()
+            )));
         }
 
         self.binary_path = Some(path.to_string_lossy().to_string());
@@ -198,7 +198,9 @@ impl RizinAnalyzer {
 
     /// Rizin 명령어 실행
     fn run_command(&self, commands: &str) -> Result<String, AnalyzerError> {
-        let binary_path = self.binary_path.as_ref()
+        let binary_path = self
+            .binary_path
+            .as_ref()
             .ok_or_else(|| AnalyzerError::ParseError("No binary opened".to_string()))?;
 
         let mut child = Command::new("rizin")
@@ -211,13 +213,15 @@ impl RizinAnalyzer {
 
         // 명령어 전송
         if let Some(mut stdin) = child.stdin.take() {
-            writeln!(stdin, "{}", commands)
-                .map_err(|e| AnalyzerError::ParseError(format!("Failed to write to rizin: {}", e)))?;
+            writeln!(stdin, "{}", commands).map_err(|e| {
+                AnalyzerError::ParseError(format!("Failed to write to rizin: {}", e))
+            })?;
             writeln!(stdin, "q")  // 종료
                 .map_err(|e| AnalyzerError::ParseError(format!("Failed to quit rizin: {}", e)))?;
         }
 
-        let output = child.wait_with_output()
+        let output = child
+            .wait_with_output()
             .map_err(|e| AnalyzerError::ParseError(format!("Failed to get output: {}", e)))?;
 
         Ok(String::from_utf8_lossy(&output.stdout).to_string())
@@ -234,12 +238,24 @@ impl RizinAnalyzer {
         if let Some(json_start) = output.find('{') {
             if let Ok(info) = serde_json::from_str::<serde_json::Value>(&output[json_start..]) {
                 if let Some(bin) = info.get("bin") {
-                    analysis.arch = bin.get("arch").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                    analysis.arch = bin
+                        .get("arch")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_string();
                     analysis.bits = bin.get("bits").and_then(|v| v.as_u64()).unwrap_or(0) as u32;
-                    analysis.os = bin.get("os").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                    analysis.os = bin
+                        .get("os")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_string();
                 }
                 if let Some(core) = info.get("core") {
-                    analysis.format = core.get("format").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                    analysis.format = core
+                        .get("format")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_string();
                 }
             }
         }
@@ -247,15 +263,25 @@ impl RizinAnalyzer {
         // 함수 목록 (aflj)
         let funcs_output = self.run_command("aflj")?;
         if let Some(json_start) = funcs_output.find('[') {
-            if let Ok(funcs) = serde_json::from_str::<Vec<serde_json::Value>>(&funcs_output[json_start..]) {
+            if let Ok(funcs) =
+                serde_json::from_str::<Vec<serde_json::Value>>(&funcs_output[json_start..])
+            {
                 for func in funcs {
                     analysis.functions.push(RzFunction {
-                        name: func.get("name").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                        name: func
+                            .get("name")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("")
+                            .to_string(),
                         address: func.get("offset").and_then(|v| v.as_u64()).unwrap_or(0),
                         size: func.get("size").and_then(|v| v.as_u64()).unwrap_or(0),
                         nargs: func.get("nargs").and_then(|v| v.as_u64()).unwrap_or(0) as u32,
                         nlocals: func.get("nlocals").and_then(|v| v.as_u64()).unwrap_or(0) as u32,
-                        cc: func.get("cc").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                        cc: func
+                            .get("cc")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("")
+                            .to_string(),
                         is_pure: func.get("pure").and_then(|v| v.as_bool()).unwrap_or(false),
                     });
                 }
@@ -280,10 +306,13 @@ impl RizinAnalyzer {
 
         // JSON 파싱
         if let Some(json_start) = cfg_output.find('[') {
-            if let Ok(cfg_data) = serde_json::from_str::<Vec<serde_json::Value>>(&cfg_output[json_start..]) {
+            if let Ok(cfg_data) =
+                serde_json::from_str::<Vec<serde_json::Value>>(&cfg_output[json_start..])
+            {
                 // 첫 번째 요소가 함수 정보
                 if let Some(func_info) = cfg_data.first() {
-                    cfg.function_name = func_info.get("name")
+                    cfg.function_name = func_info
+                        .get("name")
                         .and_then(|v| v.as_str())
                         .unwrap_or("")
                         .to_string();
@@ -301,13 +330,31 @@ impl RizinAnalyzer {
                             if let Some(ops) = block.get("ops").and_then(|v| v.as_array()) {
                                 for op in ops {
                                     instructions.push(RzInstruction {
-                                        address: op.get("offset").and_then(|v| v.as_u64()).unwrap_or(0),
-                                        size: op.get("size").and_then(|v| v.as_u64()).unwrap_or(0) as u32,
-                                        mnemonic: op.get("mnemonic").and_then(|v| v.as_str()).unwrap_or("").to_string(),
-                                        operands: op.get("opcode").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                                        address: op
+                                            .get("offset")
+                                            .and_then(|v| v.as_u64())
+                                            .unwrap_or(0),
+                                        size: op.get("size").and_then(|v| v.as_u64()).unwrap_or(0)
+                                            as u32,
+                                        mnemonic: op
+                                            .get("mnemonic")
+                                            .and_then(|v| v.as_str())
+                                            .unwrap_or("")
+                                            .to_string(),
+                                        operands: op
+                                            .get("opcode")
+                                            .and_then(|v| v.as_str())
+                                            .unwrap_or("")
+                                            .to_string(),
                                         bytes: Vec::new(),
-                                        esil: op.get("esil").and_then(|v| v.as_str()).map(|s| s.to_string()),
-                                        comment: op.get("comment").and_then(|v| v.as_str()).map(|s| s.to_string()),
+                                        esil: op
+                                            .get("esil")
+                                            .and_then(|v| v.as_str())
+                                            .map(|s| s.to_string()),
+                                        comment: op
+                                            .get("comment")
+                                            .and_then(|v| v.as_str())
+                                            .map(|s| s.to_string()),
                                     });
                                 }
                             }
@@ -321,21 +368,28 @@ impl RizinAnalyzer {
                                 BlockType::Normal
                             };
 
-                            cfg.blocks.insert(addr, BasicBlock {
-                                address: addr,
-                                size,
-                                instructions,
-                                jump_target: jump,
-                                fail_target: fail,
-                                block_type,
-                            });
+                            cfg.blocks.insert(
+                                addr,
+                                BasicBlock {
+                                    address: addr,
+                                    size,
+                                    instructions,
+                                    jump_target: jump,
+                                    fail_target: fail,
+                                    block_type,
+                                },
+                            );
 
                             // 엣지 추가
                             if let Some(j) = jump {
                                 cfg.edges.push(CfgEdge {
                                     from: addr,
                                     to: j,
-                                    edge_type: if fail.is_some() { EdgeType::True } else { EdgeType::Normal },
+                                    edge_type: if fail.is_some() {
+                                        EdgeType::True
+                                    } else {
+                                        EdgeType::Normal
+                                    },
                                 });
                             }
                             if let Some(f) = fail {
@@ -359,11 +413,15 @@ impl RizinAnalyzer {
     }
 
     /// 디스어셈블리 (pdfj/pdj)
-    pub fn disassemble(&mut self, addr: u64, length: Option<usize>) -> Result<Vec<RzInstruction>, AnalyzerError> {
+    pub fn disassemble(
+        &mut self,
+        addr: u64,
+        length: Option<usize>,
+    ) -> Result<Vec<RzInstruction>, AnalyzerError> {
         let cmd = if let Some(len) = length {
             format!("s {}; pdj {}", addr, len)
         } else {
-            format!("s {}; pdfj", addr)  // 함수 전체
+            format!("s {}; pdfj", addr) // 함수 전체
         };
 
         let disasm_output = self.run_command(&cmd)?;
@@ -372,18 +430,36 @@ impl RizinAnalyzer {
 
         // JSON 파싱
         if let Some(json_start) = disasm_output.find('[') {
-            if let Ok(ops) = serde_json::from_str::<Vec<serde_json::Value>>(&disasm_output[json_start..]) {
+            if let Ok(ops) =
+                serde_json::from_str::<Vec<serde_json::Value>>(&disasm_output[json_start..])
+            {
                 for op in ops {
                     instructions.push(RzInstruction {
                         address: op.get("offset").and_then(|v| v.as_u64()).unwrap_or(0),
                         size: op.get("size").and_then(|v| v.as_u64()).unwrap_or(0) as u32,
-                        mnemonic: op.get("mnemonic").and_then(|v| v.as_str()).unwrap_or("").to_string(),
-                        operands: op.get("opcode").and_then(|v| v.as_str()).unwrap_or("").to_string(),
-                        bytes: op.get("bytes").and_then(|v| v.as_str())
+                        mnemonic: op
+                            .get("mnemonic")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("")
+                            .to_string(),
+                        operands: op
+                            .get("opcode")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("")
+                            .to_string(),
+                        bytes: op
+                            .get("bytes")
+                            .and_then(|v| v.as_str())
                             .map(|s| hex_decode(s).unwrap_or_default())
                             .unwrap_or_default(),
-                        esil: op.get("esil").and_then(|v| v.as_str()).map(|s| s.to_string()),
-                        comment: op.get("comment").and_then(|v| v.as_str()).map(|s| s.to_string()),
+                        esil: op
+                            .get("esil")
+                            .and_then(|v| v.as_str())
+                            .map(|s| s.to_string()),
+                        comment: op
+                            .get("comment")
+                            .and_then(|v| v.as_str())
+                            .map(|s| s.to_string()),
                     });
                 }
             }
@@ -401,7 +477,9 @@ impl RizinAnalyzer {
 
         // JSON 파싱
         if let Some(json_start) = xrefs_output.find('[') {
-            if let Ok(xrefs_data) = serde_json::from_str::<Vec<serde_json::Value>>(&xrefs_output[json_start..]) {
+            if let Ok(xrefs_data) =
+                serde_json::from_str::<Vec<serde_json::Value>>(&xrefs_output[json_start..])
+            {
                 for x in xrefs_data {
                     let xref_type = match x.get("type").and_then(|v| v.as_str()).unwrap_or("") {
                         "CALL" | "call" => XRefType::Call,
@@ -444,8 +522,10 @@ impl RizinAnalyzer {
 
             // 최대 10개 명령어만 표시
             for (i, instr) in block.instructions.iter().take(10).enumerate() {
-                label.push_str(&format!("0x{:x}: {} {}\\l",
-                    instr.address, instr.mnemonic, instr.operands));
+                label.push_str(&format!(
+                    "0x{:x}: {} {}\\l",
+                    instr.address, instr.mnemonic, instr.operands
+                ));
                 if i == 9 && block.instructions.len() > 10 {
                     label.push_str(&format!("... +{} more\\l", block.instructions.len() - 10));
                 }
@@ -464,7 +544,7 @@ impl RizinAnalyzer {
             ));
         }
 
-        dot.push_str("\n");
+        dot.push('\n');
 
         // 엣지
         for edge in &cfg.edges {
@@ -502,10 +582,14 @@ impl RizinAnalyzer {
             let block_id = format!("B{:x}", addr);
 
             // 첫 줄과 마지막 줄만 표시
-            let first_instr = block.instructions.first()
+            let first_instr = block
+                .instructions
+                .first()
                 .map(|i| format!("{} {}", i.mnemonic, i.operands))
                 .unwrap_or_default();
-            let last_instr = block.instructions.last()
+            let last_instr = block
+                .instructions
+                .last()
                 .map(|i| format!("{} {}", i.mnemonic, i.operands))
                 .unwrap_or_default();
 
@@ -525,7 +609,7 @@ impl RizinAnalyzer {
             mmd.push_str(&format!("    {}[\"{}\"]{}\n", block_id, label, style));
         }
 
-        mmd.push_str("\n");
+        mmd.push('\n');
 
         // 엣지
         for edge in &cfg.edges {
@@ -543,7 +627,7 @@ impl RizinAnalyzer {
         }
 
         // 스타일
-        mmd.push_str("\n");
+        mmd.push('\n');
         mmd.push_str("    classDef ret fill:#add8e6,stroke:#333\n");
         mmd.push_str("    classDef call fill:#ffffe0,stroke:#333\n");
         mmd.push_str("    classDef cond fill:#90ee90,stroke:#333\n");
@@ -564,16 +648,13 @@ fn hex_decode(s: &str) -> Result<Vec<u8>, &'static str> {
     if s.is_empty() {
         return Ok(Vec::new());
     }
-    if s.len() % 2 != 0 {
+    if !s.len().is_multiple_of(2) {
         return Err("Invalid hex length");
     }
 
     (0..s.len())
         .step_by(2)
-        .map(|i| {
-            u8::from_str_radix(&s[i..i+2], 16)
-                .map_err(|_| "Invalid hex character")
-        })
+        .map(|i| u8::from_str_radix(&s[i..i + 2], 16).map_err(|_| "Invalid hex character"))
         .collect()
 }
 
@@ -590,11 +671,12 @@ mod tests {
     #[test]
     fn test_cfg_to_dot() {
         let mut blocks = HashMap::new();
-        blocks.insert(0x1000, BasicBlock {
-            address: 0x1000,
-            size: 10,
-            instructions: vec![
-                RzInstruction {
+        blocks.insert(
+            0x1000,
+            BasicBlock {
+                address: 0x1000,
+                size: 10,
+                instructions: vec![RzInstruction {
                     address: 0x1000,
                     size: 5,
                     mnemonic: "push".to_string(),
@@ -602,24 +684,22 @@ mod tests {
                     bytes: vec![],
                     esil: None,
                     comment: None,
-                },
-            ],
-            jump_target: Some(0x1010),
-            fail_target: None,
-            block_type: BlockType::Normal,
-        });
+                }],
+                jump_target: Some(0x1010),
+                fail_target: None,
+                block_type: BlockType::Normal,
+            },
+        );
 
         let cfg = ControlFlowGraph {
             function_name: "main".to_string(),
             entry: 0x1000,
             blocks,
-            edges: vec![
-                CfgEdge {
-                    from: 0x1000,
-                    to: 0x1010,
-                    edge_type: EdgeType::Normal,
-                },
-            ],
+            edges: vec![CfgEdge {
+                from: 0x1000,
+                to: 0x1010,
+                edge_type: EdgeType::Normal,
+            }],
         };
 
         let dot = RizinAnalyzer::cfg_to_dot(&cfg);
@@ -630,11 +710,12 @@ mod tests {
     #[test]
     fn test_cfg_to_mermaid() {
         let mut blocks = HashMap::new();
-        blocks.insert(0x1000, BasicBlock {
-            address: 0x1000,
-            size: 10,
-            instructions: vec![
-                RzInstruction {
+        blocks.insert(
+            0x1000,
+            BasicBlock {
+                address: 0x1000,
+                size: 10,
+                instructions: vec![RzInstruction {
                     address: 0x1000,
                     size: 5,
                     mnemonic: "push".to_string(),
@@ -642,12 +723,12 @@ mod tests {
                     bytes: vec![],
                     esil: None,
                     comment: None,
-                },
-            ],
-            jump_target: None,
-            fail_target: None,
-            block_type: BlockType::Normal,
-        });
+                }],
+                jump_target: None,
+                fail_target: None,
+                block_type: BlockType::Normal,
+            },
+        );
 
         let cfg = ControlFlowGraph {
             function_name: "test_func".to_string(),

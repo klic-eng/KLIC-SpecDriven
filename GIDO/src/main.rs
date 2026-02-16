@@ -27,12 +27,12 @@ use colored::Colorize;
 
 /// String 에러를 Box<dyn Error>로 변환
 fn map_string_error(e: String) -> Box<dyn std::error::Error> {
-    Box::new(std::io::Error::new(std::io::ErrorKind::Other, e))
+    Box::new(std::io::Error::other(e))
 }
 
 /// anyhow 에러를 Box<dyn Error>로 변환
 fn map_anyhow_error(e: anyhow::Error) -> Box<dyn std::error::Error> {
-    Box::new(std::io::Error::new(std::io::ErrorKind::Other, e.to_string()))
+    Box::new(std::io::Error::other(e))
 }
 
 fn main() {

@@ -502,7 +502,7 @@ fn list_agents(verbose: bool) -> Result<(), String> {
         ("gido:hada-paradox", "The Paradox Orchestrator", "패러독스 조율", "Conflict Map + Tri-Strategy + Guardrail", "🧩"),
     ];
 
-    println!("{:<25} {:<15} {:<10} {}", "에이전트", "페르소나", "역할", "아이콘");
+    println!("{:<25} {:<15} {:<10} 아이콘", "에이전트", "페르소나", "역할");
     println!("{}", "─".repeat(80));
 
     for (id, name, role, persona, icon) in agents {

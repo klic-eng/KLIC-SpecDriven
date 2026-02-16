@@ -69,8 +69,8 @@ async fn generate_service_status() -> ServiceStatusResponse {
 
     // SpecService 상태 확인
     let start = Instant::now();
-    let spec_operations = vec!["create", "validate", "list", "status", "parse"];
-    let spec_operations_kr = vec!["생성", "검증", "목록", "상태", "파싱"];
+    let spec_operations = ["create", "validate", "list", "status", "parse"];
+    let spec_operations_kr = ["생성", "검증", "목록", "상태", "파싱"];
     let _spec_health = check_spec_service();
     let spec_latency = start.elapsed().as_millis() as u64;
     services.insert("SpecService".to_string(), ServiceStatus {
@@ -86,8 +86,8 @@ async fn generate_service_status() -> ServiceStatusResponse {
 
     // CodeService 상태 확인
     let start = Instant::now();
-    let code_operations = vec!["create", "analyze", "review", "fix", "quality", "status", "list"];
-    let code_operations_kr = vec!["생성", "분석", "리뷰", "수정", "품질", "상태", "목록"];
+    let code_operations = ["create", "analyze", "review", "fix", "quality", "status", "list"];
+    let code_operations_kr = ["생성", "분석", "리뷰", "수정", "품질", "상태", "목록"];
     let _code_health = check_code_service();
     let code_latency = start.elapsed().as_millis() as u64;
     services.insert("CodeService".to_string(), ServiceStatus {
@@ -103,8 +103,8 @@ async fn generate_service_status() -> ServiceStatusResponse {
 
     // CheckService 상태 확인
     let start = Instant::now();
-    let check_operations = vec!["compliance", "quality", "security", "spec", "all"];
-    let check_operations_kr = vec!["준수 검사", "품질 검사", "보안 검사", "스펙 검사", "전체 검사"];
+    let check_operations = ["compliance", "quality", "security", "spec", "all"];
+    let check_operations_kr = ["준수 검사", "품질 검사", "보안 검사", "스펙 검사", "전체 검사"];
     let _check_health = check_check_service();
     let check_latency = start.elapsed().as_millis() as u64;
     services.insert("CheckService".to_string(), ServiceStatus {
@@ -120,8 +120,8 @@ async fn generate_service_status() -> ServiceStatusResponse {
 
     // AnalyzeService 상태 확인
     let start = Instant::now();
-    let analyze_operations = vec!["gap", "impact", "sync", "diff", "mapping", "reverse"];
-    let analyze_operations_kr = vec!["갭 분석", "영향 분석", "동기화", "차이 비교", "매핑", "역공학"];
+    let analyze_operations = ["gap", "impact", "sync", "diff", "mapping", "reverse"];
+    let analyze_operations_kr = ["갭 분석", "영향 분석", "동기화", "차이 비교", "매핑", "역공학"];
     let _analyze_health = check_analyze_service();
     let analyze_latency = start.elapsed().as_millis() as u64;
     services.insert("AnalyzeService".to_string(), ServiceStatus {

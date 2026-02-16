@@ -12,7 +12,6 @@ use colored::Colorize;
 #[derive(Subcommand, Clone)]
 pub enum WorkflowAction {
     // ==================== 세션 관리 ====================
-
     /// 워크플로우 세션 시작
     Start,
 
@@ -50,7 +49,6 @@ pub enum WorkflowAction {
     },
 
     // ==================== 병렬 에이전트 워크플로우 ====================
-
     /// 기능 구현 워크플로우
     Feature {
         /// 작업 설명
@@ -175,12 +173,13 @@ struct Agent {
 pub fn handle_workflow(action: WorkflowAction) -> Result<(), String> {
     match action {
         // 세션 관리
-        WorkflowAction::Start => {
-            super::start::handle_start()
-        }
+        WorkflowAction::Start => super::start::handle_start(),
         WorkflowAction::Plan { spec } => {
             // Skill tip for interactive planning
-            eprintln!("\n{}", "TIP: For interactive planning, use Skill instead:".yellow());
+            eprintln!(
+                "\n{}",
+                "TIP: For interactive planning, use Skill instead:".yellow()
+            );
             eprintln!("     {}\n", "/gido:project:plan".cyan());
 
             super::plan::handle_plan(super::plan::PlanAction::Start {
@@ -191,7 +190,10 @@ pub fn handle_workflow(action: WorkflowAction) -> Result<(), String> {
         }
         WorkflowAction::Execute { spec } => {
             // Skill tip for guided implementation
-            eprintln!("\n{}", "TIP: For guided implementation, use Skill instead:".yellow());
+            eprintln!(
+                "\n{}",
+                "TIP: For guided implementation, use Skill instead:".yellow()
+            );
             eprintln!("     {}\n", "/gido:project:implement".cyan());
 
             // Execute는 feature workflow로 직접 실행 (flow 모듈 제거)
@@ -201,41 +203,49 @@ pub fn handle_workflow(action: WorkflowAction) -> Result<(), String> {
         WorkflowAction::Status { detail } => {
             super::progress::handle_progress(super::progress::ProgressAction::Show { detail })
         }
-        WorkflowAction::Phase { number, spec, verbose } => {
-            super::phase::handle_phase(super::phase::PhaseAction::Run {
-                number,
-                spec,
-                verbose,
-            })
-        }
+        WorkflowAction::Phase {
+            number,
+            spec,
+            verbose,
+        } => super::phase::handle_phase(super::phase::PhaseAction::Run {
+            number,
+            spec,
+            verbose,
+        }),
 
         // 병렬 에이전트 워크플로우 (flow.rs에서 통합)
-        WorkflowAction::Feature { task, spec, sequential, verbose } => {
-            run_feature_workflow(&task, spec.as_deref(), sequential, verbose)
-                .map_err(|e| e.to_string())
-        }
-        WorkflowAction::Bugfix { task, spec, verbose } => {
-            run_bugfix_workflow(&task, spec.as_deref(), verbose)
-                .map_err(|e| e.to_string())
-        }
-        WorkflowAction::Refactor { task, path, sequential, verbose } => {
-            run_refactor_workflow(&task, path.as_deref(), sequential, verbose)
-                .map_err(|e| e.to_string())
-        }
-        WorkflowAction::Security { task, path, verbose } => {
-            run_security_workflow(&task, path.as_deref(), verbose)
-                .map_err(|e| e.to_string())
-        }
-        WorkflowAction::Custom { task, agents, sequential, verbose } => {
-            run_custom_workflow(&task, &agents, sequential, verbose)
-                .map_err(|e| e.to_string())
-        }
-        WorkflowAction::List { verbose } => {
-            list_workflows(verbose).map_err(|e| e.to_string())
-        }
-        WorkflowAction::Agents { json } => {
-            list_agents(json).map_err(|e| e.to_string())
-        }
+        WorkflowAction::Feature {
+            task,
+            spec,
+            sequential,
+            verbose,
+        } => run_feature_workflow(&task, spec.as_deref(), sequential, verbose)
+            .map_err(|e| e.to_string()),
+        WorkflowAction::Bugfix {
+            task,
+            spec,
+            verbose,
+        } => run_bugfix_workflow(&task, spec.as_deref(), verbose).map_err(|e| e.to_string()),
+        WorkflowAction::Refactor {
+            task,
+            path,
+            sequential,
+            verbose,
+        } => run_refactor_workflow(&task, path.as_deref(), sequential, verbose)
+            .map_err(|e| e.to_string()),
+        WorkflowAction::Security {
+            task,
+            path,
+            verbose,
+        } => run_security_workflow(&task, path.as_deref(), verbose).map_err(|e| e.to_string()),
+        WorkflowAction::Custom {
+            task,
+            agents,
+            sequential,
+            verbose,
+        } => run_custom_workflow(&task, &agents, sequential, verbose).map_err(|e| e.to_string()),
+        WorkflowAction::List { verbose } => list_workflows(verbose).map_err(|e| e.to_string()),
+        WorkflowAction::Agents { json } => list_agents(json).map_err(|e| e.to_string()),
     }
 }
 
@@ -246,13 +256,19 @@ fn run_feature_workflow(
     sequential: bool,
     verbose: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════════════════".cyan()
+    );
     println!("{} {}", "WORKFLOW:".cyan().bold(), "feature".green().bold());
     println!("{} {}", "TASK:".cyan(), task);
     if let Some(s) = spec {
         println!("{} {}", "SPEC:".cyan(), s);
     }
-    println!("{}", "═════════════════════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═════════════════════════════════════════════════════════════".cyan()
+    );
     println!();
 
     let mode = if sequential { "순차" } else { "병렬" };
@@ -262,14 +278,16 @@ fn run_feature_workflow(
     // 워크플로우 단계 표시
     println!("{}", "워크플로우:".yellow().bold());
     if sequential {
-        println!("  {} → {} → {} → {}",
+        println!(
+            "  {} → {} → {} → {}",
             "gido:spec-planner".cyan(),
             "gido:spec-tdd".cyan(),
             "gido:spec-security".cyan(),
             "gido:spec-code".cyan()
         );
     } else {
-        println!("  {} → [{} ║ {}] → {}",
+        println!(
+            "  {} → [{} ║ {}] → {}",
             "gido:spec-planner".cyan(),
             "gido:spec-tdd".green(),
             "gido:spec-security".green(),
@@ -287,7 +305,10 @@ fn run_feature_workflow(
     // 에이전트 안내
     if verbose {
         println!("{}", "에이전트 설명:".yellow().bold());
-        println!("  {} - 티어 기반 구현 계획 수립", "gido:spec-planner".cyan());
+        println!(
+            "  {} - 티어 기반 구현 계획 수립",
+            "gido:spec-planner".cyan()
+        );
         println!("  {} - RED-GREEN-REFACTOR TDD 구현", "gido:spec-tdd".cyan());
         println!("  {} - OWASP + KLAW 보안 검토", "gido:spec-security".cyan());
         println!("  {} - 스펙 준수 및 품질 검사", "gido:spec-code".cyan());
@@ -302,17 +323,24 @@ fn run_bugfix_workflow(
     spec: Option<&str>,
     verbose: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════════════════".cyan()
+    );
     println!("{} {}", "WORKFLOW:".cyan().bold(), "bugfix".yellow().bold());
     println!("{} {}", "TASK:".cyan(), task);
     if let Some(s) = spec {
         println!("{} {}", "SPEC:".cyan(), s);
     }
-    println!("{}", "═════════════════════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═════════════════════════════════════════════════════════════".cyan()
+    );
     println!();
 
     println!("{}", "워크플로우:".yellow().bold());
-    println!("  {} → {} → {}",
+    println!(
+        "  {} → {} → {}",
         "gido:spec-debug".cyan(),
         "gido:spec-tdd".cyan(),
         "gido:spec-code".cyan()
@@ -325,7 +353,10 @@ fn run_bugfix_workflow(
 
     if verbose {
         println!("{}", "에이전트 설명:".yellow().bold());
-        println!("  {} - 체계적 버그 분석 및 근본 원인 탐색", "gido:spec-debug".cyan());
+        println!(
+            "  {} - 체계적 버그 분석 및 근본 원인 탐색",
+            "gido:spec-debug".cyan()
+        );
         println!("  {} - 테스트 추가 및 버그 수정", "gido:spec-tdd".cyan());
         println!("  {} - 수정 코드 리뷰", "gido:spec-code".cyan());
     }
@@ -340,13 +371,23 @@ fn run_refactor_workflow(
     sequential: bool,
     _verbose: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
-    println!("{} {}", "WORKFLOW:".cyan().bold(), "refactor".magenta().bold());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════════════════".cyan()
+    );
+    println!(
+        "{} {}",
+        "WORKFLOW:".cyan().bold(),
+        "refactor".magenta().bold()
+    );
     println!("{} {}", "TASK:".cyan(), task);
     if let Some(p) = path {
         println!("{} {}", "PATH:".cyan(), p);
     }
-    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════════════════".cyan()
+    );
     println!();
 
     let mode = if sequential { "순차" } else { "병렬" };
@@ -355,14 +396,16 @@ fn run_refactor_workflow(
 
     println!("{}", "워크플로우:".yellow().bold());
     if sequential {
-        println!("  {} → {} → {} → {}",
+        println!(
+            "  {} → {} → {} → {}",
             "gido:spec-planner".cyan(),
             "gido:spec-tdd".cyan(),
             "gido:spec-code".cyan(),
             "verify".cyan()
         );
     } else {
-        println!("  {} → [{} ║ {}] → {}",
+        println!(
+            "  {} → [{} ║ {}] → {}",
             "gido:spec-planner".cyan(),
             "gido:spec-tdd".green(),
             "gido:spec-code".green(),
@@ -383,17 +426,24 @@ fn run_security_workflow(
     path: Option<&str>,
     _verbose: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════════════════".cyan()
+    );
     println!("{} {}", "WORKFLOW:".cyan().bold(), "security".red().bold());
     println!("{} {}", "TASK:".cyan(), task);
     if let Some(p) = path {
         println!("{} {}", "PATH:".cyan(), p);
     }
-    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════════════════".cyan()
+    );
     println!();
 
     println!("{}", "워크플로우:".yellow().bold());
-    println!("  {} → {} → {}",
+    println!(
+        "  {} → {} → {}",
         "gido:spec-security".red(),
         "gido:spec-code".cyan(),
         "verify".cyan()
@@ -422,14 +472,24 @@ fn run_custom_workflow(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let agent_list: Vec<&str> = agents.split(',').map(|s| s.trim()).collect();
 
-    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════════════════".cyan()
+    );
     println!("{} {}", "WORKFLOW:".cyan().bold(), "custom".white().bold());
     println!("{} {}", "TASK:".cyan(), task);
     println!("{} {}", "AGENTS:".cyan(), agents);
-    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════════════════".cyan()
+    );
     println!();
 
-    let mode = if sequential { "순차" } else { "병렬 가능" };
+    let mode = if sequential {
+        "순차"
+    } else {
+        "병렬 가능"
+    };
     println!("{} {} 모드", "MODE:".blue(), mode);
     println!();
 
@@ -445,35 +505,56 @@ fn run_custom_workflow(
     println!();
 
     println!("{}", "Claude Code에서 실행:".yellow().bold());
-    println!("  {}", format!("/gido:flow custom \"{}\" --agents \"{}\"", task, agents).white());
+    println!(
+        "  {}",
+        format!("/gido:flow custom \"{}\" --agents \"{}\"", task, agents).white()
+    );
 
     Ok(())
 }
 
 /// 워크플로우 목록 표시
 fn list_workflows(verbose: bool) -> Result<(), Box<dyn std::error::Error>> {
-    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════════════════".cyan()
+    );
     println!("{}", "GIDO Workflow".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════════════════".cyan()
+    );
     println!();
 
     let workflows = vec![
-        ("feature", "기능 구현", "gido:spec-planner → [gido:spec-tdd ║ gido:spec-security] → gido:spec-code"),
-        ("bugfix", "버그 수정", "gido:spec-debug → gido:spec-tdd → gido:spec-code"),
-        ("refactor", "리팩토링", "gido:spec-planner → [gido:spec-tdd ║ gido:spec-code] → verify"),
-        ("security", "보안 검토", "gido:spec-security → gido:spec-code → verify"),
+        (
+            "feature",
+            "기능 구현",
+            "gido:spec-planner → [gido:spec-tdd ║ gido:spec-security] → gido:spec-code",
+        ),
+        (
+            "bugfix",
+            "버그 수정",
+            "gido:spec-debug → gido:spec-tdd → gido:spec-code",
+        ),
+        (
+            "refactor",
+            "리팩토링",
+            "gido:spec-planner → [gido:spec-tdd ║ gido:spec-code] → verify",
+        ),
+        (
+            "security",
+            "보안 검토",
+            "gido:spec-security → gido:spec-code → verify",
+        ),
         ("custom", "사용자 정의", "--agents로 지정"),
     ];
 
-    println!("{:<12} {:<15} {}", "워크플로우", "설명", "에이전트 체인");
+    println!("{:<12} {:<15} 에이전트 체인", "워크플로우", "설명");
     println!("{}", "─".repeat(60));
 
     for (name, desc, chain) in workflows {
-        println!("{:<12} {:<15} {}",
-            name.green(),
-            desc,
-            chain.cyan()
-        );
+        println!("{:<12} {:<15} {}", name.green(), desc, chain.cyan());
     }
 
     if verbose {
@@ -496,37 +577,58 @@ fn list_agents(json: bool) -> Result<(), Box<dyn std::error::Error>> {
         Agent {
             name: "gido:spec-planner".to_string(),
             description: "티어 기반 구현 계획 수립".to_string(),
-            tools: vec!["Read", "Glob", "Grep"].iter().map(|s| s.to_string()).collect(),
+            tools: ["Read", "Glob", "Grep"]
+                .iter()
+                .map(|s| s.to_string())
+                .collect(),
         },
         Agent {
             name: "gido:spec-tdd".to_string(),
             description: "RED-GREEN-REFACTOR TDD 구현".to_string(),
-            tools: vec!["Read", "Write", "Edit", "Bash", "Glob", "Grep"].iter().map(|s| s.to_string()).collect(),
+            tools: ["Read", "Write", "Edit", "Bash", "Glob", "Grep"]
+                .iter()
+                .map(|s| s.to_string())
+                .collect(),
         },
         Agent {
             name: "gido:spec-security".to_string(),
             description: "OWASP Top 10 및 KLAW 준수 검사".to_string(),
-            tools: vec!["Read", "Grep", "Glob", "Bash"].iter().map(|s| s.to_string()).collect(),
+            tools: ["Read", "Grep", "Glob", "Bash"]
+                .iter()
+                .map(|s| s.to_string())
+                .collect(),
         },
         Agent {
             name: "gido:spec-code".to_string(),
             description: "스펙 준수 및 품질 검사".to_string(),
-            tools: vec!["Read", "Grep", "Glob"].iter().map(|s| s.to_string()).collect(),
+            tools: ["Read", "Grep", "Glob"]
+                .iter()
+                .map(|s| s.to_string())
+                .collect(),
         },
         Agent {
             name: "gido:spec-debug".to_string(),
             description: "체계적 버그 분석 및 근본 원인 탐색".to_string(),
-            tools: vec!["Read", "Grep", "Glob", "Bash"].iter().map(|s| s.to_string()).collect(),
+            tools: ["Read", "Grep", "Glob", "Bash"]
+                .iter()
+                .map(|s| s.to_string())
+                .collect(),
         },
         Agent {
             name: "gido:spec-writer".to_string(),
             description: "EARS + RFC 2119 스펙 작성".to_string(),
-            tools: vec!["Read", "Write", "Edit", "Glob", "Grep"].iter().map(|s| s.to_string()).collect(),
+            tools: ["Read", "Write", "Edit", "Glob", "Grep"]
+                .iter()
+                .map(|s| s.to_string())
+                .collect(),
         },
         Agent {
             name: "gido:spec-orchestrator".to_string(),
             description: "병렬/순차 에이전트 워크플로우 조율".to_string(),
-            tools: vec!["Read", "Glob", "Grep", "Task"].iter().map(|s| s.to_string()).collect(),
+            tools: ["Read", "Glob", "Grep", "Task"]
+                .iter()
+                .map(|s| s.to_string())
+                .collect(),
         },
     ];
 
@@ -535,27 +637,46 @@ fn list_agents(json: bool) -> Result<(), Box<dyn std::error::Error>> {
         Agent {
             name: "gido:project-technical".to_string(),
             description: "SRE Logic - 가용성 및 원인 규명 (증상→재현→기대→시도→긴급도)".to_string(),
-            tools: vec!["Read", "Grep", "Glob", "Bash"].iter().map(|s| s.to_string()).collect(),
+            tools: ["Read", "Grep", "Glob", "Bash"]
+                .iter()
+                .map(|s| s.to_string())
+                .collect(),
         },
         Agent {
             name: "gido:project-rebuild".to_string(),
-            description: "Legacy Expert - 부채 정산 및 전환 (현행→이유→유지→제거→데이터→호환)".to_string(),
-            tools: vec!["Read", "Write", "Edit", "Grep", "Bash"].iter().map(|s| s.to_string()).collect(),
+            description: "Legacy Expert - 부채 정산 및 전환 (현행→이유→유지→제거→데이터→호환)"
+                .to_string(),
+            tools: ["Read", "Write", "Edit", "Grep", "Bash"]
+                .iter()
+                .map(|s| s.to_string())
+                .collect(),
         },
         Agent {
             name: "gido:project-ideation".to_string(),
-            description: "Creative Consultant - 확장 및 발산 (목표→제약→방향→영감→평가기준)".to_string(),
-            tools: vec!["Read", "Grep", "Glob", "Task"].iter().map(|s| s.to_string()).collect(),
+            description: "Creative Consultant - 확장 및 발산 (목표→제약→방향→영감→평가기준)"
+                .to_string(),
+            tools: ["Read", "Grep", "Glob", "Task"]
+                .iter()
+                .map(|s| s.to_string())
+                .collect(),
         },
         Agent {
             name: "gido:project-planning-pm".to_string(),
-            description: "Senior PM - 비즈니스 가치 및 설계 ([Gate 1-4] 목적→목표→조사→전략)".to_string(),
-            tools: vec!["Read", "Glob", "Grep"].iter().map(|s| s.to_string()).collect(),
+            description: "Senior PM - 비즈니스 가치 및 설계 ([Gate 1-4] 목적→목표→조사→전략)"
+                .to_string(),
+            tools: ["Read", "Glob", "Grep"]
+                .iter()
+                .map(|s| s.to_string())
+                .collect(),
         },
         Agent {
             name: "gido:project-implementation".to_string(),
-            description: "Full-Stack Dev - 구현 및 검증 (기능→시나리오→UI/UX→연동→검증)".to_string(),
-            tools: vec!["Read", "Write", "Edit", "Bash", "Glob", "Grep"].iter().map(|s| s.to_string()).collect(),
+            description: "Full-Stack Dev - 구현 및 검증 (기능→시나리오→UI/UX→연동→검증)"
+                .to_string(),
+            tools: ["Read", "Write", "Edit", "Bash", "Glob", "Grep"]
+                .iter()
+                .map(|s| s.to_string())
+                .collect(),
         },
     ];
 
@@ -573,16 +694,23 @@ fn list_agents(json: bool) -> Result<(), Box<dyn std::error::Error>> {
         }
         println!("]");
     } else {
-        println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+        println!(
+            "{}",
+            "═══════════════════════════════════════════════════════════".cyan()
+        );
         println!("{}", "GIDO Workflow 에이전트".cyan().bold());
-        println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+        println!(
+            "{}",
+            "═══════════════════════════════════════════════════════════".cyan()
+        );
         println!();
 
         println!("{}", "📝 스펙 작성용 (Spec Agents)".yellow());
-        println!("{:<20} {:<50} {}", "에이전트", "설명", "도구");
+        println!("{:<20} {:<50} 도구", "에이전트", "설명");
         println!("{}", "─".repeat(80));
         for agent in &spec_agents {
-            println!("{:<20} {:<50} {}",
+            println!(
+                "{:<20} {:<50} {}",
                 agent.name.green(),
                 agent.description,
                 agent.tools.join(", ").cyan()
@@ -591,10 +719,11 @@ fn list_agents(json: bool) -> Result<(), Box<dyn std::error::Error>> {
 
         println!();
         println!("{}", "🚀 프로젝트 운영용 (Project Agents)".yellow());
-        println!("{:<20} {:<50} {}", "에이전트", "설명", "도구");
+        println!("{:<20} {:<50} 도구", "에이전트", "설명");
         println!("{}", "─".repeat(80));
         for agent in &project_agents {
-            println!("{:<20} {:<50} {}",
+            println!(
+                "{:<20} {:<50} {}",
                 agent.name.green(),
                 agent.description,
                 agent.tools.join(", ").cyan()
@@ -603,11 +732,23 @@ fn list_agents(json: bool) -> Result<(), Box<dyn std::error::Error>> {
         println!();
 
         println!("{}", "프로젝트 운영 워크플로우:".yellow().bold());
-        println!("  {}", "technical: 증상 → 재현 → 기대 → 시도 → 긴급도".cyan());
-        println!("  {}", "rebuild: 현행 → 이유 → 유지 → 제거 → 데이터 → 호환".cyan());
-        println!("  {}", "ideation: 목표 → 제약 → 방향 → 영감 → 평가기준".cyan());
+        println!(
+            "  {}",
+            "technical: 증상 → 재현 → 기대 → 시도 → 긴급도".cyan()
+        );
+        println!(
+            "  {}",
+            "rebuild: 현행 → 이유 → 유지 → 제거 → 데이터 → 호환".cyan()
+        );
+        println!(
+            "  {}",
+            "ideation: 목표 → 제약 → 방향 → 영감 → 평가기준".cyan()
+        );
         println!("  {}", "planning-pm: Gate1 → Gate2 → Gate3 → Gate4".cyan());
-        println!("  {}", "implementation: 기능 → 시나리오 → UI/UX → 연동 → 검증".cyan());
+        println!(
+            "  {}",
+            "implementation: 기능 → 시나리오 → UI/UX → 연동 → 검증".cyan()
+        );
     }
 
     Ok(())

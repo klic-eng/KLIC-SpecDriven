@@ -8,11 +8,11 @@
 
 pub mod report;
 
+use crate::analyzers::spec_trust5::SpecTrust5Analyzer;
 use clap::Subcommand;
 use colored::Colorize;
 use std::fs;
 use std::path::Path;
-use crate::analyzers::spec_trust5::SpecTrust5Analyzer;
 
 // Note: json! macro from serde_json should be available via prelude
 
@@ -171,34 +171,44 @@ const OWASP_TOP_10: &[(&str, &str, &str)] = &[
 /// Quality 명령어 핸들러
 pub fn handle_quality(action: QualityAction) -> Result<(), String> {
     match action {
-        QualityAction::Trust { path, report, strict } => {
-            handle_trust(&path, report.as_deref(), strict)
-        }
-        QualityAction::Ddd { path, phase, verbose } => {
-            handle_ddd(&path, phase.as_deref(), verbose)
-        }
+        QualityAction::Trust {
+            path,
+            report,
+            strict,
+        } => handle_trust(&path, report.as_deref(), strict),
+        QualityAction::Ddd {
+            path,
+            phase,
+            verbose,
+        } => handle_ddd(&path, phase.as_deref(), verbose),
         QualityAction::Security { path, category, ci } => {
             handle_security(&path, category.as_deref(), ci)
         }
-        QualityAction::Check { path, max_complexity, verbose } => {
-            handle_check(&path, max_complexity, verbose)
-        }
-        QualityAction::Analyze { path, json } => {
-            handle_analyze(&path, json)
-        }
-        QualityAction::Fix { path, dry_run } => {
-            handle_fix(&path, dry_run)
-        }
-        QualityAction::Report { path, output, format } => {
-            handle_report(&path, output.as_deref(), &format)
-        }
+        QualityAction::Check {
+            path,
+            max_complexity,
+            verbose,
+        } => handle_check(&path, max_complexity, verbose),
+        QualityAction::Analyze { path, json } => handle_analyze(&path, json),
+        QualityAction::Fix { path, dry_run } => handle_fix(&path, dry_run),
+        QualityAction::Report {
+            path,
+            output,
+            format,
+        } => handle_report(&path, output.as_deref(), &format),
     }
 }
 
 fn handle_trust(path: &str, report: Option<&str>, strict: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       ✅ TRUST+ 5 품질 검증".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     println!("\n  {} 대상: {}", "📁".cyan(), path);
     if strict {
@@ -234,7 +244,10 @@ fn handle_trust(path: &str, report: Option<&str>, strict: bool) -> Result<(), St
         let mut spec_count = 0;
 
         for spec_path in &specs_to_analyze {
-            let spec_name = spec_path.file_name().and_then(|n| n.to_str()).unwrap_or("unknown");
+            let spec_name = spec_path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("unknown");
             let analyzer = SpecTrust5Analyzer::new(spec_path);
             let result = analyzer.analyze();
             let overall = result.overall_score();
@@ -246,7 +259,12 @@ fn handle_trust(path: &str, report: Option<&str>, strict: bool) -> Result<(), St
             println!();
 
             // 개별 점수 출력
-            print_score_bar("T", "Traceability", result.traceability, "RTM, 요구사항-설계 연결");
+            print_score_bar(
+                "T",
+                "Traceability",
+                result.traceability,
+                "RTM, 요구사항-설계 연결",
+            );
             print_score_bar("T", "Tested", result.tested, "acceptance.md, 인수 조건");
             print_score_bar("R", "Readable", result.readable, "EARS 형식, 용어 정의");
             print_score_bar("U", "Unified", result.unified, "템플릿 준수");
@@ -256,28 +274,57 @@ fn handle_trust(path: &str, report: Option<&str>, strict: bool) -> Result<(), St
             // 상세 정보
             println!("\n    {}", "상세:".dimmed());
             let d = &result.details;
-            if d.has_rtm { println!("      {} RTM 존재 ({}개 엔트리)", "✓".green(), d.rtm_entries); }
-            else { println!("      {} RTM 없음", "✗".red()); }
+            if d.has_rtm {
+                println!(
+                    "      {} RTM 존재 ({}개 엔트리)",
+                    "✓".green(),
+                    d.rtm_entries
+                );
+            } else {
+                println!("      {} RTM 없음", "✗".red());
+            }
 
-            if d.has_acceptance { println!("      {} acceptance.md ({}개 AC)", "✓".green(), d.acceptance_criteria_count); }
-            else { println!("      {} acceptance.md 없음", "✗".red()); }
+            if d.has_acceptance {
+                println!(
+                    "      {} acceptance.md ({}개 AC)",
+                    "✓".green(),
+                    d.acceptance_criteria_count
+                );
+            } else {
+                println!("      {} acceptance.md 없음", "✗".red());
+            }
 
-            if d.has_glossary { println!("      {} 용어 정의 섹션", "✓".green()); }
-            else { println!("      {} 용어 정의 없음", "✗".yellow()); }
+            if d.has_glossary {
+                println!("      {} 용어 정의 섹션", "✓".green());
+            } else {
+                println!("      {} 용어 정의 없음", "✗".yellow());
+            }
 
-            if d.has_feedback_section { println!("      {} 피드백 섹션", "✓".green()); }
-            else { println!("      {} 피드백 섹션 없음", "✗".yellow()); }
+            if d.has_feedback_section {
+                println!("      {} 피드백 섹션", "✓".green());
+            } else {
+                println!("      {} 피드백 섹션 없음", "✗".yellow());
+            }
 
-            println!("      {} EARS 준수율: {:.0}%", "📝".cyan(), d.ears_compliance_rate);
+            println!(
+                "      {} EARS 준수율: {:.0}%",
+                "📝".cyan(),
+                d.ears_compliance_rate
+            );
             println!("      {} 요구사항: {}개", "📋".cyan(), d.total_requirements);
-            println!("      {} 보안 요구사항: {}개", "🔒".cyan(), d.security_requirements_count);
+            println!(
+                "      {} 보안 요구사항: {}개",
+                "🔒".cyan(),
+                d.security_requirements_count
+            );
         }
 
         // 전체 평균
         if spec_count > 0 {
             let avg = total_score / spec_count as f64;
             println!("\n  {}", "─".repeat(45));
-            println!("  {} 전체 평균: {}/100 ({} 스펙)",
+            println!(
+                "  {} 전체 평균: {}/100 ({} 스펙)",
                 "📊".cyan(),
                 colorize_score_f64(avg),
                 spec_count
@@ -300,7 +347,10 @@ fn handle_trust(path: &str, report: Option<&str>, strict: bool) -> Result<(), St
         // TODO: JSON/MD 리포트 생성
     }
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     Ok(())
 }
@@ -308,11 +358,16 @@ fn handle_trust(path: &str, report: Option<&str>, strict: bool) -> Result<(), St
 fn print_score_bar(initial: &str, name: &str, score: f64, desc: &str) {
     let bar_len = (score / 10.0).round() as usize;
     let bar = "█".repeat(bar_len) + &"░".repeat(10 - bar_len);
-    let score_color = if score >= 80.0 { score.to_string().green() }
-        else if score >= 60.0 { score.to_string().yellow() }
-        else { score.to_string().red() };
+    let score_color = if score >= 80.0 {
+        score.to_string().green()
+    } else if score >= 60.0 {
+        score.to_string().yellow()
+    } else {
+        score.to_string().red()
+    };
 
-    println!("    {} {:<12} {} {:>3.0} - {}",
+    println!(
+        "    {} {:<12} {} {:>3.0} - {}",
         initial.cyan().bold(),
         name,
         bar.dimmed(),
@@ -323,9 +378,13 @@ fn print_score_bar(initial: &str, name: &str, score: f64, desc: &str) {
 
 fn colorize_score_f64(score: f64) -> colored::ColoredString {
     let score_str = format!("{:.0}", score);
-    if score >= 80.0 { score_str.green() }
-    else if score >= 60.0 { score_str.yellow() }
-    else { score_str.red() }
+    if score >= 80.0 {
+        score_str.green()
+    } else if score >= 60.0 {
+        score_str.yellow()
+    } else {
+        score_str.red()
+    }
 }
 
 fn print_trust5_checklist() {
@@ -358,17 +417,31 @@ fn print_trust5_checklist() {
 }
 
 fn handle_ddd(path: &str, phase: Option<&str>, verbose: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       🔄 DDD 사이클".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     println!("\n  {} 대상: {}", "📁".cyan(), path);
 
-    let current_phase = phase.map(|p| DddPhase::from_str(p)).unwrap_or(DddPhase::Analyze);
-    println!("  {} 현재 단계: {} {}", "🎯".cyan(), current_phase.icon(), current_phase.label());
+    let current_phase = phase.map(DddPhase::from_str).unwrap_or(DddPhase::Analyze);
+    println!(
+        "  {} 현재 단계: {} {}",
+        "🎯".cyan(),
+        current_phase.icon(),
+        current_phase.label()
+    );
 
     // DDD 사이클 설명
-    println!("\n  {}", "📋 DDD 사이클 (Domain-Driven Development)".yellow());
+    println!(
+        "\n  {}",
+        "📋 DDD 사이클 (Domain-Driven Development)".yellow()
+    );
     println!("  {}", "─".repeat(40));
     println!("    ┌─────────────────────────────────┐");
     println!("    │      🔍 ANALYZE                 │");
@@ -457,9 +530,15 @@ fn handle_ddd(path: &str, phase: Option<&str>, verbose: bool) -> Result<(), Stri
 }
 
 fn handle_security(path: &str, category: Option<&str>, ci: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       🔒 보안 분석 (OWASP Top 10)".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     println!("\n  {} 대상: {}", "📁".cyan(), path);
     if ci {
@@ -536,9 +615,15 @@ fn handle_security(path: &str, category: Option<&str>, ci: bool) -> Result<(), S
 fn handle_check(path: &str, max_complexity: usize, _verbose: bool) -> Result<(), String> {
     use gido::code_quality::{RuleChecker, Violation};
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       🔍 코드 품질 검사".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     println!("\n  {} 대상: {}", "📁".cyan(), path);
     println!("  {} 최대 복잡도: {}", "⚙️".cyan(), max_complexity);
@@ -548,8 +633,7 @@ fn handle_check(path: &str, max_complexity: usize, _verbose: bool) -> Result<(),
 
     let target_path = Path::new(path);
     if target_path.is_file() {
-        let code = fs::read_to_string(target_path)
-            .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+        let code = fs::read_to_string(target_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
         all_violations.extend(checker.check_secrets(&code));
         all_violations.extend(checker.check_complexity(&code, max_complexity));
     } else if target_path.is_dir() {
@@ -577,7 +661,11 @@ fn handle_check(path: &str, max_complexity: usize, _verbose: bool) -> Result<(),
         return Ok(());
     }
 
-    println!("\n  {} {}개의 문제 발견", "⚠️".yellow(), all_violations.len());
+    println!(
+        "\n  {} {}개의 문제 발견",
+        "⚠️".yellow(),
+        all_violations.len()
+    );
     for v in &all_violations {
         let icon = match v.severity {
             gido::code_quality::RuleSeverity::Critical => "🔴",
@@ -592,11 +680,17 @@ fn handle_check(path: &str, max_complexity: usize, _verbose: bool) -> Result<(),
 }
 
 fn handle_analyze(path: &str, json: bool) -> Result<(), String> {
-    use gido::code_quality::{RuleChecker, TRUSTScore, MetricValue};
+    use gido::code_quality::{MetricValue, RuleChecker, TRUSTScore};
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📊 품질 분석".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let checker = RuleChecker::new();
     let mut secret_count = 0;
@@ -636,11 +730,14 @@ fn handle_analyze(path: &str, json: bool) -> Result<(), String> {
     println!("  등급: {}", trust.get_grade().as_str());
 
     if json {
-        println!("\n  {}", serde_json::json!({
-            "files": file_count,
-            "violations": secret_count,
-            "trust_score": trust.calculate_overall()
-        }));
+        println!(
+            "\n  {}",
+            serde_json::json!({
+                "files": file_count,
+                "violations": secret_count,
+                "trust_score": trust.calculate_overall()
+            })
+        );
     }
 
     Ok(())
@@ -649,9 +746,15 @@ fn handle_analyze(path: &str, json: bool) -> Result<(), String> {
 fn handle_fix(path: &str, dry_run: bool) -> Result<(), String> {
     use gido::code_quality::RuleChecker;
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       🔧 품질 문제 자동 수정".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     if dry_run {
         println!("\n  {} 드라이런 모드 (실제 수정 없음)", "ℹ️".blue());
@@ -673,7 +776,9 @@ fn handle_fix(path: &str, dry_run: bool) -> Result<(), String> {
             .filter_map(|e| e.ok())
             .filter(|e| {
                 e.file_type().is_file()
-                    && e.path().extension().and_then(|ext| ext.to_str())
+                    && e.path()
+                        .extension()
+                        .and_then(|ext| ext.to_str())
                         .map(|ext| matches!(ext, "rs" | "ts" | "tsx" | "js" | "jsx" | "py" | "go"))
                         .unwrap_or(false)
             })
@@ -684,6 +789,9 @@ fn handle_fix(path: &str, dry_run: bool) -> Result<(), String> {
     };
 
     println!("  {} {}개 파일 스캔 중...\n", "🔍".cyan(), files.len());
+
+    let console_re = regex::Regex::new(r#"^\s*console\.(log|debug|info)\s*\("#).unwrap();
+    let todo_re = regex::Regex::new(r#"^\s*//\s*(TODO|FIXME|HACK)\b"#).unwrap();
 
     for file_path in &files {
         let code = match fs::read_to_string(file_path) {
@@ -701,29 +809,44 @@ fn handle_fix(path: &str, dry_run: bool) -> Result<(), String> {
             let mut was_fixed = false;
 
             // Fix 1: console.log / println! 제거
-            if regex::Regex::new(r#"^\s*console\.(log|debug|info)\s*\("#).unwrap().is_match(line) {
+            if console_re.is_match(line) {
                 fixed_line = String::new();
                 was_fixed = true;
                 if dry_run {
-                    println!("    {} [{}:{}] console.log 제거", "→".yellow(), display_path, line_num + 1);
+                    println!(
+                        "    {} [{}:{}] console.log 제거",
+                        "→".yellow(),
+                        display_path,
+                        line_num + 1
+                    );
                 }
             }
 
             // Fix 2: TODO/FIXME 주석 제거 (코드 라인이 주석만인 경우)
-            if regex::Regex::new(r#"^\s*//\s*(TODO|FIXME|HACK)\b"#).unwrap().is_match(&fixed_line) {
+            if todo_re.is_match(&fixed_line) {
                 fixed_line = String::new();
                 was_fixed = true;
                 if dry_run {
-                    println!("    {} [{}:{}] TODO/FIXME 제거", "→".yellow(), display_path, line_num + 1);
+                    println!(
+                        "    {} [{}:{}] TODO/FIXME 제거",
+                        "→".yellow(),
+                        display_path,
+                        line_num + 1
+                    );
                 }
             }
 
             // Fix 3: 하드코딩된 시크릿 → 환경변수 플레이스홀더
-            if checker.check_secrets(line).len() > 0 {
+            if !checker.check_secrets(line).is_empty() {
                 // 시크릿은 자동 수정이 위험하므로 스킵하고 경고만
                 file_skips += 1;
                 if dry_run {
-                    println!("    {} [{}:{}] 하드코딩된 시크릿 (수동 수정 필요)", "⚠️".red(), display_path, line_num + 1);
+                    println!(
+                        "    {} [{}:{}] 하드코딩된 시크릿 (수동 수정 필요)",
+                        "⚠️".red(),
+                        display_path,
+                        line_num + 1
+                    );
                 }
             }
 
@@ -765,13 +888,19 @@ fn handle_fix(path: &str, dry_run: bool) -> Result<(), String> {
     if dry_run {
         println!("  {} 드라이런 결과:", "📊".cyan());
         println!("    수정 가능: {}건", total_fixed.to_string().green());
-        println!("    수동 수정 필요: {}건", total_skipped.to_string().yellow());
+        println!(
+            "    수동 수정 필요: {}건",
+            total_skipped.to_string().yellow()
+        );
         println!("    대상 파일: {}개", files_modified);
         println!("\n  {} 실제 수정: gido quality fix {}", "💡".yellow(), path);
     } else {
         println!("  {} 수정 완료:", "✓".green().bold());
         println!("    수정됨: {}건", total_fixed.to_string().green());
-        println!("    수동 수정 필요: {}건", total_skipped.to_string().yellow());
+        println!(
+            "    수동 수정 필요: {}건",
+            total_skipped.to_string().yellow()
+        );
         println!("    수정된 파일: {}개", files_modified);
     }
 
@@ -779,16 +908,23 @@ fn handle_fix(path: &str, dry_run: bool) -> Result<(), String> {
 }
 
 fn handle_report(path: &str, output: Option<&str>, format: &str) -> Result<(), String> {
-    use crate::commands::quality::report::{QualityReportGenerator, ReportFormat, to_json, to_markdown, to_html};
+    use crate::commands::quality::report::{
+        to_html, to_json, to_markdown, QualityReportGenerator, ReportFormat,
+    };
     use std::path::PathBuf;
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📄 품질 리포트 생성".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     // 포맷 파싱
-    let report_format = format.parse::<ReportFormat>()
-        .map_err(|e| e)?;
+    let report_format = format.parse::<ReportFormat>()?;
 
     // 스펙 디렉토리 찾기 (기본값이면 gido_paths 사용)
     let specs_dir = if path == ".gido/specs" {
@@ -797,14 +933,21 @@ fn handle_report(path: &str, output: Option<&str>, format: &str) -> Result<(), S
         PathBuf::from(path)
     };
     if !specs_dir.exists() {
-        return Err(format!("스펙 디렉토리를 찾을 수 없습니다: {}", specs_dir.display()));
+        return Err(format!(
+            "스펙 디렉토리를 찾을 수 없습니다: {}",
+            specs_dir.display()
+        ));
     }
 
     println!("\n  {} 분석 중...", "🔍".cyan());
     let generator = QualityReportGenerator::new(specs_dir);
     let report = generator.generate()?;
 
-    println!("  {} 분석 완료: {}개 스펙", "✓".green(), report.summary.total_specs);
+    println!(
+        "  {} 분석 완료: {}개 스펙",
+        "✓".green(),
+        report.summary.total_specs
+    );
 
     // 포맷별 출력 생성
     let content = match report_format {
@@ -814,7 +957,9 @@ fn handle_report(path: &str, output: Option<&str>, format: &str) -> Result<(), S
         ReportFormat::Pdf => {
             let html = to_html(&report);
             // PDF는 HTML을 생성하지만 .pdf 확장자로 저장
-            html.replace("</body>", r#"
+            html.replace(
+                "</body>",
+                r#"
     <script>
       // 자동 인쇄 (URL 파라미터로 제어)
       window.onload = function() {
@@ -823,7 +968,8 @@ fn handle_report(path: &str, output: Option<&str>, format: &str) -> Result<(), S
         }
       };
     </script>
-  </body>"#)
+  </body>"#,
+            )
         }
     };
 
@@ -834,47 +980,62 @@ fn handle_report(path: &str, output: Option<&str>, format: &str) -> Result<(), S
             // 사용자가 .html로 지정하면 그대로 저장, .pdf로 지정하면 .html로 저장 후 안내
             if path.ends_with(".pdf") {
                 let html_path = path.replace(".pdf", ".html");
-                fs::write(&html_path, content)
-                    .map_err(|e| format!("파일 쓰기 실패: {}", e))?;
+                fs::write(&html_path, content).map_err(|e| format!("파일 쓰기 실패: {}", e))?;
                 println!("  {} HTML 저장: {}", "✓".green(), html_path);
-                println!("  {} 브라우저에서 열고 인쇄(Ctrl+P)하여 PDF로 저장하세요", "💡".yellow());
+                println!(
+                    "  {} 브라우저에서 열고 인쇄(Ctrl+P)하여 PDF로 저장하세요",
+                    "💡".yellow()
+                );
                 println!("  {} URL 인쇄: file://$PWD/{}", "💡".yellow(), html_path);
                 return Ok(());
             } else {
-                fs::write(path, content)
-                    .map_err(|e| format!("파일 쓰기 실패: {}", e))?;
+                fs::write(path, content).map_err(|e| format!("파일 쓰기 실패: {}", e))?;
                 path
             }
         } else {
-            fs::write(path, content)
-                .map_err(|e| format!("파일 쓰기 실패: {}", e))?;
+            fs::write(path, content).map_err(|e| format!("파일 쓰기 실패: {}", e))?;
             path
         };
 
         println!("  {} 저장: {}", "✓".green(), actual_path);
+    } else if matches!(report_format, ReportFormat::Pdf) {
+        // PDF는 파일로만 출력 가능하도록 안내
+        let temp_path = format!(
+            "gido-quality-report-{}.html",
+            chrono::Local::now().format("%Y%m%d-%H%M%S")
+        );
+        fs::write(&temp_path, &content).map_err(|e| format!("파일 쓰기 실패: {}", e))?;
+        println!("  {} HTML 파일 저장: {}", "✓".green(), temp_path);
+        println!(
+            "  {} 브라우저에서 열고 인쇄(Ctrl+P)하여 PDF로 저장하세요",
+            "💡".yellow()
+        );
     } else {
-        if matches!(report_format, ReportFormat::Pdf) {
-            // PDF는 파일로만 출력 가능하도록 안내
-            let temp_path = format!("gido-quality-report-{}.html",
-                chrono::Local::now().format("%Y%m%d-%H%M%S"));
-            fs::write(&temp_path, &content)
-                .map_err(|e| format!("파일 쓰기 실패: {}", e))?;
-            println!("  {} HTML 파일 저장: {}", "✓".green(), temp_path);
-            println!("  {} 브라우저에서 열고 인쇄(Ctrl+P)하여 PDF로 저장하세요", "💡".yellow());
-        } else {
-            println!("{}", content);
-        }
+        println!("{}", content);
     }
 
     // 요약 출력
     println!("\n  {} 요약", "📊".cyan());
-    println!("  {} 종합 점수: {:.1}/100", "•".cyan(), report.summary.overall_score);
-    println!("  {} TRUST5 평균: {:.1}", "•".cyan(),
-        (report.trust5_scores.traceability + report.trust5_scores.tested
-            + report.trust5_scores.rapid + report.trust5_scores.readable
-            + report.trust5_scores.user_centric + report.trust5_scores.unified
-            + report.trust5_scores.standard + report.trust5_scores.secured
-            + report.trust5_scores.test_driven + report.trust5_scores.trackable) / 10.0);
+    println!(
+        "  {} 종합 점수: {:.1}/100",
+        "•".cyan(),
+        report.summary.overall_score
+    );
+    println!(
+        "  {} TRUST5 평균: {:.1}",
+        "•".cyan(),
+        (report.trust5_scores.traceability
+            + report.trust5_scores.tested
+            + report.trust5_scores.rapid
+            + report.trust5_scores.readable
+            + report.trust5_scores.user_centric
+            + report.trust5_scores.unified
+            + report.trust5_scores.standard
+            + report.trust5_scores.secured
+            + report.trust5_scores.test_driven
+            + report.trust5_scores.trackable)
+            / 10.0
+    );
 
     Ok(())
 }

@@ -9,7 +9,7 @@ use axum::{
     response::Json,
 };
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::path::Path as FsPath;
 use std::sync::Arc;
 
 use gido::mapping::{MappingManager, MappingEntry};
@@ -107,7 +107,7 @@ pub async fn get_spec_quality(
 fn analyze_spec_quality(
     spec_id: &str,
     entry: &MappingEntry,
-    project_root: &PathBuf,
+    project_root: &FsPath,
 ) -> Result<SpecQualityResponse, StatusCode> {
     let checker = RuleChecker::new();
     let mut file_summaries: Vec<FileQualitySummary> = Vec::new();

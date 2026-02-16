@@ -129,7 +129,7 @@ pub async fn plan_handler() -> Json<PlanResponse> {
     if let Some(sessions_dir) = find_sessions_dir() {
         if let Ok(entries) = std::fs::read_dir(&sessions_dir) {
             for entry in entries.flatten() {
-                if entry.path().extension().map_or(false, |e| e == "json") {
+                if entry.path().extension().is_some_and(|e| e == "json") {
                     if let Ok(content) = std::fs::read_to_string(entry.path()) {
                         if let Ok(session) = serde_json::from_str::<serde_json::Value>(&content) {
                             let answered = session.get("answers")

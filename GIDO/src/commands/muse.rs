@@ -174,7 +174,7 @@ impl MuseCommand {
 
         if patterns.is_empty() {
             println!("{} 관찰 데이터에서 패턴을 감지하지 못했습니다.", "ℹ".blue());
-            println!("{} 패턴은 {}번 이상 발생해야 감지됩니다.", "💡".yellow(), "2+");
+            println!("{} 패턴은 2+번 이상 발생해야 감지됩니다.", "💡".yellow());
             return Ok(());
         }
 
@@ -724,7 +724,7 @@ impl MuseCommand {
 
         let summary = if let Some(layer_name) = layer {
             // Collect specific layer
-            let layer_enum = ContextLayer::from_str(&layer_name)
+            let layer_enum = ContextLayer::parse(&layer_name)
                 .ok_or_else(|| format!("Unknown layer: {}", layer_name))?;
 
             println!("{} Collecting layer: {}", "[INFO]".cyan(), layer_enum.korean_name());

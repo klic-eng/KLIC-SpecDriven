@@ -4,8 +4,8 @@
 //! RzWeb 아이디어 기반: https://github.com/klic-awesome-code/rzweb
 
 use super::traits::{AnalyzerError, FileAnalysis, FunctionInfo, ImportInfo, Visibility};
-use goblin::Object;
 use capstone::prelude::*;
+use goblin::Object;
 use std::path::Path;
 
 /// 바이너리 포맷
@@ -296,21 +296,19 @@ impl BinaryAnalyzer {
 
                         // 심볼 추출
                         if let Some(ref symbols) = macho.symbols {
-                            for sym in symbols.iter() {
-                                if let Ok((name, nlist)) = sym {
-                                    if !name.is_empty() {
-                                        let clean_name = name.trim_start_matches('_');
-                                        analysis.symbols.push(SymbolInfo {
-                                            name: clean_name.to_string(),
-                                            address: nlist.n_value,
-                                            size: 0,
-                                            is_function: nlist.is_stab() || nlist.n_type & 0x0e == 0x0e,
-                                            is_global: nlist.is_global(),
-                                        });
+                            for (name, nlist) in symbols.iter().flatten() {
+                                if !name.is_empty() {
+                                    let clean_name = name.trim_start_matches('_');
+                                    analysis.symbols.push(SymbolInfo {
+                                        name: clean_name.to_string(),
+                                        address: nlist.n_value,
+                                        size: 0,
+                                        is_function: nlist.is_stab() || nlist.n_type & 0x0e == 0x0e,
+                                        is_global: nlist.is_global(),
+                                    });
 
-                                        if nlist.is_global() && !clean_name.starts_with("_") {
-                                            analysis.functions.push(clean_name.to_string());
-                                        }
+                                    if nlist.is_global() && !clean_name.starts_with("_") {
+                                        analysis.functions.push(clean_name.to_string());
                                     }
                                 }
                             }
@@ -336,7 +334,8 @@ impl BinaryAnalyzer {
                     }
                     goblin::mach::Mach::Fat(_) => {
                         return Err(AnalyzerError::ParseError(
-                            "Fat binary not supported, extract specific architecture first".to_string()
+                            "Fat binary not supported, extract specific architecture first"
+                                .to_string(),
                         ));
                     }
                 }
@@ -345,14 +344,14 @@ impl BinaryAnalyzer {
             Ok(Object::Archive(_)) => {
                 analysis.format = BinaryFormat::Archive;
                 return Err(AnalyzerError::ParseError(
-                    "Archive format not directly supported".to_string()
+                    "Archive format not directly supported".to_string(),
                 ));
             }
 
             Ok(Object::Unknown(_)) => {
                 analysis.format = BinaryFormat::Unknown;
                 return Err(AnalyzerError::ParseError(
-                    "Unknown binary format".to_string()
+                    "Unknown binary format".to_string(),
                 ));
             }
 
@@ -360,7 +359,7 @@ impl BinaryAnalyzer {
                 // goblin Object는 non-exhaustive이므로 새 variant 대비
                 analysis.format = BinaryFormat::Unknown;
                 return Err(AnalyzerError::ParseError(
-                    "Unsupported binary format".to_string()
+                    "Unsupported binary format".to_string(),
                 ));
             }
 
@@ -410,7 +409,7 @@ impl BinaryAnalyzer {
         let mut start_addr = 0u64;
 
         for (i, &byte) in bytes.iter().enumerate() {
-            if byte >= 0x20 && byte < 0x7f {
+            if (0x20..0x7f).contains(&byte) {
                 if current.is_empty() {
                     start_addr = i as u64;
                 }
@@ -460,48 +459,41 @@ impl BinaryAnalyzer {
         _is_64bit: bool,
     ) -> Result<Vec<Instruction>, AnalyzerError> {
         let cs = match arch {
-            Architecture::X86 => {
-                Capstone::new()
-                    .x86()
-                    .mode(arch::x86::ArchMode::Mode32)
-                    .build()
-            }
-            Architecture::X86_64 => {
-                Capstone::new()
-                    .x86()
-                    .mode(arch::x86::ArchMode::Mode64)
-                    .build()
-            }
-            Architecture::Arm => {
-                Capstone::new()
-                    .arm()
-                    .mode(arch::arm::ArchMode::Arm)
-                    .build()
-            }
-            Architecture::Arm64 => {
-                Capstone::new()
-                    .arm64()
-                    .mode(arch::arm64::ArchMode::Arm)
-                    .build()
-            }
+            Architecture::X86 => Capstone::new()
+                .x86()
+                .mode(arch::x86::ArchMode::Mode32)
+                .build(),
+            Architecture::X86_64 => Capstone::new()
+                .x86()
+                .mode(arch::x86::ArchMode::Mode64)
+                .build(),
+            Architecture::Arm => Capstone::new().arm().mode(arch::arm::ArchMode::Arm).build(),
+            Architecture::Arm64 => Capstone::new()
+                .arm64()
+                .mode(arch::arm64::ArchMode::Arm)
+                .build(),
             _ => {
-                return Err(AnalyzerError::ParseError(
-                    format!("Disassembly not supported for {:?}", arch)
-                ));
+                return Err(AnalyzerError::ParseError(format!(
+                    "Disassembly not supported for {:?}",
+                    arch
+                )));
             }
-        }.map_err(|e| AnalyzerError::ParseError(e.to_string()))?;
+        }
+        .map_err(|e| AnalyzerError::ParseError(e.to_string()))?;
 
-        let insns = cs.disasm_all(bytes, address)
+        let insns = cs
+            .disasm_all(bytes, address)
             .map_err(|e| AnalyzerError::ParseError(e.to_string()))?;
 
-        let instructions: Vec<Instruction> = insns.iter().map(|insn| {
-            Instruction {
+        let instructions: Vec<Instruction> = insns
+            .iter()
+            .map(|insn| Instruction {
                 address: insn.address(),
                 mnemonic: insn.mnemonic().unwrap_or("").to_string(),
                 operands: insn.op_str().unwrap_or("").to_string(),
                 bytes: insn.bytes().to_vec(),
-            }
-        }).collect();
+            })
+            .collect();
 
         Ok(instructions)
     }
@@ -509,8 +501,10 @@ impl BinaryAnalyzer {
     /// FileAnalysis로 변환 (소스 코드 분석기와 통합)
     pub fn to_file_analysis(&self, analysis: &BinaryAnalysis) -> FileAnalysis {
         // 함수 정보 변환
-        let functions: Vec<FunctionInfo> = analysis.functions.iter().map(|name| {
-            FunctionInfo {
+        let functions: Vec<FunctionInfo> = analysis
+            .functions
+            .iter()
+            .map(|name| FunctionInfo {
                 name: name.clone(),
                 visibility: Visibility::Public,
                 params: Vec::new(),
@@ -520,21 +514,26 @@ impl BinaryAnalyzer {
                 line_start: 0,
                 line_end: 0,
                 inferred_behavior: None,
-            }
-        }).collect();
+            })
+            .collect();
 
         // Import 정보 변환 (모듈별로 그룹화)
-        let mut import_map: std::collections::HashMap<String, Vec<String>> = std::collections::HashMap::new();
+        let mut import_map: std::collections::HashMap<String, Vec<String>> =
+            std::collections::HashMap::new();
         for imp in &analysis.imports {
-            import_map.entry(imp.module.clone()).or_default().push(imp.name.clone());
+            import_map
+                .entry(imp.module.clone())
+                .or_default()
+                .push(imp.name.clone());
         }
-        let imports: Vec<ImportInfo> = import_map.into_iter().map(|(module, items)| {
-            ImportInfo {
+        let imports: Vec<ImportInfo> = import_map
+            .into_iter()
+            .map(|(module, items)| ImportInfo {
                 path: module,
                 alias: None,
                 items,
-            }
-        }).collect();
+            })
+            .collect();
 
         FileAnalysis {
             path: analysis.path.clone(),

@@ -6,8 +6,7 @@ use clap::Subcommand;
 use colored::Colorize;
 
 use gido::code_quality::{
-    QualityGate, GateConfig,
-    Scheduler, ScanInterval, ScheduleConfig, GitHook, install_git_hooks
+    install_git_hooks, GateConfig, GitHook, QualityGate, ScanInterval, ScheduleConfig, Scheduler,
 };
 
 #[derive(Subcommand, Clone)]
@@ -17,6 +16,10 @@ pub enum GateAction {
         /// 검사할 경로 (기본: 현재 디렉토리)
         #[arg(short, long, default_value = ".")]
         path: String,
+
+        /// 엄격 모드 (CI/CD용: TRUST>=0.7, Coverage>=60%, Mapping>=80%)
+        #[arg(long)]
+        strict: bool,
 
         /// 최소 TRUST 점수 (0.0 - 1.0)
         #[arg(long)]
@@ -91,30 +94,49 @@ pub enum GateAction {
 
 pub fn handle_gate(action: GateAction) -> Result<(), String> {
     match action {
-        GateAction::Check { path, min_trust, min_coverage, max_critical, max_high, json, continue_on_fail } => {
-            check_quality_gate(path, min_trust, min_coverage, max_critical, max_high, json, continue_on_fail)
-        }
+        GateAction::Check {
+            path,
+            strict,
+            min_trust,
+            min_coverage,
+            max_critical,
+            max_high,
+            json,
+            continue_on_fail,
+        } => check_quality_gate(
+            path,
+            strict,
+            min_trust,
+            min_coverage,
+            max_critical,
+            max_high,
+            json,
+            continue_on_fail,
+        ),
         GateAction::Config => {
             show_gate_config();
             Ok(())
         }
-        GateAction::Schedule { interval, enable, path, retention_days } => {
-            set_schedule(interval, enable, path, retention_days)
-        }
-        GateAction::Scan { path } => {
-            run_manual_scan(path)
-        }
-        GateAction::InstallHooks { pre_commit, pre_push, all } => {
-            install_hooks(pre_commit, pre_push, all)
-        }
-        GateAction::Trends { count } => {
-            show_trends(count)
-        }
+        GateAction::Schedule {
+            interval,
+            enable,
+            path,
+            retention_days,
+        } => set_schedule(interval, enable, path, retention_days),
+        GateAction::Scan { path } => run_manual_scan(path),
+        GateAction::InstallHooks {
+            pre_commit,
+            pre_push,
+            all,
+        } => install_hooks(pre_commit, pre_push, all),
+        GateAction::Trends { count } => show_trends(count),
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn check_quality_gate(
     path: String,
+    strict: bool,
     min_trust: Option<f64>,
     min_coverage: Option<f64>,
     max_critical: Option<usize>,
@@ -122,8 +144,12 @@ fn check_quality_gate(
     json_output: bool,
     continue_on_fail: bool,
 ) -> Result<(), String> {
-    // 기본 설정 로드
-    let mut config = GateConfig::default();
+    // strict 모드면 엄격한 기본값, 아니면 느슨한 기본값 (시크릿만 검사)
+    let mut config = if strict {
+        GateConfig::strict()
+    } else {
+        GateConfig::default()
+    };
 
     // CLI 옵션으로 설정 오버라이드
     if let Some(trust) = min_trust {
@@ -159,23 +185,76 @@ fn check_quality_gate(
 }
 
 fn show_gate_config() {
-    let config = GateConfig::default();
+    let default_config = GateConfig::default();
+    let strict_config = GateConfig::strict();
 
     println!("{}", "📋 Quality Gate Configuration".cyan().bold());
     println!();
-    println!("Default thresholds:");
-    println!("  Min TRUST Score:     {:.2}", config.min_trust_score);
-    println!("  Min Test Coverage:   {:.1}%", config.min_test_coverage * 100.0);
-    println!("  Min Mapping Coverage:{:.1}%", config.min_mapping_coverage * 100.0);
-    println!("  Max Critical Violations: {}", config.max_critical_violations);
-    println!("  Max High Violations:     {}", config.max_high_violations);
-    println!("  Fail on Secrets:        {}", config.fail_on_secrets);
-    println!("  Allow Unmapped Files:   {}", config.allow_unmapped_files);
+    println!("{}", "기본 모드 (개발용 - 시크릿만 차단):".yellow());
+    println!(
+        "  Min TRUST Score:     {:.2}",
+        default_config.min_trust_score
+    );
+    println!(
+        "  Min Test Coverage:   {:.1}%",
+        default_config.min_test_coverage * 100.0
+    );
+    println!(
+        "  Min Mapping Coverage:{:.1}%",
+        default_config.min_mapping_coverage * 100.0
+    );
+    println!(
+        "  Max Critical Violations: {}",
+        default_config.max_critical_violations
+    );
+    println!(
+        "  Max High Violations:     {}",
+        default_config.max_high_violations
+    );
+    println!(
+        "  Fail on Secrets:        {}",
+        default_config.fail_on_secrets
+    );
+    println!(
+        "  Allow Unmapped Files:   {}",
+        default_config.allow_unmapped_files
+    );
+    println!();
+    println!("{}", "엄격 모드 (--strict, CI/CD용):".red());
+    println!(
+        "  Min TRUST Score:     {:.2}",
+        strict_config.min_trust_score
+    );
+    println!(
+        "  Min Test Coverage:   {:.1}%",
+        strict_config.min_test_coverage * 100.0
+    );
+    println!(
+        "  Min Mapping Coverage:{:.1}%",
+        strict_config.min_mapping_coverage * 100.0
+    );
+    println!(
+        "  Max Critical Violations: {}",
+        strict_config.max_critical_violations
+    );
+    println!(
+        "  Max High Violations:     {}",
+        strict_config.max_high_violations
+    );
+    println!(
+        "  Fail on Secrets:        {}",
+        strict_config.fail_on_secrets
+    );
+    println!(
+        "  Allow Unmapped Files:   {}",
+        strict_config.allow_unmapped_files
+    );
     println!();
     println!("Usage:");
-    println!("  gido check gate check                    # Run with defaults");
-    println!("  gido check gate check --min-trust 0.8    # Custom threshold");
-    println!("  gido check gate check --json             # JSON output for CI");
+    println!("  gido check gate check                    # 기본 (시크릿만 검사)");
+    println!("  gido check gate check --strict           # 엄격 모드 (CI/CD)");
+    println!("  gido check gate check --min-trust 0.8    # 커스텀 임계값");
+    println!("  gido check gate check --json             # JSON 출력 (CI 파싱용)");
     println!();
     println!("Exit codes:");
     println!("  0 - All checks passed");
@@ -188,8 +267,7 @@ fn set_schedule(
     path: String,
     retention_days: usize,
 ) -> Result<(), String> {
-    let scan_interval = ScanInterval::from_str(&interval)
-        .map_err(|e| e.to_string())?;
+    let scan_interval = ScanInterval::parse(&interval).map_err(|e| e.to_string())?;
 
     let config = ScheduleConfig {
         interval: scan_interval,
@@ -198,8 +276,7 @@ fn set_schedule(
         max_snapshot_age_days: retention_days,
     };
 
-    Scheduler::save_config(&config)
-        .map_err(|e| e.to_string())?;
+    Scheduler::save_config(&config).map_err(|e| e.to_string())?;
 
     println!("{}", "✓ Schedule configuration saved".cyan().bold());
     println!();
@@ -228,8 +305,7 @@ fn run_manual_scan(path: String) -> Result<(), String> {
     };
 
     let scheduler = Scheduler::from_config(config);
-    let snapshot = scheduler.run_scan()
-        .map_err(|e| e.to_string())?;
+    let snapshot = scheduler.run_scan().map_err(|e| e.to_string())?;
 
     println!();
     println!("{}", "✓ Scan completed and snapshot saved".cyan().bold());
@@ -237,7 +313,10 @@ fn run_manual_scan(path: String) -> Result<(), String> {
     println!("Results:");
     println!("  TRUST Score:     {:.2}", snapshot.trust_score);
     println!("  Test Coverage:   {:.1}%", snapshot.test_coverage * 100.0);
-    println!("  Mapping Coverage:{:.1}%", snapshot.mapping_coverage * 100.0);
+    println!(
+        "  Mapping Coverage:{:.1}%",
+        snapshot.mapping_coverage * 100.0
+    );
     println!();
     println!("Violations:");
     println!("  Critical: {}", snapshot.critical_violations);
@@ -263,8 +342,7 @@ fn install_hooks(pre_commit: bool, pre_push: bool, all: bool) -> Result<(), Stri
         return Ok(());
     }
 
-    install_git_hooks(&hooks_to_install)
-        .map_err(|e| e.to_string())?;
+    install_git_hooks(&hooks_to_install).map_err(|e| e.to_string())?;
 
     println!();
     println!("{}", "✓ Git hooks installed successfully".cyan().bold());
@@ -281,8 +359,7 @@ fn install_hooks(pre_commit: bool, pre_push: bool, all: bool) -> Result<(), Stri
 }
 
 fn show_trends(count: usize) -> Result<(), String> {
-    let mut snapshots = Scheduler::load_snapshots()
-        .map_err(|e| e.to_string())?;
+    let mut snapshots = Scheduler::load_snapshots().map_err(|e| e.to_string())?;
 
     if snapshots.is_empty() {
         println!("No quality snapshots found.");
@@ -302,7 +379,8 @@ fn show_trends(count: usize) -> Result<(), String> {
         // Format timestamp for display
         let datetime = snapshot.timestamp.split('T').next().unwrap_or("unknown");
 
-        println!("{}. {} | TRUST: {:.2} | Coverage: {:.1}% | Violations: C:{} H:{} M:{} L:{}",
+        println!(
+            "{}. {} | TRUST: {:.2} | Coverage: {:.1}% | Violations: C:{} H:{} M:{} L:{}",
             idx,
             datetime,
             snapshot.trust_score,
@@ -316,7 +394,11 @@ fn show_trends(count: usize) -> Result<(), String> {
     }
 
     println!();
-    println!("Total snapshots: {} (showing last {})", snapshots.len(), snapshots.len());
+    println!(
+        "Total snapshots: {} (showing last {})",
+        snapshots.len(),
+        snapshots.len()
+    );
 
     Ok(())
 }

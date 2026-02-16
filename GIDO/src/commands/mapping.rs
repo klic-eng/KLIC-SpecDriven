@@ -1,8 +1,8 @@
 // src/commands/mapping.rs
-use gido::mapping::{MappingManager, MappingFile, MappingEntry, FunctionScanner};
 use clap::Subcommand;
 use colored::Colorize;
-use std::path::PathBuf;
+use gido::mapping::{FunctionScanner, MappingEntry, MappingFile, MappingManager};
+use std::path::{Path, PathBuf};
 
 #[derive(Subcommand, Clone)]
 pub enum MappingAction {
@@ -53,39 +53,27 @@ pub enum MappingAction {
 }
 
 pub fn handle_mapping(action: MappingAction) -> std::result::Result<(), String> {
-    let project_root = std::env::current_dir()
-        .map_err(|e| format!("현재 디렉토리 가져오기 실패: {}", e))?;
+    let project_root =
+        std::env::current_dir().map_err(|e| format!("현재 디렉토리 가져오기 실패: {}", e))?;
 
     match action {
-        MappingAction::Add { spec_id, file, rules } => {
-            add_mapping(&project_root, &spec_id, &file, rules)
-        }
-        MappingAction::Remove { spec_id, file } => {
-            remove_mapping(&project_root, &spec_id, &file)
-        }
-        MappingAction::Sync => {
-            sync_mappings(&project_root)
-        }
-        MappingAction::Scan { directory } => {
-            scan_mappings(&project_root, directory)
-        }
-        MappingAction::Show { spec_id } => {
-            show_mapping(&project_root, &spec_id)
-        }
-        MappingAction::List => {
-            list_mappings(&project_root)
-        }
-        MappingAction::Init { from_gap } => {
-            init_mappings(&project_root, from_gap)
-        }
-        MappingAction::Quality { spec_id, json } => {
-            quality_analysis(&project_root, spec_id, json)
-        }
+        MappingAction::Add {
+            spec_id,
+            file,
+            rules,
+        } => add_mapping(&project_root, &spec_id, &file, rules),
+        MappingAction::Remove { spec_id, file } => remove_mapping(&project_root, &spec_id, &file),
+        MappingAction::Sync => sync_mappings(&project_root),
+        MappingAction::Scan { directory } => scan_mappings(&project_root, directory),
+        MappingAction::Show { spec_id } => show_mapping(&project_root, &spec_id),
+        MappingAction::List => list_mappings(&project_root),
+        MappingAction::Init { from_gap } => init_mappings(&project_root, from_gap),
+        MappingAction::Quality { spec_id, json } => quality_analysis(&project_root, spec_id, json),
     }
 }
 
 fn add_mapping(
-    project_root: &PathBuf,
+    project_root: &Path,
     spec_id: &str,
     file: &str,
     rules: Option<Vec<String>>,
@@ -102,7 +90,9 @@ fn add_mapping(
         vec![]
     };
 
-    let entry = mapping_file.mappings.entry(spec_id.to_string())
+    let entry = mapping_file
+        .mappings
+        .entry(spec_id.to_string())
         .or_insert_with(|| MappingEntry {
             files: vec![],
             functions: vec![],
@@ -137,7 +127,11 @@ fn add_mapping(
     Ok(())
 }
 
-fn remove_mapping(_project_root: &PathBuf, spec_id: &str, file: &str) -> std::result::Result<(), String> {
+fn remove_mapping(
+    _project_root: &Path,
+    spec_id: &str,
+    file: &str,
+) -> std::result::Result<(), String> {
     let manager = MappingManager::new();
     let mut mapping_file = manager.load()?;
 
@@ -157,7 +151,7 @@ fn remove_mapping(_project_root: &PathBuf, spec_id: &str, file: &str) -> std::re
     Ok(())
 }
 
-fn sync_mappings(project_root: &PathBuf) -> std::result::Result<(), String> {
+fn sync_mappings(project_root: &Path) -> std::result::Result<(), String> {
     let manager = MappingManager::new();
     let mapping_file = manager.load()?;
 
@@ -184,8 +178,11 @@ fn sync_mappings(project_root: &PathBuf) -> std::result::Result<(), String> {
     Ok(())
 }
 
-fn scan_mappings(project_root: &PathBuf, directory: Option<PathBuf>) -> std::result::Result<(), String> {
-    let scan_dir = directory.unwrap_or_else(|| project_root.clone());
+fn scan_mappings(
+    project_root: &Path,
+    directory: Option<PathBuf>,
+) -> std::result::Result<(), String> {
+    let scan_dir = directory.unwrap_or_else(|| project_root.to_path_buf());
 
     let scanner = FunctionScanner::new();
     let results = scanner.scan_directory(&scan_dir)?;
@@ -194,7 +191,11 @@ fn scan_mappings(project_root: &PathBuf, directory: Option<PathBuf>) -> std::res
     println!();
 
     for (file, functions) in results {
-        println!("  {} ({})", file.as_str().yellow(), format!("{}개 함수", functions.len()).as_str().green());
+        println!(
+            "  {} ({})",
+            file.as_str().yellow(),
+            format!("{}개 함수", functions.len()).as_str().green()
+        );
         for func in functions.iter().take(5) {
             println!("    • {}", func);
         }
@@ -207,7 +208,7 @@ fn scan_mappings(project_root: &PathBuf, directory: Option<PathBuf>) -> std::res
     Ok(())
 }
 
-fn show_mapping(_project_root: &PathBuf, spec_id: &str) -> std::result::Result<(), String> {
+fn show_mapping(_project_root: &Path, spec_id: &str) -> std::result::Result<(), String> {
     let manager = MappingManager::new();
     let mapping_file = manager.load()?;
 
@@ -237,25 +238,34 @@ fn show_mapping(_project_root: &PathBuf, spec_id: &str) -> std::result::Result<(
 
         if !entry.quality_rules.is_empty() {
             println!();
-            println!("  품질 규칙: {}", format!("{}", entry.quality_rules.len()).yellow());
+            println!(
+                "  품질 규칙: {}",
+                format!("{}", entry.quality_rules.len()).yellow()
+            );
             for rule in &entry.quality_rules {
                 println!("    • {}", rule);
             }
         }
     } else {
-        println!("{}", format!("⚠ {}에 대한 매핑을 찾을 수 없습니다", spec_id).yellow());
+        println!(
+            "{}",
+            format!("⚠ {}에 대한 매핑을 찾을 수 없습니다", spec_id).yellow()
+        );
     }
 
     Ok(())
 }
 
-fn list_mappings(_project_root: &PathBuf) -> std::result::Result<(), String> {
+fn list_mappings(_project_root: &Path) -> std::result::Result<(), String> {
     let manager = MappingManager::new();
     let mapping_file = manager.load()?;
 
     if mapping_file.mappings.is_empty() {
         println!("{}", "매핑을 찾을 수 없습니다".yellow());
-        println!("첫 번째 매핑을 생성하려면 {} 사용", "gido mapping add".cyan());
+        println!(
+            "첫 번째 매핑을 생성하려면 {} 사용",
+            "gido mapping add".cyan()
+        );
         return Ok(());
     }
 
@@ -273,9 +283,11 @@ fn list_mappings(_project_root: &PathBuf) -> std::result::Result<(), String> {
     Ok(())
 }
 
-fn init_mappings(_project_root: &PathBuf, from_gap: bool) -> std::result::Result<(), String> {
+fn init_mappings(_project_root: &Path, from_gap: bool) -> std::result::Result<(), String> {
     if from_gap {
-        return Err("--from-gap not yet implemented (requires gap analysis integration)".to_string());
+        return Err(
+            "--from-gap not yet implemented (requires gap analysis integration)".to_string(),
+        );
     }
 
     let manager = MappingManager::new();
@@ -293,13 +305,24 @@ fn init_mappings(_project_root: &PathBuf, from_gap: bool) -> std::result::Result
     manager.save(&mapping_file)?;
 
     println!("{}", "✓ Initialized mapping file".green().bold());
-    println!("  Location: {}", format!("{}/requirements.toml", crate::gido_paths::mappings_dir().display()).yellow());
+    println!(
+        "  Location: {}",
+        format!(
+            "{}/requirements.toml",
+            crate::gido_paths::mappings_dir().display()
+        )
+        .yellow()
+    );
 
     Ok(())
 }
 
 /// Mapping-quality integration analysis
-fn quality_analysis(project_root: &PathBuf, spec_id: Option<String>, json: bool) -> std::result::Result<(), String> {
+fn quality_analysis(
+    project_root: &Path,
+    spec_id: Option<String>,
+    json: bool,
+) -> std::result::Result<(), String> {
     use gido::code_quality::MappingQualityIntegrator;
 
     let integrator = MappingQualityIntegrator::new(project_root);
@@ -315,7 +338,10 @@ fn quality_analysis(project_root: &PathBuf, spec_id: Option<String>, json: bool)
                 print_spec_quality_summary(&summary);
             }
         } else {
-            println!("{}", format!("⚠ 스펙에 대한 매핑을 찾을 수 없습니다: {}", spec).yellow());
+            println!(
+                "{}",
+                format!("⚠ 스펙에 대한 매핑을 찾을 수 없습니다: {}", spec).yellow()
+            );
         }
     } else {
         // Generate full report
@@ -342,9 +368,18 @@ fn print_mapping_quality_report(report: &gido::code_quality::MappingQualityRepor
     println!("\n통계:");
     println!("  전체 스펙:       {}", report.total_specs);
     println!("  전체 파일:       {}", report.total_files);
-    println!("  매핑된 파일:      {}", report.mapped_files.to_string().green());
-    println!("  매핑되지 않은 파일:  {}", report.unmapped_files.to_string().yellow());
-    println!("  전체 품질:       {:.2} ({})", report.overall_quality_score, report.overall_grade);
+    println!(
+        "  매핑된 파일:      {}",
+        report.mapped_files.to_string().green()
+    );
+    println!(
+        "  매핑되지 않은 파일:  {}",
+        report.unmapped_files.to_string().yellow()
+    );
+    println!(
+        "  전체 품질:       {:.2} ({})",
+        report.overall_quality_score, report.overall_grade
+    );
 
     if !report.spec_summaries.is_empty() {
         println!("\n{}", "─".repeat(60));
@@ -353,7 +388,8 @@ fn print_mapping_quality_report(report: &gido::code_quality::MappingQualityRepor
 
         for spec in &report.spec_summaries {
             println!("\n  Spec: {}", spec.spec_id.cyan());
-            println!("    Files:     {} / {} ({:.0}%)",
+            println!(
+                "    Files:     {} / {} ({:.0}%)",
                 spec.mapped_files,
                 spec.total_files,
                 spec.coverage * 100.0
@@ -371,11 +407,9 @@ fn print_mapping_quality_report(report: &gido::code_quality::MappingQualityRepor
                     } else {
                         "⚠".yellow().to_string()
                     };
-                    println!("      {} {} ({:.2}, {} violations)",
-                        status,
-                        file.path,
-                        file.quality_score,
-                        file.violation_count
+                    println!(
+                        "      {} {} ({:.2}, {} violations)",
+                        status, file.path, file.quality_score, file.violation_count
                     );
                 }
             }
@@ -388,7 +422,8 @@ fn print_mapping_quality_report(report: &gido::code_quality::MappingQualityRepor
         println!("{}", "─".repeat(60));
 
         for unmapped in &report.unmapped_with_issues {
-            println!("  ⚠ {} ({:.2}, {} violations)",
+            println!(
+                "  ⚠ {} ({:.2}, {} violations)",
                 unmapped.path.yellow(),
                 unmapped.quality_score,
                 unmapped.violation_count
@@ -404,7 +439,8 @@ fn print_spec_quality_summary(summary: &gido::code_quality::SpecQualitySummary) 
     println!("\n{}", "═".repeat(50));
     println!("  Spec: {}", summary.spec_id.cyan());
     println!("{}", "═".repeat(50));
-    println!("\nFiles: {} / {} ({:.0}%)",
+    println!(
+        "\nFiles: {} / {} ({:.0}%)",
         summary.mapped_files,
         summary.total_files,
         summary.coverage * 100.0
@@ -422,11 +458,9 @@ fn print_spec_quality_summary(summary: &gido::code_quality::SpecQualitySummary) 
             } else {
                 "⚠".yellow().to_string()
             };
-            println!("  {} {} ({:.2}, {} violations)",
-                status,
-                file.path,
-                file.quality_score,
-                file.violation_count
+            println!(
+                "  {} {} ({:.2}, {} violations)",
+                status, file.path, file.quality_score, file.violation_count
             );
         }
     }
