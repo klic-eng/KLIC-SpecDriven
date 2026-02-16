@@ -1,6 +1,5 @@
 // tests/hooks/registry_test.rs
-use gido::hooks::{Hook, Matcher, types::HookEvent};
-use std::sync::Arc;
+use gido::hooks::{Hook, Matcher};
 
 #[tokio::test]
 async fn test_register_hook() {

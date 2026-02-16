@@ -2,7 +2,7 @@
 //! Tests for spec-code mapping commands
 //! Note: `gido mapping` moved to `gido analyze mapping`
 
-use assert_cmd::Command;
+use assert_cmd::cargo::cargo_bin_cmd;
 use predicates::prelude::*;
 use tempfile::tempdir;
 use std::fs;
@@ -12,7 +12,7 @@ fn test_mapping_add_command() {
     let dir = tempdir().unwrap();
     fs::create_dir_all(dir.path().join(".gido/specs/test-spec")).unwrap();
 
-    let mut cmd = Command::cargo_bin("gido").unwrap();
+    let mut cmd = cargo_bin_cmd!("gido");
     cmd.current_dir(dir.path())
         .arg("analyze")
         .arg("mapping")
@@ -42,7 +42,7 @@ files = ["src/auth/login.rs"]
 functions = ["authenticate_user"]
 "#).unwrap();
 
-    let mut cmd = Command::cargo_bin("gido").unwrap();
+    let mut cmd = cargo_bin_cmd!("gido");
     cmd.current_dir(dir.path())
         .arg("analyze")
         .arg("mapping")

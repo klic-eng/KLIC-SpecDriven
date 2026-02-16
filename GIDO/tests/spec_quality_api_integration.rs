@@ -33,10 +33,7 @@ files = [
 ]
 "#;
 
-    fs::write(
-        mappings_dir.join("requirements.toml"),
-        requirements_toml
-    ).unwrap();
+    fs::write(mappings_dir.join("requirements.toml"), requirements_toml).unwrap();
 
     // Create mock source files with various quality issues
     let src_dir = project_root.join("src");
@@ -54,8 +51,9 @@ pub fn verify_password(password: &str) -> bool {
     } else {
         false
     }
-}"#
-    ).unwrap();
+}"#,
+    )
+    .unwrap();
 
     // auth/login.rs - clean code
     fs::write(
@@ -69,8 +67,9 @@ impl LoginRequest {
     pub fn validate(&self) -> bool {
         !self.username.is_empty() && !self.password.is_empty()
     }
-}"#
-    ).unwrap();
+}"#,
+    )
+    .unwrap();
 
     // auth/session.rs - complexity violation
     fs::write(
@@ -93,8 +92,9 @@ impl LoginRequest {
     } else {
         false
     }
-}"#
-    ).unwrap();
+}"#,
+    )
+    .unwrap();
 
     // api/mod.rs - clean
     fs::write(
@@ -103,8 +103,9 @@ impl LoginRequest {
 
 pub fn init() {
     println!("API initialized");
-}"#
-    ).unwrap();
+}"#,
+    )
+    .unwrap();
 
     // api/handlers.rs - SQL injection vulnerability
     fs::write(
@@ -115,12 +116,13 @@ pub fn init() {
 
 pub fn delete_user(id: i32) -> String {
     format!("DELETE FROM users WHERE id = {}", id)  // SQL injection risk
-}"#
-    ).unwrap();
+}"#,
+    )
+    .unwrap();
 
     // Test that MappingManager can load the file
     use gido::mapping::MappingManager;
-    let manager = MappingManager::new();
+    let _manager = MappingManager::new();
 
     // We can't use the default path since we're in a temp dir
     // Just verify the structure exists
@@ -144,8 +146,13 @@ pub fn delete_user(id: i32) -> String {
     // Check auth.rs - should have violations
     let auth_code = fs::read_to_string(src_dir.join("auth.rs")).unwrap();
     let auth_violations = checker.check_all(&auth_code, 10, 4, 50, 5);
-    assert!(!auth_violations.is_empty(), "auth.rs should have violations");
-    assert!(auth_violations.iter().any(|v| v.rule_id == "no-hardcoded-secrets"));
+    assert!(
+        !auth_violations.is_empty(),
+        "auth.rs should have violations"
+    );
+    assert!(auth_violations
+        .iter()
+        .any(|v| v.rule_id == "no-hardcoded-secrets"));
 
     // Check login.rs - should be clean
     let login_code = fs::read_to_string(src_dir.join("auth/login.rs")).unwrap();
@@ -155,6 +162,11 @@ pub fn delete_user(id: i32) -> String {
     // Check handlers.rs - should have SQL injection violation
     let handlers_code = fs::read_to_string(src_dir.join("api/handlers.rs")).unwrap();
     let handlers_violations = checker.check_all(&handlers_code, 10, 4, 50, 5);
-    assert!(!handlers_violations.is_empty(), "handlers.rs should have violations");
-    assert!(handlers_violations.iter().any(|v| v.rule_id == "no-sql-injection"));
+    assert!(
+        !handlers_violations.is_empty(),
+        "handlers.rs should have violations"
+    );
+    assert!(handlers_violations
+        .iter()
+        .any(|v| v.rule_id == "no-sql-injection"));
 }

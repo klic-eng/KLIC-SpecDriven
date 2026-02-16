@@ -1,9 +1,8 @@
 //! Integration tests for periodic quality scanning scheduler
 
-use assert_cmd::Command;
+use assert_cmd::cargo::cargo_bin_cmd;
 use tempfile::TempDir;
 use std::fs;
-use std::path::Path;
 
 #[test]
 fn test_schedule_command_saves_config() {
@@ -20,8 +19,7 @@ fn test_schedule_command_saves_config() {
     // Note: In real usage, GIDO_HOME would be set to temp_dir.path()
     // For this test, we're verifying the command structure
 
-    Command::cargo_bin("gido")
-        .unwrap()
+    cargo_bin_cmd!("gido")
         .args(["check", "gate", "schedule", "daily", "--enable"])
         .env("GIDO_HOME", temp_dir.path().to_str().unwrap())
         .assert()
@@ -38,8 +36,7 @@ fn test_schedule_command_saves_config() {
 
 #[test]
 fn test_schedule_command_invalid_interval() {
-    Command::cargo_bin("gido")
-        .unwrap()
+    cargo_bin_cmd!("gido")
         .args(["check", "gate", "schedule", "invalid", "--enable"])
         .assert()
         .failure();
@@ -62,8 +59,7 @@ fn test_scan_command_creates_snapshot() {
     let src_file = temp_dir.path().join("test.rs");
     fs::write(&src_file, "fn main() { println!(\"test\"); }").unwrap();
 
-    Command::cargo_bin("gido")
-        .unwrap()
+    cargo_bin_cmd!("gido")
         .args(["check", "gate", "scan"])
         .current_dir(temp_dir.path())
         .env("GIDO_HOME", temp_dir.path().to_str().unwrap())
@@ -92,8 +88,7 @@ fn test_install_hooks_command() {
     let hooks_dir = git_dir.join("hooks");
     fs::create_dir_all(&hooks_dir).unwrap();
 
-    Command::cargo_bin("gido")
-        .unwrap()
+    cargo_bin_cmd!("gido")
         .args(["check", "gate", "install-hooks", "--all"])
         .current_dir(temp_dir.path())
         .assert()
@@ -126,8 +121,7 @@ fn test_install_hooks_individual() {
     fs::create_dir_all(&hooks_dir).unwrap();
 
     // Install only pre-commit
-    Command::cargo_bin("gido")
-        .unwrap()
+    cargo_bin_cmd!("gido")
         .args(["check", "gate", "install-hooks", "--pre-commit"])
         .current_dir(temp_dir.path())
         .assert()
@@ -149,8 +143,7 @@ fn test_trends_command_empty() {
     let data_dir = gido_dir.join("data/trends");
     fs::create_dir_all(&data_dir).unwrap();
 
-    Command::cargo_bin("gido")
-        .unwrap()
+    cargo_bin_cmd!("gido")
         .args(["check", "gate", "trends"])
         .current_dir(temp_dir.path())
         .env("GIDO_HOME", temp_dir.path().to_str().unwrap())
@@ -182,8 +175,7 @@ fn test_trends_command_with_snapshots() {
 
     fs::write(data_dir.join("quality-snapshot-2026-02-06.json"), snapshot).unwrap();
 
-    Command::cargo_bin("gido")
-        .unwrap()
+    cargo_bin_cmd!("gido")
         .args(["check", "gate", "trends"])
         .current_dir(temp_dir.path())
         .env("GIDO_HOME", temp_dir.path().to_str().unwrap())

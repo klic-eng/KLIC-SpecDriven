@@ -1,6 +1,6 @@
 //! Generators module scaffold tests
 
-use gido::muse::generators::{Generator, Suggestion, SuggestionType};
+use gido::muse::generators::{Suggestion, SuggestionType};
 
 #[test]
 fn test_generator_trait_defined() {

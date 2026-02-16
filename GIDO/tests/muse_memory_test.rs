@@ -1,5 +1,5 @@
 // tests/muse_memory_test.rs
-use gido::muse::{memory::Memory, storage::JsonlStorage, types::Observation};
+use gido::muse::{memory::Memory, storage::JsonlStorage};
 use tempfile::TempDir;
 
 #[tokio::test]

@@ -1,7 +1,7 @@
 //! Evolution Generator tests
 
 use gido::muse::evolve::{EvolutionGenerator, EvolutionProposal};
-use gido::muse::domains::{Domain, DomainClusterer};
+use gido::muse::domains::Domain;
 use gido::muse::instincts::Instinct;
 
 #[test]

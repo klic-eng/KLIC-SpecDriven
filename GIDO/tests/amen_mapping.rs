@@ -2,7 +2,7 @@
 //! Tests for code generation and mapping updates
 //! Tests both new hierarchical commands and legacy command compatibility
 
-use assert_cmd::Command;
+use assert_cmd::cargo::cargo_bin_cmd;
 use tempfile::tempdir;
 use std::fs;
 
@@ -31,7 +31,7 @@ This requirement includes model data, service logic, and API handler for request
     fs::create_dir_all(dir.path().join(".gido/mappings")).unwrap();
     fs::write(dir.path().join(".gido/mappings/requirements.toml"), "").unwrap();
 
-    let mut cmd = Command::cargo_bin("gido").unwrap();
+    let mut cmd = cargo_bin_cmd!("gido");
     cmd.current_dir(dir.path())
         .arg("code")
         .arg("create")

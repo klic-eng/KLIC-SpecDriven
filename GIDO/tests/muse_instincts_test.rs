@@ -1,7 +1,6 @@
 //! Instinct management tests
 
-use gido::muse::instincts::{Instinct, InstinctSource, InstinctStore};
-use tempfile::TempDir;
+use gido::muse::instincts::Instinct;
 
 #[test]
 fn test_instinct_creation() {

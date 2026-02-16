@@ -1,6 +1,6 @@
 //! Phase 3 Pattern Analyzers 완료 검증
 
-use gido::muse::analyzers::{AnalysisEngine, JaccardAnalyzer, GspAnalyzer, ErrorAnalyzer, Analyzer};
+use gido::muse::analyzers::{AnalysisEngine, JaccardAnalyzer, GspAnalyzer, ErrorAnalyzer};
 use serde_json::json;
 
 #[test]

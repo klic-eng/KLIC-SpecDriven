@@ -5,9 +5,8 @@ use gido::muse::{
     storage::JsonlStorage,
     memory::Memory,
     rules::{Rule, RuleManager, RulePriority},
-    errors::{ErrorLearning, ErrorPattern},
+    errors::ErrorLearning,
     sync::{SyncEngine, ConflictResolution},
-    state::MarkdownFile,
 };
 use tempfile::TempDir;
 

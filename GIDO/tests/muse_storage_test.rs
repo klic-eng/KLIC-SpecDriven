@@ -1,7 +1,5 @@
 // tests/muse_storage_test.rs
-use gido::muse::{storage::JsonlStorage, state::StorageState, types::Observation};
-use std::path::PathBuf;
-use tempfile::TempDir;
+use gido::muse::{storage::JsonlStorage, types::Observation};
 
 fn create_test_obs(id: &str) -> Observation {
     Observation {

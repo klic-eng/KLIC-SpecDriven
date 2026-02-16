@@ -2,7 +2,7 @@
 //! Tests for code quality checking commands
 //! Tests both new hierarchical commands and legacy command compatibility
 
-use assert_cmd::Command;
+use assert_cmd::cargo::cargo_bin_cmd;
 use predicates::prelude::*;
 use tempfile::tempdir;
 use std::fs;
@@ -33,7 +33,7 @@ fn bad_code(a: i32, b: i32, c: i32, d: i32, e: i32, f: i32) -> i32 {
 }
 "#).unwrap();
 
-    let mut cmd = Command::cargo_bin("gido").unwrap();
+    let mut cmd = cargo_bin_cmd!("gido");
     cmd.current_dir(dir.path())
         .arg("check")
         .arg("quality")
@@ -57,7 +57,7 @@ fn login() {
 }
 "#).unwrap();
 
-    let mut cmd = Command::cargo_bin("gido").unwrap();
+    let mut cmd = cargo_bin_cmd!("gido");
     cmd.current_dir(dir.path())
         .arg("check")
         .arg("quality")
@@ -81,7 +81,7 @@ fn simple() {
 }
 "#).unwrap();
 
-    let mut cmd = Command::cargo_bin("gido").unwrap();
+    let mut cmd = cargo_bin_cmd!("gido");
     cmd.current_dir(dir.path())
         .arg("check")
         .arg("quality")

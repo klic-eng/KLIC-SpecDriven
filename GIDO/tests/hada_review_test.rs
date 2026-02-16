@@ -31,15 +31,15 @@ fn test_hada_types_module_exists() {
 #[test]
 fn test_agent_enum_constants() {
     // Agent Enum 상수 확인
-    assert_eq!(gido::Agent::Inverter.name(), "gido:hada-inverter");
-    assert_eq!(gido::Agent::Reducer.name(), "gido:hada-reducer");
-    assert_eq!(gido::Agent::Moonshoter.name(), "gido:hada-moonshoter");
-    assert_eq!(gido::Agent::Governor.name(), "gido:hada-governor");
-    assert_eq!(gido::Agent::Paradox.name(), "gido:hada-paradox");
+    assert_eq!(gido::Agent::Contra.name(), "gido:hada-contra");
+    assert_eq!(gido::Agent::Radix.name(), "gido:hada-radix");
+    assert_eq!(gido::Agent::Astra.name(), "gido:hada-astra");
+    assert_eq!(gido::Agent::Lex.name(), "gido:hada-lex");
+    assert_eq!(gido::Agent::Summa.name(), "gido:hada-summa");
 
     // Emoji 확인
-    assert_eq!(gido::Agent::Inverter.emoji(), "🛡️");
-    assert_eq!(gido::Agent::Paradox.emoji(), "🧩");
+    assert_eq!(gido::Agent::Contra.emoji(), "🛡️");
+    assert_eq!(gido::Agent::Summa.emoji(), "🧩");
 }
 
 #[test]
@@ -100,11 +100,11 @@ fn test_guardrail_threshold_logic() {
 fn test_agent_names_are_unique() {
     // 에이전트 이름들이 유니크한지 확인
     let agents = vec![
-        gido::Agent::Inverter,
-        gido::Agent::Reducer,
-        gido::Agent::Moonshoter,
-        gido::Agent::Governor,
-        gido::Agent::Paradox,
+        gido::Agent::Contra,
+        gido::Agent::Radix,
+        gido::Agent::Astra,
+        gido::Agent::Lex,
+        gido::Agent::Summa,
     ];
 
     let mut names = agents.iter().map(|a| a.name()).collect::<Vec<_>>();
@@ -132,12 +132,18 @@ fn test_phase_result_structure() {
     let phases = vec![
         gido::PhaseResult {
             phase: 1,
-            agents: vec!["gido:hada-inverter".to_string(), "gido:hada-reducer".to_string()],
+            agents: vec![
+                "gido:hada-inverter".to_string(),
+                "gido:hada-reducer".to_string(),
+            ],
             options: vec![],
         },
         gido::PhaseResult {
             phase: 2,
-            agents: vec!["gido:hada-moonshoter".to_string(), "gido:hada-governor".to_string()],
+            agents: vec![
+                "gido:hada-moonshoter".to_string(),
+                "gido:hada-governor".to_string(),
+            ],
             options: vec![],
         },
         gido::PhaseResult {

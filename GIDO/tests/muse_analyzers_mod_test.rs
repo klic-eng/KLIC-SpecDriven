@@ -1,5 +1,5 @@
 // tests/muse/analyzers_mod_test.rs
-use gido::muse::analyzers::{Analyzer, AnalyzerResult};
+use gido::muse::analyzers::AnalyzerResult;
 
 #[test]
 fn test_analyzer_trait_defined() {

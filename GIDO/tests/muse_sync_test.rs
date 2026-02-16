@@ -1,7 +1,6 @@
 // tests/muse_sync_test.rs
 use gido::muse::{
     sync::{SyncEngine, ConflictResolution},
-    state::{StorageState, MarkdownFile},
     storage::JsonlStorage,
     types::Observation,
 };

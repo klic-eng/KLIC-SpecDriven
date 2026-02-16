@@ -3,7 +3,7 @@
 //! TDD: Tests first for the quality gate API endpoint
 //! Note: Full API tests require running server; this validates the response types
 
-use gido::code_quality::{GateConfig, QualityGate, FailedCheck};
+use gido::code_quality::{GateConfig, FailedCheck};
 
 #[test]
 fn test_gate_config_default_values() {

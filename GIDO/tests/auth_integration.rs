@@ -1,12 +1,11 @@
 //! Integration tests for auth CLI commands
 
-use assert_cmd::Command;
+use assert_cmd::cargo::cargo_bin_cmd;
 use predicates::prelude::*;
 
 #[test]
 fn test_auth_help_shows_subcommands() {
-    Command::cargo_bin("gido")
-        .unwrap()
+    cargo_bin_cmd!("gido")
         .args(&["auth", "--help"])
         .assert()
         .success()
@@ -17,8 +16,7 @@ fn test_auth_help_shows_subcommands() {
 
 #[test]
 fn test_auth_login_help_shows_device_flag() {
-    Command::cargo_bin("gido")
-        .unwrap()
+    cargo_bin_cmd!("gido")
         .args(&["auth", "login", "--help"])
         .assert()
         .success()
@@ -28,8 +26,7 @@ fn test_auth_login_help_shows_device_flag() {
 #[test]
 fn test_auth_status_runs_without_error() {
     // status should work even without .gido directory
-    Command::cargo_bin("gido")
-        .unwrap()
+    cargo_bin_cmd!("gido")
         .args(&["auth", "status"])
         .assert()
         .success();
@@ -38,8 +35,7 @@ fn test_auth_status_runs_without_error() {
 #[test]
 fn test_auth_logout_nonexistent_provider() {
     // logout without prior login should not panic
-    Command::cargo_bin("gido")
-        .unwrap()
+    let _ = cargo_bin_cmd!("gido")
         .args(&["auth", "logout", "openai"])
         .assert();
     // We don't assert success because it may error on missing .gido,

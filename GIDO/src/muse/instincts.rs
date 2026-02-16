@@ -24,10 +24,46 @@ pub struct Instinct {
     pub trigger: String,
     pub action: String,
     pub confidence: f64,
+    /// 패턴 발생 횟수 (진화 임계값 확인용)
+    #[serde(default)]
+    pub occurrences: usize,
     pub evidence: String,
     pub source: InstinctSource,
     pub created_at: chrono::DateTime<chrono::Utc>,
     pub last_used: Option<chrono::DateTime<chrono::Utc>>,
+}
+
+/// JSONL 파일에서 로드한 본능 (레거시 호환)
+/// 기존 instincts.jsonl 포맷: pattern, trigger, action, confidence, occurrences, domain, created_at
+#[derive(Debug, Clone, Deserialize)]
+struct JsonlInstinct {
+    id: String,
+    #[serde(default)]
+    pattern: String,
+    trigger: String,
+    action: String,
+    confidence: f64,
+    #[serde(default)]
+    occurrences: usize,
+    domain: String,
+    created_at: chrono::DateTime<chrono::Utc>,
+}
+
+impl From<JsonlInstinct> for Instinct {
+    fn from(j: JsonlInstinct) -> Self {
+        Self {
+            id: j.id,
+            domain: j.domain,
+            trigger: j.trigger,
+            action: if j.action.is_empty() { j.pattern } else { j.action },
+            confidence: j.confidence,
+            occurrences: j.occurrences,
+            evidence: String::new(),
+            source: InstinctSource::AutoDiscovered,
+            created_at: j.created_at,
+            last_used: None,
+        }
+    }
 }
 
 impl Instinct {
@@ -39,11 +75,18 @@ impl Instinct {
             trigger: String::new(), // 나중에 설정
             action,
             confidence,
+            occurrences: 1,
             evidence: String::new(),
             source: InstinctSource::AutoDiscovered,
             created_at: chrono::Utc::now(),
             last_used: None,
         }
+    }
+
+    /// 발생 횟수와 함께 생성
+    pub fn with_occurrences(mut self, count: usize) -> Self {
+        self.occurrences = count;
+        self
     }
 
     /// 승격 가능 여부 확인
@@ -113,28 +156,44 @@ impl InstinctStore {
         Instinct::from_json(&json)
     }
 
-    /// 전체 본능 목록
+    /// 전체 본능 목록 (personal/*.json + instincts.jsonl)
     pub fn list_all(&self) -> Result<Vec<Instinct>, String> {
-        let personal_dir = self.base_dir.join("personal");
-
-        if !personal_dir.exists() {
-            return Ok(Vec::new());
-        }
-
         let mut instincts = Vec::new();
 
-        for entry in std::fs::read_dir(&personal_dir)
-            .map_err(|e| format!("Failed to read instincts dir: {}", e))?
-        {
-            let entry = entry.map_err(|e| format!("Failed to read dir entry: {}", e))?;
-            let path = entry.path();
+        // 1. personal/*.json 파일에서 로드
+        let personal_dir = self.base_dir.join("personal");
+        if personal_dir.exists() {
+            for entry in std::fs::read_dir(&personal_dir)
+                .map_err(|e| format!("Failed to read instincts dir: {}", e))?
+            {
+                let entry = entry.map_err(|e| format!("Failed to read dir entry: {}", e))?;
+                let path = entry.path();
 
-            if path.extension().and_then(|s| s.to_str()) == Some("json") {
-                let json = std::fs::read_to_string(&path)
-                    .map_err(|e| format!("Failed to read instinct file: {}", e))?;
+                if path.extension().and_then(|s| s.to_str()) == Some("json") {
+                    let json = std::fs::read_to_string(&path)
+                        .map_err(|e| format!("Failed to read instinct file: {}", e))?;
 
-                let instinct = Instinct::from_json(&json)?;
-                instincts.push(instinct);
+                    if let Ok(instinct) = Instinct::from_json(&json) {
+                        instincts.push(instinct);
+                    }
+                }
+            }
+        }
+
+        // 2. instincts.jsonl 파일에서 로드 (레거시 호환)
+        if let Some(parent) = self.base_dir.parent() {
+            let jsonl_path = parent.join("instincts.jsonl");
+            if jsonl_path.exists() {
+                if let Ok(content) = std::fs::read_to_string(&jsonl_path) {
+                    for line in content.lines() {
+                        if line.trim().is_empty() {
+                            continue;
+                        }
+                        if let Ok(jsonl_instinct) = serde_json::from_str::<JsonlInstinct>(line) {
+                            instincts.push(jsonl_instinct.into());
+                        }
+                    }
+                }
             }
         }
 

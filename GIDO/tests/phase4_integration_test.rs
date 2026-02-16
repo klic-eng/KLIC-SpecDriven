@@ -160,5 +160,8 @@ fn test_phase4_all_generators_use_confidence() {
 
     // Some generators may not produce suggestions for low confidence
     // This test verifies the system handles various confidence levels
-    assert!(suggestions.len() >= 0);
+    assert!(!suggestions.is_empty());
+    assert!(suggestions
+        .iter()
+        .all(|s| (s.confidence - 0.1).abs() < f64::EPSILON));
 }

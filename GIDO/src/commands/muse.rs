@@ -408,17 +408,18 @@ impl MuseCommand {
         println!("Data Files:");
         check_file("observations.jsonl", &muse_dir.join("observations.jsonl"));
         check_file("patterns.jsonl", &muse_dir.join("patterns.jsonl"));
-        // Also count instincts.jsonl
+        // Count instincts.jsonl separately for display
         let instincts_jsonl = muse_dir.join("instincts.jsonl");
         let jsonl_count = if instincts_jsonl.exists() {
             std::fs::read_to_string(&instincts_jsonl)
                 .map(|c| c.lines().filter(|l| !l.trim().is_empty()).count())
                 .unwrap_or(0)
         } else { 0 };
-        let total_instincts = instinct_count + jsonl_count;
+        // personal_count = total - jsonl (since list_all() includes both)
+        let personal_count = if instinct_count > jsonl_count { instinct_count - jsonl_count } else { 0 };
         println!("  {} instincts ({} total: {} in jsonl, {} in personal/)",
-            if total_instincts > 0 { "✅" } else { "⚪" },
-            total_instincts, jsonl_count, instinct_count
+            if instinct_count > 0 { "✅" } else { "⚪" },
+            instinct_count, jsonl_count, personal_count
         );
         check_file("suggestions.jsonl", &muse_dir.join("suggestions.jsonl"));
         check_file("feedback.jsonl", &muse_dir.join("feedback.jsonl"));

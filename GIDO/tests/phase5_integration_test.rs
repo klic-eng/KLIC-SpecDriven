@@ -1,6 +1,6 @@
 //! Phase 5 Feedback System & CLI Completion 완료 검증
 
-use gido::muse::feedback::{Feedback, FeedbackAction, FeedbackStore, FeedbackStats};
+use gido::muse::feedback::{Feedback, FeedbackAction, FeedbackStore};
 use gido::muse::confidence::ConfidenceCalculator;
 use tempfile::TempDir;
 use std::path::PathBuf;
