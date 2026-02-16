@@ -2,6 +2,7 @@
 name: axis
 alias: 중심
 tier: manager
+color: "#3B82F6"
 description: "프로젝트의 중심축 - 흐름을 설계하고 규격을 정의하여 질서를 유지하는 관리 에이전트"
 model: sonnet
 permissionMode: default

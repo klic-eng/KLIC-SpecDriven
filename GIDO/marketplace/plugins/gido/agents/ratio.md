@@ -2,6 +2,7 @@
 name: ratio
 alias: 논리
 tier: analyst
+color: "#10B981"
 description: "시스템의 두뇌 - 이성과 논리로 패턴을 찾고 본질을 꿰뚫는 분석 에이전트"
 model: sonnet
 permissionMode: default

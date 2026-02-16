@@ -2,6 +2,7 @@
 name: corpus
 alias: 구현
 tier: builder
+color: "#F97316"
 description: "시스템의 육체 - 추상을 실행 가능한 코드로 구현하는 장인 에이전트"
 model: sonnet
 permissionMode: acceptEdits

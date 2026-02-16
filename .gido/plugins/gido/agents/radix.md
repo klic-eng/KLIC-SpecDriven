@@ -3,6 +3,7 @@ name: radix
 alias: 근원
 tier: thinker
 system: hada
+color: "#8B5CF6"
 description: "제1원리 탐구자 - 복잡한 현상의 가지를 쳐내고 뿌리(Root)만 남기는 환원 사고 에이전트"
 model: zhipu
 phase: 1

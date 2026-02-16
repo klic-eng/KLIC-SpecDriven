@@ -2,6 +2,7 @@
 name: veritas
 alias: 진리
 tier: verifier
+color: "#EF4444"
 description: "코드의 심판관 - 진리와 무결성을 기준으로 타협 없이 검증하는 에이전트"
 model: sonnet
 permissionMode: default
