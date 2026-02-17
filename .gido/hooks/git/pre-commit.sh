@@ -4,12 +4,51 @@
 # Linked from: .git/hooks/pre-commit
 
 # 1. Quality gate (기본 모드: 시크릿만 차단, --strict로 엄격 모드)
-gido check gate check || {
-    echo "⚠️  시크릿 하드코딩 등 치명적 이슈가 발견되었습니다"
-    echo "Run 'gido check gate check' for details"
-    echo "Tip: 엄격 검사는 'gido check gate check --strict'"
-    exit 1
-}
+if ! gido check gate check; then
+    echo ""
+    echo "═══════════════════════════════════════════════════════════"
+    echo "⚠️  품질 게이트 실패 - 다음 옵션 중 선택하세요"
+    echo "═══════════════════════════════════════════════════════════"
+    echo "  [y] 계속 진행 (무시하고 커밋)"
+    echo "  [d] 상세 보기 (gido check gate check --strict)"
+    echo "  [f] 자동 수정 시도 (gido code fix)"
+    echo "  [n] 중단 (기본값)"
+    echo "═══════════════════════════════════════════════════════════"
+    printf "선택 [y/d/f/n]: "
+    read -r choice
+
+    case "$choice" in
+        y|Y|yes|YES)
+            echo "⚠️  품질 게이트 무시하고 계속 진행합니다"
+            ;;
+        d|D|detail|DETAIL)
+            echo "📋 상세 결과 출력 중..."
+            gido check gate check --strict
+            printf "계속 진행하시겠습니까? [y/n]: "
+            read -r choice2
+            if [ "$choice2" = "y" ] || [ "$choice2" = "Y" ]; then
+                echo "⚠️  계속 진행합니다"
+            else
+                echo "❌ 커밋이 중단되었습니다"
+                exit 1
+            fi
+            ;;
+        f|F|fix|FIX)
+            echo "🔧 자동 수정 시도 중..."
+            gido code fix
+            if gido check gate check; then
+                echo "✅ 자동 수정 완료, 다시 커밋해주세요"
+            else
+                echo "❌ 자동 수정 실패, 수동으로 해결해주세요"
+            fi
+            exit 1
+            ;;
+        *)
+            echo "❌ 커밋이 중단되었습니다"
+            exit 1
+            ;;
+    esac
+fi
 
 # 2. Skills sync (commands/ → skills/)
 GIDO_ROOT="$(git rev-parse --show-toplevel)"
