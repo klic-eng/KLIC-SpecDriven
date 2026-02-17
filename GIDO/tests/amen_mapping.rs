@@ -7,8 +7,10 @@ use tempfile::tempdir;
 use std::fs;
 
 /// Test new hierarchical command: gido code create
+/// NOTE: This command has been migrated to Claude Code Skills (/gido:code:create)
+/// The CLI command now shows a deprecation message and returns success.
 #[test]
-fn test_code_create_updates_mapping() {
+fn test_code_create_deprecation_message() {
     let dir = tempdir().unwrap();
 
     // Create spec with GIDO standard format (G-SFR-XXX-XXX)
@@ -37,14 +39,11 @@ This requirement includes model data, service logic, and API handler for request
         .arg("create")
         .arg("test-spec");
 
-    // Should generate code and update mapping
-    cmd.assert().success();
+    // Should succeed with deprecation message (command migrated to Claude Code Skills)
+    let output = cmd.assert().success();
+    let stdout = String::from_utf8_lossy(&output.get_output().stderr);
 
-    // Verify mapping was updated (check if mapping file has content)
-    let mapping_content = fs::read_to_string(
-        dir.path().join(".gido/mappings/requirements.toml")
-    ).unwrap();
-
-    // At minimum, the file should not be empty after generation
-    assert!(!mapping_content.trim().is_empty(), "Mapping file should have content after code create");
+    // Verify deprecation message is shown
+    assert!(stdout.contains("DEPRECATED") || stdout.contains("/gido:code:create"),
+        "Should show deprecation message pointing to Claude Code Skill");
 }

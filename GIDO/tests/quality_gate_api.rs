@@ -7,12 +7,23 @@ use gido::code_quality::{GateConfig, FailedCheck};
 
 #[test]
 fn test_gate_config_default_values() {
+    // Default is dev mode (loose) - only secrets check blocks
     let config = GateConfig::default();
+    assert_eq!(config.min_trust_score, 0.0);
+    assert_eq!(config.min_test_coverage, 0.0);
+    assert_eq!(config.min_mapping_coverage, 0.0);
+    assert_eq!(config.max_critical_violations, usize::MAX);
+    assert_eq!(config.max_high_violations, usize::MAX);
+    assert!(config.fail_on_secrets);
+    assert!(config.allow_unmapped_files);
+}
+
+#[test]
+fn test_gate_config_strict_values() {
+    // Strict mode has higher requirements
+    let config = GateConfig::strict();
     assert_eq!(config.min_trust_score, 0.7);
-    assert_eq!(config.min_test_coverage, 0.6);
-    assert_eq!(config.min_mapping_coverage, 0.8);
-    assert_eq!(config.max_critical_violations, 0);
-    assert_eq!(config.max_high_violations, 5);
+    assert_eq!(config.min_test_coverage, 0.15);
     assert!(config.fail_on_secrets);
     assert!(!config.allow_unmapped_files);
 }

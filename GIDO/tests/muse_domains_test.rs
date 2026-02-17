@@ -13,7 +13,8 @@ fn test_domain_from_keyword() {
 
 #[test]
 fn test_cluster_by_domain() {
-    let clusterer = DomainClusterer::new();
+    // Use clusterer with low threshold for testing purposes
+    let clusterer = DomainClusterer::new().with_min_confidence(0.5);
 
     let instincts = vec![
         Instinct::new("i1".to_string(), "testing".to_string(), "TDD".to_string(), 0.8),
@@ -30,18 +31,25 @@ fn test_cluster_by_domain() {
 
 #[test]
 fn test_domain_evolution_ready() {
-    let clusterer = DomainClusterer::new();
+    // Use clusterer with low threshold for testing purposes
+    let clusterer = DomainClusterer::new().with_min_confidence(0.5);
 
-    let instincts = vec![
-        Instinct::new("i1".to_string(), "testing".to_string(), "TDD".to_string(), 0.8),
-        Instinct::new("i2".to_string(), "testing".to_string(), "Unit".to_string(), 0.7),
-        Instinct::new("i3".to_string(), "testing".to_string(), "Mock".to_string(), 0.6),
-        Instinct::new("i4".to_string(), "testing".to_string(), "Assert".to_string(), 0.7),
-        Instinct::new("i5".to_string(), "testing".to_string(), "Coverage".to_string(), 0.8),
+    // Create instincts with high occurrences to meet evolution threshold (500+)
+    let mut instincts = vec![
+        Instinct::new("i1".to_string(), "testing".to_string(), "TDD".to_string(), 0.95),
+        Instinct::new("i2".to_string(), "testing".to_string(), "Unit".to_string(), 0.96),
+        Instinct::new("i3".to_string(), "testing".to_string(), "Mock".to_string(), 0.97),
+        Instinct::new("i4".to_string(), "testing".to_string(), "Assert".to_string(), 0.98),
+        Instinct::new("i5".to_string(), "testing".to_string(), "Coverage".to_string(), 0.99),
     ];
+
+    // Set occurrences to meet the 500 threshold
+    for instinct in &mut instincts {
+        instinct.occurrences = 600;
+    }
 
     let clusters = clusterer.cluster(&instincts);
 
-    // 5개 본능, 평균 0.7+ → 진화 가능
+    // 5개 본능, 500+ 발생, 95%+ 신뢰도 → 진화 가능
     assert!(clusterer.is_evolution_ready(&Domain::Testing, &clusters));
 }

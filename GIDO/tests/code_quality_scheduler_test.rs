@@ -88,6 +88,22 @@ fn test_install_hooks_command() {
     let hooks_dir = git_dir.join("hooks");
     fs::create_dir_all(&hooks_dir).unwrap();
 
+    // Create hook source files in .gido/hooks/git/
+    let gido_hooks_dir = temp_dir.path().join(".gido/hooks/git");
+    fs::create_dir_all(&gido_hooks_dir).unwrap();
+
+    // Create pre-commit.sh source
+    fs::write(gido_hooks_dir.join("pre-commit.sh"), r#"#!/bin/sh
+# GIDO Pre-Commit Hook - Quality gate + skills sync
+gido check gate check || exit 1
+"#).unwrap();
+
+    // Create pre-push.sh source
+    fs::write(gido_hooks_dir.join("pre-push.sh"), r#"#!/bin/sh
+# GIDO Pre-Push Hook - Full quality gate
+gido check gate check --continue-on-fail
+"#).unwrap();
+
     cargo_bin_cmd!("gido")
         .args(["check", "gate", "install-hooks", "--all"])
         .current_dir(temp_dir.path())
@@ -119,6 +135,16 @@ fn test_install_hooks_individual() {
     let git_dir = temp_dir.path().join(".git");
     let hooks_dir = git_dir.join("hooks");
     fs::create_dir_all(&hooks_dir).unwrap();
+
+    // Create hook source files in .gido/hooks/git/
+    let gido_hooks_dir = temp_dir.path().join(".gido/hooks/git");
+    fs::create_dir_all(&gido_hooks_dir).unwrap();
+
+    // Create pre-commit.sh source
+    fs::write(gido_hooks_dir.join("pre-commit.sh"), r#"#!/bin/sh
+# GIDO Pre-Commit Hook - Quality gate + skills sync
+gido check gate check || exit 1
+"#).unwrap();
 
     // Install only pre-commit
     cargo_bin_cmd!("gido")
