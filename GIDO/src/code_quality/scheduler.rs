@@ -19,6 +19,7 @@
 use crate::gido_paths;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
+use std::str::FromStr;
 use std::time::Duration;
 use tokio::time::interval;
 
@@ -73,7 +74,7 @@ impl ScanInterval {
     }
 
     /// Parse from string
-    pub fn from_str(s: &str) -> Result<Self> {
+    pub fn parse(s: &str) -> Result<Self> {
         match s.to_lowercase().as_str() {
             "hourly" => Ok(ScanInterval::Hourly),
             "daily" => Ok(ScanInterval::Daily),
@@ -83,6 +84,19 @@ impl ScanInterval {
                 s
             ))),
         }
+    }
+
+    #[allow(clippy::should_implement_trait)]
+    pub fn from_str(s: &str) -> Result<Self> {
+        Self::parse(s)
+    }
+}
+
+impl FromStr for ScanInterval {
+    type Err = SchedulerError;
+
+    fn from_str(s: &str) -> std::result::Result<Self, Self::Err> {
+        ScanInterval::parse(s)
     }
 }
 
@@ -479,10 +493,10 @@ mod tests {
 
     #[test]
     fn test_scan_interval_from_str() {
-        assert_eq!(ScanInterval::from_str("hourly").unwrap(), ScanInterval::Hourly);
-        assert_eq!(ScanInterval::from_str("DAILY").unwrap(), ScanInterval::Daily);
-        assert_eq!(ScanInterval::from_str("Weekly").unwrap(), ScanInterval::Weekly);
-        assert!(ScanInterval::from_str("invalid").is_err());
+        assert_eq!(ScanInterval::parse("hourly").unwrap(), ScanInterval::Hourly);
+        assert_eq!(ScanInterval::parse("DAILY").unwrap(), ScanInterval::Daily);
+        assert_eq!(ScanInterval::parse("Weekly").unwrap(), ScanInterval::Weekly);
+        assert!(ScanInterval::parse("invalid").is_err());
     }
 
     #[test]

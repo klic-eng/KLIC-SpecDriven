@@ -1,11 +1,11 @@
 //! 서브모듈 업데이트 및 체인지로그 관리
 //! gido update, gido changelog 명령어 처리
 
+use chrono::Local;
 use clap::Subcommand;
 use colored::Colorize;
 use std::fs;
 use std::process::Command;
-use chrono::Local;
 
 use crate::utils::find_gido_source;
 
@@ -112,7 +112,11 @@ fn update_single_submodule(category: &str, name: &str) -> Result<(), Box<dyn std
     let new_version = get_current_commit(&submodule_path)?;
 
     if old_version == new_version {
-        println!("  {} 이미 최신 버전입니다 ({})", "✓".green(), &old_version[..7]);
+        println!(
+            "  {} 이미 최신 버전입니다 ({})",
+            "✓".green(),
+            &old_version[..7]
+        );
         return Ok(());
     }
 
@@ -134,7 +138,13 @@ fn update_single_submodule(category: &str, name: &str) -> Result<(), Box<dyn std
     // 체인지로그에 기록
     write_changelog_entry(&info)?;
 
-    println!("  {} {} → {} ({} commits)", "✓".green(), &info.old_version[..7], &new_version[..7], commit_count);
+    println!(
+        "  {} {} → {} ({} commits)",
+        "✓".green(),
+        &info.old_version[..7],
+        &new_version[..7],
+        commit_count
+    );
     println!("  {} 체인지로그에 기록됨", "📝".cyan());
 
     Ok(())
@@ -149,7 +159,12 @@ fn update_category(category: &str) -> Result<(), Box<dyn std::error::Error>> {
         return Err(format!("카테고리를 찾을 수 없습니다: {}", category).into());
     }
 
-    println!("{}", format!("🔄 {} 카테고리 전체 업데이트", category).cyan().bold());
+    println!(
+        "{}",
+        format!("🔄 {} 카테고리 전체 업데이트", category)
+            .cyan()
+            .bold()
+    );
     println!();
 
     for entry in fs::read_dir(&category_path)? {
@@ -203,7 +218,7 @@ fn get_current_commit(path: &std::path::Path) -> Result<String, Box<dyn std::err
     } else {
         let stderr = String::from_utf8_lossy(&output.stderr);
         if stderr.contains("not a git repository") {
-            Err(format!("서브모듈이 올바르게 초기화되지 않았습니다.\n힌트: git submodule update --init 실행 필요").into())
+            Err("서브모듈이 올바르게 초기화되지 않았습니다.\n힌트: git submodule update --init 실행 필요".to_string().into())
         } else {
             Err(format!("커밋 해시를 가져올 수 없습니다: {}", stderr).into())
         }
@@ -211,7 +226,11 @@ fn get_current_commit(path: &std::path::Path) -> Result<String, Box<dyn std::err
 }
 
 /// 두 커밋 사이의 커밋 수 계산
-fn count_commits_between(path: &std::path::Path, old: &str, new: &str) -> Result<usize, Box<dyn std::error::Error>> {
+fn count_commits_between(
+    path: &std::path::Path,
+    old: &str,
+    new: &str,
+) -> Result<usize, Box<dyn std::error::Error>> {
     let output = Command::new("git")
         .current_dir(path)
         .args(["rev-list", "--count", &format!("{}..{}", old, new)])
@@ -399,7 +418,10 @@ fn show_changelog(limit: usize) -> Result<(), Box<dyn std::error::Error>> {
         has_entries = true;
 
         // 카테고리 헤더 출력
-        println!("{}", format!("{} {}/  ({})", icon, category, label).cyan().bold());
+        println!(
+            "{}",
+            format!("{} {}/  ({})", icon, category, label).cyan().bold()
+        );
         println!("{}", "─".repeat(50).dimmed());
 
         for (name, entries) in category_entries.iter().take(limit) {

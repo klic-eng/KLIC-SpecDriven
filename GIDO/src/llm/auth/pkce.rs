@@ -159,7 +159,7 @@ pub fn refresh_token(refresh_tok: &str) -> Result<TokenResponse, PkceError> {
 /// 1. PKCE 생성 → 2. 브라우저 열기 → 3. 로컬 콜백 대기 → 4. 토큰 교환
 pub fn run_pkce_flow() -> Result<TokenResponse, PkceError> {
     let pkce = generate_pkce();
-    let state = URL_SAFE_NO_PAD.encode(&rand::random::<[u8; 16]>());
+    let state = URL_SAFE_NO_PAD.encode(rand::random::<[u8; 16]>());
     let auth_url = build_auth_url(&pkce.challenge, &state);
 
     println!("🔐 브라우저에서 OpenAI 로그인을 진행합니다...");
@@ -220,7 +220,7 @@ fn parse_query_params(query: &str) -> std::collections::HashMap<String, String> 
             let value = kv.next()?;
             // URL 디코딩 적용
             let decoded = urlencoding::decode(value)
-                .unwrap_or_else(|_| std::borrow::Cow::Borrowed(value));
+                .unwrap_or(std::borrow::Cow::Borrowed(value));
             Some((key.to_string(), decoded.to_string()))
         })
         .collect()

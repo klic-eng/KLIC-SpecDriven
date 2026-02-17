@@ -124,18 +124,23 @@ pub struct JUnitTestCase {
 /// CI 명령어 핸들러
 pub fn handle_ci(action: CiAction) -> Result<(), String> {
     match action {
-        CiAction::Check { path, spec, gap, verbose } => {
-            handle_ci_check(&path, spec, gap, verbose)
-        }
-        CiAction::Report { format, output, spec } => {
-            handle_ci_report(&format, output.as_deref(), spec.as_deref())
-        }
-        CiAction::Gate { threshold, spec, allow_failure } => {
-            handle_ci_gate(threshold, spec.as_deref(), allow_failure)
-        }
-        CiAction::Init { platform, output } => {
-            handle_ci_init(&platform, output.as_deref())
-        }
+        CiAction::Check {
+            path,
+            spec,
+            gap,
+            verbose,
+        } => handle_ci_check(&path, spec, gap, verbose),
+        CiAction::Report {
+            format,
+            output,
+            spec,
+        } => handle_ci_report(&format, output.as_deref(), spec.as_deref()),
+        CiAction::Gate {
+            threshold,
+            spec,
+            allow_failure,
+        } => handle_ci_gate(threshold, spec.as_deref(), allow_failure),
+        CiAction::Init { platform, output } => handle_ci_init(&platform, output.as_deref()),
     }
 }
 
@@ -143,14 +148,25 @@ pub fn handle_ci(action: CiAction) -> Result<(), String> {
 // CI Check - 전체 검증
 // ============================================================================
 
-fn handle_ci_check(path: &str, check_spec: bool, check_gap: bool, verbose: bool) -> Result<(), String> {
+fn handle_ci_check(
+    path: &str,
+    check_spec: bool,
+    check_gap: bool,
+    verbose: bool,
+) -> Result<(), String> {
     // CI 환경에서는 로고 출력 안함
     let is_ci = std::env::var("CI").is_ok() || std::env::var("GITHUB_ACTIONS").is_ok();
 
     if !is_ci {
-        println!("\n{}", "═══════════════════════════════════════════════".cyan());
+        println!(
+            "\n{}",
+            "═══════════════════════════════════════════════".cyan()
+        );
         println!("{}", "       🔍 GIDO CI Check".cyan().bold());
-        println!("{}", "═══════════════════════════════════════════════".cyan());
+        println!(
+            "{}",
+            "═══════════════════════════════════════════════".cyan()
+        );
     }
 
     let mut result = CiCheckResult {
@@ -259,7 +275,9 @@ fn validate_spec(spec_path: &Path, spec_name: &str, _verbose: bool) -> SpecCheck
     let req_path = spec_path.join("requirements.md");
     if !req_path.exists() {
         result.valid = false;
-        result.errors.push("requirements.md 파일이 없습니다.".to_string());
+        result
+            .errors
+            .push("requirements.md 파일이 없습니다.".to_string());
         return result;
     }
 
@@ -267,18 +285,23 @@ fn validate_spec(spec_path: &Path, spec_name: &str, _verbose: bool) -> SpecCheck
     if let Ok(content) = fs::read_to_string(&req_path) {
         // EARS 형식 확인
         if !content.contains("SHALL") && !content.contains("MUST") && !content.contains("SHOULD") {
-            result.warnings.push("EARS 형식 키워드(SHALL/MUST/SHOULD)가 없습니다.".to_string());
+            result
+                .warnings
+                .push("EARS 형식 키워드(SHALL/MUST/SHOULD)가 없습니다.".to_string());
         }
 
         // 요구사항 번호 확인
-        let req_count = content.matches(|c: char| c.is_ascii_digit())
-            .count();
+        let req_count = content.matches(|c: char| c.is_ascii_digit()).count();
         if req_count == 0 {
-            result.warnings.push("번호가 매겨진 요구사항이 없습니다.".to_string());
+            result
+                .warnings
+                .push("번호가 매겨진 요구사항이 없습니다.".to_string());
         }
     } else {
         result.valid = false;
-        result.errors.push("requirements.md 파일을 읽을 수 없습니다.".to_string());
+        result
+            .errors
+            .push("requirements.md 파일을 읽을 수 없습니다.".to_string());
     }
 
     result
@@ -332,11 +355,12 @@ fn count_source_files(path: &str) -> usize {
         .into_iter()
         .filter_map(|e| e.ok())
         .filter(|e| {
-            e.path().is_file() &&
-            e.path().extension()
-                .and_then(|ext| ext.to_str())
-                .map(|ext| ["rs", "ts", "tsx", "js", "py", "go"].contains(&ext))
-                .unwrap_or(false)
+            e.path().is_file()
+                && e.path()
+                    .extension()
+                    .and_then(|ext| ext.to_str())
+                    .map(|ext| ["rs", "ts", "tsx", "js", "py", "go"].contains(&ext))
+                    .unwrap_or(false)
         })
         .count()
 }
@@ -352,9 +376,12 @@ fn calculate_overall_score(result: &CiCheckResult) -> u32 {
     let gap_score = if result.gap_results.is_empty() {
         50.0
     } else {
-        let avg_match = result.gap_results.iter()
+        let avg_match = result
+            .gap_results
+            .iter()
             .map(|g| g.match_rate as f32)
-            .sum::<f32>() / result.gap_results.len() as f32;
+            .sum::<f32>()
+            / result.gap_results.len() as f32;
         avg_match * 0.5
     };
 
@@ -380,7 +407,15 @@ fn print_ci_result(result: &CiCheckResult, is_ci: bool) {
         println!("\n  {} 결과:", "📊".cyan());
         println!("    전체 스펙: {} 개", result.total_specs);
         println!("    통과: {} {}", result.passed_specs, "✓".green());
-        println!("    실패: {} {}", result.failed_specs, if result.failed_specs > 0 { "✗".red().to_string() } else { "".to_string() });
+        println!(
+            "    실패: {} {}",
+            result.failed_specs,
+            if result.failed_specs > 0 {
+                "✗".red().to_string()
+            } else {
+                "".to_string()
+            }
+        );
         println!("    전체 점수: {}%", result.overall_score);
 
         if result.success {
@@ -395,7 +430,11 @@ fn print_ci_result(result: &CiCheckResult, is_ci: bool) {
 // CI Report - 리포트 생성
 // ============================================================================
 
-fn handle_ci_report(format: &str, output: Option<&str>, spec_filter: Option<&str>) -> Result<(), String> {
+fn handle_ci_report(
+    format: &str,
+    output: Option<&str>,
+    spec_filter: Option<&str>,
+) -> Result<(), String> {
     // 검증 실행
     let specs_dir = crate::gido_paths::specs_dir();
     if !specs_dir.exists() {
@@ -440,14 +479,12 @@ fn handle_ci_report(format: &str, output: Option<&str>, spec_filter: Option<&str
     let report = match format {
         "junit" => generate_junit_report(&result)?,
         "markdown" | "md" => generate_markdown_report(&result),
-        _ => serde_json::to_string_pretty(&result)
-            .map_err(|e| format!("JSON 변환 실패: {}", e))?,
+        _ => serde_json::to_string_pretty(&result).map_err(|e| format!("JSON 변환 실패: {}", e))?,
     };
 
     // 출력
     if let Some(path) = output {
-        fs::write(path, &report)
-            .map_err(|e| format!("파일 저장 실패: {}", e))?;
+        fs::write(path, &report).map_err(|e| format!("파일 저장 실패: {}", e))?;
         println!("리포트 저장: {}", path);
     } else {
         println!("{}", report);
@@ -489,7 +526,12 @@ fn generate_junit_report(result: &CiCheckResult) -> Result<String, String> {
     let report = JUnitReport {
         name: "GIDO CI".to_string(),
         tests: testcases.len(),
-        failures: result.failed_specs + result.gap_results.iter().filter(|g| g.match_rate < 70).count(),
+        failures: result.failed_specs
+            + result
+                .gap_results
+                .iter()
+                .filter(|g| g.match_rate < 70)
+                .count(),
         errors: 0,
         time: 0.0,
         testcases,
@@ -508,7 +550,10 @@ fn generate_junit_report(result: &CiCheckResult) -> Result<String, String> {
             tc.name, tc.classname, tc.time
         ));
         if let Some(failure) = &tc.failure {
-            xml.push_str(&format!(">\n    <failure>{}</failure>\n  </testcase>\n", failure));
+            xml.push_str(&format!(
+                ">\n    <failure>{}</failure>\n  </testcase>\n",
+                failure
+            ));
         } else {
             xml.push_str(" />\n");
         }
@@ -532,7 +577,14 @@ fn generate_markdown_report(result: &CiCheckResult) -> String {
     md.push_str(&format!("| Total Specs | {} |\n", result.total_specs));
     md.push_str(&format!("| Passed | {} |\n", result.passed_specs));
     md.push_str(&format!("| Failed | {} |\n", result.failed_specs));
-    md.push_str(&format!("| Status | {} |\n\n", if result.success { "✅ Pass" } else { "❌ Fail" }));
+    md.push_str(&format!(
+        "| Status | {} |\n\n",
+        if result.success {
+            "✅ Pass"
+        } else {
+            "❌ Fail"
+        }
+    ));
 
     if !result.spec_results.is_empty() {
         md.push_str("## Spec Validation\n\n");
@@ -543,7 +595,7 @@ fn generate_markdown_report(result: &CiCheckResult) -> String {
             let issues = spec.errors.len() + spec.warnings.len();
             md.push_str(&format!("| {} | {} | {} |\n", spec.name, status, issues));
         }
-        md.push_str("\n");
+        md.push('\n');
     }
 
     if !result.gap_results.is_empty() {
@@ -551,8 +603,15 @@ fn generate_markdown_report(result: &CiCheckResult) -> String {
         md.push_str("| Spec | Match Rate | Status |\n");
         md.push_str("|------|------------|--------|\n");
         for gap in &result.gap_results {
-            let status = if gap.match_rate >= 70 { "✅" } else { "⚠️" };
-            md.push_str(&format!("| {} | {}% | {} |\n", gap.spec_name, gap.match_rate, status));
+            let status = if gap.match_rate >= 70 {
+                "✅"
+            } else {
+                "⚠️"
+            };
+            md.push_str(&format!(
+                "| {} | {}% | {} |\n",
+                gap.spec_name, gap.match_rate, status
+            ));
         }
     }
 
@@ -563,13 +622,23 @@ fn generate_markdown_report(result: &CiCheckResult) -> String {
 // CI Gate - 품질 게이트
 // ============================================================================
 
-fn handle_ci_gate(threshold: u32, spec_filter: Option<&str>, allow_failure: bool) -> Result<(), String> {
+fn handle_ci_gate(
+    threshold: u32,
+    spec_filter: Option<&str>,
+    allow_failure: bool,
+) -> Result<(), String> {
     let is_ci = std::env::var("CI").is_ok();
 
     if !is_ci {
-        println!("\n{}", "═══════════════════════════════════════════════".cyan());
+        println!(
+            "\n{}",
+            "═══════════════════════════════════════════════".cyan()
+        );
         println!("{}", "       🚧 GIDO Quality Gate".cyan().bold());
-        println!("{}", "═══════════════════════════════════════════════".cyan());
+        println!(
+            "{}",
+            "═══════════════════════════════════════════════".cyan()
+        );
         println!("\n  {} 최소 기준: {}%", "📊".cyan(), threshold);
     }
 
@@ -608,13 +677,20 @@ fn handle_ci_gate(threshold: u32, spec_filter: Option<&str>, allow_failure: bool
             if *gate_passed {
                 println!("✅ {} - {}%", name, rate);
             } else {
-                println!("::error::❌ {} - {}% (threshold: {}%)", name, rate, threshold);
+                println!(
+                    "::error::❌ {} - {}% (threshold: {}%)",
+                    name, rate, threshold
+                );
             }
         }
     } else {
         println!("\n  {} 결과:", "📋".cyan());
         for (name, rate, gate_passed) in &results {
-            let icon = if *gate_passed { "✓".green() } else { "✗".red() };
+            let icon = if *gate_passed {
+                "✓".green()
+            } else {
+                "✗".red()
+            };
             println!("    {} {} - {}%", icon, name, rate);
         }
 
@@ -638,7 +714,10 @@ fn handle_ci_gate(threshold: u32, spec_filter: Option<&str>, allow_failure: bool
 
 fn handle_ci_init(platform: &str, output: Option<&str>) -> Result<(), String> {
     let (template, default_path) = match platform {
-        "github" => (generate_github_actions_template(), ".github/workflows/gido.yml"),
+        "github" => (
+            generate_github_actions_template(),
+            ".github/workflows/gido.yml",
+        ),
         "gitlab" => (generate_gitlab_ci_template(), ".gitlab-ci.yml"),
         _ => return Err(format!("지원하지 않는 플랫폼: {}", platform)),
     };
@@ -647,14 +726,17 @@ fn handle_ci_init(platform: &str, output: Option<&str>) -> Result<(), String> {
 
     // 디렉토리 생성
     if let Some(parent) = Path::new(output_path).parent() {
-        fs::create_dir_all(parent)
-            .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+        fs::create_dir_all(parent).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
     }
 
-    fs::write(output_path, &template)
-        .map_err(|e| format!("파일 저장 실패: {}", e))?;
+    fs::write(output_path, &template).map_err(|e| format!("파일 저장 실패: {}", e))?;
 
-    println!("  {} {} 워크플로우 생성: {}", "✅".green(), platform, output_path);
+    println!(
+        "  {} {} 워크플로우 생성: {}",
+        "✅".green(),
+        platform,
+        output_path
+    );
 
     Ok(())
 }
@@ -712,7 +794,8 @@ jobs:
               repo: context.repo.repo,
               body: report
             });
-"#.to_string()
+"#
+    .to_string()
 }
 
 /// GitLab CI 템플릿
@@ -754,7 +837,8 @@ gido-report:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-"#.to_string()
+"#
+    .to_string()
 }
 
 #[cfg(test)]
@@ -769,15 +853,13 @@ mod tests {
             passed_specs: 2,
             failed_specs: 0,
             spec_results: Vec::new(),
-            gap_results: vec![
-                GapCheckResult {
-                    spec_name: "test".to_string(),
-                    match_rate: 80,
-                    direct_files: 5,
-                    indirect_files: 2,
-                    missing_requirements: Vec::new(),
-                },
-            ],
+            gap_results: vec![GapCheckResult {
+                spec_name: "test".to_string(),
+                match_rate: 80,
+                direct_files: 5,
+                indirect_files: 2,
+                missing_requirements: Vec::new(),
+            }],
             overall_score: 0,
             timestamp: String::new(),
         };

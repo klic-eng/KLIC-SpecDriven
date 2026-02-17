@@ -121,7 +121,10 @@ fn init_markdown(force: bool) -> Result<(), String> {
             for md_type in [MarkdownType::Soul, MarkdownType::Memory, MarkdownType::Heartbeat] {
                 let path = muse_dir.join(md_type.filename());
                 if path.exists() {
-                    let backup_path = path.with_extension(&format!("md.{}", chrono::Utc::now().timestamp()));
+                    let backup_path = path.with_extension(format!(
+                        "md.{}",
+                        chrono::Utc::now().timestamp()
+                    ));
                     std::fs::copy(&path, &backup_path)
                         .map_err(|e| format!("{} 백업 실패: {}", md_type.filename(), e))?;
                     println!("  {} {} -> {}", "백업 완료:".yellow(), md_type.filename(), backup_path.display());
@@ -170,7 +173,7 @@ fn list_markdown(show_content: bool) -> Result<(), String> {
 
                 let modified = metadata.modified()
                     .ok()
-                    .and_then(|t| Some(chrono::DateTime::<chrono::Utc>::from(t).format("%Y-%m-%d %H:%M").to_string()))
+                    .map(|t| chrono::DateTime::<chrono::Utc>::from(t).format("%Y-%m-%d %H:%M").to_string())
                     .unwrap_or_else(|| "Unknown".to_string());
 
                 println!("  {} {}", "File:".green(), md_type.filename());
@@ -180,14 +183,19 @@ fn list_markdown(show_content: bool) -> Result<(), String> {
                 if show_content {
                     let content = storage.read(md_type).await?;
                     let preview: String = content.lines().take(5).collect::<Vec<_>>().join("\n");
-                    println!("    {} {}{}", "Preview:".yellow(), "\n", preview);
+                    println!("    {} \n{}", "Preview:".yellow(), preview);
                     if content.lines().count() > 5 {
                         println!("    {} (... {} more lines)", "...".dimmed(), content.lines().count() - 5);
                     }
                 }
                 println!();
             } else {
-                println!("  {} {} ({} {})", "File:".yellow(), md_type.filename(), "not found".red(), "-");
+                println!(
+                    "  {} {} ({} -)",
+                    "File:".yellow(),
+                    md_type.filename(),
+                    "not found".red()
+                );
                 println!();
             }
         }

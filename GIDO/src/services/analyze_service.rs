@@ -2,7 +2,7 @@
 //!
 //! 갭 분석, 영향 분석, 동기화, diff, 매핑, 리버스 엔지니어링 기능을 제공합니다.
 
-use super::service_trait::{Service, ServiceError, ServiceContext};
+use super::service_trait::{Service, ServiceContext, ServiceError};
 
 /// AnalyzeService - 분석 비즈니스 로직
 pub struct AnalyzeService {

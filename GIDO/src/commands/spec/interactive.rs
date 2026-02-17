@@ -1,16 +1,14 @@
 //! 인터랙티브 스펙 생성 (단계별 질문 답변)
 
-use colored::Colorize;
-use dialoguer::{Input, Select, theme::ColorfulTheme};
 use chrono::Local;
+use colored::Colorize;
+use dialoguer::{theme::ColorfulTheme, Input, Select};
 use std::fs;
 
 use super::templates::{
-    generate_steering_md_custom,
-    generate_requirements_md_interactive,
-    generate_design_md_interactive,
+    generate_acceptance_md_interactive, generate_design_md_interactive,
+    generate_requirements_md_interactive, generate_steering_md_custom,
     generate_tasks_md_interactive,
-    generate_acceptance_md_interactive,
 };
 
 /// Steering 데이터 구조체
@@ -55,7 +53,11 @@ pub struct AcceptanceData {
 }
 
 /// 인터랙티브 모드로 스펙 생성
-pub fn handle_interactive_new(name: &str, auto_classify: bool, scan_path: &str) -> Result<(), String> {
+pub fn handle_interactive_new(
+    name: &str,
+    auto_classify: bool,
+    scan_path: &str,
+) -> Result<(), String> {
     let date = Local::now().format("%Y-%m-%d").to_string();
 
     // 스펙 디렉토리 생성
@@ -66,14 +68,14 @@ pub fn handle_interactive_new(name: &str, auto_classify: bool, scan_path: &str) 
         return Err(format!("스펙이 이미 존재합니다: {}", name));
     }
 
-    fs::create_dir_all(&spec_dir)
-        .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+    fs::create_dir_all(&spec_dir).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
 
     // 프로젝트 분석 (선택 사항)
     let (task_size, pdca_level) = if auto_classify {
         println!("\n  {} 프로젝트 분석 중...", "🔍".cyan());
         let result = super::scan::scan_project_for_classification(scan_path);
-        println!("    완료: {} 파일, {} 라인",
+        println!(
+            "    완료: {} 파일, {} 라인",
             result.file_count.to_string().green(),
             result.total_lines.to_string().green()
         );
@@ -122,9 +124,15 @@ pub fn handle_interactive_new(name: &str, auto_classify: bool, scan_path: &str) 
     let acceptance_data = prompt_acceptance(name, &tasks_summary)?;
 
     // 파일 생성
-    println!("\n{}", "═══════════════════════════════════════════════".green());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".green()
+    );
     println!("{}", "    📝 파일 생성 중...".green().bold());
-    println!("{}", "═══════════════════════════════════════════════".green());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".green()
+    );
 
     // steering.md
     let steering_content = generate_steering_md_custom(
@@ -170,21 +178,14 @@ pub fn handle_interactive_new(name: &str, auto_classify: bool, scan_path: &str) 
     println!("    ✅ design.md");
 
     // tasks.md
-    let tasks_content = generate_tasks_md_interactive(
-        name,
-        &date,
-        &tasks_data.tasks.join("\n"),
-    );
+    let tasks_content = generate_tasks_md_interactive(name, &date, &tasks_data.tasks.join("\n"));
     fs::write(spec_dir.join("tasks.md"), tasks_content)
         .map_err(|e| format!("tasks.md 쓰기 실패: {}", e))?;
     println!("    ✅ tasks.md");
 
     // acceptance.md
-    let acceptance_content = generate_acceptance_md_interactive(
-        name,
-        &date,
-        &acceptance_data.criteria.join("\n\n"),
-    );
+    let acceptance_content =
+        generate_acceptance_md_interactive(name, &date, &acceptance_data.criteria.join("\n\n"));
     fs::write(spec_dir.join("acceptance.md"), acceptance_content)
         .map_err(|e| format!("acceptance.md 쓰기 실패: {}", e))?;
     println!("    ✅ acceptance.md");
@@ -196,15 +197,27 @@ pub fn handle_interactive_new(name: &str, auto_classify: bool, scan_path: &str) 
     println!("    ✅ constitution.md");
 
     // metadata.json (자동 생성)
-    let metadata_content = super::templates::generate_metadata_json(name, &date, "", task_size.as_ref(), pdca_level.as_ref());
+    let metadata_content = super::templates::generate_metadata_json(
+        name,
+        &date,
+        "",
+        task_size.as_ref(),
+        pdca_level.as_ref(),
+    );
     fs::write(spec_dir.join("metadata.json"), metadata_content)
         .map_err(|e| format!("metadata.json 쓰기 실패: {}", e))?;
     println!("    ✅ metadata.json");
 
     // 완료 메시지
-    println!("\n{}", "═══════════════════════════════════════════════".green());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".green()
+    );
     println!("{}", "    ✅ 인터랙티브 스펙 생성 완료!".green().bold());
-    println!("{}", "═══════════════════════════════════════════════".green());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".green()
+    );
 
     println!("\n  {}", "생성된 문서:".cyan());
     println!("     1. 🧭 steering.md      - 3축 방향 정의");
@@ -225,9 +238,15 @@ pub fn handle_interactive_new(name: &str, auto_classify: bool, scan_path: &str) 
 
 /// 1단계: Steering (제품/기술/구조 3축 방향)
 pub fn prompt_steering(_name: &str) -> Result<SteeringData, String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       🧭 1단계: 방향 설정 (Steering)".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     println!("\n  Steering은 제품(Product), 기술(Tech), 구조(Structure) 3축의 방향을 정의합니다.");
 
@@ -295,9 +314,12 @@ pub fn prompt_steering(_name: &str) -> Result<SteeringData, String> {
     // 요약 표시
     let steering_summary = format!(
         "Product: {} ({})\nTech: {} ({})\nStructure: {} ({})",
-        product_direction, product_goal,
-        tech_architecture, tech_stack,
-        team_structure, development_process
+        product_direction,
+        product_goal,
+        tech_architecture,
+        tech_stack,
+        team_structure,
+        development_process
     );
 
     println!("\n  {}", "📋 Steering 요약".green());
@@ -315,9 +337,20 @@ pub fn prompt_steering(_name: &str) -> Result<SteeringData, String> {
 
 /// 2단계: Requirements (EARS + RFC 2119 요구사항)
 pub fn prompt_requirements(name: &str, steering_info: &str) -> Result<RequirementsData, String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
-    println!("{}", "       📄 2단계: 요구사항 정의 (Requirements)".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
+    println!(
+        "{}",
+        "       📄 2단계: 요구사항 정의 (Requirements)"
+            .cyan()
+            .bold()
+    );
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     println!("\n  {}", "Steering 기반 방향:".dimmed());
     println!("     {}", steering_info);
@@ -405,10 +438,18 @@ pub fn prompt_requirements(name: &str, steering_info: &str) -> Result<Requiremen
             .map_err(|e| e.to_string())?;
 
         let category_str = category_options[category_idx];
-        let category = category_str.split('(').next().unwrap_or("G-SFR").trim().to_string();
+        let category = category_str
+            .split('(')
+            .next()
+            .unwrap_or("G-SFR")
+            .trim()
+            .to_string();
 
         // WHEN 조건
-        println!("\n     {}", "EARS 형식: WHEN <조건> THE SYSTEM SHALL <행동>".dimmed());
+        println!(
+            "\n     {}",
+            "EARS 형식: WHEN <조건> THE SYSTEM SHALL <행동>".dimmed()
+        );
         let when_clause: String = Input::with_theme(&ColorfulTheme::default())
             .with_prompt("  WHEN (조건/이벤트)")
             .interact_text()
@@ -423,14 +464,18 @@ pub fn prompt_requirements(name: &str, steering_info: &str) -> Result<Requiremen
         // 요구사항 생성
         let _requirement_text = format!(
             "### [{}-{}] {} {}\nWHEN {}\nTHE SYSTEM SHALL {} ({})",
-            prefix, idx, tier, title,
-            when_clause, action_clause, priority_keyword
+            prefix, idx, tier, title, when_clause, action_clause, priority_keyword
         );
 
         requirements.push(RequirementEntry {
             id: req_id,
             tier: tier.to_string(),
-            category: category.split('(').next().unwrap_or("G-SFR").trim().to_string(),
+            category: category
+                .split('(')
+                .next()
+                .unwrap_or("G-SFR")
+                .trim()
+                .to_string(),
             title: title.clone(),
             when: when_clause,
             action: action_clause,
@@ -443,7 +488,9 @@ pub fn prompt_requirements(name: &str, steering_info: &str) -> Result<Requiremen
 
     let requirements_summary = format!(
         "목적: {}\n범위: {}\n요구사항: {} 개",
-        purpose, scope, requirements.len()
+        purpose,
+        scope,
+        requirements.len()
     );
 
     println!("\n  {}", "📋 Requirements 요약".green());
@@ -458,9 +505,15 @@ pub fn prompt_requirements(name: &str, steering_info: &str) -> Result<Requiremen
 
 /// 3단계: Design (기술 설계)
 pub fn prompt_design(_name: &str, requirements_summary: &str) -> Result<DesignData, String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📐 3단계: 기술 설계 (Design)".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     println!("\n  {}", "Requirements 기반 설계:".dimmed());
     println!("     {}", requirements_summary);
@@ -502,7 +555,7 @@ pub fn prompt_design(_name: &str, requirements_summary: &str) -> Result<DesignDa
     println!("\n  {}", "🔌 API 설계".cyan());
     let api_style = Select::with_theme(&ColorfulTheme::default())
         .with_prompt("  API 스타일")
-        .items(&["REST", "GraphQL", "gRPC", "WebSocket"])
+        .items(["REST", "GraphQL", "gRPC", "WebSocket"])
         .default(0)
         .interact()
         .map_err(|e| e.to_string())?;
@@ -511,7 +564,7 @@ pub fn prompt_design(_name: &str, requirements_summary: &str) -> Result<DesignDa
     println!("\n  {}", "🗄️  데이터베이스".cyan());
     let database = Select::with_theme(&ColorfulTheme::default())
         .with_prompt("  데이터베이스")
-        .items(&["PostgreSQL", "MySQL", "MongoDB", "SQLite", "Redis Cache"])
+        .items(["PostgreSQL", "MySQL", "MongoDB", "SQLite", "Redis Cache"])
         .default(0)
         .interact()
         .map_err(|e| e.to_string())?;
@@ -535,9 +588,15 @@ pub fn prompt_design(_name: &str, requirements_summary: &str) -> Result<DesignDa
 
 /// 4단계: Tasks (구현 태스크)
 pub fn prompt_tasks(_name: &str, design_summary: &str) -> Result<TasksData, String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       ✅ 4단계: 구현 태스크 (Tasks)".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     println!("\n  {}", "Design 기반 태스크:".dimmed());
     println!("     {}", design_summary);
@@ -604,11 +663,7 @@ pub fn prompt_tasks(_name: &str, design_summary: &str) -> Result<TasksData, Stri
         idx += 1;
     }
 
-    let tasks_summary = format!(
-        "총 태스크: {} 개\n{}",
-        tasks.len(),
-        tasks.join("\n")
-    );
+    let tasks_summary = format!("총 태스크: {} 개\n{}", tasks.len(), tasks.join("\n"));
 
     println!("\n  {}", "📋 Tasks 요약".green());
     println!("     {}", tasks_summary.dimmed());
@@ -618,9 +673,18 @@ pub fn prompt_tasks(_name: &str, design_summary: &str) -> Result<TasksData, Stri
 
 /// 5단계: Acceptance (인수 조건)
 pub fn prompt_acceptance(_name: &str, tasks_summary: &str) -> Result<AcceptanceData, String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
-    println!("{}", "       🧪 5단계: 인수 조건 (Acceptance)".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
+    println!(
+        "{}",
+        "       🧪 5단계: 인수 조건 (Acceptance)".cyan().bold()
+    );
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     println!("\n  {}", "Tasks 기반 인수 조건:".dimmed());
     println!("     {}", tasks_summary);

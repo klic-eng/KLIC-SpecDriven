@@ -16,3 +16,6 @@ pub use validation::validation_handler;
 pub use gap::gap_handler;
 pub use quality::quality_handler;
 pub use phases::phases_handler;
+
+#[cfg(test)]
+pub(crate) use sync::extract_spec_requirement_ids_for_test;

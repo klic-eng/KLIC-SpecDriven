@@ -1,20 +1,29 @@
 //! AI 위험평가 보고서 생성
 
+use chrono::Local;
+use colored::Colorize;
+use dialoguer::{theme::ColorfulTheme, Input, MultiSelect, Select};
 use std::fs;
 use std::path::{Path, PathBuf};
-use colored::Colorize;
-use dialoguer::{Input, Select, MultiSelect, theme::ColorfulTheme};
-use chrono::Local;
 
-use super::types::{RiskReport, RiskItem, RiskLevel, HIGH_IMPACT_DOMAINS};
+use super::types::{RiskItem, RiskLevel, RiskReport, HIGH_IMPACT_DOMAINS};
 
 /// handle_report: 위험평가 보고서 생성
 pub fn handle_report(name: Option<String>, output: Option<String>) -> Result<(), String> {
     use std::io::IsTerminal;
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
-    println!("{}", "    AI 위험평가 보고서 생성 (KLAW 2026)".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
+    println!(
+        "{}",
+        "    AI 위험평가 보고서 생성 (KLAW 2026)".cyan().bold()
+    );
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     // 비대화형 터미널 체크
     if !std::io::stdin().is_terminal() {
@@ -40,7 +49,10 @@ pub fn handle_report(name: Option<String>, output: Option<String>) -> Result<(),
         .map_err(|e| e.to_string())?;
 
     // 주요 기능 입력 (최대 5개)
-    println!("\n  {} (빈 줄 입력 시 종료, 최대 5개)", "주요 기능 입력:".cyan());
+    println!(
+        "\n  {} (빈 줄 입력 시 종료, 최대 5개)",
+        "주요 기능 입력:".cyan()
+    );
     let mut main_functions = Vec::new();
     for i in 1..=5 {
         let func: String = Input::with_theme(&ColorfulTheme::default())
@@ -57,7 +69,8 @@ pub fn handle_report(name: Option<String>, output: Option<String>) -> Result<(),
     // 2. 고영향 AI 판단
     println!("\n{}", "📋 Step 2: 고영향 AI 판단".yellow().bold());
 
-    let domain_names: Vec<&str> = HIGH_IMPACT_DOMAINS.iter()
+    let domain_names: Vec<&str> = HIGH_IMPACT_DOMAINS
+        .iter()
         .map(|(_, desc)| *desc)
         .chain(std::iter::once("해당 없음 (일반 AI)"))
         .collect();
@@ -104,7 +117,12 @@ pub fn handle_report(name: Option<String>, output: Option<String>) -> Result<(),
         .interact()
         .map_err(|e| e.to_string())?;
 
-    let risk_levels = vec!["심각 (Critical)", "높음 (High)", "중간 (Medium)", "낮음 (Low)"];
+    let risk_levels = vec![
+        "심각 (Critical)",
+        "높음 (High)",
+        "중간 (Medium)",
+        "낮음 (Low)",
+    ];
     let mut risks = Vec::new();
 
     for idx in selected_risks {
@@ -162,7 +180,8 @@ pub fn handle_report(name: Option<String>, output: Option<String>) -> Result<(),
         .interact()
         .map_err(|e| e.to_string())?;
 
-    let data_types: Vec<String> = selected_data.iter()
+    let data_types: Vec<String> = selected_data
+        .iter()
         .map(|&i| data_type_options[i].to_string())
         .collect();
 
@@ -206,35 +225,37 @@ pub fn handle_report(name: Option<String>, output: Option<String>) -> Result<(),
     };
 
     // 디렉토리 생성
-    fs::create_dir_all(&output_dir)
-        .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+    fs::create_dir_all(&output_dir).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
 
     // Markdown 보고서 생성
     let md_path = output_dir.join("compliance-report.md");
     let md_content = generate_markdown_report(&report);
-    fs::write(&md_path, md_content)
-        .map_err(|e| format!("MD 파일 쓰기 실패: {}", e))?;
+    fs::write(&md_path, md_content).map_err(|e| format!("MD 파일 쓰기 실패: {}", e))?;
 
     // TOML 보고서 생성
     let toml_path = output_dir.join("compliance-report.toml");
     let toml_content = generate_toml_report(&report);
-    fs::write(&toml_path, toml_content)
-        .map_err(|e| format!("TOML 파일 쓰기 실패: {}", e))?;
+    fs::write(&toml_path, toml_content).map_err(|e| format!("TOML 파일 쓰기 실패: {}", e))?;
 
     // HTML 보고서 생성 (PDF 변환용)
     let html_path = output_dir.join("compliance-report.html");
     let html_content = generate_html_report(&report);
-    fs::write(&html_path, &html_content)
-        .map_err(|e| format!("HTML 파일 쓰기 실패: {}", e))?;
+    fs::write(&html_path, &html_content).map_err(|e| format!("HTML 파일 쓰기 실패: {}", e))?;
 
     // PDF 생성 시도
     let pdf_path = output_dir.join("compliance-report.pdf");
     let pdf_result = generate_pdf(&html_path, &pdf_path);
 
     // 완료 메시지
-    println!("\n{}", "═══════════════════════════════════════════════".green());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".green()
+    );
     println!("{}", "    ✅ 위험평가 보고서 생성 완료".green().bold());
-    println!("{}", "═══════════════════════════════════════════════".green());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".green()
+    );
     println!("\n  생성된 파일:");
     println!("    {} {}", "📄".cyan(), md_path.display());
     println!("    {} {}", "📊".cyan(), toml_path.display());
@@ -242,13 +263,22 @@ pub fn handle_report(name: Option<String>, output: Option<String>) -> Result<(),
 
     match pdf_result {
         Ok(_) => {
-            println!("    {} {} {}", "📑".cyan(), pdf_path.display(), "(PDF)".green());
+            println!(
+                "    {} {} {}",
+                "📑".cyan(),
+                pdf_path.display(),
+                "(PDF)".green()
+            );
         }
         Err(e) => {
             println!("\n  {} PDF 생성 실패: {}", "⚠".yellow(), e);
             println!("    PDF 수동 생성 방법:");
             println!("      • 브라우저에서 HTML 열기 → 인쇄 → PDF로 저장");
-            println!("      • 또는: {} {}", "wkhtmltopdf".cyan(), html_path.display());
+            println!(
+                "      • 또는: {} {}",
+                "wkhtmltopdf".cyan(),
+                html_path.display()
+            );
         }
     }
 
@@ -270,7 +300,7 @@ fn generate_markdown_report(report: &RiskReport) -> String {
     md.push_str(&format!("> **평가일**: {}  \n", report.assessment_date));
     md.push_str(&format!("> **평가자**: {}  \n", report.assessor));
     md.push_str(&format!("> **버전**: {}  \n", report.version));
-    md.push_str(&format!("> **상태**: Draft  \n\n"));
+    md.push_str("> **상태**: Draft  \n\n");
 
     // 1. 대상 시스템 식별
     md.push_str("## 1. 대상 시스템 식별\n\n");
@@ -280,12 +310,18 @@ fn generate_markdown_report(report: &RiskReport) -> String {
     for func in &report.main_functions {
         md.push_str(&format!("- {}\n", func));
     }
-    md.push_str("\n");
+    md.push('\n');
 
     // 2. 고영향 AI 판단
-    md.push_str("## 2. 고영향 AI 판단 (KLAW_001)\n\n");
-    md.push_str(&format!("**해당 여부**: {}\n\n",
-        if report.is_high_impact { "✅ YES" } else { "❌ NO" }));
+    md.push_str("## 2. 고영향 AI 판단 (K-LAW_001)\n\n");
+    md.push_str(&format!(
+        "**해당 여부**: {}\n\n",
+        if report.is_high_impact {
+            "✅ YES"
+        } else {
+            "❌ NO"
+        }
+    ));
 
     if let Some(ref domain) = report.high_impact_domain {
         md.push_str(&format!("**적용 영역**: {}\n\n", domain));
@@ -302,7 +338,8 @@ fn generate_markdown_report(report: &RiskReport) -> String {
     md.push_str("|-----------|----------|------|----------|\n");
 
     for risk in &report.risks {
-        md.push_str(&format!("| {} | {} {} | {} | {} |\n",
+        md.push_str(&format!(
+            "| {} | {} {} | {} | {} |\n",
             risk.category,
             risk.level.emoji(),
             risk.level.as_str(),
@@ -310,7 +347,7 @@ fn generate_markdown_report(report: &RiskReport) -> String {
             risk.mitigation
         ));
     }
-    md.push_str("\n");
+    md.push('\n');
 
     // 4. 데이터 처리 정보
     md.push_str("## 4. 데이터 처리 정보\n\n");
@@ -341,7 +378,10 @@ fn generate_markdown_report(report: &RiskReport) -> String {
     md.push_str("## 6. 승인\n\n");
     md.push_str("| 구분 | 이름 | 서명 | 날짜 |\n");
     md.push_str("|------|------|------|------|\n");
-    md.push_str(&format!("| 작성자 | {} | | {} |\n", report.assessor, report.assessment_date));
+    md.push_str(&format!(
+        "| 작성자 | {} | | {} |\n",
+        report.assessor, report.assessment_date
+    ));
     md.push_str("| 검토자 | | | |\n");
     md.push_str("| 승인자 | | | |\n\n");
 
@@ -362,14 +402,20 @@ fn generate_toml_report(report: &RiskReport) -> String {
     // 메타데이터
     toml.push_str("[meta]\n");
     toml.push_str(&format!("version = \"{}\"\n", report.version));
-    toml.push_str(&format!("assessment_date = \"{}\"\n", report.assessment_date));
+    toml.push_str(&format!(
+        "assessment_date = \"{}\"\n",
+        report.assessment_date
+    ));
     toml.push_str(&format!("assessor = \"{}\"\n", report.assessor));
     toml.push_str("status = \"draft\"\n\n");
 
     // 시스템 정보
     toml.push_str("[system]\n");
     toml.push_str(&format!("name = \"{}\"\n", report.system_name));
-    toml.push_str(&format!("description = \"{}\"\n", report.system_description));
+    toml.push_str(&format!(
+        "description = \"{}\"\n",
+        report.system_description
+    ));
     toml.push_str(&format!("functions = {:?}\n\n", report.main_functions));
 
     // 고영향 AI 판단
@@ -382,7 +428,7 @@ fn generate_toml_report(report: &RiskReport) -> String {
 
     // 위험 요소
     for (i, risk) in report.risks.iter().enumerate() {
-        toml.push_str(&format!("[[risks]]\n"));
+        toml.push_str("[[risks]]\n");
         toml.push_str(&format!("id = \"RISK_{:03}\"\n", i + 1));
         toml.push_str(&format!("category = \"{}\"\n", risk.category));
         toml.push_str(&format!("description = \"{}\"\n", risk.description));
@@ -443,20 +489,38 @@ fn generate_html_report(report: &RiskReport) -> String {
 "#);
 
     // 제목
-    html.push_str(&format!("<h1>📋 {} 위험평가 보고서</h1>\n", report.system_name));
+    html.push_str(&format!(
+        "<h1>📋 {} 위험평가 보고서</h1>\n",
+        report.system_name
+    ));
 
     // 메타 정보
     html.push_str(r#"<div class="meta-box">"#);
-    html.push_str(&format!(r#"<p><span class="meta-label">평가일:</span> {}</p>"#, report.assessment_date));
-    html.push_str(&format!(r#"<p><span class="meta-label">평가자:</span> {}</p>"#, report.assessor));
-    html.push_str(&format!(r#"<p><span class="meta-label">버전:</span> {}</p>"#, report.version));
+    html.push_str(&format!(
+        r#"<p><span class="meta-label">평가일:</span> {}</p>"#,
+        report.assessment_date
+    ));
+    html.push_str(&format!(
+        r#"<p><span class="meta-label">평가자:</span> {}</p>"#,
+        report.assessor
+    ));
+    html.push_str(&format!(
+        r#"<p><span class="meta-label">버전:</span> {}</p>"#,
+        report.version
+    ));
     html.push_str(r#"<p><span class="meta-label">상태:</span> <span class="badge" style="background:#ecc94b;color:#744210;">Draft</span></p>"#);
     html.push_str("</div>\n");
 
     // 1. 대상 시스템 식별
     html.push_str("<h2>1. 대상 시스템 식별</h2>\n");
-    html.push_str(&format!("<p><strong>시스템명:</strong> {}</p>\n", report.system_name));
-    html.push_str(&format!("<p><strong>설명:</strong> {}</p>\n", report.system_description));
+    html.push_str(&format!(
+        "<p><strong>시스템명:</strong> {}</p>\n",
+        report.system_name
+    ));
+    html.push_str(&format!(
+        "<p><strong>설명:</strong> {}</p>\n",
+        report.system_description
+    ));
     html.push_str("<p><strong>주요 기능:</strong></p>\n<ul>\n");
     for func in &report.main_functions {
         html.push_str(&format!("<li>{}</li>\n", func));
@@ -464,22 +528,29 @@ fn generate_html_report(report: &RiskReport) -> String {
     html.push_str("</ul>\n");
 
     // 2. 고영향 AI 판단
-    html.push_str("<h2>2. 고영향 AI 판단 (KLAW_001)</h2>\n");
+    html.push_str("<h2>2. 고영향 AI 판단 (K-LAW_001)</h2>\n");
     if report.is_high_impact {
         html.push_str(r#"<p><strong>해당 여부:</strong> <span class="high-impact-yes">✅ YES - 고영향 AI</span></p>"#);
     } else {
         html.push_str(r#"<p><strong>해당 여부:</strong> <span class="high-impact-no">❌ NO - 일반 AI</span></p>"#);
     }
-    html.push_str("\n");
+    html.push('\n');
 
     if let Some(ref domain) = report.high_impact_domain {
-        let domain_desc = HIGH_IMPACT_DOMAINS.iter()
+        let domain_desc = HIGH_IMPACT_DOMAINS
+            .iter()
             .find(|(d, _)| *d == domain)
             .map(|(_, desc)| *desc)
             .unwrap_or(domain);
-        html.push_str(&format!("<p><strong>적용 영역:</strong> {}</p>\n", domain_desc));
+        html.push_str(&format!(
+            "<p><strong>적용 영역:</strong> {}</p>\n",
+            domain_desc
+        ));
     }
-    html.push_str(&format!("<p><strong>판단 근거:</strong> {}</p>\n", report.high_impact_reason));
+    html.push_str(&format!(
+        "<p><strong>판단 근거:</strong> {}</p>\n",
+        report.high_impact_reason
+    ));
 
     if report.is_high_impact {
         html.push_str("<p><strong>법적 근거:</strong> AI 기본법 2026 고영향 AI 10대 영역</p>\n");
@@ -498,9 +569,14 @@ fn generate_html_report(report: &RiskReport) -> String {
         };
         html.push_str(&format!(
             r#"<tr><td>{}</td><td class="{}">{} {}</td><td>{}</td><td>{}</td></tr>"#,
-            risk.category, class, emoji, risk.level.as_str(), risk.description, risk.mitigation
+            risk.category,
+            class,
+            emoji,
+            risk.level.as_str(),
+            risk.description,
+            risk.mitigation
         ));
-        html.push_str("\n");
+        html.push('\n');
     }
     html.push_str("</tbody>\n</table>\n");
 
@@ -511,7 +587,10 @@ fn generate_html_report(report: &RiskReport) -> String {
         html.push_str(&format!("<li>{}</li>\n", dtype));
     }
     html.push_str("</ul>\n");
-    html.push_str(&format!("<p><strong>보관 기간:</strong> {}</p>\n", report.data_retention));
+    html.push_str(&format!(
+        "<p><strong>보관 기간:</strong> {}</p>\n",
+        report.data_retention
+    ));
 
     // 5. 필수 조치사항
     html.push_str("<h2>5. 필수 조치사항</h2>\n");
@@ -537,9 +616,13 @@ fn generate_html_report(report: &RiskReport) -> String {
     // 6. 서명
     html.push_str("<h2>6. 승인</h2>\n");
     html.push_str(r#"<table class="signature-table">"#);
-    html.push_str("<thead><tr><th>구분</th><th>이름</th><th>서명</th><th>날짜</th></tr></thead>\n<tbody>\n");
-    html.push_str(&format!("<tr><td>작성자</td><td>{}</td><td></td><td>{}</td></tr>\n",
-        report.assessor, report.assessment_date));
+    html.push_str(
+        "<thead><tr><th>구분</th><th>이름</th><th>서명</th><th>날짜</th></tr></thead>\n<tbody>\n",
+    );
+    html.push_str(&format!(
+        "<tr><td>작성자</td><td>{}</td><td></td><td>{}</td></tr>\n",
+        report.assessor, report.assessment_date
+    ));
     html.push_str("<tr><td>검토자</td><td></td><td></td><td></td></tr>\n");
     html.push_str("<tr><td>승인자</td><td></td><td></td><td></td></tr>\n");
     html.push_str("</tbody></table>\n");
@@ -547,7 +630,10 @@ fn generate_html_report(report: &RiskReport) -> String {
     // 푸터
     html.push_str(r#"<div class="footer">"#);
     html.push_str("<p>이 보고서는 GIDO CLI <code>gido compliance report</code> 명령으로 생성되었습니다.</p>\n");
-    html.push_str(&format!("<p>한국 AI 기본법 2026 준수 | 생성일: {}</p>", report.assessment_date));
+    html.push_str(&format!(
+        "<p>한국 AI 기본법 2026 준수 | 생성일: {}</p>",
+        report.assessment_date
+    ));
     html.push_str("</div>\n");
 
     html.push_str("</body>\n</html>\n");

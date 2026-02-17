@@ -2,10 +2,10 @@
 //!
 //! .gido/modules/main/gido/commands/ 디렉토리에서 마크다운 명령어를 런타임에 동적 로딩
 
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use serde::{Deserialize, Serialize};
 
 /// 명령어 정의
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -26,17 +26,17 @@ impl CommandDefinition {
         let content = markdown.trim();
 
         // YAML 프론트매터 파싱 (--- ... --- 형식)
-        let (metadata, body) = if content.starts_with("---") {
-            if let Some(end_idx) = content[3..].find("---") {
-                let frontmatter = &content[3..3 + end_idx].trim();
-                let body = content[3 + end_idx + 3..].trim();
+        let (metadata, body) = if let Some(rest) = content.strip_prefix("---") {
+            if let Some(end_idx) = rest.find("---") {
+                let frontmatter = rest[..end_idx].trim();
+                let body = rest[end_idx + 3..].trim();
 
                 let mut metadata = HashMap::new();
                 for line in frontmatter.lines() {
                     if let Some((key, value)) = line.split_once(':') {
                         metadata.insert(
                             key.trim().to_string(),
-                            value.trim().trim_matches('"').to_string()
+                            value.trim().trim_matches('"').to_string(),
                         );
                     }
                 }
@@ -49,14 +49,12 @@ impl CommandDefinition {
         };
 
         // description 추출: 첫 번째 단락 또는 metadata에서
-        let description = metadata.get("description")
-            .cloned()
-            .unwrap_or_else(|| {
-                body.lines()
-                    .find(|line| !line.is_empty() && !line.starts_with('#'))
-                    .unwrap_or("No description")
-                    .to_string()
-            });
+        let description = metadata.get("description").cloned().unwrap_or_else(|| {
+            body.lines()
+                .find(|line| !line.is_empty() && !line.starts_with('#'))
+                .unwrap_or("No description")
+                .to_string()
+        });
 
         Ok(Self {
             name: name.to_string(),
@@ -94,8 +92,8 @@ impl CommandLoader {
             return Err(format!("Command '{}' not found at {:?}", command, path));
         }
 
-        let content = fs::read_to_string(&path)
-            .map_err(|e| format!("Failed to read command file: {}", e))?;
+        let content =
+            fs::read_to_string(&path).map_err(|e| format!("Failed to read command file: {}", e))?;
 
         CommandDefinition::parse(command, &content)
     }

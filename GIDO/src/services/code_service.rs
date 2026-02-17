@@ -3,7 +3,7 @@
 //! 스펙 기반 코드 생성, 검토, 수정, 품질 검사 기능을 제공합니다.
 //! 기존 commands/amen 모듈의 로직을 Service Layer로 캡슐화합니다.
 
-use super::service_trait::{Service, ServiceError, ServiceContext};
+use super::service_trait::{Service, ServiceContext, ServiceError};
 
 /// CodeService - 코드 관리 비즈니스 로직
 ///
@@ -55,7 +55,7 @@ impl CodeService {
         verbose: bool,
         dry_run: bool,
     ) -> Result<(), ServiceError> {
-        use crate::commands::amen::{AmenArgs, handle_amen};
+        use crate::commands::amen::{handle_amen, AmenArgs};
 
         let args = AmenArgs {
             name: spec.to_string(),
@@ -108,7 +108,7 @@ impl CodeService {
     /// * `path` - 수정할 코드 경로 (None이면 자동 감지)
     pub fn fix(&self, path: Option<&str>) -> Result<(), ServiceError> {
         // autofix 기능
-        use crate::commands::autofix::{AutoFixAction, handle_autofix};
+        use crate::commands::autofix::{handle_autofix, AutoFixAction};
 
         let action = AutoFixAction::Fix {
             name: None,
@@ -130,7 +130,7 @@ impl CodeService {
     ///
     /// * `path` - 검사할 코드 경로
     pub fn quality(&self, path: &str) -> Result<(), ServiceError> {
-        use crate::commands::quality::{QualityAction, handle_quality};
+        use crate::commands::quality::{handle_quality, QualityAction};
 
         let action = QualityAction::Check {
             path: path.to_string(),
@@ -147,7 +147,7 @@ impl CodeService {
     ///
     /// * `spec` - 스펙 이름
     pub fn status(&self, spec: &str) -> Result<(), ServiceError> {
-        use crate::commands::amen::{AmenArgs, handle_amen};
+        use crate::commands::amen::{handle_amen, AmenArgs};
 
         let args = AmenArgs {
             name: spec.to_string(),
@@ -171,7 +171,7 @@ impl CodeService {
     ///
     /// * `spec` - 스펙 이름 (None이면 전체)
     pub fn list(&self, spec: Option<&str>) -> Result<(), ServiceError> {
-        use crate::commands::amen::{AmenArgs, handle_amen};
+        use crate::commands::amen::{handle_amen, AmenArgs};
 
         let args = AmenArgs {
             name: spec.unwrap_or("").to_string(),
@@ -203,8 +203,26 @@ impl Service for CodeService {
 
     fn execute(&self, input: Self::Input) -> Result<Self::Output, ServiceError> {
         match input {
-            CodeInput::Create { spec, tdd, iterate, max_iterations, target_rate, output, verbose, dry_run } => {
-                self.create(&spec, tdd, iterate, max_iterations, target_rate, &output, verbose, dry_run)?;
+            CodeInput::Create {
+                spec,
+                tdd,
+                iterate,
+                max_iterations,
+                target_rate,
+                output,
+                verbose,
+                dry_run,
+            } => {
+                self.create(
+                    &spec,
+                    tdd,
+                    iterate,
+                    max_iterations,
+                    target_rate,
+                    &output,
+                    verbose,
+                    dry_run,
+                )?;
                 Ok(CodeOutput::Success)
             }
             CodeInput::Analyze { path } => {

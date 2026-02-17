@@ -149,9 +149,9 @@ fn check_constitution_compliance(
         message: None,
     });
 
-    // KLAW_004: AI 생성 콘텐츠 표시
+    // K-LAW_004: AI 생성 콘텐츠 표시
     checks.push(ConstitutionCheck {
-        rule_id: "KLAW_004".to_string(),
+        rule_id: "K-LAW_004".to_string(),
         rule: "AI가 생성한 콘텐츠에는 AI 기반임을 표시한다".to_string(),
         severity: "high".to_string(),
         compliant: true,

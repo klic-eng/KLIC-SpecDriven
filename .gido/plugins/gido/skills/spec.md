@@ -429,23 +429,11 @@ gido check spec user-auth
 gido analyze gap user-auth
 ```
 
-## Interactive Spec Creation
-
-For interactive spec creation with AI-guided questions:
-
-1. **사용자**: `/gido:spec:questions user-auth`
-2. **AI**: steering.md 기반 질문 시작 (제품 → 기술 → 구조)
-3. **사용자**: 질문에 답변
-4. **AI**: 답변을 기반으로 steering.md 생성
-5. **사용자**: `gido spec new user-auth` 실행
-6. **AI**: steering.md 내용을 바탕으로 requirements.md 작성 안내
-
 ## Related Commands
 
 | Command | Purpose |
 |---------|---------|
 | `/gido:spec` | Create or edit spec requirements |
-| `/gido:spec:questions` | Interactive AI-guided spec creation |
 | `/gido:check:spec` | Validate spec format |
 | `/gido:analyze:gap` | Check spec vs code gap |
 | `/gido:project:plan` | Create implementation plan |

@@ -26,9 +26,10 @@ Add these lines after the existing `reqwest` dependency block (line 83):
 sha2 = "0.10"
 base64 = "0.22"
 rand = "0.8"
+urlencoding = "2"
 ```
 
-`sha2` is for PKCE code_challenge (SHA-256), `base64` for URL-safe encoding, `rand` for code_verifier generation. `chrono` (already at line 27), `serde_json` (line 22), `reqwest` (line 83), `open` (line 70), and `axum` (line 65) are already present.
+`sha2` is for PKCE code_challenge (SHA-256), `base64` for URL-safe encoding, `rand` for code_verifier generation, `urlencoding` for redirect_uri encoding. `chrono` (already at line 27), `serde_json` (line 22), `reqwest` (line 83), `open` (line 70), and `axum` (line 65) are already present.
 
 **Step 2: Verify it compiles**
 
@@ -39,7 +40,7 @@ Expected: Compiles with no errors (new deps unused but available)
 
 ```bash
 git add GIDO/Cargo.toml
-git commit --no-verify -m "chore: add sha2, base64, rand deps for OAuth PKCE support"
+git commit -m "chore: add sha2, base64, rand deps for OAuth PKCE support"
 ```
 
 ---
@@ -338,7 +339,7 @@ Note: Normally TDD starts with failing tests, but these are data-layer tests whe
 
 ```bash
 git add GIDO/src/llm/auth/token.rs
-git commit --no-verify -m "feat(auth): add TokenStore for OAuth credential persistence"
+git commit -m "feat(auth): add TokenStore for OAuth credential persistence"
 ```
 
 ---
@@ -364,9 +365,8 @@ use sha2::{Sha256, Digest};
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use rand::RngCore;
 
-const CLIENT_ID: &str = "app_EMoamEEZ73f0CkXaXp7hrann";
-const AUTH_URL: &str = "https://auth.openai.com/oauth/authorize";
-const TOKEN_URL: &str = "https://auth.openai.com/oauth/token";
+use super::{OPENAI_CLIENT_ID as CLIENT_ID, OPENAI_AUTH_URL as AUTH_URL, OPENAI_TOKEN_URL as TOKEN_URL};
+
 const REDIRECT_URI: &str = "http://127.0.0.1:9119/auth/callback";
 const CALLBACK_PORT: u16 = 9119;
 const CALLBACK_TIMEOUT_SECS: u64 = 120;
@@ -415,11 +415,18 @@ pub fn generate_pkce() -> PkceChallenge {
     PkceChallenge { verifier, challenge }
 }
 
-/// 인증 URL 생성
+/// OAuth scope (offline_access 필수 - refresh_token 발급에 필요)
+const SCOPE: &str = "openid profile email offline_access";
+
+/// 인증 URL 생성 (redirect_uri는 URL 인코딩)
 pub fn build_auth_url(challenge: &str, state: &str) -> String {
+    let encoded_redirect = urlencoding::encode(REDIRECT_URI);
+    let encoded_scope = urlencoding::encode(SCOPE);
     format!(
-        "{}?client_id={}&response_type=code&code_challenge_method=S256&code_challenge={}&redirect_uri={}&state={}",
-        AUTH_URL, CLIENT_ID, challenge, REDIRECT_URI, state
+        "{}?client_id={}&response_type=code&code_challenge_method=S256\
+         &code_challenge={}&redirect_uri={}&state={}&scope={}\
+         &originator=gido_cli&codex_cli_simplified_flow=true",
+        AUTH_URL, CLIENT_ID, challenge, encoded_redirect, state, encoded_scope
     )
 }
 
@@ -508,6 +515,7 @@ pub fn run_pkce_flow() -> Result<TokenResponse, PkceError> {
 
 /// 로컬 HTTP 서버로 OAuth 콜백 대기
 fn wait_for_callback(expected_state: &str) -> Result<String, PkceError> {
+    use std::collections::HashMap;
     use std::io::{Read, Write};
     use std::net::TcpListener;
     use std::time::Duration;
@@ -516,7 +524,7 @@ fn wait_for_callback(expected_state: &str) -> Result<String, PkceError> {
         .map_err(|e| PkceError::ServerError(format!("포트 {} 바인딩 실패: {}", CALLBACK_PORT, e)))?;
 
     listener
-        .set_nonblocking(false)
+        .set_nonblocking(true)
         .map_err(|e| PkceError::ServerError(e.to_string()))?;
 
     // 타임아웃 설정
@@ -529,10 +537,6 @@ fn wait_for_callback(expected_state: &str) -> Result<String, PkceError> {
         if start.elapsed() > timeout {
             return Err(PkceError::CallbackTimeout);
         }
-
-        // 짧은 타임아웃으로 accept
-        listener.set_nonblocking(true)
-            .map_err(|e| PkceError::ServerError(e.to_string()))?;
 
         match listener.accept() {
             Ok((mut stream, _)) => {
@@ -550,8 +554,6 @@ fn wait_for_callback(expected_state: &str) -> Result<String, PkceError> {
                                 Some((kv.next()?, kv.next()?))
                             })
                             .collect();
-
-                        use std::collections::HashMap;
 
                         if let (Some(code), Some(state)) = (params.get("code"), params.get("state")) {
                             if *state == expected_state {
@@ -632,13 +634,17 @@ mod tests {
         assert!(url.contains("redirect_uri="));
         assert!(url.contains("state=test_state"));
         assert!(url.starts_with("https://auth.openai.com/oauth/authorize"));
+        // scope에 offline_access 필수 (refresh_token 발급용)
+        assert!(url.contains("offline_access"));
+        assert!(url.contains("originator=gido_cli"));
     }
 
     #[test]
-    fn test_build_auth_url_uses_correct_redirect_uri() {
+    fn test_build_auth_url_uses_encoded_redirect_uri() {
         let url = build_auth_url("c", "s");
-        assert!(url.contains("redirect_uri=http%3A%2F%2F127.0.0.1%3A9119%2Fauth%2Fcallback")
-            || url.contains("redirect_uri=http://127.0.0.1:9119/auth/callback"));
+        assert!(url.contains("redirect_uri=http%3A%2F%2F127.0.0.1%3A9119%2Fauth%2Fcallback"));
+        // URL 인코딩되지 않은 버전은 포함되지 않아야 함
+        assert!(!url.contains("redirect_uri=http://127.0.0.1:9119"));
     }
 }
 ```
@@ -652,7 +658,7 @@ Expected: All 4 tests PASS
 
 ```bash
 git add GIDO/src/llm/auth/pkce.rs
-git commit --no-verify -m "feat(auth): add PKCE OAuth flow with browser callback"
+git commit -m "feat(auth): add PKCE OAuth flow with browser callback"
 ```
 
 ---
@@ -662,20 +668,34 @@ git commit --no-verify -m "feat(auth): add PKCE OAuth flow with browser callback
 **Files:**
 - Create: `GIDO/src/llm/auth/device_code.rs`
 
+> **NOTE**: OpenAI는 표준 RFC 8628 Device Code Grant를 사용하지 않습니다.
+> 자체 API (`/api/accounts/deviceauth/usercode` + `/api/accounts/deviceauth/token`)를 사용하며,
+> 폴링 결과로 `authorization_code` + `code_verifier`를 받아 `/oauth/token`에서 토큰 교환합니다.
+> 참조: [opencode-openai-device-auth](https://github.com/tumf/opencode-openai-device-auth)
+
 **Step 1: Write module with tests**
 
 Create `GIDO/src/llm/auth/device_code.rs`:
 
 ```rust
-//! # OAuth 2.0 Device Authorization Grant
+//! # OpenAI Device Authorization Flow
 //!
-//! Headless/서버 환경용 Device Code 인증 (RFC 8628)
+//! Headless/서버 환경용 Device Code 인증
+//! OpenAI 자체 Device Auth API 사용 (비표준 - RFC 8628 아님)
+//!
+//! 플로우:
+//! 1. POST /api/accounts/deviceauth/usercode → device_auth_id + user_code
+//! 2. 사용자가 https://auth.openai.com/codex/device 에서 user_code 입력
+//! 3. POST /api/accounts/deviceauth/token (폴링) → authorization_code + code_verifier
+//! 4. POST /oauth/token (토큰 교환) → access_token + refresh_token
 
 use super::pkce::TokenResponse;
+use super::{OPENAI_CLIENT_ID as CLIENT_ID, OPENAI_TOKEN_URL as TOKEN_URL};
 
-const CLIENT_ID: &str = "app_EMoamEEZ73f0CkXaXp7hrann";
-const DEVICE_AUTH_URL: &str = "https://auth.openai.com/oauth/device/code";
-const TOKEN_URL: &str = "https://auth.openai.com/oauth/token";
+const DEVICE_USERCODE_URL: &str = "https://auth.openai.com/api/accounts/deviceauth/usercode";
+const DEVICE_TOKEN_URL: &str = "https://auth.openai.com/api/accounts/deviceauth/token";
+const DEVICE_VERIFY_URL: &str = "https://auth.openai.com/codex/device";
+const DEVICE_REDIRECT_URI: &str = "https://auth.openai.com/deviceauth/callback";
 const DEFAULT_POLL_INTERVAL: u64 = 5;
 const DEFAULT_TIMEOUT_SECS: u64 = 900; // 15 minutes
 
@@ -685,57 +705,53 @@ pub enum DeviceCodeError {
     RequestFailed(String),
     Expired,
     AccessDenied,
-    SlowDown,
     PollFailed(String),
+    TokenExchangeFailed(String),
 }
 
 impl std::fmt::Display for DeviceCodeError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             DeviceCodeError::RequestFailed(e) => write!(f, "Device Code 요청 실패: {}", e),
-            DeviceCodeError::Expired => write!(f, "인증 코드가 만료되었습니다. 다시 시도해주세요."),
+            DeviceCodeError::Expired => write!(f, "인증 코드가 만료되었습니다 (15분). 다시 시도해주세요."),
             DeviceCodeError::AccessDenied => write!(f, "접근이 거부되었습니다."),
-            DeviceCodeError::SlowDown => write!(f, "폴링 속도가 너무 빠릅니다."),
             DeviceCodeError::PollFailed(e) => write!(f, "토큰 폴링 실패: {}", e),
+            DeviceCodeError::TokenExchangeFailed(e) => write!(f, "토큰 교환 실패: {}", e),
         }
     }
 }
 
 impl std::error::Error for DeviceCodeError {}
 
-/// Device Authorization 응답
+/// Step 1 응답: device_auth_id + user_code
 #[derive(Debug, serde::Deserialize)]
-pub struct DeviceAuthResponse {
-    pub device_code: String,
+pub struct DeviceUserCodeResponse {
+    pub device_auth_id: String,
+    #[serde(alias = "usercode")]
     pub user_code: String,
-    pub verification_uri: String,
-    #[serde(default)]
-    pub verification_uri_complete: Option<String>,
-    #[serde(default = "default_expires_in")]
-    pub expires_in: u64,
     #[serde(default = "default_interval")]
     pub interval: u64,
 }
 
-fn default_expires_in() -> u64 { DEFAULT_TIMEOUT_SECS }
 fn default_interval() -> u64 { DEFAULT_POLL_INTERVAL }
 
-/// Device Code 폴링 에러 응답
+/// Step 3 폴링 성공 응답: authorization_code + code_verifier
 #[derive(Debug, serde::Deserialize)]
-struct PollErrorResponse {
-    error: String,
+struct DeviceAuthResult {
+    authorization_code: String,
+    code_verifier: String,
     #[serde(default)]
-    error_description: Option<String>,
+    code_challenge: Option<String>,
 }
 
-/// Device Code 요청
-pub fn request_device_code() -> Result<DeviceAuthResponse, DeviceCodeError> {
+/// Step 1: user_code 요청
+pub fn request_user_code() -> Result<DeviceUserCodeResponse, DeviceCodeError> {
     let client = reqwest::blocking::Client::new();
-    let params = [("client_id", CLIENT_ID)];
+    let body = serde_json::json!({ "client_id": CLIENT_ID });
 
     let response = client
-        .post(DEVICE_AUTH_URL)
-        .form(&params)
+        .post(DEVICE_USERCODE_URL)
+        .json(&body)
         .send()
         .map_err(|e| DeviceCodeError::RequestFailed(e.to_string()))?;
 
@@ -745,16 +761,20 @@ pub fn request_device_code() -> Result<DeviceAuthResponse, DeviceCodeError> {
     }
 
     response
-        .json::<DeviceAuthResponse>()
+        .json::<DeviceUserCodeResponse>()
         .map_err(|e| DeviceCodeError::RequestFailed(e.to_string()))
 }
 
-/// Device Code 폴링으로 토큰 획득
-pub fn poll_for_token(device_code: &str, interval: u64, expires_in: u64) -> Result<TokenResponse, DeviceCodeError> {
+/// Step 3: 폴링으로 authorization_code 획득 후 토큰 교환
+pub fn poll_and_exchange(
+    device_auth_id: &str,
+    user_code: &str,
+    interval: u64,
+) -> Result<TokenResponse, DeviceCodeError> {
     let client = reqwest::blocking::Client::new();
     let start = std::time::Instant::now();
-    let timeout = std::time::Duration::from_secs(expires_in);
-    let mut poll_interval = std::time::Duration::from_secs(interval);
+    let timeout = std::time::Duration::from_secs(DEFAULT_TIMEOUT_SECS);
+    let poll_interval = std::time::Duration::from_secs(interval);
 
     loop {
         if start.elapsed() > timeout {
@@ -763,67 +783,90 @@ pub fn poll_for_token(device_code: &str, interval: u64, expires_in: u64) -> Resu
 
         std::thread::sleep(poll_interval);
 
-        let params = [
-            ("grant_type", "urn:ietf:params:oauth:grant-type:device_code"),
-            ("client_id", CLIENT_ID),
-            ("device_code", device_code),
-        ];
+        let body = serde_json::json!({
+            "device_auth_id": device_auth_id,
+            "user_code": user_code,
+        });
 
         let response = client
-            .post(TOKEN_URL)
-            .form(&params)
+            .post(DEVICE_TOKEN_URL)
+            .json(&body)
             .send()
             .map_err(|e| DeviceCodeError::PollFailed(e.to_string()))?;
 
-        if response.status().is_success() {
-            return response
-                .json::<TokenResponse>()
-                .map_err(|e| DeviceCodeError::PollFailed(e.to_string()));
+        let status = response.status();
+
+        if status.is_success() {
+            // 인증 완료 → authorization_code + code_verifier 수신
+            let auth_result: DeviceAuthResult = response
+                .json()
+                .map_err(|e| DeviceCodeError::PollFailed(e.to_string()))?;
+
+            // authorization_code로 토큰 교환
+            return exchange_device_token(
+                &auth_result.authorization_code,
+                &auth_result.code_verifier,
+            );
         }
 
-        let body = response.text().unwrap_or_default();
-        if let Ok(err_resp) = serde_json::from_str::<PollErrorResponse>(&body) {
-            match err_resp.error.as_str() {
-                "authorization_pending" => continue,
-                "slow_down" => {
-                    poll_interval += std::time::Duration::from_secs(5);
-                    continue;
-                }
-                "expired_token" => return Err(DeviceCodeError::Expired),
-                "access_denied" => return Err(DeviceCodeError::AccessDenied),
-                _ => return Err(DeviceCodeError::PollFailed(
-                    err_resp.error_description.unwrap_or(err_resp.error)
-                )),
-            }
+        // 403/404 = 아직 사용자가 인증하지 않음 (pending)
+        if status.as_u16() == 403 || status.as_u16() == 404 {
+            continue;
         }
+
+        // 다른 에러
+        let body = response.text().unwrap_or_default();
+        return Err(DeviceCodeError::PollFailed(
+            format!("HTTP {}: {}", status.as_u16(), body)
+        ));
     }
+}
+
+/// Step 4: authorization_code → access_token 교환
+fn exchange_device_token(code: &str, verifier: &str) -> Result<TokenResponse, DeviceCodeError> {
+    let client = reqwest::blocking::Client::new();
+    let params = [
+        ("grant_type", "authorization_code"),
+        ("client_id", CLIENT_ID),
+        ("code", code),
+        ("code_verifier", verifier),
+        ("redirect_uri", DEVICE_REDIRECT_URI),
+    ];
+
+    let response = client
+        .post(TOKEN_URL)
+        .form(&params)
+        .send()
+        .map_err(|e| DeviceCodeError::TokenExchangeFailed(e.to_string()))?;
+
+    if !response.status().is_success() {
+        let body = response.text().unwrap_or_default();
+        return Err(DeviceCodeError::TokenExchangeFailed(body));
+    }
+
+    response
+        .json::<TokenResponse>()
+        .map_err(|e| DeviceCodeError::TokenExchangeFailed(e.to_string()))
 }
 
 /// Device Code 전체 플로우 실행
 pub fn run_device_code_flow() -> Result<TokenResponse, DeviceCodeError> {
     println!("🔐 Device Code 인증을 시작합니다...");
 
-    let auth = request_device_code()?;
+    let auth = request_user_code()?;
 
     println!();
     println!("📋 아래 코드를 브라우저에서 입력하세요:");
     println!();
     println!("   코드: {}", auth.user_code);
-    println!("   URL:  {}", auth.verification_uri);
-    if let Some(ref uri) = auth.verification_uri_complete {
-        println!("   또는: {}", uri);
-    }
+    println!("   URL:  {}", DEVICE_VERIFY_URL);
     println!();
-    println!("⏳ 인증 완료를 기다리는 중... ({}초 제한)", auth.expires_in);
+    println!("⏳ 인증 완료를 기다리는 중... (15분 제한)");
 
     // 가능하면 브라우저 열기 (실패해도 무시)
-    if let Some(ref uri) = auth.verification_uri_complete {
-        let _ = open::that(uri);
-    } else {
-        let _ = open::that(&auth.verification_uri);
-    }
+    let _ = open::that(DEVICE_VERIFY_URL);
 
-    poll_for_token(&auth.device_code, auth.interval, auth.expires_in)
+    poll_and_exchange(&auth.device_auth_id, &auth.user_code, auth.interval)
 }
 
 #[cfg(test)]
@@ -831,43 +874,44 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_device_auth_response_deserialize() {
+    fn test_device_user_code_response_deserialize() {
         let json = r#"{
-            "device_code": "dc_123",
+            "device_auth_id": "da_abc123",
             "user_code": "ABCD-EFGH",
-            "verification_uri": "https://auth.openai.com/activate",
-            "expires_in": 900,
             "interval": 5
         }"#;
 
-        let resp: DeviceAuthResponse = serde_json::from_str(json).unwrap();
-        assert_eq!(resp.device_code, "dc_123");
+        let resp: DeviceUserCodeResponse = serde_json::from_str(json).unwrap();
+        assert_eq!(resp.device_auth_id, "da_abc123");
         assert_eq!(resp.user_code, "ABCD-EFGH");
-        assert_eq!(resp.verification_uri, "https://auth.openai.com/activate");
-        assert_eq!(resp.expires_in, 900);
         assert_eq!(resp.interval, 5);
     }
 
     #[test]
-    fn test_device_auth_response_defaults() {
+    fn test_device_user_code_response_alias() {
+        // OpenAI API가 "usercode" (no underscore)를 반환할 수도 있음
         let json = r#"{
-            "device_code": "dc_123",
-            "user_code": "ABCD",
-            "verification_uri": "https://example.com"
+            "device_auth_id": "da_abc123",
+            "usercode": "WXYZ-1234"
         }"#;
 
-        let resp: DeviceAuthResponse = serde_json::from_str(json).unwrap();
-        assert_eq!(resp.expires_in, 900);
-        assert_eq!(resp.interval, 5);
-        assert!(resp.verification_uri_complete.is_none());
+        let resp: DeviceUserCodeResponse = serde_json::from_str(json).unwrap();
+        assert_eq!(resp.user_code, "WXYZ-1234");
+        assert_eq!(resp.interval, 5); // default
     }
 
     #[test]
-    fn test_poll_error_response_deserialize() {
-        let json = r#"{"error": "authorization_pending", "error_description": "waiting for user"}"#;
-        let resp: PollErrorResponse = serde_json::from_str(json).unwrap();
-        assert_eq!(resp.error, "authorization_pending");
-        assert_eq!(resp.error_description, Some("waiting for user".to_string()));
+    fn test_device_auth_result_deserialize() {
+        let json = r#"{
+            "authorization_code": "auth_code_xyz",
+            "code_verifier": "verifier_abc",
+            "code_challenge": "challenge_123"
+        }"#;
+
+        let resp: DeviceAuthResult = serde_json::from_str(json).unwrap();
+        assert_eq!(resp.authorization_code, "auth_code_xyz");
+        assert_eq!(resp.code_verifier, "verifier_abc");
+        assert_eq!(resp.code_challenge, Some("challenge_123".to_string()));
     }
 
     #[test]
@@ -887,7 +931,7 @@ Expected: All 4 tests PASS
 
 ```bash
 git add GIDO/src/llm/auth/device_code.rs
-git commit --no-verify -m "feat(auth): add Device Code OAuth flow for headless environments"
+git commit -m "feat(auth): add Device Code OAuth flow for headless environments"
 ```
 
 ---
@@ -914,6 +958,13 @@ pub mod device_code;
 pub use token::{AuthMode, OAuthCredential, TokenStore, TokenError};
 pub use pkce::PkceError;
 pub use device_code::DeviceCodeError;
+
+/// OpenAI OAuth Public Client ID (OpenAI Codex)
+/// NOTE: 이 client_id는 OpenAI Codex CLI의 공개 클라이언트 ID입니다.
+/// 구현 전 OpenAI 공식 문서/소스에서 유효성을 반드시 확인하세요.
+pub const OPENAI_CLIENT_ID: &str = "app_EMoamEEZ73f0CkXaXp7hrann";
+pub const OPENAI_AUTH_URL: &str = "https://auth.openai.com/oauth/authorize";
+pub const OPENAI_TOKEN_URL: &str = "https://auth.openai.com/oauth/token";
 
 use chrono::{Duration, Utc};
 
@@ -1037,24 +1088,26 @@ pub fn status() -> Result<(), AuthError> {
 pub fn resolve_auth_mode(provider: &str) -> Option<AuthMode> {
     // 1. OAuth 토큰 확인
     if let Some(store) = TokenStore::from_gido_dir() {
-        if let Ok(mut cred) = store.load(provider) {
+        if let Ok(cred) = store.load(provider) {
             if cred.expires_at > Utc::now() {
                 return Some(AuthMode::OAuth(cred));
             }
 
-            // 만료 시 refresh 시도
+            // 만료 시 refresh 시도 (immutable - 새 credential 생성)
             if !cred.refresh_token.is_empty() {
                 if let Ok(refreshed) = pkce::refresh_token(&cred.refresh_token) {
-                    cred.access_token = refreshed.access_token;
-                    cred.expires_at = Utc::now() + Duration::seconds(
-                        refreshed.expires_in.unwrap_or(86400) as i64
-                    );
-                    if let Some(rt) = refreshed.refresh_token {
-                        cred.refresh_token = rt;
-                    }
+                    let new_cred = OAuthCredential {
+                        access_token: refreshed.access_token,
+                        refresh_token: refreshed.refresh_token
+                            .unwrap_or_else(|| cred.refresh_token.clone()),
+                        expires_at: Utc::now() + Duration::seconds(
+                            refreshed.expires_in.unwrap_or(86400) as i64
+                        ),
+                        email: cred.email.clone(),
+                    };
                     // 갱신된 토큰 저장
-                    let _ = store.save(provider, &cred);
-                    return Some(AuthMode::OAuth(cred));
+                    let _ = store.save(provider, &new_cred);
+                    return Some(AuthMode::OAuth(new_cred));
                 }
             }
         }
@@ -1092,7 +1145,7 @@ Expected: Compiles (need to also register `pub mod auth;` in `llm/mod.rs` - see 
 
 ```bash
 git add GIDO/src/llm/auth/mod.rs
-git commit --no-verify -m "feat(auth): add AuthManager with login/logout/status and auto-refresh"
+git commit -m "feat(auth): add AuthManager with login/logout/status and auto-refresh"
 ```
 
 ---
@@ -1125,7 +1178,7 @@ Expected: All 15 tests PASS (7 token + 4 pkce + 4 device_code)
 
 ```bash
 git add GIDO/src/llm/mod.rs
-git commit --no-verify -m "feat(llm): register auth module in LLM integration"
+git commit -m "feat(llm): register auth module in LLM integration"
 ```
 
 ---
@@ -1410,15 +1463,18 @@ Expected: All 5 tests PASS
 
 ```bash
 git add GIDO/src/llm/openai.rs
-git commit --no-verify -m "feat(openai): add AuthMode support with OAuth > ApiKey priority"
+git commit -m "feat(openai): add AuthMode support with OAuth > ApiKey priority"
 ```
 
 ---
 
-### Task 8: Update LlmError for OAuth Context
+### Task 8: Update LlmClient & LlmError for OAuth Context
 
 **Files:**
-- Modify: `GIDO/src/llm/mod.rs:51-86`
+- Modify: `GIDO/src/llm/mod.rs:51-86` (LlmError display)
+- Modify: `GIDO/src/llm/mod.rs:131-138` (LlmClient::from_env OpenAI branch)
+- Modify: `GIDO/src/llm/mod.rs:197-203` (LlmClient::with_provider OpenAI branch)
+- Modify: `GIDO/src/llm/mod.rs:225` (available_providers)
 
 **Step 1: Update NoApiKey error message to mention OAuth**
 
@@ -1433,16 +1489,46 @@ to:
 LlmProvider::OpenAi => "OPENAI_API_KEY 또는 'gido auth login openai'",
 ```
 
-**Step 2: Verify compilation**
+**Step 2: Update LlmClient::from_env() OpenAI branch**
+
+`OpenAiClient::is_available()`의 새 구현은 OAuth 토큰도 확인하므로, `from_env()`의 에러 매핑을 업데이트합니다.
+
+Change line 137 from:
+```rust
+openai: Some(OpenAiClient::from_env().map_err(|_| LlmError::NoApiKey(LlmProvider::OpenAi))?),
+```
+to:
+```rust
+openai: Some(OpenAiClient::from_env().map_err(|e| match e {
+    openai::OpenAiError::NoAuth => LlmError::NoApiKey(LlmProvider::OpenAi),
+    other => LlmError::RequestFailed(other.to_string()),
+})?),
+```
+
+**Step 3: Update LlmClient::with_provider() OpenAI branch**
+
+Change line 201 from:
+```rust
+openai: Some(OpenAiClient::from_env().map_err(|_| LlmError::NoApiKey(provider))?),
+```
+to:
+```rust
+openai: Some(OpenAiClient::from_env().map_err(|e| match e {
+    openai::OpenAiError::NoAuth => LlmError::NoApiKey(provider),
+    other => LlmError::RequestFailed(other.to_string()),
+})?),
+```
+
+**Step 4: Verify compilation**
 
 Run: `cd /mnt/d/DEV/KLIC-SpecDriven/GIDO && cargo check`
 Expected: Compiles
 
-**Step 3: Commit**
+**Step 5: Commit**
 
 ```bash
 git add GIDO/src/llm/mod.rs
-git commit --no-verify -m "fix(llm): update OpenAI error message to mention OAuth login"
+git commit -m "fix(llm): update LlmClient OpenAI error mapping for OAuth support"
 ```
 
 ---
@@ -1573,7 +1659,7 @@ Expected: Shows login/logout/status subcommands
 
 ```bash
 git add GIDO/src/commands/auth.rs GIDO/src/commands/mod.rs GIDO/src/cli.rs GIDO/src/main.rs
-git commit --no-verify -m "feat(cli): add 'gido auth login/logout/status' commands"
+git commit -m "feat(cli): add 'gido auth login/logout/status' commands"
 ```
 
 ---
@@ -1646,7 +1732,7 @@ Expected: All 4 tests PASS
 
 ```bash
 git add GIDO/tests/auth_integration.rs
-git commit --no-verify -m "test(auth): add integration tests for auth CLI commands"
+git commit -m "test(auth): add integration tests for auth CLI commands"
 ```
 
 ---
@@ -1703,5 +1789,5 @@ No commit needed - this is just verification.
 | 11 | Full verification | - | All 24+ tests |
 
 **Total new files:** 5 (auth/mod.rs, auth/token.rs, auth/pkce.rs, auth/device_code.rs, commands/auth.rs)
-**Total modified files:** 4 (llm/mod.rs, openai.rs, cli.rs, main.rs, commands/mod.rs)
+**Total modified files:** 5 (llm/mod.rs, openai.rs, cli.rs, main.rs, commands/mod.rs)
 **Total tests:** 24+ (20 unit + 4 integration)

@@ -2,12 +2,14 @@
 //!
 //! 핵심 실행 엔진으로 명령어 로딩, 컨텍스트 빌드, LLM 호출을 담당
 
-use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
 
-use super::LlmClient;
-use super::command_loader::{CommandLoader, CommandDefinition};
+use super::command_loader::{CommandDefinition, CommandLoader};
 use super::context_builder::{ContextBuilder, SpecContext};
+use super::LlmClient;
+
+use crate::compliance::pii_filter;
 
 /// 실행 요청
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -96,21 +98,24 @@ pub struct LlmExecutor {
     project_root: PathBuf,
 }
 
+impl Default for LlmExecutor {
+    fn default() -> Self {
+        let root = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+        Self::new(root)
+    }
+}
+
 impl LlmExecutor {
     /// 새 LlmExecutor 생성
     pub fn new<P: Into<PathBuf>>(project_root: P) -> Self {
         let root = project_root.into();
         Self {
-            command_loader: CommandLoader::new(crate::gido_paths::modules_dir().join("main/gido/commands")),
+            command_loader: CommandLoader::new(
+                crate::gido_paths::modules_dir().join("main/gido/commands"),
+            ),
             context_builder: ContextBuilder::new(crate::gido_paths::specs_dir()),
             project_root: root,
         }
-    }
-
-    /// 기본 경로로 LlmExecutor 생성
-    pub fn default() -> Self {
-        let root = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-        Self::new(root)
     }
 
     /// 명령어 실행 (동기)
@@ -118,40 +123,108 @@ impl LlmExecutor {
         // 1. 명령어 로드
         let command = match self.command_loader.load(&request.command) {
             Ok(cmd) => cmd,
-            Err(e) => return ExecuteResult {
-                success: false,
-                response: String::new(),
-                files: vec![],
-                error: Some(format!("Failed to load command: {}", e)),
-                provider: "none".to_string(),
-            },
+            Err(e) => {
+                return ExecuteResult {
+                    success: false,
+                    response: String::new(),
+                    files: vec![],
+                    error: Some(format!("Failed to load command: {}", e)),
+                    provider: "none".to_string(),
+                }
+            }
         };
 
         // 2. 스펙 컨텍스트 빌드
         let context = match self.context_builder.build(&request.spec_id) {
             Ok(ctx) => ctx,
-            Err(e) => return ExecuteResult {
-                success: false,
-                response: String::new(),
-                files: vec![],
-                error: Some(format!("Failed to build context: {}", e)),
-                provider: "none".to_string(),
-            },
+            Err(e) => {
+                return ExecuteResult {
+                    success: false,
+                    response: String::new(),
+                    files: vec![],
+                    error: Some(format!("Failed to build context: {}", e)),
+                    provider: "none".to_string(),
+                }
+            }
         };
 
         // 3. 프롬프트 조합
         let prompt = self.build_prompt(&command, &context, request.input.as_deref());
 
+        // 3.5. PII 필터 체크 (K-LAW 준수)
+        let pii_result = pii_filter::check_pii(&prompt);
+        if pii_result.has_pii {
+            // 절대 금지 PII (ABSOLUTE)
+            if pii_result.detected_items.iter().any(|p| {
+                matches!(
+                    p.pii_type,
+                    pii_filter::PiiType::ResidentId
+                        | pii_filter::PiiType::PassportNumber
+                        | pii_filter::PiiType::DriverLicense
+                        | pii_filter::PiiType::ForeignerId
+                        | pii_filter::PiiType::BankAccount
+                        | pii_filter::PiiType::CreditCard
+                        | pii_filter::PiiType::CardCvv
+                        | pii_filter::PiiType::Password
+                        | pii_filter::PiiType::Otp
+                )
+            }) {
+                return ExecuteResult {
+                    success: false,
+                    response: String::new(),
+                    files: vec![],
+                    error: Some(format!(
+                        "🚨 K-LAW 위반: 절대 AI에 입력하면 안 되는 정보가 감지되었습니다.\n감지된 항목: {}\n\n주민번호, 계좌번호, 카드번호, 비밀번호 등은 절대 AI에 입력하지 마세요.",
+                        pii_result.detected_items
+                            .iter()
+                            .map(|p| p.pii_type.beginner_explanation())
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    )),
+                    provider: "blocked".to_string(),
+                };
+            }
+            // 경고 PII (CRITICAL/HIGH)
+            if pii_result.detected_items.iter().any(|p| {
+                matches!(
+                    p.pii_type,
+                    pii_filter::PiiType::MedicalInfo
+                        | pii_filter::PiiType::HealthCheckup
+                        | pii_filter::PiiType::FinancialData
+                        | pii_filter::PiiType::SalaryInfo
+                        | pii_filter::PiiType::HrInfo
+                        | pii_filter::PiiType::TradeSecret
+                )
+            }) {
+                return ExecuteResult {
+                    success: false,
+                    response: String::new(),
+                    files: vec![],
+                    error: Some(format!(
+                        "⚠️ K-LAW 경고: 민감정보가 감지되었습니다.\n감지된 항목: {}\n\n가능하면 익명화 후 사용하세요.",
+                        pii_result.detected_items
+                            .iter()
+                            .map(|p| p.pii_type.beginner_explanation())
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    )),
+                    provider: "blocked".to_string(),
+                };
+            }
+        }
+
         // 4. LLM 호출
         let client = match LlmClient::from_env() {
             Ok(c) => c,
-            Err(e) => return ExecuteResult {
-                success: false,
-                response: String::new(),
-                files: vec![],
-                error: Some(e.to_string()),
-                provider: "none".to_string(),
-            },
+            Err(e) => {
+                return ExecuteResult {
+                    success: false,
+                    response: String::new(),
+                    files: vec![],
+                    error: Some(e.to_string()),
+                    provider: "none".to_string(),
+                }
+            }
         };
 
         let provider = client.provider().to_string();
@@ -211,6 +284,62 @@ impl LlmExecutor {
         events.push(SseEvent::Status("calling_llm".to_string()));
 
         let prompt = self.build_prompt(&command, &context, request.input.as_deref());
+
+        // PII 필터 체크 (K-LAW 준수)
+        let pii_result = pii_filter::check_pii(&prompt);
+        if pii_result.has_pii {
+            // 절대 금지 PII (ABSOLUTE)
+            if pii_result.detected_items.iter().any(|p| {
+                matches!(
+                    p.pii_type,
+                    pii_filter::PiiType::ResidentId
+                        | pii_filter::PiiType::PassportNumber
+                        | pii_filter::PiiType::DriverLicense
+                        | pii_filter::PiiType::ForeignerId
+                        | pii_filter::PiiType::BankAccount
+                        | pii_filter::PiiType::CreditCard
+                        | pii_filter::PiiType::CardCvv
+                        | pii_filter::PiiType::Password
+                        | pii_filter::PiiType::Otp
+                )
+            }) {
+                events.push(SseEvent::Error(format!(
+                    "🚨 K-LAW 위반: 절대 AI에 입력하면 안 되는 정보가 감지됨 - {}",
+                    pii_result
+                        .detected_items
+                        .iter()
+                        .map(|p| p.pii_type.beginner_explanation())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )));
+                events.push(SseEvent::Done("blocked".to_string()));
+                return events;
+            }
+            // 경고 PII (CRITICAL/HIGH)
+            if pii_result.detected_items.iter().any(|p| {
+                matches!(
+                    p.pii_type,
+                    pii_filter::PiiType::MedicalInfo
+                        | pii_filter::PiiType::HealthCheckup
+                        | pii_filter::PiiType::FinancialData
+                        | pii_filter::PiiType::SalaryInfo
+                        | pii_filter::PiiType::HrInfo
+                        | pii_filter::PiiType::TradeSecret
+                )
+            }) {
+                events.push(SseEvent::Error(format!(
+                    "⚠️ K-LAW 경고: 민감정보가 감지됨 - {}",
+                    pii_result
+                        .detected_items
+                        .iter()
+                        .map(|p| p.pii_type.beginner_explanation())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )));
+                events.push(SseEvent::Done("blocked".to_string()));
+                return events;
+            }
+        }
 
         let client = match LlmClient::from_env() {
             Ok(c) => c,
@@ -285,9 +414,9 @@ impl LlmExecutor {
         let mut current_content = String::new();
 
         for line in response.lines() {
-            if line.starts_with("```file:") {
+            if let Some(stripped) = line.strip_prefix("```file:") {
                 in_file_block = true;
-                current_path = line[8..].trim().to_string();
+                current_path = stripped.trim().to_string();
                 current_content.clear();
             } else if in_file_block && line.starts_with("```") {
                 files.push(FileEvent {

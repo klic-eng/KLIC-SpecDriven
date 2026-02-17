@@ -8,6 +8,7 @@ use std::collections::{HashMap, HashSet};
 use regex::Regex;
 use crate::commands::web::types::*;
 use crate::commands::web::helpers::*;
+use crate::requirement_ids::{extract_requirement_ids_from_spec, requirement_id_regex};
 
 /// Requirement info
 #[derive(Debug, Clone)]
@@ -132,17 +133,18 @@ fn extract_spec_requirements(spec_dir: &Path, spec_name: &str) -> Vec<Requiremen
         Err(_) => return requirements,
     };
 
-    // 12-category + Legacy pattern
-    // G-SFR, G-DAR, G-INR, G-COR, G-PER, G-SER, G-TER, G-ACR, G-OPR, G-MNR, G-USR, G-SUR
-    let re = Regex::new(
-        r"\*\*\[((G-(SFR|DAR|INR|COR|PER|SER|TER|ACR|OPR|MNR|USR|SUR|FUN|OPS|BIZ|DAT)|REQ|NFR|BIZ|DATA)-[A-Z0-9-]+)\]\*\*\s*(MVP|Core\+?|Product\+?|RFP)?\s*\n?(.*)"
-    ).unwrap();
+    for id in extract_requirement_ids_from_spec(&content) {
+        let description = content
+            .lines()
+            .find(|line| line.contains(&id))
+            .unwrap_or_default()
+            .trim()
+            .to_string();
 
-    for cap in re.captures_iter(&content) {
         requirements.push(RequirementInfo {
-            id: cap[1].to_string(),
+            id,
             spec_id: spec_name.to_string(),
-            description: cap.get(5).map_or("", |m| m.as_str()).trim().to_string(),
+            description,
         });
     }
 
@@ -159,12 +161,7 @@ fn scan_code_for_req_ids(path: &PathBuf, requirements: &[RequirementInfo]) -> Ve
 
     let valid_ids: HashSet<String> = requirements.iter().map(|r| r.id.clone()).collect();
 
-    // 12-category + Legacy pattern
-    let re = Regex::new(
-        r"(G-(SFR|DAR|INR|COR|PER|SER|TER|ACR|OPR|MNR|USR|SUR|FUN|OPS|BIZ|DAT)|REQ|NFR|BIZ|DATA)-[A-Z0-9-]+"
-    ).unwrap();
-
-    scan_dir_recursive(path, &re, &valid_ids, &mut refs);
+    scan_dir_recursive(path, requirement_id_regex(), &valid_ids, &mut refs);
 
     refs
 }
@@ -226,4 +223,9 @@ fn scan_single_file(
             });
         }
     }
+}
+
+#[cfg(test)]
+pub(crate) fn extract_spec_requirement_ids_for_test(content: &str) -> Vec<String> {
+    extract_requirement_ids_from_spec(content)
 }

@@ -1,8 +1,8 @@
 //! 스펙 검증
 
+use regex::Regex;
 use std::fs;
 use std::path::Path;
-use regex::Regex;
 
 /// 검증 결과
 pub struct ValidationResult {
@@ -15,8 +15,7 @@ pub struct ValidationResult {
 
 /// 스펙 검증
 pub fn validate_spec_for_generation(req_path: &Path) -> Result<ValidationResult, String> {
-    let content = fs::read_to_string(req_path)
-        .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+    let content = fs::read_to_string(req_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
 
     let mut errors = Vec::new();
     let mut warnings = Vec::new();
@@ -29,8 +28,11 @@ pub fn validate_spec_for_generation(req_path: &Path) -> Result<ValidationResult,
     }
 
     // RFC 2119 키워드 확인
-    if !content.contains("MUST") && !content.contains("SHALL") &&
-       !content.contains("SHOULD") && !content.contains("MAY") {
+    if !content.contains("MUST")
+        && !content.contains("SHALL")
+        && !content.contains("SHOULD")
+        && !content.contains("MAY")
+    {
         errors.push("RFC 2119 키워드가 없습니다".to_string());
         score = score.saturating_sub(20);
     }

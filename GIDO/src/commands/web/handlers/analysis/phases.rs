@@ -3,7 +3,7 @@
 //! Tracks spec development phase progress
 
 use axum::response::Json;
-use std::path::PathBuf;
+use std::path::Path;
 use crate::commands::web::types::*;
 use crate::commands::web::helpers::*;
 
@@ -26,7 +26,7 @@ pub async fn phases_handler() -> Json<PhaseProgressResponse> {
                 .collect();
 
             // Sort by name
-            spec_dirs.sort_by(|a, b| a.file_name().cmp(&b.file_name()));
+            spec_dirs.sort_by_key(|a| a.file_name());
 
             for entry in spec_dirs {
                 let spec_name = entry.file_name().to_string_lossy().to_string();
@@ -90,7 +90,7 @@ pub async fn phases_handler() -> Json<PhaseProgressResponse> {
 }
 
 /// Parse checkbox progress from tasks.md
-fn parse_tasks_progress(spec_path: &PathBuf) -> (u32, u32) {
+fn parse_tasks_progress(spec_path: &Path) -> (u32, u32) {
     let tasks_path = spec_path.join("tasks.md");
 
     if !tasks_path.exists() {
@@ -127,26 +127,26 @@ fn parse_tasks_progress(spec_path: &PathBuf) -> (u32, u32) {
 }
 
 /// Extract spec title from requirements.md or tasks.md
-fn extract_spec_title(spec_path: &PathBuf, default_name: &str) -> String {
+fn extract_spec_title(spec_path: &Path, default_name: &str) -> String {
     // First, try to find title in requirements.md
     let req_path = spec_path.join("requirements.md");
     if req_path.exists() {
         if let Ok(content) = std::fs::read_to_string(&req_path) {
             // Extract title from YAML frontmatter
-            if content.starts_with("---") {
-                if let Some(end) = content[3..].find("---") {
-                    let frontmatter = &content[3..end + 3];
+            if let Some(rest) = content.strip_prefix("---") {
+                if let Some(end) = rest.find("---") {
+                    let frontmatter = &rest[..end];
                     for line in frontmatter.lines() {
-                        if line.starts_with("title:") {
-                            return line[6..].trim().trim_matches('"').to_string();
+                        if let Some(v) = line.strip_prefix("title:") {
+                            return v.trim().trim_matches('"').to_string();
                         }
                     }
                 }
             }
             // # Title format
             for line in content.lines() {
-                if line.starts_with("# ") {
-                    return line[2..].trim().to_string();
+                if let Some(v) = line.strip_prefix("# ") {
+                    return v.trim().to_string();
                 }
             }
         }
@@ -157,25 +157,25 @@ fn extract_spec_title(spec_path: &PathBuf, default_name: &str) -> String {
     if tasks_path.exists() {
         if let Ok(content) = std::fs::read_to_string(&tasks_path) {
             // Extract title from YAML frontmatter
-            if content.starts_with("---") {
-                if let Some(end) = content[3..].find("---") {
-                    let frontmatter = &content[3..end + 3];
+            if let Some(rest) = content.strip_prefix("---") {
+                if let Some(end) = rest.find("---") {
+                    let frontmatter = &rest[..end];
                     for line in frontmatter.lines() {
-                        if line.starts_with("title:") {
-                            return line[6..].trim().trim_matches('"').to_string();
+                        if let Some(v) = line.strip_prefix("title:") {
+                            return v.trim().trim_matches('"').to_string();
                         }
                     }
                 }
             }
             // # Title format
             for line in content.lines() {
-                if line.starts_with("# ") {
-                    return line[2..].trim().to_string();
+                if let Some(v) = line.strip_prefix("# ") {
+                    return v.trim().to_string();
                 }
             }
         }
     }
 
     // Default: use spec name as title
-    default_name.replace('-', " ").replace('_', " ")
+    default_name.replace(['-', '_'], " ")
 }

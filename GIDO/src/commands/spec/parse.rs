@@ -1,10 +1,12 @@
 //! 스펙 파싱 (마크다운 → JSON)
 
+use crate::requirement_ids::extract_first_requirement_id;
+use chrono::Local;
 use colored::Colorize;
+use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
-use chrono::Local;
-use serde::{Serialize, Deserialize};
 
 /// 파싱된 스펙 메타데이터
 #[derive(Debug, Serialize, Deserialize)]
@@ -27,11 +29,11 @@ pub struct ParsedSpecMeta {
 pub struct ParsedRequirement {
     pub id: String,
     pub title: String,
-    pub tier: String,           // mvp, core, product, rfp
-    pub tier_icon: String,      // ✅, 🔵, 🟡, 🔴
-    pub priority: String,       // MUST, SHALL, SHOULD, MAY
+    pub tier: String,      // mvp, core, product, rfp
+    pub tier_icon: String, // ✅, 🔵, 🟡, 🔴
+    pub priority: String,  // MUST, SHALL, SHOULD, MAY
     pub description: String,
-    pub ears_pattern: Option<String>,  // WHEN..., IF..., WHERE...
+    pub ears_pattern: Option<String>, // WHEN..., IF..., WHERE...
     pub criteria: Vec<String>,
 }
 
@@ -68,20 +70,28 @@ pub struct SpecIndexEntry {
 
 /// 스펙 파싱 핸들러
 pub fn handle_parse(name: Option<&str>, output_dir: &str) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📊 스펙 파싱 (마크다운 → JSON)".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     // 소스 디렉토리 확인
     let specs_dir = crate::gido_paths::specs_dir();
     if !specs_dir.exists() {
-        return Err(format!("스펙 디렉토리를 찾을 수 없습니다: {}", specs_dir.display()));
+        return Err(format!(
+            "스펙 디렉토리를 찾을 수 없습니다: {}",
+            specs_dir.display()
+        ));
     }
 
     // 출력 디렉토리 생성
     let output_path = PathBuf::from(output_dir);
-    fs::create_dir_all(&output_path)
-        .map_err(|e| format!("출력 디렉토리 생성 실패: {}", e))?;
+    fs::create_dir_all(&output_path).map_err(|e| format!("출력 디렉토리 생성 실패: {}", e))?;
 
     // 파싱할 스펙 목록
     let specs: Vec<PathBuf> = if let Some(n) = name {
@@ -104,7 +114,8 @@ pub fn handle_parse(name: Option<&str>, output_dir: &str) -> Result<(), String> 
     let mut fail_count = 0;
 
     for spec_dir in &specs {
-        let spec_name = spec_dir.file_name()
+        let spec_name = spec_dir
+            .file_name()
             .and_then(|n| n.to_str())
             .unwrap_or("unknown");
 
@@ -156,17 +167,23 @@ pub fn handle_parse(name: Option<&str>, output_dir: &str) -> Result<(), String> 
     let index_path = output_path.join("specs.json");
     let index_content = serde_json::to_string_pretty(&index)
         .map_err(|e| format!("인덱스 JSON 직렬화 실패: {}", e))?;
-    fs::write(&index_path, index_content)
-        .map_err(|e| format!("인덱스 파일 쓰기 실패: {}", e))?;
+    fs::write(&index_path, index_content).map_err(|e| format!("인덱스 파일 쓰기 실패: {}", e))?;
 
     // 결과 출력
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
-    println!("  파싱 완료: {} 성공, {} 실패",
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
+    println!(
+        "  파싱 완료: {} 성공, {} 실패",
         success_count.to_string().green(),
         fail_count.to_string().red()
     );
     println!("  인덱스: {}", index_path.display());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     Ok(())
 }
@@ -193,8 +210,7 @@ fn count_tiers(requirements: &[ParsedRequirement]) -> (usize, usize, usize, usiz
 
 /// 스펙 파일 파싱
 fn parse_spec_file(path: &Path, spec_name: &str) -> Result<ParsedSpec, String> {
-    let content = fs::read_to_string(path)
-        .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+    let content = fs::read_to_string(path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
 
     // Frontmatter 파싱
     let meta = parse_frontmatter(&content, spec_name)?;
@@ -234,9 +250,9 @@ fn parse_frontmatter(content: &str, default_id: &str) -> Result<ParsedSpecMeta, 
     let mut tags: Vec<String> = Vec::new();
 
     // Frontmatter 영역 추출
-    if content.starts_with("---") {
-        if let Some(end_idx) = content[3..].find("---") {
-            let frontmatter = &content[3..end_idx + 3];
+    if let Some(rest) = content.strip_prefix("---") {
+        if let Some(end_idx) = rest.find("---") {
+            let frontmatter = &rest[..end_idx];
 
             for line in frontmatter.lines() {
                 let line = line.trim();
@@ -258,12 +274,16 @@ fn parse_frontmatter(content: &str, default_id: &str) -> Result<ParsedSpecMeta, 
                 }
 
                 // 태그 처리 (- 로 시작하는 항목)
-                if line.starts_with("- ") && content[..content.find(line).unwrap_or(0)].contains("tags:") {
+                if line.starts_with("- ")
+                    && content[..content.find(line).unwrap_or(0)].contains("tags:")
+                {
                     tags.push(line[2..].trim().to_string());
                 }
 
                 // depends 처리
-                if line.starts_with("- ") && content[..content.find(line).unwrap_or(0)].contains("depends:") {
+                if line.starts_with("- ")
+                    && content[..content.find(line).unwrap_or(0)].contains("depends:")
+                {
                     depends.push(line[2..].trim().to_string());
                 }
             }
@@ -285,81 +305,84 @@ fn parse_frontmatter(content: &str, default_id: &str) -> Result<ParsedSpecMeta, 
 }
 
 /// 요구사항 파싱 (YAML frontmatter 우선, 본문 EARS fallback)
-fn parse_requirements(content: &str) -> Vec<ParsedRequirement> {
-    // 1. YAML frontmatter에서 requirements 테이블 파싱 시도
+pub(crate) fn parse_requirements(content: &str) -> Vec<ParsedRequirement> {
+    let mut requirements = Vec::new();
+    let mut seen_ids = HashSet::new();
+
     if let Some(yaml_reqs) = parse_yaml_requirements(content) {
-        if !yaml_reqs.is_empty() {
-            return yaml_reqs;
+        for req in yaml_reqs {
+            seen_ids.insert(req.id.clone());
+            requirements.push(req);
         }
     }
 
-    // 2. Fallback: 본문에서 EARS 기반 파싱
-    let mut requirements = Vec::new();
-
     // 티어 아이콘 매핑 (우리 스펙 형식 지원)
     let tier_map = [
-        ("🟢", "mvp"),    // 우리 스펙 형식
-        ("✅", "mvp"),    // 레거시 호환
+        ("🟢", "mvp"), // 우리 스펙 형식
+        ("✅", "mvp"), // 레거시 호환
         ("🔵", "core"),
         ("🟡", "product"),
         ("🔴", "rfp"),
     ];
 
-    // 요구사항 ID 패턴 (예: G-SFR-001, G-SER-001)
-    let id_pattern = regex::Regex::new(r"([A-Z]+-[A-Z]+-\d{3})").ok();
+    let when_re =
+        regex::Regex::new(r"WHEN\s+(.+?)\s+THE\s+SYSTEM\s+(?:SHALL|MUST|SHOULD|MAY)\s+(.+)").ok();
 
     for line in content.lines() {
         let line = line.trim();
+        let mut matched_tier_line = false;
 
-        // 티어 아이콘으로 시작하는 라인 찾기
         for (icon, tier) in &tier_map {
-            if line.starts_with(icon) {
-                let rest = line[icon.len()..].trim();
+            if let Some(rest) = line.strip_prefix(icon) {
+                let rest = rest.trim();
 
-                // 볼드체 처리: **[G-SFR-001]** 형식
+                let Some(id) = extract_first_requirement_id(rest) else {
+                    continue;
+                };
+
+                if seen_ids.contains(&id) {
+                    continue;
+                }
+
                 let rest = rest.replace("**[", "").replace("]**", "");
                 let rest = rest.trim();
 
-                // ID 추출
-                let id = id_pattern.as_ref()
-                    .and_then(|re| re.find(rest))
-                    .map(|m| m.as_str().to_string())
-                    .unwrap_or_else(|| format!("G-S-REQ-{:03}", requirements.len() + 1));
-
-                // 설명에서 제목과 내용 분리
                 let (title, description) = if let Some(colon_idx) = rest.find(':') {
                     let desc_part = &rest[colon_idx + 1..];
-                    // WHEN ... THE SYSTEM SHALL ... 형식 추출
-                    let when_re = regex::Regex::new(r"WHEN\s+(.+?)\s+THE\s+SYSTEM\s+(?:SHALL|MUST|SHOULD|MAY)\s+(.+)").ok();
                     let (when_content, shall_content) = when_re
+                        .as_ref()
                         .and_then(|re| re.captures(desc_part))
-                        .map(|caps| (
-                            caps.get(1).map(|m| m.as_str().to_string()),
-                            caps.get(2).map(|m| m.as_str().to_string())
-                        ))
+                        .map(|caps| {
+                            (
+                                caps.get(1).map(|m| m.as_str().to_string()),
+                                caps.get(2).map(|m| m.as_str().to_string()),
+                            )
+                        })
                         .unwrap_or((None, None));
 
                     if let (Some(when), Some(shall)) = (when_content, shall_content) {
                         (format!("[{}] WHEN {}", id, when), shall.to_string())
                     } else {
-                        (rest[..colon_idx].trim().to_string(), desc_part.trim().to_string())
+                        (
+                            rest[..colon_idx].trim().to_string(),
+                            desc_part.trim().to_string(),
+                        )
                     }
                 } else {
                     (rest.to_string(), String::new())
                 };
 
-                // 우선순위 추출 (개선됨)
-                let priority = if line.contains("(MUST)") || line.contains("(SHALL)") {
+                let priority = if line.contains("MUST") || line.contains("SHALL") {
                     "MUST"
-                } else if line.contains("(SHOULD)") {
+                } else if line.contains("SHOULD") {
                     "SHOULD"
-                } else if line.contains("(MAY)") {
+                } else if line.contains("MAY") {
                     "MAY"
                 } else {
                     "SHOULD"
-                }.to_string();
+                }
+                .to_string();
 
-                // EARS 패턴 추출 (개선됨)
                 let ears_pattern = if line.contains("WHEN") {
                     Some("event-driven".to_string())
                 } else if line.contains("IF") {
@@ -373,7 +396,7 @@ fn parse_requirements(content: &str) -> Vec<ParsedRequirement> {
                 };
 
                 requirements.push(ParsedRequirement {
-                    id,
+                    id: id.clone(),
                     title,
                     tier: tier.to_string(),
                     tier_icon: icon.to_string(),
@@ -382,10 +405,66 @@ fn parse_requirements(content: &str) -> Vec<ParsedRequirement> {
                     ears_pattern,
                     criteria: Vec::new(),
                 });
-
+                seen_ids.insert(id);
+                matched_tier_line = true;
                 break;
             }
         }
+
+        if matched_tier_line {
+            continue;
+        }
+
+        let Some(id) = extract_first_requirement_id(line) else {
+            continue;
+        };
+
+        if seen_ids.contains(&id) {
+            continue;
+        }
+
+        let tier = if line.contains("MVP") {
+            "mvp"
+        } else if line.contains("Core") {
+            "core"
+        } else if line.contains("Product") {
+            "product"
+        } else if line.contains("RFP") {
+            "rfp"
+        } else {
+            "core"
+        };
+
+        let tier_icon = if tier == "mvp" {
+            "🟢"
+        } else if tier == "core" {
+            "🔵"
+        } else if tier == "product" {
+            "🟡"
+        } else {
+            "🔴"
+        };
+
+        let priority = if line.contains("MUST") || line.contains("SHALL") {
+            "MUST"
+        } else if line.contains("SHOULD") {
+            "SHOULD"
+        } else {
+            "MAY"
+        }
+        .to_string();
+
+        requirements.push(ParsedRequirement {
+            id: id.clone(),
+            title: line.to_string(),
+            tier: tier.to_string(),
+            tier_icon: tier_icon.to_string(),
+            priority,
+            description: line.to_string(),
+            ears_pattern: None,
+            criteria: Vec::new(),
+        });
+        seen_ids.insert(id);
     }
 
     requirements
@@ -419,7 +498,10 @@ fn parse_yaml_requirements(content: &str) -> Option<Vec<ParsedRequirement>> {
         r#"(?m)\{\s*id:\s*([A-Z]+-[A-Z0-9\-]+-\d+),?\s*tier:\s*(\w+),?\s*priority:\s*(\w+),?\s*status:\s*(\w+),?\s*desc:\s*"([^"]+)"\s*\}"#
     ).ok()?;
 
-    for cap in re.captures_iter(frontmatter).chain(array_re.captures_iter(frontmatter)) {
+    for cap in re
+        .captures_iter(frontmatter)
+        .chain(array_re.captures_iter(frontmatter))
+    {
         let id = cap.get(1)?.as_str().to_string();
         let tier_raw = cap.get(2)?.as_str().to_lowercase();
         let priority = cap.get(3)?.as_str().to_uppercase();
@@ -433,7 +515,8 @@ fn parse_yaml_requirements(content: &str) -> Option<Vec<ParsedRequirement>> {
             "product" => "product",
             "rfp" => "rfp",
             _ => "core",
-        }.to_string();
+        }
+        .to_string();
 
         // tier에 따른 아이콘 (신규 형식 우선)
         let tier_icon: String = match tier.as_str() {
@@ -442,7 +525,8 @@ fn parse_yaml_requirements(content: &str) -> Option<Vec<ParsedRequirement>> {
             "product" => "🟡",
             "rfp" => "🔴",
             _ => "⚪",
-        }.to_string();
+        }
+        .to_string();
 
         // EARS 패턴 추출
         let ears_pattern = if desc.contains("WHEN") {

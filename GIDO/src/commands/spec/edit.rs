@@ -1,16 +1,30 @@
 //! 스펙 문서 편집
 
 use colored::Colorize;
+use std::env;
 use std::fs;
 use std::io::IsTerminal;
 use std::process::Command;
-use std::env;
 
 /// 스펙 문서 편집
-pub fn handle_edit(name: &str, file: &str, editor: Option<String>, auto_validate: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
-    println!("{}", format!("       ✏️  스펙 편집: {}", name).cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+pub fn handle_edit(
+    name: &str,
+    file: &str,
+    editor: Option<String>,
+    auto_validate: bool,
+) -> Result<(), String> {
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
+    println!(
+        "{}",
+        format!("       ✏️  스펙 편집: {}", name).cyan().bold()
+    );
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     // 스펙 디렉토리 확인
     let base_dir = crate::gido_paths::specs_dir();
@@ -30,14 +44,25 @@ pub fn handle_edit(name: &str, file: &str, editor: Option<String>, auto_validate
     let file_path = spec_dir.join(&file_name);
 
     if !file_path.exists() {
-        println!("\n  {} 파일이 존재하지 않습니다: {}", "⚠".yellow(), file_name);
+        println!(
+            "\n  {} 파일이 존재하지 않습니다: {}",
+            "⚠".yellow(),
+            file_name
+        );
         println!();
 
         // 사용 가능한 파일 목록
-        let available_files: Vec<_> = ["requirements.md", "design.md", "tasks.md", "acceptance.md", "constitution.md", "steering.md"]
-            .iter()
-            .filter(|f| spec_dir.join(f).exists())
-            .collect();
+        let available_files: Vec<_> = [
+            "requirements.md",
+            "design.md",
+            "tasks.md",
+            "acceptance.md",
+            "constitution.md",
+            "steering.md",
+        ]
+        .iter()
+        .filter(|f| spec_dir.join(f).exists())
+        .collect();
 
         if !available_files.is_empty() {
             println!("  {} 사용 가능한 파일:", "💡".yellow());
@@ -71,9 +96,18 @@ pub fn handle_edit(name: &str, file: &str, editor: Option<String>, auto_validate
     }
 
     // 편집 시작
-    println!("{}", "┌─────────────────────────────────────────────────────────────┐".dimmed());
-    println!("{}", "│  에디터가 열립니다. 저장 후 닫으면 계속됩니다.                       │".cyan());
-    println!("{}", "└─────────────────────────────────────────────────────────────┘".dimmed());
+    println!(
+        "{}",
+        "┌─────────────────────────────────────────────────────────────┐".dimmed()
+    );
+    println!(
+        "{}",
+        "│  에디터가 열립니다. 저장 후 닫으면 계속됩니다.                       │".cyan()
+    );
+    println!(
+        "{}",
+        "└─────────────────────────────────────────────────────────────┘".dimmed()
+    );
     println!();
 
     // 편집기 실행
@@ -83,15 +117,25 @@ pub fn handle_edit(name: &str, file: &str, editor: Option<String>, auto_validate
         .map_err(|e| format!("에디터 실행 실패: {}", e))?;
 
     if !status.success() {
-        println!("\n  {} 에디터가 비정상 종료되었습니다 (exit code: {:?})", "⚠".yellow(), status.code());
+        println!(
+            "\n  {} 에디터가 비정상 종료되었습니다 (exit code: {:?})",
+            "⚠".yellow(),
+            status.code()
+        );
         return Err("에디터 실행 실패".to_string());
     }
 
     // 편집 후 처리
     println!();
-    println!("{}", "═══════════════════════════════════════════════".green());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".green()
+    );
     println!("{}", "    ✅ 편집 완료".green().bold());
-    println!("{}", "═══════════════════════════════════════════════".green());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".green()
+    );
 
     // 자동 검증
     if auto_validate {
@@ -126,13 +170,13 @@ fn determine_editor(user_preference: Option<String>) -> Result<String, String> {
 
     // 환경 변수 확인
     if let Ok(ed) = env::var("EDITOR") {
-        if let Some(valid) = validate_editor(&ed).ok() {
+        if let Ok(valid) = validate_editor(&ed) {
             return Ok(valid);
         }
     }
 
     if let Ok(ed) = env::var("VISUAL") {
-        if let Some(valid) = validate_editor(&ed).ok() {
+        if let Ok(valid) = validate_editor(&ed) {
             return Ok(valid);
         }
     }
@@ -162,10 +206,8 @@ fn validate_editor(name: &str) -> Result<String, String> {
     ];
 
     for (alias, actual) in &aliases {
-        if name == *alias {
-            if is_editor_available(actual) {
-                return Ok(actual.to_string());
-            }
+        if name == *alias && is_editor_available(actual) {
+            return Ok(actual.to_string());
         }
     }
 

@@ -2,8 +2,8 @@
 
 use std::fs;
 
+use super::types::{CodeType, GenerationItem, GenerationPlan};
 use crate::utils::LanguageTier;
-use super::types::{CodeType, GenerationPlan, GenerationItem};
 
 /// 갭 분석 결과
 pub struct GapAnalysisResult {
@@ -41,10 +41,16 @@ pub fn create_iteration_plan(
     tier: LanguageTier,
 ) -> Result<GenerationPlan, String> {
     // 누락된 요구사항에 대한 추가 생성 계획
-    let items = gap_result.missing_requirements.iter()
+    let items = gap_result
+        .missing_requirements
+        .iter()
         .map(|req_id| GenerationItem {
             code_type: CodeType::Service,
-            file_path: format!("services/{}_{}.rs", spec_name.replace("-", "_"), req_id.to_lowercase()),
+            file_path: format!(
+                "services/{}_{}.rs",
+                spec_name.replace("-", "_"),
+                req_id.to_lowercase()
+            ),
             description: format!("{} 구현", req_id),
             requirement_ids: vec![req_id.clone()],
             priority: "MUST".to_string(),

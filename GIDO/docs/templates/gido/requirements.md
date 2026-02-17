@@ -83,12 +83,12 @@ THE SYSTEM SHALL 이 requirements.md에 명시된 요구사항만 구현해야 �
 🟢 **[G-COR-CONST-004]** MVP
 WHEN AI 기능이 사용자 데이터를 처리하면
 THE SYSTEM SHALL 고영향 AI 여부를 평가하고 해당 시 사용자에게 고지해야 한다 (MUST)
-- KLAW_001, KLAW_002 준수
+- K-LAW_001, K-LAW_002 준수
 
 🟢 **[G-COR-CONST-005]** MVP
 WHEN 시스템이 사용자 입력을 받으면
 THE SYSTEM SHALL NOT 개인정보(주민등록번호, 카드번호 등) 및 기밀정보를 AI에 전달해야 한다 (MUST)
-- KLAW_024-030 준수
+- K-LAW_024-030 준수
 
 ---
 

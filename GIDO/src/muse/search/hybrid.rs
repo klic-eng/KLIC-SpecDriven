@@ -161,10 +161,7 @@ impl HybridSearch {
                 Ok(results) => results,
                 Err(_) => {
                     // tokenized 컬렉션 없으면 기본 컬렉션 시도
-                    match self.client.search(&normalized_queries[0], None).await {
-                        Ok(r) => r,
-                        Err(_) => Vec::new(),
-                    }
+                    self.client.search(&normalized_queries[0], None).await.unwrap_or_default()
                 }
             }
         } else {
@@ -177,10 +174,7 @@ impl HybridSearch {
                 Ok(results) => results,
                 Err(_) => {
                     // original 컬렉션 없으면 기본 컬렉션 시도
-                    match self.client.vsearch(query, None).await {
-                        Ok(r) => r,
-                        Err(_) => Vec::new(),
-                    }
+                    self.client.vsearch(query, None).await.unwrap_or_default()
                 }
             }
         } else {

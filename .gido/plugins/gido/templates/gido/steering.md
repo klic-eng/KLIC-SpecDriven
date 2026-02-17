@@ -1,12 +1,50 @@
 ---
 template: gido/steering
-version: 1.0.0
+version: 1.1.0
 format: steering-doc
 description: GIDO 조종(Steering) 문서 - 제품/기술/구조 3축 기반 프로젝트 방향 정의
 variables:
   - 스펙명
   - 날짜
   - 기능명
+---
+---
+id: "{{스펙명}}-steering"
+title: "{{기능명}} 조종(Steering) 문서"
+version: "1.0.0"
+type: steering
+status: draft
+created: "{{날짜}}"
+updated: "{{날짜}}"
+spec_id: "{{스펙명}}"
+platforms:
+  claude: { enabled: true, model: sonnet }
+  gemini: { enabled: true, model: auto }
+  codex: { enabled: true, model: codex }
+instructions:
+  language: ko
+  phase: planning
+
+context_files:
+  required:
+    - path: "./CLAUDE.md"
+      when: "always"
+      purpose: "프로젝트 구조, 빌드 명령어, 코딩 규칙"
+    - path: "./AGENTS.md"
+      when: "if_exists"
+      purpose: "에이전트별 역할과 협업 규칙"
+  recommended:
+    - path: "./.gido/config/constitution.toml"
+      when: "before_planning"
+      purpose: "헌법 규칙 확인"
+
+ai_instructions: |
+  1. 방향 설정: 제품/기술/구조 3축을 명확히 정의
+  2. 합의 도출: 팀이 동의할 수 있는 단일 기준 수립
+  3. 범위 제한: MVP/Core/Product/RFP 티어로 우선순위 지정
+  4. 의사결정: 모호한 상황에서 참조할 가이드라인 제공
+
+tags: [steering, planning, "{{스펙명}}"]
 ---
 
 # {{기능명}} 조종(Steering) 문서

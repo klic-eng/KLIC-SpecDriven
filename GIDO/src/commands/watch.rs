@@ -7,10 +7,10 @@ use colored::Colorize;
 use notify::RecursiveMode;
 use notify_debouncer_mini::{new_debouncer, DebouncedEventKind};
 use std::collections::HashSet;
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::channel;
 use std::time::Duration;
-use std::fs;
 
 use crate::commands::impact::{handle_impact, ImpactAction};
 
@@ -46,12 +46,14 @@ pub enum WatchAction {
 /// Watch 명령어 핸들러
 pub fn handle_watch(action: WatchAction) -> Result<(), String> {
     match action {
-        WatchAction::Start { path, spec, auto_analyze, debounce, verbose } => {
-            handle_watch_start(&path, spec.as_deref(), auto_analyze, debounce, verbose)
-        }
-        WatchAction::Status => {
-            handle_watch_status()
-        }
+        WatchAction::Start {
+            path,
+            spec,
+            auto_analyze,
+            debounce,
+            verbose,
+        } => handle_watch_start(&path, spec.as_deref(), auto_analyze, debounce, verbose),
+        WatchAction::Status => handle_watch_status(),
     }
 }
 
@@ -63,9 +65,15 @@ fn handle_watch_start(
     debounce_ms: u64,
     verbose: bool,
 ) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       👁️ GIDO Watch Mode".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let path = Path::new(watch_path);
     if !path.exists() {
@@ -76,23 +84,29 @@ fn handle_watch_start(
     if let Some(spec) = spec_filter {
         println!("  {} 스펙 필터: {}", "🔍".cyan(), spec);
     }
-    println!("  {} 자동 분석: {}", "⚡".cyan(), if auto_analyze { "켜짐" } else { "꺼짐" });
+    println!(
+        "  {} 자동 분석: {}",
+        "⚡".cyan(),
+        if auto_analyze { "켜짐" } else { "꺼짐" }
+    );
     println!("  {} 디바운스: {}ms", "⏱".cyan(), debounce_ms);
 
-    println!("\n  {} 파일 변경 감시 중... (Ctrl+C로 종료)", "👁".green().bold());
+    println!(
+        "\n  {} 파일 변경 감시 중... (Ctrl+C로 종료)",
+        "👁".green().bold()
+    );
     println!("{}", "─".repeat(50));
 
     // 채널 생성
     let (tx, rx) = channel();
 
     // 디바운서 생성
-    let mut debouncer = new_debouncer(
-        Duration::from_millis(debounce_ms),
-        tx,
-    ).map_err(|e| format!("Watcher 생성 실패: {}", e))?;
+    let mut debouncer = new_debouncer(Duration::from_millis(debounce_ms), tx)
+        .map_err(|e| format!("Watcher 생성 실패: {}", e))?;
 
     // 경로 감시 시작
-    debouncer.watcher()
+    debouncer
+        .watcher()
         .watch(path, RecursiveMode::Recursive)
         .map_err(|e| format!("경로 감시 실패: {}", e))?;
 
@@ -125,10 +139,10 @@ fn handle_watch_start(
                             }
 
                             // 스펙 필터 적용
-                            if !spec_keywords.is_empty() {
-                                if !file_matches_spec(file_path, &spec_keywords) {
-                                    continue;
-                                }
+                            if !spec_keywords.is_empty()
+                                && !file_matches_spec(file_path, &spec_keywords)
+                            {
+                                continue;
                             }
 
                             let path_str = file_path.display().to_string();
@@ -140,7 +154,8 @@ fn handle_watch_start(
                             };
 
                             let now = chrono::Local::now().format("%H:%M:%S");
-                            println!("\n  {} [{}] {} {}",
+                            println!(
+                                "\n  {} [{}] {} {}",
                                 "📝".yellow(),
                                 now.to_string().dimmed(),
                                 event_type.yellow(),
@@ -169,14 +184,16 @@ fn handle_watch_start(
 
 /// 스펙 키워드 로드
 fn load_spec_keywords(spec_name: &str) -> Result<HashSet<String>, String> {
-    let spec_path = crate::gido_paths::specs_dir().join(spec_name).join("requirements.md");
+    let spec_path = crate::gido_paths::specs_dir()
+        .join(spec_name)
+        .join("requirements.md");
 
     if !spec_path.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", spec_name));
     }
 
-    let content = fs::read_to_string(&spec_path)
-        .map_err(|e| format!("스펙 파일 읽기 실패: {}", e))?;
+    let content =
+        fs::read_to_string(&spec_path).map_err(|e| format!("스펙 파일 읽기 실패: {}", e))?;
 
     // 키워드 추출 (간단한 버전)
     let mut keywords = HashSet::new();
@@ -207,7 +224,8 @@ fn file_matches_spec(file_path: &Path, keywords: &HashSet<String>) -> bool {
         let content_lower = content.to_lowercase();
 
         // 키워드 매칭 (3개 이상이면 관련 있음)
-        let matches = keywords.iter()
+        let matches = keywords
+            .iter()
             .filter(|kw| content_lower.contains(kw.as_str()))
             .count();
 
@@ -220,9 +238,18 @@ fn file_matches_spec(file_path: &Path, keywords: &HashSet<String>) -> bool {
 /// 제외 패턴 확인
 fn should_ignore(path: &Path) -> bool {
     let ignored = [
-        "node_modules", ".git", "target", "dist", "build",
-        "__pycache__", ".pytest_cache", "vendor", ".cargo",
-        ".next", ".nuxt", ".svelte-kit",
+        "node_modules",
+        ".git",
+        "target",
+        "dist",
+        "build",
+        "__pycache__",
+        ".pytest_cache",
+        "vendor",
+        ".cargo",
+        ".next",
+        ".nuxt",
+        ".svelte-kit",
     ];
 
     path.components().any(|c| {
@@ -238,9 +265,8 @@ fn should_ignore(path: &Path) -> bool {
 /// 코드 파일인지 확인
 fn is_code_file(path: &Path) -> bool {
     let extensions = [
-        "rs", "ts", "tsx", "js", "jsx", "py", "go", "java",
-        "c", "cpp", "h", "hpp", "cs", "rb", "swift", "kt",
-        "vue", "svelte", "md",
+        "rs", "ts", "tsx", "js", "jsx", "py", "go", "java", "c", "cpp", "h", "hpp", "cs", "rb",
+        "swift", "kt", "vue", "svelte", "md",
     ];
 
     path.extension()
@@ -274,12 +300,21 @@ fn run_auto_analysis(file_path: &Path, verbose: bool) {
 
 /// 감시 상태 확인
 fn handle_watch_status() -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       👁️ Watch Status".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     // 현재는 단일 프로세스이므로 간단한 상태만 표시
-    println!("\n  {} Watch 모드는 `gido watch start`로 시작합니다.", "ℹ".cyan());
+    println!(
+        "\n  {} Watch 모드는 `gido watch start`로 시작합니다.",
+        "ℹ".cyan()
+    );
     println!("\n  사용법:");
     println!("    gido watch start                  # 기본 감시 (src/)");
     println!("    gido watch start . --auto-analyze # 자동 분석 활성화");

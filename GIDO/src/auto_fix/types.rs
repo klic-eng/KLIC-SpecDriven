@@ -23,6 +23,10 @@ pub enum FixIssueType {
     IdFormatError,
     /// 검증 기준 부족
     MissingValidationCriteria,
+    /// "THE" 누락 (SYSTEM SHALL → THE SYSTEM SHALL)
+    MissingThe,
+    /// SHALL 뒤 RFC 2119 키워드 누락
+    MissingRfcKeywordAfterShall,
     /// 기타
     Other,
 }
@@ -37,6 +41,8 @@ impl FixIssueType {
             Self::DuplicateContent => "중복 내용",
             Self::IdFormatError => "ID 형식 오류",
             Self::MissingValidationCriteria => "검증 기준 부족",
+            Self::MissingThe => "THE 누락",
+            Self::MissingRfcKeywordAfterShall => "SHALL 뒤 키워드 누락",
             Self::Other => "기타",
         }
     }
@@ -45,6 +51,7 @@ impl FixIssueType {
         match self {
             Self::EarsViolation | Self::RfcKeywordError | Self::IdFormatError => FixSeverity::Error,
             Self::MissingSection | Self::MissingValidationCriteria => FixSeverity::Warning,
+            Self::MissingThe | Self::MissingRfcKeywordAfterShall => FixSeverity::Warning,
             Self::AmbiguousTerm | Self::DuplicateContent => FixSeverity::Suggestion,
             Self::Other => FixSeverity::Info,
         }

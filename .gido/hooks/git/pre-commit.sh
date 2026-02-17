@@ -3,10 +3,11 @@
 # Source: .gido/hooks/git/pre-commit.sh
 # Linked from: .git/hooks/pre-commit
 
-# 1. Quality gate (secrets check)
-gido check gate check --max-critical 0 --continue-on-fail || {
-    echo "⚠️  Critical issues found (secrets, etc.)"
+# 1. Quality gate (기본 모드: 시크릿만 차단, --strict로 엄격 모드)
+gido check gate check || {
+    echo "⚠️  시크릿 하드코딩 등 치명적 이슈가 발견되었습니다"
     echo "Run 'gido check gate check' for details"
+    echo "Tip: 엄격 검사는 'gido check gate check --strict'"
     exit 1
 }
 

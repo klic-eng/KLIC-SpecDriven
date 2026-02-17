@@ -4,8 +4,8 @@ use colored::Colorize;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::analyzers::{RizinAnalyzer, GraphvizConverter};
 use crate::analyzers::binary::BinaryAnalysis;
+use crate::analyzers::{GraphvizConverter, RizinAnalyzer};
 
 /// CFG 생성 핸들러
 pub fn handle_cfg_generation(
@@ -19,11 +19,12 @@ pub fn handle_cfg_generation(
 
     // 주소 파싱 (0x로 시작하면 주소, 아니면 함수명)
     let addr = if target.starts_with("0x") || target.starts_with("0X") {
-        u64::from_str_radix(&target[2..], 16)
-            .map_err(|_| format!("잘못된 주소: {}", target))?
+        u64::from_str_radix(&target[2..], 16).map_err(|_| format!("잘못된 주소: {}", target))?
     } else {
         // 함수명으로 주소 찾기
-        analysis.symbols.iter()
+        analysis
+            .symbols
+            .iter()
             .find(|s| s.name == target || s.name.ends_with(target))
             .map(|s| s.address)
             .ok_or_else(|| format!("함수를 찾을 수 없습니다: {}", target))?
@@ -36,17 +37,21 @@ pub fn handle_cfg_generation(
             println!("    엣지: {} 개", cfg.edges.len());
 
             // 출력 경로 결정
-            let output_path = output_dir.map(PathBuf::from)
+            let output_path = output_dir
+                .map(PathBuf::from)
                 .unwrap_or_else(|| PathBuf::from("."));
 
-            let func_name = cfg.function_name.replace("::", "_").replace("<", "_").replace(">", "_");
+            let func_name = cfg
+                .function_name
+                .replace("::", "_")
+                .replace("<", "_")
+                .replace(">", "_");
 
             match output_format {
                 "dot" => {
                     let dot = RizinAnalyzer::cfg_to_dot(&cfg);
                     let dot_path = output_path.join(format!("{}-cfg.dot", func_name));
-                    fs::write(&dot_path, &dot)
-                        .map_err(|e| format!("DOT 저장 실패: {}", e))?;
+                    fs::write(&dot_path, &dot).map_err(|e| format!("DOT 저장 실패: {}", e))?;
                     println!("    {} {} (DOT)", "📄".green(), dot_path.display());
 
                     // PDF/SVG 변환
@@ -57,11 +62,14 @@ pub fn handle_cfg_generation(
                         }
                     }
                 }
-                "mermaid" | _ => {
+                _ => {
                     let mmd = RizinAnalyzer::cfg_to_mermaid(&cfg);
                     let mmd_path = output_path.join(format!("{}-cfg.md", func_name));
 
-                    let report = format!("# Control Flow Graph: {}\n\n```mermaid\n{}\n```\n", cfg.function_name, mmd);
+                    let report = format!(
+                        "# Control Flow Graph: {}\n\n```mermaid\n{}\n```\n",
+                        cfg.function_name, mmd
+                    );
                     fs::write(&mmd_path, &report)
                         .map_err(|e| format!("Mermaid 저장 실패: {}", e))?;
                     println!("    {} {} (Mermaid)", "📄".green(), mmd_path.display());
@@ -97,18 +105,28 @@ pub fn handle_disassembly(
 
     match rz.disassemble(addr, length) {
         Ok(instructions) => {
-            let display_count = if verbose { instructions.len() } else { 30.min(instructions.len()) };
+            let display_count = if verbose {
+                instructions.len()
+            } else {
+                30.min(instructions.len())
+            };
 
-            println!("    {:<12} {:<8} {:<10} {}", "주소", "크기", "명령어", "피연산자");
+            println!("    {:<12} {:<8} {:<10} 피연산자", "주소", "크기", "명령어");
             println!("    {}", "─".repeat(60));
 
             for instr in instructions.iter().take(display_count) {
-                println!("    0x{:08x}   {:>3}     {:<10} {}",
-                    instr.address, instr.size, instr.mnemonic, instr.operands);
+                println!(
+                    "    0x{:08x}   {:>3}     {:<10} {}",
+                    instr.address, instr.size, instr.mnemonic, instr.operands
+                );
             }
 
             if instructions.len() > display_count {
-                println!("    {} ... {} 개 더 (--verbose로 전체 보기)", "".dimmed(), instructions.len() - display_count);
+                println!(
+                    "    {} ... {} 개 더 (--verbose로 전체 보기)",
+                    "".dimmed(),
+                    instructions.len() - display_count
+                );
             }
         }
         Err(e) => {
@@ -130,7 +148,7 @@ pub fn handle_xrefs(rz: &mut RizinAnalyzer, addr_str: &str) -> Result<(), String
             if xrefs.is_empty() {
                 println!("    크로스 레퍼런스 없음");
             } else {
-                println!("    {:<12} {:<12} {}", "From", "To", "Type");
+                println!("    {:<12} {:<12} Type", "From", "To");
                 println!("    {}", "─".repeat(40));
 
                 for xref in &xrefs {
@@ -140,7 +158,10 @@ pub fn handle_xrefs(rz: &mut RizinAnalyzer, addr_str: &str) -> Result<(), String
                         crate::analyzers::rizin::XRefType::Data => "DATA",
                         crate::analyzers::rizin::XRefType::Code => "CODE",
                     };
-                    println!("    0x{:08x}   0x{:08x}   {}", xref.from_addr, xref.to_addr, type_str);
+                    println!(
+                        "    0x{:08x}   0x{:08x}   {}",
+                        xref.from_addr, xref.to_addr, type_str
+                    );
                 }
 
                 println!("\n    총 {} 개 참조", xrefs.len());
@@ -170,11 +191,14 @@ pub fn handle_hexdump(path: &Path, spec: &str) -> Result<(), String> {
     let offset = parse_address(addr_part)? as usize;
 
     // 파일 읽기
-    let bytes = fs::read(path)
-        .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+    let bytes = fs::read(path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
 
     if offset >= bytes.len() {
-        return Err(format!("오프셋이 파일 크기를 초과합니다: {} >= {}", offset, bytes.len()));
+        return Err(format!(
+            "오프셋이 파일 크기를 초과합니다: {} >= {}",
+            offset,
+            bytes.len()
+        ));
     }
 
     let end = (offset + length).min(bytes.len());
@@ -191,7 +215,9 @@ pub fn handle_hexdump(path: &Path, spec: &str) -> Result<(), String> {
         let mut hex_str = String::new();
         for (j, byte) in chunk.iter().enumerate() {
             hex_str.push_str(&format!("{:02x} ", byte));
-            if j == 7 { hex_str.push(' '); }
+            if j == 7 {
+                hex_str.push(' ');
+            }
         }
         // 패딩
         while hex_str.len() < 52 {
@@ -199,14 +225,26 @@ pub fn handle_hexdump(path: &Path, spec: &str) -> Result<(), String> {
         }
 
         // ASCII 부분
-        let ascii: String = chunk.iter()
-            .map(|&b| if b >= 0x20 && b < 0x7f { b as char } else { '.' })
+        let ascii: String = chunk
+            .iter()
+            .map(|&b| {
+                if (0x20..0x7f).contains(&b) {
+                    b as char
+                } else {
+                    '.'
+                }
+            })
             .collect();
 
         println!("    0x{:08x}  {} │ {}", addr, hex_str, ascii);
     }
 
-    println!("\n    {} 바이트 출력 (오프셋 0x{:x} ~ 0x{:x})", end - offset, offset, end - 1);
+    println!(
+        "\n    {} 바이트 출력 (오프셋 0x{:x} ~ 0x{:x})",
+        end - offset,
+        offset,
+        end - 1
+    );
 
     Ok(())
 }
@@ -215,10 +253,8 @@ pub fn handle_hexdump(path: &Path, spec: &str) -> Result<(), String> {
 pub fn parse_address(s: &str) -> Result<u64, String> {
     let s = s.trim();
     if s.starts_with("0x") || s.starts_with("0X") {
-        u64::from_str_radix(&s[2..], 16)
-            .map_err(|_| format!("잘못된 16진수 주소: {}", s))
+        u64::from_str_radix(&s[2..], 16).map_err(|_| format!("잘못된 16진수 주소: {}", s))
     } else {
-        s.parse::<u64>()
-            .map_err(|_| format!("잘못된 주소: {}", s))
+        s.parse::<u64>().map_err(|_| format!("잘못된 주소: {}", s))
     }
 }

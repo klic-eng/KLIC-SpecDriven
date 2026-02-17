@@ -2,9 +2,9 @@
 //!
 //! 파일 읽기, 스펙 수집, 이스케이프 등 공통 함수
 
-use std::fs;
-use std::path::PathBuf;
 use regex::Regex;
+use std::fs;
+use std::path::{Path, PathBuf};
 
 use super::types::{Requirement, TocEntry};
 
@@ -27,7 +27,7 @@ pub fn find_specs_dir() -> PathBuf {
 }
 
 /// 스펙 이름 목록 수집
-pub fn collect_spec_names(spec_dir: &PathBuf) -> Result<Vec<String>, String> {
+pub fn collect_spec_names(spec_dir: &Path) -> Result<Vec<String>, String> {
     let mut names = Vec::new();
     if let Ok(entries) = fs::read_dir(spec_dir) {
         for entry in entries.filter_map(|e| e.ok()) {
@@ -42,7 +42,7 @@ pub fn collect_spec_names(spec_dir: &PathBuf) -> Result<Vec<String>, String> {
 }
 
 /// 스펙 파일 읽기
-pub fn read_spec_file(spec_path: &PathBuf, filename: &str) -> Result<String, String> {
+pub fn read_spec_file(spec_path: &Path, filename: &str) -> Result<String, String> {
     let file_path = spec_path.join(filename);
     if !file_path.exists() {
         return Err(format!("파일이 존재하지 않습니다: {}", filename));
@@ -51,16 +51,16 @@ pub fn read_spec_file(spec_path: &PathBuf, filename: &str) -> Result<String, Str
 }
 
 /// 요구사항 추출
-pub fn extract_requirements(spec_dir: &PathBuf, name: &str) -> Result<Vec<Requirement>, String> {
+pub fn extract_requirements(spec_dir: &Path, name: &str) -> Result<Vec<Requirement>, String> {
     let req_path = spec_dir.join(name).join("requirements.md");
     if !req_path.exists() {
         return Ok(Vec::new());
     }
 
-    let content = fs::read_to_string(&req_path)
-        .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+    let content = fs::read_to_string(&req_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
 
-    let re = Regex::new(r"\*\*((G-(FUN|OPS|BIZ|DAT)|REQ|NFR|BIZ|DATA)-[A-Z0-9-]+)\*\*[:\s]*(.*)").unwrap();
+    let re = Regex::new(r"\*\*((G-(FUN|OPS|BIZ|DAT)|REQ|NFR|BIZ|DATA)-[A-Z0-9-]+)\*\*[:\s]*(.*)")
+        .unwrap();
     let mut reqs = Vec::new();
 
     for cap in re.captures_iter(&content) {
@@ -129,14 +129,22 @@ pub fn extract_toc_entries(req: &str, design: Option<&str>, tasks: Option<&str>)
 /// 컨텐츠에서 헤딩 추출
 pub fn extract_headings_from_content(content: &str, entries: &mut Vec<TocEntry>) {
     for line in content.lines() {
-        if line.starts_with("## ") {
-            let text = line[3..].trim().to_string();
+        if let Some(text) = line.strip_prefix("### ") {
+            let text = text.trim().to_string();
             let anchor = slugify(&text);
-            entries.push(TocEntry { level: 2, text, anchor });
-        } else if line.starts_with("### ") {
-            let text = line[4..].trim().to_string();
+            entries.push(TocEntry {
+                level: 3,
+                text,
+                anchor,
+            });
+        } else if let Some(text) = line.strip_prefix("## ") {
+            let text = text.trim().to_string();
             let anchor = slugify(&text);
-            entries.push(TocEntry { level: 3, text, anchor });
+            entries.push(TocEntry {
+                level: 2,
+                text,
+                anchor,
+            });
         }
     }
 }
@@ -227,7 +235,10 @@ mod tests {
 
     #[test]
     fn test_escape_html_mixed() {
-        assert_eq!(escape_html("<a href=\"test\">link</a>"), "&lt;a href=&quot;test&quot;&gt;link&lt;/a&gt;");
+        assert_eq!(
+            escape_html("<a href=\"test\">link</a>"),
+            "&lt;a href=&quot;test&quot;&gt;link&lt;/a&gt;"
+        );
     }
 
     #[test]

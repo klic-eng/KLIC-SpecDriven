@@ -59,6 +59,12 @@ pub struct ToolRegistry {
     tools: Vec<McpTool>,
 }
 
+impl Default for ToolRegistry {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ToolRegistry {
     /// 새 레지스트리 생성
     pub fn new() -> Self {

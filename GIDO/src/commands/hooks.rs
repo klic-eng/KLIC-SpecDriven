@@ -361,13 +361,16 @@ async fn run_hook(id: &str, event: &str) -> Result<(), String> {
         }
         Err(e) => {
             // Matcher 미스매치는 훅이 실행되지 않은 것이므로 정상적인 경우일 수 있음
-            if e.contains("does not match") {
-                println!("{} 훅 매처가 이벤트와 일치하지 않습니다", "건너뜀".yellow().bold());
-                println!("  {} {}", "정보:".yellow(), "훅은 정상적으로 등록되어 있지만, 이 이벤트에 대해 실행되지 않습니다.");
-            } else {
-                println!("{} 훅 실행 실패", "실패".red().bold());
-                println!("  {} {}", "오류:".red(), e);
-            }
+                if e.contains("does not match") {
+                    println!("{} 훅 매처가 이벤트와 일치하지 않습니다", "건너뜀".yellow().bold());
+                    println!(
+                        "  {} 훅은 정상적으로 등록되어 있지만, 이 이벤트에 대해 실행되지 않습니다.",
+                        "정보:".yellow()
+                    );
+                } else {
+                    println!("{} 훅 실행 실패", "실패".red().bold());
+                    println!("  {} {}", "오류:".red(), e);
+                }
         }
     }
 

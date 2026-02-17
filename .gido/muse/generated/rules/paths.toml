@@ -1,0 +1,21 @@
+# GIDO Path Access Rules
+# Auto-generated from MUSE learning (instinct_003)
+
+[[rules.rule]]
+id = "K-PATH-001"
+severity = "critical"
+description = "Always use gido_paths module for .gido/ directory access"
+pattern = 'PathBuf::from\("\.gido'
+check = "should_use_gido_paths"
+confidence = 0.98
+occurrences = 627
+exceptions = ["init.rs", "utils.rs", "installers/"]
+
+[[rules.rule]]
+id = "K-HOOK-001"
+severity = "high"
+description = "Use symlinks for git hook installation, not fs::write"
+pattern = "fs::write.*hooks"
+check = "should_use_symlink"
+confidence = 0.90
+occurrences = 15

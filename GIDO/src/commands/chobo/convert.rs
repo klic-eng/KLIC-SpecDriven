@@ -2,16 +2,25 @@
 
 use colored::Colorize;
 use std::fs;
-use std::path::PathBuf;
+use std::path::Path;
 
-use super::{chobo_base_dir, chobo_archive_dir};
 use super::validate::handle_validate;
+use super::{chobo_archive_dir, chobo_base_dir};
 
 /// 정식 스펙으로 승격
 pub fn handle_convert(name: &str) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
-    println!("{}", format!("       🚀 {} 정식 스펙 승격", name).cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
+    println!(
+        "{}",
+        format!("       🚀 {} 정식 스펙 승격", name).cyan().bold()
+    );
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let chobo_dir = chobo_base_dir().join(name);
     let specs_dir = crate::gido_paths::specs_dir().join(name);
@@ -22,7 +31,10 @@ pub fn handle_convert(name: &str) -> Result<(), String> {
     }
 
     if specs_dir.exists() {
-        return Err(format!("이미 정식 스펙이 존재합니다: {}", specs_dir.display()));
+        return Err(format!(
+            "이미 정식 스펙이 존재합니다: {}",
+            specs_dir.display()
+        ));
     }
 
     // Step 1: 검증
@@ -49,26 +61,35 @@ pub fn handle_convert(name: &str) -> Result<(), String> {
     // Step 3: 복사
     println!("\n  {} Step 3: 정식 스펙으로 복사", "→".cyan());
     copy_dir_recursive(&chobo_dir, &specs_dir)?;
-    println!("    {} → {}", chobo_dir.display().to_string().dimmed(), specs_dir.display().to_string().cyan());
+    println!(
+        "    {} → {}",
+        chobo_dir.display().to_string().dimmed(),
+        specs_dir.display().to_string().cyan()
+    );
 
     // Step 4: 원본 아카이브
     println!("\n  {} Step 4: 원본 아카이브", "→".cyan());
-    fs::create_dir_all(&archive_dir)
-        .map_err(|e| format!("아카이브 디렉토리 생성 실패: {}", e))?;
+    fs::create_dir_all(&archive_dir).map_err(|e| format!("아카이브 디렉토리 생성 실패: {}", e))?;
 
     let archive_dest = archive_dir.join(format!("{}-converted", name));
-    fs::rename(&chobo_dir, &archive_dest)
-        .map_err(|e| format!("아카이브 이동 실패: {}", e))?;
+    fs::rename(&chobo_dir, &archive_dest).map_err(|e| format!("아카이브 이동 실패: {}", e))?;
     println!("    {} 원본 보관: {}", "📦".cyan(), archive_dest.display());
 
     println!("\n  {} 승격 완료!", "🎉".green());
-    println!("\n  {} 정식 스펙 위치: {}", "📂".cyan(), specs_dir.display());
-    println!("    이제 {} 명령어로 관리할 수 있습니다.", "gido spec".cyan());
+    println!(
+        "\n  {} 정식 스펙 위치: {}",
+        "📂".cyan(),
+        specs_dir.display()
+    );
+    println!(
+        "    이제 {} 명령어로 관리할 수 있습니다.",
+        "gido spec".cyan()
+    );
 
     Ok(())
 }
 
-fn check_missing_sections(path: &PathBuf) -> Vec<String> {
+fn check_missing_sections(path: &Path) -> Vec<String> {
     let mut missing = Vec::new();
 
     // requirements.md 필수 섹션 체크
@@ -87,19 +108,20 @@ fn check_missing_sections(path: &PathBuf) -> Vec<String> {
     missing
 }
 
-fn copy_dir_recursive(src: &PathBuf, dst: &PathBuf) -> Result<(), String> {
-    fs::create_dir_all(dst)
-        .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+fn copy_dir_recursive(src: &Path, dst: &Path) -> Result<(), String> {
+    fs::create_dir_all(dst).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
 
-    for entry in fs::read_dir(src).map_err(|e| format!("읽기 실패: {}", e))?.flatten() {
+    for entry in fs::read_dir(src)
+        .map_err(|e| format!("읽기 실패: {}", e))?
+        .flatten()
+    {
         let src_path = entry.path();
         let dst_path = dst.join(entry.file_name());
 
         if src_path.is_dir() {
             copy_dir_recursive(&src_path, &dst_path)?;
         } else {
-            fs::copy(&src_path, &dst_path)
-                .map_err(|e| format!("복사 실패: {}", e))?;
+            fs::copy(&src_path, &dst_path).map_err(|e| format!("복사 실패: {}", e))?;
         }
     }
 

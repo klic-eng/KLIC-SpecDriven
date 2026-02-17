@@ -241,21 +241,21 @@ export function Constitution() {
 
     for (const rule of filtered) {
       const id = rule.id;
-      if (id.includes('KLAW_001') || id.includes('KLAW_002') || id.includes('KLAW_003')) {
+      if (id.includes('K-LAW_001') || id.includes('K-LAW_002') || id.includes('K-LAW_003')) {
         groups['고영향 AI 관리'].push(rule);
-      } else if (id.includes('KLAW_004') || id.includes('KLAW_005') || id.includes('KLAW_006')) {
+      } else if (id.includes('K-LAW_004') || id.includes('K-LAW_005') || id.includes('K-LAW_006')) {
         groups['투명성 확보'].push(rule);
-      } else if (id.includes('KLAW_007') || id.includes('KLAW_008') || id.includes('KLAW_009')) {
+      } else if (id.includes('K-LAW_007') || id.includes('K-LAW_008') || id.includes('K-LAW_009')) {
         groups['신뢰성 강화'].push(rule);
-      } else if (id >= 'KLAW_010' && id <= 'KLAW_019') {
+      } else if (id >= 'K-LAW_010' && id <= 'K-LAW_019') {
         groups['인간 중심 윤리'].push(rule);
-      } else if (id >= 'KLAW_020' && id <= 'KLAW_023') {
+      } else if (id >= 'K-LAW_020' && id <= 'K-LAW_023') {
         groups['딥페이크/합성'].push(rule);
-      } else if (id >= 'KLAW_024' && id <= 'KLAW_030') {
+      } else if (id >= 'K-LAW_024' && id <= 'K-LAW_030') {
         groups['개인정보 보호'].push(rule);
-      } else if (id >= 'KLAW_031' && id <= 'KLAW_035') {
+      } else if (id >= 'K-LAW_031' && id <= 'K-LAW_035') {
         groups['실무자 가이드'].push(rule);
-      } else if (id >= 'KLAW_036') {
+      } else if (id >= 'K-LAW_036') {
         groups['크리에이터 가이드'].push(rule);
       }
     }

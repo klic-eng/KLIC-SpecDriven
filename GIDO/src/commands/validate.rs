@@ -37,7 +37,15 @@ pub enum ValidateAction {
 const EARS_PATTERNS: &[&str] = &["WHEN", "WHILE", "WHERE", "IF", "THEN", "THE SYSTEM"];
 
 /// RFC 2119 키워드
-const RFC_KEYWORDS: &[&str] = &["MUST", "SHALL", "SHOULD", "MAY", "MUST NOT", "SHALL NOT", "SHOULD NOT"];
+const RFC_KEYWORDS: &[&str] = &[
+    "MUST",
+    "SHALL",
+    "SHOULD",
+    "MAY",
+    "MUST NOT",
+    "SHALL NOT",
+    "SHOULD NOT",
+];
 
 /// 검증 결과
 #[derive(Default)]
@@ -53,24 +61,26 @@ struct ValidationResult {
 /// Validate 명령어 핸들러
 pub fn handle_validate(action: ValidateAction) -> Result<(), String> {
     match action {
-        ValidateAction::Spec { name, strict } => {
-            handle_validate_spec(&name, strict)
-        }
-        ValidateAction::All { strict } => {
-            handle_validate_all(strict)
-        }
-        ValidateAction::Ci { spec } => {
-            handle_validate_ci(spec.as_deref())
-        }
+        ValidateAction::Spec { name, strict } => handle_validate_spec(&name, strict),
+        ValidateAction::All { strict } => handle_validate_all(strict),
+        ValidateAction::Ci { spec } => handle_validate_ci(spec.as_deref()),
     }
 }
 
 fn handle_validate_spec(name: &str, strict: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       🔍 스펙 검증 (EARS + RFC 2119)".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
-    let spec_path = crate::gido_paths::specs_dir().join(name).join("requirements.md");
+    let spec_path = crate::gido_paths::specs_dir()
+        .join(name)
+        .join("requirements.md");
     if !spec_path.exists() {
         return Err(format!("스펙 파일이 없습니다: {}", spec_path.display()));
     }
@@ -92,9 +102,15 @@ fn handle_validate_spec(name: &str, strict: bool) -> Result<(), String> {
 }
 
 fn handle_validate_all(strict: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       🔍 전체 스펙 검증".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let specs_dir = crate::gido_paths::specs_dir();
     if !specs_dir.exists() {
@@ -117,7 +133,10 @@ fn handle_validate_all(strict: bool) -> Result<(), String> {
     let mut total_warnings = 0;
     let mut passed = 0;
 
-    println!("\n  {:<20} {:>8} {:>8} {:>8}", "스펙", "요구사항", "에러", "경고");
+    println!(
+        "\n  {:<20} {:>8} {:>8} {:>8}",
+        "스펙", "요구사항", "에러", "경고"
+    );
     println!("  {}", "─".repeat(50));
 
     for entry in &entries {
@@ -127,7 +146,8 @@ fn handle_validate_all(strict: bool) -> Result<(), String> {
 
         match validate_spec_file(&spec_path) {
             Ok(result) => {
-                let status = if result.errors.is_empty() && (!strict || result.warnings.is_empty()) {
+                let status = if result.errors.is_empty() && (!strict || result.warnings.is_empty())
+                {
                     passed += 1;
                     "✅"
                 } else {
@@ -137,7 +157,8 @@ fn handle_validate_all(strict: bool) -> Result<(), String> {
                 total_errors += result.errors.len();
                 total_warnings += result.warnings.len();
 
-                println!("  {:<20} {:>8} {:>8} {:>8} {}",
+                println!(
+                    "  {:<20} {:>8} {:>8} {:>8} {}",
                     name_str,
                     result.requirements_count,
                     result.errors.len(),
@@ -146,16 +167,22 @@ fn handle_validate_all(strict: bool) -> Result<(), String> {
                 );
             }
             Err(_e) => {
-                println!("  {:<20} {:>8} {:>8} {:>8} {}", name_str, "-", "-", "-", "❌");
+                println!("  {:<20} {:>8} {:>8} {:>8} ❌", name_str, "-", "-", "-");
                 total_errors += 1;
             }
         }
     }
 
     println!("  {}", "─".repeat(50));
-    println!("\n  {} 결과: {}/{} 통과",
-        if passed == entries.len() { "✅".green() } else { "⚠".yellow() },
-        passed, entries.len()
+    println!(
+        "\n  {} 결과: {}/{} 통과",
+        if passed == entries.len() {
+            "✅".green()
+        } else {
+            "⚠".yellow()
+        },
+        passed,
+        entries.len()
     );
 
     if total_errors > 0 {
@@ -230,13 +257,13 @@ fn handle_validate_ci(spec: Option<&str>) -> Result<(), String> {
 // ============================================================================
 
 fn validate_spec_file(path: &PathBuf) -> Result<ValidationResult, String> {
-    let content = fs::read_to_string(path)
-        .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+    let content = fs::read_to_string(path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
 
     let mut result = ValidationResult::default();
 
     // 요구사항 추출
-    let requirements: Vec<&str> = content.lines()
+    let requirements: Vec<&str> = content
+        .lines()
         .filter(|line| line.starts_with("**REQ-") || line.starts_with("**NFR-"))
         .collect();
 
@@ -263,13 +290,19 @@ fn validate_spec_file(path: &PathBuf) -> Result<ValidationResult, String> {
             if has_rfc {
                 result.rfc_valid += 1;
             } else {
-                result.warnings.push(format!("{}: RFC 2119 키워드 없음", req_id));
+                result
+                    .warnings
+                    .push(format!("{}: RFC 2119 키워드 없음", req_id));
             }
 
             // 다음 줄들에서 EARS 패턴 확인
             let mut ears_found = false;
             let mut j = i + 1;
-            while j < lines.len() && !lines[j].starts_with("**REQ-") && !lines[j].starts_with("**NFR-") && !lines[j].starts_with("## ") {
+            while j < lines.len()
+                && !lines[j].starts_with("**REQ-")
+                && !lines[j].starts_with("**NFR-")
+                && !lines[j].starts_with("## ")
+            {
                 let check_line = lines[j].to_uppercase();
                 if EARS_PATTERNS.iter().any(|p| check_line.contains(p)) {
                     ears_found = true;
@@ -281,7 +314,10 @@ fn validate_spec_file(path: &PathBuf) -> Result<ValidationResult, String> {
             if ears_found {
                 result.ears_valid += 1;
             } else {
-                result.warnings.push(format!("{}: EARS 패턴 없음 (WHEN/WHILE/WHERE/IF-THEN)", req_id));
+                result.warnings.push(format!(
+                    "{}: EARS 패턴 없음 (WHEN/WHILE/WHERE/IF-THEN)",
+                    req_id
+                ));
             }
         }
 
@@ -302,8 +338,14 @@ fn validate_spec_file(path: &PathBuf) -> Result<ValidationResult, String> {
     }
 
     // 정보 추가
-    result.info.push(format!("EARS 패턴 사용: {}/{}", result.ears_valid, result.requirements_count));
-    result.info.push(format!("RFC 2119 사용: {}/{}", result.rfc_valid, result.requirements_count));
+    result.info.push(format!(
+        "EARS 패턴 사용: {}/{}",
+        result.ears_valid, result.requirements_count
+    ));
+    result.info.push(format!(
+        "RFC 2119 사용: {}/{}",
+        result.rfc_valid, result.requirements_count
+    ));
 
     Ok(result)
 }
@@ -311,7 +353,10 @@ fn validate_spec_file(path: &PathBuf) -> Result<ValidationResult, String> {
 fn extract_req_id(line: &str) -> String {
     // **REQ-001** 또는 **NFR-001** 형식에서 ID 추출
     let start = line.find("**").unwrap_or(0) + 2;
-    let end = line[start..].find("**").map(|i| start + i).unwrap_or(line.len());
+    let end = line[start..]
+        .find("**")
+        .map(|i| start + i)
+        .unwrap_or(line.len());
     line[start..end].to_string()
 }
 
@@ -322,15 +367,31 @@ fn print_validation_result(result: &ValidationResult, name: &str, strict: bool) 
     // EARS 검증
     let ears_pct = if result.requirements_count > 0 {
         result.ears_valid * 100 / result.requirements_count
-    } else { 0 };
-    let ears_status = if ears_pct == 100 { "✅".green() } else if ears_pct >= 80 { "⚠".yellow() } else { "❌".red() };
+    } else {
+        0
+    };
+    let ears_status = if ears_pct == 100 {
+        "✅".green()
+    } else if ears_pct >= 80 {
+        "⚠".yellow()
+    } else {
+        "❌".red()
+    };
     println!("    EARS 형식: {}% {}", ears_pct, ears_status);
 
     // RFC 2119 검증
     let rfc_pct = if result.requirements_count > 0 {
         result.rfc_valid * 100 / result.requirements_count
-    } else { 0 };
-    let rfc_status = if rfc_pct == 100 { "✅".green() } else if rfc_pct >= 80 { "⚠".yellow() } else { "❌".red() };
+    } else {
+        0
+    };
+    let rfc_status = if rfc_pct == 100 {
+        "✅".green()
+    } else if rfc_pct >= 80 {
+        "⚠".yellow()
+    } else {
+        "❌".red()
+    };
     println!("    RFC 2119: {}% {}", rfc_pct, rfc_status);
 
     // 에러 출력

@@ -31,6 +31,9 @@ EARS + RFC 2119 표기법을 사용한 명세 기반 개발 도구입니다.
 # 빌드
 cargo build --release
 
+# 빌드 후 전역 gido 자동 업데이트
+./scripts/build-and-install.sh --release
+
 # PATH에 추가 (선택)
 sudo cp ./target/release/gido /usr/local/bin/   # Linux/macOS
 ```
@@ -205,6 +208,31 @@ GIDO/
     ├── config/              # constitution.toml
     └── data/                # 파싱된 JSON
 ```
+
+## 아키텍처 정책 (2026-02)
+
+### 1) Requirement ID 파싱 단일 규약
+
+- Requirement ID는 `G-` 접두사 + 다중 세그먼트 + 숫자 시퀀스 형식을 사용합니다.
+- 파서 일관성 대상:
+  - `gido spec parse`
+  - `gido analyze gap`
+  - 웹 동기화 API (`/api/sync`)
+
+### 2) 플러그인 소스 오브 트루스
+
+- 권위 있는 원본 경로: `GIDO/marketplace/plugins/gido`
+- 미러 경로: `.gido/plugins/gido` (설치/동기화 결과물)
+- 드리프트 검사:
+
+```bash
+bash scripts/check-plugin-drift.sh
+```
+
+### 3) Service Status API 성격
+
+- `/api/service-status`는 운영 헬스체크가 아닌 stub 메타데이터 API입니다.
+- 외부 모니터링/운영판단 지표로 사용하지 않습니다.
 
 ## 기술 스택
 

@@ -1,0 +1,15 @@
+#!/bin/bash
+# Pre-commit hook: Auto-sync commands/ to skills/
+
+# Only run if files in commands/ were changed
+if git diff --cached --name-only | grep -q "^\.gido/plugins/gido/commands/"; then
+    echo "🔄 Commands changed, syncing to skills/..."
+
+    cd .gido/plugins/gido
+    ./build-skills.sh
+
+    # Add newly built skills to commit
+    git add skills/
+
+    echo "✅ Skills synced and added to commit"
+fi

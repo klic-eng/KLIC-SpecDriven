@@ -2,7 +2,7 @@
 //!
 //! 코드 스캔, 추출, 스펙 생성 기능을 제공합니다.
 
-use super::service_trait::{Service, ServiceError, ServiceContext};
+use super::service_trait::{Service, ServiceContext, ServiceError};
 
 /// ReverseService - 코드→스펙 추출 비즈니스 로직
 pub struct ReverseService {

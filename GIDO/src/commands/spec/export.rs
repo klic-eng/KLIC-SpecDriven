@@ -7,9 +7,15 @@ use super::helpers::get_specs_base_dir;
 
 /// 스펙 내보내기
 pub fn handle_export(name: Option<&str>, format: &str, output: Option<&str>) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📤 스펙 내보내기".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let specs_dir = get_specs_base_dir();
 
@@ -27,8 +33,7 @@ pub fn handle_export(name: Option<&str>, format: &str, output: Option<&str>) -> 
             for entry in entries.flatten() {
                 if entry.path().is_dir() {
                     if let Some(spec_name) = entry.file_name().to_str() {
-                        let output_ref = output.as_deref();
-                        export_spec(&entry.path(), spec_name, format, output_ref)?;
+                        export_spec(&entry.path(), spec_name, format, output)?;
                         count += 1;
                     }
                 }
@@ -40,7 +45,12 @@ pub fn handle_export(name: Option<&str>, format: &str, output: Option<&str>) -> 
     Ok(())
 }
 
-fn export_spec(spec_dir: &std::path::Path, name: &str, format: &str, output: Option<&str>) -> Result<(), String> {
+fn export_spec(
+    spec_dir: &std::path::Path,
+    name: &str,
+    format: &str,
+    output: Option<&str>,
+) -> Result<(), String> {
     let req_path = spec_dir.join("requirements.md");
     if !req_path.exists() {
         return Ok(()); // Skip specs without requirements
@@ -51,26 +61,49 @@ fn export_spec(spec_dir: &std::path::Path, name: &str, format: &str, output: Opt
     let (output_content, ext) = match format {
         "json" => {
             // Simple JSON export - escape the content properly
-            let escaped = content.replace('\\', "\\\\").replace('"', "\\\"").replace('\n', "\\n");
-            (format!("{{\"name\": \"{}\", \"content\": \"{}\"}}", name, escaped), "json")
+            let escaped = content
+                .replace('\\', "\\\\")
+                .replace('"', "\\\"")
+                .replace('\n', "\\n");
+            (
+                format!("{{\"name\": \"{}\", \"content\": \"{}\"}}", name, escaped),
+                "json",
+            )
         }
         "html" => {
-            let escaped = content.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
-            (format!("<html><head><title>{}</title></head><body><pre>{}</pre></body></html>", name, escaped), "html")
+            let escaped = content
+                .replace('&', "&amp;")
+                .replace('<', "&lt;")
+                .replace('>', "&gt;");
+            (
+                format!(
+                    "<html><head><title>{}</title></head><body><pre>{}</pre></body></html>",
+                    name, escaped
+                ),
+                "html",
+            )
         }
-        "csv" => {
-            (format!("name,content\n\"{}\",\"{}\"", name, content.replace('"', "\"\"")), "csv")
-        }
-        _ => {
-            (content, "md")
-        }
+        "csv" => (
+            format!(
+                "name,content\n\"{}\",\"{}\"",
+                name,
+                content.replace('"', "\"\"")
+            ),
+            "csv",
+        ),
+        _ => (content, "md"),
     };
 
     if let Some(out_path) = output {
         let out_file = if out_path.contains("{}") {
             out_path.replace("{}", name)
         } else {
-            format!("{}_{}.{}", out_path.trim_end_matches(std::path::MAIN_SEPARATOR), name, ext)
+            format!(
+                "{}_{}.{}",
+                out_path.trim_end_matches(std::path::MAIN_SEPARATOR),
+                name,
+                ext
+            )
         };
         fs::write(&out_file, output_content).map_err(|e| format!("파일 쓰기 실패: {}", e))?;
         println!("  {} {} → {}", "✓".green(), name, out_file);

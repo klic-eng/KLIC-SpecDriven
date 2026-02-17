@@ -6,6 +6,17 @@ use crate::muse::instincts::Instinct;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
+/// 진화 임계값 상수
+///
+/// 스킬 진화는 매우 보수적으로 적용하여 불필요한 스킬 생성을 방지
+pub mod evolution_thresholds {
+    /// 최소 발생 횟수 (500회 이상 반복된 패턴만 진화)
+    pub const MIN_OCCURRENCES: usize = 500;
+
+    /// 최소 신뢰도 (95% 이상만 진화)
+    pub const MIN_CONFIDENCE: f64 = 0.95;
+}
+
 /// 도메인
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Domain {
@@ -46,19 +57,14 @@ impl Domain {
         }
     }
 
-    /// 진화 임계값 (최소 본능 수)
-    pub fn evolution_min_instincts(&self) -> usize {
-        match self {
-            Domain::Testing => 5,
-            Domain::CodeStyle => 5,
-            Domain::Debugging => 3,
-            _ => 3,
-        }
+    /// 진화 최소 발생 횟수 (500회 이상)
+    pub fn evolution_min_occurrences(&self) -> usize {
+        evolution_thresholds::MIN_OCCURRENCES
     }
 
-    /// 진화 최소 신뢰도
+    /// 진화 최소 신뢰도 (95% 이상)
     pub fn evolution_min_confidence(&self) -> f64 {
-        0.6
+        evolution_thresholds::MIN_CONFIDENCE
     }
 }
 
@@ -86,7 +92,7 @@ pub struct DomainClusterer {
 impl DomainClusterer {
     /// 새 클러스터러 생성
     pub fn new() -> Self {
-        Self { min_confidence: 0.5 }
+        Self { min_confidence: evolution_thresholds::MIN_CONFIDENCE }
     }
 
     /// 최소 신뢰도 설정
@@ -126,26 +132,29 @@ impl DomainClusterer {
 
     /// 진화 가능 여부 확인
     ///
-    /// 조건:
-    /// - 도메인 내 본능 ≥ 5개
-    /// - 평균 confidence ≥ 0.6
+    /// 조건 (매우 보수적):
+    /// - 패턴 발생 횟수 ≥ 500회
+    /// - 신뢰도 ≥ 95%
     pub fn is_evolution_ready(&self, domain: &Domain, clusters: &HashMap<Domain, Vec<&Instinct>>) -> bool {
         let instincts = match clusters.get(domain) {
             Some(i) => i,
             None => return false,
         };
 
-        // 최소 본능 수 확인
-        if instincts.len() < domain.evolution_min_instincts() {
-            return false;
+        // 각 본능이 진화 임계값을 충족하는지 확인
+        for instinct in instincts {
+            // 최소 발생 횟수 확인 (500회 이상)
+            if instinct.occurrences < domain.evolution_min_occurrences() {
+                continue;
+            }
+
+            // 최소 신뢰도 확인 (95% 이상)
+            if instinct.confidence >= domain.evolution_min_confidence() {
+                return true;
+            }
         }
 
-        // 평균 신뢰도 확인
-        let avg_confidence: f64 = instincts.iter()
-            .map(|i| i.confidence)
-            .sum::<f64>() / instincts.len() as f64;
-
-        avg_confidence >= domain.evolution_min_confidence()
+        false
     }
 
     /// 진화 가능한 도메인 목록
@@ -177,8 +186,15 @@ mod tests {
 
     #[test]
     fn test_evolution_thresholds() {
-        assert_eq!(Domain::Testing.evolution_min_instincts(), 5);
-        assert_eq!(Domain::Debugging.evolution_min_instincts(), 3);
-        assert_eq!(Domain::Testing.evolution_min_confidence(), 0.6);
+        // 진화 임계값: 500회 이상 발생 + 95% 이상 신뢰도
+        assert_eq!(Domain::Testing.evolution_min_occurrences(), 500);
+        assert_eq!(Domain::Debugging.evolution_min_occurrences(), 500);
+        assert_eq!(Domain::Testing.evolution_min_confidence(), 0.95);
+    }
+
+    #[test]
+    fn test_evolution_thresholds_constants() {
+        assert_eq!(evolution_thresholds::MIN_OCCURRENCES, 500);
+        assert_eq!(evolution_thresholds::MIN_CONFIDENCE, 0.95);
     }
 }

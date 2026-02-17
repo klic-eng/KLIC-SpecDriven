@@ -1,11 +1,11 @@
 //! 생성 계획 수립
 
+use regex::Regex;
 use std::fs;
 use std::path::Path;
-use regex::Regex;
 
+use super::types::{CodeType, GenerationItem, GenerationPlan};
 use crate::utils::LanguageTier;
-use super::types::{CodeType, GenerationPlan, GenerationItem};
 
 /// 요구사항 추출 (생성용)
 pub struct GenerationRequirement {
@@ -23,8 +23,7 @@ pub fn create_generation_plan(
     tier: LanguageTier,
     tdd: bool,
 ) -> Result<GenerationPlan, String> {
-    let content = fs::read_to_string(req_path)
-        .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+    let content = fs::read_to_string(req_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
 
     let mut items = Vec::new();
     let snake_name = spec_name.replace("-", "_");
@@ -44,11 +43,18 @@ pub fn create_generation_plan(
     }
 
     // 3. 모델/타입 생성
-    let model_reqs: Vec<_> = requirements.iter()
-        .filter(|r| r.keywords.iter().any(|k|
-            k.contains("model") || k.contains("type") || k.contains("struct") ||
-            k.contains("데이터") || k.contains("타입") || k.contains("모델")
-        ))
+    let model_reqs: Vec<_> = requirements
+        .iter()
+        .filter(|r| {
+            r.keywords.iter().any(|k| {
+                k.contains("model")
+                    || k.contains("type")
+                    || k.contains("struct")
+                    || k.contains("데이터")
+                    || k.contains("타입")
+                    || k.contains("모델")
+            })
+        })
         .collect();
 
     if !model_reqs.is_empty() {
@@ -62,7 +68,8 @@ pub fn create_generation_plan(
     }
 
     // 4. 서비스/비즈니스 로직 생성
-    let service_reqs: Vec<_> = requirements.iter()
+    let service_reqs: Vec<_> = requirements
+        .iter()
         .filter(|r| r.priority == "MUST" || r.priority == "SHALL")
         .collect();
 
@@ -77,11 +84,18 @@ pub fn create_generation_plan(
     }
 
     // 5. API 핸들러 생성 (API 관련 요구사항이 있는 경우)
-    let handler_reqs: Vec<_> = requirements.iter()
-        .filter(|r| r.keywords.iter().any(|k|
-            k.contains("api") || k.contains("endpoint") || k.contains("http") ||
-            k.contains("요청") || k.contains("응답") || k.contains("반환")
-        ))
+    let handler_reqs: Vec<_> = requirements
+        .iter()
+        .filter(|r| {
+            r.keywords.iter().any(|k| {
+                k.contains("api")
+                    || k.contains("endpoint")
+                    || k.contains("http")
+                    || k.contains("요청")
+                    || k.contains("응답")
+                    || k.contains("반환")
+            })
+        })
         .collect();
 
     if !handler_reqs.is_empty() {
@@ -100,7 +114,8 @@ pub fn create_generation_plan(
             code_type: CodeType::Test,
             file_path: format!("tests/{}_test.rs", snake_name),
             description: format!("{} 단위 테스트", spec_name),
-            requirement_ids: requirements.iter()
+            requirement_ids: requirements
+                .iter()
                 .filter(|r| r.priority == "MUST" || r.priority == "SHALL")
                 .map(|r| r.id.clone())
                 .collect(),
@@ -140,12 +155,19 @@ fn extract_requirements_for_generation(content: &str) -> Vec<GenerationRequireme
 
                 // 다음 섹션까지 읽기
                 i += 1;
-                while i < lines.len() && !lines[i].starts_with("###") && !lines[i].starts_with("---") {
+                while i < lines.len()
+                    && !lines[i].starts_with("###")
+                    && !lines[i].starts_with("---")
+                {
                     let desc_line = lines[i].trim();
 
                     if let Some(ref pre) = priority_re {
                         if let Some(pcaps) = pre.captures(desc_line) {
-                            priority = pcaps.get(1).map(|m| m.as_str()).unwrap_or("SHOULD").to_string();
+                            priority = pcaps
+                                .get(1)
+                                .map(|m| m.as_str())
+                                .unwrap_or("SHOULD")
+                                .to_string();
                         }
                     }
 
@@ -176,9 +198,8 @@ fn extract_requirements_for_generation(content: &str) -> Vec<GenerationRequireme
 
 fn extract_keywords_from_text(text: &str) -> Vec<String> {
     let stopwords = [
-        "the", "a", "an", "is", "are", "was", "were", "be", "been",
-        "이", "가", "을", "를", "에", "에서", "으로", "와", "과",
-        "하다", "한다", "해야", "되다", "된다", "있다", "없다",
+        "the", "a", "an", "is", "are", "was", "were", "be", "been", "이", "가", "을", "를", "에",
+        "에서", "으로", "와", "과", "하다", "한다", "해야", "되다", "된다", "있다", "없다",
     ];
 
     text.split(|c: char| !c.is_alphanumeric() && c != '_')

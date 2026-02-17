@@ -8,21 +8,20 @@ use serde::{Deserialize, Serialize};
 
 /// 초성 배열
 const CHOSUNG: &[char] = &[
-    'ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ',
-    'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'
+    'ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ',
+    'ㅌ', 'ㅍ', 'ㅎ',
 ];
 
 /// 중성 배열 (정규화용)
 const JUNGSEONG: &[char] = &[
-    'ㅏ', 'ㅐ', 'ㅑ', 'ㅒ', 'ㅓ', 'ㅔ', 'ㅕ', 'ㅖ', 'ㅗ', 'ㅘ',
-    'ㅙ', 'ㅚ', 'ㅛ', 'ㅜ', 'ㅝ', 'ㅞ', 'ㅟ', 'ㅠ', 'ㅡ', 'ㅢ', 'ㅣ'
+    'ㅏ', 'ㅐ', 'ㅑ', 'ㅒ', 'ㅓ', 'ㅔ', 'ㅕ', 'ㅖ', 'ㅗ', 'ㅘ', 'ㅙ', 'ㅚ', 'ㅛ', 'ㅜ', 'ㅝ', 'ㅞ',
+    'ㅟ', 'ㅠ', 'ㅡ', 'ㅢ', 'ㅣ',
 ];
 
 /// 종성 배열
 const JONGSEONG: &[char] = &[
-    '\0', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ',
-    'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ',
-    'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'
+    '\0', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅁ',
+    'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ',
 ];
 
 /// 토크나이저 에러
@@ -111,9 +110,11 @@ impl KoreanTokenizer {
         // Pure Rust fallback
         text.chars()
             .map(|c| {
-                if c.is_whitespace() { ' ' }
-                else if c.is_ascii_punctuation() { ' ' }
-                else { c }
+                if c.is_whitespace() || c.is_ascii_punctuation() {
+                    ' '
+                } else {
+                    c
+                }
             })
             .collect::<String>()
             .split_whitespace()
@@ -232,15 +233,12 @@ impl KoreanTokenizer {
 
     /// 검색 쿼리 정규화 (형태소 + 초성)
     pub fn normalize_query(&self, query: &str) -> Vec<String> {
-        vec![
-            self.tokenize_for_fts(query),
-            self.to_chosung(query),
-        ]
+        vec![self.tokenize_for_fts(query), self.to_chosung(query)]
     }
 
     /// 토크나이저가 사용 가능한지 확인
     pub fn is_available() -> bool {
-        true  // 항상 사용 가능 (pure Rust fallback)
+        true // 항상 사용 가능 (pure Rust fallback)
     }
 
     /// Kiwi C 라이브러리가 사용 가능한지 확인
@@ -485,8 +483,10 @@ mod tests {
         // 모든 초성 확인
         let all_chosung = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
         // 각 초성으로 시작하는 글자
-        let test_words = ["가", "까", "나", "다", "따", "라", "마", "바", "빠", "사",
-                         "싸", "아", "자", "짜", "차", "카", "타", "파", "하"];
+        let test_words = [
+            "가", "까", "나", "다", "따", "라", "마", "바", "빠", "사", "싸", "아", "자", "짜",
+            "차", "카", "타", "파", "하",
+        ];
         let result = t.to_chosung(&test_words.join(""));
         assert_eq!(result, all_chosung);
     }

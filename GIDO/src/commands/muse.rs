@@ -416,7 +416,7 @@ impl MuseCommand {
                 .unwrap_or(0)
         } else { 0 };
         // personal_count = total - jsonl (since list_all() includes both)
-        let personal_count = if instinct_count > jsonl_count { instinct_count - jsonl_count } else { 0 };
+        let personal_count = instinct_count.saturating_sub(jsonl_count);
         println!("  {} instincts ({} total: {} in jsonl, {} in personal/)",
             if instinct_count > 0 { "✅" } else { "⚪" },
             instinct_count, jsonl_count, personal_count

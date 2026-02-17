@@ -5,8 +5,8 @@
 use clap::Subcommand;
 use colored::Colorize;
 use std::fs;
-use std::path::PathBuf;
 use std::io::{self, Write};
+use std::path::PathBuf;
 
 /// Plan 액션
 #[derive(Subcommand, Clone)]
@@ -41,58 +41,75 @@ pub enum PlanAction {
 
 /// 기획 질문 카테고리
 const QUESTION_CATEGORIES: &[(&str, &[&str])] = &[
-    ("🎯 비전 & 목표", &[
-        "이 프로젝트/기능의 핵심 목표는 무엇인가요?",
-        "성공을 어떻게 측정할 수 있나요?",
-        "가장 중요한 사용자 가치는 무엇인가요?",
-    ]),
-    ("👥 사용자", &[
-        "주요 사용자는 누구인가요?",
-        "사용자가 해결하고 싶은 문제는 무엇인가요?",
-        "사용자의 기술 수준은 어느 정도인가요?",
-    ]),
-    ("📝 기능 요구사항", &[
-        "반드시 있어야 하는 핵심 기능은 무엇인가요?",
-        "있으면 좋은 추가 기능은 무엇인가요?",
-        "없어도 되는 기능은 무엇인가요?",
-    ]),
-    ("🔄 워크플로우", &[
-        "사용자의 주요 작업 흐름은 어떻게 되나요?",
-        "어떤 단계에서 시작하고 어떤 단계에서 끝나나요?",
-        "예외 상황은 어떻게 처리하나요?",
-    ]),
-    ("💾 데이터", &[
-        "어떤 데이터를 저장해야 하나요?",
-        "데이터 간의 관계는 어떻게 되나요?",
-        "민감한 데이터가 있나요?",
-    ]),
-    ("🔗 통합", &[
-        "외부 시스템과 연동이 필요한가요?",
-        "기존 시스템과의 호환성이 필요한가요?",
-        "API나 인터페이스 요구사항이 있나요?",
-    ]),
-    ("⚡ 품질 속성", &[
-        "성능 요구사항이 있나요? (응답 시간, 처리량 등)",
-        "보안 요구사항이 있나요?",
-        "확장성이나 유지보수성 요구사항이 있나요?",
-    ]),
+    (
+        "🎯 비전 & 목표",
+        &[
+            "이 프로젝트/기능의 핵심 목표는 무엇인가요?",
+            "성공을 어떻게 측정할 수 있나요?",
+            "가장 중요한 사용자 가치는 무엇인가요?",
+        ],
+    ),
+    (
+        "👥 사용자",
+        &[
+            "주요 사용자는 누구인가요?",
+            "사용자가 해결하고 싶은 문제는 무엇인가요?",
+            "사용자의 기술 수준은 어느 정도인가요?",
+        ],
+    ),
+    (
+        "📝 기능 요구사항",
+        &[
+            "반드시 있어야 하는 핵심 기능은 무엇인가요?",
+            "있으면 좋은 추가 기능은 무엇인가요?",
+            "없어도 되는 기능은 무엇인가요?",
+        ],
+    ),
+    (
+        "🔄 워크플로우",
+        &[
+            "사용자의 주요 작업 흐름은 어떻게 되나요?",
+            "어떤 단계에서 시작하고 어떤 단계에서 끝나나요?",
+            "예외 상황은 어떻게 처리하나요?",
+        ],
+    ),
+    (
+        "💾 데이터",
+        &[
+            "어떤 데이터를 저장해야 하나요?",
+            "데이터 간의 관계는 어떻게 되나요?",
+            "민감한 데이터가 있나요?",
+        ],
+    ),
+    (
+        "🔗 통합",
+        &[
+            "외부 시스템과 연동이 필요한가요?",
+            "기존 시스템과의 호환성이 필요한가요?",
+            "API나 인터페이스 요구사항이 있나요?",
+        ],
+    ),
+    (
+        "⚡ 품질 속성",
+        &[
+            "성능 요구사항이 있나요? (응답 시간, 처리량 등)",
+            "보안 요구사항이 있나요?",
+            "확장성이나 유지보수성 요구사항이 있나요?",
+        ],
+    ),
 ];
 
 /// Plan 명령어 핸들러
 pub fn handle_plan(action: PlanAction) -> Result<(), String> {
     match action {
-        PlanAction::Start { name, output, non_interactive } => {
-            handle_start(name, output, non_interactive)
-        }
-        PlanAction::Resume { name } => {
-            handle_resume(&name)
-        }
-        PlanAction::Status { name } => {
-            handle_status(name.as_deref())
-        }
-        PlanAction::Questions => {
-            handle_questions()
-        }
+        PlanAction::Start {
+            name,
+            output,
+            non_interactive,
+        } => handle_start(name, output, non_interactive),
+        PlanAction::Resume { name } => handle_resume(&name),
+        PlanAction::Status { name } => handle_status(name.as_deref()),
+        PlanAction::Questions => handle_questions(),
     }
 }
 
@@ -101,9 +118,18 @@ fn handle_start(
     output: Option<String>,
     non_interactive: bool,
 ) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
-    println!("{}", "       🎯 GIDO Plan - 티어 기반 구현 계획".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
+    println!(
+        "{}",
+        "       🎯 GIDO Plan - 티어 기반 구현 계획".cyan().bold()
+    );
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     // 프로젝트 이름 결정
     let project_name = if let Some(n) = name {
@@ -114,7 +140,9 @@ fn handle_start(
         print!("\n  {} 프로젝트/기능 이름: ", "📝".cyan());
         io::stdout().flush().map_err(|e| e.to_string())?;
         let mut input = String::new();
-        io::stdin().read_line(&mut input).map_err(|e| e.to_string())?;
+        io::stdin()
+            .read_line(&mut input)
+            .map_err(|e| e.to_string())?;
         input.trim().to_string()
     };
 
@@ -123,11 +151,11 @@ fn handle_start(
     }
 
     // 출력 경로 결정
-    let output_path = output.map(PathBuf::from)
+    let output_path = output
+        .map(PathBuf::from)
         .unwrap_or_else(|| crate::gido_paths::specs_dir().join(&project_name));
 
-    fs::create_dir_all(&output_path)
-        .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+    fs::create_dir_all(&output_path).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
 
     let planning_file = output_path.join("planning.md");
 
@@ -137,8 +165,7 @@ fn handle_start(
     if non_interactive {
         // 비대화형: 템플릿만 생성
         let template = generate_template(&project_name);
-        fs::write(&planning_file, template)
-            .map_err(|e| format!("파일 저장 실패: {}", e))?;
+        fs::write(&planning_file, template).map_err(|e| format!("파일 저장 실패: {}", e))?;
 
         println!("\n  {} 템플릿 생성 완료!", "✅".green());
         println!("  {} 파일을 편집하여 답변을 작성하세요.", "→".dimmed());
@@ -146,8 +173,7 @@ fn handle_start(
         // 대화형: 질문에 답변 받기
         let answers = run_interactive_session(&project_name)?;
         let content = generate_planning_document(&project_name, &answers);
-        fs::write(&planning_file, &content)
-            .map_err(|e| format!("파일 저장 실패: {}", e))?;
+        fs::write(&planning_file, &content).map_err(|e| format!("파일 저장 실패: {}", e))?;
 
         println!("\n  {} 기획 문서 생성 완료!", "✅".green());
     }
@@ -164,21 +190,30 @@ fn handle_start(
 }
 
 fn handle_resume(name: &str) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       🔄 기획 세션 이어하기".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
-    let planning_file = crate::gido_paths::specs_dir().join(name).join("planning.md");
+    let planning_file = crate::gido_paths::specs_dir()
+        .join(name)
+        .join("planning.md");
 
     if !planning_file.exists() {
         return Err(format!("기획 파일이 없습니다: {}", planning_file.display()));
     }
 
-    let content = fs::read_to_string(&planning_file)
-        .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+    let content =
+        fs::read_to_string(&planning_file).map_err(|e| format!("파일 읽기 실패: {}", e))?;
 
     // 미답변 질문 찾기
-    let unanswered: Vec<&str> = content.lines()
+    let unanswered: Vec<&str> = content
+        .lines()
         .filter(|line| line.contains("[답변 필요]") || line.contains("TBD"))
         .collect();
 
@@ -199,9 +234,15 @@ fn handle_resume(name: &str) -> Result<(), String> {
 }
 
 fn handle_status(name: Option<&str>) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📊 기획 상태".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let specs_dir = crate::gido_paths::specs_dir();
     if !specs_dir.exists() {
@@ -240,7 +281,13 @@ fn handle_status(name: Option<&str>) -> Result<(), String> {
 
             if let Ok((answered, total)) = count_answers(&planning_file) {
                 let pct = if total > 0 { answered * 100 / total } else { 0 };
-                let status = if pct == 100 { "✅" } else if pct > 50 { "🔄" } else { "📝" };
+                let status = if pct == 100 {
+                    "✅"
+                } else if pct > 50 {
+                    "🔄"
+                } else {
+                    "📝"
+                };
                 println!("  {:<20} {:>8}% {:>10}", name_str, pct, status);
             }
         }
@@ -250,9 +297,15 @@ fn handle_status(name: Option<&str>) -> Result<(), String> {
 }
 
 fn handle_questions() -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📋 기획 질문 목록".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let mut q_num = 1;
     for (category, questions) in QUESTION_CATEGORIES {
@@ -276,7 +329,8 @@ fn handle_questions() -> Result<(), String> {
 // ============================================================================
 
 fn generate_template(name: &str) -> String {
-    let mut content = format!(r#"---
+    let mut content = format!(
+        r#"---
 name: {}
 status: draft
 created_at: {}
@@ -286,7 +340,11 @@ created_at: {}
 
 > 기획 질문에 답변하여 요구사항을 정의합니다.
 
-"#, name, chrono_lite_now(), name);
+"#,
+        name,
+        chrono_lite_now(),
+        name
+    );
 
     let mut q_num = 1;
     for (category, questions) in QUESTION_CATEGORIES {
@@ -297,7 +355,8 @@ created_at: {}
         }
     }
 
-    content.push_str(r#"
+    content.push_str(
+        r#"
 ---
 
 ## 다음 단계
@@ -305,15 +364,22 @@ created_at: {}
 1. 위 질문들에 답변을 작성하세요.
 2. `gido plan resume <name>`으로 진행 상황을 확인하세요.
 3. 완료 후 `gido spec new <name>`으로 스펙 문서를 생성하세요.
-"#);
+"#,
+    );
 
     content
 }
 
 fn run_interactive_session(_name: &str) -> Result<Vec<(String, String)>, String> {
     println!("\n  {} 기획 질문에 답변해주세요.", "📝".cyan());
-    println!("  {} Enter를 두 번 누르면 다음 질문으로 넘어갑니다.", "→".dimmed());
-    println!("  {} 'skip'을 입력하면 나중에 답변할 수 있습니다.\n", "→".dimmed());
+    println!(
+        "  {} Enter를 두 번 누르면 다음 질문으로 넘어갑니다.",
+        "→".dimmed()
+    );
+    println!(
+        "  {} 'skip'을 입력하면 나중에 답변할 수 있습니다.\n",
+        "→".dimmed()
+    );
 
     let mut answers = Vec::new();
     let mut q_num = 1;
@@ -332,7 +398,9 @@ fn run_interactive_session(_name: &str) -> Result<Vec<(String, String)>, String>
 
             loop {
                 let mut line = String::new();
-                io::stdin().read_line(&mut line).map_err(|e| e.to_string())?;
+                io::stdin()
+                    .read_line(&mut line)
+                    .map_err(|e| e.to_string())?;
 
                 if line.trim().is_empty() {
                     empty_count += 1;
@@ -362,7 +430,8 @@ fn run_interactive_session(_name: &str) -> Result<Vec<(String, String)>, String>
 }
 
 fn generate_planning_document(name: &str, answers: &[(String, String)]) -> String {
-    let mut content = format!(r#"---
+    let mut content = format!(
+        r#"---
 name: {}
 status: draft
 created_at: {}
@@ -370,7 +439,11 @@ created_at: {}
 
 # {} 기획 문서
 
-"#, name, chrono_lite_now(), name);
+"#,
+        name,
+        chrono_lite_now(),
+        name
+    );
 
     let mut answer_idx = 0;
     let mut q_num = 1;
@@ -396,9 +469,9 @@ fn show_single_status(name: &str, path: &PathBuf) -> Result<(), String> {
     println!("\n  {} {}", "📁".cyan(), name.bold());
     println!("    답변: {}/{} ({}%)", answered, total, pct);
 
-    let bar_len = 30;
-    let filled = (pct * bar_len / 100) as usize;
-    let empty = bar_len as usize - filled;
+    let bar_len: usize = 30;
+    let filled = pct * bar_len / 100;
+    let empty = bar_len - filled;
     println!("    [{}{}]", "█".repeat(filled).green(), "░".repeat(empty));
 
     if pct == 100 {
@@ -413,8 +486,7 @@ fn show_single_status(name: &str, path: &PathBuf) -> Result<(), String> {
 }
 
 fn count_answers(path: &PathBuf) -> Result<(usize, usize), String> {
-    let content = fs::read_to_string(path)
-        .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+    let content = fs::read_to_string(path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
 
     let total = content.matches("### Q").count();
     let unanswered = content.matches("[답변 필요]").count() + content.matches("TBD").count();

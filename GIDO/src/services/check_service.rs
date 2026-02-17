@@ -2,7 +2,7 @@
 //!
 //! 준수 검사, 품질 검사, 보안 검사 기능을 제공합니다.
 
-use super::service_trait::{Service, ServiceError, ServiceContext};
+use super::service_trait::{Service, ServiceContext, ServiceError};
 
 /// CheckService - 검사/검증 비즈니스 로직
 pub struct CheckService {
@@ -22,30 +22,43 @@ impl CheckService {
 
     /// AI 기본법 준수 검사
     pub fn compliance(&self, file: &str) -> Result<(), ServiceError> {
-        use crate::commands::compliance::{ComplianceAction, handle_compliance};
+        use crate::commands::compliance::{handle_compliance, ComplianceAction};
         handle_compliance(ComplianceAction::Check {
             file: file.to_string(),
-        }).map_err(ServiceError::Internal)
+        })
+        .map_err(ServiceError::Internal)
     }
 
     /// 코드 품질 검사
-    pub fn quality(&self, path: &str, max_complexity: usize, verbose: bool) -> Result<(), ServiceError> {
-        use crate::commands::quality::{QualityAction, handle_quality};
+    pub fn quality(
+        &self,
+        path: &str,
+        max_complexity: usize,
+        verbose: bool,
+    ) -> Result<(), ServiceError> {
+        use crate::commands::quality::{handle_quality, QualityAction};
         handle_quality(QualityAction::Check {
             path: path.to_string(),
             max_complexity,
             verbose: verbose || self.context.verbose,
-        }).map_err(ServiceError::Internal)
+        })
+        .map_err(ServiceError::Internal)
     }
 
     /// 보안 검사
-    pub fn security(&self, path: &str, category: Option<&str>, ci: bool) -> Result<(), ServiceError> {
-        use crate::commands::quality::{QualityAction, handle_quality};
+    pub fn security(
+        &self,
+        path: &str,
+        category: Option<&str>,
+        ci: bool,
+    ) -> Result<(), ServiceError> {
+        use crate::commands::quality::{handle_quality, QualityAction};
         handle_quality(QualityAction::Security {
             path: path.to_string(),
             category: category.map(|s| s.to_string()),
             ci,
-        }).map_err(ServiceError::Internal)
+        })
+        .map_err(ServiceError::Internal)
     }
 
     /// 스펙 검증
@@ -88,7 +101,11 @@ impl Service for CheckService {
                 self.compliance(&file)?;
                 Ok(CheckOutput::Success)
             }
-            CheckInput::Quality { path, max_complexity, verbose } => {
+            CheckInput::Quality {
+                path,
+                max_complexity,
+                verbose,
+            } => {
                 self.quality(&path, max_complexity, verbose)?;
                 Ok(CheckOutput::Success)
             }
@@ -113,10 +130,22 @@ impl Service for CheckService {
 }
 
 pub enum CheckInput {
-    Compliance { file: String },
-    Quality { path: String, max_complexity: usize, verbose: bool },
-    Security { path: String, category: Option<String>, ci: bool },
-    Spec { name: String },
+    Compliance {
+        file: String,
+    },
+    Quality {
+        path: String,
+        max_complexity: usize,
+        verbose: bool,
+    },
+    Security {
+        path: String,
+        category: Option<String>,
+        ci: bool,
+    },
+    Spec {
+        name: String,
+    },
     All,
 }
 

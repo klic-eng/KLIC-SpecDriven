@@ -3,9 +3,10 @@
 //! 컨텍스트 항목 저장소와 검색
 
 use super::layers::{ContextItem, ContextLayer, ContextQuery, ContextResult};
+#[cfg(not(test))]
 use crate::gido_paths;
-use std::path::PathBuf;
 use std::fs;
+use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
 
 /// 컨텍스트 저장소
@@ -17,8 +18,25 @@ pub struct ContextStore {
 impl ContextStore {
     /// 새 저장소 생성
     pub fn new() -> Result<Self, String> {
-        let muse_dir = gido_paths::muse_dir();
-        let storage_path = muse_dir.join("context.jsonl");
+        #[cfg(test)]
+        let storage_path = {
+            use std::time::{SystemTime, UNIX_EPOCH};
+            let nanos = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map_err(|e| format!("Failed to get system time: {}", e))?
+                .as_nanos();
+            PathBuf::from(format!(
+                "/tmp/gido_context_test_{}_{}.jsonl",
+                std::process::id(),
+                nanos
+            ))
+        };
+
+        #[cfg(not(test))]
+        let storage_path = {
+            let muse_dir = gido_paths::muse_dir();
+            muse_dir.join("context.jsonl")
+        };
 
         // 저장소 로드
         let items = if storage_path.exists() {
@@ -56,7 +74,9 @@ impl ContextStore {
 
     /// 디스크에 저장
     fn save_to_disk(&self) -> Result<(), String> {
-        let items = self.items.read()
+        let items = self
+            .items
+            .read()
             .map_err(|e| format!("Failed to lock items: {}", e))?;
 
         let mut content = String::new();
@@ -84,7 +104,9 @@ impl ContextStore {
 
     /// 항목 추가
     pub fn add(&self, item: ContextItem) -> Result<(), String> {
-        let mut items = self.items.write()
+        let mut items = self
+            .items
+            .write()
             .map_err(|e| format!("Failed to lock items: {}", e))?;
 
         // 중복 체크
@@ -100,10 +122,14 @@ impl ContextStore {
 
     /// 항목 업데이트
     pub fn update(&self, id: &str, mut item: ContextItem) -> Result<(), String> {
-        let mut items = self.items.write()
+        let mut items = self
+            .items
+            .write()
             .map_err(|e| format!("Failed to lock items: {}", e))?;
 
-        let pos = items.iter().position(|i| i.id == id)
+        let pos = items
+            .iter()
+            .position(|i| i.id == id)
             .ok_or_else(|| format!("Context item with id {} not found", id))?;
 
         item.updated_at = chrono::Utc::now();
@@ -115,10 +141,14 @@ impl ContextStore {
 
     /// 항목 삭제
     pub fn remove(&self, id: &str) -> Result<(), String> {
-        let mut items = self.items.write()
+        let mut items = self
+            .items
+            .write()
             .map_err(|e| format!("Failed to lock items: {}", e))?;
 
-        let pos = items.iter().position(|i| i.id == id)
+        let pos = items
+            .iter()
+            .position(|i| i.id == id)
             .ok_or_else(|| format!("Context item with id {} not found", id))?;
 
         items.remove(pos);
@@ -139,10 +169,7 @@ impl ContextStore {
     /// 레이어로 조회
     pub fn get_by_layer(&self, layer: ContextLayer) -> Vec<ContextItem> {
         if let Ok(items) = self.items.read() {
-            items.iter()
-                .filter(|i| i.layer == layer)
-                .cloned()
-                .collect()
+            items.iter().filter(|i| i.layer == layer).cloned().collect()
         } else {
             Vec::new()
         }
@@ -178,18 +205,21 @@ impl ContextStore {
         let filtered: Vec<&ContextItem> = if query.layers.is_empty() {
             items.iter().collect()
         } else {
-            items.iter()
+            items
+                .iter()
                 .filter(|i| query.layers.contains(&i.layer))
                 .collect()
         };
 
         // 2. 신뢰도 필터링
-        let filtered: Vec<&ContextItem> = filtered.into_iter()
+        let filtered: Vec<&ContextItem> = filtered
+            .into_iter()
             .filter(|i| i.metadata.confidence >= query.min_confidence)
             .collect();
 
         // 3. 관련성 점수 계산 및 정렬
-        let mut scored: Vec<(f64, &ContextItem)> = filtered.iter()
+        let mut scored: Vec<(f64, &ContextItem)> = filtered
+            .iter()
             .map(|item| {
                 let score = item.relevance_score(&query.query);
                 // 레이어 우선순위 가중치
@@ -222,7 +252,8 @@ impl ContextStore {
         }
 
         // 사용된 레이어 추적
-        let layers_used: Vec<ContextLayer> = result_items.iter()
+        let layers_used: Vec<ContextLayer> = result_items
+            .iter()
             .map(|i| i.layer)
             .collect::<std::collections::HashSet<_>>()
             .into_iter()
@@ -243,7 +274,9 @@ impl ContextStore {
 
     /// 비우기
     pub fn clear(&self) -> Result<(), String> {
-        let mut items = self.items.write()
+        let mut items = self
+            .items
+            .write()
             .map_err(|e| format!("Failed to lock items: {}", e))?;
 
         items.clear();
@@ -255,11 +288,9 @@ impl ContextStore {
 
 impl Default for ContextStore {
     fn default() -> Self {
-        Self::new().unwrap_or_else(|_| {
-            Self {
-                items: Arc::new(RwLock::new(Vec::new())),
-                storage_path: PathBuf::from("/tmp/gido_context.jsonl"),
-            }
+        Self::new().unwrap_or_else(|_| Self {
+            items: Arc::new(RwLock::new(Vec::new())),
+            storage_path: PathBuf::from("/tmp/gido_context.jsonl"),
         })
     }
 }
@@ -341,22 +372,25 @@ mod tests {
     fn test_context_store_search() {
         let store = ContextStore::new().unwrap();
 
-        store.add(ContextItem::new(
-            "rust-001".to_string(),
-            ContextLayer::CodePatterns,
-            "Rust programming patterns".to_string(),
-            PathBuf::from("/rust"),
-        )).unwrap();
+        store
+            .add(ContextItem::new(
+                "rust-001".to_string(),
+                ContextLayer::CodePatterns,
+                "Rust programming patterns".to_string(),
+                PathBuf::from("/rust"),
+            ))
+            .unwrap();
 
-        store.add(ContextItem::new(
-            "rules-001".to_string(),
-            ContextLayer::ProjectRules,
-            "CLAUDE.md rules".to_string(),
-            PathBuf::from("/rules"),
-        )).unwrap();
+        store
+            .add(ContextItem::new(
+                "rules-001".to_string(),
+                ContextLayer::ProjectRules,
+                "CLAUDE.md rules".to_string(),
+                PathBuf::from("/rules"),
+            ))
+            .unwrap();
 
-        let query = ContextQuery::new("Rust")
-            .with_layers(vec![ContextLayer::CodePatterns]);
+        let query = ContextQuery::new("Rust").with_layers(vec![ContextLayer::CodePatterns]);
 
         let result = store.search(&query);
         assert_eq!(result.len(), 1);
@@ -367,12 +401,14 @@ mod tests {
     fn test_context_store_clear() {
         let store = ContextStore::new().unwrap();
 
-        store.add(ContextItem::new(
-            "test".to_string(),
-            ContextLayer::FileStructure,
-            "Content".to_string(),
-            PathBuf::new(),
-        )).unwrap();
+        store
+            .add(ContextItem::new(
+                "test".to_string(),
+                ContextLayer::FileStructure,
+                "Content".to_string(),
+                PathBuf::new(),
+            ))
+            .unwrap();
 
         store.clear().unwrap();
         assert_eq!(store.count(), 0);

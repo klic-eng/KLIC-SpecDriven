@@ -1,18 +1,55 @@
-# {{스펙_아이디}}: 인수 조건
-
 ---
-spec_id: "{{스펙_아이디}}"
-phase: "인수"
+template: gido/acceptance
+version: 2.1.0
+format: gherkin
+description: GIDO 인수 조건 템플릿 - Gherkin 시나리오 기반
+variables:
+  - 스펙_아이디
+  - 날짜
+---
+---
+id: "{{스펙_아이디}}-acceptance"
+title: "{{스펙_아이디}} 인수 조건"
 version: "1.0.0"
-created_at: "{{날짜}}"
-updated_at: "{{날짜}}"
+type: acceptance
+status: draft
+created: "{{날짜}}"
+updated: "{{날짜}}"
+spec_id: "{{스펙_아이디}}"
+depends: ["{{스펙_아이디}}"]
+phase: "인수"
+platforms:
+  claude: { enabled: true, model: sonnet }
+  gemini: { enabled: true, model: auto }
+  codex: { enabled: true, model: codex }
+instructions:
+  language: ko
+  format: gherkin
 
-# 자동화용 인수 조건 테이블
+context_files:
+  required:
+    - path: "./CLAUDE.md"
+      when: "always"
+      purpose: "프로젝트 구조, 빌드 명령어, 코딩 규칙"
+    - path: "./AGENTS.md"
+      when: "if_exists"
+      purpose: "에이전트별 역할과 협업 규칙"
+  recommended:
+    - path: "./.gido/specs/{{스펙_아이디}}/requirements.md"
+      when: "before_implementation"
+      purpose: "요구사항 확인"
+
+ai_instructions: |
+  1. 테스트 작성: 요구사항 ID(G-SFR-XXX)에 해당하는 인수 조건 작성
+  2. Gherkin 형식: Given-When-Then 구조 사용
+  3. TDD 준수: 실패하는 테스트 먼저 작성
+  4. 커버리지: 모든 요구사항에 대한 인수 조건 포함
+
+# 자동화용 메타데이터
 acceptance:
   - { id: AC-001, reqs: [G-SFR-001], test: test_xxx.rs, status: pending }
   - { id: AC-002, reqs: [G-SFR-002, G-SFR-003], test: test_yyy.rs, status: pending }
 
-# 품질 게이트
 quality_gates:
   code:
     test_coverage: 80
@@ -27,7 +64,6 @@ quality_gates:
     input_validation: true
     sensitive_data_protection: true
 
-# 완료 정의
 definition_of_done:
   functional:
     - all_acceptance_tests_pass
@@ -40,6 +76,16 @@ definition_of_done:
     - lint_zero_warnings
     - type_check_pass
     - code_review_done
+
+tags: [acceptance, testing, "{{스펙_아이디}}"]
+---
+
+# {{스펙_아이디}} 인수 조건
+
+> 스펙: {{스펙_아이디}}
+> 단계: 인수 테스트
+> 작성일: {{날짜}}
+
 ---
 
 ## 1. 품질 게이트 기준
@@ -236,9 +282,6 @@ graph LR
 ```bash
 # 부하 테스트
 cargo bench --bench perf_benchmark
-
-# 프로파일링
-cargo flamegraph --bin {{스펙_아이디}}
 ```
 
 ### 7.2 보안 인수 조건
@@ -251,10 +294,7 @@ cargo flamegraph --bin {{스펙_아이디}}
 
 **검증 방법**:
 ```bash
-# 보안 스캔
 cargo audit
-# 또는
-cargo install cargo-audit && cargo audit
 ```
 
 ### 7.3 접근성 인수 조건
@@ -264,18 +304,6 @@ cargo install cargo-audit && cargo audit
 - [ ] 키보드 네비게이션: 모든 기능
 - [ ] 스크린 리더: ARIA 라벨
 - [ ] 포커스 표시: 명확한 시각적 표시
-
-**검증 방법**:
-- WAVE/WARC 자동화 도구
-- 수동 키보드 탐색
-
-### 7.4 호환성 인수 조건
-
-🔵 **[AC-COMPAT-001]** 브라우저 호환성
-- [ ] Chrome 최신 2버전
-- [ ] Firefox 최신 2버전
-- [ ] Safari 최신 2버전
-- [ ] Edge 최신 2버전
 
 ---
 
@@ -302,62 +330,9 @@ cargo install cargo-audit && cargo audit
 
 ---
 
-## 9. 회귀 테스트
+## 9. 승인 기준
 
-### 9.1 회귀 테스트 목록
-
-기존 기능이 새로운 변경으로 인해 망가지지 않았는지 확인:
-
-| 기능 | 테스트 케이스 | 우선순위 |
-|------|-------------|----------|
-| [핵심 기능 1] | 정상 입력 → 정상 출력 | 높음 |
-| [핵심 기능 2] | 정상 입력 → 정상 출력 | 높음 |
-| [에러 처리] | 잘못된 입력 → 에러 메시지 | 보통 |
-
-### 9.2 스모크 테스트
-
-```gherkin
-기능: 스모크 테스트
-  시나리오: 기본 기능 확인
-    전제 시스템이 정상적으로 시작되면
-    일 때 핵심 API를 호출하면
-    그러면 정상적인 응답을 받는다
-```
-
----
-
-## 10. 사용자 인수 테스트
-
-### 10.1 UAT 시나리오
-
-실제 사용자 환경에서의 테스트 시나리오:
-
-1. **시나리오 A: [주요 사용자 작업]**
-   - **전제**: 사용자가 로그인되어 있고
-   - **일 때**: [기능]을 사용하면
-   - **그러면**: [기대 결과]를 확인한다
-
-2. **시나리오 B: [복잡한 사용자 작업]**
-   - **전제**: [사전 조건]
-   - **일 때**: [여러 단계의 작업]을 수행하면
-   - **그러면**: [최종 결과]를 얻는다
-
-### 10.2 UAT 체크리스트
-
-사용자 관점에서의 확인 항목:
-
-| 항목 | 확인 내용 | 통과 |
-|------|-----------|------|
-| UI/UX | 사용하기 쉬운가? | ☐ |
-| 기능 | 요구사항대로 동작하는가? | ☐ |
-| 성능 | 충분히 빠른가? | ☐ |
-| 안정성 | 에러 없이 동작하는가? | ☐ |
-
----
-
-## 11. 승인 기준
-
-### 11.1 승인자 및 역할
+### 9.1 승인자 및 역할
 
 | 역할 | 이름 | 승인 조건 | 상태 |
 |------|------|-----------|------|
@@ -366,30 +341,10 @@ cargo install cargo-audit && cargo audit
 | 보안 검토자 | TBD | 보안 AC 통과 | ⏸️ |
 | QA 리드 | TBD | 모든 테스트 통과 | ⏸️ |
 
-### 11.2 승인 프로세스
-
-1. **개발 완료**: 개발자가 "완료" 상태로 변경
-2. **자체 검토**: 개발자가 체크리스트 확인
-3. **PR 생성**: Pull Request 생성 및 리뷰 요청
-4. **코드 리뷰**: 기술 리드가 코드 리뷰
-5. **QA 테스트**: QA가 인수 테스트 수행
-6. **보안 검토**: 보안 검토자가 보안 검토
-7. **최종 승인**: 제품 책임자가 최종 승인
-
 ---
 
-## 12. 변경 이력
+## 10. 변경 이력
 
 | 버전 | 날짜 | 변경 내용 | 작성자 |
 |------|------|----------|--------|
-| 1.0.0 | {{날짜}} | 초안 작성 | {{작성자}} |
-
----
-
-## 13. 검토 및 승인
-
-| 항목 | 검토자 | 날짜 | 상태 |
-|------|--------|------|------|
-| 인수 조건 검토 | [이름] | [날짜] | ⏸️ 예정 |
-| 테스트 전략 검토 | [이름] | [날짜] | ⏸️ 예정 |
-| 최종 승인 | [이름] | [날짜] | ⏸️ 예정 |
+| 1.0.0 | {{날짜}} | 초안 작성 | GIDO CLI |

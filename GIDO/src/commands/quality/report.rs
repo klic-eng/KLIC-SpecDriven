@@ -3,10 +3,10 @@
 //!
 //! TRUST5 분석 결과를 다양한 포맷(JSON/Markdown/HTML/PDF)으로 출력
 
+use crate::analyzers::spec_trust5::SpecTrust5Analyzer;
+use chrono::Local;
 use serde::{Deserialize, Serialize};
 use std::fs;
-use chrono::Local;
-use crate::analyzers::spec_trust5::SpecTrust5Analyzer;
 
 /// 리포트 포맷
 #[derive(Debug, Clone, Copy)]
@@ -109,8 +109,8 @@ impl QualityReportGenerator {
 
         // 모든 스펙 분석
         if self.specs_dir.exists() {
-            for entry in fs::read_dir(&self.specs_dir)
-                .map_err(|e| format!("디렉토리 읽기 실패: {}", e))?
+            for entry in
+                fs::read_dir(&self.specs_dir).map_err(|e| format!("디렉토리 읽기 실패: {}", e))?
             {
                 let entry = entry.map_err(|e| format!("엔트리 읽기 실패: {}", e))?;
                 let path = entry.path();
@@ -119,25 +119,33 @@ impl QualityReportGenerator {
                     let analyzer = SpecTrust5Analyzer::new(path.clone());
                     let analysis = analyzer.analyze();
 
-                    let spec_id = path.file_name()
+                    let spec_id = path
+                        .file_name()
                         .and_then(|n| n.to_str())
                         .unwrap_or("unknown")
                         .to_string();
 
                     let title = fs::read_to_string(path.join("requirements.md"))
                         .ok()
-                        .and_then(|c| c.lines().next()
-                            .and_then(|l| if l.starts_with("# ") {
-                                Some(l[2..].to_string())
-                            } else {
-                                None
-                            }))
+                        .and_then(|c| {
+                            c.lines()
+                                .next()
+                                .and_then(|l| l.strip_prefix("# "))
+                                .map(str::to_string)
+                        })
                         .unwrap_or_else(|| spec_id.clone());
 
-                    let score = (analysis.traceability + analysis.tested + analysis.rapid
-                        + analysis.readable + analysis.user_centric + analysis.unified
-                        + analysis.standard + analysis.secured + analysis.test_driven
-                        + analysis.trackable) / 10.0;
+                    let score = (analysis.traceability
+                        + analysis.tested
+                        + analysis.rapid
+                        + analysis.readable
+                        + analysis.user_centric
+                        + analysis.unified
+                        + analysis.standard
+                        + analysis.secured
+                        + analysis.test_driven
+                        + analysis.trackable)
+                        / 10.0;
 
                     analyzed_specs.push(SpecSummary {
                         spec_id: spec_id.clone(),
@@ -161,28 +169,45 @@ impl QualityReportGenerator {
             }
         }
 
-        let (avg_traceability, avg_tested, avg_rapid, avg_readable, avg_user_centric,
-             avg_unified, avg_standard, avg_secured, avg_test_driven, avg_trackable) =
-            if spec_count > 0 {
-                (
-                    total_traceability / spec_count as f64,
-                    total_tested / spec_count as f64,
-                    total_rapid / spec_count as f64,
-                    total_readable / spec_count as f64,
-                    total_user_centric / spec_count as f64,
-                    total_unified / spec_count as f64,
-                    total_standard / spec_count as f64,
-                    total_secured / spec_count as f64,
-                    total_test_driven / spec_count as f64,
-                    total_trackable / spec_count as f64,
-                )
-            } else {
-                (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
-            };
+        let (
+            avg_traceability,
+            avg_tested,
+            avg_rapid,
+            avg_readable,
+            avg_user_centric,
+            avg_unified,
+            avg_standard,
+            avg_secured,
+            avg_test_driven,
+            avg_trackable,
+        ) = if spec_count > 0 {
+            (
+                total_traceability / spec_count as f64,
+                total_tested / spec_count as f64,
+                total_rapid / spec_count as f64,
+                total_readable / spec_count as f64,
+                total_user_centric / spec_count as f64,
+                total_unified / spec_count as f64,
+                total_standard / spec_count as f64,
+                total_secured / spec_count as f64,
+                total_test_driven / spec_count as f64,
+                total_trackable / spec_count as f64,
+            )
+        } else {
+            (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+        };
 
-        let overall_score = (avg_traceability + avg_tested + avg_rapid + avg_readable
-            + avg_user_centric + avg_unified + avg_standard + avg_secured
-            + avg_test_driven + avg_trackable) / 10.0;
+        let overall_score = (avg_traceability
+            + avg_tested
+            + avg_rapid
+            + avg_readable
+            + avg_user_centric
+            + avg_unified
+            + avg_standard
+            + avg_secured
+            + avg_test_driven
+            + avg_trackable)
+            / 10.0;
 
         let recommendations = Self::generate_recommendations(&Trust5Scores {
             traceability: avg_traceability,
@@ -228,19 +253,23 @@ impl QualityReportGenerator {
         let mut recommendations = Vec::new();
 
         if scores.traceability < 50.0 {
-            recommendations.push("추적성 향상: 요구사항 ID를 코드에 명시적으로 매핑하세요".to_string());
+            recommendations
+                .push("추적성 향상: 요구사항 ID를 코드에 명시적으로 매핑하세요".to_string());
         }
         if scores.tested < 50.0 {
-            recommendations.push("테스트 커버리지: 모든 요구사항에 대한 테스트를 작성하세요".to_string());
+            recommendations
+                .push("테스트 커버리지: 모든 요구사항에 대한 테스트를 작성하세요".to_string());
         }
         if scores.secured < 50.0 {
             recommendations.push("보안 강화: G-SER-* 보안 요구사항을 정의하세요".to_string());
         }
         if scores.readable < 50.0 {
-            recommendations.push("가독성 개선: EARS 형식으로 요구사항을 명확히 작성하세요".to_string());
+            recommendations
+                .push("가독성 개선: EARS 형식으로 요구사항을 명확히 작성하세요".to_string());
         }
         if scores.unified < 50.0 {
-            recommendations.push("통일성 확보: 템플릿을 사용하여 일관된 구조를 유지하세요".to_string());
+            recommendations
+                .push("통일성 확보: 템플릿을 사용하여 일관된 구조를 유지하세요".to_string());
         }
 
         if recommendations.is_empty() {
@@ -253,8 +282,7 @@ impl QualityReportGenerator {
 
 /// JSON 포맷으로 변환
 pub fn to_json(report: &QualityReport) -> Result<String, String> {
-    serde_json::to_string_pretty(report)
-        .map_err(|e| format!("JSON 변환 실패: {}", e))
+    serde_json::to_string_pretty(report).map_err(|e| format!("JSON 변환 실패: {}", e))
 }
 
 /// Markdown 포맷으로 변환
@@ -265,17 +293,34 @@ pub fn to_markdown(report: &QualityReport) -> String {
     md.push_str(&format!("**생성일**: {}\n\n", report.generated_at));
 
     md.push_str("## 📈 요약\n\n");
-    md.push_str(&format!("- **전체 스펙**: {}개\n", report.summary.total_specs));
-    md.push_str(&format!("- **종합 점수**: {:.1}/100\n", report.summary.overall_score));
-    md.push_str(&format!("- **총 위반 사항**: {}건\n\n", report.summary.total_violations));
+    md.push_str(&format!(
+        "- **전체 스펙**: {}개\n",
+        report.summary.total_specs
+    ));
+    md.push_str(&format!(
+        "- **종합 점수**: {:.1}/100\n",
+        report.summary.overall_score
+    ));
+    md.push_str(&format!(
+        "- **총 위반 사항**: {}건\n\n",
+        report.summary.total_violations
+    ));
 
     md.push_str("## 🎯 TRUST+ 5 점수\n\n");
     md.push_str("| 항목 | 점수 | 상태 |\n");
     md.push_str("|------|------|------|\n");
 
     let scores = &[
-        ("추적성", report.trust5_scores.traceability, report.trust5_scores.trackable),
-        ("검증됨", report.trust5_scores.tested, report.trust5_scores.test_driven),
+        (
+            "추적성",
+            report.trust5_scores.traceability,
+            report.trust5_scores.trackable,
+        ),
+        (
+            "검증됨",
+            report.trust5_scores.tested,
+            report.trust5_scores.test_driven,
+        ),
         ("신속성", report.trust5_scores.rapid, 0.0),
         ("가독성", report.trust5_scores.readable, 0.0),
         ("사용자 중심", report.trust5_scores.user_centric, 0.0),
@@ -285,18 +330,22 @@ pub fn to_markdown(report: &QualityReport) -> String {
     ];
 
     for (name, score, _) in scores {
-        let status = if *score >= 80.0 { "✅ 양호" }
-                     else if *score >= 50.0 { "⚠️ 보통" }
-                     else { "❌ 개선 필요" };
+        let status = if *score >= 80.0 {
+            "✅ 양호"
+        } else if *score >= 50.0 {
+            "⚠️ 보통"
+        } else {
+            "❌ 개선 필요"
+        };
         md.push_str(&format!("| {} | {:.1} | {} |\n", name, score, status));
     }
-    md.push_str("\n");
+    md.push('\n');
 
     md.push_str("## 💡 추천사항\n\n");
     for (i, rec) in report.recommendations.iter().enumerate() {
         md.push_str(&format!("{}. {}\n", i + 1, rec));
     }
-    md.push_str("\n");
+    md.push('\n');
 
     md.push_str("## 📋 스펙별 현황\n\n");
     for spec in &report.analyzed_specs {
@@ -329,7 +378,9 @@ pub fn to_html(report: &QualityReport) -> String {
     html.push_str("    .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin: 30px 0; }\n");
     html.push_str("    .metric { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 25px; border-radius: 12px; text-align: center; box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4); transition: transform 0.3s; }\n");
     html.push_str("    .metric:hover { transform: translateY(-5px); }\n");
-    html.push_str("    .metric-value { font-size: 2.5em; font-weight: bold; margin-bottom: 5px; }\n");
+    html.push_str(
+        "    .metric-value { font-size: 2.5em; font-weight: bold; margin-bottom: 5px; }\n",
+    );
     html.push_str("    .metric-label { font-size: 0.9em; opacity: 0.9; text-transform: uppercase; letter-spacing: 1px; }\n");
 
     // Score bars with animation
@@ -372,16 +423,20 @@ pub fn to_html(report: &QualityReport) -> String {
     html.push_str("  <script src='https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js'></script>\n");
     html.push_str("</head>\n<body>\n");
     html.push_str("  <div class='container'>\n");
-    html.push_str(&format!("    <h1>📊 GIDO 품질 리포트</h1>\n"));
+    html.push_str("    <h1>📊 GIDO 품질 리포트</h1>\n");
     html.push_str(&format!("    <div class='header-info'><strong>생성일:</strong> {} | <strong>분석된 스펙:</strong> {}개</div>\n",
         report.generated_at, report.summary.total_specs));
 
     // Summary cards
     html.push_str("    <div class='summary'>\n");
 
-    let overall_class = if report.summary.overall_score >= 80.0 { "background: linear-gradient(135deg, #27ae60, #2ecc71);" }
-                         else if report.summary.overall_score >= 50.0 { "background: linear-gradient(135deg, #f39c12, #f1c40f);" }
-                         else { "background: linear-gradient(135deg, #e74c3c, #c0392b);" };
+    let overall_class = if report.summary.overall_score >= 80.0 {
+        "background: linear-gradient(135deg, #27ae60, #2ecc71);"
+    } else if report.summary.overall_score >= 50.0 {
+        "background: linear-gradient(135deg, #f39c12, #f1c40f);"
+    } else {
+        "background: linear-gradient(135deg, #e74c3c, #c0392b);"
+    };
 
     html.push_str(&format!("      <div class='metric' style='{}'><div class='metric-value'>{}</div><div class='metric-label'>전체 스펙</div></div>\n",
         "background: linear-gradient(135deg, #3498db, #2980b9);", report.summary.total_specs));
@@ -421,13 +476,20 @@ pub fn to_html(report: &QualityReport) -> String {
     ];
 
     for (name, score) in score_items {
-        let class = if score >= 80.0 { "score-high" }
-                    else if score >= 50.0 { "score-medium" }
-                    else { "score-low" };
-        html.push_str(&format!("    <div class='score-bar-container'>\n"));
-        html.push_str(&format!("      <div class='score-bar-header'><span>{}</span><span>{:.1}점</span></div>\n", name, score));
+        let class = if score >= 80.0 {
+            "score-high"
+        } else if score >= 50.0 {
+            "score-medium"
+        } else {
+            "score-low"
+        };
+        html.push_str("    <div class='score-bar-container'>\n");
+        html.push_str(&format!(
+            "      <div class='score-bar-header'><span>{}</span><span>{:.1}점</span></div>\n",
+            name, score
+        ));
         html.push_str(&format!("      <div class='score-bar'><div class='score-fill {}' style='width: {}%'>{:.0}%</div></div>\n", class, score, score));
-        html.push_str(&format!("    </div>\n"));
+        html.push_str("    </div>\n");
     }
 
     // Recommendations
@@ -444,15 +506,28 @@ pub fn to_html(report: &QualityReport) -> String {
     html.push_str("    <h2>📋 스펙별 현황</h2>\n");
     html.push_str("    <div class='spec-grid'>\n");
     for spec in &report.analyzed_specs {
-        let score_class = if spec.trust5_score >= 80.0 { "color: #27ae60;" }
-                          else if spec.trust5_score >= 50.0 { "color: #f39c12;" }
-                          else { "color: #e74c3c;" };
-        html.push_str(&format!("      <div class='spec-card'>\n"));
+        let score_class = if spec.trust5_score >= 80.0 {
+            "color: #27ae60;"
+        } else if spec.trust5_score >= 50.0 {
+            "color: #f39c12;"
+        } else {
+            "color: #e74c3c;"
+        };
+        html.push_str("      <div class='spec-card'>\n");
         html.push_str(&format!("        <h3>{}</h3>\n", spec.spec_id));
-        html.push_str(&format!("        <p><strong>제목:</strong> {}</p>\n", spec.title));
-        html.push_str(&format!("        <div class='spec-score' style='{}'>{:.1}점</div>\n", score_class, spec.trust5_score));
-        html.push_str(&format!("        <p><strong>위반 사항:</strong> {}건</p>\n", spec.violation_count));
-        html.push_str(&format!("      </div>\n"));
+        html.push_str(&format!(
+            "        <p><strong>제목:</strong> {}</p>\n",
+            spec.title
+        ));
+        html.push_str(&format!(
+            "        <div class='spec-score' style='{}'>{:.1}점</div>\n",
+            score_class, spec.trust5_score
+        ));
+        html.push_str(&format!(
+            "        <p><strong>위반 사항:</strong> {}건</p>\n",
+            spec.violation_count
+        ));
+        html.push_str("      </div>\n");
     }
     html.push_str("    </div>\n");
 
@@ -461,39 +536,67 @@ pub fn to_html(report: &QualityReport) -> String {
     // Chart.js initialization
     html.push_str("  <script>\n");
     html.push_str("    const scoresData = {\n");
-    html.push_str(&format!("      labels: {},\n", serde_json::to_string(&(score_items.iter().map(|(n, _)| n.to_string()).collect::<Vec<_>>())).unwrap()));
-    html.push_str(&format!("      datasets: [{{\n"));
-    html.push_str(&format!("        label: 'TRUST+ 점수',\n"));
-    html.push_str(&format!("        data: {},\n", serde_json::to_string(&(score_items.iter().map(|(_, s)| *s).collect::<Vec<_>>())).unwrap()));
-    html.push_str(&format!("        backgroundColor: 'rgba(102, 126, 234, 0.8)',\n"));
-    html.push_str(&format!("        borderColor: 'rgba(102, 126, 234, 1)',\n"));
-    html.push_str(&format!("        borderWidth: 2\n"));
-    html.push_str(&format!("      }}]\n"));
-    html.push_str(&format!("    }};\n"));
+    html.push_str(&format!(
+        "      labels: {},\n",
+        serde_json::to_string(
+            &(score_items
+                .iter()
+                .map(|(n, _)| n.to_string())
+                .collect::<Vec<_>>())
+        )
+        .unwrap()
+    ));
+    html.push_str("      datasets: [{\n");
+    html.push_str("        label: 'TRUST+ 점수',\n");
+    html.push_str(&format!(
+        "        data: {},\n",
+        serde_json::to_string(&(score_items.iter().map(|(_, s)| *s).collect::<Vec<_>>())).unwrap()
+    ));
+    html.push_str("        backgroundColor: 'rgba(102, 126, 234, 0.8)',\n");
+    html.push_str("        borderColor: 'rgba(102, 126, 234, 1)',\n");
+    html.push_str("        borderWidth: 2\n");
+    html.push_str("      }]\n");
+    html.push_str("    };\n");
 
     // Calculate grade distribution
-    let high = report.analyzed_specs.iter().filter(|s| s.trust5_score >= 80.0).count();
-    let medium = report.analyzed_specs.iter().filter(|s| s.trust5_score >= 50.0 && s.trust5_score < 80.0).count();
-    let low = report.analyzed_specs.iter().filter(|s| s.trust5_score < 50.0).count();
+    let high = report
+        .analyzed_specs
+        .iter()
+        .filter(|s| s.trust5_score >= 80.0)
+        .count();
+    let medium = report
+        .analyzed_specs
+        .iter()
+        .filter(|s| s.trust5_score >= 50.0 && s.trust5_score < 80.0)
+        .count();
+    let low = report
+        .analyzed_specs
+        .iter()
+        .filter(|s| s.trust5_score < 50.0)
+        .count();
 
-    html.push_str(&format!("    const gradeData = {{\n"));
-    html.push_str(&format!("      labels: ['양호 (80+)', '보통 (50-79)', '개선 필요 (<50)'],\n"));
-    html.push_str(&format!("      datasets: [{{\n"));
+    html.push_str("    const gradeData = {\n");
+    html.push_str("      labels: ['양호 (80+)', '보통 (50-79)', '개선 필요 (<50)'],\n");
+    html.push_str("      datasets: [{\n");
     html.push_str(&format!("        data: [{}, {}, {}],\n", high, medium, low));
-    html.push_str(&format!("        backgroundColor: ['rgba(39, 174, 96, 0.8)', 'rgba(243, 156, 18, 0.8)', 'rgba(231, 76, 60, 0.8)']\n"));
-    html.push_str(&format!("      }}]\n"));
-    html.push_str(&format!("    }};\n"));
+    html.push_str("        backgroundColor: ['rgba(39, 174, 96, 0.8)', 'rgba(243, 156, 18, 0.8)', 'rgba(231, 76, 60, 0.8)']\n");
+    html.push_str("      }]\n");
+    html.push_str("    };\n");
 
     html.push_str("    new Chart(document.getElementById('scoresChart'), {\n");
     html.push_str("      type: 'bar',\n");
     html.push_str("      data: scoresData,\n");
-    html.push_str("      options: { responsive: true, scales: { y: { beginAtZero: true, max: 100 } } }\n");
+    html.push_str(
+        "      options: { responsive: true, scales: { y: { beginAtZero: true, max: 100 } } }\n",
+    );
     html.push_str("    });\n");
 
     html.push_str("    new Chart(document.getElementById('gradeChart'), {\n");
     html.push_str("      type: 'doughnut',\n");
     html.push_str("      data: gradeData,\n");
-    html.push_str("      options: { responsive: true, plugins: { legend: { position: 'bottom' } } }\n");
+    html.push_str(
+        "      options: { responsive: true, plugins: { legend: { position: 'bottom' } } }\n",
+    );
     html.push_str("    });\n");
     html.push_str("  </script>\n");
 
@@ -523,8 +626,7 @@ pub fn to_pdf(report: &QualityReport) -> Result<Vec<u8>, String> {
     let pdf_path = temp_dir.join(format!("gido_report_{}.pdf", timestamp));
 
     // HTML 파일 저장
-    fs::write(&html_path, &html)
-        .map_err(|e| format!("HTML 파일 저장 실패: {}", e))?;
+    fs::write(&html_path, &html).map_err(|e| format!("HTML 파일 저장 실패: {}", e))?;
 
     // PDF 변환 시도
     let pdf_generated = if cfg!(target_os = "windows") {
@@ -533,7 +635,8 @@ pub fn to_pdf(report: &QualityReport) -> Result<Vec<u8>, String> {
             .args(["/C", "chrome", "--headless", "--print-to-pdf="])
             .arg(&pdf_path)
             .arg(&html_path)
-            .output().ok()
+            .output()
+            .ok()
             .and_then(|o| if o.status.success() { Some(()) } else { None })
             .is_some()
     } else {
@@ -541,23 +644,23 @@ pub fn to_pdf(report: &QualityReport) -> Result<Vec<u8>, String> {
         Command::new("wkhtmltopdf")
             .arg(&html_path)
             .arg(&pdf_path)
-            .output().ok()
+            .output()
+            .ok()
             .and_then(|o| if o.status.success() { Some(()) } else { None })
             .is_some()
-            ||
-        Command::new("google-chrome")
-            .args(["--headless", "--print-to-pdf="])
-            .arg(&pdf_path)
-            .arg(&html_path)
-            .output().ok()
-            .and_then(|o| if o.status.success() { Some(()) } else { None })
-            .is_some()
+            || Command::new("google-chrome")
+                .args(["--headless", "--print-to-pdf="])
+                .arg(&pdf_path)
+                .arg(&html_path)
+                .output()
+                .ok()
+                .and_then(|o| if o.status.success() { Some(()) } else { None })
+                .is_some()
     };
 
     if pdf_generated {
         // PDF 파일 읽기
-        let pdf_bytes = fs::read(&pdf_path)
-            .map_err(|e| format!("PDF 파일 읽기 실패: {}", e))?;
+        let pdf_bytes = fs::read(&pdf_path).map_err(|e| format!("PDF 파일 읽기 실패: {}", e))?;
 
         // 임시 파일 정리
         let _ = fs::remove_file(&html_path);
@@ -587,20 +690,22 @@ pub fn to_pdf(report: &QualityReport) -> Result<Vec<u8>, String> {
 }
 
 /// PDF 파일로 직접 저장
-pub fn save_to_pdf_file(report: &QualityReport, output_path: &std::path::Path) -> Result<(), String> {
+pub fn save_to_pdf_file(
+    report: &QualityReport,
+    output_path: &std::path::Path,
+) -> Result<(), String> {
     use std::process::Command;
 
     let html = to_html(report);
     let html_path = output_path.with_extension("html");
 
     // HTML 파일 저장
-    fs::write(&html_path, &html)
-        .map_err(|e| format!("HTML 파일 저장 실패: {}", e))?;
+    fs::write(&html_path, &html).map_err(|e| format!("HTML 파일 저장 실패: {}", e))?;
 
     // wkhtmltopdf 시도
     let result = Command::new("wkhtmltopdf")
         .arg(&html_path)
-        .arg(&output_path)
+        .arg(output_path)
         .output();
 
     match result {
@@ -614,7 +719,9 @@ pub fn save_to_pdf_file(report: &QualityReport, output_path: &std::path::Path) -
                 "PDF 생성 실패. wkhtmltopdf가 설치되지 않았습니다.\n\
                  HTML 파일: {}\n\
                  수동 변환: wkhtmltopdf \"{}\" \"{}\"",
-                 html_path.display(), html_path.display(), output_path.display()
+                html_path.display(),
+                html_path.display(),
+                output_path.display()
             ))
         }
     }

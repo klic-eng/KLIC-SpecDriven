@@ -2,7 +2,7 @@
 //!
 //! 간소화된 스펙 생성, 다음 단계 안내, 가이드, 상태, 변환, 아카이빙 기능을 제공합니다.
 
-use super::service_trait::{Service, ServiceError, ServiceContext};
+use super::service_trait::{Service, ServiceContext, ServiceError};
 
 /// ChoboService - 초보자용 PDCA 비즈니스 로직
 pub struct ChoboService {

@@ -13,7 +13,7 @@ use colored::Colorize;
 use regex::Regex;
 use std::collections::HashMap;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// List 액션
 #[derive(Subcommand, Clone)]
@@ -61,7 +61,11 @@ struct SpecInfo {
 /// List 명령어 핸들러
 pub fn handle_list(action: ListAction) -> Result<(), String> {
     match action {
-        ListAction::All { verbose, json, status } => handle_all(verbose, json, status.as_deref()),
+        ListAction::All {
+            verbose,
+            json,
+            status,
+        } => handle_all(verbose, json, status.as_deref()),
         ListAction::Recent { limit } => handle_recent(limit),
         ListAction::Stats { detailed } => handle_stats(detailed),
     }
@@ -82,7 +86,8 @@ fn handle_all(verbose: bool, json: bool, status_filter: Option<&str>) -> Result<
 
     // 상태 필터 적용
     let filtered_specs: Vec<_> = if let Some(filter) = status_filter {
-        specs.iter()
+        specs
+            .iter()
             .filter(|s| s.status.to_lowercase() == filter.to_lowercase())
             .cloned()
             .collect()
@@ -95,16 +100,25 @@ fn handle_all(verbose: bool, json: bool, status_filter: Option<&str>) -> Result<
         return Ok(());
     }
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📋 스펙 목록".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     if filtered_specs.is_empty() {
         if status_filter.is_some() {
             println!("\n  {} 해당 상태의 스펙이 없습니다.", "ℹ️".blue());
         } else {
             println!("\n  {} 등록된 스펙이 없습니다.", "ℹ️".blue());
-            println!("  {} gido spec new <name> 으로 새 스펙을 생성하세요.", "💡".yellow());
+            println!(
+                "  {} gido spec new <name> 으로 새 스펙을 생성하세요.",
+                "💡".yellow()
+            );
         }
         return Ok(());
     }
@@ -134,9 +148,15 @@ fn handle_all(verbose: bool, json: bool, status_filter: Option<&str>) -> Result<
 }
 
 fn handle_recent(limit: usize) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       🕐 최근 수정된 스펙".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let spec_dir = crate::gido_paths::specs_dir();
     if !spec_dir.exists() {
@@ -158,7 +178,12 @@ fn handle_recent(limit: usize) -> Result<(), String> {
 
     println!("\n  {}", "📋 최근 수정".yellow());
     println!("  {}", "─".repeat(50));
-    println!("    {:<20} {:<10} {:>10}", "스펙".dimmed(), "상태".dimmed(), "요구사항".dimmed());
+    println!(
+        "    {:<20} {:<10} {:>10}",
+        "스펙".dimmed(),
+        "상태".dimmed(),
+        "요구사항".dimmed()
+    );
     println!("  {}", "─".repeat(50));
 
     for spec in &recent {
@@ -166,23 +191,32 @@ fn handle_recent(limit: usize) -> Result<(), String> {
         let status_colored = status_colored(&spec.status);
         let req_count = spec.requirements_count + spec.nfr_count;
 
-        println!("    {} {:<18} {:<10} {:>10}",
-            status_icon,
-            spec.name,
-            status_colored,
-            req_count
+        println!(
+            "    {} {:<18} {:<10} {:>10}",
+            status_icon, spec.name, status_colored, req_count
         );
     }
 
-    println!("\n  {} 총 {} 개 표시 (전체 {} 개 중)", "ℹ️".blue(), recent.len(), limit);
+    println!(
+        "\n  {} 총 {} 개 표시 (전체 {} 개 중)",
+        "ℹ️".blue(),
+        recent.len(),
+        limit
+    );
 
     Ok(())
 }
 
 fn handle_stats(detailed: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📊 스펙 통계".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let spec_dir = crate::gido_paths::specs_dir();
     if !spec_dir.exists() {
@@ -207,10 +241,20 @@ fn handle_stats(detailed: bool) -> Result<(), String> {
     println!("\n  {}", "📈 전체 현황".yellow());
     println!("  {}", "─".repeat(40));
     println!("    {} 스펙 수:      {} 개", "📜".cyan(), total_specs);
-    println!("    {} G-FUN/G-BIZ:  {} 개", "📋".cyan(), total_reqs);  // 기능/비즈니스
+    println!("    {} G-FUN/G-BIZ:  {} 개", "📋".cyan(), total_reqs); // 기능/비즈니스
     println!("    {} G-OPS/G-DAT:  {} 개", "📋".cyan(), total_nfrs); // 운영/데이터
-    println!("    {} 설계 문서:    {}/{} 개", "📐".cyan(), specs_with_design, total_specs);
-    println!("    {} 태스크 문서:  {}/{} 개", "✅".cyan(), specs_with_tasks, total_specs);
+    println!(
+        "    {} 설계 문서:    {}/{} 개",
+        "📐".cyan(),
+        specs_with_design,
+        total_specs
+    );
+    println!(
+        "    {} 태스크 문서:  {}/{} 개",
+        "✅".cyan(),
+        specs_with_tasks,
+        total_specs
+    );
 
     // 상태별 통계
     let status_counts = count_by_status(&specs);
@@ -221,7 +265,10 @@ fn handle_stats(detailed: bool) -> Result<(), String> {
             let icon = status_icon(status);
             let percentage = (*count as f64 / total_specs as f64) * 100.0;
             let bar = progress_bar(percentage, 20);
-            println!("    {} {:<12} {:>3} ({:>5.1}%) {}", icon, status, count, percentage, bar);
+            println!(
+                "    {} {:<12} {:>3} ({:>5.1}%) {}",
+                icon, status, count, percentage, bar
+            );
         }
     }
 
@@ -229,8 +276,15 @@ fn handle_stats(detailed: bool) -> Result<(), String> {
     if detailed {
         println!("\n  {}", "📋 스펙별 상세".yellow());
         println!("  {}", "─".repeat(60));
-        println!("    {:<20} {:<8} {:>6} {:>6} {:>8} {:>8}",
-            "스펙".dimmed(), "상태".dimmed(), "FUN".dimmed(), "OPS".dimmed(), "설계".dimmed(), "태스크".dimmed());
+        println!(
+            "    {:<20} {:<8} {:>6} {:>6} {:>8} {:>8}",
+            "스펙".dimmed(),
+            "상태".dimmed(),
+            "FUN".dimmed(),
+            "OPS".dimmed(),
+            "설계".dimmed(),
+            "태스크".dimmed()
+        );
         println!("  {}", "─".repeat(60));
 
         for spec in &specs {
@@ -238,7 +292,8 @@ fn handle_stats(detailed: bool) -> Result<(), String> {
             let design = if spec.has_design { "✅" } else { "❌" };
             let tasks = if spec.has_tasks { "✅" } else { "❌" };
 
-            println!("    {:<20} {:<8} {:>6} {:>6} {:>8} {:>8}",
+            println!(
+                "    {:<20} {:<8} {:>6} {:>6} {:>8} {:>8}",
                 truncate(&spec.name, 20),
                 status_colored,
                 spec.requirements_count,
@@ -253,16 +308,37 @@ fn handle_stats(detailed: bool) -> Result<(), String> {
     let completeness = calculate_completeness(&specs);
     println!("\n  {}", "🎯 완성도 지표".yellow());
     println!("  {}", "─".repeat(40));
-    println!("    {} 요구사항 정의: {:>5.1}%", "📋".cyan(), completeness.requirements);
-    println!("    {} 설계 문서화:   {:>5.1}%", "📐".cyan(), completeness.design);
-    println!("    {} 태스크 분해:   {:>5.1}%", "✅".cyan(), completeness.tasks);
-    println!("    {} 전체 완성도:   {:>5.1}% {}", "📊".cyan(), completeness.overall, progress_bar(completeness.overall, 15));
+    println!(
+        "    {} 요구사항 정의: {:>5.1}%",
+        "📋".cyan(),
+        completeness.requirements
+    );
+    println!(
+        "    {} 설계 문서화:   {:>5.1}%",
+        "📐".cyan(),
+        completeness.design
+    );
+    println!(
+        "    {} 태스크 분해:   {:>5.1}%",
+        "✅".cyan(),
+        completeness.tasks
+    );
+    println!(
+        "    {} 전체 완성도:   {:>5.1}% {}",
+        "📊".cyan(),
+        completeness.overall,
+        progress_bar(completeness.overall, 15)
+    );
 
     // AI 지원 안내
     println!("\n  {}", "🤖 AI 지원".cyan());
     println!("  {}", "─".repeat(40));
     println!("    Claude Code에서 /gido:list stats 실행");
-    println!("    → CLI가 추출한 {} 스펙, {} 요구사항 데이터를 AI가 분석", total_specs, total_reqs + total_nfrs);
+    println!(
+        "    → CLI가 추출한 {} 스펙, {} 요구사항 데이터를 AI가 분석",
+        total_specs,
+        total_reqs + total_nfrs
+    );
     println!("    → 품질 개선 제안, 우선순위 추천");
 
     Ok(())
@@ -272,8 +348,7 @@ fn handle_stats(detailed: bool) -> Result<(), String> {
 fn collect_spec_info(spec_dir: &PathBuf) -> Result<Vec<SpecInfo>, String> {
     let mut specs = Vec::new();
 
-    let entries = fs::read_dir(spec_dir)
-        .map_err(|e| format!("디렉토리 읽기 실패: {}", e))?;
+    let entries = fs::read_dir(spec_dir).map_err(|e| format!("디렉토리 읽기 실패: {}", e))?;
 
     for entry in entries.filter_map(|e| e.ok()) {
         let path = entry.path();
@@ -311,7 +386,7 @@ fn collect_spec_info(spec_dir: &PathBuf) -> Result<Vec<SpecInfo>, String> {
 }
 
 /// 스펙 상태 가져오기
-fn get_spec_status(spec_path: &PathBuf) -> String {
+fn get_spec_status(spec_path: &Path) -> String {
     let status_path = spec_path.join("status.toml");
     if let Ok(content) = fs::read_to_string(&status_path) {
         for line in content.lines() {
@@ -337,7 +412,7 @@ fn get_spec_status(spec_path: &PathBuf) -> String {
 /// GIDO Style: G-FUN-* (기능), G-OPS-* (운영/비기능)
 /// Legacy: REQ-* (기능), NFR-* (비기능)
 /// 추가: G-BIZ-* (비즈니스), G-DAT-* (데이터), BIZ-*, DATA-*
-fn count_requirements(spec_path: &PathBuf) -> (usize, usize) {
+fn count_requirements(spec_path: &Path) -> (usize, usize) {
     let req_path = spec_path.join("requirements.md");
     if !req_path.exists() {
         return (0, 0);
@@ -357,7 +432,7 @@ fn count_requirements(spec_path: &PathBuf) -> (usize, usize) {
 }
 
 /// 수정 시간 가져오기
-fn get_modified_time(spec_path: &PathBuf) -> Option<u64> {
+fn get_modified_time(spec_path: &Path) -> Option<u64> {
     let req_path = spec_path.join("requirements.md");
     if let Ok(metadata) = fs::metadata(&req_path) {
         if let Ok(modified) = metadata.modified() {
@@ -373,7 +448,12 @@ fn get_modified_time(spec_path: &PathBuf) -> Option<u64> {
 fn print_compact_list(specs: &[SpecInfo]) {
     println!("\n  {}", "📋 스펙 목록".yellow());
     println!("  {}", "─".repeat(45));
-    println!("    {:<20} {:<10} {:>10}", "스펙".dimmed(), "상태".dimmed(), "요구사항".dimmed());
+    println!(
+        "    {:<20} {:<10} {:>10}",
+        "스펙".dimmed(),
+        "상태".dimmed(),
+        "요구사항".dimmed()
+    );
     println!("  {}", "─".repeat(45));
 
     for spec in specs {
@@ -381,7 +461,8 @@ fn print_compact_list(specs: &[SpecInfo]) {
         let status_colored = status_colored(&spec.status);
         let req_count = spec.requirements_count + spec.nfr_count;
 
-        println!("    {} {:<18} {:<10} {:>10}",
+        println!(
+            "    {} {:<18} {:<10} {:>10}",
             icon,
             truncate(&spec.name, 18),
             status_colored,
@@ -397,11 +478,28 @@ fn print_verbose_list(specs: &[SpecInfo]) {
     for spec in specs {
         println!("\n  {}", "─".repeat(45));
         let icon = status_icon(&spec.status);
-        println!("  {} {} ({})", icon, spec.name.bold(), status_colored(&spec.status));
-        println!("    {} 기능 요구사항: {} 개", "📋".cyan(), spec.requirements_count);
+        println!(
+            "  {} {} ({})",
+            icon,
+            spec.name.bold(),
+            status_colored(&spec.status)
+        );
+        println!(
+            "    {} 기능 요구사항: {} 개",
+            "📋".cyan(),
+            spec.requirements_count
+        );
         println!("    {} 비기능 요구:  {} 개", "📋".cyan(), spec.nfr_count);
-        println!("    {} 설계 문서:    {}", "📐".cyan(), if spec.has_design { "✅" } else { "❌" });
-        println!("    {} 태스크 문서:  {}", "✅".cyan(), if spec.has_tasks { "✅" } else { "❌" });
+        println!(
+            "    {} 설계 문서:    {}",
+            "📐".cyan(),
+            if spec.has_design { "✅" } else { "❌" }
+        );
+        println!(
+            "    {} 태스크 문서:  {}",
+            "✅".cyan(),
+            if spec.has_tasks { "✅" } else { "❌" }
+        );
     }
 }
 
@@ -409,7 +507,9 @@ fn print_verbose_list(specs: &[SpecInfo]) {
 fn print_json(specs: &[SpecInfo]) {
     print!("{{\"specs\": [");
     for (i, spec) in specs.iter().enumerate() {
-        if i > 0 { print!(", "); }
+        if i > 0 {
+            print!(", ");
+        }
         print!(
             "{{\"name\": \"{}\", \"status\": \"{}\", \"requirements\": {}, \"nfr\": {}, \"hasDesign\": {}, \"hasTasks\": {}}}",
             spec.name, spec.status, spec.requirements_count, spec.nfr_count, spec.has_design, spec.has_tasks
@@ -487,17 +587,14 @@ fn calculate_completeness(specs: &[SpecInfo]) -> Completeness {
 
     let total = specs.len() as f64;
 
-    let has_requirements = specs.iter()
+    let has_requirements = specs
+        .iter()
         .filter(|s| s.requirements_count > 0 || s.nfr_count > 0)
         .count() as f64;
 
-    let has_design = specs.iter()
-        .filter(|s| s.has_design)
-        .count() as f64;
+    let has_design = specs.iter().filter(|s| s.has_design).count() as f64;
 
-    let has_tasks = specs.iter()
-        .filter(|s| s.has_tasks)
-        .count() as f64;
+    let has_tasks = specs.iter().filter(|s| s.has_tasks).count() as f64;
 
     let requirements = (has_requirements / total) * 100.0;
     let design = (has_design / total) * 100.0;

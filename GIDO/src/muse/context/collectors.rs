@@ -121,7 +121,7 @@ fn analyze_module_relationships(src_dir: &Path) -> Result<String, std::io::Error
         for entry in entries.flatten() {
             let path = entry.path();
 
-            if path.is_file() && path.extension().map_or(false, |e| e == "rs") {
+            if path.is_file() && path.extension().is_some_and(|e| e == "rs") {
                 if let Ok(content) = fs::read_to_string(&path) {
                     // Extract module declarations
                     for line in content.lines() {
@@ -178,7 +178,7 @@ pub async fn collect_code_patterns(base_dir: &Path) -> Vec<ContextItem> {
         for entry in entries.flatten() {
             let path = entry.path();
 
-            if path.extension().map_or(false, |e| e == "rs") {
+            if path.extension().is_some_and(|e| e == "rs") {
                 analyze_rust_file(&path, &mut patterns).await;
             }
         }
@@ -229,7 +229,7 @@ async fn analyze_rust_file(path: &Path, patterns: &mut HashMap<String, HashMap<S
                 patterns.get_mut("Result<T,E>")
                     .unwrap()
                     .entry(file_name.clone())
-                    .or_insert_with(Vec::new)
+                    .or_default()
                     .push(context);
             }
 
@@ -239,7 +239,7 @@ async fn analyze_rust_file(path: &Path, patterns: &mut HashMap<String, HashMap<S
                 patterns.get_mut("async/await")
                     .unwrap()
                     .entry(file_name.clone())
-                    .or_insert_with(Vec::new)
+                    .or_default()
                     .push(context);
             }
 
@@ -249,7 +249,7 @@ async fn analyze_rust_file(path: &Path, patterns: &mut HashMap<String, HashMap<S
                 patterns.get_mut("Trait")
                     .unwrap()
                     .entry(file_name.clone())
-                    .or_insert_with(Vec::new)
+                    .or_default()
                     .push(context);
             }
 
@@ -259,7 +259,7 @@ async fn analyze_rust_file(path: &Path, patterns: &mut HashMap<String, HashMap<S
                 patterns.get_mut("Option<T>")
                     .unwrap()
                     .entry(file_name.clone())
-                    .or_insert_with(Vec::new)
+                    .or_default()
                     .push(context);
             }
 
@@ -269,7 +269,7 @@ async fn analyze_rust_file(path: &Path, patterns: &mut HashMap<String, HashMap<S
                 patterns.get_mut("Error Handling")
                     .unwrap()
                     .entry(file_name.clone())
-                    .or_insert_with(Vec::new)
+                    .or_default()
                     .push(context);
             }
         }
@@ -507,7 +507,7 @@ pub async fn collect_error_learnings(muse_dir: &Path) -> Vec<ContextItem> {
 
                     error_patterns
                         .entry(error_type.clone())
-                        .or_insert_with(Vec::new)
+                        .or_default()
                         .push((error, solution));
                 }
             }
@@ -620,8 +620,7 @@ fn run_git_command(subcommand: &str, args: &[&str]) -> Result<String, std::io::E
     if output.status.success() {
         Ok(String::from_utf8_lossy(&output.stdout).to_string())
     } else {
-        Err(std::io::Error::new(
-            std::io::ErrorKind::Other,
+        Err(std::io::Error::other(
             "Git command failed",
         ))
     }

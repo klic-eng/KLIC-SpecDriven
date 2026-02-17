@@ -1,0 +1,16 @@
+{
+  "id": "post-edit:rustfmt",
+  "event": "PostToolUse",
+  "trigger": {
+    "tool": "Write",
+    "condition": "file.endsWith('.rs')"
+  },
+  "action": {
+    "command": "cargo fmt",
+    "args": ["--", "$FILE"],
+    "cwd": "GIDO/"
+  },
+  "confidence": 0.82,
+  "enabled": false,
+  "note": "Enable manually after review - auto-formats Rust files after edit"
+}

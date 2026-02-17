@@ -104,3 +104,46 @@ pub use hada::*;
 
 // Phase 2: New Hierarchical Commands (new handlers)
 pub use workflow::*;
+
+#[cfg(test)]
+mod requirement_consistency_tests {
+    use std::collections::BTreeSet;
+
+    fn fixture_content(name: &str) -> String {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests")
+            .join("fixtures")
+            .join("specs")
+            .join(name);
+        std::fs::read_to_string(path).unwrap()
+    }
+
+    fn to_set(items: Vec<String>) -> BTreeSet<String> {
+        items.into_iter().collect()
+    }
+
+    #[test]
+    fn requirement_id_sets_match_between_parsers() {
+        for fixture in ["template-mvp.md", "template-core.md", "template-mixed.md"] {
+            let content = fixture_content(fixture);
+
+            let expected = to_set(crate::requirement_ids::extract_requirement_ids_from_spec(&content));
+            let spec_parse = to_set(
+                crate::commands::spec::parse::parse_requirements(&content)
+                    .into_iter()
+                    .map(|req| req.id)
+                    .collect(),
+            );
+            let gap = to_set(crate::commands::gap::extract_requirement_ids_for_test(&content));
+            let web_sync = to_set(
+                crate::commands::web::handlers::analysis::extract_spec_requirement_ids_for_test(
+                    &content,
+                ),
+            );
+
+            assert_eq!(expected, spec_parse, "spec parse mismatch on fixture: {}", fixture);
+            assert_eq!(expected, gap, "gap parser mismatch on fixture: {}", fixture);
+            assert_eq!(expected, web_sync, "web sync parser mismatch on fixture: {}", fixture);
+        }
+    }
+}

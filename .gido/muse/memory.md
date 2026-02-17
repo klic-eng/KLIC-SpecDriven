@@ -1,198 +1,134 @@
 # MUSE Memory Summary
 
-**Generated**: 2026-02-14 (Updated from 2026-02-10)
+**Generated**: 2026-02-15 (Updated)
 **Project**: GIDO
 **Files Analyzed**: 276 Rust files + 74 React/TypeScript files
 
 ---
 
+## Evolution Thresholds (STRICT)
+
+| Criteria | Value | Description |
+|----------|-------|-------------|
+| **Min Occurrences** | 500+ | 패턴이 500회 이상 반복되어야 진화 가능 |
+| **Min Confidence** | 95%+ | 신뢰도 95% 이상만 진화 가능 |
+
+---
+
 ## Learning Statistics
 
-| Type | Count | Avg Confidence | Delta |
-|------|-------|----------------|-------|
-| Instincts | 28 | 92% | +4 new (HADA personas, dead code cleanup) |
-| Skills | 13 | 92% | +2 new (agent-persona, dead-code-cleanup) |
+| Type | Count | Avg Confidence | Status |
+|------|-------|----------------|--------|
+| Instincts | 32 | 93% | Active |
+| Skills | 1 | 98% | Only 500+ occurrences |
 | Rules | 7 | 94% | - |
 | Hooks | 1 | 82% | - |
 
 ---
 
+## Active Skills (500+ occurrences, 95%+ confidence)
+
+### 1. GIDO Paths Pattern (98%)
+**File**: `.gido/muse/skills/muse:skill:gido-paths.md`
+- **Occurrences**: 627
+- **Pattern**: `use crate::gido_paths::*`
+- **Trigger**: lib module imports
+- **Action**: Centralized .gido path access
+
+---
+
 ## Domains Analyzed
 
-| Domain | Patterns | Status |
-|--------|----------|--------|
-| **Error Handling** | Result<T,E> + Custom Error Enums (215 occ.) | ✅ Learned |
-| **API Development** | Async Axum handlers (132 occ.) | ✅ Learned |
-| **Module Organization** | use crate:: + pub use reexports (649 occ.) | ✅ Learned |
-| **Serialization** | Derive macros (48 occ.) | ✅ Learned |
-| **Code Analysis** | Trait-based analyzers (11 occ.) | ✅ Learned |
-| **LLM Integration** | Provider trait (5 providers) | ✅ Learned |
-| **Compliance** | K-LAW module pattern (28 occ.) | ✅ NEW |
-| **CLI Structure** | Clap Subcommand enums (14 occ.) | ✅ NEW |
-| **Frontend/React** | React Query + TypeScript patterns (74 components) | ✅ NEW |
-| **Styling** | Tailwind + clsx + dark mode (74 files) | ✅ NEW |
+| Domain | Patterns | Evolution Ready |
+|--------|----------|-----------------|
+| Module Organization | 627 | ✅ (gido-paths) |
+| Error Handling | 215 | ❌ (< 500) |
+| API Development | 132 | ❌ (< 500) |
+| Compliance | 28 | ❌ (< 500) |
+| CLI Structure | 14 | ❌ (< 500) |
+| Frontend/React | 74 | ❌ (< 500) |
 
 ---
 
-## Top Skills Extracted
+## Instincts Summary (32 total)
 
-### 1. API Handler Pattern (92%)
-**File**: `.gido/muse/skills/muse:skill:api-handler.md`
-- Axum async handlers
-- Consistent error responses
-- JSON request/response
+### High Occurrences (100+)
 
-### 2. LLM Provider Abstraction (90%)
-**File**: `.gido/muse/skills/muse:skill:llm-provider.md`
-- Multi-provider support
-- Streaming capabilities
-- Context builder pattern
+| ID | Pattern | Occurrences | Confidence |
+|----|---------|-------------|------------|
+| instinct_003 | crate_reexport | 627 | 98% ✅ |
+| instinct_001 | error_result_type | 197 | 95% |
+| instinct_002 | async_api_handler | 132 | 92% |
 
-### 3. Code Analyzer Trait (88%)
-**File**: `.gido/muse/skills/muse:skill:code-analyzer.md`
-- Tree-sitter integration
-- Language-specific parsers
-- Dependency extraction
+### Medium Occurrences (10-99)
 
-### 4. Compliance Checker Pattern (95%) **NEW**
-**File**: `.gido/muse/skills/muse:skill:compliance-checker.md`
-- K-LAW module structure
-- Enum + check function + Display
-- Finding/Category/Severity hierarchy
+| ID | Pattern | Occurrences | Confidence |
+|----|---------|-------------|------------|
+| instinct_016 | react_props_interface | 74 | 98% |
+| instinct_017 | tailwind_dark_mode | 74 | 97% |
+| instinct_004 | derive_macro | 48 | 97% |
+| instinct_008 | derive_macro | 48 | 87% |
+| instinct_020 | gido_paths_usage | 45 | 99% |
+| instinct_009 | compliance_module | 28 | 95% |
+| instinct_014 | module_reexport | 22 | 92% |
+| instinct_015 | react_query_hook | 21 | 97% |
+| instinct_019 | loading_error_state | 18 | 96% |
+| instinct_012 | custom_error_enum | 18 | 94% |
+| instinct_010 | enum_as_str_method | 35 | 96% |
+| instinct_018 | record_variant_mapping | 15 | 95% |
+| instinct_013 | clap_subcommand_enum | 14 | 98% |
 
-### 5. React Query Hook Pattern (97%) **NEW**
-**File**: `.gido/muse/skills/muse:skill:react-query-hook.md`
-- fetchApi<T> generic wrapper
-- useQuery/useMutation hooks
-- Cache invalidation strategy
+### Low Occurrences (< 10)
 
-### 6. CLI Command Pattern (98%) **NEW**
-**File**: `.gido/muse/skills/muse:skill:cli-command.md`
-- Clap Subcommand derive macro
-- Action enum with arg attributes
-- Korean doc comments convention
+Remaining instincts have < 10 occurrences and are not listed.
+See `.gido/muse/instincts.jsonl` for full details.
 
 ---
 
-## Coding Rules Established
+## Deleted Skills (2026-02-15)
 
-1. **G-ERROR-001**: Use Result<T, E> for fallible operations
-2. **G-API-001**: Use pub async fn for Axum handlers
-3. **G-MOD-001**: Use use crate:: for lib re-exports
-4. **G-SER-001**: Use #[derive(...)] for serialization
-5. **G-TRAIT-001**: Use traits for pluggable components
+Reason: Below evolution thresholds (500+ occurrences, 95%+ confidence)
 
----
-
-## New Instincts (2026-02-14)
-
-| ID | Pattern | Confidence | Domain |
-|----|---------|------------|--------|
-| instinct_009 | Compliance module structure | 95% | compliance |
-| instinct_010 | as_str() method on enums | 96% | coding_style |
-| instinct_011 | Builder pattern for config | 90% | architecture |
-| instinct_012 | Custom error enum pattern | 94% | error_handling |
-| instinct_013 | Clap Subcommand enum | 98% | cli |
-| instinct_014 | Module re-export pattern | 92% | module_organization |
-| instinct_015 | React Query hook wrapper | 97% | frontend |
-| instinct_016 | Props interface + destructuring | 98% | frontend |
-| instinct_017 | Tailwind dark mode with clsx | 97% | frontend |
-| instinct_018 | Record<Variant, string> mapping | 95% | frontend |
-| instinct_019 | Loading/Error state pattern | 96% | frontend |
-| instinct_020 | gido_paths module usage | 99% | architecture |
+| Skill | Confidence | Occurrences | Reason |
+|-------|------------|-------------|--------|
+| api-handler | 92% | 132 | < 95%, < 500 |
+| axum-handler | 92% | - | < 95% |
+| code-analyzer | 88% | 11 | < 95%, < 500 |
+| dead-code-cleanup | 88% | 6 | < 95%, < 500 |
+| hooks-config | 90% | 5 | < 95%, < 500 |
+| llm-provider | 90% | - | < 95% |
+| trait-analyzer | 88% | 11 | < 95%, < 500 |
+| agent-persona | 95% | 9 | < 500 |
+| cli-command | 98% | 14 | < 500 |
+| compliance-checker | 95% | 28 | < 500 |
+| react-query-hook | 97% | 21 | < 500 |
+| rust-error-handling | 95% | 197 | < 500 |
+| template-processing | 95% | 10 | < 500 |
 
 ---
 
-## Learning Opportunities
+## Next Evolution Candidates
 
-### High Priority
-- **Frontend Testing**: No test patterns detected in web/ - add Vitest/Playwright patterns
-- **Integration Testing**: Limited test coverage for compliance modules
-- **E2E Flow**: No end-to-end testing skill yet
+To evolve a new skill, the pattern must:
+1. Occur 500+ times in codebase
+2. Have 95%+ confidence
 
-### Medium Priority
-- **Performance Pattern**: No caching/memoization instincts yet for React
-- **Form Validation Skill**: Client-side validation patterns could be extracted
-- **CI/CD Hook**: Pre-commit quality gate patterns
+**Current Progress**:
+- `error_result_type`: 197/500 (39%)
+- `async_api_handler`: 132/500 (26%)
 
----
-
-## Next Steps
-
-1. **Add Tests**: Run `/gido:muse:suggest --domain testing` for test pattern suggestions
-2. **Frontend Skills**: Extract form handling and modal patterns as skills
-3. **Create Hooks**: Add pre-commit compliance validation hooks
-4. **Weekly Learn**: Run `gido analyze muse learn --confidence 0.8` weekly
-
----
-
-## Hooks Unification Instincts (2026-02-14)
-
-| ID | Pattern | Confidence | Domain |
-|----|---------|------------|--------|
-| instinct_021 | Round-trip safe config parsing | 90% | serialization |
-| instinct_022 | Symlink over fs::write for hooks | 90% | hooks |
-| instinct_023 | Dead code absorption with rename | 85% | refactoring |
-| instinct_024 | WSL script compatibility | 95% | devops |
-
-## MUSE Suggest Results (2026-02-14)
-
-### Generated Skills
-| Skill | Confidence | Source |
-|-------|-----------|--------|
-| muse:skill:rust-error-handling | 95% | instinct_001,004 |
-| muse:skill:axum-handler | 92% | instinct_002,008 |
-| muse:skill:gido-paths | 98% | instinct_003,020 |
-| muse:skill:hooks-config | 90% | hooks unification |
-| muse:skill:trait-analyzer | 88% | instinct_005,006,007 |
-
-### Generated Rules
-| Rule | Confidence | Source |
-|------|-----------|--------|
-| K-PATH-001 | 98% | instinct_003 |
-| K-HOOK-001 | 90% | hooks unification |
-
-### Generated Hook
-| Hook | Confidence | Status |
-|------|-----------|--------|
-| post-edit:rustfmt | 82% | disabled (review needed) |
-
-### Cleanup
-- suggestions.jsonl: 30 duplicates removed, replaced with 8 clean entries
-
----
-
-## HADA Persona Instincts (2026-02-15)
-
-| ID | Pattern | Confidence | Domain |
-|----|---------|------------|--------|
-| instinct_025 | Agent persona frontmatter pattern | 95% | agent_design |
-| instinct_026 | Thinker tier pipeline metadata | 92% | agent_design |
-| instinct_027 | Lib/bin dead_code suppression | 88% | refactoring |
-| instinct_028 | Debug format as Display fallback | 85% | coding_style |
-
-## MUSE Suggest Results (2026-02-15)
-
-### Generated Skills
-| Skill | Confidence | Source |
-|-------|-----------|--------|
-| muse:skill:agent-persona | 95% | instinct_025,026 (9 agent docs) |
-| muse:skill:dead-code-cleanup | 88% | instinct_027,028 (pii_filter cleanup) |
+**Recommendation**: Continue code analysis as project grows to reach thresholds.
 
 ---
 
 ## Command History
 
 ```bash
-# Initial analysis (2026-02-10)
-/gido:muse:analyze
+# Threshold update (2026-02-15)
+# Changed: 3-5 instincts → 500+ occurrences
+# Changed: 60% confidence → 95% confidence
 
-# Updated analysis (2026-02-14)
-/gido:muse:analyze  # +12 instincts, +3 skills, frontend domain added
-
-# Suggest (2026-02-14)
-/gido:muse:suggest  # +5 skills, +2 rules, +1 hook, cleaned 30 duplicate suggestions
-
-# Suggest (2026-02-15)
-/gido:muse:suggest  # +4 instincts, +2 skills (agent-persona, dead-code-cleanup)
+# Cleanup (2026-02-15)
+# Deleted 13 skills below new thresholds
+# Kept 1 skill (gido-paths)
 ```

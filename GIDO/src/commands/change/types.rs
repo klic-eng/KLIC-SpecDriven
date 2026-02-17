@@ -5,10 +5,11 @@
 use serde::{Deserialize, Serialize};
 
 /// 변경 제안 상태
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum ChangeStatus {
     /// 초안 (작성 중)
+    #[default]
     Draft,
     /// 검토 요청 (리뷰 대기)
     Proposed,
@@ -86,12 +87,6 @@ impl ChangeStatus {
             (Self::Rejected, Self::Archived) => true,
             _ => false,
         }
-    }
-}
-
-impl Default for ChangeStatus {
-    fn default() -> Self {
-        Self::Draft
     }
 }
 
@@ -281,7 +276,11 @@ impl ChangeProposal {
     }
 
     /// 상태 변경
-    pub fn set_status(&mut self, new_status: ChangeStatus, message: Option<String>) -> Result<(), String> {
+    pub fn set_status(
+        &mut self,
+        new_status: ChangeStatus,
+        message: Option<String>,
+    ) -> Result<(), String> {
         if !self.status.can_transition_to(&new_status) {
             return Err(format!(
                 "상태 전이 불가: {} → {}",

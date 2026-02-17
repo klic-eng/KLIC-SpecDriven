@@ -10,12 +10,24 @@ use super::types::{GenerationPlan, GenerationResult};
 pub fn print_generation_summary(plan: &GenerationPlan) {
     println!("\n  {}", "생성 요약:".yellow());
     println!("    스펙: {}", plan.spec_name);
-    println!("    티어: {} ({})", plan.tier.name(), plan.tier.description());
-    println!("    TDD 모드: {}", if plan.tdd_mode { "활성화" } else { "비활성화" });
+    println!(
+        "    티어: {} ({})",
+        plan.tier.name(),
+        plan.tier.description()
+    );
+    println!(
+        "    TDD 모드: {}",
+        if plan.tdd_mode {
+            "활성화"
+        } else {
+            "비활성화"
+        }
+    );
     println!("    생성 항목: {} 개", plan.items.len());
 
     for item in &plan.items {
-        println!("      {} {} → {}",
+        println!(
+            "      {} {} → {}",
             item.code_type.icon(),
             item.code_type.description(),
             item.file_path
@@ -25,9 +37,15 @@ pub fn print_generation_summary(plan: &GenerationPlan) {
 
 /// 생성 결과 출력
 pub fn print_generation_result(result: &GenerationResult) {
-    println!("\n{}", "═══════════════════════════════════════════════".green());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".green()
+    );
     println!("{}", "       ✅ Amen 완료".green().bold());
-    println!("{}", "═══════════════════════════════════════════════".green());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".green()
+    );
 
     println!("\n  {}", "생성 결과:".yellow());
     println!("    생성된 파일: {} 개", result.files_created.len());
@@ -47,9 +65,15 @@ pub fn print_generation_result(result: &GenerationResult) {
     }
 
     println!("\n  {}", "다음 단계:".yellow());
-    println!("    1. {} - 갭 분석", format!("gido gap analyze {}", result.spec_name).cyan());
+    println!(
+        "    1. {} - 갭 분석",
+        format!("gido gap analyze {}", result.spec_name).cyan()
+    );
     println!("    2. {} - 테스트 실행", "cargo test".cyan());
-    println!("    3. {} - 상태 확인", format!("gido spec status {}", result.spec_name).cyan());
+    println!(
+        "    3. {} - 상태 확인",
+        format!("gido spec status {}", result.spec_name).cyan()
+    );
 }
 
 /// tasks.md 업데이트
@@ -60,17 +84,21 @@ pub fn update_tasks_file(spec_dir: &Path, result: &GenerationResult) -> Result<(
         return Ok(());
     }
 
-    let content = fs::read_to_string(&tasks_path)
-        .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+    let content = fs::read_to_string(&tasks_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
 
     // 진행률 업데이트
     let updated = content
         .replace("status: pending", "status: in_progress")
-        .replace("completed: 0", &format!("completed: {}", result.files_created.len()))
-        .replace("percentage: 0", &format!("percentage: {}", (result.match_rate_after as u32).min(100)));
+        .replace(
+            "completed: 0",
+            &format!("completed: {}", result.files_created.len()),
+        )
+        .replace(
+            "percentage: 0",
+            &format!("percentage: {}", (result.match_rate_after as u32).min(100)),
+        );
 
-    fs::write(&tasks_path, updated)
-        .map_err(|e| format!("파일 쓰기 실패: {}", e))?;
+    fs::write(&tasks_path, updated).map_err(|e| format!("파일 쓰기 실패: {}", e))?;
 
     Ok(())
 }

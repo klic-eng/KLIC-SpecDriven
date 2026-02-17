@@ -2,15 +2,21 @@
 
 use colored::Colorize;
 use std::fs;
-use std::path::PathBuf;
+use std::path::Path;
 
 use super::chobo_base_dir;
 
 /// chobo 프로젝트 목록
 pub fn handle_list(verbose: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📋 Chobo 프로젝트 목록".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let base_dir = chobo_base_dir();
 
@@ -20,15 +26,15 @@ pub fn handle_list(verbose: bool) -> Result<(), String> {
         return Ok(());
     }
 
-    let entries = fs::read_dir(&base_dir)
-        .map_err(|e| format!("디렉토리 읽기 실패: {}", e))?;
+    let entries = fs::read_dir(&base_dir).map_err(|e| format!("디렉토리 읽기 실패: {}", e))?;
 
     let mut projects: Vec<(String, String, u8)> = Vec::new();
 
     for entry in entries.flatten() {
         let path = entry.path();
         if path.is_dir() {
-            let name = path.file_name()
+            let name = path
+                .file_name()
                 .and_then(|n| n.to_str())
                 .unwrap_or("Unknown")
                 .to_string();
@@ -52,7 +58,12 @@ pub fn handle_list(verbose: bool) -> Result<(), String> {
     // 상태별 정렬 (진행 중 > 미시작 > 완료)
     projects.sort_by(|a, b| b.2.cmp(&a.2));
 
-    println!("\n  {:<20} {:<15} {}", "프로젝트".bold(), "상태".bold(), "진행률".bold());
+    println!(
+        "\n  {:<20} {:<15} {}",
+        "프로젝트".bold(),
+        "상태".bold(),
+        "진행률".bold()
+    );
     println!("  {}", "─".repeat(50));
 
     for (name, status, progress) in &projects {
@@ -62,7 +73,13 @@ pub fn handle_list(verbose: bool) -> Result<(), String> {
             _ => "📝",
         };
         let bar = progress_bar(*progress);
-        println!("  {:<20} {} {:<10} {}", name.cyan(), status_icon, status, bar);
+        println!(
+            "  {:<20} {} {:<10} {}",
+            name.cyan(),
+            status_icon,
+            status,
+            bar
+        );
 
         if verbose {
             let path = base_dir.join(name);
@@ -75,8 +92,14 @@ pub fn handle_list(verbose: bool) -> Result<(), String> {
     Ok(())
 }
 
-fn get_project_status(path: &PathBuf) -> (String, u8) {
-    let files = ["requirements.md", "design.md", "tasks.md", "acceptance.md", "report.md"];
+fn get_project_status(path: &Path) -> (String, u8) {
+    let files = [
+        "requirements.md",
+        "design.md",
+        "tasks.md",
+        "acceptance.md",
+        "report.md",
+    ];
     let mut done_count = 0;
 
     for file in &files {
@@ -103,10 +126,15 @@ fn get_project_status(path: &PathBuf) -> (String, u8) {
 fn progress_bar(percent: u8) -> String {
     let filled = (percent / 10) as usize;
     let empty = 10 - filled;
-    format!("[{}{}] {}%", "█".repeat(filled).green(), "░".repeat(empty), percent)
+    format!(
+        "[{}{}] {}%",
+        "█".repeat(filled).green(),
+        "░".repeat(empty),
+        percent
+    )
 }
 
-fn print_file_status(path: &PathBuf) {
+fn print_file_status(path: &Path) {
     let files = [
         ("requirements.md", "Plan"),
         ("design.md", "Design"),

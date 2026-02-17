@@ -4,15 +4,17 @@
 
 use std::fs;
 
-use super::types::{ThemeConfig, ThemeColors};
+use super::types::{ThemeColors, ThemeConfig};
 
 /// 테마 로드
 pub fn load_theme(theme_name: &str) -> ThemeConfig {
     // .gido/modules/themes/ 디렉토리에서 테마 탐색
     let themes_base = crate::gido_paths::modules_dir().join("themes");
     let theme_dir = themes_base.join(theme_name);
-    let mut config = ThemeConfig::default();
-    config.name = theme_name.to_string();
+    let mut config = ThemeConfig {
+        name: theme_name.to_string(),
+        ..ThemeConfig::default()
+    };
 
     // theme.toml 로드
     let toml_path = theme_dir.join("theme.toml");
@@ -76,7 +78,11 @@ pub fn load_theme(theme_name: &str) -> ThemeConfig {
 
                 // Header
                 if let Some(header) = parsed.get("header").and_then(|v| v.as_table()) {
-                    if header.get("enabled").and_then(|v| v.as_bool()).unwrap_or(false) {
+                    if header
+                        .get("enabled")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(false)
+                    {
                         if let Some(html) = header.get("html").and_then(|v| v.as_str()) {
                             config.header_html = Some(html.to_string());
                         }
@@ -85,7 +91,11 @@ pub fn load_theme(theme_name: &str) -> ThemeConfig {
 
                 // Footer
                 if let Some(footer) = parsed.get("footer").and_then(|v| v.as_table()) {
-                    if footer.get("enabled").and_then(|v| v.as_bool()).unwrap_or(true) {
+                    if footer
+                        .get("enabled")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(true)
+                    {
                         if let Some(html) = footer.get("html").and_then(|v| v.as_str()) {
                             config.footer_html = Some(html.to_string());
                         }

@@ -1,4 +1,14 @@
 ---
+template: gido/constitution
+version: 2.1.0
+format: compliance
+description: GIDO 헌법 준수 템플릿 - 한국 AI 기본법 및 개발 규칙
+variables:
+  - 스펙명
+  - 날짜
+  - 프로젝트명
+---
+---
 id: "{{프로젝트명}}-헌법"
 title: "{{프로젝트명}} 헌법 준수"
 version: "1.0.0"
@@ -16,34 +26,29 @@ instructions:
   language: ko
   enforcement: strict
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# AI 에이전트 컨텍스트 파일들 (토큰 절약을 위한 참조 방식)
-# 코드 작성 전 반드시 읽어야 하는 파일들
-# ═══════════════════════════════════════════════════════════════════════════════
 context_files:
-  required:                              # 코드 작성 전 필수 읽기
+  required:
     - path: "./CLAUDE.md"
-      when: "always"                     # 항상
+      when: "always"
       purpose: "프로젝트 구조, 빌드 명령어, 코딩 규칙"
     - path: "./AGENTS.md"
-      when: "if_exists"                  # 존재할 경우
+      when: "if_exists"
       purpose: "에이전트별 역할과 협업 규칙"
-  recommended:                           # 권장 읽기
+  recommended:
     - path: "./.gido/config/constitution.toml"
-      when: "on_violation"               # 헌법 위반 시
+      when: "on_violation"
       purpose: "상세 헌법 규칙"
     - path: "./.gido/specs/{{프로젝트명}}/requirements.md"
-      when: "before_implementation"      # 구현 전
+      when: "before_implementation"
       purpose: "요구사항 확인"
 
-# AI 에이전트 지시사항
 ai_instructions: |
   1. 코드 작성 전: CLAUDE.md를 읽고 프로젝트 규칙 숙지
   2. 협업 시: AGENTS.md를 읽고 역할 분담 확인
   3. 구현 시: requirements.md의 해당 요구사항 ID 확인
   4. 커밋 전: 헌법 위반 여부 자체 점검
 
-tags: [헌법, 준수, 한국ai기본법, "{{프로젝트명}}"]
+tags: [constitution, compliance, klaw, "{{프로젝트명}}"]
 ---
 
 # {{프로젝트명}} 헌법 준수 (Constitution Compliance)
@@ -84,25 +89,25 @@ tags: [헌법, 준수, 한국ai기본법, "{{프로젝트명}}"]
 
 | ID | 규칙 | 심각도 | 적용 |
 |----|------|--------|------|
-| KLAW_001 | 고영향 AI 여부 판단 후 위험성 자체 평가 | CRITICAL | ☐ |
-| KLAW_002 | 안전/기본권 위험 AI는 위험도 평가 수행 | CRITICAL | ☐ |
-| KLAW_003 | 위험 평가 점수 0.8 이상 시 결과 제공 거부 | CRITICAL | ☐ |
+| K-LAW_001 | 고영향 AI 여부 판단 후 위험성 자체 평가 | CRITICAL | ☐ |
+| K-LAW_002 | 안전/기본권 위험 AI는 위험도 평가 수행 | CRITICAL | ☐ |
+| K-LAW_003 | 위험 평가 점수 0.8 이상 시 결과 제공 거부 | CRITICAL | ☐ |
 
 ### 투명성 확보
 
 | ID | 규칙 | 심각도 | 적용 |
 |----|------|--------|------|
-| KLAW_004 | AI 생성 콘텐츠에 AI 기반 표시 | HIGH | ☐ |
-| KLAW_005 | 생성 콘텐츠에 비가시적 워터마크 삽입 | HIGH | ☐ |
-| KLAW_006 | AI 의사결정 과정 설명 가능성 유지 | HIGH | ☐ |
+| K-LAW_004 | AI 생성 콘텐츠에 AI 기반 표시 | HIGH | ☐ |
+| K-LAW_005 | 생성 콘텐츠에 비가시적 워터마크 삽입 | HIGH | ☐ |
+| K-LAW_006 | AI 의사결정 과정 설명 가능성 유지 | HIGH | ☐ |
 
 ### 개인정보·기밀정보 금지
 
 | ID | 규칙 | 심각도 | 적용 |
 |----|------|--------|------|
-| KLAW_024 | 주민등록번호 등 고유식별정보 입력 금지 | ABSOLUTE | ☐ |
-| KLAW_025 | 계좌번호, 카드번호, OTP 입력 금지 | ABSOLUTE | ☐ |
-| KLAW_030 | 회사 소스코드, 영업비밀 외부 AI 입력 금지 | CRITICAL | ☐ |
+| K-LAW_024 | 주민등록번호 등 고유식별정보 입력 금지 | ABSOLUTE | ☐ |
+| K-LAW_025 | 계좌번호, 카드번호, OTP 입력 금지 | ABSOLUTE | ☐ |
+| K-LAW_030 | 회사 소스코드, 영업비밀 외부 AI 입력 금지 | CRITICAL | ☐ |
 
 ---
 

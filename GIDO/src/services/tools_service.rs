@@ -2,7 +2,7 @@
 //!
 //! 웹 대시보드, LSP, CI, hook, skill, template 기능을 제공합니다.
 
-use super::service_trait::{Service, ServiceError, ServiceContext};
+use super::service_trait::{Service, ServiceContext, ServiceError};
 
 /// ToolsService - 개발 도구 비즈니스 로직
 pub struct ToolsService {

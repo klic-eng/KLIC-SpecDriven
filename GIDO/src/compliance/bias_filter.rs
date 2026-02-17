@@ -1,6 +1,6 @@
 //! 데이터 편향성 필터링 모듈
 //!
-//! 한국 AI 기본법 KLAW_008, KLAW_011 준수
+//! 한국 AI 기본법 K-LAW_008, K-LAW_011 준수
 //! 성별, 연령, 장애, 지역, 인종 등에 대한 차별/편향 감지
 
 use serde::{Deserialize, Serialize};

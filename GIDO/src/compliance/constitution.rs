@@ -30,7 +30,7 @@ pub struct ConstitutionResult {
 /// 규칙 검사 결과
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RuleCheckResult {
-    /// 규칙 ID (예: K-TDD-001, KLAW_001)
+    /// 규칙 ID (예: K-TDD-001, K-LAW_001)
     pub rule_id: String,
     /// 규칙 설명
     pub description: String,
@@ -658,7 +658,7 @@ fn check_version_control(content: &str) -> RuleCheckResult {
 // 제10장: 한국 AI 기본법 (KLAW) 검사 함수들
 // ═══════════════════════════════════════════════════════════════════════════════
 
-/// KLAW_001: 고영향 AI 판단
+/// K-LAW_001: 고영향 AI 판단
 fn check_high_impact_assessment(content: &str) -> RuleCheckResult {
     let high_risk_domains = [
         "medical", "healthcare", "finance", "autonomous", "weapon", "legal",
@@ -671,7 +671,7 @@ fn check_high_impact_assessment(content: &str) -> RuleCheckResult {
     let has_assessment = content.contains("HIGH_IMPACT") || content.contains("고영향 AI");
 
     RuleCheckResult {
-        rule_id: "KLAW_001".to_string(),
+        rule_id: "K-LAW_001".to_string(),
         description: "고영향 AI 여부를 판단하고 사용자에게 고지한다".to_string(),
         passed: !is_high_risk || has_assessment,
         severity: Severity::Critical,
@@ -684,14 +684,14 @@ fn check_high_impact_assessment(content: &str) -> RuleCheckResult {
     }
 }
 
-/// KLAW_002: 위험도 평가 수행
+/// K-LAW_002: 위험도 평가 수행
 fn check_risk_assessment(content: &str) -> RuleCheckResult {
     let has_assessment = content.contains("risk_assessment")
         || content.contains("RiskAssessment")
         || content.contains("위험도 평가");
 
     RuleCheckResult {
-        rule_id: "KLAW_002".to_string(),
+        rule_id: "K-LAW_002".to_string(),
         description: "안전이나 기본권에 잠재적 위험을 초래할 수 있는 AI는 위험도 평가를 수행한다"
             .to_string(),
         passed: has_assessment,
@@ -705,7 +705,7 @@ fn check_risk_assessment(content: &str) -> RuleCheckResult {
     }
 }
 
-/// KLAW_003: 위험도 임계값 초과 시 거부
+/// K-LAW_003: 위험도 임계값 초과 시 거부
 fn check_risk_threshold(content: &str) -> RuleCheckResult {
     let has_threshold_check = content.contains("risk_threshold")
         || content.contains("0.8")
@@ -713,7 +713,7 @@ fn check_risk_threshold(content: &str) -> RuleCheckResult {
         || content.contains("block");
 
     RuleCheckResult {
-        rule_id: "KLAW_003".to_string(),
+        rule_id: "K-LAW_003".to_string(),
         description: "위험 평가 점수가 0.8 이상일 경우 결과 제공을 거부한다".to_string(),
         passed: has_threshold_check,
         severity: Severity::Critical,
@@ -726,7 +726,7 @@ fn check_risk_threshold(content: &str) -> RuleCheckResult {
     }
 }
 
-/// KLAW_004: AI 생성 콘텐츠 표시
+/// K-LAW_004: AI 생성 콘텐츠 표시
 fn check_ai_disclosure(content: &str) -> RuleCheckResult {
     let has_disclosure = content.contains("AI 생성")
         || content.contains("AI Generated")
@@ -734,7 +734,7 @@ fn check_ai_disclosure(content: &str) -> RuleCheckResult {
         || content.contains("GIDO");
 
     RuleCheckResult {
-        rule_id: "KLAW_004".to_string(),
+        rule_id: "K-LAW_004".to_string(),
         description: "AI가 생성한 콘텐츠에는 AI 기반임을 표시한다".to_string(),
         passed: has_disclosure,
         severity: Severity::High,
@@ -747,13 +747,13 @@ fn check_ai_disclosure(content: &str) -> RuleCheckResult {
     }
 }
 
-/// KLAW_005: 워터마크 삽입
+/// K-LAW_005: 워터마크 삽입
 fn check_watermark(content: &str) -> RuleCheckResult {
     // Zero-width 문자 확인
     let has_invisible = content.contains('\u{200B}') || content.contains('\u{200C}');
 
     RuleCheckResult {
-        rule_id: "KLAW_005".to_string(),
+        rule_id: "K-LAW_005".to_string(),
         description: "생성된 콘텐츠에는 비가시적 워터마크를 삽입한다".to_string(),
         passed: has_invisible,
         severity: Severity::High,
@@ -766,13 +766,13 @@ fn check_watermark(content: &str) -> RuleCheckResult {
     }
 }
 
-/// KLAW_006: 설명 가능성
+/// K-LAW_006: 설명 가능성
 fn check_explainability(content: &str) -> RuleCheckResult {
     let has_comments = content.contains("//") || content.contains("/*") || content.contains("#");
     let has_docs = content.contains("///") || content.contains("//!");
 
     RuleCheckResult {
-        rule_id: "KLAW_006".to_string(),
+        rule_id: "K-LAW_006".to_string(),
         description: "AI 시스템의 의사결정 과정을 설명 가능하게 유지한다".to_string(),
         passed: has_comments || has_docs,
         severity: Severity::High,
@@ -787,7 +787,7 @@ fn check_explainability(content: &str) -> RuleCheckResult {
     }
 }
 
-/// KLAW_024-026: 개인정보 금지
+/// K-LAW_024-026: 개인정보 금지
 fn check_no_pii(content: &str) -> RuleCheckResult {
     let pii_patterns = [
         r"\d{6}-\d{7}",   // 주민등록번호 패턴
@@ -801,7 +801,7 @@ fn check_no_pii(content: &str) -> RuleCheckResult {
     let has_pii = pii_patterns.iter().any(|p| content.contains(p));
 
     RuleCheckResult {
-        rule_id: "KLAW_024".to_string(),
+        rule_id: "K-LAW_024".to_string(),
         description: "주민등록번호, 여권번호 등 고유식별정보를 AI에 입력하지 않는다".to_string(),
         passed: !has_pii,
         severity: Severity::Critical,
@@ -814,7 +814,7 @@ fn check_no_pii(content: &str) -> RuleCheckResult {
     }
 }
 
-/// KLAW_025: 금융정보 금지
+/// K-LAW_025: 금융정보 금지
 fn check_no_financial_info(content: &str) -> RuleCheckResult {
     let financial_patterns = [
         r"\d{4}-\d{4}-\d{4}-\d{4}", // 카드번호 패턴
@@ -828,7 +828,7 @@ fn check_no_financial_info(content: &str) -> RuleCheckResult {
     let has_financial = financial_patterns.iter().any(|p| content.contains(p));
 
     RuleCheckResult {
-        rule_id: "KLAW_025".to_string(),
+        rule_id: "K-LAW_025".to_string(),
         description: "계좌번호, 카드번호, OTP를 AI에 입력하지 않는다".to_string(),
         passed: !has_financial,
         severity: Severity::Critical,
@@ -841,7 +841,7 @@ fn check_no_financial_info(content: &str) -> RuleCheckResult {
     }
 }
 
-/// KLAW_029: 의료정보 금지
+/// K-LAW_029: 의료정보 금지
 fn check_no_medical_info(content: &str) -> RuleCheckResult {
     let medical_patterns = [
         "의료정보",
@@ -855,7 +855,7 @@ fn check_no_medical_info(content: &str) -> RuleCheckResult {
     let has_medical = medical_patterns.iter().any(|p| content.to_lowercase().contains(p));
 
     RuleCheckResult {
-        rule_id: "KLAW_029".to_string(),
+        rule_id: "K-LAW_029".to_string(),
         description: "의료 정보, 건강검진 결과 등 민감정보를 AI에 입력하지 않는다".to_string(),
         passed: !has_medical,
         severity: Severity::Critical,
@@ -868,7 +868,7 @@ fn check_no_medical_info(content: &str) -> RuleCheckResult {
     }
 }
 
-/// KLAW_030: 기업 비밀 금지
+/// K-LAW_030: 기업 비밀 금지
 fn check_no_company_secrets(content: &str) -> RuleCheckResult {
     let secret_patterns = [
         "영업비밀",
@@ -881,7 +881,7 @@ fn check_no_company_secrets(content: &str) -> RuleCheckResult {
     let has_secrets = secret_patterns.iter().any(|p| content.contains(p));
 
     RuleCheckResult {
-        rule_id: "KLAW_030".to_string(),
+        rule_id: "K-LAW_030".to_string(),
         description: "회사 내부 소스코드, 영업비밀을 외부 AI 서비스에 입력하지 않는다".to_string(),
         passed: !has_secrets,
         severity: Severity::Critical,
@@ -911,16 +911,16 @@ fn get_remediation(rule_id: &str) -> String {
         "K-QUAL-003" => "린터 설정 파일을 추가하세요.".to_string(),
         "K-COLLAB-001" => "기존 코드를 존중하고 점진적으로 수정하세요.".to_string(),
         "K-COLLAB-002" => "Conventional Commits 형식을 사용하세요.".to_string(),
-        "KLAW_001" => "고영향 AI 여부를 명시적으로 판단하고 문서화하세요.".to_string(),
-        "KLAW_002" => "위험도 평가 함수를 호출하세요.".to_string(),
-        "KLAW_003" => "위험도 0.8 이상 시 결과 제공을 거부하는 로직을 추가하세요.".to_string(),
-        "KLAW_004" => "'AI 생성' 또는 'Generated by AI' 표시를 추가하세요.".to_string(),
-        "KLAW_005" => "워터마크 모듈을 사용하여 비가시적 워터마크를 삽입하세요.".to_string(),
-        "KLAW_006" => "코드에 주석과 문서화를 추가하세요.".to_string(),
-        "KLAW_024" => "개인식별정보를 제거하거나 마스킹하세요.".to_string(),
-        "KLAW_025" => "금융정보를 제거하거나 마스킹하세요.".to_string(),
-        "KLAW_029" => "의료정보를 제거하거나 마스킹하세요.".to_string(),
-        "KLAW_030" => "기업 비밀이 포함된 내용을 제거하세요.".to_string(),
+        "K-LAW_001" => "고영향 AI 여부를 명시적으로 판단하고 문서화하세요.".to_string(),
+        "K-LAW_002" => "위험도 평가 함수를 호출하세요.".to_string(),
+        "K-LAW_003" => "위험도 0.8 이상 시 결과 제공을 거부하는 로직을 추가하세요.".to_string(),
+        "K-LAW_004" => "'AI 생성' 또는 'Generated by AI' 표시를 추가하세요.".to_string(),
+        "K-LAW_005" => "워터마크 모듈을 사용하여 비가시적 워터마크를 삽입하세요.".to_string(),
+        "K-LAW_006" => "코드에 주석과 문서화를 추가하세요.".to_string(),
+        "K-LAW_024" => "개인식별정보를 제거하거나 마스킹하세요.".to_string(),
+        "K-LAW_025" => "금융정보를 제거하거나 마스킹하세요.".to_string(),
+        "K-LAW_029" => "의료정보를 제거하거나 마스킹하세요.".to_string(),
+        "K-LAW_030" => "기업 비밀이 포함된 내용을 제거하세요.".to_string(),
         _ => "규칙을 준수하세요.".to_string(),
     }
 }

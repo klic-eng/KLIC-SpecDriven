@@ -15,6 +15,7 @@ mod reverse;
 mod llm;
 mod assistant;
 mod i18n;
+mod requirement_ids;
 
 // HADA 3단계 검토
 mod hada_types;

@@ -23,11 +23,11 @@
 
 use clap::Subcommand;
 use colored::Colorize;
-use std::collections::{HashMap, HashSet};
-use std::fs;
-use std::path::PathBuf;
 use regex::Regex;
 use serde::Serialize;
+use std::collections::{HashMap, HashSet};
+use std::fs;
+use std::path::{Path, PathBuf};
 
 /// Sync 액션
 #[derive(Subcommand, Clone)]
@@ -147,11 +147,18 @@ struct SpecMetadata {
 /// Sync 명령어 핸들러
 pub fn handle_sync(action: SyncAction) -> Result<(), String> {
     match action {
-        SyncAction::Check { name, path, verbose } => handle_check(name.as_deref(), &path, verbose),
+        SyncAction::Check {
+            name,
+            path,
+            verbose,
+        } => handle_check(name.as_deref(), &path, verbose),
         SyncAction::Report { name, path, output } => handle_report(&name, &path, output.as_deref()),
-        SyncAction::Constitution { name, fix, json, verbose } => {
-            handle_constitution(name.as_deref(), fix, json, verbose)
-        }
+        SyncAction::Constitution {
+            name,
+            fix,
+            json,
+            verbose,
+        } => handle_constitution(name.as_deref(), fix, json, verbose),
     }
 }
 
@@ -166,9 +173,15 @@ fn find_spec_dir() -> Result<PathBuf, String> {
 }
 
 fn handle_check(name: Option<&str>, code_path: &str, verbose: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       🔄 스펙-코드 동기화 검사".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let spec_dir = find_spec_dir()?;
     println!("  {} 스펙 디렉토리: {}", "📁".cyan(), spec_dir.display());
@@ -230,7 +243,11 @@ fn handle_check(name: Option<&str>, code_path: &str, verbose: bool) -> Result<()
     };
 
     println!("    {} 동기화율: {}", status_icon, rate_color);
-    println!("    구현됨: {} / {} 요구사항", implemented_ids.len(), all_ids.len());
+    println!(
+        "    구현됨: {} / {} 요구사항",
+        implemented_ids.len(),
+        all_ids.len()
+    );
 
     // 미구현 요구사항
     let unimplemented: Vec<_> = all_ids.difference(&implemented_ids).collect();
@@ -277,9 +294,15 @@ fn handle_check(name: Option<&str>, code_path: &str, verbose: bool) -> Result<()
 }
 
 fn handle_report(name: &str, code_path: &str, output: Option<&str>) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📊 동기화 리포트".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let spec_dir = find_spec_dir()?;
     let spec_path = spec_dir.join(name);
@@ -331,7 +354,7 @@ fn handle_report(name: &str, code_path: &str, output: Option<&str>) -> Result<()
             for r in refs {
                 report.push_str(&format!("- `{}:{}`\n", r.file, r.line));
             }
-            report.push_str("\n");
+            report.push('\n');
         } else {
             report.push_str("**코드 참조:** 없음\n\n");
         }
@@ -349,18 +372,33 @@ fn handle_report(name: &str, code_path: &str, output: Option<&str>) -> Result<()
     println!("  {}", "─".repeat(40));
     println!("  {} 요구사항: {} 개", "📋".cyan(), requirements.len());
     println!("  {} 구현됨: {} 개", "🟢".green(), implemented_count);
-    println!("  {} 미구현: {} 개", "❌".red(), requirements.len() - implemented_count);
+    println!(
+        "  {} 미구현: {} 개",
+        "❌".red(),
+        requirements.len() - implemented_count
+    );
     println!("  {} 동기화율: {:.1}%", "📊".cyan(), sync_rate);
 
     Ok(())
 }
 
 /// 헌법 준수 검증 핸들러
-fn handle_constitution(name: Option<&str>, fix: bool, json: bool, verbose: bool) -> Result<(), String> {
+fn handle_constitution(
+    name: Option<&str>,
+    fix: bool,
+    json: bool,
+    verbose: bool,
+) -> Result<(), String> {
     if !json {
-        println!("\n{}", "═══════════════════════════════════════════════".cyan());
+        println!(
+            "\n{}",
+            "═══════════════════════════════════════════════".cyan()
+        );
         println!("{}", "       ⚖️ 헌법 준수 검증".cyan().bold());
-        println!("{}", "═══════════════════════════════════════════════".cyan());
+        println!(
+            "{}",
+            "═══════════════════════════════════════════════".cyan()
+        );
     }
 
     let spec_dir = find_spec_dir()?;
@@ -374,12 +412,16 @@ fn handle_constitution(name: Option<&str>, fix: bool, json: bool, verbose: bool)
 
     if specs.is_empty() {
         if json {
-            println!("{}", serde_json::to_string_pretty(&ConstitutionResult {
-                specs_checked: 0,
-                compliance_rate: 100.0,
-                violations: vec![],
-                warnings: vec!["등록된 스펙이 없습니다.".to_string()],
-            }).unwrap());
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&ConstitutionResult {
+                    specs_checked: 0,
+                    compliance_rate: 100.0,
+                    violations: vec![],
+                    warnings: vec!["등록된 스펙이 없습니다.".to_string()],
+                })
+                .unwrap()
+            );
         } else {
             println!("\n  {} 등록된 스펙이 없습니다.", "ℹ️".blue());
         }
@@ -404,8 +446,8 @@ fn handle_constitution(name: Option<&str>, fix: bool, json: bool, verbose: bool)
             continue;
         }
 
-        let content = fs::read_to_string(&req_path)
-            .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+        let content =
+            fs::read_to_string(&req_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
 
         // 메타데이터 파싱
         let metadata = parse_spec_metadata(&content, spec_name, &spec_path);
@@ -424,9 +466,10 @@ fn handle_constitution(name: Option<&str>, fix: bool, json: bool, verbose: bool)
 
         // 2. AI 사용 스펙의 G-SER-AI 검증
         let ai_tags = ["ai", "llm", "prompt", "gpt", "claude", "openai"];
-        let uses_ai = metadata.tags.iter().any(|t| {
-            ai_tags.iter().any(|ai| t.to_lowercase().contains(ai))
-        });
+        let uses_ai = metadata
+            .tags
+            .iter()
+            .any(|t| ai_tags.iter().any(|ai| t.to_lowercase().contains(ai)));
 
         if uses_ai && !content.contains("G-SER-AI") {
             violations.push(ConstitutionViolation {
@@ -435,14 +478,19 @@ fn handle_constitution(name: Option<&str>, fix: bool, json: bool, verbose: bool)
                 violation: ViolationType::MissingGSerAi,
                 severity: ViolationSeverity::High,
                 auto_fixable: true,
-                message: format!("AI 기능 사용 (tags: {:?}) 시 G-SER-AI 요구사항 필요", metadata.tags),
+                message: format!(
+                    "AI 기능 사용 (tags: {:?}) 시 G-SER-AI 요구사항 필요",
+                    metadata.tags
+                ),
             });
         }
 
         // 3. 외부 데이터 처리 스펙의 G-SER-PII 검증
         let external_tags = ["external", "api", "user-data", "pii", "personal"];
         let uses_external = metadata.tags.iter().any(|t| {
-            external_tags.iter().any(|ext| t.to_lowercase().contains(ext))
+            external_tags
+                .iter()
+                .any(|ext| t.to_lowercase().contains(ext))
         });
 
         if uses_external && !content.contains("G-SER-PII") {
@@ -452,15 +500,18 @@ fn handle_constitution(name: Option<&str>, fix: bool, json: bool, verbose: bool)
                 violation: ViolationType::MissingGSerPii,
                 severity: ViolationSeverity::High,
                 auto_fixable: true,
-                message: format!("외부 데이터 처리 (tags: {:?}) 시 G-SER-PII 요구사항 필요", metadata.tags),
+                message: format!(
+                    "외부 데이터 처리 (tags: {:?}) 시 G-SER-PII 요구사항 필요",
+                    metadata.tags
+                ),
             });
         }
 
         // 4. RFC 2119 키워드 검증
-        let has_rfc2119 = content.contains("**MUST**") ||
-            content.contains("**SHALL**") ||
-            content.contains("**SHOULD**") ||
-            content.contains("**MAY**");
+        let has_rfc2119 = content.contains("**MUST**")
+            || content.contains("**SHALL**")
+            || content.contains("**SHOULD**")
+            || content.contains("**MAY**");
 
         if !has_rfc2119 {
             violations.push(ConstitutionViolation {
@@ -474,10 +525,10 @@ fn handle_constitution(name: Option<&str>, fix: bool, json: bool, verbose: bool)
         }
 
         // 5. 티어 마커 검증
-        let has_tier_marker = content.contains("🟢") ||
-            content.contains("🔵") ||
-            content.contains("🟡") ||
-            content.contains("🔴");
+        let has_tier_marker = content.contains("🟢")
+            || content.contains("🔵")
+            || content.contains("🟡")
+            || content.contains("🔴");
 
         if !has_tier_marker {
             violations.push(ConstitutionViolation {
@@ -501,11 +552,13 @@ fn handle_constitution(name: Option<&str>, fix: bool, json: bool, verbose: bool)
     }
 
     // 준수율 계산
-    let compliant_specs = specs.len() - violations.iter()
-        .filter(|v| matches!(v.severity, ViolationSeverity::Critical))
-        .map(|v| v.spec_id.clone())
-        .collect::<HashSet<_>>()
-        .len();
+    let compliant_specs = specs.len()
+        - violations
+            .iter()
+            .filter(|v| matches!(v.severity, ViolationSeverity::Critical))
+            .map(|v| v.spec_id.clone())
+            .collect::<HashSet<_>>()
+            .len();
 
     let compliance_rate = if specs.is_empty() {
         100.0
@@ -554,13 +607,16 @@ fn handle_constitution(name: Option<&str>, fix: bool, json: bool, verbose: bool)
         println!("\n  {}", "❌ 위반 사항".red().bold());
         println!("  {}", "─".repeat(40));
 
-        let critical: Vec<_> = violations.iter()
+        let critical: Vec<_> = violations
+            .iter()
             .filter(|v| matches!(v.severity, ViolationSeverity::Critical))
             .collect();
-        let high: Vec<_> = violations.iter()
+        let high: Vec<_> = violations
+            .iter()
             .filter(|v| matches!(v.severity, ViolationSeverity::High))
             .collect();
-        let medium: Vec<_> = violations.iter()
+        let medium: Vec<_> = violations
+            .iter()
             .filter(|v| matches!(v.severity, ViolationSeverity::Medium))
             .collect();
 
@@ -614,7 +670,11 @@ fn handle_constitution(name: Option<&str>, fix: bool, json: bool, verbose: bool)
                 }
             }
 
-            println!("\n  {} {} 개 위반 사항 수정 완료", "🟢".green(), fixed_count);
+            println!(
+                "\n  {} {} 개 위반 사항 수정 완료",
+                "🟢".green(),
+                fixed_count
+            );
         }
     } else if violations.iter().any(|v| v.auto_fixable) {
         println!("\n  {}", "💡 자동 수정 가능".yellow());
@@ -634,7 +694,7 @@ fn handle_constitution(name: Option<&str>, fix: bool, json: bool, verbose: bool)
 }
 
 /// 스펙 메타데이터 파싱
-fn parse_spec_metadata(content: &str, spec_id: &str, path: &PathBuf) -> SpecMetadata {
+fn parse_spec_metadata(content: &str, spec_id: &str, path: &Path) -> SpecMetadata {
     let mut title = spec_id.to_string();
     let mut tier = "core".to_string();
     let mut tags: Vec<String> = Vec::new();
@@ -645,21 +705,24 @@ fn parse_spec_metadata(content: &str, spec_id: &str, path: &PathBuf) -> SpecMeta
             let yaml = &content[start + 3..start + 3 + end];
 
             // title 추출
-            if let Some(cap) = Regex::new(r#"title:\s*"?([^"\n]+)"?"#).ok()
+            if let Some(cap) = Regex::new(r#"title:\s*"?([^"\n]+)"?"#)
+                .ok()
                 .and_then(|re| re.captures(yaml))
             {
                 title = cap[1].trim().to_string();
             }
 
             // tier 추출
-            if let Some(cap) = Regex::new(r#"tier:\s*"?([^"\n]+)"?"#).ok()
+            if let Some(cap) = Regex::new(r#"tier:\s*"?([^"\n]+)"?"#)
+                .ok()
                 .and_then(|re| re.captures(yaml))
             {
                 tier = cap[1].trim().to_string();
             }
 
             // tags 추출
-            if let Some(cap) = Regex::new(r#"tags:\s*\[([^\]]+)\]"#).ok()
+            if let Some(cap) = Regex::new(r#"tags:\s*\[([^\]]+)\]"#)
+                .ok()
                 .and_then(|re| re.captures(yaml))
             {
                 let tags_str = &cap[1];
@@ -676,30 +739,23 @@ fn parse_spec_metadata(content: &str, spec_id: &str, path: &PathBuf) -> SpecMeta
         title,
         tier,
         tags,
-        path: path.clone(),
+        path: path.to_path_buf(),
     }
 }
 
 /// 위반 사항 자동 수정
 fn apply_fix(violation: &ConstitutionViolation) -> Result<(), String> {
-    let content = fs::read_to_string(&violation.spec_path)
-        .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+    let content =
+        fs::read_to_string(&violation.spec_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
 
     let new_content = match violation.violation {
-        ViolationType::MissingGCorConst => {
-            insert_g_cor_const(&content)
-        }
-        ViolationType::MissingGSerAi => {
-            insert_g_ser_ai(&content)
-        }
-        ViolationType::MissingGSerPii => {
-            insert_g_ser_pii(&content)
-        }
+        ViolationType::MissingGCorConst => insert_g_cor_const(&content),
+        ViolationType::MissingGSerAi => insert_g_ser_ai(&content),
+        ViolationType::MissingGSerPii => insert_g_ser_pii(&content),
         _ => return Err("자동 수정 불가".to_string()),
     };
 
-    fs::write(&violation.spec_path, new_content)
-        .map_err(|e| format!("파일 쓰기 실패: {}", e))?;
+    fs::write(&violation.spec_path, new_content).map_err(|e| format!("파일 쓰기 실패: {}", e))?;
 
     Ok(())
 }
@@ -841,14 +897,13 @@ fn collect_spec_names(spec_dir: &PathBuf) -> Result<Vec<String>, String> {
 
 /// requirements.md에서 요구사항 ID 추출
 /// 12-카테고리 시스템 지원
-fn extract_requirements(spec_dir: &PathBuf, name: &str) -> Result<Vec<Requirement>, String> {
+fn extract_requirements(spec_dir: &Path, name: &str) -> Result<Vec<Requirement>, String> {
     let req_path = spec_dir.join(name).join("requirements.md");
     if !req_path.exists() {
         return Ok(Vec::new());
     }
 
-    let content = fs::read_to_string(&req_path)
-        .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+    let content = fs::read_to_string(&req_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
 
     // 12-카테고리 + Legacy 패턴 지원
     // 12-카테고리: G-SFR, G-DAR, G-INR, G-COR, G-PER, G-SER, G-TER, G-ACR, G-OPR, G-MNR, G-USR, G-SUR
@@ -872,7 +927,10 @@ fn extract_requirements(spec_dir: &PathBuf, name: &str) -> Result<Vec<Requiremen
 }
 
 /// 코드에서 요구사항 ID 참조 검색
-fn scan_code_for_requirements(path: &str, requirements: &[Requirement]) -> Result<Vec<CodeReference>, String> {
+fn scan_code_for_requirements(
+    path: &str,
+    requirements: &[Requirement],
+) -> Result<Vec<CodeReference>, String> {
     let mut refs = Vec::new();
     let path = PathBuf::from(path);
 
@@ -908,7 +966,8 @@ fn scan_directory_recursive(
         let path = entry.path();
 
         if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
-            if name.starts_with('.') || name == "node_modules" || name == "target" || name == "dist" {
+            if name.starts_with('.') || name == "node_modules" || name == "target" || name == "dist"
+            {
                 continue;
             }
         }
@@ -916,7 +975,21 @@ fn scan_directory_recursive(
         if path.is_dir() {
             scan_directory_recursive(&path, re, valid_ids, refs)?;
         } else if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
-            if matches!(ext, "rs" | "ts" | "tsx" | "js" | "jsx" | "py" | "go" | "java" | "kt" | "swift" | "c" | "cpp" | "h") {
+            if matches!(
+                ext,
+                "rs" | "ts"
+                    | "tsx"
+                    | "js"
+                    | "jsx"
+                    | "py"
+                    | "go"
+                    | "java"
+                    | "kt"
+                    | "swift"
+                    | "c"
+                    | "cpp"
+                    | "h"
+            ) {
                 scan_file(&path, re, valid_ids, refs)?;
             }
         }

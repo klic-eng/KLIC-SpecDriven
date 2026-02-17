@@ -3,8 +3,8 @@
 //! 스펙 생성, 검증, 목록 조회, 상태 확인, 파싱 기능을 제공합니다.
 //! 기존 commands/spec 모듈의 로직을 Service Layer로 캡슐화합니다.
 
+use super::service_trait::{Service, ServiceContext, ServiceError};
 use crate::gido_paths;
-use super::service_trait::{Service, ServiceError, ServiceContext};
 
 /// SpecService - 스펙 관리 비즈니스 로직
 ///
@@ -72,8 +72,7 @@ impl SpecService {
     ///
     /// * `verbose` - 상세 정보 표시
     pub fn list(&self, verbose: bool) -> Result<(), ServiceError> {
-        crate::commands::spec::list::handle_list(verbose)
-            .map_err(ServiceError::Internal)
+        crate::commands::spec::list::handle_list(verbose).map_err(ServiceError::Internal)
     }
 
     /// 스펙 상태 조회
@@ -82,8 +81,7 @@ impl SpecService {
     ///
     /// * `name` - 스펙 이름
     pub fn status(&self, name: &str) -> Result<(), ServiceError> {
-        crate::commands::spec::list::handle_status(name)
-            .map_err(ServiceError::Internal)
+        crate::commands::spec::list::handle_status(name).map_err(ServiceError::Internal)
     }
 
     /// 스펙 파싱 (마크다운 → JSON)
@@ -93,8 +91,7 @@ impl SpecService {
     /// * `name` - 스펙 이름 (None이면 전체)
     /// * `output` - 출력 디렉토리 (기본: .gido/data)
     pub fn parse(&self, name: Option<&str>, output: &str) -> Result<(), ServiceError> {
-        crate::commands::spec::parse::handle_parse(name, output)
-            .map_err(ServiceError::Internal)
+        crate::commands::spec::parse::handle_parse(name, output).map_err(ServiceError::Internal)
     }
 
     /// 스펙 존재 확인
@@ -129,7 +126,10 @@ impl SpecService {
         let spec_dir = self.get_path(name)?;
         let req_path = spec_dir.join("requirements.md");
         if !req_path.exists() {
-            return Err(ServiceError::CodeNotFound(format!("{}/requirements.md", name)));
+            return Err(ServiceError::CodeNotFound(format!(
+                "{}/requirements.md",
+                name
+            )));
         }
         Ok(req_path)
     }
@@ -148,7 +148,13 @@ impl Service for SpecService {
 
     fn execute(&self, input: Self::Input) -> Result<Self::Output, ServiceError> {
         match input {
-            SpecInput::Create { name, template, questions, auto_classify, scan_path } => {
+            SpecInput::Create {
+                name,
+                template,
+                questions,
+                auto_classify,
+                scan_path,
+            } => {
                 self.create(&name, template, questions, auto_classify, &scan_path)?;
                 Ok(SpecOutput::Success)
             }

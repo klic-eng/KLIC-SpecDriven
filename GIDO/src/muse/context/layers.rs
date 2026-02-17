@@ -48,7 +48,7 @@ impl ContextLayer {
     }
 
     /// 문자열에서 파싱
-    pub fn from_str(s: &str) -> Option<Self> {
+    pub fn parse(s: &str) -> Option<Self> {
         match s {
             "file_structure" => Some(ContextLayer::FileStructure),
             "code_patterns" => Some(ContextLayer::CodePatterns),
@@ -63,12 +63,12 @@ impl ContextLayer {
     /// 레이어 우선순위 (낮을수록 중요)
     pub fn priority(&self) -> u8 {
         match self {
-            ContextLayer::ProjectRules => 1,     // 가장 중요
+            ContextLayer::ProjectRules => 1, // 가장 중요
             ContextLayer::FileStructure => 2,
             ContextLayer::CodePatterns => 3,
             ContextLayer::TestPatterns => 4,
             ContextLayer::ErrorLearnings => 5,
-            ContextLayer::RuntimeContext => 6,    // 가장 덜 중요
+            ContextLayer::RuntimeContext => 6, // 가장 덜 중요
         }
     }
 
@@ -126,12 +126,7 @@ impl Default for ContextMetadata {
 
 impl ContextItem {
     /// 새 컨텍스트 항목 생성
-    pub fn new(
-        id: String,
-        layer: ContextLayer,
-        content: String,
-        source: PathBuf,
-    ) -> Self {
+    pub fn new(id: String, layer: ContextLayer, content: String, source: PathBuf) -> Self {
         let now = chrono::Utc::now();
         Self {
             id,
@@ -173,7 +168,7 @@ impl ContextItem {
             score *= time_decay;
         }
 
-        score.min(1.0).max(0.0)
+        score.clamp(0.0, 1.0)
     }
 
     /// 사용 기록
@@ -294,7 +289,11 @@ impl ContextResult {
         let mut output = String::from("## Context\n\n");
 
         for item in &self.items {
-            output.push_str(&format!("### {} ({})\n", item.layer.korean_name(), item.layer.as_str()));
+            output.push_str(&format!(
+                "### {} ({})\n",
+                item.layer.korean_name(),
+                item.layer.as_str()
+            ));
             output.push_str(&format!("**Source:** `{}`\n\n", item.source.display()));
             output.push_str(&format!("{}\n\n", item.content));
         }
@@ -321,8 +320,11 @@ mod tests {
 
     #[test]
     fn test_context_layer_from_str() {
-        assert_eq!(ContextLayer::from_str("file_structure"), Some(ContextLayer::FileStructure));
-        assert_eq!(ContextLayer::from_str("invalid"), None);
+        assert_eq!(
+            ContextLayer::parse("file_structure"),
+            Some(ContextLayer::FileStructure)
+        );
+        assert_eq!(ContextLayer::parse("invalid"), None);
     }
 
     #[test]

@@ -6,10 +6,11 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 /// 의존성 타입
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum DependencyType {
     /// 다른 도메인을 사용 (호출)
+    #[default]
     Uses,
     /// 다른 도메인을 확장
     Extends,
@@ -41,12 +42,6 @@ impl DependencyType {
             Self::Extends => "⇒",
             Self::Implements => "⊳",
         }
-    }
-}
-
-impl Default for DependencyType {
-    fn default() -> Self {
-        Self::Uses
     }
 }
 
@@ -93,7 +88,11 @@ impl Domain {
         Self {
             id: id.to_string(),
             description: description.to_string(),
-            path: crate::gido_paths::gido_dir().join("domains").join(id).to_string_lossy().to_string(),
+            path: crate::gido_paths::gido_dir()
+                .join("domains")
+                .join(id)
+                .to_string_lossy()
+                .to_string(),
             specs: Vec::new(),
             dependencies: Vec::new(),
             tags: Vec::new(),
@@ -122,7 +121,12 @@ impl Domain {
     }
 
     /// 의존성 추가
-    pub fn add_dependency(&mut self, target: &str, dep_type: DependencyType, description: Option<String>) {
+    pub fn add_dependency(
+        &mut self,
+        target: &str,
+        dep_type: DependencyType,
+        description: Option<String>,
+    ) {
         // 기존 의존성 업데이트 또는 추가
         if let Some(dep) = self.dependencies.iter_mut().find(|d| d.target == target) {
             dep.dependency_type = dep_type;

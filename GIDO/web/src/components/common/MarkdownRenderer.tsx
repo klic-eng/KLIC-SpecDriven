@@ -193,22 +193,31 @@ function CollapsibleSection({
 
 // YAML Frontmatter 및 자동화 테이블 제거
 function stripFrontmatter(content: string): string {
-  // 패턴 1: 표준 frontmatter (---로 시작해서 ---로 끝남)
-  const standardFrontmatter = content.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/);
-  if (standardFrontmatter) {
-    return content.slice(standardFrontmatter[0].length);
+  let result = content;
+
+  // 모든 연속된 frontmatter 블록 제거 (---로 시작해서 ---로 끝나는 패턴)
+  // 템플릿 메타데이터 + 스펙 프론트메터 두 개가 연속될 수 있음
+  const frontmatterPattern = /^---\s*\r?\n[\s\S]*?\r?\n---\s*(\r?\n)?/;
+  while (frontmatterPattern.test(result)) {
+    result = result.replace(frontmatterPattern, '');
   }
 
-  // 패턴 2: GIDO 스펙 형식 - 첫 번째 ## (h2)부터 시작
-  // 형식: # 제목 -> --- -> YAML 블록 -> --- -> ## 본문
-  // 또는: # 제목 -> YAML 블록 (--- 없음) -> ## 본문
-  const h2Match = content.match(/(\r?\n)(## )/);
-  if (h2Match && h2Match.index !== undefined) {
-    // ## 바로 앞부터 시작
-    return content.slice(h2Match.index + h2Match[1].length);
+  // 여전히 프론트메터가 남아있거나, # 제목 이전의 YAML 블록이 있는 경우
+  // 첫 번째 실제 마크다운 제목(# 또는 ##)을 찾아서 그 앞부분 제거
+  const titleMatch = result.match(/(\r?\n)(#{1,2}\s)/);
+  if (titleMatch && titleMatch.index !== undefined) {
+    // 제목 앞에 남은 YAML-like 내용이 있으면 제거
+    const beforeTitle = result.slice(0, titleMatch.index);
+    // YAML 키:값 패턴이 많으면 프론트메터로 간주
+    const yamlLines = beforeTitle.split('\n').filter(line =>
+      /^\s*[a-z_]+:\s*.+/i.test(line) || line.trim() === '---'
+    );
+    if (yamlLines.length > 3) {
+      result = result.slice(titleMatch.index + titleMatch[1].length);
+    }
   }
 
-  return content;
+  return result.trimStart();
 }
 
 // 콘텐츠를 h2 섹션별로 분할

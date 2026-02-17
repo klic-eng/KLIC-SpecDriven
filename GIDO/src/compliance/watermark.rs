@@ -1,6 +1,6 @@
 //! AI 콘텐츠 워터마크 시스템
 //!
-//! 한국 AI 기본법 KLAW_004, KLAW_005 준수
+//! 한국 AI 기본법 K-LAW_004, K-LAW_005 준수
 //! AI가 생성한 콘텐츠에 워터마크를 삽입하여 투명성 확보
 
 use super::ContentType;
@@ -88,8 +88,10 @@ pub fn apply_watermark_with_config(
     config: &WatermarkConfig,
 ) -> WatermarkResult {
     let mut result = content.to_string();
-    let mut metadata = WatermarkMetadata::default();
-    metadata.content_type = format!("{:?}", content_type);
+    let metadata = WatermarkMetadata {
+        content_type: format!("{:?}", content_type),
+        ..Default::default()
+    };
 
     // 콘텐츠 유형별 워터마크 적용
     match content_type {
@@ -140,7 +142,6 @@ fn apply_code_watermark(content: &str, config: &WatermarkConfig) -> String {
         CommentStyle::HashStyle => format!("# {}\n", watermark_text),
         CommentStyle::DoubleSlash => format!("// {}\n", watermark_text),
         CommentStyle::HtmlStyle => format!("<!-- {} -->\n", watermark_text),
-        CommentStyle::Unknown => format!("// {}\n", watermark_text),
     };
 
     format!("{}{}", header, content)
@@ -167,10 +168,7 @@ fn apply_document_watermark(content: &str, config: &WatermarkConfig) -> String {
         "📌 이 콘텐츠는 AI에 의해 생성되었습니다 (한국 AI 기본법 준수)".to_string()
     });
 
-    format!(
-        "> {}\n\n---\n\n{}",
-        watermark_text, content
-    )
+    format!("> {}\n\n---\n\n{}", watermark_text, content)
 }
 
 /// 문서에 비가시적 워터마크 적용
@@ -183,9 +181,10 @@ fn apply_invisible_document_watermark(content: &str, metadata: &WatermarkMetadat
 
 /// 일반 콘텐츠에 워터마크 적용
 fn apply_generic_watermark(content: &str, config: &WatermarkConfig) -> String {
-    let watermark_text = config.custom_text.clone().unwrap_or_else(|| {
-        "[AI Generated Content - GIDO]".to_string()
-    });
+    let watermark_text = config
+        .custom_text
+        .clone()
+        .unwrap_or_else(|| "[AI Generated Content - GIDO]".to_string());
 
     format!("{}\n\n{}", watermark_text, content)
 }
@@ -193,11 +192,10 @@ fn apply_generic_watermark(content: &str, config: &WatermarkConfig) -> String {
 /// 주석 스타일
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum CommentStyle {
-    CStyle,       // /* */
-    HashStyle,    // #
-    DoubleSlash,  // //
-    HtmlStyle,    // <!-- -->
-    Unknown,
+    CStyle,      // /* */
+    HashStyle,   // #
+    DoubleSlash, // //
+    HtmlStyle,   // <!-- -->
 }
 
 /// 코드의 주석 스타일 감지
@@ -210,9 +208,12 @@ fn detect_comment_style(content: &str) -> CommentStyle {
     } else if content.contains("<!DOCTYPE") || content.contains("<html") {
         // HTML
         CommentStyle::HtmlStyle
-    } else if content.contains("fn ") || content.contains("impl ")
-        || content.contains("let ") || content.contains("const ")
-        || content.contains("function ") || content.contains("class ")
+    } else if content.contains("fn ")
+        || content.contains("impl ")
+        || content.contains("let ")
+        || content.contains("const ")
+        || content.contains("function ")
+        || content.contains("class ")
     {
         // Rust, JavaScript, TypeScript, Java, C++
         CommentStyle::DoubleSlash
@@ -367,8 +368,17 @@ mod tests {
 
     #[test]
     fn test_detect_comment_style() {
-        assert_eq!(detect_comment_style("#!/bin/bash\necho hello"), CommentStyle::HashStyle);
-        assert_eq!(detect_comment_style("fn main() {}"), CommentStyle::DoubleSlash);
-        assert_eq!(detect_comment_style("<!DOCTYPE html>"), CommentStyle::HtmlStyle);
+        assert_eq!(
+            detect_comment_style("#!/bin/bash\necho hello"),
+            CommentStyle::HashStyle
+        );
+        assert_eq!(
+            detect_comment_style("fn main() {}"),
+            CommentStyle::DoubleSlash
+        );
+        assert_eq!(
+            detect_comment_style("<!DOCTYPE html>"),
+            CommentStyle::HtmlStyle
+        );
     }
 }

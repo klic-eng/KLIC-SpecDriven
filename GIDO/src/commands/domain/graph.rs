@@ -2,10 +2,10 @@
 //!
 //! Mermaid/DOT 그래프 생성, 사이클 감지, 위상 정렬
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use super::helpers::{list_all_specs, load_registry};
+use super::types::{CycleResult, DomainRegistry, GraphEdge};
 use colored::Colorize;
-use super::types::{DomainRegistry, CycleResult, GraphEdge};
-use super::helpers::{load_registry, list_all_specs};
+use std::collections::{HashMap, HashSet, VecDeque};
 
 /// 그래프 출력 포맷
 #[derive(Debug, Clone, PartialEq)]
@@ -45,8 +45,7 @@ pub fn handle_graph(format_str: &str, output: Option<&str>) -> Result<(), String
     };
 
     if let Some(path) = output {
-        std::fs::write(path, &graph_content)
-            .map_err(|e| format!("파일 저장 실패: {}", e))?;
+        std::fs::write(path, &graph_content).map_err(|e| format!("파일 저장 실패: {}", e))?;
         println!("{} 그래프를 저장했습니다: {}", "Saved".green().bold(), path);
     } else {
         println!("{}", graph_content);
@@ -81,7 +80,9 @@ fn generate_mermaid(registry: &DomainRegistry) -> String {
                 "implements" => "==>",
                 _ => "-->",
             };
-            let label = dep.description.as_ref()
+            let label = dep
+                .description
+                .as_ref()
                 .map(|s| format!("|{}|", s))
                 .unwrap_or_default();
             lines.push(format!("    {}{}{}{}", domain.id, arrow, label, dep.target));
@@ -122,14 +123,18 @@ fn generate_dot(registry: &DomainRegistry) -> String {
                 "implements" => ", style=bold",
                 _ => "",
             };
-            let label = dep.description.as_ref()
+            let label = dep
+                .description
+                .as_ref()
                 .map(|s| format!(", label=\"{}\"", s))
                 .unwrap_or_default();
             lines.push(format!(
-                "    \"{}\" -> \"{}\" [{}{}];",
-                domain.id, dep.target,
+                "    \"{}\" -> \"{}\" [{}{}{}];",
+                domain.id,
+                dep.target,
                 dep.dependency_type.as_str(),
-                format!("{}{}", style, label)
+                style,
+                label,
             ));
         }
     }
@@ -140,7 +145,8 @@ fn generate_dot(registry: &DomainRegistry) -> String {
 
 /// JSON 그래프 생성
 fn generate_json(registry: &DomainRegistry) -> Result<String, String> {
-    let edges: Vec<GraphEdge> = registry.list()
+    let edges: Vec<GraphEdge> = registry
+        .list()
         .iter()
         .flat_map(|d| {
             d.dependencies.iter().map(move |dep| GraphEdge {
@@ -171,8 +177,7 @@ fn generate_json(registry: &DomainRegistry) -> Result<String, String> {
         }).collect::<Vec<_>>(),
     });
 
-    serde_json::to_string_pretty(&output)
-        .map_err(|e| format!("JSON 변환 실패: {}", e))
+    serde_json::to_string_pretty(&output).map_err(|e| format!("JSON 변환 실패: {}", e))
 }
 
 /// 사이클 감지 (Tarjan의 강결합 요소 알고리즘 기반 DFS)
@@ -215,7 +220,14 @@ pub fn detect_cycles(registry: &DomainRegistry) -> Result<CycleResult, String> {
 
     for domain in registry.list() {
         if !visited.contains(&domain.id) {
-            dfs(&domain.id, registry, &mut visited, &mut rec_stack, &mut path, &mut cycles);
+            dfs(
+                &domain.id,
+                registry,
+                &mut visited,
+                &mut rec_stack,
+                &mut path,
+                &mut cycles,
+            );
         }
     }
 
@@ -234,7 +246,7 @@ pub fn topological_sort(registry: &DomainRegistry) -> Result<Vec<String>, String
 
     for domain in registry.list() {
         in_degree.entry(domain.id.clone()).or_insert(0);
-        dependents.entry(domain.id.clone()).or_insert_with(Vec::new);
+        dependents.entry(domain.id.clone()).or_default();
     }
 
     // A → B (A depends on B) 이면 A의 진입 차수 증가, B의 dependents에 A 추가
@@ -242,8 +254,9 @@ pub fn topological_sort(registry: &DomainRegistry) -> Result<Vec<String>, String
         for dep in &domain.dependencies {
             // domain.id가 dep.target에 의존
             *in_degree.entry(domain.id.clone()).or_insert(0) += 1;
-            dependents.entry(dep.target.clone())
-                .or_insert_with(Vec::new)
+            dependents
+                .entry(dep.target.clone())
+                .or_default()
                 .push(domain.id.clone());
         }
     }
@@ -328,7 +341,8 @@ pub fn handle_validate() -> Result<(), String> {
 
     // 3. 고아 스펙 검사 (어느 도메인에도 연결되지 않은 스펙)
     let all_specs = list_all_specs()?;
-    let linked_specs: HashSet<_> = registry.list()
+    let linked_specs: HashSet<_> = registry
+        .list()
         .iter()
         .flat_map(|d| d.specs.iter().cloned())
         .collect();
@@ -340,7 +354,11 @@ pub fn handle_validate() -> Result<(), String> {
         .collect();
 
     if !orphan_specs.is_empty() {
-        println!("  {} 도메인에 연결되지 않은 스펙 ({}개)", "!".yellow(), orphan_specs.len());
+        println!(
+            "  {} 도메인에 연결되지 않은 스펙 ({}개)",
+            "!".yellow(),
+            orphan_specs.len()
+        );
         for spec in &orphan_specs {
             println!("    {} {}", "•".yellow(), spec);
         }

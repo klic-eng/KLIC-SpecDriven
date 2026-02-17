@@ -191,7 +191,7 @@ macro_rules! info {
 }
 
 /// 조건부 한글 조사 선택 ('을' vs '를', '이' vs '가', etc.)
-pub fn choose_josa(word: &str, josa_without_batchim: &str, josa_with_batchim: &str) -> String {
+pub fn choose_josa(word: &str, josa_with_batchim: &str, josa_without_batchim: &str) -> String {
     // 마지막 문자가 받침(받침)이 있는지 확인
     let last_char = word.chars().last().unwrap_or(' ');
     let has_batchim = is_korean_batchim(last_char);

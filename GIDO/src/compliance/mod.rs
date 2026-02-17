@@ -42,7 +42,7 @@ pub struct ComplianceResult {
 /// 준법성 위반 항목
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ComplianceViolation {
-    /// 규칙 ID (예: KLAW_001)
+    /// 규칙 ID (예: K-LAW_001)
     pub rule_id: String,
     /// 규칙 설명
     pub description: String,
@@ -136,7 +136,7 @@ impl ComplianceChecker {
 
         if risk_score >= self.risk_threshold {
             violations.push(ComplianceViolation {
-                rule_id: "KLAW_003".to_string(),
+                rule_id: "K-LAW_003".to_string(),
                 description: "위험 평가 점수가 임계값을 초과했습니다".to_string(),
                 severity: Severity::Critical,
                 remediation: format!(
@@ -152,7 +152,7 @@ impl ComplianceChecker {
             if bias_result.has_bias {
                 for bias in &bias_result.detected_biases {
                     warnings.push(ComplianceWarning {
-                        rule_id: "KLAW_011".to_string(),
+                        rule_id: "K-LAW_011".to_string(),
                         message: format!("편향성 감지: {}", bias.category.as_str()),
                         recommendation: bias.suggestion.clone(),
                     });

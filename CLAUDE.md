@@ -15,6 +15,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 cd GIDO
 cargo build                              # 개발 빌드
 cargo build --release                    # 프로덕션 빌드
+./scripts/build-and-install.sh           # 빌드 후 전역 gido 자동 업데이트
+./scripts/build-and-install.sh --release # 릴리즈 빌드 + 전역 업데이트
 cargo run -- <command>                   # CLI 직접 실행
 
 # 테스트
@@ -33,6 +35,8 @@ cd GIDO/web
 npm install && npm run build             # 프로덕션 빌드 → dist/
 npm run dev                              # 개발 서버 (http://localhost:5173)
 npm run lint                             # ESLint + TypeScript 검사
+npm run test                             # Vitest 테스트 실행
+npm run test:coverage                    # 커버리지 포함 테스트
 ```
 
 ### 전체 빌드 (웹 변경 시 필수)
@@ -66,6 +70,19 @@ let specs_dir = PathBuf::from(".gido/specs");
 1. `GIDO_HOME` 환경변수
 2. CWD에서 상위로 10레벨까지 탐색
 3. GIDO CLI 자체의 `.gido/`는 스펙이 없으면 건너뜀
+
+### 플러그인 소스 오브 트루스
+
+GIDO 플러그인 원본은 `GIDO/marketplace/plugins/gido`입니다.
+
+- `GIDO/marketplace/plugins/gido`: 권위 있는 원본
+- `.gido/plugins/gido`: 설치/동기화 결과물(미러)
+
+두 경로의 드리프트는 아래 스크립트로 검증합니다:
+
+```bash
+cd GIDO && bash scripts/check-plugin-drift.sh
+```
 
 ### 템플릿 변수 명명 규칙
 
@@ -160,6 +177,51 @@ gido hooks run <id>               # 훅 실행
 | `gido diff` | `gido analyze diff` |
 | `gido reverse` | `gido analyze reverse` |
 
+## MUSE (자기 개선 엔진)
+
+MUSE는 코드베이스를 분석하여 학습된 패턴을 스킬, 규칙, 훅으로 자동 생성하는 시스템입니다.
+
+### 아키텍처
+
+```
+.gido/muse/
+├── memory.md              # 학습된 패턴 요약
+├── skills/                # 자동 생성된 스킬 (muse:skill:* 형식)
+└── templates/             # 스킬 생성 템플릿
+```
+
+### 학습된 도메인
+
+| 도메인 | 패턴 수 | 주요 스킬 |
+|--------|---------|-----------|
+| Error Handling | 215 | rust-error-handling |
+| API Development | 132 | axum-handler, api-handler |
+| Compliance | 28 | compliance-checker |
+| CLI Structure | 14 | cli-command |
+| Frontend/React | 74 | react-query-hook |
+
+### MUSE 워크플로우
+
+```bash
+# 1. 코드베이스 분석 → instincts 추출
+gido muse analyze
+
+# 2. 학습된 패턴으로 스킬/규칙/훅 제안
+gido muse suggest
+
+# 3. MUSE 메모리 확인
+gido muse list
+```
+
+### 주요 학습 패턴 (Instincts)
+
+| ID | 패턴 | 신뢰도 |
+|----|------|--------|
+| instinct_003 | gido_paths 모듈 사용 | 99% |
+| instinct_013 | Clap Subcommand enum | 98% |
+| instinct_015 | React Query hook wrapper | 97% |
+| instinct_020 | as_str() 메서드 on enums | 96% |
+
 ## 아키텍처
 
 ### 디렉토리 구조
@@ -224,11 +286,14 @@ GIDO/
 | 모듈 | 역할 | 주요 함수/타입 |
 |------|------|----------------|
 | `gido_paths.rs` | .gido 경로 중앙 관리 | `specs_dir()`, `gido_dir()`, `config_dir()` |
-| `commands/spec/` | 스펙 CRUD | `handle_spec()`, validate_spec() |
+| `commands/spec/` | 스펙 CRUD | `handle_spec()`, `validate_spec()` |
 | `commands/web/` | Axum 서버 | `start_server()`, `build_router()` |
 | `analyzers/spec_trust5.rs` | TRUST+ 분석 | `analyze_spec_trust5()` |
 | `compliance/` | AI 기본법 준수 | `check_pii()`, `check_deepfake()` |
 | `llm/` | LLM API 호출 | `call_claude()`, `stream_response()` |
+| `hada_types.rs` | HADA 검토 타입 | `HadaReview`, `ReviewPhase`, `Persona` |
+| `hada_agents.rs` | HADA 페르소나 에이전트 | `AnalystAgent`, `CriticAgent`, `SynthesizerAgent` |
+| `muse/` | 자기 개선 엔진 | `InstinctStore`, `SkillGenerator`, `ContextService` |
 
 ## 개발 규칙 (Constitution)
 
@@ -249,15 +314,15 @@ GIDO/
 | K-THINK-001 | AI는 모든 사고 과정을 영어로 수행 | CRITICAL |
 | K-THINK-002 | 추론은 영어로, 출력은 사용자 언어로 | CRITICAL |
 
-### 한국 AI 기본법 준수 (제10장)
+### K-LAW (한국 AI 기본법) 준수 (제10장)
 
 | ID | 규칙 | 심각도 |
 |----|------|--------|
-| KLAW_004 | AI 생성 콘텐츠 표시 | HIGH |
-| KLAW_024 | 주민번호 등 고유식별정보 입력 금지 | ABSOLUTE |
-| KLAW_025 | 계좌번호, 카드번호 입력 금지 | ABSOLUTE |
-| KLAW_026 | 고객 리스트(개인정보 포함) 입력 금지 | CRITICAL |
-| KLAW_030 | 내부 소스코드를 외부 AI에 그대로 입력 금지 | CRITICAL |
+| K-LAW_004 | AI 생성 콘텐츠 표시 | HIGH |
+| K-LAW_024 | 주민번호 등 고유식별정보 입력 금지 | ABSOLUTE |
+| K-LAW_025 | 계좌번호, 카드번호 입력 금지 | ABSOLUTE |
+| K-LAW_026 | 고객 리스트(개인정보 포함) 입력 금지 | CRITICAL |
+| K-LAW_030 | 내부 소스코드를 외부 AI에 그대로 입력 금지 | CRITICAL |
 
 ## 스펙 형식
 

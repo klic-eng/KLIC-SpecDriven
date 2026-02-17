@@ -137,16 +137,26 @@ const PHASES: &[PipelinePhase] = &[
 pub fn handle_phase(action: PhaseAction) -> Result<(), String> {
     match action {
         PhaseAction::Status => handle_status(),
-        PhaseAction::Run { number, spec, verbose } => handle_run(number, spec.as_deref(), verbose),
+        PhaseAction::Run {
+            number,
+            spec,
+            verbose,
+        } => handle_run(number, spec.as_deref(), verbose),
         PhaseAction::Guide { number } => handle_guide(number),
         PhaseAction::Checklist { spec, output } => handle_checklist(&spec, output.as_deref()),
     }
 }
 
 fn handle_status() -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📊 9단계 파이프라인 현황".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     println!("\n  {}", "📋 단계 목록".yellow());
     println!("  {}", "─".repeat(50));
@@ -157,10 +167,9 @@ fn handle_status() -> Result<(), String> {
         // 실제 프로젝트에서는 상태를 파일에서 읽어옴
         let status = "⬜ 대기";
 
-        println!("  {:>2} │ {:<25} │ {:<15}",
-            phase.number,
-            phase.name,
-            status
+        println!(
+            "  {:>2} │ {:<25} │ {:<15}",
+            phase.number, phase.name, status
         );
     }
 
@@ -201,15 +210,26 @@ fn handle_status() -> Result<(), String> {
 }
 
 fn handle_run(number: u32, spec: Option<&str>, verbose: bool) -> Result<(), String> {
-    if number < 1 || number > 9 {
+    if !(1..=9).contains(&number) {
         return Err("단계 번호는 1-9 사이여야 합니다.".to_string());
     }
 
     let phase = &PHASES[(number - 1) as usize];
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
-    println!("{}", format!("       Phase {} - {}", phase.number, phase.name).cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
+    println!(
+        "{}",
+        format!("       Phase {} - {}", phase.number, phase.name)
+            .cyan()
+            .bold()
+    );
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     println!("\n  {} {}", "📌".cyan(), phase.korean.bold());
     println!("  {}", phase.description.dimmed());
@@ -325,8 +345,11 @@ fn handle_run(number: u32, spec: Option<&str>, verbose: bool) -> Result<(), Stri
     println!("\n  {}", "💡 다음 단계".yellow());
     println!("  {}", "─".repeat(40));
     if number < 9 {
-        println!("    gido phase run {} --spec <name>    # Phase {} 진행",
-            number + 1, number + 1);
+        println!(
+            "    gido phase run {} --spec <name>    # Phase {} 진행",
+            number + 1,
+            number + 1
+        );
     } else {
         println!("    🎉 파이프라인 완료!");
         println!("    gido phase status    # 전체 현황 확인");
@@ -336,14 +359,17 @@ fn handle_run(number: u32, spec: Option<&str>, verbose: bool) -> Result<(), Stri
     println!("\n  {}", "🤖 AI 지원 Phase".cyan());
     println!("  {}", "─".repeat(40));
     println!("    Claude Code에서 /gido:phase run {} 실행", number);
-    println!("    → AI가 Phase {} ({}) 산출물 자동 생성", number, phase.korean);
+    println!(
+        "    → AI가 Phase {} ({}) 산출물 자동 생성",
+        number, phase.korean
+    );
     println!("    → 도구 실행 + 코드 생성 + 검증");
 
     Ok(())
 }
 
 fn handle_guide(number: u32) -> Result<(), String> {
-    if number < 1 || number > 9 {
+    if !(1..=9).contains(&number) {
         return Err("단계 번호는 1-9 사이여야 합니다.".to_string());
     }
 
@@ -352,13 +378,22 @@ fn handle_guide(number: u32) -> Result<(), String> {
 }
 
 fn handle_checklist(spec: &str, output: Option<&str>) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📝 파이프라인 체크리스트 생성".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     println!("\n  {} 스펙: {}", "📜".cyan(), spec.bold());
 
-    let default_output = format!("{}/{{spec}}/pipeline-checklist.md", crate::gido_paths::specs_dir().display());
+    let default_output = format!(
+        "{}/{{spec}}/pipeline-checklist.md",
+        crate::gido_paths::specs_dir().display()
+    );
     let output_path = output.unwrap_or(&default_output);
     let resolved_path = output_path.replace("{spec}", spec);
     println!("  {} 출력: {}", "📄".cyan(), resolved_path);

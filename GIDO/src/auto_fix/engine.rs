@@ -15,6 +15,10 @@ pub struct FixEngine {
     req_id_pattern: Regex,
     /// 모호한 표현 목록
     ambiguous_terms: Vec<String>,
+    /// "SYSTEM SHALL" 패턴 (THE 누락)
+    system_shall_pattern: Regex,
+    /// "SHALL" 뒤 키워드 누락 패턴
+    shall_without_keyword_pattern: Regex,
 }
 
 impl FixEngine {
@@ -40,6 +44,12 @@ impl FixEngine {
                 "efficiently".to_string(),
                 "user-friendly".to_string(),
             ],
+            // "SYSTEM SHALL" (THE 누락) - 대소문자 구분
+            system_shall_pattern: Regex::new(r"(?i)\bSYSTEM\s+SHALL\b(?!\s+THE\b)")
+                .map_err(|e| format!("SYSTEM SHALL 패턴 컴파일 실패: {}", e))?,
+            // "SHALL <동사>" (MUST/SHOULD/MAY 누락)
+            shall_without_keyword_pattern: Regex::new(r"\bSHALL\s+([a-zA-Z]+)(?!\s*\(?(?:MUST|SHOULD|MAY)\)?)")
+                .map_err(|e| format!("SHALL 키워드 패턴 컴파일 실패: {}", e))?,
         })
     }
 
@@ -62,6 +72,12 @@ impl FixEngine {
 
         // 5. 필수 섹션 검사
         issues.extend(self.check_required_sections(spec_id, content));
+
+        // 6. THE SYSTEM 검사 (자동 수정 가능)
+        issues.extend(self.check_missing_the(spec_id, &lines));
+
+        // 7. SHALL 뒤 키워드 검사 (자동 수정 가능)
+        issues.extend(self.check_shall_without_keyword(spec_id, &lines));
 
         issues
     }
@@ -349,6 +365,96 @@ impl FixEngine {
         issues
     }
 
+    /// THE 누락 검사 (SYSTEM SHALL → THE SYSTEM SHALL)
+    fn check_missing_the(&self, spec_id: &str, lines: &[&str]) -> Vec<FixIssue> {
+        let mut issues = Vec::new();
+
+        for (idx, line) in lines.iter().enumerate() {
+            // "SYSTEM SHALL"이 있는데 앞에 "THE"가 없는 경우
+            if self.system_shall_pattern.is_match(line) {
+                // 이미 "THE SYSTEM SHALL"이 있는지 확인
+                if !line.to_uppercase().contains("THE SYSTEM SHALL") {
+                    let fixed = self.system_shall_pattern.replace_all(line, "THE SYSTEM SHALL");
+                    issues.push(FixIssue {
+                        id: format!("missing_the_{}", idx),
+                        issue_type: FixIssueType::MissingThe,
+                        severity: FixSeverity::Warning,
+                        line: Some(idx + 1),
+                        requirement_id: None,
+                        title: "THE 누락".to_string(),
+                        description: "SYSTEM SHALL 앞에 THE가 누락되었습니다.".to_string(),
+                        original_content: Some(line.to_string()),
+                        suggestion: FixSuggestion {
+                            content: fixed.to_string(),
+                            reason: "EARS 형식에서는 'THE SYSTEM SHALL'을 사용합니다.".to_string(),
+                            expected_effect: Some("표준 EARS 형식 준수".to_string()),
+                            alternatives: vec![],
+                        },
+                        auto_fixable: true,
+                    });
+                }
+            }
+        }
+
+        issues
+    }
+
+    /// SHALL 뒤 키워드 누락 검사 (SHALL respond → SHALL respond (MUST))
+    fn check_shall_without_keyword(&self, spec_id: &str, lines: &[&str]) -> Vec<FixIssue> {
+        let mut issues = Vec::new();
+
+        for (idx, line) in lines.iter().enumerate() {
+            // SHALL 다음에 동사가 오는데 (MUST/SHOULD/MAY)가 없는 경우
+            if let Some(caps) = self.shall_without_keyword_pattern.captures(line) {
+                let verb = caps.get(1).map(|m| m.as_str()).unwrap_or("");
+                // 일반적인 동사인지 확인 (불용어 제외)
+                let common_verbs = ["be", "is", "are", "was", "were", "have", "has", "do", "does"];
+                if !common_verbs.contains(&verb.to_lowercase().as_str()) && verb.len() > 2 {
+                    // 이미 괄호 안에 키워드가 있는지 확인
+                    if !line.contains("(MUST)") && !line.contains("(SHOULD)") && !line.contains("(MAY)") {
+                        let original = caps.get(0).map(|m| m.as_str()).unwrap_or("");
+                        let fixed = format!("{} (MUST)", original);
+                        issues.push(FixIssue {
+                            id: format!("missing_keyword_{}", idx),
+                            issue_type: FixIssueType::MissingRfcKeywordAfterShall,
+                            severity: FixSeverity::Warning,
+                            line: Some(idx + 1),
+                            requirement_id: None,
+                            title: "RFC 2119 키워드 누락".to_string(),
+                            description: format!("SHALL '{}' 뒤에 (MUST/SHOULD/MAY) 키워드가 누락되었습니다.", verb),
+                            original_content: Some(line.to_string()),
+                            suggestion: FixSuggestion {
+                                content: line.replace(original, &fixed),
+                                reason: "RFC 2119에 따르면 SHALL 뒤에 의무 수준을 명시해야 합니다.".to_string(),
+                                expected_effect: Some("요구사항의 의무 수준 명확화".to_string()),
+                                alternatives: vec![
+                                    FixAlternative {
+                                        id: "must".to_string(),
+                                        content: line.replace(original, &format!("{} (MUST)", original)),
+                                        description: "필수 요구사항 (MVP/Core)".to_string(),
+                                    },
+                                    FixAlternative {
+                                        id: "should".to_string(),
+                                        content: line.replace(original, &format!("{} (SHOULD)", original)),
+                                        description: "권장 요구사항 (Product)".to_string(),
+                                    },
+                                    FixAlternative {
+                                        id: "may".to_string(),
+                                        content: line.replace(original, &format!("{} (MAY)", original)),
+                                        description: "선택 요구사항 (RFP)".to_string(),
+                                    },
+                                ],
+                            },
+                            auto_fixable: true,
+                        });
+                    }
+                }
+            }
+        }
+
+        issues
+    }
+
     /// EARS 형식 제안 생성
     fn generate_ears_suggestion(&self, content: &str) -> String {
         // 간단한 EARS 변환 시도
@@ -425,5 +531,56 @@ mod tests {
     fn test_ears_pattern() {
         let engine = FixEngine::new().unwrap();
         assert!(engine.ears_pattern.is_match("WHEN user clicks THE SYSTEM SHALL respond"));
+    }
+
+    #[test]
+    fn test_missing_the_detection() {
+        let engine = FixEngine::new().unwrap();
+        let content = "SYSTEM SHALL respond to user";
+        let issues = engine.check_missing_the("test", &content.lines().collect());
+        assert!(!issues.is_empty());
+        assert!(issues[0].auto_fixable);
+        assert!(issues[0].suggestion.content.contains("THE SYSTEM SHALL"));
+    }
+
+    #[test]
+    fn test_missing_the_not_triggered_when_present() {
+        let engine = FixEngine::new().unwrap();
+        let content = "THE SYSTEM SHALL respond (MUST)";
+        let issues = engine.check_missing_the("test", &content.lines().collect());
+        assert!(issues.is_empty());
+    }
+
+    #[test]
+    fn test_shall_without_keyword_detection() {
+        let engine = FixEngine::new().unwrap();
+        let content = "THE SYSTEM SHALL respond to user requests";
+        let issues = engine.check_shall_without_keyword("test", &content.lines().collect());
+        assert!(!issues.is_empty());
+        assert!(issues[0].auto_fixable);
+        assert!(issues[0].suggestion.content.contains("(MUST)"));
+    }
+
+    #[test]
+    fn test_shall_with_keyword_not_triggered() {
+        let engine = FixEngine::new().unwrap();
+        let content = "THE SYSTEM SHALL respond (MUST)";
+        let issues = engine.check_shall_without_keyword("test", &content.lines().collect());
+        assert!(issues.is_empty());
+    }
+
+    #[test]
+    fn test_auto_fix_integration() {
+        let engine = FixEngine::new().unwrap();
+        let content = r#"
+### G-SFR-001: User Authentication
+
+SYSTEM SHALL authenticate users
+THE SYSTEM SHALL process requests
+"#;
+        let issues = engine.analyze("test", content);
+        // Should detect: missing THE, missing keyword after SHALL
+        let auto_fixable: Vec<_> = issues.iter().filter(|i| i.auto_fixable).collect();
+        assert!(!auto_fixable.is_empty(), "Should have auto-fixable issues");
     }
 }

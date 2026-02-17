@@ -38,6 +38,30 @@ variables:
 
 ---
 
+## Context
+
+### Current State
+
+- **기존 코드**: [기존에 있는 코드/모듈, 없으면 "없음 (신규 기능)"]
+- **인프라**: [현재 인프라 상황]
+- **문제점**: [해결해야 할 문제점]
+
+### Dependencies
+
+| Dependency | Version | Purpose |
+|------------|---------|---------|
+| {{dependency}} | {{version}} | {{purpose}} |
+
+### Related Files
+
+> 추적가능성(RTM)을 위한 요구사항-코드 매핑
+
+| File Path | Relationship | Notes |
+|-----------|--------------|-------|
+| `{{path}}` | created/modified/referenced | {{notes}} |
+
+---
+
 ## Overview
 
 ### Purpose
@@ -225,12 +249,21 @@ When 코드가 작성되면, 시스템은 **SHALL** 프로젝트 코딩 컨벤�
 
 ## 10. Test Requirements (G-TER)
 
-### 10.1 Unit Tests
+### 10.1 GIVEN-WHEN-THEN Scenarios (필수)
+
+#### Scenario 1: {{시나리오명}}
+
+- **Requirement**: [G-SFR-XXX-001]
+- **GIVEN**: {{사전 조건}}
+- **WHEN**: {{액션}}
+- **THEN**: {{예상 결과}}
+
+### 10.2 Unit Tests
 
 ✅ **[G-TER-UNIT-001]** MVP
 When 함수가 구현되면, 시스템은 **SHALL** 해당 함수에 대한 단위 테스트를 포함해야 한다.
 
-### 10.2 Integration Tests
+### 10.3 Integration Tests
 
 🔵 **[G-TER-INT-001]** Core
 When API가 구현되면, 시스템은 **SHALL** 통합 테스트를 포함해야 한다.

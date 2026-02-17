@@ -51,6 +51,8 @@ impl GidoLsp {
     async fn validate_document(&self, _uri: &Url, text: &str) -> Vec<Diagnostic> {
         let mut diagnostics = Vec::new();
 
+        let req_re = regex::Regex::new(r"^(\d+)\.(\d+)").unwrap();
+
         for (line_num, line) in text.lines().enumerate() {
             // EARS 키워드 검사
             if line.contains("SHALL") || line.contains("MUST") || line.contains("SHOULD") || line.contains("MAY") {
@@ -74,7 +76,6 @@ impl GidoLsp {
             }
 
             // 요구사항 번호 형식 검사 (1.1, 2.3 등)
-            let req_re = regex::Regex::new(r"^(\d+)\.(\d+)").unwrap();
             if req_re.is_match(line.trim()) {
                 // 요구사항에 SHALL/MUST/SHOULD/MAY가 없으면 경고
                 if !line.contains("SHALL") && !line.contains("MUST") &&

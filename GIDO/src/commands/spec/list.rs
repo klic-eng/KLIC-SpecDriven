@@ -1,27 +1,40 @@
 //! 스펙 목록 및 상태 조회
 
+use super::helpers::{get_specs_base_dir, list_available_templates};
 use colored::Colorize;
 use regex::Regex;
 use std::fs;
-use super::helpers::{get_specs_base_dir, list_available_templates};
 
 /// 스펙 목록 조회
 pub fn handle_list(verbose: bool, filter: Option<&str>) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📚 스펙(기도) 목록".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let specs_dir = get_specs_base_dir();
     if !specs_dir.exists() {
         println!("\n  {} 스펙 디렉토리가 없습니다.", "⚠".yellow());
-        println!("  {} 로 새 스펙을 생성하세요.", "gido spec new <name>".cyan());
+        println!(
+            "  {} 로 새 스펙을 생성하세요.",
+            "gido spec new <name>".cyan()
+        );
         return Ok(());
     }
 
     // 사용 가능한 템플릿 안내
     let templates = list_available_templates();
     if !templates.is_empty() {
-        println!("\n  {} 참고용 템플릿: {}", "📋".dimmed(), templates.join(", ").dimmed());
+        println!(
+            "\n  {} 참고용 템플릿: {}",
+            "📋".dimmed(),
+            templates.join(", ").dimmed()
+        );
     }
 
     // 재귀적으로 스펙 수집 (서브폴더 포함)
@@ -37,16 +50,19 @@ pub fn handle_list(verbose: bool, filter: Option<&str>) -> Result<(), String> {
 
     // Filter specs if filter is provided
     let filtered_specs: Vec<_> = if let Some(keyword) = filter {
-        specs.into_iter()
+        specs
+            .into_iter()
             .filter(|(_, name)| name.to_lowercase().contains(&keyword.to_lowercase()))
             .collect()
     } else {
         specs
     };
 
-    if filtered_specs.is_empty() && filter.is_some() {
-        println!("  {} '{}' 검색 결과 없음", "⚠".yellow(), filter.unwrap());
-        return Ok(());
+    if filtered_specs.is_empty() {
+        if let Some(filter) = filter {
+            println!("  {} '{}' 검색 결과 없음", "⚠".yellow(), filter);
+            return Ok(());
+        }
     }
 
     for (path, name) in &filtered_specs {
@@ -70,7 +86,8 @@ pub fn handle_list(verbose: bool, filter: Option<&str>) -> Result<(), String> {
             if has_req {
                 if let Ok(content) = fs::read_to_string(&req_path) {
                     // frontmatter에서 status 추출
-                    let status = content.lines()
+                    let status = content
+                        .lines()
                         .find(|l| l.starts_with("status:"))
                         .and_then(|l| l.split(':').nth(1))
                         .map(|s| s.trim())
@@ -78,21 +95,40 @@ pub fn handle_list(verbose: bool, filter: Option<&str>) -> Result<(), String> {
                     println!("      상태: {}", status);
 
                     // 요구사항 수 카운트 (YAML frontmatter 우선)
-                    let (must_count, should_count, may_count) = count_requirements_from_yaml(&content);
+                    let (must_count, should_count, may_count) =
+                        count_requirements_from_yaml(&content);
                     let req_count = must_count + should_count + may_count;
-                    println!("      요구사항: {} 건 (MUST: {}, SHOULD: {}, MAY: {})",
-                        req_count, must_count, should_count, may_count);
+                    println!(
+                        "      요구사항: {} 건 (MUST: {}, SHOULD: {}, MAY: {})",
+                        req_count, must_count, should_count, may_count
+                    );
                 }
             }
-            println!("      파일: {} {} {}",
-                if has_req { "requirements.md".dimmed() } else { "".dimmed() },
-                if has_design { "design.md".dimmed() } else { "".dimmed() },
-                if has_tasks { "tasks.md".dimmed() } else { "".dimmed() }
+            println!(
+                "      파일: {} {} {}",
+                if has_req {
+                    "requirements.md".dimmed()
+                } else {
+                    "".dimmed()
+                },
+                if has_design {
+                    "design.md".dimmed()
+                } else {
+                    "".dimmed()
+                },
+                if has_tasks {
+                    "tasks.md".dimmed()
+                } else {
+                    "".dimmed()
+                }
             );
         }
     }
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     Ok(())
 }
@@ -105,9 +141,15 @@ pub fn handle_status(name: &str) -> Result<(), String> {
         return Err(format!("스펙이 존재하지 않습니다: {}", name));
     }
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", format!("       📜 스펙 상태: {}", name).cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let req_path = spec_dir.join("requirements.md");
     let design_path = spec_dir.join("design.md");
@@ -115,9 +157,18 @@ pub fn handle_status(name: &str) -> Result<(), String> {
 
     // 파일 상태
     println!("\n  {}", "파일 상태:".yellow());
-    println!("    {} requirements.md", if req_path.exists() { "✅" } else { "❌" });
-    println!("    {} design.md", if design_path.exists() { "✅" } else { "❌" });
-    println!("    {} tasks.md", if tasks_path.exists() { "✅" } else { "❌" });
+    println!(
+        "    {} requirements.md",
+        if req_path.exists() { "✅" } else { "❌" }
+    );
+    println!(
+        "    {} design.md",
+        if design_path.exists() { "✅" } else { "❌" }
+    );
+    println!(
+        "    {} tasks.md",
+        if tasks_path.exists() { "✅" } else { "❌" }
+    );
 
     // 요구사항 분석
     if req_path.exists() {
@@ -128,9 +179,9 @@ pub fn handle_status(name: &str) -> Result<(), String> {
 
         println!("\n  {}", "요구사항 분석:".yellow());
         println!("    총 요구사항: {} 건", total);
-        println!("    {} MUST/SHALL: {} 건", "🟢", must_count);
-        println!("    {} SHOULD: {} 건", "🔵", should_count);
-        println!("    {} MAY: {} 건", "🟡", may_count);
+        println!("    🟢 MUST/SHALL: {} 건", must_count);
+        println!("    🔵 SHOULD: {} 건", should_count);
+        println!("    🟡 MAY: {} 건", may_count);
     }
 
     // 태스크 진행률
@@ -139,20 +190,39 @@ pub fn handle_status(name: &str) -> Result<(), String> {
 
         let total_tasks = content.matches("- [ ]").count() + content.matches("- [x]").count();
         let completed_tasks = content.matches("- [x]").count();
-        let progress = if total_tasks > 0 { completed_tasks * 100 / total_tasks } else { 0 };
+        let progress = if total_tasks > 0 {
+            completed_tasks * 100 / total_tasks
+        } else {
+            0
+        };
 
         println!("\n  {}", "태스크 진행:".yellow());
-        println!("    진행률: {}% ({}/{})", progress, completed_tasks, total_tasks);
+        println!(
+            "    진행률: {}% ({}/{})",
+            progress, completed_tasks, total_tasks
+        );
 
         // 프로그레스 바
         let bar_width = 30;
         let filled = (progress * bar_width / 100) as usize;
         let empty = bar_width - filled;
         let bar = format!("[{}{}]", "█".repeat(filled), "░".repeat(empty));
-        println!("    {}", if progress >= 80 { bar.green() } else if progress >= 50 { bar.yellow() } else { bar.red() });
+        println!(
+            "    {}",
+            if progress >= 80 {
+                bar.green()
+            } else if progress >= 50 {
+                bar.yellow()
+            } else {
+                bar.red()
+            }
+        );
     }
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     Ok(())
 }
@@ -204,7 +274,8 @@ fn collect_specs_recursive(
                 if req_path.exists() {
                     // requirements.md가 있으면 스펙으로 인식
                     // name은 base_dir 기준 상대 경로 (예: edu-homepage-platform/phase-1-auth)
-                    let name = path.strip_prefix(base_dir)
+                    let name = path
+                        .strip_prefix(base_dir)
                         .map(|p| p.to_string_lossy().to_string().replace('\\', "/"))
                         .unwrap_or_else(|_| entry.file_name().to_string_lossy().to_string());
 
@@ -230,7 +301,7 @@ priority: MUST
 priority: SHALL
 "#;
         let (must, should, may) = count_requirements_from_yaml(content);
-        assert_eq!(must, 3);  // MUST와 SHALL 모두 must로 카운트
+        assert_eq!(must, 3); // MUST와 SHALL 모두 must로 카운트
         assert_eq!(should, 0);
         assert_eq!(may, 0);
     }
@@ -258,9 +329,9 @@ priority: SHALL
         // YAML 패턴이 없으면 이모지로 fallback
         let content = "🟢 REQ-001\n🟢 REQ-002\n🔵 REQ-003\n🟡 REQ-004";
         let (must, should, may) = count_requirements_from_yaml(content);
-        assert_eq!(must, 2);   // 🟢
+        assert_eq!(must, 2); // 🟢
         assert_eq!(should, 1); // 🔵
-        assert_eq!(may, 1);    // 🟡
+        assert_eq!(may, 1); // 🟡
     }
 
     #[test]

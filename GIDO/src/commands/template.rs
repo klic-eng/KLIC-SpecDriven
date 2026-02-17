@@ -9,10 +9,10 @@
 
 use clap::Subcommand;
 use colored::Colorize;
-use std::fs;
-use std::path::PathBuf;
 use regex::Regex;
 use serde::Serialize;
+use std::fs;
+use std::path::{Path, PathBuf};
 
 /// Template 액션
 #[derive(Subcommand, Clone)]
@@ -89,12 +89,20 @@ enum SyncState {
 /// Template 명령어 핸들러
 pub fn handle_template(action: TemplateAction) -> Result<(), String> {
     match action {
-        TemplateAction::Sync { name, dry_run, verbose } => handle_sync(name.as_deref(), dry_run, verbose),
+        TemplateAction::Sync {
+            name,
+            dry_run,
+            verbose,
+        } => handle_sync(name.as_deref(), dry_run, verbose),
         TemplateAction::Check { name, json } => handle_check(name.as_deref(), json),
         TemplateAction::List { verbose } => handle_list(verbose),
-        TemplateAction::Export { output, name, main_only, samples_only, verbose } => {
-            handle_export(&output, name.as_deref(), main_only, samples_only, verbose)
-        }
+        TemplateAction::Export {
+            output,
+            name,
+            main_only,
+            samples_only,
+            verbose,
+        } => handle_export(&output, name.as_deref(), main_only, samples_only, verbose),
     }
 }
 
@@ -111,11 +119,14 @@ fn find_template_dir() -> Result<PathBuf, String> {
         }
     }
 
-    Err(format!("템플릿 디렉토리를 찾을 수 없습니다. ({})", crate::gido_paths::templates_dir().display()))
+    Err(format!(
+        "템플릿 디렉토리를 찾을 수 없습니다. ({})",
+        crate::gido_paths::templates_dir().display()
+    ))
 }
 
 /// 메인 템플릿 파일 목록
-fn get_main_templates(template_dir: &PathBuf) -> Vec<String> {
+fn get_main_templates(template_dir: &Path) -> Vec<String> {
     vec![
         "requirements.md".to_string(),
         "design.md".to_string(),
@@ -128,7 +139,7 @@ fn get_main_templates(template_dir: &PathBuf) -> Vec<String> {
 }
 
 /// 샘플 템플릿 디렉토리 목록
-fn get_sample_dirs(template_dir: &PathBuf) -> Result<Vec<String>, String> {
+fn get_sample_dirs(template_dir: &Path) -> Result<Vec<String>, String> {
     let mut samples = Vec::new();
 
     if let Ok(entries) = fs::read_dir(template_dir) {
@@ -160,8 +171,7 @@ fn parse_frontmatter(content: &str) -> Option<(String, String)> {
     let normalized = content.replace("\r\n", "\n");
 
     // 표준 프론트매터 (---로 시작)
-    if normalized.starts_with("---") {
-        let rest = &normalized[3..];
+    if let Some(rest) = normalized.strip_prefix("---") {
         if let Some(end) = rest.find("\n---") {
             let yaml = rest[..end].trim_start_matches('\n');
             let body = &rest[end + 4..];
@@ -197,9 +207,7 @@ fn extract_requirements_structure(yaml: &str) -> Option<Vec<String>> {
 
         let categories: Vec<String> = section
             .lines()
-            .filter_map(|line| {
-                category_re.captures(line).map(|c| c[1].to_string())
-            })
+            .filter_map(|line| category_re.captures(line).map(|c| c[1].to_string()))
             .collect();
 
         if !categories.is_empty() {
@@ -211,11 +219,7 @@ fn extract_requirements_structure(yaml: &str) -> Option<Vec<String>> {
 }
 
 /// 동기화 상태 확인
-fn check_sync_status(
-    template_dir: &PathBuf,
-    sample_name: &str,
-    main_template: &str,
-) -> SyncStatus {
+fn check_sync_status(template_dir: &Path, sample_name: &str, main_template: &str) -> SyncStatus {
     let sample_path = template_dir.join(sample_name).join(main_template);
     let main_path = template_dir.join(main_template);
 
@@ -256,9 +260,10 @@ fn check_sync_status(
     let mut is_outdated = false;
 
     // 프론트매터 비교
-    if let (Some((main_yaml, _)), Some((sample_yaml, _))) =
-        (parse_frontmatter(&main_content), parse_frontmatter(&sample_content))
-    {
+    if let (Some((main_yaml, _)), Some((sample_yaml, _))) = (
+        parse_frontmatter(&main_content),
+        parse_frontmatter(&sample_content),
+    ) {
         // requirements 테이블 존재 여부
         if has_requirements_table(&main_yaml) && !has_requirements_table(&sample_yaml) {
             is_outdated = true;
@@ -270,29 +275,41 @@ fn check_sync_status(
             is_outdated = true;
             details.push("MVP 아이콘 불일치 (✅ → 🟢)".to_string());
         }
-    } else {
-        if parse_frontmatter(&sample_content).is_none() {
-            is_outdated = true;
-            details.push("프론트매터 없음".to_string());
-        }
+    } else if parse_frontmatter(&sample_content).is_none() {
+        is_outdated = true;
+        details.push("프론트매터 없음".to_string());
     }
 
     SyncStatus {
         template_name: sample_name.to_string(),
         file_name: main_template.to_string(),
-        status: if is_outdated { SyncState::Outdated } else { SyncState::Ok },
+        status: if is_outdated {
+            SyncState::Outdated
+        } else {
+            SyncState::Ok
+        },
         details,
     }
 }
 
 /// 동기화 핸들러
 fn handle_sync(name: Option<&str>, dry_run: bool, verbose: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       🔄 템플릿 동기화".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let template_dir = find_template_dir()?;
-    println!("  {} 템플릿 디렉토리: {}", "📁".cyan(), template_dir.display());
+    println!(
+        "  {} 템플릿 디렉토리: {}",
+        "📁".cyan(),
+        template_dir.display()
+    );
 
     let main_templates = get_main_templates(&template_dir);
     let samples = if let Some(n) = name {
@@ -330,7 +347,12 @@ fn handle_sync(name: Option<&str>, dry_run: bool, verbose: bool) -> Result<(), S
                 }
                 SyncState::Outdated => {
                     if dry_run {
-                        println!("  {} {}/{} - 업데이트 필요", "⚠️".yellow(), sample, main_template);
+                        println!(
+                            "  {} {}/{} - 업데이트 필요",
+                            "⚠️".yellow(),
+                            sample,
+                            main_template
+                        );
                         for detail in &status.details {
                             println!("      └─ {}", detail.dimmed());
                         }
@@ -339,11 +361,22 @@ fn handle_sync(name: Option<&str>, dry_run: bool, verbose: bool) -> Result<(), S
                         match apply_sync(&template_dir, sample, main_template, &status.details) {
                             Ok(_) => {
                                 sync_count += 1;
-                                println!("  {} {}/{} - 업데이트됨", "✅".green(), sample, main_template);
+                                println!(
+                                    "  {} {}/{} - 업데이트됨",
+                                    "✅".green(),
+                                    sample,
+                                    main_template
+                                );
                             }
                             Err(e) => {
                                 error_count += 1;
-                                println!("  {} {}/{} - 실패: {}", "❌".red(), sample, main_template, e);
+                                println!(
+                                    "  {} {}/{} - 실패: {}",
+                                    "❌".red(),
+                                    sample,
+                                    main_template,
+                                    e
+                                );
                             }
                         }
                     }
@@ -351,7 +384,12 @@ fn handle_sync(name: Option<&str>, dry_run: bool, verbose: bool) -> Result<(), S
                 SyncState::Missing => {
                     skip_count += 1;
                     if verbose {
-                        println!("  {} {}/{} - 파일 없음 (건너뜀)", "⏭️".dimmed(), sample, main_template);
+                        println!(
+                            "  {} {}/{} - 파일 없음 (건너뜀)",
+                            "⏭️".dimmed(),
+                            sample,
+                            main_template
+                        );
                     }
                 }
                 SyncState::Error => {
@@ -370,7 +408,8 @@ fn handle_sync(name: Option<&str>, dry_run: bool, verbose: bool) -> Result<(), S
     println!("  {}", "─".repeat(40));
 
     if dry_run {
-        let outdated: usize = samples.iter()
+        let outdated: usize = samples
+            .iter()
             .flat_map(|s| main_templates.iter().map(move |m| (s, m)))
             .filter(|(s, m)| check_sync_status(&template_dir, s, m).status == SyncState::Outdated)
             .count();
@@ -396,7 +435,7 @@ fn handle_sync(name: Option<&str>, dry_run: bool, verbose: bool) -> Result<(), S
 
 /// 실제 동기화 적용
 fn apply_sync(
-    template_dir: &PathBuf,
+    template_dir: &Path,
     sample_name: &str,
     main_template: &str,
     issues: &[String],
@@ -404,10 +443,10 @@ fn apply_sync(
     let sample_path = template_dir.join(sample_name).join(main_template);
     let main_path = template_dir.join(main_template);
 
-    let mut sample_content = fs::read_to_string(&sample_path)
-        .map_err(|e| format!("읽기 실패: {}", e))?;
-    let main_content = fs::read_to_string(&main_path)
-        .map_err(|e| format!("메인 템플릿 읽기 실패: {}", e))?;
+    let mut sample_content =
+        fs::read_to_string(&sample_path).map_err(|e| format!("읽기 실패: {}", e))?;
+    let main_content =
+        fs::read_to_string(&main_path).map_err(|e| format!("메인 템플릿 읽기 실패: {}", e))?;
 
     for issue in issues {
         if issue.contains("MVP 아이콘 불일치") {
@@ -417,9 +456,10 @@ fn apply_sync(
 
         if issue.contains("requirements 테이블 누락") {
             // 프론트매터에 requirements 테이블 추가
-            if let (Some((_main_yaml, _)), Some((sample_yaml, sample_body))) =
-                (parse_frontmatter(&main_content), parse_frontmatter(&sample_content))
-            {
+            if let (Some((_main_yaml, _)), Some((sample_yaml, sample_body))) = (
+                parse_frontmatter(&main_content),
+                parse_frontmatter(&sample_content),
+            ) {
                 // 메인 템플릿의 requirements 구조 참고하여 샘플에 추가
                 // 여기서는 기본 구조만 삽입
                 if let Some(new_yaml) = add_requirements_table_to_yaml(&sample_yaml, sample_name) {
@@ -430,8 +470,7 @@ fn apply_sync(
     }
 
     // 파일 저장
-    fs::write(&sample_path, sample_content)
-        .map_err(|e| format!("저장 실패: {}", e))?;
+    fs::write(&sample_path, sample_content).map_err(|e| format!("저장 실패: {}", e))?;
 
     Ok(())
 }
@@ -466,9 +505,15 @@ requirements:
 /// 상태 확인 핸들러
 fn handle_check(name: Option<&str>, json: bool) -> Result<(), String> {
     if !json {
-        println!("\n{}", "═══════════════════════════════════════════════".cyan());
+        println!(
+            "\n{}",
+            "═══════════════════════════════════════════════".cyan()
+        );
         println!("{}", "       🔍 템플릿 동기화 상태".cyan().bold());
-        println!("{}", "═══════════════════════════════════════════════".cyan());
+        println!(
+            "{}",
+            "═══════════════════════════════════════════════".cyan()
+        );
     }
 
     let template_dir = find_template_dir()?;
@@ -489,15 +534,30 @@ fn handle_check(name: Option<&str>, json: bool) -> Result<(), String> {
     }
 
     if json {
-        println!("{}", serde_json::to_string_pretty(&all_status)
-            .map_err(|e| format!("JSON 변환 실패: {}", e))?);
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&all_status)
+                .map_err(|e| format!("JSON 변환 실패: {}", e))?
+        );
         return Ok(());
     }
 
-    let ok_count = all_status.iter().filter(|s| s.status == SyncState::Ok).count();
-    let outdated_count = all_status.iter().filter(|s| s.status == SyncState::Outdated).count();
-    let missing_count = all_status.iter().filter(|s| s.status == SyncState::Missing).count();
-    let error_count = all_status.iter().filter(|s| s.status == SyncState::Error).count();
+    let ok_count = all_status
+        .iter()
+        .filter(|s| s.status == SyncState::Ok)
+        .count();
+    let outdated_count = all_status
+        .iter()
+        .filter(|s| s.status == SyncState::Outdated)
+        .count();
+    let missing_count = all_status
+        .iter()
+        .filter(|s| s.status == SyncState::Missing)
+        .count();
+    let error_count = all_status
+        .iter()
+        .filter(|s| s.status == SyncState::Error)
+        .count();
 
     println!("\n  {}", "📊 상태 요약".yellow());
     println!("  {}", "─".repeat(40));
@@ -513,7 +573,10 @@ fn handle_check(name: Option<&str>, json: bool) -> Result<(), String> {
         println!("\n  {}", "⚠️ 업데이트 필요".yellow());
         println!("  {}", "─".repeat(40));
 
-        for status in all_status.iter().filter(|s| s.status == SyncState::Outdated) {
+        for status in all_status
+            .iter()
+            .filter(|s| s.status == SyncState::Outdated)
+        {
             println!("    • {}/{}", status.template_name, status.file_name);
             for detail in &status.details {
                 println!("      └─ {}", detail.dimmed());
@@ -530,9 +593,15 @@ fn handle_check(name: Option<&str>, json: bool) -> Result<(), String> {
 
 /// 목록 핸들러
 fn handle_list(verbose: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📜 템플릿 목록".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let template_dir = find_template_dir()?;
     println!("  {} 디렉토리: {}", "📁".cyan(), template_dir.display());
@@ -553,7 +622,8 @@ fn handle_list(verbose: bool) -> Result<(), String> {
 
     for sample in &samples {
         let sample_path = template_dir.join(sample);
-        let files: Vec<_> = main_templates.iter()
+        let files: Vec<_> = main_templates
+            .iter()
             .filter(|t| sample_path.join(t).exists())
             .cloned()
             .collect();
@@ -587,18 +657,27 @@ fn handle_export(
     samples_only: bool,
     verbose: bool,
 ) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📤 템플릿 내보내기".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let template_dir = find_template_dir()?;
     let output_path = PathBuf::from(output);
 
     // 출력 디렉토리 생성
     if !output_path.exists() {
-        fs::create_dir_all(&output_path)
-            .map_err(|e| format!("출력 디렉토리 생성 실패: {}", e))?;
-        println!("  {} 출력 디렉토리 생성: {}", "📁".green(), output_path.display());
+        fs::create_dir_all(&output_path).map_err(|e| format!("출력 디렉토리 생성 실패: {}", e))?;
+        println!(
+            "  {} 출력 디렉토리 생성: {}",
+            "📁".green(),
+            output_path.display()
+        );
     }
 
     let main_templates = get_main_templates(&template_dir);
@@ -638,7 +717,11 @@ fn handle_export(
         }
 
         if !verbose {
-            println!("    {} {} 파일 내보내기 완료", "✅".green(), main_templates.len());
+            println!(
+                "    {} {} 파일 내보내기 완료",
+                "✅".green(),
+                main_templates.len()
+            );
         }
 
         // README도 복사
@@ -715,7 +798,11 @@ fn handle_export(
     if error_count > 0 {
         println!("    {} 오류: {} 개", "❌".red(), error_count);
     }
-    println!("\n    {} 경로: {}", "📤".cyan(), output_path.canonicalize().unwrap_or(output_path).display());
+    println!(
+        "\n    {} 경로: {}",
+        "📤".cyan(),
+        output_path.canonicalize().unwrap_or(output_path).display()
+    );
 
     Ok(())
 }

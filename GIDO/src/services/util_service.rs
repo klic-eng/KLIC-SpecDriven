@@ -2,7 +2,7 @@
 //!
 //! 검색, 목록 조회, 내보내기, 감시 기능을 제공합니다.
 
-use super::service_trait::{Service, ServiceError, ServiceContext};
+use super::service_trait::{Service, ServiceContext, ServiceError};
 
 /// UtilService - 유틸리티 비즈니스 로직
 pub struct UtilService {

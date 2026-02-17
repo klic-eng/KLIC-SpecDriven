@@ -1,12 +1,54 @@
 ---
 template: gido/design
-version: 2.0.0
+version: 2.1.0
 format: architecture
 description: GIDO 설계 템플릿 - 시스템 아키텍처 (Mermaid 포함)
 variables:
   - 스펙명
   - 날짜
   - 기능명
+---
+---
+id: "{{스펙명}}-design"
+title: "{{기능명}} 설계"
+version: "1.0.0"
+type: design
+status: draft
+created: "{{날짜}}"
+updated: "{{날짜}}"
+spec_id: "{{스펙명}}"
+depends: ["{{스펙명}}"]
+platforms:
+  claude: { enabled: true, model: sonnet }
+  gemini: { enabled: true, model: auto }
+  codex: { enabled: true, model: codex }
+instructions:
+  language: ko
+  format: mermaid
+
+context_files:
+  required:
+    - path: "./CLAUDE.md"
+      when: "always"
+      purpose: "프로젝트 구조, 빌드 명령어, 코딩 규칙"
+    - path: "./AGENTS.md"
+      when: "if_exists"
+      purpose: "에이전트별 역할과 협업 규칙"
+    - path: "./.gido/specs/{{스펙명}}/requirements.md"
+      when: "before_design"
+      purpose: "요구사항 확인"
+  recommended:
+    - path: "./.gido/specs/{{스펙명}}/steering.md"
+      when: "before_design"
+      purpose: "프로젝트 방향 확인"
+
+ai_instructions: |
+  1. 설계 전: requirements.md에서 요구사항 ID 확인
+  2. 아키텍처: Mermaid 다이어그램으로 시스템 구조 정의
+  3. 컴포넌트: 각 컴포넌트의 책임과 인터페이스 명확히
+  4. 일관성: 기존 프로젝트 아키텍처와 일치하는지 확인
+
+tags: [design, architecture, "{{스펙명}}"]
 ---
 
 # {{기능명}} 설계

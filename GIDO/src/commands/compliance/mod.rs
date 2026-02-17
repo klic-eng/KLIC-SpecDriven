@@ -78,7 +78,7 @@ fn handle_check_edit() -> Result<(), String> {
             // 보안 위반은 경고만 표시, 차단하지 않음
         }
 
-        // PII 검사 (KLAW_024-030)
+        // PII 검사 (K-LAW_024-030)
         let pii_result = check_pii(content);
         if pii_result.has_pii && !pii_result.allow_ai_input {
             for item in &pii_result.detected_items {

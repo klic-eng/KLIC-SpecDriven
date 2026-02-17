@@ -8,9 +8,18 @@ use super::helpers::colorize_rate;
 
 /// 상태 확인 핸들러
 pub fn handle_status(spec_name: &str) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
-    println!("{}", format!("       📊 Amen 상태: {}", spec_name).cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
+    println!(
+        "{}",
+        format!("       📊 Amen 상태: {}", spec_name).cyan().bold()
+    );
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let spec_dir = crate::gido_paths::specs_dir().join(spec_name);
     if !spec_dir.exists() {
@@ -23,9 +32,26 @@ pub fn handle_status(spec_name: &str) -> Result<(), String> {
     let tasks_path = spec_dir.join("tasks.md");
 
     println!("\n  {}", "스펙 파일:".yellow());
-    println!("    {} requirements.md", if req_path.exists() { "✅" } else { "❌" });
-    println!("    {} design.md", if design_path.exists() { "✅" } else { "⚠️ (선택)" });
-    println!("    {} tasks.md", if tasks_path.exists() { "✅" } else { "⚠️ (선택)" });
+    println!(
+        "    {} requirements.md",
+        if req_path.exists() { "✅" } else { "❌" }
+    );
+    println!(
+        "    {} design.md",
+        if design_path.exists() {
+            "✅"
+        } else {
+            "⚠️ (선택)"
+        }
+    );
+    println!(
+        "    {} tasks.md",
+        if tasks_path.exists() {
+            "✅"
+        } else {
+            "⚠️ (선택)"
+        }
+    );
 
     // 갭 분석
     let gap_result = run_gap_analysis(spec_name)?;
@@ -35,26 +61,43 @@ pub fn handle_status(spec_name: &str) -> Result<(), String> {
     // 권장 조치
     println!("\n  {}", "권장 조치:".yellow());
     if gap_result.match_rate < 70.0 {
-        println!("    {} gido amen {} --tdd --iterate", "→".dimmed(), spec_name);
+        println!(
+            "    {} gido amen {} --tdd --iterate",
+            "→".dimmed(),
+            spec_name
+        );
         println!("      TDD 모드로 자동 반복 개선 권장");
     } else if gap_result.match_rate < 90.0 {
         println!("    {} gido amen {}", "→".dimmed(), spec_name);
         println!("      추가 구현 필요");
     } else {
         println!("    {} 구현 완료 상태", "✅".green());
-        println!("    {} gido spec status {} 로 최종 확인", "→".dimmed(), spec_name);
+        println!(
+            "    {} gido spec status {} 로 최종 확인",
+            "→".dimmed(),
+            spec_name
+        );
     }
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     Ok(())
 }
 
 /// 파일 목록 핸들러
 pub fn handle_list(spec_name: Option<&str>) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📁 생성된 코드 목록".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let specs_dir = crate::gido_paths::specs_dir();
     if !specs_dir.exists() {
@@ -74,7 +117,8 @@ pub fn handle_list(spec_name: Option<&str>) -> Result<(), String> {
     };
 
     for spec_path in specs {
-        let name = spec_path.file_name()
+        let name = spec_path
+            .file_name()
             .and_then(|n| n.to_str())
             .unwrap_or("unknown");
 
@@ -104,7 +148,10 @@ pub fn handle_list(spec_name: Option<&str>) -> Result<(), String> {
         }
     }
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     Ok(())
 }

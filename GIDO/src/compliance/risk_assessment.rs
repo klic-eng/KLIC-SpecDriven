@@ -1,6 +1,6 @@
 //! 고위험 AI 위험도 평가 시스템
 //!
-//! 한국 AI 기본법 KLAW_001, KLAW_002, KLAW_003 준수
+//! 한국 AI 기본법 K-LAW_001, K-LAW_002, K-LAW_003 준수
 //! 안전이나 기본권에 잠재적 위험을 초래할 수 있는 AI 평가
 
 use super::ContentType;

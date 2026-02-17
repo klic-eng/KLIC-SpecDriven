@@ -2,7 +2,7 @@
 //!
 //! 프로젝트 초기화, 상태 조회, 도메인 관리, 변경 관리 기능을 제공합니다.
 
-use super::service_trait::{Service, ServiceError, ServiceContext};
+use super::service_trait::{Service, ServiceContext, ServiceError};
 
 /// ProjectService - 프로젝트 관리 비즈니스 로직
 pub struct ProjectService {

@@ -22,7 +22,7 @@ impl FeedbackAction {
             FeedbackAction::Reject => -0.2,
         };
 
-        (current + delta).max(0.0).min(1.0)
+        (current + delta).clamp(0.0, 1.0)
     }
 
     /// 기호 반환

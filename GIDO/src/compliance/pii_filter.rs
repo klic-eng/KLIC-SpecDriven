@@ -125,7 +125,9 @@ impl PiiType {
 
     pub fn beginner_explanation(&self) -> &'static str {
         match self {
-            PiiType::ResidentId => "주민등록번호는 절대 AI에 입력하면 안 됩니다. 법적 문제가 될 수 있어요!",
+            PiiType::ResidentId => {
+                "주민등록번호는 절대 AI에 입력하면 안 됩니다. 법적 문제가 될 수 있어요!"
+            }
             PiiType::PassportNumber => "여권번호도 개인을 특정할 수 있는 중요한 정보입니다.",
             PiiType::DriverLicense => "운전면허번호는 신분증명에 사용되므로 위험합니다.",
             PiiType::BankAccount => "계좌번호가 유출되면 금융 사기에 악용될 수 있습니다.",
@@ -146,12 +148,11 @@ impl PiiType {
             | PiiType::DriverLicense
             | PiiType::ForeignerId => "개인정보보호법 제24조 (고유식별정보)",
 
-            PiiType::BankAccount
-            | PiiType::CreditCard
-            | PiiType::CardCvv => "전자금융거래법, 신용정보법",
+            PiiType::BankAccount | PiiType::CreditCard | PiiType::CardCvv => {
+                "전자금융거래법, 신용정보법"
+            }
 
-            PiiType::MedicalInfo
-            | PiiType::HealthCheckup => "개인정보보호법 제23조 (민감정보)",
+            PiiType::MedicalInfo | PiiType::HealthCheckup => "개인정보보호법 제23조 (민감정보)",
 
             _ => "개인정보보호법",
         }
@@ -259,9 +260,19 @@ fn is_password(text: &str) -> Vec<usize> {
     let text_lower = text.to_lowercase();
 
     let keywords = [
-        "password", "비밀번호", "패스워드", "pwd", "passwd",
-        "pin", "secret", "credential", "비번",
-        "password =", "password:", "pwd =", "pwd:",
+        "password",
+        "비밀번호",
+        "패스워드",
+        "pwd",
+        "passwd",
+        "pin",
+        "secret",
+        "credential",
+        "비번",
+        "password =",
+        "password:",
+        "pwd =",
+        "pwd:",
     ];
 
     for keyword in keywords {
@@ -279,9 +290,20 @@ fn is_medical_info(text: &str) -> Vec<usize> {
     let text_lower = text.to_lowercase();
 
     let keywords = [
-        "의료기록", "진단서", "처방전", "의료정보", "병명",
-        "건강검진", "검진결과", "혈액검사", "엑스레이", "ct",
-        "diagnosis", "medical", "prescription", "health record",
+        "의료기록",
+        "진단서",
+        "처방전",
+        "의료정보",
+        "병명",
+        "건강검진",
+        "검진결과",
+        "혈액검사",
+        "엑스레이",
+        "ct",
+        "diagnosis",
+        "medical",
+        "prescription",
+        "health record",
     ];
 
     for keyword in keywords {
@@ -299,8 +321,17 @@ fn is_hr_info(text: &str) -> Vec<usize> {
     let text_lower = text.to_lowercase();
 
     let keywords = [
-        "급여", "연봉", "월급", "인사평가", "징계", "호봉",
-        "salary", "wage", "payroll", "hr record", "performance review",
+        "급여",
+        "연봉",
+        "월급",
+        "인사평가",
+        "징계",
+        "호봉",
+        "salary",
+        "wage",
+        "payroll",
+        "hr record",
+        "performance review",
     ];
 
     for keyword in keywords {
@@ -318,9 +349,17 @@ fn is_financial_data(text: &str) -> Vec<usize> {
     let text_lower = text.to_lowercase();
 
     let keywords = [
-        "재무제표", "손익계산서", "대차대조표", "매출액", "영업이익",
-        "financial statement", "income statement", "balance sheet",
-        "revenue", "operating income", "net profit",
+        "재무제표",
+        "손익계산서",
+        "대차대조표",
+        "매출액",
+        "영업이익",
+        "financial statement",
+        "income statement",
+        "balance sheet",
+        "revenue",
+        "operating income",
+        "net profit",
     ];
 
     for keyword in keywords {
@@ -343,8 +382,10 @@ fn is_phone_number(text: &str) -> Vec<usize> {
         let slice: String = chars[i..].iter().take(13).collect();
 
         // 010-XXXX-XXXX 패턴
-        if slice.starts_with("010") || slice.starts_with("011")
-            || slice.starts_with("02") || slice.starts_with("031")
+        if slice.starts_with("010")
+            || slice.starts_with("011")
+            || slice.starts_with("02")
+            || slice.starts_with("031")
         {
             let digits: String = slice.chars().filter(|c| c.is_ascii_digit()).collect();
             if digits.len() >= 10 && digits.len() <= 11 {
@@ -489,8 +530,12 @@ pub fn check_pii(content: &str) -> PiiCheckResult {
 
     // 결과 생성
     let has_pii = !detected_items.is_empty();
-    let has_absolute = detected_items.iter().any(|d| d.severity == PiiSeverity::Absolute);
-    let has_critical = detected_items.iter().any(|d| d.severity == PiiSeverity::Critical);
+    let has_absolute = detected_items
+        .iter()
+        .any(|d| d.severity == PiiSeverity::Absolute);
+    let has_critical = detected_items
+        .iter()
+        .any(|d| d.severity == PiiSeverity::Critical);
 
     let allow_ai_input = !has_absolute && !has_critical;
 
@@ -510,7 +555,8 @@ pub fn check_pii(content: &str) -> PiiCheckResult {
     }
 
     if has_absolute {
-        recommendations.push("이 정보를 제거하거나 마스킹(예: ***) 처리 후 다시 시도하세요.".to_string());
+        recommendations
+            .push("이 정보를 제거하거나 마스킹(예: ***) 처리 후 다시 시도하세요.".to_string());
     }
 
     PiiCheckResult {
@@ -530,8 +576,14 @@ pub fn print_pii_check_result(result: &PiiCheckResult) {
 
     if result.has_pii {
         println!("│  ⚠️  위험 정보 감지됨                       │");
-        println!("│  AI 입력 허용: {}                          │",
-            if result.allow_ai_input { "가능 (주의)" } else { "불가" });
+        println!(
+            "│  AI 입력 허용: {}                          │",
+            if result.allow_ai_input {
+                "가능 (주의)"
+            } else {
+                "불가"
+            }
+        );
     } else {
         println!("│  ✅ 위험 정보 없음                          │");
     }
@@ -540,9 +592,7 @@ pub fn print_pii_check_result(result: &PiiCheckResult) {
         println!("├─────────────────────────────────────────────┤");
         println!("│  감지된 항목:                               │");
         for item in &result.detected_items {
-            println!("│  • {} [{:?}]",
-                item.pii_type.as_str(),
-                item.severity);
+            println!("│  • {} [{:?}]", item.pii_type.as_str(), item.severity);
         }
     }
 
@@ -572,7 +622,10 @@ mod tests {
         let result = check_pii(content);
         assert!(result.has_pii);
         assert!(!result.allow_ai_input);
-        assert!(result.detected_items.iter().any(|d| matches!(d.pii_type, PiiType::ResidentId)));
+        assert!(result
+            .detected_items
+            .iter()
+            .any(|d| matches!(d.pii_type, PiiType::ResidentId)));
     }
 
     #[test]
@@ -580,7 +633,10 @@ mod tests {
         let content = "password = 'mysecret123'";
         let result = check_pii(content);
         assert!(result.has_pii);
-        assert!(result.detected_items.iter().any(|d| matches!(d.pii_type, PiiType::Password)));
+        assert!(result
+            .detected_items
+            .iter()
+            .any(|d| matches!(d.pii_type, PiiType::Password)));
     }
 
     #[test]
@@ -598,5 +654,4 @@ mod tests {
         assert!(result.has_pii);
         assert!(!result.allow_ai_input);
     }
-
 }

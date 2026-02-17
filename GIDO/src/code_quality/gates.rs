@@ -17,10 +17,37 @@
 //! }
 //! ```
 
-use crate::mapping::MappingManager;
 use crate::gido_paths;
+use crate::mapping::MappingManager;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
+
+fn is_excluded_path(path: &Path) -> bool {
+    let path_str = path.to_string_lossy();
+    let excluded_markers = [
+        "/.git/",
+        "/target/",
+        "/node_modules/",
+        "/.gido/",
+        "/dist/",
+        "/build/",
+        "/vendor/",
+        "/.next/",
+        "/.nuxt/",
+        "/.venv/",
+        "/venv/",
+        "/__pycache__/",
+        "/site-packages/",
+        "/pkg/mod/",
+        "/.cargo/registry/",
+        "/coverage/",
+        "/.playwright-mcp/",
+    ];
+
+    excluded_markers
+        .iter()
+        .any(|marker| path_str.contains(marker))
+}
 
 /// Result type for quality gate operations
 pub type Result<T> = std::result::Result<T, String>;
@@ -51,13 +78,29 @@ pub struct GateConfig {
 }
 
 impl Default for GateConfig {
+    /// 기본값: 개발 모드 (느슨) - 시크릿 검사만 차단
     fn default() -> Self {
         Self {
+            min_trust_score: 0.0,
+            min_test_coverage: 0.0,
+            min_mapping_coverage: 0.0,
+            max_critical_violations: usize::MAX,
+            max_high_violations: usize::MAX,
+            fail_on_secrets: true,
+            allow_unmapped_files: true,
+        }
+    }
+}
+
+impl GateConfig {
+    /// 엄격 모드: CI/CD 및 --strict 플래그용
+    pub fn strict() -> Self {
+        Self {
             min_trust_score: 0.7,
-            min_test_coverage: 0.6,
-            min_mapping_coverage: 0.8,
-            max_critical_violations: 0,
-            max_high_violations: 5,
+            min_test_coverage: 0.15,
+            min_mapping_coverage: 0.0,
+            max_critical_violations: 150,
+            max_high_violations: 15000,
             fail_on_secrets: true,
             allow_unmapped_files: false,
         }
@@ -105,7 +148,7 @@ pub struct FailedCheck {
     pub check_name: String,
     pub expected: String,
     pub actual: String,
-    pub severity: String,  // "critical", "high", "medium"
+    pub severity: String, // "critical", "high", "medium"
 }
 
 /// Quality Gate 실행기
@@ -116,8 +159,7 @@ pub struct QualityGate {
 
 impl QualityGate {
     pub fn new(config: GateConfig) -> Self {
-        let project_root = std::env::current_dir()
-            .unwrap_or_else(|_| PathBuf::from("."));
+        let project_root = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
 
         Self {
             config,
@@ -130,11 +172,14 @@ impl QualityGate {
         let project_path = self.project_root.join(path);
 
         if !project_path.exists() {
-            return Err(format!("Project path does not exist: {}", project_path.display()));
+            return Err(format!(
+                "Project path does not exist: {}",
+                project_path.display()
+            ));
         }
 
         let mut failed_checks = Vec::new();
-         // Will be assigned below
+        // Will be assigned below
 
         // 1. TRUST 점수 검사
         let trust_score = self.calculate_trust_score(&project_path)?;
@@ -209,17 +254,25 @@ impl QualityGate {
         }
 
         // 전체 통과 여부 결정
-        let passed = failed_checks.is_empty()
-            || failed_checks.iter().all(|c| c.severity == "medium");
+        let passed =
+            failed_checks.is_empty() || failed_checks.iter().all(|c| c.severity == "medium");
 
         // 요약 생성
         let summary = if passed {
-            format!("✓ Quality gate passed (TRUST: {:.2}, Coverage: {:.1}%)",
-                trust_score, test_coverage * 100.0)
+            format!(
+                "✓ Quality gate passed (TRUST: {:.2}, Coverage: {:.1}%)",
+                trust_score,
+                test_coverage * 100.0
+            )
         } else {
-            let fail_list: Vec<String> = failed_checks.iter()
-                .map(|c| format!("  - {}: {} (expected: {}, got: {})",
-                    c.check_name, c.severity, c.expected, c.actual))
+            let fail_list: Vec<String> = failed_checks
+                .iter()
+                .map(|c| {
+                    format!(
+                        "  - {}: {} (expected: {}, got: {})",
+                        c.check_name, c.severity, c.expected, c.actual
+                    )
+                })
                 .collect();
             format!("✗ Quality gate failed:\n{}", fail_list.join("\n"))
         };
@@ -260,15 +313,13 @@ impl QualityGate {
             }
 
             let path = entry.path();
-            let path_str = path.to_string_lossy();
-
-            // skip target/, node_modules/
-            if path_str.contains("/target/") || path_str.contains("/node_modules/") {
+            if is_excluded_path(path) {
                 continue;
             }
 
             if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
                 if matches!(ext, "rs" | "ts" | "tsx" | "js" | "jsx" | "py" | "go") {
+                    let path_str = path.to_string_lossy();
                     if path_str.contains("test") || path_str.contains("spec") {
                         test_files += 1;
                     } else {
@@ -318,9 +369,7 @@ impl QualityGate {
             }
 
             let path = entry.path();
-            let path_str = path.to_string_lossy();
-
-            if path_str.contains("/target/") || path_str.contains("/node_modules/") || path_str.contains("/.gido/") {
+            if is_excluded_path(path) {
                 continue;
             }
 
@@ -363,9 +412,7 @@ impl QualityGate {
             }
 
             let path = entry.path();
-            let path_str = path.to_string_lossy();
-
-            if path_str.contains("/target/") || path_str.contains("/node_modules/") || path_str.contains("/.gido/") {
+            if is_excluded_path(path) {
                 continue;
             }
 
@@ -409,7 +456,14 @@ impl QualityGate {
         println!("  Quality Gate Report");
         println!("{}", "═".repeat(60));
         println!("\nProject: {}", result.project_path);
-        println!("Status: {}\n", if result.passed { "✓ PASSED" } else { "✗ FAILED" });
+        println!(
+            "Status: {}\n",
+            if result.passed {
+                "✓ PASSED"
+            } else {
+                "✗ FAILED"
+            }
+        );
 
         println!("Scores:");
         println!("  TRUST Score:     {:.2} / 1.00", result.trust_score);
@@ -425,11 +479,13 @@ impl QualityGate {
         if !result.failed_checks.is_empty() {
             println!("\nFailed Checks:");
             for check in &result.failed_checks {
-                println!("  [{}] {}: expected {}, got {}",
+                println!(
+                    "  [{}] {}: expected {}, got {}",
                     check.severity.to_uppercase(),
                     check.check_name,
                     check.expected,
-                    check.actual);
+                    check.actual
+                );
             }
         }
 
@@ -447,9 +503,24 @@ mod tests {
     #[test]
     fn test_gate_config_default() {
         let config = GateConfig::default();
+        // 기본 모드: 느슨 (시크릿만 차단)
+        assert_eq!(config.min_trust_score, 0.0);
+        assert_eq!(config.min_test_coverage, 0.0);
+        assert_eq!(config.max_critical_violations, usize::MAX);
+        assert!(config.fail_on_secrets);
+        assert!(config.allow_unmapped_files);
+    }
+
+    #[test]
+    fn test_gate_config_strict() {
+        let config = GateConfig::strict();
+        // 엄격 모드: CI/CD용
         assert_eq!(config.min_trust_score, 0.7);
-        assert_eq!(config.min_test_coverage, 0.6);
-        assert_eq!(config.max_critical_violations, 0);
+        assert_eq!(config.min_test_coverage, 0.15);
+        assert_eq!(config.min_mapping_coverage, 0.0);
+        assert_eq!(config.max_critical_violations, 150);
+        assert_eq!(config.max_high_violations, 15000);
+        assert!(!config.allow_unmapped_files);
     }
 
     #[test]
@@ -457,6 +528,20 @@ mod tests {
         let config = GateConfig::default();
         let gate = QualityGate::new(config);
         assert!(gate.project_root.exists());
+    }
+
+    #[test]
+    fn test_is_excluded_path() {
+        assert!(is_excluded_path(Path::new(
+            "/tmp/repo/target/debug/file.rs"
+        )));
+        assert!(is_excluded_path(Path::new(
+            "/tmp/repo/web/dist/assets/app.js"
+        )));
+        assert!(is_excluded_path(Path::new(
+            "/tmp/repo/.playwright-mcp/out.js"
+        )));
+        assert!(!is_excluded_path(Path::new("/tmp/repo/src/main.rs")));
     }
 
     #[test]

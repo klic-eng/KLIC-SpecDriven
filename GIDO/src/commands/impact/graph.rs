@@ -1,14 +1,14 @@
 //! 의존성 그래프 생성
 
 use colored::Colorize;
+use regex::Regex;
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 use walkdir::WalkDir;
-use regex::Regex;
 
-use super::types::{DependencyGraph, FileDependency};
 use super::helpers::{is_excluded_dir, normalize_path};
+use super::types::{DependencyGraph, FileDependency};
 
 /// 의존성 그래프 핸들러
 pub fn handle_dependency_graph(
@@ -16,9 +16,15 @@ pub fn handle_dependency_graph(
     format: &str,
     output: Option<&str>,
 ) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       🕸️ Dependency Graph".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     println!("\n  {} 경로: {}", "📁".cyan(), scan_path);
     println!("  {} 형식: {}", "📊".cyan(), format);
@@ -38,8 +44,7 @@ pub fn handle_dependency_graph(
 
     // 출력
     if let Some(output_path) = output {
-        fs::write(output_path, &graph_content)
-            .map_err(|e| format!("파일 저장 실패: {}", e))?;
+        fs::write(output_path, &graph_content).map_err(|e| format!("파일 저장 실패: {}", e))?;
         println!("\n  {} {}", "✅".green(), output_path);
     } else {
         println!("\n{}", "─".repeat(50));
@@ -74,13 +79,16 @@ pub fn build_dependency_graph(scan_path: &str, verbose: bool) -> Result<Dependen
             let path_str = normalize_path(&file_path.display().to_string());
             let imports = extract_imports(&content, &path_str);
 
-            graph.files.insert(path_str.clone(), FileDependency {
-                path: path_str.clone(),
-                imports: imports.clone(),
-                imported_by: Vec::new(),
-                functions: extract_function_names(&content),
-                calls: Vec::new(),
-            });
+            graph.files.insert(
+                path_str.clone(),
+                FileDependency {
+                    path: path_str.clone(),
+                    imports: imports.clone(),
+                    imported_by: Vec::new(),
+                    functions: extract_function_names(&content),
+                    calls: Vec::new(),
+                },
+            );
 
             // 엣지 추가
             for imp in &imports {
@@ -88,7 +96,12 @@ pub fn build_dependency_graph(scan_path: &str, verbose: bool) -> Result<Dependen
             }
 
             if verbose {
-                println!("    {} {} ({} imports)", "✓".green(), path_str, imports.len());
+                println!(
+                    "    {} {} ({} imports)",
+                    "✓".green(),
+                    path_str,
+                    imports.len()
+                );
             }
         }
     }
@@ -119,7 +132,10 @@ pub fn extract_imports(content: &str, file_path: &str) -> Vec<String> {
     // Go: import "..."
     let go_re = Regex::new(r#"import\s+(?:\w+\s+)?["']([^"']+)["']"#).unwrap();
 
-    let ext = Path::new(file_path).extension().and_then(|e| e.to_str()).unwrap_or("");
+    let ext = Path::new(file_path)
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("");
 
     let patterns: Vec<&Regex> = match ext {
         "rs" => vec![&rust_re],
@@ -181,7 +197,7 @@ fn generate_mermaid_graph(graph: &DependencyGraph) -> String {
         node_ids.insert(path.clone(), node_id);
     }
 
-    mmd.push_str("\n");
+    mmd.push('\n');
 
     // 엣지 생성
     for (from, to) in &graph.edges {
@@ -209,7 +225,7 @@ fn generate_dot_graph(graph: &DependencyGraph) -> String {
         dot.push_str(&format!("    {} [label=\"{}\"];\n", safe_id, short_name));
     }
 
-    dot.push_str("\n");
+    dot.push('\n');
 
     // 엣지
     for (from, to) in &graph.edges {

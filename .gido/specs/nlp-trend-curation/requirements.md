@@ -82,14 +82,14 @@ THE SYSTEM SHALL 고영향 AI 여부를 평가하고 AI 기반임을 표시해�
 - **수용 기준 (Acceptance Criteria)**:
   - [ ] AI 영향 평가 수행됨
   - [ ] "AI 생성" 라벨 표시됨
-  - [ ] KLAW_001, KLAW_004 준수
+  - [ ] K-LAW_001, K-LAW_004 준수
 
 🟢 **[G-COR-CONST-005]** MVP
 WHEN 시스템이 리뷰 데이터를 처리하면
 THE SYSTEM SHALL NOT 개인정보(주민등록번호, 카드번호) 또는 기밀정보를 AI에 전달해야 한다 (MUST)
 - **수용 기준 (Acceptance Criteria)**:
   - [ ] AI 처리 전 PII 필터링됨
-  - [ ] KLAW_024-030 준수
+  - [ ] K-LAW_024-030 준수
   - [ ] 프롬프트에 시크릿 없음
 
 🟢 **[G-COR-CONST-006]** MVP
@@ -97,7 +97,7 @@ WHEN AI가 트렌드 랭킹을 생성하면
 THE SYSTEM SHALL 데이터 편향성을 점검하고 필터링해야 한다 (MUST)
 - **수용 기준 (Acceptance Criteria)**:
   - [ ] 편향성 검사 수행됨
-  - [ ] KLAW_008 준수
+  - [ ] K-LAW_008 준수
   - [ ] 필터링 결과 로그됨
 
 ---

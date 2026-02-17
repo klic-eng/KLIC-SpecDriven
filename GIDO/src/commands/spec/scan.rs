@@ -1,8 +1,10 @@
 //! 프로젝트 스캔 및 자동 분류
 
+use crate::utils::{
+    get_language_tier, get_pdca_level, is_code_file, LanguageTier, PdcaLevel, TaskSize,
+};
 use std::fs;
 use std::path::Path;
-use crate::utils::{TaskSize, PdcaLevel, LanguageTier, get_pdca_level, get_language_tier, is_code_file};
 
 /// 프로젝트 스캔 결과
 pub struct ScanResult {
@@ -30,25 +32,47 @@ pub fn scan_project_for_classification(scan_path: &str) -> ScanResult {
     let mut total_lines = 0usize;
     let mut file_count = 0usize;
     let mut tier_breakdown = TierBreakdown {
-        tier1: 0, tier2: 0, tier3: 0, tier4: 0, experimental: 0,
+        tier1: 0,
+        tier2: 0,
+        tier3: 0,
+        tier4: 0,
+        experimental: 0,
     };
 
     // 제외 패턴
     let gido_specs_str = crate::gido_paths::specs_dir().to_string_lossy().to_string();
     let gido_dir_str = crate::gido_paths::gido_dir().to_string_lossy().to_string();
     let exclude_patterns: Vec<&str> = vec![
-        "node_modules", ".git", "dist", "build", ".next",
-        "__pycache__", ".venv", "venv", "coverage",
-        ".pytest_cache", "target", ".cargo", "vendor",
+        "node_modules",
+        ".git",
+        "dist",
+        "build",
+        ".next",
+        "__pycache__",
+        ".venv",
+        "venv",
+        "coverage",
+        ".pytest_cache",
+        "target",
+        ".cargo",
+        "vendor",
         ".claude",
     ];
-    let exclude_owned = vec![gido_specs_str, gido_dir_str];
-    let all_excludes: Vec<&str> = exclude_patterns.iter().copied()
+    let exclude_owned = [gido_specs_str, gido_dir_str];
+    let all_excludes: Vec<&str> = exclude_patterns
+        .iter()
+        .copied()
         .chain(exclude_owned.iter().map(|s| s.as_str()))
         .collect();
 
     if path.exists() && path.is_dir() {
-        scan_directory_recursive(path, &all_excludes, &mut total_lines, &mut file_count, &mut tier_breakdown);
+        scan_directory_recursive(
+            path,
+            &all_excludes,
+            &mut total_lines,
+            &mut file_count,
+            &mut tier_breakdown,
+        );
     } else if path.exists() && path.is_file() {
         // 단일 파일
         if let Ok(content) = fs::read_to_string(path) {
@@ -116,7 +140,13 @@ fn scan_directory_recursive(
         }
 
         if path.is_dir() {
-            scan_directory_recursive(&path, exclude_patterns, total_lines, file_count, tier_breakdown);
+            scan_directory_recursive(
+                &path,
+                exclude_patterns,
+                total_lines,
+                file_count,
+                tier_breakdown,
+            );
         } else if path.is_file() {
             let file_path = path.to_str().unwrap_or("");
             if is_code_file(file_path) {

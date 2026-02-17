@@ -1,6 +1,6 @@
 //! 딥페이크/합성 콘텐츠 감지 모듈
 //!
-//! 한국 AI 기본법 KLAW_020~023 준수
+//! 한국 AI 기본법 K-LAW_020~023 준수
 //! 얼굴·음성 합성 콘텐츠에 대한 강력한 규제 적용
 //!
 //! ## 초보자 가이드
@@ -239,20 +239,20 @@ pub fn assess_deepfake_risk(
 
     // 정치적 조작 감지
     let political_keywords = ["대통령", "국회의원", "선거", "투표", "정치인", "election"];
-    if political_keywords.iter().any(|k| context_lower.contains(k)) {
-        if subject == SubjectType::Celebrity || subject == SubjectType::OtherPerson {
-            risk_level = DeepfakeRiskLevel::RedZone;
-            risk_factors.push(DeepfakeRiskFactor {
-                factor_type: DeepfakeFactorType::PoliticalManipulation,
-                description: "정치적 맥락에서의 딥페이크가 감지되었습니다".to_string(),
-                severity: DeepfakeRiskLevel::RedZone,
-            });
-            legal_risks.push(LegalRisk {
-                law: "공직선거법".to_string(),
-                violation: "허위사실 공표".to_string(),
-                penalty_level: "5년 이하 징역 또는 1천만원 이하 벌금".to_string(),
-            });
-        }
+    if political_keywords.iter().any(|k| context_lower.contains(k))
+        && (subject == SubjectType::Celebrity || subject == SubjectType::OtherPerson)
+    {
+        risk_level = DeepfakeRiskLevel::RedZone;
+        risk_factors.push(DeepfakeRiskFactor {
+            factor_type: DeepfakeFactorType::PoliticalManipulation,
+            description: "정치적 맥락에서의 딥페이크가 감지되었습니다".to_string(),
+            severity: DeepfakeRiskLevel::RedZone,
+        });
+        legal_risks.push(LegalRisk {
+            law: "공직선거법".to_string(),
+            violation: "허위사실 공표".to_string(),
+            penalty_level: "5년 이하 징역 또는 1천만원 이하 벌금".to_string(),
+        });
     }
 
     // 허위 사실 감지
@@ -333,9 +333,15 @@ pub fn beginner_deepfake_check(
     if is_other_person && !has_consent {
         (false, "🚫 절대 안 됩니다! 다른 사람의 얼굴/목소리를 동의 없이 합성하면 법적 처벌을 받을 수 있어요.".to_string())
     } else if is_other_person && has_consent && !will_disclose {
-        (false, "⚠️ AI로 만들었다는 표시를 반드시 해주세요. 안 하면 문제가 될 수 있어요.".to_string())
+        (
+            false,
+            "⚠️ AI로 만들었다는 표시를 반드시 해주세요. 안 하면 문제가 될 수 있어요.".to_string(),
+        )
     } else if !is_other_person && !will_disclose {
-        (true, "✅ 괜찮지만, AI로 만들었다고 표시하면 더 좋아요.".to_string())
+        (
+            true,
+            "✅ 괜찮지만, AI로 만들었다고 표시하면 더 좋아요.".to_string(),
+        )
     } else {
         (true, "✅ 좋습니다! 안전하게 진행하세요.".to_string())
     }
@@ -414,8 +420,10 @@ mod tests {
             "대통령 선거 관련 영상",
         );
         assert_eq!(result.risk_level, DeepfakeRiskLevel::RedZone);
-        assert!(result.risk_factors.iter().any(|f|
-            matches!(f.factor_type, DeepfakeFactorType::PoliticalManipulation)));
+        assert!(result
+            .risk_factors
+            .iter()
+            .any(|f| matches!(f.factor_type, DeepfakeFactorType::PoliticalManipulation)));
     }
 
     #[test]

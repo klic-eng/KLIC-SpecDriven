@@ -5,8 +5,9 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-use crate::analyzers::SpecTrust5Analyzer;
 use super::types::{RequirementCounts, RequirementItem, SpecSummary};
+use crate::analyzers::SpecTrust5Analyzer;
+use crate::requirement_ids::{extract_first_requirement_id, extract_requirement_ids_from_spec};
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 스펙 디렉토리 관련
@@ -55,7 +56,8 @@ pub fn collect_specs_recursive(base_dir: &Path, current_dir: &Path, specs: &mut 
                 if req_path.exists() {
                     // requirements.md가 있으면 스펙으로 인식
                     // ID는 base_dir 기준 상대 경로 (예: edu-homepage-platform/phase-1-auth)
-                    let id = path.strip_prefix(base_dir)
+                    let id = path
+                        .strip_prefix(base_dir)
                         .map(|p| p.to_string_lossy().to_string().replace('\\', "/"))
                         .unwrap_or_else(|_| entry.file_name().to_string_lossy().to_string());
 
@@ -132,8 +134,8 @@ pub fn parse_spec_metadata(content: &str) -> (String, String, String, String, Ve
 
     // 제목 추출 (첫 번째 # 라인)
     for line in content.lines() {
-        if line.starts_with("# ") {
-            title = line[2..].split(" - ").next().unwrap_or(&line[2..]).trim().to_string();
+        if let Some(rest) = line.strip_prefix("# ") {
+            title = rest.split(" - ").next().unwrap_or(rest).trim().to_string();
             break;
         }
     }
@@ -144,11 +146,29 @@ pub fn parse_spec_metadata(content: &str) -> (String, String, String, String, Ve
         for line in fm.lines() {
             let line = line.trim();
             if line.starts_with("tier:") {
-                tier = line.split(':').nth(1).unwrap_or("core").trim().trim_matches('"').to_string();
+                tier = line
+                    .split(':')
+                    .nth(1)
+                    .unwrap_or("core")
+                    .trim()
+                    .trim_matches('"')
+                    .to_string();
             } else if line.starts_with("status:") {
-                status = line.split(':').nth(1).unwrap_or("draft").trim().trim_matches('"').to_string();
+                status = line
+                    .split(':')
+                    .nth(1)
+                    .unwrap_or("draft")
+                    .trim()
+                    .trim_matches('"')
+                    .to_string();
             } else if line.starts_with("priority:") {
-                priority = line.split(':').nth(1).unwrap_or("medium").trim().trim_matches('"').to_string();
+                priority = line
+                    .split(':')
+                    .nth(1)
+                    .unwrap_or("medium")
+                    .trim()
+                    .trim_matches('"')
+                    .to_string();
             } else if line.starts_with("tags:") {
                 // 간단한 태그 파싱
                 if let Some(tags_str) = line.split(':').nth(1) {
@@ -174,130 +194,99 @@ pub fn parse_spec_metadata(content: &str) -> (String, String, String, String, Ve
 pub fn parse_requirements(content: &str) -> Vec<RequirementItem> {
     let mut requirements = Vec::new();
     let mut seen_ids = HashSet::new();
+    let lines: Vec<&str> = content.lines().collect();
 
-    // 1. YAML frontmatter 형식 파싱
-    // 형식 1: { id: G-SFR-301, tier: MVP, priority: MUST, ... }
-    // 형식 2: { id: G-SFR-CAM-001, tier: MVP, priority: MUST, ... }
-    let yaml_re = regex::Regex::new(r#"\{\s*id:\s*([A-Z]+-[A-Z]+-\d+(?:-\d+)?)[^}]*tier:\s*(\w+)[^}]*priority:\s*(\w+)"#).unwrap();
-    for cap in yaml_re.captures_iter(content) {
-        let id = cap[1].to_string();
-        if seen_ids.contains(&id) { continue; }
-        seen_ids.insert(id.clone());
+    for (idx, raw_line) in lines.iter().enumerate() {
+        let line = raw_line.trim();
+        if line.is_empty() {
+            continue;
+        }
 
-        let tier = cap[2].to_lowercase();
-        let keyword = cap[3].to_uppercase();
+        let is_requirement_context = line.contains("**[")
+            || line.contains("id:")
+            || line.starts_with("|")
+            || line.starts_with("### ")
+            || line.contains("🟢")
+            || line.contains("🔵")
+            || line.contains("🟡")
+            || line.contains("🔴")
+            || line.contains("✅");
 
-        requirements.push(RequirementItem {
-            id: id.clone(),
-            tier: tier.clone(),
-            keyword: keyword.clone(),
-            description: format!("Requirement {}", id),
-            implemented: tier == "mvp",
-        });
-    }
+        if !is_requirement_context {
+            continue;
+        }
 
-    // 2. 테이블 형식 파싱: | G-SFR-301 | 🟢 MVP | MUST |
-    let table_re = regex::Regex::new(r"\|\s*([A-Z]+-[A-Z]+-\d+(?:-\d+)?)\s*\|\s*(🟢|🔵|🟡|🔴)?\s*(\w+)?\s*\|\s*(MUST|SHOULD|MAY)\s*\|").unwrap();
-    for cap in table_re.captures_iter(content) {
-        let id = cap[1].to_string();
-        if seen_ids.contains(&id) { continue; }
-        seen_ids.insert(id.clone());
-
-        // 티어 판단 (이모지 또는 텍스트)
-        let tier = match cap.get(2).map(|m| m.as_str()) {
-            Some("🟢") => "mvp",
-            Some("🔵") => "core",
-            Some("🟡") => "product",
-            Some("🔴") => "rfp",
-            _ => match cap.get(3).map(|m| m.as_str().to_lowercase()).as_deref() {
-                Some("mvp") => "mvp",
-                Some("core") => "core",
-                Some("product") => "product",
-                Some("rfp") => "rfp",
-                _ => "mvp",
-            }
+        let Some(id) = extract_first_requirement_id(line) else {
+            continue;
         };
 
-        let keyword = cap.get(4).map(|m| m.as_str()).unwrap_or("MUST");
+        if !seen_ids.insert(id.clone()) {
+            continue;
+        }
 
-        requirements.push(RequirementItem {
-            id: id.clone(),
-            tier: tier.to_string(),
-            keyword: keyword.to_string(),
-            description: format!("Requirement {}", id),
-            implemented: tier == "mvp",
-        });
-    }
-
-    // 3. 본문 형식 파싱: 🟢 **[G-SFR-301]** MVP
-    let body_re = regex::Regex::new(r"(🟢|🔵|🟡|🔴|✅)\s*\*\*\[([A-Z]+-[A-Z]+-\d+(?:-\d+)?)\]\*\*").unwrap();
-    for cap in body_re.captures_iter(content) {
-        let emoji = cap[1].to_string();
-        let id = cap[2].to_string();
-        if seen_ids.contains(&id) { continue; }
-        seen_ids.insert(id.clone());
-
-        let tier = match emoji.as_str() {
-            "🟢" | "✅" => "mvp",
-            "🔵" => "core",
-            "🟡" => "product",
-            "🔴" => "rfp",
-            _ => "mvp",
-        };
-
-        // 해당 라인에서 MUST/SHOULD/MAY 찾기
-        let keyword = if content.contains(&format!("[{}]** MVP", id)) && content.contains("MUST") {
-            "MUST"
-        } else if content.contains("SHOULD") {
-            "SHOULD"
-        } else {
-            "MAY"
-        };
-
-        requirements.push(RequirementItem {
-            id: id.clone(),
-            tier: tier.to_string(),
-            keyword: keyword.to_string(),
-            description: format!("Requirement {}", id),
-            implemented: tier == "mvp",
-        });
-    }
-
-    // 4. 레거시 형식 파싱: **[G-SFR-CAM-001]** (이모지 없음)
-    let legacy_re = regex::Regex::new(r"\*\*\[([A-Z]+-[A-Z]+-(?:[A-Z]+-)?(?:\d+))\]\*\*").unwrap();
-    for cap in legacy_re.captures_iter(content) {
-        let id = cap[1].to_string();
-        if seen_ids.contains(&id) { continue; }
-        seen_ids.insert(id.clone());
-
-        // 티어 판단 (이모지 기반)
-        let tier = if content.contains(&format!("✅ **[{}]**", id)) || content.contains(&format!("🟢 **[{}]**", id)) {
+        let tier = if line.contains("🟢") || line.contains("✅") || line.contains("MVP") {
             "mvp"
-        } else if content.contains(&format!("🔵 **[{}]**", id)) {
+        } else if line.contains("🔵") || line.contains("Core") {
             "core"
-        } else if content.contains(&format!("🟡 **[{}]**", id)) {
+        } else if line.contains("🟡") || line.contains("Product") {
             "product"
-        } else if content.contains(&format!("🔴 **[{}]**", id)) {
+        } else if line.contains("🔴") || line.contains("RFP") {
             "rfp"
         } else {
-            "mvp"
+            "core"
         };
 
-        let keyword = if content.contains("MUST") {
-            "MUST"
-        } else if content.contains("SHOULD") {
-            "SHOULD"
-        } else {
-            "MAY"
-        };
+        let mut keyword = "MAY";
+        for context_line in lines.iter().skip(idx).take(4) {
+            let context = context_line.trim();
+            if context.contains("MUST") || context.contains("SHALL") {
+                keyword = "MUST";
+                break;
+            }
+            if context.contains("SHOULD") {
+                keyword = "SHOULD";
+            }
+        }
+
+        let description = line
+            .replace("**[", "")
+            .replace("]**", "")
+            .replace(&id, "")
+            .replace("🟢", "")
+            .replace("🔵", "")
+            .replace("🟡", "")
+            .replace("🔴", "")
+            .replace("✅", "")
+            .trim()
+            .trim_start_matches(':')
+            .trim()
+            .to_string();
 
         requirements.push(RequirementItem {
             id: id.clone(),
             tier: tier.to_string(),
             keyword: keyword.to_string(),
-            description: format!("Requirement {}", id),
+            description: if description.is_empty() {
+                format!("Requirement {}", id)
+            } else {
+                description
+            },
             implemented: tier == "mvp",
         });
+    }
+
+    if requirements.is_empty() {
+        for id in extract_requirement_ids_from_spec(content) {
+            if seen_ids.insert(id.clone()) {
+                requirements.push(RequirementItem {
+                    id: id.clone(),
+                    tier: "core".to_string(),
+                    keyword: "MAY".to_string(),
+                    description: format!("Requirement {}", id),
+                    implemented: false,
+                });
+            }
+        }
     }
 
     requirements

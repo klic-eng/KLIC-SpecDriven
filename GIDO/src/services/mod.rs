@@ -1,6 +1,7 @@
-//! Service Layer - 비즈니스 로직 중앙화
+//! Legacy Service Layer - 비핵심 호환 계층
 //!
-//! 이 모듈은 GIDO의 핵심 비즈니스 로직을 CLI와 분리하여 재사용 가능한 서비스로 제공합니다.
+//! 이 모듈은 과거 호환을 위한 서비스 인터페이스를 제공합니다.
+//! 현재 핵심 실행 경로는 `commands/*` 중심이며, 이 계층은 비핵심으로 유지됩니다.
 //!
 //! # 아키텍처
 //!
@@ -24,26 +25,26 @@
 mod service_trait;
 
 // Service modules
-mod spec_service;
-mod code_service;
-mod check_service;
 mod analyze_service;
-mod workflow_service;
-mod project_service;
+mod check_service;
 mod chobo_service;
+mod code_service;
+mod project_service;
+mod reverse_service;
+mod spec_service;
 mod tools_service;
 mod util_service;
-mod reverse_service;
+mod workflow_service;
 
 // Public exports
-pub use service_trait::{Service, ServiceError, ServiceContext};
-pub use spec_service::SpecService;
-pub use code_service::CodeService;
-pub use check_service::CheckService;
 pub use analyze_service::AnalyzeService;
-pub use workflow_service::WorkflowService;
-pub use project_service::ProjectService;
+pub use check_service::CheckService;
 pub use chobo_service::ChoboService;
+pub use code_service::CodeService;
+pub use project_service::ProjectService;
+pub use reverse_service::ReverseService;
+pub use service_trait::{Service, ServiceContext, ServiceError};
+pub use spec_service::SpecService;
 pub use tools_service::ToolsService;
 pub use util_service::UtilService;
-pub use reverse_service::ReverseService;
+pub use workflow_service::WorkflowService;

@@ -2,15 +2,21 @@
 
 use colored::Colorize;
 use std::fs;
-use std::path::PathBuf;
+use std::path::Path;
 
 use super::chobo_base_dir;
 
 /// chobo 스펙 검증
 pub fn handle_validate(name: Option<&str>, strict: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       🔍 Chobo 스펙 검증".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let base_dir = chobo_base_dir();
 
@@ -41,7 +47,12 @@ pub fn handle_validate(name: Option<&str>, strict: bool) -> Result<(), String> {
 
     println!("\n  {}", "─".repeat(50));
     if total_errors > 0 {
-        println!("  {} 검증 실패: {} 오류, {} 경고", "❌".red(), total_errors, total_warnings);
+        println!(
+            "  {} 검증 실패: {} 오류, {} 경고",
+            "❌".red(),
+            total_errors,
+            total_warnings
+        );
         if strict {
             return Err(format!("{} 오류 발견", total_errors));
         }
@@ -54,8 +65,9 @@ pub fn handle_validate(name: Option<&str>, strict: bool) -> Result<(), String> {
     Ok(())
 }
 
-fn validate_project(path: &PathBuf, strict: bool) -> Result<(u32, u32), String> {
-    let name = path.file_name()
+fn validate_project(path: &Path, strict: bool) -> Result<(u32, u32), String> {
+    let name = path
+        .file_name()
         .and_then(|n| n.to_str())
         .unwrap_or("Unknown");
 
@@ -67,8 +79,8 @@ fn validate_project(path: &PathBuf, strict: bool) -> Result<(u32, u32), String> 
     // requirements.md 검증
     let req_path = path.join("requirements.md");
     if req_path.exists() {
-        let content = fs::read_to_string(&req_path)
-            .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+        let content =
+            fs::read_to_string(&req_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
 
         // EARS 패턴 체크
         if !content.contains("WHEN") && !content.contains("THE SYSTEM SHALL") {
@@ -79,7 +91,10 @@ fn validate_project(path: &PathBuf, strict: bool) -> Result<(u32, u32), String> 
         // RFC 2119 키워드 체크
         if !content.contains("MUST") && !content.contains("SHOULD") && !content.contains("MAY") {
             warnings += 1;
-            println!("    {} requirements.md: RFC 2119 키워드 미사용", "⚠".yellow());
+            println!(
+                "    {} requirements.md: RFC 2119 키워드 미사용",
+                "⚠".yellow()
+            );
         }
 
         // 요구사항 ID 체크

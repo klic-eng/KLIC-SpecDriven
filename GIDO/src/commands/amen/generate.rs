@@ -1,12 +1,12 @@
 //! 코드 생성 실행 및 템플릿
 
+use chrono::Local;
 use colored::Colorize;
 use std::fs;
 use std::path::PathBuf;
-use chrono::Local;
 
-use super::types::{CodeType, GenerationPlan, GenerationItem, GenerationResult};
-use gido::mapping::{MappingManager, MappingEntry};
+use super::types::{CodeType, GenerationItem, GenerationPlan, GenerationResult};
+use gido::mapping::{MappingEntry, MappingManager};
 
 /// 코드 생성 실행
 pub fn execute_generation(
@@ -17,15 +17,14 @@ pub fn execute_generation(
     let mut files_created = Vec::new();
     let mut files_updated = Vec::new();
     let mut tests_created = 0;
-    let mut all_generated_files = Vec::new();  // Track all generated files
+    let mut all_generated_files = Vec::new(); // Track all generated files
 
     for item in &plan.items {
         let file_path = PathBuf::from(output_dir).join(&item.file_path);
 
         // 디렉토리 생성
         if let Some(parent) = file_path.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+            fs::create_dir_all(parent).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
         }
 
         // 파일 존재 여부 확인
@@ -35,19 +34,18 @@ pub fn execute_generation(
         let code = generate_code_content(item, &plan.spec_name)?;
 
         // 파일 쓰기
-        fs::write(&file_path, code)
-            .map_err(|e| format!("파일 쓰기 실패: {}", e))?;
+        fs::write(&file_path, code).map_err(|e| format!("파일 쓰기 실패: {}", e))?;
 
         let path_str = file_path.to_string_lossy().to_string();
         if file_exists {
             files_updated.push(path_str.clone());
-            all_generated_files.push(path_str.clone());  // Track for mapping
+            all_generated_files.push(path_str.clone()); // Track for mapping
             if verbose {
                 println!("    {} 업데이트: {}", "📝".yellow(), path_str);
             }
         } else {
             files_created.push(path_str.clone());
-            all_generated_files.push(path_str.clone());  // Track for mapping
+            all_generated_files.push(path_str.clone()); // Track for mapping
             if verbose {
                 println!("    {} 생성: {}", "✨".green(), path_str);
             }
@@ -86,7 +84,9 @@ fn update_mapping_for_spec(
     let mut mapping_file = manager.load()?;
 
     // Use spec_name as the key (can be refined later to use requirement IDs)
-    let entry = mapping_file.mappings.entry(spec_name.to_string())
+    let entry = mapping_file
+        .mappings
+        .entry(spec_name.to_string())
         .or_insert_with(|| MappingEntry {
             files: vec![],
             functions: vec![],
@@ -107,10 +107,7 @@ fn update_mapping_for_spec(
     Ok(())
 }
 
-fn generate_code_content(
-    item: &GenerationItem,
-    spec_name: &str,
-) -> Result<String, String> {
+fn generate_code_content(item: &GenerationItem, spec_name: &str) -> Result<String, String> {
     let date = Local::now().format("%Y-%m-%d").to_string();
     let snake_name = spec_name.replace("-", "_");
     let pascal_name = spec_name
@@ -125,18 +122,34 @@ fn generate_code_content(
         .collect::<String>();
 
     let code = match item.code_type {
-        CodeType::Test => generate_test_code(&snake_name, &pascal_name, &item.requirement_ids, &date),
-        CodeType::Model => generate_model_code(&snake_name, &pascal_name, &item.requirement_ids, &date),
-        CodeType::Service => generate_service_code(&snake_name, &pascal_name, &item.requirement_ids, &date),
-        CodeType::Handler => generate_handler_code(&snake_name, &pascal_name, &item.requirement_ids, &date),
-        CodeType::Utility => generate_utility_code(&snake_name, &pascal_name, &item.requirement_ids, &date),
+        CodeType::Test => {
+            generate_test_code(&snake_name, &pascal_name, &item.requirement_ids, &date)
+        }
+        CodeType::Model => {
+            generate_model_code(&snake_name, &pascal_name, &item.requirement_ids, &date)
+        }
+        CodeType::Service => {
+            generate_service_code(&snake_name, &pascal_name, &item.requirement_ids, &date)
+        }
+        CodeType::Handler => {
+            generate_handler_code(&snake_name, &pascal_name, &item.requirement_ids, &date)
+        }
+        CodeType::Utility => {
+            generate_utility_code(&snake_name, &pascal_name, &item.requirement_ids, &date)
+        }
     };
 
     Ok(code)
 }
 
-fn generate_test_code(snake_name: &str, pascal_name: &str, req_ids: &[String], date: &str) -> String {
-    let mut code = format!(r#"//! {} 테스트
+fn generate_test_code(
+    snake_name: &str,
+    pascal_name: &str,
+    req_ids: &[String],
+    date: &str,
+) -> String {
+    let mut code = format!(
+        r#"//! {} 테스트
 //!
 //! 스펙: .gido/specs/{}/requirements.md
 //! 생성일: {}
@@ -146,10 +159,16 @@ fn generate_test_code(snake_name: &str, pascal_name: &str, req_ids: &[String], d
 mod tests {{
     use super::*;
 
-"#, pascal_name, snake_name.replace("_", "-"), date, req_ids.join(", "));
+"#,
+        pascal_name,
+        snake_name.replace("_", "-"),
+        date,
+        req_ids.join(", ")
+    );
 
     for (i, req_id) in req_ids.iter().enumerate() {
-        code.push_str(&format!(r#"    /// {} 테스트
+        code.push_str(&format!(
+            r#"    /// {} 테스트
     #[test]
     fn test_{}_requirement_{}() {{
         // Given: 초기 상태 설정
@@ -163,15 +182,26 @@ mod tests {{
         assert!(true, "{} 요구사항 테스트 구현 필요");
     }}
 
-"#, req_id, snake_name, i + 1, req_id));
+"#,
+            req_id,
+            snake_name,
+            i + 1,
+            req_id
+        ));
     }
 
     code.push_str("}\n");
     code
 }
 
-fn generate_model_code(snake_name: &str, pascal_name: &str, req_ids: &[String], date: &str) -> String {
-    format!(r#"//! {} 데이터 모델
+fn generate_model_code(
+    snake_name: &str,
+    pascal_name: &str,
+    req_ids: &[String],
+    date: &str,
+) -> String {
+    format!(
+        r#"//! {} 데이터 모델
 //!
 //! 스펙: .gido/specs/{}/requirements.md
 //! 생성일: {}
@@ -215,14 +245,28 @@ mod tests {{
     }}
 }}
 "#,
-        pascal_name, snake_name.replace("_", "-"), date, req_ids.join(", "),
-        pascal_name, pascal_name, pascal_name, pascal_name, pascal_name,
-        snake_name, pascal_name
+        pascal_name,
+        snake_name.replace("_", "-"),
+        date,
+        req_ids.join(", "),
+        pascal_name,
+        pascal_name,
+        pascal_name,
+        pascal_name,
+        pascal_name,
+        snake_name,
+        pascal_name
     )
 }
 
-fn generate_service_code(snake_name: &str, pascal_name: &str, req_ids: &[String], date: &str) -> String {
-    format!(r#"//! {} 서비스
+fn generate_service_code(
+    snake_name: &str,
+    pascal_name: &str,
+    req_ids: &[String],
+    date: &str,
+) -> String {
+    format!(
+        r#"//! {} 서비스
 //!
 //! 스펙: .gido/specs/{}/requirements.md
 //! 생성일: {}
@@ -265,15 +309,29 @@ mod tests {{
     }}
 }}
 "#,
-        pascal_name, snake_name.replace("_", "-"), date, req_ids.join(", "),
-        pascal_name, pascal_name, pascal_name, pascal_name,
+        pascal_name,
+        snake_name.replace("_", "-"),
+        date,
         req_ids.join(", "),
-        pascal_name, snake_name, pascal_name
+        pascal_name,
+        pascal_name,
+        pascal_name,
+        pascal_name,
+        req_ids.join(", "),
+        pascal_name,
+        snake_name,
+        pascal_name
     )
 }
 
-fn generate_handler_code(snake_name: &str, pascal_name: &str, req_ids: &[String], date: &str) -> String {
-    format!(r#"//! {} API 핸들러
+fn generate_handler_code(
+    snake_name: &str,
+    pascal_name: &str,
+    req_ids: &[String],
+    date: &str,
+) -> String {
+    format!(
+        r#"//! {} API 핸들러
 //!
 //! 스펙: .gido/specs/{}/requirements.md
 //! 생성일: {}
@@ -321,17 +379,35 @@ mod tests {{
     }}
 }}
 "#,
-        pascal_name, snake_name.replace("-", "_"), date, req_ids.join(", "),
-        pascal_name, pascal_name, pascal_name, pascal_name, pascal_name,
-        pascal_name, snake_name, pascal_name, pascal_name,
+        pascal_name,
+        snake_name.replace("-", "_"),
+        date,
         req_ids.join(", "),
         pascal_name,
-        snake_name, pascal_name, snake_name
+        pascal_name,
+        pascal_name,
+        pascal_name,
+        pascal_name,
+        pascal_name,
+        snake_name,
+        pascal_name,
+        pascal_name,
+        req_ids.join(", "),
+        pascal_name,
+        snake_name,
+        pascal_name,
+        snake_name
     )
 }
 
-fn generate_utility_code(snake_name: &str, pascal_name: &str, req_ids: &[String], date: &str) -> String {
-    format!(r#"//! {} 유틸리티
+fn generate_utility_code(
+    snake_name: &str,
+    pascal_name: &str,
+    req_ids: &[String],
+    date: &str,
+) -> String {
+    format!(
+        r#"//! {} 유틸리티
 //!
 //! 스펙: .gido/specs/{}/requirements.md
 //! 생성일: {}
@@ -353,8 +429,13 @@ mod tests {{
     }}
 }}
 "#,
-        pascal_name, snake_name.replace("_", "-"), date, req_ids.join(", "),
-        pascal_name, snake_name, req_ids.join(", "),
+        pascal_name,
+        snake_name.replace("_", "-"),
+        date,
+        req_ids.join(", "),
+        pascal_name,
+        snake_name,
+        req_ids.join(", "),
         snake_name
     )
 }

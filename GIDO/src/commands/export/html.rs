@@ -2,24 +2,40 @@
 //!
 //! 스펙을 HTML 형식으로 내보내기 (pulldown-cmark, Mermaid.js 지원)
 
-use std::fs;
-use std::path::PathBuf;
 use colored::Colorize;
-use pulldown_cmark::{Parser, Options, Event, Tag, TagEnd, CodeBlockKind, HeadingLevel};
+use pulldown_cmark::{CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
 use regex::Regex;
+use std::fs;
+use std::path::{Path, PathBuf};
 
-use super::types::{ThemeConfig, TocEntry};
+use super::helpers::{
+    collect_spec_names, escape_html, extract_toc_entries, find_specs_dir, read_spec_file,
+};
 use super::theme::load_theme;
-use super::helpers::{find_specs_dir, collect_spec_names, read_spec_file, extract_toc_entries, escape_html};
+use super::types::{ThemeConfig, TocEntry};
 
-pub fn handle_html(name: Option<&str>, output: Option<&str>, color_mode: &str, theme_name: &str, include_toc: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+pub fn handle_html(
+    name: Option<&str>,
+    output: Option<&str>,
+    color_mode: &str,
+    theme_name: &str,
+    include_toc: bool,
+) -> Result<(), String> {
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📄 HTML 내보내기".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let spec_dir = find_specs_dir();
     if !spec_dir.exists() {
-        return Err("스펙 디렉토리가 존재하지 않습니다. (.gido/specs 또는 .gido/specs)".to_string());
+        return Err(
+            "스펙 디렉토리가 존재하지 않습니다. (.gido/specs 또는 .gido/specs)".to_string(),
+        );
     }
 
     // 테마 로드
@@ -38,9 +54,18 @@ pub fn handle_html(name: Option<&str>, output: Option<&str>, color_mode: &str, t
     }
 
     println!("\n  {} 스펙: {} 개", "📜".cyan(), specs.len());
-    println!("  {} 테마: {} ({})", "🎨".cyan(), theme_name, if theme_loaded { "외부 CSS" } else { "내장" });
+    println!(
+        "  {} 테마: {} ({})",
+        "🎨".cyan(),
+        theme_name,
+        if theme_loaded { "외부 CSS" } else { "내장" }
+    );
     println!("  {} 모드: {}", "🌓".cyan(), color_mode);
-    println!("  {} TOC: {}", "📑".cyan(), if include_toc { "포함" } else { "미포함" });
+    println!(
+        "  {} TOC: {}",
+        "📑".cyan(),
+        if include_toc { "포함" } else { "미포함" }
+    );
 
     for spec_name in &specs {
         let html = generate_html_v2(&spec_dir, spec_name, color_mode, include_toc, &theme_config)?;
@@ -68,7 +93,13 @@ pub fn handle_html(name: Option<&str>, output: Option<&str>, color_mode: &str, t
 }
 
 /// 개선된 HTML 생성 (pulldown-cmark 기반)
-fn generate_html_v2(spec_dir: &PathBuf, name: &str, color_mode: &str, include_toc: bool, theme: &ThemeConfig) -> Result<String, String> {
+fn generate_html_v2(
+    spec_dir: &Path,
+    name: &str,
+    color_mode: &str,
+    include_toc: bool,
+    theme: &ThemeConfig,
+) -> Result<String, String> {
     let spec_path = spec_dir.join(name);
 
     // 스펙 파일 읽기
@@ -78,15 +109,23 @@ fn generate_html_v2(spec_dir: &PathBuf, name: &str, color_mode: &str, include_to
 
     // TOC 생성
     let toc_entries = if include_toc {
-        extract_toc_entries(&req_content, design_content.as_deref(), tasks_content.as_deref())
+        extract_toc_entries(
+            &req_content,
+            design_content.as_deref(),
+            tasks_content.as_deref(),
+        )
     } else {
         Vec::new()
     };
 
     // Mermaid 블록 감지
     let has_mermaid = req_content.contains("```mermaid")
-        || design_content.as_ref().map_or(false, |c| c.contains("```mermaid"))
-        || tasks_content.as_ref().map_or(false, |c| c.contains("```mermaid"));
+        || design_content
+            .as_ref()
+            .is_some_and(|c| c.contains("```mermaid"))
+        || tasks_content
+            .as_ref()
+            .is_some_and(|c| c.contains("```mermaid"));
 
     // HTML 시작
     let mut html = generate_html_header_v2(name, color_mode, has_mermaid, theme);
@@ -138,7 +177,12 @@ fn generate_html_v2(spec_dir: &PathBuf, name: &str, color_mode: &str, include_to
 }
 
 /// HTML 헤더 생성 v2 (외부 테마 지원)
-fn generate_html_header_v2(name: &str, color_mode: &str, has_mermaid: bool, theme: &ThemeConfig) -> String {
+fn generate_html_header_v2(
+    name: &str,
+    color_mode: &str,
+    has_mermaid: bool,
+    theme: &ThemeConfig,
+) -> String {
     let colors = if color_mode == "dark" {
         &theme.colors_dark
     } else {
@@ -233,7 +277,9 @@ fn generate_html_header_v2(name: &str, color_mode: &str, has_mermaid: bool, them
         name = name,
         mermaid_cdn = if has_mermaid {
             "<script src=\"https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js\"></script>"
-        } else { "" },
+        } else {
+            ""
+        },
         css = css_content
     )
 }
@@ -255,14 +301,21 @@ fn generate_html_footer_v2(has_mermaid: bool, theme: &ThemeConfig, color_mode: &
 
     // Mermaid 초기화 스크립트
     if has_mermaid {
-        footer.push_str(&format!(r#"
+        footer.push_str(&format!(
+            r#"
 <script>
     mermaid.initialize({{
         startOnLoad: true,
         theme: '{}'
     }});
 </script>
-"#, if color_mode == "dark" { "dark" } else { "default" }));
+"#,
+            if color_mode == "dark" {
+                "dark"
+            } else {
+                "default"
+            }
+        ));
     }
 
     footer.push_str("</body>\n</html>");
@@ -271,10 +324,12 @@ fn generate_html_footer_v2(has_mermaid: bool, theme: &ThemeConfig, color_mode: &
 
 /// TOC 렌더링
 fn render_toc(entries: &[TocEntry]) -> String {
-    let mut html = String::from(r#"<nav class="toc-sidebar">
+    let mut html = String::from(
+        r#"<nav class="toc-sidebar">
     <div class="toc-title">📑 목차</div>
     <ul class="toc-list">
-"#);
+"#,
+    );
 
     for entry in entries {
         html.push_str(&format!(
@@ -304,120 +359,123 @@ fn render_markdown_to_html(content: &str, is_requirements: bool) -> String {
 
     for event in parser {
         match event {
-            Event::Start(tag) => {
-                match tag {
-                    Tag::Heading { level, .. } => {
-                        in_heading = true;
-                        current_heading_text.clear();
-                        let tag_name = heading_level_to_tag(level);
-                        let anchor = format!("heading-{}", html.len());
-                        html.push_str(&format!("<{} id=\"{}\">", tag_name, anchor));
-                    }
-                    Tag::Paragraph => {
-                        html.push_str("<p>");
-                    }
-                    Tag::List(Some(_)) => {
-                        html.push_str("<ol>");
-                    }
-                    Tag::List(None) => {
-                        html.push_str("<ul>");
-                    }
-                    Tag::Item => {
-                        html.push_str("<li>");
-                    }
-                    Tag::CodeBlock(kind) => {
-                        in_code_block = true;
-                        code_content.clear();
-                        code_lang = match kind {
-                            CodeBlockKind::Fenced(lang) => lang.to_string(),
-                            CodeBlockKind::Indented => String::new(),
-                        };
-                    }
-                    Tag::Table(_) => {
-                        html.push_str("<table>");
-                    }
-                    Tag::TableHead => {
-                        html.push_str("<thead><tr>");
-                    }
-                    Tag::TableRow => {
-                        html.push_str("<tr>");
-                    }
-                    Tag::TableCell => {
-                        html.push_str("<td>");
-                    }
-                    Tag::Strong => {
-                        html.push_str("<strong>");
-                    }
-                    Tag::Emphasis => {
-                        html.push_str("<em>");
-                    }
-                    Tag::BlockQuote => {
-                        html.push_str("<blockquote>");
-                    }
-                    Tag::Link { dest_url, .. } => {
-                        html.push_str(&format!("<a href=\"{}\">", dest_url));
-                    }
-                    _ => {}
+            Event::Start(tag) => match tag {
+                Tag::Heading { level, .. } => {
+                    in_heading = true;
+                    current_heading_text.clear();
+                    let tag_name = heading_level_to_tag(level);
+                    let anchor = format!("heading-{}", html.len());
+                    html.push_str(&format!("<{} id=\"{}\">", tag_name, anchor));
                 }
-            }
-            Event::End(tag) => {
-                match tag {
-                    TagEnd::Heading(level) => {
-                        in_heading = false;
-                        let tag_name = heading_level_to_tag(level);
-                        html.push_str(&format!("</{}>", tag_name));
-                    }
-                    TagEnd::Paragraph => {
-                        html.push_str("</p>\n");
-                    }
-                    TagEnd::List(true) => {
-                        html.push_str("</ol>\n");
-                    }
-                    TagEnd::List(false) => {
-                        html.push_str("</ul>\n");
-                    }
-                    TagEnd::Item => {
-                        html.push_str("</li>\n");
-                    }
-                    TagEnd::CodeBlock => {
-                        in_code_block = false;
-                        if code_lang == "mermaid" {
-                            html.push_str(&format!("<div class=\"mermaid\">\n{}</div>\n", code_content.trim()));
-                        } else {
-                            html.push_str(&format!(
-                                "<pre><code class=\"language-{}\">{}</code></pre>\n",
-                                if code_lang.is_empty() { "text" } else { &code_lang },
-                                escape_html(&code_content)
-                            ));
-                        }
-                    }
-                    TagEnd::Table => {
-                        html.push_str("</table>\n");
-                    }
-                    TagEnd::TableHead => {
-                        html.push_str("</tr></thead><tbody>");
-                    }
-                    TagEnd::TableRow => {
-                        html.push_str("</tr>");
-                    }
-                    TagEnd::TableCell => {
-                        html.push_str("</td>");
-                    }
-                    TagEnd::Strong => {
-                        html.push_str("</strong>");
-                    }
-                    TagEnd::Emphasis => {
-                        html.push_str("</em>");
-                    }
-                    TagEnd::BlockQuote => {
-                        html.push_str("</blockquote>\n");
-                    }
-                    TagEnd::Link => {
-                        html.push_str("</a>");
-                    }
-                    _ => {}
+                Tag::Paragraph => {
+                    html.push_str("<p>");
                 }
-            }
+                Tag::List(Some(_)) => {
+                    html.push_str("<ol>");
+                }
+                Tag::List(None) => {
+                    html.push_str("<ul>");
+                }
+                Tag::Item => {
+                    html.push_str("<li>");
+                }
+                Tag::CodeBlock(kind) => {
+                    in_code_block = true;
+                    code_content.clear();
+                    code_lang = match kind {
+                        CodeBlockKind::Fenced(lang) => lang.to_string(),
+                        CodeBlockKind::Indented => String::new(),
+                    };
+                }
+                Tag::Table(_) => {
+                    html.push_str("<table>");
+                }
+                Tag::TableHead => {
+                    html.push_str("<thead><tr>");
+                }
+                Tag::TableRow => {
+                    html.push_str("<tr>");
+                }
+                Tag::TableCell => {
+                    html.push_str("<td>");
+                }
+                Tag::Strong => {
+                    html.push_str("<strong>");
+                }
+                Tag::Emphasis => {
+                    html.push_str("<em>");
+                }
+                Tag::BlockQuote => {
+                    html.push_str("<blockquote>");
+                }
+                Tag::Link { dest_url, .. } => {
+                    html.push_str(&format!("<a href=\"{}\">", dest_url));
+                }
+                _ => {}
+            },
+            Event::End(tag) => match tag {
+                TagEnd::Heading(level) => {
+                    in_heading = false;
+                    let tag_name = heading_level_to_tag(level);
+                    html.push_str(&format!("</{}>", tag_name));
+                }
+                TagEnd::Paragraph => {
+                    html.push_str("</p>\n");
+                }
+                TagEnd::List(true) => {
+                    html.push_str("</ol>\n");
+                }
+                TagEnd::List(false) => {
+                    html.push_str("</ul>\n");
+                }
+                TagEnd::Item => {
+                    html.push_str("</li>\n");
+                }
+                TagEnd::CodeBlock => {
+                    in_code_block = false;
+                    if code_lang == "mermaid" {
+                        html.push_str(&format!(
+                            "<div class=\"mermaid\">\n{}</div>\n",
+                            code_content.trim()
+                        ));
+                    } else {
+                        html.push_str(&format!(
+                            "<pre><code class=\"language-{}\">{}</code></pre>\n",
+                            if code_lang.is_empty() {
+                                "text"
+                            } else {
+                                &code_lang
+                            },
+                            escape_html(&code_content)
+                        ));
+                    }
+                }
+                TagEnd::Table => {
+                    html.push_str("</table>\n");
+                }
+                TagEnd::TableHead => {
+                    html.push_str("</tr></thead><tbody>");
+                }
+                TagEnd::TableRow => {
+                    html.push_str("</tr>");
+                }
+                TagEnd::TableCell => {
+                    html.push_str("</td>");
+                }
+                TagEnd::Strong => {
+                    html.push_str("</strong>");
+                }
+                TagEnd::Emphasis => {
+                    html.push_str("</em>");
+                }
+                TagEnd::BlockQuote => {
+                    html.push_str("</blockquote>\n");
+                }
+                TagEnd::Link => {
+                    html.push_str("</a>");
+                }
+                _ => {}
+            },
             Event::Text(text) => {
                 if in_code_block {
                     code_content.push_str(&text);
@@ -461,7 +519,8 @@ fn process_requirement_text(text: &str) -> String {
     let mut result = escape_html(text);
 
     // GIDO Style ID 감지 및 카드화
-    let req_re = Regex::new(r"\*\*((G-(FUN|OPS|BIZ|DAT)|REQ|NFR|BIZ|DATA)-[A-Z0-9-]+)\*\*").unwrap();
+    let req_re =
+        Regex::new(r"\*\*((G-(FUN|OPS|BIZ|DAT)|REQ|NFR|BIZ|DATA)-[A-Z0-9-]+)\*\*").unwrap();
     result = req_re.replace_all(&result, |caps: &regex::Captures| {
         let id = &caps[1];
         let badge_type = if id.starts_with("G-") {
@@ -481,7 +540,10 @@ fn process_requirement_text(text: &str) -> String {
         .replace("(SHALL)", "<span class=\"kw-must\">SHALL</span>")
         .replace("(MUST NOT)", "<span class=\"kw-must\">MUST NOT</span>")
         .replace("(SHOULD)", "<span class=\"kw-should\">SHOULD</span>")
-        .replace("(SHOULD NOT)", "<span class=\"kw-should\">SHOULD NOT</span>")
+        .replace(
+            "(SHOULD NOT)",
+            "<span class=\"kw-should\">SHOULD NOT</span>",
+        )
         .replace("(MAY)", "<span class=\"kw-may\">MAY</span>");
 
     // EARS 패턴 강조

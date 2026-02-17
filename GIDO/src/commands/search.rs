@@ -12,10 +12,10 @@
 
 use clap::Subcommand;
 use colored::Colorize;
+use gido::muse::search::KoreanTokenizer;
 use regex::Regex;
 use std::fs;
-use std::path::PathBuf;
-use gido::muse::search::KoreanTokenizer;
+use std::path::{Path, PathBuf};
 
 /// Search 액션
 #[derive(Subcommand, Clone)]
@@ -91,23 +91,55 @@ struct SearchResult {
 /// Search 명령어 핸들러
 pub fn handle_search(action: SearchAction) -> Result<(), String> {
     match action {
-        SearchAction::Query { keyword, ignore_case, regex, spec, context, korean } => {
-            handle_query(&keyword, ignore_case, regex, spec.as_deref(), context, korean)
-        }
-        SearchAction::Id { id, code, code_path } => handle_id(&id, code, &code_path),
+        SearchAction::Query {
+            keyword,
+            ignore_case,
+            regex,
+            spec,
+            context,
+            korean,
+        } => handle_query(
+            &keyword,
+            ignore_case,
+            regex,
+            spec.as_deref(),
+            context,
+            korean,
+        ),
+        SearchAction::Id {
+            id,
+            code,
+            code_path,
+        } => handle_id(&id, code, &code_path),
         SearchAction::Tag { tag, verbose } => handle_tag(&tag, verbose),
         SearchAction::Status { status, verbose } => handle_status(&status, verbose),
     }
 }
 
-fn handle_query(keyword: &str, ignore_case: bool, use_regex: bool, spec: Option<&str>, context: usize, korean: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+fn handle_query(
+    keyword: &str,
+    ignore_case: bool,
+    use_regex: bool,
+    spec: Option<&str>,
+    context: usize,
+    korean: bool,
+) -> Result<(), String> {
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     if korean {
-        println!("{}", "       🔍 한국어 스펙 검색 (초성 + 형태소)".cyan().bold());
+        println!(
+            "{}",
+            "       🔍 한국어 스펙 검색 (초성 + 형태소)".cyan().bold()
+        );
     } else {
         println!("{}", "       🔍 스펙 검색".cyan().bold());
     }
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let spec_dir = crate::gido_paths::specs_dir();
     if !spec_dir.exists() {
@@ -127,8 +159,8 @@ fn handle_query(keyword: &str, ignore_case: bool, use_regex: bool, spec: Option<
 
     // 한국어 검색인 경우 토크나이저로 정규화
     let search_patterns = if korean {
-        let tokenizer = KoreanTokenizer::new()
-            .map_err(|e| format!("한국어 토크나이저 초기화 실패: {}", e))?;
+        let tokenizer =
+            KoreanTokenizer::new().map_err(|e| format!("한국어 토크나이저 초기화 실패: {}", e))?;
         let normalized_queries = tokenizer.normalize_query(keyword);
         println!("  {} 정규화된 쿼리:", "ℹ️".blue());
         for (i, query) in normalized_queries.iter().enumerate() {
@@ -141,23 +173,28 @@ fn handle_query(keyword: &str, ignore_case: bool, use_regex: bool, spec: Option<
 
     // 검색 패턴 생성 (한국어 검색은 여러 패턴 지원)
     let patterns: Vec<Regex> = if korean {
-        search_patterns.iter().map(|query| {
-            let escaped = regex::escape(query);
-            Regex::new(&escaped).map_err(|e| format!("패턴 오류: {}", e))
-        }).collect::<Result<Vec<_>, _>>()?
+        search_patterns
+            .iter()
+            .map(|query| {
+                let escaped = regex::escape(query);
+                Regex::new(&escaped).map_err(|e| format!("패턴 오류: {}", e))
+            })
+            .collect::<Result<Vec<_>, _>>()?
     } else if use_regex {
         vec![if ignore_case {
             Regex::new(&format!("(?i){}", keyword))
         } else {
             Regex::new(keyword)
-        }.map_err(|e| format!("패턴 오류: {}", e))?]
+        }
+        .map_err(|e| format!("패턴 오류: {}", e))?]
     } else {
         let escaped = regex::escape(keyword);
         vec![if ignore_case {
             Regex::new(&format!("(?i){}", escaped))
         } else {
             Regex::new(&escaped)
-        }.map_err(|e| format!("패턴 오류: {}", e))?]
+        }
+        .map_err(|e| format!("패턴 오류: {}", e))?]
     };
 
     // 스펙 디렉토리 검색
@@ -208,9 +245,12 @@ fn handle_query(keyword: &str, ignore_case: bool, use_regex: bool, spec: Option<
                 }
 
                 // 매칭 라인 (하이라이트) - 첫 번째 패턴 사용
-                let highlighted = patterns.first().unwrap().replace_all(&result.content, |caps: &regex::Captures| {
-                    format!("{}", &caps[0].yellow().bold())
-                });
+                let highlighted = patterns
+                    .first()
+                    .unwrap()
+                    .replace_all(&result.content, |caps: &regex::Captures| {
+                        format!("{}", &caps[0].yellow().bold())
+                    });
                 println!("    → {}", highlighted);
 
                 // 컨텍스트 (after)
@@ -235,16 +275,25 @@ fn handle_query(keyword: &str, ignore_case: bool, use_regex: bool, spec: Option<
     println!("\n  {}", "🤖 AI 지원 검색".cyan());
     println!("  {}", "─".repeat(40));
     println!("    Claude Code에서 /gido:search \"{}\" 실행", keyword);
-    println!("    → CLI가 추출한 {} 건의 검색 결과를 AI가 분석", total_results);
+    println!(
+        "    → CLI가 추출한 {} 건의 검색 결과를 AI가 분석",
+        total_results
+    );
     println!("    → 관련 요구사항 추천, 컨텍스트 설명");
 
     Ok(())
 }
 
 fn handle_id(id: &str, search_code: bool, code_path: &str) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       🔍 요구사항 ID 검색".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let spec_dir = crate::gido_paths::specs_dir();
     if !spec_dir.exists() {
@@ -254,8 +303,7 @@ fn handle_id(id: &str, search_code: bool, code_path: &str) -> Result<(), String>
     println!("\n  {} 요구사항 ID: {}", "🔎".cyan(), id.bold());
 
     // ID 패턴
-    let pattern = Regex::new(&regex::escape(id))
-        .map_err(|e| format!("패턴 오류: {}", e))?;
+    let pattern = Regex::new(&regex::escape(id)).map_err(|e| format!("패턴 오류: {}", e))?;
 
     // 스펙에서 검색
     let specs = collect_spec_names(&spec_dir)?;
@@ -284,7 +332,12 @@ fn handle_id(id: &str, search_code: bool, code_path: &str) -> Result<(), String>
                     .file_name()
                     .and_then(|n| n.to_str())
                     .unwrap_or(&result.file);
-                println!("      {}:{} - {}", file_name, result.line, truncate(&result.content, 60));
+                println!(
+                    "      {}:{} - {}",
+                    file_name,
+                    result.line,
+                    truncate(&result.content, 60)
+                );
             }
         }
     }
@@ -308,7 +361,11 @@ fn handle_id(id: &str, search_code: bool, code_path: &str) -> Result<(), String>
                 println!("\n    {} 총 {} 건 발견", "✅".green(), code_results.len());
             }
         } else {
-            println!("    {} 코드 경로가 존재하지 않음: {}", "⚠️".yellow(), code_path);
+            println!(
+                "    {} 코드 경로가 존재하지 않음: {}",
+                "⚠️".yellow(),
+                code_path
+            );
         }
     }
 
@@ -317,7 +374,10 @@ fn handle_id(id: &str, search_code: bool, code_path: &str) -> Result<(), String>
     println!("  {}", "─".repeat(40));
     if !found_in_specs.is_empty() {
         let spec_name = &found_in_specs[0].0;
-        println!("    gido sync check {} --verbose    # 동기화 상태", spec_name);
+        println!(
+            "    gido sync check {} --verbose    # 동기화 상태",
+            spec_name
+        );
         println!("    gido gap analyze {}             # 갭 분석", spec_name);
     }
 
@@ -325,9 +385,15 @@ fn handle_id(id: &str, search_code: bool, code_path: &str) -> Result<(), String>
 }
 
 fn handle_tag(tag: &str, verbose: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       🏷️ 태그 검색".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let spec_dir = crate::gido_paths::specs_dir();
     if !spec_dir.exists() {
@@ -371,7 +437,12 @@ fn handle_tag(tag: &str, verbose: bool) -> Result<(), String> {
         println!("  {}", "─".repeat(40));
 
         for (spec_name, results) in &found_specs {
-            println!("\n    {} {} ({} 건)", "📜".cyan(), spec_name.bold(), results.len());
+            println!(
+                "\n    {} {} ({} 건)",
+                "📜".cyan(),
+                spec_name.bold(),
+                results.len()
+            );
 
             if verbose {
                 for result in results.iter().take(5) {
@@ -383,16 +454,26 @@ fn handle_tag(tag: &str, verbose: bool) -> Result<(), String> {
             }
         }
 
-        println!("\n  {} 총 {} 개 스펙에서 발견", "✅".green(), found_specs.len());
+        println!(
+            "\n  {} 총 {} 개 스펙에서 발견",
+            "✅".green(),
+            found_specs.len()
+        );
     }
 
     Ok(())
 }
 
 fn handle_status(status: &str, verbose: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📊 상태별 스펙 검색".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let spec_dir = crate::gido_paths::specs_dir();
     if !spec_dir.exists() {
@@ -416,7 +497,7 @@ fn handle_status(status: &str, verbose: bool) -> Result<(), String> {
     let mut matching_specs = Vec::new();
 
     for spec_name in &specs {
-        let spec_status = get_spec_status(&spec_dir, &spec_name);
+        let spec_status = get_spec_status(&spec_dir, spec_name);
         if spec_status.to_lowercase() == status_lower {
             matching_specs.push(spec_name.clone());
         }
@@ -440,7 +521,7 @@ fn handle_status(status: &str, verbose: bool) -> Result<(), String> {
 
             if verbose {
                 // 요구사항 수 표시
-                if let Ok(req_count) = count_requirements(&spec_dir, &spec_name) {
+                if let Ok(req_count) = count_requirements(&spec_dir, spec_name) {
                     println!("      요구사항: {} 개", req_count);
                 }
             }
@@ -453,7 +534,8 @@ fn handle_status(status: &str, verbose: bool) -> Result<(), String> {
     println!("\n  {}", "📊 전체 상태 요약".yellow());
     println!("  {}", "─".repeat(40));
     for s in &valid_statuses {
-        let count = specs.iter()
+        let count = specs
+            .iter()
             .filter(|name| get_spec_status(&spec_dir, name).to_lowercase() == *s)
             .count();
         if count > 0 {
@@ -472,7 +554,7 @@ fn handle_status(status: &str, verbose: bool) -> Result<(), String> {
 }
 
 /// 스펙 이름 목록 수집
-fn collect_spec_names(spec_dir: &PathBuf) -> Result<Vec<String>, String> {
+fn collect_spec_names(spec_dir: &Path) -> Result<Vec<String>, String> {
     let mut names = Vec::new();
     if let Ok(entries) = fs::read_dir(spec_dir) {
         for entry in entries.filter_map(|e| e.ok()) {
@@ -487,7 +569,11 @@ fn collect_spec_names(spec_dir: &PathBuf) -> Result<Vec<String>, String> {
 }
 
 /// 디렉토리에서 패턴 검색
-fn search_in_directory(dir: &PathBuf, pattern: &Regex, context: usize) -> Result<Vec<SearchResult>, String> {
+fn search_in_directory(
+    dir: &Path,
+    pattern: &Regex,
+    context: usize,
+) -> Result<Vec<SearchResult>, String> {
     let mut results = Vec::new();
 
     if !dir.exists() {
@@ -513,9 +599,12 @@ fn search_in_directory(dir: &PathBuf, pattern: &Regex, context: usize) -> Result
 }
 
 /// 파일에서 패턴 검색
-fn search_in_file(path: &PathBuf, pattern: &Regex, context: usize) -> Result<Vec<SearchResult>, String> {
-    let content = fs::read_to_string(path)
-        .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+fn search_in_file(
+    path: &Path,
+    pattern: &Regex,
+    context: usize,
+) -> Result<Vec<SearchResult>, String> {
+    let content = fs::read_to_string(path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
 
     let lines: Vec<&str> = content.lines().collect();
     let mut results = Vec::new();
@@ -527,7 +616,8 @@ fn search_in_file(path: &PathBuf, pattern: &Regex, context: usize) -> Result<Vec
                 .map(|s| s.to_string())
                 .collect();
 
-            let context_after: Vec<String> = lines.get(i + 1..std::cmp::min(i + 1 + context, lines.len()))
+            let context_after: Vec<String> = lines
+                .get(i + 1..std::cmp::min(i + 1 + context, lines.len()))
                 .unwrap_or(&[])
                 .iter()
                 .map(|s| s.to_string())
@@ -547,12 +637,12 @@ fn search_in_file(path: &PathBuf, pattern: &Regex, context: usize) -> Result<Vec
 }
 
 /// 코드에서 요구사항 ID 검색
-fn search_code_for_id(dir: &PathBuf, id: &str) -> Result<Vec<SearchResult>, String> {
+fn search_code_for_id(dir: &Path, id: &str) -> Result<Vec<SearchResult>, String> {
     let pattern = Regex::new(&regex::escape(id)).unwrap();
     search_code_recursive(dir, &pattern)
 }
 
-fn search_code_recursive(dir: &PathBuf, pattern: &Regex) -> Result<Vec<SearchResult>, String> {
+fn search_code_recursive(dir: &Path, pattern: &Regex) -> Result<Vec<SearchResult>, String> {
     let mut results = Vec::new();
 
     if !dir.is_dir() {
@@ -566,7 +656,8 @@ fn search_code_recursive(dir: &PathBuf, pattern: &Regex) -> Result<Vec<SearchRes
 
         // 제외 디렉토리
         if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
-            if name.starts_with('.') || name == "node_modules" || name == "target" || name == "dist" {
+            if name.starts_with('.') || name == "node_modules" || name == "target" || name == "dist"
+            {
                 continue;
             }
         }
@@ -575,7 +666,10 @@ fn search_code_recursive(dir: &PathBuf, pattern: &Regex) -> Result<Vec<SearchRes
             let sub_results = search_code_recursive(&path, pattern)?;
             results.extend(sub_results);
         } else if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
-            if matches!(ext, "rs" | "ts" | "tsx" | "js" | "jsx" | "py" | "go" | "java" | "kt" | "swift") {
+            if matches!(
+                ext,
+                "rs" | "ts" | "tsx" | "js" | "jsx" | "py" | "go" | "java" | "kt" | "swift"
+            ) {
                 let file_results = search_in_file(&path, pattern, 0)?;
                 results.extend(file_results);
             }
@@ -586,7 +680,7 @@ fn search_code_recursive(dir: &PathBuf, pattern: &Regex) -> Result<Vec<SearchRes
 }
 
 /// 스펙 상태 가져오기
-fn get_spec_status(spec_dir: &PathBuf, name: &str) -> String {
+fn get_spec_status(spec_dir: &Path, name: &str) -> String {
     let status_path = spec_dir.join(name).join("status.toml");
     if let Ok(content) = fs::read_to_string(&status_path) {
         for line in content.lines() {
@@ -609,14 +703,13 @@ fn get_spec_status(spec_dir: &PathBuf, name: &str) -> String {
 
 /// 요구사항 수 카운트
 /// GIDO Style + Legacy 패턴 모두 지원
-fn count_requirements(spec_dir: &PathBuf, name: &str) -> Result<usize, String> {
+fn count_requirements(spec_dir: &Path, name: &str) -> Result<usize, String> {
     let req_path = spec_dir.join(name).join("requirements.md");
     if !req_path.exists() {
         return Ok(0);
     }
 
-    let content = fs::read_to_string(&req_path)
-        .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+    let content = fs::read_to_string(&req_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
 
     // GIDO Style: G-FUN-*, G-OPS-*, G-BIZ-*, G-DAT-*
     // Legacy: REQ-*, NFR-*, BIZ-*, DATA-*

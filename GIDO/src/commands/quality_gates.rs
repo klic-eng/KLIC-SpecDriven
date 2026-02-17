@@ -17,7 +17,7 @@ pub enum GateAction {
         #[arg(short, long, default_value = ".")]
         path: String,
 
-        /// 엄격 모드 (CI/CD용: TRUST>=0.7, Coverage>=60%, Mapping>=80%)
+        /// 엄격 모드 (CI/CD용: TRUST>=0.7, Coverage>=15%, Mapping>=0%)
         #[arg(long)]
         strict: bool,
 

@@ -44,14 +44,17 @@ pub fn handle_install(
             println!("     설치 위치: {}", loc);
         }
         println!();
-        println!("  💡 재설치: gido skill uninstall {} && gido skill install {}", name, name);
+        println!(
+            "  💡 재설치: gido skill uninstall {} && gido skill install {}",
+            name, name
+        );
         println!();
         println!("═══════════════════════════════════════════════");
         return Ok(());
     }
 
     // 설치 위치 결정
-    let is_global = global || (!global && !local);
+    let is_global = global || !local;
     let location = if is_global { "global" } else { "local" };
 
     // 사용자 정의 디렉토리 또는 기본 위치
@@ -66,13 +69,20 @@ pub fn handle_install(
     };
 
     // 설치 방법 결정 (symlink가 우선순위, copy는 명시적일 때만)
-    let use_symlink = link || (!link && !copy);
+    let use_symlink = link || !copy;
     let install_method = if use_symlink { "symlink" } else { "copy" };
 
     println!("  📍 스킬: {} ({})", name, entry.description);
     println!("  📍 소스: {}", entry.path);
     println!("  📍 대상: {}", target_dir.display());
-    println!("  📍 방법: {}", if use_symlink { "symlink (심볼릭 링크)" } else { "copy (복사)" });
+    println!(
+        "  📍 방법: {}",
+        if use_symlink {
+            "symlink (심볼릭 링크)"
+        } else {
+            "copy (복사)"
+        }
+    );
     if let Some(ref a) = agent {
         println!("  📍 에이전트: {}", a);
     }
@@ -103,8 +113,13 @@ pub fn handle_install(
         #[cfg(not(unix))]
         {
             // Windows: junction 또는 directory symlink
-            std::os::windows::fs::symlink_dir(src, &link_path)
-                .map_err(|e| format!("디렉토리 심볼릭 링크 생성 실패 {}: {}", link_path.display(), e))?;
+            std::os::windows::fs::symlink_dir(src, &link_path).map_err(|e| {
+                format!(
+                    "디렉토리 심볼릭 링크 생성 실패 {}: {}",
+                    link_path.display(),
+                    e
+                )
+            })?;
         }
 
         println!("  ✅ skills/{} → {}", name, src.display());
@@ -113,7 +128,11 @@ pub fn handle_install(
     } else {
         // Copy 모드: 기존 복사 로직 수행
         // 경로 치환용 prefix
-        let path_prefix = if is_global { "~/.claude/" } else { "./.claude/" };
+        let path_prefix = if is_global {
+            "~/.claude/"
+        } else {
+            "./.claude/"
+        };
 
         // 1. commands/ 복사
         let commands_src = src.join("commands");
@@ -125,7 +144,8 @@ pub fn handle_install(
 
         // 2. 스킬 루트 디렉토리 복사 (get-shit-done/, superpowers/ 등)
         // 일부 스킬은 루트에 추가 디렉토리를 가짐
-        let skill_root_names = [name, &entry.path.split('/').last().unwrap_or(name).to_string()];
+        let alt_root_name = entry.path.rsplit('/').next().unwrap_or(name);
+        let skill_root_names = [name, alt_root_name];
         for root_name in skill_root_names {
             let skill_root_src = src.join(root_name);
             if skill_root_src.exists() && skill_root_src.is_dir() {
@@ -168,7 +188,11 @@ pub fn handle_install(
         // 4. hooks/ 복사 (번들된 JS 또는 sh 파일)
         let hooks_src = src.join("hooks");
         let hooks_dist_src = src.join("hooks").join("dist"); // 번들된 훅
-        let hooks_to_copy = if hooks_dist_src.exists() { &hooks_dist_src } else { &hooks_src };
+        let hooks_to_copy = if hooks_dist_src.exists() {
+            &hooks_dist_src
+        } else {
+            &hooks_src
+        };
 
         if hooks_to_copy.exists() {
             let hooks_dest = target_dir.join("hooks");
@@ -221,7 +245,11 @@ pub fn handle_install(
 }
 
 /// 디렉토리 복사 (경로 치환 포함)
-fn copy_dir_with_path_replacement(src: &Path, dest: &Path, path_prefix: &str) -> Result<(), String> {
+fn copy_dir_with_path_replacement(
+    src: &Path,
+    dest: &Path,
+    path_prefix: &str,
+) -> Result<(), String> {
     // 기존 디렉토리 제거 후 재생성
     if dest.exists() {
         fs::remove_dir_all(dest).ok();
@@ -245,24 +273,29 @@ fn copy_dir_with_path_replacement(src: &Path, dest: &Path, path_prefix: &str) ->
 }
 
 /// 파일 복사 (마크다운 파일은 경로 치환)
-fn copy_file_with_path_replacement(src: &Path, dest: &Path, path_prefix: &str) -> Result<(), String> {
+fn copy_file_with_path_replacement(
+    src: &Path,
+    dest: &Path,
+    path_prefix: &str,
+) -> Result<(), String> {
     if src.extension().and_then(|e| e.to_str()) == Some("md") {
         // 마크다운 파일: 경로 치환
-        let content = fs::read_to_string(src)
-            .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+        let content = fs::read_to_string(src).map_err(|e| format!("파일 읽기 실패: {}", e))?;
         let replaced = content.replace("~/.claude/", path_prefix);
-        fs::write(dest, replaced)
-            .map_err(|e| format!("파일 쓰기 실패: {}", e))?;
+        fs::write(dest, replaced).map_err(|e| format!("파일 쓰기 실패: {}", e))?;
     } else {
         // 그 외 파일: 직접 복사
-        fs::copy(src, dest)
-            .map_err(|e| format!("파일 복사 실패: {}", e))?;
+        fs::copy(src, dest).map_err(|e| format!("파일 복사 실패: {}", e))?;
     }
     Ok(())
 }
 
 /// settings.json 업데이트 (훅 등록)
-fn update_settings_json(settings_path: &Path, skill_name: &str, claude_dir: &Path) -> Result<(), String> {
+fn update_settings_json(
+    settings_path: &Path,
+    skill_name: &str,
+    claude_dir: &Path,
+) -> Result<(), String> {
     let mut settings: serde_json::Value = if settings_path.exists() {
         let content = fs::read_to_string(settings_path)
             .map_err(|e| format!("settings.json 읽기 실패: {}", e))?;
@@ -306,14 +339,17 @@ fn update_settings_json(settings_path: &Path, skill_name: &str, claude_dir: &Pat
             let session_start = settings["hooks"]["SessionStart"].as_array_mut();
             if let Some(arr) = session_start {
                 let already_exists = arr.iter().any(|entry| {
-                    entry.get("hooks")
+                    entry
+                        .get("hooks")
                         .and_then(|h| h.as_array())
-                        .map(|hooks| hooks.iter().any(|h| {
-                            h.get("command")
-                                .and_then(|c| c.as_str())
-                                .map(|c| c.contains(&pattern))
-                                .unwrap_or(false)
-                        }))
+                        .map(|hooks| {
+                            hooks.iter().any(|h| {
+                                h.get("command")
+                                    .and_then(|c| c.as_str())
+                                    .map(|c| c.contains(&pattern))
+                                    .unwrap_or(false)
+                            })
+                        })
                         .unwrap_or(false)
                 });
 
@@ -330,8 +366,8 @@ fn update_settings_json(settings_path: &Path, skill_name: &str, claude_dir: &Pat
     }
 
     // 파일 저장
-    let content = serde_json::to_string_pretty(&settings)
-        .map_err(|e| format!("JSON 직렬화 실패: {}", e))?;
+    let content =
+        serde_json::to_string_pretty(&settings).map_err(|e| format!("JSON 직렬화 실패: {}", e))?;
     fs::write(settings_path, content + "\n")
         .map_err(|e| format!("settings.json 쓰기 실패: {}", e))?;
 
@@ -422,8 +458,9 @@ pub fn handle_uninstall(name: &str, force: bool) -> Result<(), String> {
         if let Ok(entries) = fs::read_dir(&agents_dir) {
             for entry in entries.flatten() {
                 let file_name = entry.file_name().to_string_lossy().to_string();
-                if file_name.starts_with(&format!("{}-", name)) ||
-                   file_name.starts_with(&format!("{}_", name)) {
+                if file_name.starts_with(&format!("{}-", name))
+                    || file_name.starts_with(&format!("{}_", name))
+                {
                     if let Err(e) = fs::remove_file(entry.path()) {
                         println!("  ⚠️  에이전트 제거 실패: {} ({})", file_name, e);
                     } else {

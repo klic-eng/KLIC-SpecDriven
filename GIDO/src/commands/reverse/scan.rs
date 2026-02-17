@@ -13,6 +13,7 @@ use super::helpers::{is_excluded, print_ast_analysis_notice, save_spec_metadata}
 use crate::commands::spec::templates::generate_constitution_md;
 
 /// 코드 스캔 핸들러
+#[allow(clippy::too_many_arguments)]
 pub fn handle_scan(
     scan_path: &str,
     spec_name: Option<&str>,
@@ -26,9 +27,18 @@ pub fn handle_scan(
     show_domains: bool,
     detailed_confidence: bool,
 ) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
-    println!("{}", "       🔄 Reverse Engineering: Code → Spec".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
+    println!(
+        "{}",
+        "       🔄 Reverse Engineering: Code → Spec".cyan().bold()
+    );
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     // AST 분석 정당성 공지
     print_ast_analysis_notice();
@@ -46,13 +56,18 @@ pub fn handle_scan(
     });
 
     // 출력 디렉토리 설정
-    let output_path = output_dir.map(PathBuf::from)
+    let output_path = output_dir
+        .map(PathBuf::from)
         .unwrap_or_else(|| crate::gido_paths::specs_dir().join("legacy"));
 
     println!("\n  {} 스캔 대상: {}", "📁".cyan(), scan_path);
     println!("  {} 스펙 이름: {}", "📜".cyan(), name);
     println!("  {} 출력 경로: {}", "📂".cyan(), output_path.display());
-    println!("  {} 최소 신뢰도: {:.0}%", "📊".cyan(), min_confidence * 100.0);
+    println!(
+        "  {} 최소 신뢰도: {:.0}%",
+        "📊".cyan(),
+        min_confidence * 100.0
+    );
 
     // 분석기 레지스트리 초기화
     let registry = AnalyzerRegistry::new();
@@ -80,31 +95,35 @@ pub fn handle_scan(
         // 분석기 확인
         if let Some(analyzer) = registry.get_analyzer(file_path) {
             match fs::read_to_string(file_path) {
-                Ok(content) => {
-                    match analyzer.analyze_file(file_path, &content) {
-                        Ok(analysis) => {
-                            if verbose {
-                                println!("    {} {} ({} 함수, {} 구조체)",
-                                    "✓".green(),
-                                    file_path.display(),
-                                    analysis.functions.len(),
-                                    analysis.structs.len()
-                                );
-                            }
-                            analyses.push(analysis);
-                            scanned_files += 1;
+                Ok(content) => match analyzer.analyze_file(file_path, &content) {
+                    Ok(analysis) => {
+                        if verbose {
+                            println!(
+                                "    {} {} ({} 함수, {} 구조체)",
+                                "✓".green(),
+                                file_path.display(),
+                                analysis.functions.len(),
+                                analysis.structs.len()
+                            );
                         }
-                        Err(e) => {
-                            if verbose {
-                                println!("    {} {} - {}", "⚠".yellow(), file_path.display(), e);
-                            }
-                            skipped_files += 1;
-                        }
+                        analyses.push(analysis);
+                        scanned_files += 1;
                     }
-                }
+                    Err(e) => {
+                        if verbose {
+                            println!("    {} {} - {}", "⚠".yellow(), file_path.display(), e);
+                        }
+                        skipped_files += 1;
+                    }
+                },
                 Err(e) => {
                     if verbose {
-                        println!("    {} {} - 읽기 실패: {}", "⚠".yellow(), file_path.display(), e);
+                        println!(
+                            "    {} {} - 읽기 실패: {}",
+                            "⚠".yellow(),
+                            file_path.display(),
+                            e
+                        );
                     }
                     skipped_files += 1;
                 }
@@ -148,25 +167,40 @@ pub fn handle_scan(
 
         // JSON 파일로 저장
         let json_path = output_path.join(format!("{}-symbols.json", name));
-        fs::create_dir_all(&output_path)
-            .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
-        fs::write(&json_path, &json_output)
-            .map_err(|e| format!("JSON 저장 실패: {}", e))?;
+        fs::create_dir_all(&output_path).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+        fs::write(&json_path, &json_output).map_err(|e| format!("JSON 저장 실패: {}", e))?;
 
-        println!("\n{}", "═══════════════════════════════════════════════".cyan());
+        println!(
+            "\n{}",
+            "═══════════════════════════════════════════════".cyan()
+        );
         println!("  {} 심볼 추출 완료!", "✅".green());
         println!("  {} {}", "📄".cyan(), json_path.display());
-        println!("    총 {} 개 심볼 ({}개 파일)", extraction.total_symbols, extraction.file_count);
-        println!("{}", "═══════════════════════════════════════════════".cyan());
+        println!(
+            "    총 {} 개 심볼 ({}개 파일)",
+            extraction.total_symbols, extraction.file_count
+        );
+        println!(
+            "{}",
+            "═══════════════════════════════════════════════".cyan()
+        );
 
         // 도메인 분포 표시
         println!("\n  {} 감지된 도메인:", "🔍".cyan());
         for (domain, count) in generator.detected_domains() {
-            println!("    {} {} : {} 파일", domain.icon(), domain.display_name(), count);
+            println!(
+                "    {} {} : {} 파일",
+                domain.icon(),
+                domain.display_name(),
+                count
+            );
         }
 
         println!("\n  {} 다음 단계:", "📋".cyan());
-        println!("    gido reverse scan {} --name {}  # 스펙 생성", scan_path, name);
+        println!(
+            "    gido reverse scan {} --name {}  # 스펙 생성",
+            scan_path, name
+        );
 
         return Ok(());
     }
@@ -182,12 +216,22 @@ pub fn handle_scan(
         println!("  {}", "─".repeat(40));
         for (domain, count) in generator.detected_domains() {
             let percentage = (count as f64 / analyses.len() as f64) * 100.0;
-            println!("    {} {:<25} {:>3} 파일 ({:.1}%)",
-                domain.icon(), domain.display_name(), count, percentage);
+            println!(
+                "    {} {:<25} {:>3} 파일 ({:.1}%)",
+                domain.icon(),
+                domain.display_name(),
+                count,
+                percentage
+            );
         }
 
         let primary = generator.primary_domain();
-        println!("\n  {} 주요 도메인: {} {}", "🎯".cyan(), primary.icon(), primary.display_name());
+        println!(
+            "\n  {} 주요 도메인: {} {}",
+            "🎯".cyan(),
+            primary.icon(),
+            primary.display_name()
+        );
     }
 
     // 스펙 생성
@@ -200,7 +244,11 @@ pub fn handle_scan(
     println!("\n  {} 프레임워크 감지:", "🔍".cyan());
     println!("    사용 프레임워크: {}", framework.display_name().green());
     if skipped > 0 {
-        println!("    필터링된 보일러플레이트: {} 건 ({})", skipped, "프레임워크 기본 코드 제외".yellow());
+        println!(
+            "    필터링된 보일러플레이트: {} 건 ({})",
+            skipped,
+            "프레임워크 기본 코드 제외".yellow()
+        );
     }
 
     // ========================================================================
@@ -214,7 +262,8 @@ pub fn handle_scan(
             // 기존 스펙 로드 (간단한 파싱)
             if let Ok(meta_content) = fs::read_to_string(&existing_spec_path) {
                 // 기존 요구사항 수 파싱
-                let existing_count: usize = meta_content.lines()
+                let existing_count: usize = meta_content
+                    .lines()
                     .find(|l| l.contains("\"requirements_count\""))
                     .and_then(|l| l.split(':').nth(1))
                     .and_then(|v| v.trim().trim_matches(&[',', ' '][..]).parse().ok())
@@ -240,20 +289,39 @@ pub fn handle_scan(
         println!("\n  {} 도메인별 요구사항:", "📊".cyan());
         for group in generator.group_by_domain(&final_spec) {
             if !group.requirements.is_empty() {
-                println!("    {} {} : {} 건",
-                    group.domain.icon(), group.domain.display_name(), group.requirements.len());
+                println!(
+                    "    {} {} : {} 건",
+                    group.domain.icon(),
+                    group.domain.display_name(),
+                    group.requirements.len()
+                );
             }
         }
     }
 
     println!("\n  {}", "생성 결과:".yellow());
     println!("    요구사항: {} 건", final_spec.requirements.len());
-    println!("    전체 신뢰도: {:.1}%", final_spec.overall_confidence * 100.0);
+    println!(
+        "    전체 신뢰도: {:.1}%",
+        final_spec.overall_confidence * 100.0
+    );
 
     // 신뢰도별 분류
-    let high = final_spec.requirements.iter().filter(|r| r.confidence >= 0.8).count();
-    let medium = final_spec.requirements.iter().filter(|r| r.confidence >= 0.6 && r.confidence < 0.8).count();
-    let low = final_spec.requirements.iter().filter(|r| r.confidence < 0.6).count();
+    let high = final_spec
+        .requirements
+        .iter()
+        .filter(|r| r.confidence >= 0.8)
+        .count();
+    let medium = final_spec
+        .requirements
+        .iter()
+        .filter(|r| r.confidence >= 0.6 && r.confidence < 0.8)
+        .count();
+    let low = final_spec
+        .requirements
+        .iter()
+        .filter(|r| r.confidence < 0.6)
+        .count();
 
     println!("    높은 신뢰도 (≥80%): {} 건", high);
     println!("    중간 신뢰도 (60-79%): {} 건", medium);
@@ -264,8 +332,12 @@ pub fn handle_scan(
         println!("\n  {} 상세 신뢰도 (샘플):", "📈".cyan());
         println!("    {}", "─".repeat(50));
         for (i, req) in final_spec.requirements.iter().take(5).enumerate() {
-            println!("    {}. {} ({:.0}%)",
-                i + 1, req.source.element_name, req.confidence * 100.0);
+            println!(
+                "    {}. {} ({:.0}%)",
+                i + 1,
+                req.source.element_name,
+                req.confidence * 100.0
+            );
             println!("       └─ {}", req.id);
         }
         if final_spec.requirements.len() > 5 {
@@ -275,8 +347,7 @@ pub fn handle_scan(
 
     // 출력 디렉토리 생성
     let spec_dir = output_path.join(name);
-    fs::create_dir_all(&spec_dir)
-        .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+    fs::create_dir_all(&spec_dir).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
 
     // GIDO 템플릿 형식의 4개 파일 생성
     println!("\n  {}", "템플릿 파일 생성 중...".yellow());
@@ -284,22 +355,19 @@ pub fn handle_scan(
     // 1. requirements.md
     let req_markdown = generator.to_markdown(&final_spec);
     let req_path = spec_dir.join("requirements.md");
-    fs::write(&req_path, &req_markdown)
-        .map_err(|e| format!("requirements.md 저장 실패: {}", e))?;
+    fs::write(&req_path, &req_markdown).map_err(|e| format!("requirements.md 저장 실패: {}", e))?;
     println!("    {} requirements.md", "✓".green());
 
     // 2. design.md
     let design_markdown = generator.to_design_markdown(&final_spec);
     let design_path = spec_dir.join("design.md");
-    fs::write(&design_path, &design_markdown)
-        .map_err(|e| format!("design.md 저장 실패: {}", e))?;
+    fs::write(&design_path, &design_markdown).map_err(|e| format!("design.md 저장 실패: {}", e))?;
     println!("    {} design.md", "✓".green());
 
     // 3. tasks.md
     let tasks_markdown = generator.to_tasks_markdown(&final_spec);
     let tasks_path = spec_dir.join("tasks.md");
-    fs::write(&tasks_path, &tasks_markdown)
-        .map_err(|e| format!("tasks.md 저장 실패: {}", e))?;
+    fs::write(&tasks_path, &tasks_markdown).map_err(|e| format!("tasks.md 저장 실패: {}", e))?;
     println!("    {} tasks.md", "✓".green());
 
     // 4. acceptance.md
@@ -320,7 +388,10 @@ pub fn handle_scan(
     // 메타데이터 저장
     save_spec_metadata(&spec_dir, &final_spec)?;
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("  {} GIDO 템플릿 형식 스펙 생성 완료!", "✅".green());
     println!("  {} {}/", "📂".cyan(), spec_dir.display());
     println!("    ├── requirements.md  (요구사항)");
@@ -328,7 +399,10 @@ pub fn handle_scan(
     println!("    ├── tasks.md         (태스크)");
     println!("    ├── acceptance.md    (인수 조건)");
     println!("    └── constitution.md  (헌법 준수)");
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     // 다음 단계 안내
     println!("\n  {} 다음 단계:", "📋".cyan());
@@ -337,14 +411,20 @@ pub fn handle_scan(
     println!("    3. gido reverse finalize {} # 최종 확정", name);
 
     if final_spec.overall_confidence < 0.7 {
-        println!("\n  {} 신뢰도가 낮습니다. 수동 리뷰를 권장합니다.", "⚠".yellow());
+        println!(
+            "\n  {} 신뢰도가 낮습니다. 수동 리뷰를 권장합니다.",
+            "⚠".yellow()
+        );
     }
 
     // AI 지원 안내
     println!("\n  {}", "🤖 AI 지원 스펙 정제".cyan());
     println!("  {}", "─".repeat(40));
     println!("    Claude Code에서 /gido:reverse refine {} 실행", name);
-    println!("    → CLI가 추출한 {} 함수, {} 구조체 데이터를 AI가 분석", total_functions, total_structs);
+    println!(
+        "    → CLI가 추출한 {} 함수, {} 구조체 데이터를 AI가 분석",
+        total_functions, total_structs
+    );
     println!("    → EARS 형식으로 정교한 요구사항 재생성");
     println!("    → 도메인 로직 추론 및 비즈니스 규칙 추출");
 

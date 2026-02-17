@@ -1,7 +1,7 @@
 //! chobo guide - PDCA 워크플로우 가이드
 
 use colored::Colorize;
-use std::path::PathBuf;
+use std::path::Path;
 
 /// PDCA 단계 상태
 #[derive(Debug, Clone, PartialEq)]
@@ -15,7 +15,7 @@ enum PdcaPhase {
 }
 
 /// 프로젝트 상태 확인
-fn check_project_status(project_dir: &PathBuf) -> (PdcaPhase, Vec<String>) {
+fn check_project_status(project_dir: &Path) -> (PdcaPhase, Vec<String>) {
     let mut completed = Vec::new();
     let mut current = PdcaPhase::Plan;
 
@@ -60,10 +60,17 @@ fn check_project_status(project_dir: &PathBuf) -> (PdcaPhase, Vec<String>) {
 /// PDCA 진행률 바 그리기
 fn draw_progress_bar(completed: usize, total: usize) {
     let filled = (completed as f64 / total as f64 * 20.0).round() as usize;
-    let bar: String = (0..20).map(|i| if i < filled { "█" } else { "░" }).collect();
+    let bar: String = (0..20)
+        .map(|i| if i < filled { "█" } else { "░" })
+        .collect();
     let percent = (completed as f64 / total as f64 * 100.0).round() as usize;
 
-    println!("    {} [{}] {}%", "진행률:".cyan(), bar.green(), percent.to_string().green());
+    println!(
+        "    {} [{}] {}%",
+        "진행률:".cyan(),
+        bar.green(),
+        percent.to_string().green()
+    );
 }
 
 /// 대화형 가이드 실행
@@ -88,29 +95,65 @@ fn run_interactive_guide(project_name: Option<String>) -> Result<(), String> {
         println!("\n  {} 다음 단계:", "➡️".yellow());
         match phase {
             PdcaPhase::Plan => {
-                println!("    ① {} 작성 - 프로젝트 목표, 요구사항 정의", "requirements.md".green().bold());
-                println!("       명령어: {}", format!("gido chobo next {}", name).cyan());
+                println!(
+                    "    ① {} 작성 - 프로젝트 목표, 요구사항 정의",
+                    "requirements.md".green().bold()
+                );
+                println!(
+                    "       명령어: {}",
+                    format!("gido chobo next {}", name).cyan()
+                );
             }
             PdcaPhase::Design => {
-                println!("    ② {} 작성 - 화면 구성, 데이터 구조 설계", "design.md".green().bold());
-                println!("       명령어: {}", format!("gido chobo next {}", name).cyan());
+                println!(
+                    "    ② {} 작성 - 화면 구성, 데이터 구조 설계",
+                    "design.md".green().bold()
+                );
+                println!(
+                    "       명령어: {}",
+                    format!("gido chobo next {}", name).cyan()
+                );
             }
             PdcaPhase::Tasks => {
-                println!("    ③ {} 작성 - 작업 목록, 마일스톤 정의", "tasks.md".green().bold());
-                println!("       명령어: {}", format!("gido chobo next {}", name).cyan());
+                println!(
+                    "    ③ {} 작성 - 작업 목록, 마일스톤 정의",
+                    "tasks.md".green().bold()
+                );
+                println!(
+                    "       명령어: {}",
+                    format!("gido chobo next {}", name).cyan()
+                );
             }
             PdcaPhase::Check => {
-                println!("    ④ {} 작성 - 인수 조건, 테스트 시나리오", "acceptance.md".green().bold());
-                println!("       명령어: {}", format!("gido chobo next {}", name).cyan());
+                println!(
+                    "    ④ {} 작성 - 인수 조건, 테스트 시나리오",
+                    "acceptance.md".green().bold()
+                );
+                println!(
+                    "       명령어: {}",
+                    format!("gido chobo next {}", name).cyan()
+                );
             }
             PdcaPhase::Report => {
-                println!("    ⑤ {} 작성 - 완료 보고, 성과 정리", "report.md".green().bold());
-                println!("       명령어: {}", format!("gido chobo next {}", name).cyan());
+                println!(
+                    "    ⑤ {} 작성 - 완료 보고, 성과 정리",
+                    "report.md".green().bold()
+                );
+                println!(
+                    "       명령어: {}",
+                    format!("gido chobo next {}", name).cyan()
+                );
             }
             PdcaPhase::Complete => {
                 println!("    {} 모든 단계 완료!", "🎉".green().bold());
-                println!("       - 프로젝트 보관: {}", format!("gido chobo archive {}", name).cyan());
-                println!("       - 정식 스펙 승격: {}", format!("gido chobo convert {}", name).green());
+                println!(
+                    "       - 프로젝트 보관: {}",
+                    format!("gido chobo archive {}", name).cyan()
+                );
+                println!(
+                    "       - 정식 스펙 승격: {}",
+                    format!("gido chobo convert {}", name).green()
+                );
             }
         }
     } else {
@@ -131,14 +174,21 @@ fn run_interactive_guide(project_name: Option<String>) -> Result<(), String> {
 
 /// PDCA 워크플로우 가이드
 pub fn handle_guide() -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📚 Chobo PDCA 워크플로우 가이드".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════════════════".cyan()
+    );
 
     // 대화형 가이드 실행
     run_interactive_guide(None)?;
 
-    println!(r#"
+    println!(
+        r#"
     ┌─────────────────────────────────────────────────────────────┐
     │                      PDCA 사이클                            │
     ├─────────────────────────────────────────────────────────────┤
@@ -162,10 +212,14 @@ pub fn handle_guide() -> Result<(), String> {
     │                                (보관)             (승격)   │
     │                                                             │
     └─────────────────────────────────────────────────────────────┘
-"#, "gido chobo".cyan(), "gido chobo".cyan());
+"#,
+        "gido chobo".cyan(),
+        "gido chobo".cyan()
+    );
 
     println!("  {} 명령어 요약:", "⌨".cyan().bold());
-    println!(r#"
+    println!(
+        r#"
     {} gido chobo new <name>       새 프로젝트 시작
     {} gido chobo list             프로젝트 목록
     {} gido chobo status <name>    상태 확인
@@ -175,8 +229,14 @@ pub fn handle_guide() -> Result<(), String> {
     {} gido chobo archive <name>   완료 후 보관
     {} gido chobo convert <name>   정식 스펙으로 승격
 "#,
-        "→".green(), "→".green(), "→".green(), "→".green(),
-        "→".green(), "→".green(), "→".green(), "→".green()
+        "→".green(),
+        "→".green(),
+        "→".green(),
+        "→".green(),
+        "→".green(),
+        "→".green(),
+        "→".green(),
+        "→".green()
     );
 
     Ok(())

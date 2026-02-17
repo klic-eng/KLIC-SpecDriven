@@ -4,9 +4,9 @@
 
 use crate::gido_paths;
 use crate::muse::search::korean_tokenizer::KoreanTokenizer;
-use std::path::{Path, PathBuf};
 use std::fs;
 use std::io;
+use std::path::{Path, PathBuf};
 
 /// 듀얼 파이프라인 에러
 #[derive(Debug, Clone)]
@@ -50,14 +50,12 @@ impl DualPipeline {
         let tokenized_dir = documents_dir.join("tokenized");
 
         // 디렉토리 생성
-        fs::create_dir_all(&original_dir)
-            .map_err(|e| DualPipelineError::DirectoryError(
-                format!("Failed to create original dir: {}", e)
-            ))?;
-        fs::create_dir_all(&tokenized_dir)
-            .map_err(|e| DualPipelineError::DirectoryError(
-                format!("Failed to create tokenized dir: {}", e)
-            ))?;
+        fs::create_dir_all(&original_dir).map_err(|e| {
+            DualPipelineError::DirectoryError(format!("Failed to create original dir: {}", e))
+        })?;
+        fs::create_dir_all(&tokenized_dir).map_err(|e| {
+            DualPipelineError::DirectoryError(format!("Failed to create tokenized dir: {}", e))
+        })?;
 
         Ok(Self {
             tokenizer: KoreanTokenizer::new()
@@ -71,18 +69,16 @@ impl DualPipeline {
     pub fn add_document(&self, name: &str, content: &str) -> Result<(), DualPipelineError> {
         // 1. 원문 저장
         let original_path = self.original_dir.join(name);
-        fs::write(&original_path, content)
-            .map_err(|e| DualPipelineError::WriteError(
-                format!("Failed to write original: {}", e)
-            ))?;
+        fs::write(&original_path, content).map_err(|e| {
+            DualPipelineError::WriteError(format!("Failed to write original: {}", e))
+        })?;
 
         // 2. 형태소 토큰 저장
         let tokenized = self.tokenizer.tokenize_for_fts(content);
         let tokenized_path = self.tokenized_dir.join(name);
-        fs::write(&tokenized_path, tokenized)
-            .map_err(|e| DualPipelineError::WriteError(
-                format!("Failed to write tokenized: {}", e)
-            ))?;
+        fs::write(&tokenized_path, tokenized).map_err(|e| {
+            DualPipelineError::WriteError(format!("Failed to write tokenized: {}", e))
+        })?;
 
         Ok(())
     }
@@ -94,18 +90,16 @@ impl DualPipeline {
 
         // 원문 삭제
         if original_path.exists() {
-            fs::remove_file(&original_path)
-                .map_err(|e| DualPipelineError::DirectoryError(
-                    format!("Failed to remove original: {}", e)
-                ))?;
+            fs::remove_file(&original_path).map_err(|e| {
+                DualPipelineError::DirectoryError(format!("Failed to remove original: {}", e))
+            })?;
         }
 
         // 토큰 삭제
         if tokenized_path.exists() {
-            fs::remove_file(&tokenized_path)
-                .map_err(|e| DualPipelineError::DirectoryError(
-                    format!("Failed to remove tokenized: {}", e)
-                ))?;
+            fs::remove_file(&tokenized_path).map_err(|e| {
+                DualPipelineError::DirectoryError(format!("Failed to remove tokenized: {}", e))
+            })?;
         }
 
         Ok(())
@@ -115,18 +109,14 @@ impl DualPipeline {
     pub fn read_original(&self, name: &str) -> Result<String, DualPipelineError> {
         let path = self.original_dir.join(name);
         fs::read_to_string(&path)
-            .map_err(|e| DualPipelineError::ReadError(
-                format!("Failed to read original: {}", e)
-            ))
+            .map_err(|e| DualPipelineError::ReadError(format!("Failed to read original: {}", e)))
     }
 
     /// 형태소 토큰 읽기
     pub fn read_tokenized(&self, name: &str) -> Result<String, DualPipelineError> {
         let path = self.tokenized_dir.join(name);
         fs::read_to_string(&path)
-            .map_err(|e| DualPipelineError::ReadError(
-                format!("Failed to read tokenized: {}", e)
-            ))
+            .map_err(|e| DualPipelineError::ReadError(format!("Failed to read tokenized: {}", e)))
     }
 
     /// QMD 컬렉션 경로 반환
@@ -148,15 +138,14 @@ impl DualPipeline {
     pub fn list_documents(&self) -> Result<Vec<String>, DualPipelineError> {
         let mut docs = Vec::new();
 
-        let entries = fs::read_dir(&self.original_dir)
-            .map_err(|e| DualPipelineError::DirectoryError(
-                format!("Failed to read directory: {}", e)
-            ))?;
+        let entries = fs::read_dir(&self.original_dir).map_err(|e| {
+            DualPipelineError::DirectoryError(format!("Failed to read directory: {}", e))
+        })?;
 
         for entry in entries {
-            let entry = entry.map_err(|e| DualPipelineError::DirectoryError(
-                format!("Failed to read entry: {}", e)
-            ))?;
+            let entry = entry.map_err(|e| {
+                DualPipelineError::DirectoryError(format!("Failed to read entry: {}", e))
+            })?;
 
             if let Some(name) = entry.file_name().to_str() {
                 docs.push(name.to_string());
@@ -219,7 +208,7 @@ mod tests {
 
     #[test]
     fn test_dual_pipeline_creation() {
-        let temp = TempDir::new().unwrap();
+        let _temp = TempDir::new().unwrap();
         let pipeline = DualPipeline::new().unwrap();
 
         // 디렉토리 확인

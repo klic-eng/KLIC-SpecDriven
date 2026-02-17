@@ -312,7 +312,7 @@ async fn impact_internal(id: String) -> Result<Json<ImpactResponse>, StatusCode>
         spec_id: id,
         affected_files,
         dependencies,
-        mermaid_diagram: mermaid_diagram,
+        mermaid_diagram,
     }))
 }
 

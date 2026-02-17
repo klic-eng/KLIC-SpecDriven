@@ -1,8 +1,0 @@
-{
-  "id": "post-build-check",
-  "event": "PostToolUse",
-  "trigger": "cargo build success",
-  "action": "cargo clippy -- -D warnings",
-  "description": "Run clippy after successful build",
-  "enabled": false
-}

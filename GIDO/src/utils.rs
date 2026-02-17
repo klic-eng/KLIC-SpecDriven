@@ -269,7 +269,7 @@ impl TddGuideline {
     pub fn to_markdown(&self) -> String {
         let frameworks = self.recommended_frameworks.join(", ");
         format!(
-r#"### TDD 가이드라인
+            r#"### TDD 가이드라인
 
 | 항목 | 값 |
 |------|-----|
@@ -282,9 +282,17 @@ r#"### TDD 가이드라인
 > 💡 **참고**: {}
 "#,
             self.level.description(),
-            if self.test_first { "✅ 권장" } else { "선택적" },
+            if self.test_first {
+                "✅ 권장"
+            } else {
+                "선택적"
+            },
             self.coverage_target,
-            if frameworks.is_empty() { "N/A" } else { &frameworks },
+            if frameworks.is_empty() {
+                "N/A"
+            } else {
+                &frameworks
+            },
             self.ai_assist_level,
             self.notes
         )
@@ -299,14 +307,20 @@ r#"### TDD 가이드라인
                 checklist.push_str("- [ ] 실패하는 테스트 먼저 작성 (Red)\n");
                 checklist.push_str("- [ ] 최소 코드로 테스트 통과 (Green)\n");
                 checklist.push_str("- [ ] 리팩토링 (Refactor)\n");
-                checklist.push_str(&format!("- [ ] 커버리지 {}% 이상 달성\n", self.coverage_target));
+                checklist.push_str(&format!(
+                    "- [ ] 커버리지 {}% 이상 달성\n",
+                    self.coverage_target
+                ));
                 checklist.push_str("- [ ] 엣지 케이스 테스트 추가\n");
                 checklist.push_str("- [ ] 통합 테스트 작성\n");
             }
             TddLevel::Standard => {
                 checklist.push_str("- [ ] 단위 테스트 작성\n");
                 checklist.push_str("- [ ] 주요 기능 테스트\n");
-                checklist.push_str(&format!("- [ ] 커버리지 {}% 이상 달성\n", self.coverage_target));
+                checklist.push_str(&format!(
+                    "- [ ] 커버리지 {}% 이상 달성\n",
+                    self.coverage_target
+                ));
                 checklist.push_str("- [ ] 에러 케이스 테스트\n");
             }
             TddLevel::Basic => {
@@ -345,8 +359,18 @@ pub fn detect_project_tier(scan_path: &str) -> LanguageTier {
 }
 
 /// 디렉토리 재귀 탐색하며 티어별 파일 수 카운트
-fn count_tiers_recursive(dir: &std::path::Path, counts: &mut std::collections::HashMap<LanguageTier, usize>) {
-    let exclude_patterns = ["node_modules", ".git", "target", "dist", "build", "__pycache__"];
+fn count_tiers_recursive(
+    dir: &std::path::Path,
+    counts: &mut std::collections::HashMap<LanguageTier, usize>,
+) {
+    let exclude_patterns = [
+        "node_modules",
+        ".git",
+        "target",
+        "dist",
+        "build",
+        "__pycache__",
+    ];
 
     let entries = match std::fs::read_dir(dir) {
         Ok(e) => e,
@@ -374,42 +398,42 @@ fn count_tiers_recursive(dir: &std::path::Path, counts: &mut std::collections::H
 
 /// Tier 1 확장자 (AI-Native Essential)
 const TIER1_EXTENSIONS: &[&str] = &[
-    "py", "pyx", "pyi",           // Python
-    "ts", "tsx", "mts", "cts",    // TypeScript
-    "js", "jsx", "mjs", "cjs",    // JavaScript
+    "py", "pyx", "pyi", // Python
+    "ts", "tsx", "mts", "cts", // TypeScript
+    "js", "jsx", "mjs", "cjs", // JavaScript
 ];
 
 /// Tier 2 확장자 (Mainstream)
 const TIER2_EXTENSIONS: &[&str] = &[
-    "go",                          // Go
-    "rs",                          // Rust
-    "dart",                        // Dart
-    "astro", "vue", "svelte",      // Modern Frontend
-    "mdx",                         // MDX
+    "go",   // Go
+    "rs",   // Rust
+    "dart", // Dart
+    "astro", "vue", "svelte", // Modern Frontend
+    "mdx",    // MDX
 ];
 
 /// Tier 3 확장자 (Domain Specific)
 const TIER3_EXTENSIONS: &[&str] = &[
-    "java", "kt", "kts",           // JVM
-    "swift",                       // Apple
-    "c", "cpp", "cc", "h", "hpp",  // C/C++
-    "sh", "bash", "zsh",           // Shell
+    "java", "kt", "kts",   // JVM
+    "swift", // Apple
+    "c", "cpp", "cc", "h", "hpp", // C/C++
+    "sh", "bash", "zsh", // Shell
 ];
 
 /// Tier 4 확장자 (Legacy/Niche)
 const TIER4_EXTENSIONS: &[&str] = &[
-    "php",                         // PHP
-    "rb", "erb",                   // Ruby
-    "cs",                          // C#
-    "scala",                       // Scala
-    "ex", "exs",                   // Elixir
+    "php", // PHP
+    "rb", "erb",   // Ruby
+    "cs",    // C#
+    "scala", // Scala
+    "ex", "exs", // Elixir
 ];
 
 /// Experimental 확장자
 const EXPERIMENTAL_EXTENSIONS: &[&str] = &[
-    "mojo",                        // Mojo
-    "zig",                         // Zig
-    "v",                           // V
+    "mojo", // Mojo
+    "zig",  // Zig
+    "v",    // V
 ];
 
 /// 파일 경로에서 언어 티어 가져오기
@@ -510,7 +534,12 @@ pub fn find_gido_source() -> Result<PathBuf, Box<dyn std::error::Error>> {
 /// everything-claude-code 구조가 있는지 확인
 fn has_ecc_structure(path: &Path) -> bool {
     // sub-modules/workflow/everything-claude-code 구조
-    if path.join("sub-modules").join("workflow").join("everything-claude-code").exists() {
+    if path
+        .join("sub-modules")
+        .join("workflow")
+        .join("everything-claude-code")
+        .exists()
+    {
         return true;
     }
     // 직접 everything-claude-code 디렉토리
@@ -530,7 +559,10 @@ fn find_existing_ecc() -> Option<PathBuf> {
     let search_paths = vec![
         // 글로벌 설치 위치들
         dirs_home().join(".claude").join("everything-claude-code"),
-        dirs_home().join(".config").join("claude-code").join("everything-claude-code"),
+        dirs_home()
+            .join(".config")
+            .join("claude-code")
+            .join("everything-claude-code"),
         dirs_home().join("everything-claude-code"),
         // 개발 도구 위치
         dirs_home().join("dev").join("everything-claude-code"),
@@ -548,10 +580,13 @@ fn find_existing_ecc() -> Option<PathBuf> {
         if path.exists() && (path.join("agents").exists() || path.join("commands").exists()) {
             // 발견하면 wrapper 디렉토리 생성
             let wrapper = dirs_home().join(".gido");
-            let ecc_dest = wrapper.join("sub-modules").join("workflow").join("everything-claude-code");
+            let ecc_dest = wrapper
+                .join("sub-modules")
+                .join("workflow")
+                .join("everything-claude-code");
 
             if !ecc_dest.exists() {
-                if let Err(_) = fs::create_dir_all(ecc_dest.parent().unwrap()) {
+                if fs::create_dir_all(ecc_dest.parent().unwrap()).is_err() {
                     continue;
                 }
                 // 심볼릭 링크 생성
@@ -582,7 +617,10 @@ fn find_existing_ecc() -> Option<PathBuf> {
 /// 글로벌 위치에 everything-claude-code 설치
 fn install_ecc_to_global() -> Result<PathBuf, Box<dyn std::error::Error>> {
     let home_gido = dirs_home().join(".gido");
-    let ecc_path = home_gido.join("sub-modules").join("workflow").join("everything-claude-code");
+    let ecc_path = home_gido
+        .join("sub-modules")
+        .join("workflow")
+        .join("everything-claude-code");
 
     eprintln!("\n  ⚠ GIDO 소스를 찾을 수 없습니다.");
     eprintln!("  ↓ everything-claude-code 자동 설치 중...\n");
@@ -592,7 +630,13 @@ fn install_ecc_to_global() -> Result<PathBuf, Box<dyn std::error::Error>> {
 
     // Git clone 시도 (커뮤니티 저장소 먼저)
     let clone_result = Command::new("git")
-        .args(["clone", "--depth", "1", ECC_COMMUNITY_REPO_URL, &ecc_path.to_string_lossy()])
+        .args([
+            "clone",
+            "--depth",
+            "1",
+            ECC_COMMUNITY_REPO_URL,
+            &ecc_path.to_string_lossy(),
+        ])
         .output();
 
     match clone_result {
@@ -614,7 +658,8 @@ fn install_ecc_to_global() -> Result<PathBuf, Box<dyn std::error::Error>> {
                    git clone {} ~/.gido/sub-modules/workflow/everything-claude-code\n\
                  또는 GIDO_HOME 환경변수를 설정해주세요.",
                 ECC_COMMUNITY_REPO_URL
-            ).into())
+            )
+            .into())
         }
     }
 }
@@ -630,13 +675,17 @@ fn print_gido_home_setup(gido_home: &Path) {
 
     eprintln!("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
     eprintln!("💡 GIDO_HOME 환경변수를 설정하면 더 빠르게 실행됩니다:\n");
-    eprintln!("  echo 'export GIDO_HOME=\"{}\"' >> {}", gido_home.display(), rc_file);
+    eprintln!(
+        "  echo 'export GIDO_HOME=\"{}\"' >> {}",
+        gido_home.display(),
+        rc_file
+    );
     eprintln!("  source {}", rc_file);
     eprintln!("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n");
 }
 
 /// GIDO 내장 코어 모듈 소스 디렉토리 찾기
-/// 우선순위: 실행파일 옆 > GIDO 프로젝트 내 > ~/.gido > .gido
+/// 우선순위: 실행파일 옆 > GIDO 프로젝트 내 marketplace > ~/.gido
 pub fn find_gido_core_source() -> Result<PathBuf, Box<dyn std::error::Error>> {
     // 1. 실행 파일 위치 기준
     if let Ok(exe_path) = env::current_exe() {
@@ -650,14 +699,12 @@ pub fn find_gido_core_source() -> Result<PathBuf, Box<dyn std::error::Error>> {
             // 개발 환경: GIDO/target/release -> GIDO/marketplace/plugins/gido
             if let Some(gido_project) = parent.parent().and_then(|p| p.parent()) {
                 // 개발 소스: marketplace/plugins/gido (빌드 시 임베드되는 원본)
-                let dev_source = gido_project.join("marketplace").join("plugins").join("gido");
+                let dev_source = gido_project
+                    .join("marketplace")
+                    .join("plugins")
+                    .join("gido");
                 if dev_source.join("commands").exists() {
                     return Ok(dev_source);
-                }
-                // 설치 결과물: .gido/plugins/gido
-                let dev_installed = gido_project.join(".gido").join("plugins").join("gido");
-                if dev_installed.join("commands").exists() {
-                    return Ok(dev_installed);
                 }
             }
         }
@@ -678,18 +725,15 @@ pub fn find_gido_core_source() -> Result<PathBuf, Box<dyn std::error::Error>> {
             return Ok(dev_source);
         }
 
-        // 설치 결과물: .gido/plugins/gido
-        let installed_path = current.join(".gido").join("plugins").join("gido");
-        if installed_path.join("commands").exists() {
-            return Ok(installed_path);
-        }
-
         if !current.pop() {
             break;
         }
     }
 
-    Err("GIDO 플러그인을 찾을 수 없습니다. (marketplace/plugins/gido 또는 .gido/plugins/gido)".into())
+    Err(
+        "GIDO 플러그인을 찾을 수 없습니다. (marketplace/plugins/gido 또는 ~/.gido/plugins/gido)"
+            .into(),
+    )
 }
 
 /// 홈 디렉토리 가져오기
@@ -934,7 +978,8 @@ pub fn setup_path_auto() -> PathSetupResult {
             config_path: None,
             message: "Windows cmd.exe는 수동 설정이 필요합니다.\n\
                      시스템 환경변수에서 PATH에 다음을 추가하세요:\n\
-                     %USERPROFILE%\\.gido\\bin".to_string(),
+                     %USERPROFILE%\\.gido\\bin"
+                .to_string(),
             needs_reload: false,
         };
     }
@@ -996,10 +1041,7 @@ pub fn setup_path_auto() -> PathSetupResult {
             success: true,
             shell,
             config_path: Some(config_path.clone()),
-            message: format!(
-                "PATH 설정이 {} 에 추가되었습니다.",
-                config_path.display()
-            ),
+            message: format!("PATH 설정이 {} 에 추가되었습니다.", config_path.display()),
             needs_reload: true,
         },
         Err(e) => PathSetupResult {
@@ -1031,20 +1073,31 @@ pub fn print_manual_path_instructions() {
     println!("\n📌 PATH 수동 설정 방법:\n");
 
     println!("  {} (bash):", "Linux".cyan());
-    println!("    echo 'export PATH=\"{}:$PATH\"' >> ~/.bashrc", bin_path.display());
+    println!(
+        "    echo 'export PATH=\"{}:$PATH\"' >> ~/.bashrc",
+        bin_path.display()
+    );
     println!("    source ~/.bashrc\n");
 
     println!("  {} (zsh):", "macOS".cyan());
-    println!("    echo 'export PATH=\"{}:$PATH\"' >> ~/.zshrc", bin_path.display());
+    println!(
+        "    echo 'export PATH=\"{}:$PATH\"' >> ~/.zshrc",
+        bin_path.display()
+    );
     println!("    source ~/.zshrc\n");
 
     println!("  {} (fish):", "Fish".cyan());
-    println!("    echo 'set -gx PATH {} $PATH' >> ~/.config/fish/config.fish", bin_path.display());
+    println!(
+        "    echo 'set -gx PATH {} $PATH' >> ~/.config/fish/config.fish",
+        bin_path.display()
+    );
     println!("    source ~/.config/fish/config.fish\n");
 
     println!("  {} (PowerShell):", "Windows".cyan());
-    println!("    Add-Content $PROFILE '$env:PATH = \"{}\\bin;$env:PATH\"'",
-             home.display().to_string().replace('/', "\\"));
+    println!(
+        "    Add-Content $PROFILE '$env:PATH = \"{}\\bin;$env:PATH\"'",
+        home.display().to_string().replace('/', "\\")
+    );
     println!("    . $PROFILE\n");
 
     println!("  {} (cmd.exe):", "Windows".cyan());
@@ -1070,7 +1123,9 @@ pub fn install_gido_binary() -> Result<(), Box<dyn std::error::Error>> {
 
     // 이미 같은 파일이면 스킵
     if target_path.exists() {
-        if let (Ok(src_meta), Ok(dst_meta)) = (fs::metadata(&current_exe), fs::metadata(&target_path)) {
+        if let (Ok(src_meta), Ok(dst_meta)) =
+            (fs::metadata(&current_exe), fs::metadata(&target_path))
+        {
             if src_meta.len() == dst_meta.len() {
                 return Ok(()); // 이미 설치됨
             }
@@ -1110,8 +1165,16 @@ impl ColoredStr for &str {
 /// 레거시 명령어에 대한 폐지 경고 출력
 pub fn warn_deprecated(legacy_cmd: &str, new_cmd: &str) {
     use colored::Colorize;
-    eprintln!("\n{} '{}' 명령어는 곧 삭제될 예정입니다.", "⚠".yellow(), legacy_cmd.bold());
-    eprintln!("  {} 새로운 명령어를 사용해주세요: {}", "ℹ".blue(), new_cmd.bold().green());
+    eprintln!(
+        "\n{} '{}' 명령어는 곧 삭제될 예정입니다.",
+        "⚠".yellow(),
+        legacy_cmd.bold()
+    );
+    eprintln!(
+        "  {} 새로운 명령어를 사용해주세요: {}",
+        "ℹ".blue(),
+        new_cmd.bold().green()
+    );
     eprintln!();
 }
 
@@ -1121,7 +1184,10 @@ pub fn should_show_deprecation() -> bool {
     let args: Vec<String> = env::args().collect();
     if args.len() > 1 {
         let cmd = &args[1];
-        !matches!(cmd.as_str(), "help" | "--help" | "-h" | "version" | "--version" | "-V")
+        !matches!(
+            cmd.as_str(),
+            "help" | "--help" | "-h" | "version" | "--version" | "-V"
+        )
     } else {
         true
     }

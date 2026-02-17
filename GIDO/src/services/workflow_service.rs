@@ -2,7 +2,7 @@
 //!
 //! 워크플로우 시작, 계획, 실행, 상태, 단계 관리 기능을 제공합니다.
 
-use super::service_trait::{Service, ServiceError, ServiceContext};
+use super::service_trait::{Service, ServiceContext, ServiceError};
 
 /// WorkflowService - 워크플로우 비즈니스 로직
 pub struct WorkflowService {

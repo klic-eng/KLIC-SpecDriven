@@ -3,35 +3,40 @@
 //! 마켓플레이스 템플릿 파일을 컴파일 타임에 임베드(`include_str!`)하여 사용합니다.
 //! 템플릿 위치: `marketplace/plugins/gido/templates/gido/`
 
-use crate::utils::{TaskSize, PdcaLevel, LanguageTier};
 use super::helpers::Requirement;
 use super::scan::ScanResult;
+use crate::utils::{LanguageTier, PdcaLevel, TaskSize};
 
 // ─── 컴파일 타임 임베드 ────────────────────────────────────────────────────
-const TPL_REQUIREMENTS: &str = include_str!("../../../marketplace/plugins/gido/templates/gido/requirements.md");
-const TPL_DESIGN:       &str = include_str!("../../../marketplace/plugins/gido/templates/gido/design.md");
-const TPL_TASKS:        &str = include_str!("../../../marketplace/plugins/gido/templates/gido/tasks.md");
-const TPL_ACCEPTANCE:   &str = include_str!("../../../marketplace/plugins/gido/templates/gido/acceptance.md");
-const TPL_CONSTITUTION: &str = include_str!("../../../marketplace/plugins/gido/templates/gido/constitution.md");
-const TPL_STEERING:     &str = include_str!("../../../marketplace/plugins/gido/templates/gido/steering.md");
+const TPL_REQUIREMENTS: &str =
+    include_str!("../../../marketplace/plugins/gido/templates/gido/requirements.md");
+const TPL_DESIGN: &str = include_str!("../../../marketplace/plugins/gido/templates/gido/design.md");
+const TPL_TASKS: &str = include_str!("../../../marketplace/plugins/gido/templates/gido/tasks.md");
+const TPL_ACCEPTANCE: &str =
+    include_str!("../../../marketplace/plugins/gido/templates/gido/acceptance.md");
+const TPL_CONSTITUTION: &str =
+    include_str!("../../../marketplace/plugins/gido/templates/gido/constitution.md");
+const TPL_STEERING: &str =
+    include_str!("../../../marketplace/plugins/gido/templates/gido/steering.md");
 
 // ─── 헬퍼 함수 ────────────────────────────────────────────────────────────
 
 /// 템플릿 파일 상단의 YAML frontmatter(`---...---`)를 제거하고 본문만 반환합니다.
 /// frontmatter가 없으면 전체 내용을 그대로 반환합니다.
-fn strip_template_frontmatter(content: &str) -> &str {
+/// UTF-8 안전하게 처리합니다.
+fn strip_template_frontmatter(content: &str) -> String {
     let lines: Vec<&str> = content.lines().collect();
     // 첫 줄이 `---`이면 닫는 `---`를 찾아 본문 시작 위치를 결정
     if lines.first().map(|l| l.trim() == "---").unwrap_or(false) {
         for (i, line) in lines.iter().enumerate().skip(1) {
             if line.trim() == "---" {
-                // i+1 번째 줄부터가 본문
-                let body_start = lines[..=i].iter().map(|l| l.len() + 1).sum::<usize>();
-                return content[body_start..].trim_start_matches('\n');
+                // i+2 번째 줄부터가 본문
+                let body_lines = &lines[i + 1..];
+                return body_lines.join("\n").trim_start_matches('\n').to_string();
             }
         }
     }
-    content
+    content.to_string()
 }
 
 /// `{{variable}}` 형태의 플레이스홀더를 치환합니다.
@@ -61,7 +66,8 @@ fn to_feature_name(name: &str) -> String {
 
 // ─── requirements.md ──────────────────────────────────────────────────────
 
-/// requirements.md 생성 (자동 분류 정보 포함)
+/// requirements.md 생성 (템플릿 기반, 변수 치환만 수행)
+#[allow(clippy::too_many_arguments)]
 pub fn generate_requirements_md_with_classification(
     name: &str,
     date: &str,
@@ -72,66 +78,48 @@ pub fn generate_requirements_md_with_classification(
     pdca_level: Option<&PdcaLevel>,
     scan_result: Option<&ScanResult>,
 ) -> String {
-    // 1. 자동 분류 정보 (spec frontmatter YAML 내부에 삽입)
-    let classification_section = build_classification_section(task_size, pdca_level, scan_result);
+    // 1. 템플릿에서 템플릿 메타데이터 frontmatter만 제거 (spec frontmatter는 유지)
+    let template_body = strip_template_frontmatter(TPL_REQUIREMENTS);
 
-    // 2. spec frontmatter 생성
-    let frontmatter = format!(r#"---
-# ═══════════════════════════════════════════════════════════════════════════════
-# GIDO Spec Frontmatter - Multi-Platform Compatible
-# Template: marketplace/plugins/gido/templates/gido/requirements.md
-# ═══════════════════════════════════════════════════════════════════════════════
+    // 2. 변수 치환 (spec frontmatter 포함 전체)
+    let feature_name = to_feature_name(name);
 
-# 기본 식별 정보
+    let frontmatter = format!(
+        r#"---
 id: {name}
-title: "{name}"
+title: "{feature_name} Requirements"
 version: "1.0.0"
-
-# 스펙 메타데이터
 type: requirements
 status: draft
-priority: high
-
-# 날짜 정보
 created: {date}
 updated: {date}
-
-# 의존성
-depends: []
-
-# 영향 분석용 관련 파일
-related_files:
-  - "src/commands/{name}/mod.rs"
-  - "web/src/pages/{name}/index.tsx"
-{classification_section}
-# 플랫폼 설정
-platforms:
-  claude: {{ enabled: true, model: sonnet }}
-  gemini: {{ enabled: true, model: auto }}
-  codex: {{ enabled: true, model: codex }}
-
-# AI 어시스턴트 지시사항
-instructions:
-  language: ko
-  style: concise
-  format: ears
-  tdd: true
-
-tags: [gido, spec-driven, {name}]
-refs: []
-
 ---
 
-"#, name=name, date=date, classification_section=classification_section);
+"#,
+        name = name,
+        feature_name = feature_name,
+        date = date
+    );
 
-    // 3. 템플릿 본문 (frontmatter 제거 후 변수 치환)
-    let feature_name = to_feature_name(name);
-    let body_raw = strip_template_frontmatter(TPL_REQUIREMENTS);
-    let body = render(body_raw, &[
-        ("스펙명",      name),
-        ("기능명",     &feature_name),
-        ("날짜",       date),
-    ]);
+    let rendered = render(
+        &template_body,
+        &[
+            ("스펙명", name),
+            ("기능명", &feature_name),
+            ("날짜", date),
+            ("프로젝트명", name),
+            ("spec-name", name),
+            ("Feature Name", &feature_name),
+            ("date", date),
+        ],
+    );
+
+    // 3. 자동 분류 섹션 삽입 (frontmatter 내 `auto_classification:` 라인 찾아서 교체)
+    let classification_section = build_classification_section(task_size, pdca_level, scan_result);
+    let final_content = rendered.replace(
+        "# 자동 분류 (--auto-classify 미사용)\nauto_classification:\n  enabled: false",
+        classification_section.trim(),
+    );
 
     // 4. PDCA 가이드라인 배너 (있을 경우)
     let pdca_banner = build_pdca_banner(pdca_level);
@@ -139,7 +127,7 @@ refs: []
     // 5. 사용자가 입력한 description + requirements 섹션 추가
     let user_section = build_user_requirements_section(description, requirements, name);
 
-    format!("{frontmatter}{pdca_banner}{body}{user_section}")
+    format!("{frontmatter}{final_content}{pdca_banner}{user_section}")
 }
 
 fn build_classification_section(
@@ -149,7 +137,8 @@ fn build_classification_section(
 ) -> String {
     if let (Some(ts), Some(pl)) = (task_size, pdca_level) {
         if let Some(r) = scan_result {
-            format!(r#"
+            format!(
+                r#"
 # 자동 분류 결과 (--auto-classify)
 auto_classification:
   enabled: true
@@ -165,40 +154,59 @@ auto_classification:
     tier4: {}
     experimental: {}
 "#,
-                ts.name(), pl.name(),
-                r.file_count, r.total_lines,
-                r.tier_breakdown.tier1, r.tier_breakdown.tier2,
-                r.tier_breakdown.tier3, r.tier_breakdown.tier4,
+                ts.name(),
+                pl.name(),
+                r.file_count,
+                r.total_lines,
+                r.tier_breakdown.tier1,
+                r.tier_breakdown.tier2,
+                r.tier_breakdown.tier3,
+                r.tier_breakdown.tier4,
                 r.tier_breakdown.experimental,
             )
         } else {
-            format!(r#"
+            format!(
+                r#"
 # 자동 분류 결과 (--auto-classify)
 auto_classification:
   enabled: true
   task_size: {}
   pdca_level: {}
-"#, ts.name(), pl.name())
+"#,
+                ts.name(),
+                pl.name()
+            )
         }
     } else {
         r#"
 # 자동 분류 (--auto-classify 미사용)
 auto_classification:
   enabled: false
-"#.to_string()
+"#
+        .to_string()
     }
 }
 
 fn build_pdca_banner(pdca_level: Option<&PdcaLevel>) -> String {
     match pdca_level {
-        Some(PdcaLevel::Light)       => "> 💡 **PDCA 가이드**: Minor Change - PDCA 선택적. 바로 구현 가능.\n\n".to_string(),
-        Some(PdcaLevel::Recommended) => "> ⚠️ **PDCA 가이드**: Feature 수준 - design.md 작성 권장.\n\n".to_string(),
-        Some(PdcaLevel::Required)    => "> 🔴 **PDCA 가이드**: Major Feature - design.md 작성 필수.\n\n".to_string(),
+        Some(PdcaLevel::Light) => {
+            "> 💡 **PDCA 가이드**: Minor Change - PDCA 선택적. 바로 구현 가능.\n\n".to_string()
+        }
+        Some(PdcaLevel::Recommended) => {
+            "> ⚠️ **PDCA 가이드**: Feature 수준 - design.md 작성 권장.\n\n".to_string()
+        }
+        Some(PdcaLevel::Required) => {
+            "> 🔴 **PDCA 가이드**: Major Feature - design.md 작성 필수.\n\n".to_string()
+        }
         _ => String::new(),
     }
 }
 
-fn build_user_requirements_section(description: &str, requirements: &[Requirement], name: &str) -> String {
+fn build_user_requirements_section(
+    description: &str,
+    requirements: &[Requirement],
+    name: &str,
+) -> String {
     if description.is_empty() && requirements.is_empty() {
         return String::new();
     }
@@ -211,9 +219,9 @@ fn build_user_requirements_section(description: &str, requirements: &[Requiremen
 
     for (idx, req) in requirements.iter().enumerate() {
         let (icon, tier, rfc) = match req.priority.to_lowercase().as_str() {
-            "must" | "critical" | "high" => ("🟢", "MVP",     "SHALL"),
-            "should" | "medium"          => ("🔵", "Core",    "SHALL"),
-            _                            => ("🟡", "Product", "SHOULD"),
+            "must" | "critical" | "high" => ("🟢", "MVP", "SHALL"),
+            "should" | "medium" => ("🔵", "Core", "SHALL"),
+            _ => ("🟡", "Product", "SHOULD"),
         };
 
         section.push_str(&format!("{} **[{}]** {}\n", icon, req.id, tier));
@@ -231,10 +239,13 @@ fn build_user_requirements_section(description: &str, requirements: &[Requiremen
         }
     }
 
-    section.push_str(&format!("\n---\n\n## 관련 문서\n\n"));
+    section.push_str("\n---\n\n## 관련 문서\n\n");
     section.push_str(&format!("- [설계 문서](design.md) - {} 아키텍처\n", name));
     section.push_str(&format!("- [구현 태스크](tasks.md) - {} 구현 계획\n", name));
-    section.push_str(&format!("- [인수 조건](acceptance.md) - {} 검증 시나리오\n", name));
+    section.push_str(&format!(
+        "- [인수 조건](acceptance.md) - {} 검증 시나리오\n",
+        name
+    ));
 
     section
 }
@@ -243,9 +254,11 @@ fn build_user_requirements_section(description: &str, requirements: &[Requiremen
 
 /// design.md 생성 (마켓플레이스 템플릿 기반)
 pub fn generate_design_md(name: &str, date: &str) -> String {
-    let frontmatter = format!(r#"---
+    let feature_name = to_feature_name(name);
+    let frontmatter = format!(
+        r#"---
 id: {name}-design
-title: "{name} 설계 문서"
+title: "{feature_name} 설계 문서"
 version: "1.0.0"
 type: design
 status: draft
@@ -263,16 +276,14 @@ instructions:
 tags: [design, architecture, {name}]
 ---
 
-"#, name=name, date=date);
-
-    let feature_name = to_feature_name(name);
+"#,
+        name = name,
+        feature_name = feature_name,
+        date = date
+    );
     let body = render(
-        strip_template_frontmatter(TPL_DESIGN),
-        &[
-            ("스펙명",      name),
-            ("기능명",     &feature_name),
-            ("날짜",       date),
-        ],
+        &strip_template_frontmatter(TPL_DESIGN),
+        &[("스펙명", name), ("기능명", &feature_name), ("날짜", date)],
     );
 
     format!("{frontmatter}{body}")
@@ -281,7 +292,11 @@ tags: [design, architecture, {name}]
 // ─── tasks.md ─────────────────────────────────────────────────────────────
 
 /// tasks.md 생성 (TDD 가이드라인 포함, 마켓플레이스 템플릿 기반)
-pub fn generate_tasks_md_with_tdd(name: &str, date: &str, scan_result: Option<&ScanResult>) -> String {
+pub fn generate_tasks_md_with_tdd(
+    name: &str,
+    date: &str,
+    scan_result: Option<&ScanResult>,
+) -> String {
     let (primary_tier, tdd_guideline) = if let Some(result) = scan_result {
         let tier = result.primary_tier;
         (tier, tier.tdd_guideline())
@@ -290,7 +305,8 @@ pub fn generate_tasks_md_with_tdd(name: &str, date: &str, scan_result: Option<&S
     };
 
     let frameworks = tdd_guideline.recommended_frameworks.join(", ");
-    let tdd_config = format!(r#"
+    let tdd_config = format!(
+        r#"
 # TDD 설정
 tdd:
   tier: {}
@@ -308,9 +324,11 @@ tdd:
         tdd_guideline.ai_assist_level,
     );
 
-    let frontmatter = format!(r#"---
+    let feature_name = to_feature_name(name);
+    let frontmatter = format!(
+        r#"---
 id: {name}-tasks
-title: "{name} 구현 태스크"
+title: "{feature_name} 구현 태스크"
 version: "1.0.0"
 type: tasks
 status: pending
@@ -336,16 +354,16 @@ progress:
 tags: [tasks, implementation, {name}]
 ---
 
-"#, name=name, date=date, tdd_config=tdd_config);
+"#,
+        name = name,
+        feature_name = feature_name,
+        date = date,
+        tdd_config = tdd_config
+    );
 
-    let feature_name = to_feature_name(name);
     let body = render(
-        strip_template_frontmatter(TPL_TASKS),
-        &[
-            ("스펙명",      name),
-            ("기능명",     &feature_name),
-            ("날짜",       date),
-        ],
+        &strip_template_frontmatter(TPL_TASKS),
+        &[("스펙명", name), ("기능명", &feature_name), ("날짜", date)],
     );
 
     // TDD 가이드라인 배너를 본문 앞에 삽입
@@ -363,7 +381,8 @@ tags: [tasks, implementation, {name}]
 
 /// acceptance.md 생성 (마켓플레이스 템플릿 기반 + 요구사항별 시나리오)
 pub fn generate_acceptance_md(name: &str, date: &str, requirements: &[Requirement]) -> String {
-    let frontmatter = format!(r#"---
+    let frontmatter = format!(
+        r#"---
 id: {name}-acceptance
 title: "{name} 인수 조건"
 version: "1.0.0"
@@ -383,17 +402,20 @@ instructions:
 tags: [acceptance, testing, {name}]
 ---
 
-"#, name=name, date=date);
+"#,
+        name = name,
+        date = date
+    );
 
     let feature_name = to_feature_name(name);
     let body = render(
-        strip_template_frontmatter(TPL_ACCEPTANCE),
+        &strip_template_frontmatter(TPL_ACCEPTANCE),
         &[
-            ("spec_id",      name),
-            ("스펙명",      name),
-            ("기능명",     &feature_name),
-            ("날짜",       date),
-            ("author",       "GIDO CLI"),
+            ("spec_id", name),
+            ("스펙명", name),
+            ("기능명", &feature_name),
+            ("날짜", date),
+            ("author", "GIDO CLI"),
         ],
     );
 
@@ -428,7 +450,10 @@ fn build_acceptance_scenarios(name: &str, requirements: &[Requirement]) -> Strin
     for (idx, req) in requirements.iter().enumerate() {
         out.push_str(&format!("| {} | AC-{:03} | 대기 | - |\n", req.id, idx + 1));
     }
-    out.push_str(&format!("\n> 추가 시나리오는 [{}/acceptance.md]에서 계속 작성하세요.\n", name));
+    out.push_str(&format!(
+        "\n> 추가 시나리오는 [{}/acceptance.md]에서 계속 작성하세요.\n",
+        name
+    ));
 
     out
 }
@@ -437,7 +462,8 @@ fn build_acceptance_scenarios(name: &str, requirements: &[Requirement]) -> Strin
 
 /// constitution.md 생성 (K-SPEC-004: 모든 스펙은 헌법 준수 요구사항 포함)
 pub fn generate_constitution_md(name: &str, date: &str) -> String {
-    let frontmatter = format!(r#"---
+    let frontmatter = format!(
+        r#"---
 id: {name}-constitution
 title: "{name} 헌법 준수"
 version: "1.0.0"
@@ -480,15 +506,14 @@ ai_instructions: |
 tags: [constitution, compliance, klaw, {name}]
 ---
 
-"#, name=name, date=date);
+"#,
+        name = name,
+        date = date
+    );
 
     let body = render(
-        strip_template_frontmatter(TPL_CONSTITUTION),
-        &[
-            ("프로젝트명",      name),
-            ("날짜",           date),
-            ("스펙명",         name),
-        ],
+        &strip_template_frontmatter(TPL_CONSTITUTION),
+        &[("프로젝트명", name), ("날짜", date), ("스펙명", name)],
     );
 
     format!("{frontmatter}{body}")
@@ -498,7 +523,8 @@ tags: [constitution, compliance, klaw, {name}]
 
 /// steering.md 생성 (Product/Tech/Structure 3축 방향 정의 문서)
 pub fn generate_steering_md(name: &str, date: &str) -> String {
-    let frontmatter = format!(r#"---
+    let frontmatter = format!(
+        r#"---
 id: {name}-steering
 title: "{name} Steering Document"
 version: "1.0.0"
@@ -519,16 +545,15 @@ instructions:
 tags: [steering, product, tech, structure, {name}]
 ---
 
-"#, name=name, date=date);
+"#,
+        name = name,
+        date = date
+    );
 
     let feature_name = to_feature_name(name);
     let body = render(
-        strip_template_frontmatter(TPL_STEERING),
-        &[
-            ("스펙명",      name),
-            ("기능명",     &feature_name),
-            ("날짜",       date),
-        ],
+        &strip_template_frontmatter(TPL_STEERING),
+        &[("스펙명", name), ("기능명", &feature_name), ("날짜", date)],
     );
 
     format!("{frontmatter}{body}")
@@ -563,8 +588,14 @@ mod tests {
     #[test]
     fn test_generate_requirements_md_contains_template_content() {
         let md = generate_requirements_md_with_classification(
-            "test-spec", "2026-02-10", "Test feature", &[], "default",
-            None, None, None,
+            "test-spec",
+            "2026-02-10",
+            "Test feature",
+            &[],
+            "default",
+            None,
+            None,
+            None,
         );
         assert!(md.contains("---"), "should have spec frontmatter");
         assert!(md.contains("id: test-spec"), "should have spec id");
@@ -578,7 +609,7 @@ mod tests {
     fn test_generate_design_md_contains_template_content() {
         let md = generate_design_md("my-feature", "2026-02-10");
         assert!(md.contains("id: my-feature-design"));
-        assert!(md.contains("My Feature Design"), "feature name substituted");
+        assert!(md.contains("My Feature"), "feature name substituted: {md}");
         assert!(md.contains("mermaid"), "template mermaid content present");
     }
 
@@ -586,7 +617,10 @@ mod tests {
     fn test_generate_tasks_md_with_tdd_ok() {
         let md = generate_tasks_md_with_tdd("auth-service", "2026-02-10", None);
         assert!(md.contains("id: auth-service-tasks"));
-        assert!(md.contains("Auth Service Tasks"), "feature name substituted");
+        assert!(
+            md.contains("Auth Service"),
+            "feature name substituted: {md}"
+        );
         assert!(md.contains("TDD"), "TDD content present");
     }
 
@@ -613,7 +647,8 @@ pub fn generate_metadata_json(
     let size = task_size.map(|t| t.name()).unwrap_or("unknown");
     let pdca = pdca_level.map(|p| p.name()).unwrap_or("none");
 
-    format!(r##"{{
+    format!(
+        r##"{{
   "id": "{name}",
   "name": "{feature_name}",
   "description": "{description}",
@@ -632,12 +667,14 @@ pub fn generate_metadata_json(
   "tags": [],
   "dependencies": [],
   "related_specs": []
-}}"##)
+}}"##
+    )
 }
 
 // ─── Interactive Template Generation ───────────────────────────────────────────
 
 /// steering.md 생성 (인터랙티브 모드)
+#[allow(clippy::too_many_arguments)]
 pub fn generate_steering_md_custom(
     name: &str,
     date: &str,
@@ -648,7 +685,8 @@ pub fn generate_steering_md_custom(
     team_structure: &str,
     development_process: &str,
 ) -> String {
-    format!(r##"---
+    format!(
+        r##"---
 id: {name}-steering
 title: "{name} Steering"
 type: steering
@@ -700,7 +738,8 @@ Steering document defines the 3-axis strategic direction for **{name}**:
 ---
 
 *Last Updated: {date}*
-"##)
+"##
+    )
 }
 
 /// requirements.md 생성 (인터랙티브 모드)
@@ -724,7 +763,8 @@ pub fn generate_requirements_md_interactive(
     // 분류 섹션 생성
     let classification_section = build_interactive_classification_section(task_size, pdca_level);
 
-    format!(r##"---
+    format!(
+        r##"---
 id: {name}
 title: "{feature_name} Requirements"
 version: "1.0.0"
@@ -760,7 +800,8 @@ type: requirements
 ---
 
 *Last Updated: {date}*
-"##)
+"##
+    )
 }
 
 fn build_interactive_classification_section(
@@ -798,7 +839,8 @@ pub fn generate_design_md_interactive(
 ) -> String {
     let feature_name = to_feature_name(name);
 
-    format!(r##"---
+    format!(
+        r##"---
 id: {name}-design
 title: "{feature_name} Design"
 type: design
@@ -860,18 +902,16 @@ Technical design document for **{name}** feature.
 ---
 
 *Last Updated: {date}*
-"##)
+"##
+    )
 }
 
 /// tasks.md 생성 (인터랙티브 모드)
-pub fn generate_tasks_md_interactive(
-    name: &str,
-    date: &str,
-    task_list: &str,
-) -> String {
+pub fn generate_tasks_md_interactive(name: &str, date: &str, task_list: &str) -> String {
     let feature_name = to_feature_name(name);
 
-    format!(r##"---
+    format!(
+        r##"---
 id: {name}-tasks
 title: "{feature_name} Tasks"
 type: tasks
@@ -912,7 +952,8 @@ Implementation tasks for **{name}** feature.
 ---
 
 *Last Updated: {date}*
-"##)
+"##
+    )
 }
 
 /// acceptance.md 생성 (인터랙티브 모드)
@@ -923,7 +964,8 @@ pub fn generate_acceptance_md_interactive(
 ) -> String {
     let feature_name = to_feature_name(name);
 
-    format!(r##"---
+    format!(
+        r##"---
 id: {name}-acceptance
 title: "{feature_name} Acceptance Criteria"
 type: acceptance
@@ -970,5 +1012,6 @@ Acceptance criteria for **{name}** feature.
 ---
 
 *Last Updated: {date}*
-"##)
+"##
+    )
 }

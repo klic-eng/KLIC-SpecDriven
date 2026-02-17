@@ -2,15 +2,21 @@
 
 use colored::Colorize;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use super::chobo_base_dir;
 
 /// chobo 스펙 내보내기
 pub fn handle_export(name: &str, format: &str, output: Option<&str>) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", format!("       📤 {} 내보내기", name).cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let spec_dir = chobo_base_dir().join(name);
 
@@ -18,24 +24,34 @@ pub fn handle_export(name: &str, format: &str, output: Option<&str>) -> Result<(
         return Err(format!("프로젝트를 찾을 수 없습니다: {}", name));
     }
 
-    let output_path = output.map(PathBuf::from).unwrap_or_else(|| {
-        PathBuf::from(format!("{}-export.{}", name, format))
-    });
+    let output_path = output
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(format!("{}-export.{}", name, format)));
 
     match format {
         "html" => export_html(&spec_dir, name, &output_path)?,
         "json" => export_json(&spec_dir, name, &output_path)?,
         "md" => export_markdown(&spec_dir, name, &output_path)?,
-        _ => return Err(format!("지원하지 않는 형식: {} (html, json, md 지원)", format)),
+        _ => {
+            return Err(format!(
+                "지원하지 않는 형식: {} (html, json, md 지원)",
+                format
+            ))
+        }
     }
 
-    println!("\n  {} 내보내기 완료: {}", "✅".green(), output_path.display());
+    println!(
+        "\n  {} 내보내기 완료: {}",
+        "✅".green(),
+        output_path.display()
+    );
 
     Ok(())
 }
 
-fn export_html(spec_dir: &PathBuf, name: &str, output: &PathBuf) -> Result<(), String> {
-    let mut html = format!(r#"<!DOCTYPE html>
+fn export_html(spec_dir: &Path, name: &str, output: &Path) -> Result<(), String> {
+    let mut html = format!(
+        r#"<!DOCTYPE html>
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
@@ -53,7 +69,9 @@ fn export_html(spec_dir: &PathBuf, name: &str, output: &PathBuf) -> Result<(), S
 </head>
 <body>
     <h1>📋 {} 스펙</h1>
-"#, name, name);
+"#,
+        name, name
+    );
 
     let files = [
         ("requirements.md", "Plan (기획)"),
@@ -67,27 +85,42 @@ fn export_html(spec_dir: &PathBuf, name: &str, output: &PathBuf) -> Result<(), S
         let file_path = spec_dir.join(file);
         if file_path.exists() {
             if let Ok(content) = fs::read_to_string(&file_path) {
-                let status = if content.contains("status: done") { "done" } else { "draft" };
-                html.push_str(&format!(r#"
+                let status = if content.contains("status: done") {
+                    "done"
+                } else {
+                    "draft"
+                };
+                html.push_str(&format!(
+                    r#"
     <h2>{} <span class="phase {}">{}</span></h2>
     <pre>{}</pre>
-"#, title, status, status, html_escape(&content)));
+"#,
+                    title,
+                    status,
+                    status,
+                    html_escape(&content)
+                ));
             }
         }
     }
 
     html.push_str("</body></html>");
 
-    fs::write(output, html)
-        .map_err(|e| format!("파일 쓰기 실패: {}", e))?;
+    fs::write(output, html).map_err(|e| format!("파일 쓰기 실패: {}", e))?;
 
     Ok(())
 }
 
-fn export_json(spec_dir: &PathBuf, name: &str, output: &PathBuf) -> Result<(), String> {
+fn export_json(spec_dir: &Path, name: &str, output: &Path) -> Result<(), String> {
     let mut json = format!(r#"{{"name": "{}","#, name);
 
-    let files = ["requirements.md", "design.md", "tasks.md", "acceptance.md", "report.md"];
+    let files = [
+        "requirements.md",
+        "design.md",
+        "tasks.md",
+        "acceptance.md",
+        "report.md",
+    ];
 
     for (i, file) in files.iter().enumerate() {
         let file_path = spec_dir.join(file);
@@ -105,13 +138,12 @@ fn export_json(spec_dir: &PathBuf, name: &str, output: &PathBuf) -> Result<(), S
 
     json.push('}');
 
-    fs::write(output, json)
-        .map_err(|e| format!("파일 쓰기 실패: {}", e))?;
+    fs::write(output, json).map_err(|e| format!("파일 쓰기 실패: {}", e))?;
 
     Ok(())
 }
 
-fn export_markdown(spec_dir: &PathBuf, name: &str, output: &PathBuf) -> Result<(), String> {
+fn export_markdown(spec_dir: &Path, name: &str, output: &Path) -> Result<(), String> {
     let mut md = format!("# {} 스펙 통합 문서\n\n", name);
 
     let files = [
@@ -131,8 +163,7 @@ fn export_markdown(spec_dir: &PathBuf, name: &str, output: &PathBuf) -> Result<(
         }
     }
 
-    fs::write(output, md)
-        .map_err(|e| format!("파일 쓰기 실패: {}", e))?;
+    fs::write(output, md).map_err(|e| format!("파일 쓰기 실패: {}", e))?;
 
     Ok(())
 }
@@ -145,7 +176,8 @@ fn html_escape(s: &str) -> String {
 }
 
 fn serde_json_escape(s: &str) -> String {
-    format!("\"{}\"",
+    format!(
+        "\"{}\"",
         s.replace('\\', "\\\\")
             .replace('"', "\\\"")
             .replace('\n', "\\n")

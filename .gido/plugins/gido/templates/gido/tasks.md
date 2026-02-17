@@ -1,12 +1,51 @@
 ---
 template: gido/tasks
-version: 1.0.0
+version: 1.1.0
 format: tiered
 description: GIDO 작업 템플릿 - 티어별 분류 (MVP/Core/Product/RFP)
 variables:
   - 스펙명
   - 날짜
   - 기능명
+---
+---
+id: "{{스펙명}}-tasks"
+title: "{{기능명}} 작업 목록"
+version: "1.0.0"
+type: tasks
+status: draft
+created: "{{날짜}}"
+updated: "{{날짜}}"
+spec_id: "{{스펙명}}"
+depends: ["{{스펙명}}"]
+platforms:
+  claude: { enabled: true, model: sonnet }
+  gemini: { enabled: true, model: auto }
+  codex: { enabled: true, model: codex }
+instructions:
+  language: ko
+  tdd: true
+
+context_files:
+  required:
+    - path: "./CLAUDE.md"
+      when: "always"
+      purpose: "프로젝트 구조, 빌드 명령어, 코딩 규칙"
+    - path: "./.gido/specs/{{스펙명}}/requirements.md"
+      when: "before_implementation"
+      purpose: "요구사항 확인"
+  recommended:
+    - path: "./.gido/specs/{{스펙명}}/design.md"
+      when: "before_implementation"
+      purpose: "설계 확인"
+
+ai_instructions: |
+  1. 요구사항 매핑: 각 작업을 G-SFR-XXX 요구사항 ID에 연결
+  2. TDD 순서: 테스트 작성 → 구현 → 리팩터링 순으로 진행
+  3. 티어 준수: MVP → Core → Product → RFP 순서로 구현
+  4. 체크리스트: 완료 시 체크박스 업데이트
+
+tags: [tasks, implementation, "{{스펙명}}"]
 ---
 
 # {{기능명}} 작업 목록

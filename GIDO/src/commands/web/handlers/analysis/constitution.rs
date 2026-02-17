@@ -153,12 +153,12 @@ fn parse_constitution_simple(content: &str) -> Vec<ConstitutionRule> {
             current_id.clear();
             current_rule.clear();
             current_severity.clear();
-        } else if line.starts_with("id = ") {
-            current_id = line[5..].trim().trim_matches('"').to_string();
-        } else if line.starts_with("rule = ") {
-            current_rule = line[7..].trim().trim_matches('"').to_string();
-        } else if line.starts_with("severity = ") {
-            current_severity = line[11..].trim().trim_matches('"').to_string();
+        } else if let Some(v) = line.strip_prefix("id = ") {
+            current_id = v.trim().trim_matches('"').to_string();
+        } else if let Some(v) = line.strip_prefix("rule = ") {
+            current_rule = v.trim().trim_matches('"').to_string();
+        } else if let Some(v) = line.strip_prefix("severity = ") {
+            current_severity = v.trim().trim_matches('"').to_string();
         }
     }
 

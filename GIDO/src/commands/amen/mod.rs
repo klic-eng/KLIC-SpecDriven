@@ -3,31 +3,36 @@
 //! requirements.md를 기반으로 TDD 방식의 코드를 생성합니다.
 //! 갭 분석 결과에 따라 자동 반복 개선을 수행할 수 있습니다.
 
+pub mod gap;
+pub mod generate;
+pub mod helpers;
+pub mod plan;
+pub mod status;
 pub mod types;
 pub mod validate;
-pub mod plan;
-pub mod generate;
-pub mod gap;
-pub mod status;
-pub mod helpers;
 
 pub use types::AmenArgs;
 
 use colored::Colorize;
 
 use crate::utils::detect_project_tier;
-use validate::validate_spec_for_generation;
-use plan::create_generation_plan;
+use gap::{create_iteration_plan, run_gap_analysis};
 use generate::execute_generation;
-use gap::{run_gap_analysis, create_iteration_plan};
-use status::{handle_status, handle_list};
-use helpers::{print_generation_summary, print_generation_result, update_tasks_file, colorize_rate};
+use helpers::{
+    colorize_rate, print_generation_result, print_generation_summary, update_tasks_file,
+};
+use plan::create_generation_plan;
+use status::{handle_list, handle_status};
+use validate::validate_spec_for_generation;
 
 /// Amen 명령어 핸들러
 pub fn handle_amen(args: AmenArgs) -> Result<(), String> {
     // Deprecation warning
     eprintln!("\n{}", "⚠️  DEPRECATION WARNING".yellow().bold());
-    eprintln!("{}", "   This command has been moved to Claude Code Skills.".yellow());
+    eprintln!(
+        "{}",
+        "   This command has been moved to Claude Code Skills.".yellow()
+    );
     eprintln!("\n   Use instead:");
     eprintln!("     {}", "/gido:code:create".cyan());
     eprintln!("\n   Benefits:");
@@ -57,6 +62,7 @@ pub fn handle_amen(args: AmenArgs) -> Result<(), String> {
 }
 
 /// 코드 생성 핸들러
+#[allow(clippy::too_many_arguments)]
 fn handle_generate(
     spec_name: &str,
     tdd: bool,
@@ -67,9 +73,20 @@ fn handle_generate(
     verbose: bool,
     dry_run: bool,
 ) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
-    println!("{}", format!("       🙏 Amen: {} 코드 생성", spec_name).cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
+    println!(
+        "{}",
+        format!("       🙏 Amen: {} 코드 생성", spec_name)
+            .cyan()
+            .bold()
+    );
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     // 1. 스펙 확인
     let spec_dir = crate::gido_paths::specs_dir().join(spec_name);
@@ -79,7 +96,10 @@ fn handle_generate(
 
     let req_path = spec_dir.join("requirements.md");
     if !req_path.exists() {
-        return Err(format!("requirements.md가 없습니다. gido spec new {}를 먼저 실행하세요.", spec_name));
+        return Err(format!(
+            "requirements.md가 없습니다. gido spec new {}를 먼저 실행하세요.",
+            spec_name
+        ));
     }
 
     // 2. 스펙 검증
@@ -92,13 +112,27 @@ fn handle_generate(
         }
         return Err("스펙 검증 실패. gido spec validate를 실행하세요.".to_string());
     }
-    println!("    {} 스펙 검증 통과 (점수: {})", "✓".green(), validation_result.score);
+    println!(
+        "    {} 스펙 검증 통과 (점수: {})",
+        "✓".green(),
+        validation_result.score
+    );
 
     // 3. 프로젝트 언어 티어 감지
     let tier = detect_project_tier(output_dir);
     let tdd_guideline = tier.tdd_guideline();
-    println!("    {} 프로젝트 티어: {} ({})", "🔤".cyan(), tier.name(), tier.description());
-    println!("    {} TDD 레벨: {} (커버리지 {}%)", "🧪".cyan(), tdd_guideline.level.name(), tdd_guideline.coverage_target);
+    println!(
+        "    {} 프로젝트 티어: {} ({})",
+        "🔤".cyan(),
+        tier.name(),
+        tier.description()
+    );
+    println!(
+        "    {} TDD 레벨: {} (커버리지 {}%)",
+        "🧪".cyan(),
+        tdd_guideline.level.name(),
+        tdd_guideline.coverage_target
+    );
 
     // 4. 생성 계획 수립
     println!("\n  {} 생성 계획 수립 중...", "📋".cyan());
@@ -114,13 +148,15 @@ fn handle_generate(
     if verbose || dry_run {
         println!("\n    {}", "생성 계획:".yellow());
         for item in &plan.items {
-            println!("      {} {} → {}",
+            println!(
+                "      {} {} → {}",
                 item.code_type.icon(),
                 item.code_type.description(),
                 item.file_path.dimmed()
             );
             if verbose {
-                println!("        {} ({})",
+                println!(
+                    "        {} ({})",
                     item.description.dimmed(),
                     item.requirement_ids.join(", ").dimmed()
                 );
@@ -130,7 +166,10 @@ fn handle_generate(
 
     // 5. 드라이런 모드
     if dry_run {
-        println!("\n  {} 드라이런 모드 - 실제 파일은 생성되지 않습니다.", "ℹ".blue());
+        println!(
+            "\n  {} 드라이런 모드 - 실제 파일은 생성되지 않습니다.",
+            "ℹ".blue()
+        );
         print_generation_summary(&plan);
         return Ok(());
     }
@@ -145,7 +184,10 @@ fn handle_generate(
 
         let mut current_iteration = 1;
         while current_iteration <= max_iterations {
-            println!("\n    [{}/{}] 갭 분석 중...", current_iteration, max_iterations);
+            println!(
+                "\n    [{}/{}] 갭 분석 중...",
+                current_iteration, max_iterations
+            );
 
             // 갭 분석 실행
             let gap_result = run_gap_analysis(spec_name)?;
@@ -164,7 +206,10 @@ fn handle_generate(
             }
 
             // 추가 코드 생성
-            println!("      누락 요구사항: {} 건", gap_result.missing_requirements.len());
+            println!(
+                "      누락 요구사항: {} 건",
+                gap_result.missing_requirements.len()
+            );
             let additional_plan = create_iteration_plan(spec_name, &gap_result, tier)?;
 
             if additional_plan.items.is_empty() {

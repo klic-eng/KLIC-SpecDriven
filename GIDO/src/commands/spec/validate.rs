@@ -1,17 +1,37 @@
 //! 스펙 검증 (EARS + RFC 2119)
 
+use super::helpers::get_specs_base_dir;
 use colored::Colorize;
 use std::fs;
-use super::helpers::get_specs_base_dir;
 
 /// RFC 2119 키워드
-const RFC_2119_KEYWORDS: &[&str] = &["MUST", "SHALL", "SHOULD", "MAY", "MUST NOT", "SHALL NOT", "SHOULD NOT"];
+const RFC_2119_KEYWORDS: &[&str] = &[
+    "MUST",
+    "SHALL",
+    "SHOULD",
+    "MAY",
+    "MUST NOT",
+    "SHALL NOT",
+    "SHOULD NOT",
+];
 
 /// 모호한 표현
 const AMBIGUOUS_TERMS: &[&str] = &[
-    "빠르게", "적절히", "효율적으로", "사용자 친화적", "간단히",
-    "필요에 따라", "가능하면", "적당히", "좋은", "나쁜",
-    "quickly", "appropriately", "efficiently", "user-friendly", "simply",
+    "빠르게",
+    "적절히",
+    "효율적으로",
+    "사용자 친화적",
+    "간단히",
+    "필요에 따라",
+    "가능하면",
+    "적당히",
+    "좋은",
+    "나쁜",
+    "quickly",
+    "appropriately",
+    "efficiently",
+    "user-friendly",
+    "simply",
 ];
 
 /// 검증 결과
@@ -23,9 +43,15 @@ struct ValidationResult {
 
 /// 스펙 검증
 pub fn handle_validate(name: Option<&str>, strict: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       🔍 스펙 검증 (EARS + RFC 2119)".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let specs_dir = get_specs_base_dir();
     if !specs_dir.exists() {
@@ -52,7 +78,10 @@ pub fn handle_validate(name: Option<&str>, strict: bool) -> Result<(), String> {
     let mut all_passed = true;
 
     for spec_dir in specs {
-        let spec_name = spec_dir.file_name().and_then(|n| n.to_str()).unwrap_or("unknown");
+        let spec_name = spec_dir
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("unknown");
         let req_path = spec_dir.join("requirements.md");
 
         if !req_path.exists() {
@@ -60,7 +89,8 @@ pub fn handle_validate(name: Option<&str>, strict: bool) -> Result<(), String> {
             continue;
         }
 
-        let content = fs::read_to_string(&req_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
+        let content =
+            fs::read_to_string(&req_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
         let result = validate_spec_content(&content, strict);
         total_score += result.score;
         total_specs += 1;
@@ -77,7 +107,9 @@ pub fn handle_validate(name: Option<&str>, strict: bool) -> Result<(), String> {
         }
 
         if !result.warnings.is_empty() {
-            if strict { all_passed = false; }
+            if strict {
+                all_passed = false;
+            }
             println!("    {}", "경고:".yellow());
             for warn in &result.warnings {
                 println!("      {} {}", "⚠".yellow(), warn);
@@ -89,10 +121,17 @@ pub fn handle_validate(name: Option<&str>, strict: bool) -> Result<(), String> {
         }
     }
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     if total_specs > 0 {
         let avg_score = total_score / total_specs;
-        println!("  전체 점수: {}/100 ({} 스펙)", colorize_score(avg_score), total_specs);
+        println!(
+            "  전체 점수: {}/100 ({} 스펙)",
+            colorize_score(avg_score),
+            total_specs
+        );
     }
 
     if all_passed {
@@ -100,7 +139,10 @@ pub fn handle_validate(name: Option<&str>, strict: bool) -> Result<(), String> {
     } else {
         println!("{}", "  ❌ 검증 실패 - 오류를 수정하세요".red().bold());
     }
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     if !all_passed {
         return Err("스펙 검증 실패".to_string());
@@ -114,9 +156,18 @@ fn validate_spec_content(content: &str, strict: bool) -> ValidationResult {
     let mut warnings = Vec::new();
     let mut score = 100;
 
-    // EARS 형식 검증
-    if !(content.contains("WHEN") && content.contains("THE SYSTEM")) {
-        errors.push("EARS 형식이 없습니다 (WHEN ... THE SYSTEM SHALL ...)".to_string());
+    // EARS 형식 검증 (영어 대문자, 영어 소문자, 한글 혼용 모두 허용)
+    let has_ears_uppercase = content.contains("WHEN") && content.contains("THE SYSTEM");
+    let has_ears_lowercase = content.contains("When") || content.contains("when");
+    let has_ears_korean =
+        content.contains("시스템은") || content.contains("시스템이") || content.contains("시스템");
+    let has_trigger = has_ears_uppercase || has_ears_lowercase || has_ears_korean;
+
+    if !has_trigger {
+        errors.push(
+            "EARS 형식이 없습니다 (WHEN ... THE SYSTEM SHALL ... 또는 When ... 시스템은 ...)"
+                .to_string(),
+        );
         score -= 20;
     }
 
@@ -127,7 +178,12 @@ fn validate_spec_content(content: &str, strict: bool) -> ValidationResult {
     }
 
     // 요구사항 ID 검증
-    if !(content.contains("-001") || content.contains("-01") || content.lines().any(|l| l.contains("###") && l.contains(":"))) {
+    if !(content.contains("-001")
+        || content.contains("-01")
+        || content
+            .lines()
+            .any(|l| l.contains("###") && l.contains(":")))
+    {
         warnings.push("요구사항 ID가 없습니다 (예: AUTH-001)".to_string());
         score -= 10;
     }
@@ -135,38 +191,87 @@ fn validate_spec_content(content: &str, strict: bool) -> ValidationResult {
     // 모호한 표현 검증
     for term in AMBIGUOUS_TERMS {
         if content.to_lowercase().contains(&term.to_lowercase()) {
-            warnings.push(format!("모호한 표현: '{}' → 구체적인 수치로 변경 권장", term));
+            warnings.push(format!(
+                "모호한 표현: '{}' → 구체적인 수치로 변경 권장",
+                term
+            ));
             score -= 5;
         }
     }
 
     // 검증 기준 확인
-    if !(content.contains("검증") || content.contains("테스트") || content.contains("- [ ]") || content.contains("criteria")) {
+    if !(content.contains("검증")
+        || content.contains("테스트")
+        || content.contains("- [ ]")
+        || content.contains("criteria"))
+    {
         warnings.push("검증 기준이 명시되지 않았습니다".to_string());
         score -= 10;
     }
 
-    // GIVEN-WHEN-THEN 시나리오
-    if !(content.contains("GIVEN") && content.contains("WHEN") && content.contains("THEN")) {
-        warnings.push("GIVEN-WHEN-THEN 시나리오가 없습니다".to_string());
+    // Context 섹션 검증 (권장)
+    if !content.contains("## Context") && !content.contains("## 컨텍스트") {
+        warnings.push(
+            "Context 섹션이 없습니다 (Current State, Dependencies, Related Files 포함 권장)"
+                .to_string(),
+        );
         score -= 5;
     }
 
-    score = score.max(0).min(100);
+    // GIVEN-WHEN-THEN 시나리오 (필수)
+    let has_gwt = content.contains("GIVEN") && content.contains("THEN");
+    let has_korean_scenario = content.contains("조건") && content.contains("결과");
+    if !has_gwt && !has_korean_scenario {
+        errors.push("GIVEN-WHEN-THEN 시나리오가 없습니다 (필수)".to_string());
+        score -= 15;
+    }
+
+    // 보안 요구사항 검증 (권장)
+    if !content.contains("G-SER")
+        && !content.contains("## Security")
+        && !content.contains("## 보안")
+    {
+        warnings.push("보안 요구사항(G-SER) 섹션이 없습니다".to_string());
+        score -= 5;
+    }
+
+    // 추적가능성(RTM) 검증 - 요구사항 ID가 코드 파일 경로와 매핑되었는지
+    // Related Files 섹션이나 Implementation Context에서 매핑 확인
+    let has_related_files =
+        content.contains("### Related Files") || content.contains("### 관련 파일");
+    let has_impl_context =
+        content.contains("Implementation Context") || content.contains("구현 컨텍스트");
+    if !has_related_files && !has_impl_context {
+        warnings.push(
+            "추적가능성(RTM) 정보가 없습니다 - Related Files 또는 Implementation Context 추가 권장"
+                .to_string(),
+        );
+        score -= 5;
+    }
+
+    score = score.clamp(0, 100);
 
     if strict && !warnings.is_empty() {
         errors.extend(warnings.clone());
         warnings.clear();
     }
 
-    ValidationResult { score, errors, warnings }
+    ValidationResult {
+        score,
+        errors,
+        warnings,
+    }
 }
 
 fn colorize_score(score: usize) -> colored::ColoredString {
     let score_str = score.to_string();
-    if score >= 80 { score_str.green() }
-    else if score >= 60 { score_str.yellow() }
-    else { score_str.red() }
+    if score >= 80 {
+        score_str.green()
+    } else if score >= 60 {
+        score_str.yellow()
+    } else {
+        score_str.red()
+    }
 }
 
 #[cfg(test)]
@@ -183,9 +288,25 @@ mod tests {
 
     #[test]
     fn test_validate_ears_format_missing() {
-        let content = "사용자가 양식을 제출하면 시스템이 입력을 검증한다";
+        let content = "사용자가 양식을 제출하면 입력을 검증한다";
         let result = validate_spec_content(content, false);
         assert!(result.errors.iter().any(|e| e.contains("EARS")));
+    }
+
+    #[test]
+    fn test_validate_ears_korean_pattern() {
+        let content = "When 사용자가 로그인하면 시스템은 SHALL 토큰을 발급해야 한다";
+        let result = validate_spec_content(content, false);
+        // 한글 혼용 패턴도 EARS로 인식
+        assert!(!result.errors.iter().any(|e| e.contains("EARS")));
+    }
+
+    #[test]
+    fn test_validate_ears_lowercase_pattern() {
+        let content = "When user logs in THE SYSTEM SHALL issue token";
+        let result = validate_spec_content(content, false);
+        // 소문자 When도 인식
+        assert!(!result.errors.iter().any(|e| e.contains("EARS")));
     }
 
     #[test]
@@ -230,5 +351,73 @@ mod tests {
         let content = "시스템이 처리한다";
         let result = validate_spec_content(content, false);
         assert!(result.score < 80);
+    }
+
+    #[test]
+    fn test_validate_context_section_warning() {
+        let content = "WHEN user acts, THE SYSTEM MUST respond\nGIVEN x THEN y";
+        let result = validate_spec_content(content, false);
+        assert!(result.warnings.iter().any(|w| w.contains("Context")));
+    }
+
+    #[test]
+    fn test_validate_given_when_then_now_error() {
+        let content = "WHEN user acts, THE SYSTEM MUST respond";
+        let result = validate_spec_content(content, false);
+        // GIVEN-WHEN-THEN 없으면 이제 에러
+        assert!(result.errors.iter().any(|e| e.contains("GIVEN-WHEN-THEN")));
+    }
+
+    #[test]
+    fn test_validate_given_when_then_present() {
+        let content = "WHEN user acts, THE SYSTEM MUST respond\nGIVEN x THEN y";
+        let result = validate_spec_content(content, false);
+        // GIVEN + THEN 있으면 에러 없음
+        assert!(!result.errors.iter().any(|e| e.contains("GIVEN-WHEN-THEN")));
+    }
+
+    #[test]
+    fn test_validate_security_section_missing() {
+        let content = "WHEN user acts, THE SYSTEM MUST respond\nGIVEN x THEN y\n## Context\n### Current State";
+        let result = validate_spec_content(content, false);
+        // 보안 섹션 없으면 경고
+        assert!(result
+            .warnings
+            .iter()
+            .any(|w| w.contains("G-SER") || w.contains("보안")));
+    }
+
+    #[test]
+    fn test_validate_security_section_present() {
+        let content = "WHEN user acts, THE SYSTEM MUST respond\nGIVEN x THEN y\n## Security Requirements (G-SER)\n### G-SER-001";
+        let result = validate_spec_content(content, false);
+        // G-SER 있으면 보안 경고 없음
+        assert!(!result
+            .warnings
+            .iter()
+            .any(|w| w.contains("G-SER") || w.contains("보안")));
+    }
+
+    #[test]
+    fn test_validate_traceability_missing() {
+        let content =
+            "WHEN user acts, THE SYSTEM MUST respond\nGIVEN x THEN y\n## Security (G-SER)";
+        let result = validate_spec_content(content, false);
+        // Related Files나 Implementation Context 없으면 추적가능성 경고
+        assert!(result
+            .warnings
+            .iter()
+            .any(|w| w.contains("추적가능성") || w.contains("RTM")));
+    }
+
+    #[test]
+    fn test_validate_traceability_present() {
+        let content = "WHEN user acts, THE SYSTEM MUST respond\nGIVEN x THEN y\n### Related Files\n| File | Status |\n## Security (G-SER)";
+        let result = validate_spec_content(content, false);
+        // Related Files 있으면 추적가능성 경고 없음
+        assert!(!result
+            .warnings
+            .iter()
+            .any(|w| w.contains("추적가능성") || w.contains("RTM")));
     }
 }

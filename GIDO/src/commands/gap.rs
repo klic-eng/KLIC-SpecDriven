@@ -3,13 +3,14 @@
 //! requirements.md와 실제 구현 코드 간의 차이를 분석하고
 //! 매치율을 계산하여 보고서를 생성합니다.
 
+use crate::requirement_ids::extract_first_requirement_id;
+use chrono::Local;
 use clap::Subcommand;
 use colored::Colorize;
+use regex::Regex;
 use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
-use chrono::Local;
-use regex::Regex;
 
 /// Gap 분석 액션
 #[derive(Subcommand, Clone)]
@@ -94,11 +95,18 @@ impl GapStatus {
 
 /// Gap 명령어 핸들러
 pub fn handle_gap(action: GapAction) -> Result<(), String> {
-    eprintln!("\n{}", "💡 TIP: For AI-powered gap analysis, use Skill instead:".yellow());
+    eprintln!(
+        "\n{}",
+        "💡 TIP: For AI-powered gap analysis, use Skill instead:".yellow()
+    );
     eprintln!("     {}\n", "/gido:analyze:gap".cyan());
 
     match action {
-        GapAction::Analyze { name, output, verbose } => {
+        GapAction::Analyze {
+            name,
+            output,
+            verbose,
+        } => {
             if let Some(spec_name) = name {
                 handle_analyze_single(&spec_name, output, verbose)
             } else {
@@ -114,10 +122,23 @@ pub fn handle_gap(action: GapAction) -> Result<(), String> {
 // 단일 스펙 분석
 // ============================================================================
 
-fn handle_analyze_single(spec_name: &str, output: Option<String>, verbose: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
-    println!("{}", format!("       🔍 Gap 분석: {}", spec_name).cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+fn handle_analyze_single(
+    spec_name: &str,
+    output: Option<String>,
+    verbose: bool,
+) -> Result<(), String> {
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
+    println!(
+        "{}",
+        format!("       🔍 Gap 분석: {}", spec_name).cyan().bold()
+    );
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let spec_dir = crate::gido_paths::specs_dir().join(spec_name);
     if !spec_dir.exists() {
@@ -144,9 +165,15 @@ fn handle_analyze_single(spec_name: &str, output: Option<String>, verbose: bool)
 // ============================================================================
 
 fn handle_analyze_all(output: Option<String>, verbose: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       🔍 전체 스펙 Gap 분석".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let specs_dir = crate::gido_paths::specs_dir();
     if !specs_dir.exists() {
@@ -168,7 +195,8 @@ fn handle_analyze_all(output: Option<String>, verbose: bool) -> Result<(), Strin
 
     for entry in &specs {
         let spec_dir = entry.path();
-        let spec_name = spec_dir.file_name()
+        let spec_name = spec_dir
+            .file_name()
             .and_then(|n| n.to_str())
             .unwrap_or("unknown");
 
@@ -178,7 +206,10 @@ fn handle_analyze_all(output: Option<String>, verbose: bool) -> Result<(), Strin
                 if verbose {
                     println!("\n  {} {}", "📜".cyan(), spec_name.bold());
                     println!("    매치율: {}%", colorize_rate(result.match_rate));
-                    println!("    요구사항: {}/{}", result.matched_requirements, result.total_requirements);
+                    println!(
+                        "    요구사항: {}/{}",
+                        result.matched_requirements, result.total_requirements
+                    );
                 }
                 results.push(result);
             }
@@ -191,20 +222,34 @@ fn handle_analyze_all(output: Option<String>, verbose: bool) -> Result<(), Strin
     // 전체 요약
     if !results.is_empty() {
         let avg_rate = total_rate / results.len() as f64;
-        println!("\n{}", "═══════════════════════════════════════════════".cyan());
+        println!(
+            "\n{}",
+            "═══════════════════════════════════════════════".cyan()
+        );
         println!("  전체 평균 매치율: {}%", colorize_rate(avg_rate));
         println!("  분석된 스펙: {} 개", results.len());
-        println!("{}", "═══════════════════════════════════════════════".cyan());
+        println!(
+            "{}",
+            "═══════════════════════════════════════════════".cyan()
+        );
 
         // 가장 낮은 매치율 스펙 안내
-        if let Some(lowest) = results.iter().min_by(|a, b| a.match_rate.partial_cmp(&b.match_rate).unwrap()) {
+        if let Some(lowest) = results
+            .iter()
+            .min_by(|a, b| a.match_rate.partial_cmp(&b.match_rate).unwrap())
+        {
             if lowest.match_rate < 70.0 {
-                println!("\n  {} 가장 낮은 매치율: {} ({}%)",
+                println!(
+                    "\n  {} 가장 낮은 매치율: {} ({}%)",
                     "⚠".yellow(),
                     lowest.spec_name.red(),
                     lowest.match_rate as u32
                 );
-                println!("    {} gido gap analyze {} 로 상세 분석 권장", "→".dimmed(), lowest.spec_name);
+                println!(
+                    "    {} gido gap analyze {} 로 상세 분석 권장",
+                    "→".dimmed(),
+                    lowest.spec_name
+                );
             }
         }
     }
@@ -223,9 +268,15 @@ fn handle_analyze_all(output: Option<String>, verbose: bool) -> Result<(), Strin
 // ============================================================================
 
 fn handle_summary() -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📊 Gap 분석 대시보드".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let specs_dir = crate::gido_paths::specs_dir();
     if !specs_dir.exists() {
@@ -243,7 +294,10 @@ fn handle_summary() -> Result<(), String> {
         return Ok(());
     }
 
-    println!("\n  {:<20} {:>10} {:>10} {:>10}", "스펙", "매치율", "요구사항", "상태");
+    println!(
+        "\n  {:<20} {:>10} {:>10} {:>10}",
+        "스펙", "매치율", "요구사항", "상태"
+    );
     println!("  {}", "─".repeat(55));
 
     let mut total_reqs = 0;
@@ -251,7 +305,8 @@ fn handle_summary() -> Result<(), String> {
 
     for entry in &specs {
         let spec_dir = entry.path();
-        let spec_name = spec_dir.file_name()
+        let spec_name = spec_dir
+            .file_name()
             .and_then(|n| n.to_str())
             .unwrap_or("unknown");
 
@@ -268,7 +323,8 @@ fn handle_summary() -> Result<(), String> {
                     "❌"
                 };
 
-                println!("  {:<20} {:>8}% {:>6}/{:<3} {:>10}",
+                println!(
+                    "  {:<20} {:>8}% {:>6}/{:<3} {:>10}",
                     truncate_str(spec_name, 20),
                     result.match_rate as u32,
                     result.matched_requirements,
@@ -277,7 +333,8 @@ fn handle_summary() -> Result<(), String> {
                 );
             }
             Err(_) => {
-                println!("  {:<20} {:>10} {:>10} {:>10}",
+                println!(
+                    "  {:<20} {:>10} {:>10} {:>10}",
                     truncate_str(spec_name, 20),
                     "-",
                     "-",
@@ -296,19 +353,23 @@ fn handle_summary() -> Result<(), String> {
         0.0
     };
 
-    println!("  {:<20} {:>8}% {:>6}/{:<3}",
-        "전체",
-        overall_rate as u32,
-        total_matched,
-        total_reqs
+    println!(
+        "  {:<20} {:>8}% {:>6}/{:<3}",
+        "전체", overall_rate as u32, total_matched, total_reqs
     );
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     // 권장 사항
     if overall_rate < 70.0 {
         println!("\n  {} 전체 매치율이 70% 미만입니다.", "🔴".red());
-        println!("    {} gido gap all --output gap-report.md 로 상세 분석 후", "→".dimmed());
+        println!(
+            "    {} gido gap all --output gap-report.md 로 상세 분석 후",
+            "→".dimmed()
+        );
         println!("    {} 구현을 보완하거나 스펙을 수정하세요.", "→".dimmed());
     } else if overall_rate < 90.0 {
         println!("\n  {} 일부 개선이 필요합니다.", "🟡".yellow());
@@ -325,7 +386,8 @@ fn handle_summary() -> Result<(), String> {
 // ============================================================================
 
 pub fn analyze_spec(spec_dir: &Path) -> Result<GapAnalysisResult, String> {
-    let spec_name = spec_dir.file_name()
+    let spec_name = spec_dir
+        .file_name()
         .and_then(|n| n.to_str())
         .unwrap_or("unknown")
         .to_string();
@@ -336,8 +398,8 @@ pub fn analyze_spec(spec_dir: &Path) -> Result<GapAnalysisResult, String> {
     }
 
     // 1. 요구사항 추출
-    let req_content = fs::read_to_string(&req_path)
-        .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+    let req_content =
+        fs::read_to_string(&req_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
     let requirements = extract_requirements(&req_content);
 
     // 2. 구현 코드 스캔
@@ -367,7 +429,7 @@ pub fn analyze_spec(spec_dir: &Path) -> Result<GapAnalysisResult, String> {
     let match_rate = if total_requirements > 0 {
         (matched_requirements as f64 / total_requirements as f64) * 100.0
     } else {
-        100.0 // 요구사항이 없으면 100%
+        0.0
     };
 
     // 5. 추가 점수 계산 (간소화)
@@ -401,93 +463,143 @@ struct Requirement {
 /// requirements.md에서 요구사항 추출
 fn extract_requirements(content: &str) -> Vec<Requirement> {
     let mut requirements = Vec::new();
+    let mut seen_ids = HashSet::new();
 
-    // EARS 형식 패턴: ### ID: Title 또는 ### Title
-    let header_re = Regex::new(r"###\s+([A-Z]{2,4}-\d{3}):\s*(.+)").ok();
-    let priority_re = Regex::new(r"\(?(MUST|SHALL|SHOULD|MAY)\)?").ok();
-    let ears_re = Regex::new(r"(?i)(WHEN|IF|WHERE|WHILE)\s+.+\s+(THE\s+SYSTEM\s+)?(SHALL|MUST|SHOULD|MAY)\s+(.+)").ok();
+    let priority_re = Regex::new(r"\b(MUST|SHALL|SHOULD|MAY)\b").ok();
+    let ears_re = Regex::new(
+        r"(?i)(WHEN|IF|WHERE|WHILE)\s+.+\s+(THE\s+SYSTEM\s+)?(SHALL|MUST|SHOULD|MAY)\s+(.+)",
+    )
+    .ok();
 
     let lines: Vec<&str> = content.lines().collect();
     let mut i = 0;
 
     while i < lines.len() {
-        let line = lines[i];
+        let line = lines[i].trim();
 
-        // ### ID: Title 형식 찾기
-        if let Some(ref re) = header_re {
-            if let Some(caps) = re.captures(line) {
-                let id = caps.get(1).map(|m| m.as_str()).unwrap_or("").to_string();
-                let title = caps.get(2).map(|m| m.as_str()).unwrap_or("").to_string();
+        let is_requirement_line = line.contains("**[")
+            || line.starts_with("### ")
+            || line.starts_with("|")
+            || line.contains(" id:");
 
-                // 다음 줄들에서 설명과 우선순위 찾기
-                let mut description = String::new();
-                let mut priority = String::from("SHOULD");
-                let mut keywords = Vec::new();
-
-                // 다음 ### 까지 읽기
-                i += 1;
-                while i < lines.len() && !lines[i].starts_with("###") && !lines[i].starts_with("---") {
-                    let desc_line = lines[i].trim();
-
-                    // 우선순위 추출
-                    if let Some(ref pre) = priority_re {
-                        if let Some(pcaps) = pre.captures(desc_line) {
-                            priority = pcaps.get(1).map(|m| m.as_str()).unwrap_or("SHOULD").to_string();
-                        }
-                    }
-
-                    // EARS 형식에서 키워드 추출
-                    if let Some(ref ere) = ears_re {
-                        if let Some(ecaps) = ere.captures(desc_line) {
-                            let action = ecaps.get(4).map(|m| m.as_str()).unwrap_or("");
-                            keywords.extend(extract_keywords(action));
-                        }
-                    }
-
-                    if !desc_line.is_empty() && !desc_line.starts_with("**") && !desc_line.starts_with("-") {
-                        if !description.is_empty() {
-                            description.push(' ');
-                        }
-                        description.push_str(desc_line);
-                    }
-
-                    i += 1;
-                }
-
-                // 키워드가 없으면 제목과 설명에서 추출
-                if keywords.is_empty() {
-                    keywords.extend(extract_keywords(&title));
-                    keywords.extend(extract_keywords(&description));
-                }
-
-                requirements.push(Requirement {
-                    id,
-                    title,
-                    priority,
-                    description,
-                    keywords,
-                });
-
-                continue;
-            }
+        if !is_requirement_line {
+            i += 1;
+            continue;
         }
 
-        i += 1;
+        let Some(id) = extract_first_requirement_id(line) else {
+            i += 1;
+            continue;
+        };
+
+        if !seen_ids.insert(id.clone()) {
+            i += 1;
+            continue;
+        }
+
+        let mut title = line
+            .replace("###", "")
+            .replace("**[", "")
+            .replace("]**", "")
+            .replace(&id, "")
+            .replace("🟢", "")
+            .replace("🔵", "")
+            .replace("🟡", "")
+            .replace("🔴", "")
+            .replace("✅", "")
+            .trim()
+            .trim_start_matches(':')
+            .trim()
+            .to_string();
+        if title.is_empty() {
+            title = id.clone();
+        }
+
+        let mut description_parts = Vec::new();
+        let mut keywords = extract_keywords(&title);
+        let mut priority = priority_re
+            .as_ref()
+            .and_then(|re| re.captures(line))
+            .and_then(|caps| caps.get(1).map(|m| m.as_str().to_string()))
+            .unwrap_or_else(|| "SHOULD".to_string());
+
+        let mut j = i + 1;
+        while j < lines.len() {
+            let next_line = lines[j].trim();
+            let next_is_req = (next_line.contains("**[")
+                || next_line.starts_with("### ")
+                || next_line.starts_with("|")
+                || next_line.contains("id:"))
+                && extract_first_requirement_id(next_line).is_some();
+
+            if next_is_req || next_line.starts_with("## ") {
+                break;
+            }
+
+            if let Some(ref pre) = priority_re {
+                if let Some(pcaps) = pre.captures(next_line) {
+                    priority = pcaps
+                        .get(1)
+                        .map(|m| m.as_str())
+                        .unwrap_or("SHOULD")
+                        .to_string();
+                }
+            }
+
+            if let Some(ref ere) = ears_re {
+                if let Some(ecaps) = ere.captures(next_line) {
+                    let action = ecaps.get(4).map(|m| m.as_str()).unwrap_or("");
+                    keywords.extend(extract_keywords(action));
+                }
+            }
+
+            if !next_line.is_empty() && !next_line.starts_with("---") {
+                description_parts.push(next_line.to_string());
+                keywords.extend(extract_keywords(next_line));
+            }
+
+            j += 1;
+        }
+
+        let description = description_parts.join(" ");
+        if keywords.is_empty() {
+            keywords.extend(extract_keywords(&description));
+        }
+
+        requirements.push(Requirement {
+            id,
+            title,
+            priority,
+            description,
+            keywords,
+        });
+
+        i = j;
+        continue;
     }
 
     requirements
 }
 
+#[cfg(test)]
+pub(crate) fn extract_requirement_ids_for_test(content: &str) -> Vec<String> {
+    extract_requirements(content)
+        .into_iter()
+        .map(|req| req.id)
+        .collect()
+}
+
 /// 텍스트에서 키워드 추출
 fn extract_keywords(text: &str) -> Vec<String> {
     let stopwords: HashSet<&str> = [
-        "the", "a", "an", "is", "are", "was", "were", "be", "been",
-        "have", "has", "had", "do", "does", "did", "will", "would",
-        "could", "should", "may", "might", "must", "shall",
-        "이", "가", "을", "를", "에", "에서", "으로", "와", "과",
-        "하다", "한다", "해야", "되다", "된다", "있다", "없다",
-        "system", "the", "when", "if", "then",
-    ].iter().cloned().collect();
+        "the", "a", "an", "is", "are", "was", "were", "be", "been", "have", "has", "had", "do",
+        "does", "did", "will", "would", "could", "should", "may", "might", "must", "shall", "이",
+        "가", "을", "를", "에", "에서", "으로", "와", "과", "하다", "한다", "해야", "되다", "된다",
+        "있다", "없다", "system", "the", "when", "if", "then",
+    ]
+    .iter()
+    .cloned()
+    .collect();
 
     text.split(|c: char| !c.is_alphanumeric() && c != '_')
         .filter(|w| w.len() > 2)
@@ -501,7 +613,15 @@ fn scan_implementation(spec_name: &str) -> HashSet<String> {
     let mut keywords = HashSet::new();
 
     // 스캔 대상 디렉토리
-    let scan_dirs = ["src", "lib", "app", "components", "services", "api", "routes"];
+    let scan_dirs = [
+        "src",
+        "lib",
+        "app",
+        "components",
+        "services",
+        "api",
+        "routes",
+    ];
 
     for dir in &scan_dirs {
         let path = Path::new(dir);
@@ -519,7 +639,14 @@ fn scan_implementation(spec_name: &str) -> HashSet<String> {
 
 /// 디렉토리 스캔하여 키워드 수집
 fn scan_directory_for_keywords(dir: &Path, keywords: &mut HashSet<String>) {
-    let exclude_patterns = ["node_modules", ".git", "target", "dist", "build", "__pycache__"];
+    let exclude_patterns = [
+        "node_modules",
+        ".git",
+        "target",
+        "dist",
+        "build",
+        "__pycache__",
+    ];
 
     let entries = match fs::read_dir(dir) {
         Ok(e) => e,
@@ -539,7 +666,11 @@ fn scan_directory_for_keywords(dir: &Path, keywords: &mut HashSet<String>) {
         } else if path.is_file() {
             if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
                 // 코드 파일만 스캔
-                if ["rs", "ts", "tsx", "js", "jsx", "py", "go", "java", "kt", "swift"].contains(&ext) {
+                if [
+                    "rs", "ts", "tsx", "js", "jsx", "py", "go", "java", "kt", "swift",
+                ]
+                .contains(&ext)
+                {
                     if let Ok(content) = fs::read_to_string(&path) {
                         // 함수명, 클래스명, 변수명 추출
                         extract_code_identifiers(&content, keywords);
@@ -554,16 +685,16 @@ fn scan_directory_for_keywords(dir: &Path, keywords: &mut HashSet<String>) {
 fn extract_code_identifiers(content: &str, keywords: &mut HashSet<String>) {
     // 함수 정의 패턴
     let patterns = [
-        r"fn\s+(\w+)",           // Rust
-        r"function\s+(\w+)",     // JS
-        r"def\s+(\w+)",          // Python
-        r"func\s+(\w+)",         // Go
-        r"class\s+(\w+)",        // Class
-        r"interface\s+(\w+)",    // Interface
-        r"type\s+(\w+)",         // Type
-        r"const\s+(\w+)",        // Const
-        r"let\s+(\w+)",          // Let
-        r"var\s+(\w+)",          // Var
+        r"fn\s+(\w+)",        // Rust
+        r"function\s+(\w+)",  // JS
+        r"def\s+(\w+)",       // Python
+        r"func\s+(\w+)",      // Go
+        r"class\s+(\w+)",     // Class
+        r"interface\s+(\w+)", // Interface
+        r"type\s+(\w+)",      // Type
+        r"const\s+(\w+)",     // Const
+        r"let\s+(\w+)",       // Let
+        r"var\s+(\w+)",       // Var
     ];
 
     for pattern in &patterns {
@@ -593,7 +724,9 @@ fn check_requirement_match(req: &Requirement, impl_keywords: &HashSet<String>) -
     }
 
     // 요구사항 키워드 중 일정 비율 이상이 구현에 존재하면 매치
-    let matched_count = req.keywords.iter()
+    let matched_count = req
+        .keywords
+        .iter()
         .filter(|kw| impl_keywords.contains(*kw))
         .count();
 
@@ -678,13 +811,29 @@ fn print_analysis_result(result: &GapAnalysisResult, verbose: bool) {
     println!("\n  {}", "분석 결과:".yellow());
     println!("    전체 요구사항: {} 건", result.total_requirements);
     println!("    구현된 요구사항: {} 건", result.matched_requirements);
-    println!("    누락된 요구사항: {} 건", result.missing_requirements.len());
+    println!(
+        "    누락된 요구사항: {} 건",
+        result.missing_requirements.len()
+    );
 
     println!("\n  {}", "점수:".yellow());
-    println!("    {} 설계 매치율: {}%", score_icon(result.design_match), result.design_match as u32);
-    println!("    {} 아키텍처 준수: {}%", score_icon(result.architecture_compliance), result.architecture_compliance as u32);
-    println!("    {} 컨벤션 준수: {}%", score_icon(result.convention_compliance), result.convention_compliance as u32);
-    println!("    {} {}: {}%",
+    println!(
+        "    {} 설계 매치율: {}%",
+        score_icon(result.design_match),
+        result.design_match as u32
+    );
+    println!(
+        "    {} 아키텍처 준수: {}%",
+        score_icon(result.architecture_compliance),
+        result.architecture_compliance as u32
+    );
+    println!(
+        "    {} 컨벤션 준수: {}%",
+        score_icon(result.convention_compliance),
+        result.convention_compliance as u32
+    );
+    println!(
+        "    {} {}: {}%",
         overall_icon(result.match_rate),
         "전체 매치율".bold(),
         colorize_rate(result.match_rate)
@@ -693,7 +842,8 @@ fn print_analysis_result(result: &GapAnalysisResult, verbose: bool) {
     if verbose && !result.missing_requirements.is_empty() {
         println!("\n  {}", "누락된 요구사항:".red());
         for gap in &result.missing_requirements {
-            println!("    {} [{}] {} ({})",
+            println!(
+                "    {} [{}] {} ({})",
                 gap.status.icon(),
                 gap.id,
                 gap.title,
@@ -704,33 +854,58 @@ fn print_analysis_result(result: &GapAnalysisResult, verbose: bool) {
 }
 
 fn print_recommendations(result: &GapAnalysisResult) {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     if result.match_rate < 70.0 {
-        println!("  {} {}", "🔴".red(), "매치율 70% 미만 - 자동 반복 개선 권장".red().bold());
+        println!(
+            "  {} {}",
+            "🔴".red(),
+            "매치율 70% 미만 - 자동 반복 개선 권장".red().bold()
+        );
         println!("\n  {} 권장 조치:", "📋".cyan());
         println!("    1. 누락된 요구사항 구현");
         println!("    2. 또는 요구사항 문서 수정");
         println!("\n  {} 실행:", "→".dimmed());
-        println!("    gido amen {} --iterate   # 자동 반복 개선", result.spec_name);
+        println!(
+            "    gido amen {} --iterate   # 자동 반복 개선",
+            result.spec_name
+        );
     } else if result.match_rate < 90.0 {
-        println!("  {} {}", "🟡".yellow(), "매치율 70-89% - 부분 개선 권장".yellow().bold());
+        println!(
+            "  {} {}",
+            "🟡".yellow(),
+            "매치율 70-89% - 부분 개선 권장".yellow().bold()
+        );
         println!("\n  {} 권장 조치:", "📋".cyan());
         println!("    1. 누락된 요구사항 확인 후 선택적 구현");
         println!("    2. 또는 의도적 차이로 문서화");
     } else {
-        println!("  {} {}", "✅".green(), "매치율 90% 이상 - 설계-구현 일치".green().bold());
+        println!(
+            "  {} {}",
+            "✅".green(),
+            "매치율 90% 이상 - 설계-구현 일치".green().bold()
+        );
         println!("\n  {} 다음 단계:", "📋".cyan());
-        println!("    gido spec status {}   # 상세 상태 확인", result.spec_name);
+        println!(
+            "    gido spec status {}   # 상세 상태 확인",
+            result.spec_name
+        );
     }
 
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 }
 
 fn save_analysis_report(result: &GapAnalysisResult, output_path: &str) -> Result<(), String> {
     let date = Local::now().format("%Y-%m-%d %H:%M").to_string();
 
-    let mut report = format!(r#"# 설계-구현 Gap 분석 보고서
+    let mut report = format!(
+        r#"# 설계-구현 Gap 분석 보고서
 
 ## 분석 개요
 - 분석 대상: {}
@@ -776,7 +951,8 @@ fn save_analysis_report(result: &GapAnalysisResult, output_path: &str) -> Result
         report.push_str("|-----|------|----------|------|\n");
 
         for gap in &result.missing_requirements {
-            report.push_str(&format!("| {} | {} | {} | {} |\n",
+            report.push_str(&format!(
+                "| {} | {} | {} | {} |\n",
                 gap.id,
                 gap.title,
                 gap.priority,
@@ -801,11 +977,13 @@ fn save_analysis_report(result: &GapAnalysisResult, output_path: &str) -> Result
         report.push_str("설계-구현이 잘 일치합니다. 유지 관리를 계속하세요.\n\n");
     }
 
-    fs::write(output_path, report)
-        .map_err(|e| format!("보고서 저장 실패: {}", e))
+    fs::write(output_path, report).map_err(|e| format!("보고서 저장 실패: {}", e))
 }
 
-fn save_all_analysis_report(results: &[GapAnalysisResult], output_path: &str) -> Result<(), String> {
+fn save_all_analysis_report(
+    results: &[GapAnalysisResult],
+    output_path: &str,
+) -> Result<(), String> {
     let date = Local::now().format("%Y-%m-%d %H:%M").to_string();
 
     let total_reqs: usize = results.iter().map(|r| r.total_requirements).sum();
@@ -816,7 +994,8 @@ fn save_all_analysis_report(results: &[GapAnalysisResult], output_path: &str) ->
         0.0
     };
 
-    let mut report = format!(r#"# 전체 Gap 분석 보고서
+    let mut report = format!(
+        r#"# 전체 Gap 분석 보고서
 
 ## 분석 개요
 - 분석 일시: {}
@@ -834,7 +1013,8 @@ fn save_all_analysis_report(results: &[GapAnalysisResult], output_path: &str) ->
     );
 
     for result in results {
-        report.push_str(&format!("| {} | {}% | {}/{} | {} |\n",
+        report.push_str(&format!(
+            "| {} | {}% | {}/{} | {} |\n",
             result.spec_name,
             result.match_rate as u32,
             result.matched_requirements,
@@ -843,7 +1023,8 @@ fn save_all_analysis_report(results: &[GapAnalysisResult], output_path: &str) ->
         ));
     }
 
-    report.push_str(&format!("\n| **전체** | **{}%** | **{}/{}** | {} |\n\n",
+    report.push_str(&format!(
+        "\n| **전체** | **{}%** | **{}/{}** | {} |\n\n",
         avg_rate as u32,
         total_matched,
         total_reqs,
@@ -851,14 +1032,13 @@ fn save_all_analysis_report(results: &[GapAnalysisResult], output_path: &str) ->
     ));
 
     // 개선 필요 스펙
-    let needs_improvement: Vec<_> = results.iter()
-        .filter(|r| r.match_rate < 70.0)
-        .collect();
+    let needs_improvement: Vec<_> = results.iter().filter(|r| r.match_rate < 70.0).collect();
 
     if !needs_improvement.is_empty() {
         report.push_str("## 🔴 즉시 개선 필요 (매치율 70% 미만)\n\n");
         for result in &needs_improvement {
-            report.push_str(&format!("- **{}** ({}%): {} 건 누락\n",
+            report.push_str(&format!(
+                "- **{}** ({}%): {} 건 누락\n",
                 result.spec_name,
                 result.match_rate as u32,
                 result.missing_requirements.len()
@@ -867,8 +1047,7 @@ fn save_all_analysis_report(results: &[GapAnalysisResult], output_path: &str) ->
         report.push('\n');
     }
 
-    fs::write(output_path, report)
-        .map_err(|e| format!("보고서 저장 실패: {}", e))
+    fs::write(output_path, report).map_err(|e| format!("보고서 저장 실패: {}", e))
 }
 
 // ============================================================================
@@ -887,21 +1066,33 @@ fn colorize_rate(rate: f64) -> colored::ColoredString {
 }
 
 fn score_icon(score: f64) -> &'static str {
-    if score >= 90.0 { "✅" }
-    else if score >= 70.0 { "⚠️" }
-    else { "❌" }
+    if score >= 90.0 {
+        "✅"
+    } else if score >= 70.0 {
+        "⚠️"
+    } else {
+        "❌"
+    }
 }
 
 fn overall_icon(rate: f64) -> &'static str {
-    if rate >= 90.0 { "🟢" }
-    else if rate >= 70.0 { "🟡" }
-    else { "🔴" }
+    if rate >= 90.0 {
+        "🟢"
+    } else if rate >= 70.0 {
+        "🟡"
+    } else {
+        "🔴"
+    }
 }
 
 fn score_emoji(score: f64) -> &'static str {
-    if score >= 90.0 { "✅" }
-    else if score >= 70.0 { "⚠️" }
-    else { "❌" }
+    if score >= 90.0 {
+        "✅"
+    } else if score >= 70.0 {
+        "⚠️"
+    } else {
+        "❌"
+    }
 }
 
 fn truncate_str(s: &str, max_len: usize) -> String {
