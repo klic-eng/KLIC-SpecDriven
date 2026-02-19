@@ -8,6 +8,8 @@ use colored::Colorize;
 use gido::code_quality::{
     install_git_hooks, GateConfig, GitHook, QualityGate, ScanInterval, ScheduleConfig, Scheduler,
 };
+use gido::muse::self_correction::SelfCorrectionEngine;
+use gido::muse::self_correction::rules::ValidationContext;
 
 #[derive(Subcommand, Clone)]
 pub enum GateAction {
@@ -175,6 +177,11 @@ fn check_quality_gate(
         gate.print_report(&path).map_err(|e| e.to_string())?;
         gate.evaluate_project(&path).map_err(|e| e.to_string())?
     };
+
+    // Show instructive feedback when quality gate fails
+    if !result.passed && !result.failed_checks.is_empty() {
+        show_correction_guidance(&result.failed_checks, &path);
+    }
 
     // 종료 코드 결정
     if !result.passed && !continue_on_fail {
@@ -401,4 +408,92 @@ fn show_trends(count: usize) -> Result<(), String> {
     );
 
     Ok(())
+}
+
+/// Display instructive feedback for quality gate failures
+fn show_correction_guidance(
+    failed_checks: &[gido::code_quality::FailedCheck],
+    path: &str,
+) {
+    // Create validation context based on failed checks
+    let feature_name = path.to_string();
+    let mut context = ValidationContext::new(&feature_name);
+
+    // Add test path hints based on failed checks
+    if failed_checks.iter().any(|c| c.check_name == "Test Coverage") {
+        context = context.with_test(format!("tests/{}_test.rs", feature_name));
+    }
+
+    // Get instructive feedback from SelfCorrectionEngine
+    let engine = SelfCorrectionEngine::with_gido_rules();
+    let feedback_list = engine.get_feedback(&context);
+
+    if !feedback_list.is_empty() {
+        println!();
+        println!("{}", "📋 Correction Guide:".green().bold());
+        println!();
+
+        for feedback in &feedback_list {
+            println!("{}", feedback.format());
+        }
+    } else {
+        // Provide generic guidance if no specific feedback available
+        println!();
+        println!("{}", "📋 Suggested Actions:".green().bold());
+        println!();
+
+        for check in failed_checks {
+            match check.check_name.as_str() {
+                "TRUST Score" => {
+                    println!(
+                        "  {} Improve code quality to increase TRUST score (current: {})",
+                        "•".yellow(),
+                        check.actual
+                    );
+                    println!("    - Review code for anti-patterns");
+                    println!("    - Reduce cyclomatic complexity");
+                    println!("    - Add documentation comments");
+                }
+                "Test Coverage" => {
+                    println!(
+                        "  {} Add more tests (current coverage: {})",
+                        "•".yellow(),
+                        check.actual
+                    );
+                    println!("    - Write unit tests for uncovered functions");
+                    println!("    - Add integration tests for critical paths");
+                    println!("    - Run: cargo test to verify");
+                }
+                "Mapping Coverage" => {
+                    println!(
+                        "  {} Map requirements to code (current: {})",
+                        "•".yellow(),
+                        check.actual
+                    );
+                    println!("    - Update .gido/mappings/requirements.toml");
+                    println!("    - Link specs to implementation files");
+                }
+                "Critical Violations" | "High Violations" => {
+                    println!(
+                        "  {} Fix {} violations (count: {})",
+                        "•".yellow(),
+                        check.check_name,
+                        check.actual
+                    );
+                    println!("    - Run: gido check quality {} --verbose", path);
+                    println!("    - Address violations in order of severity");
+                }
+                _ => {
+                    println!(
+                        "  {} {}: expected {}, got {}",
+                        "•".yellow(),
+                        check.check_name,
+                        check.expected,
+                        check.actual
+                    );
+                }
+            }
+            println!();
+        }
+    }
 }
