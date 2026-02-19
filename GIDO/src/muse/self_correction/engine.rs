@@ -44,7 +44,7 @@ impl SelfCorrectionEngine {
     pub fn get_feedback(&self, context: &ValidationContext) -> Vec<InstructiveFeedback> {
         self.validate(context)
             .into_iter()
-            .filter_map(|result| result.feedback)
+            .filter_map(|result| result.feedback().cloned())
             .collect()
     }
 
@@ -52,7 +52,7 @@ impl SelfCorrectionEngine {
     pub fn has_blocking_issues(&self, context: &ValidationContext) -> bool {
         self.validate(context)
             .iter()
-            .any(|result| !result.passed && result.severity.is_blocking())
+            .any(|result| result.is_fail() && result.is_blocking())
     }
 
     /// Format all feedback for display
@@ -74,12 +74,9 @@ impl SelfCorrectionEngine {
     pub fn summary(&self, context: &ValidationContext) -> ValidationSummary {
         let results = self.validate(context);
 
-        let passed = results.iter().filter(|r| r.passed).count();
-        let failed = results.iter().filter(|r| !r.passed).count();
-        let blocking = results
-            .iter()
-            .filter(|r| !r.passed && r.severity.is_blocking())
-            .count();
+        let passed = results.iter().filter(|r| r.passed()).count();
+        let failed = results.iter().filter(|r| r.is_fail()).count();
+        let blocking = results.iter().filter(|r| r.is_blocking()).count();
 
         ValidationSummary {
             total_rules: results.len(),
@@ -170,7 +167,7 @@ mod tests {
         // Should have results from registered rules
         assert!(!results.is_empty());
         // All should pass since we have spec and tests
-        assert!(results.iter().all(|r| r.passed));
+        assert!(results.iter().all(|r| r.passed()));
     }
 
     #[test]

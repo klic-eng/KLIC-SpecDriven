@@ -35,27 +35,39 @@ impl Severity {
     }
 }
 
-/// Result of validation
+/// Result of validation (enum-based design per spec)
 #[derive(Debug, Clone)]
-pub struct ValidationResult {
-    /// Rule ID that was validated
-    pub rule_id: String,
-    /// Whether validation passed
-    pub passed: bool,
-    /// Severity if failed
-    pub severity: Severity,
-    /// Feedback if failed
-    pub feedback: Option<InstructiveFeedback>,
+pub enum ValidationResult {
+    /// Validation passed
+    Pass {
+        /// Rule ID that was validated
+        rule_id: String,
+    },
+    /// Validation failed (critical error)
+    Fail {
+        /// Rule ID that was validated
+        rule_id: String,
+        /// Severity of failure
+        severity: Severity,
+        /// Instructive feedback for correction
+        feedback: InstructiveFeedback,
+    },
+    /// Needs correction (can be auto-fixed)
+    NeedsCorrection {
+        /// Rule ID that was validated
+        rule_id: String,
+        /// Instructive feedback for correction
+        feedback: InstructiveFeedback,
+        /// Whether this can be auto-fixed
+        auto_fix: bool,
+    },
 }
 
 impl ValidationResult {
     /// Create passing result
     pub fn pass(rule_id: impl Into<String>) -> Self {
-        Self {
+        Self::Pass {
             rule_id: rule_id.into(),
-            passed: true,
-            severity: Severity::Low,
-            feedback: None,
         }
     }
 
@@ -65,12 +77,66 @@ impl ValidationResult {
         severity: Severity,
         feedback: InstructiveFeedback,
     ) -> Self {
-        Self {
+        Self::Fail {
             rule_id: rule_id.into(),
-            passed: false,
             severity,
-            feedback: Some(feedback),
+            feedback,
         }
+    }
+
+    /// Create needs correction result
+    pub fn needs_correction(
+        rule_id: impl Into<String>,
+        feedback: InstructiveFeedback,
+        auto_fix: bool,
+    ) -> Self {
+        Self::NeedsCorrection {
+            rule_id: rule_id.into(),
+            feedback,
+            auto_fix,
+        }
+    }
+
+    /// Check if this is a failure (not pass)
+    pub fn is_fail(&self) -> bool {
+        !matches!(self, ValidationResult::Pass { .. })
+    }
+
+    /// Get feedback if available
+    pub fn feedback(&self) -> Option<&InstructiveFeedback> {
+        match self {
+            ValidationResult::Pass { .. } => None,
+            ValidationResult::Fail { feedback, .. } => Some(feedback),
+            ValidationResult::NeedsCorrection { feedback, .. } => Some(feedback),
+        }
+    }
+
+    /// Get rule ID
+    pub fn rule_id(&self) -> &str {
+        match self {
+            ValidationResult::Pass { rule_id } => rule_id,
+            ValidationResult::Fail { rule_id, .. } => rule_id,
+            ValidationResult::NeedsCorrection { rule_id, .. } => rule_id,
+        }
+    }
+
+    /// Get severity if failed
+    pub fn severity(&self) -> Option<Severity> {
+        match self {
+            ValidationResult::Pass { .. } => None,
+            ValidationResult::Fail { severity, .. } => Some(*severity),
+            ValidationResult::NeedsCorrection { .. } => Some(Severity::Medium),
+        }
+    }
+
+    /// Check if passed
+    pub fn passed(&self) -> bool {
+        matches!(self, ValidationResult::Pass { .. })
+    }
+
+    /// Check if has blocking severity
+    pub fn is_blocking(&self) -> bool {
+        self.severity().map(|s| s.is_blocking()).unwrap_or(false)
     }
 }
 
@@ -159,7 +225,10 @@ impl ValidationRule for TddRule {
             ValidationResult::pass(self.id())
         } else {
             let feedback =
-                super::templates::FeedbackTemplates::missing_tests(&context.feature_name);
+                super::templates::FeedbackTemplates::find(self.id(), &context.feature_name)
+                    .unwrap_or_else(|| {
+                        super::templates::FeedbackTemplates::missing_tests(&context.feature_name)
+                    });
             ValidationResult::fail(self.id(), self.severity(), feedback)
         }
     }
@@ -193,7 +262,12 @@ impl ValidationRule for SpecRule {
             ValidationResult::pass(self.id())
         } else {
             let feedback =
-                super::templates::FeedbackTemplates::no_spec_requirement(&context.feature_name);
+                super::templates::FeedbackTemplates::find(self.id(), &context.feature_name)
+                    .unwrap_or_else(|| {
+                        super::templates::FeedbackTemplates::no_spec_requirement(
+                            &context.feature_name,
+                        )
+                    });
             ValidationResult::fail(self.id(), self.severity(), feedback)
         }
     }
@@ -222,8 +296,10 @@ mod tests {
     #[test]
     fn test_validation_result_pass() {
         let result = ValidationResult::pass("TEST-001");
-        assert!(result.passed);
-        assert!(result.feedback.is_none());
+        assert!(result.passed());
+        assert!(!result.is_fail());
+        assert!(result.feedback().is_none());
+        assert_eq!(result.rule_id(), "TEST-001");
     }
 
     #[test]
@@ -231,8 +307,23 @@ mod tests {
         let feedback = InstructiveFeedback::new("Issue", "Reason");
         let result = ValidationResult::fail("TEST-001", Severity::High, feedback);
 
-        assert!(!result.passed);
-        assert!(result.feedback.is_some());
+        assert!(result.is_fail());
+        assert!(!result.passed());
+        assert!(result.feedback().is_some());
+        assert!(result.is_blocking());
+        assert_eq!(result.rule_id(), "TEST-001");
+    }
+
+    #[test]
+    fn test_validation_result_needs_correction() {
+        let feedback = InstructiveFeedback::new("Issue", "Reason");
+        let result = ValidationResult::needs_correction("TEST-001", feedback, true);
+
+        assert!(result.is_fail());
+        assert!(!result.passed());
+        assert!(result.feedback().is_some());
+        // NeedsCorrection has Medium severity which is non-blocking
+        assert!(!result.is_blocking());
     }
 
     #[test]
@@ -241,7 +332,7 @@ mod tests {
         let context = ValidationContext::new("auth").with_test("tests/auth_test.rs");
 
         let result = rule.validate(&context);
-        assert!(result.passed);
+        assert!(result.passed());
     }
 
     #[test]
@@ -250,8 +341,8 @@ mod tests {
         let context = ValidationContext::new("auth");
 
         let result = rule.validate(&context);
-        assert!(!result.passed);
-        assert_eq!(result.severity, Severity::Critical);
+        assert!(result.is_fail());
+        assert!(result.is_blocking());
     }
 
     #[test]
@@ -261,7 +352,7 @@ mod tests {
             ValidationContext::new("login").with_spec("The login feature SHALL authenticate users");
 
         let result = rule.validate(&context);
-        assert!(result.passed);
+        assert!(result.passed());
     }
 
     #[test]
@@ -270,8 +361,8 @@ mod tests {
         let context = ValidationContext::new("login");
 
         let result = rule.validate(&context);
-        assert!(!result.passed);
-        assert_eq!(result.severity, Severity::Critical);
+        assert!(result.is_fail());
+        assert!(result.is_blocking());
     }
 
     #[test]
