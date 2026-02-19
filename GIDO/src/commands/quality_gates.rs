@@ -105,16 +105,16 @@ pub fn handle_gate(action: GateAction) -> Result<(), String> {
             max_high,
             json,
             continue_on_fail,
-        } => check_quality_gate(
+        } => check_quality_gate(QualityCheckOptions {
             path,
             strict,
             min_trust,
             min_coverage,
             max_critical,
             max_high,
-            json,
+            json_output: json,
             continue_on_fail,
-        ),
+        }),
         GateAction::Config => {
             show_gate_config();
             Ok(())
@@ -135,8 +135,8 @@ pub fn handle_gate(action: GateAction) -> Result<(), String> {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
-fn check_quality_gate(
+/// 품질 게이트 검사 옵션
+struct QualityCheckOptions {
     path: String,
     strict: bool,
     min_trust: Option<f64>,
@@ -145,7 +145,19 @@ fn check_quality_gate(
     max_high: Option<usize>,
     json_output: bool,
     continue_on_fail: bool,
-) -> Result<(), String> {
+}
+
+fn check_quality_gate(opts: QualityCheckOptions) -> Result<(), String> {
+    let QualityCheckOptions {
+        path,
+        strict,
+        min_trust,
+        min_coverage,
+        max_critical,
+        max_high,
+        json_output,
+        continue_on_fail,
+    } = opts;
     // strict 모드면 엄격한 기본값, 아니면 느슨한 기본값 (시크릿만 검사)
     let mut config = if strict {
         GateConfig::strict()
