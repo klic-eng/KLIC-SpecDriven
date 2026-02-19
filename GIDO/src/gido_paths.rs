@@ -8,9 +8,8 @@ use std::sync::LazyLock;
 
 /// Cached project root (the directory containing `.gido/`)
 static GIDO_ROOT: LazyLock<PathBuf> = LazyLock::new(|| {
-    find_gido_root().unwrap_or_else(|| {
-        std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
-    })
+    find_gido_root()
+        .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")))
 });
 
 /// Find the project root containing `.gido/`.
@@ -88,11 +87,18 @@ fn find_gido_root() -> Option<PathBuf> {
         // Debug logging (remove in production)
         #[cfg(debug_assertions)]
         {
-            eprintln!("DEBUG: candidate={} spec_count={} has_gido_structure={} score={}",
-                candidate.display(), spec_count, has_gido_structure, score);
+            eprintln!(
+                "DEBUG: candidate={} spec_count={} has_gido_structure={} score={}",
+                candidate.display(),
+                spec_count,
+                has_gido_structure,
+                score
+            );
         }
 
-        if score > 0 && (best_candidate.is_none() || Some(score) > best_candidate.as_ref().map(|(_, s)| *s)) {
+        if score > 0
+            && (best_candidate.is_none() || Some(score) > best_candidate.as_ref().map(|(_, s)| *s))
+        {
             best_candidate = Some((candidate.clone(), score));
         }
     }
@@ -294,16 +300,52 @@ pub fn muse_generated_dir() -> PathBuf {
 
 /// SOUL.md 경로 반환
 pub fn soul_md() -> PathBuf {
-    muse_identity_dir().join("soul.md")
+    muse_dir().join("SOUL.md")
 }
 
 /// MEMORY.md 경로 반환
 pub fn memory_md() -> PathBuf {
-    muse_memory_dir().join("memory.md")
+    muse_dir().join("memory.md")
 }
 
 /// HEARTBEAT.md 경로 반환
 pub fn heartbeat_md() -> PathBuf {
-    muse_identity_dir().join("heartbeat.md")
+    muse_dir().join("HEARTBEAT.md")
 }
 
+// === MUSE 파일 경로 (Flat 구조) ===
+
+/// MUSE observations.jsonl 경로
+pub fn muse_observations_jsonl() -> PathBuf {
+    muse_dir().join("observations.jsonl")
+}
+
+/// MUSE instincts.jsonl 경로
+pub fn muse_instincts_jsonl() -> PathBuf {
+    muse_dir().join("instincts.jsonl")
+}
+
+/// MUSE patterns.jsonl 경로
+pub fn muse_patterns_jsonl() -> PathBuf {
+    muse_dir().join("patterns.jsonl")
+}
+
+/// MUSE context.jsonl 경로
+pub fn muse_context_jsonl() -> PathBuf {
+    muse_dir().join("context.jsonl")
+}
+
+/// MUSE suggestions.jsonl 경로
+pub fn muse_suggestions_jsonl() -> PathBuf {
+    muse_dir().join("suggestions.jsonl")
+}
+
+/// MUSE feedback.jsonl 경로
+pub fn muse_feedback_jsonl() -> PathBuf {
+    muse_dir().join("feedback.jsonl")
+}
+
+/// MUSE corrections.jsonl 경로
+pub fn muse_corrections_jsonl() -> PathBuf {
+    muse_dir().join("corrections.jsonl")
+}

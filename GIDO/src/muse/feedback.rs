@@ -2,6 +2,7 @@
 //!
 //! 제안 수락/거부 피드백을 추적하고 신뢰도를 업데이트
 
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -60,14 +61,12 @@ impl Feedback {
 
     /// JSON 직렬화
     pub fn to_json(&self) -> Result<String, String> {
-        serde_json::to_string(self)
-            .map_err(|e| format!("Failed to serialize feedback: {}", e))
+        serde_json::to_string(self).map_err(|e| format!("Failed to serialize feedback: {}", e))
     }
 
     /// JSON에서 역직렬화
     pub fn from_json(json: &str) -> Result<Self, String> {
-        serde_json::from_str(json)
-            .map_err(|e| format!("Failed to deserialize feedback: {}", e))
+        serde_json::from_str(json).map_err(|e| format!("Failed to deserialize feedback: {}", e))
     }
 }
 
@@ -114,7 +113,11 @@ impl FeedbackStore {
     }
 
     /// 제안의 최근 피드백 (최신 N개)
-    pub async fn load_recent_for_suggestion(&self, suggestion_id: &str, n: usize) -> Result<Vec<Feedback>, String> {
+    pub async fn load_recent_for_suggestion(
+        &self,
+        suggestion_id: &str,
+        n: usize,
+    ) -> Result<Vec<Feedback>, String> {
         let mut feedbacks = self.load_for_suggestion(suggestion_id).await?;
 
         // 타임스탬프 내림차순 정렬
@@ -129,11 +132,13 @@ impl FeedbackStore {
     pub async fn get_stats(&self, suggestion_id: &str) -> Result<FeedbackStats, String> {
         let feedbacks = self.load_for_suggestion(suggestion_id).await?;
 
-        let accept_count = feedbacks.iter()
+        let accept_count = feedbacks
+            .iter()
             .filter(|f| f.action == FeedbackAction::Accept)
             .count();
 
-        let reject_count = feedbacks.iter()
+        let reject_count = feedbacks
+            .iter()
             .filter(|f| f.action == FeedbackAction::Reject)
             .count();
 
@@ -159,6 +164,114 @@ pub struct FeedbackStats {
     pub accept_rate: f64,
 }
 
+// === Instructive Feedback Types ===
+
+/// 교정 피드백
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct InstructiveFeedback {
+    /// 피드백 타입
+    pub feedback_type: FeedbackType,
+    /// 설명
+    pub description: String,
+    /// 제안된 수정사항
+    pub suggested_fix: Option<String>,
+}
+
+/// 피드백 타입
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub enum FeedbackType {
+    /// 잘못된 패턴
+    IncorrectPattern,
+    /// 컨텍스트 부족
+    MissingContext,
+    /// 우선순위 오류
+    PriorityError,
+    /// 범위 초과
+    ScopeViolation,
+    /// 사용자 선호
+    UserPreference,
+}
+
+// === Correction Record Types ===
+
+/// 교정 기록
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CorrectionRecord {
+    /// 고유 ID
+    pub id: String,
+    /// 원본 제안 ID
+    pub suggestion_id: String,
+    /// 위반 규칙 ID
+    pub rule_id: String,
+    /// 적용된 피드백
+    pub feedback: InstructiveFeedback,
+    /// 타임스탬프
+    pub timestamp: DateTime<Utc>,
+    /// 교정 결과
+    pub outcome: CorrectionOutcome,
+}
+
+/// 교정 결과
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub enum CorrectionOutcome {
+    /// 교정 적용됨
+    Applied,
+    /// 건너뜀
+    Skipped,
+    /// 대기 중
+    Pending,
+    /// 자동 교정됨
+    AutoFixed,
+}
+
+impl CorrectionRecord {
+    /// 새 교정 기록 생성
+    pub fn new(
+        suggestion_id: impl Into<String>,
+        rule_id: impl Into<String>,
+        feedback: InstructiveFeedback,
+    ) -> Self {
+        Self {
+            id: uuid::Uuid::new_v4().to_string(),
+            suggestion_id: suggestion_id.into(),
+            rule_id: rule_id.into(),
+            feedback,
+            timestamp: Utc::now(),
+            outcome: CorrectionOutcome::Pending,
+        }
+    }
+
+    /// 결과 설정
+    pub fn with_outcome(mut self, outcome: CorrectionOutcome) -> Self {
+        self.outcome = outcome;
+        self
+    }
+
+    /// Save to corrections.jsonl
+    pub fn save(&self) -> std::io::Result<()> {
+        use std::fs::OpenOptions;
+        use std::io::Write;
+
+        let path = crate::gido_paths::muse_corrections_jsonl();
+
+        // Create parent directory if needed
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+
+        let mut file = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&path)?;
+
+        let json = serde_json::to_string(self)
+            .map_err(|e| std::io::Error::other(format!("Failed to serialize: {}", e)))?;
+        writeln!(file, "{}", json)?;
+
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -167,5 +280,35 @@ mod tests {
     fn test_feedback_action_symbol() {
         assert_eq!(FeedbackAction::Accept.symbol(), "✅");
         assert_eq!(FeedbackAction::Reject.symbol(), "❌");
+    }
+
+    #[test]
+    fn test_correction_record_new() {
+        let feedback = InstructiveFeedback {
+            feedback_type: FeedbackType::IncorrectPattern,
+            description: "Test feedback".to_string(),
+            suggested_fix: Some("Fix suggestion".to_string()),
+        };
+
+        let record = CorrectionRecord::new("suggestion-1", "rule-1", feedback);
+
+        assert!(!record.id.is_empty());
+        assert_eq!(record.suggestion_id, "suggestion-1");
+        assert_eq!(record.rule_id, "rule-1");
+        assert_eq!(record.outcome, CorrectionOutcome::Pending);
+    }
+
+    #[test]
+    fn test_correction_record_with_outcome() {
+        let feedback = InstructiveFeedback {
+            feedback_type: FeedbackType::UserPreference,
+            description: "User prefers different approach".to_string(),
+            suggested_fix: None,
+        };
+
+        let record = CorrectionRecord::new("suggestion-2", "rule-2", feedback)
+            .with_outcome(CorrectionOutcome::Applied);
+
+        assert_eq!(record.outcome, CorrectionOutcome::Applied);
     }
 }
