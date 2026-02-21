@@ -3,8 +3,8 @@
 //! requirements.md와 실제 구현 코드 간의 차이를 분석하고
 //! 매치율을 계산하여 보고서를 생성합니다.
 
-use crate::diotima::analyzer::DiotimaAnalyzer;
-use crate::diotima::types::DiotimaAnalysis;
+use gido::diotima::analyzer::DiotimaAnalyzer;
+use gido::diotima::types::DiotimaAnalysis;
 use crate::requirement_ids::extract_first_requirement_id;
 use chrono::Local;
 use clap::Subcommand;

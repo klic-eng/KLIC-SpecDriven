@@ -268,13 +268,16 @@ pub struct GapAnalysisResponse {
     pub overall_rate: f64,
     pub status: GapStatus,
     pub specs: Vec<SpecGap>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub diotima: Option<DiotimaSummary>,
 }
 
 #[derive(Serialize)]
 pub struct GapStatus {
-    pub complete: u32,    // >= 90%
-    pub partial: u32,     // 70-89%
-    pub needs_work: u32,  // < 70%
+    pub complete: u32,   // >= 90%
+    pub partial: u32,    // 70-89%
+    pub needs_work: u32, // < 70%
 }
 
 #[derive(Serialize)]
@@ -285,6 +288,26 @@ pub struct SpecGap {
     pub implemented: u32,
     pub total: u32,
     pub missing_requirements: Vec<String>,
+}
+
+/// Diotima layer summary for web API (simplified from internal DiotimaAnalysis)
+#[derive(Serialize)]
+pub struct DiotimaLayerSummary {
+    pub layer: u8,
+    pub label: String,
+    pub match_rate: f64,
+    pub unlocked: bool,
+    pub is_empty: bool,
+    pub requirement_count: usize,
+    pub missing_count: usize,
+}
+
+/// Diotima analysis summary for web API
+#[derive(Serialize)]
+pub struct DiotimaSummary {
+    pub current_layer: u8,
+    pub layers: Vec<DiotimaLayerSummary>,
+    pub deficiency_count: usize,
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -301,16 +324,16 @@ pub struct QualityResponse {
 #[derive(Serialize)]
 pub struct Trust5Scores {
     // NIA-TRUST+ (10개 요소)
-    pub traceability: f64,    // T - Traceability: 추적성
-    pub tested: f64,          // T - Tested: 검증 완료
-    pub rapid: f64,           // R - Rapid: 신속성
-    pub readable: f64,        // R - Readable: 가독성
-    pub user_centric: f64,    // U - User-centric: 사용자 중심
-    pub unified: f64,         // U - Unified: 통일성
-    pub standard: f64,        // S - Standard: 표준 준수
-    pub secured: f64,         // S - Secured: 보안성
-    pub test_driven: f64,     // T - Test-driven: 테스트 주도
-    pub trackable: f64,       // T - Trackable: 추적 가능성
+    pub traceability: f64, // T - Traceability: 추적성
+    pub tested: f64,       // T - Tested: 검증 완료
+    pub rapid: f64,        // R - Rapid: 신속성
+    pub readable: f64,     // R - Readable: 가독성
+    pub user_centric: f64, // U - User-centric: 사용자 중심
+    pub unified: f64,      // U - Unified: 통일성
+    pub standard: f64,     // S - Standard: 표준 준수
+    pub secured: f64,      // S - Secured: 보안성
+    pub test_driven: f64,  // T - Test-driven: 테스트 주도
+    pub trackable: f64,    // T - Trackable: 추적 가능성
     // 상세 정보
     pub details: Trust5ScoreDetails,
 }
@@ -486,4 +509,3 @@ pub struct SpecMutationResponse {
     pub spec_id: String,
     pub message: String,
 }
-

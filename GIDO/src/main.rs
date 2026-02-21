@@ -9,7 +9,6 @@ mod assistant;
 mod cli;
 mod commands;
 mod compliance;
-mod diotima;
 mod gido_paths;
 mod i18n;
 mod installers;
