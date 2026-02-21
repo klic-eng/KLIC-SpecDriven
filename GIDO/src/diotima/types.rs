@@ -250,3 +250,33 @@ pub struct ErosCycle {
     pub started_at: DateTime<Utc>,
     pub completed_at: Option<DateTime<Utc>>,
 }
+
+// ─── Store-specific types for event sourcing ───────────────────────────────
+
+/// A rich event for event-sourced deficiency tracking (stored in history.jsonl).
+///
+/// Unlike `DeficiencyEvent` (which is a lightweight in-cycle event),
+/// `StoredDeficiencyEvent` embeds the full `Deficiency` snapshot so that
+/// the current state can be rebuilt from the append-only log alone.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct StoredDeficiencyEvent {
+    pub event_id: String,
+    pub spec_name: String,
+    pub event_type: DeficiencyEventType,
+    pub deficiency: Deficiency,
+    pub layer: DiotimaLayer,
+    pub timestamp: DateTime<Utc>,
+    pub cycle: u32,
+}
+
+/// A lightweight summary of an Eros cycle, derived from stored events.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ErosCycleSummary {
+    pub spec_name: String,
+    pub cycle_number: u32,
+    pub started_at: DateTime<Utc>,
+    pub current_layer: DiotimaLayer,
+    pub resolved_count: usize,
+    pub escalated_count: usize,
+    pub total_deficiencies: usize,
+}
