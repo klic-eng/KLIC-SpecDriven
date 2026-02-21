@@ -86,7 +86,10 @@ pub fn classify_requirement(req_id: &str) -> Option<DiotimaLayer> {
         if let Some(rest) = req_id.strip_prefix(prefix) {
             // Ensure it is a proper prefix boundary: either the id ends at
             // the prefix or the next char is '-' or a digit.
-            if rest.is_empty() || rest.starts_with('-') || rest.chars().next().is_some_and(|c| c.is_ascii_digit()) {
+            if rest.is_empty()
+                || rest.starts_with('-')
+                || rest.chars().next().is_some_and(|c| c.is_ascii_digit())
+            {
                 return *layer;
             }
         }

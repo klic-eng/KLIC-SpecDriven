@@ -136,7 +136,8 @@ fn test_diotima_summary_empty_layers() {
 #[test]
 fn test_backward_compatible_json_structure() {
     // Verify that deserialization of old-format JSON (no diotima) still works
-    let old_json = r#"{"overall_rate":90.0,"status":{"complete":5,"partial":0,"needs_work":0},"specs":[]}"#;
+    let old_json =
+        r#"{"overall_rate":90.0,"status":{"complete":5,"partial":0,"needs_work":0},"specs":[]}"#;
     let parsed: serde_json::Value = serde_json::from_str(old_json).unwrap();
 
     assert_eq!(parsed["overall_rate"], 90.0);

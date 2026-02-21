@@ -2,9 +2,9 @@
 //!
 //! This library exposes GIDO's core functionality for testing and reuse.
 
-pub mod diotima;
 pub mod code_quality;
 pub mod compliance;
+pub mod diotima;
 pub mod gido_paths;
 pub mod llm;
 pub mod mapping;

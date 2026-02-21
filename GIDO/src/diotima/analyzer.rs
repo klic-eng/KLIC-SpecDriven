@@ -25,10 +25,11 @@ impl DiotimaAnalyzer {
         for (id, priority, matched) in reqs {
             match classify_requirement(id) {
                 Some(layer) => {
-                    layer_reqs
-                        .entry(layer)
-                        .or_default()
-                        .push((id.as_str(), priority.as_str(), *matched));
+                    layer_reqs.entry(layer).or_default().push((
+                        id.as_str(),
+                        priority.as_str(),
+                        *matched,
+                    ));
                 }
                 None => {
                     excluded.push(id.clone());
@@ -51,8 +52,10 @@ impl DiotimaAnalyzer {
                 (matched_count as f64 / reqs_in_layer.len() as f64) * 100.0
             };
             let unlocked = prev_unlocked;
-            let requirement_ids: Vec<String> =
-                reqs_in_layer.iter().map(|(id, _, _)| id.to_string()).collect();
+            let requirement_ids: Vec<String> = reqs_in_layer
+                .iter()
+                .map(|(id, _, _)| id.to_string())
+                .collect();
 
             layers.push(LayerResult {
                 layer,
@@ -78,8 +81,8 @@ impl DiotimaAnalyzer {
             .or_else(|| {
                 layers
                     .iter()
-                    .filter(|l| l.unlocked)
-                    .last()
+                    .rev()
+                    .find(|l| l.unlocked)
                     .map(|l| l.layer)
             });
 

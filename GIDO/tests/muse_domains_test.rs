@@ -98,7 +98,10 @@ fn test_domain_evolution_ready() {
 fn test_spec_deficiency_domain_from_keyword() {
     assert_eq!(Domain::from_keyword("deficiency"), Domain::SpecDeficiency);
     assert_eq!(Domain::from_keyword("gap"), Domain::SpecDeficiency);
-    assert_eq!(Domain::from_keyword("missing requirement"), Domain::SpecDeficiency);
+    assert_eq!(
+        Domain::from_keyword("missing requirement"),
+        Domain::SpecDeficiency
+    );
     assert_eq!(Domain::from_keyword("diotima"), Domain::SpecDeficiency);
 }
 

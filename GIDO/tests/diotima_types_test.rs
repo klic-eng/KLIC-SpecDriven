@@ -63,19 +63,20 @@ fn test_layer_order() {
 fn test_threshold_from_tier_mvp() {
     let threshold = CycleThreshold::from_tier("mvp");
     assert_eq!(threshold.minimum_match_rate, 1.0);
-    assert_eq!(threshold.layers_required, vec![
-        DiotimaLayer::Functional,
-        DiotimaLayer::Security,
-        DiotimaLayer::Verification,
-        DiotimaLayer::Compliance,
-    ]);
+    assert_eq!(
+        threshold.layers_required,
+        vec![
+            DiotimaLayer::Functional,
+            DiotimaLayer::Security,
+            DiotimaLayer::Verification,
+            DiotimaLayer::Compliance,
+        ]
+    );
 }
 
 #[test]
 fn test_threshold_from_tier_rfp() {
     let threshold = CycleThreshold::from_tier("rfp");
     assert_eq!(threshold.minimum_match_rate, 0.5);
-    assert_eq!(threshold.layers_required, vec![
-        DiotimaLayer::Functional,
-    ]);
+    assert_eq!(threshold.layers_required, vec![DiotimaLayer::Functional,]);
 }

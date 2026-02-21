@@ -35,7 +35,12 @@ pub fn render_ladder(analysis: &DiotimaAnalysis) -> String {
     let open_defs: Vec<_> = analysis
         .deficiencies
         .iter()
-        .filter(|d| matches!(d.status, DeficiencyStatus::Open | DeficiencyStatus::NewlyDiscovered))
+        .filter(|d| {
+            matches!(
+                d.status,
+                DeficiencyStatus::Open | DeficiencyStatus::NewlyDiscovered
+            )
+        })
         .collect();
 
     if !open_defs.is_empty() {
@@ -47,7 +52,10 @@ pub fn render_ladder(analysis: &DiotimaAnalysis) -> String {
                 DeficiencySeverity::Should => "SHOULD",
                 DeficiencySeverity::May => "MAY",
             };
-            lines.push(format!("  ❌ [{}] {} ({})", severity, def.id, def.description));
+            lines.push(format!(
+                "  ❌ [{}] {} ({})",
+                severity, def.id, def.description
+            ));
         }
         if open_defs.len() > 10 {
             lines.push(format!("  ... 외 {}건", open_defs.len() - 10));

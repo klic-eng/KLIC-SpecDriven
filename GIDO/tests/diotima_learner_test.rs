@@ -22,11 +22,7 @@ fn test_learn_frequent_layer_deficiency() {
 
 #[test]
 fn test_no_instinct_for_rare_patterns() {
-    let events = vec![make_discovered(
-        "spec-1",
-        DiotimaLayer::Compliance,
-        "G-STR",
-    )];
+    let events = vec![make_discovered("spec-1", DiotimaLayer::Compliance, "G-STR")];
 
     let learner = DeficiencyLearner::new();
     let instincts = learner.learn_from_events(&events);
@@ -83,11 +79,7 @@ fn test_instincts_sorted_by_confidence() {
 
 // --- Test helpers ---
 
-fn make_discovered(
-    spec: &str,
-    layer: DiotimaLayer,
-    category: &str,
-) -> StoredDeficiencyEvent {
+fn make_discovered(spec: &str, layer: DiotimaLayer, category: &str) -> StoredDeficiencyEvent {
     make_event(spec, layer, category, DeficiencyEventType::Discovered)
 }
 

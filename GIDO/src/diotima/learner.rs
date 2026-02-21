@@ -131,11 +131,7 @@ impl Default for DeficiencyLearner {
 mod tests {
     use super::*;
 
-    fn make_discovered(
-        spec: &str,
-        layer: DiotimaLayer,
-        category: &str,
-    ) -> StoredDeficiencyEvent {
+    fn make_discovered(spec: &str, layer: DiotimaLayer, category: &str) -> StoredDeficiencyEvent {
         StoredDeficiencyEvent {
             event_id: format!("evt-{}-{}", spec, layer.order()),
             spec_name: spec.into(),

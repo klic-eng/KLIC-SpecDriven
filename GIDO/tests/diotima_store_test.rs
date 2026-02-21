@@ -47,13 +47,28 @@ fn test_load_events_filters_by_spec() {
     let store = DeficiencyStore::new(tmp.path().to_path_buf());
 
     store
-        .append_event(&make_event("e1", "auth", DeficiencyEventType::Discovered, "D1"))
+        .append_event(&make_event(
+            "e1",
+            "auth",
+            DeficiencyEventType::Discovered,
+            "D1",
+        ))
         .unwrap();
     store
-        .append_event(&make_event("e2", "payments", DeficiencyEventType::Discovered, "D2"))
+        .append_event(&make_event(
+            "e2",
+            "payments",
+            DeficiencyEventType::Discovered,
+            "D2",
+        ))
         .unwrap();
     store
-        .append_event(&make_event("e3", "auth", DeficiencyEventType::Discovered, "D3"))
+        .append_event(&make_event(
+            "e3",
+            "auth",
+            DeficiencyEventType::Discovered,
+            "D3",
+        ))
         .unwrap();
 
     let auth_events = store.load_events("auth").unwrap();
@@ -69,10 +84,20 @@ fn test_load_all_events() {
     let store = DeficiencyStore::new(tmp.path().to_path_buf());
 
     store
-        .append_event(&make_event("e1", "auth", DeficiencyEventType::Discovered, "D1"))
+        .append_event(&make_event(
+            "e1",
+            "auth",
+            DeficiencyEventType::Discovered,
+            "D1",
+        ))
         .unwrap();
     store
-        .append_event(&make_event("e2", "payments", DeficiencyEventType::Discovered, "D2"))
+        .append_event(&make_event(
+            "e2",
+            "payments",
+            DeficiencyEventType::Discovered,
+            "D2",
+        ))
         .unwrap();
 
     let all = store.load_all_events().unwrap();
