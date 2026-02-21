@@ -235,6 +235,32 @@ pub async fn run_suggest(self_correct: bool) -> Result<(), String> {
         "═══════════════════════════════════════════════════════════════".cyan()
     );
 
+    // === Deficiency Pattern Learning ===
+    {
+        use gido::diotima::store::DeficiencyStore;
+        use gido::diotima::learner::DeficiencyLearner;
+
+        let store = DeficiencyStore::from_project();
+        let all_events = store.load_all_events().unwrap_or_default();
+        if !all_events.is_empty() {
+            let learner = DeficiencyLearner::new();
+            let instincts = learner.learn_from_events(&all_events);
+            if !instincts.is_empty() {
+                println!();
+                println!("{}", "  📌 스펙 결핍 패턴 (Eros Cycle)".yellow().bold());
+                println!("{}", "  ─────────────────────────────".dimmed());
+                for inst in &instincts {
+                    println!(
+                        "    • {} ({:.0}%)",
+                        inst.action,
+                        inst.confidence * 100.0
+                    );
+                }
+                println!();
+            }
+        }
+    }
+
     Ok(())
 }
 

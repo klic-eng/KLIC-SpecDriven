@@ -28,6 +28,7 @@ pub enum Domain {
     Documentation,
     Security,
     Performance,
+    SpecDeficiency,
     Other,
 }
 
@@ -52,6 +53,8 @@ impl Domain {
             Domain::Security
         } else if lower.contains("perf") || lower.contains("optimize") {
             Domain::Performance
+        } else if lower.contains("deficiency") || lower.contains("gap") || lower.contains("missing requirement") || lower.contains("diotima") {
+            Domain::SpecDeficiency
         } else {
             Domain::Other
         }
@@ -79,6 +82,7 @@ impl std::fmt::Display for Domain {
             Domain::Documentation => write!(f, "documentation"),
             Domain::Security => write!(f, "security"),
             Domain::Performance => write!(f, "performance"),
+            Domain::SpecDeficiency => write!(f, "spec-deficiency"),
             Domain::Other => write!(f, "other"),
         }
     }
@@ -92,7 +96,9 @@ pub struct DomainClusterer {
 impl DomainClusterer {
     /// 새 클러스터러 생성
     pub fn new() -> Self {
-        Self { min_confidence: evolution_thresholds::MIN_CONFIDENCE }
+        Self {
+            min_confidence: evolution_thresholds::MIN_CONFIDENCE,
+        }
     }
 
     /// 최소 신뢰도 설정
@@ -126,6 +132,7 @@ impl DomainClusterer {
             "documentation" => Domain::Documentation,
             "security" => Domain::Security,
             "performance" => Domain::Performance,
+            "spec-deficiency" => Domain::SpecDeficiency,
             _ => Domain::Other,
         }
     }
@@ -135,7 +142,11 @@ impl DomainClusterer {
     /// 조건 (매우 보수적):
     /// - 패턴 발생 횟수 ≥ 500회
     /// - 신뢰도 ≥ 95%
-    pub fn is_evolution_ready(&self, domain: &Domain, clusters: &HashMap<Domain, Vec<&Instinct>>) -> bool {
+    pub fn is_evolution_ready(
+        &self,
+        domain: &Domain,
+        clusters: &HashMap<Domain, Vec<&Instinct>>,
+    ) -> bool {
         let instincts = match clusters.get(domain) {
             Some(i) => i,
             None => return false,
@@ -161,7 +172,8 @@ impl DomainClusterer {
     pub fn evolution_ready_domains(&self, instincts: &[Instinct]) -> Vec<Domain> {
         let clusters = self.cluster(instincts);
 
-        clusters.keys()
+        clusters
+            .keys()
             .filter(|domain| self.is_evolution_ready(domain, &clusters))
             .copied()
             .collect()

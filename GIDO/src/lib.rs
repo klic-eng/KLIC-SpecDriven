@@ -2,24 +2,34 @@
 //!
 //! This library exposes GIDO's core functionality for testing and reuse.
 
-pub mod gido_paths;
-pub mod mapping;
 pub mod code_quality;
 pub mod compliance;
+pub mod diotima;
+pub mod gido_paths;
 pub mod llm;
+pub mod mapping;
 pub mod requirement_ids;
 
 // HADA 3단계 검토
-pub mod hada_types;
 pub mod hada_agents;
+pub mod hada_types;
 pub use hada_types::*;
 
 // MUSE 시스템
-pub mod muse;
 pub mod hooks;
+pub mod muse;
 
 // Re-export commonly used types
-pub use mapping::{SpecMapping, MappingFile, MappingEntry, MappingManager, FunctionScanner};
-pub use code_quality::{QualityMetric, TRUSTScore, MetricValue, QualityGrade, Rule, RuleRegistry, RuleChecker, RuleSeverity, RuleCategory, Violation};
-pub use code_quality::{MappingQualityIntegrator, MappingQualityReport, SpecQualitySummary, FileQualitySummary, UnmappedFileWithIssues};
-pub use code_quality::{Scheduler, ScanInterval, QualitySnapshot, ScheduleConfig, SchedulerError, GitHook, install_git_hooks};
+pub use code_quality::{
+    install_git_hooks, GitHook, QualitySnapshot, ScanInterval, ScheduleConfig, Scheduler,
+    SchedulerError,
+};
+pub use code_quality::{
+    FileQualitySummary, MappingQualityIntegrator, MappingQualityReport, SpecQualitySummary,
+    UnmappedFileWithIssues,
+};
+pub use code_quality::{
+    MetricValue, QualityGrade, QualityMetric, Rule, RuleCategory, RuleChecker, RuleRegistry,
+    RuleSeverity, TRUSTScore, Violation,
+};
+pub use mapping::{FunctionScanner, MappingEntry, MappingFile, MappingManager, SpecMapping};

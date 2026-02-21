@@ -19,11 +19,7 @@ pub struct EvolutionProposal {
 
 impl EvolutionProposal {
     /// 제안 생성
-    pub fn new(
-        domain: Domain,
-        instincts: &[&Instinct],
-        avg_confidence: f64,
-    ) -> Self {
+    pub fn new(domain: Domain, instincts: &[&Instinct], avg_confidence: f64) -> Self {
         let skill_name = match domain {
             Domain::Testing => "TDD Testing Skill".to_string(),
             Domain::CodeStyle => "Code Style Guide Skill".to_string(),
@@ -33,18 +29,13 @@ impl EvolutionProposal {
             Domain::Documentation => "Documentation Skill".to_string(),
             Domain::Security => "Security Practice Skill".to_string(),
             Domain::Performance => "Performance Optimization Skill".to_string(),
+            Domain::SpecDeficiency => "Spec Deficiency Analysis Skill".to_string(),
             Domain::Other => "Custom Workflow Skill".to_string(),
         };
 
-        let suggested_actions: Vec<String> = instincts
-            .iter()
-            .map(|i| i.action.clone())
-            .collect();
+        let suggested_actions: Vec<String> = instincts.iter().map(|i| i.action.clone()).collect();
 
-        let instinct_ids: Vec<String> = instincts
-            .iter()
-            .map(|i| i.id.clone())
-            .collect();
+        let instinct_ids: Vec<String> = instincts.iter().map(|i| i.id.clone()).collect();
 
         Self {
             domain,
@@ -60,9 +51,7 @@ impl EvolutionProposal {
     pub fn description(&self) -> String {
         format!(
             "Domain: {} ({} instincts, {:.2} avg confidence)",
-            self.domain,
-            self.instinct_count,
-            self.avg_confidence
+            self.domain, self.instinct_count, self.avg_confidence
         )
     }
 }
@@ -91,10 +80,9 @@ impl EvolutionGenerator {
         for domain in self.clusterer.evolution_ready_domains(instincts) {
             if let Some(domain_instincts) = clusters.get(&domain) {
                 // 평균 신뢰도 계산
-                let avg_confidence: f64 = domain_instincts
-                    .iter()
-                    .map(|i| i.confidence)
-                    .sum::<f64>() / domain_instincts.len() as f64;
+                let avg_confidence: f64 =
+                    domain_instincts.iter().map(|i| i.confidence).sum::<f64>()
+                        / domain_instincts.len() as f64;
 
                 let proposal = EvolutionProposal::new(domain, domain_instincts, avg_confidence);
                 proposals.push(proposal);
@@ -106,12 +94,10 @@ impl EvolutionGenerator {
 
     /// 제안을 파일로 저장
     pub async fn save_proposals(&self, proposals: &[EvolutionProposal]) -> Result<(), String> {
-        use crate::muse::storage::JsonlStorage;
         use crate::gido_paths;
+        use crate::muse::storage::JsonlStorage;
 
-        let storage = JsonlStorage::new(
-            gido_paths::muse_dir().join("proposals.jsonl")
-        );
+        let storage = JsonlStorage::new(gido_paths::muse_dir().join("proposals.jsonl"));
 
         for proposal in proposals {
             storage.append(proposal).await?;

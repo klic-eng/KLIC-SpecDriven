@@ -2,9 +2,9 @@
 //!
 //! Analyzes spec-to-code implementation gaps
 
-use axum::response::Json;
-use crate::commands::web::types::*;
 use crate::commands::web::helpers::*;
+use crate::commands::web::types::*;
+use axum::response::Json;
 
 /// Gap analysis handler - compares specs to implementation
 pub async fn gap_handler() -> Json<GapAnalysisResponse> {
@@ -66,5 +66,6 @@ pub async fn gap_handler() -> Json<GapAnalysisResponse> {
             needs_work,
         },
         specs: spec_gaps,
+        diotima: None, // Will be populated when per-spec diotima analysis is available
     })
 }

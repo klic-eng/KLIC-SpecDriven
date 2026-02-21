@@ -3,6 +3,8 @@
 //! requirements.md와 실제 구현 코드 간의 차이를 분석하고
 //! 매치율을 계산하여 보고서를 생성합니다.
 
+use gido::diotima::analyzer::DiotimaAnalyzer;
+use gido::diotima::types::DiotimaAnalysis;
 use crate::requirement_ids::extract_first_requirement_id;
 use chrono::Local;
 use clap::Subcommand;
@@ -48,6 +50,7 @@ pub struct GapAnalysisResult {
     pub design_match: f64,
     pub architecture_compliance: f64,
     pub convention_compliance: f64,
+    pub diotima: Option<DiotimaAnalysis>,
 }
 
 /// 요구사항 갭
@@ -437,6 +440,19 @@ pub fn analyze_spec(spec_dir: &Path) -> Result<GapAnalysisResult, String> {
     let architecture_compliance = calculate_architecture_score(spec_dir);
     let convention_compliance = calculate_convention_score(spec_dir);
 
+    // 6. 디오티마 사다리 분석
+    let diotima_reqs: Vec<(String, String, bool)> = requirements
+        .iter()
+        .map(|r| {
+            let is_matched = check_requirement_match(r, &implementation_keywords);
+            (r.id.clone(), r.priority.clone(), is_matched)
+        })
+        .filter(|(id, _, _)| !id.is_empty())
+        .collect();
+
+    let tier = detect_tier(spec_dir);
+    let diotima_analysis = DiotimaAnalyzer::analyze(&spec_name, &tier, &diotima_reqs);
+
     Ok(GapAnalysisResult {
         spec_name,
         total_requirements,
@@ -447,7 +463,34 @@ pub fn analyze_spec(spec_dir: &Path) -> Result<GapAnalysisResult, String> {
         design_match,
         architecture_compliance,
         convention_compliance,
+        diotima: Some(diotima_analysis),
     })
+}
+
+/// Detects the tier from a spec's requirements.md metadata
+fn detect_tier(spec_dir: &Path) -> String {
+    let req_path = spec_dir.join("requirements.md");
+    if let Ok(content) = fs::read_to_string(&req_path) {
+        // Look for tier in YAML frontmatter or body
+        if content.contains("tier: \"mvp\"") || content.contains("tier: mvp") {
+            return "mvp".into();
+        } else if content.contains("tier: \"core\"") || content.contains("tier: core") {
+            return "core".into();
+        } else if content.contains("tier: \"product\"") || content.contains("tier: product") {
+            return "product".into();
+        } else if content.contains("tier: \"rfp\"") || content.contains("tier: rfp") {
+            return "rfp".into();
+        }
+        // Also check emoji markers
+        if content.contains('\u{1F7E2}') && !content.contains('\u{1F535}') {
+            return "mvp".into();
+        } else if content.contains('\u{1F535}') && !content.contains('\u{1F7E1}') {
+            return "core".into();
+        } else if content.contains('\u{1F7E1}') {
+            return "product".into();
+        }
+    }
+    "core".into() // default
 }
 
 /// 요구사항 구조체
@@ -838,6 +881,30 @@ fn print_analysis_result(result: &GapAnalysisResult, verbose: bool) {
         "전체 매치율".bold(),
         colorize_rate(result.match_rate)
     );
+
+    // Diotima ladder output
+    if let Some(ref diotima) = result.diotima {
+        println!("\n  {}", "디오티마 사다리:".yellow());
+        for layer_result in &diotima.layers {
+            let status = if !layer_result.unlocked {
+                "\u{2B1C} 잠김".to_string()
+            } else if layer_result.is_empty {
+                "\u{1F7E2} 100% (빈 레이어)".to_string()
+            } else if layer_result.match_rate >= 90.0 {
+                format!("\u{1F7E2} {:.0}%", layer_result.match_rate)
+            } else if layer_result.match_rate >= 70.0 {
+                format!("\u{1F7E1} {:.0}%", layer_result.match_rate)
+            } else {
+                format!("\u{1F534} {:.0}%", layer_result.match_rate)
+            };
+            println!(
+                "    Layer {}: {:16} {}",
+                layer_result.layer.order(),
+                layer_result.layer.label_kr(),
+                status
+            );
+        }
+    }
 
     if verbose && !result.missing_requirements.is_empty() {
         println!("\n  {}", "누락된 요구사항:".red());
