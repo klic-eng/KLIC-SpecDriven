@@ -4,13 +4,19 @@ use colored::Colorize;
 use std::fs;
 use std::path::Path;
 
-use super::helpers::{read_spec_summary, truncate_str, format_status, update_spec_status};
+use super::helpers::{format_status, read_spec_summary, truncate_str, update_spec_status};
 
 /// 스펙 리뷰 핸들러
 pub fn handle_review(spec_name: Option<&str>) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📝 Reverse Spec Review".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let legacy_dir = crate::gido_paths::specs_dir().join("legacy");
     if !legacy_dir.exists() {
@@ -36,12 +42,16 @@ pub fn handle_review(spec_name: Option<&str>) -> Result<(), String> {
             return Err("리뷰할 스펙이 없습니다.".to_string());
         }
 
-        println!("\n  {:<20} {:>10} {:>10} {:>10}", "스펙", "요구사항", "신뢰도", "상태");
+        println!(
+            "\n  {:<20} {:>10} {:>10} {:>10}",
+            "스펙", "요구사항", "신뢰도", "상태"
+        );
         println!("  {}", "─".repeat(55));
 
         for entry in specs {
             let spec_dir = entry.path();
-            let name = spec_dir.file_name()
+            let name = spec_dir
+                .file_name()
                 .and_then(|n| n.to_str())
                 .unwrap_or("unknown");
 
@@ -51,7 +61,8 @@ pub fn handle_review(spec_name: Option<&str>) -> Result<(), String> {
                     "reviewed" => "📝",
                     _ => "📋",
                 };
-                println!("  {:<20} {:>10} {:>8}% {:>10}",
+                println!(
+                    "  {:<20} {:>10} {:>8}% {:>10}",
                     truncate_str(name, 20),
                     req_count,
                     (confidence * 100.0) as u32,
@@ -60,7 +71,10 @@ pub fn handle_review(spec_name: Option<&str>) -> Result<(), String> {
             }
         }
 
-        println!("\n  {} 상세 리뷰: gido reverse review <spec-name>", "→".dimmed());
+        println!(
+            "\n  {} 상세 리뷰: gido reverse review <spec-name>",
+            "→".dimmed()
+        );
 
         // AI 지원 안내
         println!("\n  {}", "🤖 AI 지원 스펙 리뷰".cyan());
@@ -80,8 +94,7 @@ fn review_single_spec(spec_dir: &Path, name: &str) -> Result<(), String> {
         return Err(format!("requirements.md가 없습니다: {}", name));
     }
 
-    let content = fs::read_to_string(&req_path)
-        .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+    let content = fs::read_to_string(&req_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
 
     // 프론트매터 파싱
     let mut confidence = 0.0;
@@ -92,7 +105,9 @@ fn review_single_spec(spec_dir: &Path, name: &str) -> Result<(), String> {
         if line.starts_with("confidence:") {
             if let Some(val) = line.split(':').nth(1) {
                 confidence = val.trim().trim_end_matches('%').parse().unwrap_or(0.0);
-                if confidence > 1.0 { confidence /= 100.0; }
+                if confidence > 1.0 {
+                    confidence /= 100.0;
+                }
             }
         } else if line.starts_with("status:") {
             if let Some(val) = line.split(':').nth(1) {
@@ -137,7 +152,10 @@ fn review_single_spec(spec_dir: &Path, name: &str) -> Result<(), String> {
             println!("    gido reverse approve {} # 승인", name);
         }
         "approved" => {
-            println!("    gido reverse finalize {} # 최종 확정 (일반 스펙으로 이동)", name);
+            println!(
+                "    gido reverse finalize {} # 최종 확정 (일반 스펙으로 이동)",
+                name
+            );
         }
         _ => {}
     }
@@ -147,9 +165,15 @@ fn review_single_spec(spec_dir: &Path, name: &str) -> Result<(), String> {
 
 /// 스펙 승인 핸들러
 pub fn handle_approve(name: &str) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       ✅ Spec Approval".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let spec_dir = crate::gido_paths::specs_dir().join("legacy").join(name);
     if !spec_dir.exists() {
@@ -157,15 +181,14 @@ pub fn handle_approve(name: &str) -> Result<(), String> {
     }
 
     let req_path = spec_dir.join("requirements.md");
-    let content = fs::read_to_string(&req_path)
-        .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+    let content = fs::read_to_string(&req_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
 
     // 상태 업데이트
-    let updated = content.replace("status: draft", "status: approved")
+    let updated = content
+        .replace("status: draft", "status: approved")
         .replace("status: reviewed", "status: approved");
 
-    fs::write(&req_path, updated)
-        .map_err(|e| format!("파일 저장 실패: {}", e))?;
+    fs::write(&req_path, updated).map_err(|e| format!("파일 저장 실패: {}", e))?;
 
     // 메타데이터 업데이트
     update_spec_status(&spec_dir, "approved")?;
@@ -179,9 +202,15 @@ pub fn handle_approve(name: &str) -> Result<(), String> {
 
 /// 스펙 최종 확정 핸들러
 pub fn handle_finalize(spec_name: Option<&str>) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       🎯 Spec Finalization".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let legacy_dir = crate::gido_paths::specs_dir().join("legacy");
     let target_dir = crate::gido_paths::specs_dir();
@@ -199,7 +228,8 @@ pub fn handle_finalize(spec_name: Option<&str>) -> Result<(), String> {
         let mut finalized = 0;
         for entry in specs {
             let spec_dir = entry.path();
-            let name = spec_dir.file_name()
+            let name = spec_dir
+                .file_name()
                 .and_then(|n| n.to_str())
                 .unwrap_or("unknown");
 
@@ -214,7 +244,10 @@ pub fn handle_finalize(spec_name: Option<&str>) -> Result<(), String> {
         }
 
         if finalized == 0 {
-            return Err("확정할 승인된 스펙이 없습니다. 먼저 gido reverse approve를 실행하세요.".to_string());
+            return Err(
+                "확정할 승인된 스펙이 없습니다. 먼저 gido reverse approve를 실행하세요."
+                    .to_string(),
+            );
         }
 
         println!("\n  {} {} 개 스펙 확정 완료", "✅".green(), finalized);
@@ -235,7 +268,10 @@ fn finalize_single_spec(legacy_dir: &Path, target_dir: &Path, name: &str) -> Res
     // 상태 확인
     if let Some((_, _, status)) = read_spec_summary(&source_dir) {
         if status != "approved" {
-            return Err(format!("승인되지 않은 스펙입니다. 먼저 gido reverse approve {}를 실행하세요.", name));
+            return Err(format!(
+                "승인되지 않은 스펙입니다. 먼저 gido reverse approve {}를 실행하세요.",
+                name
+            ));
         }
     }
 
@@ -243,13 +279,11 @@ fn finalize_single_spec(legacy_dir: &Path, target_dir: &Path, name: &str) -> Res
     if dest_dir.exists() {
         // 백업
         let backup_dir = target_dir.join(format!("{}.backup", name));
-        fs::rename(&dest_dir, &backup_dir)
-            .map_err(|e| format!("백업 실패: {}", e))?;
+        fs::rename(&dest_dir, &backup_dir).map_err(|e| format!("백업 실패: {}", e))?;
         println!("  {} 기존 스펙 백업: {}", "📦".cyan(), backup_dir.display());
     }
 
-    fs::rename(&source_dir, &dest_dir)
-        .map_err(|e| format!("이동 실패: {}", e))?;
+    fs::rename(&source_dir, &dest_dir).map_err(|e| format!("이동 실패: {}", e))?;
 
     // 상태 최종 업데이트
     let req_path = dest_dir.join("requirements.md");
@@ -260,7 +294,12 @@ fn finalize_single_spec(legacy_dir: &Path, target_dir: &Path, name: &str) -> Res
         let _ = fs::write(&req_path, updated);
     }
 
-    println!("  {} 스펙 확정: {} → {}", "✅".green(), name, dest_dir.display());
+    println!(
+        "  {} 스펙 확정: {} → {}",
+        "✅".green(),
+        name,
+        dest_dir.display()
+    );
 
     Ok(())
 }

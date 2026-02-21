@@ -5,8 +5,8 @@
 use super::layers::{ContextItem, ContextLayer};
 use crate::gido_paths;
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
 use std::fs;
+use std::path::{Path, PathBuf};
 
 /// Generate unique context ID
 fn generate_id(layer: &str, index: usize) -> String {
@@ -160,11 +160,6 @@ fn analyze_module_relationships(src_dir: &Path) -> Result<String, std::io::Error
 /// Extracts common patterns: Result<T,E>, async/await, traits, error handling
 pub async fn collect_code_patterns(base_dir: &Path) -> Vec<ContextItem> {
     let mut items = Vec::new();
-    let src_dir = base_dir.join("src");
-
-    if !src_dir.exists() {
-        return items;
-    }
 
     let mut patterns: HashMap<String, HashMap<String, Vec<String>>> = HashMap::new();
     patterns.insert("Result<T,E>".to_string(), HashMap::new());
@@ -172,106 +167,209 @@ pub async fn collect_code_patterns(base_dir: &Path) -> Vec<ContextItem> {
     patterns.insert("Trait".to_string(), HashMap::new());
     patterns.insert("Option<T>".to_string(), HashMap::new());
     patterns.insert("Error Handling".to_string(), HashMap::new());
+    patterns.insert("Struct".to_string(), HashMap::new());
+    patterns.insert("Enum".to_string(), HashMap::new());
+    patterns.insert("Impl".to_string(), HashMap::new());
 
-    // Analyze Rust source files
-    if let Ok(entries) = fs::read_dir(src_dir) {
-        for entry in entries.flatten() {
-            let path = entry.path();
+    // 여러 가능한 src 위치 시도
+    let src_candidates = vec![base_dir.join("src"), base_dir.join("GIDO/src")];
 
-            if path.extension().is_some_and(|e| e == "rs") {
-                analyze_rust_file(&path, &mut patterns).await;
-            }
+    let mut scanned_any = false;
+    for src_dir in src_candidates {
+        if src_dir.exists() {
+            scan_rust_files_recursive(&src_dir, &mut patterns);
+            scanned_any = true;
         }
     }
 
-    let mut content = String::from("# Code Patterns Analysis\n\n");
+    // src/가 없으면 프로젝트 루트에서 직접 스캔
+    if !scanned_any {
+        scan_rust_files_recursive(base_dir, &mut patterns);
+    }
 
+    // 각 패턴 타입별로 개별 ContextItem 생성
+    let mut total_patterns = 0;
     for (pattern_name, occurrences) in patterns.iter() {
-        if !occurrences.is_empty() {
-            content.push_str(&format!("## {} Pattern ({} occurrences)\n\n", pattern_name, occurrences.len()));
+        let count: usize = occurrences.values().map(|v| v.len()).sum();
+        if count > 0 {
+            total_patterns += count;
 
-            for (file, examples) in occurrences.iter().take(5) {
-                content.push_str(&format!("### {}\n\n", file));
-                for example in examples.iter().take(3) {
-                    content.push_str(&format!("```rust\n{}\n```\n", example));
+            let mut content = format!("# {} Pattern\n\n", pattern_name);
+            content.push_str(&format!("Occurrences: {}\n\n", count));
+
+            for (file, examples) in occurrences.iter() {
+                content.push_str(&format!("## {} ({} occurrences)\n\n", file, examples.len()));
+                for example in examples.iter().take(2) {
+                    content.push_str(&format!("```rust\n{}\n```\n\n", example));
                 }
-                content.push('\n');
             }
+
+            items.push(ContextItem::new(
+                generate_id(&pattern_name.to_lowercase().replace(" ", "-"), count),
+                ContextLayer::CodePatterns,
+                content,
+                base_dir.to_path_buf(),
+            ));
         }
     }
 
-    items.push(ContextItem::new(
-        generate_id("code-patterns", 1),
-        ContextLayer::CodePatterns,
-        content,
-        base_dir.to_path_buf(),
-    ));
+    // 요약 ContextItem
+    if total_patterns > 0 {
+        let summary = format!(
+            "# Code Patterns Summary\n\nTotal patterns detected: {}\n\nPatterns:\n{}",
+            total_patterns,
+            patterns
+                .iter()
+                .filter(|(_, occ)| !occ.is_empty())
+                .map(|(name, occ)| format!(
+                    "- {}: {} occurrences",
+                    name,
+                    occ.values().map(|v| v.len()).sum::<usize>()
+                ))
+                .collect::<Vec<_>>()
+                .join("\n")
+        );
+
+        items.push(ContextItem::new(
+            generate_id("code-patterns-summary", 0),
+            ContextLayer::CodePatterns,
+            summary,
+            base_dir.to_path_buf(),
+        ));
+    }
 
     items
 }
 
-/// Analyze a single Rust file for patterns
-async fn analyze_rust_file(path: &Path, patterns: &mut HashMap<String, HashMap<String, Vec<String>>>) {
-    if let Ok(content) = fs::read_to_string(path) {
-        let file_name = path.file_name()
-            .and_then(|n| n.to_str())
-            .unwrap_or("unknown")
-            .to_string();
+/// 재귀적으로 Rust 파일 스캔
+fn scan_rust_files_recursive(
+    dir: &Path,
+    patterns: &mut HashMap<String, HashMap<String, Vec<String>>>,
+) {
+    if let Ok(entries) = fs::read_dir(dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
 
-        let lines: Vec<&str> = content.lines().collect();
-
-        for (i, line) in lines.iter().enumerate() {
-            let trimmed = line.trim();
-
-            // Result<T,E> pattern
-            if trimmed.contains("Result<") && (trimmed.contains("->") || trimmed.contains(":")) {
-                let context = get_context(&lines, i, 2);
-                patterns.get_mut("Result<T,E>")
-                    .unwrap()
-                    .entry(file_name.clone())
-                    .or_default()
-                    .push(context);
+            if path.is_dir() {
+                // 하위 디렉토리 재귀 스캔 (target, node_modules 제외)
+                if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
+                    if !["target", "node_modules", ".git", "dist"].contains(&name) {
+                        scan_rust_files_recursive(&path, patterns);
+                    }
+                }
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                // 동기적으로 파일 분석 (async 컨텍스트 없이)
+                if let Ok(content) = fs::read_to_string(&path) {
+                    analyze_rust_content_sync(&path, &content, patterns);
+                }
             }
+        }
+    }
+}
 
-            // async/await pattern
-            if trimmed.starts_with("async fn ") || trimmed.contains(".await") {
-                let context = get_context(&lines, i, 2);
-                patterns.get_mut("async/await")
-                    .unwrap()
-                    .entry(file_name.clone())
-                    .or_default()
-                    .push(context);
-            }
+/// Rust 파일 내용 분석 (동기 버전)
+fn analyze_rust_content_sync(
+    path: &Path,
+    content: &str,
+    patterns: &mut HashMap<String, HashMap<String, Vec<String>>>,
+) {
+    let relative_path = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("unknown")
+        .to_string();
 
-            // Trait pattern
-            if trimmed.starts_with("trait ") || trimmed.starts_with("impl ") {
-                let context = get_context(&lines, i, 2);
-                patterns.get_mut("Trait")
-                    .unwrap()
-                    .entry(file_name.clone())
-                    .or_default()
-                    .push(context);
-            }
+    let lines: Vec<&str> = content.lines().collect();
 
-            // Option<T> pattern
-            if trimmed.contains("Option<") && (trimmed.contains("->") || trimmed.contains(":")) {
-                let context = get_context(&lines, i, 2);
-                patterns.get_mut("Option<T>")
-                    .unwrap()
-                    .entry(file_name.clone())
-                    .or_default()
-                    .push(context);
-            }
+    for (i, line) in lines.iter().enumerate() {
+        let trimmed = line.trim();
 
-            // Error handling pattern
-            if trimmed.contains("?") || trimmed.contains(".map_err(") || trimmed.contains("unwrap_or") {
-                let context = get_context(&lines, i, 1);
-                patterns.get_mut("Error Handling")
-                    .unwrap()
-                    .entry(file_name.clone())
-                    .or_default()
-                    .push(context);
-            }
+        // Result<T,E> pattern
+        if trimmed.contains("Result<") && (trimmed.contains("->") || trimmed.contains(":")) {
+            let context = get_context(&lines, i, 2);
+            patterns
+                .get_mut("Result<T,E>")
+                .unwrap()
+                .entry(relative_path.clone())
+                .or_default()
+                .push(context);
+        }
+
+        // async/await pattern
+        if trimmed.starts_with("async fn ") || trimmed.contains(".await") {
+            let context = get_context(&lines, i, 2);
+            patterns
+                .get_mut("async/await")
+                .unwrap()
+                .entry(relative_path.clone())
+                .or_default()
+                .push(context);
+        }
+
+        // Trait pattern
+        if trimmed.starts_with("trait ") {
+            let context = get_context(&lines, i, 3);
+            patterns
+                .get_mut("Trait")
+                .unwrap()
+                .entry(relative_path.clone())
+                .or_default()
+                .push(context);
+        }
+
+        // Impl pattern
+        if trimmed.starts_with("impl ") {
+            let context = get_context(&lines, i, 2);
+            patterns
+                .get_mut("Impl")
+                .unwrap()
+                .entry(relative_path.clone())
+                .or_default()
+                .push(context);
+        }
+
+        // Option<T> pattern
+        if trimmed.contains("Option<") && (trimmed.contains("->") || trimmed.contains(":")) {
+            let context = get_context(&lines, i, 2);
+            patterns
+                .get_mut("Option<T>")
+                .unwrap()
+                .entry(relative_path.clone())
+                .or_default()
+                .push(context);
+        }
+
+        // Error handling pattern
+        if trimmed.contains("?") || trimmed.contains(".map_err(") || trimmed.contains("unwrap_or") {
+            let context = get_context(&lines, i, 1);
+            patterns
+                .get_mut("Error Handling")
+                .unwrap()
+                .entry(relative_path.clone())
+                .or_default()
+                .push(context);
+        }
+
+        // Struct pattern
+        if trimmed.starts_with("pub struct ") || trimmed.starts_with("struct ") {
+            let context = get_context(&lines, i, 5);
+            patterns
+                .get_mut("Struct")
+                .unwrap()
+                .entry(relative_path.clone())
+                .or_default()
+                .push(context);
+        }
+
+        // Enum pattern
+        if trimmed.starts_with("pub enum ") || trimmed.starts_with("enum ") {
+            let context = get_context(&lines, i, 5);
+            patterns
+                .get_mut("Enum")
+                .unwrap()
+                .entry(relative_path.clone())
+                .or_default()
+                .push(context);
         }
     }
 }
@@ -371,9 +469,7 @@ pub async fn collect_test_patterns(base_dir: &Path) -> Vec<ContextItem> {
             let path = entry.path();
 
             if path.is_file() {
-                let file_name = path.file_name()
-                    .and_then(|n| n.to_str())
-                    .unwrap_or("");
+                let file_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
 
                 if file_name.ends_with("_test.rs") || file_name == "tests.rs" {
                     test_files.push((file_name.to_string(), path.display().to_string()));
@@ -382,8 +478,10 @@ pub async fn collect_test_patterns(base_dir: &Path) -> Vec<ContextItem> {
                 // Check for tests.rs in subdirectories
                 let tests_rs = path.join("tests.rs");
                 if tests_rs.exists() {
-                    test_files.push((format!("{}/tests.rs", path.file_name().unwrap().to_string_lossy()),
-                                   tests_rs.display().to_string()));
+                    test_files.push((
+                        format!("{}/tests.rs", path.file_name().unwrap().to_string_lossy()),
+                        tests_rs.display().to_string(),
+                    ));
                 }
             }
         }
@@ -397,8 +495,10 @@ pub async fn collect_test_patterns(base_dir: &Path) -> Vec<ContextItem> {
                 if let Some(file_name) = path.file_name() {
                     if let Some(ext) = path.extension() {
                         if ext == "rs" {
-                            test_files.push((file_name.to_string_lossy().to_string(),
-                                           path.display().to_string()));
+                            test_files.push((
+                                file_name.to_string_lossy().to_string(),
+                                path.display().to_string(),
+                            ));
                         }
                     }
                 }
@@ -432,13 +532,19 @@ pub async fn collect_test_patterns(base_dir: &Path) -> Vec<ContextItem> {
                     *test_patterns.entry("Async Test".to_string()).or_insert(0) += 1;
                 }
                 if trimmed.contains("assert_eq!") || trimmed.contains("assert_ne!") {
-                    *test_patterns.entry("Equality Assertion".to_string()).or_insert(0) += 1;
+                    *test_patterns
+                        .entry("Equality Assertion".to_string())
+                        .or_insert(0) += 1;
                 }
                 if trimmed.contains("assert!") {
-                    *test_patterns.entry("Boolean Assertion".to_string()).or_insert(0) += 1;
+                    *test_patterns
+                        .entry("Boolean Assertion".to_string())
+                        .or_insert(0) += 1;
                 }
                 if trimmed.contains("Result<") && trimmed.contains("Ok(") {
-                    *test_patterns.entry("Result Testing".to_string()).or_insert(0) += 1;
+                    *test_patterns
+                        .entry("Result Testing".to_string())
+                        .or_insert(0) += 1;
                 }
             }
         }
@@ -483,23 +589,23 @@ pub async fn collect_error_learnings(muse_dir: &Path) -> Vec<ContextItem> {
     if let Ok(file_content) = fs::read_to_string(&observations_path) {
         for line in file_content.lines() {
             if let Ok(obs) = serde_json::from_str::<serde_json::Value>(line) {
-                if obs.get("event_type")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("") == "ErrorResolved"
-                {
-                    let error_type = obs.get("data")
+                if obs.get("event_type").and_then(|v| v.as_str()).unwrap_or("") == "ErrorResolved" {
+                    let error_type = obs
+                        .get("data")
                         .and_then(|d| d.get("error_type"))
                         .and_then(|v| v.as_str())
                         .unwrap_or("Unknown")
                         .to_string();
 
-                    let error = obs.get("data")
+                    let error = obs
+                        .get("data")
                         .and_then(|d| d.get("error"))
                         .and_then(|v| v.as_str())
                         .unwrap_or("")
                         .to_string();
 
-                    let solution = obs.get("data")
+                    let solution = obs
+                        .get("data")
                         .and_then(|d| d.get("solution"))
                         .and_then(|v| v.as_str())
                         .unwrap_or("")
@@ -516,10 +622,15 @@ pub async fn collect_error_learnings(muse_dir: &Path) -> Vec<ContextItem> {
 
     if error_patterns.is_empty() {
         content.push_str("No error learnings recorded yet.\n");
-        content.push_str("\nErrors will be recorded here as you resolve them during development.\n");
+        content
+            .push_str("\nErrors will be recorded here as you resolve them during development.\n");
     } else {
         for (error_type, occurrences) in error_patterns.iter() {
-            content.push_str(&format!("## {} ({} occurrences)\n\n", error_type, occurrences.len()));
+            content.push_str(&format!(
+                "## {} ({} occurrences)\n\n",
+                error_type,
+                occurrences.len()
+            ));
 
             for (error, solution) in occurrences.iter().take(5) {
                 content.push_str(&format!("### Error\n```\n{}\n```\n\n", error));
@@ -612,17 +723,12 @@ pub async fn collect_runtime_context() -> Vec<ContextItem> {
 fn run_git_command(subcommand: &str, args: &[&str]) -> Result<String, std::io::Error> {
     use std::process::Command;
 
-    let output = Command::new("git")
-        .arg(subcommand)
-        .args(args)
-        .output()?;
+    let output = Command::new("git").arg(subcommand).args(args).output()?;
 
     if output.status.success() {
         Ok(String::from_utf8_lossy(&output.stdout).to_string())
     } else {
-        Err(std::io::Error::other(
-            "Git command failed",
-        ))
+        Err(std::io::Error::other("Git command failed"))
     }
 }
 
@@ -683,8 +789,7 @@ mod tests {
         let items = collect_project_rules(temp_dir.path()).await;
         assert!(!items.is_empty());
 
-        let claude_item = items.iter()
-            .find(|i| i.source.ends_with("CLAUDE.md"));
+        let claude_item = items.iter().find(|i| i.source.ends_with("CLAUDE.md"));
         assert!(claude_item.is_some());
     }
 

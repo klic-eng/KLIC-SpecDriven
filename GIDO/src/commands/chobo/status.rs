@@ -7,9 +7,15 @@ use super::chobo_base_dir;
 
 /// chobo 스펙 상태 확인
 pub fn handle_status(name: &str) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", format!("       📊 {} 상태", name).cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let spec_dir = chobo_base_dir().join(name);
 
@@ -25,7 +31,12 @@ pub fn handle_status(name: &str) -> Result<(), String> {
         ("report.md", "Report (완료)", "📊"),
     ];
 
-    println!("\n  {:<25} {:<10} {}", "단계".bold(), "상태".bold(), "파일".bold());
+    println!(
+        "\n  {:<25} {:<10} {}",
+        "단계".bold(),
+        "상태".bold(),
+        "파일".bold()
+    );
     println!("  {}", "─".repeat(55));
 
     let mut done_count = 0;
@@ -51,7 +62,13 @@ pub fn handle_status(name: &str) -> Result<(), String> {
             ("missing", "⬜ 없음".dimmed().to_string())
         };
 
-        println!("  {} {:<20} {:<15} {}", icon, phase, status_str, file.dimmed());
+        println!(
+            "  {} {:<20} {:<15} {}",
+            icon,
+            phase,
+            status_str,
+            file.dimmed()
+        );
     }
 
     let progress = (done_count * 100 / 5) as u8;
@@ -60,7 +77,8 @@ pub fn handle_status(name: &str) -> Result<(), String> {
     if let Some(phase) = current_phase {
         println!("  {} 현재 단계: {}", "→".cyan(), phase.yellow());
     } else if done_count == 5 {
-        println!("  {} 모든 단계 완료! {} 또는 {} 가능",
+        println!(
+            "  {} 모든 단계 완료! {} 또는 {} 가능",
             "🎉".green(),
             "gido chobo archive".cyan(),
             "gido chobo convert".cyan()

@@ -67,14 +67,24 @@ pub enum CheckAction {
 pub fn handle_check(action: CheckAction) -> Result<(), String> {
     match action {
         CheckAction::Compliance { file } => {
-            eprintln!("\n{}", "TIP: For AI-powered compliance check, use Skill instead:".yellow());
+            eprintln!(
+                "\n{}",
+                "TIP: For AI-powered compliance check, use Skill instead:".yellow()
+            );
             eprintln!("     {}\n", "/gido:check:compliance".cyan());
             super::compliance::handle_compliance(super::compliance::ComplianceAction::Check {
                 file,
             })
         }
-        CheckAction::Quality { path, max_complexity, verbose } => {
-            eprintln!("\n{}", "TIP: For detailed quality analysis, use Skill instead:".yellow());
+        CheckAction::Quality {
+            path,
+            max_complexity,
+            verbose,
+        } => {
+            eprintln!(
+                "\n{}",
+                "TIP: For detailed quality analysis, use Skill instead:".yellow()
+            );
             eprintln!("     {}\n", "/gido:check:quality".cyan());
             super::quality::handle_quality(super::quality::QualityAction::Check {
                 path,
@@ -83,7 +93,10 @@ pub fn handle_check(action: CheckAction) -> Result<(), String> {
             })
         }
         CheckAction::Security { path, category, ci } => {
-            eprintln!("\n{}", "TIP: For comprehensive security check, use Skill instead:".yellow());
+            eprintln!(
+                "\n{}",
+                "TIP: For comprehensive security check, use Skill instead:".yellow()
+            );
             eprintln!("     {}\n", "/gido:check:security".cyan());
             super::quality::handle_quality(super::quality::QualityAction::Security {
                 path,
@@ -94,21 +107,34 @@ pub fn handle_check(action: CheckAction) -> Result<(), String> {
         CheckAction::Spec { name, strict: _ } => {
             super::spec::validate::handle_validate(name.as_deref(), false)
         }
-        CheckAction::Gate { action } => {
-            super::quality_gates::handle_gate(action)
-        }
+        CheckAction::Gate { action } => super::quality_gates::handle_gate(action),
         CheckAction::All { verbose } => {
             // Run all checks
             let results = vec![
-                ("Compliance", super::compliance::handle_compliance(
-                    super::compliance::ComplianceAction::Check { file: ".".to_string() }
-                )),
-                ("Quality", super::quality::handle_quality(
-                    super::quality::QualityAction::Check { path: ".".to_string(), max_complexity: 10, verbose }
-                )),
-                ("Security", super::quality::handle_quality(
-                    super::quality::QualityAction::Security { path: ".".to_string(), category: None, ci: false }
-                )),
+                (
+                    "Compliance",
+                    super::compliance::handle_compliance(
+                        super::compliance::ComplianceAction::Check {
+                            file: ".".to_string(),
+                        },
+                    ),
+                ),
+                (
+                    "Quality",
+                    super::quality::handle_quality(super::quality::QualityAction::Check {
+                        path: ".".to_string(),
+                        max_complexity: 10,
+                        verbose,
+                    }),
+                ),
+                (
+                    "Security",
+                    super::quality::handle_quality(super::quality::QualityAction::Security {
+                        path: ".".to_string(),
+                        category: None,
+                        ci: false,
+                    }),
+                ),
                 ("Spec", super::spec::validate::handle_validate(None, false)),
             ];
 
@@ -120,8 +146,10 @@ pub fn handle_check(action: CheckAction) -> Result<(), String> {
             }
 
             if !failed.is_empty() {
-                return Err(format!("일부 검사가 실패했습니다:\n{}",
-                    failed.into_iter()
+                return Err(format!(
+                    "일부 검사가 실패했습니다:\n{}",
+                    failed
+                        .into_iter()
                         .map(|(name, e)| format!("  - {}: {}", name, e))
                         .collect::<Vec<_>>()
                         .join("\n")

@@ -61,13 +61,11 @@ pub struct InitializeParams {
     pub client_info: ClientInfo,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[derive(Default)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct ClientCapabilities {
     pub experimental: Option<serde_json::Value>,
     pub sampling: Option<serde_json::Value>,
 }
-
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ClientInfo {
@@ -135,11 +133,14 @@ impl McpErrorResponse {
 
     /// 에러 코드로 에러 응답 생성
     pub fn from_code(id: Option<serde_json::Value>, code: i32, message: &str) -> Self {
-        Self::new(id, McpError {
-            code,
-            message: message.to_string(),
-            data: None,
-        })
+        Self::new(
+            id,
+            McpError {
+                code,
+                message: message.to_string(),
+                data: None,
+            },
+        )
     }
 }
 
@@ -235,7 +236,7 @@ mod tests {
     fn test_mcp_response_result() {
         let response = McpResultResponse::new(
             Some(serde_json::json!("test-id")),
-            serde_json::json!({"status": "ok"})
+            serde_json::json!({"status": "ok"}),
         );
         assert_eq!(response.jsonrpc, "2.0");
     }
@@ -245,7 +246,7 @@ mod tests {
         let error = McpErrorResponse::from_code(
             Some(serde_json::json!("test-id")),
             error_codes::METHOD_NOT_FOUND,
-            "Method not found"
+            "Method not found",
         );
         assert_eq!(error.error.code, error_codes::METHOD_NOT_FOUND);
     }

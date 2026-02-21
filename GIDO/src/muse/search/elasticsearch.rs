@@ -157,7 +157,8 @@ impl ElasticsearchClient {
             "text": text
         });
 
-        let response = self.client
+        let response = self
+            .client
             .post(&url)
             .json(&body)
             .send()
@@ -186,9 +187,7 @@ impl ElasticsearchClient {
     /// 한글 형태소 토크나이저 분석 (nori_tokenizer)
     pub async fn tokenize_korean(&self, text: &str) -> Result<Vec<String>, String> {
         let analysis = self.analyze_korean(text).await?;
-        Ok(analysis.tokens.into_iter()
-            .map(|t| t.token)
-            .collect())
+        Ok(analysis.tokens.into_iter().map(|t| t.token).collect())
     }
 
     /// 인덱스 생성 (한글 분석기 포함)
@@ -234,7 +233,8 @@ impl ElasticsearchClient {
             }
         });
 
-        let response = self.client
+        let response = self
+            .client
             .put(&url)
             .json(&body)
             .send()
@@ -245,11 +245,16 @@ impl ElasticsearchClient {
     }
 
     /// 문서 인덱싱
-    pub async fn index_document(&self, index_suffix: &str, doc: &IndexDocument) -> Result<String, String> {
+    pub async fn index_document(
+        &self,
+        index_suffix: &str,
+        doc: &IndexDocument,
+    ) -> Result<String, String> {
         let index_name = self.index_name(index_suffix);
         let url = format!("{}/{}/_doc/{}", self.config.url, index_name, doc.id);
 
-        let response = self.client
+        let response = self
+            .client
             .post(&url)
             .json(doc)
             .send()
@@ -264,7 +269,11 @@ impl ElasticsearchClient {
     }
 
     /// 벌크 인덱싱
-    pub async fn bulk_index(&self, index_suffix: &str, docs: Vec<IndexDocument>) -> Result<usize, String> {
+    pub async fn bulk_index(
+        &self,
+        index_suffix: &str,
+        docs: Vec<IndexDocument>,
+    ) -> Result<usize, String> {
         if docs.is_empty() {
             return Ok(0);
         }
@@ -281,7 +290,8 @@ impl ElasticsearchClient {
             bulk_body.push('\n');
         }
 
-        let response = self.client
+        let response = self
+            .client
             .post(&url)
             .header("Content-Type", "application/x-ndjson")
             .body(bulk_body)
@@ -297,7 +307,12 @@ impl ElasticsearchClient {
     }
 
     /// 한글 검색 (형태소 분석 기반)
-    pub async fn search_korean(&self, index_suffix: &str, query: &str, limit: usize) -> Result<Vec<EsDocument>, String> {
+    pub async fn search_korean(
+        &self,
+        index_suffix: &str,
+        query: &str,
+        limit: usize,
+    ) -> Result<Vec<EsDocument>, String> {
         let index_name = self.index_name(index_suffix);
         let url = format!("{}/{}/_search", self.config.url, index_name);
 
@@ -319,7 +334,8 @@ impl ElasticsearchClient {
             }
         });
 
-        let response = self.client
+        let response = self
+            .client
             .post(&url)
             .json(&body)
             .send()
@@ -335,7 +351,10 @@ impl ElasticsearchClient {
             .await
             .map_err(|e| format!("Parse failed: {}", e))?;
 
-        Ok(search_response.hits.hits.into_iter()
+        Ok(search_response
+            .hits
+            .hits
+            .into_iter()
             .map(|hit| {
                 let mut doc = hit._source;
                 doc._id = hit._id;
@@ -346,7 +365,12 @@ impl ElasticsearchClient {
     }
 
     /// 초성 검색 (norinori tokenizer 활용)
-    pub async fn search_chosung(&self, index_suffix: &str, chosung: &str, limit: usize) -> Result<Vec<EsDocument>, String> {
+    pub async fn search_chosung(
+        &self,
+        index_suffix: &str,
+        chosung: &str,
+        limit: usize,
+    ) -> Result<Vec<EsDocument>, String> {
         let index_name = self.index_name(index_suffix);
         let url = format!("{}/{}/_search", self.config.url, index_name);
 
@@ -362,7 +386,8 @@ impl ElasticsearchClient {
             "size": limit
         });
 
-        let response = self.client
+        let response = self
+            .client
             .post(&url)
             .json(&body)
             .send()
@@ -378,7 +403,10 @@ impl ElasticsearchClient {
             .await
             .map_err(|e| format!("Parse failed: {}", e))?;
 
-        Ok(search_response.hits.hits.into_iter()
+        Ok(search_response
+            .hits
+            .hits
+            .into_iter()
             .map(|hit| {
                 let mut doc = hit._source;
                 doc._id = hit._id;

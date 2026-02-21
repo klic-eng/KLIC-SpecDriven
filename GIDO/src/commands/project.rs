@@ -64,7 +64,15 @@ pub enum ProjectAction {
 /// Project 명령어 핸들러
 pub fn handle_project(action: ProjectAction) -> Result<(), String> {
     match action {
-        ProjectAction::Init { name, scope, global, force, clean, platform, dev } => {
+        ProjectAction::Init {
+            name,
+            scope,
+            global,
+            force,
+            clean,
+            platform,
+            dev,
+        } => {
             // Determine scope
             let final_scope = if global {
                 super::InstallScope::Global
@@ -83,23 +91,12 @@ pub fn handle_project(action: ProjectAction) -> Result<(), String> {
                 super::InitMode::Merge
             };
 
-            super::init_project(&name, mode, final_scope, &platform, dev)
-                .map_err(|e| e.to_string())
+            super::init_project(&name, mode, final_scope, &platform, dev).map_err(|e| e.to_string())
         }
-        ProjectAction::Status => {
-            super::status::handle_status()
-        }
-        ProjectAction::Workflow { action } => {
-            super::handle_workflow(action)
-        }
-        ProjectAction::Hada { action } => {
-            super::handle_hada(action)
-        }
-        ProjectAction::Domain { action } => {
-            super::domain::handle_domain(action)
-        }
-        ProjectAction::Change { action } => {
-            super::change::handle_change(action)
-        }
+        ProjectAction::Status => super::status::handle_status(),
+        ProjectAction::Workflow { action } => super::handle_workflow(action),
+        ProjectAction::Hada { action } => super::handle_hada(action),
+        ProjectAction::Domain { action } => super::domain::handle_domain(action),
+        ProjectAction::Change { action } => super::change::handle_change(action),
     }
 }

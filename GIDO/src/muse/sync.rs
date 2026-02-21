@@ -3,9 +3,9 @@
 //! JSONL(기계용)과 Markdown(사람용) 사이의 동기화를 관리
 
 use crate::muse::{
-    state::{StorageState, MarkdownFile},
+    markdown::{MarkdownEntry, MarkdownStorage, MarkdownType},
+    state::{MarkdownFile, StorageState},
     storage::JsonlStorage,
-    markdown::{MarkdownStorage, MarkdownType, MarkdownEntry},
     types::Observation,
 };
 use std::path::Path;
@@ -23,7 +23,6 @@ pub enum ConflictResolution {
     /// 사용자에게 묻기
     PromptUser,
 }
-
 
 /// 동기화 엔진
 pub struct SyncEngine {
@@ -95,7 +94,7 @@ impl SyncEngine {
         let md_time = self.get_file_modified_time(&md_path).await;
 
         // 비교하여 상태 반환
-        
+
         if let (Some(json), Some(md)) = (json_time, md_time) {
             if json > md {
                 StorageState::FreshObservation {
@@ -124,9 +123,7 @@ impl SyncEngine {
     }
 
     async fn get_file_modified_time(&self, path: &Path) -> Option<std::time::SystemTime> {
-        std::fs::metadata(path)
-            .ok()
-            .and_then(|m| m.modified().ok())
+        std::fs::metadata(path).ok().and_then(|m| m.modified().ok())
     }
 }
 
@@ -166,13 +163,18 @@ impl MarkdownSync {
                 format!(
                     "{}개의 패턴이 발견되었습니다.\n\n{}",
                     patterns.len(),
-                    patterns.iter()
+                    patterns
+                        .iter()
                         .enumerate()
                         .map(|(i, obs)| {
-                            let pattern = obs.data.get("pattern")
+                            let pattern = obs
+                                .data
+                                .get("pattern")
                                 .and_then(|v| v.as_str())
                                 .unwrap_or("Unknown");
-                            let desc = obs.data.get("description")
+                            let desc = obs
+                                .data
+                                .get("description")
                                 .and_then(|v| v.as_str())
                                 .unwrap_or("");
                             format!("{}. **{}**: {}", i + 1, pattern, desc)
@@ -180,7 +182,7 @@ impl MarkdownSync {
                         .collect::<Vec<_>>()
                         .join("\n")
                 ),
-                vec!["sync".to_string(), "pattern".to_string()]
+                vec!["sync".to_string(), "pattern".to_string()],
             );
 
             self.md_storage.append(MarkdownType::Memory, &entry).await?;
@@ -198,13 +200,18 @@ impl MarkdownSync {
                 format!(
                     "{}개의 에러가 해결되었습니다.\n\n{}",
                     errors.len(),
-                    errors.iter()
+                    errors
+                        .iter()
                         .enumerate()
                         .map(|(i, obs)| {
-                            let error = obs.data.get("error")
+                            let error = obs
+                                .data
+                                .get("error")
                                 .and_then(|v| v.as_str())
                                 .unwrap_or("Unknown");
-                            let solution = obs.data.get("solution")
+                            let solution = obs
+                                .data
+                                .get("solution")
                                 .and_then(|v| v.as_str())
                                 .unwrap_or("");
                             format!("{}. **{}**: {}", i + 1, error, solution)
@@ -212,7 +219,7 @@ impl MarkdownSync {
                         .collect::<Vec<_>>()
                         .join("\n")
                 ),
-                vec!["sync".to_string(), "error".to_string()]
+                vec!["sync".to_string(), "error".to_string()],
             );
 
             self.md_storage.append(MarkdownType::Memory, &entry).await?;
@@ -226,9 +233,11 @@ impl MarkdownSync {
         let entry = MarkdownEntry::new(
             "세션 활동".to_string(),
             activity.to_string(),
-            vec!["heartbeat".to_string()]
+            vec!["heartbeat".to_string()],
         );
 
-        self.md_storage.append(MarkdownType::Heartbeat, &entry).await
+        self.md_storage
+            .append(MarkdownType::Heartbeat, &entry)
+            .await
     }
 }

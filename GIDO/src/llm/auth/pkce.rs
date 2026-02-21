@@ -4,11 +4,13 @@
 //! Local HTTP callback server on 127.0.0.1:9119
 //! 포트 9119는 OpenAI redirect_uri 등록에 고정되어야 함
 
-use sha2::{Sha256, Digest};
-use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use rand::RngCore;
+use sha2::{Digest, Sha256};
 
-use super::{OPENAI_CLIENT_ID as CLIENT_ID, OPENAI_AUTH_URL as AUTH_URL, OPENAI_TOKEN_URL as TOKEN_URL};
+use super::{
+    OPENAI_AUTH_URL as AUTH_URL, OPENAI_CLIENT_ID as CLIENT_ID, OPENAI_TOKEN_URL as TOKEN_URL,
+};
 
 const REDIRECT_URI: &str = "http://localhost:1455/auth/callback";
 const CALLBACK_PORT: u16 = 1455;
@@ -55,7 +57,10 @@ pub fn generate_pkce() -> PkceChallenge {
     let digest = hasher.finalize();
     let challenge = URL_SAFE_NO_PAD.encode(digest);
 
-    PkceChallenge { verifier, challenge }
+    PkceChallenge {
+        verifier,
+        challenge,
+    }
 }
 
 /// OAuth scope (offline_access 필수 - refresh_token 발급에 필요)
@@ -166,8 +171,7 @@ pub fn run_pkce_flow() -> Result<TokenResponse, PkceError> {
     println!("   URL: {}", auth_url);
 
     // 브라우저 열기
-    open::that(&auth_url)
-        .map_err(|e| PkceError::BrowserOpenFailed(e.to_string()))?;
+    open::that(&auth_url).map_err(|e| PkceError::BrowserOpenFailed(e.to_string()))?;
 
     // 로컬 콜백 서버에서 authorization code 대기
     let code = wait_for_callback(&state)?;
@@ -180,10 +184,10 @@ pub fn run_pkce_flow() -> Result<TokenResponse, PkceError> {
 /// HTML 특수문자 이스케이프 (XSS 방지)
 fn html_escape(s: &str) -> String {
     s.replace('&', "&amp;")
-     .replace('<', "&lt;")
-     .replace('>', "&gt;")
-     .replace('"', "&quot;")
-     .replace('\'', "&#39;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&#39;")
 }
 
 /// HTTP 성공 응답 전송
@@ -192,7 +196,8 @@ fn send_success_html(stream: &mut std::net::TcpStream) {
     let html = "<html><body><h1>GIDO 인증 완료!</h1><p>이 창을 닫아도 됩니다.</p></body></html>";
     let response = format!(
         "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\n\r\n{}",
-        html.len(), html
+        html.len(),
+        html
     );
     stream.write_all(response.as_bytes()).ok();
 }
@@ -202,7 +207,8 @@ fn send_error_html(stream: &mut std::net::TcpStream, error: &str, desc: &str) {
     use std::io::Write;
     let html = format!(
         "<html><body><h1>인증 실패</h1><p>{}: {}</p></body></html>",
-        html_escape(error), html_escape(desc)
+        html_escape(error),
+        html_escape(desc)
     );
     let response = format!(
         "HTTP/1.1 400 Bad Request\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\n\r\n{}",
@@ -213,14 +219,14 @@ fn send_error_html(stream: &mut std::net::TcpStream, error: &str, desc: &str) {
 
 /// 쿼리스트링 파싱
 fn parse_query_params(query: &str) -> std::collections::HashMap<String, String> {
-    query.split('&')
+    query
+        .split('&')
         .filter_map(|p| {
             let mut kv = p.split('=');
             let key = kv.next()?;
             let value = kv.next()?;
             // URL 디코딩 적용
-            let decoded = urlencoding::decode(value)
-                .unwrap_or(std::borrow::Cow::Borrowed(value));
+            let decoded = urlencoding::decode(value).unwrap_or(std::borrow::Cow::Borrowed(value));
             Some((key.to_string(), decoded.to_string()))
         })
         .collect()
@@ -232,8 +238,9 @@ fn wait_for_callback(expected_state: &str) -> Result<String, PkceError> {
     use std::net::TcpListener;
     use std::time::Duration;
 
-    let listener = TcpListener::bind(format!("127.0.0.1:{}", CALLBACK_PORT))
-        .map_err(|e| PkceError::ServerError(format!("포트 {} 바인딩 실패: {}", CALLBACK_PORT, e)))?;
+    let listener = TcpListener::bind(format!("127.0.0.1:{}", CALLBACK_PORT)).map_err(|e| {
+        PkceError::ServerError(format!("포트 {} 바인딩 실패: {}", CALLBACK_PORT, e))
+    })?;
 
     listener
         .set_nonblocking(true)
@@ -242,7 +249,10 @@ fn wait_for_callback(expected_state: &str) -> Result<String, PkceError> {
     let timeout = Duration::from_secs(CALLBACK_TIMEOUT_SECS);
     let start = std::time::Instant::now();
 
-    println!("⏳ 브라우저에서 로그인 완료를 기다리는 중... ({}초 제한)", CALLBACK_TIMEOUT_SECS);
+    println!(
+        "⏳ 브라우저에서 로그인 완료를 기다리는 중... ({}초 제한)",
+        CALLBACK_TIMEOUT_SECS
+    );
 
     loop {
         if start.elapsed() > timeout {
@@ -256,7 +266,8 @@ fn wait_for_callback(expected_state: &str) -> Result<String, PkceError> {
                 let n = stream.read(&mut buf).unwrap_or(0);
                 let request = String::from_utf8_lossy(&buf[..n]);
 
-                if let Some(result) = handle_callback_request(&request, expected_state, &mut stream) {
+                if let Some(result) = handle_callback_request(&request, expected_state, &mut stream)
+                {
                     return result;
                 }
             }
@@ -288,7 +299,10 @@ fn handle_callback_request(
     }
 
     if let Some(error) = params.get("error") {
-        let desc = params.get("error_description").map(|s| s.as_str()).unwrap_or("");
+        let desc = params
+            .get("error_description")
+            .map(|s| s.as_str())
+            .unwrap_or("");
         send_error_html(stream, error, desc);
         return Some(Err(PkceError::InvalidGrant(format!("{}: {}", error, desc))));
     }

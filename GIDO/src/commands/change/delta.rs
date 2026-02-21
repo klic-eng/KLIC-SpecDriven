@@ -2,9 +2,9 @@
 //!
 //! diff 포맷팅, 델타 계산 로직
 
-use colored::Colorize;
-use super::types::DeltaItem;
 use super::helpers::{load_change, specs_dir};
+use super::types::DeltaItem;
+use colored::Colorize;
 
 /// 차이 보기
 pub fn handle_diff(id: &str, format: &str) -> Result<(), String> {
@@ -12,14 +12,22 @@ pub fn handle_diff(id: &str, format: &str) -> Result<(), String> {
 
     if proposal.deltas.is_empty() {
         println!("{} 델타가 없습니다", "Info:".yellow());
-        println!("  {} 스펙 파일을 직접 수정한 후 deltas가 자동으로 계산됩니다", "Hint:".dimmed());
+        println!(
+            "  {} 스펙 파일을 직접 수정한 후 deltas가 자동으로 계산됩니다",
+            "Hint:".dimmed()
+        );
         return Ok(());
     }
 
     match format {
         "unified" => print_unified_diff(&proposal.deltas),
         "side-by-side" | "side" => print_side_by_side_diff(&proposal.deltas),
-        _ => return Err(format!("잘못된 포맷: {} (unified, side-by-side 중 하나)", format)),
+        _ => {
+            return Err(format!(
+                "잘못된 포맷: {} (unified, side-by-side 중 하나)",
+                format
+            ))
+        }
     }
 
     Ok(())
@@ -79,10 +87,14 @@ fn print_side_by_side_diff(deltas: &[DeltaItem]) {
         );
         println!("{}", "─".repeat(width * 2 + 3));
 
-        let before_lines: Vec<&str> = delta.before.as_ref()
+        let before_lines: Vec<&str> = delta
+            .before
+            .as_ref()
             .map(|s| s.lines().collect())
             .unwrap_or_default();
-        let after_lines: Vec<&str> = delta.after.as_ref()
+        let after_lines: Vec<&str> = delta
+            .after
+            .as_ref()
             .map(|s| s.lines().collect())
             .unwrap_or_default();
 

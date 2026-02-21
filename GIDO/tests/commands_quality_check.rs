@@ -3,8 +3,8 @@
 //! Tests both new hierarchical commands and legacy command compatibility
 
 use assert_cmd::cargo::cargo_bin_cmd;
-use tempfile::tempdir;
 use std::fs;
+use tempfile::tempdir;
 
 /// Test new hierarchical command: gido check quality
 #[test]
@@ -13,11 +13,15 @@ fn test_check_quality_command() {
 
     // Create test file with issues
     let test_file = dir.path().join("test.rs");
-    fs::write(&test_file, r#"
+    fs::write(
+        &test_file,
+        r#"
         fn login() {
             let password = "secret123";  // Hardcoded secret
         }
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 
     let mut cmd = cargo_bin_cmd!("gido");
     cmd.current_dir(dir.path())

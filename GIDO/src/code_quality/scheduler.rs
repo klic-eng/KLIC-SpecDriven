@@ -58,9 +58,9 @@ impl ScanInterval {
     /// Get the duration for this interval
     pub fn duration(&self) -> Duration {
         match self {
-            ScanInterval::Hourly => Duration::from_secs(3600),      // 1 hour
-            ScanInterval::Daily => Duration::from_secs(86400),      // 24 hours
-            ScanInterval::Weekly => Duration::from_secs(604800),    // 7 days
+            ScanInterval::Hourly => Duration::from_secs(3600), // 1 hour
+            ScanInterval::Daily => Duration::from_secs(86400), // 24 hours
+            ScanInterval::Weekly => Duration::from_secs(604800), // 7 days
         }
     }
 
@@ -211,12 +211,12 @@ impl Scheduler {
             return Ok(ScheduleConfig::default());
         }
 
-        let contents = std::fs::read_to_string(&config_file)
-            .map_err(|e| SchedulerError::Io(e.to_string()))?;
+        let contents =
+            std::fs::read_to_string(&config_file).map_err(|e| SchedulerError::Io(e.to_string()))?;
 
         // Parse the schedule section
-        let config: QualityToml = toml::from_str(&contents)
-            .map_err(|e| SchedulerError::Serialization(e.to_string()))?;
+        let config: QualityToml =
+            toml::from_str(&contents).map_err(|e| SchedulerError::Serialization(e.to_string()))?;
 
         Ok(config.schedule.unwrap_or_default())
     }
@@ -229,8 +229,7 @@ impl Scheduler {
         let mut quality_toml = if config_file.exists() {
             let contents = std::fs::read_to_string(&config_file)
                 .map_err(|e| SchedulerError::Io(e.to_string()))?;
-            toml::from_str(&contents)
-                .map_err(|e| SchedulerError::Serialization(e.to_string()))?
+            toml::from_str(&contents).map_err(|e| SchedulerError::Serialization(e.to_string()))?
         } else {
             QualityToml::default()
         };
@@ -244,8 +243,7 @@ impl Scheduler {
         std::fs::create_dir_all(gido_paths::config_dir())
             .map_err(|e| SchedulerError::Io(e.to_string()))?;
 
-        std::fs::write(&config_file, toml_str)
-            .map_err(|e| SchedulerError::Io(e.to_string()))?;
+        std::fs::write(&config_file, toml_str).map_err(|e| SchedulerError::Io(e.to_string()))?;
 
         Ok(())
     }
@@ -254,13 +252,16 @@ impl Scheduler {
     pub async fn start(&self) -> Result<()> {
         if !self.config.enabled {
             return Err(SchedulerError::InvalidConfig(
-                "Scheduler is not enabled".to_string()
+                "Scheduler is not enabled".to_string(),
             ));
         }
 
         let mut ticker = interval(self.config.interval.duration());
 
-        println!("Scheduler started: scanning every {:?}", self.config.interval.duration());
+        println!(
+            "Scheduler started: scanning every {:?}",
+            self.config.interval.duration()
+        );
 
         loop {
             ticker.tick().await;
@@ -276,7 +277,8 @@ impl Scheduler {
         use crate::code_quality::QualityGate;
 
         let gate = QualityGate::new(crate::code_quality::GateConfig::default());
-        let result = gate.evaluate_project(&self.config.scan_path)
+        let result = gate
+            .evaluate_project(&self.config.scan_path)
             .map_err(SchedulerError::ScanFailed)?;
 
         let snapshot = QualitySnapshot::new(
@@ -291,8 +293,11 @@ impl Scheduler {
 
         self.save_snapshot(&snapshot)?;
 
-        println!("Scan completed: TRUST={:.2}, Coverage={:.1}%",
-            snapshot.trust_score, snapshot.test_coverage * 100.0);
+        println!(
+            "Scan completed: TRUST={:.2}, Coverage={:.1}%",
+            snapshot.trust_score,
+            snapshot.test_coverage * 100.0
+        );
 
         // Cleanup old snapshots
         self.cleanup_old_snapshots()?;
@@ -304,15 +309,13 @@ impl Scheduler {
     fn save_snapshot(&self, snapshot: &QualitySnapshot) -> Result<()> {
         let trends_dir = gido_paths::data_dir().join("trends");
 
-        std::fs::create_dir_all(&trends_dir)
-            .map_err(|e| SchedulerError::Io(e.to_string()))?;
+        std::fs::create_dir_all(&trends_dir).map_err(|e| SchedulerError::Io(e.to_string()))?;
 
         let snapshot_file = trends_dir.join(snapshot.filename());
         let json = serde_json::to_string_pretty(snapshot)
             .map_err(|e| SchedulerError::Serialization(e.to_string()))?;
 
-        std::fs::write(snapshot_file, json)
-            .map_err(|e| SchedulerError::Io(e.to_string()))?;
+        std::fs::write(snapshot_file, json).map_err(|e| SchedulerError::Io(e.to_string()))?;
 
         Ok(())
     }
@@ -328,8 +331,8 @@ impl Scheduler {
         let max_age = chrono::Duration::days(self.config.max_snapshot_age_days as i64);
         let cutoff = chrono::Utc::now() - max_age;
 
-        let entries = std::fs::read_dir(&trends_dir)
-            .map_err(|e| SchedulerError::Io(e.to_string()))?;
+        let entries =
+            std::fs::read_dir(&trends_dir).map_err(|e| SchedulerError::Io(e.to_string()))?;
 
         for entry in entries.flatten() {
             let path = entry.path();
@@ -339,13 +342,13 @@ impl Scheduler {
             }
 
             // Extract date from filename
-            let filename = path.file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or("");
+            let filename = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
 
             if let Some(date_str) = filename.strip_prefix("quality-snapshot-") {
                 if let Some(date_str) = date_str.strip_suffix(".json") {
-                    if let Ok(snapshot_date) = chrono::DateTime::parse_from_rfc3339(&format!("{}T00:00:00Z", date_str)) {
+                    if let Ok(snapshot_date) =
+                        chrono::DateTime::parse_from_rfc3339(&format!("{}T00:00:00Z", date_str))
+                    {
                         if snapshot_date <= cutoff {
                             // Delete old snapshot
                             let _ = std::fs::remove_file(&path);
@@ -368,8 +371,8 @@ impl Scheduler {
         }
 
         let mut snapshots = Vec::new();
-        let entries = std::fs::read_dir(&trends_dir)
-            .map_err(|e| SchedulerError::Io(e.to_string()))?;
+        let entries =
+            std::fs::read_dir(&trends_dir).map_err(|e| SchedulerError::Io(e.to_string()))?;
 
         for entry in entries.flatten() {
             let path = entry.path();
@@ -462,8 +465,7 @@ pub fn install_git_hooks(hooks: &[GitHook]) -> Result<()> {
 
 /// Find the .git directory
 fn find_git_dir() -> Result<PathBuf> {
-    let mut current = std::env::current_dir()
-        .map_err(|e| SchedulerError::Io(e.to_string()))?;
+    let mut current = std::env::current_dir().map_err(|e| SchedulerError::Io(e.to_string()))?;
 
     loop {
         let git_dir = current.join(".git");
@@ -474,7 +476,7 @@ fn find_git_dir() -> Result<PathBuf> {
 
         if !current.pop() {
             return Err(SchedulerError::Io(
-                "Git 저장소를 찾을 수 없습니다".to_string()
+                "Git 저장소를 찾을 수 없습니다".to_string(),
             ));
         }
     }

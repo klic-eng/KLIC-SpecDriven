@@ -1,8 +1,8 @@
 //! Phase 4 Pattern Generators 완료 검증
 
-use gido::muse::generators::{GeneratorEngine, SuggestionType};
-use gido::muse::generators::{SkillGenerator, RuleGenerator, HookGenerator, Generator};
 use gido::muse::analyzers::AnalyzerResult;
+use gido::muse::generators::{Generator, HookGenerator, RuleGenerator, SkillGenerator};
+use gido::muse::generators::{GeneratorEngine, SuggestionType};
 
 #[test]
 fn test_phase4_skill_generator() {
@@ -17,7 +17,10 @@ fn test_phase4_skill_generator() {
     let suggestions = generator.generate(&pattern);
 
     assert_eq!(suggestions.len(), 1);
-    assert!(matches!(suggestions[0].suggestion_type, SuggestionType::Skill));
+    assert!(matches!(
+        suggestions[0].suggestion_type,
+        SuggestionType::Skill
+    ));
     // Check for skill template elements
     assert!(suggestions[0].content.contains("# "));
     assert!(suggestions[0].content.contains("## When to Use"));
@@ -37,7 +40,10 @@ fn test_phase4_rule_generator() {
     let suggestions = generator.generate(&pattern);
 
     assert_eq!(suggestions.len(), 1);
-    assert!(matches!(suggestions[0].suggestion_type, SuggestionType::Rule));
+    assert!(matches!(
+        suggestions[0].suggestion_type,
+        SuggestionType::Rule
+    ));
     assert!(suggestions[0].content.contains("## Rule:"));
 }
 
@@ -55,7 +61,10 @@ fn test_phase4_hook_generator() {
     let suggestions = generator.generate(&pattern);
 
     assert_eq!(suggestions.len(), 1);
-    assert!(matches!(suggestions[0].suggestion_type, SuggestionType::Hook));
+    assert!(matches!(
+        suggestions[0].suggestion_type,
+        SuggestionType::Hook
+    ));
     assert!(suggestions[0].content.contains("#!/bin/bash"));
 }
 
@@ -88,11 +97,20 @@ async fn test_phase4_full_generation_workflow() {
     assert!(!suggestions.is_empty());
 
     // Verify different types are generated
-    let has_skill = suggestions.iter().any(|s| matches!(s.suggestion_type, SuggestionType::Skill));
-    let has_rule = suggestions.iter().any(|s| matches!(s.suggestion_type, SuggestionType::Rule));
-    let has_hook = suggestions.iter().any(|s| matches!(s.suggestion_type, SuggestionType::Hook));
+    let has_skill = suggestions
+        .iter()
+        .any(|s| matches!(s.suggestion_type, SuggestionType::Skill));
+    let has_rule = suggestions
+        .iter()
+        .any(|s| matches!(s.suggestion_type, SuggestionType::Rule));
+    let has_hook = suggestions
+        .iter()
+        .any(|s| matches!(s.suggestion_type, SuggestionType::Hook));
 
-    assert!(has_skill || has_rule || has_hook, "At least one suggestion type should be generated");
+    assert!(
+        has_skill || has_rule || has_hook,
+        "At least one suggestion type should be generated"
+    );
 }
 
 #[test]
@@ -101,7 +119,10 @@ fn test_phase4_skill_from_sequence() {
 
     let pattern = AnalyzerResult::SequencePattern {
         sequence_id: "seq-001".to_string(),
-        steps: vec!["cargo test".to_string(), "cargo build --release".to_string()],
+        steps: vec![
+            "cargo test".to_string(),
+            "cargo build --release".to_string(),
+        ],
         frequency: 5,
     };
 
@@ -142,7 +163,10 @@ fn test_phase4_hook_from_sequence() {
     let suggestions = generator.generate(&pattern);
 
     assert_eq!(suggestions.len(), 1);
-    assert!(matches!(suggestions[0].suggestion_type, SuggestionType::Hook));
+    assert!(matches!(
+        suggestions[0].suggestion_type,
+        SuggestionType::Hook
+    ));
 }
 
 #[test]

@@ -1,11 +1,11 @@
 // tests/muse_sync_test.rs
+use chrono::Utc;
 use gido::muse::{
-    sync::{SyncEngine, ConflictResolution},
     storage::JsonlStorage,
+    sync::{ConflictResolution, SyncEngine},
     types::Observation,
 };
 use tempfile::TempDir;
-use chrono::Utc;
 
 fn create_test_observation() -> Observation {
     Observation {
@@ -51,7 +51,9 @@ async fn test_conflict_resolution_keep_markdown() {
     let sync = SyncEngine::new(temp_dir.path(), JsonlStorage::new(storage_path));
 
     // KeepMarkdown 전략으로 동기화
-    sync.sync_with_resolution(ConflictResolution::KeepMarkdown).await.unwrap();
+    sync.sync_with_resolution(ConflictResolution::KeepMarkdown)
+        .await
+        .unwrap();
 
     let content = std::fs::read_to_string(&md_path).unwrap();
     assert!(content.contains("# Manual Edit")); // 사람 편집 유지

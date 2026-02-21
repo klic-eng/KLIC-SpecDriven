@@ -1,12 +1,12 @@
 //! Phase 2 완료 검증 통합 테스트
 
 use gido::muse::{
-    observer::Observer,
-    storage::JsonlStorage,
-    memory::Memory,
-    rules::{Rule, RuleManager, RulePriority},
     errors::ErrorLearning,
-    sync::{SyncEngine, ConflictResolution},
+    memory::Memory,
+    observer::Observer,
+    rules::{Rule, RuleManager, RulePriority},
+    storage::JsonlStorage,
+    sync::{ConflictResolution, SyncEngine},
 };
 use tempfile::TempDir;
 
@@ -19,10 +19,9 @@ async fn test_phase2_full_data_flow() {
     let memory = Memory::new(JsonlStorage::new(storage_path));
 
     // 1. Observer로 관찰
-    let obs = observer.observe_event(
-        "UserPromptSubmit",
-        serde_json::json!({"prompt": "test"})
-    ).await;
+    let obs = observer
+        .observe_event("UserPromptSubmit", serde_json::json!({"prompt": "test"}))
+        .await;
 
     // 2. Storage에 저장
     storage.append(&obs).await.unwrap();
@@ -50,7 +49,10 @@ async fn test_phase2_rules_and_errors() {
 
     // Errors 테스트
     let mut error_learning = ErrorLearning::new();
-    error_learning.track("CompilationError", "missing semicolon").await.unwrap();
+    error_learning
+        .track("CompilationError", "missing semicolon")
+        .await
+        .unwrap();
 
     let patterns = error_learning.get_patterns("CompilationError").unwrap();
     assert_eq!(patterns.len(), 1);
@@ -67,7 +69,9 @@ async fn test_phase2_sync_with_conflict_resolution() {
     std::fs::write(&md_path, "# Human Content").unwrap();
 
     // KeepMarkdown 전략 테스트
-    sync.sync_with_resolution(ConflictResolution::KeepMarkdown).await.unwrap();
+    sync.sync_with_resolution(ConflictResolution::KeepMarkdown)
+        .await
+        .unwrap();
 
     let content = std::fs::read_to_string(&md_path).unwrap();
     assert!(content.contains("# Human Content")); // 사람 편집 보존

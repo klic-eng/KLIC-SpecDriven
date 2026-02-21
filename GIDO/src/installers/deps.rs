@@ -8,20 +8,20 @@ use std::process::Command;
 /// 의존성 타입
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DepsType {
-    None,       // 설치 불필요
-    Npm,        // package.json
-    Python,     // pyproject.toml, requirements.txt
-    Cargo,      // Cargo.toml
-    Mixed,      // 복합 (npm + cargo 등)
+    None,   // 설치 불필요
+    Npm,    // package.json
+    Python, // pyproject.toml, requirements.txt
+    Cargo,  // Cargo.toml
+    Mixed,  // 복합 (npm + cargo 등)
 }
 
 /// 서브모듈 의존성 정보
 pub struct SubmoduleDeps {
     pub name: &'static str,
     pub deps_type: DepsType,
-    pub global_install: Option<&'static str>,  // 글로벌 설치 명령어
-    pub local_install: Option<&'static str>,   // 로컬 설치 명령어
-    pub post_install: Option<&'static str>,    // 설치 후 추가 명령
+    pub global_install: Option<&'static str>, // 글로벌 설치 명령어
+    pub local_install: Option<&'static str>,  // 로컬 설치 명령어
+    pub post_install: Option<&'static str>,   // 설치 후 추가 명령
 }
 
 /// 서브모듈별 의존성 정의
@@ -134,10 +134,7 @@ fn install_pip(path: &Path, global: bool) -> Result<(), Box<dyn std::error::Erro
         return Err("pip 또는 uv가 설치되어 있지 않습니다.".into());
     };
 
-    let status = Command::new(cmd)
-        .args(&args)
-        .current_dir(path)
-        .status()?;
+    let status = Command::new(cmd).args(&args).current_dir(path).status()?;
 
     if !status.success() {
         return Err(format!("{} install 실패", cmd).into());
@@ -156,7 +153,10 @@ fn install_playwright(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
         .status()?;
 
     if !status.success() {
-        println!("    {} Playwright 설치 실패 (나중에 수동 설치 필요)", "⚠".yellow());
+        println!(
+            "    {} Playwright 설치 실패 (나중에 수동 설치 필요)",
+            "⚠".yellow()
+        );
     }
 
     Ok(())
@@ -264,7 +264,12 @@ pub fn print_deps_summary() {
     println!("{}", "📊 서브모듈 의존성 요약".cyan().bold());
     println!();
     println!("  {:25} {:10} {:30}", "서브모듈", "타입", "설치 명령어");
-    println!("  {:25} {:10} {:30}", "-".repeat(25), "-".repeat(10), "-".repeat(30));
+    println!(
+        "  {:25} {:10} {:30}",
+        "-".repeat(25),
+        "-".repeat(10),
+        "-".repeat(30)
+    );
 
     for deps in SUBMODULE_DEPS {
         let type_str = match deps.deps_type {

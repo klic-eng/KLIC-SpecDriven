@@ -4,11 +4,7 @@
 //! PUT  /api/specs/{id}/steering        - steering.md 저장
 //! POST /api/specs/{id}/pre-steering    - pre-steering.md 생성
 
-use axum::{
-    extract::Path,
-    response::Json,
-    http::StatusCode,
-};
+use axum::{extract::Path, http::StatusCode, response::Json};
 use serde::{Deserialize, Serialize};
 
 use super::super::helpers::find_specs_dir;
@@ -38,7 +34,8 @@ pub struct SteeringMutationResponse {
 pub async fn get_steering_handler(
     Path(spec_id): Path<String>,
 ) -> Result<Json<SteeringResponse>, (StatusCode, Json<SteeringMutationResponse>)> {
-    let specs_dir = find_specs_dir().ok_or_else(|| err_response(&spec_id, "스펙 디렉토리를 찾을 수 없습니다"))?;
+    let specs_dir = find_specs_dir()
+        .ok_or_else(|| err_response(&spec_id, "스펙 디렉토리를 찾을 수 없습니다"))?;
 
     let spec_dir = specs_dir.join(&spec_id);
     if !spec_dir.exists() {
@@ -71,7 +68,8 @@ pub async fn update_steering_handler(
     Path(spec_id): Path<String>,
     Json(payload): Json<UpdateSteeringRequest>,
 ) -> Result<Json<SteeringMutationResponse>, (StatusCode, Json<SteeringMutationResponse>)> {
-    let specs_dir = find_specs_dir().ok_or_else(|| err_response(&spec_id, "스펙 디렉토리를 찾을 수 없습니다"))?;
+    let specs_dir = find_specs_dir()
+        .ok_or_else(|| err_response(&spec_id, "스펙 디렉토리를 찾을 수 없습니다"))?;
 
     let spec_dir = specs_dir.join(&spec_id);
     if !spec_dir.exists() {
@@ -96,7 +94,8 @@ pub async fn update_steering_handler(
 pub async fn generate_pre_steering_handler(
     Path(spec_id): Path<String>,
 ) -> Result<Json<SteeringMutationResponse>, (StatusCode, Json<SteeringMutationResponse>)> {
-    let specs_dir = find_specs_dir().ok_or_else(|| err_response(&spec_id, "스펙 디렉토리를 찾을 수 없습니다"))?;
+    let specs_dir = find_specs_dir()
+        .ok_or_else(|| err_response(&spec_id, "스펙 디렉토리를 찾을 수 없습니다"))?;
 
     let spec_dir = specs_dir.join(&spec_id);
     if !spec_dir.exists() {
@@ -105,7 +104,10 @@ pub async fn generate_pre_steering_handler(
 
     let steering_path = spec_dir.join("steering.md");
     if !steering_path.exists() {
-        return Err(err_response(&spec_id, "steering.md 파일이 없습니다. 먼저 Steering 문서를 작성하세요."));
+        return Err(err_response(
+            &spec_id,
+            "steering.md 파일이 없습니다. 먼저 Steering 문서를 작성하세요.",
+        ));
     }
 
     let steering_content = std::fs::read_to_string(&steering_path)
@@ -138,7 +140,9 @@ fn generate_pre_steering_content(spec_id: &str, steering: &str) -> String {
     let cleaned = clean_steering_content(body);
 
     // 완료 체크박스 항목 통계
-    let total_checks = steering.matches("- [ ]").count() + steering.matches("- [x]").count() + steering.matches("- [X]").count();
+    let total_checks = steering.matches("- [ ]").count()
+        + steering.matches("- [x]").count()
+        + steering.matches("- [X]").count();
     let done_checks = steering.matches("- [x]").count() + steering.matches("- [X]").count();
 
     format!(
@@ -229,7 +233,11 @@ fn clean_steering_content(content: &str) -> String {
             // 이전 섹션이 비어 있으면 해당 헤딩을 제거
             if prev_was_heading && heading_content_count == 0 && !result.is_empty() {
                 // 마지막 헤딩 제거
-                while result.last().map(|l: &String| l.trim().starts_with('#') || l.trim().is_empty()).unwrap_or(false) {
+                while result
+                    .last()
+                    .map(|l: &String| l.trim().starts_with('#') || l.trim().is_empty())
+                    .unwrap_or(false)
+                {
                     result.pop();
                 }
             }
@@ -275,7 +283,11 @@ fn clean_steering_content(content: &str) -> String {
 
     // 마지막 빈 헤딩 처리
     if prev_was_heading && heading_content_count == 0 {
-        while result.last().map(|l: &String| l.trim().starts_with('#') || l.trim().is_empty()).unwrap_or(false) {
+        while result
+            .last()
+            .map(|l: &String| l.trim().starts_with('#') || l.trim().is_empty())
+            .unwrap_or(false)
+        {
             result.pop();
         }
     }

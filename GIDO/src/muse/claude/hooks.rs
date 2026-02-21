@@ -22,10 +22,7 @@ pub fn on_session_start(project_root: &Path) -> Result<String> {
 }
 
 /// 질문 시 관련 컨텍스트 주입
-pub fn on_query(
-    project_root: &Path,
-    query: &str,
-) -> Result<String> {
+pub fn on_query(project_root: &Path, query: &str) -> Result<String> {
     let muse_path = project_root.join(".gido").join("muse");
 
     if !muse_path.exists() {
@@ -40,10 +37,7 @@ pub fn on_query(
 }
 
 /// 세션 종료 시 요약 저장
-pub fn on_session_end(
-    project_root: &Path,
-    session_summary: &SessionSummary,
-) -> Result<()> {
+pub fn on_session_end(project_root: &Path, session_summary: &SessionSummary) -> Result<()> {
     let muse_path = project_root.join(".gido").join("muse");
     let heartbeat_path = muse_path.join("heartbeat.md");
 

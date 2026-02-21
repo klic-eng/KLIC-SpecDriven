@@ -1,30 +1,46 @@
 //! 심볼 변경 영향 분석
 
 use colored::Colorize;
+use regex::Regex;
 use std::fs;
 use walkdir::WalkDir;
-use regex::Regex;
 
 use super::helpers::is_excluded_dir;
 
 /// 심볼 변경 영향 분석 핸들러
-pub fn handle_symbol_impact(symbol_name: &str, scan_path: &str, verbose: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+pub fn handle_symbol_impact(
+    symbol_name: &str,
+    scan_path: &str,
+    verbose: bool,
+) -> Result<(), String> {
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       🔣 Symbol Impact Analysis".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     println!("\n  {} 심볼: {}", "🔍".cyan(), symbol_name);
     println!("  {} 검색 경로: {}", "📁".cyan(), scan_path);
 
-    let mut definitions: Vec<(String, usize)> = Vec::new();  // (파일, 라인)
+    let mut definitions: Vec<(String, usize)> = Vec::new(); // (파일, 라인)
     let mut usages: Vec<(String, usize)> = Vec::new();
 
     let extensions = ["rs", "ts", "tsx", "js", "jsx", "py", "go", "java"];
 
     // 정의 패턴
     let def_patterns = [
-        format!(r"(?:fn|function|def|func)\s+{}\s*[<(]", regex::escape(symbol_name)),
-        format!(r"(?:struct|class|interface|type)\s+{}\s*[<{{]", regex::escape(symbol_name)),
+        format!(
+            r"(?:fn|function|def|func)\s+{}\s*[<(]",
+            regex::escape(symbol_name)
+        ),
+        format!(
+            r"(?:struct|class|interface|type)\s+{}\s*[<{{]",
+            regex::escape(symbol_name)
+        ),
         format!(r"(?:const|let|var)\s+{}\s*[=:]", regex::escape(symbol_name)),
     ];
 
@@ -65,9 +81,9 @@ pub fn handle_symbol_impact(symbol_name: &str, scan_path: &str, verbose: bool) -
             for (line_num, line) in content.lines().enumerate() {
                 if usage_re.is_match(line) {
                     // 정의가 아닌 경우만
-                    let is_def = def_patterns.iter().any(|p| {
-                        Regex::new(p).map(|re| re.is_match(line)).unwrap_or(false)
-                    });
+                    let is_def = def_patterns
+                        .iter()
+                        .any(|p| Regex::new(p).map(|re| re.is_match(line)).unwrap_or(false));
                     if !is_def {
                         usages.push((path_str.clone(), line_num + 1));
                     }

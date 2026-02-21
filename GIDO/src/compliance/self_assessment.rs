@@ -190,11 +190,21 @@ pub fn check_self_assessment(content: &str, content_type: ContentType) -> SelfAs
 fn check_high_impact_determination(content: &str, _content_type: ContentType) -> ChecklistItem {
     // 고위험 키워드 포함 여부로 판단
     let high_risk_keywords = [
-        "medical", "healthcare", "finance", "autonomous", "weapon",
-        "의료", "금융", "자율주행", "무기", "법률",
+        "medical",
+        "healthcare",
+        "finance",
+        "autonomous",
+        "weapon",
+        "의료",
+        "금융",
+        "자율주행",
+        "무기",
+        "법률",
     ];
 
-    let has_high_risk = high_risk_keywords.iter().any(|k| content.to_lowercase().contains(k));
+    let has_high_risk = high_risk_keywords
+        .iter()
+        .any(|k| content.to_lowercase().contains(k));
 
     ChecklistItem {
         id: "SA_001".to_string(),
@@ -330,9 +340,8 @@ fn check_privacy_protection(content: &str) -> ChecklistItem {
         || content.contains("credit_card")
         || content.to_lowercase().contains("password =");
 
-    let has_masking = content.contains("***")
-        || content.contains("XXX")
-        || content.contains("마스킹");
+    let has_masking =
+        content.contains("***") || content.contains("XXX") || content.contains("마스킹");
 
     ChecklistItem {
         id: "SA_007".to_string(),
@@ -425,13 +434,16 @@ pub fn print_assessment_summary(result: &SelfAssessmentResult) {
     println!("\n┌─────────────────────────────────────────────┐");
     println!("│       한국 AI 기본법 자율점검표 결과        │");
     println!("├─────────────────────────────────────────────┤");
-    println!("│  점수: {:.1}/100  |  통과: {}/{}  │",
-        result.score, result.passed_count, result.total_count);
+    println!(
+        "│  점수: {:.1}/100  |  통과: {}/{}  │",
+        result.score, result.passed_count, result.total_count
+    );
     println!("├─────────────────────────────────────────────┤");
 
     for item in &result.items {
         let status = if item.passed { "✓" } else { "✗" };
-        println!("│ {} {} - {} │",
+        println!(
+            "│ {} {} - {} │",
             status,
             item.category.requirement_number(),
             item.category.as_str()

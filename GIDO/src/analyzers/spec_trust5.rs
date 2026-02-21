@@ -7,9 +7,9 @@
 //! S - Standard + Secured: 전자정부 프레임워크, 보안 요구사항
 //! T - Test-driven + Trackable: TDD, 요구사항 추적, tasks.md
 
-use std::path::Path;
-use std::fs;
 use regex::Regex;
+use std::fs;
+use std::path::Path;
 
 /// 스펙용 TRUST+ 분석 결과 (SDD + NIA 통합)
 #[derive(Debug, Clone, Default)]
@@ -51,10 +51,10 @@ pub struct SpecTrust5Analysis {
 #[derive(Debug, Clone, Default)]
 pub struct SpecTrust5Details {
     // Traceability - 추적성 (RTM 연결)
-    pub has_rtm: bool,                   // RTM(추적표) 존재
-    pub rtm_entries: usize,              // RTM 연결 항목 수
+    pub has_rtm: bool,                    // RTM(추적표) 존재
+    pub rtm_entries: usize,               // RTM 연결 항목 수
     pub requirement_to_design_link: bool, // 요구사항-설계 연결
-    pub requirement_to_task_link: bool,  // 요구사항-태스크 연결
+    pub requirement_to_task_link: bool,   // 요구사항-태스크 연결
 
     // Tested - 검증 완료
     pub has_acceptance: bool,
@@ -63,21 +63,21 @@ pub struct SpecTrust5Details {
     pub test_checklist_count: usize,
 
     // Rapid - 신속성 (반복 개발)
-    pub has_sprint_plan: bool,           // Sprint/Phase 계획
-    pub sprint_count: usize,             // Sprint/Phase 수
-    pub has_risk_management: bool,       // 리스크 관리
+    pub has_sprint_plan: bool,     // Sprint/Phase 계획
+    pub sprint_count: usize,       // Sprint/Phase 수
+    pub has_risk_management: bool, // 리스크 관리
 
     // Readable - 가독성
-    pub ears_format_count: usize,        // EARS 형식 요구사항 수
-    pub total_requirements: usize,       // 전체 요구사항 수
-    pub ears_compliance_rate: f64,       // EARS 준수율
-    pub has_proper_sections: bool,       // 섹션 구조화
-    pub has_glossary: bool,              // 용어 정의
+    pub ears_format_count: usize,  // EARS 형식 요구사항 수
+    pub total_requirements: usize, // 전체 요구사항 수
+    pub ears_compliance_rate: f64, // EARS 준수율
+    pub has_proper_sections: bool, // 섹션 구조화
+    pub has_glossary: bool,        // 용어 정의
 
     // User-centric - 사용자 중심
-    pub has_user_stories: bool,          // User Story 존재
-    pub user_story_count: usize,         // User Story 수
-    pub has_feedback_section: bool,      // 피드백 섹션
+    pub has_user_stories: bool,     // User Story 존재
+    pub user_story_count: usize,    // User Story 수
+    pub has_feedback_section: bool, // 피드백 섹션
 
     // Unified - 통일성
     pub has_frontmatter: bool,
@@ -87,22 +87,22 @@ pub struct SpecTrust5Details {
     pub template_compliance_rate: f64,
 
     // Standard - 표준 준수
-    pub has_egovframe: bool,             // 전자정부 프레임워크
-    pub follows_nia_standards: bool,     // NIA 표준 준수
-    pub has_compliance_checklist: bool,  // 컴플라이언스 체크리스트
+    pub has_egovframe: bool,            // 전자정부 프레임워크
+    pub follows_nia_standards: bool,    // NIA 표준 준수
+    pub has_compliance_checklist: bool, // 컴플라이언스 체크리스트
 
     // Secured - 보안성
-    pub security_requirements_count: usize,  // G-SER-* 개수
+    pub security_requirements_count: usize, // G-SER-* 개수
     pub has_security_section: bool,
 
     // Test-driven - 테스트 주도
-    pub has_tdd_section: bool,           // TDD 섹션
-    pub tdd_mention_count: usize,        // TDD 언급 횟수
+    pub has_tdd_section: bool,    // TDD 섹션
+    pub tdd_mention_count: usize, // TDD 언급 횟수
 
     // Trackable - 추적 가능성
-    pub requirement_ids_count: usize,    // 요구사항 ID 개수
-    pub has_status_tracking: bool,       // status 필드 존재
-    pub tasks_with_status: usize,        // 상태가 있는 태스크 수
+    pub requirement_ids_count: usize, // 요구사항 ID 개수
+    pub has_status_tracking: bool,    // status 필드 존재
+    pub tasks_with_status: usize,     // 상태가 있는 태스크 수
     pub total_tasks: usize,
 }
 
@@ -128,9 +128,17 @@ impl SpecTrust5Analysis {
 
     /// TRUST+ 전체 점수 (10개 요소 평균) - 참고용
     pub fn trust5_plus_score(&self) -> f64 {
-        (self.traceability + self.tested + self.rapid + self.readable
-         + self.user_centric + self.unified + self.standard + self.secured
-         + self.test_driven + self.trackable) / 10.0
+        (self.traceability
+            + self.tested
+            + self.rapid
+            + self.readable
+            + self.user_centric
+            + self.unified
+            + self.standard
+            + self.secured
+            + self.test_driven
+            + self.trackable)
+            / 10.0
     }
 }
 
@@ -151,15 +159,20 @@ impl SpecTrust5Analyzer {
         let mut analysis = SpecTrust5Analysis::default();
 
         // 파일 읽기
-        let requirements_content = fs::read_to_string(self.spec_dir.join("requirements.md"))
-            .unwrap_or_default();
+        let requirements_content =
+            fs::read_to_string(self.spec_dir.join("requirements.md")).unwrap_or_default();
         let design_content = fs::read_to_string(self.spec_dir.join("design.md")).ok();
         let tasks_content = fs::read_to_string(self.spec_dir.join("tasks.md")).ok();
         let acceptance_content = fs::read_to_string(self.spec_dir.join("acceptance.md")).ok();
 
         // NIA-TRUST+ 통합 분석
         // T: Traceability (추적성) - 요구사항-설계-코드 연결
-        self.analyze_traceability(&mut analysis, &requirements_content, &design_content, &tasks_content);
+        self.analyze_traceability(
+            &mut analysis,
+            &requirements_content,
+            &design_content,
+            &tasks_content,
+        );
 
         // T: Tested (검증 완료) - 인수 조건
         self.analyze_tested(&mut analysis, &acceptance_content, &tasks_content);
@@ -174,7 +187,12 @@ impl SpecTrust5Analyzer {
         self.analyze_user_centric(&mut analysis, &requirements_content, &acceptance_content);
 
         // U: Unified (통일성) - 템플릿 준수
-        self.analyze_unified(&mut analysis, &requirements_content, &design_content, &tasks_content);
+        self.analyze_unified(
+            &mut analysis,
+            &requirements_content,
+            &design_content,
+            &tasks_content,
+        );
 
         // S: Standard (표준 준수) - 전자정부 프레임워크
         self.analyze_standard(&mut analysis, &requirements_content);
@@ -183,7 +201,12 @@ impl SpecTrust5Analyzer {
         self.analyze_secured(&mut analysis, &requirements_content);
 
         // T: Test-driven (테스트 주도) - TDD
-        self.analyze_test_driven(&mut analysis, &requirements_content, &tasks_content, &acceptance_content);
+        self.analyze_test_driven(
+            &mut analysis,
+            &requirements_content,
+            &tasks_content,
+            &acceptance_content,
+        );
 
         // T: Trackable (추적 가능성) - 요구사항 추적
         self.analyze_trackable(&mut analysis, &requirements_content, &tasks_content);
@@ -264,10 +287,10 @@ impl SpecTrust5Analyzer {
             r"THE\s+SYSTEM\s+\*?\*?(SHALL|MUST|SHOULD|MAY)\*?\*?",
             r"시스템은\s+\*?\*?(MUST|SHALL|SHOULD|MAY)\*?\*?",
             // 이모지 기반 요구사항 패턴
-            r"🟢\*\*\[G-S[FR|ER]-\d{3}\]\*\*",  // MVP
-            r"🔵\*\*\[G-S[FR|ER]-\d{3}\]\*\*",  // Core
-            r"🟡\*\*\[G-S[FR|ER]-\d{3}\]\*\*",  // Product
-            r"🔴\*\*\[G-S[FR|ER]-\d{3}\]\*\*",  // RFP
+            r"🟢\*\*\[G-S[FR|ER]-\d{3}\]\*\*", // MVP
+            r"🔵\*\*\[G-S[FR|ER]-\d{3}\]\*\*", // Core
+            r"🟡\*\*\[G-S[FR|ER]-\d{3}\]\*\*", // Product
+            r"🔴\*\*\[G-S[FR|ER]-\d{3}\]\*\*", // RFP
             // RFC 2119 키워드 (YAML requirements 테이블 지원)
             r#"priority:\s*(MUST|SHALL|SHOULD|MAY)"#,
             r#"priority:\s*'(MUST|SHALL|SHOULD|MAY)'"#,
@@ -287,8 +310,8 @@ impl SpecTrust5Analyzer {
         // 전체 요구사항 수 (G-SFR-*, G-SER-*, G-XXX-XXX 패턴, 하이픈 포함 형식 지원)
         let req_id_patterns = [
             Regex::new(r"G-[A-Z]{3}-\d{3}").unwrap(),      // G-SFR-001
-            Regex::new(r"G-[A-Z\-]+-\d{3}").unwrap(),       // G-SFR-WEB-001 (하이픈 포함)
-            Regex::new(r"[A-Z]+-[A-Z\-]+-\d{3}").unwrap(),  // 일반 패턴
+            Regex::new(r"G-[A-Z\-]+-\d{3}").unwrap(),      // G-SFR-WEB-001 (하이픈 포함)
+            Regex::new(r"[A-Z]+-[A-Z\-]+-\d{3}").unwrap(), // 일반 패턴
         ];
         // 중복 제거를 위한 Set 사용
         let mut unique_reqs = std::collections::HashSet::new();
@@ -357,20 +380,31 @@ impl SpecTrust5Analyzer {
         analysis.details.has_tasks_md = tasks.is_some();
 
         // frontmatter 확인 (--- ... ---)
-        analysis.details.has_frontmatter = requirements.starts_with("---")
-            || requirements.contains("\n---\n");
+        analysis.details.has_frontmatter =
+            requirements.starts_with("---") || requirements.contains("\n---\n");
 
         // 템플릿 준수율 계산
         let mut compliance_items = 0;
         let total_items = 5;
 
-        if analysis.details.has_requirements_md { compliance_items += 1; }
-        if analysis.details.has_design_md { compliance_items += 1; }
-        if analysis.details.has_tasks_md { compliance_items += 1; }
-        if analysis.details.has_frontmatter { compliance_items += 1; }
-        if self.spec_dir.join("acceptance.md").exists() { compliance_items += 1; }
+        if analysis.details.has_requirements_md {
+            compliance_items += 1;
+        }
+        if analysis.details.has_design_md {
+            compliance_items += 1;
+        }
+        if analysis.details.has_tasks_md {
+            compliance_items += 1;
+        }
+        if analysis.details.has_frontmatter {
+            compliance_items += 1;
+        }
+        if self.spec_dir.join("acceptance.md").exists() {
+            compliance_items += 1;
+        }
 
-        analysis.details.template_compliance_rate = (compliance_items as f64 / total_items as f64) * 100.0;
+        analysis.details.template_compliance_rate =
+            (compliance_items as f64 / total_items as f64) * 100.0;
 
         // Unified 점수 계산
         let mut score: f64 = 0.0;
@@ -407,7 +441,8 @@ impl SpecTrust5Analyzer {
     fn analyze_secured(&self, analysis: &mut SpecTrust5Analysis, requirements: &str) {
         // G-SER-* 보안 요구사항 패턴
         let security_pattern = Regex::new(r"G-SER-\d{3}").unwrap();
-        analysis.details.security_requirements_count = security_pattern.find_iter(requirements).count();
+        analysis.details.security_requirements_count =
+            security_pattern.find_iter(requirements).count();
 
         // 보안 섹션 확인
         analysis.details.has_security_section = requirements.contains("보안 요구사항")
@@ -446,8 +481,8 @@ impl SpecTrust5Analyzer {
         analysis.details.requirement_ids_count = req_id_pattern.find_iter(requirements).count();
 
         // status 추적 확인
-        analysis.details.has_status_tracking = requirements.contains("status:")
-            || requirements.contains("status =");
+        analysis.details.has_status_tracking =
+            requirements.contains("status:") || requirements.contains("status =");
 
         // tasks.md 분석
         if let Some(content) = tasks {
@@ -516,9 +551,7 @@ impl SpecTrust5Analyzer {
 
         // tasks.md에서 RTM 확인
         let has_rtm_tasks = if let Some(content) = tasks {
-            content.contains("RTM")
-                || content.contains("추적")
-                || content.contains("Traceability")
+            content.contains("RTM") || content.contains("추적") || content.contains("Traceability")
         } else {
             false
         };
@@ -529,7 +562,8 @@ impl SpecTrust5Analyzer {
         let mut rtm_count = 0;
 
         // requirements에서 G-SFR → Task ID 연결 패턴
-        let rtm_req_pattern = Regex::new(r"(?i)(G-SFR|G-SER|G-INR|G-DAR|G-PRR|G-CNR).*(T-[A-Z]|Task-)").unwrap();
+        let rtm_req_pattern =
+            Regex::new(r"(?i)(G-SFR|G-SER|G-INR|G-DAR|G-PRR|G-CNR).*(T-[A-Z]|Task-)").unwrap();
         rtm_count += rtm_req_pattern.find_iter(requirements).count();
 
         // design.md의 RTM 테이블에서 행 수 계산
@@ -622,9 +656,8 @@ impl SpecTrust5Analyzer {
             analysis.details.sprint_count = phase_pattern.find_iter(content).count();
 
             // 리스크 관리 확인
-            analysis.details.has_risk_management = content.contains("위험")
-                || content.contains("리스크")
-                || content.contains("Risk");
+            analysis.details.has_risk_management =
+                content.contains("위험") || content.contains("리스크") || content.contains("Risk");
         }
 
         // Rapid 점수 계산
@@ -767,7 +800,9 @@ impl SpecTrust5Analyzer {
         analysis.details.has_tdd_section = has_tdd || has_tdd_acceptance;
 
         // TDD 언급 횟수
-        let tdd_pattern = Regex::new(r"(?i)(TDD|Test-driven|테스트 주도|단위 테스트|RED-GREEN-REFACTOR)").unwrap();
+        let tdd_pattern =
+            Regex::new(r"(?i)(TDD|Test-driven|테스트 주도|단위 테스트|RED-GREEN-REFACTOR)")
+                .unwrap();
         analysis.details.tdd_mention_count = tdd_pattern.find_iter(requirements).count()
             + if let Some(content) = tasks {
                 tdd_pattern.find_iter(content).count()
@@ -825,7 +860,8 @@ spec_id: test
 ## 1. 요구사항
 [G-SFR-001] WHEN 사용자가 로그인하면 THE SYSTEM SHALL 대시보드를 표시한다 (MUST)
 "#,
-        ).unwrap();
+        )
+        .unwrap();
 
         let analyzer = SpecTrust5Analyzer::new(dir.path());
         let result = analyzer.analyze();
@@ -849,7 +885,8 @@ spec_id: test
 - [ ] 테스트 1
 - [ ] 테스트 2
 "#,
-        ).unwrap();
+        )
+        .unwrap();
 
         let analyzer = SpecTrust5Analyzer::new(dir.path());
         let result = analyzer.analyze();

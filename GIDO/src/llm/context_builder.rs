@@ -2,9 +2,9 @@
 //!
 //! 스펙 ID 기반으로 관련 파일들을 자동으로 컨텍스트에 포함
 
+use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
-use serde::{Deserialize, Serialize};
 
 /// 스펙 컨텍스트
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -75,7 +75,11 @@ impl SpecContext {
             + self.design.as_ref().map_or(0, |s| s.len())
             + self.tasks.as_ref().map_or(0, |s| s.len())
             + self.acceptance.as_ref().map_or(0, |s| s.len())
-            + self.additional_files.iter().map(|f| f.content.len()).sum::<usize>();
+            + self
+                .additional_files
+                .iter()
+                .map(|f| f.content.len())
+                .sum::<usize>();
 
         // 대략 4자당 1토큰으로 추정
         total_chars / 4

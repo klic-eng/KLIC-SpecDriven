@@ -72,7 +72,12 @@ pub enum CodeAction {
 pub fn handle_code(action: CodeAction) -> Result<(), String> {
     match action {
         CodeAction::Create { spec, .. } => {
-            eprintln!("\n{}", "⚠️  DEPRECATED: This command has been moved to Claude Code Skills.".yellow().bold());
+            eprintln!(
+                "\n{}",
+                "⚠️  DEPRECATED: This command has been moved to Claude Code Skills."
+                    .yellow()
+                    .bold()
+            );
             eprintln!("\n  Use instead:");
             eprintln!("     {}", "/gido:code:create".cyan());
             eprintln!("\n  Benefits:");
@@ -89,7 +94,10 @@ pub fn handle_code(action: CodeAction) -> Result<(), String> {
         }
         CodeAction::Review { target } => {
             // TIP: Guide users to Claude Code Skills for interactive review
-            eprintln!("\n{}", "TIP: For interactive review, use Claude Code Skill instead:".yellow());
+            eprintln!(
+                "\n{}",
+                "TIP: For interactive review, use Claude Code Skill instead:".yellow()
+            );
             eprintln!("     {}\n", "/gido:code:review".cyan());
             match target {
                 Some(t) => println!("  코드 검토: {}", t),
@@ -99,7 +107,12 @@ pub fn handle_code(action: CodeAction) -> Result<(), String> {
             Ok(())
         }
         CodeAction::Fix { name, .. } => {
-            eprintln!("\n{}", "⚠️  DEPRECATED: This command has been moved to Claude Code Skills.".yellow().bold());
+            eprintln!(
+                "\n{}",
+                "⚠️  DEPRECATED: This command has been moved to Claude Code Skills."
+                    .yellow()
+                    .bold()
+            );
             eprintln!("\n  Use instead:");
             eprintln!("     {}", "/gido:code:fix".cyan());
             eprintln!("\n  Spec: {}\n", name.as_deref().unwrap_or("all specs"));

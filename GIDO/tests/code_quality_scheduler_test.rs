@@ -1,8 +1,8 @@
 //! Integration tests for periodic quality scanning scheduler
 
 use assert_cmd::cargo::cargo_bin_cmd;
-use tempfile::TempDir;
 use std::fs;
+use tempfile::TempDir;
 
 #[test]
 fn test_schedule_command_saves_config() {
@@ -93,16 +93,24 @@ fn test_install_hooks_command() {
     fs::create_dir_all(&gido_hooks_dir).unwrap();
 
     // Create pre-commit.sh source
-    fs::write(gido_hooks_dir.join("pre-commit.sh"), r#"#!/bin/sh
+    fs::write(
+        gido_hooks_dir.join("pre-commit.sh"),
+        r#"#!/bin/sh
 # GIDO Pre-Commit Hook - Quality gate + skills sync
 gido check gate check || exit 1
-"#).unwrap();
+"#,
+    )
+    .unwrap();
 
     // Create pre-push.sh source
-    fs::write(gido_hooks_dir.join("pre-push.sh"), r#"#!/bin/sh
+    fs::write(
+        gido_hooks_dir.join("pre-push.sh"),
+        r#"#!/bin/sh
 # GIDO Pre-Push Hook - Full quality gate
 gido check gate check --continue-on-fail
-"#).unwrap();
+"#,
+    )
+    .unwrap();
 
     cargo_bin_cmd!("gido")
         .args(["check", "gate", "install-hooks", "--all"])
@@ -141,10 +149,14 @@ fn test_install_hooks_individual() {
     fs::create_dir_all(&gido_hooks_dir).unwrap();
 
     // Create pre-commit.sh source
-    fs::write(gido_hooks_dir.join("pre-commit.sh"), r#"#!/bin/sh
+    fs::write(
+        gido_hooks_dir.join("pre-commit.sh"),
+        r#"#!/bin/sh
 # GIDO Pre-Commit Hook - Quality gate + skills sync
 gido check gate check || exit 1
-"#).unwrap();
+"#,
+    )
+    .unwrap();
 
     // Install only pre-commit
     cargo_bin_cmd!("gido")
@@ -235,7 +247,7 @@ fn test_scan_interval_parsing() {
 
 #[test]
 fn test_snapshot_cleanup_on_scan() {
-    use gido::code_quality::{Scheduler, ScheduleConfig, ScanInterval};
+    use gido::code_quality::{ScanInterval, ScheduleConfig, Scheduler};
 
     let temp_dir = TempDir::new().unwrap();
 
@@ -267,8 +279,16 @@ fn test_snapshot_cleanup_on_scan() {
         "low_violations": 3
     }"#;
 
-    fs::write(data_dir.join("quality-snapshot-2024-01-01.json"), old_snapshot).unwrap();
-    fs::write(data_dir.join("quality-snapshot-2026-02-06.json"), new_snapshot).unwrap();
+    fs::write(
+        data_dir.join("quality-snapshot-2024-01-01.json"),
+        old_snapshot,
+    )
+    .unwrap();
+    fs::write(
+        data_dir.join("quality-snapshot-2026-02-06.json"),
+        new_snapshot,
+    )
+    .unwrap();
 
     // Create scheduler with 30-day retention
     let config = ScheduleConfig {

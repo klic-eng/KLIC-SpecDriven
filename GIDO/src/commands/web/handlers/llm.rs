@@ -3,15 +3,15 @@
 //! LLM 명령어 실행 및 SSE 스트리밍 API
 
 use axum::{
-    response::{Json, IntoResponse, Response, Sse},
-    http::StatusCode,
     extract::Query,
+    http::StatusCode,
+    response::{IntoResponse, Json, Response, Sse},
 };
 use serde::{Deserialize, Serialize};
 use std::convert::Infallible;
 use std::time::Duration;
 
-use crate::llm::{LlmExecutor, ExecuteRequest, SseEvent, CommandInfo};
+use crate::llm::{CommandInfo, ExecuteRequest, LlmExecutor, SseEvent};
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 타입 정의
@@ -102,15 +102,15 @@ pub async fn llm_providers_handler() -> impl IntoResponse {
             },
         ];
 
-        let current = LlmClient::from_env()
-            .ok()
-            .map(|c| c.provider().to_string());
+        let current = LlmClient::from_env().ok().map(|c| c.provider().to_string());
 
         ProvidersResponse {
             available: providers,
             current,
         }
-    }).await.unwrap_or_else(|_| ProvidersResponse {
+    })
+    .await
+    .unwrap_or_else(|_| ProvidersResponse {
         available: vec![],
         current: None,
     });
@@ -119,9 +119,7 @@ pub async fn llm_providers_handler() -> impl IntoResponse {
 }
 
 /// GET /api/llm/execute - LLM 명령어 실행 (SSE 스트리밍)
-pub async fn llm_execute_handler(
-    Query(query): Query<ExecuteQuery>,
-) -> Response {
+pub async fn llm_execute_handler(Query(query): Query<ExecuteQuery>) -> Response {
     // SSE 스트림 생성
     let stream = async_stream::stream! {
         let request = ExecuteRequest {
@@ -172,7 +170,7 @@ pub async fn llm_execute_handler(
         .keep_alive(
             axum::response::sse::KeepAlive::new()
                 .interval(Duration::from_secs(15))
-                .text("keep-alive")
+                .text("keep-alive"),
         )
         .into_response()
 }
@@ -202,9 +200,7 @@ pub struct FileEventResponse {
     pub content: String,
 }
 
-pub async fn llm_execute_json_handler(
-    Json(body): Json<ExecuteBody>,
-) -> impl IntoResponse {
+pub async fn llm_execute_json_handler(Json(body): Json<ExecuteBody>) -> impl IntoResponse {
     let request = ExecuteRequest {
         command: body.command,
         spec_id: body.spec_id,
@@ -216,44 +212,54 @@ pub async fn llm_execute_json_handler(
     let result = tokio::task::spawn_blocking(move || {
         let executor = LlmExecutor::default();
         executor.execute(&request)
-    }).await;
+    })
+    .await;
 
     match result {
         Ok(result) => {
-            let files: Vec<FileEventResponse> = result.files.into_iter().map(|f| {
-                FileEventResponse {
+            let files: Vec<FileEventResponse> = result
+                .files
+                .into_iter()
+                .map(|f| FileEventResponse {
                     action: f.action,
                     path: f.path,
                     content: f.content,
-                }
-            }).collect();
+                })
+                .collect();
 
             if result.success {
-                (StatusCode::OK, Json(ExecuteResponse {
-                    success: true,
-                    response: result.response,
-                    files,
-                    error: None,
-                    provider: result.provider,
-                }))
+                (
+                    StatusCode::OK,
+                    Json(ExecuteResponse {
+                        success: true,
+                        response: result.response,
+                        files,
+                        error: None,
+                        provider: result.provider,
+                    }),
+                )
             } else {
-                (StatusCode::INTERNAL_SERVER_ERROR, Json(ExecuteResponse {
-                    success: false,
-                    response: String::new(),
-                    files: vec![],
-                    error: result.error,
-                    provider: result.provider,
-                }))
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(ExecuteResponse {
+                        success: false,
+                        response: String::new(),
+                        files: vec![],
+                        error: result.error,
+                        provider: result.provider,
+                    }),
+                )
             }
         }
-        Err(e) => {
-            (StatusCode::INTERNAL_SERVER_ERROR, Json(ExecuteResponse {
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(ExecuteResponse {
                 success: false,
                 response: String::new(),
                 files: vec![],
                 error: Some(format!("Task execution failed: {}", e)),
                 provider: "none".to_string(),
-            }))
-        }
+            }),
+        ),
     }
 }

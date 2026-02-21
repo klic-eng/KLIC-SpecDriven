@@ -12,9 +12,9 @@ use serde::{Deserialize, Serialize};
 use std::path::Path as FsPath;
 use std::sync::Arc;
 
-use gido::mapping::{MappingManager, MappingEntry};
-use gido::code_quality::{RuleChecker, RuleSeverity};
 use super::super::cache::ApiCache;
+use gido::code_quality::{RuleChecker, RuleSeverity};
+use gido::mapping::{MappingEntry, MappingManager};
 
 /// Response for GET /api/quality/spec/:id
 #[derive(Serialize, Deserialize)]
@@ -73,16 +73,18 @@ pub async fn get_spec_quality(
     }
 
     // Get current directory
-    let project_root = std::env::current_dir()
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let project_root = std::env::current_dir().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     // Load mappings to find files for this spec
     let manager = MappingManager::new();
-    let mapping_file = manager.load()
+    let mapping_file = manager
+        .load()
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     // Get mapping entry for this spec
-    let entry = mapping_file.mappings.get(&spec_id)
+    let entry = mapping_file
+        .mappings
+        .get(&spec_id)
         .ok_or_else(|| {
             Json(serde_json::json!(SpecNotFoundError {
                 error: "Spec not found in mappings".to_string(),
@@ -97,7 +99,10 @@ pub async fn get_spec_quality(
     // Cache the result for 5 minutes
     if let Ok(json_str) = serde_json::to_string(&result) {
         use std::time::Duration;
-        cache.quality_analysis.set(cache_key, json_str, Some(Duration::from_secs(300))).await;
+        cache
+            .quality_analysis
+            .set(cache_key, json_str, Some(Duration::from_secs(300)))
+            .await;
     }
 
     Ok(Json(result))
@@ -126,8 +131,7 @@ fn analyze_spec_quality(
             continue;
         }
 
-        let code = std::fs::read_to_string(&full_path)
-            .unwrap_or_default();
+        let code = std::fs::read_to_string(&full_path).unwrap_or_default();
 
         if code.is_empty() {
             continue;
@@ -152,9 +156,7 @@ fn analyze_spec_quality(
 
         // Calculate file score (0.0 to 1.0)
         // Each violation reduces score based on severity
-        let penalty = (critical as f64 * 0.3)
-            + (high as f64 * 0.15)
-            + (medium as f64 * 0.05);
+        let penalty = (critical as f64 * 0.3) + (high as f64 * 0.15) + (medium as f64 * 0.05);
         let file_score = f64::max(1.0 - penalty, 0.0);
 
         file_summaries.push(FileQualitySummary {
@@ -198,9 +200,8 @@ fn calculate_spec_trust_score(
 
     // Average file scores if available
     if !file_summaries.is_empty() {
-        let avg_file_score: f64 = file_summaries.iter()
-            .map(|f| f.score)
-            .sum::<f64>() / file_summaries.len() as f64;
+        let avg_file_score: f64 =
+            file_summaries.iter().map(|f| f.score).sum::<f64>() / file_summaries.len() as f64;
 
         // Weight base score and average file score
         (base_score * 0.7) + (avg_file_score * 0.3)

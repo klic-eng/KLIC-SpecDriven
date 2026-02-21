@@ -2,10 +2,10 @@
 //!
 //! 세션별 대화 히스토리 및 상태 관리
 
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
-use chrono::{DateTime, Utc};
 
 /// 메시지 역할
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -163,9 +163,7 @@ impl SessionManager {
         let now = Utc::now();
         let timeout = chrono::Duration::seconds(self.timeout_seconds as i64);
 
-        sessions.retain(|_, ctx| {
-            now.signed_duration_since(ctx.last_activity) < timeout
-        });
+        sessions.retain(|_, ctx| now.signed_duration_since(ctx.last_activity) < timeout);
     }
 
     /// 활성 세션 수

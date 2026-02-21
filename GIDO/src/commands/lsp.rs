@@ -4,12 +4,12 @@
 
 use clap::Subcommand;
 use colored::Colorize;
+use std::collections::HashMap;
+use std::sync::Arc;
+use tokio::sync::RwLock;
 use tower_lsp::jsonrpc::Result as LspResult;
 use tower_lsp::lsp_types::*;
 use tower_lsp::{Client, LanguageServer, LspService, Server};
-use std::sync::Arc;
-use tokio::sync::RwLock;
-use std::collections::HashMap;
 
 /// LSP 액션
 #[derive(Subcommand, Clone)]
@@ -55,20 +55,31 @@ impl GidoLsp {
 
         for (line_num, line) in text.lines().enumerate() {
             // EARS 키워드 검사
-            if line.contains("SHALL") || line.contains("MUST") || line.contains("SHOULD") || line.contains("MAY") {
+            if line.contains("SHALL")
+                || line.contains("MUST")
+                || line.contains("SHOULD")
+                || line.contains("MAY")
+            {
                 // 올바른 형식 확인: WHEN ... THE SYSTEM SHALL/MUST/SHOULD/MAY ...
                 if !line.contains("WHEN") && !line.contains("THE SYSTEM") {
                     // 경고: EARS 형식 불완전
                     if line.contains("SHALL") || line.contains("MUST") {
                         diagnostics.push(Diagnostic {
                             range: Range {
-                                start: Position { line: line_num as u32, character: 0 },
-                                end: Position { line: line_num as u32, character: line.len() as u32 },
+                                start: Position {
+                                    line: line_num as u32,
+                                    character: 0,
+                                },
+                                end: Position {
+                                    line: line_num as u32,
+                                    character: line.len() as u32,
+                                },
                             },
                             severity: Some(DiagnosticSeverity::WARNING),
                             code: Some(NumberOrString::String("EARS-001".to_string())),
                             source: Some("gido".to_string()),
-                            message: "EARS 형식 권장: WHEN [조건] THE SYSTEM SHALL/MUST [동작]".to_string(),
+                            message: "EARS 형식 권장: WHEN [조건] THE SYSTEM SHALL/MUST [동작]"
+                                .to_string(),
                             ..Default::default()
                         });
                     }
@@ -78,12 +89,21 @@ impl GidoLsp {
             // 요구사항 번호 형식 검사 (1.1, 2.3 등)
             if req_re.is_match(line.trim()) {
                 // 요구사항에 SHALL/MUST/SHOULD/MAY가 없으면 경고
-                if !line.contains("SHALL") && !line.contains("MUST") &&
-                   !line.contains("SHOULD") && !line.contains("MAY") {
+                if !line.contains("SHALL")
+                    && !line.contains("MUST")
+                    && !line.contains("SHOULD")
+                    && !line.contains("MAY")
+                {
                     diagnostics.push(Diagnostic {
                         range: Range {
-                            start: Position { line: line_num as u32, character: 0 },
-                            end: Position { line: line_num as u32, character: line.len() as u32 },
+                            start: Position {
+                                line: line_num as u32,
+                                character: 0,
+                            },
+                            end: Position {
+                                line: line_num as u32,
+                                character: line.len() as u32,
+                            },
                         },
                         severity: Some(DiagnosticSeverity::HINT),
                         code: Some(NumberOrString::String("RFC2119-001".to_string())),
@@ -98,8 +118,14 @@ impl GidoLsp {
             if line.contains("WHEN") && line.trim().ends_with("WHEN") {
                 diagnostics.push(Diagnostic {
                     range: Range {
-                        start: Position { line: line_num as u32, character: 0 },
-                        end: Position { line: line_num as u32, character: line.len() as u32 },
+                        start: Position {
+                            line: line_num as u32,
+                            character: 0,
+                        },
+                        end: Position {
+                            line: line_num as u32,
+                            character: line.len() as u32,
+                        },
                     },
                     severity: Some(DiagnosticSeverity::ERROR),
                     code: Some(NumberOrString::String("EARS-002".to_string())),
@@ -131,7 +157,7 @@ impl GidoLsp {
                 insert_text_format: Some(InsertTextFormat::SNIPPET),
                 detail: Some("EARS Ubiquitous 패턴".to_string()),
                 documentation: Some(Documentation::String(
-                    "기본 요구사항 형식. 항상 적용되는 동작을 정의합니다.".to_string()
+                    "기본 요구사항 형식. 항상 적용되는 동작을 정의합니다.".to_string(),
                 )),
                 ..Default::default()
             });
@@ -143,7 +169,7 @@ impl GidoLsp {
                 insert_text_format: Some(InsertTextFormat::SNIPPET),
                 detail: Some("EARS + RFC 2119 필수 요구사항".to_string()),
                 documentation: Some(Documentation::String(
-                    "절대 필수 요구사항. 예외 없이 반드시 구현해야 합니다.".to_string()
+                    "절대 필수 요구사항. 예외 없이 반드시 구현해야 합니다.".to_string(),
                 )),
                 ..Default::default()
             });
@@ -155,7 +181,7 @@ impl GidoLsp {
                 insert_text_format: Some(InsertTextFormat::SNIPPET),
                 detail: Some("EARS State-Driven 패턴".to_string()),
                 documentation: Some(Documentation::String(
-                    "상태 기반 요구사항. 특정 상태일 때의 동작을 정의합니다.".to_string()
+                    "상태 기반 요구사항. 특정 상태일 때의 동작을 정의합니다.".to_string(),
                 )),
                 ..Default::default()
             });
@@ -167,7 +193,7 @@ impl GidoLsp {
                 insert_text_format: Some(InsertTextFormat::SNIPPET),
                 detail: Some("EARS Optional 패턴".to_string()),
                 documentation: Some(Documentation::String(
-                    "선택적 요구사항. 구현이 선택 사항인 기능을 정의합니다.".to_string()
+                    "선택적 요구사항. 구현이 선택 사항인 기능을 정의합니다.".to_string(),
                 )),
                 ..Default::default()
             });
@@ -237,11 +263,16 @@ impl LanguageServer for GidoLsp {
         let text = params.text_document.text.clone();
 
         // 문서 저장
-        self.documents.write().await.insert(uri.clone(), text.clone());
+        self.documents
+            .write()
+            .await
+            .insert(uri.clone(), text.clone());
 
         // 진단 실행
         let diagnostics = self.validate_document(&uri, &text).await;
-        self.client.publish_diagnostics(uri, diagnostics, None).await;
+        self.client
+            .publish_diagnostics(uri, diagnostics, None)
+            .await;
     }
 
     async fn did_change(&self, params: DidChangeTextDocumentParams) {
@@ -251,16 +282,24 @@ impl LanguageServer for GidoLsp {
             let text = change.text;
 
             // 문서 업데이트
-            self.documents.write().await.insert(uri.clone(), text.clone());
+            self.documents
+                .write()
+                .await
+                .insert(uri.clone(), text.clone());
 
             // 진단 실행
             let diagnostics = self.validate_document(&uri, &text).await;
-            self.client.publish_diagnostics(uri, diagnostics, None).await;
+            self.client
+                .publish_diagnostics(uri, diagnostics, None)
+                .await;
         }
     }
 
     async fn did_close(&self, params: DidCloseTextDocumentParams) {
-        self.documents.write().await.remove(&params.text_document.uri);
+        self.documents
+            .write()
+            .await
+            .remove(&params.text_document.uri);
     }
 
     async fn completion(&self, params: CompletionParams) -> LspResult<Option<CompletionResponse>> {
@@ -326,7 +365,8 @@ impl LanguageServer for GidoLsp {
                             kind: MarkupKind::Markdown,
                             value: "**EARS Event-Driven Pattern**\n\n\
                                 `WHEN [이벤트] THE SYSTEM SHALL [동작]`\n\n\
-                                이벤트가 발생했을 때의 시스템 동작을 정의합니다.".to_string(),
+                                이벤트가 발생했을 때의 시스템 동작을 정의합니다."
+                                .to_string(),
                         }),
                         range: None,
                     }));
@@ -341,23 +381,16 @@ impl LanguageServer for GidoLsp {
 /// LSP 명령어 핸들러
 pub fn handle_lsp(action: LspAction) -> Result<(), String> {
     match action {
-        LspAction::Start { debug } => {
-            handle_lsp_start(debug)
-        }
-        LspAction::Status => {
-            handle_lsp_status()
-        }
-        LspAction::Setup { editor } => {
-            handle_lsp_setup(&editor)
-        }
+        LspAction::Start { debug } => handle_lsp_start(debug),
+        LspAction::Status => handle_lsp_status(),
+        LspAction::Setup { editor } => handle_lsp_setup(&editor),
     }
 }
 
 /// LSP 서버 시작
 fn handle_lsp_start(debug: bool) -> Result<(), String> {
     // tokio 런타임 생성
-    let rt = tokio::runtime::Runtime::new()
-        .map_err(|e| format!("런타임 생성 실패: {}", e))?;
+    let rt = tokio::runtime::Runtime::new().map_err(|e| format!("런타임 생성 실패: {}", e))?;
 
     rt.block_on(async {
         let stdin = tokio::io::stdin();
@@ -372,9 +405,15 @@ fn handle_lsp_start(debug: bool) -> Result<(), String> {
 
 /// LSP 상태 확인
 fn handle_lsp_status() -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📝 GIDO LSP Status".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     println!("\n  {} GIDO LSP 서버 정보:", "ℹ".cyan());
     println!("    버전: {}", env!("CARGO_PKG_VERSION"));

@@ -2,8 +2,8 @@
 //!
 //! Combines mapping data with quality scores to provide spec-to-code quality insights.
 
-use crate::mapping::{MappingManager, MappingFile};
-use crate::code_quality::{RuleChecker, Violation, RuleSeverity};
+use crate::code_quality::{RuleChecker, RuleSeverity, Violation};
+use crate::mapping::{MappingFile, MappingManager};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -88,7 +88,8 @@ impl MappingQualityIntegrator {
         // Separate mapped and unmapped files
         let mapped_files_set = self.collect_mapped_files(&mapping_file);
         let mapped_files: Vec<String> = mapped_files_set.iter().cloned().collect();
-        let unmapped_files: Vec<String> = all_source_files.iter()
+        let unmapped_files: Vec<String> = all_source_files
+            .iter()
             .filter(|f| !mapped_files_set.contains(*f))
             .cloned()
             .collect();
@@ -103,7 +104,8 @@ impl MappingQualityIntegrator {
         let total_files = all_source_files.len();
         let mapped_count = mapped_files.len();
         let unmapped_count = unmapped_files.len();
-        let overall_quality_score = self.calculate_overall_quality(&spec_summaries, &unmapped_with_issues);
+        let overall_quality_score =
+            self.calculate_overall_quality(&spec_summaries, &unmapped_with_issues);
         let overall_grade = self.score_to_grade(overall_quality_score);
 
         Ok(MappingQualityReport {
@@ -226,7 +228,10 @@ impl MappingQualityIntegrator {
     }
 
     /// Analyze quality for unmapped files
-    fn analyze_unmapped_files(&self, unmapped_files: &[String]) -> Result<Vec<UnmappedFileWithIssues>> {
+    fn analyze_unmapped_files(
+        &self,
+        unmapped_files: &[String],
+    ) -> Result<Vec<UnmappedFileWithIssues>> {
         let mut issues = Vec::new();
 
         for file_path in unmapped_files {
@@ -257,7 +262,11 @@ impl MappingQualityIntegrator {
     }
 
     /// Analyze quality for a single file
-    fn analyze_file_quality(&self, file_path: &str, is_mapped: bool) -> Result<Option<FileQualitySummary>> {
+    fn analyze_file_quality(
+        &self,
+        file_path: &str,
+        is_mapped: bool,
+    ) -> Result<Option<FileQualitySummary>> {
         let full_path = self.project_root.join(file_path);
         if !full_path.exists() {
             return Ok(None);
@@ -431,14 +440,12 @@ mod tests {
     #[test]
     fn test_calculate_file_score_with_critical_violation() {
         let integrator = create_test_integrator();
-        let violations = vec![
-            Violation {
-                rule_id: "test".to_string(),
-                line: 1,
-                message: "test".to_string(),
-                severity: RuleSeverity::Critical,
-            }
-        ];
+        let violations = vec![Violation {
+            rule_id: "test".to_string(),
+            line: 1,
+            message: "test".to_string(),
+            severity: RuleSeverity::Critical,
+        }];
         let score = integrator.calculate_file_score(&violations);
         assert_eq!(score, 0.7); // 1.0 - 0.3
     }

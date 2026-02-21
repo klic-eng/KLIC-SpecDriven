@@ -1,8 +1,8 @@
 //! Phase 6 Instincts & Evolution 완료 검증
 
-use gido::muse::instincts::{Instinct, InstinctStore, InstinctSource};
 use gido::muse::domains::{Domain, DomainClusterer};
 use gido::muse::evolve::EvolutionGenerator;
+use gido::muse::instincts::{Instinct, InstinctSource, InstinctStore};
 use gido::muse::security::SecurityFilter;
 use tempfile::TempDir;
 
@@ -16,7 +16,7 @@ async fn test_phase6_instinct_lifecycle() {
         "test-001".to_string(),
         "testing".to_string(),
         "Write tests first".to_string(),
-        0.8
+        0.8,
     );
     store.save(&instinct).unwrap();
 
@@ -35,11 +35,36 @@ fn test_phase6_domain_clustering() {
     let clusterer = DomainClusterer::new().with_min_confidence(0.5);
 
     let mut instincts = vec![
-        Instinct::new("i1".to_string(), "testing".to_string(), "TDD".to_string(), 0.95),
-        Instinct::new("i2".to_string(), "testing".to_string(), "Unit".to_string(), 0.96),
-        Instinct::new("i3".to_string(), "testing".to_string(), "Mock".to_string(), 0.97),
-        Instinct::new("i4".to_string(), "testing".to_string(), "Assert".to_string(), 0.98),
-        Instinct::new("i5".to_string(), "testing".to_string(), "Coverage".to_string(), 0.99),
+        Instinct::new(
+            "i1".to_string(),
+            "testing".to_string(),
+            "TDD".to_string(),
+            0.95,
+        ),
+        Instinct::new(
+            "i2".to_string(),
+            "testing".to_string(),
+            "Unit".to_string(),
+            0.96,
+        ),
+        Instinct::new(
+            "i3".to_string(),
+            "testing".to_string(),
+            "Mock".to_string(),
+            0.97,
+        ),
+        Instinct::new(
+            "i4".to_string(),
+            "testing".to_string(),
+            "Assert".to_string(),
+            0.98,
+        ),
+        Instinct::new(
+            "i5".to_string(),
+            "testing".to_string(),
+            "Coverage".to_string(),
+            0.99,
+        ),
     ];
 
     // Set occurrences to meet the 500 threshold
@@ -64,11 +89,36 @@ fn test_phase6_evolution_ready() {
     generator.clusterer = DomainClusterer::new().with_min_confidence(0.5);
 
     let mut instincts = vec![
-        Instinct::new("i1".to_string(), "testing".to_string(), "TDD".to_string(), 0.95),
-        Instinct::new("i2".to_string(), "testing".to_string(), "Unit".to_string(), 0.96),
-        Instinct::new("i3".to_string(), "testing".to_string(), "Mock".to_string(), 0.97),
-        Instinct::new("i4".to_string(), "testing".to_string(), "Assert".to_string(), 0.98),
-        Instinct::new("i5".to_string(), "testing".to_string(), "Coverage".to_string(), 0.99),
+        Instinct::new(
+            "i1".to_string(),
+            "testing".to_string(),
+            "TDD".to_string(),
+            0.95,
+        ),
+        Instinct::new(
+            "i2".to_string(),
+            "testing".to_string(),
+            "Unit".to_string(),
+            0.96,
+        ),
+        Instinct::new(
+            "i3".to_string(),
+            "testing".to_string(),
+            "Mock".to_string(),
+            0.97,
+        ),
+        Instinct::new(
+            "i4".to_string(),
+            "testing".to_string(),
+            "Assert".to_string(),
+            0.98,
+        ),
+        Instinct::new(
+            "i5".to_string(),
+            "testing".to_string(),
+            "Coverage".to_string(),
+            0.99,
+        ),
     ];
 
     // Set occurrences to meet the 500 threshold
@@ -102,7 +152,12 @@ fn test_phase6_evolution_not_ready_low_count() {
     let generator = EvolutionGenerator::new();
 
     let instincts = vec![
-        Instinct::new("i1".to_string(), "testing".to_string(), "TDD".to_string(), 0.8),
+        Instinct::new(
+            "i1".to_string(),
+            "testing".to_string(),
+            "TDD".to_string(),
+            0.8,
+        ),
         // Only 1 instinct, not enough for evolution
     ];
 
@@ -117,11 +172,36 @@ fn test_phase6_evolution_not_ready_low_confidence() {
     let clusterer = DomainClusterer::new();
 
     let instincts = vec![
-        Instinct::new("i1".to_string(), "testing".to_string(), "TDD".to_string(), 0.4),
-        Instinct::new("i2".to_string(), "testing".to_string(), "Unit".to_string(), 0.4),
-        Instinct::new("i3".to_string(), "testing".to_string(), "Mock".to_string(), 0.4),
-        Instinct::new("i4".to_string(), "testing".to_string(), "Assert".to_string(), 0.4),
-        Instinct::new("i5".to_string(), "testing".to_string(), "Coverage".to_string(), 0.4),
+        Instinct::new(
+            "i1".to_string(),
+            "testing".to_string(),
+            "TDD".to_string(),
+            0.4,
+        ),
+        Instinct::new(
+            "i2".to_string(),
+            "testing".to_string(),
+            "Unit".to_string(),
+            0.4,
+        ),
+        Instinct::new(
+            "i3".to_string(),
+            "testing".to_string(),
+            "Mock".to_string(),
+            0.4,
+        ),
+        Instinct::new(
+            "i4".to_string(),
+            "testing".to_string(),
+            "Assert".to_string(),
+            0.4,
+        ),
+        Instinct::new(
+            "i5".to_string(),
+            "testing".to_string(),
+            "Coverage".to_string(),
+            0.4,
+        ),
     ];
 
     let clusters = clusterer.cluster(&instincts);
@@ -145,7 +225,7 @@ fn test_phase6_instinct_promotion() {
         "test-001".to_string(),
         "testing".to_string(),
         "TDD".to_string(),
-        0.8
+        0.8,
     );
 
     // 0.7 이상이면 승격 가능
@@ -167,7 +247,7 @@ async fn test_phase6_export_import_roundtrip() {
         "test-001".to_string(),
         "testing".to_string(),
         "TDD".to_string(),
-        0.8
+        0.8,
     );
     store.save(&instinct).unwrap();
 

@@ -62,17 +62,32 @@ impl IntentClassifier {
         }
 
         // HADA Think 워크플로우 (더 구체적인 키워드 우선)
-        if self.matches_any(&msg, &["hada think", "hada 워크플로우", "hada workflow", "종합 분석", "인지 분석"]) {
+        if self.matches_any(
+            &msg,
+            &[
+                "hada think",
+                "hada 워크플로우",
+                "hada workflow",
+                "종합 분석",
+                "인지 분석",
+            ],
+        ) {
             return Intent::HadaThink;
         }
 
         // 검증
-        if self.matches_any(&msg, &["검증", "validate", "문제", "이슈", "오류", "확인해"]) {
+        if self.matches_any(
+            &msg,
+            &["검증", "validate", "문제", "이슈", "오류", "확인해"],
+        ) {
             return Intent::Validate;
         }
 
         // Gap 분석 / 진행 확인
-        if self.matches_any(&msg, &["진행", "얼마나", "구현", "완료", "gap", "진척", "상황"]) {
+        if self.matches_any(
+            &msg,
+            &["진행", "얼마나", "구현", "완료", "gap", "진척", "상황"],
+        ) {
             return Intent::Gap;
         }
 
@@ -82,12 +97,18 @@ impl IntentClassifier {
         }
 
         // 수정 요청
-        if self.matches_any(&msg, &["추가", "수정", "변경", "바꿔", "고쳐", "삭제", "제거"]) {
+        if self.matches_any(
+            &msg,
+            &["추가", "수정", "변경", "바꿔", "고쳐", "삭제", "제거"],
+        ) {
             return Intent::ChangeRequest;
         }
 
         // 승인 (명시적)
-        if self.matches_any(&msg, &["승인할게", "승인해", "approve", "lgtm", "괜찮아", "좋아"]) {
+        if self.matches_any(
+            &msg,
+            &["승인할게", "승인해", "approve", "lgtm", "괜찮아", "좋아"],
+        ) {
             return Intent::Approve;
         }
 
@@ -97,7 +118,8 @@ impl IntentClassifier {
         }
 
         // 검토 시작
-        if self.matches_any(&msg, &["검토 시작", "리뷰 시작", "검토할게", "리뷰할게"]) {
+        if self.matches_any(&msg, &["검토 시작", "리뷰 시작", "검토할게", "리뷰할게"])
+        {
             return Intent::StartReview;
         }
 
@@ -107,12 +129,24 @@ impl IntentClassifier {
         }
 
         // HADA Think (단축 키워드)
-        if self.matches_any(&msg, &["hada", "think", "생각", "종합", "해석", "분석해줘", "분석해"]) {
+        if self.matches_any(
+            &msg,
+            &[
+                "hada",
+                "think",
+                "생각",
+                "종합",
+                "해석",
+                "분석해줘",
+                "분석해",
+            ],
+        ) {
             return Intent::HadaThink;
         }
 
         // 이해하기 (기본)
-        if self.matches_any(&msg, &["뭐", "무엇", "설명", "알려", "뜻", "의미", "어떤"]) {
+        if self.matches_any(&msg, &["뭐", "무엇", "설명", "알려", "뜻", "의미", "어떤"])
+        {
             return Intent::Understand;
         }
 

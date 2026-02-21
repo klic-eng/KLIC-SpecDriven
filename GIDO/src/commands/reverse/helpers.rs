@@ -10,9 +10,17 @@ use crate::reverse::GeneratedSpec;
 /// 제외할 경로 확인
 pub fn is_excluded(path: &Path) -> bool {
     let excluded = [
-        "node_modules", ".git", "target", "dist", "build",
-        "__pycache__", ".pytest_cache", ".mypy_cache",
-        "vendor", ".cargo", ".rustup",
+        "node_modules",
+        ".git",
+        "target",
+        "dist",
+        "build",
+        "__pycache__",
+        ".pytest_cache",
+        ".mypy_cache",
+        "vendor",
+        ".cargo",
+        ".rustup",
     ];
 
     path.components().any(|c| {
@@ -27,7 +35,8 @@ pub fn is_excluded(path: &Path) -> bool {
 
 /// 스펙 메타데이터 저장
 pub fn save_spec_metadata(spec_dir: &Path, spec: &GeneratedSpec) -> Result<(), String> {
-    let meta = format!(r#"{{
+    let meta = format!(
+        r#"{{
   "name": "{}",
   "status": "{}",
   "confidence": {},
@@ -44,8 +53,7 @@ pub fn save_spec_metadata(spec_dir: &Path, spec: &GeneratedSpec) -> Result<(), S
     );
 
     let meta_path = spec_dir.join("metadata.json");
-    fs::write(meta_path, meta)
-        .map_err(|e| format!("메타데이터 저장 실패: {}", e))
+    fs::write(meta_path, meta).map_err(|e| format!("메타데이터 저장 실패: {}", e))
 }
 
 /// 스펙 상태 업데이트
@@ -54,10 +62,15 @@ pub fn update_spec_status(spec_dir: &Path, status: &str) -> Result<(), String> {
     if let Ok(content) = fs::read_to_string(&meta_path) {
         // 간단한 문자열 치환 (JSON 파서 없이)
         let updated = content
-            .replace("\"status\": \"draft\"", &format!("\"status\": \"{}\"", status))
-            .replace("\"status\": \"reviewed\"", &format!("\"status\": \"{}\"", status));
-        fs::write(&meta_path, updated)
-            .map_err(|e| format!("메타데이터 업데이트 실패: {}", e))?;
+            .replace(
+                "\"status\": \"draft\"",
+                &format!("\"status\": \"{}\"", status),
+            )
+            .replace(
+                "\"status\": \"reviewed\"",
+                &format!("\"status\": \"{}\"", status),
+            );
+        fs::write(&meta_path, updated).map_err(|e| format!("메타데이터 업데이트 실패: {}", e))?;
     }
     Ok(())
 }
@@ -114,9 +127,15 @@ pub fn truncate_str(s: &str, max_len: usize) -> String {
 
 /// 지원 언어 목록 핸들러
 pub fn handle_languages() -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       🔧 Supported Languages".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let registry = AnalyzerRegistry::new();
 
@@ -144,7 +163,10 @@ pub fn handle_languages() -> Result<(), String> {
     println!("  {:<15} {:>8}% {:>20}", "PE/PE+", "70", "goblin");
     println!("  {:<15} {:>8}% {:>20}", "Mach-O", "70", "goblin");
 
-    println!("\n  {} 디스어셈블리: x86, x86_64, ARM, ARM64 (capstone)", "✅".green());
+    println!(
+        "\n  {} 디스어셈블리: x86, x86_64, ARM, ARM64 (capstone)",
+        "✅".green()
+    );
 
     // 사용법
     println!("\n  {} 사용법:", "📋".cyan());
@@ -157,17 +179,38 @@ pub fn handle_languages() -> Result<(), String> {
 /// AST-based code analysis legitimacy notice
 /// Displayed before any reverse engineering operation
 pub fn print_ast_analysis_notice() {
-    println!("\n  {}", "📋 AST-Based Code Analysis Notice".bright_blue().bold());
+    println!(
+        "\n  {}",
+        "📋 AST-Based Code Analysis Notice".bright_blue().bold()
+    );
     println!("  {}", "─".repeat(50));
     println!("  This tool is intended for the following purposes only:");
     println!();
-    println!("  {} Analyzing your own code (refactoring/structure analysis)", "✅".green());
-    println!("  {} Learning open-source libraries (license compliant)", "✅".green());
-    println!("  {} Developing static analysis tools (compilers/linters)", "✅".green());
-    println!("  {} Extracting requirements for spec-driven development", "✅".green());
+    println!(
+        "  {} Analyzing your own code (refactoring/structure analysis)",
+        "✅".green()
+    );
+    println!(
+        "  {} Learning open-source libraries (license compliant)",
+        "✅".green()
+    );
+    println!(
+        "  {} Developing static analysis tools (compilers/linters)",
+        "✅".green()
+    );
+    println!(
+        "  {} Extracting requirements for spec-driven development",
+        "✅".green()
+    );
     println!();
-    println!("  {} Unauthorized analysis/copying of copyrighted code", "❌".red());
+    println!(
+        "  {} Unauthorized analysis/copying of copyrighted code",
+        "❌".red()
+    );
     println!("  {} Reusing code in violation of licenses", "❌".red());
-    println!("  {} Analyzing for malicious exploitation purposes", "❌".red());
+    println!(
+        "  {} Analyzing for malicious exploitation purposes",
+        "❌".red()
+    );
     println!("  {}", "─".repeat(50));
 }

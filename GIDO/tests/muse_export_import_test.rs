@@ -14,7 +14,7 @@ async fn test_export_instincts() {
         "test-001".to_string(),
         "testing".to_string(),
         "TDD".to_string(),
-        0.8
+        0.8,
     );
     store.save(&instinct).unwrap();
 
@@ -37,7 +37,7 @@ async fn test_import_instincts() {
         "test-002".to_string(),
         "debugging".to_string(),
         "Debug".to_string(),
-        0.7
+        0.7,
     );
     store.save(&instinct).unwrap();
 

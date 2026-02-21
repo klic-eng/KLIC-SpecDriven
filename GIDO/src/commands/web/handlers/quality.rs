@@ -2,19 +2,15 @@
 //!
 //! 품질 분석 및 리포트 REST API 핸들러
 
-use axum::{
-    http::StatusCode,
-    response::Json,
-    extract::Extension,
-};
+use axum::{extract::Extension, http::StatusCode, response::Json};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use gido::code_quality::{TRUSTScore, MetricValue, RuleChecker};
-use super::quality_trends::{save_quality_snapshot, QualityScores};
 use super::super::cache::ApiCache;
 use super::super::scan_state::{ScanState, ScanStateInfo, ScanStatus};
+use super::quality_trends::{save_quality_snapshot, QualityScores};
+use gido::code_quality::{MetricValue, RuleChecker, TRUSTScore};
 
 #[derive(Serialize, Deserialize)]
 pub struct QualityAnalysisResponse {
@@ -168,13 +164,13 @@ pub async fn analyze_quality(
     // Use "global" as spec_id for project-wide analysis
     let scores = QualityScores {
         trust_score: overall,
-        t_map: 0.0,  // Not calculated in project-wide analysis
+        t_map: 0.0, // Not calculated in project-wide analysis
         r_syntax: 0.0,
         u_std: 0.0,
         s_sec: security_score.to_percentage(),
         t_cov: test_score.to_percentage(),
     };
-    let _ = save_quality_snapshot("global", &scores);  // Non-blocking: save fails silently
+    let _ = save_quality_snapshot("global", &scores); // Non-blocking: save fails silently
 
     let response = QualityAnalysisResponse {
         trust_score: overall,
@@ -192,13 +188,18 @@ pub async fn analyze_quality(
 
     // Cache the result
     if let Ok(json_str) = serde_json::to_string(&response) {
-        cache.quality_analysis.set(cache_key.to_string(), json_str, None).await;
+        cache
+            .quality_analysis
+            .set(cache_key.to_string(), json_str, None)
+            .await;
     }
 
     Ok(Json(response))
 }
 
-pub async fn check_quality(Json(payload): Json<QualityCheckRequest>) -> Result<Json<QualityCheckResponse>, StatusCode> {
+pub async fn check_quality(
+    Json(payload): Json<QualityCheckRequest>,
+) -> Result<Json<QualityCheckResponse>, StatusCode> {
     let project_root = std::env::current_dir().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let checker = RuleChecker::new();
     let target_path = project_root.join(&payload.path);
@@ -214,15 +215,16 @@ pub async fn check_quality(Json(payload): Json<QualityCheckRequest>) -> Result<J
     }
 
     let display_path = payload.path.clone();
-    let violations: Vec<ViolationInfo> = all_violations.iter().map(|v| {
-        ViolationInfo {
+    let violations: Vec<ViolationInfo> = all_violations
+        .iter()
+        .map(|v| ViolationInfo {
             rule_id: v.rule_id.clone(),
             file: display_path.clone(),
             line: v.line,
             message: v.message.clone(),
             severity: format!("{:?}", v.severity),
-        }
-    }).collect();
+        })
+        .collect();
 
     let total_count = violations.len();
 
@@ -242,7 +244,7 @@ pub struct ReportQuery {
 pub async fn generate_report(
     query: axum::extract::Query<ReportQuery>,
 ) -> Result<Json<QualityReportResponse>, StatusCode> {
-    use crate::commands::quality::report::{QualityReportGenerator, to_json, to_markdown, to_html};
+    use crate::commands::quality::report::{to_html, to_json, to_markdown, QualityReportGenerator};
 
     let specs_dir = crate::gido_paths::specs_dir();
     let fmt = query.format.as_deref().unwrap_or("json");
@@ -252,7 +254,10 @@ pub async fn generate_report(
         return Ok(Json(QualityReportResponse {
             format: fmt.to_string(),
             content: match fmt {
-                "markdown" | "md" => "# 품질 리포트\n\n스펙이 없습니다. `gido spec new`로 스펙을 생성하세요.".to_string(),
+                "markdown" | "md" => {
+                    "# 품질 리포트\n\n스펙이 없습니다. `gido spec new`로 스펙을 생성하세요."
+                        .to_string()
+                }
                 "html" => "<h1>품질 리포트</h1><p>스펙이 없습니다.</p>".to_string(),
                 _ => r#"{"summary":{"total_specs":0,"overall_score":0}}"#.to_string(),
             },
@@ -261,7 +266,9 @@ pub async fn generate_report(
     }
 
     let generator = QualityReportGenerator::new(specs_dir);
-    let report = generator.generate().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let report = generator
+        .generate()
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     let content = match fmt {
         "markdown" | "md" => to_markdown(&report),
@@ -344,7 +351,11 @@ pub async fn code_quality(
                 continue;
             }
 
-            let display_path = path.strip_prefix("./").unwrap_or(path).display().to_string();
+            let display_path = path
+                .strip_prefix("./")
+                .unwrap_or(path)
+                .display()
+                .to_string();
             let mut critical_count = 0usize;
 
             let violations: Vec<ViolationInfo> = raw_violations
@@ -389,7 +400,14 @@ pub async fn code_quality(
     // Cache the result for 5 minutes
     if let Ok(json_str) = serde_json::to_string(&response) {
         use std::time::Duration;
-        cache.quality_code.set(cache_key.to_string(), json_str, Some(Duration::from_secs(300))).await;
+        cache
+            .quality_code
+            .set(
+                cache_key.to_string(),
+                json_str,
+                Some(Duration::from_secs(300)),
+            )
+            .await;
     }
 
     Ok(Json(response))
@@ -423,7 +441,10 @@ pub async fn start_scan(
             Ok(_) => {
                 scan_state_clone.complete("스캔 완료".to_string()).await;
                 // 캐시 무효화 (새 데이터가 있으므로)
-                cache_clone.quality_code.invalidate("quality_code_global").await;
+                cache_clone
+                    .quality_code
+                    .invalidate("quality_code_global")
+                    .await;
             }
             Err(e) => {
                 scan_state_clone.fail(e).await;
@@ -484,10 +505,7 @@ fn count_code_files(path: &PathBuf) -> usize {
 }
 
 /// 백그라운드 스캔 실행
-async fn run_code_scan(
-    scan_state: &ScanState,
-    cache: &Arc<ApiCache>,
-) -> Result<(), String> {
+async fn run_code_scan(scan_state: &ScanState, cache: &Arc<ApiCache>) -> Result<(), String> {
     use std::time::Duration;
     let checker = RuleChecker::new();
     let target_path = PathBuf::from(".");
@@ -533,12 +551,25 @@ async fn run_code_scan(
                 files_scanned += 1;
                 // 10개 파일마다 진행률 업데이트
                 if files_scanned.is_multiple_of(10) {
-                    scan_state.update_progress(files_scanned, format!("스캔 중... ({}/{})", files_scanned, scan_state.get().await.total_files)).await;
+                    scan_state
+                        .update_progress(
+                            files_scanned,
+                            format!(
+                                "스캔 중... ({}/{})",
+                                files_scanned,
+                                scan_state.get().await.total_files
+                            ),
+                        )
+                        .await;
                 }
                 continue;
             }
 
-            let display_path = path.strip_prefix("./").unwrap_or(path).display().to_string();
+            let display_path = path
+                .strip_prefix("./")
+                .unwrap_or(path)
+                .display()
+                .to_string();
             let mut critical_count = 0usize;
 
             let violations: Vec<ViolationInfo> = raw_violations
@@ -583,7 +614,14 @@ async fn run_code_scan(
 
     // 캐시에 저장
     if let Ok(json_str) = serde_json::to_string(&response) {
-        cache.quality_code.set("quality_code_global".to_string(), json_str, Some(Duration::from_secs(300))).await;
+        cache
+            .quality_code
+            .set(
+                "quality_code_global".to_string(),
+                json_str,
+                Some(Duration::from_secs(300)),
+            )
+            .await;
     }
 
     Ok(())

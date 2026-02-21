@@ -2,16 +2,12 @@
 //!
 //! REST API for change proposal management
 
-use axum::{
-    Json,
-    extract::Path,
-    http::StatusCode,
-};
+use axum::{extract::Path, http::StatusCode, Json};
 use serde::{Deserialize, Serialize};
 
 use crate::commands::change::{
+    helpers::{list_changes, load_change, next_change_id, save_change, spec_exists},
     types::{ChangeProposal, ChangeStatus, ChangeSummary},
-    helpers::{load_change, save_change, list_changes, next_change_id, spec_exists},
 };
 
 /// API 응답 타입
@@ -100,17 +96,33 @@ pub struct ApplyRequest {
 pub async fn changes_list_handler() -> Result<Json<ApiResponse<ChangeListResponse>>, StatusCode> {
     match list_changes() {
         Ok(proposals) => {
-            let summaries: Vec<ChangeSummary> = proposals.iter()
-                .map(ChangeSummary::from)
-                .collect();
+            let summaries: Vec<ChangeSummary> = proposals.iter().map(ChangeSummary::from).collect();
 
             let by_status = ChangeCountByStatus {
-                draft: proposals.iter().filter(|p| p.status == ChangeStatus::Draft).count(),
-                proposed: proposals.iter().filter(|p| p.status == ChangeStatus::Proposed).count(),
-                approved: proposals.iter().filter(|p| p.status == ChangeStatus::Approved).count(),
-                applied: proposals.iter().filter(|p| p.status == ChangeStatus::Applied).count(),
-                archived: proposals.iter().filter(|p| p.status == ChangeStatus::Archived).count(),
-                rejected: proposals.iter().filter(|p| p.status == ChangeStatus::Rejected).count(),
+                draft: proposals
+                    .iter()
+                    .filter(|p| p.status == ChangeStatus::Draft)
+                    .count(),
+                proposed: proposals
+                    .iter()
+                    .filter(|p| p.status == ChangeStatus::Proposed)
+                    .count(),
+                approved: proposals
+                    .iter()
+                    .filter(|p| p.status == ChangeStatus::Approved)
+                    .count(),
+                applied: proposals
+                    .iter()
+                    .filter(|p| p.status == ChangeStatus::Applied)
+                    .count(),
+                archived: proposals
+                    .iter()
+                    .filter(|p| p.status == ChangeStatus::Archived)
+                    .count(),
+                rejected: proposals
+                    .iter()
+                    .filter(|p| p.status == ChangeStatus::Rejected)
+                    .count(),
             };
 
             let total = summaries.len();
@@ -237,10 +249,12 @@ pub async fn change_status_handler(
 
     let new_status = match ChangeStatus::from_str(&req.status) {
         Some(s) => s,
-        None => return Ok(Json(ApiResponse::err(&format!(
-            "잘못된 상태: {} (draft, proposed, approved, rejected 중 하나)",
-            req.status
-        )))),
+        None => {
+            return Ok(Json(ApiResponse::err(&format!(
+                "잘못된 상태: {} (draft, proposed, approved, rejected 중 하나)",
+                req.status
+            ))))
+        }
     };
 
     // 상태 전이
@@ -284,8 +298,8 @@ pub async fn apply_change_handler(
             let file_path = spec_dir.join(&delta.file_path);
 
             match delta.delta_type {
-                crate::commands::change::types::DeltaType::Added |
-                crate::commands::change::types::DeltaType::Modified => {
+                crate::commands::change::types::DeltaType::Added
+                | crate::commands::change::types::DeltaType::Modified => {
                     if let Some(ref content) = delta.after {
                         if let Some(parent) = file_path.parent() {
                             let _ = std::fs::create_dir_all(parent);
@@ -314,7 +328,11 @@ pub async fn apply_change_handler(
         }
     } else {
         // 드라이런: 적용 예정 파일 목록
-        applied_files = proposal.deltas.iter().map(|d| d.file_path.clone()).collect();
+        applied_files = proposal
+            .deltas
+            .iter()
+            .map(|d| d.file_path.clone())
+            .collect();
     }
 
     Ok(Json(ApiResponse::ok(ApplyResult {
@@ -358,7 +376,8 @@ pub async fn archive_change_handler(
     }
 
     // 상태 변경
-    if let Err(e) = proposal.set_status(ChangeStatus::Archived, Some("아카이브됨".to_string())) {
+    if let Err(e) = proposal.set_status(ChangeStatus::Archived, Some("아카이브됨".to_string()))
+    {
         return Ok(Json(ApiResponse::err(&e)));
     }
 
@@ -379,17 +398,21 @@ pub async fn change_diff_handler(
         Err(e) => return Ok(Json(ApiResponse::err(&e))),
     };
 
-    let diffs: Vec<DiffItem> = proposal.deltas.iter().map(|d| DiffItem {
-        delta_type: match d.delta_type {
-            crate::commands::change::types::DeltaType::Added => "added".to_string(),
-            crate::commands::change::types::DeltaType::Modified => "modified".to_string(),
-            crate::commands::change::types::DeltaType::Removed => "removed".to_string(),
-        },
-        spec_id: d.spec_id.clone(),
-        file_path: d.file_path.clone(),
-        before: d.before.clone(),
-        after: d.after.clone(),
-    }).collect();
+    let diffs: Vec<DiffItem> = proposal
+        .deltas
+        .iter()
+        .map(|d| DiffItem {
+            delta_type: match d.delta_type {
+                crate::commands::change::types::DeltaType::Added => "added".to_string(),
+                crate::commands::change::types::DeltaType::Modified => "modified".to_string(),
+                crate::commands::change::types::DeltaType::Removed => "removed".to_string(),
+            },
+            spec_id: d.spec_id.clone(),
+            file_path: d.file_path.clone(),
+            before: d.before.clone(),
+            after: d.after.clone(),
+        })
+        .collect();
 
     Ok(Json(ApiResponse::ok(DiffResponse {
         id: proposal.id,

@@ -19,7 +19,9 @@ impl MappingManager {
 
     /// 테스트용: 지정된 경로를 사용하는 매니저 생성
     pub fn with_root(root: PathBuf) -> Self {
-        Self { test_root: Some(root) }
+        Self {
+            test_root: Some(root),
+        }
     }
 
     fn mapping_path(&self) -> PathBuf {
@@ -48,7 +50,8 @@ impl MappingManager {
     pub fn save(&self, mapping_file: &MappingFile) -> std::result::Result<(), String> {
         let path = self.mapping_path();
 
-        let parent = path.parent()
+        let parent = path
+            .parent()
             .ok_or_else(|| format!("Invalid path: {}", path.display()))?;
         std::fs::create_dir_all(parent)
             .map_err(|e| format!("Failed to create mappings directory: {}", e))?;

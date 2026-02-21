@@ -45,7 +45,10 @@ pub enum BrowserAction {
 fn find_agent_browser() -> Result<PathBuf, Box<dyn std::error::Error>> {
     // 1. GIDO 소스에서 찾기
     if let Ok(gido_source) = find_gido_source() {
-        let ab_path = gido_source.join("sub-modules").join("tools").join("agent-browser");
+        let ab_path = gido_source
+            .join("sub-modules")
+            .join("tools")
+            .join("agent-browser");
         if ab_path.exists() {
             return Ok(ab_path);
         }
@@ -118,9 +121,7 @@ pub fn handle_browser(action: BrowserAction) -> Result<(), Box<dyn std::error::E
             .status()?
     } else {
         // 바이너리 직접 실행
-        Command::new(&ab_path)
-            .args(&args)
-            .status()?
+        Command::new(&ab_path).args(&args).status()?
     };
 
     if !status.success() {

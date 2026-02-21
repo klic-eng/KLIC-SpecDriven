@@ -1,9 +1,9 @@
 //! Phase 5 Feedback System & CLI Completion 완료 검증
 
-use gido::muse::feedback::{Feedback, FeedbackAction, FeedbackStore};
 use gido::muse::confidence::ConfidenceCalculator;
-use tempfile::TempDir;
+use gido::muse::feedback::{Feedback, FeedbackAction, FeedbackStore};
 use std::path::PathBuf;
+use tempfile::TempDir;
 
 #[tokio::test]
 async fn test_phase5_feedback_workflow() {
@@ -15,7 +15,7 @@ async fn test_phase5_feedback_workflow() {
     let feedback = Feedback::new(
         "sug-001".to_string(),
         FeedbackAction::Accept,
-        Some("Good suggestion".to_string())
+        Some("Good suggestion".to_string()),
     );
     store.save(&feedback).await.unwrap();
 
@@ -32,9 +32,30 @@ async fn test_phase5_confidence_calculation() {
     let store = FeedbackStore::new(&feedback_path);
 
     // 피드백 저장
-    store.save(&Feedback::new("test".to_string(), FeedbackAction::Accept, None)).await.unwrap();
-    store.save(&Feedback::new("test".to_string(), FeedbackAction::Accept, None)).await.unwrap();
-    store.save(&Feedback::new("test".to_string(), FeedbackAction::Reject, None)).await.unwrap();
+    store
+        .save(&Feedback::new(
+            "test".to_string(),
+            FeedbackAction::Accept,
+            None,
+        ))
+        .await
+        .unwrap();
+    store
+        .save(&Feedback::new(
+            "test".to_string(),
+            FeedbackAction::Accept,
+            None,
+        ))
+        .await
+        .unwrap();
+    store
+        .save(&Feedback::new(
+            "test".to_string(),
+            FeedbackAction::Reject,
+            None,
+        ))
+        .await
+        .unwrap();
 
     // 피드백 로드 및 통계
     let stats = store.get_stats("test").await.unwrap();
@@ -67,7 +88,7 @@ fn test_phase5_resilience_retry() {
                 Ok("success".to_string())
             }
         },
-        3
+        3,
     );
 
     assert!(result.is_ok());
@@ -85,8 +106,22 @@ async fn test_phase5_full_feedback_loop() {
     let initial_confidence = 0.5;
 
     // 2. Accept 피드백 (2회)
-    store.save(&Feedback::new("sug-001".to_string(), FeedbackAction::Accept, None)).await.unwrap();
-    store.save(&Feedback::new("sug-001".to_string(), FeedbackAction::Accept, None)).await.unwrap();
+    store
+        .save(&Feedback::new(
+            "sug-001".to_string(),
+            FeedbackAction::Accept,
+            None,
+        ))
+        .await
+        .unwrap();
+    store
+        .save(&Feedback::new(
+            "sug-001".to_string(),
+            FeedbackAction::Accept,
+            None,
+        ))
+        .await
+        .unwrap();
 
     // 3. 신뢰도 재계산
     let feedbacks = store.load_for_suggestion("sug-001").await.unwrap();
@@ -99,7 +134,14 @@ async fn test_phase5_full_feedback_loop() {
     assert!(calc.should_promote(new_confidence, 0.7));
 
     // 5. Reject 피드백
-    store.save(&Feedback::new("sug-001".to_string(), FeedbackAction::Reject, None)).await.unwrap();
+    store
+        .save(&Feedback::new(
+            "sug-001".to_string(),
+            FeedbackAction::Reject,
+            None,
+        ))
+        .await
+        .unwrap();
 
     // 6. 신뢰도 재계산
     let feedbacks = store.load_for_suggestion("sug-001").await.unwrap();
@@ -116,9 +158,30 @@ async fn test_phase5_feedback_store_operations() {
     let store = FeedbackStore::new(&feedback_path);
 
     // 다중 피드백 저장
-    store.save(&Feedback::new("sug-001".to_string(), FeedbackAction::Accept, None)).await.unwrap();
-    store.save(&Feedback::new("sug-002".to_string(), FeedbackAction::Reject, Some("Not useful".to_string()))).await.unwrap();
-    store.save(&Feedback::new("sug-001".to_string(), FeedbackAction::Accept, None)).await.unwrap();
+    store
+        .save(&Feedback::new(
+            "sug-001".to_string(),
+            FeedbackAction::Accept,
+            None,
+        ))
+        .await
+        .unwrap();
+    store
+        .save(&Feedback::new(
+            "sug-002".to_string(),
+            FeedbackAction::Reject,
+            Some("Not useful".to_string()),
+        ))
+        .await
+        .unwrap();
+    store
+        .save(&Feedback::new(
+            "sug-001".to_string(),
+            FeedbackAction::Accept,
+            None,
+        ))
+        .await
+        .unwrap();
 
     // 전체 로드
     let all_feedback = store.load_all().await.unwrap();
@@ -132,7 +195,10 @@ async fn test_phase5_feedback_store_operations() {
     assert_eq!(sug002_feedbacks.len(), 1);
 
     // 최근 N개
-    let recent = store.load_recent_for_suggestion("sug-001", 1).await.unwrap();
+    let recent = store
+        .load_recent_for_suggestion("sug-001", 1)
+        .await
+        .unwrap();
     assert_eq!(recent.len(), 1);
 }
 
@@ -189,9 +255,19 @@ async fn test_phase5_calculate_for_suggestion() {
     let calc = ConfidenceCalculator::new();
 
     // 피드백 저장
-    store.save(&Feedback::new("sug-001".to_string(), FeedbackAction::Accept, None)).await.unwrap();
+    store
+        .save(&Feedback::new(
+            "sug-001".to_string(),
+            FeedbackAction::Accept,
+            None,
+        ))
+        .await
+        .unwrap();
 
     // 제안별 신뢰도 계산
-    let confidence = calc.calculate_for_suggestion(0.5, "sug-001", &store).await.unwrap();
+    let confidence = calc
+        .calculate_for_suggestion(0.5, "sug-001", &store)
+        .await
+        .unwrap();
     assert_eq!(confidence, 0.6);
 }

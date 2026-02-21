@@ -3,17 +3,14 @@
 //! 비개발자를 위한 자연어 인터페이스 API
 
 use axum::{
-    response::{Json, IntoResponse},
     http::StatusCode,
+    response::{IntoResponse, Json},
 };
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, LazyLock};
 use tokio::sync::RwLock;
 
-use crate::assistant::{
-    MessageRole,
-    context::SessionManager,
-};
+use crate::assistant::{context::SessionManager, MessageRole};
 
 // 전역 세션 관리자
 static SESSION_MANAGER: LazyLock<Arc<RwLock<SessionManager>>> = LazyLock::new(|| {
@@ -79,10 +76,8 @@ pub struct LlmStatus {
 // ═══════════════════════════════════════════════════════════════════════════
 
 /// POST /api/assistant/chat - 채팅 메시지 전송
-pub async fn assistant_chat_handler(
-    Json(req): Json<ChatRequest>,
-) -> impl IntoResponse {
-    use crate::assistant::{Intent, GidoAssistant};
+pub async fn assistant_chat_handler(Json(req): Json<ChatRequest>) -> impl IntoResponse {
+    use crate::assistant::{GidoAssistant, Intent};
 
     // 세션 관리자에서 컨텍스트 가져오기/생성
     let manager = SESSION_MANAGER.read().await;
@@ -106,12 +101,16 @@ pub async fn assistant_chat_handler(
         context.set_current_message(&req.message);
 
         // 비동기 HADA Think 실행
-        match crate::assistant::hada::HadaThinkExecutor::execute_async(&req.spec_id, &req.message).await {
+        match crate::assistant::hada::HadaThinkExecutor::execute_async(&req.spec_id, &req.message)
+            .await
+        {
             Ok(result) => {
                 let output = format!(
                     "## 🧩 HADA Think 완료\n\n**과제:** {}\n\n{}",
                     result.task,
-                    result.phases.iter()
+                    result
+                        .phases
+                        .iter()
                         .map(|p| format!("### {} {}\n\n{}", p.icon, p.name, p.content))
                         .collect::<Vec<_>>()
                         .join("\n\n")
@@ -129,15 +128,13 @@ pub async fn assistant_chat_handler(
                         "phases": result.phases.iter().map(|p| p.name.clone()).collect::<Vec<_>>(),
                     })),
                 }
-            },
-            Err(e) => {
-                crate::assistant::AssistantResponse {
-                    message: format!("❌ HADA Think 실행 실패: {}", e),
-                    intent: Some("Error".to_string()),
-                    tool_used: Some("hada_think".to_string()),
-                    data: None,
-                }
             }
+            Err(e) => crate::assistant::AssistantResponse {
+                message: format!("❌ HADA Think 실행 실패: {}", e),
+                intent: Some("Error".to_string()),
+                tool_used: Some("hada_think".to_string()),
+                data: None,
+            },
         }
     } else {
         // 다른 의도는 기존 sync 처리 사용
@@ -193,8 +190,10 @@ pub async fn assistant_history_handler(
     let manager = SESSION_MANAGER.read().await;
     let context = manager.get_or_create(&session_id, "");
 
-    let messages: Vec<MessageDto> = context.messages.iter().map(|m| {
-        MessageDto {
+    let messages: Vec<MessageDto> = context
+        .messages
+        .iter()
+        .map(|m| MessageDto {
             role: match m.role {
                 MessageRole::User => "user".to_string(),
                 MessageRole::Assistant => "assistant".to_string(),
@@ -202,8 +201,8 @@ pub async fn assistant_history_handler(
             },
             content: m.content.clone(),
             timestamp: m.timestamp.to_rfc3339(),
-        }
-    }).collect();
+        })
+        .collect();
 
     Json(HistoryResponse {
         session_id: context.session_id.clone(),
@@ -218,10 +217,13 @@ pub async fn assistant_delete_session_handler(
     let manager = SESSION_MANAGER.write().await;
     manager.remove(&session_id);
 
-    (StatusCode::OK, Json(serde_json::json!({
-        "success": true,
-        "message": "세션이 삭제되었습니다"
-    })))
+    (
+        StatusCode::OK,
+        Json(serde_json::json!({
+            "success": true,
+            "message": "세션이 삭제되었습니다"
+        })),
+    )
 }
 
 /// POST /api/assistant/clear/:session_id - 대화 히스토리 초기화
@@ -237,10 +239,13 @@ pub async fn assistant_clear_handler(
     let manager = SESSION_MANAGER.write().await;
     manager.update(context);
 
-    (StatusCode::OK, Json(serde_json::json!({
-        "success": true,
-        "message": "대화 히스토리가 초기화되었습니다"
-    })))
+    (
+        StatusCode::OK,
+        Json(serde_json::json!({
+            "success": true,
+            "message": "대화 히스토리가 초기화되었습니다"
+        })),
+    )
 }
 
 /// LLM 상태 확인
@@ -296,7 +301,7 @@ fn check_llm_status() -> LlmStatus {
             online: false,
             provider: None,
             model: None,
-        }
+        },
     }
 }
 

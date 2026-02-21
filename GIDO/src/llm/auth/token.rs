@@ -52,7 +52,9 @@ pub struct AuthStore {
     pub providers: HashMap<String, ProviderAuth>,
 }
 
-fn default_version() -> u32 { 1 }
+fn default_version() -> u32 {
+    1
+}
 
 impl Default for AuthStore {
     fn default() -> Self {
@@ -109,25 +111,26 @@ impl TokenStore {
     /// provider 토큰 저장
     pub fn save(&self, provider: &str, credential: &OAuthCredential) -> Result<(), TokenError> {
         let mut store = self.load_store().unwrap_or_default();
-        store.providers.insert(provider.to_string(), ProviderAuth {
-            auth_mode: "oauth".to_string(),
-            access_token: credential.access_token.clone(),
-            refresh_token: credential.refresh_token.clone(),
-            expires_at: credential.expires_at,
-            email: credential.email.clone(),
-        });
+        store.providers.insert(
+            provider.to_string(),
+            ProviderAuth {
+                auth_mode: "oauth".to_string(),
+                access_token: credential.access_token.clone(),
+                refresh_token: credential.refresh_token.clone(),
+                expires_at: credential.expires_at,
+                email: credential.email.clone(),
+            },
+        );
 
         let json = serde_json::to_string_pretty(&store)
             .map_err(|e| TokenError::SerializeError(e.to_string()))?;
 
         // 디렉토리 생성
         if let Some(parent) = self.path.parent() {
-            std::fs::create_dir_all(parent)
-                .map_err(|e| TokenError::StorageError(e.to_string()))?;
+            std::fs::create_dir_all(parent).map_err(|e| TokenError::StorageError(e.to_string()))?;
         }
 
-        std::fs::write(&self.path, json)
-            .map_err(|e| TokenError::StorageError(e.to_string()))?;
+        std::fs::write(&self.path, json).map_err(|e| TokenError::StorageError(e.to_string()))?;
 
         // Unix: 파일 권한 0600
         #[cfg(unix)]
@@ -150,7 +153,9 @@ impl TokenStore {
     /// provider 토큰 로드
     pub fn load(&self, provider: &str) -> Result<OAuthCredential, TokenError> {
         let store = self.load_store()?;
-        let entry = store.providers.get(provider)
+        let entry = store
+            .providers
+            .get(provider)
             .ok_or_else(|| TokenError::NotFound(provider.to_string()))?;
 
         Ok(OAuthCredential {
@@ -168,8 +173,7 @@ impl TokenStore {
 
         let json = serde_json::to_string_pretty(&store)
             .map_err(|e| TokenError::SerializeError(e.to_string()))?;
-        std::fs::write(&self.path, json)
-            .map_err(|e| TokenError::StorageError(e.to_string()))?;
+        std::fs::write(&self.path, json).map_err(|e| TokenError::StorageError(e.to_string()))?;
         Ok(())
     }
 
@@ -183,7 +187,9 @@ impl TokenStore {
     /// 모든 provider 상태 반환
     pub fn list_providers(&self) -> Vec<(String, bool)> {
         let store = self.load_store().unwrap_or_default();
-        store.providers.iter()
+        store
+            .providers
+            .iter()
             .map(|(name, entry)| (name.clone(), entry.expires_at > Utc::now()))
             .collect()
     }
@@ -191,8 +197,7 @@ impl TokenStore {
     fn load_store(&self) -> Result<AuthStore, TokenError> {
         let content = std::fs::read_to_string(&self.path)
             .map_err(|e| TokenError::StorageError(e.to_string()))?;
-        serde_json::from_str(&content)
-            .map_err(|e| TokenError::SerializeError(e.to_string()))
+        serde_json::from_str(&content).map_err(|e| TokenError::SerializeError(e.to_string()))
     }
 }
 

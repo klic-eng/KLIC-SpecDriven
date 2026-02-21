@@ -9,8 +9,8 @@ pub async fn run_suggest(self_correct: bool) -> Result<(), String> {
     use gido::gido_paths;
     use gido::muse::analyzers::AnalyzerResult;
     use gido::muse::generators::GeneratorEngine;
-    use gido::muse::self_correction::SelfCorrectionEngine;
     use gido::muse::self_correction::rules::ValidationContext;
+    use gido::muse::self_correction::SelfCorrectionEngine;
     use gido::muse::storage::JsonlStorage;
 
     println!(
@@ -148,8 +148,7 @@ pub async fn run_suggest(self_correct: bool) -> Result<(), String> {
 
         for suggestion in &suggestions {
             // Create context from suggestion
-            let context = ValidationContext::new(&suggestion.title)
-                .with_spec(&suggestion.content);
+            let context = ValidationContext::new(&suggestion.title).with_spec(&suggestion.content);
 
             let feedback = correction_engine.get_feedback(&context);
 
@@ -184,7 +183,10 @@ pub async fn run_suggest(self_correct: bool) -> Result<(), String> {
     }
 
     if suggestions.is_empty() {
-        println!("{} No suggestions remaining after self-correction.", "ℹ".blue());
+        println!(
+            "{} No suggestions remaining after self-correction.",
+            "ℹ".blue()
+        );
         return Ok(());
     }
 
@@ -237,8 +239,8 @@ pub async fn run_suggest(self_correct: bool) -> Result<(), String> {
 
     // === Deficiency Pattern Learning ===
     {
-        use gido::diotima::store::DeficiencyStore;
         use gido::diotima::learner::DeficiencyLearner;
+        use gido::diotima::store::DeficiencyStore;
 
         let store = DeficiencyStore::from_project();
         let all_events = store.load_all_events().unwrap_or_default();
@@ -250,13 +252,63 @@ pub async fn run_suggest(self_correct: bool) -> Result<(), String> {
                 println!("{}", "  📌 스펙 결핍 패턴 (Eros Cycle)".yellow().bold());
                 println!("{}", "  ─────────────────────────────".dimmed());
                 for inst in &instincts {
-                    println!(
-                        "    • {} ({:.0}%)",
-                        inst.action,
-                        inst.confidence * 100.0
-                    );
+                    println!("    • {} ({:.0}%)", inst.action, inst.confidence * 100.0);
                 }
                 println!();
+            }
+        }
+    }
+
+    // === Deficiency Suggestions from latest gap analysis ===
+    {
+        use gido::diotima::suggestions::generate_suggestions;
+
+        let specs_dir = gido_paths::specs_dir();
+        if specs_dir.exists() {
+            if let Ok(entries) = std::fs::read_dir(&specs_dir) {
+                let mut any_suggestions = false;
+                for entry in entries.filter_map(|e| e.ok()) {
+                    let spec_dir = entry.path();
+                    if !spec_dir.is_dir() {
+                        continue;
+                    }
+                    if let Ok(gap_result) = crate::commands::gap::analyze_spec(&spec_dir) {
+                        if let Some(ref diotima) = gap_result.diotima {
+                            let suggestions = generate_suggestions(diotima);
+                            if !suggestions.is_empty() {
+                                if !any_suggestions {
+                                    println!(
+                                        "{}",
+                                        "  💡 결핍 개선 제안 (DeficiencySuggestion)"
+                                            .yellow()
+                                            .bold()
+                                    );
+                                    println!(
+                                        "{}",
+                                        "  ─────────────────────────────────────".dimmed()
+                                    );
+                                    any_suggestions = true;
+                                }
+                                let spec_name = spec_dir
+                                    .file_name()
+                                    .and_then(|n| n.to_str())
+                                    .unwrap_or("unknown");
+                                println!("    {} {}:", "📜".cyan(), spec_name.bold());
+                                for s in suggestions.iter().take(5) {
+                                    let icon = match s.suggestion_type {
+                                        gido::diotima::types::DeficiencySuggestionType::AddRequirement => "🔴",
+                                        gido::diotima::types::DeficiencySuggestionType::FixLayer => "🔒",
+                                        gido::diotima::types::DeficiencySuggestionType::BacklogDefer => "📋",
+                                    };
+                                    println!("      {} [P{}] {}", icon, s.priority, s.description);
+                                }
+                            }
+                        }
+                    }
+                }
+                if any_suggestions {
+                    println!();
+                }
             }
         }
     }
@@ -323,11 +375,7 @@ pub async fn run_suggestions() -> Result<(), String> {
 }
 
 /// Context collection command
-pub async fn run_collect(
-    layer: Option<String>,
-    parallel: bool,
-    reset: bool,
-) -> Result<(), String> {
+pub async fn run_collect(layer: Option<String>, parallel: bool, reset: bool) -> Result<(), String> {
     use gido::muse::context::{ContextCollectorService, ContextLayer};
 
     println!(
@@ -570,10 +618,7 @@ pub async fn run_analyze(
 
     if results.is_empty() {
         println!("{} No new patterns detected", "ℹ".blue());
-        println!(
-            "{} Collect more data or lower thresholds",
-            "💡".yellow()
-        );
+        println!("{} Collect more data or lower thresholds", "💡".yellow());
         return Ok(());
     }
 
@@ -617,7 +662,10 @@ pub async fn run_analyze(
         results.len(),
         ".gido/muse/patterns.jsonl".cyan()
     );
-    println!("{} Run 'gido muse suggest' to generate suggestions", "💡".yellow());
+    println!(
+        "{} Run 'gido muse suggest' to generate suggestions",
+        "💡".yellow()
+    );
     println!(
         "{}",
         "═══════════════════════════════════════════════════════════════".cyan()

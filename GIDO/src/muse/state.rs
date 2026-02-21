@@ -28,10 +28,7 @@ pub enum StorageState {
     },
 
     /// 패턴 승격 - 패턴 수락 3회 → instincts/로 승격
-    PatternPromotion {
-        pattern_id: String,
-        confidence: f64,
-    },
+    PatternPromotion { pattern_id: String, confidence: f64 },
 }
 
 /// Markdown 파일 타입

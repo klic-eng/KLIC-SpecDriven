@@ -78,13 +78,7 @@ impl DiotimaAnalyzer {
             .iter()
             .find(|l| l.unlocked && l.match_rate < 100.0)
             .map(|l| l.layer)
-            .or_else(|| {
-                layers
-                    .iter()
-                    .rev()
-                    .find(|l| l.unlocked)
-                    .map(|l| l.layer)
-            });
+            .or_else(|| layers.iter().rev().find(|l| l.unlocked).map(|l| l.layer));
 
         // Generate deficiencies for unmatched requirements
         let mut deficiencies = Vec::new();

@@ -2,12 +2,12 @@
 //!
 //! create, list, show, delete, rename 명령어 구현
 
-use colored::Colorize;
-use super::types::Domain;
 use super::helpers::{
-    load_registry, save_registry, validate_id,
-    create_domain_dir, remove_domain_dir, create_domain_metadata,
+    create_domain_dir, create_domain_metadata, load_registry, remove_domain_dir, save_registry,
+    validate_id,
 };
+use super::types::Domain;
+use colored::Colorize;
 
 /// 도메인 생성
 pub fn handle_create(id: &str, description: &str) -> Result<(), String> {
@@ -35,9 +35,17 @@ pub fn handle_create(id: &str, description: &str) -> Result<(), String> {
     registry.add(domain);
     save_registry(&registry)?;
 
-    println!("{} 도메인을 생성했습니다: {}", "Created".green().bold(), id.cyan());
+    println!(
+        "{} 도메인을 생성했습니다: {}",
+        "Created".green().bold(),
+        id.cyan()
+    );
     println!("  {} {}", "Description:".dimmed(), description);
-    println!("  {} {}/", "Path:".dimmed(), super::helpers::domain_dir(id).display());
+    println!(
+        "  {} {}/",
+        "Path:".dimmed(),
+        super::helpers::domain_dir(id).display()
+    );
 
     Ok(())
 }
@@ -55,11 +63,18 @@ pub fn handle_list(verbose: bool, json: bool) -> Result<(), String> {
 
     if registry.is_empty() {
         println!("{} 등록된 도메인이 없습니다", "Info:".yellow());
-        println!("  {} gido domain create <id> -d \"설명\"", "Create:".dimmed());
+        println!(
+            "  {} gido domain create <id> -d \"설명\"",
+            "Create:".dimmed()
+        );
         return Ok(());
     }
 
-    println!("{} 도메인 목록 ({}개)", "Domains".cyan().bold(), registry.len());
+    println!(
+        "{} 도메인 목록 ({}개)",
+        "Domains".cyan().bold(),
+        registry.len()
+    );
     println!();
 
     for domain in registry.list() {
@@ -101,7 +116,8 @@ pub fn handle_list(verbose: bool, json: bool) -> Result<(), String> {
 pub fn handle_show(id: &str) -> Result<(), String> {
     let registry = load_registry()?;
 
-    let domain = registry.get(id)
+    let domain = registry
+        .get(id)
         .ok_or_else(|| format!("도메인을 찾을 수 없습니다: {}", id))?;
 
     println!("{} {}", "Domain".cyan().bold(), domain.id.bold());
@@ -126,12 +142,18 @@ pub fn handle_show(id: &str) -> Result<(), String> {
     }
 
     println!();
-    println!("  {} ({}개)", "Dependencies".yellow(), domain.dependencies.len());
+    println!(
+        "  {} ({}개)",
+        "Dependencies".yellow(),
+        domain.dependencies.len()
+    );
     if domain.dependencies.is_empty() {
         println!("    {}", "_의존성 없음_".dimmed());
     } else {
         for dep in &domain.dependencies {
-            let desc = dep.description.as_ref()
+            let desc = dep
+                .description
+                .as_ref()
                 .map(|s| format!(" - {}", s.dimmed()))
                 .unwrap_or_default();
             println!(
@@ -151,34 +173,49 @@ pub fn handle_show(id: &str) -> Result<(), String> {
 pub fn handle_delete(id: &str, force: bool) -> Result<(), String> {
     let mut registry = load_registry()?;
 
-    let domain = registry.get(id)
+    let domain = registry
+        .get(id)
         .ok_or_else(|| format!("도메인을 찾을 수 없습니다: {}", id))?;
 
     // 연결된 스펙이 있으면 경고
     if !domain.specs.is_empty() && !force {
-        println!("{} 도메인에 {}개의 스펙이 연결되어 있습니다:", "Warning:".yellow(), domain.specs.len());
+        println!(
+            "{} 도메인에 {}개의 스펙이 연결되어 있습니다:",
+            "Warning:".yellow(),
+            domain.specs.len()
+        );
         for spec in &domain.specs {
             println!("    {} {}", "•".yellow(), spec);
         }
         println!();
-        println!("  {} --force 옵션으로 강제 삭제할 수 있습니다", "Hint:".dimmed());
+        println!(
+            "  {} --force 옵션으로 강제 삭제할 수 있습니다",
+            "Hint:".dimmed()
+        );
         return Err("연결된 스펙이 있어 삭제할 수 없습니다".to_string());
     }
 
     // 다른 도메인이 이 도메인에 의존하는지 확인
-    let dependents: Vec<_> = registry.list()
+    let dependents: Vec<_> = registry
+        .list()
         .iter()
         .filter(|d| d.id != id && d.dependencies.iter().any(|dep| dep.target == id))
         .map(|d| d.id.clone())
         .collect();
 
     if !dependents.is_empty() && !force {
-        println!("{} 다음 도메인이 이 도메인에 의존합니다:", "Warning:".yellow());
+        println!(
+            "{} 다음 도메인이 이 도메인에 의존합니다:",
+            "Warning:".yellow()
+        );
         for dep_id in &dependents {
             println!("    {} {}", "•".yellow(), dep_id);
         }
         println!();
-        println!("  {} --force 옵션으로 강제 삭제할 수 있습니다", "Hint:".dimmed());
+        println!(
+            "  {} --force 옵션으로 강제 삭제할 수 있습니다",
+            "Hint:".dimmed()
+        );
         return Err("다른 도메인이 의존하고 있어 삭제할 수 없습니다".to_string());
     }
 
@@ -212,12 +249,15 @@ pub fn handle_rename(old_id: &str, new_id: &str) -> Result<(), String> {
     }
 
     // 도메인 가져오기
-    let mut domain = registry.remove(old_id)
+    let mut domain = registry
+        .remove(old_id)
         .ok_or_else(|| format!("도메인을 찾을 수 없습니다: {}", old_id))?;
 
     // ID와 경로 업데이트
     domain.id = new_id.to_string();
-    domain.path = super::helpers::domain_dir(new_id).to_string_lossy().to_string();
+    domain.path = super::helpers::domain_dir(new_id)
+        .to_string_lossy()
+        .to_string();
     domain.updated_at = chrono::Utc::now().to_rfc3339();
 
     // 디렉토리 이름 변경
@@ -246,7 +286,8 @@ pub fn handle_rename(old_id: &str, new_id: &str) -> Result<(), String> {
     registry.add(domain);
     save_registry(&registry)?;
 
-    println!("{} 도메인 이름을 변경했습니다: {} → {}",
+    println!(
+        "{} 도메인 이름을 변경했습니다: {} → {}",
         "Renamed".green().bold(),
         old_id.dimmed(),
         new_id.cyan()

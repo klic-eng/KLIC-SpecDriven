@@ -7,9 +7,8 @@ pub mod server;
 pub mod tools;
 
 pub use protocol::{
-    McpRequest, McpResponse, McpResultResponse, McpErrorResponse, McpError,
-    McpMethod, InitializeParams, ToolCallParams, ServerInfo, ServerCapabilities,
-    ToolDefinition, error_codes,
+    error_codes, InitializeParams, McpError, McpErrorResponse, McpMethod, McpRequest, McpResponse,
+    McpResultResponse, ServerCapabilities, ServerInfo, ToolCallParams, ToolDefinition,
 };
-pub use server::{MuseMcpServer, McpConfig};
-pub use tools::{McpTool, ToolRegistry, ToolOutput};
+pub use server::{McpConfig, MuseMcpServer};
+pub use tools::{McpTool, ToolOutput, ToolRegistry};

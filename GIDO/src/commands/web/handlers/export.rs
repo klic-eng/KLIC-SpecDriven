@@ -4,13 +4,13 @@
 
 use axum::{
     extract::{Path, Query},
-    response::Json,
     http::StatusCode,
+    response::Json,
 };
 use serde::{Deserialize, Serialize};
 
-use super::super::types::*;
 use super::super::helpers::*;
+use super::super::types::*;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Search API 핸들러
@@ -21,7 +21,9 @@ pub struct SearchQuery {
     pub q: Option<String>,
 }
 
-pub async fn search_handler(axum::extract::Query(params): axum::extract::Query<SearchQuery>) -> Json<SearchResponse> {
+pub async fn search_handler(
+    axum::extract::Query(params): axum::extract::Query<SearchQuery>,
+) -> Json<SearchResponse> {
     let query = params.q.unwrap_or_default();
     let mut results = Vec::new();
 
@@ -35,7 +37,13 @@ pub async fn search_handler(axum::extract::Query(params): axum::extract::Query<S
 
     let specs_dir = match find_specs_dir() {
         Some(d) => d,
-        None => return Json(SearchResponse { query, total: 0, results: vec![] }),
+        None => {
+            return Json(SearchResponse {
+                query,
+                total: 0,
+                results: vec![],
+            })
+        }
     };
 
     // 스펙 디렉토리 순회하며 검색
@@ -53,8 +61,15 @@ pub async fn search_handler(axum::extract::Query(params): axum::extract::Query<S
                             // 요구사항 ID 추출
                             let req_id = if line.contains("[G-") {
                                 let start = line.find("[G-").unwrap();
-                                let end = line[start..].find(']').map(|i| start + i + 1).unwrap_or(start + 15);
-                                Some(line[start..end].trim_matches(|c| c == '[' || c == ']').to_string())
+                                let end = line[start..]
+                                    .find(']')
+                                    .map(|i| start + i + 1)
+                                    .unwrap_or(start + 15);
+                                Some(
+                                    line[start..end]
+                                        .trim_matches(|c| c == '[' || c == ']')
+                                        .to_string(),
+                                )
                             } else {
                                 None
                             };
@@ -187,15 +202,17 @@ pub async fn export_handler(
                     if let Some(caps) = re.captures(line) {
                         let req_id = &caps[1];
                         let desc = line.trim();
-                        csv.push_str(&format!("{},\"SFR\",\"{}\",\"Normal\"\n", req_id, desc.replace("\"", "\"\"")));
+                        csv.push_str(&format!(
+                            "{},\"SFR\",\"{}\",\"Normal\"\n",
+                            req_id,
+                            desc.replace("\"", "\"\"")
+                        ));
                     }
                 }
             }
             (csv, format!("{}.csv", id))
         }
-        "markdown" => {
-            (content.clone(), format!("{}.md", id))
-        }
+        "markdown" => (content.clone(), format!("{}.md", id)),
         _ => {
             // JSON 형식
             let json = serde_json::json!({
@@ -203,7 +220,10 @@ pub async fn export_handler(
                 "content": content,
                 "exported_at": chrono::Utc::now().to_rfc3339(),
             });
-            (serde_json::to_string_pretty(&json).unwrap_or_default(), format!("{}.json", id))
+            (
+                serde_json::to_string_pretty(&json).unwrap_or_default(),
+                format!("{}.json", id),
+            )
         }
     };
 
@@ -242,9 +262,7 @@ pub struct DependencyInfo {
     pub dep_type: String,
 }
 
-pub async fn impact_handler(
-    Path(id): Path<String>,
-) -> Result<Json<ImpactResponse>, StatusCode> {
+pub async fn impact_handler(Path(id): Path<String>) -> Result<Json<ImpactResponse>, StatusCode> {
     impact_internal(id).await
 }
 
@@ -301,7 +319,10 @@ async fn impact_internal(id: String) -> Result<Json<ImpactResponse>, StatusCode>
         // 두 의존성 목록 결합 (중복 제거)
         let mut combined = dependencies;
         for dep in design_dependencies {
-            if !combined.iter().any(|d| d.from == dep.from && d.to == dep.to) {
+            if !combined
+                .iter()
+                .any(|d| d.from == dep.from && d.to == dep.to)
+            {
                 combined.push(dep);
             }
         }
@@ -342,9 +363,7 @@ fn extract_mermaid_diagram(content: &str) -> String {
 
 /// requirements.md에서 related_files 추출
 fn extract_related_files(content: &str, spec_id: &str) -> Vec<AffectedFile> {
-    let files_re = regex::Regex::new(
-        r#"related_files:\s*\n\s*-\s+"([^"]+)""#
-    ).unwrap();
+    let files_re = regex::Regex::new(r#"related_files:\s*\n\s*-\s+"([^"]+)""#).unwrap();
 
     let mut files = Vec::new();
     for caps in files_re.captures_iter(content) {
@@ -360,7 +379,10 @@ fn extract_related_files(content: &str, spec_id: &str) -> Vec<AffectedFile> {
     // related_files가 없으면 기본 파일들 추가
     if files.is_empty() {
         files.push(AffectedFile {
-            path: format!("src/main/java/egovframework/edu/{}", spec_id.replace("-", "/")),
+            path: format!(
+                "src/main/java/egovframework/edu/{}",
+                spec_id.replace("-", "/")
+            ),
             change_type: "added".to_string(),
             lines_changed: 0,
         });
@@ -378,7 +400,8 @@ fn parse_mermaid_dependencies(mermaid: &str) -> Vec<DependencyInfo> {
 
     // 간단한 파싱: A --> B 형식 추출 (노드 ID는 영숫자+하이픈 언더스코어)
     // M1, M2, TASK-001, T001, Admin, AuthModule 같은 패턴 지원
-    let edge_re = regex::Regex::new(r#"([A-Z][A-Za-z0-9_-]*)\s*-->\s*([A-Z][A-Za-z0-9_-]*)"#).unwrap();
+    let edge_re =
+        regex::Regex::new(r#"([A-Z][A-Za-z0-9_-]*)\s*-->\s*([A-Z][A-Za-z0-9_-]*)"#).unwrap();
 
     for caps in edge_re.captures_iter(&normalized) {
         let from = caps.get(1).map(|m| m.as_str()).unwrap_or("").to_string();
@@ -397,11 +420,7 @@ fn parse_mermaid_dependencies(mermaid: &str) -> Vec<DependencyInfo> {
             "depends_on".to_string() // 기본값
         };
 
-        dependencies.push(DependencyInfo {
-            from,
-            to,
-            dep_type,
-        });
+        dependencies.push(DependencyInfo { from, to, dep_type });
     }
 
     dependencies
@@ -511,14 +530,12 @@ pub async fn ai_compliance_handler() -> Json<AiComplianceResponse> {
         },
     ];
 
-    let pii_findings = vec![
-        PiiFinding {
-            file: "src/data/sample.json".to_string(),
-            line: 42,
-            pii_type: "email".to_string(),
-            severity: "medium".to_string(),
-        },
-    ];
+    let pii_findings = vec![PiiFinding {
+        file: "src/data/sample.json".to_string(),
+        line: 42,
+        pii_type: "email".to_string(),
+        severity: "medium".to_string(),
+    }];
 
     let deepfake_risk = DeepfakeRisk {
         level: "low".to_string(),

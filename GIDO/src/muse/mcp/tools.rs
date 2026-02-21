@@ -68,9 +68,7 @@ impl Default for ToolRegistry {
 impl ToolRegistry {
     /// 새 레지스트리 생성
     pub fn new() -> Self {
-        let mut registry = Self {
-            tools: Vec::new(),
-        };
+        let mut registry = Self { tools: Vec::new() };
 
         // 기본 툴 등록
         registry.register_default_tools();
@@ -109,7 +107,8 @@ impl ToolRegistry {
                     "status": "running",
                     "patterns_count": 0,
                     "instincts_count": 0
-                })).unwrap_or_else(|_| ToolOutput::text("Status: running".to_string()))
+                }))
+                .unwrap_or_else(|_| ToolOutput::text("Status: running".to_string()))
             },
         });
 
@@ -117,54 +116,42 @@ impl ToolRegistry {
         self.register(McpTool {
             name: "qmd_search".to_string(),
             description: "Search using QMD hybrid search".to_string(),
-            handler: |args, _options| {
-                ToolOutput::text(format!("QMD search for: {}", args))
-            },
+            handler: |args, _options| ToolOutput::text(format!("QMD search for: {}", args)),
         });
 
         // 5. context_search - 컨텍스트 검색
         self.register(McpTool {
             name: "context_search".to_string(),
             description: "Search 6-layer context".to_string(),
-            handler: |args, _options| {
-                ToolOutput::text(format!("Context search: {}", args))
-            },
+            handler: |args, _options| ToolOutput::text(format!("Context search: {}", args)),
         });
 
         // 6. pattern_analyze - 패턴 분석
         self.register(McpTool {
             name: "pattern_analyze".to_string(),
             description: "Analyze code patterns".to_string(),
-            handler: |args, _options| {
-                ToolOutput::text(format!("Pattern analysis: {}", args))
-            },
+            handler: |args, _options| ToolOutput::text(format!("Pattern analysis: {}", args)),
         });
 
         // 7. instinct_get - 본능 조회
         self.register(McpTool {
             name: "instinct_get".to_string(),
             description: "Get instinct by ID".to_string(),
-            handler: |args, _options| {
-                ToolOutput::text(format!("Instinct: {}", args))
-            },
+            handler: |args, _options| ToolOutput::text(format!("Instinct: {}", args)),
         });
 
         // 8. suggestion_accept - 제안 수락
         self.register(McpTool {
             name: "suggestion_accept".to_string(),
             description: "Accept a suggestion".to_string(),
-            handler: |args, _options| {
-                ToolOutput::text(format!("Accepted suggestion: {}", args))
-            },
+            handler: |args, _options| ToolOutput::text(format!("Accepted suggestion: {}", args)),
         });
 
         // 9. suggestion_reject - 제안 거부
         self.register(McpTool {
             name: "suggestion_reject".to_string(),
             description: "Reject a suggestion".to_string(),
-            handler: |args, _options| {
-                ToolOutput::text(format!("Rejected suggestion: {}", args))
-            },
+            handler: |args, _options| ToolOutput::text(format!("Rejected suggestion: {}", args)),
         });
 
         // 10. evolve - 진화 제안 생성
@@ -184,7 +171,8 @@ impl ToolRegistry {
 
     /// 툴 목록 반환
     pub fn list_tools(&self) -> Vec<ToolDefinition> {
-        self.tools.iter()
+        self.tools
+            .iter()
             .map(|tool| ToolDefinition {
                 name: tool.name.clone(),
                 description: tool.description.clone(),
@@ -271,9 +259,11 @@ impl ToolRegistry {
     pub async fn call_tool(
         &self,
         name: &str,
-        arguments: Option<&Value>
+        arguments: Option<&Value>,
     ) -> Result<ToolOutput, String> {
-        let tool = self.tools.iter()
+        let tool = self
+            .tools
+            .iter()
             .find(|t| t.name == name)
             .ok_or_else(|| format!("Tool not found: {}", name))?;
 
@@ -285,10 +275,10 @@ impl ToolRegistry {
         let handler = tool.handler; // Copy the function pointer
 
         // tokio spawn_blocking을 사용하여 동기 함수를 비동기 컨텍스트에서 실행
-        let output = tokio::task::spawn_blocking(move || {
-            handler(&args_str, arguments_clone.as_ref())
-        }).await
-            .map_err(|e| format!("Tool execution panic: {}", e))?;
+        let output =
+            tokio::task::spawn_blocking(move || handler(&args_str, arguments_clone.as_ref()))
+                .await
+                .map_err(|e| format!("Tool execution panic: {}", e))?;
 
         Ok(output)
     }
@@ -355,7 +345,8 @@ mod tests {
         assert_eq!(tools.len(), 10);
 
         // muse_search 툴 확인
-        let search_tool = tools.iter()
+        let search_tool = tools
+            .iter()
             .find(|t| t.name == "muse_search")
             .expect("muse_search tool should exist");
 

@@ -33,7 +33,9 @@ impl std::fmt::Display for DeviceCodeError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             DeviceCodeError::RequestFailed(e) => write!(f, "Device Code 요청 실패: {}", e),
-            DeviceCodeError::Expired => write!(f, "인증 코드가 만료되었습니다 (15분). 다시 시도해주세요."),
+            DeviceCodeError::Expired => {
+                write!(f, "인증 코드가 만료되었습니다 (15분). 다시 시도해주세요.")
+            }
             DeviceCodeError::AccessDenied => write!(f, "접근이 거부되었습니다."),
             DeviceCodeError::PollFailed(e) => write!(f, "토큰 폴링 실패: {}", e),
             DeviceCodeError::TokenExchangeFailed(e) => write!(f, "토큰 교환 실패: {}", e),
@@ -49,11 +51,16 @@ pub struct DeviceUserCodeResponse {
     pub device_auth_id: String,
     #[serde(alias = "usercode")]
     pub user_code: String,
-    #[serde(default = "default_interval", deserialize_with = "deserialize_interval")]
+    #[serde(
+        default = "default_interval",
+        deserialize_with = "deserialize_interval"
+    )]
     pub interval: u64,
 }
 
-fn default_interval() -> u64 { DEFAULT_POLL_INTERVAL }
+fn default_interval() -> u64 {
+    DEFAULT_POLL_INTERVAL
+}
 
 /// interval이 문자열 또는 숫자로 올 수 있음
 fn deserialize_interval<'de, D>(deserializer: D) -> Result<u64, D::Error>
@@ -67,8 +74,12 @@ where
         fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
             f.write_str("a number or string representing interval seconds")
         }
-        fn visit_u64<E: de::Error>(self, v: u64) -> Result<u64, E> { Ok(v) }
-        fn visit_i64<E: de::Error>(self, v: i64) -> Result<u64, E> { Ok(v as u64) }
+        fn visit_u64<E: de::Error>(self, v: u64) -> Result<u64, E> {
+            Ok(v)
+        }
+        fn visit_i64<E: de::Error>(self, v: i64) -> Result<u64, E> {
+            Ok(v as u64)
+        }
         fn visit_str<E: de::Error>(self, v: &str) -> Result<u64, E> {
             v.parse().map_err(de::Error::custom)
         }
@@ -173,9 +184,11 @@ pub fn poll_and_exchange(
 
         // 다른 에러
         let body = response.text().unwrap_or_default();
-        return Err(DeviceCodeError::PollFailed(
-            format!("HTTP {}: {}", status.as_u16(), body)
-        ));
+        return Err(DeviceCodeError::PollFailed(format!(
+            "HTTP {}: {}",
+            status.as_u16(),
+            body
+        )));
     }
 }
 

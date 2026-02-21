@@ -2,8 +2,8 @@
 //!
 //! 파일 I/O, ID 생성 등 유틸리티 함수
 
-use std::path::PathBuf;
 use super::types::ChangeProposal;
+use std::path::PathBuf;
 
 /// .gido 디렉토리 경로
 pub fn gido_dir() -> PathBuf {
@@ -53,8 +53,8 @@ pub fn next_change_id() -> Result<String, String> {
         return Ok("CHG-001".to_string());
     }
 
-    let entries = std::fs::read_dir(&dir)
-        .map_err(|e| format!("changes 디렉토리 읽기 실패: {}", e))?;
+    let entries =
+        std::fs::read_dir(&dir).map_err(|e| format!("changes 디렉토리 읽기 실패: {}", e))?;
 
     let mut max_num = 0;
     for entry in entries.flatten() {
@@ -73,8 +73,7 @@ pub fn next_change_id() -> Result<String, String> {
 /// 변경 제안 저장
 pub fn save_change(proposal: &ChangeProposal) -> Result<(), String> {
     let dir = change_dir(&proposal.id);
-    std::fs::create_dir_all(&dir)
-        .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+    std::fs::create_dir_all(&dir).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
 
     // proposal.md 저장
     let proposal_content = generate_proposal_md(proposal);
@@ -88,10 +87,9 @@ pub fn save_change(proposal: &ChangeProposal) -> Result<(), String> {
 
     // JSON 저장 (머신 리더블)
     let json_path = change_dir(&proposal.id).join("proposal.json");
-    let json_content = serde_json::to_string_pretty(proposal)
-        .map_err(|e| format!("JSON 변환 실패: {}", e))?;
-    std::fs::write(json_path, json_content)
-        .map_err(|e| format!("JSON 저장 실패: {}", e))?;
+    let json_content =
+        serde_json::to_string_pretty(proposal).map_err(|e| format!("JSON 변환 실패: {}", e))?;
+    std::fs::write(json_path, json_content).map_err(|e| format!("JSON 저장 실패: {}", e))?;
 
     Ok(())
 }
@@ -104,11 +102,10 @@ pub fn load_change(id: &str) -> Result<ChangeProposal, String> {
         return Err(format!("변경 제안을 찾을 수 없습니다: {}", id));
     }
 
-    let content = std::fs::read_to_string(&json_path)
-        .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+    let content =
+        std::fs::read_to_string(&json_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
 
-    serde_json::from_str(&content)
-        .map_err(|e| format!("JSON 파싱 실패: {}", e))
+    serde_json::from_str(&content).map_err(|e| format!("JSON 파싱 실패: {}", e))
 }
 
 /// 모든 변경 제안 목록
@@ -118,8 +115,8 @@ pub fn list_changes() -> Result<Vec<ChangeProposal>, String> {
         return Ok(Vec::new());
     }
 
-    let entries = std::fs::read_dir(&dir)
-        .map_err(|e| format!("changes 디렉토리 읽기 실패: {}", e))?;
+    let entries =
+        std::fs::read_dir(&dir).map_err(|e| format!("changes 디렉토리 읽기 실패: {}", e))?;
 
     let mut proposals = Vec::new();
     for entry in entries.flatten() {
@@ -143,8 +140,7 @@ pub fn list_changes() -> Result<Vec<ChangeProposal>, String> {
 pub fn delete_change(id: &str) -> Result<(), String> {
     let dir = change_dir(id);
     if dir.exists() {
-        std::fs::remove_dir_all(&dir)
-            .map_err(|e| format!("삭제 실패: {}", e))?;
+        std::fs::remove_dir_all(&dir).map_err(|e| format!("삭제 실패: {}", e))?;
     }
     Ok(())
 }
@@ -154,7 +150,9 @@ fn generate_proposal_md(proposal: &ChangeProposal) -> String {
     let specs_list = if proposal.affected_specs.is_empty() {
         "_영향받는 스펙 없음_".to_string()
     } else {
-        proposal.affected_specs.iter()
+        proposal
+            .affected_specs
+            .iter()
             .map(|s| format!("- {}", s))
             .collect::<Vec<_>>()
             .join("\n")
@@ -163,7 +161,9 @@ fn generate_proposal_md(proposal: &ChangeProposal) -> String {
     let domains_list = if proposal.affected_domains.is_empty() {
         "_영향받는 도메인 없음_".to_string()
     } else {
-        proposal.affected_domains.iter()
+        proposal
+            .affected_domains
+            .iter()
             .map(|d| format!("- {}", d))
             .collect::<Vec<_>>()
             .join("\n")
@@ -172,12 +172,22 @@ fn generate_proposal_md(proposal: &ChangeProposal) -> String {
     let status_history = if proposal.status_history.is_empty() {
         "_이력 없음_".to_string()
     } else {
-        proposal.status_history.iter()
+        proposal
+            .status_history
+            .iter()
             .map(|h| {
-                let msg = h.message.as_ref()
+                let msg = h
+                    .message
+                    .as_ref()
                     .map(|m| format!(" - {}", m))
                     .unwrap_or_default();
-                format!("- {} → {} ({}){}", h.from.as_str(), h.to.as_str(), h.timestamp, msg)
+                format!(
+                    "- {} → {} ({}){}",
+                    h.from.as_str(),
+                    h.to.as_str(),
+                    h.timestamp,
+                    msg
+                )
             })
             .collect::<Vec<_>>()
             .join("\n")
@@ -241,15 +251,23 @@ fn generate_delta_md(proposal: &ChangeProposal) -> String {
     let deltas_content = if proposal.deltas.is_empty() {
         "_델타 없음_".to_string()
     } else {
-        proposal.deltas.iter()
+        proposal
+            .deltas
+            .iter()
             .map(|d| {
-                let before = d.before.as_ref()
+                let before = d
+                    .before
+                    .as_ref()
                     .map(|b| format!("\n### Before\n```\n{}\n```", b))
                     .unwrap_or_default();
-                let after = d.after.as_ref()
+                let after = d
+                    .after
+                    .as_ref()
                     .map(|a| format!("\n### After\n```\n{}\n```", a))
                     .unwrap_or_default();
-                let req_id = d.requirement_id.as_ref()
+                let req_id = d
+                    .requirement_id
+                    .as_ref()
                     .map(|r| format!(" ({})", r))
                     .unwrap_or_default();
 

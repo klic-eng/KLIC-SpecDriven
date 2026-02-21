@@ -12,7 +12,9 @@ fn test_full_workflow() {
     // Step 1: Create spec
     let spec_dir = project_root.join(".gido/specs/test-workflow");
     fs::create_dir_all(&spec_dir).unwrap();
-    fs::write(spec_dir.join("requirements.md"), r#"
+    fs::write(
+        spec_dir.join("requirements.md"),
+        r#"
 ---
 spec_id: "test-workflow"
 tier: "mvp"
@@ -21,7 +23,9 @@ tier: "mvp"
 ### GFR-001: User Feature (MUST)
 
 WHEN user requests feature, THE SYSTEM SHALL respond correctly.
-"#).unwrap();
+"#,
+    )
+    .unwrap();
 
     // Step 2: Initialize mapping
     fs::create_dir_all(project_root.join(".gido/mappings")).unwrap();
@@ -29,12 +33,16 @@ WHEN user requests feature, THE SYSTEM SHALL respond correctly.
     // Step 3: Generate code (this would use amen, but we'll simulate by creating a file)
     let src_dir = project_root.join("src");
     fs::create_dir_all(&src_dir).unwrap();
-    fs::write(src_dir.join("user.rs"), r#"
+    fs::write(
+        src_dir.join("user.rs"),
+        r#"
 pub fn handle_user_request() -> bool {
     // User feature implementation
     true
 }
-"#).unwrap();
+"#,
+    )
+    .unwrap();
 
     // Step 4: Verify spec exists and is valid
     assert!(spec_dir.join("requirements.md").exists());
@@ -51,7 +59,7 @@ pub fn handle_user_request() -> bool {
 
 #[test]
 fn test_mapping_integration() {
-    use gido::mapping::{MappingManager, MappingEntry};
+    use gido::mapping::{MappingEntry, MappingManager};
 
     let dir = tempdir().unwrap();
     let mapping_path = dir.path().join(".gido/mappings/requirements.toml");
@@ -81,7 +89,7 @@ fn test_mapping_integration() {
 
 #[test]
 fn test_quality_integration() {
-    use gido::code_quality::{TRUSTScore, MetricValue, RuleChecker};
+    use gido::code_quality::{MetricValue, RuleChecker, TRUSTScore};
 
     // Test TRUST score calculation
     let trust = TRUSTScore {

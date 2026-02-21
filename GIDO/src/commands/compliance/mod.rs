@@ -7,22 +7,22 @@
 //!
 //! 참고: Claude 헌법은 모델에 내장되어 자동 적용됩니다 (2026-01-22 Anthropic 발표)
 
-pub mod types;
 pub mod check;
-pub mod scan;
 pub mod report;
+pub mod scan;
+pub mod types;
 
 pub use types::ComplianceAction;
 
-use check::*;
-use scan::*;
-use report::*;
-use crate::compliance::constitution::{ConstitutionChecker, print_constitution_summary};
+use crate::compliance::constitution::{print_constitution_summary, ConstitutionChecker};
 use crate::compliance::pii_filter::check_pii;
+use check::*;
 use colored::Colorize;
-use std::path::PathBuf;
+use report::*;
+use scan::*;
 use std::fs;
 use std::io::{self, Read};
+use std::path::PathBuf;
 
 pub fn handle_compliance(action: ComplianceAction) -> Result<(), String> {
     match action {
@@ -35,9 +35,13 @@ pub fn handle_compliance(action: ComplianceAction) -> Result<(), String> {
         ComplianceAction::Scan { path, verbose } => handle_scan(&path, verbose),
         ComplianceAction::Project { verbose } => handle_project(verbose),
         ComplianceAction::Report { name, output } => handle_report(name, output),
-        ComplianceAction::Constitution { path, chapter9, chapter10, strict, verbose } => {
-            handle_constitution(&path, chapter9, chapter10, strict, verbose)
-        }
+        ComplianceAction::Constitution {
+            path,
+            chapter9,
+            chapter10,
+            strict,
+            verbose,
+        } => handle_constitution(&path, chapter9, chapter10, strict, verbose),
         ComplianceAction::CheckEdit => handle_check_edit(),
         ComplianceAction::CheckWrite => handle_check_write(),
         ComplianceAction::PostCommit => handle_post_commit(),
@@ -56,12 +60,14 @@ fn handle_check_edit() -> Result<(), String> {
     // JSON 파싱 시도
     if let Ok(json) = serde_json::from_str::<serde_json::Value>(&input) {
         // Edit 도구의 new_string 또는 content 검사
-        let content = json.get("new_string")
+        let content = json
+            .get("new_string")
             .or_else(|| json.get("content"))
             .and_then(|v| v.as_str())
             .unwrap_or("");
 
-        let file_path = json.get("file_path")
+        let file_path = json
+            .get("file_path")
             .and_then(|v| v.as_str())
             .unwrap_or("unknown");
 
@@ -100,11 +106,10 @@ fn handle_check_write() -> Result<(), String> {
     }
 
     if let Ok(json) = serde_json::from_str::<serde_json::Value>(&input) {
-        let content = json.get("content")
-            .and_then(|v| v.as_str())
-            .unwrap_or("");
+        let content = json.get("content").and_then(|v| v.as_str()).unwrap_or("");
 
-        let file_path = json.get("file_path")
+        let file_path = json
+            .get("file_path")
             .and_then(|v| v.as_str())
             .unwrap_or("unknown");
 
@@ -155,9 +160,7 @@ fn handle_post_commit() -> Result<(), String> {
 
             let test_files: Vec<&str> = changed_files
                 .lines()
-                .filter(|f| {
-                    f.contains("test") || f.contains("spec") || f.contains("_test.")
-                })
+                .filter(|f| f.contains("test") || f.contains("spec") || f.contains("_test."))
                 .collect();
 
             // 코드 파일이 있는데 테스트 파일이 없으면 경고
@@ -187,9 +190,20 @@ fn handle_constitution(
         return Err(format!("경로가 존재하지 않습니다: {}", path));
     }
 
-    println!("\n{}", "╔═══════════════════════════════════════════════════════════════╗".cyan());
-    println!("{}", "║           GIDO Constitution v3.0 검증                          ║".cyan().bold());
-    println!("{}", "╠═══════════════════════════════════════════════════════════════╣".cyan());
+    println!(
+        "\n{}",
+        "╔═══════════════════════════════════════════════════════════════╗".cyan()
+    );
+    println!(
+        "{}",
+        "║           GIDO Constitution v3.0 검증                          ║"
+            .cyan()
+            .bold()
+    );
+    println!(
+        "{}",
+        "╠═══════════════════════════════════════════════════════════════╣".cyan()
+    );
     println!("║  경로: {}  ║", scan_path.display());
 
     // 챕터 선택 표시
@@ -204,9 +218,18 @@ fn handle_constitution(
     if strict {
         println!("║  모드: 엄격 모드 (경고도 실패 처리)                            ║");
     }
-    println!("{}", "╠═══════════════════════════════════════════════════════════════╣".cyan());
-    println!("║  {} Claude 헌법은 모델에 내장되어 자동 적용됩니다              ║", "ℹ".blue());
-    println!("{}", "╚═══════════════════════════════════════════════════════════════╝".cyan());
+    println!(
+        "{}",
+        "╠═══════════════════════════════════════════════════════════════╣".cyan()
+    );
+    println!(
+        "║  {} Claude 헌법은 모델에 내장되어 자동 적용됩니다              ║",
+        "ℹ".blue()
+    );
+    println!(
+        "{}",
+        "╚═══════════════════════════════════════════════════════════════╝".cyan()
+    );
 
     // 검사기 설정
     let mut checker = ConstitutionChecker::new();
@@ -225,10 +248,11 @@ fn handle_constitution(
 
     // 파일 또는 디렉토리 처리
     if scan_path.is_file() {
-        let content = fs::read_to_string(&scan_path)
-            .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+        let content =
+            fs::read_to_string(&scan_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
 
-        let result = if scan_path.extension()
+        let result = if scan_path
+            .extension()
             .map(|ext| ext == "md" || ext == "txt")
             .unwrap_or(false)
         {
@@ -256,11 +280,24 @@ fn handle_constitution(
         let mut passed_files = 0;
         let mut failed_files = 0;
 
-        scan_constitution_dir(&scan_path, &checker, &mut total_files, &mut passed_files, &mut failed_files, verbose)?;
+        scan_constitution_dir(
+            &scan_path,
+            &checker,
+            &mut total_files,
+            &mut passed_files,
+            &mut failed_files,
+            verbose,
+        )?;
 
-        println!("\n{}", "═══════════════════════════════════════════════".cyan());
+        println!(
+            "\n{}",
+            "═══════════════════════════════════════════════".cyan()
+        );
         println!("{}", "       헌법 검증 요약".cyan().bold());
-        println!("{}", "═══════════════════════════════════════════════".cyan());
+        println!(
+            "{}",
+            "═══════════════════════════════════════════════".cyan()
+        );
         println!("  전체 파일: {}", total_files);
         println!("  {} 통과: {}", "✓".green(), passed_files);
         println!("  {} 위반: {}", "✗".red(), failed_files);
@@ -284,14 +321,22 @@ fn scan_constitution_dir(
     failed: &mut usize,
     verbose: bool,
 ) -> Result<(), String> {
-    let ignore_dirs = [".git", "node_modules", "target", "__pycache__", ".venv", "dist", "build"];
+    let ignore_dirs = [
+        ".git",
+        "node_modules",
+        "target",
+        "__pycache__",
+        ".venv",
+        "dist",
+        "build",
+    ];
 
-    let entries = fs::read_dir(dir)
-        .map_err(|e| format!("디렉토리 읽기 실패: {}", e))?;
+    let entries = fs::read_dir(dir).map_err(|e| format!("디렉토리 읽기 실패: {}", e))?;
 
     for entry in entries.flatten() {
         let path = entry.path();
-        let name = path.file_name()
+        let name = path
+            .file_name()
             .map(|n| n.to_string_lossy().to_string())
             .unwrap_or_default();
 
@@ -304,11 +349,11 @@ fn scan_constitution_dir(
             scan_constitution_dir(&path, checker, total, passed, failed, verbose)?;
         } else if path.is_file() {
             // 코드 파일만 검사
-            let ext = path.extension()
-                .and_then(|e| e.to_str())
-                .unwrap_or("");
+            let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
 
-            let code_exts = ["rs", "py", "js", "ts", "tsx", "go", "java", "kt", "swift", "c", "cpp"];
+            let code_exts = [
+                "rs", "py", "js", "ts", "tsx", "go", "java", "kt", "swift", "c", "cpp",
+            ];
             let spec_exts = ["md"];
 
             if code_exts.contains(&ext) || spec_exts.contains(&ext) {
@@ -329,7 +374,12 @@ fn scan_constitution_dir(
                     } else {
                         *failed += 1;
                         if verbose {
-                            println!("  {} {} (점수: {:.1})", "✗".red(), path.display(), result.score);
+                            println!(
+                                "  {} {} (점수: {:.1})",
+                                "✗".red(),
+                                path.display(),
+                                result.score
+                            );
                             for v in &result.violations {
                                 println!("      • [{}] {}", v.rule_id.yellow(), v.description);
                             }

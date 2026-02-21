@@ -2,15 +2,11 @@
 //!
 //! 스펙-코드 매핑 관리를 위한 REST API 핸들러
 
-use axum::{
-    extract::Path,
-    http::StatusCode,
-    response::Json,
-};
+use axum::{extract::Path, http::StatusCode, response::Json};
 use serde::{Deserialize, Serialize};
 
-use gido::mapping::{MappingManager, MappingEntry, FunctionScanner};
-use gido::code_quality::{MappingQualityReport, SpecQualitySummary, FileQualitySummary};
+use gido::code_quality::{FileQualitySummary, MappingQualityReport, SpecQualitySummary};
+use gido::mapping::{FunctionScanner, MappingEntry, MappingManager};
 
 #[derive(Serialize)]
 pub struct MappingListResponse {
@@ -56,24 +52,32 @@ pub struct ScanResult {
 pub async fn list_mappings() -> Result<Json<MappingListResponse>, StatusCode> {
     let _project_root = std::env::current_dir().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let manager = MappingManager::new();
-    let mapping_file = manager.load().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let mapping_file = manager
+        .load()
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    let mappings = mapping_file.mappings.iter().map(|(spec_id, entry)| {
-        MappingSummary {
+    let mappings = mapping_file
+        .mappings
+        .iter()
+        .map(|(spec_id, entry)| MappingSummary {
             spec_id: spec_id.clone(),
             file_count: entry.files.len(),
             function_count: entry.functions.len(),
             rule_count: entry.quality_rules.len(),
-        }
-    }).collect();
+        })
+        .collect();
 
     Ok(Json(MappingListResponse { mappings }))
 }
 
-pub async fn get_mapping(Path(spec_id): Path<String>) -> Result<Json<MappingDetailResponse>, StatusCode> {
+pub async fn get_mapping(
+    Path(spec_id): Path<String>,
+) -> Result<Json<MappingDetailResponse>, StatusCode> {
     let _project_root = std::env::current_dir().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let manager = MappingManager::new();
-    let mapping_file = manager.load().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let mapping_file = manager
+        .load()
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     if let Some(entry) = mapping_file.mappings.get(&spec_id) {
         Ok(Json(MappingDetailResponse {
@@ -91,7 +95,9 @@ pub async fn get_mapping(Path(spec_id): Path<String>) -> Result<Json<MappingDeta
 pub async fn add_mapping(Json(payload): Json<AddMappingRequest>) -> Result<StatusCode, StatusCode> {
     let project_root = std::env::current_dir().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let manager = MappingManager::new();
-    let mut mapping_file = manager.load().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let mut mapping_file = manager
+        .load()
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     let file_path = project_root.join(&payload.file);
     let scanner = FunctionScanner::new();
@@ -101,7 +107,9 @@ pub async fn add_mapping(Json(payload): Json<AddMappingRequest>) -> Result<Statu
         vec![]
     };
 
-    let entry = mapping_file.mappings.entry(payload.spec_id)
+    let entry = mapping_file
+        .mappings
+        .entry(payload.spec_id)
         .or_insert_with(|| MappingEntry {
             files: vec![],
             functions: vec![],
@@ -127,15 +135,21 @@ pub async fn add_mapping(Json(payload): Json<AddMappingRequest>) -> Result<Statu
         }
     }
 
-    manager.save(&mapping_file).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    manager
+        .save(&mapping_file)
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     Ok(StatusCode::OK)
 }
 
-pub async fn remove_mapping(Json(payload): Json<RemoveMappingRequest>) -> Result<StatusCode, StatusCode> {
+pub async fn remove_mapping(
+    Json(payload): Json<RemoveMappingRequest>,
+) -> Result<StatusCode, StatusCode> {
     let _project_root = std::env::current_dir().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let manager = MappingManager::new();
-    let mut mapping_file = manager.load().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let mut mapping_file = manager
+        .load()
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     if let Some(entry) = mapping_file.mappings.get_mut(&payload.spec_id) {
         entry.files.retain(|f| f != &payload.file);
@@ -144,7 +158,9 @@ pub async fn remove_mapping(Json(payload): Json<RemoveMappingRequest>) -> Result
             mapping_file.mappings.remove(&payload.spec_id);
         }
 
-        manager.save(&mapping_file).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+        manager
+            .save(&mapping_file)
+            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     }
 
     Ok(StatusCode::OK)
@@ -153,7 +169,9 @@ pub async fn remove_mapping(Json(payload): Json<RemoveMappingRequest>) -> Result
 pub async fn sync_mappings() -> Result<Json<Vec<String>>, StatusCode> {
     let project_root = std::env::current_dir().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let manager = MappingManager::new();
-    let mapping_file = manager.load().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let mapping_file = manager
+        .load()
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     let mut missing_files: Vec<String> = Vec::new();
 
@@ -172,12 +190,14 @@ pub async fn sync_mappings() -> Result<Json<Vec<String>>, StatusCode> {
 pub async fn scan_directory() -> Result<Json<Vec<ScanResult>>, StatusCode> {
     let project_root = std::env::current_dir().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let scanner = FunctionScanner::new();
-    let results = scanner.scan_directory(&project_root)
+    let results = scanner
+        .scan_directory(&project_root)
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    let scan_results = results.into_iter().map(|(file, functions)| {
-        ScanResult { file, functions }
-    }).collect();
+    let scan_results = results
+        .into_iter()
+        .map(|(file, functions)| ScanResult { file, functions })
+        .collect();
 
     Ok(Json(scan_results))
 }
@@ -187,7 +207,8 @@ pub async fn mapping_quality() -> Result<Json<MappingQualityReport>, StatusCode>
     let project_root = std::env::current_dir().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let integrator = gido::code_quality::MappingQualityIntegrator::new(&project_root);
 
-    let report = integrator.generate_report()
+    let report = integrator
+        .generate_report()
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     Ok(Json(report))
@@ -200,7 +221,8 @@ pub async fn spec_mapping_quality(
     let project_root = std::env::current_dir().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let integrator = gido::code_quality::MappingQualityIntegrator::new(&project_root);
 
-    let summary = integrator.get_spec_quality(&spec_id)
+    let summary = integrator
+        .get_spec_quality(&spec_id)
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
         .ok_or(StatusCode::NOT_FOUND)?;
 
@@ -243,7 +265,9 @@ impl From<SpecQualitySummary> for SpecQualitySummaryData {
             quality_score: summary.quality_score,
             grade: summary.grade,
             total_violations: summary.total_violations,
-            file_summaries: summary.file_summaries.into_iter()
+            file_summaries: summary
+                .file_summaries
+                .into_iter()
                 .map(FileQualitySummaryData::from)
                 .collect(),
         }

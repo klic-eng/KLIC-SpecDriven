@@ -53,7 +53,11 @@ impl Domain {
             Domain::Security
         } else if lower.contains("perf") || lower.contains("optimize") {
             Domain::Performance
-        } else if lower.contains("deficiency") || lower.contains("gap") || lower.contains("missing requirement") || lower.contains("diotima") {
+        } else if lower.contains("deficiency")
+            || lower.contains("gap")
+            || lower.contains("missing requirement")
+            || lower.contains("diotima")
+        {
             Domain::SpecDeficiency
         } else {
             Domain::Other

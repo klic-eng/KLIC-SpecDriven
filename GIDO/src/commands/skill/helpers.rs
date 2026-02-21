@@ -140,7 +140,8 @@ pub fn extract_skill_description(path: &Path) -> String {
     }
 
     // 디렉토리 이름에서 생성
-    let name = path.file_name()
+    let name = path
+        .file_name()
         .and_then(|n| n.to_str())
         .unwrap_or("unknown");
     format!("{} 스킬", name.replace('-', " "))

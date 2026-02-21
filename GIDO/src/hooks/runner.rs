@@ -2,7 +2,7 @@
 //!
 //! 훅을 실행하고 결과를 반환하는 러너
 
-use crate::hooks::{Hook, types::HookEvent, Matcher};
+use crate::hooks::{types::HookEvent, Hook, Matcher};
 use std::time::Duration;
 use tokio::process::Command as AsyncCommand;
 
@@ -39,13 +39,10 @@ impl HookRunner {
         }
 
         // 2. 스크립트 실행
-        let result = tokio::time::timeout(
-            self.timeout,
-            self.execute_script(&hook.script)
-        )
-        .await
-        .map_err(|_| "Hook execution timed out".to_string())?
-        .map_err(|e| format!("Script execution failed: {}", e))?;
+        let result = tokio::time::timeout(self.timeout, self.execute_script(&hook.script))
+            .await
+            .map_err(|_| "Hook execution timed out".to_string())?
+            .map_err(|e| format!("Script execution failed: {}", e))?;
 
         // 3. 결과 반환
         Ok(result)

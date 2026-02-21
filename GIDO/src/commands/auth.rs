@@ -44,19 +44,17 @@ fn validate_provider(provider: &str) -> Result<(), String> {
 /// Auth 명령어 실행
 pub fn handle_auth(action: AuthAction) -> Result<(), String> {
     match action {
-        AuthAction::Login { ref provider, device } => {
+        AuthAction::Login {
+            ref provider,
+            device,
+        } => {
             validate_provider(provider)?;
-            crate::llm::auth::login(provider, device)
-                .map_err(|e| e.to_string())
+            crate::llm::auth::login(provider, device).map_err(|e| e.to_string())
         }
         AuthAction::Logout { ref provider } => {
             validate_provider(provider)?;
-            crate::llm::auth::logout(provider)
-                .map_err(|e| e.to_string())
+            crate::llm::auth::logout(provider).map_err(|e| e.to_string())
         }
-        AuthAction::Status => {
-            crate::llm::auth::status()
-                .map_err(|e| e.to_string())
-        }
+        AuthAction::Status => crate::llm::auth::status().map_err(|e| e.to_string()),
     }
 }

@@ -78,8 +78,7 @@ impl ZhipuClient {
         let api_endpoint = std::env::var("ZHIPU_API_ENDPOINT")
             .unwrap_or_else(|_| "https://api.z.ai/api/coding/paas/v4/chat/completions".to_string());
 
-        let model = std::env::var("ZHIPU_MODEL")
-            .unwrap_or_else(|_| "glm-4.7".to_string());
+        let model = std::env::var("ZHIPU_MODEL").unwrap_or_else(|_| "glm-4.7".to_string());
 
         Ok(Self {
             client: Client::builder()
@@ -141,7 +140,7 @@ impl ZhipuClient {
                 .header("Authorization", format!("Bearer {}", self.api_key))
                 .header("Content-Type", "application/json")
                 .json(&request)
-                .send()
+                .send(),
         )
         .await
         .map_err(|_| "API 요청 타임아웃 (60초)".to_string())?
@@ -160,7 +159,8 @@ impl ZhipuClient {
 
         let content = zhipu_response
             .choices
-            .first().map(|c| c.message.content.clone())
+            .first()
+            .map(|c| c.message.content.clone())
             .unwrap_or_else(|| "응답 없음".to_string());
 
         // JSON 형식 응답 파싱

@@ -1,34 +1,43 @@
 //! 준수 검사 핸들러
 
-use std::io::{self, Write};
 use colored::Colorize;
+use std::io::{self, Write};
 
 use crate::compliance::{
-    pii_filter, beginner,
-    pii_filter::check_pii,
+    beginner,
+    beginner::{
+        creator_checklist, office_worker_checklist, quick_beginner_check, BeginnerQuestions,
+    },
     deepfake::beginner_deepfake_check,
-    beginner::{quick_beginner_check, BeginnerQuestions, office_worker_checklist, creator_checklist},
+    pii_filter,
+    pii_filter::check_pii,
 };
 
 pub fn read_input(file: &str) -> Result<String, String> {
     if file == "-" {
         println!("{}", "검사할 텍스트를 입력하세요 (Ctrl+D로 종료):".cyan());
         let mut content = String::new();
-        io::stdin().read_line(&mut content)
+        io::stdin()
+            .read_line(&mut content)
             .map_err(|e| format!("입력 읽기 실패: {}", e))?;
         Ok(content)
     } else {
-        std::fs::read_to_string(file)
-            .map_err(|e| format!("파일 읽기 실패: {}", e))
+        std::fs::read_to_string(file).map_err(|e| format!("파일 읽기 실패: {}", e))
     }
 }
 
 pub fn handle_check(file: &str) -> Result<(), String> {
     let content = read_input(file)?;
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       AI 기본법 준수 검사 결과".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     // PII 검사
     let pii_result = check_pii(&content);
@@ -36,22 +45,35 @@ pub fn handle_check(file: &str) -> Result<(), String> {
     if pii_result.has_pii {
         println!("  {} 개인정보가 감지되었습니다!", "⚠".red());
         for item in &pii_result.detected_items {
-            println!("    - {}: {}",
+            println!(
+                "    - {}: {}",
                 item.pii_type.beginner_explanation(),
-                item.masked_preview);
+                item.masked_preview
+            );
         }
     } else {
         println!("  {} 개인정보가 감지되지 않았습니다.", "✓".green());
     }
 
     // 최종 결과
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     if pii_result.has_pii {
-        println!("{}", "⚠ 주의: AI에 입력하기 전에 개인정보를 제거하세요!".red().bold());
+        println!(
+            "{}",
+            "⚠ 주의: AI에 입력하기 전에 개인정보를 제거하세요!"
+                .red()
+                .bold()
+        );
     } else {
         println!("{}", "✓ 안전: AI에 입력해도 됩니다.".green().bold());
     }
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     Ok(())
 }
@@ -65,9 +87,15 @@ pub fn handle_pii_check(file: &str) -> Result<(), String> {
 }
 
 pub fn handle_deepfake_check() -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       딥페이크 위험도 평가".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     // 대화형 질문
     println!("\n다음 질문에 답해주세요 (y/n):\n");
@@ -81,28 +109,37 @@ pub fn handle_deepfake_check() -> Result<(), String> {
     let will_disclose = ask_yes_no("AI로 만들었다고 표시할 건가요?")?;
 
     // 간편 체크
-    let (is_safe, message): (bool, String) = beginner_deepfake_check(
-        is_other_person,
-        has_consent,
-        will_disclose,
-    );
+    let (is_safe, message): (bool, String) =
+        beginner_deepfake_check(is_other_person, has_consent, will_disclose);
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "결과:".bold());
     if is_safe {
         println!("  {} {}", "✓".green(), message.as_str().green());
     } else {
         println!("  {} {}", "✗".red(), message.as_str().red());
     }
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     Ok(())
 }
 
 pub fn handle_beginner_check() -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       초보자용 AI 사용 안전 체크".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     println!("\n다음 질문에 답해주세요 (y/n):\n");
 
@@ -121,35 +158,59 @@ pub fn handle_beginner_check() -> Result<(), String> {
 }
 
 pub fn handle_office_checklist() -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       직장인 AI 사용 체크리스트".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     for (i, (question, hint)) in office_worker_checklist().iter().enumerate() {
         println!("\n  {} {}", format!("{}.", i + 1).yellow(), question);
         println!("     {} {}", "→".cyan(), hint);
     }
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "✓ 모든 항목을 확인한 후 AI를 사용하세요!".green());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     Ok(())
 }
 
 pub fn handle_creator_checklist() -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       크리에이터 AI 사용 체크리스트".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     for (i, (question, hint)) in creator_checklist().iter().enumerate() {
         println!("\n  {} {}", format!("{}.", i + 1).yellow(), question);
         println!("     {} {}", "→".cyan(), hint);
     }
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "✓ 모든 항목을 확인한 후 콘텐츠를 공개하세요!".green());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     Ok(())
 }
@@ -159,7 +220,8 @@ pub fn ask_yes_no(question: &str) -> Result<bool, String> {
     io::stdout().flush().map_err(|e| e.to_string())?;
 
     let mut input = String::new();
-    io::stdin().read_line(&mut input)
+    io::stdin()
+        .read_line(&mut input)
         .map_err(|e| format!("입력 읽기 실패: {}", e))?;
 
     let answer = input.trim().to_lowercase();

@@ -2,11 +2,15 @@
 //!
 //! JSON 파일 기반 품질 추적 API
 
-use axum::{response::Json, extract::{Query, Extension}, http::StatusCode};
+use axum::{
+    extract::{Extension, Query},
+    http::StatusCode,
+    response::Json,
+};
+use chrono::{Duration, Utc};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::sync::Arc;
-use chrono::{Utc, Duration};
 
 use super::super::cache::ApiCache;
 
@@ -39,7 +43,7 @@ pub struct TrendSummary {
     pub latest_score: f64,
     pub earliest_score: f64,
     pub change_percent: f64,
-    pub trend: String,  // "improving", "declining", "stable"
+    pub trend: String, // "improving", "declining", "stable"
 }
 
 /// Quality Trends 핸들러 with caching
@@ -48,7 +52,11 @@ pub async fn get_quality_trends(
     Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<Vec<TrendSummary>>, StatusCode> {
     // Generate cache key from query parameters
-    let cache_key = format!("trends:{}:{}", query.spec.as_deref().unwrap_or("all"), query.days.unwrap_or(30));
+    let cache_key = format!(
+        "trends:{}:{}",
+        query.spec.as_deref().unwrap_or("all"),
+        query.days.unwrap_or(30)
+    );
 
     // Try cache first
     if let Some(cached) = cache.quality_trends.get(&cache_key).await {
@@ -70,8 +78,7 @@ pub async fn get_quality_trends(
     // Read all trend files
     let mut summaries: Vec<TrendSummary> = Vec::new();
 
-    let entries = fs::read_dir(&trends_dir)
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let entries = fs::read_dir(&trends_dir).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     for entry in entries.flatten() {
         let path = entry.path();
@@ -79,7 +86,8 @@ pub async fn get_quality_trends(
             continue;
         }
 
-        let spec_id = path.file_stem()
+        let spec_id = path
+            .file_stem()
             .and_then(|s| s.to_str())
             .unwrap_or("unknown")
             .to_string();
@@ -92,14 +100,14 @@ pub async fn get_quality_trends(
         }
 
         // Read snapshots
-        let content = fs::read_to_string(&path)
-            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+        let content = fs::read_to_string(&path).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-        let snapshots: Vec<QualitySnapshot> = serde_json::from_str(&content)
-            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+        let snapshots: Vec<QualitySnapshot> =
+            serde_json::from_str(&content).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
         // Filter by date
-        let filtered: Vec<_> = snapshots.into_iter()
+        let filtered: Vec<_> = snapshots
+            .into_iter()
             .filter(|s| {
                 if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(&s.date) {
                     dt.with_timezone(&Utc) > since
@@ -153,17 +161,15 @@ pub async fn get_quality_trends(
 /// Save quality snapshot (internal use by quality checker)
 pub fn save_quality_snapshot(spec_id: &str, scores: &QualityScores) -> Result<(), String> {
     let trends_dir = crate::gido_paths::project_root().join(TRENDS_DIR);
-    fs::create_dir_all(&trends_dir)
-        .map_err(|e| format!("트렌드 디렉토리 생성 실패: {}", e))?;
+    fs::create_dir_all(&trends_dir).map_err(|e| format!("트렌드 디렉토리 생성 실패: {}", e))?;
 
     let snapshot_file = trends_dir.join(format!("{}.json", spec_id));
 
     // Read existing snapshots
     let mut snapshots: Vec<QualitySnapshot> = if snapshot_file.exists() {
-        let content = fs::read_to_string(&snapshot_file)
-            .map_err(|e| format!("스냅샷 읽기 실패: {}", e))?;
-        serde_json::from_str(&content)
-            .unwrap_or_default()
+        let content =
+            fs::read_to_string(&snapshot_file).map_err(|e| format!("스냅샷 읽기 실패: {}", e))?;
+        serde_json::from_str(&content).unwrap_or_default()
     } else {
         Vec::new()
     };
@@ -196,8 +202,7 @@ pub fn save_quality_snapshot(spec_id: &str, scores: &QualityScores) -> Result<()
     let json = serde_json::to_string_pretty(&snapshots)
         .map_err(|e| format!("스냅샷 직렬화 실패: {}", e))?;
 
-    fs::write(&snapshot_file, json)
-        .map_err(|e| format!("스냅샷 쓰기 실패: {}", e))?;
+    fs::write(&snapshot_file, json).map_err(|e| format!("스냅샷 쓰기 실패: {}", e))?;
 
     Ok(())
 }

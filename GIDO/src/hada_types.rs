@@ -1,7 +1,7 @@
 //! HADA 3단계 검토 워크플로우 데이터 구조 (수정본)
 
-use serde::{Deserialize, Serialize};
 use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 
 /// HADA 검토 결과
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -12,7 +12,7 @@ pub struct HadaReview {
     pub guardrail: Option<GuardrailResult>,
     pub timestamp: DateTime<Utc>,
     pub retry_count: u32,
-    pub id: String,  // UUID (파일명 충돌 방지)
+    pub id: String, // UUID (파일명 충돌 방지)
 }
 
 /// 검토 대상
@@ -71,7 +71,7 @@ pub struct GuardrailResult {
     #[serde(rename = "score")]
     pub score: f64,
     #[serde(rename = "blockers")]
-    pub blockers: Vec<String>,  // Changed from Vec<Blocker> for JSON compatibility
+    pub blockers: Vec<String>, // Changed from Vec<Blocker> for JSON compatibility
     #[serde(rename = "recommendations")]
     pub recommendations: Vec<String>,
     #[serde(rename = "principle_scores")]
@@ -174,7 +174,7 @@ pub struct AgentRequest {
     pub agent: Agent,
     pub task: String,
     pub context: String,
-    pub input_options: Vec<ReviewOption>,  // Radix/Summa용
+    pub input_options: Vec<ReviewOption>, // Radix/Summa용
 }
 
 /// 에이전트 응답 (LLM 연동용)
@@ -199,7 +199,7 @@ pub struct PrincipleCheck {
 pub struct PhaseSummary {
     pub phase: u8,
     pub options: Vec<ReviewOption>,
-    pub conflicts: Vec<String>,  // Conflict Map
+    pub conflicts: Vec<String>, // Conflict Map
 }
 
 /// 원칙별 준수 검사
@@ -208,8 +208,8 @@ pub async fn check_principle_compliance(
     principle: &Principle,
     _context: &str,
 ) -> Result<PrincipleCheck, String> {
-    use tokio::time::sleep;
     use std::time::Duration;
+    use tokio::time::sleep;
 
     // TODO: 추후 LLM으로 실제 검사
     // 현재는 mock 구현
@@ -218,7 +218,11 @@ pub async fn check_principle_compliance(
     let (score, violation, severity) = match principle.name.as_str() {
         "사용자 가치 최우선" => {
             if selection.from_agent.contains("moonshoter") {
-                (0.7, Some("혁신적 접근은 사용자 경험을 저해할 수 있음".to_string()), Severity::Medium)
+                (
+                    0.7,
+                    Some("혁신적 접근은 사용자 경험을 저해할 수 있음".to_string()),
+                    Severity::Medium,
+                )
             } else if selection.from_agent.contains("inverter") {
                 (0.8, None, Severity::Medium)
             } else {
@@ -227,7 +231,11 @@ pub async fn check_principle_compliance(
         }
         "기술적 탁월성 추구" => {
             if selection.title.contains("빠른") {
-                (0.6, Some("기술적 부채 초래 가능".to_string()), Severity::High)
+                (
+                    0.6,
+                    Some("기술적 부채 초래 가능".to_string()),
+                    Severity::High,
+                )
             } else {
                 (0.87, None, Severity::Medium)
             }
@@ -241,7 +249,8 @@ pub async fn check_principle_compliance(
         }
         // Phase 3: 품질 게이트 준수
         "품질 게이트 준수" => {
-            if selection.title.contains("품질 게이트") || selection.title.contains("Quality Gate") {
+            if selection.title.contains("품질 게이트") || selection.title.contains("Quality Gate")
+            {
                 if selection.description.contains("통과") {
                     (0.95, None, Severity::Medium)
                 } else {
@@ -253,8 +262,13 @@ pub async fn check_principle_compliance(
         }
         // Phase 3: 주기 스캔 효율성
         "주기 스캔 효율성" => {
-            if selection.description.contains("hourly") || selection.description.contains("매시") {
-                (0.5, Some("매시 스캔은 시스템 부하를 유발할 수 있음".to_string()), Severity::High)
+            if selection.description.contains("hourly") || selection.description.contains("매시")
+            {
+                (
+                    0.5,
+                    Some("매시 스캔은 시스템 부하를 유발할 수 있음".to_string()),
+                    Severity::High,
+                )
             } else if selection.description.contains("daily") {
                 (0.85, None, Severity::Medium)
             } else if selection.description.contains("weekly") {
@@ -265,17 +279,27 @@ pub async fn check_principle_compliance(
         }
         // Phase 3: 스펙-코드 매핑 완결도
         "스펙-코드 매핑 완결도" => {
-            if selection.description.contains("0%") || selection.description.contains("매핑되지 않음") {
-                (0.3, Some("매핑되지 않은 코드는 품질 추적이 불가능함".to_string()), Severity::Critical)
+            if selection.description.contains("0%")
+                || selection.description.contains("매핑되지 않음")
+            {
+                (
+                    0.3,
+                    Some("매핑되지 않은 코드는 품질 추적이 불가능함".to_string()),
+                    Severity::Critical,
+                )
             } else if selection.description.contains("50% 미만") {
-                (0.6, Some("매핑률이 낮아 품질 관리가 어려움".to_string()), Severity::High)
+                (
+                    0.6,
+                    Some("매핑률이 낮아 품질 관리가 어려움".to_string()),
+                    Severity::High,
+                )
             } else if selection.description.contains("80% 이상") {
                 (0.95, None, Severity::Medium)
             } else {
                 (0.75, None, Severity::Medium)
             }
         }
-        _ => (0.8, None, Severity::Medium)
+        _ => (0.8, None, Severity::Medium),
     };
 
     Ok(PrincipleCheck {
@@ -287,10 +311,7 @@ pub async fn check_principle_compliance(
 }
 
 /// 개선 권장사항 생성
-pub fn generate_improvements(
-    blockers: &[Blocker],
-    scores: &[(String, f64)],
-) -> Vec<String> {
+pub fn generate_improvements(blockers: &[Blocker], scores: &[(String, f64)]) -> Vec<String> {
     let mut recommendations = Vec::new();
 
     for blocker in blockers {

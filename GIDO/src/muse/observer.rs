@@ -41,7 +41,7 @@ impl Observer {
         &self,
         event_type: &str,
         data: serde_json::Value,
-        context: Vec<(String, String)>
+        context: Vec<(String, String)>,
     ) -> Observation {
         // 컨텍스트 업데이트
         if !context.is_empty() {

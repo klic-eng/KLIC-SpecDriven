@@ -45,12 +45,14 @@ impl ErrorAnalyzer {
         let mut normalized = error_msg.to_string();
 
         // 줄 번호 제거
-        normalized = regex::Regex::new(r"\d+").unwrap()
+        normalized = regex::Regex::new(r"\d+")
+            .unwrap()
             .replace_all(&normalized, "N")
             .to_string();
 
         // 파일 경로 제거
-        normalized = regex::Regex::new(r"[a-zA-Z0-9_\-/\\]+\.[a-zA-Z0-9]+").unwrap()
+        normalized = regex::Regex::new(r"[a-zA-Z0-9_\-/\\]+\.[a-zA-Z0-9]+")
+            .unwrap()
             .replace_all(&normalized, "PATH")
             .to_string();
 
@@ -59,8 +61,11 @@ impl ErrorAnalyzer {
         normalized.split_whitespace().collect::<Vec<_>>().join(" ");
 
         // 헥스값 제거 및 특수문자 정리
-        normalized.chars()
-            .filter(|c| c.is_ascii_alphanumeric() || c.is_ascii_whitespace() || "():{}[]|".contains(*c))
+        normalized
+            .chars()
+            .filter(|c| {
+                c.is_ascii_alphanumeric() || c.is_ascii_whitespace() || "():{}[]|".contains(*c)
+            })
             .collect()
     }
 
@@ -93,10 +98,7 @@ impl ErrorAnalyzer {
         for error in errors {
             if let Some(msg) = Self::extract_error_message(error) {
                 let normalized = self.normalize_error(&msg);
-                pattern_map
-                    .entry(normalized)
-                    .or_default()
-                    .push(error);
+                pattern_map.entry(normalized).or_default().push(error);
             }
         }
 

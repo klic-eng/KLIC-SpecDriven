@@ -52,8 +52,7 @@ pub fn handle_tool(action: ToolAction) -> Result<(), String> {
         }
         ToolAction::Install { name } => {
             println!("  {} 도구 설치: {}", "Installing".cyan(), name);
-            tool_installer::install_tool(&name)
-                .map_err(|e| format!("도구 설치 실패: {}", e))
+            tool_installer::install_tool(&name).map_err(|e| format!("도구 설치 실패: {}", e))
         }
         ToolAction::Remove { name } => {
             println!("  {} 도구 제거: {}", "Removing".yellow(), name);

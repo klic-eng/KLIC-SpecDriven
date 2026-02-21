@@ -4,30 +4,30 @@
 //! React SPA를 정적 파일로 제공하고 REST API를 통해 스펙 데이터를 전달합니다.
 
 use axum::{
-    Router,
-    routing::get,
-    response::{IntoResponse, Response},
     http::{header, StatusCode, Uri},
+    response::{IntoResponse, Response},
+    routing::get,
+    Router,
 };
 use clap::Subcommand;
 use colored::Colorize;
 use include_dir::{include_dir, Dir};
 use std::net::SocketAddr;
 use std::sync::Arc;
-use tower_http::cors::{CorsLayer, Any};
+use tower_http::cors::{Any, CorsLayer};
 
 // 정적 파일 (빌드 시 포함)
 static WEB_DIST: Dir = include_dir!("$CARGO_MANIFEST_DIR/web/dist");
 
-pub mod types;
-pub mod helpers;
-pub mod handlers;
 pub mod cache;
+pub mod handlers;
+pub mod helpers;
 pub mod scan_state;
+pub mod types;
 
-pub use helpers::*;
-pub use handlers::*;
 pub use cache::*;
+pub use handlers::*;
+pub use helpers::*;
 pub use scan_state::*;
 
 #[derive(Subcommand, Clone)]
@@ -66,19 +66,13 @@ async fn static_handler(uri: Uri) -> Response {
     match WEB_DIST.get_file(path) {
         Some(file) => {
             let mime = mime_guess::from_path(path).first_or_octet_stream();
-            (
-                [(header::CONTENT_TYPE, mime.as_ref())],
-                file.contents(),
-            ).into_response()
+            ([(header::CONTENT_TYPE, mime.as_ref())], file.contents()).into_response()
         }
         None => {
             // SPA fallback - index.html 반환
             match WEB_DIST.get_file("index.html") {
                 Some(file) => {
-                    (
-                        [(header::CONTENT_TYPE, "text/html")],
-                        file.contents(),
-                    ).into_response()
+                    ([(header::CONTENT_TYPE, "text/html")], file.contents()).into_response()
                 }
                 None => StatusCode::NOT_FOUND.into_response(),
             }
@@ -88,13 +82,31 @@ async fn static_handler(uri: Uri) -> Response {
 
 pub fn handle_web(action: WebAction) -> Result<(), String> {
     match action {
-        WebAction::Start { port, host, open, background } => {
+        WebAction::Start {
+            port,
+            host,
+            open,
+            background,
+        } => {
             // 이미 실행 중인지 확인 (자기 자신이 아닌 다른 프로세스만 체크)
             let current_pid = std::process::id();
             if let Some(pid) = read_pid() {
                 if pid != current_pid && is_process_running(pid) {
-                    println!("{} 웹 대시보드가 이미 실행 중입니다 (PID: {})", "Info:".cyan(), pid);
-                    println!("  {} http://{}:{}", "URL:".cyan(), if host == "0.0.0.0" { "localhost" } else { &host }, port);
+                    println!(
+                        "{} 웹 대시보드가 이미 실행 중입니다 (PID: {})",
+                        "Info:".cyan(),
+                        pid
+                    );
+                    println!(
+                        "  {} http://{}:{}",
+                        "URL:".cyan(),
+                        if host == "0.0.0.0" {
+                            "localhost"
+                        } else {
+                            &host
+                        },
+                        port
+                    );
                     println!("  {} gido web stop", "Stop:".cyan());
                     return Ok(());
                 }
@@ -126,7 +138,8 @@ pub fn handle_web(action: WebAction) -> Result<(), String> {
                 }
                 let log_file = std::fs::File::create(crate::gido_paths::web_log_file())
                     .map_err(|e| format!("로그 파일 생성 실패: {}", e))?;
-                let log_file_err = log_file.try_clone()
+                let log_file_err = log_file
+                    .try_clone()
                     .map_err(|e| format!("로그 파일 복제 실패: {}", e))?;
 
                 cmd.stdin(Stdio::null())
@@ -145,14 +158,22 @@ pub fn handle_web(action: WebAction) -> Result<(), String> {
                     }
                 }
 
-                let child = cmd.spawn()
+                let child = cmd
+                    .spawn()
                     .map_err(|e| format!("백그라운드 프로세스 시작 실패: {}", e))?;
 
                 let pid = child.id();
                 write_pid(pid);
 
-                let display_host = if host == "0.0.0.0" { "localhost" } else { &host };
-                println!("{} 웹 대시보드를 백그라운드에서 시작했습니다", "시작됨".green().bold());
+                let display_host = if host == "0.0.0.0" {
+                    "localhost"
+                } else {
+                    &host
+                };
+                println!(
+                    "{} 웹 대시보드를 백그라운드에서 시작했습니다",
+                    "시작됨".green().bold()
+                );
                 println!("  {} {}", "PID:".cyan(), pid);
                 println!("  {} http://{}:{}", "URL:".cyan(), display_host, port);
                 if host == "0.0.0.0" {
@@ -160,7 +181,11 @@ pub fn handle_web(action: WebAction) -> Result<(), String> {
                 }
                 println!("  {} gido web stop", "중지:".cyan());
                 println!("  {} gido web status", "상태:".cyan());
-                println!("  {} {}", "로그:".cyan(), crate::gido_paths::web_log_file().display());
+                println!(
+                    "  {} {}",
+                    "로그:".cyan(),
+                    crate::gido_paths::web_log_file().display()
+                );
 
                 // 서버 시작 대기 후 브라우저 열기
                 if open {
@@ -194,7 +219,11 @@ pub fn handle_web(action: WebAction) -> Result<(), String> {
                             .status();
                     }
                     remove_pid();
-                    println!("{} 웹 대시보드를 중지했습니다 (PID: {})", "Stopped".red().bold(), pid);
+                    println!(
+                        "{} 웹 대시보드를 중지했습니다 (PID: {})",
+                        "Stopped".red().bold(),
+                        pid
+                    );
                 } else {
                     remove_pid();
                     println!("{} 웹 대시보드가 실행 중이 아닙니다", "Info:".yellow());
@@ -212,10 +241,16 @@ pub fn handle_web(action: WebAction) -> Result<(), String> {
                     println!("  {} gido web stop", "Stop:".cyan());
                 } else {
                     remove_pid();
-                    println!("{} 웹 대시보드가 실행 중이 아닙니다", "Stopped".red().bold());
+                    println!(
+                        "{} 웹 대시보드가 실행 중이 아닙니다",
+                        "Stopped".red().bold()
+                    );
                 }
             } else {
-                println!("{} 웹 대시보드가 실행 중이 아닙니다", "Stopped".red().bold());
+                println!(
+                    "{} 웹 대시보드가 실행 중이 아닙니다",
+                    "Stopped".red().bold()
+                );
             }
             Ok(())
         }
@@ -240,9 +275,20 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
     let api_routes = Router::new()
         // API 라우트
         .route("/api/dashboard", get(dashboard_handler))
-        .route("/api/specs", get(specs_list_handler).post(create_spec_handler))
-        .route("/api/specs/{id}", get(spec_detail_handler).put(update_spec_handler).delete(delete_spec_handler))
-        .route("/api/specs/{id}/{phase}", get(spec_detail_with_phase_handler))
+        .route(
+            "/api/specs",
+            get(specs_list_handler).post(create_spec_handler),
+        )
+        .route(
+            "/api/specs/{id}",
+            get(spec_detail_handler)
+                .put(update_spec_handler)
+                .delete(delete_spec_handler),
+        )
+        .route(
+            "/api/specs/{id}/{phase}",
+            get(spec_detail_with_phase_handler),
+        )
         .route("/api/constitution", get(constitution_handler))
         .route("/api/sync", get(sync_handler))
         // Core 티어 API
@@ -258,32 +304,84 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         .route("/api/impact/{id}", get(impact_handler))
         .route("/api/impact/{id}/{phase}", get(impact_handler_with_phase))
         .route("/api/compliance", get(ai_compliance_handler))
-        .route("/api/plan", get(plan_handler).post(create_plan_session_handler))
-        .route("/api/plan/{id}", get(plan_session_detail_handler).put(update_plan_session_handler).delete(delete_plan_session_handler))
+        .route(
+            "/api/plan",
+            get(plan_handler).post(create_plan_session_handler),
+        )
+        .route(
+            "/api/plan/{id}",
+            get(plan_session_detail_handler)
+                .put(update_plan_session_handler)
+                .delete(delete_plan_session_handler),
+        )
         .route("/api/amen", get(amen_handler).post(execute_amen_handler))
         // LLM API
         .route("/api/llm/commands", get(llm_commands_handler))
         .route("/api/llm/specs", get(llm_specs_handler))
         .route("/api/llm/providers", get(llm_providers_handler))
-        .route("/api/llm/execute", get(llm_execute_handler).post(llm_execute_json_handler))
+        .route(
+            "/api/llm/execute",
+            get(llm_execute_handler).post(llm_execute_json_handler),
+        )
         // GIDO Assistant API
-        .route("/api/assistant/chat", axum::routing::post(assistant_chat_handler))
-        .route("/api/assistant/session/{session_id}", get(assistant_session_handler).delete(assistant_delete_session_handler))
-        .route("/api/assistant/history/{session_id}", get(assistant_history_handler))
-        .route("/api/assistant/clear/{session_id}", axum::routing::post(assistant_clear_handler))
+        .route(
+            "/api/assistant/chat",
+            axum::routing::post(assistant_chat_handler),
+        )
+        .route(
+            "/api/assistant/session/{session_id}",
+            get(assistant_session_handler).delete(assistant_delete_session_handler),
+        )
+        .route(
+            "/api/assistant/history/{session_id}",
+            get(assistant_history_handler),
+        )
+        .route(
+            "/api/assistant/clear/{session_id}",
+            axum::routing::post(assistant_clear_handler),
+        )
         .route("/api/assistant/status", get(assistant_status_handler))
         // Domain API
-        .route("/api/domains", get(domains_list_handler).post(create_domain_handler))
+        .route(
+            "/api/domains",
+            get(domains_list_handler).post(create_domain_handler),
+        )
         .route("/api/domains/graph", get(domains_graph_handler))
-        .route("/api/domains/{id}", get(domain_detail_handler).put(update_domain_handler).delete(delete_domain_handler))
-        .route("/api/domains/{id}/link", axum::routing::post(link_specs_handler))
-        .route("/api/domains/{id}/unlink", axum::routing::post(unlink_specs_handler))
+        .route(
+            "/api/domains/{id}",
+            get(domain_detail_handler)
+                .put(update_domain_handler)
+                .delete(delete_domain_handler),
+        )
+        .route(
+            "/api/domains/{id}/link",
+            axum::routing::post(link_specs_handler),
+        )
+        .route(
+            "/api/domains/{id}/unlink",
+            axum::routing::post(unlink_specs_handler),
+        )
         // Change API
-        .route("/api/changes", get(changes_list_handler).post(create_change_handler))
-        .route("/api/changes/{id}", get(change_detail_handler).put(update_change_handler))
-        .route("/api/changes/{id}/status", axum::routing::post(change_status_handler))
-        .route("/api/changes/{id}/apply", axum::routing::post(apply_change_handler))
-        .route("/api/changes/{id}/archive", axum::routing::post(archive_change_handler))
+        .route(
+            "/api/changes",
+            get(changes_list_handler).post(create_change_handler),
+        )
+        .route(
+            "/api/changes/{id}",
+            get(change_detail_handler).put(update_change_handler),
+        )
+        .route(
+            "/api/changes/{id}/status",
+            axum::routing::post(change_status_handler),
+        )
+        .route(
+            "/api/changes/{id}/apply",
+            axum::routing::post(apply_change_handler),
+        )
+        .route(
+            "/api/changes/{id}/archive",
+            axum::routing::post(archive_change_handler),
+        )
         .route("/api/changes/{id}/diff", get(change_diff_handler))
         // Mapping API
         .route("/api/mapping/list", axum::routing::get(list_mappings))
@@ -293,47 +391,99 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         .route("/api/mapping/sync", axum::routing::get(sync_mappings))
         .route("/api/mapping/scan", axum::routing::get(scan_directory))
         .route("/api/mapping/quality", axum::routing::get(mapping_quality))
-        .route("/api/mapping/quality/{spec_id}", axum::routing::get(spec_mapping_quality))
+        .route(
+            "/api/mapping/quality/{spec_id}",
+            axum::routing::get(spec_mapping_quality),
+        )
         // Quality API
         .route("/api/quality/analyze", axum::routing::get(analyze_quality))
         .route("/api/quality/check", axum::routing::post(check_quality))
         .route("/api/quality/report", axum::routing::get(generate_report))
         .route("/api/quality/code", axum::routing::get(code_quality))
-        .route("/api/quality/trends", axum::routing::get(get_quality_trends))
+        .route(
+            "/api/quality/trends",
+            axum::routing::get(get_quality_trends),
+        )
         .route("/api/quality/gate", axum::routing::get(quality_gate))
-        .route("/api/quality/spec/{id}", axum::routing::get(get_spec_quality))
+        .route(
+            "/api/quality/spec/{id}",
+            axum::routing::get(get_spec_quality),
+        )
         // Manual Scan API
         .route("/api/quality/scan/start", axum::routing::post(start_scan))
-        .route("/api/quality/scan/status", axum::routing::get(get_scan_status))
+        .route(
+            "/api/quality/scan/status",
+            axum::routing::get(get_scan_status),
+        )
         // Service Layer Status API
-        .route("/api/service-status", axum::routing::get(get_service_status))
+        .route(
+            "/api/service-status",
+            axum::routing::get(get_service_status),
+        )
         // HADA Review API
-        .route("/api/hada/reviews", axum::routing::get(list_reviews_handler).post(create_review_handler))
-        .route("/api/hada/reviews/{id}", axum::routing::get(get_review_handler).delete(delete_review_handler))
-        .route("/api/hada/agent", axum::routing::post(execute_agent_handler))
+        .route(
+            "/api/hada/reviews",
+            axum::routing::get(list_reviews_handler).post(create_review_handler),
+        )
+        .route(
+            "/api/hada/reviews/{id}",
+            axum::routing::get(get_review_handler).delete(delete_review_handler),
+        )
+        .route(
+            "/api/hada/agent",
+            axum::routing::post(execute_agent_handler),
+        )
         // MUSE API
         .route("/api/muse/status", axum::routing::get(get_muse_status))
-        .route("/api/muse/observations", axum::routing::get(get_observations))
-        .route("/api/muse/observations/stats", axum::routing::get(get_observations_stats))
+        .route(
+            "/api/muse/observations",
+            axum::routing::get(get_observations),
+        )
+        .route(
+            "/api/muse/observations/stats",
+            axum::routing::get(get_observations_stats),
+        )
         .route("/api/muse/patterns", axum::routing::get(get_patterns))
         .route("/api/muse/patterns/{id}", axum::routing::get(get_pattern))
         .route("/api/muse/instincts", axum::routing::get(get_instincts))
         .route("/api/muse/instincts/{id}", axum::routing::get(get_instinct))
         .route("/api/muse/suggestions", axum::routing::get(get_suggestions))
-        .route("/api/muse/suggestions/accept", axum::routing::post(accept_suggestion))
-        .route("/api/muse/suggestions/reject", axum::routing::post(reject_suggestion))
+        .route(
+            "/api/muse/suggestions/accept",
+            axum::routing::post(accept_suggestion),
+        )
+        .route(
+            "/api/muse/suggestions/reject",
+            axum::routing::post(reject_suggestion),
+        )
         .route("/api/muse/evolve", axum::routing::get(evolve_domain))
         .route("/api/muse/rules", axum::routing::get(get_rules))
         .route("/api/muse/rules", axum::routing::post(add_rule))
         .route("/api/muse/rules/{id}", axum::routing::delete(remove_rule))
-        .route("/api/muse/rules/{id}/enable", axum::routing::post(enable_rule))
-        .route("/api/muse/rules/{id}/disable", axum::routing::post(disable_rule))
+        .route(
+            "/api/muse/rules/{id}/enable",
+            axum::routing::post(enable_rule),
+        )
+        .route(
+            "/api/muse/rules/{id}/disable",
+            axum::routing::post(disable_rule),
+        )
         .route("/api/muse/memory", axum::routing::get(get_memory_summary))
+        .route(
+            "/api/muse/markdown/{type}",
+            axum::routing::get(get_markdown).put(update_markdown),
+        )
         .route("/api/muse/search", axum::routing::get(search_memory))
         .route("/api/muse/domains", axum::routing::get(get_domains))
         // Steering API
-        .route("/api/specs/{id}/steering", axum::routing::get(get_steering_handler).put(update_steering_handler))
-        .route("/api/specs/{id}/pre-steering", axum::routing::post(generate_pre_steering_handler))
+        .route(
+            "/api/specs/{id}/steering",
+            axum::routing::get(get_steering_handler).put(update_steering_handler),
+        )
+        .route(
+            "/api/specs/{id}/pre-steering",
+            axum::routing::post(generate_pre_steering_handler),
+        )
         .layer(axum::extract::Extension(api_cache))
         .layer(axum::extract::Extension(scan_state))
         .layer(cors);
@@ -342,7 +492,8 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
     let app = api_routes.fallback(static_handler);
 
     // 호스트 주소 파싱
-    let ip: std::net::IpAddr = host.parse()
+    let ip: std::net::IpAddr = host
+        .parse()
         .map_err(|_| format!("잘못된 호스트 주소: {}", host))?;
     let addr = SocketAddr::from((ip, port));
 
@@ -365,7 +516,8 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
     }
 
     // 서버 시작
-    let listener = tokio::net::TcpListener::bind(addr).await
+    let listener = tokio::net::TcpListener::bind(addr)
+        .await
         .map_err(|e| format!("포트 {} 바인드 실패: {}", port, e))?;
 
     axum::serve(listener, app)

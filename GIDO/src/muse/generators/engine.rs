@@ -3,10 +3,10 @@
 //! 여러 생성기를 조합하여 패턴에서 제안 생성
 
 use super::{Generator, Suggestion, SuggestionType};
-use super::{SkillGenerator, RuleGenerator, HookGenerator};
+use super::{HookGenerator, RuleGenerator, SkillGenerator, SpecDeficiencyGenerator};
+use crate::gido_paths;
 use crate::muse::analyzers::AnalyzerResult;
 use crate::muse::storage::JsonlStorage;
-use crate::gido_paths;
 use serde_json::Value;
 
 /// 통합 생성기 엔진
@@ -17,6 +17,8 @@ pub struct GeneratorEngine {
     rule: RuleGenerator,
     /// 훅 생성기
     hook: HookGenerator,
+    /// 스펙 결핍 생성기
+    spec_deficiency: SpecDeficiencyGenerator,
 }
 
 impl GeneratorEngine {
@@ -26,6 +28,7 @@ impl GeneratorEngine {
             skill: SkillGenerator::new(),
             rule: RuleGenerator::default(),
             hook: HookGenerator::new(),
+            spec_deficiency: SpecDeficiencyGenerator::new(),
         }
     }
 
@@ -38,13 +41,18 @@ impl GeneratorEngine {
             all_suggestions.extend(self.skill.generate(pattern));
             all_suggestions.extend(self.rule.generate(pattern));
             all_suggestions.extend(self.hook.generate(pattern));
+            all_suggestions.extend(self.spec_deficiency.generate(pattern));
         }
 
         all_suggestions
     }
 
     /// 타입별 필터링
-    pub fn filter_by_type<'a>(&self, suggestions: &'a [Suggestion], s_type: SuggestionType) -> Vec<&'a Suggestion> {
+    pub fn filter_by_type<'a>(
+        &self,
+        suggestions: &'a [Suggestion],
+        s_type: SuggestionType,
+    ) -> Vec<&'a Suggestion> {
         suggestions
             .iter()
             .filter(|s| s.suggestion_type == s_type)
@@ -53,16 +61,16 @@ impl GeneratorEngine {
 
     /// suggestions.jsonl에 저장
     pub async fn save_suggestions(&self, suggestions: &[Suggestion]) -> Result<(), String> {
-        let storage = JsonlStorage::new(
-            gido_paths::muse_dir().join("suggestions.jsonl")
-        );
+        let storage = JsonlStorage::new(gido_paths::muse_dir().join("suggestions.jsonl"));
 
         for suggestion in suggestions {
             // Convert Suggestion to serde_json::Value
             let json_value: Value = serde_json::to_value(suggestion)
                 .map_err(|e| format!("Failed to serialize suggestion: {}", e))?;
 
-            storage.append(&json_value).await
+            storage
+                .append(&json_value)
+                .await
                 .map_err(|e| format!("Failed to save suggestion: {}", e))?;
         }
 
@@ -71,9 +79,7 @@ impl GeneratorEngine {
 
     /// suggestions.jsonl에서 로드
     pub async fn load_suggestions(&self) -> Result<Vec<Suggestion>, String> {
-        let storage = JsonlStorage::new(
-            gido_paths::muse_dir().join("suggestions.jsonl")
-        );
+        let storage = JsonlStorage::new(gido_paths::muse_dir().join("suggestions.jsonl"));
 
         let values = storage.load_all().await?;
 

@@ -1,5 +1,5 @@
 // tests/code_quality_metrics.rs
-use gido::code_quality::{TRUSTScore, MetricValue};
+use gido::code_quality::{MetricValue, TRUSTScore};
 
 #[test]
 fn test_trust_score_calculation() {

@@ -8,8 +8,8 @@ use colored::Colorize;
 use gido::code_quality::{
     install_git_hooks, GateConfig, GitHook, QualityGate, ScanInterval, ScheduleConfig, Scheduler,
 };
-use gido::muse::self_correction::SelfCorrectionEngine;
 use gido::muse::self_correction::rules::ValidationContext;
+use gido::muse::self_correction::SelfCorrectionEngine;
 
 #[derive(Subcommand, Clone)]
 pub enum GateAction {
@@ -423,16 +423,16 @@ fn show_trends(count: usize) -> Result<(), String> {
 }
 
 /// Display instructive feedback for quality gate failures
-fn show_correction_guidance(
-    failed_checks: &[gido::code_quality::FailedCheck],
-    path: &str,
-) {
+fn show_correction_guidance(failed_checks: &[gido::code_quality::FailedCheck], path: &str) {
     // Create validation context based on failed checks
     let feature_name = path.to_string();
     let mut context = ValidationContext::new(&feature_name);
 
     // Add test path hints based on failed checks
-    if failed_checks.iter().any(|c| c.check_name == "Test Coverage") {
+    if failed_checks
+        .iter()
+        .any(|c| c.check_name == "Test Coverage")
+    {
         context = context.with_test(format!("tests/{}_test.rs", feature_name));
     }
 

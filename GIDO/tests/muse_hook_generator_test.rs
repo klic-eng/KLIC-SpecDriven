@@ -1,9 +1,9 @@
 //! Hook Generator tests
 
+use gido::muse::analyzers::AnalyzerResult;
 use gido::muse::generators::hook::HookGenerator;
 use gido::muse::generators::Generator;
 use gido::muse::generators::SuggestionType;
-use gido::muse::analyzers::AnalyzerResult;
 
 #[test]
 fn test_hook_from_error_pattern() {
@@ -20,7 +20,10 @@ fn test_hook_from_error_pattern() {
 
     assert_eq!(suggestions.len(), 1);
     assert!(suggestions[0].title.contains("Prevention Hook"));
-    assert!(matches!(suggestions[0].suggestion_type, SuggestionType::Hook));
+    assert!(matches!(
+        suggestions[0].suggestion_type,
+        SuggestionType::Hook
+    ));
 }
 
 #[test]
@@ -54,7 +57,10 @@ fn test_hook_from_sequence_pattern() {
     let suggestions = generator.generate(&pattern);
 
     assert_eq!(suggestions.len(), 1);
-    assert!(matches!(suggestions[0].suggestion_type, SuggestionType::Hook));
+    assert!(matches!(
+        suggestions[0].suggestion_type,
+        SuggestionType::Hook
+    ));
 }
 
 #[test]

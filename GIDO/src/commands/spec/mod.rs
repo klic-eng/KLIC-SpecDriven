@@ -5,16 +5,16 @@
 use clap::Subcommand;
 
 // Service Layer에서 직접 접근할 수 있도록 pub으로 변경
-pub mod new;
-pub mod validate;
-pub mod list;
 pub mod edit;
-pub mod interactive;
-pub mod parse;
-pub mod helpers;
-pub mod scan;
-pub mod templates;  // 다른 모듈에서 헌법 템플릿 사용을 위해 pub
 pub mod export;
+pub mod helpers;
+pub mod interactive;
+pub mod list;
+pub mod new;
+pub mod parse;
+pub mod scan;
+pub mod templates; // 다른 모듈에서 헌법 템플릿 사용을 위해 pub
+pub mod validate;
 
 /// 스펙 액션
 #[derive(Subcommand, Clone)]
@@ -99,7 +99,14 @@ pub enum SpecAction {
 /// 스펙 명령어 핸들러
 pub fn handle_spec(action: SpecAction) -> Result<(), String> {
     match action {
-        SpecAction::New { name, template, chobo, interactive, auto_classify, scan_path } => {
+        SpecAction::New {
+            name,
+            template,
+            chobo,
+            interactive,
+            auto_classify,
+            scan_path,
+        } => {
             if chobo {
                 // chobo new로 위임
                 crate::commands::chobo::new::handle_new(&name)
@@ -108,17 +115,25 @@ pub fn handle_spec(action: SpecAction) -> Result<(), String> {
             } else {
                 new::handle_new(&name, template, auto_classify, &scan_path)
             }
-        },
+        }
         SpecAction::Validate { name, strict } => validate::handle_validate(name.as_deref(), strict),
         SpecAction::List { verbose, filter } => list::handle_list(verbose, filter.as_deref()),
         SpecAction::Status { name } => list::handle_status(&name),
-        SpecAction::Edit { name, file, editor, validate } => edit::handle_edit(&name, &file, editor, validate),
+        SpecAction::Edit {
+            name,
+            file,
+            editor,
+            validate,
+        } => edit::handle_edit(&name, &file, editor, validate),
         SpecAction::Parse { name, output } => {
-            let output_dir = output.unwrap_or_else(|| crate::gido_paths::data_dir().to_string_lossy().to_string());
+            let output_dir = output
+                .unwrap_or_else(|| crate::gido_paths::data_dir().to_string_lossy().to_string());
             parse::handle_parse(name.as_deref(), &output_dir)
-        },
-        SpecAction::Export { name, format, output } => {
-            export::handle_export(name.as_deref(), &format, output.as_deref())
-        },
+        }
+        SpecAction::Export {
+            name,
+            format,
+            output,
+        } => export::handle_export(name.as_deref(), &format, output.as_deref()),
     }
 }

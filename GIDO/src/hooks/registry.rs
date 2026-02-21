@@ -33,7 +33,8 @@ impl HookRegistry {
     /// 훅 조회
     pub async fn get(&self, id: &str) -> Result<Hook, String> {
         let hooks = self.hooks.read().await;
-        hooks.get(id)
+        hooks
+            .get(id)
             .cloned()
             .ok_or_else(|| format!("Hook {} not found", id))
     }

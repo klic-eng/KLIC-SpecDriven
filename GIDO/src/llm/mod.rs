@@ -3,24 +3,24 @@
 //! 외부 LLM API 통합 모듈
 //! 지원 제공자: GLM, Claude, Gemini, ChatGPT, Custom OpenAI
 
-pub mod glm;
-pub mod zhipu;
 pub mod anthropic;
-pub mod gemini;
-pub mod openai;
-pub mod custom;
 pub mod auth;
 pub mod command_loader;
 pub mod context_builder;
+pub mod custom;
 pub mod executor;
+pub mod gemini;
+pub mod glm;
+pub mod openai;
+pub mod zhipu;
 
-pub use glm::GlmClient;
 pub use anthropic::AnthropicClient;
-pub use gemini::GeminiClient;
-pub use openai::OpenAiClient;
-pub use custom::CustomClient;
 pub use command_loader::CommandInfo;
-pub use executor::{LlmExecutor, ExecuteRequest, SseEvent};
+pub use custom::CustomClient;
+pub use executor::{ExecuteRequest, LlmExecutor, SseEvent};
+pub use gemini::GeminiClient;
+pub use glm::GlmClient;
+pub use openai::OpenAiClient;
 
 /// LLM 제공자 종류
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -77,13 +77,22 @@ impl std::fmt::Display for LlmError {
                     LlmProvider::OpenAi => "OPENAI_API_KEY 또는 'gido auth login openai'",
                     LlmProvider::Custom => "CUSTOM_LLM_API_KEY",
                 };
-                write!(f, "{} API 키가 설정되지 않았습니다. {} 환경변수를 설정하세요.", provider, env_var)
+                write!(
+                    f,
+                    "{} API 키가 설정되지 않았습니다. {} 환경변수를 설정하세요.",
+                    provider, env_var
+                )
             }
             LlmError::RequestFailed(e) => write!(f, "API 요청 실패: {}", e),
-            LlmError::ApiError { status, message } => write!(f, "API 오류 ({}): {}", status, message),
+            LlmError::ApiError { status, message } => {
+                write!(f, "API 오류 ({}): {}", status, message)
+            }
             LlmError::ParseError(e) => write!(f, "응답 파싱 실패: {}", e),
             LlmError::EmptyResponse => write!(f, "API 응답이 비어있습니다."),
-            LlmError::NoProvider => write!(f, "사용 가능한 LLM 제공자가 없습니다. 환경변수를 설정하세요."),
+            LlmError::NoProvider => write!(
+                f,
+                "사용 가능한 LLM 제공자가 없습니다. 환경변수를 설정하세요."
+            ),
         }
     }
 }
@@ -122,7 +131,10 @@ impl LlmClient {
             return Ok(Self {
                 provider: LlmProvider::Anthropic,
                 glm: None,
-                anthropic: Some(AnthropicClient::from_env().map_err(|_| LlmError::NoApiKey(LlmProvider::Anthropic))?),
+                anthropic: Some(
+                    AnthropicClient::from_env()
+                        .map_err(|_| LlmError::NoApiKey(LlmProvider::Anthropic))?,
+                ),
                 gemini: None,
                 openai: None,
                 custom: None,
@@ -150,7 +162,10 @@ impl LlmClient {
                 provider: LlmProvider::Gemini,
                 glm: None,
                 anthropic: None,
-                gemini: Some(GeminiClient::from_env().map_err(|_| LlmError::NoApiKey(LlmProvider::Gemini))?),
+                gemini: Some(
+                    GeminiClient::from_env()
+                        .map_err(|_| LlmError::NoApiKey(LlmProvider::Gemini))?,
+                ),
                 openai: None,
                 custom: None,
             });
@@ -164,7 +179,10 @@ impl LlmClient {
                 anthropic: None,
                 gemini: None,
                 openai: None,
-                custom: Some(CustomClient::from_env().map_err(|_| LlmError::NoApiKey(LlmProvider::Custom))?),
+                custom: Some(
+                    CustomClient::from_env()
+                        .map_err(|_| LlmError::NoApiKey(LlmProvider::Custom))?,
+                ),
             });
         }
 
@@ -185,7 +203,9 @@ impl LlmClient {
             LlmProvider::Anthropic => Ok(Self {
                 provider,
                 glm: None,
-                anthropic: Some(AnthropicClient::from_env().map_err(|_| LlmError::NoApiKey(provider))?),
+                anthropic: Some(
+                    AnthropicClient::from_env().map_err(|_| LlmError::NoApiKey(provider))?,
+                ),
                 gemini: None,
                 openai: None,
                 custom: None,
@@ -228,30 +248,55 @@ impl LlmClient {
     /// 사용 가능한 제공자 목록 반환
     pub fn available_providers() -> Vec<LlmProvider> {
         let mut providers = Vec::new();
-        if GlmClient::is_available() { providers.push(LlmProvider::Glm); }
-        if AnthropicClient::is_available() { providers.push(LlmProvider::Anthropic); }
-        if OpenAiClient::is_available() { providers.push(LlmProvider::OpenAi); }
-        if GeminiClient::is_available() { providers.push(LlmProvider::Gemini); }
-        if CustomClient::is_available() { providers.push(LlmProvider::Custom); }
+        if GlmClient::is_available() {
+            providers.push(LlmProvider::Glm);
+        }
+        if AnthropicClient::is_available() {
+            providers.push(LlmProvider::Anthropic);
+        }
+        if OpenAiClient::is_available() {
+            providers.push(LlmProvider::OpenAi);
+        }
+        if GeminiClient::is_available() {
+            providers.push(LlmProvider::Gemini);
+        }
+        if CustomClient::is_available() {
+            providers.push(LlmProvider::Custom);
+        }
         providers
     }
 
     /// 메시지 전송
     pub fn send_message(&self, prompt: &str) -> Result<String, LlmError> {
         match self.provider {
-            LlmProvider::Glm => self.glm.as_ref().unwrap()
+            LlmProvider::Glm => self
+                .glm
+                .as_ref()
+                .unwrap()
                 .send_message(prompt)
                 .map_err(|e| LlmError::RequestFailed(e.to_string())),
-            LlmProvider::Anthropic => self.anthropic.as_ref().unwrap()
+            LlmProvider::Anthropic => self
+                .anthropic
+                .as_ref()
+                .unwrap()
                 .send_message(prompt)
                 .map_err(|e| LlmError::RequestFailed(e.to_string())),
-            LlmProvider::Gemini => self.gemini.as_ref().unwrap()
+            LlmProvider::Gemini => self
+                .gemini
+                .as_ref()
+                .unwrap()
                 .send_message(prompt)
                 .map_err(|e| LlmError::RequestFailed(e.to_string())),
-            LlmProvider::OpenAi => self.openai.as_ref().unwrap()
+            LlmProvider::OpenAi => self
+                .openai
+                .as_ref()
+                .unwrap()
                 .send_message(prompt)
                 .map_err(|e| LlmError::RequestFailed(e.to_string())),
-            LlmProvider::Custom => self.custom.as_ref().unwrap()
+            LlmProvider::Custom => self
+                .custom
+                .as_ref()
+                .unwrap()
                 .send_message(prompt)
                 .map_err(|e| LlmError::RequestFailed(e.to_string())),
         }
@@ -259,7 +304,8 @@ impl LlmClient {
 
     /// EARS 형식으로 요구사항 변환
     pub fn convert_to_ears(&self, requirement: &str) -> Result<String, LlmError> {
-        let prompt = format!(r#"Convert the following requirement to EARS (Easy Approach to Requirements Syntax) format.
+        let prompt = format!(
+            r#"Convert the following requirement to EARS (Easy Approach to Requirements Syntax) format.
 
 EARS Format Rules:
 - Use WHEN/IF/WHERE/WHILE for conditions
@@ -270,7 +316,9 @@ EARS Format Rules:
 Original requirement:
 {}
 
-Provide ONLY the converted requirement in EARS format. No explanations."#, requirement);
+Provide ONLY the converted requirement in EARS format. No explanations."#,
+            requirement
+        );
 
         self.send_message(&prompt)
     }

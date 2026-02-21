@@ -11,7 +11,10 @@ fn test_check_sql_injection() {
         let query = format!("SELECT * FROM users WHERE id = {}", user_input);
     "#;
     let violations = checker.check_sql_injection(unsafe_code);
-    assert!(!violations.is_empty(), "Should detect SQL injection via format!");
+    assert!(
+        !violations.is_empty(),
+        "Should detect SQL injection via format!"
+    );
 
     let safe_code = r#"
         let query = sqlx::query("SELECT * FROM users WHERE id = $1").bind(user_id);
@@ -164,5 +167,8 @@ function debug() {
 }
 "#;
     let violations = checker.check_console_log(code_with_logs);
-    assert!(violations.len() >= 2, "Should detect console.log and println! debug");
+    assert!(
+        violations.len() >= 2,
+        "Should detect console.log and println! debug"
+    );
 }

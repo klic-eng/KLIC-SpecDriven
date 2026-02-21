@@ -2,19 +2,27 @@
 //!
 //! 요구사항을 CSV 형식으로 내보내기
 
-use std::fs;
 use colored::Colorize;
+use std::fs;
 
-use super::helpers::{find_specs_dir, collect_spec_names, extract_requirements, truncate};
+use super::helpers::{collect_spec_names, extract_requirements, find_specs_dir, truncate};
 
 pub fn handle_csv(name: Option<&str>, output: Option<&str>, delimiter: &str) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📊 CSV 내보내기".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let spec_dir = find_specs_dir();
     if !spec_dir.exists() {
-        return Err("스펙 디렉토리가 존재하지 않습니다. (.gido/specs 또는 .gido/specs)".to_string());
+        return Err(
+            "스펙 디렉토리가 존재하지 않습니다. (.gido/specs 또는 .gido/specs)".to_string(),
+        );
     }
 
     let specs = if let Some(n) = name {
@@ -38,16 +46,23 @@ pub fn handle_csv(name: Option<&str>, output: Option<&str>, delimiter: &str) -> 
     }
 
     let mut csv = String::new();
-    csv.push_str(&format!("ID{}Type{}Description{}Priority{}Spec\n",
-        delimiter, delimiter, delimiter, delimiter));
+    csv.push_str(&format!(
+        "ID{}Type{}Description{}Priority{}Spec\n",
+        delimiter, delimiter, delimiter, delimiter
+    ));
 
     for req in &all_reqs {
         let desc = req.description.replace(delimiter, " ").replace('\n', " ");
-        csv.push_str(&format!("{}{}{}{}{}{}{}{}{}",
-            req.id, delimiter,
-            req.req_type, delimiter,
-            truncate(&desc, 100), delimiter,
-            req.priority, delimiter,
+        csv.push_str(&format!(
+            "{}{}{}{}{}{}{}{}{}",
+            req.id,
+            delimiter,
+            req.req_type,
+            delimiter,
+            truncate(&desc, 100),
+            delimiter,
+            req.priority,
+            delimiter,
             req.spec_name
         ));
         csv.push('\n');
@@ -62,7 +77,11 @@ pub fn handle_csv(name: Option<&str>, output: Option<&str>, delimiter: &str) -> 
         println!("  {} → {}", "✅".green(), default_path);
     }
 
-    println!("\n  {} 총 {} 개 요구사항 내보냄", "📊".cyan(), all_reqs.len());
+    println!(
+        "\n  {} 총 {} 개 요구사항 내보냄",
+        "📊".cyan(),
+        all_reqs.len()
+    );
 
     Ok(())
 }

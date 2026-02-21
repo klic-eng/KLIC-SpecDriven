@@ -54,10 +54,10 @@ pub enum FixAction {
 /// 디버깅 단계
 #[derive(Debug, Clone)]
 enum DebugPhase {
-    Reproduce,   // 1. 재현
-    Isolate,     // 2. 격리
-    Identify,    // 3. 원인 파악
-    Fix,         // 4. 수정
+    Reproduce, // 1. 재현
+    Isolate,   // 2. 격리
+    Identify,  // 3. 원인 파악
+    Fix,       // 4. 수정
 }
 
 impl DebugPhase {
@@ -93,19 +93,29 @@ impl DebugPhase {
 pub fn handle_fix(action: FixAction) -> Result<(), String> {
     match action {
         FixAction::Build { log, auto_fix } => handle_build(log.as_deref(), auto_fix),
-        FixAction::Debug { target, error, verbose } => {
-            handle_debug(target.as_deref(), error.as_deref(), verbose)
-        }
-        FixAction::Auto { path, max_iterations, dry_run } => {
-            handle_auto(&path, max_iterations, dry_run)
-        }
+        FixAction::Debug {
+            target,
+            error,
+            verbose,
+        } => handle_debug(target.as_deref(), error.as_deref(), verbose),
+        FixAction::Auto {
+            path,
+            max_iterations,
+            dry_run,
+        } => handle_auto(&path, max_iterations, dry_run),
     }
 }
 
 fn handle_build(log: Option<&str>, auto_fix: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       🔧 빌드 오류 분석".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     // 빌드 로그 분석
     if let Some(log_path) = log {
@@ -198,9 +208,15 @@ fn analyze_build_log(content: &str) {
 }
 
 fn handle_debug(target: Option<&str>, error: Option<&str>, verbose: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       🐛 4단계 체계적 디버깅".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     if let Some(t) = target {
         println!("\n  {} 대상: {}", "🎯".cyan(), t.bold());
@@ -274,9 +290,15 @@ fn handle_debug(target: Option<&str>, error: Option<&str>, verbose: bool) -> Res
 }
 
 fn handle_auto(path: &str, max_iterations: u32, dry_run: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       🔄 자동 수정 루프".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     println!("\n  {} 대상: {}", "📁".cyan(), path);
     println!("  {} 최대 반복: {} 회", "🔁".cyan(), max_iterations);

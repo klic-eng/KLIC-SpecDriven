@@ -39,22 +39,20 @@ impl ScriptExecutor {
     pub async fn execute_with_env(
         &self,
         script: &str,
-        env_vars: &[(&str, &str)]
+        env_vars: &[(&str, &str)],
     ) -> Result<ScriptResult, String> {
-        let output = tokio::time::timeout(
-            self.timeout,
-            async {
-                let mut cmd = Command::new("sh");
-                cmd.arg("-c").arg(script);
+        let output = tokio::time::timeout(self.timeout, async {
+            let mut cmd = Command::new("sh");
+            cmd.arg("-c").arg(script);
 
-                for (key, value) in env_vars {
-                    cmd.env(key, value);
-                }
-
-                cmd.output().await
-                    .map_err(|e| format!("Script execution failed: {}", e))
+            for (key, value) in env_vars {
+                cmd.env(key, value);
             }
-        )
+
+            cmd.output()
+                .await
+                .map_err(|e| format!("Script execution failed: {}", e))
+        })
         .await
         .map_err(|_| "Script execution timed out".to_string())??;
 

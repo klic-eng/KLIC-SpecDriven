@@ -28,7 +28,7 @@ pub struct ScanStateInfo {
     pub status: ScanStatus,
     pub started_at: Option<String>,
     pub completed_at: Option<String>,
-    pub progress: f64,  // 0.0 ~ 1.0
+    pub progress: f64, // 0.0 ~ 1.0
     pub message: String,
     pub files_scanned: usize,
     pub total_files: usize,

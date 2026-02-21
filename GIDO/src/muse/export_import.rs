@@ -6,8 +6,8 @@ use crate::muse::instincts::{Instinct, InstinctSource};
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
 use flate2::Compression;
-use std::path::Path;
 use std::io::Read;
+use std::path::Path;
 use tar::{Archive, Builder};
 
 /// 본능 내보내기
@@ -45,17 +45,20 @@ impl InstinctExporter {
         for instinct in &instincts {
             let json = instinct.to_json()?;
             let mut header = tar::Header::new_gnu();
-            header.set_path(format!("instincts/{}.json", instinct.id))
+            header
+                .set_path(format!("instincts/{}.json", instinct.id))
                 .map_err(|e| format!("Failed to set header path: {}", e))?;
             header.set_size(json.len() as u64);
             header.set_mode(0o644);
             header.set_cksum();
 
-            builder.append(&header, json.as_bytes())
+            builder
+                .append(&header, json.as_bytes())
                 .map_err(|e| format!("Failed to append to tar: {}", e))?;
         }
 
-        builder.into_inner()
+        builder
+            .into_inner()
             .map_err(|e| format!("Failed to finish tar: {}", e))?
             .finish()
             .map_err(|e| format!("Failed to finish gzip: {}", e))?;
@@ -87,7 +90,8 @@ impl InstinctImporter {
 
         let mut imported_instincts = Vec::new();
 
-        for entry in archive.entries()
+        for entry in archive
+            .entries()
             .map_err(|e| format!("Failed to read archive entries: {}", e))?
         {
             let mut entry = entry.map_err(|e| format!("Failed to read entry: {}", e))?;
@@ -102,7 +106,8 @@ impl InstinctImporter {
             if let Some(path_str) = path.to_str() {
                 if path_str.contains("instincts/") && path_str.ends_with(".json") {
                     let mut json = String::new();
-                    entry.read_to_string(&mut json)
+                    entry
+                        .read_to_string(&mut json)
                         .map_err(|e| format!("Failed to read file: {}", e))?;
 
                     let mut instinct = Instinct::from_json(&json)?;

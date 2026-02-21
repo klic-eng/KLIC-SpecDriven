@@ -4,46 +4,59 @@
 
 use colored::Colorize;
 
-pub mod types;
-pub mod spec;
 pub mod file;
-pub mod symbol;
 pub mod graph;
 pub mod helpers;
+pub mod spec;
+pub mod symbol;
+pub mod types;
 
 pub use types::ImpactAction;
 
-use spec::handle_spec_impact;
 use file::handle_file_impact;
-use symbol::handle_symbol_impact;
 use graph::handle_dependency_graph;
+use spec::handle_spec_impact;
+use symbol::handle_symbol_impact;
 
 /// Impact 명령어 핸들러
 pub fn handle_impact(action: ImpactAction) -> Result<(), String> {
-    eprintln!("\n{}", "💡 TIP: For AI-powered impact analysis, use Skill instead:".yellow());
+    eprintln!(
+        "\n{}",
+        "💡 TIP: For AI-powered impact analysis, use Skill instead:".yellow()
+    );
     eprintln!("     {}\n", "/gido:analyze:impact".cyan());
 
     match action {
-        ImpactAction::Spec { name, simulate, compare, no_diff, verbose } => {
-            handle_spec_impact(&name, simulate, &compare, no_diff, verbose)
-        }
-        ImpactAction::File { path, reverse, verbose } => {
-            handle_file_impact(&path, reverse, verbose)
-        }
-        ImpactAction::Symbol { name, path, verbose } => {
-            handle_symbol_impact(&name, &path, verbose)
-        }
-        ImpactAction::Graph { path, format, output } => {
-            handle_dependency_graph(&path, &format, output.as_deref())
-        }
+        ImpactAction::Spec {
+            name,
+            simulate,
+            compare,
+            no_diff,
+            verbose,
+        } => handle_spec_impact(&name, simulate, &compare, no_diff, verbose),
+        ImpactAction::File {
+            path,
+            reverse,
+            verbose,
+        } => handle_file_impact(&path, reverse, verbose),
+        ImpactAction::Symbol {
+            name,
+            path,
+            verbose,
+        } => handle_symbol_impact(&name, &path, verbose),
+        ImpactAction::Graph {
+            path,
+            format,
+            output,
+        } => handle_dependency_graph(&path, &format, output.as_deref()),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::spec::{extract_spec_keywords, is_common_word};
     use super::graph::extract_imports;
     use super::helpers::normalize_path;
+    use super::spec::{extract_spec_keywords, is_common_word};
 
     #[test]
     fn test_extract_spec_keywords() {

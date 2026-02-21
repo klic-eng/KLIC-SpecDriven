@@ -1,5 +1,5 @@
 // tests/hooks_runner_test.rs
-use gido::hooks::{Hook, Matcher, runner::HookRunner, types::HookEvent};
+use gido::hooks::{runner::HookRunner, types::HookEvent, Hook, Matcher};
 use std::time::Duration;
 use tokio::time::timeout;
 

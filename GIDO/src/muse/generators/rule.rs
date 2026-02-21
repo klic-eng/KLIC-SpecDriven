@@ -47,14 +47,12 @@ impl RuleGenerator {
     /// 규칙 심각도 추론
     fn infer_severity(&self, pattern: &AnalyzerResult) -> &str {
         match pattern {
-            AnalyzerResult::ErrorPattern { error_type, .. } => {
-                match error_type.as_str() {
-                    "CompilationError" => "critical",
-                    "BorrowCheckerError" => "high",
-                    "TestFailure" => "medium",
-                    _ => "low",
-                }
-            }
+            AnalyzerResult::ErrorPattern { error_type, .. } => match error_type.as_str() {
+                "CompilationError" => "critical",
+                "BorrowCheckerError" => "high",
+                "TestFailure" => "medium",
+                _ => "low",
+            },
             AnalyzerResult::PatternDetected { confidence, .. } => {
                 if *confidence >= 0.8 {
                     "high"
@@ -77,7 +75,8 @@ impl RuleGenerator {
             AnalyzerResult::ErrorPattern { pattern, .. } => pattern.as_str(),
         };
 
-        format!(r#"## Rule: {}
+        format!(
+            r#"## Rule: {}
 
 **Severity:** {}
 **Pattern Source:** {}

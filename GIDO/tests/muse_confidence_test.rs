@@ -1,17 +1,17 @@
 //! Confidence Calculator tests
 
+use chrono::{Duration, Utc};
 use gido::muse::confidence::ConfidenceCalculator;
 use gido::muse::feedback::{Feedback, FeedbackAction};
-use chrono::{Utc, Duration};
 
 #[test]
 fn test_calculate_with_no_feedback() {
     let calc = ConfidenceCalculator::new();
 
     let confidence = calc.calculate(
-        0.5,  // initial
-        &[],   // no feedback
-        Utc::now()
+        0.5, // initial
+        &[], // no feedback
+        Utc::now(),
     );
 
     assert_eq!(confidence, 0.5);
@@ -48,11 +48,7 @@ fn test_calculate_with_mixed_feedback() {
 fn test_time_decay() {
     let calc = ConfidenceCalculator::new();
 
-    let old_feedback = Feedback::new(
-        "test".to_string(),
-        FeedbackAction::Accept,
-        None
-    );
+    let old_feedback = Feedback::new("test".to_string(), FeedbackAction::Accept, None);
 
     // 타임스탬프를 100일 전로 설정
     let mut feedback_with_time = old_feedback.clone();
@@ -73,19 +69,29 @@ fn test_decay_rate() {
 
 #[tokio::test]
 async fn test_calculate_for_suggestion() {
-    use tempfile::TempDir;
     use std::path::PathBuf;
+    use tempfile::TempDir;
 
     let temp_dir = TempDir::new().unwrap();
     let feedback_path: PathBuf = temp_dir.path().join("feedback.jsonl");
 
     // Create feedback store and save feedback
     let feedback_store = gido::muse::feedback::FeedbackStore::new(&feedback_path);
-    feedback_store.save(&Feedback::new("test".to_string(), FeedbackAction::Accept, None)).await.unwrap();
+    feedback_store
+        .save(&Feedback::new(
+            "test".to_string(),
+            FeedbackAction::Accept,
+            None,
+        ))
+        .await
+        .unwrap();
 
     // Calculate confidence
     let calc = ConfidenceCalculator::new();
-    let confidence = calc.calculate_for_suggestion(0.5, "test", &feedback_store).await.unwrap();
+    let confidence = calc
+        .calculate_for_suggestion(0.5, "test", &feedback_store)
+        .await
+        .unwrap();
 
     // 0.5 + 0.1 = 0.6
     assert_eq!(confidence, 0.6);

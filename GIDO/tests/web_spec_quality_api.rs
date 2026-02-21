@@ -83,13 +83,11 @@ fn test_spec_quality_serialization() {
             high: 3,
             medium: 8,
         },
-        files: vec![
-            FileQualitySummary {
-                path: "src/auth/login.rs".to_string(),
-                violations: 2,
-                score: 0.75,
-            }
-        ],
+        files: vec![FileQualitySummary {
+            path: "src/auth/login.rs".to_string(),
+            violations: 2,
+            score: 0.75,
+        }],
     };
 
     let json = serde_json::to_string(&response).unwrap();
@@ -130,10 +128,7 @@ files = [
 ]
 "#;
 
-    fs::write(
-        mappings_dir.join("requirements.toml"),
-        requirements_toml
-    ).unwrap();
+    fs::write(mappings_dir.join("requirements.toml"), requirements_toml).unwrap();
 
     // Create mock source files
     let src_dir = project_root.join("src");
@@ -149,8 +144,9 @@ files = [
     } else {
         false
     }
-}"#
-    ).unwrap();
+}"#,
+    )
+    .unwrap();
 
     // Create auth/login.rs without violations
     let auth_dir = src_dir.join("auth");
@@ -159,16 +155,18 @@ files = [
         auth_dir.join("login.rs"),
         r#"pub fn validate_user(user: &str) -> bool {
     user.len() > 0
-}"#
-    ).unwrap();
+}"#,
+    )
+    .unwrap();
 
     // Create user.rs
     fs::write(
         src_dir.join("user.rs"),
         r#"pub struct User {
     name: String
-}"#
-    ).unwrap();
+}"#,
+    )
+    .unwrap();
 
     // The handler should be able to load mappings and analyze files
     // This test verifies the structure works correctly

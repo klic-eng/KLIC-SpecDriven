@@ -6,19 +6,19 @@
 //! S - Secured: 보안
 //! T - Trackable: 추적성
 
-use std::path::Path;
-use std::fs;
-use walkdir::WalkDir;
 use regex::Regex;
+use std::fs;
+use std::path::Path;
+use walkdir::WalkDir;
 
 /// TRUST 5 분석 결과
 #[derive(Debug, Clone, Default)]
 pub struct Trust5Analysis {
-    pub tested: f64,      // T - 테스트
-    pub readable: f64,    // R - 가독성
-    pub unified: f64,     // U - 통일성
-    pub secured: f64,     // S - 보안
-    pub trackable: f64,   // T - 추적성
+    pub tested: f64,    // T - 테스트
+    pub readable: f64,  // R - 가독성
+    pub unified: f64,   // U - 통일성
+    pub secured: f64,   // S - 보안
+    pub trackable: f64, // T - 추적성
     pub details: Trust5Details,
 }
 
@@ -120,7 +120,8 @@ impl Trust5Analyzer {
             // node_modules, target 등 제외
             if path.to_string_lossy().contains("node_modules")
                 || path.to_string_lossy().contains("/target/")
-                || path.to_string_lossy().contains("/.git/") {
+                || path.to_string_lossy().contains("/.git/")
+            {
                 continue;
             }
 
@@ -145,9 +146,17 @@ impl Trust5Analyzer {
         }
 
         // 커버리지 설정 확인
-        let coverage_files = ["jest.config.js", "jest.config.ts", "vitest.config.ts",
-                             "pytest.ini", "setup.cfg", "tarpaulin.toml", ".coveragerc",
-                             "codecov.yml", ".nycrc"];
+        let coverage_files = [
+            "jest.config.js",
+            "jest.config.ts",
+            "vitest.config.ts",
+            "pytest.ini",
+            "setup.cfg",
+            "tarpaulin.toml",
+            ".coveragerc",
+            "codecov.yml",
+            ".nycrc",
+        ];
         for file in &coverage_files {
             if self.base_path.join(file).exists() {
                 analysis.details.has_coverage_config = true;
@@ -194,8 +203,8 @@ impl Trust5Analyzer {
         let mut file_count = 0;
 
         // README 존재 확인
-        analysis.details.has_readme = self.base_path.join("README.md").exists()
-            || self.base_path.join("readme.md").exists();
+        analysis.details.has_readme =
+            self.base_path.join("README.md").exists() || self.base_path.join("readme.md").exists();
 
         // 소스 파일 분석
         for entry in WalkDir::new(&self.base_path)
@@ -209,7 +218,8 @@ impl Trust5Analyzer {
             // 제외 경로
             if path.to_string_lossy().contains("node_modules")
                 || path.to_string_lossy().contains("/target/")
-                || path.to_string_lossy().contains("/.git/") {
+                || path.to_string_lossy().contains("/.git/")
+            {
                 continue;
             }
 
@@ -288,13 +298,24 @@ impl Trust5Analyzer {
     fn analyze_unified(&self, analysis: &mut Trust5Analysis) {
         // 린트 설정 파일
         let lint_files = [
-            ".eslintrc", ".eslintrc.js", ".eslintrc.json", ".eslintrc.yaml", ".eslintrc.yml",
-            "eslint.config.js", "eslint.config.mjs",
-            "ruff.toml", "pyproject.toml", ".ruff.toml",
-            ".golangci.yml", ".golangci.yaml",
-            "clippy.toml", ".clippy.toml",
-            "checkstyle.xml", ".checkstyle",
-            "biome.json", "biome.jsonc",
+            ".eslintrc",
+            ".eslintrc.js",
+            ".eslintrc.json",
+            ".eslintrc.yaml",
+            ".eslintrc.yml",
+            "eslint.config.js",
+            "eslint.config.mjs",
+            "ruff.toml",
+            "pyproject.toml",
+            ".ruff.toml",
+            ".golangci.yml",
+            ".golangci.yaml",
+            "clippy.toml",
+            ".clippy.toml",
+            "checkstyle.xml",
+            ".checkstyle",
+            "biome.json",
+            "biome.jsonc",
         ];
 
         for file in &lint_files {
@@ -315,11 +336,19 @@ impl Trust5Analyzer {
 
         // 포매터 설정 파일
         let formatter_files = [
-            ".prettierrc", ".prettierrc.js", ".prettierrc.json", ".prettierrc.yaml",
-            "prettier.config.js", "prettier.config.mjs",
-            "rustfmt.toml", ".rustfmt.toml",
-            "black.toml", ".black", "pyproject.toml",
-            "gofmt", ".gofmt",
+            ".prettierrc",
+            ".prettierrc.js",
+            ".prettierrc.json",
+            ".prettierrc.yaml",
+            "prettier.config.js",
+            "prettier.config.mjs",
+            "rustfmt.toml",
+            ".rustfmt.toml",
+            "black.toml",
+            ".black",
+            "pyproject.toml",
+            "gofmt",
+            ".gofmt",
         ];
 
         for file in &formatter_files {
@@ -359,17 +388,28 @@ impl Trust5Analyzer {
         analysis.details.has_gitignore = self.base_path.join(".gitignore").exists();
 
         // .env.example 존재 (.env 대신 예시 파일)
-        analysis.details.has_env_example =
-            self.base_path.join(".env.example").exists()
+        analysis.details.has_env_example = self.base_path.join(".env.example").exists()
             || self.base_path.join(".env.sample").exists()
             || self.base_path.join(".env.template").exists();
 
         // 보안 취약점 패턴 검색
         let secret_patterns = vec![
-            (r#"(?i)(api[_-]?key|apikey)\s*[=:]\s*["']?[a-zA-Z0-9]{20,}["']?"#, "하드코딩된 API 키"),
-            (r#"(?i)(secret|password|passwd|pwd)\s*[=:]\s*["'][^"']{8,}["']"#, "하드코딩된 시크릿/패스워드"),
-            (r#"(?i)bearer\s+[a-zA-Z0-9\-_]{20,}"#, "하드코딩된 Bearer 토큰"),
-            (r#"-----BEGIN (RSA |EC )?PRIVATE KEY-----"#, "프라이빗 키 포함"),
+            (
+                r#"(?i)(api[_-]?key|apikey)\s*[=:]\s*["']?[a-zA-Z0-9]{20,}["']?"#,
+                "하드코딩된 API 키",
+            ),
+            (
+                r#"(?i)(secret|password|passwd|pwd)\s*[=:]\s*["'][^"']{8,}["']"#,
+                "하드코딩된 시크릿/패스워드",
+            ),
+            (
+                r#"(?i)bearer\s+[a-zA-Z0-9\-_]{20,}"#,
+                "하드코딩된 Bearer 토큰",
+            ),
+            (
+                r#"-----BEGIN (RSA |EC )?PRIVATE KEY-----"#,
+                "프라이빗 키 포함",
+            ),
         ];
 
         let mut security_issues = Vec::new();
@@ -387,14 +427,22 @@ impl Trust5Analyzer {
                 || path.to_string_lossy().contains("/target/")
                 || path.to_string_lossy().contains("/.git/")
                 || path.to_string_lossy().contains("/dist/")
-                || path.to_string_lossy().contains("/build/") {
+                || path.to_string_lossy().contains("/build/")
+            {
                 continue;
             }
 
             // 바이너리 파일 제외
-            let text_exts = ["rs", "ts", "tsx", "js", "jsx", "py", "go", "java",
-                           "json", "yaml", "yml", "toml", "env", "sh", "md"];
-            if !text_exts.contains(&ext) && !path.file_name().map(|n| n.to_string_lossy().starts_with(".env")).unwrap_or(false) {
+            let text_exts = [
+                "rs", "ts", "tsx", "js", "jsx", "py", "go", "java", "json", "yaml", "yml", "toml",
+                "env", "sh", "md",
+            ];
+            if !text_exts.contains(&ext)
+                && !path
+                    .file_name()
+                    .map(|n| n.to_string_lossy().starts_with(".env"))
+                    .unwrap_or(false)
+            {
                 continue;
             }
 
@@ -402,9 +450,11 @@ impl Trust5Analyzer {
                 for (pattern, desc) in &secret_patterns {
                     if let Ok(re) = Regex::new(pattern) {
                         if re.is_match(&content) {
-                            let issue = format!("{}: {}",
+                            let issue = format!(
+                                "{}: {}",
                                 path.strip_prefix(&self.base_path).unwrap_or(path).display(),
-                                desc);
+                                desc
+                            );
                             if !security_issues.contains(&issue) {
                                 security_issues.push(issue);
                             }
@@ -421,14 +471,15 @@ impl Trust5Analyzer {
                 if content.lines().any(|line| {
                     let trimmed = line.trim();
                     !trimmed.is_empty()
-                    && !trimmed.starts_with('#')
-                    && trimmed.contains('=')
-                    && !trimmed.ends_with("=")
-                    && !trimmed.contains("your_")
-                    && !trimmed.contains("YOUR_")
-                    && !trimmed.contains("<")
+                        && !trimmed.starts_with('#')
+                        && trimmed.contains('=')
+                        && !trimmed.ends_with("=")
+                        && !trimmed.contains("your_")
+                        && !trimmed.contains("YOUR_")
+                        && !trimmed.contains("<")
                 }) {
-                    security_issues.push(".env 파일에 실제 값이 포함됨 (.gitignore 확인 필요)".to_string());
+                    security_issues
+                        .push(".env 파일에 실제 값이 포함됨 (.gitignore 확인 필요)".to_string());
                 }
             }
         }

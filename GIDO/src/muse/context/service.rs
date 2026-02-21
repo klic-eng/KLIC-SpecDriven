@@ -5,9 +5,8 @@
 use colored::Colorize;
 
 use super::collectors::{
-    collect_file_structure, collect_code_patterns, collect_project_rules,
-    collect_test_patterns, collect_error_learnings, collect_runtime_context,
-    ContextCollectionSummary,
+    collect_code_patterns, collect_error_learnings, collect_file_structure, collect_project_rules,
+    collect_runtime_context, collect_test_patterns, ContextCollectionSummary,
 };
 use super::layers::ContextLayer;
 use super::store::ContextStore;
@@ -58,7 +57,8 @@ impl ContextCollectorService {
 
         let summary = ContextCollectionSummary::new(items_per_layer);
 
-        println!("{} Collection complete: {} items across {} layers",
+        println!(
+            "{} Collection complete: {} items across {} layers",
             "[OK]".green(),
             summary.total_items,
             summary.layers_collected.len()
@@ -69,35 +69,36 @@ impl ContextCollectorService {
 
     /// Collect a specific layer
     pub async fn collect_layer(&self, layer: ContextLayer) -> Result<usize, String> {
-        let _permit = self.semaphore.acquire().await
+        let _permit = self
+            .semaphore
+            .acquire()
+            .await
             .map_err(|e| format!("Semaphore error: {}", e))?;
 
-        println!("{} Collecting {} layer...", "[INFO]".cyan(), layer.korean_name());
+        println!(
+            "{} Collecting {} layer...",
+            "[INFO]".cyan(),
+            layer.korean_name()
+        );
 
         let items = match layer {
-            ContextLayer::FileStructure => {
-                collect_file_structure(&self.base_dir).await
-            }
-            ContextLayer::CodePatterns => {
-                collect_code_patterns(&self.base_dir).await
-            }
-            ContextLayer::ProjectRules => {
-                collect_project_rules(&self.base_dir).await
-            }
-            ContextLayer::TestPatterns => {
-                collect_test_patterns(&self.base_dir).await
-            }
+            ContextLayer::FileStructure => collect_file_structure(&self.base_dir).await,
+            ContextLayer::CodePatterns => collect_code_patterns(&self.base_dir).await,
+            ContextLayer::ProjectRules => collect_project_rules(&self.base_dir).await,
+            ContextLayer::TestPatterns => collect_test_patterns(&self.base_dir).await,
             ContextLayer::ErrorLearnings => {
                 let muse_dir = gido_paths::muse_dir();
                 collect_error_learnings(&muse_dir).await
             }
-            ContextLayer::RuntimeContext => {
-                collect_runtime_context().await
-            }
+            ContextLayer::RuntimeContext => collect_runtime_context().await,
         };
 
         if items.is_empty() {
-            println!("{} No items collected for {} layer", "[WARN]".yellow(), layer.korean_name());
+            println!(
+                "{} No items collected for {} layer",
+                "[WARN]".yellow(),
+                layer.korean_name()
+            );
             return Ok(0);
         }
 
@@ -111,23 +112,35 @@ impl ContextCollectorService {
             }
         }
 
-        println!("{} Added {} items to {} layer", "[OK]".green(), added_count, layer.korean_name());
+        println!(
+            "{} Added {} items to {} layer",
+            "[OK]".green(),
+            added_count,
+            layer.korean_name()
+        );
 
         Ok(added_count)
     }
 
     /// Collect multiple layers in parallel
-    pub async fn collect_layers_parallel(&self, layers: Vec<ContextLayer>) -> Result<ContextCollectionSummary, String> {
-        println!("{} Starting parallel collection of {} layers...", "[INFO]".cyan(), layers.len());
+    pub async fn collect_layers_parallel(
+        &self,
+        layers: Vec<ContextLayer>,
+    ) -> Result<ContextCollectionSummary, String> {
+        println!(
+            "{} Starting parallel collection of {} layers...",
+            "[INFO]".cyan(),
+            layers.len()
+        );
 
         let mut items_per_layer = HashMap::new();
         let mut tasks = Vec::new();
 
         for layer in layers {
             let service = self.clone_for_task();
-            tasks.push(tokio::spawn(async move {
-                service.collect_layer(layer).await
-            }));
+            tasks.push(tokio::spawn(
+                async move { service.collect_layer(layer).await },
+            ));
         }
 
         // Wait for all tasks
@@ -155,7 +168,11 @@ impl ContextCollectorService {
 
         let summary = ContextCollectionSummary::new(items_per_layer);
 
-        println!("{} Parallel collection complete: {} items", "[OK]".green(), summary.total_items);
+        println!(
+            "{} Parallel collection complete: {} items",
+            "[OK]".green(),
+            summary.total_items
+        );
 
         Ok(summary)
     }
@@ -198,7 +215,8 @@ impl ContextCollectorService {
     fn get_last_updated(&self) -> Option<chrono::DateTime<chrono::Utc>> {
         use std::time::SystemTime;
 
-        self.store.storage_path()
+        self.store
+            .storage_path()
             .metadata()
             .ok()
             .and_then(|m| m.modified().ok())
@@ -211,12 +229,10 @@ impl ContextCollectorService {
 
 impl Default for ContextCollectorService {
     fn default() -> Self {
-        Self::new().unwrap_or_else(|_| {
-            Self {
-                base_dir: PathBuf::from("."),
-                store: Arc::new(ContextStore::default()),
-                semaphore: Arc::new(Semaphore::new(4)),
-            }
+        Self::new().unwrap_or_else(|_| Self {
+            base_dir: PathBuf::from("."),
+            store: Arc::new(ContextStore::default()),
+            semaphore: Arc::new(Semaphore::new(4)),
         })
     }
 }
@@ -240,7 +256,10 @@ impl CollectionStatus {
         output.push_str(&format!("Storage: {}\n", self.storage_path.display()));
 
         if let Some(updated) = &self.last_updated {
-            output.push_str(&format!("Last Updated: {}\n", updated.format("%Y-%m-%d %H:%M:%S UTC")));
+            output.push_str(&format!(
+                "Last Updated: {}\n",
+                updated.format("%Y-%m-%d %H:%M:%S UTC")
+            ));
         }
 
         output.push_str("\nPer Layer:\n");

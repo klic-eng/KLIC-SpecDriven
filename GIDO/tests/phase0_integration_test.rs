@@ -1,7 +1,7 @@
 //! Phase 0 완료 검증 통합 테스트
 
-use gido::muse::types::*;
 use gido::hooks::types::*;
+use gido::muse::types::*;
 
 #[test]
 fn test_phase0_all_modules_compile() {

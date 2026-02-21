@@ -4,17 +4,15 @@
 
 use super::protocol::*;
 use super::tools::ToolRegistry;
-use std::io::{self, BufRead, BufReader, Write, BufWriter};
+use std::io::{self, BufRead, BufReader, BufWriter, Write};
 use std::sync::Arc;
 use tokio::sync::Mutex;
 
 /// MCP 서버 설정
-#[derive(Debug, Clone)]
-#[derive(Default)]
+#[derive(Debug, Clone, Default)]
 pub struct McpConfig {
     pub server_info: ServerInfo,
 }
-
 
 /// MCP 서버
 pub struct MuseMcpServer {
@@ -57,7 +55,11 @@ impl MuseMcpServer {
                 McpResponse::Error(e) => serde_json::to_string(&e),
             };
 
-            writeln!(writer, "{}", response_json.map_err(|e| format!("Failed to serialize response: {}", e))?)?;
+            writeln!(
+                writer,
+                "{}",
+                response_json.map_err(|e| format!("Failed to serialize response: {}", e))?
+            )?;
             writer.flush()?;
         }
 
@@ -67,33 +69,19 @@ impl MuseMcpServer {
     /// 요청 처리
     async fn handle_request(&self, request: McpRequest) -> McpResponse {
         match request.method {
-            McpMethod::Initialize { params } => {
-                self.handle_initialize(params).await
-            }
+            McpMethod::Initialize { params } => self.handle_initialize(params).await,
 
-            McpMethod::ToolsList => {
-                self.handle_tools_list().await
-            }
+            McpMethod::ToolsList => self.handle_tools_list().await,
 
-            McpMethod::ToolsCall { params } => {
-                self.handle_tools_call(params).await
-            }
+            McpMethod::ToolsCall { params } => self.handle_tools_call(params).await,
 
-            McpMethod::ResourcesList => {
-                self.handle_resources_list().await
-            }
+            McpMethod::ResourcesList => self.handle_resources_list().await,
 
-            McpMethod::ResourcesRead { params } => {
-                self.handle_resources_read(params).await
-            }
+            McpMethod::ResourcesRead { params } => self.handle_resources_read(params).await,
 
-            McpMethod::PromptsList => {
-                self.handle_prompts_list().await
-            }
+            McpMethod::PromptsList => self.handle_prompts_list().await,
 
-            McpMethod::Shutdown => {
-                self.handle_shutdown().await
-            }
+            McpMethod::Shutdown => self.handle_shutdown().await,
 
             McpMethod::NotificationsInitialized => {
                 // 알림 처리 (로그만)
@@ -148,7 +136,10 @@ impl MuseMcpServer {
     async fn handle_tools_call(&self, params: ToolCallParams) -> McpResponse {
         let registry = self.tool_registry.lock().await;
 
-        match registry.call_tool(&params.name, params.arguments.as_ref()).await {
+        match registry
+            .call_tool(&params.name, params.arguments.as_ref())
+            .await
+        {
             Ok(output) => {
                 let result = serde_json::json!({
                     "content": output.content,
@@ -157,13 +148,11 @@ impl MuseMcpServer {
 
                 McpResponse::Result(McpResultResponse::new(None, result))
             }
-            Err(e) => {
-                McpResponse::Error(McpErrorResponse::from_code(
-                    None,
-                    error_codes::INTERNAL_ERROR,
-                    &format!("Tool execution failed: {}", e)
-                ))
-            }
+            Err(e) => McpResponse::Error(McpErrorResponse::from_code(
+                None,
+                error_codes::INTERNAL_ERROR,
+                &format!("Tool execution failed: {}", e),
+            )),
         }
     }
 
@@ -182,7 +171,7 @@ impl MuseMcpServer {
         McpResponse::Error(McpErrorResponse::from_code(
             None,
             error_codes::METHOD_NOT_FOUND,
-            "Resources not supported"
+            "Resources not supported",
         ))
     }
 

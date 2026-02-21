@@ -63,7 +63,9 @@ impl std::fmt::Display for GeminiError {
         match self {
             GeminiError::NoApiKey => write!(f, "GEMINI_API_KEY 환경변수를 설정하세요."),
             GeminiError::RequestFailed(e) => write!(f, "요청 실패: {}", e),
-            GeminiError::ApiError { status, message } => write!(f, "API 오류 ({}): {}", status, message),
+            GeminiError::ApiError { status, message } => {
+                write!(f, "API 오류 ({}): {}", status, message)
+            }
             GeminiError::ParseError(e) => write!(f, "파싱 실패: {}", e),
             GeminiError::EmptyResponse => write!(f, "빈 응답"),
         }
@@ -86,7 +88,9 @@ impl GeminiClient {
     }
 
     pub fn load_api_key() -> Option<String> {
-        std::env::var("GEMINI_API_KEY").ok().filter(|k| !k.is_empty())
+        std::env::var("GEMINI_API_KEY")
+            .ok()
+            .filter(|k| !k.is_empty())
     }
 
     pub fn is_available() -> bool {
@@ -99,7 +103,10 @@ impl GeminiClient {
     }
 
     pub fn send_message(&self, prompt: &str) -> Result<String, GeminiError> {
-        let url = format!("{}/{}:generateContent?key={}", API_URL, self.model, self.api_key);
+        let url = format!(
+            "{}/{}:generateContent?key={}",
+            API_URL, self.model, self.api_key
+        );
 
         let request = Request {
             contents: vec![ContentRequest {
@@ -120,7 +127,10 @@ impl GeminiClient {
         if !response.status().is_success() {
             let status = response.status().as_u16();
             let body = response.text().unwrap_or_default();
-            return Err(GeminiError::ApiError { status, message: body });
+            return Err(GeminiError::ApiError {
+                status,
+                message: body,
+            });
         }
 
         let resp: Response = response

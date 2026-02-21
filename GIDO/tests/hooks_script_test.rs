@@ -13,10 +13,10 @@ async fn test_execute_simple_echo() {
 #[tokio::test]
 async fn test_execute_with_environment_variables() {
     let executor = ScriptExecutor::new();
-    let result = executor.execute_with_env(
-        "echo $TEST_VAR",
-        &[("TEST_VAR", "test_value")]
-    ).await.unwrap();
+    let result = executor
+        .execute_with_env("echo $TEST_VAR", &[("TEST_VAR", "test_value")])
+        .await
+        .unwrap();
 
     assert!(result.stdout.contains("test_value"));
 }

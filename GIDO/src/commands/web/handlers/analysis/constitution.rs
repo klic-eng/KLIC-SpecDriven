@@ -2,10 +2,10 @@
 //!
 //! Returns constitution.toml compliance status
 
-use axum::response::Json;
-use std::path::PathBuf;
-use std::collections::HashMap;
 use crate::commands::web::types::*;
+use axum::response::Json;
+use std::collections::HashMap;
+use std::path::PathBuf;
 
 /// Constitution handler - returns constitution compliance status
 pub async fn constitution_handler() -> Json<ConstitutionResponse> {
@@ -74,15 +74,24 @@ fn parse_constitution_rules(path: &Option<PathBuf>) -> Vec<ConstitutionRule> {
         ("8", "Helpfulness"),
         ("9", "Multi-Agent"),
         ("10", "Korean AI Law"),
-    ].into_iter().collect();
+    ]
+    .into_iter()
+    .collect();
 
     for cap in rule_re.captures_iter(&content) {
         let chapter = cap.get(1).map(|m| m.as_str()).unwrap_or("0");
         let id = cap.get(2).map(|m| m.as_str()).unwrap_or("").to_string();
         let rule = cap.get(3).map(|m| m.as_str()).unwrap_or("").to_string();
-        let severity = cap.get(4).map(|m| m.as_str()).unwrap_or("medium").to_string();
+        let severity = cap
+            .get(4)
+            .map(|m| m.as_str())
+            .unwrap_or("medium")
+            .to_string();
 
-        let category = chapter_categories.get(chapter).unwrap_or(&"General").to_string();
+        let category = chapter_categories
+            .get(chapter)
+            .unwrap_or(&"General")
+            .to_string();
 
         rules.push(ConstitutionRule {
             id,
@@ -124,7 +133,9 @@ fn parse_constitution_simple(content: &str) -> Vec<ConstitutionRule> {
         ("chapter_8", "Helpfulness"),
         ("chapter_9", "Multi-Agent"),
         ("chapter_10", "Korean AI Law"),
-    ].into_iter().collect();
+    ]
+    .into_iter()
+    .collect();
 
     for line in content.lines() {
         let line = line.trim();
@@ -133,13 +144,19 @@ fn parse_constitution_simple(content: &str) -> Vec<ConstitutionRule> {
         if line.starts_with("[[chapter_") && line.contains(".rules]]") {
             // Save previous rule
             if !current_id.is_empty() && !current_rule.is_empty() {
-                let category = chapter_categories.get(current_chapter.as_str())
-                    .unwrap_or(&"General").to_string();
+                let category = chapter_categories
+                    .get(current_chapter.as_str())
+                    .unwrap_or(&"General")
+                    .to_string();
                 rules.push(ConstitutionRule {
                     id: current_id.clone(),
                     category,
                     description: current_rule.clone(),
-                    severity: if current_severity.is_empty() { "medium".to_string() } else { current_severity.clone() },
+                    severity: if current_severity.is_empty() {
+                        "medium".to_string()
+                    } else {
+                        current_severity.clone()
+                    },
                     compliant: true,
                 });
             }
@@ -164,13 +181,19 @@ fn parse_constitution_simple(content: &str) -> Vec<ConstitutionRule> {
 
     // Save last rule
     if !current_id.is_empty() && !current_rule.is_empty() {
-        let category = chapter_categories.get(current_chapter.as_str())
-            .unwrap_or(&"General").to_string();
+        let category = chapter_categories
+            .get(current_chapter.as_str())
+            .unwrap_or(&"General")
+            .to_string();
         rules.push(ConstitutionRule {
             id: current_id,
             category,
             description: current_rule,
-            severity: if current_severity.is_empty() { "medium".to_string() } else { current_severity },
+            severity: if current_severity.is_empty() {
+                "medium".to_string()
+            } else {
+                current_severity
+            },
             compliant: true,
         });
     }

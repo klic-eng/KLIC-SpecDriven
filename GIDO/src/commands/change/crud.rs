@@ -2,11 +2,9 @@
 //!
 //! create, list, show 명령어 구현
 
-use colored::Colorize;
+use super::helpers::{list_changes, load_change, next_change_id, save_change, spec_exists};
 use super::types::{ChangeProposal, ChangeStatus, ChangeSummary};
-use super::helpers::{
-    next_change_id, save_change, load_change, list_changes, spec_exists,
-};
+use colored::Colorize;
 
 /// 변경 제안 생성
 pub fn handle_create(
@@ -40,12 +38,20 @@ pub fn handle_create(
     save_change(&proposal)?;
 
     // 출력
-    println!("{} 변경 제안을 생성했습니다: {}", "Created".green().bold(), id.cyan());
+    println!(
+        "{} 변경 제안을 생성했습니다: {}",
+        "Created".green().bold(),
+        id.cyan()
+    );
     println!("  {} {}", "Title:".dimmed(), title);
     println!("  {} {}", "Status:".dimmed(), "draft".yellow());
 
     if !proposal.affected_specs.is_empty() {
-        println!("  {} {}", "Specs:".dimmed(), proposal.affected_specs.join(", "));
+        println!(
+            "  {} {}",
+            "Specs:".dimmed(),
+            proposal.affected_specs.join(", ")
+        );
     }
 
     if !not_found.is_empty() {
@@ -58,21 +64,22 @@ pub fn handle_create(
 
     println!();
     println!("  {} gido change show {}", "View:".dimmed(), id);
-    println!("  {} gido change status {} proposed", "Submit:".dimmed(), id);
+    println!(
+        "  {} gido change status {} proposed",
+        "Submit:".dimmed(),
+        id
+    );
 
     Ok(id)
 }
 
 /// 변경 제안 목록
-pub fn handle_list(
-    status_filter: Option<String>,
-    all: bool,
-    json: bool,
-) -> Result<(), String> {
+pub fn handle_list(status_filter: Option<String>, all: bool, json: bool) -> Result<(), String> {
     let proposals = list_changes()?;
 
     // 필터링
-    let filtered: Vec<_> = proposals.iter()
+    let filtered: Vec<_> = proposals
+        .iter()
         .filter(|p| {
             if all {
                 true
@@ -90,9 +97,8 @@ pub fn handle_list(
         .collect();
 
     if json {
-        let summaries: Vec<ChangeSummary> = filtered.iter()
-            .map(|p| ChangeSummary::from(*p))
-            .collect();
+        let summaries: Vec<ChangeSummary> =
+            filtered.iter().map(|p| ChangeSummary::from(*p)).collect();
         let output = serde_json::to_string_pretty(&summaries)
             .map_err(|e| format!("JSON 변환 실패: {}", e))?;
         println!("{}", output);
@@ -108,16 +114,22 @@ pub fn handle_list(
             "활성 변경 제안이 없습니다 (--all로 전체 보기)".to_string()
         };
         println!("{} {}", "Info:".yellow(), msg);
-        println!("  {} gido change create \"제목\" --specs <name> --reason \"이유\"", "Create:".dimmed());
+        println!(
+            "  {} gido change create \"제목\" --specs <name> --reason \"이유\"",
+            "Create:".dimmed()
+        );
         return Ok(());
     }
 
-    println!("{} 변경 제안 목록 ({}개)", "Changes".cyan().bold(), filtered.len());
+    println!(
+        "{} 변경 제안 목록 ({}개)",
+        "Changes".cyan().bold(),
+        filtered.len()
+    );
     println!();
 
     for proposal in filtered {
-        let status_colored = proposal.status.as_str()
-            .color(proposal.status.color());
+        let status_colored = proposal.status.as_str().color(proposal.status.color());
 
         println!(
             "  {} {} [{}] {}",
@@ -145,8 +157,11 @@ pub fn handle_show(id: &str, full: bool) -> Result<(), String> {
     println!("{} {}", proposal.status.icon(), proposal.id.cyan().bold());
     println!();
     println!("  {} {}", "Title:".dimmed(), proposal.title.bold());
-    println!("  {} {}", "Status:".dimmed(),
-        proposal.status.as_str().color(proposal.status.color()));
+    println!(
+        "  {} {}",
+        "Status:".dimmed(),
+        proposal.status.as_str().color(proposal.status.color())
+    );
     println!("  {} {}", "Author:".dimmed(), proposal.author);
     println!("  {} {}", "Created:".dimmed(), proposal.created_at);
     println!("  {} {}", "Updated:".dimmed(), proposal.updated_at);
@@ -162,7 +177,11 @@ pub fn handle_show(id: &str, full: bool) -> Result<(), String> {
     }
 
     println!();
-    println!("  {} ({}개)", "Affected Specs".yellow(), proposal.affected_specs.len());
+    println!(
+        "  {} ({}개)",
+        "Affected Specs".yellow(),
+        proposal.affected_specs.len()
+    );
     if proposal.affected_specs.is_empty() {
         println!("    {}", "_없음_".dimmed());
     } else {
@@ -173,7 +192,11 @@ pub fn handle_show(id: &str, full: bool) -> Result<(), String> {
 
     if !proposal.affected_domains.is_empty() {
         println!();
-        println!("  {} ({}개)", "Affected Domains".yellow(), proposal.affected_domains.len());
+        println!(
+            "  {} ({}개)",
+            "Affected Domains".yellow(),
+            proposal.affected_domains.len()
+        );
         for domain in &proposal.affected_domains {
             println!("    {} {}", "◆".cyan(), domain);
         }
@@ -210,7 +233,9 @@ pub fn handle_show(id: &str, full: bool) -> Result<(), String> {
         println!();
         println!("  {} ", "Status History".yellow());
         for change in &proposal.status_history {
-            let msg = change.message.as_ref()
+            let msg = change
+                .message
+                .as_ref()
                 .map(|m| format!(" - {}", m))
                 .unwrap_or_default();
             println!(
@@ -228,11 +253,23 @@ pub fn handle_show(id: &str, full: bool) -> Result<(), String> {
     println!();
     match proposal.status {
         ChangeStatus::Draft => {
-            println!("  {} gido change status {} proposed -m \"검토 요청\"", "Next:".dimmed(), id);
+            println!(
+                "  {} gido change status {} proposed -m \"검토 요청\"",
+                "Next:".dimmed(),
+                id
+            );
         }
         ChangeStatus::Proposed => {
-            println!("  {} gido change status {} approved -m \"승인\"", "Approve:".dimmed(), id);
-            println!("  {} gido change status {} rejected -m \"반려 사유\"", "Reject:".dimmed(), id);
+            println!(
+                "  {} gido change status {} approved -m \"승인\"",
+                "Approve:".dimmed(),
+                id
+            );
+            println!(
+                "  {} gido change status {} rejected -m \"반려 사유\"",
+                "Reject:".dimmed(),
+                id
+            );
         }
         ChangeStatus::Approved => {
             println!("  {} gido change apply {}", "Apply:".dimmed(), id);

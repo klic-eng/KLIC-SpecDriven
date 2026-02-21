@@ -3,7 +3,7 @@
 //! 여러 분석기를 조합하여 종합 패턴 분석 수행
 
 use super::{Analyzer, AnalyzerResult};
-use super::{JaccardAnalyzer, GspAnalyzer, ErrorAnalyzer};
+use super::{ErrorAnalyzer, GspAnalyzer, JaccardAnalyzer};
 use serde_json::Value;
 
 /// 통합 분석 엔진

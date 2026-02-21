@@ -9,12 +9,21 @@ use std::path::PathBuf;
 /// 프로젝트 상태 핸들러
 pub fn handle_status() -> Result<(), String> {
     // Skill tip for detailed status
-    eprintln!("\n{}", "TIP: For detailed status, use Skill instead:".yellow());
+    eprintln!(
+        "\n{}",
+        "TIP: For detailed status, use Skill instead:".yellow()
+    );
     eprintln!("     {}\n", "/gido:project:status".cyan());
 
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📊 GIDO 프로젝트 상태".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     // 1. GIDO 설정 확인
     check_gido_setup()?;
@@ -28,7 +37,10 @@ pub fn handle_status() -> Result<(), String> {
     // 4. 다음 단계 제안
     suggest_next_steps()?;
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     Ok(())
 }
@@ -54,7 +66,11 @@ fn check_gido_setup() -> Result<(), String> {
     // .gido/specs 확인
     if specs.exists() {
         let spec_count = fs::read_dir(&specs)
-            .map(|entries| entries.filter(|e| e.as_ref().map(|e| e.path().is_dir()).unwrap_or(false)).count())
+            .map(|entries| {
+                entries
+                    .filter(|e| e.as_ref().map(|e| e.path().is_dir()).unwrap_or(false))
+                    .count()
+            })
             .unwrap_or(0);
         println!("    {} .gido/specs/ ({} 스펙)", "✅".green(), spec_count);
     } else {
@@ -127,7 +143,8 @@ fn check_specs_status() -> Result<(), String> {
 
         if req_path.exists() {
             if let Ok(content) = fs::read_to_string(&req_path) {
-                let status = content.lines()
+                let status = content
+                    .lines()
                     .find(|l| l.starts_with("status:"))
                     .and_then(|l| l.split(':').nth(1))
                     .map(|s| s.trim())
@@ -153,7 +170,8 @@ fn check_specs_status() -> Result<(), String> {
     println!("\n    {}", "최근 스펙:".dimmed());
     for (i, entry) in specs.iter().take(5).enumerate() {
         let path = entry.path();
-        let name = path.file_name()
+        let name = path
+            .file_name()
             .and_then(|n| n.to_str())
             .unwrap_or("unknown");
 
@@ -164,7 +182,11 @@ fn check_specs_status() -> Result<(), String> {
             if let Ok(content) = fs::read_to_string(&tasks_path) {
                 let total = content.matches("- [ ]").count() + content.matches("- [x]").count();
                 let done = content.matches("- [x]").count();
-                if total > 0 { done * 100 / total } else { 0 }
+                if total > 0 {
+                    done * 100 / total
+                } else {
+                    0
+                }
             } else {
                 0
             }
@@ -193,7 +215,7 @@ fn check_workflow_status() -> Result<(), String> {
     // preferences.toml에서 워크플로우 설정 읽기
     let prefs_paths = [
         crate::gido_paths::config_dir().join("preferences.toml"),
-        crate::gido_paths::gido_dir().join("preferences.toml"),  // 레거시
+        crate::gido_paths::gido_dir().join("preferences.toml"), // 레거시
     ];
 
     let mut workflow_found = false;
@@ -202,33 +224,47 @@ fn check_workflow_status() -> Result<(), String> {
         if prefs_path.exists() {
             if let Ok(content) = fs::read_to_string(prefs_path) {
                 // 간단한 TOML 파싱
-                let delegation = content.lines()
+                let delegation = content
+                    .lines()
                     .find(|l| l.trim().starts_with("delegation"))
                     .and_then(|l| l.split('=').nth(1))
                     .map(|v| v.trim() == "true")
                     .unwrap_or(true);
 
-                let gsd = content.lines()
+                let gsd = content
+                    .lines()
                     .find(|l| l.trim().starts_with("gsd"))
                     .and_then(|l| l.split('=').nth(1))
                     .map(|v| v.trim() == "true")
                     .unwrap_or(false);
 
-                let superpowers = content.lines()
+                let superpowers = content
+                    .lines()
                     .find(|l| l.trim().starts_with("superpowers"))
                     .and_then(|l| l.split('=').nth(1))
                     .map(|v| v.trim() == "true")
                     .unwrap_or(false);
 
-                let moai = content.lines()
+                let moai = content
+                    .lines()
                     .find(|l| l.trim().starts_with("moai"))
                     .and_then(|l| l.split('=').nth(1))
                     .map(|v| v.trim() == "true")
                     .unwrap_or(false);
 
-                println!("    위임: {}", if delegation { "활성화".green() } else { "비활성화".dimmed() });
+                println!(
+                    "    위임: {}",
+                    if delegation {
+                        "활성화".green()
+                    } else {
+                        "비활성화".dimmed()
+                    }
+                );
                 println!("    {} GSD (빠른 반복)", if gsd { "✅" } else { "⚪" });
-                println!("    {} Superpowers (서브에이전트)", if superpowers { "✅" } else { "⚪" });
+                println!(
+                    "    {} Superpowers (서브에이전트)",
+                    if superpowers { "✅" } else { "⚪" }
+                );
                 println!("    {} MoAI (완전 자동화)", if moai { "✅" } else { "⚪" });
 
                 workflow_found = true;
@@ -269,13 +305,17 @@ fn suggest_next_steps() -> Result<(), String> {
     println!("\n  {}", "💡 다음 단계".yellow().bold());
 
     let specs_dir = crate::gido_paths::specs_dir();
-    let has_specs = specs_dir.exists() && fs::read_dir(&specs_dir)
-        .map(|mut entries| entries.next().is_some())
-        .unwrap_or(false);
+    let has_specs = specs_dir.exists()
+        && fs::read_dir(&specs_dir)
+            .map(|mut entries| entries.next().is_some())
+            .unwrap_or(false);
 
     if !has_specs {
         println!("    1. {} - 새 스펙 생성", "gido spec new <name>".cyan());
-        println!("    2. {} - 21질문으로 상세 스펙", "gido spec new <name> --questions".cyan());
+        println!(
+            "    2. {} - 21질문으로 상세 스펙",
+            "gido spec new <name> --questions".cyan()
+        );
     } else {
         // 검증 안된 스펙 찾기
         let mut needs_validation = false;
@@ -284,7 +324,8 @@ fn suggest_next_steps() -> Result<(), String> {
                 let req_path = entry.path().join("requirements.md");
                 if req_path.exists() {
                     if let Ok(content) = fs::read_to_string(&req_path) {
-                        let status = content.lines()
+                        let status = content
+                            .lines()
                             .find(|l| l.starts_with("status:"))
                             .and_then(|l| l.split(':').nth(1))
                             .map(|s| s.trim())

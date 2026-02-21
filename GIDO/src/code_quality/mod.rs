@@ -1,15 +1,18 @@
 // src/code_quality/mod.rs
-pub mod metrics;
-pub mod rules;
 pub mod gates;
 pub mod integration;
+pub mod metrics;
+pub mod rules;
 pub mod scheduler;
 
-pub use metrics::{QualityMetric, TRUSTScore, MetricValue, QualityGrade};
-pub use rules::{Rule, RuleRegistry, RuleChecker, RuleSeverity, RuleCategory, Violation};
-pub use gates::{QualityGate, GateConfig, GateResult, ViolationCounts, FailedCheck};
+pub use gates::{FailedCheck, GateConfig, GateResult, QualityGate, ViolationCounts};
 pub use integration::{
-    MappingQualityIntegrator, MappingQualityReport, SpecQualitySummary,
-    FileQualitySummary, UnmappedFileWithIssues
+    FileQualitySummary, MappingQualityIntegrator, MappingQualityReport, SpecQualitySummary,
+    UnmappedFileWithIssues,
 };
-pub use scheduler::{Scheduler, ScanInterval, QualitySnapshot, ScheduleConfig, SchedulerError, GitHook, install_git_hooks};
+pub use metrics::{MetricValue, QualityGrade, QualityMetric, TRUSTScore};
+pub use rules::{Rule, RuleCategory, RuleChecker, RuleRegistry, RuleSeverity, Violation};
+pub use scheduler::{
+    install_git_hooks, GitHook, QualitySnapshot, ScanInterval, ScheduleConfig, Scheduler,
+    SchedulerError,
+};

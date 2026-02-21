@@ -32,8 +32,7 @@ pub fn list_available_templates() -> Vec<String> {
 
 /// 템플릿 디렉토리 복사
 pub fn copy_template_dir(src: &Path, dst: &Path) -> Result<(), String> {
-    fs::create_dir_all(dst)
-        .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+    fs::create_dir_all(dst).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
 
     for entry in fs::read_dir(src).map_err(|e| e.to_string())? {
         let entry = entry.map_err(|e| e.to_string())?;

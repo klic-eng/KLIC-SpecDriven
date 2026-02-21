@@ -44,8 +44,6 @@ pub fn handle_tools(action: ToolsAction) -> Result<(), String> {
             // Map to Remove action
             super::tool::handle_tool(super::tool::ToolAction::Remove { name })
         }
-        ToolsAction::Web { action } => {
-            super::web::handle_web(action)
-        }
+        ToolsAction::Web { action } => super::web::handle_web(action),
     }
 }

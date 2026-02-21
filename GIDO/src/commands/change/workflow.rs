@@ -2,19 +2,24 @@
 //!
 //! 상태 전이, apply, edit 명령어 구현
 
-use colored::Colorize;
-use super::types::ChangeStatus;
 use super::helpers::{load_change, save_change, spec_exists};
+use super::types::ChangeStatus;
+use colored::Colorize;
 
 /// 상태 변경
-pub fn handle_status(id: &str, new_status_str: &str, message: Option<String>) -> Result<(), String> {
+pub fn handle_status(
+    id: &str,
+    new_status_str: &str,
+    message: Option<String>,
+) -> Result<(), String> {
     let mut proposal = load_change(id)?;
 
-    let new_status = ChangeStatus::from_str(new_status_str)
-        .ok_or_else(|| format!(
+    let new_status = ChangeStatus::from_str(new_status_str).ok_or_else(|| {
+        format!(
             "잘못된 상태: {} (draft, proposed, approved, rejected 중 하나)",
             new_status_str
-        ))?;
+        )
+    })?;
 
     let old_status = proposal.status.clone();
 
@@ -112,7 +117,11 @@ pub fn handle_edit(
     if changed {
         save_change(&proposal)?;
         println!();
-        println!("{} 변경 제안을 수정했습니다: {}", "Updated".green().bold(), id);
+        println!(
+            "{} 변경 제안을 수정했습니다: {}",
+            "Updated".green().bold(),
+            id
+        );
     } else {
         println!("{} 변경 사항이 없습니다", "Info:".yellow());
     }

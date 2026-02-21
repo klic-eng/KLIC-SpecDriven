@@ -2,10 +2,7 @@
 //!
 //! TDD 기반 코드 생성 및 헌법 준수 검증
 
-use axum::{
-    response::Json,
-    http::StatusCode,
-};
+use axum::{http::StatusCode, response::Json};
 use serde::{Deserialize, Serialize};
 
 use super::super::helpers::{find_specs_dir, parse_spec_metadata};
@@ -117,8 +114,8 @@ fn check_constitution_compliance(
 
     // K-SPEC-001: requirements.md에 없는 기능 금지
     // REQ- 또는 G- (GIDO 형식) 요구사항 ID 확인
-    let has_requirements = !spec_content.is_empty() &&
-        (spec_content.contains("REQ-") || spec_content.contains("G-"));
+    let has_requirements =
+        !spec_content.is_empty() && (spec_content.contains("REQ-") || spec_content.contains("G-"));
     checks.push(ConstitutionCheck {
         rule_id: "K-SPEC-001".to_string(),
         rule: "requirements.md에 없는 기능은 구현하지 않는다".to_string(),
@@ -160,7 +157,8 @@ fn check_constitution_compliance(
 
     let passed_count = checks.iter().filter(|c| c.compliant).count() as u32;
     let failed_count = checks.iter().filter(|c| !c.compliant).count() as u32;
-    let all_critical_passed = checks.iter()
+    let all_critical_passed = checks
+        .iter()
         .filter(|c| c.severity == "critical")
         .all(|c| c.compliant);
 
@@ -207,20 +205,16 @@ pub async fn execute_amen_handler(
     // 실제 코드 생성 (현재는 시뮬레이션)
     // TODO: 실제 TDD 코드 생성 로직 연동
     let files_generated = match payload.mode.as_str() {
-        "tests_only" => vec![
-            GeneratedFile {
-                path: format!("tests/{}_test.rs", payload.spec_id.replace("-", "_")),
-                lines: 80,
-                file_type: "test".to_string(),
-            },
-        ],
-        "impl_only" => vec![
-            GeneratedFile {
-                path: format!("src/{}.rs", payload.spec_id.replace("-", "_")),
-                lines: 150,
-                file_type: "source".to_string(),
-            },
-        ],
+        "tests_only" => vec![GeneratedFile {
+            path: format!("tests/{}_test.rs", payload.spec_id.replace("-", "_")),
+            lines: 80,
+            file_type: "test".to_string(),
+        }],
+        "impl_only" => vec![GeneratedFile {
+            path: format!("src/{}.rs", payload.spec_id.replace("-", "_")),
+            lines: 150,
+            file_type: "source".to_string(),
+        }],
         _ => vec![
             GeneratedFile {
                 path: format!("src/{}.rs", payload.spec_id.replace("-", "_")),
@@ -240,7 +234,9 @@ pub async fn execute_amen_handler(
 
     // 헌법 위반 시 실패 처리
     if !compliance.passed {
-        let failed_rules: Vec<String> = compliance.checks.iter()
+        let failed_rules: Vec<String> = compliance
+            .checks
+            .iter()
             .filter(|c| !c.compliant && c.severity == "critical")
             .map(|c| format!("{}: {}", c.rule_id, c.message.as_deref().unwrap_or("위반")))
             .collect();
@@ -268,7 +264,10 @@ pub async fn execute_amen_handler(
     let message = if is_dry_run {
         "Dry run 완료 - 실제 파일은 생성되지 않았습니다".to_string()
     } else {
-        format!("코드 생성 완료 (헌법 준수: {}/{})", compliance.passed_rules, compliance.total_rules)
+        format!(
+            "코드 생성 완료 (헌법 준수: {}/{})",
+            compliance.passed_rules, compliance.total_rules
+        )
     };
 
     Ok(Json(ExecuteAmenResponse {
@@ -336,19 +335,20 @@ pub async fn amen_handler() -> Json<AmenResponse> {
             spec_title: "CLI CI/CD".to_string(),
             created_at: "2026-01-24 16:45".to_string(),
             status: "partial".to_string(),
-            files_generated: vec![
-                GeneratedFile {
-                    path: ".github/workflows/ci.yml".to_string(),
-                    lines: 80,
-                    file_type: "config".to_string(),
-                },
-            ],
+            files_generated: vec![GeneratedFile {
+                path: ".github/workflows/ci.yml".to_string(),
+                lines: 80,
+                file_type: "config".to_string(),
+            }],
             tests_generated: 3,
             tests_passed: 2,
         },
     ];
 
-    let total_files: u32 = generations.iter().map(|g| g.files_generated.len() as u32).sum();
+    let total_files: u32 = generations
+        .iter()
+        .map(|g| g.files_generated.len() as u32)
+        .sum();
 
     Json(AmenResponse {
         total_generations: generations.len() as u32,

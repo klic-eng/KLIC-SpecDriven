@@ -33,7 +33,10 @@ pub struct JaccardAnalyzer {
 impl JaccardAnalyzer {
     /// 새 분석기 생성
     pub fn new(threshold: f64) -> Self {
-        assert!((0.0..=1.0).contains(&threshold), "threshold must be 0.0 ~ 1.0");
+        assert!(
+            (0.0..=1.0).contains(&threshold),
+            "threshold must be 0.0 ~ 1.0"
+        );
         Self { threshold }
     }
 
@@ -91,7 +94,7 @@ impl JaccardAnalyzer {
 
 impl Default for JaccardAnalyzer {
     fn default() -> Self {
-        Self::new(0.6) // 기본 임계값 0.6
+        Self::new(0.4) // 기본 임계값 0.4 (낮은 단어 중복 허용)
     }
 }
 
@@ -105,35 +108,56 @@ impl Analyzer for JaccardAnalyzer {
             None => return results,
         };
 
-        // 프롬프트 추출
-        let mut prompts = Vec::new();
+        // 패턴 데이터 추출 (observations/instincts 포맷 지원)
+        // pattern + trigger + domain을 조합해서 유사도 계산
+        let mut patterns: Vec<(String, String)> = Vec::new();
         for obs in observations {
-            if let Some(event_type) = obs.get("event_type").and_then(|v| v.as_str()) {
+            let id = obs
+                .get("id")
+                .and_then(|v| v.as_str())
+                .unwrap_or("unknown")
+                .to_string();
+
+            // 새 포맷: pattern + trigger + domain
+            if let (Some(pattern), Some(trigger)) = (
+                obs.get("pattern").and_then(|v| v.as_str()),
+                obs.get("trigger").and_then(|v| v.as_str()),
+            ) {
+                let domain = obs.get("domain").and_then(|v| v.as_str()).unwrap_or("");
+                // pattern + trigger + domain 조합으로 유사도 계산
+                let combined = format!("{} {} {}", pattern, trigger, domain);
+                patterns.push((id, combined));
+            }
+            // 레거시 포맷: event_type + data.prompt
+            else if let Some(event_type) = obs.get("event_type").and_then(|v| v.as_str()) {
                 if event_type == "UserPromptSubmit" {
-                    if let Some(prompt) = obs.get("data")
+                    if let Some(prompt) = obs
+                        .get("data")
                         .and_then(|d| d.get("prompt"))
                         .and_then(|p| p.as_str())
                     {
-                        let id = obs.get("id")
-                            .and_then(|i| i.as_str())
-                            .unwrap_or("unknown");
-                        prompts.push((id, prompt));
+                        patterns.push((id.to_string(), prompt.to_string()));
                     }
                 }
             }
         }
 
-        // 클러스터링
-        let clusters = self.cluster(&prompts);
+        // 클러스터링 (String → &str 변환)
+        let pattern_refs: Vec<(&str, &str)> = patterns
+            .iter()
+            .map(|(id, text)| (id.as_str(), text.as_str()))
+            .collect();
+        let clusters = self.cluster(&pattern_refs);
 
         // 결과 생성
         for (cluster_id, ids) in clusters {
             if ids.len() >= 2 {
                 // 2개 이상의 항목이 있는 클러스터만 패턴으로 간주
+                let confidence = (ids.len() as f64 / patterns.len() as f64).min(1.0);
                 results.push(AnalyzerResult::PatternDetected {
                     pattern_id: cluster_id,
-                    confidence: self.threshold,
-                    description: format!("Similar prompts cluster ({} items)", ids.len()),
+                    confidence,
+                    description: format!("Similar patterns cluster ({} items)", ids.len()),
                 });
             }
         }

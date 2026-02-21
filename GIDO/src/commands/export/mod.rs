@@ -12,13 +12,13 @@
 
 use clap::Subcommand;
 
-pub mod types;
-pub mod theme;
+pub mod csv;
 pub mod helpers;
 pub mod html;
 pub mod json;
 pub mod markdown;
-pub mod csv;
+pub mod theme;
+pub mod types;
 
 /// Export 액션
 #[derive(Subcommand, Clone)]
@@ -88,17 +88,25 @@ pub enum ExportAction {
 /// Export 명령어 핸들러
 pub fn handle_export(action: ExportAction) -> Result<(), String> {
     match action {
-        ExportAction::Html { name, output, theme, theme_name, toc } => {
-            html::handle_html(name.as_deref(), output.as_deref(), &theme, &theme_name, toc)
-        }
-        ExportAction::Json { name, output, pretty } => {
-            json::handle_json(name.as_deref(), output.as_deref(), pretty)
-        }
+        ExportAction::Html {
+            name,
+            output,
+            theme,
+            theme_name,
+            toc,
+        } => html::handle_html(name.as_deref(), output.as_deref(), &theme, &theme_name, toc),
+        ExportAction::Json {
+            name,
+            output,
+            pretty,
+        } => json::handle_json(name.as_deref(), output.as_deref(), pretty),
         ExportAction::Markdown { name, output, toc } => {
             markdown::handle_markdown(&name, output.as_deref(), toc)
         }
-        ExportAction::Csv { name, output, delimiter } => {
-            csv::handle_csv(name.as_deref(), output.as_deref(), &delimiter)
-        }
+        ExportAction::Csv {
+            name,
+            output,
+            delimiter,
+        } => csv::handle_csv(name.as_deref(), output.as_deref(), &delimiter),
     }
 }

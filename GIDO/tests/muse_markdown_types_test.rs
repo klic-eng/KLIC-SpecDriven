@@ -1,18 +1,12 @@
 // tests/muse/markdown_types_test.rs
-use gido::muse::markdown::{MarkdownType, MarkdownEntry};
+use gido::muse::markdown::{MarkdownEntry, MarkdownType};
 
 #[test]
 fn test_markdown_type_paths() {
     let base = std::path::PathBuf::from("/test/.gido/muse");
 
-    assert_eq!(
-        MarkdownType::Soul.path(&base),
-        base.join("soul.md")
-    );
-    assert_eq!(
-        MarkdownType::Memory.path(&base),
-        base.join("memory.md")
-    );
+    assert_eq!(MarkdownType::Soul.path(&base), base.join("soul.md"));
+    assert_eq!(MarkdownType::Memory.path(&base), base.join("memory.md"));
     assert_eq!(
         MarkdownType::Heartbeat.path(&base),
         base.join("heartbeat.md")

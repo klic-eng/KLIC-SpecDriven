@@ -3,17 +3,19 @@
 //! Claude Code 호환 훅 관리 CLI 명령어
 //! 라이프사이클 이벤트 트리거 포함 (hook.rs에서 통합)
 
+use crate::gido_paths;
 use clap::Subcommand;
 use colored::Colorize;
+use gido::hooks::{types::HookEvent, Hook, HookRunner, Matcher};
 use serde::{Deserialize, Serialize};
-use gido::hooks::{Hook, HookRunner, types::HookEvent, Matcher};
-use crate::gido_paths;
+use std::env;
 use std::fs;
 use std::io::{self, Read as IoRead};
 use std::path::{Path, PathBuf};
-use std::env;
 
-use crate::utils::{TaskSize, LanguageTier, classify_task_by_lines, get_pdca_level, get_language_tier};
+use crate::utils::{
+    classify_task_by_lines, get_language_tier, get_pdca_level, LanguageTier, TaskSize,
+};
 
 /// config.json 전체 구조 — 모든 필드를 모델링하여 round-trip 안전성 보장
 #[derive(Deserialize, Serialize, Debug, Default)]
@@ -180,23 +182,21 @@ pub enum HooksAction {
 
 pub fn handle_hooks(action: HooksAction) -> Result<(), String> {
     match action {
-        HooksAction::List { verbose } => {
-            list_hooks(verbose)
-        }
-        HooksAction::Register { file, id, name, event, script } => {
-            register_hook(file, id, name, event, script)
-        }
+        HooksAction::List { verbose } => list_hooks(verbose),
+        HooksAction::Register {
+            file,
+            id,
+            name,
+            event,
+            script,
+        } => register_hook(file, id, name, event, script),
         HooksAction::Run { id, event } => {
             // Create runtime for async run_hook
             let rt = tokio::runtime::Runtime::new()
                 .map_err(|e| format!("Failed to create Tokio runtime: {}", e))?;
-            rt.block_on(async {
-                run_hook(&id, &event).await
-            })
+            rt.block_on(async { run_hook(&id, &event).await })
         }
-        HooksAction::Remove { id } => {
-            remove_hook(&id)
-        }
+        HooksAction::Remove { id } => remove_hook(&id),
         HooksAction::Trigger { event } => {
             let input = trigger_read_stdin();
             let output = match event.as_str() {
@@ -204,13 +204,16 @@ pub fn handle_hooks(action: HooksAction) -> Result<(), String> {
                 "post-write" => handle_post_write(&input),
                 "pre-tool" => handle_pre_tool(&input),
                 "stop" => handle_stop(),
-                _ => return Err(format!(
-                    "알 수 없는 이벤트: {}. 사용 가능: session-start, post-write, pre-tool, stop", event
-                )),
+                _ => {
+                    return Err(format!(
+                    "알 수 없는 이벤트: {}. 사용 가능: session-start, post-write, pre-tool, stop",
+                    event
+                ))
+                }
             };
 
-            let json = serde_json::to_string(&output)
-                .map_err(|e| format!("JSON 직렬화 실패: {}", e))?;
+            let json =
+                serde_json::to_string(&output).map_err(|e| format!("JSON 직렬화 실패: {}", e))?;
             println!("{}", json);
 
             if output.decision.as_deref() == Some("block") {
@@ -233,11 +236,11 @@ fn list_hooks(_verbose: bool) -> Result<(), String> {
         return Ok(());
     }
 
-    let content = fs::read_to_string(&hooks_json)
-        .map_err(|e| format!("config.json 읽기 실패: {}", e))?;
+    let content =
+        fs::read_to_string(&hooks_json).map_err(|e| format!("config.json 읽기 실패: {}", e))?;
 
-    let config: HooksConfig = serde_json::from_str(&content)
-        .map_err(|e| format!("config.json 파싱 실패: {}", e))?;
+    let config: HooksConfig =
+        serde_json::from_str(&content).map_err(|e| format!("config.json 파싱 실패: {}", e))?;
     let hooks = config.hooks.events;
 
     if hooks.is_empty() {
@@ -245,7 +248,11 @@ fn list_hooks(_verbose: bool) -> Result<(), String> {
         return Ok(());
     }
 
-    println!("{} {} 개의 훅이 등록되어 있습니다\n", "Hooks:".cyan().bold(), hooks.len());
+    println!(
+        "{} {} 개의 훅이 등록되어 있습니다\n",
+        "Hooks:".cyan().bold(),
+        hooks.len()
+    );
 
     for hook in hooks {
         println!("  {} {}", "ID:".green().bold(), hook.id);
@@ -272,8 +279,7 @@ fn register_hook(
         let content = fs::read_to_string(&path)
             .map_err(|e| format!("파일 {} 읽기 실패: {}", file_path, e))?;
 
-        serde_json::from_str(&content)
-            .map_err(|e| format!("훅 JSON 파싱 실패: {}", e))?
+        serde_json::from_str(&content).map_err(|e| format!("훅 JSON 파싱 실패: {}", e))?
     } else {
         // 대화형 등록
         let id = id.ok_or("--id 또는 --file이 필요합니다")?;
@@ -293,8 +299,8 @@ fn register_hook(
 
     // 기존 훅 로드
     let mut config: HooksConfig = if hooks_json.exists() {
-        let content = fs::read_to_string(&hooks_json)
-            .map_err(|e| format!("config.json 읽기 실패: {}", e))?;
+        let content =
+            fs::read_to_string(&hooks_json).map_err(|e| format!("config.json 읽기 실패: {}", e))?;
         serde_json::from_str(&content).unwrap_or_default()
     } else {
         HooksConfig::default()
@@ -302,7 +308,10 @@ fn register_hook(
 
     // 중복 체크
     if config.hooks.events.iter().any(|h| h.id == hook.id) {
-        return Err(format!("훅 {}이(가) 이미 존재합니다. 먼저 'gido hooks remove {}'를 실행하세요.", hook.id, hook.id));
+        return Err(format!(
+            "훅 {}이(가) 이미 존재합니다. 먼저 'gido hooks remove {}'를 실행하세요.",
+            hook.id, hook.id
+        ));
     }
 
     config.hooks.events.push(hook.clone());
@@ -331,7 +340,8 @@ async fn run_hook(id: &str, event: &str) -> Result<(), String> {
         .map_err(|e| format!("config.json 파싱 실패: {}", e))?;
     let hooks = config.hooks.events;
 
-    let hook = hooks.iter()
+    let hook = hooks
+        .iter()
         .find(|h| h.id == id)
         .ok_or(format!("Hook {} not found", id))?;
 
@@ -361,16 +371,19 @@ async fn run_hook(id: &str, event: &str) -> Result<(), String> {
         }
         Err(e) => {
             // Matcher 미스매치는 훅이 실행되지 않은 것이므로 정상적인 경우일 수 있음
-                if e.contains("does not match") {
-                    println!("{} 훅 매처가 이벤트와 일치하지 않습니다", "건너뜀".yellow().bold());
-                    println!(
-                        "  {} 훅은 정상적으로 등록되어 있지만, 이 이벤트에 대해 실행되지 않습니다.",
-                        "정보:".yellow()
-                    );
-                } else {
-                    println!("{} 훅 실행 실패", "실패".red().bold());
-                    println!("  {} {}", "오류:".red(), e);
-                }
+            if e.contains("does not match") {
+                println!(
+                    "{} 훅 매처가 이벤트와 일치하지 않습니다",
+                    "건너뜀".yellow().bold()
+                );
+                println!(
+                    "  {} 훅은 정상적으로 등록되어 있지만, 이 이벤트에 대해 실행되지 않습니다.",
+                    "정보:".yellow()
+                );
+            } else {
+                println!("{} 훅 실행 실패", "실패".red().bold());
+                println!("  {} {}", "오류:".red(), e);
+            }
         }
     }
 
@@ -395,9 +408,7 @@ fn create_test_event(event_type: &str) -> Result<HookEvent, String> {
             tool_name: "TestTool".to_string(),
             output: "Test output".to_string(),
         }),
-        "Stop" => Ok(HookEvent::Stop {
-            timestamp: now,
-        }),
+        "Stop" => Ok(HookEvent::Stop { timestamp: now }),
         _ => Err(format!("알 수 없는 이벤트 타입: {}", event_type)),
     }
 }
@@ -410,10 +421,10 @@ fn remove_hook(id: &str) -> Result<(), String> {
         return Err("등록된 훅이 없습니다".to_string());
     }
 
-    let content = fs::read_to_string(&hooks_json)
-        .map_err(|e| format!("config.json 읽기 실패: {}", e))?;
-    let mut config: HooksConfig = serde_json::from_str(&content)
-        .map_err(|e| format!("config.json 파싱 실패: {}", e))?;
+    let content =
+        fs::read_to_string(&hooks_json).map_err(|e| format!("config.json 읽기 실패: {}", e))?;
+    let mut config: HooksConfig =
+        serde_json::from_str(&content).map_err(|e| format!("config.json 파싱 실패: {}", e))?;
 
     let original_len = config.hooks.events.len();
     config.hooks.events.retain(|h| h.id != id);
@@ -436,15 +447,13 @@ fn save_hooks_config(config: &HooksConfig) -> Result<(), String> {
 
     // 디렉토리 생성
     if let Some(parent) = config_path.parent() {
-        fs::create_dir_all(parent)
-            .map_err(|e| format!("훅 디렉토리 생성 실패: {}", e))?;
+        fs::create_dir_all(parent).map_err(|e| format!("훅 디렉토리 생성 실패: {}", e))?;
     }
 
-    let content = serde_json::to_string_pretty(config)
-        .map_err(|e| format!("훅 직렬화 실패: {}", e))?;
+    let content =
+        serde_json::to_string_pretty(config).map_err(|e| format!("훅 직렬화 실패: {}", e))?;
 
-    fs::write(&config_path, content)
-        .map_err(|e| format!("config.json 쓰기 실패: {}", e))?;
+    fs::write(&config_path, content).map_err(|e| format!("config.json 쓰기 실패: {}", e))?;
 
     Ok(())
 }
@@ -482,12 +491,7 @@ fn detect_project_level() -> &'static str {
         }
     }
 
-    let dynamic_indicators = [
-        "src/features",
-        "src/services",
-        "lib/bkend",
-        "supabase",
-    ];
+    let dynamic_indicators = ["src/features", "src/services", "lib/bkend", "supabase"];
 
     for indicator in dynamic_indicators {
         if cwd.join(indicator).exists() {
@@ -574,7 +578,8 @@ fn handle_session_start() -> TriggerOutput {
     let has_specs = has_specs();
     let specs = get_spec_list();
 
-    let context = format!(r#"# GIDO Spec-Driven Development v0.1.0 - Session Start
+    let context = format!(
+        r#"# GIDO Spec-Driven Development v0.1.0 - Session Start
 
 ## 🚨 MANDATORY: Session Start Action
 
@@ -630,7 +635,11 @@ gap-detector (Check) → Match Rate 확인
         level = level,
         phase = phase,
         has_specs = if has_specs { "Yes" } else { "No" },
-        specs_list = if specs.is_empty() { "없음".to_string() } else { specs.join(", ") }
+        specs_list = if specs.is_empty() {
+            "없음".to_string()
+        } else {
+            specs.join(", ")
+        }
     );
 
     TriggerOutput::session_start("GIDO Spec-Driven Development v0.1.0 activated", &context)
@@ -638,7 +647,9 @@ gap-detector (Check) → Match Rate 확인
 
 /// post-write 훅 처리
 fn handle_post_write(input: &TriggerInput) -> TriggerOutput {
-    let file_path = input.tool_input.as_ref()
+    let file_path = input
+        .tool_input
+        .as_ref()
         .and_then(|ti| ti.file_path.clone().or_else(|| ti.path.clone()))
         .unwrap_or_default();
 
@@ -646,7 +657,9 @@ fn handle_post_write(input: &TriggerInput) -> TriggerOutput {
         return TriggerOutput::empty();
     }
 
-    let content = input.tool_input.as_ref()
+    let content = input
+        .tool_input
+        .as_ref()
         .and_then(|ti| ti.content.clone().or_else(|| ti.new_string.clone()))
         .unwrap_or_default();
 
@@ -689,12 +702,16 @@ fn handle_pre_tool(input: &TriggerInput) -> TriggerOutput {
     let tool_name = input.tool_name.as_deref().unwrap_or("");
 
     if tool_name == "Write" || tool_name == "Edit" {
-        let file_path = input.tool_input.as_ref()
+        let file_path = input
+            .tool_input
+            .as_ref()
             .and_then(|ti| ti.file_path.clone().or_else(|| ti.path.clone()))
             .unwrap_or_default();
 
         if is_env_file(&file_path) {
-            return TriggerOutput::block("환경 파일(.env)은 직접 수정할 수 없습니다. 사용자에게 수동 편집을 안내하세요.");
+            return TriggerOutput::block(
+                "환경 파일(.env)은 직접 수정할 수 없습니다. 사용자에게 수동 편집을 안내하세요.",
+            );
         }
 
         let path = Path::new(&file_path);
@@ -712,7 +729,8 @@ fn handle_pre_tool(input: &TriggerInput) -> TriggerOutput {
 fn handle_stop() -> TriggerOutput {
     let specs = get_spec_list();
 
-    let summary = format!(r#"## GIDO 세션 종료 요약
+    let summary = format!(
+        r#"## GIDO 세션 종료 요약
 
 ### 스펙 현황
 - 총 스펙: {} 개
@@ -723,7 +741,11 @@ fn handle_stop() -> TriggerOutput {
 2. `gido check spec` - 스펙 검증
 3. `gido analyze gap <spec-name>` - 갭 분석 실행"#,
         specs.len(),
-        if specs.is_empty() { "없음".to_string() } else { specs.join(", ") }
+        if specs.is_empty() {
+            "없음".to_string()
+        } else {
+            specs.join(", ")
+        }
     );
 
     TriggerOutput::allow(Some(summary))
@@ -732,9 +754,19 @@ fn handle_stop() -> TriggerOutput {
 /// 소스 파일인지 확인
 fn is_source_file(file_path: &str) -> bool {
     let exclude_patterns = [
-        "node_modules", ".git", "dist", "build", ".next",
-        "__pycache__", ".venv", "venv", "coverage",
-        ".pytest_cache", "target", ".cargo", "vendor"
+        "node_modules",
+        ".git",
+        "dist",
+        "build",
+        ".next",
+        "__pycache__",
+        ".venv",
+        "venv",
+        "coverage",
+        ".pytest_cache",
+        "target",
+        ".cargo",
+        "vendor",
     ];
 
     for pattern in exclude_patterns {
@@ -743,7 +775,9 @@ fn is_source_file(file_path: &str) -> bool {
         }
     }
 
-    let exclude_extensions = [".md", ".json", ".yaml", ".yml", ".lock", ".txt", ".log", ".toml"];
+    let exclude_extensions = [
+        ".md", ".json", ".yaml", ".yml", ".lock", ".txt", ".log", ".toml",
+    ];
     for ext in exclude_extensions {
         if file_path.ends_with(ext) {
             return false;
@@ -757,7 +791,14 @@ fn is_source_file(file_path: &str) -> bool {
         }
     }
 
-    matches!(get_language_tier(file_path), LanguageTier::Tier1 | LanguageTier::Tier2 | LanguageTier::Tier3 | LanguageTier::Tier4 | LanguageTier::Experimental)
+    matches!(
+        get_language_tier(file_path),
+        LanguageTier::Tier1
+            | LanguageTier::Tier2
+            | LanguageTier::Tier3
+            | LanguageTier::Tier4
+            | LanguageTier::Experimental
+    )
 }
 
 /// 환경 파일인지 확인

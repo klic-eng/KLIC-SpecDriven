@@ -55,7 +55,11 @@ impl From<JsonlInstinct> for Instinct {
             id: j.id,
             domain: j.domain,
             trigger: j.trigger,
-            action: if j.action.is_empty() { j.pattern } else { j.action },
+            action: if j.action.is_empty() {
+                j.pattern
+            } else {
+                j.action
+            },
             confidence: j.confidence,
             occurrences: j.occurrences,
             evidence: String::new(),
@@ -102,8 +106,7 @@ impl Instinct {
 
     /// JSON에서 역직렬화
     pub fn from_json(json: &str) -> Result<Self, String> {
-        serde_json::from_str(json)
-            .map_err(|e| format!("Failed to deserialize instinct: {}", e))
+        serde_json::from_str(json).map_err(|e| format!("Failed to deserialize instinct: {}", e))
     }
 
     /// 마지막 사용 시간 업데이트
@@ -204,9 +207,7 @@ impl InstinctStore {
     /// 도메인별 본능 목록
     pub fn list_by_domain(&self, domain: &str) -> Result<Vec<Instinct>, String> {
         let all = self.list_all()?;
-        Ok(all.into_iter()
-            .filter(|i| i.domain == domain)
-            .collect())
+        Ok(all.into_iter().filter(|i| i.domain == domain).collect())
     }
 
     /// 본능 삭제
@@ -232,7 +233,7 @@ mod tests {
             "test-001".to_string(),
             "testing".to_string(),
             "Write tests first".to_string(),
-            0.8
+            0.8,
         );
 
         store.save(&instinct).unwrap();
@@ -251,14 +252,14 @@ mod tests {
             "test-001".to_string(),
             "testing".to_string(),
             "TDD".to_string(),
-            0.7
+            0.7,
         );
 
         let instinct2 = Instinct::new(
             "test-002".to_string(),
             "debugging".to_string(),
             "Debug".to_string(),
-            0.6
+            0.6,
         );
 
         store.save(&instinct1).unwrap();

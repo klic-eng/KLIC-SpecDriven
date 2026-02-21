@@ -3,12 +3,20 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::types::SkillEntry;
+use super::helpers::{
+    extract_skill_description, find_install_script, scan_skill_commands, CORE_COMMANDS,
+};
 use super::registry::SkillRegistry;
-use super::helpers::{CORE_COMMANDS, find_install_script, scan_skill_commands, extract_skill_description};
+use super::types::SkillEntry;
 
 /// 스킬 추가
-pub fn handle_add(name: &str, path: &str, description: Option<String>, enable: bool, agent: Option<String>) -> Result<(), String> {
+pub fn handle_add(
+    name: &str,
+    path: &str,
+    description: Option<String>,
+    enable: bool,
+    agent: Option<String>,
+) -> Result<(), String> {
     println!();
     println!("═══════════════════════════════════════════════");
     println!("       ➕ 스킬 추가");
@@ -160,7 +168,10 @@ pub fn handle_run(command: &str, args: Vec<String>) -> Result<(), String> {
         None => {
             println!("  ❌ 등록되지 않은 스킬: {}", skill_name);
             println!();
-            println!("  💡 스킬 추가: gido skill add {} --path <경로>", skill_name);
+            println!(
+                "  💡 스킬 추가: gido skill add {} --path <경로>",
+                skill_name
+            );
             println!("  💡 등록된 스킬: gido skill list");
             println!();
             println!("═══════════════════════════════════════════════");
@@ -210,13 +221,11 @@ pub fn handle_run(command: &str, args: Vec<String>) -> Result<(), String> {
         println!("  ┌─────────────────────────────────────────────┐");
         println!("  │  💡 Claude Code에서 실행하세요:             │");
         println!("  │                                             │");
-        println!("  │    /{}:{}{}",
-            skill_name, cmd, args_str);
+        println!("  │    /{}:{}{}", skill_name, cmd, args_str);
         println!("  │                                             │");
         println!("  │  또는 자연어로:                             │");
         println!("  │                                             │");
-        println!("  │    \"{}:{} 실행해줘\"",
-            skill_name, cmd);
+        println!("  │    \"{}:{} 실행해줘\"", skill_name, cmd);
         println!("  │                                             │");
         println!("  └─────────────────────────────────────────────┘");
         println!();
@@ -318,7 +327,8 @@ pub fn handle_list(enabled_only: bool, json: bool) -> Result<(), String> {
     }
 
     println!("═══════════════════════════════════════════════");
-    println!("  총 {} 스킬 (활성화: {})",
+    println!(
+        "  총 {} 스킬 (활성화: {})",
         registry.skills.len(),
         registry.enabled_skills().len()
     );
@@ -353,7 +363,11 @@ pub fn handle_info(name: &str) -> Result<(), String> {
 
     match registry.get(name) {
         Some(entry) => {
-            let status = if entry.enabled { "✅ 활성화" } else { "⬜ 비활성화" };
+            let status = if entry.enabled {
+                "✅ 활성화"
+            } else {
+                "⬜ 비활성화"
+            };
             println!("  📍 이름: {}", name);
             println!("  📍 상태: {}", status);
             println!("  📍 설명: {}", entry.description);
@@ -434,7 +448,8 @@ pub fn handle_doctor() -> Result<(), String> {
                 let skill_md = path.join("SKILL.md");
                 let skill_md_exists = skill_md.exists();
                 let skill_md_icon = if skill_md_exists { "✅" } else { "⚠️" };
-                println!("     {} SKILL.md: {}",
+                println!(
+                    "     {} SKILL.md: {}",
                     skill_md_icon,
                     if skill_md_exists { "존재" } else { "없음" }
                 );
@@ -465,10 +480,7 @@ pub fn handle_doctor() -> Result<(), String> {
     // 미등록 서브모듈 탐지
     println!("  🔍 미등록 서브모듈 탐색:");
     let workflow_submod = crate::gido_paths::submodules_dir().join("workflow");
-    let submodule_dirs = [
-        workflow_submod.clone(),
-        workflow_submod,
-    ];
+    let submodule_dirs = [workflow_submod.clone(), workflow_submod];
 
     let mut unregistered = Vec::new();
     for dir in submodule_dirs {
@@ -719,7 +731,9 @@ pub fn handle_update(name: &str, pull: bool, force: bool) -> Result<(), String> 
 
     // "all"이면 모든 설치된 스킬 업데이트
     if name == "all" {
-        let installed: Vec<_> = registry.skills.iter()
+        let installed: Vec<_> = registry
+            .skills
+            .iter()
             .filter(|(_, e)| e.installed)
             .collect();
 
@@ -863,10 +877,15 @@ pub fn handle_update(name: &str, pull: bool, force: bool) -> Result<(), String> 
         Ok(()) => {
             println!();
             println!("  ✅ 스킬 업데이트 완료: {}", name);
-            println!("     방법: {}",
-                if use_symlink { "symlink (자동 업데이트됨)" }
-                else if is_global { "copy (global)" }
-                else { "copy (local)" }
+            println!(
+                "     방법: {}",
+                if use_symlink {
+                    "symlink (자동 업데이트됨)"
+                } else if is_global {
+                    "copy (global)"
+                } else {
+                    "copy (local)"
+                }
             );
         }
         Err(e) => {
@@ -928,8 +947,7 @@ fn reinstall_skill(name: &str, entry: &SkillEntry) -> Result<(), String> {
         }
         #[cfg(not(unix))]
         {
-            fs::create_dir(&link_path)
-                .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+            fs::create_dir(&link_path).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
         }
     } else {
         // 복사 (install.rs 로직 호출하거나 간소화 버전)
@@ -958,8 +976,7 @@ fn copy_dir_recursive(src: &Path, dest: &Path) -> Result<(), String> {
         if src_path.is_dir() {
             copy_dir_recursive(&src_path, &dest_path)?;
         } else {
-            fs::copy(&src_path, &dest_path)
-                .map_err(|e| format!("파일 복사 실패: {}", e))?;
+            fs::copy(&src_path, &dest_path).map_err(|e| format!("파일 복사 실패: {}", e))?;
         }
     }
 
@@ -967,7 +984,12 @@ fn copy_dir_recursive(src: &Path, dest: &Path) -> Result<(), String> {
 }
 
 /// 스킬 검색
-pub fn handle_find(keyword: Option<String>, registry: bool, local: bool, verbose: bool) -> Result<(), String> {
+pub fn handle_find(
+    keyword: Option<String>,
+    registry: bool,
+    local: bool,
+    verbose: bool,
+) -> Result<(), String> {
     println!();
     println!("═══════════════════════════════════════════════");
     println!("       🔍 스킬 검색");
@@ -977,7 +999,9 @@ pub fn handle_find(keyword: Option<String>, registry: bool, local: bool, verbose
     let skill_registry = SkillRegistry::load();
 
     // 검색 대상 필터링
-    let mut results: Vec<(String, &SkillEntry)> = skill_registry.skills.iter()
+    let mut results: Vec<(String, &SkillEntry)> = skill_registry
+        .skills
+        .iter()
         .filter(|(name, entry)| {
             if local && !entry.installed {
                 return false;

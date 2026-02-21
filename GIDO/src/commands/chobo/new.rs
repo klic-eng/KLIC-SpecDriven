@@ -1,50 +1,80 @@
 //! chobo new - 새 chobo 스펙 생성
 
+use chrono::Local;
 use colored::Colorize;
 use std::fs;
-use chrono::Local;
 
 use super::chobo_base_dir;
 
 /// 새 chobo 스펙 생성
 pub fn handle_new(name: &str) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📝 새 Chobo 프로젝트 생성".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let spec_dir = chobo_base_dir().join(name);
 
     if spec_dir.exists() {
-        return Err(format!("프로젝트가 이미 존재합니다: {}", spec_dir.display()));
+        return Err(format!(
+            "프로젝트가 이미 존재합니다: {}",
+            spec_dir.display()
+        ));
     }
 
     // 디렉토리 생성
-    fs::create_dir_all(&spec_dir)
-        .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+    fs::create_dir_all(&spec_dir).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
 
     let date = Local::now().format("%Y-%m-%d").to_string();
 
     // 5개 파일 생성
-    fs::write(spec_dir.join("requirements.md"), generate_requirements_template(name, &date))
-        .map_err(|e| format!("requirements.md 생성 실패: {}", e))?;
+    fs::write(
+        spec_dir.join("requirements.md"),
+        generate_requirements_template(name, &date),
+    )
+    .map_err(|e| format!("requirements.md 생성 실패: {}", e))?;
 
-    fs::write(spec_dir.join("design.md"), generate_design_template(name, &date))
-        .map_err(|e| format!("design.md 생성 실패: {}", e))?;
+    fs::write(
+        spec_dir.join("design.md"),
+        generate_design_template(name, &date),
+    )
+    .map_err(|e| format!("design.md 생성 실패: {}", e))?;
 
-    fs::write(spec_dir.join("tasks.md"), generate_tasks_template(name, &date))
-        .map_err(|e| format!("tasks.md 생성 실패: {}", e))?;
+    fs::write(
+        spec_dir.join("tasks.md"),
+        generate_tasks_template(name, &date),
+    )
+    .map_err(|e| format!("tasks.md 생성 실패: {}", e))?;
 
-    fs::write(spec_dir.join("acceptance.md"), generate_acceptance_template(name, &date))
-        .map_err(|e| format!("acceptance.md 생성 실패: {}", e))?;
+    fs::write(
+        spec_dir.join("acceptance.md"),
+        generate_acceptance_template(name, &date),
+    )
+    .map_err(|e| format!("acceptance.md 생성 실패: {}", e))?;
 
-    fs::write(spec_dir.join("report.md"), generate_report_template(name, &date))
-        .map_err(|e| format!("report.md 생성 실패: {}", e))?;
+    fs::write(
+        spec_dir.join("report.md"),
+        generate_report_template(name, &date),
+    )
+    .map_err(|e| format!("report.md 생성 실패: {}", e))?;
 
     // K-SPEC-004: 헌법 준수 요구사항 포함
-    fs::write(spec_dir.join("constitution.md"), generate_constitution_template(name, &date))
-        .map_err(|e| format!("constitution.md 생성 실패: {}", e))?;
+    fs::write(
+        spec_dir.join("constitution.md"),
+        generate_constitution_template(name, &date),
+    )
+    .map_err(|e| format!("constitution.md 생성 실패: {}", e))?;
 
-    println!("\n  {} 프로젝트 생성 완료: {}", "✓".green(), spec_dir.display());
+    println!(
+        "\n  {} 프로젝트 생성 완료: {}",
+        "✓".green(),
+        spec_dir.display()
+    );
     println!("\n  {}", "📂 생성된 파일:".yellow());
     println!("    {} requirements.md  (Plan - 기획)", "📋".cyan());
     println!("    {} design.md        (Design - 설계)", "🎨".cyan());
@@ -55,13 +85,18 @@ pub fn handle_new(name: &str) -> Result<(), String> {
 
     println!("\n  {}", "💡 다음 단계:".yellow());
     println!("    {} requirements.md를 작성하세요", "1.".cyan());
-    println!("    {} gido chobo next {} 로 진행 상황 확인", "2.".cyan(), name);
+    println!(
+        "    {} gido chobo next {} 로 진행 상황 확인",
+        "2.".cyan(),
+        name
+    );
 
     Ok(())
 }
 
 fn generate_requirements_template(name: &str, date: &str) -> String {
-    format!(r#"# {name} 기획서
+    format!(
+        r#"# {name} 기획서
 
 ---
 spec_id: "{name}"
@@ -173,11 +208,15 @@ requirements:
 | 버전 | 날짜 | 변경 내용 | 작성자 |
 |------|------|----------|--------|
 | 0.1 | {date} | 초기 작성 | |
-"#, name = name, date = date)
+"#,
+        name = name,
+        date = date
+    )
 }
 
 fn generate_design_template(name: &str, date: &str) -> String {
-    format!(r#"# {name} 설계서
+    format!(
+        r#"# {name} 설계서
 
 ---
 spec_id: "{name}"
@@ -272,11 +311,15 @@ components:
 | 버전 | 날짜 | 변경 내용 | 작성자 |
 |------|------|----------|--------|
 | 0.1 | {date} | 초기 작성 | |
-"#, name = name, date = date)
+"#,
+        name = name,
+        date = date
+    )
 }
 
 fn generate_tasks_template(name: &str, date: &str) -> String {
-    format!(r#"# {name} 작업 목록
+    format!(
+        r#"# {name} 작업 목록
 
 ---
 spec_id: "{name}"
@@ -341,11 +384,15 @@ TASK-001 → TASK-002 → TASK-003
 | 버전 | 날짜 | 변경 내용 | 작성자 |
 |------|------|----------|--------|
 | 0.1 | {date} | 초기 작성 | |
-"#, name = name, date = date)
+"#,
+        name = name,
+        date = date
+    )
 }
 
 fn generate_acceptance_template(name: &str, date: &str) -> String {
-    format!(r#"# {name} 검증서
+    format!(
+        r#"# {name} 검증서
 
 ---
 spec_id: "{name}"
@@ -426,11 +473,15 @@ Feature: (기능명)
 | 버전 | 날짜 | 변경 내용 | 작성자 |
 |------|------|----------|--------|
 | 0.1 | {date} | 초기 작성 | |
-"#, name = name, date = date)
+"#,
+        name = name,
+        date = date
+    )
 }
 
 fn generate_report_template(name: &str, date: &str) -> String {
-    format!(r#"# {name} 완료 보고
+    format!(
+        r#"# {name} 완료 보고
 
 ---
 spec_id: "{name}"
@@ -528,11 +579,15 @@ completed_at: ""
 | 버전 | 날짜 | 변경 내용 | 작성자 |
 |------|------|----------|--------|
 | 1.0 | (완료일) | 완료 보고 | |
-"#, name = name, date = date)
+"#,
+        name = name,
+        date = date
+    )
 }
 
 fn generate_constitution_template(name: &str, date: &str) -> String {
-    format!(r#"---
+    format!(
+        r#"---
 id: "{name}-constitution"
 title: "{name} 헌법 준수"
 version: "1.0.0"
@@ -632,5 +687,8 @@ gido compliance pii <파일>   # 개인정보 검사
 | 날짜 | 변경 내용 | 작성자 |
 |------|----------|--------|
 | {date} | 초기 생성 | GIDO CLI |
-"#, name = name, date = date)
+"#,
+        name = name,
+        date = date
+    )
 }

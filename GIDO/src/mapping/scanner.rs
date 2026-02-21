@@ -1,6 +1,6 @@
 // src/mapping/scanner.rs
 use std::path::Path;
-use tree_sitter::{Parser, Language, Node};
+use tree_sitter::{Language, Node, Parser};
 
 pub struct FunctionScanner;
 
@@ -16,20 +16,23 @@ impl FunctionScanner {
     }
 
     pub fn scan_file(&self, file_path: &Path) -> std::result::Result<Vec<String>, String> {
-        let extension = file_path.extension()
+        let extension = file_path
+            .extension()
             .and_then(|e| e.to_str())
             .ok_or("Invalid file extension")?;
 
         let language = self.get_language(extension)?;
 
         let mut parser = Parser::new();
-        parser.set_language(&language)
+        parser
+            .set_language(&language)
             .map_err(|_| "Failed to set language".to_string())?;
 
         let source_code = std::fs::read_to_string(file_path)
             .map_err(|e| format!("Failed to read file: {}", e))?;
 
-        let tree = parser.parse(&source_code, None)
+        let tree = parser
+            .parse(&source_code, None)
             .ok_or("Failed to parse file")?;
 
         let mut functions = Vec::new();
@@ -51,13 +54,7 @@ impl FunctionScanner {
         }
     }
 
-    fn extract_functions(
-        &self,
-        node: &Node,
-        source: &str,
-        functions: &mut Vec<String>,
-        ext: &str,
-    ) {
+    fn extract_functions(&self, node: &Node, source: &str, functions: &mut Vec<String>, ext: &str) {
         let function_kinds = match ext {
             "rs" => vec!["function_item"],
             "ts" | "tsx" | "js" | "jsx" => vec!["function_declaration", "method_definition"],
@@ -102,7 +99,10 @@ impl FunctionScanner {
         }
     }
 
-    pub fn scan_directory(&self, dir: &Path) -> std::result::Result<std::collections::HashMap<String, Vec<String>>, String> {
+    pub fn scan_directory(
+        &self,
+        dir: &Path,
+    ) -> std::result::Result<std::collections::HashMap<String, Vec<String>>, String> {
         let mut results = std::collections::HashMap::new();
 
         for entry in walkdir::WalkDir::new(dir)
@@ -117,7 +117,8 @@ impl FunctionScanner {
                     if matches!(ext, "rs" | "ts" | "tsx" | "js" | "jsx" | "py" | "go") {
                         if let Ok(functions) = self.scan_file(path) {
                             if !functions.is_empty() {
-                                let relative_path = path.strip_prefix(dir)
+                                let relative_path = path
+                                    .strip_prefix(dir)
                                     .unwrap_or(path)
                                     .to_string_lossy()
                                     .to_string();

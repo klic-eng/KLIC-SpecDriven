@@ -2,15 +2,17 @@
 //!
 //! 감지된 패턴에서 스킬, 규칙, 훅을 자동 생성
 
-pub mod skill;
-pub mod rule;
-pub mod hook;
 pub mod engine;
+pub mod hook;
+pub mod rule;
+pub mod skill;
+pub mod spec_deficiency;
 
-pub use skill::SkillGenerator;
-pub use rule::RuleGenerator;
-pub use hook::HookGenerator;
 pub use engine::GeneratorEngine;
+pub use hook::HookGenerator;
+pub use rule::RuleGenerator;
+pub use skill::SkillGenerator;
+pub use spec_deficiency::SpecDeficiencyGenerator;
 
 /// 제안 타입
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -57,8 +59,7 @@ impl Suggestion {
 
     /// suggestions.jsonl에 저장 가능한 형식으로 변환
     pub fn to_json(&self) -> Result<String, String> {
-        serde_json::to_string(self)
-            .map_err(|e| format!("Failed to serialize suggestion: {}", e))
+        serde_json::to_string(self).map_err(|e| format!("Failed to serialize suggestion: {}", e))
     }
 }
 

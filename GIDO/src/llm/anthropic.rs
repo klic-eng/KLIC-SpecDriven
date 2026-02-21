@@ -53,7 +53,9 @@ impl std::fmt::Display for AnthropicError {
         match self {
             AnthropicError::NoApiKey => write!(f, "ANTHROPIC_API_KEY 환경변수를 설정하세요."),
             AnthropicError::RequestFailed(e) => write!(f, "요청 실패: {}", e),
-            AnthropicError::ApiError { status, message } => write!(f, "API 오류 ({}): {}", status, message),
+            AnthropicError::ApiError { status, message } => {
+                write!(f, "API 오류 ({}): {}", status, message)
+            }
             AnthropicError::ParseError(e) => write!(f, "파싱 실패: {}", e),
             AnthropicError::EmptyResponse => write!(f, "빈 응답"),
         }
@@ -77,7 +79,9 @@ impl AnthropicClient {
     }
 
     pub fn load_api_key() -> Option<String> {
-        std::env::var("ANTHROPIC_API_KEY").ok().filter(|k| !k.is_empty())
+        std::env::var("ANTHROPIC_API_KEY")
+            .ok()
+            .filter(|k| !k.is_empty())
     }
 
     pub fn is_available() -> bool {
@@ -117,7 +121,10 @@ impl AnthropicClient {
         if !response.status().is_success() {
             let status = response.status().as_u16();
             let body = response.text().unwrap_or_default();
-            return Err(AnthropicError::ApiError { status, message: body });
+            return Err(AnthropicError::ApiError {
+                status,
+                message: body,
+            });
         }
 
         let resp: Response = response

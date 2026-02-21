@@ -293,64 +293,94 @@ impl Domain {
         let path_lower = path.to_lowercase();
 
         // 테스트 파일 먼저 체크
-        if path_lower.contains("test") || path_lower.contains("spec") || path_lower.contains("mock") {
+        if path_lower.contains("test") || path_lower.contains("spec") || path_lower.contains("mock")
+        {
             return Domain::Test;
         }
 
         // 인증 관련
-        if path_lower.contains("auth") || path_lower.contains("login") || path_lower.contains("permission")
-            || path_lower.contains("token") || path_lower.contains("session") || path_lower.contains("oauth")
+        if path_lower.contains("auth")
+            || path_lower.contains("login")
+            || path_lower.contains("permission")
+            || path_lower.contains("token")
+            || path_lower.contains("session")
+            || path_lower.contains("oauth")
         {
             return Domain::Auth;
         }
 
         // API 관련
-        if path_lower.contains("api") || path_lower.contains("endpoint") || path_lower.contains("controller")
-            || path_lower.contains("route") || path_lower.contains("handler") || path_lower.contains("rest")
+        if path_lower.contains("api")
+            || path_lower.contains("endpoint")
+            || path_lower.contains("controller")
+            || path_lower.contains("route")
+            || path_lower.contains("handler")
+            || path_lower.contains("rest")
         {
             return Domain::Api;
         }
 
         // 데이터 관련
-        if path_lower.contains("data") || path_lower.contains("repository") || path_lower.contains("database")
-            || path_lower.contains("store") || path_lower.contains("dao") || path_lower.contains("model")
-            || path_lower.contains("entity") || path_lower.contains("schema")
+        if path_lower.contains("data")
+            || path_lower.contains("repository")
+            || path_lower.contains("database")
+            || path_lower.contains("store")
+            || path_lower.contains("dao")
+            || path_lower.contains("model")
+            || path_lower.contains("entity")
+            || path_lower.contains("schema")
         {
             return Domain::Data;
         }
 
         // UI 관련
-        if path_lower.contains("ui") || path_lower.contains("view") || path_lower.contains("component")
-            || path_lower.contains("page") || path_lower.contains("layout") || path_lower.contains("widget")
+        if path_lower.contains("ui")
+            || path_lower.contains("view")
+            || path_lower.contains("component")
+            || path_lower.contains("page")
+            || path_lower.contains("layout")
+            || path_lower.contains("widget")
             || path_lower.contains("template")
         {
             return Domain::Ui;
         }
 
         // 설정 관련
-        if path_lower.contains("config") || path_lower.contains("setting") || path_lower.contains("env")
+        if path_lower.contains("config")
+            || path_lower.contains("setting")
+            || path_lower.contains("env")
             || path_lower.contains("constant")
         {
             return Domain::Config;
         }
 
         // 인프라 관련
-        if path_lower.contains("infra") || path_lower.contains("deploy") || path_lower.contains("docker")
-            || path_lower.contains("ci") || path_lower.contains("k8s") || path_lower.contains("terraform")
+        if path_lower.contains("infra")
+            || path_lower.contains("deploy")
+            || path_lower.contains("docker")
+            || path_lower.contains("ci")
+            || path_lower.contains("k8s")
+            || path_lower.contains("terraform")
         {
             return Domain::Infra;
         }
 
         // 유틸리티 관련
-        if path_lower.contains("util") || path_lower.contains("helper") || path_lower.contains("common")
-            || path_lower.contains("lib") || path_lower.contains("shared")
+        if path_lower.contains("util")
+            || path_lower.contains("helper")
+            || path_lower.contains("common")
+            || path_lower.contains("lib")
+            || path_lower.contains("shared")
         {
             return Domain::Utility;
         }
 
         // 비즈니스 로직 (service 키워드)
-        if path_lower.contains("service") || path_lower.contains("business") || path_lower.contains("domain")
-            || path_lower.contains("usecase") || path_lower.contains("logic")
+        if path_lower.contains("service")
+            || path_lower.contains("business")
+            || path_lower.contains("domain")
+            || path_lower.contains("usecase")
+            || path_lower.contains("logic")
         {
             return Domain::Business;
         }
@@ -362,32 +392,49 @@ impl Domain {
     pub fn from_function_name(name: &str) -> Self {
         let name_lower = name.to_lowercase();
 
-        if name_lower.contains("auth") || name_lower.contains("login") || name_lower.contains("logout")
-            || name_lower.contains("verify") || name_lower.contains("token") || name_lower.contains("permission")
+        if name_lower.contains("auth")
+            || name_lower.contains("login")
+            || name_lower.contains("logout")
+            || name_lower.contains("verify")
+            || name_lower.contains("token")
+            || name_lower.contains("permission")
         {
             return Domain::Auth;
         }
 
-        if name_lower.starts_with("handle_") || name_lower.starts_with("on_") || name_lower.contains("endpoint")
-            || name_lower.contains("route") || name_lower.contains("api")
+        if name_lower.starts_with("handle_")
+            || name_lower.starts_with("on_")
+            || name_lower.contains("endpoint")
+            || name_lower.contains("route")
+            || name_lower.contains("api")
         {
             return Domain::Api;
         }
 
-        if name_lower.contains("save") || name_lower.contains("load") || name_lower.contains("fetch")
-            || name_lower.contains("query") || name_lower.contains("store") || name_lower.contains("delete")
-            || name_lower.starts_with("get_") || name_lower.starts_with("set_")
+        if name_lower.contains("save")
+            || name_lower.contains("load")
+            || name_lower.contains("fetch")
+            || name_lower.contains("query")
+            || name_lower.contains("store")
+            || name_lower.contains("delete")
+            || name_lower.starts_with("get_")
+            || name_lower.starts_with("set_")
         {
             return Domain::Data;
         }
 
-        if name_lower.contains("render") || name_lower.contains("display") || name_lower.contains("show")
-            || name_lower.contains("view") || name_lower.contains("component")
+        if name_lower.contains("render")
+            || name_lower.contains("display")
+            || name_lower.contains("show")
+            || name_lower.contains("view")
+            || name_lower.contains("component")
         {
             return Domain::Ui;
         }
 
-        if name_lower.starts_with("test_") || name_lower.starts_with("it_") || name_lower.contains("mock")
+        if name_lower.starts_with("test_")
+            || name_lower.starts_with("it_")
+            || name_lower.contains("mock")
             || name_lower.contains("stub")
         {
             return Domain::Test;
@@ -489,9 +536,12 @@ impl ExtractionResult {
 
     /// JSON 직렬화
     pub fn to_json(&self) -> String {
-        let symbols_json: Vec<String> = self.symbols.iter().map(|s| {
-            format!(
-                r#"    {{
+        let symbols_json: Vec<String> = self
+            .symbols
+            .iter()
+            .map(|s| {
+                format!(
+                    r#"    {{
       "name": "{}",
       "kind": "{}",
       "file": "{}",
@@ -501,18 +551,27 @@ impl ExtractionResult {
       "signature": {},
       "doc_comment": {}
     }}"#,
-                s.name,
-                s.kind.as_str(),
-                s.file,
-                s.line,
-                s.domain.as_str(),
-                s.visibility,
-                s.signature.as_ref().map(|sig| format!("\"{}\"", sig.replace('"', "\\\""))).unwrap_or_else(|| "null".to_string()),
-                s.doc_comment.as_ref().map(|doc| format!("\"{}\"", doc.replace('"', "\\\"").replace('\n', "\\n"))).unwrap_or_else(|| "null".to_string())
-            )
-        }).collect();
+                    s.name,
+                    s.kind.as_str(),
+                    s.file,
+                    s.line,
+                    s.domain.as_str(),
+                    s.visibility,
+                    s.signature
+                        .as_ref()
+                        .map(|sig| format!("\"{}\"", sig.replace('"', "\\\"")))
+                        .unwrap_or_else(|| "null".to_string()),
+                    s.doc_comment
+                        .as_ref()
+                        .map(|doc| format!("\"{}\"", doc.replace('"', "\\\"").replace('\n', "\\n")))
+                        .unwrap_or_else(|| "null".to_string())
+                )
+            })
+            .collect();
 
-        let domains_json: Vec<String> = self.domains.iter()
+        let domains_json: Vec<String> = self
+            .domains
+            .iter()
             .map(|d| format!("\"{}\"", d.as_str()))
             .collect();
 

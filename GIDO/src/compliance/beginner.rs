@@ -78,7 +78,8 @@ pub fn quick_beginner_check(questions: &BeginnerQuestions) -> BeginnerCheckResul
         categories.push(CategoryResult {
             category: "개인정보".to_string(),
             passed: false,
-            explanation: "주민번호, 계좌번호, 비밀번호 등은 AI에 절대 입력하면 안 됩니다.".to_string(),
+            explanation: "주민번호, 계좌번호, 비밀번호 등은 AI에 절대 입력하면 안 됩니다."
+                .to_string(),
             emoji: "🚫".to_string(),
         });
         cannot_do.push("주민번호, 계좌번호, 비밀번호를 AI에 입력하기".to_string());
@@ -99,7 +100,9 @@ pub fn quick_beginner_check(questions: &BeginnerQuestions) -> BeginnerCheckResul
             categories.push(CategoryResult {
                 category: "얼굴/음성 합성".to_string(),
                 passed: false,
-                explanation: "다른 사람의 동의 없이 얼굴/목소리를 합성하면 법적 처벌을 받을 수 있습니다!".to_string(),
+                explanation:
+                    "다른 사람의 동의 없이 얼굴/목소리를 합성하면 법적 처벌을 받을 수 있습니다!"
+                        .to_string(),
                 emoji: "🚫".to_string(),
             });
             cannot_do.push("동의 없이 타인의 얼굴/목소리 합성".to_string());
@@ -153,7 +156,8 @@ pub fn quick_beginner_check(questions: &BeginnerQuestions) -> BeginnerCheckResul
         categories.push(CategoryResult {
             category: "회사 업무용".to_string(),
             passed: true,
-            explanation: "회사가 허용한 AI 도구만 사용하고, 기밀 정보는 입력하지 마세요.".to_string(),
+            explanation: "회사가 허용한 AI 도구만 사용하고, 기밀 정보는 입력하지 마세요."
+                .to_string(),
             emoji: "ℹ️".to_string(),
         });
         cannot_do.push("회사 기밀을 외부 AI에 입력".to_string());
@@ -195,7 +199,10 @@ pub fn auto_check_content(content: &str) -> BeginnerCheckResult {
     // 컨텍스트 분석으로 추가 판단
     let content_lower = content.to_lowercase();
 
-    if content_lower.contains("회사") || content_lower.contains("업무") || content_lower.contains("직장") {
+    if content_lower.contains("회사")
+        || content_lower.contains("업무")
+        || content_lower.contains("직장")
+    {
         questions.is_for_work = true;
     }
 
@@ -205,22 +212,52 @@ pub fn auto_check_content(content: &str) -> BeginnerCheckResult {
 /// 직장인용 체크리스트
 pub fn office_worker_checklist() -> Vec<(&'static str, &'static str)> {
     vec![
-        ("회사가 허용한 AI 도구만 사용하고 있나요?", "회사 정책을 먼저 확인하세요"),
-        ("주민번호, 계좌번호가 포함된 내용인가요?", "절대 AI에 입력하면 안 됩니다"),
-        ("고객 정보가 포함되어 있나요?", "고객 정보는 AI에 입력하지 마세요"),
-        ("회사 재무정보나 계약서 내용인가요?", "영업비밀은 입력하지 마세요"),
-        ("AI가 만든 결과를 검토했나요?", "반드시 사람이 최종 확인해야 합니다"),
+        (
+            "회사가 허용한 AI 도구만 사용하고 있나요?",
+            "회사 정책을 먼저 확인하세요",
+        ),
+        (
+            "주민번호, 계좌번호가 포함된 내용인가요?",
+            "절대 AI에 입력하면 안 됩니다",
+        ),
+        (
+            "고객 정보가 포함되어 있나요?",
+            "고객 정보는 AI에 입력하지 마세요",
+        ),
+        (
+            "회사 재무정보나 계약서 내용인가요?",
+            "영업비밀은 입력하지 마세요",
+        ),
+        (
+            "AI가 만든 결과를 검토했나요?",
+            "반드시 사람이 최종 확인해야 합니다",
+        ),
     ]
 }
 
 /// 크리에이터용 체크리스트
 pub fn creator_checklist() -> Vec<(&'static str, &'static str)> {
     vec![
-        ("AI 이미지/영상의 라이선스를 확인했나요?", "상업용은 라이선스 꼭 확인"),
-        ("AI로 만들었다고 표시할 건가요?", "'AI로 생성' 문구 추가 권장"),
-        ("다른 사람 얼굴/목소리를 합성했나요?", "본인 동의 없으면 절대 안 됨"),
-        ("특정 작가/브랜드 스타일을 따라했나요?", "상업 콘텐츠에서는 주의"),
-        ("유명인을 대상으로 한 콘텐츠인가요?", "유명인 합성은 법적 위험 높음"),
+        (
+            "AI 이미지/영상의 라이선스를 확인했나요?",
+            "상업용은 라이선스 꼭 확인",
+        ),
+        (
+            "AI로 만들었다고 표시할 건가요?",
+            "'AI로 생성' 문구 추가 권장",
+        ),
+        (
+            "다른 사람 얼굴/목소리를 합성했나요?",
+            "본인 동의 없으면 절대 안 됨",
+        ),
+        (
+            "특정 작가/브랜드 스타일을 따라했나요?",
+            "상업 콘텐츠에서는 주의",
+        ),
+        (
+            "유명인을 대상으로 한 콘텐츠인가요?",
+            "유명인 합성은 법적 위험 높음",
+        ),
     ]
 }
 
@@ -231,8 +268,12 @@ pub fn print_beginner_result(result: &BeginnerCheckResult) {
     println!("╠═══════════════════════════════════════════════╣");
 
     for cat in &result.categories {
-        println!("║  {} {} - {}", cat.emoji, cat.category,
-            if cat.passed { "✓" } else { "✗" });
+        println!(
+            "║  {} {} - {}",
+            cat.emoji,
+            cat.category,
+            if cat.passed { "✓" } else { "✗" }
+        );
         println!("║    └ {}", cat.explanation);
     }
 

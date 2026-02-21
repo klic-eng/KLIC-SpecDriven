@@ -4,11 +4,7 @@ use gido::muse::feedback::{Feedback, FeedbackAction, FeedbackStore};
 
 #[test]
 fn test_feedback_creation() {
-    let feedback = Feedback::new(
-        "sug-001".to_string(),
-        FeedbackAction::Accept,
-        None
-    );
+    let feedback = Feedback::new("sug-001".to_string(), FeedbackAction::Accept, None);
 
     assert_eq!(feedback.suggestion_id, "sug-001");
     assert!(matches!(feedback.action, FeedbackAction::Accept));

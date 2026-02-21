@@ -1,7 +1,7 @@
 //! Generator Engine tests
 
-use gido::muse::generators::{GeneratorEngine, SuggestionType};
 use gido::muse::analyzers::AnalyzerResult;
+use gido::muse::generators::{GeneratorEngine, SuggestionType};
 
 #[test]
 fn test_engine_run_all_generators() {
@@ -32,16 +32,15 @@ fn test_engine_filter_by_type() {
     let engine = GeneratorEngine::new();
 
     // Create some test suggestions
-    let patterns = vec![
-        AnalyzerResult::PatternDetected {
-            pattern_id: "pat-001".to_string(),
-            confidence: 0.9,
-            description: "test pattern".to_string(),
-        },
-    ];
+    let patterns = vec![AnalyzerResult::PatternDetected {
+        pattern_id: "pat-001".to_string(),
+        confidence: 0.9,
+        description: "test pattern".to_string(),
+    }];
 
     let suggestions = engine.generate_all(&patterns);
-    let skill_only: Vec<_> = engine.filter_by_type(&suggestions, SuggestionType::Skill)
+    let skill_only: Vec<_> = engine
+        .filter_by_type(&suggestions, SuggestionType::Skill)
         .into_iter()
         .collect();
 
@@ -53,13 +52,11 @@ fn test_engine_filter_by_type() {
 async fn test_engine_save_and_load_suggestions() {
     let engine = GeneratorEngine::new();
 
-    let patterns = vec![
-        AnalyzerResult::PatternDetected {
-            pattern_id: "pat-001".to_string(),
-            confidence: 0.8,
-            description: "test pattern".to_string(),
-        },
-    ];
+    let patterns = vec![AnalyzerResult::PatternDetected {
+        pattern_id: "pat-001".to_string(),
+        confidence: 0.8,
+        description: "test pattern".to_string(),
+    }];
 
     let suggestions = engine.generate_all(&patterns);
 

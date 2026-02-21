@@ -2,8 +2,8 @@
 //!
 //! 파일 I/O, 경로 처리 등 유틸리티 함수
 
+use super::types::{Domain, DomainContext, DomainRegistry};
 use std::path::PathBuf;
-use super::types::{DomainRegistry, DomainContext, Domain};
 
 /// .gido 디렉토리 경로
 pub fn gido_dir() -> PathBuf {
@@ -47,11 +47,10 @@ pub fn load_registry() -> Result<DomainRegistry, String> {
         return Ok(DomainRegistry::new());
     }
 
-    let content = std::fs::read_to_string(&path)
-        .map_err(|e| format!("레지스트리 파일 읽기 실패: {}", e))?;
+    let content =
+        std::fs::read_to_string(&path).map_err(|e| format!("레지스트리 파일 읽기 실패: {}", e))?;
 
-    toml::from_str(&content)
-        .map_err(|e| format!("레지스트리 파싱 실패: {}", e))
+    toml::from_str(&content).map_err(|e| format!("레지스트리 파싱 실패: {}", e))
 }
 
 /// 도메인 레지스트리 저장
@@ -60,15 +59,13 @@ pub fn save_registry(registry: &DomainRegistry) -> Result<(), String> {
 
     // 디렉토리 생성
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)
-            .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+        std::fs::create_dir_all(parent).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
     }
 
-    let content = toml::to_string_pretty(registry)
-        .map_err(|e| format!("레지스트리 직렬화 실패: {}", e))?;
+    let content =
+        toml::to_string_pretty(registry).map_err(|e| format!("레지스트리 직렬화 실패: {}", e))?;
 
-    std::fs::write(&path, content)
-        .map_err(|e| format!("레지스트리 저장 실패: {}", e))
+    std::fs::write(&path, content).map_err(|e| format!("레지스트리 저장 실패: {}", e))
 }
 
 /// 컨텍스트 로드
@@ -78,11 +75,10 @@ pub fn load_context() -> Result<DomainContext, String> {
         return Ok(DomainContext::new());
     }
 
-    let content = std::fs::read_to_string(&path)
-        .map_err(|e| format!("컨텍스트 파일 읽기 실패: {}", e))?;
+    let content =
+        std::fs::read_to_string(&path).map_err(|e| format!("컨텍스트 파일 읽기 실패: {}", e))?;
 
-    toml::from_str(&content)
-        .map_err(|e| format!("컨텍스트 파싱 실패: {}", e))
+    toml::from_str(&content).map_err(|e| format!("컨텍스트 파싱 실패: {}", e))
 }
 
 /// 컨텍스트 저장
@@ -91,22 +87,19 @@ pub fn save_context(context: &DomainContext) -> Result<(), String> {
 
     // 디렉토리 생성
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)
-            .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+        std::fs::create_dir_all(parent).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
     }
 
-    let content = toml::to_string_pretty(context)
-        .map_err(|e| format!("컨텍스트 직렬화 실패: {}", e))?;
+    let content =
+        toml::to_string_pretty(context).map_err(|e| format!("컨텍스트 직렬화 실패: {}", e))?;
 
-    std::fs::write(&path, content)
-        .map_err(|e| format!("컨텍스트 저장 실패: {}", e))
+    std::fs::write(&path, content).map_err(|e| format!("컨텍스트 저장 실패: {}", e))
 }
 
 /// 도메인 디렉토리 생성
 pub fn create_domain_dir(id: &str) -> Result<PathBuf, String> {
     let dir = domain_dir(id);
-    std::fs::create_dir_all(&dir)
-        .map_err(|e| format!("도메인 디렉토리 생성 실패: {}", e))?;
+    std::fs::create_dir_all(&dir).map_err(|e| format!("도메인 디렉토리 생성 실패: {}", e))?;
     Ok(dir)
 }
 
@@ -114,8 +107,7 @@ pub fn create_domain_dir(id: &str) -> Result<PathBuf, String> {
 pub fn remove_domain_dir(id: &str) -> Result<(), String> {
     let dir = domain_dir(id);
     if dir.exists() {
-        std::fs::remove_dir_all(&dir)
-            .map_err(|e| format!("도메인 디렉토리 삭제 실패: {}", e))?;
+        std::fs::remove_dir_all(&dir).map_err(|e| format!("도메인 디렉토리 삭제 실패: {}", e))?;
     }
     Ok(())
 }
@@ -126,8 +118,7 @@ pub fn create_domain_metadata(domain: &Domain) -> Result<(), String> {
 
     // 디렉토리 생성
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)
-            .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+        std::fs::create_dir_all(parent).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
     }
 
     let content = format!(
@@ -155,26 +146,50 @@ tags: [{}]
         domain.description,
         domain.created_at,
         domain.updated_at,
-        domain.tags.iter().map(|t| format!("\"{}\"", t)).collect::<Vec<_>>().join(", "),
+        domain
+            .tags
+            .iter()
+            .map(|t| format!("\"{}\"", t))
+            .collect::<Vec<_>>()
+            .join(", "),
         domain.id,
         domain.description,
         if domain.specs.is_empty() {
             "_연결된 스펙 없음_".to_string()
         } else {
-            domain.specs.iter().map(|s| format!("- {}", s)).collect::<Vec<_>>().join("\n")
+            domain
+                .specs
+                .iter()
+                .map(|s| format!("- {}", s))
+                .collect::<Vec<_>>()
+                .join("\n")
         },
         if domain.dependencies.is_empty() {
             "_의존성 없음_".to_string()
         } else {
-            domain.dependencies.iter().map(|d| {
-                let desc = d.description.as_ref().map(|s| format!(" - {}", s)).unwrap_or_default();
-                format!("- {} {} `{}`{}", d.dependency_type.icon(), d.dependency_type.as_str(), d.target, desc)
-            }).collect::<Vec<_>>().join("\n")
+            domain
+                .dependencies
+                .iter()
+                .map(|d| {
+                    let desc = d
+                        .description
+                        .as_ref()
+                        .map(|s| format!(" - {}", s))
+                        .unwrap_or_default();
+                    format!(
+                        "- {} {} `{}`{}",
+                        d.dependency_type.icon(),
+                        d.dependency_type.as_str(),
+                        d.target,
+                        desc
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("\n")
         }
     );
 
-    std::fs::write(&path, content)
-        .map_err(|e| format!("도메인 메타데이터 저장 실패: {}", e))
+    std::fs::write(&path, content).map_err(|e| format!("도메인 메타데이터 저장 실패: {}", e))
 }
 
 /// 스펙 존재 여부 확인
@@ -190,8 +205,7 @@ pub fn list_all_specs() -> Result<Vec<String>, String> {
     }
 
     let mut specs = Vec::new();
-    let entries = std::fs::read_dir(&dir)
-        .map_err(|e| format!("스펙 디렉토리 읽기 실패: {}", e))?;
+    let entries = std::fs::read_dir(&dir).map_err(|e| format!("스펙 디렉토리 읽기 실패: {}", e))?;
 
     for entry in entries.flatten() {
         if entry.path().is_dir() {
@@ -215,7 +229,9 @@ pub fn validate_id(id: &str) -> Result<(), String> {
         return Err("ID는 64자를 초과할 수 없습니다".to_string());
     }
 
-    let valid = id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    let valid = id
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
     if !valid {
         return Err("ID는 영문, 숫자, 하이픈(-), 언더스코어(_)만 사용할 수 있습니다".to_string());
     }

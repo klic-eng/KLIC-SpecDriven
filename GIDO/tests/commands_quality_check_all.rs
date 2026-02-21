@@ -4,8 +4,8 @@
 
 use assert_cmd::cargo::cargo_bin_cmd;
 use predicates::prelude::*;
-use tempfile::tempdir;
 use std::fs;
+use tempfile::tempdir;
 
 /// Test new hierarchical command: gido check quality
 #[test]
@@ -13,7 +13,9 @@ fn test_check_quality_detects_all_rule_types() {
     let dir = tempdir().unwrap();
 
     let test_file = dir.path().join("test.rs");
-    fs::write(&test_file, r#"
+    fs::write(
+        &test_file,
+        r#"
 fn bad_code(a: i32, b: i32, c: i32, d: i32, e: i32, f: i32) -> i32 {
     let password = "secret123";
     let query = format!("SELECT * FROM users WHERE id = {}", a);
@@ -31,7 +33,9 @@ fn bad_code(a: i32, b: i32, c: i32, d: i32, e: i32, f: i32) -> i32 {
     }
     a
 }
-"#).unwrap();
+"#,
+    )
+    .unwrap();
 
     let mut cmd = cargo_bin_cmd!("gido");
     cmd.current_dir(dir.path())
@@ -51,11 +55,15 @@ fn test_check_quality_verbose_output() {
     let dir = tempdir().unwrap();
 
     let test_file = dir.path().join("test.rs");
-    fs::write(&test_file, r#"
+    fs::write(
+        &test_file,
+        r#"
 fn login() {
     let password = "secret123";
 }
-"#).unwrap();
+"#,
+    )
+    .unwrap();
 
     let mut cmd = cargo_bin_cmd!("gido");
     cmd.current_dir(dir.path())
@@ -75,11 +83,15 @@ fn test_check_quality_with_custom_complexity() {
     let dir = tempdir().unwrap();
 
     let test_file = dir.path().join("test.rs");
-    fs::write(&test_file, r#"
+    fs::write(
+        &test_file,
+        r#"
 fn simple() {
     let x = 1;
 }
-"#).unwrap();
+"#,
+    )
+    .unwrap();
 
     let mut cmd = cargo_bin_cmd!("gido");
     cmd.current_dir(dir.path())
@@ -92,4 +104,3 @@ fn simple() {
     // Simple code should pass with low complexity threshold
     cmd.assert().success();
 }
-

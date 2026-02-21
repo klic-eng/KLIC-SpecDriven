@@ -131,15 +131,9 @@ impl QmdClient {
 
         for line in output.lines() {
             if line.contains("Index:") {
-                index_path = line.split("Index:").nth(1)
-                    .unwrap_or("")
-                    .trim()
-                    .to_string();
+                index_path = line.split("Index:").nth(1).unwrap_or("").trim().to_string();
             } else if line.contains("Size:") {
-                index_size = line.split("Size:").nth(1)
-                    .unwrap_or("")
-                    .trim()
-                    .to_string();
+                index_size = line.split("Size:").nth(1).unwrap_or("").trim().to_string();
             } else if line.contains("Total:") {
                 let parts: Vec<&str> = line.split_whitespace().collect();
                 if parts.len() >= 3 {
@@ -194,7 +188,7 @@ impl QmdClient {
     pub async fn search(
         &self,
         query: &str,
-        collection: Option<&str>
+        collection: Option<&str>,
     ) -> Result<Vec<QmdSearchResult>, String> {
         if !self.available {
             return Err("QMD unavailable".to_string());
@@ -214,7 +208,7 @@ impl QmdClient {
     pub async fn vsearch(
         &self,
         query: &str,
-        collection: Option<&str>
+        collection: Option<&str>,
     ) -> Result<Vec<QmdSearchResult>, String> {
         if !self.available {
             return Err("QMD unavailable".to_string());
@@ -234,7 +228,7 @@ impl QmdClient {
     pub async fn query(
         &self,
         query: &str,
-        collection: Option<&str>
+        collection: Option<&str>,
     ) -> Result<Vec<QmdSearchResult>, String> {
         if !self.available {
             return Err("QMD unavailable".to_string());
@@ -265,12 +259,19 @@ impl QmdClient {
         let results: Vec<SearchResult> = serde_json::from_str(output)
             .map_err(|e| format!("Failed to parse QMD JSON response: {}", e))?;
 
-        Ok(results.into_iter().map(|r| QmdSearchResult {
-            docid: r.docid,
-            score: r.score,
-            snippet: r.snippet,
-            path: if r.path.is_empty() { None } else { Some(r.path) },
-        }).collect())
+        Ok(results
+            .into_iter()
+            .map(|r| QmdSearchResult {
+                docid: r.docid,
+                score: r.score,
+                snippet: r.snippet,
+                path: if r.path.is_empty() {
+                    None
+                } else {
+                    Some(r.path)
+                },
+            })
+            .collect())
     }
 
     /// 임베딩 생성

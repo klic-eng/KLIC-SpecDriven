@@ -33,15 +33,31 @@ fn too_many(a: i32, b: i32, c: i32, d: i32, e: i32, f: i32) -> i32 {
     let violations = checker.check_all(code, 10, 4, 50, 5);
 
     // Should detect at least: secret, SQL injection, too many params, TODO, console.log, deep nesting
-    assert!(violations.len() >= 5, "Expected >= 5 violations, got {}", violations.len());
+    assert!(
+        violations.len() >= 5,
+        "Expected >= 5 violations, got {}",
+        violations.len()
+    );
 
     let rule_ids: Vec<&str> = violations.iter().map(|v| v.rule_id.as_str()).collect();
 
-    assert!(rule_ids.contains(&"no-hardcoded-secrets"), "Should detect secret");
-    assert!(rule_ids.contains(&"no-sql-injection"), "Should detect SQL injection");
-    assert!(rule_ids.contains(&"max-params"), "Should detect too many params");
+    assert!(
+        rule_ids.contains(&"no-hardcoded-secrets"),
+        "Should detect secret"
+    );
+    assert!(
+        rule_ids.contains(&"no-sql-injection"),
+        "Should detect SQL injection"
+    );
+    assert!(
+        rule_ids.contains(&"max-params"),
+        "Should detect too many params"
+    );
     assert!(rule_ids.contains(&"no-todo-fixme"), "Should detect TODO");
-    assert!(rule_ids.contains(&"max-nesting-depth"), "Should detect deep nesting");
+    assert!(
+        rule_ids.contains(&"max-nesting-depth"),
+        "Should detect deep nesting"
+    );
 }
 
 #[test]
@@ -59,7 +75,11 @@ fn multiply(a: i32, b: i32) -> i32 {
 "#;
 
     let violations = checker.check_all(clean_code, 10, 4, 50, 5);
-    assert!(violations.is_empty(), "Clean code should have no violations, got: {:?}", violations);
+    assert!(
+        violations.is_empty(),
+        "Clean code should have no violations, got: {:?}",
+        violations
+    );
 }
 
 #[test]
@@ -76,16 +96,24 @@ fn bad_code() {
 
     let violations = checker.check_all(code, 10, 4, 50, 5);
 
-    let critical_count = violations.iter()
+    let critical_count = violations
+        .iter()
         .filter(|v| v.severity == RuleSeverity::Critical)
         .count();
 
-    let low_count = violations.iter()
+    let low_count = violations
+        .iter()
         .filter(|v| v.severity == RuleSeverity::Low)
         .count();
 
-    assert!(critical_count >= 2, "Should have at least 2 critical violations (secret + SQL injection)");
-    assert!(low_count >= 1, "Should have at least 1 low violation (TODO)");
+    assert!(
+        critical_count >= 2,
+        "Should have at least 2 critical violations (secret + SQL injection)"
+    );
+    assert!(
+        low_count >= 1,
+        "Should have at least 1 low violation (TODO)"
+    );
 }
 
 #[test]
@@ -106,39 +134,102 @@ function fetchUser(id: string, name: string, email: string, role: string, dept: 
 
     let rule_ids: Vec<&str> = violations.iter().map(|v| v.rule_id.as_str()).collect();
 
-    assert!(rule_ids.contains(&"no-hardcoded-secrets"), "Should detect token secret");
+    assert!(
+        rule_ids.contains(&"no-hardcoded-secrets"),
+        "Should detect token secret"
+    );
     assert!(rule_ids.contains(&"no-xss"), "Should detect innerHTML XSS");
-    assert!(rule_ids.contains(&"max-params"), "Should detect too many params");
+    assert!(
+        rule_ids.contains(&"max-params"),
+        "Should detect too many params"
+    );
     assert!(rule_ids.contains(&"no-todo-fixme"), "Should detect FIXME");
-    assert!(rule_ids.contains(&"no-console-log"), "Should detect console.log");
+    assert!(
+        rule_ids.contains(&"no-console-log"),
+        "Should detect console.log"
+    );
 }
 
 #[test]
 fn test_rule_registry_with_all_rule_types() {
-    use gido::code_quality::{RuleRegistry, Rule, RuleCategory};
+    use gido::code_quality::{Rule, RuleCategory, RuleRegistry};
 
     let mut registry = RuleRegistry::new();
 
     let security_rules = vec![
-        ("no-hardcoded-secrets", "No Hardcoded Secrets", RuleSeverity::Critical, RuleCategory::Security),
-        ("no-sql-injection", "No SQL Injection", RuleSeverity::Critical, RuleCategory::Security),
-        ("no-command-injection", "No Command Injection", RuleSeverity::Critical, RuleCategory::Security),
-        ("no-xss", "No XSS", RuleSeverity::Critical, RuleCategory::Security),
+        (
+            "no-hardcoded-secrets",
+            "No Hardcoded Secrets",
+            RuleSeverity::Critical,
+            RuleCategory::Security,
+        ),
+        (
+            "no-sql-injection",
+            "No SQL Injection",
+            RuleSeverity::Critical,
+            RuleCategory::Security,
+        ),
+        (
+            "no-command-injection",
+            "No Command Injection",
+            RuleSeverity::Critical,
+            RuleCategory::Security,
+        ),
+        (
+            "no-xss",
+            "No XSS",
+            RuleSeverity::Critical,
+            RuleCategory::Security,
+        ),
     ];
 
     let complexity_rules = vec![
-        ("max-complexity", "Max Complexity", RuleSeverity::Medium, RuleCategory::Complexity),
-        ("max-nesting-depth", "Max Nesting Depth", RuleSeverity::High, RuleCategory::Complexity),
-        ("max-function-length", "Max Function Length", RuleSeverity::High, RuleCategory::Complexity),
-        ("max-params", "Max Parameters", RuleSeverity::Medium, RuleCategory::Complexity),
+        (
+            "max-complexity",
+            "Max Complexity",
+            RuleSeverity::Medium,
+            RuleCategory::Complexity,
+        ),
+        (
+            "max-nesting-depth",
+            "Max Nesting Depth",
+            RuleSeverity::High,
+            RuleCategory::Complexity,
+        ),
+        (
+            "max-function-length",
+            "Max Function Length",
+            RuleSeverity::High,
+            RuleCategory::Complexity,
+        ),
+        (
+            "max-params",
+            "Max Parameters",
+            RuleSeverity::Medium,
+            RuleCategory::Complexity,
+        ),
     ];
 
     let style_rules = vec![
-        ("no-todo-fixme", "No TODO/FIXME", RuleSeverity::Low, RuleCategory::Style),
-        ("no-console-log", "No Console Log", RuleSeverity::Low, RuleCategory::Style),
+        (
+            "no-todo-fixme",
+            "No TODO/FIXME",
+            RuleSeverity::Low,
+            RuleCategory::Style,
+        ),
+        (
+            "no-console-log",
+            "No Console Log",
+            RuleSeverity::Low,
+            RuleCategory::Style,
+        ),
     ];
 
-    for (id, name, severity, category) in security_rules.iter().chain(complexity_rules.iter()).chain(style_rules.iter()) {
+    for (id, name, severity, category) in security_rules
+        .iter()
+        .chain(complexity_rules.iter())
+        .chain(style_rules.iter())
+    {
         registry.register(Rule {
             id: id.to_string(),
             name: name.to_string(),
@@ -150,7 +241,11 @@ fn test_rule_registry_with_all_rule_types() {
     }
 
     assert_eq!(registry.count(), 10, "Should have 10 rules registered");
-    assert_eq!(registry.get_enabled().len(), 10, "All 10 rules should be enabled");
+    assert_eq!(
+        registry.get_enabled().len(),
+        10,
+        "All 10 rules should be enabled"
+    );
 
     assert!(registry.contains("no-sql-injection"));
     assert!(registry.contains("max-nesting-depth"));

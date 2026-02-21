@@ -1,10 +1,9 @@
 //! Korean Search Integration Tests
 
-use gido::muse::search::{
-    KoreanTokenizer, DualPipeline, HybridSearch,
-    korean_tokenizer::TokenizedResult,
-};
 use gido::muse::search::qmd_client::{QmdClient, QmdConfig};
+use gido::muse::search::{
+    korean_tokenizer::TokenizedResult, DualPipeline, HybridSearch, KoreanTokenizer,
+};
 
 #[test]
 fn test_korean_tokenizer_chosung() {

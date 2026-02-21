@@ -2,15 +2,15 @@
 //!
 //! 비개발자(PM/기획자/리뷰어)를 위한 자연어 인터페이스
 
+pub mod commands_adapter;
+pub mod context;
+pub mod hada;
 pub mod intent;
 pub mod tools;
-pub mod context;
-pub mod commands_adapter;
-pub mod hada;
 
+pub use context::{ConversationContext, Message, MessageRole};
 pub use intent::{Intent, IntentClassifier};
 pub use tools::{ToolExecutor, ToolResult};
-pub use context::{ConversationContext, Message, MessageRole};
 
 use serde::{Deserialize, Serialize};
 
@@ -78,7 +78,9 @@ impl GidoAssistant {
         let intent = self.intent_classifier.classify(&request.message, context);
 
         // 3. 도구 실행
-        let tool_result = self.tool_executor.execute(&intent, &request.spec_id, context);
+        let tool_result = self
+            .tool_executor
+            .execute(&intent, &request.spec_id, context);
 
         // 4. 응답 생성
         let response = self.generate_response(&intent, &tool_result, context);

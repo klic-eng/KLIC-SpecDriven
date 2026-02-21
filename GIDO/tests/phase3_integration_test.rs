@@ -1,6 +1,6 @@
 //! Phase 3 Pattern Analyzers 완료 검증
 
-use gido::muse::analyzers::{AnalysisEngine, JaccardAnalyzer, GspAnalyzer, ErrorAnalyzer};
+use gido::muse::analyzers::{AnalysisEngine, ErrorAnalyzer, GspAnalyzer, JaccardAnalyzer};
 use serde_json::json;
 
 #[test]
@@ -66,9 +66,24 @@ fn test_phase3_full_analysis_workflow() {
     assert!(!results.is_empty());
 
     // 적어도 하나의 패턴 타입이 감지되어야 함
-    let has_pattern = results.iter().any(|r| matches!(r, gido::muse::analyzers::AnalyzerResult::PatternDetected { .. }));
-    let has_sequence = results.iter().any(|r| matches!(r, gido::muse::analyzers::AnalyzerResult::SequencePattern { .. }));
-    let has_error = results.iter().any(|r| matches!(r, gido::muse::analyzers::AnalyzerResult::ErrorPattern { .. }));
+    let has_pattern = results.iter().any(|r| {
+        matches!(
+            r,
+            gido::muse::analyzers::AnalyzerResult::PatternDetected { .. }
+        )
+    });
+    let has_sequence = results.iter().any(|r| {
+        matches!(
+            r,
+            gido::muse::analyzers::AnalyzerResult::SequencePattern { .. }
+        )
+    });
+    let has_error = results.iter().any(|r| {
+        matches!(
+            r,
+            gido::muse::analyzers::AnalyzerResult::ErrorPattern { .. }
+        )
+    });
 
     assert!(has_pattern || has_sequence || has_error);
 }

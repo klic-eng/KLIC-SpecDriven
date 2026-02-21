@@ -30,20 +30,21 @@ pub struct MappingEntry {
 
 impl MappingFile {
     pub fn from_toml(content: &str) -> std::result::Result<Self, String> {
-        let mapping_file: MappingFile = toml::from_str(content)
-            .map_err(|e| format!("Failed to parse TOML: {}", e))?;
+        let mapping_file: MappingFile =
+            toml::from_str(content).map_err(|e| format!("Failed to parse TOML: {}", e))?;
         Ok(mapping_file)
     }
 
     pub fn to_spec_mappings(&self) -> Vec<SpecMapping> {
-        self.mappings.iter().map(|(spec_id, entry)| {
-            SpecMapping {
+        self.mappings
+            .iter()
+            .map(|(spec_id, entry)| SpecMapping {
                 spec_id: spec_id.clone(),
                 files: entry.files.clone(),
                 functions: entry.functions.clone(),
                 tests: entry.tests.clone(),
                 quality_rules: entry.quality_rules.clone(),
-            }
-        }).collect()
+            })
+            .collect()
     }
 }

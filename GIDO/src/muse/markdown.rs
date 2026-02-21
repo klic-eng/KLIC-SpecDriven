@@ -5,9 +5,9 @@
 
 use crate::gido_paths;
 use serde::{Deserialize, Serialize};
-use std::path::{Path, PathBuf};
 use std::fs::{self, File, OpenOptions};
 use std::io::Write;
+use std::path::{Path, PathBuf};
 
 /// Markdown 파일 타입
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -122,12 +122,7 @@ impl MarkdownEntry {
 
         format!(
             "## {}\n\n{}\n{} {}{}\n{}\n",
-            self.title,
-            "---",
-            self.timestamp,
-            tags_str,
-            "\n---",
-            self.content
+            self.title, "---", self.timestamp, tags_str, "\n---", self.content
         )
     }
 }
@@ -169,7 +164,11 @@ impl MarkdownStorage {
             .map_err(|e| format!("Failed to create muse directory: {}", e))?;
 
         // 각 파일 초기화
-        for md_type in [MarkdownType::Soul, MarkdownType::Memory, MarkdownType::Heartbeat] {
+        for md_type in [
+            MarkdownType::Soul,
+            MarkdownType::Memory,
+            MarkdownType::Heartbeat,
+        ] {
             self.initialize_file(md_type).await?;
         }
 

@@ -2,11 +2,11 @@
 //!
 //! TRUST+ 5 quality metrics with 10-element analysis
 
+use crate::analyzers::SpecTrust5Analyzer;
+use crate::commands::web::helpers::*;
+use crate::commands::web::types::*;
 use axum::response::Json;
 use std::path::PathBuf;
-use crate::analyzers::SpecTrust5Analyzer;
-use crate::commands::web::types::*;
-use crate::commands::web::helpers::*;
 
 /// Quality handler - aggregates TRUST+ 10 element scores across all specs
 pub async fn quality_handler() -> Json<QualityResponse> {
@@ -216,8 +216,18 @@ fn aggregate_spec_scores(specs_dir: &PathBuf) -> ScoreAggregation {
         }
     }
 
-    let (avg_traceability, avg_tested, avg_rapid, avg_readable, avg_user_centric,
-         avg_unified, avg_standard, avg_secured, avg_test_driven, avg_trackable) = if spec_count > 0 {
+    let (
+        avg_traceability,
+        avg_tested,
+        avg_rapid,
+        avg_readable,
+        avg_user_centric,
+        avg_unified,
+        avg_standard,
+        avg_secured,
+        avg_test_driven,
+        avg_trackable,
+    ) = if spec_count > 0 {
         (
             total_traceability / spec_count as f64,
             total_tested / spec_count as f64,

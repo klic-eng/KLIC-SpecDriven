@@ -2,9 +2,9 @@
 //!
 //! Claude Code와 통합되는 CLI 명령어
 
-use gido::muse::claude::MuseSkill;
 use anyhow::Result;
 use clap::Subcommand;
+use gido::muse::claude::MuseSkill;
 
 /// Claude 스킬 명령어
 #[derive(Subcommand)]
@@ -28,12 +28,8 @@ pub enum ClaudeCommand {
 impl ClaudeCommand {
     pub fn execute(self) -> Result<()> {
         match self {
-            ClaudeCommand::Muse { command, args } => {
-                execute_muse_command(&command, &args)
-            }
-            ClaudeCommand::InjectContext { query } => {
-                inject_context(query.as_deref())
-            }
+            ClaudeCommand::Muse { command, args } => execute_muse_command(&command, &args),
+            ClaudeCommand::InjectContext { query } => inject_context(query.as_deref()),
         }
     }
 }

@@ -2,11 +2,9 @@
 //!
 //! archive, apply 명령어 구현
 
-use colored::Colorize;
+use super::helpers::{change_dir, load_change, monthly_archive_dir, save_change};
 use super::types::ChangeStatus;
-use super::helpers::{
-    load_change, save_change, change_dir, monthly_archive_dir,
-};
+use colored::Colorize;
 
 /// 변경 적용
 pub fn handle_apply(id: &str, dry_run: bool, force: bool) -> Result<(), String> {
@@ -135,10 +133,13 @@ pub fn handle_archive(id: &str) -> Result<(), String> {
     copy_dir_all(&src_dir, &dest_dir)?;
 
     // 원본 삭제
-    std::fs::remove_dir_all(&src_dir)
-        .map_err(|e| format!("원본 삭제 실패: {}", e))?;
+    std::fs::remove_dir_all(&src_dir).map_err(|e| format!("원본 삭제 실패: {}", e))?;
 
-    println!("{} 변경을 아카이브했습니다: {}", "Archived".green().bold(), id);
+    println!(
+        "{} 변경을 아카이브했습니다: {}",
+        "Archived".green().bold(),
+        id
+    );
     println!("  {} {}", "Location:".dimmed(), dest_dir.display());
 
     Ok(())
@@ -146,11 +147,9 @@ pub fn handle_archive(id: &str) -> Result<(), String> {
 
 /// 디렉토리 복사
 fn copy_dir_all(src: &std::path::Path, dst: &std::path::Path) -> Result<(), String> {
-    std::fs::create_dir_all(dst)
-        .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+    std::fs::create_dir_all(dst).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
 
-    let entries = std::fs::read_dir(src)
-        .map_err(|e| format!("디렉토리 읽기 실패: {}", e))?;
+    let entries = std::fs::read_dir(src).map_err(|e| format!("디렉토리 읽기 실패: {}", e))?;
 
     for entry in entries.flatten() {
         let src_path = entry.path();
@@ -159,8 +158,7 @@ fn copy_dir_all(src: &std::path::Path, dst: &std::path::Path) -> Result<(), Stri
         if src_path.is_dir() {
             copy_dir_all(&src_path, &dst_path)?;
         } else {
-            std::fs::copy(&src_path, &dst_path)
-                .map_err(|e| format!("파일 복사 실패: {}", e))?;
+            std::fs::copy(&src_path, &dst_path).map_err(|e| format!("파일 복사 실패: {}", e))?;
         }
     }
 
@@ -203,7 +201,11 @@ pub fn handle_validate(id: &str) -> Result<(), String> {
         }
 
         if missing.is_empty() {
-            println!("  {} 모든 스펙이 존재함 ({}개)", "✓".green(), proposal.affected_specs.len());
+            println!(
+                "  {} 모든 스펙이 존재함 ({}개)",
+                "✓".green(),
+                proposal.affected_specs.len()
+            );
         } else {
             println!("  {} 존재하지 않는 스펙: {}", "✗".red(), missing.join(", "));
             is_valid = false;

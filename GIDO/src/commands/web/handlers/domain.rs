@@ -2,17 +2,16 @@
 //!
 //! REST API for domain management
 
-use axum::{
-    Json,
-    extract::Path,
-    http::StatusCode,
-};
+use axum::{extract::Path, http::StatusCode, Json};
 use serde::{Deserialize, Serialize};
 
 use crate::commands::domain::{
-    types::{Domain, DependencyType},
-    helpers::{load_registry, save_registry, create_domain_dir, create_domain_metadata, remove_domain_dir, validate_id},
     graph::{detect_cycles, topological_sort},
+    helpers::{
+        create_domain_dir, create_domain_metadata, load_registry, remove_domain_dir, save_registry,
+        validate_id,
+    },
+    types::{DependencyType, Domain},
 };
 
 /// API 응답 타입
@@ -121,7 +120,8 @@ pub struct GraphResponse {
 pub async fn domains_list_handler() -> Result<Json<ApiResponse<DomainListResponse>>, StatusCode> {
     match load_registry() {
         Ok(registry) => {
-            let domains: Vec<DomainSummary> = registry.list()
+            let domains: Vec<DomainSummary> = registry
+                .list()
                 .iter()
                 .map(|d| DomainSummary::from(*d))
                 .collect();
@@ -150,7 +150,10 @@ pub async fn create_domain_handler(
 
     // 중복 확인
     if registry.contains(&req.id) {
-        return Ok(Json(ApiResponse::err(&format!("도메인이 이미 존재합니다: {}", req.id))));
+        return Ok(Json(ApiResponse::err(&format!(
+            "도메인이 이미 존재합니다: {}",
+            req.id
+        ))));
     }
 
     // 도메인 생성
@@ -187,7 +190,10 @@ pub async fn domain_detail_handler(
 
     match registry.get(&id) {
         Some(domain) => Ok(Json(ApiResponse::ok(domain.clone()))),
-        None => Ok(Json(ApiResponse::err(&format!("도메인을 찾을 수 없습니다: {}", id)))),
+        None => Ok(Json(ApiResponse::err(&format!(
+            "도메인을 찾을 수 없습니다: {}",
+            id
+        )))),
     }
 }
 
@@ -203,7 +209,12 @@ pub async fn update_domain_handler(
 
     let domain = match registry.get_mut(&id) {
         Some(d) => d,
-        None => return Ok(Json(ApiResponse::err(&format!("도메인을 찾을 수 없습니다: {}", id)))),
+        None => {
+            return Ok(Json(ApiResponse::err(&format!(
+                "도메인을 찾을 수 없습니다: {}",
+                id
+            ))))
+        }
     };
 
     // 업데이트
@@ -240,7 +251,10 @@ pub async fn delete_domain_handler(
     };
 
     if !registry.contains(&id) {
-        return Ok(Json(ApiResponse::err(&format!("도메인을 찾을 수 없습니다: {}", id))));
+        return Ok(Json(ApiResponse::err(&format!(
+            "도메인을 찾을 수 없습니다: {}",
+            id
+        ))));
     }
 
     // 디렉토리 삭제
@@ -329,7 +343,12 @@ pub async fn link_specs_handler(
 
     let domain = match registry.get_mut(&id) {
         Some(d) => d,
-        None => return Ok(Json(ApiResponse::err(&format!("도메인을 찾을 수 없습니다: {}", id)))),
+        None => {
+            return Ok(Json(ApiResponse::err(&format!(
+                "도메인을 찾을 수 없습니다: {}",
+                id
+            ))))
+        }
     };
 
     for spec_id in &req.specs {
@@ -363,7 +382,12 @@ pub async fn unlink_specs_handler(
 
     let domain = match registry.get_mut(&id) {
         Some(d) => d,
-        None => return Ok(Json(ApiResponse::err(&format!("도메인을 찾을 수 없습니다: {}", id)))),
+        None => {
+            return Ok(Json(ApiResponse::err(&format!(
+                "도메인을 찾을 수 없습니다: {}",
+                id
+            ))))
+        }
     };
 
     for spec_id in &req.specs {

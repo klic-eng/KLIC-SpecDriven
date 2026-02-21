@@ -13,8 +13,14 @@ struct Cli {
 
 #[derive(Debug, clap::Subcommand)]
 enum TestMuseCommand {
-    Accept { id: String },
-    Reject { id: String, #[arg(short, long)] reason: Option<String> },
+    Accept {
+        id: String,
+    },
+    Reject {
+        id: String,
+        #[arg(short, long)]
+        reason: Option<String>,
+    },
 }
 
 #[test]
@@ -31,10 +37,7 @@ fn test_reject_command_parsing() {
 
 #[test]
 fn test_reject_command_with_reason() {
-    let cli = Cli::parse_from([
-        "gido", "reject", "sug-003",
-        "--reason", "Not useful"
-    ]);
+    let cli = Cli::parse_from(["gido", "reject", "sug-003", "--reason", "Not useful"]);
     assert!(matches!(cli.command, TestMuseCommand::Reject { .. }));
 
     if let TestMuseCommand::Reject { id, reason } = cli.command {

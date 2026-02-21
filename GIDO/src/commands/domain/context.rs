@@ -2,8 +2,8 @@
 //!
 //! 활성 도메인 전환, 컨텍스트 표시
 
+use super::helpers::{load_context, load_registry, save_context};
 use colored::Colorize;
-use super::helpers::{load_registry, load_context, save_context};
 
 /// 활성 도메인 전환
 pub fn handle_switch(domain_ids: &[String], clear: bool) -> Result<(), String> {
@@ -13,7 +13,10 @@ pub fn handle_switch(domain_ids: &[String], clear: bool) -> Result<(), String> {
     if clear {
         context.clear();
         save_context(&context)?;
-        println!("{} 활성 도메인 컨텍스트를 초기화했습니다", "Cleared".green().bold());
+        println!(
+            "{} 활성 도메인 컨텍스트를 초기화했습니다",
+            "Cleared".green().bold()
+        );
         return Ok(());
     }
 
@@ -61,17 +64,28 @@ pub fn handle_context() -> Result<(), String> {
     println!();
 
     if context.active_domains.is_empty() && context.read_only_domains.is_empty() {
-        println!("  {} 활성 도메인이 설정되어 있지 않습니다", "Info:".yellow());
+        println!(
+            "  {} 활성 도메인이 설정되어 있지 않습니다",
+            "Info:".yellow()
+        );
         println!();
-        println!("  {} gido domain switch <domain...>", "Set active:".dimmed());
+        println!(
+            "  {} gido domain switch <domain...>",
+            "Set active:".dimmed()
+        );
         return Ok(());
     }
 
     // 활성 도메인
     if !context.active_domains.is_empty() {
-        println!("  {} ({}개)", "Active Domains".yellow(), context.active_domains.len());
+        println!(
+            "  {} ({}개)",
+            "Active Domains".yellow(),
+            context.active_domains.len()
+        );
         for id in &context.active_domains {
-            let desc = registry.get(id)
+            let desc = registry
+                .get(id)
                 .map(|d| d.description.clone())
                 .unwrap_or_else(|| "(삭제됨)".to_string());
             println!("    {} {} - {}", "✓".green(), id.cyan(), desc.dimmed());
@@ -81,9 +95,14 @@ pub fn handle_context() -> Result<(), String> {
     // 읽기 전용 도메인
     if !context.read_only_domains.is_empty() {
         println!();
-        println!("  {} ({}개)", "Read-Only Domains".yellow(), context.read_only_domains.len());
+        println!(
+            "  {} ({}개)",
+            "Read-Only Domains".yellow(),
+            context.read_only_domains.len()
+        );
         for id in &context.read_only_domains {
-            let desc = registry.get(id)
+            let desc = registry
+                .get(id)
                 .map(|d| d.description.clone())
                 .unwrap_or_else(|| "(삭제됨)".to_string());
             println!("    {} {} - {}", "○".blue(), id.cyan(), desc.dimmed());

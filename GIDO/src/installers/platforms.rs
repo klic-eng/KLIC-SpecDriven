@@ -10,9 +10,9 @@ use crate::utils::copy_dir_recursive;
 /// 지원 플랫폼
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Platform {
-    Claude,  // .claude/
-    Gemini,  // .gemini/
-    Codex,   // .codex/
+    Claude, // .claude/
+    Gemini, // .gemini/
+    Codex,  // .codex/
 }
 
 impl Platform {
@@ -52,11 +52,7 @@ impl Platform {
 }
 
 /// 모든 플랫폼
-pub const ALL_PLATFORMS: &[Platform] = &[
-    Platform::Claude,
-    Platform::Gemini,
-    Platform::Codex,
-];
+pub const ALL_PLATFORMS: &[Platform] = &[Platform::Claude, Platform::Gemini, Platform::Codex];
 
 /// 프로젝트에서 존재하는 플랫폼 탐색
 pub fn detect_existing_platforms(target_dir: &Path) -> Vec<Platform> {
@@ -100,13 +96,7 @@ pub fn create_platform_structure_with_dev(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let platform_dir = target_dir.join(platform.get_dir_name(dev_mode));
 
-    let dirs = [
-        "skills",
-        "agents",
-        "commands",
-        "rules",
-        "hooks",
-    ];
+    let dirs = ["skills", "agents", "commands", "rules", "hooks"];
 
     for dir in dirs {
         let path = platform_dir.join(dir);
@@ -120,9 +110,7 @@ pub fn create_platform_structure_with_dev(
 }
 
 /// 모든 플랫폼에 디렉토리 구조 생성 (자동 탐색)
-pub fn create_all_platform_structures(
-    target_dir: &Path,
-) -> Result<(), Box<dyn std::error::Error>> {
+pub fn create_all_platform_structures(target_dir: &Path) -> Result<(), Box<dyn std::error::Error>> {
     println!("{}", "📁 플랫폼 탐색 및 설치".cyan());
 
     // 기존 플랫폼 탐색
@@ -206,7 +194,7 @@ pub fn install_skill_to_all_platforms(
 pub fn install_agent_to_all_platforms(
     target_dir: &Path,
     agent_source: &Path,
-    namespace: &str,  // ecc, gsd, sp, moai 등
+    namespace: &str, // ecc, gsd, sp, moai 등
 ) -> Result<(), Box<dyn std::error::Error>> {
     for platform in ALL_PLATFORMS {
         let agent_target = target_dir
@@ -248,9 +236,7 @@ pub fn install_rules_to_all_platforms(
     rules_source: &Path,
 ) -> Result<(), Box<dyn std::error::Error>> {
     for platform in ALL_PLATFORMS {
-        let rules_target = target_dir
-            .join(platform.dir_name())
-            .join("rules");
+        let rules_target = target_dir.join(platform.dir_name()).join("rules");
 
         if rules_target.exists() {
             // rules는 덮어쓰기 대신 파일별로 복사

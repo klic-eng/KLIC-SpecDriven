@@ -52,7 +52,8 @@ impl ErrorLearning {
 
     /// 에러 타입별 패턴 조회
     pub fn get_patterns(&self, error_type: &str) -> Result<Vec<&ErrorPattern>, String> {
-        let patterns: Vec<&ErrorPattern> = self.patterns
+        let patterns: Vec<&ErrorPattern> = self
+            .patterns
             .values()
             .filter(|p| p.error_type == error_type)
             .collect();

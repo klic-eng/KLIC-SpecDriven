@@ -8,7 +8,7 @@ fn test_instinct_creation() {
         "test-001".to_string(),
         "testing".to_string(),
         "Write tests first".to_string(),
-        0.8
+        0.8,
     );
 
     assert_eq!(instinct.id, "test-001");
@@ -22,7 +22,7 @@ fn test_instinct_promotion_threshold() {
         "test-002".to_string(),
         "code-style".to_string(),
         "Use functional patterns".to_string(),
-        0.75
+        0.75,
     );
 
     // 0.7 이상이면 승격 가능
@@ -35,7 +35,7 @@ fn test_instinct_serialization() {
         "test-003".to_string(),
         "debugging".to_string(),
         "Use print debugging".to_string(),
-        0.6
+        0.6,
     );
 
     let json = instinct.to_json().unwrap();

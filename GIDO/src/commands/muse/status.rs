@@ -140,8 +140,7 @@ pub async fn show_stats() -> Result<(), String> {
 
     let pattern_count: Vec<serde_json::Value> =
         pattern_storage.load_all().await.unwrap_or_default();
-    let suggestion_count: Vec<Suggestion> =
-        suggestion_storage.load_all().await.unwrap_or_default();
+    let suggestion_count: Vec<Suggestion> = suggestion_storage.load_all().await.unwrap_or_default();
 
     println!("\nPatterns & Suggestions:");
     println!("  Patterns Detected: {}", pattern_count.len());

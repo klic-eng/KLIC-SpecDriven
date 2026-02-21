@@ -70,22 +70,34 @@ const HADA_DOMAINS: &[(&str, &str, &str)] = &[
 /// Idea 명령어 핸들러
 pub fn handle_idea(action: IdeaAction) -> Result<(), String> {
     match action {
-        IdeaAction::Brainstorm { topic, output, count } => {
-            handle_brainstorm(&topic, output.as_deref(), count)
-        }
-        IdeaAction::Hada { topic, domain, verbose } => {
-            handle_hada(&topic, domain.as_deref(), verbose)
-        }
-        IdeaAction::Tasks { spec, output, priority } => {
-            handle_tasks(&spec, output.as_deref(), priority)
-        }
+        IdeaAction::Brainstorm {
+            topic,
+            output,
+            count,
+        } => handle_brainstorm(&topic, output.as_deref(), count),
+        IdeaAction::Hada {
+            topic,
+            domain,
+            verbose,
+        } => handle_hada(&topic, domain.as_deref(), verbose),
+        IdeaAction::Tasks {
+            spec,
+            output,
+            priority,
+        } => handle_tasks(&spec, output.as_deref(), priority),
     }
 }
 
 fn handle_brainstorm(topic: &str, output: Option<&str>, count: u32) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       💡 브레인스토밍".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     println!("\n  {} 주제: {}", "🎯".cyan(), topic.bold());
     println!("  {} 목표 아이디어: {} 개", "🔢".cyan(), count);
@@ -123,7 +135,10 @@ fn handle_brainstorm(topic: &str, output: Option<&str>, count: u32) -> Result<()
     // AI 지원 안내
     println!("\n  {}", "🤖 AI 지원 브레인스토밍".cyan());
     println!("  {}", "─".repeat(40));
-    println!("    Claude Code에서 /gido:idea brainstorm \"{}\" 실행", topic);
+    println!(
+        "    Claude Code에서 /gido:idea brainstorm \"{}\" 실행",
+        topic
+    );
     println!("    → AI가 {} 개 아이디어 자동 생성", count);
     println!("    → SCAMPER, 마인드맵 등 다양한 기법 활용");
 
@@ -131,9 +146,18 @@ fn handle_brainstorm(topic: &str, output: Option<&str>, count: u32) -> Result<()
 }
 
 fn handle_hada(topic: &str, domain_filter: Option<&str>, verbose: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
-    println!("{}", "       🎨 hada - 10개 도메인 창의적 연결".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
+    println!(
+        "{}",
+        "       🎨 hada - 10개 도메인 창의적 연결".cyan().bold()
+    );
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     println!("\n  {} 주제: {}", "🎯".cyan(), topic.bold());
 
@@ -197,9 +221,15 @@ fn handle_hada(topic: &str, domain_filter: Option<&str>, verbose: bool) -> Resul
 }
 
 fn handle_tasks(spec: &str, output: Option<&str>, priority: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📝 태스크 자동 생성".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let spec_dir = crate::gido_paths::specs_dir().join(spec);
     if !spec_dir.exists() {
@@ -214,8 +244,7 @@ fn handle_tasks(spec: &str, output: Option<&str>, priority: bool) -> Result<(), 
         return Err("requirements.md 파일이 없습니다.".to_string());
     }
 
-    let content = fs::read_to_string(&req_path)
-        .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+    let content = fs::read_to_string(&req_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
 
     // 요구사항 추출
     let requirements: Vec<&str> = content
@@ -243,7 +272,10 @@ fn handle_tasks(spec: &str, output: Option<&str>, priority: bool) -> Result<(), 
         };
 
         println!("    □ {}{}", req_id, priority_str);
-        println!("      ├ 테스트 작성: {}_test", req_id.to_lowercase().replace("-", "_"));
+        println!(
+            "      ├ 테스트 작성: {}_test",
+            req_id.to_lowercase().replace("-", "_")
+        );
         println!("      ├ 구현: {}", req_id);
         println!("      └ 리팩토링");
     }
@@ -253,9 +285,16 @@ fn handle_tasks(spec: &str, output: Option<&str>, priority: bool) -> Result<(), 
     }
 
     // 출력 파일
-    let default_output = format!("{}/{{spec}}/tasks.md", crate::gido_paths::specs_dir().display());
+    let default_output = format!(
+        "{}/{{spec}}/tasks.md",
+        crate::gido_paths::specs_dir().display()
+    );
     let output_path = output.unwrap_or(&default_output);
-    println!("\n  {} 출력: {}", "📄".cyan(), output_path.replace("{spec}", spec));
+    println!(
+        "\n  {} 출력: {}",
+        "📄".cyan(),
+        output_path.replace("{spec}", spec)
+    );
 
     // 태스크 템플릿
     println!("\n  {}", "📋 태스크 템플릿".yellow());
@@ -278,6 +317,9 @@ fn handle_tasks(spec: &str, output: Option<&str>, priority: bool) -> Result<(), 
 
 fn extract_req_id(line: &str) -> String {
     let start = line.find("**").unwrap_or(0) + 2;
-    let end = line[start..].find("**").map(|i| start + i).unwrap_or(line.len());
+    let end = line[start..]
+        .find("**")
+        .map(|i| start + i)
+        .unwrap_or(line.len());
     line[start..end].to_string()
 }

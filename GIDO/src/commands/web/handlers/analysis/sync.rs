@@ -2,13 +2,13 @@
 //!
 //! Real code scan-based spec-to-code sync status
 
-use axum::response::Json;
-use std::path::{Path, PathBuf};
-use std::collections::{HashMap, HashSet};
-use regex::Regex;
-use crate::commands::web::types::*;
 use crate::commands::web::helpers::*;
+use crate::commands::web::types::*;
 use crate::requirement_ids::{extract_requirement_ids_from_spec, requirement_id_regex};
+use axum::response::Json;
+use regex::Regex;
+use std::collections::{HashMap, HashSet};
+use std::path::{Path, PathBuf};
 
 /// Requirement info
 #[derive(Debug, Clone)]
@@ -56,7 +56,8 @@ pub async fn sync_handler() -> Json<SyncResponse> {
     // 3. Classify implemented/missing
     let mut implemented_ids: HashMap<String, Vec<String>> = HashMap::new();
     for r in &code_refs {
-        implemented_ids.entry(r.req_id.clone())
+        implemented_ids
+            .entry(r.req_id.clone())
             .or_default()
             .push(format!("{}:{}", r.file, r.line));
     }
@@ -185,7 +186,8 @@ fn scan_dir_recursive(
         let path = entry.path();
 
         if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
-            if name.starts_with('.') || name == "node_modules" || name == "target" || name == "dist" {
+            if name.starts_with('.') || name == "node_modules" || name == "target" || name == "dist"
+            {
                 continue;
             }
         }
@@ -193,7 +195,21 @@ fn scan_dir_recursive(
         if path.is_dir() {
             scan_dir_recursive(&path, re, valid_ids, refs);
         } else if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
-            if matches!(ext, "rs" | "ts" | "tsx" | "js" | "jsx" | "py" | "go" | "java" | "kt" | "swift" | "c" | "cpp" | "h") {
+            if matches!(
+                ext,
+                "rs" | "ts"
+                    | "tsx"
+                    | "js"
+                    | "jsx"
+                    | "py"
+                    | "go"
+                    | "java"
+                    | "kt"
+                    | "swift"
+                    | "c"
+                    | "cpp"
+                    | "h"
+            ) {
                 scan_single_file(&path, re, valid_ids, refs);
             }
         }

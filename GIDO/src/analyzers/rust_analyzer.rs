@@ -5,8 +5,8 @@
 
 use std::path::Path;
 use syn::{
-    parse_file, Attribute, FnArg, Item, ItemEnum, ItemFn, ItemImpl, ItemMod,
-    ItemStruct, ItemTrait, Pat, ReturnType, Type, Visibility as SynVisibility,
+    parse_file, Attribute, FnArg, Item, ItemEnum, ItemFn, ItemImpl, ItemMod, ItemStruct, ItemTrait,
+    Pat, ReturnType, Type, Visibility as SynVisibility,
 };
 
 use super::traits::*;
@@ -219,11 +219,7 @@ impl RustAnalyzer {
 
     /// Enum 분석
     fn analyze_enum(&self, item: &ItemEnum) -> EnumInfo {
-        let variants: Vec<String> = item
-            .variants
-            .iter()
-            .map(|v| v.ident.to_string())
-            .collect();
+        let variants: Vec<String> = item.variants.iter().map(|v| v.ident.to_string()).collect();
 
         EnumInfo {
             name: item.ident.to_string(),
@@ -308,13 +304,10 @@ impl LanguageAnalyzer for RustAnalyzer {
     }
 
     fn analyze_file(&self, path: &Path, content: &str) -> Result<FileAnalysis, AnalyzerError> {
-        let syntax = parse_file(content)
-            .map_err(|e| AnalyzerError::ParseError(e.to_string()))?;
+        let syntax = parse_file(content).map_err(|e| AnalyzerError::ParseError(e.to_string()))?;
 
-        let mut analysis = FileAnalysis::new(
-            path.to_str().unwrap_or("unknown"),
-            self.language_name(),
-        );
+        let mut analysis =
+            FileAnalysis::new(path.to_str().unwrap_or("unknown"), self.language_name());
 
         // 라인 수 계산
         analysis.total_lines = content.lines().count();
@@ -344,10 +337,7 @@ impl LanguageAnalyzer for RustAnalyzer {
                         if let Some(segment) = type_path.path.segments.last() {
                             let type_name = segment.ident.to_string();
                             let methods = self.extract_impl_methods(impl_block);
-                            impl_methods
-                                .entry(type_name)
-                                .or_default()
-                                .extend(methods);
+                            impl_methods.entry(type_name).or_default().extend(methods);
                         }
                     }
                 }
@@ -555,9 +545,18 @@ mod tests {
 
     #[test]
     fn test_infer_behavior() {
-        assert_eq!(infer_behavior_from_name("create_user"), Some("새 리소스를 생성".to_string()));
-        assert_eq!(infer_behavior_from_name("get_name"), Some("값을 조회".to_string()));
-        assert_eq!(infer_behavior_from_name("is_valid"), Some("상태를 확인".to_string()));
+        assert_eq!(
+            infer_behavior_from_name("create_user"),
+            Some("새 리소스를 생성".to_string())
+        );
+        assert_eq!(
+            infer_behavior_from_name("get_name"),
+            Some("값을 조회".to_string())
+        );
+        assert_eq!(
+            infer_behavior_from_name("is_valid"),
+            Some("상태를 확인".to_string())
+        );
         assert!(infer_behavior_from_name("foo").is_none());
     }
 

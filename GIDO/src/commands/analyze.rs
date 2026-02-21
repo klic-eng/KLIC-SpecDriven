@@ -23,6 +23,14 @@ pub enum AnalyzeAction {
         /// 상세 출력
         #[arg(short, long)]
         verbose: bool,
+
+        /// 사다리 없이 평면 리스트 출력 (레거시 호환)
+        #[arg(long)]
+        flat: bool,
+
+        /// JSON 형식 출력 (CI/CD용)
+        #[arg(long)]
+        json: bool,
     },
     /// 영향 분석
     Impact {
@@ -102,22 +110,32 @@ pub enum AnalyzeAction {
 /// Analyze 명령어 핸들러
 pub fn handle_analyze(action: AnalyzeAction) -> Result<(), String> {
     match action {
-        AnalyzeAction::Gap { spec, output, verbose } => {
-            super::gap::handle_gap(super::gap::GapAction::Analyze {
-                name: Some(spec),
-                output,
-                verbose,
-            })
-        }
-        AnalyzeAction::Impact { spec, simulate, compare, no_diff, verbose } => {
-            super::impact::handle_impact(super::impact::ImpactAction::Spec {
-                name: spec,
-                simulate,
-                compare,
-                no_diff,
-                verbose,
-            })
-        }
+        AnalyzeAction::Gap {
+            spec,
+            output,
+            verbose,
+            flat,
+            json,
+        } => super::gap::handle_gap(super::gap::GapAction::Analyze {
+            name: Some(spec),
+            output,
+            verbose,
+            flat,
+            json,
+        }),
+        AnalyzeAction::Impact {
+            spec,
+            simulate,
+            compare,
+            no_diff,
+            verbose,
+        } => super::impact::handle_impact(super::impact::ImpactAction::Spec {
+            name: spec,
+            simulate,
+            compare,
+            no_diff,
+            verbose,
+        }),
         AnalyzeAction::Sync { spec } => {
             println!("  {} 동기화 분석: {}", "🔄".cyan(), spec);
             println!("  {} 이 기능은 추후 구현 예정입니다.", "ℹ".blue());
@@ -130,9 +148,7 @@ pub fn handle_analyze(action: AnalyzeAction) -> Result<(), String> {
                 color,
             })
         }
-        AnalyzeAction::Mapping { action } => {
-            super::mapping::handle_mapping(action)
-        }
+        AnalyzeAction::Mapping { action } => super::mapping::handle_mapping(action),
         AnalyzeAction::Reverse { path } => {
             super::reverse::handle_reverse(super::reverse::ReverseAction::Scan {
                 path,
@@ -147,9 +163,13 @@ pub fn handle_analyze(action: AnalyzeAction) -> Result<(), String> {
                 detailed_confidence: false,
             })
         }
-        AnalyzeAction::Muse { input, confidence, jaccard_threshold, min_support, json } => {
-            handle_muse_analyze(input, confidence, jaccard_threshold, min_support, json)
-        }
+        AnalyzeAction::Muse {
+            input,
+            confidence,
+            jaccard_threshold,
+            min_support,
+            json,
+        } => handle_muse_analyze(input, confidence, jaccard_threshold, min_support, json),
     }
 }
 
@@ -161,16 +181,31 @@ fn handle_muse_analyze(
     min_support: usize,
     json_output: bool,
 ) -> Result<(), String> {
-    println!("{}", "\n═══════════════════════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "\n═══════════════════════════════════════════════════════════════".cyan()
+    );
     println!("{}", "  MUSE Pattern Analysis (Phase 3)".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════════════════════".cyan()
+    );
     println!();
 
-    // 입력 데이터 로드
-    let input_path = input.unwrap_or_else(|| ".gido/data/muse/observations.jsonl".to_string());
+    // 입력 데이터 로드 - gido_paths 사용 (런타임 observations)
+    let input_path = input.unwrap_or_else(|| {
+        crate::gido_paths::muse_observations_jsonl()
+            .to_string_lossy()
+            .to_string()
+    });
     let observations = load_observations(&input_path)?;
 
-    println!("{} {} observations loaded from {}", "✓".green(), observations.len(), input_path);
+    println!(
+        "{} {} observations loaded from {}",
+        "✓".green(),
+        observations.len(),
+        input_path
+    );
     println!();
 
     // 분석 엔진 생성
@@ -195,7 +230,10 @@ fn handle_muse_analyze(
     }
 
     println!();
-    println!("{}", "═══════════════════════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════════════════════".cyan()
+    );
     Ok(())
 }
 
@@ -213,8 +251,8 @@ fn load_observations(path: &str) -> Result<Vec<serde_json::Value>, String> {
         if line.trim().is_empty() {
             continue;
         }
-        let value: serde_json::Value = serde_json::from_str(&line)
-            .map_err(|e| format!("JSON 파싱 실패: {}", e))?;
+        let value: serde_json::Value =
+            serde_json::from_str(&line).map_err(|e| format!("JSON 파싱 실패: {}", e))?;
         observations.push(value);
     }
 
@@ -231,7 +269,11 @@ fn print_results_human_readable(results: &[AnalyzerResult]) {
 
     for result in results {
         match result {
-            AnalyzerResult::PatternDetected { pattern_id, confidence, description } => {
+            AnalyzerResult::PatternDetected {
+                pattern_id,
+                confidence,
+                description,
+            } => {
                 pattern_count += 1;
                 println!("{} {}", "🔍".cyan(), "패턴 감지".bold());
                 println!("  ID:        {}", pattern_id);
@@ -239,7 +281,11 @@ fn print_results_human_readable(results: &[AnalyzerResult]) {
                 println!("  설명:       {}", description);
                 println!();
             }
-            AnalyzerResult::SequencePattern { sequence_id, steps, frequency } => {
+            AnalyzerResult::SequencePattern {
+                sequence_id,
+                steps,
+                frequency,
+            } => {
                 sequence_count += 1;
                 println!("{} {}", "🔗".blue(), "시퀀스 패턴".bold());
                 println!("  ID:        {}", sequence_id);
@@ -247,7 +293,12 @@ fn print_results_human_readable(results: &[AnalyzerResult]) {
                 println!("  단계:      {}", steps.join(" → "));
                 println!();
             }
-            AnalyzerResult::ErrorPattern { error_id, error_type, pattern, solution } => {
+            AnalyzerResult::ErrorPattern {
+                error_id,
+                error_type,
+                pattern,
+                solution,
+            } => {
                 error_count += 1;
                 println!("{} {}", "⚠️".yellow(), "오류 패턴".bold());
                 println!("  ID:        {}", error_id);

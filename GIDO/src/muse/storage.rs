@@ -26,8 +26,8 @@ impl JsonlStorage {
 
     /// Observation 추가 (append)
     pub async fn append<T: Serialize>(&self, item: &T) -> Result<(), String> {
-        let json = serde_json::to_string(item)
-            .map_err(|e| format!("Failed to serialize: {}", e))?;
+        let json =
+            serde_json::to_string(item).map_err(|e| format!("Failed to serialize: {}", e))?;
 
         let mut file = OpenOptions::new()
             .create(true)
@@ -35,8 +35,7 @@ impl JsonlStorage {
             .open(&self.file_path)
             .map_err(|e| format!("Failed to open file: {}", e))?;
 
-        writeln!(file, "{}", json)
-            .map_err(|e| format!("Failed to write: {}", e))?;
+        writeln!(file, "{}", json).map_err(|e| format!("Failed to write: {}", e))?;
 
         Ok(())
     }
@@ -47,8 +46,8 @@ impl JsonlStorage {
             return Ok(Vec::new());
         }
 
-        let file = File::open(&self.file_path)
-            .map_err(|e| format!("Failed to open file: {}", e))?;
+        let file =
+            File::open(&self.file_path).map_err(|e| format!("Failed to open file: {}", e))?;
 
         let reader = std::io::BufReader::new(file);
         let mut items = Vec::new();
@@ -58,8 +57,8 @@ impl JsonlStorage {
             if line.trim().is_empty() {
                 continue;
             }
-            let item: T = serde_json::from_str(&line)
-                .map_err(|e| format!("Failed to parse JSON: {}", e))?;
+            let item: T =
+                serde_json::from_str(&line).map_err(|e| format!("Failed to parse JSON: {}", e))?;
             items.push(item);
         }
 
@@ -70,6 +69,22 @@ impl JsonlStorage {
     pub async fn get_last<T: DeserializeOwned>(&self) -> Result<Option<T>, String> {
         let items = self.load_all::<T>().await?;
         Ok(items.into_iter().last())
+    }
+
+    /// 전체 아이템 저장 (덮어쓰기)
+    pub async fn save_all<T: Serialize>(&self, items: &[T]) -> Result<(), String> {
+        // 파일 삭제 (존재하는 경우)
+        if self.file_path.exists() {
+            std::fs::remove_file(&self.file_path)
+                .map_err(|e| format!("Failed to remove file: {}", e))?;
+        }
+
+        // 모든 아이템 append
+        for item in items {
+            self.append(item).await?;
+        }
+
+        Ok(())
     }
 
     /// 파일 경로 반환

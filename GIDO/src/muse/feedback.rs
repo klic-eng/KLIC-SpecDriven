@@ -259,10 +259,7 @@ impl CorrectionRecord {
             std::fs::create_dir_all(parent)?;
         }
 
-        let mut file = OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&path)?;
+        let mut file = OpenOptions::new().create(true).append(true).open(&path)?;
 
         let json = serde_json::to_string(self)
             .map_err(|e| std::io::Error::other(format!("Failed to serialize: {}", e)))?;

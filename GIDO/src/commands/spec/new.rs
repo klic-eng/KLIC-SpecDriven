@@ -1,25 +1,48 @@
 //! 새 스펙 생성
 
-use colored::Colorize;
-use std::fs;
 use chrono::Local;
-use dialoguer::{Input, Select, theme::ColorfulTheme};
+use colored::Colorize;
+use dialoguer::{theme::ColorfulTheme, Input, Select};
+use std::fs;
 
-use crate::utils::PdcaLevel;
-use super::helpers::{Requirement, list_available_templates, copy_template_dir};
+use super::helpers::{copy_template_dir, list_available_templates, Requirement};
 use super::scan::scan_project_for_classification;
-use super::templates::{generate_requirements_md_with_classification, generate_design_md, generate_tasks_md_with_tdd, generate_acceptance_md, generate_constitution_md, generate_steering_md, generate_metadata_json};
+use super::templates::{
+    generate_acceptance_md, generate_constitution_md, generate_design_md, generate_metadata_json,
+    generate_requirements_md_with_classification, generate_steering_md, generate_tasks_md_with_tdd,
+};
+use crate::utils::PdcaLevel;
 
 /// 새 스펙 생성
-pub fn handle_new(name: &str, template: Option<String>, auto_classify: bool, scan_path: &str) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+pub fn handle_new(
+    name: &str,
+    template: Option<String>,
+    auto_classify: bool,
+    scan_path: &str,
+) -> Result<(), String> {
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📜 새 스펙(기도) 생성".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     // 1단계: 스펙 기본 정보 확인 및 제안
-    println!("\n{}", "┌─────────────────────────────────────────────────────────────┐".cyan());
-    println!("{}", "│  1단계: 스펙 기본 정보 확인                                      │".cyan());
-    println!("{}", "└─────────────────────────────────────────────────────────────┘".cyan());
+    println!(
+        "\n{}",
+        "┌─────────────────────────────────────────────────────────────┐".cyan()
+    );
+    println!(
+        "{}",
+        "│  1단계: 스펙 기본 정보 확인                                      │".cyan()
+    );
+    println!(
+        "{}",
+        "└─────────────────────────────────────────────────────────────┘".cyan()
+    );
 
     println!("\n  📋 스펙 정보");
     println!("     이름: {}", name.cyan());
@@ -33,13 +56,33 @@ pub fn handle_new(name: &str, template: Option<String>, auto_classify: bool, sca
         let result = scan_project_for_classification(scan_path);
 
         println!("\n  📊 분석 결과");
-        println!("     작업 크기: {} ({})", result.task_size.name().cyan(), result.task_size.description().dimmed());
-        println!("     PDCA 레벨: {} ({})", result.pdca_level.name().cyan(), result.pdca_level.guidance(result.total_lines).dimmed());
-        println!("     주요 언어: {} ({})", result.primary_tier.name().cyan(), result.primary_tier.description().dimmed());
-        println!("     파일: {} 개, 라인: {} 개", result.file_count.to_string().green(), result.total_lines.to_string().green());
+        println!(
+            "     작업 크기: {} ({})",
+            result.task_size.name().cyan(),
+            result.task_size.description().dimmed()
+        );
+        println!(
+            "     PDCA 레벨: {} ({})",
+            result.pdca_level.name().cyan(),
+            result.pdca_level.guidance(result.total_lines).dimmed()
+        );
+        println!(
+            "     주요 언어: {} ({})",
+            result.primary_tier.name().cyan(),
+            result.primary_tier.description().dimmed()
+        );
+        println!(
+            "     파일: {} 개, 라인: {} 개",
+            result.file_count.to_string().green(),
+            result.total_lines.to_string().green()
+        );
 
         let tdd = result.primary_tier.tdd_guideline();
-        println!("     TDD 커버리지: {}% ({})", tdd.coverage_target.to_string().cyan(), tdd.level.name().cyan());
+        println!(
+            "     TDD 커버리지: {}% ({})",
+            tdd.coverage_target.to_string().cyan(),
+            tdd.level.name().cyan()
+        );
 
         // 분석 기반 제안
         println!("\n  💡 AI 추천:");
@@ -50,15 +93,28 @@ pub fn handle_new(name: &str, template: Option<String>, auto_classify: bool, sca
             println!("     → PDCA 없이 바로 구현해도 됩니다.");
         }
 
-        (Some(result.task_size), Some(result.pdca_level), Some(result))
+        (
+            Some(result.task_size),
+            Some(result.pdca_level),
+            Some(result),
+        )
     } else {
         (None, None, None)
     };
 
     // 2단계: 생성 전 확인
-    println!("\n{}", "┌─────────────────────────────────────────────────────────────┐".cyan());
-    println!("{}", "│  2단계: 생성 전 확인                                            │".cyan());
-    println!("{}", "└─────────────────────────────────────────────────────────────┘".cyan());
+    println!(
+        "\n{}",
+        "┌─────────────────────────────────────────────────────────────┐".cyan()
+    );
+    println!(
+        "{}",
+        "│  2단계: 생성 전 확인                                            │".cyan()
+    );
+    println!(
+        "{}",
+        "└─────────────────────────────────────────────────────────────┘".cyan()
+    );
 
     println!("\n  📋 생성될 문서:");
     println!("     ✅ metadata.json      - 스펙 메타데이터");
@@ -84,7 +140,9 @@ pub fn handle_new(name: &str, template: Option<String>, auto_classify: bool, sca
     } else {
         // 사용자 확인 (간단히 Enter 키로 계속)
         let mut input = String::new();
-        std::io::stdin().read_line(&mut input).map_err(|e| format!("입력 읽기 실패: {}", e))?;
+        std::io::stdin()
+            .read_line(&mut input)
+            .map_err(|e| format!("입력 읽기 실패: {}", e))?;
     }
 
     // 스펙 디렉토리 경로
@@ -104,14 +162,25 @@ pub fn handle_new(name: &str, template: Option<String>, auto_classify: bool, sca
             println!("  {} 템플릿 복사 완료: {}", "✓".green(), spec_dir.display());
             println!("\n  {}", "💡 LLM 스펙 생성 시 참고:".yellow());
             println!("    템플릿 위치: {}", template_dir.display());
-            println!("    {} 형식으로 요구사항을 작성하세요", "EARS + RFC 2119".cyan());
+            println!(
+                "    {} 형식으로 요구사항을 작성하세요",
+                "EARS + RFC 2119".cyan()
+            );
             return Ok(());
         } else {
             let available = list_available_templates();
             if available.is_empty() {
-                println!("  {} 템플릿 '{}' 없음. 기본 템플릿으로 생성합니다.", "⚠".yellow(), tpl_name);
+                println!(
+                    "  {} 템플릿 '{}' 없음. 기본 템플릿으로 생성합니다.",
+                    "⚠".yellow(),
+                    tpl_name
+                );
             } else {
-                println!("  {} 템플릿 '{}' 없음. 사용 가능한 템플릿:", "⚠".yellow(), tpl_name);
+                println!(
+                    "  {} 템플릿 '{}' 없음. 사용 가능한 템플릿:",
+                    "⚠".yellow(),
+                    tpl_name
+                );
                 for t in &available {
                     println!("    - {}", t.cyan());
                 }
@@ -121,8 +190,7 @@ pub fn handle_new(name: &str, template: Option<String>, auto_classify: bool, sca
     }
 
     // 디렉토리 생성
-    fs::create_dir_all(&spec_dir)
-        .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+    fs::create_dir_all(&spec_dir).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
 
     let date = Local::now().format("%Y-%m-%d").to_string();
 
@@ -130,13 +198,42 @@ pub fn handle_new(name: &str, template: Option<String>, auto_classify: bool, sca
     let (task_size, pdca_level, scan_result) = if auto_classify {
         println!("\n  {} 프로젝트 스캔 중...", "🔍".cyan());
         let result = scan_project_for_classification(scan_path);
-        println!("    {} 스캔 완료: {} 파일, {} 라인", "✓".green(), result.file_count, result.total_lines);
-        println!("    {} 작업 크기: {} ({})", "📊".cyan(), result.task_size.name(), result.task_size.description());
-        println!("    {} PDCA 레벨: {} ({})", "📋".cyan(), result.pdca_level.name(), result.pdca_level.guidance(result.total_lines));
-        println!("    {} 주요 언어: {} ({})", "🔤".cyan(), result.primary_tier.name(), result.primary_tier.description());
+        println!(
+            "    {} 스캔 완료: {} 파일, {} 라인",
+            "✓".green(),
+            result.file_count,
+            result.total_lines
+        );
+        println!(
+            "    {} 작업 크기: {} ({})",
+            "📊".cyan(),
+            result.task_size.name(),
+            result.task_size.description()
+        );
+        println!(
+            "    {} PDCA 레벨: {} ({})",
+            "📋".cyan(),
+            result.pdca_level.name(),
+            result.pdca_level.guidance(result.total_lines)
+        );
+        println!(
+            "    {} 주요 언어: {} ({})",
+            "🔤".cyan(),
+            result.primary_tier.name(),
+            result.primary_tier.description()
+        );
         let tdd = result.primary_tier.tdd_guideline();
-        println!("    {} TDD 레벨: {} (커버리지 {}%)", "🧪".cyan(), tdd.level.name(), tdd.coverage_target);
-        (Some(result.task_size), Some(result.pdca_level), Some(result))
+        println!(
+            "    {} TDD 레벨: {} (커버리지 {}%)",
+            "🧪".cyan(),
+            tdd.level.name(),
+            tdd.coverage_target
+        );
+        (
+            Some(result.task_size),
+            Some(result.pdca_level),
+            Some(result),
+        )
     } else {
         (None, None, None)
     };
@@ -151,8 +248,14 @@ pub fn handle_new(name: &str, template: Option<String>, auto_classify: bool, sca
 
     // 파일 생성
     let requirements_content = generate_requirements_md_with_classification(
-        name, &date, &description, &requirements, &template_type,
-        task_size.as_ref(), pdca_level.as_ref(), scan_result.as_ref()
+        name,
+        &date,
+        &description,
+        &requirements,
+        &template_type,
+        task_size.as_ref(),
+        pdca_level.as_ref(),
+        scan_result.as_ref(),
     );
     fs::write(spec_dir.join("requirements.md"), requirements_content)
         .map_err(|e| format!("requirements.md 쓰기 실패: {}", e))?;
@@ -160,29 +263,53 @@ pub fn handle_new(name: &str, template: Option<String>, auto_classify: bool, sca
     fs::write(spec_dir.join("design.md"), generate_design_md(name, &date))
         .map_err(|e| format!("design.md 쓰기 실패: {}", e))?;
 
-    fs::write(spec_dir.join("tasks.md"), generate_tasks_md_with_tdd(name, &date, scan_result.as_ref()))
-        .map_err(|e| format!("tasks.md 쓰기 실패: {}", e))?;
+    fs::write(
+        spec_dir.join("tasks.md"),
+        generate_tasks_md_with_tdd(name, &date, scan_result.as_ref()),
+    )
+    .map_err(|e| format!("tasks.md 쓰기 실패: {}", e))?;
 
-    fs::write(spec_dir.join("acceptance.md"), generate_acceptance_md(name, &date, &requirements))
-        .map_err(|e| format!("acceptance.md 쓰기 실패: {}", e))?;
+    fs::write(
+        spec_dir.join("acceptance.md"),
+        generate_acceptance_md(name, &date, &requirements),
+    )
+    .map_err(|e| format!("acceptance.md 쓰기 실패: {}", e))?;
 
     // metadata.json 자동 생성
-    let metadata_content = generate_metadata_json(name, &date, &description, task_size.as_ref(), pdca_level.as_ref());
+    let metadata_content = generate_metadata_json(
+        name,
+        &date,
+        &description,
+        task_size.as_ref(),
+        pdca_level.as_ref(),
+    );
     fs::write(spec_dir.join("metadata.json"), metadata_content)
         .map_err(|e| format!("metadata.json 쓰기 실패: {}", e))?;
 
     // K-SPEC-004: 헌법 준수 요구사항 포함
-    fs::write(spec_dir.join("constitution.md"), generate_constitution_md(name, &date))
-        .map_err(|e| format!("constitution.md 쓰기 실패: {}", e))?;
+    fs::write(
+        spec_dir.join("constitution.md"),
+        generate_constitution_md(name, &date),
+    )
+    .map_err(|e| format!("constitution.md 쓰기 실패: {}", e))?;
 
     // Steering 문서: Product/Tech/Structure 3축 방향 정의
-    fs::write(spec_dir.join("steering.md"), generate_steering_md(name, &date))
-        .map_err(|e| format!("steering.md 쓰기 실패: {}", e))?;
+    fs::write(
+        spec_dir.join("steering.md"),
+        generate_steering_md(name, &date),
+    )
+    .map_err(|e| format!("steering.md 쓰기 실패: {}", e))?;
 
     // 완료 메시지
-    println!("\n{}", "═══════════════════════════════════════════════".green());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".green()
+    );
     println!("{}", "    ✅ 스펙 생성 완료".green().bold());
-    println!("{}", "═══════════════════════════════════════════════".green());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".green()
+    );
     println!("\n  생성된 5개 핵심 문서:");
     println!("    {} {}/metadata.json", "📋".cyan(), spec_dir.display());
     println!("    {} {}/requirements.md", "📄".cyan(), spec_dir.display());
@@ -198,7 +325,9 @@ pub fn handle_new(name: &str, template: Option<String>, auto_classify: bool, sca
         match pl {
             PdcaLevel::None => println!("    {} Quick Fix - 바로 구현 가능", "⚡".green()),
             PdcaLevel::Light => println!("    {} Minor Change - PDCA 선택적", "📝".cyan()),
-            PdcaLevel::Recommended => println!("    {} Feature - design.md 작성 권장", "📐".yellow()),
+            PdcaLevel::Recommended => {
+                println!("    {} Feature - design.md 작성 권장", "📐".yellow())
+            }
             PdcaLevel::Required => {
                 println!("    {} Major Feature - design.md 작성 필수", "🔴".red());
                 println!("    {} gido plan {} 실행을 권장합니다", "→".dimmed(), name);
@@ -233,14 +362,15 @@ fn prompt_basic_requirements(name: &str) -> Result<Vec<Requirement>, String> {
     use std::io::IsTerminal;
     if !std::io::stdin().is_terminal() {
         // 비대화형 환경: 기본 요구사항 반환
-        return Ok(vec![
-            Requirement {
-                id: format!("{}-001", name.to_uppercase().chars().take(4).collect::<String>()),
-                priority: "MUST".to_string(),
-                title: format!("{} 기능 구현", name),
-                description: format!("{}의 핵심 기능을 구현한다", name),
-            }
-        ]);
+        return Ok(vec![Requirement {
+            id: format!(
+                "{}-001",
+                name.to_uppercase().chars().take(4).collect::<String>()
+            ),
+            priority: "MUST".to_string(),
+            title: format!("{} 기능 구현", name),
+            description: format!("{}의 핵심 기능을 구현한다", name),
+        }]);
     }
 
     println!("\n  {} (빈 줄 입력 시 종료)", "요구사항 입력:".yellow());
@@ -257,7 +387,9 @@ fn prompt_basic_requirements(name: &str) -> Result<Vec<Requirement>, String> {
             .interact_text()
             .map_err(|e| e.to_string())?;
 
-        if title.is_empty() { break; }
+        if title.is_empty() {
+            break;
+        }
 
         let priorities = vec!["MUST (필수)", "SHOULD (권장)", "MAY (선택)"];
         let priority_idx = Select::with_theme(&ColorfulTheme::default())
@@ -267,14 +399,23 @@ fn prompt_basic_requirements(name: &str) -> Result<Vec<Requirement>, String> {
             .interact()
             .map_err(|e| e.to_string())?;
 
-        let priority = match priority_idx { 0 => "MUST", 1 => "SHOULD", _ => "MAY" };
+        let priority = match priority_idx {
+            0 => "MUST",
+            1 => "SHOULD",
+            _ => "MAY",
+        };
 
         let description: String = Input::with_theme(&ColorfulTheme::default())
             .with_prompt("    설명 (WHEN ... THE SYSTEM SHALL ...)")
             .interact_text()
             .map_err(|e| e.to_string())?;
 
-        requirements.push(Requirement { id: req_id, title, priority: priority.to_string(), description });
+        requirements.push(Requirement {
+            id: req_id,
+            title,
+            priority: priority.to_string(),
+            description,
+        });
         idx += 1;
     }
 
@@ -283,7 +424,10 @@ fn prompt_basic_requirements(name: &str) -> Result<Vec<Requirement>, String> {
             id: format!("{}-001", prefix),
             title: "기본 기능".to_string(),
             priority: "MUST".to_string(),
-            description: format!("WHEN 사용자가 {}을(를) 요청하면 THE SYSTEM SHALL 해당 기능을 수행해야 한다", name),
+            description: format!(
+                "WHEN 사용자가 {}을(를) 요청하면 THE SYSTEM SHALL 해당 기능을 수행해야 한다",
+                name
+            ),
         });
     }
 

@@ -132,17 +132,29 @@ impl TddPhase {
 /// Dev 명령어 핸들러
 pub fn handle_dev(action: DevAction) -> Result<(), String> {
     match action {
-        DevAction::Tdd { spec, test, phase } => handle_tdd(&spec, test.as_deref(), phase.as_deref()),
-        DevAction::Review { target, level, security } => handle_review(target.as_deref(), &level, security),
+        DevAction::Tdd { spec, test, phase } => {
+            handle_tdd(&spec, test.as_deref(), phase.as_deref())
+        }
+        DevAction::Review {
+            target,
+            level,
+            security,
+        } => handle_review(target.as_deref(), &level, security),
         DevAction::Verify { spec, all } => handle_verify(spec.as_deref(), all),
         DevAction::Worktree { action } => handle_worktree(action),
     }
 }
 
 fn handle_tdd(spec: &str, test: Option<&str>, phase: Option<&str>) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       🔄 TDD 사이클".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let spec_dir = crate::gido_paths::specs_dir().join(spec);
     if !spec_dir.exists() {
@@ -152,7 +164,12 @@ fn handle_tdd(spec: &str, test: Option<&str>, phase: Option<&str>) -> Result<(),
     let current_phase = phase.map(TddPhase::from_str).unwrap_or(TddPhase::Red);
 
     println!("\n  {} 스펙: {}", "📜".cyan(), spec.bold());
-    println!("  {} 현재 단계: {} {}", "🎯".cyan(), current_phase.icon(), current_phase.label());
+    println!(
+        "  {} 현재 단계: {} {}",
+        "🎯".cyan(),
+        current_phase.icon(),
+        current_phase.label()
+    );
 
     // TDD 가이드 출력
     println!("\n  {}", "📋 TDD 가이드".yellow());
@@ -196,9 +213,12 @@ fn handle_tdd(spec: &str, test: Option<&str>, phase: Option<&str>) -> Result<(),
     let next = current_phase.next();
     println!("\n  {}", "💡 다음 단계".yellow());
     println!("  {}", "─".repeat(40));
-    println!("    {} {} → {} {}",
-        current_phase.icon(), current_phase.label().split(" - ").next().unwrap_or(""),
-        next.icon(), next.label().split(" - ").next().unwrap_or("")
+    println!(
+        "    {} {} → {} {}",
+        current_phase.icon(),
+        current_phase.label().split(" - ").next().unwrap_or(""),
+        next.icon(),
+        next.label().split(" - ").next().unwrap_or("")
     );
 
     // AI 지원 안내
@@ -212,15 +232,29 @@ fn handle_tdd(spec: &str, test: Option<&str>, phase: Option<&str>) -> Result<(),
 }
 
 fn handle_review(target: Option<&str>, level: &str, security: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       👀 코드 리뷰".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let review_target = target.unwrap_or(".");
     let is_full = level == "full";
 
     println!("\n  {} 대상: {}", "📁".cyan(), review_target);
-    println!("  {} 레벨: {}", "🎯".cyan(), if is_full { "전체 리뷰" } else { "빠른 리뷰" });
+    println!(
+        "  {} 레벨: {}",
+        "🎯".cyan(),
+        if is_full {
+            "전체 리뷰"
+        } else {
+            "빠른 리뷰"
+        }
+    );
     if security {
         println!("  {} 보안 리뷰 포함", "🔒".cyan());
     }
@@ -264,9 +298,15 @@ fn handle_review(target: Option<&str>, level: &str, security: bool) -> Result<()
 }
 
 fn handle_verify(spec: Option<&str>, all: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       ✅ TRUST 5 검증".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     println!("\n  {}", "📋 TRUST 5 체크리스트".yellow());
     println!("  {}", "─".repeat(40));
@@ -309,9 +349,15 @@ fn handle_verify(spec: Option<&str>, all: bool) -> Result<(), String> {
 fn handle_worktree(action: WorktreeAction) -> Result<(), String> {
     match action {
         WorktreeAction::Create { branch, spec } => {
-            println!("\n{}", "═══════════════════════════════════════════════".cyan());
+            println!(
+                "\n{}",
+                "═══════════════════════════════════════════════".cyan()
+            );
             println!("{}", "       🌳 Worktree 생성".cyan().bold());
-            println!("{}", "═══════════════════════════════════════════════".cyan());
+            println!(
+                "{}",
+                "═══════════════════════════════════════════════".cyan()
+            );
 
             let worktree_path = format!(".gido/worktree/{}", branch);
 
@@ -329,9 +375,15 @@ fn handle_worktree(action: WorktreeAction) -> Result<(), String> {
             Ok(())
         }
         WorktreeAction::List => {
-            println!("\n{}", "═══════════════════════════════════════════════".cyan());
+            println!(
+                "\n{}",
+                "═══════════════════════════════════════════════".cyan()
+            );
             println!("{}", "       🌳 Worktree 목록".cyan().bold());
-            println!("{}", "═══════════════════════════════════════════════".cyan());
+            println!(
+                "{}",
+                "═══════════════════════════════════════════════".cyan()
+            );
 
             // git worktree list 실행
             match Command::new("git").args(["worktree", "list"]).output() {

@@ -1,5 +1,5 @@
 // tests/code_quality_rules.rs
-use gido::code_quality::{RuleRegistry, RuleChecker, Rule, RuleSeverity, RuleCategory};
+use gido::code_quality::{Rule, RuleCategory, RuleChecker, RuleRegistry, RuleSeverity};
 
 #[test]
 fn test_rule_registry_registration() {

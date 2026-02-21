@@ -107,10 +107,7 @@ impl GspAnalyzer {
         // 2-시퀀스 (간단 구현)
         for i in 0..frequent_1.len() {
             for j in (i + 1)..frequent_1.len() {
-                let candidate = Sequence::new(vec![
-                    frequent_1[i].clone(),
-                    frequent_1[j].clone(),
-                ]);
+                let candidate = Sequence::new(vec![frequent_1[i].clone(), frequent_1[j].clone()]);
 
                 if self.support_count(&candidate, database) >= self.min_support {
                     patterns.push(candidate);
@@ -129,21 +126,22 @@ impl GspAnalyzer {
 
         for obs in observations {
             // 세션 ID 추출 (있는 경우)
-            let session_id = obs.get("session_id")
+            let session_id = obs
+                .get("session_id")
                 .and_then(|v| v.as_str())
                 .map(|s| s.to_string());
 
             // 새 세션이면 이전 시퀀스 저장
             if let (Some(last), Some(current)) = (&last_id, &session_id) {
-                if last != current
-                    && !current_sequence.is_empty() {
-                        sequences.push(Sequence::new(current_sequence.clone()));
-                        current_sequence.clear();
-                    }
+                if last != current && !current_sequence.is_empty() {
+                    sequences.push(Sequence::new(current_sequence.clone()));
+                    current_sequence.clear();
+                }
             }
 
             // 툴 이름 추출
-            if let Some(tool) = obs.get("data")
+            if let Some(tool) = obs
+                .get("data")
                 .and_then(|d| d.get("tool"))
                 .and_then(|t| t.as_str())
             {

@@ -143,10 +143,7 @@ pub async fn extract_cache_key(
     axum::extract::Query(params): axum::extract::Query<std::collections::HashMap<String, String>>,
 ) -> String {
     // 쿼리 파라미터를 정렬된 문자열로 변환
-    let mut pairs: Vec<String> = params
-        .iter()
-        .map(|(k, v)| format!("{}={}", k, v))
-        .collect();
+    let mut pairs: Vec<String> = params.iter().map(|(k, v)| format!("{}={}", k, v)).collect();
     pairs.sort();
     pairs.join("&")
 }
@@ -160,7 +157,9 @@ mod tests {
         let cache = MemoryCache::<String>::new(Duration::from_secs(1));
 
         // Set and get immediately
-        cache.set("key1".to_string(), "value1".to_string(), None).await;
+        cache
+            .set("key1".to_string(), "value1".to_string(), None)
+            .await;
         assert_eq!(cache.get("key1").await, Some("value1".to_string()));
 
         // Wait for expiration
@@ -172,7 +171,9 @@ mod tests {
     async fn test_cache_invalidation() {
         let cache = MemoryCache::<String>::new(Duration::from_secs(60));
 
-        cache.set("key1".to_string(), "value1".to_string(), None).await;
+        cache
+            .set("key1".to_string(), "value1".to_string(), None)
+            .await;
         assert_eq!(cache.get("key1").await, Some("value1".to_string()));
 
         cache.invalidate("key1").await;

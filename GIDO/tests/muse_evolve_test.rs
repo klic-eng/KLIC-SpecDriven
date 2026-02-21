@@ -1,7 +1,7 @@
 //! Evolution Generator tests
 
-use gido::muse::evolve::{EvolutionGenerator, EvolutionProposal};
 use gido::muse::domains::{Domain, DomainClusterer};
+use gido::muse::evolve::{EvolutionGenerator, EvolutionProposal};
 use gido::muse::instincts::Instinct;
 
 #[test]
@@ -27,11 +27,36 @@ fn test_evolution_generator() {
 
     // Create instincts with high occurrences to meet evolution threshold (500+)
     let mut instincts = vec![
-        Instinct::new("i1".to_string(), "testing".to_string(), "TDD".to_string(), 0.95),
-        Instinct::new("i2".to_string(), "testing".to_string(), "Unit".to_string(), 0.96),
-        Instinct::new("i3".to_string(), "testing".to_string(), "Mock".to_string(), 0.97),
-        Instinct::new("i4".to_string(), "testing".to_string(), "Assert".to_string(), 0.98),
-        Instinct::new("i5".to_string(), "testing".to_string(), "Coverage".to_string(), 0.99),
+        Instinct::new(
+            "i1".to_string(),
+            "testing".to_string(),
+            "TDD".to_string(),
+            0.95,
+        ),
+        Instinct::new(
+            "i2".to_string(),
+            "testing".to_string(),
+            "Unit".to_string(),
+            0.96,
+        ),
+        Instinct::new(
+            "i3".to_string(),
+            "testing".to_string(),
+            "Mock".to_string(),
+            0.97,
+        ),
+        Instinct::new(
+            "i4".to_string(),
+            "testing".to_string(),
+            "Assert".to_string(),
+            0.98,
+        ),
+        Instinct::new(
+            "i5".to_string(),
+            "testing".to_string(),
+            "Coverage".to_string(),
+            0.99,
+        ),
     ];
 
     // Set occurrences to meet the 500 threshold
@@ -50,7 +75,12 @@ fn test_evolution_not_ready() {
     let generator = EvolutionGenerator::new();
 
     let instincts = vec![
-        Instinct::new("i1".to_string(), "testing".to_string(), "TDD".to_string(), 0.8),
+        Instinct::new(
+            "i1".to_string(),
+            "testing".to_string(),
+            "TDD".to_string(),
+            0.8,
+        ),
         // Only 1 instinct, not enough for evolution
     ];
 

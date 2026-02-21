@@ -1,5 +1,5 @@
 // tests/muse/markdown_storage_test.rs
-use gido::muse::markdown::{MarkdownStorage, MarkdownType, MarkdownEntry};
+use gido::muse::markdown::{MarkdownEntry, MarkdownStorage, MarkdownType};
 use tempfile::TempDir;
 
 #[tokio::test]
@@ -9,9 +9,24 @@ async fn test_storage_initialize_creates_files() {
 
     storage.initialize().await.unwrap();
 
-    assert!(temp_dir.path().join(".gido").join("muse").join("soul.md").exists());
-    assert!(temp_dir.path().join(".gido").join("muse").join("memory.md").exists());
-    assert!(temp_dir.path().join(".gido").join("muse").join("heartbeat.md").exists());
+    assert!(temp_dir
+        .path()
+        .join(".gido")
+        .join("muse")
+        .join("soul.md")
+        .exists());
+    assert!(temp_dir
+        .path()
+        .join(".gido")
+        .join("muse")
+        .join("memory.md")
+        .exists());
+    assert!(temp_dir
+        .path()
+        .join(".gido")
+        .join("muse")
+        .join("heartbeat.md")
+        .exists());
 }
 
 #[tokio::test]
@@ -36,7 +51,7 @@ async fn test_storage_append_memory() {
     let entry = MarkdownEntry::new(
         "Test Pattern".to_string(),
         "Learned a new pattern".to_string(),
-        vec!["pattern".to_string()]
+        vec!["pattern".to_string()],
     );
 
     storage.append(MarkdownType::Memory, &entry).await.unwrap();
@@ -56,10 +71,13 @@ async fn test_storage_append_heartbeat() {
     let entry = MarkdownEntry::new(
         "Session Complete".to_string(),
         "Finished Phase 2.5".to_string(),
-        vec!["phase2.5".to_string()]
+        vec!["phase2.5".to_string()],
     );
 
-    storage.append(MarkdownType::Heartbeat, &entry).await.unwrap();
+    storage
+        .append(MarkdownType::Heartbeat, &entry)
+        .await
+        .unwrap();
 
     let heartbeat = storage.read(MarkdownType::Heartbeat).await.unwrap();
     assert!(heartbeat.contains("## Session Complete"));

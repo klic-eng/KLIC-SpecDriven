@@ -56,13 +56,18 @@ impl ResilienceStrategy {
                 Err(e) => {
                     last_error = e;
                     if attempt < max_attempts - 1 {
-                        std::thread::sleep(std::time::Duration::from_millis(100 * (attempt + 1) as u64));
+                        std::thread::sleep(std::time::Duration::from_millis(
+                            100 * (attempt + 1) as u64,
+                        ));
                     }
                 }
             }
         }
 
-        Err(format!("Failed after {} attempts: {}", max_attempts, last_error))
+        Err(format!(
+            "Failed after {} attempts: {}",
+            max_attempts, last_error
+        ))
     }
 
     /// 롤백 전략
@@ -88,9 +93,7 @@ mod tests {
 
     #[test]
     fn test_rollback_continues_on_error() {
-        let result = ResilienceStrategy::rollback(|| {
-            Err("rollback failed".to_string())
-        });
+        let result = ResilienceStrategy::rollback(|| Err("rollback failed".to_string()));
 
         // 롤백 실패해도 Ok 반환 (계속 진행)
         assert!(result.is_ok());

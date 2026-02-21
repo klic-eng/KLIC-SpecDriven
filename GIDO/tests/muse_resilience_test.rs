@@ -1,6 +1,6 @@
 //! Resilience strategies tests
 
-use gido::muse::resilience::{ResilientResult, ResilienceStrategy};
+use gido::muse::resilience::{ResilienceStrategy, ResilientResult};
 
 #[test]
 fn test_resilient_result_ok() {
@@ -22,7 +22,7 @@ fn test_resilient_result_retry() {
                 Ok("success".to_string())
             }
         },
-        3
+        3,
     );
 
     assert!(result.is_ok());
@@ -37,9 +37,7 @@ fn test_resilient_result_max_retries() {
 
 #[test]
 fn test_rollback_continues_on_error() {
-    let result = ResilienceStrategy::rollback(|| {
-        Err("rollback failed".to_string())
-    });
+    let result = ResilienceStrategy::rollback(|| Err("rollback failed".to_string()));
 
     // 롤백 실패해도 Ok 반환 (계속 진행)
     assert!(result.is_ok());
@@ -47,10 +45,8 @@ fn test_rollback_continues_on_error() {
 
 #[test]
 fn test_retry_exhausted() {
-    let result: Result<String, String> = ResilienceStrategy::retry(
-        || Err::<String, String>("always fails".to_string()),
-        2
-    );
+    let result: Result<String, String> =
+        ResilienceStrategy::retry(|| Err::<String, String>("always fails".to_string()), 2);
 
     assert!(result.is_err());
 }

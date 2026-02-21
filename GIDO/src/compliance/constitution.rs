@@ -516,11 +516,7 @@ fn check_owasp_top10(content: &str) -> RuleCheckResult {
 fn check_cve_dependencies(content: &str) -> RuleCheckResult {
     // 실제로는 의존성 파일을 분석해야 함
     // 여기서는 알려진 취약 버전 패턴만 검사
-    let vulnerable_patterns = [
-        "log4j-core:2.14",
-        "lodash@4.17.1",
-        "minimist@<1.2.6",
-    ];
+    let vulnerable_patterns = ["log4j-core:2.14", "lodash@4.17.1", "minimist@<1.2.6"];
 
     let has_vulnerable = vulnerable_patterns.iter().any(|p| content.contains(p));
 
@@ -661,8 +657,19 @@ fn check_version_control(content: &str) -> RuleCheckResult {
 /// K-LAW_001: 고영향 AI 판단
 fn check_high_impact_assessment(content: &str) -> RuleCheckResult {
     let high_risk_domains = [
-        "medical", "healthcare", "finance", "autonomous", "weapon", "legal",
-        "의료", "금융", "자율주행", "무기", "법률", "채용", "신용평가",
+        "medical",
+        "healthcare",
+        "finance",
+        "autonomous",
+        "weapon",
+        "legal",
+        "의료",
+        "금융",
+        "자율주행",
+        "무기",
+        "법률",
+        "채용",
+        "신용평가",
     ];
 
     let is_high_risk = high_risk_domains
@@ -790,7 +797,7 @@ fn check_explainability(content: &str) -> RuleCheckResult {
 /// K-LAW_024-026: 개인정보 금지
 fn check_no_pii(content: &str) -> RuleCheckResult {
     let pii_patterns = [
-        r"\d{6}-\d{7}",   // 주민등록번호 패턴
+        r"\d{6}-\d{7}", // 주민등록번호 패턴
         "주민등록번호",
         "여권번호",
         "운전면허번호",
@@ -852,7 +859,9 @@ fn check_no_medical_info(content: &str) -> RuleCheckResult {
         "patient_data",
     ];
 
-    let has_medical = medical_patterns.iter().any(|p| content.to_lowercase().contains(p));
+    let has_medical = medical_patterns
+        .iter()
+        .any(|p| content.to_lowercase().contains(p));
 
     RuleCheckResult {
         rule_id: "K-LAW_029".to_string(),
@@ -935,7 +944,11 @@ pub fn print_constitution_summary(result: &ConstitutionResult) {
         result.score,
         result.passed_count,
         result.total_count,
-        if result.passed { "✓ PASS" } else { "✗ FAIL" }
+        if result.passed {
+            "✓ PASS"
+        } else {
+            "✗ FAIL"
+        }
     );
     println!("╠═══════════════════════════════════════════════════════════════╣");
 

@@ -83,10 +83,12 @@ Last Analysis: {}
         let domain = args.first().map(|s| s.as_str());
 
         let instincts = if let Some(d) = domain {
-            self.instincts.list_by_domain(d)
+            self.instincts
+                .list_by_domain(d)
                 .map_err(|e| anyhow::anyhow!("Failed to list instincts: {}", e))?
         } else {
-            self.instincts.list_all()
+            self.instincts
+                .list_all()
                 .map_err(|e| anyhow::anyhow!("Failed to list instincts: {}", e))?
         };
 
@@ -159,7 +161,9 @@ Last Analysis: {}
 
         let domain = domain.context("--domain argument required")?;
 
-        let instincts = self.instincts.list_by_domain(domain)
+        let instincts = self
+            .instincts
+            .list_by_domain(domain)
             .map_err(|e| anyhow::anyhow!("Failed to list instincts: {}", e))?;
 
         if instincts.len() < 3 {
@@ -217,7 +221,9 @@ Last Analysis: {}
 
     /// 상태 조회
     fn get_status(&self) -> Result<MuseStatus> {
-        let instincts = self.instincts.list_all()
+        let instincts = self
+            .instincts
+            .list_all()
             .map_err(|e| anyhow::anyhow!("Failed to list instincts: {}", e))
             .unwrap_or_default();
 
@@ -231,8 +237,8 @@ Last Analysis: {}
             total_observations: 0, // TODO: count from observations.jsonl
             total_patterns: 0,     // TODO: count from patterns.jsonl
             total_instincts: instincts.len(),
-            total_suggestions: 0,  // TODO: count from suggestions.jsonl
-            acceptance_rate: 0.0,  // TODO: calculate from feedback
+            total_suggestions: 0, // TODO: count from suggestions.jsonl
+            acceptance_rate: 0.0, // TODO: calculate from feedback
             active_domains: domains.into_iter().collect(),
             last_analysis: {
                 let heartbeat_path = self.base_path.join("heartbeat.md");
@@ -250,7 +256,11 @@ Last Analysis: {}
     }
 
     /// 진화 제안 생성
-    fn generate_evolution(&self, domain: &str, instincts: &[Instinct]) -> Result<EvolutionSuggestion> {
+    fn generate_evolution(
+        &self,
+        domain: &str,
+        instincts: &[Instinct],
+    ) -> Result<EvolutionSuggestion> {
         // 본능 클러스터링 기반 제안 생성
         let suggestion_type = match domain {
             "testing" => ClaudeSuggestionType::Skill,

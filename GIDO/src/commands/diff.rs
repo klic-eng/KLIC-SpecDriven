@@ -61,9 +61,15 @@ pub fn handle_diff(action: DiffAction) -> Result<(), String> {
 }
 
 fn handle_show(name: &str, base: &str, color: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📝 스펙 변경 사항".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let spec_dir = crate::gido_paths::specs_dir().join(name);
     if !spec_dir.exists() {
@@ -79,8 +85,15 @@ fn handle_show(name: &str, base: &str, color: bool) -> Result<(), String> {
     }
 
     // Git diff 실행
-    let spec_path = crate::gido_paths::specs_dir().join(name).to_string_lossy().to_string();
-    let color_arg = if color { "--color=always" } else { "--color=never" };
+    let spec_path = crate::gido_paths::specs_dir()
+        .join(name)
+        .to_string_lossy()
+        .to_string();
+    let color_arg = if color {
+        "--color=always"
+    } else {
+        "--color=never"
+    };
 
     let output = Command::new("git")
         .args(["diff", color_arg, base, "--", &spec_path])
@@ -119,9 +132,15 @@ fn handle_show(name: &str, base: &str, color: bool) -> Result<(), String> {
 }
 
 fn handle_all(base: &str, summary: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📝 전체 스펙 변경 사항".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let spec_dir = crate::gido_paths::specs_dir();
     if !spec_dir.exists() {
@@ -188,9 +207,15 @@ fn handle_all(base: &str, summary: bool) -> Result<(), String> {
 }
 
 fn handle_history(name: Option<&str>, limit: usize) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📜 스펙 변경 이력".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     if !is_git_repo() {
         return Err("Git 저장소가 아닙니다.".to_string());
@@ -198,7 +223,10 @@ fn handle_history(name: Option<&str>, limit: usize) -> Result<(), String> {
 
     let path = if let Some(n) = name {
         println!("\n  {} 스펙: {}", "📜".cyan(), n.bold());
-        crate::gido_paths::specs_dir().join(n).to_string_lossy().to_string()
+        crate::gido_paths::specs_dir()
+            .join(n)
+            .to_string_lossy()
+            .to_string()
     } else {
         println!("\n  {} 전체 스펙", "📜".cyan());
         crate::gido_paths::specs_dir().to_string_lossy().to_string()
@@ -226,7 +254,12 @@ fn handle_history(name: Option<&str>, limit: usize) -> Result<(), String> {
 
     println!("\n  {}", "📋 변경 이력".yellow());
     println!("  {}", "─".repeat(50));
-    println!("    {:<8} {:<12} {}", "커밋".dimmed(), "날짜".dimmed(), "메시지".dimmed());
+    println!(
+        "    {:<8} {:<12} {}",
+        "커밋".dimmed(),
+        "날짜".dimmed(),
+        "메시지".dimmed()
+    );
     println!("  {}", "─".repeat(50));
 
     for line in log_output.lines() {
@@ -247,7 +280,10 @@ fn handle_history(name: Option<&str>, limit: usize) -> Result<(), String> {
     // 상세 커밋 보기 안내
     println!("\n  {}", "💡 상세 보기".yellow());
     println!("  {}", "─".repeat(40));
-    println!("    gido diff show {} --base <commit-hash>", name.unwrap_or("spec-name"));
+    println!(
+        "    gido diff show {} --base <commit-hash>",
+        name.unwrap_or("spec-name")
+    );
     println!("    git show <commit-hash> -- {}", path);
 
     Ok(())
@@ -341,7 +377,11 @@ fn get_changed_specs(base: &str) -> Result<Vec<String>, String> {
 
 /// 요구사항 변경 분석
 fn analyze_requirement_changes(name: &str, base: &str) -> Result<(), String> {
-    let req_path = crate::gido_paths::specs_dir().join(name).join("requirements.md").to_string_lossy().to_string();
+    let req_path = crate::gido_paths::specs_dir()
+        .join(name)
+        .join("requirements.md")
+        .to_string_lossy()
+        .to_string();
 
     // 현재 버전 요구사항 ID
     let current_reqs = extract_req_ids(&req_path);
@@ -401,7 +441,8 @@ fn extract_req_ids(path: &str) -> Vec<String> {
 /// GIDO Style: G-FUN-*, G-OPS-*, G-BIZ-*, G-DAT-*
 /// Legacy: REQ-*, NFR-*, BIZ-*, DATA-*
 fn extract_req_ids_from_content(content: &str) -> Vec<String> {
-    let re = regex::Regex::new(r"\*\*((G-(FUN|OPS|BIZ|DAT)|REQ|NFR|BIZ|DATA)-[A-Z0-9-]+)\*\*").unwrap();
+    let re =
+        regex::Regex::new(r"\*\*((G-(FUN|OPS|BIZ|DAT)|REQ|NFR|BIZ|DATA)-[A-Z0-9-]+)\*\*").unwrap();
     re.captures_iter(content)
         .map(|c| c[1].to_string())
         .collect()

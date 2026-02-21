@@ -61,13 +61,7 @@ fn test_current_layer_reflects_highest_unlocked() {
     let analysis = DiotimaAnalyzer::analyze("test-spec", "rfp", &reqs);
     // All layers should be unlocked (populated ones are 100%, empty ones auto-pass)
     // current_layer should be at least NonFunctional (order 2)
-    assert!(
-        analysis
-            .current_layer
-            .map(|l| l.order())
-            .unwrap_or(0)
-            >= 2
-    );
+    assert!(analysis.current_layer.map(|l| l.order()).unwrap_or(0) >= 2);
 }
 
 #[test]

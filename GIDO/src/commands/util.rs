@@ -76,7 +76,15 @@ pub enum UtilAction {
 /// Util 명령어 핸들러
 pub fn handle_util(action: UtilAction) -> Result<(), String> {
     match action {
-        UtilAction::Search { keyword, spec, in_requirements: _, in_design: _, in_tasks: _, korean, output: _ } => {
+        UtilAction::Search {
+            keyword,
+            spec,
+            in_requirements: _,
+            in_design: _,
+            in_tasks: _,
+            korean,
+            output: _,
+        } => {
             // Map to Query action - basic keyword search
             super::search::handle_search(super::search::SearchAction::Query {
                 keyword,
@@ -95,7 +103,11 @@ pub fn handle_util(action: UtilAction) -> Result<(), String> {
                 status: None,
             })
         }
-        UtilAction::Export { spec, format, output } => {
+        UtilAction::Export {
+            spec,
+            format,
+            output,
+        } => {
             // Map to appropriate export action based on format
             match format.as_str() {
                 "html" => super::export::handle_export(super::export::ExportAction::Html {
@@ -122,14 +134,16 @@ pub fn handle_util(action: UtilAction) -> Result<(), String> {
                 }),
             }
         }
-        UtilAction::Watch { path, debounce_ms, verbose } => {
-            super::watch::handle_watch(super::watch::WatchAction::Start {
-                path,
-                spec: None,
-                auto_analyze: false,
-                debounce: debounce_ms,
-                verbose,
-            })
-        }
+        UtilAction::Watch {
+            path,
+            debounce_ms,
+            verbose,
+        } => super::watch::handle_watch(super::watch::WatchAction::Start {
+            path,
+            spec: None,
+            auto_analyze: false,
+            debounce: debounce_ms,
+            verbose,
+        }),
     }
 }

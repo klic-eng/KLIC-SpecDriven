@@ -1,9 +1,9 @@
 //! Rule Generator tests
 
+use gido::muse::analyzers::AnalyzerResult;
 use gido::muse::generators::rule::RuleGenerator;
 use gido::muse::generators::Generator;
 use gido::muse::generators::SuggestionType;
-use gido::muse::analyzers::AnalyzerResult;
 
 #[test]
 fn test_rule_from_high_frequency_pattern() {
@@ -19,7 +19,10 @@ fn test_rule_from_high_frequency_pattern() {
 
     assert_eq!(suggestions.len(), 1);
     assert_eq!(suggestions[0].title, "TDD First Rule");
-    assert!(matches!(suggestions[0].suggestion_type, SuggestionType::Rule));
+    assert!(matches!(
+        suggestions[0].suggestion_type,
+        SuggestionType::Rule
+    ));
 }
 
 #[test]

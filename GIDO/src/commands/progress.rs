@@ -79,9 +79,15 @@ pub fn handle_progress(action: ProgressAction) -> Result<(), String> {
 }
 
 fn handle_show(detail: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📖 기도북 (Prayer Book)".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let specs = collect_specs()?;
 
@@ -95,10 +101,22 @@ fn handle_show(detail: bool) -> Result<(), String> {
 
     // 통계
     let total = specs.len();
-    let pending = specs.iter().filter(|s| s.status == SpecStatus::Pending).count();
-    let in_progress = specs.iter().filter(|s| s.status == SpecStatus::InProgress).count();
-    let completed = specs.iter().filter(|s| s.status == SpecStatus::Completed).count();
-    let blocked = specs.iter().filter(|s| s.status == SpecStatus::Blocked).count();
+    let pending = specs
+        .iter()
+        .filter(|s| s.status == SpecStatus::Pending)
+        .count();
+    let in_progress = specs
+        .iter()
+        .filter(|s| s.status == SpecStatus::InProgress)
+        .count();
+    let completed = specs
+        .iter()
+        .filter(|s| s.status == SpecStatus::Completed)
+        .count();
+    let blocked = specs
+        .iter()
+        .filter(|s| s.status == SpecStatus::Blocked)
+        .count();
 
     // 전체 현황
     println!("\n  {}", "📊 전체 현황".yellow());
@@ -122,7 +140,8 @@ fn handle_show(detail: bool) -> Result<(), String> {
             spec.status.label().to_string()
         };
 
-        println!("    {:<12} {} {:<20} {}",
+        println!(
+            "    {:<12} {} {:<20} {}",
             spec.name,
             spec.status.icon(),
             truncate(&get_spec_title(&spec.name), 20),
@@ -130,7 +149,10 @@ fn handle_show(detail: bool) -> Result<(), String> {
         );
 
         if detail {
-            println!("               요구사항: {}/{}", spec.implemented_count, spec.requirements_count);
+            println!(
+                "               요구사항: {}/{}",
+                spec.implemented_count, spec.requirements_count
+            );
         }
     }
 
@@ -150,9 +172,15 @@ fn handle_show(detail: bool) -> Result<(), String> {
 }
 
 fn handle_spec(name: &str) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", format!("       📜 {} 상세", name).cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let spec_dir = crate::gido_paths::specs_dir().join(name);
     if !spec_dir.exists() {
@@ -164,15 +192,15 @@ fn handle_spec(name: &str) -> Result<(), String> {
         return Err("requirements.md 파일이 없습니다.".to_string());
     }
 
-    let content = fs::read_to_string(&req_path)
-        .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+    let content = fs::read_to_string(&req_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
 
     // 메타데이터 파싱
     let status = extract_field(&content, "status").unwrap_or("draft".to_string());
     let version = extract_field(&content, "version").unwrap_or("1.0.0".to_string());
 
     // 요구사항 추출
-    let requirements: Vec<&str> = content.lines()
+    let requirements: Vec<&str> = content
+        .lines()
         .filter(|line| line.starts_with("**REQ-") || line.starts_with("**NFR-"))
         .collect();
 
@@ -210,7 +238,11 @@ fn handle_spec(name: &str) -> Result<(), String> {
     let files = ["requirements.md", "design.md", "tasks.md", "planning.md"];
     for file in files {
         let path = spec_dir.join(file);
-        let status_icon = if path.exists() { "✓".green() } else { "✗".dimmed() };
+        let status_icon = if path.exists() {
+            "✓".green()
+        } else {
+            "✗".dimmed()
+        };
         println!("    {} {}", status_icon, file);
     }
 
@@ -258,9 +290,7 @@ fn collect_specs() -> Result<Vec<SpecInfo>, String> {
         }
 
         // legacy 디렉토리 스킵
-        let name = path.file_name()
-            .and_then(|n| n.to_str())
-            .unwrap_or("");
+        let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
 
         if name == "legacy" || name.starts_with('.') {
             continue;
@@ -275,7 +305,8 @@ fn collect_specs() -> Result<Vec<SpecInfo>, String> {
         let status_str = extract_field(&content, "status").unwrap_or("draft".to_string());
         let status = SpecStatus::from_str(&status_str);
 
-        let requirements_count = content.matches("**REQ-").count() + content.matches("**NFR-").count();
+        let requirements_count =
+            content.matches("**REQ-").count() + content.matches("**NFR-").count();
 
         // 구현 상태 추정 (간단히)
         let implemented_count = if status == SpecStatus::Completed {
@@ -318,12 +349,17 @@ fn extract_field(content: &str, field: &str) -> Option<String> {
 
 fn extract_req_id(line: &str) -> String {
     let start = line.find("**").unwrap_or(0) + 2;
-    let end = line[start..].find("**").map(|i| start + i).unwrap_or(line.len());
+    let end = line[start..]
+        .find("**")
+        .map(|i| start + i)
+        .unwrap_or(line.len());
     line[start..end].to_string()
 }
 
 fn get_spec_title(name: &str) -> String {
-    let req_path = crate::gido_paths::specs_dir().join(name).join("requirements.md");
+    let req_path = crate::gido_paths::specs_dir()
+        .join(name)
+        .join("requirements.md");
     if let Ok(content) = fs::read_to_string(&req_path) {
         // # Title 형식 찾기
         for line in content.lines() {

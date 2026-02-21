@@ -32,7 +32,6 @@ pub enum ReverseAction {
         verbose: bool,
 
         // === Phase 6: SDD-tool 개선 포인트 ===
-
         /// 심볼만 추출 (스펙 생성 없이 JSON 출력)
         #[arg(long)]
         extract_only: bool,
@@ -95,7 +94,6 @@ pub enum ReverseAction {
         verbose: bool,
 
         // === Phase 5.5 새 옵션 ===
-
         /// Rizin 사용 (고급 분석) - rizin 설치 필요
         #[arg(long)]
         rizin: bool,

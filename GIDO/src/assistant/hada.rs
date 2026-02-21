@@ -64,7 +64,11 @@ impl HadaThinkExecutor {
     }
 
     /// 오프라인 실행 (템플릿 기반)
-    fn execute_offline(spec_id: &str, task: &str, spec_content: &str) -> Result<HadaThinkResult, String> {
+    fn execute_offline(
+        spec_id: &str,
+        task: &str,
+        spec_content: &str,
+    ) -> Result<HadaThinkResult, String> {
         let phases = vec![
             PhaseResult {
                 name: "Inverter".to_string(),
@@ -97,11 +101,15 @@ impl HadaThinkExecutor {
         let docs_dir = Path::new("docs");
         let _ = std::fs::create_dir_all(docs_dir);
 
-        let filename = format!("hada_think_{}.md",
+        let filename = format!(
+            "hada_think_{}.md",
             chrono::Local::now().format("%Y%m%d_%H%M%S")
         );
         let report_path = docs_dir.join(&filename);
-        let _ = std::fs::write(&report_path, format!(r#"# HADA Think 분석 보고서
+        let _ = std::fs::write(
+            &report_path,
+            format!(
+                r#"# HADA Think 분석 보고서
 
 **과제**: {}
 **스펙**: {}
@@ -109,10 +117,17 @@ impl HadaThinkExecutor {
 
 {}
 
-"#, task, spec_id, chrono::Local::now().format("%Y-%m-%d"), phases.iter()
-            .map(|p| format!("## {} {}\n\n{}", p.icon, p.name, p.content))
-            .collect::<Vec<_>>()
-            .join("\n\n")));
+"#,
+                task,
+                spec_id,
+                chrono::Local::now().format("%Y-%m-%d"),
+                phases
+                    .iter()
+                    .map(|p| format!("## {} {}\n\n{}", p.icon, p.name, p.content))
+                    .collect::<Vec<_>>()
+                    .join("\n\n")
+            ),
+        );
 
         Ok(HadaThinkResult {
             task: task.to_string(),
@@ -123,21 +138,39 @@ impl HadaThinkExecutor {
     }
 
     /// 온라인 실행 (LLM API) - async 버전 (웹용)
-    async fn execute_online_async(spec_id: &str, task: &str, _spec_content: &str) -> Result<HadaThinkResult, String> {
+    async fn execute_online_async(
+        spec_id: &str,
+        task: &str,
+        _spec_content: &str,
+    ) -> Result<HadaThinkResult, String> {
         use tokio::time::{timeout, Duration};
 
         // HADA Think는 각 에이전트별로 90초, 전체 120초 타임아웃
         let phases = match timeout(Duration::from_secs(120), async {
             // 4개 에이전트 병렬 호출
             let (contra, radix, astra, lex) = tokio::join!(
-                Self::run_single_agent("Inverter", task, "리스크 분석 - 모든 계획의 파멸 시나리오 작성"),
-                Self::run_single_agent("Reducer", task, "제1원리 분석 - 관습 해체, 순수 데이터와 물리적 제약 추출"),
+                Self::run_single_agent(
+                    "Inverter",
+                    task,
+                    "리스크 분석 - 모든 계획의 파멸 시나리오 작성"
+                ),
+                Self::run_single_agent(
+                    "Reducer",
+                    task,
+                    "제1원리 분석 - 관습 해체, 순수 데이터와 물리적 제약 추출"
+                ),
                 Self::run_single_agent("Moonshoter", task, "10X 사고 - 질적 도약 전략 제안"),
-                Self::run_single_agent("Governor", task, "원칙 관리 - 결정 일관성 유지, 학습 시스템 구축")
+                Self::run_single_agent(
+                    "Governor",
+                    task,
+                    "원칙 관리 - 결정 일관성 유지, 학습 시스템 구축"
+                )
             );
             (contra, radix, astra, lex)
-        }).await {
-            Ok(phases_tuple) => phases_tuple,  // 타임아웃 내에 완료
+        })
+        .await
+        {
+            Ok(phases_tuple) => phases_tuple, // 타임아웃 내에 완료
             Err(_) => {
                 // 타임아웃 시 오프라인 모드로 폴백
                 return Self::execute_offline(spec_id, task, _spec_content);
@@ -158,15 +191,22 @@ impl HadaThinkExecutor {
                 icon: "🔬".to_string(),
                 content: match &phases.1 {
                     Ok(r) => {
-                        format!("{}\n\n**대안:**\n{}",
+                        format!(
+                            "{}\n\n**대안:**\n{}",
                             r.analysis,
-                            r.options.iter()
+                            r.options
+                                .iter()
                                 .enumerate()
-                                .map(|(i, opt)| format!("[{}] {} - {}", i + 1, opt.title, opt.description))
+                                .map(|(i, opt)| format!(
+                                    "[{}] {} - {}",
+                                    i + 1,
+                                    opt.title,
+                                    opt.description
+                                ))
                                 .collect::<Vec<_>>()
                                 .join("\n")
                         )
-                    },
+                    }
                     Err(e) => format!("❌ Reducer 실패: {}", e),
                 },
             },
@@ -175,15 +215,22 @@ impl HadaThinkExecutor {
                 icon: "🚀".to_string(),
                 content: match &phases.2 {
                     Ok(r) => {
-                        format!("{}\n\n**혁신적 대안:**\n{}",
+                        format!(
+                            "{}\n\n**혁신적 대안:**\n{}",
                             r.analysis,
-                            r.options.iter()
+                            r.options
+                                .iter()
                                 .enumerate()
-                                .map(|(i, opt)| format!("[{}] {} - {}", i + 1, opt.title, opt.description))
+                                .map(|(i, opt)| format!(
+                                    "[{}] {} - {}",
+                                    i + 1,
+                                    opt.title,
+                                    opt.description
+                                ))
                                 .collect::<Vec<_>>()
                                 .join("\n")
                         )
-                    },
+                    }
                     Err(e) => format!("❌ Moonshoter 실패: {}", e),
                 },
             },
@@ -192,15 +239,22 @@ impl HadaThinkExecutor {
                 icon: "📜".to_string(),
                 content: match &phases.3 {
                     Ok(r) => {
-                        format!("{}\n\n**점진적 대안:**\n{}",
+                        format!(
+                            "{}\n\n**점진적 대안:**\n{}",
                             r.analysis,
-                            r.options.iter()
+                            r.options
+                                .iter()
                                 .enumerate()
-                                .map(|(i, opt)| format!("[{}] {} - {}", i + 1, opt.title, opt.description))
+                                .map(|(i, opt)| format!(
+                                    "[{}] {} - {}",
+                                    i + 1,
+                                    opt.title,
+                                    opt.description
+                                ))
                                 .collect::<Vec<_>>()
                                 .join("\n")
                         )
-                    },
+                    }
                     Err(e) => format!("❌ Governor 실패: {}", e),
                 },
             },
@@ -210,12 +264,16 @@ impl HadaThinkExecutor {
         let docs_dir = Path::new("docs");
         let _ = std::fs::create_dir_all(docs_dir);
 
-        let filename = format!("hada_think_{}_online.md",
+        let filename = format!(
+            "hada_think_{}_online.md",
             chrono::Local::now().format("%Y%m%d_%H%M%S")
         );
         let report_path = docs_dir.join(&filename);
 
-        let _ = std::fs::write(&report_path, format!(r#"## 🧩 HADA Think 온라인 분석 완료
+        let _ = std::fs::write(
+            &report_path,
+            format!(
+                r#"## 🧩 HADA Think 온라인 분석 완료
 
 **과제**: {}
 **스펙**: {}
@@ -240,9 +298,16 @@ impl HadaThinkExecutor {
 ---
 
 ✅ **LLM 기반 실시간 분석 완료**
-"#, task, spec_id, chrono::Local::now().format("%Y-%m-%d"),
-            phase_results[0].content, phase_results[1].content,
-            phase_results[2].content, phase_results[3].content));
+"#,
+                task,
+                spec_id,
+                chrono::Local::now().format("%Y-%m-%d"),
+                phase_results[0].content,
+                phase_results[1].content,
+                phase_results[2].content,
+                phase_results[3].content
+            ),
+        );
 
         Ok(HadaThinkResult {
             task: task.to_string(),
@@ -256,7 +321,7 @@ impl HadaThinkExecutor {
     async fn run_single_agent(
         agent_name: &str,
         task: &str,
-        context: &str
+        context: &str,
     ) -> Result<crate::hada_types::AgentResponse, String> {
         use crate::hada_agents::execute_agent;
         use crate::hada_types::{Agent, AgentRequest};
@@ -275,11 +340,14 @@ impl HadaThinkExecutor {
             task: task.to_string(),
             context: context.to_string(),
             input_options: vec![],
-        }).await
+        })
+        .await
     }
 
     /// 에이전트 실행 헬퍼 (async 함수)
-    async fn run_agents(task: &str) -> (
+    async fn run_agents(
+        task: &str,
+    ) -> (
         Result<crate::hada_types::AgentResponse, String>,
         Result<crate::hada_types::AgentResponse, String>,
         Result<crate::hada_types::AgentResponse, String>,
@@ -293,35 +361,40 @@ impl HadaThinkExecutor {
             task: task.to_string(),
             context: "리스크 분석 - 모든 계획의 파멸 시나리오 작성".to_string(),
             input_options: vec![],
-        }).await;
+        })
+        .await;
 
         let radix = execute_agent(&AgentRequest {
             agent: Agent::Radix,
             task: task.to_string(),
             context: "제1원리 분석 - 관습 해체, 순수 데이터와 물리적 제약 추출".to_string(),
             input_options: vec![],
-        }).await;
+        })
+        .await;
 
         let astra = execute_agent(&AgentRequest {
             agent: Agent::Astra,
             task: task.to_string(),
             context: "10X 사고 - 질적 도약 전략 제안".to_string(),
             input_options: vec![],
-        }).await;
+        })
+        .await;
 
         let lex = execute_agent(&AgentRequest {
             agent: Agent::Lex,
             task: task.to_string(),
             context: "원칙 관리 - 결정 일관성 유지, 학습 시스템 구축".to_string(),
             input_options: vec![],
-        }).await;
+        })
+        .await;
 
         (contra, radix, astra, lex)
     }
 
     // 템플릿 함수들
     fn contra_template(task: &str, spec: &str) -> String {
-        format!(r#"🛡️ The Inverter (역전 사고)
+        format!(
+            r#"🛡️ The Inverter (역전 사고)
 
 **과제:** {}
 
@@ -340,11 +413,15 @@ impl HadaThinkExecutor {
 **오프라인 모드 분석** (스펙 내용):
 ```markdown
 {}
-```"#, task, spec.trim())
+```"#,
+            task,
+            spec.trim()
+        )
     }
 
     fn radix_template(task: &str, spec: &str) -> String {
-        format!(r#"🔬 The Reducer (제1원리)
+        format!(
+            r#"🔬 The Reducer (제1원리)
 
 **과제:** {}
 
@@ -364,11 +441,15 @@ impl HadaThinkExecutor {
 **오프라인 모드 분석** (스펙 내용):
 ```markdown
 {}
-```"#, task, spec.trim())
+```"#,
+            task,
+            spec.trim()
+        )
     }
 
     fn astra_template(task: &str, spec: &str) -> String {
-        format!(r#"🚀 The Moonshoter (10X 사고)
+        format!(
+            r#"🚀 The Moonshoter (10X 사고)
 
 **과제:** {}
 
@@ -388,11 +469,15 @@ impl HadaThinkExecutor {
 **오프라인 모드 분석** (스펙 내용):
 ```markdown
 {}
-```"#, task, spec.trim())
+```"#,
+            task,
+            spec.trim()
+        )
     }
 
     fn lex_template(task: &str, spec: &str) -> String {
-        format!(r#"📜 The Governor (원칙 관리)
+        format!(
+            r#"📜 The Governor (원칙 관리)
 
 **과제:** {}
 
@@ -413,11 +498,15 @@ impl HadaThinkExecutor {
 **오프라인 모드 분석** (스펙 내용):
 ```markdown
 {}
-```"#, task, spec.trim())
+```"#,
+            task,
+            spec.trim()
+        )
     }
 
     fn summa_template(task: &str) -> String {
-        format!(r#"🧩 The Paradox Orchestrator (패러독스 조율)
+        format!(
+            r#"🧩 The Paradox Orchestrator (패러독스 조율)
 
 **과제:** {}
 
@@ -432,6 +521,8 @@ impl HadaThinkExecutor {
 - MVP: 핵심 모듈에만 적용 (Reducer + Governor)
 - 성장: 단계적 확장
 - 혁신: Moonshoter 아이디어 통합
-"#, task)
+"#,
+            task
+        )
     }
 }

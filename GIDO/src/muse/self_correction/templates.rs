@@ -113,14 +113,8 @@ impl FeedbackTemplates {
             "티어 범위 초과 구현",
             "Constitution K-SPEC-003 위반 - 구현 범위는 목표 티어까지만",
         )
-        .with_correction(
-            "티어 확인",
-            "스펙의 목표 티어(MVP/Core/Product/RFP) 확인",
-        )
-        .with_correction(
-            "범위 조정",
-            "목표 티어 이상의 기능은 제거하거나 연기",
-        )
+        .with_correction("티어 확인", "스펙의 목표 티어(MVP/Core/Product/RFP) 확인")
+        .with_correction("범위 조정", "목표 티어 이상의 기능은 제거하거나 연기")
         .with_reference("docs/rules/gido-development.md#K-SPEC-003")
     }
 

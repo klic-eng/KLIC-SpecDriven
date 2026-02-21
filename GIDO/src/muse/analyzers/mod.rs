@@ -2,15 +2,15 @@
 //!
 //! 관찰 데이터에서 반복 패턴을 감지하는 분석 엔진
 
-pub mod jaccard;
-pub mod gsp;
-pub mod error_;
 pub mod engine;
+pub mod error_;
+pub mod gsp;
+pub mod jaccard;
 
-pub use jaccard::JaccardAnalyzer;
-pub use gsp::GspAnalyzer;
-pub use error_::ErrorAnalyzer;
 pub use engine::AnalysisEngine;
+pub use error_::ErrorAnalyzer;
+pub use gsp::GspAnalyzer;
+pub use jaccard::JaccardAnalyzer;
 
 /// 분析 결과
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]

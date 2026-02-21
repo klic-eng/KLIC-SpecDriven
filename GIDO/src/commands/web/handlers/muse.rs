@@ -3,16 +3,16 @@
 //! MUSE (Memory-Understanding-Skill-Evolution) REST API 핸들러
 
 use axum::{
-    extract::{Path, Query, Extension},
+    extract::{Extension, Path, Query},
     http::StatusCode,
-    response::{Json, Response, Html},
+    response::{Html, Json, Response},
 };
+use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
-use std::sync::Arc;
 use std::path::PathBuf;
-use chrono::Utc;
+use std::sync::Arc;
 
 use crate::commands::web::cache::ApiCache;
 
@@ -88,14 +88,14 @@ pub struct Instinct {
     pub action: String,
     pub evidence: String,
     pub created_at: String,
-    pub source: String,  // 'manual' | 'auto_discovered'
+    pub source: String, // 'manual' | 'auto_discovered'
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Suggestion {
     pub id: String,
     #[serde(rename = "type")]
-    pub suggestion_type: String,  // 'skill' | 'rule' | 'hook'
+    pub suggestion_type: String, // 'skill' | 'rule' | 'hook'
     pub title: String,
     pub description: String,
     pub confidence: f64,
@@ -158,7 +158,7 @@ pub struct ContextItem {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ContextItemMetadata {
     #[serde(rename = "itemType")]
-    pub item_type: String,  // 'Knowledge' | 'Learning' | 'Observation'
+    pub item_type: String, // 'Knowledge' | 'Learning' | 'Observation'
     pub validated: bool,
     pub domain: Option<String>,
 }
@@ -224,7 +224,8 @@ pub async fn get_observations(
     }
 
     // Parse limit parameter
-    let limit = params.get("limit")
+    let limit = params
+        .get("limit")
         .and_then(|l| l.parse::<usize>().ok())
         .unwrap_or(100);
 
@@ -247,10 +248,21 @@ pub async fn get_observations(
             }
 
             Some(Observation {
-                id: val.get("id").and_then(|i| i.as_str()).unwrap_or("").to_string(),
-                timestamp: val.get("timestamp").and_then(|t| t.as_str()).unwrap_or("").to_string(),
+                id: val
+                    .get("id")
+                    .and_then(|i| i.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+                timestamp: val
+                    .get("timestamp")
+                    .and_then(|t| t.as_str())
+                    .unwrap_or("")
+                    .to_string(),
                 event_type: event_type.to_string(),
-                session_id: val.get("session_id").and_then(|s| s.as_str()).map(|s| s.to_string()),
+                session_id: val
+                    .get("session_id")
+                    .and_then(|s| s.as_str())
+                    .map(|s| s.to_string()),
                 data: val.get("data").cloned().unwrap_or(serde_json::json!({})),
             })
         })
@@ -278,7 +290,8 @@ pub async fn get_observations_stats(
     }
 
     let mut total = 0i64;
-    let mut by_event_type: std::collections::HashMap<String, i64> = std::collections::HashMap::new();
+    let mut by_event_type: std::collections::HashMap<String, i64> =
+        std::collections::HashMap::new();
     let mut by_session: std::collections::HashMap<String, i64> = std::collections::HashMap::new();
     let mut latest: Option<String> = None;
 
@@ -372,7 +385,10 @@ pub async fn get_muse_status(
                 let path = muse_dir.join(file);
                 if path.exists() {
                     if let Ok(modified) = fs::metadata(&path).and_then(|m| m.modified()) {
-                        let file_time = modified.duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64;
+                        let file_time = modified
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .unwrap()
+                            .as_secs() as i64;
                         if file_time > last_time {
                             last_time = file_time;
                         }
@@ -410,14 +426,33 @@ pub async fn get_patterns(
         .filter(|line| !line.trim().is_empty())
         .filter_map(|line| {
             let val: serde_json::Value = serde_json::from_str(line).ok()?;
-            let pattern_val = val.get("description").and_then(|d| d.as_str()).unwrap_or("").to_string();
+            let pattern_val = val
+                .get("description")
+                .and_then(|d| d.as_str())
+                .unwrap_or("")
+                .to_string();
             Some(Pattern {
-                id: val.get("id").and_then(|i| i.as_str()).unwrap_or("").to_string(),
+                id: val
+                    .get("id")
+                    .and_then(|i| i.as_str())
+                    .unwrap_or("")
+                    .to_string(),
                 pattern: pattern_val.clone(),
-                confidence: val.get("confidence").and_then(|c| c.as_f64()).unwrap_or(0.0),
+                confidence: val
+                    .get("confidence")
+                    .and_then(|c| c.as_f64())
+                    .unwrap_or(0.0),
                 count: val.get("occurrences").and_then(|o| o.as_i64()).unwrap_or(0) as i64,
-                domain: val.get("domain").and_then(|d| d.as_str()).unwrap_or("").to_string(),
-                created_at: val.get("created_at").and_then(|t| t.as_str()).unwrap_or("").to_string(),
+                domain: val
+                    .get("domain")
+                    .and_then(|d| d.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+                created_at: val
+                    .get("created_at")
+                    .and_then(|t| t.as_str())
+                    .unwrap_or("")
+                    .to_string(),
             })
         })
         .collect();
@@ -453,11 +488,30 @@ pub async fn get_instincts(
         .filter_map(|line| {
             let val: serde_json::Value = serde_json::from_str(line).ok()?;
             Some(Instinct {
-                id: val.get("id").and_then(|i| i.as_str()).unwrap_or("").to_string(),
-                trigger: val.get("trigger").and_then(|t| t.as_str()).unwrap_or("").to_string(),
-                confidence: val.get("confidence").and_then(|c| c.as_f64()).unwrap_or(0.0),
-                domain: val.get("domain").and_then(|d| d.as_str()).unwrap_or("").to_string(),
-                action: val.get("action").and_then(|a| a.as_str()).unwrap_or("").to_string(),
+                id: val
+                    .get("id")
+                    .and_then(|i| i.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+                trigger: val
+                    .get("trigger")
+                    .and_then(|t| t.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+                confidence: val
+                    .get("confidence")
+                    .and_then(|c| c.as_f64())
+                    .unwrap_or(0.0),
+                domain: val
+                    .get("domain")
+                    .and_then(|d| d.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+                action: val
+                    .get("action")
+                    .and_then(|a| a.as_str())
+                    .unwrap_or("")
+                    .to_string(),
                 evidence: "".to_string(),
                 created_at: Utc::now().to_rfc3339(),
                 source: "auto_discovered".to_string(),
@@ -513,12 +567,35 @@ pub async fn get_suggestions(
         .filter_map(|line| {
             let val: serde_json::Value = serde_json::from_str(line).ok()?;
             Some(Suggestion {
-                id: val.get("id").and_then(|i| i.as_str()).unwrap_or("").to_string(),
-                suggestion_type: val.get("type").and_then(|t| t.as_str()).unwrap_or("").to_string(),
-                title: val.get("title").and_then(|t| t.as_str()).unwrap_or("").to_string(),
-                description: val.get("description").and_then(|d| d.as_str()).unwrap_or("").to_string(),
-                confidence: val.get("confidence").and_then(|c| c.as_f64()).unwrap_or(0.0),
-                created_at: val.get("created").and_then(|c| c.as_str()).unwrap_or("").to_string(),
+                id: val
+                    .get("id")
+                    .and_then(|i| i.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+                suggestion_type: val
+                    .get("type")
+                    .and_then(|t| t.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+                title: val
+                    .get("title")
+                    .and_then(|t| t.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+                description: val
+                    .get("description")
+                    .and_then(|d| d.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+                confidence: val
+                    .get("confidence")
+                    .and_then(|c| c.as_f64())
+                    .unwrap_or(0.0),
+                created_at: val
+                    .get("created")
+                    .and_then(|c| c.as_str())
+                    .unwrap_or("")
+                    .to_string(),
             })
         })
         .collect();
@@ -617,11 +694,79 @@ pub async fn generate_error_hook(
 pub async fn get_memory_summary(
     Extension(_cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<MemorySummary>, StatusCode> {
-    // TODO: 실제 MUSE 메모리 시스템과 연동
+    let muse_dir = muse_data_dir();
+
+    // Count items in each data file
+    let mut total_sessions = 0i64;
+    let mut memory_size = 0i64;
+    let mut recent_sessions = Vec::new();
+
+    // Count context items (each line is a session/context entry)
+    let context_file = muse_dir.join("context.jsonl");
+    if context_file.exists() {
+        if let Ok(metadata) = fs::metadata(&context_file) {
+            memory_size += metadata.len() as i64;
+        }
+        if let Ok(content) = fs::read_to_string(&context_file) {
+            let count = content.lines().filter(|l| !l.is_empty()).count() as i64;
+            total_sessions += count;
+
+            // Extract recent sessions
+            for line in content.lines().filter(|l| !l.is_empty()).take(10) {
+                if let Ok(ctx) = serde_json::from_str::<serde_json::Value>(line) {
+                    let date = ctx
+                        .get("created_at")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("unknown")
+                        .to_string();
+                    let layer = ctx
+                        .get("layer")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("unknown")
+                        .to_string();
+                    recent_sessions.push(SessionSummary {
+                        date,
+                        tasks: vec![layer],
+                        problems_solved: vec![],
+                        learnings: vec![],
+                    });
+                }
+            }
+        }
+    }
+
+    // Count instincts
+    let instincts_file = muse_dir.join("instincts.jsonl");
+    if instincts_file.exists() {
+        if let Ok(metadata) = fs::metadata(&instincts_file) {
+            memory_size += metadata.len() as i64;
+        }
+    }
+
+    // Count suggestions
+    let suggestions_file = muse_dir.join("suggestions.jsonl");
+    if suggestions_file.exists() {
+        if let Ok(metadata) = fs::metadata(&suggestions_file) {
+            memory_size += metadata.len() as i64;
+        }
+    }
+
+    // Count memory.md if exists
+    let memory_md = muse_dir.join("memory.md");
+    if memory_md.exists() {
+        if let Ok(metadata) = fs::metadata(&memory_md) {
+            memory_size += metadata.len() as i64;
+        }
+    }
+
+    // Sort recent_sessions by date descending
+    recent_sessions.sort_by(|a, b| b.date.cmp(&a.date));
+    recent_sessions.truncate(5);
+
     Ok(Json(MemorySummary {
-        total_sessions: 0,
-        recent_sessions: vec![],
-        memory_size: 0,
+        total_sessions,
+        recent_sessions,
+        memory_size,
     }))
 }
 
@@ -630,23 +775,72 @@ pub async fn get_markdown(
     Path(memory_type): Path<String>,
     Extension(_cache): Extension<Arc<ApiCache>>,
 ) -> Result<Html<String>, StatusCode> {
-    // TODO: 실제 MUSE markdown 파일 읽기
-    let content = match memory_type.as_str() {
-        "soul" => "# SOUL.md\n\nMUSE Soul content here.",
-        "memory" => "# MEMORY.md\n\nMUSE Memory content here.",
-        "heartbeat" => "# HEARTBEAT.md\n\nMUSE Heartbeat content here.",
+    let muse_dir = muse_data_dir();
+
+    let filename = match memory_type.as_str() {
+        "soul" => "SOUL.md",
+        "memory" => "MEMORY.md",
+        "heartbeat" => "HEARTBEAT.md",
         _ => return Err(StatusCode::NOT_FOUND),
     };
-    Ok(Html(content.to_string()))
+
+    let file_path = muse_dir.join(filename);
+
+    if !file_path.exists() {
+        // 파일이 없으면 기본 콘텐츠 반환
+        let default_content = match memory_type.as_str() {
+            "soul" => "# SOUL.md\n\n## 정체성\n\n이 프로젝트의 핵심 가치와 원칙을 정의합니다.\n\n",
+            "memory" => "# MEMORY.md\n\n## 기억\n\n세션 간 지속되는 학습 내용을 기록합니다.\n\n",
+            "heartbeat" => {
+                "# HEARTBEAT.md\n\n## 활동 로그\n\n최근 활동과 변경사항을 추적합니다.\n\n"
+            }
+            _ => return Err(StatusCode::NOT_FOUND),
+        };
+        return Ok(Html(default_content.to_string()));
+    }
+
+    match fs::read_to_string(&file_path) {
+        Ok(content) => Ok(Html(content)),
+        Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
+    }
 }
 
 /// Markdown 업데이트
 pub async fn update_markdown(
-    Path(_memory_type): Path<String>,
+    Path(memory_type): Path<String>,
     Extension(_cache): Extension<Arc<ApiCache>>,
+    body: String,
 ) -> Result<StatusCode, StatusCode> {
-    // TODO: 실제 MUSE markdown 파일 쓰기
-    Ok(StatusCode::OK)
+    let muse_dir = muse_data_dir();
+
+    let filename = match memory_type.as_str() {
+        "soul" => "SOUL.md",
+        "memory" => "MEMORY.md",
+        "heartbeat" => "HEARTBEAT.md",
+        _ => return Err(StatusCode::NOT_FOUND),
+    };
+
+    let file_path = muse_dir.join(filename);
+
+    // Parse JSON body to extract content
+    #[derive(serde::Deserialize)]
+    struct UpdateRequest {
+        content: String,
+    }
+
+    let update: UpdateRequest = serde_json::from_str(&body).map_err(|_| StatusCode::BAD_REQUEST)?;
+
+    // Ensure parent directory exists
+    if let Some(parent) = file_path.parent() {
+        if !parent.exists() {
+            let _ = fs::create_dir_all(parent);
+        }
+    }
+
+    match fs::write(&file_path, &update.content) {
+        Ok(_) => Ok(StatusCode::OK),
+        Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
+    }
 }
 
 /// 메모리 검색
@@ -683,9 +877,18 @@ pub async fn get_domains(
 ) -> Result<Json<Vec<DomainInfo>>, StatusCode> {
     // TODO: 실제 MUSE 도메인 클러스터링과 연동
     Ok(Json(vec![
-        DomainInfo { name: "code-style".to_string(), count: 0 },
-        DomainInfo { name: "testing".to_string(), count: 0 },
-        DomainInfo { name: "git".to_string(), count: 0 },
+        DomainInfo {
+            name: "code-style".to_string(),
+            count: 0,
+        },
+        DomainInfo {
+            name: "testing".to_string(),
+            count: 0,
+        },
+        DomainInfo {
+            name: "git".to_string(),
+            count: 0,
+        },
     ]))
 }
 
@@ -697,4 +900,3 @@ pub async fn evolve_domain(
     // TODO: 실제 MUSE 진화 생성기와 연동
     Err(StatusCode::NOT_IMPLEMENTED)
 }
-

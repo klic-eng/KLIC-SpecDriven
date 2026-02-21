@@ -5,7 +5,7 @@ use colored::Colorize;
 use std::fs;
 use std::path::Path;
 
-use crate::utils::{merge_dir_recursive, find_gido_core_source};
+use crate::utils::{find_gido_core_source, merge_dir_recursive};
 
 /// 설치 가능 여부 체크 (깨진 심볼릭 링크 포함)
 fn can_install(dst: &Path) -> bool {
@@ -14,7 +14,11 @@ fn can_install(dst: &Path) -> bool {
 
 /// GIDO 코어 (스펙 중심 개발) 설치
 /// .claude 디렉토리에는 symlink로 연결
-pub fn install_gido_core(_source: &Path, gido_target: &Path, claude_target: &Path) -> Result<(), Box<dyn std::error::Error>> {
+pub fn install_gido_core(
+    _source: &Path,
+    gido_target: &Path,
+    claude_target: &Path,
+) -> Result<(), Box<dyn std::error::Error>> {
     let _gido_core_source = find_gido_core_source()?;
 
     // specs 디렉토리 생성 (GIDO 스펙 저장 위치: .gido/specs/)
@@ -36,7 +40,10 @@ pub fn install_gido_core(_source: &Path, gido_target: &Path, claude_target: &Pat
         {
             use std::os::unix::fs::symlink;
             symlink("../../.gido/plugins/gido/commands", &commands_dst)?;
-            println!("  {} commands/gido → .gido/plugins/gido/commands", "✓".green());
+            println!(
+                "  {} commands/gido → .gido/plugins/gido/commands",
+                "✓".green()
+            );
         }
 
         #[cfg(windows)]
@@ -45,7 +52,10 @@ pub fn install_gido_core(_source: &Path, gido_target: &Path, claude_target: &Pat
             let target = gido_target.join("plugins").join("gido").join("commands");
             if target.exists() {
                 symlink_dir(&target, &commands_dst)?;
-                println!("  {} commands/gido → .gido/plugins/gido/commands", "✓".green());
+                println!(
+                    "  {} commands/gido → .gido/plugins/gido/commands",
+                    "✓".green()
+                );
             }
         }
     }

@@ -271,6 +271,12 @@ pub struct GapAnalysisResponse {
 
     #[serde(skip_serializing_if = "Option::is_none")]
     pub diotima: Option<DiotimaSummary>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cycle: Option<ErosCycleSummaryDto>,
+
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub suggestions: Vec<DeficiencySuggestionDto>,
 }
 
 #[derive(Serialize)]
@@ -308,6 +314,26 @@ pub struct DiotimaSummary {
     pub current_layer: u8,
     pub layers: Vec<DiotimaLayerSummary>,
     pub deficiency_count: usize,
+}
+
+/// Eros cycle summary DTO for web API
+#[derive(Serialize)]
+pub struct ErosCycleSummaryDto {
+    pub cycle_number: u32,
+    pub current_layer: u8,
+    pub resolved_count: usize,
+    pub escalated_count: usize,
+    pub total_deficiencies: usize,
+}
+
+/// Deficiency suggestion DTO for web API
+#[derive(Serialize)]
+pub struct DeficiencySuggestionDto {
+    pub suggestion_type: String,
+    pub layer: u8,
+    pub category: String,
+    pub description: String,
+    pub priority: u8,
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

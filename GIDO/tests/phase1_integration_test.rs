@@ -1,7 +1,9 @@
 //! Phase 1 완료 검증 통합 테스트
 
-use gido::hooks::{Hook, Matcher, registry::HookRegistry, runner::HookRunner, script::ScriptExecutor};
 use gido::hooks::types::HookEvent;
+use gido::hooks::{
+    registry::HookRegistry, runner::HookRunner, script::ScriptExecutor, Hook, Matcher,
+};
 
 #[tokio::test]
 async fn test_phase1_full_hook_workflow() {

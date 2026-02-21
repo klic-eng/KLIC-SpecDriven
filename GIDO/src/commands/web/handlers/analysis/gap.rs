@@ -16,6 +16,11 @@ pub async fn gap_handler() -> Json<GapAnalysisResponse> {
     let mut total_implemented = 0u32;
     let mut total_requirements = 0u32;
 
+    // Collect diotima data from the first spec that has it
+    let mut diotima_summary: Option<DiotimaSummary> = None;
+    let mut cycle_dto: Option<ErosCycleSummaryDto> = None;
+    let mut suggestion_dtos: Vec<DeficiencySuggestionDto> = Vec::new();
+
     for spec in &specs {
         let total = spec.requirements.total;
         let implemented = spec.requirements.mvp; // MVP assumed implemented
@@ -42,6 +47,64 @@ pub async fn gap_handler() -> Json<GapAnalysisResponse> {
             missing.push(format!("G-SFR-{}-{:03}", spec.id.to_uppercase(), i + 1));
         }
 
+        // Try to run diotima analysis for this spec
+        if diotima_summary.is_none() {
+            let spec_dir = gido::gido_paths::specs_dir().join(&spec.id);
+            if spec_dir.exists() {
+                if let Ok(gap_result) = crate::commands::gap::analyze_spec(&spec_dir) {
+                    if let Some(ref diotima) = gap_result.diotima {
+                        // Convert DiotimaAnalysis → DiotimaSummary
+                        let current_layer = diotima.current_layer.map(|l| l.order()).unwrap_or(0);
+
+                        let layers: Vec<DiotimaLayerSummary> = diotima
+                            .layers
+                            .iter()
+                            .map(|lr| DiotimaLayerSummary {
+                                layer: lr.layer.order(),
+                                label: lr.layer.label_kr().to_string(),
+                                match_rate: lr.match_rate,
+                                unlocked: lr.unlocked,
+                                is_empty: lr.is_empty,
+                                requirement_count: lr.requirement_ids.len(),
+                                missing_count: lr.missing_count,
+                            })
+                            .collect();
+
+                        diotima_summary = Some(DiotimaSummary {
+                            current_layer,
+                            layers,
+                            deficiency_count: diotima.deficiencies.len(),
+                        });
+
+                        // Generate suggestions from diotima analysis
+                        let suggestions = gido::diotima::suggestions::generate_suggestions(diotima);
+                        suggestion_dtos = suggestions
+                            .into_iter()
+                            .map(|s| DeficiencySuggestionDto {
+                                suggestion_type: format!("{:?}", s.suggestion_type),
+                                layer: s.layer.order(),
+                                category: s.category,
+                                description: s.description,
+                                priority: s.priority,
+                            })
+                            .collect();
+
+                        // Try to get Eros cycle from store
+                        let store = gido::diotima::store::DeficiencyStore::from_project();
+                        if let Ok(cycle) = store.get_current_cycle(&spec.id) {
+                            cycle_dto = Some(ErosCycleSummaryDto {
+                                cycle_number: cycle.cycle_number,
+                                current_layer: cycle.current_layer.order(),
+                                resolved_count: cycle.resolved_count,
+                                escalated_count: cycle.escalated_count,
+                                total_deficiencies: cycle.total_deficiencies,
+                            });
+                        }
+                    }
+                }
+            }
+        }
+
         spec_gaps.push(SpecGap {
             id: spec.id.clone(),
             title: spec.title.clone(),
@@ -66,6 +129,8 @@ pub async fn gap_handler() -> Json<GapAnalysisResponse> {
             needs_work,
         },
         specs: spec_gaps,
-        diotima: None, // Will be populated when per-spec diotima analysis is available
+        diotima: diotima_summary,
+        cycle: cycle_dto,
+        suggestions: suggestion_dtos,
     })
 }

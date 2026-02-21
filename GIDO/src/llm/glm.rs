@@ -190,12 +190,10 @@ impl GlmClient {
         let request = GlmRequest {
             model: self.model.clone(),
             max_tokens: self.max_tokens,
-            messages: vec![
-                GlmMessage {
-                    role: "user".to_string(),
-                    content: prompt.to_string(),
-                },
-            ],
+            messages: vec![GlmMessage {
+                role: "user".to_string(),
+                content: prompt.to_string(),
+            }],
         };
 
         let client = reqwest::blocking::Client::new();
@@ -230,7 +228,8 @@ impl GlmClient {
 
     /// EARS 형식으로 요구사항 변환
     pub fn convert_to_ears(&self, requirement: &str) -> Result<String, GlmError> {
-        let prompt = format!(r#"Convert the following requirement to EARS (Easy Approach to Requirements Syntax) format.
+        let prompt = format!(
+            r#"Convert the following requirement to EARS (Easy Approach to Requirements Syntax) format.
 
 EARS Format Rules:
 - Use WHEN/IF/WHERE/WHILE for conditions
@@ -241,14 +240,17 @@ EARS Format Rules:
 Original requirement:
 {}
 
-Provide ONLY the converted requirement in EARS format. No explanations."#, requirement);
+Provide ONLY the converted requirement in EARS format. No explanations."#,
+            requirement
+        );
 
         self.send_message(&prompt)
     }
 
     /// 스펙 품질 개선 제안
     pub fn suggest_improvements(&self, spec_content: &str) -> Result<String, GlmError> {
-        let prompt = format!(r#"Analyze the following specification and suggest improvements for EARS format compliance and RFC 2119 keyword usage.
+        let prompt = format!(
+            r#"Analyze the following specification and suggest improvements for EARS format compliance and RFC 2119 keyword usage.
 
 Specification:
 {}
@@ -256,7 +258,9 @@ Specification:
 Provide a brief list of specific improvements (max 5 items). Focus on:
 1. Requirements missing EARS format (WHEN/IF/THE SYSTEM SHALL)
 2. Incorrect RFC 2119 keyword usage (lowercase instead of UPPERCASE)
-3. Ambiguous language that should use RFC 2119 keywords"#, spec_content);
+3. Ambiguous language that should use RFC 2119 keywords"#,
+            spec_content
+        );
 
         self.send_message(&prompt)
     }

@@ -2,11 +2,7 @@
 //!
 //! 인지적 사고 검토 시스템 API
 
-use axum::{
-    extract::Path,
-    response::Json,
-    http::StatusCode,
-};
+use axum::{extract::Path, http::StatusCode, response::Json};
 use serde::{Deserialize, Serialize};
 use std::fs;
 
@@ -136,11 +132,10 @@ fn load_review(id: &str) -> Result<HadaReview, StatusCode> {
         return Err(StatusCode::NOT_FOUND);
     }
 
-    let content = fs::read_to_string(&review_path)
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let content =
+        fs::read_to_string(&review_path).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    serde_json::from_str(&content)
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
+    serde_json::from_str(&content).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
 }
 
 fn list_all_reviews() -> Vec<HadaReview> {
@@ -275,8 +270,7 @@ pub async fn delete_review_handler(Path(id): Path<String>) -> Result<StatusCode,
         return Err(StatusCode::NOT_FOUND);
     }
 
-    fs::remove_file(&review_path)
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    fs::remove_file(&review_path).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     Ok(StatusCode::NO_CONTENT)
 }

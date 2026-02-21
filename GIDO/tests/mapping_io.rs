@@ -1,5 +1,5 @@
 // tests/mapping_io.rs
-use gido::mapping::{MappingFile, MappingManager, MappingEntry};
+use gido::mapping::{MappingEntry, MappingFile, MappingManager};
 use tempfile::tempdir;
 
 #[test]
@@ -26,7 +26,9 @@ fn test_save_mapping_file() {
     let dir = tempdir().unwrap();
     let manager = MappingManager::with_root(dir.path().to_path_buf());
 
-    let mut mapping_file = MappingFile { mappings: Default::default() };
+    let mut mapping_file = MappingFile {
+        mappings: Default::default(),
+    };
     let entry = MappingEntry {
         files: vec!["src/test.rs".to_string()],
         functions: vec![],

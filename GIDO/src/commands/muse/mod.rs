@@ -105,9 +105,7 @@ impl MuseCommand {
     /// Execute command
     pub async fn run(self) -> Result<(), String> {
         match &self {
-            MuseCommand::Suggest { self_correct } => {
-                suggest::run_suggest(*self_correct).await
-            }
+            MuseCommand::Suggest { self_correct } => suggest::run_suggest(*self_correct).await,
 
             MuseCommand::Suggestions => suggest::run_suggestions().await,
 

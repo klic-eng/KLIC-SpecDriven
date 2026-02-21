@@ -2,18 +2,14 @@
 //!
 //! Provides REST API endpoint for quality gate status
 
-use axum::{
-    http::StatusCode,
-    response::Json,
-    extract::Extension,
-};
-use serde::{Deserialize, Serialize};
+use axum::{extract::Extension, http::StatusCode, response::Json};
 use chrono::Utc;
+use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use std::time::Duration;
 
-use gido::code_quality::{QualityGate, GateConfig};
 use super::super::cache::ApiCache;
+use gido::code_quality::{GateConfig, QualityGate};
 
 /// Quality Gate Status Response
 #[derive(Serialize, Deserialize)]
@@ -112,7 +108,14 @@ pub async fn quality_gate(
 
     // Cache for 30 seconds (quality gate scans are expensive)
     if let Ok(json_str) = serde_json::to_string(&response) {
-        cache.quality_gate.set(cache_key.to_string(), json_str, Some(Duration::from_secs(30))).await;
+        cache
+            .quality_gate
+            .set(
+                cache_key.to_string(),
+                json_str,
+                Some(Duration::from_secs(30)),
+            )
+            .await;
     }
 
     Ok(Json(response))

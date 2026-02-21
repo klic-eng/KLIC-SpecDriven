@@ -9,10 +9,22 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "event")]
 pub enum HookEvent {
-    UserPromptSubmit { timestamp: DateTime<Utc>, prompt: String },
-    PreToolUse { timestamp: DateTime<Utc>, tool_name: String },
-    PostToolUse { timestamp: DateTime<Utc>, tool_name: String, output: String },
-    Stop { timestamp: DateTime<Utc> },
+    UserPromptSubmit {
+        timestamp: DateTime<Utc>,
+        prompt: String,
+    },
+    PreToolUse {
+        timestamp: DateTime<Utc>,
+        tool_name: String,
+    },
+    PostToolUse {
+        timestamp: DateTime<Utc>,
+        tool_name: String,
+        output: String,
+    },
+    Stop {
+        timestamp: DateTime<Utc>,
+    },
 }
 
 /// 단일 훅 정의

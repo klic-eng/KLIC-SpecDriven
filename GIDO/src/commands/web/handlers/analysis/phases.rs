@@ -2,10 +2,10 @@
 //!
 //! Tracks spec development phase progress
 
+use crate::commands::web::helpers::*;
+use crate::commands::web::types::*;
 use axum::response::Json;
 use std::path::Path;
-use crate::commands::web::types::*;
-use crate::commands::web::helpers::*;
 
 /// Phase progress handler - returns actual spec-by-spec progress
 pub async fn phases_handler() -> Json<PhaseProgressResponse> {
@@ -19,7 +19,8 @@ pub async fn phases_handler() -> Json<PhaseProgressResponse> {
                 .filter_map(|e| e.ok())
                 .filter(|e| e.path().is_dir())
                 .filter(|e| {
-                    e.file_name().to_str()
+                    e.file_name()
+                        .to_str()
                         .map(|n| !n.starts_with('_') && !n.starts_with('.'))
                         .unwrap_or(false)
                 })
@@ -78,7 +79,8 @@ pub async fn phases_handler() -> Json<PhaseProgressResponse> {
     }
 
     // Find current in-progress spec
-    let current = phases.iter()
+    let current = phases
+        .iter()
         .find(|p| p.status == "in_progress")
         .map(|p| p.number)
         .unwrap_or(1);

@@ -1,8 +1,8 @@
 //! Compliance 타입 정의
 
+use crate::compliance::pii_filter::PiiSeverity;
 use clap::Subcommand;
 use std::path::PathBuf;
-use crate::compliance::pii_filter::PiiSeverity;
 
 #[derive(Subcommand, Clone)]
 pub enum ComplianceAction {
@@ -82,9 +82,9 @@ pub struct ScanResult {
     pub total_files: usize,
     pub scanned_files: usize,
     pub files_with_issues: usize,
-    pub absolute_violations: usize,  // 절대 금지 (주민번호, 카드번호 등)
-    pub critical_violations: usize,  // 매우 위험 (회사 기밀)
-    pub high_violations: usize,      // 위험 (개인정보)
+    pub absolute_violations: usize, // 절대 금지 (주민번호, 카드번호 등)
+    pub critical_violations: usize, // 매우 위험 (회사 기밀)
+    pub high_violations: usize,     // 위험 (개인정보)
     pub issues: Vec<FileIssue>,
 }
 
@@ -96,10 +96,9 @@ pub struct FileIssue {
 
 /// 코드 파일 확장자
 pub const CODE_EXTENSIONS: &[&str] = &[
-    "rs", "py", "js", "ts", "tsx", "jsx", "java", "go", "rb", "php",
-    "c", "cpp", "h", "hpp", "cs", "swift", "kt", "scala", "sh", "bash",
-    "sql", "json", "yaml", "yml", "toml", "xml", "html", "css", "scss",
-    "md", "txt", "env", "config", "conf", "ini",
+    "rs", "py", "js", "ts", "tsx", "jsx", "java", "go", "rb", "php", "c", "cpp", "h", "hpp", "cs",
+    "swift", "kt", "scala", "sh", "bash", "sql", "json", "yaml", "yml", "toml", "xml", "html",
+    "css", "scss", "md", "txt", "env", "config", "conf", "ini",
 ];
 
 /// 고영향 AI 10대 영역 (AI 기본법 2026)
@@ -119,10 +118,10 @@ pub const HIGH_IMPACT_DOMAINS: &[(&str, &str)] = &[
 /// 위험 수준
 #[derive(Clone, Copy, PartialEq)]
 pub enum RiskLevel {
-    Critical,  // 심각
-    High,      // 높음
-    Medium,    // 중간
-    Low,       // 낮음
+    Critical, // 심각
+    High,     // 높음
+    Medium,   // 중간
+    Low,      // 낮음
 }
 
 impl RiskLevel {

@@ -92,17 +92,17 @@ pub struct ImpactAnalysis {
 #[derive(Debug, Clone, Default)]
 pub struct FileDependency {
     pub path: String,
-    pub imports: Vec<String>,       // 이 파일이 import하는 것
-    pub imported_by: Vec<String>,   // 이 파일을 import하는 것
-    pub functions: Vec<String>,     // 정의된 함수
-    pub calls: Vec<String>,         // 호출하는 함수
+    pub imports: Vec<String>,     // 이 파일이 import하는 것
+    pub imported_by: Vec<String>, // 이 파일을 import하는 것
+    pub functions: Vec<String>,   // 정의된 함수
+    pub calls: Vec<String>,       // 호출하는 함수
 }
 
 /// 의존성 그래프
 #[derive(Debug, Clone, Default)]
 pub struct DependencyGraph {
     pub files: HashMap<String, FileDependency>,
-    pub edges: Vec<(String, String)>,  // (from, to)
+    pub edges: Vec<(String, String)>, // (from, to)
 }
 
 /// 스펙 변경 내역

@@ -2,15 +2,11 @@
 //!
 //! 대시보드, 스펙 목록, 상세 조회, CRUD 기능
 
-use axum::{
-    extract::Path,
-    response::Json,
-    http::StatusCode,
-};
+use axum::{extract::Path, http::StatusCode, response::Json};
 
-use crate::analyzers::SpecTrust5Analyzer;
-use super::super::types::*;
 use super::super::helpers::*;
+use super::super::types::*;
+use crate::analyzers::SpecTrust5Analyzer;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 대시보드 핸들러
@@ -22,7 +18,12 @@ pub async fn dashboard_handler() -> Json<DashboardResponse> {
     let (implemented, missing) = count_sync_status(&specs);
 
     let mut categories = std::collections::HashMap::new();
-    let mut tiers = TierDistribution { mvp: 0, core: 0, product: 0, rfp: 0 };
+    let mut tiers = TierDistribution {
+        mvp: 0,
+        core: 0,
+        product: 0,
+        rfp: 0,
+    };
     let mut total_reqs = 0u32;
 
     for spec in &specs {
@@ -33,7 +34,8 @@ pub async fn dashboard_handler() -> Json<DashboardResponse> {
         tiers.rfp += spec.requirements.rfp;
 
         // 카테고리 집계 (ID prefix 기반)
-        *categories.entry("G-SFR".to_string()).or_insert(0) += spec.requirements.mvp + spec.requirements.core;
+        *categories.entry("G-SFR".to_string()).or_insert(0) +=
+            spec.requirements.mvp + spec.requirements.core;
     }
 
     // 기본 카테고리 설정
@@ -92,7 +94,9 @@ pub async fn spec_detail_handler(Path(id): Path<String>) -> Result<Json<SpecDeta
     get_spec_detail(&id).await
 }
 
-pub async fn spec_detail_with_phase_handler(Path((id, phase)): Path<(String, String)>) -> Result<Json<SpecDetail>, StatusCode> {
+pub async fn spec_detail_with_phase_handler(
+    Path((id, phase)): Path<(String, String)>,
+) -> Result<Json<SpecDetail>, StatusCode> {
     let full_id = format!("{}/{}", id, phase);
     get_spec_detail(&full_id).await
 }
@@ -107,8 +111,7 @@ async fn get_spec_detail(id: &str) -> Result<Json<SpecDetail>, StatusCode> {
 
     // requirements.md 읽기
     let req_path = spec_dir.join("requirements.md");
-    let requirements_content = std::fs::read_to_string(&req_path)
-        .unwrap_or_default();
+    let requirements_content = std::fs::read_to_string(&req_path).unwrap_or_default();
 
     // design.md 읽기 (있으면)
     let design_path = spec_dir.join("design.md");
@@ -257,7 +260,9 @@ pub async fn create_spec_handler(
     std::fs::create_dir_all(&spec_dir).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     // YAML frontmatter + requirements 내용 생성
-    let tags_str = payload.tags.iter()
+    let tags_str = payload
+        .tags
+        .iter()
         .map(|t| format!("\"{}\"", t))
         .collect::<Vec<_>>()
         .join(", ");
@@ -327,12 +332,17 @@ pub async fn update_spec_handler(
     }
 
     // YAML frontmatter 메타데이터 업데이트
-    if payload.title.is_some() || payload.tier.is_some() || payload.priority.is_some() || payload.status.is_some() || payload.tags.is_some() {
+    if payload.title.is_some()
+        || payload.tier.is_some()
+        || payload.priority.is_some()
+        || payload.status.is_some()
+        || payload.tags.is_some()
+    {
         // 간단한 YAML 업데이트 (실제 구현에서는 yaml 크레이트 사용)
         if let Some(ref title) = payload.title {
             content = content.replace(
                 &format!("title: \"{}\"", extract_yaml_value(&content, "title")),
-                &format!("title: \"{}\"", title)
+                &format!("title: \"{}\"", title),
             );
         }
         if let Some(ref tier) = payload.tier {
@@ -340,7 +350,7 @@ pub async fn update_spec_handler(
             if !old_tier.is_empty() {
                 content = content.replace(
                     &format!("tier: \"{}\"", old_tier),
-                    &format!("tier: \"{}\"", tier)
+                    &format!("tier: \"{}\"", tier),
                 );
             }
         }
@@ -349,7 +359,7 @@ pub async fn update_spec_handler(
             if !old_status.is_empty() {
                 content = content.replace(
                     &format!("status: \"{}\"", old_status),
-                    &format!("status: \"{}\"", status)
+                    &format!("status: \"{}\"", status),
                 );
             }
         }
@@ -360,7 +370,7 @@ pub async fn update_spec_handler(
         if !old_date.is_empty() {
             content = content.replace(
                 &format!("updated_at: \"{}\"", old_date),
-                &format!("updated_at: \"{}\"", today)
+                &format!("updated_at: \"{}\"", today),
             );
         }
     }
@@ -370,13 +380,15 @@ pub async fn update_spec_handler(
     // design.md 업데이트
     if let Some(design_content) = &payload.design_content {
         let design_path = spec_dir.join("design.md");
-        std::fs::write(&design_path, design_content).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+        std::fs::write(&design_path, design_content)
+            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     }
 
     // tasks.md 업데이트
     if let Some(tasks_content) = &payload.tasks_content {
         let tasks_path = spec_dir.join("tasks.md");
-        std::fs::write(&tasks_path, tasks_content).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+        std::fs::write(&tasks_path, tasks_content)
+            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     }
 
     Ok(Json(SpecMutationResponse {
@@ -403,7 +415,9 @@ pub async fn delete_spec_handler(
     let spec_dir = specs_dir.join(&id);
 
     // 안전 검증: 정규화된 경로가 specs_dir 내에 있는지 확인
-    let canonical_specs = specs_dir.canonicalize().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let canonical_specs = specs_dir
+        .canonicalize()
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let canonical_spec = spec_dir.canonicalize().map_err(|_| StatusCode::NOT_FOUND)?;
 
     if !canonical_spec.starts_with(&canonical_specs) {

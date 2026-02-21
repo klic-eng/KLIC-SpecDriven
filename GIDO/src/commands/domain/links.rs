@@ -2,17 +2,16 @@
 //!
 //! link, unlink, depends 명령어 구현
 
-use colored::Colorize;
+use super::helpers::{create_domain_metadata, load_registry, save_registry, spec_exists};
 use super::types::DependencyType;
-use super::helpers::{
-    load_registry, save_registry, spec_exists, create_domain_metadata,
-};
+use colored::Colorize;
 
 /// 스펙을 도메인에 연결
 pub fn handle_link(domain_id: &str, spec_ids: &[String]) -> Result<(), String> {
     let mut registry = load_registry()?;
 
-    let domain = registry.get_mut(domain_id)
+    let domain = registry
+        .get_mut(domain_id)
         .ok_or_else(|| format!("도메인을 찾을 수 없습니다: {}", domain_id))?;
 
     let mut linked = Vec::new();
@@ -72,7 +71,8 @@ pub fn handle_link(domain_id: &str, spec_ids: &[String]) -> Result<(), String> {
 pub fn handle_unlink(domain_id: &str, spec_ids: &[String]) -> Result<(), String> {
     let mut registry = load_registry()?;
 
-    let domain = registry.get_mut(domain_id)
+    let domain = registry
+        .get_mut(domain_id)
         .ok_or_else(|| format!("도메인을 찾을 수 없습니다: {}", domain_id))?;
 
     let mut unlinked = Vec::new();
@@ -118,11 +118,12 @@ pub fn handle_depends(
     description: Option<String>,
 ) -> Result<(), String> {
     // 의존성 타입 파싱
-    let dep_type = DependencyType::from_str(dep_type_str)
-        .ok_or_else(|| format!(
+    let dep_type = DependencyType::from_str(dep_type_str).ok_or_else(|| {
+        format!(
             "잘못된 의존성 타입: {} (uses, extends, implements 중 하나)",
             dep_type_str
-        ))?;
+        )
+    })?;
 
     let mut registry = load_registry()?;
 
@@ -165,7 +166,10 @@ pub fn handle_depends(
     if let Ok(result) = super::graph::detect_cycles(&registry) {
         if result.has_cycle {
             println!();
-            println!("{} 의존성 사이클이 감지되었습니다!", "Warning:".yellow().bold());
+            println!(
+                "{} 의존성 사이클이 감지되었습니다!",
+                "Warning:".yellow().bold()
+            );
             for cycle in &result.cycles {
                 println!("    {} {}", "Cycle:".red(), cycle.join(" → "));
             }
@@ -179,7 +183,8 @@ pub fn handle_depends(
 pub fn handle_remove_dependency(source_id: &str, target_id: &str) -> Result<(), String> {
     let mut registry = load_registry()?;
 
-    let domain = registry.get_mut(source_id)
+    let domain = registry
+        .get_mut(source_id)
         .ok_or_else(|| format!("도메인을 찾을 수 없습니다: {}", source_id))?;
 
     if domain.remove_dependency(target_id) {

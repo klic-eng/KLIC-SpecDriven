@@ -1,13 +1,13 @@
 //! Phase 2.5 Markdown Storage 완료 검증
 
+use chrono::Utc;
 use gido::muse::{
-    markdown::{MarkdownStorage, MarkdownType, MarkdownEntry},
-    sync::MarkdownSync,
+    markdown::{MarkdownEntry, MarkdownStorage, MarkdownType},
     storage::JsonlStorage,
+    sync::MarkdownSync,
     types::Observation,
 };
 use tempfile::TempDir;
-use chrono::Utc;
 
 #[tokio::test]
 async fn test_phase2_5_full_workflow() {
@@ -29,7 +29,7 @@ async fn test_phase2_5_full_workflow() {
     let entry = MarkdownEntry::new(
         "Integration Test".to_string(),
         "Phase 2.5 test passed".to_string(),
-        vec!["test".to_string()]
+        vec!["test".to_string()],
     );
     storage.append(MarkdownType::Memory, &entry).await.unwrap();
 
@@ -44,7 +44,11 @@ async fn test_phase2_5_sync_workflow() {
     let temp_dir = TempDir::new().unwrap();
 
     // JSONL에 테스트 데이터
-    let jsonl_path = temp_dir.path().join(".gido").join("muse").join("observations.jsonl");
+    let jsonl_path = temp_dir
+        .path()
+        .join(".gido")
+        .join("muse")
+        .join("observations.jsonl");
     let jsonl_storage = JsonlStorage::new(jsonl_path.clone());
 
     let obs = Observation {
@@ -63,7 +67,10 @@ async fn test_phase2_5_sync_workflow() {
     md_storage.initialize().await.unwrap();
 
     // 동기화 (create new instances to avoid move)
-    let sync = MarkdownSync::new(JsonlStorage::new(jsonl_path), MarkdownStorage::new(temp_dir.path()));
+    let sync = MarkdownSync::new(
+        JsonlStorage::new(jsonl_path),
+        MarkdownStorage::new(temp_dir.path()),
+    );
     sync.sync_to_memory().await.unwrap();
 
     // 확인 (read from original md_storage)
@@ -79,7 +86,11 @@ async fn test_phase2_5_heartbeat_workflow() {
     let storage = MarkdownStorage::new(temp_dir.path());
     storage.initialize().await.unwrap();
 
-    let jsonl_path = temp_dir.path().join(".gido").join("muse").join("observations.jsonl");
+    let jsonl_path = temp_dir
+        .path()
+        .join(".gido")
+        .join("muse")
+        .join("observations.jsonl");
     let jsonl_storage = JsonlStorage::new(jsonl_path);
 
     // sync for log_heartbeat

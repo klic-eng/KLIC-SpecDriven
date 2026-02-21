@@ -67,7 +67,7 @@ impl ConfidenceCalculator {
         &self,
         initial: f64,
         suggestion_id: &str,
-        feedback_store: &crate::muse::feedback::FeedbackStore
+        feedback_store: &crate::muse::feedback::FeedbackStore,
     ) -> Result<f64, String> {
         let feedbacks = feedback_store.load_for_suggestion(suggestion_id).await?;
         Ok(self.calculate(initial, &feedbacks, Utc::now()))

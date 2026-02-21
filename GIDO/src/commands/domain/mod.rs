@@ -4,12 +4,12 @@
 
 use clap::Subcommand;
 
-pub mod types;
-pub mod helpers;
-pub mod crud;
-pub mod links;
-pub mod graph;
 pub mod context;
+pub mod crud;
+pub mod graph;
+pub mod helpers;
+pub mod links;
+pub mod types;
 
 /// Domain 액션
 #[derive(Subcommand, Clone)]
@@ -125,44 +125,25 @@ pub enum DomainAction {
 /// Domain 명령어 핸들러
 pub fn handle_domain(action: DomainAction) -> Result<(), String> {
     match action {
-        DomainAction::Create { id, description } => {
-            crud::handle_create(&id, &description)
-        }
-        DomainAction::List { verbose, json } => {
-            crud::handle_list(verbose, json)
-        }
-        DomainAction::Show { id } => {
-            crud::handle_show(&id)
-        }
-        DomainAction::Delete { id, force } => {
-            crud::handle_delete(&id, force)
-        }
-        DomainAction::Rename { old, new } => {
-            crud::handle_rename(&old, &new)
-        }
-        DomainAction::Link { domain, specs } => {
-            links::handle_link(&domain, &specs)
-        }
-        DomainAction::Unlink { domain, specs } => {
-            links::handle_unlink(&domain, &specs)
-        }
-        DomainAction::Depends { source, target, dep_type, description } => {
-            links::handle_depends(&source, &target, &dep_type, description)
-        }
+        DomainAction::Create { id, description } => crud::handle_create(&id, &description),
+        DomainAction::List { verbose, json } => crud::handle_list(verbose, json),
+        DomainAction::Show { id } => crud::handle_show(&id),
+        DomainAction::Delete { id, force } => crud::handle_delete(&id, force),
+        DomainAction::Rename { old, new } => crud::handle_rename(&old, &new),
+        DomainAction::Link { domain, specs } => links::handle_link(&domain, &specs),
+        DomainAction::Unlink { domain, specs } => links::handle_unlink(&domain, &specs),
+        DomainAction::Depends {
+            source,
+            target,
+            dep_type,
+            description,
+        } => links::handle_depends(&source, &target, &dep_type, description),
         DomainAction::Undepends { source, target } => {
             links::handle_remove_dependency(&source, &target)
         }
-        DomainAction::Graph { format, output } => {
-            graph::handle_graph(&format, output.as_deref())
-        }
-        DomainAction::Validate => {
-            graph::handle_validate()
-        }
-        DomainAction::Switch { domains, clear } => {
-            context::handle_switch(&domains, clear)
-        }
-        DomainAction::Context => {
-            context::handle_context()
-        }
+        DomainAction::Graph { format, output } => graph::handle_graph(&format, output.as_deref()),
+        DomainAction::Validate => graph::handle_validate(),
+        DomainAction::Switch { domains, clear } => context::handle_switch(&domains, clear),
+        DomainAction::Context => context::handle_context(),
     }
 }

@@ -1,6 +1,6 @@
 // src/code_quality/rules.rs
-use serde::{Deserialize, Serialize};
 use regex::Regex;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 /// Quality rule definition
@@ -89,7 +89,10 @@ pub struct RuleChecker {
 impl RuleChecker {
     pub fn new() -> Self {
         Self {
-            secret_pattern: Regex::new(r#"(?i)(password|secret|api[_-]?key|token)\s*=\s*["'][^"']+["']"#).unwrap(),
+            secret_pattern: Regex::new(
+                r#"(?i)(password|secret|api[_-]?key|token)\s*=\s*["'][^"']+["']"#,
+            )
+            .unwrap(),
         }
     }
 
@@ -153,7 +156,9 @@ impl RuleChecker {
     /// Check for command injection vulnerabilities
     pub fn check_command_injection(&self, code: &str) -> Vec<Violation> {
         let mut violations = Vec::new();
-        let cmd_pattern = Regex::new(r#"Command::new\(["']sh["']\)\s*\.arg\(["']\-c["']\)\s*\.arg\(\s*format!"#).unwrap();
+        let cmd_pattern =
+            Regex::new(r#"Command::new\(["']sh["']\)\s*\.arg\(["']\-c["']\)\s*\.arg\(\s*format!"#)
+                .unwrap();
 
         for (line_num, line) in code.lines().enumerate() {
             if cmd_pattern.is_match(line) {
@@ -174,7 +179,7 @@ impl RuleChecker {
         let mut violations = Vec::new();
         // More comprehensive XSS patterns
         let xss_patterns = [
-            Regex::new(r#"(?i)\.innerHTML\s*=\s*[^=]"#).unwrap(),  // innerHTML = anything that's not another =
+            Regex::new(r#"(?i)\.innerHTML\s*=\s*[^=]"#).unwrap(), // innerHTML = anything that's not another =
             Regex::new(r#"format!\s*\(\s*["'].*<[^>]*>\{.*\}"#).unwrap(),
         ];
 
@@ -238,7 +243,10 @@ impl RuleChecker {
                 in_function = true;
                 function_start = line_num;
                 function_lines = 1;
-                brace_count = line.matches("{").count().saturating_sub(line.matches("}").count());
+                brace_count = line
+                    .matches("{")
+                    .count()
+                    .saturating_sub(line.matches("}").count());
             } else if in_function {
                 function_lines += 1;
                 brace_count += line.matches("{").count();
@@ -249,7 +257,10 @@ impl RuleChecker {
                         violations.push(Violation {
                             rule_id: "max-function-length".to_string(),
                             line: function_start + 1,
-                            message: format!("Function length {} exceeds maximum {}", function_lines, max_lines),
+                            message: format!(
+                                "Function length {} exceeds maximum {}",
+                                function_lines, max_lines
+                            ),
                             severity: RuleSeverity::High,
                         });
                     }
@@ -265,17 +276,25 @@ impl RuleChecker {
     pub fn check_too_many_params(&self, code: &str, max_params: usize) -> Vec<Violation> {
         let mut violations = Vec::new();
         // Match both Rust (fn name(...)) and TypeScript/JavaScript (function name(...))
-        let fn_pattern = Regex::new(r#"(fn|function|const\s+\w+\s*=\s*\w+)\s+\w+\s*\(([^)]*)\)"#).unwrap();
+        let fn_pattern =
+            Regex::new(r#"(fn|function|const\s+\w+\s*=\s*\w+)\s+\w+\s*\(([^)]*)\)"#).unwrap();
 
         for (line_num, line) in code.lines().enumerate() {
             if let Some(caps) = fn_pattern.captures(line) {
                 if let Some(params) = caps.get(2) {
-                    let param_count = params.as_str().split(',').filter(|s| !s.trim().is_empty()).count();
+                    let param_count = params
+                        .as_str()
+                        .split(',')
+                        .filter(|s| !s.trim().is_empty())
+                        .count();
                     if param_count > max_params {
                         violations.push(Violation {
                             rule_id: "max-params".to_string(),
                             line: line_num + 1,
-                            message: format!("Function has {} parameters, maximum is {}", param_count, max_params),
+                            message: format!(
+                                "Function has {} parameters, maximum is {}",
+                                param_count, max_params
+                            ),
                             severity: RuleSeverity::Medium,
                         });
                     }
@@ -331,7 +350,14 @@ impl RuleChecker {
     }
 
     /// Check all rules at once
-    pub fn check_all(&self, code: &str, max_complexity: usize, max_nesting: usize, max_fn_length: usize, max_params: usize) -> Vec<Violation> {
+    pub fn check_all(
+        &self,
+        code: &str,
+        max_complexity: usize,
+        max_nesting: usize,
+        max_fn_length: usize,
+        max_params: usize,
+    ) -> Vec<Violation> {
         let mut violations = Vec::new();
 
         violations.extend(self.check_secrets(code));
@@ -366,7 +392,10 @@ fn count_complexity_indicators(line: &str) -> usize {
     }
 
     // Nested parentheses also increase complexity
-    let depth = line.chars().filter(|&c| c == '(').count()
+    let depth = line
+        .chars()
+        .filter(|&c| c == '(')
+        .count()
         .saturating_sub(line.chars().filter(|&c| c == ')').count());
 
     count + depth.min(3)

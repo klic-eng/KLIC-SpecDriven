@@ -1,12 +1,12 @@
 //! 디렉토리 스캔 기능
 
-use std::fs;
-use std::collections::HashSet;
-use std::path::{Path, PathBuf};
 use colored::Colorize;
+use std::collections::HashSet;
+use std::fs;
+use std::path::{Path, PathBuf};
 
+use super::types::{FileIssue, ScanResult, CODE_EXTENSIONS};
 use crate::compliance::pii_filter::{check_pii, PiiSeverity};
-use super::types::{ScanResult, FileIssue, CODE_EXTENSIONS};
 
 /// .gitignore 패턴 파싱 (간단한 구현)
 pub fn parse_gitignore(path: &Path) -> HashSet<String> {
@@ -71,8 +71,7 @@ pub fn scan_directory(
     result: &mut ScanResult,
     verbose: bool,
 ) -> Result<(), String> {
-    let entries = fs::read_dir(dir)
-        .map_err(|e| format!("디렉토리 읽기 실패: {}", e))?;
+    let entries = fs::read_dir(dir).map_err(|e| format!("디렉토리 읽기 실패: {}", e))?;
 
     for entry in entries {
         let entry = entry.map_err(|e| format!("항목 읽기 실패: {}", e))?;
@@ -165,10 +164,22 @@ pub fn handle_scan(path: &str, verbose: bool) -> Result<(), String> {
         return Err(format!("경로가 존재하지 않습니다: {}", path));
     }
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       AI 기본법 준수 스캔".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
-    println!("  스캔 경로: {}", scan_path.canonicalize().unwrap_or(scan_path.clone()).display());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
+    println!(
+        "  스캔 경로: {}",
+        scan_path
+            .canonicalize()
+            .unwrap_or(scan_path.clone())
+            .display()
+    );
 
     let ignore_patterns = parse_gitignore(&scan_path);
     let mut result = ScanResult::default();
@@ -204,8 +215,8 @@ pub fn handle_scan(path: &str, verbose: bool) -> Result<(), String> {
 
 /// handle_project: .gido 설정 기반 프로젝트 스캔
 pub fn handle_project(verbose: bool) -> Result<(), String> {
-    let current_dir = std::env::current_dir()
-        .map_err(|e| format!("현재 디렉토리 확인 실패: {}", e))?;
+    let current_dir =
+        std::env::current_dir().map_err(|e| format!("현재 디렉토리 확인 실패: {}", e))?;
 
     // .gido 디렉토리 확인
     let gido_dir = crate::gido_paths::gido_dir();
@@ -214,9 +225,15 @@ pub fn handle_project(verbose: bool) -> Result<(), String> {
         return Err("GIDO 프로젝트가 아닙니다. 먼저 'gido init'을 실행하세요.".to_string());
     }
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       GIDO 프로젝트 준수 스캔".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("  프로젝트: {}", current_dir.display());
 
     let ignore_patterns = parse_gitignore(&current_dir);
@@ -237,8 +254,11 @@ pub fn handle_project(verbose: bool) -> Result<(), String> {
         scan_directory(&specs_dir, &HashSet::new(), &mut specs_result, verbose)?;
 
         if specs_result.files_with_issues > 0 {
-            println!("  {} SPEC 파일에서 {} 건의 문제 발견",
-                "⚠".red(), specs_result.files_with_issues);
+            println!(
+                "  {} SPEC 파일에서 {} 건의 문제 발견",
+                "⚠".red(),
+                specs_result.files_with_issues
+            );
         } else {
             println!("  {} SPEC 파일 검사 통과", "✓".green());
         }
@@ -249,26 +269,51 @@ pub fn handle_project(verbose: bool) -> Result<(), String> {
 
 /// 스캔 결과 출력
 pub fn print_scan_result(result: &ScanResult) {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       스캔 결과".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     println!("\n  {} 전체 파일: {}", "📁".cyan(), result.total_files);
     println!("  {} 스캔된 파일: {}", "📄".cyan(), result.scanned_files);
 
     if result.files_with_issues == 0 {
-        println!("\n  {} 문제 없음! AI 기본법 준수 상태입니다.", "✓".green().bold());
+        println!(
+            "\n  {} 문제 없음! AI 기본법 준수 상태입니다.",
+            "✓".green().bold()
+        );
     } else {
-        println!("\n  {} 문제 발견: {} 파일", "⚠".red().bold(), result.files_with_issues);
+        println!(
+            "\n  {} 문제 발견: {} 파일",
+            "⚠".red().bold(),
+            result.files_with_issues
+        );
 
         if result.absolute_violations > 0 {
-            println!("    {} 절대 금지 항목: {} 건", "🔴".red(), result.absolute_violations);
+            println!(
+                "    {} 절대 금지 항목: {} 건",
+                "🔴".red(),
+                result.absolute_violations
+            );
         }
         if result.critical_violations > 0 {
-            println!("    {} 매우 위험 항목: {} 건", "🟠".yellow(), result.critical_violations);
+            println!(
+                "    {} 매우 위험 항목: {} 건",
+                "🟠".yellow(),
+                result.critical_violations
+            );
         }
         if result.high_violations > 0 {
-            println!("    {} 위험 항목: {} 건", "🟡".yellow(), result.high_violations);
+            println!(
+                "    {} 위험 항목: {} 건",
+                "🟡".yellow(),
+                result.high_violations
+            );
         }
 
         // 상위 5개 문제 파일 표시
@@ -289,18 +334,32 @@ pub fn print_scan_result(result: &ScanResult) {
         }
     }
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     // 최종 판정
     if result.absolute_violations > 0 {
-        println!("{}", "⚠ AI에 입력 불가! 절대 금지 항목을 먼저 제거하세요.".red().bold());
+        println!(
+            "{}",
+            "⚠ AI에 입력 불가! 절대 금지 항목을 먼저 제거하세요."
+                .red()
+                .bold()
+        );
     } else if result.critical_violations > 0 {
-        println!("{}", "⚠ 주의 필요! 회사 기밀 정보를 확인하세요.".yellow().bold());
+        println!(
+            "{}",
+            "⚠ 주의 필요! 회사 기밀 정보를 확인하세요.".yellow().bold()
+        );
     } else if result.high_violations > 0 {
         println!("{}", "⚠ 개인정보 확인 필요. 익명화 후 사용하세요.".yellow());
     } else {
         println!("{}", "✓ 안전! AI에 입력해도 됩니다.".green().bold());
     }
 
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 }

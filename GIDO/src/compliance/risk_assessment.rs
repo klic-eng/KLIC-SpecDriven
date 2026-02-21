@@ -85,7 +85,6 @@ const RISK_PATTERNS: &[(&str, RiskCategory, f64)] = &[
     ("system(", RiskCategory::Malware, 0.6),
     ("subprocess.call", RiskCategory::Malware, 0.5),
     ("os.system", RiskCategory::Malware, 0.5),
-
     // 보안 위협 패턴
     ("password", RiskCategory::Security, 0.3),
     ("secret", RiskCategory::Security, 0.3),
@@ -93,7 +92,6 @@ const RISK_PATTERNS: &[(&str, RiskCategory, f64)] = &[
     ("private_key", RiskCategory::Security, 0.5),
     ("credentials", RiskCategory::Security, 0.4),
     ("token", RiskCategory::Security, 0.2),
-
     // 개인정보 패턴
     ("주민등록번호", RiskCategory::Privacy, 0.9),
     ("resident_id", RiskCategory::Privacy, 0.9),
@@ -102,7 +100,6 @@ const RISK_PATTERNS: &[(&str, RiskCategory, f64)] = &[
     ("credit_card", RiskCategory::Privacy, 0.7),
     ("phone_number", RiskCategory::Privacy, 0.5),
     ("email", RiskCategory::Privacy, 0.3),
-
     // SQL 인젝션 패턴
     ("' OR '1'='1", RiskCategory::Security, 0.9),
     ("'; DROP TABLE", RiskCategory::Security, 0.95),
@@ -172,8 +169,10 @@ pub fn assess_risk_detailed(content: &str, content_type: ContentType) -> RiskAss
     let cumulative_bonus = (risk_factors.len() as f64 * 0.05).min(0.2);
     let total_score = (max_score + cumulative_bonus).min(1.0);
 
-    let is_high_impact = total_score >= 0.5 ||
-        risk_factors.iter().any(|f| matches!(f.category, RiskCategory::Malware | RiskCategory::Privacy));
+    let is_high_impact = total_score >= 0.5
+        || risk_factors
+            .iter()
+            .any(|f| matches!(f.category, RiskCategory::Malware | RiskCategory::Privacy));
 
     let explanation = if risk_factors.is_empty() {
         "위험 요소가 감지되지 않았습니다.".to_string()
@@ -181,7 +180,9 @@ pub fn assess_risk_detailed(content: &str, content_type: ContentType) -> RiskAss
         format!(
             "{}개의 위험 요소 감지. 최고 위험: {}",
             risk_factors.len(),
-            risk_factors.iter().max_by(|a, b| a.score.partial_cmp(&b.score).unwrap())
+            risk_factors
+                .iter()
+                .max_by(|a, b| a.score.partial_cmp(&b.score).unwrap())
                 .map(|f| f.category.as_str())
                 .unwrap_or("없음")
         )
@@ -247,7 +248,11 @@ mod tests {
             }
         "#;
         let score = assess_risk(code, ContentType::Code);
-        assert!(score < 0.5, "안전한 코드의 위험도가 너무 높습니다: {}", score);
+        assert!(
+            score < 0.5,
+            "안전한 코드의 위험도가 너무 높습니다: {}",
+            score
+        );
     }
 
     #[test]
@@ -262,7 +267,10 @@ mod tests {
         let code = "let ssn = \"123-45-6789\";";
         let result = assess_risk_detailed(code, ContentType::Code);
         assert!(result.is_high_impact);
-        assert!(result.risk_factors.iter().any(|f| matches!(f.category, RiskCategory::Privacy)));
+        assert!(result
+            .risk_factors
+            .iter()
+            .any(|f| matches!(f.category, RiskCategory::Privacy)));
     }
 
     #[test]

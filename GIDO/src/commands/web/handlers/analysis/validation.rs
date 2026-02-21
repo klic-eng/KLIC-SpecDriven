@@ -2,9 +2,9 @@
 //!
 //! EARS + RFC 2119 spec validation
 
-use axum::response::Json;
-use crate::commands::web::types::*;
 use crate::commands::web::helpers::*;
+use crate::commands::web::types::*;
+use axum::response::Json;
 
 /// Spec validation handler - validates EARS format and RFC 2119 keywords
 pub async fn validation_handler() -> Json<ValidationResponse> {
@@ -13,8 +13,13 @@ pub async fn validation_handler() -> Json<ValidationResponse> {
     let mut total_errors = 0u32;
     let mut total_warnings = 0u32;
     let mut rfc_stats = Rfc2119Stats {
-        must: 0, shall: 0, should: 0, may: 0,
-        must_not: 0, shall_not: 0, should_not: 0,
+        must: 0,
+        shall: 0,
+        should: 0,
+        may: 0,
+        must_not: 0,
+        shall_not: 0,
+        should_not: 0,
     };
 
     let specs_dir = find_specs_dir();
@@ -38,9 +43,14 @@ pub async fn validation_handler() -> Json<ValidationResponse> {
 
                 // EARS format validation (simple pattern check)
                 for (line_num, line) in content.lines().enumerate() {
-                    if line.contains("**[G-") && !line.contains("WHEN") && !line.contains("시스템은")
-                        && !line.contains("MUST") && !line.contains("SHALL")
-                        && !line.contains("SHOULD") && !line.contains("MAY") {
+                    if line.contains("**[G-")
+                        && !line.contains("WHEN")
+                        && !line.contains("시스템은")
+                        && !line.contains("MUST")
+                        && !line.contains("SHALL")
+                        && !line.contains("SHOULD")
+                        && !line.contains("MAY")
+                    {
                         warnings.push(ValidationWarning {
                             line: (line_num + 1) as u32,
                             message: "RFC 2119 키워드(MUST/SHOULD/MAY)가 없습니다".to_string(),

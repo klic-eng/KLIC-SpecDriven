@@ -33,8 +33,14 @@ async fn test_memory_search_by_prefix() {
     let memory = Memory::new(storage);
 
     // 여러 기억 저장
-    memory.store("session:context:user", "user123").await.unwrap();
-    memory.store("session:context:project", "gido").await.unwrap();
+    memory
+        .store("session:context:user", "user123")
+        .await
+        .unwrap();
+    memory
+        .store("session:context:project", "gido")
+        .await
+        .unwrap();
     memory.store("other:key", "value").await.unwrap();
 
     // 접두사로 검색

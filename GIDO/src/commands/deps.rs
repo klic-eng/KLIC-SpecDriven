@@ -6,10 +6,7 @@ use colored::Colorize;
 use std::path::Path;
 use std::process::Command;
 
-use crate::installers::{
-    SUBMODULE_DEPS, DepsType, SubmoduleDeps,
-    install_submodule_deps,
-};
+use crate::installers::{install_submodule_deps, DepsType, SubmoduleDeps, SUBMODULE_DEPS};
 
 /// deps 서브커맨드
 #[derive(Subcommand)]
@@ -53,16 +50,49 @@ fn show_deps_status() -> Result<(), Box<dyn std::error::Error>> {
     let pip_ok = check_cmd("pip") || check_cmd("uv");
     let cargo_ok = check_cmd("cargo");
 
-    println!("  {} npm:   {}", status_icon(npm_ok), if npm_ok { "설치됨".green() } else { "미설치".red() });
-    println!("  {} pip:   {}", status_icon(pip_ok), if pip_ok { "설치됨".green() } else { "미설치".red() });
-    println!("  {} cargo: {}", status_icon(cargo_ok), if cargo_ok { "설치됨".green() } else { "미설치".red() });
+    println!(
+        "  {} npm:   {}",
+        status_icon(npm_ok),
+        if npm_ok {
+            "설치됨".green()
+        } else {
+            "미설치".red()
+        }
+    );
+    println!(
+        "  {} pip:   {}",
+        status_icon(pip_ok),
+        if pip_ok {
+            "설치됨".green()
+        } else {
+            "미설치".red()
+        }
+    );
+    println!(
+        "  {} cargo: {}",
+        status_icon(cargo_ok),
+        if cargo_ok {
+            "설치됨".green()
+        } else {
+            "미설치".red()
+        }
+    );
     println!();
 
     // 서브모듈 상태
     println!("{}", "서브모듈 의존성:".yellow());
     println!();
-    println!("  {:25} {:10} {:15} {:10}", "서브모듈", "타입", "설치 명령어", "상태");
-    println!("  {:25} {:10} {:15} {:10}", "-".repeat(25), "-".repeat(10), "-".repeat(15), "-".repeat(10));
+    println!(
+        "  {:25} {:10} {:15} {:10}",
+        "서브모듈", "타입", "설치 명령어", "상태"
+    );
+    println!(
+        "  {:25} {:10} {:15} {:10}",
+        "-".repeat(25),
+        "-".repeat(10),
+        "-".repeat(15),
+        "-".repeat(10)
+    );
 
     let gido_dev = find_gido_dev()?;
 
@@ -127,7 +157,11 @@ fn install_deps(module: Option<String>, global: bool) -> Result<(), Box<dyn std:
                 if path.exists() {
                     install_submodule_deps(&path, d.name, global)?;
                 } else {
-                    println!("  {} {} 서브모듈이 설치되어 있지 않습니다", "⚠".yellow(), name);
+                    println!(
+                        "  {} {} 서브모듈이 설치되어 있지 않습니다",
+                        "⚠".yellow(),
+                        name
+                    );
                     println!("    먼저 {} 실행하세요", "gido update".cyan());
                 }
             }
@@ -214,7 +248,11 @@ fn check_package_managers() -> Result<(), Box<dyn std::error::Error>> {
 
     if has_pip {
         let version = get_cmd_version("pip", &["--version"]);
-        println!("  {} pip {} 설치됨", "✓".green(), version.split_whitespace().next().unwrap_or(&version));
+        println!(
+            "  {} pip {} 설치됨",
+            "✓".green(),
+            version.split_whitespace().next().unwrap_or(&version)
+        );
     }
 
     if !has_uv && !has_pip {
@@ -255,7 +293,11 @@ fn check_package_managers() -> Result<(), Box<dyn std::error::Error>> {
     println!("{}", "Rust / Cargo:".yellow());
     if check_cmd("cargo") {
         let version = get_cmd_version("cargo", &["--version"]);
-        println!("  {} cargo {} 설치됨", "✓".green(), version.replace("cargo ", ""));
+        println!(
+            "  {} cargo {} 설치됨",
+            "✓".green(),
+            version.replace("cargo ", "")
+        );
     } else {
         println!("  {} cargo 미설치 (선택사항)", "⊘".yellow());
         println!();
@@ -269,7 +311,12 @@ fn check_package_managers() -> Result<(), Box<dyn std::error::Error>> {
     let pip_ok = has_uv || has_pip;
 
     if npm_ok && pip_ok {
-        println!("{}", "✨ 모든 필수 패키지 매니저가 설치되어 있습니다!".green().bold());
+        println!(
+            "{}",
+            "✨ 모든 필수 패키지 매니저가 설치되어 있습니다!"
+                .green()
+                .bold()
+        );
         println!("  이제 {} 실행 가능", "gido deps install".cyan());
     } else {
         println!("{}", "⚠ 일부 패키지 매니저가 필요합니다.".yellow());
@@ -309,7 +356,11 @@ fn get_cmd_version(cmd: &str, args: &[&str]) -> String {
 }
 
 fn status_icon(ok: bool) -> colored::ColoredString {
-    if ok { "✓".green() } else { "✗".red() }
+    if ok {
+        "✓".green()
+    } else {
+        "✗".red()
+    }
 }
 
 fn find_gido_dev() -> Result<std::path::PathBuf, Box<dyn std::error::Error>> {
@@ -355,9 +406,7 @@ fn check_module_installed(gido_dev: &Path, deps: &SubmoduleDeps) -> bool {
             // 글로벌 설치 확인
             check_cmd("moai") // moai-adk의 경우
         }
-        DepsType::Mixed => {
-            path.join("node_modules").exists()
-        }
+        DepsType::Mixed => path.join("node_modules").exists(),
         _ => true,
     }
 }

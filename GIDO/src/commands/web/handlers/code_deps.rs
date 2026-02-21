@@ -4,12 +4,12 @@
 
 use axum::{
     extract::{Path, Query},
-    response::Json,
     http::StatusCode,
+    response::Json,
 };
 use serde::{Deserialize, Serialize};
-use std::path::{Path as StdPath, PathBuf};
 use std::collections::{HashMap, HashSet};
+use std::path::{Path as StdPath, PathBuf};
 
 #[derive(Deserialize)]
 pub struct CodeDepsQuery {
@@ -134,7 +134,9 @@ fn analyze_dependencies(
             .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
         for entry in glob_match.filter_map(|e| e.ok()) {
-            if entry.extension().and_then(|e| e.to_str()) != Some(pattern.split('*').next_back().unwrap_or("")) {
+            if entry.extension().and_then(|e| e.to_str())
+                != Some(pattern.split('*').next_back().unwrap_or(""))
+            {
                 continue;
             }
 
@@ -155,7 +157,8 @@ fn extract_file_imports(file_path: &StdPath, language: &str) -> Vec<CodeDependen
         Err(_) => return deps,
     };
 
-    let file_name = file_path.file_name()
+    let file_name = file_path
+        .file_name()
         .and_then(|n| n.to_str())
         .unwrap_or("unknown")
         .to_string();
@@ -214,7 +217,9 @@ fn extract_js_imports(content: &str) -> Vec<String> {
     let mut imports = HashSet::new();
 
     // import { ... } from '...'
-    let re1 = regex::Regex::new(r#"import\s+(?:\{[^}]*\}|\*\s+as\s+\w+|\w+)\s+from\s+['"]([^'"]+)['"]"#).unwrap();
+    let re1 =
+        regex::Regex::new(r#"import\s+(?:\{[^}]*\}|\*\s+as\s+\w+|\w+)\s+from\s+['"]([^'"]+)['"]"#)
+            .unwrap();
     for caps in re1.captures_iter(content) {
         if let Some(path) = caps.get(1) {
             let import_path = path.as_str();
@@ -275,7 +280,8 @@ fn extract_go_imports(content: &str) -> Vec<String> {
     let re = regex::Regex::new(r#""(.*?)"#).unwrap();
     let mut imports = HashSet::new();
 
-    let in_import = content.find("import")
+    let in_import = content
+        .find("import")
         .and_then(|start| content[start..].find('('))
         .is_some();
 
@@ -336,9 +342,14 @@ fn generate_mermaid(deps: &[CodeDependency], _spec_id: &str) -> String {
     // 엣지 정의
     let mut added_edges: HashSet<String> = HashSet::new();
     for dep in deps {
-        let edge_key = format!("{} --> {}", dep.from.replace('.', "_"), dep.to.replace('.', "_"));
+        let edge_key = format!(
+            "{} --> {}",
+            dep.from.replace('.', "_"),
+            dep.to.replace('.', "_")
+        );
         if !added_edges.contains(&edge_key) {
-            graph.push_str(&format!("    {} --> {} : {}\n",
+            graph.push_str(&format!(
+                "    {} --> {} : {}\n",
                 dep.from.replace('.', "_"),
                 dep.to.replace('.', "_"),
                 dep.dep_type

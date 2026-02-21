@@ -2,15 +2,21 @@
 //!
 //! 스펙 파일들을 하나의 Markdown 파일로 병합
 
-use std::fs;
 use colored::Colorize;
+use std::fs;
 
 use super::helpers::{find_specs_dir, remove_first_heading};
 
 pub fn handle_markdown(name: &str, output: Option<&str>, toc: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📝 Markdown 병합".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let spec_dir = find_specs_dir().join(name);
     if !spec_dir.exists() {
@@ -37,8 +43,8 @@ pub fn handle_markdown(name: &str, output: Option<&str>, toc: bool) -> Result<()
     let req_path = spec_dir.join("requirements.md");
     if req_path.exists() {
         merged.push_str("## Requirements\n\n");
-        let content = fs::read_to_string(&req_path)
-            .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+        let content =
+            fs::read_to_string(&req_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
         let content = remove_first_heading(&content);
         merged.push_str(&content);
         merged.push_str("\n\n");
@@ -47,8 +53,8 @@ pub fn handle_markdown(name: &str, output: Option<&str>, toc: bool) -> Result<()
     let design_path = spec_dir.join("design.md");
     if design_path.exists() {
         merged.push_str("## Design\n\n");
-        let content = fs::read_to_string(&design_path)
-            .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+        let content =
+            fs::read_to_string(&design_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
         let content = remove_first_heading(&content);
         merged.push_str(&content);
         merged.push_str("\n\n");
@@ -57,14 +63,15 @@ pub fn handle_markdown(name: &str, output: Option<&str>, toc: bool) -> Result<()
     let tasks_path = spec_dir.join("tasks.md");
     if tasks_path.exists() {
         merged.push_str("## Tasks\n\n");
-        let content = fs::read_to_string(&tasks_path)
-            .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+        let content =
+            fs::read_to_string(&tasks_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
         let content = remove_first_heading(&content);
         merged.push_str(&content);
         merged.push_str("\n\n");
     }
 
-    let out_path = output.map(|s| s.to_string())
+    let out_path = output
+        .map(|s| s.to_string())
         .unwrap_or_else(|| format!("{}/{}-merged.md", spec_dir.display(), name));
 
     fs::write(&out_path, &merged).map_err(|e| format!("파일 쓰기 실패: {}", e))?;

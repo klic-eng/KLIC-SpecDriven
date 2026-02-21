@@ -4,7 +4,7 @@
 
 use clap::Subcommand;
 use colored::Colorize;
-use gido::muse::markdown::{MarkdownStorage, MarkdownType, MarkdownEntry};
+use gido::muse::markdown::{MarkdownEntry, MarkdownStorage, MarkdownType};
 
 #[derive(Subcommand, Clone, Debug)]
 pub enum MarkdownAction {
@@ -62,28 +62,23 @@ pub enum MarkdownAction {
 
 pub fn handle_markdown(action: MarkdownAction) -> Result<(), String> {
     match action {
-        MarkdownAction::Init { force } => {
-            init_markdown(force)
-        }
-        MarkdownAction::List { content } => {
-            list_markdown(content)
-        }
-        MarkdownAction::Read { r#type } => {
-            read_markdown(&r#type)
-        }
-        MarkdownAction::Append { r#type, title, content, tags } => {
+        MarkdownAction::Init { force } => init_markdown(force),
+        MarkdownAction::List { content } => list_markdown(content),
+        MarkdownAction::Read { r#type } => read_markdown(&r#type),
+        MarkdownAction::Append {
+            r#type,
+            title,
+            content,
+            tags,
+        } => {
             let rt = tokio::runtime::Runtime::new()
                 .map_err(|e| format!("Tokio 런타임 생성 실패: {}", e))?;
-            rt.block_on(async {
-                append_markdown(&r#type, &title, &content, tags).await
-            })
+            rt.block_on(async { append_markdown(&r#type, &title, &content, tags).await })
         }
         MarkdownAction::Write { r#type, content } => {
             let rt = tokio::runtime::Runtime::new()
                 .map_err(|e| format!("Tokio 런타임 생성 실패: {}", e))?;
-            rt.block_on(async {
-                write_markdown(&r#type, &content).await
-            })
+            rt.block_on(async { write_markdown(&r#type, &content).await })
         }
     }
 }
@@ -94,7 +89,10 @@ fn parse_markdown_type(s: &str) -> Result<MarkdownType, String> {
         "soul" => Ok(MarkdownType::Soul),
         "memory" => Ok(MarkdownType::Memory),
         "heartbeat" => Ok(MarkdownType::Heartbeat),
-        _ => Err(format!("잘못된 markdown 타입: {}. 예상값: soul, memory, heartbeat", s)),
+        _ => Err(format!(
+            "잘못된 markdown 타입: {}. 예상값: soul, memory, heartbeat",
+            s
+        )),
     }
 }
 
@@ -104,7 +102,10 @@ fn init_markdown(force: bool) -> Result<(), String> {
     let muse_dir = storage.muse_dir();
 
     if muse_dir.exists() && !force {
-        println!("{} Markdown 디렉토리가 이미 존재합니다", "Info:".yellow().bold());
+        println!(
+            "{} Markdown 디렉토리가 이미 존재합니다",
+            "Info:".yellow().bold()
+        );
         println!("  {} {}", "Path:".cyan(), muse_dir.display());
         println!("  {} --force 옵션을 사용하여 초기화하세요", "Use:".yellow());
         return Ok(());
@@ -112,22 +113,29 @@ fn init_markdown(force: bool) -> Result<(), String> {
 
     println!("{} Markdown 초기화 중...", "초기화 중".cyan().bold());
 
-    let rt = tokio::runtime::Runtime::new()
-        .map_err(|e| format!("Tokio 런타임 생성 실패: {}", e))?;
+    let rt =
+        tokio::runtime::Runtime::new().map_err(|e| format!("Tokio 런타임 생성 실패: {}", e))?;
 
     rt.block_on(async {
         if force && muse_dir.exists() {
             // 기존 파일 백업
-            for md_type in [MarkdownType::Soul, MarkdownType::Memory, MarkdownType::Heartbeat] {
+            for md_type in [
+                MarkdownType::Soul,
+                MarkdownType::Memory,
+                MarkdownType::Heartbeat,
+            ] {
                 let path = muse_dir.join(md_type.filename());
                 if path.exists() {
-                    let backup_path = path.with_extension(format!(
-                        "md.{}",
-                        chrono::Utc::now().timestamp()
-                    ));
+                    let backup_path =
+                        path.with_extension(format!("md.{}", chrono::Utc::now().timestamp()));
                     std::fs::copy(&path, &backup_path)
                         .map_err(|e| format!("{} 백업 실패: {}", md_type.filename(), e))?;
-                    println!("  {} {} -> {}", "백업 완료:".yellow(), md_type.filename(), backup_path.display());
+                    println!(
+                        "  {} {} -> {}",
+                        "백업 완료:".yellow(),
+                        md_type.filename(),
+                        backup_path.display()
+                    );
                 }
             }
         }
@@ -160,20 +168,29 @@ fn list_markdown(show_content: bool) -> Result<(), String> {
     println!("{} Markdown 파일", "Files:".cyan().bold());
     println!("  {} {}\n", "Path:".yellow(), muse_dir.display());
 
-    let rt = tokio::runtime::Runtime::new()
-        .map_err(|e| format!("Tokio 런타임 생성 실패: {}", e))?;
+    let rt =
+        tokio::runtime::Runtime::new().map_err(|e| format!("Tokio 런타임 생성 실패: {}", e))?;
 
     rt.block_on(async {
-        for md_type in [MarkdownType::Soul, MarkdownType::Memory, MarkdownType::Heartbeat] {
+        for md_type in [
+            MarkdownType::Soul,
+            MarkdownType::Memory,
+            MarkdownType::Heartbeat,
+        ] {
             let path = muse_dir.join(md_type.filename());
 
             if path.exists() {
                 let metadata = std::fs::metadata(&path)
                     .map_err(|e| format!("메타데이터 가져오기 실패: {}", e))?;
 
-                let modified = metadata.modified()
+                let modified = metadata
+                    .modified()
                     .ok()
-                    .map(|t| chrono::DateTime::<chrono::Utc>::from(t).format("%Y-%m-%d %H:%M").to_string())
+                    .map(|t| {
+                        chrono::DateTime::<chrono::Utc>::from(t)
+                            .format("%Y-%m-%d %H:%M")
+                            .to_string()
+                    })
                     .unwrap_or_else(|| "Unknown".to_string());
 
                 println!("  {} {}", "File:".green(), md_type.filename());
@@ -185,7 +202,11 @@ fn list_markdown(show_content: bool) -> Result<(), String> {
                     let preview: String = content.lines().take(5).collect::<Vec<_>>().join("\n");
                     println!("    {} \n{}", "Preview:".yellow(), preview);
                     if content.lines().count() > 5 {
-                        println!("    {} (... {} more lines)", "...".dimmed(), content.lines().count() - 5);
+                        println!(
+                            "    {} (... {} more lines)",
+                            "...".dimmed(),
+                            content.lines().count() - 5
+                        );
                     }
                 }
                 println!();
@@ -219,15 +240,16 @@ fn read_markdown(type_str: &str) -> Result<(), String> {
     let path = muse_dir.join(md_type.filename());
 
     if !path.exists() {
-        return Err(format!("{} 파일이 없습니다. `gido markdown init`을 실행하세요.", md_type.filename()));
+        return Err(format!(
+            "{} 파일이 없습니다. `gido markdown init`을 실행하세요.",
+            md_type.filename()
+        ));
     }
 
-    let rt = tokio::runtime::Runtime::new()
-        .map_err(|e| format!("Tokio 런타임 생성 실패: {}", e))?;
+    let rt =
+        tokio::runtime::Runtime::new().map_err(|e| format!("Tokio 런타임 생성 실패: {}", e))?;
 
-    let content = rt.block_on(async {
-        storage.read(md_type).await
-    })?;
+    let content = rt.block_on(async { storage.read(md_type).await })?;
 
     println!("{}", content);
 
@@ -235,7 +257,12 @@ fn read_markdown(type_str: &str) -> Result<(), String> {
 }
 
 /// Markdown 파일에 엔트리 추가
-async fn append_markdown(type_str: &str, title: &str, content: &str, tags: Option<String>) -> Result<(), String> {
+async fn append_markdown(
+    type_str: &str,
+    title: &str,
+    content: &str,
+    tags: Option<String>,
+) -> Result<(), String> {
     let md_type = parse_markdown_type(type_str)?;
     let storage = MarkdownStorage::from_project_root();
     let muse_dir = storage.muse_dir();
@@ -247,7 +274,10 @@ async fn append_markdown(type_str: &str, title: &str, content: &str, tags: Optio
     let path = muse_dir.join(md_type.filename());
 
     if !path.exists() {
-        return Err(format!("{} 파일이 없습니다. `gido markdown init`을 실행하세요.", md_type.filename()));
+        return Err(format!(
+            "{} 파일이 없습니다. `gido markdown init`을 실행하세요.",
+            md_type.filename()
+        ));
     }
 
     // 태그 파싱
@@ -259,11 +289,7 @@ async fn append_markdown(type_str: &str, title: &str, content: &str, tags: Optio
         .collect();
 
     // 엔트리 생성
-    let entry = MarkdownEntry::new(
-        title.to_string(),
-        content.to_string(),
-        tag_list,
-    );
+    let entry = MarkdownEntry::new(title.to_string(), content.to_string(), tag_list);
 
     // 추가
     storage.append(md_type, &entry).await?;

@@ -1,14 +1,14 @@
 //! 스펙 변경 영향 분석
 
 use colored::Colorize;
+use regex::Regex;
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::Path;
 use std::process::Command;
-use regex::Regex;
 
+use super::helpers::{generate_recommendations, print_impact_analysis, scan_for_keywords};
 use super::types::{ImpactAnalysis, SpecChange};
-use super::helpers::{scan_for_keywords, generate_recommendations, print_impact_analysis};
 
 /// 스펙 변경 영향 분석 핸들러
 pub fn handle_spec_impact(
@@ -18,9 +18,15 @@ pub fn handle_spec_impact(
     no_diff: bool,
     verbose: bool,
 ) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📊 Spec Impact Analysis".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     // 스펙 경로 확인
     let spec_dir = crate::gido_paths::specs_dir().join(spec_name);
@@ -39,8 +45,8 @@ pub fn handle_spec_impact(
         return Err("requirements.md가 없습니다.".to_string());
     }
 
-    let current_content = fs::read_to_string(&req_path)
-        .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+    let current_content =
+        fs::read_to_string(&req_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
 
     // Git 비교 모드인 경우
     let spec_change = if no_diff {
@@ -50,7 +56,10 @@ pub fn handle_spec_impact(
         println!("  {} Git 비교 대상: {}", "🔀".cyan(), compare);
         match get_spec_changes(&req_path, compare) {
             Ok(changes) => {
-                if changes.added.is_empty() && changes.modified.is_empty() && changes.removed.is_empty() {
+                if changes.added.is_empty()
+                    && changes.modified.is_empty()
+                    && changes.removed.is_empty()
+                {
                     println!("  {} {} 대비 변경사항 없음", "✓".green(), compare);
                     None
                 } else {
@@ -122,8 +131,7 @@ fn get_spec_changes(req_path: &Path, compare: &str) -> Result<SpecChange, String
     let old_content = get_git_file_content(&path_str, compare)?;
 
     // 현재 버전 읽기
-    let new_content = fs::read_to_string(req_path)
-        .map_err(|e| format!("파일 읽기 실패: {}", e))?;
+    let new_content = fs::read_to_string(req_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
 
     // 요구사항 비교
     compare_requirements(&old_content, &new_content)
@@ -144,8 +152,7 @@ fn get_git_file_content(file_path: &str, revision: &str) -> Result<String, Strin
         return Err(format!("Git show 실패: {}", stderr));
     }
 
-    String::from_utf8(output.stdout)
-        .map_err(|e| format!("UTF-8 변환 실패: {}", e))
+    String::from_utf8(output.stdout).map_err(|e| format!("UTF-8 변환 실패: {}", e))
 }
 
 /// 요구사항 비교
@@ -158,16 +165,28 @@ fn compare_requirements(old_content: &str, new_content: &str) -> Result<SpecChan
     // 이전 버전 요구사항 맵
     let mut old_reqs: HashMap<String, String> = HashMap::new();
     for cap in req_re.captures_iter(old_content) {
-        let id = cap.get(1).map(|m| m.as_str().to_string()).unwrap_or_default();
-        let text = cap.get(2).map(|m| m.as_str().to_string()).unwrap_or_default();
+        let id = cap
+            .get(1)
+            .map(|m| m.as_str().to_string())
+            .unwrap_or_default();
+        let text = cap
+            .get(2)
+            .map(|m| m.as_str().to_string())
+            .unwrap_or_default();
         old_reqs.insert(id, text);
     }
 
     // 현재 버전 요구사항 맵
     let mut new_reqs: HashMap<String, String> = HashMap::new();
     for cap in req_re.captures_iter(new_content) {
-        let id = cap.get(1).map(|m| m.as_str().to_string()).unwrap_or_default();
-        let text = cap.get(2).map(|m| m.as_str().to_string()).unwrap_or_default();
+        let id = cap
+            .get(1)
+            .map(|m| m.as_str().to_string())
+            .unwrap_or_default();
+        let text = cap
+            .get(2)
+            .map(|m| m.as_str().to_string())
+            .unwrap_or_default();
         new_reqs.insert(id, text);
     }
 
@@ -224,7 +243,11 @@ fn print_spec_changes(changes: &SpecChange, verbose: bool) {
     println!("\n  {} 스펙 변경사항: {} 개", "📝".cyan(), total);
 
     if !changes.added.is_empty() {
-        println!("\n    {} 추가된 요구사항: {} 개", "+".green().bold(), changes.added.len());
+        println!(
+            "\n    {} 추가된 요구사항: {} 개",
+            "+".green().bold(),
+            changes.added.len()
+        );
         if verbose {
             for req in &changes.added {
                 println!("      {}", req.lines().next().unwrap_or(req));
@@ -233,10 +256,15 @@ fn print_spec_changes(changes: &SpecChange, verbose: bool) {
     }
 
     if !changes.modified.is_empty() {
-        println!("\n    {} 수정된 요구사항: {} 개", "~".yellow().bold(), changes.modified.len());
+        println!(
+            "\n    {} 수정된 요구사항: {} 개",
+            "~".yellow().bold(),
+            changes.modified.len()
+        );
         if verbose {
             for (old, new) in &changes.modified {
-                println!("      {} → {}",
+                println!(
+                    "      {} → {}",
                     old.lines().next().unwrap_or(old),
                     new.lines().next().unwrap_or(new)
                 );
@@ -245,7 +273,11 @@ fn print_spec_changes(changes: &SpecChange, verbose: bool) {
     }
 
     if !changes.removed.is_empty() {
-        println!("\n    {} 삭제된 요구사항: {} 개", "-".red().bold(), changes.removed.len());
+        println!(
+            "\n    {} 삭제된 요구사항: {} 개",
+            "-".red().bold(),
+            changes.removed.len()
+        );
         if verbose {
             for req in &changes.removed {
                 println!("      {}", req.lines().next().unwrap_or(req));
@@ -263,7 +295,10 @@ fn print_change_impact_summary(changes: &SpecChange, analysis: &ImpactAnalysis) 
 
     println!("    변경된 요구사항: {} 개", total_changes);
     println!("    영향받는 파일: {} 개", total_files);
-    println!("    영향받는 함수: {} 개", analysis.affected_functions.len());
+    println!(
+        "    영향받는 함수: {} 개",
+        analysis.affected_functions.len()
+    );
 
     // 영향 범위 판정
     let impact_level = if total_files > 10 || analysis.affected_functions.len() > 20 {
@@ -314,12 +349,11 @@ pub fn extract_spec_keywords(content: &str) -> Vec<String> {
 /// 일반 단어 필터
 pub fn is_common_word(word: &str) -> bool {
     const COMMON: &[&str] = &[
-        "the", "be", "to", "of", "and", "a", "in", "that", "have", "it",
-        "for", "not", "on", "with", "he", "as", "you", "do", "at", "this",
-        "but", "his", "by", "from", "they", "we", "say", "her", "she", "or",
-        "an", "will", "my", "one", "all", "would", "there", "their", "what",
-        "return", "when", "then", "if", "else", "while", "for", "each",
-        "true", "false", "null", "none", "some", "any", "every",
+        "the", "be", "to", "of", "and", "a", "in", "that", "have", "it", "for", "not", "on",
+        "with", "he", "as", "you", "do", "at", "this", "but", "his", "by", "from", "they", "we",
+        "say", "her", "she", "or", "an", "will", "my", "one", "all", "would", "there", "their",
+        "what", "return", "when", "then", "if", "else", "while", "for", "each", "true", "false",
+        "null", "none", "some", "any", "every",
     ];
     COMMON.contains(&word)
 }

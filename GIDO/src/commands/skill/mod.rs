@@ -1,13 +1,13 @@
 //! 스킬 라우터 모듈
 //! 동적 스킬 레지스트리 기반 - 스킬 추가/삭제/활성화 지원
 
-pub mod types;
-pub mod registry;
-pub mod helpers;
 pub mod handlers;
+pub mod helpers;
 pub mod install;
+pub mod registry;
+pub mod types;
 
-pub use types::{SkillArgs, SkillAction};
+pub use types::{SkillAction, SkillArgs};
 
 use handlers::*;
 use install::*;
@@ -15,9 +15,13 @@ use install::*;
 /// 스킬 핸들러
 pub fn handle_skill(args: SkillArgs) -> Result<(), String> {
     match args.action {
-        SkillAction::Add { name, path, description, enable, agent } => {
-            handle_add(&name, &path, description, enable, agent)
-        }
+        SkillAction::Add {
+            name,
+            path,
+            description,
+            enable,
+            agent,
+        } => handle_add(&name, &path, description, enable, agent),
         SkillAction::Remove { name, force } => handle_remove(&name, force),
         SkillAction::Enable { name } => handle_enable(&name),
         SkillAction::Disable { name } => handle_disable(&name),
@@ -27,14 +31,23 @@ pub fn handle_skill(args: SkillArgs) -> Result<(), String> {
         SkillAction::Doctor => handle_doctor(),
         SkillAction::Init { force } => handle_init(force),
         SkillAction::Scan { register, enable } => handle_scan(register, enable),
-        SkillAction::Install { name, global, local, link, copy, dir, agent } => {
-            handle_install(&name, global, local, link, copy, dir, agent)
-        }
+        SkillAction::Install {
+            name,
+            global,
+            local,
+            link,
+            copy,
+            dir,
+            agent,
+        } => handle_install(&name, global, local, link, copy, dir, agent),
         SkillAction::Uninstall { name, force } => handle_uninstall(&name, force),
         SkillAction::Update { name, pull, force } => handle_update(&name, pull, force),
-        SkillAction::Find { keyword, registry, local, verbose } => {
-            handle_find(keyword, registry, local, verbose)
-        }
+        SkillAction::Find {
+            keyword,
+            registry,
+            local,
+            verbose,
+        } => handle_find(keyword, registry, local, verbose),
     }
 }
 

@@ -4,8 +4,8 @@
 
 use assert_cmd::cargo::cargo_bin_cmd;
 use predicates::prelude::*;
-use tempfile::tempdir;
 use std::fs;
+use tempfile::tempdir;
 
 #[test]
 fn test_mapping_add_command() {
@@ -36,11 +36,15 @@ fn test_mapping_list_command() {
     // Create a mapping file
     let mapping_path = dir.path().join(".gido/mappings/requirements.toml");
     fs::create_dir_all(mapping_path.parent().unwrap()).unwrap();
-    fs::write(&mapping_path, r#"
+    fs::write(
+        &mapping_path,
+        r#"
 [G-SFR-AUTH-001]
 files = ["src/auth/login.rs"]
 functions = ["authenticate_user"]
-"#).unwrap();
+"#,
+    )
+    .unwrap();
 
     let mut cmd = cargo_bin_cmd!("gido");
     cmd.current_dir(dir.path())

@@ -19,7 +19,10 @@ fn test_error_pattern_creation() {
 async fn test_error_learning_track_occurrence() {
     let mut learning = ErrorLearning::new();
 
-    learning.track("CompilationError", "missing semicolon").await.unwrap();
+    learning
+        .track("CompilationError", "missing semicolon")
+        .await
+        .unwrap();
 
     let patterns = learning.get_patterns("CompilationError").unwrap();
     assert_eq!(patterns.len(), 1);
@@ -31,8 +34,14 @@ async fn test_error_learning_increment_count() {
     let mut learning = ErrorLearning::new();
 
     // 같은 에러 두 번 추적
-    learning.track("CompilationError", "missing semicolon").await.unwrap();
-    learning.track("CompilationError", "missing semicolon").await.unwrap();
+    learning
+        .track("CompilationError", "missing semicolon")
+        .await
+        .unwrap();
+    learning
+        .track("CompilationError", "missing semicolon")
+        .await
+        .unwrap();
 
     let patterns = learning.get_patterns("CompilationError").unwrap();
     assert_eq!(patterns[0].occurrence_count, 2);

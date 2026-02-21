@@ -43,11 +43,7 @@ fn test_diotima_analyze_with_gap_style_requirements() {
 
 #[test]
 fn test_diotima_analyze_has_six_layers() {
-    let reqs = vec![(
-        "G-SFR-MIN-001".to_string(),
-        "MUST".to_string(),
-        true,
-    )];
+    let reqs = vec![("G-SFR-MIN-001".to_string(), "MUST".to_string(), true)];
 
     let result = DiotimaAnalyzer::analyze("minimal-spec", "mvp", &reqs);
 
@@ -75,7 +71,7 @@ fn test_diotima_analyze_unlocking_chain() {
     // Layer 1 (Data) - unlocked because layer 0 >= 70%
     assert!(result.layers[1].unlocked);
     assert_eq!(result.layers[1].match_rate, 0.0); // G-DAR not matched
-    // Layer 2 (NonFunctional) - locked because layer 1 < 70%
+                                                  // Layer 2 (NonFunctional) - locked because layer 1 < 70%
     assert!(!result.layers[2].unlocked);
 }
 
@@ -100,11 +96,7 @@ fn test_diotima_analyze_deficiencies_for_unmatched() {
 #[test]
 fn test_diotima_analyze_empty_layers_treated_as_complete() {
     // Only functional reqs provided, other layers are empty
-    let reqs = vec![(
-        "G-SFR-ONLY-001".to_string(),
-        "MUST".to_string(),
-        true,
-    )];
+    let reqs = vec![("G-SFR-ONLY-001".to_string(), "MUST".to_string(), true)];
 
     let result = DiotimaAnalyzer::analyze("empty-layers", "mvp", &reqs);
 

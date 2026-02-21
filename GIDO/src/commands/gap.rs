@@ -3,13 +3,14 @@
 //! requirements.md와 실제 구현 코드 간의 차이를 분석하고
 //! 매치율을 계산하여 보고서를 생성합니다.
 
-use gido::diotima::analyzer::DiotimaAnalyzer;
-use gido::diotima::types::DiotimaAnalysis;
 use crate::requirement_ids::extract_first_requirement_id;
 use chrono::Local;
 use clap::Subcommand;
 use colored::Colorize;
+use gido::diotima::analyzer::DiotimaAnalyzer;
+use gido::diotima::types::DiotimaAnalysis;
 use regex::Regex;
+use serde::Serialize;
 use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
@@ -27,6 +28,12 @@ pub enum GapAction {
         /// 상세 출력
         #[arg(short, long)]
         verbose: bool,
+        /// 사다리 없이 평면 리스트 출력 (레거시 호환)
+        #[arg(long)]
+        flat: bool,
+        /// JSON 형식 출력 (CI/CD용)
+        #[arg(long)]
+        json: bool,
     },
     /// 전체 스펙 갭 분석
     All {
@@ -39,7 +46,7 @@ pub enum GapAction {
 }
 
 /// Gap 분석 결과
-#[derive(Debug)]
+#[derive(Debug, Serialize)]
 pub struct GapAnalysisResult {
     pub spec_name: String,
     pub total_requirements: usize,
@@ -54,7 +61,7 @@ pub struct GapAnalysisResult {
 }
 
 /// 요구사항 갭
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct RequirementGap {
     pub id: String,
     pub title: String,
@@ -64,7 +71,7 @@ pub struct RequirementGap {
 }
 
 /// 갭 상태
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub enum GapStatus {
     /// 설계에 있으나 구현 없음
     Missing,
@@ -109,9 +116,11 @@ pub fn handle_gap(action: GapAction) -> Result<(), String> {
             name,
             output,
             verbose,
+            flat,
+            json,
         } => {
             if let Some(spec_name) = name {
-                handle_analyze_single(&spec_name, output, verbose)
+                handle_analyze_single(&spec_name, output, verbose, flat, json)
             } else {
                 handle_analyze_all(output, verbose)
             }
@@ -129,27 +138,45 @@ fn handle_analyze_single(
     spec_name: &str,
     output: Option<String>,
     verbose: bool,
+    flat: bool,
+    json: bool,
 ) -> Result<(), String> {
-    println!(
-        "\n{}",
-        "═══════════════════════════════════════════════".cyan()
-    );
-    println!(
-        "{}",
-        format!("       🔍 Gap 분석: {}", spec_name).cyan().bold()
-    );
-    println!(
-        "{}",
-        "═══════════════════════════════════════════════".cyan()
-    );
-
     let spec_dir = crate::gido_paths::specs_dir().join(spec_name);
     if !spec_dir.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", spec_name));
     }
 
     let result = analyze_spec(&spec_dir)?;
-    print_analysis_result(&result, verbose);
+
+    // JSON output mode (CI/CD)
+    if json {
+        let json_str = serde_json::to_string_pretty(&result)
+            .map_err(|e| format!("JSON 직렬화 실패: {}", e))?;
+        println!("{}", json_str);
+        return Ok(());
+    }
+
+    // Header (not in flat mode for cleaner output)
+    if !flat {
+        println!(
+            "\n{}",
+            "═══════════════════════════════════════════════".cyan()
+        );
+        println!(
+            "{}",
+            format!("       🔍 Gap 분석: {}", spec_name).cyan().bold()
+        );
+        println!(
+            "{}",
+            "═══════════════════════════════════════════════".cyan()
+        );
+    }
+
+    if flat {
+        print_analysis_result_flat(&result, verbose);
+    } else {
+        print_analysis_result(&result, verbose);
+    }
 
     // 결과 저장
     if let Some(output_path) = output {
@@ -157,8 +184,10 @@ fn handle_analyze_single(
         println!("\n  {} 분석 결과 저장: {}", "📄".cyan(), output_path);
     }
 
-    // 후속 조치 안내
-    print_recommendations(&result);
+    // 후속 조치 안내 (not in flat mode)
+    if !flat {
+        print_recommendations(&result);
+    }
 
     Ok(())
 }
@@ -849,6 +878,41 @@ fn calculate_convention_score(spec_dir: &Path) -> f64 {
 // ============================================================================
 // 출력 및 보고서
 // ============================================================================
+
+/// Flat output mode — no ladder, plain list (legacy compatible)
+fn print_analysis_result_flat(result: &GapAnalysisResult, verbose: bool) {
+    println!("\n  🔍 Gap 분석: {}", result.spec_name);
+    println!(
+        "  매치율: {}% ({}/{})",
+        result.match_rate as u32, result.matched_requirements, result.total_requirements
+    );
+
+    if !result.missing_requirements.is_empty() {
+        println!("\n  누락된 요구사항:");
+        for gap in &result.missing_requirements {
+            println!(
+                "    {} [{}] {} ({})",
+                gap.status.icon(),
+                gap.id,
+                gap.title,
+                gap.priority
+            );
+        }
+    }
+
+    // Deficiency flat list (no ladder)
+    if let Some(ref diotima) = result.diotima {
+        if !diotima.deficiencies.is_empty() && verbose {
+            println!("\n  결핍 목록:");
+            for def in &diotima.deficiencies {
+                println!(
+                    "    [{:?}] {} — {} ({:?})",
+                    def.severity, def.id, def.description, def.layer
+                );
+            }
+        }
+    }
+}
 
 fn print_analysis_result(result: &GapAnalysisResult, verbose: bool) {
     println!("\n  {}", "분석 결과:".yellow());

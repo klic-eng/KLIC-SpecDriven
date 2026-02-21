@@ -13,14 +13,18 @@ use clap::Subcommand;
 use colored::Colorize;
 
 // HADA 3단계 검토를 위한 임포트
-use gido::hada_types::{PhaseResult, Agent, AgentRequest, PhaseSummary, ReviewOption, Principle, GuardrailResult, Blocker, check_principle_compliance, generate_improvements, HadaReview, Selection, ReviewTarget};
-use gido::hada_types::AgentResponse as HadaAgentResponse;
-use gido::hada_agents::execute_agent;
-use gido::gido_paths::hada_reviews_dir;
-use colored::Color;
-use uuid::Uuid;
-use tokio::runtime::Runtime;
 use chrono::Utc;
+use colored::Color;
+use gido::gido_paths::hada_reviews_dir;
+use gido::hada_agents::execute_agent;
+use gido::hada_types::AgentResponse as HadaAgentResponse;
+use gido::hada_types::{
+    check_principle_compliance, generate_improvements, Agent, AgentRequest, Blocker,
+    GuardrailResult, HadaReview, PhaseResult, PhaseSummary, Principle, ReviewOption, ReviewTarget,
+    Selection,
+};
+use tokio::runtime::Runtime;
+use uuid::Uuid;
 
 /// Hada 액션
 #[derive(Subcommand, Clone)]
@@ -86,37 +90,36 @@ pub enum HadaAction {
 /// Hada 명령 핸들러
 pub fn handle_hada(action: HadaAction) -> Result<(), String> {
     match action {
-        HadaAction::Think { task, verbose } => {
-            run_think_workflow(&task, verbose)
-        }
-        HadaAction::Inverter { task, verbose } => {
-            run_inverter(&task, verbose)
-        }
-        HadaAction::Reducer { task, verbose } => {
-            run_reducer(&task, verbose)
-        }
-        HadaAction::Moonshoter { task, verbose } => {
-            run_moonshoter(&task, verbose)
-        }
-        HadaAction::Governor { task, verbose } => {
-            run_governor(&task, verbose)
-        }
-        HadaAction::List { verbose } => {
-            list_agents(verbose)
-        }
+        HadaAction::Think { task, verbose } => run_think_workflow(&task, verbose),
+        HadaAction::Inverter { task, verbose } => run_inverter(&task, verbose),
+        HadaAction::Reducer { task, verbose } => run_reducer(&task, verbose),
+        HadaAction::Moonshoter { task, verbose } => run_moonshoter(&task, verbose),
+        HadaAction::Governor { task, verbose } => run_governor(&task, verbose),
+        HadaAction::List { verbose } => list_agents(verbose),
     }
 }
 
 /// 전체 생각 워크플로우 (순차 실행 + Paradox 종합)
 fn run_think_workflow(task: &str, _verbose: bool) -> Result<(), String> {
-    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
-    println!("{} {}", "HADA:".cyan().bold(), "Think Workflow".white().bold());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════════════════".cyan()
+    );
+    println!(
+        "{} {}",
+        "HADA:".cyan().bold(),
+        "Think Workflow".white().bold()
+    );
     println!("{} {}", "TASK:".cyan(), task);
-    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════════════════".cyan()
+    );
     println!();
 
     println!("{}", "워크플로우:".yellow().bold());
-    println!("  {} → {} → {} → {} → {}",
+    println!(
+        "  {} → {} → {} → {} → {}",
         "1. Inverter".red(),
         "2. Reducer".blue(),
         "3. Moonshoter".green(),
@@ -231,11 +234,17 @@ fn run_think_workflow(task: &str, _verbose: bool) -> Result<(), String> {
     println!();
 
     // Phase 5: Paradox 종합 (4개 에이전트 결과를 기반으로 동적 생성)
-    println!("\n{}", "═══ Phase 5: The Paradox Orchestrator (패러독스 조율) ═══".magenta());
+    println!(
+        "\n{}",
+        "═══ Phase 5: The Paradox Orchestrator (패러독스 조율) ═══".magenta()
+    );
     println!();
     println!("{}", "🧩 The Paradox Orchestrator".magenta().bold());
     println!();
-    println!("{}", "임무: 4가지 사고를 통합하여 유기적·논리적으로 재배열한 최종 해석".magenta());
+    println!(
+        "{}",
+        "임무: 4가지 사고를 통합하여 유기적·논리적으로 재배열한 최종 해석".magenta()
+    );
     println!();
 
     // 4개 에이전트의 결과를 종합한 컨텍스트 구성
@@ -276,7 +285,7 @@ fn run_think_workflow(task: &str, _verbose: bool) -> Result<(), String> {
         Err(e) => {
             if e.contains("API") || e.contains("error sending request") {
                 println!("    ⚠️  Paradox API 실패 - 오프라인 모드로 전환");
-                
+
                 gido::hada_agents::offline_summa_synthesis(
                     task,
                     &contra_response,
@@ -285,7 +294,7 @@ fn run_think_workflow(task: &str, _verbose: bool) -> Result<(), String> {
                     &lex_response,
                 )
             } else {
-                return Err(e)
+                return Err(e);
             }
         }
     };
@@ -296,9 +305,15 @@ fn run_think_workflow(task: &str, _verbose: bool) -> Result<(), String> {
     println!();
 
     if !summa_response.options.is_empty() {
-        println!("{}", "═══════════════════════════════════════════════".magenta());
+        println!(
+            "{}",
+            "═══════════════════════════════════════════════".magenta()
+        );
         println!("{}", "🎯 Paradox 권장 실행 옵션".magenta().bold());
-        println!("{}", "═══════════════════════════════════════════════".magenta());
+        println!(
+            "{}",
+            "═══════════════════════════════════════════════".magenta()
+        );
         println!();
         for (i, opt) in summa_response.options.iter().enumerate() {
             println!("  [{}] {} - {}", i + 1, opt.title.cyan(), opt.description);
@@ -437,7 +452,10 @@ fn run_moonshoter(task: &str, _verbose: bool) -> Result<(), String> {
     }
 
     println!("{}", "Claude Code에서 실행:".yellow().bold());
-    println!("  {}", format!("/gido:hada moonshoter \"{}\"", task).white());
+    println!(
+        "  {}",
+        format!("/gido:hada moonshoter \"{}\"", task).white()
+    );
 
     Ok(())
 }
@@ -489,24 +507,70 @@ fn run_governor(task: &str, _verbose: bool) -> Result<(), String> {
 
 /// 에이전트 목록 표시
 fn list_agents(verbose: bool) -> Result<(), String> {
-    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════════════════".cyan()
+    );
     println!("{}", "HADA 인지적 사고 에이전트".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════════════════".cyan()
+    );
     println!();
 
     let agents = vec![
-        ("gido:hada-inverter", "The Inverter", "역전 사고", "지독한 현실주의자이자 리스크 매니저", "🛡️"),
-        ("gido:hada-reducer", "The Reducer", "제1원리", "물리학자이자 논리학자", "🔬"),
-        ("gido:hada-moonshoter", "The Moonshoter", "10X 사고", "대담한 혁신가이자 비전가", "🚀"),
-        ("gido:hada-governor", "The Governor", "원칙 관리", "현명한 기록관이자 시스템 설계자", "📜"),
-        ("gido:hada-paradox", "The Paradox Orchestrator", "패러독스 조율", "Conflict Map + Tri-Strategy + Guardrail", "🧩"),
+        (
+            "gido:hada-inverter",
+            "The Inverter",
+            "역전 사고",
+            "지독한 현실주의자이자 리스크 매니저",
+            "🛡️",
+        ),
+        (
+            "gido:hada-reducer",
+            "The Reducer",
+            "제1원리",
+            "물리학자이자 논리학자",
+            "🔬",
+        ),
+        (
+            "gido:hada-moonshoter",
+            "The Moonshoter",
+            "10X 사고",
+            "대담한 혁신가이자 비전가",
+            "🚀",
+        ),
+        (
+            "gido:hada-governor",
+            "The Governor",
+            "원칙 관리",
+            "현명한 기록관이자 시스템 설계자",
+            "📜",
+        ),
+        (
+            "gido:hada-paradox",
+            "The Paradox Orchestrator",
+            "패러독스 조율",
+            "Conflict Map + Tri-Strategy + Guardrail",
+            "🧩",
+        ),
     ];
 
-    println!("{:<25} {:<15} {:<10} 아이콘", "에이전트", "페르소나", "역할");
+    println!(
+        "{:<25} {:<15} {:<10} 아이콘",
+        "에이전트", "페르소나", "역할"
+    );
     println!("{}", "─".repeat(80));
 
     for (id, name, role, persona, icon) in agents {
-        println!("{:<25} {:<15} {:<10} {} {}", id.green(), name.cyan(), role.yellow(), icon, persona.white());
+        println!(
+            "{:<25} {:<15} {:<10} {} {}",
+            id.green(),
+            name.cyan(),
+            role.yellow(),
+            icon,
+            persona.white()
+        );
     }
 
     if verbose {
@@ -545,7 +609,11 @@ pub async fn execute_phase1(task: &str) -> Result<PhaseResult, String> {
     };
 
     let contra_resp = execute_agent(&contra_req).await?;
-    println!("  🛡️ {} {}", contra_resp.agent.emoji(), contra_resp.agent.name());
+    println!(
+        "  🛡️ {} {}",
+        contra_resp.agent.emoji(),
+        contra_resp.agent.name()
+    );
     println!("  분석: {}", contra_resp.analysis.cyan());
 
     // Reducer: 해결책 생성 (Inverter 결과 활용)
@@ -558,7 +626,11 @@ pub async fn execute_phase1(task: &str) -> Result<PhaseResult, String> {
     };
 
     let radix_resp = execute_agent(&radix_req).await?;
-    println!("  🔬 {} {}", radix_resp.agent.emoji(), radix_resp.agent.name());
+    println!(
+        "  🔬 {} {}",
+        radix_resp.agent.emoji(),
+        radix_resp.agent.name()
+    );
     println!("  대안: {}", radix_resp.analysis.cyan());
 
     // 선택지 표시
@@ -573,7 +645,10 @@ pub async fn execute_phase1(task: &str) -> Result<PhaseResult, String> {
 
     Ok(PhaseResult {
         phase: 1,
-        agents: vec![Agent::Contra.name().to_string(), Agent::Radix.name().to_string()],
+        agents: vec![
+            Agent::Contra.name().to_string(),
+            Agent::Radix.name().to_string(),
+        ],
         options: radix_resp.options,
     })
 }
@@ -607,7 +682,11 @@ pub async fn execute_phase2(task: &str) -> Result<PhaseResult, String> {
     let astra_resp = astra_result?;
     let lex_resp = lex_result?;
 
-    println!("  🚀 {} {}", astra_resp.agent.emoji(), astra_resp.agent.name());
+    println!(
+        "  🚀 {} {}",
+        astra_resp.agent.emoji(),
+        astra_resp.agent.name()
+    );
     println!("  ║");
     println!("  📜 {} {}", lex_resp.agent.emoji(), lex_resp.agent.name());
 
@@ -627,7 +706,10 @@ pub async fn execute_phase2(task: &str) -> Result<PhaseResult, String> {
 
     Ok(PhaseResult {
         phase: 2,
-        agents: vec![Agent::Astra.name().to_string(), Agent::Lex.name().to_string()],
+        agents: vec![
+            Agent::Astra.name().to_string(),
+            Agent::Lex.name().to_string(),
+        ],
         options,
     })
 }
@@ -700,9 +782,15 @@ pub async fn prompt_user_selection(options: &[gido::ReviewOption]) -> Result<usi
     use dialoguer::Select;
 
     println!();
-    println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════════════════".cyan()
+    );
     println!("{}", "Paradox 종합".cyan());
-    println!("{}", "═════════════════════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═════════════════════════════════════════════════════════════".cyan()
+    );
     println!();
     println!("{}", "🎯 Conflict Map: \"속도 vs 안정성\"".yellow());
     println!("   • [1][2][4]: 안정성 우선");
@@ -712,11 +800,32 @@ pub async fn prompt_user_selection(options: &[gido::ReviewOption]) -> Result<usi
     println!();
 
     // display options for selection
-    let items: Vec<String> = options.iter().enumerate().map(|(i, opt)| {
-        let phase_num = if i == 0 { 1 } else if i <= 1 { 2 } else { 3 };
-        let star = if opt.from_agent.contains("paradox") { "⭐ Paradox 추천" } else { "" };
-        format!("  [{}] {} ({}단계) {} - {}", i + 1, opt.title, phase_num, star, opt.description)
-    }).collect();
+    let items: Vec<String> = options
+        .iter()
+        .enumerate()
+        .map(|(i, opt)| {
+            let phase_num = if i == 0 {
+                1
+            } else if i <= 1 {
+                2
+            } else {
+                3
+            };
+            let star = if opt.from_agent.contains("paradox") {
+                "⭐ Paradox 추천"
+            } else {
+                ""
+            };
+            format!(
+                "  [{}] {} ({}단계) {} - {}",
+                i + 1,
+                opt.title,
+                phase_num,
+                star,
+                opt.description
+            )
+        })
+        .collect();
 
     // dialoguer Select를 spawn_blocking으로 감싸 (tokio 호환성)
     let selected_index = tokio::task::spawn_blocking(move || {
@@ -765,8 +874,20 @@ pub async fn run_guardrail(
 
     println!();
     for (principle, score) in &scores {
-        let icon = if *score >= 0.9 { "✓" } else if *score >= 0.8 { "△" } else { "✗" };
-        let color = if *score >= 0.9 { Color::Green } else if *score >= 0.8 { Color::Yellow } else { Color::Red };
+        let icon = if *score >= 0.9 {
+            "✓"
+        } else if *score >= 0.8 {
+            "△"
+        } else {
+            "✗"
+        };
+        let color = if *score >= 0.9 {
+            Color::Green
+        } else if *score >= 0.8 {
+            Color::Yellow
+        } else {
+            Color::Red
+        };
         println!("  {} {} ({:.2})", icon, principle.color(color), score);
     }
 
@@ -777,7 +898,10 @@ pub async fn run_guardrail(
     Ok(GuardrailResult {
         passed,
         score: avg_score,
-        blockers: blockers.iter().map(|b| format!("{}: {}", b.principle, b.violation)).collect(),
+        blockers: blockers
+            .iter()
+            .map(|b| format!("{}: {}", b.principle, b.violation))
+            .collect(),
         recommendations,
         principle_scores: scores,
     })
@@ -789,8 +913,7 @@ fn save_review(review: &HadaReview, target_name: &str) -> Result<(), String> {
 
     // 디렉토리 생성
     let reviews_dir = hada_reviews_dir();
-    fs::create_dir_all(&reviews_dir)
-        .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+    fs::create_dir_all(&reviews_dir).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
 
     // UUID 사용 (파일명 충돌 방지)
     let id = Uuid::new_v4();
@@ -799,11 +922,10 @@ fn save_review(review: &HadaReview, target_name: &str) -> Result<(), String> {
     let filepath = reviews_dir.join(&filename);
 
     // JSON 저장
-    let json = serde_json::to_string_pretty(review)
-        .map_err(|e| format!("JSON 변환 실패: {}", e))?;
+    let json =
+        serde_json::to_string_pretty(review).map_err(|e| format!("JSON 변환 실패: {}", e))?;
 
-    fs::write(&filepath, json)
-        .map_err(|e| format!("파일 쓰기 실패: {}", e))?;
+    fs::write(&filepath, json).map_err(|e| format!("파일 쓰기 실패: {}", e))?;
 
     println!();
     println!("{} {}", "Review 결과 저장:".cyan(), filepath.display());
@@ -812,7 +934,13 @@ fn save_review(review: &HadaReview, target_name: &str) -> Result<(), String> {
 }
 
 /// 3단계 검토 실행 (수정본: 1,2병렬 → 3순차)
-pub fn run_review(target: &str, is_spec: bool, is_code: bool, json_output: bool, _verbose: bool) -> Result<(), String> {
+pub fn run_review(
+    target: &str,
+    is_spec: bool,
+    is_code: bool,
+    json_output: bool,
+    _verbose: bool,
+) -> Result<(), String> {
     let review_target = if is_spec {
         ReviewTarget::Spec(target.to_string())
     } else if is_code {
@@ -846,9 +974,8 @@ pub fn run_review(target: &str, is_spec: bool, is_code: bool, json_output: bool,
     // JSON 모드는 비Interactive 실행
     if json_output {
         let rt = Runtime::new().map_err(|e| format!("Runtime 생성 실패: {}", e))?;
-        let result = rt.block_on(async {
-            execute_json_review(target, &review_target, &principles).await
-        })?;
+        let result =
+            rt.block_on(async { execute_json_review(target, &review_target, &principles).await })?;
         println!("{}", serde_json::to_string_pretty(&result).unwrap());
         return Ok(());
     }
@@ -857,9 +984,13 @@ pub fn run_review(target: &str, is_spec: bool, is_code: bool, json_output: bool,
     let rt = Runtime::new().map_err(|e| format!("Runtime 생성 실패: {}", e))?;
 
     loop {
-        println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+        println!(
+            "{}",
+            "═══════════════════════════════════════════════════════════".cyan()
+        );
         if retry_count > 0 {
-            println!("{} {} ({}/{})",
+            println!(
+                "{} {} ({}/{})",
                 "HADA 3단계 검토 -".cyan(),
                 target.white(),
                 retry_count.to_string().yellow(),
@@ -868,7 +999,10 @@ pub fn run_review(target: &str, is_spec: bool, is_code: bool, json_output: bool,
         } else {
             println!("{} {}", "HADA 3단계 검토 -".cyan(), target.white());
         }
-        println!("{}", "═══════════════════════════════════════════════════════════".cyan());
+        println!(
+            "{}",
+            "═══════════════════════════════════════════════════════════".cyan()
+        );
         println!();
 
         // 비동기 실행
@@ -933,15 +1067,20 @@ async fn execute_three_phase_review_with_selection(
     task: &str,
     _target: &ReviewTarget,
     principles: &[Principle],
-) -> Result<(Vec<PhaseResult>, ReviewOption, GuardrailResult, Vec<Principle>), String> {
+) -> Result<
+    (
+        Vec<PhaseResult>,
+        ReviewOption,
+        GuardrailResult,
+        Vec<Principle>,
+    ),
+    String,
+> {
     println!("{}", "🔄 1,2단계 병렬 실행 중...".yellow());
     println!();
 
     // 1,2단계 병렬 실행
-    let (phase1_result, phase2_result) = tokio::join!(
-        execute_phase1(task),
-        execute_phase2(task),
-    );
+    let (phase1_result, phase2_result) = tokio::join!(execute_phase1(task), execute_phase2(task),);
 
     let phase1 = phase1_result?;
     let phase2 = phase2_result?;
@@ -964,7 +1103,12 @@ async fn execute_three_phase_review_with_selection(
     // Guardrail 판정
     let guardrail_result = run_guardrail(&selected_option, principles, task).await?;
 
-    Ok((phases, selected_option, guardrail_result, principles.to_vec()))
+    Ok((
+        phases,
+        selected_option,
+        guardrail_result,
+        principles.to_vec(),
+    ))
 }
 
 /// JSON 모드 검토 (비Interactive)
@@ -974,10 +1118,7 @@ async fn execute_json_review(
     principles: &[Principle],
 ) -> Result<HadaReview, String> {
     // 1,2단계 병렬 실행
-    let (phase1, phase2) = tokio::join!(
-        execute_phase1(task),
-        execute_phase2(task),
-    );
+    let (phase1, phase2) = tokio::join!(execute_phase1(task), execute_phase2(task),);
 
     let phase1 = phase1?;
     let phase2 = phase2?;
@@ -1006,6 +1147,3 @@ async fn execute_json_review(
         id: Uuid::new_v4().to_string(),
     })
 }
-
-
-

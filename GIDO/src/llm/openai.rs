@@ -3,8 +3,8 @@
 //! OpenAI ChatGPT API 클라이언트
 //! 인증: OAuth (우선) 또는 OPENAI_API_KEY 환경변수
 
-use serde::{Deserialize, Serialize};
 use super::auth::{self, AuthMode};
+use serde::{Deserialize, Serialize};
 
 #[cfg(test)]
 use super::auth::OAuthCredential;
@@ -111,7 +111,9 @@ impl OpenAiClient {
 
     /// API Key 환경변수 로드
     pub fn load_api_key() -> Option<String> {
-        std::env::var("OPENAI_API_KEY").ok().filter(|k| !k.is_empty())
+        std::env::var("OPENAI_API_KEY")
+            .ok()
+            .filter(|k| !k.is_empty())
     }
 
     /// 사용 가능 여부 (OAuth 토큰 또는 API Key 존재)
@@ -156,7 +158,10 @@ impl OpenAiClient {
         if !response.status().is_success() {
             let status = response.status().as_u16();
             let body = response.text().unwrap_or_default();
-            return Err(OpenAiError::ApiError { status, message: body });
+            return Err(OpenAiError::ApiError {
+                status,
+                message: body,
+            });
         }
 
         let resp: Response = response
@@ -176,24 +181,20 @@ mod tests {
 
     #[test]
     fn test_auth_mode_api_key_sends_bearer() {
-        let client = OpenAiClient::with_auth(
-            AuthMode::ApiKey("sk-test123".to_string())
-        );
+        let client = OpenAiClient::with_auth(AuthMode::ApiKey("sk-test123".to_string()));
         assert_eq!(client.bearer_token(), "sk-test123");
     }
 
     #[test]
     fn test_auth_mode_oauth_sends_bearer() {
-        use chrono::{Utc, Duration};
+        use chrono::{Duration, Utc};
         let cred = OAuthCredential {
             access_token: "oauth_token_xyz".to_string(),
             refresh_token: "rt_123".to_string(),
             expires_at: Utc::now() + Duration::hours(24),
             email: None,
         };
-        let client = OpenAiClient::with_auth(
-            AuthMode::OAuth(cred)
-        );
+        let client = OpenAiClient::with_auth(AuthMode::OAuth(cred));
         assert_eq!(client.bearer_token(), "oauth_token_xyz");
     }
 

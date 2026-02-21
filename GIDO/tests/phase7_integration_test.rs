@@ -1,6 +1,6 @@
 //! Phase 7 QMD Hybrid Search 완료 검증
 
-use gido::muse::search::{QmdClient, QmdConfig, HybridSearch, SearchResult, SearchSource};
+use gido::muse::search::{HybridSearch, QmdClient, QmdConfig, SearchResult, SearchSource};
 
 #[tokio::test]
 async fn test_phase7_qmd_client() {

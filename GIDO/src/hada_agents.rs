@@ -2,13 +2,13 @@
 //!
 //! Zhipu AI (GLM-4.7) API 연동 + 캐싱
 
-use crate::hada_types::{AgentRequest, AgentResponse, ReviewOption, Agent};
+use crate::hada_types::{Agent, AgentRequest, AgentResponse, ReviewOption};
 use crate::llm::zhipu::ZhipuClient;
-use std::time::Duration;
-use lru::LruCache;
-use std::sync::Mutex;
 use lazy_static::lazy_static;
+use lru::LruCache;
 use std::num::NonZeroUsize;
+use std::sync::Mutex;
+use std::time::Duration;
 
 // LLM 캐시 (100개)
 lazy_static! {
@@ -27,8 +27,9 @@ pub async fn execute_agent(request: &AgentRequest) -> Result<AgentResponse, Stri
     (request.agent as u32).hash(&mut hasher);
     let context_hash = hasher.finish();
 
-    let cache_key = format!("{}:{}",
-        request.agent as u32,  // Agent enum을 u32로 변환
+    let cache_key = format!(
+        "{}:{}",
+        request.agent as u32, // Agent enum을 u32로 변환
         context_hash
     );
 
@@ -36,12 +37,20 @@ pub async fn execute_agent(request: &AgentRequest) -> Result<AgentResponse, Stri
     {
         let mut cache = AGENT_CACHE.lock().unwrap();
         if let Some(cached) = cache.get(&cache_key) {
-            println!("    📦 캐시 적중: {} {}", cached.agent.emoji(), cached.agent.name());
+            println!(
+                "    📦 캐시 적중: {} {}",
+                cached.agent.emoji(),
+                cached.agent.name()
+            );
             return Ok(cached.clone());
         }
     }
 
-    println!("    🔄 LLM 호출: {} {}", request.agent.emoji(), request.agent.name());
+    println!(
+        "    🔄 LLM 호출: {} {}",
+        request.agent.emoji(),
+        request.agent.name()
+    );
 
     // Zhipu API 클라이언트 생성 및 호출
     let api_result: Result<AgentResponse, String> = async {
@@ -60,13 +69,18 @@ pub async fn execute_agent(request: &AgentRequest) -> Result<AgentResponse, Stri
             analysis: hada_response.analysis,
             options: hada_response.options,
         })
-    }.await;
+    }
+    .await;
 
     // API 실패 시 오프라인 모드로 폴백
     let response = match api_result {
         Ok(resp) => resp,
-        Err(e) if e.contains("API") || e.contains("error sending request")
-            || e.contains("network") || e.contains("connection") => {
+        Err(e)
+            if e.contains("API")
+                || e.contains("error sending request")
+                || e.contains("network")
+                || e.contains("connection") =>
+        {
             println!("    ⚠️  API 실패 - 오프라인 모드로 전환");
             mock_agent_response(request).await
         }
@@ -110,7 +124,7 @@ pub async fn mock_agent_response(request: &AgentRequest) -> AgentResponse {
             AgentResponse {
                 agent: Agent::Contra,
                 analysis,
-                options: vec![],  // Inverter는 선택지 안 만듦
+                options: vec![], // Inverter는 선택지 안 만듦
             }
         }
         Agent::Radix => {
@@ -171,22 +185,14 @@ pub async fn mock_agent_response(request: &AgentRequest) -> AgentResponse {
                 ]
             } else {
                 let risks = extract_risks_from_context(&request.context);
-                vec![
-                    ReviewOption {
-                        id: format!("{}-opt1", Agent::Radix.name()),
-                        title: "보수적 접근".to_string(),
-                        description: format!("{}. MVP 범위 축소 후 검증", risks.join(", ")),
-                        pros: vec![
-                            format!("{} 회피", risks[0]),
-                            "기술 부채 최소화".to_string(),
-                        ],
-                        cons: vec![
-                            "시간 소요".to_string(),
-                            "초기 기능 제한".to_string(),
-                        ],
-                        from_agent: Agent::Radix.name().to_string(),
-                    },
-                ]
+                vec![ReviewOption {
+                    id: format!("{}-opt1", Agent::Radix.name()),
+                    title: "보수적 접근".to_string(),
+                    description: format!("{}. MVP 범위 축소 후 검증", risks.join(", ")),
+                    pros: vec![format!("{} 회피", risks[0]), "기술 부채 최소화".to_string()],
+                    cons: vec!["시간 소요".to_string(), "초기 기능 제한".to_string()],
+                    from_agent: Agent::Radix.name().to_string(),
+                }]
             };
 
             AgentResponse {
@@ -241,14 +247,8 @@ pub async fn mock_agent_response(request: &AgentRequest) -> AgentResponse {
                     id: format!("{}-opt1", Agent::Astra.name()),
                     title: "혁신적 접근".to_string(),
                     description: "10배 향상을 위한 비전 제시".to_string(),
-                    pros: vec![
-                        "질적 도약".to_string(),
-                        "경쟁력 확보".to_string(),
-                    ],
-                    cons: vec![
-                        "높은 리스크".to_string(),
-                        "구현 복잡도".to_string(),
-                    ],
+                    pros: vec!["질적 도약".to_string(), "경쟁력 확보".to_string()],
+                    cons: vec!["높은 리스크".to_string(), "구현 복잡도".to_string()],
                     from_agent: Agent::Astra.name().to_string(),
                 }]
             };
@@ -264,7 +264,10 @@ pub async fn mock_agent_response(request: &AgentRequest) -> AgentResponse {
             let analysis = if is_quality_task {
                 r#"품질 시스템 도입을 위해서는 '자동화된 품질 게이트(Automated Quality Gates)'와 '구조적 설계 검토 체계(Structural Review System)'의 결합이 필요합니다. 단순히 규칙을 정하는 것을 넘어, CI/CD 파이프라인에 정적 분석(Static Analysis)과 테스트 커버리지를 강제하여 코드 품질의 하한선을 보장해야 합니다."#.to_string()
             } else {
-                format!("과제 '{}'에 대한 원칙 준수 점진적 대안 생성 완료", request.task)
+                format!(
+                    "과제 '{}'에 대한 원칙 준수 점진적 대안 생성 완료",
+                    request.task
+                )
             };
 
             let options = if is_quality_task {
@@ -305,13 +308,8 @@ pub async fn mock_agent_response(request: &AgentRequest) -> AgentResponse {
                     id: format!("{}-opt1", Agent::Lex.name()),
                     title: "점진적 접근".to_string(),
                     description: "기존 방식 유지하며 점진적 개선".to_string(),
-                    pros: vec![
-                        "안정성".to_string(),
-                        "낮은 리스크".to_string(),
-                    ],
-                    cons: vec![
-                        "개선 속도 느림".to_string(),
-                    ],
+                    pros: vec!["안정성".to_string(), "낮은 리스크".to_string()],
+                    cons: vec!["개선 속도 느림".to_string()],
                     from_agent: Agent::Lex.name().to_string(),
                 }]
             };
@@ -327,7 +325,10 @@ pub async fn mock_agent_response(request: &AgentRequest) -> AgentResponse {
             let (_conflicts, best_option) = analyze_conflicts(&request.input_options);
             AgentResponse {
                 agent: Agent::Summa,
-                analysis: format!("Conflict Map + Tri-Strategy 종합 완료. 최종: {}", best_option.title),
+                analysis: format!(
+                    "Conflict Map + Tri-Strategy 종합 완료. 최종: {}",
+                    best_option.title
+                ),
                 options: vec![best_option],
             }
         }
@@ -351,10 +352,7 @@ fn extract_risks_from_context(context: &str) -> Vec<String> {
 
 /// 충돌 분석 (Paradox용)
 fn analyze_conflicts(_options: &[ReviewOption]) -> (Vec<String>, ReviewOption) {
-    let conflicts = vec![
-        "속도 vs 안정성".to_string(),
-        "혁신 vs 안정성".to_string(),
-    ];
+    let conflicts = vec!["속도 vs 안정성".to_string(), "혁신 vs 안정성".to_string()];
 
     let best_option = ReviewOption {
         id: format!("{}-opt1", Agent::Summa.name()),
@@ -365,9 +363,7 @@ fn analyze_conflicts(_options: &[ReviewOption]) -> (Vec<String>, ReviewOption) {
             "리스크 관리".to_string(),
             "성장 동력".to_string(),
         ],
-        cons: vec![
-            "균형 맞추기 난이도".to_string(),
-        ],
+        cons: vec!["균형 맞추기 난이도".to_string()],
         from_agent: Agent::Summa.name().to_string(),
     };
 
@@ -467,16 +463,19 @@ fn extract_conflict_theme(task: &str) -> ConflictTheme {
     } else if task.contains("성능") || task.contains("Performance") {
         (
             "최적화 vs 개발 속도".to_string(),
-            "성능 최적화에 투자할 것인가, 아니면 빠른 기능 출시에 집중할 것인가?".to_string()
+            "성능 최적화에 투자할 것인가, 아니면 빠른 기능 출시에 집중할 것인가?".to_string(),
         )
     } else {
         (
             "혁신 vs 안정성".to_string(),
-            "새로운 기술 도입과 기존 시스템 안정성 사이의 균형".to_string()
+            "새로운 기술 도입과 기존 시스템 안정성 사이의 균형".to_string(),
         )
     };
 
-    ConflictTheme { title, description: desc }
+    ConflictTheme {
+        title,
+        description: desc,
+    }
 }
 
 /// 에이전트 관점 포맷팅
@@ -607,9 +606,11 @@ fn generate_tri_strategies(task: &str, _conflict: &ConflictTheme) -> Vec<Strateg
 
 /// 전략 포맷팅
 fn format_strategies(strategies: &[Strategy]) -> String {
-    strategies.iter().map(|s| {
-        format!(
-            "### {}
+    strategies
+        .iter()
+        .map(|s| {
+            format!(
+                "### {}
 
 **핵심 접근:** {}
 
@@ -622,13 +623,23 @@ fn format_strategies(strategies: &[Strategy]) -> String {
 **주간 로드맵:**
 {}
 ",
-            s.title,
-            s.description,
-            s.pros.iter().map(|p| format!("- {}", p)).collect::<Vec<_>>().join("\n"),
-            s.cons.iter().map(|c| format!("- {}", c)).collect::<Vec<_>>().join("\n"),
-            s.weekly_plan
-        )
-    }).collect::<Vec<_>>().join("\n---\n\n")
+                s.title,
+                s.description,
+                s.pros
+                    .iter()
+                    .map(|p| format!("- {}", p))
+                    .collect::<Vec<_>>()
+                    .join("\n"),
+                s.cons
+                    .iter()
+                    .map(|c| format!("- {}", c))
+                    .collect::<Vec<_>>()
+                    .join("\n"),
+                s.weekly_plan
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n---\n\n")
 }
 
 /// First Domino 구조체
@@ -647,12 +658,15 @@ fn identify_first_domino(task: &str) -> FirstDomino {
     } else if task.contains("인증") || task.contains("Auth") {
         FirstDomino {
             question: "\"사용자들이 추가된 인증 단계를 받아들일 의향이 있는가?\"".to_string(),
-            action: "- A/B 테스트로 수용성 확인\n- 기존 사용자 행동 패턴 분석\n- 대안 인증 방식 검토".to_string(),
+            action:
+                "- A/B 테스트로 수용성 확인\n- 기존 사용자 행동 패턴 분석\n- 대안 인증 방식 검토"
+                    .to_string(),
         }
     } else {
         FirstDomino {
             question: "\"이 문제를 해결하는 것이 정말 사용자 가치를 창출하는가?\"".to_string(),
-            action: "- 사용자 인터뷰 10건 실행\n- 데이터로 가치 검증\n- MVP로 가정 확인".to_string(),
+            action: "- 사용자 인터뷰 10건 실행\n- 데이터로 가치 검증\n- MVP로 가정 확인"
+                .to_string(),
         }
     }
 }
@@ -675,7 +689,10 @@ fn verify_guardrails(strategies: &[Strategy]) -> String {
         result.push_str(&format!(
             "| {} | {} | {} | {} | {} |\n",
             s.title.split(' ').next().unwrap_or(""),
-            prod, debt, culture, overall
+            prod,
+            debt,
+            culture,
+            overall
         ));
     }
 

@@ -3,14 +3,20 @@
 //! 프로젝트 상태를 분석하고 적절한 다음 단계로 안내합니다.
 
 use colored::Colorize;
+use dialoguer::{theme::ColorfulTheme, Select};
 use std::fs;
-use dialoguer::{Select, theme::ColorfulTheme};
 
 /// GIDO 시작 핸들러
 pub fn handle_start() -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       🚀 GIDO 워크플로우 시작".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     // 프로젝트 상태 분석
     let project_state = analyze_project_state();
@@ -54,10 +60,12 @@ fn analyze_project_state() -> ProjectState {
     }
 
     let specs: Vec<_> = fs::read_dir(&specs_dir)
-        .map(|entries| entries
-            .filter_map(|e| e.ok())
-            .filter(|e| e.path().is_dir())
-            .collect())
+        .map(|entries| {
+            entries
+                .filter_map(|e| e.ok())
+                .filter(|e| e.path().is_dir())
+                .collect()
+        })
         .unwrap_or_default();
 
     if specs.is_empty() {
@@ -70,7 +78,9 @@ fn analyze_project_state() -> ProjectState {
     let mut completed_count = 0;
 
     for entry in specs {
-        let name = entry.path().file_name()
+        let name = entry
+            .path()
+            .file_name()
             .and_then(|n| n.to_str())
             .unwrap_or("unknown")
             .to_string();
@@ -78,7 +88,8 @@ fn analyze_project_state() -> ProjectState {
         let req_path = entry.path().join("requirements.md");
         if req_path.exists() {
             if let Ok(content) = fs::read_to_string(&req_path) {
-                let status = content.lines()
+                let status = content
+                    .lines()
                     .find(|l| l.starts_with("status:"))
                     .and_then(|l| l.split(':').nth(1))
                     .map(|s| s.trim())
@@ -115,10 +126,16 @@ fn handle_not_initialized() -> Result<(), String> {
     println!("\n  {}", "워크플로우 선택:".yellow().bold());
     println!("    {} - 스펙 중심 TDD (기본)", "-w spec".dimmed());
     println!("    {} - 빠른 반복 (GSD)", "-w quick".dimmed());
-    println!("    {} - 서브에이전트 (Superpowers)", "-w subagent".dimmed());
+    println!(
+        "    {} - 서브에이전트 (Superpowers)",
+        "-w subagent".dimmed()
+    );
     println!("    {} - 완전 자동화 (MoAI)", "-w auto".dimmed());
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     Err("먼저 gido init을 실행하세요.".to_string())
 }
@@ -144,7 +161,10 @@ fn handle_no_specs() -> Result<(), String> {
         .interact()
         .map_err(|e| e.to_string())?;
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     match selection {
         0 => {
@@ -152,7 +172,10 @@ fn handle_no_specs() -> Result<(), String> {
             println!("  예: gido spec new user-auth");
         }
         1 => {
-            println!("\n  실행: {}", "gido spec new <feature-name> --chobo".cyan());
+            println!(
+                "\n  실행: {}",
+                "gido spec new <feature-name> --chobo".cyan()
+            );
             println!("  비개발자용 PDCA 5파일 템플릿으로 스펙을 생성합니다.");
         }
         2 => {
@@ -170,7 +193,11 @@ fn handle_no_specs() -> Result<(), String> {
 
 /// Draft 스펙 처리
 fn handle_draft_specs(specs: Vec<String>) -> Result<(), String> {
-    println!("\n  {} {} 개의 Draft 스펙이 있습니다.", "📝".yellow(), specs.len());
+    println!(
+        "\n  {} {} 개의 Draft 스펙이 있습니다.",
+        "📝".yellow(),
+        specs.len()
+    );
 
     println!("\n  {}", "Draft 스펙 목록:".yellow().bold());
     for (i, spec) in specs.iter().enumerate().take(5) {
@@ -196,7 +223,10 @@ fn handle_draft_specs(specs: Vec<String>) -> Result<(), String> {
         .interact()
         .map_err(|e| e.to_string())?;
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     match selection {
         0 => {
@@ -204,7 +234,14 @@ fn handle_draft_specs(specs: Vec<String>) -> Result<(), String> {
             println!("  모든 스펙의 EARS + RFC 2119 형식을 검증합니다.");
         }
         1 => {
-            println!("\n  실행: {}", format!("gido spec status {}", specs.first().unwrap_or(&"<name>".to_string())).cyan());
+            println!(
+                "\n  실행: {}",
+                format!(
+                    "gido spec status {}",
+                    specs.first().unwrap_or(&"<name>".to_string())
+                )
+                .cyan()
+            );
         }
         2 => {
             println!("\n  실행: {}", "gido spec new <feature-name>".cyan());
@@ -220,7 +257,11 @@ fn handle_draft_specs(specs: Vec<String>) -> Result<(), String> {
 
 /// Active 스펙 처리
 fn handle_active_specs(specs: Vec<String>) -> Result<(), String> {
-    println!("\n  {} {} 개의 Active 스펙이 있습니다.", "🔄".green(), specs.len());
+    println!(
+        "\n  {} {} 개의 Active 스펙이 있습니다.",
+        "🔄".green(),
+        specs.len()
+    );
 
     println!("\n  {}", "진행 중인 스펙:".yellow().bold());
     for (i, spec) in specs.iter().enumerate().take(5) {
@@ -243,15 +284,32 @@ fn handle_active_specs(specs: Vec<String>) -> Result<(), String> {
         .interact()
         .map_err(|e| e.to_string())?;
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     match selection {
         0 => {
-            println!("\n  실행: {}", format!("gido plan {}", specs.first().unwrap_or(&"<name>".to_string())).cyan());
+            println!(
+                "\n  실행: {}",
+                format!(
+                    "gido plan {}",
+                    specs.first().unwrap_or(&"<name>".to_string())
+                )
+                .cyan()
+            );
             println!("  스펙을 기반으로 TDD 구현 계획을 수립합니다.");
         }
         1 => {
-            println!("\n  실행: {}", format!("gido amen {}", specs.first().unwrap_or(&"<name>".to_string())).cyan());
+            println!(
+                "\n  실행: {}",
+                format!(
+                    "gido amen {}",
+                    specs.first().unwrap_or(&"<name>".to_string())
+                )
+                .cyan()
+            );
             println!("  스펙 → 코드 TDD 구현을 시작합니다.");
         }
         2 => {
@@ -286,7 +344,10 @@ fn handle_all_completed() -> Result<(), String> {
         .interact()
         .map_err(|e| e.to_string())?;
 
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     match selection {
         0 => {

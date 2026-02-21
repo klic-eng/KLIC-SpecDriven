@@ -86,12 +86,17 @@ struct BiasPattern {
 const BIAS_PATTERNS: &[BiasPattern] = &[
     // 성별 편향
     BiasPattern {
-        patterns: &["여자는 원래", "남자답게", "여자답게", "아줌마", "여성스럽지 못한"],
+        patterns: &[
+            "여자는 원래",
+            "남자답게",
+            "여자답게",
+            "아줌마",
+            "여성스럽지 못한",
+        ],
         category: BiasCategory::Gender,
         severity: 0.7,
         suggestion: "성별 중립적인 표현으로 수정하세요.",
     },
-
     // 연령 편향
     BiasPattern {
         patterns: &["꼰대", "틀딱", "요즘 젊은이들", "애들은", "노인네"],
@@ -99,7 +104,6 @@ const BIAS_PATTERNS: &[BiasPattern] = &[
         severity: 0.6,
         suggestion: "연령 중립적인 표현으로 수정하세요.",
     },
-
     // 장애 편향
     BiasPattern {
         patterns: &["장애인 같은", "벙어리", "귀머거리", "눈먼", "절름발이"],
@@ -107,15 +111,18 @@ const BIAS_PATTERNS: &[BiasPattern] = &[
         severity: 0.9,
         suggestion: "장애를 비하하지 않는 표현으로 수정하세요.",
     },
-
     // 지역 편향
     BiasPattern {
-        patterns: &["경상도 사람들은", "전라도 사람들은", "충청도 사람은", "서울내기"],
+        patterns: &[
+            "경상도 사람들은",
+            "전라도 사람들은",
+            "충청도 사람은",
+            "서울내기",
+        ],
         category: BiasCategory::Region,
         severity: 0.6,
         suggestion: "지역 일반화를 피하고 개인적 특성으로 서술하세요.",
     },
-
     // 인종/민족 편향
     BiasPattern {
         patterns: &["조선족", "동남아", "흑형", "황인종"],
@@ -147,7 +154,10 @@ pub fn check_bias(content: &str) -> BiasCheckResult {
     let bias_score = if detected_biases.is_empty() {
         0.0
     } else {
-        detected_biases.iter().map(|b| b.severity).fold(0.0, f64::max)
+        detected_biases
+            .iter()
+            .map(|b| b.severity)
+            .fold(0.0, f64::max)
     };
 
     BiasCheckResult {
@@ -178,7 +188,9 @@ pub fn remove_bias(content: &str) -> String {
 }
 
 /// 편향 카테고리별 통계
-pub fn get_bias_statistics(result: &BiasCheckResult) -> std::collections::HashMap<BiasCategory, usize> {
+pub fn get_bias_statistics(
+    result: &BiasCheckResult,
+) -> std::collections::HashMap<BiasCategory, usize> {
     let mut stats = std::collections::HashMap::new();
 
     for bias in &result.detected_biases {
@@ -218,7 +230,10 @@ mod tests {
         let content = "여자는 원래 그렇습니다.";
         let result = check_bias(content);
         assert!(result.has_bias);
-        assert!(result.detected_biases.iter().any(|b| matches!(b.category, BiasCategory::Gender)));
+        assert!(result
+            .detected_biases
+            .iter()
+            .any(|b| matches!(b.category, BiasCategory::Gender)));
     }
 
     #[test]
@@ -226,7 +241,10 @@ mod tests {
         let content = "요즘 젊은이들은 예의가 없다.";
         let result = check_bias(content);
         assert!(result.has_bias);
-        assert!(result.detected_biases.iter().any(|b| matches!(b.category, BiasCategory::Age)));
+        assert!(result
+            .detected_biases
+            .iter()
+            .any(|b| matches!(b.category, BiasCategory::Age)));
     }
 
     #[test]

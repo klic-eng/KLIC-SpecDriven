@@ -40,13 +40,34 @@ impl SecurityFilter {
     /// 새 필터 생성
     pub fn new() -> Self {
         let patterns = vec![
-            (PiiPattern::Email, Regex::new(PiiPattern::Email.regex()).unwrap()),
-            (PiiPattern::PhoneNumber, Regex::new(PiiPattern::PhoneNumber.regex()).unwrap()),
-            (PiiPattern::APIKey, Regex::new(PiiPattern::APIKey.regex()).unwrap()),
-            (PiiPattern::IPAddress, Regex::new(PiiPattern::IPAddress.regex()).unwrap()),
-            (PiiPattern::CreditCard, Regex::new(PiiPattern::CreditCard.regex()).unwrap()),
-            (PiiPattern::SSN, Regex::new(PiiPattern::SSN.regex()).unwrap()),
-            (PiiPattern::SecretToken, Regex::new(PiiPattern::SecretToken.regex()).unwrap()),
+            (
+                PiiPattern::Email,
+                Regex::new(PiiPattern::Email.regex()).unwrap(),
+            ),
+            (
+                PiiPattern::PhoneNumber,
+                Regex::new(PiiPattern::PhoneNumber.regex()).unwrap(),
+            ),
+            (
+                PiiPattern::APIKey,
+                Regex::new(PiiPattern::APIKey.regex()).unwrap(),
+            ),
+            (
+                PiiPattern::IPAddress,
+                Regex::new(PiiPattern::IPAddress.regex()).unwrap(),
+            ),
+            (
+                PiiPattern::CreditCard,
+                Regex::new(PiiPattern::CreditCard.regex()).unwrap(),
+            ),
+            (
+                PiiPattern::SSN,
+                Regex::new(PiiPattern::SSN.regex()).unwrap(),
+            ),
+            (
+                PiiPattern::SecretToken,
+                Regex::new(PiiPattern::SecretToken.regex()).unwrap(),
+            ),
         ];
 
         Self { patterns }

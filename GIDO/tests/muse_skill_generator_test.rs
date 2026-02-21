@@ -1,9 +1,9 @@
 //! Skill Generator tests
 
+use gido::muse::analyzers::AnalyzerResult;
 use gido::muse::generators::skill::SkillGenerator;
 use gido::muse::generators::Generator;
 use gido::muse::generators::SuggestionType;
-use gido::muse::analyzers::AnalyzerResult;
 
 #[test]
 fn test_skill_from_pattern() {
@@ -19,7 +19,10 @@ fn test_skill_from_pattern() {
 
     assert_eq!(suggestions.len(), 1);
     assert_eq!(suggestions[0].title, "TDD Workflow Skill");
-    assert!(matches!(suggestions[0].suggestion_type, SuggestionType::Skill));
+    assert!(matches!(
+        suggestions[0].suggestion_type,
+        SuggestionType::Skill
+    ));
 }
 
 #[test]
@@ -46,7 +49,10 @@ fn test_skill_from_sequence() {
 
     let pattern = AnalyzerResult::SequencePattern {
         sequence_id: "seq-001".to_string(),
-        steps: vec!["cargo test".to_string(), "cargo build --release".to_string()],
+        steps: vec![
+            "cargo test".to_string(),
+            "cargo build --release".to_string(),
+        ],
         frequency: 5,
     };
 

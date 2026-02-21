@@ -4,15 +4,21 @@ use colored::Colorize;
 use std::fs;
 use std::path::Path;
 
-use super::types::DependencyGraph;
 use super::graph::{build_dependency_graph, extract_imports};
 use super::helpers::normalize_path;
+use super::types::DependencyGraph;
 
 /// 파일 변경 영향 분석 핸들러
 pub fn handle_file_impact(file_path: &str, reverse: bool, verbose: bool) -> Result<(), String> {
-    println!("\n{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "\n{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
     println!("{}", "       📁 File Impact Analysis".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════".cyan());
+    println!(
+        "{}",
+        "═══════════════════════════════════════════════".cyan()
+    );
 
     let path = Path::new(file_path);
     if !path.exists() {
@@ -20,7 +26,15 @@ pub fn handle_file_impact(file_path: &str, reverse: bool, verbose: bool) -> Resu
     }
 
     println!("\n  {} 파일: {}", "📄".cyan(), file_path);
-    println!("  {} 모드: {}", "🔍".cyan(), if reverse { "역방향 (사용처)" } else { "순방향 (의존성)" });
+    println!(
+        "  {} 모드: {}",
+        "🔍".cyan(),
+        if reverse {
+            "역방향 (사용처)"
+        } else {
+            "순방향 (의존성)"
+        }
+    );
 
     // 의존성 그래프 구축
     let graph = build_dependency_graph("src", verbose)?;

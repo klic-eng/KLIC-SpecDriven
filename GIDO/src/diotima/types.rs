@@ -283,3 +283,96 @@ pub struct ErosCycleSummary {
     pub escalated_count: usize,
     pub total_deficiencies: usize,
 }
+
+// ─── DeficiencySuggestion types ─────────────────────────────────────────────
+
+/// The type of suggestion generated from a deficiency analysis.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub enum DeficiencySuggestionType {
+    /// Add a missing requirement to the spec.
+    AddRequirement,
+    /// Fix a locked layer by resolving lower-layer deficiencies first.
+    FixLayer,
+    /// Defer a low-priority deficiency to the backlog.
+    BacklogDefer,
+}
+
+/// A suggestion generated from deficiency analysis.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct DeficiencySuggestion {
+    pub suggestion_type: DeficiencySuggestionType,
+    pub layer: DiotimaLayer,
+    pub category: String,
+    pub description: String,
+    pub priority: u8,
+    pub related_deficiency_ids: Vec<String>,
+}
+
+// ─── SkillMaturity types ────────────────────────────────────────────────────
+
+/// The four skill maturity layers (Phase 1 scope: 0-3).
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum SkillLayer {
+    /// Layer 0: Trigger matching accuracy.
+    Trigger,
+    /// Layer 1: User acceptance rate.
+    Accuracy,
+    /// Layer 2: Edge-case coverage.
+    Coverage,
+    /// Layer 3: Execution performance.
+    Efficiency,
+}
+
+impl SkillLayer {
+    pub fn order(&self) -> u8 {
+        match self {
+            SkillLayer::Trigger => 0,
+            SkillLayer::Accuracy => 1,
+            SkillLayer::Coverage => 2,
+            SkillLayer::Efficiency => 3,
+        }
+    }
+
+    pub fn all_ordered() -> Vec<Self> {
+        vec![
+            SkillLayer::Trigger,
+            SkillLayer::Accuracy,
+            SkillLayer::Coverage,
+            SkillLayer::Efficiency,
+        ]
+    }
+
+    pub fn label(&self) -> &'static str {
+        match self {
+            SkillLayer::Trigger => "Trigger",
+            SkillLayer::Accuracy => "Accuracy",
+            SkillLayer::Coverage => "Coverage",
+            SkillLayer::Efficiency => "Efficiency",
+        }
+    }
+}
+
+/// Analysis result for a single skill layer.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SkillLayerResult {
+    pub layer: SkillLayer,
+    pub score: f64,
+    pub details: String,
+}
+
+/// A deficiency detected in skill maturity.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SkillDeficiency {
+    pub layer: SkillLayer,
+    pub description: String,
+    pub severity: DeficiencySeverity,
+}
+
+/// Overall skill maturity assessment.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SkillMaturity {
+    pub skill_name: String,
+    pub overall_score: f64,
+    pub layers: Vec<SkillLayerResult>,
+    pub deficiencies: Vec<SkillDeficiency>,
+}

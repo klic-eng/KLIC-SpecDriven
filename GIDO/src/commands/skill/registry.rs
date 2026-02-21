@@ -1,13 +1,13 @@
 //! 스킬 레지스트리 관리
 
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
 use std::io::Write;
 use std::path::PathBuf;
-use serde::{Deserialize, Serialize};
 
-use super::types::SkillEntry;
 use super::helpers::{find_install_script, scan_skill_commands};
+use super::types::SkillEntry;
 
 fn default_true() -> bool {
     true
@@ -51,16 +51,14 @@ impl SkillRegistry {
         // 부모 디렉토리 생성
         if let Some(parent) = path.parent() {
             if !parent.exists() {
-                fs::create_dir_all(parent)
-                    .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+                fs::create_dir_all(parent).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
             }
         }
 
-        let content = toml::to_string_pretty(self)
-            .map_err(|e| format!("TOML 직렬화 실패: {}", e))?;
+        let content =
+            toml::to_string_pretty(self).map_err(|e| format!("TOML 직렬화 실패: {}", e))?;
 
-        let mut file = fs::File::create(&path)
-            .map_err(|e| format!("파일 생성 실패: {}", e))?;
+        let mut file = fs::File::create(&path).map_err(|e| format!("파일 생성 실패: {}", e))?;
         file.write_all(content.as_bytes())
             .map_err(|e| format!("파일 쓰기 실패: {}", e))?;
 
@@ -109,7 +107,8 @@ impl SkillRegistry {
 
     /// 스킬 활성화
     pub fn enable(&mut self, name: &str) -> Result<(), String> {
-        let entry = self.skills
+        let entry = self
+            .skills
             .get_mut(name)
             .ok_or_else(|| format!("존재하지 않는 스킬: {}", name))?;
         entry.enabled = true;
@@ -118,7 +117,8 @@ impl SkillRegistry {
 
     /// 스킬 비활성화
     pub fn disable(&mut self, name: &str) -> Result<(), String> {
-        let entry = self.skills
+        let entry = self
+            .skills
             .get_mut(name)
             .ok_or_else(|| format!("존재하지 않는 스킬: {}", name))?;
         entry.enabled = false;
@@ -127,10 +127,7 @@ impl SkillRegistry {
 
     /// 활성화된 스킬 목록
     pub fn enabled_skills(&self) -> Vec<(&String, &SkillEntry)> {
-        self.skills
-            .iter()
-            .filter(|(_, e)| e.enabled)
-            .collect()
+        self.skills.iter().filter(|(_, e)| e.enabled).collect()
     }
 
     /// 기본 스킬로 초기화
@@ -153,18 +150,21 @@ impl SkillRegistry {
                 // 설치 스크립트 탐색
                 let install_script = find_install_script(&path_str);
 
-                self.skills.insert(name.to_string(), SkillEntry {
-                    path: path_str.clone(),
-                    enabled: false,
-                    installed: false,
-                    install_location: None,
-                    install_method: None,
-                    target_agent: None,
-                    description: desc.to_string(),
-                    skill_type: "workflow".to_string(),
-                    commands: scan_skill_commands(&path_str),
-                    install_script,
-                });
+                self.skills.insert(
+                    name.to_string(),
+                    SkillEntry {
+                        path: path_str.clone(),
+                        enabled: false,
+                        installed: false,
+                        install_location: None,
+                        install_method: None,
+                        target_agent: None,
+                        description: desc.to_string(),
+                        skill_type: "workflow".to_string(),
+                        commands: scan_skill_commands(&path_str),
+                        install_script,
+                    },
+                );
             }
         }
     }

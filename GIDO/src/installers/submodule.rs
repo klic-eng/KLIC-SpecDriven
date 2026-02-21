@@ -132,7 +132,6 @@ pub fn create_gido_dev_structure(target_dir: &Path) -> Result<(), Box<dyn std::e
 
 /// 지정된 경로에 GIDO 디렉토리 구조 생성
 pub fn create_gido_dev_structure_at(gido_dev: &Path) -> Result<(), Box<dyn std::error::Error>> {
-
     // 디렉토리 구조 생성
     let dirs = [
         "plugins/gido/commands",
@@ -162,10 +161,7 @@ pub fn install_submodule(
     target_dir: &Path,
     info: &SubmoduleInfo,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let submodule_path = format!(
-        ".gido/sub-modules/{}/{}",
-        info.category, info.name
-    );
+    let submodule_path = format!(".gido/sub-modules/{}/{}", info.category, info.name);
     let full_path = target_dir.join(&submodule_path);
 
     // 이미 존재하면 스킵
@@ -242,7 +238,11 @@ fn clone_fallback(
         println!("  {} {} clone 완료", "✓".green(), info.name);
     } else {
         // 실패해도 빈 디렉토리 생성하고 계속 진행
-        println!("  {} {} clone 실패 (repo 확인 필요)", "⚠".yellow(), info.name);
+        println!(
+            "  {} {} clone 실패 (repo 확인 필요)",
+            "⚠".yellow(),
+            info.name
+        );
         std::fs::create_dir_all(&submodule_path)?;
     }
     Ok(())
@@ -265,33 +265,40 @@ pub fn install_workflow_submodules_at(
     let modules_to_install: Vec<&SubmoduleInfo> = match workflow {
         "spec" => {
             // GIDO 기본: ECC만 필수
-            WORKFLOW_SUBMODULES.iter().filter(|m| m.name == "everything-claude-code").collect()
+            WORKFLOW_SUBMODULES
+                .iter()
+                .filter(|m| m.name == "everything-claude-code")
+                .collect()
         }
         "quick" => {
             // GSD: ECC + GSD
-            WORKFLOW_SUBMODULES.iter().filter(|m| {
-                m.name == "everything-claude-code" || m.name == "get-shit-done"
-            }).collect()
+            WORKFLOW_SUBMODULES
+                .iter()
+                .filter(|m| m.name == "everything-claude-code" || m.name == "get-shit-done")
+                .collect()
         }
         "subagent" => {
             // Superpowers: ECC + Superpowers
-            WORKFLOW_SUBMODULES.iter().filter(|m| {
-                m.name == "everything-claude-code" || m.name == "superpowers"
-            }).collect()
+            WORKFLOW_SUBMODULES
+                .iter()
+                .filter(|m| m.name == "everything-claude-code" || m.name == "superpowers")
+                .collect()
         }
         "auto" => {
             // MoAI: ECC + MoAI
-            WORKFLOW_SUBMODULES.iter().filter(|m| {
-                m.name == "everything-claude-code" || m.name == "moai-adk"
-            }).collect()
+            WORKFLOW_SUBMODULES
+                .iter()
+                .filter(|m| m.name == "everything-claude-code" || m.name == "moai-adk")
+                .collect()
         }
         "all" => {
             // 전체 워크플로우
             WORKFLOW_SUBMODULES.iter().collect()
         }
-        _ => {
-            WORKFLOW_SUBMODULES.iter().filter(|m| m.name == "everything-claude-code").collect()
-        }
+        _ => WORKFLOW_SUBMODULES
+            .iter()
+            .filter(|m| m.name == "everything-claude-code")
+            .collect(),
     };
 
     for info in modules_to_install {
@@ -325,7 +332,10 @@ pub fn install_tools_submodules_at(
         TOOLS_SUBMODULES.iter().collect()
     } else {
         // 선택된 도구만 설치
-        TOOLS_SUBMODULES.iter().filter(|m| tools.contains(&m.name)).collect()
+        TOOLS_SUBMODULES
+            .iter()
+            .filter(|m| tools.contains(&m.name))
+            .collect()
     };
 
     if modules_to_install.is_empty() {
@@ -392,7 +402,11 @@ fn install_submodule_clone(
         println!("  {} {} 설치 완료", "✓".green(), info.name);
         Ok(())
     } else {
-        println!("  {} {} 설치 실패 (repo 확인 필요)", "⚠".yellow(), info.name);
+        println!(
+            "  {} {} 설치 실패 (repo 확인 필요)",
+            "⚠".yellow(),
+            info.name
+        );
         Ok(()) // 실패해도 계속 진행
     }
 }
@@ -444,7 +458,10 @@ pub fn init_all_submodules(target_dir: &Path) -> Result<(), Box<dyn std::error::
     if status.success() {
         println!("  {} 서브모듈 초기화 완료", "✓".green());
     } else {
-        println!("  {} 서브모듈 초기화 실패 (새 프로젝트일 수 있음)", "⚠".yellow());
+        println!(
+            "  {} 서브모듈 초기화 실패 (새 프로젝트일 수 있음)",
+            "⚠".yellow()
+        );
     }
 
     Ok(())

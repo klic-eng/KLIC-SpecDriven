@@ -11,14 +11,14 @@
 //!
 //! 참고: Claude 헌법은 모델에 내장되어 자동 적용됩니다 (2026-01-22 Anthropic 발표)
 
-pub mod constitution;
-pub mod risk_assessment;
-pub mod bias_filter;
-pub mod watermark;
-pub mod self_assessment;
-pub mod pii_filter;
-pub mod deepfake;
 pub mod beginner;
+pub mod bias_filter;
+pub mod constitution;
+pub mod deepfake;
+pub mod pii_filter;
+pub mod risk_assessment;
+pub mod self_assessment;
+pub mod watermark;
 
 pub use self_assessment::*;
 

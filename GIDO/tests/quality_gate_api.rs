@@ -3,7 +3,7 @@
 //! TDD: Tests first for the quality gate API endpoint
 //! Note: Full API tests require running server; this validates the response types
 
-use gido::code_quality::{GateConfig, FailedCheck};
+use gido::code_quality::{FailedCheck, GateConfig};
 
 #[test]
 fn test_gate_config_default_values() {
@@ -62,14 +62,12 @@ fn test_gate_result_serialization() {
             medium: 3,
             low: 4,
         },
-        failed_checks: vec![
-            FailedCheck {
-                check_name: "TRUST Score".to_string(),
-                expected: ">=0.7".to_string(),
-                actual: "0.5".to_string(),
-                severity: "critical".to_string(),
-            }
-        ],
+        failed_checks: vec![FailedCheck {
+            check_name: "TRUST Score".to_string(),
+            expected: ">=0.7".to_string(),
+            actual: "0.5".to_string(),
+            severity: "critical".to_string(),
+        }],
         project_path: "/test/project".to_string(),
     };
 

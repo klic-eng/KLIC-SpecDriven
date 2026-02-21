@@ -2,8 +2,8 @@
 //!
 //! QMD + 내장 키워드 검색 조합
 
-use super::qmd_client::{QmdClient, QmdSearchResult};
 use super::korean_tokenizer::KoreanTokenizer;
+use super::qmd_client::{QmdClient, QmdSearchResult};
 use std::collections::HashMap;
 
 /// 검색 결과
@@ -50,7 +50,8 @@ impl HybridSearch {
         if self.client.is_available() {
             match self.client.search(query, None).await {
                 Ok(results) => {
-                    return Ok(results.into_iter()
+                    return Ok(results
+                        .into_iter()
                         .map(|r| SearchResult {
                             id: r.docid.clone(),
                             content: r.snippet.clone(),
@@ -84,7 +85,8 @@ impl HybridSearch {
 
         let results = self.client.vsearch(query, None).await?;
 
-        Ok(results.into_iter()
+        Ok(results
+            .into_iter()
             .map(|r| SearchResult {
                 id: r.docid.clone(),
                 content: r.snippet.clone(),
@@ -102,7 +104,8 @@ impl HybridSearch {
 
         let results = self.client.query(query, None).await?;
 
-        Ok(results.into_iter()
+        Ok(results
+            .into_iter()
             .map(|r| SearchResult {
                 id: r.docid.clone(),
                 content: r.snippet.clone(),
@@ -115,13 +118,11 @@ impl HybridSearch {
     /// 폴백 검색 (내장 키워드 검색)
     async fn fallback_search(&self, query: &str) -> Result<Vec<SearchResult>, String> {
         // 간단한 키워드 매칭 (TODO: 개선 필요)
-        use crate::muse::storage::JsonlStorage;
         use crate::gido_paths;
+        use crate::muse::storage::JsonlStorage;
 
         // patterns.jsonl에서 검색
-        let pattern_storage = JsonlStorage::new(
-            gido_paths::muse_dir().join("patterns.jsonl")
-        );
+        let pattern_storage = JsonlStorage::new(gido_paths::muse_dir().join("patterns.jsonl"));
 
         let patterns: Vec<serde_json::Value> = pattern_storage.load_all().await.unwrap_or_default();
 
@@ -134,7 +135,11 @@ impl HybridSearch {
                 json.contains(&query_lower)
             })
             .map(|p| SearchResult {
-                id: p.get("id").and_then(|v| v.as_str()).unwrap_or("unknown").to_string(),
+                id: p
+                    .get("id")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("unknown")
+                    .to_string(),
                 content: p.to_string(),
                 score: 0.5, // 기본 점수
                 source: SearchSource::Fallback,
@@ -146,8 +151,8 @@ impl HybridSearch {
 
     /// 한국어 검색 (형태소 분석 적용)
     pub async fn search_korean(&mut self, query: &str) -> Result<Vec<SearchResult>, String> {
-        let tokenizer = KoreanTokenizer::new()
-            .map_err(|e| format!("Tokenizer init failed: {:?}", e))?;
+        let tokenizer =
+            KoreanTokenizer::new().map_err(|e| format!("Tokenizer init failed: {:?}", e))?;
 
         // 1. 검색 쿼리 정규화 (형태소 + 초성)
         let normalized_queries = tokenizer.normalize_query(query);
@@ -157,11 +162,18 @@ impl HybridSearch {
 
         // 3. 형태소 토큰으로 BM25 검색
         let fts_results = if self.client.is_available() {
-            match self.client.search(&normalized_queries[0], Some("tokenized")).await {
+            match self
+                .client
+                .search(&normalized_queries[0], Some("tokenized"))
+                .await
+            {
                 Ok(results) => results,
                 Err(_) => {
                     // tokenized 컬렉션 없으면 기본 컬렉션 시도
-                    self.client.search(&normalized_queries[0], None).await.unwrap_or_default()
+                    self.client
+                        .search(&normalized_queries[0], None)
+                        .await
+                        .unwrap_or_default()
                 }
             }
         } else {
@@ -196,15 +208,16 @@ impl HybridSearch {
 
     /// 초성 검색
     pub async fn search_chosung(&mut self, query: &str) -> Result<Vec<SearchResult>, String> {
-        let tokenizer = KoreanTokenizer::new()
-            .map_err(|e| format!("Tokenizer init failed: {:?}", e))?;
+        let tokenizer =
+            KoreanTokenizer::new().map_err(|e| format!("Tokenizer init failed: {:?}", e))?;
 
         let chosung_query = tokenizer.to_chosung(query);
 
         // 초성으로만 검색 (FTS)
         if self.client.is_available() {
             if let Ok(results) = self.client.search(&chosung_query, Some("tokenized")).await {
-                return Ok(results.into_iter()
+                return Ok(results
+                    .into_iter()
                     .map(|r| SearchResult {
                         id: r.docid.clone(),
                         content: r.snippet.clone(),
@@ -241,18 +254,23 @@ impl HybridSearch {
         for (i, result) in fts_results.iter().enumerate() {
             let score = 1.0 / (K + i as f64);
             *scores.entry(result.docid.clone()).or_insert(0.0) += score * 1.0; // BM25 가중치
-            contents.entry(result.docid.clone()).or_insert_with(|| result.snippet.clone());
+            contents
+                .entry(result.docid.clone())
+                .or_insert_with(|| result.snippet.clone());
         }
 
         // Vector 결과
         for (i, result) in vec_results.iter().enumerate() {
             let score = 1.0 / (K + i as f64);
             *scores.entry(result.docid.clone()).or_insert(0.0) += score * 1.2; // Vector 가중치 (약간 높게)
-            contents.entry(result.docid.clone()).or_insert_with(|| result.snippet.clone());
+            contents
+                .entry(result.docid.clone())
+                .or_insert_with(|| result.snippet.clone());
         }
 
         // 결과 변환 및 정렬
-        let mut results: Vec<SearchResult> = scores.into_iter()
+        let mut results: Vec<SearchResult> = scores
+            .into_iter()
             .map(|(id, score)| {
                 let content = contents.get(&id).cloned().unwrap_or_default();
                 SearchResult {
@@ -264,7 +282,11 @@ impl HybridSearch {
             })
             .collect();
 
-        results.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap_or(std::cmp::Ordering::Equal));
+        results.sort_by(|a, b| {
+            b.score
+                .partial_cmp(&a.score)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
 
         results
     }

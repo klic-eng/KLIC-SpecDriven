@@ -4,12 +4,12 @@
 
 use clap::Subcommand;
 
-pub mod types;
-pub mod helpers;
-pub mod crud;
-pub mod workflow;
-pub mod delta;
 pub mod archive;
+pub mod crud;
+pub mod delta;
+pub mod helpers;
+pub mod types;
+pub mod workflow;
 
 /// Change 액션
 #[derive(Subcommand, Clone)]
@@ -117,33 +117,32 @@ pub enum ChangeAction {
 /// Change 명령어 핸들러
 pub fn handle_change(action: ChangeAction) -> Result<(), String> {
     match action {
-        ChangeAction::Create { title, specs, reason, description } => {
+        ChangeAction::Create {
+            title,
+            specs,
+            reason,
+            description,
+        } => {
             crud::handle_create(&title, &specs, &reason, description)?;
             Ok(())
         }
-        ChangeAction::List { status, all, json } => {
-            crud::handle_list(status, all, json)
-        }
-        ChangeAction::Show { id, full } => {
-            crud::handle_show(&id, full)
-        }
-        ChangeAction::Status { id, new_status, message } => {
-            workflow::handle_status(&id, &new_status, message)
-        }
-        ChangeAction::Apply { id, dry_run, force } => {
-            archive::handle_apply(&id, dry_run, force)
-        }
-        ChangeAction::Archive { id } => {
-            archive::handle_archive(&id)
-        }
-        ChangeAction::Validate { id } => {
-            archive::handle_validate(&id)
-        }
-        ChangeAction::Diff { id, format } => {
-            delta::handle_diff(&id, &format)
-        }
-        ChangeAction::Edit { id, add_spec, remove_spec, description, impact } => {
-            workflow::handle_edit(&id, &add_spec, &remove_spec, description, impact)
-        }
+        ChangeAction::List { status, all, json } => crud::handle_list(status, all, json),
+        ChangeAction::Show { id, full } => crud::handle_show(&id, full),
+        ChangeAction::Status {
+            id,
+            new_status,
+            message,
+        } => workflow::handle_status(&id, &new_status, message),
+        ChangeAction::Apply { id, dry_run, force } => archive::handle_apply(&id, dry_run, force),
+        ChangeAction::Archive { id } => archive::handle_archive(&id),
+        ChangeAction::Validate { id } => archive::handle_validate(&id),
+        ChangeAction::Diff { id, format } => delta::handle_diff(&id, &format),
+        ChangeAction::Edit {
+            id,
+            add_spec,
+            remove_spec,
+            description,
+            impact,
+        } => workflow::handle_edit(&id, &add_spec, &remove_spec, description, impact),
     }
 }

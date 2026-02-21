@@ -18,16 +18,16 @@
 
 use clap::Subcommand;
 
-pub mod new;
-mod list;
-mod status;
-pub mod validate;
-mod export;
-mod scan;
-mod next;
-mod guide;
 mod archive;
 mod convert;
+mod export;
+mod guide;
+mod list;
+pub mod new;
+mod next;
+mod scan;
+mod status;
+pub mod validate;
 
 /// Chobo 서브커맨드
 #[derive(Subcommand, Clone)]
@@ -97,8 +97,14 @@ pub fn handle_chobo(action: ChoboAction) -> Result<(), String> {
         ChoboAction::New { name } => new::handle_new(&name),
         ChoboAction::List { verbose } => list::handle_list(verbose),
         ChoboAction::Status { name } => status::handle_status(&name),
-        ChoboAction::Validate { name, strict } => validate::handle_validate(name.as_deref(), strict),
-        ChoboAction::Export { name, format, output } => export::handle_export(&name, &format, output.as_deref()),
+        ChoboAction::Validate { name, strict } => {
+            validate::handle_validate(name.as_deref(), strict)
+        }
+        ChoboAction::Export {
+            name,
+            format,
+            output,
+        } => export::handle_export(&name, &format, output.as_deref()),
         ChoboAction::Scan => scan::handle_scan(),
         ChoboAction::Next { name } => next::handle_next(&name),
         ChoboAction::Guide => guide::handle_guide(),
@@ -113,5 +119,7 @@ pub fn chobo_base_dir() -> std::path::PathBuf {
 }
 
 pub fn chobo_archive_dir() -> std::path::PathBuf {
-    crate::gido_paths::specs_dir().join("chobo").join("_archive")
+    crate::gido_paths::specs_dir()
+        .join("chobo")
+        .join("_archive")
 }

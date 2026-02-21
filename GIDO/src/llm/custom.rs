@@ -59,7 +59,9 @@ impl std::fmt::Display for CustomError {
         match self {
             CustomError::NoApiKey => write!(f, "CUSTOM_LLM_API_KEY 환경변수를 설정하세요."),
             CustomError::RequestFailed(e) => write!(f, "요청 실패: {}", e),
-            CustomError::ApiError { status, message } => write!(f, "API 오류 ({}): {}", status, message),
+            CustomError::ApiError { status, message } => {
+                write!(f, "API 오류 ({}): {}", status, message)
+            }
             CustomError::ParseError(e) => write!(f, "파싱 실패: {}", e),
             CustomError::EmptyResponse => write!(f, "빈 응답"),
         }
@@ -80,15 +82,16 @@ impl CustomClient {
 
     pub fn from_env() -> Result<Self, CustomError> {
         let api_key = Self::load_api_key().ok_or(CustomError::NoApiKey)?;
-        let base_url = std::env::var("CUSTOM_LLM_BASE_URL")
-            .unwrap_or_else(|_| DEFAULT_BASE_URL.to_string());
-        let model = std::env::var("CUSTOM_LLM_MODEL")
-            .unwrap_or_else(|_| DEFAULT_MODEL.to_string());
+        let base_url =
+            std::env::var("CUSTOM_LLM_BASE_URL").unwrap_or_else(|_| DEFAULT_BASE_URL.to_string());
+        let model = std::env::var("CUSTOM_LLM_MODEL").unwrap_or_else(|_| DEFAULT_MODEL.to_string());
         Ok(Self::new(api_key, base_url, model))
     }
 
     pub fn load_api_key() -> Option<String> {
-        std::env::var("CUSTOM_LLM_API_KEY").ok().filter(|k| !k.is_empty())
+        std::env::var("CUSTOM_LLM_API_KEY")
+            .ok()
+            .filter(|k| !k.is_empty())
     }
 
     pub fn is_available() -> bool {
@@ -123,9 +126,7 @@ impl CustomClient {
         };
 
         let client = reqwest::blocking::Client::new();
-        let mut req = client
-            .post(&url)
-            .header("Content-Type", "application/json");
+        let mut req = client.post(&url).header("Content-Type", "application/json");
 
         // API 키가 있으면 Authorization 헤더 추가
         if !self.api_key.is_empty() && self.api_key != "none" {
@@ -140,7 +141,10 @@ impl CustomClient {
         if !response.status().is_success() {
             let status = response.status().as_u16();
             let body = response.text().unwrap_or_default();
-            return Err(CustomError::ApiError { status, message: body });
+            return Err(CustomError::ApiError {
+                status,
+                message: body,
+            });
         }
 
         let resp: Response = response

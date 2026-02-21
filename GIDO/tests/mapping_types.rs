@@ -1,5 +1,5 @@
 // tests/mapping_types.rs
-use gido::mapping::{SpecMapping, MappingFile};
+use gido::mapping::{MappingFile, SpecMapping};
 
 #[test]
 fn test_spec_mapping_creation() {

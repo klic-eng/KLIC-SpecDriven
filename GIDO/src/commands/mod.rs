@@ -3,54 +3,54 @@
 //! impact, watch, ci, lsp, amen, skill, plan, validate, progress, dev, fix, idea, quality, phase,
 //! sync, diff, search, list, export, domain, change 등 CLI 명령어 처리
 
-pub mod init;
+pub mod amen;
 pub mod browser;
+pub mod ci;
+pub mod compliance;
+pub mod deps;
+pub mod gap;
+pub mod hooks;
+pub mod impact;
+pub mod init;
+pub mod lsp;
+pub mod markdown;
+pub mod reverse;
+pub mod skill;
+pub mod spec;
+pub mod start;
+pub mod status;
 pub mod tool;
 pub mod tools;
 pub mod update;
-pub mod deps;
-pub mod compliance;
-pub mod spec;
-pub mod status;
-pub mod start;
-pub mod hooks;
-pub mod markdown;
-pub mod gap;
-pub mod reverse;
-pub mod impact;
 pub mod watch;
-pub mod ci;
-pub mod lsp;
-pub mod amen;
-pub mod skill;
 
 // Domain & Change 관리
-pub mod domain;
 pub mod change;
+pub mod domain;
 
 // Phase 2: Plugin → CLI 동기화 모듈
-pub mod plan;       // 티어 기반 구현 계획
-pub mod validate;   // 스펙 검증 (EARS + RFC 2119)
-pub mod progress;   // 기도북 (스펙 대시보드)
-pub mod dev;        // 개발 도구 (tdd, review, verify, worktree)
-pub mod fix;        // 문제 해결 (build, debug, auto)
-pub mod idea;       // 아이디어 (brainstorm, hada, tasks)
-pub mod quality;    // 품질 관리 (trust, ddd, security)
-pub mod phase;      // 9단계 파이프라인
+pub mod dev; // 개발 도구 (tdd, review, verify, worktree)
+pub mod fix; // 문제 해결 (build, debug, auto)
+pub mod idea; // 아이디어 (brainstorm, hada, tasks)
+pub mod phase;
+pub mod plan; // 티어 기반 구현 계획
+pub mod progress; // 기도북 (스펙 대시보드)
+pub mod quality; // 품질 관리 (trust, ddd, security)
+pub mod validate; // 스펙 검증 (EARS + RFC 2119) // 9단계 파이프라인
 
 // Phase 3: sdd-tool 유틸리티 모듈 (CLI 독자 수행)
-pub mod sync;       // 스펙-코드 동기화 검증
-pub mod diff;       // 스펙 변경 시각화 (Git)
-pub mod search;     // 스펙 검색
-pub mod list;       // 스펙 목록
-pub mod export;     // 스펙 내보내기 (HTML, JSON, CSV)
-pub mod template;   // 템플릿 동기화
+pub mod diff; // 스펙 변경 시각화 (Git)
+pub mod export; // 스펙 내보내기 (HTML, JSON, CSV)
+pub mod list; // 스펙 목록
+pub mod search; // 스펙 검색
+pub mod sync; // 스펙-코드 동기화 검증
+pub mod template; // 템플릿 동기화
 
 // Phase Chobo: 초보자용 PDCA
 pub mod chobo;
 
 // Phase Web: 웹 대시보드
-pub mod web;        // 웹 대시보드 서버
+pub mod web; // 웹 대시보드 서버
 
 // Auto-Fix: 자동 수정
 pub mod autofix;
@@ -74,18 +74,18 @@ pub mod claude;
 pub mod auth;
 
 // Phase 2: New Hierarchical Command Handlers
-pub mod code;
-pub mod check;
 pub mod analyze;
-pub mod workflow;
+pub mod check;
+pub mod code;
 pub mod project;
 pub mod util;
+pub mod workflow;
 
 pub use init::*;
 
 // Domain & Change 관리
-pub use domain::*;
 pub use change::*;
+pub use domain::*;
 
 // Phase 2: Plugin → CLI 동기화
 
@@ -127,23 +127,35 @@ mod requirement_consistency_tests {
         for fixture in ["template-mvp.md", "template-core.md", "template-mixed.md"] {
             let content = fixture_content(fixture);
 
-            let expected = to_set(crate::requirement_ids::extract_requirement_ids_from_spec(&content));
+            let expected = to_set(crate::requirement_ids::extract_requirement_ids_from_spec(
+                &content,
+            ));
             let spec_parse = to_set(
                 crate::commands::spec::parse::parse_requirements(&content)
                     .into_iter()
                     .map(|req| req.id)
                     .collect(),
             );
-            let gap = to_set(crate::commands::gap::extract_requirement_ids_for_test(&content));
+            let gap = to_set(crate::commands::gap::extract_requirement_ids_for_test(
+                &content,
+            ));
             let web_sync = to_set(
                 crate::commands::web::handlers::analysis::extract_spec_requirement_ids_for_test(
                     &content,
                 ),
             );
 
-            assert_eq!(expected, spec_parse, "spec parse mismatch on fixture: {}", fixture);
+            assert_eq!(
+                expected, spec_parse,
+                "spec parse mismatch on fixture: {}",
+                fixture
+            );
             assert_eq!(expected, gap, "gap parser mismatch on fixture: {}", fixture);
-            assert_eq!(expected, web_sync, "web sync parser mismatch on fixture: {}", fixture);
+            assert_eq!(
+                expected, web_sync,
+                "web sync parser mismatch on fixture: {}",
+                fixture
+            );
         }
     }
 }

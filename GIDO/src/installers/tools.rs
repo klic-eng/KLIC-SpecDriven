@@ -1,7 +1,7 @@
 //! 도구 설치 모듈
 //! agent-browser 등 외부 도구 설치
 
-#![allow(dead_code)]  // 향후 사용될 공개 API 함수들
+#![allow(dead_code)] // 향후 사용될 공개 API 함수들
 
 use colored::Colorize;
 use std::fs;
@@ -136,9 +136,15 @@ pub fn uninstall_tool(name: &str) -> Result<(), Box<dyn std::error::Error>> {
         .status();
 
     // .git/modules에서 제거
-    let git_modules = gido_source.parent().unwrap()
-        .join(".git").join("modules")
-        .join(".gido").join("sub-modules").join(&category).join(name);
+    let git_modules = gido_source
+        .parent()
+        .unwrap()
+        .join(".git")
+        .join("modules")
+        .join(".gido")
+        .join("sub-modules")
+        .join(&category)
+        .join(name);
     if git_modules.exists() {
         fs::remove_dir_all(&git_modules)?;
     }
@@ -177,7 +183,12 @@ pub fn install_tool_from_url(name: &str, repo_url: &str) -> Result<(), Box<dyn s
     // 카테고리 선택 프롬프트
     println!("{}", "설치할 카테고리를 선택하세요:".cyan());
     for (i, (cat, desc)) in categories.iter().enumerate() {
-        println!("  {} {} - {}", format!("[{}]", i + 1).cyan(), cat, desc.dimmed());
+        println!(
+            "  {} {} - {}",
+            format!("[{}]", i + 1).cyan(),
+            cat,
+            desc.dimmed()
+        );
     }
     println!();
 
@@ -196,7 +207,10 @@ pub fn install_tool_from_url(name: &str, repo_url: &str) -> Result<(), Box<dyn s
     let target_path = format!(".gido/sub-modules/{}/{}", category, name);
 
     println!();
-    println!("{}", format!("📥 {}/{} 에 설치 중...", category, name).cyan());
+    println!(
+        "{}",
+        format!("📥 {}/{} 에 설치 중...", category, name).cyan()
+    );
 
     // git submodule add 실행
     let status = Command::new("git")
@@ -205,7 +219,13 @@ pub fn install_tool_from_url(name: &str, repo_url: &str) -> Result<(), Box<dyn s
         .status()?;
 
     if status.success() {
-        println!("  {} {} → sub-modules/{}/{}", "✓".green(), name, category, name);
+        println!(
+            "  {} {} → sub-modules/{}/{}",
+            "✓".green(),
+            name,
+            category,
+            name
+        );
         println!();
         println!("{}", "설치 완료!".green().bold());
         Ok(())
@@ -215,7 +235,11 @@ pub fn install_tool_from_url(name: &str, repo_url: &str) -> Result<(), Box<dyn s
 }
 
 /// URL에서 도구 직접 설치 (카테고리 지정)
-pub fn install_tool_from_url_with_category(name: &str, repo_url: &str, category: &str) -> Result<(), Box<dyn std::error::Error>> {
+pub fn install_tool_from_url_with_category(
+    name: &str,
+    repo_url: &str,
+    category: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
     let gido_source = find_gido_source()?;
     let valid_categories: Vec<&str> = available_categories().iter().map(|(c, _)| *c).collect();
 
@@ -224,7 +248,8 @@ pub fn install_tool_from_url_with_category(name: &str, repo_url: &str, category:
             "잘못된 카테고리: {}. 사용 가능: {}",
             category,
             valid_categories.join(", ")
-        ).into());
+        )
+        .into());
     }
 
     let target_path = format!(".gido/sub-modules/{}/{}", category, name);
@@ -241,7 +266,13 @@ pub fn install_tool_from_url_with_category(name: &str, repo_url: &str, category:
         .status()?;
 
     if status.success() {
-        println!("  {} {} → sub-modules/{}/{}", "✓".green(), name, category, name);
+        println!(
+            "  {} {} → sub-modules/{}/{}",
+            "✓".green(),
+            name,
+            category,
+            name
+        );
         println!();
         println!("{}", "설치 완료!".green().bold());
         Ok(())
