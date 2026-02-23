@@ -7,6 +7,7 @@ use crate::gido_paths;
 use clap::Subcommand;
 use colored::Colorize;
 use gido::hooks::{types::HookEvent, Hook, HookRunner, Matcher};
+use gido::muse::errordb::{ErrorClassifier, ErrorDbSearch, ErrorDbStore, ErrorEntry, ErrorResolver};
 use serde::{Deserialize, Serialize};
 use std::env;
 use std::fs;
@@ -45,6 +46,7 @@ struct HooksConfigInner {
 struct TriggerInput {
     pub tool_name: Option<String>,
     pub tool_input: Option<TriggerToolInput>,
+    pub tool_output: Option<String>,
     pub session_id: Option<String>,
 }
 
@@ -203,10 +205,11 @@ pub fn handle_hooks(action: HooksAction) -> Result<(), String> {
                 "session-start" => handle_session_start(),
                 "post-write" => handle_post_write(&input),
                 "pre-tool" => handle_pre_tool(&input),
+                "post-tool" => handle_post_tool(&input),
                 "stop" => handle_stop(),
                 _ => {
                     return Err(format!(
-                    "알 수 없는 이벤트: {}. 사용 가능: session-start, post-write, pre-tool, stop",
+                    "알 수 없는 이벤트: {}. 사용 가능: session-start, post-write, pre-tool, post-tool, stop",
                     event
                 ))
                 }
@@ -722,11 +725,126 @@ fn handle_pre_tool(input: &TriggerInput) -> TriggerOutput {
         }
     }
 
+    // Add ErrorDB suggestions for file-related tools
+    if let Some(file_path) = input
+        .tool_input
+        .as_ref()
+        .and_then(|ti| ti.file_path.clone().or_else(|| ti.path.clone()))
+    {
+        let store =
+            ErrorDbStore::new(crate::gido_paths::muse_dir());
+        let rt = tokio::runtime::Runtime::new().ok();
+        if let Some(rt) = rt {
+            if let Ok(suggestions) = rt.block_on(async {
+                let recent = store.recent_errors_by_file(&file_path, 1).await?;
+                if recent.is_empty() {
+                    return Ok::<String, String>(String::new());
+                }
+                let solutions = store.load_solutions().await?;
+                if solutions.is_empty() {
+                    return Ok(String::new());
+                }
+                let search = ErrorDbSearch::new();
+                let results = search.search(&recent[0].error_message, &solutions, 2);
+                Ok(ErrorDbSearch::format_suggestions(&results))
+            }) {
+                if !suggestions.is_empty() {
+                    return TriggerOutput::allow(Some(suggestions));
+                }
+            }
+        }
+    }
+
     TriggerOutput::empty()
+}
+
+/// post-tool hook - error collection + auto-resolution
+fn handle_post_tool(input: &TriggerInput) -> TriggerOutput {
+    let tool_name = input.tool_name.as_deref().unwrap_or("");
+    let tool_output = input.tool_output.as_deref().unwrap_or("");
+
+    // Only process Bash tool output for errors
+    if tool_name != "Bash" || tool_output.is_empty() {
+        if let Some(file_path) = input
+            .tool_input
+            .as_ref()
+            .and_then(|ti| ti.file_path.clone().or_else(|| ti.path.clone()))
+        {
+            auto_resolve_if_success(&file_path);
+        }
+        return TriggerOutput::empty();
+    }
+
+    // Check if output contains error patterns
+    let classified = ErrorClassifier::classify(tool_output);
+    if classified.error_type == "unknown" {
+        if let Some(file_path) = input
+            .tool_input
+            .as_ref()
+            .and_then(|ti| ti.file_path.clone().or_else(|| ti.path.clone()))
+        {
+            auto_resolve_if_success(&file_path);
+        }
+        return TriggerOutput::empty();
+    }
+
+    // Error detected - track it
+    let file_path = input
+        .tool_input
+        .as_ref()
+        .and_then(|ti| ti.file_path.clone().or_else(|| ti.path.clone()));
+    let _context = input.tool_input.as_ref().and_then(|ti| ti.command.clone());
+
+    let entry = ErrorEntry::new(
+        tool_name.to_string(),
+        classified.error_type,
+        tool_output.chars().take(500).collect(),
+        file_path,
+        None,
+    );
+
+    let store =
+        ErrorDbStore::new(crate::gido_paths::muse_dir());
+    let rt = tokio::runtime::Runtime::new().ok();
+    if let Some(rt) = rt {
+        let _ = rt.block_on(store.track(entry));
+    }
+
+    TriggerOutput::empty()
+}
+
+/// Auto-resolve errors when tool succeeds on same file
+fn auto_resolve_if_success(file_path: &str) {
+    let store =
+        ErrorDbStore::new(crate::gido_paths::muse_dir());
+    let resolver = ErrorResolver::default();
+
+    let rt = tokio::runtime::Runtime::new().ok();
+    if let Some(rt) = rt {
+        let _ = rt.block_on(async {
+            let errors = store.load_errors().await?;
+            let to_resolve = resolver.should_auto_resolve(&errors, file_path);
+            for id in to_resolve {
+                let _ = store
+                    .resolve_error(&id, "auto-resolved: successful tool use".to_string())
+                    .await;
+            }
+            Ok::<(), String>(())
+        });
+    }
 }
 
 /// stop 훅 처리
 fn handle_stop() -> TriggerOutput {
+    // Run ErrorDB analysis (non-blocking)
+    let rt = tokio::runtime::Runtime::new().ok();
+    if let Some(rt) = rt {
+        let _ = rt.block_on(async {
+            let _ = crate::commands::muse::errordb::run_analyze(true).await;
+            Ok::<(), String>(())
+        });
+    }
+
     let specs = get_spec_list();
 
     let summary = format!(

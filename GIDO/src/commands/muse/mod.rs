@@ -2,7 +2,7 @@
 //!
 //! MUSE system CLI command handling
 
-mod errordb;
+pub mod errordb;
 mod feedback;
 mod search;
 mod status;

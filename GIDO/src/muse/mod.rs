@@ -56,3 +56,6 @@ pub use search::{HybridSearch, QmdClient, QmdConfig, QmdSearchResult, SearchResu
 pub use security::{PiiPattern, SecurityFilter};
 pub use self_correction::{CorrectionStep, InstructiveFeedback, SelfCorrectionEngine};
 pub use types::{InstinctDomain, Observation, Pattern};
+
+// ErrorDB re-exports
+pub use errordb::{ErrorEntry, ErrorSolution, ErrorDbStore, ErrorDbSearch, ErrorClassifier, ErrorResolver};
