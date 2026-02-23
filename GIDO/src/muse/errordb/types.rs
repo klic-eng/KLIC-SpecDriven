@@ -134,3 +134,64 @@ impl ErrorSolution {
         self.record_application(success);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_error_entry_new() {
+        let entry = ErrorEntry::new(
+            "Bash".to_string(),
+            "compile".to_string(),
+            "error[E0308]: mismatched types".to_string(),
+            Some("src/main.rs".to_string()),
+            None,
+        );
+        // ID should be a valid UUID
+        assert!(uuid::Uuid::parse_str(&entry.id).is_ok());
+        assert_eq!(entry.tool_name, "Bash");
+        assert_eq!(entry.error_type, "compile");
+        assert!(!entry.resolved);
+    }
+
+    #[test]
+    fn test_error_solution_new() {
+        let solution = ErrorSolution::new(
+            "E0308".to_string(),
+            "Use type casting".to_string(),
+            vec!["rust".to_string()],
+        );
+        // ID should be a valid UUID
+        assert!(uuid::Uuid::parse_str(&solution.id).is_ok());
+        assert_eq!(solution.confidence, 0.0);
+        assert_eq!(solution.apply_count, 0);
+        assert_eq!(solution.success_count, 0);
+    }
+
+    #[test]
+    fn test_error_solution_record_success() {
+        let mut solution = ErrorSolution::new("E0308".into(), "cast".into(), vec![]);
+        solution.record_apply(true);
+        solution.record_apply(true);
+        solution.record_apply(false);
+        assert_eq!(solution.apply_count, 3);
+        assert_eq!(solution.success_count, 2);
+        // confidence = 2/3 = 0.6666...
+        assert!((solution.confidence - 0.667).abs() < 0.01);
+    }
+
+    #[test]
+    fn test_error_entry_serialization() {
+        let entry = ErrorEntry::new(
+            "Bash".into(),
+            "compile".into(),
+            "error".into(),
+            None,
+            None,
+        );
+        let json = serde_json::to_string(&entry).unwrap();
+        let deserialized: ErrorEntry = serde_json::from_str(&json).unwrap();
+        assert_eq!(deserialized.id, entry.id);
+    }
+}
