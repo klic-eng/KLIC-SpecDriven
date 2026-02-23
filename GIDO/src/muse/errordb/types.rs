@@ -183,13 +183,7 @@ mod tests {
 
     #[test]
     fn test_error_entry_serialization() {
-        let entry = ErrorEntry::new(
-            "Bash".into(),
-            "compile".into(),
-            "error".into(),
-            None,
-            None,
-        );
+        let entry = ErrorEntry::new("Bash".into(), "compile".into(), "error".into(), None, None);
         let json = serde_json::to_string(&entry).unwrap();
         let deserialized: ErrorEntry = serde_json::from_str(&json).unwrap();
         assert_eq!(deserialized.id, entry.id);

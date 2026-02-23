@@ -34,7 +34,13 @@ pub async fn run_track(
             .find_map(|part| part.strip_prefix("line:").and_then(|n| n.parse().ok()))
     });
 
-    let entry = ErrorEntry::new(tool, actual_type, message, file, Some(line_number.unwrap_or(0)));
+    let entry = ErrorEntry::new(
+        tool,
+        actual_type,
+        message,
+        file,
+        Some(line_number.unwrap_or(0)),
+    );
     store.track(entry).await?;
     Ok(())
 }
@@ -100,12 +106,16 @@ pub async fn run_analyze(auto: bool) -> Result<(), String> {
     let mut groups: HashMap<String, Vec<&ErrorEntry>> = HashMap::new();
 
     for entry in &resolved {
-        let key = format!("{}:{}", entry.error_type, entry.file_path.as_deref().unwrap_or(""));
+        let key = format!(
+            "{}:{}",
+            entry.error_type,
+            entry.file_path.as_deref().unwrap_or("")
+        );
         groups.entry(key).or_default().push(entry);
     }
 
     let mut new_solutions = 0;
-    for (_key, group) in &groups {
+    for group in groups.values() {
         // Only create solutions for patterns with 3+ occurrences
         if group.len() < 3 {
             continue;

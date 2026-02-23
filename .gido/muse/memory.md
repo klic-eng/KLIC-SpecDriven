@@ -1,69 +1,69 @@
-# MUSE Memory Summary
+# MUSE 기억 요약
 
-**Generated**: 2026-02-15 (Updated)
-**Project**: GIDO
-**Files Analyzed**: 276 Rust files + 74 React/TypeScript files
-
----
-
-## Evolution Thresholds (STRICT)
-
-| Criteria | Value | Description |
-|----------|-------|-------------|
-| **Min Occurrences** | 500+ | 패턴이 500회 이상 반복되어야 진화 가능 |
-| **Min Confidence** | 95%+ | 신뢰도 95% 이상만 진화 가능 |
+**생성일**: 2026-02-15 (업데이트됨)
+**프로젝트**: GIDO
+**분석 파일**: Rust 276개 + React/TypeScript 74개
 
 ---
 
-## Learning Statistics
+## 진화 임계값 (엄격)
 
-| Type | Count | Avg Confidence | Status |
-|------|-------|----------------|--------|
-| Instincts | 32 | 93% | Active |
-| Skills | 1 | 98% | Only 500+ occurrences |
-| Rules | 7 | 94% | - |
-| Hooks | 1 | 82% | - |
+| 기준 | 값 | 설명 |
+|------|-----|------|
+| **최소 발생 횟수** | 500+ | 패턴이 500회 이상 반복되어야 진화 가능 |
+| **최소 신뢰도** | 95%+ | 신뢰도 95% 이상만 진화 가능 |
 
 ---
 
-## Active Skills (500+ occurrences, 95%+ confidence)
+## 학습 통계
 
-### 1. GIDO Paths Pattern (98%)
-**File**: `.gido/muse/skills/muse:skill:gido-paths.md`
-- **Occurrences**: 627
-- **Pattern**: `use crate::gido_paths::*`
-- **Trigger**: lib module imports
-- **Action**: Centralized .gido path access
-
----
-
-## Domains Analyzed
-
-| Domain | Patterns | Evolution Ready |
-|--------|----------|-----------------|
-| Module Organization | 627 | ✅ (gido-paths) |
-| Error Handling | 215 | ❌ (< 500) |
-| API Development | 132 | ❌ (< 500) |
-| Compliance | 28 | ❌ (< 500) |
-| CLI Structure | 14 | ❌ (< 500) |
-| Frontend/React | 74 | ❌ (< 500) |
+| 유형 | 개수 | 평균 신뢰도 | 상태 |
+|------|------|-------------|------|
+| 직관(Instincts) | 32 | 93% | 활성 |
+| 스킬(Skills) | 1 | 98% | 500+ 발생만 |
+| 규칙(Rules) | 7 | 94% | - |
+| 훅(Hooks) | 1 | 82% | - |
 
 ---
 
-## Instincts Summary (32 total)
+## 활성 스킬 (500+ 발생, 95%+ 신뢰도)
 
-### High Occurrences (100+)
+### 1. GIDO 경로 패턴 (98%)
+**파일**: `.gido/muse/skills/muse:skill:gido-paths.md`
+- **발생 횟수**: 627
+- **패턴**: `use crate::gido_paths::*`
+- **트리거**: lib 모듈 import
+- **동작**: 중앙화된 .gido 경로 접근
 
-| ID | Pattern | Occurrences | Confidence |
-|----|---------|-------------|------------|
+---
+
+## 분석된 도메인
+
+| 도메인 | 패턴 수 | 진화 준비 |
+|--------|---------|-----------|
+| 모듈 구성 | 627 | ✅ (gido-paths) |
+| 에러 처리 | 215 | ❌ (< 500) |
+| API 개발 | 132 | ❌ (< 500) |
+| 규정 준수 | 28 | ❌ (< 500) |
+| CLI 구조 | 14 | ❌ (< 500) |
+| 프론트엔드/React | 74 | ❌ (< 500) |
+
+---
+
+## 직관 요약 (총 32개)
+
+### 높은 발생 빈도 (100+)
+
+| ID | 패턴 | 발생 횟수 | 신뢰도 |
+|----|------|-----------|--------|
 | instinct_003 | crate_reexport | 627 | 98% ✅ |
 | instinct_001 | error_result_type | 197 | 95% |
 | instinct_002 | async_api_handler | 132 | 92% |
 
-### Medium Occurrences (10-99)
+### 중간 발생 빈도 (10-99)
 
-| ID | Pattern | Occurrences | Confidence |
-|----|---------|-------------|------------|
+| ID | 패턴 | 발생 횟수 | 신뢰도 |
+|----|------|-----------|--------|
 | instinct_016 | react_props_interface | 74 | 98% |
 | instinct_017 | tailwind_dark_mode | 74 | 97% |
 | instinct_004 | derive_macro | 48 | 97% |
@@ -78,19 +78,19 @@
 | instinct_018 | record_variant_mapping | 15 | 95% |
 | instinct_013 | clap_subcommand_enum | 14 | 98% |
 
-### Low Occurrences (< 10)
+### 낮은 발생 빈도 (< 10)
 
-Remaining instincts have < 10 occurrences and are not listed.
-See `.gido/muse/instincts.jsonl` for full details.
+나머지 직관은 10회 미만 발생하여 목록에 포함하지 않음.
+전체 내용은 `.gido/muse/instincts.jsonl` 참조.
 
 ---
 
-## Deleted Skills (2026-02-15)
+## 삭제된 스킬 (2026-02-15)
 
-Reason: Below evolution thresholds (500+ occurrences, 95%+ confidence)
+사유: 진화 임계값 미달 (500+ 발생, 95%+ 신뢰도)
 
-| Skill | Confidence | Occurrences | Reason |
-|-------|------------|-------------|--------|
+| 스킬 | 신뢰도 | 발생 횟수 | 사유 |
+|------|--------|-----------|------|
 | api-handler | 92% | 132 | < 95%, < 500 |
 | axum-handler | 92% | - | < 95% |
 | code-analyzer | 88% | 11 | < 95%, < 500 |
@@ -107,28 +107,28 @@ Reason: Below evolution thresholds (500+ occurrences, 95%+ confidence)
 
 ---
 
-## Next Evolution Candidates
+## 다음 진화 후보
 
-To evolve a new skill, the pattern must:
-1. Occur 500+ times in codebase
-2. Have 95%+ confidence
+새로운 스킬로 진화하려면:
+1. 코드베이스에서 500회 이상 발생
+2. 95% 이상의 신뢰도
 
-**Current Progress**:
+**현재 진행률**:
 - `error_result_type`: 197/500 (39%)
 - `async_api_handler`: 132/500 (26%)
 
-**Recommendation**: Continue code analysis as project grows to reach thresholds.
+**권장사항**: 프로젝트가 성장함에 따라 임계값 도달을 위해 코드 분석을 계속 진행.
 
 ---
 
-## Command History
+## 명령 이력
 
 ```bash
-# Threshold update (2026-02-15)
-# Changed: 3-5 instincts → 500+ occurrences
-# Changed: 60% confidence → 95% confidence
+# 임계값 업데이트 (2026-02-15)
+# 변경: 3-5 직관 → 500+ 발생
+# 변경: 60% 신뢰도 → 95% 신뢰도
 
-# Cleanup (2026-02-15)
-# Deleted 13 skills below new thresholds
-# Kept 1 skill (gido-paths)
+# 정리 (2026-02-15)
+# 새 임계값 미달 스킬 13개 삭제
+# 1개 스킬 유지 (gido-paths)
 ```

@@ -441,10 +441,8 @@ fn test_hook_trigger_session_start() {
     };
 
     // Should be valid JSON
-    let parsed: serde_json::Value =
-        serde_json::from_str(&json_str).unwrap_or_else(|_| {
-            panic!("Output should be valid JSON. Got: {}", stdout)
-        });
+    let parsed: serde_json::Value = serde_json::from_str(&json_str)
+        .unwrap_or_else(|_| panic!("Output should be valid JSON. Got: {}", stdout));
 
     // Should contain systemMessage or hookSpecificOutput
     assert!(
@@ -534,10 +532,9 @@ fn test_hook_pre_tool_with_suggestions() {
                 .unwrap_or_default()
         };
         if !json_str.trim().is_empty() {
-            let _: serde_json::Value =
-                serde_json::from_str(&json_str).unwrap_or_else(|_| {
-                    panic!("Pre-tool output should be valid JSON. Got: {}", stdout)
-                });
+            let _: serde_json::Value = serde_json::from_str(&json_str).unwrap_or_else(|_| {
+                panic!("Pre-tool output should be valid JSON. Got: {}", stdout)
+            });
         }
     }
 }

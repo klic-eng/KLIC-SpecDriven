@@ -7,7 +7,9 @@ use crate::gido_paths;
 use clap::Subcommand;
 use colored::Colorize;
 use gido::hooks::{types::HookEvent, Hook, HookRunner, Matcher};
-use gido::muse::errordb::{ErrorClassifier, ErrorDbSearch, ErrorDbStore, ErrorEntry, ErrorResolver};
+use gido::muse::errordb::{
+    ErrorClassifier, ErrorDbSearch, ErrorDbStore, ErrorEntry, ErrorResolver,
+};
 use serde::{Deserialize, Serialize};
 use std::env;
 use std::fs;
@@ -731,8 +733,7 @@ fn handle_pre_tool(input: &TriggerInput) -> TriggerOutput {
         .as_ref()
         .and_then(|ti| ti.file_path.clone().or_else(|| ti.path.clone()))
     {
-        let store =
-            ErrorDbStore::new(crate::gido_paths::muse_dir());
+        let store = ErrorDbStore::new(crate::gido_paths::muse_dir());
         let rt = tokio::runtime::Runtime::new().ok();
         if let Some(rt) = rt {
             if let Ok(suggestions) = rt.block_on(async {
@@ -803,8 +804,7 @@ fn handle_post_tool(input: &TriggerInput) -> TriggerOutput {
         None,
     );
 
-    let store =
-        ErrorDbStore::new(crate::gido_paths::muse_dir());
+    let store = ErrorDbStore::new(crate::gido_paths::muse_dir());
     let rt = tokio::runtime::Runtime::new().ok();
     if let Some(rt) = rt {
         let _ = rt.block_on(store.track(entry));
@@ -815,8 +815,7 @@ fn handle_post_tool(input: &TriggerInput) -> TriggerOutput {
 
 /// Auto-resolve errors when tool succeeds on same file
 fn auto_resolve_if_success(file_path: &str) {
-    let store =
-        ErrorDbStore::new(crate::gido_paths::muse_dir());
+    let store = ErrorDbStore::new(crate::gido_paths::muse_dir());
     let resolver = ErrorResolver::default();
 
     let rt = tokio::runtime::Runtime::new().ok();

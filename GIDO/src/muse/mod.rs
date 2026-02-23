@@ -58,4 +58,6 @@ pub use self_correction::{CorrectionStep, InstructiveFeedback, SelfCorrectionEng
 pub use types::{InstinctDomain, Observation, Pattern};
 
 // ErrorDB re-exports
-pub use errordb::{ErrorEntry, ErrorSolution, ErrorDbStore, ErrorDbSearch, ErrorClassifier, ErrorResolver};
+pub use errordb::{
+    ErrorClassifier, ErrorDbSearch, ErrorDbStore, ErrorEntry, ErrorResolver, ErrorSolution,
+};
