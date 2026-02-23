@@ -2,6 +2,7 @@
 //!
 //! MUSE system CLI command handling
 
+mod errordb;
 mod feedback;
 mod search;
 mod status;
@@ -99,6 +100,78 @@ pub enum MuseCommand {
         #[arg(short, long)]
         json: bool,
     },
+
+    /// Error Knowledge Base commands
+    #[command(subcommand)]
+    ErrorDb(ErrorDbCommand),
+}
+
+/// Error KB commands
+#[derive(Debug, clap::Subcommand)]
+pub enum ErrorDbCommand {
+    /// Track an error (called by hooks)
+    Track {
+        /// Tool that generated the error (Bash, Edit, etc.)
+        #[arg(long)]
+        tool: String,
+
+        /// Error type (compile, test, lint, etc.) or "auto" for auto-detect
+        #[arg(long, default_value = "auto")]
+        r#type: Option<String>,
+
+        /// Error message
+        #[arg(long)]
+        message: String,
+
+        /// File path where error occurred
+        #[arg(long)]
+        file: Option<String>,
+
+        /// Additional context (JSON or tags)
+        #[arg(long)]
+        context: Option<String>,
+    },
+
+    /// Suggest solutions (stdout for hooks)
+    Suggest {
+        /// Query string to search
+        #[arg(long)]
+        query: Option<String>,
+
+        /// File path to look up recent errors
+        #[arg(long)]
+        file: Option<String>,
+
+        /// Maximum number of suggestions
+        #[arg(long, default_value = "3")]
+        limit: usize,
+    },
+
+    /// Record error resolution
+    Resolve {
+        /// Error ID to resolve
+        id: String,
+
+        /// Resolution description
+        #[arg(long)]
+        resolution: String,
+    },
+
+    /// Analyze error patterns and generate solutions
+    Analyze {
+        /// Run in auto mode (minimal output)
+        #[arg(long)]
+        auto: bool,
+    },
+
+    /// Show error statistics
+    Stats,
+
+    /// Search error knowledge base
+    Search {
+        /// Search query
+        query: String,
+    },
 }
 
 impl MuseCommand {
@@ -139,6 +212,41 @@ impl MuseCommand {
                 support,
                 json,
             } => suggest::run_analyze(*confidence, *jaccard, *support, *json).await,
+
+            MuseCommand::ErrorDb(cmd) => cmd.run().await,
+        }
+    }
+}
+
+impl ErrorDbCommand {
+    /// Execute ErrorDb command
+    pub async fn run(&self) -> Result<(), String> {
+        match self {
+            ErrorDbCommand::Track {
+                tool,
+                r#type,
+                message,
+                file,
+                context,
+            } => {
+                errordb::run_track(
+                    tool.clone(),
+                    r#type.clone(),
+                    message.clone(),
+                    file.clone(),
+                    context.clone(),
+                )
+                .await
+            }
+            ErrorDbCommand::Suggest { query, file, limit } => {
+                errordb::run_suggest(query.clone(), file.clone(), *limit).await
+            }
+            ErrorDbCommand::Resolve { id, resolution } => {
+                errordb::run_resolve(id.clone(), resolution.clone()).await
+            }
+            ErrorDbCommand::Analyze { auto } => errordb::run_analyze(*auto).await,
+            ErrorDbCommand::Stats => errordb::run_stats().await,
+            ErrorDbCommand::Search { query } => errordb::run_search(query.clone()).await,
         }
     }
 }
