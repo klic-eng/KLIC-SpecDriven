@@ -7,6 +7,7 @@ pub mod claude;
 pub mod confidence;
 pub mod context;
 pub mod domains;
+pub mod errordb;
 pub mod errors;
 pub mod evolve;
 pub mod export_import;
