@@ -42,8 +42,11 @@ pub enum EditKind {
     /// 문자열 치환
     Replace { old: String, new: String },
     /// 지정 라인 뒤에 삽입
+    /// NOTE: 라인 인덱스는 `str::lines()` 기준 0-based입니다.
+    /// trailing newline은 별도 라인으로 계산되지 않습니다.
     InsertAfter { line: usize, content: String },
-    /// 라인 범위 삭제
+    /// 라인 범위 삭제 (inclusive)
+    /// NOTE: 라인 인덱스는 `str::lines()` 기준 0-based입니다.
     DeleteLines { start: usize, end: usize },
 }
 
@@ -98,6 +101,14 @@ impl std::error::Error for EditError {}
 
 /// 검증된 편집 적용
 pub fn apply_edits(request: EditRequest) -> Result<EditResult, EditError> {
+    // Validate path: reject paths containing ".." components to prevent traversal
+    let path_str = request.path.to_string_lossy();
+    if path_str.contains("..") {
+        return Err(EditError::IoError(
+            "경로에 '..'가 포함될 수 없습니다".to_string(),
+        ));
+    }
+
     // 1. 현재 파일 읽기
     let current = read_file_with_checksum(&request.path).map_err(EditError::IoError)?;
 
@@ -130,7 +141,7 @@ pub fn apply_edits(request: EditRequest) -> Result<EditResult, EditError> {
                     return Err(EditError::ContentNotFound(old.clone()));
                 }
                 let old_line_count = content.lines().count();
-                content = content.replace(old.as_str(), new.as_str());
+                content = content.replacen(old.as_str(), new.as_str(), 1);
                 let new_line_count = content.lines().count();
                 lines_changed += 1 + old_line_count.abs_diff(new_line_count);
             }
@@ -375,5 +386,63 @@ mod tests {
             new_content.ends_with('\n'),
             "trailing newline should be preserved"
         );
+    }
+
+    #[test]
+    fn test_delete_lines() {
+        let dir = tempdir().unwrap();
+        let file_path = dir.path().join("test.md");
+        fs::write(&file_path, "line0\nline1\nline2\nline3").unwrap();
+        let old_checksum = compute_checksum("line0\nline1\nline2\nline3");
+
+        let request = EditRequest {
+            path: file_path.clone(),
+            old_checksum,
+            edits: vec![Edit {
+                kind: EditKind::DeleteLines { start: 1, end: 2 },
+                description: "delete lines 1-2".to_string(),
+            }],
+        };
+
+        let result = apply_edits(request).unwrap();
+        assert!(result.success);
+        assert_eq!(result.lines_changed, 2);
+
+        let content = fs::read_to_string(&file_path).unwrap();
+        assert_eq!(content, "line0\nline3");
+    }
+
+    #[test]
+    fn test_delete_lines_invalid_range() {
+        let dir = tempdir().unwrap();
+        let file_path = dir.path().join("test.md");
+        fs::write(&file_path, "line0\nline1").unwrap();
+        let old_checksum = compute_checksum("line0\nline1");
+
+        let request = EditRequest {
+            path: file_path.clone(),
+            old_checksum,
+            edits: vec![Edit {
+                kind: EditKind::DeleteLines { start: 2, end: 1 },
+                description: "invalid range".to_string(),
+            }],
+        };
+
+        assert!(matches!(
+            apply_edits(request),
+            Err(EditError::ContentNotFound(_))
+        ));
+    }
+
+    #[test]
+    fn test_path_traversal_rejected() {
+        let request = EditRequest {
+            path: std::path::PathBuf::from("/tmp/../../../etc/passwd"),
+            old_checksum: "abcd1234".to_string(),
+            edits: vec![],
+        };
+
+        let result = apply_edits(request);
+        assert!(matches!(result, Err(EditError::IoError(_))));
     }
 }
