@@ -352,6 +352,23 @@ pub fn muse_corrections_jsonl() -> PathBuf {
 
 // === 플래닝 경로 ===
 
+/// ID 문자열 검증 (경로 탈출 방지)
+fn sanitize_id(id: &str) -> Result<&str, std::io::Error> {
+    if id.is_empty() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "ID는 비어있을 수 없습니다",
+        ));
+    }
+    if id.contains('/') || id.contains('\\') || id.contains("..") {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            format!("ID에 잘못된 문자가 포함되어 있습니다: '{}'", id),
+        ));
+    }
+    Ok(id)
+}
+
 /// 플래닝 디렉토리
 pub fn planning_dir() -> PathBuf {
     gido_dir().join("planning")
@@ -367,14 +384,16 @@ pub fn planning_sessions_dir() -> PathBuf {
     planning_dir().join("sessions")
 }
 
-/// 플래닝 세션 파일
-pub fn planning_session_file(session_id: &str) -> PathBuf {
-    planning_sessions_dir().join(format!("{}.json", session_id))
+/// 플래닝 세션 파일 (경로 검증 포함)
+pub fn planning_session_file(session_id: &str) -> Result<PathBuf, std::io::Error> {
+    let safe_id = sanitize_id(session_id)?;
+    Ok(planning_sessions_dir().join(format!("{}.json", safe_id)))
 }
 
-/// 플랜 파일
-pub fn plan_file(plan_id: &str) -> PathBuf {
-    planning_dir().join(format!("{}.md", plan_id))
+/// 플랜 파일 (경로 검증 포함)
+pub fn plan_file(plan_id: &str) -> Result<PathBuf, std::io::Error> {
+    let safe_id = sanitize_id(plan_id)?;
+    Ok(planning_dir().join(format!("{}.md", safe_id)))
 }
 
 /// 플래닝 디렉토리 초기화
