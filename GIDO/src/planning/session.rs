@@ -38,9 +38,7 @@ impl SessionFile {
         Self {
             id: id.to_string(),
             plan_id: plan_id.to_string(),
-            started: chrono::Utc::now()
-                .format("%Y-%m-%dT%H:%M:%SZ")
-                .to_string(),
+            started: chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string(),
             ended: None,
             status: SessionStatus::Active,
             work_done: Vec::new(),
@@ -54,9 +52,7 @@ impl SessionFile {
         self.work_done.push(WorkEntry {
             task_id: task_id.to_string(),
             action,
-            timestamp: chrono::Utc::now()
-                .format("%Y-%m-%dT%H:%M:%SZ")
-                .to_string(),
+            timestamp: chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string(),
         });
     }
 
@@ -73,11 +69,7 @@ impl SessionFile {
     }
 
     pub fn end(&mut self) {
-        self.ended = Some(
-            chrono::Utc::now()
-                .format("%Y-%m-%dT%H:%M:%SZ")
-                .to_string(),
-        );
+        self.ended = Some(chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string());
         self.status = SessionStatus::Ended;
     }
 }
