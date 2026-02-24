@@ -369,7 +369,7 @@ mod tests {
             }],
         };
 
-        let result = apply_edits(request).unwrap();
+        let _result = apply_edits(request).unwrap();
         let new_content = fs::read_to_string(&file_path).unwrap();
         assert!(
             new_content.ends_with('\n'),

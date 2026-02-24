@@ -1,8 +1,9 @@
 use serde::{Deserialize, Serialize};
 
 /// 플랜 상태
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 pub enum PlanStatus {
+    #[default]
     Draft,
     Review,
     Approved,
@@ -11,25 +12,14 @@ pub enum PlanStatus {
     Blocked,
 }
 
-impl Default for PlanStatus {
-    fn default() -> Self {
-        Self::Draft
-    }
-}
-
 /// 티어 (reverse/types.rs의 RequirementTier와 동일 값이나 Serialize/Deserialize 포함)
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 pub enum Tier {
+    #[default]
     Mvp,
     Core,
     Product,
     Rfp,
-}
-
-impl Default for Tier {
-    fn default() -> Self {
-        Self::Mvp
-    }
 }
 
 /// 세션 락

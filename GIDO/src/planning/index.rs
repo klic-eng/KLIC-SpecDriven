@@ -36,17 +36,12 @@ impl PlanIndexEntry {
 }
 
 /// 세션 상태
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Default, Clone, Serialize, Deserialize, PartialEq)]
 pub enum SessionStatus {
+    #[default]
     Active,
     Idle,
     Ended,
-}
-
-impl Default for SessionStatus {
-    fn default() -> Self {
-        Self::Active
-    }
 }
 
 /// 세션 인덱스 항목
@@ -86,9 +81,7 @@ impl Default for PlanIndex {
     fn default() -> Self {
         Self {
             version: "1.0".to_string(),
-            updated: chrono::Utc::now()
-                .format("%Y-%m-%dT%H:%M:%SZ")
-                .to_string(),
+            updated: chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string(),
             plans: Vec::new(),
             sessions: SessionIndex::default(),
         }
@@ -141,12 +134,7 @@ impl PlanIndex {
     }
 
     pub fn end_session(&mut self, session_id: &str) {
-        if let Some(pos) = self
-            .sessions
-            .active
-            .iter()
-            .position(|s| s.id == session_id)
-        {
+        if let Some(pos) = self.sessions.active.iter().position(|s| s.id == session_id) {
             let mut session = self.sessions.active.remove(pos);
             session.status = SessionStatus::Ended;
             self.sessions.recent.push(session);
@@ -158,9 +146,7 @@ impl PlanIndex {
     }
 
     pub(crate) fn touch(&mut self) {
-        self.updated = chrono::Utc::now()
-            .format("%Y-%m-%dT%H:%M:%SZ")
-            .to_string();
+        self.updated = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string();
     }
 }
 
