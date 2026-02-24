@@ -13,6 +13,7 @@ mod gido_paths;
 mod i18n;
 mod installers;
 mod llm;
+mod planning;
 mod requirement_ids;
 mod reverse;
 mod utils;
