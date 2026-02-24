@@ -203,7 +203,10 @@ Confirm:
 
 **Test fails?** Fix code, not test.
 
-**Other tests fail?** Fix now.
+**Other tests fail?**
+1. `git diff`로 내 변경사항이 원인인지 확인
+2. 원인 커밋을 찾아 근본 수정
+3. 에러 코드만 보고 표면적 땜질 금지
 
 ### REFACTOR - Clean Up
 

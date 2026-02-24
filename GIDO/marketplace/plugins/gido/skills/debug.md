@@ -82,6 +82,23 @@ gido debug [file] [options]
 
 ## 5-Step Debugging Process
 
+### Step 0: Change Trace (변경 추적) — MANDATORY
+
+에러를 분석하기 전에, **어떤 변경이 이 에러를 유발했는지** 먼저 추적:
+
+```bash
+git log --oneline -10        # 최근 변경 확인
+git diff HEAD~1              # 직전 변경 내용
+git log --all -- <file>      # 에러 파일 변경 이력
+```
+
+판단:
+- 내 최근 수정이 원인 → 해당 수정의 근본 원인 수정
+- 이전 세션 수정이 원인 → 해당 커밋 추적
+- 불분명 → 사용자에게 "이 에러가 언제부터 발생했는지" 확인
+
+**핵심**: 에러가 발생한 코드 ≠ 에러를 유발한 코드. 코드베이스는 구현 중이므로 "완성품"으로 전제하지 않는다.
+
 ### Step 1: Reproduce (재현)
 
 Recreate the bug consistently:

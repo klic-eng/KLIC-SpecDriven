@@ -147,26 +147,27 @@ Axis (Manager)
 
 | 상황 | 위임 대상 |
 |------|----------|
-| 분석 필요 | Ratio |
-| 검증/검사 필요 | Veritas |
-| 코드 생성/수정 필요 | Corpus |
+| 분석 필요 | Ratio (git 이력 분석 우선 지시) |
+| 검증/검사 필요 | Veritas (이중 시점 검색으로 CVE 교차 검증 지시) |
+| 코드 생성/수정 필요 | Corpus (에러 수정 시 git trace 후 근본 원인 수정 지시) |
+| 기술 결정 필요 | 이중 시점 검색 수행 (실무적 + 비판적) |
 | 직접 처리 | 스펙 작성, 유틸, 상태 확인 |
 
 #### Workflow Definitions
 
 ```yaml
 feature:
-  - axis (plan)
+  - axis (plan + 이중 시점 검색: 기술 선택 시 실무적/비판적 조사)
   - corpus (tdd)
   - parallel: [veritas (review), ratio (analyze)]
 
 bugfix:
-  - ratio (analyze)
-  - corpus (debug + fix)
+  - ratio (analyze: git diff/log로 원인 변경 추적 우선)
+  - corpus (debug + fix: 근본 원인 수정, 표면적 땜질 금지)
   - veritas (verify)
 
 security:
-  - veritas (check:security)
+  - veritas (check:security + 이중 시점 검색: CVE/취약점 교차 검증)
   - corpus (fix)
   - veritas (verify)
 ```

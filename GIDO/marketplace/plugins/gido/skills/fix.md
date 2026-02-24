@@ -150,10 +150,31 @@ gido fix test
 
 ## Fix Process
 
+### 0. Git Change Trace (변경 추적) — MANDATORY
+
+에러를 수정하기 전에 반드시 실행:
+
+```bash
+git log --oneline -5              # 최근 변경
+git diff HEAD~1 -- <error-file>   # 에러 파일의 직전 변경
+```
+
+질문: **"이 에러를 유발한 변경은 무엇인가?"**
+- 에러가 발생한 코드 ≠ 에러를 유발한 코드일 수 있음
+- 코드베이스는 구현 중이므로 "완성품"으로 전제하지 않음
+- 에러 메시지만 보고 해당 코드를 바로 수정하지 않는다
+
+```
+git log/diff → 원인 변경 식별 → 근본 원인 수정
+    ├─ 내 최근 수정이 원인 → 내 수정의 근본 원인을 고침
+    ├─ 이전 세션 수정이 원인 → 해당 수정을 추적하여 근본 수정
+    └─ 불분명 → 사용자에게 확인
+```
+
 ### 1. Error Analysis
 
 ```
-Error detected → Analyze error → Identify root cause → Determine fix strategy → Apply fix → Verify
+Error detected → Git trace → Analyze error → Identify root cause → Determine fix strategy → Apply fix → Verify
 ```
 
 ### 2. Root Cause Analysis
