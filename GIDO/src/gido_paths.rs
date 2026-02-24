@@ -349,3 +349,37 @@ pub fn muse_feedback_jsonl() -> PathBuf {
 pub fn muse_corrections_jsonl() -> PathBuf {
     muse_dir().join("corrections.jsonl")
 }
+
+// === 플래닝 경로 ===
+
+/// 플래닝 디렉토리
+pub fn planning_dir() -> PathBuf {
+    gido_dir().join("planning")
+}
+
+/// 플랜 인덱스 파일
+pub fn plan_index_file() -> PathBuf {
+    planning_dir().join("index.json")
+}
+
+/// 플래닝 세션 디렉토리 (기존 sessions_dir()과 충돌 방지)
+pub fn planning_sessions_dir() -> PathBuf {
+    planning_dir().join("sessions")
+}
+
+/// 플래닝 세션 파일
+pub fn planning_session_file(session_id: &str) -> PathBuf {
+    planning_sessions_dir().join(format!("{}.json", session_id))
+}
+
+/// 플랜 파일
+pub fn plan_file(plan_id: &str) -> PathBuf {
+    planning_dir().join(format!("{}.md", plan_id))
+}
+
+/// 플래닝 디렉토리 초기화
+pub fn init_planning_dir() -> Result<(), std::io::Error> {
+    std::fs::create_dir_all(planning_dir())?;
+    std::fs::create_dir_all(planning_sessions_dir())?;
+    Ok(())
+}
