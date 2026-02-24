@@ -15,6 +15,9 @@ pub mod hada_agents;
 pub mod hada_types;
 pub use hada_types::*;
 
+// Planning 시스템
+pub mod planning;
+
 // MUSE 시스템
 pub mod hooks;
 pub mod muse;
