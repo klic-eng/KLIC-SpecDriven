@@ -409,9 +409,10 @@ fn get_spec_status(spec_path: &Path) -> String {
 }
 
 /// 요구사항 수 카운트
-/// GIDO Style: G-FUN-* (기능), G-OPS-* (운영/비기능)
-/// Legacy: REQ-* (기능), NFR-* (비기능)
-/// 추가: G-BIZ-* (비즈니스), G-DAT-* (데이터), BIZ-*, DATA-*
+/// GIDO Standard ID 체계:
+///   기능: G-SFR-*, G-FUN-*, G-BIZ-*, G-SIR-*, G-DAR-*, G-ECR-*, REQ-*, BIZ-*
+///   비기능: G-PER-*, G-SER-*, G-QUR-*, G-STR-*, G-COR-*, G-UIR-*, G-TER-*,
+///           G-PMR-*, G-PSR-*, G-SNR-*, G-BIR-*, G-OPS-*, G-DAT-*, NFR-*, DATA-*
 fn count_requirements(spec_path: &Path) -> (usize, usize) {
     let req_path = spec_path.join("requirements.md");
     if !req_path.exists() {
@@ -420,10 +421,16 @@ fn count_requirements(spec_path: &Path) -> (usize, usize) {
 
     let content = fs::read_to_string(&req_path).unwrap_or_default();
 
-    // 기능 요구사항: G-FUN-*, REQ-*, G-BIZ-*, BIZ-*
-    let func_re = Regex::new(r"\*\*(G-FUN|G-BIZ|REQ|BIZ)-[A-Z0-9-]+\*\*").unwrap();
-    // 비기능/운영 요구사항: G-OPS-*, NFR-*, G-DAT-*, DATA-*
-    let nfr_re = Regex::new(r"\*\*(G-OPS|G-DAT|NFR|DATA)-[A-Z0-9-]+\*\*").unwrap();
+    // 기능 요구사항: G-SFR, G-FUN, G-BIZ, G-SIR, G-DAR, G-ECR, REQ, BIZ
+    let func_re =
+        Regex::new(r"\*\*\[?(G-SFR|G-FUN|G-BIZ|G-SIR|G-DAR|G-ECR|REQ|BIZ)-[A-Z0-9-]+\]?\*\*")
+            .unwrap();
+    // 비기능 요구사항: G-PER, G-SER, G-QUR, G-STR, G-COR, G-UIR, G-TER,
+    //                  G-PMR, G-PSR, G-SNR, G-BIR, G-OPS, G-DAT, NFR, DATA
+    let nfr_re = Regex::new(
+        r"\*\*\[?(G-PER|G-SER|G-QUR|G-STR|G-COR|G-UIR|G-TER|G-PMR|G-PSR|G-SNR|G-BIR|G-OPS|G-DAT|NFR|DATA)-[A-Z0-9-]+\]?\*\*",
+    )
+    .unwrap();
 
     let req_count = func_re.find_iter(&content).count();
     let nfr_count = nfr_re.find_iter(&content).count();
