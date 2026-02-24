@@ -2,12 +2,12 @@ use sha2::{Digest, Sha256};
 use std::fs;
 use std::path::Path;
 
-/// SHA256 해시 계산 (앞 8자리만 사용)
+/// SHA256 해시 계산 (앞 16자리 = 64-bit, 생일 한계 ~40억)
 pub fn compute_checksum(content: &str) -> String {
     let mut hasher = Sha256::new();
     hasher.update(content.as_bytes());
     let result = hasher.finalize();
-    hex::encode(&result[..4])
+    hex::encode(&result[..8])
 }
 
 /// 파일 읽기 + 체크섬 포함
@@ -202,9 +202,9 @@ mod tests {
     use tempfile::tempdir;
 
     #[test]
-    fn test_compute_checksum_returns_8_chars() {
+    fn test_compute_checksum_returns_16_chars() {
         let checksum = compute_checksum("hello world");
-        assert_eq!(checksum.len(), 8);
+        assert_eq!(checksum.len(), 16);
     }
 
     #[test]
