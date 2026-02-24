@@ -18,7 +18,6 @@ EARS + RFC 2119 표기법을 사용한 명세 기반 개발 도구입니다.
 ## 주요 기능
 
 - **스펙 기반 개발**: EARS + RFC 2119 표기법으로 요구사항 정의
-- **21가지 질문**: 비개발자도 쉽게 요구사항 도출
 - **TDD 워크플로우**: 테스트 주도 개발 강제
 - **Gap 분석**: 스펙 ↔ 코드 동기화율 자동 계산
 - **자동 수정**: LLM 기반 스펙 자동 수정 (목표 매치율까지 반복)
@@ -53,7 +52,6 @@ cargo build --release
 
 ```bash
 gido spec new user-auth              # 새 스펙 생성
-gido spec new user-auth --questions  # 21가지 질문 모드
 gido spec new user-auth --chobo      # 비개발자용 PDCA 스펙
 gido spec validate                   # 모든 스펙 검증
 gido spec validate --strict          # 엄격 모드

@@ -19,7 +19,6 @@ This document lists deprecated CLI commands and their Skill replacements.
 | `gido project plan` | `/gido:project:plan` | Same skill |
 | `gido project implement` | `/gido:project:implement` | Same skill |
 | `gido project status` | `/gido:project:status` | Same skill |
-| `gido spec new --questions` | `/gido:spec` | Use skill for interactive spec |
 | `gido util search` | `gido spec list --filter` | Built-in filtering |
 | `gido util list` | `gido spec list` | Same command |
 | `gido util export` | `gido spec export` | Moved under spec |

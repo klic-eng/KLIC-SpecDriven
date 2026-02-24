@@ -609,7 +609,7 @@ Do NOT respond with plain text. You MUST invoke the AskUserQuestion tool.
 ```
 
 ### 선택별 동작:
-- **GIDO 배우기** → GIDO 기능 설명 (EARS+RFC2119, TDD, 21 질문 등)
+- **GIDO 배우기** → GIDO 기능 설명 (EARS+RFC2119, TDD 등)
 - **이전 작업 계속** → 스펙 상태 확인 후 다음 단계 안내
 - **새 프로젝트** → `gido init` 실행 안내
 - **새 스펙 생성** → `gido spec new <name>` 실행 안내
