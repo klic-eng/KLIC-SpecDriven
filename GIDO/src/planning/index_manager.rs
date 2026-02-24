@@ -30,8 +30,8 @@ impl IndexManager {
             return Ok(PlanIndex::new());
         }
 
-        let content = fs::read_to_string(&self.index_path)
-            .map_err(|e| format!("인덱스 읽기 실패: {}", e))?;
+        let content =
+            fs::read_to_string(&self.index_path).map_err(|e| format!("인덱스 읽기 실패: {}", e))?;
 
         serde_json::from_str(&content).map_err(|e| format!("인덱스 파싱 실패: {}", e))
     }
@@ -40,8 +40,7 @@ impl IndexManager {
     pub fn save(&self, index: &PlanIndex) -> Result<(), String> {
         // 부모 디렉토리 생성
         if let Some(parent) = self.index_path.parent() {
-            std::fs::create_dir_all(parent)
-                .map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+            std::fs::create_dir_all(parent).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
         }
 
         let content = serde_json::to_string_pretty(index)
@@ -65,19 +64,13 @@ impl IndexManager {
     pub fn update_plan(&self, meta: &PlanMeta) -> Result<(), String> {
         let mut index = self.load()?;
 
-        let entry = index
+        let pos = index
             .plans
-            .iter_mut()
-            .find(|p| p.id == meta.id)
+            .iter()
+            .position(|p| p.id == meta.id)
             .ok_or_else(|| format!("플랜 '{}' 을 찾을 수 없습니다", meta.id))?;
 
-        entry.title = meta.title.clone();
-        entry.status = meta.status;
-        entry.tier = meta.tier;
-        entry.progress = meta.progress;
-        entry.checksum = meta.checksum.clone();
-        entry.session_count = meta.session_count;
-        entry.active_task = meta.active_task.clone();
+        index.plans[pos] = PlanIndexEntry::from_meta(meta);
         index.touch();
         self.save(&index)
     }

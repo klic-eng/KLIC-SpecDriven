@@ -231,6 +231,51 @@ mod tests {
     }
 
     #[test]
+    fn test_end_session_moves_to_recent() {
+        let mut index = PlanIndex::new();
+        let session = SessionEntry {
+            id: "sess-1".to_string(),
+            plan_id: "plan-1".to_string(),
+            started: "2026-02-24T00:00:00Z".to_string(),
+            status: SessionStatus::Active,
+        };
+        index.add_session(session);
+        assert_eq!(index.sessions.active.len(), 1);
+
+        index.end_session("sess-1");
+        assert!(index.sessions.active.is_empty());
+        assert_eq!(index.sessions.recent.len(), 1);
+        assert_eq!(index.sessions.recent[0].status, SessionStatus::Ended);
+    }
+
+    #[test]
+    fn test_end_session_nonexistent_is_noop() {
+        let mut index = PlanIndex::new();
+        index.end_session("nonexistent");
+        assert!(index.sessions.active.is_empty());
+        assert!(index.sessions.recent.is_empty());
+    }
+
+    #[test]
+    fn test_recent_sessions_capped() {
+        let mut index = PlanIndex::new();
+        // Add and end 12 sessions (MAX_RECENT_SESSIONS = 10)
+        for i in 0..12 {
+            let session = SessionEntry {
+                id: format!("sess-{}", i),
+                plan_id: "plan-1".to_string(),
+                started: "2026-02-24T00:00:00Z".to_string(),
+                status: SessionStatus::Active,
+            };
+            index.add_session(session);
+            index.end_session(&format!("sess-{}", i));
+        }
+        assert_eq!(index.sessions.recent.len(), 10);
+        // Oldest sessions should be evicted
+        assert_eq!(index.sessions.recent[0].id, "sess-2");
+    }
+
+    #[test]
     fn test_stats_auto_calculation() {
         let mut index = PlanIndex::new();
         let draft = PlanIndexEntry {
