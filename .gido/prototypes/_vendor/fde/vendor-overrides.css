@@ -212,7 +212,7 @@
 }
 
 .swal2-icon.swal2-error {
-  border-color: var(--color-danger);
+  border-color: var(--color-error);
 }
 
 .swal2-icon.swal2-warning {

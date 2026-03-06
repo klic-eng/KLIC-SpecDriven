@@ -82,36 +82,36 @@ Every theme file MUST define all 35 variables in both `:root` (light) and `[data
 |---|----------|---------|
 | 1 | --color-primary | Primary brand color |
 | 2 | --color-primary-hover | Primary hover state |
-| 3 | --color-primary-subtle | Primary tinted background |
-| 4 | --color-secondary | Secondary brand color |
-| 5 | --color-secondary-hover | Secondary hover state |
+| 3 | --color-primary-light | Primary tinted background |
+| 4 | --color-primary-dark | Primary darker shade |
+| 5 | --color-secondary | Secondary brand color |
 | 6 | --color-accent | Accent/highlight color |
-| 7 | --color-background | Page background |
-| 8 | --color-surface | Card/panel surface |
-| 9 | --color-surface-elevated | Elevated surface (modal, dropdown) |
-| 10 | --color-surface-sunken | Sunken surface (well, inset) |
+| 7 | --color-surface | Card/panel surface |
+| 8 | --color-surface-elevated | Elevated surface (modal, dropdown) |
+| 9 | --color-surface-sunken | Sunken surface (well, inset) |
+| 10 | --color-background | Page background |
 | 11 | --color-text | Primary text |
 | 12 | --color-text-secondary | Secondary text |
 | 13 | --color-text-muted | Muted/disabled text |
 | 14 | --color-text-inverse | Text on dark/colored backgrounds |
-| 15 | --color-text-on-primary | Text on primary color |
-| 16 | --color-border | Default border |
-| 17 | --color-border-strong | Emphasized border |
-| 18 | --color-border-subtle | Subtle border |
-| 19 | --color-link | Link color |
-| 20 | --color-link-hover | Link hover state |
-| 21 | --color-success | Success state |
-| 22 | --color-success-subtle | Success background |
-| 23 | --color-warning | Warning state |
-| 24 | --color-warning-subtle | Warning background |
-| 25 | --color-error | Error state |
-| 26 | --color-error-subtle | Error background |
-| 27 | --color-info | Info state |
-| 28 | --color-info-subtle | Info background |
-| 29 | --color-focus-ring | Focus ring color |
-| 30 | --color-overlay | Overlay/backdrop |
-| 31 | --color-skeleton | Skeleton loading |
-| 32 | --color-scrollbar | Scrollbar thumb |
-| 33 | --color-divider | Divider line |
-| 34 | --color-highlight | Text highlight/selection |
-| 35 | --color-badge-bg | Default badge background |
+| 15 | --color-border | Default border |
+| 16 | --color-border-strong | Emphasized border |
+| 17 | --color-divider | Divider line |
+| 18 | --color-success | Success state |
+| 19 | --color-warning | Warning state |
+| 20 | --color-error | Error state |
+| 21 | --color-info | Info state |
+| 22 | --color-success-bg | Success background |
+| 23 | --color-warning-bg | Warning background |
+| 24 | --color-error-bg | Error background |
+| 25 | --color-info-bg | Info background |
+| 26 | --color-link | Link color |
+| 27 | --color-link-hover | Link hover state |
+| 28 | --color-focus-ring | Focus ring color |
+| 29 | --color-placeholder | Input placeholder color |
+| 30 | --color-disabled | Disabled text color |
+| 31 | --color-disabled-bg | Disabled background |
+| 32 | --color-overlay | Overlay/backdrop |
+| 33 | --color-skeleton | Skeleton loading |
+| 34 | --color-tooltip-bg | Tooltip background |
+| 35 | --color-tooltip-text | Tooltip text color |

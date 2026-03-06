@@ -576,7 +576,7 @@
     overflow-x: hidden;
   }
   .sidebar--collapsed {
-    width: var(--sidebar-collapsed);
+    width: var(--sidebar-collapsed-width);
   }
   .sidebar--collapsed .sidebar__item span,
   .sidebar--collapsed .sidebar__logo span,

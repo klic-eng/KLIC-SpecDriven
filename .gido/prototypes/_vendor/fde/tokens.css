@@ -15,6 +15,10 @@
       'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace;
 
+    /* Aliases: --font-family / --font-family-base (used by reset, vendor-overrides) */
+    --font-family:      var(--font-sans);
+    --font-family-base: var(--font-sans);
+
     /* =========================================================
      * Typography - Font Size Scale
      * ========================================================= */
@@ -26,6 +30,15 @@
     --text-2xl:  1.5rem;    /* 24px */
     --text-3xl:  1.875rem;  /* 30px */
 
+    /* Aliases: --font-size-* → --text-* (used by components, typography, vendor-overrides) */
+    --font-size-xs:   var(--text-xs);
+    --font-size-sm:   var(--text-sm);
+    --font-size-base: var(--text-base);
+    --font-size-lg:   var(--text-lg);
+    --font-size-xl:   var(--text-xl);
+    --font-size-2xl:  var(--text-2xl);
+    --font-size-3xl:  var(--text-3xl);
+
     /* =========================================================
      * Typography - Font Weight
      * ========================================================= */
@@ -33,6 +46,12 @@
     --font-medium:    500;
     --font-semibold:  600;
     --font-bold:      700;
+
+    /* Aliases: --font-weight-* → --font-* (used by components, typography, vendor-overrides) */
+    --font-weight-regular:  var(--font-regular);
+    --font-weight-medium:   var(--font-medium);
+    --font-weight-semibold: var(--font-semibold);
+    --font-weight-bold:     var(--font-bold);
 
     /* =========================================================
      * Typography - Line Height
@@ -94,6 +113,7 @@
     --z-tooltip:   600;
     --z-notification: 700;
     --z-toast:     800;
+    --z-fixed:     100; /* alias for sidebar/bottom-nav (same as dropdown) */
 
     /* =========================================================
      * Transition
@@ -101,6 +121,7 @@
     --transition-fast:   150ms ease;
     --transition-normal: 200ms ease;
     --transition-slow:   300ms ease;
+    --transition-base:   var(--transition-normal); /* alias for components */
 
     --transition-property-common: background-color, border-color, color,
       fill, stroke, opacity, box-shadow, transform;
