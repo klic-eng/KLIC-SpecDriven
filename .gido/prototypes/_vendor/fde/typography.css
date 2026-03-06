@@ -1,0 +1,72 @@
+@layer typography {
+  /* ── Headings ──────────────────────────────────────────────── */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: var(--font-weight-bold);
+    line-height: 1.25;
+    color: var(--color-text);
+  }
+
+  h1 { font-size: var(--font-size-3xl); }
+  h2 { font-size: var(--font-size-2xl); }
+  h3 { font-size: var(--font-size-xl); }
+  h4 { font-size: var(--font-size-lg); }
+  h5 { font-size: var(--font-size-base); }
+  h6 { font-size: var(--font-size-sm); }
+
+  /* ── Body text ─────────────────────────────────────────────── */
+  p {
+    line-height: 1.6;
+  }
+
+  strong {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  small {
+    font-size: var(--font-size-xs);
+  }
+
+  /* ── Links ─────────────────────────────────────────────────── */
+  a:hover {
+    color: var(--color-link-hover);
+  }
+
+  /* ── Inline code ────────────────────────────────────────────── */
+  code {
+    font-family: "SF Mono", "Fira Code", "Fira Mono", "Consolas", monospace;
+    font-size: 0.875em;
+    padding: 0.15em 0.35em;
+    background-color: var(--color-surface-sunken);
+    border-radius: var(--radius-sm);
+    color: var(--color-primary);
+  }
+
+  /* ── Code block ─────────────────────────────────────────────── */
+  pre {
+    font-family: "SF Mono", "Fira Code", "Fira Mono", "Consolas", monospace;
+    font-size: var(--font-size-sm);
+    padding: var(--space-4);
+    background-color: var(--color-surface-sunken);
+    border-radius: var(--radius-lg);
+    overflow-x: auto;
+  }
+
+  pre code {
+    font-size: inherit;
+    padding: 0;
+    background-color: transparent;
+    border-radius: 0;
+    color: inherit;
+  }
+
+  /* ── Focus ring ─────────────────────────────────────────────── */
+  :focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+}

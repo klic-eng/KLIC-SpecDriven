@@ -1,0 +1,107 @@
+@layer theme {
+  :root {
+    /* Primary */
+    --color-primary: #2563EB;
+    --color-primary-hover: #1D4ED8;
+    --color-primary-light: #EFF6FF;
+    --color-primary-dark: #1E40AF;
+
+    /* Secondary & Accent */
+    --color-secondary: #0EA5E9;
+    --color-accent: #06B6D4;
+
+    /* Surface */
+    --color-surface: #FFFFFF;
+    --color-surface-elevated: #F8FAFC;
+    --color-surface-sunken: #F1F5F9;
+    --color-background: #F8FAFC;
+
+    /* Text */
+    --color-text: #111827;
+    --color-text-secondary: #4B5563;
+    --color-text-muted: #9CA3AF;
+    --color-text-inverse: #FFFFFF;
+
+    /* Border */
+    --color-border: #E5E7EB;
+    --color-border-strong: #D1D5DB;
+    --color-divider: #F3F4F6;
+
+    /* Status */
+    --color-success: #059669;
+    --color-warning: #D97706;
+    --color-error: #DC2626;
+    --color-info: #0284C7;
+    --color-success-bg: #ECFDF5;
+    --color-warning-bg: #FFFBEB;
+    --color-error-bg: #FEF2F2;
+    --color-info-bg: #EFF6FF;
+
+    /* Interactive */
+    --color-link: #2563EB;
+    --color-link-hover: #1D4ED8;
+    --color-focus-ring: #93C5FD;
+    --color-placeholder: #9CA3AF;
+    --color-disabled: #9CA3AF;
+    --color-disabled-bg: #F3F4F6;
+
+    /* Overlay & UI */
+    --color-overlay: rgba(0, 0, 0, 0.5);
+    --color-skeleton: #E5E7EB;
+    --color-tooltip-bg: #1F2937;
+    --color-tooltip-text: #F9FAFB;
+  }
+
+  [data-theme="dark"] {
+    /* Primary */
+    --color-primary: #3B82F6;
+    --color-primary-hover: #2563EB;
+    --color-primary-light: #1E3A5F;
+    --color-primary-dark: #1E40AF;
+
+    /* Secondary & Accent */
+    --color-secondary: #38BDF8;
+    --color-accent: #22D3EE;
+
+    /* Surface */
+    --color-surface: #1E293B;
+    --color-surface-elevated: #334155;
+    --color-surface-sunken: #0F172A;
+    --color-background: #0F172A;
+
+    /* Text */
+    --color-text: #F9FAFB;
+    --color-text-secondary: #D1D5DB;
+    --color-text-muted: #6B7280;
+    --color-text-inverse: #111827;
+
+    /* Border */
+    --color-border: #374151;
+    --color-border-strong: #4B5563;
+    --color-divider: #1F2937;
+
+    /* Status */
+    --color-success: #10B981;
+    --color-warning: #F59E0B;
+    --color-error: #F87171;
+    --color-info: #38BDF8;
+    --color-success-bg: #064E3B;
+    --color-warning-bg: #78350F;
+    --color-error-bg: #7F1D1D;
+    --color-info-bg: #1E3A5F;
+
+    /* Interactive */
+    --color-link: #60A5FA;
+    --color-link-hover: #93C5FD;
+    --color-focus-ring: #2563EB;
+    --color-placeholder: #6B7280;
+    --color-disabled: #4B5563;
+    --color-disabled-bg: #1F2937;
+
+    /* Overlay & UI */
+    --color-overlay: rgba(0, 0, 0, 0.7);
+    --color-skeleton: #374151;
+    --color-tooltip-bg: #F9FAFB;
+    --color-tooltip-text: #1F2937;
+  }
+}
