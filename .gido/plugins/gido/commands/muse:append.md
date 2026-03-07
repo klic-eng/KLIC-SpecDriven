@@ -1,408 +1,408 @@
 ---
 name: gido:muse:append
-description: MUSE 메모리 파일에 새 엔트리를 추가할 때 사용
+description: 엔트리 추가
 cli_command: gido muse append --type <type> --title <title> --content <content>
 category: muse
 arguments:
   - name: --type
-    description: 파일 타입 (soul, memory, heartbeat)
+    description: File type (soul, memory, heartbeat)
     required: true
     type: string
   - name: --title
-    description: 엔트리 제목
+    description: Entry title
     required: true
     type: string
   - name: --content
-    description: 엔트리 내용
+    description: Entry content
     required: true
     type: string
   - name: --tags
-    description: 엔트리 태그 (쉼표로 구분)
+    description: Entry tags (comma-separated)
     required: false
     type: string
 examples:
-  - command: gido muse append --type memory --title "JWT 패턴" --content "JWT 토큰 15분 만료"
-    description: 메모리에 패턴 추가
-  - command: gido muse append --type heartbeat --title "분석 완료" --content "12개 패턴 학습"
-    description: 활동 기록
+  - command: gido muse append --type memory --title "JWT Pattern" --content "JWT tokens with 15min expiration"
+    description: Add pattern to memory
+  - command: gido muse append --type heartbeat --title "Analysis Complete" --content "Learned 12 patterns"
+    description: Log activity
 related:
   - gido:muse:read
   - gido:muse:write
   - gido:muse:list
 workflows:
-  - name: "MUSE 업데이트 워크플로우"
+  - name: "MUSE Update Workflow"
     steps:
       - gido:muse:analyze
       - gido:muse:append
       - gido:muse:read
-      - 엔트리 추가 확인
+      - Verify entry added
 ---
 
-# /gido:muse:append - MUSE 파일에 추가
+# /gido:muse:append - Append to MUSE Files
 
-## 개요
+## Overview
 
-MUSE 메모리 파일에 새 엔트리를 추가합니다. 구조화된 포맷으로 soul.md, memory.md, heartbeat.md에 추가하는 것을 지원합니다.
+Add new entries to MUSE memory files. Supports adding to soul.md, memory.md, and heartbeat.md with structured formatting.
 
-**핵심 원칙**: MUSE 지식을 유기적으로 성장시키세요. 패턴이 발견되면 학습 내용을 추가하세요.
+**Core principle**: Grow MUSE knowledge organically. Append learnings as patterns are discovered.
 
-## 사용 시점
+## When to Use
 
-**사용 경우:**
-- 메모리에 학습된 패턴을 추가할 때
-- MUSE 활동을 기록할 때
-- 프로젝트 soul을 업데이트할 때
-- 새로운 통찰을 기록할 때
-- 학습한 교훈을 문서화할 때
+**Use when:**
+- Adding learned patterns to memory
+- Logging MUSE activities
+- Updating project soul
+- Recording new insights
+- Documenting lessons learned
 
-**사용하지 않는 경우:**
-- 전체 파일을 덮어쓸 때 (대신 `/gido:muse:write` 사용)
-- 본능 패턴을 추가할 때 (대신 `/gido:muse:analyze` 사용)
-- 새 파일을 생성할 때 (대신 `gido muse init` 사용)
+**Don't use when:**
+- Overwriting entire file (use `/gido:muse:write` instead)
+- Adding instinct patterns (use `/gido:muse:analyze` instead)
+- Creating new files (use `gido muse init` instead)
 
-## CLI 명령어
+## CLI Command
 
 ```bash
 gido muse append --type <type> --title <title> --content <content> [options]
 ```
 
-## 인자
+## Arguments
 
-| 인자 | 타입 | 필수 | 설명 |
+| Argument | Type | Required | Description |
 |----------|------|----------|-------------|
-| `--type` | string | 예 | 파일 타입: soul, memory, heartbeat |
-| `--title` | string | 예 | 엔트리 제목/헤더 |
-| `--content` | multi | 예 | 엔트리 내용 |
-| `--tags` | string | 아니오 | 쉼표로 구분된 태그 |
+| `--type` | string | Yes | File type: soul, memory, heartbeat |
+| `--title` | string | Yes | Entry title/header |
+| `--content` | multi | Yes | Entry content |
+| `--tags` | string | No | Comma-separated tags |
 
-## 옵션
+## Options
 
-| 옵션 | 타입 | 설명 | 기본값 |
+| Option | Type | Description | Default |
 |--------|------|-------------|---------|
-| `--timestamp` | flag | 타임스탬프 자동 추가 | true |
-| `--author` | string | 작성자 속성 | 현재 사용자 |
-| `--priority` | string | 엔트리 우선순위 (high, medium, low) | medium |
+| `--timestamp` | flag | Add timestamp automatically | true |
+| `--author` | string | Author attribution | current user |
+| `--priority` | string | Entry priority (high, medium, low) | medium |
 
-## 타입별 엔트리 형식
+## Entry Formats by Type
 
-### soul.md 형식
-
-```bash
-gido muse append --type soul --title "핵심 가치" --content "품질은 타협할 수 없음" --tags philosophy
-```
-
-**soul.md에 추가:**
-```markdown
-## 핵심 가치
-
-품질은 타협할 수 없음
-
-*추가됨: 2026-02-09 17:30*
-*태그: philosophy*
-```
-
-### memory.md 형식
+### soul.md Format
 
 ```bash
-gido muse append --type memory --title "JWT 패턴" --content "인증용 15분 만료 JWT 토큰 사용" --tags auth,security
+gido muse append --type soul --title "Core Value" --content "Quality is non-negotiable" --tags philosophy
 ```
 
-**memory.md에 추가:**
+**Appends to soul.md:**
 ```markdown
-### JWT 패턴
+## Core Value
 
-**날짜**: 2026-02-09 17:30
-**태그**: auth, security
-**우선순위**: 높음
+Quality is non-negotiable
 
-인증용 15분 만료 JWT 토큰 사용
-
-**발생 횟수**: 42
-**신뢰도**: 95%
-**출처**: 코드 분석
+*Added: 2026-02-09 17:30*
+*Tags: philosophy*
 ```
 
-### heartbeat.md 형식
+### memory.md Format
 
 ```bash
-gido muse append --type heartbeat --title "패턴 학습" --content "인증 도메인에서 12개 새 패턴 학습" --priority high
+gido muse append --type memory --title "JWT Pattern" --content "Use JWT tokens with 15min expiration for authentication" --tags auth,security
 ```
 
-**heartbeat.md에 추가:**
+**Appends to memory.md:**
 ```markdown
-| 2026-02-09 17:30 | 패턴 학습 | 인증 도메인에서 12개 새 패턴 학습 | 높음 |
+### JWT Pattern
+
+**Date**: 2026-02-09 17:30
+**Tags**: auth, security
+**Priority**: High
+
+Use JWT tokens with 15min expiration for authentication
+
+**Occurrences**: 42
+**Confidence**: 95%
+**Source**: Code analysis
 ```
 
-## 사용 예시
+### heartbeat.md Format
 
-### 메모리에 추가
+```bash
+gido muse append --type heartbeat --title "Pattern Learning" --content "Learned 12 new patterns from authentication domain" --priority high
+```
+
+**Appends to heartbeat.md:**
+```markdown
+| 2026-02-09 17:30 | Pattern Learning | Learned 12 new patterns from authentication domain | High |
+```
+
+## Usage Examples
+
+### Add to Memory
 
 ```bash
 gido muse append --type memory \
-  --title "오류 전파 패턴" \
-  --content "Rust Result 타입 오류 전파용 ? 연산자 사용" \
+  --title "Error Propagation Pattern" \
+  --content "Use ? operator for Result type error propagation in Rust" \
   --tags rust,error-handling
 ```
 
-**출력:**
+**Output:**
 ```markdown
-✅ memory.md에 추가 중...
+✅ Appending to memory.md...
 
-### 엔트리 추가됨
-**타입**: memory
-**제목**: 오류 전파 패턴
-**태그**: rust, error-handling
-**타임스탬프**: 2026-02-09 17:30:00
+### Entry Added
+**Type**: memory
+**Title**: Error Propagation Pattern
+**Tags**: rust, error-handling
+**Timestamp**: 2026-02-09 17:30:00
 
-### 엔트리 미리보기:
+### Entry Preview:
 ```markdown
-### 오류 전파 패턴
+### Error Propagation Pattern
 
-**날짜**: 2026-02-09 17:30
-**태그**: rust, error-handling
-**우선순위**: 중간
+**Date**: 2026-02-09 17:30
+**Tags**: rust, error-handling
+**Priority**: Medium
 
-Rust Result 타입 오류 전파용 ? 연산자 사용
+Use ? operator for Result type error propagation in Rust
 ```
 ```
 
-### 활동 기록
+### Log Activity
 
 ```bash
 gido muse append --type heartbeat \
-  --title "스킬 추출" \
-  --content "67개 코드 발생에서 오류 처리 스킬 추출" \
+  --title "Skill Extraction" \
+  --content "Extracted error-handling skill from 67 code occurrences" \
   --priority high
 ```
 
-**출력:**
+**Output:**
 ```markdown
-✅ heartbeat.md에 추가 중...
+✅ Appending to heartbeat.md...
 
-### 활동 기록됨
-| 2026-02-09 17:30 | 스킬 추출 | 67개 코드 발생에서 오류 처리 스킬 추출 | 높음 |
+### Activity Logged
+| 2026-02-09 17:30 | Skill Extraction | Extracted error-handling skill from 67 code occurrences | High |
 ```
 
-### Soul에 추가
+### Add to Soul
 
 ```bash
 gido muse append --type soul \
-  --title "새 가치" \
-  --content "접근성 중요 - 도구는 PM과 기획자가 사용할 수 있어야 함" \
+  --title "New Value" \
+  --content "Accessibility matters - tools should be usable by PMs and planners" \
   --tags philosophy,identity
 ```
 
-**출력:**
+**Output:**
 ```markdown
-✅ soul.md에 추가 중...
+✅ Appending to soul.md...
 
-### Soul 업데이트됨
-## 새 가치
+### Soul Updated
+## New Value
 
-접근성 중요 - 도구는 PM과 기획자가 사용할 수 있어야 함
+Accessibility matters - tools should be usable by PMs and planners
 
-*추가됨: 2026-02-09 17:30*
-*태그: philosophy, identity*
+*Added: 2026-02-09 17:30*
+*Tags: philosophy, identity*
 ```
 
-### 여러 줄 내용
+### Multi-line Content
 
 ```bash
 gido muse append --type memory \
-  --title "API 엔드포인트 패턴" \
-  --content 'Axum 라우터 패턴:
-- 리소스 파라미터용 `/:id` 사용
-- 일관된 JSON 형식 반환
-- 오류용 ApiError enum 사용' \
+  --title "API Endpoint Pattern" \
+  --content 'Axum router pattern:
+- Use `/:id` for resource parameters
+- Return consistent JSON format
+- Use ApiError enum for errors' \
   --tags api,rust
 ```
 
-**출력:**
+**Output:**
 ```markdown
-✅ memory.md에 추가 중...
+✅ Appending to memory.md...
 
-### 엔트리 추가됨
-**타입**: memory
-**제목**: API 엔드포인트 패턴
-**태그**: api, rust
-**타임스탬프**: 2026-02-09 17:30:00
+### Entry Added
+**Type**: memory
+**Title**: API Endpoint Pattern
+**Tags**: api, rust
+**Timestamp**: 2026-02-09 17:30:00
 
-### 엔트리 미리보기:
+### Entry Preview:
 ```markdown
-### API 엔드포인트 패턴
+### API Endpoint Pattern
 
-**날짜**: 2026-02-09 17:30
-**태그**: api, rust
-**우선순위**: 중간
+**Date**: 2026-02-09 17:30
+**Tags**: api, rust
+**Priority**: Medium
 
-Axum 라우터 패턴:
-- 리소스 파라미터용 `/:id` 사용
-- 일관된 JSON 형식 반환
-- 오류용 ApiError enum 사용
+Axum router pattern:
+- Use `/:id` for resource parameters
+- Return consistent JSON format
+- Use ApiError enum for errors
 ```
 ```
 
-## 내용 포맷팅
+## Content Formatting
 
-### Markdown 내용
+### Markdown Content
 
-포맷팅이 포함된 여러 줄 내용:
+For multi-line content with formatting:
 
 ```bash
 gido muse append --type memory \
-  --title "테스트 모범 사례" \
-  --content '## 테스트 구성
-- 테스트 파일 이름: `*_test.rs`
-- 설명적인 테스트 이름 사용
-- `mod tests { ... }`로 관련 테스트 그룹화'
+  --title "Testing Best Practices" \
+  --content '## Test Organization
+- Name test files: `*_test.rs`
+- Use descriptive test names
+- Group related tests with `mod tests { ... }`'
 ```
 
-### 코드 스니펫
+### Code Snippets
 
-코드 예제:
+For code examples:
 
 ```bash
 gido muse append --type memory \
-  --title "Rust 반복자 패턴" \
+  --title "Rust Iterator Pattern" \
   --content '```rust
 for item in collection {
-    // 항목 처리
+    // Process item
 }
 ```'
 ```
 
-### 목록
+### Lists
 
-불렛 포인트:
+For bullet points:
 
 ```bash
 gido muse append --type memory \
-  --title "코드 리뷰 체크리스트" \
-  --content '- 스펙 준수 확인
-- 테스트 커버리지 검토
-- 오류 처리 검증
-- 보안 문제 확인'
+  --title "Code Review Checklist" \
+  --content '- Check spec compliance
+- Review test coverage
+- Verify error handling
+- Check for security issues'
 ```
 
-## 태그
+## Tags
 
-태그는 검색을 위한 엔트리 구성:
+Tags organize entries for retrieval:
 
-| 태그 | 카테고리 | 예시 |
+| Tag | Category | Examples |
 |-----|----------|----------|
-| rust | 언어 | rust, error-handling, async |
-| typescript | 언어 | typescript, react, api |
-| python | 언어 | python, async, type-hints |
-| auth | 도메인 | auth, jwt, session, password |
-| database | 도메인 | database, query, transaction |
-| testing | 관행 | testing, unit, integration |
-| philosophy | 카테고리 | philosophy, values, identity |
+| rust | Language | rust, error-handling, async |
+| typescript | Language | typescript, react, api |
+| python | Language | python, async, type-hints |
+| auth | Domain | auth, jwt, session, password |
+| database | Domain | database, query, transaction |
+| testing | Practice | testing, unit, integration |
+| philosophy | Category | philosophy, values, identity |
 
-### 태그 사용
+### Tag Usage
 
 ```bash
-# 단일 태그
+# Single tag
 --tags rust
 
-# 여러 태그
+# Multiple tags
 --tags rust,error-handling
 
-# 도메인 + 관행
+# Domain + practice
 --tags auth,security
 
-# 철학
+# Philosophy
 --tags philosophy,values
 ```
 
-## 우선순위 수준
+## Priority Levels
 
-| 우선순위 | 사용 시점 | 아이콘 |
+| Priority | When to Use | Icon |
 |----------|-------------|------|
-| high | 중요 패턴, 보안 문제 | 🔴 |
-| medium | 일반적인 관행, 표준 패턴 | 🟡 |
-| low | 좋아知道, 선택적 패턴 | 🟢 |
+| high | Critical patterns, security issues | 🔴 |
+| medium | Common practices, standard patterns | 🟡 |
+| low | Nice-to-know, optional patterns | 🟢 |
 
-## 관련 명령어
+## Related Commands
 
-| 명령어 | 용도 |
+| Command | Purpose |
 |---------|---------|
-| `/gido:muse:read` | MUSE 파일 읽기 |
-| `/gido:muse:write` | 전체 파일 쓰기 |
-| `/gido:muse:list` | MUSE 파일 목록 |
-| `/gido:muse:analyze` | 자동 분석 및 패턴 학습 |
+| `/gido:muse:read` | Read MUSE files |
+| `/gido:muse:write` | Write entire file |
+| `/gido:muse:list` | List MUSE files |
+| `/gido:muse:analyze` | Auto-analyze and learn patterns |
 
-## 팁
+## Tips
 
-- **구체적**: 쉬운 검색을 위해 설명적인 제목 사용
-- **태그 사용**: 필터링 및 검색을 위해 관련 태그 추가
-- **우선순위 설정**: `--priority high`로 중요 엔트리 표시
-- **컨텍스트 추가**: 패턴의 신뢰도 %와 출처 포함
-- **정기 업데이트**: 학습할 때 메모리에 추가
+- **Be Specific**: Use descriptive titles for easy retrieval
+- **Use Tags**: Add relevant tags for filtering and search
+- **Set Priority**: Mark important entries with `--priority high`
+- **Add Context**: Include confidence % and source for patterns
+- **Regular Updates**: Append to memory as you learn
 
-## 문제 해결
+## Troubleshooting
 
-| 문제 | 해결책 |
+| Issue | Solution |
 |-------|----------|
-| "파일을 찾을 수 없음" | 먼저 `gido muse init` 실행 |
-| "추가 실패" | 파일 권한 확인 |
-| "엔트리가 너무 김" | 내용이 잘릴 수 있음, 더 짧은 내용 고려 |
-| "잘못된 형식" | 내용이 올바르게 인용되었는지 확인 |
+| "File not found" | Run `gido muse init` first |
+| "Append failed" | Check file permissions |
+| "Entry too long" | Content may be truncated, consider shorter content |
+| "Invalid format" | Ensure content is properly quoted |
 
-## 종료 코드
+## Exit Codes
 
-| 코드 | 의미 | 조치 |
+| Code | Meaning | Action |
 |------|---------|--------|
-| 0 | 엔트리 추가 성공 | 계속 작업 |
-| 1 | 파일을 찾을 수 없음 | `gido muse init` 실행 |
-| 2 | 잘못된 타입 | 유효한 타입 사용: soul, memory, heartbeat |
-| 3 | 쓰기 오류 | 권한 및 디스크 공간 확인 |
+| 0 | Entry appended successfully | Continue working |
+| 1 | File not found | Run `gido muse init` |
+| 2 | Invalid type | Use valid type: soul, memory, heartbeat |
+| 3 | Write error | Check permissions and disk space |
 
-## 엔트리 템플릿
+## Entry Templates
 
-### 패턴 엔트리 템플릿
-
-```bash
-gido muse append --type memory \
-  --title "패턴: <이름>" \
-  --content '<설명>
-
-**발생 횟수**: <숫자>
-**신뢰도**: <백분율>%
-**출처**: <코드/세션 분석>
-**도메인**: <auth/database/api/testing>' \
-  --tags <도메인>,<언어>
-```
-
-### 학습한 교훈 엔트리
+### Pattern Entry Template
 
 ```bash
 gido muse append --type memory \
-  --title "세션 <날짜>: <주제>" \
-  --content '**학습한 패턴**: <무엇>
+  --title "Pattern: <name>" \
+  --content '<description>
 
-**핵심 통찰**: <왜 중요한지>
-
-**영향**: <작업에 어떤 영향>' \
-  --tags lessons-learned,<주제>
+**Occurrences**: <number>
+**Confidence**: <percentage>%
+**Source**: <code/session analysis>
+**Domain**: <auth/database/api/testing>' \
+  --tags <domain>,<language>
 ```
 
-### 활동 로그 엔트리
+### Lesson Learned Entry
+
+```bash
+gido muse append --type memory \
+  --title "Session <date>: <topic>" \
+  --content '**Pattern Learned**: <what>
+
+**Key Insight**: <why it matters>
+
+**Impact**: <how it affects work>' \
+  --tags lessons-learned,<topic>
+```
+
+### Activity Log Entry
 
 ```bash
 gido muse append --type heartbeat \
-  --title "<이벤트 이름>" \
-  --content '<무슨 일이 일어났는지 설명>' \
+  --title "<event name>" \
+  --content '<description of what happened>' \
   --priority <high/medium/low>
 ```
 
-## 엔트리 검색
+## Searching Entries
 
-엔트리 추가 후 검색:
+After appending entries, you can search them:
 
 ```bash
-# 메모리 읽기 및 필터링
+# Read memory and filter
 gido muse read --type memory --filter "JWT"
 
-# 성장 보기를 위해 파일 목록
+# List files to see growth
 gido muse list
 ```

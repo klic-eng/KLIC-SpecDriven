@@ -192,13 +192,13 @@ fde-architect의 설계 문서를 받아 `.gido/prototypes/<name>/`에
   <link rel="stylesheet" href="../../_vendor/fde/utilities.css">
   <link rel="stylesheet" href="../../_vendor/fde/animations.css">
 
-  <!-- 3. 벤더 라이브러리 CSS (필요한 것만) -->
+  <!-- 3. 벤더 라이브러리 CSS (필수 + 트랙별 선택) -->
   <link rel="stylesheet" href="../../_vendor/css/notyf.min.css">
-  <link rel="stylesheet" href="../../_vendor/css/flatpickr.min.css">
-  <!-- ... 트랙에 따라 선택 -->
+  <link rel="stylesheet" href="../../_vendor/css/driver.min.css">
+  <!-- ... 트랙에 따라 추가 선택 -->
 
-  <!-- 4. 벤더 오버라이드 (선택, _vendor/fde/ 컴포넌트와 벤더 라이브러리 충돌 시만) -->
-  <!-- <link rel="stylesheet" href="../../_vendor/fde/vendor-overrides.css"> -->
+  <!-- 4. 벤더 오버라이드 (필수 - 다크모드/테마 호환성 보장) -->
+  <link rel="stylesheet" href="../../_vendor/fde/vendor-overrides.css">
 
   <!-- 5. 팔레트 테마 (1개 선택 필수) -->
   <link rel="stylesheet" href="../../_vendor/fde/themes/{{palette-id}}.css">
@@ -218,11 +218,12 @@ fde-architect의 설계 문서를 받아 `.gido/prototypes/<name>/`에
 <body>
   <!-- 콘텐츠 -->
 
-  <!-- 벤더 JS (필요한 것만) -->
+  <!-- 벤더 JS (필수 + 트랙별 선택) -->
   <script src="../../_vendor/js/jquery.min.js"></script>
   <script src="../../_vendor/js/dayjs.min.js"></script>
   <script src="../../_vendor/js/dayjs-ko.js"></script>
-  <!-- ... 트랙에 따라 선택 -->
+  <script src="../../_vendor/js/driver.min.js"></script>
+  <!-- ... 트랙에 따라 추가 선택 -->
 
   <!-- 프로토타입 JS -->
   <script src="./js/data.js"></script>
@@ -432,31 +433,53 @@ FDE 프레임워크 컴포넌트나 벤더 라이브러리 스타일을 조정�
 
 ---
 
-## 시연용 가이드 투어 (Driver.js)
+## 시연용 가이드 투어 (Driver.js) — 필수
 
-모든 트랙에서 선택적으로 Driver.js 가이드 투어를 포함할 수 있다.
-index.html에 "가이드 시작" 버튼을 추가하면 시연 순서대로 UI 요소를 하이라이트한다.
+**모든 프로토타입에 반드시 Driver.js 가이드 투어를 포함한다.**
+
+### 필수 구현 사항
+
+1. **투어 시작 버튼**: topbar 우측에 `<button class="btn btn--ghost" id="btn-tour"><i class="ri-compass-3-line"></i> 가이드</button>` 추가
+2. **interactions.js에 투어 함수 구현**: BRIEF의 화면 순서에 맞춰 각 화면의 핵심 요소를 하이라이트
+3. **화면 전환 포함**: 투어 step에서 다른 화면으로 이동이 필요하면 `onNextClick`에서 화면 전환 후 `driver.moveNext()` 호출
+4. **최소 step 수**: 화면 수 × 2개 이상 (각 화면당 최소 2개 요소 하이라이트)
 
 ```javascript
-// interactions.js에 추가
+// interactions.js에 반드시 포함
 function startTour() {
   const driver = window.driver.js.driver;
   const tour = driver({
     showProgress: true,
+    showButtons: ['next', 'previous', 'close'],
     steps: [
-      { element: '.kpi-cards', popover: { title: '핵심 지표', description: '실시간 업데이트되는 KPI입니다' }},
+      // 첫 화면 (예: 대시보드)
+      { element: '.sidebar', popover: { title: '내비게이션', description: '좌측 메뉴에서 각 기능으로 이동합니다' }},
+      { element: '.kpi-grid', popover: { title: '핵심 지표', description: '실시간 업데이트되는 KPI입니다' }},
+      // 두 번째 화면으로 이동
+      { element: '.sidebar__item[data-page="page-2"]', popover: { title: '다음 화면', description: '클릭하면 이동합니다' },
+        onNextClick: () => { navigateTo('page-2'); setTimeout(() => tour.moveNext(), 300); }
+      },
       { element: '.data-table', popover: { title: '데이터 관리', description: '정렬, 필터, 검색이 가능합니다' }},
-      // ... BRIEF의 시연 순서에 맞춰 구성
+      // ... BRIEF의 시연 순서에 맞춰 모든 화면 커버
     ]
   });
   tour.drive();
 }
+
+// topbar 버튼 이벤트
+$(document).on('click', '#btn-tour', startTour);
 ```
+
+### 투어 설계 원칙
+- 고객 시연 순서: 대시보드 → 핵심 기능 → 설정/관리 순
+- 각 step의 description은 **비즈니스 가치** 중심으로 작성 (기술 설명 금지)
+- 마지막 step: "시연을 마칩니다. 궁금한 점이 있으시면 말씀해주세요."
 
 ---
 
 ## 필수 인터랙션 (모든 트랙 공통)
 
+- [ ] **가이드 투어 (Driver.js) — topbar 버튼 + 전 화면 커버**
 - [ ] 메뉴/사이드바 활성 상태 하이라이트
 - [ ] 테이블 행 호버
 - [ ] 버튼 hover/active 상태 변화

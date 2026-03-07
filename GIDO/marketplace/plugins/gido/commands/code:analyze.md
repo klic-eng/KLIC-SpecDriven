@@ -1,86 +1,86 @@
 ---
 name: gido:code:analyze
-description: 코드 의존성 구조와 관계 분석 시 사용
+description: 코드 분석
 cli_command: gido code analyze <path> [options]
 category: analysis
 arguments:
   - name: path
-    description: 분석할 코드 경로
+    description: Code path to analyze
     required: true
     type: string
   - name: --format
-    description: 출력 형식 (text, json, dot, svg)
+    description: Output format (text, json, dot, svg)
     required: false
     type: string
   - name: --depth
-    description: 분석 깊이 수준
+    description: Analysis depth level
     required: false
     type: number
 examples:
   - command: gido code analyze src/
-    description: 소스 코드 의존성 분석
+    description: Analyze source code dependencies
   - command: gido code analyze lib/ --format dot
-    description: 시각화를 위한 DOT 그래프 생성
+    description: Generate DOT graph for visualization
 related:
   - gido:analyze:mapping
   - gido:analyze:gap
   - gido:analyze:impact
 workflows:
-  - name: "코드 분석 워크플로우"
+  - name: "Code Analysis Workflow"
     steps:
       - gido code analyze <path>
-      - 의존성 그래프 검토
-      - 순환 의존성 식별
+      - Review dependency graph
+      - Identify circular dependencies
       - gido code analyze <path> --format svg
 ---
 
-# /gido:code:analyze - 코드 의존성 분석
+# /gido:code:analyze - Code Dependency Analysis
 
-## 개요
+## Overview
 
-코드베이스 의존성 구조와 관계를 분석합니다. 순환 의존성을 감지하고, 모듈 구조를 시각화하며, 의존성 그래프를 생성합니다.
+Analyze codebase dependency structures and relationships. Detects circular dependencies, visualizes module structures, and generates dependency graphs.
 
-**핵심 원칙**: 코드 구조를 이해하세요. 시각적 분석이 아키텍처 인사이트와 코드 품질 문제를 드러냅니다.
+**Core principle**: Understand code structure. Visual analysis reveals architectural insights and code quality issues.
 
-## 사용 시점
+## When to Use
 
-**다음 경우에 사용:**
-- 코드 의존성 분석
-- 순환 의존성 감지
-- 모듈 구조 이해
-- 리팩토링 계획
-- 아키텍처 문서화
+**Use when:**
+- Analyzing code dependencies
+- Detecting circular dependencies
+- Understanding module structure
+- Planning refactoring
+- Documenting architecture
 
-**다음 경우에는 사용하지 마세요:**
-- 스펙 준수 분석 (대신 `/gido:analyze:gap` 사용)
-- 코드 품질 확인 (대신 `gido check quality` 사용)
-- 갭 분석 실행 (대신 `/gido:analyze:gap` 사용)
+**Don't use when:**
+- Analyzing spec compliance (use `/gido:analyze:gap` instead)
+- Checking code quality (use `gido check quality` instead)
+- Running gap analysis (use `/gido:analyze:gap` instead)
 
-## CLI 명령어
+## CLI Command
 
 ```bash
 gido code analyze <path> [options]
 ```
 
-## 인자
+## Arguments
 
-| 인자 | 타입 | 필수 | 설명 |
+| Argument | Type | Required | Description |
 |----------|------|----------|-------------|
-| `path` | string | 예 | 분석할 코드 경로 |
+| `path` | string | Yes | Code path to analyze |
 
-## 옵션
+## Options
 
-| 옵션 | 타입 | 설명 | 기본값 |
+| Option | Type | Description | Default |
 |--------|------|-------------|---------|
-| `--format` | string | 출력 형식: text, json, dot, svg | text |
-| `--depth` | number | 분석 깊이 (1-10) | 5 |
-| `--include-external` | flag | 외부 의존성 포함 | false |
-| `--group-by` | string | 모듈 그룹화 기준 (module, domain, layer) | module |
-| `--output` | path | 파일에 출력 쓰기 | stdout |
+| `--format` | string | Output: text, json, dot, svg | text |
+| `--depth` | number | Analysis depth (1-10) | 5 |
+| `--include-external` | flag | Include external dependencies | false |
+| `--group-by` | string | Group modules by (module, domain, layer) | module |
+| `--output` | path | Write output to file | stdout |
 
-## 사용 예시
+## Usage Examples
 
-### 기본 분석
+### Basic Analysis
 
 ```bash
 gido code analyze src/
@@ -88,67 +88,67 @@ gido code analyze src/
 
 **출력:**
 ```markdown
-## 코드 의존성 분석: src/
+## 코드 종속성 분석: src/
 
 ### 개요
-  모듈: 12
-  의존성: 47
-  순환 의존성: 2
+  모듈: 12개
+  종속성: 47개
+  순환 종속성: 2개
   최대 깊이: 4
 
-### 모듈 구조
+### Module Structure
 
-#### 코어 레이어 (3개 모듈)
-  - main.rs (루트)
-  - lib.rs (내보내기)
-  - mod.rs (내부)
+#### Core Layer (3 modules)
+  - main.rs (root)
+  - lib.rs (exports)
+  - mod.rs (internal)
 
-#### 서비스 레이어 (5개 모듈)
+#### Service Layer (5 modules)
   - auth.rs → user.rs, token.rs
   - user.rs → database.rs
   - token.rs → crypto.rs
   - content.rs → user.rs
   - database.rs → [external: diesel]
 
-#### API 레이어 (4개 모듈)
+#### API Layer (4 modules)
   - handlers.rs → service layer (all)
   - middleware.rs → auth.rs
   - routes.rs → handlers.rs
   - ws.rs → handlers.rs
 
-### 순환 의존성 ⚠️
+### Circular Dependencies ⚠️
 
 1. **auth.rs ↔ user.rs**
-   - auth.rs 사용: user::User, user::find_by_id
-   - user.rs 사용: auth::authenticate, auth::Token
-   - 영향: 중간
-   - 제안: 인증을 별도 모듈로 추출
+   - auth.rs uses: user::User, user::find_by_id
+   - user.rs uses: auth::authenticate, auth::Token
+   - Impact: Medium
+   - Suggestion: Extract authentication to separate module
 
 2. **content.rs ↔ handlers.rs**
-   - content.rs 사용: handlers::Response
-   - handlers.rs 사용: content::Content
-   - 영향: 낮음
-   - 제안: 공유 타입 모듈 생성
+   - content.rs uses: handlers::Response
+   - handlers.rs uses: content::Content
+   - Impact: Low
+   - Suggestion: Create shared types module
 
-### 의존성 메트릭
-  - 모듈당 평균 의존성: 3.9
-  - 최대 의존성: auth.rs (8)
-  - 최소 의존성: lib.rs (0)
-  - 결합도: 중간
+### Dependency Metrics
+  - Average dependencies per module: 3.9
+  - Max dependencies: auth.rs (8)
+  - Min dependencies: lib.rs (0)
+  - Coupling: Medium
 
-### 권장사항
-  - [ ] auth.rs ↔ user.rs 순환 의존성 분리
-  - [ ] 공유 타입 추출로 결합도 감소
-  - [ ] 서비스를 위한 의존성 주입 고려
+### Recommendations
+  - [ ] Break auth.rs ↔ user.rs circular dependency
+  - [ ] Extract shared types to reduce coupling
+  - [ ] Consider dependency injection for services
 ```
 
-### DOT 그래프 생성
+### Generate DOT Graph
 
 ```bash
 gido code analyze src/ --format dot
 ```
 
-**출력:**
+**Output:**
 ```dot
 digraph "Code Dependencies" {
   rankdir=TB;
@@ -181,44 +181,44 @@ digraph "Code Dependencies" {
 }
 ```
 
-### SVG 시각화 생성
+### Generate SVG Visualization
 
 ```bash
 gido code analyze src/ --format svg --output deps.svg
 ```
 
-**출력:**
+**Output:**
 ```markdown
-✅ SVG 시각화 생성 중...
+✅ Generating SVG visualization...
 
-### 분석 완료
-  모듈: 12
-  의존성: 47
+### Analysis complete
+  Modules: 12
+  Dependencies: 47
 
-### SVG 생성
-  경로: deps.svg
-  형식: SVG
-  크기: 800x600
+### Creating SVG
+  Writing to: deps.svg
+  Format: SVG
+  Size: 800x600
 
-### 시각화 기능:
-  - 레이어별 색상 코딩
-  - 순환 의존성 강조
-  - 방향 화살표
-  - LOC 기반 모듈 크기
+### Visualization features:
+  - Color-coded by layer
+  - Highlighted circular dependencies
+  - Directional arrows
+  - Module size based on LOC
 
-### 브라우저에서 열기:
+### Open in browser:
   open deps.svg
-  # 또는
+  # or
   xdg-open deps.svg
 ```
 
-### JSON 형식
+### JSON Format
 
 ```bash
 gido code analyze src/ --format json
 ```
 
-**출력:**
+**Output:**
 ```json
 {
   "path": "src/",
@@ -244,156 +244,156 @@ gido code analyze src/ --format json
       "type": "circular_dependency",
       "severity": "medium",
       "modules": ["auth.rs", "user.rs"],
-      "suggestion": "인증을 별도 모듈로 추출"
+      "suggestion": "Extract authentication to separate module"
     }
   ]
 }
 ```
 
-### 도메인별 그룹화
+### Group by Domain
 
 ```bash
 gido code analyze src/ --group-by domain
 ```
 
-**출력:**
+**Output:**
 ```markdown
-## 도메인별 코드 분석
+## Code Analysis by Domain
 
-### 인증 도메인
-  모듈: auth.rs, token.rs, crypto.rs
-  내부 의존성: 5
-  외부 의존성: 2
+### Authentication Domain
+  Modules: auth.rs, token.rs, crypto.rs
+  Internal Dependencies: 5
+  External Dependencies: 2
 
-### 사용자 도메인
-  모듈: user.rs, profile.rs
-  내부 의존성: 3
-  외부 의존성: 1
+### User Domain
+  Modules: user.rs, profile.rs
+  Internal Dependencies: 3
+  External Dependencies: 1
 
-### 콘텐츠 도메인
-  모듈: content.rs, draft.rs, publish.rs
-  내부 의존성: 7
-  외부 의존성: 3
+### Content Domain
+  Modules: content.rs, draft.rs, publish.rs
+  Internal Dependencies: 7
+  External Dependencies: 3
 
-### 교차 도메인 의존성
-  auth → user (순환)
+### Cross-Domain Dependencies
+  auth → user (circular)
   content → user
   publish → auth
 ```
 
-## 의존성 유형
+## Dependency Types
 
-| 유형 | 기호 | 설명 |
+| Type | Symbol | Description |
 |------|--------|-------------|
-| 내부 | → | 코드베이스 내부 |
-| 외부 | ⇒ | 외부 라이브러리 |
-| 순환 | ↔ | 양방향 의존성 |
-| 테스트 | → (test) | 테스트 전용 의존성 |
+| Internal | → | Within codebase |
+| External | ⇒ | External library |
+| Circular | ↔ | Two-way dependency |
+| Test | → (test) | Test-only dependency |
 
-## 관련 명령어
+## Related Commands
 
-| 명령어 | 목적 |
+| Command | Purpose |
 |---------|---------|
-| `/gido:analyze:mapping` | 스펙-코드 매핑 |
-| `/gido:analyze:gap` | 갭 분석 |
-| `/gido:analyze:impact` | 영향 분석 |
+| `/gido:analyze:mapping` | Spec-to-code mapping |
+| `/gido:analyze:gap` | Gap analysis |
+| `/gido:analyze:impact` | Impact analysis |
 
-## 팁
+## Tips
 
-- **먼저 시각화**: 시각적 인사이트를 위해 `--format dot` 또는 `--format svg` 사용
-- **순환성 확인**: 순환 의존성은 설계 문제를 나타냅니다
-- **레이어별 그룹화**: 아키텍처 조직 이해
-- **스크립트용 JSON**: 프로그래매틱 분석을 위해 `--format json` 사용
+- **Visualize First**: Use `--format dot` or `--format svg` for visual insights
+- **Check Circularity**: Circular dependencies indicate design issues
+- **Group by Layer**: Understand architectural organization
+- **JSON for Scripts**: Use `--format json` for programmatic analysis
 
-## 문제 해결
+## Troubleshooting
 
-| 문제 | 해결책 |
+| Issue | Solution |
 |-------|----------|
-| "경로를 찾을 수 없음" | 경로가 존재하고 코드 파일이 포함되어 있는지 확인 |
-| "의존성을 찾을 수 없음" | 언어가 지원되는지 확인 |
-| "Graphviz를 찾을 수 없음" | SVG 출력을 위해 graphviz 설치 |
-| "모듈이 너무 많음" | `--depth`로 분석 제한 |
+| "Path not found" | Check path exists and contains code files |
+| "No dependencies found" | Check language is supported |
+| "Graphviz not found" | Install graphviz for SVG output |
+| "Too many modules" | Use `--depth` to limit analysis |
 
-## 종료 코드
+## Exit Codes
 
-| 코드 | 의미 | 동작 |
+| Code | Meaning | Action |
 |------|---------|--------|
-| 0 | 분석 완료 | 결과 검토 |
-| 1 | 경로를 찾을 수 없음 | 경로 확인 |
-| 2 | 코드 파일 없음 | 디렉토리 내용 확인 |
-| 3 | 분석 에러 | 파일 형식 확인 |
+| 0 | Analysis complete | Review results |
+| 1 | Path not found | Check path |
+| 2 | No code files | Verify directory contents |
+| 3 | Analysis error | Check file format |
 
-## 아키텍처 인사이트
+## Architecture Insights
 
-### 건전한 아키텍처
+### Healthy Architecture
 
-**특징:**
-- 단방향 의존성
-- 명확한 레이어 분리
-- 최소 순환 의존성
-- 모듈 간 낮은 결합도
+**Characteristics:**
+- Unidirectional dependencies
+- Clear layer separation
+- Minimal circular dependencies
+- Low coupling between modules
 
-**예시:**
+**Example:**
 ```
 API → Service → Repository → Database
 ```
 
-### 문제 있는 아키텍처
+### Problematic Architecture
 
-**경고 신호:**
-- 순환 의존성
-- 양방향 의존성
-- 깊은 의존성 체인
-- 높은 결합도
+**Warning Signs:**
+- Circular dependencies
+- Bidirectional dependencies
+- Deep dependency chains
+- High coupling
 
-**예시:**
+**Example:**
 ```
-API ↔ Service ↔ Repository (순환)
+API ↔ Service ↔ Repository (cyclic)
 ```
 
-## 리팩토링 권장사항
+## Refactoring Recommendations
 
-### 순환 의존성 분리
+### Break Circular Dependencies
 
 ```rust
-// 이전 (순환)
-// auth.rs가 user::User 사용
-// user.rs가 auth::Token 사용
+// Before (circular)
+// auth.rs uses user::User
+// user.rs uses auth::Token
 
-// 이후 (분리)
-// auth.rs가 user::UserId 사용
-// user.rs가 auth::TokenId 사용
-// 공유 타입 모듈 생성
+// After (decoupled)
+// auth.rs uses user::UserId
+// user.rs uses auth::TokenId
+// Create shared types module
 ```
 
-### 서비스 추출
+### Extract Services
 
 ```rust
-// 이전: 높은 결합도
+// Before: High coupling
 handlers.rs → auth, user, content, database
 
-// 이후: 서비스 레이어
+// After: Service layer
 handlers.rs → services
 services → auth, user, content, database
 ```
 
-## 분석 깊이
+## Analysis Depth
 
-| 깊이 | 범위 | 사용 사례 |
+| Depth | Scope | Use Case |
 |-------|-------|----------|
-| 1 | 직접 의존성만 | 빠른 확인 |
-| 3 | 모듈 수준 분석 | 표준 검토 |
-| 5 | 깊은 의존성 체인 | 전체 분석 |
-| 10 | 완전한 추적적 폐쇄 | 포괄적 감사 |
+| 1 | Direct dependencies only | Quick checks |
+| 3 | Module-level analysis | Standard review |
+| 5 | Deep dependency chains | Full analysis |
+| 10 | Complete transitive closure | Comprehensive audit |
 
-## 다른 도구와 통합
+## Integration with Other Tools
 
 ```bash
-# 분석 후 시각화
+# Analyze then visualize
 gido code analyze src/ --format dot | dot -Tsvg > deps.svg
 
-# 스펙과 비교
+# Compare with spec
 gido code analyze src/ --format json > code-deps.json
 gido analyze mapping --format json > spec-mapping.json
-# 두 파일 비교
+# Compare both files
 ```

@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>부산 교육청 학부모 앱</title>
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/basic.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/sub.css">
+  <style>
+    .hero-banner {
+      background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-secondary) 100%);
+      color: white;
+      padding: var(--spacing-lg);
+      margin: calc(-1 * var(--spacing-md));
+      margin-bottom: var(--spacing-lg);
+      border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+    }
+
+    .hero-greeting {
+      font-size: var(--font-size-lg);
+      margin-bottom: var(--spacing-xs);
+    }
+
+    .hero-name {
+      font-size: var(--font-size-2xl);
+      font-weight: var(--font-weight-bold);
+    }
+
+    .swiper-container {
+      position: relative;
+      overflow: hidden;
+      margin: 0 calc(-1 * var(--spacing-md));
+      padding: 0 var(--spacing-md);
+    }
+
+    .swiper-wrapper {
+      display: flex;
+      transition: transform 0.3s ease;
+    }
+
+    .swiper-slide {
+      min-width: 100%;
+      padding: 0 var(--spacing-xs);
+    }
+
+    .swiper-dots {
+      display: flex;
+      justify-content: center;
+      gap: var(--spacing-xs);
+      margin-top: var(--spacing-md);
+    }
+
+    .swiper-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: var(--radius-full);
+      background-color: var(--color-divider);
+      border: none;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .swiper-dot.active {
+      background-color: var(--color-primary);
+      width: 24px;
+    }
+
+    .quick-actions {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--spacing-md);
+      margin-bottom: var(--spacing-xl);
+    }
+
+    .quick-action {
+      text-align: center;
+      text-decoration: none;
+    }
+
+    .quick-action-icon {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto var(--spacing-sm);
+      background-color: var(--color-background);
+      border-radius: var(--radius-lg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all var(--transition-fast);
+    }
+
+    .quick-action:hover .quick-action-icon {
+      background-color: var(--color-primary);
+    }
+
+    .quick-action:hover .quick-action-icon i {
+      color: white;
+    }
+
+    .quick-action-icon i {
+      font-size: 1.5rem;
+      color: var(--color-primary);
+      transition: color var(--transition-fast);
+    }
+
+    .quick-action-label {
+      font-size: var(--font-size-xs);
+      color: var(--color-text-secondary);
+      font-weight: var(--font-weight-medium);
+    }
+
+    .edu-news-item {
+      display: block;
+      padding: var(--spacing-md);
+      background-color: var(--color-background);
+      border-radius: var(--radius-md);
+      margin-bottom: var(--spacing-sm);
+      text-decoration: none;
+      transition: all var(--transition-fast);
+    }
+
+    .edu-news-item:hover {
+      background-color: #E3F2FD;
+      transform: translateX(4px);
+    }
+
+    .edu-news-category {
+      display: inline-block;
+      font-size: var(--font-size-xs);
+      font-weight: var(--font-weight-semibold);
+      color: white;
+      background-color: var(--color-primary);
+      padding: 2px 8px;
+      border-radius: var(--radius-sm);
+      margin-bottom: var(--spacing-xs);
+    }
+
+    .edu-news-title {
+      font-size: var(--font-size-base);
+      font-weight: var(--font-weight-medium);
+      color: var(--color-text-primary);
+      margin-bottom: var(--spacing-xs);
+    }
+
+    .edu-news-date {
+      font-size: var(--font-size-xs);
+      color: var(--color-text-secondary);
+    }
+
+    .school-notice-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--spacing-md);
+    }
+
+    .school-selector {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-xs);
+      padding: var(--spacing-xs) var(--spacing-sm);
+      background-color: var(--color-background);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+    }
+
+    .school-selector i {
+      color: var(--color-primary);
+    }
+
+    .schedule-item {
+      display: flex;
+      gap: var(--spacing-md);
+      padding: var(--spacing-md);
+      background-color: var(--color-background);
+      border-radius: var(--radius-md);
+      margin-bottom: var(--spacing-sm);
+    }
+
+    .schedule-date-box {
+      min-width: 48px;
+      text-align: center;
+      padding: var(--spacing-sm);
+      background-color: var(--color-primary);
+      color: white;
+      border-radius: var(--radius-md);
+    }
+
+    .schedule-day {
+      font-size: var(--font-size-2xl);
+      font-weight: var(--font-weight-bold);
+      line-height: 1;
+    }
+
+    .schedule-month {
+      font-size: var(--font-size-xs);
+      margin-top: 2px;
+    }
+
+    .schedule-content {
+      flex: 1;
+    }
+
+    .schedule-title {
+      font-weight: var(--font-weight-semibold);
+      margin-bottom: var(--spacing-xs);
+    }
+
+    .schedule-info {
+      font-size: var(--font-size-sm);
+      color: var(--color-text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="logo">
+          <div class="logo-icon" style="background: var(--color-primary); width: 32px; height: 32px; border-radius: 6px; display: flex; align-items: center; justify-content: center;">
+            <i class="ri-graduation-cap-fill" style="color: white; font-size: 1.25rem;"></i>
+          </div>
+          <span class="logo-text">부산교육청</span>
+        </div>
+      </div>
+      <div class="header-right">
+        <button class="header-icon-btn notification-trigger">
+          <i class="ri-notification-3-line"></i>
+          <span class="notification-badge">3</span>
+        </button>
+        <a href="mypage.html" class="header-icon-btn">
+          <i class="ri-user-line"></i>
+        </a>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Hero Banner -->
+      <div class="hero-banner">
+        <p class="hero-greeting">안녕하세요,</p>
+        <p class="hero-name">김영희 학부모님 👋</p>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="quick-actions">
+        <a href="notice-view.html" class="quick-action">
+          <div class="quick-action-icon">
+            <i class="ri-mail-line"></i>
+          </div>
+          <p class="quick-action-label">가정통신문</p>
+        </a>
+        <a href="#" class="quick-action">
+          <div class="quick-action-icon">
+            <i class="ri-calendar-line"></i>
+          </div>
+          <p class="quick-action-label">학교일정</p>
+        </a>
+        <a href="#" class="quick-action">
+          <div class="quick-action-icon">
+            <i class="ri-file-list-3-line"></i>
+          </div>
+          <p class="quick-action-label">급식식단</p>
+        </a>
+        <a href="children.html" class="quick-action">
+          <div class="quick-action-icon">
+            <i class="ri-user-heart-line"></i>
+          </div>
+          <p class="quick-action-label">자녀관리</p>
+        </a>
+      </div>
+
+      <!-- My Children -->
+      <section class="section">
+        <h2 class="section-title">
+          <i class="ri-parent-line"></i>
+          내 자녀
+        </h2>
+
+        <div class="swiper-container">
+          <div class="swiper-wrapper">
+            <!-- Child 1 -->
+            <div class="swiper-slide">
+              <a href="children.html" class="child-card">
+                <div class="child-avatar">철</div>
+                <div class="child-info">
+                  <h3 class="child-name">김철수</h3>
+                  <p class="child-detail">부산초등학교 3학년 2반</p>
+                  <p class="child-detail">담임: 박민수 선생님</p>
+                </div>
+                <div class="child-status">
+                  <span class="badge-status badge-approved">승인완료</span>
+                </div>
+              </a>
+            </div>
+
+            <!-- Child 2 -->
+            <div class="swiper-slide">
+              <a href="children.html" class="child-card">
+                <div class="child-avatar" style="background-color: #FFA726;">영</div>
+                <div class="child-info">
+                  <h3 class="child-name">김영수</h3>
+                  <p class="child-detail">부산중학교 1학년 5반</p>
+                  <p class="child-detail">담임: 이정희 선생님</p>
+                </div>
+                <div class="child-status">
+                  <span class="badge-status badge-approved">승인완료</span>
+                </div>
+              </a>
+            </div>
+
+            <!-- Child 3 (Pending) -->
+            <div class="swiper-slide">
+              <a href="children.html" class="child-card">
+                <div class="child-avatar" style="background-color: #AB47BC;">민</div>
+                <div class="child-info">
+                  <h3 class="child-name">김민수</h3>
+                  <p class="child-detail">해운대초등학교 1학년 3반</p>
+                  <p class="child-detail">담임: 최은영 선생님</p>
+                </div>
+                <div class="child-status">
+                  <span class="badge-status badge-pending">승인대기</span>
+                </div>
+              </a>
+            </div>
+          </div>
+          <div class="swiper-dots"></div>
+        </div>
+      </section>
+
+      <!-- Education Office News -->
+      <section class="section">
+        <h2 class="section-title">
+          <i class="ri-building-line"></i>
+          교육청 소식
+        </h2>
+
+        <a href="notice-view.html" class="edu-news-item">
+          <span class="edu-news-category">공지</span>
+          <h3 class="edu-news-title">2024학년도 학부모 연수 프로그램 안내</h3>
+          <p class="edu-news-date">2024.03.15</p>
+        </a>
+
+        <a href="notice-view.html" class="edu-news-item">
+          <span class="edu-news-category" style="background-color: var(--color-secondary);">행사</span>
+          <h3 class="edu-news-title">제32회 부산학생예술제 개최 안내</h3>
+          <p class="edu-news-date">2024.03.12</p>
+        </a>
+
+        <a href="notice-view.html" class="edu-news-item">
+          <span class="edu-news-category" style="background-color: var(--color-warning);">채용</span>
+          <h3 class="edu-news-title">2024학년도 기간제 교사 채용 공고</h3>
+          <p class="edu-news-date">2024.03.10</p>
+        </a>
+
+        <a href="#" style="display: block; text-align: center; font-size: var(--font-size-sm); color: var(--color-primary); margin-top: var(--spacing-sm);">
+          더보기 <i class="ri-arrow-right-s-line"></i>
+        </a>
+      </section>
+
+      <!-- School Notices -->
+      <section class="section">
+        <div class="school-notice-header">
+          <h2 class="section-title" style="margin-bottom: 0;">
+            <i class="ri-school-line"></i>
+            학교 공지사항
+          </h2>
+          <div class="school-selector">
+            <span style="font-size: var(--font-size-sm);">전체</span>
+            <i class="ri-arrow-down-s-line"></i>
+          </div>
+        </div>
+
+        <div class="list">
+          <a href="notice-view.html" class="notice-item">
+            <div class="notice-item-header">
+              <span class="notice-category">가정통신문</span>
+              <span class="notice-new">NEW</span>
+            </div>
+            <h3 class="notice-title">체험학습 실시 안내 (3월 20일)</h3>
+            <div class="notice-meta">
+              <span>부산초등학교</span>
+              <span>2024.03.15</span>
+              <span><i class="ri-eye-line"></i> 156</span>
+            </div>
+          </a>
+
+          <a href="notice-view.html" class="notice-item">
+            <div class="notice-item-header">
+              <span class="notice-category" style="background-color: var(--color-secondary);">학교공지</span>
+            </div>
+            <h3 class="notice-title">학부모 상담 신청 안내</h3>
+            <div class="notice-meta">
+              <span>부산초등학교</span>
+              <span>2024.03.14</span>
+              <span><i class="ri-eye-line"></i> 89</span>
+            </div>
+          </a>
+
+          <a href="notice-view.html" class="notice-item">
+            <div class="notice-item-header">
+              <span class="notice-category" style="background-color: var(--color-warning);">급식</span>
+            </div>
+            <h3 class="notice-title">3월 4주 식단표 안내</h3>
+            <div class="notice-meta">
+              <span>부산중학교</span>
+              <span>2024.03.13</span>
+              <span><i class="ri-eye-line"></i> 234</span>
+            </div>
+          </a>
+        </div>
+
+        <a href="#" style="display: block; text-align: center; font-size: var(--font-size-sm); color: var(--color-primary); margin-top: var(--spacing-md);">
+          더보기 <i class="ri-arrow-right-s-line"></i>
+        </a>
+      </section>
+
+      <!-- Today's Schedule -->
+      <section class="section">
+        <h2 class="section-title">
+          <i class="ri-calendar-event-line"></i>
+          오늘의 일정
+        </h2>
+
+        <div class="schedule-item">
+          <div class="schedule-date-box">
+            <div class="schedule-day">20</div>
+            <div class="schedule-month">3월</div>
+          </div>
+          <div class="schedule-content">
+            <h4 class="schedule-title">체험학습 (부산역사박물관)</h4>
+            <p class="schedule-info"><i class="ri-school-line"></i> 부산초등학교 3학년</p>
+            <p class="schedule-info"><i class="ri-time-line"></i> 09:00 ~ 14:00</p>
+          </div>
+        </div>
+
+        <div class="schedule-item">
+          <div class="schedule-date-box">
+            <div class="schedule-day">22</div>
+            <div class="schedule-month">3월</div>
+          </div>
+          <div class="schedule-content">
+            <h4 class="schedule-title">학부모 상담</h4>
+            <p class="schedule-info"><i class="ri-school-line"></i> 부산중학교 1학년 5반</p>
+            <p class="schedule-info"><i class="ri-time-line"></i> 15:00 ~ 16:00</p>
+          </div>
+        </div>
+
+        <div class="schedule-item">
+          <div class="schedule-date-box" style="background-color: var(--color-warning);">
+            <div class="schedule-day">25</div>
+            <div class="schedule-month">3월</div>
+          </div>
+          <div class="schedule-content">
+            <h4 class="schedule-title">체육대회</h4>
+            <p class="schedule-info"><i class="ri-school-line"></i> 부산초등학교 전체</p>
+            <p class="schedule-info"><i class="ri-map-pin-line"></i> 학교 운동장</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Tab Bar -->
+    <nav class="tab-bar">
+      <a href="index.html" class="tab-item active">
+        <i class="ri-home-5-line"></i>
+        <span>홈</span>
+      </a>
+      <a href="#" class="tab-item">
+        <i class="ri-notification-3-line"></i>
+        <span>공지</span>
+      </a>
+      <a href="#" class="tab-item">
+        <i class="ri-calendar-line"></i>
+        <span>일정</span>
+      </a>
+      <a href="mypage.html" class="tab-item">
+        <i class="ri-user-line"></i>
+        <span>마이</span>
+      </a>
+      <a href="#" class="tab-item">
+        <i class="ri-more-fill"></i>
+        <span>더보기</span>
+      </a>
+    </nav>
+
+    <!-- Toast Container -->
+    <div class="toast-container"></div>
+  </div>
+
+  <script src="js/main.js"></script>
+</body>
+</html>

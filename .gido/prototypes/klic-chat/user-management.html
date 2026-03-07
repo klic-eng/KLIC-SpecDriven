@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>사용자 관리 - KLIC-Chat</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.min.css">
+  <link rel="stylesheet" href="./css/basic.css">
+  <link rel="stylesheet" href="./css/main.css">
+  <link rel="stylesheet" href="./css/sub.css">
+  <style>
+    /* Admin Layout */
+    .admin-layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Admin Sidebar */
+    .admin-sidebar {
+      width: 240px;
+      background: var(--gray-900);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
+    .admin-sidebar-header {
+      padding: var(--space-4);
+      border-bottom: 1px solid var(--gray-800);
+    }
+
+    .admin-sidebar-header h2 {
+      font-size: var(--font-size-base);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .admin-sidebar-header h2 i {
+      color: var(--primary);
+    }
+
+    .admin-nav {
+      flex: 1;
+      padding: var(--space-3);
+      overflow-y: auto;
+    }
+
+    .admin-nav-section {
+      margin-bottom: var(--space-4);
+    }
+
+    .admin-nav-title {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--gray-600);
+      padding: var(--space-2) var(--space-3);
+    }
+
+    .admin-nav-item {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      padding: var(--space-3);
+      border-radius: var(--radius-sm);
+      color: var(--gray-400);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      margin-bottom: 2px;
+    }
+
+    .admin-nav-item:hover {
+      background: var(--gray-800);
+      color: var(--gray-200);
+    }
+
+    .admin-nav-item.active {
+      background: var(--primary);
+      color: var(--white);
+    }
+
+    .admin-nav-item i {
+      font-size: 18px;
+      width: 24px;
+      text-align: center;
+    }
+
+    .admin-nav-item .badge {
+      margin-left: auto;
+      background: var(--error);
+      color: var(--white);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 10px;
+      min-width: 18px;
+      text-align: center;
+    }
+
+    /* Admin Main Content */
+    .admin-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: var(--gray-800);
+    }
+
+    .admin-header {
+      height: 56px;
+      padding: 0 var(--space-6);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--gray-800);
+      border-bottom: 1px solid var(--gray-900);
+    }
+
+    .admin-header-left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+    }
+
+    .admin-header h1 {
+      font-size: var(--font-size-lg);
+      font-weight: 600;
+    }
+
+    .admin-header-right {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+    }
+
+    .admin-content {
+      flex: 1;
+      padding: var(--space-6);
+      overflow-y: auto;
+    }
+
+    /* Back Link */
+    .back-link {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding: var(--space-2) var(--space-3);
+      background: var(--gray-700);
+      border-radius: var(--radius-sm);
+      color: var(--gray-300);
+      font-size: var(--font-size-sm);
+      transition: all var(--transition-fast);
+    }
+
+    .back-link:hover {
+      background: var(--gray-600);
+      color: var(--white);
+      text-decoration: none;
+    }
+
+    /* Stats Cards */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--space-4);
+      margin-bottom: var(--space-6);
+    }
+
+    .stat-card {
+      background: var(--gray-700);
+      border-radius: var(--radius-md);
+      padding: var(--space-4);
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+    }
+
+    .stat-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .stat-icon.total { background: rgba(88, 101, 242, 0.2); color: var(--primary-light); }
+    .stat-icon.online { background: rgba(59, 165, 92, 0.2); color: var(--success); }
+    .stat-icon.offline { background: rgba(116, 127, 141, 0.2); color: var(--offline); }
+    .stat-icon.suspended { background: rgba(237, 66, 69, 0.2); color: var(--error); }
+
+    .stat-content {
+      flex: 1;
+    }
+
+    .stat-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--white);
+      line-height: 1.2;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--gray-500);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--space-4);
+      gap: var(--space-4);
+    }
+
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      flex: 1;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      max-width: 320px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: var(--space-3);
+      padding-left: 40px;
+      background: var(--gray-700);
+      border: 1px solid var(--gray-600);
+      border-radius: var(--radius-sm);
+      color: var(--gray-100);
+      font-size: var(--font-size-sm);
+    }
+
+    .search-box input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .search-box input::placeholder {
+      color: var(--gray-500);
+    }
+
+    .search-box i {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--gray-500);
+    }
+
+    .filter-select {
+      padding: var(--space-3);
+      background: var(--gray-700);
+      border: 1px solid var(--gray-600);
+      border-radius: var(--radius-sm);
+      color: var(--gray-200);
+      font-size: var(--font-size-sm);
+      min-width: 120px;
+    }
+
+    .filter-select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    /* Table */
+    .user-table-container {
+      background: var(--gray-700);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .user-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .user-table th {
+      padding: var(--space-3) var(--space-4);
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--gray-500);
+      background: var(--gray-800);
+      border-bottom: 1px solid var(--gray-600);
+    }
+
+    .user-table th.sortable {
+      cursor: pointer;
+      transition: color var(--transition-fast);
+    }
+
+    .user-table th.sortable:hover {
+      color: var(--gray-300);
+    }
+
+    .user-table th i {
+      margin-left: 4px;
+      font-size: 10px;
+    }
+
+    .user-table td {
+      padding: var(--space-3) var(--space-4);
+      color: var(--gray-200);
+      border-bottom: 1px solid var(--gray-600);
+      vertical-align: middle;
+    }
+
+    .user-table tr:hover td {
+      background: var(--gray-600);
+    }
+
+    .user-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* User Cell */
+    .user-cell {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+    }
+
+    .user-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .user-info {
+      min-width: 0;
+    }
+
+    .user-name {
+      font-weight: 500;
+      color: var(--white);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .user-email {
+      font-size: 12px;
+      color: var(--gray-500);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Role Badge */
+    .role-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .role-badge.admin {
+      background: rgba(237, 66, 69, 0.2);
+      color: #ED4245;
+    }
+
+    .role-badge.developer {
+      background: rgba(88, 101, 242, 0.2);
+      color: #7289DA;
+    }
+
+    .role-badge.designer {
+      background: rgba(235, 69, 158, 0.2);
+      color: #EB459E;
+    }
+
+    .role-badge.user {
+      background: rgba(116, 127, 141, 0.2);
+      color: #747F8D;
+    }
+
+    /* Status Badge */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .status-badge .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    .status-badge.online {
+      background: rgba(59, 165, 92, 0.15);
+      color: var(--success);
+    }
+
+    .status-badge.online .dot {
+      background: var(--success);
+    }
+
+    .status-badge.offline {
+      background: rgba(116, 127, 141, 0.15);
+      color: var(--offline);
+    }
+
+    .status-badge.offline .dot {
+      background: var(--offline);
+    }
+
+    .status-badge.suspended {
+      background: rgba(237, 66, 69, 0.15);
+      color: var(--error);
+    }
+
+    .status-badge.suspended .dot {
+      background: var(--error);
+    }
+
+    /* Actions */
+    .action-btns {
+      display: flex;
+      gap: var(--space-2);
+    }
+
+    .action-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gray-400);
+      transition: all var(--transition-fast);
+    }
+
+    .action-btn:hover {
+      background: var(--gray-600);
+      color: var(--gray-200);
+    }
+
+    .action-btn.danger:hover {
+      background: rgba(237, 66, 69, 0.2);
+      color: var(--error);
+    }
+
+    /* Pagination */
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--space-4);
+      background: var(--gray-700);
+      border-top: 1px solid var(--gray-600);
+    }
+
+    .pagination-info {
+      font-size: var(--font-size-sm);
+      color: var(--gray-500);
+    }
+
+    .pagination-controls {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .page-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gray-400);
+      font-size: var(--font-size-sm);
+      transition: all var(--transition-fast);
+    }
+
+    .page-btn:hover {
+      background: var(--gray-600);
+      color: var(--gray-200);
+    }
+
+    .page-btn.active {
+      background: var(--primary);
+      color: var(--white);
+    }
+
+    .page-btn.disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Responsive */
+    @media (max-width: 1200px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 768px) {
+      .admin-sidebar {
+        display: none;
+      }
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+      .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .toolbar-left {
+        flex-wrap: wrap;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="admin-layout">
+    <!-- Admin Sidebar -->
+    <aside class="admin-sidebar">
+      <div class="admin-sidebar-header">
+        <h2><i class="ri-shield-keyhole-line"></i> 관리자</h2>
+      </div>
+      <nav class="admin-nav">
+        <div class="admin-nav-section">
+          <div class="admin-nav-title">개요</div>
+          <a href="admin.html" class="admin-nav-item">
+            <i class="ri-dashboard-line"></i>
+            <span>대시보드</span>
+          </a>
+        </div>
+        <div class="admin-nav-section">
+          <div class="admin-nav-title">사용자 관리</div>
+          <a href="user-management.html" class="admin-nav-item active">
+            <i class="ri-user-line"></i>
+            <span>사용자 관리</span>
+          </a>
+          <a href="#" class="admin-nav-item">
+            <i class="ri-team-line"></i>
+            <span>팀 관리</span>
+          </a>
+          <a href="#" class="admin-nav-item">
+            <i class="ri-user-settings-line"></i>
+            <span>역할/권한</span>
+          </a>
+        </div>
+        <div class="admin-nav-section">
+          <div class="admin-nav-title">서버 관리</div>
+          <a href="#" class="admin-nav-item">
+            <i class="ri-server-line"></i>
+            <span>서버 설정</span>
+          </a>
+          <a href="#" class="admin-nav-item">
+            <i class="ri-plug-line"></i>
+            <span>플러그인</span>
+          </a>
+          <a href="#" class="admin-nav-item">
+            <i class="ri-database-2-line"></i>
+            <span>데이터베이스</span>
+          </a>
+        </div>
+        <div class="admin-nav-section">
+          <div class="admin-nav-title">보안 및 로그</div>
+          <a href="#" class="admin-nav-item">
+            <i class="ri-file-list-3-line"></i>
+            <span>감사 로그</span>
+          </a>
+          <a href="#" class="admin-nav-item">
+            <i class="ri-shield-check-line"></i>
+            <span>보안 설정</span>
+            <span class="badge">3</span>
+          </a>
+        </div>
+        <div class="admin-nav-section">
+          <div class="admin-nav-title">시스템</div>
+          <a href="#" class="admin-nav-item">
+            <i class="ri-settings-4-line"></i>
+            <span>시스템 설정</span>
+          </a>
+          <a href="#" class="admin-nav-item">
+            <i class="ri-pie-chart-line"></i>
+            <span>분석</span>
+          </a>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="admin-main">
+      <!-- Header -->
+      <header class="admin-header">
+        <div class="admin-header-left">
+          <a href="index.html" class="back-link">
+            <i class="ri-arrow-left-line"></i>
+            채팅으로 돌아가기
+          </a>
+          <h1>사용자 관리</h1>
+        </div>
+        <div class="admin-header-right">
+          <button class="btn btn-primary btn-sm">
+            <i class="ri-user-add-line"></i>
+            사용자 추가
+          </button>
+          <button class="btn btn-secondary btn-sm">
+            <i class="ri-download-line"></i>
+            내보내기
+          </button>
+        </div>
+      </header>
+
+      <!-- Content -->
+      <div class="admin-content">
+        <!-- Stats Cards -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon total">
+              <i class="ri-user-line"></i>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value">1,247</div>
+              <div class="stat-label">전체 사용자</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon online">
+              <i class="ri-wifi-line"></i>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value">342</div>
+              <div class="stat-label">온라인</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon offline">
+              <i class="ri-wifi-off-line"></i>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value">893</div>
+              <div class="stat-label">오프라인</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon suspended">
+              <i class="ri-forbid-line"></i>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value">12</div>
+              <div class="stat-label">정지됨</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Toolbar -->
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <div class="search-box">
+              <i class="ri-search-line"></i>
+              <input type="text" placeholder="사용자 검색...">
+            </div>
+            <select class="filter-select">
+              <option value="">모든 상태</option>
+              <option value="online">온라인</option>
+              <option value="offline">오프라인</option>
+              <option value="suspended">정지됨</option>
+            </select>
+            <select class="filter-select">
+              <option value="">모든 역할</option>
+              <option value="admin">관리자</option>
+              <option value="developer">개발자</option>
+              <option value="designer">디자이너</option>
+              <option value="user">일반 사용자</option>
+            </select>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn btn-ghost btn-sm">
+              <i class="ri-filter-line"></i>
+              필터
+            </button>
+          </div>
+        </div>
+
+        <!-- User Table -->
+        <div class="user-table-container">
+          <table class="user-table">
+            <thead>
+              <tr>
+                <th class="sortable">사용자 <i class="ri-arrow-up-down-line"></i></th>
+                <th class="sortable">역할 <i class="ri-arrow-up-down-line"></i></th>
+                <th class="sortable">상태 <i class="ri-arrow-up-down-line"></i></th>
+                <th class="sortable">가입일 <i class="ri-arrow-up-down-line"></i></th>
+                <th>작업</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <div class="user-cell">
+                    <div class="user-avatar" style="background: #3BA55C;">김</div>
+                    <div class="user-info">
+                      <div class="user-name">김철수</div>
+                      <div class="user-email">kim.cs@klic.com</div>
+                    </div>
+                  </div>
+                </td>
+                <td><span class="role-badge admin"><i class="ri-shield-keyhole-line"></i> 관리자</span></td>
+                <td><span class="status-badge online"><span class="dot"></span> 온라인</span></td>
+                <td>2024-01-15</td>
+                <td>
+                  <div class="action-btns">
+                    <button class="action-btn" title="편집"><i class="ri-edit-line"></i></button>
+                    <button class="action-btn" title="이메일"><i class="ri-mail-line"></i></button>
+                    <button class="action-btn danger" title="정지"><i class="ri-forbid-line"></i></button>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="user-cell">
+                    <div class="user-avatar" style="background: #5865F2;">이</div>
+                    <div class="user-info">
+                      <div class="user-name">이영희</div>
+                      <div class="user-email">lee.yh@klic.com</div>
+                    </div>
+                  </div>
+                </td>
+                <td><span class="role-badge developer"><i class="ri-code-line"></i> 개발자</span></td>
+                <td><span class="status-badge online"><span class="dot"></span> 온라인</span></td>
+                <td>2024-02-20</td>
+                <td>
+                  <div class="action-btns">
+                    <button class="action-btn" title="편집"><i class="ri-edit-line"></i></button>
+                    <button class="action-btn" title="이메일"><i class="ri-mail-line"></i></button>
+                    <button class="action-btn danger" title="정지"><i class="ri-forbid-line"></i></button>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="user-cell">
+                    <div class="user-avatar" style="background: #EB459E;">박</div>
+                    <div class="user-info">
+                      <div class="user-name">박지민</div>
+                      <div class="user-email">park.jm@klic.com</div>
+                    </div>
+                  </div>
+                </td>
+                <td><span class="role-badge designer"><i class="ri-palette-line"></i> 디자이너</span></td>
+                <td><span class="status-badge online"><span class="dot"></span> 온라인</span></td>
+                <td>2024-03-10</td>
+                <td>
+                  <div class="action-btns">
+                    <button class="action-btn" title="편집"><i class="ri-edit-line"></i></button>
+                    <button class="action-btn" title="이메일"><i class="ri-mail-line"></i></button>
+                    <button class="action-btn danger" title="정지"><i class="ri-forbid-line"></i></button>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="user-cell">
+                    <div class="user-avatar" style="background: #FEE75C; color: #000;">최</div>
+                    <div class="user-info">
+                      <div class="user-name">최영업</div>
+                      <div class="user-email">choi.ye@klic.com</div>
+                    </div>
+                  </div>
+                </td>
+                <td><span class="role-badge user"><i class="ri-user-line"></i> 사용자</span></td>
+                <td><span class="status-badge offline"><span class="dot"></span> 오프라인</span></td>
+                <td>2024-04-05</td>
+                <td>
+                  <div class="action-btns">
+                    <button class="action-btn" title="편집"><i class="ri-edit-line"></i></button>
+                    <button class="action-btn" title="이메일"><i class="ri-mail-line"></i></button>
+                    <button class="action-btn danger" title="정지"><i class="ri-forbid-line"></i></button>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="user-cell">
+                    <div class="user-avatar" style="background: #ED4245;">정</div>
+                    <div class="user-info">
+                      <div class="user-name">정보안</div>
+                      <div class="user-email">jung.bo@klic.com</div>
+                    </div>
+                  </div>
+                </td>
+                <td><span class="role-badge developer"><i class="ri-code-line"></i> 개발자</span></td>
+                <td><span class="status-badge online"><span class="dot"></span> 온라인</span></td>
+                <td>2024-04-18</td>
+                <td>
+                  <div class="action-btns">
+                    <button class="action-btn" title="편집"><i class="ri-edit-line"></i></button>
+                    <button class="action-btn" title="이메일"><i class="ri-mail-line"></i></button>
+                    <button class="action-btn danger" title="정지"><i class="ri-forbid-line"></i></button>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="user-cell">
+                    <div class="user-avatar" style="background: #747F8D;">한</div>
+                    <div class="user-info">
+                      <div class="user-name">한지원</div>
+                      <div class="user-email">han.jw@klic.com</div>
+                    </div>
+                  </div>
+                </td>
+                <td><span class="role-badge user"><i class="ri-user-line"></i> 사용자</span></td>
+                <td><span class="status-badge offline"><span class="dot"></span> 오프라인</span></td>
+                <td>2024-05-02</td>
+                <td>
+                  <div class="action-btns">
+                    <button class="action-btn" title="편집"><i class="ri-edit-line"></i></button>
+                    <button class="action-btn" title="이메일"><i class="ri-mail-line"></i></button>
+                    <button class="action-btn danger" title="정지"><i class="ri-forbid-line"></i></button>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="user-cell">
+                    <div class="user-avatar" style="background: #9B59B6;">송</div>
+                    <div class="user-info">
+                      <div class="user-name">송민수</div>
+                      <div class="user-email">song.ms@klic.com</div>
+                    </div>
+                  </div>
+                </td>
+                <td><span class="role-badge user"><i class="ri-user-line"></i> 사용자</span></td>
+                <td><span class="status-badge suspended"><span class="dot"></span> 정지됨</span></td>
+                <td>2024-05-15</td>
+                <td>
+                  <div class="action-btns">
+                    <button class="action-btn" title="편집"><i class="ri-edit-line"></i></button>
+                    <button class="action-btn" title="이메일"><i class="ri-mail-line"></i></button>
+                    <button class="action-btn" title="정지 해제"><i class="ri-check-line"></i></button>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="user-cell">
+                    <div class="user-avatar" style="background: #1ABC9C;">윤</div>
+                    <div class="user-info">
+                      <div class="user-name">윤희진</div>
+                      <div class="user-email">yoon.hj@klic.com</div>
+                    </div>
+                  </div>
+                </td>
+                <td><span class="role-badge designer"><i class="ri-palette-line"></i> 디자이너</span></td>
+                <td><span class="status-badge offline"><span class="dot"></span> 오프라인</span></td>
+                <td>2024-06-01</td>
+                <td>
+                  <div class="action-btns">
+                    <button class="action-btn" title="편집"><i class="ri-edit-line"></i></button>
+                    <button class="action-btn" title="이메일"><i class="ri-mail-line"></i></button>
+                    <button class="action-btn danger" title="정지"><i class="ri-forbid-line"></i></button>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="user-cell">
+                    <div class="user-avatar" style="background: #E91E63;">강</div>
+                    <div class="user-info">
+                      <div class="user-name">강미래</div>
+                      <div class="user-email">kang.mr@klic.com</div>
+                    </div>
+                  </div>
+                </td>
+                <td><span class="role-badge user"><i class="ri-user-line"></i> 사용자</span></td>
+                <td><span class="status-badge online"><span class="dot"></span> 온라인</span></td>
+                <td>2024-06-20</td>
+                <td>
+                  <div class="action-btns">
+                    <button class="action-btn" title="편집"><i class="ri-edit-line"></i></button>
+                    <button class="action-btn" title="이메일"><i class="ri-mail-line"></i></button>
+                    <button class="action-btn danger" title="정지"><i class="ri-forbid-line"></i></button>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="user-cell">
+                    <div class="user-avatar" style="background: #00BCD4;">오</div>
+                    <div class="user-info">
+                      <div class="user-name">오세준</div>
+                      <div class="user-email">oh.sj@klic.com</div>
+                    </div>
+                  </div>
+                </td>
+                <td><span class="role-badge developer"><i class="ri-code-line"></i> 개발자</span></td>
+                <td><span class="status-badge online"><span class="dot"></span> 온라인</span></td>
+                <td>2024-07-08</td>
+                <td>
+                  <div class="action-btns">
+                    <button class="action-btn" title="편집"><i class="ri-edit-line"></i></button>
+                    <button class="action-btn" title="이메일"><i class="ri-mail-line"></i></button>
+                    <button class="action-btn danger" title="정지"><i class="ri-forbid-line"></i></button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- Pagination -->
+          <div class="pagination">
+            <div class="pagination-info">
+              1-10 / 1,247명 표시
+            </div>
+            <div class="pagination-controls">
+              <button class="page-btn disabled"><i class="ri-arrow-left-s-line"></i></button>
+              <button class="page-btn active">1</button>
+              <button class="page-btn">2</button>
+              <button class="page-btn">3</button>
+              <button class="page-btn">...</button>
+              <button class="page-btn">125</button>
+              <button class="page-btn"><i class="ri-arrow-right-s-line"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

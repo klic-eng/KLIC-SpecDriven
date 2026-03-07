@@ -1,0 +1,255 @@
+/* responsive.css - 반응형 (768px, 1024px) */
+
+/* === 태블릿 (1024px) === */
+@media (max-width: 1024px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .card-grid--4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .card-grid--3 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .layout-two-col {
+    grid-template-columns: 1fr;
+  }
+
+  .step-form-container {
+    grid-template-columns: 1fr;
+  }
+
+  .step-guide {
+    position: static;
+  }
+
+  .admin-chart-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .care-reserve-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .care-form-panel {
+    position: static;
+  }
+
+  .layout-three-col {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .home-welcome::before,
+  .home-welcome::after {
+    display: none;
+  }
+}
+
+/* === 모바일 (768px) === */
+@media (max-width: 768px) {
+  /* 사이드바 슬라이드 아웃 */
+  .app-sidebar {
+    transform: translateX(-100%);
+    width: var(--layout-sidebar-width);
+    box-shadow: var(--shadow-xl);
+  }
+
+  .app-sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  /* 사이드바 오버레이 */
+  .sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: calc(var(--z-sticky) - 2);
+  }
+
+  .sidebar-overlay.is-visible {
+    display: block;
+  }
+
+  /* 메인 콘텐츠 */
+  .app-main {
+    margin-left: 0;
+  }
+
+  .page-content {
+    padding: var(--spacing-md);
+  }
+
+  /* 헤더 */
+  .app-header__search {
+    display: none;
+  }
+
+  .app-header__logo-subtitle {
+    display: none;
+  }
+
+  .role-switcher span {
+    display: none;
+  }
+
+  /* 카드 그리드 */
+  .kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .card-grid--2,
+  .card-grid--3,
+  .card-grid--4 {
+    grid-template-columns: 1fr;
+  }
+
+  .quicklinks-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .inventory-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  /* 폼 */
+  .form-grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  /* 필터바 */
+  .filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filter-bar__search {
+    min-width: 0;
+  }
+
+  /* 스텝 */
+  .status-stepper {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .stepper-step__content {
+    display: none;
+  }
+
+  .stepper-connector {
+    min-width: 20px;
+    flex: 0 0 20px;
+  }
+
+  /* 테이블 */
+  .download-log-table {
+    font-size: var(--font-size-xs);
+  }
+
+  /* 챗봇 */
+  .chatbot-fab {
+    bottom: 20px;
+    right: 20px;
+  }
+
+  .chatbot-panel {
+    right: 20px;
+    width: calc(100vw - 40px);
+    bottom: 90px;
+  }
+
+  .guide-tour-btn {
+    bottom: 80px;
+    right: 20px;
+  }
+
+  /* 타임라인 */
+  .info-item {
+    flex-direction: column;
+    gap: var(--spacing-xs);
+  }
+
+  .info-item__label {
+    min-width: auto;
+  }
+
+  /* 반납 현황 */
+  .care-time-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  /* 완료 카드 */
+  .completion-card {
+    padding: var(--spacing-xl) var(--spacing-md);
+  }
+
+  /* 관리자 그리드 */
+  .layout-three-col {
+    grid-template-columns: 1fr;
+  }
+
+  /* 페이지 헤더 */
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-sm);
+  }
+
+  .page-title {
+    font-size: var(--font-size-xl);
+  }
+
+  /* 내 신청 현황 */
+  .my-status-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* 모바일 메뉴 버튼 */
+  .mobile-menu-btn {
+    display: flex !important;
+  }
+}
+
+/* 모바일 메뉴 버튼 (기본은 숨김) */
+.mobile-menu-btn {
+  display: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.1);
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 20px;
+  cursor: pointer;
+  margin-right: var(--spacing-sm);
+}
+
+/* 오버레이 (기본 숨김) */
+.sidebar-overlay {
+  display: none;
+}
+
+/* 프린트 스타일 */
+@media print {
+  .app-header,
+  .app-sidebar,
+  .chatbot-fab,
+  .guide-tour-btn,
+  .step-nav {
+    display: none !important;
+  }
+
+  .app-main {
+    margin-left: 0;
+    margin-top: 0;
+  }
+
+  .page-content {
+    padding: 0;
+  }
+}

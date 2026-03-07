@@ -1,81 +1,81 @@
 ---
 name: gido:help
-description: GIDO 명령어 도움말 보기, 사용 가능한 명령어 탐색 시 사용
+description: 도움말
 cli_command: gido help [command]
 category: help
 arguments:
   - name: command
-    description: 상세 도움말을 볼 특정 명령어
+    description: Specific command for detailed help
     required: false
     type: string
   - name: --category
-    description: 카테고리별 도움말 표시
+    description: Show help for category only
     required: false
     type: string
   - name: --examples
-    description: 사용 예시 표시
+    description: Show usage examples
     required: false
     type: boolean
 examples:
   - command: gido help
-    description: 일반 도움말 표시
+    description: Show general help
   - command: gido help spec
-    description: spec 명령어 상세 도움말 표시
+    description: Show detailed help for spec command
   - command: gido help --category analyze
-    description: 모든 분석 명령어 표시
+    description: Show all analyze commands
 related:
   - gido:index
   - gido:spec
 workflows:
-  - name: "도움말 워크플로우"
+  - name: "Help Workflow"
     steps:
       - gido:help
-      - 명령어 발견
-      - 자신감 있게 실행
+      - Discover command
+      - Execute with confidence
 ---
 
-# /gido:help - GIDO 명령어 도움말
+# /gido:help - GIDO Command Help
 
-## 개요
+## Overview
 
-GIDO CLI 명령어에 대한 포괄적인 도움말을 표시합니다. 사용 예시, 인자, 관련 명령어를 포함합니다.
+Display comprehensive help for GIDO CLI commands, including usage examples, arguments, and related commands.
 
-**핵심 원칙**: 도움말은 도움이 되어야 합니다. 발견 가능성이 학습 곡선을 줄입니다.
+**Core principle**: Help should be helpful. Discoverability reduces learning curve.
 
-## 사용 시점
+## When to Use
 
-**다음 경우에 사용:**
-- GIDO 명령어 학습
-- 명령어 문법 확인
-- 관련 명령어 찾기
-- 명령어 옵션 이해
-- 새로운 기능 발견
+**Use when:**
+- Learning GIDO commands
+- Checking command syntax
+- Finding related commands
+- Understanding command options
+- Discovering new features
 
-**다음 경우에는 사용하지 마세요:**
-- 명령어 실행 (직접 명령어 실행)
-- 빠른 참조 (명령어 개요는 `/gido:index` 사용)
+**Don't use when:**
+- Executing commands (run command directly instead)
+- Quick reference (use `/gido:index` for command overview)
 
-## CLI 명령어
+## CLI Command
 
 ```bash
 gido help [command] [options]
 ```
 
-## 인자
+## Arguments
 
-| 인자 | 타입 | 필수 | 설명 |
+| Argument | Type | Required | Description |
 |----------|------|----------|-------------|
-| `command` | string | 아니오 | 상세 도움말을 볼 특정 명령어 |
+| `command` | string | No | Specific command for detailed help |
 
-## 옵션
+## Options
 
-| 옵션 | 타입 | 설명 | 기본값 |
+| Option | Type | Description | Default |
 |--------|------|-------------|---------|
-| `--category` | string | 카테고리로 필터링 | 전체 |
-| `--examples` | flag | 사용 예시 표시 | false |
-| `--verbose` | flag | 상세 도움말 출력 | false |
+| `--category` | string | Filter by category | All |
+| `--examples` | flag | Show usage examples | false |
+| `--verbose` | flag | Detailed help output | false |
 
-## 핵심 개념
+## Core Concepts
 
 ```
 기도 (Prayer) = 스펙/요구사항  →  gido spec
@@ -83,68 +83,68 @@ gido help [command] [options]
 기도북        = 스펙 대시보드   →  gido project status
 ```
 
-## 명령어 카테고리
+## Command Categories
 
-### 스펙 관리
+### Spec Management
 
-| 명령어 | 설명 |
+| Command | Description |
 |---------|-------------|
-| `gido spec new <name>` | 새 스펙 생성 |
-| `gido spec validate` | 스펙 형식 검증 |
-| `gido spec edit <name>` | 기존 스펙 편집 |
-| `gido spec delete <name>` | 스펙 삭제 |
+| `gido spec new <name>` | Create new spec |
+| `gido spec validate` | Validate spec format |
+| `gido spec edit <name>` | Edit existing spec |
+| `gido spec delete <name>` | Delete spec |
 
-### 코드 관리
+### Code Management
 
-| 명령어 | 설명 |
+| Command | Description |
 |---------|-------------|
-| `gido code create <spec>` | 스펙에서 구현 (TDD) |
-| `gido code review [target]` | 코드 검토 |
-| `gido code fix [name]` | 문제 자동 수정 |
-| `gido code analyze <path>` | 코드 구조 분석 |
+| `gido code create <spec>` | Implement from spec (TDD) |
+| `gido code review [target]` | Review code |
+| `gido code fix [name]` | Auto-fix issues |
+| `gido code analyze <path>` | Analyze code structure |
 
-### 품질 및 준수
+### Quality & Compliance
 
-| 명령어 | 설명 |
+| Command | Description |
 |---------|-------------|
-| `gido check compliance <file>` | AI 기본법 준수 검사 |
-| `gido check quality <path>` | 코드 품질 분석 |
-| `gido check security <path>` | 보안 취약점 스캔 |
-| `gido check spec [name]` | 스펙 검증 |
-| `gido check gate` | CI/CD 품질 게이트 |
+| `gido check compliance <file>` | AI Basic Law compliance |
+| `gido check quality <path>` | Code quality analysis |
+| `gido check security <path>` | Security vulnerability scan |
+| `gido check spec [name]` | Spec validation |
+| `gido check gate` | CI/CD quality gates |
 
-### 분석
+### Analysis
 
-| 명령어 | 설명 |
+| Command | Description |
 |---------|-------------|
-| `gido analyze gap <spec>` | 스펙 vs 구현 갭 분석 |
-| `gido analyze impact <target>` | 변경 영향 분석 |
-| `gido analyze sync [spec]` | 스펙-코드 동기화 상태 |
-| `gido analyze diff <spec>` | Git 기반 스펙 비교 |
-| `gido analyze mapping` | 스펙-코드 매핑 |
-| `gido analyze reverse <path>` | 레거시 코드 → 스펙 |
-| `gido analyze muse` | MUSE 패턴 분석 |
+| `gido analyze gap <spec>` | Spec vs implementation gap |
+| `gido analyze impact <target>` | Change impact analysis |
+| `gido analyze sync [spec]` | Spec-code sync status |
+| `gido analyze diff <spec>` | Git-based spec diff |
+| `gido analyze mapping` | Spec-to-code mapping |
+| `gido analyze reverse <path>` | Legacy code → spec |
+| `gido analyze muse` | MUSE pattern analysis |
 
-### 유틸리티
+### Utilities
 
-| 명령어 | 설명 |
+| Command | Description |
 |---------|-------------|
-| `gido util search <query>` | 스펙/코드 검색 |
-| `gido util list <target>` | 리소스 목록 |
-| `gido util export <format>` | 스펙 내보내기 |
+| `gido util search <query>` | Search specs/code |
+| `gido util list <target>` | List resources |
+| `gido util export <format>` | Export specs |
 
-### 프로젝트 관리
+### Project Management
 
-| 명령어 | 설명 |
+| Command | Description |
 |---------|-------------|
-| `gido project init <name>` | 프로젝트 초기화 |
-| `gido project status` | 프로젝트 상태 |
-| `gido project workflow <action>` | 워크플로우 관리 |
-| `gido project plan <spec>` | 구현 계획 생성 |
+| `gido project init <name>` | Initialize project |
+| `gido project status` | Project status |
+| `gido project workflow <action>` | Workflow management |
+| `gido project plan <spec>` | Create implementation plan |
 
-## 사용 예시
+## Usage Examples
 
-### 일반 도움말
+### General Help
 
 ```bash
 gido help
@@ -170,10 +170,10 @@ gido help
 
 ## 도움말
 gido help <command>    # 상세 명령어 도움말
-gido help --examples   # 예시 표시
+gido help --examples   # 예제 표시
 ```
 
-### 명령어별 도움말
+### Command-Specific Help
 
 ```bash
 gido help spec
@@ -193,137 +193,137 @@ gido spec <action> [arguments]
 - delete <name>  스펙 삭제
 - list           모든 스펙 목록
 
-## 예시
+## 예제
 gido spec new user-auth
 gido spec validate user-auth
 gido spec edit user-auth
 
-## 관련
+## 관련 명령어
 - gido check spec - 스펙 형식 검증
 - gido code create - 스펙에서 구현
 ```
 
-### 카테고리 도움말
+### Category Help
 
 ```bash
 gido help --category analyze
 ```
 
-모든 분석 명령어를 표시합니다.
+Shows all analysis commands.
 
-### 예시 모드
+### Examples Mode
 
 ```bash
 gido help --examples
 ```
 
-모든 명령어의 사용 예시를 표시합니다.
+Shows usage examples for all commands.
 
-## EARS + RFC 2119 참조
+## EARS + RFC 2119 Reference
 
-### EARS 형식
+### EARS Format
 
 ```
-WHEN [조건/이벤트] THE SYSTEM SHALL [동작] (MUST/SHOULD/MAY)
+WHEN [condition/event] THE SYSTEM SHALL [behavior] (MUST/SHOULD/MAY)
 ```
 
-### RFC 2119 키워드
+### RFC 2119 Keywords
 
-| 키워드 | 의미 | 예외 |
+| Keyword | Meaning | Exceptions |
 |---------|---------|------------|
-| MUST/SHALL | 절대 요구사항 | 허용되지 않음 |
-| SHOULD | 강력하게 권장 | 건너뛸 타당한 이유 |
-| MAY | 선택사항 | - |
+| MUST/SHALL | Absolute requirement | Not allowed |
+| SHOULD | Strongly recommended | Valid reasons to skip |
+| MAY | Optional | - |
 
-## 티어 시스템
+## Tier System
 
-| 아이콘 | 티어 | 우선순위 |
+| Icon | Tier | Priority |
 |------|------|----------|
-| ✅ | MVP | 1순위 - 필수 |
-| 🔵 | Core | 2순위 - 있어야 함 |
-| 🟡 | Product | 3순위 - 있으면 좋음 |
-| 🔴 | RFP | 4순위 - 미래 |
+| ✅ | MVP | 1st - Must have |
+| 🔵 | Core | 2nd - Should have |
+| 🟡 | Product | 3rd - Nice to have |
+| 🔴 | RFP | 4th - Future |
 
-## 헌법 규칙
+## Constitution Rules
 
-| 규칙 | 설명 | 심각도 |
+| Rule | Description | Severity |
 |------|-------------|----------|
-| K-TDD-001 | 코드 전 테스트 | CRITICAL |
-| K-TDD-002 | 테스트 없이 머지 금지 | CRITICAL |
-| K-SPEC-001 | 스펙 기능만 구현 | CRITICAL |
-| K-SEC-001 | 시크릿 하드코딩 금지 | CRITICAL |
+| K-TDD-001 | Tests before code | CRITICAL |
+| K-TDD-002 | No merge without tests | CRITICAL |
+| K-SPEC-001 | Only spec features | CRITICAL |
+| K-SEC-001 | No hardcoded secrets | CRITICAL |
 
-## 관련 명령어
+## Related Commands
 
-| 명령어 | 용도 |
+| Command | Purpose |
 |---------|---------|
-| `/gido:index` | 명령어 인덱스 |
-| `/gido:spec` | 스펙 관리 |
-| `/gido:code:create` | 코드 구현 |
+| `/gido:index` | Command index |
+| `/gido:spec` | Spec management |
+| `/gido:code:create` | Code implementation |
 
-## 팁
+## Tips
 
-- **예시부터 시작**: 실용적인 도움말을 위해 `--examples` 플래그 사용
-- **카테고리 탐색**: 관련 명령어 발견을 위해 `--category` 사용
-- **점진적 학습**: `gido help`부터 시작한 다음 `gido help <command>` 실행
-- **관련 명령어**: 도움말 출력에 탐색을 위한 관련 명령어 표시
+- **Start with Examples**: Use `--examples` flag for practical help
+- **Category Browse**: Use `--category` to discover related commands
+- **Progressive Learning**: Start with `gido help`, then `gido help <command>`
+- **Related Commands**: Help output shows related commands for exploration
 
-## 문제 해결
+## Troubleshooting
 
-| 문제 | 해결책 |
+| Issue | Solution |
 |-------|----------|
-| "알 수 없는 명령어" | 명령어 이름 확인 또는 목록은 `gido help` 사용 |
-| "예시를 찾을 수 없음" | 일부 명령어는 아직 예시가 없을 수 있음 |
-| "출력이 너무 많음" | 필터링에 `--category` 사용 |
+| "Unknown command" | Check command name or use `gido help` for list |
+| "No examples found" | Some commands may not have examples yet |
+| "Too much output" | Use `--category` to filter |
 
-## 종료 코드
+## Exit Codes
 
-| 코드 | 의미 |
+| Code | Meaning |
 |------|---------|
-| 0 | 도움말 표시됨 |
-| 1 | 명령어를 찾을 수 없음 |
-| 2 | 잘못된 카테고리 |
+| 0 | Help displayed |
+| 1 | Command not found |
+| 2 | Invalid category |
 
-## 학습 경로
+## Learning Path
 
-### 초급
+### Beginner
 
 ```bash
-# 1. 개요
+# 1. Overview
 gido help
 
-# 2. 첫 번째 스펙 생성
+# 2. Create first spec
 gido help spec new
 
-# 3. 구현
+# 3. Implement
 gido help code create
 
-# 4. 검증
+# 4. Verify
 gido help verify
 ```
 
-### 중급
+### Intermediate
 
 ```bash
-# 1. 분석
+# 1. Analysis
 gido help --category analyze
 
-# 2. 품질
+# 2. Quality
 gido help --category check
 
-# 3. 워크플로우
+# 3. Workflow
 gido help project workflow
 ```
 
-### 고급
+### Advanced
 
 ```bash
-# 1. 모든 명령어
+# 1. All commands
 gido help --verbose
 
-# 2. 특정 도움말
+# 2. Specific help
 gido help analyze reverse
 
-# 3. 통합
+# 3. Integration
 gido help util export
 ```

@@ -12,79 +12,358 @@
    벤더 메이저 업데이트 시 이 파일의 선택자 검증 필요 */
 
 /* ==========================================================================
-   1. Tabulator 6.x
+   1. Tabulator 6.x (modern theme)
+   Selectors match or exceed specificity of tabulator-modern.min.css
    ========================================================================== */
 
+/* --- Root container --- */
 .tabulator {
-  background: var(--color-surface);
-  border-color: var(--color-border);
+  background-color: var(--color-surface) !important;
+  border: 1px solid var(--color-border) !important;
+  color: var(--color-text) !important;
   font-family: var(--font-family-base);
+  font-size: var(--font-size-sm);
 }
 
-.tabulator-header {
-  background: var(--color-surface-sunken);
-  border-color: var(--color-border);
+/* --- Header --- */
+.tabulator .tabulator-header {
+  background-color: var(--color-surface-sunken) !important;
+  border-bottom: 1px solid var(--color-border) !important;
+  color: var(--color-text) !important;
   font-weight: var(--font-weight-semibold);
+  padding-right: 0 !important;
 }
 
-.tabulator-col {
-  border-color: var(--color-border);
-  color: var(--color-text);
+/* Prevent scrollbar space mismatch between header and body */
+.tabulator .tabulator-tableholder {
+  scrollbar-gutter: stable;
 }
 
-.tabulator-col-title {
-  color: var(--color-text);
+.tabulator .tabulator-header .tabulator-col {
+  background: var(--color-surface-sunken) !important;
+  border-right-color: var(--color-border) !important;
+  color: var(--color-text) !important;
+}
+
+.tabulator .tabulator-header .tabulator-col.tabulator-sortable.tabulator-col-sorter-element:hover {
+  background-color: var(--color-surface) !important;
+}
+
+.tabulator .tabulator-header .tabulator-col .tabulator-col-content .tabulator-col-title {
+  color: var(--color-text) !important;
   font-size: var(--font-size-sm);
 }
 
-.tabulator-row {
-  height: var(--tabulator-row-height, 36px);
-  padding: var(--tabulator-row-padding, 8px 12px);
-  border-color: var(--color-border);
+.tabulator .tabulator-header .tabulator-col .tabulator-col-content .tabulator-col-title .tabulator-title-editor {
+  background: var(--color-surface) !important;
+  border: 1px solid var(--color-border) !important;
+  color: var(--color-text) !important;
 }
 
-.tabulator-row:hover {
-  background: var(--tabulator-row-hover-bg, var(--color-surface-sunken));
+/* Sort indicator arrows */
+.tabulator .tabulator-header .tabulator-col.tabulator-sortable[aria-sort=none] .tabulator-col-content .tabulator-col-sorter {
+  color: var(--color-text-muted) !important;
 }
 
-.tabulator-row.tabulator-selected {
-  background: var(--color-primary-light);
-  color: var(--color-text);
+.tabulator .tabulator-header .tabulator-col.tabulator-sortable[aria-sort=ascending] .tabulator-col-content .tabulator-col-sorter {
+  color: var(--color-primary) !important;
 }
 
-.tabulator-cell {
-  border-color: var(--color-border);
-  padding: var(--tabulator-cell-padding, 6px 12px);
-  font-size: var(--font-size-sm);
+.tabulator .tabulator-header .tabulator-col.tabulator-sortable[aria-sort=descending] .tabulator-col-content .tabulator-col-sorter {
+  color: var(--color-primary) !important;
 }
 
-.tabulator-footer {
-  background: var(--color-surface-sunken);
-  border-color: var(--color-border);
+.tabulator .tabulator-header .tabulator-col.tabulator-sortable[aria-sort=descending] .tabulator-col-content .tabulator-col-sorter .tabulator-arrow {
+  border-top-color: var(--color-primary) !important;
+  color: var(--color-primary) !important;
 }
 
-.tabulator-page {
-  color: var(--color-text);
+/* Header filter inputs */
+.tabulator .tabulator-header .tabulator-col .tabulator-header-filter input,
+.tabulator .tabulator-header .tabulator-col .tabulator-header-filter select {
+  background-color: var(--color-surface) !important;
+  color: var(--color-text) !important;
+  border: 1px solid var(--color-border) !important;
   border-radius: var(--radius-sm);
 }
 
-.tabulator-page.active {
-  background: var(--color-primary);
-  color: var(--color-text-inverse);
+/* Header calcs */
+.tabulator .tabulator-header .tabulator-calcs-holder {
+  background: var(--color-surface-sunken) !important;
+  border-color: var(--color-border);
 }
 
-.tabulator-page:hover {
-  background: var(--color-surface-sunken);
+.tabulator .tabulator-header .tabulator-calcs-holder .tabulator-row {
+  background: var(--color-surface-sunken) !important;
+  color: var(--color-text);
 }
 
-.tabulator-paginator {
-  gap: var(--space-1);
+/* --- Table body --- */
+.tabulator .tabulator-tableholder .tabulator-table {
+  background-color: var(--color-surface) !important;
+  color: var(--color-text) !important;
+}
+
+.tabulator .tabulator-tableholder .tabulator-placeholder .tabulator-placeholder-contents {
+  color: var(--color-text-muted) !important;
+}
+
+/* --- Rows (top-level selector — tabulator-modern uses .tabulator-row without parent) --- */
+.tabulator-row {
+  background-color: var(--color-surface) !important;
+  color: var(--color-text) !important;
+  border-color: var(--color-border) !important;
+  height: var(--tabulator-row-height, 36px);
+}
+
+.tabulator-row.tabulator-row-even {
+  background-color: var(--color-surface) !important;
+}
+
+.tabulator-row.tabulator-selectable:hover {
+  background-color: var(--color-surface-sunken) !important;
+  color: var(--color-text) !important;
+}
+
+.tabulator-row.tabulator-selected {
+  background-color: var(--color-primary-light) !important;
+  color: var(--color-text) !important;
+}
+
+/* Nested row selectors (for higher specificity contexts) */
+.tabulator .tabulator-tableholder .tabulator-table .tabulator-row {
+  background-color: var(--color-surface) !important;
+  color: var(--color-text) !important;
+  border-color: var(--color-border) !important;
+}
+
+.tabulator .tabulator-tableholder .tabulator-table .tabulator-row.tabulator-row-even {
+  background-color: var(--color-surface) !important;
+}
+
+.tabulator .tabulator-tableholder .tabulator-table .tabulator-row:hover {
+  background-color: var(--color-surface-sunken) !important;
+  color: var(--color-text) !important;
+}
+
+.tabulator .tabulator-tableholder .tabulator-table .tabulator-row.tabulator-selected {
+  background-color: var(--color-primary-light) !important;
+  color: var(--color-text) !important;
+}
+
+.tabulator .tabulator-tableholder .tabulator-table .tabulator-row.tabulator-calcs {
+  background: var(--color-surface-sunken) !important;
+  color: var(--color-text) !important;
+}
+
+/* --- Cells (top-level) --- */
+.tabulator-cell {
+  background-color: var(--color-surface) !important;
+  color: var(--color-text) !important;
+  border-color: var(--color-border) !important;
+}
+
+/* Even row cells */
+.tabulator-row:nth-child(2n) .tabulator-cell {
+  background-color: var(--color-surface) !important;
+}
+
+/* Hover row cells */
+.tabulator-row:hover .tabulator-cell {
+  background-color: var(--color-surface-sunken) !important;
+}
+
+.tabulator-row.tabulator-selectable:hover .tabulator-cell {
+  background-color: var(--color-surface-sunken) !important;
+}
+
+/* Selected row cells */
+.tabulator-row.tabulator-selected .tabulator-cell {
+  background-color: var(--color-primary-light) !important;
+}
+
+.tabulator-row.tabulator-selected:hover .tabulator-cell {
+  background-color: var(--color-primary-light) !important;
+}
+
+/* Row header cells */
+.tabulator-row .tabulator-cell.tabulator-row-header {
+  background-color: var(--color-surface-sunken) !important;
+  border-color: var(--color-border) !important;
+  color: var(--color-text) !important;
+}
+
+/* --- Cells (nested) --- */
+.tabulator .tabulator-tableholder .tabulator-table .tabulator-row .tabulator-cell {
+  background-color: var(--color-surface) !important;
+  border-color: var(--color-border) !important;
+  font-size: var(--font-size-sm);
+  color: var(--color-text) !important;
+}
+
+.tabulator .tabulator-tableholder .tabulator-table .tabulator-row:hover .tabulator-cell {
+  background-color: var(--color-surface-sunken) !important;
+}
+
+.tabulator .tabulator-tableholder .tabulator-table .tabulator-row.tabulator-selected .tabulator-cell {
+  background-color: var(--color-primary-light) !important;
+}
+
+.tabulator .tabulator-tableholder .tabulator-table .tabulator-row .tabulator-cell.tabulator-editing input,
+.tabulator .tabulator-tableholder .tabulator-table .tabulator-row .tabulator-cell.tabulator-editing select {
+  background-color: var(--color-surface) !important;
+  color: var(--color-text) !important;
+  border: 1px solid var(--color-primary);
+}
+
+/* --- Footer / Pagination --- */
+.tabulator .tabulator-footer {
+  background-color: var(--color-surface-sunken) !important;
+  border-top: 1px solid var(--color-border) !important;
+  color: var(--color-text) !important;
+}
+
+.tabulator .tabulator-footer .tabulator-paginator {
+  color: var(--color-text) !important;
+}
+
+.tabulator .tabulator-footer .tabulator-page-size {
+  background-color: var(--color-surface) !important;
+  color: var(--color-text) !important;
+  border: 1px solid var(--color-border);
+}
+
+.tabulator .tabulator-footer .tabulator-page {
+  color: var(--color-text-secondary) !important;
+  background: var(--color-surface) !important;
+  border: 1px solid var(--color-border) !important;
+  border-radius: var(--radius-sm);
+}
+
+.tabulator .tabulator-footer .tabulator-page.active {
+  background-color: var(--color-primary) !important;
+  color: var(--color-text-inverse) !important;
+  border-color: var(--color-primary) !important;
+}
+
+.tabulator .tabulator-footer .tabulator-page:not(disabled):hover {
+  background-color: var(--color-surface-sunken) !important;
+  color: var(--color-text) !important;
+}
+
+.tabulator .tabulator-footer .tabulator-page-counter {
+  color: var(--color-text-secondary);
+}
+
+.tabulator .tabulator-footer .tabulator-calcs-holder {
+  background: var(--color-surface-sunken) !important;
+  border-color: var(--color-border);
+}
+
+.tabulator .tabulator-footer .tabulator-spreadsheet-tabs .tabulator-spreadsheet-tab.tabulator-spreadsheet-tab-active {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+/* --- Range selection highlight --- */
+.tabulator .tabulator-header .tabulator-col.tabulator-range-highlight {
+  background-color: var(--color-primary) !important;
+  color: var(--color-text-inverse) !important;
+}
+
+.tabulator .tabulator-header .tabulator-col.tabulator-range-selected {
+  background-color: var(--color-primary-dark) !important;
+  color: var(--color-text-inverse) !important;
+}
+
+/* --- Resize guides --- */
+.tabulator .tabulator-col-resize-guide {
+  background-color: var(--color-primary) !important;
+}
+
+.tabulator .tabulator-row-resize-guide {
+  background-color: var(--color-primary) !important;
+}
+
+/* --- Moving column --- */
+.tabulator .tabulator-header .tabulator-col.tabulator-moving {
+  background: var(--color-surface) !important;
+  border-color: var(--color-primary) !important;
+}
+
+/* --- Group rows --- */
+.tabulator-row.tabulator-group {
+  background: var(--color-surface-sunken) !important;
+  border-color: var(--color-border) !important;
+  color: var(--color-text) !important;
+}
+
+.tabulator-row.tabulator-group:hover {
+  background-color: var(--color-surface) !important;
+}
+
+/* --- Row moving --- */
+.tabulator-row.tabulator-row-moving {
+  background: var(--color-surface-elevated) !important;
+  border-color: var(--color-border) !important;
+}
+
+/* --- Responsive collapse toggle --- */
+.tabulator-row .tabulator-cell .tabulator-responsive-collapse-toggle {
+  background: var(--color-text-muted) !important;
+  color: var(--color-surface) !important;
+}
+
+/* --- Alert overlay --- */
+.tabulator .tabulator-alert .tabulator-alert-msg {
+  background: var(--color-surface-elevated) !important;
+  color: var(--color-text) !important;
+}
+
+.tabulator .tabulator-alert .tabulator-alert-msg.tabulator-alert-state-msg {
+  border-color: var(--color-border-strong) !important;
+  color: var(--color-text) !important;
+}
+
+/* --- Popup & Context menu --- */
+.tabulator .tabulator-popup {
+  background-color: var(--color-surface-elevated) !important;
+  border: 1px solid var(--color-border) !important;
+  color: var(--color-text) !important;
+  box-shadow: var(--shadow-lg);
+}
+
+.tabulator .tabulator-popup .tabulator-popup-button {
+  color: var(--color-text) !important;
+}
+
+.tabulator .tabulator-popup .tabulator-popup-button:hover {
+  background-color: var(--color-surface-sunken) !important;
+}
+
+.tabulator-menu {
+  background-color: var(--color-surface-elevated) !important;
+  border: 1px solid var(--color-border) !important;
+  color: var(--color-text) !important;
+  box-shadow: var(--shadow-lg);
+}
+
+.tabulator-menu .tabulator-menu-item {
+  color: var(--color-text) !important;
+}
+
+.tabulator-menu .tabulator-menu-item:hover {
+  background-color: var(--color-surface-sunken) !important;
+}
+
+.tabulator-menu .tabulator-menu-separator {
+  border-color: var(--color-border) !important;
 }
 
 .tabulator-edit-select {
-  background: var(--color-surface);
-  color: var(--color-text);
-  border: 1px solid var(--color-border);
+  background-color: var(--color-surface) !important;
+  color: var(--color-text) !important;
+  border: 1px solid var(--color-border) !important;
 }
 
 /* ==========================================================================
@@ -272,6 +551,28 @@
   color: var(--color-text);
 }
 
+.ts-wrapper .ts-input input::placeholder {
+  color: var(--color-placeholder);
+}
+
+.ts-wrapper .ts-dropdown .no-results {
+  color: var(--color-text-muted);
+}
+
+.ts-wrapper .ts-dropdown .optgroup-header {
+  color: var(--color-text-muted);
+  background-color: var(--color-surface-sunken);
+}
+
+.ts-wrapper .remove-single {
+  color: var(--color-text-muted);
+}
+
+.ts-wrapper.disabled .ts-control {
+  background-color: var(--color-disabled-bg);
+  color: var(--color-disabled);
+}
+
 /* ==========================================================================
    5. Notyf 3.x
    ========================================================================== */
@@ -331,7 +632,67 @@
   font-family: var(--font-family-base);
 }
 
-/* Note: ApexCharts SVG fill uses inline styles - use JS getComputedStyle for those */
+/* Axis labels & tick labels */
+.apexcharts-xaxis-label,
+.apexcharts-yaxis-label {
+  fill: var(--color-text-secondary) !important;
+}
+
+.apexcharts-xaxis-title-text,
+.apexcharts-yaxis-title-text {
+  fill: var(--color-text-muted) !important;
+}
+
+/* Data labels */
+.apexcharts-datalabel,
+.apexcharts-datalabel-label,
+.apexcharts-datalabel-value {
+  fill: var(--color-text) !important;
+}
+
+/* Pie/donut chart labels */
+.apexcharts-pie-label {
+  fill: var(--color-text-inverse) !important;
+}
+
+/* Radar/Polar chart axis text */
+.apexcharts-radar-series text {
+  fill: var(--color-text-secondary) !important;
+}
+
+/* Chart title and subtitle */
+.apexcharts-title-text {
+  fill: var(--color-text) !important;
+}
+
+.apexcharts-subtitle-text {
+  fill: var(--color-text-muted) !important;
+}
+
+/* Grid lines */
+.apexcharts-gridline,
+.apexcharts-grid-border {
+  stroke: var(--color-border) !important;
+}
+
+/* Toolbar icons */
+.apexcharts-toolbar svg {
+  fill: var(--color-text-muted) !important;
+}
+
+.apexcharts-toolbar svg:hover {
+  fill: var(--color-text) !important;
+}
+
+/* Selection area */
+.apexcharts-selection-rect {
+  fill: var(--color-primary-light) !important;
+}
+
+/* No data text */
+.apexcharts-canvas .apexcharts-text.apexcharts-nodata-text {
+  fill: var(--color-text-muted) !important;
+}
 
 /* ==========================================================================
    7. Driver.js 1.3.x
@@ -370,3 +731,120 @@
 .driver-overlay {
   background: var(--color-overlay);
 }
+
+/* ==========================================================================
+   8. Prism.js - Dark Mode Override
+   ========================================================================== */
+
+[data-theme="dark"] code[class*="language-"],
+[data-theme="dark"] pre[class*="language-"] {
+  color: #e2e8f0;
+  background: var(--color-surface-sunken);
+}
+
+[data-theme="dark"] .token.comment,
+[data-theme="dark"] .token.prolog,
+[data-theme="dark"] .token.doctype,
+[data-theme="dark"] .token.cdata {
+  color: #6b7280;
+}
+
+[data-theme="dark"] .token.punctuation {
+  color: #9ca3af;
+}
+
+[data-theme="dark"] .token.property,
+[data-theme="dark"] .token.tag,
+[data-theme="dark"] .token.boolean,
+[data-theme="dark"] .token.number,
+[data-theme="dark"] .token.constant,
+[data-theme="dark"] .token.symbol {
+  color: #7dd3fc;
+}
+
+[data-theme="dark"] .token.selector,
+[data-theme="dark"] .token.attr-name,
+[data-theme="dark"] .token.string,
+[data-theme="dark"] .token.char,
+[data-theme="dark"] .token.builtin {
+  color: #86efac;
+}
+
+[data-theme="dark"] .token.operator,
+[data-theme="dark"] .token.entity,
+[data-theme="dark"] .token.url {
+  color: #fbbf24;
+}
+
+[data-theme="dark"] .token.atrule,
+[data-theme="dark"] .token.attr-value,
+[data-theme="dark"] .token.keyword {
+  color: #c4b5fd;
+}
+
+[data-theme="dark"] .token.function,
+[data-theme="dark"] .token.class-name {
+  color: #fca5a5;
+}
+
+[data-theme="dark"] .token.regex,
+[data-theme="dark"] .token.important,
+[data-theme="dark"] .token.variable {
+  color: #fcd34d;
+}
+
+/* ==========================================================================
+   9. SweetAlert2 - Input Fields Dark Mode
+   ========================================================================== */
+
+.swal2-input,
+.swal2-textarea,
+.swal2-select,
+.swal2-file {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+
+.swal2-input:focus,
+.swal2-textarea:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+
+.swal2-input::placeholder,
+.swal2-textarea::placeholder {
+  color: var(--color-placeholder);
+}
+
+.swal2-validation-message {
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+/* ==========================================================================
+   ⚠️  Tippy.js + Popper.js v2 — KNOWN INCOMPATIBILITY
+   ==========================================================================
+   tippy.umd.min.js requires Popper.js but the UMD build of Popper v2
+   exports to window.Popper.createPopper (not window.Popper directly).
+   Tippy UMD expects the Popper v1 API → crashes with:
+     "Cannot read properties of undefined (reading 'applyStyles')"
+
+   DO NOT include popper.min.js + tippy.umd.min.js together.
+
+   RECOMMENDED: Use native title/data-tippy-content with this fallback:
+   ─────────────────────────────────────────────────────────────────────
+   function initTooltips() {
+     try {
+       if (typeof tippy === 'function') {
+         tippy('[data-tippy-content]', { arrow: true, duration: [100, 0] });
+       }
+     } catch (e) {
+       document.querySelectorAll('[data-tippy-content]').forEach(function(el) {
+         el.setAttribute('title', el.getAttribute('data-tippy-content'));
+       });
+     }
+   }
+   ─────────────────────────────────────────────────────────────────────
+   This pattern gracefully degrades to browser-native tooltips.
+   ========================================================================== */

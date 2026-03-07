@@ -1,145 +1,159 @@
 ---
 name: gido:analyze:gap
-description: 스펙 요구사항과 실제 구현 간의 갭을 분석하고 일치율을 계산할 때 사용
+description: 갭 분석
 cli_command: gido analyze gap [spec]
 category: analyze
 arguments:
   - name: spec
-    description: 분석할 스펙 이름 (생략 시 전체 분석)
+    description: Spec name to analyze (analyzes all if omitted)
     required: false
     type: string
   - name: --output
-    description: 분석 결과를 파일로 저장
+    description: Save analysis result to file
     required: false
     type: string
   - name: --format
-    description: 출력 형식 (markdown, json, html)
+    description: Output format (markdown, json, html)
     required: false
     type: string
   - name: --detailed
-    description: 상세 갭 분석 포함
+    description: Include detailed gap breakdown
+    required: false
+    type: boolean
+  - name: --flat
+    description: Flat list output without Diotima ladder (legacy compatible)
+    required: false
+    type: boolean
+  - name: --json
+    description: JSON output for CI/CD integration
     required: false
     type: boolean
 examples:
   - command: gido analyze gap user-auth
-    description: user-auth 스펙과 구현 갭 분석
+    description: Analyze user-auth spec with Diotima ladder display
+  - command: gido analyze gap user-auth --flat
+    description: Flat list output without ladder (legacy compatible)
+  - command: gido analyze gap user-auth --json
+    description: JSON output for CI/CD pipelines
   - command: gido analyze gap --format json --output gap.json
-    description: JSON 형식으로 갭 분석 내보내기
+    description: Export gap analysis as JSON
   - command: gido analyze gap user-auth --detailed
-    description: 누락된 요구사항 상세 분석
+    description: Detailed breakdown of missing requirements
 related:
   - gido:analyze:mapping
   - gido:analyze:sync
   - gido:code:create
   - gido:code:review
 workflows:
-  - name: "갭 분석 워크플로우"
+  - name: "Gap Analysis Workflow"
     steps:
       - gido:spec
       - gido:code:create
       - gido:analyze:gap
-      - (갭 발견) → gido:code:create 또는 gido:tdd
+      - (gap found) → gido:code:create or gido:tdd
       - gido:verify
 ---
 
-# /gido:analyze:gap - 스펙 vs 구현 갭 분석
+# /gido:analyze:gap - Spec vs Implementation Gap Analysis
 
-## 개요
+## Overview
 
-스펙 요구사항과 실제 구현 간의 갭을 분석합니다. 일치율을 계산하고 누락된, 추가된, 또는 부분적으로 구현된 기능을 식별합니다.
+Analyze the gap between spec requirements and actual implementation. Calculates match percentage and identifies missing, extra, or partially implemented features.
 
-**핵심 원칙**: 명시된 것은 구현되어야 합니다. 구현된 것은 명시되어야 합니다.
+**Core principle**: What's specified must be implemented. What's implemented must be specified.
 
-## 사용 시점
+## When to Use
 
-**다음 경우에 사용:**
-- 기능 구현 완료 후
-- 코드 리뷰 전
-- 스펙 준수 검증
-- 스프린트 완료 확인
-- 레거시 코드 문서화
+**Use when:**
+- After feature implementation
+- Before code review
+- Verifying spec compliance
+- Sprint completion checks
+- Legacy code documentation
 
-**다음 경우에는 사용하지 마세요:**
-- 테스트 커버리지만 확인 (직접 테스트 러너 사용)
-- 스펙이 아직 없음 (먼저 `/gido:spec` 사용)
-- 빠른 품질 확인 (대신 `/gido:check:quality` 사용)
+**Don't use when:**
+- Just checking test coverage (use test runner directly)
+- Spec doesn't exist yet (use `/gido:spec` first)
+- Quick quality check (use `/gido:check:quality` instead)
 
-## CLI 명령어
+## CLI Command
 
 ```bash
 gido analyze gap [spec] [options]
 ```
 
-## 인자
+## Arguments
 
-| 인자 | 타입 | 필수 | 설명 |
-|-----|------|------|------|
-| `spec` | string | 아니오 | 분석할 스펙 이름 (생략 시 전체 분석) |
+| Argument | Type | Required | Description |
+|----------|------|----------|-------------|
+| `spec` | string | No | Spec name to analyze (analyzes all if omitted) |
 
-## 옵션
+## Options
 
-| 옵션 | 타입 | 설명 | 기본값 |
-|------|------|------|--------|
-| `--output` | string | 분석 결과를 파일로 저장 | stdout |
-| `--format` | string | 출력 형식: markdown, json, html | markdown |
-| `--detailed` | 플래그 | 상세 갭 분석 포함 | false |
+| Option | Type | Description | Default |
+|--------|------|-------------|---------|
+| `--output` | string | Save analysis result to file | stdout |
+| `--format` | string | Output format: markdown, json, html | markdown |
+| `--detailed` | flag | Include detailed gap breakdown | false |
+| `--flat` | flag | Flat list without Diotima ladder | false |
+| `--json` | flag | JSON output for CI/CD | false |
 
-## 일치율 기준
+## Match Rate Criteria
 
-| 일치율 | 상태 | 색상 | 조치 |
-|--------|------|------|------|
-| **90%+** | ✅ 일치 | 녹색 | 완료 |
-| **70-89%** | ⚠️ 부분 일치 | 황색 | 개선 권장 |
-| **< 70%** | 🔴 불일치 | 적색 | 자동 개선 권장 |
+| Match Rate | Status | Color | Action |
+|------------|--------|-------|--------|
+| **90%+** | ✅ Matched | Green | Complete |
+| **70-89%** | ⚠️ Partial Match | Yellow | Improvement recommended |
+| **< 70%** | 🔴 Mismatch | Red | Auto-improvement recommended |
 
-## 갭 카테고리
+## Gap Categories
 
-### 1. 누락된 요구사항
+### 1. Missing Requirements
 
-requirements.md에 명시되었지만 구현되지 않음:
-
-```markdown
-### 누락: 2개 요구사항
-
-| ID | 요구사항 | 티어 | 상태 |
-|----|---------|------|------|
-| G-SFR-AUTH-003 | 토큰 갱신 메커니즘 | Core | 미구현 |
-| G-SER-API-002 | 로그인 속도 제한 | Core | 미구현 |
-
-**조치**: `/gido:code:create` 또는 `/gido:tdd`로 구현
-```
-
-### 2. 추가 기능
-
-구현되었지만 requirements.md에 없음:
+Specified in requirements.md but NOT implemented:
 
 ```markdown
-### 추가: 1개 기능
+### Missing: 2 requirements
 
-| 기능 | 위치 | 문제 |
-|------|------|------|
-| 캐싱 레이어 | src/cache.rs | 스펙에 없음 (G-SPEC-001 위반) |
+| ID | Requirement | Tier | Status |
+|----|-------------|------|--------|
+| G-SFR-AUTH-003 | Token refresh mechanism | Core | Not implemented |
+| G-SER-API-002 | Rate limiting on login | Core | Not implemented |
 
-**조치**: 제거하거나 requirements.md에 추가
+**Action**: Implement using `/gido:code:create` or `/gido:tdd`
 ```
 
-### 3. 부분적으로 구현됨
+### 2. Extra Features
 
-요구사항이 부분적으로 충족됨:
+Implemented but NOT in requirements.md:
 
 ```markdown
-### 부분: 1개 요구사항
+### Extra: 1 feature
 
-| ID | 요구사항 | 진행률 | 누락 |
-|----|---------|--------|------|
-| G-SFR-AUTH-002 | 비밀번호 해싱 | 70% | 솔트 없음, 약한 라운드 |
+| Feature | Location | Issue |
+|---------|----------|-------|
+| Caching layer | src/cache.rs | Not in spec (G-SPEC-001 violation) |
 
-**조치**: 구현 완료
+**Action**: Remove or add to requirements.md
 ```
 
-## 사용 예시
+### 3. Partially Implemented
 
-### 단일 스펙 분석
+Requirements partially met:
+
+```markdown
+### Partial: 1 requirement
+
+| ID | Requirement | Progress | Missing |
+|----|-------------|----------|---------|
+| G-SFR-AUTH-002 | Password hashing | 70% | No salt, weak rounds |
+
+**Action**: Complete implementation
+```
+
+## Usage Examples
+
+### Single Spec Analysis
 
 ```bash
 gido analyze gap user-auth
@@ -151,8 +165,8 @@ gido analyze gap user-auth
 
 ### 요약
 | 메트릭 | 값 |
-|--------|-----|
-| 스펙 요구사항 | 8 |
+|--------|-------|
+| 스펙의 요구사항 | 8 |
 | 구현된 요구사항 | 6 |
 | 추가 기능 | 1 |
 | 일치율 | 75% |
@@ -160,43 +174,43 @@ gido analyze gap user-auth
 
 ### 갭 분석
 
-#### 누락된 요구사항 (2개)
+#### 누락된 요구사항 (2)
 | ID | 요구사항 | 티어 |
-|----|---------|------|
+|----|-------------|------|
 | G-SFR-AUTH-003 | 토큰 갱신 메커니즘 | Core |
 | G-SER-API-002 | 로그인 속도 제한 | Core |
 
-#### 추가 기능 (1개)
+#### 추가 기능 (1)
 | 기능 | 위치 |
-|------|------|
-| 캐싱 레이어 | src/cache.rs |
+|---------|----------|
+| 캐싱 계층 | src/cache.rs |
 
-#### 부분 구현 (0개)
+#### 부분적으로 구현됨 (0)
 부분 구현 없음.
 
 ### 권장사항
 1. 누락된 요구사항 구현 (G-SFR-AUTH-003, G-SER-API-002)
-2. 캐싱 레이어 제거 또는 스펙에 추가
-3. 누락된 기능에 대해 `gido code create user-auth --tier core` 실행
+2. 캐싱 계층 제거 또는 스펙에 추가
+3. 누락된 기능에 `/gido:code:create user-auth --tier core` 실행
 ```
 
-### 전체 스펙 분석
+### All Specs Analysis
 
 ```bash
 gido analyze gap
 ```
 
-`.gido/specs/`의 모든 스펙에 대한 갭을 분석합니다.
+Analyzes gap for all specs in `.gido/specs/`.
 
-### 상세 분석
+### Detailed Analysis
 
 ```bash
 gido analyze gap user-auth --detailed
 ```
 
-요구사항별 코드 매핑을 줄별로 포함합니다.
+Includes line-by-line mapping of requirements to code.
 
-### JSON으로 내보내기
+### Export as JSON
 
 ```bash
 gido analyze gap user-auth --format json --output gap.json
@@ -226,136 +240,195 @@ gido analyze gap user-auth --format json --output gap.json
 }
 ```
 
-## 갭 분석 프로세스
+## Diotima Ladder (Eros Algorithm)
 
-### 1. 스펙 로드
+Gap analysis includes the **Diotima 6-Layer Ladder** — a hierarchical quality assessment inspired by Plato's Symposium.
+
+### Layer Structure
+
+| Layer | Name | Category Prefix | Unlock Threshold |
+|-------|------|-----------------|-----------------|
+| 0 | 기능 (Functional) | G-SFR | - (always unlocked) |
+| 1 | 데이터 (Data) | G-DAR | Layer 0 ≥ 70% |
+| 2 | 비기능 (Non-Functional) | G-SNR | Layer 1 ≥ 70% |
+| 3 | 보안 (Security) | G-SER | Layer 2 ≥ 70% |
+| 4 | 검증 (Verification) | G-TER | Layer 3 ≥ 70% |
+| 5 | 준수 (Compliance) | G-COR | Layer 4 ≥ 70% |
+
+### Ladder Display (Default)
+
+```
+  ╔══ Diotima Ladder: user-auth ══╗
+  ║ ▓▓▓▓▓▓▓▓░░  기능      70%  ║
+  ║ ▓▓▓▓░░░░░░  데이터    40%  🔒 ║
+  ║ ░░░░░░░░░░  비기능     0%  🔒 ║
+  ║ ░░░░░░░░░░  보안       0%  🔒 ║
+  ║ ░░░░░░░░░░  검증       0%  🔒 ║
+  ║ ░░░░░░░░░░  준수       0%  🔒 ║
+  ╚═══════════════════════════════╝
+```
+
+### DeficiencySuggestion
+
+Each gap analysis generates actionable suggestions:
+
+| Type | Priority | Condition |
+|------|----------|-----------|
+| `AddRequirement` | 1 (Critical) | MUST severity + Open |
+| `FixLayer` | 2 (Important) | Locked layer with deficiencies |
+| `BacklogDefer` | 3 (Backlog) | SHOULD/MAY severity |
+
+### Output Modes
 
 ```bash
-# .gido/specs/{spec}/requirements.md 읽기
+# Default: Diotima ladder with suggestions
+gido analyze gap user-auth
+
+# Flat: Legacy-compatible list output
+gido analyze gap user-auth --flat
+
+# JSON: Machine-readable for CI/CD
+gido analyze gap user-auth --json
 ```
 
-### 2. 요구사항 파싱
+### Eros Cycle
 
-다음 정보로 요구사항 추출:
-- 요구사항 ID (G-XXX-YYY-ZZZ)
-- 티어 (MVP/Core/Product/RFP)
-- 우선순위 (MUST/SHOULD/MAY)
+The Eros Algorithm tracks deficiency resolution across cycles:
+- Each cycle starts from the lowest layer
+- Deficiencies resolved at each layer unlock the next
+- Escalated (unresolvable) deficiencies are tracked separately
+- Cycle history stored in `.gido/data/deficiency/history.jsonl`
 
-### 3. 코드 스캔
+## Gap Analysis Process
 
-구현에서 다음을 검색:
-- 요구사항과 일치하는 함수 이름
-- 요구사항을 다루는 테스트 케이스
-- 요구사항용 API 엔드포인트
-- 요구사항용 데이터 모델
+### 1. Load Spec
 
-### 4. 일치율 계산
-
-```
-일치율 = (구현됨 / 전체) × 100
-
-페널티:
-- 누락된 요구사항: -10%
-- 추가 기능: -5%
-- 부분 구현: -5%
+```bash
+# Reads .gido/specs/{spec}/requirements.md
 ```
 
-### 5. 보고서 생성
+### 2. Parse Requirements
 
-실행 가능한 권장사항과 함께 갭 분석을 출력합니다.
+Extracts all requirements with:
+- Requirement ID (G-XXX-YYY-ZZZ)
+- Tier (MVP/Core/Product/RFP)
+- Priority (MUST/SHOULD/MAY)
 
-## 관련 명령어
+### 3. Scan Code
 
-| 명령어 | 용도 |
-|--------|------|
-| `/gido:analyze:mapping` | 스펙-코드 매핑 보기 |
-| `/gido:analyze:sync` | 동기화 상태 확인 |
-| `/gido:code:create` | 누락된 코드 생성 |
-| `/gido:code:review` | 검증 전 리뷰 |
+Searches implementation for:
+- Function names matching requirements
+- Test cases covering requirements
+- API endpoints for requirements
+- Data models for requirements
 
-## 워크플로우 맥락
+### 4. Calculate Match
+
+```
+Match Rate = (Implemented / Total) × 100
+
+Penalties:
+- Missing requirement: -10%
+- Extra feature: -5%
+- Partial implementation: -5%
+```
+
+### 5. Generate Report
+
+Outputs gap analysis with actionable recommendations.
+
+## Related Commands
+
+| Command | Purpose |
+|---------|---------|
+| `/gido:analyze:mapping` | View spec-code mappings |
+| `/gido:analyze:sync` | Check sync status |
+| `/gido:code:create` | Generate missing code |
+| `/gido:code:review` | Review before verification |
+
+## Workflow Context
 
 ```mermaid
 graph LR
     A["/gido:spec"] --> B["/gido:code:create"]
     B --> C["/gido:analyze:gap"]
     C -->|90%+| D["/gido:verify"]
-    C -->|<90%| E["갭 수정"]
+    C -->|<90%| E["Fix Gaps"]
     E --> B
 ```
 
-## 팁
+## Tips
 
-- **조기 분석**: 개발 중 갭 확인
-- **일치율 90%+**: 검증 전 목표
-- **추가 기능**: K-SPEC-001 위반, 제거 또는 문서화
-- **누락된 요구사항**: `/gido:code:create`로 구현
-- **진행률 추적**: 시간에 따른 일치율 비교
+- **Analyze Early**: Check gap during development
+- **Match Rate 90%+**: Target before verification
+- **Extra Features**: Violates K-SPEC-001, remove or document
+- **Missing Requirements**: Use `/gido:code:create` to implement
+- **Track Progress**: Compare match rates over time
 
-## 문제 해결
+## Troubleshooting
 
-| 문제 | 해결책 |
-|------|--------|
-| "스펙을 찾을 수 없음" | `.gido/specs/{name}/requirements.md` 존재 확인 |
-| "코드를 찾을 수 없음" | `src/`에 구현 존재 확인 |
-| "낮은 일치율" | 누락된 요구사항 구현 |
-| "추가 기능 발견" | 제거하거나 스펙에 추가 |
+| Issue | Solution |
+|-------|----------|
+| "Spec not found" | Check `.gido/specs/{name}/requirements.md` exists |
+| "No code found" | Check implementation exists in `src/` |
+| "Low match rate" | Implement missing requirements |
+| "Extra features detected" | Remove or add to spec |
 
-## 종료 코드
+## Exit Codes
 
-| 코드 | 의미 | 조치 |
-|------|------|------|
-| 0 | 분석 완료 | 결과 검토 |
-| 1 | 스펙을 찾을 수 없음 | 먼저 스펙 생성 |
-| 2 | 요구사항을 찾을 수 없음 | 스펙에 요구사항 추가 |
-| 3 | 코드를 찾을 수 없음 | 먼저 기능 구현 |
+| Code | Meaning | Action |
+|------|---------|--------|
+| 0 | Analysis complete | Review results |
+| 1 | Spec not found | Create spec first |
+| 2 | No requirements found | Add requirements to spec |
+| 3 | Code not found | Implement feature first |
 
-## 갭 해결 전략
+## Gap Resolution Strategies
 
-### 전략 1: 누락 구현
+### Strategy 1: Implement Missing
 
 ```bash
-# 누락된 요구사항 자동 생성
+# Auto-generate missing requirements
 gido code create user-auth --tier core
 ```
 
-### 전략 2: 스펙 업데이트
+### Strategy 2: Update Spec
 
 ```bash
-# 스펙에 추가 기능 추가
+# Add extra features to spec
 gido spec edit user-auth
-# 캐싱 레이어용 G-SFR-CACHE-001 추가
+# Add G-SFR-CACHE-001 for caching layer
 ```
 
-### 전략 3: 추가 제거
+### Strategy 3: Remove Extra
 
 ```bash
-# 스펙에 없는 기능 제거
-# 추가 코드 수동 삭제
+# Remove features not in spec
+# Manually delete extra code
 ```
 
-## 일치율 추적
+## Match Rate Tracking
 
-개선 측정을 위한 시간 경과에 따른 일치율 추적:
+Track match rate over time to measure improvement:
 
 ```markdown
-## 일치율 기록
+## Match Rate History
 
-| 날짜 | user-auth | payment-api | admin-panel | 전체 |
-|------|-----------|-------------|-------------|------|
+| Date | user-auth | payment-api | admin-panel | Overall |
+|------|-----------|-------------|-------------|---------|
 | 2026-02-09 | 75% | 60% | 85% | 73% |
 | 2026-02-08 | 70% | 55% | 80% | 68% |
 | 2026-02-07 | 65% | 50% | 75% | 63% |
 
-**추세**: 주간 +5% 개선 📈
+**Trend**: +5% weekly improvement 📈
 ```
 
-## 헌법 준수
+## Constitution Compliance
 
-갭 분석 중 다음을 확인:
+During gap analysis, verify:
 
-| 규칙 | 확인 |
-|------|------|
-| **K-SPEC-001** | 스펙에 있는 기능만 구현 |
-| **K-SPEC-003** | 범위를 목표 티어로 제한 |
-| **K-TDD-002** | 구현된 기능에 테스트 존재 |
+| Rule | Check |
+|------|-------|
+| **K-SPEC-001** | Only spec features implemented |
+| **K-SPEC-003** | Scope limited to target tier |
+| **K-TDD-002** | Tests exist for implemented features |

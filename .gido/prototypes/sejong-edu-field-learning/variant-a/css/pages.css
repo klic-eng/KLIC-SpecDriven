@@ -1,0 +1,600 @@
+/* pages.css - 페이지별 스타일 */
+
+/* === SCR-HOME (통합 포털 홈) === */
+.home-welcome {
+  background: linear-gradient(135deg, var(--color-primary) 0%, #1565C0 100%);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-xl) var(--spacing-card-padding);
+  color: #fff;
+  margin-bottom: var(--spacing-xl);
+  position: relative;
+  overflow: hidden;
+}
+
+.home-welcome::before {
+  content: '';
+  position: absolute;
+  right: -40px;
+  top: -40px;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.05);
+}
+
+.home-welcome::after {
+  content: '';
+  position: absolute;
+  right: 40px;
+  bottom: -60px;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.07);
+}
+
+.home-welcome__greeting {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  margin-bottom: 4px;
+}
+
+.home-welcome__desc {
+  font-size: var(--font-size-label);
+  opacity: 0.85;
+}
+
+.home-welcome__date {
+  font-size: var(--font-size-xs);
+  opacity: 0.7;
+  margin-top: var(--spacing-sm);
+}
+
+/* 내 신청 현황 카드 */
+.my-status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-xl);
+}
+
+.my-status-card {
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: var(--spacing-md) var(--spacing-lg);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  cursor: pointer;
+  transition: var(--transition-normal);
+  border-left: 4px solid transparent;
+}
+
+.my-status-card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+
+.my-status-card--tour { border-left-color: var(--color-status-pending); }
+.my-status-card--rent { border-left-color: var(--color-status-processing); }
+.my-status-card--care { border-left-color: var(--color-status-complete); }
+.my-status-card--field { border-left-color: var(--color-primary); }
+
+.my-status-card__icon {
+  font-size: 28px;
+  flex-shrink: 0;
+}
+
+.my-status-card__info {
+  flex: 1;
+}
+
+.my-status-card__title {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.my-status-card__detail {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  margin-top: 2px;
+}
+
+/* 공지사항 */
+.home-notice-card {
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.home-notice-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-md) var(--spacing-card-padding);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.home-notice-card__title {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* === SCR-TOUR-APPLY (수학여행 신청) === */
+.step-form-container {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: var(--spacing-xl);
+  align-items: start;
+}
+
+.step-form-main {
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: var(--spacing-xl);
+}
+
+.step-panel {
+  display: none;
+}
+
+.step-panel.is-active {
+  display: block;
+  animation: fadeIn 0.2s ease;
+}
+
+.step-panel__title {
+  font-size: var(--font-size-heading-section);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  margin-bottom: var(--spacing-lg);
+  padding-bottom: var(--spacing-md);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--spacing-form-field-gap);
+}
+
+.form-grid-full {
+  grid-column: 1 / -1;
+}
+
+/* 안내 사이드바 */
+.step-guide {
+  position: sticky;
+  top: calc(var(--layout-header-height) + var(--spacing-xl));
+}
+
+.step-guide-card {
+  background: var(--color-primary-light);
+  border: 1px solid rgba(26,92,168,0.2);
+  border-radius: var(--radius-card);
+  padding: var(--spacing-lg);
+}
+
+.step-guide-card__title {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+  margin-bottom: var(--spacing-md);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.step-guide-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.step-guide-item {
+  display: flex;
+  gap: var(--spacing-sm);
+  font-size: var(--font-size-label);
+  color: var(--color-text-secondary);
+}
+
+.step-guide-item__num {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: var(--font-weight-bold);
+  flex-shrink: 0;
+}
+
+/* === SCR-TOUR-STATUS === */
+.status-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+/* === SCR-INST-FORM (강사 제안서) === */
+.form-section {
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  margin-bottom: var(--spacing-md);
+}
+
+.form-section__header {
+  padding: var(--spacing-md) var(--spacing-card-padding);
+  background: var(--color-bg-page);
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.form-section__title {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.form-section__body {
+  padding: var(--spacing-xl) var(--spacing-card-padding);
+}
+
+.review-complete-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  background: var(--color-status-complete-bg);
+  color: var(--color-status-complete);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* === SCR-FIELD-BOARD (정보 공개방) === */
+.board-write-btn-wrap {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--spacing-md);
+}
+
+/* === SCR-RENT-APPLY (교구 대여) === */
+.conflict-warning {
+  background: var(--color-warning-bg);
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-md);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-md);
+}
+
+.conflict-warning__icon {
+  color: var(--color-warning);
+  font-size: 20px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* === SCR-RENT-STATUS (대여 현황) === */
+.rent-status-summary {
+  margin-bottom: var(--spacing-xl);
+}
+
+/* === SCR-CARE-RESERVE (돌봄교실) === */
+.care-reserve-layout {
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: var(--spacing-xl);
+  align-items: start;
+}
+
+.care-calendar-wrap {
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: var(--spacing-xl);
+}
+
+.care-form-panel {
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: var(--spacing-xl);
+  position: sticky;
+  top: calc(var(--layout-header-height) + var(--spacing-xl));
+}
+
+.care-time-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-md);
+}
+
+.time-slot-btn {
+  padding: var(--spacing-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  font-size: var(--font-size-xs);
+  text-align: center;
+  cursor: pointer;
+  transition: var(--transition-fast);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+}
+
+.time-slot-btn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.time-slot-btn.is-selected {
+  background: var(--color-primary);
+  color: #fff;
+  border-color: var(--color-primary);
+}
+
+.time-slot-btn.is-disabled {
+  background: var(--color-bg-page);
+  color: var(--color-text-placeholder);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* 인라인 캘린더 오버라이드 */
+.care-flatpickr .flatpickr-calendar {
+  width: 100% !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+
+/* === SCR-ADMIN-DASH (관리자) === */
+.admin-chart-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-xl);
+}
+
+.chart-card {
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: var(--spacing-xl);
+}
+
+.chart-card__title {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  margin-bottom: var(--spacing-md);
+}
+
+.admin-queue-card {
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  margin-bottom: var(--spacing-md);
+}
+
+.admin-queue-card__header {
+  padding: var(--spacing-md) var(--spacing-card-padding);
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.admin-queue-card__title {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.badge-count {
+  background: var(--color-status-processing);
+  color: #fff;
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  font-weight: var(--font-weight-bold);
+}
+
+/* === SCR-ADMIN-SETTINGS (관리자 설정) === */
+.settings-section {
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  margin-bottom: var(--spacing-md);
+}
+
+.settings-section__header {
+  padding: var(--spacing-md) var(--spacing-card-padding);
+  background: var(--color-bg-page);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.settings-section__title {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.settings-section__body {
+  padding: var(--spacing-xl) var(--spacing-card-padding);
+}
+
+.board-name-item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-sm) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.board-name-item:last-child {
+  border-bottom: none;
+}
+
+.board-name-item__label {
+  font-size: var(--font-size-label);
+  color: var(--color-text-secondary);
+  min-width: 120px;
+}
+
+.board-name-item__input {
+  flex: 1;
+  height: 36px;
+  padding: 0 var(--spacing-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  font-size: var(--font-size-label);
+}
+
+.board-name-item__btn {
+  flex-shrink: 0;
+}
+
+/* 권한 부여 UI */
+.permission-search-row {
+  display: flex;
+  gap: var(--spacing-sm);
+  align-items: flex-end;
+}
+
+.permission-result-list {
+  margin-top: var(--spacing-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  overflow: hidden;
+}
+
+.permission-result-item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.permission-result-item:last-child {
+  border-bottom: none;
+}
+
+.permission-result-item__name {
+  flex: 1;
+  font-size: var(--font-size-label);
+}
+
+.permission-result-item__role {
+  min-width: 140px;
+}
+
+.permission-role-select {
+  height: 36px;
+  padding: 0 var(--spacing-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  font-size: var(--font-size-label);
+  width: 100%;
+}
+
+/* === 배너 관리 === */
+.banner-list-item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--spacing-sm);
+}
+
+.banner-list-item__thumb {
+  width: 100px;
+  height: 60px;
+  background: var(--color-bg-page);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  flex-shrink: 0;
+}
+
+.banner-list-item__info {
+  flex: 1;
+}
+
+.banner-list-item__title {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.banner-list-item__period {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  margin-top: 2px;
+}
+
+/* === Flatpickr 커스터마이즈 === */
+.flatpickr-day.selected,
+.flatpickr-day.startRange,
+.flatpickr-day.endRange {
+  background: var(--color-primary) !important;
+  border-color: var(--color-primary) !important;
+}
+
+.flatpickr-day:hover {
+  background: var(--color-primary-light) !important;
+  color: var(--color-primary) !important;
+}
+
+.flatpickr-day.disabled,
+.flatpickr-day.disabled:hover {
+  background: var(--color-bg-page) !important;
+  color: var(--color-text-placeholder) !important;
+  text-decoration: line-through;
+}
+
+.flatpickr-day.today {
+  border-color: var(--color-primary) !important;
+  color: var(--color-primary) !important;
+}
+
+/* === Tom Select 커스터마이즈 === */
+.ts-wrapper .ts-control {
+  border-color: var(--color-border) !important;
+  border-radius: var(--radius-button) !important;
+  font-size: var(--font-size-base) !important;
+  min-height: 48px !important;
+}
+
+.ts-wrapper.focus .ts-control {
+  border-color: var(--color-primary) !important;
+  box-shadow: var(--shadow-focus) !important;
+}

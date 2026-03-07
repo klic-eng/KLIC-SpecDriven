@@ -11,17 +11,13 @@ import { Constitution } from './pages/Constitution';
 import { SyncStatus } from './pages/SyncStatus';
 // Validation 페이지 제거됨 - Quality 페이지로 통합
 import { Quality } from './pages/Quality';
-import { Phases } from './pages/Phases';
 import { Search } from './pages/Search';
 import { Diff } from './pages/Diff';
 import { Impact } from './pages/Impact';
 import { ImpactList } from './pages/ImpactList';
-import { Compliance } from './pages/Compliance';
-import { AutoFix } from './pages/AutoFix';
 import { GidoAssistant } from './pages/GidoAssistant';
-import { MappingPage } from './pages/MappingPage';
-import { HadaReview } from './pages/HadaReview';
 import { SteeringPage } from './pages/SteeringPage';
+import { FdePage } from './pages/FdePage';
 // MUSE pages
 import { MuseDashboard } from './pages/MuseDashboard';
 import { MusePatterns } from './pages/MusePatterns';
@@ -56,18 +52,14 @@ function AppRoutes() {
         <Route path="/constitution" element={<Constitution />} />
         <Route path="/sync" element={<SyncStatus />} />
         <Route path="/quality" element={<Quality />} />
-        <Route path="/phases" element={<Phases />} />
         <Route path="/search" element={<Search />} />
         <Route path="/diff/:id" element={<Diff />} />
         <Route path="/impact" element={<ImpactList />} />
         <Route path="/impact/:id/:phase" element={<Impact />} />
         <Route path="/impact/:id" element={<Impact />} />
-        <Route path="/compliance" element={<Compliance />} />
         <Route path="/amen" element={<Navigate to="/muse" replace />} />
-        <Route path="/autofix" element={<AutoFix />} />
+        <Route path="/fde" element={<FdePage />} />
         <Route path="/assistant" element={<GidoAssistant />} />
-        <Route path="/mapping" element={<MappingPage />} />
-        <Route path="/hada" element={<HadaReview />} />
         {/* MUSE Routes */}
         <Route path="/muse" element={<MuseDashboard />} />
         <Route path="/muse/patterns" element={<MusePatterns />} />

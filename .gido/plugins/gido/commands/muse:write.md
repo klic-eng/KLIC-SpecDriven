@@ -1,184 +1,184 @@
 ---
 name: gido:muse:write
-description: MUSE 메모리 파일 전체 내용을 작성할 때 사용
+description: 파일 쓰기
 cli_command: gido muse write --type <type> --content <content>
 category: muse
 arguments:
   - name: --type
-    description: 파일 타입 (soul, memory, heartbeat)
+    description: File type (soul, memory, heartbeat)
     required: true
     type: string
   - name: --content
-    description: 파일 내용 (마크다운 형식)
+    description: File content (Markdown formatted)
     required: true
     type: string
   - name: --file
-    description: 내용 파일 경로 (--content 대안)
+    description: Content file path (alternative to --content)
     required: false
     type: string
 examples:
   - command: gido muse write --type soul --content "# Project Soul\n\n## Vision\n..."
-    description: 프로젝트 소울 직접 작성
+    description: Write project soul directly
   - command: gido muse write --type memory --file memory-backup.md
-    description: 파일에서 메모리 작성
+    description: Write memory from file
 related:
   - gido:muse:read
   - gido:muse:append
   - gido:muse:list
 workflows:
-  - name: "MUSE 복원 워크플로우"
+  - name: "MUSE Restore Workflow"
     steps:
-      - 백업 파일 읽기
+      - Read backup file
       - gido:muse:write
-      - 내용 복원 확인
-  - name: "MUSE 대량 업데이트 워크플로우"
+      - Verify content restored
+  - name: "MUSE Bulk Update Workflow"
     steps:
-      - 내용 준비
+      - Prepare content
       - gido:muse:write
       - gido:muse:read
-      - 업데이트 확인
+      - Confirm update
 ---
 
-# /gido:muse:write - MUSE 파일 작성
+# /gido:muse:write - Write MUSE Files
 
-## 개요
+## Overview
 
-MUSE 메모리 파일의 전체 내용을 작성합니다. 기존 파일 내용을 새 내용으로 대체합니다.
+Write entire MUSE memory file contents. Replaces existing file content with new content.
 
-**핵심 원칙**: 직접적인 파일 제어. 전체 교체가 필요할 때 전체 MUSE 파일을 작성합니다.
+**Core principle**: Direct file control. Write entire MUSE files when you need complete replacement.
 
-## 사용 시기
+## When to Use
 
-**다음 경우에 사용:**
-- 백업에서 MUSE 복원
-- 메모리 내용 대량 업데이트
-- 전체 파일 내용 교체
-- 다른 시스템에서 마이그레이션
+**Use when:**
+- Restoring MUSE from backup
+- Bulk updating memory content
+- Replacing entire file contents
+- Migrating from another system
 
-**다음 경우에 사용하지 않음:**
-- 단일 항목 추가 (대신 `/gido:muse:append` 사용)
-- 파일 읽기 (대신 `/gido:muse:read` 사용)
-- 패턴 분석 실행 (대신 `/gido:muse:analyze` 사용)
+**Don't use when:**
+- Adding single entries (use `/gido:muse:append` instead)
+- Reading files (use `/gido:muse:read` instead)
+- Running pattern analysis (use `/gido:muse:analyze` instead)
 
-## CLI 명령어
+## CLI Command
 
 ```bash
 gido muse write --type <type> --content <content> [options]
 ```
 
-## 인자
+## Arguments
 
-| 인자 | 타입 | 필수 | 설명 |
+| Argument | Type | Required | Description |
 |----------|------|----------|-------------|
-| `--type` | string | 예 | 파일 타입: soul, memory, heartbeat |
-| `--content` | multi | 예* | 파일 내용 (마크다운) |
-| `--file` | path | 예* | 내용 파일 경로 |
+| `--type` | string | Yes | File type: soul, memory, heartbeat |
+| `--content` | multi | Yes* | File content (Markdown) |
+| `--file` | path | Yes* | Content file path |
 
-*`--content` 또는 `--file` 중 하나가 필수
+*Either `--content` or `--file` is required
 
-## 옵션
+## Options
 
-| 옵션 | 타입 | 설명 | 기본값 |
+| Option | Type | Description | Default |
 |--------|------|-------------|---------|
-| `--backup` | flag | 작성 전 기존 파일 백업 | true |
-| `--validate` | flag | 내용 형식 검증 | true |
-| `--dry-run` | flag | 작성될 내용 표시 | false |
+| `--backup` | flag | Backup existing file before write | true |
+| `--validate` | flag | Validate content format | true |
+| `--dry-run` | flag | Show what would be written | false |
 
-## 파일 타입
+## File Types
 
-| 타입 | 파일 | 목적 |
+| Type | File | Purpose |
 |------|------|---------|
-| soul | soul.md | 프로젝트 정체성, 비전, 철학 |
-| memory | memory.md | 학습된 패턴과 지식 |
-| heartbeat | heartbeat.md | 활동 추적 및 상태 |
+| soul | soul.md | Project identity, vision, philosophy |
+| memory | memory.md | Learned patterns and knowledge |
+| heartbeat | heartbeat.md | Activity tracking and pulse |
 
-## 사용 예시
+## Usage Examples
 
-### 소울 내용 작성
+### Write Soul Content
 
 ```bash
 gido muse write --type soul --content '# Project Soul
 
 ## Vision
-TDD를 모두에게 접근 가능하게 만드는 도구 구축
+Building tools that make TDD accessible to everyone.
 
 ## Philosophy
-- 품질 우선
-- 모든 곳에 자동화
-- 지속적 학습
+- Quality first
+- Automation everywhere
+- Learning continuously
 
 ## Identity
-GIDO CLI: 스펙 주도 개발 도구
+GIDO CLI: Spec-driven development tool
 '
 ```
 
-**출력:**
+**Output:**
 ```markdown
-✅ soul.md에 작성 중...
+✅ Writing to soul.md...
 
-### 백업 생성됨
+### Backup created
   → soul.md.backup
 
-### 내용 작성 중 (245 bytes)
-  ✅ 형식 검증됨
-  ✅ 내용 작성됨
+### Writing content (245 bytes)
+  ✅ Format validated
+  ✅ Content written
 
-### 파일 업데이트됨
-  타입: soul
-  크기: 245 bytes
-  백업: soul.md.backup
+### File Updated
+  Type: soul
+  Size: 245 bytes
+  Backup: soul.md.backup
 ```
 
-### 파일에서 메모리 작성
+### Write Memory from File
 
 ```bash
 gido muse write --type memory --file memory-backup.md
 ```
 
-**출력:**
+**Output:**
 ```markdown
-✅ 파일에서 memory.md에 작성 중...
+✅ Writing to memory.md from file...
 
-### 소스 읽기
-  파일: memory-backup.md
-  크기: 8.5 KB
+### Reading source
+  File: memory-backup.md
+  Size: 8.5 KB
 
-### 백업 생성됨
+### Backup created
   → memory.md.backup
 
-### 내용 작성 중
-  ✅ 8,432 bytes 작성됨
+### Writing content
+  ✅ 8,432 bytes written
 
-### 파일 업데이트됨
-  타입: memory
-  크기: 8.4 KB
-  항목: 142 패턴
+### File Updated
+  Type: memory
+  Size: 8.4 KB
+  Entries: 142 patterns
 ```
 
-### 미리보기 (Dry Run)
+### Dry Run (Preview)
 
 ```bash
 gido muse write --type soul --content '# New Soul' --dry-run
 ```
 
-**출력:**
+**Output:**
 ```markdown
-⚠️  미리보기 모드 - 변경사항 없음
+⚠️  Dry run mode - no changes made
 
-### soul.md에 작성될 내용:
+### Would write to soul.md:
 
 ```markdown
 # New Soul
 ```
 
-### 파일 정보:
-  크기: 10 bytes
-  라인: 1
+### File info:
+  Size: 10 bytes
+  Lines: 1
 
-### 변경사항 적용을 위해 --no-dry-run 사용
+### Use --no-dry-run to apply changes
 ```
 
-### 하트비트 대량 업데이트
+### Bulk Update Heartbeat
 
 ```bash
 gido muse write --type heartbeat --content '# MUSE Heartbeat
@@ -187,51 +187,51 @@ gido muse write --type heartbeat --content '# MUSE Heartbeat
 
 | Date | Event | Details | Impact |
 |------|-------|---------|--------|
-| 2026-02-09 | Pattern Learning | 12개 새 패턴 학습 | +12 instincts |
-| 2026-02-09 | Skill Extraction | error-handling 스킬 추출 | +1 skill |
+| 2026-02-09 | Pattern Learning | Learned 12 new patterns | +12 instincts |
+| 2026-02-09 | Skill Extraction | Extracted error-handling skill | +1 skill |
 '
 ```
 
-**출력:**
+**Output:**
 ```markdown
-✅ heartbeat.md에 작성 중...
+✅ Writing to heartbeat.md...
 
-### 내용 작성 중 (312 bytes)
-  ✅ 테이블 형식 검증됨
-  ✅ 내용 작성됨
+### Writing content (312 bytes)
+  ✅ Table format validated
+  ✅ Content written
 
-### 파일 업데이트됨
-  타입: heartbeat
-  크기: 312 bytes
-  항목: 2 활동
+### File Updated
+  Type: heartbeat
+  Size: 312 bytes
+  Entries: 2 activities
 ```
 
-## 내용 형식
+## Content Format
 
-### soul.md 형식
+### soul.md Format
 
 ```markdown
 # Project Soul
 
 ## Vision
-이 프로젝트가 달성하고자 하는 것은?
+What does this project aim to achieve?
 
 ## Philosophy
-우리의 핵심 원칙은?
+What are our core principles?
 
 ## Identity
-우리는 누구인가? 무엇이 우리를 독특하게 만드는가?
+Who are we? What makes us unique?
 
 ## Values
-우리가 중요하게 생각하는 것은?
+What do we care about?
 
 ## Goals
-- 단기 (0-3개월)
-- 중기 (3-6개월)
-- 장기 (6개월 이상)
+- Short-term (0-3 months)
+- Medium-term (3-6 months)
+- Long-term (6+ months)
 ```
 
-### memory.md 형식
+### memory.md Format
 
 ```markdown
 # MUSE Memory
@@ -256,11 +256,11 @@ gido muse write --type heartbeat --content '# MUSE Heartbeat
 ## Lessons Learned
 
 ### Session 2026-02-09
-**Pattern Learned**: 향상된 스킬 템플릿 형식
-**Key Insight**: 사용자는 명확한 안내가 필요함
+**Pattern Learned**: Enhanced skill template format
+**Key Insight**: Users need clear guidance
 ```
 
-### heartbeat.md 형식
+### heartbeat.md Format
 
 ```markdown
 # MUSE Heartbeat
@@ -269,7 +269,7 @@ gido muse write --type heartbeat --content '# MUSE Heartbeat
 
 | Date | Event | Details | Impact |
 |------|-------|---------|--------|
-| 2026-02-09 | Pattern Learning | 12 패턴 학습 | +12 |
+| 2026-02-09 | Pattern Learning | Learned 12 patterns | +12 |
 
 ## Learning Velocity
 
@@ -279,137 +279,137 @@ gido muse write --type heartbeat --content '# MUSE Heartbeat
 
 ## Milestones
 
-- [x] MUSE 시스템 초기화됨
-- [x] 첫 번째 패턴 학습됨
-- [ ] 200 패턴 마일스톤
+- [x] MUSE system initialized
+- [x] First pattern learned
+- [ ] 200 patterns milestone
 ```
 
-## 백업 동작
+## Backup Behavior
 
-기본적으로 `gido muse write`는 백업을 생성합니다:
+By default, `gido muse write` creates backups:
 
 ```
 .gido/muse/
-├── soul.md          # 현재 파일
-├── soul.md.backup   # 작성 전 백업
+├── soul.md          # Current file
+├── soul.md.backup   # Backup before write
 ├── memory.md
 ├── memory.md.backup
 ├── heartbeat.md
 └── heartbeat.md.backup
 ```
 
-백업 비활성화:
+Disable backup:
 ```bash
 gido muse write --type soul --content '...' --no-backup
 ```
 
-## 검증
+## Validation
 
-### 형식 검증
+### Format Validation
 
 ```bash
 gido muse write --type memory --content 'Invalid format' --validate
 ```
 
-검증 항목:
-- 마크다운 구문
-- 필수 섹션 존재
-- 테이블 형식 (heartbeat)
-- 헤더 구조
+Validates:
+- Markdown syntax
+- Required sections present
+- Table format (heartbeat)
+- Header structure
 
-### 검증 오류
+### Validation Errors
 
 ```markdown
-❌ 검증 실패
+❌ Validation failed
 
-### 오류:
-  - 필수 섹션 누락: ## Learning Statistics
-  - heartbeat에서 잘못된 테이블 형식
-  - 15번째 줄에 마크다운 구문 오류
+### Errors:
+  - Missing required section: ## Learning Statistics
+  - Invalid table format in heartbeat
+  - Markdown syntax error at line 15
 
-### 문제를 수정하거나 --no-validate로 건너뛰기
+### Fix issues or use --no-validate to skip
 ```
 
-## 관련 명령어
+## Related Commands
 
-| 명령어 | 목적 |
+| Command | Purpose |
 |---------|---------|
-| `/gido:muse:read` | MUSE 파일 읽기 |
-| `/gido:muse:append` | 파일에 항목 추가 |
-| `/gido:muse:list` | MUSE 파일 나열 |
-| `/gido:muse:analyze` | 패턴 분석 |
+| `/gido:muse:read` | Read MUSE files |
+| `/gido:muse:append` | Add entries to files |
+| `/gido:muse:list` | List MUSE files |
+| `/gido:muse:analyze` | Analyze patterns |
 
-## 팁
+## Tips
 
-- **항상 백업**: 안전을 위해 백업 활성화 유지
-- **먼저 검증**: 형식 확인을 위해 `--validate` 사용
-- **미리보기**: `--dry-run`으로 변경사항 미리보기
-- **파일 사용**: 큰 내용의 경우 `--content` 대신 `--file` 사용
-- **버전 관리**: 기록을 위해 백업 커밋
+- **Always Backup**: Keep backups enabled for safety
+- **Validate First**: Use `--validate` to check format
+- **Dry Run**: Preview changes with `--dry-run`
+- **Use Files**: For large content, use `--file` instead of `--content`
+- **Version Control**: Commit backups for history
 
-## 문제 해결
+## Troubleshooting
 
-| 문제 | 해결책 |
+| Issue | Solution |
 |-------|----------|
-| "검증 실패" | 내용 형식 확인 또는 `--no-validate` 사용 |
-| "파일이 너무 큼" | 인라인 내용 대신 `--file` 사용 |
-| "작성 실패" | 권한 및 디스크 공간 확인 |
-| "백업 실패" | 사용 가능한 공간 확인 또는 `--no-backup` 사용 |
+| "Validation failed" | Check content format or use `--no-validate` |
+| "File too large" | Use `--file` instead of inline content |
+| "Write failed" | Check permissions and disk space |
+| "Backup failed" | Check available space or use `--no-backup` |
 
-## 종료 코드
+## Exit Codes
 
-| 코드 | 의미 | 동작 |
+| Code | Meaning | Action |
 |------|---------|--------|
-| 0 | 파일 작성됨 | 작업 계속 |
-| 1 | 파일을 찾을 수 없음 | MUSE 초기화 확인 |
-| 2 | 잘못된 타입 | 유효한 타입 사용: soul, memory, heartbeat |
-| 3 | 검증 실패 | 내용 수정 또는 검증 건너뛰기 |
-| 4 | 작성 오류 | 권한 및 디스크 공간 확인 |
+| 0 | File written successfully | Continue working |
+| 1 | File not found | Check MUSE initialization |
+| 2 | Invalid type | Use valid type: soul, memory, heartbeat |
+| 3 | Validation failed | Fix content or skip validation |
+| 4 | Write error | Check permissions and disk space |
 
-## 백업에서 복원
+## Restore from Backup
 
 ```bash
-# 백업 복원
+# Restore backup
 mv .gido/muse/soul.md.backup .gido/muse/soul.md
 
-# 또는 작성 명령어 사용
+# Or use write command
 gido muse write --type soul --file .gido/muse/soul.md.backup
 ```
 
-## 다른 시스템에서 마이그레이션
+## Migrate from Another System
 
 ```bash
-# 이전 시스템에서 내보내기
+# Export from old system
 old-system export > my-memory.md
 
-# MUSE로 가져오기
+# Import to MUSE
 gido muse write --type memory --file my-memory.md
 
-# 가져오기 확인
+# Verify import
 gido muse read --type memory
 ```
 
-## 내용 템플릿
+## Content Templates
 
-### 최소 소울
+### Minimal Soul
 
 ```bash
 gido muse write --type soul --content '# Project Soul
 
 ## Vision
-<!-- 여기에 비전 작성 -->
+<!-- Your vision -->
 
 ## Philosophy
-<!-- 여기에 원칙 작성 -->
+<!-- Your principles -->
 
 ## Identity
-<!-- 여기에 정체성 작성 -->
+<!-- Who you are -->
 
 ## Values
-<!-- 여기에 가치 작성 -->'
+<!-- What matters -->'
 ```
 
-### 최소 메모리
+### Minimal Memory
 
 ```bash
 gido muse write --type memory --content '# MUSE Memory
@@ -421,10 +421,10 @@ gido muse write --type memory --content '# MUSE Memory
 
 ## Domain Knowledge
 
-<!-- 학습 시 도메인 추가 -->'
+<!-- Add domains as you learn -->'
 ```
 
-### 최소 하트비트
+### Minimal Heartbeat
 
 ```bash
 gido muse write --type heartbeat --content '# MUSE Heartbeat
@@ -433,5 +433,5 @@ gido muse write --type heartbeat --content '# MUSE Heartbeat
 
 | Date | Event | Details | Impact |
 |------|-------|---------|--------|
-| $(date +%Y-%m-%d) | Init | MUSE 초기화됨 | 시스템 준비됨 |'
+| $(date +%Y-%m-%d) | Init | MUSE initialized | System ready |'
 ```

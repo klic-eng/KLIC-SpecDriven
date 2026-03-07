@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>설정 - KLIC-Chat</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.min.css">
+  <link rel="stylesheet" href="./css/basic.css">
+  <link rel="stylesheet" href="./css/main.css">
+  <link rel="stylesheet" href="./css/sub.css">
+  <style>
+    /* Settings Layout */
+    .settings-layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Settings Sidebar */
+    .settings-sidebar {
+      width: 218px;
+      background: var(--gray-900);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
+    .settings-sidebar-header {
+      padding: var(--space-4);
+      border-bottom: 1px solid var(--gray-800);
+    }
+
+    .settings-sidebar-header h2 {
+      font-size: var(--font-size-base);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .settings-sidebar-header h2 i {
+      color: var(--primary);
+    }
+
+    .settings-nav {
+      flex: 1;
+      padding: var(--space-3);
+      overflow-y: auto;
+    }
+
+    .settings-nav-item {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      padding: var(--space-3);
+      border-radius: var(--radius-sm);
+      color: var(--gray-400);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      margin-bottom: 2px;
+    }
+
+    .settings-nav-item:hover {
+      background: var(--gray-800);
+      color: var(--gray-200);
+    }
+
+    .settings-nav-item.active {
+      background: var(--gray-700);
+      color: var(--white);
+    }
+
+    .settings-nav-item i {
+      font-size: 18px;
+      width: 24px;
+      text-align: center;
+    }
+
+    .settings-nav-item .badge {
+      margin-left: auto;
+      background: var(--primary);
+      color: var(--white);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 10px;
+    }
+
+    /* Settings Main */
+    .settings-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: var(--gray-800);
+    }
+
+    .settings-header {
+      height: 56px;
+      padding: 0 var(--space-6);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--gray-800);
+      border-bottom: 1px solid var(--gray-900);
+    }
+
+    .settings-header-left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+    }
+
+    .settings-header h1 {
+      font-size: var(--font-size-lg);
+      font-weight: 600;
+    }
+
+    .settings-content {
+      flex: 1;
+      padding: var(--space-6);
+      overflow-y: auto;
+      max-width: 660px;
+    }
+
+    /* Back Link */
+    .back-link {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding: var(--space-2) var(--space-3);
+      background: var(--gray-700);
+      border-radius: var(--radius-sm);
+      color: var(--gray-300);
+      font-size: var(--font-size-sm);
+      transition: all var(--transition-fast);
+    }
+
+    .back-link:hover {
+      background: var(--gray-600);
+      color: var(--white);
+      text-decoration: none;
+    }
+
+    /* Settings Section */
+    .settings-section {
+      margin-bottom: var(--space-6);
+    }
+
+    .settings-section-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--primary-light);
+      margin-bottom: var(--space-4);
+      padding-bottom: var(--space-2);
+      border-bottom: 1px solid var(--gray-700);
+    }
+
+    /* Avatar Section */
+    .avatar-section {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-6);
+      padding: var(--space-5);
+      background: var(--gray-700);
+      border-radius: var(--radius-md);
+      margin-bottom: var(--space-6);
+    }
+
+    .avatar-preview {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      background: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      font-weight: 700;
+      color: var(--white);
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .avatar-preview .status-dot {
+      position: absolute;
+      bottom: 4px;
+      right: 4px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 4px solid var(--gray-700);
+      background: var(--success);
+    }
+
+    .avatar-actions {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      justify-content: center;
+    }
+
+    .avatar-actions .btn {
+      width: fit-content;
+    }
+
+    .avatar-hint {
+      font-size: 12px;
+      color: var(--gray-500);
+      margin-top: var(--space-2);
+    }
+
+    /* Form Card */
+    .form-card {
+      background: var(--gray-700);
+      border-radius: var(--radius-md);
+      padding: var(--space-5);
+      margin-bottom: var(--space-4);
+    }
+
+    .form-card-title {
+      font-size: var(--font-size-sm);
+      font-weight: 600;
+      color: var(--white);
+      margin-bottom: var(--space-4);
+    }
+
+    .form-row {
+      margin-bottom: var(--space-4);
+    }
+
+    .form-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--gray-400);
+      margin-bottom: var(--space-2);
+    }
+
+    .form-input {
+      width: 100%;
+      padding: var(--space-3);
+      background: var(--gray-600);
+      border: 1px solid var(--gray-500);
+      border-radius: var(--radius-sm);
+      color: var(--gray-100);
+      font-size: var(--font-size-sm);
+      transition: all var(--transition-fast);
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(88, 101, 242, 0.2);
+    }
+
+    .form-input::placeholder {
+      color: var(--gray-500);
+    }
+
+    .form-hint {
+      font-size: 12px;
+      color: var(--gray-500);
+      margin-top: var(--space-2);
+    }
+
+    /* Status Selector */
+    .status-selector {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    .status-option {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      padding: var(--space-3);
+      background: var(--gray-600);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      border: 2px solid transparent;
+    }
+
+    .status-option:hover {
+      background: var(--gray-550, var(--gray-600));
+    }
+
+    .status-option.selected {
+      border-color: var(--primary);
+      background: rgba(88, 101, 242, 0.1);
+    }
+
+    .status-radio {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid var(--gray-500);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .status-option.selected .status-radio {
+      border-color: var(--primary);
+    }
+
+    .status-option.selected .status-radio::after {
+      content: '';
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+
+    .status-info {
+      flex: 1;
+    }
+
+    .status-name {
+      font-size: var(--font-size-sm);
+      font-weight: 500;
+      color: var(--white);
+    }
+
+    .status-desc {
+      font-size: 12px;
+      color: var(--gray-500);
+    }
+
+    .status-indicator-preview {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+
+    .status-indicator-preview.online { background: var(--success); }
+    .status-indicator-preview.idle { background: var(--warning); }
+    .status-indicator-preview.dnd { background: var(--error); }
+    .status-indicator-preview.offline { background: var(--offline); }
+
+    /* Toggle Row */
+    .toggle-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: var(--space-3) 0;
+      border-bottom: 1px solid var(--gray-600);
+    }
+
+    .toggle-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .toggle-info {
+      flex: 1;
+      padding-right: var(--space-4);
+    }
+
+    .toggle-title {
+      font-size: var(--font-size-sm);
+      font-weight: 500;
+      color: var(--white);
+      margin-bottom: 2px;
+    }
+
+    .toggle-desc {
+      font-size: 12px;
+      color: var(--gray-500);
+      line-height: 1.4;
+    }
+
+    /* Toggle Switch */
+    .toggle-switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: var(--gray-500);
+      transition: 0.3s;
+      border-radius: 24px;
+    }
+
+    .toggle-slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.3s;
+      border-radius: 50%;
+    }
+
+    .toggle-switch input:checked + .toggle-slider {
+      background-color: var(--primary);
+    }
+
+    .toggle-switch input:checked + .toggle-slider:before {
+      transform: translateX(20px);
+    }
+
+    .toggle-switch input:focus + .toggle-slider {
+      box-shadow: 0 0 0 2px rgba(88, 101, 242, 0.3);
+    }
+
+    /* Danger Zone */
+    .danger-zone {
+      background: rgba(237, 66, 69, 0.1);
+      border: 1px solid rgba(237, 66, 69, 0.3);
+      border-radius: var(--radius-md);
+      padding: var(--space-5);
+      margin-top: var(--space-6);
+    }
+
+    .danger-zone-title {
+      font-size: var(--font-size-sm);
+      font-weight: 600;
+      color: var(--error);
+      margin-bottom: var(--space-3);
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .danger-zone-desc {
+      font-size: 12px;
+      color: var(--gray-400);
+      margin-bottom: var(--space-4);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .settings-sidebar {
+        display: none;
+      }
+      .settings-content {
+        max-width: 100%;
+      }
+      .avatar-section {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="settings-layout">
+    <!-- Settings Sidebar -->
+    <aside class="settings-sidebar">
+      <div class="settings-sidebar-header">
+        <h2><i class="ri-settings-3-line"></i> 설정</h2>
+      </div>
+      <nav class="settings-nav">
+        <a href="settings.html" class="settings-nav-item active">
+          <i class="ri-user-line"></i>
+          <span>내 계정</span>
+        </a>
+        <a href="#" class="settings-nav-item">
+          <i class="ri-profile-line"></i>
+          <span>프로필</span>
+        </a>
+        <a href="#" class="settings-nav-item">
+          <i class="ri-shield-user-line"></i>
+          <span>개인정보 보호</span>
+        </a>
+        <a href="#" class="settings-nav-item">
+          <i class="ri-notification-3-line"></i>
+          <span>알림</span>
+          <span class="badge">3</span>
+        </a>
+        <a href="#" class="settings-nav-item">
+          <i class="ri-palette-line"></i>
+          <span>테마</span>
+        </a>
+        <a href="#" class="settings-nav-item">
+          <i class="ri-translate-2"></i>
+          <span>언어</span>
+        </a>
+        <a href="#" class="settings-nav-item">
+          <i class="ri-accessibility-line"></i>
+          <span>접근성</span>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="settings-main">
+      <!-- Header -->
+      <header class="settings-header">
+        <div class="settings-header-left">
+          <a href="index.html" class="back-link">
+            <i class="ri-arrow-left-line"></i>
+            채팅으로 돌아가기
+          </a>
+          <h1>내 계정</h1>
+        </div>
+      </header>
+
+      <!-- Content -->
+      <div class="settings-content">
+        <!-- Avatar Section -->
+        <div class="avatar-section">
+          <div class="avatar-preview">
+            김
+            <div class="status-dot"></div>
+          </div>
+          <div class="avatar-actions">
+            <button class="btn btn-primary btn-sm">
+              <i class="ri-image-line"></i>
+              아바타 변경
+            </button>
+            <button class="btn btn-ghost btn-sm">
+              <i class="ri-delete-bin-line"></i>
+              아바타 삭제
+            </button>
+            <p class="avatar-hint">JPG, PNG 또는 GIF. 최대 8MB.</p>
+          </div>
+        </div>
+
+        <!-- Account Info Section -->
+        <div class="settings-section">
+          <h3 class="settings-section-title">계정 정보</h3>
+          <div class="form-card">
+            <div class="form-row">
+              <label class="form-label">사용자명</label>
+              <input type="text" class="form-input" value="김보건" placeholder="사용자명 입력">
+              <p class="form-hint">다른 사용자에게 표시되는 이름입니다.</p>
+            </div>
+            <div class="form-row">
+              <label class="form-label">이메일</label>
+              <input type="email" class="form-input" value="bogeon.kim@klic.com" placeholder="이메일 입력">
+              <p class="form-hint">계정 복구 및 알림에 사용됩니다.</p>
+            </div>
+            <div class="form-row">
+              <label class="form-label">표시 이름</label>
+              <input type="text" class="form-input" value="보건" placeholder="표시 이름 (선택)">
+              <p class="form-hint">별명이나 닉네임을 설정할 수 있습니다.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Status Section -->
+        <div class="settings-section">
+          <h3 class="settings-section-title">상태</h3>
+          <div class="form-card">
+            <div class="status-selector">
+              <div class="status-option selected" onclick="this.classList.toggle('selected')">
+                <div class="status-radio"></div>
+                <div class="status-info">
+                  <div class="status-name">온라인</div>
+                  <div class="status-desc">활성 상태로 표시됩니다</div>
+                </div>
+                <div class="status-indicator-preview online"></div>
+              </div>
+              <div class="status-option" onclick="this.classList.toggle('selected')">
+                <div class="status-radio"></div>
+                <div class="status-info">
+                  <div class="status-name">자리비움</div>
+                  <div class="status-desc">잠시 자리를 비웠음을 표시합니다</div>
+                </div>
+                <div class="status-indicator-preview idle"></div>
+              </div>
+              <div class="status-option" onclick="this.classList.toggle('selected')">
+                <div class="status-radio"></div>
+                <div class="status-info">
+                  <div class="status-name">방해금지</div>
+                  <div class="status-desc">알림을 받지 않습니다</div>
+                </div>
+                <div class="status-indicator-preview dnd"></div>
+              </div>
+              <div class="status-option" onclick="this.classList.toggle('selected')">
+                <div class="status-radio"></div>
+                <div class="status-info">
+                  <div class="status-name">오프라인</div>
+                  <div class="status-desc">오프라인 상태로 표시됩니다</div>
+                </div>
+                <div class="status-indicator-preview offline"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Security Section -->
+        <div class="settings-section">
+          <h3 class="settings-section-title">보안</h3>
+          <div class="form-card">
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <div class="toggle-title">2단계 인증</div>
+                <div class="toggle-desc">로그인 시 추가 인증을 요구하여 계정을 보호합니다.</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div style="margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--gray-600);">
+              <button class="btn btn-secondary btn-sm">
+                <i class="ri-lock-password-line"></i>
+                비밀번호 변경
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Privacy Section -->
+        <div class="settings-section">
+          <h3 class="settings-section-title">개인정보</h3>
+          <div class="form-card">
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <div class="toggle-title">활동 상태 공개</div>
+                <div class="toggle-desc">다른 사용자가 내 온라인 상태를 볼 수 있습니다.</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <div class="toggle-title">읽음 상태 표시</div>
+                <div class="toggle-desc">내가 메시지를 읽었는지 다른 사용자가 볼 수 있습니다.</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <div class="toggle-title">DM 수신 허용</div>
+                <div class="toggle-desc">서버 멤버가 나에게 직접 메시지를 보낼 수 있습니다.</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Notifications Section -->
+        <div class="settings-section">
+          <h3 class="settings-section-title">알림</h3>
+          <div class="form-card">
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <div class="toggle-title">데스크톱 알림</div>
+                <div class="toggle-desc">브라우저 알림을 통해 새 메시지를 알립니다.</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <div class="toggle-title">이메일 알림</div>
+                <div class="toggle-desc">중요한 활동에 대한 이메일을 받습니다.</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <div class="toggle-title">사운드</div>
+                <div class="toggle-desc">새 메시지 수신 시 알림음을 재생합니다.</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <div class="toggle-title">멘션 알림</div>
+                <div class="toggle-desc">@멘션 시 항상 알림을 받습니다.</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="danger-zone">
+          <div class="danger-zone-title">
+            <i class="ri-error-warning-line"></i>
+            위험 구역
+          </div>
+          <p class="danger-zone-desc">
+            계정을 비활성화하면 모든 데이터가 삭제되며 복구할 수 없습니다.
+          </p>
+          <button class="btn btn-danger btn-sm">
+            <i class="ri-user-unfollow-line"></i>
+            계정 비활성화
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // Status selector interaction
+    document.querySelectorAll('.status-option').forEach(option => {
+      option.addEventListener('click', function() {
+        document.querySelectorAll('.status-option').forEach(o => o.classList.remove('selected'));
+        this.classList.add('selected');
+      });
+    });
+  </script>
+</body>
+</html>

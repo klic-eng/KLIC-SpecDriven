@@ -1,6 +1,6 @@
 ---
 name: gido:chobo:new
-description: Use when creating new simplified PDCA spec for non-developers
+description: 비개발자를 위한 새로운 간소화 PDCA 스펙 생성 시
 cli_command: gido chobo new <spec-name> [options]
 category: chobo
 arguments:
@@ -43,21 +43,21 @@ workflows:
 
 ## Overview
 
-Create a new Chobo spec with 5-file PDCA structure. Designed for non-developers (PMs, planners) who need to create specs without technical complexity.
+5개 파일 PDCA 구조로 새 Chobo 스펙을 생성합니다. 기술적 복잡성 없이 스펙을 작성해야 하는 비개발자(PM, 기획자)를 위해 설계되었습니다.
 
-**Core principle**: Simple spec creation. Just provide a name, get 5 PDCA files ready to fill in.
+**핵심 원칙**: 간단한 스펙 생성. 이름만 입력하면 작성할 5개 PDCA 파일이 준비됩니다.
 
 ## When to Use
 
-**Use when:**
-- Starting a new feature or project
-- You're a PM or planner (not a developer)
-- You need simple, conversational spec format
-- Creating specs for developer handoff
+**사용 시점:**
+- 새 기능이나 프로젝트를 시작할 때
+- PM, 기획자 등 비개발자인 경우
+- 간단한 대화 형식의 스펙이 필요할 때
+- 개발자 인계용 스펙을 작성할 때
 
-**Don't use when:**
-- You're a developer doing TDD (use `/gido:spec new` instead)
-- You need formal EARS + RFC 2119 format (use `/gido:spec new` instead)
+**사용하지 않을 때:**
+- 개발자로서 TDD를 수행할 때 (`/gido:spec new` 사용)
+- 정형 EARS + RFC 2119 형식이 필요할 때 (`/gido:spec new` 사용)
 
 ## CLI Command
 
@@ -179,6 +179,53 @@ gido chobo new user-api --template api
 - Request/response formats
 - Error handling
 - Authentication
+
+## Template Variables (템플릿 변수)
+
+Chobo templates use Korean variable names for consistency:
+
+| 변수 (Variable) | 설명 (Description) | 예시 (Example) | 사용되는 파일 |
+|-----------------|-------------------|----------------|---------------|
+| `{{스펙명}}` | 스펙 식별자 (kebab-case) | `user-login` | requirements, design, tasks, acceptance |
+| `{{날짜}}` | 생성/수정 날짜 (YYYY-MM-DD) | `2026-02-11` | requirements, design, tasks, acceptance, constitution |
+| `{{기능명}}` | 기능 표시 이름 | `User Login` | requirements, design, tasks |
+| `{{프로젝트명}}` | 프로젝트 식별자 | `my-project` | constitution |
+| `{{완료일}}` | 완료 날짜 (report.md용) | `2026-03-01` | report |
+| `{{작성자}}` | 작성자 이름 (report.md용) | `홍길동` | report |
+
+### Variable Naming Convention
+
+```yaml
+# Template YAML frontmatter
+---
+template: chobo/requirements
+version: 1.0.0
+phase: plan
+variables:
+  - 스펙명      # Korean variable names
+  - 날짜       # for consistency
+  - 기능명
+---
+
+# Template body
+# {{기능명}} 기획서 (Plan)
+
+> 스펙: {{스펙명}}
+> 작성일: {{날짜}}
+```
+
+### GIDO vs Chobo Variables
+
+Both systems use the same Korean variable naming convention:
+
+| 변수 | GIDO 템플릿 | Chobo 템플릿 |
+|------|-------------|--------------|
+| `{{스펙명}}` | ✅ requirements, design, tasks, steering, acceptance | ✅ requirements, design, tasks, acceptance |
+| `{{날짜}}` | ✅ All templates | ✅ All templates |
+| `{{기능명}}` | ✅ requirements, design, tasks, steering | ✅ requirements, design, tasks |
+| `{{프로젝트명}}` | ✅ constitution | ✅ constitution |
+| `{{완료일}}` | ❌ 사용 안 함 | ✅ report |
+| `{{작성자}}` | ❌ 사용 안 함 | ✅ report |
 
 ## Usage Examples
 

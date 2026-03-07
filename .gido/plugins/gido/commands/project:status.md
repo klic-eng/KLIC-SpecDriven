@@ -1,71 +1,71 @@
 ---
 name: gido:project:status
-description: 프로젝트 상태, 스펙, 구현 지표를 확인할 때 사용
+description: 프로젝트 상태
 cli_command: gido project status [options]
 category: project
 arguments:
   - name: --verbose
-    description: 상세한 상태 정보
+    description: Detailed status information
     required: false
     type: boolean
   - name: --format
-    description: 출력 형식 (text, json, markdown)
+    description: Output format (text, json, markdown)
     required: false
     type: string
 examples:
   - command: gido project status
-    description: 프로젝트 상태 표시
+    description: Show project status
   - command: gido project status --verbose
-    description: 상세한 상태 표시
+    description: Show detailed status
 related:
   - gido:progress
   - gido:util:list
 workflows:
-  - name: "상태 확인 워크플로우"
+  - name: "Status Check Workflow"
     steps:
       - gido:project:status
-      - 지표 검토
-      - 다음 단계 계획
+      - Review metrics
+      - Plan next steps
 ---
 
-# /gido:project:status - 프로젝트 상태
+# /gido:project:status - Project Status
 
-## 개요
+## Overview
 
-스펙, 구현 진행률, 품질 지표, 최근 활동을 포함한 포괄적인 프로젝트 상태를 표시합니다.
+Display comprehensive project status including specs, implementation progress, quality metrics, and recent activity.
 
-**핵심 원칙**: 한 명령어 프로젝트 상태. 현재 위치를 파악하세요.
+**Core principle**: One command project status. Know where you stand.
 
-## 사용 시기
+## When to Use
 
-**다음 경우에 사용:**
+**사용 시점:**
 - 작업 세션 시작
-- 커밋 전 검토
+- 커밋 전 리뷰
 - 상태 미팅
-- 프로젝트 건강 상태 점검
+- 프로젝트 건전성 확인
 - 스프린트 계획
 
-**다음 경우에 사용하지 않음:**
-- 상세 진행률 추적 (대신 `gido progress` 사용)
-- 품질 평가 (대신 `gido quality` 사용)
+**사용하지 않을 때:**
+- 상세 진행률 추적 (`gido progress` 사용)
+- 품질 평가 (`gido quality` 사용)
 
-## CLI 명령어
+## CLI Command
 
 ```bash
 gido project status [options]
 ```
 
-## 옵션
+## Options
 
-| 옵션 | 타입 | 설명 | 기본값 |
+| Option | Type | Description | Default |
 |--------|------|-------------|---------|
-| `--verbose` | flag | 상세한 상태 정보 | false |
-| `--format` | string | 출력: text, json, markdown | text |
-| `--tier` | string | 티어로 필터링 | 전체 |
+| `--verbose` | flag | Detailed status information | false |
+| `--format` | string | Output: text, json, markdown | text |
+| `--tier` | string | Filter by tier | All |
 
-## 상태 표시
+## Status Display
 
-### 기본 상태
+### Basic Status
 
 ```bash
 gido project status
@@ -77,7 +77,7 @@ gido project status
 
 ### 프로젝트: my-project
 버전: 0.1.0
-마지막 업데이트: 2026-02-09 14:30:00
+최종 업데이트: 2026-02-09 14:30:00
 
 ### 스펙 개요
 | 티어 | 스펙 | 요구사항 | 구현됨 | 진행률 |
@@ -87,128 +87,128 @@ gido project status
 | Product | 2 | 22 | 0 | 0% ⏳ |
 | **전체** | **7** | **95** | **40** | **42%** |
 
-### 구현 상태
-- **완료**: 2 스펙 (user-auth, database)
-- **진행 중**: 1 스펙 (api-core)
-- **대기 중**: 4 스펙 (payment, admin-panel, notifications, analytics)
+### 구현 현황
+- **완료**: 2개 스펙 (user-auth, database)
+- **진행중**: 1개 스펙 (api-core)
+- **대기중**: 4개 스펙 (payment, admin-panel, notifications, analytics)
 
-### 품질 지표
+### 품질 메트릭
 - **테스트 커버리지**: 79%
-- **스펙 준수**: 100%
+- **스펙 준수율**: 100%
 - **TRUST+ 5 점수**: 82/100
-- **헌법 위반**: 0
+- **헌법 위반**: 0건
 
 ### 최근 활동
-- ✅ user-auth: 완료됨 (2026-02-08)
-- 🔄 api-core: 작업 3.2 진행 중 (2026-02-09)
-- 📝 payment: 스펙 생성됨 (2026-02-07)
+- ✅ user-auth: 완료 (2026-02-08)
+- 🔄 api-core: 작업 3.2 진행중 (2026-02-09)
+- 📝 payment: 스펙 생성 (2026-02-07)
 
-### 건강 상태: 🟢 양호
+### 건전성: 🟢 양호
 ```
 
-### 상세 상태
+### Verbose Status
 
 ```bash
 gido project status --verbose
 ```
 
-다음의 상세 분해 포함:
-- 상태별 모든 스펙
-- 카테고리별 요구사항
-- 스펙별 테스트 커버리지
-- 최근 커밋
-- 차단 요소 및 문제
+Includes detailed breakdowns of:
+- All specs with status
+- Requirements by category
+- Test coverage by spec
+- Recent commits
+- Blockers and issues
 
-## 상태 카테고리
+## Status Categories
 
-### 스펙 상태
+### Spec Status
 
-| 상태 | 아이콘 | 설명 |
+| Status | Icon | Description |
 |--------|------|-------------|
-| 초안 | 📝 | 스펙 작성됨, 승인되지 않음 |
-| 검토 | 👀 | 검토 중 |
-| 승인됨 | ✅ | 구현 승인됨 |
-| 구현됨 | ✅ | 완전히 구현되고 테스트됨 |
+| Draft | 📝 | Spec written, not approved |
+| Review | 👀 | Under review |
+| Approved | ✅ | Approved for implementation |
+| Implemented | ✅ | Fully implemented and tested |
 
-### 티어 상태
+### Tier Status
 
-| 티어 | 아이콘 | 상태 | 동작 |
+| Tier | Icon | Status | Action |
 |------|------|--------|--------|
-| MVP | ✅ | 100% 완료 | Core 시작 |
-| Core | 🔵 | 27% 완료 | Core 계속 |
-| Product | 🟡 | 0% 완료 | 먼저 Core 완료 |
-| RFP | 🔴 | 시작되지 않음 | 나중에 |
+| MVP | ✅ | 100% Complete | Start Core |
+| Core | 🔵 | 27% Complete | Continue Core |
+| Product | 🟡 | 0% Complete | Finish Core first |
+| RFP | 🔴 | Not started | Later |
 
-## 건강 지표
+## Health Indicators
 
-| 건강 | 기준 |
+| Health | Criteria |
 |--------|----------|
-| 🟢 양호 | MVP 완료, 품질 > 70, 차단 요소 없음 |
-| 🟡 보통 | MVP 진행 중, 품질 > 50, 사소한 차단 요소 |
-| 🔴 나쁨 | MVP 미완료, 품질 < 50, 치명적 차단 요소 |
+| 🟢 Good | MVP complete, quality > 70, no blockers |
+| 🟡 Fair | MVP in progress, quality > 50, minor blockers |
+| 🔴 Poor | MVP incomplete, quality < 50, critical blockers |
 
-## 사용 예시
+## Usage Examples
 
-### 빠른 상태 확인
+### Quick Status Check
 
 ```bash
 gido project status
 ```
 
-빠른 건강 상태 점검.
+Quick health check.
 
-### MVP 상태
+### MVP Status
 
 ```bash
 gido project status --tier mvp
 ```
 
-MVP 티어만 표시.
+Shows MVP tier only.
 
-### JSON 내보내기
+### JSON Export
 
 ```bash
 gido project status --format json
 ```
 
-다른 도구와 통합용.
+For integration with other tools.
 
-### 마크다운 보고서
+### Markdown Report
 
 ```bash
 gido project status --format markdown --output STATUS.md
 ```
 
-상태 문서 생성.
+Generates status document.
 
-## 관련 명령어
+## Related Commands
 
-| 명령어 | 목적 |
+| Command | Purpose |
 |---------|---------|
-| `/gido:progress` | 상세 진행률 추적 |
-| `/gido:util:list` | 스펙 및 리소스 나열 |
-| `/gido:quality` | 품질 평가 |
+| `/gido:progress` | Detailed progress tracking |
+| `/gido:util:list` | List specs and resources |
+| `/gido:quality` | Quality assessment |
 
-## 팁
+## Tips
 
-- **매일 실행**: 작업 시작 전 빠른 확인
-- **트렌드 검토**: 시간 경과에 따른 진행률 추적
-- **건강 확인**: 🔴 상태를 즉시 처리
-- **보고서 내보내기**: 문서화용 사용
-- **상세용 자세히**: 필요시 전체 분해 확인
+- **Run Daily**: Quick check before starting work
+- **Review Trends**: Track progress over time
+- **Check Health**: Address 🔴 status immediately
+- **Export Reports**: Use for documentation
+- **Verbose for Details**: Get full breakdown when needed
 
-## 문제 해결
+## Troubleshooting
 
-| 문제 | 해결책 |
+| Issue | Solution |
 |-------|----------|
-| "프로젝트를 찾을 수 없음" | 먼저 `gido init` 실행 |
-| "상태 오래됨" | `gido analyze sync` 실행 |
-| "지표 누락" | 테스트 및 품질 검사 실행 |
+| "No project found" | Run `gido init` first |
+| "Outdated status" | Run `gido analyze sync` |
+| "Missing metrics" | Run tests and quality checks |
 
-## 종료 코드
+## Exit Codes
 
-| 코드 | 의미 |
+| Code | Meaning |
 |------|---------|
-| 0 | 상태 표시됨 |
-| 1 | 프로젝트 초기화되지 않음 |
-| 2 | 데이터 읽기 오류 |
+| 0 | Status displayed |
+| 1 | Project not initialized |
+| 2 | Data read error |

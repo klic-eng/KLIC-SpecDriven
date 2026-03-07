@@ -1,0 +1,455 @@
+/* layout.css — 철도공단 PMS 통합 플랫폼 — Variant A */
+@layer custom {
+
+  /* ===================================================
+   * App Shell
+   * =================================================== */
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--color-background);
+    font-family: var(--font-sans);
+    font-size: 14px;
+  }
+
+  /* ===================================================
+   * Global Alarm Bar (상단 고정 경보)
+   * =================================================== */
+  .alarm-bar {
+    display: none;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-5);
+    background: #DC2626;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 200;
+    flex-shrink: 0;
+  }
+  .alarm-bar.alarm-bar--visible {
+    display: flex;
+  }
+  .alarm-bar--warning {
+    background: #D97706;
+  }
+  .alarm-bar__close {
+    margin-left: auto;
+    background: none;
+    border: none;
+    color: #fff;
+    cursor: pointer;
+    padding: 0 4px;
+    font-size: 16px;
+  }
+  .alarm-bar__items {
+    display: flex;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+  }
+  .alarm-bar__item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .alarm-bar__item::before {
+    content: '●';
+    animation: pulse-dot 1.2s infinite;
+  }
+
+  /* ===================================================
+   * Top Bar
+   * =================================================== */
+  .topbar {
+    display: flex;
+    align-items: center;
+    height: 52px;
+    padding: 0 var(--space-5);
+    background: var(--color-primary);
+    color: var(--color-text-inverse);
+    flex-shrink: 0;
+    z-index: 100;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+  }
+  .topbar__logo {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    color: #fff;
+    text-decoration: none;
+    margin-right: var(--space-6);
+    white-space: nowrap;
+  }
+  .topbar__logo-badge {
+    font-size: 10px;
+    background: rgba(255,255,255,0.2);
+    padding: 2px 6px;
+    border-radius: 10px;
+    font-weight: 500;
+  }
+  .topbar__project-select {
+    flex: 0 0 240px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #fff;
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 13px;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    padding-right: 28px;
+  }
+  .topbar__project-select option {
+    background: #1E3A5F;
+    color: #fff;
+  }
+  .topbar__spacer {
+    flex: 1;
+  }
+  .topbar__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .topbar__btn {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #fff;
+    border-radius: 4px;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s;
+  }
+  .topbar__btn:hover {
+    background: rgba(255,255,255,0.2);
+  }
+  .topbar__btn--guide {
+    background: rgba(56,189,248,0.2);
+    border-color: rgba(56,189,248,0.4);
+    color: #7DD3FC;
+  }
+  .topbar__btn--guide:hover {
+    background: rgba(56,189,248,0.35);
+  }
+  .topbar__alarm-count {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    position: relative;
+  }
+  .topbar__badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    background: #DC2626;
+    color: #fff;
+    border-radius: 50%;
+    width: 16px;
+    height: 16px;
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+  }
+  .topbar__user {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 4px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    color: rgba(255,255,255,0.9);
+  }
+  .topbar__user:hover {
+    background: rgba(255,255,255,0.1);
+  }
+  .topbar__avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(56,189,248,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: #38BDF8;
+  }
+
+  /* ===================================================
+   * Body Area (sidebar + content)
+   * =================================================== */
+  .body-area {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* ===================================================
+   * Sidebar
+   * =================================================== */
+  .sidebar {
+    position: static;
+    width: 240px;
+    min-width: 240px;
+    height: auto;
+    background: var(--color-primary-dark, #0D1F33);
+    color: rgba(255,255,255,0.85);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+    flex-shrink: 0;
+    transition: width 0.22s ease, min-width 0.22s ease;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,0.1) transparent;
+  }
+  .sidebar.sidebar--collapsed {
+    width: 52px;
+    min-width: 52px;
+  }
+  .sidebar.sidebar--collapsed .sidebar__label,
+  .sidebar.sidebar--collapsed .sidebar__section-title,
+  .sidebar.sidebar--collapsed .sidebar__sub-group-label,
+  .sidebar.sidebar--collapsed .sidebar__toggle-text {
+    display: none;
+  }
+  .sidebar.sidebar--collapsed .sidebar__item {
+    justify-content: center;
+    padding: 8px 0;
+  }
+  .sidebar.sidebar--collapsed .sidebar__sub {
+    display: none;
+  }
+  .sidebar__toggle {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    flex-shrink: 0;
+  }
+  .sidebar__toggle-btn {
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.5);
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .sidebar__toggle-btn:hover {
+    background: rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.85);
+  }
+  .sidebar__section {
+    padding: var(--space-3) 0 var(--space-1);
+  }
+  .sidebar__section-title {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.35);
+    padding: var(--space-1) var(--space-4);
+    margin-bottom: var(--space-1);
+  }
+  .sidebar__item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 7px var(--space-4);
+    color: rgba(255,255,255,0.7);
+    cursor: pointer;
+    border-radius: 0;
+    font-size: 13px;
+    text-decoration: none;
+    transition: background 0.12s, color 0.12s;
+    position: relative;
+  }
+  .sidebar__item:hover {
+    background: rgba(255,255,255,0.07);
+    color: rgba(255,255,255,0.95);
+  }
+  .sidebar__item.active,
+  .sidebar__item[data-active] {
+    background: rgba(56,189,248,0.15);
+    color: #38BDF8;
+    font-weight: 600;
+  }
+  .sidebar__item.active::before,
+  .sidebar__item[data-active]::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: #38BDF8;
+  }
+  .sidebar__item i {
+    font-size: 15px;
+    width: 18px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .sidebar__label {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sidebar__badge {
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 10px;
+    background: #DC2626;
+    color: #fff;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .sidebar__badge--warn {
+    background: #D97706;
+  }
+  .sidebar__sub {
+    overflow: hidden;
+    max-height: 0;
+    transition: max-height 0.2s ease;
+  }
+  .sidebar__sub.open {
+    max-height: 300px;
+  }
+  .sidebar__sub-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 6px var(--space-4) 6px 44px;
+    color: rgba(255,255,255,0.55);
+    cursor: pointer;
+    font-size: 12px;
+    text-decoration: none;
+    transition: background 0.12s, color 0.12s;
+  }
+  .sidebar__sub-item:hover {
+    background: rgba(255,255,255,0.05);
+    color: rgba(255,255,255,0.85);
+  }
+  .sidebar__sub-item.active {
+    color: #38BDF8;
+  }
+  .sidebar__divider {
+    border: none;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    margin: var(--space-2) var(--space-3);
+  }
+
+  /* ===================================================
+   * Main Content Area
+   * =================================================== */
+  .main-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--color-background);
+  }
+
+  /* Page breadcrumb & header */
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px var(--space-6);
+    background: var(--color-surface-elevated);
+    border-bottom: 1px solid var(--color-border);
+    flex-shrink: 0;
+  }
+  .page-header__breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 12px;
+    color: var(--color-text-muted);
+  }
+  .page-header__breadcrumb span:last-child {
+    color: var(--color-text);
+    font-weight: 500;
+  }
+  .page-header__breadcrumb i {
+    font-size: 10px;
+  }
+  .page-header__title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--color-text);
+  }
+  .page-header__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  /* Screen container */
+  .screen {
+    display: none;
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: var(--space-5);
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border) transparent;
+  }
+  .screen.active {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ===================================================
+   * Split Panel Layout (공정관리, OCR 등)
+   * =================================================== */
+  .split-panel {
+    display: flex;
+    gap: var(--space-4);
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .split-panel__left {
+    flex: 3;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .split-panel__right {
+    flex: 2;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .split-panel__left--65 { flex: 65; }
+  .split-panel__right--35 { flex: 35; }
+  .split-panel__left--55 { flex: 55; }
+  .split-panel__right--45 { flex: 45; }
+
+}

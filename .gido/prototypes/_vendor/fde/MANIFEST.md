@@ -1,7 +1,7 @@
 # FDE CSS Framework - MANIFEST
 
-Version: 1.0.0
-Last Updated: 2026-03-06
+Version: 1.1.0
+Last Updated: 2026-03-07
 
 ## File Inventory
 
@@ -115,3 +115,21 @@ Every theme file MUST define all 35 variables in both `:root` (light) and `[data
 | 33 | --color-skeleton | Skeleton loading |
 | 34 | --color-tooltip-bg | Tooltip background |
 | 35 | --color-tooltip-text | Tooltip text color |
+
+## Changelog (v1.1.0)
+
+### Fixed
+- **Sidebar `position: fixed` → flex-flow**: `.sidebar` no longer uses `position: fixed; top: 0; left: 0;`. Changed to `flex-shrink: 0` + `min-width` so the sidebar participates in the parent flex layout (`.body-area { display: flex }`). This prevents the main content from rendering underneath the sidebar.
+
+### Added
+- **Slideover component**: New `.slideover`, `.slideover-backdrop`, `.slideover__header`, `.slideover__title`, `.slideover__body` components in `components.css`. Uses `transform: translateX(100%)` → `translateX(0)` on `.open` with cubic-bezier transition. Backdrop uses `opacity`/`visibility` transition.
+
+### Documented
+- **Tippy.js + Popper v2 incompatibility warning** in `vendor-overrides.css`: `tippy.umd.min.js` expects Popper v1 API and crashes with Popper v2 UMD build (`Cannot read properties of undefined (reading 'applyStyles')`). Recommended pattern: try-catch with fallback to native `title` attributes.
+
+## Known Issues
+
+| Issue | Workaround |
+|-------|------------|
+| Tippy.js UMD + Popper.js v2 crash | Do NOT include both scripts. Use `initTooltips()` with try-catch fallback (see vendor-overrides.css) |
+| CountUp.js v2 API | Use `new countUp.CountUp(target, endVal, options)` — NOT v1 syntax `new CountUp(target, start, end, decimals, duration)` |

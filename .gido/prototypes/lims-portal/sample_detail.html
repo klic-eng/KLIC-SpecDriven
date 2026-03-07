@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>시료 상세 - 보건환경 LIMS</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.min.css">
+  <link rel="stylesheet" href="./css/basic.css">
+  <link rel="stylesheet" href="./css/main.css">
+  <link rel="stylesheet" href="./css/sub.css">
+</head>
+<body>
+  <div class="layout">
+    <!-- Sidebar -->
+    <nav class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">
+          <div class="logo-icon"><i class="ri-flask-line"></i></div>
+          <span class="brand-text">환경분석 LIMS</span>
+        </div>
+        <button class="sidebar-toggle"><i class="ri-menu-fold-line"></i></button>
+      </div>
+
+      <ul class="sidebar-menu">
+        <li><a href="index.html"><i class="ri-dashboard-line"></i><span>대시보드</span></a></li>
+
+        <li class="menu-section">시료 관리</li>
+        <li class="active"><a href="sample_list.html"><i class="ri-test-tube-line"></i><span>시료 목록</span></a></li>
+        <li><a href="request_form.html"><i class="ri-file-add-line"></i><span>의뢰 접수</span></a></li>
+
+        <li class="menu-section">성적서</li>
+        <li><a href="certificate_list.html"><i class="ri-file-text-line"></i><span>성적서 관리</span></a></li>
+
+        <li class="menu-section">관리</li>
+        <li><a href="equipment_status.html"><i class="ri-cpu-line"></i><span>장비 연동 현황</span></a></li>
+        <li><a href="audit_trail.html"><i class="ri-history-line"></i><span>Audit Trail</span></a></li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <div class="dropdown">
+          <button class="dropdown-toggle user-profile">
+            <div class="avatar">김</div>
+            <div class="user-info">
+              <div class="user-name">김보건</div>
+              <div class="user-role">연구소 팀장</div>
+            </div>
+            <i class="ri-arrow-down-s-line"></i>
+          </button>
+          <div class="dropdown-menu">
+            <a href="#"><i class="ri-user-line"></i> 내 정보</a>
+            <a href="#"><i class="ri-settings-3-line"></i> 설정</a>
+            <a href="#" class="text-danger"><i class="ri-logout-box-line"></i> 로그아웃</a>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="breadcrumb">
+            <a href="index.html">홈</a>
+            <i class="ri-arrow-right-s-line"></i>
+            <a href="sample_list.html">시료 목록</a>
+            <i class="ri-arrow-right-s-line"></i>
+            <span>S-2026-0342</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button class="btn btn-secondary"><i class="ri-printer-line"></i> 인쇄</button>
+          <button class="btn btn-primary"><i class="ri-edit-line"></i> 수정</button>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <!-- Header Info -->
+        <div class="card" style="margin-bottom: var(--space-6);">
+          <div class="card-body">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+              <div>
+                <div class="flex items-center gap-3" style="margin-bottom: var(--space-2);">
+                  <h1 style="margin: 0;">S-2026-0342</h1>
+                  <span class="status-badge analyzing" style="font-size: var(--font-size-sm);">분석중</span>
+                </div>
+                <p class="text-muted">하천수 (한강) - 한강수도건설</p>
+              </div>
+              <div class="text-right">
+                <p class="text-muted text-sm">접수일</p>
+                <p class="font-semibold">2026-03-06 09:30</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-6);">
+          <!-- 기본 정보 -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">기본 정보</h3>
+            </div>
+            <div class="card-body">
+              <table class="table" style="border: none;">
+                <tbody>
+                  <tr>
+                    <td style="width: 120px; background: var(--gray-50); font-weight: 500;">시료번호</td>
+                    <td>S-2026-0342</td>
+                  </tr>
+                  <tr>
+                    <td style="background: var(--gray-50); font-weight: 500;">고객사</td>
+                    <td>한강수도건설 주식회사</td>
+                  </tr>
+                  <tr>
+                    <td style="background: var(--gray-50); font-weight: 500;">시료명</td>
+                    <td>하천수 (한강)</td>
+                  </tr>
+                  <tr>
+                    <td style="background: var(--gray-50); font-weight: 500;">채수 장소</td>
+                    <td>서울시 영등포구 여의도동 한강둔치</td>
+                  </tr>
+                  <tr>
+                    <td style="background: var(--gray-50); font-weight: 500;">채수 일시</td>
+                    <td>2026-03-05 14:00</td>
+                  </tr>
+                  <tr>
+                    <td style="background: var(--gray-50); font-weight: 500;">분석 항목</td>
+                    <td>COD, SS, T-N, T-P</td>
+                  </tr>
+                  <tr>
+                    <td style="background: var(--gray-50); font-weight: 500;">담당자</td>
+                    <td>이분석 (수질분석팀)</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 분석 진행 타임라인 -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">분석 진행 현황</h3>
+            </div>
+            <div class="card-body">
+              <div class="timeline">
+                <div class="timeline-item completed">
+                  <div class="timeline-dot"><i class="ri-check-line" style="font-size: 12px;"></i></div>
+                  <div class="timeline-content">
+                    <div class="timeline-title">시료 접수</div>
+                    <div class="timeline-meta">2026-03-06 09:30 · 김접수</div>
+                  </div>
+                </div>
+
+                <div class="timeline-item completed">
+                  <div class="timeline-dot"><i class="ri-check-line" style="font-size: 12px;"></i></div>
+                  <div class="timeline-content">
+                    <div class="timeline-title">전처리 완료</div>
+                    <div class="timeline-meta">2026-03-06 11:45 · 박전처</div>
+                  </div>
+                </div>
+
+                <div class="timeline-item active">
+                  <div class="timeline-dot"><i class="ri-loader-4-line" style="font-size: 12px; animation: spin 1s linear infinite;"></i></div>
+                  <div class="timeline-content">
+                    <div class="timeline-title">GC-1 분석중</div>
+                    <div class="timeline-meta">2026-03-06 14:00 · 이분석 · 예상완료: 15:30</div>
+                  </div>
+                </div>
+
+                <div class="timeline-item">
+                  <div class="timeline-dot"></div>
+                  <div class="timeline-content">
+                    <div class="timeline-title" style="color: var(--gray-500);">결과 검토</div>
+                    <div class="timeline-meta" style="color: var(--gray-400);">대기중</div>
+                  </div>
+                </div>
+
+                <div class="timeline-item">
+                  <div class="timeline-dot"></div>
+                  <div class="timeline-content">
+                    <div class="timeline-title" style="color: var(--gray-500);">성적서 발행</div>
+                    <div class="timeline-meta" style="color: var(--gray-400);">대기중</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 분석 결과 -->
+        <div class="card" style="margin-top: var(--space-6);">
+          <div class="card-header">
+            <h3 class="card-title">분석 결과</h3>
+            <span class="text-muted text-sm">※ 분석 진행중 - 일부 결과만 표시</span>
+          </div>
+          <div class="table-container">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>분석항목</th>
+                  <th>분석결과</th>
+                  <th>단위</th>
+                  <th>기준치</th>
+                  <th>판정</th>
+                  <th>분석법</th>
+                  <th>분석일</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>COD</td>
+                  <td class="font-semibold">12.5</td>
+                  <td>mg/L</td>
+                  <td>≤ 40</td>
+                  <td><span class="status-badge completed">적합</span></td>
+                  <td>수질공정시험기준 ES 04311.1</td>
+                  <td>2026-03-06</td>
+                </tr>
+                <tr>
+                  <td>SS</td>
+                  <td class="font-semibold">8.2</td>
+                  <td>mg/L</td>
+                  <td>≤ 30</td>
+                  <td><span class="status-badge completed">적합</span></td>
+                  <td>수질공정시험기준 ES 04305.1</td>
+                  <td>2026-03-06</td>
+                </tr>
+                <tr>
+                  <td>T-N</td>
+                  <td class="text-muted">분석중</td>
+                  <td>mg/L</td>
+                  <td>≤ 4.0</td>
+                  <td><span class="status-badge preprocessing">진행중</span></td>
+                  <td>수질공정시험기준 ES 04350.1</td>
+                  <td>-</td>
+                </tr>
+                <tr>
+                  <td>T-P</td>
+                  <td class="text-muted">분석중</td>
+                  <td>mg/L</td>
+                  <td>≤ 0.4</td>
+                  <td><span class="status-badge preprocessing">진행중</span></td>
+                  <td>수질공정시험기준 ES 04355.1</td>
+                  <td>-</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Raw Data (장비 연동) -->
+        <div class="card" style="margin-top: var(--space-6);">
+          <div class="card-header">
+            <h3 class="card-title"><i class="ri-cpu-line text-primary"></i> 장비 Raw Data</h3>
+            <span class="status-badge completed" style="font-size: 10px;">자동 수신 완료</span>
+          </div>
+          <div class="card-body">
+            <div class="flex gap-4" style="flex-wrap: wrap;">
+              <div style="flex: 1; min-width: 200px;">
+                <p class="text-muted text-sm" style="margin-bottom: var(--space-1);">장비명</p>
+                <p class="font-semibold">GC-1 (Agilent 7890B)</p>
+              </div>
+              <div style="flex: 1; min-width: 200px;">
+                <p class="text-muted text-sm" style="margin-bottom: var(--space-1);">수신 시간</p>
+                <p class="font-semibold">2026-03-06 14:23:15</p>
+              </div>
+              <div style="flex: 1; min-width: 200px;">
+                <p class="text-muted text-sm" style="margin-bottom: var(--space-1);">파일명</p>
+                <p class="font-semibold">S-2026-0342_GC01_20260306.CSV</p>
+              </div>
+              <div>
+                <button class="btn btn-outline btn-sm"><i class="ri-download-line"></i> 다운로드</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="./js/main.js"></script>
+  <style>
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</body>
+</html>

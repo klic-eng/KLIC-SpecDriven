@@ -1,4 +1,4 @@
-import { FileText, CheckCircle, TrendingUp, MessageSquare, ShieldCheck, Brain } from 'lucide-react';
+import { FileText, CheckCircle, TrendingUp, MessageSquare, ShieldCheck } from 'lucide-react';
 
 interface Props {
   onAction: (action: string) => void;
@@ -29,12 +29,6 @@ const actions = [
     label: '준수 검사',
     icon: ShieldCheck,
     color: 'bg-amber-500 hover:bg-amber-600',
-  },
-  {
-    id: 'hada_think',
-    label: 'HADA 분석',
-    icon: Brain,
-    color: 'bg-gradient-to-r from-pink-500 to-violet-500 hover:from-pink-600 hover:to-violet-600',
   },
   {
     id: 'review',

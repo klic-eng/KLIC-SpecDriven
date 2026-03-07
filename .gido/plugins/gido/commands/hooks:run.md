@@ -1,455 +1,455 @@
 ---
 name: gido:hooks:run
-description: 훅 실행을 테스트할 때 사용
+description: 훅 실행
 cli_command: gido hooks run <id> [options]
 category: hooks
 arguments:
   - name: id
-    description: 훅 식별자
+    description: Hook identifier
     required: true
     type: string
 options:
   - name: --event
-    description: 특정 이벤트 타입 시뮬레이션
+    description: Simulate specific event type
     required: false
     type: string
   - name: --file
-    description: $FILE 변수용 테스트 파일 경로
+    description: Test file path for $FILE variable
     required: false
     type: string
   - name: --dry-run
-    description: 실행 없이 실행될 내용 표시
+    description: Show what would run without executing
     required: false
     type: boolean
 examples:
   - command: gido hooks run fmt-rust-01
-    description: 훅 실행 테스트
+    description: Test hook execution
   - command: gido hooks run validate-spec --dry-run
-    description: 실행 없이 훅 미리보기
+    description: Preview hook without running
 related:
   - gido:hooks:list
   - gido:hooks:register
   - gido:hooks:remove
 workflows:
-  - name: "훅 테스트 워크플로우"
+  - name: "Hook Testing Workflow"
     steps:
       - gido hooks register
       - gido hooks run --dry-run
       - gido hooks run
-      - 훅이 올바르게 작동하는지 확인
+      - Verify hook works correctly
 ---
 
-# /gido:hooks:run - 훅 실행
+# /gido:hooks:run - Run Hooks
 
-## 개요
+## Overview
 
-등록된 훅을 테스트용으로 실행합니다. 훅 트리거를 시뮬레이션하고 테스트 데이터로 작업을 실행합니다.
+Execute registered hooks for testing. Simulates hook triggers and runs actions with test data.
 
-**핵심 원칙**: 신뢰하기 전에 테스트하세요. 훅에 의존하기 전에 올바르게 작동하는지 확인하세요.
+**Core principle**: Test before trusting. Verify hooks work correctly before relying on them.
 
-## 사용 시점
+## When to Use
 
-**사용 경우:**
-- 새로 등록한 훅을 테스트할 때
-- 훅 구성을 검증할 때
-- 훅 동작을 디버깅할 때
-- 훅 스크립트를 검증할 때
+**Use when:**
+- Testing newly registered hooks
+- Verifying hook configuration
+- Debugging hook behavior
+- Validating hook scripts
 
-**사용하지 않는 경우:**
-- 훅을 등록할 때 (대신 `/gido:hooks:register` 사용)
-- 훅을 나열할 때 (대신 `/gido:hooks:list` 사용)
-- 훅을 삭제할 때 (대신 `/gido:hooks:remove` 사용)
+**Don't use when:**
+- Registering hooks (use `/gido:hooks:register` instead)
+- Listing hooks (use `/gido:hooks:list` instead)
+- Removing hooks (use `/gido:hooks:remove` instead)
 
-## CLI 명령어
+## CLI Command
 
 ```bash
 gido hooks run <id> [options]
 ```
 
-## 인자
+## Arguments
 
-| 인자 | 타입 | 필수 | 설명 |
+| Argument | Type | Required | Description |
 |----------|------|----------|-------------|
-| `id` | string | 예 | 훅 식별자 |
+| `id` | string | Yes | Hook identifier |
 
-## 옵션
+## Options
 
-| 옵션 | 타입 | 설명 | 기본값 |
+| Option | Type | Description | Default |
 |--------|------|-------------|---------|
-| `--event` | string | 이벤트 시뮬레이션: PreToolUse, PostToolUse, Stop | 훅의 이벤트 |
-| `--file` | path | $FILE 변수용 테스트 파일 경로 | 현재 파일 |
-| `--tool` | string | 도구 시뮬레이션: Write, Edit, Read | Write |
-| `--dry-run` | flag | 실행될 내용 표시 | false |
-| `--verbose` | flag | 상세 출력 표시 | false |
+| `--event` | string | Simulate event: PreToolUse, PostToolUse, Stop | Hook's event |
+| `--file` | path | Test file path for $FILE variable | Current file |
+| `--tool` | string | Simulate tool: Write, Edit, Read | Write |
+| `--dry-run` | flag | Show what would run | false |
+| `--verbose` | flag | Show detailed output | false |
 
-## 사용 예시
+## Usage Examples
 
-### 훅 실행
+### Run Hook
 
 ```bash
 gido hooks run fmt-rust-01
 ```
 
-**출력:**
+**Output:**
 ```markdown
-✅ 훅 실행 중: fmt-rust-01
+✅ Running hook: fmt-rust-01
 
-### 훅 구성
-  이름: Rust 코드 포맷팅
-  이벤트: PostToolUse
-  트리거: .rs 파일에 Write 도구
+### Hook Configuration
+  Name: Format Rust Code
+  Event: PostToolUse
+  Trigger: Write tool on .rs files
 
-### 테스트 컨텍스트
-  파일: src/main.rs
-  도구: Write
-  이벤트: PostToolUse
-  타임스탬프: 2026-02-09T17:00:00Z
+### Test Context
+  File: src/main.rs
+  Tool: Write
+  Event: PostToolUse
+  Timestamp: 2026-02-09T17:00:00Z
 
-### 작업 실행 중
-  명령어: rustfmt
-  인자: src/main.rs
+### Executing Action
+  Command: rustfmt
+  Args: src/main.rs
 
-### 실행
-  시작: 2026-02-09 17:00:00
-  소요 시간: 0.3s
-  종료 코드: 0
+### Execution
+  Started: 2026-02-09 17:00:00
+  Duration: 0.3s
+  Exit Code: 0
 
-### 출력
-  (rustfmt 출력이 있으면 표시)
+### Output
+  (rustfmt output if any)
 
-### 결과: ✅ 성공
-  훅이 성공적으로 실행됨
-  파일이 포맷팅됨
+### Result: ✅ Success
+  Hook executed successfully
+  File formatted
 ```
 
-### Dry Run (미리보기)
+### Dry Run (Preview)
 
 ```bash
 gido hooks run fmt-rust-01 --dry-run
 ```
 
-**출력:**
+**Output:**
 ```markdown
-⚠️  Dry run 모드 - 변경사항 없음
+⚠️  Dry run mode - no changes made
 
-### 훅: fmt-rust-01
-  이름: Rust 코드 포맷팅
-  이벤트: PostToolUse
+### Hook: fmt-rust-01
+  Name: Format Rust Code
+  Event: PostToolUse
 
-### 실행할 내용:
-  명령어: rustfmt
-  인자: src/main.rs
-  작업 디렉토리: /mnt/d/DEV/KLIC-SpecDriven/GIDO
+### Would execute:
+  Command: rustfmt
+  Args: src/main.rs
+  Working Dir: /mnt/d/DEV/KLIC-SpecDriven/GIDO
 
-### 환경 변수:
+### Environment variables:
   $FILE = src/main.rs
   $TOOL = Write
   $EVENT = PostToolUse
   $SESSION = test-session-123
   $TIMESTAMP = 2026-02-09T17:00:00Z
 
-### 실행하려면 --dry-run 없이 사용하세요
+### Use without --dry-run to execute
 ```
 
-### 사용자 정의 파일로 실행
+### Run with Custom File
 
 ```bash
 gido hooks run validate-spec --file .gido/specs/example/requirements.md
 ```
 
-**출력:**
+**Output:**
 ```markdown
-✅ 훅 실행 중: validate-spec
+✅ Running hook: validate-spec
 
-### 훅 구성
-  이름: 스펙 검증
-  이벤트: PreToolUse
-  트리거: .md 파일에 Write 도구
+### Hook Configuration
+  Name: Spec Validation
+  Event: PreToolUse
+  Trigger: Write tool on .md files
 
-### 테스트 컨텍스트
-  파일: .gido/specs/example/requirements.md
-  도구: Write
-  이벤트: PreToolUse
+### Test Context
+  File: .gido/specs/example/requirements.md
+  Tool: Write
+  Event: PreToolUse
 
-### 작업 실행 중
-  명령어: gido
-  인자: spec validate .gido/specs/example/requirements.md
+### Executing Action
+  Command: gido
+  Args: spec validate .gido/specs/example/requirements.md
 
-### 실행
-  시작: 2026-02-09 17:00:00
-  소요 시간: 1.2s
-  종료 코드: 0
+### Execution
+  Started: 2026-02-09 17:00:00
+  Duration: 1.2s
+  Exit Code: 0
 
-### 출력
-  ✅ 스펙이 유효함
-  모든 요구사항이 EARS 형식을 따름
-  RFC 2119 키워드가 올바르게 사용됨
+### Output
+  ✅ Spec is valid
+  All requirements follow EARS format
+  RFC 2119 keywords used correctly
 
-### 결과: ✅ 성공
-  스펙 검증 통과
+### Result: ✅ Success
+  Spec validation passed
 ```
 
-### 다른 이벤트 시뮬레이션
+### Simulate Different Event
 
 ```bash
 gido hooks run session-summary --event Stop
 ```
 
-**출력:**
+**Output:**
 ```markdown
-✅ 훅 실행 중: session-summary
+✅ Running hook: session-summary
 
-### 훅 구성
-  이름: 세션 요약
-  이벤트: Stop
-  트리거: 항상
+### Hook Configuration
+  Name: Session Summary
+  Event: Stop
+  Trigger: Always
 
-### 테스트 컨텍스트
-  이벤트: Stop
-  타임스탬프: 2026-02-09T17:00:00Z
+### Test Context
+  Event: Stop
+  Timestamp: 2026-02-09T17:00:00Z
 
-### 작업 실행 중
-  명령어: gido
-  인자: session summary
+### Executing Action
+  Command: gido
+  Args: session summary
 
-### 실행
-  시작: 2026-02-09 17:00:00
-  소요 시간: 0.8s
-  종료 코드: 0
+### Execution
+  Started: 2026-02-09 17:00:00
+  Duration: 0.8s
+  Exit Code: 0
 
-### 출력
-  세션 요약:
-  - 사용된 도구: 42
-  - 편집된 파일: 15
-  - 소요 시간: 2시간 30분
+### Output
+  Session Summary:
+  - Tools used: 42
+  - Files edited: 15
+  - Duration: 2h 30m
 
-### 결과: ✅ 성공
-  세션 요약 생성됨
+### Result: ✅ Success
+  Session summary generated
 ```
 
-### 상세 출력
+### Verbose Output
 
 ```bash
 gido hooks run fmt-rust-01 --verbose
 ```
 
-**출력:**
+**Output:**
 ```markdown
-✅ 훅 실행 중: fmt-rust-01 (상세 모드)
+✅ Running hook: fmt-rust-01 (verbose mode)
 
-### 훅 상세정보
+### Hook Details
   ID: fmt-rust-01
-  이름: Rust 코드 포맷팅
-  이벤트: PostToolUse
-  우선순위: 10
-  생성일: 2026-02-09 10:00:00Z
+  Name: Format Rust Code
+  Event: PostToolUse
+  Priority: 10
+  Created: 2026-02-09 10:00:00Z
 
-### 트리거 조건
-  도구: Write ✅
-  확장자: .rs ✅
-  경로 패턴: src/ ✅
-  파일: src/main.rs ✅
+### Trigger Conditions
+  Tool: Write ✅
+  Extension: .rs ✅
+  Path Pattern: src/ ✅
+  File: src/main.rs ✅
 
-### 훅이 트리거 조건과 일치함
+### Hook matched trigger conditions
 
-### 작업 구성
-  타입: command
-  명령어: rustfmt
-  인자: ["$FILE"]
-  타임아웃: 30s
+### Action Configuration
+  Type: command
+  Command: rustfmt
+  Args: ["$FILE"]
+  Timeout: 30s
 
-### 환경
+### Environment
   PWD: /mnt/d/DEV/KLIC-SpecDriven/GIDO
   PATH: /usr/local/bin:/usr/bin:/...
   RUST_BACKTRACE: 1
 
-### 변수 확장
+### Variables Expanded
   $FILE → src/main.rs
   $TOOL → Write
   $EVENT → PostToolUse
   $SESSION → test-session-123
   $TIMESTAMP → 2026-02-09T17:00:00Z
 
-### 실행할 명령어
+### Command to Execute
   rustfmt src/main.rs
 
-### 실행 타임라인
-  [0.000s] 명령어 시작
-  [0.100s] 파일 읽기 중...
-  [0.250s] 포맷팅 중...
-  [0.300s] 파일 쓰기 중...
-  [0.300s] 명령어 완료
+### Execution Timeline
+  [0.000s] Command started
+  [0.100s] Reading file...
+  [0.250s] Formatting...
+  [0.300s] Writing file...
+  [0.300s] Command completed
 
-### 결과: ✅ 성공
-  종료 코드: 0
-  소요 시간: 0.300s
-  출력: 42줄
-  오류: 0
+### Result: ✅ Success
+  Exit Code: 0
+  Duration: 0.300s
+  Output: 42 lines
+  Errors: 0
 ```
 
-### 실패한 훅 실행
+### Run Failed Hook
 
 ```bash
 gido hooks run broken-hook
 ```
 
-**출력:**
+**Output:**
 ```markdown
-❌ 훅 실행 중: broken-hook
+❌ Running hook: broken-hook
 
-### 훅 구성
-  이름: Broken Hook
-  이벤트: PostToolUse
+### Hook Configuration
+  Name: Broken Hook
+  Event: PostToolUse
 
-### 테스트 컨텍스트
-  파일: src/test.rs
-  도구: Write
+### Test Context
+  File: src/test.rs
+  Tool: Write
 
-### 작업 실행 중
-  명령어: nonexistent-command
-  인자: src/test.rs
+### Executing Action
+  Command: nonexistent-command
+  Args: src/test.rs
 
-### 실행
-  시작: 2026-02-09 17:00:00
-  소요 시간: 0.0s
-  종료 코드: 127
+### Execution
+  Started: 2026-02-09 17:00:00
+  Duration: 0.0s
+  Exit Code: 127
 
-### 오류 출력
+### Error Output
   bash: nonexistent-command: command not found
 
-### 결과: ❌ 실패
-  훅 실행 실패
-  종료 코드: 127
-  이유: 명령어를 찾을 수 없음
+### Result: ❌ Failed
+  Hook execution failed
+  Exit code: 127
+  Reason: Command not found
 
-### 수정 방법:
-  1. 명령어 존재 확인
-  2. PATH 확인
-  3. 필요한 경우 절대 경로 사용
+### Fix:
+  1. Verify command exists
+  2. Check PATH
+  3. Use absolute path if needed
 ```
 
-## 테스트 컨텍스트 변수
+## Test Context Variables
 
-| 변수 | 설명 | 기본값 |
+| Variable | Description | Default |
 |----------|-------------|---------|
-| $FILE | 파일 경로 | 현재 디렉토리 |
-| $TOOL | 도구 이름 | Write |
-| $EVENT | 이벤트 타입 | 훅의 이벤트 |
-| $SESSION | 세션 ID | test-session-{random} |
-| $TIMESTAMP | 이벤트 시간 | 현재 시간 |
+| $FILE | File path | Current directory |
+| $TOOL | Tool name | Write |
+| $EVENT | Event type | Hook's event |
+| $SESSION | Session ID | test-session-{random} |
+| $TIMESTAMP | Event time | Current time |
 
-## 관련 명령어
+## Related Commands
 
-| 명령어 | 용도 |
+| Command | Purpose |
 |---------|---------|
-| `/gido:hooks:list` | 등록된 훅 목록 |
-| `/gido:hooks:register` | 새 훅 등록 |
-| `/gido:hooks:remove` | 훅 삭제 |
+| `/gido:hooks:list` | List registered hooks |
+| `/gido:hooks:register` | Register new hook |
+| `/gido:hooks:remove` | Remove hook |
 
-## 팁
+## Tips
 
-- **먼저 Dry Run**: 실행을 미리보려면 `--dry-run` 사용
-- **테스트 파일**: 특정 파일로 테스트하려면 `--file` 사용
-- **상세 모드**: 디버깅을 위해 `--verbose` 사용
-- **다양한 이벤트**: 다양한 시나리오 테스트를 위해 `--event` 사용
+- **Dry Run First**: Use `--dry-run` to preview execution
+- **Test Files**: Use `--file` to test with specific files
+- **Verbose Mode**: Use `--verbose` for debugging
+- **Different Events**: Use `--event` to test various scenarios
 
-## 문제 해결
+## Troubleshooting
 
-| 문제 | 해결책 |
+| Issue | Solution |
 |-------|----------|
-| "Hook not found" | `gido hooks list`로 훅 ID 확인 |
-| "Command not found" | PATH에 명령어가 있는지 확인 |
-| "Permission denied" | 스크립트 권한 확인 |
-| "Hook timeout" | 훅 구성에서 타임아웃 증가 |
+| "Hook not found" | Check hook ID with `gido hooks list` |
+| "Command not found" | Verify command exists in PATH |
+| "Permission denied" | Check script permissions |
+| "Hook timeout" | Increase timeout in hook config |
 
-## 종료 코드
+## Exit Codes
 
-| 코드 | 의미 | 조치 |
+| Code | Meaning | Action |
 |------|---------|--------|
-| 0 | 훅 실행 성공 | 훅 작동 중 |
-| 1 | 훅을 찾을 수 없음 | ID 확인 |
-| 2 | 훅 실행 실패 | 훅 구성 수정 |
-| 3 | 타임아웃 오류 | 타임아웃 증가 |
-| 4 | 권한 거부 | 권한 확인 |
+| 0 | Hook executed successfully | Hook works |
+| 1 | Hook not found | Check ID |
+| 2 | Hook execution failed | Fix hook config |
+| 3 | Timeout error | Increase timeout |
+| 4 | Permission denied | Check permissions |
 
-## 테스트 워크플로우
+## Testing Workflow
 
-### 훅 사용 전
+### Before Using Hook
 
 ```bash
-# 1. ID를 얻기 위해 훅 목록 확인
+# 1. List hooks to get ID
 gido hooks list
 
-# 2. 미리보기를 위해 dry run
+# 2. Dry run to preview
 gido hooks run <id> --dry-run
 
-# 3. 실제 실행으로 테스트
+# 3. Test with actual execution
 gido hooks run <id> --verbose
 
-# 4. 특정 파일로 테스트
+# 4. Test with specific file
 gido hooks run <id> --file path/to/file.rs
 
-# 5. 성공하면 훅 사용 준비 완료
+# 5. If successful, hook is ready
 ```
 
-### 다양한 시나리오 테스트
+### Testing Different Scenarios
 
 ```bash
-# 다른 파일 타입으로 테스트
+# Test with different file types
 gido hooks run fmt-rust-01 --file src/lib.rs
 gido hooks run fmt-rust-01 --file tests/integration_test.rs
 
-# 다른 이벤트로 테스트
+# Test with different events
 gido hooks run validate-spec --event PreToolUse
 gido hooks run session-summary --event Stop
 
-# 엣지 케이스 테스트
+# Test edge cases
 gido hooks run fmt-rust-01 --file /tmp/test.rs
 gido hooks run fmt-rust-01 --file ""
 ```
 
-## 훅 테스트 체크리스트
+## Hook Testing Checklist
 
-훅에 의존하기 전:
+Before relying on a hook:
 
-- [ ] Dry run 성공
-- [ ] 실제 실행 성공
-- [ ] 올바른 파일 타입으로 테스트
-- [ ] 다양한 시나리오로 테스트
-- [ ] 상세 출력이 올바른 동작 표시
-- [ ] 오류 처리 작동
-- [ ] 성능이 허용 가능함
-- [ ] 로그가 명확하고 유용함
+- [ ] Dry run succeeds
+- [ ] Actual execution succeeds
+- [ ] Tested with correct file type
+- [ ] Tested with different scenarios
+- [ ] Verbose output shows correct behavior
+- [ ] Error handling works
+- [ ] Performance is acceptable
+- [ ] Logs are clear and useful
 
-## 일반적인 훅 테스트
+## Common Hook Tests
 
-### 포맷 훅 테스트
+### Format Hook Test
 ```bash
 gido hooks run fmt-rust-01 --file src/main.rs --verbose
-# 파일이 올바르게 포맷팅되었는지 확인
+# Verify file is formatted correctly
 ```
 
-### 검증 훅 테스트
+### Validation Hook Test
 ```bash
 gido hooks run validate-spec --file specs/feature/requirements.md
-# 검증 출력 확인
+# Check validation output
 ```
 
-### 스크립트 훅 테스트
+### Script Hook Test
 ```bash
 gido hooks run custom-script --file test.data
-# 스크립트가 올바른 인자로 실행되는지 확인
+# Verify script runs with correct arguments
 ```
 
-## 일괄 테스트
+## Batch Testing
 
 ```bash
-# 모든 훅 테스트
+# Test all hooks
 gido hooks list --format json | \
   jq -r '.hooks[].id' | \
   xargs -I {} gido hooks run {} --dry-run
 
-# PostToolUse 훅만 테스트
+# Test only PostToolUse hooks
 gido hooks list --event PostToolUse --format json | \
   jq -r '.hooks[].id' | \
   xargs -I {} gido hooks run {} --dry-run

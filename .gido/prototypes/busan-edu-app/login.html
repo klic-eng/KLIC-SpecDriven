@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>로그인 - 부산 교육청 학부모 앱</title>
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/basic.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/sub.css">
+  <style>
+    .login-container {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: var(--spacing-xl);
+      background: linear-gradient(135deg, #E3F2FD 0%, #F1F8E9 100%);
+    }
+
+    .login-logo {
+      text-align: center;
+      margin-bottom: var(--spacing-2xl);
+    }
+
+    .login-logo-icon {
+      width: 80px;
+      height: 80px;
+      margin: 0 auto var(--spacing-md);
+      background: var(--color-primary);
+      border-radius: var(--radius-xl);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .login-logo-icon i {
+      font-size: 3rem;
+      color: white;
+    }
+
+    .login-logo h1 {
+      font-size: var(--font-size-xl);
+      color: var(--color-text-primary);
+      margin-bottom: var(--spacing-xs);
+    }
+
+    .login-logo p {
+      font-size: var(--font-size-sm);
+      color: var(--color-text-secondary);
+      margin: 0;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--color-surface);
+      border-radius: var(--radius-xl);
+      padding: var(--spacing-xl);
+      box-shadow: var(--shadow-xl);
+    }
+
+    .login-tabs {
+      display: flex;
+      margin-bottom: var(--spacing-lg);
+      border-bottom: 2px solid var(--color-divider);
+    }
+
+    .login-tab {
+      flex: 1;
+      padding: var(--spacing-md);
+      text-align: center;
+      font-weight: var(--font-weight-medium);
+      color: var(--color-text-secondary);
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .login-tab.active {
+      color: var(--color-primary);
+      border-bottom-color: var(--color-primary);
+    }
+
+    .login-form {
+      display: none;
+    }
+
+    .login-form.active {
+      display: block;
+    }
+
+    .login-footer {
+      text-align: center;
+      margin-top: var(--spacing-lg);
+      padding-top: var(--spacing-lg);
+      border-top: 1px solid var(--color-divider);
+    }
+
+    .login-footer p {
+      font-size: var(--font-size-sm);
+      color: var(--color-text-secondary);
+      margin: 0;
+    }
+
+    .signup-steps {
+      display: flex;
+      justify-content: center;
+      gap: var(--spacing-xs);
+      margin-bottom: var(--spacing-lg);
+    }
+
+    .signup-step {
+      width: 8px;
+      height: 8px;
+      border-radius: var(--radius-full);
+      background-color: var(--color-divider);
+      transition: all var(--transition-fast);
+    }
+
+    .signup-step.active {
+      background-color: var(--color-primary);
+      width: 24px;
+    }
+
+    .signup-step.completed {
+      background-color: var(--color-success);
+    }
+
+    .term-box {
+      background-color: var(--color-background);
+      border: 1px solid var(--color-divider);
+      border-radius: var(--radius-md);
+      padding: var(--spacing-md);
+      margin-bottom: var(--spacing-md);
+      max-height: 200px;
+      overflow-y: auto;
+      font-size: var(--font-size-sm);
+      line-height: 1.6;
+      color: var(--color-text-secondary);
+    }
+
+    .password-toggle {
+      position: relative;
+    }
+
+    .password-toggle .toggle-btn {
+      position: absolute;
+      right: var(--spacing-sm);
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--color-text-secondary);
+      padding: var(--spacing-xs);
+    }
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <div class="login-logo">
+      <div class="login-logo-icon">
+        <i class="ri-graduation-cap-line"></i>
+      </div>
+      <h1>부산 교육청 학부모 앱</h1>
+      <p>Busan Education Office Parent App</p>
+    </div>
+
+    <div class="login-card">
+      <!-- Login Tabs -->
+      <div class="login-tabs">
+        <button class="login-tab active" onclick="switchLoginTab('login')">로그인</button>
+        <button class="login-tab" onclick="switchLoginTab('signup')">회원가입</button>
+      </div>
+
+      <!-- Login Form -->
+      <form class="login-form active" id="form-login" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label class="form-label">아이디</label>
+          <input type="text" class="form-input" placeholder="아이디를 입력하세요" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">비밀번호</label>
+          <div class="password-toggle">
+            <input type="password" class="form-input" id="login-password" placeholder="비밀번호를 입력하세요" required>
+            <button type="button" class="toggle-btn" onclick="togglePassword('login-password', this)">
+              <i class="ri-eye-line"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-check">
+            <input type="checkbox" class="form-check-input">
+            <span class="form-check-label">아이디 저장</span>
+          </label>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg">
+          로그인
+        </button>
+
+        <div style="margin-top: var(--spacing-md); text-align: center;">
+          <a href="#" style="font-size: var(--font-size-sm);">아이디 찾기</a>
+          <span style="color: var(--color-divider); margin: 0 var(--spacing-sm);">|</span>
+          <a href="#" style="font-size: var(--font-size-sm);">비밀번호 찾기</a>
+        </div>
+      </form>
+
+      <!-- Signup Form -->
+      <form class="login-form" id="form-signup" onsubmit="handleSignup(event)">
+        <!-- Step 1: Terms -->
+        <div class="signup-step-content active" data-step="1">
+          <div class="signup-steps">
+            <div class="signup-step active"></div>
+            <div class="signup-step"></div>
+            <div class="signup-step"></div>
+            <div class="signup-step"></div>
+          </div>
+
+          <h3 style="margin-bottom: var(--spacing-md); text-align: center;">약관 동의</h3>
+
+          <div class="form-group">
+            <label class="form-check" style="font-weight: var(--font-weight-semibold); margin-bottom: var(--spacing-sm);">
+              <input type="checkbox" class="form-check-input" id="agree-all" onchange="toggleAllTerms(this)">
+              <span class="form-check-label">전체 동의</span>
+            </label>
+          </div>
+
+          <div class="form-group">
+            <label class="form-check">
+              <input type="checkbox" class="form-check-input term-required" required>
+              <span class="form-check-label">이용약관 동의 (필수)</span>
+            </label>
+            <div class="term-box">
+              제1조 (목적)<br>
+              이 약관은 부산광역시교육청이 제공하는 학부모 앱 서비스의 이용조건 및 절차에 관한 사항을 규정함을 목적으로 합니다.<br><br>
+              제2조 (정의)<br>
+              1. "서비스"라 함은 부산광역시교육청이 제공하는 학부모 앱 서비스를 의미합니다.<br>
+              2. "회원"이라 함은 서비스에 가입하여 이용하는 자를 의미합니다.<br>
+              ... (약관 내용 계속)
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-check">
+              <input type="checkbox" class="form-check-input term-required" required>
+              <span class="form-check-label">개인정보 수집 및 이용 동의 (필수)</span>
+            </label>
+            <div class="term-box">
+              [개인정보 수집 및 이용 동의서]<br><br>
+              1. 수집 항목: 성명, 연락처, 이메일, 자녀 정보<br>
+              2. 수집 목적: 학부모-학교 간 커뮤니케이션, 공지사항 전달<br>
+              3. 보유 기간: 회원 탈퇴 후 3년<br>
+              ... (개인정보 처리 방침 계속)
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-check">
+              <input type="checkbox" class="form-check-input">
+              <span class="form-check-label">푸시 알림 수신 동의 (선택)</span>
+            </label>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-block btn-lg" onclick="nextSignupStep(1)">
+            다음 단계
+          </button>
+        </div>
+
+        <!-- Step 2: Account Info -->
+        <div class="signup-step-content" data-step="2">
+          <div class="signup-steps">
+            <div class="signup-step completed"></div>
+            <div class="signup-step active"></div>
+            <div class="signup-step"></div>
+            <div class="signup-step"></div>
+          </div>
+
+          <h3 style="margin-bottom: var(--spacing-md); text-align: center;">계정 정보 입력</h3>
+
+          <div class="form-group">
+            <label class="form-label required">아이디</label>
+            <input type="text" class="form-input" placeholder="6~20자 영문/숫자" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label required">비밀번호</label>
+            <div class="password-toggle">
+              <input type="password" class="form-input" id="signup-password" placeholder="8자 이상 영문/숫자/특수문자 조합" required>
+              <button type="button" class="toggle-btn" onclick="togglePassword('signup-password', this)">
+                <i class="ri-eye-line"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label required">비밀번호 확인</label>
+            <div class="password-toggle">
+              <input type="password" class="form-input" id="signup-password-confirm" placeholder="비밀번호 다시 입력" required>
+              <button type="button" class="toggle-btn" onclick="togglePassword('signup-password-confirm', this)">
+                <i class="ri-eye-line"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label required">이름</label>
+            <input type="text" class="form-input" placeholder="실명 입력" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label required">휴대폰 번호</label>
+            <input type="tel" class="form-input" placeholder="'-' 없이 입력" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">이메일</label>
+            <input type="email" class="form-input" placeholder="example@email.com">
+          </div>
+
+          <div style="display: flex; gap: var(--spacing-sm);">
+            <button type="button" class="btn btn-outline btn-lg" style="flex: 1;" onclick="prevSignupStep(2)">
+              이전
+            </button>
+            <button type="button" class="btn btn-primary btn-lg" style="flex: 2;" onclick="nextSignupStep(2)">
+              다음 단계
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 3: Child Registration -->
+        <div class="signup-step-content" data-step="3">
+          <div class="signup-steps">
+            <div class="signup-step completed"></div>
+            <div class="signup-step completed"></div>
+            <div class="signup-step active"></div>
+            <div class="signup-step"></div>
+          </div>
+
+          <h3 style="margin-bottom: var(--spacing-md); text-align: center;">자녀 정보 등록</h3>
+
+          <p style="font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-bottom: var(--spacing-md); text-align: center;">
+            자녀의 정보를 입력하면 담임 선생님의 승인 후 학교 정보를 확인할 수 있습니다.
+          </p>
+
+          <div class="form-group">
+            <label class="form-label required">자녀 이름</label>
+            <input type="text" class="form-input" placeholder="자녀 실명 입력" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label required">학생 아이디</label>
+            <input type="text" class="form-input" placeholder="학교에서 발급받은 학생 ID" required>
+            <p class="form-hint">학교에서 발급한 학생 ID를 입력하세요 (예: 2024123456)</p>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label required">학교 선택</label>
+            <select class="form-select" required>
+              <option value="">학교 선택</option>
+              <option value="busan-es">부산초등학교</option>
+              <option value="haeundae-es">해운대초등학교</option>
+              <option value="gwang-an-es">광안초등학교</option>
+              <option value="suyeong-es">수영초등학교</option>
+              <option value="namcheon-es">남천초등학교</option>
+              <option value="busan-ms">부산중학교</option>
+              <option value="haeundae-ms">해운대중학교</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label required">학년</label>
+            <select class="form-select" required>
+              <option value="">학년 선택</option>
+              <option value="1">1학년</option>
+              <option value="2">2학년</option>
+              <option value="3">3학년</option>
+              <option value="4">4학년</option>
+              <option value="5">5학년</option>
+              <option value="6">6학년</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label required">반</label>
+            <select class="form-select" required>
+              <option value="">반 선택</option>
+              <option value="1">1반</option>
+              <option value="2">2반</option>
+              <option value="3">3반</option>
+              <option value="4">4반</option>
+              <option value="5">5반</option>
+              <option value="6">6반</option>
+            </select>
+          </div>
+
+          <button type="button" class="btn btn-ghost btn-block" onclick="addChildLater()">
+            나중에 등록하기
+          </button>
+
+          <div style="display: flex; gap: var(--spacing-sm); margin-top: var(--spacing-md);">
+            <button type="button" class="btn btn-outline btn-lg" style="flex: 1;" onclick="prevSignupStep(3)">
+              이전
+            </button>
+            <button type="button" class="btn btn-primary btn-lg" style="flex: 2;" onclick="nextSignupStep(3)">
+              다음 단계
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 4: Waiting Approval -->
+        <div class="signup-step-content" data-step="4">
+          <div class="signup-steps">
+            <div class="signup-step completed"></div>
+            <div class="signup-step completed"></div>
+            <div class="signup-step completed"></div>
+            <div class="signup-step active"></div>
+          </div>
+
+          <div style="text-align: center; padding: var(--spacing-xl) 0;">
+            <div style="width: 80px; height: 80px; margin: 0 auto var(--spacing-lg); background-color: #FFF3E0; border-radius: var(--radius-full); display: flex; align-items: center; justify-content: center;">
+              <i class="ri-time-line" style="font-size: 3rem; color: var(--color-warning);"></i>
+            </div>
+
+            <h3 style="margin-bottom: var(--spacing-sm);">승인 대기 중</h3>
+            <p style="color: var(--color-text-secondary); font-size: var(--font-size-sm); margin-bottom: var(--spacing-lg);">
+              담임 선생님의 승인 후 서비스 이용이 가능합니다.<br>
+              승인이 완료되면 알림을 보내드립니다.
+            </p>
+
+            <div class="card" style="text-align: left; margin-bottom: var(--spacing-lg);">
+              <p style="font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-bottom: var(--spacing-xs);">등록된 자녀 정보</p>
+              <p style="font-weight: var(--font-weight-semibold);">김철수 (부산초등학교 3학년 2반)</p>
+            </div>
+
+            <button type="button" class="btn btn-primary btn-block btn-lg" onclick="goToHome()">
+              확인
+            </button>
+
+            <button type="button" class="btn btn-ghost btn-block" style="margin-top: var(--spacing-sm);" onclick="addMoreChild()">
+              다른 자녀 추가 등록
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <div class="login-footer">
+        <p>부산광역시교육청 | 문의: 051-000-0000</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container"></div>
+
+  <script src="js/main.js"></script>
+  <script>
+    // Login Tab Switch
+    function switchLoginTab(tab) {
+      document.querySelectorAll('.login-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.login-form').forEach(f => f.classList.remove('active'));
+
+      event.target.classList.add('active');
+      document.getElementById(`form-${tab}`).classList.add('active');
+    }
+
+    // Password Toggle
+    function togglePassword(inputId, btn) {
+      const input = document.getElementById(inputId);
+      const icon = btn.querySelector('i');
+
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.className = 'ri-eye-off-line';
+      } else {
+        input.type = 'password';
+        icon.className = 'ri-eye-line';
+      }
+    }
+
+    // Terms All Toggle
+    function toggleAllTerms(checkbox) {
+      const terms = document.querySelectorAll('.form-check-input:not(#agree-all)');
+      terms.forEach(term => {
+        term.checked = checkbox.checked;
+      });
+    }
+
+    // Signup Steps
+    function nextSignupStep(currentStep) {
+      const currentContent = document.querySelector(`.signup-step-content[data-step="${currentStep}"]`);
+
+      // Validate current step
+      if (currentStep === 1) {
+        const requiredTerms = currentContent.querySelectorAll('.term-required');
+        const allChecked = Array.from(requiredTerms).every(t => t.checked);
+        if (!allChecked) {
+          showToast('필수 약관에 동의해주세요.', 'error');
+          return;
+        }
+      }
+
+      if (currentStep < 4) {
+        currentContent.classList.remove('active');
+        document.querySelector(`.signup-step-content[data-step="${currentStep + 1}"]`).classList.add('active');
+      }
+    }
+
+    function prevSignupStep(currentStep) {
+      if (currentStep > 1) {
+        document.querySelector(`.signup-step-content[data-step="${currentStep}"]`).classList.remove('active');
+        document.querySelector(`.signup-step-content[data-step="${currentStep - 1}"]`).classList.add('active');
+      }
+    }
+
+    // Login Handler
+    function handleLogin(e) {
+      e.preventDefault();
+      showToast('로그인 중...', 'info');
+
+      setTimeout(() => {
+        window.location.href = 'index.html';
+      }, 1000);
+    }
+
+    // Signup Handler
+    function handleSignup(e) {
+      e.preventDefault();
+    }
+
+    // Add Child Later
+    function addChildLater() {
+      nextSignupStep(3);
+    }
+
+    // Go to Home
+    function goToHome() {
+      window.location.href = 'index.html';
+    }
+
+    // Add More Child
+    function addMoreChild() {
+      showToast('마이페이지에서 자녀를 추가할 수 있습니다.', 'info');
+      setTimeout(() => {
+        window.location.href = 'mypage.html';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>

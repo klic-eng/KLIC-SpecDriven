@@ -268,6 +268,11 @@ pub fn trends_dir() -> PathBuf {
     data_dir().join("trends")
 }
 
+/// FDE prototypes 디렉토리 반환
+pub fn prototypes_dir() -> PathBuf {
+    gido_dir().join("prototypes")
+}
+
 /// MUSE 데이터 디렉토리 반환
 pub fn muse_dir() -> PathBuf {
     gido_dir().join("muse")

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>결제 내역 | SubsManager</title>
+  <link rel="stylesheet" href="./assets/fonts/Pretendard/pretendardvariable.css">
+  <link rel="stylesheet" href="./assets/fonts/RemixIcon/remixicon.css">
+  <link rel="stylesheet" href="./css/basic.css">
+  <link rel="stylesheet" href="./css/main.css">
+  <link rel="stylesheet" href="./css/sub.css">
+  <link rel="stylesheet" href="./css/notyf.min.css">
+  <link rel="stylesheet" href="./css/flatpickr.min.css">
+  <link rel="stylesheet" href="./css/tom-select.min.css">
+</head>
+<body>
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo"><i class="ri-repeat-line"></i><span>SubsManager</span></div>
+    </div>
+    <div class="sidebar-menu">
+      <div class="menu-category">개요</div>
+      <a href="index.html"><i class="ri-dashboard-3-line"></i><span>대시보드</span></a>
+      <div class="menu-category">구독 관리</div>
+      <a href="subscription_list.html"><i class="ri-user-settings-line"></i><span>구독 목록</span></a>
+      <a href="plan_list.html"><i class="ri-price-tag-3-line"></i><span>플랜 관리</span></a>
+      <div class="menu-category">결제</div>
+      <a href="payment_list.html" class="active"><i class="ri-bank-card-line"></i><span>결제 내역</span></a>
+    </div>
+    <div class="sidebar-footer">
+      <div class="user-menu">
+        <div class="user-avatar">관</div>
+        <div class="user-info">
+          <div class="user-name">관리자</div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="sidebar-toggle"><i class="ri-menu-line"></i></button>
+        <div>
+          <h1 class="page-title">결제 내역</h1>
+          <nav class="breadcrumb"><a href="index.html">홈</a> / 결제 / 결제 내역</nav>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-ghost"><i class="ri-file-excel-2-line"></i> 엑셀 다운로드</button>
+      </div>
+    </header>
+
+    <div class="page-content">
+      <!-- 요약 카드 -->
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px;">
+        <div class="stat-card" style="border-left-color:var(--color-success);">
+          <div class="stat-label">완료</div>
+          <div class="stat-value">1,184</div>
+        </div>
+        <div class="stat-card" style="border-left-color:var(--color-danger);">
+          <div class="stat-label">실패</div>
+          <div class="stat-value" style="color:var(--color-danger);">23</div>
+        </div>
+        <div class="stat-card" style="border-left-color:var(--color-warning);">
+          <div class="stat-label">환불</div>
+          <div class="stat-value">12</div>
+        </div>
+        <div class="stat-card" style="border-left-color:var(--color-primary);">
+          <div class="stat-label">총 결제액 (이번 달)</div>
+          <div class="stat-value">₩48.5M</div>
+        </div>
+      </div>
+
+      <!-- 필터 -->
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-body" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+          <input type="text" class="form-control date-range" placeholder="결제일 기간" style="width:200px;">
+          <select class="form-control tom-select" style="width:140px;">
+            <option value="">전체 상태</option>
+            <option>완료</option>
+            <option>실패</option>
+            <option>환불</option>
+          </select>
+          <select class="form-control tom-select" style="width:140px;">
+            <option value="">결제 수단</option>
+            <option>신용카드</option>
+            <option>카카오페이</option>
+            <option>네이버페이</option>
+            <option>토스</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 테이블 -->
+      <div class="data-table-wrap">
+        <div class="data-table-header">
+          <div class="result-count">총 <strong>1,219</strong>건</div>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>결제 ID</th>
+              <th>구독 ID</th>
+              <th>고객명</th>
+              <th class="text-right">금액</th>
+              <th>결제 수단</th>
+              <th>상태</th>
+              <th>결제일</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-href="subscription_view.html?id=SUB-2847">
+              <td><strong>PAY-9823</strong></td>
+              <td><a href="subscription_view.html?id=SUB-2847">SUB-2847</a></td>
+              <td>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <div class="avatar avatar-blue">김</div>김영희
+                </div>
+              </td>
+              <td class="text-right"><strong>₩49,900</strong></td>
+              <td class="text-muted">신한카드 ****1234</td>
+              <td><span class="badge badge-success">완료</span></td>
+              <td>2026-03-01 09:32</td>
+            </tr>
+            <tr data-href="subscription_view.html?id=SUB-2845">
+              <td><strong>PAY-9821</strong></td>
+              <td><a href="subscription_view.html?id=SUB-2845">SUB-2845</a></td>
+              <td>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <div class="avatar avatar-purple">박</div>박지민
+                </div>
+              </td>
+              <td class="text-right"><strong>₩19,900</strong></td>
+              <td class="text-muted">농협카드 ****9012</td>
+              <td><span class="badge badge-danger">실패</span></td>
+              <td style="color:var(--color-danger);">2026-02-28 14:15</td>
+            </tr>
+            <tr>
+              <td><strong>PAY-9820</strong></td>
+              <td><a href="subscription_view.html?id=SUB-2844">SUB-2844</a></td>
+              <td>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <div class="avatar avatar-green">최</div>최수현
+                </div>
+              </td>
+              <td class="text-right"><strong>₩49,900</strong></td>
+              <td class="text-muted">카카오페이</td>
+              <td><span class="badge badge-success">완료</span></td>
+              <td>2026-02-27 11:08</td>
+            </tr>
+            <tr>
+              <td><strong>PAY-9818</strong></td>
+              <td><a href="subscription_view.html?id=SUB-2840">SUB-2840</a></td>
+              <td>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <div class="avatar avatar-orange">임</div>임재훈
+                </div>
+              </td>
+              <td class="text-right"><strong>₩49,900</strong></td>
+              <td class="text-muted">우리카드 ****7890</td>
+              <td><span class="badge badge-danger">실패</span></td>
+              <td style="color:var(--color-danger);">2026-02-23 08:45</td>
+            </tr>
+            <tr>
+              <td><strong>PAY-9815</strong></td>
+              <td><a href="subscription_view.html?id=SUB-2838">SUB-2838</a></td>
+              <td>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <div class="avatar avatar-pink">오</div>오준혁
+                </div>
+              </td>
+              <td class="text-right"><strong>₩49,900</strong></td>
+              <td class="text-muted">토스</td>
+              <td><span class="badge badge-success">완료</span></td>
+              <td>2026-02-20 16:32</td>
+            </tr>
+            <tr>
+              <td><strong>PAY-9812</strong></td>
+              <td><a href="subscription_view.html?id=SUB-2835">SUB-2835</a></td>
+              <td>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <div class="avatar avatar-blue">한</div>한소희
+                </div>
+              </td>
+              <td class="text-right"><strong>₩19,900</strong></td>
+              <td class="text-muted">네이버페이</td>
+              <td><span class="badge badge-warning">환불</span></td>
+              <td>2026-02-18 10:20</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="data-table-footer">
+          <div class="pagination">
+            <a href="#" class="btn btn-ghost btn-sm"><i class="ri-arrow-left-s-line"></i></a>
+            <a href="#" class="btn btn-primary btn-sm">1</a>
+            <a href="#" class="btn btn-ghost btn-sm">2</a>
+            <a href="#" class="btn btn-ghost btn-sm">3</a>
+            <a href="#" class="btn btn-ghost btn-sm"><i class="ri-arrow-right-s-line"></i></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="./js/jquery.min.js"></script>
+  <script src="./js/dayjs.min.js"></script>
+  <script src="./js/dayjs-ko.js"></script>
+  <script src="./js/sweetalert2.min.js"></script>
+  <script src="./js/notyf.min.js"></script>
+  <script src="./js/tippy.umd.min.js"></script>
+  <script src="./js/flatpickr.min.js"></script>
+  <script src="./js/flatpickr-ko.js"></script>
+  <script src="./js/tom-select.complete.min.js"></script>
+  <script src="./js/main.js"></script>
+  <script src="./js/components.js"></script>
+</body>
+</html>

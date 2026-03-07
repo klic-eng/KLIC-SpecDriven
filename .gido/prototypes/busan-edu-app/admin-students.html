@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>학생/학부모 관리 - 부산 교육청 학부모 앱 (관리자)</title>
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/basic.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/sub.css">
+  <style>
+    .admin-header {
+      background-color: var(--color-primary);
+      color: white;
+      padding: var(--spacing-md);
+      position: sticky;
+      top: 0;
+      z-index: var(--z-sticky);
+    }
+
+    .admin-header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--spacing-md);
+    }
+
+    .admin-title {
+      font-size: var(--font-size-lg);
+      font-weight: var(--font-weight-semibold);
+    }
+
+    .admin-user {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+    }
+
+    .admin-user-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-full);
+      background-color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--color-primary);
+      font-weight: var(--font-weight-semibold);
+      font-size: var(--font-size-sm);
+    }
+
+    .student-card {
+      background-color: var(--color-surface);
+      border: 1px solid var(--color-divider);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      margin-bottom: var(--spacing-md);
+    }
+
+    .student-header {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-md);
+      padding: var(--spacing-md);
+      background-color: var(--color-background);
+      border-bottom: 1px solid var(--color-divider);
+      cursor: pointer;
+      transition: background-color var(--transition-fast);
+    }
+
+    .student-header:hover {
+      background-color: #E3F2FD;
+    }
+
+    .student-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-full);
+      background-color: var(--color-secondary-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: var(--font-weight-semibold);
+      font-size: var(--font-size-lg);
+    }
+
+    .student-info {
+      flex: 1;
+    }
+
+    .student-name {
+      font-weight: var(--font-weight-semibold);
+      margin-bottom: 2px;
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-xs);
+    }
+
+    .student-class {
+      font-size: var(--font-size-sm);
+      color: var(--color-text-secondary);
+    }
+
+    .parent-count {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-xs);
+      padding: var(--spacing-xs) var(--spacing-sm);
+      background-color: var(--color-primary-light);
+      color: var(--color-primary-dark);
+      font-size: var(--font-size-sm);
+      font-weight: var(--font-weight-semibold);
+      border-radius: var(--radius-full);
+    }
+
+    .expand-icon {
+      color: var(--color-text-secondary);
+      transition: transform var(--transition-fast);
+    }
+
+    .student-card.expanded .expand-icon {
+      transform: rotate(180deg);
+    }
+
+    .student-body {
+      display: none;
+      padding: var(--spacing-md);
+      background-color: var(--color-surface);
+    }
+
+    .student-card.expanded .student-body {
+      display: block;
+    }
+
+    .parent-list-title {
+      font-size: var(--font-size-sm);
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-text-secondary);
+      margin-bottom: var(--spacing-md);
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-xs);
+    }
+
+    .parent-item {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+      padding: var(--spacing-sm);
+      background-color: var(--color-background);
+      border-radius: var(--radius-md);
+      margin-bottom: var(--spacing-sm);
+    }
+
+    .parent-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .parent-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-full);
+      background-color: var(--color-primary-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--color-primary-dark);
+      font-weight: var(--font-weight-semibold);
+      font-size: var(--font-size-sm);
+    }
+
+    .parent-info {
+      flex: 1;
+    }
+
+    .parent-name {
+      font-size: var(--font-size-sm);
+      font-weight: var(--font-weight-medium);
+    }
+
+    .parent-relation {
+      font-size: var(--font-size-xs);
+      color: var(--color-text-secondary);
+    }
+
+    .parent-status {
+      font-size: var(--font-size-xs);
+      padding: 2px 8px;
+      border-radius: var(--radius-sm);
+    }
+
+    .summary-cards {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: var(--spacing-md);
+      margin-bottom: var(--spacing-lg);
+    }
+
+    .summary-card {
+      background-color: var(--color-surface);
+      border: 1px solid var(--color-divider);
+      border-radius: var(--radius-lg);
+      padding: var(--spacing-md);
+      text-align: center;
+    }
+
+    .summary-value {
+      font-size: var(--font-size-2xl);
+      font-weight: var(--font-weight-bold);
+      color: var(--color-primary);
+    }
+
+    .summary-label {
+      font-size: var(--font-size-sm);
+      color: var(--color-text-secondary);
+      margin-top: var(--spacing-xs);
+    }
+
+    .no-parents {
+      text-align: center;
+      padding: var(--spacing-lg);
+      color: var(--color-text-secondary);
+      font-size: var(--font-size-sm);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Admin Header -->
+    <div class="admin-header">
+      <div class="admin-header-top">
+        <h1 class="admin-title">학생/학부모 관리</h1>
+        <div class="admin-user">
+          <span style="font-size: var(--font-size-sm);">박민수 선생님</span>
+          <div class="admin-user-avatar">박</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Summary -->
+      <div class="summary-cards">
+        <div class="summary-card">
+          <div class="summary-value">28</div>
+          <div class="summary-label">전체 학생</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-value">52</div>
+          <div class="summary-label">연결된 학부모</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-value">1.86</div>
+          <div class="summary-label">평균 학부모 수</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-value" style="color: var(--color-warning);">3</div>
+          <div class="summary-label">승인 대기</div>
+        </div>
+      </div>
+
+      <!-- Filter -->
+      <div class="filter-section" style="margin-bottom: var(--spacing-lg);">
+        <div class="filter-row">
+          <select class="form-select">
+            <option value="">학년 선택</option>
+            <option value="1">1학년</option>
+            <option value="2">2학년</option>
+            <option value="3" selected>3학년</option>
+            <option value="4">4학년</option>
+            <option value="5">5학년</option>
+            <option value="6">6학년</option>
+          </select>
+          <select class="form-select">
+            <option value="">반 선택</option>
+            <option value="1">1반</option>
+            <option value="2" selected>2반</option>
+            <option value="3">3반</option>
+            <option value="4">4반</option>
+            <option value="5">5반</option>
+          </select>
+        </div>
+
+        <div class="search-bar">
+          <i class="ri-search-line"></i>
+          <input type="text" placeholder="학생명으로 검색">
+        </div>
+      </div>
+
+      <!-- Student 1 -->
+      <div class="student-card" onclick="toggleStudentCard(this)">
+        <div class="student-header">
+          <div class="student-avatar">김</div>
+          <div class="student-info">
+            <p class="student-name">
+              김철수
+              <span class="badge-status badge-approved" style="font-size: 0.625rem;">활성</span>
+            </p>
+            <p class="student-class">3학년 2반 | 2024010001</p>
+          </div>
+          <div class="parent-count">
+            <i class="ri-parent-line"></i>
+            2
+          </div>
+          <i class="ri-arrow-down-s-line expand-icon"></i>
+        </div>
+
+        <div class="student-body">
+          <p class="parent-list-title">
+            <i class="ri-group-line"></i>
+            연결된 학부모
+          </p>
+
+          <div class="parent-item">
+            <div class="parent-avatar">김</div>
+            <div class="parent-info">
+              <p class="parent-name">김영희</p>
+              <p class="parent-relation">모 | 010-1234-5678</p>
+            </div>
+            <span class="parent-status badge-status badge-approved">승인</span>
+          </div>
+
+          <div class="parent-item">
+            <div class="parent-avatar" style="background-color: #FFA726; color: white;">김</div>
+            <div class="parent-info">
+              <p class="parent-name">김상훈</p>
+              <p class="parent-relation">부 | 010-9999-8888</p>
+            </div>
+            <span class="parent-status badge-status badge-approved">승인</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Student 2 -->
+      <div class="student-card" onclick="toggleStudentCard(this)">
+        <div class="student-header">
+          <div class="student-avatar" style="background-color: #FFA726;">이</div>
+          <div class="student-info">
+            <p class="student-name">
+              이준호
+              <span class="badge-status badge-approved" style="font-size: 0.625rem;">활성</span>
+            </p>
+            <p class="student-class">3학년 2반 | 2024010015</p>
+          </div>
+          <div class="parent-count">
+            <i class="ri-parent-line"></i>
+            1
+          </div>
+          <i class="ri-arrow-down-s-line expand-icon"></i>
+        </div>
+
+        <div class="student-body">
+          <p class="parent-list-title">
+            <i class="ri-group-line"></i>
+            연결된 학부모
+          </p>
+
+          <div class="parent-item">
+            <div class="parent-avatar" style="background-color: #AB47BC; color: white;">이</div>
+            <div class="parent-info">
+              <p class="parent-name">이수진</p>
+              <p class="parent-relation">모 | 010-9876-5432</p>
+            </div>
+            <span class="parent-status badge-status badge-pending">대기</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Student 3 -->
+      <div class="student-card" onclick="toggleStudentCard(this)">
+        <div class="student-header">
+          <div class="student-avatar" style="background-color: #AB47BC;">최</div>
+          <div class="student-info">
+            <p class="student-name">
+              최유나
+              <span class="badge-status badge-approved" style="font-size: 0.625rem;">활성</span>
+            </p>
+            <p class="student-class">3학년 2반 | 2024010023</p>
+          </div>
+          <div class="parent-count">
+            <i class="ri-parent-line"></i>
+            3
+          </div>
+          <i class="ri-arrow-down-s-line expand-icon"></i>
+        </div>
+
+        <div class="student-body">
+          <p class="parent-list-title">
+            <i class="ri-group-line"></i>
+            연결된 학부모
+          </p>
+
+          <div class="parent-item">
+            <div class="parent-avatar">최</div>
+            <div class="parent-info">
+              <p class="parent-name">최정호</p>
+              <p class="parent-relation">부 | 010-5555-1234</p>
+            </div>
+            <span class="parent-status badge-status badge-pending">대기</span>
+          </div>
+
+          <div class="parent-item">
+            <div class="parent-avatar" style="background-color: #26A69A; color: white;">박</div>
+            <div class="parent-info">
+              <p class="parent-name">박지영</p>
+              <p class="parent-relation">모 | 010-3333-4444</p>
+            </div>
+            <span class="parent-status badge-status badge-approved">승인</span>
+          </div>
+
+          <div class="parent-item">
+            <div class="parent-avatar" style="background-color: #EC407A; color: white;">최</div>
+            <div class="parent-info">
+              <p class="parent-name">최순자</p>
+              <p class="parent-relation">조모 | 010-2222-1111</p>
+            </div>
+            <span class="parent-status badge-status badge-approved">승인</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Student 4 (No Parents) -->
+      <div class="student-card" onclick="toggleStudentCard(this)">
+        <div class="student-header">
+          <div class="student-avatar" style="background-color: #66BB6A;">정</div>
+          <div class="student-info">
+            <p class="student-name">
+              정민수
+              <span class="badge-status badge-approved" style="font-size: 0.625rem;">활성</span>
+            </p>
+            <p class="student-class">3학년 2반 | 2024010030</p>
+          </div>
+          <div class="parent-count" style="background-color: var(--color-divider); color: var(--color-text-secondary);">
+            <i class="ri-parent-line"></i>
+            0
+          </div>
+          <i class="ri-arrow-down-s-line expand-icon"></i>
+        </div>
+
+        <div class="student-body">
+          <div class="no-parents">
+            <i class="ri-user-unfollow-line" style="font-size: 2rem; color: var(--color-text-disabled); display: block; margin-bottom: var(--spacing-sm);"></i>
+            연결된 학부모가 없습니다.
+          </div>
+        </div>
+      </div>
+
+      <!-- Student 5 -->
+      <div class="student-card" onclick="toggleStudentCard(this)">
+        <div class="student-header">
+          <div class="student-avatar" style="background-color: #EF5350;">박</div>
+          <div class="student-info">
+            <p class="student-name">
+              박서연
+              <span class="badge-status badge-approved" style="font-size: 0.625rem;">활성</span>
+            </p>
+            <p class="student-class">3학년 2반 | 2024010008</p>
+          </div>
+          <div class="parent-count">
+            <i class="ri-parent-line"></i>
+            2
+          </div>
+          <i class="ri-arrow-down-s-line expand-icon"></i>
+        </div>
+
+        <div class="student-body">
+          <p class="parent-list-title">
+            <i class="ri-group-line"></i>
+            연결된 학부모
+          </p>
+
+          <div class="parent-item">
+            <div class="parent-avatar">박</div>
+            <div class="parent-info">
+              <p class="parent-name">박인철</p>
+              <p class="parent-relation">부 | 010-7777-8888</p>
+            </div>
+            <span class="parent-status badge-status badge-approved">승인</span>
+          </div>
+
+          <div class="parent-item">
+            <div class="parent-avatar" style="background-color: #FFA726; color: white;">신</div>
+            <div class="parent-info">
+              <p class="parent-name">신미경</p>
+              <p class="parent-relation">모 | 010-6666-5555</p>
+            </div>
+            <span class="parent-status badge-status badge-approved">승인</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Admin Tab Bar -->
+    <nav class="tab-bar">
+      <a href="index.html" class="tab-item">
+        <i class="ri-home-5-line"></i>
+        <span>홈</span>
+      </a>
+      <a href="admin-pending.html" class="tab-item">
+        <i class="ri-user-add-line"></i>
+        <span>승인</span>
+      </a>
+      <a href="admin-students.html" class="tab-item active">
+        <i class="ri-team-line"></i>
+        <span>학생</span>
+      </a>
+      <a href="admin-push.html" class="tab-item">
+        <i class="ri-send-plane-line"></i>
+        <span>알림</span>
+      </a>
+      <a href="#" class="tab-item">
+        <i class="ri-more-fill"></i>
+        <span>더보기</span>
+      </a>
+    </nav>
+
+    <!-- Toast Container -->
+    <div class="toast-container"></div>
+  </div>
+
+  <script src="js/main.js"></script>
+  <script>
+    // Toggle Student Card
+    function toggleStudentCard(card) {
+      card.classList.toggle('expanded');
+    }
+  </script>
+</body>
+</html>

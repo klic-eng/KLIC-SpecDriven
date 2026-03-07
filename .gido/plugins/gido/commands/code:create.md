@@ -1,37 +1,37 @@
 ---
 name: gido:code:create
-description: TDD 방법론으로 스펙에서 코드 생성 시 사용, 요구사항에서 구현 생성
+description: 코드 생성
 cli_command: gido code create <spec>
 category: code
 arguments:
   - name: spec
-    description: 코드를 생성할 스펙 이름
+    description: Spec name to generate code from
     required: true
     type: string
   - name: --tier
-    description: 대상 티어 (mvp|core|product|rfp)
+    description: Target tier (mvp|core|product|rfp)
     required: false
     type: string
   - name: --task
-    description: 특정 작업만 구현
+    description: Implement specific task only
     required: false
     type: string
   - name: --continue
-    description: 이전 구현 계속
+    description: Continue previous implementation
     required: false
     type: boolean
 examples:
   - command: gido code create user-auth
-    description: 사용자 인증 스펙용 코드 생성
+    description: Generate code for user authentication spec
   - command: gido code create payment-gateway --tier mvp
-    description: MVP 티어만 구현
+    description: Implement MVP tier only
 related:
   - gido:spec
   - gido:tdd
   - gido:code:review
   - gido:verify
 workflows:
-  - name: "코드 생성 워크플로우"
+  - name: "Code Generation Workflow"
     steps:
       - gido:spec
       - gido:check:spec
@@ -40,83 +40,83 @@ workflows:
       - gido:verify
 ---
 
-# /gido:code:create - 스펙에서 코드 (TDD 생성)
+# /gido:code:create - Spec to Code (TDD Generation)
 
-## 개요
+## Overview
 
-테스트 주도 개발을 사용하여 스펙 요구사항에서 구현 코드를 생성합니다. "기도" (prayer/spec)를 "아멘" (amen/code)으로 변환합니다.
+Generate implementation code from spec requirements using Test-Driven Development. Converts "기도" (prayer/spec) into "아멘" (amen/code).
 
-**핵심 원칙**: 모든 프로덕션 코드 라인은 해당 테스트와 요구사항을 가집니다.
+**Core principle**: Every line of production code has a corresponding test and requirement.
 
-> **아멘(Amen)** = 코드 생성/구현 (스펙의 현현)
+> **아멘(Amen)** = Code generation/implementation (manifestation of spec)
 
-## 사용 시점
+## When to Use
 
-**다음 경우에 사용:**
-- 검증된 스펙에서 기능 구현
-- 요구사항을 테스트 코드로 변환
-- 스펙 요구사항에 대한 TDD 사이클 실행
-- 이전 구현 계속
+**Use when:**
+- Implementing a feature from validated spec
+- Converting requirements to test code
+- Running TDD cycle for spec requirements
+- Continuing previous implementation
 
-**다음 경우에는 사용하지 마세요:**
-- 스펙이 아직 검증되지 않음 (먼저 `/gido:check:spec` 사용)
-- 스펙이 존재하지 않음 (먼저 `/gido:project:init` 사용)
-- 단순 코드 분석만 필요 (대신 `/gido:code:analyze` 사용)
+**Don't use when:**
+- Spec not validated yet (use `/gido:check:spec` first)
+- No spec exists (use `/gido:project:init` first)
+- Just need code analysis (use `/gido:code:analyze`)
 
-## CLI 명령어
+## CLI Command
 
 ```bash
 gido code create <spec> [options]
 ```
 
-## 인자
+## Arguments
 
-| 인자 | 타입 | 필수 | 설명 |
+| Argument | Type | Required | Description |
 |----------|------|----------|-------------|
-| `spec` | string | 예 | 스펙 이름 (`.gido/specs/`에 존재해야 함) |
+| `spec` | string | Yes | Spec name (must exist in `.gido/specs/`) |
 
-## 옵션
+## Options
 
-| 옵션 | 타입 | 설명 | 기본값 |
+| Option | Type | Description | Default |
 |--------|------|-------------|---------|
-| `--tier` | string | 대상 티어 (mvp, core, product, rfp) | mvp |
-| `--task` | string | 특정 작업만 구현 | 모든 작업 |
-| `--continue` | flag | 마지막 위치에서 계속 | false |
+| `--tier` | string | Target tier (mvp, core, product, rfp) | mvp |
+| `--task` | string | Implement specific task only | all tasks |
+| `--continue` | flag | Continue from last position | false |
 
-## 실행 흐름
+## Execution Flow
 
 ```
 ┌─────────────────────────────────────┐
-│  1. 스펙 로드 및 검증               │
-│  .gido/specs/{spec}/requirements.md │
-│  /gido:check:spec 자동 실행          │
+│  1. SPEC LOAD & VALIDATION         │
+│  Load .gido/specs/{spec}/requirements.md │
+│  Run /gido:check:spec automatically  │
 └──────────────┬──────────────────────┘
                ▼
 ┌─────────────────────────────────────┐
-│  2. 작업 분해                        │
-│  MUST/SHALL 요구사항 파싱            │
-│  tasks.md 생성/업데이트              │
+│  2. TASK BREAKDOWN                  │
+│  Parse MUST/SHALL requirements      │
+│  Create/update tasks.md             │
 └──────────────┬──────────────────────┘
                ▼
 ┌─────────────────────────────────────┐
-│  3. TDD 구현                         │
-│  각 요구사항마다:                    │
-│    - RED: 실패하는 테스트 작성      │
-│    - GREEN: 최소 구현               │
-│    - REFACTOR: 품질 개선            │
+│  3. TDD IMPLEMENTATION              │
+│  For each requirement:              │
+│    - RED: Write failing test       │
+│    - GREEN: Minimal implementation  │
+│    - REFACTOR: Improve quality      │
 └──────────────┬──────────────────────┘
                ▼
 ┌─────────────────────────────────────┐
-│  4. 검증                             │
-│  모든 테스트 통과                    │
-│  커버리지 ≥ 80%                      │
-│  스펙 요구사항 충족                  │
+│  4. VERIFICATION                    │
+│  All tests pass                     │
+│  Coverage ≥ 80%                     │
+│  Spec requirements met              │
 └─────────────────────────────────────┘
 ```
 
-## 사용 예시
+## Usage Examples
 
-### 전체 기능 구현
+### Full Feature Implementation
 
 ```bash
 gido code create user-auth
@@ -127,9 +127,9 @@ gido code create user-auth
 ## 코드 생성: user-auth
 
 ### 스펙 분석
-- 발견된 요구사항: 12 (9 MUST, 3 SHOULD)
+- 발견된 요구사항: 12개 (MUST 9개, SHOULD 3개)
 - 대상 티어: MVP (✅)
-- 예상 작업: 8
+- 예상 작업: 8개
 
 ### 작업 분해
 - [ ] 1.1 사용자 모델 (G-SFR-AUTH-001)
@@ -149,55 +149,55 @@ gido code create user-auth
 다음: 1.2 비밀번호 해싱
 ```
 
-### 티어별 구현
+### Tier-Specific Implementation
 
 ```bash
-# MVP만 (최소 실행 가능)
+# MVP only (minimum viable)
 gido code create user-auth --tier mvp
 
-# 핵심 기능 (첫 번째 릴리스)
+# Core features (first release)
 gido code create user-auth --tier core
 
-# 모든 티어
+# All tiers
 gido code create user-auth --tier product
 ```
 
-### 단일 작업 구현
+### Single Task Implementation
 
 ```bash
 gido code create user-auth --task 2.1
 ```
 
-지정된 작업만 구현합니다 (집중 작업에 유용).
+Implements only the specified task (useful for focused work).
 
-### 이전 작업 계속
+### Continue Previous Work
 
 ```bash
 gido code create --continue
 ```
 
-미완료된 마지막 작업부터 다시 시작합니다.
+Resumes from the last incomplete task.
 
-## 헌법 준수
+## Constitution Compliance
 
-| 규칙 | 심각도 | 설명 |
+| Rule | Severity | Description |
 |------|----------|-------------|
-| **K-SPEC-001** | CRITICAL | requirements.md에 있는 기능만 구현 |
-| **K-TDD-001** | CRITICAL | 프로덕션 코드 전에 실패하는 테스트 작성 |
-| **K-TDD-002** | CRITICAL | 테스트 없이 머지 금지 |
-| **K-SEC-001** | CRITICAL | 하드코딩된 시크릿 없음 |
+| **K-SPEC-001** | CRITICAL | Only implement features in requirements.md |
+| **K-TDD-001** | CRITICAL | Write failing test before production code |
+| **K-TDD-002** | CRITICAL | No merge without tests |
+| **K-SEC-001** | CRITICAL | No hardcoded secrets |
 
-## TDD 프로세스 상세
+## TDD Process Details
 
-### 각 요구사항마다
+### For Each Requirement
 
-1. **요구사항 파싱**
+1. **Parse Requirement**
    ```markdown
-   G-SFR-AUTH-001: WHEN 사용자가 유효한 자격증명을 제출하면
-   THE SYSTEM SHALL JWT 토큰 발급 (MUST)
+   G-SFR-AUTH-001: WHEN user submits valid credentials
+   THE SYSTEM SHALL issue JWT token (MUST)
    ```
 
-2. **RED - 테스트 작성**
+2. **RED - Write Test**
    ```rust
    #[test]
    fn test_issue_jwt_on_valid_credentials() {
@@ -208,13 +208,13 @@ gido code create --continue
    }
    ```
 
-3. **테스트 실패 확인**
+3. **Verify Test Fails**
    ```bash
    cargo test test_issue_jwt_on_valid_credentials
-   # 예상: panic! 또는 assertion 실패
+   # Expected: panic! or assertion failure
    ```
 
-4. **GREEN - 최소 구현**
+4. **GREEN - Minimal Implementation**
    ```rust
    pub fn login(email: &str, password: &str) -> Response {
        if validate(email, password) {
@@ -225,50 +225,50 @@ gido code create --continue
    }
    ```
 
-5. **테스트 통과 확인**
+5. **Verify Test Passes**
    ```bash
    cargo test test_issue_jwt_on_valid_credentials
-   # 예상: PASS
+   # Expected: PASS
    ```
 
-6. **REFACTOR - 개선**
-   - 함수 추출
-   - 네이밍 개선
-   - 문서화 추가
-   - 테스트 통과 유지
+6. **REFACTOR - Improve**
+   - Extract functions
+   - Improve naming
+   - Add documentation
+   - Keep tests green
 
-## 생성된 파일 구조
+## Generated Files Structure
 
 ```
 src/
 ├── models/
-│   └── user.rs           # 사용자 데이터 모델
+│   └── user.rs           # User data model
 ├── services/
-│   └── auth.rs           # 인증 로직
+│   └── auth.rs           # Authentication logic
 ├── api/
-│   └── auth.rs           # API 엔드포인트
+│   └── auth.rs           # API endpoints
 └── middleware/
-    └── auth.rs           # JWT 검증
+    └── auth.rs           # JWT validation
 
 tests/
-├── auth_test.rs         # 통합 테스트
+├── auth_test.rs         # Integration tests
 └── models/
-    └── user_test.rs     # 단위 테스트
+    └── user_test.rs     # Unit tests
 ```
 
-## 관련 명령어
+## Related Commands
 
-| 명령어 | 목적 |
+| Command | Purpose |
 |---------|---------|
-| `/gido:spec` | 스펙 요구사항 작성/편집 |
-| `/gido:check:spec` | 구현 전 스펙 검증 |
-| `/gido:tdd` | 수동 TDD 사이클 실행 |
-| `/gido:code:review` | 생성된 코드 검토 |
-| `/gido:verify` | 구현 완전성 검증 |
-| `/gido:check:quality` | 코드 품질 확인 |
-| `/gido:analyze:gap` | 스펙 vs 코드 갭 확인 |
+| `/gido:spec` | Write/edit spec requirements |
+| `/gido:check:spec` | Validate spec before implementation |
+| `/gido:tdd` | Run TDD cycle manually |
+| `/gido:code:review` | Review generated code |
+| `/gido:verify` | Verify implementation completeness |
+| `/gido:check:quality` | Check code quality |
+| `/gido:analyze:gap` | Check spec vs code gap |
 
-## 워크플로우 컨텍스트
+## Workflow Context
 
 ```mermaid
 graph LR
@@ -279,30 +279,30 @@ graph LR
     E --> F["/gido:verify"]
 ```
 
-## 팁
+## Tips
 
-- **먼저 검증**: 구현 전 항상 `/gido:check:spec` 실행
-- **MVP로 시작**: MVP 티어를 먼저 구현하고 기능을 점진적으로 추가
-- **한 번에 하나**: 다음 작업 전 RED-GREEN-REFACTOR 완료
-- **테스트 실패 확인**: RED 검증을 건너뛰지 마세요
-- **테스트 통과 유지**: REFACTOR에서 실패하는 테스트를 즉시 수정
+- **Validate First**: Always run `/gido:check:spec` before implementation
+- **Start with MVP**: Implement MVP tier first, add features incrementally
+- **One Task at a Time**: Complete RED-GREEN-REFACTOR before next task
+- **Watch Tests Fail**: Never skip RED verification
+- **Keep Tests Green**: Fix failing tests immediately in REFACTOR
 
-## 문제 해결
+## Troubleshooting
 
-| 문제 | 해결책 |
+| Issue | Solution |
 |-------|----------|
-| "스펙을 찾을 수 없음" | `.gido/specs/{name}/requirements.md` 존재 확인 |
-| "검증 실패" | `/gido:check:spec {name}` 실행 후 EARS/RFC 문제 수정 |
-| "테스트가 실패하지 않음" | 기능이 이미 구현되었는지 확인 |
-| "코드를 생성할 수 없음" | 스펙에 유효한 MUST/SHALL 요구사항이 있는지 확인 |
-| "커버리지가 너무 낮음" | REFACTOR 단계에 엣지 케이스 테스트 추가 |
+| "Spec not found" | Check `.gido/specs/{name}/requirements.md` exists |
+| "Validation failed" | Run `/gido:check:spec {name}` and fix EARS/RFC issues |
+| "Test won't fail" | Check if feature already implemented |
+| "Can't generate code" | Verify spec has valid MUST/SHALL requirements |
+| "Coverage too low" | Add edge case tests to REFACTOR phase |
 
-## 사용 중단된 명령어
+## Deprecated Commands
 
 ```bash
-# 이전 명령어 (사용 중단되었지만 여전히 작동)
+# Old command (deprecated, still works)
 gido amen <spec>
 
-# 새 명령어 (권장)
+# New command (preferred)
 gido code create <spec>
 ```

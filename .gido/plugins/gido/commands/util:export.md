@@ -1,99 +1,99 @@
 ---
-name: 기도:유틸:내보내기
-description: 문서화나 공유를 위해 스펙을 다양한 형식으로 내보낼 때 사용
+name: gido:util:export
+description: 내보내기
 cli_command: gido util export <format> <spec> [options]
 category: util
 arguments:
   - name: format
-    description: 내보내기 형식 (html, json, csv, pdf, markdown)
+    description: Export format (html, json, csv, pdf, markdown)
     required: true
     type: string
   - name: spec
-    description: 내보낼 스펙 이름 (생략 시 모든 스펙 내보내기)
+    description: Spec name to export (exports all if omitted)
     required: false
     type: string
   - name: --output
-    description: 출력 파일 또는 디렉토리 경로
+    description: Output file or directory path
     required: false
     type: string
   - name: --include
-    description: 포함할 섹션 (requirements, design, tasks, acceptance, all)
+    description: Sections to include (requirements, design, tasks, acceptance, all)
     required: false
     type: string
   - name: --template
-    description: 스타일링용 템플릿 이름
+    description: Template name for styling
     required: false
     type: string
 examples:
   - command: gido util export html user-auth
-    description: user-auth 스펙을 HTML로 내보내기
+    description: Export user-auth spec as HTML
   - command: gido util export json --all --output specs.json
-    description: 모든 스펙을 JSON으로 내보내기
+    description: Export all specs as JSON
   - command: gido util export pdf user-auth --template corporate
-    description: corporate 템플릿으로 PDF 내보내기
+    description: Export PDF with corporate template
 related:
   - gido:spec
   - gido:util:list
   - gido:project:status
 workflows:
-  - name: "내보내기 워크플로우"
+  - name: "Export Workflow"
     steps:
-      - 스펙 완료
+      - Complete spec
       - gido:util:export
-      - 문서 공유
-      - 아카이브
+      - Share documentation
+      - Archive
 ---
 
-# /gido:util:export - 스펙 내보내기
+# /gido:util:export - Spec Export
 
-## 개요
+## Overview
 
-스펙을 문서화, 공유 또는 보관 목적으로 다양한 형식으로 내보냅니다.
+Export specs to various formats for documentation, sharing, or archival purposes.
 
-**핵심 원칙**: 스펙은 공유 가능해야 합니다. 내보내기는 협업과 문서화를 가능하게 합니다.
+**Core principle**: Specs should be shareable. Export enables collaboration and documentation.
 
-## 사용 시점
+## When to Use
 
-**다음 경우에 사용:**
-- 문서 작성 시
-- 이해관계자와 스펙 공유 시
-- 완료된 스펙 아카이빙 시
-- 보고서 생성 시
-- 다른 도구로 가져오기 시
+**Use when:**
+- Creating documentation
+- Sharing specs with stakeholders
+- Archiving completed specs
+- Generating reports
+- Importing into other tools
 
-**다음 경우에는 사용하지 않음:**
-- 단순히 스펙 보기 (대신 `/gido:spec` 사용)
-- 스펙 편집 (대신 `/gido:spec` 사용)
+**Don't use when:**
+- Just viewing spec (use `/gido:spec` instead)
+- Editing spec (use `/gido:spec` instead)
 
-## CLI 명령어
+## CLI Command
 
 ```bash
 gido util export <format> <spec> [options]
 ```
 
-## 인자
+## Arguments
 
-| 인자 | 타입 | 필수 | 설명 |
+| Argument | Type | Required | Description |
 |----------|------|----------|-------------|
-| `format` | string | 예 | 내보내기 형식: html, json, csv, pdf, markdown |
-| `spec` | string | 아니오 | 스펙 이름 (생략 시 모든 스펙) |
+| `format` | string | Yes | Export format: html, json, csv, pdf, markdown |
+| `spec` | string | No | Spec name (exports all if omitted) |
 
-## 옵션
+## Options
 
-| 옵션 | 타입 | 설명 | 기본값 |
+| Option | Type | Description | Default |
 |--------|------|-------------|---------|
-| `--output` | string | 출력 파일/디렉토리 경로 | 현재 디렉토리 |
-| `--include` | string | 섹션: requirements, design, tasks, acceptance, all | all |
-| `--template` | string | 스타일링용 템플릿 이름 | default |
-| `--tier` | string | 특정 티어만 내보내기 | 모든 티어 |
-| `--pretty` | flag | JSON 예쁘게 출력 | false |
-| `--standalone` | flag | 모든 CSS/JS 인라인 포함 (HTML) | false |
+| `--output` | string | Output file/directory path | Current directory |
+| `--include` | string | Sections: requirements, design, tasks, acceptance, all | all |
+| `--template` | string | Template name for styling | default |
+| `--tier` | string | Export only specific tier | All tiers |
+| `--pretty` | flag | Pretty-print JSON | false |
+| `--standalone` | flag | Include all CSS/JS inline (HTML) | false |
 
-## 내보내기 형식
+## Export Formats
 
-### 1. HTML 내보내기
+### 1. HTML Export
 
-스타일이 적용된 HTML 문서 생성:
+Generate styled HTML documentation:
 
 ```bash
 gido util export html user-auth
@@ -101,14 +101,14 @@ gido util export html user-auth
 
 **출력:** `user-auth.html`
 
-**기능:**
+**특징:**
 - 반응형 디자인
-- 앵커가 있는 목차
-- 구문 강조된 코드 블록
-- 티어 배지 및 상태 표시기
+- 앵커가 포함된 목차
+- 구문 강조 코드 블록
+- 티어 뱃지 및 상태 표시기
 - 인쇄 친화적
 
-**HTML 구조:**
+**HTML Structure:**
 ```html
 <!DOCTYPE html>
 <html>
@@ -131,15 +131,15 @@ gido util export html user-auth
 </html>
 ```
 
-### 2. JSON 내보내기
+### 2. JSON Export
 
-구조화된 JSON으로 내보내기:
+Export as structured JSON:
 
 ```bash
 gido util export json user-auth --pretty
 ```
 
-**출력:**
+**Output:**
 ```json
 {
   "spec": {
@@ -171,15 +171,15 @@ gido util export json user-auth --pretty
 }
 ```
 
-### 3. CSV 내보내기
+### 3. CSV Export
 
-요구사항을 CSV로 내보내기:
+Export requirements as CSV:
 
 ```bash
 gido util export csv user-auth --output requirements.csv
 ```
 
-**출력:**
+**Output:**
 ```csv
 ID,Tier,Category,Priority,Requirement,Status,Coverage
 G-SFR-AUTH-001,MVP,SFR,MUST,"WHEN user submits credentials THE SYSTEM SHALL authenticate",Implemented,100%
@@ -191,73 +191,73 @@ G-SFR-AUTH-002,MVP,SFR,MUST,"WHEN password provided THE SYSTEM SHALL hash with A
 - 요구사항 추적 도구
 - 데이터 분석
 
-### 4. PDF 내보내기
+### 4. PDF Export
 
-PDF 문서 생성:
+Generate PDF documentation:
 
 ```bash
 gido util export pdf user-auth --template corporate
 ```
 
-**출력:** `user-auth.pdf`
+**Output:** `user-auth.pdf`
 
-**템플릿:**
-| 템플릿 | 설명 |
+**Templates:**
+| Template | Description |
 |----------|-------------|
-| `default` | 깔끔하고 최소한의 디자인 |
-| `corporate` | 기업용 헤더/푸터 |
-| `technical` | 코드 중심, monospace 폰트 |
-| `presentation` | 슬라이드용 큰 폰트 |
+| `default` | Clean, minimal design |
+| `corporate` | Corporate header/footer |
+| `technical` | Code-focused, monospace fonts |
+| `presentation` | Large fonts for slides |
 
-### 5. Markdown 내보내기
+### 5. Markdown Export
 
-Markdown으로 내보내기:
+Export as Markdown:
 
 ```bash
 gido util export markdown user-auth --output user-auth.md
 ```
 
-**출력:** 다음을 포함하는 표준 Markdown:
-- 구조를 위한 헤더
-- 요구사항용 테이블
-- 설계용 코드 블록
-- 작업용 체크리스트
+**Output:** Standard Markdown with:
+- Headers for structure
+- Tables for requirements
+- Code blocks for design
+- Checklists for tasks
 
-## 사용 예시
+## Usage Examples
 
-### 단일 스펙 내보내기
+### Single Spec Export
 
 ```bash
 gido util export html user-auth
 ```
 
-`user-auth` 스펙을 HTML로 내보냅니다.
+Exports `user-auth` spec as HTML.
 
-### 모든 스펙 내보내기
+### Export All Specs
 
 ```bash
 gido util export html --all --output docs/
 ```
 
-모든 스펙을 HTML로 `docs/` 디렉토리에 내보냅니다.
+Exports all specs as HTML to `docs/` directory.
 
-### 요구사항만 내보내기
+### Requirements Only
 
 ```bash
 gido util export json user-auth --include requirements
 ```
 
-요구사항 섹션만 내보냅니다.
+Exports only requirements section.
 
-### 예쁜 JSON
+### Pretty JSON
 
 ```bash
 gido util export json user-auth --pretty --output user-auth.json
 ```
 
-들여쓰기가 된 사람이 읽기 쉬운 JSON.
+Human-readable JSON with indentation.
 
-### 대량 내보내기
+### Bulk Export
 
 ```bash
 # Export all MVP specs as HTML
@@ -266,82 +266,82 @@ for spec in $(gido util list specs --tier mvp --format json | jq -r '.[].name');
 done
 ```
 
-### 사용자 정의 출력
+### Custom Output
 
 ```bash
 gido util export html user-auth --output /shared/docs/spec.html
 ```
 
-특정 위치로 내보냅니다.
+Exports to specific location.
 
-## 내보내기 옵션
+## Export Options
 
-### 섹션 선택
+### Section Selection
 
 ```bash
 gido util export html user-auth --include requirements,acceptance
 ```
 
-요구사항과 인수 기준만 내보냅니다.
+Only exports requirements and acceptance criteria.
 
-**사용 가능한 섹션:**
-- `requirements` - EARS 요구사항
-- `design` - 아키텍처 및 설계
-- `tasks` - 구현 작업
-- `acceptance` - 인수 기준
-- `all` - 모든 섹션 (기본값)
+**Available sections:**
+- `requirements` - EARS requirements
+- `design` - Architecture and design
+- `tasks` - Implementation tasks
+- `acceptance` - Acceptance criteria
+- `all` - All sections (default)
 
-### 템플릿 선택
+### Template Selection
 
 ```bash
 gido util export pdf user-auth --template corporate
 ```
 
-PDF용 기업 템플릿 사용.
+Uses corporate template for PDF.
 
-### 티어 필터링
+### Tier Filtering
 
 ```bash
 gido util export html --all --tier mvp
 ```
 
-모든 스펙에서 MVP 티어 요구사항만 내보냅니다.
+Exports only MVP tier requirements from all specs.
 
-## 내보내기 대상
+## Export Destinations
 
-### 표준 내보내기
+### Standard Export
 
 ```bash
 gido util export html user-auth
 ```
 
-현재 디렉토리에 `user-auth.html` 생성.
+Creates `user-auth.html` in current directory.
 
-### 디렉토리 내보내기
+### Directory Export
 
 ```bash
 gido util export html user-auth --output docs/specs/
 ```
 
-지정된 디렉토리에 파일 생성.
+Creates file in specified directory.
 
-### 사용자 정의 파일명
+### Custom Filename
 
 ```bash
 gido util export json user-auth --output backup/spec-$(date +%Y%m%d).json
 ```
 
-타임스탬프가 있는 백업 생성.
+Creates timestamped backup.
 
-### 대량 디렉토리
+### Bulk Directory
 
 ```bash
 gido util export html --all --output exported/
 ```
 
-디렉토리에 스펙당 파일 하나 생성.
+Creates one file per spec in directory.
 
-## 내보내기 워크플로우
+## Export Workflow
 
 ```mermaid
 graph LR
@@ -357,11 +357,11 @@ graph LR
     G --> K[Track in JIRA]
 ```
 
-## 템플릿 시스템
+## Template System
 
-### 사용자 정의 템플릿
+### Custom Templates
 
-`.gido/templates/export/`에 사용자 정의 템플릿 생성:
+Create custom templates in `.gido/templates/export/`:
 
 ```
 .gido/templates/export/
@@ -376,86 +376,86 @@ graph LR
     └── default.md
 ```
 
-### 템플릿 변수
+### Template Variables
 
-템플릿에서 사용 가능:
-- `{{spec.name}}` - 스펙 이름
-- `{{spec.version}}` - 버전
-- `{{spec.tier}}` - 티어
-- `{{spec.status}}` - 상태
-- `{{requirements}}` - 요구사항 목록
-- `{{design}}` - 설계 섹션
-- `{{tasks}}` - 작업 목록
-- `{{acceptance}}` - 인수 기준
+Available in templates:
+- `{{spec.name}}` - Spec name
+- `{{spec.version}}` - Version
+- `{{spec.tier}}` - Tier
+- `{{spec.status}}` - Status
+- `{{requirements}}` - Requirements list
+- `{{design}}` - Design section
+- `{{tasks}}` - Tasks list
+- `{{acceptance}}` - Acceptance criteria
 
-## 관련 명령어
+## Related Commands
 
-| 명령어 | 목적 |
+| Command | Purpose |
 |---------|---------|
-| `/gido:spec` | 스펙 보기/편집 |
-| `/gido:util:list` | 모든 스펙 목록 |
-| `/gido:project:status` | 프로젝트 상태 |
+| `/gido:spec` | View/edit spec |
+| `/gido:util:list` | List all specs |
+| `/gido:project:status` | Project status |
 
-## 팁
+## Tips
 
-- **문서화용 HTML**: 비기술 이해관계자와 공유하기에 최적
-- **연동용 JSON**: 다른 도구나 시스템으로 가져오기
-- **보관용 PDF**: 특정 형식의 영구 기록
-- **추적용 CSV**: JIRA, Trello 또는 프로젝트 관리 도구로 가져오기
-- **문서용 Markdown**: 기존 문서 시스템에 포함
+- **HTML for Documentation**: Best for sharing with non-technical stakeholders
+- **JSON for Integration**: Import into other tools or systems
+- **PDF for Archival**: Permanent record with specific formatting
+- **CSV for Tracking**: Import into JIRA, Trello, or project management tools
+- **Markdown for Docs**: Include in existing documentation systems
 
-## 문제 해결
+## Troubleshooting
 
-| 문제 | 해결책 |
+| Issue | Solution |
 |-------|----------|
-| "Template not found" | 템플릿 파일을 위해 `.gido/templates/export/` 확인 |
-| "Output directory not found" | 먼저 디렉토리를 생성하거나 유효한 경로 사용 |
-| "Spec not found" | 올바른 스펙 이름 찾기 위해 `gido util list specs` 사용 |
-| "PDF generation failed" | LaTeX 설치 확인 (PDF 내보내기용) |
+| "Template not found" | Check `.gido/templates/export/` for template files |
+| "Output directory not found" | Create directory first or use valid path |
+| "Spec not found" | Use `gido util list specs` to find correct spec name |
+| "PDF generation failed" | Check LaTeX installation (for PDF export) |
 
-## 종료 코드
+## Exit Codes
 
-| 코드 | 의미 | 조치 |
+| Code | Meaning | Action |
 |------|---------|--------|
-| 0 | 내보내기 성공 | 출력 검토 |
-| 1 | 스펙을 찾을 수 없음 | 스펙 이름 확인 |
-| 2 | 잘못된 형식 | html, json, csv, pdf, markdown 사용 |
-| 3 | 템플릿 오류 | 템플릿 구문 확인 |
-| 4 | 쓰기 실패 | 출력 경로 권한 확인 |
+| 0 | Export successful | Review output |
+| 1 | Spec not found | Check spec name |
+| 2 | Invalid format | Use html, json, csv, pdf, or markdown |
+| 3 | Template error | Check template syntax |
+| 4 | Write failed | Check output path permissions |
 
-## 내보내기 사용 사례
+## Export Use Cases
 
-### 사용 사례 1: 이해관계자 검토
+### Use Case 1: Stakeholder Review
 
 ```bash
-# 검토 회의용 모든 스펙 내보내기
+# Export all specs for review meeting
 gido util export html --all --output review-materials/
 ```
 
-### 사용 사례 2: 요구사항 추적
+### Use Case 2: Requirements Tracking
 
 ```bash
-# JIRA 가져오기용 CSV 내보내기
+# Export to CSV for JIRA import
 gido util export csv --all --output requirements-tracking.csv
 ```
 
-### 사용 사례 3: 문서 사이트
+### Use Case 3: Documentation Site
 
 ```bash
-# 문서 사이트용 모든 스펙을 HTML로 내보내기
+# Export all specs as HTML for docs site
 gido util export html --all --template docs --output docs/specs/
 ```
 
-### 사용 사례 4: 백업
+### Use Case 4: Backup
 
 ```bash
-# 모든 스펙의 타임스탬프 백업
+# Timestamped backup of all specs
 gido util export json --all --output backups/specs-$(date +%Y%m%d).json
 ```
 
-### 사용 사례 5: 고객 전달
+### Use Case 5: Client Delivery
 
 ```bash
-# 전문적인 PDF 전달
+# Professional PDF delivery
 gido util export pdf project-x --template corporate --output deliveries/
 ```

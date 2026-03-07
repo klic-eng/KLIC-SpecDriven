@@ -1,277 +1,294 @@
 ---
 name: gido:debug
-description: 5단계 프로세스로 버그를 체계적으로 디버깅할 때 사용
+description: 체계적 디버깅
 cli_command: gido debug [file] [options]
 category: debug
 arguments:
   - name: file
-    description: 디버깅할 파일 (선택사항, 자동 감지)
+    description: File to debug (optional, auto-detects)
     required: false
     type: string
   - name: --error
-    description: 디버깅할 특정 에러 메시지
+    description: Specific error message to debug
     required: false
     type: string
   - name: --trace
-    description: 스택 트레이스 분석
+    description: Analyze stack trace
     required: false
     type: boolean
 examples:
   - command: gido debug
-    description: 자동 감지로 디버깅
+    description: Debug with auto-detection
   - command: gido debug src/auth.rs
-    description: 특정 파일 디버깅
+    description: Debug specific file
   - command: gido debug --error "TypeError"
-    description: 특정 에러 디버깅
+    description: Debug specific error
 related:
   - gido:fix
   - gido:code:review
   - gido:validate
 workflows:
-  - name: "디버깅 워크플로우"
+    - name: "Debug Workflow"
     steps:
       - gido:debug
-      - 근본 원인 식별
-      - 최소 수정 적용
+      - Identify root cause
+      - Apply minimal fix
       - gido:validate
-      - 테스트
+      - Test
 ---
 
-# /gido:debug - 체계적 디버깅
+# /gido:debug - Systematic Debugging
 
-## 개요
+## Overview
 
-버그를 격리하고 수정하는 5단계 체계적 디버깅 프로세스입니다. 시행착오 대신 체계적인 문제 해결 방법을 사용합니다.
+5-step systematic debugging process for isolating and fixing bugs. Structured approach replaces trial-and-error with methodical problem-solving.
 
-**핵심 원칙**: 체계적으로 디버깅하세요. 재현 → 분석 → 가설 → 검증 → 수정.
+**Core principle**: Debug systematically. Reproduce → Analyze → Hypothesize → Verify → Fix.
 
-## 사용 시점
+## When to Use
 
-**다음 경우에 사용:**
-- 버그 조사
-- 에러 분석
-- 실패 이해
-- 근본 원인 분석
-- 복잡한 문제
+**Use when:**
+- Investigating bugs
+- Analyzing errors
+- Understanding failures
+- Root cause analysis
+- Complex issues
 
-**다음 경우에는 사용하지 마세요:**
-- 단순 에러 (대신 `gido fix` 사용)
-- 타입 에러 (대신 `gido fix type` 사용)
-- 빠른 수정 (대신 에디터 사용)
+**Don't use when:**
+- Simple errors (use `gido fix` instead)
+- Type errors (use `gido fix type` instead)
+- Quick fixes (use editor instead)
 
-## CLI 명령어
+## CLI Command
 
 ```bash
 gido debug [file] [options]
 ```
 
-## 인자
+## Arguments
 
-| 인자 | 타입 | 필수 | 설명 |
+| Argument | Type | Required | Description |
 |----------|------|----------|-------------|
-| `file` | string | 아니오 | 디버깅할 파일 (생략 시 자동 감지) |
+| `file` | string | No | File to debug (auto-detects if omitted) |
 
-## 옵션
+## Options
 
-| 옵션 | 타입 | 설명 | 기본값 |
+| Option | Type | Description | Default |
 |--------|------|-------------|---------|
-| `--error` | string | 특정 에러 메시지 | 자동 감지 |
-| `--trace` | flag | 스택 트레이스 분석 | false |
-| `--verbose` | flag | 상세 디버그 출력 | false |
-| `--interactive` | flag | 대화형 디버깅 모드 | false |
+| `--error` | string | Specific error message | Auto-detected |
+| `--trace` | flag | Analyze stack trace | false |
+| `--verbose` | flag | Detailed debug output | false |
+| `--interactive` | flag | Interactive debugging mode | false |
 
-## 5단계 디버깅 프로세스
+## 5-Step Debugging Process
 
-### 1단계: 재현 (Reproduce)
+### Step 0: Change Trace (변경 추적) — MANDATORY
 
-버그를 일관되게 재현합니다:
+에러를 분석하기 전에, **어떤 변경이 이 에러를 유발했는지** 먼저 추적:
 
-```markdown
-## 버그: 특수 문자가 있는 로그인 실패
-
-### 재현 단계
-1. /login으로 이동
-2. 이메일 입력: test@example.com
-3. 비밀번호 입력: P@$$w0rd!
-4. 로그인 클릭
-
-### 관찰된 동작
-에러: 500 Internal Server Error
+```bash
+git log --oneline -10        # 최근 변경 확인
+git diff HEAD~1              # 직전 변경 내용
+git log --all -- <file>      # 에러 파일 변경 이력
 ```
 
-### 2단계: 분석 (Analyze)
+판단:
+- 내 최근 수정이 원인 → 해당 수정의 근본 원인 수정
+- 이전 세션 수정이 원인 → 해당 커밋 추적
+- 불분명 → 사용자에게 "이 에러가 언제부터 발생했는지" 확인
 
-에러와 스택 트레이스를 분석합니다:
+**핵심**: 에러가 발생한 코드 ≠ 에러를 유발한 코드. 코드베이스는 구현 중이므로 "완성품"으로 전제하지 않는다.
+
+### Step 1: Reproduce (재현)
+
+Recreate the bug consistently:
 
 ```markdown
-### 에러 분석
+## Bug: Login fails with special characters
 
-**에러 메시지**: `TypeError: Cannot read property 'hash' of undefined`
+### Reproduction Steps
+1. Navigate to /login
+2. Enter email: test@example.com
+3. Enter password: P@$$w0rd!
+4. Click Login
 
-**스택 트레이스**:
+### Observed Behavior
+Error: 500 Internal Server Error
+```
+
+### Step 2: Analyze (분석)
+
+Analyze error and stack trace:
+
+```markdown
+### Error Analysis
+
+**Error Message**: `TypeError: Cannot read property 'hash' of undefined`
+
+**Stack Trace**:
 ```
 at parsePassword (src/auth/login.ts:42)
 at authenticate (src/auth/login.ts:28)
 at loginHandler (src/api/auth.ts:88)
 ```
 
-**분석**:
-- 에러가 parsePassword 함수에서 발생
-- hash 속성이 undefined
-- 가능한 원인: salt 매개변수 누락
+**Analysis**:
+- Error occurs in parsePassword function
+- hash property is undefined
+- Likely cause: Missing salt parameter
 ```
 
-### 3단계: 가설 (Hypothesize)
+### Step 3: Hypothesize (가설)
 
-가능한 근본 원인을 생성합니다:
+Generate possible root causes:
 
 ```markdown
-### 가설 (확률 순위)
+### Hypotheses (Ranked by Probability)
 
-1. **높은 확률 (85%)** - salt 매개변수 누락
-   - 해시 함수에 salt가 필요하지만 제공되지 않음
-   - 증거: hash 속성이 undefined
+1. **High Probability (85%)** - Missing salt parameter
+   - Hash function requires salt but not provided
+   - Evidence: hash property undefined
 
-2. **중간 확률 (40%)** - 잘못된 비밀번호 형식
-   - 특수 문자가 파서를 깨뜨림
-   - 증거: 특수 문자에서 에러 발생
+2. **Medium Probability (40%)** - Invalid password format
+   - Special characters break parser
+   - Evidence: Error occurs with special chars
 
-3. **낮은 확률 (10%)** - 환경 문제
-   - crypto 라이브러리 누락
-   - 증거: 더 일찍 실패할 것
+3. **Low Probability (10%)** - Environment issue
+   - Missing crypto library
+   - Evidence: Would fail earlier
 ```
 
-### 4단계: 검증 (Verify)
+### Step 4: Verify (검증)
 
-각 가설을 테스트합니다:
+Test each hypothesis:
 
 ```markdown
-### 검증 테스트
+### Verification Tests
 
-#### 가설 1: salt 누락 (높음)
+#### Hypothesis 1: Missing salt (HIGH)
 ```bash
-# 테스트: salt 매개변수 추가
+# Test: Add salt parameter
 - const hash = crypto.hash(password);
 + const hash = crypto.hash(password, salt);
 ```
-결과: ✅ 수정으로 버그 재현
+Result: ✅ Bug reproduced with fix
 
-#### 가설 2: 잘못된 형식 (중간)
+#### Hypothesis 2: Invalid format (MEDIUM)
 ```bash
-# 테스트: 먼저 입력 sanitize
+# Test: Sanitize input first
 - const hash = crypto.hash(password);
 + const hash = crypto.hash(sanitize(password));
 ```
-결과: ❌ 버그가 계속 발생
+Result: ❌ Bug still occurs
 
-### 결론
-가설 1 확인됨: salt 매개변수 누락
+### Conclusion
+Hypothesis 1 confirmed: Missing salt parameter
 ```
 
-### 5단계: 수정 (Fix)
+### Step 5: Fix (수정)
 
-최소 수정을 적용합니다:
+Apply minimal fix:
 
 ```diff
-### 적용된 수정
+### Fix Applied
 - const hash = crypto.hash(password);
 + const hash = crypto.hash(password, config.salt);
 ```
 
-### 검증
+### Verification
 ```bash
-✅ 수정 적용됨
-✅ 버그가 더 이상 재현되지 않음
-✅ 테스트: 24/24 통과
-✅ 엣지 케이스 테스트됨
+✅ Fix applied
+✅ Bug no longer reproducible
+✅ Tests: 24/24 passing
+✅ Edge cases tested
 ```
 
-## 사용 예시
+## Usage Examples
 
-### 자동 감지 및 디버깅
+### Auto-Detect and Debug
 
 ```bash
 gido debug
 ```
 
-최근 에러를 자동 감지하고 디버깅을 시작합니다.
+Auto-detects recent errors and starts debugging.
 
-### 특정 파일 디버깅
+### Debug Specific File
 
 ```bash
 gido debug src/auth/login.rs
 ```
 
-디버깅을 특정 파일에 집중합니다.
+Focuses debugging on specific file.
 
-### 특정 에러 디버깅
+### Debug Specific Error
 
 ```bash
 gido debug --error "TypeError: Cannot read property"
 ```
 
-이 에러의 모든 인스턴스를 조사합니다.
+Investigates all instances of this error.
 
-### 스택 트레이스 분석
+### Stack Trace Analysis
 
 ```bash
 gido debug --trace
 ```
 
-근본 원인을 위해 스택 트레이스를 분석합니다.
+Analyzes stack traces for root cause.
 
-### 대화형 디버깅
+### Interactive Debugging
 
 ```bash
 gido debug --interactive
 ```
 
-대화형으로 디버깅 프로세스를 안내합니다.
+Guides through debugging process interactively.
 
-## 디버깅 패턴
+## Debug Patterns
 
-### 1. 이진 검색 디버깅
+### 1. Binary Search Debugging
 
-검색 공간을 절반으로 나누어 문제를 격리:
+Isolate problem by halving search space:
 
 ```bash
-# 1. 코드 절반 주석 처리
-# 2. 버그가 여전히 발생하는지 테스트
-# 3. 관련 절반 유지, 다른 절반 폐기
-# 4. 버그가 격리될 때까지 반복
+# 1. Comment out half the code
+# 2. Test if bug still occurs
+# 3. Keep relevant half, discard other half
+# 4. Repeat until bug isolated
 ```
 
-### 2. 오리 덕 디버깅
+### 2. Rubber Duck Debugging
 
-논리 에러를 찾기 위해 코드를 줄별로 설명:
+Explain code line by line to find logic errors:
 
 ```bash
 gido debug --interactive --method rubber-duck
 ```
 
-### 3. Null 포인터 분석
+### 3. Null Pointer Analysis
 
-undefined/null 값을 추적:
+Trace undefined/null values:
 
 ```
 Error: Cannot read property 'x' of undefined
        ↑
-    undefined 변수를 찾아 거슬러 올라가기
+    Trace back to find undefined variable
 ```
 
-### 4. 동시성 버그
+### 4. Concurrency Bugs
 
-경쟁 조건과 타이밍 이슈 디버깅:
+Debug race conditions and timing issues:
 
 ```bash
-# 경쟁을 식별하기 위해 로깅 추가
-# 실행을 일시 중지하기 위해 디버거 사용
-# 타이밍 이슈를 노출하기 위해 지연 추가
+# Add logging to identify race
+# Use debugger to pause execution
+# Add delays to expose timing issues
 ```
 
-## 디버그 출력
+## Debug Output
 
-### 전체 디버그 보고서
+### Full Debug Report
 
 ```bash
 gido debug src/auth/login.rs --verbose
@@ -282,8 +299,8 @@ gido debug src/auth/login.rs --verbose
 ## 디버그 보고서: src/auth/login.rs
 
 ### 버그 요약
-- **설명**: 비밀번호의 특수 문자로 로그인 실패
-- **심각도**: HIGH (인증 중단)
+- **설명**: 특수 문자가 포함된 비밀번호로 로그인 실패
+- **심각도**: 높음 (인증 오류)
 - **빈도**: 항상 (100% 재현 가능)
 
 ### 재현
@@ -293,7 +310,7 @@ gido debug src/auth/login.rs --verbose
 
 ### 근본 원인
 - **위치**: src/auth/login.ts:42
-- **이슈**: 해시 함수에 salt 매개변수 누락
+- **문제**: 해시 함수에 salt 매개변수 누락
 - **유형**: 필수 매개변수 누락
 
 ### 적용된 수정
@@ -305,148 +322,149 @@ gido debug src/auth/login.rs --verbose
 ### 검증
 - ✅ 버그 수정됨
 - ✅ 모든 테스트 통과
-- ✅ 엣지 케이스 포함
-- ✅ 회귀 도입 없음
+- ✅ 엣지 케이스 커버됨
+- ✅ 회귀 없음
 
 ### 소요 시간
 - 분석: 15분
 - 수정: 2분
 - 검증: 8분
-- **총계**: 25분
+- **전체**: 25분
 ```
 
-## 에러 카테고리
+## Error Categories
 
-### 심각도별
+### By Severity
 
 | 심각도 | 설명 | 조치 시간 |
 |----------|-------------|-------------|
-| CRITICAL | 애플리케이션 중단 | 즉시 |
-| HIGH | 주요 기능 중단 | 4시간 내 |
-| MEDIUM | 사소한 기능 중단 | 24시간 내 |
-| LOW | 미적 문제 | 편리할 때 |
+| 치명적 | 애플리케이션 중단 | 즉시 |
+| 높음 | 주요 기능 오동작 | 4시간 이내 |
+| 중간 | 사소한 기능 오동작 | 24시간 이내 |
+| 낮음 | 미관 문제 | 편할 때 |
 
 ### 유형별
 
-| 유형 | 예시 | 디버그 접근법 |
+| 유형 | 예시 | 디버깅 접근법 |
 |------|----------|---------------|
-| 논리 | 잘못된 알고리즘, 엣지 케이스 | 오리 덕, 추적 |
+| 로직 | 잘못된 알고리즘, 엣지 케이스 | 고무 오리, 추적 |
 | 상태 | 예상치 못한 상태, 경쟁 조건 | 로깅, 중단점 |
-| 타입 | 타입 불일치, null 참조 | 타입 검사기, null 검사 |
-| 환경 | 누락된 deps, 설정 이슈 | 환경 확인 |
+| 타입 | 타입 불일치, null 참조 | 타입 체커, null 확인 |
+| 환경 | 의존성 누락, 구성 문제 | 환경 확인 |
 
-## 관련 명령어
+## Related Commands
 
-| 명령어 | 목적 |
+| Command | Purpose |
 |---------|---------|
-| `/gido:fix` | 빠른 에러 수정 |
-| `/gido:code:review` | 이슈용 코드 검토 |
-| `/gido:validate` | 수정 후 검증 |
+| `/gido:fix` | Quick error fixing |
+| `/gido:code:review` | Code review for issues |
+| `/gido:validate` | Validate after fix |
 
-## 팁
+## Tips
 
-- **먼저 재현**: 일관된 재현이 핵심
-- **메모 작성**: 각 단계와 관찰 사항 기록
-- **한 번에 하나의 변경**: 변수 격리
-- **버전 관리 사용**: 버그 도입 시점 찾기 위한 git bisect
-- **로깅 추가**: 조사를 위한 전략적 로깅
+- **Reproduce First**: Consistent reproduction is key
+- **Take Notes**: Document each step and observation
+- **One Change at a Time**: Isolate variables
+- **Use Version Control**: Git bisect to find when bug introduced
+- **Add Logging**: Strategic logging for investigation
 
-## 문제 해결
+## Troubleshooting
 
-| 문제 | 해결책 |
+| Issue | Solution |
 |-------|----------|
-| "재현할 수 없음" | 보고자로부터 정확한 재현 단계 얻기 |
-| "여러 원인" | 개별 이슈로 분해 |
-| "간헐적 버그" | 로깅 추가, 디버거 사용, 스트레스 테스트 |
-| "스택 트레이스 없음" | 더 나은 에러 보고 활성화 |
+| "Cannot reproduce" | Get exact reproduction steps from reporter |
+| "Multiple causes" | Break down into individual issues |
+| "Intermittent bug" | Add logging, use debugger, stress test |
+| "No stack trace" | Enable better error reporting |
 
-## 종료 코드
+## Exit Codes
 
-| 코드 | 의미 | 동작 |
+| Code | Meaning | Action |
 |------|---------|--------|
-| 0 | 디버그 완료, 수정 적용됨 | 테스트 실행 |
-| 1 | 버그를 재현할 수 없음 | 더 나은 재현 단계 얻기 |
-| 2 | 근본 원인을 찾을 수 없음 | 더 깊은 분석 도구 사용 |
-| 3 | 수정 실패 | 대안 수정 시도 |
+| 0 | Debug complete, fix applied | Run tests |
+| 1 | Bug not reproducible | Get better reproduction steps |
+| 2 | Root cause not found | Use deeper analysis tools |
+| 3 | Fix failed | Try alternative fix |
 
-## 디버그 모범 사례
+## Debug Best Practices
 
-### 1. 문서화
+### 1. Documentation
 
 ```markdown
-## 버그 보고서 템플릿
+## Bug Report Template
 
-### 버그 설명
-잘못된 내용에 대한 명확한 설명
+### Bug Description
+Clear description of what went wrong
 
-### 재현 단계
-1. 첫 번째 단계
-2. 두 번째 단계
-3. 세 번째 단계
+### Reproduction Steps
+1. Step one
+2. Step two
+3. Step three
 
-### 예상 동작
-일어나야 하는 일
+### Expected Behavior
+What should happen
 
-### 실제 동작
-실제로 일어난 일
+### Actual Behavior
+What actually happened
 
-### 환경
+### Environment
 - OS:
-- 버전:
-- 브라우저/런타임:
+- Version:
+- Browser/Runtime:
 ```
 
-### 2. 체계적 프로세스
+### 2. Systematic Process
 
 ```
-1. 재현 ✅
-2. 분석 ✅
-3. 가설 ✅
-4. 검증 ✅
-5. 수정 ✅
+1. Reproduce ✅
+2. Analyze ✅
+3. Hypothesize ✅
+4. Verify ✅
+5. Fix ✅
 ```
 
-### 3. 수정 검증
+### 3. Fix Validation
 
-- 최소 변경만
-- 기능 추가 없음
-- 테스트 여전히 통과
-- 회귀 없음
-- 스펙 준수 유지
+- Minimal change only
+- No feature additions
+- Tests still pass
+- No regressions
+- Spec compliance maintained
 
-### 4. 예방
+### 4. Prevention
 
-- 버그 시나리오용 단위 테스트 추가
-- 문서화 업데이트
-- 엣지 케이스용 검증 추가
-- 동일한 이슈로 유사 코드 검토
+- Add unit test for bug scenario
+- Update documentation
+- Add validation for edge cases
+- Review similar code for same issue
+```
 
 ## Git Bisect
 
-시간이 지나며 도입된 버그:
+For bugs introduced over time:
 
 ```bash
-# 버그가 도입된 시점 찾기
+# Find when bug was introduced
 git bisect start
-git bisect bad HEAD    # 현재 버전에 버그
-git bisect good v1.0.0  # 알려진 좋은 버전
-git bisect run        # 커밋 자동 찾기
+git bisect bad HEAD    # Current version has bug
+git bisect good v1.0.0  # Known good version
+git bisect run        # Auto-find commit
 
-# 결과: abc1234에서 버그 도입됨
+# Result: Bug introduced in abc1234
 ```
 
-## 성능 디버깅
+## Performance Debugging
 
-성능 이슈 디버깅:
+Debugging performance issues:
 
 ```bash
 gido debug --type performance --file src/api/handler.rs
 ```
 
-**접근법:**
-1. 느린 함수 찾기 위해 프로파일링
-2. 복잡도 분석
-3. 데이터베이스 쿼리 확인
-4. 알고리즘 효율성 검토
-5. 적절하면 캐싱 추가
+**Approach:**
+1. Profile to find slow functions
+2. Analyze complexity
+3. Check database queries
+4. Review algorithm efficiency
+5. Add caching if appropriate
 ```

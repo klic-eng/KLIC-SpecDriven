@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KLIC 인트라넷 — IT기업 통합 플랫폼 (Variant B)</title>
+
+  <!-- 1. 폰트 (오프라인) -->
+  <link rel="stylesheet" href="../../_vendor/fonts/Pretendard/fonts.css">
+  <link rel="stylesheet" href="../../_vendor/fonts/RemixIcon/remixicon.css">
+
+  <!-- 2. FDE 프레임워크 (순서 고정) -->
+  <link rel="stylesheet" href="../../_vendor/fde/reset.css">
+  <link rel="stylesheet" href="../../_vendor/fde/tokens.css">
+  <link rel="stylesheet" href="../../_vendor/fde/layout.css">
+  <link rel="stylesheet" href="../../_vendor/fde/components.css">
+  <link rel="stylesheet" href="../../_vendor/fde/utilities.css">
+  <link rel="stylesheet" href="../../_vendor/fde/animations.css">
+
+  <!-- 3. 벤더 라이브러리 CSS (필요한 것만) -->
+  <link rel="stylesheet" href="../../_vendor/css/notyf.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/driver.min.css">
+
+  <!-- 4. 벤더 오버라이드 -->
+  <link rel="stylesheet" href="../../_vendor/fde/vendor-overrides.css">
+
+  <!-- 5. 팔레트 테마 — deep-navy -->
+  <link rel="stylesheet" href="../../_vendor/fde/themes/deep-navy.css">
+
+  <!-- 6. 프로토타입 고유 CSS -->
+  <link rel="stylesheet" href="./css/layout.css">
+  <link rel="stylesheet" href="./css/pages.css">
+
+  <!-- 7. FOUC 방지 스크립트 (인라인) -->
+  <script>
+    (function() {
+      const saved = localStorage.getItem('fde-theme');
+      if (saved === 'dark') document.documentElement.classList.add('dark');
+    })();
+  </script>
+
+  <style>
+    /* SweetAlert2 팝업 폰트 보정 */
+    .fde-swal-popup {
+      font-family: var(--font-sans, 'Pretendard Variable', sans-serif) !important;
+      border-radius: 12px !important;
+    }
+    .swal2-title {
+      font-size: 16px !important;
+      font-weight: 700 !important;
+    }
+    .swal2-html-container {
+      font-size: 13px !important;
+    }
+    /* Tippy 폰트 보정 */
+    .tippy-box[data-theme~=light] {
+      font-size: 12px;
+      border: 1px solid var(--color-border);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    /* 칸반 드래그 */
+    .sortable-chosen {
+      opacity: 0.9;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+    }
+    /* 스크롤바 전역 */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--color-border, #e5e7eb); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--color-border-strong, #d1d5db); }
+    /* Split.js gutter */
+    .gutter { background: var(--color-border); cursor: col-resize; }
+    .gutter-horizontal { background: var(--color-border); cursor: col-resize; }
+  </style>
+</head>
+<body>
+
+<!-- =========================================================
+     앱 셸
+     ========================================================= -->
+<div class="app-shell">
+
+  <!-- =====================================================
+       상단 액션바
+       ===================================================== -->
+  <header class="top-action-bar" id="topbar">
+    <!-- 브랜드 -->
+    <a href="#" class="brand" onclick="Interactions.navigateTo('dashboard');return false;">
+      <div class="brand-icon">K</div>
+      KLIC 인트라넷
+    </a>
+
+    <!-- 통합 검색 -->
+    <div class="topbar-search">
+      <i class="ri-search-line search-icon"></i>
+      <input
+        type="text"
+        id="topbar-search-input"
+        placeholder="검색 (Ctrl+K) — 문서, 결재, 직원, 프로젝트"
+        aria-label="통합 검색"
+      >
+    </div>
+
+    <!-- 빠른 액션 -->
+    <div class="topbar-actions">
+      <!-- 빠른 결재 -->
+      <button class="topbar-btn accent" id="btn-quick-approval"
+        data-tippy-content="대기 결재 처리"
+        aria-label="빠른 결재 처리">
+        <i class="ri-file-list-3-line"></i>
+        결재 7건
+      </button>
+
+      <!-- 할일 추가 -->
+      <button class="topbar-btn" id="btn-add-todo"
+        data-tippy-content="할일 추가 (새 업무)"
+        aria-label="할일 추가">
+        <i class="ri-add-circle-line"></i>
+        할일 추가
+      </button>
+
+      <!-- 알림 -->
+      <button class="topbar-icon-btn" id="btn-notifications"
+        data-tippy-content="알림 센터"
+        aria-label="알림">
+        <i class="ri-notification-3-line"></i>
+        <span class="badge-dot"></span>
+      </button>
+
+      <!-- 가이드 투어 -->
+      <button class="topbar-btn" onclick="Interactions.startTour()"
+        data-tippy-content="가이드 투어 시작"
+        aria-label="가이드 투어">
+        <i class="ri-map-pin-line"></i>
+        가이드
+      </button>
+
+      <!-- 사용자 아바타 -->
+      <div class="dropdown">
+        <div class="topbar-avatar" id="user-avatar-btn" aria-haspopup="true" aria-expanded="false">
+          <div class="avatar-circle">이</div>
+          <div class="avatar-info">
+            <div class="avatar-name">이수진</div>
+            <div class="avatar-role">플랫폼개발팀</div>
+          </div>
+          <i class="ri-arrow-down-s-line" style="color:rgba(255,255,255,0.5);font-size:14px;"></i>
+        </div>
+        <div class="dropdown-menu" id="user-dropdown" style="background:#1E3A5F;border-color:rgba(255,255,255,0.12);">
+          <div class="dropdown-item" style="color:rgba(255,255,255,0.7);" id="menu-settings">
+            <i class="ri-settings-3-line"></i> 개인 설정
+          </div>
+          <div class="dropdown-item" style="color:rgba(255,255,255,0.7);" onclick="Interactions.navigateTo('notifications');$('#user-dropdown').removeClass('open');">
+            <i class="ri-notification-3-line"></i> 알림 센터
+          </div>
+          <div class="dropdown-divider" style="background:rgba(255,255,255,0.1);"></div>
+          <div class="dropdown-item" style="color:#f87171;" id="menu-logout">
+            <i class="ri-logout-box-line"></i> 로그아웃
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================
+       앱 바디 (수직 탭 + 메인 콘텐츠)
+       ===================================================== -->
+  <div class="app-body">
+
+    <!-- =================================================
+         수직 탭 내비게이션 (200px)
+         ================================================= -->
+    <nav class="vertical-nav" role="navigation" aria-label="메인 내비게이션">
+
+      <!-- 내공간 -->
+      <div class="nav-section-label">내공간</div>
+      <div class="nav-item" data-page="dashboard" aria-label="통합 대시보드">
+        <i class="ri-home-4-line"></i> 통합 대시보드
+      </div>
+      <div class="nav-item" data-page="notifications" aria-label="알림 센터">
+        <i class="ri-notification-3-line"></i> 알림 센터
+        <span class="nav-badge">3</span>
+      </div>
+      <div class="nav-item" data-page="settings" aria-label="개인 설정">
+        <i class="ri-settings-3-line"></i> 개인 설정
+      </div>
+
+      <div class="nav-divider"></div>
+
+      <!-- 내할일 -->
+      <div class="nav-section-label">업무</div>
+      <div class="nav-item" data-page="kanban" aria-label="칸반 보드">
+        <i class="ri-layout-column-line"></i> 칸반 보드
+      </div>
+      <div class="nav-item" data-page="todos" aria-label="할일 목록">
+        <i class="ri-list-check"></i> 할일 목록
+      </div>
+      <div class="nav-item" data-page="worklogs" aria-label="업무일지">
+        <i class="ri-file-text-line"></i> 업무일지
+      </div>
+      <div class="nav-item" data-page="status" aria-label="업무현황">
+        <i class="ri-bar-chart-grouped-line"></i> 업무현황
+      </div>
+
+      <div class="nav-divider"></div>
+
+      <!-- 결재 -->
+      <div class="nav-section-label">결재</div>
+      <div class="nav-item" data-page="approvals" aria-label="결재함">
+        <i class="ri-file-list-3-line"></i> 결재함
+        <span class="nav-badge">7</span>
+      </div>
+      <div class="nav-item" data-page="ap-draft" aria-label="기안 작성">
+        <i class="ri-file-add-line"></i> 기안 작성
+      </div>
+      <div class="nav-item" data-page="approvals-log" aria-label="감사 로그">
+        <i class="ri-shield-check-line"></i> 감사 로그
+      </div>
+
+      <div class="nav-divider"></div>
+
+      <!-- 프로젝트/협업 -->
+      <div class="nav-section-label">프로젝트/협업</div>
+      <div class="nav-item" data-page="projects" aria-label="프로젝트 포트폴리오">
+        <i class="ri-folder-3-line"></i> 프로젝트
+      </div>
+      <div class="nav-item" data-page="issues" aria-label="이슈 트래커">
+        <i class="ri-bug-line"></i> 이슈 트래커
+      </div>
+      <div class="nav-item" data-page="chat" aria-label="메신저">
+        <i class="ri-chat-3-line"></i> 메신저
+        <span class="nav-badge">23</span>
+      </div>
+      <div class="nav-item" data-page="meetings" aria-label="화상회의">
+        <i class="ri-vidicon-line"></i> 화상회의
+      </div>
+      <div class="nav-item" data-page="calendar" aria-label="캘린더">
+        <i class="ri-calendar-line"></i> 캘린더
+      </div>
+
+      <div class="nav-divider"></div>
+
+      <!-- 정보/자원 -->
+      <div class="nav-section-label">정보/자원</div>
+      <div class="nav-item" data-page="org" aria-label="조직도">
+        <i class="ri-organization-chart"></i> 조직도
+      </div>
+      <div class="nav-item" data-page="drive" aria-label="드라이브">
+        <i class="ri-folder-cloud-line"></i> 드라이브
+      </div>
+      <div class="nav-item" data-page="boards" aria-label="게시판">
+        <i class="ri-layout-2-line"></i> 게시판
+      </div>
+
+      <div class="nav-divider"></div>
+
+      <!-- 경영/계약 -->
+      <div class="nav-section-label">경영지원</div>
+      <div class="nav-item" data-page="management" aria-label="경영 대시보드">
+        <i class="ri-bar-chart-box-line"></i> 경영 대시보드
+      </div>
+      <div class="nav-item" data-page="contracts" aria-label="계약내역">
+        <i class="ri-contract-line"></i> 계약내역
+      </div>
+
+    </nav>
+
+    <!-- =================================================
+         메인 콘텐츠 영역 (SPA 화면 전환)
+         ================================================= -->
+    <main class="main-content" id="main-content" role="main">
+
+      <!-- WS-001 통합 대시보드 -->
+      <section class="page-section" id="page-dashboard" data-page="dashboard"
+        aria-label="통합 대시보드"></section>
+
+      <!-- WS-003 알림 센터 -->
+      <section class="page-section" id="page-notifications" data-page="notifications"
+        aria-label="알림 센터"></section>
+
+      <!-- WS-002 개인 설정 -->
+      <section class="page-section" id="page-settings" data-page="settings"
+        aria-label="개인 설정"></section>
+
+      <!-- TD-001 칸반 보드 -->
+      <section class="page-section" id="page-kanban" data-page="kanban"
+        aria-label="칸반 보드"></section>
+
+      <!-- TD-002 목록 뷰 -->
+      <section class="page-section" id="page-todos" data-page="todos"
+        aria-label="할일 목록"></section>
+
+      <!-- DL-001/002/003 업무일지 -->
+      <section class="page-section" id="page-worklogs" data-page="worklogs"
+        aria-label="업무일지"></section>
+
+      <!-- WS-010 업무현황 -->
+      <section class="page-section" id="page-status" data-page="status"
+        aria-label="업무현황"></section>
+
+      <!-- AP-001 결재함 -->
+      <section class="page-section" id="page-approvals" data-page="approvals"
+        aria-label="전자결재 결재함"></section>
+
+      <!-- AP-003 기안 작성 -->
+      <section class="page-section" id="page-ap-draft" data-page="ap-draft"
+        aria-label="기안 작성"></section>
+
+      <!-- AP-006 감사 로그 -->
+      <section class="page-section" id="page-approvals-log" data-page="approvals-log"
+        aria-label="결재 감사 로그"></section>
+
+      <!-- PJ-001 프로젝트 포트폴리오 -->
+      <section class="page-section" id="page-projects" data-page="projects"
+        aria-label="프로젝트 포트폴리오"></section>
+
+      <!-- OC-001/002 조직도 -->
+      <section class="page-section" id="page-org" data-page="org"
+        aria-label="조직도"></section>
+
+      <!-- MS-001 메신저 -->
+      <section class="page-section" id="page-chat" data-page="chat"
+        aria-label="메신저"></section>
+
+      <!-- CA-001 캘린더 -->
+      <section class="page-section" id="page-calendar" data-page="calendar"
+        aria-label="캘린더"></section>
+
+      <!-- DR-001 드라이브 -->
+      <section class="page-section" id="page-drive" data-page="drive"
+        aria-label="드라이브"></section>
+
+      <!-- BB-001 게시판 -->
+      <section class="page-section" id="page-boards" data-page="boards"
+        aria-label="게시판 허브"></section>
+
+      <!-- MG-001 경영 대시보드 -->
+      <section class="page-section" id="page-management" data-page="management"
+        aria-label="경영 대시보드"></section>
+
+      <!-- CT-001 계약내역 -->
+      <section class="page-section" id="page-contracts" data-page="contracts"
+        aria-label="계약내역"></section>
+
+      <!-- ER-001 이슈 트래커 -->
+      <section class="page-section" id="page-issues" data-page="issues"
+        aria-label="이슈 트래커"></section>
+
+      <!-- VC-001 화상회의 -->
+      <section class="page-section" id="page-meetings" data-page="meetings"
+        aria-label="화상회의"></section>
+
+    </main>
+  </div>
+</div>
+
+<!-- 사이드 패널 오버레이 -->
+<div class="side-panel-overlay" id="panel-overlay" aria-hidden="true"></div>
+
+<!-- =========================================================
+     벤더 JS (필요한 것만, 순서 중요)
+     ========================================================= -->
+<script src="../../_vendor/js/jquery.min.js"></script>
+<script src="../../_vendor/js/dayjs.min.js"></script>
+<script src="../../_vendor/js/dayjs-ko.js"></script>
+<script src="../../_vendor/js/sweetalert2.min.js"></script>
+<script src="../../_vendor/js/notyf.min.js"></script>
+<script src="../../_vendor/js/tippy.umd.min.js"></script>
+<script src="../../_vendor/js/floating-ui.min.js"></script>
+<script src="../../_vendor/js/floating-ui-dom.min.js"></script>
+<script src="../../_vendor/js/countup.min.js"></script>
+<script src="../../_vendor/js/sortable.min.js"></script>
+<script src="../../_vendor/js/split.min.js"></script>
+<script src="../../_vendor/js/apexcharts.min.js"></script>
+<script src="../../_vendor/js/driver.min.js"></script>
+<script src="../../_vendor/js/fuse.min.js"></script>
+
+<!-- 프로토타입 JS (순서: data → components → interactions → app) -->
+<script src="./js/data.js"></script>
+<script src="./js/components.js"></script>
+<script src="./js/interactions.js"></script>
+<script src="./js/app.js"></script>
+
+<!-- 다크모드 자동 처리 -->
+<script src="../../_vendor/fde/dark-mode.js"></script>
+
+</body>
+</html>

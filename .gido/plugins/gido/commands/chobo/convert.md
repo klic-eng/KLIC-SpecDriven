@@ -1,6 +1,6 @@
 ---
 name: gido:chobo:convert
-description: Use when converting Chobo spec to formal GIDO format for developers
+description: 개발자를 위한 Chobo 스펙을 정식 GIDO 형식으로 변환 시
 cli_command: gido chobo convert <spec-name> [options]
 category: chobo
 arguments:
@@ -39,22 +39,22 @@ workflows:
 
 ## Overview
 
-Converts Chobo (PDCA) spec to formal GIDO (EARS + RFC 2119) format for developer handoff. Transforms simple conversational specs into formal implementation-ready requirements.
+Chobo (PDCA) 스펙을 개발자 인계용 정식 GIDO (EARS + RFC 2119) 형식으로 변환합니다. 간단한 대화형 스펙을 정형 구현 준비 요구사항으로 변환합니다.
 
-**Core principle**: PM creates Chobo → Convert → Developers implement with GIDO. Bridge between non-technical and technical worlds.
+**핵심 원칙**: PM이 Chobo 작성 → 변환 → 개발자가 GIDO로 구현. 비기술과 기술 세계의 다리.
 
 ## When to Use
 
-**Use when:**
-- Chobo spec is complete (all PDCA files filled)
-- Ready to hand off to developers
-- Need formal requirements for TDD
-- Converting from PM's simple spec to developer's formal spec
+**사용 시점:**
+- Chobo 스펙 작성 완료 (모든 PDCA 파일 작성됨)
+- 개발자에게 인계할 준비가 되었을 때
+- TDD용 정형 요구사항이 필요할 때
+- PM의 간단한 스펙을 개발자용 정형 스펙으로 변환할 때
 
-**Don't use when:**
-- Still working on PDCA files (complete them first)
-- Need to create new spec (use `/gido:spec new` instead)
-- Starting implementation (use `/gido:tdd` instead)
+**사용하지 않을 때:**
+- PDCA 파일 작업 중 (먼저 완료)
+- 새 스펙 생성 필요 (`/gido:spec new` 사용)
+- 구현 시작 (`/gido:tdd` 사용)
 
 ## CLI Command
 
@@ -92,12 +92,12 @@ report.md (Report)          →   status.toml
 
 ### Content Transformations
 
-| Chobo Format | GIDO Format |
+| Chobo 형식 | GIDO 형식 |
 |--------------|-------------|
-| "Users can log in with email" | (MVP) **[G-SFR-AUTH-001]** User Login<br>WHEN user submits valid email THE SYSTEM SHALL authenticate (MUST) |
-| "Password should be secure" | (MVP) **[G-SFR-SEC-001]** Password Security<br>THE SYSTEM SHALL encrypt passwords using bcrypt (MUST) |
-| Simple task list | Tier-based tasks (MVP/Core/Product) |
-| Test cases | Acceptance criteria with G-DAR-TEST category |
+| "Users can log in with email" | (MVP) **[G-SFR-AUTH-001]** 사용자 로그인<br>WHEN 사용자가 유효한 이메일을 제출하면 THE SYSTEM SHALL 인증해야 한다 (MUST) |
+| "Password should be secure" | (MVP) **[G-SFR-SEC-001]** 비밀번호 보안<br>THE SYSTEM SHALL bcrypt를 사용하여 비밀번호를 암호화해야 한다 (MUST) |
+| 간단한 작업 목록 | 티어 기반 작업 (MVP/Core/Product) |
+| 테스트 케이스 | G-DAR-TEST 카테고리와 함께 수용 기준 |
 
 ## Conversion Example
 
@@ -185,18 +185,18 @@ THE SYSTEM SHALL store user email (unique), password hash, created_at timestamp 
 gido chobo convert user-login
 ```
 
-**Output:**
+**출력:**
 ```markdown
-✅ Converting Chobo to GIDO format...
+✅ Chobo를 GIDO 형식으로 변환 중...
 
-📁 Source: .gido/specs/chobo/user-login/
-📁 Target: .gido/specs/user-login/
+📁 원본: .gido/specs/chobo/user-login/
+📁 대상: .gido/specs/user-login/
 
-### Files Converted:
-  ✅ requirements.md → EARS + RFC 2119 format
-  ✅ design.md → Architecture design
-  ✅ tasks.md → Tier-based tasks (MVP/Core/Product)
-  ✅ acceptance.md → Integrated into requirements
+### 변환된 파일:
+  ✅ requirements.md → EARS + RFC 2119 형식
+  ✅ design.md → 아키텍처 설계
+  ✅ tasks.md → 티어 기반 작업 (MVP/Core/Product)
+  ✅ acceptance.md → 요구사항에 통합
   ✅ report.md → status.toml
 
 ### Conversion Summary:
@@ -319,10 +319,17 @@ Requirements are categorized by type:
 | Chobo Content | GIDO Category | Prefix |
 |---------------|---------------|--------|
 | Features, functionality | Functional Requirements | G-SFR |
-| Security, privacy | Security Requirements | G-SER |
+| Infrastructure, deployment | System/Deployment | G-ECR |
+| Data storage, DB design | Data Requirements | G-DAR |
+| APIs, UI/UX, integration | Interface Requirements | G-SIR |
 | Performance, speed | Performance Requirements | G-PER |
-| Data storage | Data Requirements | G-DAR |
+| Security, privacy | Security Requirements | G-SER |
+| Reliability, compatibility | Quality Requirements | G-QUR |
+| Standards, compliance | Standards Requirements | G-STR |
+| Constraints, licenses | Constraints | G-COR |
 | Testing, validation | Test Requirements | G-TER |
+| Schedule, risk | Management | G-PMR |
+| Training, handover | Support | G-PSR |
 
 ## Related Commands
 

@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API Router - KLIC Platform</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+
+  <!-- 1. 폰트 (오프라인) -->
+  <link rel="stylesheet" href="../../_vendor/fonts/Pretendard/fonts.css">
+  <link rel="stylesheet" href="../../_vendor/fonts/RemixIcon/remixicon.css">
+
+  <!-- 2. FDE 프레임워크 (순서 고정) -->
+  <link rel="stylesheet" href="../../_vendor/fde/reset.css">
+  <link rel="stylesheet" href="../../_vendor/fde/tokens.css">
+  <!-- layout.css 미존재, 프로토타입 layout.css에서 처리 -->
+  <link rel="stylesheet" href="../../_vendor/fde/components.css">
+  <link rel="stylesheet" href="../../_vendor/fde/utilities.css">
+  <link rel="stylesheet" href="../../_vendor/fde/animations.css">
+
+  <!-- 3. 벤더 라이브러리 CSS -->
+  <link rel="stylesheet" href="../../_vendor/css/notyf.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/tabulator-modern.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/tom-select.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/apexcharts.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/prism.min.css">
+
+  <!-- 4. 벤더 오버라이드 (unlayered, 벤더 CSS 뒤에 위치) -->
+  <link rel="stylesheet" href="../../_vendor/fde/vendor-overrides.css">
+
+  <!-- 5. 팔레트 테마 -->
+  <link rel="stylesheet" href="../../_vendor/fde/themes/deep-navy.css">
+
+  <!-- 6. 프로토타입 고유 CSS -->
+  <link rel="stylesheet" href="./css/layout.css">
+  <link rel="stylesheet" href="./css/pages.css">
+
+  <!-- 7. FOUC 방지 스크립트 (다크모드 기본 활성화) -->
+  <script>
+    (function() {
+      var saved = localStorage.getItem('fde-theme');
+      if (saved === 'dark' || saved === null) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
+</head>
+<body>
+
+<!-- ===== App Shell ===== -->
+<div class="app-shell">
+
+  <!-- ===== Sidebar ===== -->
+  <aside class="sidebar" role="navigation" aria-label="글로벌 내비게이션">
+    <div class="sidebar__logo">
+      <div class="sidebar__logo-icon">
+        <i class="ri-route-line"></i>
+      </div>
+      <span class="sidebar__logo-text">API Router</span>
+      <span class="sidebar__logo-tag">v2.4</span>
+    </div>
+
+    <nav class="sidebar__nav">
+      <div class="sidebar__section">
+        <div class="sidebar__section-label">모니터링</div>
+        <button class="sidebar__item sidebar__item--active" data-page="overview"
+          role="menuitem" tabindex="0" aria-label="오버뷰 대시보드">
+          <i class="ri-dashboard-3-line"></i>
+          오버뷰 대시보드
+        </button>
+      </div>
+
+      <div class="sidebar__section">
+        <div class="sidebar__section-label">관리</div>
+        <button class="sidebar__item" data-page="keys"
+          role="menuitem" tabindex="0" aria-label="프로바이더 & 키 관리">
+          <i class="ri-key-2-line"></i>
+          프로바이더 & 키 관리
+          <span class="sidebar__item-badge">1</span>
+        </button>
+        <button class="sidebar__item" data-page="routing"
+          role="menuitem" tabindex="0" aria-label="라우팅 규칙 설정">
+          <i class="ri-route-line"></i>
+          라우팅 규칙 설정
+        </button>
+      </div>
+
+      <div class="sidebar__section">
+        <div class="sidebar__section-label">개발</div>
+        <button class="sidebar__item" data-page="console"
+          role="menuitem" tabindex="0" aria-label="API 테스트 콘솔">
+          <i class="ri-terminal-box-line"></i>
+          API 테스트 콘솔
+        </button>
+      </div>
+
+      <div class="sidebar__section">
+        <div class="sidebar__section-label">설정</div>
+        <button class="sidebar__item" data-page="compliance"
+          role="menuitem" tabindex="0" aria-label="보안 & 컴플라이언스">
+          <i class="ri-shield-check-line"></i>
+          보안 & 컴플라이언스
+        </button>
+      </div>
+    </nav>
+
+    <div class="sidebar__footer">
+      <div class="sidebar__user">
+        <div class="sidebar__avatar">김</div>
+        <div class="sidebar__user-info">
+          <div class="sidebar__user-name">김도현</div>
+          <div class="sidebar__user-role">시스템 관리자</div>
+        </div>
+        <button id="dark-mode-toggle" class="btn" style="padding:4px 6px;margin-left:auto;" title="다크모드 전환"
+          aria-label="다크/라이트 모드 전환">
+          <i class="ri-sun-line"></i>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===== Main Content ===== -->
+  <div class="main-content">
+
+    <!-- 경보 스트립 영역 -->
+    <div id="alerts-container" aria-live="polite" role="status"></div>
+
+    <!-- =============================================
+         SCR-01: 오버뷰 대시보드
+         ============================================= -->
+    <section id="page-overview" class="page-section active" role="main" aria-label="오버뷰 대시보드">
+      <header class="topbar">
+        <div>
+          <div class="topbar__title">오버뷰 대시보드</div>
+          <div class="topbar__breadcrumb">
+            <span>API Router</span>
+            <i class="ri-arrow-right-s-line"></i>
+            <span>오버뷰</span>
+          </div>
+        </div>
+        <div class="topbar__actions">
+          <div class="topbar__search">
+            <i class="ri-search-line"></i>
+            <input type="text" placeholder="검색..." aria-label="검색">
+            <span class="topbar__kbd" title="Ctrl+K로 빠른 검색">⌘K</span>
+          </div>
+          <button class="btn" id="refresh-btn" aria-label="새로고침" title="새로고침">
+            <i class="ri-refresh-line"></i>
+          </button>
+        </div>
+      </header>
+
+      <div class="page-container">
+        <!-- KPI 카드 -->
+        <div class="kpi-grid">
+          <div class="stat-card" data-filter="total" role="button" tabindex="0" aria-label="총 API 키 수">
+            <div class="stat-card__icon"><i class="ri-key-2-line"></i></div>
+            <div class="stat-card__label">총 API 키</div>
+            <div class="stat-card__value" id="kpi-total-keys">-</div>
+            <div class="stat-card__trend">
+              <i class="ri-arrow-up-line"></i>
+              <span>이번 달 2개 추가</span>
+            </div>
+          </div>
+          <div class="stat-card" data-filter="active" role="button" tabindex="0" aria-label="활성 키 수">
+            <div class="stat-card__icon"><i class="ri-checkbox-circle-line"></i></div>
+            <div class="stat-card__label">활성 키</div>
+            <div class="stat-card__value" id="kpi-active-keys">-</div>
+            <div class="stat-card__trend stat-card__trend--up">
+              <i class="ri-arrow-up-line"></i>
+              <span>전일 대비 정상</span>
+            </div>
+          </div>
+          <div class="stat-card stat-card--alert" data-filter="inactive" role="button" tabindex="0" aria-label="비활성/저하 키 수">
+            <div class="stat-card__icon"><i class="ri-error-warning-line"></i></div>
+            <div class="stat-card__label">비활성 / 저하</div>
+            <div class="stat-card__value" id="kpi-inactive-keys">-</div>
+            <div class="stat-card__trend stat-card__trend--down">
+              <i class="ri-arrow-down-line"></i>
+              <span>주의 필요</span>
+            </div>
+          </div>
+          <div class="stat-card" data-filter="providers" role="button" tabindex="0" aria-label="활성 프로바이더 수">
+            <div class="stat-card__icon"><i class="ri-building-line"></i></div>
+            <div class="stat-card__label">활성 프로바이더</div>
+            <div class="stat-card__value" id="kpi-providers">-</div>
+            <div class="stat-card__trend">
+              <span>전체 5개 중</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 두 번째 KPI 행 -->
+        <div class="kpi-grid" style="margin-bottom:16px;">
+          <div class="stat-card">
+            <div class="stat-card__icon"><i class="ri-arrow-up-down-line"></i></div>
+            <div class="stat-card__label">오늘 총 요청</div>
+            <div class="stat-card__value" style="font-size:22px;" id="kpi-requests">-</div>
+            <div class="stat-card__trend stat-card__trend--up">
+              <i class="ri-arrow-up-line"></i>
+              <span>어제 대비 +12.4%</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__icon"><i class="ri-time-line"></i></div>
+            <div class="stat-card__label">평균 레이턴시</div>
+            <div class="stat-card__value" style="font-size:22px;" id="kpi-latency">-</div>
+            <div class="stat-card__trend stat-card__trend--up">
+              <i class="ri-arrow-down-line"></i>
+              <span>ms · -8ms 개선</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__icon"><i class="ri-error-warning-line"></i></div>
+            <div class="stat-card__label">오류율</div>
+            <div class="stat-card__value" style="font-size:22px;" id="kpi-error-rate">-</div>
+            <div class="stat-card__trend stat-card__trend--down">
+              <i class="ri-arrow-up-line"></i>
+              <span>% · Google AI 영향</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__icon"><i class="ri-route-line"></i></div>
+            <div class="stat-card__label">활성 라우팅 규칙</div>
+            <div class="stat-card__value" style="font-size:22px;">5</div>
+            <div class="stat-card__trend">
+              <span>전체 7개 규칙 중</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="dashboard-main">
+            <!-- 요청 트렌드 차트 -->
+            <div class="section-card">
+              <div class="section-card__header">
+                <div>
+                  <div class="section-card__title">요청 트렌드 (24시간)</div>
+                  <div class="section-card__subtitle">총 요청 및 오류 추이</div>
+                </div>
+                <button class="btn" style="padding:4px 10px;font-size:12px;">
+                  <i class="ri-download-line"></i> 내보내기
+                </button>
+              </div>
+              <div class="section-card__body" style="padding:12px 16px 0;">
+                <div class="chart-container" id="request-trend-chart"></div>
+              </div>
+            </div>
+
+            <!-- 프로바이더 상태 -->
+            <div class="section-card">
+              <div class="section-card__header">
+                <div>
+                  <div class="section-card__title">프로바이더별 키 현황</div>
+                  <div class="section-card__subtitle">클릭하여 해당 프로바이더 키 관리로 이동</div>
+                </div>
+              </div>
+              <div class="section-card__body">
+                <div class="provider-status-grid" id="provider-status-grid">
+                  <!-- JS로 렌더링 -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dashboard-side">
+            <!-- 프로바이더별 요청 분포 -->
+            <div class="section-card">
+              <div class="section-card__header">
+                <div class="section-card__title">요청 분포</div>
+              </div>
+              <div class="section-card__body" style="padding:8px;">
+                <div id="provider-pie-chart"></div>
+              </div>
+            </div>
+
+            <!-- 최근 활동 -->
+            <div class="section-card">
+              <div class="section-card__header">
+                <div class="section-card__title">최근 활동</div>
+              </div>
+              <div class="section-card__body" style="padding:0 16px;">
+                <div class="activity-feed" id="activity-feed">
+                  <!-- JS로 렌더링 -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =============================================
+         SCR-02: 프로바이더 & 키 관리
+         ============================================= -->
+    <section id="page-keys" class="page-section" role="main" aria-label="프로바이더 & 키 관리">
+      <header class="topbar">
+        <div>
+          <div class="topbar__title">프로바이더 & 키 관리</div>
+          <div class="topbar__breadcrumb">
+            <span>API Router</span>
+            <i class="ri-arrow-right-s-line"></i>
+            <span>키 관리</span>
+          </div>
+        </div>
+        <div class="topbar__actions">
+          <div class="topbar__search">
+            <i class="ri-search-line"></i>
+            <input type="text" id="key-search" placeholder="키 이름 검색..." aria-label="키 검색">
+          </div>
+          <button class="btn btn--primary" id="add-key-btn" aria-label="새 키 추가">
+            <i class="ri-add-line"></i> 키 추가
+          </button>
+        </div>
+      </header>
+
+      <!-- 대량 액션 바 -->
+      <div class="bulk-action-bar" role="toolbar" aria-label="선택된 키 대량 작업">
+        <span class="bulk-action-bar__count">0개 선택됨</span>
+        <div class="bulk-action-bar__actions">
+          <button class="btn" id="bulk-deactivate" aria-label="선택 키 일괄 비활성화">
+            <i class="ri-pause-circle-line"></i> 일괄 비활성화
+          </button>
+          <button class="btn btn--danger" id="bulk-delete" aria-label="선택 키 일괄 삭제">
+            <i class="ri-delete-bin-line"></i> 일괄 삭제
+          </button>
+        </div>
+      </div>
+
+      <div class="page-container" style="padding:16px;">
+        <div class="provider-layout">
+          <!-- 프로바이더 패널 -->
+          <div class="provider-panel">
+            <div class="section-card" style="height:100%;overflow:hidden;display:flex;flex-direction:column;">
+              <div class="section-card__header" style="flex-shrink:0;">
+                <div class="section-card__title">프로바이더</div>
+              </div>
+              <div class="provider-cards" id="provider-cards">
+                <!-- JS로 렌더링 -->
+              </div>
+            </div>
+          </div>
+
+          <!-- 키 테이블 패널 -->
+          <div class="key-panel">
+            <div class="section-card" style="height:100%;overflow:hidden;display:flex;flex-direction:column;">
+              <div class="section-card__header" style="flex-shrink:0;">
+                <div>
+                  <div class="section-card__title" id="key-panel-title">OpenAI API 키</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <select class="form-input" id="key-status-filter" style="height:28px;padding:0 8px;font-size:12px;width:auto;">
+                    <option value="">전체 상태</option>
+                    <option value="active">활성</option>
+                    <option value="inactive">비활성</option>
+                    <option value="degraded">저하</option>
+                  </select>
+                  <button class="btn" style="padding:4px 8px;" title="테이블 새로고침">
+                    <i class="ri-refresh-line"></i>
+                  </button>
+                </div>
+              </div>
+              <div style="flex:1;overflow:hidden;">
+                <div id="key-tabulator"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =============================================
+         SCR-03: 라우팅 규칙 설정
+         ============================================= -->
+    <section id="page-routing" class="page-section" role="main" aria-label="라우팅 규칙 설정">
+      <header class="topbar">
+        <div>
+          <div class="topbar__title">라우팅 규칙 설정</div>
+          <div class="topbar__breadcrumb">
+            <span>API Router</span>
+            <i class="ri-arrow-right-s-line"></i>
+            <span>라우팅 규칙</span>
+          </div>
+        </div>
+        <div class="topbar__actions">
+          <button class="btn btn--primary" id="add-rule-btn" aria-label="새 라우팅 규칙 추가">
+            <i class="ri-add-line"></i> 규칙 추가
+          </button>
+        </div>
+      </header>
+
+      <div class="page-container">
+        <div class="rules-layout">
+          <!-- 규칙 목록 -->
+          <div>
+            <!-- 라우팅 히트 차트 -->
+            <div class="section-card" style="margin-bottom:16px;">
+              <div class="section-card__header">
+                <div class="section-card__title">규칙별 처리 요청</div>
+              </div>
+              <div class="section-card__body" style="padding:8px 16px 0;">
+                <div id="routing-hit-chart"></div>
+              </div>
+            </div>
+
+            <div class="alert alert--warning">
+              <i class="ri-information-line" style="font-size:16px;flex-shrink:0;"></i>
+              <div class="alert__body">
+                <div class="alert__title">우선순위 순서로 처리</div>
+                드래그하여 규칙 우선순위를 변경할 수 있습니다. 규칙 클릭 시 상세 설정이 우측에 표시됩니다.
+              </div>
+            </div>
+
+            <!-- 규칙 목록 (SortableJS) -->
+            <div id="rules-list" role="list" aria-label="라우팅 규칙 목록">
+              <!-- JS로 렌더링 -->
+            </div>
+          </div>
+
+          <!-- 규칙 서브패널 (클릭 시 표시) -->
+          <div>
+            <div class="rule-subpanel" id="rule-subpanel" role="complementary" aria-label="규칙 상세 설정">
+              <div style="text-align:center;padding:40px 20px;color:var(--color-text-muted);">
+                <i class="ri-route-line" style="font-size:32px;opacity:0.3;display:block;margin-bottom:8px;"></i>
+                규칙을 클릭하면 상세 설정이 표시됩니다
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =============================================
+         SCR-04: API 테스트 콘솔
+         ============================================= -->
+    <section id="page-console" class="page-section" role="main" aria-label="API 테스트 콘솔">
+      <header class="topbar">
+        <div>
+          <div class="topbar__title">API 테스트 콘솔</div>
+          <div class="topbar__breadcrumb">
+            <span>API Router</span>
+            <i class="ri-arrow-right-s-line"></i>
+            <span>테스트 콘솔</span>
+          </div>
+        </div>
+        <div class="topbar__actions">
+          <span class="kbd-hint">
+            <kbd>Ctrl</kbd><kbd>Enter</kbd> 요청 전송
+          </span>
+        </div>
+      </header>
+
+      <div class="console-layout" style="padding:16px;gap:0;">
+        <!-- 좌측: 요청 패널 -->
+        <div class="console-left" id="console-left" style="padding-right:3px;">
+          <div class="console-panel">
+            <div class="console-panel__header">
+              <span class="console-panel__title">요청 설정</span>
+              <div style="display:flex;align-items:center;gap:6px;margin-left:auto;">
+                <select class="form-input" id="request-method" style="height:26px;padding:0 6px;font-size:12px;width:80px;">
+                  <option>POST</option>
+                  <option>GET</option>
+                </select>
+                <input type="text" class="form-input" value="https://api.klic-platform.com/v1/chat/completions"
+                  style="height:26px;font-size:11px;font-family:var(--font-mono);width:320px;" aria-label="엔드포인트 URL">
+              </div>
+            </div>
+
+            <!-- 요청 설정 -->
+            <div style="padding:12px;border-bottom:1px solid var(--color-border);display:flex;gap:10px;flex-wrap:wrap;">
+              <div class="form-group" style="margin-bottom:0;flex:1;min-width:140px;">
+                <label class="form-label">모델 힌트</label>
+                <select class="form-input" id="request-model" style="height:30px;font-size:12px;">
+                  <option value="gpt-4o">gpt-4o</option>
+                  <option value="gpt-4o-mini">gpt-4o-mini</option>
+                  <option value="claude-opus-4-5">claude-opus-4-5</option>
+                  <option value="claude-sonnet-4-5">claude-sonnet-4-5</option>
+                  <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+                  <option value="mistral-large-latest">mistral-large-latest</option>
+                  <option value="codestral-latest">codestral-latest</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:0;flex:1;min-width:120px;">
+                <label class="form-label">라우팅 태그</label>
+                <select class="form-input" id="request-tag" style="height:30px;font-size:12px;">
+                  <option value="">태그 없음</option>
+                  <option value="chat">chat</option>
+                  <option value="production">production</option>
+                  <option value="code-gen">code-gen</option>
+                  <option value="embedding">embedding</option>
+                  <option value="batch">batch</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:0;display:flex;align-items:flex-end;">
+                <button class="btn btn--primary" id="send-request-btn" style="height:30px;padding:0 14px;">
+                  <i class="ri-send-plane-fill"></i> 요청 전송
+                </button>
+              </div>
+            </div>
+
+            <!-- 요청 바디 -->
+            <div class="console-panel__header" style="padding:8px 14px;">
+              <span class="console-panel__title">요청 본문 (JSON)</span>
+              <button class="btn" style="padding:2px 8px;font-size:11px;margin-left:auto;" id="clear-response-btn">
+                초기화
+              </button>
+            </div>
+            <div class="console-panel__body" style="padding:0;">
+              <textarea class="console-textarea" id="request-body" aria-label="요청 본문 JSON" spellcheck="false"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- 우측: 응답 패널 -->
+        <div class="console-right" id="console-right" style="padding-left:3px;">
+          <div class="console-panel">
+            <!-- 상태 바 -->
+            <div id="response-status-bar" class="console-panel__header" style="display:none;gap:12px;">
+              <!-- JS로 채움 -->
+            </div>
+
+            <!-- 탭 -->
+            <div class="tab-nav" style="padding:0;margin:0;">
+              <div class="tab-nav__item active" data-tab="response">응답 본문</div>
+              <div class="tab-nav__item" data-tab="headers">응답 헤더</div>
+              <div class="tab-nav__item" data-tab="trace">라우팅 추적</div>
+            </div>
+
+            <div class="console-panel__body">
+              <!-- 응답 본문 -->
+              <div id="tab-response" class="tab-content">
+                <pre id="response-output" class="console-output">
+                  <div class="console-output--empty">
+                    <i class="ri-flask-line"></i>
+                    <div>요청을 전송하면 응답이 여기에 표시됩니다</div>
+                    <div style="font-size:12px;margin-top:4px;">라우팅 경로 헤더도 함께 확인하세요</div>
+                  </div>
+                </pre>
+              </div>
+
+              <!-- 응답 헤더 -->
+              <div id="tab-headers" class="tab-content" style="display:none;">
+                <div style="color:var(--color-text-muted);font-size:12px;padding:20px;text-align:center;">
+                  요청을 전송하면 헤더가 표시됩니다
+                </div>
+              </div>
+
+              <!-- 라우팅 추적 -->
+              <div id="tab-trace" class="tab-content" style="display:none;">
+                <div style="color:var(--color-text-muted);font-size:12px;padding:20px;text-align:center;">
+                  요청을 전송하면 라우팅 추적이 표시됩니다
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =============================================
+         SCR-05: 보안 & 컴플라이언스
+         ============================================= -->
+    <section id="page-compliance" class="page-section" role="main" aria-label="보안 & 컴플라이언스">
+      <header class="topbar">
+        <div>
+          <div class="topbar__title">보안 & 컴플라이언스</div>
+          <div class="topbar__breadcrumb">
+            <span>API Router</span>
+            <i class="ri-arrow-right-s-line"></i>
+            <span>보안 설정</span>
+          </div>
+        </div>
+        <div class="topbar__actions">
+          <button class="btn btn--primary" id="compliance-save-btn-main" aria-label="컴플라이언스 설정 저장">
+            <i class="ri-save-line"></i> 설정 저장
+          </button>
+        </div>
+      </header>
+
+      <div class="page-container">
+        <div class="alert alert--warning" style="margin-bottom:16px;">
+          <i class="ri-shield-line" style="font-size:16px;flex-shrink:0;"></i>
+          <div class="alert__body">
+            <div class="alert__title">주의: 이 설정은 모든 API 키에 즉시 적용됩니다</div>
+            정책 변경 전 운영팀에 사전 공유 후 저장하세요.
+          </div>
+          <button class="alert__close" aria-label="경보 닫기"><i class="ri-close-line"></i></button>
+        </div>
+
+        <div class="compliance-layout">
+          <div>
+            <!-- 접근 제어 -->
+            <div class="compliance-section">
+              <div class="compliance-section__header">
+                <i class="ri-shield-user-line" style="color:var(--color-primary);font-size:18px;"></i>
+                <span class="compliance-section__title">접근 제어</span>
+                <i class="ri-arrow-down-s-line toggle-icon"></i>
+              </div>
+              <div class="compliance-section__body">
+                <div class="compliance-row">
+                  <div>
+                    <div class="compliance-row__label">요청 서명 필수</div>
+                    <div class="compliance-row__desc">모든 API 요청에 HMAC-SHA256 서명 검증</div>
+                  </div>
+                  <div class="compliance-row__control">
+                    <div class="form-switch on" id="sw-request-sig" data-setting="requireRequestSignature"
+                      role="switch" aria-checked="true" tabindex="0">
+                      <div class="form-switch__track"><div class="form-switch__thumb"></div></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="compliance-row">
+                  <div>
+                    <div class="compliance-row__label">IP 화이트리스트</div>
+                    <div class="compliance-row__desc">등록된 IP 대역에서만 요청 허용</div>
+                  </div>
+                  <div class="compliance-row__control">
+                    <span class="badge badge--success">활성 (4개)</span>
+                  </div>
+                </div>
+                <!-- IP 목록 -->
+                <div style="padding:8px 0;">
+                  <div class="allowed-ip-list" id="allowed-ip-list"></div>
+                  <div style="display:flex;gap:6px;margin-top:8px;">
+                    <input type="text" class="form-input" id="new-ip-input"
+                      placeholder="예: 10.0.1.0/24 또는 192.168.1.50"
+                      style="flex:1;height:30px;font-size:12px;font-family:var(--font-mono);"
+                      aria-label="허용 IP 추가">
+                    <button class="btn btn--primary" id="add-ip-btn" style="height:30px;padding:0 12px;font-size:12px;">
+                      <i class="ri-add-line"></i> 추가
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 레이트 리밋 -->
+            <div class="compliance-section">
+              <div class="compliance-section__header">
+                <i class="ri-speed-line" style="color:var(--color-primary);font-size:18px;"></i>
+                <span class="compliance-section__title">레이트 리밋</span>
+                <i class="ri-arrow-down-s-line toggle-icon"></i>
+              </div>
+              <div class="compliance-section__body">
+                <div class="compliance-row">
+                  <div>
+                    <div class="compliance-row__label">레이트 리밋 활성화</div>
+                    <div class="compliance-row__desc">클라이언트별 요청 제한 적용</div>
+                  </div>
+                  <div class="compliance-row__control">
+                    <div class="form-switch on" id="sw-rate-limit"
+                      role="switch" aria-checked="true" tabindex="0">
+                      <div class="form-switch__track"><div class="form-switch__thumb"></div></div>
+                    </div>
+                  </div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px;">
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label">최대 요청 수</label>
+                    <input type="number" class="form-input" id="rate-limit-max" value="1000" style="height:30px;font-size:13px;">
+                    <div class="form-hint">요청/시간</div>
+                  </div>
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label">윈도우 (초)</label>
+                    <input type="number" class="form-input" id="rate-limit-window" value="60" style="height:30px;font-size:13px;">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 데이터 보안 -->
+            <div class="compliance-section">
+              <div class="compliance-section__header">
+                <i class="ri-lock-password-line" style="color:var(--color-primary);font-size:18px;"></i>
+                <span class="compliance-section__title">데이터 보안</span>
+                <i class="ri-arrow-down-s-line toggle-icon"></i>
+              </div>
+              <div class="compliance-section__body">
+                <div class="compliance-row">
+                  <div>
+                    <div class="compliance-row__label">전송 암호화 (TLS 1.3)</div>
+                    <div class="compliance-row__desc">모든 통신 구간 암호화 필수</div>
+                  </div>
+                  <div class="compliance-row__control">
+                    <div class="form-switch on disabled" id="sw-encryption"
+                      role="switch" aria-checked="true">
+                      <div class="form-switch__track"><div class="form-switch__thumb"></div></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="compliance-row">
+                  <div>
+                    <div class="compliance-row__label">응답 PII 마스킹</div>
+                    <div class="compliance-row__desc">응답에서 개인식별정보 자동 마스킹</div>
+                  </div>
+                  <div class="compliance-row__control">
+                    <div class="form-switch on" id="sw-mask-pii"
+                      role="switch" aria-checked="true" tabindex="0">
+                      <div class="form-switch__track"><div class="form-switch__thumb"></div></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="compliance-row">
+                  <div>
+                    <div class="compliance-row__label">DLP (데이터 유출 방지)</div>
+                    <div class="compliance-row__desc">민감 정보 패턴 감지 및 차단</div>
+                  </div>
+                  <div class="compliance-row__control">
+                    <div class="form-switch" id="sw-dlp"
+                      role="switch" aria-checked="false" tabindex="0">
+                      <div class="form-switch__track"><div class="form-switch__thumb"></div></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 감사 & 로깅 -->
+            <div class="compliance-section">
+              <div class="compliance-section__header">
+                <i class="ri-file-list-3-line" style="color:var(--color-primary);font-size:18px;"></i>
+                <span class="compliance-section__title">감사 & 로깅</span>
+                <i class="ri-arrow-down-s-line toggle-icon"></i>
+              </div>
+              <div class="compliance-section__body">
+                <div class="compliance-row">
+                  <div>
+                    <div class="compliance-row__label">감사 로그 활성화</div>
+                    <div class="compliance-row__desc">모든 API 요청/응답 로그 기록</div>
+                  </div>
+                  <div class="compliance-row__control">
+                    <div class="form-switch on" id="sw-audit-log"
+                      role="switch" aria-checked="true" tabindex="0">
+                      <div class="form-switch__track"><div class="form-switch__thumb"></div></div>
+                    </div>
+                  </div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px;">
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label">로그 보존 기간 (일)</label>
+                    <input type="number" class="form-input" id="log-retention-days" value="90" style="height:30px;font-size:13px;">
+                  </div>
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label">키 자동 교체 주기 (일)</label>
+                    <input type="number" class="form-input" id="key-rotation-days" value="180" style="height:30px;font-size:13px;">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- AI 콘텐츠 필터 -->
+            <div class="compliance-section">
+              <div class="compliance-section__header">
+                <i class="ri-filter-3-line" style="color:var(--color-primary);font-size:18px;"></i>
+                <span class="compliance-section__title">AI 콘텐츠 필터</span>
+                <i class="ri-arrow-down-s-line toggle-icon"></i>
+              </div>
+              <div class="compliance-section__body">
+                <div class="compliance-row">
+                  <div>
+                    <div class="compliance-row__label">프롬프트 인젝션 차단</div>
+                    <div class="compliance-row__desc">악의적 프롬프트 패턴 감지 및 차단</div>
+                  </div>
+                  <div class="compliance-row__control">
+                    <div class="form-switch on" id="sw-prompt-injection"
+                      role="switch" aria-checked="true" tabindex="0">
+                      <div class="form-switch__track"><div class="form-switch__thumb"></div></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="compliance-row">
+                  <div>
+                    <div class="compliance-row__label">콘텐츠 안전 필터</div>
+                    <div class="compliance-row__desc">유해 콘텐츠 자동 필터링 (OpenAI/Anthropic 연동)</div>
+                  </div>
+                  <div class="compliance-row__control">
+                    <div class="form-switch" id="sw-content-filter"
+                      role="switch" aria-checked="false" tabindex="0">
+                      <div class="form-switch__track"><div class="form-switch__thumb"></div></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-group" style="margin-top:10px;">
+                  <label class="form-label">허용 모델 목록</label>
+                  <div id="allowed-models-chips" style="display:flex;flex-wrap:wrap;gap:4px;padding:8px;background:var(--color-surface);border-radius:6px;border:1px solid var(--color-border);">
+                    <span class="chip chip--model">gpt-4o</span>
+                    <span class="chip chip--model">gpt-4o-mini</span>
+                    <span class="chip chip--model">claude-opus-4-5</span>
+                    <span class="chip chip--model">claude-sonnet-4-5</span>
+                    <span class="chip chip--model">gemini-2.0-flash</span>
+                    <span class="chip chip--model">mistral-large-latest</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 컴플라이언스 점수 사이드 -->
+          <div>
+            <div class="compliance-score">
+              <div class="compliance-score__value" id="compliance-score-value">87</div>
+              <div style="font-size:28px;color:var(--color-text-muted);margin-top:-4px;">/100</div>
+              <div class="compliance-score__label">컴플라이언스 점수</div>
+              <div style="margin-top:12px;">
+                <span class="badge badge--success">양호</span>
+              </div>
+            </div>
+
+            <div class="section-card" style="margin-bottom:14px;">
+              <div class="section-card__header">
+                <div class="section-card__title">영역별 분포</div>
+              </div>
+              <div id="compliance-radar-chart"></div>
+            </div>
+
+            <div class="section-card">
+              <div class="section-card__header">
+                <div class="section-card__title">보안 체크리스트</div>
+              </div>
+              <div class="section-card__body" style="padding:12px 16px;">
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                  <div style="display:flex;align-items:center;gap:8px;font-size:12px;">
+                    <i class="ri-checkbox-circle-fill" style="color:var(--color-success);font-size:14px;flex-shrink:0;"></i>
+                    <span style="color:var(--color-text-secondary);">전송 암호화 (TLS 1.3) 활성화</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;font-size:12px;">
+                    <i class="ri-checkbox-circle-fill" style="color:var(--color-success);font-size:14px;flex-shrink:0;"></i>
+                    <span style="color:var(--color-text-secondary);">IP 화이트리스트 설정됨</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;font-size:12px;">
+                    <i class="ri-checkbox-circle-fill" style="color:var(--color-success);font-size:14px;flex-shrink:0;"></i>
+                    <span style="color:var(--color-text-secondary);">감사 로그 활성화</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;font-size:12px;">
+                    <i class="ri-checkbox-circle-fill" style="color:var(--color-success);font-size:14px;flex-shrink:0;"></i>
+                    <span style="color:var(--color-text-secondary);">프롬프트 인젝션 차단 활성화</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;font-size:12px;">
+                    <i class="ri-alert-fill" style="color:var(--color-warning);font-size:14px;flex-shrink:0;"></i>
+                    <span style="color:var(--color-text-secondary);">DLP 미활성화 — 활성화 권장</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;font-size:12px;">
+                    <i class="ri-alert-fill" style="color:var(--color-warning);font-size:14px;flex-shrink:0;"></i>
+                    <span style="color:var(--color-text-secondary);">콘텐츠 필터 미활성화</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;font-size:12px;">
+                    <i class="ri-close-circle-fill" style="color:var(--color-error);font-size:14px;flex-shrink:0;"></i>
+                    <span style="color:var(--color-text-secondary);">키 자동 교체 설정 필요 (3개 키)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- /.main-content -->
+</div><!-- /.app-shell -->
+
+<!-- ===== 모달: 키 삭제 확인 ===== -->
+<div class="modal-overlay" id="modal-delete" role="dialog" aria-modal="true" aria-label="삭제 확인">
+  <div class="modal modal--sm">
+    <div class="modal__header">
+      <div class="modal__icon modal__icon--danger">
+        <i class="ri-delete-bin-fill"></i>
+      </div>
+      <div>
+        <div class="modal__title">삭제 확인</div>
+        <div class="modal__desc">이 작업은 되돌릴 수 없습니다.</div>
+      </div>
+    </div>
+    <div class="modal__body">
+      <div class="form-group">
+        <label class="form-label">확인을 위해 정확히 입력하세요</label>
+        <input type="text" class="form-input" id="delete-confirm-input" autocomplete="off">
+      </div>
+    </div>
+    <div class="modal__footer">
+      <button class="btn" data-action="close-modal">취소</button>
+      <button class="btn btn--danger" id="delete-confirm-btn" disabled>삭제</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 모달: 토글 확인 ===== -->
+<div class="modal-overlay" id="modal-toggle" role="dialog" aria-modal="true" aria-label="상태 변경 확인">
+  <div class="modal modal--sm">
+    <div class="modal__header">
+      <div class="modal__icon modal__icon--warning">
+        <i class="ri-pause-circle-fill"></i>
+      </div>
+      <div>
+        <div class="modal__title">키 비활성화</div>
+        <div class="modal__desc"></div>
+      </div>
+    </div>
+    <div class="modal__body"></div>
+    <div class="modal__footer">
+      <button class="btn" data-action="close-modal">취소</button>
+      <button class="btn btn--danger" id="toggle-confirm-btn">비활성화하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 모달: 키 추가 ===== -->
+<div class="modal-overlay" id="modal-add-key" role="dialog" aria-modal="true" aria-label="새 API 키 추가">
+  <div class="modal">
+    <div class="modal__header">
+      <div class="modal__icon modal__icon--info">
+        <i class="ri-key-2-fill"></i>
+      </div>
+      <div>
+        <div class="modal__title">새 API 키 추가</div>
+        <div class="modal__desc">프로바이더: <strong id="new-key-provider">OpenAI</strong></div>
+      </div>
+    </div>
+    <div class="modal__body">
+      <div class="form-group">
+        <label class="form-label">키 이름 <span style="color:var(--color-error)">*</span></label>
+        <input type="text" class="form-input" id="new-key-name" placeholder="예: 프로덕션 GPT-4o 기본" autocomplete="off">
+        <div class="form-error"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">API 키 값 <span style="color:var(--color-error)">*</span></label>
+        <input type="password" class="form-input" id="new-key-value" placeholder="sk-proj-... 또는 API 키 입력" autocomplete="off"
+          style="font-family:var(--font-mono);">
+        <div class="form-error"></div>
+        <div class="form-hint">키 값은 저장 후 마스킹됩니다. 안전한 환경에서 입력하세요.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">환경</label>
+        <select class="form-input" id="new-key-env">
+          <option value="production">프로덕션 (production)</option>
+          <option value="staging">스테이징 (staging)</option>
+          <option value="development">개발 (development)</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal__footer">
+      <button class="btn" data-action="close-modal">취소</button>
+      <button class="btn btn--primary" id="add-key-btn">키 추가</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 모달: 컴플라이언스 저장 경고 ===== -->
+<div class="modal-overlay" id="modal-compliance-save" role="dialog" aria-modal="true" aria-label="정책 저장 확인">
+  <div class="modal modal--sm">
+    <div class="modal__header">
+      <div class="modal__icon modal__icon--warning">
+        <i class="ri-shield-fill"></i>
+      </div>
+      <div>
+        <div class="modal__title">정책 변경 적용</div>
+        <div class="modal__desc">변경된 컴플라이언스 정책이 <strong>모든 API 키</strong>에 즉시 적용됩니다. 계속하시겠습니까?</div>
+      </div>
+    </div>
+    <div class="modal__footer">
+      <button class="btn" data-action="close-modal">취소</button>
+      <button class="btn btn--primary" id="compliance-save-btn">
+        <i class="ri-check-line"></i> 적용
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 커맨드 팔레트 (Ctrl+K) ===== -->
+<div id="command-palette" class="command-palette" role="dialog" aria-modal="true" aria-label="커맨드 팔레트">
+  <div class="command-palette__box">
+    <div class="command-palette__input-wrapper">
+      <i class="ri-search-line"></i>
+      <input type="text" id="palette-input" placeholder="명령어를 입력하세요..." autocomplete="off"
+        aria-label="커맨드 팔레트 검색">
+    </div>
+    <div class="command-palette__results" id="palette-results">
+      <!-- JS로 렌더링 -->
+    </div>
+    <div class="command-palette__footer">
+      <span><kbd>↑↓</kbd> 이동</span>
+      <span><kbd>Enter</kbd> 실행</span>
+      <span><kbd>Esc</kbd> 닫기</span>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 벤더 JS ===== -->
+<script src="../../_vendor/js/jquery.min.js"></script>
+<script src="../../_vendor/js/dayjs.min.js"></script>
+<script src="../../_vendor/js/dayjs-ko.js"></script>
+<script src="../../_vendor/js/sweetalert2.min.js"></script>
+<script src="../../_vendor/js/notyf.min.js"></script>
+<script src="../../_vendor/js/countup.min.js"></script>
+<script src="../../_vendor/js/clipboard.min.js"></script>
+<script src="../../_vendor/js/dompurify.min.js"></script>
+<script src="../../_vendor/js/prism.min.js"></script>
+<script src="../../_vendor/js/tabulator.min.js"></script>
+<script src="../../_vendor/js/apexcharts.min.js"></script>
+<script src="../../_vendor/js/sortable.min.js"></script>
+<script src="../../_vendor/js/split.min.js"></script>
+<script src="../../_vendor/js/fuse.min.js"></script>
+<script src="../../_vendor/js/tippy.umd.min.js"></script>
+
+<!-- ===== 프로토타입 JS ===== -->
+<script src="./js/data.js"></script>
+<script src="./js/components.js"></script>
+<script src="./js/interactions.js"></script>
+<script src="./js/app.js"></script>
+
+<!-- 다크모드는 app.js에서 직접 처리 (sidebar 내 버튼 사용) -->
+
+<!-- 추가 인라인 이벤트 -->
+<script>
+$(document).ready(function() {
+  // Ctrl+Enter로 콘솔 요청 전송
+  $(document).on('keydown', '#request-body', function(e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      $('#send-request-btn').trigger('click');
+    }
+  });
+
+  // 새로고침 버튼
+  $(document).on('click', '#refresh-btn', function() {
+    App.refreshCurrentPage();
+  });
+
+  // 폼 스위치 범용 토글 (컴플라이언스 설정)
+  $(document).on('click', '.compliance-section .form-switch:not(.disabled)', function() {
+    $(this).toggleClass('on');
+    const isOn = $(this).hasClass('on');
+    $(this).attr('aria-checked', isOn);
+  });
+
+  // 키보드로 폼 스위치 토글
+  $(document).on('keydown', '.compliance-section .form-switch', function(e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      $(this).trigger('click');
+    }
+  });
+
+  // 툴팁 초기화 (Tippy.js)
+  if (window.tippy) {
+    tippy('[title]', {
+      placement: 'top',
+      theme: 'dark',
+      delay: [300, 0]
+    });
+  }
+});
+</script>
+</body>
+</html>

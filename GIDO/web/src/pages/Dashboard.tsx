@@ -6,7 +6,7 @@ import { TierChart } from '../components/dashboard/TierChart';
 import { CategoryChart } from '../components/dashboard/CategoryChart';
 import { ServiceStatusCard } from '../components/dashboard/ServiceStatusCard';
 import { ThemeToggle } from '../components/common/ThemeToggle';
-import { FileText, CheckCircle, AlertTriangle, Activity, Database, Target, Shield, Sparkles } from 'lucide-react';
+import { FileText, CheckCircle, AlertTriangle, Activity, Database, Target, Shield } from 'lucide-react';
 import clsx from 'clsx';
 
 export function Dashboard() {
@@ -126,26 +126,6 @@ export function Dashboard() {
 
       {/* 최근 스펙 */}
       <RecentSpecs specs={recent_specs} />
-
-      {/* AI 준법성 배너 */}
-      <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-blue-600 to-teal-600 p-6 text-white">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/2" />
-        <div className="absolute bottom-0 left-0 w-32 h-32 bg-white/10 rounded-full translate-y-1/2 -translate-x-1/2" />
-        <div className="relative">
-          <div className="flex items-start gap-4">
-            <div className="p-3 bg-white/20 rounded-lg">
-              <Sparkles className="w-6 h-6" />
-            </div>
-            <div className="flex-1">
-              <h3 className="text-lg font-bold mb-1">한국 AI 기본법 준수</h3>
-              <p className="text-white/90 text-sm">
-                GIDO는 2026년 1월 22일 시행되는 한국 AI 기본법 준수 검사 도구를 내장하고 있습니다.
-                딥페이크 위험 평가, 개인정보 필터링, 편향성 분석을 지원합니다.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
 
       {/* GIDO 특징 카드 그리드 */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

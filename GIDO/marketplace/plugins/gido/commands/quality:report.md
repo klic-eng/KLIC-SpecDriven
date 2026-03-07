@@ -1,129 +1,129 @@
 ---
-name: 기도:품질:보고서
-description: TRUST+ 5 지표, 스펙 준수, 권장사항이 포함된 포괄적인 품질 보고서를 생성할 때 사용
+name: gido:quality:report
+description: 품질 리포트
 cli_command: gido quality report [options]
 category: quality
 arguments:
   - name: --format
-    description: 출력 형식 (json, markdown, html)
+    description: Output format (json, markdown, html)
     required: false
     type: string
   - name: --output
-    description: 출력 파일 경로
+    description: Output file path
     required: false
     type: string
   - name: --path
-    description: 분석할 스펙 디렉토리
+    description: Spec directory to analyze
     required: false
     type: string
   - name: --include-details
-    description: 상세 위반 목록 포함
+    description: Include detailed violation lists
     required: false
     type: boolean
 examples:
   - command: gido quality report
-    description: 마크다운 품질 보고서 생성
+    description: Generate markdown quality report
   - command: gido quality report --format html --output report.html
-    description: HTML 보고서 파일 생성
+    description: Generate HTML report file
   - command: gido quality report --format json --output quality.json
-    description: CI/CD용 JSON 내보내기
+    description: Export JSON for CI/CD
 related:
   - gido:check:quality
   - gido:check:compliance
   - gido:check:security
   - gido:code:review
 workflows:
-  - name: "품질 보고 워크플로우"
+  - name: "Quality Reporting Workflow"
     steps:
       - gido:check:quality
       - gido:quality:report
-      - 팀과 보고서 공유
-      - 시간 경과에 따른 개선 추적
+      - Share report with team
+      - Track improvements over time
 ---
 
-# /gido:quality:report - 품질 보고서 생성
+# /gido:quality:report - Quality Report Generation
 
-## 개요
+## Overview
 
-TRUST+ 5 지표, 스펙 준수 분석, 실행 가능한 권장사항이 포함된 포괄적인 품질 보고서를 생성합니다. 다양한 사용 사례를 위한 여러 출력 형식을 지원합니다.
+Generate comprehensive quality reports with TRUST+ 5 metrics, spec compliance analysis, and actionable recommendations. Multiple output formats for different use cases.
 
-**핵심 원칙**: 측정해서 개선하세요. 품질 보고서는 지속적인 개선을 주도합니다.
+**Core principle**: Measure to improve. Quality reports drive continuous improvement.
 
-## 사용 시기
+## When to Use
 
-**다음 경우에 사용:**
-- 스프린트 검토 및 회고
-- 경영진 보고
-- 풀 리퀘스트 요약
-- 시간 경과에 따른 추세 분석
-- CI/CD 품질 추적
-- 이해관계자 커뮤니케이션
+**Use when:**
+- Sprint reviews and retrospectives
+- Management reporting
+- Pull request summary
+- Trend analysis over time
+- CI/CD quality tracking
+- Stakeholder communication
 
-**다음 경우에 사용하지 마세요:**
-- 빠른 품질 검사 (대신 `/gido:check:quality` 사용)
-- 실시간 검증 (대신 `/gido:verify` 사용)
+**Don't use when:**
+- Quick quality check (use `/gido:check:quality` instead)
+- Real-time verification (use `/gido:verify` instead)
 
-## CLI 명령어
+## CLI Command
 
 ```bash
 gido quality report [options]
 ```
 
-## 인자
+## Arguments
 
-위치 인자 없음. 모든 옵션은 플래그입니다.
+No positional arguments. All options are flags.
 
-## 옵션
+## Options
 
-| 옵션 | 타입 | 설명 | 기본값 |
+| Option | Type | Description | Default |
 |--------|------|-------------|---------|
-| `--format` | string | 출력 형식: json, markdown, html | markdown |
-| `--output` | string | 출력 파일 경로 | stdout |
-| `--path` | string | 분석할 스펙 디렉토리 | .gido/specs |
-| `--include-details` | flag | 상세 위반 목록 포함 | false |
+| `--format` | string | Output format: json, markdown, html | markdown |
+| `--output` | string | Output file path | stdout |
+| `--path` | string | Spec directory to analyze | .gido/specs |
+| `--include-details` | flag | Include detailed violation lists | false |
 
-## 보고서 구조
+## Report Structure
 
-### 1. 경영진 요약
-- 전체 점수 (0-100)
-- 스펙 수
-- 총 위반 수
-- 상태 (우수/양호/보통/미흡)
+### 1. Executive Summary
+- Overall score (0-100)
+- Spec count
+- Total violations
+- Status (Excellent/Good/Fair/Poor)
 
-### 2. TRUST+ 10 상세 점수
-- Traceability (요구사항 → 코드 매핑)
-- Tested (테스트 커버리지)
-- Rapid (CI/CD 속도)
-- Readable (명확성)
-- User-centric (사용자 가치 중심)
-- Unified (일관된 패턴)
+### 2. TRUST+ 10 Detailed Scores
+- Traceability (Requirements → Code mapping)
+- Tested (Test coverage)
+- Rapid (CI/CD speed)
+- Readable (Code clarity)
+- User-centric (User value focus)
+- Unified (Consistent patterns)
 - Standard (EARS + RFC 2119)
-- Secured (보안 요구사항)
-- Test-driven (TDD 준수)
-- Trackable (진행률 추적)
+- Secured (Security requirements)
+- Test-driven (TDD compliance)
+- Trackable (Progress tracking)
 
-### 3. TRUST+ 5 가중 점수 (각 20%)
-| 카테고리 | 가중치 | 설명 |
+### 3. TRUST+ 5 Weighted Scores (20% each)
+| Category | Weight | Description |
 |----------|--------|-------------|
-| **T_map** | 20% | 추적 가능성 - 코드에 매핑된 요구사항 |
-| **R_syntax** | 20% | EARS + RFC 2119 구문 준수 |
-| **U_std** | 20% | 표준 템플릿 및 구조 |
-| **S_sec** | 20% | 보안 요구사항 커버리지 |
-| **T_cov** | 20% | 테스트 커버리지 및 품질 |
+| **T_map** | 20% | Traceability - Requirements mapped to code |
+| **R_syntax** | 20% | EARS + RFC 2119 syntax compliance |
+| **U_std** | 20% | Standard templates and structure |
+| **S_sec** | 20% | Security requirements coverage |
+| **T_cov** | 20% | Test coverage and quality |
 
-### 4. 스펙별 상세
-- 스펙 ID, 이름, 티어
-- 개별 TRUST+ 5 점수
-- 심각도별 위반 수
+### 4. Spec-by-Spec Breakdown
+- Spec ID, name, tier
+- Individual TRUST+ 5 scores
+- Violation counts by severity
 
-### 5. 권장사항
-- 우선순위별 개선 동작
-- 낮은 점수 카테고리 집중
-- 모범 사례 제안
+### 5. Recommendations
+- Prioritized improvement actions
+- Low-scoring categories focus
+- Best practice suggestions
 
-## 사용 예시
+## Usage Examples
 
-### 마크다운 보고서 (기본값)
+### Markdown Report (Default)
 
 ```bash
 gido quality report
@@ -141,109 +141,109 @@ gido quality report
 
 ### 전체 점수: 72/100 (보통)
 
-| 지표 | 점수 |
+| 메트릭 | 점수 |
 |--------|-------|
-| 총 스펙 | 8 |
-| 위반 | 15 (CRITICAL: 2, HIGH: 5, MEDIUM: 5, LOW: 3) |
+| 전체 스펙 | 8개 |
+| 위반 | 15개 (치명적: 2, 높음: 5, 중간: 5, 낮음: 3) |
 | 상태 | ⚠️ 보통 - 개선 필요 |
 
 ## TRUST+ 5 가중 점수
 
 | 카테고리 | 점수 | 가중치 | 기여도 | 상태 |
 |----------|-------|--------|--------------|--------|
-| **T_map** (추적 가능성) | 85 | 20% | 17.0 | ✅ 양호 |
-| **R_syntax** (EARS 구문) | 90 | 20% | 18.0 | ✅ 우수 |
+| **T_map** (추적가능성) | 85 | 20% | 17.0 | ✅ 좋음 |
+| **R_syntax** (EARS 문법) | 90 | 20% | 18.0 | ✅ 우수 |
 | **U_std** (표준) | 65 | 20% | 13.0 | ⚠️ 보통 |
-| **S_sec** (보안) | 40 | 20% | 8.0 | 🔴 미흡 |
-| **T_cov** (커버리지) | 80 | 20% | 16.0 | ✅ 양호 |
+| **S_sec** (보안) | 40 | 20% | 8.0 | 🔴 나쁨 |
+| **T_cov** (커버리지) | 80 | 20% | 16.0 | ✅ 좋음 |
 
 **전체**: 72/100
 
-## TRUST+ 10 상세 점수
+## TRUST+ 10 Detailed Scores
 
-| 카테고리 | 점수 | 상태 |
+| Category | Score | Status |
 |----------|-------|--------|
-| Traceability | 85 | ✅ 양호 |
-| Tested | 80 | ✅ 양호 |
-| Rapid | 75 | ⚠️ 보통 |
-| Readable | 70 | ⚠️ 보통 |
-| User-centric | 85 | ✅ 양호 |
-| Unified | 60 | ⚠️ 보통 |
-| Standard | 90 | ✅ 우수 |
-| Secured | 40 | 🔴 미흡 |
-| Test-driven | 85 | ✅ 양호 |
-| Trackable | 80 | ✅ 양호 |
+| Traceability | 85 | ✅ Good |
+| Tested | 80 | ✅ Good |
+| Rapid | 75 | ⚠️ Fair |
+| Readable | 70 | ⚠️ Fair |
+| User-centric | 85 | ✅ Good |
+| Unified | 60 | ⚠️ Fair |
+| Standard | 90 | ✅ Excellent |
+| Secured | 40 | 🔴 Poor |
+| Test-driven | 85 | ✅ Good |
+| Trackable | 80 | ✅ Good |
 
-## 스펙 상세
+## Spec Breakdown
 
-| 스펙 | 티어 | T_map | R_syntax | U_std | S_sec | T_cov | 전체 |
+| Spec | Tier | T_map | R_syntax | U_std | S_sec | T_cov | Total |
 |------|------|-------|----------|-------|-------|-------|-------|
 | user-auth | MVP | 90 | 95 | 85 | 30 | 85 | 77 |
 | payment-api | Core | 80 | 90 | 70 | 40 | 80 | 72 |
 | admin-panel | Product | 70 | 85 | 60 | 45 | 70 | 66 |
 
-## 주요 이슈
+## Top Issues
 
-1. **보안 (S_sec: 40/100)** - 중요
-   - 2개 CRITICAL 보안 위반
-   - OWASP Top 10 요구사항 누락
-   - **조치**: G-SER-* 보안 요구사항 추가
+1. **Security (S_sec: 40/100)** - Critical
+   - 2 CRITICAL security violations
+   - Missing OWASP Top 10 requirements
+   - **Action**: Add G-SER-* security requirements
 
-2. **표준 (U_std: 65/100)** - 높음
-   - 일관성 없는 템플릿 사용
-   - 5개 스펙 메타데이터 누락
-   - **조치**: 표준 템플릿 적용
+2. **Standards (U_std: 65/100)** - High
+   - Inconsistent template usage
+   - 5 specs missing metadata
+   - **Action**: Apply standard templates
 
-3. **통합 (Unified: 60/100)** - 높음
-   - 혼합된 명명 규칙
-   - 일관성 없는 티어 아이콘
-   - **조치**: 명명 표준화
+3. **Unified (Unified: 60/100)** - High
+   - Mixed naming conventions
+   - Inconsistent tier icons
+   - **Action**: Standardize naming
 
-## 권장사항
+## Recommendations
 
-### 우선순위 1: 보안 (중요)
-- [ ] G-SER-AUTH-001: 입력 검증 추가
-- [ ] G-SER-AUTH-002: OWASP Top 10 준수
-- [ ] G-SER-PII-001: PII 보호
+### Priority 1: Security (Critical)
+- [ ] Add G-SER-AUTH-001: Input validation
+- [ ] Add G-SER-AUTH-002: OWASP Top 10 compliance
+- [ ] Add G-SER-PII-001: PII protection
 
-### 우선순위 2: 표준 (높음)
-- [ ] 모든 스펙에 EARS 템플릿 적용
-- [ ] 5개 스펙에 메타데이터 추가
-- [ ] 티어 아이콘 표준화
+### Priority 2: Standards (High)
+- [ ] Apply EARS template to all specs
+- [ ] Add metadata to 5 specs
+- [ ] Standardize tier icons
 
-### 우선순위 3: 일관성 (중간)
-- [ ] 명명 규칙 통합
-- [ ] ID 형식 표준화
-- [ ] 헌법 준수 추가
+### Priority 3: Consistency (Medium)
+- [ ] Unify naming conventions
+- [ ] Standardize ID formats
+- [ ] Add constitution compliance
 
-## 추세 분석
+## Trend Analysis
 
-| 날짜 | 점수 | 변화 |
+| Date | Score | Change |
 |------|-------|--------|
 | 2026-02-09 | 72 | +5 ↑ |
 | 2026-02-08 | 67 | -2 ↓ |
-| 2026-02-07 | 69 | 기준선 |
+| 2026-02-07 | 69 | Baseline |
 ```
 
-### HTML 보고서
+### HTML Report
 
 ```bash
 gido quality report --format html --output quality-report.html
 ```
 
-다음이 포함된 스타일된 HTML 보고서 생성:
-- 대화형 차트
-- 색상 코드 점수
-- 확장 가능한 섹션
-- 인쇄 친화적 레이아웃
+Generates styled HTML report with:
+- Interactive charts
+- Color-coded scores
+- Expandable sections
+- Print-friendly layout
 
-### JSON 보고서 (CI/CD)
+### JSON Report (CI/CD)
 
 ```bash
 gido quality report --format json --output quality.json
 ```
 
-**출력:**
+**Output:**
 ```json
 {
   "generated": "2026-02-09T14:30:00Z",
@@ -270,118 +270,118 @@ gido quality report --format json --output quality.json
     {
       "priority": "critical",
       "category": "Security",
-      "action": "G-SER-* 보안 요구사항 추가"
+      "action": "Add G-SER-* security requirements"
     }
   ]
 }
 ```
 
-### 상세 보고서
+### Detailed Report
 
 ```bash
 gido quality report --include-details
 ```
 
-파일 위치 및 줄 번호가 포함된 전체 위반 목록을 포함합니다.
+Includes full violation lists with file locations and line numbers.
 
 ## Web API
 
 ```bash
-# REST API 엔드포인트
+# REST API endpoints
 curl http://localhost:5555/api/quality/report?format=markdown
 curl http://localhost:5555/api/quality/report?format=html
 curl http://localhost:5555/api/quality/report?format=json
 ```
 
-## 점수 해석
+## Score Interpretation
 
-| 점수 | 등급 | 색상 | 조치 |
+| Score | Rating | Color | Action |
 |-------|--------|-------|--------|
-| 90-100 | 우수 | 🟢 | 유지 |
-| 75-89 | 양호 | 🟢 | 모니터링 |
-| 60-74 | 보통 | 🟡 | 개선 |
-| < 60 | 미흡 | 🔴 | 중요 |
+| 90-100 | Excellent | 🟢 | Maintain |
+| 75-89 | Good | 🟢 | Monitor |
+| 60-74 | Fair | 🟡 | Improve |
+| < 60 | Poor | 🔴 | Critical |
 
-## TRUST+ 5 계산
+## TRUST+ 5 Calculation
 
 ```
-전체 점수 = T_map × 0.2 + R_syntax × 0.2 + U_std × 0.2 + S_sec × 0.2 + T_cov × 0.2
+Overall Score = T_map × 0.2 + R_syntax × 0.2 + U_std × 0.2 + S_sec × 0.2 + T_cov × 0.2
 
-예시:
+Example:
 T_map: 85 × 0.2 = 17.0
 R_syntax: 90 × 0.2 = 18.0
 U_std: 65 × 0.2 = 13.0
 S_sec: 40 × 0.2 = 8.0
 T_cov: 80 × 0.2 = 16.0
 ────────────────────────
-전체: 72.0 / 100
+Total: 72.0 / 100
 ```
 
-## 보고서 형식 비교
+## Report Formats Comparison
 
-| 형식 | 최적 용도 | 기능 |
+| Format | Best For | Features |
 |--------|----------|----------|
-| **Markdown** | GitHub, 문서, 코드 검토 | 일반 텍스트, diff 친화적 |
-| **HTML** | 프레젠테이션, 공유, 보관 | 스타일, 대화형, 인쇄 가능 |
-| **JSON** | CI/CD, API 통합, 자동화 | 기계 판독 가능, 구문 분석 가능 |
+| **Markdown** | GitHub, documentation, code review | Plain text, diff-friendly |
+| **HTML** | Presentations, sharing, archiving | Styled, interactive, printable |
+| **JSON** | CI/CD, API integration, automation | Machine-readable, parseable |
 
-## 관련 명령어
+## Related Commands
 
-| 명령어 | 목적 |
+| Command | Purpose |
 |---------|---------|
-| `/gido:check:quality` | 상세 품질 분석 |
-| `/gido:check:compliance` | 헌법 준수 |
-| `/gido:code:review` | 품질 검사 후 코드 검토 |
-| `/gido:code:fix` | 품질 이슈 자동 수정 |
+| `/gido:check:quality` | Detailed quality analysis |
+| `/gido:check:compliance` | Constitution compliance |
+| `/gido:code:review` | Code review after quality check |
+| `/gido:code:fix` | Auto-fix quality issues |
 
-## 워크플로우 컨텍스트
+## Workflow Context
 
 ```mermaid
 graph LR
-    A[코드 변경] --> B[품질 검사]
-    B --> C[보고서 생성]
-    C --> D[팀 공유]
-    C --> E[추세 추적]
-    D --> F[개선 계획]
+    A[Code Changes] --> B[Quality Checks]
+    B --> C[Generate Report]
+    C --> D[Share Team]
+    C --> E[Track Trends]
+    D --> F[Plan Improvements]
     F --> A
 ```
 
-## 팁
+## Tips
 
-- **정기 보고서 예약**: 추세 추적을 위해 주간 또는 월간
-- **이해관계자용 HTML**: 프레젠테이션에 최적
-- **CI/CD용 JSON**: 파이프라인 통합
-- **추세 추적**: 시간 경과에 따른 점수 비교
-- **낮은 점수 집중**: 개선 영역 우선순위 지정
+- **Schedule Regular Reports**: Weekly or monthly for trend tracking
+- **Use HTML for Stakeholders**: Best for presentations
+- **JSON for CI/CD**: Integrates with pipelines
+- **Track Trends**: Compare scores over time
+- **Focus on Low Scores**: Prioritize improvement areas
 
-## 문제 해결
+## Troubleshooting
 
-| 이슈 | 해결책 |
+| Issue | Solution |
 |-------|----------|
-| "스펙을 찾을 수 없음" | `.gido/specs/` 디렉토리 존재 확인 |
-| "점수가 잘못된 것 같음" | 가중치 계산 확인 (각 20%) |
-| "세부 정보 누락" | `--include-details` 플래그 사용 |
-| "HTML 파일 비어있음" | 출력 경로 쓰기 권한 확인 |
+| "No specs found" | Check `.gido/specs/` directory exists |
+| "Score seems wrong" | Verify weight calculations (20% each) |
+| "Missing details" | Use `--include-details` flag |
+| "HTML file empty" | Check write permissions for output path |
 
-## 종료 코드
+## Exit Codes
 
-| 코드 | 의미 | 조치 |
+| Code | Meaning | Action |
 |------|---------|--------|
-| 0 | 보고서 생성됨 | 모두 정상 |
-| 1 | 스펙을 찾을 수 없음 | 먼저 스펙 생성 |
-| 2 | 잘못된 형식 | json, markdown, 또는 html 사용 |
-| 3 | 쓰기 실패 | 출력 경로 권한 확인 |
+| 0 | Report generated | All good |
+| 1 | No specs found | Create specs first |
+| 2 | Invalid format | Use json, markdown, or html |
+| 3 | Write failed | Check output path permissions |
 
-## 보고서 자동화
+## Report Automation
 
-### 주간 예약 보고서
+### Weekly Scheduled Report
 
 ```yaml
 # .github/workflows/weekly-quality-report.yml
-name: 주간 품질 보고서
+name: Weekly Quality Report
 on:
   schedule:
-    - cron: '0 9 * * 1'  # 월요일 오전 9시
+    - cron: '0 9 * * 1'  # 9 AM Monday
   workflow_dispatch:
 
 jobs:
@@ -389,22 +389,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: 보고서 생성
+      - name: Generate Report
         run: |
           cargo install gido
           gido quality report --format html --output reports/quality-$(date +%Y%m%d).html
-      - name: 보고서 업로드
+      - name: Upload Report
         uses: actions/upload-artifact@v4
         with:
           name: quality-report
           path: reports/*.html
 ```
 
-### PR 코멘트 보고서
+### PR Comment Report
 
 ```yaml
 # .github/workflows/pr-quality-comment.yml
-name: PR 품질 코멘트
+name: PR Quality Comment
 on: [pull_request]
 
 jobs:
@@ -412,11 +412,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: 보고서 생성
+      - name: Generate Report
         run: |
           cargo install gido
           gido quality report --format markdown --output pr-quality.md
-      - name: PR에 코멘트
+      - name: Comment on PR
         uses: actions/github-script@v7
         with:
           script: |
@@ -430,14 +430,14 @@ jobs:
             });
 ```
 
-## 품질 추세 추적
+## Quality Trend Tracking
 
-시간 경과에 따른 개선을 추적하기 위해 보고서 저장:
+Store reports over time to track improvements:
 
 ```bash
-# 추세 분석을 위해 JSON 보고서 저장
+# Store JSON reports for trend analysis
 gido quality report --format json --output reports/trend-$(date +%Y%m%d).json
 
-# 추세 분석
-ls -lt reports/*.json | head -10  # 최근 10개 보고서
+# Analyze trends
+ls -lt reports/*.json | head -10  # Last 10 reports
 ```

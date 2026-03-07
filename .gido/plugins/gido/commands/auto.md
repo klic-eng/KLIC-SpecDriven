@@ -1,107 +1,107 @@
 ---
 name: gido:auto
-description: 스펙에서 구현까지 완전 자동화된 워크플로우를 실행할 때 사용
+description: 자동화 워크플로우
 cli_command: gido auto <feature> [options]
 category: automation
 arguments:
   - name: feature
-    description: 기능 이름 (예: category-tree)
+    description: Feature name (e.g., category-tree)
     required: true
     type: string
   - name: --dry-run
-    description: 실행하지 않고 계획만 미리보기
+    description: Preview plan without executing
     required: false
     type: boolean
   - name: --confirm-each
-    description: 각 단계마다 확인 요청
+    description: Confirm at each step
     required: false
     type: boolean
   - name: --continue
-    description: 중단된 지점부터 계속 진행
+    description: Continue from where it left off
     required: false
     type: boolean
 examples:
   - command: gido auto category-tree
-    description: 완전 자동화 구현 실행
+    description: Fully automated implementation
   - command: gido auto category-tree --dry-run
-    description: 실행 없이 계획 미리보기
+    description: Preview without execution
 related:
   - gido:plan
   - gido:amen
   - gido:verify
   - gido:review
 workflows:
-  - name: "완전 자동화 워크플로우"
+  - name: "Full Automation Workflow"
     steps:
       - gido auto <feature> --dry-run
-      - 계획 검토 및 승인
+      - Review and approve plan
       - gido auto <feature>
-      - 구현 및 테스트 결과 검토
+      - Review implementation and test results
 ---
 
-# /gido:auto - 완전 자동화 실행
+# /gido:auto - Fully Automated Execution
 
-## 개요
+## Overview
 
-스펙 검증부터 구현, 테스트, 코드 리뷰까지 전체 워크플로우를 실행합니다. 완전 자동화된 TDD 기반 개발을 제공합니다.
+Execute the complete workflow from spec validation through implementation, testing, and code review. Fully automated TDD-driven development.
 
-**핵심 원칙**: 전체 개발 수명 주기를 자동화합니다. 검증된 스펙부터 테스트되고 리뷰된 코드까지.
+**Core principle**: Automate the entire development lifecycle. From validated specs to tested, reviewed code.
 
-## 사용 시점
+## When to Use
 
-**다음 경우에 사용:**
-- 잘 정의된 기능을 구현할 때
-- 완전한 TDD 워크플로우를 실행할 때
-- 검증된 스펙이 준비되었을 때
-- 자동화된 테스트와 리뷰가 필요할 때
+**Use when:**
+- Implementing well-defined features
+- Running complete TDD workflow
+- Validated specs are ready
+- Automated testing and review desired
 
-**다음 경우에 사용하지 마세요:**
-- 구현 계획 수립 (대신 `/gido:plan` 사용)
-- 수동 제어가 필요할 때 (대신 `/gido:amen` 사용)
-- 스펙이 검증되지 않음 (먼저 `/gido:validate` 사용)
-- 탐색적 개발 (대신 `/gido:implement` 사용)
+**Don't use when:**
+- Planning implementation (use `/gido:plan` instead)
+- Manual control needed (use `/gido:amen` instead)
+- Spec not validated (use `/gido:validate` first)
+- Exploratory development (use `/gido:implement` instead)
 
-## CLI 명령어
+## CLI Command
 
 ```bash
 gido auto <feature> [options]
 ```
 
-## 인자
+## Arguments
 
-| 인자 | 타입 | 필수 | 설명 |
+| Argument | Type | Required | Description |
 |----------|------|----------|-------------|
-| `feature` | string | 예 | 스펙 디렉토리의 기능 이름 |
+| `feature` | string | Yes | Feature name from specs directory |
 
-## 옵션
+## Options
 
-| 옵션 | 타입 | 설명 | 기본값 |
+| Option | Type | Description | Default |
 |--------|------|-------------|---------|
-| `--dry-run` | flag | 실행하지 않고 계획만 미리보기 | false |
-| `--confirm-each` | flag | 각 단계마다 확인 요청 | false |
-| `--continue` | flag | 마지막 체크포인트부터 재개 | false |
-| `--skip-review` | flag | 코드 리뷰 단계 건너뛰기 | false |
-| `--stop-on-error` | flag | 첫 번째 오류에서 중지 | true |
+| `--dry-run` | flag | Preview plan without executing | false |
+| `--confirm-each` | flag | Confirm at each step | false |
+| `--continue` | flag | Resume from last checkpoint | false |
+| `--skip-review` | flag | Skip code review step | false |
+| `--stop-on-error` | flag | Stop on first error | true |
 
-## 실행 흐름
+## Execution Flow
 
 ```
-1. 스펙 검증
-   ↓ (유효한 경우)
-2. 구현 계획 생성
-   ↓ (계획 준비됨)
-3. TDD 구현 (RED-GREEN-REFACTOR)
-   ↓ (테스트 통과)
-4. 구현 검증
-   ↓ (검증됨)
-5. 코드 리뷰
-   ↓ (승인됨)
-6. 완료 보고서
+1. Validate Spec
+   ↓ (if valid)
+2. Generate Implementation Plan
+   ↓ (if plan ready)
+3. TDD Implementation (RED-GREEN-REFACTOR)
+   ↓ (if tests pass)
+4. Verify Implementation
+   ↓ (if verified)
+5. Code Review
+   ↓ (if approved)
+6. Complete Report
 ```
 
-## 사용 예시
+## Usage Examples
 
-### 완전 자동화
+### Full Automation
 
 ```bash
 gido auto category-tree
@@ -111,12 +111,12 @@ gido auto category-tree
 ```markdown
 ✅ 완전 자동화 워크플로우 시작: category-tree
 
-## 1단계: 스펙 검증
+## Phase 1: 스펙 검증
 
 ### 스펙 읽기
   파일: .gido/specs/category-tree/requirements.md
   요구사항: 8개
-  제약조건: 3개
+  제약사항: 3개
 
 ### EARS 형식 검증
   ✅ WHEN 패턴 감지됨
@@ -127,7 +127,7 @@ gido auto category-tree
   모든 요구사항이 EARS 형식을 따름
   구현 준비 완료
 
-## 2단계: 구현 계획
+## Phase 2: 구현 계획
 
 ### 계획 생성
   식별된 작업: 5개
@@ -137,33 +137,33 @@ gido auto category-tree
 ### 계획 요약
   1. 카테고리 모델 생성 (15분)
   2. CRUD 작업 구현 (20분)
-  3. 검증 레이어 추가 (10분)
+  3. 검증 계층 추가 (10분)
 
-### 계획 생성됨: ✅
+### 계획 생성 완료: ✅
 
-## 3단계: TDD 구현
+## Phase 3: TDD 구현
 
 ### 작업 1: 카테고리 모델 생성
-  1.1 ✅ RED: 테스트 작성됨 (3개 단언)
+  1.1 ✅ RED: 테스트 작성 완료 (3개 assertion)
   1.2 ✅ GREEN: 구현 완료
   1.3 ✅ REFACTOR: 코드 최적화
 
 ### 작업 2: CRUD 작업 구현
-  2.1 ✅ RED: 테스트 작성됨 (8개 단언)
+  2.1 ✅ RED: 테스트 작성 완료 (8개 assertion)
   2.2 ✅ GREEN: 구현 완료
   2.3 ✅ REFACTOR: 코드 최적화
 
-### 작업 3: 검증 레이어 추가
-  3.1 ✅ RED: 테스트 작성됨 (5개 단언)
+### 작업 3: 검증 계층 추가
+  3.1 ✅ RED: 테스트 작성 완료 (5개 assertion)
   3.2 ✅ GREEN: 구현 완료
   3.3 ✅ REFACTOR: 코드 최적화
 
 ### 구현 완료: ✅
   생성된 파일: 6개
-  작성된 테스트: 16개 단언
+  작성된 테스트: 16개 assertion
   통과한 테스트: 16/16 (100%)
 
-## 4단계: 검증
+## Phase 4: 검증
 
 ### 스펙 준수 확인
   ✅ 모든 요구사항 구현됨
@@ -172,12 +172,12 @@ gido auto category-tree
 
 ### 테스트 커버리지 확인
   커버리지: 87%
-  임계값: 80%
+  기준: 80%
   결과: ✅ 통과
 
 ### 검증 결과: ✅ 통과
 
-## 5단계: 코드 리뷰
+## Phase 5: 코드 리뷰
 
 ### 구현 리뷰
   코드 품질: 양호
@@ -185,24 +185,24 @@ gido auto category-tree
   문서화: 완료
 
 ### 헌법 준수 확인
-  ✅ K-TDD-001: 테스트 먼저 작성됨
-  ✅ K-SPEC-001: 스펙 기능만 구현됨
+  ✅ K-TDD-001: 테스트 먼저 작성
+  ✅ K-SPEC-001: 스펙 기능만 구현
   ✅ K-SEC-001: 보안 이슈 없음
 
 ### 리뷰 결과: ✅ 승인됨
 
-## 6단계: 완료 보고서
+## Phase 6: 완료 보고서
 
 ### 구현 요약
   기능: category-tree
   상태: ✅ 완료
   소요 시간: 42.3초
   생성된 파일: 6개
-  테스트: 16개 단언
+  테스트: 16개 assertion
   커버리지: 87%
 
 ### 품질 메트릭
-  - 모든 요구사항 구현됨: ✅
+  - 모든 요구사항 구현: ✅
   - 테스트 커버리지 (87%): ✅
   - 헌법 준수: ✅
   - 코드 리뷰: ✅
@@ -223,301 +223,301 @@ gido auto category-tree
 ### 🎉 완전 자동화 실행 완료!
 ```
 
-### 드라이 런 (미리보기)
+### Dry Run (Preview)
 
 ```bash
 gido auto category-tree --dry-run
 ```
 
-**출력:**
+**Output:**
 ```markdown
-⚠️  드라이 런 모드 - 변경사항 없음
+⚠️  Dry run mode - no changes will be made
 
-## 실행 계획: category-tree
+## Execution Plan: category-tree
 
-### 1단계: 스펙 검증
-  파일: .gido/specs/category-tree/requirements.md
-  예상 시간: 2초
+### Phase 1: Spec Validation
+  File: .gido/specs/category-tree/requirements.md
+  Estimated time: 2s
 
-### 2단계: 구현 계획
-  작업: 5개
-  예상 시간: 5초
+### Phase 2: Implementation Plan
+  Tasks: 5
+  Estimated time: 5s
 
-### 3단계: TDD 구현
-  예상 시간: 35초
-  생성할 파일: 6개
-  작성할 테스트: 16개 단언
+### Phase 3: TDD Implementation
+  Estimated time: 35s
+  Files to create: 6
+  Tests to write: 16 assertions
 
-### 4단계: 검증
-  예상 시간: 8초
+### Phase 4: Verification
+  Estimated time: 8s
 
-### 5단계: 코드 리뷰
-  예상 시간: 12초
+### Phase 5: Code Review
+  Estimated time: 12s
 
-### 총 예상 시간: 62초
+### Total Estimated Time: 62s
 
-### 체크포인트
-  1. 스펙 검증 후
-  2. 구현 계획 후
-  3. 각 작업 후
-  4. 검증 후
-  5. 코드 리뷰 후
+### Checkpoints
+  1. After spec validation
+  2. After implementation plan
+  3. After each task
+  4. After verification
+  5. After code review
 
-### 실행하려면 --dry-run 없이 사용하세요
+### Use without --dry-run to execute
 ```
 
-### 각 단계 확인
+### Confirm Each Step
 
 ```bash
 gido auto category-tree --confirm-each
 ```
 
-**출력:**
+**Output:**
 ```markdown
-✅ 확인 기반 자동화 워크플로우 시작
+✅ Starting automated workflow with confirmation
 
-## 체크포인트 1: 스펙 검증
+## Checkpoint 1: Spec Validation
 
-### 스펙 검증 중: .gido/specs/category-tree/requirements.md
-  요구사항: 8개
-  EARS 형식: 유효함
-  RFC 2119: 준수함
+### Validating spec: .gido/specs/category-tree/requirements.md
+  Requirements: 8
+  EARS format: Valid
+  RFC 2119: Compliant
 
-### 결과: ✅ 스펙이 유효함
+### Result: ✅ Spec is valid
 
-### 구현 계획으로 진행하시겠습니까? [Y/n/q]
+### Proceed to implementation planning? [Y/n/q]
 > Y
 
-## 체크포인트 2: 구현 계획
+## Checkpoint 2: Implementation Plan
 
-### 생성된 계획
-  작업: 5개
-  예상 시간: 45분
+### Generated Plan
+  Tasks: 5
+  Estimated time: 45min
 
-### 계획 상세:
-  1. 카테고리 모델 생성 (15분)
-  2. CRUD 작업 구현 (20분)
-  3. 검증 레이어 추가 (10분)
+### Plan Details:
+  1. Create category model (15min)
+  2. Implement CRUD operations (20min)
+  3. Add validation layer (10min)
 
-### TDD 구현으로 진행하시겠습니까? [Y/n/q]
+### Proceed to TDD implementation? [Y/n/q]
 > Y
 
-## 체크포인트 3: 작업 1 완료
+## Checkpoint 3: Task 1 Complete
 
-### 카테고리 모델 생성됨
-  파일: 2개
-  테스트: 3개 단언
-  커버리지: 92%
+### Category model created
+  Files: 2
+  Tests: 3 assertions
+  Coverage: 92%
 
-### 다음 작업으로 계속하시겠습니까? [Y/n/q]
+### Continue to next task? [Y/n/q]
 > Y
 
-... (모든 단계 계속)
+... (continues through all steps)
 ```
 
-### 체크포인트에서 계속
+### Continue from Checkpoint
 
 ```bash
 gido auto category-tree --continue
 ```
 
-**출력:**
+**Output:**
 ```markdown
-✅ 자동화 워크플로우 재개: category-tree
+✅ Resuming automated workflow: category-tree
 
-### 체크포인트 상태
-  마지막 체크포인트: 3단계, 작업 2
-  진행률: 40% 완료
-  경과 시간: 18.5초
+### Checkpoint State
+  Last checkpoint: Phase 3, Task 2
+  Progress: 40% complete
+  Time elapsed: 18.5s
 
-### 완료된 단계:
-  ✅ 스펙 검증
-  ✅ 구현 계획
-  ✅ 작업 1: 카테고리 모델
-  ✅ 작업 2.1: 테스트 작성됨
-  ⏳ 작업 2.2: 구현 (재개 중)
+### Completed Steps:
+  ✅ Spec validation
+  ✅ Implementation plan
+  ✅ Task 1: Category model
+  ✅ Task 2.1: Tests written
+  ⏳ Task 2.2: Implementation (resuming)
 
-### 작업 2.2에서 재개...
-  [구현 계속]
+### Resuming from Task 2.2...
+  [continues implementation]
 ```
 
-## 사전 요구사항
+## Prerequisites
 
-`gido auto` 실행 전:
+Before running `gido auto`:
 
-1. **유효한 스펙 필요**
+1. **Valid Spec Required**
    ```bash
-   .gido/specs/{feature}/requirements.md 파일이 존재해야 함
-   EARS + RFC 2119 형식을 따라야 함
+   .gido/specs/{feature}/requirements.md must exist
+   Must follow EARS + RFC 2119 format
    ```
 
-2. **테스트 환경**
+2. **Test Environment**
    ```bash
-   테스트 프레임워크 구성됨
-   커버리지 도구 사용 가능
+   Test framework configured
+   Coverage tools available
    ```
 
-3. **Git 상태**
+3. **Git State**
    ```bash
-   커밋되지 않은 변경 없음 (권장)
-   깨끗한 작업 트리
+   No uncommitted changes (recommended)
+   Clean working tree
    ```
 
-## 중지 조건
+## Stopping Conditions
 
-다음 경우 워크플로우가 자동으로 중지됨:
+The workflow stops automatically if:
 
-| 조건 | 설명 | 조치 |
+| Condition | Description | Action |
 |-----------|-------------|--------|
-| **스펙 검증 실패** | EARS 형식을 따르지 않음 | 스펙 수정 |
-| **테스트 실패** | 커버리지 < 80% 또는 실패한 테스트 | 구현 수정 |
-| **빌드 실패** | 컴파일 또는 타입 오류 | 코드 수정 |
-| **헌법 위반** | 스펙 외 기능 | 추가 코드 제거 |
-| **리뷰 실패** | 중요한 이슈 발견 | 수정 후 재제출 |
+| **Spec Validation Fails** | EARS format not followed | Fix spec |
+| **Tests Fail** | Coverage < 80% or failing tests | Fix implementation |
+| **Build Fails** | Compilation or type errors | Fix code |
+| **Constitution Violation** | Features outside spec | Remove extra code |
+| **Review Fails** | Critical issues found | Fix and resubmit |
 
-## 품질 게이트
+## Quality Gates
 
-각 단계는 진행 전 통과해야 함:
+Each phase must pass before proceeding:
 
-### 1단계: 스펙 검증
-- EARS 형식 준수
-- RFC 2119 키워드 사용
-- 모호한 요구사항 없음
+### Phase 1: Spec Validation
+- EARS format compliance
+- RFC 2119 keyword usage
+- No ambiguous requirements
 
-### 3단계: TDD 구현
-- 모든 테스트 통과 (100%)
-- 코드 커버리지 ≥ 80%
-- 컴파일 오류 없음
+### Phase 3: TDD Implementation
+- All tests passing (100%)
+- Code coverage ≥ 80%
+- No compilation errors
 
-### 4단계: 검증
-- 모든 요구사항 구현됨
-- 추가 기능 없음
-- 헌법 준수
+### Phase 4: Verification
+- All requirements implemented
+- No extra features
+- Constitution compliant
 
-### 5단계: 코드 리뷰
-- 중요한 이슈 없음
-- 보안 취약점 없음
-- 코드 품질 양호
+### Phase 5: Code Review
+- No critical issues
+- No security vulnerabilities
+- Code quality acceptable
 
-## 출력 형식
+## Output Formats
 
-### 성공 출력
+### Success Output
 
 ```markdown
-## 🎉 자동화 실행 완료
+## 🎉 Automated Execution Complete
 
-기능: {feature}
-소요 시간: {time}
-파일: {count}
-테스트: {assertions}
-커버리지: {percentage}
+Feature: {feature}
+Duration: {time}
+Files: {count}
+Tests: {assertions}
+Coverage: {percentage}
 
-품질: ✅ 모든 검사 통과
-상태: PR 준비 완료
+Quality: ✅ All checks passed
+Status: READY FOR PR
 ```
 
-### 실패 출력
+### Failure Output
 
 ```markdown
-## ❌ 자동화 실행 실패
+## ❌ Automated Execution Failed
 
-단계: {phase}
-사유: {reason}
+Phase: {phase}
+Reason: {reason}
 
-오류 세부정보:
+Error Details:
 {error_details}
 
-수정 필요:
+Fix Required:
 {fix_suggestions}
 
-다음으로 재개: gido auto {feature} --continue
+Resume with: gido auto {feature} --continue
 ```
 
-## 관련 명령어
+## Related Commands
 
-| 명령어 | 용도 |
+| Command | Purpose |
 |---------|---------|
-| `/gido:validate` | 스펙 먼저 검증 |
-| `/gido:plan` | 구현 계획 생성 |
-| `/gido:amen` | 수동 TDD 구현 |
-| `/gido:verify` | 구현 검증 |
-| `/gido:review` | 코드 리뷰 |
+| `/gido:validate` | Validate spec first |
+| `/gido:plan` | Generate implementation plan |
+| `/gido:amen` | Manual TDD implementation |
+| `/gido:verify` | Verify implementation |
+| `/gido:review` | Code review |
 
-## 팁
+## Tips
 
-- **드라이 런 먼저**: 미리보기를 위해 항상 `--dry-run` 사용
-- **각 단계 확인**: 감독을 위해 `--confirm-each` 사용
-- **Git 상태 확인**: 깨끗한 작업 트리 권장
-- **재개 기능**: 중단된 경우 `--continue` 사용
-- **출력 검토**: 이슈 확인을 위해 완전 보고서 검토
+- **Dry Run First**: Always use `--dry-run` to preview
+- **Confirm Each Step**: Use `--confirm-each` for oversight
+- **Check Git State**: Clean working tree recommended
+- **Resume Capability**: Use `--continue` if interrupted
+- **Review Output**: Check complete report for issues
 
-## 문제 해결
+## Troubleshooting
 
-| 이슈 | 해결책 |
+| Issue | Solution |
 |-------|----------|
-| "스펙을 찾을 수 없음" | `.gido/specs/{feature}/` 존재 확인 |
-| "스펙 검증 실패" | EARS/RFC 2119 형식 수정 |
-| "테스트 실패" | 테스트 환경 확인, 구현 수정 |
-| "빌드 실패" | 컴파일 오류 수정 |
-| "헌법 위반" | 스펙 외 기능 제거 |
+| "Spec not found" | Check `.gido/specs/{feature}/` exists |
+| "Spec validation failed" | Fix EARS/RFC 2119 format |
+| "Tests failing" | Check test environment, fix implementation |
+| "Build failed" | Fix compilation errors |
+| "Constitution violation" | Remove features outside spec |
 
-## 종료 코드
+## Exit Codes
 
-| 코드 | 의미 | 조치 |
+| Code | Meaning | Action |
 |------|---------|--------|
-| 0 | 실행 완료 | 출력 검토 |
-| 1 | 스펙을 찾을 수 없음 | 기능 이름 확인 |
-| 2 | 검증 실패 | 스펙 형식 수정 |
-| 3 | 구현 실패 | 코드 수정 |
-| 4 | 검증 실패 | 요구사항 확인 |
-| 5 | 리뷰 실패 | 이슈 수정 |
-| 130 | 사용자 취소 | 없음 |
+| 0 | Execution complete | Review output |
+| 1 | Spec not found | Check feature name |
+| 2 | Validation failed | Fix spec format |
+| 3 | Implementation failed | Fix code |
+| 4 | Verification failed | Check requirements |
+| 5 | Review failed | Fix issues |
+| 130 | User cancelled | None |
 
-## 고급 옵션
+## Advanced Options
 
-### 코드 리뷰 건너뛰기
+### Skip Code Review
 
 ```bash
 gido auto feature --skip-review
 ```
 
-빠른 반복에 유용하지만, 커밋 전 항상 리뷰하세요.
+Useful for quick iteration, but always review before committing.
 
-### 오류 시 계속
+### Continue on Error
 
 ```bash
 gido auto feature --no-stop-on-error
 ```
 
-치명적이지 않은 오류를 계속 진행 (권장하지 않음).
+Continues past non-critical errors (not recommended).
 
-### 사용자 정의 테스트 임계값
+### Custom Test Threshold
 
 ```bash
 gido auto feature --coverage-threshold 90
 ```
 
-기본값 80% 대신 90% 커버리지 요구.
+Require 90% coverage instead of default 80%.
 
-## 통합 워크플로우
+## Integration Workflow
 
 ```bash
-# 1. 스펙 생성
+# 1. Create spec
 /gido:spec category-tree
 
-# 2. 스펙 검증
+# 2. Validate spec
 /gido:validate category-tree
 
-# 3. 자동화 미리보기
+# 3. Preview automation
 gido auto category-tree --dry-run
 
-# 4. 자동화 실행
+# 4. Execute automation
 gido auto category-tree
 
-# 5. 결과 검토
+# 5. Review results
 cat .gido/specs/category-tree/auto-report.md
 
-# 6. PR 생성
+# 6. Create PR
 git checkout -b feature/category-tree
 git add .
 git commit -m "feat: category tree (gido auto)"
@@ -525,17 +525,17 @@ git push origin feature/category-tree
 gh pr create --title "feat: Category Tree"
 ```
 
-## 체크포인트 복구
+## Checkpoint Recovery
 
-실행이 중단된 경우:
+If execution is interrupted:
 
 ```bash
-# 체크포인트 상태 확인
+# View checkpoint state
 gido auto category-tree --status
 
-# 체크포인트부터 재개
+# Resume from checkpoint
 gido auto category-tree --continue
 
-# 초기화하고 다시 시작
+# Reset and start over
 gido auto category-tree --reset
 ```

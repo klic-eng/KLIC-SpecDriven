@@ -1,46 +1,46 @@
 ---
 name: gido:check:compliance
-description: GIDO 헌법 제9장과 한국 AI 기본법 제10장 준수 여부를 확인할 때 사용
+description: 준수 검사
 cli_command: gido check compliance <action> [path]
 category: check
 arguments:
   - name: action
-    description: 수행할 작업 (check, pii, deepfake, scan, project, report, constitution)
+    description: Action to perform (check, pii, deepfake, scan, project, report, constitution)
     required: false
     type: string
   - name: path
-    description: 검사할 파일 또는 디렉토리
+    description: File or directory to check
     required: false
     type: string
   - name: --chapter9
-    description: GIDO 개발 원칙(제9장)만 검사
+    description: Check Chapter 9 GIDO development principles only
     required: false
     type: boolean
   - name: --chapter10
-    description: 한국 AI 기본법(제10장)만 검사
+    description: Check Chapter 10 Korean AI Basic Law only
     required: false
     type: boolean
   - name: --strict
-    description: 엄격 모드 (경고를 오류로 처리)
+    description: Strict mode (warnings as errors)
     required: false
     type: boolean
   - name: --verbose
-    description: 상세 출력
+    description: Detailed output
     required: false
     type: boolean
 examples:
   - command: gido check compliance project
-    description: 전체 프로젝트 준수 검사
+    description: Check entire project compliance
   - command: gido check compliance pii src/user/
-    description: 사용자 디렉토리 PII 스캔
+    description: PII scan on user directory
   - command: gido check compliance constitution . --strict
-    description: 엄격 모드 전체 헌법 검사
+    description: Full constitution check in strict mode
 related:
   - gido:check:quality
   - gido:check:security
   - gido:verify
 workflows:
-  - name: "준수 검사 워크플로우"
+  - name: "Compliance Workflow"
     steps:
       - gido:code:create
       - gido:check:compliance
@@ -48,93 +48,93 @@ workflows:
       - gido:verify
 ---
 
-# /gido:check:compliance - 헌법 준수 검증
+# /gido:check:compliance - Constitution Compliance Verification
 
-## 개요
+## Overview
 
-GIDO 헌법 v3.0 (제9장: 개발 원칙) 및 한국 AI 기본법 2026 (제10장: AI 윤리 및 안전) 준수 여부를 확인합니다.
+Verify code complies with GIDO Constitution v3.0 (Chapter 9: Development Principles) and Korean AI Basic Law 2026 (Chapter 10: AI Ethics & Safety).
 
-**핵심 원칙**: 커밋 전 준수 확인. 준수하지 않는 코드는 머지하지 마세요.
+**Core principle**: Compliance before commit. Never merge non-compliant code.
 
-## 사용 시점
+## When to Use
 
-**다음 경우에 사용:**
-- 기능 구현 후
-- 풀 리퀘스트 생성 전
-- CI/CD 파이프라인의 품질 게이트로
-- 사용자 데이터(PII) 처리 시
-- AI 생성 콘텐츠 사용 시
-- 배포 전
+**Use when:**
+- After implementing feature
+- Before creating pull request
+- In CI/CD pipeline as quality gate
+- When handling user data (PII)
+- When using AI-generated content
+- Before deployment
 
-**다음 경우에 사용하지 마세요:**
-- 단순 테스트 실행 (테스트 러너 직접 사용)
-- 코드 품질만 확인 (대신 `/gido:check:quality` 사용)
-- 보안만 확인 (대신 `/gido:check:security` 사용)
+**Don't use when:**
+- Just running tests (use test runner directly)
+- Code quality only (use `/gido:check:quality` instead)
+- Security focused only (use `/gido:check:security` instead)
 
-## CLI 명령어
+## CLI Command
 
 ```bash
 gido check compliance <action> [path] [options]
 ```
 
-## 인자
+## Arguments
 
-| 인자 | 타입 | 필수 | 설명 |
+| Argument | Type | Required | Description |
 |----------|------|----------|-------------|
-| `action` | string | 아니요 | 작업: check, pii, deepfake, scan, project, report, constitution |
-| `path` | string | 아니요 | 검사할 파일 또는 디렉토리 |
+| `action` | string | No | Action: check, pii, deepfake, scan, project, report, constitution |
+| `path` | string | No | File or directory to check |
 
-## 옵션
+## Options
 
-| 옵션 | 타입 | 설명 | 기본값 |
+| Option | Type | Description | Default |
 |--------|------|-------------|---------|
-| `--chapter9` | flag | 제9장(GIDO 개발)만 검사 | false |
-| `--chapter10` | flag | 제10장(한국 AI법)만 검사 | false |
-| `--strict` | flag | 경고를 오류로 처리 | false |
-| `--verbose` | flag | 상세 출력 | false |
+| `--chapter9` | flag | Check Chapter 9 (GIDO Development) only | false |
+| `--chapter10` | flag | Check Chapter 10 (Korean AI Law) only | false |
+| `--strict` | flag | Treat warnings as errors | false |
+| `--verbose` | flag | Detailed output | false |
 
-## 준수 범위
+## Compliance Scope
 
-### 제9장: GIDO 개발 원칙
+### Chapter 9: GIDO Development Principles
 
-| 규칙 ID | 설명 | 심각도 |
+| Rule ID | Description | Severity |
 |---------|-------------|----------|
-| **K-TDD-001** | 프로덕션 코드 전 테스트 작성 | CRITICAL |
-| **K-TDD-002** | 테스트 없이 머지 금지 | CRITICAL |
-| **K-SPEC-001** | 스펙에 있는 기능만 구현 | CRITICAL |
-| **K-SPEC-002** | EARS + RFC 2119 표기법 사용 | HIGH |
-| **K-SEC-001** | 하드코딩된 시크릿 금지 | CRITICAL |
-| **K-QUAL-001** | 순환 복잡도 < 10 | HIGH |
-| **K-QUAL-002** | DRY 원칙 - 중복 최소화 | MEDIUM |
+| **K-TDD-001** | Test written before production code | CRITICAL |
+| **K-TDD-002** | No merge without tests | CRITICAL |
+| **K-SPEC-001** | Only implement features in spec | CRITICAL |
+| **K-SPEC-002** | Use EARS + RFC 2119 notation | HIGH |
+| **K-SEC-001** | No hardcoded secrets | CRITICAL |
+| **K-QUAL-001** | Cyclomatic complexity < 10 | HIGH |
+| **K-QUAL-002** | DRY principle - minimize duplication | MEDIUM |
 
-### 제10장: 한국 AI 기본법 (KLAW)
+### Chapter 10: Korean AI Basic Law (KLAW)
 
-| 규칙 ID | 설명 | 심각도 |
+| Rule ID | Description | Severity |
 |---------|-------------|----------|
-| **KLAW-001** | PII(개인정보) 보호 | ABSOLUTE |
-| **KLAW-002** | 딥페이크 감지 및 라벨링 | CRITICAL |
-| **KLAW-003** | AI 생성 콘텐츠 워터마크 | HIGH |
-| **KLAW-004** | AI 출력 편향성 필터링 | HIGH |
-| **KLAW-005** | 고영향 AI 위험 평가 | CRITICAL |
-| **KLAW-020** | 딥페이크 레드존 - 명시적 라벨링 | ABSOLUTE |
-| **KLAW-024** | AI 입력에 ID 번호 금지 | ABSOLUTE |
-| **KLAW-029** | AI 입력에 의료 데이터 금지 | ABSOLUTE |
+| **KLAW-001** | PII (personal information) protection | ABSOLUTE |
+| **KLAW-002** | Deepfake detection and labeling | CRITICAL |
+| **KLAW-003** | AI-generated content watermarking | HIGH |
+| **KLAW-004** | Bias filtering in AI outputs | HIGH |
+| **KLAW-005** | Risk assessment for high-impact AI | CRITICAL |
+| **KLAW-020** | Deepfake Red Zone - explicit labeling | ABSOLUTE |
+| **KLAW-024** | No ID numbers in AI inputs | ABSOLUTE |
+| **KLAW-029** | No medical data in AI inputs | ABSOLUTE |
 
-## 작업
+## Actions
 
-| 작업 | 설명 | 사용 사례 |
+| Action | Description | Use Case |
 |--------|-------------|----------|
-| `check` | 단일 파일 검사 | 빠른 파일 검증 |
-| `pii` | PII 스캔 | 개인정보 찾기 |
-| `deepfake` | 딥페이크 스캔 | 합성 콘텐츠 위험 감지 |
-| `scan` | 디렉토리 스캔 | 다중 파일 검사 |
-| `project` | 전체 프로젝트 | 전체 준수 감사 |
-| `report` | 보고서 생성 | 문서화, PR |
-| `constitution` | 전체 검증 | 모든 장 검사 |
+| `check` | Check single file | Quick file verification |
+| `pii` | PII scan | Find personal information |
+| `deepfake` | Deepfake scan | Detect synthetic content risks |
+| `scan` | Directory scan | Multi-file check |
+| `project` | Entire project | Full compliance audit |
+| `report` | Generate report | Documentation, PR |
+| `constitution` | Full validation | All chapters check |
 
-## 사용 예시
+## Usage Examples
 
-### 프로젝트 전체 검사
+### Project-Wide Check
 
 ```bash
 gido check compliance project
@@ -145,81 +145,81 @@ gido check compliance project
 ## 준수 검사: 프로젝트
 
 ### 제9장: GIDO 개발 원칙
-✅ K-TDD-001: 코드 전 테스트 작성됨
+✅ K-TDD-001: 코드 전에 테스트 작성
 ✅ K-TDD-002: 테스트 커버리지 ≥ 80%
 ✅ K-SPEC-001: 스펙 기반 구현
 ✅ K-SEC-001: 하드코딩된 시크릿 없음
 
 ### 제10장: 한국 AI 기본법
 ✅ KLAW-001: PII 보호 준수
-✅ KLAW-002: 딥페이크 콘텐츠 없음
-⚠️ KLAW-003: AI 콘텐츠 워터마크 권장
+✅ KLAW-002: 딥페이크 콘텐츠 감지 안됨
+⚠️ KLAW-003: AI 콘텐츠 워터마킹 권장
 
 ### 점수: 95/100
 ### 결과: ✅ 통과 (3개 경고)
 ```
 
-### PII 스캔
+### PII Scan
 
 ```bash
 gido check compliance pii src/user/
 ```
 
-다음을 스캔합니다:
-- 주민등록번호
-- 여권번호
-- 계좌/카드 번호
-- 이름이 포함된 연락처 정보
-- 의료 기록
+Scans for:
+- Resident registration numbers (주민등록번호)
+- Passport numbers
+- Account/card numbers
+- Contact info with names
+- Medical records
 
-### 딥페이크 검사
+### Deepfake Check
 
 ```bash
 gido check compliance deepfake media/
 ```
 
-다음을 확인합니다:
-- 합성 미디어 감지
-- AI 생성 라벨링
-- 동의 검증
-- 워터마크 존재
+Checks for:
+- Synthetic media detection
+- AI generation labeling
+- Consent verification
+- Watermark presence
 
-### 헌법 검증
+### Constitution Validation
 
 ```bash
-# 전체 검사 (두 장 모두)
+# Full check (both chapters)
 gido check compliance constitution .
 
-# 제9장만 (GIDO 개발)
+# Chapter 9 only (GIDO development)
 gido check compliance constitution . --chapter9
 
-# 제10장만 (한국 AI법)
+# Chapter 10 only (Korean AI Law)
 gido check compliance constitution . --chapter10
 
-# 엄격 모드
+# Strict mode
 gido check compliance constitution . --strict --verbose
 ```
 
-### 보고서 생성
+### Generate Report
 
 ```bash
 gido check compliance report my-feature --output compliance-report.md
 ```
 
-PR 첨부용 상세 준수 보고서를 생성합니다.
+Creates detailed compliance report for PR attachment.
 
-## 심각도 수준
+## Severity Levels
 
-| 수준 | 아이콘 | 조치 | 설명 |
+| Level | Icon | Action | Description |
 |-------|------|--------|-------------|
-| ABSOLUTE | 🔴 | 영구 차단 | 절대 금지 |
-| CRITICAL | 🚨 | 차단 | 진행 전 수정 필수 |
-| HIGH | ⚠️ | 경고 및 확인 | 수정 권장, 불가시 문서화 |
-| MEDIUM | 📝 | 경고 | 개선 권장 |
+| ABSOLUTE | 🔴 | Block permanently | Absolute prohibition |
+| CRITICAL | 🚨 | Block | Must fix before proceed |
+| HIGH | ⚠️ | Warn and confirm | Should fix, document if not |
+| MEDIUM | 📝 | Warning | Improvement recommended |
 
-## PII 감지 패턴
+## PII Detection Patterns
 
-| 패턴 | 예시 | 위험 수준 |
+| Pattern | Example | Risk Level |
 |---------|---------|------------|
 | 주민번호 | `\d{2}[0-1]\d[0-3]\d-\d{7}` | ABSOLUTE |
 | 여권번호 | `M[A-Z]\d{7}` | ABSOLUTE |
@@ -228,109 +228,109 @@ PR 첨부용 상세 준수 보고서를 생성합니다.
 | 전화번호+이름 | `김.*010-\d{4}-\d{4}` | CRITICAL |
 | 이메일+이름 | `홍.*@.*\.com` | CRITICAL |
 
-## 딥페이크 레드존
+## Deepfake Red Zone
 
-**ABSOLUTE 위반:**
+**ABSOLUTE violations:**
 
-1. **KLAW-020**: 실제 인물의 얼굴/목소리 합성 콘텐츠는 반드시 딥페이크임을 명시적으로 라벨링해야 함
-2. **KLAW-021**: 실제로 일어나지 않은 일을 "진짜 있었던 일"처럼 꾸민 콘텐츠는 금지됨
-3. **KLAW-022**: 얼굴/목소리 합성은 명시적 동의가 필요함
-4. **KLAW-023**: 합성하더라도 실제 인물을 특정할 수 없게 하고 오해의 여지가 없도록 명확히 설명해야 함
+1. **KLAW-020**: Synthetic content of real people's face/voice MUST be explicitly labeled as deepfake
+2. **KLAW-021**: Content portraying events that didn't happen as "real" is PROHIBITED
+3. **KLAW-022**: Face/voice synthesis requires EXPLICIT consent
+4. **KLAW-023**: Even with synthesis, must prevent person identification and provide clear explanation
 
-## CLI 통합
+## CLI Integration
 
 ```bash
-# 직접 CLI 실행
+# Direct CLI execution
 gido check compliance src/main.rs
 gido check compliance scan . --verbose
 gido check compliance constitution . --chapter9 --strict
 ```
 
-## 헌법 준수
+## Constitution Compliance
 
-검사 중 다음 규칙 확인:
+During check, verify these rules:
 
-| 규칙 | 심각도 | 확인 |
+| Rule | Severity | Check |
 |------|----------|-------|
-| **K-TDD-001** | CRITICAL | 구현 전 테스트 존재 |
-| **K-TDD-002** | CRITICAL | 테스트 없이 머지 금지 |
-| **K-SPEC-001** | CRITICAL | requirements.md에 있는 기능만 |
-| **K-SEC-001** | CRITICAL | 하드코딩된 시크릿 없음 |
-| **KLAW-001** | ABSOLUTE | 코드/AI 입력에 PII 없음 |
-| **KLAW-020** | ABSOLUTE | 딥페이크 라벨링 |
+| **K-TDD-001** | CRITICAL | Tests exist before implementation |
+| **K-TDD-002** | CRITICAL | No merge without tests |
+| **K-SPEC-001** | CRITICAL | Only features in requirements.md |
+| **K-SEC-001** | CRITICAL | No hardcoded secrets |
+| **KLAW-001** | ABSOLUTE | No PII in code/AI inputs |
+| **KLAW-020** | ABSOLUTE | Deepfake labeling |
 
-## 관련 명령어
+## Related Commands
 
-| 명령어 | 용도 |
+| Command | Purpose |
 |---------|---------|
-| `/gido:check:quality` | 코드 품질 검사 |
-| `/gido:check:security` | 보안 중심 검사 |
-| `/gido:verify` | 머지 전 전체 검증 |
-| `/gido:code:review` | 준수 검사 후 코드 리뷰 |
+| `/gido:check:quality` | Code quality check |
+| `/gido:check:security` | Security-focused check |
+| `/gido:verify` | Full verification before merge |
+| `/gido:code:review` | Review code after compliance |
 
-## 워크플로우 맥락
+## Workflow Context
 
 ```mermaid
 graph LR
     A["/gido:code:create"] --> B["/gido:check:compliance"]
-    B -->|통과| C["/gido:check:security"]
-    B -->|실패| D["위반 수정"]
-    C -->|통과| E["/gido:verify"]
-    C -->|실패| D
+    B -->|PASS| C["/gido:check:security"]
+    B -->|FAIL| D["Fix violations"]
+    C -->|PASS| E["/gido:verify"]
+    C -->|FAIL| D
 ```
 
-## 팁
+## Tips
 
-- **조기 확인**: 개발 중 준수 검사 실행
-- **엄격 모드 사용**: CI/CD 품질 게이트용
-- **PII 예방**: 개인정보를 AI에 입력하지 마세요
-- **딥페이크 주의**: 합성 콘텐츠는 명시적 라벨링 필요
-- **예외 문서화**: 경고 수락 사유 기록
+- **Check Early**: Run compliance check during development
+- **Use Strict Mode**: For CI/CD quality gates
+- **PII Prevention**: Never input personal data to AI
+- **Deepfake Care**: Synthetic content requires explicit labeling
+- **Document Exceptions**: Why warnings were accepted
 
-## 문제 해결
+## Troubleshooting
 
-| 이슈 | 해결책 |
+| Issue | Solution |
 |-------|----------|
-| "PII 감지됨" | 개인정보 제거/가리기 |
-| "딥페이크 위험" | AI 생성 콘텐츠 라벨 추가 |
-| "테스트 없음" | 구현 전 테스트 작성 |
-| "스펙 위반" | requirements.md에 없는 기능 제거 |
-| "시크릿 하드코딩" | 환경 변수 사용 |
+| "PII detected" | Remove/redact personal information |
+| "Deepfake risk" | Add AI-generated content labels |
+| "No tests found" | Write tests before implementation |
+| "Spec violation" | Remove features not in requirements.md |
+| "Secret hardcoded" | Use environment variables |
 
-## 종료 코드
+## Exit Codes
 
-| 코드 | 의미 | 조치 |
+| Code | Meaning | Action |
 |------|---------|--------|
-| 0 | 모두 준수함 | 진행 가능 |
-| 1 | CRITICAL 위반 | 수정 필수 |
-| 2 | HIGH 위반 (엄격 모드) | 수정 또는 문서화 |
-| 3 | 파일을 찾을 수 없음 | 경로 확인 |
-| 4 | 유효하지 않은 작업 | 유효한 작업 사용 |
+| 0 | All compliant | Ready to proceed |
+| 1 | CRITICAL violations | Must fix |
+| 2 | HIGH violations (strict mode) | Fix or document |
+| 3 | File not found | Check path |
+| 4 | Invalid action | Use valid action |
 
-## CI/CD 통합
+## CI/CD Integration
 
 ```yaml
 # .github/workflows/compliance.yml
-name: GIDO 준수 검사
+name: GIDO Compliance Check
 on: [pull_request]
 jobs:
   compliance:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: GIDO 준수 검사
+      - name: GIDO Compliance
         run: |
           cargo install gido
           gido check compliance project --strict
 ```
 
-## 자율 점검표
+## Self-Assessment Checklist
 
-커밋 전:
-- [ ] 코드나 AI 입력에 PII 없음
-- [ ] AI 생성 콘텐츠 라벨링됨
-- [ ] 해당 시 딥페이크 콘텐츠 표시됨
-- [ ] 코드 전 테스트 작성됨 (K-TDD-001)
-- [ ] 테스트 커버리지 ≥ 80% (K-TDD-002)
-- [ ] 스펙 기능만 구현됨 (K-SPEC-001)
-- [ ] 하드코딩된 시크릿 없음 (K-SEC-001)
+Before committing:
+- [ ] No PII in code or AI inputs
+- [ ] AI-generated content labeled
+- [ ] Deepfake content marked if applicable
+- [ ] Tests written before code (K-TDD-001)
+- [ ] Test coverage ≥ 80% (K-TDD-002)
+- [ ] Only spec features implemented (K-SPEC-001)
+- [ ] No hardcoded secrets (K-SEC-001)

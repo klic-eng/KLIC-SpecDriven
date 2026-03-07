@@ -1,6 +1,6 @@
 ---
 name: gido:chobo:list
-description: Use when listing all Chobo specs with filtering options
+description: 모든 Chobo 스펙 목록을 필터링 옵션과 함께 조회 시
 cli_command: gido chobo list [options]
 category: chobo
 arguments: []
@@ -41,21 +41,21 @@ workflows:
 
 ## Overview
 
-Lists all Chobo specs with their status, progress, and metadata. Filter and sort options help you find the spec you need.
+모든 Chobo 스펙을 상태, 진행률, 메타데이터와 함께 나열합니다. 필터링과 정렬 옵션으로 필요한 스펙을 빠르게 찾을 수 있습니다.
 
-**Core principle**: Find specs quickly. See all specs at a glance with filtering and sorting.
+**핵심 원칙**: 스펙을 빠르게 찾기. 필터링과 정렬로 모든 스펙을 한눈에 확인.
 
 ## When to Use
 
-**Use when:**
-- Finding a spec to work on
-- Checking overall project status
-- Preparing status reports
-- Filtering specs by state
+**사용 시점:**
+- 작업할 스펙을 찾을 때
+- 전체 프로젝트 상태를 확인할 때
+- 상태 보고서를 작성할 때
+- 상태별로 스펙을 필터링할 때
 
-**Don't use when:**
-- Checking specific spec details (use `/gido:chobo:status` instead)
-- Creating new spec (use `/gido:chobo:new` instead)
+**사용하지 않을 때:**
+- 특정 스펙 상세 확인 (`/gido:chobo:status` 사용)
+- 새 스펙 생성 (`/gido:chobo:new` 사용)
 
 ## CLI Command
 

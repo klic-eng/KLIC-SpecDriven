@@ -1,97 +1,97 @@
 ---
 name: gido:implement
-description: TDD로 계획된 작업을 순차적으로 구현할 때 사용
+description: 순차 구현
 cli_command: gido implement [feature] [options]
 category: implementation
 arguments:
   - name: feature
-    description: 기능 이름 (예: draft-publish)
+    description: Feature name (e.g., draft-publish)
     required: false
     type: string
   - name: --task
-    description: 특정 작업에서 시작 (예: 2.1)
+    description: Start from specific task (e.g., 2.1)
     required: false
     type: string
   - name: --continue
-    description: 이전 작업에서 계속
+    description: Continue from previous task
     required: false
     type: boolean
 examples:
   - command: gido implement draft-publish
-    description: 모든 작업을 순차적으로 구현
+    description: Implement all tasks sequentially
   - command: gido implement --task 2.1
-    description: 특정 작업에서 시작
+    description: Start from specific task
 related:
   - gido:plan
   - gido:amen
   - gido:verify
   - gido:review
 workflows:
-  - name: "순차적 구현 워크플로우"
+  - name: "Sequential Implementation Workflow"
     steps:
       - gido plan <feature>
       - gido implement <feature>
-      - 각 작업마다 진행률 검토
+      - Review progress at each task
       - gido verify
       - gido review
 ---
 
-# /gido:implement - 순차적 구현
+# /gido:implement - Sequential Implementation
 
-## 개요
+## Overview
 
-TDD 방법론을 사용하여 계획된 작업을 순차적으로 구현합니다. RED-GREEN-REFACTOR 사이클로 작업을 하나씩 실행하며 진행 상황을 업데이트합니다.
+Implement planned tasks sequentially using TDD methodology. Executes tasks one by one with RED-GREEN-REFACTOR cycles, updating progress as you go.
 
-**핵심 원칙**: 체계적인 순차적 구현. 완전한 테스트 커버리지로 한 번에 하나의 작업.
+**Core principle**: Methodical, sequential implementation. One task at a time with full test coverage.
 
-## 사용 시기
+## When to Use
 
-**다음 경우에 사용:**
-- `/gido:plan`에서 작업 목록을 따를 때
-- 순차적, 제어된 구현을 선호할 때
-- 계속하기 전에 각 작업을 검토하고 싶을 때
+**사용 시점:**
+- `/gido:plan`에서 생성된 작업 목록 실행
+- 순차적이고 제어된 구현 선호
+- 각 작업 진행 전 검토 필요
 - 체크포인트가 있는 대화형 개발
 
-**다음 경우에 사용하지 않음:**
-- 완전한 자동화 원함 (대신 `gido auto` 사용)
-- 구현 계획 중 (먼저 `/gido:plan` 사용)
-- 빠른 탐색 필요 (대신 `/gido:amen` 사용)
+**사용하지 않을 때:**
+- 전체 자동화 필요 (`gido auto` 사용)
+- 구현 계획 (`/gido:plan` 먼저)
+- 빠른 탐색 필요 (`/gido:amen` 사용)
 
-## CLI 명령어
+## CLI Command
 
 ```bash
 gido implement [feature] [options]
 ```
 
-## 인자
+## Arguments
 
-| 인자 | 타입 | 필수 | 설명 |
+| Argument | Type | Required | Description |
 |----------|------|----------|-------------|
-| `feature` | string | 아니오* | 기능 이름 (생략 시 현재 디렉토리 사용) |
+| `feature` | string | No* | Feature name (uses current dir if omitted) |
 
-*생략 시 현재 디렉토리에서 작업 파일 검색
+*If omitted, searches current directory for task file
 
-## 옵션
+## Options
 
-| 옵션 | 타입 | 설명 | 기본값 |
+| Option | Type | Description | Default |
 |--------|------|-------------|---------|
-| `--task` | string | 특정 작업에서 시작 (예: 2.1) | 첫 대기 중 |
-| `--continue` | flag | 마지막 체크포인트에서 계속 | false |
-| `--list` | flag | 모든 작업 및 상태 나열 | false |
-| `--skip-to` | string | 작업으로 건너뛰기 (중간 실행 안 함) | - |
+| `--task` | string | Start from specific task (e.g., 2.1) | First pending |
+| `--continue` | flag | Continue from last checkpoint | false |
+|| `--list` | flag | List all tasks and status | false |
+| `--skip-to` | string | Skip to task (don't execute intermediate) | - |
 
-## 작업 발견
+## Task Discovery
 
 ```bash
-# 다음 위치에서 작업 검색:
+# Looks for tasks in:
 .gido/specs/{feature}/tasks.md
-# 또는 현재 디렉토리:
+# Or current directory:
 ./tasks.md
 ```
 
-## 사용 예시
+## Usage Examples
 
-### 구현 시작
+### Start Implementation
 
 ```bash
 gido implement draft-publish
@@ -103,28 +103,28 @@ gido implement draft-publish
 
 ### 작업 로딩
   파일: .gido/specs/draft-publish/tasks.md
-  전체 작업: 7
-  대기 중: 7
-  완료됨: 0
+  전체 작업: 7개
+  대기중: 7개
+  완료됨: 0개
 
 ### 현재 진행률
 
 #### 완료됨
-  (아직 없음)
+  (없음)
 
-#### 대기 중
+#### 대기중
   - [ ] 1.1 초안 데이터 모델
   - [ ] 1.2 초안 저장소
   - [ ] 2.1 초안 생성 API
-  - [ ] 2.2 초안 업데이트 API
+  - [ ] 2.2 초안 수정 API
   - [ ] 2.3 초안 삭제 API
   - [ ] 3.1 초안 검증
 
 ### 작업 1.1 시작: 초안 데이터 모델
 
 **요구사항**: DRAFT-001
-WHEN 사용자가 초안 콘텐츠 생성
-THE SYSTEM SHALL 버전과 함께 콘텐츠 저장 및 Draft ID 반환 (MUST)
+WHEN 사용자가 초안 콘텐츠를 생성하면
+THE SYSTEM SHALL 버전과 함께 콘텐츠를 저장하고 초안 ID를 반환해야 한다 (MUST)
 
 ### TDD 사이클
 
@@ -135,7 +135,7 @@ THE SYSTEM SHALL 버전과 함께 콘텐츠 저장 및 Draft ID 반환 (MUST)
 
 #### 2. GREEN: 최소 코드 구현
   파일: src/content/draft.ts
-  구현: ID 생성이 있는 Draft 모델
+  구현: ID 생성이 포함된 초안 모델
   상태: ✅ 구현됨
 
 #### 3. REFACTOR: 코드 최적화
@@ -145,8 +145,8 @@ THE SYSTEM SHALL 버전과 함께 콘텐츠 저장 및 Draft ID 반환 (MUST)
 ### 작업 1.1 완료: ✅
 
 **결과**:
-  생성된 파일: 2
-  테스트: 3 단언
+  생성된 파일: 2개
+  테스트: 3개 assertion
   커버리지: 91%
 
 ### 다음 작업: 1.2 초안 저장소
@@ -154,7 +154,7 @@ THE SYSTEM SHALL 버전과 함께 콘텐츠 저장 및 Draft ID 반환 (MUST)
 계속하시겠습니까? [Y/n/q]
 ```
 
-### 마지막 작업에서 계속
+### Continue from Last Task
 
 ```bash
 gido implement --continue
@@ -172,8 +172,8 @@ gido implement --continue
 ### 현재 작업: 1.2 초안 저장소
 
 **요구사항**: DRAFT-002
-WHEN 초안이 저장됨
-THE SYSTEM SHALL 타임스탬프와 함께 데이터베이스에 저장 (MUST)
+WHEN 초안이 저장되면
+THE SYSTEM SHALL 타임스탬프와 함께 데이터베이스에 영구 저장해야 한다 (MUST)
 
 ### TDD 사이클
 
@@ -184,18 +184,18 @@ THE SYSTEM SHALL 타임스탬프와 함께 데이터베이스에 저장 (MUST)
 
 #### 2. GREEN: 최소 코드 구현
   파일: src/content/storage.ts
-  구현: 데이터베이스 저장소 레이어
+  구현: 데이터베이스 저장 계층
   상태: ✅ 구현됨
 
 #### 3. REFACTOR: 코드 최적화
-  변경사항: 연결 풀링 추가, 오류 처리
+  변경사항: 커넥션 풀링 추가, 오류 처리
   상태: ✅ 리팩토링됨
 
 ### 작업 1.2 완료: ✅
 
 **결과**:
-  생성된 파일: 2
-  테스트: 4 단언
+  생성된 파일: 2개
+  테스트: 4개 assertion
   커버리지: 88%
 
 ### 다음 작업: 2.1 초안 생성 API
@@ -203,7 +203,7 @@ THE SYSTEM SHALL 타임스탬프와 함께 데이터베이스에 저장 (MUST)
 계속하시겠습니까? [Y/n/q]
 ```
 
-### 특정 작업에서 시작
+### Start from Specific Task
 
 ```bash
 gido implement draft-publish --task 2.1
@@ -211,25 +211,25 @@ gido implement draft-publish --task 2.1
 
 **출력:**
 ```markdown
-✅ 작업에서 시작: 2.1
+✅ 작업 2.1에서 시작
 
 ### 작업 로딩
   파일: .gido/specs/draft-publish/tasks.md
-  전체 작업: 7
+  전체 작업: 7개
 
 ### 작업 상태
   [✓] 1.1 초안 데이터 모델
   [✓] 1.2 초안 저장소
   [ ] 2.1 초안 생성 API ← 현재
-  [ ] 2.2 초안 업데이트 API
+  [ ] 2.2 초안 수정 API
   [ ] 2.3 초안 삭제 API
   [ ] 3.1 초안 검증
 
 ### 현재 작업: 2.1 초안 생성 API
 
 **요구사항**: DRAFT-010
-WHEN 클라이언트 POST /api/draft
-THE SYSTEM SHALL 초안 생성 및 Draft ID 반환 (MUST)
+WHEN 클라이언트가 POST /api/draft를 요청하면
+THE SYSTEM SHALL 초안을 생성하고 초안 ID를 반환해야 한다 (MUST)
 
 ### TDD 사이클
 
@@ -250,16 +250,16 @@ THE SYSTEM SHALL 초안 생성 및 Draft ID 반환 (MUST)
 ### 작업 2.1 완료: ✅
 
 **결과**:
-  생성된 파일: 2
-  테스트: 5 단언
+  생성된 파일: 2개
+  테스트: 5개 assertion
   커버리지: 85%
 
-### 다음 작업: 2.2 초안 업데이트 API
+### 다음 작업: 2.2 초안 수정 API
 
 계속하시겠습니까? [Y/n/q]
 ```
 
-### 모든 작업 나열
+### List All Tasks
 
 ```bash
 gido implement --list
@@ -267,46 +267,46 @@ gido implement --list
 
 **출력:**
 ```markdown
-## 구현 상태: draft-publish
+## 구현 현황: draft-publish
 
 ### 작업 개요
-  전체: 7 작업
-  완료됨: 3 (43%)
-  대기 중: 4 (57%)
+  전체: 7개 작업
+  완료됨: 3개 (43%)
+  대기중: 4개 (57%)
 
 ### 작업 목록
 
-#### 1. 데이터 레이어 (2 작업)
+#### 1. 데이터 계층 (2개 작업)
   [✓] 1.1 초안 데이터 모델
     - 상태: 완료
-    - 파일: 2
-    - 테스트: 3 단언
+    - 파일: 2개
+    - 테스트: 3개 assertion
     - 커버리지: 91%
 
   [✓] 1.2 초안 저장소
     - 상태: 완료
-    - 파일: 2
-    - 테스트: 4 단언
+    - 파일: 2개
+    - 테스트: 4개 assertion
     - 커버리지: 88%
 
-#### 2. API 레이어 (3 작업)
+#### 2. API 계층 (3개 작업)
   [✓] 2.1 초안 생성 API
     - 상태: 완료
-    - 파일: 2
-    - 테스트: 5 단언
+    - 파일: 2개
+    - 테스트: 5개 assertion
     - 커버리지: 85%
 
-  [ ] 2.2 초안 업데이트 API
-    - 상태: 대기 중
+  [ ] 2.2 초안 수정 API
+    - 상태: 대기중
     - 요구사항: DRAFT-011
 
   [ ] 2.3 초안 삭제 API
-    - 상태: 대기 중
+    - 상태: 대기중
     - 요구사항: DRAFT-012
 
-#### 3. 검증 (1 작업)
+#### 3. 검증 (1개 작업)
   [ ] 3.1 초안 검증
-    - 상태: 대기 중
+    - 상태: 대기중
     - 요구사항: DRAFT-020
 
 ### 다음 단계
@@ -314,7 +314,7 @@ gido implement --list
   건너뛰기: gido implement --task 2.2
 ```
 
-### 작업으로 건너뛰기
+### Skip to Task
 
 ```bash
 gido implement --skip-to 3.1
@@ -322,17 +322,17 @@ gido implement --skip-to 3.1
 
 **출력:**
 ```markdown
-⚠️  작업으로 건너뜀: 3.1
+⚠️  작업 3.1로 건너뜀
 
-### 건너뛰는 작업:
-  - 2.2 초안 업데이트 API (대기 상태 유지)
-  - 2.3 초안 삭제 API (대기 상태 유지)
+### 건너뛴 작업:
+  - 2.2 초안 수정 API (대기중으로 유지됨)
+  - 2.3 초안 삭제 API (대기중으로 유지됨)
 
 ### 현재 작업: 3.1 초안 검증
 
 **요구사항**: DRAFT-020
-WHEN 초안이 저장됨
-THE SYSTEM SHALL 필수 필드 검증 (MUST)
+WHEN 초안이 저장되면
+THE SYSTEM SHALL 필수 필드를 검증해야 한다 (MUST)
 
 ### TDD 사이클
 
@@ -347,26 +347,26 @@ THE SYSTEM SHALL 필수 필드 검증 (MUST)
   상태: ✅ 구현됨
 
 #### 3. REFACTOR: 코드 최적화
-  변경사항: 검증기 패턴 추출
+  변경사항: 검증 패턴 추출
   상태: ✅ 리팩토링됨
 
 ### 작업 3.1 완료: ✅
 
 **결과**:
-  생성된 파일: 2
-  테스트: 4 단언
+  생성된 파일: 2개
+  테스트: 4개 assertion
   커버리지: 89%
 
-### 참고: 작업 2.2와 2.3은 대기 상태 유지
+### 참고: 작업 2.2와 2.3은 대기중으로 유지됨
 ```
 
-## TDD 사이클 상세
+## TDD Cycle Details
 
-각 작업은 TDD 사이클을 따릅니다:
+Each task follows the TDD cycle:
 
-### RED 단계
+### RED Phase
 ```typescript
-// 실패하는 테스트 작성
+// Write failing test
 describe('Draft API', () => {
   it('should create draft and return ID', () => {
     const result = createDraft(content);
@@ -376,9 +376,9 @@ describe('Draft API', () => {
 });
 ```
 
-### GREEN 단계
+### GREEN Phase
 ```typescript
-// 통과를 위한 최소 구현
+// Minimal implementation to pass
 function createDraft(content: string): Draft {
   return {
     id: generateId(),
@@ -389,9 +389,9 @@ function createDraft(content: string): Draft {
 }
 ```
 
-### REFACTOR 단계
+### REFACTOR Phase
 ```typescript
-// 최적화된 구현
+// Optimized implementation
 interface DraftRepository {
   save(draft: Draft): Promise<Draft>;
   findById(id: string): Promise<Draft | null>;
@@ -406,166 +406,166 @@ class DraftServiceImpl implements DraftService {
 }
 ```
 
-## 진행률 추적
+## Progress Tracking
 
-작업 진행률은 `tasks.md`에 추적됩니다:
+Task progress is tracked in `tasks.md`:
 
 ```markdown
-## 구현 작업
+## Implementation Tasks
 
-### 1. 데이터 레이어
-- [x] 1.1 초안 데이터 모델
-- [x] 1.2 초안 저장소
+### 1. Data Layer
+- [x] 1.1 Draft data model
+- [x] 1.2 Draft storage
 
-### 2. API 레이어
-- [x] 2.1 초안 생성 API
-- [ ] 2.2 초안 업데이트 API
-- [ ] 2.3 초안 삭제 API
+### 2. API Layer
+- [x] 2.1 Create draft API
+- [ ] 2.2 Update draft API
+- [ ] 2.3 Delete draft API
 
-### 3. 검증
-- [ ] 3.1 초안 검증
+### 3. Validation
+- [ ] 3.1 Draft validation
 ```
 
-## 관련 명령어
+## Related Commands
 
-| 명령어 | 목적 |
+| Command | Purpose |
 |---------|---------|
-| `/gido:plan` | 작업 목록 생성 |
-| `/gido:amen` | 완전 자동화 |
-| `/gido:verify` | 구현 검증 |
-| `/gido:review` | 코드 리뷰 |
+| `/gido:plan` | Generate task list |
+| `/gido:amen` | Full automation |
+| `/gido:verify` | Verify implementation |
+| `/gido:review` | Code review |
 
-## 다른 명령어와 비교
+## Comparison with Other Commands
 
-| 명령어 | 자동화 | 제어 | 사용 사례 |
+| Command | Automation | Control | Use Case |
 |----------|-----------|---------|----------|
-| `gido auto` | 전체 (6단계) | 없음 | 프로덕션 준비 기능 |
-| `/gido:amen` | 전체 (TDD만) | 낮음 | 빠른 프로토타이핑 |
-| `/gido:implement` | 순차적 (작업별) | 높음 | 체계적 개발 |
-| 수동 | 없음 | 전체 | 탐색, 복잡한 로직 |
+| `gido auto` | Full (6 phases) | None | Production-ready features |
+| `/gido:amen` | Full (TDD only) | Low | Rapid prototyping |
+| `/gido:implement` | Sequential (task-by-task) | High | Methodical development |
+| Manual | None | Full | Exploration, complex logic |
 
-## 팁
+## Tips
 
-- **`--list` 사용**: 시작 전 모든 작업 검토
-- **특정 시작**: `--task`로 특정 작업에서 시작
-- **체크포인트**: 각 작업은 자연스러운 체크포인트
-- **계속**: 중단 후 `--continue` 사용
-- **검토**: 계속하기 전 코드 검토
+- **Use `--list`**: Review all tasks before starting
+- **Start Specific**: Use `--task` to begin at specific task
+- **Checkpoints**: Each task is a natural checkpoint
+- **Continue**: Use `--continue` after interruption
+- **Review**: Inspect code before continuing
 
-## 문제 해결
+## Troubleshooting
 
-| 문제 | 해결책 |
+| Issue | Solution |
 |-------|----------|
-| "작업을 찾을 수 없음" | tasks.md 생성 또는 먼저 `/gido:plan` 실행 |
-| "작업을 찾을 수 없음" | 유효한 작업 번호를 보려면 `--list` 사용 |
-| "테스트 실패" | 계속하기 전 구현 수정 |
-| "커버리지 낮음" | 완료 표시 전 더 많은 테스트 추가 |
+| "No tasks found" | Create tasks.md or run `/gido:plan` first |
+| "Task not found" | Use `--list` to see valid task numbers |
+| "Tests failing" | Fix implementation before continuing |
+| "Coverage low" | Add more tests before marking complete |
 
-## 종료 코드
+## Exit Codes
 
-| 코드 | 의미 | 동작 |
+| Code | Meaning | Action |
 |------|---------|--------|
-| 0 | 작업 완료 | 계속 또는 검토 |
-| 1 | 작업을 찾을 수 없음 | 먼저 `/gido:plan` 실행 |
-| 2 | 작업을 찾을 수 없음 | 작업 번호 확인 |
-| 3 | 테스트 실패 | 구현 수정 |
-| 4 | 사용자 취소 | 없음 |
+| 0 | Task complete | Continue or review |
+| 1 | No tasks found | Run `/gido:plan` first |
+| 2 | Task not found | Check task number |
+| 3 | Tests failing | Fix implementation |
+| 4 | User cancelled | None |
 
-## 작업 명명 규칙
+## Task Naming Convention
 
-작업은 계층적 번호를 사용합니다:
+Tasks use hierarchical numbering:
 
 ```
-1. 데이터 레이어
-  1.1 모델 정의
-  1.2 저장소 구현
+1. Data Layer
+  1.1 Model definition
+  1.2 Storage implementation
 
-2. API 레이어
-  2.1 생성 엔드포인트
-  2.2 업데이트 엔드포인트
-  2.3 삭제 엔드포인트
+2. API Layer
+  2.1 Create endpoint
+  2.2 Update endpoint
+  2.3 Delete endpoint
 
-3. 검증
-  3.1 입력 검증
-  3.2 비즈니스 규칙
+3. Validation
+  3.1 Input validation
+  3.2 Business rules
 ```
 
-## 작업 파일 형식
+## Task File Format
 
-`tasks.md` 형식:
+`tasks.md` format:
 
 ```markdown
-# 구현 작업
+# Implementation Tasks
 
-## 1. 데이터 레이어
+## 1. Data Layer
 
-### 1.1 초안 데이터 모델
-**요구사항**: DRAFT-001
-**상태**: 대기 중
-**테스트**: 3 단언
+### 1.1 Draft Data Model
+**Requirement**: DRAFT-001
+**Status**: Pending
+**Tests**: 3 assertions
 
-### 1.2 초안 저장소
-**요구사항**: DRAFT-002
-**상태**: 대기 중
-**테스트**: 4 단언
+### 1.2 Draft Storage
+**Requirement**: DRAFT-002
+**Status**: Pending
+**Tests**: 4 assertions
 
-## 2. API 레이어
+## 2. API Layer
 
-### 2.1 초안 생성 API
-**요구사항**: DRAFT-010
-**상태**: 대기 중
-**테스트**: 5 단언
+### 2.1 Create Draft API
+**Requirement**: DRAFT-010
+**Status**: Pending
+**Tests**: 5 assertions
 ```
 
-## 대화형 프롬프트
+## Interactive Prompts
 
-구현 중 다음 프롬프트가 표시됩니다:
+During implementation, you'll see prompts:
 
 ```markdown
-다음 작업으로 계속하시겠습니까? [Y/n/q]
-  Y - 예, 다음 작업으로 계속
-  n - 아니오, 여기서 중지
-  q - 종료하고 진행률 저장
+Continue to next task? [Y/n/q]
+  Y - Yes, continue to next task
+  n - No, stop here
+  q - Quit and save progress
 
-계속하기 전 코드 검토? [Y/n]
-  Y - 코드 검토를 위해 편집기 열기
-  n - 검토 없이 계속
+Review code before continuing? [Y/n]
+  Y - Open code editor for review
+  n - Continue without review
 ```
 
-## 통합 워크플로우
+## Integration Workflow
 
 ```bash
-# 1. 작업 생성
+# 1. Generate tasks
 /gido:plan draft-publish
 
-# 2. 작업 검토
+# 2. Review tasks
 gido implement --list
 
-# 3. 구현 시작
+# 3. Start implementation
 gido implement draft-publish
 
-# 4. 각 작업 후 검토
-# (코드, 테스트, 커버리지 검토)
+# 4. After each task, review
+# (inspect code, tests, coverage)
 
-# 5. 계속 또는 수정
+# 5. Continue or modify
 gido implement --continue
 
-# 6. 모든 작업 완료 시
+# 6. When all tasks complete
 /gido:verify draft-publish
 /gido:review draft-publish
 ```
 
-## 구현 재개
+## Resuming Implementation
 
-중단 후:
+After interruption:
 
 ```bash
-# 현재 상태 확인
+# Check current state
 gido implement --list
 
-# 체크포인트에서 재개
+# Resume from checkpoint
 gido implement --continue
 
-# 또는 특정 작업으로 이동
+# Or jump to specific task
 gido implement --task 2.3
 ```

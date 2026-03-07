@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>자녀 정보 관리 - 부산 교육청 학부모 앱</title>
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/basic.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/sub.css">
+  <style>
+    .child-detail-card {
+      background-color: var(--color-surface);
+      border: 1px solid var(--color-divider);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      margin-bottom: var(--spacing-md);
+    }
+
+    .child-detail-header {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-md);
+      padding: var(--spacing-md);
+      background-color: var(--color-background);
+      border-bottom: 1px solid var(--color-divider);
+    }
+
+    .child-detail-avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: var(--radius-full);
+      background-color: var(--color-secondary-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: var(--font-size-xl);
+      font-weight: var(--font-weight-bold);
+    }
+
+    .child-detail-info {
+      flex: 1;
+    }
+
+    .child-detail-name {
+      font-size: var(--font-size-lg);
+      font-weight: var(--font-weight-semibold);
+      margin-bottom: var(--spacing-xs);
+    }
+
+    .child-detail-school {
+      font-size: var(--font-size-sm);
+      color: var(--color-text-secondary);
+    }
+
+    .child-detail-body {
+      padding: var(--spacing-md);
+    }
+
+    .child-detail-row {
+      display: flex;
+      justify-content: space-between;
+      padding: var(--spacing-sm) 0;
+      border-bottom: 1px solid var(--color-divider);
+    }
+
+    .child-detail-row:last-child {
+      border-bottom: none;
+    }
+
+    .child-detail-label {
+      font-size: var(--font-size-sm);
+      color: var(--color-text-secondary);
+    }
+
+    .child-detail-value {
+      font-size: var(--font-size-sm);
+      font-weight: var(--font-weight-medium);
+    }
+
+    .child-detail-actions {
+      display: flex;
+      gap: var(--spacing-sm);
+      padding: var(--spacing-md);
+      border-top: 1px solid var(--color-divider);
+    }
+
+    .child-detail-actions .btn {
+      flex: 1;
+    }
+
+    .add-child-card {
+      border: 2px dashed var(--color-divider);
+      border-radius: var(--radius-lg);
+      padding: var(--spacing-xl);
+      text-align: center;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      background-color: var(--color-surface);
+    }
+
+    .add-child-card:hover {
+      border-color: var(--color-primary);
+      background-color: #E3F2FD;
+    }
+
+    .add-child-card i {
+      font-size: 2.5rem;
+      color: var(--color-primary);
+      margin-bottom: var(--spacing-sm);
+    }
+
+    .add-child-card p {
+      color: var(--color-text-secondary);
+      font-size: var(--font-size-sm);
+      margin: 0;
+    }
+
+    .info-banner {
+      background-color: #E3F2FD;
+      border: 1px solid var(--color-primary-light);
+      border-radius: var(--radius-md);
+      padding: var(--spacing-md);
+      margin-bottom: var(--spacing-lg);
+      display: flex;
+      gap: var(--spacing-sm);
+    }
+
+    .info-banner i {
+      color: var(--color-primary);
+      font-size: 1.25rem;
+      flex-shrink: 0;
+    }
+
+    .info-banner p {
+      font-size: var(--font-size-sm);
+      color: var(--color-text-primary);
+      margin: 0;
+      line-height: 1.6;
+    }
+
+    .status-timeline {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-xs);
+      padding: var(--spacing-sm);
+      background-color: var(--color-background);
+      border-radius: var(--radius-md);
+      margin-top: var(--spacing-sm);
+    }
+
+    .timeline-step {
+      flex: 1;
+      text-align: center;
+    }
+
+    .timeline-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: var(--radius-full);
+      background-color: var(--color-divider);
+      margin: 0 auto var(--spacing-xs);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .timeline-dot.completed {
+      background-color: var(--color-success);
+    }
+
+    .timeline-dot.completed i {
+      color: white;
+      font-size: 0.75rem;
+    }
+
+    .timeline-dot.active {
+      background-color: var(--color-warning);
+    }
+
+    .timeline-label {
+      font-size: 0.625rem;
+      color: var(--color-text-secondary);
+    }
+
+    .timeline-line {
+      flex: 0.5;
+      height: 2px;
+      background-color: var(--color-divider);
+      margin-bottom: 20px;
+    }
+
+    .timeline-line.completed {
+      background-color: var(--color-success);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <button class="header-icon-btn" onclick="history.back()">
+          <i class="ri-arrow-left-line"></i>
+        </button>
+      </div>
+      <div class="header-title">자녀 정보 관리</div>
+      <div class="header-right">
+        <button class="header-icon-btn" data-modal-target="modal-add-child">
+          <i class="ri-add-line"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Info Banner -->
+      <div class="info-banner">
+        <i class="ri-information-line"></i>
+        <p>
+          자녀 연결은 담임 선생님의 승인 후 활성화됩니다.
+          승인 대기 중에도 다른 자녀를 추가로 등록할 수 있습니다.
+        </p>
+      </div>
+
+      <!-- Child 1: Approved -->
+      <div class="child-detail-card" data-child-id="1">
+        <div class="child-detail-header">
+          <div class="child-detail-avatar">철</div>
+          <div class="child-detail-info">
+            <h3 class="child-detail-name">김철수</h3>
+            <p class="child-detail-school">부산초등학교 3학년 2반</p>
+          </div>
+          <span class="badge-status badge-approved">승인완료</span>
+        </div>
+
+        <div class="child-detail-body">
+          <div class="child-detail-row">
+            <span class="child-detail-label">학생 아이디</span>
+            <span class="child-detail-value">2024010001</span>
+          </div>
+          <div class="child-detail-row">
+            <span class="child-detail-label">담임 선생님</span>
+            <span class="child-detail-value">박민수</span>
+          </div>
+          <div class="child-detail-row">
+            <span class="child-detail-label">연결 승인일</span>
+            <span class="child-detail-value">2024.02.28</span>
+          </div>
+
+          <!-- Status Timeline -->
+          <div class="status-timeline">
+            <div class="timeline-step">
+              <div class="timeline-dot completed">
+                <i class="ri-check-line"></i>
+              </div>
+              <p class="timeline-label">신청</p>
+            </div>
+            <div class="timeline-line completed"></div>
+            <div class="timeline-step">
+              <div class="timeline-dot completed">
+                <i class="ri-check-line"></i>
+              </div>
+              <p class="timeline-label">승인</p>
+            </div>
+            <div class="timeline-line completed"></div>
+            <div class="timeline-step">
+              <div class="timeline-dot completed">
+                <i class="ri-check-line"></i>
+              </div>
+              <p class="timeline-label">활성</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="child-detail-actions">
+          <button class="btn btn-outline btn-sm">
+            <i class="ri-eye-line"></i> 학교 정보
+          </button>
+          <button class="btn btn-danger btn-sm" onclick="removeChild(1)">
+            <i class="ri-link-unlink"></i> 연결 끊기
+          </button>
+        </div>
+      </div>
+
+      <!-- Child 2: Approved -->
+      <div class="child-detail-card" data-child-id="2">
+        <div class="child-detail-header">
+          <div class="child-detail-avatar" style="background-color: #FFA726;">영</div>
+          <div class="child-detail-info">
+            <h3 class="child-detail-name">김영수</h3>
+            <p class="child-detail-school">부산중학교 1학년 5반</p>
+          </div>
+          <span class="badge-status badge-approved">승인완료</span>
+        </div>
+
+        <div class="child-detail-body">
+          <div class="child-detail-row">
+            <span class="child-detail-label">학생 아이디</span>
+            <span class="child-detail-value">2024020005</span>
+          </div>
+          <div class="child-detail-row">
+            <span class="child-detail-label">담임 선생님</span>
+            <span class="child-detail-value">이정희</span>
+          </div>
+          <div class="child-detail-row">
+            <span class="child-detail-label">연결 승인일</span>
+            <span class="child-detail-value">2024.03.01</span>
+          </div>
+
+          <div class="status-timeline">
+            <div class="timeline-step">
+              <div class="timeline-dot completed">
+                <i class="ri-check-line"></i>
+              </div>
+              <p class="timeline-label">신청</p>
+            </div>
+            <div class="timeline-line completed"></div>
+            <div class="timeline-step">
+              <div class="timeline-dot completed">
+                <i class="ri-check-line"></i>
+              </div>
+              <p class="timeline-label">승인</p>
+            </div>
+            <div class="timeline-line completed"></div>
+            <div class="timeline-step">
+              <div class="timeline-dot completed">
+                <i class="ri-check-line"></i>
+              </div>
+              <p class="timeline-label">활성</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="child-detail-actions">
+          <button class="btn btn-outline btn-sm">
+            <i class="ri-eye-line"></i> 학교 정보
+          </button>
+          <button class="btn btn-danger btn-sm" onclick="removeChild(2)">
+            <i class="ri-link-unlink"></i> 연결 끊기
+          </button>
+        </div>
+      </div>
+
+      <!-- Child 3: Pending -->
+      <div class="child-detail-card" data-child-id="3">
+        <div class="child-detail-header" style="background-color: #FFF3E0;">
+          <div class="child-detail-avatar" style="background-color: #AB47BC;">민</div>
+          <div class="child-detail-info">
+            <h3 class="child-detail-name">김민수</h3>
+            <p class="child-detail-school">해운대초등학교 1학년 3반</p>
+          </div>
+          <span class="badge-status badge-pending">승인대기</span>
+        </div>
+
+        <div class="child-detail-body">
+          <div class="child-detail-row">
+            <span class="child-detail-label">학생 아이디</span>
+            <span class="child-detail-value">2024030003</span>
+          </div>
+          <div class="child-detail-row">
+            <span class="child-detail-label">담임 선생님</span>
+            <span class="child-detail-value">최은영</span>
+          </div>
+          <div class="child-detail-row">
+            <span class="child-detail-label">신청일</span>
+            <span class="child-detail-value">2024.03.14</span>
+          </div>
+
+          <div class="status-timeline">
+            <div class="timeline-step">
+              <div class="timeline-dot completed">
+                <i class="ri-check-line"></i>
+              </div>
+              <p class="timeline-label">신청</p>
+            </div>
+            <div class="timeline-line"></div>
+            <div class="timeline-step">
+              <div class="timeline-dot active">
+                <i class="ri-time-line" style="color: white; font-size: 0.75rem;"></i>
+              </div>
+              <p class="timeline-label">승인대기</p>
+            </div>
+            <div class="timeline-line"></div>
+            <div class="timeline-step">
+              <div class="timeline-dot">
+                <i class="ri-minus-line" style="color: white; font-size: 0.75rem;"></i>
+              </div>
+              <p class="timeline-label">활성</p>
+            </div>
+          </div>
+
+          <p style="font-size: var(--font-size-xs); color: var(--color-warning); margin-top: var(--spacing-md);">
+            <i class="ri-time-line"></i> 담임 선생님의 승인을 기다리고 있습니다.
+          </p>
+        </div>
+
+        <div class="child-detail-actions">
+          <button class="btn btn-ghost btn-sm" disabled>
+            <i class="ri-eye-line"></i> 학교 정보
+          </button>
+          <button class="btn btn-danger btn-sm" onclick="removeChild(3)">
+            <i class="ri-close-line"></i> 신청 취소
+          </button>
+        </div>
+      </div>
+
+      <!-- Add Child Card -->
+      <div class="add-child-card" onclick="openModal('modal-add-child')">
+        <i class="ri-add-circle-line"></i>
+        <p>자녀 추가하기</p>
+      </div>
+    </main>
+
+    <!-- Tab Bar -->
+    <nav class="tab-bar">
+      <a href="index.html" class="tab-item">
+        <i class="ri-home-5-line"></i>
+        <span>홈</span>
+      </a>
+      <a href="#" class="tab-item">
+        <i class="ri-notification-3-line"></i>
+        <span>공지</span>
+      </a>
+      <a href="#" class="tab-item">
+        <i class="ri-calendar-line"></i>
+        <span>일정</span>
+      </a>
+      <a href="mypage.html" class="tab-item active">
+        <i class="ri-user-line"></i>
+        <span>마이</span>
+      </a>
+      <a href="#" class="tab-item">
+        <i class="ri-more-fill"></i>
+        <span>더보기</span>
+      </a>
+    </nav>
+
+    <!-- Add Child Modal -->
+    <div class="modal-backdrop" id="modal-add-child">
+      <div class="modal">
+        <div class="modal-header">
+          <h3 class="modal-title">자녀 추가</h3>
+          <button class="modal-close" onclick="closeModal('modal-add-child')">
+            <i class="ri-close-line"></i>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label required">학생 아이디</label>
+            <input type="text" class="form-input" id="child-student-id" placeholder="예: 2024123456" required>
+            <p class="form-hint">학교에서 발급한 학생 ID를 입력하세요</p>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label required">학생 이름</label>
+            <input type="text" class="form-input" id="child-name" placeholder="자녀 실명" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label required">학교 선택</label>
+            <select class="form-select" id="child-school" required>
+              <option value="">학교 선택</option>
+              <option value="busan-es">부산초등학교</option>
+              <option value="haeundae-es">해운대초등학교</option>
+              <option value="gwang-an-es">광안초등학교</option>
+              <option value="suyeong-es">수영초등학교</option>
+              <option value="namcheon-es">남천초등학교</option>
+              <option value="busan-ms">부산중학교</option>
+              <option value="haeundae-ms">해운대중학교</option>
+            </select>
+          </div>
+
+          <div class="grid grid-2">
+            <div class="form-group">
+              <label class="form-label required">학년</label>
+              <select class="form-select" id="child-grade" required>
+                <option value="">학년</option>
+                <option value="1">1학년</option>
+                <option value="2">2학년</option>
+                <option value="3">3학년</option>
+                <option value="4">4학년</option>
+                <option value="5">5학년</option>
+                <option value="6">6학년</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label required">반</label>
+              <select class="form-select" id="child-class" required>
+                <option value="">반</option>
+                <option value="1">1반</option>
+                <option value="2">2반</option>
+                <option value="3">3반</option>
+                <option value="4">4반</option>
+                <option value="5">5반</option>
+                <option value="6">6반</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="info-banner" style="margin-top: var(--spacing-md);">
+            <i class="ri-information-line"></i>
+            <p>입력한 정보로 담임 선생님에게 승인 요청이 전송됩니다.</p>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-outline" onclick="closeModal('modal-add-child')">취소</button>
+          <button class="btn btn-primary" onclick="addChild()">등록</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container"></div>
+  </div>
+
+  <script src="js/main.js"></script>
+</body>
+</html>

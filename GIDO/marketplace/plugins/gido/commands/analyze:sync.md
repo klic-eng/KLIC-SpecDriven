@@ -1,368 +1,368 @@
 ---
 name: gido:analyze:sync
-description: 스펙과 구현 코드 간의 동기화 상태를 확인할 때 사용
+description: 동기화 상태
 cli_command: gido analyze sync [spec]
 category: analyze
 arguments:
   - name: spec
-    description: 확인할 스펙 이름 (생략 시 전체 확인)
+    description: Spec name to check (checks all if omitted)
     required: false
     type: string
   - name: --verbose
-    description: 파일 목록과 함께 상세 출력
+    description: Detailed output with file listings
     required: false
     type: boolean
   - name: --fix
-    description: 가능한 경우 동기화 문제 자동 수정
+    description: Auto-fix sync issues where possible
     required: false
     type: boolean
   - name: --output
-    description: 동기화 상태를 파일로 저장
+    description: Save sync status to file
     required: false
     type: string
 examples:
   - command: gido analyze sync
-    description: 모든 스펙의 동기화 상태 확인
+    description: Check sync status for all specs
   - command: gido analyze sync user-auth --verbose
-    description: user-auth의 상세 동기화 상태
+    description: Detailed sync status for user-auth
   - command: gido analyze sync user-auth --fix
-    description: 동기화 문제 자동 수정
+    description: Auto-fix sync issues
 related:
   - gido:analyze:gap
   - gido:analyze:mapping
   - gido:code:create
   - gido:verify
 workflows:
-  - name: "동기화 확인 워크플로우"
+  - name: "Sync Check Workflow"
     steps:
       - gido:analyze:sync
-      - (문제) → gido:code:create 또는 gido:spec edit
+      - (issues) → gido:code:create or gido:spec edit
       - gido:verify
 ---
 
-# /gido:analyze:sync - 스펙-코드 동기화 상태
+# /gido:analyze:sync - Spec-Code Synchronization Status
 
-## 개요
+## Overview
 
-스펙과 구현 코드 간의 동기화 상태를 확인합니다. 스펙과 코드가 어디서 diverge되었는지 식별합니다.
+Check synchronization status between specs and implementation code. Identifies where specs and code have diverged.
 
-**핵심 원칙**: 스펙과 코드는 동기화되어야 합니다. diverge는 기술 부채를 만듭니다.
+**Core principle**: Specs and code should stay in sync. Divergence creates technical debt.
 
-## 사용 시점
+## When to Use
 
-**다음 경우에 사용:**
-- 기능 구현 완료 후
-- 코드 리뷰 전
-- 스프린트 건강 상태 확인
-- PR 병합 후
-- 문서 업데이트
+**Use when:**
+- After feature implementation
+- Before code review
+- Sprint health checks
+- After merging PRs
+- Documentation updates
 
-**다음 경우에는 사용하지 마세요:**
-- 테스트 통과만 확인 (직접 테스트 러너 사용)
-- 빠른 품질 확인 (대신 `/gido:check:quality` 사용)
+**Don't use when:**
+- Just checking if tests pass (use test runner directly)
+- Quick quality check (use `/gido:check:quality` instead)
 
-## CLI 명령어
+## CLI Command
 
 ```bash
 gido analyze sync [spec] [options]
 ```
 
-## 인자
+## Arguments
 
-| 인자 | 타입 | 필수 | 설명 |
-|-----|------|------|------|
-| `spec` | string | 아니오 | 확인할 스펙 이름 (생략 시 전체 확인) |
+| Argument | Type | Required | Description |
+|----------|------|----------|-------------|
+| `spec` | string | No | Spec name to check (checks all if omitted) |
 
-## 옵션
+## Options
 
-| 옵션 | 타입 | 설명 | 기본값 |
-|------|------|------|--------|
-| `--verbose` | 플래그 | 파일 목록과 함께 상세 출력 | false |
-| `--fix` | 플래그 | 가능한 경우 동기화 문제 자동 수정 | false |
-| `--output` | string | 동기화 상태를 파일로 저장 | stdout |
+| Option | Type | Description | Default |
+|--------|------|-------------|---------|
+| `--verbose` | flag | Detailed output with file listings | false |
+| `--fix` | flag | Auto-fix sync issues where possible | false |
+| `--output` | string | Save sync status to file | stdout |
 
-## 동기화 상태
+## Sync States
 
-| 상태 | 아이콘 | 의미 | 조치 |
-|------|------|------|------|
-| **synced** | ✅ | 스펙과 코드 일치 | 필요 없음 |
-| **ahead** | 🔵 | 코드가 스펙보다 앞섬 | 스펙 업데이트 |
-| **behind** | 🟡 | 스펙이 코드보다 앞섬 | 기능 구현 |
-| **diverged** | 🔴 | 스펙과 코드가 다름 | 수동 해결 |
+| State | Icon | Meaning | Action |
+|-------|------|---------|--------|
+| **synced** | ✅ | Spec and code match | None needed |
+| **ahead** | 🔵 | Code ahead of spec | Update spec |
+| **behind** | 🟡 | Spec ahead of code | Implement features |
+| **diverged** | 🔴 | Spec and code differ | Manual resolution |
 
-## 동기화 카테고리
+## Sync Categories
 
 ### 1. Synced (✅)
 
-스펙 요구사항이 구현된 코드와 일치합니다.
+Requirements in spec match implemented code.
 
-### 2. Ahead (코드가 앞섬)
+### 2. Ahead (Code Ahead)
 
-코드가 스펙에 없는 기능을 구현합니다:
+Code implements features NOT in spec:
 
 ```markdown
 ### user-auth: AHEAD
 
-코드에 스펙에 없는 2개 기능이 있음:
-- 토큰 갱신 로테이션 (src/auth/refresh.rs)
-- OAuth 통합 (src/auth/oauth.rs)
+Code has 2 features not in spec:
+- Token refresh rotation (src/auth/refresh.rs)
+- OAuth integration (src/auth/oauth.rs)
 
-**조치**: 스펙 업데이트 또는 추가 코드 제거
+**Action**: Update spec or remove extra code
 ```
 
-### 3. Behind (스펙이 앞섬)
+### 3. Behind (Spec Ahead)
 
-스펙에 구현되지 않은 요구사항이 있습니다:
+Spec has requirements NOT implemented:
 
 ```markdown
 ### user-auth: BEHIND
 
-스펙에 구현되지 않은 2개 요구사항이 있음:
-- G-SFR-AUTH-003: 토큰 갱신 메커니즘 (Core)
-- G-SER-API-002: 속도 제한 (Core)
+Spec has 2 requirements not implemented:
+- G-SFR-AUTH-003: Token refresh mechanism (Core)
+- G-SER-API-002: Rate limiting (Core)
 
-**조치**: `/gido:code:create`로 구현
+**Action**: Implement using `/gido:code:create`
 ```
 
 ### 4. Diverged (🔴)
 
-스펙과 코드에 충돌하는 구현이 있습니다:
+Spec and code have conflicting implementations:
 
 ```markdown
 ### user-auth: DIVERGED
 
-충돌 감지:
-- 스펙: G-SFR-AUTH-002는 "bcrypt with 12 rounds"라고 함
-- 코드: 대신 "Argon2id"를 사용함
+Conflict detected:
+- Spec: G-SFR-AUTH-002 says "bcrypt with 12 rounds"
+- Code: Uses "Argon2id" instead
 
-**조치**: 수동 해결 필요
+**Action**: Manual resolution required
 ```
 
-## 사용 예시
+## Usage Examples
 
-### 모든 스펙 확인
+### Check All Specs
 
 ```bash
 gido analyze sync
 ```
 
-**출력:**
+**Output:**
 ```markdown
-## 동기화 상태 보고서
+## Sync Status Report
 
-### 요약
-| 상태 | 수량 | 스펙 |
-|--------|------|------|
+### Summary
+| State | Count | Specs |
+|--------|-------|-------|
 | ✅ Synced | 5 | user-auth, database, api, ... |
 | 🔵 Ahead | 2 | payment, admin-panel |
 | 🟡 Behind | 1 | cart-service |
 | 🔴 Diverged | 0 | - |
 
-### 상세
+### Details
 
 #### 🔵 payment: AHEAD
-코드가 스펙에 없는 기능을 구현함:
-- 환불 워크플로우 (src/payment/refund.rs)
-- 웹훅 핸들러 (src/payment/webhook.rs)
+Code implements features not in spec:
+- Refund workflow (src/payment/refund.rs)
+- Webhook handler (src/payment/webhook.rs)
 
-**조치**: 이러한 기능을 추가하려면 `gido spec edit payment` 실행
+**Action**: Run `gido spec edit payment` to add these features
 
 #### 🔵 admin-panel: AHEAD
-코드가 스펙에 없는 기능을 구현함:
-- 사용자 관리 UI (web/src/admin/users.tsx)
+Code implements features not in spec:
+- User management UI (web/src/admin/users.tsx)
 
-**조치**: 이 기능을 추가하려면 `gido spec edit admin-panel` 실행
+**Action**: Run `gido spec edit admin-panel` to add this feature
 
 #### 🟡 cart-service: BEHIND
-스펙에 구현되지 않은 요구사항이 있음:
-- G-SFR-CART-003: 영구 카트 (Core)
-- G-SFR-CART-004: 게스트 체크아웃 (Core)
+Spec has requirements not implemented:
+- G-SFR-CART-003: Persistent cart (Core)
+- G-SFR-CART-004: Guest checkout (Core)
 
-**조치**: 누락된 기능에 대해 `gido code create cart-service --tier core` 실행
+**Action**: Run `gido code create cart-service --tier core`
 ```
 
-### 단일 스펙 상세
+### Single Spec with Details
 
 ```bash
 gido analyze sync user-auth --verbose
 ```
 
-줄별 비교를 포함합니다.
+Includes line-by-line comparison.
 
-### 자동 수정
+### Auto-Fix Issues
 
 ```bash
 gido analyze sync user-auth --fix
 ```
 
-다음과 같은 안전한 문제를 자동 수정:
-- 앞선 기능으로 스펙 업데이트 (대화형)
-- 뒤처진 기능용 TODO 목록 생성
-- 수동 해결을 위해 diverge 문제 플래그 지정
+Auto-fixes safe issues like:
+- Updates spec with ahead features (interactive)
+- Creates TODO list for behind features
+- Flags diverged issues for manual resolution
 
-### 동기화 보고서 내보내기
+### Export Sync Report
 
 ```bash
 gido analyze sync --output sync-report.md
 ```
 
-## 동기화 해결
+## Sync Resolution
 
-### AHEAD (코드가 앞섬) 해결
+### Resolution for AHEAD (Code Ahead)
 
-**옵션 1: 스펙 업데이트**
+**Option 1: Update Spec**
 
 ```bash
-# 스펙에 누락된 기능 추가
+# Add missing features to spec
 gido spec edit user-auth
-# 토큰 갱신용 G-SFR-AUTH-006 추가
+# Add G-SFR-AUTH-006 for token refresh
 ```
 
-**옵션 2: 추가 코드 제거**
+**Option 2: Remove Extra Code**
 
 ```bash
-# 스펙에 없는 기능 제거 (K-SPEC-001 위반)
-# 추가 코드 수동 삭제
+# Remove features not in spec (violates K-SPEC-001)
+# Manually delete extra code
 ```
 
-### BEHIND (스펙이 앞섬) 해결
+### Resolution for BEHIND (Spec Ahead)
 
-**옵션 1: 누락 구현**
+**Option 1: Implement Missing**
 
 ```bash
-# 누락된 기능 자동 생성
+# Auto-generate missing features
 gido code create user-auth --tier core
 ```
 
-**옵션 2: 스펙 업데이트**
+**Option 2: Update Spec**
 
 ```bash
-# 스펙에서 요구사항 제거
+# Remove requirements from spec
 gido spec edit user-auth
-# 구현하지 않을 요구사항 제거
+# Remove requirements you won't implement
 ```
 
-### DIVERGED 해결
+### Resolution for DIVERGED
 
-수동 해결이 필요합니다:
-1. 충돌하는 요구사항 검토
-2. 어느 것이 올바른지 결정
-3. 스펙 또는 코드 업데이트
-4. 동기화 확인 재실행
+Manual resolution required:
+1. Review conflicting requirements
+2. Decide which is correct
+3. Update spec OR code
+4. Re-run sync check
 
-## 관련 명령어
+## Related Commands
 
-| 명령어 | 용도 |
-|--------|------|
-| `/gido:analyze:gap` | 스펙 vs 구현 갭 확인 |
-| `/gido:analyze:mapping` | 스펙-코드 매핑 보기 |
-| `/gido:code:create` | 누락된 기능 구현 |
-| `/gido:spec` | 스펙 편집 |
-| `/gido:verify` | 동기화 후 검증 |
+| Command | Purpose |
+|---------|---------|
+| `/gido:analyze:gap` | Check spec vs implementation gap |
+| `/gido:analyze:mapping` | View spec-code mappings |
+| `/gido:code:create` | Implement missing features |
+| `/gido:spec` | Edit specs |
+| `/gido:verify` | Verify after sync |
 
-## 워크플로우 맥락
+## Workflow Context
 
 ```mermaid
 graph LR
-    A["/gido:analyze:sync"] --> B{상태?}
-    B -->|synced| C["✅ 모두 정상"]
-    B -->|ahead| D["스펙 업데이트"]
-    B -->|behind| E["기능 구현"]
-    B -->|diverged| F["수동 해결"]
+    A["/gido:analyze:sync"] --> B{State?}
+    B -->|synced| C["✅ All Good"]
+    B -->|ahead| D["Update Spec"]
+    B -->|behind| E["Implement Features"]
+    B -->|diverged| F["Manual Resolution"]
     D --> A
     E --> A
     F --> A
 ```
 
-## 팁
+## Tips
 
-- **정기 확인**: 주간 또는 PR 후 동기화 확인 실행
-- **AHEAD 먼저 수정**: 코드 제거보다 스펙 업데이트가 더 쉬움
-- **--fix 사용**: 자동 수정은 간단한 경우 처리
-- **결정 문서화**: diverge 항목의 경우 문서화 이유
-- **추세 추적**: 시간 경과에 따른 동기화 건강 모니터링
+- **Check Regularly**: Run sync check weekly or after PRs
+- **Fix AHEAD First**: Easier to update spec than remove code
+- **Use --fix**: Auto-fix handles simple cases
+- **Document Decisions**: For diverged items, document why
+- **Track Trends**: Monitor sync health over time
 
-## 문제 해결
+## Troubleshooting
 
-| 문제 | 해결책 |
-|------|--------|
-| "항상 ahead" | 개발자가 스펙 업데이트 없이 기능 추가 |
-| "항상 behind" | 스펙 변경 없이 구현 |
-| "영구적으로 diverged" | 스펙과 코드가 멀어짐, 주요 동기화 필요 |
-| "자동 수정 불가" | diverge 항목은 수동 해결 필요 |
+| Issue | Solution |
+|-------|----------|
+| "Always ahead" | Developers adding features without spec updates |
+| "Always behind" | Specs changing without implementation |
+| "Permanently diverged" | Spec and code drift apart, major sync needed |
+| "Can't auto-fix" | Manual resolution required for diverged items |
 
-## 종료 코드
+## Exit Codes
 
-| 코드 | 의미 | 조치 |
-|------|------|------|
-| 0 | 모두 synced | 조치 필요 없음 |
-| 1 | 동기화 문제 발견 | 검토 및 수정 |
-| 2 | 스펙을 찾을 수 없음 | 스펙 이름 확인 |
-| 3 | 자동 수정 실패 | 수동 수정 필요 |
+| Code | Meaning | Action |
+|------|---------|--------|
+| 0 | All synced | No action needed |
+| 1 | Sync issues found | Review and fix |
+| 2 | Spec not found | Check spec name |
+| 3 | Auto-fix failed | Manual fix required |
 
-## 동기화 건강 메트릭
+## Sync Health Metrics
 
-시간 경과에 따른 동기화 건강 추적:
+Track sync health over time:
 
 ```markdown
-## 동기화 건강 추세
+## Sync Health Trend
 
-| 주 | Synced | Ahead | Behind | Diverged | 점수 |
-|----|---------|-------|--------|----------|------|
+| Week | Synced | Ahead | Behind | Diverged | Score |
+|------|---------|-------|--------|----------|-------|
 | W1 | 60% | 20% | 15% | 5% | 60/100 |
 | W2 | 75% | 15% | 10% | 0% | 75/100 |
 | W3 | 90% | 5% | 5% | 0% | 90/100 |
 
-**추세**: 개선 중 📈
+**Trend**: Improving 📈
 
-**목표**: 95%+ synced
+**Target**: 95%+ synced
 ```
 
-## 헌법 준수
+## Constitution Compliance
 
-동기화 확인 중 다음을 확인:
+During sync check, verify:
 
-| 규칙 | 확인 |
-|------|------|
-| **K-SPEC-001** | 스펙에 있는 기능만 구현 |
-| **K-SPEC-003** | 범위를 목표 티어로 제한 |
-| **K-TDD-001** | 구현된 모든 기능에 테스트 존재 |
+| Rule | Check |
+|------|-------|
+| **K-SPEC-001** | Only spec features implemented |
+| **K-SPEC-003** | Scope limited to target tier |
+| **K-TDD-001** | Tests exist for all implemented features |
 
-## 모범 사례
+## Best Practices
 
-### 1. 스펙 주도 개발
+### 1. Spec-Driven Development
 
-항상 스펙으로 시작:
+Always start with spec:
 ```bash
-# 올바른 워크플로우
+# RIGHT workflow
 gido spec new feature
 gido code create feature
-gido analyze sync feature  # Synced여야 함
+gido analyze sync feature  # Should be synced
 ```
 
-### 2. 스펙 먼저 업데이트
+### 2. Update Specs First
 
-기능 추가 시:
+When adding features:
 ```bash
-# 올바름: 스펙 먼저 업데이트
+# RIGHT: Update spec first
 gido spec edit user-auth
-# 새 요구사항 추가
+# Add new requirement
 gido code create user-auth
 gido analyze sync user-auth  # Synced
 ```
 
-### 3. 정기 동기화 확인
+### 3. Regular Sync Checks
 
-동기화 확인 예약:
-- 각 PR 병합 후
-- 주간 팀 검토
-- 릴리스 전
+Schedule sync checks:
+- After each PR merge
+- Weekly team review
+- Before releases
 
-## 동기화 체크리스트
+## Sync Checklist
 
-작업 완료로 간주하기 전:
-- [ ] 모든 스펙 synced
-- [ ] 추가 기능 없음 (K-SPEC-001)
-- [ ] 누락된 요구사항 없음
-- [ ] diverge 항목 없음
-- [ ] 구현된 기능에 테스트 존재
+Before considering work complete:
+- [ ] All specs synced
+- [ ] No extra features (K-SPEC-001)
+- [ ] No missing requirements
+- [ ] No diverged items
+- [ ] Tests exist for implemented features
