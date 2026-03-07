@@ -187,7 +187,7 @@ fde-architect의 설계 문서를 받아 `.gido/prototypes/<name>/`에
   <!-- 2. FDE 프레임워크 (순서 고정) -->
   <link rel="stylesheet" href="../../_vendor/fde/reset.css">
   <link rel="stylesheet" href="../../_vendor/fde/tokens.css">
-  <link rel="stylesheet" href="../../_vendor/fde/layout.css">
+  <link rel="stylesheet" href="../../_vendor/fde/typography.css">
   <link rel="stylesheet" href="../../_vendor/fde/components.css">
   <link rel="stylesheet" href="../../_vendor/fde/utilities.css">
   <link rel="stylesheet" href="../../_vendor/fde/animations.css">
