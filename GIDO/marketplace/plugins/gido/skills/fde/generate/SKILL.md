@@ -1,216 +1,205 @@
 ---
 name: fde:generate
 description: FDE 프로토타입 생성 - Design Brief를 기반으로 HTML/CSS/JS 목업 UI 생성
+category: fde
 arguments:
   - name: brief
-    description: Design Brief 내용 또는 "이전 brainstorm 결과 사용"
+    description: "Design Brief 내용 또는 '이전 brainstorm 결과 사용'"
     required: false
+    type: string
+options:
   - name: --name
-    description: 프로토타입 이름 (kebab-case, 예: hospital-reservation)
+    description: "프로토타입 이름 (kebab-case, 예: hospital-reservation)"
     required: false
+    type: string
+  - name: --variant
+    description: "특정 Variant만 생성 (A, B, C). Multi-Set brainstorm 후 사용"
+    required: false
+    type: string
+  - name: --all
+    description: "모든 Variant를 순차 생성 (Multi-Set brainstorm 후 사용)"
+    required: false
+    type: boolean
   - name: --offline
     description: "폰트를 로컬 번들 (기본: CDN)"
     required: false
+    type: boolean
+examples:
+  - command: /gido:fde:generate --name hospital-reservation
+    description: 1세트 생성 (BRIEF.md 사용)
+  - command: /gido:fde:generate --name hospital-reservation --variant A
+    description: Variant A만 생성 (BRIEF-A.md 사용)
+  - command: /gido:fde:generate --name hospital-reservation --all
+    description: 모든 Variant 순차 생성
+related:
+  - gido:fde:brainstorm
+  - gido:fde:serve
+  - gido:fde:export
+workflows:
+  - name: "FDE Creation Workflow"
+    steps:
+      - gido:fde:brainstorm
+      - gido:fde:generate
+      - gido:fde:serve
+      - gido:fde:export
 ---
 
 # /gido:fde:generate - FDE 프로토타입 생성
 
-Design Brief (brainstorm 결과) 또는 자연어 설명을 기반으로
-`.gido/prototypes/<name>/`에 프레젠테이션급 HTML/CSS/JS 프로토타입을 생성합니다.
-
-> **실행 주체**: `fde-designer` 에이전트 (Agent 도구로 호출)
-> **출력**: 브라우저에서 바로 열 수 있는 완성된 정적 사이트
+Design Brief를 기반으로 `.gido/prototypes/<name>/`에 HTML/CSS/JS 프로토타입을 생성합니다.
 
 ---
 
-## 실행 흐름
+## 실행 절차 (반드시 이 순서를 따른다)
 
-```
-사용자: /gido:fde:generate
+### Step 1: 입력 확인 + 생성 대상 결정
 
-    ┌──────────────────────────────────────┐
-    │ 1. 입력 확인                          │
-    │    - 이전 brainstorm Design Brief?    │
-    │    - 자연어 설명?                     │
-    │    - --name 지정?                     │
-    └──────────┬───────────────────────────┘
-               ▼
-    ┌──────────────────────────────────────┐
-    │ 2. fde-designer 에이전트 호출         │
-    │    Agent(subagent_type="fde-designer")│
-    │    - Design Brief 전달               │
-    │    - 출력 경로 지정                   │
-    └──────────┬───────────────────────────┘
-               ▼
-    ┌──────────────────────────────────────┐
-    │ 3. 에이전트가 파일 생성               │
-    │    css/ → js/ → index.html → pages   │
-    └──────────┬───────────────────────────┘
-               ▼
-    ┌──────────────────────────────────────┐
-    │ 4. 완료 보고                          │
-    │    - 생성된 파일 목록                 │
-    │    - 열기 명령 안내                   │
-    └──────────────────────────────────────┘
-```
+1. `--name`이 지정되었는지 확인
+2. 생성 대상 결정:
 
-## 사전 조건
+| 옵션 | BRIEF 파일 패턴 | 출력 경로 |
+|------|---------------|----------|
+| (없음) | `*-BRIEF.md` (최신 날짜) | `.gido/prototypes/{{name}}/` |
+| `--variant A` | `*-BRIEF-A.md` (최신 날짜) | `.gido/prototypes/{{name}}/variant-a/` |
+| `--variant B` | `*-BRIEF-B.md` (최신 날짜) | `.gido/prototypes/{{name}}/variant-b/` |
+| `--variant C` | `*-BRIEF-C.md` (최신 날짜) | `.gido/prototypes/{{name}}/variant-c/` |
+| `--all` | `*-BRIEF-A.md`, `*-BRIEF-B.md`, (`*-BRIEF-C.md`) | 각 variant 디렉토리 |
 
-- Design Brief가 있으면 최적 (brainstorm 결과)
-- 없으면 자연어 설명으로 에이전트가 자체 판단
+**BRIEF 파일 탐색 규칙:**
+- 파일명 형식: `YYYY-MM-DD-BRIEF.md` 또는 `YYYY-MM-DD-BRIEF-{A|B|C}.md`
+- 같은 name 디렉토리에 여러 날짜의 BRIEF가 있으면 **가장 최신 날짜** 파일을 사용
+- 하위 호환: 날짜 없는 `BRIEF.md`도 인식 (레거시 지원)
 
-## 에이전트 호출 방법
+```bash
+# BRIEF 파일 탐색 (최신 날짜 우선, 레거시 호환)
+PROTO_DIR=".gido/prototypes/{{name}}"
 
-이 스킬은 **fde-designer 에이전트**를 Agent 도구로 호출합니다.
+# 1세트 (기본)
+BRIEF=$(ls -1 "$PROTO_DIR"/????-??-??-BRIEF.md 2>/dev/null | sort -r | head -1)
+[ -z "$BRIEF" ] && BRIEF="$PROTO_DIR/BRIEF.md"  # 레거시 폴백
 
-```
-Agent(
-  subagent_type = "fde-designer",
-  description = "FDE 프로토타입 HTML/CSS/JS 생성",
-  prompt = """
-  아래 Design Brief를 기반으로 프로토타입을 생성하세요.
+# Variant A
+BRIEF_A=$(ls -1 "$PROTO_DIR"/????-??-??-BRIEF-A.md 2>/dev/null | sort -r | head -1)
+[ -z "$BRIEF_A" ] && BRIEF_A="$PROTO_DIR/BRIEF-A.md"  # 레거시 폴백
 
-  출력 경로: .gido/prototypes/{{name}}/
+# Variant B
+BRIEF_B=$(ls -1 "$PROTO_DIR"/????-??-??-BRIEF-B.md 2>/dev/null | sort -r | head -1)
+[ -z "$BRIEF_B" ] && BRIEF_B="$PROTO_DIR/BRIEF-B.md"  # 레거시 폴백
 
-  === Design Brief ===
-  {{brief 내용}}
-  === End ===
-
-  생성 순서:
-  1. .gido/prototypes/{{name}}/ 디렉토리 생성 (Bash: mkdir -p)
-  2. css/basic.css → css/main.css → css/sub.css
-  3. js/main.js → js/components.js
-  4. index.html (대시보드)
-  5. 각 엔티티별 _list.html, _form.html, _view.html
-  6. 모든 페이지 간 사이드바 링크 연결 확인
-
-  품질 기준:
-  - 프레젠테이션급: 고객이 실제 시스템으로 착각할 수 있는 수준
-  - 한국어 현실적 목업 데이터 (Lorem ipsum 절대 금지)
-  - 모든 인터랙션 동작 (사이드바 토글, 모달, 드롭다운, 탭)
-  - CSS 변수로 테마 색상 일괄 적용
-  """
-)
+# Variant C
+BRIEF_C=$(ls -1 "$PROTO_DIR"/????-??-??-BRIEF-C.md 2>/dev/null | sort -r | head -1)
+[ -z "$BRIEF_C" ] && BRIEF_C="$PROTO_DIR/BRIEF-C.md"  # 레거시 폴백
 ```
 
-## 생성되는 파일 구조
+3. **승인 마커 검증**: BRIEF 파일의 첫 줄에 `<!-- APPROVED: ... -->` 마커가 있는지 확인한다.
+   - 마커가 있으면 → 정상 진행
+   - 마커가 없으면 → 사용자에게 경고: "이 BRIEF는 brainstorm 승인 과정을 거치지 않았습니다. 그래도 진행하시겠습니까?"
+   - 사용자가 거부하면 → `/gido:fde:brainstorm`을 먼저 실행하라고 안내하고 중단
 
-```
-.gido/prototypes/<name>/
-├── index.html              # 대시보드 (KPI 카드, 차트, 최근 활동)
-├── <entity>_list.html      # 목록 (검색, 필터, 테이블 7-12건)
-├── <entity>_form.html      # 등록/수정 폼 (유효성 표시)
-├── <entity>_view.html      # 상세 (상태 뱃지, 타임라인)
-├── css/
-│   ├── basic.css           # 리셋 + CSS변수 + 타이포
-│   ├── main.css            # 사이드바 + 헤더 레이아웃
-│   └── sub.css             # 컴포넌트 (테이블, 폼, 카드, 모달)
-└── js/
-    ├── main.js             # 사이드바 토글, 네비게이션
-    └── components.js       # 모달, 토스트, 드롭다운, 탭
-```
+4. **비표준 팔레트 조합 검증**: BRIEF 파일에 `⚠️ 비표준 팔레트 조합` 주석이 있는지 확인한다.
+   - 주석이 있으면 → 사용자에게 경고: "이 BRIEF는 비호환 팔레트-레이아웃 조합을 포함합니다. 가독성 문제가 발생할 수 있습니다. 그래도 진행하시겠습니까?"
+   - 사용자가 승인하면 → 정상 진행
+   - 사용자가 거부하면 → `/gido:fde:brainstorm`으로 팔레트를 변경하라고 안내하고 중단
 
-## 화면별 생성 규칙
+5. 해당 BRIEF 파일이 없으면:
+   - brief 인자가 있으면 인라인 설명 사용. 이때 반드시 경고를 표시한다:
+     "경고: 인라인 brief는 brainstorm Gate 프로세스를 우회합니다. HARD-GATE 준수 책임은 사용자에게 있습니다. 그래도 진행하시겠습니까?"
+   - 사용자가 거부하면 → `/gido:fde:brainstorm`을 먼저 실행하라고 안내하고 중단
+   - 사용자가 승인하면 → 인라인 brief로 진행 (승인 없는 긴급/레거시 경로)
+   - 없으면 `/gido:fde:brainstorm`을 먼저 실행하라고 안내하고 중단
 
-### 공통 구조 (모든 페이지)
+### Step 1.5: _vendor/ 셋업 (필수)
 
-```html
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{화면명}} - {{프로젝트명}}</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.min.css">
-  <link rel="stylesheet" href="./css/basic.css">
-  <link rel="stylesheet" href="./css/main.css">
-  <link rel="stylesheet" href="./css/sub.css">
-</head>
-<body>
-  <div class="layout">
-    <nav class="sidebar"><!-- 공통 사이드바 --></nav>
-    <div class="main-content">
-      <header class="topbar"><!-- 공통 헤더 --></header>
-      <main class="page-content">
-        <!-- 페이지별 콘텐츠 -->
-      </main>
-    </div>
-  </div>
-  <script src="./js/jquery.min.js"></script>
-  <script src="./js/main.js"></script>
-  <script src="./js/components.js"></script>
-</body>
-</html>
+_vendor/fde/ 프레임워크와 벤더 라이브러리를 셋업한다 (이미 있으면 스킵):
+
+```bash
+FDE_TEMPLATE="$HOME/.claude/plugins/cache/gido-marketplace/gido/0.3.0/templates/fde"
+
+if [ ! -d ".gido/prototypes/_vendor/js" ]; then
+  mkdir -p .gido/prototypes/_vendor/{js,css,fonts}
+  cp "$FDE_TEMPLATE"/js/*.js .gido/prototypes/_vendor/js/
+  cp "$FDE_TEMPLATE"/css/*.css .gido/prototypes/_vendor/css/
+  cp -r "$FDE_TEMPLATE"/assets/fonts/* .gido/prototypes/_vendor/fonts/
+fi
+
+if [ ! -d ".gido/prototypes/_vendor/fde" ]; then
+  mkdir -p .gido/prototypes/_vendor/fde/themes
+  cp "$FDE_TEMPLATE"/fde/*.css .gido/prototypes/_vendor/fde/
+  cp "$FDE_TEMPLATE"/fde/*.js .gido/prototypes/_vendor/fde/
+  cp "$FDE_TEMPLATE"/fde/*.md .gido/prototypes/_vendor/fde/
+  cp "$FDE_TEMPLATE"/fde/themes/*.css .gido/prototypes/_vendor/fde/themes/
+fi
 ```
 
-### 사이드바 (공통)
+### Step 2: fde-designer 에이전트 호출
 
-```html
-<nav class="sidebar">
-  <div class="sidebar-header">
-    <span class="sidebar-logo">{{브랜드명}}</span>
-    <button class="sidebar-toggle"><i class="ri-menu-fold-line"></i></button>
-  </div>
-  <ul class="sidebar-menu">
-    <li class="active"><a href="index.html"><i class="ri-dashboard-line"></i><span>대시보드</span></a></li>
-    <li><a href="{{entity}}_list.html"><i class="ri-list-check"></i><span>{{엔티티명}}</span></a></li>
-    <!-- ... -->
-  </ul>
-  <div class="sidebar-footer">
-    <div class="dropdown">
-      <button class="dropdown-toggle user-profile">
-        <div class="avatar">김</div>
-        <span>김담당</span>
-      </button>
-      <div class="dropdown-menu">
-        <a href="#">내 정보</a>
-        <a href="#">설정</a>
-        <a href="#" class="text-danger">로그아웃</a>
-      </div>
-    </div>
-  </div>
-</nav>
-```
-
-## 사용 예시
-
-### 기본 사용 (brainstorm 후)
+1. Read 도구로 `.claude/agents/gido/fde-designer.md` 파일을 읽는다
+2. Read 도구로 해당 BRIEF 파일을 읽는다
+3. Agent 도구를 호출한다. **variant당 1회 호출**한다:
 
 ```
-사용자: /gido:fde:brainstorm "병원 예약관리 시스템" --platform desktop
-  → Design Brief 출력
+[에이전트 지시문]
+{fde-designer.md 파일 전체 내용}
 
-사용자: /gido:fde:generate --name hospital-reservation
-  → fde-designer 에이전트가 HTML/CSS/JS 생성
-  → .gido/prototypes/hospital-reservation/
+[Design Brief]
+{BRIEF 파일 내용}
+
+[작업 요청]
+출력 경로: {{위 표의 출력 경로}}
+오프라인 모드: {{--offline | false}}
+
+위 에이전트 지시문의 "출력 구조"와 "코드 원칙"에 따라
+프로토타입 파일을 생성해주세요.
+
+BRIEF에 명시된 레이아웃 구조, 컬러 팔레트, 내비게이션 패턴을
+tokens.css와 layout.css에 정확히 반영해야 합니다.
+
+생성 순서:
+1. mkdir -p {{출력 경로}}/css {{출력 경로}}/js {{출력 경로}}/assets
+2. css/reset.css -> css/tokens.css -> css/layout.css -> css/components.css -> css/pages.css -> css/responsive.css
+3. js/data.js -> js/components.js -> js/interactions.js -> js/app.js
+4. index.html (모든 화면을 섹션으로 포함하는 SPA)
+5. assets/favicon.svg
+
+모든 파일 생성 후 파일 목록을 보고해주세요.
 ```
 
-### 직접 사용 (brainstorm 생략)
+**--all 모드**: 위 호출을 variant 수만큼 반복. 각 호출은 독립적이다 (CSS/JS 공유 안 함).
 
+### Step 3: 완료 보고
+
+**1세트:**
 ```
-사용자: /gido:fde:generate "물류센터 WMS - 입고, 출고, 재고, 피킹"
-  → 에이전트가 자체 Design Brief 생성 후 바로 프로토타입 생성
-```
-
-## 생성 후 안내
-
-```markdown
 프로토타입 생성 완료!
 
-📁 경로: .gido/prototypes/{{name}}/
-📄 파일: index.html 외 {{n}}개
+경로: .gido/prototypes/{{name}}/
+파일: {{생성된 파일 목록}}
 
 열기:
-  /gido:fde:serve {{name}}          # 로컬 서버 (자동 브라우저)
-  open .gido/prototypes/{{name}}/index.html   # 직접 열기
-
-내보내기:
-  /gido:fde:export {{name}}         # ZIP 파일 생성
+  /gido:fde:serve {{name}}
+  open .gido/prototypes/{{name}}/index.html
 ```
 
-## 다음 단계
+**Multi-Set (--variant 또는 --all):**
+```
+프로토타입 생성 완료! (Variant {{A|B|C|전체}})
 
-1. `/gido:fde:serve` - 브라우저에서 프리뷰
-2. `/gido:fde:export` - ZIP으로 내보내기
-3. 수정이 필요하면 에이전트에게 직접 요청 ("대시보드 KPI 카드를 4개로 늘려줘")
+Variant A: .gido/prototypes/{{name}}/variant-a/
+  트랙: {{트랙}} | 레이아웃: {{요약}}
+
+Variant B: .gido/prototypes/{{name}}/variant-b/
+  트랙: {{트랙}} | 레이아웃: {{요약}}
+
+열기:
+  /gido:fde:serve {{name}} --variant A
+  open .gido/prototypes/{{name}}/variant-a/index.html
+```
+
+---
+
+## 수정 요청 처리
+
+생성 후 사용자가 수정을 요청하면:
+1. fde-designer 에이전트를 다시 호출하지 않는다
+2. 직접 Read -> Edit 도구로 해당 파일을 수정한다
+3. 수정 내용이 크면 (화면 추가, 레이아웃 변경 등) fde-designer를 재호출한다

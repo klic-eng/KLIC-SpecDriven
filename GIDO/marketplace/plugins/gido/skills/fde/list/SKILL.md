@@ -1,12 +1,28 @@
 ---
 name: fde:list
 description: FDE 프로토타입 목록 조회
+category: fde
 arguments: []
+options: []
+examples:
+  - command: /gido:fde:list
+    description: List all FDE prototypes
+related:
+  - gido:fde:brainstorm
+  - gido:fde:generate
+  - gido:fde:serve
+  - gido:fde:export
+workflows:
+  - name: "FDE Discovery Workflow"
+    steps:
+      - gido:fde:list
+      - Select prototype
+      - gido:fde:serve
 ---
 
 # /gido:fde:list - FDE 프로토타입 목록
 
-생성된 프로토타입 목록을 보여줍니다.
+생성된 프로토타입 목록을 보여줍니다. Multi-Set 프로토타입의 Variant 정보도 표시합니다.
 
 ---
 
@@ -16,24 +32,39 @@ arguments: []
 사용자: /gido:fde:list
 
 1. .gido/prototypes/ 디렉토리 탐색
-2. 각 프로토타입별 정보 수집
+2. _vendor/ 디렉토리는 제외
+3. 각 프로토타입별 정보 수집
    - 이름, 생성일, 파일 수, 크기
-3. 테이블 형태로 출력
+   - Variant 존재 여부 (variant-a/, variant-b/, variant-c/)
+   - BRIEF 파일 존재 여부
+4. 테이블 형태로 출력
 ```
 
 ## 실행 방법
 
 ```bash
-# 프로토타입 디렉토리 목록
-ls -d .gido/prototypes/*/  2>/dev/null
-
-# 각 디렉토리별 상세 (파일 수, 크기)
 for dir in .gido/prototypes/*/; do
   name=$(basename "$dir")
+  [ "$name" = "_vendor" ] && continue
+
   files=$(find "$dir" -type f | wc -l)
   size=$(du -sh "$dir" | cut -f1)
   date=$(stat -c %y "$dir" 2>/dev/null | cut -d' ' -f1)
-  echo "$name | $date | ${files}개 | $size"
+
+  # Variant 감지
+  variants=""
+  [ -d "$dir/variant-a" ] && variants="${variants}A "
+  [ -d "$dir/variant-b" ] && variants="${variants}B "
+  [ -d "$dir/variant-c" ] && variants="${variants}C "
+  [ -z "$variants" ] && variants="-"
+
+  # BRIEF 파일 감지
+  brief=""
+  [ -f "$dir/BRIEF.md" ] && brief="BRIEF"
+  [ -f "$dir/BRIEF-A.md" ] && brief="BRIEF-A/B"
+  [ -f "$dir/BRIEF-C.md" ] && brief="${brief}/C"
+
+  echo "$name | $date | $variants | ${files}개 | $size | $brief"
 done
 ```
 
@@ -42,16 +73,18 @@ done
 ```markdown
 FDE 프로토타입 목록
 
-| 이름 | 생성일 | 파일 수 | 크기 |
-|------|--------|---------|------|
-| hospital-reservation | 2026-03-05 | 15개 | 3.2 MB |
-| wms-logistics | 2026-03-05 | 22개 | 4.1 MB |
+| 이름 | 생성일 | Variants | 파일 수 | 크기 | BRIEF |
+|------|--------|----------|---------|------|-------|
+| hospital-reservation | 2026-03-05 | A B C | 45개 | 12 MB | BRIEF-A/B/C |
+| wms-logistics | 2026-03-06 | - | 15개 | 3.2 MB | BRIEF |
 
 총 2개 프로토타입
 
 사용 가능한 명령:
-  /gido:fde:serve <이름>    프리뷰 서버 실행
-  /gido:fde:export <이름>   ZIP 내보내기
+  /gido:fde:serve <이름>              단일 세트 프리뷰
+  /gido:fde:serve <이름> --variant A  Variant A 프리뷰
+  /gido:fde:export <이름>             ZIP 내보내기
+  /gido:fde:export <이름> --all       모든 Variant 개별 ZIP
 ```
 
 ## 프로토타입이 없을 때
@@ -60,13 +93,7 @@ FDE 프로토타입 목록
 생성된 프로토타입이 없습니다.
 
 시작하기:
-  /gido:fde:brainstorm "시스템 설명"   Design Brief 생성
-  /gido:fde:generate --name 이름       프로토타입 생성
-```
-
-## 사용 예시
-
-```
-사용자: /gido:fde:list
-  → 프로토타입 목록 테이블 출력
+  /gido:fde:brainstorm "시스템 설명"              Design Brief 생성 (1세트)
+  /gido:fde:brainstorm "시스템 설명" --sets 3     3세트 Design Brief 생성
+  /gido:fde:generate --name 이름                  프로토타입 생성
 ```
