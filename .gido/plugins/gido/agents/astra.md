@@ -5,7 +5,7 @@ tier: thinker
 system: hada
 color: "#8B5CF6"
 description: "별을 향하는 비전가 - 현실의 중력을 무시하고 10X 도약을 추구하는 혁신 사고 에이전트"
-model: zhipu
+model: sonnet
 phase: 2
 execution: parallel
 triggers:

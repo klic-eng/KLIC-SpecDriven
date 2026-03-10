@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API 및 OAuth 코딩에이전트 라우터 - API OAuth Agent Router</title>
+
+  <link rel="stylesheet" href="../../_vendor/fonts/Pretendard/fonts.css">
+  <link rel="stylesheet" href="../../_vendor/fonts/RemixIcon/remixicon.css">
+
+  <link rel="stylesheet" href="../../_vendor/fde/reset.css">
+  <link rel="stylesheet" href="../../_vendor/fde/tokens.css">
+  <link rel="stylesheet" href="../../_vendor/fde/typography.css">
+  <link rel="stylesheet" href="../../_vendor/fde/components.css">
+  <link rel="stylesheet" href="../../_vendor/fde/utilities.css">
+  <link rel="stylesheet" href="../../_vendor/fde/animations.css">
+
+  <link rel="stylesheet" href="../../_vendor/css/notyf.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/driver.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/apexcharts.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/tabulator-modern.min.css">
+
+  <link rel="stylesheet" href="../../_vendor/fde/vendor-overrides.css">
+  <link rel="stylesheet" href="../../_vendor/fde/themes/deep-navy.css">
+  <link rel="stylesheet" href="./css/layout.css">
+  <link rel="stylesheet" href="./css/pages.css">
+
+  <script>
+    (function() {
+      const saved = localStorage.getItem('fde-theme');
+      if (saved === 'dark') document.documentElement.classList.add('dark');
+    })();
+  </script>
+</head>
+<body>
+  <div class="fixed-alert-zone" id="fixed-alert-zone" aria-live="assertive"></div>
+  <div class="prototype-shell">
+    <header class="prototype-topbar" role="banner" aria-label="운영 콘솔 상단 바">
+      <div class="prototype-topbar__meta">
+        <div class="prototype-brand">
+          <div class="prototype-brand__icon"><i class="ri-radar-line"></i></div>
+          <div class="prototype-brand__text">
+            <span class="prototype-brand__eyebrow text-xs muted-text">AI 기반 운영 관제</span>
+            <h1 class="text-lg font-semibold mb-1">API 및 OAuth 코딩에이전트 라우터</h1>
+            <p class="text-xs muted-text">생성 시각 <span id="summary-generated-at"></span> · 현재 화면 <span id="current-screen-label">실시간 상태 대시보드</span></p>
+          </div>
+        </div>
+        <div class="topbar-search">
+          <i class="ri-search-line muted-text"></i>
+          <input id="global-search" class="form-input" type="search" aria-label="전체 검색" placeholder="Ctrl+K로 검색 · 공급자, 오류, 액션 검색" />
+        </div>
+      </div>
+      <div class="prototype-topbar__status" aria-live="polite">
+        <span class="status-pill" data-state="정상"><i class="ri-pulse-line"></i>실시간 업데이트 <strong id="live-updated-at">-</strong></span>
+        <span class="status-pill" data-state="경고"><i class="ri-timer-flash-line"></i>fallback 6.4%</span>
+        <span class="status-pill" data-state="위험"><i class="ri-shield-keyhole-line"></i>재인증 2건</span>
+      </div>
+      <div class="prototype-topbar__actions">
+        <button class="btn btn--ghost" id="btn-copy-summary" type="button"><i class="ri-file-copy-line"></i> 요약 복사</button>
+        <button class="btn btn--ghost" id="btn-tour" type="button"><i class="ri-compass-3-line"></i> 가이드</button>
+        <div class="dropdown">
+          <button class="btn btn--secondary" id="profile-menu-button" type="button" aria-expanded="false" aria-controls="profile-menu"><i class="ri-user-3-line"></i> 운영자</button>
+          <div class="dropdown-menu panel-card" id="profile-menu" hidden role="menu" aria-label="운영자 메뉴">
+            <div class="panel-card__body stack-sm">
+              <button class="btn btn--ghost justify-start" type="button">교대조 현황</button>
+              <button class="btn btn--ghost justify-start" type="button">경보 정책</button>
+              <button class="btn btn--ghost justify-start" type="button">감사 리포트</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="prototype-body">
+      <aside class="system-map-panel" aria-label="시스템 맵과 탐색 영역">
+        <section class="panel-card">
+          <div class="panel-card__header">
+            <div>
+              <p class="text-xs muted-text mb-1">화면 내비게이션</p>
+              <h2 class="text-base font-semibold">관제 워크플로우</h2>
+            </div>
+            <span class="risk-chip">10개 화면</span>
+          </div>
+          <div class="panel-card__body system-map-panel__scroll">
+            <nav class="sidebar-nav" aria-label="화면 목록">
+              <button class="sidebar-nav__item is-active" type="button" data-page="dashboard" aria-current="page"><span class="nav-label">실시간 상태 대시보드</span><i class="ri-arrow-right-s-line"></i></button>
+              <button class="sidebar-nav__item" type="button" data-page="provider-map"><span class="nav-label">공급자 상태 맵</span><i class="ri-arrow-right-s-line"></i></button>
+              <button class="sidebar-nav__item" type="button" data-page="oauth-board"><span class="nav-label">OAuth 연결 상태판</span><i class="ri-arrow-right-s-line"></i></button>
+              <button class="sidebar-nav__item" type="button" data-page="token-alerts"><span class="nav-label">토큰 만료/권한 경보 센터</span><i class="ri-arrow-right-s-line"></i></button>
+              <button class="sidebar-nav__item" type="button" data-page="request-stream"><span class="nav-label">실시간 요청 스트림</span><i class="ri-arrow-right-s-line"></i></button>
+              <button class="sidebar-nav__item" type="button" data-page="incident-timeline"><span class="nav-label">장애 타임라인</span><i class="ri-arrow-right-s-line"></i></button>
+              <button class="sidebar-nav__item" type="button" data-page="fallback-monitor"><span class="nav-label">fallback 전환 모니터</span><i class="ri-arrow-right-s-line"></i></button>
+              <button class="sidebar-nav__item" type="button" data-page="error-analysis"><span class="nav-label">오류 유형 분석</span><i class="ri-arrow-right-s-line"></i></button>
+              <button class="sidebar-nav__item" type="button" data-page="audit-history"><span class="nav-label">감사 로그 / 이벤트 히스토리</span><i class="ri-arrow-right-s-line"></i></button>
+              <button class="sidebar-nav__item" type="button" data-page="recovery-actions"><span class="nav-label">복구 액션 패널</span><i class="ri-arrow-right-s-line"></i></button>
+            </nav>
+          </div>
+        </section>
+
+        <section class="panel-card">
+          <div class="panel-card__header">
+            <div>
+              <p class="text-xs muted-text mb-1">공급자 연결도</p>
+              <h2 class="text-base font-semibold">좌측 시스템 맵</h2>
+            </div>
+          </div>
+          <div class="panel-card__body">
+            <div id="provider-map-slot" class="provider-map" data-searchable></div>
+          </div>
+        </section>
+      </aside>
+
+      <main class="control-center" role="main">
+        <section id="critical-alert-strip" class="alert-banner" aria-live="assertive"></section>
+
+        <section class="panel-card control-center__view full-height">
+          <div class="panel-card__header">
+            <div>
+              <p class="text-xs muted-text mb-1">중앙 상태 패널</p>
+              <h2 class="text-lg font-semibold">라우터 운영 가시성</h2>
+            </div>
+            <div class="control-center__tabs" aria-label="핵심 탭 요약">
+              <span class="risk-chip">장애 탐지</span>
+              <span class="risk-chip">원인 추적</span>
+              <span class="risk-chip">복구 연결</span>
+            </div>
+          </div>
+          <div class="panel-card__body full-height">
+            <div class="page-view is-active" data-page="dashboard" aria-hidden="false">
+              <div class="page-scroll stack-lg">
+                <section class="metric-grid" id="status-card-grid" data-searchable></section>
+                <section class="screen-grid screen-grid--2">
+                  <article class="panel-card">
+                    <div class="panel-card__header">
+                      <div>
+                        <p class="text-xs muted-text mb-1">실시간 복구 추세</p>
+                        <h3 class="text-base font-semibold">fallback 및 복구 성공률</h3>
+                      </div>
+                      <span class="risk-chip">최근 10분</span>
+                    </div>
+                    <div class="panel-card__body">
+                      <div id="fallback-chart" class="chart-box"></div>
+                    </div>
+                  </article>
+                  <article class="panel-card">
+                    <div class="panel-card__header">
+                      <div>
+                        <p class="text-xs muted-text mb-1">에이전트 영향 범위</p>
+                        <h3 class="text-base font-semibold">성공률 비교</h3>
+                      </div>
+                      <span class="risk-chip">실시간</span>
+                    </div>
+                    <div class="panel-card__body">
+                      <div id="health-chart" class="chart-box"></div>
+                    </div>
+                  </article>
+                </section>
+                <section>
+                  <div class="agent-grid" id="agent-health-grid" data-searchable></div>
+                </section>
+              </div>
+            </div>
+
+            <div class="page-view" data-page="provider-map" aria-hidden="true">
+              <div class="page-scroll stack-lg">
+                <article class="panel-card">
+                  <div class="panel-card__header">
+                    <div>
+                      <p class="text-xs muted-text mb-1">연결 상태</p>
+                      <h3 class="text-base font-semibold">공급자 상태 맵 상세</h3>
+                    </div>
+                    <span class="risk-chip">API / OAuth / Recovery</span>
+                  </div>
+                  <div class="panel-card__body">
+                    <div id="provider-map-duplicate" class="provider-map" data-searchable>
+                      <div id="provider-map-canvas-shadow" class="provider-map__canvas"></div>
+                    </div>
+                  </div>
+                </article>
+                <article class="panel-card">
+                  <div class="panel-card__header">
+                    <div>
+                      <p class="text-xs muted-text mb-1">에이전트 영향 범위</p>
+                      <h3 class="text-base font-semibold">공급자별 대기열 영향</h3>
+                    </div>
+                  </div>
+                  <div class="panel-card__body">
+                    <div class="agent-grid" id="agent-health-grid-secondary"></div>
+                  </div>
+                </article>
+              </div>
+            </div>
+
+            <div class="page-view" data-page="oauth-board" aria-hidden="true">
+              <div class="page-scroll stack-lg">
+                <section class="oauth-grid" id="oauth-tile-grid" data-searchable></section>
+                <section class="panel-card">
+                  <div class="panel-card__header">
+                    <div>
+                      <p class="text-xs muted-text mb-1">우선 대응 순서</p>
+                      <h3 class="text-base font-semibold">리스크 우선순위 큐</h3>
+                    </div>
+                  </div>
+                  <div class="panel-card__body queue-list" id="risk-queue" data-searchable></div>
+                </section>
+              </div>
+            </div>
+
+            <div class="page-view" data-page="token-alerts" aria-hidden="true">
+              <div class="page-scroll stack-lg">
+                <section class="screen-grid screen-grid--2">
+                  <article class="panel-card">
+                    <div class="panel-card__header">
+                      <div>
+                        <p class="text-xs muted-text mb-1">만료 및 권한 경보</p>
+                        <h3 class="text-base font-semibold">토큰 우선 경보 센터</h3>
+                      </div>
+                    </div>
+                    <div class="panel-card__body queue-list" id="token-alert-queue" data-searchable></div>
+                  </article>
+                  <article class="panel-card" id="failure-trace-card">
+                    <div class="panel-card__header">
+                      <div>
+                        <p class="text-xs muted-text mb-1">실패 요청 추적</p>
+                        <h3 class="text-base font-semibold">단계별 실패 타임라인</h3>
+                      </div>
+                    </div>
+                    <div class="panel-card__body stack-md">
+                      <div class="risk-chip mono-text">요청 ID <span id="trace-request-id">REQ-23018</span></div>
+                      <p class="text-sm font-semibold" id="trace-request-route">Claude → Google OAuth</p>
+                      <p class="text-xs muted-text" id="trace-request-detail">scope mismatch로 토큰 재발급 실패</p>
+                      <div class="failure-steps" id="failure-step-list" data-searchable></div>
+                    </div>
+                  </article>
+                </section>
+              </div>
+            </div>
+
+            <div class="page-view" data-page="request-stream" aria-hidden="true">
+              <div class="page-scroll stack-lg">
+                <article class="panel-card">
+                  <div class="panel-card__header">
+                    <div>
+                      <p class="text-xs muted-text mb-1">초단위 추적</p>
+                      <h3 class="text-base font-semibold">실시간 요청 스트림</h3>
+                    </div>
+                    <span class="risk-chip">최근 8건</span>
+                  </div>
+                  <div class="panel-card__body realtime-stream stack-sm" id="stream-feed" data-searchable></div>
+                </article>
+                <article class="panel-card" id="failure-trace-card-secondary">
+                  <div class="panel-card__header">
+                    <div>
+                      <p class="text-xs muted-text mb-1">단계별 실패 요약</p>
+                      <h3 class="text-base font-semibold">실패 체인 재현</h3>
+                    </div>
+                  </div>
+                  <div class="panel-card__body stack-md">
+                    <div class="risk-chip mono-text">요청 ID <span id="trace-request-id-secondary">REQ-23018</span></div>
+                    <div class="failure-steps" id="failure-step-list-secondary"></div>
+                  </div>
+                </article>
+              </div>
+            </div>
+
+            <div class="page-view" data-page="incident-timeline" aria-hidden="true">
+              <div class="page-scroll stack-lg">
+                <article class="panel-card">
+                  <div class="panel-card__header">
+                    <div>
+                      <p class="text-xs muted-text mb-1">시간 역순 분석</p>
+                      <h3 class="text-base font-semibold">장애 타임라인</h3>
+                    </div>
+                  </div>
+                  <div class="panel-card__body timeline-scroll stack-sm" id="incident-timeline" data-searchable></div>
+                </article>
+              </div>
+            </div>
+
+            <div class="page-view" data-page="fallback-monitor" aria-hidden="true">
+              <div class="page-scroll stack-lg">
+                <section class="signal-grid" id="fallback-card-grid" data-searchable></section>
+                <article class="panel-card">
+                  <div class="panel-card__header">
+                    <div>
+                      <p class="text-xs muted-text mb-1">전환 추세</p>
+                      <h3 class="text-base font-semibold">fallback 확대 여부 추적</h3>
+                    </div>
+                  </div>
+                  <div class="panel-card__body">
+                    <div id="fallback-chart-secondary" class="chart-box"></div>
+                  </div>
+                </article>
+              </div>
+            </div>
+
+            <div class="page-view" data-page="error-analysis" aria-hidden="true">
+              <div class="page-scroll stack-lg">
+                <article class="panel-card">
+                  <div class="panel-card__header">
+                    <div>
+                      <p class="text-xs muted-text mb-1">오류 유형 분류</p>
+                      <h3 class="text-base font-semibold">인증 / 규칙 / 업스트림 / fallback</h3>
+                    </div>
+                  </div>
+                  <div class="panel-card__body">
+                    <div id="error-chart" class="chart-box"></div>
+                  </div>
+                </article>
+              </div>
+            </div>
+
+            <div class="page-view" data-page="audit-history" aria-hidden="true">
+              <div class="page-scroll stack-lg">
+                <article class="panel-card">
+                  <div class="panel-card__header">
+                    <div>
+                      <p class="text-xs muted-text mb-1">이벤트 히스토리</p>
+                      <h3 class="text-base font-semibold">감사 로그 / 운영 액션 추적</h3>
+                    </div>
+                    <span class="risk-chip">Tabulator</span>
+                  </div>
+                  <div class="panel-card__body">
+                    <div class="table-wrap"><div id="audit-table"></div></div>
+                  </div>
+                </article>
+                <article class="panel-card">
+                  <div class="panel-card__header">
+                    <div>
+                      <p class="text-xs muted-text mb-1">원문 로그 카드</p>
+                      <h3 class="text-base font-semibold">이벤트 히스토리 카드 뷰</h3>
+                    </div>
+                  </div>
+                  <div class="panel-card__body history-scroll stack-sm" id="audit-history-list" data-searchable></div>
+                </article>
+              </div>
+            </div>
+
+            <div class="page-view" data-page="recovery-actions" aria-hidden="true">
+              <div class="page-scroll stack-lg">
+                <article class="panel-card">
+                  <div class="panel-card__header">
+                    <div>
+                      <p class="text-xs muted-text mb-1">복구 승인</p>
+                      <h3 class="text-base font-semibold">복구 액션 패널</h3>
+                    </div>
+                    <span class="risk-chip">이중 확인 필요</span>
+                  </div>
+                  <div class="panel-card__body action-scroll action-list" id="recovery-action-list" data-searchable></div>
+                </article>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <aside class="event-rail" aria-label="실시간 경보와 이벤트 스트림">
+        <section class="panel-card">
+          <div class="panel-card__header">
+            <div>
+              <p class="text-xs muted-text mb-1">실시간 경보</p>
+              <h2 class="text-base font-semibold">우선순위 큐</h2>
+            </div>
+            <span class="risk-chip">즉시 조치</span>
+          </div>
+          <div class="panel-card__body event-rail__scroll queue-list" id="risk-queue-rail" data-searchable></div>
+        </section>
+        <section class="panel-card">
+          <div class="panel-card__header">
+            <div>
+              <p class="text-xs muted-text mb-1">실시간 이벤트</p>
+              <h2 class="text-base font-semibold">요청 스트림 미리보기</h2>
+            </div>
+            <span class="risk-chip">자동 갱신</span>
+          </div>
+          <div class="panel-card__body realtime-stream stack-sm" id="stream-feed-rail" data-searchable></div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <script src="../../_vendor/js/jquery.min.js"></script>
+  <script src="../../_vendor/js/dayjs.min.js"></script>
+  <script src="../../_vendor/js/dayjs-ko.js"></script>
+  <script src="../../_vendor/js/driver.min.js"></script>
+  <script src="../../_vendor/js/notyf.min.js"></script>
+  <script src="../../_vendor/js/sweetalert2.min.js"></script>
+  <script src="../../_vendor/js/tippy.umd.min.js"></script>
+  <script src="../../_vendor/js/floating-ui.min.js"></script>
+  <script src="../../_vendor/js/floating-ui-dom.min.js"></script>
+  <script src="../../_vendor/js/countup.min.js"></script>
+  <script src="../../_vendor/js/apexcharts.min.js"></script>
+  <script src="../../_vendor/js/echarts.min.js"></script>
+  <script src="../../_vendor/js/tabulator.min.js"></script>
+  <script src="../../_vendor/js/confetti.min.js"></script>
+  <script src="../../_vendor/js/dompurify.min.js"></script>
+  <script src="./js/data.js"></script>
+  <script src="./js/components.js"></script>
+  <script src="./js/interactions.js"></script>
+  <script src="./js/app.js"></script>
+  <script src="../../_vendor/fde/dark-mode.js"></script>
+</body>
+</html>

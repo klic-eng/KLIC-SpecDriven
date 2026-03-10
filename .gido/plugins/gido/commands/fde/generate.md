@@ -93,14 +93,59 @@ Design Brief를 기반으로 `.gido/prototypes/<name>/`에 HTML/CSS/JS 프로토
 
 **Multi-Set**: 감지된 BRIEF 파일 수만큼 반복. 각 호출은 독립적이다 (CSS/JS 공유 안 함).
 
-### Step 3: 완료 보고
+### Step 3: 생성 후 자동 검증 루프 (필수)
+
+생성 직후 `/gido:fde:verify`를 **최대 3회 루프**로 자동 실행한다.
+이 3회 루프는 중복이 아니라, **에이전트 기반 검증 → 즉시 수정 → 재검증**을 위한 의도된 절차다.
+
+목적:
+- 1차: BRIEF 누락 / 가이드 위반 / 오프라인 자산 문제 발견
+- 2차: 수정 후 재검증
+- 3차: 남은 논리/UX 불일치 최종 점검
+
+규칙:
+1. 생성 완료 후 즉시 `/gido:fde:verify --name {{name}}` 또는 variant 지정 시 `/gido:fde:verify --name {{name}} --variant {{A|B|C}}`를 실행한다
+2. FAIL 또는 WARN이 있으면 가능한 작은 수정은 즉시 고친다
+3. 수정 후 다시 `/gido:fde:verify`를 실행한다
+4. 이 과정을 **최대 3회** 반복한다
+5. 3회 후에도 FAIL이 남으면 사용자에게 남은 위반 목록과 수동 판단이 필요한 지점을 명확히 보고하고 종료한다
+6. "생성 완료" 선언은 verify 루프가 끝난 뒤에만 가능하다
+
+권장 루프 진행 문구:
+
+```markdown
+검증중입니다 반복 1/3
+검증중입니다 반복 2/3
+검증중입니다 반복 3/3
+```
+
+권장 루프 보고 형식:
+
+```markdown
+검증중입니다 반복 1/3
+- 결과: PASS/WARN/FAIL
+- 수정 사항: ...
+
+검증중입니다 반복 2/3
+- 결과: PASS/WARN/FAIL
+- 수정 사항: ...
+
+검증중입니다 반복 3/3
+- 결과: PASS/WARN/FAIL
+- 남은 이슈: ...
+```
+
+중간 진행 상황을 사용자에게 짧게 보여줄 때는 반드시 `검증중입니다 반복 N/3` 형식을 우선 사용한다.
+
+### Step 4: 완료 보고
 
 **1세트:**
 ```
-프로토타입 생성 완료!
+프로토타입 생성 및 검증 완료!
 
 경로: .gido/prototypes/{{name}}/variant-a/
 파일: {{생성된 파일 목록}}
+검증: /gido:fde:verify 최대 3회 자동 루프 완료
 
 열기:
   /gido:fde:serve {{name}}
@@ -109,7 +154,7 @@ Design Brief를 기반으로 `.gido/prototypes/<name>/`에 HTML/CSS/JS 프로토
 
 **Multi-Set:**
 ```
-프로토타입 생성 완료! ({{n}}세트)
+프로토타입 생성 및 검증 완료! ({{n}}세트)
 
 Variant A: .gido/prototypes/{{name}}/variant-a/
   트랙: {{트랙}} | 레이아웃: {{요약}}
@@ -117,10 +162,14 @@ Variant A: .gido/prototypes/{{name}}/variant-a/
 Variant B: .gido/prototypes/{{name}}/variant-b/
   트랙: {{트랙}} | 레이아웃: {{요약}}
 
+검증: 각 Variant별 /gido:fde:verify 최대 3회 자동 루프 완료
+
 열기:
   open .gido/prototypes/{{name}}/variant-a/index.html
   open .gido/prototypes/{{name}}/variant-b/index.html
 ```
+
+**중요:** verify 루프를 건너뛰고 완료를 선언하지 않는다.
 
 ---
 

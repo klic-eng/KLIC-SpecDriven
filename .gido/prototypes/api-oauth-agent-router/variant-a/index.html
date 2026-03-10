@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API OAuth Agent Router — Variant A</title>
+  <meta name="description" content="API OAuth Agent Router 운영형 라우팅 콘솔 프로토타입">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+
+  <!-- FDE CSS Framework -->
+  <link rel="stylesheet" href="../../_vendor/fde/tokens.css">
+  <link rel="stylesheet" href="../../_vendor/fde/typography.css">
+  <link rel="stylesheet" href="../../_vendor/fde/components.css">
+  <link rel="stylesheet" href="../../_vendor/fde/utilities.css">
+  <link rel="stylesheet" href="../../_vendor/fde/themes/mono-slate.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/pages.css">
+
+  <link rel="stylesheet" href="../../_vendor/css/driver.min.css">
+</head>
+<body>
+  <div class="prototype-shell">
+    <aside class="prototype-sidebar">
+      <div class="panel-stack">
+        <div>
+          <p class="text-caption text-muted">Variant A · Efficiency Engine</p>
+          <h1 class="text-title-lg">Agent Router Ops</h1>
+          <p class="text-body-sm text-muted">라우팅, OAuth 상태, 비용, fallback 정책을 한 화면 흐름으로 묶은 운영형 콘솔.</p>
+        </div>
+        <button id="btn-tour" class="btn btn-primary">투어 시작</button>
+      </div>
+      <nav class="sidebar-nav">
+        <button class="sidebar-nav__item is-active" data-page-link="page-dashboard"><span>운영 대시보드</span><span>01</span></button>
+        <button class="sidebar-nav__item" data-page-link="page-providers"><span>공급자 연결 목록</span><span>02</span></button>
+        <button class="sidebar-nav__item" data-page-link="page-routes"><span>라우팅 규칙 목록</span><span>03</span></button>
+        <button class="sidebar-nav__item" data-page-link="page-rule-edit"><span>라우팅 규칙 편집</span><span>04</span></button>
+        <button class="sidebar-nav__item" data-page-link="page-logs"><span>요청 로그</span><span>05</span></button>
+        <button class="sidebar-nav__item" data-page-link="page-trace"><span>요청 트레이스 상세</span><span>06</span></button>
+        <button class="sidebar-nav__item" data-page-link="page-cost"><span>비용/사용량 분석</span><span>07</span></button>
+        <button class="sidebar-nav__item" data-page-link="page-plan"><span>상품/플랜 관리</span><span>08</span></button>
+        <button class="sidebar-nav__item" data-page-link="page-fallback"><span>fallback 정책 관리</span><span>09</span></button>
+        <button class="sidebar-nav__item" data-page-link="page-settings"><span>설정/환경변수 센터</span><span>10</span></button>
+      </nav>
+    </aside>
+
+    <main class="prototype-main">
+      <header class="prototype-topbar">
+        <div>
+          <p class="text-caption text-muted">운영 중</p>
+          <h2 class="text-title-md">멀티 공급자 코딩에이전트 라우팅 운영 센터</h2>
+        </div>
+        <div class="toolbar-actions">
+          <button class="btn btn-secondary">새 라우트 추가</button>
+          <button class="btn btn-secondary">실패 재생</button>
+          <button class="btn btn-primary">게시 준비 체크</button>
+        </div>
+      </header>
+
+      <div class="prototype-content">
+        <section class="page-section is-active" data-page="page-dashboard">
+          <div class="kpi-grid" data-kpi-grid></div>
+          <div class="workspace-grid">
+            <article class="card panel-stack">
+              <div>
+                <p class="text-caption text-muted">핵심 라우트</p>
+                <h3 class="text-title-sm">실시간 규칙 상태</h3>
+              </div>
+              <table class="route-table-preview">
+                <thead>
+                  <tr><th>라우트</th><th>우선순위</th><th>공급자</th><th>상태</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>premium-code-review</td><td>1</td><td>Claude Router</td><td>정상</td></tr>
+                  <tr><td>cost-saver-draft</td><td>2</td><td>Gemini Bridge</td><td>경고</td></tr>
+                  <tr><td>oauth-fix-fastlane</td><td>1</td><td>OpenAI Gateway</td><td>scope 부족</td></tr>
+                </tbody>
+              </table>
+            </article>
+            <article class="card panel-stack">
+              <div>
+                <p class="text-caption text-muted">즉시 조치</p>
+                <h3 class="text-title-sm">운영 체크포인트</h3>
+              </div>
+              <div class="chip-row">
+                <span class="badge badge-warning">OpenAI 재인증 필요</span>
+                <span class="badge badge-danger">401 급증</span>
+                <span class="badge badge-info">fallback 점검</span>
+              </div>
+              <div class="simulator-box">
+                <strong>오늘의 포인트</strong>
+                <p class="text-body-sm text-muted">OAuth 실패 라우트를 우선적으로 fallback 플랜과 묶어 재배치하세요.</p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="page-section" data-page="page-providers">
+          <article class="card panel-stack">
+            <div>
+              <p class="text-caption text-muted">02</p>
+              <h3 class="text-title-md">공급자 연결 목록</h3>
+            </div>
+            <div class="provider-card-list">
+              <article class="card"><strong>Claude Router</strong><p class="text-body-sm text-muted">토큰 만료 6일 전 · scope 충분 · claude-opus-4-6</p></article>
+              <article class="card"><strong>OpenAI Gateway</strong><p class="text-body-sm text-muted">401 증가 · 재인증 필요 · gpt-5.4</p></article>
+              <article class="card"><strong>Gemini Bridge</strong><p class="text-body-sm text-muted">429 증가 · 정상 · gemini-3-pro</p></article>
+            </div>
+          </article>
+        </section>
+
+        <section class="page-section" data-page="page-routes">
+          <article class="card panel-stack">
+            <div>
+              <p class="text-caption text-muted">03</p>
+              <h3 class="text-title-md">라우팅 규칙 목록</h3>
+            </div>
+            <table class="route-table-preview">
+              <thead><tr><th>규칙</th><th>우선순위</th><th>fallback</th><th>공급자</th><th>상태</th></tr></thead>
+              <tbody>
+                <tr><td>premium-code-review</td><td>1</td><td>enabled</td><td>Claude Router</td><td>연결 정상</td></tr>
+                <tr><td>cost-saver-draft</td><td>2</td><td>enabled</td><td>Gemini Bridge</td><td>429 증가</td></tr>
+                <tr><td>oauth-fix-fastlane</td><td>1</td><td>disabled</td><td>OpenAI Gateway</td><td>scope 부족</td></tr>
+              </tbody>
+            </table>
+          </article>
+        </section>
+
+        <section class="page-section" data-page="page-rule-edit">
+          <div class="section-grid-2">
+            <article class="card panel-stack">
+              <div><p class="text-caption text-muted">04</p><h3 class="text-title-md">라우팅 규칙 편집</h3></div>
+              <div class="code-box">route premium-code-review
+priority = 1
+provider = "Claude Router"
+fallback = ["Gemini Bridge"]
+condition = "oauth.ok && latency &lt; 1500"</div>
+            </article>
+            <article class="card panel-stack">
+              <h3 class="text-title-sm">변경 영향</h3>
+              <ul>
+                <li>월 비용 +6%</li>
+                <li>품질 점수 +14%</li>
+                <li>429 fallback 의존도 감소</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        <section class="page-section" data-page="page-logs">
+          <article class="card panel-stack">
+            <div><p class="text-caption text-muted">05</p><h3 class="text-title-md">요청 로그</h3></div>
+            <table class="log-table-preview">
+              <thead><tr><th>ID</th><th>라우트</th><th>코드</th><th>지연</th><th>단계</th></tr></thead>
+              <tbody>
+                <tr><td>req_240307_1021</td><td>premium-code-review</td><td>200</td><td>1.2s</td><td>완료</td></tr>
+                <tr><td>req_240307_1018</td><td>oauth-fix-fastlane</td><td>401</td><td>0.4s</td><td>인증 실패</td></tr>
+                <tr><td>req_240307_1011</td><td>cost-saver-draft</td><td>429</td><td>2.1s</td><td>fallback 전환</td></tr>
+              </tbody>
+            </table>
+          </article>
+        </section>
+
+        <section class="page-section" data-page="page-trace">
+          <div class="log-layout">
+            <article class="card panel-stack">
+              <div><p class="text-caption text-muted">06</p><h3 class="text-title-md">요청 트레이스 상세</h3></div>
+              <div class="code-box">match route → oauth token check → provider call → fallback decision → final response</div>
+            </article>
+            <article class="card panel-stack">
+              <h3 class="text-title-sm">실패 원인</h3>
+              <p class="text-body-sm text-muted">OpenAI Gateway scope 부족으로 인증 실패. fallback 비활성화 상태라 즉시 복구 불가.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="page-section" data-page="page-cost">
+          <div class="section-grid-2">
+            <article class="card panel-stack">
+              <div><p class="text-caption text-muted">07</p><h3 class="text-title-md">비용/사용량 분석</h3></div>
+              <div class="chip-row"><span class="badge badge-info">월 1,284,000원</span><span class="badge badge-info">Claude 54%</span><span class="badge badge-info">Gemini 29%</span></div>
+            </article>
+            <article class="card panel-stack">
+              <h3 class="text-title-sm">절감 제안</h3>
+              <p class="text-body-sm text-muted">draft 계열 라우트를 Gemini 우선으로 재배치하면 월 11% 절감 가능.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="page-section" data-page="page-plan">
+          <article class="card panel-stack">
+            <div><p class="text-caption text-muted">08</p><h3 class="text-title-md">상품/플랜 관리</h3></div>
+            <div class="plan-list">
+              <article class="card"><strong>Starter</strong><p class="text-body-sm text-muted">월 50k 요청 · 단일 fallback</p></article>
+              <article class="card"><strong>Growth</strong><p class="text-body-sm text-muted">멀티 공급자 · OAuth 감사 로그 포함</p></article>
+              <article class="card"><strong>Agency</strong><p class="text-body-sm text-muted">워크스페이스별 라우팅 템플릿 판매</p></article>
+            </div>
+          </article>
+        </section>
+
+        <section class="page-section" data-page="page-fallback">
+          <article class="card panel-stack">
+            <div><p class="text-caption text-muted">09</p><h3 class="text-title-md">fallback 정책 관리</h3></div>
+            <div class="policy-list">
+              <article class="card"><strong>401 발생 시</strong><p class="text-body-sm text-muted">재인증 알림 + Claude Router로 전환</p></article>
+              <article class="card"><strong>429 임계치 초과</strong><p class="text-body-sm text-muted">Gemini → Claude 순서로 리밸런싱</p></article>
+            </div>
+          </article>
+        </section>
+
+        <section class="page-section" data-page="page-settings">
+          <div class="section-grid-2">
+            <article class="card panel-stack">
+              <div><p class="text-caption text-muted">10</p><h3 class="text-title-md">설정/환경변수 센터</h3></div>
+              <div class="code-box">CLAUDE_API_KEY=••••••••
+OPENAI_CLIENT_ID=router-prod
+REDIRECT_URI=https://router.example.com/oauth/callback</div>
+            </article>
+            <article class="card panel-stack">
+              <h3 class="text-title-sm">배포 전 체크</h3>
+              <ul>
+                <li>환경변수 주입 완료</li>
+                <li>redirect URI 검증 완료</li>
+                <li>에이전트별 사용량 제한 적용</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="../../_vendor/js/jquery.min.js"></script>
+  <script src="../../_vendor/js/driver.min.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/components.js"></script>
+  <script src="js/interactions.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

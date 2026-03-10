@@ -2,6 +2,24 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## 스킬 실행 규칙 (CRITICAL)
+
+**직접 스킬 호출 시 추가 스킬 로드 금지**
+
+사용자가 `/gido:fde:brainstorm`, `/gido:tdd` 등 특정 스킬/커맨드를 직접 호출할 때:
+
+1. 해당 스킬 **하나만** 로드하고 즉시 실행한다
+2. `using-superpowers`의 "추가 스킬 탐색" 루프를 **건너뛴다**
+3. `find-skills`, `gido:tools:list`, 또는 다른 스킬을 먼저 로드하지 않는다
+4. `claude-code-guide` 같은 존재하지 않는 스킬을 환각하지 않는다
+
+**근거**: 사용자가 특정 커맨드를 직접 입력한 것은 이미 스킬을 선택했다는 명시적 의사표현이다.
+
+```
+✅ CORRECT: /gido:fde:brainstorm → Skill(gido:fde:brainstorm) 로드 → 실행
+❌ WRONG:   /gido:fde:brainstorm → Skill(using-superpowers) → Skill(find-skills) → Skill(gido:tools:list) → ...
+```
+
 ## 프로젝트 개요
 
 **GIDO CLI** (Get It Done with Order)는 Rust로 작성된 스펙 주도 개발 도구입니다. EARS (Easy Approach to Requirements Syntax) + RFC 2119 표기법을 사용하여 명시적인 요구사항 기반 개발을 지원합니다.
@@ -71,17 +89,56 @@ let specs_dir = PathBuf::from(".gido/specs");
 2. CWD에서 상위로 10레벨까지 탐색
 3. GIDO CLI 자체의 `.gido/`는 스펙이 없으면 건너뜀
 
-### 플러그인 소스 오브 트루스
+### 플러그인 개발 워크플로우 (CRITICAL)
 
-GIDO 플러그인 원본은 `GIDO/marketplace/plugins/gido`입니다.
+**이 프로젝트는 GIDO CLI 자체를 개발하는 저장소다.** 플러그인 변경은 반드시 `GIDO/` 에서 시작하여 `.gido/`로 전파한다. 역방향(`.gido/` → `GIDO/`)은 절대 금지.
 
-- `GIDO/marketplace/plugins/gido`: 권위 있는 원본
-- `.gido/plugins/gido`: 설치/동기화 결과물(미러)
+```
+GIDO/marketplace/plugins/gido/   ← 개발 원본 (여기서만 편집)
+        ↓  (동기화)
+.gido/plugins/gido/              ← 설치 미러 (편집 금지, 동기화 결과물)
+        ↓  (설치)
+~/.claude/plugins/cache/gido-marketplace/gido/0.3.0/   ← Claude Code 캐시
+```
 
-두 경로의 드리프트는 아래 스크립트로 검증합니다:
-
+드리프트 검증:
 ```bash
 cd GIDO && bash scripts/check-plugin-drift.sh
+```
+
+**pre-commit 훅 자동 동작**: `commands/` 변경 시 훅이 자동으로 `skills/` 동기화를 수행하고 commit에 포함시킨다.
+
+### 플러그인 파일 구조 규칙
+
+| 유형 | 경로 패턴 | name 필드 |
+|------|----------|-----------|
+| **skill** | `skills/스킬명/SKILL.md` | `name: fde:brainstorm` (플러그인 접두사 제외) |
+| **command** | `commands/커맨드명.md` (flat 파일) | `name: gido:fde:brainstorm` (전체 경로) |
+| **agent** | `agents/에이전트명.md` (flat 파일) | — |
+
+- `skills/` 루트에 `SKILL.md` 금지 — 하위 스킬 탐색 전체 차단됨
+- `commands/` 내 디렉토리 금지 — commands는 반드시 flat .md 파일
+- `debug/` 는 `.gitignore` 에 걸릴 수 있으므로 `git add -f` 필요
+
+### FDE 플러그인 동기화 위치 (7곳)
+
+`fde:*` 스킬/커맨드 수정 시 7곳 모두 동기화:
+
+```
+GIDO/marketplace/plugins/gido/commands/fde/     ← 개발 원본 (commands)
+GIDO/marketplace/plugins/gido/skills/fde/       ← 개발 원본 (skills, name: fde:*)
+.gido/plugins/gido/commands/fde/                ← 미러
+.gido/plugins/gido/skills/fde/                  ← 미러
+~/.claude/plugins/cache/.../commands/fde/       ← Claude Code 캐시
+~/.claude/plugins/cache/.../skills/fde/         ← Claude Code 캐시
+~/.claude/plugins/cache/.../.claude-plugin/skills/fde/  ← Claude Code 캐시
+```
+
+**주의**: `_vendor/fde/` CSS 파일 목록 — `layout.css` 없음, `typography.css` 사용. 정확한 목록은 `_vendor/fde/MANIFEST.md` 참조.
+
+**CRLF 주의**: `/mnt/d/` 경로 파일은 Windows 줄바꿈(CRLF). `sed '$'` 앵커 불일치 주의. 변환:
+```bash
+sed 's/\r//' file | sed 's/pattern/replace/'
 ```
 
 ### 템플릿 변수 명명 규칙
@@ -190,37 +247,13 @@ MUSE는 코드베이스를 분석하여 학습된 패턴을 스킬, 규칙, 훅�
 └── templates/             # 스킬 생성 템플릿
 ```
 
-### 학습된 도메인
-
-| 도메인 | 패턴 수 | 주요 스킬 |
-|--------|---------|-----------|
-| Error Handling | 215 | rust-error-handling |
-| API Development | 132 | axum-handler, api-handler |
-| Compliance | 28 | compliance-checker |
-| CLI Structure | 14 | cli-command |
-| Frontend/React | 74 | react-query-hook |
-
 ### MUSE 워크플로우
 
 ```bash
-# 1. 코드베이스 분석 → instincts 추출
-gido muse analyze
-
-# 2. 학습된 패턴으로 스킬/규칙/훅 제안
-gido muse suggest
-
-# 3. MUSE 메모리 확인
-gido muse list
+gido muse analyze   # 코드베이스 분석 → instincts 추출
+gido muse suggest   # 학습된 패턴으로 스킬/규칙/훅 제안
+gido muse list      # MUSE 메모리 확인
 ```
-
-### 주요 학습 패턴 (Instincts)
-
-| ID | 패턴 | 신뢰도 |
-|----|------|--------|
-| instinct_003 | gido_paths 모듈 사용 | 99% |
-| instinct_013 | Clap Subcommand enum | 98% |
-| instinct_015 | React Query hook wrapper | 97% |
-| instinct_020 | as_str() 메서드 on enums | 96% |
 
 ## 아키텍처
 
