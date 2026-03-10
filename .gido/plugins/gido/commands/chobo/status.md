@@ -1,6 +1,6 @@
 ---
 name: gido:chobo:status
-description: Use when checking detailed status and progress of existing spec
+description: 기존 스펙의 상세 상태와 진행률 확인 시
 cli_command: gido chobo status <spec-name> [options]
 category: chobo
 arguments:
@@ -38,21 +38,21 @@ workflows:
 
 ## Overview
 
-Shows detailed status of a specific Chobo spec including PDCA progress, file completion status, and next actions.
+특정 Chobo 스펙의 상세 상태를 표시합니다. PDCA 진행률, 파일 완료 상태, 다음 작업을 포함합니다.
 
-**Core principle**: Know where you stand. Complete visibility into spec progress at a glance.
+**핵심 원칙**: 현재 상태 파악. 스펙 진행 상황을 한눈에 확인.
 
 ## When to Use
 
-**Use when:**
-- Checking spec progress
-- Preparing for handoff to developers
-- Reviewing before validation
-- Getting status report for meetings
+**사용 시점:**
+- 스펙 진행 상황을 확인할 때
+- 개발자에게 인계하기 전 준비할 때
+- 검증 전 검토할 때
+- 회의용 상태 보고서 작성 시
 
-**Don't use when:**
-- Listing all specs (use `/gido:chobo:list` instead)
-- Getting next steps (use `/gido:chobo:next` instead)
+**사용하지 않을 때:**
+- 전체 스펙 목록 (`/gido:chobo:list` 사용)
+- 다음 단계 확인 (`/gido:chobo:next` 사용)
 
 ## CLI Command
 

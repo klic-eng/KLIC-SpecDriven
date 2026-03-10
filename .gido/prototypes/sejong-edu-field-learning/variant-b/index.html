@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="세종시 교육지원청 현장학습 및 교육 지원 시스템 - Efficiency Engine">
+  <title>세종교육 현장학습 지원 시스템 - Variant B</title>
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+
+  <!-- 오프라인 폰트 -->
+  <link rel="stylesheet" href="../../_vendor/fonts/NotoSansKR/noto-sans-kr.css">
+  <link rel="stylesheet" href="../../_vendor/fonts/RemixIcon/remixicon.css">
+
+  <!-- 벤더 CSS -->
+  <link rel="stylesheet" href="../../_vendor/css/notyf.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/tom-select.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/flatpickr.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/driver.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/tabulator-modern.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/apexcharts.min.css">
+
+  <!-- 프로토타입 CSS -->
+  <link rel="stylesheet" href="./css/reset.css">
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/layout.css">
+  <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/pages.css">
+  <link rel="stylesheet" href="./css/responsive.css">
+
+  <style>
+    /* SweetAlert2 dark override */
+    .swal-dark-popup {
+      background: #1E293B !important;
+      color: #F1F5F9 !important;
+      border: 1px solid #475569 !important;
+    }
+    .swal2-title { color: #F1F5F9 !important; font-size: 18px !important; }
+    .swal2-html-container { color: #94A3B8 !important; }
+    .swal2-confirm { background: #10B981 !important; border-radius: 4px !important; }
+    .swal2-cancel { background: #334155 !important; border-radius: 4px !important; color: #F1F5F9 !important; }
+
+    /* Tippy dark-slate theme */
+    .tippy-box[data-theme~='dark-slate'] {
+      background: #334155;
+      color: #F1F5F9;
+      font-size: 12px;
+      border: 1px solid #475569;
+    }
+    .tippy-box[data-theme~='dark-slate'] > .tippy-arrow::before {
+      border-top-color: #334155;
+    }
+
+    /* Tabulator override for dark mode full coverage */
+    .tabulator-row .tabulator-cell { vertical-align: middle; }
+    .tabulator-row.tabulator-selectable:hover { background: var(--color-bg-elevated) !important; }
+  </style>
+</head>
+<body>
+<div id="app-shell">
+
+  <!-- ===== GLOBAL TOP BAR ===== -->
+  <header id="global-topbar" role="banner">
+    <div class="topbar-brand">
+      <div class="topbar-brand-icon"><i class="ri-book-open-line"></i></div>
+      <div>
+        <div class="topbar-brand-text">세종교육</div>
+        <div class="topbar-brand-sub">현장학습 지원</div>
+      </div>
+    </div>
+
+    <nav class="topbar-modules" role="navigation" aria-label="주요 모듈">
+      <button class="topbar-module-btn" data-page="ops-dash" aria-label="운영 대시보드">
+        <i class="ri-dashboard-line"></i>
+        <span>운영대시보드</span>
+      </button>
+      <button class="topbar-module-btn" data-page="aft" aria-label="방과후 강사 관리">
+        <i class="ri-music-line"></i>
+        <span>방과후강사</span>
+        <span class="mod-badge" aria-label="심사 대기 3건">3</span>
+      </button>
+      <button class="topbar-module-btn" data-page="ft" aria-label="현장체험학습 관리">
+        <i class="ri-map-2-line"></i>
+        <span>현장체험</span>
+        <span class="mod-badge" aria-label="배정 대기 1건">1</span>
+      </button>
+      <button class="topbar-module-btn" data-page="tr" aria-label="수학여행 컨설팅">
+        <i class="ri-bus-line"></i>
+        <span>수학여행</span>
+      </button>
+      <button class="topbar-module-btn" data-page="eq" aria-label="교구 악기 대여">
+        <i class="ri-music-2-line"></i>
+        <span>교구대여</span>
+        <span class="mod-badge" aria-label="승인 대기 5건">5</span>
+      </button>
+      <button class="topbar-module-btn" data-page="care" aria-label="돌봄교실 예약">
+        <i class="ri-home-heart-line"></i>
+        <span>돌봄</span>
+      </button>
+      <button class="topbar-module-btn" data-page="admin" aria-label="시스템 관리">
+        <i class="ri-settings-3-line"></i>
+        <span>관리</span>
+        <span class="mod-badge" aria-label="승인 대기 2건">2</span>
+      </button>
+    </nav>
+
+    <div class="topbar-actions">
+      <button class="topbar-icon-btn" aria-label="알림" data-tippy-content="알림 3건">
+        <i class="ri-notification-3-line"></i>
+        <span class="notif-dot" aria-hidden="true"></span>
+      </button>
+      <button class="topbar-icon-btn" aria-label="도움말" data-tippy-content="도움말">
+        <i class="ri-question-line"></i>
+      </button>
+      <div class="dropdown">
+        <div class="topbar-avatar dropdown-toggle" tabindex="0" aria-label="사용자 메뉴" aria-haspopup="true">김</div>
+        <div class="dropdown-menu" role="menu">
+          <div class="dropdown-item" style="pointer-events:none;">
+            <div>
+              <div style="font-weight:600;color:var(--color-text-primary);font-size:13px;">김현수</div>
+              <div style="font-size:11px;color:var(--color-text-muted);">관리자</div>
+            </div>
+          </div>
+          <div class="dropdown-divider"></div>
+          <button class="dropdown-item" role="menuitem"><i class="ri-user-line"></i> 내 계정</button>
+          <button class="dropdown-item" role="menuitem"><i class="ri-settings-line"></i> 환경설정</button>
+          <div class="dropdown-divider"></div>
+          <button class="dropdown-item danger" role="menuitem"><i class="ri-logout-box-line"></i> 로그아웃</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== MODULE TAB BAR (dynamic per module) ===== -->
+  <div id="module-tabbar" role="tablist" aria-label="모듈 서브 탭">
+    <!-- Filled by JS per page -->
+  </div>
+
+  <!-- ===== KPI BAR ===== -->
+  <div id="kpi-bar" role="status" aria-live="polite" aria-label="KPI 현황">
+    <!-- Filled by JS -->
+  </div>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <main id="main-content" role="main">
+
+    <!-- =================== PAGE: OPS-DASH =================== -->
+    <section id="page-ops-dash" class="page-section" data-page="ops-dash" aria-labelledby="page-title-ops">
+      <div class="page-body">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+          <h1 id="page-title-ops" style="font-size:18px;font-weight:700;color:var(--color-text-primary);">
+            <i class="ri-dashboard-line" style="color:var(--color-accent);margin-right:8px;"></i>운영 대시보드
+          </h1>
+          <span style="font-size:11px;color:var(--color-text-muted);">
+            <i class="ri-time-line"></i> 2026-03-06 기준
+          </span>
+        </div>
+
+        <!-- Module summary grid -->
+        <div id="ops-module-grid" class="ops-module-grid" role="list" aria-label="모듈별 현황"></div>
+
+        <!-- Deadline table -->
+        <div class="deadline-section" id="deadline-section">
+          <div class="deadline-header">
+            <h2 class="deadline-title"><i class="ri-alarm-warning-line"></i> 마감 임박 항목 (7일 이내)</h2>
+            <button class="btn btn-ghost btn-sm">전체보기 <i class="ri-arrow-right-line"></i></button>
+          </div>
+          <table style="width:100%;">
+            <thead>
+              <tr style="background:var(--color-bg-elevated);">
+                <th style="padding:10px 16px;text-align:left;font-size:11px;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;width:100px;">모듈</th>
+                <th style="padding:10px 16px;text-align:left;font-size:11px;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;">항목</th>
+                <th style="padding:10px 16px;text-align:left;font-size:11px;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;width:120px;">마감일</th>
+                <th style="padding:10px 16px;text-align:left;font-size:11px;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;width:70px;">D-day</th>
+                <th style="padding:10px 16px;text-align:left;font-size:11px;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;width:90px;">상태</th>
+              </tr>
+            </thead>
+            <tbody id="deadline-tbody">
+              <!-- Filled by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================== PAGE: AFT-LIST =================== -->
+    <section id="page-aft" class="page-section" data-page="aft" aria-labelledby="page-title-aft">
+      <!-- Module Tab Bar content injected as sibling, rendered in JS -->
+      <div class="master-detail-layout" style="flex:1;">
+
+        <!-- Master Panel -->
+        <div class="master-panel">
+          <div class="panel-header">
+            <div>
+              <h1 id="page-title-aft" class="panel-title">방과후 강사 목록</h1>
+              <div class="panel-subtitle">강사 신청 및 심사 관리</div>
+            </div>
+            <button class="btn btn-primary btn-sm">
+              <i class="ri-add-line"></i> 직접 등록
+            </button>
+          </div>
+
+          <!-- Filter bar -->
+          <div class="filter-bar">
+            <div class="search-input-wrap" style="flex:1;min-width:120px;">
+              <i class="ri-search-line"></i>
+              <input type="search" id="aft-search" class="input" placeholder="이름·분야 검색" aria-label="강사 검색">
+            </div>
+            <select id="aft-status-filter" class="select" style="width:120px;" aria-label="상태 필터">
+              <option value="all">전체 상태</option>
+              <option value="pending">심사대기</option>
+              <option value="active">처리중</option>
+              <option value="done">완료</option>
+              <option value="rejected">반려</option>
+            </select>
+          </div>
+
+          <!-- Bulk action bar -->
+          <div class="bulk-action-bar" role="region" aria-label="일괄 작업">
+            <span class="bulk-count" style="font-size:12px;color:var(--color-accent);font-weight:600;"></span>
+            <button class="btn btn-primary btn-sm bulk-approve-btn"><i class="ri-check-double-line"></i> 일괄 승인</button>
+            <button class="btn btn-secondary btn-sm" onclick="$('.master-checkbox').prop('checked',false);Interactions.updateBulkBar();">
+              <i class="ri-close-line"></i> 선택 해제
+            </button>
+          </div>
+
+          <!-- List -->
+          <div id="aft-list-ul" class="scroll-area" role="list" aria-label="강사 목록">
+            <!-- Filled by JS -->
+          </div>
+        </div>
+
+        <!-- Detail Panel -->
+        <div id="detail-panel" class="detail-panel">
+          <div class="detail-panel-empty">
+            <i class="ri-file-list-3-line"></i>
+            <p>목록에서 항목을 선택하면<br>상세 정보가 표시됩니다</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================== PAGE: FT-LIST =================== -->
+    <section id="page-ft" class="page-section" data-page="ft" aria-labelledby="page-title-ft">
+      <div class="master-detail-layout" style="flex:1;">
+        <!-- Master Panel -->
+        <div class="master-panel">
+          <div class="panel-header">
+            <div>
+              <h1 id="page-title-ft" class="panel-title">현장체험학습 신청</h1>
+              <div class="panel-subtitle">학교별 현장체험 신청 및 인력 배정</div>
+            </div>
+          </div>
+          <div class="filter-bar">
+            <div class="search-input-wrap" style="flex:1;">
+              <i class="ri-search-line"></i>
+              <input type="search" id="ft-search" class="input" placeholder="학교명 검색">
+            </div>
+            <select class="select" style="width:110px;" aria-label="상태 필터">
+              <option>전체</option>
+              <option>배정대기</option>
+              <option>배정완료</option>
+              <option>처리완료</option>
+            </select>
+          </div>
+          <div id="ft-list-ul" class="scroll-area" role="list" aria-label="현장체험 신청 목록"></div>
+        </div>
+
+        <!-- Detail Panel -->
+        <div id="ft-detail-panel" class="detail-panel">
+          <div class="detail-panel-empty">
+            <i class="ri-map-2-line"></i>
+            <p>신청 건을 선택하면<br>상세 정보 및 인력 배정이 표시됩니다</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================== PAGE: TR-LIST (Kanban) =================== -->
+    <section id="page-tr" class="page-section" data-page="tr" aria-labelledby="page-title-tr">
+      <div style="padding:12px 16px;border-bottom:1px solid var(--color-border-subtle);flex-shrink:0;display:flex;align-items:center;justify-content:space-between;">
+        <h1 id="page-title-tr" style="font-size:16px;font-weight:600;color:var(--color-text-primary);">
+          <i class="ri-bus-line" style="color:var(--color-info);margin-right:6px;"></i>수학여행 컨설팅 파이프라인
+        </h1>
+        <button class="btn btn-primary btn-sm">
+          <i class="ri-add-line"></i> 신규 접수
+        </button>
+      </div>
+      <div id="kanban-board" class="kanban-board" style="flex:1;" role="region" aria-label="수학여행 칸반 보드">
+        <!-- Filled by JS -->
+      </div>
+    </section>
+
+    <!-- =================== PAGE: EQ-STOCK =================== -->
+    <section id="page-eq" class="page-section" data-page="eq" aria-labelledby="page-title-eq">
+      <div class="page-body">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+          <h1 id="page-title-eq" style="font-size:18px;font-weight:700;">
+            <i class="ri-music-2-line" style="color:var(--color-info);margin-right:8px;"></i>교구·악기 재고 현황
+          </h1>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-secondary btn-sm"><i class="ri-download-line"></i> 내보내기</button>
+            <button class="btn btn-primary btn-sm"><i class="ri-add-line"></i> 신규 등록</button>
+          </div>
+        </div>
+
+        <!-- Stock gauge grid -->
+        <div id="stock-gauge-grid" class="stock-grid" role="list" aria-label="교구 재고 현황">
+          <!-- Filled by JS -->
+        </div>
+
+        <!-- Rental approval table -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">대여 신청 내역</span>
+            <div style="display:flex;gap:8px;">
+              <div class="search-input-wrap">
+                <i class="ri-search-line"></i>
+                <input type="search" class="input input-sm" placeholder="학교·품목 검색">
+              </div>
+            </div>
+          </div>
+          <div id="eq-rental-table" role="table" aria-label="대여 신청 내역"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================== PAGE: CARE-SLOT =================== -->
+    <section id="page-care" class="page-section" data-page="care" aria-labelledby="page-title-care">
+      <div class="calendar-layout">
+        <div class="calendar-main">
+          <div class="calendar-header-row">
+            <h1 id="page-title-care" class="calendar-month-title">
+              <i class="ri-calendar-line" style="color:var(--color-info);"></i> 2026년 3월
+            </h1>
+            <div class="calendar-nav">
+              <button class="btn btn-secondary btn-sm"><i class="ri-arrow-left-s-line"></i></button>
+              <button class="btn btn-primary btn-sm">오늘</button>
+              <button class="btn btn-secondary btn-sm"><i class="ri-arrow-right-s-line"></i></button>
+            </div>
+          </div>
+
+          <div id="care-calendar-grid" class="calendar-grid" role="grid" aria-label="돌봄교실 예약 달력">
+            <!-- Filled by JS -->
+          </div>
+
+          <div class="calendar-legend">
+            <div class="legend-item">
+              <div class="legend-dot" style="background:rgba(16,185,129,0.1);border:1px solid var(--color-border);"></div>
+              <span>여유</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:rgba(16,185,129,0.35);"></div>
+              <span>보통</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:rgba(245,158,11,0.35);"></div>
+              <span>만석</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:var(--color-bg-elevated);"></div>
+              <span>불가</span>
+            </div>
+          </div>
+
+          <div style="margin-top:16px;padding:12px;background:var(--color-bg-surface);border-radius:4px;border:1px solid var(--color-border-subtle);">
+            <p style="font-size:12px;color:var(--color-text-muted);">
+              <i class="ri-drag-move-line" style="color:var(--color-warning);"></i>
+              날짜를 드래그하여 불가 기간을 설정할 수 있습니다.
+            </p>
+          </div>
+        </div>
+
+        <div class="calendar-side">
+          <div class="panel-header">
+            <span class="panel-title" style="font-size:14px;">선택 날짜 예약</span>
+          </div>
+          <div id="care-side-panel-content" class="scroll-area" style="flex:1;">
+            <div class="empty-state" style="padding:32px 16px;">
+              <i class="ri-calendar-check-line"></i>
+              <p>날짜를 클릭하면<br>예약 현황이 표시됩니다</p>
+            </div>
+          </div>
+          <div style="padding:12px;border-top:1px solid var(--color-border-subtle);">
+            <button class="btn btn-secondary btn-sm" style="width:100%;">
+              <i class="ri-download-line"></i> 월별 현황 내보내기
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================== PAGE: ADMIN =================== -->
+    <section id="page-admin" class="page-section" data-page="admin" aria-labelledby="page-title-admin">
+      <!-- Sub tabs rendered as part of module-tabbar -->
+      <div class="scroll-area" style="flex:1;">
+
+        <!-- ADMIN-USER sub page -->
+        <div data-subtab-content="users" class="subtab-content active" style="padding:16px;">
+          <h1 id="page-title-admin" style="font-size:18px;font-weight:700;margin-bottom:16px;">
+            <i class="ri-shield-user-line" style="color:var(--color-violet);margin-right:8px;"></i>회원·권한 관리
+          </h1>
+
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-header">
+              <span class="card-title">회원 목록</span>
+              <div class="search-input-wrap">
+                <i class="ri-search-line"></i>
+                <input type="search" class="input input-sm" placeholder="이름·이메일 검색">
+              </div>
+            </div>
+            <div id="user-table" role="table" aria-label="회원 목록"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">모듈별 권한 매트릭스</span>
+              <span style="font-size:11px;color:var(--color-text-muted);">체크박스를 클릭해 즉시 수정됩니다</span>
+            </div>
+            <div class="card-body role-matrix" style="overflow-x:auto;">
+              <table id="role-matrix-table" role="table" aria-label="권한 매트릭스">
+                <!-- Filled by JS -->
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ADMIN-LOG sub page -->
+        <div data-subtab-content="log" class="subtab-content" style="padding:16px;">
+          <h2 style="font-size:18px;font-weight:700;margin-bottom:16px;">
+            <i class="ri-file-list-2-line" style="color:var(--color-info);margin-right:8px;"></i>다운로드 이력 · 감사 로그
+          </h2>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">감사 로그</span>
+              <div style="display:flex;gap:8px;">
+                <div class="search-input-wrap">
+                  <i class="ri-search-line"></i>
+                  <input type="search" class="input input-sm" placeholder="사용자·파일명 검색">
+                </div>
+                <button class="btn btn-secondary btn-sm">
+                  <i class="ri-calendar-line"></i> 기간 설정
+                </button>
+              </div>
+            </div>
+            <div id="audit-log-table" role="table" aria-label="감사 로그"></div>
+          </div>
+        </div>
+
+        <!-- ADMIN-CONF sub page -->
+        <div data-subtab-content="conf" class="subtab-content" style="padding:16px;">
+          <h2 style="font-size:18px;font-weight:700;margin-bottom:16px;">
+            <i class="ri-settings-3-line" style="color:var(--color-warning);margin-right:8px;"></i>시스템 설정
+          </h2>
+          <div class="config-section">
+            <div class="config-section-header">
+              <span class="config-section-title">
+                <i class="ri-list-settings-line"></i> 게시판 명칭 관리
+              </span>
+              <button class="btn btn-primary btn-sm" onclick="UIComponents.toast('success','전체 저장 완료')">
+                <i class="ri-save-line"></i> 전체 저장
+              </button>
+            </div>
+            <div id="config-rows">
+              <!-- Filled by JS -->
+            </div>
+          </div>
+          <div class="config-section" style="margin-top:16px;">
+            <div class="config-section-header">
+              <span class="config-section-title">
+                <i class="ri-megaphone-line" style="color:var(--color-warning);"></i> 배너 관리
+              </span>
+              <button class="btn btn-secondary btn-sm"><i class="ri-add-line"></i> 배너 추가</button>
+            </div>
+            <div style="padding:12px 16px;">
+              <div class="config-inline-row" style="border-bottom:none;">
+                <span class="config-key">공지 배너 제목</span>
+                <span class="config-val" style="color:var(--color-text-primary);">2026년 방과후·돌봄 운영 안내</span>
+                <span class="badge badge-active">노출중</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main><!-- end #main-content -->
+
+  <!-- ===== KANBAN DETAIL MODAL ===== -->
+  <div id="kanban-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="kanban-modal-title" id="kanban-modal-backdrop">
+    <div class="modal" role="document">
+      <div class="modal-header">
+        <h2 class="modal-title" id="kanban-modal-title">수학여행 상세</h2>
+        <button class="modal-close" id="kanban-modal-close" aria-label="모달 닫기">
+          <i class="ri-close-line"></i>
+        </button>
+      </div>
+      <div class="modal-body" id="kanban-modal-body">
+        <!-- Filled by JS -->
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="kanban-modal-close-btn" onclick="$('#kanban-modal').removeClass('open')">닫기</button>
+        <button class="btn btn-primary" onclick="UIComponents.toast('success','담당자 배정이 저장되었습니다.')">
+          <i class="ri-check-line"></i> 저장
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== CHATBOT FAB ===== -->
+  <button id="chatbot-fab" aria-label="AI 도우미 열기" aria-expanded="false" aria-controls="chatbot-panel">
+    <i class="ri-robot-line"></i>
+  </button>
+
+  <!-- ===== CHATBOT PANEL ===== -->
+  <div id="chatbot-panel" role="dialog" aria-modal="false" aria-label="AI 도우미">
+    <div class="chatbot-header">
+      <span class="chatbot-title">
+        <i class="ri-robot-line" style="color:var(--color-accent);"></i> AI 도우미
+      </span>
+      <button id="chatbot-close" class="btn-ghost" style="font-size:16px;" aria-label="닫기">
+        <i class="ri-close-line"></i>
+      </button>
+    </div>
+    <div id="chatbot-messages" class="chatbot-messages" aria-live="polite" aria-relevant="additions">
+      <div class="chatbot-msg bot">안녕하세요! 세종교육 현장학습 지원 시스템 AI 도우미입니다. 무엇을 도와드릴까요?</div>
+      <div class="chatbot-msg bot">현황 조회, 화면 이동, 처리 방법을 안내해 드립니다.</div>
+    </div>
+    <div class="chatbot-input-row">
+      <input type="text" id="chatbot-input" class="input" placeholder="질문을 입력하세요..." aria-label="메시지 입력" style="flex:1;">
+      <button id="chatbot-send-btn" class="btn btn-primary" aria-label="전송">
+        <i class="ri-send-plane-line"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== GUIDE TOUR BUTTON ===== -->
+  <button class="guide-tour-btn" id="guide-tour-btn" aria-label="가이드 투어 시작">
+    <i class="ri-route-line"></i> 가이드 투어
+  </button>
+
+</div><!-- end #app-shell -->
+
+<!-- ===== 벤더 JS ===== -->
+<script src="../../_vendor/js/jquery.min.js"></script>
+<script src="../../_vendor/js/dayjs.min.js"></script>
+<script src="../../_vendor/js/dayjs-ko.js"></script>
+<script src="../../_vendor/js/sweetalert2.min.js"></script>
+<script src="../../_vendor/js/notyf.min.js"></script>
+<script src="../../_vendor/js/floating-ui.min.js"></script>
+<script src="../../_vendor/js/floating-ui-dom.min.js"></script>
+<script src="../../_vendor/js/popper.min.js"></script>
+<script src="../../_vendor/js/tippy.umd.min.js"></script>
+<script src="../../_vendor/js/countup.min.js"></script>
+<script src="../../_vendor/js/driver.min.js"></script>
+<script src="../../_vendor/js/tabulator.min.js"></script>
+<script src="../../_vendor/js/sortable.min.js"></script>
+<script src="../../_vendor/js/tom-select.complete.min.js"></script>
+<script src="../../_vendor/js/flatpickr.min.js"></script>
+<script src="../../_vendor/js/flatpickr-ko.js"></script>
+<script src="../../_vendor/js/fuse.min.js"></script>
+<script src="../../_vendor/js/xlsx.full.min.js"></script>
+<script src="../../_vendor/js/auto-animate.min.js"></script>
+<script src="../../_vendor/js/split.min.js"></script>
+
+<!-- ===== 프로토타입 JS ===== -->
+<script src="./js/data.js"></script>
+<script src="./js/components.js"></script>
+<script src="./js/interactions.js"></script>
+<script src="./js/app.js"></script>
+
+<!-- ===== Module Tab Bar injection (inline, runs after DOM) ===== -->
+<script>
+// Inject correct module tab bars per page when switching
+const MODULE_TABS = {
+  'ops-dash': [],
+  'aft': [
+    { key: 'list',   label: '강사목록' },
+    { key: 'excel',  label: '엑셀업로드' },
+    { key: 'hist',   label: '심사내역' }
+  ],
+  'ft': [
+    { key: 'list',   label: '신청목록' },
+    { key: 'safety', label: '안전요원 배정' }
+  ],
+  'tr':   [],
+  'eq':   [],
+  'care': [],
+  'admin': [
+    { key: 'users', label: '회원관리' },
+    { key: 'log',   label: '감사로그' },
+    { key: 'conf',  label: '시스템설정' }
+  ]
+};
+
+// Patch navigateTo to inject module tabs
+const _origNavigateTo = Interactions.navigateTo.bind(Interactions);
+Interactions.navigateTo = function(pageId) {
+  _origNavigateTo(pageId);
+  // Inject module tab bar
+  const tabs = MODULE_TABS[pageId] || [];
+  const bar = $('#module-tabbar');
+  if (!tabs.length) {
+    bar.html('');
+    return;
+  }
+  let html = '';
+  tabs.forEach((t, i) => {
+    html += `<button class="module-tab-btn ${i===0?'active':''}" data-subtab="${t.key}">${t.label}</button>`;
+  });
+  bar.html(html);
+
+  // Trigger first subtab content
+  if (pageId === 'admin') {
+    $('[data-subtab-content]').removeClass('active');
+    $('[data-subtab-content="users"]').addClass('active');
+    PageRenderers.renderAdminUser();
+  }
+  if (pageId === 'ft') {
+    PageRenderers.renderFtList();
+  }
+};
+
+// Admin sub-tab wiring
+$(document).on('click', '.module-tab-btn', function() {
+  const pageSection = $(this).closest('#module-tabbar');
+  const subtab = $(this).data('subtab');
+  $('#module-tabbar .module-tab-btn').removeClass('active');
+  $(this).addClass('active');
+
+  // Find current active page
+  const activePage = $('.page-section.active').data('page');
+
+  if (activePage === 'aft') {
+    if (subtab === 'list') { PageRenderers.renderAftList(); }
+    else if (subtab === 'excel') {
+      const cont = $('#aft-excel-container');
+      if (!cont.length) {
+        // inject container into aft panel
+        const mp = $('#page-aft .master-panel');
+        if (!$('#aft-excel-container').length) {
+          mp.append('<div id="aft-excel-container" style="flex:1;padding:24px;"></div>');
+        }
+      }
+      PageRenderers._renderExcelUpload();
+    } else if (subtab === 'hist') {
+      const ul = $('#aft-list-ul');
+      ul.html('<div class="empty-state" style="padding:32px;"><i class="ri-history-line" style="font-size:40px;opacity:0.3;display:block;margin-bottom:12px;"></i><p>이번 달 심사 완료 건수: 14건</p></div>');
+    }
+  }
+  if (activePage === 'ft') {
+    if (subtab === 'list') PageRenderers.renderFtList();
+    else if (subtab === 'safety') PageRenderers.renderFtSafety();
+  }
+  if (activePage === 'admin') {
+    $('[data-subtab-content]').removeClass('active');
+    $(`[data-subtab-content="${subtab}"]`).addClass('active');
+    if (subtab === 'users') PageRenderers.renderAdminUser();
+    else if (subtab === 'log') PageRenderers.renderAdminLog();
+    else if (subtab === 'conf') PageRenderers.renderAdminConf();
+  }
+});
+
+// FT safety tab needs its own container
+$(document).on('click', '.module-tab-btn[data-subtab="safety"]', function() {
+  const mp = $('#page-ft .master-panel');
+  if (!$('#safety-table').length) {
+    mp.html(`
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">안전요원 배정</div>
+          <div class="panel-subtitle">현장체험학습 인력 관리</div>
+        </div>
+      </div>
+      <div style="padding:16px;flex:1;overflow-y:auto;">
+        <div id="safety-table"></div>
+      </div>
+    `);
+  }
+  PageRenderers.renderFtSafety();
+});
+</script>
+
+</body>
+</html>

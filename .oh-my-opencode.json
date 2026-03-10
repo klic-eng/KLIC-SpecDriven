@@ -10,11 +10,11 @@
       "variant": "medium"
     },
     "prometheus": {
-      "model": "openai/gpt-5.2",
+      "model": "openai/gpt-5.4",
       "variant": "high"
     },
     "atlas": {
-      "model": "openai/gpt-5.3-codex",
+      "model": "openai/gpt-5.4",
       "variant": "medium"
     },
     "explore": {
@@ -24,11 +24,11 @@
       "model": "openai/gpt-5.3-codex-spark"
     },
     "oracle": {
-      "model": "openai/gpt-5.2",
+      "model": "openai/gpt-5.4",
       "variant": "high"
     },
     "metis": {
-      "model": "openai/gpt-5.2",
+      "model": "openai/gpt-5.4",
       "variant": "high"
     }
   },
@@ -37,7 +37,7 @@
       "model": "openai/gpt-5.3-codex-spark"
     },
     "visual-engineering": {
-      "model": "openai/gpt-5.2"
+      "model": "openai/gpt-5.4"
     },
     "ultrabrain": {
       "model": "openai/gpt-5.3-codex",
@@ -48,7 +48,7 @@
       "variant": "high"
     },
     "frontend-ui-ux-engineer": {
-      "model": "openai/gpt-5.2"
+      "model": "openai/gpt-5.4"
     },
     "business-logic": {
       "model": "openai/gpt-5.3-codex",

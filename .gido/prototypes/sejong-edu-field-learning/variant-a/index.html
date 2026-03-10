@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>세종 현장체험학습 통합 포털</title>
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+
+  <!-- 오프라인 폰트 -->
+  <link rel="stylesheet" href="../../_vendor/fonts/Pretendard/fonts.css">
+  <link rel="stylesheet" href="../../_vendor/fonts/RemixIcon/remixicon.css">
+
+  <!-- 벤더 CSS -->
+  <link rel="stylesheet" href="../../_vendor/css/notyf.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/flatpickr.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/tom-select.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/driver.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/filepond.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/tabulator-modern.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/apexcharts.min.css">
+
+  <!-- 프로토타입 CSS -->
+  <link rel="stylesheet" href="./css/reset.css">
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/layout.css">
+  <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/pages.css">
+  <link rel="stylesheet" href="./css/responsive.css">
+
+  <style>
+    /* 역할 드롭다운 */
+    .role-dropdown-wrap { position: relative; }
+    .role-dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+      min-width: 160px;
+      overflow: hidden;
+      z-index: 200;
+    }
+    .role-dropdown.is-open { display: block; }
+    .role-dropdown-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 16px; font-size: 14px; cursor: pointer;
+      transition: background 0.15s;
+      color: #111827;
+    }
+    .role-dropdown-item:hover { background: #F4F6F9; }
+    .role-dropdown__title {
+      padding: 8px 16px 4px;
+      font-size: 11px; color: #6B7280;
+      text-transform: uppercase; letter-spacing: 0.05em;
+      border-bottom: 1px solid #E5E7EB;
+    }
+    /* 탭 전환 버튼 공통 래퍼 */
+    .rent-step-panel { display: none; }
+    .rent-step-panel.is-active { display: block; animation: fadeIn 0.2s ease; }
+    /* 케어 섹션 숨김 */
+    #care-time-section { display: none; }
+    #care-reservation-form { display: none; }
+    /* 심사 배지 */
+    #inst-review-badge { display: none; }
+    #inst-edit-notice { display: none; }
+    /* SweetAlert 커스텀 */
+    .swal-popup-custom { font-family: 'Pretendard Variable', 'Pretendard', sans-serif !important; }
+    /* Tabulator 스크롤 이슈 방지 */
+    .tabulator-tableholder { overflow-x: auto; }
+    /* 인라인 flatpickr */
+    .flatpickr-calendar.inline {
+      position: static !important;
+      box-shadow: none !important;
+      border: none !important;
+      width: 100% !important;
+    }
+    /* 드롭다운 메뉴 z-index */
+    .ts-dropdown { z-index: 9999 !important; }
+  </style>
+</head>
+<body>
+<div class="app-container">
+
+  <!-- 로딩 프로그레스 바 -->
+  <div class="progress-bar-top" role="progressbar" aria-hidden="true">
+    <div class="progress-bar-top__fill" id="progress-bar-fill"></div>
+  </div>
+
+  <!-- ===== 글로벌 헤더 ===== -->
+  <header class="app-header" role="banner">
+    <!-- 모바일 메뉴 버튼 -->
+    <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="메뉴 열기" aria-expanded="false">
+      <i class="ri-menu-line" aria-hidden="true"></i>
+    </button>
+
+    <!-- 로고 -->
+    <div class="app-header__logo">
+      <div class="app-header__logo-icon" aria-hidden="true">
+        <i class="ri-building-4-line"></i>
+      </div>
+      <div class="app-header__logo-text">
+        <span class="app-header__logo-title">세종 현장체험학습</span>
+        <span class="app-header__logo-subtitle">교육지원청 통합 포털</span>
+      </div>
+    </div>
+
+    <!-- 통합 검색바 -->
+    <div class="app-header__search" role="search">
+      <div class="app-header__search-input-wrap">
+        <i class="ri-search-line app-header__search-icon" aria-hidden="true"></i>
+        <input type="search" class="app-header__search-input" id="header-search"
+               placeholder="메뉴, 공지사항 검색... (Ctrl+K)"
+               aria-label="통합 검색">
+      </div>
+    </div>
+
+    <!-- 헤더 우측 액션 -->
+    <div class="app-header__actions">
+
+      <!-- 알림 버튼 -->
+      <button class="header-btn" aria-label="알림 3건" data-tippy-content="알림">
+        <i class="ri-notification-3-line" aria-hidden="true"></i>
+        <span class="header-btn__badge" aria-hidden="true">3</span>
+      </button>
+
+      <!-- 역할 전환 드롭다운 (시연용) -->
+      <div class="role-dropdown-wrap">
+        <button class="role-switcher" id="role-switcher-btn"
+                aria-haspopup="true" aria-expanded="false" aria-label="역할 전환">
+          <i class="ri-refresh-line" aria-hidden="true"></i>
+          <span id="role-switcher-label">교직원</span>
+          <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
+        </button>
+        <div class="role-dropdown" id="role-dropdown" role="menu" aria-label="역할 선택">
+          <div class="role-dropdown__title">시연용 역할 전환</div>
+          <div class="role-dropdown-item" data-role="teacher" role="menuitem">
+            <i class="ri-user-star-line" style="color:#7C3AED"></i> 교직원
+          </div>
+          <div class="role-dropdown-item" data-role="parent" role="menuitem">
+            <i class="ri-parent-line" style="color:#0891B2"></i> 학부모
+          </div>
+          <div class="role-dropdown-item" data-role="instructor" role="menuitem">
+            <i class="ri-briefcase-line" style="color:#059669"></i> 강사
+          </div>
+          <div class="role-dropdown-item" data-role="admin" role="menuitem">
+            <i class="ri-shield-user-line" style="color:#DC2626"></i> 관리자
+          </div>
+        </div>
+      </div>
+
+      <!-- 역할 배지 -->
+      <span class="role-badge role-badge--teacher" id="header-role-badge" aria-live="polite">
+        <i class="ri-user-star-line"></i>교직원
+      </span>
+
+      <!-- 사용자 정보 -->
+      <div class="header-user-info" aria-label="사용자 메뉴">
+        <div class="header-avatar" aria-hidden="true">
+          <span id="header-avatar-initial">이</span>
+        </div>
+        <span class="header-user-name" id="header-user-name">이상원</span>
+        <i class="ri-arrow-down-s-line" aria-hidden="true" style="color:rgba(255,255,255,0.7)"></i>
+      </div>
+    </div>
+  </header>
+
+  <!-- 모바일 사이드바 오버레이 -->
+  <div class="sidebar-overlay" aria-hidden="true"></div>
+
+  <!-- ===== 사이드바 ===== -->
+  <aside class="app-sidebar" role="navigation" aria-label="주 메뉴">
+    <nav class="sidebar-nav" id="sidebar-nav">
+      <!-- JS에서 renderSidebar()로 동적 렌더 -->
+    </nav>
+  </aside>
+
+  <!-- ===== 메인 콘텐츠 ===== -->
+  <main class="app-main" id="app-main" role="main">
+    <div class="page-content">
+
+      <!-- ================================
+           SCR-HOME: 통합 포털 홈
+           ================================ -->
+      <section class="page-section" data-page-id="home" id="scr-home"
+               aria-label="통합 포털 홈">
+
+        <!-- 환영 배너 -->
+        <div class="home-welcome" role="banner">
+          <div class="home-welcome__greeting" id="home-greeting" aria-live="polite">
+            안녕하세요, <strong>이상원</strong> 선생님!
+          </div>
+          <div class="home-welcome__desc">세종특별자치시 교육지원청 현장체험학습 통합 포털입니다.</div>
+          <div class="home-welcome__date" id="home-date" aria-label="오늘 날짜"></div>
+          <div id="home-school" style="font-size:13px;opacity:0.8;margin-top:4px"></div>
+        </div>
+
+        <!-- 내 신청 현황 -->
+        <div class="section-title">
+          <i class="ri-clipboard-line" aria-hidden="true"></i>
+          내 신청 현황
+        </div>
+        <div class="my-status-grid" id="home-my-status" aria-label="내 신청 현황">
+          <!-- JS로 렌더 -->
+        </div>
+
+        <!-- 빠른 바로가기 + 공지사항 2열 -->
+        <div style="display:grid;grid-template-columns:1fr 380px;gap:24px;align-items:start">
+          <div>
+            <div class="section-title">
+              <i class="ri-apps-line" aria-hidden="true"></i>
+              빠른 바로가기
+            </div>
+            <div class="quicklinks-grid" id="home-quicklinks" aria-label="빠른 바로가기">
+              <!-- JS로 렌더 -->
+            </div>
+          </div>
+
+          <!-- 공지사항 -->
+          <div>
+            <div class="section-title">
+              <i class="ri-megaphone-line" aria-hidden="true"></i>
+              공지사항
+              <span class="section-title__action">
+                <button class="btn btn--ghost btn--sm" aria-label="공지사항 전체보기">전체보기</button>
+              </span>
+            </div>
+            <div class="notice-list" id="home-notices" role="list" aria-label="공지사항 목록">
+              <!-- JS로 렌더 -->
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================================
+           SCR-TOUR-APPLY: 수학여행 신청
+           ================================ -->
+      <section class="page-section" data-page-id="tour-apply" id="scr-tour-apply"
+               aria-label="수학여행 컨설팅 신청">
+
+        <nav class="breadcrumb" aria-label="위치">
+          <div class="breadcrumb__item">
+            <a href="#" onclick="navigateTo('home');return false">홈</a>
+          </div>
+          <span class="breadcrumb__sep" aria-hidden="true"><i class="ri-arrow-right-s-line"></i></span>
+          <div class="breadcrumb__item is-current">수학여행 컨설팅 신청</div>
+        </nav>
+
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">수학여행 컨설팅 신청</h1>
+            <p class="page-subtitle">4단계로 간편하게 신청하세요. 신청 후 영업일 3~5일 이내 담당자가 연락드립니다.</p>
+          </div>
+        </div>
+
+        <!-- StatusStepper -->
+        <div class="card" style="margin-bottom:24px">
+          <div id="tour-stepper" role="progressbar" aria-label="신청 단계"></div>
+        </div>
+
+        <div class="step-form-container">
+          <!-- 스텝 폼 본체 -->
+          <div class="step-form-main">
+
+            <!-- Step 0: 기본정보 -->
+            <div class="step-panel is-active" id="tour-step-0">
+              <h2 class="step-panel__title">
+                <i class="ri-information-line" aria-hidden="true"></i>
+                기본 정보 입력
+              </h2>
+              <div class="form-grid-2">
+                <div class="form-group form-grid-full">
+                  <label class="form-label form-label--required" for="tour-school">학교명</label>
+                  <select id="tour-school" name="tour-school" aria-required="true">
+                    <option value="">학교명을 검색하세요</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label form-label--required" for="tour-manager">담당 교사명</label>
+                  <input type="text" id="tour-manager" name="tour-manager"
+                         class="form-control" placeholder="이상원" aria-required="true">
+                </div>
+                <div class="form-group">
+                  <label class="form-label form-label--required" for="tour-phone">연락처</label>
+                  <input type="tel" id="tour-phone" name="tour-phone"
+                         class="form-control" placeholder="010-0000-0000" aria-required="true">
+                </div>
+                <div class="form-group">
+                  <label class="form-label form-label--required" for="tour-grade">대상 학년</label>
+                  <select id="tour-grade" name="tour-grade" class="form-control" aria-required="true">
+                    <option value="">학년 선택</option>
+                    <option value="4학년">4학년</option>
+                    <option value="5학년">5학년</option>
+                    <option value="6학년" selected>6학년</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="tour-dept">담당 부서</label>
+                  <input type="text" id="tour-dept" name="tour-dept"
+                         class="form-control" value="교무부">
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 1: 일정 선택 -->
+            <div class="step-panel" id="tour-step-1">
+              <h2 class="step-panel__title">
+                <i class="ri-calendar-event-line" aria-hidden="true"></i>
+                일정 및 여행지 선택
+              </h2>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label class="form-label form-label--required" for="tour-date-depart">출발일</label>
+                  <input type="text" id="tour-date-depart" class="form-control"
+                         placeholder="날짜 선택" readonly aria-required="true">
+                </div>
+                <div class="form-group">
+                  <label class="form-label form-label--required" for="tour-date-return">귀교일</label>
+                  <input type="text" id="tour-date-return" class="form-control"
+                         placeholder="날짜 선택" readonly aria-required="true">
+                </div>
+                <div class="form-group form-grid-full">
+                  <label class="form-label form-label--required" for="tour-dest">여행지</label>
+                  <select id="tour-dest" class="form-control" aria-required="true">
+                    <option value="">여행지 선택</option>
+                    <option value="경주" selected>경주</option>
+                    <option value="제주도">제주도</option>
+                    <option value="전주">전주</option>
+                    <option value="부산">부산</option>
+                    <option value="강릉">강릉</option>
+                    <option value="여수">여수</option>
+                    <option value="수원">수원</option>
+                    <option value="기타">기타</option>
+                  </select>
+                </div>
+                <div class="form-group form-grid-full">
+                  <label class="form-label" for="tour-transport">이동 수단</label>
+                  <select id="tour-transport" class="form-control">
+                    <option value="전세버스">전세버스</option>
+                    <option value="KTX">KTX</option>
+                    <option value="항공">항공</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 2: 참가 인원 -->
+            <div class="step-panel" id="tour-step-2">
+              <h2 class="step-panel__title">
+                <i class="ri-group-line" aria-hidden="true"></i>
+                참가 인원 입력
+              </h2>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label class="form-label form-label--required" for="tour-students">참가 학생 수</label>
+                  <input type="number" id="tour-students" class="form-control"
+                         value="142" min="1" max="500" aria-required="true">
+                  <span class="form-hint">명</span>
+                </div>
+                <div class="form-group">
+                  <label class="form-label form-label--required" for="tour-teachers">인솔 교사 수</label>
+                  <input type="number" id="tour-teachers" class="form-control"
+                         value="8" min="1" max="50" aria-required="true">
+                  <span class="form-hint">명</span>
+                </div>
+                <div class="form-group form-grid-full">
+                  <label class="form-label" for="tour-notes">특이사항 및 요청사항</label>
+                  <textarea id="tour-notes" class="form-control form-textarea"
+                            placeholder="알레르기, 장애 학생 동반, 특별 요구사항 등을 입력하세요."></textarea>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 3: 최종 확인 -->
+            <div class="step-panel" id="tour-step-3">
+              <h2 class="step-panel__title">
+                <i class="ri-file-check-line" aria-hidden="true"></i>
+                최종 확인
+              </h2>
+              <div id="tour-summary">
+                <!-- buildTourSummary()로 동적 생성 -->
+              </div>
+            </div>
+
+            <!-- 스텝 내비게이션 버튼 -->
+            <div class="step-nav" role="navigation" aria-label="단계 이동">
+              <button class="btn btn--ghost" id="btn-tour-prev" aria-label="이전 단계">
+                <i class="ri-arrow-left-line"></i> 이전
+              </button>
+              <div style="display:flex;gap:12px">
+                <button class="btn btn--primary" id="btn-tour-next" aria-label="다음 단계">
+                  다음 <i class="ri-arrow-right-line"></i>
+                </button>
+                <button class="btn btn--primary" id="btn-tour-submit" style="display:none"
+                        aria-label="신청 완료">
+                  <i class="ri-check-line"></i> 신청 완료
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 신청 안내 사이드바 -->
+          <aside class="step-guide" aria-label="신청 절차 안내">
+            <div class="step-guide-card">
+              <div class="step-guide-card__title">
+                <i class="ri-question-line"></i>
+                신청 절차 안내
+              </div>
+              <div class="step-guide-list">
+                <div class="step-guide-item">
+                  <span class="step-guide-item__num">1</span>
+                  <span>온라인 신청서 작성 및 제출</span>
+                </div>
+                <div class="step-guide-item">
+                  <span class="step-guide-item__num">2</span>
+                  <span>담당자 검토 (영업일 1~2일)</span>
+                </div>
+                <div class="step-guide-item">
+                  <span class="step-guide-item__num">3</span>
+                  <span>여행사 컨설팅 일정 협의</span>
+                </div>
+                <div class="step-guide-item">
+                  <span class="step-guide-item__num">4</span>
+                  <span>최종 확정 및 계약 진행</span>
+                </div>
+              </div>
+            </div>
+            <div class="collapsible-panel" style="margin-top:16px">
+              <div class="collapsible-panel__header" aria-expanded="false">
+                <span class="collapsible-panel__title">
+                  <i class="ri-file-list-2-line"></i> 필요 서류 안내
+                </span>
+                <i class="ri-arrow-down-s-line collapsible-panel__arrow" aria-hidden="true"></i>
+              </div>
+              <div class="collapsible-panel__body">
+                <ul style="list-style:disc;padding-left:20px;font-size:14px;color:#6B7280;line-height:2">
+                  <li>학교 공문 (수학여행 추진 계획서)</li>
+                  <li>학생·교사 명단 (엑셀)</li>
+                  <li>학부모 동의서 (추후 제출)</li>
+                  <li>특이사항 안내문 (해당 시)</li>
+                </ul>
+              </div>
+            </div>
+            <div class="info-banner info-banner--warning" style="margin-top:12px">
+              <i class="ri-alarm-warning-line info-banner__icon"></i>
+              <span style="font-size:13px">수학여행 60일 전 신청을 권장합니다.</span>
+            </div>
+          </aside>
+        </div>
+
+      </section>
+
+      <!-- ================================
+           SCR-TOUR-STATUS: 수학여행 현황
+           ================================ -->
+      <section class="page-section" data-page-id="tour-status" id="scr-tour-status"
+               aria-label="수학여행 신청 현황">
+
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">수학여행 신청 현황</h1>
+            <p class="page-subtitle">신청 상태를 확인하고 처리 이력을 조회하세요. 행을 클릭하면 상세 내용이 표시됩니다.</p>
+          </div>
+          <div class="page-header__actions">
+            <button class="btn btn--primary" onclick="navigateTo('tour-apply')"
+                    aria-label="신규 수학여행 신청">
+              <i class="ri-add-line"></i> 신규 신청
+            </button>
+          </div>
+        </div>
+
+        <!-- 필터바 -->
+        <div class="filter-bar" role="search" aria-label="신청 현황 필터">
+          <div class="filter-bar__search">
+            <i class="ri-search-line filter-bar__search-icon" aria-hidden="true"></i>
+            <input type="search" placeholder="학교명, 신청번호 검색..." aria-label="검색">
+          </div>
+          <label for="tour-filter-status" class="sr-only">상태 필터</label>
+          <select class="filter-bar__select" id="tour-filter-status" aria-label="상태별 필터">
+            <option value="all">전체 상태</option>
+            <option value="pending">신청중</option>
+            <option value="processing">처리중</option>
+            <option value="complete">완료</option>
+            <option value="rejected">반려</option>
+          </select>
+        </div>
+
+        <!-- Tabulator 테이블 -->
+        <div id="tour-table" role="grid" aria-label="수학여행 신청 목록"></div>
+
+        <!-- 상세 패널 -->
+        <div id="tour-detail"></div>
+
+      </section>
+
+      <!-- ================================
+           SCR-INST-LIST: 강사 인력풀 목록
+           ================================ -->
+      <section class="page-section" data-page-id="inst-list" id="scr-inst-list"
+               aria-label="방과후 강사 인력풀">
+
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">방과후 강사 인력풀</h1>
+            <p class="page-subtitle">등록된 강사 목록을 확인하고 제안서를 등록하세요.</p>
+          </div>
+          <div class="page-header__actions">
+            <button class="btn btn--primary" onclick="navigateTo('inst-form')"
+                    aria-label="강사 제안서 등록">
+              <i class="ri-add-line"></i> 제안서 등록
+            </button>
+          </div>
+        </div>
+
+        <!-- 필터바 -->
+        <div class="filter-bar" role="search" aria-label="강사 검색">
+          <div class="filter-bar__search">
+            <i class="ri-search-line filter-bar__search-icon" aria-hidden="true"></i>
+            <input type="search" id="inst-search" placeholder="이름, 전문분야 검색..." aria-label="강사 검색">
+          </div>
+          <label for="inst-filter-status" class="sr-only">심사 상태 필터</label>
+          <select class="filter-bar__select" id="inst-filter-status" aria-label="심사 상태 필터">
+            <option value="all">전체 상태</option>
+            <option value="pending">심사대기</option>
+            <option value="complete">심사완료</option>
+            <option value="rejected">반려</option>
+          </select>
+        </div>
+
+        <!-- 강사 테이블 -->
+        <div id="inst-table" role="grid" aria-label="강사 인력풀 목록" style="margin-bottom:24px"></div>
+
+        <!-- 늘봄학교 공고 -->
+        <div class="section-title">
+          <i class="ri-megaphone-line" aria-hidden="true"></i>
+          늘봄학교 강사 모집 공고
+        </div>
+        <div class="notice-list" id="inst-notice" role="list" aria-label="강사 모집 공고 목록"></div>
+
+      </section>
+
+      <!-- ================================
+           SCR-INST-FORM: 강사 제안서 등록
+           ================================ -->
+      <section class="page-section" data-page-id="inst-form" id="scr-inst-form"
+               aria-label="강사 제안서 등록">
+
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">강사 제안서 등록</h1>
+            <p class="page-subtitle">웹에서 직접 입력하거나 엑셀 파일을 업로드하세요.</p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span id="inst-review-badge" class="review-complete-badge" aria-live="polite">
+              <i class="ri-check-line"></i> 심사완료
+            </span>
+            <button class="btn btn--ghost btn--sm" id="toggle-review-state"
+                    aria-label="심사 상태 시뮬레이션 전환">심사완료 상태로 변경</button>
+          </div>
+        </div>
+
+        <!-- 심사완료 안내 -->
+        <div id="inst-edit-notice" class="info-banner info-banner--warning" style="margin-bottom:16px" role="alert">
+          <i class="ri-lock-line info-banner__icon"></i>
+          <span>심사가 완료된 제안서 내용은 수정할 수 없습니다. 개인정보(연락처, 출강 요일)만 수정 가능합니다.</span>
+        </div>
+
+        <!-- 탭 패널 -->
+        <div class="tab-panel">
+          <div class="tab-panel__header" role="tablist" aria-label="입력 방식 선택">
+            <button class="tab-btn is-active" data-tab="web-input"
+                    role="tab" aria-selected="true" id="tab-web">
+              <i class="ri-edit-2-line" aria-hidden="true"></i> 웹 직접 입력
+            </button>
+            <button class="tab-btn" data-tab="excel-upload"
+                    role="tab" aria-selected="false" id="tab-excel">
+              <i class="ri-file-excel-2-line" aria-hidden="true"></i> 엑셀 업로드
+            </button>
+          </div>
+          <div class="tab-panel__body">
+
+            <!-- 웹 직접 입력 탭 -->
+            <div class="tab-content is-active" data-tab-content="web-input"
+                 role="tabpanel" aria-labelledby="tab-web">
+
+              <!-- 기본정보 섹션 -->
+              <div class="form-section">
+                <div class="form-section__header">
+                  <span class="form-section__title">
+                    <i class="ri-user-line" aria-hidden="true"></i>
+                    기본 정보
+                  </span>
+                </div>
+                <div class="form-section__body">
+                  <div class="form-grid-2">
+                    <div class="form-group">
+                      <label class="form-label form-label--required" for="inst-name">이름</label>
+                      <input type="text" id="inst-name" class="form-control"
+                             value="박지민" aria-required="true">
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label form-label--required" for="inst-phone">연락처</label>
+                      <input type="tel" id="inst-phone" class="form-control"
+                             placeholder="010-0000-0000" aria-required="true">
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label form-label--required" for="inst-email">이메일</label>
+                      <input type="email" id="inst-email" class="form-control"
+                             placeholder="example@email.com" aria-required="true">
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label form-label--required" for="inst-field">전문분야</label>
+                      <select id="inst-field" aria-required="true">
+                        <option value="">전문분야 선택</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 제안서 내용 섹션 (심사완료 시 ReadonlyField) -->
+              <div class="form-section">
+                <div class="form-section__header">
+                  <span class="form-section__title">
+                    <i class="ri-file-text-line" aria-hidden="true"></i>
+                    제안서 내용
+                  </span>
+                  <span style="font-size:12px;color:#6B7280">심사 완료 후 수정 불가</span>
+                </div>
+                <div class="form-section__body">
+                  <div class="form-grid-2">
+                    <div class="form-group form-grid-full">
+                      <label class="form-label form-label--required" for="inst-program">프로그램명</label>
+                      <input type="text" id="inst-program" class="form-control"
+                             placeholder="예: 수채화로 만나는 세계 명화" aria-required="true">
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="inst-grade">대상 학년</label>
+                      <select id="inst-grade" class="form-control">
+                        <option value="1~2학년">1~2학년</option>
+                        <option value="3~4학년" selected>3~4학년</option>
+                        <option value="5~6학년">5~6학년</option>
+                        <option value="전학년">전학년</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="inst-duration">회당 수업시간</label>
+                      <select id="inst-duration" class="form-control">
+                        <option value="40분">40분</option>
+                        <option value="60분" selected>60분</option>
+                        <option value="90분">90분</option>
+                        <option value="120분">120분</option>
+                      </select>
+                    </div>
+                    <div class="form-group form-grid-full">
+                      <label class="form-label" for="inst-content">교육 내용</label>
+                      <textarea id="inst-content" class="form-control form-textarea"
+                                placeholder="교육 목표, 주요 활동, 준비물 등을 기술해주세요."></textarea>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 개인 출강 정보 (EditableField) -->
+              <div class="form-section">
+                <div class="form-section__header">
+                  <span class="form-section__title">
+                    <i class="ri-calendar-check-line" aria-hidden="true"></i>
+                    출강 정보 <small style="font-weight:400;color:#6B7280">(수시 수정 가능)</small>
+                  </span>
+                </div>
+                <div class="form-section__body">
+                  <div class="form-group">
+                    <fieldset>
+                      <legend class="form-label">출강 가능 요일</legend>
+                      <div class="checkbox-group">
+                        <label class="checkbox-item">
+                          <input type="checkbox" name="days" value="월"> <span>월</span>
+                        </label>
+                        <label class="checkbox-item">
+                          <input type="checkbox" name="days" value="화" checked> <span>화</span>
+                        </label>
+                        <label class="checkbox-item">
+                          <input type="checkbox" name="days" value="수"> <span>수</span>
+                        </label>
+                        <label class="checkbox-item">
+                          <input type="checkbox" name="days" value="목" checked> <span>목</span>
+                        </label>
+                        <label class="checkbox-item">
+                          <input type="checkbox" name="days" value="금"> <span>금</span>
+                        </label>
+                      </div>
+                    </fieldset>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 버튼 -->
+              <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:8px">
+                <button class="btn btn--ghost" aria-label="임시저장">
+                  <i class="ri-save-3-line"></i> 임시저장
+                </button>
+                <button class="btn btn--primary"
+                        onclick="showSuccess('제안서가 제출되었습니다. 심사 결과를 기다려주세요.')"
+                        aria-label="제안서 제출">
+                  <i class="ri-send-plane-line"></i> 제출
+                </button>
+              </div>
+            </div>
+
+            <!-- 엑셀 업로드 탭 -->
+            <div class="tab-content" data-tab-content="excel-upload"
+                 role="tabpanel" aria-labelledby="tab-excel">
+              <div style="margin-bottom:16px;display:flex;align-items:center;gap:12px">
+                <button class="btn btn--secondary btn--sm" aria-label="엑셀 양식 다운로드">
+                  <i class="ri-file-download-line"></i> 엑셀 양식 다운로드
+                </button>
+                <span style="font-size:13px;color:#6B7280">양식에 맞게 작성 후 업로드하세요.</span>
+              </div>
+
+              <!-- FilePond 업로드 영역 -->
+              <input type="file" class="inst-filepond" accept=".xlsx,.xls"
+                     aria-label="엑셀 파일 업로드">
+
+              <!-- 엑셀 미리보기 -->
+              <div id="excel-preview"></div>
+            </div>
+
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================================
+           SCR-FIELD-POOL: 현장체험 인력풀
+           ================================ -->
+      <section class="page-section" data-page-id="field-pool" id="scr-field-pool"
+               aria-label="현장체험학습 인력풀">
+
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">현장체험학습 인력풀</h1>
+            <p class="page-subtitle">안전요원 및 보조인력 명단을 확인하세요.</p>
+          </div>
+        </div>
+
+        <!-- 교직원 로그인 전용 안내 -->
+        <div class="info-banner info-banner--info" style="margin-bottom:16px" role="note">
+          <i class="ri-shield-check-line info-banner__icon" aria-hidden="true"></i>
+          <span>개인정보 보호를 위해 연락처는 교직원 로그인 후 열람 가능합니다. 현재 일부 마스킹 처리됩니다.</span>
+        </div>
+
+        <!-- 탭 패널 -->
+        <div class="tab-panel">
+          <div class="tab-panel__header" role="tablist" aria-label="인력풀 구분">
+            <button class="tab-btn is-active" data-tab="field-safety"
+                    role="tab" aria-selected="true" id="tab-safety">
+              <i class="ri-shield-user-line" aria-hidden="true"></i> 안전요원
+            </button>
+            <button class="tab-btn" data-tab="field-support"
+                    role="tab" aria-selected="false" id="tab-support">
+              <i class="ri-group-line" aria-hidden="true"></i> 기타 보조인력
+            </button>
+          </div>
+          <div class="tab-panel__body">
+            <div class="tab-content is-active" data-tab-content="field-safety"
+                 role="tabpanel" aria-labelledby="tab-safety">
+              <div id="field-safety-table" role="grid" aria-label="안전요원 목록"></div>
+            </div>
+            <div class="tab-content" data-tab-content="field-support"
+                 role="tabpanel" aria-labelledby="tab-support">
+              <div id="field-support-table" role="grid" aria-label="보조인력 목록"></div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================================
+           SCR-FIELD-BOARD: 정보 공개방
+           ================================ -->
+      <section class="page-section" data-page-id="field-board" id="scr-field-board"
+               aria-label="현장체험학습 정보 공개방">
+
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">현장체험학습 정보 공개방</h1>
+            <p class="page-subtitle">사전·사후 정보 및 길라잡이 자료를 공유합니다.</p>
+          </div>
+          <div class="page-header__actions board-write-btn-wrap">
+            <button class="btn btn--primary" aria-label="새 글 작성"
+                    onclick="showSuccess('게시글 작성 기능은 준비 중입니다.')">
+              <i class="ri-write-line"></i> 글쓰기
+            </button>
+          </div>
+        </div>
+
+        <!-- 탭 패널 -->
+        <div class="tab-panel">
+          <div class="tab-panel__header" role="tablist" aria-label="정보 공개방 구분">
+            <button class="tab-btn is-active" data-tab="board-pre"
+                    role="tab" aria-selected="true" id="tab-board-pre">
+              <i class="ri-calendar-todo-line" aria-hidden="true"></i> 사전 정보 공개방
+            </button>
+            <button class="tab-btn" data-tab="board-post"
+                    role="tab" aria-selected="false" id="tab-board-post">
+              <i class="ri-history-line" aria-hidden="true"></i> 사후 정보 공개방
+            </button>
+          </div>
+          <div class="tab-panel__body">
+            <div class="tab-content is-active" data-tab-content="board-pre"
+                 role="tabpanel" aria-labelledby="tab-board-pre">
+              <div class="notice-list" id="field-board-pre" role="list"
+                   aria-label="사전 정보 공개방 목록"></div>
+            </div>
+            <div class="tab-content" data-tab-content="board-post"
+                 role="tabpanel" aria-labelledby="tab-board-post">
+              <div class="notice-list" id="field-board-post" role="list"
+                   aria-label="사후 정보 공개방 목록"></div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================================
+           SCR-RENT-APPLY: 교구·악기 대여 신청
+           ================================ -->
+      <section class="page-section" data-page-id="rent-apply" id="scr-rent-apply"
+               aria-label="교구·악기 대여 신청">
+
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">교구·악기 대여 신청</h1>
+            <p class="page-subtitle">3단계로 간편하게 신청하세요. 재고가 있는 품목만 선택 가능합니다.</p>
+          </div>
+        </div>
+
+        <!-- 스텝 인디케이터 -->
+        <div class="card" style="margin-bottom:24px">
+          <div style="display:flex;align-items:center;gap:0">
+            <div class="stepper-step is-done" style="flex:0">
+              <div class="stepper-step__circle">1</div>
+              <div class="stepper-step__content"><span class="stepper-step__label">품목 선택</span></div>
+            </div>
+            <div class="stepper-connector" style="flex:1"></div>
+            <div class="stepper-step" style="flex:0">
+              <div class="stepper-step__circle">2</div>
+              <div class="stepper-step__content"><span class="stepper-step__label">대여 정보</span></div>
+            </div>
+            <div class="stepper-connector" style="flex:1"></div>
+            <div class="stepper-step" style="flex:0">
+              <div class="stepper-step__circle">3</div>
+              <div class="stepper-step__content"><span class="stepper-step__label">최종 확인</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-form-main card">
+          <!-- Step 0: 품목 선택 -->
+          <div class="rent-step-panel is-active" id="rent-step-0">
+            <h2 class="step-panel__title">
+              <i class="ri-shopping-bag-line" aria-hidden="true"></i>
+              품목 선택
+            </h2>
+            <div class="inventory-grid" id="rent-inventory"
+                 role="group" aria-label="대여 가능 품목 목록"></div>
+          </div>
+
+          <!-- Step 1: 대여 정보 -->
+          <div class="rent-step-panel" id="rent-step-1">
+            <h2 class="step-panel__title">
+              <i class="ri-calendar-2-line" aria-hidden="true"></i>
+              대여 정보 입력
+            </h2>
+            <div class="form-grid-2">
+              <div class="form-group form-grid-full">
+                <label class="form-label form-label--required" for="rent-school">신청 학교</label>
+                <select id="rent-school" aria-required="true">
+                  <option value="">학교 검색...</option>
+                </select>
+              </div>
+              <div class="form-group form-grid-full">
+                <label class="form-label form-label--required" for="rent-period">대여 기간</label>
+                <input type="text" id="rent-period" class="form-control"
+                       placeholder="시작일 ~ 종료일 선택" readonly aria-required="true">
+              </div>
+              <div class="form-group">
+                <label class="form-label form-label--required" for="rent-qty">수량</label>
+                <input type="number" id="rent-qty" class="form-control"
+                       value="2" min="1" max="10" aria-required="true">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="rent-purpose">사용 목적</label>
+                <input type="text" id="rent-purpose" class="form-control"
+                       placeholder="예: 방과후 음악 수업">
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: 최종 확인 -->
+          <div class="rent-step-panel" id="rent-step-2">
+            <h2 class="step-panel__title">
+              <i class="ri-file-check-line" aria-hidden="true"></i>
+              최종 확인
+            </h2>
+            <div id="rent-summary"></div>
+          </div>
+
+          <!-- 스텝 내비게이션 -->
+          <div class="step-nav">
+            <button class="btn btn--ghost" id="btn-rent-prev" aria-label="이전 단계">
+              <i class="ri-arrow-left-line"></i> 이전
+            </button>
+            <div style="display:flex;gap:12px">
+              <button class="btn btn--primary" id="btn-rent-next" aria-label="다음 단계">
+                다음 <i class="ri-arrow-right-line"></i>
+              </button>
+              <button class="btn btn--primary" id="btn-rent-submit" style="display:none"
+                      aria-label="대여 신청 완료">
+                <i class="ri-check-line"></i> 신청 완료
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================================
+           SCR-RENT-STATUS: 대여 현황
+           ================================ -->
+      <section class="page-section" data-page-id="rent-status" id="scr-rent-status"
+               aria-label="교구·악기 대여 현황">
+
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">대여 현황</h1>
+            <p class="page-subtitle">품목별 재고 현황과 학교별 대여 일정을 확인합니다.</p>
+          </div>
+          <div class="page-header__actions">
+            <button class="btn btn--primary" onclick="navigateTo('rent-apply')"
+                    aria-label="교구 대여 신청">
+              <i class="ri-add-line"></i> 대여 신청
+            </button>
+          </div>
+        </div>
+
+        <!-- 재고 카드 -->
+        <div class="section-title">
+          <i class="ri-store-3-line" aria-hidden="true"></i>
+          품목별 재고 현황
+        </div>
+        <div class="inventory-grid rent-status-summary" id="rent-status-inventory"
+             style="margin-bottom:24px"
+             aria-label="품목별 재고 현황"></div>
+
+        <!-- 대여 현황 테이블 -->
+        <div class="section-title">
+          <i class="ri-list-check" aria-hidden="true"></i>
+          학교별 대여 현황
+        </div>
+        <div id="rent-status-table" role="grid" aria-label="대여 현황 목록"></div>
+
+      </section>
+
+      <!-- ================================
+           SCR-CARE-RESERVE: 돌봄교실 예약
+           ================================ -->
+      <section class="page-section" data-page-id="care-reserve" id="scr-care-reserve"
+               aria-label="돌봄교실 예약">
+
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">돌봄교실 예약</h1>
+            <p class="page-subtitle">예약 가능한 날짜를 선택하고 시간대를 지정하세요.</p>
+          </div>
+        </div>
+
+        <div class="care-reserve-layout">
+          <!-- 캘린더 -->
+          <div class="care-calendar-wrap">
+            <h2 class="section-title">
+              <i class="ri-calendar-line" aria-hidden="true"></i>
+              날짜 선택
+            </h2>
+            <!-- Flatpickr 인라인 캘린더 (JS에서 동적 생성) -->
+            <div id="care-flatpickr-wrap" style="overflow-x:auto"></div>
+
+            <!-- 범례 -->
+            <div class="calendar-legend" role="note" aria-label="캘린더 범례">
+              <div class="calendar-legend__item">
+                <span class="calendar-legend__dot calendar-legend__dot--available"></span>
+                <span>예약 가능</span>
+              </div>
+              <div class="calendar-legend__item">
+                <span class="calendar-legend__dot calendar-legend__dot--unavailable"></span>
+                <span>예약 불가</span>
+              </div>
+              <div class="calendar-legend__item">
+                <span class="calendar-legend__dot calendar-legend__dot--selected"></span>
+                <span>선택됨</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 예약 폼 -->
+          <aside class="care-form-panel" aria-label="예약 정보 입력">
+            <h2 class="section-title">
+              <i class="ri-file-add-line" aria-hidden="true"></i>
+              예약 정보
+            </h2>
+
+            <div class="form-group">
+              <label class="form-label">선택된 날짜</label>
+              <div class="readonly-field" id="care-selected-date" aria-live="polite">
+                날짜를 선택해주세요
+              </div>
+            </div>
+
+            <!-- 시간대 선택 -->
+            <div id="care-time-section">
+              <div class="form-group">
+                <label class="form-label">이용 시간대</label>
+                <div class="care-time-grid" role="group" aria-label="시간대 선택">
+                  <button class="time-slot-btn" role="radio" aria-checked="false">13:00~14:00</button>
+                  <button class="time-slot-btn" role="radio" aria-checked="false">13:00~15:00</button>
+                  <button class="time-slot-btn" role="radio" aria-checked="false">13:00~17:00</button>
+                  <button class="time-slot-btn" role="radio" aria-checked="false">14:00~16:00</button>
+                  <button class="time-slot-btn" role="radio" aria-checked="false">14:00~17:00</button>
+                  <button class="time-slot-btn is-disabled" role="radio" aria-checked="false" aria-disabled="true">15:00~17:00</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 학생 정보 -->
+            <div id="care-reservation-form">
+              <div class="form-group">
+                <label class="form-label form-label--required" for="care-student">학생 이름</label>
+                <input type="text" id="care-student" class="form-control"
+                       placeholder="홍길동" aria-required="true">
+              </div>
+              <div class="form-group">
+                <label class="form-label form-label--required" for="care-grade">학년·반</label>
+                <input type="text" id="care-grade" class="form-control"
+                       placeholder="예: 2학년 3반" aria-required="true">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="care-guardian">보호자 연락처</label>
+                <input type="tel" id="care-guardian" class="form-control"
+                       placeholder="010-0000-0000">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="care-notes">특이사항</label>
+                <textarea id="care-notes" class="form-control form-textarea"
+                          style="min-height:80px"
+                          placeholder="알레르기, 특이사항 등"></textarea>
+              </div>
+              <button class="btn btn--primary btn--block" id="btn-care-submit"
+                      aria-label="돌봄교실 예약 신청">
+                <i class="ri-calendar-check-line"></i> 예약 신청
+              </button>
+            </div>
+
+            <!-- 예약 이력 -->
+            <div style="margin-top:24px">
+              <div class="section-title" style="font-size:14px">최근 예약 이력</div>
+              <div class="notice-list">
+                <div class="notice-item" role="listitem">
+                  <span class="notice-item__badge" style="background:#15803D">완료</span>
+                  <span class="notice-item__title">박하준 · 2026-03-11 13:00~15:00</span>
+                </div>
+                <div class="notice-item" role="listitem">
+                  <span class="notice-item__badge" style="background:#2B7FD4">신청중</span>
+                  <span class="notice-item__title">이서윤 · 2026-03-10 14:00~16:00</span>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+      </section>
+
+      <!-- ================================
+           SCR-ADMIN-DASH: 관리자 대시보드
+           ================================ -->
+      <section class="page-section" data-page-id="admin-dash" id="scr-admin-dash"
+               aria-label="관리자 대시보드">
+
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">관리자 대시보드</h1>
+            <p class="page-subtitle">회원 승인, 개인정보 다운로드 이력, 배너 관리를 통합 관리합니다.</p>
+          </div>
+          <div class="page-header__actions">
+            <button class="btn btn--secondary" onclick="navigateTo('admin-settings')"
+                    aria-label="관리자 설정으로 이동">
+              <i class="ri-settings-3-line"></i> 설정
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI 카드 -->
+        <div class="kpi-grid" id="admin-kpi" aria-label="주요 지표">
+          <!-- renderKpiCards()로 동적 렌더 -->
+        </div>
+
+        <!-- 차트 영역 -->
+        <div class="admin-chart-grid">
+          <div class="chart-card">
+            <div class="chart-card__title">
+              <i class="ri-bar-chart-2-line" aria-hidden="true"></i>
+              월별 신청 현황 (2026년)
+            </div>
+            <div id="admin-chart" role="img" aria-label="월별 신청 건수 막대 차트"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-card__title">
+              <i class="ri-pie-chart-line" aria-hidden="true"></i>
+              상태별 분포
+            </div>
+            <div id="admin-donut" role="img" aria-label="상태별 신청 건수 도넛 차트"></div>
+          </div>
+        </div>
+
+        <!-- 회원 승인 대기 -->
+        <div class="admin-queue-card">
+          <div class="admin-queue-card__header">
+            <span class="admin-queue-card__title">
+              <i class="ri-user-add-line" aria-hidden="true"></i>
+              회원 가입 승인 대기
+              <span class="badge-count" aria-label="5건 대기">5</span>
+            </span>
+            <button class="btn btn--ghost btn--sm" aria-label="전체 보기">전체 보기</button>
+          </div>
+          <div id="approval-queue" aria-label="승인 대기 목록" aria-live="polite">
+            <!-- renderApprovalQueue()로 동적 렌더 -->
+          </div>
+        </div>
+
+        <!-- 개인정보 다운로드 이력 -->
+        <div class="admin-queue-card" style="margin-bottom:24px">
+          <div class="admin-queue-card__header">
+            <span class="admin-queue-card__title">
+              <i class="ri-file-download-line" aria-hidden="true"></i>
+              개인정보 파일 다운로드 이력
+            </span>
+            <button class="btn btn--secondary btn--sm"
+                    onclick="confirmDialog({title:'다운로드 이력 내보내기',html:'<p>전체 이력을 엑셀로 내보내시겠습니까?</p>',confirmText:'내보내기'}).then(r=>r.isConfirmed&&showSuccess('다운로드되었습니다.'))"
+                    aria-label="다운로드 이력 내보내기">
+              <i class="ri-file-excel-2-line"></i> 내보내기
+            </button>
+          </div>
+          <div style="padding:0 16px 16px" id="download-log">
+            <!-- renderDownloadLog()로 동적 렌더 -->
+          </div>
+        </div>
+
+        <!-- 배너 관리 -->
+        <div class="admin-queue-card">
+          <div class="admin-queue-card__header">
+            <span class="admin-queue-card__title">
+              <i class="ri-layout-top-line" aria-hidden="true"></i>
+              배너 관리
+            </span>
+            <button class="btn btn--primary btn--sm"
+                    onclick="showSuccess('배너 추가 기능은 준비 중입니다.')"
+                    aria-label="배너 추가">
+              <i class="ri-add-line"></i> 배너 추가
+            </button>
+          </div>
+          <div style="padding:16px" id="banner-list" aria-label="배너 목록">
+            <!-- renderBannerList()로 동적 렌더 -->
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================================
+           SCR-ADMIN-SETTINGS: 관리자 설정
+           ================================ -->
+      <section class="page-section" data-page-id="admin-settings" id="scr-admin-settings"
+               aria-label="관리자 설정">
+
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">관리자 설정</h1>
+            <p class="page-subtitle">게시판 명칭, 예약 불가 기간, 심사위원 권한을 관리합니다.</p>
+          </div>
+        </div>
+
+        <!-- 게시판 명칭 수정 -->
+        <div class="settings-section">
+          <div class="settings-section__header">
+            <h2 class="settings-section__title">
+              <i class="ri-edit-box-line" aria-hidden="true"></i>
+              게시판 명칭 수정
+            </h2>
+          </div>
+          <div class="settings-section__body">
+            <div id="board-names-list" role="list" aria-label="게시판 목록">
+              <!-- renderBoardNamesList()로 동적 렌더 -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 돌봄교실 예약 불가 기간 -->
+        <div class="settings-section">
+          <div class="settings-section__header">
+            <h2 class="settings-section__title">
+              <i class="ri-calendar-close-line" aria-hidden="true"></i>
+              돌봄교실 예약 불가 기간 설정
+            </h2>
+          </div>
+          <div class="settings-section__body">
+            <p style="font-size:14px;color:#6B7280;margin-bottom:16px">
+              선택된 기간은 돌봄교실 예약 캘린더에서 회색으로 표시되며 예약이 불가해집니다.
+            </p>
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label form-label--required" for="unavailable-period">예약 불가 기간</label>
+                <input type="text" id="unavailable-period" class="form-control"
+                       placeholder="시작일 ~ 종료일" readonly aria-required="true">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="unavailable-reason">불가 사유</label>
+                <input type="text" id="unavailable-reason" class="form-control"
+                       placeholder="예: 학교 행사, 교원 연수">
+              </div>
+            </div>
+            <button class="btn btn--primary btn--sm" id="btn-save-unavailable"
+                    aria-label="예약 불가 기간 저장">
+              <i class="ri-save-line"></i> 저장
+            </button>
+          </div>
+        </div>
+
+        <!-- 심사위원 권한 부여 -->
+        <div class="settings-section">
+          <div class="settings-section__header">
+            <h2 class="settings-section__title">
+              <i class="ri-user-settings-line" aria-hidden="true"></i>
+              심사위원 권한 부여
+            </h2>
+          </div>
+          <div class="settings-section__body">
+            <div class="permission-search-row">
+              <div class="form-group" style="flex:1;margin-bottom:0">
+                <label class="form-label" for="permission-user-search">사용자 검색</label>
+                <select id="permission-user-search" aria-label="권한 부여 대상 사용자 검색">
+                  <option value="">사용자 이름 검색...</option>
+                </select>
+              </div>
+              <button class="btn btn--secondary" id="btn-search-user"
+                      style="align-self:flex-end;margin-bottom:0"
+                      aria-label="사용자 검색 실행">
+                <i class="ri-search-line"></i> 검색
+              </button>
+            </div>
+
+            <!-- 검색 결과 -->
+            <div class="permission-result-list" id="permission-result"
+                 style="margin-top:16px" aria-label="검색 결과 목록" aria-live="polite">
+              <div style="padding:24px;text-align:center;color:#9CA3AF;font-size:14px">
+                사용자를 검색하면 결과가 표시됩니다.
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </div><!-- end .page-content -->
+  </main>
+
+  <!-- ===== 챗봇 FAB ===== -->
+  <button class="chatbot-fab" id="chatbot-fab"
+          aria-label="챗봇 열기" aria-expanded="false"
+          aria-controls="chatbot-panel">
+    <i class="ri-customer-service-2-line" aria-hidden="true"></i>
+  </button>
+
+  <!-- 챗봇 패널 -->
+  <div class="chatbot-panel" id="chatbot-panel" role="dialog"
+       aria-label="챗봇 상담" aria-modal="true">
+    <div class="chatbot-panel__header">
+      <i class="ri-robot-line" style="font-size:20px" aria-hidden="true"></i>
+      <strong>포털 안내 챗봇</strong>
+      <button style="margin-left:auto;background:none;border:none;color:#fff;cursor:pointer;font-size:18px"
+              onclick="$('#chatbot-panel').removeClass('is-open')"
+              aria-label="챗봇 닫기">
+        <i class="ri-close-line" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="chatbot-panel__body" id="chatbot-panel-body">
+      <!-- 챗봇 메시지 -->
+    </div>
+    <div class="chatbot-panel__footer">
+      <input type="text" id="chatbot-input" class="form-control"
+             style="height:36px;font-size:13px"
+             placeholder="메시지를 입력하세요..." aria-label="챗봇 메시지 입력">
+      <button class="btn btn--primary btn--sm" id="chatbot-send" aria-label="전송">
+        <i class="ri-send-plane-fill" aria-hidden="true"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== 가이드 투어 버튼 ===== -->
+  <button class="guide-tour-btn" id="btn-guide-tour"
+          aria-label="시연 가이드 투어 시작">
+    <i class="ri-map-pin-time-line" aria-hidden="true"></i>
+    가이드 투어
+  </button>
+
+</div><!-- end .app-container -->
+
+<!-- ===== 벤더 JS (오프라인) ===== -->
+<script src="../../_vendor/js/jquery.min.js"></script>
+<script src="../../_vendor/js/dayjs.min.js"></script>
+<script src="../../_vendor/js/dayjs-ko.js"></script>
+<script src="../../_vendor/js/sweetalert2.min.js"></script>
+<script src="../../_vendor/js/notyf.min.js"></script>
+<script src="../../_vendor/js/floating-ui.min.js"></script>
+<script src="../../_vendor/js/floating-ui-dom.min.js"></script>
+<script src="../../_vendor/js/popper.min.js"></script>
+<script src="../../_vendor/js/tippy.umd.min.js"></script>
+<script src="../../_vendor/js/countup.min.js"></script>
+<script src="../../_vendor/js/driver.min.js"></script>
+<script src="../../_vendor/js/clipboard.min.js"></script>
+<script src="../../_vendor/js/flatpickr.min.js"></script>
+<script src="../../_vendor/js/flatpickr-ko.js"></script>
+<script src="../../_vendor/js/tom-select.complete.min.js"></script>
+<script src="../../_vendor/js/imask.min.js"></script>
+<script src="../../_vendor/js/filepond.min.js"></script>
+<script src="../../_vendor/js/filepond-ko.js"></script>
+<script src="../../_vendor/js/tabulator.min.js"></script>
+<script src="../../_vendor/js/apexcharts.min.js"></script>
+<script src="../../_vendor/js/xlsx.full.min.js"></script>
+<script src="../../_vendor/js/auto-animate.min.js"></script>
+<script src="../../_vendor/js/alpine.min.js" defer></script>
+
+<!-- ===== 프로토타입 JS ===== -->
+<script src="./js/data.js"></script>
+<script src="./js/components.js"></script>
+<script src="./js/interactions.js"></script>
+<script src="./js/app.js"></script>
+
+</body>
+</html>

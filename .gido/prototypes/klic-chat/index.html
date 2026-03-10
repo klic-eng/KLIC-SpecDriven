@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KLIC-Chat - 팀 협업 메시징</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.min.css">
+  <link rel="stylesheet" href="./css/basic.css">
+  <link rel="stylesheet" href="./css/main.css">
+  <link rel="stylesheet" href="./css/sub.css">
+</head>
+<body>
+  <div class="chat-layout">
+    <!-- Server Sidebar (Left-most) -->
+    <div class="server-sidebar">
+      <div class="server-icon active" data-server="klic" data-tooltip="KLIC" data-tooltip-position="right">
+        KLIC
+      </div>
+      <div class="server-icon has-notification" data-server="project-alpha" data-tooltip="Project Alpha" data-tooltip-position="right">
+        PA
+      </div>
+      <div class="server-icon" data-server="dev-team" data-tooltip="Dev Team" data-tooltip-position="right">
+        DT
+      </div>
+      <div class="server-divider"></div>
+      <div class="add-server-btn" data-tooltip="서버 추가" data-tooltip-position="right">
+        <i class="ri-add-line"></i>
+      </div>
+    </div>
+
+    <!-- Channel Sidebar -->
+    <div class="channel-sidebar">
+      <!-- Server Header -->
+      <div class="server-header expanded">
+        <h2>
+          <span>KLIC</span>
+          <i class="ri-arrow-down-s-line dropdown-icon"></i>
+        </h2>
+      </div>
+
+      <!-- Channel List -->
+      <div class="channel-list">
+        <!-- 공지 채널 -->
+        <div class="channel-category">
+          <div class="category-header">
+            <i class="ri-arrow-down-s-line"></i>
+            <span>공지</span>
+            <i class="ri-add-line add-btn"></i>
+          </div>
+          <div class="channel-item">
+            <span class="channel-icon">#</span>
+            <span class="channel-name">공지사항</span>
+          </div>
+        </div>
+
+        <!-- 채팅 채널 -->
+        <div class="channel-category">
+          <div class="category-header">
+            <i class="ri-arrow-down-s-line"></i>
+            <span>채팅 채널</span>
+            <i class="ri-add-line add-btn"></i>
+          </div>
+          <div class="channel-item active">
+            <span class="channel-icon">#</span>
+            <span class="channel-name">일반</span>
+          </div>
+          <div class="channel-item">
+            <span class="channel-icon">#</span>
+            <span class="channel-name">잡담</span>
+            <span class="unread-badge">5</span>
+          </div>
+          <div class="channel-item">
+            <span class="channel-icon">#</span>
+            <span class="channel-name">점심메뉴</span>
+          </div>
+        </div>
+
+        <!-- 개발 채널 -->
+        <div class="channel-category">
+          <div class="category-header collapsed">
+            <i class="ri-arrow-down-s-line"></i>
+            <span>개발</span>
+            <i class="ri-add-line add-btn"></i>
+          </div>
+          <div style="display: none;">
+            <div class="channel-item">
+              <span class="channel-icon">#</span>
+              <span class="channel-name">backend</span>
+            </div>
+            <div class="channel-item">
+              <span class="channel-icon">#</span>
+              <span class="channel-name">frontend</span>
+              <span class="unread-badge">2</span>
+            </div>
+            <div class="channel-item">
+              <span class="channel-icon">#</span>
+              <span class="channel-name">devops</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 다이렉트 메시지 -->
+        <div class="channel-category">
+          <div class="category-header">
+            <i class="ri-arrow-down-s-line"></i>
+            <span>다이렉트 메시지</span>
+            <i class="ri-add-line add-btn"></i>
+          </div>
+          <div class="channel-item">
+            <span class="channel-icon" style="font-size: 14px;">@</span>
+            <span class="channel-name">이영희</span>
+            <span class="unread-badge">3</span>
+          </div>
+          <div class="channel-item">
+            <span class="channel-icon" style="font-size: 14px;">@</span>
+            <span class="channel-name">박지민</span>
+          </div>
+          <div class="channel-item">
+            <span class="channel-icon" style="font-size: 14px;">@</span>
+            <span class="channel-name">김철수</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- User Panel -->
+      <div class="user-panel">
+        <div class="avatar circle">
+          K
+          <div class="status-dot online"></div>
+        </div>
+        <div class="user-info">
+          <div class="username">김보건</div>
+          <div class="status-text">온라인</div>
+        </div>
+        <div class="controls">
+          <button class="control-btn" data-tooltip="마이크 음소거">
+            <i class="ri-mic-line"></i>
+          </button>
+          <button class="control-btn" data-tooltip="헤드셋 음소거">
+            <i class="ri-headphone-line"></i>
+          </button>
+          <a href="admin.html" class="control-btn" data-tooltip="관리자">
+            <i class="ri-shield-keyhole-line"></i>
+          </a>
+          <a href="settings.html" class="control-btn" data-tooltip="설정">
+            <i class="ri-settings-3-line"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Chat Area -->
+    <div class="chat-area">
+      <!-- Channel Header -->
+      <header class="channel-header">
+        <div class="channel-header-left">
+          <span class="channel-icon">#</span>
+          <h3>일반</h3>
+          <div class="divider"></div>
+          <span class="topic">KLIC 프로젝트 팀 협업 채널</span>
+        </div>
+        <div class="channel-header-right">
+          <button class="header-action" data-tooltip="알림" data-toggle="notifications">
+            <i class="ri-notification-3-line"></i>
+          </button>
+          <button class="header-action" data-tooltip="고정 메시지">
+            <i class="ri-pushpin-line"></i>
+          </button>
+          <button class="header-action" data-tooltip="멤버" data-toggle="members">
+            <i class="ri-group-line"></i>
+          </button>
+          <div class="divider" style="width: 1px; height: 24px; background: var(--gray-700); margin: 0 8px;"></div>
+          <button class="header-action" data-tooltip="검색" data-toggle="search">
+            <i class="ri-search-line"></i>
+          </button>
+          <button class="header-action" data-tooltip="박스">
+            <i class="ri-inbox-line"></i>
+          </button>
+          <button class="header-action" data-tooltip="도움말">
+            <i class="ri-question-line"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Messages -->
+      <div class="message-area">
+        <!-- Date Divider -->
+        <div style="display: flex; align-items: center; gap: 16px; margin: 16px 0;">
+          <div style="flex: 1; height: 1px; background: var(--gray-700);"></div>
+          <span style="color: var(--gray-500); font-size: 12px;">2026년 3월 6일</span>
+          <div style="flex: 1; height: 1px; background: var(--gray-700);"></div>
+        </div>
+
+        <!-- Message 1 -->
+        <div class="message-group">
+          <div class="avatar circle md" style="background: #3BA55C;">김</div>
+          <div class="content">
+            <div class="header">
+              <span class="username">김철수</span>
+              <span class="timestamp">오늘 오전 9:00</span>
+            </div>
+            <div class="body">
+              안녕하세요! 프로젝트 킥오프 미팅 시작하겠습니다 🎉
+            </div>
+            <div class="thread-indicator">
+              <i class="ri-chat-3-line"></i>
+              <span>3개의 답글</span>
+              <span style="color: var(--gray-500);">마지막: 이영희, 오전 9:15</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Message 2 -->
+        <div class="message-group">
+          <div class="avatar circle md" style="background: #5865F2;">이</div>
+          <div class="content">
+            <div class="header">
+              <span class="username">이영희</span>
+              <span class="timestamp">오늘 오전 9:02</span>
+            </div>
+            <div class="body">
+              넵 참여하겠습니다! API 설계 진행 상황 공유드릴게요.
+            </div>
+          </div>
+        </div>
+
+        <!-- Message 3 -->
+        <div class="message-group">
+          <div class="avatar circle md" style="background: #EB459E;">박</div>
+          <div class="content">
+            <div class="header">
+              <span class="username">박지민</span>
+              <span class="timestamp">오늘 오전 9:05</span>
+            </div>
+            <div class="body">
+              발표 자료 공유드립니다 📎<br>
+              <a href="#" style="color: var(--primary-light);">프로젝트_킥오프_발표자료.pdf</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Message 4 with mention -->
+        <div class="message-group">
+          <div class="avatar circle md" style="background: #3BA55C;">김</div>
+          <div class="content">
+            <div class="header">
+              <span class="username">김철수</span>
+              <span class="timestamp">오늘 오전 10:30</span>
+            </div>
+            <div class="body">
+              <span class="mention">@이영희</span> API 설계 진행 상황 어떻게 되시나요?
+            </div>
+          </div>
+        </div>
+
+        <!-- Message 5 -->
+        <div class="message-group">
+          <div class="avatar circle md" style="background: #5865F2;">이</div>
+          <div class="content">
+            <div class="header">
+              <span class="username">이영희</span>
+              <span class="timestamp">오늘 오전 10:35</span>
+            </div>
+            <div class="body">
+              80% 완료했습니다! 내일까지 마무리 예정이에요.<br><br>
+              현재 구현된 엔드포인트:
+              <div class="code-block" style="margin-top: 8px;">
+                <div class="code-block-header">
+                  <span class="language">rust</span>
+                  <span class="code-block-copy"><i class="ri-file-copy-line"></i> 복사</span>
+                </div>
+                <pre><code><span class="comment">// API Routes</span>
+<span class="keyword">POST</span> /api/v1/auth/login
+<span class="keyword">POST</span> /api/v1/auth/register
+<span class="keyword">GET</span>  /api/v1/users/:id
+<span class="keyword">GET</span>  /api/v1/channels</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI Response -->
+        <div class="message-group">
+          <div class="avatar circle md" style="background: linear-gradient(135deg, #5865F2, #EB459E);">AI</div>
+          <div class="content">
+            <div class="header">
+              <span class="username" style="color: var(--primary-light);">KLIC AI</span>
+              <span class="timestamp">오늘 오전 10:40</span>
+            </div>
+            <div class="body">
+              <strong>요약:</strong> 현재 API 개발 진행률 80% 완료되었으며, 인증 관련 엔드포인트들이 구현되었습니다. 내일까지 전체 API 완료 예정입니다. ✨
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Message Input -->
+      <div class="message-input-container">
+        <div class="message-input">
+          <div class="input-toolbar">
+            <button class="tool-btn" data-action="attach" data-tooltip="파일 첨부">
+              <i class="ri-add-circle-line"></i>
+            </button>
+            <button class="tool-btn" data-action="gif" data-tooltip="GIF">
+              <i class="ri-gif-line"></i>
+            </button>
+            <button class="tool-btn" data-action="emoji" data-tooltip="이모지">
+              <i class="ri-emotion-line"></i>
+            </button>
+          </div>
+          <textarea class="input-textarea" placeholder="#일반에 메시지 보내기" rows="1"></textarea>
+          <div class="input-footer">
+            <span class="char-count">2000자 남음</span>
+            <div class="flex gap-2">
+              <button class="tool-btn sm" data-tooltip="마크다운 가이드">
+                <i class="ri-markdown-line"></i>
+              </button>
+              <button class="tool-btn sm" data-tooltip="@멘션">
+                <i class="ri-at-line"></i>
+              </button>
+              <button class="send-btn" disabled>
+                <i class="ri-send-plane-fill"></i>
+                전송
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Member List (Right) -->
+    <div class="member-list">
+      <div class="member-list-header">온라인 — 5</div>
+      <div class="member-item">
+        <div class="avatar circle sm" style="background: #3BA55C;">
+          김
+          <div class="status-dot online"></div>
+        </div>
+        <span class="username">김철수</span>
+        <span class="role-badge">관리자</span>
+      </div>
+      <div class="member-item">
+        <div class="avatar circle sm" style="background: #5865F2;">
+          이
+          <div class="status-dot online"></div>
+        </div>
+        <span class="username">이영희</span>
+        <span class="role-badge">개발자</span>
+      </div>
+      <div class="member-item">
+        <div class="avatar circle sm" style="background: #EB459E;">
+          박
+          <div class="status-dot online"></div>
+        </div>
+        <span class="username">박지민</span>
+        <span class="role-badge">디자이너</span>
+      </div>
+      <div class="member-item">
+        <div class="avatar circle sm" style="background: #FEE75C; color: #000;">
+          최
+          <div class="status-dot idle"></div>
+        </div>
+        <span class="username">최영업</span>
+      </div>
+      <div class="member-item">
+        <div class="avatar circle sm" style="background: #ED4245;">
+          정
+          <div class="status-dot dnd"></div>
+        </div>
+        <span class="username">정보안</span>
+      </div>
+
+      <div class="member-list-header" style="margin-top: 16px;">오프라인 — 3</div>
+      <div class="member-item" style="opacity: 0.5;">
+        <div class="avatar circle sm" style="background: #747F8D;">
+          한
+          <div class="status-dot offline"></div>
+        </div>
+        <span class="username">한지원</span>
+      </div>
+      <div class="member-item" style="opacity: 0.5;">
+        <div class="avatar circle sm" style="background: #747F8D;">
+          송
+          <div class="status-dot offline"></div>
+        </div>
+        <span class="username">송민수</span>
+      </div>
+      <div class="member-item" style="opacity: 0.5;">
+        <div class="avatar circle sm" style="background: #747F8D;">
+          윤
+          <div class="status-dot offline"></div>
+        </div>
+        <span class="username">윤희진</span>
+      </div>
+    </div>
+
+    <!-- Thread Panel (Right Slide) -->
+    <div class="thread-panel">
+      <div class="thread-header">
+        <h4>스레드</h4>
+        <button class="close-btn"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="message-area" style="flex: 1; padding: 16px;">
+        <!-- Original Message -->
+        <div class="message-group">
+          <div class="avatar circle md" style="background: #3BA55C;">김</div>
+          <div class="content">
+            <div class="header">
+              <span class="username">김철수</span>
+              <span class="timestamp">오늘 오전 9:00</span>
+            </div>
+            <div class="body">
+              안녕하세요! 프로젝트 킥오프 미팅 시작하겠습니다 🎉
+            </div>
+          </div>
+        </div>
+
+        <!-- Reply 1 -->
+        <div class="message-group" style="margin-top: 24px;">
+          <div class="avatar circle md" style="background: #5865F2;">이</div>
+          <div class="content">
+            <div class="header">
+              <span class="username">이영희</span>
+              <span class="timestamp">오늘 오전 9:05</span>
+            </div>
+            <div class="body">
+              넵! 반갑습니다 👋
+            </div>
+          </div>
+        </div>
+
+        <!-- Reply 2 -->
+        <div class="message-group">
+          <div class="avatar circle md" style="background: #EB459E;">박</div>
+          <div class="content">
+            <div class="header">
+              <span class="username">박지민</span>
+              <span class="timestamp">오늘 오전 9:10</span>
+            </div>
+            <div class="body">
+              오늘도 화이팅입니다! 💪
+            </div>
+          </div>
+        </div>
+
+        <!-- Reply 3 -->
+        <div class="message-group">
+          <div class="avatar circle md" style="background: #5865F2;">이</div>
+          <div class="content">
+            <div class="header">
+              <span class="username">이영희</span>
+              <span class="timestamp">오늘 오전 9:15</span>
+            </div>
+            <div class="body">
+              오늘 일정 공유 부탁드립니다!
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="message-input-container" style="border-top: 1px solid var(--gray-900);">
+        <div class="message-input" style="background: var(--gray-900);">
+          <textarea class="input-textarea" placeholder="스레드에 답글 작성..." rows="1" style="background: transparent;"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./js/main.js"></script>
+</body>
+</html>

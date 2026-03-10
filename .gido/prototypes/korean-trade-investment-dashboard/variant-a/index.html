@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>시장 스크리너 허브 - 코스피·코스닥 100개 기업 투자 대시보드</title>
+
+  <link rel="stylesheet" href="../../_vendor/fonts/Pretendard/fonts.css">
+  <link rel="stylesheet" href="../../_vendor/fonts/RemixIcon/remixicon.css">
+
+  <link rel="stylesheet" href="../../_vendor/fde/reset.css">
+  <link rel="stylesheet" href="../../_vendor/fde/tokens.css">
+  <link rel="stylesheet" href="../../_vendor/fde/typography.css">
+  <link rel="stylesheet" href="../../_vendor/fde/components.css">
+  <link rel="stylesheet" href="../../_vendor/fde/utilities.css">
+  <link rel="stylesheet" href="../../_vendor/fde/animations.css">
+
+  <link rel="stylesheet" href="../../_vendor/css/notyf.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/driver.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/tabulator-modern.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/apexcharts.min.css">
+
+  <link rel="stylesheet" href="../../_vendor/fde/vendor-overrides.css">
+  <link rel="stylesheet" href="../../_vendor/fde/themes/deep-navy.css">
+
+  <link rel="stylesheet" href="./css/layout.css">
+  <link rel="stylesheet" href="./css/pages.css">
+
+  <script>
+    (function() {
+      const saved = localStorage.getItem('fde-theme');
+      if (saved === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    })();
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="prototype-sidebar sidebar" aria-label="주요 화면 내비게이션">
+      <div class="sidebar-brand">
+        <span class="sidebar-brand__eyebrow"><i class="ri-bar-chart-box-line"></i> AI 기반 분석 프로토타입</span>
+        <h1 class="mt-4 text-xl">코스피·코스닥 무역 투자 허브</h1>
+        <p class="mt-2 text-sm text-secondary">100개 상장사의 수출입·뉴스·실데이터를 3분 안에 훑는 비교형 리서치 보드</p>
+      </div>
+      <nav class="sidebar-nav" role="navigation" aria-label="프로토타입 화면 목록">
+        <div class="nav-section">
+          <p class="nav-section__title">투자 판단</p>
+          <button class="sidebar__item is-active" data-page="page-screener" aria-expanded="true"><i class="ri-layout-grid-line"></i><div><strong>시장 스크리너 허브</strong><span>100개 기업 필터·정렬·우선순위 확인</span></div></button>
+          <button class="sidebar__item" data-page="page-map" aria-expanded="false"><i class="ri-dashboard-line"></i><div><strong>시장/업종 맵 뷰</strong><span>업종 분포와 무역 강도 히트맵</span></div></button>
+          <button class="sidebar__item" data-page="page-compare" aria-expanded="false"><i class="ri-scales-3-line"></i><div><strong>기업 비교 워크벤치</strong><span>2~6개 종목 상대 비교</span></div></button>
+          <button class="sidebar__item" data-page="page-detail" aria-expanded="false"><i class="ri-file-search-line"></i><div><strong>기업 근거 상세</strong><span>출처·기준일·산식 상세 확인</span></div></button>
+          <button class="sidebar__item" data-page="page-exposure" aria-expanded="false"><i class="ri-earth-line"></i><div><strong>수출입 노출 분석</strong><span>미국·중국·유럽 노출 분해</span></div></button>
+          <button class="sidebar__item" data-page="page-fx" aria-expanded="false"><i class="ri-line-chart-line"></i><div><strong>환율 민감도 분석</strong><span>달러/원 구간별 영향 비교</span></div></button>
+          <button class="sidebar__item" data-page="page-news" aria-expanded="false"><i class="ri-newspaper-line"></i><div><strong>이슈·뉴스 통합 뷰어</strong><span>뉴스 태그와 맥락 기반 탐색</span></div></button>
+          <button class="sidebar__item" data-page="page-insight" aria-expanded="false"><i class="ri-lightbulb-line"></i><div><strong>투자 판단 보조 센터</strong><span>관찰 포인트와 메모 요약</span></div></button>
+        </div>
+        <div class="nav-section">
+          <p class="nav-section__title">데이터 운영</p>
+          <button class="sidebar__item" data-page="page-api-status" aria-expanded="false"><i class="ri-radar-line"></i><div><strong>실데이터 API 연동 현황</strong><span>호출 상태·지연·성공률 추적</span></div></button>
+          <button class="sidebar__item" data-page="page-news-ops" aria-expanded="false"><i class="ri-settings-4-line"></i><div><strong>뉴스 수집·정제 운영 화면</strong><span>실패 건·재시도·매핑 현황 관리</span></div></button>
+        </div>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="risk-banner">
+          <div>
+            <strong class="text-sm">신뢰 경고 요약</strong>
+            <p class="text-xs text-secondary">무역 API 1건 지연, 뉴스 태그 1건 재처리 중</p>
+          </div>
+          <button class="btn btn--secondary btn--sm" id="btn-risk-check">확인</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-panel">
+      <header class="topbar">
+        <div class="topbar__left">
+          <div>
+            <p class="text-xs text-tertiary">현재 화면</p>
+            <strong data-current-page>시장 스크리너 허브</strong>
+          </div>
+          <div class="topbar__meta">
+            <span class="filter-chip"><i class="ri-time-line"></i> 기준 생성 <span id="generated-at"></span></span>
+            <span class="filter-chip"><i class="ri-building-line"></i> <span id="total-companies"></span></span>
+            <span class="filter-chip"><i class="ri-alert-line"></i> <span id="trust-warning-count"></span></span>
+          </div>
+        </div>
+        <div class="topbar__right">
+          <label class="topbar__search">
+            <span class="sr-only">빠른 검색</span>
+            <input id="global-search" class="form-control" type="search" placeholder="Ctrl+K로 기업·업종·이슈 검색">
+          </label>
+          <button class="btn btn--ghost" id="btn-tour"><i class="ri-compass-3-line"></i> 가이드</button>
+          <button class="btn btn--secondary" id="btn-refresh"><i class="ri-refresh-line"></i> 기준 갱신</button>
+          <button class="btn btn--ghost" id="btn-drawer-toggle" aria-label="근거 드로어 접기 또는 펼치기"><i class="ri-sidebar-unfold-line"></i></button>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <section class="page-section is-active" id="page-screener" data-page="page-screener" aria-hidden="false">
+          <div class="page-header">
+            <div>
+              <p class="text-xs text-tertiary">화면 1</p>
+              <h2>시장 스크리너 허브</h2>
+              <p class="text-secondary">코스피·코스닥 100개 기업을 시장, 업종, 무역 연관도, 성장 델타, 뉴스 변화 기준으로 빠르게 좁힙니다.</p>
+            </div>
+            <div class="page-header__actions">
+              <span class="tag tooltip-meta" data-tippy-content="출처: 관세청, KRX, 산업통상자원부, 뉴스 메타 API">데이터 출처 보기</span>
+              <button class="btn btn--secondary" data-nav-target="page-compare">비교 워크벤치 열기</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid mb-5">
+            <article class="panel-card kpi-card">
+              <div class="panel-card__body">
+                <div class="kpi-card__meta"><span class="text-sm text-tertiary">관찰 우선 종목</span><span class="signal-pill" data-tone="safe">상위 변화</span></div>
+                <div class="kpi-card__value mt-3">17개</div>
+                <p class="text-sm text-secondary mt-2">무역 연관도 65점 이상, 성장 델타 8% 이상, 기사량 증가 동반</p>
+              </div>
+            </article>
+            <article class="panel-card kpi-card">
+              <div class="panel-card__body">
+                <div class="kpi-card__meta"><span class="text-sm text-tertiary">미국 노출 상위</span><span class="signal-pill" data-tone="safe">북미 수요</span></div>
+                <div class="kpi-card__value mt-3">29개</div>
+                <p class="text-sm text-secondary mt-2">자동차·배터리·방산 중심으로 미국 노출 강도 확대</p>
+              </div>
+            </article>
+            <article class="panel-card kpi-card">
+              <div class="panel-card__body">
+                <div class="kpi-card__meta"><span class="text-sm text-tertiary">환율 민감 경고</span><span class="signal-pill" data-tone="warn">주의</span></div>
+                <div class="kpi-card__value mt-3">11개</div>
+                <p class="text-sm text-secondary mt-2">원재료 수입 부담과 달러/원 상단 구간이 겹친 기업군</p>
+              </div>
+            </article>
+            <article class="panel-card kpi-card">
+              <div class="panel-card__body">
+                <div class="kpi-card__meta"><span class="text-sm text-tertiary">뉴스 기사량 급증</span><span class="signal-pill" data-tone="safe">보조 증거</span></div>
+                <div class="kpi-card__value mt-3">23%</div>
+                <p class="text-sm text-secondary mt-2">전주 대비 기사량 증가율, 단정이 아닌 참고 신호</p>
+              </div>
+            </article>
+          </div>
+
+          <div class="page-grid page-grid--two">
+            <article class="panel-card">
+              <div class="panel-card__header">
+                <div>
+                  <h3>우선 스크리닝</h3>
+                  <p class="text-sm text-secondary">정렬, 페이지네이션, 행 선택으로 비교 후보군을 수집합니다.</p>
+                </div>
+                <div class="table-toolbar">
+                  <span class="filter-chip">KOSPI / KOSDAQ</span>
+                  <span class="filter-chip">산업분류</span>
+                  <span class="filter-chip">수출·수입 정렬</span>
+                </div>
+              </div>
+              <div class="panel-card__body">
+                <div id="screener-table" class="table-shell data-table" aria-label="100개 기업 스크리너 테이블"></div>
+              </div>
+            </article>
+
+            <div class="stack-list">
+              <article class="panel-card">
+                <div class="panel-card__header">
+                  <div>
+                    <h3>상위 변화 트렌드</h3>
+                    <p class="text-sm text-secondary">무역 연계 상위군과 성장 델타 상위군의 흐름을 함께 봅니다.</p>
+                  </div>
+                  <span class="tag tooltip-meta" data-tippy-content="산식: 최근 7일 이동 평균 비교">산식 안내</span>
+                </div>
+                <div class="panel-card__body">
+                  <div id="main-trend-chart" class="chart-area"></div>
+                </div>
+              </article>
+              <article class="panel-card">
+                <div class="panel-card__header"><h3>빠른 시사점</h3></div>
+                <div class="panel-card__body rank-list">
+                  <div class="rank-item"><div><strong>북미 수요</strong><p class="text-xs text-tertiary">자동차·이차전지 동반 확대</p></div><strong>강</strong></div>
+                  <div class="rank-item"><div><strong>중국 회복</strong><p class="text-xs text-tertiary">반도체·세트 수요의 완만한 개선</p></div><strong>중</strong></div>
+                  <div class="rank-item"><div><strong>유럽 규제</strong><p class="text-xs text-tertiary">배터리 현지 공급망 기업 상대 우위</p></div><strong>중</strong></div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section class="page-section" id="page-map" data-page="page-map" aria-hidden="true">
+          <div class="page-header">
+            <div>
+              <p class="text-xs text-tertiary">화면 2</p>
+              <h2>시장/업종 맵 뷰</h2>
+              <p class="text-secondary">시장과 업종별 무역 연계 강도와 성장 델타를 히트맵처럼 확인합니다.</p>
+            </div>
+            <div class="map-legend">
+              <span class="legend-chip" style="--legend-color:#22c55e;">강한 연계</span>
+              <span class="legend-chip" style="--legend-color:#f59e0b;">중간 연계</span>
+              <span class="legend-chip" style="--legend-color:#ef4444;">낮은 연계</span>
+            </div>
+          </div>
+          <div class="page-grid page-grid--two">
+            <article class="panel-card">
+              <div class="panel-card__header"><div><h3>시장/업종 분포</h3><p class="text-sm text-secondary">각 셀에 trade score와 성장 델타를 함께 표기합니다.</p></div></div>
+              <div class="panel-card__body">
+                <div id="map-cells" class="heatmap-grid"></div>
+              </div>
+            </article>
+            <article class="panel-card">
+              <div class="panel-card__header"><div><h3>업종 평균 무역 연계</h3><p class="text-sm text-secondary">개별 종목이 아니라 업종 평균으로 먼저 큰 흐름을 봅니다.</p></div></div>
+              <div class="panel-card__body">
+                <div id="sector-heat-chart" class="chart-area chart-area--sm"></div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="page-section" id="page-compare" data-page="page-compare" aria-hidden="true">
+          <div class="page-header">
+            <div>
+              <p class="text-xs text-tertiary">화면 3</p>
+              <h2>기업 비교 워크벤치</h2>
+              <p class="text-secondary">동일 업종 안에서 2~6개 기업을 비교하며 상대 강약과 해석 포인트를 정리합니다.</p>
+            </div>
+            <div class="page-header__actions">
+              <button class="btn btn--secondary" data-nav-target="page-detail">선택 기업 상세 보기</button>
+            </div>
+          </div>
+          <div class="page-grid page-grid--split">
+            <article class="panel-card">
+              <div class="panel-card__header"><div><h3>상대 비교 레이더</h3><p class="text-sm text-secondary">무역 노출, 성장, 환율, 뉴스 열도를 한 번에 비교합니다.</p></div></div>
+              <div class="panel-card__body"><div id="compare-chart" class="chart-area"></div></div>
+            </article>
+            <article class="panel-card">
+              <div class="panel-card__header"><div><h3>후보군 메모</h3><p class="text-sm text-secondary">업종 내 상대 비교에서 왜 보이는지 한 줄로 정리합니다.</p></div></div>
+              <div class="panel-card__body comparison-grid" id="compare-company-list"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="page-section" id="page-detail" data-page="page-detail" aria-hidden="true">
+          <div class="page-header">
+            <div>
+              <p class="text-xs text-tertiary">화면 4</p>
+              <h2 id="detail-company-title">기업 근거 상세</h2>
+              <p id="detail-company-summary" class="text-secondary"></p>
+            </div>
+            <div class="page-header__actions">
+              <button class="btn btn--ghost" id="btn-copy-summary"><i class="ri-file-copy-line"></i> 근거 요약 복사</button>
+            </div>
+          </div>
+          <div class="page-grid page-grid--two">
+            <article class="panel-card">
+              <div class="panel-card__header"><div><h3>근거 항목</h3><p class="text-sm text-secondary">출처, 기준일, 산식을 모두 노출해 신뢰성을 설명합니다.</p></div></div>
+              <div class="panel-card__body evidence-list" id="detail-evidence"></div>
+            </article>
+            <article class="panel-card">
+              <div class="panel-card__header"><div><h3>해석 메모</h3><p class="text-sm text-secondary">추천이 아닌 판단 참고 중심으로 관찰 포인트를 정리합니다.</p></div></div>
+              <div class="panel-card__body stack-list">
+                <article class="memo-card"><strong>핵심 해석</strong><p class="text-sm text-secondary">북미 판매 비중과 환율 구간이 동시에 우호적일 때 실적 추정 상향 여지가 큽니다.</p></article>
+                <article class="memo-card"><strong>관찰 포인트</strong><p class="text-sm text-secondary">미국 인센티브 지속 여부, 유럽 경쟁 심화, 원자재 가격 반등 여부를 함께 확인해야 합니다.</p></article>
+                <article class="memo-card"><strong>주의 포인트</strong><p class="text-sm text-secondary">단기 뉴스 열도만으로 해석하지 말고 출하량과 지역 믹스 변화가 실제로 이어지는지 확인합니다.</p></article>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="page-section" id="page-exposure" data-page="page-exposure" aria-hidden="true">
+          <div class="page-header">
+            <div>
+              <p class="text-xs text-tertiary">화면 5</p>
+              <h2>수출입 노출 분석</h2>
+              <p class="text-secondary">미국, 중국, 유럽 노출과 수출·수입 방향성을 분리해 기업별 맥락을 봅니다.</p>
+            </div>
+          </div>
+          <div class="page-grid page-grid--two">
+            <article class="panel-card">
+              <div class="panel-card__header"><div><h3>권역별 노출 스택</h3><p class="text-sm text-secondary">기업별 국가·권역 노출을 겹쳐서 확인합니다.</p></div></div>
+              <div class="panel-card__body"><div id="exposure-chart" class="chart-area"></div></div>
+            </article>
+            <article class="panel-card">
+              <div class="panel-card__header"><div><h3>기업별 해석</h3><p class="text-sm text-secondary">수출 우위인지, 수입 혼합인지 맥락까지 함께 표시합니다.</p></div></div>
+              <div class="panel-card__body stack-list" id="exposure-list"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="page-section" id="page-fx" data-page="page-fx" aria-hidden="true">
+          <div class="page-header">
+            <div>
+              <p class="text-xs text-tertiary">화면 6</p>
+              <h2>환율 민감도 분석</h2>
+              <p class="text-secondary">달러/원 구간별로 수출 수혜와 수입 원가 부담이 어떻게 달라지는지 비교합니다.</p>
+            </div>
+          </div>
+          <div class="page-grid page-grid--two">
+            <article class="panel-card">
+              <div class="panel-card__header"><div><h3>업종별 우호 구간</h3><p class="text-sm text-secondary">업종마다 유리한 환율 구간의 폭이 다릅니다.</p></div></div>
+              <div class="panel-card__body"><div id="fx-chart" class="chart-area chart-area--sm"></div></div>
+            </article>
+            <article class="panel-card">
+              <div class="panel-card__header"><div><h3>구간별 영향 시나리오</h3><p class="text-sm text-secondary">단순 민감도가 아니라 어떤 해석이 필요한지 함께 정리합니다.</p></div></div>
+              <div class="panel-card__body stack-list" id="fx-scenario-list"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="page-section" id="page-news" data-page="page-news" aria-hidden="true">
+          <div class="page-header">
+            <div>
+              <p class="text-xs text-tertiary">화면 7</p>
+              <h2>이슈·뉴스 통합 뷰어</h2>
+              <p class="text-secondary">뉴스는 보조 증거입니다. 기사량보다 영향 키워드와 기업·업종 맥락을 함께 봅니다.</p>
+            </div>
+          </div>
+          <div class="page-grid page-grid--two">
+            <article class="panel-card">
+              <div class="panel-card__header"><div><h3>이슈 태그 분포</h3><p class="text-sm text-secondary">무엇이 기사량을 만들었는지 범주별로 먼저 봅니다.</p></div></div>
+              <div class="panel-card__body"><div id="issue-chart" class="chart-area chart-area--sm"></div></div>
+            </article>
+            <article class="panel-card">
+              <div class="panel-card__header"><div><h3>관련 뉴스 카드</h3><p class="text-sm text-secondary">뉴스 포털처럼 나열하지 않고 분석 보조 증거로 배치합니다.</p></div></div>
+              <div class="panel-card__body news-feed" id="news-feed"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="page-section" id="page-insight" data-page="page-insight" aria-hidden="true">
+          <div class="page-header">
+            <div>
+              <p class="text-xs text-tertiary">화면 8</p>
+              <h2>투자 판단 보조 센터</h2>
+              <p class="text-secondary">추천이 아니라 관찰 포인트와 상관 강도, 판단 참고 메모를 관리합니다.</p>
+            </div>
+          </div>
+          <div class="page-grid page-grid--two">
+            <article class="panel-card">
+              <div class="panel-card__header"><div><h3>상관 강도 메모</h3><p class="text-sm text-secondary">무역 연계와 성장 델타, 뉴스의 결합 강도를 텍스트로 설명합니다.</p></div></div>
+              <div class="panel-card__body insight-grid" id="insight-note-list"></div>
+            </article>
+            <article class="panel-card">
+              <div class="panel-card__header"><div><h3>판단 참고 메모</h3><p class="text-sm text-secondary">회의 전후 메모를 남겨 반복 판단의 일관성을 높입니다.</p></div></div>
+              <div class="panel-card__body">
+                <textarea id="memo-input" class="form-control memo-area" aria-label="판단 참고 메모 입력" placeholder="예: 북미 노출 확대는 유효하나 원자재 수입 부담과 기사량 과열을 함께 체크"></textarea>
+                <div class="inline-actions mt-4">
+                  <button class="btn btn--primary" id="btn-save-memo">메모 저장</button>
+                  <button class="btn btn--secondary" data-nav-target="page-api-status">운영 상태 확인</button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="page-section" id="page-api-status" data-page="page-api-status" aria-hidden="true">
+          <div class="page-header">
+            <div>
+              <p class="text-xs text-tertiary">화면 9</p>
+              <h2>실데이터 API 연동 현황</h2>
+              <p class="text-secondary">투자 화면의 신뢰 배지가 어떤 운영 상태에서 왔는지 API 지표로 보여줍니다.</p>
+            </div>
+          </div>
+          <div class="page-grid page-grid--two">
+            <article class="panel-card">
+              <div class="panel-card__header"><div><h3>API 상태 카드</h3><p class="text-sm text-secondary">호출 상태, 지연, 성공률, 최근 동기화를 함께 노출합니다.</p></div></div>
+              <div class="panel-card__body ops-grid" id="api-status-grid"></div>
+            </article>
+            <article class="panel-card">
+              <div class="panel-card__header"><div><h3>응답 추이</h3><p class="text-sm text-secondary">지연과 오류 건수를 시간대별로 확인합니다.</p></div></div>
+              <div class="panel-card__body"><div id="api-chart" class="chart-area chart-area--sm"></div></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="page-section" id="page-news-ops" data-page="page-news-ops" aria-hidden="true">
+          <div class="page-header">
+            <div>
+              <p class="text-xs text-tertiary">화면 10</p>
+              <h2>뉴스 수집·정제 운영 화면</h2>
+              <p class="text-secondary">뉴스 ingestion, 기업 매핑, 이슈 태그 정제 흐름과 실패 건, 재시도 현황을 관리합니다.</p>
+            </div>
+          </div>
+          <div class="page-grid page-grid--two">
+            <article class="panel-card">
+              <div class="panel-card__header"><div><h3>처리 파이프라인</h3><p class="text-sm text-secondary">뉴스 수집부터 태그 정제까지 각 단계의 상태를 확인합니다.</p></div></div>
+              <div class="panel-card__body status-matrix" id="news-ops-list"></div>
+            </article>
+            <article class="panel-card">
+              <div class="panel-card__header"><div><h3>운영 타임라인</h3><p class="text-sm text-secondary">최근 장애와 정상화 이력을 시간 역순으로 정리합니다.</p></div></div>
+              <div class="panel-card__body timeline-list" id="timeline-list"></div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <aside class="right-drawer" aria-label="선택 기업 근거 드로어">
+      <div class="drawer-header">
+        <div class="drawer-header__content">
+          <p class="text-xs text-tertiary">현재 비교 기준</p>
+          <h3 id="drawer-company-name">현대자동차</h3>
+          <p id="drawer-company-sector" class="text-sm text-secondary">KOSPI · 자동차</p>
+        </div>
+        <button class="btn btn--ghost btn--sm" data-nav-target="page-detail">상세</button>
+      </div>
+      <div class="drawer-body drawer-stack">
+        <article class="drawer-score">
+          <div class="meta-inline">
+            <strong id="drawer-score-label">판단 참고 상</strong>
+            <span class="signal-pill" data-tone="safe">근거 유지</span>
+          </div>
+          <p id="drawer-summary" class="text-sm text-secondary">현대자동차는 자동차 업종 내에서 무역 노출과 성장 델타를 함께 확인해야 하는 종목입니다.</p>
+          <div class="score-band"><span style="width:28%"></span><span style="width:32%"></span><span style="width:40%"></span></div>
+        </article>
+        <article class="panel-card">
+          <div class="panel-card__header"><h3>핵심 지표</h3></div>
+          <div class="panel-card__body drawer-metric-list">
+            <div class="drawer-metric"><span>수출 연관도</span><strong id="drawer-export">83점</strong></div>
+            <div class="drawer-metric"><span>성장 델타</span><strong id="drawer-growth">+11.7%</strong></div>
+            <div class="drawer-metric"><span>환율 민감도</span><strong id="drawer-usd">0.68</strong></div>
+          </div>
+        </article>
+        <article class="panel-card">
+          <div class="panel-card__header"><h3>근거 메타</h3></div>
+          <div class="panel-card__body drawer-metric-list">
+            <div class="drawer-metric"><span>출처</span><strong id="drawer-source">관세청·KRX·환율API</strong></div>
+            <div class="drawer-metric"><span>기준일</span><strong id="drawer-basedate">2026-03-07</strong></div>
+            <div class="drawer-metric"><span>설명</span><strong>출처/기준일/산식 확인 필수</strong></div>
+          </div>
+        </article>
+      </div>
+      <div class="drawer-footer">
+        <button class="btn btn--secondary w-full" data-nav-target="page-insight">판단 메모로 보내기</button>
+      </div>
+    </aside>
+  </div>
+
+  <div class="floating-alert" aria-live="polite" role="alert">
+    <article class="alert-card">
+      <div class="meta-inline">
+        <span class="signal-pill" data-tone="warn">운영 요약</span>
+        <strong>무역 API 응답 지연 1건</strong>
+      </div>
+      <p class="text-sm text-secondary mt-2">투자 화면에는 요약 배지만 노출하고, 상세 원인은 운영 화면에서 확인하도록 분리했습니다.</p>
+    </article>
+  </div>
+
+  <script src="../../_vendor/js/jquery.min.js"></script>
+  <script src="../../_vendor/js/dayjs.min.js"></script>
+  <script src="../../_vendor/js/dayjs-ko.js"></script>
+  <script src="../../_vendor/js/driver.min.js"></script>
+  <script src="../../_vendor/js/notyf.min.js"></script>
+  <script src="../../_vendor/js/sweetalert2.min.js"></script>
+  <script src="../../_vendor/js/tippy.umd.min.js"></script>
+  <script src="../../_vendor/js/floating-ui.min.js"></script>
+  <script src="../../_vendor/js/floating-ui-dom.min.js"></script>
+  <script src="../../_vendor/js/tabulator.min.js"></script>
+  <script src="../../_vendor/js/apexcharts.min.js"></script>
+
+  <script src="./js/data.js"></script>
+  <script src="./js/components.js"></script>
+  <script src="./js/interactions.js"></script>
+  <script src="./js/app.js"></script>
+
+  <script src="../../_vendor/fde/dark-mode.js"></script>
+</body>
+</html>

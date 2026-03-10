@@ -1,0 +1,907 @@
+/* pages.css - KR PMS P6 Integration Variant B */
+/* 페이지별 고유 스타일 */
+
+@layer custom {
+
+  /* ==========================================
+   * SCR-001: 사업 종합 관제 대시보드
+   * ========================================== */
+
+  #scr-001 .dashboard-hero {
+    background: linear-gradient(135deg, var(--color-primary-dark, #0D1F33) 0%, var(--color-primary, #1E3A5F) 100%);
+    border-radius: 10px;
+    padding: 20px 24px;
+    color: white;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+
+  #scr-001 .hero-title {
+    font-size: 16px;
+    font-weight: 700;
+    opacity: 0.9;
+    margin-bottom: 4px;
+  }
+
+  #scr-001 .hero-date {
+    font-size: 12px;
+    opacity: 0.6;
+  }
+
+  #scr-001 .hero-gauge {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-align: center;
+  }
+
+  #scr-001 .hero-gauge-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  #scr-001 .hero-gauge-value {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  #scr-001 .hero-gauge-label {
+    font-size: 11px;
+    opacity: 0.65;
+  }
+
+  #scr-001 .hero-gauge-sep {
+    width: 1px;
+    height: 40px;
+    background: rgba(255,255,255,0.15);
+  }
+
+  #scr-001 .behind-list-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  #scr-001 .behind-list-item:last-child {
+    border-bottom: none;
+  }
+
+  #scr-001 .pipeline-summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--color-border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  #scr-001 .pipeline-stage {
+    background: var(--color-surface-elevated);
+    padding: 14px;
+    text-align: center;
+    transition: background 0.15s;
+    cursor: pointer;
+  }
+
+  #scr-001 .pipeline-stage:hover {
+    background: var(--color-surface-sunken);
+  }
+
+  #scr-001 .pipeline-stage-count {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--color-text);
+    margin-bottom: 4px;
+  }
+
+  #scr-001 .pipeline-stage-label {
+    font-size: 11.5px;
+    color: var(--color-text-muted);
+  }
+
+  /* ==========================================
+   * SCR-002: 기성관리 내역
+   * ========================================== */
+
+  #scr-002 .tabulator-row-amount {
+    font-weight: 600;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ==========================================
+   * SCR-003: 기성 신청 상세
+   * ========================================== */
+
+  #scr-003 .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  #scr-003 .form-grid--3col {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+
+  #scr-003 .form-section-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin: 20px 0 12px 0;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--color-border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* ==========================================
+   * SCR-004: 설계변경 대장
+   * ========================================== */
+
+  #scr-004 .contract-delta-header {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  /* ==========================================
+   * SCR-006: 민자사업 생애주기
+   * ========================================== */
+
+  #scr-006 .spc-info-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  #scr-006 .spc-info-item {
+    background: var(--color-surface-elevated);
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  #scr-006 .spc-info-label {
+    font-size: 11px;
+    color: var(--color-text-muted);
+    font-weight: 500;
+  }
+
+  #scr-006 .spc-info-value {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-text);
+  }
+
+  /* ==========================================
+   * SCR-008: 공정관리 현황
+   * ========================================== */
+
+  #scr-008 .p6-sync-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    background: var(--color-primary-dark, #0D1F33);
+    color: white;
+    padding: 12px 18px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+  }
+
+  #scr-008 .p6-sync-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  #scr-008 .p6-sync-label {
+    font-size: 11.5px;
+    opacity: 0.65;
+    margin-bottom: 2px;
+  }
+
+  #scr-008 .p6-sync-value {
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+
+  #scr-008 .p6-overall-gauge {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  #scr-008 .p6-overall-pct {
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  #scr-008 .p6-overall-gap {
+    font-size: 13px;
+    color: #FCA5A5;
+    font-weight: 600;
+  }
+
+  #scr-008 .gantt-header {
+    display: flex;
+    height: 36px;
+    border-bottom: 2px solid var(--color-border-strong);
+    background: var(--color-surface-sunken);
+  }
+
+  #scr-008 .gantt-header-label {
+    width: 180px;
+    padding: 0 12px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    display: flex;
+    align-items: center;
+    border-right: 1px solid var(--color-border);
+    flex-shrink: 0;
+  }
+
+  #scr-008 .gantt-header-months {
+    flex: 1;
+    display: grid;
+    font-size: 10.5px;
+    color: var(--color-text-muted);
+    font-weight: 500;
+  }
+
+  #scr-008 .gantt-month-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-right: 1px solid var(--color-border);
+    padding: 0 4px;
+  }
+
+  /* ==========================================
+   * SCR-009: 휴일공사 승인
+   * ========================================== */
+
+  #scr-009 .holiday-alert-banner {
+    background: #FEF3C7;
+    border-left: 4px solid #D97706;
+    padding: 10px 14px;
+    border-radius: 0 6px 6px 0;
+    font-size: 12.5px;
+    color: #92400E;
+    font-weight: 500;
+    margin-bottom: 12px;
+  }
+
+  /* ==========================================
+   * SCR-011: 하도급 관리
+   * ========================================== */
+
+  #scr-011 .subcon-kpi-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  /* ==========================================
+   * SCR-013: 준공도서 분류/OCR
+   * ========================================== */
+
+  #scr-013 .doc-tree {
+    font-size: 12.5px;
+  }
+
+  #scr-013 .doc-tree-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background 0.1s;
+    color: var(--color-text);
+  }
+
+  #scr-013 .doc-tree-item:hover {
+    background: var(--color-surface-sunken);
+  }
+
+  #scr-013 .doc-tree-item.is-active {
+    background: var(--color-primary-light, #E8EEF4);
+    color: var(--color-primary);
+    font-weight: 600;
+  }
+
+  #scr-013 .doc-tree-l2 {
+    padding-left: 20px;
+  }
+
+  #scr-013 .doc-tree-l3 {
+    padding-left: 36px;
+  }
+
+  /* ==========================================
+   * SCR-014: 민자 시공관리 상세
+   * ========================================== */
+
+  #scr-014 .bto-btl-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    background: var(--color-primary-light, #E8EEF4);
+    color: var(--color-primary, #1E3A5F);
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid var(--color-primary-light, #E8EEF4);
+  }
+
+  /* ==========================================
+   * SCR-015: 민자 운영관리
+   * ========================================== */
+
+  #scr-015 .ops-card-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  #scr-015 .ops-card {
+    background: var(--color-surface-elevated);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  #scr-015 .ops-card:hover {
+    border-color: var(--color-primary);
+    box-shadow: 0 4px 12px rgba(30,58,95,0.08);
+  }
+
+  #scr-015 .ops-card-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    background: var(--color-primary-light, #E8EEF4);
+    color: var(--color-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  /* ==========================================
+   * SCR-016: 코드체계 관리
+   * ========================================== */
+
+  #scr-016 .code-tree-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  #scr-016 .code-tree-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--color-border);
+    transition: background 0.1s;
+  }
+
+  #scr-016 .code-tree-item:hover {
+    background: var(--color-surface-sunken);
+  }
+
+  #scr-016 .code-tree-item.is-active {
+    background: var(--color-primary-light, #E8EEF4);
+    color: var(--color-primary);
+    font-weight: 600;
+  }
+
+  #scr-016 .pincode-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+
+  #scr-016 .pincode-link--linked {
+    background: #D1FAE5;
+    color: #065F46;
+  }
+
+  #scr-016 .pincode-link--unlinked {
+    background: #FEF3C7;
+    color: #92400E;
+  }
+
+  /* ==========================================
+   * SCR-017: 권한/계정 관리
+   * ========================================== */
+
+  #scr-017 .account-status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  #scr-017 .account-status-chip--active {
+    background: #D1FAE5;
+    color: #065F46;
+  }
+
+  #scr-017 .account-status-chip--inactive {
+    background: var(--color-surface-sunken);
+    color: var(--color-text-muted);
+  }
+
+  #scr-017 .account-status-chip--preserved {
+    background: #DBEAFE;
+    color: #1D4ED8;
+  }
+
+  /* ==========================================
+   * Tabulator Custom Styles
+   * ========================================== */
+
+  .tabulator {
+    border-radius: 0 0 8px 8px;
+    border: none;
+    font-size: 13px;
+  }
+
+  .tabulator-header {
+    background: var(--color-surface-sunken) !important;
+    border-bottom: 2px solid var(--color-border-strong) !important;
+  }
+
+  .tabulator-col {
+    background: transparent !important;
+    border-right: 1px solid var(--color-border) !important;
+  }
+
+  .tabulator-col-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-secondary) !important;
+    text-transform: none;
+  }
+
+  .tabulator-row {
+    border-bottom: 1px solid var(--color-border) !important;
+    height: 40px;
+  }
+
+  .tabulator-row:hover {
+    background: var(--color-surface-sunken) !important;
+  }
+
+  .tabulator-row.tabulator-selected {
+    background: var(--color-primary-light, #E8EEF4) !important;
+  }
+
+  .tabulator-cell {
+    border-right: 1px solid var(--color-border) !important;
+    font-size: 13px;
+    color: var(--color-text);
+    padding: 0 10px !important;
+  }
+
+  .tabulator-footer {
+    background: var(--color-surface) !important;
+    border-top: 1px solid var(--color-border) !important;
+    padding: 6px 12px !important;
+    font-size: 12.5px;
+    color: var(--color-text-secondary);
+  }
+
+  /* ==========================================
+   * Notyf Custom
+   * ========================================== */
+
+  .notyf__toast {
+    font-family: var(--font-sans) !important;
+    font-size: 13.5px !important;
+    border-radius: 8px !important;
+  }
+
+  /* ==========================================
+   * Tippy Custom
+   * ========================================== */
+
+  .tippy-box[data-theme="pms"] {
+    background: var(--color-tooltip-bg, #1F2937);
+    color: var(--color-tooltip-text, #F9FAFB);
+    font-size: 12px;
+    border-radius: 5px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  }
+
+  .tippy-box[data-theme="pms"] .tippy-arrow::before {
+    color: var(--color-tooltip-bg, #1F2937);
+  }
+
+  /* ==========================================
+   * User Dropdown
+   * ========================================== */
+
+  .user-dropdown {
+    position: fixed;
+    right: 16px;
+    top: 60px;
+    width: 220px;
+    background: var(--color-surface-elevated);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    z-index: 800;
+    display: none;
+    overflow: hidden;
+  }
+
+  .user-dropdown.is-open {
+    display: block;
+  }
+
+  .user-dropdown-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-surface-sunken);
+  }
+
+  .user-dropdown-name {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--color-text);
+    margin-bottom: 2px;
+  }
+
+  .user-dropdown-role {
+    font-size: 12px;
+    color: var(--color-text-muted);
+  }
+
+  .user-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    font-size: 13px;
+    color: var(--color-text);
+    cursor: pointer;
+    transition: background 0.1s;
+    border: none;
+    background: transparent;
+    width: 100%;
+    text-align: left;
+  }
+
+  .user-dropdown-item:hover {
+    background: var(--color-surface-sunken);
+  }
+
+  .user-dropdown-item.danger {
+    color: var(--color-error);
+  }
+
+  /* ==========================================
+   * Notification Panel
+   * ========================================== */
+
+  .notification-panel {
+    position: fixed;
+    right: 16px;
+    top: 60px;
+    width: 340px;
+    background: var(--color-surface-elevated);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    z-index: 800;
+    display: none;
+    overflow: hidden;
+    max-height: 480px;
+    flex-direction: column;
+  }
+
+  .notification-panel.is-open {
+    display: flex;
+  }
+
+  .notification-panel-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--color-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .notification-panel-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-text);
+  }
+
+  .notification-list {
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .notification-item {
+    display: flex;
+    gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--color-border);
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+
+  .notification-item:hover {
+    background: var(--color-surface-sunken);
+  }
+
+  .notification-item.is-unread {
+    background: var(--color-primary-light, #E8EEF4);
+  }
+
+  .notification-item-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .notification-item-icon--warn { background: #FEF3C7; color: #D97706; }
+  .notification-item-icon--danger { background: #FEE2E2; color: #DC2626; }
+  .notification-item-icon--info { background: #DBEAFE; color: #2563EB; }
+  .notification-item-icon--success { background: #D1FAE5; color: #059669; }
+
+  .notification-item-text {
+    flex: 1;
+    font-size: 12.5px;
+    color: var(--color-text);
+    line-height: 1.4;
+  }
+
+  .notification-item-time {
+    font-size: 11px;
+    color: var(--color-text-muted);
+    margin-top: 3px;
+  }
+
+  /* ==========================================
+   * Floating Action Toolbar
+   * ========================================== */
+
+  .floating-toolbar {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 600;
+  }
+
+  .floating-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+    transition: all 0.2s;
+  }
+
+  .floating-btn--primary {
+    background: var(--color-primary, #1E3A5F);
+    color: white;
+  }
+
+  .floating-btn--primary:hover {
+    background: var(--color-primary-hover, #15294A);
+    transform: scale(1.05);
+  }
+
+  .floating-btn--secondary {
+    background: white;
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+  }
+
+  .floating-btn--secondary:hover {
+    background: var(--color-surface-sunken);
+    transform: scale(1.05);
+  }
+
+  /* ==========================================
+   * Form Elements
+   * ========================================== */
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .form-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .form-label .required {
+    color: var(--color-error);
+    font-size: 11px;
+  }
+
+  .form-input {
+    height: 36px;
+    padding: 0 10px;
+    font-size: 13.5px;
+    border: 1px solid var(--color-border);
+    border-radius: 5px;
+    background: var(--color-surface-elevated);
+    color: var(--color-text);
+    transition: border-color 0.15s, box-shadow 0.15s;
+    font-family: var(--font-sans);
+  }
+
+  .form-input:focus {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 2px rgba(30,58,95,0.12);
+  }
+
+  .form-input--error {
+    border-color: var(--color-error);
+    background: #FEF2F2;
+  }
+
+  .form-select {
+    height: 36px;
+    padding: 0 10px;
+    font-size: 13.5px;
+    border: 1px solid var(--color-border);
+    border-radius: 5px;
+    background: var(--color-surface-elevated);
+    color: var(--color-text);
+    cursor: pointer;
+    font-family: var(--font-sans);
+  }
+
+  .form-select:focus {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 2px rgba(30,58,95,0.12);
+  }
+
+  .form-textarea {
+    padding: 8px 10px;
+    font-size: 13.5px;
+    border: 1px solid var(--color-border);
+    border-radius: 5px;
+    background: var(--color-surface-elevated);
+    color: var(--color-text);
+    resize: vertical;
+    font-family: var(--font-sans);
+    min-height: 80px;
+  }
+
+  .form-textarea:focus {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 2px rgba(30,58,95,0.12);
+  }
+
+  .form-hint {
+    font-size: 11.5px;
+    color: var(--color-text-muted);
+    margin-top: 2px;
+  }
+
+  .form-error {
+    font-size: 11.5px;
+    color: var(--color-error);
+    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  /* ==========================================
+   * Empty State
+   * ========================================== */
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 48px 24px;
+    text-align: center;
+    color: var(--color-text-muted);
+  }
+
+  .empty-state-icon {
+    font-size: 40px;
+    opacity: 0.4;
+  }
+
+  .empty-state-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+  }
+
+  .empty-state-desc {
+    font-size: 12.5px;
+    color: var(--color-text-muted);
+    max-width: 300px;
+  }
+
+  /* ==========================================
+   * Loading State
+   * ========================================== */
+
+  .skeleton {
+    background: linear-gradient(90deg, var(--color-surface-sunken) 25%, var(--color-border) 50%, var(--color-surface-sunken) 75%);
+    background-size: 200% 100%;
+    animation: skeletonLoad 1.5s infinite;
+    border-radius: 4px;
+  }
+
+  @keyframes skeletonLoad {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+}

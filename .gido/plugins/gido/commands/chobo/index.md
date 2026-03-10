@@ -1,6 +1,6 @@
 ---
 name: gido:chobo
-description: Use when non-developers (PMs, planners) need simplified PDCA spec workflow
+description: 비개발자(PM, 기획자)를 위한 간소화된 PDCA 스펙 워크플로우 사용 시
 cli_command: gido chobo <subcommand> [args]
 category: chobo
 arguments:
@@ -37,19 +37,19 @@ workflows:
 
 ## Overview
 
-Chobo (초보) is a simplified PDCA-based spec workflow for non-developers (PMs, planners). It uses 5-file structure instead of formal EARS + RFC 2119 notation, making specs accessible to everyone.
+비개발자(PM, 기획자)를 위한 간소화된 PDCA 스펙 워크플로우입니다. 복잡한 EARS + RFC 2119 대신 5개 파일 구조를 사용하여 누구나 쉽게 스펙을 작성할 수 있습니다.
 
-**Core principle**: Simple specs for non-developers. Chobo → Convert → GIDO for developer handoff.
+**핵심 원칙**: 비개발자를 위한 간단한 스펙. Chobo → 변환 → GIDO로 개발자에게 인계.
 
 ## Chobo vs GIDO
 
 | Aspect | Chobo | GIDO |
 |--------|-------|------|
-| **Target** | PMs, Planners, Non-developers | Developers |
-| **Format** | PDCA 5-file structure | EARS + RFC 2119 |
-| **Complexity** | Simple, conversational | Formal, strict |
-| **Use Case** | Initial spec, quick start | Implementation, TDD |
-| **Workflow** | Plan → Design → Check → Act → Report | Spec → Validate → Plan → Implement |
+| **대상** | PM, 기획자, 비개발자 | 개발자 |
+| **형식** | PDCA 5파일 구조 | EARS + RFC 2119 |
+| **복잡도** | 간단, 대화형 | 엄격, 공식적 |
+| **용도** | 초기 스펙, 빠른 시작 | 구현, TDD |
+| **워크플로우** | 계획 → 설계 → 점검 → 행동 → 보고 | 스펙 → 검증 → 계획 → 구현 |
 
 ```
 Chobo (PM)  →  Convert  →  GIDO (Developer)
@@ -60,17 +60,17 @@ Chobo (PM)  →  Convert  →  GIDO (Developer)
 
 ## When to Use
 
-**Use when:**
-- You're a PM or planner (not a developer)
-- You need to create specs quickly
-- You prefer simple, conversational format
-- You're starting a new feature concept
-- You need to hand off to developers
+**사용 시점:**
+- PM, 기획자 등 비개발자인 경우
+- 빠르게 스펙을 작성해야 할 때
+- 간단한 대화 형식의 스펙을 선호할 때
+- 새로운 기능 개념을 시작할 때
+- 개발자에게 인계해야 할 때
 
-**Don't use when:**
-- You're a developer doing TDD (use `/gido:spec` instead)
-- You need formal requirements (use `/gido:spec` instead)
-- You're implementing code (use `/gido:tdd` instead)
+**사용하지 않을 때:**
+- 개발자로서 TDD를 수행할 때 (`/gido:spec` 사용)
+- 정형 요구사항이 필요할 때 (`/gido:spec` 사용)
+- 코드를 구현할 때 (`/gido:tdd` 사용)
 
 ## CLI Command
 
@@ -93,11 +93,11 @@ gido chobo <subcommand> [args]
 
 | File | Phase | Purpose | Questions to Answer |
 |------|-------|---------|---------------------|
-| requirements.md | Plan | Define requirements | What are we building? Why? Who is it for? |
-| design.md | Design | Design solution | How will it work? What does it look like? |
-| tasks.md | Check | Task breakdown | What needs to be done? Who does it? When? |
-| acceptance.md | Act | Acceptance criteria | How do we know it's done? What are success metrics? |
-| report.md | Report | Final report | What did we learn? What's next? |
+| requirements.md | Plan | 요구사항 정의 | 무엇을 구축할 것인가? 왜? 누구를 위한가? |
+| design.md | Design | 솔루션 설계 | 어떻게 작동할 것인가? 어떻게 생겼는가? |
+| tasks.md | Check | 작업 분해 | 무엇을 해야 하는가? 누가 언제? |
+| acceptance.md | Act | 수용 기준 | 완료된 것을 아는 방법? 성공 메트릭? |
+| report.md | Report | 최종 보고 | 무엇을 배웠는가? 다음 단계? |
 
 ## Subcommands
 
@@ -140,64 +140,64 @@ gido chobo <subcommand> [args]
 └─────────────────────────────────────────┘
 ```
 
-### Phase 1: Plan (requirements.md)
+### 1단계: 계획 (requirements.md)
 
-**What are we building?**
+**무엇을 구축할 것인가요?**
 
-- Define goals and objectives
-- Identify user needs
-- Set project scope
-- Define success criteria
+- 목표와 목적 정의
+- 사용자 요구 식별
+- 프로젝트 범위 설정
+- 성공 기준 정의
 
-**Example:**
+**예시:**
 ```markdown
-# Plan: User Login Feature
+# 계획: 사용자 로그인 기능
 
-## Goals
-- Allow users to log in with email/password
-- Provide secure authentication
+## 목표
+- 사용자가 이메일/비밀번호로 로그인할 수 있도록
+- 안전한 인증 제공
 
-## User Needs
-- Quick login process
-- Password recovery option
-- Remember me functionality
+## 사용자 요구
+- 빠른 로그인 프로세스
+- 비밀번호 재설정 옵션
+- 로그인 유지 기능
 
-## Scope
-- Email/password login only (MVP)
-- Social login (Phase 2)
-- 2FA (Phase 3)
+## 범위
+- 이메일/비밀번호 로그인만 (MVP)
+- 소셜 로그인 (2단계)
+- 2FA (3단계)
 ```
 
-### Phase 2: Design (design.md)
+### 2단계: 설계 (design.md)
 
-**How will it work?**
+**어떻게 작동할 것인가요?**
 
-- UI/UX mockups
-- User flow diagrams
-- Data structures
-- API endpoints (if applicable)
+- UI/UX 목업
+- 사용자 흐름 다이어그램
+- 데이터 구조
+- API 엔드포인트 (해당하는 경우)
 
-**Example:**
+**예시:**
 ```markdown
-# Design: User Login
+# 설계: 사용자 로그인
 
-## Screen Design
-- Login form: email input, password input, login button
-- Links: "Forgot password", "Sign up"
+## 화면 설계
+- 로그인 폼: 이메일 입력, 비밀번호 입력, 로그인 버튼
+- 링크: "비밀번호 찾기", "회원가입"
 
-## User Flow
-1. User enters email/password
-2. System validates credentials
-3. On success: redirect to dashboard
-4. On failure: show error message
+## 사용자 흐름
+1. 사용자가 이메일/비밀번호 입력
+2. 시스템이 자격증명 검증
+3. 성공 시: 대시보드로 리디렉션
+4. 실패 시: 오류 메시지 표시
 
-## Data Structure
-- Users table: id, email, password_hash, created_at
+## 데이터 구조
+- 사용자 테이블: id, email, password_hash, created_at
 ```
 
-### Phase 3: Check (tasks.md)
+### 3단계: 점검 (tasks.md)
 
-**What are the tasks?**
+**작업은 무엇인가요?**
 
 - Break down into actionable tasks
 - Assign owners

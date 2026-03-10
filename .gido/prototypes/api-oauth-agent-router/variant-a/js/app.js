@@ -1,0 +1,2 @@
+globalThis.navigateTo = function(pageId){ document.querySelectorAll('.page-section').forEach(el => el.classList.toggle('is-active', el.dataset.page === pageId)); document.querySelectorAll('[data-page-link]').forEach(el => el.classList.toggle('is-active', el.dataset.pageLink === pageId)); };
+document.addEventListener('DOMContentLoaded', () => { window.renderVariantA(); globalThis.navigateTo('page-dashboard'); });

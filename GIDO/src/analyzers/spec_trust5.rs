@@ -126,19 +126,27 @@ impl SpecTrust5Analysis {
         (t_map * 0.2) + (r_syntax * 0.2) + (u_std * 0.2) + (s_sec * 0.2) + (t_cov * 0.2)
     }
 
-    /// TRUST+ 전체 점수 (10개 요소 평균) - 참고용
+    /// TRUST+ 전체 점수 (적용 가능한 요소만 평균) - 참고용
+    /// Standard(전자정부프레임워크)는 eGovFrame 관련 스펙에만 적용
     pub fn trust5_plus_score(&self) -> f64 {
-        (self.traceability
+        let mut total = self.traceability
             + self.tested
             + self.rapid
             + self.readable
             + self.user_centric
             + self.unified
-            + self.standard
             + self.secured
             + self.test_driven
-            + self.trackable)
-            / 10.0
+            + self.trackable;
+        let mut count = 9.0;
+
+        // Standard는 eGovFrame 관련 스펙에만 포함
+        if self.details.has_egovframe {
+            total += self.standard;
+            count += 1.0;
+        }
+
+        total / count
     }
 }
 
@@ -286,15 +294,22 @@ impl SpecTrust5Analyzer {
             r"WHEN\s+.+\s+THE\s+SYSTEM\s+\*?\*?(SHALL|MUST|SHOULD)\*?\*?",
             r"THE\s+SYSTEM\s+\*?\*?(SHALL|MUST|SHOULD|MAY)\*?\*?",
             r"시스템은\s+\*?\*?(MUST|SHALL|SHOULD|MAY)\*?\*?",
-            // 이모지 기반 요구사항 패턴
-            r"🟢\*\*\[G-S[FR|ER]-\d{3}\]\*\*", // MVP
-            r"🔵\*\*\[G-S[FR|ER]-\d{3}\]\*\*", // Core
-            r"🟡\*\*\[G-S[FR|ER]-\d{3}\]\*\*", // Product
-            r"🔴\*\*\[G-S[FR|ER]-\d{3}\]\*\*", // RFP
+            // 이모지 기반 요구사항 패턴 (G-SFR-URL-001 등 하이픈 포함 형식)
+            r"🟢\s*\*\*\[G-[A-Z]+-[A-Z]+-\d{3}\]\*\*", // MVP
+            r"🔵\s*\*\*\[G-[A-Z]+-[A-Z]+-\d{3}\]\*\*", // Core
+            r"🟡\s*\*\*\[G-[A-Z]+-[A-Z]+-\d{3}\]\*\*", // Product
+            r"🔴\s*\*\*\[G-[A-Z]+-[A-Z]+-\d{3}\]\*\*", // RFP
             // RFC 2119 키워드 (YAML requirements 테이블 지원)
             r#"priority:\s*(MUST|SHALL|SHOULD|MAY)"#,
             r#"priority:\s*'(MUST|SHALL|SHOULD|MAY)'"#,
             r##"priority:\s*"(MUST|SHALL|SHOULD|MAY)""##,
+            // 한글 + RFC 2119 키워드 패턴 (볼드 마크다운 지원)
+            r"\*\*MUST\*\*",
+            r"\*\*SHALL\*\*",
+            r"\*\*SHOULD\*\*",
+            r"\*\*MAY\*\*",
+            r"\*\*SHALL NOT\*\*",
+            r"\*\*MUST NOT\*\*",
             // 한글 패턴
             r"(반드시|필수로|권장|선택적으로).*(해야|한다|할 수 있다)",
         ];
@@ -439,8 +454,8 @@ impl SpecTrust5Analyzer {
 
     /// S - Secured 분석 (보안 요구사항)
     fn analyze_secured(&self, analysis: &mut SpecTrust5Analysis, requirements: &str) {
-        // G-SER-* 보안 요구사항 패턴
-        let security_pattern = Regex::new(r"G-SER-\d{3}").unwrap();
+        // G-SER-* 보안 요구사항 패턴 (G-SER-INPUT-001 등 하이픈 포함 형식 지원)
+        let security_pattern = Regex::new(r"G-SER-[A-Z]+-\d{3}").unwrap();
         analysis.details.security_requirements_count =
             security_pattern.find_iter(requirements).count();
 
@@ -476,8 +491,8 @@ impl SpecTrust5Analyzer {
         requirements: &str,
         tasks: &Option<String>,
     ) {
-        // 요구사항 ID 개수
-        let req_id_pattern = Regex::new(r"G-[A-Z]{3}-\d{3}").unwrap();
+        // 요구사항 ID 개수 (G-SFR-URL-001 등 하이픈 포함 형식 지원)
+        let req_id_pattern = Regex::new(r"G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}").unwrap();
         analysis.details.requirement_ids_count = req_id_pattern.find_iter(requirements).count();
 
         // status 추적 확인
@@ -563,28 +578,30 @@ impl SpecTrust5Analyzer {
 
         // requirements에서 G-SFR → Task ID 연결 패턴
         let rtm_req_pattern =
-            Regex::new(r"(?i)(G-SFR|G-SER|G-INR|G-DAR|G-PRR|G-CNR).*(T-[A-Z]|Task-)").unwrap();
+            Regex::new(r"(?i)(G-SFR|G-SER|G-INR|G-DAR|G-PRR|G-CNR|G-PER|G-UIR|G-QUR|G-TER|G-COR).*(T-[A-Z]|Task-)").unwrap();
         rtm_count += rtm_req_pattern.find_iter(requirements).count();
 
         // design.md의 RTM 테이블에서 행 수 계산
         if let Some(content) = design {
-            // 테이블 형식: | G-SFR-001 | design.md#... | src/... | test/... |
-            // G-SFR로 시작하는 행 찾기
-            let rtm_table_pattern = Regex::new(r"\|\s*G-[A-Z]+-\d+").unwrap();
+            // 테이블 형식: | G-SFR-URL-001~004 | ... | src/... | tests/... |
+            // G-XXX(-XXX)*-NNN 패턴으로 시작하는 테이블 행
+            let rtm_table_pattern = Regex::new(r"\|\s*G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}").unwrap();
             rtm_count += rtm_table_pattern.find_iter(content).count();
 
-            // 또는 "| 요구사항 ID" 헤더가 있는 테이블
-            if content.contains("| 요구사항 ID") {
-                // 테이블 내의 G-XXX-XXX 패턴 수 계산
-                let id_pattern = Regex::new(r"G-[A-Z]+(-[A-Z]+)?-\d+").unwrap();
+            // "| Requirement |" 또는 "| 요구사항 ID" 헤더가 있는 테이블
+            if content.contains("| Requirement") || content.contains("| 요구사항 ID") {
+                let id_pattern = Regex::new(r"G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}").unwrap();
                 let table_ids = id_pattern.find_iter(content).count();
-                // 헤더 행 제외하고 실제 데이터 행만 (대략적으로 절반)
                 rtm_count += table_ids / 2;
             }
         }
 
         // tasks.md에서도 연결 확인
         if let Some(content) = tasks {
+            // "Requirement: G-SFR-URL-001" 형식 (tasks.md에서 사용)
+            let req_ref_pattern = Regex::new(r"Requirement:\s*G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}").unwrap();
+            rtm_count += req_ref_pattern.find_iter(content).count();
+
             // G-SFR-XXX → TASK-XXX 연결
             let task_link_pattern = Regex::new(r"G-[A-Z]+-\d+.*\[.*TASK-\d+").unwrap();
             rtm_count += task_link_pattern.find_iter(content).count();
@@ -645,30 +662,41 @@ impl SpecTrust5Analyzer {
     /// R - Rapid 분석 (신속성: 반복 개발)
     fn analyze_rapid(&self, analysis: &mut SpecTrust5Analysis, tasks: &Option<String>) {
         if let Some(content) = tasks {
-            // Sprint/Phase 계획 확인
+            // Sprint/Phase/Tier 계획 확인 (GIDO는 Tier 기반 분류 사용)
             analysis.details.has_sprint_plan = content.contains("Phase")
                 || content.contains("Sprint")
                 || content.contains("Milestone")
-                || content.contains("반복");
+                || content.contains("반복")
+                || content.contains("MVP Tier")
+                || content.contains("Core Tier")
+                || content.contains("Product Tier")
+                || content.contains("## MVP")
+                || content.contains("## Core")
+                || content.contains("## Product");
 
-            // Sprint/Phase 수
-            let phase_pattern = Regex::new(r"(?i)###?\s*Phase\s+\d|Phase\s+\d+:").unwrap();
+            // Sprint/Phase/Tier 수
+            let phase_pattern = Regex::new(
+                r"(?i)###?\s*Phase\s+\d|Phase\s+\d+:|##\s+(MVP|Core|Product|RFP)\s+(Tier)?",
+            )
+            .unwrap();
             analysis.details.sprint_count = phase_pattern.find_iter(content).count();
 
             // 리스크 관리 확인
-            analysis.details.has_risk_management =
-                content.contains("위험") || content.contains("리스크") || content.contains("Risk");
+            analysis.details.has_risk_management = content.contains("위험")
+                || content.contains("리스크")
+                || content.contains("Risk")
+                || content.contains("Blocker");
         }
 
         // Rapid 점수 계산
         let mut score: f64 = 0.0;
 
-        // Sprint 계획 존재 (40점)
+        // Sprint/Tier 계획 존재 (40점)
         if analysis.details.has_sprint_plan {
             score += 40.0;
         }
 
-        // Sprint/Phase 수 (30점) - 3개 이상이면 만점
+        // Sprint/Phase/Tier 수 (30점) - 3개 이상이면 만점
         if analysis.details.sprint_count >= 4 {
             score += 30.0;
         } else if analysis.details.sprint_count >= 2 {
@@ -686,19 +714,39 @@ impl SpecTrust5Analyzer {
     }
 
     /// U - User-centric 분석 (사용자 중심)
+    /// Gherkin Feature/Scenario, User Story, As a 패턴을 사용자 관점 요구사항으로 인정
     fn analyze_user_centric(
         &self,
         analysis: &mut SpecTrust5Analysis,
         requirements: &str,
         acceptance: &Option<String>,
     ) {
-        // User Story 확인
-        analysis.details.has_user_stories = requirements.contains("User Story")
+        // User Story / Gherkin Feature 확인
+        // acceptance.md의 Gherkin Feature/As a 패턴도 사용자 관점 요구사항으로 인정
+        let has_in_req = requirements.contains("User Story")
             || requirements.contains("사용자 스토리")
             || requirements.contains("Feature:");
 
-        // User Story 수
-        let story_pattern = Regex::new(r"(?i)(User\s+Story|Feature:|As\s+a\s+)").unwrap();
+        let has_in_acc = if let Some(content) = acceptance {
+            content.contains("Feature:")
+                || content.contains("As a")
+                || content.contains("Scenario:")
+                || content.contains("User Story")
+        } else {
+            false
+        };
+
+        // Stakeholders/Persona 확인 (사용자 관점 문서화)
+        let has_stakeholders = requirements.contains("Stakeholder")
+            || requirements.contains("이해관계자")
+            || requirements.contains("Persona")
+            || requirements.contains("Role");
+
+        analysis.details.has_user_stories = has_in_req || has_in_acc || has_stakeholders;
+
+        // User Story / Gherkin Feature 수
+        let story_pattern =
+            Regex::new(r"(?i)(User\s+Story|Feature:\s+\S|As\s+a\s+|Scenario:\s+\S)").unwrap();
         analysis.details.user_story_count = story_pattern.find_iter(requirements).count()
             + if let Some(content) = acceptance {
                 story_pattern.find_iter(content).count()
@@ -706,27 +754,36 @@ impl SpecTrust5Analyzer {
                 0
             };
 
-        // 피드백 섹션 확인
+        // 피드백/UAT 섹션 확인
         analysis.details.has_feedback_section = requirements.contains("피드백")
             || requirements.contains("Feedback")
-            || requirements.contains("사용자 의견");
+            || requirements.contains("사용자 의견")
+            || requirements.contains("UAT")
+            || requirements.contains("User Acceptance")
+            || if let Some(content) = acceptance {
+                content.contains("UAT")
+                    || content.contains("User Acceptance")
+                    || content.contains("사용자 인수")
+            } else {
+                false
+            };
 
         // User-centric 점수 계산
         let mut score: f64 = 0.0;
 
-        // User Story 존재 (40점)
+        // User Story / Feature 존재 (40점)
         if analysis.details.has_user_stories {
             score += 40.0;
         }
 
-        // User Story 수 (30점) - 3개 이상이면 만점
+        // User Story / Feature 수 (30점) - 3개 이상이면 만점
         if analysis.details.user_story_count >= 3 {
             score += 30.0;
         } else if analysis.details.user_story_count >= 1 {
             score += 15.0;
         }
 
-        // 피드백 섹션 (30점)
+        // 피드백/UAT 섹션 (30점)
         if analysis.details.has_feedback_section {
             score += 30.0;
         }

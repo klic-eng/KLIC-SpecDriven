@@ -4,7 +4,7 @@ title: "context-engineering Pre-Steering (확정 사항)"
 version: "1.0.0"
 type: pre-steering
 status: confirmed
-generated_at: "2026-02-15"
+generated_at: "2026-03-05"
 source: steering.md
 completion: 0/31
 ---
@@ -12,7 +12,7 @@ completion: 0/31
 # context-engineering Pre-Steering Document
 
 > 이 문서는 `steering.md`에서 **확정된 항목**만 추출한 배포용 문서입니다.
-> 생성일: 2026-02-15 | 완성도: 0/31 항목 확인
+> 생성일: 2026-03-05 | 완성도: 0/31 항목 확인
 
 ---
 

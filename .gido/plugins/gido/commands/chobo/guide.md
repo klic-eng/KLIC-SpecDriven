@@ -1,6 +1,6 @@
 ---
 name: gido:chobo:guide
-description: Use when learning PDCA methodology for spec writing
+description: 스펙 작성을 위한 PDCA 방법론 학습 시
 cli_command: gido chobo guide [phase]
 category: chobo
 arguments:
@@ -38,21 +38,21 @@ workflows:
 
 ## Overview
 
-Interactive guide for PDCA (Plan-Do-Check-Act) methodology. Learn how to write effective specs using the 5-file Chobo structure.
+PDCA (Plan-Do-Check-Act) 방법론에 대한 대화형 가이드입니다. 5개 파일 Chobo 구조를 사용하여 효과적인 스펙을 작성하는 방법을 배울 수 있습니다.
 
-**Core principle**: Learn by doing. Step-by-step guidance for each PDCA phase.
+**핵심 원칙**: 실습으로 학습. 각 PDCA 단계별 단계별 가이드.
 
 ## When to Use
 
-**Use when:**
-- Starting your first Chobo spec
-- Stuck on a specific PDCA phase
-- Need examples and best practices
-- Learning spec writing
+**사용 시점:**
+- 처음 Chobo 스펙을 시작할 때
+- 특정 PDCA 단계에서 막혔을 때
+- 예시와 모범 사례가 필요할 때
+- 스펙 작성을 학습할 때
 
-**Don't use when:**
-- You already know PDCA well
-- You need quick reference (use individual command help instead)
+**사용하지 않을 때:**
+- 이미 PDCA를 잘 알고 있을 때
+- 빠른 참조가 필요할 때 (개별 명령어 도움말 사용)
 
 ## CLI Command
 
@@ -118,55 +118,55 @@ gido chobo guide plan
 - What's in scope? Out of scope?
 - How will we measure success?
 
-**Example Output:**
+**예시 출력:**
 ```markdown
-## Plan Phase Guide
+## 계획 단계 가이드
 
-### Purpose
-Define what you're building and why it matters.
+### 목적
+무엇을 구축할 것인지와 그 이유를 정의합니다.
 
-### Structure
+### 구조
 
-#### 1. Goals
-What do you want to achieve?
-- "Allow users to log in securely"
-- "Increase user engagement by 20%"
+#### 1. 목표
+무엇을 달성하고 싶으신가요?
+- "사용자가 안전하게 로그인할 수 있도록"
+- "사용자 참여도 20% 증가"
 
-#### 2. User Needs
-Who are your users? What do they need?
-- Target users: customers, admins, partners
-- Pain points: current login is too slow
-- Desired outcome: login in < 5 seconds
+#### 2. 사용자 요구
+사용자는 누구인가요? 무엇이 필요한가요?
+- 대상 사용자: 고객, 관리자, 파트너
+- 문제점: 현재 로그인이 너무 느림
+- 원하는 결과: 5초 이내 로그인
 
-#### 3. Scope
-What's included? What's not?
+#### 3. 범위
+무엇이 포함되나요? 무엇이 제외되나요?
 
-**In Scope (MVP):**
-- Email/password login
-- Session management
-- Password reset
+**범위 내 (MVP):**
+- 이메일/비밀번호 로그인
+- 세션 관리
+- 비밀번호 재설정
 
-**Out of Scope (Phase 2):**
-- Social login (Google, Facebook)
-- Two-factor authentication
-- Biometric authentication
+**범위 외 (2단계):**
+- 소셜 로그인 (Google, Facebook)
+- 2단계 인증
+- 생체 인증
 
-#### 4. Success Criteria
-How will you know it's successful?
-- 95% successful login rate
-- Average login time < 5 seconds
-- < 1% support tickets for login issues
+#### 4. 성공 기준
+성공 여부를 어떻게 알겠어요?
+- 95% 로그인 성공률
+- 평균 로그인 시간 5초 미만
+- 로그인 문제로 인한 지원 티켓 1% 미만
 
-### Tips
-- Start with user problems, not solutions
-- Be specific about scope
-- Define measurable success criteria
-- Think about constraints (time, budget, resources)
+### 팁
+- 해결책이 아니라 사용자 문제에서 시작
+- 범위를 구체적으로 명시
+- 측정 가능한 성공 기준 정의
+- 제약 사항 고려 (시간, 예산, 리소스)
 
-### Common Mistakes
-- ❌ Too technical (focus on user needs)
-- ❌ Vague goals (make them specific)
-- ❌ No scope definition (leads to scope creep)
+### 일반적인 실수
+- ❌ 너무 기술적 (사용자 요구에 집중)
+- ❌ 모호한 목표 (구체적으로 작성)
+- ❌ 범위 정의 없음 (범위 크리프로 이어짐)
 ```
 
 ### 2. Design Phase (design.md)
@@ -186,18 +186,18 @@ gido chobo guide design
 
 **Example Output:**
 ```markdown
-## Design Phase Guide
+## 설계 단계 가이드
 
-### Purpose
-Design how the solution will work.
+### 목적
+솔루션이 어떻게 작동할지 설계합니다.
 
-### Structure
+### 구조
 
-#### 1. Screen Design (if applicable)
-Describe each screen:
-- Login form: email input, password input, login button
-- Navigation: header with logo, user menu
-- Layout: centered, max-width 400px
+#### 1. 화면 설계 (해당하는 경우)
+각 화면을 설명하세요:
+- 로그인 폼: 이메일 입력, 비밀번호 입력, 로그인 버튼
+- 네비게이션: 로고가 포함된 헤더, 사용자 메뉴
+- 레이아웃: 중앙 정렬, 최대 너비 400px
 
 #### 2. User Flow
 Step-by-step user journey:

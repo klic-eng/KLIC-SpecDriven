@@ -1,6 +1,6 @@
 ---
 name: gido:chobo:next
-description: Use when showing next steps in PDCA cycle for existing spec
+description: 기존 스펙의 PDCA 사이클 다음 단계 표시 시
 cli_command: gido chobo next <spec-name>
 category: chobo
 arguments:
@@ -35,21 +35,21 @@ workflows:
 
 ## Overview
 
-Shows the current PDCA progress and guides you to the next step. Helps you stay on track by showing what's completed and what needs to be done next.
+현재 PDCA 진행 상황을 표시하고 다음 단계를 안내합니다. 완료된 항목과 다음에 해야 할 작업을 보여주어 진행 상황을 파악할 수 있습니다.
 
-**Core principle**: Always know what's next. Clear guidance for continuing PDCA workflow.
+**핵심 원칙**: 항상 다음 단계를 알기. PDCA 워크플로우를 지속하기 위한 명확한 가이드.
 
 ## When to Use
 
-**Use when:**
-- You're working on a Chobo spec
-- You've completed a phase and need to know what's next
-- You want to check overall progress
-- You need guidance on the next step
+**사용 시점:**
+- Chobo 스펙을 작업 중일 때
+- 단계를 완료하고 다음 단계를 알아야 할 때
+- 전체 진행 상황을 확인하고 싶을 때
+- 다음 단계에 대한 가이드가 필요할 때
 
-**Don't use when:**
-- Starting a new spec (use `/gido:chobo:new` instead)
-- You need detailed PDCA guide (use `/gido:chobo:guide` instead)
+**사용하지 않을 때:**
+- 새 스펙 시작 (`/gido:chobo:new` 사용)
+- 상세 PDCA 가이드 필요 (`/gido:chobo:guide` 사용)
 
 ## CLI Command
 

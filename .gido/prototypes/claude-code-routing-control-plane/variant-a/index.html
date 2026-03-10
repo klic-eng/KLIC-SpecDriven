@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Routing Overview - Claude Code Routing Control Plane</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+
+  <link rel="stylesheet" href="../../_vendor/fonts/Pretendard/fonts.css">
+  <link rel="stylesheet" href="../../_vendor/fonts/RemixIcon/remixicon.css">
+
+  <link rel="stylesheet" href="../../_vendor/fde/reset.css">
+  <link rel="stylesheet" href="../../_vendor/fde/tokens.css">
+  <link rel="stylesheet" href="../../_vendor/fde/typography.css">
+  <link rel="stylesheet" href="../../_vendor/fde/components.css">
+  <link rel="stylesheet" href="../../_vendor/fde/utilities.css">
+  <link rel="stylesheet" href="../../_vendor/fde/animations.css">
+
+  <link rel="stylesheet" href="../../_vendor/css/notyf.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/driver.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/tabulator-modern.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/apexcharts.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/tom-select.min.css">
+
+  <link rel="stylesheet" href="../../_vendor/fde/vendor-overrides.css">
+  <link rel="stylesheet" href="../../_vendor/fde/themes/mono-slate.css">
+
+  <link rel="stylesheet" href="./css/layout.css">
+  <link rel="stylesheet" href="./css/pages.css">
+
+  <script>
+    (function() {
+      const saved = localStorage.getItem('fde-theme');
+      if (saved === 'dark') document.documentElement.classList.add('dark');
+    })();
+  </script>
+</head>
+<body>
+  <div class="alert-strip" id="alert-strip" aria-live="assertive"></div>
+
+  <div class="app-shell" id="app-shell">
+    <aside class="app-sidebar sidebar" aria-label="주 탐색">
+      <div class="sidebar-brand">
+        <div class="flex items-center gap-12 mb-12">
+          <div class="brand-mark"><i class="ri-route-line"></i></div>
+          <div class="sidebar-brand__text">
+            <div class="text-sm text-tertiary">Developer Control Plane</div>
+            <strong>Claude Code Routing</strong>
+          </div>
+        </div>
+        <div class="search-shell" data-tippy-content="Ctrl+K로 빠르게 화면을 검색합니다.">
+          <i class="ri-search-line"></i>
+          <input id="command-palette-input" type="text" placeholder="화면 검색 또는 section 검색" aria-label="화면 검색">
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav"></nav>
+
+      <div class="sidebar-footer">
+        <div class="card">
+          <div class="card__body sidebar-footer__meta">
+            <div class="text-sm text-tertiary mb-8">시연 포인트</div>
+            <div class="grid gap-8">
+              <div>Task type 별 모델 라우팅</div>
+              <div>1차 실패 후 graceful fallback</div>
+              <div>Transform 전/후 diff 비교</div>
+              <div>공식 지원 vs 현장 패턴 분리</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="app-main">
+      <header class="app-topbar" role="banner">
+        <div class="app-topbar__inner">
+          <div>
+            <div class="text-sm text-tertiary">Route intelligently / Fail gracefully / See everything</div>
+            <h1 class="m-0" id="current-screen-label">Routing Overview</h1>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn btn--ghost" id="btn-toggle-sidebar" type="button" aria-label="사이드바 접기 또는 펼치기"><i class="ri-sidebar-fold-line"></i></button>
+            <button class="btn btn--secondary" id="btn-check-compatibility" type="button"><i class="ri-shield-check-line"></i> 호환성 검증</button>
+            <button class="btn btn--ghost" id="btn-tour" type="button"><i class="ri-compass-3-line"></i> 가이드</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="app-content">
+        <div class="mobile-nav" id="mobile-nav"></div>
+
+        <section class="page-section is-active" data-page="overview" aria-hidden="false">
+          <div class="screen-header">
+            <div>
+              <h2>Routing Overview</h2>
+              <p class="text-secondary">client → router → transform → provider → model 흐름을 중심으로 현재 운영 상태를 한눈에 봅니다.</p>
+            </div>
+            <div class="screen-header__actions">
+              <button class="btn btn--primary" id="btn-simulate-fallback" type="button">Fallback 시뮬레이션</button>
+              <button class="btn btn--ghost" type="button" id="btn-copy-curl" data-copy-target="curl -X POST https://router.local/validate -H 'x-client: claude-code'">검증 명령 복사</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid mb-16" id="kpi-grid"></div>
+
+          <div class="workspace-grid">
+            <div class="stack-grid">
+              <article class="card">
+                <div class="card__body">
+                  <div class="flex items-center justify-between mb-12">
+                    <h3 class="m-0">요청 경로 시각화</h3>
+                    <span class="status-pill" data-tone="safe">정상 경로 93%</span>
+                  </div>
+                  <div class="route-path mb-16">
+                    <span class="route-node"><i class="ri-terminal-box-line"></i> Client</span>
+                    <span class="route-arrow"><i class="ri-arrow-right-line"></i></span>
+                    <span class="route-node"><i class="ri-share-forward-line"></i> Router</span>
+                    <span class="route-arrow"><i class="ri-arrow-right-line"></i></span>
+                    <span class="route-node"><i class="ri-code-s-slash-line"></i> Transform</span>
+                    <span class="route-arrow"><i class="ri-arrow-right-line"></i></span>
+                    <span class="route-node" data-stage="provider"><i class="ri-server-line"></i> Provider</span>
+                    <span class="route-arrow"><i class="ri-arrow-right-line"></i></span>
+                    <span class="route-node"><i class="ri-cpu-line"></i> Model</span>
+                  </div>
+                  <div id="overview-chart"></div>
+                </div>
+              </article>
+
+              <article class="card">
+                <div class="card__body">
+                  <div class="flex items-center justify-between mb-12">
+                    <h3 class="m-0">실행 우선순위</h3>
+                    <span class="tag-pill">generated <span id="generated-at"></span></span>
+                  </div>
+                  <div class="triple-grid">
+                    <article class="trace-step">
+                      <strong>Route intelligently</strong>
+                      <p class="text-secondary mt-8">task type, capability slot, 비용, 지연을 함께 고려합니다.</p>
+                    </article>
+                    <article class="trace-step">
+                      <strong>Fail gracefully</strong>
+                      <p class="text-secondary mt-8">1차 실패 후 fallback chain과 support boundary를 즉시 적용합니다.</p>
+                    </article>
+                    <article class="trace-step">
+                      <strong>See everything</strong>
+                      <p class="text-secondary mt-8">trace, timeline, incident class를 증거 중심으로 남깁니다.</p>
+                    </article>
+                  </div>
+                </div>
+              </article>
+            </div>
+
+            <div class="stack-grid">
+              <article class="card support-boundary" id="support-boundary-card">
+                <div class="card__body">
+                  <h3 class="m-0 mb-12">Operational Support Boundary</h3>
+                  <p class="text-secondary mb-12">Connectable ≠ Compatible. 연결 성공과 기능 호환은 별도 검증 대상으로 취급합니다.</p>
+                  <div id="trust-surface-list" class="trust-panel__list trust-surface"></div>
+                </div>
+              </article>
+
+              <article class="card">
+                <div class="card__body">
+                  <h3 class="m-0 mb-12">빠른 검색</h3>
+                  <div id="command-results" class="timeline-stream"></div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section class="page-section" data-page="compatibility" aria-hidden="true">
+          <div class="screen-header">
+            <div>
+              <h2>Compatibility Summary</h2>
+              <p class="text-secondary">연결 가능성과 기능 호환성을 분리한 매트릭스로 운영 리스크를 설명합니다.</p>
+            </div>
+          </div>
+          <article class="card mb-16">
+            <div class="card__body">
+              <div class="flex items-center justify-between mb-12">
+                <h3 class="m-0">호환성 온도계</h3>
+                <div class="inline-actions">
+                  <span class="legend-chip">지원</span>
+                  <span class="legend-chip">부분 지원</span>
+                  <span class="legend-chip">미확정</span>
+                </div>
+              </div>
+              <div class="compat-summary-bar"></div>
+            </div>
+          </article>
+          <article class="card" id="compatibility-matrix">
+            <div class="card__body table-wrap">
+              <table class="table matrix-table dense-table">
+                <thead>
+                  <tr>
+                    <th>Client</th>
+                    <th>Provider</th>
+                    <th>Model</th>
+                    <th>연결</th>
+                    <th>기능 호환</th>
+                    <th>지원 범위</th>
+                    <th>출처</th>
+                  </tr>
+                </thead>
+                <tbody id="compatibility-rows"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <section class="page-section" data-page="support-boundary" aria-hidden="true">
+          <div class="screen-header">
+            <div>
+              <h2>Support Boundary</h2>
+              <p class="text-secondary">공식 지원, 문서화 패턴, 현장 패턴, 미확정 영역을 구분해 책임 범위를 명확히 합니다.</p>
+            </div>
+          </div>
+          <div class="boundary-grid">
+            <article class="card support-boundary">
+              <div class="card__body">
+                <h3 class="m-0 mb-12">지원 범위 선언 블록</h3>
+                <div class="grid gap-8">
+                  <div class="boundary-item">공식 지원: provider-native auth 및 검증된 protocol contract</div>
+                  <div class="boundary-item">문서화 패턴: 문서상 연결되나 기능 호환은 추가 확인 필요</div>
+                  <div class="boundary-item">현장 패턴: 운영 경험은 있으나 책임 경계 밖</div>
+                  <div class="boundary-item">미확정: 연결 또는 기능 계약 모두 추가 실험 필요</div>
+                </div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card__body">
+                <h3 class="m-0 mb-12">Trust Surface 분포</h3>
+                <div id="trust-chart"></div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="page-section" data-page="provider-registry" aria-hidden="true">
+          <div class="screen-header">
+            <div>
+              <h2>Provider Registry</h2>
+              <p class="text-secondary">provider별 인증 패턴, 지연, 지원 상태를 정리합니다.</p>
+            </div>
+          </div>
+          <article class="card">
+            <div class="card__body">
+              <div id="provider-table"></div>
+            </div>
+          </article>
+          <article class="card mt-16">
+            <div class="card__body table-wrap">
+              <table class="table dense-table">
+                <thead>
+                  <tr>
+                    <th>Provider</th>
+                    <th>지원 상태</th>
+                    <th>인증</th>
+                    <th>리전</th>
+                    <th>P95</th>
+                    <th>모델 수</th>
+                    <th>비고</th>
+                  </tr>
+                </thead>
+                <tbody id="provider-registry-rows"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <section class="page-section" data-page="model-registry" aria-hidden="true">
+          <div class="screen-header">
+            <div>
+              <h2>Model Registry</h2>
+              <p class="text-secondary">model alias, provider resolve 결과, capability slot과 pinning 정책을 검토합니다.</p>
+            </div>
+          </div>
+          <article class="card">
+            <div class="card__body table-wrap">
+              <table class="table dense-table">
+                <thead>
+                  <tr>
+                    <th>Alias</th>
+                    <th>Resolved Model</th>
+                    <th>Provider</th>
+                    <th>Capability Slot</th>
+                    <th>Pinning</th>
+                    <th>Support</th>
+                  </tr>
+                </thead>
+                <tbody id="model-registry-rows"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <section class="page-section" data-page="gateway-registry" aria-hidden="true">
+          <div class="screen-header">
+            <div>
+              <h2>Gateway Registry</h2>
+              <p class="text-secondary">gateway hop이 신뢰면과 호환성에 미치는 영향을 구조적으로 보여줍니다.</p>
+            </div>
+          </div>
+          <div class="registry-grid" id="gateway-grid"></div>
+        </section>
+
+        <section class="page-section" data-page="routing-rules" aria-hidden="true">
+          <div class="screen-header">
+            <div>
+              <h2>Routing Rules Studio</h2>
+              <p class="text-secondary">task type마다 primary / fallback / transform 조합을 설계합니다.</p>
+            </div>
+          </div>
+          <div class="editor-grid">
+            <article class="card">
+              <div class="card__body">
+                <div class="flex items-center justify-between mb-12">
+                  <h3 class="m-0">Rule Set</h3>
+                  <span class="tag-pill">4 active policies</span>
+                </div>
+                <div class="timeline-stream" id="routing-rule-list"></div>
+              </div>
+            </article>
+            <article class="card sticky-card">
+              <div class="card__body">
+                <h3 class="m-0 mb-12">정책 가드레일</h3>
+                <div class="grid gap-8 text-secondary">
+                  <div class="support-item">공식 지원 경로를 기본 우선순위로 유지</div>
+                  <div class="support-item">현장 패턴 사용 시 boundary notice 의무화</div>
+                  <div class="support-item">fallback은 capability slot mismatch 기준으로만 허용</div>
+                  <div class="support-item">reasoning route는 model pinning 강제</div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="page-section" data-page="fallback-chain" aria-hidden="true">
+          <div class="screen-header">
+            <div>
+              <h2>Fallback Chain Editor</h2>
+              <p class="text-secondary">1차 실패 이후 어떤 순서로 안전하게 우회할지 단계별로 정의합니다.</p>
+            </div>
+          </div>
+          <div class="playbook-steps" id="fallback-list"></div>
+        </section>
+
+        <section class="page-section" data-page="task-router" aria-hidden="true">
+          <div class="screen-header">
+            <div>
+              <h2>Task-Type Router</h2>
+              <p class="text-secondary">같은 요청도 업무 유형에 따라 다른 모델로 보낸다는 점을 명확히 시연합니다.</p>
+            </div>
+          </div>
+          <article class="card">
+            <div class="card__body table-wrap">
+              <table class="table dense-table">
+                <thead>
+                  <tr>
+                    <th>Task Type</th>
+                    <th>Selected Model</th>
+                    <th>선정 이유</th>
+                    <th>예상 지연</th>
+                  </tr>
+                </thead>
+                <tbody id="task-route-rows"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <section class="page-section" data-page="transform-lab" aria-hidden="true">
+          <div class="screen-header">
+            <div>
+              <h2>Transform Lab</h2>
+              <p class="text-secondary">transform 전/후 diff 비교로 header preservation과 alias 변환을 검증합니다.</p>
+            </div>
+          </div>
+          <div class="contract-grid">
+            <article class="card">
+              <div class="card__body">
+                <h3 class="m-0 mb-12">Transform Diff</h3>
+                <div class="diff-view" id="transform-diff"></div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card__body">
+                <h3 class="m-0 mb-12">검증 포인트</h3>
+                <div class="grid gap-8 text-secondary">
+                  <div class="support-item">Header Preservation 유지</div>
+                  <div class="support-item">Provider-native auth skip 여부</div>
+                  <div class="support-item">Model Alias Mapping 결과</div>
+                  <div class="support-item">OpenAI-compatible shim 적용 범위</div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="page-section" data-page="protocol-check" aria-hidden="true">
+          <div class="screen-header">
+            <div>
+              <h2>Protocol Contract Check</h2>
+              <p class="text-secondary">기능 호환 계약을 항목별로 검증하여 출시 전 리스크를 줄입니다.</p>
+            </div>
+          </div>
+          <div class="dual-kpi-grid">
+            <article class="card">
+              <div class="card__body">
+                <h3 class="m-0 mb-12">필수 계약</h3>
+                <div class="grid gap-8">
+                  <div class="support-item">messages schema</div>
+                  <div class="support-item">tool call payload</div>
+                  <div class="support-item">header preservation</div>
+                  <div class="support-item">stream close semantics</div>
+                </div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card__body">
+                <h3 class="m-0 mb-12">최근 결과</h3>
+                <div class="grid gap-8">
+                  <div class="support-item">통과 14건</div>
+                  <div class="support-item">경고 3건</div>
+                  <div class="support-item">차단 1건</div>
+                  <div class="support-item">재검증 필요 2건</div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="page-section" data-page="alias-translator" aria-hidden="true">
+          <div class="screen-header">
+            <div>
+              <h2>Model Alias Translator</h2>
+              <p class="text-secondary">모델명 번역기를 통해 alias drift를 빠르게 진단합니다.</p>
+            </div>
+          </div>
+          <div class="editor-grid">
+            <article class="card">
+              <div class="card__body">
+                <label class="form-label" for="alias-input">Alias 입력</label>
+                <div class="inline-actions mb-12">
+                  <input class="form-control" id="alias-input" value="claude-sonnet" aria-label="모델 alias 입력">
+                  <button class="btn btn--primary" id="btn-translate-alias" type="button">번역 실행</button>
+                </div>
+                <div class="translator-result diff-view" id="translator-result">Resolved: anthropic/claude-sonnet-4-5</div>
+              </div>
+            </article>
+            <article class="card sticky-card">
+              <div class="card__body">
+                <h3 class="m-0 mb-12">번역 원칙</h3>
+                <div class="grid gap-8 text-secondary">
+                  <div class="support-item">alias는 provider와 분리 관리</div>
+                  <div class="support-item">reasoning route는 pinning 강제</div>
+                  <div class="support-item">fallback은 별도 alias 체계 유지</div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="page-section" data-page="debug-trace" aria-hidden="true">
+          <div class="screen-header">
+            <div>
+              <h2>Debug Trace Viewer</h2>
+              <p class="text-secondary">실제 결정 근거, transform, fallback 기록을 시간순으로 살펴봅니다.</p>
+            </div>
+          </div>
+          <div class="timeline-stream" id="trace-list"></div>
+        </section>
+
+        <section class="page-section" data-page="route-timeline" aria-hidden="true">
+          <div class="screen-header">
+            <div>
+              <h2>Route Timeline</h2>
+              <p class="text-secondary">장애 감지와 복구의 시간 흐름을 추적해 후속 학습에 활용합니다.</p>
+            </div>
+          </div>
+          <div class="timeline-stream" id="timeline-list"></div>
+        </section>
+
+        <section class="page-section" data-page="health-latency" aria-hidden="true">
+          <div class="screen-header">
+            <div>
+              <h2>Health & Latency Monitor</h2>
+              <p class="text-secondary">route health와 지연 변화를 동시에 확인해 운영 이상 징후를 조기에 탐지합니다.</p>
+            </div>
+          </div>
+          <div class="route-health mb-16">
+            <article class="card"><div class="card__body"><div class="text-secondary">Anthropic</div><div class="metric-card__value">98.7%</div></div></article>
+            <article class="card"><div class="card__body"><div class="text-secondary">OpenAI</div><div class="metric-card__value">99.1%</div></div></article>
+            <article class="card"><div class="card__body"><div class="text-secondary">Gateway Alerts</div><div class="metric-card__value">4건</div></div></article>
+          </div>
+          <article class="card">
+            <div class="card__body">
+              <div id="health-chart"></div>
+            </div>
+          </article>
+        </section>
+
+        <section class="page-section" data-page="incident-classifier" aria-hidden="true">
+          <div class="screen-header">
+            <div>
+              <h2>Incident Classifier</h2>
+              <p class="text-secondary">연결 성공 vs 기능 호환 차이, 헤더 손실, alias drift 등 장애 유형을 분류합니다.</p>
+            </div>
+          </div>
+          <div class="incident-grid">
+            <article class="card">
+              <div class="card__body">
+                <div id="incident-chart"></div>
+              </div>
+            </article>
+            <article class="card sticky-card">
+              <div class="card__body" id="incident-grid"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="page-section" data-page="error-kb" aria-hidden="true">
+          <div class="screen-header">
+            <div>
+              <h2>Error Knowledge Base</h2>
+              <p class="text-secondary">반복되는 오류를 운영 지식으로 축적하고 재현 가능한 조치와 연결합니다.</p>
+            </div>
+          </div>
+          <div class="knowledge-list" id="knowledge-list"></div>
+        </section>
+
+        <section class="page-section" data-page="recovery-playbook" aria-hidden="true">
+          <div class="screen-header">
+            <div>
+              <h2>Recovery Playbook</h2>
+              <p class="text-secondary">장애 대응 절차를 팀 공통 실행 흐름으로 정리합니다.</p>
+            </div>
+          </div>
+          <div class="playbook-steps" id="playbook-list"></div>
+        </section>
+
+        <section class="page-section" data-page="setup-activation" aria-hidden="true">
+          <div class="screen-header">
+            <div>
+              <h2>Setup & Activation</h2>
+              <p class="text-secondary">실제 활성화 전 필수 체크를 빠짐없이 수행합니다.</p>
+            </div>
+            <div class="screen-header__actions">
+              <button class="btn btn--primary" id="btn-setup-save" type="button">설정 저장</button>
+            </div>
+          </div>
+          <div class="setup-grid" id="setup-grid"></div>
+        </section>
+
+        <section class="page-section" data-page="presets-rollout" aria-hidden="true">
+          <div class="screen-header">
+            <div>
+              <h2>Presets & Team Rollout</h2>
+              <p class="text-secondary">권장 설정을 팀별 preset으로 표준화하고 rollout 일정을 추적합니다.</p>
+            </div>
+          </div>
+          <div class="preset-grid" id="preset-grid"></div>
+        </section>
+      </div>
+    </main>
+
+    <aside class="app-trust-panel" aria-label="운영 신뢰 패널">
+      <div class="trust-panel__section">
+        <div class="text-sm text-tertiary mb-8">Trust Panel</div>
+        <h3 class="m-0 mb-12">운영 문맥</h3>
+        <p class="text-secondary" id="trust-panel-note">같은 요청이 어떤 경로를 거치는지 전체 흐름을 즉시 파악합니다.</p>
+      </div>
+      <div class="trust-panel__section">
+        <div class="card">
+          <div class="card__body">
+            <div class="flex items-center justify-between mb-12">
+              <h3 class="m-0">Boundary Signal</h3>
+              <span class="status-pill" data-tone="warn">주의</span>
+            </div>
+            <div class="trust-panel__list">
+              <div class="mini-stat"><span>공식 지원 경로</span><strong>18</strong></div>
+              <div class="mini-stat"><span>현장 패턴 경로</span><strong>7</strong></div>
+              <div class="mini-stat"><span>미확정 호환</span><strong>4</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="trust-panel__section">
+        <div class="card">
+          <div class="card__body">
+            <h3 class="m-0 mb-12">시연 체크리스트</h3>
+            <div class="trust-panel__list">
+              <div class="feed-item">같은 요청이 task type에 따라 다른 모델로 가는지 시연</div>
+              <div class="feed-item">1차 실패 후 fallback chain 실행 시연</div>
+              <div class="feed-item">Transform 전/후 diff 증거 확인</div>
+              <div class="feed-item">공식 지원과 현장 패턴 비교 설명</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script src="../../_vendor/js/jquery.min.js"></script>
+  <script src="../../_vendor/js/dayjs.min.js"></script>
+  <script src="../../_vendor/js/dayjs-ko.js"></script>
+  <script src="../../_vendor/js/notyf.min.js"></script>
+  <script src="../../_vendor/js/driver.min.js"></script>
+  <script src="../../_vendor/js/sweetalert2.min.js"></script>
+  <script src="../../_vendor/js/popper.min.js"></script>
+  <script src="../../_vendor/js/tippy.umd.min.js"></script>
+  <script src="../../_vendor/js/floating-ui.min.js"></script>
+  <script src="../../_vendor/js/floating-ui-dom.min.js"></script>
+  <script src="../../_vendor/js/tabulator.min.js"></script>
+  <script src="../../_vendor/js/apexcharts.min.js"></script>
+  <script src="../../_vendor/js/fuse.min.js"></script>
+  <script src="../../_vendor/js/clipboard.min.js"></script>
+  <script src="../../_vendor/js/tom-select.complete.min.js"></script>
+
+  <script src="./js/data.js"></script>
+  <script src="./js/components.js"></script>
+  <script src="./js/interactions.js"></script>
+  <script src="./js/app.js"></script>
+
+  <script src="../../_vendor/fde/dark-mode.js"></script>
+</body>
+</html>

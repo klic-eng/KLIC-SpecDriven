@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>장비 연동 현황 - 보건환경 LIMS</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.min.css">
+  <link rel="stylesheet" href="./css/basic.css">
+  <link rel="stylesheet" href="./css/main.css">
+  <link rel="stylesheet" href="./css/sub.css">
+</head>
+<body>
+  <div class="layout">
+    <!-- Sidebar -->
+    <nav class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">
+          <div class="logo-icon"><i class="ri-flask-line"></i></div>
+          <span class="brand-text">환경분석 LIMS</span>
+        </div>
+        <button class="sidebar-toggle"><i class="ri-menu-fold-line"></i></button>
+      </div>
+
+      <ul class="sidebar-menu">
+        <li><a href="index.html"><i class="ri-dashboard-line"></i><span>대시보드</span></a></li>
+
+        <li class="menu-section">시료 관리</li>
+        <li><a href="sample_list.html"><i class="ri-test-tube-line"></i><span>시료 목록</span></a></li>
+        <li><a href="request_form.html"><i class="ri-file-add-line"></i><span>의뢰 접수</span></a></li>
+
+        <li class="menu-section">성적서</li>
+        <li><a href="certificate_list.html"><i class="ri-file-text-line"></i><span>성적서 관리</span></a></li>
+
+        <li class="menu-section">관리</li>
+        <li class="active"><a href="equipment_status.html"><i class="ri-cpu-line"></i><span>장비 연동 현황</span></a></li>
+        <li><a href="audit_trail.html"><i class="ri-history-line"></i><span>Audit Trail</span></a></li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <div class="dropdown">
+          <button class="dropdown-toggle user-profile">
+            <div class="avatar">김</div>
+            <div class="user-info">
+              <div class="user-name">김보건</div>
+              <div class="user-role">연구소 팀장</div>
+            </div>
+            <i class="ri-arrow-down-s-line"></i>
+          </button>
+          <div class="dropdown-menu">
+            <a href="#"><i class="ri-user-line"></i> 내 정보</a>
+            <a href="#"><i class="ri-settings-3-line"></i> 설정</a>
+            <a href="#" class="text-danger"><i class="ri-logout-box-line"></i> 로그아웃</a>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="breadcrumb">
+            <a href="index.html">홈</a>
+            <i class="ri-arrow-right-s-line"></i>
+            <span>장비 연동 현황</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="text-muted text-sm"><i class="ri-refresh-line"></i> 5초마다 자동 갱신</span>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <div class="page-header">
+          <h1>장비 연동 현황</h1>
+          <p class="text-muted">분석 장비의 실시간 상태와 Raw Data 수신 현황을 모니터링합니다.</p>
+        </div>
+
+        <!-- 장비 가동률 요약 -->
+        <div class="kpi-grid" style="margin-bottom: var(--space-6);">
+          <div class="kpi-card">
+            <div class="kpi-icon primary"><i class="ri-cpu-line"></i></div>
+            <div class="kpi-content">
+              <div class="kpi-value">5</div>
+              <div class="kpi-label">전체 장비</div>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon accent"><i class="ri-play-circle-line"></i></div>
+            <div class="kpi-content">
+              <div class="kpi-value">3</div>
+              <div class="kpi-label">분석중</div>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon secondary"><i class="ri-pause-circle-line"></i></div>
+            <div class="kpi-content">
+              <div class="kpi-value">2</div>
+              <div class="kpi-label">대기중</div>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon warning"><i class="ri-pie-chart-line"></i></div>
+            <div class="kpi-content">
+              <div class="kpi-value">87%</div>
+              <div class="kpi-label">가동률</div>
+              <div class="kpi-change up"><i class="ri-arrow-up-line"></i> 3%</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 장비 상세 현황 -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">장비별 상세 현황</h3>
+          </div>
+          <div class="card-body">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: var(--space-4);">
+
+              <!-- GC-1 -->
+              <div class="card" style="border: 1px solid var(--gray-200); box-shadow: none;">
+                <div class="card-body">
+                  <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-4);">
+                    <div>
+                      <h4 style="margin: 0;">GC-1</h4>
+                      <p class="text-muted text-sm">Agilent 7890B GC</p>
+                    </div>
+                    <span class="status-badge analyzing">분석중</span>
+                  </div>
+                  <div class="equipment-progress" style="margin-bottom: var(--space-3);">
+                    <div class="equipment-progress-bar" style="width: 65%;"></div>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; margin-bottom: var(--space-3);">
+                    <span class="text-muted text-sm">진행률: 65%</span>
+                    <span class="text-muted text-sm">예상 완료: 15:32</span>
+                  </div>
+                  <div style="padding: var(--space-3); background: var(--gray-50); border-radius: var(--radius-md);">
+                    <p class="text-sm" style="margin: 0;"><strong>분석 시료:</strong> S-2026-0342</p>
+                    <p class="text-sm text-muted" style="margin: 0;"><strong>분석자:</strong> 이분석</p>
+                  </div>
+                  <div style="margin-top: var(--space-3); display: flex; gap: var(--space-2);">
+                    <span class="status-badge completed" style="font-size: 10px;">Raw Data 수신중</span>
+                    <span class="status-badge completed" style="font-size: 10px;">연결 정상</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- GC-2 -->
+              <div class="card" style="border: 1px solid var(--gray-200); box-shadow: none;">
+                <div class="card-body">
+                  <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-4);">
+                    <div>
+                      <h4 style="margin: 0;">GC-2</h4>
+                      <p class="text-muted text-sm">Agilent 7890B GC</p>
+                    </div>
+                    <span class="status-badge waiting">대기중</span>
+                  </div>
+                  <div class="equipment-progress" style="margin-bottom: var(--space-3);">
+                    <div class="equipment-progress-bar" style="width: 0%;"></div>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; margin-bottom: var(--space-3);">
+                    <span class="text-muted text-sm">진행률: -</span>
+                    <span class="text-muted text-sm">-</span>
+                  </div>
+                  <div style="padding: var(--space-3); background: var(--gray-50); border-radius: var(--radius-md);">
+                    <p class="text-sm" style="margin: 0;"><strong>대기 시료:</strong> S-2026-0338</p>
+                    <p class="text-sm text-muted" style="margin: 0;"><strong>예약자:</strong> 박분석</p>
+                  </div>
+                  <div style="margin-top: var(--space-3); display: flex; gap: var(--space-2);">
+                    <span class="status-badge completed" style="font-size: 10px;">연결 정상</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ICP-1 -->
+              <div class="card" style="border: 1px solid var(--gray-200); box-shadow: none;">
+                <div class="card-body">
+                  <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-4);">
+                    <div>
+                      <h4 style="margin: 0;">ICP-1</h4>
+                      <p class="text-muted text-sm">PerkinElmer Optima 8300</p>
+                    </div>
+                    <span class="status-badge analyzing">분석중</span>
+                  </div>
+                  <div class="equipment-progress" style="margin-bottom: var(--space-3);">
+                    <div class="equipment-progress-bar" style="width: 85%;"></div>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; margin-bottom: var(--space-3);">
+                    <span class="text-muted text-sm">진행률: 85%</span>
+                    <span class="text-muted text-sm">예상 완료: 14:25</span>
+                  </div>
+                  <div style="padding: var(--space-3); background: var(--gray-50); border-radius: var(--radius-md);">
+                    <p class="text-sm" style="margin: 0;"><strong>분석 시료:</strong> S-2026-0341</p>
+                    <p class="text-sm text-muted" style="margin: 0;"><strong>분석자:</strong> 최분석</p>
+                  </div>
+                  <div style="margin-top: var(--space-3); display: flex; gap: var(--space-2);">
+                    <span class="status-badge completed" style="font-size: 10px;">Raw Data 수신중</span>
+                    <span class="status-badge completed" style="font-size: 10px;">연결 정상</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ICP-2 -->
+              <div class="card" style="border: 1px solid var(--gray-200); box-shadow: none;">
+                <div class="card-body">
+                  <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-4);">
+                    <div>
+                      <h4 style="margin: 0;">ICP-2</h4>
+                      <p class="text-muted text-sm">PerkinElmer Optima 8300</p>
+                    </div>
+                    <span class="status-badge analyzing">분석중</span>
+                  </div>
+                  <div class="equipment-progress" style="margin-bottom: var(--space-3);">
+                    <div class="equipment-progress-bar" style="width: 40%;"></div>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; margin-bottom: var(--space-3);">
+                    <span class="text-muted text-sm">진행률: 40%</span>
+                    <span class="text-muted text-sm">예상 완료: 15:48</span>
+                  </div>
+                  <div style="padding: var(--space-3); background: var(--gray-50); border-radius: var(--radius-md);">
+                    <p class="text-sm" style="margin: 0;"><strong>분석 시료:</strong> S-2026-0337</p>
+                    <p class="text-sm text-muted" style="margin: 0;"><strong>분석자:</strong> 김분석</p>
+                  </div>
+                  <div style="margin-top: var(--space-3); display: flex; gap: var(--space-2);">
+                    <span class="status-badge completed" style="font-size: 10px;">Raw Data 수신중</span>
+                    <span class="status-badge completed" style="font-size: 10px;">연결 정상</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- LC-MS -->
+              <div class="card" style="border: 1px solid var(--gray-200); box-shadow: none;">
+                <div class="card-body">
+                  <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-4);">
+                    <div>
+                      <h4 style="margin: 0;">LC-MS</h4>
+                      <p class="text-muted text-sm">Waters Xevo TQ-S</p>
+                    </div>
+                    <span class="status-badge waiting">대기중</span>
+                  </div>
+                  <div class="equipment-progress" style="margin-bottom: var(--space-3);">
+                    <div class="equipment-progress-bar" style="width: 0%;"></div>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; margin-bottom: var(--space-3);">
+                    <span class="text-muted text-sm">진행률: -</span>
+                    <span class="text-muted text-sm">-</span>
+                  </div>
+                  <div style="padding: var(--space-3); background: var(--gray-50); border-radius: var(--radius-md);">
+                    <p class="text-sm" style="margin: 0;"><strong>상태:</strong> 준비 완료</p>
+                    <p class="text-sm text-muted" style="margin: 0;"><strong>캘리브레이션:</strong> 2026-03-06 완료</p>
+                  </div>
+                  <div style="margin-top: var(--space-3); display: flex; gap: var(--space-2);">
+                    <span class="status-badge completed" style="font-size: 10px;">연결 정상</span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- Raw Data 수신 로그 -->
+        <div class="card" style="margin-top: var(--space-6);">
+          <div class="card-header">
+            <h3 class="card-title">최근 Raw Data 수신 로그</h3>
+          </div>
+          <div class="table-container">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>수신 시간</th>
+                  <th>장비명</th>
+                  <th>시료번호</th>
+                  <th>파일명</th>
+                  <th>크기</th>
+                  <th>상태</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>2026-03-06 14:23:15</td>
+                  <td>GC-1</td>
+                  <td>S-2026-0342</td>
+                  <td>S-2026-0342_GC01_20260306.CSV</td>
+                  <td>2.3 MB</td>
+                  <td><span class="status-badge completed">수신완료</span></td>
+                </tr>
+                <tr>
+                  <td>2026-03-06 14:18:42</td>
+                  <td>ICP-1</td>
+                  <td>S-2026-0341</td>
+                  <td>S-2026-0341_ICP01_20260306.CSV</td>
+                  <td>1.8 MB</td>
+                  <td><span class="status-badge completed">수신완료</span></td>
+                </tr>
+                <tr>
+                  <td>2026-03-06 13:55:10</td>
+                  <td>ICP-2</td>
+                  <td>S-2026-0337</td>
+                  <td>S-2026-0337_ICP02_20260306.CSV</td>
+                  <td>2.1 MB</td>
+                  <td><span class="status-badge completed">수신완료</span></td>
+                </tr>
+                <tr>
+                  <td>2026-03-06 11:30:05</td>
+                  <td>GC-1</td>
+                  <td>S-2026-0339</td>
+                  <td>S-2026-0339_GC01_20260306.CSV</td>
+                  <td>1.9 MB</td>
+                  <td><span class="status-badge completed">수신완료</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="./js/main.js"></script>
+</body>
+</html>

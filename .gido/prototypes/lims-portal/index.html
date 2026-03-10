@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>실시간 분석 현황 - 보건환경 LIMS</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.min.css">
+  <link rel="stylesheet" href="./css/basic.css">
+  <link rel="stylesheet" href="./css/main.css">
+  <link rel="stylesheet" href="./css/sub.css">
+</head>
+<body>
+  <div class="layout">
+    <!-- Sidebar -->
+    <nav class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">
+          <div class="logo-icon"><i class="ri-flask-line"></i></div>
+          <span class="brand-text">환경분석 LIMS</span>
+        </div>
+        <button class="sidebar-toggle"><i class="ri-menu-fold-line"></i></button>
+      </div>
+
+      <ul class="sidebar-menu">
+        <li class="active"><a href="index.html"><i class="ri-dashboard-line"></i><span>대시보드</span></a></li>
+
+        <li class="menu-section">시료 관리</li>
+        <li><a href="sample_list.html"><i class="ri-test-tube-line"></i><span>시료 목록</span></a></li>
+        <li><a href="request_form.html"><i class="ri-file-add-line"></i><span>의뢰 접수</span></a></li>
+
+        <li class="menu-section">성적서</li>
+        <li><a href="certificate_list.html"><i class="ri-file-text-line"></i><span>성적서 관리</span></a></li>
+
+        <li class="menu-section">관리</li>
+        <li><a href="equipment_status.html"><i class="ri-cpu-line"></i><span>장비 연동 현황</span></a></li>
+        <li><a href="audit_trail.html"><i class="ri-history-line"></i><span>Audit Trail</span></a></li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <div class="dropdown">
+          <button class="dropdown-toggle user-profile">
+            <div class="avatar">김</div>
+            <div class="user-info">
+              <div class="user-name">김보건</div>
+              <div class="user-role">연구소 팀장</div>
+            </div>
+            <i class="ri-arrow-down-s-line"></i>
+          </button>
+          <div class="dropdown-menu">
+            <a href="#"><i class="ri-user-line"></i> 내 정보</a>
+            <a href="#"><i class="ri-settings-3-line"></i> 설정</a>
+            <a href="#" class="text-danger"><i class="ri-logout-box-line"></i> 로그아웃</a>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <!-- Topbar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="topbar-title">실시간 분석 현황</h1>
+        </div>
+        <div class="topbar-right">
+          <button class="topbar-action">
+            <i class="ri-notification-3-line"></i>
+            <span class="badge">3</span>
+          </button>
+          <button class="topbar-action">
+            <i class="ri-question-line"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Page Content -->
+      <main class="page-content">
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-icon primary"><i class="ri-inbox-line"></i></div>
+            <div class="kpi-content">
+              <div class="kpi-value" data-count="47">47</div>
+              <div class="kpi-label">오늘 접수</div>
+              <div class="kpi-change up"><i class="ri-arrow-up-line"></i> 12%</div>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-icon secondary"><i class="ri-flask-line"></i></div>
+            <div class="kpi-content">
+              <div class="kpi-value" data-count="23">23</div>
+              <div class="kpi-label">분석중</div>
+              <div class="kpi-change down"><i class="ri-arrow-down-line"></i> 5%</div>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-icon warning"><i class="ri-time-line"></i></div>
+            <div class="kpi-content">
+              <div class="kpi-value" data-count="8">8</div>
+              <div class="kpi-label">완료 대기</div>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-icon accent"><i class="ri-file-check-line"></i></div>
+            <div class="kpi-content">
+              <div class="kpi-value" data-count="15">15</div>
+              <div class="kpi-label">성적서 발행</div>
+              <div class="kpi-change up"><i class="ri-arrow-up-line"></i> 8%</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-6);">
+          <!-- 최근 시료 현황 -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">최근 시료 현황</h3>
+              <a href="sample_list.html" class="btn btn-sm btn-secondary">전체보기</a>
+            </div>
+            <div class="card-body" style="padding: 0;">
+              <div class="table-container">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>시료번호</th>
+                      <th>고객사</th>
+                      <th>상태</th>
+                      <th>접수일</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr data-status="analyzing">
+                      <td><a href="sample_detail.html">S-2026-0342</a></td>
+                      <td>한강수도건설</td>
+                      <td><span class="status-badge analyzing">분석중</span></td>
+                      <td>2026-03-06</td>
+                    </tr>
+                    <tr data-status="preprocessing">
+                      <td><a href="sample_detail.html">S-2026-0341</a></td>
+                      <td>녹색환경</td>
+                      <td><span class="status-badge preprocessing">전처리중</span></td>
+                      <td>2026-03-06</td>
+                    </tr>
+                    <tr data-status="reviewing">
+                      <td><a href="sample_detail.html">S-2026-0340</a></td>
+                      <td>에코테크</td>
+                      <td><span class="status-badge reviewing">검토중</span></td>
+                      <td>2026-03-05</td>
+                    </tr>
+                    <tr data-status="completed">
+                      <td><a href="sample_detail.html">S-2026-0339</a></td>
+                      <td>서울시청</td>
+                      <td><span class="status-badge completed">완료</span></td>
+                      <td>2026-03-05</td>
+                    </tr>
+                    <tr data-status="waiting">
+                      <td><a href="sample_detail.html">S-2026-0338</a></td>
+                      <td>그린테크</td>
+                      <td><span class="status-badge waiting">대기</span></td>
+                      <td>2026-03-05</td>
+                    </tr>
+                    <tr data-status="analyzing">
+                      <td><a href="sample_detail.html">S-2026-0337</a></td>
+                      <td>대웅환경</td>
+                      <td><span class="status-badge analyzing">분석중</span></td>
+                      <td>2026-03-04</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- 장비 가동 현황 -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">장비 가동 현황</h3>
+              <span class="text-muted text-sm">가동률: 87%</span>
+            </div>
+            <div class="card-body">
+              <div class="equipment-grid">
+                <div class="equipment-card">
+                  <div class="equipment-header">
+                    <span class="equipment-name">GC-1</span>
+                    <span class="equipment-status running">분석중</span>
+                  </div>
+                  <div class="equipment-progress">
+                    <div class="equipment-progress-bar" style="width: 65%"></div>
+                  </div>
+                  <div class="equipment-meta">예상 소요 시간: 12분</div>
+                </div>
+
+                <div class="equipment-card">
+                  <div class="equipment-header">
+                    <span class="equipment-name">GC-2</span>
+                    <span class="equipment-status idle">대기중</span>
+                  </div>
+                  <div class="equipment-progress">
+                    <div class="equipment-progress-bar" style="width: 0%"></div>
+                  </div>
+                  <div class="equipment-meta">대기중</div>
+                </div>
+
+                <div class="equipment-card">
+                  <div class="equipment-header">
+                    <span class="equipment-name">ICP-1</span>
+                    <span class="equipment-status running">분석중</span>
+                  </div>
+                  <div class="equipment-progress">
+                    <div class="equipment-progress-bar" style="width: 85%"></div>
+                  </div>
+                  <div class="equipment-meta">예상 소요 시간: 5분</div>
+                </div>
+
+                <div class="equipment-card">
+                  <div class="equipment-header">
+                    <span class="equipment-name">ICP-2</span>
+                    <span class="equipment-status running">분석중</span>
+                  </div>
+                  <div class="equipment-progress">
+                    <div class="equipment-progress-bar" style="width: 40%"></div>
+                  </div>
+                  <div class="equipment-meta">예상 소요 시간: 18분</div>
+                </div>
+
+                <div class="equipment-card">
+                  <div class="equipment-header">
+                    <span class="equipment-name">LC-MS</span>
+                    <span class="equipment-status idle">대기중</span>
+                  </div>
+                  <div class="equipment-progress">
+                    <div class="equipment-progress-bar" style="width: 0%"></div>
+                  </div>
+                  <div class="equipment-meta">대기중</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 표준물질 유효기간 알림 -->
+        <div class="card" style="margin-top: var(--space-6);">
+          <div class="card-header">
+            <h3 class="card-title"><i class="ri-alarm-warning-line text-warning"></i> 표준물질 유효기간 알림</h3>
+          </div>
+          <div class="card-body" style="padding: 0;">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>CRM 번호</th>
+                  <th>물질명</th>
+                  <th>유효기간</th>
+                  <th>남은 기간</th>
+                  <th>상태</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>CRM-015</td>
+                  <td>수질 혼합 표준용액 (중금속)</td>
+                  <td>2026-03-13</td>
+                  <td><span class="text-error font-bold">D-7</span></td>
+                  <td><span class="status-badge cancelled">교체필요</span></td>
+                </tr>
+                <tr>
+                  <td>CRM-023</td>
+                  <td>휘발성유기화합물 표준가스</td>
+                  <td>2026-03-20</td>
+                  <td><span class="text-warning font-bold">D-14</span></td>
+                  <td><span class="status-badge waiting">주의</span></td>
+                </tr>
+                <tr>
+                  <td>CRM-008</td>
+                  <td>토양 오염 표준물질</td>
+                  <td>2026-04-05</td>
+                  <td><span class="text-muted">D-30</span></td>
+                  <td><span class="status-badge completed">정상</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="./js/main.js"></script>
+</body>
+</html>

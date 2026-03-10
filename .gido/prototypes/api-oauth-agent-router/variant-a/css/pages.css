@@ -1,0 +1,8 @@
+@layer custom {
+  .metric-card__value { font-size: 28px; font-weight: 700; }
+  .route-table-preview, .log-table-preview { width: 100%; border-collapse: collapse; }
+  .route-table-preview th, .route-table-preview td, .log-table-preview th, .log-table-preview td { padding: 10px 12px; border-bottom: 1px solid var(--color-border); text-align: left; }
+  .provider-card-list, .policy-list, .plan-list { display: grid; gap: 12px; }
+  .simulator-box { border: 1px dashed var(--color-primary); border-radius: 14px; padding: 16px; background: color-mix(in srgb, var(--color-primary-soft) 25%, transparent); }
+  .toolbar-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+}

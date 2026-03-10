@@ -1,0 +1,103 @@
+/* tokens.css - Design tokens (Dark Slate Theme) */
+:root {
+  /* Colors - Background */
+  --color-bg-base:      #0F172A;
+  --color-bg-surface:   #1E293B;
+  --color-bg-elevated:  #334155;
+  --color-bg-overlay:   rgba(15, 23, 42, 0.85);
+
+  /* Colors - Border */
+  --color-border:        #475569;
+  --color-border-subtle: #334155;
+  --color-border-focus:  #10B981;
+
+  /* Colors - Text */
+  --color-text-primary:   #F1F5F9;
+  --color-text-secondary: #94A3B8;
+  --color-text-muted:     #64748B;
+  --color-text-inverse:   #0F172A;
+
+  /* Colors - Accent */
+  --color-accent:       #10B981;
+  --color-accent-hover: #059669;
+  --color-accent-dim:   rgba(16, 185, 129, 0.15);
+
+  /* Colors - Status */
+  --color-warning:      #F59E0B;
+  --color-warning-dim:  rgba(245, 158, 11, 0.15);
+  --color-danger:       #EF4444;
+  --color-danger-dim:   rgba(239, 68, 68, 0.15);
+  --color-info:         #06B6D4;
+  --color-info-dim:     rgba(6, 182, 212, 0.15);
+  --color-violet:       #8B5CF6;
+  --color-violet-dim:   rgba(139, 92, 246, 0.15);
+  --color-success:      #10B981;
+  --color-success-dim:  rgba(16, 185, 129, 0.15);
+
+  /* Status badge colors */
+  --status-pending:   #F59E0B;
+  --status-active:    #06B6D4;
+  --status-done:      #10B981;
+  --status-rejected:  #EF4444;
+  --status-draft:     #94A3B8;
+
+  /* Typography */
+  --font-family: 'Noto Sans KR', 'Noto Sans', sans-serif;
+  --font-base:    14px;
+  --font-small:   12px;
+  --font-xsmall:  11px;
+  --font-heading: 18px;
+  --font-large:   16px;
+  --font-weight-normal:  400;
+  --font-weight-medium:  500;
+  --font-weight-semi:    600;
+  --font-weight-bold:    700;
+  --line-height-tight:   1.3;
+  --line-height-base:    1.5;
+
+  /* Spacing */
+  --spacing-unit:   8px;
+  --spacing-xs:     4px;
+  --spacing-sm:     8px;
+  --spacing-md:     12px;
+  --spacing-lg:     16px;
+  --spacing-xl:     24px;
+  --spacing-xxl:    32px;
+  --spacing-row:    12px;
+
+  /* Layout Heights */
+  --height-topbar:     56px;
+  --height-module-tab: 44px;
+  --height-kpi-bar:    72px;
+  --height-button:     36px;
+  --height-button-sm:  28px;
+  --height-table-row:  48px;
+  --height-input:      36px;
+
+  /* Border Radius */
+  --radius-card:   4px;
+  --radius-sm:     2px;
+  --radius-md:     6px;
+  --radius-lg:     8px;
+  --radius-full:   9999px;
+
+  /* Shadows */
+  --shadow-surface: 0 0 0 1px rgba(71, 85, 105, 0.5);
+  --shadow-card:    0 1px 3px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(71, 85, 105, 0.3);
+  --shadow-modal:   0 20px 60px rgba(0, 0, 0, 0.6);
+  --shadow-dropdown: 0 8px 24px rgba(0, 0, 0, 0.5);
+
+  /* Transitions */
+  --transition-fast:   0.1s ease;
+  --transition-base:   0.2s ease;
+  --transition-slow:   0.3s ease;
+
+  /* Z-index */
+  --z-base:     1;
+  --z-dropdown: 100;
+  --z-sticky:   200;
+  --z-overlay:  300;
+  --z-modal:    400;
+  --z-toast:    500;
+  --z-topbar:   600;
+}

@@ -1,0 +1,623 @@
+/* pages.css - Page-specific styles */
+
+/* ===== OPS-DASH: Operations Dashboard ===== */
+.ops-module-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-xl);
+}
+
+.ops-module-card {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  padding: var(--spacing-lg);
+  cursor: pointer;
+  transition: all var(--transition-base);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.ops-module-card:hover {
+  border-color: var(--color-accent);
+  background: var(--color-bg-elevated);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.15);
+}
+
+.ops-module-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ops-module-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+
+.ops-module-icon.emerald { background: var(--color-success-dim); color: var(--color-success); }
+.ops-module-icon.amber   { background: var(--color-warning-dim); color: var(--color-warning); }
+.ops-module-icon.info    { background: var(--color-info-dim);    color: var(--color-info); }
+.ops-module-icon.violet  { background: var(--color-violet-dim);  color: var(--color-violet); }
+.ops-module-icon.danger  { background: var(--color-danger-dim);  color: var(--color-danger); }
+
+.ops-module-count {
+  font-size: 28px;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  line-height: 1;
+}
+
+.ops-module-label {
+  font-size: var(--font-small);
+  color: var(--color-text-secondary);
+}
+
+.ops-module-sub {
+  font-size: var(--font-xsmall);
+  color: var(--color-text-muted);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Deadline table section */
+.deadline-section {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+}
+
+.deadline-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.deadline-title {
+  font-size: var(--font-base);
+  font-weight: var(--font-weight-semi);
+  color: var(--color-text-primary);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.deadline-title i {
+  color: var(--color-warning);
+}
+
+/* ===== AFT-LIST: After-school Instructor List ===== */
+.master-list-item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-bottom: 1px solid var(--color-border-subtle);
+  cursor: pointer;
+  transition: background var(--transition-fast);
+  min-height: var(--height-table-row);
+}
+
+.master-list-item:hover {
+  background: var(--color-bg-elevated);
+}
+
+.master-list-item.active {
+  background: var(--color-accent-dim);
+  border-left: 2px solid var(--color-accent);
+}
+
+.list-item-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: var(--font-weight-semi);
+  flex-shrink: 0;
+  color: var(--color-text-inverse);
+}
+
+.list-item-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.list-item-name {
+  font-size: var(--font-small);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.list-item-sub {
+  font-size: var(--font-xsmall);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ===== TR-LIST: Kanban Board ===== */
+.kanban-board {
+  display: flex;
+  gap: var(--spacing-md);
+  padding: var(--spacing-lg);
+  height: 100%;
+  overflow-x: auto;
+}
+
+.kanban-column {
+  flex: 0 0 260px;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  max-height: 100%;
+}
+
+.kanban-column-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-md);
+  border-bottom: 1px solid var(--color-border-subtle);
+  flex-shrink: 0;
+}
+
+.kanban-column-title {
+  font-size: var(--font-small);
+  font-weight: var(--font-weight-semi);
+  color: var(--color-text-primary);
+}
+
+.kanban-column-count {
+  background: var(--color-bg-elevated);
+  color: var(--color-text-secondary);
+  font-size: var(--font-xsmall);
+  font-weight: var(--font-weight-medium);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+}
+
+.kanban-cards {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--spacing-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  min-height: 100px;
+}
+
+.kanban-card {
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  padding: var(--spacing-md);
+  cursor: grab;
+  transition: all var(--transition-fast);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.kanban-card:hover {
+  border-color: var(--color-border);
+  box-shadow: var(--shadow-card);
+}
+
+.kanban-card.sortable-ghost {
+  opacity: 0.4;
+  border: 2px dashed var(--color-accent);
+}
+
+.kanban-card.sortable-drag {
+  cursor: grabbing;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+}
+
+.kanban-card-school {
+  font-size: var(--font-small);
+  font-weight: var(--font-weight-semi);
+  color: var(--color-text-primary);
+}
+
+.kanban-card-dest {
+  font-size: var(--font-xsmall);
+  color: var(--color-info);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.kanban-card-date {
+  font-size: var(--font-xsmall);
+  color: var(--color-text-muted);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.kanban-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+.kanban-card-manager {
+  font-size: var(--font-xsmall);
+  color: var(--color-text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ===== EQ-STOCK: Stock Monitor ===== */
+.stock-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-xl);
+}
+
+.stock-card {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  padding: var(--spacing-md) var(--spacing-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.stock-card.low { border-color: rgba(245, 158, 11, 0.4); }
+.stock-card.out { border-color: rgba(239, 68, 68, 0.4); }
+
+.stock-card-name {
+  font-size: var(--font-small);
+  font-weight: var(--font-weight-semi);
+  color: var(--color-text-primary);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.stock-numbers {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.stock-available {
+  font-size: 24px;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  line-height: 1;
+}
+
+.stock-total {
+  font-size: var(--font-small);
+  color: var(--color-text-muted);
+}
+
+.stock-gauge {
+  height: 6px;
+  background: var(--color-bg-elevated);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.stock-gauge-bar {
+  height: 100%;
+  border-radius: var(--radius-full);
+  transition: width var(--transition-slow);
+}
+
+.stock-gauge-bar.ok   { background: var(--color-success); }
+.stock-gauge-bar.low  { background: var(--color-warning); }
+.stock-gauge-bar.out  { background: var(--color-danger); }
+
+.stock-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--font-xsmall);
+  color: var(--color-text-muted);
+}
+
+/* ===== CARE-SLOT: Calendar Heatmap ===== */
+.calendar-layout {
+  display: flex;
+  height: 100%;
+  gap: 0;
+}
+
+.calendar-main {
+  flex: 1;
+  padding: var(--spacing-lg);
+  overflow-y: auto;
+}
+
+.calendar-side {
+  width: 280px;
+  border-left: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.calendar-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--spacing-lg);
+}
+
+.calendar-month-title {
+  font-size: var(--font-heading);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+
+.calendar-nav {
+  display: flex;
+  gap: var(--spacing-xs);
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.cal-day-header {
+  text-align: center;
+  font-size: var(--font-xsmall);
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-medium);
+  padding: var(--spacing-xs) 0;
+}
+
+.cal-day {
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  font-size: var(--font-small);
+  border: 1px solid transparent;
+  gap: 2px;
+  position: relative;
+}
+
+.cal-day:hover {
+  border-color: var(--color-accent);
+}
+
+.cal-day.today {
+  border: 1px solid var(--color-accent);
+}
+
+.cal-day.selected {
+  background: var(--color-accent) !important;
+  color: var(--color-text-inverse) !important;
+}
+
+.cal-day.empty {
+  cursor: default;
+  opacity: 0;
+}
+
+.cal-day.blocked {
+  background: var(--color-bg-elevated);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.cal-day.free    { background: rgba(16, 185, 129, 0.1); color: var(--color-text-primary); }
+.cal-day.busy    { background: rgba(16, 185, 129, 0.3); color: var(--color-text-primary); }
+.cal-day.full    { background: rgba(245, 158, 11, 0.3); color: var(--color-text-primary); }
+
+.cal-day-num {
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+}
+
+.cal-day-count {
+  font-size: 9px;
+  color: var(--color-text-muted);
+  line-height: 1;
+}
+
+.cal-day.free .cal-day-count   { color: var(--color-success); }
+.cal-day.busy .cal-day-count   { color: var(--color-success); }
+.cal-day.full .cal-day-count   { color: var(--color-warning); }
+
+.calendar-legend {
+  display: flex;
+  gap: var(--spacing-md);
+  margin-top: var(--spacing-lg);
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-xsmall);
+  color: var(--color-text-secondary);
+}
+
+.legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-sm);
+}
+
+/* ===== ADMIN-USER: Role Matrix ===== */
+.role-matrix {
+  overflow-x: auto;
+}
+
+.role-matrix table {
+  min-width: 600px;
+}
+
+.role-matrix th {
+  background: var(--color-bg-elevated);
+  color: var(--color-text-secondary);
+  font-size: var(--font-xsmall);
+  font-weight: var(--font-weight-semi);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: var(--spacing-sm) var(--spacing-md);
+  text-align: center;
+  border: 1px solid var(--color-border-subtle);
+  white-space: nowrap;
+}
+
+.role-matrix th:first-child {
+  text-align: left;
+}
+
+.role-matrix td {
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 1px solid var(--color-border-subtle);
+  text-align: center;
+  vertical-align: middle;
+}
+
+.role-matrix tr:hover td {
+  background: var(--color-bg-elevated);
+}
+
+.role-matrix .user-name {
+  text-align: left;
+  font-size: var(--font-small);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+
+.role-matrix input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+/* ===== ADMIN-CONF: System Config ===== */
+.config-section {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  margin-bottom: var(--spacing-lg);
+}
+
+.config-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.config-section-title {
+  font-size: var(--font-base);
+  font-weight: var(--font-weight-semi);
+  color: var(--color-text-primary);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.config-inline-row {
+  display: flex;
+  align-items: center;
+  padding: var(--spacing-sm) var(--spacing-lg);
+  border-bottom: 1px solid var(--color-border-subtle);
+  gap: var(--spacing-md);
+  min-height: 48px;
+}
+
+.config-inline-row:last-child {
+  border-bottom: none;
+}
+
+.config-key {
+  width: 160px;
+  font-size: var(--font-small);
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+.config-val {
+  flex: 1;
+  font-size: var(--font-small);
+  color: var(--color-text-primary);
+}
+
+.config-val.editing .input {
+  display: block;
+}
+
+/* ===== ADMIN-LOG: Audit Log ===== */
+.log-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--font-xsmall);
+  color: var(--color-text-muted);
+  background: var(--color-bg-elevated);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+}
+
+/* ===== FT-SAFETY: Safety assignment inline ===== */
+.safety-inline-select {
+  height: var(--height-button-sm);
+  padding: 0 var(--spacing-sm);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-primary);
+  font-size: var(--font-xsmall);
+  cursor: pointer;
+}
+
+.safety-inline-select:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}
+
+/* ===== Approval pending highlight ===== */
+.pending-highlight {
+  background: rgba(245, 158, 11, 0.05) !important;
+  border-left: 2px solid var(--color-warning) !important;
+}
+
+/* ===== Section Padding Variants ===== */
+.p-page { padding: var(--spacing-lg); }
+.p-sm   { padding: var(--spacing-sm); }
+.p-md   { padding: var(--spacing-md); }

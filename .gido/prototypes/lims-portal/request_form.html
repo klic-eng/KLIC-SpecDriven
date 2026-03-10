@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>의뢰 접수 - 보건환경 LIMS</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.min.css">
+  <link rel="stylesheet" href="./css/basic.css">
+  <link rel="stylesheet" href="./css/main.css">
+  <link rel="stylesheet" href="./css/sub.css">
+</head>
+<body>
+  <div class="layout">
+    <!-- Sidebar -->
+    <nav class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">
+          <div class="logo-icon"><i class="ri-flask-line"></i></div>
+          <span class="brand-text">환경분석 LIMS</span>
+        </div>
+        <button class="sidebar-toggle"><i class="ri-menu-fold-line"></i></button>
+      </div>
+
+      <ul class="sidebar-menu">
+        <li><a href="index.html"><i class="ri-dashboard-line"></i><span>대시보드</span></a></li>
+
+        <li class="menu-section">시료 관리</li>
+        <li><a href="sample_list.html"><i class="ri-test-tube-line"></i><span>시료 목록</span></a></li>
+        <li class="active"><a href="request_form.html"><i class="ri-file-add-line"></i><span>의뢰 접수</span></a></li>
+
+        <li class="menu-section">성적서</li>
+        <li><a href="certificate_list.html"><i class="ri-file-text-line"></i><span>성적서 관리</span></a></li>
+
+        <li class="menu-section">관리</li>
+        <li><a href="equipment_status.html"><i class="ri-cpu-line"></i><span>장비 연동 현황</span></a></li>
+        <li><a href="audit_trail.html"><i class="ri-history-line"></i><span>Audit Trail</span></a></li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <div class="dropdown">
+          <button class="dropdown-toggle user-profile">
+            <div class="avatar">김</div>
+            <div class="user-info">
+              <div class="user-name">김보건</div>
+              <div class="user-role">연구소 팀장</div>
+            </div>
+            <i class="ri-arrow-down-s-line"></i>
+          </button>
+          <div class="dropdown-menu">
+            <a href="#"><i class="ri-user-line"></i> 내 정보</a>
+            <a href="#"><i class="ri-settings-3-line"></i> 설정</a>
+            <a href="#" class="text-danger"><i class="ri-logout-box-line"></i> 로그아웃</a>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="breadcrumb">
+            <a href="index.html">홈</a>
+            <i class="ri-arrow-right-s-line"></i>
+            <span>시료 관리</span>
+            <i class="ri-arrow-right-s-line"></i>
+            <span>의뢰 접수</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <div class="page-header">
+          <h1>의뢰 접수</h1>
+          <p class="text-muted">새로운 분석 의뢰를 접수합니다.</p>
+        </div>
+
+        <div class="card">
+          <form>
+            <!-- 고객사 정보 -->
+            <div class="card-header">
+              <h3 class="card-title">고객사 정보</h3>
+            </div>
+            <div class="card-body">
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label required">고객사명</label>
+                  <input type="text" class="form-control" placeholder="고객사명을 입력하세요">
+                </div>
+                <div class="form-group">
+                  <label class="form-label required">담당자</label>
+                  <input type="text" class="form-control" placeholder="담당자명">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">연락처</label>
+                  <input type="tel" class="form-control" placeholder="010-****-****">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">이메일</label>
+                  <input type="email" class="form-control" placeholder="example@company.co.kr">
+                </div>
+              </div>
+            </div>
+
+            <!-- 시료 정보 -->
+            <div class="card-header">
+              <h3 class="card-title">시료 정보</h3>
+            </div>
+            <div class="card-body">
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label required">시료명</label>
+                  <input type="text" class="form-control" placeholder="예: 하천수, 토양, 대기">
+                </div>
+                <div class="form-group">
+                  <label class="form-label required">시료 유형</label>
+                  <select class="form-control">
+                    <option value="">선택하세요</option>
+                    <option value="water">수질</option>
+                    <option value="soil">토양</option>
+                    <option value="air">대기</option>
+                    <option value="waste">폐기물</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label required">채수 장소</label>
+                  <input type="text" class="form-control" placeholder="채수/채취 장소">
+                </div>
+                <div class="form-group">
+                  <label class="form-label required">채수 일시</label>
+                  <input type="datetime-local" class="form-control">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">시료 개수</label>
+                  <input type="number" class="form-control" value="1" min="1">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">보관 조건</label>
+                  <select class="form-control">
+                    <option value="normal">상온</option>
+                    <option value="cold">냉장 (4°C)</option>
+                    <option value="frozen">냉동 (-20°C)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- 분석 항목 -->
+            <div class="card-header">
+              <h3 class="card-title">분석 항목</h3>
+            </div>
+            <div class="card-body">
+              <div class="form-group">
+                <label class="form-label">수질 항목</label>
+                <div style="display: flex; flex-wrap: wrap; gap: var(--space-2);">
+                  <label style="display: flex; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-3); background: var(--gray-50); border-radius: var(--radius-sm); cursor: pointer;">
+                    <input type="checkbox"> pH
+                  </label>
+                  <label style="display: flex; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-3); background: var(--gray-50); border-radius: var(--radius-sm); cursor: pointer;">
+                    <input type="checkbox"> COD
+                  </label>
+                  <label style="display: flex; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-3); background: var(--gray-50); border-radius: var(--radius-sm); cursor: pointer;">
+                    <input type="checkbox"> BOD
+                  </label>
+                  <label style="display: flex; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-3); background: var(--gray-50); border-radius: var(--radius-sm); cursor: pointer;">
+                    <input type="checkbox"> SS
+                  </label>
+                  <label style="display: flex; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-3); background: var(--gray-50); border-radius: var(--radius-sm); cursor: pointer;">
+                    <input type="checkbox"> T-N
+                  </label>
+                  <label style="display: flex; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-3); background: var(--gray-50); border-radius: var(--radius-sm); cursor: pointer;">
+                    <input type="checkbox"> T-P
+                  </label>
+                  <label style="display: flex; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-3); background: var(--gray-50); border-radius: var(--radius-sm); cursor: pointer;">
+                    <input type="checkbox"> 중금속
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">토양 항목</label>
+                <div style="display: flex; flex-wrap: wrap; gap: var(--space-2);">
+                  <label style="display: flex; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-3); background: var(--gray-50); border-radius: var(--radius-sm); cursor: pointer;">
+                    <input type="checkbox"> 중금속 8종
+                  </label>
+                  <label style="display: flex; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-3); background: var(--gray-50); border-radius: var(--radius-sm); cursor: pointer;">
+                    <input type="checkbox"> 석유류
+                  </label>
+                  <label style="display: flex; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-3); background: var(--gray-50); border-radius: var(--radius-sm); cursor: pointer;">
+                    <input type="checkbox"> VOC
+                  </label>
+                  <label style="display: flex; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-3); background: var(--gray-50); border-radius: var(--radius-sm); cursor: pointer;">
+                    <input type="checkbox"> PAH
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">대기 항목</label>
+                <div style="display: flex; flex-wrap: wrap; gap: var(--space-2);">
+                  <label style="display: flex; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-3); background: var(--gray-50); border-radius: var(--radius-sm); cursor: pointer;">
+                    <input type="checkbox"> SOx
+                  </label>
+                  <label style="display: flex; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-3); background: var(--gray-50); border-radius: var(--radius-sm); cursor: pointer;">
+                    <input type="checkbox"> NOx
+                  </label>
+                  <label style="display: flex; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-3); background: var(--gray-50); border-radius: var(--radius-sm); cursor: pointer;">
+                    <input type="checkbox"> 먼지
+                  </label>
+                  <label style="display: flex; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-3); background: var(--gray-50); border-radius: var(--radius-sm); cursor: pointer;">
+                    <input type="checkbox"> 다이옥신
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">기타 요청사항</label>
+                <textarea class="form-control" rows="3" placeholder="특이사항이나 요청사항을 입력하세요"></textarea>
+              </div>
+            </div>
+
+            <!-- 버튼 -->
+            <div class="card-footer" style="display: flex; justify-content: flex-end; gap: var(--space-3);">
+              <button type="button" class="btn btn-secondary">취소</button>
+              <button type="button" class="btn btn-secondary">임시저장</button>
+              <button type="submit" class="btn btn-primary"><i class="ri-check-line"></i> 의뢰 접수</button>
+            </div>
+          </form>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="./js/main.js"></script>
+</body>
+</html>

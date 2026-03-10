@@ -142,8 +142,8 @@ pub fn prompt_scope_selection() -> InstallScope {
     use std::io::IsTerminal;
 
     if !std::io::stdin().is_terminal() {
-        println!("  {} 비대화형 모드 - 프로젝트 설치", "ℹ".blue());
-        return InstallScope::Project;
+        println!("  {} 비대화형 모드 - 글로벌 설치", "ℹ".blue());
+        return InstallScope::Global;
     }
 
     println!();
@@ -152,9 +152,8 @@ pub fn prompt_scope_selection() -> InstallScope {
     println!();
 
     let items = vec![
-        "프로젝트 (./.gido/) - 이 프로젝트에서만 사용",
-        "글로벌 (~/.gido/) - 모든 프로젝트에서 사용",
-        "둘 다 - 프로젝트 + 글로벌 설치",
+        "글로벌 (~/.gido/) - 모든 프로젝트에서 사용 (권장)",
+        "글로벌 + 프로젝트 - ~/.gido/ + .gido/ 심볼릭 링크",
     ];
 
     let selection = Select::with_theme(&ColorfulTheme::default())
@@ -163,12 +162,11 @@ pub fn prompt_scope_selection() -> InstallScope {
         .interact();
 
     let scope = match selection {
-        Ok(0) => InstallScope::Project,
-        Ok(1) => InstallScope::Global,
-        Ok(2) => InstallScope::Both,
+        Ok(0) => InstallScope::Global,
+        Ok(1) => InstallScope::Both,
         _ => {
-            println!("  {} 선택 취소 - 프로젝트 설치", "ℹ".blue());
-            InstallScope::Project
+            println!("  {} 선택 취소 - 글로벌 설치", "ℹ".blue());
+            InstallScope::Global
         }
     };
 
@@ -200,6 +198,25 @@ pub fn init_project(
     );
     println!();
 
+    // Project scope 차단 — global 전용
+    if scope == InstallScope::Project {
+        println!();
+        println!(
+            "  {} GIDO는 글로벌 설치만 지원합니다.",
+            "✗".red().bold()
+        );
+        println!(
+            "  {} 프로젝트 로컬 설치(.gido/)는 지원하지 않습니다.",
+            "ℹ".blue()
+        );
+        println!();
+        println!("  {} 다음 명령어로 설치하세요:", "→".dimmed());
+        println!("    {}", "gido init . --global".yellow());
+        println!("    {}", "gido init . --both".yellow());
+        println!();
+        return Ok(());
+    }
+
     let is_dev_mode = dev_mode;
     if is_dev_mode {
         println!(
@@ -209,9 +226,9 @@ pub fn init_project(
     }
 
     let scope_str = match scope {
-        InstallScope::Project => "프로젝트 로컬 (.gido/)",
         InstallScope::Global => "글로벌 (~/.gido/)",
         InstallScope::Both => "글로벌 + 프로젝트",
+        InstallScope::Project => unreachable!(),
     };
     println!("  {} 설치 범위: {}", "→".dimmed(), scope_str.cyan());
     println!();
@@ -426,6 +443,24 @@ pub fn init_project(
             }
         } else {
             println!("  {} {}", "⚠".yellow(), path_result.message);
+        }
+    }
+
+    // Claude 플랫폼 statusline 설치 (글로벌 전용, 옵션)
+    if platforms.iter().any(|p| matches!(p, Platform::Claude)) {
+        println!();
+        if matches!(scope, InstallScope::Global | InstallScope::Both) {
+            prompt_statusline_install();
+        } else {
+            println!(
+                "  {} Claude Code Statusline은 글로벌 설치(--global) 시에만 설치할 수 있습니다.",
+                "ℹ".blue()
+            );
+            println!(
+                "  {} 설치하려면: {}",
+                "→".dimmed(),
+                "gido init . --global".yellow()
+            );
         }
     }
 
@@ -719,6 +754,58 @@ fn backup_existing(
 
     println!("  {} 백업 완료: {}", "✓".green(), backup_dir.display());
     Ok(())
+}
+
+/// Claude Code Statusline 설치 프롬프트
+fn prompt_statusline_install() {
+    use std::io::IsTerminal;
+
+    println!(
+        "{}",
+        "┌─────────────────────────────────────────────────────────────┐".dimmed()
+    );
+    println!(
+        "{}",
+        "│  📊 Claude Code Statusline                                   │".cyan()
+    );
+    println!(
+        "{}",
+        "└─────────────────────────────────────────────────────────────┘".dimmed()
+    );
+    println!(
+        "  {} 모델명, effort, 컨텍스트, git 브랜치, 세션 시간 표시",
+        "ℹ".blue()
+    );
+    println!(
+        "  {} 설치 위치: {}",
+        "→".dimmed(),
+        "~/.claude/statusline-command.sh".cyan()
+    );
+    println!();
+
+    if !std::io::stdin().is_terminal() {
+        println!("  {} 비대화형 모드 - statusline 설치 건너뜀", "ℹ".blue());
+        return;
+    }
+
+    let install = dialoguer::Confirm::with_theme(&dialoguer::theme::ColorfulTheme::default())
+        .with_prompt("  Claude Code Statusline을 설치하시겠습니까?")
+        .default(true)
+        .interact();
+
+    match install {
+        Ok(true) => {
+            if let Err(e) = crate::installers::install_statusline() {
+                println!("  {} statusline 설치 실패: {}", "⚠".yellow(), e);
+            }
+        }
+        Ok(false) => {
+            println!("  {} statusline 설치 건너뜀", "ℹ".blue());
+        }
+        Err(_) => {
+            println!("  {} 입력 취소 - statusline 설치 건너뜀", "ℹ".blue());
+        }
+    }
 }
 
 /// PATH 설정 안내 출력

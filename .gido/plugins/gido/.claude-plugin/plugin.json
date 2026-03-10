@@ -10,9 +10,6 @@
   "homepage": "https://github.com/klic-sdd/gido",
   "repository": "https://github.com/klic-sdd/gido",
   "license": "MIT",
-  "hooks": {
-    "postinstall": "hooks/postinstall.sh"
-  },
   "keywords": [
     "spec-driven",
     "tdd",
@@ -24,6 +21,8 @@
     "chobo",
     "pdca",
     "pm",
-    "planning"
+    "planning",
+    "fde",
+    "prototype"
   ]
 }

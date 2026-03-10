@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>푸시 알림 설정 - 부산 교육청 학부모 앱</title>
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/basic.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/sub.css">
+  <style>
+    .settings-section {
+      margin-bottom: var(--spacing-xl);
+    }
+
+    .settings-section-title {
+      font-size: var(--font-size-base);
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-text-primary);
+      margin-bottom: var(--spacing-sm);
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+    }
+
+    .settings-section-title i {
+      color: var(--color-primary);
+    }
+
+    .settings-card {
+      background-color: var(--color-surface);
+      border: 1px solid var(--color-divider);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .settings-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--spacing-md);
+      border-bottom: 1px solid var(--color-divider);
+    }
+
+    .settings-item:last-child {
+      border-bottom: none;
+    }
+
+    .settings-item-content {
+      flex: 1;
+    }
+
+    .settings-item-title {
+      font-weight: var(--font-weight-medium);
+      color: var(--color-text-primary);
+      margin-bottom: 2px;
+    }
+
+    .settings-item-desc {
+      font-size: var(--font-size-xs);
+      color: var(--color-text-secondary);
+    }
+
+    .settings-group {
+      background-color: var(--color-background);
+      padding: var(--spacing-md);
+      border-radius: var(--radius-md);
+      margin-top: var(--spacing-md);
+    }
+
+    .settings-group-title {
+      font-size: var(--font-size-sm);
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-text-primary);
+      margin-bottom: var(--spacing-md);
+      padding-bottom: var(--spacing-sm);
+      border-bottom: 1px solid var(--color-divider);
+    }
+
+    .settings-sub-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--spacing-sm) 0;
+    }
+
+    .settings-sub-label {
+      font-size: var(--font-size-sm);
+      color: var(--color-text-primary);
+    }
+
+    .master-toggle {
+      background-color: #E8F5E9;
+      border: 2px solid var(--color-secondary);
+      border-radius: var(--radius-lg);
+      padding: var(--spacing-md);
+      margin-bottom: var(--spacing-lg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .master-toggle-label {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+    }
+
+    .master-toggle-label i {
+      font-size: 1.5rem;
+      color: var(--color-secondary);
+    }
+
+    .master-toggle-text h3 {
+      font-size: var(--font-size-base);
+      font-weight: var(--font-weight-semibold);
+      margin-bottom: 2px;
+    }
+
+    .master-toggle-text p {
+      font-size: var(--font-size-xs);
+      color: var(--color-text-secondary);
+      margin: 0;
+    }
+
+    .school-filter-card {
+      background-color: var(--color-surface);
+      border: 1px solid var(--color-divider);
+      border-radius: var(--radius-md);
+      padding: var(--spacing-md);
+      margin-bottom: var(--spacing-sm);
+    }
+
+    .school-filter-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--spacing-md);
+    }
+
+    .school-filter-name {
+      font-weight: var(--font-weight-semibold);
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-xs);
+    }
+
+    .school-filter-name i {
+      color: var(--color-primary);
+    }
+
+    .toggle-sm .toggle-slider {
+      width: 40px;
+      height: 24px;
+    }
+
+    .toggle-sm .toggle-slider::before {
+      width: 18px;
+      height: 18px;
+    }
+
+    .toggle-sm input:checked + .toggle-slider::before {
+      transform: translateX(16px);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <button class="header-icon-btn" onclick="history.back()">
+          <i class="ri-arrow-left-line"></i>
+        </button>
+      </div>
+      <div class="header-title">푸시 알림 설정</div>
+      <div class="header-right">
+        <button class="header-icon-btn" onclick="saveSettings()">
+          <i class="ri-check-line"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Master Toggle -->
+      <div class="master-toggle">
+        <div class="master-toggle-label">
+          <i class="ri-notification-3-fill"></i>
+          <div class="master-toggle-text">
+            <h3>푸시 알림 전체</h3>
+            <p>모든 알림을 켜거나 끕니다</p>
+          </div>
+        </div>
+        <label class="toggle-switch">
+          <input type="checkbox" checked onchange="toggleAllNotifications(this)">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+      <!-- Category Settings -->
+      <div class="settings-section">
+        <h3 class="settings-section-title">
+          <i class="ri-folder-line"></i>
+          알림 카테고리
+        </h3>
+
+        <div class="settings-card">
+          <div class="settings-item">
+            <div class="settings-item-content">
+              <p class="settings-item-title">교육청 소식</p>
+              <p class="settings-item-desc">부산교육청 전체 공지사항</p>
+            </div>
+            <label class="toggle-switch toggle-sm">
+              <input type="checkbox" name="edu-news" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="settings-item">
+            <div class="settings-item-content">
+              <p class="settings-item-title">학교 공지사항</p>
+              <p class="settings-item-desc">자녀 학교 공지사항</p>
+            </div>
+            <label class="toggle-switch toggle-sm">
+              <input type="checkbox" name="school-notice" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="settings-item">
+            <div class="settings-item-content">
+              <p class="settings-item-title">반 가정통신문</p>
+              <p class="settings-item-desc">담임 선생님 가정통신문</p>
+            </div>
+            <label class="toggle-switch toggle-sm">
+              <input type="checkbox" name="class-news" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="settings-item">
+            <div class="settings-item-content">
+              <p class="settings-item-title">학교 일정</p>
+              <p class="settings-item-desc">체육대회, 체험학습 등</p>
+            </div>
+            <label class="toggle-switch toggle-sm">
+              <input type="checkbox" name="school-event" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="settings-item">
+            <div class="settings-item-content">
+              <p class="settings-item-title">접수 승인 알림</p>
+              <p class="settings-item-desc">자녀 연결 승인/거부 알림</p>
+            </div>
+            <label class="toggle-switch toggle-sm">
+              <input type="checkbox" name="approval" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="settings-item">
+            <div class="settings-item-content">
+              <p class="settings-item-title">급식 알림</p>
+              <p class="settings-item-desc">주간 급식 식단표</p>
+            </div>
+            <label class="toggle-switch toggle-sm">
+              <input type="checkbox" name="meal">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- School-Specific Settings -->
+      <div class="settings-section">
+        <h3 class="settings-section-title">
+          <i class="ri-school-line"></i>
+          학교별 세부 설정
+        </h3>
+
+        <!-- School 1 -->
+        <div class="school-filter-card">
+          <div class="school-filter-header">
+            <p class="school-filter-name">
+              <i class="ri-building-line"></i>
+              부산초등학교
+            </p>
+            <label class="toggle-switch toggle-sm">
+              <input type="checkbox" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="settings-group">
+            <h4 class="settings-group-title">학급별 설정</h4>
+
+            <div class="settings-sub-item">
+              <span class="settings-sub-label">3학년 2반 (김철수)</span>
+              <label class="toggle-switch toggle-sm">
+                <input type="checkbox" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- School 2 -->
+        <div class="school-filter-card">
+          <div class="school-filter-header">
+            <p class="school-filter-name">
+              <i class="ri-building-line"></i>
+              부산중학교
+            </p>
+            <label class="toggle-switch toggle-sm">
+              <input type="checkbox" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="settings-group">
+            <h4 class="settings-group-title">학급별 설정</h4>
+
+            <div class="settings-sub-item">
+              <span class="settings-sub-label">1학년 5반 (김영수)</span>
+              <label class="toggle-switch toggle-sm">
+                <input type="checkbox" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- School 3 (Pending) -->
+        <div class="school-filter-card" style="opacity: 0.6;">
+          <div class="school-filter-header">
+            <p class="school-filter-name">
+              <i class="ri-building-line"></i>
+              해운대초등학교
+              <span class="badge-status badge-pending" style="font-size: 0.625rem;">승인대기</span>
+            </p>
+            <label class="toggle-switch toggle-sm">
+              <input type="checkbox" disabled>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <p style="font-size: var(--font-size-xs); color: var(--color-text-secondary);">
+            승인 완료 후 설정할 수 있습니다.
+          </p>
+        </div>
+      </div>
+
+      <!-- Time Settings -->
+      <div class="settings-section">
+        <h3 class="settings-section-title">
+          <i class="ri-time-line"></i>
+          알림 시간 설정
+        </h3>
+
+        <div class="settings-card">
+          <div class="settings-item">
+            <div class="settings-item-content">
+              <p class="settings-item-title">방해금지 시간</p>
+              <p class="settings-item-desc">이 시간대에는 알림이 울리지 않습니다</p>
+            </div>
+            <label class="toggle-switch toggle-sm">
+              <input type="checkbox" onchange="toggleQuietHours(this)">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="settings-group" id="quiet-hours-settings" style="display: none; margin-top: 0; border-top: 1px solid var(--color-divider); border-radius: 0;">
+            <div class="grid grid-2" style="gap: var(--spacing-md);">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" style="font-size: var(--font-size-xs);">시작 시간</label>
+                <input type="time" class="form-input" value="22:00">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" style="font-size: var(--font-size-xs);">종료 시간</label>
+                <input type="time" class="form-input" value="07:00">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Info -->
+      <div class="info-banner">
+        <i class="ri-information-line"></i>
+        <p>
+          알림 설정은 앱에서 즉시 적용됩니다.
+          중요한 알림(접수 승인 등)은 방해금지 시간에도 수신될 수 있습니다.
+        </p>
+      </div>
+    </main>
+
+    <!-- Tab Bar -->
+    <nav class="tab-bar">
+      <a href="index.html" class="tab-item">
+        <i class="ri-home-5-line"></i>
+        <span>홈</span>
+      </a>
+      <a href="#" class="tab-item">
+        <i class="ri-notification-3-line"></i>
+        <span>공지</span>
+      </a>
+      <a href="#" class="tab-item">
+        <i class="ri-calendar-line"></i>
+        <span>일정</span>
+      </a>
+      <a href="mypage.html" class="tab-item active">
+        <i class="ri-user-line"></i>
+        <span>마이</span>
+      </a>
+      <a href="#" class="tab-item">
+        <i class="ri-more-fill"></i>
+        <span>더보기</span>
+      </a>
+    </nav>
+
+    <!-- Toast Container -->
+    <div class="toast-container"></div>
+  </div>
+
+  <script src="js/main.js"></script>
+  <script>
+    // Toggle All Notifications
+    function toggleAllNotifications(checkbox) {
+      const toggles = document.querySelectorAll('.settings-card .toggle-switch input');
+      toggles.forEach(toggle => {
+        toggle.checked = checkbox.checked;
+      });
+
+      if (checkbox.checked) {
+        showToast('모든 알림이 활성화되었습니다.', 'success');
+      } else {
+        showToast('모든 알림이 비활성화되었습니다.', 'warning');
+      }
+    }
+
+    // Toggle Quiet Hours Settings
+    function toggleQuietHours(checkbox) {
+      const settings = document.getElementById('quiet-hours-settings');
+      settings.style.display = checkbox.checked ? 'block' : 'none';
+    }
+
+    // Save Settings
+    function saveSettings() {
+      showToast('설정이 저장되었습니다.', 'success');
+
+      setTimeout(() => {
+        history.back();
+      }, 1000);
+    }
+  </script>
+</body>
+</html>

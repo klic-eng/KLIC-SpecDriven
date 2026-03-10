@@ -1,6 +1,6 @@
 ---
 name: gido:chobo:validate
-description: Use when validating Chobo spec completeness and quality
+description: Chobo 스펙 완전성과 품질 검증 시
 cli_command: gido chobo validate <spec-name> [options]
 category: chobo
 arguments:
@@ -40,21 +40,21 @@ workflows:
 
 ## Overview
 
-Validates Chobo spec for completeness, quality, and consistency. Checks all PDCA files for required sections and content.
+Chobo 스펙의 완전성, 품질, 일관성을 검증합니다. 모든 PDCA 파일의 필수 섹션과 내용을 확인합니다.
 
-**Core principle**: Quality specs = better implementations. Catch issues before converting to GIDO.
+**핵심 원칙**: 품질 스펙 = 더 나은 구현. GIDO 변환 전에 문제를 조기 발견.
 
 ## When to Use
 
-**Use when:**
-- Completing all PDCA files
-- Preparing for developer handoff
-- Before converting to GIDO
-- Quality assurance check
+**사용 시점:**
+- 모든 PDCA 파일 작성을 완료했을 때
+- 개발자 인계를 준비할 때
+- GIDO로 변환하기 전에
+- 품질 보증 검사가 필요할 때
 
-**Don't use when:**
-- Still working on PDCA files (complete them first)
-- Need PDCA guidance (use `/gido:chobo:guide` instead)
+**사용하지 않을 때:**
+- PDCA 파일 작업 중 (먼저 완료)
+- PDCA 가이드 필요 (`/gido:chobo:guide` 사용)
 
 ## CLI Command
 

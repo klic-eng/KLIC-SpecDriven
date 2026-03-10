@@ -268,6 +268,11 @@ pub fn trends_dir() -> PathBuf {
     data_dir().join("trends")
 }
 
+/// FDE prototypes 디렉토리 반환
+pub fn prototypes_dir() -> PathBuf {
+    gido_dir().join("prototypes")
+}
+
 /// MUSE 데이터 디렉토리 반환
 pub fn muse_dir() -> PathBuf {
     gido_dir().join("muse")
@@ -348,4 +353,57 @@ pub fn muse_feedback_jsonl() -> PathBuf {
 /// MUSE corrections.jsonl 경로
 pub fn muse_corrections_jsonl() -> PathBuf {
     muse_dir().join("corrections.jsonl")
+}
+
+// === 플래닝 경로 ===
+
+/// ID 문자열 검증 (경로 탈출 방지)
+fn sanitize_id(id: &str) -> Result<&str, std::io::Error> {
+    if id.is_empty() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "ID는 비어있을 수 없습니다",
+        ));
+    }
+    if id.contains('/') || id.contains('\\') || id.contains("..") {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            format!("ID에 잘못된 문자가 포함되어 있습니다: '{}'", id),
+        ));
+    }
+    Ok(id)
+}
+
+/// 플래닝 디렉토리
+pub fn planning_dir() -> PathBuf {
+    gido_dir().join("planning")
+}
+
+/// 플랜 인덱스 파일
+pub fn plan_index_file() -> PathBuf {
+    planning_dir().join("index.json")
+}
+
+/// 플래닝 세션 디렉토리 (기존 sessions_dir()과 충돌 방지)
+pub fn planning_sessions_dir() -> PathBuf {
+    planning_dir().join("sessions")
+}
+
+/// 플래닝 세션 파일 (경로 검증 포함)
+pub fn planning_session_file(session_id: &str) -> Result<PathBuf, std::io::Error> {
+    let safe_id = sanitize_id(session_id)?;
+    Ok(planning_sessions_dir().join(format!("{}.json", safe_id)))
+}
+
+/// 플랜 파일 (경로 검증 포함)
+pub fn plan_file(plan_id: &str) -> Result<PathBuf, std::io::Error> {
+    let safe_id = sanitize_id(plan_id)?;
+    Ok(planning_dir().join(format!("{}.md", safe_id)))
+}
+
+/// 플래닝 디렉토리 초기화
+pub fn init_planning_dir() -> Result<(), std::io::Error> {
+    std::fs::create_dir_all(planning_dir())?;
+    std::fs::create_dir_all(planning_sessions_dir())?;
+    Ok(())
 }

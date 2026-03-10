@@ -1,0 +1,341 @@
+@layer custom {
+  .router-hero {
+    display: grid;
+    gap: 18px;
+    padding: 28px;
+  }
+
+  .router-hero__cards,
+  .router-kpi-grid,
+  .router-provider-grid,
+  .router-plan-grid,
+  .router-help-grid,
+  .router-check-grid,
+  .router-scope-grid,
+  .router-rule-preview,
+  .router-review-grid,
+  .router-start-grid {
+    display: grid;
+    gap: 16px;
+  }
+
+  .router-hero__cards,
+  .router-provider-grid,
+  .router-plan-grid,
+  .router-help-grid,
+  .router-check-grid,
+  .router-scope-grid,
+  .router-review-grid,
+  .router-start-grid {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+
+  .router-kpi-grid {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
+
+  .router-kpi,
+  .router-choice,
+  .router-note,
+  .router-plan,
+  .router-check,
+  .router-scope,
+  .router-review-card,
+  .router-help-card,
+  .router-start-card,
+  .router-mini-card,
+  .router-status-banner,
+  .router-sim-log,
+  .router-connection-card,
+  .router-rule-card,
+  .router-result-card,
+  .router-timeline,
+  .router-summary-card,
+  .router-split-card {
+    padding: 20px;
+    border-radius: 14px;
+    border: 1px solid var(--color-border-subtle);
+    background: var(--color-surface);
+  }
+
+  .router-hero__title {
+    font-size: clamp(2rem, 2.8vw, 3rem);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  .router-kpi strong,
+  .router-mini-card strong,
+  .router-result-card strong {
+    display: block;
+    margin-top: 8px;
+    font-size: 1.8rem;
+  }
+
+  .router-status-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--color-primary) 12%, white), var(--color-surface));
+  }
+
+  .router-status-banner__items,
+  .router-list,
+  .router-timeline__list,
+  .router-sim-log__list,
+  .router-checklist,
+  .router-summary-list {
+    display: grid;
+    gap: 12px;
+  }
+
+  .router-list,
+  .router-checklist,
+  .router-summary-list,
+  .router-sim-log__list {
+    padding-left: 0;
+    list-style: none;
+  }
+
+  .router-list li,
+  .router-checklist li,
+  .router-summary-list li,
+  .router-sim-log__list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .router-list li i,
+  .router-checklist li i,
+  .router-summary-list li i,
+  .router-sim-log__list li i {
+    margin-top: 2px;
+    color: var(--color-primary);
+  }
+
+  .router-choice {
+    display: grid;
+    gap: 14px;
+    min-height: 200px;
+    cursor: pointer;
+    transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+  }
+
+  .router-choice:hover,
+  .router-choice:focus-visible,
+  .router-choice.is-selected {
+    border-color: var(--color-primary);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    outline: 3px solid color-mix(in srgb, var(--color-primary) 20%, white);
+    outline-offset: 2px;
+  }
+
+  .router-choice__header,
+  .router-plan__header,
+  .router-start-card__header,
+  .router-help-card__header,
+  .router-review-card__header,
+  .router-rule-card__header,
+  .router-connection-card__header,
+  .router-result-card__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .router-provider-logo {
+    width: 48px;
+    height: 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    background: var(--color-surface-subtle);
+    font-size: 1.35rem;
+    color: var(--color-primary);
+  }
+
+  .router-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .router-form-grid--single {
+    grid-template-columns: 1fr;
+  }
+
+  .router-form-block {
+    padding: 22px;
+  }
+
+  .router-form-block + .router-form-block {
+    margin-top: 16px;
+  }
+
+  .router-form-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.95rem;
+    color: var(--color-text-muted);
+  }
+
+  .router-input-group {
+    display: grid;
+    gap: 8px;
+  }
+
+  .router-inline-note {
+    margin-top: 10px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--color-surface-subtle);
+    color: var(--color-text-muted);
+  }
+
+  .router-error {
+    display: none;
+    margin-top: 8px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--color-danger) 10%, white);
+    color: var(--color-danger);
+    font-size: 0.95rem;
+  }
+
+  .router-error.is-visible {
+    display: block;
+  }
+
+  .router-timeline__item {
+    position: relative;
+    display: grid;
+    grid-template-columns: 34px 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+
+  .router-timeline__item + .router-timeline__item {
+    padding-top: 12px;
+  }
+
+  .router-timeline__dot {
+    position: relative;
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-primary) 14%, white);
+    color: var(--color-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+  }
+
+  .router-timeline__item:not(:last-child) .router-timeline__dot::after {
+    content: '';
+    position: absolute;
+    top: 38px;
+    left: 50%;
+    width: 2px;
+    height: calc(100% + 10px);
+    background: var(--color-border-subtle);
+    transform: translateX(-50%);
+  }
+
+  .router-scope {
+    display: grid;
+    gap: 12px;
+  }
+
+  .router-scope__row,
+  .router-check__row,
+  .router-summary-row,
+  .router-review-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .router-rule-builder {
+    display: grid;
+    gap: 16px;
+  }
+
+  .router-rule-preview {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  }
+
+  .router-sim-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+    gap: 16px;
+  }
+
+  .router-code {
+    overflow: auto;
+    border-radius: 14px;
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 18px;
+    font-size: 0.93rem;
+    line-height: 1.6;
+  }
+
+  .router-checklist li.is-done i,
+  .router-review-card[data-status='ready'] i,
+  .router-start-card[data-status='done'] i {
+    color: var(--color-success);
+  }
+
+  .router-checklist li.is-pending i,
+  .router-review-card[data-status='pending'] i,
+  .router-start-card[data-status='pending'] i {
+    color: var(--color-warning);
+  }
+
+  .router-highlight {
+    color: var(--color-primary);
+    font-weight: 700;
+  }
+
+  .router-empty-state {
+    display: grid;
+    place-items: center;
+    min-height: 160px;
+    text-align: center;
+    color: var(--color-text-muted);
+  }
+
+  .router-ai-notice {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-primary) 10%, white);
+    color: var(--color-primary);
+    font-weight: 600;
+  }
+
+  .router-page [data-tooltip] {
+    text-decoration: underline;
+    text-decoration-style: dotted;
+    text-underline-offset: 3px;
+  }
+
+  @media (max-width: 920px) {
+    .router-form-grid,
+    .router-sim-shell {
+      grid-template-columns: 1fr;
+    }
+  }
+}

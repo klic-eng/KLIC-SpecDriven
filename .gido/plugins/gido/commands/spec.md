@@ -1,36 +1,56 @@
 ---
-name: 기도:스펙
-description: EARS + RFC 2119 표기법으로 스펙 요구사항을 작성하거나 편집할 때 사용
+name: gido:spec
+description: 스펙 작성
 cli_command: gido spec new <name>
 category: spec
 arguments:
   - name: name
-    description: 기능/프로젝트 이름
+    description: Feature/project name
     required: true
     type: string
   - name: --template
-    description: 특정 템플릿 사용 (api, ui, backend 등)
+    description: Use specific template (api, ui, backend, etc.)
     required: false
     type: string
   - name: --strict
-    description: 엄격한 검증 모드
+    description: Strict validation mode
     required: false
     type: boolean
   - name: --chobo
-    description: 비개발자 PDCA 모드
+    description: Non-developer PDCA mode
+    required: false
+    type: boolean
+  - name: --interactive
+    description: Interactive mode with 5-stage prompts (steering, requirements, design, tasks, acceptance)
+    required: false
+    type: boolean
+  - name: --auto-classify
+    description: Auto-classify task size and PDCA level
     required: false
     type: boolean
 examples:
   - command: gido spec new user-auth
-    description: 새 사용자 인증 스펙 생성
+    description: Create new user authentication spec
   - command: gido spec new api-gateway --template api
-    description: 템플릿으로 API 스펙 생성
+    description: Create API spec using template
+  - command: gido spec new user-auth --interactive
+    description: Create spec with interactive 5-stage prompts
+  - command: gido spec edit user-auth --file steering
+    description: Edit steering.md document
+  - command: gido spec edit user-auth --file requirements
+    description: Edit requirements.md document
+  - command: gido spec edit user-auth --file design
+    description: Edit design.md document
+  - command: gido spec edit user-auth --file tasks
+    description: Edit tasks.md document
+  - command: gido spec edit user-auth --file acceptance
+    description: Edit acceptance.md document
 related:
   - gido:check:spec
   - gido:project:init
   - gido:project:plan
 workflows:
-  - name: "스펙 작성 워크플로우"
+  - name: "Spec Writing Workflow"
     steps:
       - gido:project:init
       - gido:spec
@@ -38,67 +58,102 @@ workflows:
       - gido:project:plan
 ---
 
-# /gido:spec - 스펙(기도) 작성
+# /gido:spec - Spec (기도) Writing
 
-## 개요
+## Overview
 
-EARS (Easy Approach to Requirements Syntax) + RFC 2119 표기법을 사용하여 스펙 요구사항을 작성합니다. 모든 기능 개발을 위한 핵심 문서입니다.
+Write spec requirements using EARS (Easy Approach to Requirements Syntax) + RFC 2119 notation. This is the core documentation for all feature development.
 
-**핵심 원칙**: 명확한 요구사항 = 적은 재작업.
+**Core principle**: Clear requirements = less rework.
 
 > **기도(祈禱)** = Spec/Requirements Document
 
-## 사용 시기
+## When to Use
 
-**다음 경우에 사용:**
-- 새 기능 요구사항 작성
-- 기존 스펙에 요구사항 추가
-- 사용자 스토리를 공식 스펙으로 변환
-- API 계약 문서화
+**Use when:**
+- Writing new feature requirements
+- Adding requirements to existing spec
+- Converting user stories to formal specs
+- Documenting API contracts
 
-**다음 경우에 사용하지 마세요:**
-- 처음부터 새 기능 시작 (먼저 `/gido:project:init` 사용)
-- 비기술적 계획 (대신 `/gido:chobo new` 사용)
-- 기존 스펙 검증만 필요 (대신 `/gido:check:spec` 사용)
+**Don't use when:**
+- Starting a new feature from scratch (use `/gido:project:init` first)
+- Non-technical planning (use `/gido:chobo new`)
+- Just need to validate existing spec (use `/gido:check:spec`)
 
-## CLI 명령어
+## CLI Command
 
 ```bash
+# Spec editing
+gido spec edit <name> [--file <type>] [--editor <editor>] [--validate]
+
+# Spec creation
 gido spec new <name> [options]
 ```
 
-## 인자
+## Commands
 
-| 인자 | 타입 | 필수 | 설명 |
-|----------|------|----------|-------------|
-| `name` | string | 예 | 기능/프로젝트 이름 (kebab-case) |
+| Command | Purpose |
+|----------|---------|
+| `gido spec edit <name>` | Edit spec files (opens in editor) |
+| `gido spec new <name>` | Create new spec |
+| `gido spec validate [name]` | Validate spec format |
+| `gido spec list` | List all specs |
 
-## 옵션
+## Edit Options
 
-| 옵션 | 타입 | 설명 | 기본값 |
+| Option | Type | Description | Default |
 |--------|------|-------------|---------|
-| `--template` | string | 템플릿 타입 (api, ui, backend) | default |
-| `--strict` | flag | 경고를 오류로 처리 | false |
-| `--chobo` | flag | 비개발자 PDCA 모드 | false |
+| `--file` | string | File type to edit (requirements, design, tasks, acceptance, constitution, steering) | requirements |
+| `--editor` | string | Editor to use (vi, nano, vim, code) | auto-detect |
+| `--validate` | flag | Auto-validate after edit | false |
 
-## EARS + RFC 2119 형식
+## Arguments
 
-### 기본 구문
+| Argument | Type | Required | Description |
+|----------|------|----------|-------------|
+| `name` | string | Yes | Feature/project name (kebab-case) |
+
+## Options
+
+| Option | Type | Description | Default |
+|--------|------|-------------|---------|
+| `--template` | string | Template type (api, ui, backend) | default |
+| `--strict` | flag | Treat warnings as errors | false |
+| `--chobo` | flag | Non-developer PDCA mode | false |
+| `--interactive` | flag | Interactive 5-stage mode | false |
+| `--auto-classify` | flag | Auto-classify task size | false |
+
+## Interactive Mode (--interactive)
+
+When using `--interactive`, GIDO guides you through 5 stages:
+
+| Stage | Document | Description |
+|-------|----------|-------------|
+| 1 | **steering.md** | Product/Tech/Structure 3-axis direction |
+| 2 | **requirements.md** | EARS + RFC 2119 requirements |
+| 3 | **design.md** | Architecture, components, API, database |
+| 4 | **tasks.md** | TDD-based implementation tasks |
+| 5 | **acceptance.md** | Gherkin format acceptance criteria |
+
+## EARS + RFC 2119 Format
+
+### Basic Syntax
 
 ```markdown
-WHEN [조건/이벤트]
-THE SYSTEM SHALL [동작] (MUST/SHOULD/MAY)
+WHEN [condition/event]
+THE SYSTEM SHALL [behavior] (MUST/SHOULD/MAY)
 ```
 
-### 요구사항 키워드
+### Requirement Keywords
 
-| 키워드 | 의미 | 예외 허용 |
+| Keyword | Meaning | Exceptions Allowed |
 |----------|---------|-------------------|
-| `MUST` / `SHALL` | 절대 요구사항 | 아니오 |
-| `SHOULD` | 강력히 권장 | 예, 근거와 함께 |
-| `MAY` | 선택 사항 | 예 |
+| `MUST` / `SHALL` | Absolute requirement | No |
+| `SHOULD` | Strongly recommended | Yes, with rationale |
+| `MAY` | Optional | Yes |
 
-### 예시 요구사항
+### 요구사항 예시
 
 ```markdown
 ### [G-SFR-AUTH-001] ✅ MVP: 사용자 로그인
@@ -111,7 +166,7 @@ THE SYSTEM SHALL 오류 메시지와 함께 거부해야 한다 (MUST)
 
 ### [G-SFR-AUTH-003] 🔵 Core: 로그인 유지
 WHEN 사용자가 "로그인 유지" 옵션을 선택하면
-THE SYSTEM SHOULD 장기 토큰을 발급해야 한다 (SHOULD)
+THE SYSTEM SHOULD 장기 lived 토큰을 발급해야 한다 (SHOULD)
 ```
 
 ## 티어 시스템
@@ -125,24 +180,76 @@ THE SYSTEM SHOULD 장기 토큰을 발급해야 한다 (SHOULD)
 
 ## 카테고리 접두사
 
-| 접두사 | 카테고리 | 예시 |
-|--------|----------|---------|
-| `G-SFR` | 기능 요구사항 | G-SFR-AUTH-001 |
-| `G-DAR` | 데이터 요구사항 | G-DAR-USER-001 |
-| `G-SER` | 서비스/보안 | G-SER-AUTH-001 |
-| `G-PER` | 성능 | G-PER-API-001 |
-| `G-TER` | 테스트 요구사항 | G-TER-AUTH-001 |
-| `G-COR` | 헌법/준수 | G-COR-CONST-001 |
+### 1. 기능 및 아키텍처 (Functional & Architecture)
 
-## 사용 예시
+| 접두사 | 카테고리 | 설명 | 예시 |
+|--------|----------|------|---------|
+| `G-SFR` | 기능 요구사항 | 시스템이 수행해야 할 구체적 기능 | G-SFR-AUTH-001 |
+| `G-ECR` | 시스템/배포 | H/W, S/W 구성 및 도입 내역 | G-ECR-INFRA-001 |
+| `G-DAR` | 데이터 요구사항 | DB 설계 및 데이터 이관 | G-DAR-USER-001 |
+| `G-SIR` | 인터페이스 | 내·외부 연계 및 UI 편의성 | G-SIR-API-001 |
 
-### 기본 스펙 생성
+### 2. 비기능 및 품질 (Non-Functional & Quality)
+
+| 접두사 | 카테고리 | 설명 | 예시 |
+|--------|----------|------|---------|
+| `G-PER` | 성능 | 처리 속도, 응답 시간, 가용성 | G-PER-API-001 |
+| `G-SER` | 보안 | 기밀성, 암호화, 접근 통제 | G-SER-AUTH-001 |
+| `G-QUR` | 품질 | 신뢰성, 호환성, 유지보수성 | G-QUR-REL-001 |
+| `G-STR` | 표준 | 법령, 웹 표준, 프레임워크 준수 | G-STR-WEB-001 |
+| `G-COR` | 제약조건 | 기술적 제약, 지식재산권 등 | G-COR-LIC-001 |
+
+### 3. 관리 및 지원 (Management & Operation)
+
+| 접두사 | 카테고리 | 설명 | 예시 |
+|--------|----------|------|---------|
+| `G-TER` | 테스트 | 단계별 테스트 계획 및 수행 | G-TER-AUTH-001 |
+| `G-PMR` | 관리 | 일정, 인력, 위험 관리 | G-PMR-SCHED-001 |
+| `G-PSR` | 지원 | 교육, 기술이전, 하자보수 | G-PSR-EDU-001 |
+
+## Usage Examples
+
+### Edit Existing Spec
+
+```bash
+# Edit requirements.md (default)
+gido spec edit user-auth
+
+# Edit steering.md (3-axis direction)
+gido spec edit user-auth --file steering
+
+# Edit requirements.md (EARS requirements)
+gido spec edit user-auth --file requirements
+
+# Edit design.md (technical design)
+gido spec edit user-auth --file design
+
+# Edit tasks.md (implementation tasks)
+gido spec edit user-auth --file tasks
+
+# Edit acceptance.md (acceptance criteria)
+gido spec edit user-auth --file acceptance
+
+# Edit constitution.md (compliance)
+gido spec edit user-auth --file constitution
+
+# Use specific editor
+gido spec edit user-auth --file steering --editor vim
+gido spec edit user-auth --file requirements --editor code
+
+# Edit with auto-validation
+gido spec edit user-auth --file requirements --validate
+```
+
+### Basic Spec Creation
+
+### Basic Spec Creation
 
 ```bash
 gido spec new user-auth
 ```
 
-EARS 템플릿으로 편집기를 열음:
+Opens editor with EARS template:
 ```markdown
 ---
 spec_id: "user-auth"
@@ -151,105 +258,188 @@ tier: "mvp"
 status: "draft"
 ---
 
-# 사용자 인증 요구사항
+# User Authentication Requirements
 
-## 개요
-- **목적**: 사용자가 이메일/비밀번호로 인증할 수 있도록 함
-- **범위**: 로그인, 로그아웃, 비밀번호 재설정
+## Overview
+- **Purpose**: Enable users to authenticate with email/password
+- **Scope**: Login, logout, password reset
 
-## 기능 요구사항
+## Functional Requirements
 
-### [G-SFR-AUTH-001] 사용자 로그인
-WHEN 사용자가 유효한 이메일과 비밀번호를 제출하면
-THE SYSTEM SHALL 인증하고 JWT 토큰을 발급해야 한다 (MUST)
+### [G-SFR-AUTH-001] User Login
+WHEN user submits valid email and password
+THE SYSTEM SHALL authenticate and issue JWT token (MUST)
 
-### [G-SFR-AUTH-002] 잘못된 자격증명
-WHEN 사용자가 잘못된 자격증명을 제출하면
-THE SYSTEM SHALL 401과 오류 메시지를 반환해야 한다 (MUST)
+### [G-SFR-AUTH-002] Invalid Credentials
+WHEN user submits invalid credentials
+THE SYSTEM SHALL return 401 with error message (MUST)
 
-## 비기능 요구사항
-- 응답 시간 < 200ms (P95)
-- JWT는 24시간 후 만료
+## Non-Functional Requirements
+- Response time < 200ms (P95)
+- JWT expires in 24 hours
 ```
 
-### 템플릿 사용
+### Using Templates
 
 ```bash
-# API 백엔드 스펙
+# API Backend spec
 gido spec new payment-api --template api
 
-# UI 컴포넌트 스펙
+# UI Component spec
 gido spec new dashboard --template ui
 
-# CLI 도구 스펙
+# CLI tool spec
 gido spec new data-cli --template cli-cicd
 ```
 
-### 엄격한 검증
+### Interactive Mode
+
+```bash
+# Full interactive spec creation with 5 stages
+gido spec new user-auth --interactive
+
+# Interactive mode with auto-classification
+gido spec new payment-api --interactive --auto-classify
+```
+
+**Stage 1 - Steering**: Questions about target users, product goal, tech stack, team structure
+**Stage 2 - Requirements**: EARS format requirement entries with tier/priority selection
+**Stage 3 - Design**: Architecture pattern, components, data models, API style, database
+**Stage 4 - Tasks**: Task list with TDD methodology
+**Stage 5 - Acceptance**: Gherkin format (Given-When-Then) test scenarios
+
+### Strict Validation
 
 ```bash
 gido spec new user-auth --strict
 ```
 
-모든 EARS/RFC 위반을 오류로 처리 (경고 아님).
+Treats all EARS/RFC violations as errors (not warnings).
 
-## 사용 가능한 템플릿
+## Available Editors
 
-`.gido/templates/`의 기존 스펙 참조:
+The edit command auto-detects available editors in this order:
+1. `code` (VS Code) - GUI editor (requires terminal)
+2. `nano` - Simple terminal editor
+3. `vim` - Advanced terminal editor
+4. `vi` - Basic terminal editor
+
+You can override with `--editor` option:
+```bash
+gido spec edit my-feature --editor vim
+```
+
+## Available File Types
+
+| File | Description | Auto-Validated |
+|------|-------------|----------------|
+| `requirements` | EARS + RFC 2119 requirements (CORE) | ✅ Yes |
+| `design` | Technical design & architecture | ❌ No |
+| `tasks` | Implementation tasks with TDD | ❌ No |
+| `acceptance` | Acceptance criteria | ❌ No |
+| `constitution` | Constitution compliance (K-SPEC-004) | ❌ No |
+| `steering` | Product/Tech/Structure 3-axis alignment | ❌ No |
+
+## Available Templates
+
+Reference existing specs in `.gido/templates/`:
 
 ```
 .gido/templates/
-├── cli-cicd/           # CLI/CI-CD 통합
-├── docs-site/          # 문서 사이트
-├── export-html-ui/     # HTML 내보내기 UI
-├── spec-workflow/      # 스펙 워크플로우 도구
-└── README.md           # 템플릿 가이드
+├── cli-cicd/           # CLI/CI-CD integration
+├── docs-site/          # Documentation site
+├── export-html-ui/     # HTML export UI
+├── spec-workflow/      # Spec workflow tools
+└── README.md           # Template guide
 ```
 
-## 스펙 파일 구조
+## Template Variables (템플릿 변수)
+
+Templates use Korean variable names for consistency. When rendering templates, these variables are automatically substituted:
+
+| 변수 (Variable) | 설명 (Description) | 예시 (Example) | 사용되는 템플릿 |
+|-----------------|-------------------|----------------|----------------|
+| `{{스펙명}}` | 스펙 식별자 (kebab-case) | `user-auth` | requirements, design, tasks, steering |
+| `{{기능명}}` | 기능 표시 이름 (Title Case) | `User Authentication` | requirements, design, tasks, steering |
+| `{{날짜}}` | 생성 날짜 (YYYY-MM-DD) | `2026-02-11` | requirements, design, tasks, steering, acceptance |
+| `{{프로젝트명}}` | 프로젝트 식별자 | `my-project` | constitution |
+| `{{완료일}}` | 완료 날짜 | `2026-03-01` | report (chobo) |
+| `{{작성자}}` | 작성자 이름 | `홍길동` | report (chobo) |
+| `{{스펙_아이디}}` | 스펙 아이디 | `user-auth` | acceptance |
+
+### Variable Naming Convention
+
+```yaml
+# Template YAML frontmatter
+---
+template: gido/requirements
+version: 2.0.0
+variables:
+  - 스펙명      # Korean variable names
+  - 날짜       # for consistency
+  - 기능명
+---
+
+# Template body
+# {{기능명}} 요구사항
+
+> 스펙: {{스펙명}}
+> 작성일: {{날짜}}
+```
+
+### GIDO 템플릿 vs Chobo 템플릿
+
+| 템플릿 유형 | 파일 | 주요 변수 |
+|------------|------|-----------|
+| GIDO | requirements, design, tasks, steering, acceptance | 스펙명, 날짜, 기능명 |
+| GIDO | constitution | 프로젝트명, 날짜, 스펙명 |
+| Chobo | requirements, design, tasks, acceptance, constitution, report | 스펙명, 날짜, 기능명, 작성자, 완료일 |
+
+## Spec File Structure
 
 ```
 .gido/specs/{name}/
-├── requirements.md   # EARS + RFC 2119 요구사항 (필수)
-├── design.md         # 기술 설계 (선택)
-├── tasks.md          # 구현 작업 (자동 생성)
-└── metadata.json     # 스펙 메타데이터 (자동 생성)
+├── requirements.md   # EARS + RFC 2119 requirements (REQUIRED)
+├── design.md         # Technical design (OPTIONAL)
+├── tasks.md          # Implementation tasks (AUTO-GENERATED)
+└── metadata.json     # Spec metadata (AUTO-GENERATED)
 ```
 
-## 헌법 준수
+## Constitution Compliance
 
-스펙 작성 시 다음 규칙을 따르세요:
+When writing specs, follow these rules:
 
 | 규칙 | 심각도 | 설명 |
 |------|----------|-------------|
-| **K-SPEC-001** | CRITICAL | requirements.md에 있는 기능만 구현 |
-| **K-SPEC-002** | HIGH | EARS + RFC 2119 표기법 사용 |
-| **K-SPEC-003** | HIGH | 범위를 목표 티어로 제한 |
-| **K-SPEC-004** | CRITICAL | 헌법 준수 요구사항 포함 |
-| **K-SEC-001** | CRITICAL | 요구사항에 하드코딩된 시크릿 금지 |
+| **K-SPEC-001** | 치명적 | requirements.md에 있는 기능만 구현 |
+| **K-SPEC-002** | 높음 | EARS + RFC 2119 표기법 사용 |
+| **K-SPEC-003** | 높음 | 범위를 목표 티어로 제한 |
+| **K-SPEC-004** | 치명적 | 헌법 준수 요구사항 포함 |
+| **K-SEC-001** | 치명적 | 요구사항에 하드코딩된 시크릿 없음 |
 
-## 검증
+## Validation
 
-스펙 작성 후 다음으로 검증:
+After writing specs, validate with:
 
 ```bash
-# 형식 검사
+# Check format
 gido check spec user-auth
 
-# 코드와 비교 검사
+# Check against code
 gido analyze gap user-auth
 ```
 
-## 관련 명령어
+## Related Commands
 
-| 명령어 | 목적 |
+| Command | Purpose |
 |---------|---------|
-| `/gido:check:spec` | 스펙 형식 검증 |
-| `/gido:analyze:gap` | 스펙 vs 코드 갭 검사 |
-| `/gido:project:plan` | 구현 계획 생성 |
-| `/gido:code:create` | 스펙에서 코드 생성 |
+| `/gido:spec` | Create or edit spec requirements |
+| `/gido:check:spec` | Validate spec format |
+| `/gido:analyze:gap` | Check spec vs code gap |
+| `/gido:project:plan` | Create implementation plan |
+| `/gido:code:create` | Generate code from spec |
 
-## 워크플로우 컨텍스트
+## Workflow Context
 
 ```mermaid
 graph LR
@@ -259,18 +449,18 @@ graph LR
     D --> E["/gido:code:create"]
 ```
 
-## 팁
+## Tips
 
-- **구체적으로**: 모호한 요구사항 = 구현 논쟁
-- **티어 사용**: 모든 것이 MVP일 필요는 없습니다
-- **템플릿 참조**: 처음부터 시작하지 마세요
-- **조기 검증**: 구현 전 EARS 이슈 발견
+- **Be Specific**: Vague requirements = implementation debates
+- **Use Tiers**: Not everything needs to be MVP
+- **Reference Templates**: Don't start from scratch
+- **Validate Early**: Catch EARS issues before implementation
 
-## 문제 해결
+## Troubleshooting
 
 | 이슈 | 해결책 |
 |-------|----------|
-| "잘못된 EARS 형식" | 확인: `WHEN ... THE SYSTEM SHALL ...` 구문 |
+| "잘못된 EARS 형식" | 확인: `WHEN ... THE SYSTEM SHALL ...` 문법 |
 | "RFC 2119 키워드 누락" | SHALL 뒤에 MUST/SHOULD/MAY 추가 |
 | "티어 불일치" | 티어 아이콘이 우선순위와 일치하는지 확인 |
 | "템플릿을 찾을 수 없음" | `.gido/templates/{name}/` 존재 확인 |

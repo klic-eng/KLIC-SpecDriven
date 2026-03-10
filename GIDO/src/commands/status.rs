@@ -312,10 +312,6 @@ fn suggest_next_steps() -> Result<(), String> {
 
     if !has_specs {
         println!("    1. {} - 새 스펙 생성", "gido spec new <name>".cyan());
-        println!(
-            "    2. {} - 21질문으로 상세 스펙",
-            "gido spec new <name> --questions".cyan()
-        );
     } else {
         // 검증 안된 스펙 찾기
         let mut needs_validation = false;

@@ -1,0 +1,341 @@
+@layer custom {
+  body {
+    font-size: 15px;
+    color: rgba(226, 232, 240, 0.94);
+  }
+
+  .status-pill,
+  .risk-chip,
+  .metric-card,
+  .signal-card,
+  .oauth-tile,
+  .stream-item,
+  .timeline-item,
+  .history-item,
+  .action-card,
+  .provider-node,
+  .provider-link,
+  .queue-item,
+  .failure-step,
+  .alert-strip,
+  .health-bar,
+  .agent-card {
+    border-radius: 12px;
+  }
+
+  .alert-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid rgba(239, 68, 68, 0.28);
+    background: linear-gradient(90deg, rgba(127, 29, 29, 0.45), rgba(30, 41, 59, 0.72));
+  }
+
+  .status-pill,
+  .risk-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.65rem;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    background: rgba(30, 41, 59, 0.88);
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+
+  .status-pill[data-state="정상"] {
+    color: #4ade80;
+    border-color: rgba(34, 197, 94, 0.22);
+  }
+
+  .status-pill[data-state="경고"],
+  .status-pill[data-state="토큰 만료 24시간 전"] {
+    color: #fbbf24;
+    border-color: rgba(245, 158, 11, 0.24);
+  }
+
+  .status-pill[data-state="위험"],
+  .status-pill[data-state="재인증 필요"],
+  .status-pill[data-state="rate limit 임계치 초과"] {
+    color: #fb7185;
+    border-color: rgba(244, 63, 94, 0.26);
+  }
+
+  .status-pill[data-state="치명"] {
+    color: #f87171;
+    border-color: rgba(220, 38, 38, 0.32);
+  }
+
+  .metric-card,
+  .signal-card,
+  .oauth-tile,
+  .queue-item,
+  .stream-item,
+  .timeline-item,
+  .history-item,
+  .action-card,
+  .agent-card {
+    padding: 1rem;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    background: rgba(15, 23, 42, 0.88);
+    transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  }
+
+  .metric-card:hover,
+  .signal-card:hover,
+  .oauth-tile:hover,
+  .queue-item:hover,
+  .stream-item:hover,
+  .timeline-item:hover,
+  .history-item:hover,
+  .action-card:hover,
+  .agent-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(56, 189, 248, 0.28);
+    box-shadow: 0 10px 24px rgba(2, 6, 23, 0.2);
+  }
+
+  .metric-card__value,
+  .signal-card__value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .metric-card__delta[data-trend="down"] {
+    color: #f87171;
+  }
+
+  .metric-card__delta[data-trend="up"] {
+    color: #4ade80;
+  }
+
+  .health-bar {
+    position: relative;
+    height: 8px;
+    overflow: hidden;
+    background: rgba(51, 65, 85, 0.8);
+  }
+
+  .health-bar > span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, #0ea5e9, #22c55e);
+  }
+
+  .provider-map__canvas {
+    display: grid;
+    place-items: center;
+    background:
+      linear-gradient(rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.7)),
+      radial-gradient(circle at center, rgba(14, 165, 233, 0.12), transparent 60%);
+    border: 1px solid rgba(148, 163, 184, 0.12);
+  }
+
+  .provider-link {
+    position: absolute;
+    height: 2px;
+    transform-origin: left center;
+    background: linear-gradient(90deg, rgba(14, 165, 233, 0.2), rgba(56, 189, 248, 0.8));
+    opacity: 0.8;
+  }
+
+  .provider-link[data-level="위험"] {
+    background: linear-gradient(90deg, rgba(251, 113, 133, 0.18), rgba(244, 63, 94, 0.9));
+  }
+
+  .provider-link[data-level="경고"] {
+    background: linear-gradient(90deg, rgba(245, 158, 11, 0.16), rgba(251, 191, 36, 0.9));
+  }
+
+  .provider-node {
+    position: absolute;
+    width: 108px;
+    padding: 0.75rem;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    background: rgba(15, 23, 42, 0.95);
+    text-align: left;
+    box-shadow: 0 12px 28px rgba(2, 6, 23, 0.22);
+  }
+
+  .provider-node[data-state="치명"] {
+    border-color: rgba(220, 38, 38, 0.34);
+  }
+
+  .provider-node[data-state="위험"] {
+    border-color: rgba(244, 63, 94, 0.3);
+  }
+
+  .provider-node[data-state="경고"] {
+    border-color: rgba(245, 158, 11, 0.3);
+  }
+
+  .provider-node[data-state="정상"] {
+    border-color: rgba(34, 197, 94, 0.3);
+  }
+
+  .provider-node__dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    display: inline-block;
+    margin-right: 0.35rem;
+  }
+
+  .provider-node[data-state="정상"] .provider-node__dot { background: #22c55e; }
+  .provider-node[data-state="경고"] .provider-node__dot { background: #f59e0b; }
+  .provider-node[data-state="위험"] .provider-node__dot { background: #ef4444; }
+  .provider-node[data-state="치명"] .provider-node__dot { background: #dc2626; }
+
+  .oauth-grid,
+  .metric-grid,
+  .signal-grid,
+  .queue-list,
+  .action-list,
+  .agent-grid {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .metric-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .signal-grid,
+  .oauth-grid,
+  .agent-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .oauth-tile__scope-list,
+  .failure-steps,
+  .history-meta,
+  .stream-meta,
+  .timeline-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .queue-item,
+  .stream-item,
+  .timeline-item,
+  .history-item,
+  .action-card {
+    display: grid;
+    gap: 0.625rem;
+  }
+
+  .queue-rank {
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    background: rgba(14, 165, 233, 0.16);
+    font-weight: 700;
+  }
+
+  .failure-step {
+    padding: 0.625rem 0.75rem;
+    background: rgba(30, 41, 59, 0.84);
+    border: 1px dashed rgba(148, 163, 184, 0.18);
+  }
+
+  .failure-step[data-state="fail"] {
+    border-color: rgba(244, 63, 94, 0.3);
+  }
+
+  .failure-step[data-state="warn"] {
+    border-color: rgba(245, 158, 11, 0.32);
+  }
+
+  .timeline-item {
+    border-left: 3px solid rgba(56, 189, 248, 0.36);
+  }
+
+  .timeline-item[data-level="위험"],
+  .history-item[data-level="위험"] {
+    border-left-color: rgba(244, 63, 94, 0.7);
+  }
+
+  .timeline-item[data-level="치명"],
+  .history-item[data-level="치명"] {
+    border-left-color: rgba(220, 38, 38, 0.75);
+  }
+
+  .stream-item[data-status="실패"],
+  .history-item[data-status="실패"] {
+    background: linear-gradient(180deg, rgba(69, 10, 10, 0.22), rgba(15, 23, 42, 0.88));
+  }
+
+  .stream-item[data-status="fallback"] {
+    background: linear-gradient(180deg, rgba(120, 53, 15, 0.2), rgba(15, 23, 42, 0.88));
+  }
+
+  .action-card__footer,
+  .metric-card__footer,
+  .oauth-tile__footer,
+  .signal-card__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .table-wrap {
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .danger-text {
+    color: #f87171;
+  }
+
+  .warn-text {
+    color: #fbbf24;
+  }
+
+  .safe-text {
+    color: #4ade80;
+  }
+
+  .muted-text {
+    color: rgba(148, 163, 184, 0.9);
+  }
+
+  .mono-text {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  }
+
+  .pulse-ring {
+    position: relative;
+  }
+
+  .pulse-ring::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: inherit;
+    border: 1px solid rgba(248, 113, 113, 0.26);
+    animation: pulse-ring 1.8s infinite;
+  }
+
+  @keyframes pulse-ring {
+    0% { opacity: 0.8; transform: scale(0.98); }
+    100% { opacity: 0; transform: scale(1.08); }
+  }
+
+  @media (max-width: 1200px) {
+    .metric-grid,
+    .signal-grid,
+    .oauth-grid,
+    .agent-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+}

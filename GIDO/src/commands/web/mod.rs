@@ -4,6 +4,7 @@
 //! React SPA를 정적 파일로 제공하고 REST API를 통해 스펙 데이터를 전달합니다.
 
 use axum::{
+    extract::Path,
     http::{header, StatusCode, Uri},
     response::{IntoResponse, Response},
     routing::get,
@@ -77,6 +78,63 @@ async fn static_handler(uri: Uri) -> Response {
                 None => StatusCode::NOT_FOUND.into_response(),
             }
         }
+    }
+}
+
+// .gido/prototypes/ 정적 파일 핸들러 (파일시스템에서 직접 서빙)
+async fn prototype_static_handler(Path(path): Path<String>) -> Response {
+    let prototypes_dir = crate::gido_paths::prototypes_dir();
+    let file_path = prototypes_dir.join(&path);
+
+    // 디렉토리 트래버설 방지
+    match file_path.canonicalize() {
+        Ok(canonical) => {
+            if !canonical.starts_with(prototypes_dir.canonicalize().unwrap_or(prototypes_dir)) {
+                return StatusCode::FORBIDDEN.into_response();
+            }
+            if canonical.is_file() {
+                match std::fs::read(&canonical) {
+                    Ok(contents) => {
+                        let mime = mime_guess::from_path(&canonical)
+                            .first_or_octet_stream();
+                        ([(header::CONTENT_TYPE, mime.as_ref().to_string())], contents)
+                            .into_response()
+                    }
+                    Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+                }
+            } else {
+                StatusCode::NOT_FOUND.into_response()
+            }
+        }
+        Err(_) => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+// _vendor/ 정적 파일 핸들러 (프로토타입 공유 라이브러리)
+async fn vendor_static_handler(Path(path): Path<String>) -> Response {
+    let vendor_dir = crate::gido_paths::prototypes_dir().join("_vendor");
+    let file_path = vendor_dir.join(&path);
+
+    match file_path.canonicalize() {
+        Ok(canonical) => {
+            if !canonical.starts_with(vendor_dir.canonicalize().unwrap_or(vendor_dir)) {
+                return StatusCode::FORBIDDEN.into_response();
+            }
+            if canonical.is_file() {
+                match std::fs::read(&canonical) {
+                    Ok(contents) => {
+                        let mime = mime_guess::from_path(&canonical)
+                            .first_or_octet_stream();
+                        ([(header::CONTENT_TYPE, mime.as_ref().to_string())], contents)
+                            .into_response()
+                    }
+                    Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+                }
+            } else {
+                StatusCode::NOT_FOUND.into_response()
+            }
+        }
+        Err(_) => StatusCode::NOT_FOUND.into_response(),
     }
 }
 
@@ -395,6 +453,25 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
             "/api/mapping/quality/{spec_id}",
             axum::routing::get(spec_mapping_quality),
         )
+        // FDE (Forward Deployed Engineer) API
+        .route(
+            "/api/fde/prototypes",
+            get(fde_list_handler).post(fde_create_handler),
+        )
+        .route(
+            "/api/fde/prototypes/{name}",
+            axum::routing::put(fde_rename_handler).delete(fde_delete_handler),
+        )
+        .route(
+            "/api/fde/brief/{name}/{brief}",
+            get(fde_brief_handler)
+                .put(fde_brief_save_handler)
+                .delete(fde_brief_delete_handler),
+        )
+        .route(
+            "/api/fde/variant/{name}/{variant}",
+            axum::routing::delete(fde_variant_delete_handler),
+        )
         // Quality API
         .route("/api/quality/analyze", axum::routing::get(analyze_quality))
         .route("/api/quality/check", axum::routing::post(check_quality))
@@ -488,8 +565,11 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         .layer(axum::extract::Extension(scan_state))
         .layer(cors);
 
-    // 전체 앱 (API + 정적 파일)
-    let app = api_routes.fallback(static_handler);
+    // 프로토타입 정적 파일 서빙 (파일시스템)
+    let app = api_routes
+        .route("/.gido/prototypes/{*path}", get(prototype_static_handler))
+        .route("/_vendor/{*path}", get(vendor_static_handler))
+        .fallback(static_handler);
 
     // 호스트 주소 파싱
     let ip: std::net::IpAddr = host

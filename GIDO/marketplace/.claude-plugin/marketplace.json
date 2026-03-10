@@ -13,7 +13,7 @@
       "name": "gido",
       "description": "EARS + RFC 2119 스펙 기반 TDD",
       "source": "./plugins/gido",
-      "version": "0.2.0"
+      "version": "0.3.0"
     }
   ]
 }

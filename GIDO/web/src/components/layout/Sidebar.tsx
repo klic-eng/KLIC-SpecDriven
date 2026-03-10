@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, FileText, Scale, RefreshCw, GitBranch, Search, ShieldCheck, Sparkles, Network, LogOut, User, Wrench, MessageCircle, Link, Brain } from 'lucide-react';
+import { LayoutDashboard, FileText, Scale, RefreshCw, Search, Sparkles, Network, LogOut, User, Wrench, MessageCircle, Boxes } from 'lucide-react';
 import clsx from 'clsx';
 import { useAuth } from '../../contexts/AuthContext';
 import { parseJwt } from '../../utils/jwt';
@@ -8,16 +8,12 @@ const navItems = [
   { to: '/', icon: LayoutDashboard, label: '대시보드' },
   { to: '/specs', icon: FileText, label: '스펙 목록' },
   { to: '/quality', icon: Wrench, label: '품질 도구' },
-  { to: '/hada', icon: Brain, label: 'HADA Review' },
-  { to: '/phases', icon: GitBranch, label: '개발 Phase' },
   { to: '/impact', icon: Network, label: '영향 분석' },
   { to: '/search', icon: Search, label: '검색' },
   { to: '/muse', icon: Sparkles, label: '뮤즈 기술 진화' },
   { to: '/assistant', icon: MessageCircle, label: 'GIDO Assistant' },
-  { to: '/mapping', icon: Link, label: '매핑 관리' },
-  { to: '/autofix', icon: Wrench, label: 'Auto-Fix' },
+  { to: '/fde', icon: Boxes, label: 'FDE 프로토타입' },
   { to: '/constitution', icon: Scale, label: '헌법 준수' },
-  { to: '/compliance', icon: ShieldCheck, label: 'AI 준법성' },
   { to: '/sync', icon: RefreshCw, label: '동기화 현황' },
 ];
 

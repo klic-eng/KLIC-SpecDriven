@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IT기업 인트라넷 통합 플랫폼</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+
+  <!-- 1. 폰트 (오프라인) -->
+  <link rel="stylesheet" href="../../_vendor/fonts/Pretendard/fonts.css">
+  <link rel="stylesheet" href="../../_vendor/fonts/RemixIcon/remixicon.css">
+
+  <!-- 2. FDE 프레임워크 (순서 고정) -->
+  <link rel="stylesheet" href="../../_vendor/fde/reset.css">
+  <link rel="stylesheet" href="../../_vendor/fde/tokens.css">
+  <link rel="stylesheet" href="../../_vendor/fde/typography.css">
+  <link rel="stylesheet" href="../../_vendor/fde/components.css">
+  <link rel="stylesheet" href="../../_vendor/fde/utilities.css">
+  <link rel="stylesheet" href="../../_vendor/fde/animations.css">
+
+  <!-- 3. 벤더 라이브러리 CSS -->
+  <link rel="stylesheet" href="../../_vendor/css/notyf.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/driver.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/flatpickr.min.css">
+  <link rel="stylesheet" href="../../_vendor/css/tabulator-modern.min.css">
+
+  <!-- 4. 벤더 오버라이드 (필수) -->
+  <link rel="stylesheet" href="../../_vendor/fde/vendor-overrides.css">
+
+  <!-- 5. 팔레트 테마 -->
+  <link rel="stylesheet" href="../../_vendor/fde/themes/cool-indigo.css">
+
+  <!-- 6. 프로토타입 고유 CSS -->
+  <link rel="stylesheet" href="./css/layout.css">
+  <link rel="stylesheet" href="./css/pages.css">
+
+  <!-- 7. FOUC 방지 -->
+  <script>
+    (function() {
+      const saved = localStorage.getItem('fde-theme');
+      if (saved === 'dark') document.documentElement.classList.add('dark');
+    })();
+  </script>
+</head>
+<body>
+
+<!-- =========================================================
+  앱 쉘
+  ========================================================= -->
+<div class="app-shell">
+
+  <!-- 사이드바 레일 (72px) -->
+  <nav class="sidebar-rail" role="navigation" aria-label="메인 내비게이션">
+    <div class="sidebar-rail__logo">
+      <img src="./assets/favicon.svg" alt="테크코프 로고" width="28" height="28">
+    </div>
+
+    <div class="sidebar-rail__nav">
+      <!-- 그룹: 내공간 -->
+      <div class="sidebar-rail__group">
+        <button class="rail-item" data-section="workspace" aria-label="내공간" data-tippy-content="내공간">
+          <i class="ri ri-home-4-line rail-item__icon"></i>
+          <span class="rail-item__label">내공간</span>
+        </button>
+        <button class="rail-item" data-section="todos" aria-label="내할일" data-tippy-content="내할일">
+          <i class="ri ri-check-double-line rail-item__icon"></i>
+          <span class="rail-item__label">내할일</span>
+        </button>
+        <button class="rail-item" data-section="worklogs" aria-label="업무일지" data-tippy-content="업무일지">
+          <i class="ri ri-book-2-line rail-item__icon"></i>
+          <span class="rail-item__label">업무일지</span>
+        </button>
+        <button class="rail-item" data-section="workstatus" aria-label="업무현황" data-tippy-content="업무현황">
+          <i class="ri ri-bar-chart-box-line rail-item__icon"></i>
+          <span class="rail-item__label">업무현황</span>
+        </button>
+      </div>
+
+      <!-- 그룹: 업무 -->
+      <div class="sidebar-rail__group">
+        <button class="rail-item" data-section="approval" aria-label="전자결재" data-tippy-content="전자결재">
+          <i class="ri ri-file-check-line rail-item__icon"></i>
+          <span class="rail-item__label">결재</span>
+          <span class="rail-item__badge" id="sidebar-rail-badge-approval">3</span>
+        </button>
+        <button class="rail-item" data-section="project" aria-label="프로젝트" data-tippy-content="프로젝트">
+          <i class="ri ri-folder-chart-line rail-item__icon"></i>
+          <span class="rail-item__label">프로젝트</span>
+        </button>
+        <button class="rail-item" data-section="issues" aria-label="이슈트래커" data-tippy-content="이슈트래커">
+          <i class="ri ri-bug-line rail-item__icon"></i>
+          <span class="rail-item__label">이슈</span>
+        </button>
+      </div>
+
+      <!-- 그룹: 소통 -->
+      <div class="sidebar-rail__group">
+        <button class="rail-item" data-section="messenger" aria-label="메신저" data-tippy-content="메신저">
+          <i class="ri ri-chat-1-line rail-item__icon"></i>
+          <span class="rail-item__label">메신저</span>
+          <span class="rail-item__badge" id="sidebar-rail-badge-msg">12</span>
+        </button>
+        <button class="rail-item" data-section="calendar" aria-label="캘린더" data-tippy-content="캘린더">
+          <i class="ri ri-calendar-line rail-item__icon"></i>
+          <span class="rail-item__label">캘린더</span>
+        </button>
+        <button class="rail-item" data-section="video" aria-label="화상회의" data-tippy-content="화상회의">
+          <i class="ri ri-video-line rail-item__icon"></i>
+          <span class="rail-item__label">화상회의</span>
+        </button>
+        <button class="rail-item" data-section="board" aria-label="게시판" data-tippy-content="게시판">
+          <i class="ri ri-clipboard-line rail-item__icon"></i>
+          <span class="rail-item__label">게시판</span>
+        </button>
+      </div>
+
+      <!-- 그룹: 조직/지원 -->
+      <div class="sidebar-rail__group">
+        <button class="rail-item" data-section="org" aria-label="조직도" data-tippy-content="조직도">
+          <i class="ri ri-organization-chart rail-item__icon"></i>
+          <span class="rail-item__label">조직도</span>
+        </button>
+        <button class="rail-item" data-section="drive" aria-label="드라이브" data-tippy-content="드라이브">
+          <i class="ri ri-drive-line rail-item__icon"></i>
+          <span class="rail-item__label">드라이브</span>
+        </button>
+        <button class="rail-item" data-section="contract" aria-label="계약내역" data-tippy-content="계약내역">
+          <i class="ri ri-contract-line rail-item__icon"></i>
+          <span class="rail-item__label">계약내역</span>
+        </button>
+        <button class="rail-item" data-section="management" aria-label="경영지원" data-tippy-content="경영지원">
+          <i class="ri ri-line-chart-line rail-item__icon"></i>
+          <span class="rail-item__label">경영지원</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="sidebar-rail__footer">
+      <button class="rail-item" id="btn-dark-mode" aria-label="다크모드 토글" data-tippy-content="다크모드 전환">
+        <i class="ri ri-moon-line rail-item__icon"></i>
+        <span class="rail-item__label">테마</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 사이드바 패널 (240px) -->
+  <aside class="sidebar-panel is-closed" id="sidebar-panel" aria-label="서브 내비게이션">
+    <div class="sidebar-panel__header">
+      <i class="ri ri-home-4-line" id="sidebar-panel-header-icon"></i>
+      <span id="sidebar-panel-header-title">내공간</span>
+    </div>
+    <nav class="sidebar-panel__nav" id="sidebar-panel-nav" role="navigation"></nav>
+  </aside>
+
+  <!-- 메인 영역 -->
+  <div class="main-wrapper">
+
+    <!-- 탑바 -->
+    <header class="topbar" role="banner">
+      <div class="topbar__breadcrumb" id="topbar-breadcrumb">
+        <span>내공간</span>
+        <i class="ri ri-arrow-right-s-line"></i>
+        <span class="topbar__breadcrumb-current">통합 대시보드</span>
+      </div>
+
+      <div class="topbar__actions">
+        <!-- 전역 검색 -->
+        <button class="topbar__search-trigger" id="topbar-search" aria-label="전역 검색 열기" data-tippy-content="Ctrl+K">
+          <i class="ri ri-search-line" style="color:var(--color-text-muted);"></i>
+          <span>검색...</span>
+          <span class="topbar__search-kbd">Ctrl K</span>
+        </button>
+
+        <!-- 알림 -->
+        <button class="btn btn--ghost btn--icon" data-tippy-content="알림" onclick="navigateTo('ws-003')" style="position:relative;">
+          <i class="ri ri-notification-3-line"></i>
+          <span id="topbar-notif-count" style="position:absolute;top:2px;right:2px;background:var(--color-error);color:white;font-size:9px;width:14px;height:14px;border-radius:7px;display:flex;align-items:center;justify-content:center;">7</span>
+        </button>
+
+        <!-- 가이드 투어 -->
+        <button class="btn btn--ghost btn--sm" id="btn-tour" aria-label="가이드 투어 시작">
+          <i class="ri ri-compass-3-line"></i> 가이드
+        </button>
+
+        <!-- 프로필 드롭다운 -->
+        <div style="position:relative;">
+          <div class="topbar__profile dropdown-trigger" aria-label="프로필 메뉴" aria-expanded="false">
+            <div class="avatar" id="topbar-user-avatar">이준</div>
+            <div style="display:flex;flex-direction:column;line-height:1.2;">
+              <span style="font-size:13px;font-weight:500;" id="topbar-user-name">이준혁</span>
+              <span style="font-size:11px;color:var(--color-text-muted);" id="topbar-user-dept">개발팀</span>
+            </div>
+            <i class="ri ri-arrow-down-s-line" style="color:var(--color-text-muted);font-size:14px;"></i>
+          </div>
+          <div class="dropdown-menu" style="position:absolute;top:calc(100% + 4px);right:0;min-width:160px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:8px;box-shadow:var(--shadow-lg);z-index:300;overflow:hidden;">
+            <div style="padding:8px 0;">
+              <button class="panel-nav-item" onclick="navigateTo('ws-002')"><i class="ri ri-settings-4-line"></i> 개인 설정</button>
+              <button class="panel-nav-item" onclick="navigateTo('oc-002')"><i class="ri ri-user-line"></i> 내 프로필</button>
+              <div style="border-top:1px solid var(--color-divider);margin:4px 0;"></div>
+              <button class="panel-nav-item" onclick="toast('로그아웃합니다.', 'success')"><i class="ri ri-logout-box-line"></i> 로그아웃</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 메인 콘텐츠 (SPA 섹션 컨테이너) -->
+    <main id="main-content">
+
+      <!-- =====================================================
+        WS-001: 내공간 — 통합 대시보드
+        ===================================================== -->
+      <section class="page-section" data-page="ws-001" role="main" aria-label="통합 대시보드">
+        <div class="page-header">
+          <div class="page-header__left">
+            <h1 class="page-header__title">안녕하세요, 이준혁 책임님 👋</h1>
+            <p class="page-header__subtitle">오늘도 좋은 하루 되세요 — 2026년 3월 7일 금요일</p>
+          </div>
+          <div class="page-header__actions">
+            <button class="btn btn--primary" onclick="navigateTo('ap-003')">
+              <i class="ri ri-file-add-line"></i> 기안 작성
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI 카드 -->
+        <div class="dashboard-grid" id="kpi-cards">
+          <div class="stat-card stat-card--warning">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+              <div>
+                <div class="stat-card__label">결재 대기</div>
+                <div class="stat-card__value" id="kpi-pending">3</div>
+              </div>
+              <div class="stat-card__icon" style="background:var(--color-warning-bg);color:var(--color-warning);">
+                <i class="ri ri-file-check-line"></i>
+              </div>
+            </div>
+            <div class="stat-card__trend stat-card__trend--down"><i class="ri ri-arrow-up-line"></i> 긴급 1건 포함</div>
+          </div>
+          <div class="stat-card">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+              <div>
+                <div class="stat-card__label">오늘 일정</div>
+                <div class="stat-card__value" id="kpi-schedule">4</div>
+              </div>
+              <div class="stat-card__icon" style="background:var(--color-info-bg);color:var(--color-info);">
+                <i class="ri ri-calendar-event-line"></i>
+              </div>
+            </div>
+            <div class="stat-card__trend" style="color:var(--color-text-muted);">다음 일정: 09:00 1:1 미팅</div>
+          </div>
+          <div class="stat-card stat-card--primary">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+              <div>
+                <div class="stat-card__label">프로젝트 진행률</div>
+                <div class="stat-card__value" id="kpi-progress">78</div>
+              </div>
+              <div class="stat-card__icon">
+                <i class="ri ri-pie-chart-line"></i>
+              </div>
+            </div>
+            <div class="stat-card__trend stat-card__trend--up"><i class="ri ri-arrow-up-line"></i> 지난주 대비 +3%p</div>
+          </div>
+          <div class="stat-card stat-card--error">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+              <div>
+                <div class="stat-card__label">만료 임박 계약</div>
+                <div class="stat-card__value" id="kpi-expiring">2</div>
+              </div>
+              <div class="stat-card__icon" style="background:var(--color-error-bg);color:var(--color-error);">
+                <i class="ri ri-file-paper-2-line"></i>
+              </div>
+            </div>
+            <div class="stat-card__trend stat-card__trend--down"><i class="ri ri-time-line"></i> D-24 이내</div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid--wide">
+          <!-- 결재 대기 -->
+          <div class="card" id="approval-queue-card">
+            <div class="card__header">
+              <span><i class="ri ri-file-check-line" style="color:var(--color-primary);margin-right:6px;"></i>결재 대기</span>
+              <button class="btn btn--ghost btn--sm" onclick="navigateTo('ap-001')">전체 보기 <i class="ri ri-arrow-right-line"></i></button>
+            </div>
+            <div class="card__body">
+              <div class="approval-queue" id="approval-queue">
+                <!-- JS 렌더링 -->
+              </div>
+            </div>
+          </div>
+
+          <!-- 오늘 일정 + 할일 진행 -->
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="card">
+              <div class="card__header">
+                <span><i class="ri ri-calendar-line" style="color:var(--color-secondary);margin-right:6px;"></i>오늘 일정</span>
+                <button class="btn btn--ghost btn--sm" onclick="navigateTo('ca-001')">캘린더 <i class="ri ri-arrow-right-line"></i></button>
+              </div>
+              <div class="card__body">
+                <div class="schedule-list" id="today-schedule"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card__header">
+                <span><i class="ri ri-check-double-line" style="color:var(--color-success);margin-right:6px;"></i>업무 완료율</span>
+              </div>
+              <div class="card__body" style="padding:8px 16px;">
+                <div id="dash-task-chart"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 프로젝트 현황 요약 -->
+        <div class="dashboard-grid--3col">
+          <div class="card" style="grid-column: span 2;">
+            <div class="card__header">
+              <span><i class="ri ri-folder-chart-line" style="color:var(--color-primary);margin-right:6px;"></i>프로젝트 현황</span>
+              <button class="btn btn--ghost btn--sm" onclick="navigateTo('pj-001')">전체 보기 <i class="ri ri-arrow-right-line"></i></button>
+            </div>
+            <div class="card__body">
+              <div style="display:flex;flex-direction:column;gap:12px;">
+                <div style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;background:var(--color-surface-sunken);">
+                  <div style="width:8px;height:8px;border-radius:50%;background:var(--color-success);flex-shrink:0;"></div>
+                  <span style="font-size:13px;font-weight:500;flex:1;">KLIC 플랫폼 고도화 2단계</span>
+                  <div class="progress" style="width:100px;"><div class="progress__bar" style="width:72%"></div></div>
+                  <span style="font-size:12px;color:var(--color-text-muted);">72%</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;background:var(--color-surface-sunken);">
+                  <div style="width:8px;height:8px;border-radius:50%;background:var(--color-error);flex-shrink:0;"></div>
+                  <span style="font-size:13px;font-weight:500;flex:1;">공공기관 SSO 연동 시스템</span>
+                  <div class="progress" style="width:100px;"><div class="progress__bar progress__bar--error" style="width:45%"></div></div>
+                  <span style="font-size:12px;color:var(--color-text-muted);">45%</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;background:var(--color-success-bg);">
+                  <div style="width:8px;height:8px;border-radius:50%;background:var(--color-success);flex-shrink:0;"></div>
+                  <span style="font-size:13px;font-weight:500;flex:1;">스마트시티 데이터 플랫폼</span>
+                  <div class="progress" style="width:100px;"><div class="progress__bar progress__bar--success" style="width:91%"></div></div>
+                  <span style="font-size:12px;color:var(--color-text-muted);">91%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card__header"><span><i class="ri ri-pie-chart-line" style="color:var(--color-primary);margin-right:6px;"></i>프로젝트 위험도</span></div>
+            <div class="card__body" style="padding:4px 16px;"><div id="dash-project-chart"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+        TD-001: 내할일 — 칸반 보드
+        ===================================================== -->
+      <section class="page-section" data-page="td-001" role="main" aria-label="내할일 칸반 보드">
+        <div class="main-content">
+          <div class="page-header">
+            <div class="page-header__left">
+              <h1 class="page-header__title">내할일 — 칸반 보드</h1>
+              <p class="page-header__subtitle">드래그앤드롭으로 태스크 상태를 변경하세요</p>
+            </div>
+            <div class="page-header__actions">
+              <button class="btn btn--primary" onclick="toast('새 태스크 추가 기능입니다.', 'success')"><i class="ri ri-add-line"></i> 태스크 추가</button>
+              <button class="btn btn--ghost" onclick="navigateTo('td-002')"><i class="ri ri-list-check-2"></i> 목록 뷰</button>
+            </div>
+          </div>
+          <div class="kanban-board" id="kanban-board">
+            <!-- JS 렌더링 -->
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+        TD-002: 내할일 — 목록 뷰
+        ===================================================== -->
+      <section class="page-section" data-page="td-002" role="main" aria-label="내할일 목록">
+        <div class="main-content">
+          <div class="page-header">
+            <div class="page-header__left">
+              <h1 class="page-header__title">내할일 — 목록 뷰</h1>
+            </div>
+            <div class="page-header__actions">
+              <button class="btn btn--ghost" onclick="navigateTo('td-001')"><i class="ri ri-kanban-view"></i> 칸반 보드</button>
+              <button class="btn btn--primary" onclick="toast('새 태스크 추가', 'success')"><i class="ri ri-add-line"></i> 추가</button>
+            </div>
+          </div>
+          <div class="table-wrapper">
+            <div class="table-toolbar">
+              <div class="filter-bar__search" style="flex:1;">
+                <i class="ri ri-search-line" style="color:var(--color-text-muted);"></i>
+                <input type="text" placeholder="할일 검색...">
+              </div>
+              <div class="table-toolbar__bulk"><span class="bulk-count"></span>
+                <button class="btn btn--ghost btn--sm">완료 처리</button>
+                <button class="btn btn--danger btn--sm">삭제</button>
+              </div>
+              <button class="btn btn--ghost btn--sm filter-tab btn--primary">전체</button>
+              <button class="btn btn--ghost btn--sm filter-tab">진행 중</button>
+              <button class="btn btn--ghost btn--sm filter-tab">완료</button>
+            </div>
+            <table class="table table--striped">
+              <thead class="table__head">
+                <tr>
+                  <th class="table__th" style="width:40px;"><input type="checkbox" class="table-select-all"></th>
+                  <th class="table__th">제목</th>
+                  <th class="table__th" style="width:80px;">우선순위</th>
+                  <th class="table__th" style="width:100px;">상태</th>
+                  <th class="table__th" style="width:100px;">마감일</th>
+                  <th class="table__th" style="width:80px;">액션</th>
+                </tr>
+              </thead>
+              <tbody id="todo-list-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+        DL-001: 업무일지 — 목록
+        ===================================================== -->
+      <section class="page-section" data-page="dl-001" role="main" aria-label="업무일지 목록">
+        <div class="main-content">
+          <div class="page-header">
+            <div class="page-header__left">
+              <h1 class="page-header__title">업무일지</h1>
+            </div>
+            <div class="page-header__actions">
+              <button class="btn btn--primary" onclick="navigateTo('dl-002')"><i class="ri ri-edit-2-line"></i> 일지 작성</button>
+            </div>
+          </div>
+          <div class="table-wrapper">
+            <div class="table-toolbar">
+              <div class="filter-bar__search" style="flex:1;">
+                <i class="ri ri-search-line" style="color:var(--color-text-muted);"></i>
+                <input type="text" placeholder="업무일지 검색...">
+              </div>
+              <div class="table-toolbar__bulk"><span class="bulk-count"></span></div>
+            </div>
+            <table class="table table--striped">
+              <thead class="table__head">
+                <tr>
+                  <th class="table__th" style="width:40px;"><input type="checkbox" class="table-select-all"></th>
+                  <th class="table__th" style="width:110px;">날짜</th>
+                  <th class="table__th">제목</th>
+                  <th class="table__th" style="width:80px;">근무시간</th>
+                  <th class="table__th" style="width:90px;">상태</th>
+                  <th class="table__th" style="width:140px;">액션</th>
+                </tr>
+              </thead>
+              <tbody id="worklog-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+        DL-002: 업무일지 — 작성/편집
+        ===================================================== -->
+      <section class="page-section" data-page="dl-002" role="main" aria-label="업무일지 작성">
+        <div class="main-content">
+          <div class="page-header">
+            <div class="page-header__left">
+              <h1 class="page-header__title">업무일지 작성</h1>
+            </div>
+            <div class="page-header__actions">
+              <button class="btn btn--ghost" onclick="navigateTo('dl-001')">취소</button>
+              <button class="btn btn--ghost" id="btn-dl-save"><i class="ri ri-save-line"></i> 임시저장</button>
+              <button class="btn btn--primary" id="btn-dl-submit"><i class="ri ri-send-plane-line"></i> 제출</button>
+            </div>
+          </div>
+          <div class="card" style="max-width:720px;">
+            <div class="card__body">
+              <div class="form-group">
+                <label class="form-label form-label--required">날짜</label>
+                <input type="text" class="form-input" id="worklog-date" placeholder="날짜 선택">
+              </div>
+              <div class="form-group">
+                <label class="form-label form-label--required">업무 제목</label>
+                <input type="text" class="form-input" placeholder="오늘 업무의 핵심을 한 줄로 요약해주세요">
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                <div class="form-group">
+                  <label class="form-label">근무 시간</label>
+                  <input type="number" class="form-input" placeholder="8" step="0.5" min="0" max="24">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">근무 유형</label>
+                  <select class="form-select">
+                    <option>사무실 근무</option>
+                    <option>재택근무</option>
+                    <option>출장</option>
+                    <option>외근</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label form-label--required">업무 내용</label>
+                <textarea class="form-textarea" rows="6" placeholder="오늘 수행한 업무 내용을 상세하게 작성해주세요&#10;&#10;1. ...&#10;2. ..."></textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label">업무 요약 (한 줄)</label>
+                <input type="text" class="form-input" placeholder="업무 핵심 성과를 한 줄로 요약해주세요">
+              </div>
+              <div class="form-group">
+                <label class="form-label">내일 계획</label>
+                <textarea class="form-textarea" rows="3" placeholder="내일 예정된 업무를 입력하세요"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+        DL-003: 업무일지 — 상세 보기
+        ===================================================== -->
+      <section class="page-section" data-page="dl-003" role="main" aria-label="업무일지 상세">
+        <div class="main-content">
+          <div class="page-header">
+            <div class="page-header__left">
+              <h1 class="page-header__title">업무일지 상세</h1>
+            </div>
+            <div class="page-header__actions">
+              <button class="btn btn--ghost" onclick="navigateTo('dl-001')"><i class="ri ri-arrow-left-line"></i> 목록으로</button>
+              <button class="btn btn--ghost" onclick="navigateTo('dl-002')"><i class="ri ri-edit-2-line"></i> 수정</button>
+            </div>
+          </div>
+          <div class="card" style="max-width:720px;">
+            <div class="card__header">
+              <span id="wl-detail-title">업무일지 제목</span>
+              <div id="wl-detail-status"></div>
+            </div>
+            <div class="card__body">
+              <div class="field-group"><span class="field-label">날짜</span><span class="field-value" id="wl-detail-date"></span></div>
+              <div class="field-group"><span class="field-label">근무시간</span><span class="field-value" id="wl-detail-hours"></span></div>
+              <div class="divider"></div>
+              <div style="font-size:13px;line-height:1.8;" id="wl-detail-summary"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+        WS-010: 업무현황 — 팀/전사 현황판
+        ===================================================== -->
+      <section class="page-section" data-page="ws-010" role="main" aria-label="업무현황 현황판">
+        <div class="main-content">
+          <div class="page-header">
+            <div class="page-header__left">
+              <h1 class="page-header__title">업무현황 — 팀/전사 현황판</h1>
+              <p class="page-header__subtitle">2026년 3월 7일 기준</p>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 200px;gap:16px;margin-bottom:20px;">
+            <div class="table-wrapper">
+              <div class="table-toolbar">
+                <span style="font-size:13px;font-weight:600;">플랫폼개발팀 · 인프라팀</span>
+              </div>
+              <table class="table table--striped">
+                <thead class="table__head">
+                  <tr>
+                    <th class="table__th">구성원</th>
+                    <th class="table__th" style="width:80px;">직급</th>
+                    <th class="table__th" style="width:90px;">현재 상태</th>
+                    <th class="table__th" style="width:180px;">할일 진행률</th>
+                    <th class="table__th" style="width:100px;">일지 제출</th>
+                  </tr>
+                </thead>
+                <tbody id="work-status-tbody"></tbody>
+              </table>
+            </div>
+            <div class="card">
+              <div class="card__header" style="font-size:12px;">일지 제출 현황</div>
+              <div class="card__body" style="padding:4px 12px;"><div id="work-status-chart"></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+        AP-001: 전자결재 — 결재함
+        ===================================================== -->
+      <section class="page-section" data-page="ap-001" role="main" aria-label="전자결재 결재함">
+        <div class="content-with-panel">
+          <div class="content-with-panel__main">
+            <div class="page-header">
+              <div class="page-header__left">
+                <h1 class="page-header__title">전자결재 — 결재함</h1>
+              </div>
+              <div class="page-header__actions">
+                <button class="btn btn--primary" onclick="navigateTo('ap-003')"><i class="ri ri-file-add-line"></i> 기안 작성</button>
+              </div>
+            </div>
+            <div class="filter-bar" id="approval-filter-tabs">
+              <button class="btn btn--primary btn--sm filter-tab">전체</button>
+              <button class="btn btn--ghost btn--sm filter-tab">대기</button>
+              <button class="btn btn--ghost btn--sm filter-tab">승인</button>
+              <button class="btn btn--ghost btn--sm filter-tab">반려</button>
+            </div>
+            <div class="table-wrapper" id="approval-table">
+              <div class="table-toolbar">
+                <div class="filter-bar__search" style="flex:1;">
+                  <i class="ri ri-search-line" style="color:var(--color-text-muted);"></i>
+                  <input type="text" placeholder="문서 검색...">
+                </div>
+                <div class="table-toolbar__bulk"><span class="bulk-count"></span>
+                  <button class="btn btn--success btn--sm">일괄 승인</button>
+                </div>
+              </div>
+              <table class="table table--striped">
+                <thead class="table__head">
+                  <tr>
+                    <th class="table__th" style="width:40px;"><input type="checkbox" class="table-select-all"></th>
+                    <th class="table__th" style="width:120px;">문서번호</th>
+                    <th class="table__th">제목</th>
+                    <th class="table__th" style="width:130px;">기안자</th>
+                    <th class="table__th" style="width:90px;">상태</th>
+                    <th class="table__th" style="width:100px;">기안일</th>
+                    <th class="table__th" style="width:100px;">처리기한</th>
+                    <th class="table__th" style="width:140px;">액션</th>
+                  </tr>
+                </thead>
+                <tbody id="approval-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <!-- 상세 사이드 패널 -->
+          <div class="side-panel is-hidden" id="side-panel">
+            <div class="side-panel__header">
+              <button class="btn btn--ghost btn--icon" id="btn-close-side-panel" aria-label="패널 닫기"><i class="ri ri-close-line"></i></button>
+              <span class="side-panel__title" id="side-panel-title">문서 상세</span>
+            </div>
+            <div class="side-panel__body" id="side-panel-body"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+        AP-002: 전자결재 — 문서 상세 + 결재선
+        ===================================================== -->
+      <section class="page-section" data-page="ap-002" role="main" aria-label="결재 문서 상세">
+        <div class="main-content">
+          <div class="page-header">
+            <div class="page-header__left">
+              <h1 class="page-header__title" id="ap-detail-title">결재 문서 상세</h1>
+              <p class="page-header__subtitle" id="ap-detail-id"></p>
+            </div>
+            <div class="page-header__actions">
+              <button class="btn btn--ghost" onclick="navigateTo('ap-001')"><i class="ri ri-arrow-left-line"></i> 결재함으로</button>
+              <button class="btn btn--success" id="btn-approve-detail"><i class="ri ri-check-line"></i> 승인</button>
+              <button class="btn btn--danger" id="btn-reject-detail"><i class="ri ri-close-line"></i> 반려</button>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 320px;gap:20px;">
+            <div>
+              <div class="card" style="margin-bottom:16px;">
+                <div class="card__header">문서 정보</div>
+                <div class="card__body">
+                  <div class="field-group"><span class="field-label">문서유형</span><span class="field-value" id="ap-detail-type"></span></div>
+                  <div class="field-group"><span class="field-label">기안자</span><span class="field-value" id="ap-detail-author"></span></div>
+                  <div class="field-group"><span class="field-label">기안일</span><span class="field-value" id="ap-detail-date"></span></div>
+                  <div class="field-group"><span class="field-label">금액</span><span class="field-value" id="ap-detail-amount">-</span></div>
+                  <div class="divider"></div>
+                  <div class="section-title">목적</div>
+                  <p style="font-size:13px;color:var(--color-text-secondary);line-height:1.7;" id="ap-detail-purpose"></p>
+                  <div class="divider"></div>
+                  <div class="section-title">내용</div>
+                  <pre style="font-size:13px;color:var(--color-text);line-height:1.7;white-space:pre-wrap;font-family:var(--font-sans);" id="ap-detail-content"></pre>
+                  <div class="divider"></div>
+                  <div class="section-title">첨부파일</div>
+                  <div id="ap-detail-attachments"></div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card__header">결재선</div>
+                <div class="card__body">
+                  <div class="approval-line" id="ap-detail-line"></div>
+                </div>
+              </div>
+            </div>
+            <div class="card" style="align-self:start;">
+              <div class="card__header">결재 이력</div>
+              <div class="card__body">
+                <div class="timeline" id="ap-detail-timeline"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+        AP-003: 전자결재 — 기안 작성
+        ===================================================== -->
+      <section class="page-section" data-page="ap-003" role="main" aria-label="기안 작성">
+        <div class="main-content">
+          <div class="page-header">
+            <div class="page-header__left">
+              <h1 class="page-header__title">기안 작성</h1>
+            </div>
+            <div class="page-header__actions">
+              <button class="btn btn--ghost" onclick="navigateTo('ap-001')">취소</button>
+              <button class="btn btn--ghost" onclick="toast('임시저장되었습니다.', 'success')"><i class="ri ri-save-line"></i> 임시저장</button>
+              <button class="btn btn--primary" id="btn-ap-submit"><i class="ri ri-send-plane-line"></i> 상신</button>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 300px;gap:20px;max-width:960px;">
+            <div class="card">
+              <div class="card__header">문서 작성</div>
+              <div class="card__body">
+                <div class="form-group">
+                  <label class="form-label form-label--required">문서 유형</label>
+                  <select class="form-select">
+                    <option>지출품의서</option>
+                    <option>업무요청서</option>
+                    <option>계약품의서</option>
+                    <option>검토보고서</option>
+                    <option>결과보고서</option>
+                    <option>구매요청서</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label form-label--required">제목</label>
+                  <input type="text" class="form-input" placeholder="문서 제목을 입력해주세요">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">기안일</label>
+                  <input type="text" class="form-input" id="ap-form-date" placeholder="날짜 선택">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">금액 (해당 시)</label>
+                  <input type="text" class="form-input" placeholder="예: 3,200,000">
+                </div>
+                <div class="form-group">
+                  <label class="form-label form-label--required">목적</label>
+                  <input type="text" class="form-input" placeholder="결재 목적을 한 줄로 요약해주세요">
+                </div>
+                <div class="form-group">
+                  <label class="form-label form-label--required">상세 내용</label>
+                  <textarea class="form-textarea" rows="8" placeholder="상세 내용을 입력해주세요"></textarea>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div class="card" style="margin-bottom:16px;">
+                <div class="card__header">결재선 설정</div>
+                <div class="card__body">
+                  <div style="display:flex;flex-direction:column;gap:8px;">
+                    <div style="display:flex;align-items:center;gap:8px;padding:8px;background:var(--color-surface-sunken);border-radius:6px;">
+                      <div class="avatar avatar--sm">이준</div>
+                      <div style="flex:1;"><div style="font-size:12px;font-weight:500;">이준혁</div><div style="font-size:10px;color:var(--color-text-muted);">기안 · 개발팀</div></div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;padding:8px;background:var(--color-surface-sunken);border-radius:6px;">
+                      <div class="avatar avatar--sm" style="background:var(--color-secondary);">박태</div>
+                      <div style="flex:1;"><div style="font-size:12px;font-weight:500;">박태준</div><div style="font-size:10px;color:var(--color-text-muted);">승인 · 기술본부장</div></div>
+                      <i class="ri ri-close-line" style="color:var(--color-text-muted);cursor:pointer;"></i>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;padding:8px;background:var(--color-surface-sunken);border-radius:6px;">
+                      <div class="avatar avatar--sm" style="background:var(--color-success);">최병</div>
+                      <div style="flex:1;"><div style="font-size:12px;font-weight:500;">최병철</div><div style="font-size:10px;color:var(--color-text-muted);">최종승인 · CEO</div></div>
+                      <i class="ri ri-close-line" style="color:var(--color-text-muted);cursor:pointer;"></i>
+                    </div>
+                    <button class="btn btn--ghost btn--sm" style="width:100%;margin-top:4px;" onclick="toast('결재자 검색 기능입니다.', 'success')"><i class="ri ri-user-add-line"></i> 결재자 추가</button>
+                  </div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card__header">첨부파일</div>
+                <div class="card__body">
+                  <div style="border:2px dashed var(--color-border);border-radius:8px;padding:24px;text-align:center;cursor:pointer;" onclick="toast('파일 업로드 기능입니다.', 'success')">
+                    <i class="ri ri-upload-cloud-2-line" style="font-size:32px;color:var(--color-text-muted);"></i>
+                    <div style="font-size:13px;color:var(--color-text-muted);margin-top:8px;">클릭하거나 파일을 여기에 드롭하세요</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+        AP-006: 전자결재 — 감사 로그
+        ===================================================== -->
+      <section class="page-section" data-page="ap-006" role="main" aria-label="감사 로그">
+        <div class="main-content">
+          <div class="page-header">
+            <div class="page-header__left">
+              <h1 class="page-header__title">전자결재 — 감사 로그</h1>
+              <p class="page-header__subtitle">모든 결재 이벤트 기록 (시간 역순)</p>
+            </div>
+            <div class="page-header__actions">
+              <button class="btn btn--ghost" onclick="toast('로그 내보내기 기능입니다.', 'success')"><i class="ri ri-download-line"></i> 내보내기</button>
+            </div>
+          </div>
+          <div class="alert-banner alert-banner--info"><i class="ri ri-shield-check-line"></i> 감사 로그는 조회만 가능하며 수정/삭제할 수 없습니다.</div>
+          <div class="card">
+            <div class="card__body" style="padding:0;">
+              <div class="audit-log">
+                <div class="audit-log__row audit-log__row--header">
+                  <span>타임스탬프</span><span>결과</span><span>사용자</span><span>액션</span><span>IP</span>
+                </div>
+                <div id="audit-log-body"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+        PJ-001: 프로젝트 — 포트폴리오 현황
+        ===================================================== -->
+      <section class="page-section" data-page="pj-001" role="main" aria-label="프로젝트 포트폴리오">
+        <div class="main-content">
+          <div class="page-header">
+            <div class="page-header__left">
+              <h1 class="page-header__title">프로젝트 포트폴리오</h1>
+              <p class="page-header__subtitle">진행 중 5개 · 계획 중 1개 · 완료 1개</p>
+            </div>
+            <div class="page-header__actions">
+              <div id="project-status-chart" style="width:200px;"></div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:16px;" id="project-grid">
+            <!-- JS 렌더링 -->
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+        OC-001: 조직도 — 전사 트리 뷰
+        ===================================================== -->
+      <section class="page-section" data-page="oc-001" role="main" aria-label="전사 조직도">
+        <div class="main-content">
+          <div class="page-header">
+            <div class="page-header__left">
+              <h1 class="page-header__title">조직도 — 전사 트리 뷰</h1>
+              <p class="page-header__subtitle">㈜테크코프 전체 87명</p>
+            </div>
+            <div class="page-header__actions">
+              <div class="filter-bar__search">
+                <i class="ri ri-search-line" style="color:var(--color-text-muted);"></i>
+                <input type="text" placeholder="구성원 검색..." style="width:180px;">
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card__body" style="padding:0;overflow:auto;">
+              <div id="org-tree"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+        OC-002: 조직도 — 구성원 프로필 상세
+        ===================================================== -->
+      <section class="page-section" data-page="oc-002" role="main" aria-label="구성원 프로필">
+        <div class="main-content">
+          <div class="page-header">
+            <div class="page-header__left">
+              <h1 class="page-header__title">구성원 프로필</h1>
+            </div>
+            <div class="page-header__actions">
+              <button class="btn btn--ghost" onclick="navigateTo('oc-001')"><i class="ri ri-arrow-left-line"></i> 조직도</button>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:300px 1fr;gap:20px;">
+            <div>
+              <div class="card">
+                <div class="card__body" style="text-align:center;padding:32px 20px;">
+                  <div class="avatar avatar--xl" style="margin:0 auto 12px;" id="member-avatar">이준</div>
+                  <div style="font-size:18px;font-weight:700;" id="member-name">이준혁</div>
+                  <div style="font-size:13px;color:var(--color-text-muted);margin-top:4px;" id="member-position"></div>
+                  <div style="margin-top:16px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;" id="member-skills"></div>
+                </div>
+                <div class="card__footer">
+                  <div class="field-group"><span class="field-label">이메일</span><span class="field-value" style="font-size:12px;" id="member-email"></span></div>
+                  <div class="field-group"><span class="field-label">전화번호</span><span class="field-value" id="member-phone"></span></div>
+                  <div class="field-group"><span class="field-label">입사일</span><span class="field-value" id="member-join"></span></div>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:12px;">
+                <button class="btn btn--secondary flex-1" onclick="toast('메시지를 보냅니다.', 'success')"><i class="ri ri-chat-1-line"></i> 메시지</button>
+                <button class="btn btn--ghost flex-1" onclick="toast('화상회의를 시작합니다.', 'success')"><i class="ri ri-video-line"></i> 화상</button>
+              </div>
+            </div>
+            <div>
+              <div class="card" style="margin-bottom:16px;">
+                <div class="card__header">업무 현황</div>
+                <div class="card__body">
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                    <div class="stat-card">
+                      <div class="stat-card__label">담당 프로젝트</div>
+                      <div class="stat-card__value" id="member-projects">2</div>
+                    </div>
+                    <div class="stat-card">
+                      <div class="stat-card__label">할일 완료율</div>
+                      <div class="stat-card__value" id="member-task-rate">78%</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card__header">오늘 일정</div>
+                <div class="card__body">
+                  <div class="schedule-item">
+                    <div class="schedule-item__time">09:00</div>
+                    <div class="schedule-item__dot"></div>
+                    <div class="schedule-item__content"><div class="schedule-item__title">1:1 미팅 (박태준 본부장)</div><div class="schedule-item__sub">임원실</div></div>
+                  </div>
+                  <div class="schedule-item">
+                    <div class="schedule-item__time">14:00</div>
+                    <div class="schedule-item__dot schedule-item__dot--secondary"></div>
+                    <div class="schedule-item__content"><div class="schedule-item__title">AWS 아키텍처 리뷰 화상회의</div><div class="schedule-item__sub">화상회의</div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+        MS-001: 메신저 — 채팅 목록 + 대화창
+        ===================================================== -->
+      <section class="page-section" data-page="ms-001" role="main" aria-label="메신저">
+        <div style="height:calc(100vh - 56px);overflow:hidden;padding:16px;">
+          <div class="messenger-layout">
+            <div class="messenger-list">
+              <div class="messenger-list__header">
+                채팅
+                <button class="btn btn--ghost btn--icon btn--sm" data-tippy-content="새 채팅방"><i class="ri ri-add-line"></i></button>
+              </div>
+              <div class="messenger-list__search">
+                <div class="filter-bar__search" style="flex:1;">
+                  <i class="ri ri-search-line" style="color:var(--color-text-muted);font-size:13px;"></i>
+                  <input type="text" placeholder="대화 검색..." style="font-size:12px;">
+                </div>
+              </div>
+              <div class="messenger-list__body" id="chat-room-list"></div>
+            </div>
+            <div class="messenger-chat">
+              <div class="messenger-chat__header">
+                <div class="avatar" style="background:var(--color-secondary);"><i class="ri ri-user-line" style="font-size:14px;"></i></div>
+                <div>
+                  <div style="font-size:14px;font-weight:600;" id="messenger-header-name">박민수</div>
+                  <div style="font-size:11px;color:var(--color-success);">온라인</div>
+                </div>
+                <div style="margin-left:auto;display:flex;gap:4px;">
+                  <button class="btn btn--ghost btn--icon btn--sm" data-tippy-content="화상통화" onclick="toast('화상통화를 시작합니다.', 'success')"><i class="ri ri-video-line"></i></button>
+                  <button class="btn btn--ghost btn--icon btn--sm" data-tippy-content="파일 전송"><i class="ri ri-attachment-line"></i></button>
+                </div>
+              </div>
+              <div class="messenger-chat__body" id="chat-messages"></div>
+              <div class="messenger-chat__input">
+                <textarea id="chat-input" placeholder="메시지 입력... (Enter: 전송, Shift+Enter: 줄바꿈)" rows="1"></textarea>
+                <button class="btn btn--primary btn--icon" id="btn-send-msg" aria-label="전송"><i class="ri ri-send-plane-fill"></i></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+        CA-001: 캘린더 — 월간/주간 뷰
+        ===================================================== -->
+      <section class="page-section" data-page="ca-001" role="main" aria-label="캘린더">
+        <div class="main-content">
+          <div class="page-header">
+            <div class="page-header__left">
+              <h1 class="page-header__title">캘린더</h1>
+              <p class="page-header__subtitle" id="cal-month-label">2026년 3월</p>
+            </div>
+            <div class="page-header__actions">
+              <div class="btn-group">
+                <button class="btn btn--ghost btn--sm filter-tab btn--primary">월간</button>
+                <button class="btn btn--ghost btn--sm filter-tab">주간</button>
+              </div>
+              <button class="btn btn--primary btn--sm" onclick="toast('일정 추가 기능입니다.', 'success')"><i class="ri ri-add-line"></i> 일정 추가</button>
+            </div>
+          </div>
+          <div class="calendar-layout">
+            <div class="calendar-grid">
+              <div class="calendar-header">
+                <div class="calendar-header__day">일</div>
+                <div class="calendar-header__day">월</div>
+                <div class="calendar-header__day">화</div>
+                <div class="calendar-header__day">수</div>
+                <div class="calendar-header__day">목</div>
+                <div class="calendar-header__day">금</div>
+                <div class="calendar-header__day">토</div>
+              </div>
+              <div class="calendar-body" id="calendar-cells"></div>
+            </div>
+            <div class="card" style="overflow:auto;">
+              <div class="card__header">다가오는 일정</div>
+              <div class="card__body">
+                <div class="schedule-list" id="upcoming-events"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+        DR-001: 드라이브 — 파일 탐색기
+        ===================================================== -->
+      <section class="page-section" data-page="dr-001" role="main" aria-label="드라이브">
+        <div class="main-content">
+          <div class="page-header">
+            <div class="page-header__left">
+              <h1 class="page-header__title">드라이브</h1>
+            </div>
+            <div class="page-header__actions">
+              <button class="btn btn--ghost" onclick="toast('새 폴더 생성 기능입니다.', 'success')"><i class="ri ri-folder-add-line"></i> 새 폴더</button>
+              <button class="btn btn--primary" onclick="toast('파일 업로드 기능입니다.', 'success')"><i class="ri ri-upload-2-line"></i> 업로드</button>
+            </div>
+          </div>
+          <div class="drive-layout">
+            <div class="drive-sidebar">
+              <div class="drive-sidebar__section">
+                <div class="drive-sidebar__label">내 드라이브</div>
+                <div class="drive-nav-item is-active"><i class="ri ri-home-line"></i> 내 드라이브</div>
+                <div class="drive-nav-item"><i class="ri ri-share-line"></i> 공유 문서</div>
+                <div class="drive-nav-item"><i class="ri ri-star-line"></i> 즐겨찾기</div>
+              </div>
+              <div class="drive-sidebar__section">
+                <div class="drive-sidebar__label">팀 드라이브</div>
+                <div class="drive-nav-item"><i class="ri ri-group-line"></i> 플랫폼개발팀</div>
+                <div class="drive-nav-item"><i class="ri ri-group-line"></i> 인프라팀</div>
+                <div class="drive-nav-item"><i class="ri ri-folder-line"></i> 전사 공용</div>
+              </div>
+              <div class="drive-sidebar__section">
+                <div class="drive-sidebar__label">저장소</div>
+                <div style="padding:8px 16px;">
+                  <div style="font-size:12px;color:var(--color-text-muted);margin-bottom:6px;">12.4 GB / 50 GB</div>
+                  <div class="progress"><div class="progress__bar" style="width:25%;"></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="drive-main">
+              <div class="drive-toolbar">
+                <div class="drive-breadcrumb">
+                  <span style="color:var(--color-primary);cursor:pointer;">내 드라이브</span>
+                  <span class="drive-breadcrumb__sep">/</span>
+                  <span>개발팀</span>
+                </div>
+                <div class="filter-bar__search">
+                  <i class="ri ri-search-line" style="color:var(--color-text-muted);"></i>
+                  <input type="text" placeholder="파일 검색...">
+                </div>
+                <button class="btn btn--ghost btn--icon btn--sm" data-tippy-content="목록 보기"><i class="ri ri-list-unordered"></i></button>
+              </div>
+              <div class="drive-grid" id="drive-file-grid"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+        CT-001: 계약내역 — 계약 목록
+        ===================================================== -->
+      <section class="page-section" data-page="ct-001" role="main" aria-label="계약내역">
+        <div class="main-content">
+          <div class="page-header">
+            <div class="page-header__left">
+              <h1 class="page-header__title">계약내역</h1>
+              <p class="page-header__subtitle">활성 계약 5건 · 만료 임박 3건</p>
+            </div>
+            <div class="page-header__actions">
+              <button class="btn btn--ghost" onclick="toast('엑셀 내보내기 기능입니다.', 'success')"><i class="ri ri-download-line"></i> 내보내기</button>
+            </div>
+          </div>
+          <div class="alert-banner alert-banner--warning" style="margin-bottom:16px;">
+            <i class="ri ri-alarm-warning-line"></i>
+            <span>만료 임박 계약 3건이 있습니다. 갱신 검토가 필요합니다.</span>
+          </div>
+          <div class="table-wrapper">
+            <div class="table-toolbar">
+              <div class="filter-bar__search" style="flex:1;">
+                <i class="ri ri-search-line" style="color:var(--color-text-muted);"></i>
+                <input type="text" placeholder="계약명, 거래처 검색...">
+              </div>
+              <div class="table-toolbar__bulk"><span class="bulk-count"></span></div>
+              <button class="btn btn--ghost btn--sm filter-tab btn--primary">전체</button>
+              <button class="btn btn--ghost btn--sm filter-tab">진행 중</button>
+              <button class="btn btn--ghost btn--sm filter-tab">만료 임박</button>
+            </div>
+            <table class="table table--striped">
+              <thead class="table__head">
+                <tr>
+                  <th class="table__th" style="width:40px;"><input type="checkbox" class="table-select-all"></th>
+                  <th class="table__th" style="width:120px;">계약번호</th>
+                  <th class="table__th">계약명</th>
+                  <th class="table__th" style="width:140px;">거래처</th>
+                  <th class="table__th" style="width:130px;">계약금액</th>
+                  <th class="table__th" style="width:200px;">계약기간</th>
+                  <th class="table__th" style="width:90px;">상태</th>
+                  <th class="table__th" style="width:70px;">잔여일</th>
+                  <th class="table__th" style="width:80px;">담당자</th>
+                </tr>
+              </thead>
+              <tbody id="contract-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+        MG-001: 경영지원 — 경영 대시보드
+        ===================================================== -->
+      <section class="page-section" data-page="mg-001" role="main" aria-label="경영 대시보드">
+        <div class="main-content">
+          <div class="page-header">
+            <div class="page-header__left">
+              <h1 class="page-header__title">경영 대시보드</h1>
+              <p class="page-header__subtitle">2026년 3월 기준 · 조회 권한: 본부장 이상</p>
+            </div>
+          </div>
+          <div class="kpi-grid" id="mgmt-kpi-cards">
+            <div class="stat-card">
+              <div class="stat-card__label">누적 매출</div>
+              <div class="stat-card__value" id="mgmt-revenue" style="font-size:22px;">1,847백만원</div>
+              <div class="stat-card__trend stat-card__trend--up"><i class="ri ri-arrow-up-line"></i> +12.3% (전월 대비)</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card__label">신규 계약</div>
+              <div class="stat-card__value" id="mgmt-contracts">6건</div>
+              <div class="stat-card__trend stat-card__trend--up"><i class="ri ri-arrow-up-line"></i> +2건 (전월 대비)</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card__label">전체 임직원</div>
+              <div class="stat-card__value" id="mgmt-employees">87명</div>
+              <div class="stat-card__trend stat-card__trend--up"><i class="ri ri-arrow-up-line"></i> +3명 (전월 대비)</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card__label">프로젝트 수익률</div>
+              <div class="stat-card__value" style="color:var(--color-warning);">23.4%</div>
+              <div class="stat-card__trend stat-card__trend--down"><i class="ri ri-arrow-down-line"></i> -1.2%p (전월 대비)</div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:2fr 1fr;gap:16px;">
+            <div class="card">
+              <div class="card__header">월별 매출 추이 (최근 12개월)</div>
+              <div class="card__body" style="padding:8px 16px;"><div id="mgmt-revenue-chart"></div></div>
+            </div>
+            <div class="card">
+              <div class="card__header">프로젝트별 진행률</div>
+              <div class="card__body" style="padding:8px 16px;"><div id="mgmt-project-chart"></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+        ER-001: 이슈트래커 — 이슈 목록
+        ===================================================== -->
+      <section class="page-section" data-page="er-001" role="main" aria-label="이슈트래커">
+        <div class="main-content">
+          <div class="page-header">
+            <div class="page-header__left">
+              <h1 class="page-header__title">이슈트래커</h1>
+              <p class="page-header__subtitle">긴급 1건 · 진행 중 2건 · 신규 4건</p>
+            </div>
+            <div class="page-header__actions">
+              <button class="btn btn--primary" onclick="toast('새 이슈 등록 기능입니다.', 'success')"><i class="ri ri-add-line"></i> 이슈 등록</button>
+            </div>
+          </div>
+          <div class="filter-bar">
+            <button class="btn btn--primary btn--sm filter-tab">전체</button>
+            <button class="btn btn--ghost btn--sm filter-tab">버그</button>
+            <button class="btn btn--ghost btn--sm filter-tab">기능</button>
+            <button class="btn btn--ghost btn--sm filter-tab">개선</button>
+          </div>
+          <div class="table-wrapper">
+            <div class="table-toolbar">
+              <div class="filter-bar__search" style="flex:1;">
+                <i class="ri ri-search-line" style="color:var(--color-text-muted);"></i>
+                <input type="text" placeholder="이슈 검색...">
+              </div>
+            </div>
+            <table class="table table--striped">
+              <thead class="table__head">
+                <tr>
+                  <th class="table__th" style="width:40px;">유형</th>
+                  <th class="table__th" style="width:120px;">이슈번호</th>
+                  <th class="table__th">제목</th>
+                  <th class="table__th" style="width:130px;">프로젝트</th>
+                  <th class="table__th" style="width:80px;">우선순위</th>
+                  <th class="table__th" style="width:90px;">상태</th>
+                  <th class="table__th" style="width:110px;">담당자</th>
+                  <th class="table__th" style="width:100px;">마감일</th>
+                </tr>
+              </thead>
+              <tbody id="issues-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+        VC-001: 화상회의 — 회의 목록
+        ===================================================== -->
+      <section class="page-section" data-page="vc-001" role="main" aria-label="화상회의">
+        <div class="main-content">
+          <div class="page-header">
+            <div class="page-header__left">
+              <h1 class="page-header__title">화상회의</h1>
+            </div>
+            <div class="page-header__actions">
+              <button class="btn btn--primary" id="btn-new-meeting"><i class="ri ri-video-add-line"></i> 회의 예약</button>
+              <button class="btn btn--secondary" onclick="toast('즉시 회의 시작 기능입니다.', 'success')"><i class="ri ri-live-line"></i> 즉시 시작</button>
+            </div>
+          </div>
+          <div class="table-wrapper">
+            <table class="table table--striped">
+              <thead class="table__head">
+                <tr>
+                  <th class="table__th">회의명</th>
+                  <th class="table__th" style="width:160px;">일시</th>
+                  <th class="table__th" style="width:80px;">시간</th>
+                  <th class="table__th" style="width:80px;">참가자</th>
+                  <th class="table__th" style="width:90px;">상태</th>
+                  <th class="table__th" style="width:100px;">액션</th>
+                </tr>
+              </thead>
+              <tbody id="video-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+        BB-001: 게시판 — 게시판 목록 허브
+        ===================================================== -->
+      <section class="page-section" data-page="bb-001" role="main" aria-label="게시판">
+        <div class="main-content">
+          <div class="page-header">
+            <div class="page-header__left">
+              <h1 class="page-header__title">게시판</h1>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:16px;" id="boards-grid"></div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+        WS-002: 내공간 — 개인 설정
+        ===================================================== -->
+      <section class="page-section" data-page="ws-002" role="main" aria-label="개인 설정">
+        <div class="main-content">
+          <div class="page-header">
+            <div class="page-header__left">
+              <h1 class="page-header__title">개인 설정</h1>
+            </div>
+            <div class="page-header__actions">
+              <button class="btn btn--primary" id="btn-save-settings"><i class="ri ri-save-line"></i> 저장</button>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:240px 1fr;gap:20px;max-width:800px;">
+            <div class="card" style="align-self:start;">
+              <div class="card__body" style="text-align:center;">
+                <div class="avatar avatar--xl" style="margin:0 auto 12px;background:var(--color-primary);">이준</div>
+                <div style="font-size:14px;font-weight:600;">이준혁</div>
+                <div style="font-size:12px;color:var(--color-text-muted);margin-top:4px;">개발팀 · 책임</div>
+                <button class="btn btn--ghost btn--sm" style="margin-top:12px;" onclick="toast('프로필 사진 변경 기능입니다.', 'success')"><i class="ri ri-camera-line"></i> 사진 변경</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card__header">기본 정보</div>
+              <div class="card__body">
+                <div class="form-group">
+                  <label class="form-label">이름</label>
+                  <input type="text" class="form-input" id="settings-name">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">이메일</label>
+                  <input type="email" class="form-input" id="settings-email">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">부서</label>
+                  <input type="text" class="form-input" id="settings-dept" readonly style="background:var(--color-surface-sunken);">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">연락처</label>
+                  <input type="text" class="form-input" id="settings-phone">
+                </div>
+                <div class="divider"></div>
+                <div class="form-group">
+                  <label class="form-label">알림 설정</label>
+                  <div style="display:flex;flex-direction:column;gap:12px;margin-top:8px;">
+                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                      <input type="checkbox" checked style="width:16px;height:16px;accent-color:var(--color-primary);">
+                      <span style="font-size:13px;">결재 알림</span>
+                    </label>
+                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                      <input type="checkbox" checked style="width:16px;height:16px;accent-color:var(--color-primary);">
+                      <span style="font-size:13px;">메신저 알림</span>
+                    </label>
+                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                      <input type="checkbox" checked style="width:16px;height:16px;accent-color:var(--color-primary);">
+                      <span style="font-size:13px;">일정 알림 (30분 전)</span>
+                    </label>
+                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                      <input type="checkbox" style="width:16px;height:16px;accent-color:var(--color-primary);">
+                      <span style="font-size:13px;">이메일 알림</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+        WS-003: 내공간 — 알림 센터
+        ===================================================== -->
+      <section class="page-section" data-page="ws-003" role="main" aria-label="알림 센터">
+        <div class="main-content">
+          <div class="page-header">
+            <div class="page-header__left">
+              <h1 class="page-header__title">알림 센터</h1>
+              <p class="page-header__subtitle">읽지 않은 알림 4건</p>
+            </div>
+            <div class="page-header__actions">
+              <button class="btn btn--ghost btn--sm" onclick="toast('모든 알림을 읽음 처리했습니다.', 'success')">모두 읽음</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="notification-list" id="notification-list"></div>
+          </div>
+        </div>
+      </section>
+
+    </main><!-- /main-content -->
+  </div><!-- /main-wrapper -->
+</div><!-- /app-shell -->
+
+<!-- 전역 커맨드 팔레트 오버레이 -->
+<div class="cmd-overlay" id="cmd-overlay" role="dialog" aria-label="커맨드 팔레트" aria-modal="true">
+  <div class="cmd-palette">
+    <div class="cmd-palette__input-wrap">
+      <i class="ri ri-search-line" style="color:var(--color-text-muted);font-size:18px;"></i>
+      <input type="text" class="cmd-palette__input" id="cmd-input" placeholder="화면, 문서, 인원 검색..." aria-label="검색어 입력">
+      <span style="font-size:12px;color:var(--color-text-muted);background:var(--color-surface-sunken);padding:2px 6px;border-radius:4px;border:1px solid var(--color-border);">Esc</span>
+    </div>
+    <div class="cmd-palette__results" id="cmd-results" role="listbox"></div>
+    <div class="cmd-palette__footer">
+      <span><kbd>↑↓</kbd> 이동</span>
+      <span><kbd>Enter</kbd> 선택</span>
+      <span><kbd>Esc</kbd> 닫기</span>
+    </div>
+  </div>
+</div>
+
+<!-- 벤더 JS -->
+<script src="../../_vendor/js/jquery.min.js"></script>
+<script src="../../_vendor/js/dayjs.min.js"></script>
+<script src="../../_vendor/js/dayjs-ko.js"></script>
+<script src="../../_vendor/js/sweetalert2.min.js"></script>
+<script src="../../_vendor/js/notyf.min.js"></script>
+<script src="../../_vendor/js/popper.min.js"></script>
+<script src="../../_vendor/js/tippy.umd.min.js"></script>
+<script src="../../_vendor/js/countup.min.js"></script>
+<script src="../../_vendor/js/apexcharts.min.js"></script>
+<script src="../../_vendor/js/sortable.min.js"></script>
+<script src="../../_vendor/js/driver.min.js"></script>
+<script src="../../_vendor/js/fuse.min.js"></script>
+<script src="../../_vendor/js/dompurify.min.js"></script>
+<script src="../../_vendor/js/flatpickr.min.js"></script>
+<script src="../../_vendor/js/flatpickr-ko.js"></script>
+
+<!-- 프로토타입 JS -->
+<script src="./js/data.js"></script>
+<script src="./js/components.js"></script>
+<script src="./js/interactions.js"></script>
+<script src="./js/app.js"></script>
+
+<!-- 다크모드 자동 처리 -->
+<script src="../../_vendor/fde/dark-mode.js"></script>
+
+</body>
+</html>

@@ -1,6 +1,6 @@
 ---
 name: gido:chobo:archive
-description: Use when archiving completed Chobo specs
+description: 완료된 Chobo 스펙 아카이빙 시
 cli_command: gido chobo archive <spec-name> [options]
 category: chobo
 arguments:
@@ -39,22 +39,22 @@ workflows:
 
 ## Overview
 
-Archives completed Chobo specs to the archive directory. Preserves final state with metadata for future reference.
+완료된 Chobo 스펙을 아카이브 디렉토리에 보관합니다. 메타데이터와 함께 최종 상태를 보존하여 나중에 참조할 수 있습니다.
 
-**Core principle**: Completed specs should be archived. Clean workspace, preserved history.
+**핵심 원칙**: 완료된 스펙은 아카이빙. 깔끔한 작업 공간, 보존된 역사.
 
 ## When to Use
 
-**Use when:**
-- PDCA cycle is complete (all 5 files done)
-- Report.md is written
-- Spec is no longer actively worked on
-- Want to clean up workspace
+**사용 시점:**
+- PDCA 사이클 완료 (5개 파일 모두 완료)
+- report.md 작성 완료
+- 더 이상 활발히 작업하지 않는 스펙
+- 작업 공간을 정리하고 싶을 때
 
-**Don't use when:**
-- Still working on PDCA files (complete them first)
-- Planning to convert to GIDO (use `/gido:chobo:convert` instead)
-- Need to keep spec in active workspace
+**사용하지 않을 때:**
+- PDCA 파일 작업 중 (먼저 완료)
+- GIDO로 변환 계획 (`/gido:chobo:convert` 사용)
+- 활성 작업 공간에 스펙 유지 필요
 
 ## CLI Command
 
@@ -130,44 +130,44 @@ Useful for:
 gido chobo archive user-login
 ```
 
-**Output:**
+**출력:**
 ```markdown
-✅ Archiving Chobo spec: user-login
+✅ Chobo 스펙 아카이빙: user-login
 
-### Checking completion status...
-  ✅ requirements.md - Complete
-  ✅ design.md - Complete
-  ✅ tasks.md - Complete
-  ✅ acceptance.md - Complete
-  ✅ report.md - Complete
+### 완료 상태 확인...
+  ✅ requirements.md - 완료
+  ✅ design.md - 완료
+  ✅ tasks.md - 완료
+  ✅ acceptance.md - 완료
+  ✅ report.md - 완료
 
-### All PDCA phases complete! Proceeding with archive.
+### 모든 PDCA 단계 완료! 아카이빙 진행.
 
-### Archive Details:
-  📁 Source: .gido/specs/chobo/user-login/
-  📁 Target: .gido/specs/chobo/archive/user-login/
-  📄 Files: 5
+### 아카이브 상세:
+  📁 원본: .gido/specs/chobo/user-login/
+  📁 대상: .gido/specs/chobo/archive/user-login/
+  📄 파일: 5개
 
-### Archived Files:
-  ✅ requirements.md (Plan)
-  ✅ design.md (Design)
-  ✅ tasks.md (Check)
-  ✅ acceptance.md (Act)
-  ✅ report.md (Report)
-  ✅ metadata.json (Archive metadata)
+### 아카이브된 파일:
+  ✅ requirements.md (계획)
+  ✅ design.md (설계)
+  ✅ tasks.md (점검)
+  ✅ acceptance.md (행동)
+  ✅ report.md (보고)
+  ✅ metadata.json (아카이브 메타데이터)
 
-### Archive Summary:
-  - Completion: 100%
-  - PDCA Complete: Yes
-  - Archived: 2026-02-09 17:00:00
-  - Reason: Completed
+### 아카이브 요약:
+  - 완료도: 100%
+  - PDCA 완료: 예
+  - 아카이브일: 2026-02-09 17:00:00
+  - 사유: 완료됨
 
-### Original Location:
-  Source files removed from .gido/specs/chobo/user-login/
+### 원본 위치:
+  원본 파일이 .gido/specs/chobo/user-login/에서 제거됨
 
-### Next Steps:
-  - Convert to GIDO: gido chobo convert user-login
-  - Or leave archived as reference
+### 다음 단계:
+  - GIDO로 변환: gido chobo convert user-login
+  - 또는 참조용으로 아카이브 유지
 ```
 
 ### Force Archive Incomplete Spec
@@ -176,28 +176,28 @@ gido chobo archive user-login
 gido chobo archive incomplete-feature --force
 ```
 
-**Output:**
+**출력:**
 ```markdown
-⚠️ Force archiving Chobo spec: incomplete-feature
+⚠️ Chobo 스펙 강제 아카이빙: incomplete-feature
 
-### Checking completion status...
-  ✅ requirements.md - Complete
-  ✅ design.md - Complete
-  🔄 tasks.md - In Progress (60%)
-  ⬜ acceptance.md - Not Started
-  ⬜ report.md - Not Started
+### 완료 상태 확인...
+  ✅ requirements.md - 완료
+  ✅ design.md - 완료
+  🔄 tasks.md - 진행 중 (60%)
+  ⬜ acceptance.md - 시작 안 함
+  ⬜ report.md - 시작 안 함
 
-### Warning: Spec is incomplete!
-  - Progress: 40%
-  - Missing: acceptance.md, report.md
+### 경고: 스펙이 완료되지 않았습니다!
+  - 진행률: 40%
+  - 누락: acceptance.md, report.md
 
-### Proceeding with force archive...
+### 강제 아카이빙 진행...
 
-### Archive Details:
-  📁 Source: .gido/specs/chobo/incomplete-feature/
-  📁 Target: .gido/specs/chobo/archive/incomplete-feature/
-  📄 Files: 3
-  ⚠️ Status: incomplete
+### 아카이브 상세:
+  📁 원본: .gido/specs/chobo/incomplete-feature/
+  📁 대상: .gido/specs/chobo/archive/incomplete-feature/
+  📄 파일: 3개
+  ⚠️ 상태: 미완성
 
 ### Archived Files:
   ✅ requirements.md (Plan)
