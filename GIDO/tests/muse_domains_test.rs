@@ -113,7 +113,7 @@ fn test_domain_evolution_ready() {
     let clusters = clusterer.cluster(&instincts);
 
     // 5개 본능, 500+ 발생, 95%+ 신뢰도 → 진화 가능
-    assert!(clusterer.is_evolution_ready(&InstinctCategory::Testing, &clusters));
+    assert!(clusterer.is_evolution_ready(&InstinctCategory::Testing, &clusters, None));
 }
 
 #[test]

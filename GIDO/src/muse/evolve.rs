@@ -82,7 +82,7 @@ impl EvolutionGenerator {
         let clusters = self.clusterer.cluster(instincts);
 
         // 진화 가능한 도메인 확인
-        for domain in self.clusterer.evolution_ready_domains(instincts) {
+        for domain in self.clusterer.evolution_ready_domains(instincts, None) {
             if let Some(domain_instincts) = clusters.get(&domain) {
                 // 평균 신뢰도 계산
                 let avg_confidence: f64 =

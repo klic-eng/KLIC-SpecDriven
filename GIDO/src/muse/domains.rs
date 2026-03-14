@@ -3,6 +3,7 @@
 //! 도메인별 본능 클러스터링 및 진화 제안
 
 use crate::muse::instincts::Instinct;
+use crate::muse::types::Thresholds;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -126,6 +127,16 @@ impl InstinctCategory {
     pub fn evolution_min_confidence(&self) -> f64 {
         evolution_thresholds::MIN_CONFIDENCE
     }
+
+    /// 도메인별 진화 최소 발생 횟수 (config override 가능)
+    pub fn evolution_min_occurrences_for(&self, config: Option<&Thresholds>) -> usize {
+        config.map_or(evolution_thresholds::MIN_OCCURRENCES, |t| t.min_occurrences)
+    }
+
+    /// 도메인별 진화 최소 신뢰도 (config override 가능)
+    pub fn evolution_min_confidence_for(&self, config: Option<&Thresholds>) -> f64 {
+        config.map_or(evolution_thresholds::MIN_CONFIDENCE, |t| t.min_confidence)
+    }
 }
 
 impl std::fmt::Display for InstinctCategory {
@@ -238,12 +249,13 @@ impl InstinctClusterer {
     /// 진화 가능 여부 확인
     ///
     /// 조건 (매우 보수적):
-    /// - 패턴 발생 횟수 ≥ 500회
-    /// - 신뢰도 ≥ 95%
+    /// - 패턴 발생 횟수 ≥ 500회 (또는 config override)
+    /// - 신뢰도 ≥ 95% (또는 config override)
     pub fn is_evolution_ready(
         &self,
         domain: &InstinctCategory,
         clusters: &HashMap<InstinctCategory, Vec<&Instinct>>,
+        thresholds: Option<&Thresholds>,
     ) -> bool {
         let instincts = match clusters.get(domain) {
             Some(i) => i,
@@ -252,13 +264,13 @@ impl InstinctClusterer {
 
         // 각 본능이 진화 임계값을 충족하는지 확인
         for instinct in instincts {
-            // 최소 발생 횟수 확인 (500회 이상)
-            if instinct.occurrences < domain.evolution_min_occurrences() {
+            // 최소 발생 횟수 확인
+            if instinct.occurrences < domain.evolution_min_occurrences_for(thresholds) {
                 continue;
             }
 
-            // 최소 신뢰도 확인 (95% 이상)
-            if instinct.confidence >= domain.evolution_min_confidence() {
+            // 최소 신뢰도 확인
+            if instinct.confidence >= domain.evolution_min_confidence_for(thresholds) {
                 return true;
             }
         }
@@ -267,12 +279,16 @@ impl InstinctClusterer {
     }
 
     /// 진화 가능한 도메인 목록
-    pub fn evolution_ready_domains(&self, instincts: &[Instinct]) -> Vec<InstinctCategory> {
+    pub fn evolution_ready_domains(
+        &self,
+        instincts: &[Instinct],
+        thresholds: Option<&Thresholds>,
+    ) -> Vec<InstinctCategory> {
         let clusters = self.cluster(instincts);
 
         clusters
             .keys()
-            .filter(|domain| self.is_evolution_ready(domain, &clusters))
+            .filter(|domain| self.is_evolution_ready(domain, &clusters, thresholds))
             .copied()
             .collect()
     }
@@ -309,6 +325,31 @@ mod tests {
     fn test_evolution_thresholds_constants() {
         assert_eq!(evolution_thresholds::MIN_OCCURRENCES, 500);
         assert_eq!(evolution_thresholds::MIN_CONFIDENCE, 0.95);
+    }
+
+    #[test]
+    fn test_evolution_thresholds_with_config() {
+        let config = Thresholds {
+            min_occurrences: 100,
+            min_confidence: 0.8,
+        };
+        assert_eq!(
+            InstinctCategory::Testing.evolution_min_occurrences_for(Some(&config)),
+            100
+        );
+        assert_eq!(
+            InstinctCategory::Testing.evolution_min_confidence_for(Some(&config)),
+            0.8
+        );
+        // None falls back to defaults
+        assert_eq!(
+            InstinctCategory::Testing.evolution_min_occurrences_for(None),
+            500
+        );
+        assert_eq!(
+            InstinctCategory::Testing.evolution_min_confidence_for(None),
+            0.95
+        );
     }
 
     #[test]

@@ -79,7 +79,7 @@ fn test_phase6_domain_clustering() {
     assert_eq!(clusters[&InstinctCategory::Testing].len(), 5);
 
     // 진화 가능 확인
-    assert!(clusterer.is_evolution_ready(&InstinctCategory::Testing, &clusters));
+    assert!(clusterer.is_evolution_ready(&InstinctCategory::Testing, &clusters, None));
 }
 
 #[test]
@@ -207,7 +207,7 @@ fn test_phase6_evolution_not_ready_low_confidence() {
     let clusters = clusterer.cluster(&instincts);
 
     // 평균 confidence가 낮아서 진화 불가
-    assert!(!clusterer.is_evolution_ready(&InstinctCategory::Testing, &clusters));
+    assert!(!clusterer.is_evolution_ready(&InstinctCategory::Testing, &clusters, None));
 }
 
 #[test]
