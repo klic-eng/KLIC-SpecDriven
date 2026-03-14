@@ -453,7 +453,7 @@ pub struct DomainInfo {
 /// [thresholds] section in config.toml
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Thresholds {
-    pub min_occurrences: u32,
+    pub min_occurrences: usize,
     pub min_confidence: f64,
 }
 

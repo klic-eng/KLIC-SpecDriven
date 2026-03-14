@@ -79,9 +79,11 @@ pub struct DomainInfo {
 }
 
 /// [thresholds] section in config.toml
+/// NOTE: min_occurrences is usize to match Instinct.occurrences type (usize)
+/// and avoid type mismatch in comparison operations
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Thresholds {
-    pub min_occurrences: u32,
+    pub min_occurrences: usize,
     pub min_confidence: f64,
 }
 
@@ -508,7 +510,7 @@ In `GIDO/src/muse/domains.rs`, update `InstinctCategory::evolution_min_occurrenc
 ```rust
 impl InstinctCategory {
     /// Evolution thresholds — uses domain config if available, falls back to defaults
-    pub fn evolution_min_occurrences_for(&self, domain_config: Option<&Thresholds>) -> u32 {
+    pub fn evolution_min_occurrences_for(&self, domain_config: Option<&Thresholds>) -> usize {
         domain_config.map_or(500, |t| t.min_occurrences)
     }
 
@@ -691,12 +693,23 @@ pub fn new(id: String, category: String, action: String, confidence: f64) -> Sel
 }
 ```
 
-Update all `Instinct::new()` call sites (grep for `Instinct::new(`):
-- `GIDO/src/muse/instincts.rs` (inline tests)
-- `GIDO/tests/muse_evolve_test.rs`
-- `GIDO/tests/muse_domains_test.rs`
-- `GIDO/src/muse/claude.rs` (if any)
-- Any other files found by `grep -rn "Instinct::new(" src/ tests/`
+Update all `Instinct::new()` call sites AND `.domain` field accesses. Run BOTH greps:
+```bash
+cd GIDO && grep -rn "Instinct::new(" src/ tests/ --include="*.rs"
+cd GIDO && grep -rn "\.domain" src/muse/ src/diotima/ tests/ --include="*.rs" | grep -v "memory_domain"
+```
+
+**Known call sites requiring update:**
+- `GIDO/src/muse/instincts.rs` (inline tests + `Instinct::new()`)
+- `GIDO/src/muse/claude.rs:110,233` — `instinct.domain` field access
+- `GIDO/src/muse/domains.rs:120` — `instinct.domain` in `cluster()`
+- `GIDO/src/diotima/skill_maturity.rs:23,99` — `i.domain` field access
+- `GIDO/src/diotima/learner.rs:88` — `Instinct::new()` call
+- `GIDO/tests/muse_evolve_test.rs` — `Instinct::new()` calls
+- `GIDO/tests/muse_domains_test.rs` — `Instinct::new()` calls
+- `GIDO/tests/muse_instincts_test.rs:15` — `instinct.domain` assertion
+- `GIDO/src/commands/muse/status.rs` — `i.domain` in evolve filter
+- Any other files found by grep
 
 Update `JsonlInstinct` → `From<JsonlInstinct>` to map `domain` → `category`, set `memory_domain: "skills"`.
 
@@ -853,7 +866,7 @@ impl MemoryDomainManager {
         &self,
         name: &str,
         description: &str,
-        min_occurrences: u32,
+        min_occurrences: usize,
         min_confidence: f64,
     ) -> Result<MemoryDomain, String> {
         let domain_dir = self.base_dir.join("domains").join(name);
@@ -995,7 +1008,7 @@ pub enum DomainCommand {
         #[arg(long, default_value = "")]
         description: String,
         #[arg(long, default_value_t = 100)]
-        min_occurrences: u32,
+        min_occurrences: usize,
         #[arg(long, default_value_t = 0.85)]
         min_confidence: f64,
     },
