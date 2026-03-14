@@ -355,7 +355,7 @@ pub async fn get_muse_status(
         if let Ok(content) = fs::read_to_string(&patterns_path) {
             for line in content.lines() {
                 if let Ok(val) = serde_json::from_str::<serde_json::Value>(line) {
-                    if let Some(domain) = val.get("domain").and_then(|d| d.as_str()) {
+                    if let Some(domain) = val.get("category").or_else(|| val.get("domain")).and_then(|d| d.as_str()) {
                         domains.insert(domain.to_string());
                     }
                 }

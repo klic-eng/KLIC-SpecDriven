@@ -14,7 +14,8 @@ fn make_instinct(
 ) -> Instinct {
     Instinct {
         id: id.to_string(),
-        domain: domain.to_string(),
+        category: domain.to_string(),
+        memory_domain: "skills".to_string(),
         trigger: "test-trigger".to_string(),
         action: "test-action".to_string(),
         confidence,

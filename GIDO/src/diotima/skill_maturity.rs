@@ -20,7 +20,7 @@ pub fn evaluate_skill_maturity(skill_name: &str, instincts: &[Instinct]) -> Skil
     let related: Vec<&Instinct> = instincts
         .iter()
         .filter(|i| {
-            i.domain.contains(skill_name)
+            i.category.contains(skill_name)
                 || i.action.to_lowercase().contains(&skill_name.to_lowercase())
                 || i.id.contains(skill_name)
         })
@@ -96,7 +96,7 @@ pub fn evaluate_skill_maturity(skill_name: &str, instincts: &[Instinct]) -> Skil
         0.0
     } else {
         let unique_domains: std::collections::HashSet<&str> =
-            related.iter().map(|i| i.domain.as_str()).collect();
+            related.iter().map(|i| i.category.as_str()).collect();
         let domain_factor = (unique_domains.len() as f64).min(5.0) / 5.0;
         let evidence_factor =
             related.iter().filter(|i| !i.evidence.is_empty()).count() as f64 / related.len() as f64;
@@ -173,7 +173,8 @@ mod tests {
     fn make_instinct(id: &str, domain: &str, confidence: f64, occurrences: usize) -> Instinct {
         Instinct {
             id: id.to_string(),
-            domain: domain.to_string(),
+            category: domain.to_string(),
+            memory_domain: "skills".to_string(),
             trigger: "test-trigger".to_string(),
             action: "test-action".to_string(),
             confidence,

@@ -12,7 +12,7 @@ fn test_instinct_creation() {
     );
 
     assert_eq!(instinct.id, "test-001");
-    assert_eq!(instinct.domain, "testing");
+    assert_eq!(instinct.category, "testing");
     assert_eq!(instinct.confidence, 0.8);
 }
 

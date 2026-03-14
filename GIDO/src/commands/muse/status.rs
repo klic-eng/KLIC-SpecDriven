@@ -182,7 +182,7 @@ pub async fn evolve(domain_filter: Option<String>) -> Result<(), String> {
 
         let filtered: Vec<_> = instincts
             .iter()
-            .filter(|i| i.domain == domain_name)
+            .filter(|i| i.category == domain_name)
             .cloned()
             .collect();
 

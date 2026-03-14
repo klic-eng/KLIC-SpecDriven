@@ -204,7 +204,7 @@ impl InstinctClusterer {
 
         for instinct in instincts {
             if instinct.confidence >= self.min_confidence {
-                let domain = self.parse_domain(&instinct.domain);
+                let domain = self.parse_domain(&instinct.category);
                 clusters.entry(domain).or_default().push(instinct);
             }
         }

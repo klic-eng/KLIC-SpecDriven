@@ -107,7 +107,7 @@ Last Analysis: {}
                 instinct.trigger,
                 instinct.action,
                 instinct.evidence,
-                instinct.domain
+                instinct.category
             ));
         }
 
@@ -230,7 +230,7 @@ Last Analysis: {}
         // Active domains from instincts
         let mut domains = std::collections::HashSet::new();
         for instinct in &instincts {
-            domains.insert(instinct.domain.clone());
+            domains.insert(instinct.category.clone());
         }
 
         Ok(MuseStatus {

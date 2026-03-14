@@ -20,7 +20,10 @@ pub enum InstinctSource {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Instinct {
     pub id: String,
-    pub domain: String,
+    #[serde(alias = "domain")]
+    pub category: String,
+    #[serde(default = "default_memory_domain")]
+    pub memory_domain: String,
     pub trigger: String,
     pub action: String,
     pub confidence: f64,
@@ -31,6 +34,10 @@ pub struct Instinct {
     pub source: InstinctSource,
     pub created_at: chrono::DateTime<chrono::Utc>,
     pub last_used: Option<chrono::DateTime<chrono::Utc>>,
+}
+
+fn default_memory_domain() -> String {
+    "skills".to_string()
 }
 
 /// JSONL 파일에서 로드한 본능 (레거시 호환)
@@ -45,6 +52,7 @@ struct JsonlInstinct {
     confidence: f64,
     #[serde(default)]
     occurrences: usize,
+    #[serde(alias = "category")]
     domain: String,
     created_at: chrono::DateTime<chrono::Utc>,
 }
@@ -53,7 +61,8 @@ impl From<JsonlInstinct> for Instinct {
     fn from(j: JsonlInstinct) -> Self {
         Self {
             id: j.id,
-            domain: j.domain,
+            category: j.domain,
+            memory_domain: "skills".to_string(),
             trigger: j.trigger,
             action: if j.action.is_empty() {
                 j.pattern
@@ -72,10 +81,11 @@ impl From<JsonlInstinct> for Instinct {
 
 impl Instinct {
     /// 새 본능 생성
-    pub fn new(id: String, domain: String, action: String, confidence: f64) -> Self {
+    pub fn new(id: String, category: String, action: String, confidence: f64) -> Self {
         Self {
             id,
-            domain,
+            category,
+            memory_domain: "skills".to_string(),
             trigger: String::new(), // 나중에 설정
             action,
             confidence,
@@ -204,10 +214,32 @@ impl InstinctStore {
         Ok(instincts)
     }
 
-    /// 도메인별 본능 목록
+    /// 카테고리별 본능 목록
     pub fn list_by_domain(&self, domain: &str) -> Result<Vec<Instinct>, String> {
         let all = self.list_all()?;
-        Ok(all.into_iter().filter(|i| i.domain == domain).collect())
+        Ok(all.into_iter().filter(|i| i.category == domain).collect())
+    }
+
+    /// 메모리 도메인 전체 본능 목록
+    pub fn list_all_for_domain(&self, memory_domain: &str) -> Result<Vec<Instinct>, String> {
+        let instincts_file = crate::gido_paths::muse_instincts_file(memory_domain);
+        let mut results = Vec::new();
+        if instincts_file.exists() {
+            let content = std::fs::read_to_string(&instincts_file)
+                .map_err(|e| format!("Failed to read {}: {}", instincts_file.display(), e))?;
+            for line in content.lines() {
+                let line = line.trim();
+                if line.is_empty() {
+                    continue;
+                }
+                if let Ok(instinct) = serde_json::from_str::<Instinct>(line) {
+                    results.push(instinct);
+                } else if let Ok(jsonl) = serde_json::from_str::<JsonlInstinct>(line) {
+                    results.push(Instinct::from(jsonl));
+                }
+            }
+        }
+        Ok(results)
     }
 
     /// 본능 삭제
@@ -267,5 +299,21 @@ mod tests {
 
         let all = store.list_all().unwrap();
         assert_eq!(all.len(), 2);
+    }
+
+    #[test]
+    fn test_instinct_deserialize_old_format() {
+        let old_json = r#"{"id":"i1","domain":"error_handling","trigger":"t","action":"a","confidence":0.95,"occurrences":100,"evidence":"","source":"AutoDiscovered","created_at":"2026-01-01T00:00:00Z"}"#;
+        let instinct: Instinct = serde_json::from_str(old_json).unwrap();
+        assert_eq!(instinct.category, "error_handling");
+        assert_eq!(instinct.memory_domain, "skills");
+    }
+
+    #[test]
+    fn test_instinct_deserialize_new_format() {
+        let new_json = r#"{"id":"i2","category":"testing","memory_domain":"decisions","trigger":"t","action":"a","confidence":0.8,"occurrences":5,"evidence":"","source":"Manual","created_at":"2026-01-01T00:00:00Z"}"#;
+        let instinct: Instinct = serde_json::from_str(new_json).unwrap();
+        assert_eq!(instinct.category, "testing");
+        assert_eq!(instinct.memory_domain, "decisions");
     }
 }
