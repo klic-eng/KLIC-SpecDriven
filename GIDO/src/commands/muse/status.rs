@@ -151,7 +151,7 @@ pub async fn show_stats() -> Result<(), String> {
 
 /// Generate evolution proposals
 pub async fn evolve(domain_filter: Option<String>) -> Result<(), String> {
-    use gido::muse::domains::Domain;
+    use gido::muse::domains::InstinctClusterer;
     use gido::muse::evolve::EvolutionGenerator;
     use gido::muse::instincts::InstinctStore;
 
@@ -176,13 +176,9 @@ pub async fn evolve(domain_filter: Option<String>) -> Result<(), String> {
     let generator = EvolutionGenerator::new();
 
     let proposals = if let Some(domain_name) = domain_filter {
-        // Specific domain only
-        let _domain = match domain_name.as_str() {
-            "testing" => Domain::Testing,
-            "code-style" => Domain::CodeStyle,
-            "debugging" => Domain::Debugging,
-            _ => return Err(format!("Unknown domain: {}", domain_name)),
-        };
+        // Validate domain name by parsing it
+        let clusterer = InstinctClusterer::new();
+        let _domain = clusterer.parse_domain(&domain_name);
 
         let filtered: Vec<_> = instincts
             .iter()

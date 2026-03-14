@@ -1,13 +1,13 @@
 //! Evolution Generator tests
 
-use gido::muse::domains::{Domain, DomainClusterer};
+use gido::muse::domains::{InstinctCategory, InstinctClusterer};
 use gido::muse::evolve::{EvolutionGenerator, EvolutionProposal};
 use gido::muse::instincts::Instinct;
 
 #[test]
 fn test_evolution_proposal_creation() {
     let proposal = EvolutionProposal {
-        domain: Domain::Testing,
+        domain: InstinctCategory::Testing,
         instinct_count: 5,
         avg_confidence: 0.75,
         suggested_skill_name: "Testing Workflow".to_string(),
@@ -15,7 +15,7 @@ fn test_evolution_proposal_creation() {
         instincts: vec![],
     };
 
-    assert_eq!(proposal.domain, Domain::Testing);
+    assert_eq!(proposal.domain, InstinctCategory::Testing);
     assert_eq!(proposal.instinct_count, 5);
 }
 
@@ -23,7 +23,7 @@ fn test_evolution_proposal_creation() {
 fn test_evolution_generator() {
     // Use generator with low threshold for testing purposes
     let mut generator = EvolutionGenerator::new();
-    generator.clusterer = DomainClusterer::new().with_min_confidence(0.5);
+    generator.clusterer = InstinctClusterer::new().with_min_confidence(0.5);
 
     // Create instincts with high occurrences to meet evolution threshold (500+)
     let mut instincts = vec![
@@ -67,7 +67,7 @@ fn test_evolution_generator() {
     let proposals = generator.generate(&instincts);
 
     assert_eq!(proposals.len(), 1);
-    assert_eq!(proposals[0].domain, Domain::Testing);
+    assert_eq!(proposals[0].domain, InstinctCategory::Testing);
 }
 
 #[test]

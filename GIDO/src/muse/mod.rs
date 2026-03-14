@@ -40,11 +40,12 @@ pub use context::{
     ContextItem, ContextLayer, ContextMetadata, ContextQuery, ContextResult, ContextSearch,
     ContextStore,
 };
+pub use domains::{InstinctCategory, InstinctClusterer};
+#[allow(deprecated)]
 pub use domains::{Domain, DomainClusterer};
 pub use evolve::{EvolutionGenerator, EvolutionProposal};
 pub use export_import::{InstinctExporter, InstinctImporter};
 pub use feedback::{Feedback, FeedbackAction, FeedbackStats, FeedbackStore};
-pub use memory_domain::MemoryDomainManager;
 pub use generators::{
     Generator, GeneratorEngine, HookGenerator, RuleGenerator, SkillGenerator, Suggestion,
     SuggestionType,
@@ -53,14 +54,16 @@ pub use instincts::{Instinct, InstinctSource, InstinctStore};
 pub use mcp::{
     McpConfig, McpRequest, McpResponse, McpTool, MuseMcpServer, ToolOutput, ToolRegistry,
 };
+pub use memory_domain::MemoryDomainManager;
 pub use resilience::{ResilienceStrategy, ResilientResult};
 pub use search::{HybridSearch, QmdClient, QmdConfig, QmdSearchResult, SearchResult, SearchSource};
 pub use security::{PiiPattern, SecurityFilter};
 pub use self_correction::{CorrectionStep, InstructiveFeedback, SelfCorrectionEngine};
 pub use types::{
-    DomainConfigFile, DomainInfo, InstinctDomain, MemoryDomain, Observation, Pattern,
-    PromotionConfig, Thresholds,
+    DomainConfigFile, DomainInfo, MemoryDomain, Observation, Pattern, PromotionConfig, Thresholds,
 };
+#[allow(deprecated)]
+pub use types::InstinctDomain;
 
 // ErrorDB re-exports
 pub use errordb::{

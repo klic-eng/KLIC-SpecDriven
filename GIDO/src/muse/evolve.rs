@@ -2,14 +2,14 @@
 //!
 //! 도메인 클러스터에서 스킬/규칙 진화 제안 생성
 
-use crate::muse::domains::{Domain, DomainClusterer};
+use crate::muse::domains::{InstinctCategory, InstinctClusterer};
 use crate::muse::instincts::Instinct;
 use serde::{Deserialize, Serialize};
 
 /// 진화 제안
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EvolutionProposal {
-    pub domain: Domain,
+    pub domain: InstinctCategory,
     pub instinct_count: usize,
     pub avg_confidence: f64,
     pub suggested_skill_name: String,
@@ -19,18 +19,22 @@ pub struct EvolutionProposal {
 
 impl EvolutionProposal {
     /// 제안 생성
-    pub fn new(domain: Domain, instincts: &[&Instinct], avg_confidence: f64) -> Self {
+    pub fn new(
+        domain: InstinctCategory,
+        instincts: &[&Instinct],
+        avg_confidence: f64,
+    ) -> Self {
         let skill_name = match domain {
-            Domain::Testing => "TDD Testing Skill".to_string(),
-            Domain::CodeStyle => "Code Style Guide Skill".to_string(),
-            Domain::Debugging => "Debugging Workflow Skill".to_string(),
-            Domain::Git => "Git Workflow Skill".to_string(),
-            Domain::Build => "Build System Skill".to_string(),
-            Domain::Documentation => "Documentation Skill".to_string(),
-            Domain::Security => "Security Practice Skill".to_string(),
-            Domain::Performance => "Performance Optimization Skill".to_string(),
-            Domain::SpecDeficiency => "Spec Deficiency Analysis Skill".to_string(),
-            Domain::Other => "Custom Workflow Skill".to_string(),
+            InstinctCategory::Testing => "TDD Testing Skill".to_string(),
+            InstinctCategory::CodeStyle => "Code Style Guide Skill".to_string(),
+            InstinctCategory::Debugging => "Debugging Workflow Skill".to_string(),
+            InstinctCategory::Git => "Git Workflow Skill".to_string(),
+            InstinctCategory::Build => "Build System Skill".to_string(),
+            InstinctCategory::Documentation => "Documentation Skill".to_string(),
+            InstinctCategory::Security => "Security Practice Skill".to_string(),
+            InstinctCategory::Performance => "Performance Optimization Skill".to_string(),
+            InstinctCategory::SpecDeficiency => "Spec Deficiency Analysis Skill".to_string(),
+            InstinctCategory::Other => "Custom Workflow Skill".to_string(),
             _ => format!("{} Skill", domain),
         };
 
@@ -59,14 +63,14 @@ impl EvolutionProposal {
 
 /// 진화 생성기
 pub struct EvolutionGenerator {
-    pub clusterer: DomainClusterer,
+    pub clusterer: InstinctClusterer,
 }
 
 impl EvolutionGenerator {
     /// 새 생성기
     pub fn new() -> Self {
         Self {
-            clusterer: DomainClusterer::new(),
+            clusterer: InstinctClusterer::new(),
         }
     }
 
@@ -121,7 +125,7 @@ mod tests {
     #[test]
     fn test_proposal_description() {
         let proposal = EvolutionProposal {
-            domain: Domain::Testing,
+            domain: InstinctCategory::Testing,
             instinct_count: 5,
             avg_confidence: 0.75,
             suggested_skill_name: "Test".to_string(),

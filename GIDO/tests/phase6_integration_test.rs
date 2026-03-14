@@ -1,6 +1,6 @@
 //! Phase 6 Instincts & Evolution 완료 검증
 
-use gido::muse::domains::{Domain, DomainClusterer};
+use gido::muse::domains::{InstinctCategory, InstinctClusterer};
 use gido::muse::evolve::EvolutionGenerator;
 use gido::muse::instincts::{Instinct, InstinctSource, InstinctStore};
 use gido::muse::security::SecurityFilter;
@@ -32,7 +32,7 @@ async fn test_phase6_instinct_lifecycle() {
 #[test]
 fn test_phase6_domain_clustering() {
     // Use clusterer with low threshold for testing purposes
-    let clusterer = DomainClusterer::new().with_min_confidence(0.5);
+    let clusterer = InstinctClusterer::new().with_min_confidence(0.5);
 
     let mut instincts = vec![
         Instinct::new(
@@ -75,18 +75,18 @@ fn test_phase6_domain_clustering() {
     let clusters = clusterer.cluster(&instincts);
 
     // Testing 도메인에 5개 본능
-    assert!(clusters.contains_key(&Domain::Testing));
-    assert_eq!(clusters[&Domain::Testing].len(), 5);
+    assert!(clusters.contains_key(&InstinctCategory::Testing));
+    assert_eq!(clusters[&InstinctCategory::Testing].len(), 5);
 
     // 진화 가능 확인
-    assert!(clusterer.is_evolution_ready(&Domain::Testing, &clusters));
+    assert!(clusterer.is_evolution_ready(&InstinctCategory::Testing, &clusters));
 }
 
 #[test]
 fn test_phase6_evolution_ready() {
     // Use generator with low threshold for testing purposes
     let mut generator = EvolutionGenerator::new();
-    generator.clusterer = DomainClusterer::new().with_min_confidence(0.5);
+    generator.clusterer = InstinctClusterer::new().with_min_confidence(0.5);
 
     let mut instincts = vec![
         Instinct::new(
@@ -130,7 +130,7 @@ fn test_phase6_evolution_ready() {
 
     // 진화 제안 생성됨
     assert_eq!(proposals.len(), 1);
-    assert_eq!(proposals[0].domain, Domain::Testing);
+    assert_eq!(proposals[0].domain, InstinctCategory::Testing);
     assert_eq!(proposals[0].instinct_count, 5);
 }
 
@@ -169,7 +169,7 @@ fn test_phase6_evolution_not_ready_low_count() {
 
 #[test]
 fn test_phase6_evolution_not_ready_low_confidence() {
-    let clusterer = DomainClusterer::new();
+    let clusterer = InstinctClusterer::new();
 
     let instincts = vec![
         Instinct::new(
@@ -207,16 +207,31 @@ fn test_phase6_evolution_not_ready_low_confidence() {
     let clusters = clusterer.cluster(&instincts);
 
     // 평균 confidence가 낮아서 진화 불가
-    assert!(!clusterer.is_evolution_ready(&Domain::Testing, &clusters));
+    assert!(!clusterer.is_evolution_ready(&InstinctCategory::Testing, &clusters));
 }
 
 #[test]
 fn test_phase6_domain_keyword_inference() {
-    assert_eq!(Domain::from_keyword("run tests"), Domain::Testing);
-    assert_eq!(Domain::from_keyword("fix bug"), Domain::Debugging);
-    assert_eq!(Domain::from_keyword("format code"), Domain::CodeStyle);
-    assert_eq!(Domain::from_keyword("git push"), Domain::Git);
-    assert_eq!(Domain::from_keyword("compile project"), Domain::Build);
+    assert_eq!(
+        InstinctCategory::from_keyword("run tests"),
+        InstinctCategory::Testing
+    );
+    assert_eq!(
+        InstinctCategory::from_keyword("fix bug"),
+        InstinctCategory::Debugging
+    );
+    assert_eq!(
+        InstinctCategory::from_keyword("format code"),
+        InstinctCategory::CodeStyle
+    );
+    assert_eq!(
+        InstinctCategory::from_keyword("git push"),
+        InstinctCategory::Git
+    );
+    assert_eq!(
+        InstinctCategory::from_keyword("compile project"),
+        InstinctCategory::Build
+    );
 }
 
 #[test]

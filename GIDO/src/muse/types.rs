@@ -22,17 +22,8 @@ pub struct Pattern {
     pub occurrences: usize,
 }
 
-/// 본능 도메인 (Homunculus 영감)
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
-pub enum InstinctDomain {
-    CodeStyle,
-    Testing,
-    Git,
-    Debugging,
-    FileOrg,
-    Tooling,
-    GidoRules,
-}
+#[deprecated(note = "Use crate::muse::domains::InstinctCategory instead")]
+pub type InstinctDomain = crate::muse::domains::InstinctCategory;
 
 use std::path::PathBuf;
 
