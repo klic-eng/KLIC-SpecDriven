@@ -55,7 +55,10 @@ pub use resilience::{ResilienceStrategy, ResilientResult};
 pub use search::{HybridSearch, QmdClient, QmdConfig, QmdSearchResult, SearchResult, SearchSource};
 pub use security::{PiiPattern, SecurityFilter};
 pub use self_correction::{CorrectionStep, InstructiveFeedback, SelfCorrectionEngine};
-pub use types::{InstinctDomain, Observation, Pattern};
+pub use types::{
+    DomainConfigFile, DomainInfo, InstinctDomain, MemoryDomain, Observation, Pattern,
+    PromotionConfig, Thresholds,
+};
 
 // ErrorDB re-exports
 pub use errordb::{

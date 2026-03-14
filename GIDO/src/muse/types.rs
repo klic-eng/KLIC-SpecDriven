@@ -34,4 +34,48 @@ pub enum InstinctDomain {
     GidoRules,
 }
 
+use std::path::PathBuf;
+
+/// TOML config file structure — maps 1:1 to config.toml sections
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DomainConfigFile {
+    pub version: u32,
+    pub domain: DomainInfo,
+    pub thresholds: Thresholds,
+    pub promotion: PromotionConfig,
+}
+
+/// [domain] section in config.toml
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DomainInfo {
+    pub name: String,
+    pub description: String,
+}
+
+/// [thresholds] section in config.toml
+/// NOTE: min_occurrences is usize to match Instinct.occurrences type
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Thresholds {
+    pub min_occurrences: usize,
+    pub min_confidence: f64,
+}
+
+/// [promotion] section in config.toml
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PromotionConfig {
+    pub enabled: bool,
+    pub target_key: String,
+    pub sync_on_promote: bool,
+}
+
+/// Runtime memory domain (constructed from DomainConfigFile + path)
+#[derive(Debug, Clone)]
+pub struct MemoryDomain {
+    pub name: String,
+    pub description: String,
+    pub path: PathBuf,
+    pub thresholds: Thresholds,
+    pub promotion: PromotionConfig,
+}
+
 // tests는 tests/muse/types_test.rs에 있음
