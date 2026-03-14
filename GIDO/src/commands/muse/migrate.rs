@@ -6,7 +6,18 @@ pub async fn handle_migrate() -> Result<(), String> {
         println!("Already migrated (domains/ directory exists). Skipping.");
         return Ok(());
     }
-    println!("Migration not yet implemented. Coming soon.");
-    // TODO: implement in Task 9
+    if !muse_dir.exists() {
+        println!(
+            "No MUSE data found at {}. Nothing to migrate.",
+            muse_dir.display()
+        );
+        return Ok(());
+    }
+    println!("Migrating MUSE to domain-based structure...");
+    gido::muse::memory_domain::migrate_to_domains(&muse_dir)?;
+    println!(
+        "Migration complete. Backup at {}.bak",
+        muse_dir.display()
+    );
     Ok(())
 }

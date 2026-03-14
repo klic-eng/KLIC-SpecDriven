@@ -8,11 +8,8 @@ pub async fn handle_promote(spec: &str) -> Result<(), String> {
             spec
         ));
     }
-    let (domain, skill_name) = (parts[0], parts[1]);
-    println!("Promoting {}/{} to plugin path...", domain, skill_name);
-    // TODO: implement in Task 10
-    println!("(Not yet implemented)");
-    Ok(())
+    let muse_dir = gido::gido_paths::muse_dir();
+    gido::muse::memory_domain::promote_skill(&muse_dir, parts[0], parts[1])
 }
 
 pub async fn handle_demote(spec: &str) -> Result<(), String> {
@@ -23,9 +20,5 @@ pub async fn handle_demote(spec: &str) -> Result<(), String> {
             spec
         ));
     }
-    let (domain, skill_name) = (parts[0], parts[1]);
-    println!("Demoting {}/{} from plugin path...", domain, skill_name);
-    // TODO: implement in Task 10
-    println!("(Not yet implemented)");
-    Ok(())
+    gido::muse::memory_domain::demote_skill(parts[0], parts[1])
 }

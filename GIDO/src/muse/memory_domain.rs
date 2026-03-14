@@ -3,7 +3,7 @@
 //! CRUD operations for MUSE memory domains (skills, specs, tests, ...)
 
 use crate::muse::types::{DomainConfigFile, DomainInfo, MemoryDomain, PromotionConfig, Thresholds};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 pub struct MemoryDomainManager {
     base_dir: PathBuf,
@@ -119,4 +119,183 @@ impl MemoryDomainManager {
         domains.sort_by(|a, b| a.name.cmp(&b.name));
         Ok(domains)
     }
+}
+
+// === Migration functions ===
+
+/// Migrate flat MUSE directory to domain-based structure.
+///
+/// Creates a backup, then reorganizes files into `domains/skills/` and `shared/`.
+pub fn migrate_to_domains(muse_dir: &Path) -> Result<(), String> {
+    // 1. Backup
+    let backup = muse_dir
+        .parent()
+        .unwrap_or(muse_dir)
+        .join(format!(
+            "{}.bak",
+            muse_dir
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+        ));
+    if !backup.exists() {
+        copy_dir_recursive(muse_dir, &backup)?;
+    }
+
+    // 2. Create domains/skills/ structure
+    let skills_dir = muse_dir.join("domains").join("skills");
+    std::fs::create_dir_all(skills_dir.join("skills")).map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(skills_dir.join("rules")).map_err(|e| e.to_string())?;
+
+    // 3. Create config.toml for skills domain
+    let config = DomainConfigFile {
+        version: 1,
+        domain: DomainInfo {
+            name: "skills".into(),
+            description: "Code pattern learning".into(),
+        },
+        thresholds: Thresholds {
+            min_occurrences: 500,
+            min_confidence: 0.95,
+        },
+        promotion: PromotionConfig {
+            enabled: true,
+            target_key: "muse-skills".into(),
+            sync_on_promote: true,
+        },
+    };
+    std::fs::write(
+        skills_dir.join("config.toml"),
+        toml::to_string_pretty(&config).map_err(|e| e.to_string())?,
+    )
+    .map_err(|e| e.to_string())?;
+
+    // 4. Move data files to skills domain
+    move_if_exists(muse_dir, "instincts.jsonl", &skills_dir)?;
+    move_if_exists(muse_dir, "memory.md", &skills_dir)?;
+    move_if_exists(muse_dir, "patterns.jsonl", &skills_dir)?;
+    move_if_exists(muse_dir, "suggestions.jsonl", &skills_dir)?;
+    move_if_exists(muse_dir, "proposals.jsonl", &skills_dir)?;
+
+    // 5. Move shared files
+    let shared_dir = muse_dir.join("shared");
+    std::fs::create_dir_all(&shared_dir).map_err(|e| e.to_string())?;
+    move_if_exists(muse_dir, "context.jsonl", &shared_dir)?;
+    move_if_exists(muse_dir, "observations.jsonl", &shared_dir)?;
+    move_if_exists(muse_dir, "errordb.jsonl", &shared_dir)?;
+
+    // 6. Move rules
+    let old_rules = muse_dir.join("rules");
+    if old_rules.exists() {
+        copy_dir_recursive(&old_rules, &skills_dir.join("rules"))?;
+    }
+
+    // 7. Convert flat skill files to folder structure
+    let old_skills = muse_dir.join("skills");
+    if old_skills.exists() {
+        for entry in std::fs::read_dir(&old_skills).map_err(|e| e.to_string())? {
+            let entry = entry.map_err(|e| e.to_string())?;
+            let filename = entry.file_name().to_string_lossy().to_string();
+            if filename.starts_with("muse:skill:") && filename.ends_with(".md") {
+                let skill_name = filename
+                    .trim_start_matches("muse:skill:")
+                    .trim_end_matches(".md");
+                let target_dir = skills_dir.join("skills").join(skill_name);
+                std::fs::create_dir_all(&target_dir).map_err(|e| e.to_string())?;
+                let content =
+                    std::fs::read_to_string(entry.path()).map_err(|e| e.to_string())?;
+                // Update name field in frontmatter
+                let updated = content.replace(
+                    &format!("name: {}", skill_name),
+                    &format!("name: muse-skills:{}", skill_name),
+                );
+                std::fs::write(target_dir.join("SKILL.md"), updated)
+                    .map_err(|e| e.to_string())?;
+            }
+        }
+    }
+
+    // 8. Create archive for analysis reports
+    let archive_dir = muse_dir.join("archive");
+    std::fs::create_dir_all(&archive_dir).map_err(|e| e.to_string())?;
+
+    Ok(())
+}
+
+/// Copy a file from `from_dir/filename` to `to_dir/filename` if it exists.
+/// Does not delete source (keeps for dual-path fallback during migration).
+fn move_if_exists(from_dir: &Path, filename: &str, to_dir: &Path) -> Result<(), String> {
+    let src = from_dir.join(filename);
+    if src.exists() {
+        let dest = to_dir.join(filename);
+        std::fs::copy(&src, &dest).map_err(|e| e.to_string())?;
+        // Don't delete source yet — keep for dual-path fallback
+    }
+    Ok(())
+}
+
+/// Recursively copy a directory tree.
+fn copy_dir_recursive(src: &Path, dst: &Path) -> Result<(), String> {
+    std::fs::create_dir_all(dst).map_err(|e| e.to_string())?;
+    for entry in std::fs::read_dir(src).map_err(|e| e.to_string())? {
+        let entry = entry.map_err(|e| e.to_string())?;
+        let ty = entry.file_type().map_err(|e| e.to_string())?;
+        let dest = dst.join(entry.file_name());
+        if ty.is_dir() {
+            copy_dir_recursive(&entry.path(), &dest)?;
+        } else {
+            std::fs::copy(entry.path(), &dest).map_err(|e| e.to_string())?;
+        }
+    }
+    Ok(())
+}
+
+/// Promote a skill from a domain to plugin paths (local mirror + cache).
+pub fn promote_skill(muse_dir: &Path, domain: &str, skill_name: &str) -> Result<(), String> {
+    let source = muse_dir
+        .join("domains")
+        .join(domain)
+        .join("skills")
+        .join(skill_name)
+        .join("SKILL.md");
+    if !source.exists() {
+        return Err(format!("Skill not found: {}", source.display()));
+    }
+
+    let target_key = format!("muse-{}", domain);
+
+    // Sync to local mirror
+    let local = crate::gido_paths::muse_promotion_target_local(&target_key).join(skill_name);
+    std::fs::create_dir_all(&local).map_err(|e| e.to_string())?;
+    std::fs::copy(&source, local.join("SKILL.md")).map_err(|e| e.to_string())?;
+
+    // Sync to plugin cache
+    if let Some(cache_base) = crate::gido_paths::muse_promotion_target_cache(&target_key) {
+        let cache = cache_base.join(skill_name);
+        std::fs::create_dir_all(&cache).map_err(|e| e.to_string())?;
+        std::fs::copy(&source, cache.join("SKILL.md")).map_err(|e| e.to_string())?;
+    }
+
+    println!("Promoted {}:{} to plugin paths", domain, skill_name);
+    Ok(())
+}
+
+/// Demote a skill by removing it from plugin paths.
+pub fn demote_skill(domain: &str, skill_name: &str) -> Result<(), String> {
+    let target_key = format!("muse-{}", domain);
+
+    let local = crate::gido_paths::muse_promotion_target_local(&target_key).join(skill_name);
+    if local.exists() {
+        std::fs::remove_dir_all(&local).map_err(|e| e.to_string())?;
+    }
+
+    if let Some(cache_base) = crate::gido_paths::muse_promotion_target_cache(&target_key) {
+        let cache = cache_base.join(skill_name);
+        if cache.exists() {
+            std::fs::remove_dir_all(&cache).map_err(|e| e.to_string())?;
+        }
+    }
+
+    println!("Demoted {}:{} from plugin paths", domain, skill_name);
+    Ok(())
 }
