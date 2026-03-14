@@ -98,11 +98,26 @@ impl EvolutionGenerator {
     }
 
     /// 제안을 파일로 저장
+    ///
+    /// Domain-aware path: tries `muse/domains/skills/proposals.jsonl` first,
+    /// falls back to `muse/proposals.jsonl` for backward compat.
     pub async fn save_proposals(&self, proposals: &[EvolutionProposal]) -> Result<(), String> {
         use crate::gido_paths;
         use crate::muse::storage::JsonlStorage;
 
-        let storage = JsonlStorage::new(gido_paths::muse_dir().join("proposals.jsonl"));
+        let domain_path = gido_paths::muse_domain_dir("skills").join("proposals.jsonl");
+        let root_path = gido_paths::muse_dir().join("proposals.jsonl");
+
+        // Use domain dir if it exists or can be created; fall back to root
+        let storage_path = if domain_path.parent().map_or(false, |p| p.exists())
+            || std::fs::create_dir_all(domain_path.parent().unwrap_or(&domain_path)).is_ok()
+        {
+            domain_path
+        } else {
+            root_path
+        };
+
+        let storage = JsonlStorage::new(storage_path);
 
         for proposal in proposals {
             storage.append(proposal).await?;
