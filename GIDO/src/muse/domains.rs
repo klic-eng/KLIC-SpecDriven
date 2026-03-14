@@ -17,9 +17,9 @@ pub mod evolution_thresholds {
     pub const MIN_CONFIDENCE: f64 = 0.95;
 }
 
-/// 도메인
+/// 본능 카테고리 (25 variants)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub enum Domain {
+pub enum InstinctCategory {
     Testing,
     CodeStyle,
     Debugging,
@@ -29,38 +29,91 @@ pub enum Domain {
     Security,
     Performance,
     SpecDeficiency,
+    FileOrg,
+    Tooling,
+    GidoRules,
+    Architecture,
+    Frontend,
+    Serialization,
+    Api,
+    Llm,
+    Compliance,
+    DevOps,
+    TemplateDesign,
+    AgentDesign,
+    Learning,
+    StringHandling,
+    Hooks,
+    Refactoring,
     Other,
 }
 
-impl Domain {
+/// Deprecated: Use `InstinctCategory` instead
+#[deprecated(note = "Use InstinctCategory instead")]
+pub type Domain = InstinctCategory;
+
+impl InstinctCategory {
     /// 키워드에서 도메인 추론
     pub fn from_keyword(keyword: &str) -> Self {
         let lower = keyword.to_lowercase();
 
         if lower.contains("test") || lower.contains("spec") || lower.contains("tdd") {
-            Domain::Testing
+            InstinctCategory::Testing
         } else if lower.contains("style") || lower.contains("format") || lower.contains("lint") {
-            Domain::CodeStyle
+            InstinctCategory::CodeStyle
         } else if lower.contains("debug") || lower.contains("error") || lower.contains("fix") {
-            Domain::Debugging
+            InstinctCategory::Debugging
         } else if lower.contains("commit") || lower.contains("push") || lower.contains("branch") {
-            Domain::Git
+            InstinctCategory::Git
         } else if lower.contains("build") || lower.contains("compile") {
-            Domain::Build
+            InstinctCategory::Build
         } else if lower.contains("doc") || lower.contains("readme") {
-            Domain::Documentation
+            InstinctCategory::Documentation
         } else if lower.contains("security") || lower.contains("auth") {
-            Domain::Security
+            InstinctCategory::Security
         } else if lower.contains("perf") || lower.contains("optimize") {
-            Domain::Performance
+            InstinctCategory::Performance
         } else if lower.contains("deficiency")
             || lower.contains("gap")
             || lower.contains("missing requirement")
             || lower.contains("diotima")
         {
-            Domain::SpecDeficiency
+            InstinctCategory::SpecDeficiency
+        } else if lower.contains("architect") || lower.contains("module") {
+            InstinctCategory::Architecture
+        } else if lower.contains("frontend") || lower.contains("react") || lower.contains("ui") {
+            InstinctCategory::Frontend
+        } else if lower.contains("serial") || lower.contains("json") || lower.contains("toml") {
+            InstinctCategory::Serialization
+        } else if lower.contains("api") || lower.contains("endpoint") {
+            InstinctCategory::Api
+        } else if lower.contains("llm") || lower.contains("ai model") {
+            InstinctCategory::Llm
+        } else if lower.contains("compliance") || lower.contains("regulation") {
+            InstinctCategory::Compliance
+        } else if lower.contains("devops") || lower.contains("deploy") || lower.contains("ci/cd")
+        {
+            InstinctCategory::DevOps
+        } else if lower.contains("template") {
+            InstinctCategory::TemplateDesign
+        } else if lower.contains("agent") {
+            InstinctCategory::AgentDesign
+        } else if lower.contains("learn") || lower.contains("muse") {
+            InstinctCategory::Learning
+        } else if lower.contains("string") || lower.contains("text processing") {
+            InstinctCategory::StringHandling
+        } else if lower.contains("hook") {
+            InstinctCategory::Hooks
+        } else if lower.contains("refactor") {
+            InstinctCategory::Refactoring
+        } else if lower.contains("file org") || lower.contains("file structure") {
+            InstinctCategory::FileOrg
+        } else if lower.contains("tool") || lower.contains("analysis") {
+            InstinctCategory::Tooling
+        } else if lower.contains("gido rule") || lower.contains("constitution") {
+            InstinctCategory::GidoRules
         } else {
-            Domain::Other
+            InstinctCategory::Other
         }
     }
 
@@ -75,29 +128,49 @@ impl Domain {
     }
 }
 
-impl std::fmt::Display for Domain {
+impl std::fmt::Display for InstinctCategory {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Domain::Testing => write!(f, "testing"),
-            Domain::CodeStyle => write!(f, "code-style"),
-            Domain::Debugging => write!(f, "debugging"),
-            Domain::Git => write!(f, "git"),
-            Domain::Build => write!(f, "build"),
-            Domain::Documentation => write!(f, "documentation"),
-            Domain::Security => write!(f, "security"),
-            Domain::Performance => write!(f, "performance"),
-            Domain::SpecDeficiency => write!(f, "spec-deficiency"),
-            Domain::Other => write!(f, "other"),
+            InstinctCategory::Testing => write!(f, "testing"),
+            InstinctCategory::CodeStyle => write!(f, "code-style"),
+            InstinctCategory::Debugging => write!(f, "debugging"),
+            InstinctCategory::Git => write!(f, "git"),
+            InstinctCategory::Build => write!(f, "build"),
+            InstinctCategory::Documentation => write!(f, "documentation"),
+            InstinctCategory::Security => write!(f, "security"),
+            InstinctCategory::Performance => write!(f, "performance"),
+            InstinctCategory::SpecDeficiency => write!(f, "spec-deficiency"),
+            InstinctCategory::FileOrg => write!(f, "file-org"),
+            InstinctCategory::Tooling => write!(f, "tooling"),
+            InstinctCategory::GidoRules => write!(f, "gido-rules"),
+            InstinctCategory::Architecture => write!(f, "architecture"),
+            InstinctCategory::Frontend => write!(f, "frontend"),
+            InstinctCategory::Serialization => write!(f, "serialization"),
+            InstinctCategory::Api => write!(f, "api"),
+            InstinctCategory::Llm => write!(f, "llm"),
+            InstinctCategory::Compliance => write!(f, "compliance"),
+            InstinctCategory::DevOps => write!(f, "devops"),
+            InstinctCategory::TemplateDesign => write!(f, "template-design"),
+            InstinctCategory::AgentDesign => write!(f, "agent-design"),
+            InstinctCategory::Learning => write!(f, "learning"),
+            InstinctCategory::StringHandling => write!(f, "string-handling"),
+            InstinctCategory::Hooks => write!(f, "hooks"),
+            InstinctCategory::Refactoring => write!(f, "refactoring"),
+            InstinctCategory::Other => write!(f, "other"),
         }
     }
 }
 
-/// 도메인 클러스터러
-pub struct DomainClusterer {
+/// 본능 클러스터러
+pub struct InstinctClusterer {
     min_confidence: f64,
 }
 
-impl DomainClusterer {
+/// Deprecated: Use `InstinctClusterer` instead
+#[deprecated(note = "Use InstinctClusterer instead")]
+pub type DomainClusterer = InstinctClusterer;
+
+impl InstinctClusterer {
     /// 새 클러스터러 생성
     pub fn new() -> Self {
         Self {
@@ -112,8 +185,11 @@ impl DomainClusterer {
     }
 
     /// 본능을 도메인별로 클러스터링
-    pub fn cluster<'a>(&self, instincts: &'a [Instinct]) -> HashMap<Domain, Vec<&'a Instinct>> {
-        let mut clusters: HashMap<Domain, Vec<&'a Instinct>> = HashMap::new();
+    pub fn cluster<'a>(
+        &self,
+        instincts: &'a [Instinct],
+    ) -> HashMap<InstinctCategory, Vec<&'a Instinct>> {
+        let mut clusters: HashMap<InstinctCategory, Vec<&'a Instinct>> = HashMap::new();
 
         for instinct in instincts {
             if instinct.confidence >= self.min_confidence {
@@ -126,18 +202,36 @@ impl DomainClusterer {
     }
 
     /// 도메인 문자열 파싱
-    fn parse_domain(&self, domain_str: &str) -> Domain {
+    pub fn parse_domain(&self, domain_str: &str) -> InstinctCategory {
         match domain_str {
-            "testing" => Domain::Testing,
-            "code-style" => Domain::CodeStyle,
-            "debugging" => Domain::Debugging,
-            "git" => Domain::Git,
-            "build" => Domain::Build,
-            "documentation" => Domain::Documentation,
-            "security" => Domain::Security,
-            "performance" => Domain::Performance,
-            "spec-deficiency" => Domain::SpecDeficiency,
-            _ => Domain::Other,
+            "testing" => InstinctCategory::Testing,
+            "code-style" | "coding_style" => InstinctCategory::CodeStyle,
+            "debugging" | "error_handling" => InstinctCategory::Debugging,
+            "git" => InstinctCategory::Git,
+            "build" | "cli" => InstinctCategory::Build,
+            "documentation" => InstinctCategory::Documentation,
+            "security" => InstinctCategory::Security,
+            "performance" => InstinctCategory::Performance,
+            "spec-deficiency" => InstinctCategory::SpecDeficiency,
+            "file-org" | "file_org" => InstinctCategory::FileOrg,
+            "tooling" | "code_analysis" => InstinctCategory::Tooling,
+            "gido-rules" | "gido_rules" => InstinctCategory::GidoRules,
+            "architecture" | "module_organization" => InstinctCategory::Architecture,
+            "frontend" => InstinctCategory::Frontend,
+            "serialization" => InstinctCategory::Serialization,
+            "api" => InstinctCategory::Api,
+            "llm" => InstinctCategory::Llm,
+            "compliance" => InstinctCategory::Compliance,
+            "devops" => InstinctCategory::DevOps,
+            "template-design" | "template_design" | "template_processing" => {
+                InstinctCategory::TemplateDesign
+            }
+            "agent-design" | "agent_design" => InstinctCategory::AgentDesign,
+            "learning" | "muse" => InstinctCategory::Learning,
+            "string-handling" | "string_handling" => InstinctCategory::StringHandling,
+            "hooks" => InstinctCategory::Hooks,
+            "refactoring" => InstinctCategory::Refactoring,
+            _ => InstinctCategory::Other,
         }
     }
 
@@ -148,8 +242,8 @@ impl DomainClusterer {
     /// - 신뢰도 ≥ 95%
     pub fn is_evolution_ready(
         &self,
-        domain: &Domain,
-        clusters: &HashMap<Domain, Vec<&Instinct>>,
+        domain: &InstinctCategory,
+        clusters: &HashMap<InstinctCategory, Vec<&Instinct>>,
     ) -> bool {
         let instincts = match clusters.get(domain) {
             Some(i) => i,
@@ -173,7 +267,7 @@ impl DomainClusterer {
     }
 
     /// 진화 가능한 도메인 목록
-    pub fn evolution_ready_domains(&self, instincts: &[Instinct]) -> Vec<Domain> {
+    pub fn evolution_ready_domains(&self, instincts: &[Instinct]) -> Vec<InstinctCategory> {
         let clusters = self.cluster(instincts);
 
         clusters
@@ -184,7 +278,7 @@ impl DomainClusterer {
     }
 }
 
-impl Default for DomainClusterer {
+impl Default for InstinctClusterer {
     fn default() -> Self {
         Self::new()
     }
@@ -196,21 +290,95 @@ mod tests {
 
     #[test]
     fn test_domain_display() {
-        assert_eq!(Domain::Testing.to_string(), "testing");
-        assert_eq!(Domain::CodeStyle.to_string(), "code-style");
+        assert_eq!(InstinctCategory::Testing.to_string(), "testing");
+        assert_eq!(InstinctCategory::CodeStyle.to_string(), "code-style");
     }
 
     #[test]
     fn test_evolution_thresholds() {
         // 진화 임계값: 500회 이상 발생 + 95% 이상 신뢰도
-        assert_eq!(Domain::Testing.evolution_min_occurrences(), 500);
-        assert_eq!(Domain::Debugging.evolution_min_occurrences(), 500);
-        assert_eq!(Domain::Testing.evolution_min_confidence(), 0.95);
+        assert_eq!(InstinctCategory::Testing.evolution_min_occurrences(), 500);
+        assert_eq!(
+            InstinctCategory::Debugging.evolution_min_occurrences(),
+            500
+        );
+        assert_eq!(InstinctCategory::Testing.evolution_min_confidence(), 0.95);
     }
 
     #[test]
     fn test_evolution_thresholds_constants() {
         assert_eq!(evolution_thresholds::MIN_OCCURRENCES, 500);
         assert_eq!(evolution_thresholds::MIN_CONFIDENCE, 0.95);
+    }
+
+    #[test]
+    fn test_instinct_category_new_variants_display() {
+        assert_eq!(
+            InstinctCategory::Architecture.to_string(),
+            "architecture"
+        );
+        assert_eq!(InstinctCategory::Frontend.to_string(), "frontend");
+        assert_eq!(InstinctCategory::Api.to_string(), "api");
+        assert_eq!(InstinctCategory::Llm.to_string(), "llm");
+        assert_eq!(InstinctCategory::Learning.to_string(), "learning");
+        assert_eq!(InstinctCategory::FileOrg.to_string(), "file-org");
+        assert_eq!(InstinctCategory::Tooling.to_string(), "tooling");
+        assert_eq!(InstinctCategory::GidoRules.to_string(), "gido-rules");
+        assert_eq!(
+            InstinctCategory::Serialization.to_string(),
+            "serialization"
+        );
+        assert_eq!(InstinctCategory::Compliance.to_string(), "compliance");
+        assert_eq!(InstinctCategory::DevOps.to_string(), "devops");
+        assert_eq!(
+            InstinctCategory::TemplateDesign.to_string(),
+            "template-design"
+        );
+        assert_eq!(
+            InstinctCategory::AgentDesign.to_string(),
+            "agent-design"
+        );
+        assert_eq!(
+            InstinctCategory::StringHandling.to_string(),
+            "string-handling"
+        );
+        assert_eq!(InstinctCategory::Hooks.to_string(), "hooks");
+        assert_eq!(InstinctCategory::Refactoring.to_string(), "refactoring");
+    }
+
+    #[test]
+    fn test_parse_domain_all_jsonl_strings() {
+        let clusterer = InstinctClusterer::new();
+        let test_cases = vec![
+            ("error_handling", "debugging"),
+            ("api", "api"),
+            ("module_organization", "architecture"),
+            ("serialization", "serialization"),
+            ("coding_style", "code-style"),
+            ("frontend", "frontend"),
+            ("llm", "llm"),
+            ("compliance", "compliance"),
+            ("hooks", "hooks"),
+            ("refactoring", "refactoring"),
+            ("devops", "devops"),
+            ("agent_design", "agent-design"),
+            ("string_handling", "string-handling"),
+            ("template_design", "template-design"),
+            ("template_processing", "template-design"),
+            ("muse", "learning"),
+            ("learning", "learning"),
+            ("architecture", "architecture"),
+            ("code_analysis", "tooling"),
+        ];
+        for (input, expected) in test_cases {
+            let result = clusterer.parse_domain(input);
+            assert_eq!(
+                result.to_string(),
+                expected,
+                "Input '{}' should map to '{}'",
+                input,
+                expected
+            );
+        }
     }
 }

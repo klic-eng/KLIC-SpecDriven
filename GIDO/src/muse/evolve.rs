@@ -31,6 +31,7 @@ impl EvolutionProposal {
             Domain::Performance => "Performance Optimization Skill".to_string(),
             Domain::SpecDeficiency => "Spec Deficiency Analysis Skill".to_string(),
             Domain::Other => "Custom Workflow Skill".to_string(),
+            _ => format!("{} Skill", domain),
         };
 
         let suggested_actions: Vec<String> = instincts.iter().map(|i| i.action.clone()).collect();
