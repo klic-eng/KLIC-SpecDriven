@@ -412,13 +412,13 @@ The existing `--domain` flag on `gido muse evolve` continues to filter by `Insti
 | Module | Change | Scope |
 |--------|--------|-------|
 | `muse/types.rs` | Add `MemoryDomain` struct, `DomainConfig` type; merge `InstinctDomain` into `Domain` as `InstinctCategory` | Medium |
-| `muse/domains.rs` | Rename `Domain` → `InstinctCategory`, `DomainClusterer` → `InstinctClusterer`; add deprecated type aliases; replace hardcoded `evolution_thresholds` with per-domain config loading; update all `Domain::*` references in match arms | Medium |
+| `muse/domains.rs` | Rename `Domain` → `InstinctCategory`, `DomainClusterer` → `InstinctClusterer`; add deprecated type aliases; replace hardcoded `evolution_thresholds` with per-domain config loading; update all `Domain::*` references in match arms; **expand `parse_domain()` from 9 → 25 string matches** to cover all JSONL domain strings (see mapping table above) | Large |
 | `muse/storage.rs` | Domain-aware path resolution (`domains/{name}/`) | Medium |
-| `muse/generators/skill.rs` | Output folder-based `SKILL.md` instead of flat file | Small |
-| `muse/evolve.rs` | Load domain-specific thresholds from `config.toml` instead of `evolution_thresholds` constants; rename all `Domain::*` references to `InstinctCategory::*`; update `EvolutionProposal.domain` field type | Medium |
-| `muse/instincts.rs` | Domain-filtered instinct loading/saving; add `memory_domain` field with `#[serde(default)]`; add `#[serde(alias = "domain")]` on `category` field; use `gido_paths::muse_instincts_file()` dual-path fallback | Medium |
+| `muse/generators/skill.rs` | Output folder-based `SKILL.md` with YAML frontmatter (name, type, memory_domain, confidence, occurrences, source_instincts, created_at, promoted_at); requires new inputs (instinct data, domain info); `generate_skill_template()` output format change from plain markdown to frontmatter+markdown | Medium |
+| `muse/evolve.rs` | Load domain-specific thresholds from `config.toml` instead of `evolution_thresholds` constants; rename all `Domain::*` references to `InstinctCategory::*`; update `EvolutionProposal.domain` field type; **expand `EvolutionProposal::new()` match from 10 → 25 arms** (all `InstinctCategory` variants); fix `status.rs:evolve()` domain filter from 3 → 25 arms (pre-existing bug: only `testing`, `code-style`, `debugging` handled) | Large |
+| `muse/instincts.rs` | Domain-filtered instinct loading/saving; add `memory_domain` field with `#[serde(default)]`; add `#[serde(alias = "domain")]` on `category` field; use `gido_paths::muse_instincts_file()` dual-path fallback; **add `list_all_for_domain(domain: &str)` method** that loads from `domains/{domain}/instincts.jsonl`; refactor existing `list_all()` to iterate all domain directories + legacy root fallback | Large |
 | `commands/muse/mod.rs` | Add `domain` subcommand group, `--memory-domain` flag | Medium |
-| `gido_paths.rs` | Add `muse_domain_dir(name)`, `muse_shared_dir()`, `muse_promotion_target_local(key)`, `muse_promotion_target_cache(key)`, `muse_instincts_file(domain)` (dual-path fallback); clean up dead `muse_identity_dir()`, `muse_memory_dir()`, `muse_learning_dir()` | Medium |
+| `gido_paths.rs` | Add `muse_domain_dir(name)`, `muse_shared_dir()`, `muse_promotion_target_local(key)`, `muse_promotion_target_cache(key)`, `muse_instincts_file(domain)` (dual-path fallback); **verify usage of `muse_identity_dir()`, `muse_memory_dir()`, `muse_learning_dir()` via grep before removing** — only delete if truly unused | Medium |
 
 ### New Module
 
