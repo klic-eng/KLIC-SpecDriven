@@ -3,7 +3,7 @@
 **Date**: 2026-03-15
 **Status**: Draft
 **Author**: AI-assisted design
-**Review**: v2 — addressed 3 CRITICAL, 4 HIGH, 3 MEDIUM issues from spec review
+**Review**: v3 — addressed 3 LOGICAL FLAW, 4 INCONSISTENCY from architect + context7 review
 
 ## Problem Statement
 
@@ -23,7 +23,7 @@ Restructure MUSE memory into a domain-based architecture where each domain (skil
 |----------|--------|-----------|
 | Skill promotion model | Hybrid (auto threshold + domain-specific) | Code patterns are frequent (500+), specs are rare (20+) — one threshold doesn't fit all |
 | Promoted skill storage | `.gido/muse/domains/{domain}/skills/{name}/SKILL.md` | Keeps MUSE artifacts together within the MUSE directory |
-| Plugin integration | Copy sync to plugin paths (FDE 7-location pattern) | Proven pattern, no symlink fragility on WSL |
+| Plugin integration | Copy sync to 2 plugin paths (local mirror + cache) | Proven pattern, no symlink fragility on WSL. Excludes `GIDO/marketplace/` — auto-generated content must not pollute canonical git source |
 | Domain data isolation | Subdirectories per domain | Clean separation, each domain has its own instincts/memory/rules |
 | Shared data | `shared/` directory for cross-domain data | Context and observations are domain-agnostic |
 | Config format | TOML (`config.toml`) | `toml = "0.8"` crate already in Cargo.toml |
@@ -44,11 +44,11 @@ The codebase has **two existing domain enums** that must coexist with the new `M
 - New `MemoryDomain` struct → describes *which memory domain* (skills, specs, tests, ...)
 - An instinct has both: `memory_domain: "skills"` (where it lives) + `category: InstinctCategory::Security` (what it's about)
 
-**Unified `InstinctCategory` variants** (merge of both enums):
+**Unified `InstinctCategory` variants** (merge of both enums + new variants for existing data):
 
 ```rust
 pub enum InstinctCategory {
-    // From Domain enum (domains.rs)
+    // From Domain enum (domains.rs) — existing
     Testing,
     CodeStyle,
     Debugging,
@@ -58,16 +58,57 @@ pub enum InstinctCategory {
     Security,
     Performance,
     SpecDeficiency,
-    // From InstinctDomain enum (types.rs) — additions only
+    // From InstinctDomain enum (types.rs) — additions
     FileOrg,
     Tooling,
     GidoRules,
+    // NEW — derived from actual instincts.jsonl domain strings
+    Architecture,      // "architecture", "module_organization"
+    Frontend,          // "frontend"
+    Serialization,     // "serialization"
+    Api,               // "api"
+    Llm,               // "llm"
+    Compliance,        // "compliance"
+    DevOps,            // "devops"
+    TemplateDesign,    // "template_design", "template_processing"
+    AgentDesign,       // "agent_design"
+    Learning,          // "learning", "muse"
+    StringHandling,    // "string_handling"
+    Hooks,             // "hooks"
+    Refactoring,       // "refactoring"
     // Catch-all
     Other,
 }
 ```
 
+**Complete domain string → InstinctCategory mapping** (from actual `instincts.jsonl`):
+
+| `"domain"` string in JSONL | `InstinctCategory` variant |
+|----------------------------|---------------------------|
+| `"error_handling"` | `Debugging` |
+| `"api"` | `Api` |
+| `"module_organization"` | `Architecture` |
+| `"serialization"` | `Serialization` |
+| `"code_analysis"` | `Tooling` |
+| `"architecture"` | `Architecture` |
+| `"llm"` | `Llm` |
+| `"compliance"` | `Compliance` |
+| `"coding_style"` | `CodeStyle` |
+| `"hooks"` | `Hooks` |
+| `"refactoring"` | `Refactoring` |
+| `"devops"` | `DevOps` |
+| `"agent_design"` | `AgentDesign` |
+| `"string_handling"` | `StringHandling` |
+| `"template_processing"` | `TemplateDesign` |
+| `"template_design"` | `TemplateDesign` |
+| `"frontend"` | `Frontend` |
+| `"muse"` | `Learning` |
+| `"learning"` | `Learning` |
+| `"cli"` | `Build` |
+
 Also rename `DomainClusterer` → `InstinctClusterer` (with deprecated type alias).
+
+**WARNING — Other `Domain` types in codebase**: `reverse::types::Domain` (Auth, Api, Data, Ui, Business) and `commands::domain::types::Domain` are **unrelated** types in different modules. When renaming `muse::domains::Domain`, do NOT search-and-replace globally. Only modify within `muse/` module scope.
 
 ## Directory Structure
 
@@ -221,12 +262,16 @@ Threshold rationale:
    → .gido/muse/domains/{domain}/skills/{name}/SKILL.md
         ↓
 5. gido muse promote {domain}:{name}
-        ↓  (copy sync — FDE 7-location pattern)
-6. Sync to plugin locations (subset of FDE 7-location pattern — skills only, no commands):
-   a. .gido/plugins/gido/skills/muse-{domain}/{name}/SKILL.md          (local mirror)
-   b. GIDO/marketplace/plugins/gido/skills/muse-{domain}/{name}/SKILL.md  (canonical git)
-   c. ~/.claude/plugins/cache/gido-marketplace/gido/0.3.0/skills/muse-{domain}/{name}/SKILL.md  (plugin cache skills)
-   d. ~/.claude/plugins/cache/gido-marketplace/gido/0.3.0/.claude-plugin/skills/muse-{domain}/{name}/SKILL.md  (plugin cache .claude-plugin)
+        ↓  (copy sync — 2 targets only, NOT canonical git source)
+6. Sync to plugin locations:
+   a. .gido/plugins/gido/skills/muse-{domain}/{name}/SKILL.md
+      → resolved by: gido_paths::plugins_dir().join("gido/skills/muse-{domain}/{name}")
+   b. ~/.claude/plugins/cache/gido-marketplace/gido/0.3.0/skills/muse-{domain}/{name}/SKILL.md
+      → resolved by: home_dir().join(".claude/plugins/cache/gido-marketplace/gido/0.3.0/skills/muse-{domain}/{name}")
+
+   NOTE: GIDO/marketplace/ is EXCLUDED — auto-generated MUSE skills must NOT
+   pollute the canonical git source for hand-written plugin code.
+   The .claude-plugin/skills/ cache is automatically populated from (a) on plugin reload.
         ↓  (Claude Code restart)
 7. Discoverable as gido:muse-{domain}:{name}
 ```
@@ -371,9 +416,9 @@ The existing `--domain` flag on `gido muse evolve` continues to filter by `Insti
 | `muse/storage.rs` | Domain-aware path resolution (`domains/{name}/`) | Medium |
 | `muse/generators/skill.rs` | Output folder-based `SKILL.md` instead of flat file | Small |
 | `muse/evolve.rs` | Load domain-specific thresholds from `config.toml` instead of `evolution_thresholds` constants; rename all `Domain::*` references to `InstinctCategory::*`; update `EvolutionProposal.domain` field type | Medium |
-| `muse/instincts.rs` | Domain-filtered instinct loading/saving; add `memory_domain` field | Medium |
+| `muse/instincts.rs` | Domain-filtered instinct loading/saving; add `memory_domain` field with `#[serde(default)]`; add `#[serde(alias = "domain")]` on `category` field; use `gido_paths::muse_instincts_file()` dual-path fallback | Medium |
 | `commands/muse/mod.rs` | Add `domain` subcommand group, `--memory-domain` flag | Medium |
-| `gido_paths.rs` | Add `muse_domain_dir(name)`, `muse_shared_dir()`, `muse_promotion_target(key)` functions | Small |
+| `gido_paths.rs` | Add `muse_domain_dir(name)`, `muse_shared_dir()`, `muse_promotion_target_local(key)`, `muse_promotion_target_cache(key)`, `muse_instincts_file(domain)` (dual-path fallback); clean up dead `muse_identity_dir()`, `muse_memory_dir()`, `muse_learning_dir()` | Medium |
 
 ### New Module
 
@@ -388,33 +433,46 @@ Note: Named `memory_domain.rs` (not `domain_manager.rs`) to avoid confusion with
 ```rust
 // muse/types.rs
 
-/// Top-level memory domain (skills, specs, tests, ...)
-/// NOT to be confused with InstinctCategory (Testing, CodeStyle, Security, ...)
+/// TOML config file structure — maps 1:1 to config.toml sections
+/// Used for deserialization with toml::from_str()
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct MemoryDomain {
+pub struct DomainConfigFile {
+    pub version: u32,                    // top-level key
+    pub domain: DomainInfo,              // [domain] section
+    pub thresholds: Thresholds,          // [thresholds] section
+    pub promotion: PromotionConfig,      // [promotion] section
+}
+
+/// [domain] section in config.toml
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DomainInfo {
     pub name: String,
     pub description: String,
-    pub config: DomainConfig,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct DomainConfig {
-    pub version: u32,
-    pub thresholds: Thresholds,
-    pub promotion: PromotionConfig,
-}
-
+/// [thresholds] section in config.toml
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Thresholds {
     pub min_occurrences: u32,
     pub min_confidence: f64,
 }
 
+/// [promotion] section in config.toml
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PromotionConfig {
     pub enabled: bool,
     pub target_key: String,       // Logical key, resolved by gido_paths
     pub sync_on_promote: bool,
+}
+
+/// Runtime memory domain (constructed from DomainConfigFile + path)
+/// NOT to be confused with InstinctCategory (Testing, CodeStyle, Security, ...)
+pub struct MemoryDomain {
+    pub name: String,
+    pub description: String,
+    pub path: PathBuf,                    // .gido/muse/domains/{name}/
+    pub thresholds: Thresholds,
+    pub promotion: PromotionConfig,
 }
 ```
 
@@ -425,17 +483,17 @@ pub struct PromotionConfig {
 // Keep a type alias for backward compatibility during migration
 
 /// Instinct classification category (was: Domain)
+/// See "Unified InstinctCategory variants" section for complete list
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum InstinctCategory {
-    Testing,
-    CodeStyle,
-    Debugging,
-    Git,
-    Build,
-    Documentation,
-    Security,
-    Performance,
-    // ... existing variants
+    Testing, CodeStyle, Debugging, Git, Build, Documentation,
+    Security, Performance, SpecDeficiency,
+    FileOrg, Tooling, GidoRules,              // from InstinctDomain
+    Architecture, Frontend, Serialization,     // NEW from instincts.jsonl
+    Api, Llm, Compliance, DevOps,
+    TemplateDesign, AgentDesign, Learning,
+    StringHandling, Hooks, Refactoring,
+    Other,
 }
 
 /// Backward-compatible alias (deprecated)
@@ -444,9 +502,18 @@ pub type Domain = InstinctCategory;
 ```
 
 ```rust
-// muse/types.rs — remove InstinctDomain, use InstinctCategory
-// InstinctDomain variants are a subset of Domain/InstinctCategory
-// After rename, delete InstinctDomain entirely
+// muse/types.rs — deprecate InstinctDomain, alias to InstinctCategory
+// InstinctDomain variants are a subset of InstinctCategory
+// Keep deprecated alias since it is re-exported in muse/mod.rs (pub use types::InstinctDomain)
+
+#[deprecated(note = "Use InstinctCategory instead")]
+pub type InstinctDomain = InstinctCategory;
+
+// Update muse/mod.rs re-export:
+// pub use types::{InstinctDomain, Observation, Pattern};
+// → pub use types::{Observation, Pattern};
+// → pub use domains::InstinctCategory;
+// → #[allow(deprecated)] pub use types::InstinctDomain;  // keep for backward compat
 ```
 
 ### Path Resolution
@@ -466,10 +533,33 @@ pub fn muse_shared_dir() -> PathBuf {
     muse_dir().join("shared")
 }
 
-/// Resolve promotion target path from logical key
+/// Resolve promotion target — local mirror
 /// e.g., "muse-skills" → plugins_dir().join("gido/skills/muse-skills")
-pub fn muse_promotion_target(key: &str) -> PathBuf {
+pub fn muse_promotion_target_local(key: &str) -> PathBuf {
     plugins_dir().join("gido").join("skills").join(key)
+}
+
+/// Resolve promotion target — Claude Code plugin cache
+/// e.g., "muse-skills" → ~/.claude/plugins/cache/gido-marketplace/gido/0.3.0/skills/muse-skills
+pub fn muse_promotion_target_cache(key: &str) -> Option<PathBuf> {
+    dirs::home_dir().map(|h| {
+        h.join(".claude/plugins/cache/gido-marketplace/gido/0.3.0/skills").join(key)
+    })
+}
+
+/// Dual-path instinct file resolution (migration safety)
+/// Checks new path first, falls back to legacy path
+pub fn muse_instincts_file(memory_domain: &str) -> PathBuf {
+    let new_path = muse_domain_dir(memory_domain).join("instincts.jsonl");
+    if new_path.exists() {
+        return new_path;
+    }
+    // Fallback: legacy root-level file (pre-migration)
+    let legacy = muse_dir().join("instincts.jsonl");
+    if legacy.exists() {
+        return legacy;
+    }
+    new_path // default to new path (will be created)
 }
 ```
 
@@ -525,7 +615,26 @@ Existing `instincts.jsonl` records have a `"domain"` field (e.g., `"domain": "er
 
 - `"domain"` → renamed to `"category"` (maps to `InstinctCategory` string)
 - `"memory_domain": "skills"` → added (all existing instincts belong to skills domain)
-- Category mapping: `"error_handling"` → `"debugging"`, `"api"` → `"code-style"`, `"frontend"` → `"code-style"`, etc.
+- See "Complete domain string → InstinctCategory mapping" table above for full mapping
+
+**IMPORTANT — Serde backward compatibility**: The `Instinct` struct's `domain` field is a plain `String`.
+When renaming to `category`, use `#[serde(alias = "domain")]` so both old and new field names deserialize correctly.
+This ensures the binary works **before and after** migration:
+
+```rust
+pub struct Instinct {
+    pub id: String,
+    #[serde(alias = "domain")]           // accepts both "domain" and "category"
+    pub category: String,
+    #[serde(default = "default_memory_domain")]
+    pub memory_domain: String,           // defaults to "skills" if missing
+    // ...
+}
+
+fn default_memory_domain() -> String {
+    "skills".to_string()
+}
+```
 
 Migration is triggered by `gido muse migrate` or automatically on first `gido muse` command after update (with user confirmation prompt).
 
@@ -538,7 +647,9 @@ Migration is triggered by `gido muse migrate` or automatically on first `gido mu
 | Unit: `generators/skill.rs` | Folder-based SKILL.md generation |
 | Unit: `domains.rs` | InstinctCategory rename backward compatibility |
 | Integration: migration | Flat → domain structure conversion, backup/verify/clean |
-| Integration: promotion | Skill promotion + 7-location plugin sync + discovery |
+| Unit: `instincts.rs` | `serde(alias = "domain")` backward compat, `default` memory_domain |
+| Unit: `gido_paths.rs` | Dual-path fallback (new path → legacy path → default) |
+| Integration: promotion | Skill promotion + 2-location plugin sync + discovery |
 | E2E: full cycle | `domain create` → instinct add → threshold met → promote → callable |
 
 ## Success Criteria
