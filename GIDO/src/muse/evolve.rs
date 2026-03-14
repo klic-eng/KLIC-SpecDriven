@@ -109,7 +109,7 @@ impl EvolutionGenerator {
         let root_path = gido_paths::muse_dir().join("proposals.jsonl");
 
         // Use domain dir if it exists or can be created; fall back to root
-        let storage_path = if domain_path.parent().map_or(false, |p| p.exists())
+        let storage_path = if domain_path.parent().is_some_and(|p| p.exists())
             || std::fs::create_dir_all(domain_path.parent().unwrap_or(&domain_path)).is_ok()
         {
             domain_path

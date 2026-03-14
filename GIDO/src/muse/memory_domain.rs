@@ -109,7 +109,7 @@ impl MemoryDomainManager {
         let mut domains = Vec::new();
         for entry in std::fs::read_dir(&domains_dir).map_err(|e| e.to_string())? {
             let entry = entry.map_err(|e| e.to_string())?;
-            if entry.file_type().map_or(false, |t| t.is_dir()) {
+            if entry.file_type().is_ok_and(|t| t.is_dir()) {
                 let name = entry.file_name().to_string_lossy().to_string();
                 if let Ok(domain) = self.load(&name) {
                     domains.push(domain);
