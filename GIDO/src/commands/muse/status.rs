@@ -5,11 +5,36 @@
 use colored::Colorize;
 
 /// Show MUSE status
-pub async fn show_status() -> Result<(), String> {
+pub async fn show_status(memory_domain: Option<String>) -> Result<(), String> {
     use gido::gido_paths;
     use std::path::Path;
 
+    let _ = &memory_domain; // reserved for future domain filtering
+
     println!("{} MUSE System Status\n", "🔍".cyan());
+
+    // Show memory domains if domains/ exists
+    let muse_dir = gido_paths::muse_dir();
+    if muse_dir.join("domains").exists() {
+        let mgr = gido::muse::memory_domain::MemoryDomainManager::from_project();
+        if let Ok(domains) = mgr.list() {
+            if !domains.is_empty() {
+                println!("\n## Memory Domains");
+                for d in &domains {
+                    println!(
+                        "  {} — {} ({}+, {:.0}%+)",
+                        d.name,
+                        d.description,
+                        d.thresholds.min_occurrences,
+                        d.thresholds.min_confidence * 100.0
+                    );
+                }
+                println!();
+            }
+        }
+    } else if muse_dir.join("instincts.jsonl").exists() {
+        println!("⚠ MUSE data in legacy format. Run `gido muse migrate` to upgrade.\n");
+    }
 
     // Check file existence
     let check_file = |name: &str, path: &Path| {

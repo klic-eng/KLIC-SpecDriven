@@ -47,7 +47,11 @@ pub enum MuseCommand {
     },
 
     /// Check MUSE status
-    Status,
+    Status {
+        /// Filter by memory domain
+        #[arg(long)]
+        memory_domain: Option<String>,
+    },
 
     /// Show MUSE statistics
     Stats,
@@ -238,7 +242,7 @@ impl MuseCommand {
 
             MuseCommand::Evolve { domain } => status::evolve(domain.clone()).await,
 
-            MuseCommand::Status => status::show_status().await,
+            MuseCommand::Status { memory_domain } => status::show_status(memory_domain.clone()).await,
 
             MuseCommand::Stats => status::show_stats().await,
 

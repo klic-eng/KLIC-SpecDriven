@@ -51,6 +51,34 @@ impl SkillGenerator {
         }
     }
 
+    /// Generate promoted skill SKILL.md with frontmatter
+    pub fn generate_promoted_skill(
+        &self,
+        skill_name: &str,
+        domain: &str,
+        source_instincts: &[&str],
+        confidence: f64,
+        occurrences: usize,
+    ) -> String {
+        let now = chrono::Utc::now().format("%Y-%m-%d");
+        let instinct_list = source_instincts
+            .iter()
+            .map(|i| format!("  - {}", i))
+            .collect::<Vec<_>>()
+            .join("\n");
+
+        format!(
+            "---\nname: muse-{}:{}\ndescription: Auto-generated skill from {} domain patterns\ntype: muse-generated\nmemory_domain: {}\nconfidence: {}\noccurrences: {}\nsource_instincts:\n{}\ncreated_at: {}\npromoted_at: {}\n---\n\n# {}\n\n## When to Use\n\nUse when working with {} domain patterns with {:.0}% confidence.\n\n## Patterns\n\nThis skill was auto-generated from {} instincts.\n",
+            domain, skill_name,
+            domain, domain,
+            (confidence * 100.0) as u32, occurrences,
+            instinct_list, now, now,
+            skill_name.replace('-', " "),
+            domain, confidence * 100.0,
+            source_instincts.len()
+        )
+    }
+
     /// 스킬 템플릿 생성
     fn generate_skill_template(&self, name: &str, pattern: &AnalyzerResult) -> String {
         let description = match pattern {
@@ -180,6 +208,19 @@ mod tests {
         };
 
         assert_eq!(generator.infer_skill_name(&pattern), "TDD Workflow Skill");
+    }
+
+    #[test]
+    fn test_generate_promoted_skill_has_frontmatter() {
+        let gen = SkillGenerator::new();
+        let output =
+            gen.generate_promoted_skill("rust-error-handling", "skills", &["instinct_001"], 0.95, 896);
+        assert!(output.starts_with("---\n"));
+        assert!(output.contains("name: muse-skills:rust-error-handling"));
+        assert!(output.contains("type: muse-generated"));
+        assert!(output.contains("memory_domain: skills"));
+        assert!(output.contains("confidence: 95"));
+        assert!(output.contains("occurrences: 896"));
     }
 
     #[test]
