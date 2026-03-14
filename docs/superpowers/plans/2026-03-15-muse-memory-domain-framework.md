@@ -531,6 +531,32 @@ pub fn is_evolution_ready(
 }
 ```
 
+**IMPORTANT**: Also update `evolution_ready_domains()` which calls `is_evolution_ready()`:
+
+```rust
+pub fn evolution_ready_domains(
+    &self,
+    instincts: &[Instinct],
+    thresholds: Option<&Thresholds>,
+) -> Vec<InstinctCategory> {
+    let clusters = self.cluster(instincts);
+    clusters
+        .keys()
+        .filter(|domain| self.is_evolution_ready(domain, &clusters, thresholds))
+        .copied()
+        .collect()
+}
+```
+
+Update `EvolutionGenerator::generate()` in `evolve.rs` (line ~80) to pass thresholds:
+```rust
+// OLD: let ready = self.clusterer.evolution_ready_domains(instincts);
+// NEW: let ready = self.clusterer.evolution_ready_domains(instincts, None);
+// Note: passing None uses hardcoded defaults; domain-specific config loading is wired in Task 8
+```
+
+Add `use crate::muse::types::Thresholds;` to `domains.rs` imports.
+
 - [ ] **Step 5: Fix `status.rs:evolve()` domain filter**
 
 In `GIDO/src/commands/muse/status.rs`, replace the 3-arm domain filter (lines 178-197) with `InstinctClusterer::parse_domain()`:
@@ -541,11 +567,11 @@ let clusterer = InstinctClusterer::new();
 let target_category = clusterer.parse_domain(&d);
 let filtered: Vec<Instinct> = all_instincts
     .into_iter()
-    .filter(|i| clusterer.parse_domain(&i.category) == target_category)
+    .filter(|i| clusterer.parse_domain(&i.domain) == target_category)
     .collect();
 ```
 
-**NOTE**: After Task 6, `instinct.domain` becomes `instinct.category`. If Task 5 runs before Task 6, temporarily use `instinct.domain` here and update to `instinct.category` in Task 6.
+**NOTE**: This uses `i.domain` (the current field name). In Task 6 when the field is renamed to `category`, update this line to `i.category`. A search for `i.domain` or `instinct.domain` in `status.rs` will catch it.
 
 - [ ] **Step 5: Run tests**
 
@@ -947,6 +973,7 @@ In `GIDO/src/commands/muse/mod.rs`, add to `MuseCommand` enum:
 
 ```rust
 /// Memory domain management
+#[command(subcommand)]
 Domain(DomainCommand),
 /// Promote a skill to plugin path
 Promote { spec: String },  // format: "domain:skill-name"
@@ -1293,12 +1320,58 @@ List {
 },
 ```
 
-- [ ] **Step 2: Wire filtering logic in handlers**
+- [ ] **Step 2: Update match arms in `MuseCommand::run()` for changed variants**
+
+Since `Status`, `Suggest`, `Analyze` changed from unit/simple variants to struct variants with `memory_domain`, update match arms:
+
+```rust
+// OLD: MuseCommand::Status => status::show_status().await,
+// NEW:
+MuseCommand::Status { memory_domain } => status::show_status(memory_domain).await,
+MuseCommand::Suggest { self_correct, memory_domain } => suggest::run_suggest(self_correct, memory_domain).await,
+MuseCommand::Analyze { confidence, jaccard, support, json, memory_domain } => {
+    suggest::run_analyze(confidence, jaccard, support, json, memory_domain).await
+},
+MuseCommand::List { memory_domain } => status::show_list(memory_domain).await,
+```
+
+Update handler function signatures to accept `memory_domain: Option<String>`:
+- `status::show_status(memory_domain: Option<String>)` — when Some, filter to domain-specific paths
+- `suggest::run_suggest(self_correct: bool, memory_domain: Option<String>)`
+- `suggest::run_analyze(..., memory_domain: Option<String>)`
+- Add new `status::show_list(memory_domain: Option<String>)`
 
 When `--memory-domain` is provided, use `InstinctStore::list_all_for_domain()` instead of `list_all()`.
 For `List`, show files in the specified domain directory.
 
-- [ ] **Step 3: Add auto-migration check**
+- [ ] **Step 3: Update `show_status()` for domain-aware paths**
+
+When `memory_domain` is Some, check domain-specific paths:
+```rust
+pub async fn show_status(memory_domain: Option<String>) -> Result<(), String> {
+    if let Some(ref domain) = memory_domain {
+        let domain_dir = gido_paths::muse_domain_dir(domain);
+        // Show domain-specific file status
+        println!("## MUSE Status (domain: {})\n", domain);
+        check_file_status(&domain_dir.join("instincts.jsonl"), "Instincts");
+        check_file_status(&domain_dir.join("patterns.jsonl"), "Patterns");
+        // ...etc
+        return Ok(());
+    }
+    // Without --memory-domain: iterate all domains + shared
+    let mgr = MemoryDomainManager::from_project();
+    let domains = mgr.list().unwrap_or_default();
+    if !domains.is_empty() {
+        for d in &domains {
+            println!("### Domain: {} ({} threshold)", d.name, d.thresholds.min_occurrences);
+        }
+    }
+    // Fall back to legacy root-level paths for backward compat
+    // ...existing show_status() logic using root paths
+}
+```
+
+- [ ] **Step 4: Add auto-migration check**
 
 In `MuseCommand::run()`, add at the top (before match):
 ```rust
@@ -1309,11 +1382,11 @@ if !muse_dir.join("domains").exists() && muse_dir.join("instincts.jsonl").exists
 }
 ```
 
-- [ ] **Step 4: Build and verify**
+- [ ] **Step 5: Build and verify**
 
 Run: `cd GIDO && cargo build && cargo run -- muse status --memory-domain skills`
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 6: Commit**
 
 ```bash
 cd GIDO && git add src/commands/muse/
