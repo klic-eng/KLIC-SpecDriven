@@ -17,6 +17,7 @@ pub mod instincts;
 pub mod markdown;
 pub mod mcp;
 pub mod memory;
+pub mod memory_domain;
 pub mod observer;
 pub mod resilience;
 pub mod rules;
@@ -43,6 +44,7 @@ pub use domains::{Domain, DomainClusterer};
 pub use evolve::{EvolutionGenerator, EvolutionProposal};
 pub use export_import::{InstinctExporter, InstinctImporter};
 pub use feedback::{Feedback, FeedbackAction, FeedbackStats, FeedbackStore};
+pub use memory_domain::MemoryDomainManager;
 pub use generators::{
     Generator, GeneratorEngine, HookGenerator, RuleGenerator, SkillGenerator, Suggestion,
     SuggestionType,
