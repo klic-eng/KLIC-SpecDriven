@@ -2,8 +2,11 @@
 //!
 //! MUSE system CLI command handling
 
+pub mod domain;
 pub mod errordb;
 mod feedback;
+pub mod migrate;
+pub mod promote;
 mod search;
 mod status;
 mod suggest;
@@ -104,6 +107,51 @@ pub enum MuseCommand {
     /// Error Knowledge Base commands
     #[command(subcommand)]
     ErrorDb(ErrorDbCommand),
+
+    /// Memory domain management
+    #[command(subcommand)]
+    Domain(DomainCommand),
+
+    /// Promote a skill to plugin path
+    Promote {
+        /// Format: domain:skill-name
+        spec: String,
+    },
+
+    /// Demote a skill from plugin path
+    Demote {
+        /// Format: domain:skill-name
+        spec: String,
+    },
+
+    /// Migrate from flat to domain structure
+    Migrate,
+}
+
+/// Domain management commands
+#[derive(Debug, Clone, clap::Subcommand)]
+pub enum DomainCommand {
+    /// List all memory domains
+    List,
+    /// Create a new memory domain
+    Create {
+        /// Domain name
+        name: String,
+        /// Domain description
+        #[arg(long, default_value = "")]
+        description: String,
+        /// Minimum pattern occurrences for promotion
+        #[arg(long, default_value_t = 100)]
+        min_occurrences: usize,
+        /// Minimum confidence threshold (0.0-1.0)
+        #[arg(long, default_value_t = 0.85)]
+        min_confidence: f64,
+    },
+    /// Show domain status
+    Status {
+        /// Domain name
+        name: String,
+    },
 }
 
 /// Error KB commands
@@ -214,6 +262,14 @@ impl MuseCommand {
             } => suggest::run_analyze(*confidence, *jaccard, *support, *json).await,
 
             MuseCommand::ErrorDb(cmd) => cmd.run().await,
+
+            MuseCommand::Domain(cmd) => domain::handle_domain(cmd.clone()).await,
+
+            MuseCommand::Promote { spec } => promote::handle_promote(spec).await,
+
+            MuseCommand::Demote { spec } => promote::handle_demote(spec).await,
+
+            MuseCommand::Migrate => migrate::handle_migrate().await,
         }
     }
 }
