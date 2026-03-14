@@ -278,21 +278,6 @@ pub fn muse_dir() -> PathBuf {
     gido_dir().join("muse")
 }
 
-/// MUSE identity 디렉토리 반환
-pub fn muse_identity_dir() -> PathBuf {
-    muse_dir().join("identity")
-}
-
-/// MUSE memory 디렉토리 반환
-pub fn muse_memory_dir() -> PathBuf {
-    muse_dir().join("memory")
-}
-
-/// MUSE learning 디렉토리 반환
-pub fn muse_learning_dir() -> PathBuf {
-    muse_dir().join("learning")
-}
-
 /// MUSE runtime 디렉토리 반환
 pub fn muse_runtime_dir() -> PathBuf {
     muse_dir().join("runtime")
@@ -353,6 +338,50 @@ pub fn muse_feedback_jsonl() -> PathBuf {
 /// MUSE corrections.jsonl 경로
 pub fn muse_corrections_jsonl() -> PathBuf {
     muse_dir().join("corrections.jsonl")
+}
+
+// === Memory Domain paths ===
+
+/// MUSE domains 디렉토리 반환
+pub fn muse_domains_dir() -> PathBuf {
+    muse_dir().join("domains")
+}
+
+/// 특정 memory domain 디렉토리 반환
+pub fn muse_domain_dir(name: &str) -> PathBuf {
+    muse_domains_dir().join(name)
+}
+
+/// MUSE shared 디렉토리 반환
+pub fn muse_shared_dir() -> PathBuf {
+    muse_dir().join("shared")
+}
+
+/// Resolve promotion target — local plugin mirror
+pub fn muse_promotion_target_local(key: &str) -> PathBuf {
+    plugins_dir().join("gido").join("skills").join(key)
+}
+
+/// Resolve promotion target — Claude Code plugin cache
+pub fn muse_promotion_target_cache(key: &str) -> Option<PathBuf> {
+    dirs::home_dir().map(|h| {
+        h.join(".claude/plugins/cache/gido-marketplace/gido/0.3.0/skills")
+            .join(key)
+    })
+}
+
+/// Dual-path instinct file resolution (migration safety)
+/// Checks new domain path first, falls back to legacy root path
+pub fn muse_instincts_file(memory_domain: &str) -> PathBuf {
+    let new_path = muse_domain_dir(memory_domain).join("instincts.jsonl");
+    if new_path.exists() {
+        return new_path;
+    }
+    let legacy = muse_dir().join("instincts.jsonl");
+    if legacy.exists() {
+        return legacy;
+    }
+    new_path
 }
 
 // === 플래닝 경로 ===
