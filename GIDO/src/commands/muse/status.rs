@@ -9,8 +9,6 @@ pub async fn show_status(memory_domain: Option<String>) -> Result<(), String> {
     use gido::gido_paths;
     use std::path::Path;
 
-    let _ = &memory_domain; // reserved for future domain filtering
-
     println!("{} MUSE System Status\n", "🔍".cyan());
 
     // Show memory domains if domains/ exists
@@ -21,12 +19,18 @@ pub async fn show_status(memory_domain: Option<String>) -> Result<(), String> {
             if !domains.is_empty() {
                 println!("\n## Memory Domains");
                 for d in &domains {
+                    let marker = if memory_domain.as_deref() == Some(&d.name) {
+                        " ← filtered"
+                    } else {
+                        ""
+                    };
                     println!(
-                        "  {} — {} ({}+, {:.0}%+)",
+                        "  {} — {} ({}+, {:.0}%+){}",
                         d.name,
                         d.description,
                         d.thresholds.min_occurrences,
-                        d.thresholds.min_confidence * 100.0
+                        d.thresholds.min_confidence * 100.0,
+                        marker
                     );
                 }
                 println!();
@@ -51,13 +55,15 @@ pub async fn show_status(memory_domain: Option<String>) -> Result<(), String> {
         );
     };
 
-    // Instincts count (stored as individual JSON files)
+    // Instincts count — filter by memory_domain if specified
     let instinct_count = {
         use gido::muse::instincts::InstinctStore;
-        InstinctStore::from_project()
-            .list_all()
-            .unwrap_or_default()
-            .len()
+        let store = InstinctStore::from_project();
+        if let Some(ref domain) = memory_domain {
+            store.list_all_for_domain(domain).unwrap_or_default().len()
+        } else {
+            store.list_all().unwrap_or_default().len()
+        }
     };
 
     println!("Data Files:");
@@ -219,7 +225,7 @@ pub async fn evolve(domain_filter: Option<String>) -> Result<(), String> {
 
     if proposals.is_empty() {
         println!("{} No domains ready for evolution.", "ℹ".blue());
-        println!("   Requirements: 5+ instincts, 0.6+ avg confidence\n");
+        println!("   Requirements: 500+ occurrences, 95%+ confidence (or per-domain config)\n");
 
         // Domain status
         let clusters = generator.clusterer.cluster(&instincts);
