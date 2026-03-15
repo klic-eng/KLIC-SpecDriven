@@ -169,7 +169,7 @@ impl InstinctStore {
         Instinct::from_json(&json)
     }
 
-    /// 전체 본능 목록 (personal/*.json + instincts.jsonl)
+    /// 전체 본능 목록 (personal/*.json + instincts.jsonl + domains/*/instincts.jsonl)
     pub fn list_all(&self) -> Result<Vec<Instinct>, String> {
         let mut instincts = Vec::new();
 
@@ -183,27 +183,32 @@ impl InstinctStore {
                 let path = entry.path();
 
                 if path.extension().and_then(|s| s.to_str()) == Some("json") {
-                    let json = std::fs::read_to_string(&path)
-                        .map_err(|e| format!("Failed to read instinct file: {}", e))?;
-
-                    if let Ok(instinct) = Instinct::from_json(&json) {
-                        instincts.push(instinct);
+                    if let Ok(json) = std::fs::read_to_string(&path) {
+                        if let Ok(instinct) = Instinct::from_json(&json) {
+                            instincts.push(instinct);
+                        }
                     }
                 }
             }
         }
 
-        // 2. instincts.jsonl 파일에서 로드 (레거시 호환)
-        if let Some(parent) = self.base_dir.parent() {
-            let jsonl_path = parent.join("instincts.jsonl");
-            if jsonl_path.exists() {
-                if let Ok(content) = std::fs::read_to_string(&jsonl_path) {
-                    for line in content.lines() {
-                        if line.trim().is_empty() {
-                            continue;
-                        }
-                        if let Ok(jsonl_instinct) = serde_json::from_str::<JsonlInstinct>(line) {
-                            instincts.push(jsonl_instinct.into());
+        let parent = self.base_dir.parent().unwrap_or(&self.base_dir);
+
+        // 2. Legacy root instincts.jsonl 파일에서 로드
+        let legacy_jsonl = parent.join("instincts.jsonl");
+        if legacy_jsonl.exists() {
+            self.load_jsonl_file(&legacy_jsonl, &mut instincts)?;
+        }
+
+        // 3. Scan domain directories: domains/*/instincts.jsonl
+        let domains_dir = parent.join("domains");
+        if domains_dir.exists() {
+            if let Ok(entries) = std::fs::read_dir(&domains_dir) {
+                for entry in entries.flatten() {
+                    if entry.file_type().map_or(false, |t| t.is_dir()) {
+                        let domain_jsonl = entry.path().join("instincts.jsonl");
+                        if domain_jsonl.exists() {
+                            self.load_jsonl_file(&domain_jsonl, &mut instincts)?;
                         }
                     }
                 }
@@ -212,6 +217,27 @@ impl InstinctStore {
 
         instincts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
         Ok(instincts)
+    }
+
+    /// Helper: load instincts from a JSONL file
+    fn load_jsonl_file(
+        &self,
+        path: &std::path::Path,
+        results: &mut Vec<Instinct>,
+    ) -> Result<(), String> {
+        let content = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+        for line in content.lines() {
+            let line = line.trim();
+            if line.is_empty() {
+                continue;
+            }
+            if let Ok(instinct) = serde_json::from_str::<Instinct>(line) {
+                results.push(instinct);
+            } else if let Ok(jsonl) = serde_json::from_str::<JsonlInstinct>(line) {
+                results.push(Instinct::from(jsonl));
+            }
+        }
+        Ok(())
     }
 
     /// 카테고리별 본능 목록
