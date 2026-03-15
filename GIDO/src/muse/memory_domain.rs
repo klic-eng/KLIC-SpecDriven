@@ -215,21 +215,63 @@ pub fn migrate_to_domains(muse_dir: &Path) -> Result<(), String> {
         }
     }
 
-    // 8. Create archive for analysis reports
+    // 8. Clean up old directories after conversion
+    if old_skills.exists() {
+        let _ = std::fs::remove_dir_all(&old_skills);
+    }
+    if old_rules.exists() {
+        let _ = std::fs::remove_dir_all(&old_rules);
+    }
+
+    // 9. Move documents/ to shared/
+    let old_docs = muse_dir.join("documents");
+    if old_docs.exists() {
+        let shared_docs = shared_dir.join("documents");
+        copy_dir_recursive(&old_docs, &shared_docs)?;
+        let _ = std::fs::remove_dir_all(&old_docs);
+    }
+
+    // 10. Move generated/rules/ into domain rules
+    let gen_rules = muse_dir.join("generated").join("rules");
+    if gen_rules.exists() {
+        let domain_rules = skills_dir.join("rules");
+        copy_dir_recursive(&gen_rules, &domain_rules)?;
+        let _ = std::fs::remove_dir_all(muse_dir.join("generated"));
+    }
+
+    // 11. Create archive for analysis reports and move stale .md files
     let archive_dir = muse_dir.join("archive");
     std::fs::create_dir_all(&archive_dir).map_err(|e| e.to_string())?;
+
+    // Move analysis report *.md files to archive/ (except SOUL.md, HEARTBEAT.md)
+    for entry in std::fs::read_dir(muse_dir).map_err(|e| e.to_string())? {
+        let entry = entry.map_err(|e| e.to_string())?;
+        let path = entry.path();
+        if path.is_file() && path.extension().map_or(false, |e| e == "md") {
+            let filename = path.file_name().unwrap().to_string_lossy().to_string();
+            if filename != "SOUL.md" && filename != "HEARTBEAT.md" {
+                let dest = archive_dir.join(&filename);
+                std::fs::rename(&path, &dest)
+                    .or_else(|_| std::fs::copy(&path, &dest).map(|_| ()))
+                    .map_err(|e| e.to_string())?;
+                let _ = std::fs::remove_file(&path);
+            }
+        }
+    }
 
     Ok(())
 }
 
-/// Copy a file from `from_dir/filename` to `to_dir/filename` if it exists.
-/// Does not delete source (keeps for dual-path fallback during migration).
+/// Move a file from `from_dir/filename` to `to_dir/filename` if it exists.
+/// Copies then deletes source to complete the migration.
 fn move_if_exists(from_dir: &Path, filename: &str, to_dir: &Path) -> Result<(), String> {
     let src = from_dir.join(filename);
     if src.exists() {
         let dest = to_dir.join(filename);
-        std::fs::copy(&src, &dest).map_err(|e| e.to_string())?;
-        // Don't delete source yet — keep for dual-path fallback
+        std::fs::copy(&src, &dest)
+            .map_err(|e| format!("Copy {} failed: {}", filename, e))?;
+        std::fs::remove_file(&src)
+            .map_err(|e| format!("Remove {} failed: {}", filename, e))?;
     }
     Ok(())
 }
