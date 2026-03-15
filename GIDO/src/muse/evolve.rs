@@ -78,11 +78,17 @@ impl EvolutionGenerator {
     pub fn generate(&self, instincts: &[Instinct]) -> Vec<EvolutionProposal> {
         let mut proposals = Vec::new();
 
+        // Try to load skills domain config for thresholds
+        let thresholds = self.load_domain_thresholds();
+
         // 도메인별 클러스터링
         let clusters = self.clusterer.cluster(instincts);
 
         // 진화 가능한 도메인 확인
-        for domain in self.clusterer.evolution_ready_domains(instincts, None) {
+        for domain in self
+            .clusterer
+            .evolution_ready_domains(instincts, thresholds.as_ref())
+        {
             if let Some(domain_instincts) = clusters.get(&domain) {
                 // 평균 신뢰도 계산
                 let avg_confidence: f64 =
@@ -95,6 +101,21 @@ impl EvolutionGenerator {
         }
 
         proposals
+    }
+
+    /// Load per-domain thresholds from config.toml (skills domain)
+    fn load_domain_thresholds(&self) -> Option<crate::muse::types::Thresholds> {
+        let config_path = crate::gido_paths::muse_domain_dir("skills").join("config.toml");
+        if config_path.exists() {
+            if let Ok(content) = std::fs::read_to_string(&config_path) {
+                if let Ok(config) =
+                    toml::from_str::<crate::muse::types::DomainConfigFile>(&content)
+                {
+                    return Some(config.thresholds);
+                }
+            }
+        }
+        None // Falls back to hardcoded defaults
     }
 
     /// 제안을 파일로 저장
