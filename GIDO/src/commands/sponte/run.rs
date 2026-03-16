@@ -9,7 +9,7 @@ use gido::sponte::session::{ExperimentRecord, Session};
 use gido::sponte::veritas;
 use gido::sponte::Track;
 
-pub fn handle_run(track: Track, rounds: Option<u32>, _strategy: bool) -> Result<(), String> {
+pub fn handle_run(track: Track, rounds: Option<u32>, strategy: bool) -> Result<(), String> {
     let sponte_root = gido_paths::gido_dir().join("sponte");
     let config = MetricConfig::load(&track.metric_definition_path(&sponte_root))?;
 
@@ -21,6 +21,9 @@ pub fn handle_run(track: Track, rounds: Option<u32>, _strategy: bool) -> Result<
     );
 
     let max_rounds = rounds.unwrap_or(u32::MAX);
+
+    // Parse strategy_interval from program.md (default 30)
+    let strategy_interval = parse_strategy_interval(&sponte_root, &track);
 
     // Load or create mem.md
     let mem_path = track.mem_path(&sponte_root);
@@ -39,15 +42,13 @@ pub fn handle_run(track: Track, rounds: Option<u32>, _strategy: bool) -> Result<
     };
 
     // Determine starting round from session experiments
-    let mut round = session.experiments.len() as u32 + 1;
+    let start_round = (session.experiments.len() as u32) + 1;
+    let mut round = start_round;
     let mut best_value = session.best_score;
-    let mut previous_value: Option<f64> = session
-        .experiments
-        .last()
-        .map(|e| e.score_after);
+    let mut previous_value: Option<f64> = session.experiments.last().map(|e| e.score_after);
 
     loop {
-        if round > max_rounds + (session.experiments.len() as u32) {
+        if round >= start_round + max_rounds {
             break;
         }
 
@@ -141,13 +142,58 @@ pub fn handle_run(track: Track, rounds: Option<u32>, _strategy: bool) -> Result<
         // Update previous_value for next round
         previous_value = Some(outcome.metric_value);
 
+        // Strategy auto-switch at interval
+        if strategy && round > start_round && round.is_multiple_of(strategy_interval) {
+            println!(
+                "\n{} 전략 사이클 자동 전환 ({}회 실험 완료)",
+                "◆".blue().bold(),
+                strategy_interval
+            );
+            if let Err(e) = super::strategy::handle_strategy(track) {
+                eprintln!("  {} 전략 사이클 실패: {e}", "⚠".yellow());
+            } else {
+                // Reload mem and session after strategy changes
+                mem = Memory::load(&mem_path).unwrap_or_default();
+                session = Session::load(&session_path).unwrap_or(session);
+            }
+        }
+
         round += 1;
     }
 
-    println!(
-        "\n{} 완료. 최고 값: {:?}",
-        "■".green().bold(),
-        best_value
-    );
+    println!("\n{} 완료. 최고 값: {:?}", "■".green().bold(), best_value);
     Ok(())
+}
+
+/// Parse strategy_interval from program.md's "## 전략 사이클 간격" section.
+/// Format: "실험 N회마다 전략 사이클 실행" — extract N. Default: 30.
+fn parse_strategy_interval(sponte_root: &std::path::Path, track: &Track) -> u32 {
+    let program_path = track.program_path(sponte_root);
+    let content = match std::fs::read_to_string(&program_path) {
+        Ok(c) => c,
+        Err(_) => return 30,
+    };
+
+    let mut in_section = false;
+    for line in content.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with("## 전략 사이클 간격") {
+            in_section = true;
+            continue;
+        }
+        if in_section {
+            if trimmed.starts_with("## ") {
+                break;
+            }
+            // Parse "실험 N회마다 ..."
+            if let Some(rest) = trimmed.strip_prefix("실험 ") {
+                if let Some(num_str) = rest.split('회').next() {
+                    if let Ok(n) = num_str.trim().parse::<u32>() {
+                        return n;
+                    }
+                }
+            }
+        }
+    }
+    30
 }

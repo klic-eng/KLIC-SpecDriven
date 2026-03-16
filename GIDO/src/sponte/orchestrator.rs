@@ -166,75 +166,158 @@ pub fn run_experiment_round(
 
     let ratio_prompt =
         super::dispatch::build_ratio_prompt(mem, &program_md, &recent_summary, ctx.round);
-    let ratio_output = agent_call_with_retry(&ratio_prompt, &project_root, "sonnet", 3)?;
-    let hypothesis_text =
-        super::dispatch::extract_hypothesis_from_ratio_output(&ratio_output)?;
 
-    // 2. Corpus: hypothesis implementation
-    let corpus_prompt = super::dispatch::build_corpus_prompt(
-        &hypothesis_text,
-        &program_md,
-        ctx.track.as_str(),
-    );
-    agent_call_with_retry(&corpus_prompt, &project_root, "sonnet", 3)?;
-    let commit_hash = get_current_commit_hash(&project_root).unwrap_or_default();
-
-    // 3. Metric command execution
-    let metric_cmd = ctx
-        .metric_config
-        .commands
-        .as_ref()
-        .and_then(|c| c.metric.as_ref())
-        .ok_or("metric 커맨드 미설정")?;
-    let timeout = ctx
-        .metric_config
-        .timeout
-        .as_ref()
-        .map(|t| t.experiment_seconds)
-        .unwrap_or(60);
-
-    let log = run_metric_command(metric_cmd, &project_root, timeout)?;
-
-    // 4. Crash check
-    if let Some(crash_pat) = &ctx.metric_config.metric.crash_pattern {
-        if super::veritas_code::check_crash(&log, crash_pat) {
-            git_reset_hard_to(&project_root, &pre_experiment_hash)?;
+    let ratio_output = match agent_call_with_retry(&ratio_prompt, &project_root, "sonnet", 3) {
+        Ok(out) => out,
+        Err(e) => {
+            eprintln!("  {} Ratio LLM 호출 실패: {e}", "⚠".yellow());
             mem.apply_update(BeliefUpdate::Crash {
                 round: ctx.round,
-                pattern: format!("CRASH 패턴 매칭: {crash_pat}"),
+                pattern: format!("Ratio LLM 호출 실패: {e}"),
             });
             return Ok(ExperimentOutcome {
                 verdict: Verdict::Crash,
                 metric_value: 0.0,
-                hypothesis_text,
-                belief_update_text: "CRASH".to_string(),
-                commit_hash,
+                hypothesis_text: String::new(),
+                belief_update_text: "CRASH — Ratio LLM 호출 실패".to_string(),
+                commit_hash: pre_experiment_hash,
             });
         }
-    }
+    };
 
-    // 5. Extract metric
-    let pattern = ctx
-        .metric_config
-        .metric
-        .extract_pattern
-        .as_deref()
-        .ok_or("extract_pattern 미설정")?;
-    let value = match super::veritas_code::extract_metric(&log, pattern) {
-        Ok(v) => v,
-        Err(e) => {
-            git_reset_hard_to(&project_root, &pre_experiment_hash)?;
-            mem.apply_update(BeliefUpdate::Crash {
-                round: ctx.round,
-                pattern: format!("메트릭 추출 실패: {e}"),
-            });
-            return Ok(ExperimentOutcome {
-                verdict: Verdict::Crash,
-                metric_value: 0.0,
-                hypothesis_text,
-                belief_update_text: "CRASH — metric extraction failed".to_string(),
-                commit_hash,
-            });
+    let hypothesis_text =
+        match super::dispatch::extract_hypothesis_from_ratio_output(&ratio_output) {
+            Ok(h) => h,
+            Err(e) => {
+                eprintln!("  {} Ratio 가설 생성 실패: {e}", "⚠".yellow());
+                mem.apply_update(BeliefUpdate::Crash {
+                    round: ctx.round,
+                    pattern: format!("Ratio 가설 생성 실패: {e}"),
+                });
+                return Ok(ExperimentOutcome {
+                    verdict: Verdict::Crash,
+                    metric_value: 0.0,
+                    hypothesis_text: String::new(),
+                    belief_update_text: "CRASH — Ratio 가설 생성 실패".to_string(),
+                    commit_hash: pre_experiment_hash,
+                });
+            }
+        };
+
+    // 2. Transition hypothesis to [testing:RN] state
+    mem.start_testing(&hypothesis_text, ctx.round);
+
+    // 3. Corpus: hypothesis implementation
+    let corpus_prompt =
+        super::dispatch::build_corpus_prompt(&hypothesis_text, &program_md, ctx.track.as_str());
+    if let Err(e) = agent_call_with_retry(&corpus_prompt, &project_root, "sonnet", 3) {
+        eprintln!("  {} Corpus 구현 실패: {e}", "⚠".yellow());
+        git_reset_hard_to(&project_root, &pre_experiment_hash)?;
+        mem.apply_update(BeliefUpdate::Crash {
+            round: ctx.round,
+            pattern: format!("Corpus 구현 실패: {e}"),
+        });
+        return Ok(ExperimentOutcome {
+            verdict: Verdict::Crash,
+            metric_value: 0.0,
+            hypothesis_text,
+            belief_update_text: "CRASH — Corpus 구현 실패".to_string(),
+            commit_hash: pre_experiment_hash,
+        });
+    }
+    let commit_hash = get_current_commit_hash(&project_root).unwrap_or_default();
+
+    // 4. Metric evaluation (track-specific)
+    let (value, _metric_log) = match ctx.track {
+        Track::Spec => {
+            // Use veritas_spec composite scoring
+            let weights = ctx
+                .metric_config
+                .weights
+                .as_ref()
+                .ok_or("spec 트랙에 weights 설정 없음")?;
+
+            // Parse target spec from program.md (first "- " under "## 수정 가능한 파일")
+            let target = extract_target_from_program(&program_md)
+                .ok_or("program.md에서 target spec을 찾을 수 없음")?;
+
+            match super::veritas_spec::evaluate_spec(&target, weights, &project_root) {
+                Ok(score) => (score, format!("spec_quality: {score}")),
+                Err(e) => {
+                    git_reset_hard_to(&project_root, &pre_experiment_hash)?;
+                    mem.apply_update(BeliefUpdate::Crash {
+                        round: ctx.round,
+                        pattern: format!("spec 평가 실패: {e}"),
+                    });
+                    return Ok(ExperimentOutcome {
+                        verdict: Verdict::Crash,
+                        metric_value: 0.0,
+                        hypothesis_text,
+                        belief_update_text: "CRASH — spec evaluation failed".to_string(),
+                        commit_hash,
+                    });
+                }
+            }
+        }
+        Track::Code => {
+            // Run metric_command, extract from output
+            let metric_cmd = ctx
+                .metric_config
+                .commands
+                .as_ref()
+                .and_then(|c| c.metric.as_ref())
+                .ok_or("metric 커맨드 미설정")?;
+            let timeout = ctx
+                .metric_config
+                .timeout
+                .as_ref()
+                .map(|t| t.experiment_seconds)
+                .unwrap_or(60);
+
+            let log = run_metric_command(metric_cmd, &project_root, timeout)?;
+
+            // Crash check
+            if let Some(crash_pat) = &ctx.metric_config.metric.crash_pattern {
+                if super::veritas_code::check_crash(&log, crash_pat) {
+                    git_reset_hard_to(&project_root, &pre_experiment_hash)?;
+                    mem.apply_update(BeliefUpdate::Crash {
+                        round: ctx.round,
+                        pattern: format!("CRASH 패턴 매칭: {crash_pat}"),
+                    });
+                    return Ok(ExperimentOutcome {
+                        verdict: Verdict::Crash,
+                        metric_value: 0.0,
+                        hypothesis_text,
+                        belief_update_text: "CRASH".to_string(),
+                        commit_hash,
+                    });
+                }
+            }
+
+            // Extract metric
+            let pattern = ctx
+                .metric_config
+                .metric
+                .extract_pattern
+                .as_deref()
+                .ok_or("extract_pattern 미설정")?;
+            match super::veritas_code::extract_metric(&log, pattern) {
+                Ok(v) => (v, log),
+                Err(e) => {
+                    git_reset_hard_to(&project_root, &pre_experiment_hash)?;
+                    mem.apply_update(BeliefUpdate::Crash {
+                        round: ctx.round,
+                        pattern: format!("메트릭 추출 실패: {e}"),
+                    });
+                    return Ok(ExperimentOutcome {
+                        verdict: Verdict::Crash,
+                        metric_value: 0.0,
+                        hypothesis_text,
+                        belief_update_text: "CRASH — metric extraction failed".to_string(),
+                        commit_hash,
+                    });
+                }
+            }
         }
     };
 
@@ -272,18 +355,12 @@ pub fn run_experiment_round(
                         belief_output
                     }
                     Err(e) => {
-                        eprintln!(
-                            "  {} mem.md 파싱 실패, 수동 업데이트: {e}",
-                            "⚠".yellow()
-                        );
+                        eprintln!("  {} mem.md 파싱 실패, 수동 업데이트: {e}", "⚠".yellow());
                         apply_manual_belief_update(mem, &verdict, ctx.round, &hypothesis_text)
                     }
                 },
                 Err(e) => {
-                    eprintln!(
-                        "  {} Belief Update 파싱 실패, fallback: {e}",
-                        "⚠".yellow()
-                    );
+                    eprintln!("  {} Belief Update 파싱 실패, fallback: {e}", "⚠".yellow());
                     apply_manual_belief_update(mem, &verdict, ctx.round, &hypothesis_text)
                 }
             }
@@ -306,6 +383,20 @@ pub fn run_experiment_round(
     })
 }
 
+/// Find an active hypothesis entry that matches the given hypothesis text.
+fn find_matching_active(mem: &Memory, hypothesis: &str) -> Option<String> {
+    let search_key = hypothesis.lines().next().unwrap_or(hypothesis);
+    let search_key = if search_key.len() > 30 {
+        &search_key[..30]
+    } else {
+        search_key
+    };
+    mem.active_hypotheses
+        .iter()
+        .find(|h| h.contains(search_key) || search_key.contains(h.as_str()))
+        .cloned()
+}
+
 /// Fallback belief update when LLM parsing fails (Phase 2 logic).
 fn apply_manual_belief_update(
     mem: &mut Memory,
@@ -313,13 +404,14 @@ fn apply_manual_belief_update(
     round: u32,
     hypothesis_text: &str,
 ) -> String {
+    let from_active = find_matching_active(mem, hypothesis_text);
     match verdict {
         Verdict::Keep => {
             let text = format!("Confirmed: round {round} 개선 확인");
             mem.apply_update(BeliefUpdate::Keep {
                 round,
                 description: text.clone(),
-                from_active: None,
+                from_active,
             });
             text
         }
@@ -328,7 +420,7 @@ fn apply_manual_belief_update(
             mem.apply_update(BeliefUpdate::Discard {
                 round,
                 description: text.clone(),
-                from_active: None,
+                from_active,
             });
             text
         }
@@ -340,6 +432,30 @@ fn apply_manual_belief_update(
             "CRASH".to_string()
         }
     }
+}
+
+/// Extract the first target file/spec from program.md's "## 수정 가능한 파일" section.
+fn extract_target_from_program(program_md: &str) -> Option<String> {
+    let mut in_section = false;
+    for line in program_md.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with("## 수정 가능한 파일") {
+            in_section = true;
+            continue;
+        }
+        if in_section {
+            if trimmed.starts_with("## ") {
+                break;
+            }
+            if let Some(target) = trimmed.strip_prefix("- ") {
+                let target = target.trim();
+                if !target.is_empty() {
+                    return Some(target.to_string());
+                }
+            }
+        }
+    }
+    None
 }
 
 pub fn run_metric_command(
