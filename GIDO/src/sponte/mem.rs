@@ -3,8 +3,22 @@ use std::collections::HashSet;
 use std::path::Path;
 use std::sync::LazyLock;
 
-static ROUND_TAG_RE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\[R(\d+)\]").unwrap());
+static ROUND_TAG_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[R(\d+)\]").unwrap());
+
+static RE_HYPOTHESIS_STATE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^\[(proposed|testing:R(\d+))\]\s*(.+)$").unwrap());
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum HypothesisState {
+    Proposed,
+    Testing(u32), // round number
+}
+
+#[derive(Debug, Clone)]
+pub struct HypothesisEntry {
+    pub state: HypothesisState,
+    pub text: String,
+}
 
 #[derive(Debug, Clone, Default)]
 pub struct Memory {
@@ -144,24 +158,15 @@ impl Memory {
         write_section(&mut out, "Confirmed Facts", &self.confirmed_facts);
         write_section(&mut out, "Active Hypotheses", &self.active_hypotheses);
         write_section(&mut out, "Rejected Hypotheses", &self.rejected_hypotheses);
-        write_section(
-            &mut out,
-            "Bad Patterns (반복 방지)",
-            &self.bad_patterns,
-        );
-        write_section(
-            &mut out,
-            "Useful Patterns (재활용)",
-            &self.useful_patterns,
-        );
+        write_section(&mut out, "Bad Patterns (반복 방지)", &self.bad_patterns);
+        write_section(&mut out, "Useful Patterns (재활용)", &self.useful_patterns);
         write_section(&mut out, "Open Questions", &self.open_questions);
 
         out
     }
 
     pub fn save(&self, path: &Path) -> Result<(), String> {
-        std::fs::write(path, self.to_markdown())
-            .map_err(|e| format!("mem.md save failed: {e}"))
+        std::fs::write(path, self.to_markdown()).map_err(|e| format!("mem.md save failed: {e}"))
     }
 
     /// Count belief changes tagged with a specific round number.
@@ -173,5 +178,76 @@ impl Memory {
             .chain(&self.bad_patterns)
             .filter(|entry| entry.contains(&tag))
             .count() as u32
+    }
+
+    /// Parse Active Hypotheses with state tags ([proposed] / [testing:RN]).
+    pub fn hypothesis_states(&self) -> Vec<HypothesisEntry> {
+        self.active_hypotheses
+            .iter()
+            .map(|entry| {
+                if let Some(caps) = RE_HYPOTHESIS_STATE.captures(entry) {
+                    let state = if let Some(round_match) = caps.get(2) {
+                        let round: u32 = round_match.as_str().parse().unwrap_or(0);
+                        HypothesisState::Testing(round)
+                    } else {
+                        HypothesisState::Proposed
+                    };
+                    let text = caps[3].trim().to_string();
+                    HypothesisEntry { state, text }
+                } else {
+                    // No state tag — treat as proposed
+                    HypothesisEntry {
+                        state: HypothesisState::Proposed,
+                        text: entry.clone(),
+                    }
+                }
+            })
+            .collect()
+    }
+
+    /// Transition a [proposed] hypothesis to [testing:RN] state.
+    pub fn start_testing(&mut self, hypothesis_substring: &str, round: u32) {
+        for entry in &mut self.active_hypotheses {
+            if entry.contains(hypothesis_substring) && entry.contains("[proposed]") {
+                let text = entry.replace("[proposed] ", "");
+                *entry = format!("[testing:R{round}] {text}");
+                return;
+            }
+        }
+    }
+
+    /// Check if any active hypothesis is in testing state and matches substring.
+    pub fn is_testing(&self, substring: &str) -> bool {
+        self.active_hypotheses
+            .iter()
+            .any(|h| h.contains("[testing:") && h.contains(substring))
+    }
+
+    /// Check if rejected_hypotheses contains substring (prevent re-proposal).
+    pub fn was_rejected(&self, substring: &str) -> bool {
+        self.rejected_hypotheses
+            .iter()
+            .any(|h| h.contains(substring))
+    }
+
+    /// Return bad_patterns + rejected_hypotheses.
+    pub fn query_failures(&self) -> Vec<&String> {
+        self.bad_patterns
+            .iter()
+            .chain(self.rejected_hypotheses.iter())
+            .collect()
+    }
+
+    /// Return confirmed_facts.
+    pub fn query_confirmed(&self) -> Vec<&String> {
+        self.confirmed_facts.iter().collect()
+    }
+
+    /// Filter active_hypotheses by state prefix (e.g. "proposed" or "testing").
+    pub fn query_hypotheses_by_state(&self, state_prefix: &str) -> Vec<&String> {
+        self.active_hypotheses
+            .iter()
+            .filter(|h| h.contains(&format!("[{state_prefix}")))
+            .collect()
     }
 }

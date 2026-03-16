@@ -1,4 +1,4 @@
-use gido::sponte::mem::{BeliefUpdate, Memory};
+use gido::sponte::mem::{BeliefUpdate, HypothesisState, Memory};
 use std::fs;
 use tempfile::TempDir;
 
@@ -63,10 +63,7 @@ fn test_parse_empty_mem_md() {
 #[test]
 fn test_extract_round_tags() {
     let mem = Memory {
-        confirmed_facts: vec![
-            "[R3] fact one".to_string(),
-            "[R7] fact two".to_string(),
-        ],
+        confirmed_facts: vec!["[R3] fact one".to_string(), "[R7] fact two".to_string()],
         rejected_hypotheses: vec!["[R2] rejected one".to_string()],
         ..Memory::default()
     };
@@ -100,8 +97,7 @@ fn test_belief_update_keep() {
 #[test]
 fn test_belief_update_discard() {
     let mut mem = Memory::default();
-    mem.active_hypotheses
-        .push("캐시가 효과적일 것".to_string());
+    mem.active_hypotheses.push("캐시가 효과적일 것".to_string());
 
     mem.apply_update(BeliefUpdate::Discard {
         round: 5,
@@ -170,4 +166,114 @@ fn test_save_and_reload_mem_md() {
     let reloaded = Memory::load(&path).unwrap();
     assert_eq!(reloaded.confirmed_facts.len(), 1);
     assert!(reloaded.confirmed_facts[0].contains("[R1]"));
+}
+
+// --- Task 7: Hypothesis state machine tests ---
+
+#[test]
+fn test_parse_hypothesis_states() {
+    let mem = Memory::parse(
+        r#"# Sponte Memory
+
+## Confirmed Facts
+
+## Active Hypotheses
+- [proposed] 파티션 프루닝이 효과적일 것
+- [testing:R8] 쿼리 재작성이 조인 순서보다 나을 것
+
+## Rejected Hypotheses
+
+## Bad Patterns (반복 방지)
+
+## Useful Patterns (재활용)
+
+## Open Questions
+"#,
+    )
+    .unwrap();
+
+    let states = mem.hypothesis_states();
+    assert_eq!(states.len(), 2);
+    assert_eq!(states[0].state, HypothesisState::Proposed);
+    assert_eq!(states[0].text, "파티션 프루닝이 효과적일 것");
+    assert_eq!(states[1].state, HypothesisState::Testing(8));
+    assert_eq!(states[1].text, "쿼리 재작성이 조인 순서보다 나을 것");
+}
+
+#[test]
+fn test_transition_proposed_to_testing() {
+    let mut mem = Memory::default();
+    mem.active_hypotheses
+        .push("[proposed] 파티션 프루닝 테스트".to_string());
+
+    mem.start_testing("파티션 프루닝 테스트", 5);
+
+    assert_eq!(mem.active_hypotheses.len(), 1);
+    assert!(mem.active_hypotheses[0].contains("[testing:R5]"));
+    assert!(!mem.active_hypotheses[0].contains("[proposed]"));
+}
+
+#[test]
+fn test_is_duplicate_testing_hypothesis() {
+    let mut mem = Memory::default();
+    mem.active_hypotheses
+        .push("[testing:R8] 쿼리 재작성".to_string());
+
+    assert!(mem.is_testing("쿼리 재작성"));
+    assert!(!mem.is_testing("파티션 프루닝"));
+}
+
+#[test]
+fn test_rejected_cannot_return_to_active() {
+    let mem = Memory {
+        rejected_hypotheses: vec!["[R2] 병렬 실행 효과 없음".to_string()],
+        ..Memory::default()
+    };
+
+    assert!(mem.was_rejected("병렬 실행"));
+    assert!(!mem.was_rejected("파티션 프루닝"));
+}
+
+#[test]
+fn test_query_failures() {
+    let mem = Memory {
+        bad_patterns: vec![
+            "[R3] 복합 인덱스 반복".to_string(),
+            "[R6] 힌트 없이 옵티마이저 의존".to_string(),
+        ],
+        rejected_hypotheses: vec!["[R2] 병렬 실행 효과 없음".to_string()],
+        ..Memory::default()
+    };
+
+    let failures = mem.query_failures();
+    assert_eq!(failures.len(), 3); // 2 bad + 1 rejected
+}
+
+#[test]
+fn test_query_confirmed() {
+    let mem = Memory {
+        confirmed_facts: vec!["[R3] fact one".to_string(), "[R7] fact two".to_string()],
+        ..Memory::default()
+    };
+
+    let confirmed = mem.query_confirmed();
+    assert_eq!(confirmed.len(), 2);
+}
+
+#[test]
+fn test_query_hypotheses_by_state() {
+    let mem = Memory {
+        active_hypotheses: vec![
+            "[proposed] hyp A".to_string(),
+            "[testing:R5] hyp B".to_string(),
+            "[proposed] hyp C".to_string(),
+        ],
+        ..Memory::default()
+    };
+
+    let proposed = mem.query_hypotheses_by_state("proposed");
+    assert_eq!(proposed.len(), 2);
+
+    let testing = mem.query_hypotheses_by_state("testing");
+    assert_eq!(testing.len(), 1);
 }
