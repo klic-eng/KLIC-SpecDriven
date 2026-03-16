@@ -1,10 +1,12 @@
 pub mod changes;
+pub mod cross_track;
 pub mod dispatch;
 pub mod efficiency;
-pub mod resilience;
 pub mod mem;
 pub mod metric;
 pub mod orchestrator;
+pub mod report;
+pub mod resilience;
 pub mod results;
 pub mod scaffold;
 pub mod session;
