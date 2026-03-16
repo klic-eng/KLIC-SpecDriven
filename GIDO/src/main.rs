@@ -71,10 +71,6 @@ fn run_match(command: cli::Commands) {
             commands::spec::handle_spec(action).map_err(map_string_error)
         }
 
-        cli::Commands::Chobo { action } => {
-            commands::chobo::handle_chobo(action).map_err(map_string_error)
-        }
-
         // Hooks (Claude Code 호환)
         cli::Commands::Hooks { action } => {
             commands::hooks::handle_hooks(action).map_err(map_string_error)
@@ -126,6 +122,11 @@ fn run_match(command: cli::Commands) {
         // Auth (OAuth 인증)
         cli::Commands::Auth { action } => {
             commands::auth::handle_auth(action).map_err(map_string_error)
+        }
+
+        // Sponte (자율 실험 루프)
+        cli::Commands::Sponte { action } => {
+            commands::sponte::handle_sponte(action).map_err(map_string_error)
         }
     };
 

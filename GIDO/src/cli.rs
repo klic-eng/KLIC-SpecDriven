@@ -64,11 +64,8 @@ EARS + RFC 2119 표기법을 사용한 스펙(기도)을 관리합니다.
 옵션:
   --template     템플릿 지정 (api, ui, backend 등)
   --strict       엄격 모드 검증 (경고도 에러 처리)
-  --chobo        비개발자용 PDCA 모드
-
 예시:
   gido spec new user-auth              새 스펙 생성
-  gido spec new user-auth --chobo      비개발자용 PDCA 스펙
   gido spec validate                   모든 스펙 검증
   gido spec validate user-auth         특정 스펙 검증
   gido spec list -v                    상세 목록 보기
@@ -77,43 +74,6 @@ EARS + RFC 2119 표기법을 사용한 스펙(기도)을 관리합니다.
     Spec {
         #[command(subcommand)]
         action: crate::commands::spec::SpecAction,
-    },
-
-    /// 초보자용 PDCA 워크플로우 (비개발자/PM/기획자용)
-    #[command(long_about = r#"
-비개발자, PM, 기획자를 위한 간소화 PDCA 방법론입니다.
-
-서브커맨드 (미러링):
-  new <name>       새 chobo 스펙 생성
-  list             프로젝트 목록
-  status <name>    상태 확인
-  validate [name]  검증
-  export <name>    내보내기
-  scan             chobo 폴더 스캔
-
-서브커맨드 (chobo 전용):
-  next <name>      다음 PDCA 단계 안내
-  guide            워크플로우 가이드
-  archive <name>   완료 프로젝트 보관
-  convert <name>   정식 스펙으로 승격
-
-PDCA 단계:
-  1. Plan (requirements.md)   기획
-  2. Design (design.md)       설계
-  3. Tasks (tasks.md)         작업 목록
-  4. Check (acceptance.md)    검증
-  5. Report (report.md)       완료 보고
-
-예시:
-  gido chobo new my-project      새 프로젝트 시작
-  gido chobo next my-project     다음 단계 안내
-  gido chobo guide               워크플로우 가이드
-  gido chobo archive my-project  완료 후 보관
-  gido chobo convert my-project  정식 스펙으로 승격
-"#)]
-    Chobo {
-        #[command(subcommand)]
-        action: crate::commands::chobo::ChoboAction,
     },
 
     // ═══════════════════════════════════════════════════════════════════════════
@@ -392,6 +352,21 @@ Claude Code 호환 이벤트 후킹(Hooks)을 관리합니다.
     Hooks {
         #[command(subcommand)]
         action: crate::commands::hooks::HooksAction,
+    },
+
+    /// 자율 실험 루프 엔진 (spec/code 2트랙)
+    #[command(long_about = r#"Sponte: 자율 실험 루프 엔진
+
+Karpathy autoresearch + AgentIR 추론 기반 자율 개선 루프.
+spec 트랙 (요구사항 품질 최적화)과 code 트랙 (코드 메트릭 최적화)을 지원한다.
+
+사용법:
+  gido sponte setup --track code    # 코드 트랙 셋업
+  gido sponte setup --track spec    # 스펙 트랙 셋업
+  gido sponte run --track code      # 실험 사이클 시작"#)]
+    Sponte {
+        #[command(subcommand)]
+        action: crate::commands::sponte::SponteAction,
     },
 
     /// 도구 관리

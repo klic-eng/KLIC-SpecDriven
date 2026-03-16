@@ -46,9 +46,6 @@ pub mod search; // 스펙 검색
 pub mod sync; // 스펙-코드 동기화 검증
 pub mod template; // 템플릿 동기화
 
-// Phase Chobo: 초보자용 PDCA
-pub mod chobo;
-
 // Phase Web: 웹 대시보드
 pub mod web; // 웹 대시보드 서버
 
@@ -73,6 +70,9 @@ pub mod claude;
 // Auth: OAuth 인증 관리
 pub mod auth;
 
+// Sponte: 자율 실험 루프 엔진
+pub mod sponte;
+
 // Phase 2: New Hierarchical Command Handlers
 pub mod analyze;
 pub mod check;
@@ -90,8 +90,6 @@ pub use domain::*;
 // Phase 2: Plugin → CLI 동기화
 
 // Phase 3: sdd-tool 유틸리티
-
-// Phase Chobo: 초보자용 PDCA
 
 // Phase Web: 웹 대시보드
 
