@@ -2,6 +2,7 @@ pub mod resume;
 pub mod run;
 pub mod setup;
 pub mod status;
+pub mod strategy;
 
 use clap::Subcommand;
 use gido::sponte::Track;
@@ -44,14 +45,12 @@ pub enum SponteAction {
 pub fn handle_sponte(action: SponteAction) -> Result<(), String> {
     match action {
         SponteAction::Setup { track } => setup::handle_setup(track),
-        SponteAction::Run { track, rounds, strategy } => {
-            run::handle_run(track, rounds, strategy)
-        }
-        SponteAction::Strategy { track } => {
-            let _ = track;
-            eprintln!("sponte strategy: not yet implemented");
-            Ok(())
-        }
+        SponteAction::Run {
+            track,
+            rounds,
+            strategy,
+        } => run::handle_run(track, rounds, strategy),
+        SponteAction::Strategy { track } => strategy::handle_strategy(track),
         SponteAction::Resume { track } => resume::handle_resume(track),
         SponteAction::Status => status::handle_status(),
         SponteAction::Report { track } => {
