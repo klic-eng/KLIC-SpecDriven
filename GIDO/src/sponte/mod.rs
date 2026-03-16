@@ -1,4 +1,5 @@
 pub mod metric;
+pub mod orchestrator;
 pub mod results;
 pub mod scaffold;
 pub mod track;

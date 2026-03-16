@@ -831,6 +831,7 @@ dependencies = [
  "tree-sitter-typescript",
  "urlencoding",
  "uuid",
+ "wait-timeout",
  "walkdir",
 ]
 
