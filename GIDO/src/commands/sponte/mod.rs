@@ -1,5 +1,7 @@
+pub mod resume;
 pub mod run;
 pub mod setup;
+pub mod status;
 
 use clap::Subcommand;
 use gido::sponte::Track;
@@ -50,15 +52,8 @@ pub fn handle_sponte(action: SponteAction) -> Result<(), String> {
             eprintln!("sponte strategy: not yet implemented");
             Ok(())
         }
-        SponteAction::Resume { track } => {
-            let _ = track;
-            eprintln!("sponte resume: not yet implemented");
-            Ok(())
-        }
-        SponteAction::Status => {
-            eprintln!("sponte status: not yet implemented");
-            Ok(())
-        }
+        SponteAction::Resume { track } => resume::handle_resume(track),
+        SponteAction::Status => status::handle_status(),
         SponteAction::Report { track } => {
             let _ = track;
             eprintln!("sponte report: not yet implemented");
