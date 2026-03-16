@@ -4,12 +4,32 @@
 //! Tests the complete flow: track -> stats -> suggest -> hook-trigger
 
 use std::io::Write;
+use std::path::PathBuf;
 use std::process::{Command, Stdio};
-use std::sync::Mutex;
+use std::sync::{LazyLock, Mutex};
 use tempfile::TempDir;
 
 // Mutex to prevent parallel execution of integration tests that modify environment
 static TEST_MUTEX: Mutex<()> = Mutex::new(());
+
+// Build binary once, reuse across all tests (prevents build lock contention)
+static GIDO_BIN: LazyLock<PathBuf> = LazyLock::new(|| {
+    let output = Command::new("cargo")
+        .args(["build", "--bin", "gido"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .expect("Failed to build gido");
+    assert!(
+        output.status.success(),
+        "cargo build failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let bin_path = manifest_dir.join("target/debug/gido");
+    assert!(bin_path.exists(), "gido binary not found at {:?}", bin_path);
+    bin_path
+});
 
 fn setup_gido_home(tmp: &TempDir) {
     std::fs::create_dir_all(tmp.path().join(".gido/muse")).unwrap();
@@ -22,10 +42,10 @@ fn acquire_lock() -> std::sync::MutexGuard<'static, ()> {
     TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Helper to run gido command via cargo
+/// Helper to run gido command using pre-built binary (no build lock contention)
 fn run_gido(tmp: &TempDir, args: &[&str]) -> std::process::Output {
-    Command::new("cargo")
-        .args([&["run", "--"], args].concat())
+    Command::new(&*GIDO_BIN)
+        .args(args)
         .env("GIDO_HOME", tmp.path())
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .output()
@@ -34,8 +54,8 @@ fn run_gido(tmp: &TempDir, args: &[&str]) -> std::process::Output {
 
 /// Helper to run gido with stdin
 fn run_gido_with_stdin(tmp: &TempDir, args: &[&str], stdin_data: &str) -> std::process::Output {
-    let mut child = Command::new("cargo")
-        .args([&["run", "--"], args].concat())
+    let mut child = Command::new(&*GIDO_BIN)
+        .args(args)
         .env("GIDO_HOME", tmp.path())
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .stdin(Stdio::piped())
