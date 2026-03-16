@@ -1,0 +1,288 @@
+use super::mem::Memory;
+
+/// Build prompt for sponte:ratio — Retrieval Reasoning + hypothesis generation
+pub fn build_ratio_prompt(
+    mem: &Memory,
+    program_md: &str,
+    recent_results_summary: &str,
+    round: u32,
+) -> String {
+    format!(
+        r#"# Sponte Ratio — Round {round}
+
+당신은 sponte:ratio 에이전트입니다. 실험 결과를 분석하고 다음 가설을 생성합니다.
+
+## program.md
+{program_md}
+
+## mem.md 현재 상태
+### Confirmed Facts
+{confirmed}
+
+### Active Hypotheses
+{active}
+
+### Rejected Hypotheses
+{rejected}
+
+### Bad Patterns (반복 방지 — 이 패턴을 반복하지 마세요)
+{bad}
+
+### Useful Patterns
+{useful}
+
+## 최근 실험 결과
+{recent_results_summary}
+
+## 출력 형식 (반드시 이 형식으로)
+
+### Retrieval Reasoning
+- What we already know: (mem.md Confirmed Facts 인용, [RN] 태그 사용)
+- What remains uncertain: (mem.md Active Hypotheses 참조)
+- Goal of this experiment:
+- Expected evidence type:
+- What would falsify current approach:
+
+### Analysis
+- KEEP 패턴:
+- DISCARD 패턴:
+- 수렴 방향:
+- Wasted efforts: (Bad Patterns 참조)
+
+### Hypothesis
+- What: (구체적 변경 내용, 파일 경로 포함)
+- Why: (Retrieval Reasoning과 연결, [RN] 태그 사용)
+- Expected: (예상 결과)
+- Risk: (실패 시 배울 수 있는 것)
+"#,
+        confirmed = format_entries(&mem.confirmed_facts),
+        active = format_entries(&mem.active_hypotheses),
+        rejected = format_entries(&mem.rejected_hypotheses),
+        bad = format_entries(&mem.bad_patterns),
+        useful = format_entries(&mem.useful_patterns),
+    )
+}
+
+/// Build prompt for sponte:corpus — hypothesis implementation
+pub fn build_corpus_prompt(hypothesis: &str, program_md: &str, track: &str) -> String {
+    let commit_prefix = if track == "spec" {
+        "sponte[spec]"
+    } else {
+        "sponte"
+    };
+
+    format!(
+        r#"# Sponte Corpus — 가설 구현
+
+당신은 sponte:corpus 에이전트입니다. 아래 가설을 코드/스펙으로 구현합니다.
+
+## 규칙
+- program.md의 수정 가능한 파일만 수정
+- 수정 불가 파일은 절대 건드리지 않음
+- 한 번에 하나의 변경만
+- 단순성 우선 — 동일 개선이면 더 단순한 구현
+- 완료 후 반드시: git commit -m "{commit_prefix}: {{가설 설명}}"
+
+## program.md
+{program_md}
+
+## 구현할 가설
+{hypothesis}
+
+구현을 시작하세요. 완료 후 git commit하세요.
+"#
+    )
+}
+
+/// Build prompt for sponte:ratio Belief Update
+pub fn build_ratio_belief_update_prompt(
+    mem: &Memory,
+    experiment_description: &str,
+    verdict: &str,
+    metric_before: f64,
+    metric_after: f64,
+    round: u32,
+) -> String {
+    format!(
+        r#"# Sponte Ratio — Belief Update (Round {round})
+
+실험 결과를 mem.md에 반영합니다.
+
+## 실험 결과
+- 설명: {experiment_description}
+- 판정: {verdict}
+- 메트릭: {metric_before} → {metric_after}
+
+## 현재 mem.md
+{mem_md}
+
+## 규칙
+- KEEP → Confirmed Facts에 "[R{round}] {{설명}}" 추가. Active에서 관련 가설 제거.
+- DISCARD → Rejected Hypotheses에 "[R{round}] {{설명}}" 추가. Active에서 관련 가설 제거.
+- CRASH → Bad Patterns에 "[R{round}] {{패턴}}" 추가.
+- Useful Patterns에 재활용 가능한 패턴 발견 시 추가.
+- Open Questions에 새 의문 발생 시 추가.
+
+## 출력 형식
+수정된 mem.md 전체를 출력하세요 (# Sponte Memory 헤더부터).
+"#,
+        mem_md = mem.to_markdown(),
+    )
+}
+
+/// Build prompt for sponte:contra — strategy skepticism
+pub fn build_contra_prompt(
+    experiment_summary: &str,
+    mem_summary: &str,
+    efficiency_summary: &str,
+    lateral_thinking_mode: bool,
+) -> String {
+    let lateral_section = if lateral_thinking_mode {
+        r#"
+## Lateral Thinking 모드 (전략 3회 연속 정체)
+
+일반 리스크 분석에 추가로, 5가지 관점에서 탈출 전략을 제시하세요:
+
+| 관점 | 핵심 질문 |
+|------|----------|
+| Contrarian | "현재 가정의 반대가 맞다면?" |
+| Hacker | "어떤 제약이 실은 가짜인가?" |
+| Simplifier | "가장 단순한 해법은?" |
+| Researcher | "증거가 실제로 있는가?" |
+| Architect | "처음부터 다시 설계한다면?" |
+
+## Lateral Thinking 출력 (각 관점에서 1줄씩)
+"#
+    } else {
+        ""
+    };
+
+    format!(
+        r#"# Sponte Contra — 전략 의심
+
+당신은 sponte:contra 에이전트입니다.
+실험 사이클 결과를 분석하여 "이 방향 자체가 틀린 거 아닌가?"를 판단합니다.
+
+## 실험 결과 요약
+{experiment_summary}
+
+## mem.md 요약
+{mem_summary}
+
+## 효율 지표
+{efficiency_summary}
+
+## 출력 형식
+
+### 수렴 판정
+수렴 | 정체 | 발산 중 하나 선택 + 근거
+
+### Pre-Mortem
+> 이 전략을 계속하면 {{X}} 때문에 실패합니다.
+
+### Risk Catalogue
+| # | Risk | Severity | Evidence |
+|---|------|----------|----------|
+
+### program.md 문제점
+- 목표:
+- 제약:
+- 힌트:
+{lateral_section}
+### Handoff to Radix
+- Top 3 전략 리스크: ...
+"#
+    )
+}
+
+/// Build prompt for sponte:radix — strategy redesign
+pub fn build_radix_prompt(
+    risk_catalogue: &str,
+    program_md: &str,
+    mem_summary: &str,
+) -> String {
+    format!(
+        r#"# Sponte Radix — 전략 재설계
+
+당신은 sponte:radix 에이전트입니다.
+Contra의 리스크 카탈로그를 받아 다음 전략을 제안합니다.
+
+## Contra Risk Catalogue
+{risk_catalogue}
+
+## 현재 program.md
+{program_md}
+
+## mem.md 요약
+{mem_summary}
+
+## 규칙
+- 한 번에 하나만 변경: 목표 OR 가중치 OR 수정 범위
+- Contra 리스크를 무시하지 않는다
+- eval/ 수정 제안 금지
+- 보수적 접근 — 점진적 피벗
+
+## 출력 형식 (택 1)
+
+### Option A: program.md 목표 변경
+- Before: "현재 목표"
+- After: "제안 목표"
+- Why:
+
+### Option B: 메트릭 가중치 조정
+- Before: 현재 가중치
+- After: 제안 가중치
+- Why:
+
+### Option C: 수정 범위 변경
+- Before: 현재 범위
+- After: 제안 범위
+- Why:
+
+### Selected: (A/B/C)
+### Expected: 다음 실험 사이클 예상 변화
+"#
+    )
+}
+
+/// Format a list of entries as markdown bullet points
+pub fn format_entries(entries: &[String]) -> String {
+    if entries.is_empty() {
+        "(없음)".to_string()
+    } else {
+        entries
+            .iter()
+            .map(|e| format!("- {e}"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+}
+
+/// Parse Ratio output to extract hypothesis section
+pub fn extract_hypothesis_from_ratio_output(output: &str) -> Result<String, String> {
+    let marker = "### Hypothesis";
+    let start = output
+        .find(marker)
+        .ok_or("Ratio 출력에서 ### Hypothesis 섹션을 찾을 수 없음")?;
+
+    let section = &output[start + marker.len()..];
+
+    // Take until next ### or end
+    let end = section.find("\n### ").unwrap_or(section.len());
+    let hypothesis = section[..end].trim().to_string();
+
+    if hypothesis.is_empty() {
+        return Err("Ratio 가설이 비어있음".to_string());
+    }
+
+    Ok(hypothesis)
+}
+
+/// Parse Ratio Belief Update output to extract updated mem.md
+pub fn extract_mem_md_from_ratio_output(output: &str) -> Result<String, String> {
+    let marker = "# Sponte Memory";
+    let start = output
+        .find(marker)
+        .ok_or("Ratio 출력에서 # Sponte Memory를 찾을 수 없음")?;
+    Ok(output[start..].trim().to_string())
+}
