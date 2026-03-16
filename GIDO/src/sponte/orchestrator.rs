@@ -179,7 +179,7 @@ pub fn run_experiment_round(
                 verdict: Verdict::Crash,
                 metric_value: 0.0,
                 hypothesis_text: String::new(),
-                belief_update_text: "CRASH — Ratio LLM 호출 실패".to_string(),
+                belief_update_text: format!("CRASH — Ratio LLM 호출 실패: {e}"),
                 commit_hash: pre_experiment_hash,
             });
         }
@@ -198,14 +198,25 @@ pub fn run_experiment_round(
                     verdict: Verdict::Crash,
                     metric_value: 0.0,
                     hypothesis_text: String::new(),
-                    belief_update_text: "CRASH — Ratio 가설 생성 실패".to_string(),
+                    belief_update_text: format!("CRASH — Ratio 가설 생성 실패: {e}"),
                     commit_hash: pre_experiment_hash,
                 });
             }
         };
 
     // 2. Transition hypothesis to [testing:RN] state
+    let was_testing_before = mem.active_hypotheses.len();
     mem.start_testing(&hypothesis_text, ctx.round);
+    // Warn if no active hypothesis was transitioned (hypothesis not found in mem.md)
+    if mem.active_hypotheses.len() == was_testing_before
+        && !mem.is_testing(hypothesis_text.lines().next().unwrap_or(""))
+    {
+        eprintln!(
+            "  {} Round {}: hypothesis를 [testing] 상태로 전환하지 못함 (active_hypotheses에 없음)",
+            "⚠".yellow(),
+            ctx.round
+        );
+    }
 
     // 3. Corpus: hypothesis implementation
     let corpus_prompt =
@@ -221,7 +232,7 @@ pub fn run_experiment_round(
             verdict: Verdict::Crash,
             metric_value: 0.0,
             hypothesis_text,
-            belief_update_text: "CRASH — Corpus 구현 실패".to_string(),
+            belief_update_text: format!("CRASH — Corpus 구현 실패: {e}"),
             commit_hash: pre_experiment_hash,
         });
     }
@@ -231,15 +242,42 @@ pub fn run_experiment_round(
     let (value, _metric_log) = match ctx.track {
         Track::Spec => {
             // Use veritas_spec composite scoring
-            let weights = ctx
-                .metric_config
-                .weights
-                .as_ref()
-                .ok_or("spec 트랙에 weights 설정 없음")?;
+            let weights = match ctx.metric_config.weights.as_ref() {
+                Some(w) => w,
+                None => {
+                    git_reset_hard_to(&project_root, &pre_experiment_hash)?;
+                    mem.apply_update(BeliefUpdate::Crash {
+                        round: ctx.round,
+                        pattern: "spec 트랙에 weights 설정 없음 (config.toml 확인 필요)".to_string(),
+                    });
+                    return Ok(ExperimentOutcome {
+                        verdict: Verdict::Crash,
+                        metric_value: 0.0,
+                        hypothesis_text,
+                        belief_update_text: "CRASH — spec weights 미설정 (config.toml 확인 필요)".to_string(),
+                        commit_hash,
+                    });
+                }
+            };
 
             // Parse target spec from program.md (first "- " under "## 수정 가능한 파일")
-            let target = extract_target_from_program(&program_md)
-                .ok_or("program.md에서 target spec을 찾을 수 없음")?;
+            let target = match extract_target_from_program(&program_md) {
+                Some(t) => t,
+                None => {
+                    git_reset_hard_to(&project_root, &pre_experiment_hash)?;
+                    mem.apply_update(BeliefUpdate::Crash {
+                        round: ctx.round,
+                        pattern: "program.md에서 target spec을 찾을 수 없음 (## 수정 가능한 파일 섹션 확인)".to_string(),
+                    });
+                    return Ok(ExperimentOutcome {
+                        verdict: Verdict::Crash,
+                        metric_value: 0.0,
+                        hypothesis_text,
+                        belief_update_text: "CRASH — target spec 파싱 실패 (program.md '## 수정 가능한 파일' 섹션 확인)".to_string(),
+                        commit_hash,
+                    });
+                }
+            };
 
             match super::veritas_spec::evaluate_spec(&target, weights, &project_root) {
                 Ok(score) => (score, format!("spec_quality: {score}")),
@@ -253,7 +291,7 @@ pub fn run_experiment_round(
                         verdict: Verdict::Crash,
                         metric_value: 0.0,
                         hypothesis_text,
-                        belief_update_text: "CRASH — spec evaluation failed".to_string(),
+                        belief_update_text: format!("CRASH — spec evaluation failed: {e}"),
                         commit_hash,
                     });
                 }
@@ -313,7 +351,7 @@ pub fn run_experiment_round(
                         verdict: Verdict::Crash,
                         metric_value: 0.0,
                         hypothesis_text,
-                        belief_update_text: "CRASH — metric extraction failed".to_string(),
+                        belief_update_text: format!("CRASH — metric extraction failed: {e}"),
                         commit_hash,
                     });
                 }
@@ -386,13 +424,14 @@ pub fn run_experiment_round(
 /// Find an active hypothesis entry that matches the given hypothesis text.
 fn find_matching_active(mem: &Memory, hypothesis: &str) -> Option<String> {
     let search_key = hypothesis.lines().next().unwrap_or(hypothesis);
-    let search_key = if search_key.len() > 30 {
-        &search_key[..30]
-    } else {
-        search_key
-    };
+    let search_key = search_key
+        .char_indices()
+        .nth(30)
+        .map(|(i, _)| &search_key[..i])
+        .unwrap_or(search_key);
     mem.active_hypotheses
         .iter()
+        .filter(|h| h.chars().count() >= 10)
         .find(|h| h.contains(search_key) || search_key.contains(h.as_str()))
         .cloned()
 }

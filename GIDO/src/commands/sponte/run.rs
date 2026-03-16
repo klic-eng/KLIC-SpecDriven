@@ -143,7 +143,7 @@ pub fn handle_run(track: Track, rounds: Option<u32>, strategy: bool) -> Result<(
         previous_value = Some(outcome.metric_value);
 
         // Strategy auto-switch at interval
-        if strategy && round > start_round && round.is_multiple_of(strategy_interval) {
+        if strategy && round > start_round && strategy_interval > 0 && round.is_multiple_of(strategy_interval) {
             println!(
                 "\n{} 전략 사이클 자동 전환 ({}회 실험 완료)",
                 "◆".blue().bold(),
@@ -153,7 +153,7 @@ pub fn handle_run(track: Track, rounds: Option<u32>, strategy: bool) -> Result<(
                 eprintln!("  {} 전략 사이클 실패: {e}", "⚠".yellow());
             } else {
                 // Reload mem and session after strategy changes
-                mem = Memory::load(&mem_path).unwrap_or_default();
+                mem = Memory::load(&mem_path).unwrap_or(mem);
                 session = Session::load(&session_path).unwrap_or(session);
             }
         }
