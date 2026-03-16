@@ -211,6 +211,16 @@ gido muse init                    # MUSE 메모리 초기화
 gido muse list                    # MUSE 파일 목록
 gido muse suggest                 # 개선 제안 생성
 
+# === Sponte (자율 실험 루프) ===
+gido sponte setup --track <spec|code>  # 인터랙티브 셋업
+gido sponte run --track <spec|code>    # 실험 사이클 시작 (NEVER STOP)
+gido sponte run --track code --strategy # 실험 + 전략 자동 전환
+gido sponte strategy --track <spec|code> # 전략 사이클 1회
+gido sponte resume --track <spec|code> # 세션 이어받기
+gido sponte status                     # 양 트랙 상태 요약
+gido sponte report                     # 실험 히스토리 보고서
+gido sponte query --track <spec|code> --failures/--confirmed/--hypotheses
+
 # === Hooks (이벤트 자동화) ===
 gido hooks list                   # 등록된 훅 목록
 gido hooks register <id>          # 훅 등록
@@ -301,6 +311,7 @@ GIDO/
 │   │   └── binary.rs            # ELF/PE/Mach-O (goblin)
 │   ├── compliance/              # AI 기본법 준수 검사
 │   ├── llm/                     # Claude/OpenAI/Gemini API
+│   ├── sponte/              # 자율 실험 루프 엔진
 │   ├── i18n.rs                  # 다국어 지원
 │   └── ...
 └── web/                         # React 19 + Vite + Tailwind 4
@@ -327,6 +338,7 @@ GIDO/
 | `hada_types.rs` | HADA 검토 타입 | `HadaReview`, `ReviewPhase`, `Persona` |
 | `hada_agents.rs` | HADA 페르소나 에이전트 | `AnalystAgent`, `CriticAgent`, `SynthesizerAgent` |
 | `muse/` | 자기 개선 엔진 | `InstinctStore`, `SkillGenerator`, `ContextService` |
+| `sponte/` | 자율 실험 루프 | `Track`, `Verdict`, `Memory`, `orchestrator` |
 
 ## 개발 규칙 (Constitution)
 
