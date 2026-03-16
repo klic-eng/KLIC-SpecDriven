@@ -1,3 +1,4 @@
+pub mod efficiency;
 pub mod mem;
 pub mod metric;
 pub mod orchestrator;
