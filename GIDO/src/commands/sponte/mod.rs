@@ -1,3 +1,4 @@
+pub mod run;
 pub mod setup;
 
 use clap::Subcommand;
@@ -42,9 +43,7 @@ pub fn handle_sponte(action: SponteAction) -> Result<(), String> {
     match action {
         SponteAction::Setup { track } => setup::handle_setup(track),
         SponteAction::Run { track, rounds, strategy } => {
-            let _ = (track, rounds, strategy);
-            eprintln!("sponte run: not yet implemented");
-            Ok(())
+            run::handle_run(track, rounds, strategy)
         }
         SponteAction::Strategy { track } => {
             let _ = track;
