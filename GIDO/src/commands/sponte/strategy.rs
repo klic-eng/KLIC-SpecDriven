@@ -40,10 +40,7 @@ pub fn handle_strategy(track: Track) -> Result<(), String> {
             "■".red().bold()
         );
         println!("  최고 점수: {:?}", session.best_score);
-        println!(
-            "  시도한 전략: {} 라운드",
-            session.current_strategy_round
-        );
+        println!("  시도한 전략: {} 라운드", session.current_strategy_round);
         println!("\n  새 방향을 지시하거나, 현재 최고 상태로 종료하세요.");
         return Ok(());
     }
@@ -56,10 +53,7 @@ pub fn handle_strategy(track: Track) -> Result<(), String> {
     );
 
     if lateral_mode {
-        println!(
-            "  {} Lateral Thinking 모드 활성",
-            "⚡".yellow().bold()
-        );
+        println!("  {} Lateral Thinking 모드 활성", "⚡".yellow().bold());
     }
 
     // 1. Contra: strategy skepticism
@@ -84,7 +78,30 @@ pub fn handle_strategy(track: Track) -> Result<(), String> {
     session.current_strategy = extract_strategy_summary(&radix_output);
     session.save(&track.session_path(&sponte_root))?;
 
-    // 4. Log
+    // 4. Append to strategy_log.jsonl
+    let log_entry = serde_json::json!({
+        "round": session.current_strategy_round,
+        "timestamp": chrono::Local::now().to_rfc3339(),
+        "contra_summary": contra_output.lines().take(5).collect::<Vec<_>>().join("\n"),
+        "radix_summary": session.current_strategy,
+        "lateral_thinking": lateral_mode,
+    });
+    let log_path = track.strategy_log_path(&sponte_root);
+    if let Some(parent) = log_path.parent() {
+        std::fs::create_dir_all(parent).ok();
+    }
+    let mut log_line = serde_json::to_string(&log_entry).unwrap_or_default();
+    log_line.push('\n');
+    use std::io::Write;
+    if let Ok(mut file) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&log_path)
+    {
+        file.write_all(log_line.as_bytes()).ok();
+    }
+
+    // 5. Log
     println!(
         "\n{} 전략 변경: {}",
         "→".cyan(),
@@ -149,7 +166,11 @@ fn build_efficiency_summary(sponte_root: &Path, track: &Track) -> Result<String,
     let len = all_results.len() as f64;
     let avg_rq: f64 = all_results.iter().map(|r| r.reasoning_quality).sum::<f64>() / len;
     let total_wasted: u32 = all_results.iter().map(|r| r.wasted_attempts).sum();
-    let avg_bc: f64 = all_results.iter().map(|r| r.belief_changes as f64).sum::<f64>() / len;
+    let avg_bc: f64 = all_results
+        .iter()
+        .map(|r| r.belief_changes as f64)
+        .sum::<f64>()
+        / len;
 
     Ok(format!(
         "reasoning_quality avg: {avg_rq:.2}, wasted_attempts total: {total_wasted}, belief_changes avg: {avg_bc:.1}"
