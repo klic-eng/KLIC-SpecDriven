@@ -1,50 +1,287 @@
 use colored::Colorize;
+use dialoguer::{Confirm, Input, Select};
 use gido::gido_paths;
-use gido::sponte::scaffold::{
-    CodeTrackConfig, SpecTrackConfig, TrackConfig, create_scaffold,
-};
+use gido::sponte::orchestrator::check_claude_available;
+use gido::sponte::scaffold::{self, CodeTrackConfig, SpecTrackConfig, TrackConfig};
 use gido::sponte::Track;
+
+fn parse_csv(s: &str) -> Vec<String> {
+    s.split(',')
+        .map(|x| x.trim().to_string())
+        .filter(|x| !x.is_empty())
+        .collect()
+}
 
 pub fn handle_setup(track: Track) -> Result<(), String> {
     println!(
-        "\n{} sponte setup --track {}",
+        "\n{} Sponte Setup — {} 트랙",
         "▶".cyan().bold(),
         track.as_str().green()
     );
 
+    // Check claude CLI availability
+    check_claude_available()?;
+
     let sponte_root = gido_paths::gido_dir().join("sponte");
 
+    // Check if already exists
+    let base = track.base_dir(&sponte_root);
+    if base.exists() {
+        let overwrite = Confirm::new()
+            .with_prompt(format!(
+                "{} 트랙이 이미 존재합니다. 덮어쓰시겠습니까?",
+                track.as_str()
+            ))
+            .default(false)
+            .interact()
+            .map_err(|e| format!("입력 오류: {e}"))?;
+
+        if !overwrite {
+            println!("  취소됨.");
+            return Ok(());
+        }
+    }
+
     let config = match track {
-        Track::Code => TrackConfig::Code(CodeTrackConfig {
-            target_files: vec!["src/".to_string()],
-            metric_command: "cargo test".to_string(),
-            extract_pattern: r"test result: ok\. (\d+) passed".to_string(),
-            direction: "higher_is_better".to_string(),
-            keep_threshold: 0.0,
-            experiment_seconds: 120,
-            strategy_interval: 30,
-            frozen_files: vec![],
-            constraints: vec![],
-        }),
-        Track::Spec => TrackConfig::Spec(SpecTrackConfig {
-            target_specs: vec![".gido/specs/".to_string()],
-            weights_trust_plus: 0.40,
-            weights_ears: 0.30,
-            weights_completeness: 0.20,
-            weights_constitution: 0.10,
-            keep_threshold: 0.0,
-            strategy_interval: 30,
-            frozen_areas: vec![],
-            constraints: vec![],
-        }),
+        Track::Code => interview_code_track()?,
+        Track::Spec => interview_spec_track()?,
     };
 
-    create_scaffold(&sponte_root, config)?;
+    scaffold::create_scaffold(&sponte_root, config)?;
 
-    println!(
-        "\n{} .gido/sponte/{} 구조를 생성했습니다.",
-        "✓".green().bold(),
-        track.as_str()
-    );
+    // Update .gitignore
+    update_gitignore()?;
+
+    println!("\n{} 셋업 완료!", "✓".green().bold());
+    println!("  경로: {}", base.display());
+    println!("  다음: `gido sponte run --track {}`", track.as_str());
+
+    Ok(())
+}
+
+fn interview_code_track() -> Result<TrackConfig, String> {
+    println!("\n{}", "코드 트랙 설정".yellow().bold());
+
+    // Task 5: Preset selection
+    let presets = gido::sponte::presets::list_presets();
+    let preset_names: Vec<String> = std::iter::once("커스텀 (직접 입력)".to_string())
+        .chain(presets.iter().map(|p| format!("{} — {}", p.name, p.description)))
+        .collect();
+
+    let preset_idx = Select::new()
+        .with_prompt("도메인 프리셋 선택")
+        .items(&preset_names)
+        .default(0)
+        .interact()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+
+    if preset_idx > 0 {
+        let preset = &presets[preset_idx - 1];
+        println!("  {} 프리셋 적용: {}", "→".cyan(), preset.name.green());
+
+        let target_files: String = Input::new()
+            .with_prompt("수정 대상 파일 경로")
+            .with_initial_text(preset.suggested_targets)
+            .interact_text()
+            .map_err(|e| format!("입력 오류: {e}"))?;
+
+        return Ok(TrackConfig::Code(CodeTrackConfig {
+            target_files: parse_csv(&target_files),
+            metric_command: preset.metric_command.to_string(),
+            extract_pattern: preset.extract_pattern.to_string(),
+            direction: preset.direction.to_string(),
+            keep_threshold: 0.0,
+            experiment_seconds: preset.time_budget_seconds,
+            strategy_interval: 30,
+            frozen_files: vec![],
+            constraints: preset.constraints.clone(),
+        }));
+    }
+
+    // Custom input flow
+    let target_files: String = Input::new()
+        .with_prompt("수정 대상 파일 경로 (쉼표 구분)")
+        .interact_text()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+
+    let metric_command: String = Input::new()
+        .with_prompt("메트릭 실행 커맨드")
+        .with_initial_text("cargo test")
+        .interact_text()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+
+    let extract_pattern: String = Input::new()
+        .with_prompt("메트릭 추출 정규식 (캡처 그룹 1개)")
+        .with_initial_text(r"(\d+\.?\d*)")
+        .interact_text()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+
+    let direction_idx = Select::new()
+        .with_prompt("메트릭 방향")
+        .items([
+            "lower_is_better (시간, 에러 수 등)",
+            "higher_is_better (점수, 통과율 등)",
+        ])
+        .default(0)
+        .interact()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+    let direction = if direction_idx == 0 {
+        "lower_is_better"
+    } else {
+        "higher_is_better"
+    };
+
+    let keep_threshold: f64 = Input::new()
+        .with_prompt("KEEP 임계값 (0.0 = 조금이라도 개선이면 KEEP)")
+        .default(0.0)
+        .interact_text()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+
+    let experiment_seconds: u64 = Input::new()
+        .with_prompt("실험당 시간 예산 (초)")
+        .default(60u64)
+        .interact_text()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+
+    let strategy_interval: u32 = Input::new()
+        .with_prompt("전략 사이클 간격 (실험 N회)")
+        .default(30u32)
+        .interact_text()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+
+    let frozen_input: String = Input::new()
+        .with_prompt("수정 불가 파일/디렉토리 (쉼표 구분, 없으면 빈 칸)")
+        .default(String::new())
+        .interact_text()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+
+    let constraints_input: String = Input::new()
+        .with_prompt("제약 조건 (쉼표 구분, 없으면 빈 칸)")
+        .default(String::new())
+        .interact_text()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+
+    Ok(TrackConfig::Code(CodeTrackConfig {
+        target_files: parse_csv(&target_files),
+        metric_command,
+        extract_pattern,
+        direction: direction.to_string(),
+        keep_threshold,
+        experiment_seconds,
+        strategy_interval,
+        frozen_files: parse_csv(&frozen_input),
+        constraints: parse_csv(&constraints_input),
+    }))
+}
+
+fn interview_spec_track() -> Result<TrackConfig, String> {
+    println!("\n{}", "스펙 트랙 설정".yellow().bold());
+
+    let target_specs: String = Input::new()
+        .with_prompt("대상 스펙 파일 경로 (쉼표 구분)")
+        .interact_text()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+
+    println!("\n메트릭 가중치 (합계 1.0):");
+
+    let trust_plus: f64 = Input::new()
+        .with_prompt("  TRUST+ 가중치")
+        .default(0.40)
+        .interact_text()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+
+    let ears: f64 = Input::new()
+        .with_prompt("  EARS 준수율 가중치")
+        .default(0.30)
+        .interact_text()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+
+    let completeness: f64 = Input::new()
+        .with_prompt("  완전성 가중치")
+        .default(0.20)
+        .interact_text()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+
+    let constitution: f64 = Input::new()
+        .with_prompt("  헌법 준수 가중치")
+        .default(0.10)
+        .interact_text()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+
+    let sum = trust_plus + ears + completeness + constitution;
+    if (sum - 1.0).abs() > 0.01 {
+        return Err(format!("가중치 합계가 1.0이 아닙니다: {sum:.2}"));
+    }
+
+    let keep_threshold: f64 = Input::new()
+        .with_prompt("KEEP 임계값")
+        .default(0.0)
+        .interact_text()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+
+    let strategy_interval: u32 = Input::new()
+        .with_prompt("전략 사이클 간격 (실험 N회)")
+        .default(30u32)
+        .interact_text()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+
+    let frozen_input: String = Input::new()
+        .with_prompt("수정 불가 영역 (쉼표 구분, 없으면 빈 칸)")
+        .default(String::new())
+        .interact_text()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+
+    let constraints_input: String = Input::new()
+        .with_prompt("제약 조건 (쉼표 구분, 없으면 빈 칸)")
+        .default(String::new())
+        .interact_text()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+
+    Ok(TrackConfig::Spec(SpecTrackConfig {
+        target_specs: parse_csv(&target_specs),
+        weights_trust_plus: trust_plus,
+        weights_ears: ears,
+        weights_completeness: completeness,
+        weights_constitution: constitution,
+        keep_threshold,
+        strategy_interval,
+        frozen_areas: parse_csv(&frozen_input),
+        constraints: parse_csv(&constraints_input),
+    }))
+}
+
+fn update_gitignore() -> Result<(), String> {
+    let project_root = gido::gido_paths::project_root();
+    let gitignore_path = project_root.join(".gitignore");
+
+    let entries = [
+        ".gido/sponte/*/results/",
+        ".gido/sponte/*/backups/",
+    ];
+
+    let existing = std::fs::read_to_string(&gitignore_path).unwrap_or_default();
+
+    let mut to_add = vec![];
+    for entry in &entries {
+        if !existing.contains(entry) {
+            to_add.push(*entry);
+        }
+    }
+
+    if !to_add.is_empty() {
+        use std::io::Write;
+        let mut file = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&gitignore_path)
+            .map_err(|e| format!(".gitignore 열기 실패: {e}"))?;
+
+        writeln!(file, "\n# Sponte experiment data (git-untracked)")
+            .map_err(|e| format!(".gitignore 쓰기 실패: {e}"))?;
+        for entry in &to_add {
+            writeln!(file, "{entry}").map_err(|e| format!(".gitignore 쓰기 실패: {e}"))?;
+        }
+    }
+
     Ok(())
 }
