@@ -78,7 +78,11 @@ After initialization:
 ├── instincts.jsonl   # Atomic coding patterns (one per line)
 ├── skills/           # Reusable skills (Markdown)
 ├── rules/            # Coding rules (TOML)
-└── hooks/            # Event hooks (JSON)
+├── hooks/            # Event hooks (JSON)
+└── domains/          # Domain-specific memory partitions
+    └── <domain>/     # Per-domain instincts and config
+        ├── instincts.jsonl
+        └── config.toml
 ```
 
 ### File Descriptions
@@ -92,6 +96,7 @@ After initialization:
 | skills/ | Reusable skills | Named skill files with patterns |
 | rules/ | Enforceable rules | Quality, security, performance rules |
 | hooks/ | Event triggers | Pre/post tool automation |
+| domains/ | Domain partitions | Per-domain instincts and thresholds |
 
 ## Usage Examples
 
@@ -113,6 +118,7 @@ gido muse init
   ✅ .gido/muse/skills/          # Skills directory
   ✅ .gido/muse/rules/           # Rules directory
   ✅ .gido/muse/hooks/           # Hooks directory
+  ✅ .gido/muse/domains/         # Domain partitions
 
 ### MUSE System Ready
 
@@ -177,6 +183,9 @@ Creates complete structure with example files:
 - skills/ (with example skills)
 - rules/ (with quality rules)
 - hooks/ (with example hooks)
+- domains/ (with empty domain directory)
+
+**Note:** To convert an existing flat MUSE structure to domain-based partitions, use `gido muse migrate`.
 
 ## File Templates
 

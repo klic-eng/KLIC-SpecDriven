@@ -16,6 +16,10 @@ arguments:
     description: Minimum confidence threshold (0-100)
     required: false
     type: number
+  - name: --self-correct
+    description: Enable self-correction validation (GIDO rules-based)
+    required: false
+    type: boolean
 examples:
   - command: gido muse suggest --analyze
     description: Analyze and generate suggestions
@@ -72,6 +76,7 @@ gido muse suggest [options]
 | `--limit` | number | Maximum suggestions to generate | 20 |
 | `--interactive` | flag | Interactive mode with confirmations | false |
 | `--apply` | flag | Auto-apply high-confidence suggestions | false |
+| `--self-correct` | flag | Enable self-correction validation (GIDO rules-based) | false |
 
 ## Suggestion Types
 
@@ -264,6 +269,14 @@ Create this skill? [Y/n/a/d/?]
 
 ✅ Created: .gido/muse/skills/authentication.md
 ```
+
+### Self-Correction Mode
+
+```bash
+gido muse suggest --self-correct
+```
+
+Validates suggestions against GIDO constitution rules before outputting. Filters out suggestions that would violate K-TDD, K-SPEC, or K-SEC rules.
 
 ### Auto-Apply High Confidence
 
