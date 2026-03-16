@@ -22,6 +22,9 @@ pub mod planning;
 pub mod hooks;
 pub mod muse;
 
+// Sponte: 자율 실험 루프 엔진
+pub mod sponte;
+
 // Re-export commonly used types
 pub use code_quality::{
     install_git_hooks, GitHook, QualitySnapshot, ScanInterval, ScheduleConfig, Scheduler,
