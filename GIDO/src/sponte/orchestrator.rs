@@ -1,3 +1,4 @@
+use colored::Colorize;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -6,6 +7,7 @@ use wait_timeout::ChildExt;
 
 use super::mem::{BeliefUpdate, Memory};
 use super::metric::MetricConfig;
+use super::results;
 use super::session::Session;
 use super::veritas::Verdict;
 use super::Track;
@@ -59,15 +61,98 @@ pub fn git_reset_hard_to(dir: &Path, commit_hash: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Run one experiment round: metric → crash check → extract → judge → belief update.
+/// Check if `claude` CLI is available (called during `gido sponte setup`).
+pub fn check_claude_available() -> Result<(), String> {
+    Command::new("claude")
+        .arg("--version")
+        .output()
+        .map_err(|_| {
+            "claude CLI가 설치되어 있지 않습니다. https://claude.ai/code 참조".to_string()
+        })?;
+    Ok(())
+}
+
+/// Claude Code의 `claude -p` headless 모드로 에이전트 프롬프트 실행.
+/// model: 에이전트 md의 model 필드 (기본: "sonnet")
+pub fn agent_call(prompt: &str, working_dir: &Path, model: &str) -> Result<String, String> {
+    let output = Command::new("claude")
+        .args(["--model", model, "-p", prompt])
+        .current_dir(working_dir)
+        .output()
+        .map_err(|e| format!("claude -p 실행 실패: {e}"))?;
+
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        return Err(format!("claude -p 실패: {stderr}"));
+    }
+
+    Ok(String::from_utf8_lossy(&output.stdout).to_string())
+}
+
+/// Retry wrapper for agent_call. Retries up to max_retries with 2s sleep between attempts.
+pub fn agent_call_with_retry(
+    prompt: &str,
+    working_dir: &Path,
+    model: &str,
+    max_retries: u32,
+) -> Result<String, String> {
+    let mut last_err = String::new();
+    for attempt in 1..=max_retries {
+        match agent_call(prompt, working_dir, model) {
+            Ok(output) => return Ok(output),
+            Err(e) => {
+                last_err = e;
+                if attempt < max_retries {
+                    eprintln!(
+                        "  {} 재시도 {attempt}/{max_retries}: {last_err}",
+                        "↻".yellow()
+                    );
+                    std::thread::sleep(Duration::from_secs(2));
+                }
+            }
+        }
+    }
+    Err(format!("{max_retries}회 재시도 실패: {last_err}"))
+}
+
+/// Build a summary of recent experiment results for inclusion in prompts.
+pub fn build_recent_results_summary(
+    sponte_root: &Path,
+    track: &Track,
+    max_entries: usize,
+) -> Result<String, String> {
+    let results_path = track.experiment_results_path(sponte_root);
+    let all_results = results::load_results(&results_path)?;
+
+    if all_results.is_empty() {
+        return Ok("(이전 실험 결과 없음)".to_string());
+    }
+
+    let recent: Vec<_> = all_results.iter().rev().take(max_entries).collect();
+    let lines: Vec<String> = recent
+        .iter()
+        .rev()
+        .map(|r| {
+            format!(
+                "{}: {} (metric={:.2})",
+                r.experiment_id,
+                r.status.as_str(),
+                r.metric_value
+            )
+        })
+        .collect();
+
+    Ok(lines.join("\n"))
+}
+
+/// Run one experiment round: ratio → corpus → metric → veritas → belief update.
 ///
-/// Phase 2 MVP: hypothesis_text and belief_update_text are placeholders.
-/// Phase 3 will add Ratio/Corpus agent dispatch.
-#[allow(unused_variables)]
+/// Phase 3: Real LLM dispatch via `claude -p` for Ratio/Corpus/Belief Update.
+/// Falls back to manual BeliefUpdate if LLM parsing fails.
 pub fn run_experiment_round(
     ctx: &ExperimentContext,
     mem: &mut Memory,
-    session: &mut Session,
+    _session: &mut Session,
 ) -> Result<ExperimentOutcome, String> {
     let project_root = crate::gido_paths::project_root();
 
@@ -75,16 +160,23 @@ pub fn run_experiment_round(
     let pre_experiment_hash = get_current_commit_hash(&project_root).unwrap_or_default();
 
     // 1. Ratio: Retrieval Reasoning + hypothesis generation
-    // Phase 2 MVP: placeholder (agent dispatch is Phase 3)
-    // TODO(Phase 3): Agent(subagent_type="sponte:ratio", prompt=...)
-    let hypothesis_text = format!(
-        "Round {} — manual hypothesis (에이전트 디스패치 미구현)",
-        ctx.round
-    );
+    let program_md = std::fs::read_to_string(ctx.track.program_path(&ctx.sponte_root))
+        .map_err(|e| format!("program.md 읽기 실패: {e}"))?;
+    let recent_summary = build_recent_results_summary(&ctx.sponte_root, &ctx.track, 5)?;
 
-    // 2. Corpus: code modification
-    // Phase 2 MVP: user modifies code manually before running
-    // TODO(Phase 3): Agent(subagent_type="sponte:corpus", prompt=...)
+    let ratio_prompt =
+        super::dispatch::build_ratio_prompt(mem, &program_md, &recent_summary, ctx.round);
+    let ratio_output = agent_call_with_retry(&ratio_prompt, &project_root, "sonnet", 3)?;
+    let hypothesis_text =
+        super::dispatch::extract_hypothesis_from_ratio_output(&ratio_output)?;
+
+    // 2. Corpus: hypothesis implementation
+    let corpus_prompt = super::dispatch::build_corpus_prompt(
+        &hypothesis_text,
+        &program_md,
+        ctx.track.as_str(),
+    );
+    agent_call_with_retry(&corpus_prompt, &project_root, "sonnet", 3)?;
     let commit_hash = get_current_commit_hash(&project_root).unwrap_or_default();
 
     // 3. Metric command execution
@@ -159,27 +251,50 @@ pub fn run_experiment_round(
         git_reset_hard_to(&project_root, &pre_experiment_hash)?;
     }
 
-    // 8. Belief Update
-    let belief_update_text = match verdict {
-        Verdict::Keep => {
-            let text = format!("Confirmed: round {} 개선 확인", ctx.round);
-            mem.apply_update(BeliefUpdate::Keep {
-                round: ctx.round,
-                description: text.clone(),
-                from_active: None,
-            });
-            text
+    // 8. Ratio: Belief Update via LLM
+    let metric_before = ctx.previous_value.unwrap_or(0.0);
+    let belief_prompt = super::dispatch::build_ratio_belief_update_prompt(
+        mem,
+        &hypothesis_text,
+        verdict.as_str(),
+        metric_before,
+        value,
+        ctx.round,
+    );
+
+    let belief_update_text = match agent_call_with_retry(&belief_prompt, &project_root, "sonnet", 3)
+    {
+        Ok(belief_output) => {
+            match super::dispatch::extract_mem_md_from_ratio_output(&belief_output) {
+                Ok(updated_mem_md) => match Memory::parse(&updated_mem_md) {
+                    Ok(new_mem) => {
+                        *mem = new_mem;
+                        belief_output
+                    }
+                    Err(e) => {
+                        eprintln!(
+                            "  {} mem.md 파싱 실패, 수동 업데이트: {e}",
+                            "⚠".yellow()
+                        );
+                        apply_manual_belief_update(mem, &verdict, ctx.round, &hypothesis_text)
+                    }
+                },
+                Err(e) => {
+                    eprintln!(
+                        "  {} Belief Update 파싱 실패, fallback: {e}",
+                        "⚠".yellow()
+                    );
+                    apply_manual_belief_update(mem, &verdict, ctx.round, &hypothesis_text)
+                }
+            }
         }
-        Verdict::Discard => {
-            let text = format!("Rejected: round {} 개선 없음", ctx.round);
-            mem.apply_update(BeliefUpdate::Discard {
-                round: ctx.round,
-                description: text.clone(),
-                from_active: None,
-            });
-            text
+        Err(e) => {
+            eprintln!(
+                "  {} Belief Update LLM 호출 실패, fallback: {e}",
+                "⚠".yellow()
+            );
+            apply_manual_belief_update(mem, &verdict, ctx.round, &hypothesis_text)
         }
-        Verdict::Crash => "CRASH".to_string(),
     };
 
     Ok(ExperimentOutcome {
@@ -189,6 +304,42 @@ pub fn run_experiment_round(
         belief_update_text,
         commit_hash,
     })
+}
+
+/// Fallback belief update when LLM parsing fails (Phase 2 logic).
+fn apply_manual_belief_update(
+    mem: &mut Memory,
+    verdict: &Verdict,
+    round: u32,
+    hypothesis_text: &str,
+) -> String {
+    match verdict {
+        Verdict::Keep => {
+            let text = format!("Confirmed: round {round} 개선 확인");
+            mem.apply_update(BeliefUpdate::Keep {
+                round,
+                description: text.clone(),
+                from_active: None,
+            });
+            text
+        }
+        Verdict::Discard => {
+            let text = format!("Rejected: round {round} 개선 없음");
+            mem.apply_update(BeliefUpdate::Discard {
+                round,
+                description: text.clone(),
+                from_active: None,
+            });
+            text
+        }
+        Verdict::Crash => {
+            mem.apply_update(BeliefUpdate::Crash {
+                round,
+                pattern: hypothesis_text.to_string(),
+            });
+            "CRASH".to_string()
+        }
+    }
 }
 
 pub fn run_metric_command(
@@ -240,9 +391,7 @@ pub fn run_metric_command(
         }
         None => {
             child.kill().ok();
-            Err(format!(
-                "metric 커맨드 타임아웃 ({timeout_seconds}초 초과)"
-            ))
+            Err(format!("metric 커맨드 타임아웃 ({timeout_seconds}초 초과)"))
         }
     }
 }
