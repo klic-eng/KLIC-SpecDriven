@@ -1,3 +1,5 @@
+pub mod query;
+pub mod report;
 pub mod resume;
 pub mod run;
 pub mod setup;
@@ -40,6 +42,17 @@ pub enum SponteAction {
         #[arg(long)]
         track: Option<Track>,
     },
+    /// 메모리 질의 (failures/confirmed/hypotheses)
+    Query {
+        #[arg(long)]
+        track: Track,
+        #[arg(long)]
+        failures: bool,
+        #[arg(long)]
+        confirmed: bool,
+        #[arg(long)]
+        hypotheses: bool,
+    },
 }
 
 pub fn handle_sponte(action: SponteAction) -> Result<(), String> {
@@ -53,10 +66,12 @@ pub fn handle_sponte(action: SponteAction) -> Result<(), String> {
         SponteAction::Strategy { track } => strategy::handle_strategy(track),
         SponteAction::Resume { track } => resume::handle_resume(track),
         SponteAction::Status => status::handle_status(),
-        SponteAction::Report { track } => {
-            let _ = track;
-            eprintln!("sponte report: not yet implemented");
-            Ok(())
-        }
+        SponteAction::Report { track } => report::handle_report(track),
+        SponteAction::Query {
+            track,
+            failures,
+            confirmed,
+            hypotheses,
+        } => query::handle_query(track, failures, confirmed, hypotheses),
     }
 }
