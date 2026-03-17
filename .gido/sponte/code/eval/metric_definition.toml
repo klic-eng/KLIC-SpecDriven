@@ -1,0 +1,14 @@
+# Design Quality Metric Definition for Sponte Code Track
+
+[metric]
+name = "design_quality"
+direction = "higher_is_better"
+extract_pattern = "design_score=([0-9]+)"
+keep_threshold = 0.0
+crash_pattern = "error|failed|exception"
+
+[commands]
+metric = "bash .gido/sponte/code/eval/measure-design.sh variant-a"
+
+[timeout]
+experiment_seconds = 120
