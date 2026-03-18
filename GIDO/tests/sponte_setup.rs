@@ -18,6 +18,7 @@ fn test_scaffold_creates_code_track_structure() {
             strategy_interval: 30,
             frozen_files: vec![],
             constraints: vec![],
+            guards: vec![],
         }),
     )
     .unwrap();

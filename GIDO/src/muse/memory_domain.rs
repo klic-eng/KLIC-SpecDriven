@@ -247,7 +247,7 @@ pub fn migrate_to_domains(muse_dir: &Path) -> Result<(), String> {
     for entry in std::fs::read_dir(muse_dir).map_err(|e| e.to_string())? {
         let entry = entry.map_err(|e| e.to_string())?;
         let path = entry.path();
-        if path.is_file() && path.extension().map_or(false, |e| e == "md") {
+        if path.is_file() && path.extension().is_some_and(|e| e == "md") {
             let filename = path.file_name().unwrap().to_string_lossy().to_string();
             if filename != "SOUL.md" && filename != "HEARTBEAT.md" {
                 let dest = archive_dir.join(&filename);

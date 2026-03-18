@@ -26,9 +26,6 @@ pub enum SpecAction {
         /// 템플릿 사용 (api, ui, batch)
         #[arg(short, long)]
         template: Option<String>,
-        /// Chobo 템플릿 사용 (초보자용 간소화 PDCA)
-        #[arg(long)]
-        chobo: bool,
         /// 단계별 인터랙티브 모드 (각 문서별 질문)
         #[arg(long)]
         interactive: bool,
@@ -102,15 +99,11 @@ pub fn handle_spec(action: SpecAction) -> Result<(), String> {
         SpecAction::New {
             name,
             template,
-            chobo,
             interactive,
             auto_classify,
             scan_path,
         } => {
-            if chobo {
-                // chobo new로 위임
-                crate::commands::chobo::new::handle_new(&name)
-            } else if interactive {
+            if interactive {
                 interactive::handle_interactive_new(&name, auto_classify, &scan_path)
             } else {
                 new::handle_new(&name, template, auto_classify, &scan_path)

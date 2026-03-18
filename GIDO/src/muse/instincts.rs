@@ -205,7 +205,7 @@ impl InstinctStore {
         if domains_dir.exists() {
             if let Ok(entries) = std::fs::read_dir(&domains_dir) {
                 for entry in entries.flatten() {
-                    if entry.file_type().map_or(false, |t| t.is_dir()) {
+                    if entry.file_type().is_ok_and(|t| t.is_dir()) {
                         let domain_jsonl = entry.path().join("instincts.jsonl");
                         if domain_jsonl.exists() {
                             self.load_jsonl_file(&domain_jsonl, &mut instincts)?;

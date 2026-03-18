@@ -5,7 +5,7 @@ name = "design_quality"
 direction = "higher_is_better"
 extract_pattern = "design_score=([0-9]+)"
 keep_threshold = 0.0
-crash_pattern = "error|failed|exception"
+crash_pattern = "^error\\[|FATAL|panic|CRASHED"
 
 [commands]
 metric = "bash .gido/sponte/code/eval/measure-design.sh variant-a"

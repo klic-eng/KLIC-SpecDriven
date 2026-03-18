@@ -1,6 +1,7 @@
 use colored::Colorize;
 use dialoguer::{Confirm, Input, Select};
 use gido::gido_paths;
+use gido::sponte::metric::GuardDef;
 use gido::sponte::orchestrator::check_claude_available;
 use gido::sponte::scaffold::{self, CodeTrackConfig, SpecTrackConfig, TrackConfig};
 use gido::sponte::Track;
@@ -85,9 +86,19 @@ fn interview_code_track() -> Result<TrackConfig, String> {
             .interact_text()
             .map_err(|e| format!("입력 오류: {e}"))?;
 
+        // 플레이스홀더 치환 (예: debug 프리셋의 {{TEST_TARGET}})
+        let mut metric_command = preset.metric_command.to_string();
+        if metric_command.contains("{{TEST_TARGET}}") {
+            let test_target: String = Input::new()
+                .with_prompt("디버깅 대상 테스트 이름 (예: test_my_function)")
+                .interact_text()
+                .map_err(|e| format!("입력 오류: {e}"))?;
+            metric_command = metric_command.replace("{{TEST_TARGET}}", &test_target);
+        }
+
         return Ok(TrackConfig::Code(CodeTrackConfig {
             target_files: parse_csv(&target_files),
-            metric_command: preset.metric_command.to_string(),
+            metric_command,
             extract_pattern: preset.extract_pattern.to_string(),
             direction: preset.direction.to_string(),
             keep_threshold: 0.0,
@@ -95,6 +106,7 @@ fn interview_code_track() -> Result<TrackConfig, String> {
             strategy_interval: 30,
             frozen_files: vec![],
             constraints: preset.constraints.clone(),
+            guards: preset.guards.clone(),
         }));
     }
 
@@ -161,6 +173,9 @@ fn interview_code_track() -> Result<TrackConfig, String> {
         .interact_text()
         .map_err(|e| format!("입력 오류: {e}"))?;
 
+    // Guard 인터뷰 (optional)
+    let guards = interview_guards()?;
+
     Ok(TrackConfig::Code(CodeTrackConfig {
         target_files: parse_csv(&target_files),
         metric_command,
@@ -171,7 +186,74 @@ fn interview_code_track() -> Result<TrackConfig, String> {
         strategy_interval,
         frozen_files: parse_csv(&frozen_input),
         constraints: parse_csv(&constraints_input),
+        guards,
     }))
+}
+
+fn interview_guards() -> Result<Vec<GuardDef>, String> {
+    let add_guard = Confirm::new()
+        .with_prompt("보조 메트릭(guard)을 추가하시겠습니까? (최적화 중 퇴행 방지)")
+        .default(false)
+        .interact()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+
+    if !add_guard {
+        return Ok(vec![]);
+    }
+
+    let mut guards = vec![];
+    loop {
+        let guard_name: String = Input::new()
+            .with_prompt("Guard 이름")
+            .interact_text()
+            .map_err(|e| format!("입력 오류: {e}"))?;
+        let guard_command: String = Input::new()
+            .with_prompt("Guard 실행 커맨드")
+            .interact_text()
+            .map_err(|e| format!("입력 오류: {e}"))?;
+        let guard_pattern: String = Input::new()
+            .with_prompt("Guard 추출 패턴")
+            .with_initial_text(r"(\d+\.?\d*)")
+            .interact_text()
+            .map_err(|e| format!("입력 오류: {e}"))?;
+
+        let threshold_type = Select::new()
+            .with_prompt("임계값 유형")
+            .items(["minimum (미만이면 위반)", "maximum (초과하면 위반)"])
+            .default(0)
+            .interact()
+            .map_err(|e| format!("입력 오류: {e}"))?;
+
+        let threshold_value: f64 = Input::new()
+            .with_prompt("임계값")
+            .interact_text()
+            .map_err(|e| format!("입력 오류: {e}"))?;
+
+        let (minimum, maximum) = if threshold_type == 0 {
+            (Some(threshold_value), None)
+        } else {
+            (None, Some(threshold_value))
+        };
+
+        guards.push(GuardDef {
+            name: guard_name,
+            command: guard_command,
+            extract_pattern: guard_pattern,
+            minimum,
+            maximum,
+        });
+
+        let more = Confirm::new()
+            .with_prompt("guard를 더 추가하시겠습니까?")
+            .default(false)
+            .interact()
+            .map_err(|e| format!("입력 오류: {e}"))?;
+        if !more {
+            break;
+        }
+    }
+
+    Ok(guards)
 }
 
 fn interview_spec_track() -> Result<TrackConfig, String> {

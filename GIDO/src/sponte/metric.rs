@@ -7,6 +7,21 @@ pub struct MetricConfig {
     pub weights: Option<SpecWeights>,
     pub commands: Option<CommandsDef>,
     pub timeout: Option<TimeoutDef>,
+    #[serde(default)]
+    pub guards: Vec<GuardDef>,
+}
+
+/// 보조 메트릭 퇴행 방지 (Guard Metric).
+/// 주 메트릭이 KEEP이어도 guard 위반 시 DISCARD로 강등.
+#[derive(Debug, Deserialize, Clone)]
+pub struct GuardDef {
+    pub name: String,
+    pub command: String,
+    pub extract_pattern: String,
+    /// 이 값 미만이면 위반
+    pub minimum: Option<f64>,
+    /// 이 값 초과하면 위반
+    pub maximum: Option<f64>,
 }
 
 #[derive(Debug, Deserialize)]

@@ -24,6 +24,21 @@ pub enum SponteAction {
         rounds: Option<u32>,
         #[arg(long)]
         strategy: bool,
+        /// Quick start: 메트릭 실행 커맨드 (setup 없이 바로 실행)
+        #[arg(long)]
+        command: Option<String>,
+        /// Quick start: 메트릭 추출 패턴
+        #[arg(long)]
+        pattern: Option<String>,
+        /// Quick start: 메트릭 방향 (higher_is_better / lower_is_better)
+        #[arg(long)]
+        direction: Option<String>,
+        /// Quick start: 수정 대상 파일 (쉼표 구분)
+        #[arg(long)]
+        targets: Option<String>,
+        /// Quick start: 목표 설명
+        #[arg(long)]
+        goal: Option<String>,
     },
     /// 전략 사이클 1회 실행
     Strategy {
@@ -62,7 +77,23 @@ pub fn handle_sponte(action: SponteAction) -> Result<(), String> {
             track,
             rounds,
             strategy,
-        } => run::handle_run(track, rounds, strategy),
+            command,
+            pattern,
+            direction,
+            targets,
+            goal,
+        } => run::handle_run(
+            track,
+            rounds,
+            strategy,
+            run::QuickStartArgs {
+                goal,
+                command,
+                pattern,
+                direction,
+                targets,
+            },
+        ),
         SponteAction::Strategy { track } => strategy::handle_strategy(track),
         SponteAction::Resume { track } => resume::handle_resume(track),
         SponteAction::Status => status::handle_status(),

@@ -9,8 +9,56 @@ use gido::sponte::session::{ExperimentRecord, Session};
 use gido::sponte::veritas;
 use gido::sponte::Track;
 
-pub fn handle_run(track: Track, rounds: Option<u32>, strategy: bool) -> Result<(), String> {
+/// Quick start 인라인 인자.
+pub struct QuickStartArgs {
+    pub goal: Option<String>,
+    pub command: Option<String>,
+    pub pattern: Option<String>,
+    pub direction: Option<String>,
+    pub targets: Option<String>,
+}
+
+pub fn handle_run(
+    track: Track,
+    rounds: Option<u32>,
+    strategy: bool,
+    quick: QuickStartArgs,
+) -> Result<(), String> {
     let sponte_root = gido_paths::gido_dir().join("sponte");
+    let metric_path = track.metric_definition_path(&sponte_root);
+
+    // Quick start: setup 파일 없으면 인라인 인자로 자동 생성
+    if !metric_path.exists() {
+        let cmd = quick.command.ok_or(
+            "setup이 필요합니다. `gido sponte setup --track code`를 실행하거나 --command 플래그를 지정하세요",
+        )?;
+        let pat = quick.pattern.unwrap_or_else(|| r"(\d+\.?\d*)".to_string());
+        let dir = quick.direction.unwrap_or_else(|| "higher_is_better".to_string());
+        let tgt: Vec<String> = quick
+            .targets
+            .map(|t| {
+                t.split(',')
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty())
+                    .collect()
+            })
+            .unwrap_or_else(|| vec!["src/".to_string()]);
+
+        println!(
+            "  {} Quick Start: setup 자동 생성",
+            "⚡".yellow().bold()
+        );
+        gido::sponte::scaffold::quick_scaffold(
+            &sponte_root,
+            track,
+            &quick.goal.unwrap_or_default(),
+            &cmd,
+            &pat,
+            &dir,
+            &tgt,
+        )?;
+    }
+
     let config = MetricConfig::load(&track.metric_definition_path(&sponte_root))?;
 
     println!(

@@ -279,7 +279,7 @@ pub fn run_experiment_round(
                 }
             };
 
-            match super::veritas_spec::evaluate_spec(&target, weights, &project_root) {
+            match super::veritas_spec::evaluate_spec(Path::new(&target), weights, &project_root) {
                 Ok(score) => (score, format!("spec_quality: {score}")),
                 Err(e) => {
                     git_reset_hard_to(&project_root, &pre_experiment_hash)?;
@@ -360,12 +360,31 @@ pub fn run_experiment_round(
     };
 
     // 6. Judge
-    let verdict = super::veritas::judge(
+    let mut verdict = super::veritas::judge(
         ctx.best_value,
         value,
         &ctx.metric_config.metric.direction,
         ctx.metric_config.metric.keep_threshold,
     );
+
+    // 6.5. Guard 체크 (KEEP일 때만, guards가 있을 때만)
+    if verdict == Verdict::Keep && !ctx.metric_config.guards.is_empty() {
+        let timeout = ctx
+            .metric_config
+            .timeout
+            .as_ref()
+            .map(|t| t.experiment_seconds)
+            .unwrap_or(60);
+        let guard_results =
+            super::veritas_code::check_guards(&ctx.metric_config.guards, &project_root, timeout);
+        for gr in &guard_results {
+            if !gr.passed {
+                eprintln!("  {} {}", "⛨".red().bold(), gr.reason);
+                verdict = Verdict::Discard;
+                break;
+            }
+        }
+    }
 
     // 7. Git reset on DISCARD (using saved pre-experiment hash)
     if verdict == Verdict::Discard {

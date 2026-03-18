@@ -31,6 +31,7 @@ pub fn handle_strategy(track: Track) -> Result<(), String> {
     let health = StrategyHealth {
         consecutive_no_improvement: count_consecutive_no_improvement(&sponte_root, &track),
         lateral_thinking_triggered: false,
+        last_improvement_round: None,
     };
 
     let lateral_mode = health.should_lateral_think();

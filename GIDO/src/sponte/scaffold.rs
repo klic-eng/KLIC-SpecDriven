@@ -1,6 +1,7 @@
 use std::fs;
 use std::path::Path;
 
+use super::metric::GuardDef;
 use super::Track;
 
 pub struct CodeTrackConfig {
@@ -13,6 +14,7 @@ pub struct CodeTrackConfig {
     pub strategy_interval: u32,
     pub frozen_files: Vec<String>,
     pub constraints: Vec<String>,
+    pub guards: Vec<GuardDef>,
 }
 
 pub struct SpecTrackConfig {
@@ -75,12 +77,12 @@ pub fn create_scaffold(
 }
 
 fn write_code_metric_definition(base: &Path, config: &CodeTrackConfig) -> Result<(), String> {
-    let content = format!(r#"[metric]
+    let mut content = format!(r#"[metric]
 name = "{name}"
 direction = "{direction}"
 extract_pattern = "{pattern}"
 keep_threshold = {threshold}
-crash_pattern = "ERROR|FATAL|panic"
+crash_pattern = "^error\\\\[|FATAL|panic|CRASHED"
 
 [commands]
 metric = "{command}"
@@ -95,6 +97,27 @@ experiment_seconds = {timeout}
         command = config.metric_command,
         timeout = config.experiment_seconds,
     );
+
+    for guard in &config.guards {
+        content.push_str(&format!(
+            r#"
+[[guards]]
+name = "{name}"
+command = "{command}"
+extract_pattern = "{pattern}"
+{threshold}
+"#,
+            name = guard.name,
+            command = guard.command,
+            pattern = guard.extract_pattern,
+            threshold = match (guard.minimum, guard.maximum) {
+                (Some(min), _) => format!("minimum = {min}"),
+                (_, Some(max)) => format!("maximum = {max}"),
+                _ => String::new(),
+            },
+        ));
+    }
+
     fs::write(base.join("eval/metric_definition.toml"), content)
         .map_err(|e| format!("metric_definition.toml 쓰기 실패: {e}"))
 }
@@ -258,6 +281,31 @@ fn write_initial_session_md(base: &Path) -> Result<(), String> {
 "#);
     fs::write(base.join("session.md"), content)
         .map_err(|e| format!("session.md 쓰기 실패: {e}"))
+}
+
+/// Quick scaffold: setup 없이 인라인 인자로 최소 scaffold 생성.
+pub fn quick_scaffold(
+    sponte_root: &Path,
+    _track: Track,
+    _goal: &str,
+    command: &str,
+    pattern: &str,
+    direction: &str,
+    targets: &[String],
+) -> Result<(), String> {
+    let config = TrackConfig::Code(CodeTrackConfig {
+        target_files: targets.to_vec(),
+        metric_command: command.to_string(),
+        extract_pattern: pattern.to_string(),
+        direction: direction.to_string(),
+        keep_threshold: 0.0,
+        experiment_seconds: 120,
+        strategy_interval: 30,
+        frozen_files: vec![],
+        constraints: vec![],
+        guards: vec![],
+    });
+    create_scaffold(sponte_root, config)
 }
 
 fn write_meta_eval_toml(base: &Path) -> Result<(), String> {
