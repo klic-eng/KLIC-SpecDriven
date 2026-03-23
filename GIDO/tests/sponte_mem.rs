@@ -131,6 +131,7 @@ fn test_serialize_mem_md() {
         rejected_hypotheses: vec!["[R2] rejected".to_string()],
         bad_patterns: vec!["bad pattern X".to_string()],
         useful_patterns: vec!["useful pattern Y".to_string()],
+        strategy_skills: vec![],
         open_questions: vec!["question Z".to_string()],
     };
 

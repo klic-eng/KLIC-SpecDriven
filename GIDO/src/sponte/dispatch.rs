@@ -31,6 +31,9 @@ pub fn build_ratio_prompt(
 ### Useful Patterns
 {useful}
 
+### Strategy Skills (검증된 전략 패턴 — 우선 재활용)
+{strategy_skills}
+
 ## 최근 실험 결과
 {recent_results_summary}
 
@@ -60,6 +63,7 @@ pub fn build_ratio_prompt(
         rejected = format_entries(&mem.rejected_hypotheses),
         bad = format_entries(&mem.bad_patterns),
         useful = format_entries(&mem.useful_patterns),
+        strategy_skills = format_entries(&mem.strategy_skills),
     )
 }
 
@@ -121,6 +125,7 @@ pub fn build_ratio_belief_update_prompt(
 - DISCARD → Rejected Hypotheses에 "[R{round}] {{설명}}" 추가. Active에서 관련 가설 제거.
 - CRASH → Bad Patterns에 "[R{round}] {{패턴}}" 추가.
 - Useful Patterns에 재활용 가능한 패턴 발견 시 추가.
+- Strategy Skills에 검증된 전략 패턴 추출: KEEP 판정에서 재사용 가능한 전략이면 "[S{{N}}] {{이름}}: {{설명}} (R{{N}}에서 검증)" 형식으로 추가.
 - Open Questions에 새 의문 발생 시 추가.
 
 ## 출력 형식
@@ -217,9 +222,12 @@ Contra의 리스크 카탈로그를 받아 다음 전략을 제안합니다.
 {mem_summary}
 
 ## 규칙
-- 한 번에 하나만 변경: 목표 OR 가중치 OR 수정 범위
+- 한 번에 하나만 변경: 목표 OR 가중치 OR 수정 범위 OR 메트릭 재정의
 - Contra 리스크를 무시하지 않는다
-- eval/ 수정 제안 금지
+- meta_eval/ 수정은 절대 금지 (Level 0 Frozen)
+- eval/metric_definition.toml 수정 가능 (Level 1.5 — Meta Agent 권한)
+  - 단, keep_threshold, extract_pattern, crash_pattern, timeout만 수정 가능
+  - metric command 자체(measure-design.sh)의 측정 로직 수정은 Option D로 제안
 - 보수적 접근 — 점진적 피벗
 
 ## 출력 형식 (택 1)
@@ -239,7 +247,13 @@ Contra의 리스크 카탈로그를 받아 다음 전략을 제안합니다.
 - After: 제안 범위
 - Why:
 
-### Selected: (A/B/C)
+### Option D: 메트릭 재정의 (eval/metric_definition.toml 수정)
+- Before: 현재 메트릭 설정
+- After: 제안 메트릭 설정 (TOML 형식)
+- Why: (왜 현재 메트릭이 부적절한지 근거 제시)
+- Safety: (meta_eval 불변 조건과 충돌하지 않는지 확인)
+
+### Selected: (A/B/C/D)
 ### Expected: 다음 실험 사이클 예상 변화
 "#
     )

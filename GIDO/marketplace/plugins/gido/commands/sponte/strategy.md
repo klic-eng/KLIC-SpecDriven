@@ -30,11 +30,21 @@ Contra -> Radix 전략 사이클을 수동으로 1회 실행한다.
 
 ```
 1. Contra: experiment_results.jsonl 분석 + 효율 지표 + 수렴 판정 + Risk Catalogue
-2. Radix: Risk Catalogue 기반 전략 변경 제안 (목표 OR 가중치 OR 범위, 택 1)
-3. Rust: strategy/program.md 갱신
+2. Radix: Risk Catalogue 기반 전략 변경 제안 (목표 OR 가중치 OR 범위 OR 메트릭 재정의, 택 1)
+3. Rust: strategy/program.md 갱신 (Option D 시 eval/metric_definition.toml도 갱신)
 4. Rust: strategy_log.jsonl + strategy_results.jsonl 기록
 5. session.md 전략 라운드 기록
 ```
+
+## Radix Meta Agent 권한 (Hyperagents 패턴)
+
+Radix는 4가지 옵션 중 하나를 선택한다:
+- **Option A**: program.md 목표 변경
+- **Option B**: 메트릭 가중치 조정
+- **Option C**: 수정 범위 변경
+- **Option D**: eval/metric_definition.toml 수정 (Meta Agent 권한)
+  - keep_threshold, extract_pattern, crash_pattern, timeout만 수정 가능
+  - meta_eval/ (Level 0)은 절대 수정 금지
 
 ## Lateral Thinking Mode
 

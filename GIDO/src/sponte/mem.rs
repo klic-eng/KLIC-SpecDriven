@@ -28,6 +28,7 @@ pub struct Memory {
     pub bad_patterns: Vec<String>,
     pub useful_patterns: Vec<String>,
     pub open_questions: Vec<String>,
+    pub strategy_skills: Vec<String>,
 }
 
 pub enum BeliefUpdate {
@@ -67,6 +68,8 @@ impl Memory {
                 current_section = Some("useful");
             } else if trimmed.starts_with("## Open Questions") {
                 current_section = Some("open");
+            } else if trimmed.starts_with("## Strategy Skills") {
+                current_section = Some("strategy_skills");
             } else if trimmed.starts_with("## ") || trimmed.starts_with("# ") {
                 current_section = None;
             } else if let Some(entry) = trimmed.strip_prefix("- ") {
@@ -78,6 +81,7 @@ impl Memory {
                     Some("bad") => mem.bad_patterns.push(entry),
                     Some("useful") => mem.useful_patterns.push(entry),
                     Some("open") => mem.open_questions.push(entry),
+                    Some("strategy_skills") => mem.strategy_skills.push(entry),
                     _ => {}
                 }
             }
@@ -160,6 +164,11 @@ impl Memory {
         write_section(&mut out, "Rejected Hypotheses", &self.rejected_hypotheses);
         write_section(&mut out, "Bad Patterns (반복 방지)", &self.bad_patterns);
         write_section(&mut out, "Useful Patterns (재활용)", &self.useful_patterns);
+        write_section(
+            &mut out,
+            "Strategy Skills (검증된 전략 패턴)",
+            &self.strategy_skills,
+        );
         write_section(&mut out, "Open Questions", &self.open_questions);
 
         out
