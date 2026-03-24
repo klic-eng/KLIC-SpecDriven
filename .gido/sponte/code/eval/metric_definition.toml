@@ -1,14 +1,15 @@
-# Design Quality Metric Definition for Sponte Code Track
+# Review Quality Metric Definition for Sponte Code Track
+# Target: /mnt/d/DEV/KLIC-Works/agent-harness/ (READ-ONLY)
 
 [metric]
-name = "design_quality"
+name = "review_quality"
 direction = "higher_is_better"
-extract_pattern = "design_score=([0-9]+)"
+extract_pattern = "review_score=([0-9]+)"
 keep_threshold = 0.0
 crash_pattern = "^error\\[|FATAL|panic|CRASHED"
 
 [commands]
-metric = "bash .gido/sponte/code/eval/measure-design.sh variant-a"
+metric = "bash .gido/sponte/code/eval/measure-review.sh"
 
 [timeout]
-experiment_seconds = 120
+experiment_seconds = 300

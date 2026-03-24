@@ -1,48 +1,38 @@
 # Sponte Memory
 
 ## Confirmed Facts
-- BRIEF.md: Main design brief
-- BRIEF-B.md: Alternative variant brief
-- Two variants: variant-a, variant-b
-- Baseline score: 52 (stylelint=100, css=0, html=90, js=0)
-- [R11] Measurement pipeline restoration successful: After reverting to baseline-like state, design_quality score returned to 55, confirming the measurement infrastructure works correctly
-- [R20] Crash pattern root cause identified: The output `# Raw: sl_errors=0` contained "errors" which matched the crash pattern `error|failed|exception`. Fixed by changing output to `sl_warns=0`. This explains all R16-R19 crashes.
-- [R23] Crash debugging workflow validated: Running measurement directly with `2>&1 | grep -iE "error|failed|exception"` successfully identified false positive matches. R21/R22 crashes resolved, baseline 55 restored.
+- WORKS AI: Tauri 2 데스크톱 AI 어시스턴트, Cargo workspace 2 멤버 (works CLI + klic-ai-assistant)
+- Rust 84파일 (CLI 44 + Tauri 40), React JS 프론트엔드, 테스트 15파일
+- 이원화 구조: 클릭웍스 (OpenAI/Claude, tool use) + KLIC AI (Monica, 텍스트만)
+- ChaCha20-Poly1305 암호화 (session.json, monica-models.json)
+- cli.rs 36KB (분할 후보), ChatWindow.jsx 45KB (분할 후보)
+- [R1] 초기 리포트 생성 완료: review_score=71 (coverage=65, issues=100, categories=100, depth=9)
+- [R1] CRITICAL 8건 발견: 하드코딩 키 4건, XSS 1건, 테스트 부재 3건
+- [R1] 보안 점수 2/10 — 즉시 키 로테이션 필요
+- [R1] 커버리지 13/20 핵심 파일 — safety.rs, pathing.rs, feed.rs, engine.rs, types.rs, ModelSelector.jsx, SettingsModal.jsx 미포함
+- [R1] depth 점수 최저(9점) — 리포트 분량 465줄 / 목표 5000줄
+- [R2] 아키텍처 리뷰 통합으로 review_score 71→78: coverage 65→85%, issues 27→41, depth 465→686줄
+- [R2] 새 CRITICAL 2건 발견: Path Traversal (files.rs), Casdoor 시크릿 하드코딩 (casdoor.rs)
+- [R2] 미커버 3파일: MarkdownRenderer.jsx, Sidebar.jsx, ToolCallCard.jsx
 
 ## Active Hypotheses
 
 ## Rejected Hypotheses
-- [R12] JS file optimization (interactions.js 41KB → 20KB): DISCARD - Attempted to reduce JS size from 84KB to ~63KB by removing dead code, consolidating functions, and shortening variable names. Metric remained at 55 (no improvement), indicating either the optimization didn't achieve sufficient size reduction or JS score contribution is not accessible via this path.
-- [R13] Rejected: round 13 개선 없음
-- [R14] CSS audit and optimization (FDE token compliance, unused selector removal, @layer custom): DISCARD - Attempted comprehensive CSS audit including file size check (30KB limit), FDE token verification (no hardcoded colors), unused selector removal, and @layer custom block validation. Metric remained at 55→55 (no change), indicating css=0 score is not affected by these optimizations. The css=0 may be due to fundamental FDE framework non-compliance or measurement criteria mismatch.
-- [R15] Rejected: round 15 개선 없음
-- [R16-R19] CRASH - Root cause: `sl_errors` variable name matched crash pattern `error`. Fixed in R20.
-- [R20] Unused CSS selector removal (components.css): DISCARD - Analyzed HTML files to identify used component classes and removed unused CSS rules. Metric remained at 55→55 (no change). Combined with R14 failure, this confirms that CSS optimization within current file structure cannot improve css=0 score.
-- [R23] CSS file consolidation for size reduction: DISCARD - Hypothesis that consolidating CSS files to reduce total size from ~62KB to <60KB would improve css=0 score. After crash debugging restored baseline to 55, the consolidation approach was discarded as previous attempts (R14, R20) already proved CSS size optimization does not affect css=0 score.
 
 ## Bad Patterns (반복 방지)
-- [R1] Ratio 가설 생성 실패: Ratio 출력에서 ### Hypothesis 섹션을 찾을 수 없음
-- [R2-R10] 메트릭 추출 실패: run.log에서 메트릭을 찾을 수 없음
-- [R16-R19] CRASH 패턴 매칭: `sl_errors=0`에서 "errors"가 "error" 패턴과 매칭됨. 해결: 변수명을 `sl_warns`로 변경
-- [R21-R22] CRASH 패턴 매칭: 출력에 `error|failed|exception` 패턴과 매칭되는 문자열 존재. 해결: 직접 실행으로 false positive 식별
-- [R24] CRASH 패턴 매칭: error|failed|exception
-- [R25] CRASH 패턴 매칭: error|failed|exception
 
 ## Useful Patterns (재활용)
-- [P1] Baseline restoration: When measurement pipeline crashes repeatedly, first restore to last known working state before attempting new optimizations
-- [P2] Metric saturation detection: Both JS optimization (R12) and CSS audit (R14, R20) failed to improve design_quality despite targeting different components. This suggests the measurement may be capping at 55 or the scoring criteria are fundamentally different from our optimization assumptions.
-- [P3] Crash pattern debugging: Always run measurement command directly with `2>&1 | grep -iE "pattern"` to identify false positive matches before modifying code
+- [P1] 3에이전트 병렬 디스패치가 초기 리포트에 효과적 (보안+코드+테스트 동시)
+- [P2] CRITICAL 이슈가 보안과 테스트에 집중 — 아키텍처/성능은 MEDIUM 수준
 
 ## Strategy Skills (검증된 전략 패턴)
-- [S1] infrastructure_first: 메트릭 파이프라인 복구를 코드 최적화보다 항상 우선 (R11에서 검증)
-- [S2] false_positive_check: crash 반복 시 crash_pattern 자체를 의심하고 직접 실행으로 검증 (R20에서 검증)
-- [S3] direct_execution_debug: 스크립트를 직접 실행하여 false positive를 식별하는 디버깅 전략 (R23에서 검증)
+- [S1] infrastructure_first: 인프라 복구를 최적화보다 항상 우선
+- [S2] false_positive_check: crash 반복 시 crash_pattern 자체를 의심
+- [S3] direct_execution_debug: 스크립트 직접 실행으로 false positive 식별
+- [S4] parallel_review: 보안/코드/테스트 3관점 병렬 에이전트로 초기 커버리지 극대화 (R1에서 검증)
 
 ## Open Questions
-- How to measure Lighthouse Best Practices in WSL environment?
-- Should we switch to Performance metrics instead of Best Practices?
-- Why did JS optimization not improve design_quality? Is JS score contribution capped or calculated differently?
-- Is design_quality=55 a hard ceiling that cannot be exceeded without addressing css=0 and js=0?
-- If both unused selector removal (R20), CSS audit (R14), and CSS consolidation (R23) all failed, what does css=0 actually measure? Should we investigate the measurement criteria definition directly?
-- Is there a different scoring dimension (e.g., Accessibility, SEO) that could be improved instead of css/js?
-
+- guardrail.rs와 safety.rs의 역할 차이는? → R2에서 직접 읽어 확인
+- Monica 세션 배정 로직의 보안 취약점은? → R1에서 부분 확인 (round-robin, rate limit 미관리)
+- permission.rs의 권한 체계는 충분히 세분화되었는가? → R1에서 부분 확인 (클라이언트 사이드 변조 가능)
+- depth 점수를 어떻게 올릴 것인가? → 파일별 상세 분석 + 코드 인용 추가
