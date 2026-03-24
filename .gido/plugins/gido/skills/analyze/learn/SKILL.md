@@ -380,26 +380,76 @@ const APP_DATA = {
 
 ---
 
+## 색상 규칙 — ABSOLUTE (절대 위반 금지)
+
+**CSS, JS, HTML 어디에서든 hex/rgb 색상을 직접 쓰지 않는다.**
+
+### course.css 규칙
+
+```
+WRONG:  background: #1e1e2e;
+WRONG:  color: #fff;
+WRONG:  color: #e6edf3;
+WRONG:  border-color: #333;
+
+RIGHT:  background: var(--color-primary-dark);
+RIGHT:  color: var(--color-text);
+RIGHT:  color: var(--color-surface);
+RIGHT:  border-color: var(--color-border);
+```
+
+### JS (components.js, interactions.js) 규칙
+
+```javascript
+// WRONG — 다크/라이트 전환 시 깨짐
+font: { color: '#e2e8f0' }
+
+// RIGHT — 모드 분기 필수
+var isDark = getThemeMode() === 'dark';
+font: { color: isDark ? '#e2e8f0' : '#1e293b' }
+```
+
+### 허용되는 유일한 예외
+
+1. **Vis-network / ApexCharts 내부**: `isDark` 분기로 라이트/다크 색상을 명시적으로 지정
+2. **archMap.groups.color**: 데이터 정의용 hex (액터 고유 색상)
+3. **chat bubble**: `msg.color + '12'` (투명도 접미사로 양쪽 모드에서 동작)
+4. **var() fallback**: `var(--color-primary-dark, #0f172a)` 형태만 허용
+
+### dark-mode.js 필수 요구사항
+
+1. `document.dispatchEvent(new Event('themeChanged'))` — 토글 시 반드시 발행
+2. interactions.js의 `themeChanged` 핸들러가 맵 노드 색상 + 차트 테마를 업데이트
+
+### 빌드 3-4 마감 검증 (MANDATORY)
+
+빌드 완료 후 반드시 다음을 확인:
+1. `grep -rn '#[0-9a-fA-F]\{3,8\}' css/course.css` → 결과 0건이어야 함
+2. `grep -rn "color: '#" js/components.js | grep -v isDark | grep -v getThemeMode` → 결과 0건이어야 함
+3. 브라우저에서 다크→라이트→다크 전환 시 **모든 텍스트가 배경과 대비**되는지 육안 확인
+
+---
+
 ## 주의사항 — 흔한 실패 지점
 
 | # | 실패 패턴 | 방지책 |
 |---|----------|--------|
-| 1 | Tippy 툴팁 클리핑 | `position: fixed` + body에 append |
-| 2 | 툴팁 부족 | 공격적으로 추가, 의심되면 무조건 |
-| 3 | 텍스트 벽 | 2~3문장 + 시각 요소 없으면 실패 |
-| 4 | 은유 재사용 | 모듈당 고유 은유 1개 |
-| 5 | 코드 수정 | 원본 코드 절대 수정 금지, 짧은 스니펫 선택 |
-| 6 | Fullpage mandatory 스냅 | `scrollOverflow: true` + 내부 자유 스크롤 |
-| 7 | 뒷부분 품질 저하 | 순차 작성 + 모듈별 검증 |
-| 8 | 시각화 부족 | 모듈당 최소 2개 시각화 필수 |
-| 9 | 가로 스크롤바 | `white-space: pre-wrap`, `overflow-x: hidden` |
-| 10 | components/ 복사 누락 | 빌드 3-1에서 존재 확인 후 복사 |
-| 11 | 액터 색상 불일치 | Vis-network groups.color = Chat actor color |
-| 12 | 다크모드 FOUC | `<head>` 인라인 스크립트로 localStorage 체크 |
-| 13 | Tippy 로드 순서 | `popper.min.js` → `tippy.umd.min.js` 순서 필수 |
-| 14 | JS 소스 경로 혼동 | CSS: `_vendor/fde/`, JS: `_vendor/js/` |
-| 15 | v1 CSS 변수 혼용 | FDE 시맨틱 변수만, `--color-bg` 등 금지 |
-| 15 | v1 CSS 변수 혼용 | FDE 시맨틱 변수만, `--color-bg` 등 금지 |
+| 1 | **하드코딩 색상 (CRITICAL)** | **CSS/HTML에 hex/rgb 직접 사용 절대 금지. var() 필수. 위 "색상 규칙" 참조** |
+| 2 | **다크↔라이트 깨짐 (CRITICAL)** | **JS에서 색상 설정 시 반드시 isDark 분기. themeChanged 이벤트 필수** |
+| 3 | Tippy 툴팁 클리핑 | `position: fixed` + body에 append |
+| 4 | 툴팁 부족 | 공격적으로 추가, 의심되면 무조건 |
+| 5 | 텍스트 벽 | 2~3문장 + 시각 요소 없으면 실패 |
+| 6 | 은유 재사용 | 모듈당 고유 은유 1개 |
+| 7 | 코드 수정 | 원본 코드 절대 수정 금지, 짧은 스니펫 선택 |
+| 8 | Fullpage mandatory 스냅 | `scrollOverflow: true` + 내부 자유 스크롤 |
+| 9 | 뒷부분 품질 저하 | 순차 작성 + 모듈별 검증 |
+| 10 | 시각화 부족 | 모듈당 최소 2개 시각화 필수 |
+| 11 | 가로 스크롤바 | `white-space: pre-wrap`, `overflow-x: hidden` |
+| 12 | components/ 복사 누락 | 빌드 3-1에서 존재 확인 후 복사 |
+| 13 | 액터 색상 불일치 | Vis-network groups.color = Chat actor color |
+| 14 | 다크모드 FOUC | `<head>` 인라인 스크립트로 localStorage 체크 |
+| 15 | Tippy 로드 순서 | `popper.min.js` → `tippy.umd.min.js` 순서 필수 |
+| 16 | JS 소스 경로 혼동 | CSS: `_vendor/fde/`, JS: `_vendor/js/` |
 
 ---
 
