@@ -25,8 +25,10 @@ v1의 퀴즈가 토큰 대비 학습 효과가 낮다. 퀴즈에 소비되던 �
 | 모듈 수 | 5~8개 → 10~12개 (코드베이스에 따라 유동) |
 | 4대 시각화 | ApexCharts, Vis-network, Group Chat, Fullpage.js |
 | 테마 자동 선택 | 9개 팔레트 중 코드베이스 성격 기반 매칭 |
-| `data.js` 스키마 | `APP_DATA.chats[]`, `APP_DATA.archMap`, `APP_DATA.charts[]` |
+| `data.js` 스키마 | `APP_DATA.modules[]`, `APP_DATA.chats[]`, `APP_DATA.archMap`, `APP_DATA.charts[]` |
 | 신규 모듈 4개 | 보안, 테스트, 설정/환경, 확장 포인트 |
+| v1 design-system.md | FDE 시맨틱 변수로 대체 (v1 CSS 변수 폐기) |
+| SKILL.md 재작성 | 구현 시 v2 내용으로 전면 교체 필요 |
 
 ### 유지
 
@@ -52,37 +54,55 @@ v1의 퀴즈가 토큰 대비 학습 효과가 낮다. 퀴즈에 소비되던 �
 │   ├── components.js           ← renderArchMap(), renderChat(), renderChart()
 │   ├── interactions.js         ← 이벤트 핸들러, Vis-network 클릭, 채팅 재생
 │   └── app.js                  ← Fullpage.js 초기화 + 네비게이션 + 다크모드
-└── components/                 ← 프로젝트 _vendor/fde/에서 복사
-    ├── css/
+└── components/
+    ├── css/                    ← .gido/prototypes/_vendor/fde/에서 복사
     │   ├── reset.css
     │   ├── tokens.css
     │   ├── typography.css
     │   ├── components.css
     │   ├── utilities.css
     │   ├── animations.css
+    │   ├── vendor-overrides.css  ← ApexCharts 등 벤더 스타일 오버라이드
     │   └── themes/<auto-selected>.css
-    └── js/
-        ├── fullpage.min.js     ← 풀스크린 섹션 전환
-        ├── vis-network.min.js  ← 인터랙티브 아키텍처 맵
-        ├── apexcharts.min.js   ← 데이터 흐름 차트
-        ├── tippy.min.js        ← 용어집 툴팁
-        ├── gsap.min.js         ← 스크롤 애니메이션
-        ├── gsap-scroll.min.js  ← ScrollTrigger
-        └── anime.min.js        ← Group Chat 타이핑 애니메이션
+    ├── js/                     ← .gido/prototypes/_vendor/js/에서 선별 복사
+    │   ├── fullpage.min.js     ← 풀스크린 섹션 전환
+    │   ├── vis-network.min.js  ← 인터랙티브 아키텍처 맵
+    │   ├── apexcharts.min.js   ← 데이터 흐름 차트
+    │   ├── tippy-bundle.umd.min.js  ← 용어집 툴팁 (Popper v1 내장 번들)
+    │   ├── gsap.min.js         ← 스크롤 애니메이션
+    │   ├── gsap-scroll.min.js  ← ScrollTrigger
+    │   └── anime.min.js        ← Group Chat 타이핑 애니메이션
+    └── dark-mode.js            ← FDE 다크모드 토글 스크립트
 ```
 
 ### 규칙
 
-- `components/`는 프로젝트의 `.gido/prototypes/_vendor/fde/`에서 복사 (심볼릭 링크 아님, WSL 호환)
-- JS 라이브러리는 7개만 복사 (전체 70개 중 선별, ~2MB)
-- `course.css`는 FDE `@layer custom`에 위치하여 컴포넌트 오버라이드 가능
+- **CSS 소스**: `components/css/`는 `.gido/prototypes/_vendor/fde/`에서 복사 (심볼릭 링크 아님, WSL 호환)
+- **JS 소스**: `components/js/`는 `.gido/prototypes/_vendor/js/`에서 7개만 선별 복사 (~2MB)
+- **Tippy.js**: 반드시 `tippy-bundle.umd.min.js` (Popper v1 내장) 사용. Popper v2와 동시 로드 금지 (크래시 발생)
+- **vendor-overrides.css**: ApexCharts, Tippy 등 벤더 라이브러리의 FDE 테마 호환 오버라이드. 반드시 포함
+- **dark-mode.js**: FDE 표준 다크모드 토글. `app.js`에서 별도 구현하지 않고 이 스크립트를 사용
+- `course.css`는 FDE `@layer custom { }` 래퍼로 감싸야 컴포넌트 오버라이드가 올바르게 동작
 - `components/css/components.css` 이름 중복 허용 (경로가 다르므로 무관)
+
+### CSS 변수 체계
+
+v2는 **FDE 시맨틱 변수만 사용**한다. v1의 `references/design-system.md` CSS 변수(`--color-bg`, `--color-accent` 등)는 폐기한다.
+
+- FDE 변수: `--color-primary`, `--color-background`, `--color-surface` 등 35개 시맨틱 변수
+- 테마 전환: `[data-theme="dark"]` 셀렉터로 35개 변수 일괄 오버라이드
+- `course.css`에서 v1 변수를 사용하지 않는다
 
 ---
 
 ## 2. 모듈 구조 (10~12개)
 
-각 모듈에 최소 2개 시각화 요소를 포함한다. 코드베이스에 해당 영역이 없으면 해당 모듈을 스킵한다. 최소 10개, 최대 12개.
+각 모듈에 최소 2개 시각화 요소를 포함한다. 최소 8개, 최대 12개.
+
+**스킵 vs 적응 규칙**:
+- M1~M5, M8, M11, M12: 핵심 모듈 — 스킵 불가 (최소 8개 보장)
+- M6(보안), M7(테스트), M9(설정), M10(확장): 해당 영역이 없으면 **적응** (예: M6 → "이 프로젝트에 인증이 없는 이유 — 언제 추가해야 하는가")
+- 적응해도 의미가 없으면 스킵 가능하나, 최소 8개 미만으로 떨어지지 않는다
 
 ```
 M1:  이 앱이 뭘 하는가 (사용자 여정)
@@ -137,6 +157,20 @@ M12: 다음 단계 (AI에게 지시하는 법)
 ---
 
 ## 3. 4대 시각화 요소
+
+### 3.0 APP_DATA.modules[] 스키마
+
+모듈 목록 메타데이터. 커리큘럼 설계 단계에서 생성:
+
+```javascript
+APP_DATA.modules = [
+  { id: "m1",  title: "이 앱이 뭘 하는가",      subtitle: "사용자 여정",           metaphor: "택배 추적",  skip: false },
+  { id: "m2",  title: "등장인물 소개",           subtitle: "핵심 컴포넌트",          metaphor: "회사 조직도", skip: false },
+  { id: "m6",  title: "보안과 권한",             subtitle: "인증, 인가, 시크릿",     metaphor: "건물 출입증", skip: false },
+  { id: "m6",  title: "이 프로젝트에 인증이 없는 이유", subtitle: "언제 추가해야 하는가", metaphor: "열린 사무실", skip: false, adapted: true }
+  // adapted: true → 해당 영역이 없어서 적응된 모듈
+];
+```
 
 ### 3.1 ApexCharts 데이터 흐름 차트
 
@@ -278,7 +312,7 @@ APP_DATA.chats = [
 
 - 핵심 파일 읽기, 데이터 흐름 추적, 액터 파악
 - 추가: 테마 자동 선택 판단
-- 추가: `APP_DATA` 스키마 설계 (nodes, edges, chats, charts)
+- 추가: `APP_DATA` 스키마 설계 (modules, nodes, edges, chats, charts)
 
 ### 2단계: 커리큘럼 설계 (확장)
 
@@ -291,8 +325,11 @@ APP_DATA.chats = [
 
 ```
 3-1. components/ 폴더 복사
-     .gido/prototypes/_vendor/fde/ → courses/<name>/components/
-     CSS 7개 + 선택된 테마 1개 + JS 7개
+     CSS: .gido/prototypes/_vendor/fde/ → courses/<name>/components/css/
+          (reset, tokens, typography, components, utilities, animations, vendor-overrides + 테마 1개)
+     JS:  .gido/prototypes/_vendor/js/ → courses/<name>/components/js/
+          (fullpage, vis-network, apexcharts, tippy-bundle, gsap, gsap-scroll, anime)
+     dark-mode.js: .gido/prototypes/_vendor/fde/dark-mode.js → courses/<name>/components/
 
 3-2. 스캐폴딩
      index.html 셸 (Fullpage.js 구조, <section> 12개)
@@ -341,7 +378,21 @@ APP_DATA.chats = [
 
 ---
 
-## 7. 실패 방지 체크리스트
+## 7. 접근성 (a11y)
+
+시각화 중심이지만 최소 접근성을 보장한다:
+
+- **ARIA landmarks**: `<section role="region" aria-label="모듈 1: 이 앱이 뭘 하는가">`
+- **키보드 네비게이션**: Fullpage.js ↑↓ + Tab으로 인터랙티브 요소 순회
+- **Focus ring**: `2px outline + 2px offset` (FDE components.css 내장)
+- **Reduced motion**: `@media (prefers-reduced-motion: reduce)` — 애니메이션 비활성화, Group Chat은 즉시 표시
+- **Vis-network 대체 텍스트**: 맵 컨테이너에 `aria-label`로 노드/엣지 요약 텍스트
+- **ApexCharts 대체**: `<table>` fallback을 `sr-only` 클래스로 숨김 제공
+- **색상 대비**: FDE 테마가 WCAG AA 대비를 보장 (4.5:1 이상)
+
+---
+
+## 8. 실패 방지 체크리스트
 
 | # | 실패 패턴 | 방지책 |
 |---|----------|--------|
@@ -357,3 +408,23 @@ APP_DATA.chats = [
 | 10 | components/ 복사 누락 | 빌드 3-1단계에서 존재 확인 후 복사 |
 | 11 | 액터 색상 불일치 | Vis-network groups.color = Chat actor color |
 | 12 | 다크모드 FOUC | `<head>` 인라인 스크립트로 localStorage 체크 |
+| 13 | Tippy + Popper v2 크래시 | `tippy-bundle.umd.min.js` (Popper v1 내장)만 사용, Popper v2 별도 로드 금지 |
+| 14 | JS 라이브러리 누락 | `_vendor/js/`에서 복사, `_vendor/fde/`에는 CSS만 있음 |
+| 15 | v1 CSS 변수 혼용 | FDE 시맨틱 변수만 사용, v1 `--color-bg` 등 사용 금지 |
+
+---
+
+## 9. 구현 시 SKILL.md 업데이트 항목
+
+v2 구현 시 SKILL.md를 전면 재작성해야 한다. 주요 변경점:
+
+| 항목 | v1 → v2 |
+|------|---------|
+| description | "단일 HTML 파일" → "FDE 기반 폴더형 강좌" |
+| 모듈 수 | "5-8개" → "8-12개" |
+| 퀴즈 섹션 전체 | 삭제 |
+| 외부 의존성 | "Google Fonts CDN만" → "FDE CSS + 7개 JS 라이브러리 (로컬)" |
+| 출력 형식 | "단일 .html" → "폴더 (index.html + css/ + js/ + components/)" |
+| 시각화 요소 | 자체 CSS 애니메이션 → "ApexCharts, Vis-network, Group Chat, Fullpage.js" |
+| references/design-system.md | FDE 테마 시스템으로 대체 |
+| references/interactive-elements.md | 퀴즈 패턴 삭제, 비퀴즈 패턴 유지 |
