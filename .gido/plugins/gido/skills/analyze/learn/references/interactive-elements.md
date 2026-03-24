@@ -387,11 +387,8 @@ function createNetwork(containerId, nodeData, options, edgeData) {
     color: var(--color-text-muted);
   }
 
-  /* 다크모드 */
-  [data-theme="dark"] .node-popup {
-    background: var(--color-surface);
-    border-color: var(--color-border);
-  }
+  /* 다크모드: FDE 테마 변수가 [data-theme="dark"]에서 자동 오버라이드하므로
+     .node-popup에 별도 다크모드 규칙 불필요 */
 
   /* 맵 컨테이너 */
   .arch-map-container {
@@ -800,7 +797,7 @@ if (messagesEl.children.length > 12) {
 
 ```javascript
 function renderBarChart(containerId, chartData) {
-  return new ApexCharts(document.getElementById(containerId), {
+  const chart = new ApexCharts(document.getElementById(containerId), {
     chart: { type: 'bar', height: 300, background: 'transparent', toolbar: { show: false } },
     plotOptions: {
       bar: {
@@ -822,7 +819,9 @@ function renderBarChart(containerId, chartData) {
     legend: { show: false },
     grid: { borderColor: 'rgba(255,255,255,0.06)', xaxis: { lines: { show: true } } },
     theme: { mode: getThemeMode() }
-  }).render();
+  });
+  chart.render();  // render()는 Promise 반환 — 인스턴스를 리턴해야 함
+  return chart;
 }
 ```
 
@@ -830,7 +829,7 @@ function renderBarChart(containerId, chartData) {
 
 ```javascript
 function renderLineChart(containerId, chartData) {
-  return new ApexCharts(document.getElementById(containerId), {
+  const chart = new ApexCharts(document.getElementById(containerId), {
     chart: { type: 'line', height: 300, background: 'transparent', toolbar: { show: false },
       animations: { enabled: true, easing: 'easeinout', speed: 800 }
     },
@@ -845,7 +844,9 @@ function renderLineChart(containerId, chartData) {
     tooltip: { shared: true, intersect: false },
     grid: { borderColor: 'rgba(255,255,255,0.06)' },
     theme: { mode: getThemeMode() }
-  }).render();
+  });
+  chart.render();
+  return chart;
 }
 ```
 
@@ -853,7 +854,7 @@ function renderLineChart(containerId, chartData) {
 
 ```javascript
 function renderGroupBarChart(containerId, chartData) {
-  return new ApexCharts(document.getElementById(containerId), {
+  const chart = new ApexCharts(document.getElementById(containerId), {
     chart: { type: 'bar', height: 350, background: 'transparent', toolbar: { show: false } },
     plotOptions: { bar: { borderRadius: 4, columnWidth: '50%' } },
     colors: ['#f87171', '#34d399'],  // before=빨강, after=초록
@@ -863,7 +864,9 @@ function renderGroupBarChart(containerId, chartData) {
     legend: { position: 'top' },
     grid: { borderColor: 'rgba(255,255,255,0.06)' },
     theme: { mode: getThemeMode() }
-  }).render();
+  });
+  chart.render();
+  return chart;
 }
 ```
 
@@ -871,7 +874,7 @@ function renderGroupBarChart(containerId, chartData) {
 
 ```javascript
 function renderDonutChart(containerId, chartData) {
-  return new ApexCharts(document.getElementById(containerId), {
+  const chart = new ApexCharts(document.getElementById(containerId), {
     chart: { type: 'donut', height: 300, background: 'transparent' },
     labels: chartData.data.categories,
     series: chartData.data.series[0].data,
@@ -897,7 +900,9 @@ function renderDonutChart(containerId, chartData) {
     legend: { position: 'bottom', fontSize: '13px' },
     dataLabels: { enabled: false },
     theme: { mode: getThemeMode() }
-  }).render();
+  });
+  chart.render();
+  return chart;
 }
 ```
 
@@ -905,7 +910,7 @@ function renderDonutChart(containerId, chartData) {
 
 ```javascript
 function renderHeatmap(containerId, chartData) {
-  return new ApexCharts(document.getElementById(containerId), {
+  const chart = new ApexCharts(document.getElementById(containerId), {
     chart: { type: 'heatmap', height: 350, background: 'transparent', toolbar: { show: false } },
     plotOptions: {
       heatmap: {
@@ -925,7 +930,9 @@ function renderHeatmap(containerId, chartData) {
     dataLabels: { enabled: true, style: { fontSize: '11px' } },
     tooltip: { y: { formatter: (val) => val + '%' } },
     theme: { mode: getThemeMode() }
-  }).render();
+  });
+  chart.render();
+  return chart;
 }
 ```
 
@@ -933,7 +940,7 @@ function renderHeatmap(containerId, chartData) {
 
 ```javascript
 function renderRadarChart(containerId, chartData) {
-  return new ApexCharts(document.getElementById(containerId), {
+  const chart = new ApexCharts(document.getElementById(containerId), {
     chart: { type: 'radar', height: 380, background: 'transparent', toolbar: { show: false } },
     xaxis: { categories: chartData.data.categories },
     series: chartData.data.series,
@@ -952,7 +959,9 @@ function renderRadarChart(containerId, chartData) {
     },
     legend: { position: 'bottom' },
     theme: { mode: getThemeMode() }
-  }).render();
+  });
+  chart.render();
+  return chart;
 }
 ```
 
@@ -1029,6 +1038,80 @@ function generateA11yTable(containerId, chartData) {
 ---
 
 ## 4. Fullpage.js 섹션
+
+### 4.0 index.html 템플릿
+
+```html
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>프로젝트명 강좌</title>
+
+  <!-- FOUC 방지 -->
+  <script>
+    (function(){
+      var t = localStorage.getItem('theme');
+      if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    })();
+  </script>
+
+  <!-- FDE CSS (레이어 순서대로) -->
+  <link rel="stylesheet" href="components/css/reset.css">
+  <link rel="stylesheet" href="components/css/tokens.css">
+  <link rel="stylesheet" href="components/css/typography.css">
+  <link rel="stylesheet" href="components/css/components.css">
+  <link rel="stylesheet" href="components/css/utilities.css">
+  <link rel="stylesheet" href="components/css/animations.css">
+  <link rel="stylesheet" href="components/css/vendor-overrides.css">
+  <link rel="stylesheet" href="components/css/themes/cool-indigo.css">
+  <link rel="stylesheet" href="css/course.css">
+</head>
+<body>
+  <!-- 진행률 바 -->
+  <div class="course-progress"><div class="course-progress-bar"></div></div>
+
+  <div id="fullpage">
+    <section class="section" data-anchor="intro">
+      <div class="module-content">
+        <h1>프로젝트명 완전 정복</h1>
+        <p>설명 한 줄</p>
+      </div>
+    </section>
+
+    <!-- 모듈 반복: M1~M12 -->
+    <section class="section fp-auto-height" data-anchor="m1">
+      <div class="module-content">
+        <header class="module-header">
+          <span class="module-number">01</span>
+          <h2>이 앱이 뭘 하는가</h2>
+        </header>
+        <!-- 시각화 요소들 -->
+      </div>
+    </section>
+  </div>
+
+  <!-- JS: 순서 중요 (popper → tippy) -->
+  <script src="components/js/fullpage.min.js"></script>
+  <script src="components/js/vis-network.min.js"></script>
+  <script src="components/js/apexcharts.min.js"></script>
+  <script src="components/js/popper.min.js"></script>
+  <script src="components/js/tippy.umd.min.js"></script>
+  <script src="components/js/gsap.min.js"></script>
+  <script src="components/js/ScrollTrigger.min.js"></script>
+  <script src="components/js/anime.min.js"></script>
+  <script src="components/dark-mode.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/components.js"></script>
+  <script src="js/interactions.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
+```
+
+**주의**: `popper.min.js`는 반드시 `tippy.umd.min.js`보다 먼저 로드.
+**주의**: `components/dark-mode.js`는 `themeChanged` 커스텀 이벤트를 `document`에 dispatch해야 함. 차트/맵 다크모드 연동에 필요.
 
 ### 4.1 초기화 (app.js)
 

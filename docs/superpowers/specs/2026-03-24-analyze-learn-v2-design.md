@@ -68,9 +68,9 @@ v1의 퀴즈가 토큰 대비 학습 효과가 낮다. 퀴즈에 소비되던 �
     │   ├── fullpage.min.js     ← 풀스크린 섹션 전환
     │   ├── vis-network.min.js  ← 인터랙티브 아키텍처 맵
     │   ├── apexcharts.min.js   ← 데이터 흐름 차트
-    │   ├── tippy-bundle.umd.min.js  ← 용어집 툴팁 (Popper v1 내장 번들)
+    │   ├── tippy.umd.min.js  ← 용어집 툴팁 (Popper v1 내장 번들)
     │   ├── gsap.min.js         ← 스크롤 애니메이션
-    │   ├── gsap-scroll.min.js  ← ScrollTrigger
+    │   ├── ScrollTrigger.min.js  ← ScrollTrigger
     │   └── anime.min.js        ← Group Chat 타이핑 애니메이션
     └── dark-mode.js            ← FDE 다크모드 토글 스크립트
 ```
@@ -79,7 +79,7 @@ v1의 퀴즈가 토큰 대비 학습 효과가 낮다. 퀴즈에 소비되던 �
 
 - **CSS 소스**: `components/css/`는 `.gido/prototypes/_vendor/fde/`에서 복사 (심볼릭 링크 아님, WSL 호환)
 - **JS 소스**: `components/js/`는 `.gido/prototypes/_vendor/js/`에서 7개만 선별 복사 (~2MB)
-- **Tippy.js**: 반드시 `tippy-bundle.umd.min.js` (Popper v1 내장) 사용. Popper v2와 동시 로드 금지 (크래시 발생)
+- **Tippy.js**: `popper.min.js`를 `tippy.umd.min.js`보다 먼저 로드. 순서: popper → tippy
 - **vendor-overrides.css**: ApexCharts, Tippy 등 벤더 라이브러리의 FDE 테마 호환 오버라이드. 반드시 포함
 - **dark-mode.js**: FDE 표준 다크모드 토글. `app.js`에서 별도 구현하지 않고 이 스크립트를 사용
 - `course.css`는 FDE `@layer custom { }` 래퍼로 감싸야 컴포넌트 오버라이드가 올바르게 동작
@@ -316,7 +316,7 @@ APP_DATA.chats = [
 
 ### 2단계: 커리큘럼 설계 (확장)
 
-- 10~12개 모듈 구성 (코드베이스에 해당 없으면 스킵, 최소 10개)
+- 8~12개 모듈 구성 (코드베이스에 해당 없으면 적응/스킵, 최소 8개)
 - 모듈당 시각화 요소 2개 이상 배치
 - Group Chat 시나리오 스크립트 작성
 - Vis-network 노드/엣지 설계
@@ -328,7 +328,7 @@ APP_DATA.chats = [
      CSS: .gido/prototypes/_vendor/fde/ → courses/<name>/components/css/
           (reset, tokens, typography, components, utilities, animations, vendor-overrides + 테마 1개)
      JS:  .gido/prototypes/_vendor/js/ → courses/<name>/components/js/
-          (fullpage, vis-network, apexcharts, tippy-bundle, gsap, gsap-scroll, anime)
+          (fullpage, vis-network, apexcharts, popper, tippy, gsap, ScrollTrigger, anime)
      dark-mode.js: .gido/prototypes/_vendor/fde/dark-mode.js → courses/<name>/components/
 
 3-2. 스캐폴딩
@@ -408,7 +408,7 @@ APP_DATA.chats = [
 | 10 | components/ 복사 누락 | 빌드 3-1단계에서 존재 확인 후 복사 |
 | 11 | 액터 색상 불일치 | Vis-network groups.color = Chat actor color |
 | 12 | 다크모드 FOUC | `<head>` 인라인 스크립트로 localStorage 체크 |
-| 13 | Tippy + Popper v2 크래시 | `tippy-bundle.umd.min.js` (Popper v1 내장)만 사용, Popper v2 별도 로드 금지 |
+| 13 | Tippy 로드 순서 | `popper.min.js` → `tippy.umd.min.js` 순서 필수 |
 | 14 | JS 라이브러리 누락 | `_vendor/js/`에서 복사, `_vendor/fde/`에는 CSS만 있음 |
 | 15 | v1 CSS 변수 혼용 | FDE 시맨틱 변수만 사용, v1 `--color-bg` 등 사용 금지 |
 

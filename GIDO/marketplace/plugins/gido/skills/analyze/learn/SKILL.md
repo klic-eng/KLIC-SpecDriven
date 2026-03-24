@@ -64,16 +64,17 @@ GitHub 링크 제공 시 먼저 클론: `git clone <url> /tmp/<repo-name>`.
     │   ├── fullpage.min.js
     │   ├── vis-network.min.js
     │   ├── apexcharts.min.js
-    │   ├── tippy-bundle.umd.min.js  ← Popper v1 내장 번들 필수
+    │   ├── popper.min.js         ← Tippy 의존성 (반드시 tippy보다 먼저 로드)
+    │   ├── tippy.umd.min.js     ← 용어집 툴팁 (UMD, popper 필요)
     │   ├── gsap.min.js
-    │   ├── gsap-scroll.min.js
+    │   ├── ScrollTrigger.min.js ← GSAP ScrollTrigger 플러그인
     │   └── anime.min.js
     └── dark-mode.js            ← FDE 다크모드 토글
 ```
 
 **CSS 소스**: `components/css/` → `.gido/prototypes/_vendor/fde/`
 **JS 소스**: `components/js/` → `.gido/prototypes/_vendor/js/`
-**Tippy.js**: 반드시 `tippy-bundle.umd.min.js` 사용. Popper v2 별도 로드 시 크래시.
+**Tippy.js**: `popper.min.js`를 `tippy.umd.min.js`보다 먼저 로드. 로드 순서: popper → tippy.
 **CSS 변수**: FDE 시맨틱 변수만 사용 (`--color-primary`, `--color-background` 등 35개). v1 변수 사용 금지.
 **course.css**: `@layer custom { }` 래퍼 필수.
 
@@ -280,7 +281,10 @@ const APP_DATA = {
   archMap: {
     nodes: [
       { id: "router", label: "Router", group: "core",
-        file: "src/router.ts", lines: 85, role: "HTTP 요청 라우팅" }
+        file: "src/router.ts", lines: 85, role: "HTTP 요청 라우팅",
+        overview: true,          // M2 개요 맵에 표시 여부
+        tags: ["routing"],       // M6 인증 흐름 필터용 (auth, session, middleware 등)
+        extensible: false }      // M10 확장 지점 맵에서 별표 표시
     ],
     edges: [
       { from: "router", to: "auth", weight: 3, label: "인증 미들웨어" }
@@ -355,7 +359,7 @@ const APP_DATA = {
 
 ### 용어집 Tippy 툴팁
 
-모든 기술 용어에 `tippy-bundle.umd.min.js`로 툴팁. 호버/탭으로 한국어 정의.
+모든 기술 용어에 `tippy.umd.min.js`로 툴팁. 호버/탭으로 한국어 정의.
 **1%라도 모를 가능성 있으면 무조건 추가.**
 
 ### 은유 먼저, 현실 다음
@@ -392,8 +396,9 @@ const APP_DATA = {
 | 10 | components/ 복사 누락 | 빌드 3-1에서 존재 확인 후 복사 |
 | 11 | 액터 색상 불일치 | Vis-network groups.color = Chat actor color |
 | 12 | 다크모드 FOUC | `<head>` 인라인 스크립트로 localStorage 체크 |
-| 13 | Tippy + Popper v2 크래시 | `tippy-bundle.umd.min.js`만 사용 |
+| 13 | Tippy 로드 순서 | `popper.min.js` → `tippy.umd.min.js` 순서 필수 |
 | 14 | JS 소스 경로 혼동 | CSS: `_vendor/fde/`, JS: `_vendor/js/` |
+| 15 | v1 CSS 변수 혼용 | FDE 시맨틱 변수만, `--color-bg` 등 금지 |
 | 15 | v1 CSS 변수 혼용 | FDE 시맨틱 변수만, `--color-bg` 등 금지 |
 
 ---
