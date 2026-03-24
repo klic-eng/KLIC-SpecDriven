@@ -40,12 +40,12 @@ Ratio -> Corpus -> metric -> Veritas -> Belief Update 실험 사이클을 시작
 ## Experiment Cycle
 
 ```
-1. Ratio: mem.md 읽기 -> Retrieval Reasoning -> 가설 1개
+1. Ratio: mem.md 읽기 (Strategy Skills 우선 참조) -> Retrieval Reasoning -> 가설 1개
 2. Corpus: program.md 지정 파일에서 가설 구현 + git commit
 3. Rust: metric_command 실행 -> run.log
 4. Veritas (Rust): KEEP/DISCARD/CRASH 판정
 4b. DISCARD/CRASH: git reset --hard HEAD~1
-5. Ratio: Belief Update -> mem.md 갱신
+5. Ratio: Belief Update -> mem.md 갱신 + Strategy Skills 추출 (KEEP 시 재사용 가능한 전략 패턴)
 6. Rust: experiment_results.jsonl 기록
 7. session.md 라운드 기록 갱신
 -> 1로 (NEVER STOP)

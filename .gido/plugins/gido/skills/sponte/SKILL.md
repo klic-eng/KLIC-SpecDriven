@@ -111,7 +111,7 @@ gido sponte query --track code --hypotheses   # 가설 상태별 (proposed/testi
 | **sponte:corpus** | 가설 구현 (유일한 파일 수정자) | LLM | program.md 지정 파일만, eval/ 절대 불가 |
 | **sponte:veritas** | KEEP/DISCARD/CRASH 판정 | Rust | 숫자 비교, eval/ 참조만 |
 | **sponte:contra** | 전략 의심 + lateral thinking (5관점) | LLM | 리스크만 식별, 대안은 Radix |
-| **sponte:radix** | 전략 재설계 | Rust/LLM | 한 번에 하나만 변경, eval/ 수정 제안 금지 |
+| **sponte:radix** | 전략 재설계 (Meta Agent) | Rust/LLM | 한 번에 하나만 변경, eval/metric_definition.toml 수정 가능 (Option D), meta_eval/ 절대 금지 |
 | **sponte:axis** | 루프 오케스트레이션 | Rust | 직접 파일 수정 안 함 |
 
 ## mem.md — 구조화된 Retrieval Memory
@@ -133,6 +133,9 @@ gido sponte query --track code --hypotheses   # 가설 상태별 (proposed/testi
 ## Useful Patterns (재활용)
 - CTE 변환이 일관되게 +5~8%
 
+## Strategy Skills (검증된 전략 패턴)
+- [S1] infrastructure_first: 인프라 복구를 최적화보다 항상 우선 (SAGE)
+
 ## Open Questions
 - 파티션 프루닝과 인덱스 힌트를 조합하면 상충하는가?
 ```
@@ -151,7 +154,7 @@ gido sponte query --track code --hypotheses   # 가설 상태별 (proposed/testi
 ```
 Level 0  meta_eval/    ← 절대 불변 (어떤 에이전트도 수정 불가)
 Level 1  strategy/     ← 전략 사이클에서만 수정 (Radix)
-Level 1.5 eval/        ← 고정 (Veritas가 참조만)
+Level 1.5 eval/        ← Radix만 수정 가능 (Option D, Meta Agent 권한). Veritas가 참조.
 Level 2  프로젝트 파일  ← 실험 사이클에서만 수정 (Corpus)
 ```
 
@@ -214,15 +217,25 @@ Level 2  프로젝트 파일  ← 실험 사이클에서만 수정 (Corpus)
 8. mem.md Belief Update 필수
 9. Bad Patterns 최우선 참조
 10. 세션 영속성 — session.md + mem.md만 있으면 이어받기 가능
-11. 메트릭 측정 코드 수정 금지 (reward hacking 방지)
+11. 메트릭 측정 코드 수정 금지 — 단, Radix Option D로 metric_definition.toml의 threshold/pattern 수정은 허용 (Hyperagents Meta Agent)
 12. 단순성 우선 — 동일 개선이면 더 단순한 구현
 13. results는 JSONL, git 추적하지 않는다
 14. 진동 감지 — 메트릭/가설 반복 시 Contra 조기 호출
 15. 가설 상태 머신 — [proposed]→[testing:RN]→Confirmed/Rejected, 중복 제안 금지
 16. 전략 Hard Cap — 10회 연속 미개선 시 일시정지
 
+## 학술 근거
+
+| 논문 | Sponte 적용 |
+|------|-------------|
+| **DGM** (arXiv:2505.22954, ICLR 2026 Oral) | KEEP/DISCARD 경험적 검증 루프 |
+| **Hyperagents** (arXiv:2603.19461) | Radix Meta Agent — eval/ 수정 권한 (Option D) |
+| **GVU Operator** (arXiv:2512.02731) | Frozen Metric 3계층, "정체 시 검증기 강화" |
+| **SAGE** (arXiv:2512.17102) | Strategy Skills — 검증된 전략 패턴 축적/재활용 |
+
 ## 참고
 
 - Karpathy autoresearch: https://github.com/karpathy/autoresearch
 - 설계서: `docs/superpowers/specs/2026-03-16-gido-sponte-design.md`
 - 구현 계획: `docs/superpowers/plans/2026-03-16-gido-sponte-phase{1,2,3,4}.md`
+- 학술 레퍼런스: `GIDO/src/sponte/README.md`
