@@ -172,53 +172,132 @@ M12: 다음 단계 (AI에게 지시하는 법)
 - M6, M7, M9, M10: 해당 영역이 없으면 **적응** (예: M6 → "이 프로젝트에 인증이 없는 이유 — 언제 추가해야 하는가")
 - 적응해도 의미가 없으면 스킵 가능하나, 최소 8개 미만 금지
 
-**각 모듈 최소 구성 (MANDATORY — 이보다 적으면 실패):**
+**슬라이드 구조 (MANDATORY):**
 
 ```
-모듈 1개 = 최소 5개 섹션 (h3 소제목)
+모듈 = Fullpage.js 수직 섹션 (↑↓ 스크롤로 모듈 전환)
+슬라이드 = Fullpage.js 수평 슬라이드 (←→ 스와이프로 모듈 내 페이지 전환)
 
-섹션 구성 필수 체크리스트:
-[1] 도입 설명 (2~3문장 + 은유 연결)
-[2] 코드↔한국어 번역 블록 최소 1개 (실제 코드 5~10줄)
-[3] 시각화 요소 최소 2개 (차트/맵/채팅 중 택)
-[4] 상세 설명 테이블 또는 용어 정리 1개
-[5] "아하!" 콜아웃 박스 1~2개
-[6] (선택) 탭, 아코디언, 추가 코드 블록
+모듈 1개 = 최소 5장 수평 슬라이드
 
-결과적으로 모듈 1개 = HTML 80~150줄
-전체 강좌 = 800~1500줄 (모듈 10개 × 80~150줄)
+모듈 1 (수직)
+├── 슬라이드 1: 도입 (은유 + 2~3문장 + 용어집 툴팁)
+├── 슬라이드 2: 시각화 A (Group Chat 또는 Vis-network 맵)
+├── 슬라이드 3: 코드↔한국어 번역 블록 + 콜아웃
+├── 슬라이드 4: 상세 테이블 또는 시각화 B (차트)
+└── 슬라이드 5: 정리 + 콜아웃 ("아하!" 인사이트)
+
+모듈 2 (수직)
+├── 슬라이드 1: ...
+└── ...
 ```
+
+**핵심 원칙: 슬라이드 1장 = 개념 1개.** 스크롤 없이 한 화면에 보여야 한다.
+
+**각 슬라이드 최소 구성:**
+
+| 슬라이드 유형 | 필수 요소 | 금지 |
+|-------------|----------|------|
+| 도입 | 은유 + 2~3문장 + 툴팁 3개 이상 | 텍스트만 (시각 요소 없이) |
+| 시각화 | Group Chat / Vis-network / ApexCharts 중 1개 | 빈 컨테이너 |
+| 코드 번역 | 코드↔한국어 블록 (5~10줄) + 콜아웃 | 코드 없는 설명 |
+| 테이블 | 2열 이상 정보 테이블 | 1열 목록 |
+| 정리 | 콜아웃 + 다음 모듈 예고 | 반복 내용 |
 
 **콘텐츠 밀도 기준:**
-- 모듈당 **최소 5개 h3 소제목** — 2~3개면 부실, 빌드 중단하고 보강
-- 코드↔번역 블록은 **모든 모듈에 최소 1개** — 코드 없는 모듈은 실패
-- 테이블(2열 이상)은 **전체에서 최소 5개** — 데이터를 시각적으로 정리
+- 모듈당 **최소 5장 슬라이드** — 3장 이하면 부실, 빌드 중단하고 보강
+- 코드↔번역 블록은 **모든 모듈에 최소 1장** — 코드 없는 모듈은 실패
+- 테이블(2열 이상)은 **전체에서 최소 5장** — 데이터를 시각적으로 정리
 - 용어집 툴팁은 **모듈당 최소 5개** — 기술 용어마다 첫 등장 시 반드시 추가
 - 콜아웃 박스는 **모듈당 1~2개** — "아하!" 인사이트 또는 주의사항
 
-**v1 수준 콘텐츠 밀도 예시 (모듈 1개):**
+**HTML 구조:**
+
+```html
+<!-- 모듈 = section, 슬라이드 = div.slide -->
+<section class="section" data-anchor="m1">
+  <!-- 슬라이드 1: 도입 -->
+  <div class="slide" data-anchor="intro">
+    <div class="slide-content">
+      <h2>이 앱이 뭘 하는가</h2>
+      <div class="module-metaphor">은유: 국회 법안 심사</div>
+      <p>설명 2~3문장... <span data-tippy-content="...">용어</span></p>
+    </div>
+  </div>
+
+  <!-- 슬라이드 2: Group Chat -->
+  <div class="slide" data-anchor="chat">
+    <div class="slide-content">
+      <h3>핵심 흐름</h3>
+      <div class="module-chat" data-chat-id="...">...</div>
+    </div>
+  </div>
+
+  <!-- 슬라이드 3: 코드 번역 -->
+  <div class="slide" data-anchor="code">
+    <div class="slide-content">
+      <h3>코드로 보기</h3>
+      <div class="translation-block">...</div>
+      <div class="callout callout--info">...</div>
+    </div>
+  </div>
+
+  <!-- 슬라이드 4: 테이블/차트 -->
+  <div class="slide" data-anchor="data">
+    <div class="slide-content">
+      <h3>데이터로 보기</h3>
+      <table>...</table>
+      <!-- 또는 <div class="chart-container">...</div> -->
+    </div>
+  </div>
+
+  <!-- 슬라이드 5: 정리 -->
+  <div class="slide" data-anchor="summary">
+    <div class="slide-content">
+      <h3>정리</h3>
+      <div class="callout callout--success">핵심 인사이트...</div>
+      <p>다음 모듈에서는 ...</p>
+    </div>
+  </div>
+</section>
 ```
-## M1: 이 앱이 뭘 하는가
 
-### 1. 한 줄 요약 (도입 + 은유)
-  → 2~3문장 + 용어집 툴팁 3개
+**Fullpage.js 슬라이드 설정:**
 
-### 2. 핵심 흐름
-  → Group Chat 시뮬레이션 (5~6개 메시지)
+```javascript
+new fullpage('#fullpage', {
+  // 수직 (모듈 간)
+  autoScrolling: true,
+  navigation: true,
+  navigationPosition: 'right',
 
-### 3. 주요 개념 정리
-  → 테이블 (이벤트 유형 × 설명)
+  // 수평 (슬라이드 간)
+  controlArrows: true,          // ← → 화살표 표시
+  slidesNavigation: true,       // 하단 도트 네비게이션
+  slidesNavPosition: 'bottom',
+  loopHorizontal: false,        // 마지막 슬라이드에서 첫 슬라이드로 안 돌아감
 
-### 4. 코드로 보기
-  → 코드↔한국어 번역 블록 (실제 코드 8줄)
-  → 콜아웃: "이게 중요한 이유"
+  // 공통
+  scrollOverflow: true,
+  fitToSection: false,
+  css3: true
+});
+```
 
-### 5. 데이터로 보기
-  → ApexCharts 차트 1개
+**슬라이드 콘텐츠 CSS:**
 
-### 6. 데이터 흐름 시각화
-  → Vis-network 맵 또는 플로우 다이어그램
-  → 콜아웃: 설계 원칙
+```css
+@layer custom {
+  .slide-content {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: var(--space-12) var(--space-6);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 80vh;       /* 한 화면에 맞추기 */
+  }
+}
 ```
 
 **모듈이 위 기준보다 부실하면 다음 모듈로 넘어가지 않는다.**
@@ -236,22 +315,22 @@ M12: 다음 단계 (AI에게 지시하는 법)
      dark-mode.js 복사
 
 3-2. 스캐폴딩
-     index.html (Fullpage.js 구조, <section> per module)
-     app.js (Fullpage 초기화 + 네비게이션)
+     index.html (Fullpage.js 구조: <section> = 모듈, <div class="slide"> = 슬라이드)
+     app.js (Fullpage 초기화: controlArrows + slidesNavigation)
      data.js (APP_DATA 전체 구조)
-     course.css (@layer custom { } 래퍼)
+     course.css (@layer custom { } 래퍼 + .slide-content 스타일)
 
 3-3. 모듈별 순차 작성 (CRITICAL — 가장 중요한 단계)
      한 모듈씩 작성하고, 다음 기준을 충족해야 다음 모듈로 이동:
 
      체크리스트 (모듈당):
-     □ h3 소제목 5개 이상인가?
-     □ 코드↔한국어 번역 블록 1개 이상인가?
-     □ 시각화 요소 (차트/맵/채팅) 2개 이상인가?
-     □ 테이블 또는 용어 정리 1개 이상인가?
+     □ 수평 슬라이드 5장 이상인가?
+     □ 슬라이드 1장 = 개념 1개, 스크롤 없이 한 화면인가?
+     □ 코드↔한국어 번역 슬라이드 1장 이상인가?
+     □ 시각화 슬라이드 (차트/맵/채팅) 2장 이상인가?
+     □ 테이블 또는 용어 정리 슬라이드 1장 이상인가?
      □ 콜아웃 박스 1개 이상인가?
      □ 용어집 툴팁 5개 이상인가?
-     □ HTML 80줄 이상인가?
 
      하나라도 NO면 보강 후 다음 모듈로 진행
 
@@ -308,13 +387,15 @@ M12: 다음 단계 (AI에게 지시하는 법)
 - 각 메시지에 Tippy 툴팁: 실제 코드 `파일:라인` 표시
 - 한국어 대화, 기술 용어에 용어집 툴팁
 
-### Fullpage.js 풀스크린 섹션
+### Fullpage.js 수직 + 수평 슬라이드
 
-- 모듈 전환: 위/아래 스크롤 또는 ↑↓ 키
-- 모듈 내부: `fp-auto-height` 클래스로 자유 스크롤
-- 사이드 네비게이션 도트
-- 모바일: 스와이프 제스처
-- `scrollOverflow: true` (긴 모듈 내부 스크롤)
+- **수직** (↑↓): 모듈 간 전환. 우측 도트 네비게이션
+- **수평** (←→): 모듈 내 슬라이드 전환. 하단 도트 + 좌우 화살표
+- `controlArrows: true` — 좌우 화살표 버튼 표시
+- `slidesNavigation: true` — 하단 슬라이드 도트 표시
+- `loopHorizontal: false` — 마지막→첫 슬라이드 순환 안 함
+- 모바일: 좌우 스와이프 = 슬라이드 전환, 상하 스와이프 = 모듈 전환
+- `scrollOverflow: true` — 슬라이드 내용이 화면보다 길면 내부 스크롤
 
 ---
 

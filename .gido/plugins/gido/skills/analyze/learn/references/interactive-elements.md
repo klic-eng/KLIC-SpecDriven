@@ -1073,23 +1073,58 @@ function generateA11yTable(containerId, chartData) {
   <div class="course-progress"><div class="course-progress-bar"></div></div>
 
   <div id="fullpage">
+    <!-- 히어로 (슬라이드 없음) -->
     <section class="section" data-anchor="intro">
-      <div class="module-content">
+      <div class="slide-content hero-section">
         <h1>프로젝트명 완전 정복</h1>
-        <p>설명 한 줄</p>
+        <p class="hero-subtitle">설명 한 줄</p>
+        <button class="hero-start" onclick="fullpage_api.moveSectionDown()">시작 →</button>
       </div>
     </section>
 
-    <!-- 모듈 반복: M1~M12 -->
-    <section class="section fp-auto-height" data-anchor="m1">
-      <div class="module-content">
-        <header class="module-header">
+    <!-- 모듈 = section, 슬라이드 = div.slide -->
+    <section class="section" data-anchor="m1">
+      <!-- 슬라이드 1: 도입 -->
+      <div class="slide" data-anchor="intro">
+        <div class="slide-content">
           <span class="module-number">01</span>
-          <h2>이 앱이 뭘 하는가</h2>
-        </header>
-        <!-- 시각화 요소들 -->
+          <h2 class="module-title">이 앱이 뭘 하는가</h2>
+          <div class="module-metaphor">은유: ...</div>
+          <p>설명 2~3문장 + <span data-tippy-content="...">용어</span> 툴팁</p>
+        </div>
+      </div>
+      <!-- 슬라이드 2: 시각화 A -->
+      <div class="slide" data-anchor="chat">
+        <div class="slide-content">
+          <h3>핵심 흐름</h3>
+          <div class="module-chat" data-chat-id="...">...</div>
+        </div>
+      </div>
+      <!-- 슬라이드 3: 코드 번역 -->
+      <div class="slide" data-anchor="code">
+        <div class="slide-content">
+          <h3>코드로 보기</h3>
+          <div class="translation-block">...</div>
+          <div class="callout callout--info">...</div>
+        </div>
+      </div>
+      <!-- 슬라이드 4: 테이블/차트 -->
+      <div class="slide" data-anchor="data">
+        <div class="slide-content">
+          <h3>데이터로 보기</h3>
+          <div class="chart-container" data-chart-id="...">...</div>
+        </div>
+      </div>
+      <!-- 슬라이드 5: 정리 -->
+      <div class="slide" data-anchor="summary">
+        <div class="slide-content">
+          <h3>정리</h3>
+          <div class="callout callout--success">핵심 인사이트...</div>
+        </div>
       </div>
     </section>
+
+    <!-- M2~M12도 같은 패턴 반복 -->
   </div>
 
   <!-- JS: 순서 중요 (popper → tippy) -->
@@ -1120,28 +1155,34 @@ document.addEventListener('DOMContentLoaded', function() {
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const fp = new fullpage('#fullpage', {
-    // 스크롤 동작
+    // 수직 (모듈 간 전환)
     autoScrolling: true,
-    scrollOverflow: true,        // 긴 모듈 내부 스크롤
-    fitToSection: false,         // mandatory 스냅 금지
+    scrollOverflow: true,
+    fitToSection: false,
     scrollingSpeed: prefersReducedMotion ? 0 : 700,
-    css3: true,                  // GPU 가속 transform
+    css3: true,
 
-    // 네비게이션
+    // 수직 네비게이션 (우측 도트)
     navigation: true,
     navigationPosition: 'right',
     anchors: ['intro', ...APP_DATA.modules.map(m => m.id)],
     navigationTooltips: ['시작', ...APP_DATA.modules.map(m => m.title)],
     showActiveTooltip: true,
 
+    // 수평 슬라이드 (모듈 내 페이지 전환)
+    controlArrows: true,              // ← → 화살표 버튼
+    slidesNavigation: true,           // 하단 도트
+    slidesNavPosition: 'bottom',
+    loopHorizontal: false,            // 마지막→첫 슬라이드 순환 안 함
+
     // 반응형
-    responsiveWidth: 768,        // 768px 이하에서 일반 스크롤로 전환
+    responsiveWidth: 768,
     responsiveHeight: 400,
 
     // 접근성
     keyboardScrolling: true,
     animateAnchor: !prefersReducedMotion,
-    recordHistory: true,         // 뒤로가기 지원
+    recordHistory: true,
 
     // 이벤트
     afterLoad: function(origin, destination) {
