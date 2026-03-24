@@ -17,12 +17,12 @@
 7. [콜아웃 박스](#7-콜아웃-박스)
 8. [Reduced Motion 대응](#8-reduced-motion-대응)
 
-### Part C: CSS 컴포넌트 카탈로그 (100개)
-9. [입문: 기본 UI 및 인터랙션 (1-20)](#9-입문-기본-ui-및-인터랙션)
-10. [중급: 폼 입력 및 데이터 처리 (21-40)](#10-중급-폼-입력-및-데이터-처리)
-11. [고급: 데이터 시각화 및 대시보드 (41-60)](#11-고급-데이터-시각화-및-대시보드)
-12. [실전: 미디어 및 인터랙티브 요소 (61-80)](#12-실전-미디어-및-인터랙티브-요소)
-13. [심화: 유틸리티 및 특수 UI (81-100)](#13-심화-유틸리티-및-특수-ui)
+### Part C: 강좌 전용 컴포넌트 (FDE 미포함분)
+9. [기본 UI](#9-기본-ui)
+10. [폼 & 입력](#10-폼--입력)
+11. [데이터 표시](#11-데이터-표시)
+12. [인터랙티브](#12-인터랙티브)
+13. [레이아웃 & 유틸리티](#13-레이아웃--유틸리티)
 
 ---
 
@@ -1393,30 +1393,36 @@ if (prefersReducedMotion) {
 
 ---
 
-# Part C: CSS 컴포넌트 카탈로그
+# Part C: 강좌 전용 컴포넌트 (FDE 미포함분)
 
-강좌에서 필요할 때 사용할 수 있는 100개 컴포넌트. FDE components.css에 이미 포함된 것은 `[FDE]`로 표시.
-나머지는 `course.css`의 `@layer custom`에 추가한다.
+FDE `components.css`에 이미 포함된 것과 `_vendor/js/` 라이브러리로 처리되는 것은 제외.
+**강좌에서 추가로 필요한 컴포넌트만** 수록한다. 모두 `course.css`의 `@layer custom`에 추가.
+
+### 제외 목록 (이미 존재)
+
+| 제공처 | 컴포넌트 |
+|--------|---------|
+| **FDE components.css** | Button, Card, Badge, Modal, Topbar/Navbar, Sidebar, Spinner, Form inputs, Callout, Tabs, Dropdown, Progress Bar |
+| **Tippy.js** | Tooltip, Popover |
+| **Notyf** | Toast |
+| **Flatpickr** | Date Picker, Time Picker, Calendar |
+| **Tom Select / Choices.js** | Select, Multi-select, Auto-complete |
+| **Sortable.js** | Drag & Drop List, Kanban Board |
+| **FilePond** | File Uploader |
+| **ApexCharts** | 모든 차트 (bar, line, pie, donut, radar, heatmap, area, scatter, gantt) |
+| **interact.js** | Draggable Window |
+| **Hotkeys.js** | Keyboard Shortcuts |
+| **Fuse.js** | Search Bar (fuzzy) |
+| **Anime.js** | Typewriter Effect |
+| **GSAP** | Parallax, Scroll animations |
+| **Fullpage.js** | Scroll Indicator, Section navigation |
+| **dark-mode.js** | Dark Mode Toggle |
 
 ---
 
-## 9. 입문: 기본 UI 및 인터랙션
+## 9. 기본 UI
 
-### 9.1 Accordion `[FDE]`
-
-```html
-<div class="accordion">
-  <div class="accordion__item">
-    <button class="accordion__header" aria-expanded="false">
-      <span>섹션 제목</span>
-      <span class="accordion__icon">▸</span>
-    </button>
-    <div class="accordion__body">
-      <div class="accordion__content">내용</div>
-    </div>
-  </div>
-</div>
-```
+### 9.1 Accordion
 
 ```css
 @layer custom {
@@ -1446,59 +1452,24 @@ document.querySelectorAll('.accordion__header').forEach(btn => {
 ```css
 @layer custom {
   .alert { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); border-left: 4px solid; font-size: var(--text-sm); margin: var(--space-4) 0; }
-  .alert--info { background: var(--color-info-light, rgba(96,165,250,0.08)); border-color: var(--color-info); }
-  .alert--success { background: var(--color-success-light, rgba(52,211,153,0.08)); border-color: var(--color-success); }
-  .alert--warning { background: var(--color-warning-light, rgba(251,191,36,0.08)); border-color: var(--color-warning); }
-  .alert--error { background: var(--color-error-light, rgba(248,113,113,0.08)); border-color: var(--color-error); }
+  .alert--info { background: rgba(96,165,250,0.08); border-color: var(--color-info); }
+  .alert--success { background: rgba(52,211,153,0.08); border-color: var(--color-success); }
+  .alert--warning { background: rgba(251,191,36,0.08); border-color: var(--color-warning); }
+  .alert--error { background: rgba(248,113,113,0.08); border-color: var(--color-error); }
   .alert__title { font-weight: 700; margin-bottom: var(--space-1); }
 }
 ```
 
-### 9.3 Badge `[FDE]`
-
-```html
-<span class="badge badge--primary">MVP</span>
-<span class="badge badge--success">통과</span>
-<span class="badge badge--error">실패</span>
-<span class="badge badge--warning">주의</span>
-```
-
-### 9.4 Breadcrumb
+### 9.3 Breadcrumb
 
 ```css
 @layer custom {
   .breadcrumb { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--color-text-muted); flex-wrap: wrap; }
-  .breadcrumb__sep { color: var(--color-text-muted); }
-  .breadcrumb__item { color: var(--color-text-secondary); }
   .breadcrumb__item--active { color: var(--color-text); font-weight: 600; }
 }
 ```
 
-### 9.5 Button `[FDE]`
-
-```html
-<button class="btn btn--primary">기본</button>
-<button class="btn btn--ghost">고스트</button>
-<button class="btn btn--sm">작게</button>
-<button class="btn btn--lg">크게</button>
-<button class="btn btn--icon"><svg>...</svg></button>
-<button class="btn btn--primary" disabled>비활성</button>
-<button class="btn btn--primary btn--loading">
-  <span class="spinner spinner--sm"></span> 로딩 중
-</button>
-```
-
-### 9.6 Card `[FDE]`
-
-```html
-<div class="card">
-  <div class="card__header">제목</div>
-  <div class="card__body">내용</div>
-  <div class="card__footer">푸터</div>
-</div>
-```
-
-### 9.7 Carousel
+### 9.4 Carousel
 
 ```css
 @layer custom {
@@ -1509,233 +1480,48 @@ document.querySelectorAll('.accordion__header').forEach(btn => {
   .carousel__btn--prev { left: var(--space-3); }
   .carousel__btn--next { right: var(--space-3); }
   .carousel__dots { display: flex; justify-content: center; gap: var(--space-2); margin-top: var(--space-3); }
-  .carousel__dot { width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--color-text-muted); border: none; cursor: pointer; transition: all 0.3s; }
+  .carousel__dot { width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--color-text-muted); border: none; cursor: pointer; }
   .carousel__dot.active { background: var(--color-primary); width: 24px; }
 }
 ```
 
-### 9.8 Checkbox
+### 9.5 Close Button
 
 ```css
 @layer custom {
-  .checkbox { display: flex; align-items: center; gap: var(--space-2); cursor: pointer; }
-  .checkbox input[type="checkbox"] { accent-color: var(--color-primary); width: 18px; height: 18px; }
-  .checkbox__label { font-size: var(--text-sm); color: var(--color-text); }
+  .btn-close { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border: none; background: transparent; cursor: pointer; border-radius: var(--radius-sm); color: var(--color-text-muted); font-size: 18px; }
+  .btn-close:hover { background: rgba(248,113,113,0.1); color: var(--color-error); }
 }
 ```
 
-### 9.9 Close Button
-
-```css
-@layer custom {
-  .btn-close { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border: none; background: transparent; cursor: pointer; border-radius: var(--radius-sm); color: var(--color-text-muted); font-size: 18px; transition: all 0.2s; }
-  .btn-close:hover { background: var(--color-error-light); color: var(--color-error); }
-}
-```
-
-### 9.10 Dropdown `[FDE]`
-
-```css
-@layer custom {
-  .dropdown { position: relative; display: inline-block; }
-  .dropdown__menu { position: absolute; top: 100%; left: 0; min-width: 180px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); padding: var(--space-2) 0; z-index: 100; opacity: 0; transform: translateY(-4px); pointer-events: none; transition: all 0.2s var(--ease-out); }
-  .dropdown.open .dropdown__menu { opacity: 1; transform: translateY(0); pointer-events: auto; }
-  .dropdown__item { padding: var(--space-2) var(--space-4); font-size: var(--text-sm); cursor: pointer; color: var(--color-text); transition: background 0.15s; }
-  .dropdown__item:hover { background: var(--color-surface-hover); }
-}
-```
-
-### 9.11 List Group
+### 9.6 List Group
 
 ```css
 @layer custom {
   .list-group { border: 1px solid var(--color-border-light); border-radius: var(--radius-md); overflow: hidden; }
-  .list-group__item { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border-light); font-size: var(--text-sm); display: flex; align-items: center; gap: var(--space-3); transition: background 0.15s; }
+  .list-group__item { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border-light); font-size: var(--text-sm); display: flex; align-items: center; gap: var(--space-3); }
   .list-group__item:last-child { border-bottom: none; }
   .list-group__item:hover { background: var(--color-surface-hover); }
   .list-group__item.active { background: var(--color-primary-light); color: var(--color-primary); font-weight: 600; }
 }
 ```
 
-### 9.12 Modal `[FDE]`
-
-```css
-@layer custom {
-  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
-  .modal-overlay.open { opacity: 1; pointer-events: auto; }
-  .modal { background: var(--color-surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-xl); max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto; transform: scale(0.95); transition: transform 0.3s var(--ease-out); }
-  .modal-overlay.open .modal { transform: scale(1); }
-  .modal__header { padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--color-border-light); display: flex; justify-content: space-between; align-items: center; }
-  .modal__body { padding: var(--space-5); }
-  .modal__footer { padding: var(--space-3) var(--space-5); border-top: 1px solid var(--color-border-light); display: flex; justify-content: flex-end; gap: var(--space-2); }
-}
-```
-
-### 9.13 Navbar `[FDE]`
-
-FDE의 `.topbar` 컴포넌트 사용.
-
-### 9.14 Pagination
+### 9.7 Pagination
 
 ```css
 @layer custom {
   .pagination { display: flex; align-items: center; gap: var(--space-1); }
-  .pagination__btn { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); cursor: pointer; font-size: var(--text-sm); transition: all 0.2s; }
+  .pagination__btn { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); cursor: pointer; font-size: var(--text-sm); }
   .pagination__btn:hover { border-color: var(--color-primary); color: var(--color-primary); }
   .pagination__btn.active { background: var(--color-primary); color: #fff; border-color: var(--color-primary); }
-  .pagination__btn:disabled { opacity: 0.4; cursor: not-allowed; }
 }
 ```
-
-### 9.15 Popover
-
-```css
-@layer custom {
-  .popover { position: absolute; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); padding: var(--space-4); max-width: 300px; z-index: 100; }
-  .popover__arrow { position: absolute; width: 10px; height: 10px; background: var(--color-surface); border: 1px solid var(--color-border); transform: rotate(45deg); }
-}
-```
-
-Tippy.js로 구현 권장.
-
-### 9.16 Progress Bar `[FDE]`
-
-```html
-<div class="progress">
-  <div class="progress__bar" style="width: 65%">65%</div>
-</div>
-```
-
-```css
-@layer custom {
-  .progress { height: 8px; background: var(--color-border-light); border-radius: var(--radius-full); overflow: hidden; }
-  .progress__bar { height: 100%; background: var(--color-primary); border-radius: var(--radius-full); transition: width 0.5s var(--ease-out); font-size: 0; }
-  .progress--lg { height: 20px; }
-  .progress--lg .progress__bar { font-size: var(--text-xs); color: #fff; display: flex; align-items: center; justify-content: center; }
-}
-```
-
-### 9.17 Radio Button
-
-```css
-@layer custom {
-  .radio { display: flex; align-items: center; gap: var(--space-2); cursor: pointer; }
-  .radio input[type="radio"] { accent-color: var(--color-primary); width: 18px; height: 18px; }
-}
-```
-
-### 9.18 Spinner `[FDE]`
-
-```html
-<span class="spinner"></span>
-<span class="spinner spinner--sm"></span>
-```
-
-### 9.19 Toast
-
-```css
-@layer custom {
-  .toast-container { position: fixed; bottom: var(--space-6); right: var(--space-6); z-index: 2000; display: flex; flex-direction: column; gap: var(--space-2); }
-  .toast { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); box-shadow: var(--shadow-lg); font-size: var(--text-sm); display: flex; align-items: center; gap: var(--space-3); min-width: 250px; animation: slideInRight 0.3s var(--ease-out); }
-  .toast--success { border-left: 4px solid var(--color-success); }
-  .toast--error { border-left: 4px solid var(--color-error); }
-  @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
-}
-```
-
-### 9.20 Tooltip
-
-Tippy.js로 구현. `data-tippy-content` 속성 사용.
 
 ---
 
-## 10. 중급: 폼 입력 및 데이터 처리
+## 10. 폼 & 입력
 
-### 10.1 Auto-complete
-
-Fuse.js + 커스텀 드롭다운. FDE의 ai-trends-kr 프로토타입 참조.
-
-### 10.2 Color Picker
-
-```css
-@layer custom {
-  .color-picker { display: flex; align-items: center; gap: var(--space-3); }
-  .color-picker__preview { width: 36px; height: 36px; border-radius: var(--radius-sm); border: 2px solid var(--color-border); cursor: pointer; }
-  .color-picker__input { font-family: var(--font-mono); font-size: var(--text-sm); padding: var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-sm); width: 100px; }
-}
-```
-
-### 10.3 Date Picker — Flatpickr (FDE _vendor/js)
-
-### 10.4 File Uploader — FilePond (FDE _vendor/js)
-
-### 10.5 Input Group `[FDE]`
-
-```css
-@layer custom {
-  .input-group { display: flex; align-items: stretch; }
-  .input-group__prepend, .input-group__append { padding: var(--space-2) var(--space-3); background: var(--color-surface-hover); border: 1px solid var(--color-border); display: flex; align-items: center; font-size: var(--text-sm); color: var(--color-text-muted); }
-  .input-group__prepend { border-radius: var(--radius-sm) 0 0 var(--radius-sm); border-right: none; }
-  .input-group__append { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; border-left: none; }
-  .input-group .form__input { border-radius: 0; }
-}
-```
-
-### 10.6 Multi-select — Tom Select (FDE _vendor/js)
-
-### 10.7 Number Input
-
-```css
-@layer custom {
-  .number-input { display: flex; align-items: stretch; }
-  .number-input__btn { width: 36px; background: var(--color-surface-hover); border: 1px solid var(--color-border); cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; transition: background 0.15s; }
-  .number-input__btn:hover { background: var(--color-primary-light); }
-  .number-input__btn:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
-  .number-input__btn:last-child { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
-  .number-input input { text-align: center; width: 60px; border: 1px solid var(--color-border); border-left: none; border-right: none; font-size: var(--text-sm); }
-}
-```
-
-### 10.8 Password Strength Meter
-
-```css
-@layer custom {
-  .pwd-meter { display: flex; gap: 3px; height: 4px; margin-top: var(--space-2); }
-  .pwd-meter__bar { flex: 1; border-radius: 2px; background: var(--color-border-light); transition: background 0.3s; }
-  .pwd-meter[data-strength="1"] .pwd-meter__bar:nth-child(1) { background: var(--color-error); }
-  .pwd-meter[data-strength="2"] .pwd-meter__bar:nth-child(-n+2) { background: var(--color-warning); }
-  .pwd-meter[data-strength="3"] .pwd-meter__bar:nth-child(-n+3) { background: var(--color-info); }
-  .pwd-meter[data-strength="4"] .pwd-meter__bar { background: var(--color-success); }
-}
-```
-
-### 10.9 Range Slider
-
-```css
-@layer custom {
-  .range-slider input[type="range"] { width: 100%; accent-color: var(--color-primary); height: 6px; }
-  .range-slider__labels { display: flex; justify-content: space-between; font-size: var(--text-xs); color: var(--color-text-muted); }
-}
-```
-
-### 10.10 Rating (Stars)
-
-```css
-@layer custom {
-  .rating { display: flex; gap: 2px; }
-  .rating__star { font-size: 24px; cursor: pointer; color: var(--color-border); transition: color 0.15s; }
-  .rating__star.active, .rating__star:hover { color: #fbbf24; }
-  .rating:hover .rating__star { color: var(--color-border); }
-  .rating:hover .rating__star:hover, .rating:hover .rating__star:hover ~ .rating__star { color: var(--color-border); }
-  .rating .rating__star:hover, .rating .rating__star:hover ~ .rating__star { color: #fbbf24; }
-}
-```
-
-### 10.11 Search Bar — Fuse.js 연동 (FDE ai-trends-kr 참조)
-
-### 10.12 Select Dropdown — Tom Select 또는 Choices.js
-
-### 10.13 Switch/Toggle
+### 10.1 Switch/Toggle
 
 ```css
 @layer custom {
@@ -1748,53 +1534,54 @@ Fuse.js + 커스텀 드롭다운. FDE의 ai-trends-kr 프로토타입 참조.
 }
 ```
 
-### 10.14 Tag Input
+### 10.2 Tag Input
 
 ```css
 @layer custom {
   .tag-input { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-md); min-height: 42px; align-items: center; }
   .tag-input:focus-within { border-color: var(--color-primary); box-shadow: 0 0 0 3px var(--color-primary-light); }
-  .tag { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-2); background: var(--color-primary-light); color: var(--color-primary); border-radius: var(--radius-sm); font-size: var(--text-xs); font-weight: 500; }
-  .tag__remove { cursor: pointer; font-size: 14px; line-height: 1; opacity: 0.6; }
+  .tag { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-2); background: var(--color-primary-light); color: var(--color-primary); border-radius: var(--radius-sm); font-size: var(--text-xs); }
+  .tag__remove { cursor: pointer; opacity: 0.6; }
   .tag__remove:hover { opacity: 1; }
-  .tag-input__field { border: none; outline: none; font-size: var(--text-sm); flex: 1; min-width: 80px; background: transparent; color: var(--color-text); }
+  .tag-input__field { border: none; outline: none; font-size: var(--text-sm); flex: 1; min-width: 80px; background: transparent; }
 }
 ```
 
-### 10.15 Textarea (Auto-resize)
-
-```javascript
-document.querySelectorAll('.textarea--auto').forEach(el => {
-  el.addEventListener('input', () => {
-    el.style.height = 'auto';
-    el.style.height = el.scrollHeight + 'px';
-  });
-});
-```
-
-### 10.16 Time Picker — Flatpickr enableTime 옵션
-
-### 10.17 Transfer List
+### 10.3 Number Input
 
 ```css
 @layer custom {
-  .transfer { display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--space-3); align-items: center; }
-  .transfer__list { border: 1px solid var(--color-border); border-radius: var(--radius-md); min-height: 200px; overflow-y: auto; }
-  .transfer__controls { display: flex; flex-direction: column; gap: var(--space-2); }
+  .number-input { display: flex; align-items: stretch; }
+  .number-input__btn { width: 36px; background: var(--color-surface-hover); border: 1px solid var(--color-border); cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; }
+  .number-input__btn:hover { background: var(--color-primary-light); }
+  .number-input input { text-align: center; width: 60px; border: 1px solid var(--color-border); border-left: none; border-right: none; }
 }
 ```
 
-### 10.18 Validation Message
+### 10.4 Password Strength Meter
 
 ```css
 @layer custom {
-  .form__error { font-size: var(--text-xs); color: var(--color-error); margin-top: var(--space-1); display: flex; align-items: center; gap: var(--space-1); }
-  .form__input--error { border-color: var(--color-error) !important; }
-  .form__input--success { border-color: var(--color-success) !important; }
+  .pwd-meter { display: flex; gap: 3px; height: 4px; margin-top: var(--space-2); }
+  .pwd-meter__bar { flex: 1; border-radius: 2px; background: var(--color-border-light); transition: background 0.3s; }
+  .pwd-meter[data-strength="1"] .pwd-meter__bar:nth-child(1) { background: var(--color-error); }
+  .pwd-meter[data-strength="2"] .pwd-meter__bar:nth-child(-n+2) { background: var(--color-warning); }
+  .pwd-meter[data-strength="3"] .pwd-meter__bar:nth-child(-n+3) { background: var(--color-info); }
+  .pwd-meter[data-strength="4"] .pwd-meter__bar { background: var(--color-success); }
 }
 ```
 
-### 10.19 Floating Label Input
+### 10.5 Rating (Stars)
+
+```css
+@layer custom {
+  .rating { display: flex; gap: 2px; }
+  .rating__star { font-size: 24px; cursor: pointer; color: var(--color-border); transition: color 0.15s; }
+  .rating__star.active { color: #fbbf24; }
+}
+```
+
+### 10.6 Floating Label Input
 
 ```css
 @layer custom {
@@ -1805,48 +1592,53 @@ document.querySelectorAll('.textarea--auto').forEach(el => {
 }
 ```
 
-### 10.20 OTP Input
+### 10.7 OTP Input
 
 ```css
 @layer custom {
   .otp { display: flex; gap: var(--space-2); justify-content: center; }
-  .otp__digit { width: 48px; height: 56px; text-align: center; font-size: var(--text-2xl); font-family: var(--font-mono); border: 2px solid var(--color-border); border-radius: var(--radius-md); transition: border-color 0.2s; }
-  .otp__digit:focus { border-color: var(--color-primary); outline: none; box-shadow: 0 0 0 3px var(--color-primary-light); }
+  .otp__digit { width: 48px; height: 56px; text-align: center; font-size: var(--text-2xl); font-family: var(--font-mono); border: 2px solid var(--color-border); border-radius: var(--radius-md); }
+  .otp__digit:focus { border-color: var(--color-primary); box-shadow: 0 0 0 3px var(--color-primary-light); }
+}
+```
+
+### 10.8 Validation Message
+
+```css
+@layer custom {
+  .form__error { font-size: var(--text-xs); color: var(--color-error); margin-top: var(--space-1); }
+  .form__input--error { border-color: var(--color-error) !important; }
+  .form__input--success { border-color: var(--color-success) !important; }
+}
+```
+
+### 10.9 Transfer List
+
+```css
+@layer custom {
+  .transfer { display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--space-3); align-items: center; }
+  .transfer__list { border: 1px solid var(--color-border); border-radius: var(--radius-md); min-height: 200px; overflow-y: auto; }
+  .transfer__controls { display: flex; flex-direction: column; gap: var(--space-2); }
 }
 ```
 
 ---
 
-## 11. 고급: 데이터 시각화 및 대시보드
+## 11. 데이터 표시
 
-### 11.1~11.7 차트류
-
-ApexCharts로 구현. Part A 섹션 3 참조 (bar, line, donut, radar, heatmap 상세 옵션).
-추가: area(`type:'area'`), scatter(`type:'scatter'`), pie(`type:'pie'`).
-
-### 11.8~11.11 Data Table
-
-FDE _vendor의 Tabulator.js 또는 커스텀 구현:
+### 11.1 Data Table (Sortable + Filterable)
 
 ```css
 @layer custom {
   .data-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
-  .data-table th { background: var(--color-surface-hover); padding: var(--space-3); text-align: left; font-weight: 600; border-bottom: 2px solid var(--color-border); position: sticky; top: 0; cursor: pointer; }
+  .data-table th { background: var(--color-surface-hover); padding: var(--space-3); text-align: left; font-weight: 600; border-bottom: 2px solid var(--color-border); cursor: pointer; }
   .data-table th:hover { background: var(--color-primary-light); }
   .data-table td { padding: var(--space-3); border-bottom: 1px solid var(--color-border-light); }
   .data-table tr:hover td { background: var(--color-surface-hover); }
-  .data-table__sort-icon { margin-left: var(--space-1); opacity: 0.4; }
-  .data-table th.sorted .data-table__sort-icon { opacity: 1; }
 }
 ```
 
-### 11.12 Kanban Board — Sortable.js (FDE _vendor/js)
-
-### 11.13 Gantt Chart — ApexCharts rangeBar 타입
-
-### 11.14 Heatmap — ApexCharts heatmap (Part A 참조)
-
-### 11.15 Tree View
+### 11.2 Tree View
 
 ```css
 @layer custom {
@@ -1855,14 +1647,13 @@ FDE _vendor의 Tabulator.js 또는 커스텀 구현:
   .tree__folder { cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: var(--space-2); }
   .tree__folder::before { content: '📁'; }
   .tree__folder.open::before { content: '📂'; }
-  .tree__file { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-secondary); }
   .tree__file::before { content: '📄'; }
   .tree__children { padding-left: var(--space-5); border-left: 1px dashed var(--color-border-light); max-height: 0; overflow: hidden; transition: max-height 0.3s; }
   .tree__folder.open + .tree__children { max-height: 2000px; }
 }
 ```
 
-### 11.16 Timeline
+### 11.3 Timeline
 
 ```css
 @layer custom {
@@ -1871,37 +1662,23 @@ FDE _vendor의 Tabulator.js 또는 커스텀 구현:
   .timeline__item { position: relative; margin-bottom: var(--space-6); }
   .timeline__dot { position: absolute; left: calc(-1 * var(--space-8) + 8px); width: 16px; height: 16px; border-radius: 50%; background: var(--color-primary); border: 3px solid var(--color-surface); z-index: 1; }
   .timeline__content { background: var(--color-surface); padding: var(--space-4); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
-  .timeline__date { font-size: var(--text-xs); color: var(--color-text-muted); margin-bottom: var(--space-2); }
+  .timeline__date { font-size: var(--text-xs); color: var(--color-text-muted); }
 }
 ```
 
-### 11.17 Stats Card
+### 11.4 Stats Card
 
 ```css
 @layer custom {
   .stats-card { background: var(--color-surface); border-radius: var(--radius-lg); padding: var(--space-5); box-shadow: var(--shadow-sm); border: 1px solid var(--color-border-light); }
   .stats-card__label { font-size: var(--text-xs); color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
   .stats-card__value { font-size: var(--text-3xl); font-weight: 800; margin: var(--space-2) 0; }
-  .stats-card__trend { font-size: var(--text-sm); display: flex; align-items: center; gap: var(--space-1); }
   .stats-card__trend--up { color: var(--color-success); }
   .stats-card__trend--down { color: var(--color-error); }
 }
 ```
 
-### 11.18 Calendar — Flatpickr inline 모드
-
-### 11.19 Dashboard Layout
-
-```css
-@layer custom {
-  .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--space-4); }
-  .dashboard-grid__full { grid-column: 1 / -1; }
-  .dashboard-grid__half { grid-column: span 2; }
-  @media (max-width: 768px) { .dashboard-grid { grid-template-columns: 1fr; } }
-}
-```
-
-### 11.20 Metric Widget
+### 11.5 Metric Widget
 
 ```css
 @layer custom {
@@ -1912,11 +1689,21 @@ FDE _vendor의 Tabulator.js 또는 커스텀 구현:
 }
 ```
 
+### 11.6 Dashboard Grid
+
+```css
+@layer custom {
+  .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--space-4); }
+  .dashboard-grid__full { grid-column: 1 / -1; }
+  @media (max-width: 768px) { .dashboard-grid { grid-template-columns: 1fr; } }
+}
+```
+
 ---
 
-## 12. 실전: 미디어 및 인터랙티브 요소
+## 12. 인터랙티브
 
-### 12.1 Image Gallery (Lightbox)
+### 12.1 Image Gallery + Lightbox
 
 ```css
 @layer custom {
@@ -1930,89 +1717,25 @@ FDE _vendor의 Tabulator.js 또는 커스텀 구현:
 }
 ```
 
-### 12.2 Infinite Scroll
-
-```javascript
-const observer = new IntersectionObserver((entries) => {
-  if (entries[0].isIntersecting) loadMore();
-}, { rootMargin: '200px' });
-observer.observe(document.querySelector('.scroll-sentinel'));
-```
-
-### 12.3 Lazy Loader
-
-```javascript
-const imgObserver = new IntersectionObserver((entries) => {
-  entries.forEach(e => {
-    if (e.isIntersecting) {
-      e.target.src = e.target.dataset.src;
-      imgObserver.unobserve(e.target);
-    }
-  });
-});
-document.querySelectorAll('img[data-src]').forEach(img => imgObserver.observe(img));
-```
-
-### 12.4 Skeleton Screen `[FDE]`
+### 12.2 Skeleton Screen
 
 ```css
 @layer custom {
   .skeleton { background: linear-gradient(90deg, var(--color-surface-hover) 25%, var(--color-border-light) 50%, var(--color-surface-hover) 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: var(--radius-sm); }
   .skeleton--text { height: 16px; margin-bottom: var(--space-2); }
-  .skeleton--title { height: 24px; width: 60%; margin-bottom: var(--space-3); }
+  .skeleton--title { height: 24px; width: 60%; }
   .skeleton--avatar { width: 48px; height: 48px; border-radius: 50%; }
-  .skeleton--card { height: 200px; }
   @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
 }
 ```
 
-### 12.5 Countdown Timer
-
-```javascript
-function countdown(targetEl, endTime) {
-  function update() {
-    const diff = endTime - Date.now();
-    if (diff <= 0) { targetEl.textContent = '종료'; return; }
-    const h = Math.floor(diff / 3600000);
-    const m = Math.floor((diff % 3600000) / 60000);
-    const s = Math.floor((diff % 60000) / 1000);
-    targetEl.textContent = `${h}시간 ${m}분 ${s}초`;
-    requestAnimationFrame(update);
-  }
-  update();
-}
-```
-
-### 12.6 Drag & Drop List — Sortable.js (FDE _vendor/js)
-
-### 12.7 Parallax Background
-
-```javascript
-window.addEventListener('scroll', () => {
-  const scrolled = window.scrollY;
-  document.querySelectorAll('.parallax').forEach(el => {
-    const speed = parseFloat(el.dataset.speed || 0.5);
-    el.style.transform = `translateY(${scrolled * speed}px)`;
-  });
-}, { passive: true });
-```
-
-### 12.8 Scroll-to-top Button
+### 12.3 Step Progress
 
 ```css
 @layer custom {
-  .scroll-top { position: fixed; bottom: var(--space-6); right: var(--space-6); width: 40px; height: 40px; border-radius: var(--radius-full); background: var(--color-primary); color: #fff; border: none; cursor: pointer; box-shadow: var(--shadow-md); opacity: 0; transform: translateY(20px); transition: all 0.3s; z-index: 100; display: flex; align-items: center; justify-content: center; }
-  .scroll-top.visible { opacity: 1; transform: translateY(0); }
-}
-```
-
-### 12.9 Step Progress
-
-```css
-@layer custom {
-  .steps { display: flex; align-items: center; gap: 0; }
+  .steps { display: flex; align-items: center; }
   .step { display: flex; flex-direction: column; align-items: center; flex: 1; position: relative; }
-  .step__circle { width: 32px; height: 32px; border-radius: 50%; background: var(--color-border-light); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: var(--text-sm); z-index: 1; transition: all 0.3s; }
+  .step__circle { width: 32px; height: 32px; border-radius: 50%; background: var(--color-border-light); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: var(--text-sm); z-index: 1; }
   .step.active .step__circle { background: var(--color-primary); color: #fff; }
   .step.done .step__circle { background: var(--color-success); color: #fff; }
   .step__label { font-size: var(--text-xs); margin-top: var(--space-2); color: var(--color-text-muted); }
@@ -2022,7 +1745,7 @@ window.addEventListener('scroll', () => {
 }
 ```
 
-### 12.10 Comparison Slider (Before/After)
+### 12.4 Comparison Slider (Before/After)
 
 ```css
 @layer custom {
@@ -2033,47 +1756,58 @@ window.addEventListener('scroll', () => {
 }
 ```
 
+### 12.5 Virtual List
+
+```javascript
+function virtualList(container, items, rowHeight, renderRow) {
+  const viewport = container.clientHeight;
+  const buffer = 5;
+  const spacer = document.createElement('div');
+  spacer.style.height = (items.length * rowHeight) + 'px';
+  container.appendChild(spacer);
+  const content = document.createElement('div');
+  content.style.position = 'absolute';
+  content.style.width = '100%';
+  container.appendChild(content);
+
+  function render() {
+    const scrollTop = container.scrollTop;
+    const start = Math.max(0, Math.floor(scrollTop / rowHeight) - buffer);
+    const end = Math.min(items.length, Math.ceil((scrollTop + viewport) / rowHeight) + buffer);
+    content.style.top = (start * rowHeight) + 'px';
+    content.innerHTML = '';
+    for (let i = start; i < end; i++) content.appendChild(renderRow(items[i], i));
+  }
+  container.addEventListener('scroll', () => requestAnimationFrame(render), { passive: true });
+  render();
+}
+```
+
 ---
 
-## 13. 심화: 유틸리티 및 특수 UI
+## 13. 레이아웃 & 유틸리티
 
 ### 13.1 Context Menu
 
 ```css
 @layer custom {
   .context-menu { position: fixed; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); padding: var(--space-2) 0; z-index: 2000; min-width: 160px; }
-  .context-menu__item { padding: var(--space-2) var(--space-4); font-size: var(--text-sm); cursor: pointer; display: flex; align-items: center; gap: var(--space-3); }
+  .context-menu__item { padding: var(--space-2) var(--space-4); font-size: var(--text-sm); cursor: pointer; }
   .context-menu__item:hover { background: var(--color-surface-hover); }
   .context-menu__sep { height: 1px; background: var(--color-border-light); margin: var(--space-1) 0; }
 }
 ```
 
-### 13.2 Cookie Banner
+### 13.2 Full Screen Overlay
 
 ```css
 @layer custom {
-  .cookie-banner { position: fixed; bottom: 0; left: 0; right: 0; background: var(--color-surface); border-top: 1px solid var(--color-border); padding: var(--space-4) var(--space-6); display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); z-index: 1000; box-shadow: var(--shadow-lg); }
-  @media (max-width: 480px) { .cookie-banner { flex-direction: column; text-align: center; } }
-}
-```
-
-### 13.3 Dark Mode Toggle — `components/dark-mode.js` 사용
-
-### 13.4 Draggable Window — interact.js (FDE _vendor/js)
-
-### 13.5 Full Screen Overlay
-
-```css
-@layer custom {
-  .overlay { position: fixed; inset: 0; background: var(--color-background); z-index: 1000; display: flex; flex-direction: column; opacity: 0; pointer-events: none; transition: opacity 0.3s; overflow-y: auto; }
+  .overlay { position: fixed; inset: 0; background: var(--color-background); z-index: 1000; opacity: 0; pointer-events: none; transition: opacity 0.3s; overflow-y: auto; }
   .overlay.open { opacity: 1; pointer-events: auto; }
-  .overlay__close { position: absolute; top: var(--space-4); right: var(--space-4); }
 }
 ```
 
-### 13.6 Keyboard Shortcuts — Hotkeys.js (FDE _vendor/js)
-
-### 13.7 Loading Overlay
+### 13.3 Loading Overlay
 
 ```css
 @layer custom {
@@ -2082,28 +1816,38 @@ window.addEventListener('scroll', () => {
 }
 ```
 
-### 13.8 Price Table
+### 13.4 Price Table
 
 ```css
 @layer custom {
   .price-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-4); }
   .price-card { background: var(--color-surface); border: 1px solid var(--color-border-light); border-radius: var(--radius-lg); padding: var(--space-6); text-align: center; transition: all 0.3s; }
   .price-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
-  .price-card--featured { border-color: var(--color-primary); position: relative; }
+  .price-card--featured { border-color: var(--color-primary); }
   .price-card__amount { font-size: var(--text-4xl); font-weight: 800; margin: var(--space-4) 0; }
-  .price-card__period { font-size: var(--text-sm); color: var(--color-text-muted); }
-  .price-card__features { list-style: none; padding: 0; margin: var(--space-6) 0; text-align: left; }
-  .price-card__features li { padding: var(--space-2) 0; border-bottom: 1px solid var(--color-border-light); font-size: var(--text-sm); }
 }
 ```
 
-### 13.9 Resizable Sidebar — FDE `.sidebar` + CSS `resize: horizontal`
+### 13.5 Split Pane
 
-### 13.10 Scroll Indicator — 진행률 표시바 (Part A 섹션 4.5 참조)
+```css
+@layer custom {
+  .split-pane { display: flex; height: 100%; }
+  .split-pane__divider { width: 6px; background: var(--color-border); cursor: col-resize; flex-shrink: 0; }
+  .split-pane__divider:hover { background: var(--color-primary); }
+}
+```
 
-### 13.11 Skeleton Loader — 9.4 참조 (12.4와 동일)
+### 13.6 Sticky Header
 
-### 13.12 Splash Screen
+```css
+@layer custom {
+  .sticky-header { position: sticky; top: 0; z-index: 100; background: var(--color-surface); backdrop-filter: blur(8px); border-bottom: 1px solid var(--color-border-light); }
+  .sticky-header.scrolled { box-shadow: var(--shadow-md); }
+}
+```
+
+### 13.7 Splash Screen
 
 ```css
 @layer custom {
@@ -2114,101 +1858,31 @@ window.addEventListener('scroll', () => {
 }
 ```
 
-### 13.13 Split Pane
+### 13.8 Cookie Banner
 
 ```css
 @layer custom {
-  .split-pane { display: flex; height: 100%; }
-  .split-pane__left, .split-pane__right { overflow: auto; }
-  .split-pane__divider { width: 6px; background: var(--color-border); cursor: col-resize; flex-shrink: 0; transition: background 0.2s; }
-  .split-pane__divider:hover { background: var(--color-primary); }
+  .cookie-banner { position: fixed; bottom: 0; left: 0; right: 0; background: var(--color-surface); border-top: 1px solid var(--color-border); padding: var(--space-4) var(--space-6); display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); z-index: 1000; }
+  @media (max-width: 480px) { .cookie-banner { flex-direction: column; text-align: center; } }
 }
 ```
 
-### 13.14 Sticky Header
+### 13.9 Scroll-to-top
 
 ```css
 @layer custom {
-  .sticky-header { position: sticky; top: 0; z-index: 100; background: var(--color-surface); backdrop-filter: blur(8px); border-bottom: 1px solid var(--color-border-light); transition: box-shadow 0.3s; }
-  .sticky-header.scrolled { box-shadow: var(--shadow-md); }
+  .scroll-top { position: fixed; bottom: var(--space-6); right: var(--space-6); width: 40px; height: 40px; border-radius: var(--radius-full); background: var(--color-primary); color: #fff; border: none; cursor: pointer; box-shadow: var(--shadow-md); opacity: 0; transform: translateY(20px); transition: all 0.3s; z-index: 100; }
+  .scroll-top.visible { opacity: 1; transform: translateY(0); }
 }
 ```
 
-### 13.15 Tab System `[FDE]`
-
-```css
-@layer custom {
-  .tabs__header { display: flex; border-bottom: 2px solid var(--color-border-light); gap: 0; }
-  .tabs__btn { padding: var(--space-3) var(--space-4); border: none; background: none; font-weight: 600; font-size: var(--text-sm); color: var(--color-text-muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s; }
-  .tabs__btn:hover { color: var(--color-text); }
-  .tabs__btn.active { color: var(--color-primary); border-bottom-color: var(--color-primary); }
-  .tabs__content { display: none; padding: var(--space-4) 0; }
-  .tabs__content.active { display: block; }
-}
-```
-
-### 13.16 Typewriter Effect — Anime.js (Group Chat과 동일 기법)
-
-### 13.17 Virtual List
+### 13.10 Lazy Loading
 
 ```javascript
-// 대량 데이터 효율적 렌더링
-function virtualList(container, items, rowHeight, renderRow) {
-  const totalHeight = items.length * rowHeight;
-  const viewport = container.clientHeight;
-  const buffer = 5;
-
-  container.style.overflow = 'auto';
-  container.style.position = 'relative';
-
-  const spacer = document.createElement('div');
-  spacer.style.height = totalHeight + 'px';
-  container.appendChild(spacer);
-
-  const content = document.createElement('div');
-  content.style.position = 'absolute';
-  content.style.width = '100%';
-  container.appendChild(content);
-
-  function render() {
-    const scrollTop = container.scrollTop;
-    const startIdx = Math.max(0, Math.floor(scrollTop / rowHeight) - buffer);
-    const endIdx = Math.min(items.length, Math.ceil((scrollTop + viewport) / rowHeight) + buffer);
-
-    content.style.top = (startIdx * rowHeight) + 'px';
-    content.innerHTML = '';
-    for (let i = startIdx; i < endIdx; i++) {
-      content.appendChild(renderRow(items[i], i));
-    }
-  }
-
-  container.addEventListener('scroll', () => requestAnimationFrame(render), { passive: true });
-  render();
-}
+const imgObserver = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) { e.target.src = e.target.dataset.src; imgObserver.unobserve(e.target); }
+  });
+});
+document.querySelectorAll('img[data-src]').forEach(img => imgObserver.observe(img));
 ```
-
-### 13.18~13.20 기타
-
-- **Weather Widget**: fetch API + JSON 파싱 예제
-- **Notification Bell**: Badge + Dropdown 조합
-- **Pull to Refresh**: touchstart/touchmove/touchend 제스처
-
----
-
-# 부록: FDE 컴포넌트 매핑
-
-이미 FDE `components.css`에 포함된 컴포넌트 (`[FDE]` 표시된 것):
-
-| FDE 클래스 | 카탈로그 번호 |
-|-----------|-------------|
-| `.btn`, `.btn--primary`, `.btn--ghost` | 9.5 Button |
-| `.card`, `.card__header/__body/__footer` | 9.6 Card |
-| `.badge`, `.badge--*` | 9.3 Badge |
-| `.modal`, `.modal-overlay` | 9.12 Modal |
-| `.topbar`, `.sidebar` | 9.13 Navbar |
-| `.spinner`, `.spinner--sm` | 9.18 Spinner |
-| `.form__input`, `.form__label` | 10.5 Input |
-| `.callout`, `.callout--*` | 7 Callout |
-| `.tabs__*` | 13.15 Tab System |
-
-FDE에 없는 컴포넌트는 `course.css`의 `@layer custom`에 추가한다.
