@@ -14,8 +14,8 @@ pub trait PaneSpawner {
 }
 
 fn which_exists(name: &str) -> bool {
-    Command::new("which")
-        .arg(name)
+    Command::new("sh")
+        .args(["-c", &format!("command -v {name}")])
         .output()
         .map(|o| o.status.success())
         .unwrap_or(false)
@@ -141,14 +141,16 @@ impl PaneSpawner for SubprocessSpawner {
     }
 
     fn spawn(&self, worker_id: u32, command: &str) -> Result<PaneHandle, String> {
-        let child = Command::new("sh")
+        let mut child = Command::new("sh")
             .args(["-c", command])
             .spawn()
             .map_err(|e| format!("subprocess spawn failed: {e}"))?;
 
         let pid = child.id();
-        // Leak the Child so it runs in the background (don't wait)
-        std::mem::forget(child);
+        // Spawn a reaper thread to avoid zombie processes
+        std::thread::spawn(move || {
+            let _ = child.wait();
+        });
 
         Ok(PaneHandle {
             worker_id,

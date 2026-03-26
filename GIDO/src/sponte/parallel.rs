@@ -30,25 +30,44 @@ impl ProcessLock {
         if let Some(parent) = lock_path.parent() {
             std::fs::create_dir_all(parent).ok();
         }
-        // Check if existing PID is alive
-        if lock_path.exists() {
-            if let Ok(content) = std::fs::read_to_string(lock_path) {
-                if let Ok(pid) = content.trim().parse::<u32>() {
-                    // Check /proc/{pid} exists (Linux-specific)
-                    if Path::new(&format!("/proc/{pid}")).exists() {
-                        return Err(format!(
-                            "이미 실행 중인 sponte 프로세스가 있습니다 (PID: {pid})"
-                        ));
+        match std::fs::OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(lock_path)
+        {
+            Ok(mut f) => {
+                use std::io::Write;
+                write!(f, "{}", std::process::id()).ok();
+                Ok(Self {
+                    path: lock_path.to_path_buf(),
+                })
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                // Check if stale
+                if let Ok(content) = std::fs::read_to_string(lock_path) {
+                    if let Ok(pid) = content.trim().parse::<u32>() {
+                        if Path::new(&format!("/proc/{pid}")).exists() {
+                            return Err(format!(
+                                "이미 실행 중인 sponte 프로세스가 있습니다 (PID: {pid})"
+                            ));
+                        }
                     }
                 }
+                // Stale — remove and retry once
+                std::fs::remove_file(lock_path).ok();
+                let mut f = std::fs::OpenOptions::new()
+                    .create_new(true)
+                    .write(true)
+                    .open(lock_path)
+                    .map_err(|e| format!("Lock acquire after stale cleanup failed: {e}"))?;
+                use std::io::Write;
+                write!(f, "{}", std::process::id()).ok();
+                Ok(Self {
+                    path: lock_path.to_path_buf(),
+                })
             }
+            Err(e) => Err(format!("Lock acquire failed: {e}")),
         }
-        // Write our PID
-        std::fs::write(lock_path, format!("{}", std::process::id()))
-            .map_err(|e| format!("Lock 파일 쓰기 실패: {e}"))?;
-        Ok(Self {
-            path: lock_path.to_path_buf(),
-        })
     }
 }
 
@@ -178,8 +197,11 @@ fn cherry_pick_from_worktree(
     use std::process::{Command, Stdio};
 
     // Get the diff from the worktree
+    let wt_str = worktree_path
+        .to_str()
+        .ok_or_else(|| format!("Non-UTF-8 path: {:?}", worktree_path))?;
     let diff_output = Command::new("git")
-        .args(["-C", worktree_path.to_str().unwrap_or("."), "diff", pre_hash])
+        .args(["-C", wt_str, "diff", "--binary", pre_hash])
         .output()
         .map_err(|e| format!("git diff 실패: {e}"))?;
 
@@ -195,13 +217,11 @@ fn cherry_pick_from_worktree(
     }
 
     // Apply the diff to the project root
+    let pr_str = project_root
+        .to_str()
+        .ok_or_else(|| format!("Non-UTF-8 path: {:?}", project_root))?;
     let mut apply_proc = Command::new("git")
-        .args([
-            "-C",
-            project_root.to_str().unwrap_or("."),
-            "apply",
-            "--whitespace=nowarn",
-        ])
+        .args(["-C", pr_str, "apply", "--whitespace=nowarn"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -248,11 +268,11 @@ fn pick_best_result<'a>(
         "higher_is_better" => keep_results
             .iter()
             .copied()
-            .max_by(|a, b| a.metric_value.partial_cmp(&b.metric_value).unwrap()),
+            .max_by(|a, b| a.metric_value.total_cmp(&b.metric_value)),
         _ => keep_results
             .iter()
             .copied()
-            .min_by(|a, b| a.metric_value.partial_cmp(&b.metric_value).unwrap()),
+            .min_by(|a, b| a.metric_value.total_cmp(&b.metric_value)),
     }
 }
 
@@ -275,6 +295,18 @@ fn spawn_worker_background(
         ])
         .spawn()
         .map_err(|e| format!("워커 {worker_id} 스폰 실패: {e}"))
+}
+
+/// RAII guard that kills worker processes on drop (including panics).
+struct WorkerGuard(Vec<std::process::Child>);
+
+impl Drop for WorkerGuard {
+    fn drop(&mut self) {
+        for child in &mut self.0 {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
 }
 
 /// Run the parallel orchestrator: N workers, M rounds.
@@ -331,13 +363,13 @@ pub fn run_parallel(config: ParallelConfig) -> Result<(), String> {
     let queue_dir = config.track.queue_dir(&sponte_root, &config.project);
     let queue = Queue::new(&queue_dir)?;
 
-    // Spawn worker processes
-    let mut worker_children: Vec<std::process::Child> = Vec::new();
+    // Spawn worker processes (WorkerGuard ensures cleanup on panic)
+    let mut worker_guard = WorkerGuard(Vec::new());
     for id in 0..config.num_workers {
         match spawn_worker_background(id, config.track, &config.project) {
             Ok(child) => {
                 println!("  {} 워커 {id} 시작 (PID: {})", "↑".cyan(), child.id());
-                worker_children.push(child);
+                worker_guard.0.push(child);
             }
             Err(e) => {
                 eprintln!("  {} 워커 {id} 시작 실패: {e}", "⚠".yellow());
@@ -470,6 +502,9 @@ pub fn run_parallel(config: ParallelConfig) -> Result<(), String> {
             );
         }
 
+        // Capture best_value before this round's updates for ExperimentRecord
+        let best_value_before_round = best_value;
+
         // Pick best KEEP result and cherry-pick to main
         if let Some(best_result) = pick_best_result(&worker_results, &metric_config.metric.direction) {
             println!(
@@ -510,7 +545,7 @@ pub fn run_parallel(config: ParallelConfig) -> Result<(), String> {
         for result in &worker_results {
             let record = ExperimentRecord {
                 id: format!("R{round}W{}", result.worker_id),
-                score_before: best_value,
+                score_before: best_value_before_round,
                 score_after: result.metric_value,
                 status: result.verdict.clone(),
                 description: format!("Round {round} Worker {}", result.worker_id),
@@ -562,11 +597,9 @@ pub fn run_parallel(config: ParallelConfig) -> Result<(), String> {
         round += 1;
     }
 
-    // Shutdown: kill worker processes
+    // Shutdown: kill worker processes (WorkerGuard drop handles kill+wait)
     println!("\n{} 워커 종료 중...", "■".green().bold());
-    for mut child in worker_children {
-        let _ = child.kill();
-    }
+    drop(worker_guard);
 
     // Remove worktrees
     let wt_mgr = WorktreeManager::new(&project_root, &worktrees_dir);

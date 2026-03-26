@@ -49,12 +49,16 @@ impl Queue {
         self.queue_dir.join(format!("w{}.result.json", worker_id))
     }
 
-    /// Write a task file for the given worker (direct write, no temp+rename).
+    /// Write a task file for the given worker (atomic via temp+rename).
     pub fn submit_task(&self, task: &WorkerTask) -> Result<(), String> {
         let json = serde_json::to_string(task)
             .map_err(|e| format!("Failed to serialize task: {}", e))?;
-        std::fs::write(self.task_path(task.worker_id), json)
-            .map_err(|e| format!("Failed to write task file: {}", e))?;
+        let tmp = self.queue_dir.join(format!("w{}.task.tmp", task.worker_id));
+        let path = self.task_path(task.worker_id);
+        std::fs::write(&tmp, &json)
+            .map_err(|e| format!("Failed to write temp task file: {}", e))?;
+        std::fs::rename(&tmp, &path)
+            .map_err(|e| format!("Failed to rename task file: {}", e))?;
         Ok(())
     }
 
@@ -71,12 +75,18 @@ impl Queue {
         Ok(Some(task))
     }
 
-    /// Write a result file and remove the corresponding task file.
+    /// Write a result file (atomic via temp+rename) and remove the corresponding task file.
     pub fn submit_result(&self, result: &WorkerResult) -> Result<(), String> {
         let json = serde_json::to_string(result)
             .map_err(|e| format!("Failed to serialize result: {}", e))?;
-        std::fs::write(self.result_path(result.worker_id), json)
-            .map_err(|e| format!("Failed to write result file: {}", e))?;
+        let tmp = self
+            .queue_dir
+            .join(format!("w{}.result.tmp", result.worker_id));
+        let path = self.result_path(result.worker_id);
+        std::fs::write(&tmp, &json)
+            .map_err(|e| format!("Failed to write temp result file: {}", e))?;
+        std::fs::rename(&tmp, &path)
+            .map_err(|e| format!("Failed to rename result file: {}", e))?;
         // Remove the task file if present (best-effort).
         let task_path = self.task_path(result.worker_id);
         if task_path.exists() {
@@ -105,11 +115,19 @@ impl Queue {
                         Ok(data) => match serde_json::from_str::<WorkerResult>(&data) {
                             Ok(result) => collected.push(result),
                             Err(e) => {
-                                return Err(format!("Failed to deserialize result for worker {}: {}", id, e))
+                                eprintln!(
+                                    "Warning: corrupt result for worker {}, retrying: {}",
+                                    id, e
+                                );
+                                still_waiting.push(id);
                             }
                         },
                         Err(e) => {
-                            return Err(format!("Failed to read result file for worker {}: {}", id, e))
+                            eprintln!(
+                                "Warning: failed to read result for worker {}, retrying: {}",
+                                id, e
+                            );
+                            still_waiting.push(id);
                         }
                     }
                 } else {
@@ -137,7 +155,11 @@ impl Queue {
         for entry in entries.flatten() {
             let path = entry.path();
             if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
-                if name.ends_with(".task.json") || name.ends_with(".result.json") {
+                if name.ends_with(".task.json")
+                    || name.ends_with(".result.json")
+                    || name.ends_with(".task.tmp")
+                    || name.ends_with(".result.tmp")
+                {
                     std::fs::remove_file(&path)
                         .map_err(|e| format!("Failed to remove {:?}: {}", path, e))?;
                 }
