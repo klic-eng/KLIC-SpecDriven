@@ -55,4 +55,16 @@ impl Track {
     pub fn meta_path(&self, sponte_root: &Path, project: &str) -> PathBuf {
         self.base_dir(sponte_root, project).join("meta.toml")
     }
+
+    pub fn queue_dir(&self, sponte_root: &Path, project: &str) -> PathBuf {
+        self.base_dir(sponte_root, project).join("queue")
+    }
+
+    pub fn worktrees_dir(&self, sponte_root: &Path, project: &str) -> PathBuf {
+        self.base_dir(sponte_root, project).join("worktrees")
+    }
+
+    pub fn lock_path(&self, sponte_root: &Path, project: &str) -> PathBuf {
+        self.base_dir(sponte_root, project).join(".lock")
+    }
 }
