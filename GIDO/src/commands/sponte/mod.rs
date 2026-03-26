@@ -5,6 +5,7 @@ pub mod run;
 pub mod setup;
 pub mod status;
 pub mod strategy;
+pub mod worker_cmd;
 
 use clap::Subcommand;
 use gido::sponte::Track;
@@ -89,6 +90,17 @@ pub enum SponteAction {
         #[arg(long)]
         hypotheses: bool,
     },
+    /// 워커 폴링 루프 실행 (parallel 모드에서 오케스트레이터가 스폰)
+    Worker {
+        /// 워커 ID (0부터 시작)
+        #[arg(long)]
+        id: u32,
+        #[arg(long)]
+        track: Track,
+        /// 프로젝트 이름 (예: agent-harness, sejong)
+        #[arg(long)]
+        project: String,
+    },
 }
 
 pub fn handle_sponte(action: SponteAction) -> Result<(), String> {
@@ -132,5 +144,8 @@ pub fn handle_sponte(action: SponteAction) -> Result<(), String> {
             confirmed,
             hypotheses,
         } => query::handle_query(track, &project, failures, confirmed, hypotheses),
+        SponteAction::Worker { id, track, project } => {
+            worker_cmd::handle_worker(track, &project, id)
+        }
     }
 }

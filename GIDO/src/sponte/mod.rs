@@ -18,5 +18,6 @@ pub mod track;
 pub mod veritas;
 pub mod veritas_code;
 pub mod veritas_spec;
+pub mod worker;
 
 pub use track::Track;
