@@ -239,8 +239,8 @@ pub async fn run_suggest(self_correct: bool) -> Result<(), String> {
 
     // === Deficiency Pattern Learning ===
     {
-        use gido::diotima::learner::DeficiencyLearner;
-        use gido::diotima::store::DeficiencyStore;
+        use gido::lacuna::learner::DeficiencyLearner;
+        use gido::lacuna::store::DeficiencyStore;
 
         let store = DeficiencyStore::from_project();
         let all_events = store.load_all_events().unwrap_or_default();
@@ -261,7 +261,7 @@ pub async fn run_suggest(self_correct: bool) -> Result<(), String> {
 
     // === Deficiency Suggestions from latest gap analysis ===
     {
-        use gido::diotima::suggestions::generate_suggestions;
+        use gido::lacuna::suggestions::generate_suggestions;
 
         let specs_dir = gido_paths::specs_dir();
         if specs_dir.exists() {
@@ -273,8 +273,8 @@ pub async fn run_suggest(self_correct: bool) -> Result<(), String> {
                         continue;
                     }
                     if let Ok(gap_result) = crate::commands::gap::analyze_spec(&spec_dir) {
-                        if let Some(ref diotima) = gap_result.diotima {
-                            let suggestions = generate_suggestions(diotima);
+                        if let Some(ref lacuna) = gap_result.lacuna {
+                            let suggestions = generate_suggestions(lacuna);
                             if !suggestions.is_empty() {
                                 if !any_suggestions {
                                     println!(
@@ -296,9 +296,9 @@ pub async fn run_suggest(self_correct: bool) -> Result<(), String> {
                                 println!("    {} {}:", "📜".cyan(), spec_name.bold());
                                 for s in suggestions.iter().take(5) {
                                     let icon = match s.suggestion_type {
-                                        gido::diotima::types::DeficiencySuggestionType::AddRequirement => "🔴",
-                                        gido::diotima::types::DeficiencySuggestionType::FixLayer => "🔒",
-                                        gido::diotima::types::DeficiencySuggestionType::BacklogDefer => "📋",
+                                        gido::lacuna::types::DeficiencySuggestionType::AddRequirement => "🔴",
+                                        gido::lacuna::types::DeficiencySuggestionType::FixLayer => "🔒",
+                                        gido::lacuna::types::DeficiencySuggestionType::BacklogDefer => "📋",
                                     };
                                     println!("      {} [P{}] {}", icon, s.priority, s.description);
                                 }

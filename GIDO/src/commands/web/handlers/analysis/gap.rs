@@ -16,8 +16,8 @@ pub async fn gap_handler() -> Json<GapAnalysisResponse> {
     let mut total_implemented = 0u32;
     let mut total_requirements = 0u32;
 
-    // Collect diotima data from the first spec that has it
-    let mut diotima_summary: Option<DiotimaSummary> = None;
+    // Collect lacuna data from the first spec that has it
+    let mut lacuna_summary: Option<LacunaSummary> = None;
     let mut cycle_dto: Option<ErosCycleSummaryDto> = None;
     let mut suggestion_dtos: Vec<DeficiencySuggestionDto> = Vec::new();
 
@@ -47,19 +47,19 @@ pub async fn gap_handler() -> Json<GapAnalysisResponse> {
             missing.push(format!("G-SFR-{}-{:03}", spec.id.to_uppercase(), i + 1));
         }
 
-        // Try to run diotima analysis for this spec
-        if diotima_summary.is_none() {
+        // Try to run lacuna analysis for this spec
+        if lacuna_summary.is_none() {
             let spec_dir = gido::gido_paths::specs_dir().join(&spec.id);
             if spec_dir.exists() {
                 if let Ok(gap_result) = crate::commands::gap::analyze_spec(&spec_dir) {
-                    if let Some(ref diotima) = gap_result.diotima {
-                        // Convert DiotimaAnalysis → DiotimaSummary
-                        let current_layer = diotima.current_layer.map(|l| l.order()).unwrap_or(0);
+                    if let Some(ref lacuna) = gap_result.lacuna {
+                        // Convert LacunaAnalysis → LacunaSummary
+                        let current_layer = lacuna.current_layer.map(|l| l.order()).unwrap_or(0);
 
-                        let layers: Vec<DiotimaLayerSummary> = diotima
+                        let layers: Vec<LacunaLayerSummary> = lacuna
                             .layers
                             .iter()
-                            .map(|lr| DiotimaLayerSummary {
+                            .map(|lr| LacunaLayerSummary {
                                 layer: lr.layer.order(),
                                 label: lr.layer.label_kr().to_string(),
                                 match_rate: lr.match_rate,
@@ -70,14 +70,14 @@ pub async fn gap_handler() -> Json<GapAnalysisResponse> {
                             })
                             .collect();
 
-                        diotima_summary = Some(DiotimaSummary {
+                        lacuna_summary = Some(LacunaSummary {
                             current_layer,
                             layers,
-                            deficiency_count: diotima.deficiencies.len(),
+                            deficiency_count: lacuna.deficiencies.len(),
                         });
 
-                        // Generate suggestions from diotima analysis
-                        let suggestions = gido::diotima::suggestions::generate_suggestions(diotima);
+                        // Generate suggestions from lacuna analysis
+                        let suggestions = gido::lacuna::suggestions::generate_suggestions(lacuna);
                         suggestion_dtos = suggestions
                             .into_iter()
                             .map(|s| DeficiencySuggestionDto {
@@ -90,7 +90,7 @@ pub async fn gap_handler() -> Json<GapAnalysisResponse> {
                             .collect();
 
                         // Try to get Eros cycle from store
-                        let store = gido::diotima::store::DeficiencyStore::from_project();
+                        let store = gido::lacuna::store::DeficiencyStore::from_project();
                         if let Ok(cycle) = store.get_current_cycle(&spec.id) {
                             cycle_dto = Some(ErosCycleSummaryDto {
                                 cycle_number: cycle.cycle_number,
@@ -129,7 +129,7 @@ pub async fn gap_handler() -> Json<GapAnalysisResponse> {
             needs_work,
         },
         specs: spec_gaps,
-        diotima: diotima_summary,
+        lacuna: lacuna_summary,
         cycle: cycle_dto,
         suggestions: suggestion_dtos,
     })

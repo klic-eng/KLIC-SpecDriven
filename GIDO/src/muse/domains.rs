@@ -77,7 +77,7 @@ impl InstinctCategory {
         } else if lower.contains("deficiency")
             || lower.contains("gap")
             || lower.contains("missing requirement")
-            || lower.contains("diotima")
+            || lower.contains("lacuna")
         {
             InstinctCategory::SpecDeficiency
         } else if lower.contains("architect") || lower.contains("module") {

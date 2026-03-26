@@ -7,8 +7,8 @@ use crate::requirement_ids::extract_first_requirement_id;
 use chrono::Local;
 use clap::Subcommand;
 use colored::Colorize;
-use gido::diotima::analyzer::DiotimaAnalyzer;
-use gido::diotima::types::DiotimaAnalysis;
+use gido::lacuna::analyzer::LacunaAnalyzer;
+use gido::lacuna::types::LacunaAnalysis;
 use regex::Regex;
 use serde::Serialize;
 use std::collections::HashSet;
@@ -57,7 +57,7 @@ pub struct GapAnalysisResult {
     pub design_match: f64,
     pub architecture_compliance: f64,
     pub convention_compliance: f64,
-    pub diotima: Option<DiotimaAnalysis>,
+    pub lacuna: Option<LacunaAnalysis>,
 }
 
 /// 요구사항 갭
@@ -470,7 +470,7 @@ pub fn analyze_spec(spec_dir: &Path) -> Result<GapAnalysisResult, String> {
     let convention_compliance = calculate_convention_score(spec_dir);
 
     // 6. 디오티마 사다리 분석
-    let diotima_reqs: Vec<(String, String, bool)> = requirements
+    let lacuna_reqs: Vec<(String, String, bool)> = requirements
         .iter()
         .map(|r| {
             let is_matched = check_requirement_match(r, &implementation_keywords);
@@ -480,7 +480,7 @@ pub fn analyze_spec(spec_dir: &Path) -> Result<GapAnalysisResult, String> {
         .collect();
 
     let tier = detect_tier(spec_dir);
-    let diotima_analysis = DiotimaAnalyzer::analyze(&spec_name, &tier, &diotima_reqs);
+    let lacuna_analysis = LacunaAnalyzer::analyze(&spec_name, &tier, &lacuna_reqs);
 
     Ok(GapAnalysisResult {
         spec_name,
@@ -492,7 +492,7 @@ pub fn analyze_spec(spec_dir: &Path) -> Result<GapAnalysisResult, String> {
         design_match,
         architecture_compliance,
         convention_compliance,
-        diotima: Some(diotima_analysis),
+        lacuna: Some(lacuna_analysis),
     })
 }
 
@@ -901,10 +901,10 @@ fn print_analysis_result_flat(result: &GapAnalysisResult, verbose: bool) {
     }
 
     // Deficiency flat list (no ladder)
-    if let Some(ref diotima) = result.diotima {
-        if !diotima.deficiencies.is_empty() && verbose {
+    if let Some(ref lacuna) = result.lacuna {
+        if !lacuna.deficiencies.is_empty() && verbose {
             println!("\n  결핍 목록:");
-            for def in &diotima.deficiencies {
+            for def in &lacuna.deficiencies {
                 println!(
                     "    [{:?}] {} — {} ({:?})",
                     def.severity, def.id, def.description, def.layer
@@ -946,10 +946,10 @@ fn print_analysis_result(result: &GapAnalysisResult, verbose: bool) {
         colorize_rate(result.match_rate)
     );
 
-    // Diotima ladder output
-    if let Some(ref diotima) = result.diotima {
+    // Lacuna ladder output
+    if let Some(ref lacuna) = result.lacuna {
         println!("\n  {}", "디오티마 사다리:".yellow());
-        for layer_result in &diotima.layers {
+        for layer_result in &lacuna.layers {
             let status = if !layer_result.unlocked {
                 "\u{2B1C} 잠김".to_string()
             } else if layer_result.is_empty {

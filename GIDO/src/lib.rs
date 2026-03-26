@@ -4,7 +4,7 @@
 
 pub mod code_quality;
 pub mod compliance;
-pub mod diotima;
+pub mod lacuna;
 pub mod gido_paths;
 pub mod llm;
 pub mod mapping;

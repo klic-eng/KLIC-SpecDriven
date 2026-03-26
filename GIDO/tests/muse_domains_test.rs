@@ -131,7 +131,7 @@ fn test_spec_deficiency_domain_from_keyword() {
         InstinctCategory::SpecDeficiency
     );
     assert_eq!(
-        InstinctCategory::from_keyword("diotima"),
+        InstinctCategory::from_keyword("lacuna"),
         InstinctCategory::SpecDeficiency
     );
 }

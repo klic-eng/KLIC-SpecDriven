@@ -270,7 +270,7 @@ pub struct GapAnalysisResponse {
     pub specs: Vec<SpecGap>,
 
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub diotima: Option<DiotimaSummary>,
+    pub lacuna: Option<LacunaSummary>,
 
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cycle: Option<ErosCycleSummaryDto>,
@@ -296,9 +296,9 @@ pub struct SpecGap {
     pub missing_requirements: Vec<String>,
 }
 
-/// Diotima layer summary for web API (simplified from internal DiotimaAnalysis)
+/// Lacuna layer summary for web API (simplified from internal LacunaAnalysis)
 #[derive(Serialize)]
-pub struct DiotimaLayerSummary {
+pub struct LacunaLayerSummary {
     pub layer: u8,
     pub label: String,
     pub match_rate: f64,
@@ -308,11 +308,11 @@ pub struct DiotimaLayerSummary {
     pub missing_count: usize,
 }
 
-/// Diotima analysis summary for web API
+/// Lacuna analysis summary for web API
 #[derive(Serialize)]
-pub struct DiotimaSummary {
+pub struct LacunaSummary {
     pub current_layer: u8,
-    pub layers: Vec<DiotimaLayerSummary>,
+    pub layers: Vec<LacunaLayerSummary>,
     pub deficiency_count: usize,
 }
 
