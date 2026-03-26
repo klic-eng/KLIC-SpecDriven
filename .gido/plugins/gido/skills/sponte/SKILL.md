@@ -1,8 +1,6 @@
 ---
 name: sponte
-description: >
-  Karpathy autoresearch + AgentIR 추론 기반 자율 실험 루프 엔진.
-  spec 트랙(요구사항 품질 최적화)과 code 트랙(코드 메트릭 최적화)을 지원한다.
+description: Sponte 자율 실험 루프 엔진 — spec/code 트랙 최적화
 
   트리거:
   - "자율 실험 루프", "autoresearch", "sponte"

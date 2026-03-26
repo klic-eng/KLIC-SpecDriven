@@ -1,9 +1,6 @@
 ---
 name: analyze:learn-full
-description: >
-  코드베이스를 인터랙티브 HTML 강좌 폴더로 변환 — FDE 디자인 시스템 기반.
-  Fullpage.js 풀스크린 모듈, Vis-network 아키텍처 맵, ApexCharts 차트,
-  Group Chat 시뮬레이션, 코드↔한국어 번역, 용어집 툴팁을 포함한다.
+description: 코드베이스를 인터랙티브 HTML 강좌 폴더로 변환 (Full 모드)
 
   트리거:
   - "강좌 full로 만들어줘", "인터랙티브 강좌"

@@ -1,9 +1,6 @@
 ---
 name: analyze:learn-lite
-description: >
-  코드베이스를 단일 HTML 인터랙티브 강좌 파일로 변환.
-  외부 의존성 없이 자체 CSS/JS 인라인. 스크롤 기반 5-8개 모듈,
-  코드↔한국어 번역, 애니메이션 데이터 흐름, 용어집 툴팁.
+description: 코드베이스를 단일 HTML 강좌 파일로 변환 (Lite 모드)
 
   트리거:
   - "강좌 lite로 만들어줘", "단일 파일 강좌"

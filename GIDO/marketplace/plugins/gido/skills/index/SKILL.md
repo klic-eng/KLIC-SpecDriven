@@ -1,7 +1,6 @@
 ---
 name: index
-description: >
-  GIDO 슬래시 커맨드 전체 인덱스. CLI ↔ 스킬 매핑, 워크플로우, EARS/RFC 2119 표기법 참조.
+description: GIDO 슬래시 커맨드 전체 인덱스 — CLI↔스킬 매핑
 
   트리거:
   - "커맨드 목록", "스킬 목록", "뭐가 있어", "도움말"
