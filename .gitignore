@@ -1,3 +1,6 @@
+# Build artifacts
+target/
+
 # Backup reference implementations
 backup/
 

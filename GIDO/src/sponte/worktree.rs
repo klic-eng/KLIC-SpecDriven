@@ -49,18 +49,29 @@ impl WorktreeManager {
         let branch = format!("sponte-w{worker_id}");
         let wt_path = self.worktrees_dir.join(format!("w{worker_id}"));
 
-        // Remove stale worktree entry if the path doesn't exist but git still tracks it
-        if !wt_path.exists() {
+        // If worktree already exists, remove it first (idempotent re-creation)
+        if wt_path.exists() {
             let _ = Command::new("git")
-                .args(["worktree", "prune"])
+                .args(["worktree", "unlock", wt_path.to_str().unwrap_or("")])
+                .current_dir(&self.project_root)
+                .output();
+            let _ = Command::new("git")
+                .args(["worktree", "remove", wt_path.to_str().unwrap_or(""), "--force"])
                 .current_dir(&self.project_root)
                 .output();
         }
+
+        // Prune stale entries
+        let _ = Command::new("git")
+            .args(["worktree", "prune"])
+            .current_dir(&self.project_root)
+            .output();
 
         let output = Command::new("git")
             .args([
                 "worktree",
                 "add",
+                "--lock",
                 wt_path.to_str().ok_or("Invalid path")?,
                 "-B",
                 &branch,
@@ -88,6 +99,18 @@ impl WorktreeManager {
     pub fn remove(&self, worker_id: u32) -> Result<(), String> {
         let wt_path = self.worktrees_dir.join(format!("w{worker_id}"));
         let branch = format!("sponte-w{worker_id}");
+
+        // Unlock before removing (--lock was used during creation)
+        let _ = Command::new("git")
+            .args(["worktree", "unlock", wt_path.to_str().unwrap_or("")])
+            .current_dir(&self.project_root)
+            .output();
+
+        // Prune stale entries first
+        let _ = Command::new("git")
+            .args(["worktree", "prune"])
+            .current_dir(&self.project_root)
+            .output();
 
         // Remove worktree (--force in case of dirty state)
         let output = Command::new("git")
