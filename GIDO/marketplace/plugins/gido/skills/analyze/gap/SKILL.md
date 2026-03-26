@@ -21,7 +21,7 @@ arguments:
     required: false
     type: boolean
   - name: --flat
-    description: Flat list output without Diotima ladder (legacy compatible)
+    description: Flat list output without Lacuna ladder (legacy compatible)
     required: false
     type: boolean
   - name: --json
@@ -30,7 +30,7 @@ arguments:
     type: boolean
 examples:
   - command: gido analyze gap user-auth
-    description: Analyze user-auth spec with Diotima ladder display
+    description: Analyze user-auth spec with Lacuna ladder display
   - command: gido analyze gap user-auth --flat
     description: Flat list output without ladder (legacy compatible)
   - command: gido analyze gap user-auth --json
@@ -95,7 +95,7 @@ gido analyze gap [spec] [options]
 | `--output` | string | Save analysis result to file | stdout |
 | `--format` | string | Output format: markdown, json, html | markdown |
 | `--detailed` | flag | Include detailed gap breakdown | false |
-| `--flat` | flag | Flat list without Diotima ladder | false |
+| `--flat` | flag | Flat list without Lacuna ladder | false |
 | `--json` | flag | JSON output for CI/CD | false |
 
 ## Match Rate Criteria
@@ -240,9 +240,9 @@ gido analyze gap user-auth --format json --output gap.json
 }
 ```
 
-## Diotima Ladder (Eros Algorithm)
+## Lacuna Ladder (Eros Algorithm)
 
-Gap analysis includes the **Diotima 6-Layer Ladder** — a hierarchical quality assessment inspired by Plato's Symposium.
+Gap analysis includes the **Lacuna 6-Layer Ladder** — a hierarchical quality assessment inspired by Plato's Symposium.
 
 ### Layer Structure
 
@@ -258,7 +258,7 @@ Gap analysis includes the **Diotima 6-Layer Ladder** — a hierarchical quality 
 ### Ladder Display (Default)
 
 ```
-  ╔══ Diotima Ladder: user-auth ══╗
+  ╔══ Lacuna Ladder: user-auth ══╗
   ║ ▓▓▓▓▓▓▓▓░░  기능      70%  ║
   ║ ▓▓▓▓░░░░░░  데이터    40%  🔒 ║
   ║ ░░░░░░░░░░  비기능     0%  🔒 ║
@@ -281,7 +281,7 @@ Each gap analysis generates actionable suggestions:
 ### Output Modes
 
 ```bash
-# Default: Diotima ladder with suggestions
+# Default: Lacuna ladder with suggestions
 gido analyze gap user-auth
 
 # Flat: Legacy-compatible list output

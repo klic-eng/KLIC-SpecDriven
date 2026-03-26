@@ -36,20 +36,19 @@ pub enum TrackConfig {
 
 pub fn create_scaffold(
     sponte_root: &Path,
+    project: &str,
     config: TrackConfig,
 ) -> Result<(), String> {
     let track = match &config {
         TrackConfig::Code(_) => Track::Code,
         TrackConfig::Spec(_) => Track::Spec,
     };
-    let base = track.base_dir(sponte_root);
+    let base = track.base_dir(sponte_root, project);
 
     // Create directories
     let dirs = [
-        base.join("meta_eval"),
         base.join("eval"),
-        base.join("strategy"),
-        base.join("results"),
+        base.join("output"),
         base.join("backups"),
     ];
     for dir in &dirs {
@@ -118,8 +117,8 @@ extract_pattern = "{pattern}"
         ));
     }
 
-    fs::write(base.join("eval/metric_definition.toml"), content)
-        .map_err(|e| format!("metric_definition.toml 쓰기 실패: {e}"))
+    fs::write(base.join("metric.toml"), content)
+        .map_err(|e| format!("metric.toml 쓰기 실패: {e}"))
 }
 
 fn write_spec_metric_definition(base: &Path, config: &SpecTrackConfig) -> Result<(), String> {
@@ -146,8 +145,8 @@ constitution = "gido check compliance --json"
         comp = config.weights_completeness,
         const_ = config.weights_constitution,
     );
-    fs::write(base.join("eval/metric_definition.toml"), content)
-        .map_err(|e| format!("metric_definition.toml 쓰기 실패: {e}"))
+    fs::write(base.join("metric.toml"), content)
+        .map_err(|e| format!("metric.toml 쓰기 실패: {e}"))
 }
 
 fn write_code_program_md(base: &Path, config: &CodeTrackConfig) -> Result<(), String> {
@@ -174,7 +173,7 @@ code
 
 ## 수정 불가 파일
 - .gido/sponte/eval/ (전체)
-- .gido/sponte/meta_eval/ (전체)
+- .gido/sponte/meta.toml (불변)
 {frozen}
 
 ## 시간 예산
@@ -196,8 +195,8 @@ code
         timeout = config.experiment_seconds,
         interval = config.strategy_interval,
     );
-    fs::write(base.join("strategy/program.md"), content)
-        .map_err(|e| format!("program.md 쓰기 실패: {e}"))
+    fs::write(base.join("goal.md"), content)
+        .map_err(|e| format!("goal.md 쓰기 실패: {e}"))
 }
 
 fn write_spec_program_md(base: &Path, config: &SpecTrackConfig) -> Result<(), String> {
@@ -224,7 +223,7 @@ spec
 
 ## 수정 불가 파일
 - .gido/sponte/eval/ (전체)
-- .gido/sponte/meta_eval/ (전체)
+- .gido/sponte/meta.toml (불변)
 {frozen}
 
 ## 전략 사이클 간격
@@ -241,8 +240,8 @@ spec
 "#,
         interval = config.strategy_interval,
     );
-    fs::write(base.join("strategy/program.md"), content)
-        .map_err(|e| format!("program.md 쓰기 실패: {e}"))
+    fs::write(base.join("goal.md"), content)
+        .map_err(|e| format!("goal.md 쓰기 실패: {e}"))
 }
 
 fn write_initial_mem_md(base: &Path) -> Result<(), String> {
@@ -260,8 +259,8 @@ fn write_initial_mem_md(base: &Path) -> Result<(), String> {
 
 ## Open Questions
 "#;
-    fs::write(base.join("mem.md"), content)
-        .map_err(|e| format!("mem.md 쓰기 실패: {e}"))
+    fs::write(base.join("memory.md"), content)
+        .map_err(|e| format!("memory.md 쓰기 실패: {e}"))
 }
 
 fn write_initial_session_md(base: &Path) -> Result<(), String> {
@@ -286,6 +285,7 @@ fn write_initial_session_md(base: &Path) -> Result<(), String> {
 /// Quick scaffold: setup 없이 인라인 인자로 최소 scaffold 생성.
 pub fn quick_scaffold(
     sponte_root: &Path,
+    project: &str,
     _track: Track,
     _goal: &str,
     command: &str,
@@ -305,7 +305,7 @@ pub fn quick_scaffold(
         constraints: vec![],
         guards: vec![],
     });
-    create_scaffold(sponte_root, config)
+    create_scaffold(sponte_root, project, config)
 }
 
 fn write_meta_eval_toml(base: &Path) -> Result<(), String> {
@@ -318,6 +318,6 @@ convergence_speed_weight = 0.25
 improvement_per_experiment_weight = 0.15
 stability_weight = 0.15
 "#;
-    fs::write(base.join("meta_eval/meta_eval.toml"), content)
-        .map_err(|e| format!("meta_eval.toml 쓰기 실패: {e}"))
+    fs::write(base.join("meta.toml"), content)
+        .map_err(|e| format!("meta.toml 쓰기 실패: {e}"))
 }

@@ -10,14 +10,14 @@ use gido::sponte::veritas::Verdict;
 use gido::sponte::Track;
 use std::path::Path;
 
-pub fn handle_strategy(track: Track) -> Result<(), String> {
+pub fn handle_strategy(track: Track, project: &str) -> Result<(), String> {
     let sponte_root = gido_paths::gido_dir().join("sponte");
     let project_root = gido_paths::project_root();
 
-    let mem = Memory::load(&track.mem_path(&sponte_root))?;
-    let mut session = Session::load(&track.session_path(&sponte_root))?;
+    let mem = Memory::load(&track.memory_path(&sponte_root, project))?;
+    let mut session = Session::load(&track.session_path(&sponte_root, project))?;
 
-    let experiment_summary = build_experiment_summary(&sponte_root, &track)?;
+    let experiment_summary = build_experiment_summary(&sponte_root, &track, project)?;
     let mem_summary = format!(
         "Confirmed: {}, Rejected: {}, Bad: {}, Useful: {}",
         mem.confirmed_facts.len(),
@@ -25,11 +25,11 @@ pub fn handle_strategy(track: Track) -> Result<(), String> {
         mem.bad_patterns.len(),
         mem.useful_patterns.len(),
     );
-    let efficiency_summary = build_efficiency_summary(&sponte_root, &track)?;
+    let efficiency_summary = build_efficiency_summary(&sponte_root, &track, project)?;
 
     // Check lateral thinking trigger and hard cap
     let health = StrategyHealth {
-        consecutive_no_improvement: count_consecutive_no_improvement(&sponte_root, &track),
+        consecutive_no_improvement: count_consecutive_no_improvement(&sponte_root, &track, project),
         lateral_thinking_triggered: false,
         last_improvement_round: None,
     };
@@ -68,8 +68,8 @@ pub fn handle_strategy(track: Track) -> Result<(), String> {
     println!("\n{} Contra 분석 완료", "✓".green());
 
     // 2. Radix: strategy redesign
-    let program_md = std::fs::read_to_string(track.program_path(&sponte_root))
-        .map_err(|e| format!("program.md 읽기 실패: {e}"))?;
+    let program_md = std::fs::read_to_string(track.goal_path(&sponte_root, project))
+        .map_err(|e| format!("goal.md 읽기 실패: {e}"))?;
     let radix_prompt = dispatch::build_radix_prompt(&contra_output, &program_md, &mem_summary);
     let radix_output = agent_call_with_retry(&radix_prompt, &project_root, "sonnet", 3)?;
     println!("{} Radix 재설계 완료", "✓".green());
@@ -77,7 +77,7 @@ pub fn handle_strategy(track: Track) -> Result<(), String> {
     // 3. Update session
     session.current_strategy_round += 1;
     session.current_strategy = extract_strategy_summary(&radix_output);
-    session.save(&track.session_path(&sponte_root))?;
+    session.save(&track.session_path(&sponte_root, project))?;
 
     // 4. Append to strategy_log.jsonl
     let log_entry = serde_json::json!({
@@ -87,7 +87,7 @@ pub fn handle_strategy(track: Track) -> Result<(), String> {
         "radix_summary": session.current_strategy,
         "lateral_thinking": lateral_mode,
     });
-    let log_path = track.strategy_log_path(&sponte_root);
+    let log_path = track.strategy_log_path(&sponte_root, project);
     if let Some(parent) = log_path.parent() {
         std::fs::create_dir_all(parent).ok();
     }
@@ -109,17 +109,18 @@ pub fn handle_strategy(track: Track) -> Result<(), String> {
         session.current_strategy.yellow()
     );
     println!(
-        "  다음: `gido sponte run --track {}`로 실험 사이클 재시작",
-        track.as_str()
+        "  다음: `gido sponte run --track {} --project {}`로 실험 사이클 재시작",
+        track.as_str(),
+        project
     );
 
     Ok(())
 }
 
 /// Build a summary of all experiment results for the strategy agent.
-fn build_experiment_summary(sponte_root: &Path, track: &Track) -> Result<String, String> {
+fn build_experiment_summary(sponte_root: &Path, track: &Track, project: &str) -> Result<String, String> {
     let all_results =
-        results::load_results(&track.experiment_results_path(sponte_root)).unwrap_or_default();
+        results::load_results(&track.experiments_path(sponte_root, project)).unwrap_or_default();
 
     let total = all_results.len();
     let keeps = all_results
@@ -156,9 +157,9 @@ fn build_experiment_summary(sponte_root: &Path, track: &Track) -> Result<String,
 }
 
 /// Build an efficiency summary from experiment results.
-fn build_efficiency_summary(sponte_root: &Path, track: &Track) -> Result<String, String> {
+fn build_efficiency_summary(sponte_root: &Path, track: &Track, project: &str) -> Result<String, String> {
     let all_results =
-        results::load_results(&track.experiment_results_path(sponte_root)).unwrap_or_default();
+        results::load_results(&track.experiments_path(sponte_root, project)).unwrap_or_default();
 
     if all_results.is_empty() {
         return Ok("(데이터 없음)".to_string());
@@ -179,9 +180,9 @@ fn build_efficiency_summary(sponte_root: &Path, track: &Track) -> Result<String,
 }
 
 /// Count consecutive non-KEEP results from the end of experiment history.
-fn count_consecutive_no_improvement(sponte_root: &Path, track: &Track) -> u32 {
+fn count_consecutive_no_improvement(sponte_root: &Path, track: &Track, project: &str) -> u32 {
     let all_results =
-        results::load_results(&track.experiment_results_path(sponte_root)).unwrap_or_default();
+        results::load_results(&track.experiments_path(sponte_root, project)).unwrap_or_default();
 
     let mut count = 0u32;
     for result in all_results.iter().rev() {

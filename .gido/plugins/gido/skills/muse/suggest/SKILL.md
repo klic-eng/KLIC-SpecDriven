@@ -517,14 +517,14 @@ gido muse suggest --interactive
 gido muse append --type heartbeat --content "Weekly review: 12 new skills created"
 ```
 
-## Spec Deficiency Suggestions (Diotima Integration)
+## Spec Deficiency Suggestions (Lacuna Integration)
 
-`gido muse suggest` also generates suggestions from **spec gap deficiency patterns** via the Diotima analysis system.
+`gido muse suggest` also generates suggestions from **spec gap deficiency patterns** via the Lacuna analysis system.
 
 ### How It Works
 
 When specs exist with gap analysis data, MUSE automatically:
-1. Runs Diotima analysis on each spec
+1. Runs Lacuna analysis on each spec
 2. Generates `DeficiencySuggestion`s from the analysis
 3. Displays top suggestions grouped by spec
 
@@ -565,7 +565,7 @@ MUSE can evaluate the maturity of learned skills using a 4-layer model:
 
 ```rust
 // Usage in code:
-use gido::diotima::skill_maturity::evaluate_skill_maturity;
+use gido::lacuna::skill_maturity::evaluate_skill_maturity;
 let maturity = evaluate_skill_maturity("error-handling", &instincts);
 // maturity.overall_score → 0-100
 // maturity.layers → [Trigger, Accuracy, Coverage, Efficiency]

@@ -17,17 +17,10 @@ fn test_track_base_dir_spec() {
 }
 
 #[test]
-fn test_track_results_dir() {
+fn test_track_memory_path() {
     let root = PathBuf::from("/tmp/test-project/.gido/sponte");
     let track = gido::sponte::Track::Code;
-    assert_eq!(track.results_dir(&root), root.join("code/results"));
-}
-
-#[test]
-fn test_track_mem_path() {
-    let root = PathBuf::from("/tmp/test-project/.gido/sponte");
-    let track = gido::sponte::Track::Code;
-    assert_eq!(track.mem_path(&root), root.join("code/mem.md"));
+    assert_eq!(track.memory_path(&root), root.join("code/memory.md"));
 }
 
 #[test]
@@ -38,21 +31,61 @@ fn test_track_session_path() {
 }
 
 #[test]
-fn test_track_metric_definition_path() {
+fn test_track_metric_path() {
     let root = PathBuf::from("/tmp/test-project/.gido/sponte");
     let track = gido::sponte::Track::Code;
     assert_eq!(
-        track.metric_definition_path(&root),
-        root.join("code/eval/metric_definition.toml")
+        track.metric_path(&root),
+        root.join("code/metric.toml")
     );
 }
 
 #[test]
-fn test_track_program_path() {
+fn test_track_goal_path() {
     let root = PathBuf::from("/tmp/test-project/.gido/sponte");
     let track = gido::sponte::Track::Code;
     assert_eq!(
-        track.program_path(&root),
-        root.join("code/strategy/program.md")
+        track.goal_path(&root),
+        root.join("code/goal.md")
+    );
+}
+
+#[test]
+fn test_track_experiments_path() {
+    let root = PathBuf::from("/tmp/test-project/.gido/sponte");
+    let track = gido::sponte::Track::Code;
+    assert_eq!(
+        track.experiments_path(&root),
+        root.join("code/experiments.jsonl")
+    );
+}
+
+#[test]
+fn test_track_strategies_path() {
+    let root = PathBuf::from("/tmp/test-project/.gido/sponte");
+    let track = gido::sponte::Track::Code;
+    assert_eq!(
+        track.strategies_path(&root),
+        root.join("code/strategies.jsonl")
+    );
+}
+
+#[test]
+fn test_track_strategy_log_path() {
+    let root = PathBuf::from("/tmp/test-project/.gido/sponte");
+    let track = gido::sponte::Track::Code;
+    assert_eq!(
+        track.strategy_log_path(&root),
+        root.join("code/strategy-log.jsonl")
+    );
+}
+
+#[test]
+fn test_track_meta_path() {
+    let root = PathBuf::from("/tmp/test-project/.gido/sponte");
+    let track = gido::sponte::Track::Code;
+    assert_eq!(
+        track.meta_path(&root),
+        root.join("code/meta.toml")
     );
 }

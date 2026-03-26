@@ -504,61 +504,6 @@ gido muse suggest --interactive
 gido muse append --type heartbeat --content "Weekly review: 12 new skills created"
 ```
 
-## Spec Deficiency Suggestions (Diotima Integration)
-
-`gido muse suggest` also generates suggestions from **spec gap deficiency patterns** via the Diotima analysis system.
-
-### How It Works
-
-When specs exist with gap analysis data, MUSE automatically:
-1. Runs Diotima analysis on each spec
-2. Generates `DeficiencySuggestion`s from the analysis
-3. Displays top suggestions grouped by spec
-
-### Output Example
-
-```markdown
-  🔍 Gap 분석: user-auth
-    🔴 [P1] MUST 요구사항 미해소: Login — 즉시 구현 필요
-    🔒 [P2] 데이터 레이어 잠김 — 먼저 기능 레이어(매치율 50%)를 해결하세요
-    📋 [P3] SHOULD 요구사항 미해소: Optimize — 백로그 이관 권고
-```
-
-### Suggestion Icons
-
-| Icon | Priority | Type |
-|------|----------|------|
-| 🔴 | P1 (Critical) | AddRequirement — MUST severity |
-| 🔒 | P2 (Important) | FixLayer — Locked layer |
-| 📋 | P3 (Backlog) | BacklogDefer — SHOULD/MAY |
-
-### SpecDeficiencyGenerator
-
-The `SpecDeficiencyGenerator` extends the MUSE generator engine to create suggestions from deficiency-related instincts:
-- Filters instincts with keywords: `deficiency`, `gap`, `결핍`, `부족`
-- Generates `SuggestionType::Rule` suggestions
-- Integrates with `GeneratorEngine.generate_all()`
-
-### SkillMaturity Evaluation
-
-MUSE can evaluate the maturity of learned skills using a 4-layer model:
-
-| Layer | Name | Measurement |
-|-------|------|-------------|
-| 0 | Trigger | Instinct activation rate (occurrences > 0) |
-| 1 | Accuracy | Average confidence score |
-| 2 | Coverage | Domain diversity + evidence presence |
-| 3 | Efficiency | Occurrence frequency (normalized to 10) |
-
-```rust
-// Usage in code:
-use gido::diotima::skill_maturity::evaluate_skill_maturity;
-let maturity = evaluate_skill_maturity("error-handling", &instincts);
-// maturity.overall_score → 0-100
-// maturity.layers → [Trigger, Accuracy, Coverage, Efficiency]
-// maturity.deficiencies → layers scoring below threshold
-```
-
 ## Pattern Evolution
 
 The suggest command is the first step in pattern evolution:

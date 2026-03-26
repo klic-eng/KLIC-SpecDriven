@@ -103,7 +103,7 @@ gido check security <path> [options]
 | **A03: Injection** | SQL, NoSQL, Command, LDAP injection | CRITICAL |
 | **A04: Insecure Design** | Missing security headers | HIGH |
 | **A05: Security Misconfiguration** | Default credentials, debug mode | HIGH |
-| **A06: Vulnerable Components** | Outdated dependencies with CVEs (이중 시점 검색 필수) | HIGH |
+| **A06: Vulnerable Components** | Outdated dependencies with CVEs | HIGH |
 | **A07: Auth Failures** | Weak password policies | HIGH |
 | **A08: Data Integrity** | Missing digital signatures | MEDIUM |
 | **A09: Logging Failures** | Sensitive data in logs | MEDIUM |
@@ -265,10 +265,6 @@ graph LR
 - **Fix CRITICAL First**: Prioritize by severity
 - **Use --fix**: Auto-fix safe issues
 - **Check Dependencies**: Run regularly for CVEs
-- **Dual-Perspective Search**: 의존성 보안 검사 시 이중 시점 검색 수행
-  - 실무적: "{crate/package} security best practices"
-  - 비판적: "{crate/package} CVE vulnerability advisory"
-  - `cargo audit` / `npm audit` 결과와 웹 검색 결과를 교차 검증
 - **Review Secrets**: Never commit keys/tokens
 
 ## Troubleshooting

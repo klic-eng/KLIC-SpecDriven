@@ -92,7 +92,7 @@ impl Memory {
 
     pub fn load(path: &Path) -> Result<Self, String> {
         let content =
-            std::fs::read_to_string(path).map_err(|e| format!("mem.md read failed: {e}"))?;
+            std::fs::read_to_string(path).map_err(|e| format!("memory.md read failed: {e}"))?;
         Self::parse(&content)
     }
 
@@ -175,7 +175,7 @@ impl Memory {
     }
 
     pub fn save(&self, path: &Path) -> Result<(), String> {
-        std::fs::write(path, self.to_markdown()).map_err(|e| format!("mem.md save failed: {e}"))
+        std::fs::write(path, self.to_markdown()).map_err(|e| format!("memory.md save failed: {e}"))
     }
 
     /// Count belief changes tagged with a specific round number.

@@ -15,6 +15,7 @@ use super::Track;
 /// Context for a single experiment round.
 pub struct ExperimentContext {
     pub track: Track,
+    pub project: String,
     pub sponte_root: PathBuf,
     pub round: u32,
     pub best_value: Option<f64>,
@@ -119,9 +120,10 @@ pub fn agent_call_with_retry(
 pub fn build_recent_results_summary(
     sponte_root: &Path,
     track: &Track,
+    project: &str,
     max_entries: usize,
 ) -> Result<String, String> {
-    let results_path = track.experiment_results_path(sponte_root);
+    let results_path = track.experiments_path(sponte_root, project);
     let all_results = results::load_results(&results_path)?;
 
     if all_results.is_empty() {
@@ -160,9 +162,9 @@ pub fn run_experiment_round(
     let pre_experiment_hash = get_current_commit_hash(&project_root).unwrap_or_default();
 
     // 1. Ratio: Retrieval Reasoning + hypothesis generation
-    let program_md = std::fs::read_to_string(ctx.track.program_path(&ctx.sponte_root))
-        .map_err(|e| format!("program.md 읽기 실패: {e}"))?;
-    let recent_summary = build_recent_results_summary(&ctx.sponte_root, &ctx.track, 5)?;
+    let program_md = std::fs::read_to_string(ctx.track.goal_path(&ctx.sponte_root, &ctx.project))
+        .map_err(|e| format!("goal.md 읽기 실패: {e}"))?;
+    let recent_summary = build_recent_results_summary(&ctx.sponte_root, &ctx.track, &ctx.project, 5)?;
 
     let ratio_prompt =
         super::dispatch::build_ratio_prompt(mem, &program_md, &recent_summary, ctx.round);
@@ -207,7 +209,7 @@ pub fn run_experiment_round(
     // 2. Transition hypothesis to [testing:RN] state
     let was_testing_before = mem.active_hypotheses.len();
     mem.start_testing(&hypothesis_text, ctx.round);
-    // Warn if no active hypothesis was transitioned (hypothesis not found in mem.md)
+    // Warn if no active hypothesis was transitioned (hypothesis not found in memory.md)
     if mem.active_hypotheses.len() == was_testing_before
         && !mem.is_testing(hypothesis_text.lines().next().unwrap_or(""))
     {
@@ -260,20 +262,20 @@ pub fn run_experiment_round(
                 }
             };
 
-            // Parse target spec from program.md (first "- " under "## 수정 가능한 파일")
+            // Parse target spec from goal.md (first "- " under "## 수정 가능한 파일")
             let target = match extract_target_from_program(&program_md) {
                 Some(t) => t,
                 None => {
                     git_reset_hard_to(&project_root, &pre_experiment_hash)?;
                     mem.apply_update(BeliefUpdate::Crash {
                         round: ctx.round,
-                        pattern: "program.md에서 target spec을 찾을 수 없음 (## 수정 가능한 파일 섹션 확인)".to_string(),
+                        pattern: "goal.md에서 target spec을 찾을 수 없음 (## 수정 가능한 파일 섹션 확인)".to_string(),
                     });
                     return Ok(ExperimentOutcome {
                         verdict: Verdict::Crash,
                         metric_value: 0.0,
                         hypothesis_text,
-                        belief_update_text: "CRASH — target spec 파싱 실패 (program.md '## 수정 가능한 파일' 섹션 확인)".to_string(),
+                        belief_update_text: "CRASH — target spec 파싱 실패 (goal.md '## 수정 가능한 파일' 섹션 확인)".to_string(),
                         commit_hash,
                     });
                 }
@@ -412,7 +414,7 @@ pub fn run_experiment_round(
                         belief_output
                     }
                     Err(e) => {
-                        eprintln!("  {} mem.md 파싱 실패, 수동 업데이트: {e}", "⚠".yellow());
+                        eprintln!("  {} memory.md 파싱 실패, 수동 업데이트: {e}", "⚠".yellow());
                         apply_manual_belief_update(mem, &verdict, ctx.round, &hypothesis_text)
                     }
                 },
@@ -492,7 +494,7 @@ fn apply_manual_belief_update(
     }
 }
 
-/// Extract the first target file/spec from program.md's "## 수정 가능한 파일" section.
+/// Extract the first target file/spec from goal.md's "## 수정 가능한 파일" section.
 fn extract_target_from_program(program_md: &str) -> Option<String> {
     let mut in_section = false;
     for line in program_md.lines() {

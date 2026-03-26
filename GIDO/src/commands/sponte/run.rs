@@ -20,17 +20,18 @@ pub struct QuickStartArgs {
 
 pub fn handle_run(
     track: Track,
+    project: &str,
     rounds: Option<u32>,
     strategy: bool,
     quick: QuickStartArgs,
 ) -> Result<(), String> {
     let sponte_root = gido_paths::gido_dir().join("sponte");
-    let metric_path = track.metric_definition_path(&sponte_root);
+    let metric_path = track.metric_path(&sponte_root, project);
 
     // Quick start: setup 파일 없으면 인라인 인자로 자동 생성
     if !metric_path.exists() {
         let cmd = quick.command.ok_or(
-            "setup이 필요합니다. `gido sponte setup --track code`를 실행하거나 --command 플래그를 지정하세요",
+            "setup이 필요합니다. `gido sponte setup --track code --project <name>`를 실행하거나 --command 플래그를 지정하세요",
         )?;
         let pat = quick.pattern.unwrap_or_else(|| r"(\d+\.?\d*)".to_string());
         let dir = quick.direction.unwrap_or_else(|| "higher_is_better".to_string());
@@ -50,6 +51,7 @@ pub fn handle_run(
         );
         gido::sponte::scaffold::quick_scaffold(
             &sponte_root,
+            project,
             track,
             &quick.goal.unwrap_or_default(),
             &cmd,
@@ -59,22 +61,23 @@ pub fn handle_run(
         )?;
     }
 
-    let config = MetricConfig::load(&track.metric_definition_path(&sponte_root))?;
+    let config = MetricConfig::load(&track.metric_path(&sponte_root, project))?;
 
     println!(
-        "\n{} sponte run --track {} (메트릭: {})",
+        "\n{} sponte run --track {} --project {} (메트릭: {})",
         "▶".cyan().bold(),
         track.as_str().green(),
+        project.yellow(),
         config.metric.name.yellow()
     );
 
     let max_rounds = rounds.unwrap_or(u32::MAX);
 
     // Parse strategy_interval from program.md (default 30)
-    let strategy_interval = parse_strategy_interval(&sponte_root, &track);
+    let strategy_interval = parse_strategy_interval(&sponte_root, &track, project);
 
     // Load or create mem.md
-    let mem_path = track.mem_path(&sponte_root);
+    let mem_path = track.memory_path(&sponte_root, project);
     let mut mem = if mem_path.exists() {
         Memory::load(&mem_path)?
     } else {
@@ -82,7 +85,7 @@ pub fn handle_run(
     };
 
     // Load or create session.md
-    let session_path = track.session_path(&sponte_root);
+    let session_path = track.session_path(&sponte_root, project);
     let mut session = if session_path.exists() {
         Session::load(&session_path)?
     } else {
@@ -104,11 +107,12 @@ pub fn handle_run(
 
         let ctx = ExperimentContext {
             track,
+            project: project.to_string(),
             sponte_root: sponte_root.clone(),
             round,
             best_value,
             previous_value,
-            metric_config: MetricConfig::load(&track.metric_definition_path(&sponte_root))?,
+            metric_config: MetricConfig::load(&track.metric_path(&sponte_root, project))?,
         };
 
         let outcome = orchestrator::run_experiment_round(&ctx, &mut mem, &mut session)?;
@@ -179,7 +183,7 @@ pub fn handle_run(
             belief_changes: bc,
             changes: None,
         };
-        results::append_result(&track.experiment_results_path(&sponte_root), &result)?;
+        results::append_result(&track.experiments_path(&sponte_root, project), &result)?;
 
         // Save mem.md after each round
         mem.save(&mem_path)?;
@@ -197,7 +201,7 @@ pub fn handle_run(
                 "◆".blue().bold(),
                 strategy_interval
             );
-            if let Err(e) = super::strategy::handle_strategy(track) {
+            if let Err(e) = super::strategy::handle_strategy(track, project) {
                 eprintln!("  {} 전략 사이클 실패: {e}", "⚠".yellow());
             } else {
                 // Reload mem and session after strategy changes
@@ -215,8 +219,8 @@ pub fn handle_run(
 
 /// Parse strategy_interval from program.md's "## 전략 사이클 간격" section.
 /// Format: "실험 N회마다 전략 사이클 실행" — extract N. Default: 30.
-fn parse_strategy_interval(sponte_root: &std::path::Path, track: &Track) -> u32 {
-    let program_path = track.program_path(sponte_root);
+fn parse_strategy_interval(sponte_root: &std::path::Path, track: &Track, project: &str) -> u32 {
+    let program_path = track.goal_path(sponte_root, project);
     let content = match std::fs::read_to_string(&program_path) {
         Ok(c) => c,
         Err(_) => return 30,

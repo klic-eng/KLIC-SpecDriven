@@ -387,6 +387,16 @@ FDE 프레임워크 컴포넌트나 벤더 라이브러리 스타일을 조정�
 - 트랜지션: 프레임워크 transition-* 클래스 사용
 - 다크모드: dark-mode.js가 자동 처리 (에이전트는 신경 쓸 것 없음)
 
+### 다크모드 토글 규칙 (CRITICAL — 중복 생성 금지)
+
+`dark-mode.js`가 자동으로 `.theme-toggle` 버튼을 생성하여 header에 삽입한다.
+따라서 **수동으로 다크모드 토글 버튼을 HTML에 추가하거나 JS에 핸들러를 구현하면 안 된다.**
+
+- **HTML에 다크모드 버튼 금지**: `#btn-dark-mode`, `#btn-darkmode`, `.js-darkmode-toggle` 등 수동 버튼을 index.html에 넣지 않는다
+- **JS에 다크모드 핸들러 금지**: `interactions.js`나 `app.js`에 `data-theme` 토글 로직을 직접 구현하지 않는다
+- **위임**: `<script src="../../_vendor/fde/dark-mode.js"></script>`가 body 하단에서 모든 것을 처리한다
+- **FOUC 방지**: head의 인라인 스크립트에서 `localStorage.getItem('fde-theme')`만 읽어 초기 테마를 설정한다
+
 ### JavaScript
 - jQuery + 벤더 라이브러리 사용 (위 목록 참조)
 - 이벤트 위임: $(document).on() 패턴

@@ -81,25 +81,25 @@ Layer 0: 기능 (Functional)          G-SFR
 
 ```rust
 /// 접두사→레이어 매핑 (긴 접두사 먼저 검사)
-const PREFIX_MAP: &[(&str, DiotimaLayer)] = &[
+const PREFIX_MAP: &[(&str, LacunaLayer)] = &[
     // 긴 접두사 먼저 (G-COR-CONST before G-COR)
-    ("G-COR-CONST", DiotimaLayer::Compliance),
-    ("G-BIR-API",   DiotimaLayer::Data),
-    ("G-SNR-PERF",  DiotimaLayer::NonFunctional),
-    ("G-SNR-REL",   DiotimaLayer::NonFunctional),
-    ("G-SNR-SEC",   DiotimaLayer::Security),
+    ("G-COR-CONST", LacunaLayer::Compliance),
+    ("G-BIR-API",   LacunaLayer::Data),
+    ("G-SNR-PERF",  LacunaLayer::NonFunctional),
+    ("G-SNR-REL",   LacunaLayer::NonFunctional),
+    ("G-SNR-SEC",   LacunaLayer::Security),
     // 짧은 접두사
-    ("G-SFR",       DiotimaLayer::Functional),
-    ("G-DAR",       DiotimaLayer::Data),
-    ("G-SIR",       DiotimaLayer::Data),
-    ("G-UIR",       DiotimaLayer::Data),
-    ("G-PER",       DiotimaLayer::NonFunctional),
-    ("G-QUR",       DiotimaLayer::NonFunctional),
-    ("G-SER",       DiotimaLayer::Security),
-    ("G-COR",       DiotimaLayer::Security),
-    ("G-ECR",       DiotimaLayer::Security),
-    ("G-TER",       DiotimaLayer::Verification),
-    ("G-STR",       DiotimaLayer::Compliance),
+    ("G-SFR",       LacunaLayer::Functional),
+    ("G-DAR",       LacunaLayer::Data),
+    ("G-SIR",       LacunaLayer::Data),
+    ("G-UIR",       LacunaLayer::Data),
+    ("G-PER",       LacunaLayer::NonFunctional),
+    ("G-QUR",       LacunaLayer::NonFunctional),
+    ("G-SER",       LacunaLayer::Security),
+    ("G-COR",       LacunaLayer::Security),
+    ("G-ECR",       LacunaLayer::Security),
+    ("G-TER",       LacunaLayer::Verification),
+    ("G-STR",       LacunaLayer::Compliance),
 ];
 
 /// 사다리 제외 접두사 (관리/지원 - 비기술)
@@ -117,7 +117,7 @@ const EXCLUDED_PREFIXES: &[&str] = &["G-PMR", "G-PSR"];
 
 ```rust
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
-pub enum DiotimaLayer {
+pub enum LacunaLayer {
     Functional,      // Layer 0: G-SFR
     Data,            // Layer 1: G-DAR, G-SIR, G-UIR, G-BIR-API
     NonFunctional,   // Layer 2: G-PER, G-QUR, G-SNR-PERF, G-SNR-REL
@@ -126,7 +126,7 @@ pub enum DiotimaLayer {
     Compliance,      // Layer 5: G-COR-CONST, G-STR
 }
 
-pub struct DiotimaAnalysis {
+pub struct LacunaAnalysis {
     pub spec_name: String,
     pub current_layer: u8,              // 0-5
     pub layers: Vec<LayerResult>,
@@ -136,7 +136,7 @@ pub struct DiotimaAnalysis {
 }
 
 pub struct LayerResult {
-    pub layer: DiotimaLayer,
+    pub layer: LacunaLayer,
     pub match_rate: f64,                // 요구사항 0개면 100.0
     pub unlocked: bool,
     pub requirement_ids: Vec<String>,
@@ -147,7 +147,7 @@ pub struct LayerResult {
 
 pub struct Deficiency {
     pub id: String,
-    pub layer: DiotimaLayer,
+    pub layer: LacunaLayer,
     pub category: String,               // 접두사 (G-SFR, G-DAR 등)
     pub description: String,
     pub severity: DeficiencySeverity,    // MUST/SHOULD/MAY
@@ -218,7 +218,7 @@ pub struct DeficiencyEvent {
     pub spec_name: String,
     pub event_type: DeficiencyEventType,
     pub deficiency: Deficiency,
-    pub layer: DiotimaLayer,
+    pub layer: LacunaLayer,
     pub timestamp: DateTime<Utc>,
     pub cycle: u32,
 }
@@ -234,7 +234,7 @@ pub struct ErosCycle {
     pub spec_name: String,
     pub cycle_number: u32,
     pub started_at: DateTime<Utc>,
-    pub current_layer: DiotimaLayer,
+    pub current_layer: LacunaLayer,
     pub resolved_count: usize,
     pub escalated_count: usize,
     pub total_deficiencies: usize,
@@ -289,7 +289,7 @@ pub enum CycleMode {
 }
 
 pub struct CycleThreshold {
-    pub min_layer: DiotimaLayer,
+    pub min_layer: LacunaLayer,
     pub min_match_rate: f64,
     pub max_open_non_must: usize,       // SHOULD/MAY만 카운트 (C2 해결)
     pub must_requirements_rate: f64,    // 항상 100% (MUST는 예외 없음)
@@ -297,8 +297,8 @@ pub struct CycleThreshold {
 
 pub struct CompletionContract {
     pub scope: Vec<String>,             // 요구사항 접두사 목록 (예: ["G-SFR", "G-SER"])
-    pub target_layer: DiotimaLayer,
-    pub exclude_layers: Vec<DiotimaLayer>,
+    pub target_layer: LacunaLayer,
+    pub exclude_layers: Vec<LacunaLayer>,
     pub deadline: Option<NaiveDate>,    // 타입 강화 (M4 해결)
 }
 ```
@@ -319,25 +319,25 @@ impl CycleThreshold {
     pub fn from_tier(tier: &str) -> Self {
         match tier {
             "mvp" => Self {
-                min_layer: DiotimaLayer::Data,
+                min_layer: LacunaLayer::Data,
                 min_match_rate: 70.0,
                 max_open_non_must: 5,
                 must_requirements_rate: 100.0,
             },
             "core" => Self {
-                min_layer: DiotimaLayer::Security,
+                min_layer: LacunaLayer::Security,
                 min_match_rate: 80.0,
                 max_open_non_must: 3,
                 must_requirements_rate: 100.0,
             },
             "product" => Self {
-                min_layer: DiotimaLayer::Verification,
+                min_layer: LacunaLayer::Verification,
                 min_match_rate: 85.0,
                 max_open_non_must: 2,
                 must_requirements_rate: 100.0,
             },
             "rfp" => Self {
-                min_layer: DiotimaLayer::Compliance,
+                min_layer: LacunaLayer::Compliance,
                 min_match_rate: 90.0,
                 max_open_non_must: 0,
                 must_requirements_rate: 100.0,
@@ -391,7 +391,7 @@ impl DeficiencyLearner {
 ```rust
 pub struct DeficiencySuggestion {
     pub deficiency_id: String,
-    pub layer: DiotimaLayer,
+    pub layer: LacunaLayer,
     pub suggestion_type: DeficiencySuggestionType,
     pub content: String,
     pub requirement_id: String,
@@ -524,7 +524,7 @@ pub struct GapAnalysisResponse {
 
     // 새 필드 (추가 - 기존 소비자에 영향 없음)
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub diotima: Option<DiotimaAnalysis>,
+    pub lacuna: Option<LacunaAnalysis>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cycle: Option<ErosCycle>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -551,7 +551,7 @@ pub struct GapAnalysisResponse {
 ├─────────────────────────────────────────────────────────────┤
 │                                                              │
 │  스펙 영역:                                                  │
-│  gap analyze → DiotimaAnalysis → deficiency/ → MUSE → 제안  │
+│  gap analyze → LacunaAnalysis → deficiency/ → MUSE → 제안  │
 │       ↑                                            │         │
 │       └──────────── 순환 (충족 → 새 결핍) ─────────┘         │
 │                                                              │
@@ -587,7 +587,7 @@ pub struct GapAnalysisResponse {
 | M2 | MEDIUM | DeficiencyAnalyzer 이름 | DeficiencyLearner로 변경, 별도 파이프라인 명시 |
 | M3 | MEDIUM | 무한 순환 | MAX_CYCLES=5, 수확 체감 감지 로직 |
 | M4 | MEDIUM | CompletionContract 타입 | deadline → NaiveDate, scope → 접두사 목록 |
-| L1 | LOW | derive 누락 | DiotimaLayer에 Clone,Copy,Eq,Hash,Serialize 추가 |
+| L1 | LOW | derive 누락 | LacunaLayer에 Clone,Copy,Eq,Hash,Serialize 추가 |
 | L2 | LOW | K-LAW 접두사 혼동 | Layer 5에서 K-LAW 제거, G-COR-CONST와 G-STR만 |
 | L3 | LOW | --json 미지원 | --json 플래그 추가 |
 | L4 | LOW | ScopeLocked 네이밍 | DeficiencyStatus::Backlogged, CycleMode::Backlogged |

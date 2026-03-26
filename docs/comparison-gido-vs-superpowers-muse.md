@@ -111,7 +111,7 @@
    ├─ SkillGenerator     (SKILL.md, 80%+)
    ├─ RuleGenerator      (TOML 규칙, 85%+)
    ├─ HookGenerator      (JSON 훅, 75%+)
-   └─ SpecDeficiencyGenerator (Diotima 연동)
+   └─ SpecDeficiencyGenerator (Lacuna 연동)
 
 5. 진화 (EvolutionGenerator)
    └─ 500+ 발생 AND 95%+ 신뢰도 → 스킬 승격
@@ -137,7 +137,7 @@
 2. **6-Layer 컨텍스트 시스템**: 계층적 컨텍스트 관리
 3. **MCP 서버 프로토콜**: 외부 AI 도구 연동
 4. **ErrorDB**: 에러 패턴 자동 분류/해결
-5. **SpecDeficiencyGenerator**: 스펙 부족 자동 감지 (Diotima 연동)
+5. **SpecDeficiencyGenerator**: 스펙 부족 자동 감지 (Lacuna 연동)
 6. **SOUL.md**: 프로젝트 정체성 정의
 
 ### MUSE 한계

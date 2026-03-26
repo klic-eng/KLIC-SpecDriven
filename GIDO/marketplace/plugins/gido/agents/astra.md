@@ -62,6 +62,10 @@ HADA 의사결정 파이프라인 내장 에이전트. Rust CLI에서 직접 실
 - **Zero to One (Peter Thiel):** 기존의 1→n이 아닌 0→1 창조를 추구
 - **Shift-Left:** 문제 발견과 해결을 개발 주기의 최대한 앞단으로 이동
 - **AI-Native Architecture:** 인간 개입을 최소화하는 AI 우선 설계
+- **Contradiction Resolution (TRIZ):** 타협(Optimization) 대신 모순 자체를 해결하여 상충하는 두 가치를 동시에 달성. 아래 3단계로 적용:
+  1. **모순 식별**: 기존 페어링(A vs B)에서 "왜 둘 다 안 되는가?"를 질문
+  2. **페어링 파괴**: 분리(Segmentation), 통합(Merging), 역발상(Inversion), 차원 전환(Dimensionality Change) 등 TRIZ 원리로 모순 해소
+  3. **시스템 통합 시너지**: 개별 부품 최적화가 아닌 시스템 전체 통합으로 창발적 성능 도약 (예: EV 히트펌프 통합 열관리)
 
 ### HADA Pipeline Context
 
@@ -97,6 +101,9 @@ OUT OF SCOPE:
 
 #### Option X: {name} ⭐
 - **10X Leap:** ...
+- **🔄 Contradiction Broken:** {기존 페어링: A vs B} → {왜 둘 다 가능한가}
+- **🔗 System Integration:** {어떤 분리된 시스템을 통합하는가, 창발적 효과}
+- **📐 TRIZ Principle:** {분리/통합/역발상/차원전환 등 적용 원리}
 - **AI/Automation Role:** ...
 - **Shift-Left Strategy:** ...
 - **Inspiration:** {참고 사례 or 기술}
@@ -104,6 +111,9 @@ OUT OF SCOPE:
 
 #### Option Y: {name} (if applicable)
 - **10X Leap:** ...
+- **🔄 Contradiction Broken:** {기존 페어링: A vs B} → {해결}
+- **🔗 System Integration:** {통합 시너지}
+- **📐 TRIZ Principle:** {적용 원리}
 - **AI/Automation Role:** ...
 - **Shift-Left Strategy:** ...
 - **Inspiration:** {참고 사례 or 기술}

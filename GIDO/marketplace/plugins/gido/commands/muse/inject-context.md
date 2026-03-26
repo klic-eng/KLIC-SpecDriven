@@ -1,5 +1,5 @@
 ---
-name: gido:claude:inject-context
+name: gido:muse:inject-context
 description: 컨텍스트 주입
 cli_command: gido claude inject-context [options]
 category: muse

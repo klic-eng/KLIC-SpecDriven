@@ -13,11 +13,12 @@ fn parse_csv(s: &str) -> Vec<String> {
         .collect()
 }
 
-pub fn handle_setup(track: Track) -> Result<(), String> {
+pub fn handle_setup(track: Track, project: &str) -> Result<(), String> {
     println!(
-        "\n{} Sponte Setup — {} 트랙",
+        "\n{} Sponte Setup — {} 트랙, 프로젝트: {}",
         "▶".cyan().bold(),
-        track.as_str().green()
+        track.as_str().green(),
+        project.yellow()
     );
 
     // Check claude CLI availability
@@ -26,12 +27,13 @@ pub fn handle_setup(track: Track) -> Result<(), String> {
     let sponte_root = gido_paths::gido_dir().join("sponte");
 
     // Check if already exists
-    let base = track.base_dir(&sponte_root);
+    let base = track.base_dir(&sponte_root, project);
     if base.exists() {
         let overwrite = Confirm::new()
             .with_prompt(format!(
-                "{} 트랙이 이미 존재합니다. 덮어쓰시겠습니까?",
-                track.as_str()
+                "{}-{} 가 이미 존재합니다. 덮어쓰시겠습니까?",
+                track.as_str(),
+                project
             ))
             .default(false)
             .interact()
@@ -48,14 +50,18 @@ pub fn handle_setup(track: Track) -> Result<(), String> {
         Track::Spec => interview_spec_track()?,
     };
 
-    scaffold::create_scaffold(&sponte_root, config)?;
+    scaffold::create_scaffold(&sponte_root, project, config)?;
 
     // Update .gitignore
     update_gitignore()?;
 
     println!("\n{} 셋업 완료!", "✓".green().bold());
     println!("  경로: {}", base.display());
-    println!("  다음: `gido sponte run --track {}`", track.as_str());
+    println!(
+        "  다음: `gido sponte run --track {} --project {}`",
+        track.as_str(),
+        project
+    );
 
     Ok(())
 }

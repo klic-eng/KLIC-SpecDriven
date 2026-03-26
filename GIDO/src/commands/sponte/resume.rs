@@ -4,9 +4,9 @@ use gido::sponte::mem::Memory;
 use gido::sponte::session::Session;
 use gido::sponte::Track;
 
-pub fn handle_resume(track: Track) -> Result<(), String> {
+pub fn handle_resume(track: Track, project: &str) -> Result<(), String> {
     let sponte_root = gido_paths::gido_dir().join("sponte");
-    let session_path = track.session_path(&sponte_root);
+    let session_path = track.session_path(&sponte_root, project);
 
     if !session_path.exists() {
         return Err(format!(
@@ -18,9 +18,10 @@ pub fn handle_resume(track: Track) -> Result<(), String> {
     let session = Session::load(&session_path)?;
 
     println!(
-        "\n{} sponte resume --track {}",
+        "\n{} sponte resume --track {} --project {}",
         "▶".cyan().bold(),
-        track.as_str().green()
+        track.as_str().green(),
+        project.yellow()
     );
     println!("{}", "─".repeat(50).dimmed());
 
@@ -60,11 +61,11 @@ pub fn handle_resume(track: Track) -> Result<(), String> {
     );
 
     // Load mem.md stats if available
-    let mem_path = track.mem_path(&sponte_root);
+    let mem_path = track.memory_path(&sponte_root, project);
     if mem_path.exists() {
         let mem = Memory::load(&mem_path)?;
         println!();
-        println!("  {} mem.md 통계", "📋".bold());
+        println!("  {} memory.md 통계", "📋".bold());
         println!(
             "    확정 사실: {}  |  활성 가설: {}  |  거부 가설: {}",
             mem.confirmed_facts.len().to_string().green(),

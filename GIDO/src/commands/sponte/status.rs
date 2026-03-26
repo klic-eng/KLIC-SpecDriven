@@ -7,24 +7,54 @@ use gido::sponte::Track;
 pub fn handle_status() -> Result<(), String> {
     let sponte_root = gido_paths::gido_dir().join("sponte");
 
-    println!(
-        "\n{} sponte status",
-        "▶".cyan().bold()
-    );
+    println!("\n{} sponte status", "▶".cyan().bold());
     println!("{}", "─".repeat(50).dimmed());
 
-    let tracks = [Track::Spec, Track::Code];
+    // Scan for directories matching {track}-{project} pattern
+    let read_dir = match std::fs::read_dir(&sponte_root) {
+        Ok(rd) => rd,
+        Err(_) => {
+            println!("  {}", "sponte 디렉토리 없음. `gido sponte setup`으로 시작하세요.".dimmed());
+            return Ok(());
+        }
+    };
 
-    for track in &tracks {
-        let session_path = track.session_path(&sponte_root);
-        let results_path = track.experiment_results_path(&sponte_root);
+    let mut entries: Vec<(Track, String)> = vec![];
+    for entry in read_dir.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        if !entry.path().is_dir() {
+            continue;
+        }
+
+        if let Some(proj) = name.strip_prefix("code-") {
+            entries.push((Track::Code, proj.to_string()));
+        } else if let Some(proj) = name.strip_prefix("spec-") {
+            entries.push((Track::Spec, proj.to_string()));
+        }
+    }
+
+    entries.sort_by(|a, b| a.1.cmp(&b.1).then(a.0.as_str().cmp(b.0.as_str())));
+
+    if entries.is_empty() {
+        println!(
+            "  {}",
+            "프로젝트 없음. `gido sponte setup --track <track> --project <name>`으로 시작하세요."
+                .dimmed()
+        );
+        return Ok(());
+    }
+
+    for (track, project) in &entries {
+        let session_path = track.session_path(&sponte_root, project);
+        let results_path = track.experiments_path(&sponte_root, project);
 
         let has_session = session_path.exists();
 
         println!(
-            "\n  {} [{}]",
-            "트랙:".bold(),
-            track.as_str().green()
+            "\n  {} [{}-{}]",
+            "프로젝트:".bold(),
+            track.as_str().green(),
+            project.cyan()
         );
 
         if !has_session {

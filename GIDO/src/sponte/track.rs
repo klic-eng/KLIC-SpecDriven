@@ -16,47 +16,43 @@ impl Track {
         }
     }
 
-    pub fn base_dir(&self, sponte_root: &Path) -> PathBuf {
-        sponte_root.join(self.as_str())
+    pub fn base_dir(&self, sponte_root: &Path, project: &str) -> PathBuf {
+        sponte_root.join(format!("{}-{}", self.as_str(), project))
     }
 
-    pub fn results_dir(&self, sponte_root: &Path) -> PathBuf {
-        self.base_dir(sponte_root).join("results")
+    pub fn backups_dir(&self, sponte_root: &Path, project: &str) -> PathBuf {
+        self.base_dir(sponte_root, project).join("backups")
     }
 
-    pub fn backups_dir(&self, sponte_root: &Path) -> PathBuf {
-        self.base_dir(sponte_root).join("backups")
+    pub fn memory_path(&self, sponte_root: &Path, project: &str) -> PathBuf {
+        self.base_dir(sponte_root, project).join("memory.md")
     }
 
-    pub fn mem_path(&self, sponte_root: &Path) -> PathBuf {
-        self.base_dir(sponte_root).join("mem.md")
+    pub fn session_path(&self, sponte_root: &Path, project: &str) -> PathBuf {
+        self.base_dir(sponte_root, project).join("session.md")
     }
 
-    pub fn session_path(&self, sponte_root: &Path) -> PathBuf {
-        self.base_dir(sponte_root).join("session.md")
+    pub fn metric_path(&self, sponte_root: &Path, project: &str) -> PathBuf {
+        self.base_dir(sponte_root, project).join("metric.toml")
     }
 
-    pub fn metric_definition_path(&self, sponte_root: &Path) -> PathBuf {
-        self.base_dir(sponte_root).join("eval").join("metric_definition.toml")
+    pub fn goal_path(&self, sponte_root: &Path, project: &str) -> PathBuf {
+        self.base_dir(sponte_root, project).join("goal.md")
     }
 
-    pub fn program_path(&self, sponte_root: &Path) -> PathBuf {
-        self.base_dir(sponte_root).join("strategy").join("program.md")
+    pub fn experiments_path(&self, sponte_root: &Path, project: &str) -> PathBuf {
+        self.base_dir(sponte_root, project).join("experiments.jsonl")
     }
 
-    pub fn experiment_results_path(&self, sponte_root: &Path) -> PathBuf {
-        self.results_dir(sponte_root).join("experiment_results.jsonl")
+    pub fn strategies_path(&self, sponte_root: &Path, project: &str) -> PathBuf {
+        self.base_dir(sponte_root, project).join("strategies.jsonl")
     }
 
-    pub fn strategy_results_path(&self, sponte_root: &Path) -> PathBuf {
-        self.results_dir(sponte_root).join("strategy_results.jsonl")
+    pub fn strategy_log_path(&self, sponte_root: &Path, project: &str) -> PathBuf {
+        self.base_dir(sponte_root, project).join("strategy-log.jsonl")
     }
 
-    pub fn strategy_log_path(&self, sponte_root: &Path) -> PathBuf {
-        self.base_dir(sponte_root).join("strategy").join("strategy_log.jsonl")
-    }
-
-    pub fn meta_eval_path(&self, sponte_root: &Path) -> PathBuf {
-        self.base_dir(sponte_root).join("meta_eval").join("meta_eval.toml")
+    pub fn meta_path(&self, sponte_root: &Path, project: &str) -> PathBuf {
+        self.base_dir(sponte_root, project).join("meta.toml")
     }
 }

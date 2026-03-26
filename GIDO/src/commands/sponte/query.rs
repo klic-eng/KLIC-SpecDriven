@@ -6,12 +6,13 @@ use gido::sponte::Track;
 
 pub fn handle_query(
     track: Track,
+    project: &str,
     failures: bool,
     confirmed: bool,
     hypotheses: bool,
 ) -> Result<(), String> {
     let sponte_root = gido::gido_paths::gido_dir().join("sponte");
-    let mem = Memory::load(&track.mem_path(&sponte_root))?;
+    let mem = Memory::load(&track.memory_path(&sponte_root, project))?;
 
     println!(
         "\n{} Sponte Query — {} 트랙",
@@ -38,7 +39,7 @@ pub fn handle_query(
         }
 
         // DISCARD/CRASH from results
-        let results_path = track.experiment_results_path(&sponte_root);
+        let results_path = track.experiments_path(&sponte_root, project);
         let all_results = results::load_results(&results_path).unwrap_or_default();
         let failed: Vec<_> = all_results
             .iter()

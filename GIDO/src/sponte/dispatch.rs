@@ -7,15 +7,47 @@ pub fn build_ratio_prompt(
     recent_results_summary: &str,
     round: u32,
 ) -> String {
+    build_ratio_prompt_with_dual_score(mem, program_md, recent_results_summary, round, None)
+}
+
+/// Dual-Score aware ratio prompt.
+/// instrument_status: Some((ready, score)) = dual-score 모드, None = 단일 메트릭
+pub fn build_ratio_prompt_with_dual_score<'a>(
+    mem: &Memory,
+    program_md: &str,
+    recent_results_summary: &str,
+    round: u32,
+    instrument_status: Option<(bool, f64, &'a str, f64)>, // (ready, score, name, threshold)
+) -> String {
+    let dual_score_section = match instrument_status {
+        Some((ready, score, name, threshold)) => {
+            if ready {
+                format!(
+"\n## Dual-Score 상태\n\
+도구 메트릭 ({name}): {score:.1} (threshold {threshold:.1} 이상 ✓)\n\
+→ **outcome(주 메트릭) 개선에 집중하세요.**\n"
+                )
+            } else {
+                format!(
+"\n## Dual-Score 상태 ⚠\n\
+도구 메트릭 ({name}): {score:.1} (threshold {threshold:.1} 미만 ✗)\n\
+→ **도구/측정 인프라를 먼저 개선하세요.** outcome 메트릭은 도구가 신뢰할 수 있을 때까지 의미 없습니다.\n\
+예: 테스트 신뢰성 개선, 린터 오탐 수정, 스코어링 스크립트 보정 등\n"
+                )
+            }
+        }
+        None => String::new(),
+    };
+
     format!(
         r#"# Sponte Ratio — Round {round}
 
 당신은 sponte:ratio 에이전트입니다. 실험 결과를 분석하고 다음 가설을 생성합니다.
-
-## program.md
+{dual_score_section}
+## goal.md
 {program_md}
 
-## mem.md 현재 상태
+## memory.md 현재 상태
 ### Confirmed Facts
 {confirmed}
 
@@ -40,8 +72,8 @@ pub fn build_ratio_prompt(
 ## 출력 형식 (반드시 이 형식으로)
 
 ### Retrieval Reasoning
-- What we already know: (mem.md Confirmed Facts 인용, [RN] 태그 사용)
-- What remains uncertain: (mem.md Active Hypotheses 참조)
+- What we already know: (memory.md Confirmed Facts 인용, [RN] 태그 사용)
+- What remains uncertain: (memory.md Active Hypotheses 참조)
 - Goal of this experiment:
 - Expected evidence type:
 - What would falsify current approach:
@@ -81,13 +113,13 @@ pub fn build_corpus_prompt(hypothesis: &str, program_md: &str, track: &str) -> S
 당신은 sponte:corpus 에이전트입니다. 아래 가설을 코드/스펙으로 구현합니다.
 
 ## 규칙
-- program.md의 수정 가능한 파일만 수정
+- goal.md의 수정 가능한 파일만 수정
 - 수정 불가 파일은 절대 건드리지 않음
 - 한 번에 하나의 변경만
 - 단순성 우선 — 동일 개선이면 더 단순한 구현
 - 완료 후 반드시: git commit -m "{commit_prefix}: {{가설 설명}}"
 
-## program.md
+## goal.md
 {program_md}
 
 ## 구현할 가설
@@ -110,14 +142,14 @@ pub fn build_ratio_belief_update_prompt(
     format!(
         r#"# Sponte Ratio — Belief Update (Round {round})
 
-실험 결과를 mem.md에 반영합니다.
+실험 결과를 memory.md에 반영합니다.
 
 ## 실험 결과
 - 설명: {experiment_description}
 - 판정: {verdict}
 - 메트릭: {metric_before} → {metric_after}
 
-## 현재 mem.md
+## 현재 memory.md
 {mem_md}
 
 ## 규칙
@@ -129,7 +161,7 @@ pub fn build_ratio_belief_update_prompt(
 - Open Questions에 새 의문 발생 시 추가.
 
 ## 출력 형식
-수정된 mem.md 전체를 출력하세요 (# Sponte Memory 헤더부터).
+수정된 memory.md 전체를 출력하세요 (# Sponte Memory 헤더부터).
 "#,
         mem_md = mem.to_markdown(),
     )
@@ -171,7 +203,7 @@ pub fn build_contra_prompt(
 ## 실험 결과 요약
 {experiment_summary}
 
-## mem.md 요약
+## memory.md 요약
 {mem_summary}
 
 ## 효율 지표
@@ -189,7 +221,7 @@ pub fn build_contra_prompt(
 | # | Risk | Severity | Evidence |
 |---|------|----------|----------|
 
-### program.md 문제점
+### goal.md 문제점
 - 목표:
 - 제약:
 - 힌트:
@@ -215,24 +247,24 @@ Contra의 리스크 카탈로그를 받아 다음 전략을 제안합니다.
 ## Contra Risk Catalogue
 {risk_catalogue}
 
-## 현재 program.md
+## 현재 goal.md
 {program_md}
 
-## mem.md 요약
+## memory.md 요약
 {mem_summary}
 
 ## 규칙
 - 한 번에 하나만 변경: 목표 OR 가중치 OR 수정 범위 OR 메트릭 재정의
 - Contra 리스크를 무시하지 않는다
-- meta_eval/ 수정은 절대 금지 (Level 0 Frozen)
-- eval/metric_definition.toml 수정 가능 (Level 1.5 — Meta Agent 권한)
+- meta.toml 수정은 절대 금지 (Level 0 Frozen)
+- metric.toml 수정 가능 (Level 1.5 — Meta Agent 권한)
   - 단, keep_threshold, extract_pattern, crash_pattern, timeout만 수정 가능
   - metric command 자체(measure-design.sh)의 측정 로직 수정은 Option D로 제안
 - 보수적 접근 — 점진적 피벗
 
 ## 출력 형식 (택 1)
 
-### Option A: program.md 목표 변경
+### Option A: goal.md 목표 변경
 - Before: "현재 목표"
 - After: "제안 목표"
 - Why:
@@ -247,11 +279,11 @@ Contra의 리스크 카탈로그를 받아 다음 전략을 제안합니다.
 - After: 제안 범위
 - Why:
 
-### Option D: 메트릭 재정의 (eval/metric_definition.toml 수정)
+### Option D: 메트릭 재정의 (metric.toml 수정)
 - Before: 현재 메트릭 설정
 - After: 제안 메트릭 설정 (TOML 형식)
 - Why: (왜 현재 메트릭이 부적절한지 근거 제시)
-- Safety: (meta_eval 불변 조건과 충돌하지 않는지 확인)
+- Safety: (meta.toml 불변 조건과 충돌하지 않는지 확인)
 
 ### Selected: (A/B/C/D)
 ### Expected: 다음 실험 사이클 예상 변화
@@ -292,7 +324,7 @@ pub fn extract_hypothesis_from_ratio_output(output: &str) -> Result<String, Stri
     Ok(hypothesis)
 }
 
-/// Parse Ratio Belief Update output to extract updated mem.md
+/// Parse Ratio Belief Update output to extract updated memory.md
 pub fn extract_mem_md_from_ratio_output(output: &str) -> Result<String, String> {
     let marker = "# Sponte Memory";
     let start = output

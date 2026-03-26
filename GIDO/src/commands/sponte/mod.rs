@@ -15,11 +15,17 @@ pub enum SponteAction {
     Setup {
         #[arg(long)]
         track: Track,
+        /// 프로젝트 이름 (예: agent-harness, sejong)
+        #[arg(long)]
+        project: String,
     },
     /// 실험 사이클 시작
     Run {
         #[arg(long)]
         track: Track,
+        /// 프로젝트 이름 (예: agent-harness, sejong)
+        #[arg(long)]
+        project: String,
         #[arg(long)]
         rounds: Option<u32>,
         #[arg(long)]
@@ -44,23 +50,38 @@ pub enum SponteAction {
     Strategy {
         #[arg(long)]
         track: Track,
+        /// 프로젝트 이름 (예: agent-harness, sejong)
+        #[arg(long)]
+        project: String,
     },
     /// session.md 읽어 이전 세션 이어받기
     Resume {
         #[arg(long)]
         track: Track,
+        /// 프로젝트 이름 (예: agent-harness, sejong)
+        #[arg(long)]
+        project: String,
     },
-    /// 양 트랙 현재 상태 요약
+    /// 양 트랙 현재 상태 요약 (모든 프로젝트 스캔)
     Status,
     /// 실험 히스토리 요약
     Report {
         #[arg(long)]
         track: Option<Track>,
+        /// 프로젝트 이름 (예: agent-harness, sejong)
+        #[arg(long)]
+        project: Option<String>,
+        /// JSONL 형식으로 출력 (iterations.jsonl 호환)
+        #[arg(long)]
+        jsonl: bool,
     },
     /// 메모리 질의 (failures/confirmed/hypotheses)
     Query {
         #[arg(long)]
         track: Track,
+        /// 프로젝트 이름 (예: agent-harness, sejong)
+        #[arg(long)]
+        project: String,
         #[arg(long)]
         failures: bool,
         #[arg(long)]
@@ -72,9 +93,10 @@ pub enum SponteAction {
 
 pub fn handle_sponte(action: SponteAction) -> Result<(), String> {
     match action {
-        SponteAction::Setup { track } => setup::handle_setup(track),
+        SponteAction::Setup { track, project } => setup::handle_setup(track, &project),
         SponteAction::Run {
             track,
+            project,
             rounds,
             strategy,
             command,
@@ -84,6 +106,7 @@ pub fn handle_sponte(action: SponteAction) -> Result<(), String> {
             goal,
         } => run::handle_run(
             track,
+            &project,
             rounds,
             strategy,
             run::QuickStartArgs {
@@ -94,15 +117,20 @@ pub fn handle_sponte(action: SponteAction) -> Result<(), String> {
                 targets,
             },
         ),
-        SponteAction::Strategy { track } => strategy::handle_strategy(track),
-        SponteAction::Resume { track } => resume::handle_resume(track),
+        SponteAction::Strategy { track, project } => strategy::handle_strategy(track, &project),
+        SponteAction::Resume { track, project } => resume::handle_resume(track, &project),
         SponteAction::Status => status::handle_status(),
-        SponteAction::Report { track } => report::handle_report(track),
+        SponteAction::Report {
+            track,
+            project,
+            jsonl,
+        } => report::handle_report(track, project.as_deref(), jsonl),
         SponteAction::Query {
             track,
+            project,
             failures,
             confirmed,
             hypotheses,
-        } => query::handle_query(track, failures, confirmed, hypotheses),
+        } => query::handle_query(track, &project, failures, confirmed, hypotheses),
     }
 }

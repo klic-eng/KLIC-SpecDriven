@@ -1,5 +1,5 @@
 ---
-name: gido:implement
+name: gido:project:implement
 description: 순차 구현
 cli_command: gido implement [feature] [options]
 category: implementation

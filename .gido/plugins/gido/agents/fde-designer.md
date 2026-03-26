@@ -560,8 +560,21 @@ FDE 프레임워크 컴포넌트나 벤더 라이브러리 스타일을 조정�
 - 라이브러리 초기화 전 `typeof window.<lib> === 'function'` 또는 존재 여부를 확인하고, 없으면 안전하게 빠지거나 경고 로그만 남긴다
 - 차트/툴팁/토스트의 다크모드 판별도 `document.documentElement.getAttribute('data-theme') === 'dark'` 기준으로만 처리한다
 
+### 다크모드 토글 규칙 (CRITICAL — 중복 생성 금지)
+
+`dark-mode.js`가 자동으로 `.theme-toggle` 버튼을 생성하여 header에 삽입한다.
+따라서 **수동으로 다크모드 토글 버튼을 HTML에 추가하거나 JS에 핸들러를 구현하면 안 된다.**
+
+- **HTML에 다크모드 버튼 금지**: `#btn-dark-mode`, `#btn-darkmode`, `.js-darkmode-toggle` 등 수동 버튼을 index.html에 넣지 않는다
+- **JS에 다크모드 핸들러 금지**: `interactions.js`나 `app.js`에 `data-theme` 토글 로직을 직접 구현하지 않는다
+- **위임**: `<script src="../../_vendor/fde/dark-mode.js"></script>`가 body 하단에서 모든 것을 처리한다
+- **FOUC 방지**: head의 인라인 스크립트에서 `localStorage.getItem('fde-theme')`만 읽어 초기 테마를 설정한다
+
 ### 생성 후 자체 검증 체크리스트
 - [ ] index.html의 FOUC 방지 스크립트가 `data-theme="dark"`를 설정하는가
+- [ ] **다크모드 토글 버튼이 1개만 존재하는가 (dark-mode.js 자동 생성분만)**
+- [ ] **HTML에 수동 다크모드 버튼(`#btn-dark-mode` 등)이 없는가**
+- [ ] **JS에 수동 다크모드 핸들러(`data-theme` 토글 로직)가 없는가**
 - [ ] custom CSS에 존재하지 않는 FDE 토큰명이 없는가
 - [ ] JS에서 `classList.contains('dark')` 또는 `classList.add('dark')`를 사용하지 않는가
 - [ ] Tippy/Notyf 등 UMD 라이브러리를 `window.*`로 안전하게 참조하는가

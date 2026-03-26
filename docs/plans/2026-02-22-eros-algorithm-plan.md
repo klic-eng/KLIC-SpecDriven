@@ -4,7 +4,7 @@
 
 **Goal:** Gap analyze에 디오티마 사다리(6단계 결핍 분석) + 순환 추적을 기본 동작으로 내장하고, MUSE에 결핍 패턴 학습을 통합한다.
 
-**Architecture:** 기존 `gap.rs`의 `analyze_spec()` 반환값을 `DiotimaAnalysis`로 감싸고, `.gido/data/deficiency/`에 이벤트 소싱 방식으로 순환을 추적한다. MUSE에는 `DeficiencyLearner`를 별도 파이프라인으로 추가하여 instinct를 생성한다.
+**Architecture:** 기존 `gap.rs`의 `analyze_spec()` 반환값을 `LacunaAnalysis`로 감싸고, `.gido/data/deficiency/`에 이벤트 소싱 방식으로 순환을 추적한다. MUSE에는 `DeficiencyLearner`를 별도 파이프라인으로 추가하여 instinct를 생성한다.
 
 **Tech Stack:** Rust, serde/serde_json, chrono, clap
 
@@ -14,49 +14,49 @@
 
 ## Phase 1: 코어 타입 정의 (새 모듈 생성)
 
-### Task 1: DiotimaLayer enum + PREFIX_MAP
+### Task 1: LacunaLayer enum + PREFIX_MAP
 
 **Files:**
-- Create: `GIDO/src/diotima/mod.rs`
-- Create: `GIDO/src/diotima/types.rs`
+- Create: `GIDO/src/lacuna/mod.rs`
+- Create: `GIDO/src/lacuna/types.rs`
 - Modify: `GIDO/src/lib.rs` (모듈 등록)
-- Test: `GIDO/tests/diotima_types_test.rs`
+- Test: `GIDO/tests/lacuna_types_test.rs`
 
 **Step 1: Write the failing test**
 
 ```rust
-// GIDO/tests/diotima_types_test.rs
-use gido::diotima::types::{DiotimaLayer, classify_requirement};
+// GIDO/tests/lacuna_types_test.rs
+use gido::lacuna::types::{LacunaLayer, classify_requirement};
 
 #[test]
 fn test_classify_g_sfr_to_functional() {
-    assert_eq!(classify_requirement("G-SFR-AUTH-001"), Some(DiotimaLayer::Functional));
+    assert_eq!(classify_requirement("G-SFR-AUTH-001"), Some(LacunaLayer::Functional));
 }
 
 #[test]
 fn test_classify_g_cor_const_to_compliance_not_security() {
     // C1 해결: G-COR-CONST는 Layer 5(Compliance)로, G-COR가 아닌 곳으로
-    assert_eq!(classify_requirement("G-COR-CONST-001"), Some(DiotimaLayer::Compliance));
+    assert_eq!(classify_requirement("G-COR-CONST-001"), Some(LacunaLayer::Compliance));
 }
 
 #[test]
 fn test_classify_g_cor_to_security() {
-    assert_eq!(classify_requirement("G-COR-LIC-001"), Some(DiotimaLayer::Security));
+    assert_eq!(classify_requirement("G-COR-LIC-001"), Some(LacunaLayer::Security));
 }
 
 #[test]
 fn test_classify_g_bir_api_to_data() {
-    assert_eq!(classify_requirement("G-BIR-API-001"), Some(DiotimaLayer::Data));
+    assert_eq!(classify_requirement("G-BIR-API-001"), Some(LacunaLayer::Data));
 }
 
 #[test]
 fn test_classify_g_snr_perf_to_nonfunctional() {
-    assert_eq!(classify_requirement("G-SNR-PERF-001"), Some(DiotimaLayer::NonFunctional));
+    assert_eq!(classify_requirement("G-SNR-PERF-001"), Some(LacunaLayer::NonFunctional));
 }
 
 #[test]
 fn test_classify_g_snr_sec_to_security() {
-    assert_eq!(classify_requirement("G-SNR-SEC-001"), Some(DiotimaLayer::Security));
+    assert_eq!(classify_requirement("G-SNR-SEC-001"), Some(LacunaLayer::Security));
 }
 
 #[test]
@@ -72,34 +72,34 @@ fn test_unknown_prefix_returns_none() {
 
 #[test]
 fn test_layer_order() {
-    assert_eq!(DiotimaLayer::Functional.order(), 0);
-    assert_eq!(DiotimaLayer::Data.order(), 1);
-    assert_eq!(DiotimaLayer::NonFunctional.order(), 2);
-    assert_eq!(DiotimaLayer::Security.order(), 3);
-    assert_eq!(DiotimaLayer::Verification.order(), 4);
-    assert_eq!(DiotimaLayer::Compliance.order(), 5);
+    assert_eq!(LacunaLayer::Functional.order(), 0);
+    assert_eq!(LacunaLayer::Data.order(), 1);
+    assert_eq!(LacunaLayer::NonFunctional.order(), 2);
+    assert_eq!(LacunaLayer::Security.order(), 3);
+    assert_eq!(LacunaLayer::Verification.order(), 4);
+    assert_eq!(LacunaLayer::Compliance.order(), 5);
 }
 ```
 
 **Step 2: Run test to verify it fails**
 
-Run: `cd GIDO && cargo test --test diotima_types_test 2>&1 | head -20`
-Expected: FAIL - module `diotima` not found
+Run: `cd GIDO && cargo test --test lacuna_types_test 2>&1 | head -20`
+Expected: FAIL - module `lacuna` not found
 
 **Step 3: Write minimal implementation**
 
 ```rust
-// GIDO/src/diotima/mod.rs
+// GIDO/src/lacuna/mod.rs
 pub mod types;
 ```
 
 ```rust
-// GIDO/src/diotima/types.rs
+// GIDO/src/lacuna/types.rs
 use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
-pub enum DiotimaLayer {
+pub enum LacunaLayer {
     Functional,      // Layer 0: G-SFR
     Data,            // Layer 1: G-DAR, G-SIR, G-UIR, G-BIR-API
     NonFunctional,   // Layer 2: G-PER, G-QUR, G-SNR-PERF, G-SNR-REL
@@ -108,7 +108,7 @@ pub enum DiotimaLayer {
     Compliance,      // Layer 5: G-COR-CONST, G-STR
 }
 
-impl DiotimaLayer {
+impl LacunaLayer {
     pub fn order(&self) -> u8 {
         match self {
             Self::Functional => 0,
@@ -144,29 +144,29 @@ impl DiotimaLayer {
 }
 
 /// 접두사→레이어 매핑 (긴 접두사 먼저 - C1 해결)
-const PREFIX_MAP: &[(&str, DiotimaLayer)] = &[
-    ("G-COR-CONST", DiotimaLayer::Compliance),
-    ("G-BIR-API",   DiotimaLayer::Data),
-    ("G-SNR-PERF",  DiotimaLayer::NonFunctional),
-    ("G-SNR-REL",   DiotimaLayer::NonFunctional),
-    ("G-SNR-SEC",   DiotimaLayer::Security),
-    ("G-SFR",       DiotimaLayer::Functional),
-    ("G-DAR",       DiotimaLayer::Data),
-    ("G-SIR",       DiotimaLayer::Data),
-    ("G-UIR",       DiotimaLayer::Data),
-    ("G-PER",       DiotimaLayer::NonFunctional),
-    ("G-QUR",       DiotimaLayer::NonFunctional),
-    ("G-SER",       DiotimaLayer::Security),
-    ("G-COR",       DiotimaLayer::Security),
-    ("G-ECR",       DiotimaLayer::Security),
-    ("G-TER",       DiotimaLayer::Verification),
-    ("G-STR",       DiotimaLayer::Compliance),
+const PREFIX_MAP: &[(&str, LacunaLayer)] = &[
+    ("G-COR-CONST", LacunaLayer::Compliance),
+    ("G-BIR-API",   LacunaLayer::Data),
+    ("G-SNR-PERF",  LacunaLayer::NonFunctional),
+    ("G-SNR-REL",   LacunaLayer::NonFunctional),
+    ("G-SNR-SEC",   LacunaLayer::Security),
+    ("G-SFR",       LacunaLayer::Functional),
+    ("G-DAR",       LacunaLayer::Data),
+    ("G-SIR",       LacunaLayer::Data),
+    ("G-UIR",       LacunaLayer::Data),
+    ("G-PER",       LacunaLayer::NonFunctional),
+    ("G-QUR",       LacunaLayer::NonFunctional),
+    ("G-SER",       LacunaLayer::Security),
+    ("G-COR",       LacunaLayer::Security),
+    ("G-ECR",       LacunaLayer::Security),
+    ("G-TER",       LacunaLayer::Verification),
+    ("G-STR",       LacunaLayer::Compliance),
 ];
 
 const EXCLUDED_PREFIXES: &[&str] = &["G-PMR", "G-PSR"];
 
 /// 요구사항 ID → 레이어 분류. 제외 대상이면 None.
-pub fn classify_requirement(req_id: &str) -> Option<DiotimaLayer> {
+pub fn classify_requirement(req_id: &str) -> Option<LacunaLayer> {
     for prefix in EXCLUDED_PREFIXES {
         if req_id.starts_with(prefix) {
             return None;
@@ -200,7 +200,7 @@ pub enum DeficiencyStatus {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Deficiency {
     pub id: String,
-    pub layer: DiotimaLayer,
+    pub layer: LacunaLayer,
     pub category: String,
     pub description: String,
     pub severity: DeficiencySeverity,
@@ -211,7 +211,7 @@ pub struct Deficiency {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LayerResult {
-    pub layer: DiotimaLayer,
+    pub layer: LacunaLayer,
     pub match_rate: f64,
     pub unlocked: bool,
     pub requirement_ids: Vec<String>,
@@ -221,7 +221,7 @@ pub struct LayerResult {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct DiotimaAnalysis {
+pub struct LacunaAnalysis {
     pub spec_name: String,
     pub current_layer: u8,
     pub layers: Vec<LayerResult>,
@@ -245,7 +245,7 @@ pub struct DeficiencyEvent {
     pub spec_name: String,
     pub event_type: DeficiencyEventType,
     pub deficiency: Deficiency,
-    pub layer: DiotimaLayer,
+    pub layer: LacunaLayer,
     pub timestamp: DateTime<Utc>,
     pub cycle: u32,
 }
@@ -255,7 +255,7 @@ pub struct ErosCycle {
     pub spec_name: String,
     pub cycle_number: u32,
     pub started_at: DateTime<Utc>,
-    pub current_layer: DiotimaLayer,
+    pub current_layer: LacunaLayer,
     pub resolved_count: usize,
     pub escalated_count: usize,
     pub total_deficiencies: usize,
@@ -273,7 +273,7 @@ pub enum CycleMode {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CycleThreshold {
-    pub min_layer: DiotimaLayer,
+    pub min_layer: LacunaLayer,
     pub min_match_rate: f64,
     pub max_open_non_must: usize,
     pub must_requirements_rate: f64,
@@ -283,31 +283,31 @@ impl CycleThreshold {
     pub fn from_tier(tier: &str) -> Self {
         match tier {
             "mvp" => Self {
-                min_layer: DiotimaLayer::Data,
+                min_layer: LacunaLayer::Data,
                 min_match_rate: 70.0,
                 max_open_non_must: 5,
                 must_requirements_rate: 100.0,
             },
             "core" => Self {
-                min_layer: DiotimaLayer::Security,
+                min_layer: LacunaLayer::Security,
                 min_match_rate: 80.0,
                 max_open_non_must: 3,
                 must_requirements_rate: 100.0,
             },
             "product" => Self {
-                min_layer: DiotimaLayer::Verification,
+                min_layer: LacunaLayer::Verification,
                 min_match_rate: 85.0,
                 max_open_non_must: 2,
                 must_requirements_rate: 100.0,
             },
             "rfp" => Self {
-                min_layer: DiotimaLayer::Compliance,
+                min_layer: LacunaLayer::Compliance,
                 min_match_rate: 90.0,
                 max_open_non_must: 0,
                 must_requirements_rate: 100.0,
             },
             _ => Self {
-                min_layer: DiotimaLayer::Data,
+                min_layer: LacunaLayer::Data,
                 min_match_rate: 70.0,
                 max_open_non_must: 5,
                 must_requirements_rate: 100.0,
@@ -319,8 +319,8 @@ impl CycleThreshold {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CompletionContract {
     pub scope: Vec<String>,
-    pub target_layer: DiotimaLayer,
-    pub exclude_layers: Vec<DiotimaLayer>,
+    pub target_layer: LacunaLayer,
+    pub exclude_layers: Vec<LacunaLayer>,
     pub deadline: Option<NaiveDate>,
 }
 
@@ -335,38 +335,38 @@ pub struct ErosCyclePolicy {
 `lib.rs`에 모듈 등록:
 ```rust
 // GIDO/src/lib.rs 에 추가
-pub mod diotima;
+pub mod lacuna;
 ```
 
 **Step 4: Run test to verify it passes**
 
-Run: `cd GIDO && cargo test --test diotima_types_test -- --nocapture`
+Run: `cd GIDO && cargo test --test lacuna_types_test -- --nocapture`
 Expected: All 9 tests PASS
 
 **Step 5: Commit**
 
 ```bash
-cd GIDO && git add src/diotima/ src/lib.rs tests/diotima_types_test.rs
-git commit -m "feat(diotima): add core types - DiotimaLayer, Deficiency, ErosCycle, PREFIX_MAP"
+cd GIDO && git add src/lacuna/ src/lib.rs tests/lacuna_types_test.rs
+git commit -m "feat(lacuna): add core types - LacunaLayer, Deficiency, ErosCycle, PREFIX_MAP"
 ```
 
 ---
 
 ## Phase 2: 사다리 분석 엔진
 
-### Task 2: DiotimaAnalyzer - 레이어별 분석 + unlock 로직
+### Task 2: LacunaAnalyzer - 레이어별 분석 + unlock 로직
 
 **Files:**
-- Create: `GIDO/src/diotima/analyzer.rs`
-- Modify: `GIDO/src/diotima/mod.rs` (모듈 등록)
-- Test: `GIDO/tests/diotima_analyzer_test.rs`
+- Create: `GIDO/src/lacuna/analyzer.rs`
+- Modify: `GIDO/src/lacuna/mod.rs` (모듈 등록)
+- Test: `GIDO/tests/lacuna_analyzer_test.rs`
 
 **Step 1: Write the failing test**
 
 ```rust
-// GIDO/tests/diotima_analyzer_test.rs
-use gido::diotima::analyzer::DiotimaAnalyzer;
-use gido::diotima::types::DiotimaLayer;
+// GIDO/tests/lacuna_analyzer_test.rs
+use gido::lacuna::analyzer::LacunaAnalyzer;
+use gido::lacuna::types::LacunaLayer;
 
 /// 테스트용 요구사항 생성 헬퍼
 fn mock_requirements() -> Vec<(String, String, bool)> {
@@ -384,10 +384,10 @@ fn mock_requirements() -> Vec<(String, String, bool)> {
 #[test]
 fn test_layer0_functional_analysis() {
     let reqs = mock_requirements();
-    let analysis = DiotimaAnalyzer::analyze("test-spec", "core", &reqs);
+    let analysis = LacunaAnalyzer::analyze("test-spec", "core", &reqs);
 
     let layer0 = &analysis.layers[0];
-    assert_eq!(layer0.layer, DiotimaLayer::Functional);
+    assert_eq!(layer0.layer, LacunaLayer::Functional);
     assert_eq!(layer0.matched_count, 2);
     assert_eq!(layer0.missing_count, 1);
     // 2/3 = 66.7% → below 70% → Layer 1 should NOT unlock
@@ -403,7 +403,7 @@ fn test_empty_layer_auto_unlocks() {
         // Layer 2 비기능: 없음
         ("G-SER-001".into(), "MUST".into(), true),
     ];
-    let analysis = DiotimaAnalyzer::analyze("test-spec", "rfp", &reqs);
+    let analysis = LacunaAnalyzer::analyze("test-spec", "rfp", &reqs);
 
     let layer2 = &analysis.layers[2]; // NonFunctional
     assert!(layer2.is_empty);
@@ -417,7 +417,7 @@ fn test_excluded_requirements_tracked() {
         ("G-SFR-001".into(), "MUST".into(), true),
         ("G-PMR-SCHED-001".into(), "SHOULD".into(), false),
     ];
-    let analysis = DiotimaAnalyzer::analyze("test-spec", "mvp", &reqs);
+    let analysis = LacunaAnalyzer::analyze("test-spec", "mvp", &reqs);
     assert!(analysis.excluded_requirements.contains(&"G-PMR-SCHED-001".to_string()));
 }
 
@@ -429,7 +429,7 @@ fn test_current_layer_reflects_highest_unlocked() {
         ("G-SFR-003".into(), "MUST".into(), true),  // 100% → Layer 1 unlock
         ("G-DAR-001".into(), "MUST".into(), true),   // 100% → Layer 2 unlock
     ];
-    let analysis = DiotimaAnalyzer::analyze("test-spec", "rfp", &reqs);
+    let analysis = LacunaAnalyzer::analyze("test-spec", "rfp", &reqs);
     // Layer 0: 100%, Layer 1: 100% → current should be at least 2
     assert!(analysis.current_layer >= 2);
 }
@@ -441,39 +441,39 @@ fn test_tier_limits_analysis_scope() {
         ("G-SFR-001".into(), "MUST".into(), true),
         ("G-TER-001".into(), "MUST".into(), false), // Layer 4 → MVP에서 범위 외
     ];
-    let analysis = DiotimaAnalyzer::analyze("test-spec", "mvp", &reqs);
-    let threshold = gido::diotima::types::CycleThreshold::from_tier("mvp");
+    let analysis = LacunaAnalyzer::analyze("test-spec", "mvp", &reqs);
+    let threshold = gido::lacuna::types::CycleThreshold::from_tier("mvp");
     // Layer 4는 MVP 목표(Layer 1) 범위 밖
-    assert!(DiotimaLayer::Verification.order() > threshold.min_layer.order());
+    assert!(LacunaLayer::Verification.order() > threshold.min_layer.order());
 }
 ```
 
 **Step 2: Run test to verify it fails**
 
-Run: `cd GIDO && cargo test --test diotima_analyzer_test 2>&1 | head -20`
+Run: `cd GIDO && cargo test --test lacuna_analyzer_test 2>&1 | head -20`
 Expected: FAIL - module `analyzer` not found
 
 **Step 3: Write minimal implementation**
 
 ```rust
-// GIDO/src/diotima/analyzer.rs
+// GIDO/src/lacuna/analyzer.rs
 use super::types::*;
 use chrono::Utc;
 use std::collections::HashMap;
 
 const UNLOCK_THRESHOLD: f64 = 70.0;
 
-pub struct DiotimaAnalyzer;
+pub struct LacunaAnalyzer;
 
-impl DiotimaAnalyzer {
+impl LacunaAnalyzer {
     /// 요구사항 목록에서 디오티마 사다리 분석 수행
     /// reqs: Vec<(req_id, priority, is_matched)>
     pub fn analyze(
         spec_name: &str,
         tier: &str,
         reqs: &[(String, String, bool)],
-    ) -> DiotimaAnalysis {
-        let mut layer_reqs: HashMap<DiotimaLayer, Vec<(&str, &str, bool)>> = HashMap::new();
+    ) -> LacunaAnalysis {
+        let mut layer_reqs: HashMap<LacunaLayer, Vec<(&str, &str, bool)>> = HashMap::new();
         let mut excluded = Vec::new();
 
         // 1. 요구사항을 레이어별로 분류
@@ -495,7 +495,7 @@ impl DiotimaAnalyzer {
         let mut layers = Vec::new();
         let mut prev_unlocked = true; // Layer 0은 항상 unlock
 
-        for layer in DiotimaLayer::all_ordered() {
+        for layer in LacunaLayer::all_ordered() {
             let reqs_in_layer = layer_reqs.get(&layer).cloned().unwrap_or_default();
             let is_empty = reqs_in_layer.is_empty();
             let matched_count = reqs_in_layer.iter().filter(|(_, _, m)| *m).count();
@@ -566,7 +566,7 @@ impl DiotimaAnalyzer {
             }
         }
 
-        DiotimaAnalysis {
+        LacunaAnalysis {
             spec_name: spec_name.to_string(),
             current_layer,
             layers,
@@ -578,7 +578,7 @@ impl DiotimaAnalyzer {
 }
 ```
 
-`GIDO/src/diotima/mod.rs` 업데이트:
+`GIDO/src/lacuna/mod.rs` 업데이트:
 ```rust
 pub mod analyzer;
 pub mod types;
@@ -586,14 +586,14 @@ pub mod types;
 
 **Step 4: Run test to verify it passes**
 
-Run: `cd GIDO && cargo test --test diotima_analyzer_test -- --nocapture`
+Run: `cd GIDO && cargo test --test lacuna_analyzer_test -- --nocapture`
 Expected: All 5 tests PASS
 
 **Step 5: Commit**
 
 ```bash
-cd GIDO && git add src/diotima/analyzer.rs src/diotima/mod.rs tests/diotima_analyzer_test.rs
-git commit -m "feat(diotima): add DiotimaAnalyzer with layer unlock and empty-layer auto-pass"
+cd GIDO && git add src/lacuna/analyzer.rs src/lacuna/mod.rs tests/lacuna_analyzer_test.rs
+git commit -m "feat(lacuna): add LacunaAnalyzer with layer unlock and empty-layer auto-pass"
 ```
 
 ---
@@ -603,16 +603,16 @@ git commit -m "feat(diotima): add DiotimaAnalyzer with layer unlock and empty-la
 ### Task 3: DeficiencyStore - history.jsonl 이벤트 소싱
 
 **Files:**
-- Create: `GIDO/src/diotima/store.rs`
-- Modify: `GIDO/src/diotima/mod.rs`
-- Test: `GIDO/tests/diotima_store_test.rs`
+- Create: `GIDO/src/lacuna/store.rs`
+- Modify: `GIDO/src/lacuna/mod.rs`
+- Test: `GIDO/tests/lacuna_store_test.rs`
 
 **Step 1: Write the failing test**
 
 ```rust
-// GIDO/tests/diotima_store_test.rs
-use gido::diotima::store::DeficiencyStore;
-use gido::diotima::types::*;
+// GIDO/tests/lacuna_store_test.rs
+use gido::lacuna::store::DeficiencyStore;
+use gido::lacuna::types::*;
 use tempfile::TempDir;
 
 #[test]
@@ -626,7 +626,7 @@ fn test_append_and_load_events() {
         event_type: DeficiencyEventType::Discovered,
         deficiency: Deficiency {
             id: "DEF-G-SFR-AUTH-001".into(),
-            layer: DiotimaLayer::Functional,
+            layer: LacunaLayer::Functional,
             category: "G-SFR".into(),
             description: "인증 기능 미구현".into(),
             severity: DeficiencySeverity::Must,
@@ -634,7 +634,7 @@ fn test_append_and_load_events() {
             discovered_at: chrono::Utc::now(),
             resolved_at: None,
         },
-        layer: DiotimaLayer::Functional,
+        layer: LacunaLayer::Functional,
         timestamp: chrono::Utc::now(),
         cycle: 1,
     };
@@ -709,7 +709,7 @@ fn make_event_with_cycle(eid: &str, spec: &str, etype: DeficiencyEventType, def_
         event_type: etype,
         deficiency: Deficiency {
             id: def_id.into(),
-            layer: DiotimaLayer::Functional,
+            layer: LacunaLayer::Functional,
             category: "G-SFR".into(),
             description: "test".into(),
             severity: DeficiencySeverity::Must,
@@ -717,7 +717,7 @@ fn make_event_with_cycle(eid: &str, spec: &str, etype: DeficiencyEventType, def_
             discovered_at: chrono::Utc::now(),
             resolved_at: None,
         },
-        layer: DiotimaLayer::Functional,
+        layer: LacunaLayer::Functional,
         timestamp: chrono::Utc::now(),
         cycle,
     }
@@ -728,7 +728,7 @@ fn make_cycle(num: u32, resolved: usize) -> ErosCycle {
         spec_name: "spec".into(),
         cycle_number: num,
         started_at: chrono::Utc::now(),
-        current_layer: DiotimaLayer::Functional,
+        current_layer: LacunaLayer::Functional,
         resolved_count: resolved,
         escalated_count: 0,
         total_deficiencies: resolved + 2,
@@ -738,13 +738,13 @@ fn make_cycle(num: u32, resolved: usize) -> ErosCycle {
 
 **Step 2: Run test to verify it fails**
 
-Run: `cd GIDO && cargo test --test diotima_store_test 2>&1 | head -20`
+Run: `cd GIDO && cargo test --test lacuna_store_test 2>&1 | head -20`
 Expected: FAIL - module `store` not found
 
 **Step 3: Write minimal implementation**
 
 ```rust
-// GIDO/src/diotima/store.rs
+// GIDO/src/lacuna/store.rs
 use super::types::*;
 use std::fs;
 use std::io::{BufRead, Write};
@@ -843,7 +843,7 @@ impl DeficiencyStore {
             current_layer: cycle_events
                 .last()
                 .map(|e| e.layer)
-                .unwrap_or(DiotimaLayer::Functional),
+                .unwrap_or(LacunaLayer::Functional),
             resolved_count: resolved,
             escalated_count: escalated,
             total_deficiencies: cycle_events.len(),
@@ -867,35 +867,35 @@ impl DeficiencyStore {
 
 **Step 4: Run test to verify it passes**
 
-Run: `cd GIDO && cargo test --test diotima_store_test -- --nocapture`
+Run: `cd GIDO && cargo test --test lacuna_store_test -- --nocapture`
 Expected: All 5 tests PASS
 
 **Step 5: Commit**
 
 ```bash
-cd GIDO && git add src/diotima/store.rs src/diotima/mod.rs tests/diotima_store_test.rs
-git commit -m "feat(diotima): add DeficiencyStore with event sourcing and cycle tracking"
+cd GIDO && git add src/lacuna/store.rs src/lacuna/mod.rs tests/lacuna_store_test.rs
+git commit -m "feat(lacuna): add DeficiencyStore with event sourcing and cycle tracking"
 ```
 
 ---
 
 ## Phase 4: Gap Analyze 통합
 
-### Task 4: gap.rs에 DiotimaAnalyzer 통합
+### Task 4: gap.rs에 LacunaAnalyzer 통합
 
 **Files:**
 - Modify: `GIDO/src/commands/gap.rs:388-451` (analyze_spec 함수 확장)
 - Modify: `GIDO/src/commands/gap.rs:15-37` (CLI에 --flat, --json 추가)
-- Test: `GIDO/tests/diotima_gap_integration_test.rs`
+- Test: `GIDO/tests/lacuna_gap_integration_test.rs`
 
 **Step 1: Write the failing test**
 
 ```rust
-// GIDO/tests/diotima_gap_integration_test.rs
-use gido::diotima::types::DiotimaLayer;
+// GIDO/tests/lacuna_gap_integration_test.rs
+use gido::lacuna::types::LacunaLayer;
 
 #[test]
-fn test_gap_analyze_returns_diotima_analysis() {
+fn test_gap_analyze_returns_lacuna_analysis() {
     // 테스트용 스펙 디렉토리 생성
     let tmp = tempfile::TempDir::new().unwrap();
     let spec_dir = tmp.path();
@@ -922,36 +922,36 @@ WHEN 사용자가 로그인하면,
     let result = gido::commands::gap::analyze_spec(spec_dir);
     assert!(result.is_ok());
 
-    // DiotimaAnalysis가 포함되어야 함
+    // LacunaAnalysis가 포함되어야 함
     let gap = result.unwrap();
-    assert!(gap.diotima.is_some());
-    let diotima = gap.diotima.unwrap();
-    assert_eq!(diotima.layers.len(), 6);
-    assert_eq!(diotima.layers[0].layer, DiotimaLayer::Functional);
+    assert!(gap.lacuna.is_some());
+    let lacuna = gap.lacuna.unwrap();
+    assert_eq!(lacuna.layers.len(), 6);
+    assert_eq!(lacuna.layers[0].layer, LacunaLayer::Functional);
 }
 ```
 
 **Step 2: Run test to verify it fails**
 
-Run: `cd GIDO && cargo test --test diotima_gap_integration_test 2>&1 | head -20`
-Expected: FAIL - `diotima` field does not exist on `GapAnalysisResult`
+Run: `cd GIDO && cargo test --test lacuna_gap_integration_test 2>&1 | head -20`
+Expected: FAIL - `lacuna` field does not exist on `GapAnalysisResult`
 
 **Step 3: Write minimal implementation**
 
 `GIDO/src/commands/gap.rs`에서 수정할 부분:
 
-1. `GapAnalysisResult` struct에 `diotima` 필드 추가 (line 40-51):
+1. `GapAnalysisResult` struct에 `lacuna` 필드 추가 (line 40-51):
 ```rust
 pub struct GapAnalysisResult {
     // ... 기존 필드 유지 ...
-    pub diotima: Option<crate::diotima::types::DiotimaAnalysis>,
+    pub lacuna: Option<crate::lacuna::types::LacunaAnalysis>,
 }
 ```
 
-2. `analyze_spec()` 함수 끝에 DiotimaAnalyzer 호출 추가 (line 388-451):
+2. `analyze_spec()` 함수 끝에 LacunaAnalyzer 호출 추가 (line 388-451):
 ```rust
 // analyze_spec() 함수의 return 전에 추가:
-let diotima_reqs: Vec<(String, String, bool)> = requirements
+let lacuna_reqs: Vec<(String, String, bool)> = requirements
     .iter()
     .map(|r| {
         let id = r.id.clone().unwrap_or_default();
@@ -963,12 +963,12 @@ let diotima_reqs: Vec<(String, String, bool)> = requirements
     .collect();
 
 let tier = detect_tier(spec_dir); // 스펙의 tier 읽기
-let diotima = crate::diotima::analyzer::DiotimaAnalyzer::analyze(
-    &spec_name, &tier, &diotima_reqs,
+let lacuna = crate::lacuna::analyzer::LacunaAnalyzer::analyze(
+    &spec_name, &tier, &lacuna_reqs,
 );
 
-// 기존 result에 diotima 추가
-result.diotima = Some(diotima);
+// 기존 result에 lacuna 추가
+result.lacuna = Some(lacuna);
 ```
 
 3. CLI에 `--flat`과 `--json` 플래그 추가 (line 15-37):
@@ -990,14 +990,14 @@ Analyze {
 
 **Step 4: Run test to verify it passes**
 
-Run: `cd GIDO && cargo test --test diotima_gap_integration_test -- --nocapture`
+Run: `cd GIDO && cargo test --test lacuna_gap_integration_test -- --nocapture`
 Expected: PASS
 
 **Step 5: Commit**
 
 ```bash
-cd GIDO && git add src/commands/gap.rs tests/diotima_gap_integration_test.rs
-git commit -m "feat(gap): integrate DiotimaAnalyzer into gap analyze as default output"
+cd GIDO && git add src/commands/gap.rs tests/lacuna_gap_integration_test.rs
+git commit -m "feat(gap): integrate LacunaAnalyzer into gap analyze as default output"
 ```
 
 ---
@@ -1014,9 +1014,9 @@ git commit -m "feat(gap): integrate DiotimaAnalyzer into gap analyze as default 
 **Step 1: Write the failing test**
 
 ```rust
-// GIDO/tests/web_gap_diotima_api_test.rs
+// GIDO/tests/web_gap_lacuna_api_test.rs
 #[test]
-fn test_gap_response_has_optional_diotima_fields() {
+fn test_gap_response_has_optional_lacuna_fields() {
     // 기존 필드가 여전히 있는지 확인
     let response = gido::commands::web::types::GapAnalysisResponse {
         overall_rate: 85.0,
@@ -1026,15 +1026,15 @@ fn test_gap_response_has_optional_diotima_fields() {
             needs_work: 0,
         },
         specs: vec![],
-        diotima: None,     // 새 필드 - Optional
+        lacuna: None,     // 새 필드 - Optional
         cycle: None,       // 새 필드 - Optional
         policy: None,      // 새 필드 - Optional
         suggestions: None, // 새 필드 - Optional
     };
 
-    // JSON으로 직렬화했을 때 diotima/cycle/policy가 빠져야 함 (skip_serializing_if)
+    // JSON으로 직렬화했을 때 lacuna/cycle/policy가 빠져야 함 (skip_serializing_if)
     let json = serde_json::to_string(&response).unwrap();
-    assert!(!json.contains("diotima"));
+    assert!(!json.contains("lacuna"));
     assert!(!json.contains("cycle"));
     assert!(json.contains("overall_rate"));
 }
@@ -1042,8 +1042,8 @@ fn test_gap_response_has_optional_diotima_fields() {
 
 **Step 2: Run test to verify it fails**
 
-Run: `cd GIDO && cargo test --test web_gap_diotima_api_test 2>&1 | head -20`
-Expected: FAIL - field `diotima` not found
+Run: `cd GIDO && cargo test --test web_gap_lacuna_api_test 2>&1 | head -20`
+Expected: FAIL - field `lacuna` not found
 
 **Step 3: Write minimal implementation**
 
@@ -1056,28 +1056,28 @@ pub struct GapAnalysisResponse {
     pub specs: Vec<SpecGap>,
 
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub diotima: Option<crate::diotima::types::DiotimaAnalysis>,
+    pub lacuna: Option<crate::lacuna::types::LacunaAnalysis>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub cycle: Option<crate::diotima::types::ErosCycle>,
+    pub cycle: Option<crate::lacuna::types::ErosCycle>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub policy: Option<crate::diotima::types::ErosCyclePolicy>,
+    pub policy: Option<crate::lacuna::types::ErosCyclePolicy>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub suggestions: Option<Vec<crate::diotima::types::DeficiencySuggestion>>,
+    pub suggestions: Option<Vec<crate::lacuna::types::DeficiencySuggestion>>,
 }
 ```
 
-`gap.rs` 웹 핸들러에서 DiotimaAnalysis를 응답에 포함하도록 수정.
+`gap.rs` 웹 핸들러에서 LacunaAnalysis를 응답에 포함하도록 수정.
 
 **Step 4: Run test to verify it passes + 기존 테스트도 통과**
 
-Run: `cd GIDO && cargo test --test web_gap_diotima_api_test && cargo test --test web_spec_quality_api`
+Run: `cd GIDO && cargo test --test web_gap_lacuna_api_test && cargo test --test web_spec_quality_api`
 Expected: 모두 PASS
 
 **Step 5: Commit**
 
 ```bash
-cd GIDO && git add src/commands/web/types.rs src/commands/web/handlers/analysis/gap.rs tests/web_gap_diotima_api_test.rs
-git commit -m "feat(web): extend GapAnalysisResponse with optional diotima fields (additive)"
+cd GIDO && git add src/commands/web/types.rs src/commands/web/handlers/analysis/gap.rs tests/web_gap_lacuna_api_test.rs
+git commit -m "feat(web): extend GapAnalysisResponse with optional lacuna fields (additive)"
 ```
 
 ---
@@ -1140,26 +1140,26 @@ git commit -m "feat(muse): add SpecDeficiency domain with exhaustive match updat
 ### Task 7: MUSE 결핍 패턴 학습 파이프라인
 
 **Files:**
-- Create: `GIDO/src/diotima/learner.rs`
-- Modify: `GIDO/src/diotima/mod.rs`
-- Test: `GIDO/tests/diotima_learner_test.rs`
+- Create: `GIDO/src/lacuna/learner.rs`
+- Modify: `GIDO/src/lacuna/mod.rs`
+- Test: `GIDO/tests/lacuna_learner_test.rs`
 
 **Step 1: Write the failing test**
 
 ```rust
-// GIDO/tests/diotima_learner_test.rs
-use gido::diotima::learner::DeficiencyLearner;
-use gido::diotima::types::*;
+// GIDO/tests/lacuna_learner_test.rs
+use gido::lacuna::learner::DeficiencyLearner;
+use gido::lacuna::types::*;
 
 #[test]
 fn test_learn_frequent_layer_deficiency() {
     // 5개 스펙 중 4개에서 Layer 3(보안) 결핍 반복
     let events = vec![
-        make_discovered("spec-1", DiotimaLayer::Security, 1),
-        make_discovered("spec-2", DiotimaLayer::Security, 1),
-        make_discovered("spec-3", DiotimaLayer::Security, 1),
-        make_discovered("spec-4", DiotimaLayer::Security, 1),
-        make_discovered("spec-5", DiotimaLayer::Functional, 1), // 다른 레이어
+        make_discovered("spec-1", LacunaLayer::Security, 1),
+        make_discovered("spec-2", LacunaLayer::Security, 1),
+        make_discovered("spec-3", LacunaLayer::Security, 1),
+        make_discovered("spec-4", LacunaLayer::Security, 1),
+        make_discovered("spec-5", LacunaLayer::Functional, 1), // 다른 레이어
     ];
 
     let learner = DeficiencyLearner::new();
@@ -1175,7 +1175,7 @@ fn test_learn_frequent_layer_deficiency() {
 fn test_no_instinct_for_rare_patterns() {
     // 단 1건의 결핍 → instinct 생성하지 않음
     let events = vec![
-        make_discovered("spec-1", DiotimaLayer::Compliance, 1),
+        make_discovered("spec-1", LacunaLayer::Compliance, 1),
     ];
 
     let learner = DeficiencyLearner::new();
@@ -1183,7 +1183,7 @@ fn test_no_instinct_for_rare_patterns() {
     assert!(instincts.is_empty());
 }
 
-fn make_discovered(spec: &str, layer: DiotimaLayer, cycle: u32) -> DeficiencyEvent {
+fn make_discovered(spec: &str, layer: LacunaLayer, cycle: u32) -> DeficiencyEvent {
     DeficiencyEvent {
         event_id: format!("evt-{}-{}", spec, layer.order()),
         spec_name: spec.into(),
@@ -1192,8 +1192,8 @@ fn make_discovered(spec: &str, layer: DiotimaLayer, cycle: u32) -> DeficiencyEve
             id: format!("DEF-{}-{}", spec, layer.order()),
             layer,
             category: match layer {
-                DiotimaLayer::Security => "G-SER".into(),
-                DiotimaLayer::Functional => "G-SFR".into(),
+                LacunaLayer::Security => "G-SER".into(),
+                LacunaLayer::Functional => "G-SFR".into(),
                 _ => "G-OTHER".into(),
             },
             description: "test deficiency".into(),
@@ -1211,9 +1211,9 @@ fn make_discovered(spec: &str, layer: DiotimaLayer, cycle: u32) -> DeficiencyEve
 
 **Step 2-5: Standard RED→GREEN→COMMIT cycle**
 
-Run: `cd GIDO && cargo test --test diotima_learner_test`
+Run: `cd GIDO && cargo test --test lacuna_learner_test`
 
-Commit: `feat(diotima): add DeficiencyLearner for MUSE instinct generation from gap history`
+Commit: `feat(lacuna): add DeficiencyLearner for MUSE instinct generation from gap history`
 
 ---
 
@@ -1223,16 +1223,16 @@ Commit: `feat(diotima): add DeficiencyLearner for MUSE instinct generation from 
 
 **Files:**
 - Modify: `GIDO/src/commands/gap.rs` (출력 포매팅)
-- Create: `GIDO/src/diotima/display.rs` (사다리 렌더링)
+- Create: `GIDO/src/lacuna/display.rs` (사다리 렌더링)
 - Test: 수동 확인 (`cargo run -- analyze gap <spec>`)
 
 **Step 1: 사다리 렌더링 함수 작성**
 
 ```rust
-// GIDO/src/diotima/display.rs
+// GIDO/src/lacuna/display.rs
 use super::types::*;
 
-pub fn render_ladder(analysis: &DiotimaAnalysis, tier: &str) -> String {
+pub fn render_ladder(analysis: &LacunaAnalysis, tier: &str) -> String {
     let threshold = CycleThreshold::from_tier(tier);
     let mut lines = Vec::new();
 
@@ -1291,8 +1291,8 @@ Expected: 사다리 형태 출력
 **Step 4: Commit**
 
 ```bash
-cd GIDO && git add src/diotima/display.rs src/commands/gap.rs
-git commit -m "feat(gap): render diotima ladder as default output"
+cd GIDO && git add src/lacuna/display.rs src/commands/gap.rs
+git commit -m "feat(gap): render lacuna ladder as default output"
 ```
 
 ---
@@ -1303,7 +1303,7 @@ git commit -m "feat(gap): render diotima ladder as default output"
 
 **Files:**
 - Modify: `GIDO/src/commands/muse/mod.rs` (suggest 핸들러)
-- Modify: `GIDO/src/diotima/mod.rs` (DeficiencyLearner 노출)
+- Modify: `GIDO/src/lacuna/mod.rs` (DeficiencyLearner 노출)
 
 **Step 1: muse suggest 핸들러에서 DeficiencyLearner 호출**
 
@@ -1331,7 +1331,7 @@ Run: `cd GIDO && cargo run -- muse suggest`
 **Step 3: Commit**
 
 ```bash
-cd GIDO && git add src/commands/muse/ src/diotima/
+cd GIDO && git add src/commands/muse/ src/lacuna/
 git commit -m "feat(muse): integrate deficiency pattern learning into suggest output"
 ```
 
@@ -1360,7 +1360,7 @@ Expected: All tests pass, 0 failures
 
 ```bash
 cd GIDO && git add -A
-git commit -m "chore(diotima): final cleanup and lint fixes"
+git commit -m "chore(lacuna): final cleanup and lint fixes"
 git push
 ```
 
@@ -1370,14 +1370,14 @@ git push
 
 | Phase | Task | 파일 | 의존 |
 |-------|------|------|------|
-| 1 | 코어 타입 | `diotima/types.rs` | 없음 |
-| 2 | 사다리 분석기 | `diotima/analyzer.rs` | Phase 1 |
-| 3 | 순환 저장소 | `diotima/store.rs` | Phase 1 |
+| 1 | 코어 타입 | `lacuna/types.rs` | 없음 |
+| 2 | 사다리 분석기 | `lacuna/analyzer.rs` | Phase 1 |
+| 3 | 순환 저장소 | `lacuna/store.rs` | Phase 1 |
 | 4 | gap.rs 통합 | `commands/gap.rs` | Phase 2, 3 |
 | 5 | Web API 확장 | `web/types.rs`, `web/handlers/` | Phase 4 |
 | 6 | MUSE Domain | `muse/domains.rs`, `muse/evolve.rs` | 없음 |
-| 7 | DeficiencyLearner | `diotima/learner.rs` | Phase 1, 3, 6 |
-| 8 | CLI 출력 | `diotima/display.rs` | Phase 4 |
+| 7 | DeficiencyLearner | `lacuna/learner.rs` | Phase 1, 3, 6 |
+| 8 | CLI 출력 | `lacuna/display.rs` | Phase 4 |
 | 9 | muse suggest | `commands/muse/` | Phase 7 |
 | 10 | 빌드 검증 | 전체 | Phase 1-9 |
 

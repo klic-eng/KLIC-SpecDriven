@@ -696,15 +696,15 @@ pub fn new(id: String, category: String, action: String, confidence: f64) -> Sel
 Update all `Instinct::new()` call sites AND `.domain` field accesses. Run BOTH greps:
 ```bash
 cd GIDO && grep -rn "Instinct::new(" src/ tests/ --include="*.rs"
-cd GIDO && grep -rn "\.domain" src/muse/ src/diotima/ tests/ --include="*.rs" | grep -v "memory_domain"
+cd GIDO && grep -rn "\.domain" src/muse/ src/lacuna/ tests/ --include="*.rs" | grep -v "memory_domain"
 ```
 
 **Known call sites requiring update:**
 - `GIDO/src/muse/instincts.rs` (inline tests + `Instinct::new()`)
 - `GIDO/src/muse/claude.rs:110,233` — `instinct.domain` field access
 - `GIDO/src/muse/domains.rs:120` — `instinct.domain` in `cluster()`
-- `GIDO/src/diotima/skill_maturity.rs:23,99` — `i.domain` field access
-- `GIDO/src/diotima/learner.rs:88` — `Instinct::new()` call
+- `GIDO/src/lacuna/skill_maturity.rs:23,99` — `i.domain` field access
+- `GIDO/src/lacuna/learner.rs:88` — `Instinct::new()` call
 - `GIDO/tests/muse_evolve_test.rs` — `Instinct::new()` calls
 - `GIDO/tests/muse_domains_test.rs` — `Instinct::new()` calls
 - `GIDO/tests/muse_instincts_test.rs:15` — `instinct.domain` assertion

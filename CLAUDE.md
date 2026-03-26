@@ -64,6 +64,11 @@ npm run test:coverage                    # 커버리지 포함 테스트
 cd GIDO/web && npm run build && cd .. && cargo build --release
 ```
 
+## 환경 설정
+
+- `main.rs`가 시작 시 `dotenvy::dotenv().ok()`로 `.env` 파일을 로드 — LLM API 키(`ANTHROPIC_API_KEY`, `OPENAI_API_KEY` 등)는 `.env`에 설정
+- 서브커맨드 없이 `gido`만 실행하면 `spec list`가 기본 동작 (웹 대시보드 아님)
+
 ## 핵심 아키텍처 원칙
 
 ### .gido 디렉토리 경로 접근
@@ -337,8 +342,10 @@ GIDO/
 | `llm/` | LLM API 호출 | `call_claude()`, `stream_response()` |
 | `hada_types.rs` | HADA 검토 타입 | `HadaReview`, `ReviewPhase`, `Persona` |
 | `hada_agents.rs` | HADA 페르소나 에이전트 | `AnalystAgent`, `CriticAgent`, `SynthesizerAgent` |
+| `lacuna/` | 메타-분석 엔진 | (lib.rs에서 pub export) |
+| `hooks/` | 이벤트 훅 시스템 | (lib.rs에서 pub export) |
 | `muse/` | 자기 개선 엔진 | `InstinctStore`, `SkillGenerator`, `ContextService` |
-| `sponte/` | 자율 실험 루프 | `Track`, `Verdict`, `Memory`, `orchestrator` |
+| `sponte/` | 자율 실험 루프 (18 모듈) | `Track`, `Verdict`, `Memory`, `orchestrator`, `dispatch`, `scaffold`, `metric`, `mem` |
 
 ## 개발 규칙 (Constitution)
 

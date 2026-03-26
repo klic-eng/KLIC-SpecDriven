@@ -1,5 +1,5 @@
 ---
-name: gido:claude:muse
+name: gido:muse:claude
 description: Claude 스킬 연동
 cli_command: gido claude muse <cmd> [args]
 category: muse
