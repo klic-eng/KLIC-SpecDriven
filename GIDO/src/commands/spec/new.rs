@@ -238,7 +238,7 @@ pub fn handle_new(
         (None, None, None)
     };
 
-    // 대화형 질문 모드는 제거됨 - --chobo 또는 Claude Code skills 사용 권장
+    // 대화형 질문 모드는 제거됨 - Claude Code skills 사용 권장
     let desc = prompt_description(name)?;
     let reqs = prompt_basic_requirements(name)?;
     let description = desc;

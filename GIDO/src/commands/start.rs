@@ -149,7 +149,6 @@ fn handle_no_specs() -> Result<(), String> {
 
     let options = vec![
         "새 스펙 생성 (gido spec new)",
-        "비개발자용 PDCA 스펙 (gido spec new --chobo)",
         "기존 코드에서 스펙 추출 (gido reverse)",
         "도움말 보기 (gido help)",
     ];
@@ -172,17 +171,10 @@ fn handle_no_specs() -> Result<(), String> {
             println!("  예: gido spec new user-auth");
         }
         1 => {
-            println!(
-                "\n  실행: {}",
-                "gido spec new <feature-name> --chobo".cyan()
-            );
-            println!("  비개발자용 PDCA 5파일 템플릿으로 스펙을 생성합니다.");
-        }
-        2 => {
             println!("\n  실행: {}", "gido reverse".cyan());
             println!("  기존 코드를 분석하여 스펙 초안을 생성합니다.");
         }
-        3 => {
+        2 => {
             println!("\n  실행: {}", "gido help".cyan());
         }
         _ => {}

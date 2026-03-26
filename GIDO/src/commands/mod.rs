@@ -19,7 +19,6 @@ pub mod skill;
 pub mod spec;
 pub mod start;
 pub mod status;
-pub mod tool;
 pub mod tools;
 pub mod update;
 pub mod watch;
