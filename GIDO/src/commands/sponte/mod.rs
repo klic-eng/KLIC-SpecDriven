@@ -31,6 +31,9 @@ pub enum SponteAction {
         rounds: Option<u32>,
         #[arg(long)]
         strategy: bool,
+        /// 병렬 워커 수 (기본 1 = 단일 실행)
+        #[arg(long, default_value = "1")]
+        workers: u32,
         /// Quick start: 메트릭 실행 커맨드 (setup 없이 바로 실행)
         #[arg(long)]
         command: Option<String>,
@@ -111,6 +114,7 @@ pub fn handle_sponte(action: SponteAction) -> Result<(), String> {
             project,
             rounds,
             strategy,
+            workers,
             command,
             pattern,
             direction,
@@ -121,6 +125,7 @@ pub fn handle_sponte(action: SponteAction) -> Result<(), String> {
             &project,
             rounds,
             strategy,
+            workers,
             run::QuickStartArgs {
                 goal,
                 command,

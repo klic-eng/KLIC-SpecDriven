@@ -4,6 +4,7 @@ use gido::sponte::efficiency;
 use gido::sponte::mem::Memory;
 use gido::sponte::metric::MetricConfig;
 use gido::sponte::orchestrator::{self, ExperimentContext};
+use gido::sponte::parallel::ParallelConfig;
 use gido::sponte::results;
 use gido::sponte::session::{ExperimentRecord, Session};
 use gido::sponte::veritas;
@@ -23,8 +24,20 @@ pub fn handle_run(
     project: &str,
     rounds: Option<u32>,
     strategy: bool,
+    workers: u32,
     quick: QuickStartArgs,
 ) -> Result<(), String> {
+    // Dispatch to parallel orchestrator when workers > 1
+    if workers > 1 {
+        return gido::sponte::parallel::run_parallel(ParallelConfig {
+            track,
+            project: project.to_string(),
+            num_workers: workers,
+            max_rounds: rounds.unwrap_or(u32::MAX),
+            strategy,
+            timeout_secs: 120,
+        });
+    }
     let sponte_root = gido_paths::gido_dir().join("sponte");
     let metric_path = track.metric_path(&sponte_root, project);
 

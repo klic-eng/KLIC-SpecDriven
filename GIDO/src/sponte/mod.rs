@@ -5,6 +5,7 @@ pub mod efficiency;
 pub mod mem;
 pub mod metric;
 pub mod orchestrator;
+pub mod parallel;
 pub mod presets;
 pub mod queue;
 pub mod report;
