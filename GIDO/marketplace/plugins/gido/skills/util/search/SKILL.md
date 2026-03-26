@@ -1,6 +1,6 @@
 ---
 name: util:search
-description: 검색
+description: 스펙 키워드 전문 검색
 cli_command: gido util search <query> [options]
 category: util
 arguments:

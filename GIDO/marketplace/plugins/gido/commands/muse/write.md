@@ -1,6 +1,6 @@
 ---
 name: gido:muse:write
-description: 파일 쓰기
+description: MUSE 메모리 파일 작성·수정
 cli_command: gido muse write --type <type> --content <content>
 category: muse
 arguments:

@@ -27,6 +27,10 @@ Thumbs.db
 **/CLAUDE.md
 !CLAUDE.md
 
+# GIDO generated outputs (courses, prototypes)
+.gido/courses/
+.gido/prototypes/
+
 # GIDO cache & runtime files
 .gido/cache/
 .gido-dev/cache/

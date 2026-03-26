@@ -1,6 +1,6 @@
 ---
 name: claude:muse
-description: Claude 스킬 연동
+description: MUSE 학습 결과를 Claude 스킬로 연동
 cli_command: gido claude muse <cmd> [args]
 category: muse
 arguments:

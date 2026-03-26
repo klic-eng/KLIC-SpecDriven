@@ -1,6 +1,6 @@
 ---
 name: analyze:sync
-description: 동기화 상태
+description: 스펙과 코드 간 동기화 상태 확인
 cli_command: gido analyze sync [spec]
 category: analyze
 arguments:

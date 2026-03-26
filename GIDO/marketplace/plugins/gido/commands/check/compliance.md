@@ -1,6 +1,6 @@
 ---
 name: gido:check:compliance
-description: 준수 검사
+description: AI 기본법(K-LAW) 준수 검사
 cli_command: gido check compliance <action> [path]
 category: check
 arguments:

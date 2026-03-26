@@ -1,6 +1,6 @@
 ---
 name: analyze:reverse
-description: 역공학 (코드→스펙)
+description: 기존 코드에서 스펙 역추출
 cli_command: gido analyze reverse <action> [target]
 category: analyze
 arguments:

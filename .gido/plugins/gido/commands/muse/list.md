@@ -1,6 +1,6 @@
 ---
 name: gido:muse:list
-description: 파일 목록
+description: MUSE 메모리 파일 목록 조회
 cli_command: gido muse list [options]
 category: muse
 arguments: []

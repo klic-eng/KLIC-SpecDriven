@@ -1,6 +1,6 @@
 ---
 name: gido:fde:verify
-description: FDE 프로토타입 생성 후 BRIEF 누락, fde-designer 가이드 위반, 오프라인 벤더 누락, 논리 불일치 여부를 검증할 때 사용
+description: FDE 프로토타입 BRIEF 준수·가이드 위반 검증
 category: fde
 arguments:
   - name: target

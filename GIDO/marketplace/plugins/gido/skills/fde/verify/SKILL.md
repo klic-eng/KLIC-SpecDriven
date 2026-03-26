@@ -1,6 +1,6 @@
 ---
 name: fde:verify
-description: Use when an FDE prototype has been generated and you need to check for missing BRIEF requirements, fde-designer rule violations, offline asset gaps, library usage mismatches, or logical inconsistencies before sign-off
+description: FDE 프로토타입 BRIEF 준수·가이드 위반 검증
 ---
 
 # FDE Verify

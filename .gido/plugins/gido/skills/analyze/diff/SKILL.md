@@ -1,6 +1,6 @@
 ---
 name: analyze:diff
-description: 스펙 변경 비교
+description: 스펙 변경사항 Git diff 비교
 cli_command: gido analyze diff <spec>
 category: analyze
 arguments:

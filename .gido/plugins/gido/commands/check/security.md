@@ -1,6 +1,6 @@
 ---
 name: gido:check:security
-description: 보안 검사
+description: OWASP Top 10 기반 보안 취약점 검사
 cli_command: gido check security <path>
 category: check
 arguments:

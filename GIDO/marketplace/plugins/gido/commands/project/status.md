@@ -1,6 +1,6 @@
 ---
 name: gido:project:status
-description: 프로젝트 상태
+description: 프로젝트 스펙·구현·품질 현황 요약
 cli_command: gido project status [options]
 category: project
 arguments:

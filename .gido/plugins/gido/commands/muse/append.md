@@ -1,6 +1,6 @@
 ---
 name: gido:muse:append
-description: 엔트리 추가
+description: MUSE 메모리에 학습 엔트리 추가
 cli_command: gido muse append --type <type> --title <title> --content <content>
 category: muse
 arguments:

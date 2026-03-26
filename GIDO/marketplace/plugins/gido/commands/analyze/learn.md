@@ -1,6 +1,6 @@
 ---
 name: gido:analyze:learn
-description: 코드베이스를 인터랙티브 HTML 강좌로 변환 — 스크롤 기반 모듈, 애니메이션, 퀴즈, 코드↔한국어 번역
+description: 코드베이스를 인터랙티브 HTML 강좌로 변환
 cli_command: gido analyze learn <path|url>
 category: analyze
 arguments:

@@ -1,6 +1,6 @@
 ---
 name: project:worktree
-description: 격리된 작업 공간 관리
+description: Git worktree 격리 작업 공간 관리
 cli_command: gido project worktree <action> [options]
 category: project
 arguments:

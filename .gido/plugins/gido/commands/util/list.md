@@ -1,6 +1,6 @@
 ---
 name: gido:util:list
-description: 목록 조회
+description: 스펙·매핑·템플릿 목록 조회
 cli_command: gido util list <target> [options]
 category: util
 arguments:

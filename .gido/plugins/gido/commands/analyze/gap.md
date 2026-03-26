@@ -1,6 +1,6 @@
 ---
 name: gido:analyze:gap
-description: 갭 분석
+description: 스펙 대비 구현 누락 갭 분석
 cli_command: gido analyze gap [spec]
 category: analyze
 arguments:

@@ -1,6 +1,6 @@
 ---
 name: muse:read
-description: 파일 읽기
+description: MUSE 메모리 파일 내용 읽기
 cli_command: gido muse read --type <type>
 category: muse
 arguments:

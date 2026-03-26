@@ -1,6 +1,6 @@
 ---
 name: check:quality
-description: 품질 검사
+description: 코드 품질 분석 — 복잡도, 중복, 린트
 cli_command: gido check quality [path]
 category: check
 arguments:

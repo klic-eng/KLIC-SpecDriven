@@ -1,6 +1,6 @@
 ---
 name: gido
-description: EARS + RFC 2119 스펙 기반 TDD 워크플로우
+description: GIDO 스펙 기반 개발 — 스펙 작성부터 TDD 구현까지
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Task
 version: 0.3.0
 status: active

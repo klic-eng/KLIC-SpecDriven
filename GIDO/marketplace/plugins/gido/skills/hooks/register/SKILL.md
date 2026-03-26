@@ -1,6 +1,6 @@
 ---
 name: hooks:register
-description: 훅 등록
+description: GIDO 이벤트 훅 신규 등록
 cli_command: gido hooks register [options]
 category: hooks
 arguments:

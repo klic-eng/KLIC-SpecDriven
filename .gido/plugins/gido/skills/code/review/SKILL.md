@@ -1,6 +1,6 @@
 ---
 name: code:review
-description: 코드 리뷰
+description: 스펙 준수 기반 코드 리뷰
 cli_command: gido code review [path]
 category: code
 arguments:

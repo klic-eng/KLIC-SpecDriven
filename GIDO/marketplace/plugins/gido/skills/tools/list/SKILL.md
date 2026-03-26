@@ -1,6 +1,6 @@
 ---
 name: tools:list
-description: 도구 목록
+description: GIDO 사용 가능 도구·스킬 전체 목록
 cli_command: gido tools list [options]
 category: tools
 arguments:

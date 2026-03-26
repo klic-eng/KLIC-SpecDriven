@@ -1,6 +1,6 @@
 ---
 name: project:workflow
-description: 워크플로우 관리
+description: 프로젝트 워크플로우 설정·관리
 cli_command: gido project workflow <action> [args]
 category: project
 arguments:

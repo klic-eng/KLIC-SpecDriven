@@ -1,6 +1,6 @@
 ---
 name: muse:analyze
-description: MUSE 패턴 분석
+description: MUSE 코드베이스 패턴 추출·분석
 cli_command: gido muse analyze [options]
 category: muse
 arguments:

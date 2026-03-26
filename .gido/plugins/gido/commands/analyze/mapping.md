@@ -1,6 +1,6 @@
 ---
 name: gido:analyze:mapping
-description: 매핑 조회
+description: 스펙↔코드 매핑 현황 조회
 cli_command: gido analyze mapping [options]
 category: analyze
 arguments:

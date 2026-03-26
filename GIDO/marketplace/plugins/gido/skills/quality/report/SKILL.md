@@ -1,6 +1,6 @@
 ---
 name: quality:report
-description: 품질 리포트
+description: 프로젝트 전체 품질 종합 리포트
 cli_command: gido quality report [options]
 category: quality
 arguments:

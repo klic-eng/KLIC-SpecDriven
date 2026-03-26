@@ -1,6 +1,6 @@
 ---
 name: hooks:list
-description: 훅 목록
+description: GIDO 이벤트 훅 등록 목록 조회
 cli_command: gido hooks list [options]
 category: hooks
 arguments: []

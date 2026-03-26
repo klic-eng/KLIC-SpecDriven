@@ -1,6 +1,6 @@
 ---
 name: muse:suggestions
-description: 제안 목록
+description: MUSE 미처리 제안 목록 조회
 cli_command: gido muse suggestions [options]
 category: muse
 arguments: []

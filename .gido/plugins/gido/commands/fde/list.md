@@ -1,6 +1,6 @@
 ---
 name: gido:fde:list
-description: FDE 프로토타입 목록 조회
+description: FDE 프로토타입 목록 및 상태 조회
 category: fde
 arguments: []
 options: []

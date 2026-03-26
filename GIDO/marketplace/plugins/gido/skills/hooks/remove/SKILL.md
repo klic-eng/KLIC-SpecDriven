@@ -1,6 +1,6 @@
 ---
 name: hooks:remove
-description: 훅 삭제
+description: GIDO 이벤트 훅 삭제
 cli_command: gido hooks remove <id>
 category: hooks
 arguments:

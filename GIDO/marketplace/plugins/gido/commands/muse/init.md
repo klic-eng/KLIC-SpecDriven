@@ -1,6 +1,6 @@
 ---
 name: gido:muse:init
-description: MUSE 초기화
+description: MUSE 메모리 디렉토리 초기화
 cli_command: gido muse init [options]
 category: muse
 arguments: []

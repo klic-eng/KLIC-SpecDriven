@@ -1,6 +1,6 @@
 ---
 name: code:create
-description: 코드 생성
+description: 스펙 기반 TDD 코드 생성
 cli_command: gido code create <spec>
 category: code
 arguments:
