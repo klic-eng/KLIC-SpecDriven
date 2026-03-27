@@ -30,6 +30,7 @@ pub struct ExperimentOutcome {
     pub hypothesis_text: String,
     pub belief_update_text: String,
     pub commit_hash: String,
+    pub guard_snapshots: Option<Vec<results::GuardSnapshot>>,
 }
 
 /// Get the current short commit hash for a directory.
@@ -183,6 +184,7 @@ pub fn run_experiment_round(
                 hypothesis_text: String::new(),
                 belief_update_text: format!("CRASH — Ratio LLM 호출 실패: {e}"),
                 commit_hash: pre_experiment_hash,
+                guard_snapshots: None,
             });
         }
     };
@@ -202,6 +204,7 @@ pub fn run_experiment_round(
                     hypothesis_text: String::new(),
                     belief_update_text: format!("CRASH — Ratio 가설 생성 실패: {e}"),
                     commit_hash: pre_experiment_hash,
+                    guard_snapshots: None,
                 });
             }
         };
@@ -236,6 +239,7 @@ pub fn run_experiment_round(
             hypothesis_text,
             belief_update_text: format!("CRASH — Corpus 구현 실패: {e}"),
             commit_hash: pre_experiment_hash,
+            guard_snapshots: None,
         });
     }
     let commit_hash = get_current_commit_hash(&project_root).unwrap_or_default();
@@ -258,6 +262,7 @@ pub fn run_experiment_round(
                         hypothesis_text,
                         belief_update_text: "CRASH — spec weights 미설정 (config.toml 확인 필요)".to_string(),
                         commit_hash,
+                        guard_snapshots: None,
                     });
                 }
             };
@@ -277,6 +282,7 @@ pub fn run_experiment_round(
                         hypothesis_text,
                         belief_update_text: "CRASH — target spec 파싱 실패 (goal.md '## 수정 가능한 파일' 섹션 확인)".to_string(),
                         commit_hash,
+                        guard_snapshots: None,
                     });
                 }
             };
@@ -295,6 +301,7 @@ pub fn run_experiment_round(
                         hypothesis_text,
                         belief_update_text: format!("CRASH — spec evaluation failed: {e}"),
                         commit_hash,
+                        guard_snapshots: None,
                     });
                 }
             }
@@ -330,6 +337,7 @@ pub fn run_experiment_round(
                         hypothesis_text,
                         belief_update_text: "CRASH".to_string(),
                         commit_hash,
+                        guard_snapshots: None,
                     });
                 }
             }
@@ -355,6 +363,7 @@ pub fn run_experiment_round(
                         hypothesis_text,
                         belief_update_text: format!("CRASH — metric extraction failed: {e}"),
                         commit_hash,
+                        guard_snapshots: None,
                     });
                 }
             }
@@ -370,6 +379,7 @@ pub fn run_experiment_round(
     );
 
     // 6.5. Guard 체크 (KEEP일 때만, guards가 있을 때만)
+    let mut guard_snapshots: Option<Vec<results::GuardSnapshot>> = None;
     if verdict == Verdict::Keep && !ctx.metric_config.guards.is_empty() {
         let timeout = ctx
             .metric_config
@@ -379,6 +389,16 @@ pub fn run_experiment_round(
             .unwrap_or(60);
         let guard_results =
             super::veritas_code::check_guards(&ctx.metric_config.guards, &project_root, timeout);
+        guard_snapshots = Some(
+            guard_results
+                .iter()
+                .map(|g| results::GuardSnapshot {
+                    name: g.name.clone(),
+                    value: g.value,
+                    passed: g.passed,
+                })
+                .collect(),
+        );
         for gr in &guard_results {
             if !gr.passed {
                 eprintln!("  {} {}", "⛨".red().bold(), gr.reason);
@@ -460,6 +480,7 @@ pub fn run_experiment_round(
         hypothesis_text,
         belief_update_text,
         commit_hash,
+        guard_snapshots,
     })
 }
 

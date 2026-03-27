@@ -19,6 +19,7 @@ fn test_append_and_load_results() {
         wasted_attempts: 0,
         belief_changes: 2,
         changes: None,
+            guard_results: None,
     };
 
     append_result(&path, &r1).unwrap();
@@ -65,6 +66,7 @@ fn test_append_creates_parent_dirs() {
         wasted_attempts: 1,
         belief_changes: 0,
         changes: None,
+            guard_results: None,
     };
 
     append_result(&path, &r).unwrap();
@@ -106,6 +108,7 @@ fn test_result_with_spec_changes() {
                 category: "audit".to_string(),
             },
         ]),
+        guard_results: None,
     };
 
     append_result(&path, &r).unwrap();
@@ -135,6 +138,7 @@ fn test_changes_none_omitted_in_json() {
         wasted_attempts: 0,
         belief_changes: 0,
         changes: None,
+            guard_results: None,
     };
 
     append_result(&path, &r).unwrap();

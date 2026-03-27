@@ -69,6 +69,11 @@ pub fn build_ratio_prompt_with_dual_score<'a>(
 ## 최근 실험 결과
 {recent_results_summary}
 
+## 다양성 규칙
+- 위 가설들과 **다른 파일, 다른 접근법**을 시도하라
+- 동일 파일·동일 패턴 3연속 반복 시 반드시 방향 전환
+- 다양성 우선순위: 다른 파일 > 다른 기법 > 다른 범위
+
 ## 출력 형식 (반드시 이 형식으로)
 
 ### Retrieval Reasoning

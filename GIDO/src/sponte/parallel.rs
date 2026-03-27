@@ -572,6 +572,7 @@ pub fn run_parallel(config: ParallelConfig) -> Result<(), String> {
                 wasted_attempts: 0,
                 belief_changes: 0,
                 changes: None,
+                guard_results: None,
             };
             if let Err(e) = results::append_result(
                 &config.track.experiments_path(&sponte_root, &config.project),

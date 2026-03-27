@@ -234,6 +234,7 @@ pub fn handle_run(
             wasted_attempts: wa,
             belief_changes: bc,
             changes: None,
+            guard_results: outcome.guard_snapshots.clone(),
         };
         results::append_result(&track.experiments_path(&sponte_root, project), &result)?;
 
@@ -251,6 +252,34 @@ pub fn handle_run(
 
         // Save session.md after each round
         session.save(&session_path)?;
+
+        // Detect guard regression: warn if 3+ consecutive rounds had failing guards
+        if let Some(ref gs) = outcome.guard_snapshots {
+            let any_failed = gs.iter().any(|g| !g.passed);
+            if any_failed {
+                // Check recent results for consecutive guard failures
+                let results_path = track.experiments_path(&sponte_root, project);
+                if let Ok(all_results) = results::load_results(&results_path) {
+                    let recent_failures: usize = all_results
+                        .iter()
+                        .rev()
+                        .take(3)
+                        .filter(|r| {
+                            r.guard_results
+                                .as_ref()
+                                .map(|gs| gs.iter().any(|g| !g.passed))
+                                .unwrap_or(false)
+                        })
+                        .count();
+                    if recent_failures >= 3 {
+                        eprintln!(
+                            "  {} Guard regression: 최근 3회 연속 guard 실패 감지. goal.md 또는 guard 설정 검토 필요",
+                            "⚠".yellow()
+                        );
+                    }
+                }
+            }
+        }
 
         // Update previous_value for next round
         previous_value = Some(outcome.metric_value);

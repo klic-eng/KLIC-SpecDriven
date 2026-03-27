@@ -97,6 +97,20 @@ experiment_seconds = {timeout}
         timeout = config.experiment_seconds,
     );
 
+    // Default clippy guard for code track
+    let has_clippy_guard = config.guards.iter().any(|g| g.name == "clippy_warnings");
+    if !has_clippy_guard {
+        content.push_str(
+            r#"
+[[guards]]
+name = "clippy_warnings"
+command = "cargo clippy -- -W clippy::all 2>&1 | grep -c 'warning\\['"
+extract_pattern = "(\\d+)"
+maximum = 5
+"#,
+        );
+    }
+
     for guard in &config.guards {
         content.push_str(&format!(
             r#"

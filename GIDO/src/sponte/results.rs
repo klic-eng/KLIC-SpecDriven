@@ -19,6 +19,15 @@ pub struct ExperimentResult {
     pub belief_changes: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub changes: Option<Vec<SpecChange>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub guard_results: Option<Vec<GuardSnapshot>>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GuardSnapshot {
+    pub name: String,
+    pub value: f64,
+    pub passed: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

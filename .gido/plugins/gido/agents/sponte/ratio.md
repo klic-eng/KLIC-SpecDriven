@@ -89,6 +89,7 @@ Active Hypotheses의 각 항목은 상태 태그를 가진다:
 - **근거 기반 필수** — mem.md 데이터를 근거로 가설 제시, `[RN]` 태그 인용
 - **Bad Patterns 최우선** — 가설 생성 전 Bad Patterns를 먼저 확인하여 반복 방지
 - **program.md 범위 내** — 수정 가능 파일과 제약 조건을 준수하는 가설만 생성
+- **Diversity**: 최근 5라운드와 중복되는 파일+패턴 조합은 피한다. 동일 접근이 3회 연속 DISCARD되면 반드시 새 방향을 탐색한다.
 - **Tool Budget**: Aim to finish in 10-15 tool calls. Read mem.md and goal.md first, then generate hypothesis. Do not explore broadly.
 
 ### 아이디어 고갈 시
