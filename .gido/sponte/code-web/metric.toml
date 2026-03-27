@@ -1,0 +1,24 @@
+[metric]
+name = "ui_quality"
+direction = "higher_is_better"
+extract_pattern = "(\\d+)"
+keep_threshold = 0.0
+crash_pattern = "Error|ENOENT|Cannot find"
+
+[commands]
+metric = "cd /mnt/d/DEV/KLIC-SpecDriven/GIDO/web && node scripts/eval-ui.mjs"
+
+[timeout]
+experiment_seconds = 180
+
+[[guards]]
+name = "tests_pass"
+command = "cd /mnt/d/DEV/KLIC-SpecDriven/GIDO/web && npx vitest run 2>&1 | grep -oP '\\d+(?= passed)'"
+extract_pattern = "(\\d+)"
+minimum = 15
+
+[[guards]]
+name = "tsc_errors"
+command = "cd /mnt/d/DEV/KLIC-SpecDriven/GIDO/web && npx tsc --noEmit 2>&1 | grep -c 'error TS' || echo 0"
+extract_pattern = "(\\d+)"
+maximum = 0
