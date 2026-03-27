@@ -1,9 +1,12 @@
 [metric]
-command = "cargo test --lib 2>&1 | grep -oP '\\d+ passed'"
-extract_pattern = "(\\d+)"
+name = "test_passed"
 direction = "higher_is_better"
+extract_pattern = "(\\d+)"
 keep_threshold = 0.0
 crash_pattern = "error\\[|FAILED|panic"
+
+[commands]
+metric = "cargo test --lib 2>&1 | grep -oP '\\d+ passed'"
 
 [timeout]
 experiment_seconds = 120
