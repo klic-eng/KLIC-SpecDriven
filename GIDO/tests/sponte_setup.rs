@@ -8,6 +8,7 @@ fn test_scaffold_creates_code_track_structure() {
 
     gido::sponte::scaffold::create_scaffold(
         &sponte_root,
+        "test",
         gido::sponte::scaffold::TrackConfig::Code(gido::sponte::scaffold::CodeTrackConfig {
             target_files: vec!["src/main.rs".to_string()],
             metric_command: "cargo test".to_string(),
@@ -24,36 +25,34 @@ fn test_scaffold_creates_code_track_structure() {
     .unwrap();
 
     // Verify directory structure
-    assert!(sponte_root.join("code/eval").is_dir());
-    assert!(sponte_root.join("code/strategy").is_dir());
-    assert!(sponte_root.join("code/meta_eval").is_dir());
-    assert!(sponte_root.join("code/results").is_dir());
-    assert!(sponte_root.join("code/backups").is_dir());
+    assert!(sponte_root.join("code-test/eval").is_dir());
+    assert!(sponte_root.join("code-test/output").is_dir());
+    assert!(sponte_root.join("code-test/backups").is_dir());
 
     // Verify files
-    assert!(sponte_root.join("code/eval/metric_definition.toml").is_file());
-    assert!(sponte_root.join("code/strategy/program.md").is_file());
-    assert!(sponte_root.join("code/mem.md").is_file());
-    assert!(sponte_root.join("code/session.md").is_file());
-    assert!(sponte_root.join("code/meta_eval/meta_eval.toml").is_file());
+    assert!(sponte_root.join("code-test/metric.toml").is_file());
+    assert!(sponte_root.join("code-test/goal.md").is_file());
+    assert!(sponte_root.join("code-test/memory.md").is_file());
+    assert!(sponte_root.join("code-test/session.md").is_file());
+    assert!(sponte_root.join("code-test/meta.toml").is_file());
 
-    // Verify metric_definition.toml content
+    // Verify metric.toml content
     let toml_content = fs::read_to_string(
-        sponte_root.join("code/eval/metric_definition.toml"),
+        sponte_root.join("code-test/metric.toml"),
     )
     .unwrap();
     assert!(toml_content.contains("higher_is_better"));
     assert!(toml_content.contains("cargo test"));
 
-    // Verify program.md contains target file
+    // Verify goal.md contains target file
     let program = fs::read_to_string(
-        sponte_root.join("code/strategy/program.md"),
+        sponte_root.join("code-test/goal.md"),
     )
     .unwrap();
     assert!(program.contains("src/main.rs"));
 
-    // Verify mem.md has correct structure
-    let mem = fs::read_to_string(sponte_root.join("code/mem.md")).unwrap();
+    // Verify memory.md has correct structure
+    let mem = fs::read_to_string(sponte_root.join("code-test/memory.md")).unwrap();
     assert!(mem.contains("## Confirmed Facts"));
     assert!(mem.contains("## Bad Patterns"));
 }
@@ -65,6 +64,7 @@ fn test_scaffold_creates_spec_track_structure() {
 
     gido::sponte::scaffold::create_scaffold(
         &sponte_root,
+        "test",
         gido::sponte::scaffold::TrackConfig::Spec(gido::sponte::scaffold::SpecTrackConfig {
             target_specs: vec![".gido/specs/auth/requirements.md".to_string()],
             weights_trust_plus: 0.40,
@@ -79,12 +79,12 @@ fn test_scaffold_creates_spec_track_structure() {
     )
     .unwrap();
 
-    assert!(sponte_root.join("spec/eval/metric_definition.toml").is_file());
-    assert!(sponte_root.join("spec/strategy/program.md").is_file());
-    assert!(sponte_root.join("spec/mem.md").is_file());
+    assert!(sponte_root.join("spec-test/metric.toml").is_file());
+    assert!(sponte_root.join("spec-test/goal.md").is_file());
+    assert!(sponte_root.join("spec-test/memory.md").is_file());
 
     let toml_content = fs::read_to_string(
-        sponte_root.join("spec/eval/metric_definition.toml"),
+        sponte_root.join("spec-test/metric.toml"),
     )
     .unwrap();
     assert!(toml_content.contains("spec_quality"));

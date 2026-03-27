@@ -79,7 +79,7 @@ fn test_build_belief_update_prompt() {
     assert!(prompt.contains("100"));
     assert!(prompt.contains("90"));
     assert!(prompt.contains("[R3]"));
-    assert!(prompt.contains("mem.md"));
+    assert!(prompt.contains("memory.md"));
 }
 
 #[test]
