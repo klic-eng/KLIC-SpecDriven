@@ -305,62 +305,133 @@ pub fn run_experiment_round(
     // 4. Metric evaluation (track-specific)
     let (value, _metric_log) = match ctx.track {
         Track::Spec => {
-            // Use veritas_spec composite scoring
-            let weights = match ctx.metric_config.weights.as_ref() {
-                Some(w) => w,
-                None => {
-                    git_reset_hard_to(&project_root, &pre_experiment_hash)?;
-                    mem.apply_update(BeliefUpdate::Crash {
-                        round: ctx.round,
-                        pattern: "spec 트랙에 weights 설정 없음 (config.toml 확인 필요)".to_string(),
-                    });
-                    return Ok(ExperimentOutcome {
-                        verdict: Verdict::Crash,
-                        metric_value: 0.0,
-                        hypothesis_text,
-                        belief_update_text: "CRASH — spec weights 미설정 (config.toml 확인 필요)".to_string(),
-                        commit_hash,
-                        guard_snapshots: None,
-                    });
-                }
-            };
+            // Strategy: if [commands].metric is set, use external command (like code track).
+            // Otherwise, fall back to built-in veritas_spec composite scoring.
+            let has_external_cmd = ctx
+                .metric_config
+                .commands
+                .as_ref()
+                .and_then(|c| c.metric.as_ref())
+                .is_some();
 
-            // Parse target spec from goal.md (first "- " under "## 수정 가능한 파일")
-            let target = match extract_target_from_program(&program_md) {
-                Some(t) => t,
-                None => {
-                    git_reset_hard_to(&project_root, &pre_experiment_hash)?;
-                    mem.apply_update(BeliefUpdate::Crash {
-                        round: ctx.round,
-                        pattern: "goal.md에서 target spec을 찾을 수 없음 (## 수정 가능한 파일 섹션 확인)".to_string(),
-                    });
-                    return Ok(ExperimentOutcome {
-                        verdict: Verdict::Crash,
-                        metric_value: 0.0,
-                        hypothesis_text,
-                        belief_update_text: "CRASH — target spec 파싱 실패 (goal.md '## 수정 가능한 파일' 섹션 확인)".to_string(),
-                        commit_hash,
-                        guard_snapshots: None,
-                    });
-                }
-            };
+            if has_external_cmd {
+                // External metric command (same logic as code track)
+                let metric_cmd = ctx
+                    .metric_config
+                    .commands
+                    .as_ref()
+                    .and_then(|c| c.metric.as_ref())
+                    .unwrap();
+                let timeout = ctx
+                    .metric_config
+                    .timeout
+                    .as_ref()
+                    .map(|t| t.experiment_seconds)
+                    .unwrap_or(60);
 
-            match super::veritas_spec::evaluate_spec(Path::new(&target), weights, &project_root) {
-                Ok(score) => (score, format!("spec_quality: {score}")),
-                Err(e) => {
-                    git_reset_hard_to(&project_root, &pre_experiment_hash)?;
-                    mem.apply_update(BeliefUpdate::Crash {
-                        round: ctx.round,
-                        pattern: format!("spec 평가 실패: {e}"),
-                    });
-                    return Ok(ExperimentOutcome {
-                        verdict: Verdict::Crash,
-                        metric_value: 0.0,
-                        hypothesis_text,
-                        belief_update_text: format!("CRASH — spec evaluation failed: {e}"),
-                        commit_hash,
-                        guard_snapshots: None,
-                    });
+                let log = run_metric_command(metric_cmd, &project_root, timeout)?;
+
+                // Crash check
+                if let Some(crash_pat) = &ctx.metric_config.metric.crash_pattern {
+                    if super::veritas_code::check_crash(&log, crash_pat) {
+                        git_reset_hard_to(&project_root, &pre_experiment_hash)?;
+                        mem.apply_update(BeliefUpdate::Crash {
+                            round: ctx.round,
+                            pattern: format!("CRASH 패턴 매칭: {crash_pat}"),
+                        });
+                        return Ok(ExperimentOutcome {
+                            verdict: Verdict::Crash,
+                            metric_value: 0.0,
+                            hypothesis_text,
+                            belief_update_text: "CRASH".to_string(),
+                            commit_hash,
+                            guard_snapshots: None,
+                        });
+                    }
+                }
+
+                // Extract metric
+                let pattern = ctx
+                    .metric_config
+                    .metric
+                    .extract_pattern
+                    .as_deref()
+                    .ok_or("extract_pattern 미설정")?;
+                match super::veritas_code::extract_metric(&log, pattern) {
+                    Ok(v) => (v, log),
+                    Err(e) => {
+                        git_reset_hard_to(&project_root, &pre_experiment_hash)?;
+                        mem.apply_update(BeliefUpdate::Crash {
+                            round: ctx.round,
+                            pattern: format!("메트릭 추출 실패: {e}"),
+                        });
+                        return Ok(ExperimentOutcome {
+                            verdict: Verdict::Crash,
+                            metric_value: 0.0,
+                            hypothesis_text,
+                            belief_update_text: format!("CRASH — metric extraction failed: {e}"),
+                            commit_hash,
+                            guard_snapshots: None,
+                        });
+                    }
+                }
+            } else {
+                // Built-in veritas_spec composite scoring
+                let weights = match ctx.metric_config.weights.as_ref() {
+                    Some(w) => w,
+                    None => {
+                        git_reset_hard_to(&project_root, &pre_experiment_hash)?;
+                        mem.apply_update(BeliefUpdate::Crash {
+                            round: ctx.round,
+                            pattern: "spec 트랙에 weights 설정 없음 (metric.toml 확인 필요)".to_string(),
+                        });
+                        return Ok(ExperimentOutcome {
+                            verdict: Verdict::Crash,
+                            metric_value: 0.0,
+                            hypothesis_text,
+                            belief_update_text: "CRASH — spec weights 미설정 (metric.toml 확인 필요)".to_string(),
+                            commit_hash,
+                            guard_snapshots: None,
+                        });
+                    }
+                };
+
+                let target = match extract_target_from_program(&program_md) {
+                    Some(t) => t,
+                    None => {
+                        git_reset_hard_to(&project_root, &pre_experiment_hash)?;
+                        mem.apply_update(BeliefUpdate::Crash {
+                            round: ctx.round,
+                            pattern: "goal.md에서 target spec을 찾을 수 없음 (## 수정 가능한 파일 섹션 확인)".to_string(),
+                        });
+                        return Ok(ExperimentOutcome {
+                            verdict: Verdict::Crash,
+                            metric_value: 0.0,
+                            hypothesis_text,
+                            belief_update_text: "CRASH — target spec 파싱 실패 (goal.md '## 수정 가능한 파일' 섹션 확인)".to_string(),
+                            commit_hash,
+                            guard_snapshots: None,
+                        });
+                    }
+                };
+
+                match super::veritas_spec::evaluate_spec(Path::new(&target), weights, &project_root) {
+                    Ok(score) => (score, format!("spec_quality: {score}")),
+                    Err(e) => {
+                        git_reset_hard_to(&project_root, &pre_experiment_hash)?;
+                        mem.apply_update(BeliefUpdate::Crash {
+                            round: ctx.round,
+                            pattern: format!("spec 평가 실패: {e}"),
+                        });
+                        return Ok(ExperimentOutcome {
+                            verdict: Verdict::Crash,
+                            metric_value: 0.0,
+                            hypothesis_text,
+                            belief_update_text: format!("CRASH — spec evaluation failed: {e}"),
+                            commit_hash,
+                            guard_snapshots: None,
+                        });
+                    }
                 }
             }
         }

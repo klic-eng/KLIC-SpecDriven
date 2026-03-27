@@ -1,27 +1,270 @@
 //! Spec track verification module
 //!
-//! Evaluates spec quality using TRUST+, EARS, and other criteria
+//! Evaluates spec quality using Structure, Clarity, Completeness, EARS+RFC2119 criteria.
+//! Scoring rubric (100 points total):
+//!   - Structure (30): frontmatter, name, description, arguments, options, examples, workflows, steps, gates
+//!   - Clarity (25): flow diagram, tables, code blocks, conditional logic, prohibitions
+//!   - Completeness (25): error handling, edge cases, output format, related commands, agent details
+//!   - EARS-RFC (20): RFC keywords, WHEN patterns, requirement IDs, tier markers
 
 use std::path::Path;
+
+use regex::Regex;
 
 use super::metric::SpecWeights;
 
 /// Evaluate spec quality for the spec track.
 ///
-/// # Arguments
-/// * `target` - Path to the target spec file
-/// * `_weights` - Weights for different scoring components
-/// * `_project_root` - Project root directory
-///
-/// # Returns
-/// * `Ok(f64)` - Composite score (0.0 - 100.0)
-/// * `Err(String)` - Error message
-pub fn evaluate_spec(target: &Path, _weights: &SpecWeights, _project_root: &Path) -> Result<f64, String> {
-    // TODO: Implement actual spec evaluation
-    // For now, return a placeholder score based on file existence
-    if target.exists() {
-        Ok(50.0)
+/// If weights are provided, they scale the four category scores.
+/// Otherwise uses default weights (0.30, 0.25, 0.25, 0.20).
+pub fn evaluate_spec(target: &Path, weights: &SpecWeights, project_root: &Path) -> Result<f64, String> {
+    let resolved = if target.is_absolute() {
+        target.to_path_buf()
     } else {
-        Err(format!("Spec file not found: {}", target.display()))
+        project_root.join(target)
+    };
+
+    let content = std::fs::read_to_string(&resolved)
+        .map_err(|e| format!("Spec file not found: {} (resolved: {}, err: {e})", target.display(), resolved.display()))?;
+
+    let structure = score_structure(&content);
+    let clarity = score_clarity(&content);
+    let completeness = score_completeness(&content);
+    let ears_rfc = score_ears_rfc(&content);
+
+    // Normalize each category to 0.0-1.0, then apply weights
+    let total_weight = weights.trust_plus + weights.ears_compliance + weights.completeness + weights.constitution;
+    if total_weight == 0.0 {
+        return Ok(0.0);
+    }
+
+    // Map weights to categories: trust_plus→structure, ears_compliance→ears_rfc, completeness→completeness, constitution→clarity
+    let weighted = (structure as f64 / 30.0) * weights.trust_plus
+        + (ears_rfc as f64 / 20.0) * weights.ears_compliance
+        + (completeness as f64 / 25.0) * weights.completeness
+        + (clarity as f64 / 25.0) * weights.constitution;
+
+    let score = (weighted / total_weight) * 100.0;
+    Ok(score.min(100.0))
+}
+
+fn score_structure(content: &str) -> u32 {
+    let mut score = 0u32;
+
+    // YAML frontmatter
+    if content.starts_with("---") { score += 5; }
+    // name field
+    if content.contains("\nname:") || content.starts_with("name:") { score += 3; }
+    // description
+    if content.contains("\ndescription:") { score += 2; }
+    // arguments
+    if content.contains("\narguments:") { score += 3; }
+    // options
+    if content.contains("\noptions:") { score += 3; }
+    // examples
+    if content.contains("\nexamples:") { score += 3; }
+    // workflows
+    if content.contains("\nworkflows:") { score += 2; }
+    // Step sections (### Step)
+    let step_count = content.matches("### Step").count();
+    if step_count >= 3 { score += 5; }
+    // Gate references
+    let gate_count = content.matches("[Gate").count();
+    if gate_count >= 3 { score += 4; }
+
+    score.min(30)
+}
+
+fn score_clarity(content: &str) -> u32 {
+    let mut score = 0u32;
+
+    // Flow diagram with arrows
+    if content.contains('↓') { score += 5; }
+    // Tables (| rows)
+    let table_rows = content.lines().filter(|l| l.starts_with('|')).count();
+    if table_rows >= 5 { score += 5; }
+    // Code blocks
+    let code_blocks = content.matches("```").count();
+    if code_blocks >= 4 { score += 5; }
+    // Conditional logic (--flag references)
+    let flag_refs = content.matches("--").count();
+    if flag_refs >= 3 { score += 5; }
+    // Prohibitions
+    let re = Regex::new(r"(?i)금지|하지 않|절대|NEVER|HARD-GATE").unwrap();
+    let prohib_count = re.find_iter(content).count();
+    if prohib_count >= 3 { score += 5; }
+
+    score.min(25)
+}
+
+fn score_completeness(content: &str) -> u32 {
+    let mut score = 0u32;
+
+    // Error handling
+    let re_err = Regex::new(r"실패|오류|에러|fallback|폴백|재시도").unwrap();
+    if re_err.is_match(content) { score += 5; }
+    // Edge cases
+    let re_edge = Regex::new(r"(?i)엣지|edge.case|세트|대안|변경.*요청|예외|경계").unwrap();
+    let edge_count = re_edge.find_iter(content).count();
+    if edge_count >= 3 { score += 5; }
+    // Output format
+    if content.contains("## 최종 출력") || content.contains("## Output") { score += 5; }
+    // Related commands
+    if content.contains("related:") { score += 5; }
+    // Agent details
+    let re_agent = Regex::new(r"에이전트.*호출|Agent.*도구|에이전트.*실행").unwrap();
+    let agent_count = re_agent.find_iter(content).count();
+    if agent_count >= 3 { score += 5; }
+
+    score.min(25)
+}
+
+fn score_ears_rfc(content: &str) -> u32 {
+    let mut score = 0u32;
+
+    // RFC 2119 keywords
+    let re_rfc = Regex::new(r"(?i)\bMUST\b|\bSHALL\b|\bSHOULD\b|\bMAY\b|반드시|해야 한다").unwrap();
+    let rfc_count = re_rfc.find_iter(content).count();
+    if rfc_count >= 5 { score += 5; }
+    if rfc_count >= 10 { score += 3; }
+    // WHEN/IF conditional patterns
+    let re_when = Regex::new(r"(?i)\bWHEN\b|경우|시$|때$").unwrap();
+    let when_count = re_when.find_iter(content).count();
+    if when_count >= 3 { score += 4; }
+    // Requirement IDs (G-XXX-XXX-NNN)
+    let re_req = Regex::new(r"G-[A-Z]+-[A-Z]+-\d+").unwrap();
+    if re_req.is_match(content) { score += 4; }
+    // Tier markers
+    let re_tier = Regex::new(r"🟢|🔵|🟡|🔴|MVP|Core|Product").unwrap();
+    if re_tier.is_match(content) { score += 4; }
+
+    score.min(20)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use super::super::metric::SpecWeights;
+    use std::io::Write;
+
+    fn default_weights() -> SpecWeights {
+        SpecWeights {
+            trust_plus: 0.40,
+            ears_compliance: 0.30,
+            completeness: 0.20,
+            constitution: 0.10,
+        }
+    }
+
+    #[test]
+    fn test_evaluate_missing_file() {
+        let w = default_weights();
+        let result = evaluate_spec(Path::new("nonexistent.md"), &w, Path::new("/tmp"));
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_evaluate_minimal_spec() {
+        let mut tmp = tempfile::NamedTempFile::new().unwrap();
+        write!(tmp, "---\nname: test\n---\n# Test\nHello").unwrap();
+        let w = default_weights();
+        let result = evaluate_spec(tmp.path(), &w, Path::new("/tmp"));
+        assert!(result.is_ok());
+        let score = result.unwrap();
+        assert!(score > 0.0, "minimal spec should score > 0");
+        assert!(score < 50.0, "minimal spec should score < 50");
+    }
+
+    #[test]
+    fn test_evaluate_rich_spec() {
+        let mut tmp = tempfile::NamedTempFile::new().unwrap();
+        write!(tmp, r#"---
+name: test
+description: Test command
+arguments:
+  - name: foo
+options:
+  - name: --bar
+examples:
+  - command: test
+workflows:
+  - name: w1
+---
+
+## 요구사항
+
+🟢 **[G-SFR-TEST-001]** MVP
+WHEN user runs command,
+system **MUST** do something.
+
+🔵 **[G-SFR-TEST-002]** Core
+IF --bar flag is set,
+system **SHOULD** do another thing.
+
+WHEN error occurs, system **MUST** report.
+WHEN timeout, system **MUST** retry.
+
+### Step 1: Validate
+[Gate 1] Check input
+
+### Step 2: Execute
+[Gate 2] Verify output
+
+### Step 3: Complete
+[Gate 3] Final check
+
+```
+start
+    ↓
+validate
+    ↓
+execute
+```
+
+| Col1 | Col2 |
+|------|------|
+| a | b |
+| c | d |
+| e | f |
+| g | h |
+| i | j |
+
+절대 금지: 하지 않는다. NEVER do this.
+
+실패 시 에러를 보고한다.
+에이전트 호출 도구로 실행한다.
+에이전트를 호출하여 결과를 확인한다.
+Agent 도구로 검증한다.
+
+엣지 케이스: 빈 입력, 예외 상황, 경계값
+
+## 최종 출력
+Output format here
+
+related:
+  - other:command
+"#).unwrap();
+        let w = default_weights();
+        let result = evaluate_spec(tmp.path(), &w, Path::new("/tmp"));
+        assert!(result.is_ok());
+        let score = result.unwrap();
+        assert!(score > 80.0, "rich spec should score > 80, got {score}");
+    }
+
+    #[test]
+    fn test_score_structure() {
+        let content = "---\nname: x\ndescription: y\narguments:\noptions:\nexamples:\nworkflows:\n---\n### Step 1\n### Step 2\n### Step 3\n[Gate 1] [Gate 2] [Gate 3]";
+        assert_eq!(score_structure(content), 30);
+    }
+
+    #[test]
+    fn test_score_ears_rfc_empty() {
+        assert_eq!(score_ears_rfc("just plain text"), 0);
+    }
+
+    #[test]
+    fn test_score_ears_rfc_full() {
+        let content = "MUST MUST MUST SHALL SHALL SHOULD SHOULD MAY MAY MAY 반드시\nWHEN x WHEN y WHEN z\nG-SFR-TEST-001\n🟢 MVP";
+        assert_eq!(score_ears_rfc(content), 20);
     }
 }

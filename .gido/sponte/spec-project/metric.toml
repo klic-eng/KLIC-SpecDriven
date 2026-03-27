@@ -1,0 +1,18 @@
+[metric]
+name = "cmd_spec_quality"
+direction = "higher_is_better"
+keep_threshold = 0.0
+extract_pattern = "TOTAL:(\\d+)"
+crash_pattern = "Error|File not found"
+
+[weights]
+trust_plus = 0.40
+ears_compliance = 0.30
+completeness = 0.20
+constitution = 0.10
+
+[commands]
+metric = "bash /tmp/eval-project-specs.sh"
+
+[timeout]
+experiment_seconds = 60
