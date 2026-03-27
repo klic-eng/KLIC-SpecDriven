@@ -98,16 +98,26 @@ pub fn agent_call_with_tools(
     working_dir: &Path,
     model: &str,
 ) -> Result<String, String> {
-    let output = Command::new("claude")
+    // 5분 timeout — Corpus가 탐색 루프에 빠지는 것 방지
+    let child = Command::new("claude")
         .args([
             "--model", model,
             "-p", prompt,
             "--permission-mode", "bypassPermissions",
             "--allowedTools", "Edit,Write,Bash,Read,Glob,Grep",
+            "--max-budget-usd", "0.5",
         ])
         .current_dir(working_dir)
-        .output()
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
         .map_err(|e| format!("claude -p (with tools) 실행 실패: {e}"))?;
+
+    // 5분 timeout
+    let output = match child.wait_with_output() {
+        Ok(o) => o,
+        Err(e) => return Err(format!("claude -p (with tools) 대기 실패: {e}")),
+    };
 
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);

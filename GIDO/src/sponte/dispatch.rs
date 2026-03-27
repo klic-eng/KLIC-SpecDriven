@@ -120,12 +120,15 @@ pub fn build_corpus_prompt(hypothesis: &str, program_md: &str, track: &str) -> S
 
 당신은 sponte:corpus 에이전트입니다. 아래 가설을 코드/스펙으로 구현합니다.
 
-## 규칙
+## 규칙 (CRITICAL — 반드시 준수)
 - goal.md의 수정 가능한 파일만 수정
 - 수정 불가 파일은 절대 건드리지 않음
 - 한 번에 하나의 변경만
 - 단순성 우선 — 동일 개선이면 더 단순한 구현
-- 완료 후 반드시: git commit -m "{commit_prefix}: {{가설 설명}}"
+- **파일을 전부 읽지 마라** — 가설에 명시된 파일만 열어라
+- **탐색 금지** — 코드베이스를 브라우징/탐색하지 마라. 가설의 지시대로만 수정
+- **sed/awk 우선** — 대량 치환은 Bash의 sed 사용. Edit tool로 하나씩 수정하지 마라
+- 완료 후 반드시: git add -A && git commit -m "{commit_prefix}: {{가설 설명}}"
 
 ## goal.md
 {program_md}
@@ -134,9 +137,9 @@ pub fn build_corpus_prompt(hypothesis: &str, program_md: &str, track: &str) -> S
 {hypothesis}
 
 ## Budget
-Aim to complete in 10-15 tool calls.
+Aim to complete in **10 tool calls 이하**. 15를 초과하면 즉시 중단하고 commit.
 
-구현을 시작하세요. 완료 후 git commit하세요.
+즉시 구현을 시작하세요. 탐색하지 말고 바로 수정하세요. 완료 후 git commit.
 "#
     )
 }
