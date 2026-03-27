@@ -271,6 +271,25 @@ pub fn run_experiment_round(
             guard_snapshots: None,
         });
     }
+
+    // 3.5 Auto-commit if Corpus left uncommitted changes
+    let has_changes = Command::new("git")
+        .args(["status", "--porcelain"])
+        .current_dir(&project_root)
+        .output()
+        .map(|o| !String::from_utf8_lossy(&o.stdout).trim().is_empty())
+        .unwrap_or(false);
+    if has_changes {
+        let _ = Command::new("git")
+            .args(["add", "-A"])
+            .current_dir(&project_root)
+            .output();
+        let _ = Command::new("git")
+            .args(["commit", "-m", &format!("sponte: R{} auto-commit", ctx.round)])
+            .current_dir(&project_root)
+            .output();
+    }
+
     let commit_hash = get_current_commit_hash(&project_root).unwrap_or_default();
 
     // 4. Metric evaluation (track-specific)

@@ -89,14 +89,33 @@ pub fn verify_changes_exist(
         return Err("empty pre_commit_hash".to_string());
     }
 
-    // 1. Get changed files via git diff
-    let output = std::process::Command::new("git")
+    // 1. Get changed files via git diff (committed changes)
+    let committed = std::process::Command::new("git")
         .args(["diff", "--name-only", pre_commit_hash, "HEAD"])
         .current_dir(working_dir)
         .output()
         .map_err(|e| format!("git diff failed: {e}"))?;
 
-    let changed_files = String::from_utf8_lossy(&output.stdout);
+    // 1b. Also check uncommitted working tree changes
+    let uncommitted = std::process::Command::new("git")
+        .args(["diff", "--name-only"])
+        .current_dir(working_dir)
+        .output()
+        .map_err(|e| format!("git diff (working tree) failed: {e}"))?;
+
+    // 1c. And untracked new files
+    let untracked = std::process::Command::new("git")
+        .args(["ls-files", "--others", "--exclude-standard"])
+        .current_dir(working_dir)
+        .output()
+        .map_err(|e| format!("git ls-files failed: {e}"))?;
+
+    let changed_files = format!(
+        "{}\n{}\n{}",
+        String::from_utf8_lossy(&committed.stdout),
+        String::from_utf8_lossy(&uncommitted.stdout),
+        String::from_utf8_lossy(&untracked.stdout),
+    );
 
     // 2. No files changed at all → false
     if changed_files.trim().is_empty() {
