@@ -137,7 +137,7 @@ pub fn build_corpus_prompt(hypothesis: &str, program_md: &str, track: &str) -> S
 {hypothesis}
 
 ## Budget
-Aim to complete in **10 tool calls 이하**. 15를 초과하면 즉시 중단하고 commit.
+**10 tool calls 이하**. 15를 초과하면 즉시 중단하고 commit.
 
 즉시 구현을 시작하세요. 탐색하지 말고 바로 수정하세요. 완료 후 git commit.
 "#
