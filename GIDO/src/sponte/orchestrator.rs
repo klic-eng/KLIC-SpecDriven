@@ -209,9 +209,12 @@ pub fn run_experiment_round(
             }
         };
 
-    // 2. Transition hypothesis to [testing:RN] state
+    // 2. Add hypothesis as [proposed], then transition to [testing:RN]
+    let first_line = hypothesis_text.lines().next().unwrap_or(&hypothesis_text).trim();
+    mem.active_hypotheses
+        .push(format!("[proposed] {first_line}"));
     let was_testing_before = mem.active_hypotheses.len();
-    mem.start_testing(&hypothesis_text, ctx.round);
+    mem.start_testing(first_line, ctx.round);
     // Warn if no active hypothesis was transitioned (hypothesis not found in memory.md)
     if mem.active_hypotheses.len() == was_testing_before
         && !mem.is_testing(hypothesis_text.lines().next().unwrap_or(""))
