@@ -11,7 +11,7 @@ export function SyncStatus() {
       <div className="h-full">
         <Header title="동기화 현황" />
         <div className="flex items-center justify-center h-96">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500" />
+          <div className="animate-spin  h-12 w-12 border-t-2 border-b-2 " />
         </div>
       </div>
     );
@@ -21,7 +21,7 @@ export function SyncStatus() {
     return (
       <div className="h-full">
         <Header title="동기화 현황" />
-        <div className="flex items-center justify-center h-96 text-red-500">
+        <div className="flex items-center justify-center h-96 ">
           동기화 상태를 불러올 수 없습니다
         </div>
       </div>
@@ -46,7 +46,7 @@ export function SyncStatus() {
 
         {/* Orphan 코드 (있는 경우) */}
         {data.orphans.length > 0 && (
-          <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6">
+          <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700 p-6">
             <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">
               고아 코드 ({data.orphans.length}개)
             </h2>
@@ -57,17 +57,17 @@ export function SyncStatus() {
               {data.orphans.map((orphan) => (
                 <div
                   key={`${orphan.file}:${orphan.line}`}
-                  className="p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg border border-orange-200 dark:border-orange-800"
+                  className="p-3  dark:/20  border  dark:"
                 >
                   <div className="flex items-center justify-between mb-1">
-                    <span className="font-mono text-sm font-medium text-orange-800 dark:text-orange-200">
+                    <span className="font-mono text-sm font-medium  dark:">
                       {orphan.id}
                     </span>
-                    <span className="text-xs text-orange-600 dark:text-orange-400 font-mono">
+                    <span className="text-xs  dark: font-mono">
                       {orphan.file}:{orphan.line}
                     </span>
                   </div>
-                  <p className="text-sm text-orange-700 dark:text-orange-300 font-mono truncate">
+                  <p className="text-sm  dark: font-mono truncate">
                     {orphan.content}
                   </p>
                 </div>

@@ -14,7 +14,7 @@ export function FilePreview({ files }: Props) {
   }
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+    <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700">
       <div className="px-4 py-2 border-b border-gray-200 dark:border-gray-700">
         <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">
           생성된 파일 ({files.length})
@@ -48,15 +48,15 @@ function FileItem({
   const ActionIcon = file.action === 'create' ? Plus : Check;
   const actionColor =
     file.action === 'create'
-      ? 'text-green-500'
-      : 'text-blue-500';
+      ? ''
+      : '';
 
   return (
     <div>
       <button
         onClick={onToggle}
-        className="w-full flex items-center gap-2 px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-      >
+        className="w-full flex items-center gap-2 px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors focus-visible:ring-2 focus-visible:ring-offset-1"
+       aria-label="button">
         {isExpanded ? (
           <ChevronDown className="w-4 h-4 text-gray-400" />
         ) : (

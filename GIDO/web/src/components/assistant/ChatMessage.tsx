@@ -14,7 +14,7 @@ export function ChatMessage({ role, content, timestamp, isLoading }: Props) {
   return (
     <div className={`flex gap-3 ${isUser ? 'flex-row-reverse' : ''}`}>
       {/* 아바타 */}
-      <div className={`flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center ${
+      <div className={`flex-shrink-0 w-9 h-9  flex items-center justify-center ${
         isUser
           ? 'bg-gradient-to-br from-green-500 to-emerald-600'
           : 'bg-gradient-to-br from-blue-500 to-purple-600'
@@ -28,16 +28,16 @@ export function ChatMessage({ role, content, timestamp, isLoading }: Props) {
 
       {/* 메시지 */}
       <div className={`flex flex-col max-w-[75%] ${isUser ? 'items-end' : 'items-start'}`}>
-        <div className={`px-4 py-3 rounded-2xl ${
+        <div className={`px-4 py-3  ${
           isUser
-            ? 'bg-blue-500 text-white rounded-br-md'
-            : 'bg-white dark:bg-gray-800 text-gray-900 dark:text-white rounded-bl-md shadow-sm border border-gray-200 dark:border-gray-700'
+            ? ' text-white '
+            : 'bg-white dark:bg-gray-800 text-gray-900 dark:text-white   border border-gray-200 dark:border-gray-700'
         }`}>
           {isLoading ? (
             <div className="flex gap-1.5 py-1">
-              <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-              <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-              <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+              <span className="w-2 h-2 bg-gray-400  animate-bounce" style={{ animationDelay: '0ms' }} />
+              <span className="w-2 h-2 bg-gray-400  animate-bounce" style={{ animationDelay: '150ms' }} />
+              <span className="w-2 h-2 bg-gray-400  animate-bounce" style={{ animationDelay: '300ms' }} />
             </div>
           ) : isUser ? (
             <p className="whitespace-pre-wrap">{content}</p>

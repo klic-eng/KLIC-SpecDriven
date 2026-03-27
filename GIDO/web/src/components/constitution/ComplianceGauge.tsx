@@ -13,10 +13,10 @@ export function ComplianceGauge({ rate, size = 'md' }: ComplianceGaugeProps) {
 
   // 색상 결정
   const getColor = () => {
-    if (rate === 100) return 'text-green-500';
-    if (rate >= 80) return 'text-blue-500';
-    if (rate >= 60) return 'text-yellow-500';
-    return 'text-red-500';
+    if (rate === 100) return '';
+    if (rate >= 80) return '';
+    if (rate >= 60) return '';
+    return '';
   };
 
   const sizeClasses = {
@@ -55,7 +55,7 @@ export function ComplianceGauge({ rate, size = 'md' }: ComplianceGaugeProps) {
           strokeDasharray={circumference}
           strokeDashoffset={offset}
           strokeLinecap="round"
-          className={clsx('transition-all duration-500', getColor())}
+          className={clsx('transition-all duration-75', getColor())}
         />
       </svg>
 

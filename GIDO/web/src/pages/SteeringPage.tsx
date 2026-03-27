@@ -148,7 +148,7 @@ export function SteeringPage() {
       <div className="h-full">
         <Header title="Steering 문서" />
         <div className="flex items-center justify-center h-96">
-          <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
+          <Loader2 className="w-8 h-8 animate-spin " />
         </div>
       </div>
     );
@@ -158,7 +158,7 @@ export function SteeringPage() {
     return (
       <div className="h-full">
         <Header title="Steering 문서" />
-        <div className="flex items-center justify-center h-96 text-red-500">
+        <div className="flex items-center justify-center h-96 ">
           Steering 문서를 불러올 수 없습니다
         </div>
       </div>
@@ -184,23 +184,23 @@ export function SteeringPage() {
             {mode === 'view' ? (
               <button
                 onClick={handleEdit}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors text-sm font-medium"
-              >
+                className="inline-flex items-center gap-2 px-4 py-2  text-white  hover: transition-colors text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-1"
+               aria-label="button">
                 편집
               </button>
             ) : (
               <>
                 <button
-                  onClick={() => setMode('view')}
-                  className="px-4 py-2 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-sm"
+                  onClick={() = aria-label="button"> setMode('view')}
+                  className="px-4 py-2 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-600  hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-sm"
                 >
                   취소
                 </button>
                 <button
                   onClick={handleSave}
                   disabled={saveStatus === 'saving'}
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 transition-colors text-sm font-medium"
-                >
+                  className="inline-flex items-center gap-2 px-4 py-2  text-white  hover: disabled:opacity-50 transition-colors text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-1"
+                 aria-label="button">
                   {saveStatus === 'saving' ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
@@ -214,9 +214,9 @@ export function SteeringPage() {
             <button
               onClick={handleGenerate}
               disabled={generateMutation.isPending || !steering?.exists}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 disabled:opacity-50 transition-colors text-sm font-medium"
+              className="inline-flex items-center gap-2 px-4 py-2  text-white  hover: disabled:opacity-50 transition-colors text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-1"
               title={!steering?.exists ? 'steering.md가 없습니다' : 'pre-steering.md 생성'}
-            >
+             aria-label="button">
               {generateMutation.isPending ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
@@ -229,23 +229,23 @@ export function SteeringPage() {
 
         {/* 저장/생성 상태 알림 */}
         {saveStatus === 'saved' && (
-          <div className="flex items-center gap-2 p-3 bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 rounded-lg text-sm">
+          <div className="flex items-center gap-2 p-3  dark:/20  dark:  text-sm">
             <CheckCircle className="w-4 h-4" />
             steering.md 저장 완료
           </div>
         )}
         {saveStatus === 'error' && (
-          <div className="flex items-center gap-2 p-3 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 rounded-lg text-sm">
+          <div className="flex items-center gap-2 p-3  dark:/20  dark:  text-sm">
             <AlertCircle className="w-4 h-4" />
             저장 실패. 다시 시도해주세요.
           </div>
         )}
         {generateStatus && (
           <div className={clsx(
-            'flex items-center gap-2 p-3 rounded-lg text-sm',
+            'flex items-center gap-2 p-3  text-sm',
             generateStatus.includes('실패')
-              ? 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400'
-              : 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400'
+              ? ' dark:/20  dark:'
+              : ' dark:/20  dark:'
           )}>
             {generateStatus.includes('실패')
               ? <AlertCircle className="w-4 h-4" />
@@ -256,27 +256,27 @@ export function SteeringPage() {
         )}
 
         {/* 완성도 개요 */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5">
+        <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700 p-5">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">
               🧭 Steering 완성도
             </h2>
             <span className={clsx(
               'text-2xl font-bold',
-              completion.rate >= 80 ? 'text-green-600 dark:text-green-400' :
-              completion.rate >= 50 ? 'text-yellow-600 dark:text-yellow-400' :
-              'text-red-600 dark:text-red-400'
+              completion.rate >= 80 ? ' dark:' :
+              completion.rate >= 50 ? ' dark:' :
+              ' dark:'
             )}>
               {completion.rate}%
             </span>
           </div>
 
-          <div className="h-2 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden mb-3">
+          <div className="h-2 bg-gray-200 dark:bg-gray-600  overflow-hidden mb-3">
             <div
               className={clsx(
-                'h-full rounded-full transition-all',
-                completion.rate >= 80 ? 'bg-green-500' :
-                completion.rate >= 50 ? 'bg-yellow-500' : 'bg-red-500'
+                'h-full  transition-all',
+                completion.rate >= 80 ? '' :
+                completion.rate >= 50 ? '' : ''
               )}
               style={{ width: `${completion.rate}%` }}
             />
@@ -297,18 +297,18 @@ export function SteeringPage() {
                 <div
                   key={axis.key}
                   className={clsx(
-                    'p-3 rounded-lg border',
-                    axis.color === 'blue' && 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800',
-                    axis.color === 'purple' && 'bg-purple-50 dark:bg-purple-900/20 border-purple-200 dark:border-purple-800',
-                    axis.color === 'green' && 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800',
+                    'p-3  border',
+                    axis.color === 'blue' && ' dark:/20  dark:',
+                    axis.color === 'purple' && ' dark:/20  dark:',
+                    axis.color === 'green' && ' dark:/20  dark:',
                   )}
                 >
                   <div className="flex items-center gap-2 mb-2">
                     <Icon className={clsx(
                       'w-4 h-4',
-                      axis.color === 'blue' && 'text-blue-600 dark:text-blue-400',
-                      axis.color === 'purple' && 'text-purple-600 dark:text-purple-400',
-                      axis.color === 'green' && 'text-green-600 dark:text-green-400',
+                      axis.color === 'blue' && ' dark:',
+                      axis.color === 'purple' && ' dark:',
+                      axis.color === 'green' && ' dark:',
                     )} />
                     <span className="text-xs font-semibold text-gray-700 dark:text-gray-300 truncate">
                       {axis.label}
@@ -328,7 +328,7 @@ export function SteeringPage() {
 
         {/* 편집 모드 */}
         {mode === 'edit' && (
-          <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+          <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700">
             <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700">
               <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
                 Markdown 편집
@@ -350,18 +350,18 @@ export function SteeringPage() {
         {mode === 'view' && (
           <>
             {!steering?.exists ? (
-              <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-xl p-6 text-center">
-                <AlertCircle className="w-8 h-8 text-yellow-500 mx-auto mb-3" />
-                <p className="text-yellow-700 dark:text-yellow-400 font-medium mb-2">
+              <div className=" dark:/20 border  dark:  p-6 text-center">
+                <AlertCircle className="w-8 h-8  mx-auto mb-3" />
+                <p className=" dark: font-medium mb-2">
                   steering.md 파일이 없습니다
                 </p>
-                <p className="text-sm text-yellow-600 dark:text-yellow-500 mb-4">
+                <p className="text-sm  dark: mb-4">
                   `gido spec new` 명령으로 생성하거나 편집 버튼을 눌러 직접 작성하세요.
                 </p>
                 <button
                   onClick={handleEdit}
-                  className="px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors text-sm font-medium"
-                >
+                  className="px-4 py-2  text-white  hover: transition-colors text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-1"
+                 aria-label="button">
                   새 Steering 문서 작성
                 </button>
               </div>
@@ -385,25 +385,25 @@ export function SteeringPage() {
                 return (
                   <div
                     key={axis.key}
-                    className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden"
+                    className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700 overflow-hidden"
                   >
                     <button
-                      onClick={() => toggleAxis(axis.key)}
+                      onClick={() = aria-label="button"> toggleAxis(axis.key)}
                       className={clsx(
                         'w-full flex items-center justify-between px-5 py-4 transition-colors',
                         isOpen
-                          ? axis.color === 'blue' ? 'bg-blue-50 dark:bg-blue-900/20' :
-                            axis.color === 'purple' ? 'bg-purple-50 dark:bg-purple-900/20' :
-                            'bg-green-50 dark:bg-green-900/20'
+                          ? axis.color === 'blue' ? ' dark:/20' :
+                            axis.color === 'purple' ? ' dark:/20' :
+                            ' dark:/20'
                           : 'hover:bg-gray-50 dark:hover:bg-gray-700'
                       )}
                     >
                       <div className="flex items-center gap-3">
                         <Icon className={clsx(
                           'w-5 h-5',
-                          axis.color === 'blue' && 'text-blue-600 dark:text-blue-400',
-                          axis.color === 'purple' && 'text-purple-600 dark:text-purple-400',
-                          axis.color === 'green' && 'text-green-600 dark:text-green-400',
+                          axis.color === 'blue' && ' dark:',
+                          axis.color === 'purple' && ' dark:',
+                          axis.color === 'green' && ' dark:',
                         )} />
                         <span className="font-semibold text-gray-900 dark:text-gray-100">
                           {axis.label}
@@ -441,9 +441,9 @@ export function SteeringPage() {
 
             {/* Steering 승인 섹션 */}
             {steering?.exists && content.includes('## Steering 승인') && (
-              <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+              <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700 overflow-hidden">
                 <button
-                  onClick={() => toggleAxis('product')}
+                  onClick={() = aria-label="button"> toggleAxis('product')}
                   className="w-full flex items-center justify-between px-5 py-4 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
                 >
                   <div className="flex items-center gap-3">

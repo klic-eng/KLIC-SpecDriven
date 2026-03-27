@@ -13,23 +13,23 @@ interface StatCardProps {
 
 const statusStyles: Record<Status, string> = {
   default: 'border-gray-200 dark:border-gray-700',
-  success: 'border-green-500 bg-green-50 dark:bg-green-900/20',
-  warning: 'border-yellow-500 bg-yellow-50 dark:bg-yellow-900/20',
-  error: 'border-red-500 bg-red-50 dark:bg-red-900/20',
+  success: '  dark:/20',
+  warning: '  dark:/20',
+  error: '  dark:/20',
 };
 
 const valueStyles: Record<Status, string> = {
   default: 'text-gray-900 dark:text-gray-100',
-  success: 'text-green-600 dark:text-green-400',
-  warning: 'text-yellow-600 dark:text-yellow-400',
-  error: 'text-red-600 dark:text-red-400',
+  success: ' dark:',
+  warning: ' dark:',
+  error: ' dark:',
 };
 
 export function StatCard({ title, value, icon, status = 'default', subtitle }: StatCardProps) {
   return (
     <div
       className={clsx(
-        'p-6 rounded-xl border-2 bg-white dark:bg-gray-800 transition-colors',
+        'p-6  border-2 bg-white dark:bg-gray-800 transition-colors',
         statusStyles[status]
       )}
     >

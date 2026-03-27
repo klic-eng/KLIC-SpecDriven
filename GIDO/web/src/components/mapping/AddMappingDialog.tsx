@@ -128,19 +128,19 @@ export function AddMappingDialog({ isOpen, onClose }: AddMappingDialogProps) {
 
       {/* 드로어 패널 */}
       <div
-        className="fixed top-0 right-0 h-full z-50 flex transition-transform duration-200"
+        className="fixed top-0 right-0 h-full z-50 flex transition-transform duration-75"
         style={{ width: drawerWidth }}
       >
         {/* 리사이즈 핸들 */}
         <div
           onMouseDown={onMouseDown}
-          className="w-3 h-full cursor-col-resize flex items-center justify-center group hover:bg-blue-500/10 active:bg-blue-500/20 transition-colors flex-shrink-0"
+          className="w-3 h-full cursor-col-resize flex items-center justify-center group hover:/10 active:/20 transition-colors flex-shrink-0"
         >
-          <GripVertical className="w-3.5 h-3.5 text-gray-400 group-hover:text-blue-500 transition-colors" />
+          <GripVertical className="w-3.5 h-3.5 text-gray-400 group-hover: transition-colors" />
         </div>
 
         {/* 드로어 본문 */}
-        <div className="flex-1 bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 shadow-2xl flex flex-col overflow-hidden">
+        <div className="flex-1 bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700  flex flex-col overflow-hidden">
           {/* 헤더 */}
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
             <h2 className="text-lg font-bold text-gray-900 dark:text-white">
@@ -148,8 +148,8 @@ export function AddMappingDialog({ isOpen, onClose }: AddMappingDialogProps) {
             </h2>
             <button
               onClick={onClose}
-              className="p-1 rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-            >
+              className="p-3  text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors focus-visible:ring-2 focus-visible:ring-offset-1"
+             aria-label="button">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -165,12 +165,12 @@ export function AddMappingDialog({ isOpen, onClose }: AddMappingDialogProps) {
                 <div className="relative">
                   <button
                     type="button"
-                    onClick={() => setSpecDropdownOpen(!specDropdownOpen)}
-                    className="w-full flex items-center justify-between px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-left"
+                    onClick={() = aria-label="button"> setSpecDropdownOpen(!specDropdownOpen)}
+                    className="w-full flex items-center justify-between px-3 py-2.5 border border-gray-300 dark:border-gray-600  bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-left"
                   >
                     {specId ? (
                       <span className="flex items-center gap-2 min-w-0">
-                        <span className="font-mono text-sm text-blue-600 dark:text-blue-400 flex-shrink-0">{specId}</span>
+                        <span className="font-mono text-sm  dark: flex-shrink-0">{specId}</span>
                         <span className="text-gray-500 dark:text-gray-400 text-sm truncate">
                           {specs.find(s => s.id === specId)?.title || ''}
                         </span>
@@ -182,7 +182,7 @@ export function AddMappingDialog({ isOpen, onClose }: AddMappingDialogProps) {
                   </button>
 
                   {specDropdownOpen && (
-                    <div className="absolute z-10 mt-1 w-full bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                    <div className="absolute z-10 mt-1 w-full bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600   max-h-60 overflow-y-auto">
                       {specs.length === 0 ? (
                         <div className="px-3 py-3 text-sm text-gray-500">등록된 스펙이 없습니다</div>
                       ) : (
@@ -190,12 +190,12 @@ export function AddMappingDialog({ isOpen, onClose }: AddMappingDialogProps) {
                           <button
                             key={spec.id}
                             type="button"
-                            onClick={() => selectSpec(spec.id)}
-                            className={`w-full text-left px-3 py-2.5 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors ${
-                              specId === spec.id ? 'bg-blue-50 dark:bg-blue-900/30' : ''
+                            onClick={() = aria-label="button"> selectSpec(spec.id)}
+                            className={`w-full text-left px-3 py-2.5 hover: dark:hover:/30 transition-colors ${
+                              specId === spec.id ? ' dark:/30' : ''
                             }`}
                           >
-                            <div className="font-mono text-sm text-blue-600 dark:text-blue-400">{spec.id}</div>
+                            <div className="font-mono text-sm  dark:">{spec.id}</div>
                             <div className="text-sm text-gray-600 dark:text-gray-300 truncate">{spec.title}</div>
                           </button>
                         ))
@@ -212,13 +212,13 @@ export function AddMappingDialog({ isOpen, onClose }: AddMappingDialogProps) {
                 </label>
 
                 {file && (
-                  <div className="flex items-center gap-2 mb-2 px-3 py-2.5 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-lg">
-                    <File className="w-4 h-4 text-blue-500 flex-shrink-0" />
-                    <span className="font-mono text-sm text-blue-700 dark:text-blue-300 break-all">{file}</span>
+                  <div className="flex items-center gap-2 mb-2 px-3 py-2.5  dark:/20 border  dark: ">
+                    <File className="w-4 h-4  flex-shrink-0" />
+                    <span className="font-mono text-sm  dark: break-all">{file}</span>
                     <button
                       type="button"
-                      onClick={() => setFile('')}
-                      className="ml-auto text-blue-400 hover:text-blue-600 flex-shrink-0"
+                      onClick={() = aria-label="button"> setFile('')}
+                      className="ml-auto  hover: flex-shrink-0"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -236,15 +236,15 @@ export function AddMappingDialog({ isOpen, onClose }: AddMappingDialogProps) {
                     }}
                     onFocus={() => setFileDropdownOpen(true)}
                     placeholder="파일명으로 검색... (예: login, auth)"
-                    className="w-full pl-9 pr-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm"
+                    className="w-full pl-9 pr-3 py-2.5 border border-gray-300 dark:border-gray-600  bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm"
                   />
                 </div>
 
                 {fileDropdownOpen && (
-                  <div className="mt-1 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg shadow-lg max-h-64 overflow-y-auto">
+                  <div className="mt-1 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600   max-h-64 overflow-y-auto">
                     {scanLoading ? (
                       <div className="px-3 py-6 text-center text-sm text-gray-500">
-                        <div className="animate-spin rounded-full h-5 w-5 border-t-2 border-b-2 border-blue-500 mx-auto mb-2" />
+                        <div className="animate-spin  h-5 w-5 border-t-2 border-b-2  mx-auto mb-2" />
                         프로젝트 파일 스캔 중...
                       </div>
                     ) : filteredFiles.length === 0 ? (
@@ -256,8 +256,8 @@ export function AddMappingDialog({ isOpen, onClose }: AddMappingDialogProps) {
                         <button
                           key={result.file}
                           type="button"
-                          onClick={() => selectFile(result.file)}
-                          className="w-full text-left px-3 py-2 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors border-b border-gray-100 dark:border-gray-600/50 last:border-0"
+                          onClick={() = aria-label="button"> selectFile(result.file)}
+                          className="w-full text-left px-3 py-2 hover: dark:hover:/30 transition-colors border-b border-gray-100 dark:border-gray-600/50 last:border-0"
                         >
                           <div className="flex items-start gap-2">
                             <File className="w-3.5 h-3.5 text-gray-400 flex-shrink-0 mt-0.5" />
@@ -293,7 +293,7 @@ export function AddMappingDialog({ isOpen, onClose }: AddMappingDialogProps) {
                   value={rules}
                   onChange={(e) => setRules(e.target.value)}
                   placeholder="no-hardcoded-secrets, max-complexity:10"
-                  className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm"
+                  className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600  bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm"
                 />
               </div>
             </div>
@@ -303,15 +303,15 @@ export function AddMappingDialog({ isOpen, onClose }: AddMappingDialogProps) {
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-lg transition-colors"
-              >
+                className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700  transition-colors focus-visible:ring-2 focus-visible:ring-offset-1"
+               aria-label="button">
                 취소
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                className="px-5 py-2  text-white  hover: disabled:opacity-50 transition-colors focus-visible:ring-2 focus-visible:ring-offset-1"
                 disabled={addMapping.isPending || !specId || !file}
-              >
+               aria-label="button">
                 {addMapping.isPending ? '추가 중...' : '매핑 추가'}
               </button>
             </div>

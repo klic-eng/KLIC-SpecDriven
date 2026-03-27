@@ -13,7 +13,7 @@ export function FixPreview({ issue, onClose, onApply }: FixPreviewProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-      <div className="w-full max-w-3xl max-h-[80vh] overflow-auto bg-white dark:bg-gray-800 rounded-xl shadow-xl">
+      <div className="w-full max-w-3xl max-h-[80vh] overflow-auto bg-white dark:bg-gray-800  ">
         {/* 헤더 */}
         <div className="sticky top-0 z-10 flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
           <div>
@@ -29,8 +29,8 @@ export function FixPreview({ issue, onClose, onApply }: FixPreviewProps) {
           </div>
           <button
             onClick={onClose}
-            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
-          >
+            className="p-3 hover:bg-gray-100 dark:hover:bg-gray-700  transition-colors focus-visible:ring-2 focus-visible:ring-offset-1"
+           aria-label="button">
             <X className="w-5 h-5 text-gray-500" />
           </button>
         </div>
@@ -53,7 +53,7 @@ export function FixPreview({ issue, onClose, onApply }: FixPreviewProps) {
               <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 원본 내용
               </h4>
-              <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
+              <div className="p-4  dark:/20 border  dark: ">
                 <pre className="text-sm font-mono text-gray-700 dark:text-gray-300 whitespace-pre-wrap">
                   {issue.original_content}
                 </pre>
@@ -67,7 +67,7 @@ export function FixPreview({ issue, onClose, onApply }: FixPreviewProps) {
               <DiffIcon className="w-4 h-4" />
               수정 제안
             </h4>
-            <div className="p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
+            <div className="p-4  dark:/20 border  dark: ">
               <pre className="text-sm font-mono text-gray-700 dark:text-gray-300 whitespace-pre-wrap">
                 {issue.suggestion.content}
               </pre>
@@ -110,12 +110,12 @@ export function FixPreview({ issue, onClose, onApply }: FixPreviewProps) {
                     key={alt.id}
                     className="group"
                   >
-                    <summary className="cursor-pointer p-3 bg-gray-50 dark:bg-gray-900/50 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+                    <summary className="cursor-pointer p-3 bg-gray-50 dark:bg-gray-900/50  hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
                       <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
                         대안 {idx + 1}: {alt.description}
                       </span>
                     </summary>
-                    <div className="mt-2 ml-4 p-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
+                    <div className="mt-2 ml-4 p-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 ">
                       <pre className="text-sm font-mono text-gray-700 dark:text-gray-300 whitespace-pre-wrap">
                         {alt.content}
                       </pre>
@@ -131,20 +131,20 @@ export function FixPreview({ issue, onClose, onApply }: FixPreviewProps) {
         <div className="sticky bottom-0 flex items-center justify-end gap-3 p-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
-          >
+            className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700  transition-colors focus-visible:ring-2 focus-visible:ring-offset-1"
+           aria-label="button">
             닫기
           </button>
           {onApply && (
             <button
               onClick={onApply}
               className={clsx(
-                'px-4 py-2 rounded-lg transition-colors',
+                'px-4 py-2  transition-colors',
                 issue.auto_fixable
-                  ? 'bg-green-600 hover:bg-green-700 text-white'
-                  : 'bg-blue-600 hover:bg-blue-700 text-white'
+                  ? ' hover: text-white'
+                  : ' hover: text-white'
               )}
-            >
+             aria-label="button">
               {issue.auto_fixable ? '자동 수정 적용' : 'LLM으로 생성'}
             </button>
           )}

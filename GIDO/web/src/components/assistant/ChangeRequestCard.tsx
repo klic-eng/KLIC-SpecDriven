@@ -19,28 +19,28 @@ interface ChangeRequestCardProps {
 const statusConfig = {
   '대기중': {
     icon: Clock3,
-    color: 'text-yellow-500',
-    bg: 'bg-yellow-50 dark:bg-yellow-900/20',
-    border: 'border-yellow-200 dark:border-yellow-800',
+    color: '',
+    bg: ' dark:/20',
+    border: ' dark:',
   },
   '승인됨': {
     icon: CheckCircle,
-    color: 'text-green-500',
-    bg: 'bg-green-50 dark:bg-green-900/20',
-    border: 'border-green-200 dark:border-green-800',
+    color: '',
+    bg: ' dark:/20',
+    border: ' dark:',
   },
   '반려됨': {
     icon: XCircle,
-    color: 'text-red-500',
-    bg: 'bg-red-50 dark:bg-red-900/20',
-    border: 'border-red-200 dark:border-red-800',
+    color: '',
+    bg: ' dark:/20',
+    border: ' dark:',
   },
 };
 
 const tierColors: Record<string, string> = {
-  MVP: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
-  Core: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
-  Product: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300',
+  MVP: '  dark:/30 dark:',
+  Core: '  dark:/30 dark:',
+  Product: '  dark:/30 dark:',
 };
 
 export function ChangeRequestCard({ data, onApprove, onReject }: ChangeRequestCardProps) {
@@ -49,14 +49,14 @@ export function ChangeRequestCard({ data, onApprove, onReject }: ChangeRequestCa
 
   return (
     <div className={clsx(
-      'rounded-lg border p-4 space-y-3',
+      ' border p-4 space-y-3',
       status.bg,
       status.border
     )}>
       {/* 헤더 */}
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-2">
-          <FileEdit className="w-5 h-5 text-blue-500" />
+          <FileEdit className="w-5 h-5 " />
           <span className="font-mono text-sm font-medium text-gray-700 dark:text-gray-300">
             {data.cr_id}
           </span>
@@ -76,7 +76,7 @@ export function ChangeRequestCard({ data, onApprove, onReject }: ChangeRequestCa
           <span>{data.spec_id}</span>
         </div>
         <div className={clsx(
-          'px-2 py-0.5 rounded-full text-xs font-medium',
+          'px-2 py-0.5  text-xs font-medium',
           tierColors[data.tier] || 'bg-gray-100 text-gray-600'
         )}>
           {data.tier}
@@ -108,8 +108,8 @@ export function ChangeRequestCard({ data, onApprove, onReject }: ChangeRequestCa
         <div className="flex gap-2 pt-2 border-t border-gray-200 dark:border-gray-700">
           {onApprove && (
             <button
-              onClick={() => onApprove(data.cr_id)}
-              className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-green-500 hover:bg-green-600 text-white text-sm font-medium transition-colors"
+              onClick={() = aria-label="button"> onApprove(data.cr_id)}
+              className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5   hover: text-white text-sm font-medium transition-colors"
             >
               <CheckCircle className="w-4 h-4" />
               승인
@@ -117,8 +117,8 @@ export function ChangeRequestCard({ data, onApprove, onReject }: ChangeRequestCa
           )}
           {onReject && (
             <button
-              onClick={() => onReject(data.cr_id)}
-              className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500 hover:bg-red-600 text-white text-sm font-medium transition-colors"
+              onClick={() = aria-label="button"> onReject(data.cr_id)}
+              className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5   hover: text-white text-sm font-medium transition-colors"
             >
               <XCircle className="w-4 h-4" />
               반려

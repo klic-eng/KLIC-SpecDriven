@@ -12,7 +12,7 @@ export function Validation() {
       <div className="h-full">
         <Header title="스펙 검증" />
         <div className="flex items-center justify-center h-96">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500" />
+          <div className="animate-spin  h-12 w-12 border-t-2 border-b-2 " />
         </div>
       </div>
     );
@@ -22,7 +22,7 @@ export function Validation() {
     return (
       <div className="h-full">
         <Header title="스펙 검증" />
-        <div className="flex items-center justify-center h-96 text-red-500">
+        <div className="flex items-center justify-center h-96 ">
           검증 결과를 불러올 수 없습니다
         </div>
       </div>
@@ -43,27 +43,27 @@ export function Validation() {
       <div className="p-6 space-y-6">
         {/* 요약 통계 */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="p-4 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+          <div className="p-4 bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700">
             <p className="text-sm text-gray-500 dark:text-gray-400">총 스펙</p>
             <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
               {data.status.total_specs}
             </p>
           </div>
-          <div className="p-4 bg-green-50 dark:bg-green-900/20 rounded-xl border border-green-200 dark:border-green-800">
-            <p className="text-sm text-green-600 dark:text-green-400">유효</p>
-            <p className="text-2xl font-bold text-green-700 dark:text-green-300">
+          <div className="p-4  dark:/20  border  dark:">
+            <p className="text-sm  dark:">유효</p>
+            <p className="text-2xl font-bold  dark:">
               {data.status.valid_specs}
             </p>
           </div>
-          <div className="p-4 bg-red-50 dark:bg-red-900/20 rounded-xl border border-red-200 dark:border-red-800">
-            <p className="text-sm text-red-600 dark:text-red-400">에러</p>
-            <p className="text-2xl font-bold text-red-700 dark:text-red-300">
+          <div className="p-4  dark:/20  border  dark:">
+            <p className="text-sm  dark:">에러</p>
+            <p className="text-2xl font-bold  dark:">
               {data.status.errors}
             </p>
           </div>
-          <div className="p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-xl border border-yellow-200 dark:border-yellow-800">
-            <p className="text-sm text-yellow-600 dark:text-yellow-400">경고</p>
-            <p className="text-2xl font-bold text-yellow-700 dark:text-yellow-300">
+          <div className="p-4  dark:/20  border  dark:">
+            <p className="text-sm  dark:">경고</p>
+            <p className="text-2xl font-bold  dark:">
               {data.status.warnings}
             </p>
           </div>
@@ -71,7 +71,7 @@ export function Validation() {
 
         {/* RFC 2119 통계 */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="p-6 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+          <div className="p-6 bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
               RFC 2119 키워드 분포
             </h3>
@@ -100,37 +100,37 @@ export function Validation() {
             )}
           </div>
 
-          <div className="p-6 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+          <div className="p-6 bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
               키워드 상세
             </h3>
             <div className="space-y-3">
               <div className="flex justify-between items-center">
                 <span className="text-gray-600 dark:text-gray-400">MUST</span>
-                <span className="font-mono font-bold text-red-600">{data.rfc2119_stats.must}</span>
+                <span className="font-mono font-bold ">{data.rfc2119_stats.must}</span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-gray-600 dark:text-gray-400">SHALL</span>
-                <span className="font-mono font-bold text-orange-600">{data.rfc2119_stats.shall}</span>
+                <span className="font-mono font-bold ">{data.rfc2119_stats.shall}</span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-gray-600 dark:text-gray-400">SHOULD</span>
-                <span className="font-mono font-bold text-yellow-600">{data.rfc2119_stats.should}</span>
+                <span className="font-mono font-bold ">{data.rfc2119_stats.should}</span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-gray-600 dark:text-gray-400">MAY</span>
-                <span className="font-mono font-bold text-green-600">{data.rfc2119_stats.may}</span>
+                <span className="font-mono font-bold ">{data.rfc2119_stats.may}</span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-gray-600 dark:text-gray-400">MUST NOT</span>
-                <span className="font-mono font-bold text-red-800">{data.rfc2119_stats.must_not}</span>
+                <span className="font-mono font-bold ">{data.rfc2119_stats.must_not}</span>
               </div>
             </div>
           </div>
         </div>
 
         {/* 스펙별 검증 결과 */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+        <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700">
           <div className="p-4 border-b border-gray-200 dark:border-gray-700">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
               스펙별 검증 결과
@@ -141,9 +141,9 @@ export function Validation() {
               <div key={spec.id} className="p-4 flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   {spec.valid ? (
-                    <CheckCircle className="w-5 h-5 text-green-500" />
+                    <CheckCircle className="w-5 h-5 " />
                   ) : (
-                    <XCircle className="w-5 h-5 text-red-500" />
+                    <XCircle className="w-5 h-5 " />
                   )}
                   <div>
                     <p className="font-medium text-gray-900 dark:text-gray-100">
@@ -156,13 +156,13 @@ export function Validation() {
                 </div>
                 <div className="flex items-center gap-4">
                   {spec.errors.length > 0 && (
-                    <span className="flex items-center gap-1 text-red-600 dark:text-red-400">
+                    <span className="flex items-center gap-1  dark:">
                       <XCircle className="w-4 h-4" />
                       {spec.errors.length}
                     </span>
                   )}
                   {spec.warnings.length > 0 && (
-                    <span className="flex items-center gap-1 text-yellow-600 dark:text-yellow-400">
+                    <span className="flex items-center gap-1  dark:">
                       <AlertTriangle className="w-4 h-4" />
                       {spec.warnings.length}
                     </span>
@@ -170,8 +170,8 @@ export function Validation() {
                   <span className={clsx(
                     'px-2 py-1 rounded text-sm font-medium',
                     spec.valid
-                      ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300'
-                      : 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300'
+                      ? ' dark:/30  dark:'
+                      : ' dark:/30  dark:'
                   )}>
                     {spec.valid ? '유효' : '오류'}
                   </span>

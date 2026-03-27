@@ -99,14 +99,14 @@ export function Login() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center p-4">
       <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute -top-40 -right-40 w-80 h-80 bg-teal-500/10 rounded-full blur-3xl" />
-        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl" />
+        <div className="absolute -top-40 -right-40 w-80 h-80 /10  blur-3xl" />
+        <div className="absolute -bottom-40 -left-40 w-80 h-80 /10  blur-3xl" />
       </div>
 
       <div className="relative w-full max-w-md">
         {/* 로고 및 헤더 */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-gradient-to-br from-teal-500 to-blue-600 mb-6 shadow-lg">
+          <div className="inline-flex items-center justify-center w-20 h-20  bg-gradient-to-br from-teal-500 to-blue-600 mb-6 ">
             <Database className="w-10 h-10 text-white" />
           </div>
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
@@ -118,10 +118,10 @@ export function Login() {
         </div>
 
         {/* 로그인 카드 */}
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 p-8">
+        <div className="bg-white dark:bg-gray-800   border border-gray-200 dark:border-gray-700 p-8">
           <div className="text-center mb-6">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-blue-50 dark:bg-blue-900/20 mb-4">
-              <Shield className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+            <div className="inline-flex items-center justify-center w-12 h-12   dark:/20 mb-4">
+              <Shield className="w-6 h-6  dark:" />
             </div>
             <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
               직원 인증이 필요합니다
@@ -132,11 +132,11 @@ export function Login() {
           </div>
 
           {/* 허용된 도메인 안내 */}
-          <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4 mb-6">
-            <p className="text-sm text-blue-800 dark:text-blue-300">
+          <div className=" dark:/20  p-4 mb-6">
+            <p className="text-sm  dark:">
               <span className="font-semibold">허용된 도메인:</span>
             </p>
-            <ul className="text-sm text-blue-700 dark:text-blue-400 mt-2 space-y-1">
+            <ul className="text-sm  dark: mt-2 space-y-1">
               <li>• @klic.co.kr</li>
               <li>• @gmail.com</li>
             </ul>
@@ -163,8 +163,8 @@ export function Login() {
               </div>
               <button
                 onClick={skipAuth}
-                className="w-full bg-gray-800 hover:bg-gray-900 dark:bg-gray-700 dark:hover:bg-gray-600 text-white py-2.5 rounded-lg text-sm font-medium transition-colors"
-              >
+                className="w-full bg-gray-800 hover:bg-gray-900 dark:bg-gray-700 dark:hover:bg-gray-600 text-white py-2.5  text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-1"
+               aria-label="button">
                 인증 건너뛰기 (개발용)
               </button>
             </div>
@@ -174,7 +174,7 @@ export function Login() {
           <div className="mt-6 text-center">
             <p className="text-xs text-gray-500 dark:text-gray-400">
               로그인이 안 되시나요?
-              <a href="mailto:admin@klic.co.kr" className="text-teal-600 dark:text-teal-400 hover:underline ml-1">
+              <a href="mailto:admin@klic.co.kr" className=" dark: hover:underline ml-1">
                 관리자에게 문의
               </a>
             </p>

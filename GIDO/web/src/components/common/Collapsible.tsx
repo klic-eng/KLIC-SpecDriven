@@ -27,9 +27,9 @@ export function Collapsible({
     <div className={clsx('collapsible', className)}>
       <button
         type="button"
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() = aria-label="button"> setIsOpen(!isOpen)}
         className={clsx(
-          'w-full flex items-center justify-between gap-2 py-2 px-3 rounded-lg',
+          'w-full flex items-center justify-between gap-2 py-2 px-3 ',
           'bg-gray-100 dark:bg-gray-700/50 hover:bg-gray-200 dark:hover:bg-gray-700',
           'transition-colors cursor-pointer select-none',
           headerClassName
@@ -48,7 +48,7 @@ export function Collapsible({
 
       <div
         className={clsx(
-          'overflow-hidden transition-all duration-200',
+          'overflow-hidden transition-all duration-75',
           isOpen ? 'max-h-[5000px] opacity-100' : 'max-h-0 opacity-0',
           contentClassName
         )}
@@ -71,10 +71,10 @@ interface RequirementsCollapsibleProps {
 }
 
 const TIER_COLORS = {
-  mvp: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
-  core: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400',
-  product: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400',
-  rfp: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
+  mvp: '  dark:/30 dark:',
+  core: '  dark:/30 dark:',
+  product: '  dark:/30 dark:',
+  rfp: '  dark:/30 dark:',
 };
 
 export function RequirementsCollapsible({
@@ -91,7 +91,7 @@ export function RequirementsCollapsible({
       badge={
         <div className="flex items-center gap-2">
           <span className={clsx(
-            'px-2 py-0.5 rounded-full text-xs font-medium',
+            'px-2 py-0.5  text-xs font-medium',
             tier ? TIER_COLORS[tier] : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300'
           )}>
             {count}개
@@ -132,7 +132,7 @@ export function SectionCollapsible({
       defaultOpen={defaultOpen}
       badge={
         itemCount !== undefined && (
-          <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400">
+          <span className="px-2 py-0.5  text-xs font-medium   dark:/30 dark:">
             {itemCount}
           </span>
         )

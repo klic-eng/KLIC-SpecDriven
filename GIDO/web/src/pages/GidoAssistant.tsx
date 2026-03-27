@@ -58,7 +58,7 @@ export function GidoAssistant() {
       {/* 헤더 */}
       <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+          <div className="w-10 h-10  bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
             <Bot className="w-6 h-6 text-white" />
           </div>
           <div>
@@ -86,7 +86,7 @@ export function GidoAssistant() {
           {/* 스펙 선택 */}
           <div className="w-64">
             {specsLoading ? (
-              <div className="animate-pulse h-10 bg-gray-200 dark:bg-gray-700 rounded-lg" />
+              <div className="animate-pulse h-10 bg-gray-200 dark:bg-gray-700 " />
             ) : (
               <SpecSelector
                 specs={specsData?.specs || []}
@@ -117,8 +117,8 @@ export function GidoAssistant() {
           </div>
         ) : assistant.messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-gray-400 gap-6">
-            <div className="w-20 h-20 rounded-full bg-gradient-to-br from-blue-500/20 to-purple-600/20 flex items-center justify-center">
-              <Bot className="w-10 h-10 text-blue-500" />
+            <div className="w-20 h-20  bg-gradient-to-br from-blue-500/20 to-purple-600/20 flex items-center justify-center">
+              <Bot className="w-10 h-10 " />
             </div>
             <div className="text-center">
               <p className="text-lg font-medium text-gray-600 dark:text-gray-300">
@@ -155,9 +155,9 @@ export function GidoAssistant() {
       <div className="p-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
         <div className="flex gap-3">
           <button
-            onClick={() => assistant.clear()}
+            onClick={() = aria-label="button"> assistant.clear()}
             disabled={assistant.messages.length === 0 || assistant.isLoading}
-            className="p-3 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-600 dark:text-gray-300 disabled:opacity-50 transition-colors"
+            className="p-3  bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-600 dark:text-gray-300 disabled:opacity-50 transition-colors"
             title="대화 초기화"
           >
             <Trash2 className="w-5 h-5" />
@@ -170,14 +170,14 @@ export function GidoAssistant() {
               placeholder={selectedSpec ? "메시지를 입력하세요..." : "먼저 스펙을 선택해주세요"}
               disabled={!selectedSpec || assistant.isLoading}
               rows={1}
-              className="w-full px-4 py-3 pr-12 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:opacity-50"
+              className="w-full px-4 py-3 pr-12  border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 resize-none focus:ring-2 focus: focus:border-transparent disabled:opacity-50"
               style={{ minHeight: '48px', maxHeight: '120px' }}
             />
             <button
               onClick={handleSend}
               disabled={!input.trim() || !selectedSpec || assistant.isLoading}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg bg-blue-500 hover:bg-blue-600 disabled:bg-gray-400 text-white transition-colors disabled:cursor-not-allowed"
-            >
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-3   hover: disabled:bg-gray-400 text-white transition-colors disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-offset-1"
+             aria-label="button">
               <Send className="w-5 h-5" />
             </button>
           </div>

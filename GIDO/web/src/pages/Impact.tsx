@@ -9,11 +9,11 @@ import type { AffectedFile } from '../types/impact';
 function ChangeTypeIcon({ type }: { type: AffectedFile['change_type'] }) {
   switch (type) {
     case 'added':
-      return <Plus className="w-4 h-4 text-green-500" />;
+      return <Plus className="w-4 h-4 " />;
     case 'modified':
-      return <Edit3 className="w-4 h-4 text-yellow-500" />;
+      return <Edit3 className="w-4 h-4 " />;
     case 'deleted':
-      return <Minus className="w-4 h-4 text-red-500" />;
+      return <Minus className="w-4 h-4 " />;
   }
 }
 
@@ -28,7 +28,7 @@ export function Impact() {
       <div className="h-full">
         <Header title="영향 분석" />
         <div className="flex items-center justify-center h-96">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500" />
+          <div className="animate-spin  h-12 w-12 border-t-2 border-b-2 " />
         </div>
       </div>
     );
@@ -38,7 +38,7 @@ export function Impact() {
     return (
       <div className="h-full">
         <Header title="영향 분석" />
-        <div className="flex items-center justify-center h-96 text-red-500">
+        <div className="flex items-center justify-center h-96 ">
           영향 분석 데이터를 불러올 수 없습니다
         </div>
       </div>
@@ -61,7 +61,7 @@ export function Impact() {
             <ArrowLeft className="w-4 h-4" />
             스펙으로 돌아가기
           </Link>
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-gray-100 dark:bg-gray-700 rounded-lg">
+          <div className="flex items-center gap-2 px-3 py-1.5 bg-gray-100 dark:bg-gray-700 ">
             <FileCode className="w-4 h-4 text-gray-500" />
             <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
               {impact.spec_id}
@@ -71,19 +71,19 @@ export function Impact() {
 
         {/* 요약 카드 */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
+          <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700 p-4">
             <p className="text-sm text-gray-500 dark:text-gray-400">영향받는 파일</p>
             <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
               {impact.affected_files.length}
             </p>
           </div>
-          <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
+          <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700 p-4">
             <p className="text-sm text-gray-500 dark:text-gray-400">의존성 관계</p>
             <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
               {impact.dependencies.length}
             </p>
           </div>
-          <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
+          <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700 p-4">
             <p className="text-sm text-gray-500 dark:text-gray-400">변경 라인 수</p>
             <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
               {totalLinesChanged}
@@ -92,7 +92,7 @@ export function Impact() {
         </div>
 
         {/* 의존성 다이어그램 */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6">
+        <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700 p-6">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
             <GitBranch className="w-5 h-5" />
             의존성 그래프
@@ -101,7 +101,7 @@ export function Impact() {
         </div>
 
         {/* 영향받는 파일 목록 */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6">
+        <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700 p-6">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
             <FileCode className="w-5 h-5" />
             영향받는 파일
@@ -110,7 +110,7 @@ export function Impact() {
             {impact.affected_files.map((file, index) => (
               <div
                 key={index}
-                className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg"
+                className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 "
               >
                 <div className="flex items-center gap-3">
                   <ChangeTypeIcon type={file.change_type} />
@@ -120,10 +120,10 @@ export function Impact() {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className={clsx(
-                    'text-xs px-2 py-1 rounded-full',
-                    file.change_type === 'added' && 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
-                    file.change_type === 'modified' && 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400',
-                    file.change_type === 'deleted' && 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+                    'text-xs px-2 py-1 ',
+                    file.change_type === 'added' && '  dark:/30 dark:',
+                    file.change_type === 'modified' && '  dark:/30 dark:',
+                    file.change_type === 'deleted' && '  dark:/30 dark:'
                   )}>
                     {file.change_type === 'added' && '추가'}
                     {file.change_type === 'modified' && '수정'}
@@ -139,7 +139,7 @@ export function Impact() {
         </div>
 
         {/* 의존성 테이블 */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6">
+        <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700 p-6">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
             의존성 관계
           </h3>
@@ -160,10 +160,10 @@ export function Impact() {
                     </td>
                     <td className="py-3 px-4">
                       <span className={clsx(
-                        'text-xs px-2 py-1 rounded-full',
-                        dep.type === 'imports' && 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
-                        dep.type === 'implements' && 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400',
-                        dep.type === 'extends' && 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
+                        'text-xs px-2 py-1 ',
+                        dep.type === 'imports' && '  dark:/30 dark:',
+                        dep.type === 'implements' && '  dark:/30 dark:',
+                        dep.type === 'extends' && '  dark:/30 dark:',
                         dep.type === 'uses' && 'bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-400'
                       )}>
                         {dep.type}

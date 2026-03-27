@@ -31,7 +31,7 @@ export function MusePatterns() {
       </div>
 
       {/* Filters */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm border border-gray-200 dark:border-gray-700">
+      <div className="bg-white dark:bg-gray-800  p-4  border border-gray-200 dark:border-gray-700">
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex items-center gap-2">
             <Filter className="w-4 h-4 text-gray-500" />
@@ -43,7 +43,7 @@ export function MusePatterns() {
           <select
             value={selectedDomain || ''}
             onChange={(e) => setSelectedDomain(e.target.value || undefined)}
-            className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm"
+            className="px-3 py-1.5 border border-gray-300 dark:border-gray-600  bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm"
           >
             <option value="">전체 도메인</option>
             {DOMAINS.map((domain) => (
@@ -71,7 +71,7 @@ export function MusePatterns() {
       {/* Patterns Grid */}
       {isLoading ? (
         <div className="flex justify-center py-8">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+          <div className="animate-spin  h-8 w-8 border-b-2 "></div>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

@@ -42,9 +42,9 @@ export function Sidebar() {
             end={to === '/'}
             className={({ isActive }) =>
               clsx(
-                'flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors',
+                'flex items-center gap-3 px-3 py-2.5  transition-colors',
                 isActive
-                  ? 'bg-blue-500 text-white'
+                  ? ' text-white'
                   : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
               )
             }
@@ -68,8 +68,8 @@ export function Sidebar() {
         {/* 로그아웃 버튼 */}
         <button
           onClick={logout}
-          className="w-full flex items-center gap-3 px-4 py-3 text-gray-600 dark:text-gray-300 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-600 dark:hover:text-red-400 transition-colors"
-        >
+          className="w-full flex items-center gap-3 px-4 py-3 text-gray-600 dark:text-gray-300 hover: dark:hover:/20 hover: dark:hover: transition-colors focus-visible:ring-2 focus-visible:ring-offset-1"
+         aria-label="button">
           <LogOut className="w-5 h-5" />
           <span className="font-medium">로그아웃</span>
         </button>

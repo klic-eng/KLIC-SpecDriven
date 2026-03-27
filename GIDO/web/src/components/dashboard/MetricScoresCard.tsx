@@ -15,7 +15,7 @@ export function MetricScoresCard({ className }: MetricScoresCardProps) {
 
   if (isLoading) {
     return (
-      <div className={clsx('bg-white rounded-lg shadow p-6', className)}>
+      <div className={clsx('bg-white  shadow p-6', className)}>
         <div className="animate-pulse">
           <div className="h-6 bg-gray-200 rounded w-1/3 mb-4"></div>
           <div className="grid grid-cols-5 gap-2">
@@ -30,9 +30,9 @@ export function MetricScoresCard({ className }: MetricScoresCardProps) {
 
   if (error) {
     return (
-      <div className={clsx('bg-red-50 border border-red-200 rounded-lg shadow p-6', className)}>
-        <h3 className="text-lg font-semibold text-red-800 mb-2">품질 메트릭 오류</h3>
-        <p className="text-red-600 text-sm">데이터를 가져올 수 없습니다</p>
+      <div className={clsx(' border   shadow p-6', className)}>
+        <h3 className="text-lg font-semibold  mb-2">품질 메트릭 오류</h3>
+        <p className=" text-sm">데이터를 가져올 수 없습니다</p>
       </div>
     );
   }
@@ -54,14 +54,14 @@ export function MetricScoresCard({ className }: MetricScoresCardProps) {
   ];
 
   return (
-    <div className={clsx('bg-white rounded-lg shadow p-6', className)}>
+    <div className={clsx('bg-white  shadow p-6', className)}>
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-semibold text-gray-900">TRUST 메트릭</h3>
         <div className={clsx(
-          'px-3 py-1 rounded-full text-sm font-medium',
-          qualityData.trust_score >= 80 && 'bg-green-100 text-green-700',
-          qualityData.trust_score >= 60 && qualityData.trust_score < 80 && 'bg-yellow-100 text-yellow-700',
-          qualityData.trust_score < 60 && 'bg-red-100 text-red-700'
+          'px-3 py-1  text-sm font-medium',
+          qualityData.trust_score >= 80 && ' ',
+          qualityData.trust_score >= 60 && qualityData.trust_score < 80 && ' ',
+          qualityData.trust_score < 60 && ' '
         )}>
           {qualityData.grade} • {qualityData.trust_score.toFixed(0)}점
         </div>
@@ -102,36 +102,36 @@ interface MetricBarProps {
 function MetricBar({ label, score, color, status }: MetricBarProps) {
   const colorClasses = {
     blue: {
-      bg: 'bg-blue-500',
-      light: 'bg-blue-100',
-      text: 'text-blue-700',
+      bg: '',
+      light: '',
+      text: '',
     },
     purple: {
-      bg: 'bg-purple-500',
-      light: 'bg-purple-100',
-      text: 'text-purple-700',
+      bg: '',
+      light: '',
+      text: '',
     },
     green: {
-      bg: 'bg-green-500',
-      light: 'bg-green-100',
-      text: 'text-green-700',
+      bg: '',
+      light: '',
+      text: '',
     },
     red: {
-      bg: 'bg-red-500',
-      light: 'bg-red-100',
-      text: 'text-red-700',
+      bg: '',
+      light: '',
+      text: '',
     },
     yellow: {
-      bg: 'bg-yellow-500',
-      light: 'bg-yellow-100',
-      text: 'text-yellow-700',
+      bg: '',
+      light: '',
+      text: '',
     },
   };
 
   const colors = colorClasses[color as keyof typeof colorClasses];
 
   return (
-    <div className="flex flex-col items-center p-3 bg-gray-50 rounded-lg">
+    <div className="flex flex-col items-center p-3 bg-gray-50 ">
       <div className="text-xs font-medium text-gray-600 mb-2">{label}</div>
 
       {/* Circular progress indicator */}
@@ -166,9 +166,9 @@ function MetricBar({ label, score, color, status }: MetricBarProps) {
 
       {/* Status icon */}
       <div className="mt-1">
-        {status === 'good' && <CheckCircle className="w-4 h-4 text-green-500" />}
-        {status === 'warning' && <AlertTriangle className="w-4 h-4 text-yellow-500" />}
-        {status === 'critical' && <XCircle className="w-4 h-4 text-red-500" />}
+        {status === 'good' && <CheckCircle className="w-4 h-4 " />}
+        {status === 'warning' && <AlertTriangle className="w-4 h-4 " />}
+        {status === 'critical' && <XCircle className="w-4 h-4 " />}
       </div>
     </div>
   );

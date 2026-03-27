@@ -7,7 +7,7 @@ interface ContextItemCardProps {
 
 export function ContextItemCard({ item }: ContextItemCardProps) {
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm border border-gray-200 dark:border-gray-700">
+    <div className="bg-white dark:bg-gray-800  p-4  border border-gray-200 dark:border-gray-700">
       <div className="flex items-start justify-between mb-2">
         <div className="flex items-center gap-2">
           <FileText className="w-4 h-4 text-gray-500" />
@@ -15,9 +15,9 @@ export function ContextItemCard({ item }: ContextItemCardProps) {
         </div>
         <div className="flex items-center gap-2">
           {item.metadata.validated && (
-            <CheckCircle className="w-4 h-4 text-green-500" />
+            <CheckCircle className="w-4 h-4 " />
           )}
-          <span className="px-2 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded text-xs">
+          <span className="px-2 py-1  dark:/30  dark: rounded text-xs">
             {item.layer}
           </span>
         </div>

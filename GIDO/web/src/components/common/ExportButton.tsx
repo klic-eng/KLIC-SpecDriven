@@ -65,17 +65,17 @@ export function ExportButton({ specId }: ExportButtonProps) {
   return (
     <div className="relative">
       <button
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() = aria-label="button"> setIsOpen(!isOpen)}
         disabled={isExporting}
         className={clsx(
-          'inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition-colors',
+          'inline-flex items-center gap-2 px-3 py-1.5 text-sm  transition-colors',
           isExporting
             ? 'bg-gray-300 dark:bg-gray-600 text-gray-500 cursor-not-allowed'
-            : 'bg-blue-500 text-white hover:bg-blue-600'
+            : ' text-white hover:'
         )}
       >
         {isExporting ? (
-          <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-white" />
+          <div className="animate-spin  h-4 w-4 border-t-2 border-b-2 border-white" />
         ) : (
           <Download className="w-4 h-4" />
         )}
@@ -91,11 +91,11 @@ export function ExportButton({ specId }: ExportButtonProps) {
           />
 
           {/* 드롭다운 메뉴 */}
-          <div className="absolute right-0 mt-2 w-40 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 py-1 z-20">
+          <div className="absolute right-0 mt-2 w-40 bg-white dark:bg-gray-800   border border-gray-200 dark:border-gray-700 py-1 z-20">
             {exportOptions.map(({ format, label, icon: Icon }) => (
               <button
                 key={format}
-                onClick={() => handleExport(format)}
+                onClick={() = aria-label="button"> handleExport(format)}
                 className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
               >
                 <Icon className="w-4 h-4" />

@@ -64,7 +64,7 @@ export function HadaReview() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+        <div className="animate-spin  h-12 w-12 border-b-2 "></div>
       </div>
     );
   }
@@ -83,8 +83,8 @@ export function HadaReview() {
             </p>
           </div>
           <button
-            onClick={() => setIsCreating(true)}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+            onClick={() = aria-label="button"> setIsCreating(true)}
+            className="px-4 py-2  text-white  hover: transition"
           >
             + 새 리뷰
           </button>
@@ -104,7 +104,7 @@ export function HadaReview() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* 리뷰 목록 */}
         <div className="lg:col-span-1">
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
+          <div className="bg-white dark:bg-gray-800  shadow p-4">
             <h2 className="text-lg font-semibold mb-4 text-gray-900 dark:text-white">
               리뷰 목록 ({reviews.length})
             </h2>
@@ -152,8 +152,8 @@ function ReviewCard({
   onDelete: () => void;
 }) {
   const getStatusColor = () => {
-    if (review.guardrail?.passed) return 'bg-green-100 text-green-800';
-    return 'bg-yellow-100 text-yellow-800';
+    if (review.guardrail?.passed) return ' ';
+    return ' ';
   };
 
   const formatDate = (dateStr: string) => {
@@ -162,9 +162,9 @@ function ReviewCard({
 
   return (
     <div
-      className={`p-3 rounded-lg border cursor-pointer transition ${
+      className={`p-3  border cursor-pointer transition ${
         isSelected
-          ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
+          ? '  dark:/20'
           : 'border-gray-200 dark:border-gray-700 hover:border-gray-300'
       }`}
       onClick={onClick}
@@ -176,7 +176,7 @@ function ReviewCard({
               {review.target.type === 'spec' ? `📋 ${review.target.spec_name}` : `💻 ${review.target.code_paths?.[0]}`}
             </span>
             {review.guardrail && (
-              <span className={`px-2 py-0.5 text-xs rounded-full ${getStatusColor()}`}>
+              <span className={`px-2 py-0.5 text-xs  ${getStatusColor()}`}>
                 {review.guardrail.passed ? 'PASS' : 'REVIEW'}
               </span>
             )}
@@ -184,11 +184,11 @@ function ReviewCard({
           <p className="text-xs text-gray-500 mt-1">{formatDate(review.timestamp)}</p>
         </div>
         <button
-          onClick={(e) => {
+          onClick={(e) = aria-label="button"> {
             e.stopPropagation();
             onDelete();
           }}
-          className="text-gray-400 hover:text-red-500 transition"
+          className="text-gray-400 hover: transition"
         >
           ✕
         </button>
@@ -200,21 +200,21 @@ function ReviewCard({
 // 리뷰 상세
 function ReviewDetail({ review, onClose }: { review: HadaReview; onClose: () => void }) {
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+    <div className="bg-white dark:bg-gray-800  shadow p-6">
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-xl font-bold text-gray-900 dark:text-white">
           리뷰 상세
         </h2>
         <button
           onClick={onClose}
-          className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
-        >
+          className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 focus-visible:ring-2 focus-visible:ring-offset-1"
+         aria-label="button">
           ✕
         </button>
       </div>
 
       {/* 대상 정보 */}
-      <div className="mb-6 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+      <div className="mb-6 p-4 bg-gray-50 dark:bg-gray-700 ">
         <h3 className="font-semibold text-gray-900 dark:text-white mb-2">검토 대상</h3>
         <p className="text-gray-700 dark:text-gray-300">
           {review.target.type === 'spec' ? `스펙: ${review.target.spec_name}` : `코드: ${review.target.code_paths?.join(', ')}`}
@@ -231,7 +231,7 @@ function ReviewDetail({ review, onClose }: { review: HadaReview; onClose: () => 
             {phase.options.map((option) => (
               <div
                 key={option.id}
-                className="p-3 border rounded-lg bg-gray-50 dark:bg-gray-700"
+                className="p-3 border  bg-gray-50 dark:bg-gray-700"
               >
                 <h4 className="font-medium text-gray-900 dark:text-white">{option.title}</h4>
                 <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">{option.description}</p>
@@ -246,7 +246,7 @@ function ReviewDetail({ review, onClose }: { review: HadaReview; onClose: () => 
 
       {/* 가드레일 결과 */}
       {review.guardrail && (
-        <div className="mt-6 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+        <div className="mt-6 p-4 bg-gray-50 dark:bg-gray-700 ">
           <h3 className="font-semibold text-gray-900 dark:text-white mb-3">
             가드레일 결과
           </h3>
@@ -260,7 +260,7 @@ function ReviewDetail({ review, onClose }: { review: HadaReview; onClose: () => 
           </div>
           {review.guardrail.blockers.length > 0 && (
             <div className="mt-3">
-              <h4 className="font-medium text-red-600 dark:text-red-400">블로커:</h4>
+              <h4 className="font-medium  dark:">블로커:</h4>
               <ul className="list-disc list-inside text-sm text-gray-700 dark:text-gray-300">
                 {review.guardrail.blockers.map((blocker, i) => (
                   <li key={i}>{blocker}</li>
@@ -294,7 +294,7 @@ function CreateReviewForm({
   };
 
   return (
-    <div className="mb-6 p-6 bg-white dark:bg-gray-800 rounded-lg shadow">
+    <div className="mb-6 p-6 bg-white dark:bg-gray-800  shadow">
       <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">새 리뷰 생성</h2>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
@@ -304,7 +304,7 @@ function CreateReviewForm({
           <select
             value={targetType}
             onChange={(e) => setTargetType(e.target.value as ReviewTargetType)}
-            className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600"
+            className="w-full px-3 py-2 border  focus:ring-2 focus: dark:bg-gray-700 dark:border-gray-600"
           >
             <option value="spec">스펙</option>
             <option value="code">코드</option>
@@ -319,7 +319,7 @@ function CreateReviewForm({
             value={targetValue}
             onChange={(e) => setTargetValue(e.target.value)}
             placeholder={targetType === 'spec' ? 'user-auth' : 'src/main.rs'}
-            className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600"
+            className="w-full px-3 py-2 border  focus:ring-2 focus: dark:bg-gray-700 dark:border-gray-600"
             required
           />
         </div>
@@ -332,22 +332,22 @@ function CreateReviewForm({
             value={task}
             onChange={(e) => setTask(e.target.value)}
             placeholder="검토할 과제나 질문"
-            className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600"
+            className="w-full px-3 py-2 border  focus:ring-2 focus: dark:bg-gray-700 dark:border-gray-600"
           />
         </div>
         <div className="flex gap-3">
           <button
             type="submit"
             disabled={isLoading}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition disabled:opacity-50"
-          >
+            className="px-4 py-2  text-white  hover: transition disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-offset-1"
+           aria-label="button">
             {isLoading ? '생성 중...' : '생성'}
           </button>
           <button
             type="button"
             onClick={onCancel}
-            className="px-4 py-2 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition"
-          >
+            className="px-4 py-2 border  hover:bg-gray-50 dark:hover:bg-gray-700 transition focus-visible:ring-2 focus-visible:ring-offset-1"
+           aria-label="button">
             취소
           </button>
         </div>
@@ -372,13 +372,13 @@ function AgentExecutionPanel() {
 
   if (selectedAgent && result) {
     return (
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+      <div className="bg-white dark:bg-gray-800  shadow p-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl font-bold text-gray-900 dark:text-white">
             {result.emoji} {result.agent}
           </h2>
           <button
-            onClick={() => {
+            onClick={() = aria-label="button"> {
               setSelectedAgent(null);
               setResult(null);
               setTask('');
@@ -389,7 +389,7 @@ function AgentExecutionPanel() {
           </button>
         </div>
         <div className="prose dark:prose-invert max-w-none">
-          <pre className="whitespace-pre-wrap text-sm bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+          <pre className="whitespace-pre-wrap text-sm bg-gray-50 dark:bg-gray-700 p-4 ">
             {result.result.content}
           </pre>
         </div>
@@ -398,7 +398,7 @@ function AgentExecutionPanel() {
   }
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+    <div className="bg-white dark:bg-gray-800  shadow p-6">
       <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">
         단일 에이전트 실행
       </h2>
@@ -411,10 +411,10 @@ function AgentExecutionPanel() {
             {AGENTS.map((agent) => (
               <button
                 key={agent.type}
-                onClick={() => setSelectedAgent(agent.type)}
-                className={`p-3 rounded-lg border-2 text-center transition ${
+                onClick={() = aria-label="button"> setSelectedAgent(agent.type)}
+                className={`p-3  border-2 text-center transition ${
                   selectedAgent === agent.type
-                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
+                    ? '  dark:/20'
                     : 'border-gray-200 dark:border-gray-700 hover:border-gray-300'
                 }`}
               >
@@ -435,13 +435,13 @@ function AgentExecutionPanel() {
             onChange={(e) => setTask(e.target.value)}
             placeholder="분석할 과제를 입력하세요"
             rows={4}
-            className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600"
+            className="w-full px-3 py-2 border  focus:ring-2 focus: dark:bg-gray-700 dark:border-gray-600"
           />
         </div>
         <button
-          onClick={() => selectedAgent && executeMutation.mutate({ agent: selectedAgent, task })}
+          onClick={() = aria-label="button"> selectedAgent && executeMutation.mutate({ agent: selectedAgent, task })}
           disabled={!selectedAgent || !task || executeMutation.isPending}
-          className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition disabled:opacity-50"
+          className="w-full px-4 py-2  text-white  hover: transition disabled:opacity-50"
         >
           {executeMutation.isPending ? '실행 중...' : '실행'}
         </button>

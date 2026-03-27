@@ -16,7 +16,7 @@ export function QualityTrendsChart({ spec, days = 30 }: QualityTrendsChartProps)
 
   if (isLoading) {
     return (
-      <div className="bg-white rounded-lg shadow p-6 animate-pulse">
+      <div className="bg-white  shadow p-6 animate-pulse">
         <div className="h-6 bg-gray-200 rounded w-1/3 mb-4"></div>
         <div className="h-48 bg-gray-200 rounded"></div>
       </div>
@@ -25,16 +25,16 @@ export function QualityTrendsChart({ spec, days = 30 }: QualityTrendsChartProps)
 
   if (error) {
     return (
-      <div className="bg-red-50 border border-red-200 rounded-lg shadow p-6">
-        <h3 className="text-lg font-semibold text-red-800 mb-2">품질 트렌드 오류</h3>
-        <p className="text-red-600 text-sm">데이터를 가져올 수 없습니다</p>
+      <div className=" border   shadow p-6">
+        <h3 className="text-lg font-semibold  mb-2">품질 트렌드 오류</h3>
+        <p className=" text-sm">데이터를 가져올 수 없습니다</p>
       </div>
     );
   }
 
   if (!trends || trends.length === 0) {
     return (
-      <div className="bg-gray-50 border border-gray-200 rounded-lg shadow p-6">
+      <div className="bg-gray-50 border border-gray-200  shadow p-6">
         <h3 className="text-lg font-semibold text-gray-800 mb-2">품질 트렌드</h3>
         <p className="text-gray-600 text-sm">데이터가 없습니다</p>
       </div>
@@ -46,13 +46,13 @@ export function QualityTrendsChart({ spec, days = 30 }: QualityTrendsChartProps)
   const trendType = overallChange > 5 ? 'improving' : overallChange < -5 ? 'declining' : 'stable';
 
   return (
-    <div className="bg-white rounded-lg shadow p-6">
+    <div className="bg-white  shadow p-6">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-semibold text-gray-900">품질 트렌드</h3>
         <div className={clsx(
-          'flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium',
-          trendType === 'improving' && 'bg-green-100 text-green-700',
-          trendType === 'declining' && 'bg-red-100 text-red-700',
+          'flex items-center gap-1 px-3 py-1  text-sm font-medium',
+          trendType === 'improving' && ' ',
+          trendType === 'declining' && ' ',
           trendType === 'stable' && 'bg-gray-100 text-gray-700'
         )}>
           {trendType === 'improving' && <TrendingUp className="w-4 h-4" />}
@@ -99,7 +99,7 @@ function TrendItem({ trend }: TrendItemProps) {
   }).join(' ');
 
   return (
-    <div className="p-4 bg-gray-50 rounded-lg">
+    <div className="p-4 bg-gray-50 ">
       <div className="flex items-center justify-between mb-2">
         <div>
           <span className="font-medium text-gray-900">{trend.spec_id}</span>
@@ -109,16 +109,16 @@ function TrendItem({ trend }: TrendItemProps) {
             </span>
             <span className={clsx(
               'text-xs font-medium',
-              trend.trend === 'improving' && 'text-green-600',
-              trend.trend === 'declining' && 'text-red-600',
+              trend.trend === 'improving' && '',
+              trend.trend === 'declining' && '',
               trend.trend === 'stable' && 'text-gray-600'
             )}>
               {trend.change_percent >= 0 ? '+' : ''}{trend.change_percent.toFixed(1)}%
             </span>
           </div>
         </div>
-        {trend.trend === 'improving' && <TrendingUp className="w-5 h-5 text-green-500" />}
-        {trend.trend === 'declining' && <TrendingDown className="w-5 h-5 text-red-500" />}
+        {trend.trend === 'improving' && <TrendingUp className="w-5 h-5 " />}
+        {trend.trend === 'declining' && <TrendingDown className="w-5 h-5 " />}
         {trend.trend === 'stable' && <Minus className="w-5 h-5 text-gray-500" />}
       </div>
 

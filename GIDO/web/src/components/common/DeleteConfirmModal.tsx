@@ -30,17 +30,17 @@ export function DeleteConfirmModal({
       />
 
       {/* Modal */}
-      <div className="relative bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-md overflow-hidden">
+      <div className="relative bg-white dark:bg-gray-800   w-full max-w-md overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-            <AlertTriangle className="w-5 h-5 text-red-500" />
+            <AlertTriangle className="w-5 h-5 " />
             {title}
           </h2>
           <button
             onClick={onCancel}
-            className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
-          >
+            className="p-3 hover:bg-gray-100 dark:hover:bg-gray-700 rounded focus-visible:ring-2 focus-visible:ring-offset-1"
+           aria-label="button">
             <X className="w-5 h-5 text-gray-500" />
           </button>
         </div>
@@ -51,13 +51,13 @@ export function DeleteConfirmModal({
             {message}
           </p>
           {itemName && (
-            <div className="mt-3 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
-              <p className="font-mono text-sm text-red-700 dark:text-red-400 break-all">
+            <div className="mt-3 p-3  dark:/20 border  dark: ">
+              <p className="font-mono text-sm  dark: break-all">
                 {itemName}
               </p>
             </div>
           )}
-          <p className="mt-3 text-sm text-red-600 dark:text-red-400 font-medium">
+          <p className="mt-3 text-sm  dark: font-medium">
             이 작업은 되돌릴 수 없습니다.
           </p>
         </div>
@@ -68,18 +68,18 @@ export function DeleteConfirmModal({
             type="button"
             onClick={onCancel}
             disabled={isDeleting}
-            className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors disabled:opacity-50"
-          >
+            className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700  transition-colors disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-offset-1"
+           aria-label="button">
             취소
           </button>
           <button
             onClick={onConfirm}
             disabled={isDeleting}
-            className="px-4 py-2 text-sm font-medium text-white bg-red-500 hover:bg-red-600 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-          >
+            className="px-4 py-2 text-sm font-medium text-white  hover:  transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-offset-1"
+           aria-label="button">
             {isDeleting ? (
               <>
-                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <div className="w-4 h-4 border-2 border-white/30 border-t-white  animate-spin" />
                 삭제 중...
               </>
             ) : (

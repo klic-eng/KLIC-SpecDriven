@@ -45,10 +45,10 @@ interface ReviewPanelProps {
 
 const statusConfig: Record<ReviewStatus, { icon: React.ElementType; color: string; bg: string }> = {
   '초안': { icon: FileText, color: 'text-gray-500', bg: 'bg-gray-100 dark:bg-gray-700' },
-  '검토중': { icon: Search, color: 'text-blue-500', bg: 'bg-blue-100 dark:bg-blue-900/30' },
-  '승인': { icon: CheckCircle, color: 'text-green-500', bg: 'bg-green-100 dark:bg-green-900/30' },
-  '구현완료': { icon: Sparkles, color: 'text-purple-500', bg: 'bg-purple-100 dark:bg-purple-900/30' },
-  '반려': { icon: XCircle, color: 'text-red-500', bg: 'bg-red-100 dark:bg-red-900/30' },
+  '검토중': { icon: Search, color: '', bg: ' dark:/30' },
+  '승인': { icon: CheckCircle, color: '', bg: ' dark:/30' },
+  '구현완료': { icon: Sparkles, color: '', bg: ' dark:/30' },
+  '반려': { icon: XCircle, color: '', bg: ' dark:/30' },
 };
 
 export function ReviewPanel({
@@ -69,7 +69,7 @@ export function ReviewPanel({
   const pendingCRs = data.change_requests?.filter(cr => cr.status === '대기중') || [];
 
   return (
-    <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-hidden">
+    <div className=" border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-hidden">
       {/* 헤더 */}
       <div className={clsx('px-4 py-3 border-b border-gray-200 dark:border-gray-700', config.bg)}>
         <div className="flex items-center justify-between">
@@ -80,7 +80,7 @@ export function ReviewPanel({
             </span>
           </div>
           <span className={clsx(
-            'px-2.5 py-0.5 rounded-full text-sm font-medium',
+            'px-2.5 py-0.5  text-sm font-medium',
             config.color,
             config.bg
           )}>
@@ -95,8 +95,8 @@ export function ReviewPanel({
         {(status === '초안' || status === '반려') && onStartReview && (
           <button
             onClick={onStartReview}
-            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-blue-500 hover:bg-blue-600 text-white font-medium transition-colors"
-          >
+            className="w-full flex items-center justify-center gap-2 px-4 py-2.5   hover: text-white font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-1"
+           aria-label="button">
             <Search className="w-4 h-4" />
             검토 시작
           </button>
@@ -113,15 +113,15 @@ export function ReviewPanel({
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 placeholder="리뷰 코멘트를 입력하세요..."
-                className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-3 py-2  border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 resize-none focus:ring-2 focus: focus:border-transparent"
                 rows={2}
               />
             </div>
             <div className="flex gap-2">
               {onApprove && (
                 <button
-                  onClick={() => onApprove(comment)}
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-green-500 hover:bg-green-600 text-white font-medium transition-colors"
+                  onClick={() = aria-label="button"> onApprove(comment)}
+                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5   hover: text-white font-medium transition-colors"
                 >
                   <CheckCircle className="w-4 h-4" />
                   승인
@@ -129,14 +129,14 @@ export function ReviewPanel({
               )}
               {onReject && (
                 <button
-                  onClick={() => {
+                  onClick={() = aria-label="button"> {
                     if (!comment.trim()) {
                       alert('반려 시 사유를 입력해주세요.');
                       return;
                     }
                     onReject(comment);
                   }}
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-red-500 hover:bg-red-600 text-white font-medium transition-colors"
+                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5   hover: text-white font-medium transition-colors"
                 >
                   <XCircle className="w-4 h-4" />
                   반려
@@ -149,7 +149,7 @@ export function ReviewPanel({
         {/* 승인됨/구현완료 상태 */}
         {(status === '승인' || status === '구현완료') && (
           <div className="text-center py-4">
-            <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-2" />
+            <CheckCircle className="w-12 h-12  mx-auto mb-2" />
             <p className="text-gray-600 dark:text-gray-400">
               {status === '승인' ? '스펙이 승인되었습니다.' : '구현이 완료되었습니다.'}
             </p>
@@ -161,7 +161,7 @@ export function ReviewPanel({
       {pendingCRs.length > 0 && (
         <div className="border-t border-gray-200 dark:border-gray-700">
           <button
-            onClick={() => setShowChangeRequests(!showChangeRequests)}
+            onClick={() = aria-label="button"> setShowChangeRequests(!showChangeRequests)}
             className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
           >
             <span className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -179,11 +179,11 @@ export function ReviewPanel({
               {pendingCRs.map((cr) => (
                 <div
                   key={cr.id}
-                  className="p-2 rounded bg-yellow-50 dark:bg-yellow-900/20 text-sm"
+                  className="p-2 rounded  dark:/20 text-sm"
                 >
                   <div className="flex items-center justify-between mb-1">
                     <span className="font-mono text-xs text-gray-500">{cr.id}</span>
-                    <span className="text-xs text-yellow-600 dark:text-yellow-400">대기중</span>
+                    <span className="text-xs  dark:">대기중</span>
                   </div>
                   <p className="text-gray-700 dark:text-gray-300">{cr.request}</p>
                 </div>
@@ -197,7 +197,7 @@ export function ReviewPanel({
       {data.reviews && data.reviews.length > 0 && (
         <div className="border-t border-gray-200 dark:border-gray-700">
           <button
-            onClick={() => setShowHistory(!showHistory)}
+            onClick={() = aria-label="button"> setShowHistory(!showHistory)}
             className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
           >
             <span className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -221,9 +221,9 @@ export function ReviewPanel({
                     <span className="text-xs text-gray-500">{review.date}</span>
                     <span className={clsx(
                       'text-xs font-medium',
-                      review.action === '승인' ? 'text-green-600' :
-                      review.action === '반려' ? 'text-red-600' :
-                      'text-blue-600'
+                      review.action === '승인' ? '' :
+                      review.action === '반려' ? '' :
+                      ''
                     )}>
                       {review.action}
                     </span>

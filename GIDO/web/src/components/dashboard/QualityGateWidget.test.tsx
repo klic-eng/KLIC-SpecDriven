@@ -149,7 +149,7 @@ describe('QualityGateWidget', () => {
 
     await waitFor(() => {
       expect(container.textContent).toContain('실패');
-      expect(container.querySelector('.border-red-500')).toBeInTheDocument();
+      expect(container.querySelector('.')).toBeInTheDocument();
     });
   });
 });

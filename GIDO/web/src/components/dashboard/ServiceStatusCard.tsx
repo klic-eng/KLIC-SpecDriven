@@ -51,14 +51,14 @@ export function ServiceStatusCard({ className }: ServiceStatusCardProps) {
 
   if (loading) {
     return (
-      <div className={clsx('p-6 rounded-xl bg-white dark:bg-gray-800', className)}>
+      <div className={clsx('p-6  bg-white dark:bg-gray-800', className)}>
         <div className="flex items-center gap-3 mb-4">
           <Activity className="w-5 h-5 text-gray-400 animate-pulse" />
           <h3 className="text-lg font-semibold">Service Layer</h3>
         </div>
         <div className="space-y-3">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-12 bg-gray-100 dark:bg-gray-700 rounded-lg animate-pulse" />
+            <div key={i} className="h-12 bg-gray-100 dark:bg-gray-700  animate-pulse" />
           ))}
         </div>
       </div>
@@ -67,12 +67,12 @@ export function ServiceStatusCard({ className }: ServiceStatusCardProps) {
 
   if (error || !data) {
     return (
-      <div className={clsx('p-6 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800', className)}>
+      <div className={clsx('p-6   dark:/20 border  dark:', className)}>
         <div className="flex items-center gap-3 mb-2">
-          <XCircle className="w-5 h-5 text-red-500" />
-          <h3 className="text-lg font-semibold text-red-700 dark:text-red-400">Service Layer Unavailable</h3>
+          <XCircle className="w-5 h-5 " />
+          <h3 className="text-lg font-semibold  dark:">Service Layer Unavailable</h3>
         </div>
-        <p className="text-sm text-red-600 dark:text-red-400">{error || 'Failed to load service status'}</p>
+        <p className="text-sm  dark:">{error || 'Failed to load service status'}</p>
       </div>
     );
   }
@@ -82,10 +82,10 @@ export function ServiceStatusCard({ className }: ServiceStatusCardProps) {
 
   return (
     <div className={clsx(
-      'p-6 rounded-xl bg-white dark:bg-gray-800 border-2 transition-colors',
-      healthStatus === 'healthy' && 'border-green-500',
-      healthStatus === 'degraded' && 'border-yellow-500',
-      healthStatus === 'down' && 'border-red-500',
+      'p-6  bg-white dark:bg-gray-800 border-2 transition-colors',
+      healthStatus === 'healthy' && '',
+      healthStatus === 'degraded' && '',
+      healthStatus === 'down' && '',
       className
     )}>
       {/* Header */}
@@ -93,17 +93,17 @@ export function ServiceStatusCard({ className }: ServiceStatusCardProps) {
         <div className="flex items-center gap-3">
           <Shield className={clsx(
             'w-5 h-5',
-            healthStatus === 'healthy' && 'text-green-500',
-            healthStatus === 'degraded' && 'text-yellow-500',
-            healthStatus === 'down' && 'text-red-500'
+            healthStatus === 'healthy' && '',
+            healthStatus === 'degraded' && '',
+            healthStatus === 'down' && ''
           )} />
           <h3 className="text-lg font-semibold">Service Layer</h3>
         </div>
         <div className={clsx(
-          'flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium',
-          healthStatus === 'healthy' && 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
-          healthStatus === 'degraded' && 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400',
-          healthStatus === 'down' && 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+          'flex items-center gap-1.5 px-3 py-1  text-sm font-medium',
+          healthStatus === 'healthy' && '  dark:/30 dark:',
+          healthStatus === 'degraded' && '  dark:/30 dark:',
+          healthStatus === 'down' && '  dark:/30 dark:'
         )}>
           {healthStatus === 'healthy' && <CheckCircle className="w-4 h-4" />}
           {healthStatus === 'degraded' && <AlertCircle className="w-4 h-4" />}
@@ -145,7 +145,7 @@ interface ServiceItemProps {
 
 function ServiceItem({ name, info }: ServiceItemProps) {
   return (
-    <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-900/50">
+    <div className="flex items-center justify-between p-3  bg-gray-50 dark:bg-gray-900/50">
       <div className="flex items-center gap-3">
         <StatusDot status={info.status} />
         <div>
@@ -158,9 +158,9 @@ function ServiceItem({ name, info }: ServiceItemProps) {
       <div className="flex items-center gap-2">
         <div className={clsx(
           'text-xs font-medium',
-          info.latency_ms < 30 && 'text-green-600 dark:text-green-400',
-          info.latency_ms < 50 && 'text-yellow-600 dark:text-yellow-400',
-          info.latency_ms >= 50 && 'text-red-600 dark:text-red-400'
+          info.latency_ms < 30 && ' dark:',
+          info.latency_ms < 50 && ' dark:',
+          info.latency_ms >= 50 && ' dark:'
         )}>
           {info.latency_ms}ms
         </div>
@@ -176,10 +176,10 @@ interface StatusDotProps {
 function StatusDot({ status }: StatusDotProps) {
   return (
     <div className={clsx(
-      'w-2.5 h-2.5 rounded-full',
-      status === 'healthy' && 'bg-green-500 shadow-lg shadow-green-500/50',
-      status === 'degraded' && 'bg-yellow-500 shadow-lg shadow-yellow-500/50',
-      status === 'down' && 'bg-red-500 shadow-lg shadow-red-500/50'
+      'w-2.5 h-2.5 ',
+      status === 'healthy' && '  /50',
+      status === 'degraded' && '  /50',
+      status === 'down' && '  /50'
     )} />
   );
 }

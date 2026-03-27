@@ -22,7 +22,7 @@ export function Search() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="스펙, 요구사항 검색..."
-            className="w-full pl-12 pr-4 py-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-100"
+            className="w-full pl-12 pr-4 py-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700  focus:outline-none focus:ring-2 focus: text-gray-900 dark:text-gray-100"
           />
         </div>
 
@@ -34,10 +34,10 @@ export function Search() {
           </div>
         ) : isLoading ? (
           <div className="flex items-center justify-center py-16">
-            <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500" />
+            <div className="animate-spin  h-8 w-8 border-t-2 border-b-2 " />
           </div>
         ) : error ? (
-          <div className="text-center py-16 text-red-500">
+          <div className="text-center py-16 ">
             검색 중 오류가 발생했습니다
           </div>
         ) : !data || data.results.length === 0 ? (
@@ -56,15 +56,15 @@ export function Search() {
               </p>
             </div>
 
-            <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 divide-y divide-gray-200 dark:divide-gray-700">
+            <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700 divide-y divide-gray-200 dark:divide-gray-700">
               {data.results.map((result, index) => (
                 <div key={index} className="p-4 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
                   <div className="flex items-start gap-3">
                     <span className={clsx(
                       'flex items-center gap-1 px-2 py-1 rounded text-xs font-medium',
                       result.requirement_id
-                        ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300'
-                        : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
+                        ? ' dark:/30  dark:'
+                        : ' dark:/30  dark:'
                     )}>
                       {result.requirement_id ? <Tag className="w-4 h-4" /> : <FileText className="w-4 h-4" />}
                       {result.requirement_id ? '요구사항' : '스펙'}
@@ -72,14 +72,14 @@ export function Search() {
                     <div className="flex-1 min-w-0">
                       <Link
                         to={`/specs/${result.spec_id}`}
-                        className="font-medium text-blue-600 dark:text-blue-400 hover:underline"
+                        className="font-medium  dark: hover:underline"
                       >
                         {result.spec_title}
                       </Link>
                       <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
                         {result.spec_id}
                         {result.requirement_id && (
-                          <span className="ml-2 text-purple-500">#{result.requirement_id}</span>
+                          <span className="ml-2 ">#{result.requirement_id}</span>
                         )}
                       </p>
                       {result.highlight && (

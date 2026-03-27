@@ -36,7 +36,7 @@ export function CategoryChart({ data }: CategoryChartProps) {
   };
 
   return (
-    <div className="p-6 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+    <div className="p-6 bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700">
       <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
         카테고리별 분포
       </h3>

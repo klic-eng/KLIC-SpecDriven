@@ -11,7 +11,7 @@ export function Phases() {
       <div className="h-full">
         <Header title="개발 Phase" />
         <div className="flex items-center justify-center h-96">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500" />
+          <div className="animate-spin  h-12 w-12 border-t-2 border-b-2 " />
         </div>
       </div>
     );
@@ -21,7 +21,7 @@ export function Phases() {
     return (
       <div className="h-full">
         <Header title="개발 Phase" />
-        <div className="flex items-center justify-center h-96 text-red-500">
+        <div className="flex items-center justify-center h-96 ">
           Phase 정보를 불러올 수 없습니다
         </div>
       </div>
@@ -31,9 +31,9 @@ export function Phases() {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'completed':
-        return <CheckCircle className="w-6 h-6 text-green-500" />;
+        return <CheckCircle className="w-6 h-6 " />;
       case 'in_progress':
-        return <Clock className="w-6 h-6 text-blue-500" />;
+        return <Clock className="w-6 h-6 " />;
       default:
         return <Circle className="w-6 h-6 text-gray-400" />;
     }
@@ -42,9 +42,9 @@ export function Phases() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'completed':
-        return 'border-green-500 bg-green-50 dark:bg-green-900/20';
+        return '  dark:/20';
       case 'in_progress':
-        return 'border-blue-500 bg-blue-50 dark:bg-blue-900/20';
+        return '  dark:/20';
       default:
         return 'border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800';
     }
@@ -59,18 +59,18 @@ export function Phases() {
 
       <div className="p-6 space-y-6">
         {/* 전체 진행률 */}
-        <div className="p-6 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+        <div className="p-6 bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
               전체 진행률
             </h3>
-            <span className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+            <span className="text-2xl font-bold  dark:">
               {overallProgress.toFixed(0)}%
             </span>
           </div>
-          <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+          <div className="h-4 bg-gray-200 dark:bg-gray-700  overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-blue-500 to-green-500 rounded-full transition-all"
+              className="h-full bg-gradient-to-r from-blue-500 to-green-500  transition-all"
               style={{ width: `${overallProgress}%` }}
             />
           </div>
@@ -81,7 +81,7 @@ export function Phases() {
         </div>
 
         {/* 스펙별 진행상황 */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6">
+        <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700 p-6">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-6">
             스펙별 진행상황 ({data.phases.length}개 스펙)
           </h3>
@@ -92,7 +92,7 @@ export function Phases() {
                 {/* 타임라인 연결선 */}
                 <div className="flex flex-col items-center">
                   <div className={clsx(
-                    'w-10 h-10 rounded-full flex items-center justify-center border-2',
+                    'w-10 h-10  flex items-center justify-center border-2',
                     getStatusColor(phase.status)
                   )}>
                     {getStatusIcon(phase.status)}
@@ -100,14 +100,14 @@ export function Phases() {
                   {index < data.phases.length - 1 && (
                     <div className={clsx(
                       'w-0.5 h-16 -mt-1',
-                      phase.status === 'completed' ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'
+                      phase.status === 'completed' ? '' : 'bg-gray-300 dark:bg-gray-600'
                     )} />
                   )}
                 </div>
 
                 {/* Phase 내용 */}
                 <div className={clsx(
-                  'flex-1 p-4 rounded-lg border-2 -mt-1',
+                  'flex-1 p-4  border-2 -mt-1',
                   getStatusColor(phase.status)
                 )}>
                   <div className="flex items-center justify-between mb-2">
@@ -125,8 +125,8 @@ export function Phases() {
                     <div className="text-right">
                       <span className={clsx(
                         'text-2xl font-bold',
-                        phase.status === 'completed' ? 'text-green-600 dark:text-green-400' :
-                        phase.status === 'in_progress' ? 'text-blue-600 dark:text-blue-400' :
+                        phase.status === 'completed' ? ' dark:' :
+                        phase.status === 'in_progress' ? ' dark:' :
                         'text-gray-400'
                       )}>
                         {phase.progress.toFixed(0)}%
@@ -135,12 +135,12 @@ export function Phases() {
                   </div>
 
                   {/* 프로그레스 바 */}
-                  <div className="h-2 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden mb-2">
+                  <div className="h-2 bg-gray-200 dark:bg-gray-600  overflow-hidden mb-2">
                     <div
                       className={clsx(
-                        'h-full rounded-full transition-all',
-                        phase.status === 'completed' ? 'bg-green-500' :
-                        phase.status === 'in_progress' ? 'bg-blue-500' :
+                        'h-full  transition-all',
+                        phase.status === 'completed' ? '' :
+                        phase.status === 'in_progress' ? '' :
                         'bg-gray-400'
                       )}
                       style={{ width: `${phase.progress}%` }}

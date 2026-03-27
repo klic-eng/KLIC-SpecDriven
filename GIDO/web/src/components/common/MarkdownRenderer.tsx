@@ -68,10 +68,10 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
 
 // 티어별 스타일
 const TIER_STYLES: Record<string, { bg: string; border: string; icon: string }> = {
-  mvp: { bg: 'bg-green-50 dark:bg-green-900/20', border: 'border-green-300 dark:border-green-700', icon: '🟢' },
-  core: { bg: 'bg-blue-50 dark:bg-blue-900/20', border: 'border-blue-300 dark:border-blue-700', icon: '🔵' },
-  product: { bg: 'bg-yellow-50 dark:bg-yellow-900/20', border: 'border-yellow-300 dark:border-yellow-700', icon: '🟡' },
-  rfp: { bg: 'bg-red-50 dark:bg-red-900/20', border: 'border-red-300 dark:border-red-700', icon: '🔴' },
+  mvp: { bg: ' dark:/20', border: ' dark:', icon: '🟢' },
+  core: { bg: ' dark:/20', border: ' dark:', icon: '🔵' },
+  product: { bg: ' dark:/20', border: ' dark:', icon: '🟡' },
+  rfp: { bg: ' dark:/20', border: ' dark:', icon: '🔴' },
 };
 
 // 요구사항 ID 하이라이트 함수
@@ -114,7 +114,7 @@ function RequirementCard({ children, tier }: { children: React.ReactNode; tier: 
   const icon = CATEGORY_ICONS[category] || <FileText className="w-4 h-4" />;
 
   return (
-    <div className={`req-card ${style.bg} ${style.border} border-l-4 rounded-r-lg p-4 my-3`}>
+    <div className={`req-card ${style.bg} ${style.border} border-l-4  p-4 my-3`}>
       <div className="flex items-start gap-3">
         <div className="flex-shrink-0 mt-0.5 text-gray-500 dark:text-gray-400">
           {icon}
@@ -150,8 +150,8 @@ function CollapsibleSection({
     <div className="collapsible-section mb-4">
       <button
         type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between gap-2 py-2 px-3 rounded-lg bg-gray-100 dark:bg-gray-700/50 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors cursor-pointer select-none"
+        onClick={() = aria-label="button"> setIsOpen(!isOpen)}
+        className="w-full flex items-center justify-between gap-2 py-2 px-3  bg-gray-100 dark:bg-gray-700/50 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors cursor-pointer select-none"
       >
         <div className="flex items-center gap-2">
           {isOpen ? (
@@ -160,7 +160,7 @@ function CollapsibleSection({
             <ChevronRight className="w-5 h-5 text-gray-500" />
           )}
           {sectionNumber && (
-            <span className="bg-blue-500 text-white px-2 py-0.5 rounded text-sm font-bold">
+            <span className=" text-white px-2 py-0.5 rounded text-sm font-bold">
               {sectionNumber}
             </span>
           )}
@@ -169,7 +169,7 @@ function CollapsibleSection({
           </span>
         </div>
         {reqCount > 0 && (
-          <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400">
+          <span className="px-2 py-0.5  text-xs font-medium   dark:/30 dark:">
             {reqCount}개 요구사항
           </span>
         )}
@@ -177,7 +177,7 @@ function CollapsibleSection({
 
       <div
         className={clsx(
-          'overflow-hidden transition-all duration-200',
+          'overflow-hidden transition-all duration-75',
           isOpen ? 'max-h-[10000px] opacity-100' : 'max-h-0 opacity-0'
         )}
       >
@@ -283,7 +283,7 @@ export function MarkdownRenderer({
         return <>{children}</>;
       }
       return (
-        <pre className="bg-gray-100 dark:bg-gray-800 rounded-lg p-4 overflow-x-auto">
+        <pre className="bg-gray-100 dark:bg-gray-800  p-4 overflow-x-auto">
           {children}
         </pre>
       );
@@ -295,7 +295,7 @@ export function MarkdownRenderer({
       if (/^\d+\./.test(text)) {
         return (
           <h2 className="section-header text-xl font-bold mt-6 mb-3 flex items-center gap-2">
-            <span className="section-number bg-blue-500 text-white px-2 py-0.5 rounded text-sm">
+            <span className="section-number  text-white px-2 py-0.5 rounded text-sm">
               {text.match(/^\d+/)?.[0]}
             </span>
             <span>{text.replace(/^\d+\.\s*/, '')}</span>

@@ -7,10 +7,10 @@ import { StatusBadge } from './StatusBadge';
 
 // 품질 점수 색상
 const getQualityColor = (score: number) => {
-  if (score >= 85) return 'text-green-600 dark:text-green-400 bg-green-100 dark:bg-green-900/30';
-  if (score >= 70) return 'text-yellow-600 dark:text-yellow-400 bg-yellow-100 dark:bg-yellow-900/30';
-  if (score >= 50) return 'text-orange-600 dark:text-orange-400 bg-orange-100 dark:bg-orange-900/30';
-  return 'text-red-600 dark:text-red-400 bg-red-100 dark:bg-red-900/30';
+  if (score >= 85) return ' dark:  dark:/30';
+  if (score >= 70) return ' dark:  dark:/30';
+  if (score >= 50) return ' dark:  dark:/30';
+  return ' dark:  dark:/30';
 };
 
 interface SpecTableProps {
@@ -72,7 +72,7 @@ export function SpecTable({ specs, onDelete }: SpecTableProps) {
               <td className="py-3 px-4">
                 <Link
                   to={`/specs/${spec.id}`}
-                  className="font-mono text-sm text-blue-600 dark:text-blue-400 hover:underline"
+                  className="font-mono text-sm  dark: hover:underline"
                 >
                   {spec.id}
                 </Link>
@@ -80,7 +80,7 @@ export function SpecTable({ specs, onDelete }: SpecTableProps) {
               <td className="py-3 px-4">
                 <Link
                   to={`/specs/${spec.id}`}
-                  className="font-medium text-gray-900 dark:text-gray-100 hover:text-blue-600 dark:hover:text-blue-400"
+                  className="font-medium text-gray-900 dark:text-gray-100 hover: dark:hover:"
                 >
                   {spec.title}
                 </Link>
@@ -112,11 +112,11 @@ export function SpecTable({ specs, onDelete }: SpecTableProps) {
               {onDelete && (
                 <td className="py-3 px-4 text-right">
                   <button
-                    onClick={(e) => {
+                    onClick={(e) = aria-label="button"> {
                       e.preventDefault();
                       onDelete(spec.id, spec.title);
                     }}
-                    className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+                    className="p-2 text-gray-400 hover: hover: dark:hover:/20  transition-colors"
                     title="스펙 삭제"
                   >
                     <Trash2 className="w-4 h-4" />

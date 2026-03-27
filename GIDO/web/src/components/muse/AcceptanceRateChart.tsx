@@ -23,7 +23,7 @@ export function AcceptanceRateChart({ acceptanceRate, totalSuggestions }: Accept
   ].filter(d => d.value > 0);
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm border border-gray-200 dark:border-gray-700">
+    <div className="bg-white dark:bg-gray-800  p-4  border border-gray-200 dark:border-gray-700">
       <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
         제안 수락률
       </h3>
@@ -47,7 +47,7 @@ export function AcceptanceRateChart({ acceptanceRate, totalSuggestions }: Accept
         </PieChart>
       </ResponsiveContainer>
       <div className="mt-4 text-center">
-        <p className="text-3xl font-bold text-green-600 dark:text-green-400">{acceptanceRate.toFixed(1)}%</p>
+        <p className="text-3xl font-bold  dark:">{acceptanceRate.toFixed(1)}%</p>
         <p className="text-sm text-gray-500 dark:text-gray-400">수락률</p>
       </div>
     </div>

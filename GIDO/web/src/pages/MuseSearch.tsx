@@ -46,7 +46,7 @@ export function MuseSearch() {
       </div>
 
       {/* Search Input */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm border border-gray-200 dark:border-gray-700">
+      <div className="bg-white dark:bg-gray-800  p-4  border border-gray-200 dark:border-gray-700">
         <div className="flex gap-3">
           <div className="flex-1 relative">
             <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
@@ -56,14 +56,14 @@ export function MuseSearch() {
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
               placeholder="패턴, 규칙, 오류, 메모리 검색..."
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+              className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600  bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
             />
           </div>
           <button
             onClick={handleSearch}
             disabled={query.length === 0}
-            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
+            className="px-6 py-2  text-white  hover: transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-offset-1"
+           aria-label="button">
             검색
           </button>
         </div>
@@ -80,10 +80,10 @@ export function MuseSearch() {
             {LAYERS.map((layer) => (
               <button
                 key={layer}
-                onClick={() => toggleLayer(layer)}
-                className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${
+                onClick={() = aria-label="button"> toggleLayer(layer)}
+                className={`px-3 py-1.5  text-sm transition-colors ${
                   selectedLayers.includes(layer)
-                    ? 'bg-blue-600 text-white'
+                    ? ' text-white'
                     : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
                 }`}
               >
@@ -114,7 +114,7 @@ export function MuseSearch() {
 
           {isLoading ? (
             <div className="flex justify-center py-8">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+              <div className="animate-spin  h-8 w-8 border-b-2 "></div>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4">

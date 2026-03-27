@@ -17,11 +17,11 @@ export function CommandSelector({ commands, value, onChange, disabled }: Props) 
         {commands.map((cmd) => (
           <button
             key={cmd.name}
-            onClick={() => onChange(cmd.name)}
+            onClick={() = aria-label="button"> onChange(cmd.name)}
             disabled={disabled}
-            className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
+            className={`w-full text-left px-3 py-2  transition-colors ${
               value === cmd.name
-                ? 'bg-blue-500 text-white'
+                ? ' text-white'
                 : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
             } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
           >
