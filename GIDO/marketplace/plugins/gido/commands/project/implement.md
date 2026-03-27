@@ -8,12 +8,21 @@ arguments:
     description: Feature name (e.g., draft-publish)
     required: false
     type: string
+options:
   - name: --task
     description: Start from specific task (e.g., 2.1)
     required: false
     type: string
   - name: --continue
     description: Continue from previous task
+    required: false
+    type: boolean
+  - name: --skip-to
+    description: Skip to specific tier (mvp, core, product)
+    required: false
+    type: string
+  - name: --dry-run
+    description: Show execution plan without running
     required: false
     type: boolean
 examples:
