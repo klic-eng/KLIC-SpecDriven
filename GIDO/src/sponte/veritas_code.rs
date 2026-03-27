@@ -188,7 +188,6 @@ fn check_guard_threshold(guard: &GuardDef, value: f64) -> (bool, String) {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
 
     /// Helper: extract mentioned file paths from hypothesis text (same logic as verify_changes_exist).
     fn extract_mentioned_files(hypothesis: &str) -> Vec<&str> {

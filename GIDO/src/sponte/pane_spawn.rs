@@ -127,6 +127,80 @@ impl PaneSpawner for ZellijSpawner {
     }
 }
 
+// --- GhosttySpawner ---
+
+pub struct GhosttySpawner;
+
+impl PaneSpawner for GhosttySpawner {
+    fn is_available(&self) -> bool {
+        std::env::var("GHOSTTY_RESOURCES_DIR").is_ok()
+    }
+
+    fn name(&self) -> &'static str {
+        "ghostty"
+    }
+
+    fn spawn(&self, worker_id: u32, command: &str) -> Result<PaneHandle, String> {
+        let status = Command::new("ghostty")
+            .args(["+new-split", "--", "sh", "-c", command])
+            .status()
+            .map_err(|e| format!("ghostty spawn failed: {e}"))?;
+
+        if !status.success() {
+            return Err(format!(
+                "ghostty +new-split returned non-zero for worker {worker_id}"
+            ));
+        }
+
+        Ok(PaneHandle {
+            worker_id,
+            backend: "ghostty".to_string(),
+            pid: None,
+        })
+    }
+
+    fn kill(&self, _handle: &PaneHandle) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+// --- ResttySpawner ---
+
+pub struct ResttySpawner;
+
+impl PaneSpawner for ResttySpawner {
+    fn is_available(&self) -> bool {
+        std::env::var("RESTTY").is_ok() || which_exists("restty")
+    }
+
+    fn name(&self) -> &'static str {
+        "restty"
+    }
+
+    fn spawn(&self, worker_id: u32, command: &str) -> Result<PaneHandle, String> {
+        let status = Command::new("restty")
+            .args(["split", "--", "sh", "-c", command])
+            .status()
+            .map_err(|e| format!("restty spawn failed: {e}"))?;
+
+        if !status.success() {
+            return Err(format!(
+                "restty split returned non-zero for worker {worker_id}"
+            ));
+        }
+
+        Ok(PaneHandle {
+            worker_id,
+            backend: "restty".to_string(),
+            pid: None,
+        })
+    }
+
+    fn kill(&self, _handle: &PaneHandle) -> Result<(), String> {
+        Ok(())
+    }
+}
+
 // --- SubprocessSpawner ---
 
 pub struct SubprocessSpawner;
@@ -171,6 +245,16 @@ impl PaneSpawner for SubprocessSpawner {
 // --- detect_spawner ---
 
 pub fn detect_spawner() -> Box<dyn PaneSpawner> {
+    let ghostty = GhosttySpawner;
+    if ghostty.is_available() {
+        return Box::new(ghostty);
+    }
+
+    let restty = ResttySpawner;
+    if restty.is_available() {
+        return Box::new(restty);
+    }
+
     let tmux = TmuxSpawner;
     if tmux.is_available() {
         return Box::new(tmux);
