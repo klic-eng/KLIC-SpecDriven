@@ -75,21 +75,27 @@ Design Brief가 **사용자 최종 승인**을 받기 전까지, 어떤 구현(�
 
 ## 요구사항 (EARS + RFC 2119)
 
+🟢 **[G-SFR-FDE-001]** MVP
 WHEN 사용자가 `/gido:fde:brainstorm` 커맨드를 실행하면,
 시스템은 fde-triage → fde-domain-guide → fde-architect 에이전트를 순차 호출 **MUST** 한다.
 
+🟢 **[G-SFR-FDE-002]** MVP
 WHEN `--quick` 플래그가 지정된 경우,
 시스템은 Gate 1~3을 스킵하고 Gate 4(최종 Brief 확인)만 **MUST** 유지한다.
 
+🟢 **[G-SFR-FDE-003]** MVP
 WHEN `--sets` 값이 2 이상인 경우,
 시스템은 각 세트마다 완전히 다른 디자인 방향(레이아웃, 팔레트, 내비게이션)을 **MUST** 적용한다.
 
+🔵 **[G-SFR-FDE-004]** Core
 WHEN 팔레트와 레이아웃의 호환성이 비호환으로 판정되면,
 시스템은 경고를 표시하고 대안을 **SHOULD** 제시한다.
 
+🟢 **[G-SFR-FDE-005]** MVP
 IF Gate 4에서 사용자가 Brief를 승인하지 않으면,
 시스템은 사후 조정(팔레트/레이아웃/화면 변경)을 **MUST** 지원한다.
 
+🔵 **[G-SFR-FDE-006]** Core
 IF 에이전트 호출이 실패하면,
 시스템은 오류 원인을 사용자에게 **MUST** 보고하고, 재시도 여부를 **SHOULD** 확인한다.
 
