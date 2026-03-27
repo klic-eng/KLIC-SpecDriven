@@ -5,7 +5,7 @@ tier: thinker
 system: hada
 color: "#8B5CF6"
 description: "원칙의 수호자 - 시스템이 지켜야 할 절대적인 법(Law)을 사수하는 거버넌스 에이전트"
-model: sonnet
+model: zhipu
 phase: 2
 execution: parallel
 triggers:

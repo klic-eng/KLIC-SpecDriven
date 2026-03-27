@@ -5,7 +5,7 @@ tier: thinker
 system: hada
 color: "#8B5CF6"
 description: "변증법적 통합자 - 4가지 충돌을 아울러 가장 높은 차원의 결론(Summa)을 도출하는 최종 조율 에이전트"
-model: sonnet
+model: zhipu
 phase: 3
 execution: sequential
 triggers:

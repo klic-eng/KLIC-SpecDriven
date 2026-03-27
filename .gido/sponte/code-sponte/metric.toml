@@ -1,0 +1,15 @@
+[metric]
+command = "cargo test --lib 2>&1 | grep -oP '\\d+ passed'"
+extract_pattern = "(\\d+)"
+direction = "higher_is_better"
+keep_threshold = 0.0
+crash_pattern = "error\\[|FAILED|panic"
+
+[timeout]
+experiment_seconds = 120
+
+[[guards]]
+name = "clippy_warnings"
+command = "cargo clippy -- -W clippy::all 2>&1 | grep -c 'warning\\['"
+extract_pattern = "(\\d+)"
+maximum = 5

@@ -5,7 +5,7 @@ tier: thinker
 system: hada
 color: "#8B5CF6"
 description: "악마의 변호인 - 모든 계획에 반대하며 그림자(위험)를 비추는 역전 사고 에이전트"
-model: sonnet
+model: zhipu
 phase: 1
 execution: sequential
 tools:

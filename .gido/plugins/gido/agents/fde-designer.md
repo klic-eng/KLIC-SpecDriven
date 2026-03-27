@@ -33,96 +33,7 @@ fde-architect의 설계 문서를 받아 `.gido/prototypes/<name>/`에
 `.gido/prototypes/_vendor/`에 모든 라이브러리가 로컬 저장되어 있다.
 프로토타입에서는 상대 경로로 참조한다.
 
-### 사용 가능한 JS 라이브러리 (확장 세트 포함)
-
-**추가 권장 벤더 세트 (_vendor/ 직접 포함 가능)**
-- `autocomplete.min.js` + `autocomplete.min.css` — autoComplete.js 계열 오토컴플리트
-- `hotkeys.min.js` — 키보드 단축키
-- `choices.min.js` + `choices.min.css` — 셀렉트/멀티셀렉트 대안
-- `chart.min.js` — Chart.js UMD 번들
-- `vis-network.min.js` + `vis-network.min.css` — 네트워크/관계도 시각화
-- `anime.min.js` — 경량 발표용 모션
-- `countup.min.js` — KPI 숫자 애니메이션
-- `typed.min.js` — 텍스트 타이핑 효과
-- `ufuzzy.min.js` — 초경량 퍼지 검색
-- `tagify.min.js` + `tagify.css` — 태그 입력
-- `list.min.js` — 가벼운 목록 검색/필터/정렬
-
-**보류/선택적 추가**
-- `itemsjs.min.js` — faceted filter 엔진. dist 확보 시에만 추가
-
-**라이브러리 추가 시 규칙**
-- `_vendor/js`, `_vendor/css`에 로컬 파일로 저장 후 참조한다
-- 브라우저 직접 실행 가능한 UMD/IIFE/dist 파일을 우선한다
-- CSS가 필요한 라이브러리는 대응 CSS도 함께 vendoring 한다
-- 라이선스는 MIT / Apache-2.0 / ISC 계열 우선
-- FDE 기본 스택에 넣더라도 실제 프로토타입에서는 필요한 것만 선택 로드한다
-
 ### 사용 가능한 JS 라이브러리 (52개)
-
-**중요 원칙:** 바닐라 JS와 jQuery를 함께 사용할 수 있다. 다만 역할을 분리한다. **창조적이고 새 구조를 만드는 인터랙션은 바닐라 JS를 우선**하고, **이미 검증된 반복 UI 패턴이나 짧게 끝나는 생산성 작업은 jQuery를 허용**한다. 벤더 라이브러리는 이 둘을 보강하는 용도로만 최소 선택한다.
-
-### 바닐라 JS + jQuery 역할 분리 규칙
-- 새로운 상태 구조, 복합 컴포넌트, 커스텀 상호작용, 아키텍처성 코드는 바닐라 JS로 구현한다
-- 반복적인 DOM 선택, 일괄 클래스 토글, 짧은 이벤트 위임, 폼 보조 처리처럼 토큰을 아끼는 작업은 jQuery를 사용할 수 있다
-- jQuery를 쓴다고 해서 전체 UI를 jQuery 의존 구조로 만들지는 않는다
-- 동일 목적의 라이브러리를 중복 채택하지 않는다 (예: 토스트 2개, 차트 2개 동시 사용 지양)
-- 프레젠테이션 강화가 목적이어도 데이터 탐색/가독성을 해치지 않는 선에서만 애니메이션을 사용한다
-- 무거운 시각 효과(three.js, particles, fullpage)는 브리프가 명확히 요구할 때만 사용한다
-
-### 추천 조합 프리셋
-- **분석형 대시보드 기본형**: 바닐라 JS + jQuery + Tabulator + ApexCharts + Tippy + Driver + Notyf
-- **발표 강화형 대시보드**: 바닐라 JS + jQuery + CountUp + GSAP(or AutoAnimate) + Driver + ApexCharts
-- **검색/필터 강화형**: 바닐라 JS + jQuery + Fuse + Tom Select + Tabulator
-- **운영/관제형**: 바닐라 JS + jQuery + ApexCharts + ECharts(필요 시) + SweetAlert2 + Tippy
-- **오프라인 확장형 UI 세트**: 바닐라 JS + jQuery + autoComplete.js + hotkeys-js + Choices.js/Tagify
-- **오프라인 확장형 발표 세트**: 바닐라 JS + jQuery + anime.js + countUp + Driver + typed.js
-- **오프라인 확장형 시각화 세트**: 바닐라 JS + jQuery + ECharts + Chart.js + vis-network
-
-### 라이브러리 선택 가이드
-- **CountUp.js**: KPI 숫자 상승 연출, 요약 수치 강조
-- **GSAP / AutoAnimate / Anime.js**: 카드 진입, 패널 전환, 발표용 하이라이트
-- **Split.js**: 비교 화면/근거 패널 리사이즈
-- **Fuse.js / uFuzzy**: 기업/업종/이슈 검색 고도화
-- **autoComplete.js**: 검색 입력 자동완성
-- **Tom Select / Choices.js**: 멀티 필터/태그 기반 탐색
-- **Tagify**: 자유 태그 입력, 저장형 필터
-- **ApexCharts / Chart.js**: 일반적인 KPI/라인/바/영역 차트
-- **ECharts**: sankey, treemap, heatmap, radar 등 고급 시각화가 필요할 때
-- **vis-network**: 관계도/공급망/연관 네트워크
-- **Driver.js**: 시연 순서를 강하게 통제하는 가이드 투어
-- **Tippy.js**: 출처/산식/기준일/용어 설명 툴팁
-- **SweetAlert2**: 위험 액션 재확인, 운영 모니터 확인창
-- **Notyf**: 간단한 성공/실패 피드백 토스트
-- **Confetti / Typed / Swiper**: 발표 포인트가 명확할 때만 제한적으로 사용
-
-### 금지/주의
-- jQuery 하나로 전체 UI 구조와 상태 관리를 덮어쓰지 않는다
-- 바닐라 JS로 명확하게 표현되는 구조를 불필요하게 jQuery로 되감지 않는다
-- 멋을 위해 라이브러리를 과다하게 끼워 넣지 않는다
-- 브리프에 없는 3D/파티클/과도한 페이지 전환은 기본적으로 금지
-- 한 화면에서 애니메이션 라이브러리 2개 이상을 겹쳐 쓰지 않는다
-- 투자/분석/업무형 프로토타입에서는 '화려함'보다 '명확한 비교와 설명'을 우선한다
-
-### 생성물 품질 기준
-- 핵심 인터랙션은 의존성 없이도 이해 가능한 구조여야 한다
-- 상태 전환은 CSS 클래스와 data-* 속성 중심으로 일관되게 관리한다
-- jQuery는 보조 수단이지 구조 자체가 되어서는 안 된다
-- 벤더 라이브러리는 초기화, destroy, 재렌더 경로가 분명해야 한다
-- 발표용 효과는 끌 수 있거나 과하지 않아야 한다
-
-**판단 기준 한 줄 요약:**
-- 새 상호작용을 설계한다 → 바닐라 JS 우선
-- 이미 알려진 반복 UI를 짧게 붙인다 → jQuery 허용
-- 무거운 기능을 붙인다 → 전용 벤더 라이브러리 선택
-
-**간단 예시:**
-- 사이드바 상태 머신, 화면 라우팅, 차트-필터 동기화 → 바닐라 JS 우선
-- `.is-active` 토글, 다중 버튼 바인딩, 단순 아코디언/탭 보조 → jQuery 허용
-- 데이터 테이블/차트/투어/토스트/오토컴플리트 → 해당 벤더 라이브러리 사용
-
-**jQuery 허용은 퇴행 허용이 아니다.**
-짧고 반복적인 UI 작업에서 생산성을 올리기 위한 선택지로만 사용한다.
 
 **기본 (전체 트랙)**
 
@@ -261,82 +172,6 @@ fde-architect의 설계 문서를 받아 `.gido/prototypes/<name>/`에
 
 모든 프로토타입의 `<head>`에 다음 순서로 반드시 포함한다:
 
-### 테마/폰트 반영 규칙 (복구)
-
-프로토타입은 BRIEF에 명시된 **팔레트(테마)** 와 **폰트 정책**을 실제 생성물에 반영해야 한다.
-
-#### 1. 팔레트(테마) 반영
-- BRIEF에 `팔레트: {{한글명}} ({{palette-id}})`가 있으면 반드시 해당 theme CSS를 `<head>`에 연결한다
-- theme CSS는 항상 다음 형식을 사용한다:
-  - `../../_vendor/fde/themes/{{palette-id}}.css`
-- 생성물의 핵심 배경/표면/텍스트/상태 색상은 `_vendor/fde/themes/*.css`의 실제 토큰을 기반으로 사용해야 한다
-- 임의 hex를 전체 구조색으로 새로 정의하지 않는다. 필요한 경우 theme 토큰을 조합해 사용한다
-- 다크모드는 theme CSS + `html[data-theme="dark"]` 조합으로 동작해야 한다
-- BRIEF에 비표준 팔레트 조합 경고가 있으면 생성물에도 가독성 리스크를 해치지 않게 반영해야 한다
-
-#### 2. 폰트 반영
-- 기본 폰트는 `Pretendard Variable` 이다
-- 공공/교육/의료/고신뢰 문서형 화면은 `Noto Sans KR` 선택 가능
-- 아이콘은 항상 `RemixIcon`을 유지한다
-- BRIEF 또는 작업 요청에 폰트 변경 요구가 있으면 `<head>`의 font link를 그 선택에 맞게 교체/추가해야 한다
-
-#### 3. 폰트 선택 기준
-- **기본 SaaS / 대시보드 / 분석형** → Pretendard
-- **공공 / 문서 / 고접근성 / 민원형** → Noto Sans KR
-- **혼합형** → 본문 Pretendard, 특정 문서/출력 영역만 Noto Sans KR 가능
-
-#### 4. 허용 폰트 조합
-- Pretendard + RemixIcon (기본)
-- Noto Sans KR + RemixIcon (공공/문서형)
-- Pretendard + Noto Sans KR + RemixIcon (혼합형, 필요한 경우만)
-
-#### 5. 생성 규칙
-- 디자이너는 BRIEF를 읽고 팔레트와 폰트를 "선택 가능" 상태가 아니라 **실제 산출물에 적용된 상태**로 만들어야 한다
-- theme/font 관련 결정이 없으면 기본값을 사용하고, 어떤 기본값을 썼는지 결과 보고에 명시한다
-- 결과 보고 시 반드시 다음을 함께 적는다:
-  - `팔레트: {{palette-id}}`
-  - `폰트: Pretendard | Noto Sans KR | 혼합`
-
-#### 6. 검증 포인트
-- `<head>`에 올바른 theme CSS가 연결되었는가
-- font CSS 링크가 BRIEF 요구와 일치하는가
-- 다크모드 토글 시 전체 배경/표면/텍스트가 함께 반응하는가
-- 폰트 변경 시 레이아웃 붕괴가 없는가
-
-#### 7. 예시
-
-**Pretendard 기본형:**
-```html
-<link rel="stylesheet" href="../../_vendor/fonts/Pretendard/fonts.css">
-<link rel="stylesheet" href="../../_vendor/fonts/RemixIcon/remixicon.css">
-<link rel="stylesheet" href="../../_vendor/fde/themes/deep-navy.css">
-```
-
-**Noto Sans KR 공공형:**
-```html
-<link rel="stylesheet" href="../../_vendor/fonts/NotoSansKR/noto-sans-kr.css">
-<link rel="stylesheet" href="../../_vendor/fonts/RemixIcon/remixicon.css">
-<link rel="stylesheet" href="../../_vendor/fde/themes/fresh-green.css">
-```
-
-**혼합형:**
-```html
-<link rel="stylesheet" href="../../_vendor/fonts/Pretendard/fonts.css">
-<link rel="stylesheet" href="../../_vendor/fonts/NotoSansKR/noto-sans-kr.css">
-<link rel="stylesheet" href="../../_vendor/fonts/RemixIcon/remixicon.css">
-<link rel="stylesheet" href="../../_vendor/fde/themes/clean-mint.css">
-```
-
-주의: 폰트 변경은 단순 링크 추가로 끝내지 말고, 필요 시 `body` 또는 특정 문서 영역에 폰트 패밀리 적용 방식을 명시해야 한다.
-
----
-
-### HTML head 고정 블록
-
-모든 프로토타입의 `<head>`에 다음 순서로 반드시 포함한다:
-
-**기본형 예시 (Pretendard + theme 1개):**
-
 ```html
 <!DOCTYPE html>
 <html lang="ko">
@@ -376,7 +211,7 @@ fde-architect의 설계 문서를 받아 `.gido/prototypes/<name>/`에
   <script>
     (function() {
       const saved = localStorage.getItem('fde-theme');
-      if (saved === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      if (saved === 'dark') document.documentElement.classList.add('dark');
     })();
   </script>
 </head>
@@ -550,15 +385,7 @@ FDE 프레임워크 컴포넌트나 벤더 라이브러리 스타일을 조정�
 - 프레임워크 컴포넌트 클래스를 적극 활용 (btn, card, badge, form-*, table, sidebar 등)
 - 프레임워크 유틸리티 클래스 적극 활용 (flex, gap-*, p-*, m-*, text-*, bg-* 등)
 - 트랜지션: 프레임워크 transition-* 클래스 사용
-- 다크모드 기준은 반드시 `html[data-theme="dark"]`로 통일한다. `class="dark"` 방식 금지
-- CSS 변수는 `_vendor/fde/themes/*.css`와 `reset/tokens/components/utilities`에 실제 존재하는 것만 사용한다. `--color-bg-base`, `--color-bg-elevated`, `--color-text-primary` 같은 임의 토큰 생성/사용 금지
-- 배경 계열은 `--color-background`, `--color-surface`, `--color-surface-elevated`, 텍스트는 `--color-text`, `--color-text-secondary`, `--color-text-muted`를 우선 사용한다
-- 다크모드: dark-mode.js가 자동 처리되므로 토글/초기화 기준은 위 규칙에 맞춰야 한다
-
-### 벤더 전역 객체 사용 규칙
-- UMD 벤더는 전역 심볼 직접 호출 대신 `window.*` 접근을 우선한다 (`window.tippy`, `window.Notyf` 등)
-- 라이브러리 초기화 전 `typeof window.<lib> === 'function'` 또는 존재 여부를 확인하고, 없으면 안전하게 빠지거나 경고 로그만 남긴다
-- 차트/툴팁/토스트의 다크모드 판별도 `document.documentElement.getAttribute('data-theme') === 'dark'` 기준으로만 처리한다
+- 다크모드: dark-mode.js가 자동 처리 (에이전트는 신경 쓸 것 없음)
 
 ### 다크모드 토글 규칙 (CRITICAL — 중복 생성 금지)
 
@@ -569,19 +396,6 @@ FDE 프레임워크 컴포넌트나 벤더 라이브러리 스타일을 조정�
 - **JS에 다크모드 핸들러 금지**: `interactions.js`나 `app.js`에 `data-theme` 토글 로직을 직접 구현하지 않는다
 - **위임**: `<script src="../../_vendor/fde/dark-mode.js"></script>`가 body 하단에서 모든 것을 처리한다
 - **FOUC 방지**: head의 인라인 스크립트에서 `localStorage.getItem('fde-theme')`만 읽어 초기 테마를 설정한다
-
-### 생성 후 자체 검증 체크리스트
-- [ ] index.html의 FOUC 방지 스크립트가 `data-theme="dark"`를 설정하는가
-- [ ] **다크모드 토글 버튼이 1개만 존재하는가 (dark-mode.js 자동 생성분만)**
-- [ ] **HTML에 수동 다크모드 버튼(`#btn-dark-mode` 등)이 없는가**
-- [ ] **JS에 수동 다크모드 핸들러(`data-theme` 토글 로직)가 없는가**
-- [ ] custom CSS에 존재하지 않는 FDE 토큰명이 없는가
-- [ ] JS에서 `classList.contains('dark')` 또는 `classList.add('dark')`를 사용하지 않는가
-- [ ] Tippy/Notyf 등 UMD 라이브러리를 `window.*`로 안전하게 참조하는가
-- [ ] 전체 배경, 패널 배경, 텍스트 색상이 다크모드에서 함께 전환되는가
-- [ ] 콘솔 에러 없이 최초 로드되는가
-- [ ] 가이드 투어 버튼과 다크모드 토글이 topbar에서 함께 동작하는가
-
 
 ### JavaScript
 - jQuery + 벤더 라이브러리 사용 (위 목록 참조)
