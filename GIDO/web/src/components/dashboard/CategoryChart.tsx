@@ -7,14 +7,14 @@ interface CategoryChartProps {
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
-  'G-SFR': '#22c55e', // 기능
-  'G-DAR': '#a855f7', // 데이터
-  'G-COR': '#ef4444', // 제약
-  'G-PER': '#f97316', // 성능
-  'G-INR': '#3b82f6', // 인터페이스
-  'G-OPR': '#06b6d4', // 운영
-  'G-USR': '#ec4899', // 사용자경험
-  'G-TER': '#84cc16', // 테스트
+  'G-SFR': '#525252', // 기능
+  'G-DAR': '#525252', // 데이터
+  'G-COR': '#525252', // 제약
+  'G-PER': '#525252', // 성능
+  'G-INR': '#525252', // 인터페이스
+  'G-OPR': '#525252', // 운영
+  'G-USR': '#525252', // 사용자경험
+  'G-TER': '#525252', // 테스트
 };
 
 export function CategoryChart({ data }: CategoryChartProps) {
@@ -24,15 +24,15 @@ export function CategoryChart({ data }: CategoryChartProps) {
     .map(([key, value]) => ({
       name: key,
       value,
-      color: CATEGORY_COLORS[key] || '#6b7280',
+      color: CATEGORY_COLORS[key] || '#525252',
     }))
     .sort((a, b) => b.value - a.value);
 
   const tooltipStyle = {
-    backgroundColor: theme === 'dark' ? '#1f2937' : '#ffffff',
-    border: theme === 'dark' ? 'none' : '1px solid #e5e7eb',
+    backgroundColor: theme === 'dark' ? '#000000' : '#ffffff',
+    border: theme === 'dark' ? 'none' : '1px solid #e5e5e5',
     borderRadius: '8px',
-    color: theme === 'dark' ? '#ffffff' : '#111827',
+    color: theme === 'dark' ? '#ffffff' : '#000000',
   };
 
   return (
@@ -43,14 +43,14 @@ export function CategoryChart({ data }: CategoryChartProps) {
 
       <ResponsiveContainer width="100%" height={250}>
         <BarChart data={chartData} layout="vertical">
-          <CartesianGrid strokeDasharray="3 3" stroke={theme === 'dark' ? '#374151' : '#e5e7eb'} />
-          <XAxis type="number" stroke={theme === 'dark' ? '#9ca3af' : '#6b7280'} />
+          <CartesianGrid strokeDasharray="3 3" stroke={theme === 'dark' ? '#525252' : '#e5e5e5'} />
+          <XAxis type="number" stroke={theme === 'dark' ? '#525252' : '#525252'} />
           <YAxis
             type="category"
             dataKey="name"
-            stroke={theme === 'dark' ? '#9ca3af' : '#6b7280'}
+            stroke={theme === 'dark' ? '#525252' : '#525252'}
             width={60}
-            tick={{ fontSize: 12, fill: theme === 'dark' ? '#d1d5db' : '#374151' }}
+            tick={{ fontSize: 12, fill: theme === 'dark' ? '#e5e5e5' : '#525252' }}
           />
           <Tooltip
             contentStyle={tooltipStyle}

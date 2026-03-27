@@ -68,7 +68,7 @@ function CategoryAccordion({ category, rules, isOpen, onToggle }: CategoryAccord
   return (
     <div className="border border-gray-200 dark:border-gray-700  overflow-hidden">
       {/* 헤더 */}
-      <button
+      <button aria-label="섹션 펼치기/접기"
         onClick={onToggle}
         className={clsx(
           'w-full flex items-center justify-between p-4 text-left transition-colors',
@@ -172,14 +172,15 @@ export function Constitution() {
   const [severityFilter, setSeverityFilter] = useState<string>('all');
 
   // 규칙을 GIDO 헌법과 AI 기본법으로 분리
-  const { gidoRules, aiLawRules } = useMemo(() => {
-    if (!data?.rules) return { gidoRules: [], aiLawRules: [] };
+  const gidoRules = useMemo(() => {
+    if (!data?.rules) return [];
+    return data.rules.filter(r => r.category !== 'Korean AI Law');
+  }, [data]);
 
-    const gido = data.rules.filter(r => r.category !== 'Korean AI Law');
-    const aiLaw = data.rules.filter(r => r.category === 'Korean AI Law');
-
-    return { gidoRules: gido, aiLawRules: aiLaw };
-  }, [data?.rules]);
+  const aiLawRules = useMemo(() => {
+    if (!data?.rules) return [];
+    return data.rules.filter(r => r.category === 'Korean AI Law');
+  }, [data]);
 
   // 카테고리별 그룹화
   const groupedGidoRules = useMemo(() => {
@@ -358,8 +359,8 @@ export function Constitution() {
             {/* 탭 */}
             <div className="flex items-center gap-4 mb-4">
               <div className="flex bg-gray-100 dark:bg-gray-700  p-1">
-                <button
-                  onClick={() = aria-label="button"> setActiveTab('gido')}
+                <button aria-label="GIDO 규칙 탭"
+                  onClick={() => setActiveTab('gido')}
                   className={clsx(
                     'flex items-center gap-2 px-4 py-2  text-sm font-medium transition-colors',
                     activeTab === 'gido'
@@ -373,8 +374,8 @@ export function Constitution() {
                     {gidoRules.length}
                   </span>
                 </button>
-                <button
-                  onClick={() = aria-label="button"> setActiveTab('ailaw')}
+                <button aria-label="AI 기본법 탭"
+                  onClick={() => setActiveTab('ailaw')}
                   className={clsx(
                     'flex items-center gap-2 px-4 py-2  text-sm font-medium transition-colors',
                     activeTab === 'ailaw'

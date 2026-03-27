@@ -38,7 +38,7 @@ export function LlmStatusBadge({ online, provider, model, onClick }: LlmStatusBa
   return (
     <button
       onClick={onClick}
-      className={`flex items-center gap-1.5 px-2.5 py-1  text-xs font-medium transition-all ${config.bgColor} ${config.textColor} hover:opacity-80`}
+      className={`flex items-center gap-3 px-2.5 py-1.5  text-xs font-medium transition-all ${config.bgColor} ${config.textColor} hover:opacity-80`}
       title={online ? `${provider} ${model} 연결됨 (클릭하여 새로고침)` : "로컬 모드 (클릭하여 새로고침)"}
      aria-label="button">
       <span className={`w-2 h-2  ${config.dotColor}`} />

@@ -64,8 +64,8 @@ export function ExportButton({ specId }: ExportButtonProps) {
 
   return (
     <div className="relative">
-      <button
-        onClick={() = aria-label="button"> setIsOpen(!isOpen)}
+      <button aria-label="내보내기"
+        onClick={() => setIsOpen(!isOpen)}
         disabled={isExporting}
         className={clsx(
           'inline-flex items-center gap-2 px-3 py-1.5 text-sm  transition-colors',
@@ -93,9 +93,8 @@ export function ExportButton({ specId }: ExportButtonProps) {
           {/* 드롭다운 메뉴 */}
           <div className="absolute right-0 mt-2 w-40 bg-white dark:bg-gray-800   border border-gray-200 dark:border-gray-700 py-1 z-20">
             {exportOptions.map(({ format, label, icon: Icon }) => (
-              <button
-                key={format}
-                onClick={() = aria-label="button"> handleExport(format)}
+              <button key={format} aria-label={`${label}로 내보내기`}
+                onClick={() => handleExport(format)}
                 className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
               >
                 <Icon className="w-4 h-4" />

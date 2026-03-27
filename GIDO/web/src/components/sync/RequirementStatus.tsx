@@ -21,7 +21,7 @@ export function RequirementStatus({ implemented, missing }: RequirementStatusPro
       {/* 탭 */}
       <div className="flex gap-2 mb-4">
         <button
-          onClick={() = aria-label="button"> setActiveTab('missing')}
+          onClick={() => setActiveTab('missing')}
           className={clsx(
             'px-4 py-2  font-medium transition-colors',
             activeTab === 'missing'
@@ -33,7 +33,7 @@ export function RequirementStatus({ implemented, missing }: RequirementStatusPro
           미구현 ({missing.length})
         </button>
         <button
-          onClick={() = aria-label="button"> setActiveTab('implemented')}
+          onClick={() => setActiveTab('implemented')}
           className={clsx(
             'px-4 py-2  font-medium transition-colors',
             activeTab === 'implemented'

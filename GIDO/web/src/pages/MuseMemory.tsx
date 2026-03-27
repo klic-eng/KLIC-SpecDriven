@@ -23,6 +23,7 @@ export function MuseMemory() {
 
   useEffect(() => {
     if (markdown) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setContent(markdown);
     }
   }, [markdown]);
@@ -89,7 +90,7 @@ export function MuseMemory() {
             return (
               <button
                 key={tab.id}
-                onClick={() = aria-label="button"> {
+                onClick={() => {
                   setActiveTab(tab.id);
                   setEditing(false);
                 }}
@@ -120,13 +121,13 @@ export function MuseMemory() {
                     <button
                       onClick={handleSave}
                       disabled={updateMutation.isPending}
-                      className="flex items-center gap-2 px-4 py-2  text-white  hover: transition-colors disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-offset-1"
+                      className="flex items-center gap-3 px-4 py-2  text-white  hover: transition-colors disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-offset-1"
                      aria-label="button">
                       <Save className="w-4 h-4" />
                       저장
                     </button>
                     <button
-                      onClick={() = aria-label="button"> {
+                      onClick={() => {
                         setEditing(false);
                         setContent(markdown || '');
                       }}
@@ -140,7 +141,7 @@ export function MuseMemory() {
                 <div>
                   <div className="flex justify-end mb-3">
                     <button
-                      onClick={() = aria-label="button"> setEditing(true)}
+                      onClick={() => setEditing(true)}
                       className="px-3 py-1.5 text-sm bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300  hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
                     >
                       편집

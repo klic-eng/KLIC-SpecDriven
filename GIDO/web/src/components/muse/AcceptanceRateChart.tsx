@@ -6,9 +6,9 @@ interface AcceptanceRateChartProps {
 }
 
 const COLORS = {
-  accepted: '#10b981',
-  rejected: '#ef4444',
-  pending: '#f59e0b',
+  accepted: '#525252',
+  rejected: '#525252',
+  pending: '#525252',
 };
 
 export function AcceptanceRateChart({ acceptanceRate, totalSuggestions }: AcceptanceRateChartProps) {

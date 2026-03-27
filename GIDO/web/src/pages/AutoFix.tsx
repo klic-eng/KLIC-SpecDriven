@@ -157,9 +157,9 @@ export function AutoFix() {
 
           <div className="flex-1" />
 
-          <button
-            onClick={() = aria-label="button"> refetch()}
-            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700  transition-colors"
+          <button aria-label="새로고침"
+            onClick={() => refetch()}
+            className="p-3 hover:bg-gray-100 dark:hover:bg-gray-700  transition-colors"
             title="새로고침"
           >
             <RefreshCw className={clsx(
@@ -172,7 +172,7 @@ export function AutoFix() {
             <>
               <button
                 onClick={handleGenerate}
-                className="flex items-center gap-2 px-4 py-2  hover: text-white  transition-colors focus-visible:ring-2 focus-visible:ring-offset-1"
+                className="flex items-center gap-3 px-4 py-2  hover: text-white  transition-colors focus-visible:ring-2 focus-visible:ring-offset-1"
                aria-label="button">
                 <Wand2 className="w-4 h-4" />
                 LLM 생성 ({selectedIssues.size})
@@ -181,7 +181,7 @@ export function AutoFix() {
               <button
                 onClick={handleApply}
                 disabled={applyMutation.isPending}
-                className="flex items-center gap-2 px-4 py-2  hover: disabled:bg-gray-400 text-white  transition-colors focus-visible:ring-2 focus-visible:ring-offset-1"
+                className="flex items-center gap-3 px-4 py-2  hover: disabled:bg-gray-400 text-white  transition-colors focus-visible:ring-2 focus-visible:ring-offset-1"
                aria-label="button">
                 <Play className="w-4 h-4" />
                 적용 ({autoFixableSelected.length}/{selectedIssues.size})

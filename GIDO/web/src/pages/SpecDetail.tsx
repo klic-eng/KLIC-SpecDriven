@@ -223,9 +223,8 @@ export function SpecDetail() {
             <div className="flex items-center justify-between">
               <div className="flex">
                 {tabs.map(tab => (
-                  <button
-                    key={tab.key}
-                    onClick={() = aria-label="button"> setActiveTab(tab.key)}
+                  <button key={tab.key} aria-label={tab.label}
+                    onClick={() => setActiveTab(tab.key)}
                     disabled={!tab.content}
                     className={clsx(
                       'px-6 py-3 font-medium transition-colors border-b-2 -mb-px',
@@ -243,8 +242,8 @@ export function SpecDetail() {
 
               {/* 접기 컨트롤 */}
               <div className="flex items-center gap-2 pr-4">
-                <button
-                  onClick={() = aria-label="button"> setCollapsible(!collapsible)}
+                <button aria-label={collapsible ? '접기 모드 끄기' : '접기 모드 켜기'}
+                  onClick={() => setCollapsible(!collapsible)}
                   className={clsx(
                     'p-2  transition-colors',
                     collapsible
@@ -256,9 +255,9 @@ export function SpecDetail() {
                   <FoldVertical className="w-4 h-4" />
                 </button>
                 {collapsible && (
-                  <button
-                    onClick={() = aria-label="button"> setAllCollapsed(!allCollapsed)}
-                    className="p-2  bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+                  <button aria-label={allCollapsed ? '모두 펼치기' : '모두 접기'}
+                    onClick={() => setAllCollapsed(!allCollapsed)}
+                    className="p-3  bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
                     title={allCollapsed ? '모두 펼치기' : '모두 접기'}
                   >
                     {allCollapsed ? (

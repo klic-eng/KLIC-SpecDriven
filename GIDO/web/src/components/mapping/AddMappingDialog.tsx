@@ -165,7 +165,7 @@ export function AddMappingDialog({ isOpen, onClose }: AddMappingDialogProps) {
                 <div className="relative">
                   <button
                     type="button"
-                    onClick={() = aria-label="button"> setSpecDropdownOpen(!specDropdownOpen)}
+                    onClick={() => setSpecDropdownOpen(!specDropdownOpen)}
                     className="w-full flex items-center justify-between px-3 py-2.5 border border-gray-300 dark:border-gray-600  bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-left"
                   >
                     {specId ? (
@@ -190,7 +190,7 @@ export function AddMappingDialog({ isOpen, onClose }: AddMappingDialogProps) {
                           <button
                             key={spec.id}
                             type="button"
-                            onClick={() = aria-label="button"> selectSpec(spec.id)}
+                            onClick={() => selectSpec(spec.id)}
                             className={`w-full text-left px-3 py-2.5 hover: dark:hover:/30 transition-colors ${
                               specId === spec.id ? ' dark:/30' : ''
                             }`}
@@ -217,7 +217,7 @@ export function AddMappingDialog({ isOpen, onClose }: AddMappingDialogProps) {
                     <span className="font-mono text-sm  dark: break-all">{file}</span>
                     <button
                       type="button"
-                      onClick={() = aria-label="button"> setFile('')}
+                      onClick={() => setFile('')}
                       className="ml-auto  hover: flex-shrink-0"
                     >
                       <X className="w-4 h-4" />
@@ -256,7 +256,7 @@ export function AddMappingDialog({ isOpen, onClose }: AddMappingDialogProps) {
                         <button
                           key={result.file}
                           type="button"
-                          onClick={() = aria-label="button"> selectFile(result.file)}
+                          onClick={() => selectFile(result.file)}
                           className="w-full text-left px-3 py-2 hover: dark:hover:/30 transition-colors border-b border-gray-100 dark:border-gray-600/50 last:border-0"
                         >
                           <div className="flex items-start gap-2">

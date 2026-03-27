@@ -75,7 +75,7 @@ export function DeleteConfirmModal({
           <button
             onClick={onConfirm}
             disabled={isDeleting}
-            className="px-4 py-2 text-sm font-medium text-white  hover:  transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-offset-1"
+            className="px-4 py-2 text-sm font-medium text-white  hover:  transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-3 focus-visible:ring-2 focus-visible:ring-offset-1"
            aria-label="button">
             {isDeleting ? (
               <>

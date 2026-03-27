@@ -111,12 +111,12 @@ export function SpecTable({ specs, onDelete }: SpecTableProps) {
               </td>
               {onDelete && (
                 <td className="py-3 px-4 text-right">
-                  <button
-                    onClick={(e) = aria-label="button"> {
+                  <button aria-label="스펙 삭제"
+                    onClick={(e) => {
                       e.preventDefault();
                       onDelete(spec.id, spec.title);
                     }}
-                    className="p-2 text-gray-400 hover: hover: dark:hover:/20  transition-colors"
+                    className="p-3 text-gray-400 hover: hover: dark:hover:/20  transition-colors"
                     title="스펙 삭제"
                   >
                     <Trash2 className="w-4 h-4" />

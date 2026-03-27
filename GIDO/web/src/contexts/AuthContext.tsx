@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { parseJwt } from '../utils/jwt';
 
 // Google OAuth 타입 정의
+/* eslint-disable @typescript-eslint/no-namespace */
 declare global {
   namespace google {
     namespace accounts {
@@ -15,6 +16,7 @@ declare global {
     }
   }
 }
+/* eslint-enable @typescript-eslint/no-namespace */
 
 interface AuthContextType {
   isAuthenticated: boolean;
@@ -101,6 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const context = useContext(AuthContext);
   if (context === undefined) {

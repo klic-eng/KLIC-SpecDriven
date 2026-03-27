@@ -30,10 +30,10 @@ export function Validation() {
   }
 
   const rfcChartData = [
-    { name: 'MUST', value: data.rfc2119_stats.must, color: '#ef4444' },
-    { name: 'SHALL', value: data.rfc2119_stats.shall, color: '#f97316' },
-    { name: 'SHOULD', value: data.rfc2119_stats.should, color: '#eab308' },
-    { name: 'MAY', value: data.rfc2119_stats.may, color: '#22c55e' },
+    { name: 'MUST', value: data.rfc2119_stats.must, color: '#525252' },
+    { name: 'SHALL', value: data.rfc2119_stats.shall, color: '#525252' },
+    { name: 'SHOULD', value: data.rfc2119_stats.should, color: '#525252' },
+    { name: 'MAY', value: data.rfc2119_stats.may, color: '#525252' },
   ].filter(d => d.value > 0);
 
   return (

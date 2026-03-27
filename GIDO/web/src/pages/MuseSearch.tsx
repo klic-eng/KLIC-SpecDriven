@@ -59,11 +59,11 @@ export function MuseSearch() {
               className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600  bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
             />
           </div>
-          <button
+          <button aria-label="검색"
             onClick={handleSearch}
             disabled={query.length === 0}
             className="px-6 py-2  text-white  hover: transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-offset-1"
-           aria-label="button">
+>
             검색
           </button>
         </div>
@@ -80,7 +80,7 @@ export function MuseSearch() {
             {LAYERS.map((layer) => (
               <button
                 key={layer}
-                onClick={() = aria-label="button"> toggleLayer(layer)}
+                onClick={() => toggleLayer(layer)}
                 className={`px-3 py-1.5  text-sm transition-colors ${
                   selectedLayers.includes(layer)
                     ? ' text-white'

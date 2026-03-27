@@ -44,9 +44,8 @@ export function QuickActions({ onAction, disabled }: Props) {
       {actions.map((action) => {
         const Icon = action.icon;
         return (
-          <button
-            key={action.id}
-            onClick={() = aria-label="button"> onAction(action.id)}
+          <button key={action.id} aria-label={action.label}
+            onClick={() => onAction(action.id)}
             disabled={disabled}
             className={`flex items-center gap-2 px-4 py-2  text-white text-sm font-medium transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed ${action.color}`}
           >

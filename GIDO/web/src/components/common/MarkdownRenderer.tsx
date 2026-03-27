@@ -148,9 +148,8 @@ function CollapsibleSection({
 
   return (
     <div className="collapsible-section mb-4">
-      <button
-        type="button"
-        onClick={() = aria-label="button"> setIsOpen(!isOpen)}
+      <button type="button" aria-label="섹션 접기/펼치기"
+        onClick={() => setIsOpen(!isOpen)}
         className="w-full flex items-center justify-between gap-2 py-2 px-3  bg-gray-100 dark:bg-gray-700/50 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors cursor-pointer select-none"
       >
         <div className="flex items-center gap-2">
@@ -326,7 +325,7 @@ export function MarkdownRenderer({
       const text = extractText(children);
 
       // 요구사항 라인 감지 (티어 이모지 + ID 패턴)
-      const isRequirement = /^[🟢🔵🟡🔴]\s*\*?\*?\[?G-[A-Z]{3}/.test(text);
+      const isRequirement = /^[🟢🔵🟡🔴]\s*\*?\*?\[?G-[A-Z]{3}/u.test(text);
 
       if (highlightRequirements && isRequirement) {
         // 티어 판단
@@ -376,7 +375,7 @@ export function MarkdownRenderer({
       const text = extractText(children);
 
       // 요구사항 라인 감지
-      if (highlightRequirements && /[🟢🔵🟡🔴]\s*\*?\*?\[?G-[A-Z]{3}/.test(text)) {
+      if (highlightRequirements && /[🟢🔵🟡🔴]\s*\*?\*?\[?G-[A-Z]{3}/u.test(text)) {
         let tier = 'mvp';
         if (text.includes('🔵')) tier = 'core';
         else if (text.includes('🟡')) tier = 'product';

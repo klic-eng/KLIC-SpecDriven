@@ -95,7 +95,7 @@ export function ReviewPanel({
         {(status === '초안' || status === '반려') && onStartReview && (
           <button
             onClick={onStartReview}
-            className="w-full flex items-center justify-center gap-2 px-4 py-2.5   hover: text-white font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-1"
+            className="w-full flex items-center justify-center gap-3 px-4 py-2.5   hover: text-white font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-1"
            aria-label="button">
             <Search className="w-4 h-4" />
             검토 시작
@@ -120,8 +120,8 @@ export function ReviewPanel({
             <div className="flex gap-2">
               {onApprove && (
                 <button
-                  onClick={() = aria-label="button"> onApprove(comment)}
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5   hover: text-white font-medium transition-colors"
+                  onClick={() => onApprove(comment)}
+                  className="flex-1 flex items-center justify-center gap-3 px-4 py-2.5   hover: text-white font-medium transition-colors"
                 >
                   <CheckCircle className="w-4 h-4" />
                   승인
@@ -129,14 +129,14 @@ export function ReviewPanel({
               )}
               {onReject && (
                 <button
-                  onClick={() = aria-label="button"> {
+                  onClick={() => {
                     if (!comment.trim()) {
                       alert('반려 시 사유를 입력해주세요.');
                       return;
                     }
                     onReject(comment);
                   }}
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5   hover: text-white font-medium transition-colors"
+                  className="flex-1 flex items-center justify-center gap-3 px-4 py-2.5   hover: text-white font-medium transition-colors"
                 >
                   <XCircle className="w-4 h-4" />
                   반려
@@ -161,7 +161,7 @@ export function ReviewPanel({
       {pendingCRs.length > 0 && (
         <div className="border-t border-gray-200 dark:border-gray-700">
           <button
-            onClick={() = aria-label="button"> setShowChangeRequests(!showChangeRequests)}
+            onClick={() => setShowChangeRequests(!showChangeRequests)}
             className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
           >
             <span className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -197,7 +197,7 @@ export function ReviewPanel({
       {data.reviews && data.reviews.length > 0 && (
         <div className="border-t border-gray-200 dark:border-gray-700">
           <button
-            onClick={() = aria-label="button"> setShowHistory(!showHistory)}
+            onClick={() => setShowHistory(!showHistory)}
             className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
           >
             <span className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">

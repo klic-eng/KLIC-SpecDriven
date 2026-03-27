@@ -132,7 +132,7 @@ function TrendItem({ trend }: TrendItemProps) {
           <polyline
             points={points}
             fill="none"
-            stroke={trend.trend === 'improving' ? '#22c55e' : trend.trend === 'declining' ? '#ef4444' : '#6b7280'}
+            stroke={trend.trend === 'improving' ? '#525252' : trend.trend === 'declining' ? '#525252' : '#525252'}
             strokeWidth="2"
           />
         </svg>

@@ -55,7 +55,7 @@ function FileItem({
     <div>
       <button
         onClick={onToggle}
-        className="w-full flex items-center gap-2 px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors focus-visible:ring-2 focus-visible:ring-offset-1"
+        className="w-full flex items-center gap-3 px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors focus-visible:ring-2 focus-visible:ring-offset-1"
        aria-label="button">
         {isExpanded ? (
           <ChevronDown className="w-4 h-4 text-gray-400" />

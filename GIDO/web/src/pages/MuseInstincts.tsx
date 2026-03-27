@@ -75,7 +75,7 @@ export function MuseInstincts() {
           </label>
 
           <button
-            onClick={() = aria-label="button"> exportMutation.mutate(undefined)}
+            onClick={() => exportMutation.mutate(undefined)}
             disabled={exportMutation.isPending}
             className="flex items-center gap-2 px-4 py-2 bg-gray-600 text-white  hover:bg-gray-700 transition-colors disabled:opacity-50"
           >
@@ -89,7 +89,7 @@ export function MuseInstincts() {
       <div className="bg-white dark:bg-gray-800  p-4  border border-gray-200 dark:border-gray-700">
         <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={() = aria-label="button"> setSelectedDomain(undefined)}
+            onClick={() => setSelectedDomain(undefined)}
             className={`px-3 py-1.5  text-sm transition-colors ${
               !selectedDomain
                 ? ' text-white'
@@ -101,7 +101,7 @@ export function MuseInstincts() {
           {DOMAINS.map((domain) => (
             <button
               key={domain}
-              onClick={() = aria-label="button"> setSelectedDomain(domain)}
+              onClick={() => setSelectedDomain(domain)}
               className={`px-3 py-1.5  text-sm transition-colors ${
                 selectedDomain === domain
                   ? ' text-white'
@@ -130,7 +130,7 @@ export function MuseInstincts() {
               </div>
             </div>
             <button
-              onClick={() = aria-label="button"> handleEvolve(selectedDomain)}
+              onClick={() => handleEvolve(selectedDomain)}
               className="px-4 py-2  text-white  hover: transition-colors"
             >
               진화

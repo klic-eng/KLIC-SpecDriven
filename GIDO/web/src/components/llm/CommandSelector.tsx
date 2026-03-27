@@ -15,9 +15,8 @@ export function CommandSelector({ commands, value, onChange, disabled }: Props) 
       </label>
       <div className="space-y-1 max-h-64 overflow-y-auto">
         {commands.map((cmd) => (
-          <button
-            key={cmd.name}
-            onClick={() = aria-label="button"> onChange(cmd.name)}
+          <button key={cmd.name} aria-label={cmd.name}
+            onClick={() => onChange(cmd.name)}
             disabled={disabled}
             className={`w-full text-left px-3 py-2  transition-colors ${
               value === cmd.name

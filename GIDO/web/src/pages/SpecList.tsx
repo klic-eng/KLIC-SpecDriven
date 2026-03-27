@@ -51,13 +51,14 @@ export function SpecList() {
       <Header title="스펙 목록" />
 
       <div className="p-6">
+        <h1 className="text-5xl font-bold text-gray-900 dark:text-gray-100 mb-6">스펙 목록</h1>
         <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700">
           <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
             <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
               전체 스펙 ({data.total}개)
             </h2>
-            <button
-              onClick={() = aria-label="button"> setIsCreateOpen(true)}
+            <button aria-label="새 스펙 생성"
+              onClick={() => setIsCreateOpen(true)}
               className="px-4 py-2  hover: text-white text-sm font-medium  flex items-center gap-2 transition-colors"
             >
               <Plus className="w-4 h-4" />

@@ -1,9 +1,22 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 interface LlmStatus {
   online: boolean;
   provider: string | null;
   model: string | null;
+}
+
+async function fetchLlmStatus(): Promise<LlmStatus | null> {
+  try {
+    const response = await fetch('/api/assistant/status');
+    if (response.ok) {
+      return response.json();
+    }
+    return null;
+  } catch (error) {
+    console.error('Failed to fetch LLM status:', error);
+    return null;
+  }
 }
 
 export function useLlmStatus() {
@@ -13,20 +26,16 @@ export function useLlmStatus() {
     model: null,
   });
 
-  const refetch = async () => {
-    try {
-      const response = await fetch('/api/assistant/status');
-      if (response.ok) {
-        const data = await response.json();
-        setStatus(data);
-      }
-    } catch (error) {
-      console.error('Failed to fetch LLM status:', error);
-    }
-  };
+  const refetch = useCallback(() => {
+    fetchLlmStatus().then(data => {
+      if (data) setStatus(data);
+    });
+  }, []);
 
   useEffect(() => {
-    refetch();
+    fetchLlmStatus().then(data => {
+      if (data) setStatus(data);
+    });
   }, []);
 
   return { ...status, refetch };

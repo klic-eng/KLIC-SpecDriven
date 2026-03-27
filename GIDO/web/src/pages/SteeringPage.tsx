@@ -184,14 +184,14 @@ export function SteeringPage() {
             {mode === 'view' ? (
               <button
                 onClick={handleEdit}
-                className="inline-flex items-center gap-2 px-4 py-2  text-white  hover: transition-colors text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-1"
+                className="inline-flex items-center gap-3 px-4 py-2  text-white  hover: transition-colors text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-1"
                aria-label="button">
                 편집
               </button>
             ) : (
               <>
                 <button
-                  onClick={() = aria-label="button"> setMode('view')}
+                  onClick={() => setMode('view')}
                   className="px-4 py-2 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-600  hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-sm"
                 >
                   취소
@@ -199,7 +199,7 @@ export function SteeringPage() {
                 <button
                   onClick={handleSave}
                   disabled={saveStatus === 'saving'}
-                  className="inline-flex items-center gap-2 px-4 py-2  text-white  hover: disabled:opacity-50 transition-colors text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-1"
+                  className="inline-flex items-center gap-3 px-4 py-2  text-white  hover: disabled:opacity-50 transition-colors text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-1"
                  aria-label="button">
                   {saveStatus === 'saving' ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -214,7 +214,7 @@ export function SteeringPage() {
             <button
               onClick={handleGenerate}
               disabled={generateMutation.isPending || !steering?.exists}
-              className="inline-flex items-center gap-2 px-4 py-2  text-white  hover: disabled:opacity-50 transition-colors text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-1"
+              className="inline-flex items-center gap-3 px-4 py-2  text-white  hover: disabled:opacity-50 transition-colors text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-1"
               title={!steering?.exists ? 'steering.md가 없습니다' : 'pre-steering.md 생성'}
              aria-label="button">
               {generateMutation.isPending ? (
@@ -388,7 +388,7 @@ export function SteeringPage() {
                     className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700 overflow-hidden"
                   >
                     <button
-                      onClick={() = aria-label="button"> toggleAxis(axis.key)}
+                      onClick={() => toggleAxis(axis.key)}
                       className={clsx(
                         'w-full flex items-center justify-between px-5 py-4 transition-colors',
                         isOpen
@@ -443,7 +443,7 @@ export function SteeringPage() {
             {steering?.exists && content.includes('## Steering 승인') && (
               <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700 overflow-hidden">
                 <button
-                  onClick={() = aria-label="button"> toggleAxis('product')}
+                  onClick={() => toggleAxis('product')}
                   className="w-full flex items-center justify-between px-5 py-4 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
                 >
                   <div className="flex items-center gap-3">

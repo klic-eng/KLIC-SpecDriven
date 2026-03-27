@@ -107,8 +107,8 @@ export function ChangeRequestCard({ data, onApprove, onReject }: ChangeRequestCa
       {data.status === '대기중' && (onApprove || onReject) && (
         <div className="flex gap-2 pt-2 border-t border-gray-200 dark:border-gray-700">
           {onApprove && (
-            <button
-              onClick={() = aria-label="button"> onApprove(data.cr_id)}
+            <button aria-label="승인"
+              onClick={() => onApprove(data.cr_id)}
               className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5   hover: text-white text-sm font-medium transition-colors"
             >
               <CheckCircle className="w-4 h-4" />
@@ -116,8 +116,8 @@ export function ChangeRequestCard({ data, onApprove, onReject }: ChangeRequestCa
             </button>
           )}
           {onReject && (
-            <button
-              onClick={() = aria-label="button"> onReject(data.cr_id)}
+            <button aria-label="반려"
+              onClick={() => onReject(data.cr_id)}
               className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5   hover: text-white text-sm font-medium transition-colors"
             >
               <XCircle className="w-4 h-4" />

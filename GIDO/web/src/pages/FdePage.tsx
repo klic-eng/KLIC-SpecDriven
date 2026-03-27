@@ -70,8 +70,8 @@ export function FdePage() {
         {/* 생성 버튼 */}
         <div className="flex justify-end">
           <button
-            onClick={() = aria-label="button"> setShowCreate(true)}
-            className="flex items-center gap-2 px-4 py-2   hover: text-white font-medium transition-colors"
+            onClick={() => setShowCreate(true)}
+            className="flex items-center gap-3 px-4 py-2   hover: text-white font-medium transition-colors"
           >
             <Plus className="w-4 h-4" />
             새 프로토타입
@@ -214,7 +214,7 @@ function CreateModal({ onClose }: { onClose: () => void }) {
           <button
             onClick={handleSubmit}
             disabled={!name.trim() || create.isPending}
-            className="flex items-center gap-2 px-4 py-2   hover: disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium focus-visible:ring-2 focus-visible:ring-offset-1"
+            className="flex items-center gap-3 px-4 py-2   hover: disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium focus-visible:ring-2 focus-visible:ring-offset-1"
            aria-label="button">
             {create.isPending ? '생성 중...' : '생성'}
           </button>
@@ -280,7 +280,7 @@ function PrototypeCard({
               <button onClick={handleRename} className="p-3  hover: focus-visible:ring-2 focus-visible:ring-offset-1" aria-label="button">
                 <Save className="w-4 h-4" />
               </button>
-              <button onClick={() = aria-label="button"> setRenaming(false)} className="p-1 text-gray-400 hover:text-gray-600">
+              <button onClick={() => setRenaming(false)} className="p-3 text-gray-400 hover:text-gray-600">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -303,15 +303,15 @@ function PrototypeCard({
         {/* 액션 버튼 */}
         <div className="flex items-center gap-1 flex-shrink-0">
           <button
-            onClick={(e) = aria-label="button"> { e.stopPropagation(); setRenaming(true); setNewName(proto.name); }}
-            className="p-2  text-gray-400 hover: hover: dark:hover:/20 transition-colors"
+            onClick={(e) => { e.stopPropagation(); setRenaming(true); setNewName(proto.name); }}
+            className="p-3  text-gray-400 hover: hover: dark:hover:/20 transition-colors"
             title="이름 변경"
           >
             <Pencil className="w-4 h-4" />
           </button>
           <button
-            onClick={(e) = aria-label="button"> { e.stopPropagation(); setConfirmDelete(true); }}
-            className="p-2  text-gray-400 hover: hover: dark:hover:/20 transition-colors"
+            onClick={(e) => { e.stopPropagation(); setConfirmDelete(true); }}
+            className="p-3  text-gray-400 hover: hover: dark:hover:/20 transition-colors"
             title="삭제"
           >
             <Trash2 className="w-4 h-4" />
@@ -348,7 +348,7 @@ function PrototypeCard({
                 {deleteProto.isPending ? '삭제 중...' : '삭제'}
               </button>
               <button
-                onClick={() = aria-label="button"> setConfirmDelete(false)}
+                onClick={() => setConfirmDelete(false)}
                 className="px-3 py-1.5  text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 text-sm"
               >
                 취소
@@ -378,7 +378,7 @@ function PrototypeCard({
                     <div className="flex items-center gap-1">
                       {v.has_index && (
                         <button
-                          onClick={(e) = aria-label="button"> {
+                          onClick={(e) => {
                             e.stopPropagation();
                             window.open(`/.gido/prototypes/${proto.name}/${v.id}/index.html`, '_blank');
                           }}
@@ -389,12 +389,12 @@ function PrototypeCard({
                         </button>
                       )}
                       <button
-                        onClick={() = aria-label="button"> {
+                        onClick={() => {
                           if (window.confirm(`'${v.id}' 포트폴리오를 삭제하시겠습니까?`)) {
                             deleteVariant.mutate({ name: proto.name, variant: v.id });
                           }
                         }}
-                        className="p-1 ml-1 text-gray-400 hover: transition-colors"
+                        className="p-3 ml-1 text-gray-400 hover: transition-colors"
                         title="포트폴리오 삭제"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -414,19 +414,19 @@ function PrototypeCard({
                 {proto.briefs.map((brief) => (
                   <div key={brief} className="flex items-center gap-1">
                     <button
-                      onClick={() = aria-label="button"> onViewBrief(brief)}
+                      onClick={() => onViewBrief(brief)}
                       className="flex items-center gap-1.5 px-3 py-1.5   dark:/20  dark: text-sm hover: dark:hover:/40 transition-colors border  dark:"
                     >
                       <FileText className="w-3.5 h-3.5" />
                       {brief}
                     </button>
                     <button
-                      onClick={() = aria-label="button"> {
+                      onClick={() => {
                         if (window.confirm(`'${brief}' 브리프를 삭제하시겠습니까?`)) {
                           deleteBrief.mutate({ name: proto.name, brief });
                         }
                       }}
-                      className="p-1 text-gray-400 hover: transition-colors"
+                      className="p-3 text-gray-400 hover: transition-colors"
                       title="브리프 삭제"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -477,7 +477,7 @@ function BriefModal({ name, brief, onClose }: { name: string; brief: string; onC
             {!editing && data?.content && (
               <button
                 onClick={startEdit}
-                className="flex items-center gap-1 px-3 py-1.5  text-sm  dark: hover: dark:hover:/20 transition-colors"
+                className="flex items-center gap-3 px-3 py-1.5  text-sm  dark: hover: dark:hover:/20 transition-colors"
                aria-label="button">
                 <Pencil className="w-4 h-4" />
                 편집
@@ -506,7 +506,7 @@ function BriefModal({ name, brief, onClose }: { name: string; brief: string; onC
               />
               <div className="flex justify-end gap-2">
                 <button
-                  onClick={() = aria-label="button"> setEditing(false)}
+                  onClick={() => setEditing(false)}
                   className="px-4 py-2  text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                 >
                   취소
@@ -514,7 +514,7 @@ function BriefModal({ name, brief, onClose }: { name: string; brief: string; onC
                 <button
                   onClick={handleSave}
                   disabled={save.isPending}
-                  className="flex items-center gap-2 px-4 py-2   hover: disabled:opacity-50 text-white font-medium"
+                  className="flex items-center gap-3 px-4 py-2   hover: disabled:opacity-50 text-white font-medium"
                  aria-label="button">
                   <Save className="w-4 h-4" />
                   {save.isPending ? '저장 중...' : '저장'}

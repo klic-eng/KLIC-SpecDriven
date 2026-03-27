@@ -83,7 +83,7 @@ export function HadaReview() {
             </p>
           </div>
           <button
-            onClick={() = aria-label="button"> setIsCreating(true)}
+            onClick={() => setIsCreating(true)}
             className="px-4 py-2  text-white  hover: transition"
           >
             + 새 리뷰
@@ -184,7 +184,7 @@ function ReviewCard({
           <p className="text-xs text-gray-500 mt-1">{formatDate(review.timestamp)}</p>
         </div>
         <button
-          onClick={(e) = aria-label="button"> {
+          onClick={(e) => {
             e.stopPropagation();
             onDelete();
           }}
@@ -360,7 +360,7 @@ function CreateReviewForm({
 function AgentExecutionPanel() {
   const [selectedAgent, setSelectedAgent] = useState<AgentType | null>(null);
   const [task, setTask] = useState('');
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useState<unknown>(null);
 
   const executeMutation = useMutation({
     mutationFn: (request: { agent: AgentType; task: string }) =>
@@ -378,7 +378,7 @@ function AgentExecutionPanel() {
             {result.emoji} {result.agent}
           </h2>
           <button
-            onClick={() = aria-label="button"> {
+            onClick={() => {
               setSelectedAgent(null);
               setResult(null);
               setTask('');
@@ -411,7 +411,7 @@ function AgentExecutionPanel() {
             {AGENTS.map((agent) => (
               <button
                 key={agent.type}
-                onClick={() = aria-label="button"> setSelectedAgent(agent.type)}
+                onClick={() => setSelectedAgent(agent.type)}
                 className={`p-3  border-2 text-center transition ${
                   selectedAgent === agent.type
                     ? '  dark:/20'
@@ -439,7 +439,7 @@ function AgentExecutionPanel() {
           />
         </div>
         <button
-          onClick={() = aria-label="button"> selectedAgent && executeMutation.mutate({ agent: selectedAgent, task })}
+          onClick={() => selectedAgent && executeMutation.mutate({ agent: selectedAgent, task })}
           disabled={!selectedAgent || !task || executeMutation.isPending}
           className="w-full px-4 py-2  text-white  hover: transition disabled:opacity-50"
         >

@@ -30,9 +30,9 @@ export function GapAnalysis() {
   }
 
   const getBarColor = (rate: number) => {
-    if (rate >= 90) return '#22c55e';
-    if (rate >= 70) return '#eab308';
-    return '#ef4444';
+    if (rate >= 90) return '#525252';
+    if (rate >= 70) return '#525252';
+    return '#525252';
   };
 
   const chartData = data.specs.map(spec => ({
@@ -85,20 +85,20 @@ export function GapAnalysis() {
           </h3>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={chartData} layout="vertical">
-              <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-              <XAxis type="number" domain={[0, 100]} stroke="#9ca3af" />
-              <YAxis type="category" dataKey="name" stroke="#9ca3af" width={120} tick={{ fontSize: 12 }} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#525252" />
+              <XAxis type="number" domain={[0, 100]} stroke="#525252" />
+              <YAxis type="category" dataKey="name" stroke="#525252" width={120} tick={{ fontSize: 12 }} />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: '#1f2937',
+                  backgroundColor: '#000000',
                   border: 'none',
                   borderRadius: '8px',
                   color: 'white',
                 }}
                 formatter={(value) => [`${Number(value).toFixed(1)}%`, '매치율']}
               />
-              <ReferenceLine x={90} stroke="#22c55e" strokeDasharray="3 3" label={{ value: '90%', fill: '#22c55e' }} />
-              <ReferenceLine x={70} stroke="#eab308" strokeDasharray="3 3" label={{ value: '70%', fill: '#eab308' }} />
+              <ReferenceLine x={90} stroke="#525252" strokeDasharray="3 3" label={{ value: '90%', fill: '#525252' }} />
+              <ReferenceLine x={70} stroke="#525252" strokeDasharray="3 3" label={{ value: '70%', fill: '#525252' }} />
               <Bar dataKey="rate" radius={[0, 4, 4, 0]}>
                 {chartData.map((entry, index) => (
                   <Cell key={`cell-${index}`} fill={entry.color} />

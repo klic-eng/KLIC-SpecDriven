@@ -25,9 +25,8 @@ export function Collapsible({
 
   return (
     <div className={clsx('collapsible', className)}>
-      <button
-        type="button"
-        onClick={() = aria-label="button"> setIsOpen(!isOpen)}
+      <button type="button" aria-label="섹션 접기/펼치기"
+        onClick={() => setIsOpen(!isOpen)}
         className={clsx(
           'w-full flex items-center justify-between gap-2 py-2 px-3 ',
           'bg-gray-100 dark:bg-gray-700/50 hover:bg-gray-200 dark:hover:bg-gray-700',

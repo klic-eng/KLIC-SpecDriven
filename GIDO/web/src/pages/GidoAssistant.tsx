@@ -154,8 +154,8 @@ export function GidoAssistant() {
       {/* 입력 영역 */}
       <div className="p-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
         <div className="flex gap-3">
-          <button
-            onClick={() = aria-label="button"> assistant.clear()}
+          <button aria-label="대화 초기화"
+            onClick={() => assistant.clear()}
             disabled={assistant.messages.length === 0 || assistant.isLoading}
             className="p-3  bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-600 dark:text-gray-300 disabled:opacity-50 transition-colors"
             title="대화 초기화"
@@ -176,7 +176,7 @@ export function GidoAssistant() {
             <button
               onClick={handleSend}
               disabled={!input.trim() || !selectedSpec || assistant.isLoading}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-3   hover: disabled:bg-gray-400 text-white transition-colors disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-offset-1"
+              className="absolute right-2 bottom-3 p-3   hover: disabled:bg-gray-400 text-white transition-colors disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-offset-1"
              aria-label="button">
               <Send className="w-5 h-5" />
             </button>
