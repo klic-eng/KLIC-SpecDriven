@@ -6,13 +6,13 @@ keep_threshold = 0.0
 crash_pattern = "error\\[|FAILED|panic"
 
 [commands]
-metric = "cargo test --lib 2>&1 | grep -oP '\\d+ passed'"
+metric = "cd /mnt/d/DEV/KLIC-SpecDriven/GIDO && cargo test --lib 2>&1 | grep -oP '\\d+ passed'"
 
 [timeout]
 experiment_seconds = 120
 
 [[guards]]
 name = "clippy_warnings"
-command = "cargo clippy -- -W clippy::all 2>&1 | grep -c 'warning\\['"
+command = "cd /mnt/d/DEV/KLIC-SpecDriven/GIDO && cargo clippy -- -W clippy::all 2>&1 | grep -c 'warning\\['"
 extract_pattern = "(\\d+)"
 maximum = 5
