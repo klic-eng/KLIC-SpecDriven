@@ -12,6 +12,23 @@ arguments:
     description: Output format (text, json, markdown)
     required: false
     type: string
+options:
+  - name: --verbose
+    description: Show detailed status with per-spec breakdown
+    type: boolean
+    default: false
+  - name: --format
+    description: Output format (text, json, markdown)
+    type: string
+    default: text
+  - name: --tier
+    description: Filter by tier (mvp, core, product, rfp)
+    type: string
+    default: all
+  - name: --output
+    description: Write report to file path
+    type: string
+    default: stdout
 examples:
   - command: gido project status
     description: Show project status
@@ -100,6 +117,7 @@ gido project status [options]
     .gido/ 디렉토리 존재 확인
     ├─ 존재하지 않음 → 에러: "No project found" (exit 1)
     └─ 존재함 → 계속
+    [Gate: .gido/ 미존재 시 즉시 종료]
     ↓
 ### Step 2: 스펙 수집 및 집계
     .gido/specs/ 디렉토리에서 모든 스펙 파일 로드
@@ -109,6 +127,7 @@ gido project status [options]
     --tier 플래그 지정?
     ├─ YES → 해당 티어만 필터링
     └─ NO  → 전체 티어 포함
+    [Gate: --tier 값이 유효하지 않으면 에러 메시지 + exit 1]
     ↓
 ### Step 3: 메트릭 수집
     구현 현황 (완료/진행중/대기중) 집계
@@ -127,7 +146,10 @@ gido project status [options]
     └─ text     → 기본 텍스트 출력 (default)
     ↓
 ### Step 5: 결과 출력 및 종료
-    포맷팅된 결과 stdout 출력
+    --output 플래그 지정?
+    ├─ YES → 파일에 기록 (경로가 유효하지 않으면 에러)
+    └─ NO  → stdout 출력
+    [Gate: --format 값이 유효하지 않으면 에러 메시지 + exit 1]
     exit code 0 반환
 ```
 
@@ -243,6 +265,9 @@ Includes detailed breakdowns of:
 | `.gido/data/trends/` 비어있음 | 최근 활동 섹션 생략 |
 | 매우 큰 프로젝트 (스펙 100+) | `--tier` 필터링 권장 안내 |
 | TRUST+ 점수 산출 불가 | "N/A" 표시, 에러로 처리하지 않음 |
+| 스펙 세트가 일부만 로드 가능한 경우 | 로드 성공한 스펙만 표시하고 실패 대안을 경고로 출력 **SHOULD** |
+| 구현 중 스펙 변경 요청이 감지된 경우 | 변경된 스펙 목록을 별도 섹션으로 표시 **SHALL** |
+| `--output` 경로에 쓰기 권한 없음 | 에러 메시지 출력 후 stdout 대안으로 폴백 **SHOULD** |
 
 ## 최종 출력
 
@@ -297,6 +322,21 @@ gido project status --format markdown --output STATUS.md
 ```
 
 Generates status document.
+
+## 에이전트 연동 (Agent Invocation)
+
+`gido project status`는 내부적으로 다음 에이전트를 호출할 수 있다:
+
+| 단계 | 호출 대상 | 목적 |
+|------|-----------|------|
+| 품질 수집 | `gido:check:quality` 에이전트 호출 | TRUST+ 점수 및 품질 메트릭 수집 |
+| 스펙 검증 | `gido:check:spec` Agent 도구 | 스펙 형식 유효성 검증 |
+| 갭 분석 | `gido:analyze:gap` 에이전트 호출 | 구현 누락 현황 집계 |
+
+### Agent 도구 상세
+
+- **에이전트 호출 순서**: 스펙 수집 → 품질 에이전트 호출 → 갭 분석 Agent 도구 순서로 실행되며, 각 단계는 독립적으로 실패할 수 있다.
+- **에이전트 호출 실패 시**: 해당 섹션을 "N/A"로 표시하고 나머지 섹션은 정상 출력한다. Agent 도구 타임아웃은 60초를 적용 **MUST** 한다.
 
 ## Related Commands
 

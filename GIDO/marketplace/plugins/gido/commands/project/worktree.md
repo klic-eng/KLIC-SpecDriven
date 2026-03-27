@@ -21,6 +21,33 @@ arguments:
     description: Base branch (default: main/master)
     required: false
     type: string
+options:
+  - name: --spec
+    description: Spec ID to create worktree for
+    type: string
+  - name: --branch
+    description: Branch name (auto-generated from spec if omitted)
+    type: string
+  - name: --base
+    description: Base branch for worktree creation
+    type: string
+    default: main
+  - name: --location
+    description: Worktree directory location
+    type: string
+    default: .worktrees/
+  - name: --no-setup
+    description: Skip dependency installation
+    type: boolean
+    default: false
+  - name: --no-verify
+    description: Skip baseline test verification
+    type: boolean
+    default: false
+  - name: --force
+    description: Force operation (skip confirmation prompts)
+    type: boolean
+    default: false
 examples:
   - command: gido project worktree create --spec AUTH-001
     description: Create worktree for AUTH-001 spec
@@ -157,6 +184,30 @@ project-root/
 | `.gido/config/` | 심볼릭 링크 | 헌법 규칙 일관성 |
 | `.gido/muse/` | 심볼릭 링크 | MUSE 학습 데이터 공유 |
 | `target/`, `node_modules/` | 독립 | 빌드 산출물은 격리 |
+
+### Step 1: 안전 검증 및 디렉토리 준비
+
+worktree 생성 전 `.gitignore` 검증, 기준 브랜치 존재 확인, 디스크 공간 확인을 수행한다.
+- `--no-verify` 플래그가 지정되어도 `.gitignore` 검증은 **MUST** 수행
+- `--force` 플래그 없이는 기준 테스트 실패 시 사용자 확인을 **MUST** 요청
+
+[Gate: .gitignore에 worktree 경로 미포함 시 자동 추가 후 커밋]
+
+### Step 2: Worktree 생성 및 심볼릭 링크 설정
+
+Git worktree를 생성하고 `.gido/` 심볼릭 링크를 설정한다.
+- `--branch` 생략 시 `feature/{SPEC-ID}-{description}` 형식으로 자동 생성 **MUST**
+- 심볼릭 링크 실패 시 복사 방식 대안을 **SHOULD** 제안
+
+[Gate: worktree 생성 실패 시 부분 정리 후 에러 반환]
+
+### Step 3: 의존성 설치 및 기준 테스트 검증
+
+프로젝트 유형을 자동 감지하여 의존성을 설치하고 기준 테스트를 실행한다.
+- `--no-setup` 플래그로 의존성 설치를 건너뛸 수 있다
+- 기준 테스트 실패 시 사용자에게 3가지 옵션(조사/무시/취소)을 **MUST** 제시
+
+[Gate: 기준 테스트 실패 + 사용자 미확인 시 자동 진행 금지]
 
 ## Action: create
 
@@ -519,6 +570,9 @@ gido:project:worktree finish  # 완료 및 정리 ← HERE
 | `finish` 시 uncommitted 변경사항 존재 | stash/commit 옵션 제시 **MUST**, 변경사항 무시 진행 **MUST NOT** | G-SFR-WTREE-003 |
 | `prune` 시 활성 작업 중인 worktree 감지 | 활성 worktree는 prune 대상에서 제외 **MUST** | G-SFR-WTREE-007 |
 | `--spec` 없이 `create` 실행 | 경고 출력 후 `--branch` 필수 요구 **SHOULD** | G-SFR-WTREE-004 |
+| 의존성 설치 세트가 비어있는 경우 | 빌드 파일 미감지 시 "No build system detected" 경고 출력 후 건너뜀 | G-SFR-WTREE-002 |
+| `finish` 중 스펙 변경 요청 감지 | 대안으로 "변경 사항을 커밋 후 재실행" 안내 **SHOULD** | G-SFR-WTREE-003 |
+| `--force`와 `--no-verify` 동시 사용 | 모든 확인 절차를 건너뛰되 `.gitignore` 검증은 **MUST** 수행 | G-SFR-WTREE-006 |
 
 ## 최종 출력
 
@@ -565,6 +619,21 @@ gido:project:worktree finish  # 완료 및 정리 ← HERE
 
 마지막 갱신: {timestamp}
 ```
+
+## 에이전트 연동 (Agent Invocation)
+
+`gido project worktree`는 내부적으로 다음 에이전트를 호출한다:
+
+| 액션 | 호출 대상 | 목적 |
+|------|-----------|------|
+| create | `gido:check:gate` 에이전트 호출 | 기준 테스트 검증 |
+| finish | `gido:check:gate` Agent 도구 | 품질 게이트 통과 확인 |
+| finish | `gido:code:review` 에이전트 호출 | 머지 전 코드 리뷰 |
+
+### Agent 도구 상세
+
+- **에이전트 호출 시점**: `create` 액션의 6단계에서 기준 테스트 에이전트를 호출하며, `finish` 액션의 1단계에서 품질 게이트 Agent 도구를 호출한다.
+- **에이전트 호출 실패 처리**: `create` 시 Agent 도구 실패는 경고로 처리하지만, `finish` 시 에이전트 호출 실패는 머지를 **MUST NOT** 허용한다.
 
 ## Tips
 

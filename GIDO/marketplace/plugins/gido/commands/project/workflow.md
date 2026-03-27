@@ -16,6 +16,26 @@ arguments:
     description: Number of parallel agents
     required: false
     type: number
+options:
+  - name: --args
+    description: Additional workflow arguments
+    type: string
+  - name: --parallel
+    description: Number of parallel agents (1-10)
+    type: number
+    default: 3
+  - name: --dry-run
+    description: Preview workflow without execution
+    type: boolean
+    default: false
+  - name: --verbose
+    description: Detailed workflow output
+    type: boolean
+    default: false
+  - name: --agents
+    description: Comma-separated agent list (tdd,security,tests,review)
+    type: string
+    default: tdd,security,tests
 examples:
   - command: gido project workflow feature "payment system"
     description: Implement feature with parallel agents
@@ -421,6 +441,31 @@ Shows:
 | 2 | Invalid action | Use valid action |
 | 3 | Agent error | Check agent configuration |
 
+### Step 1: 입력 검증 및 액션 분기
+
+action 인자를 검증하고 워크플로우 유형을 결정한다.
+- `--dry-run` 플래그가 지정되면 실행 없이 계획만 출력 **MUST**
+- `--parallel` 값이 1 미만이면 에러를 **MUST** 반환
+
+[Gate: 유효하지 않은 action 시 에러 메시지 + exit code 2]
+
+### Step 2: 에이전트 생성 및 병렬 실행
+
+action에 따라 적절한 에이전트 세트를 생성하고 실행한다.
+- `feature` 액션: planner 완료 후 `--parallel` 수만큼 병렬 에이전트 실행
+- `bugfix` 액션: 6단계 순차 실행 (reproduce → analyze → hypothesize → verify → fix → test)
+- `--agents` 플래그로 커스텀 에이전트 세트를 지정할 수 있다
+
+[Gate: planner 에이전트 실패 시 후속 단계 진행 불가, 즉시 중단]
+
+### Step 3: 결과 통합 및 검증
+
+모든 에이전트 결과를 수집하고 통합 보고서를 생성한다.
+- 테스트 실패 시 실패 원인을 **MUST** 보고
+- 부분 성공 시 성공/실패 에이전트를 구분하여 **SHALL** 표시
+
+[Gate: verify 단계 미통과 시 워크플로우 완료 처리 금지]
+
 ## 실행 흐름도
 
 ```
@@ -476,6 +521,9 @@ action별 분기
 | args에 빈 문자열 전달 | 에러: "워크플로우 대상을 지정해야 합니다" (exit code 2) |
 | 활성 워크플로우 없이 `list` 실행 | "활성 워크플로우가 없습니다" 메시지 출력 (exit code 0) |
 | bugfix에서 재현 불가 | analyze 단계로 진행하되 "재현 실패" 경고 포함 |
+| 에이전트 세트가 비어있는 `--agents ""` | 에러: "최소 1개 에이전트 **MUST** 지정" (exit code 2) |
+| 워크플로우 변경 요청 (진행 중 액션 변경) | 현재 워크플로우 중단 후 대안 액션으로 전환 가능, 사용자 확인 **MUST** 요청 |
+| `--dry-run`과 `--verbose` 동시 사용 | 상세한 계획 출력 포함, 실행은 **MUST NOT** 수행 |
 
 ## 최종 출력
 
@@ -504,6 +552,22 @@ action별 분기
 ### 다음 단계
 - 후속 조치 제안 (있을 경우)
 ```
+
+## 에이전트 연동 (Agent Invocation)
+
+`gido project workflow`는 내부적으로 다음 에이전트를 호출한다:
+
+| 액션 | 호출 대상 | 목적 |
+|------|-----------|------|
+| plan | `planner` 에이전트 호출 | 티어별 구현 계획 생성 |
+| feature | `tdd`, `security`, `tests` Agent 도구 | 병렬 구현·보안·테스트 |
+| bugfix | `debug` 에이전트 호출 | 체계적 디버깅 6단계 수행 |
+| 통합 | `review` Agent 도구 | 결과 통합 및 코드 리뷰 |
+
+### Agent 도구 상세
+
+- **에이전트 호출 방식**: `feature` 액션에서는 planner 에이전트 호출 완료 후 `--parallel` 수만큼 Agent 도구를 병렬 생성한다.
+- **에이전트 호출 실패 처리**: 단일 Agent 도구 실패 시 나머지는 계속 실행되며, 실패 에이전트의 결과는 "FAILED"로 표시 **MUST** 한다.
 
 ## Parallel Efficiency
 
