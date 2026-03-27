@@ -50,3 +50,51 @@ pub fn judge(
         Verdict::Discard
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_verdict_as_str() {
+        assert_eq!(Verdict::Keep.as_str(), "KEEP");
+        assert_eq!(Verdict::Discard.as_str(), "DISCARD");
+        assert_eq!(Verdict::Crash.as_str(), "CRASH");
+    }
+
+    #[test]
+    fn test_judge_no_baseline_always_keep() {
+        assert_eq!(judge(None, 100.0, "higher_is_better", 0.0), Verdict::Keep);
+        assert_eq!(judge(None, 0.0, "lower_is_better", 0.0), Verdict::Keep);
+    }
+
+    #[test]
+    fn test_judge_higher_is_better_keep() {
+        assert_eq!(judge(Some(100.0), 110.0, "higher_is_better", 0.0), Verdict::Keep);
+    }
+
+    #[test]
+    fn test_judge_higher_is_better_discard_no_improvement() {
+        assert_eq!(judge(Some(100.0), 100.0, "higher_is_better", 0.0), Verdict::Discard);
+    }
+
+    #[test]
+    fn test_judge_higher_is_better_discard_threshold_not_met() {
+        assert_eq!(judge(Some(100.0), 103.0, "higher_is_better", 0.05), Verdict::Discard);
+    }
+
+    #[test]
+    fn test_judge_lower_is_better_keep() {
+        assert_eq!(judge(Some(100.0), 80.0, "lower_is_better", 0.0), Verdict::Keep);
+    }
+
+    #[test]
+    fn test_judge_lower_is_better_discard_at_zero() {
+        assert_eq!(judge(Some(0.0), 0.0, "lower_is_better", 0.0), Verdict::Discard);
+    }
+
+    #[test]
+    fn test_judge_unknown_direction_discard() {
+        assert_eq!(judge(Some(100.0), 200.0, "sideways", 0.0), Verdict::Discard);
+    }
+}
