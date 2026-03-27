@@ -388,6 +388,27 @@ pub fn run_experiment_round(
         }
     }
 
+    // 6.7. Post-KEEP verification: check actual code changes exist (code track only)
+    if verdict == Verdict::Keep && ctx.track == Track::Code {
+        match super::veritas_code::verify_changes_exist(
+            &project_root,
+            &pre_experiment_hash,
+            &hypothesis_text,
+        ) {
+            Ok(true) => { /* verified, proceed */ }
+            Ok(false) => {
+                eprintln!(
+                    "  {} Post-verification: no actual code changes detected, downgrading to DISCARD",
+                    "⚠".yellow()
+                );
+                verdict = Verdict::Discard;
+            }
+            Err(e) => {
+                eprintln!("  {} Post-verification error (ignoring): {e}", "⚠".yellow());
+            }
+        }
+    }
+
     // 7. Git reset on DISCARD (using saved pre-experiment hash)
     if verdict == Verdict::Discard {
         git_reset_hard_to(&project_root, &pre_experiment_hash)?;

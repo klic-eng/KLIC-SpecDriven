@@ -1,5 +1,6 @@
 use colored::Colorize;
 use gido::gido_paths;
+use gido::sponte::dispatch;
 use gido::sponte::efficiency;
 use gido::sponte::mem::Memory;
 use gido::sponte::metric::MetricConfig;
@@ -113,6 +114,44 @@ pub fn handle_run(
 
     loop {
         if round >= start_round + max_rounds {
+            if max_rounds < u32::MAX {
+                // Force conclusion step
+                println!(
+                    "\n{} Round limit reached. Running force conclusion...",
+                    "◆".blue().bold()
+                );
+                let program_md = std::fs::read_to_string(
+                    track.goal_path(&sponte_root, project),
+                )
+                .unwrap_or_default();
+                let prompt =
+                    dispatch::build_force_output_prompt(&mem, &program_md, max_rounds);
+                let project_root = gido_paths::project_root();
+                match orchestrator::agent_call_with_retry(&prompt, &project_root, "sonnet", 2)
+                {
+                    Ok(conclusion) => {
+                        println!("\n{conclusion}");
+                        // Append conclusion to session log
+                        let record = ExperimentRecord {
+                            id: "FORCE_CONCLUSION".to_string(),
+                            score_before: previous_value.or(best_value),
+                            score_after: best_value.unwrap_or(0.0),
+                            status: "force_conclusion".to_string(),
+                            description: format!(
+                                "Force conclusion after {} rounds",
+                                max_rounds
+                            ),
+                            retrieval_reasoning: String::new(),
+                            belief_update: conclusion,
+                        };
+                        session.append_experiment(record);
+                        session.save(&session_path).ok();
+                    }
+                    Err(e) => {
+                        eprintln!("  {} Force conclusion failed: {e}", "⚠".yellow());
+                    }
+                }
+            }
             break;
         }
 
@@ -198,7 +237,16 @@ pub fn handle_run(
         };
         results::append_result(&track.experiments_path(&sponte_root, project), &result)?;
 
-        // Save mem.md after each round
+        // Auto-prune mem.md if it exceeds thresholds, then save once
+        let prune_config = gido::sponte::mem::PruneConfig::default();
+        let (pruned, warning) = mem.prune_if_needed(&prune_config);
+        if let Some(msg) = warning {
+            if pruned {
+                eprintln!("  🔧 {msg}");
+            } else {
+                eprintln!("  ⚠ {msg}");
+            }
+        }
         mem.save(&mem_path)?;
 
         // Save session.md after each round

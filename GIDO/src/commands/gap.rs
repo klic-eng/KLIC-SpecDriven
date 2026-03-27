@@ -9,6 +9,7 @@ use clap::Subcommand;
 use colored::Colorize;
 use gido::lacuna::analyzer::LacunaAnalyzer;
 use gido::lacuna::types::LacunaAnalysis;
+use gido::mapping::fuzzy::progressive_match;
 use regex::Regex;
 use serde::Serialize;
 use std::collections::HashSet;
@@ -789,20 +790,11 @@ fn extract_code_identifiers(content: &str, keywords: &mut HashSet<String>) {
     }
 }
 
-/// 요구사항이 구현되었는지 확인
+/// 요구사항이 구현되었는지 확인 (multi-stage fuzzy matching)
 fn check_requirement_match(req: &Requirement, impl_keywords: &HashSet<String>) -> bool {
     if req.keywords.is_empty() {
         return false;
     }
-
-    // 요구사항 키워드 중 일정 비율 이상이 구현에 존재하면 매치
-    let matched_count = req
-        .keywords
-        .iter()
-        .filter(|kw| impl_keywords.contains(*kw))
-        .count();
-
-    let match_ratio = matched_count as f64 / req.keywords.len() as f64;
 
     // MUST/SHALL은 50% 이상, SHOULD/MAY는 30% 이상
     let threshold = match req.priority.as_str() {
@@ -810,7 +802,8 @@ fn check_requirement_match(req: &Requirement, impl_keywords: &HashSet<String>) -
         _ => 0.3,
     };
 
-    match_ratio >= threshold
+    let result = progressive_match(&req.keywords, impl_keywords, threshold);
+    result.matched
 }
 
 /// 아키텍처 점수 계산 (간소화)

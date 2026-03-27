@@ -1,4 +1,4 @@
-use gido::sponte::mem::{BeliefUpdate, HypothesisState, Memory};
+use gido::sponte::mem::{BeliefUpdate, HypothesisState, Memory, PruneConfig};
 use std::fs;
 use tempfile::TempDir;
 
@@ -277,4 +277,79 @@ fn test_query_hypotheses_by_state() {
 
     let testing = mem.query_hypotheses_by_state("testing");
     assert_eq!(testing.len(), 1);
+}
+
+// --- Pruning tests ---
+
+#[test]
+fn test_prune_below_soft_threshold() {
+    let mut mem = Memory::default();
+    mem.confirmed_facts.push("fact 1".to_string());
+    let config = PruneConfig::default();
+    let (pruned, warning) = mem.prune_if_needed(&config);
+    assert!(!pruned);
+    assert!(warning.is_none());
+}
+
+#[test]
+fn test_prune_hard_threshold_trims_rejected() {
+    let mut mem = Memory::default();
+    // Add 50 rejected hypotheses to push over threshold
+    for i in 0..50 {
+        mem.rejected_hypotheses.push(format!(
+            "[R{}] hypothesis {} with lots of detail to pad the line count so we exceed the threshold easily enough",
+            i, i
+        ));
+    }
+    // Also add many bad patterns
+    for i in 0..30 {
+        mem.bad_patterns
+            .push(format!("[R{}] bad pattern {}", i, i));
+    }
+    let config = PruneConfig {
+        soft_threshold: 10,
+        hard_threshold: 20,
+    };
+    let (pruned, warning) = mem.prune_if_needed(&config);
+    assert!(pruned);
+    assert!(warning.is_some());
+    assert!(mem.rejected_hypotheses.len() <= 10);
+}
+
+#[test]
+fn test_prune_deduplicates_bad_patterns() {
+    let mut mem = Memory::default();
+    mem.bad_patterns.push("[R1] same pattern".to_string());
+    mem.bad_patterns.push("[R2] same pattern".to_string());
+    mem.bad_patterns
+        .push("[R3] different pattern".to_string());
+    // Force over threshold
+    for i in 0..50 {
+        mem.rejected_hypotheses
+            .push(format!("rejected {} padding", i));
+    }
+    let config = PruneConfig {
+        soft_threshold: 10,
+        hard_threshold: 20,
+    };
+    mem.prune_if_needed(&config);
+    // Should have 2 unique patterns, not 3
+    assert_eq!(mem.bad_patterns.len(), 2);
+}
+
+#[test]
+fn test_prune_soft_threshold_warning() {
+    let mut mem = Memory::default();
+    for i in 0..20 {
+        mem.confirmed_facts
+            .push(format!("confirmed fact {} with detail", i));
+    }
+    let config = PruneConfig {
+        soft_threshold: 10,
+        hard_threshold: 200,
+    };
+    let (pruned, warning) = mem.prune_if_needed(&config);
+    assert!(!pruned);
+    assert!(warning.is_some());
+    assert!(warning.unwrap().contains("approaching limit"));
 }

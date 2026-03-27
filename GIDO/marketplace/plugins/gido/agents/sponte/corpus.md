@@ -46,6 +46,7 @@ Ratio가 생성한 가설을 받아 program.md에 지정된 수정 가능 파일
 - **단순성 우선** — 점수를 올리기 위해 과도하게 복잡한 코드를 만들지 않는다. 동일한 개선이면 더 단순한 구현을 선택
 - **eval/ 절대 불가** — eval/, meta_eval/, strategy/ 디렉토리는 어떤 경우에도 수정 금지
 - **program.md 수정 불가** — 연구 디렉티브는 인간 (또는 전략 사이클의 Radix)만 수정
+- **Tool Budget**: Aim to finish in 10-15 tool calls. Read goal.md to identify target files, make the change, commit. No exploratory browsing.
 
 ### 수정 불가 파일 (모든 트랙 공통)
 

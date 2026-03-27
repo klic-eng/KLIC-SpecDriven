@@ -20,6 +20,20 @@ pub struct HypothesisEntry {
     pub text: String,
 }
 
+pub struct PruneConfig {
+    pub soft_threshold: usize, // line count for warning (default: 200)
+    pub hard_threshold: usize, // line count for auto-prune (default: 400)
+}
+
+impl Default for PruneConfig {
+    fn default() -> Self {
+        Self {
+            soft_threshold: 200,
+            hard_threshold: 400,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct Memory {
     pub confirmed_facts: Vec<String>,
@@ -176,6 +190,64 @@ impl Memory {
 
     pub fn save(&self, path: &Path) -> Result<(), String> {
         std::fs::write(path, self.to_markdown()).map_err(|e| format!("memory.md save failed: {e}"))
+    }
+
+    /// Count total lines in the markdown representation.
+    pub fn line_count(&self) -> usize {
+        self.to_markdown().lines().count()
+    }
+
+    /// Prune memory if it exceeds thresholds.
+    /// Returns `(pruned, optional_warning_message)`.
+    pub fn prune_if_needed(&mut self, config: &PruneConfig) -> (bool, Option<String>) {
+        let lines = self.line_count();
+
+        if lines < config.soft_threshold {
+            return (false, None);
+        }
+
+        if lines < config.hard_threshold {
+            return (
+                false,
+                Some(format!(
+                    "mem.md approaching limit: {} lines (soft threshold: {})",
+                    lines, config.soft_threshold
+                )),
+            );
+        }
+
+        // Hard threshold exceeded: prune
+        let before = lines;
+
+        // Phase 1: Remove oldest rejected hypotheses (keep last 10)
+        if self.rejected_hypotheses.len() > 10 {
+            let drain_count = self.rejected_hypotheses.len() - 10;
+            self.rejected_hypotheses.drain(..drain_count);
+        }
+
+        // Phase 2: Deduplicate bad patterns
+        // Strip round tags [RN] for comparison, keep first occurrence
+        let re = &*ROUND_TAG_RE;
+        let mut seen = HashSet::new();
+        self.bad_patterns.retain(|p| {
+            let clean = re.replace_all(p.trim(), "").trim().to_string();
+            seen.insert(clean)
+        });
+
+        // Phase 3: If still over, trim oldest open questions (keep last 5)
+        if self.line_count() >= config.hard_threshold && self.open_questions.len() > 5 {
+            let drain_count = self.open_questions.len() - 5;
+            self.open_questions.drain(..drain_count);
+        }
+
+        let after = self.line_count();
+        (
+            true,
+            Some(format!(
+                "mem.md auto-pruned: {} → {} lines (hard threshold: {})",
+                before, after, config.hard_threshold
+            )),
+        )
     }
 
     /// Count belief changes tagged with a specific round number.

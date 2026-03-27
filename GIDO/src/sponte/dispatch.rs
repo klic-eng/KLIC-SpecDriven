@@ -89,6 +89,9 @@ pub fn build_ratio_prompt_with_dual_score<'a>(
 - Why: (Retrieval Reasoning과 연결, [RN] 태그 사용)
 - Expected: (예상 결과)
 - Risk: (실패 시 배울 수 있는 것)
+
+## Budget
+Aim to complete in 10-15 tool calls.
 "#,
         confirmed = format_entries(&mem.confirmed_facts),
         active = format_entries(&mem.active_hypotheses),
@@ -124,6 +127,9 @@ pub fn build_corpus_prompt(hypothesis: &str, program_md: &str, track: &str) -> S
 
 ## 구현할 가설
 {hypothesis}
+
+## Budget
+Aim to complete in 10-15 tool calls.
 
 구현을 시작하세요. 완료 후 git commit하세요.
 "#
@@ -288,6 +294,51 @@ Contra의 리스크 카탈로그를 받아 다음 전략을 제안합니다.
 ### Selected: (A/B/C/D)
 ### Expected: 다음 실험 사이클 예상 변화
 "#
+    )
+}
+
+/// Build prompt for force conclusion when --rounds limit is reached
+pub fn build_force_output_prompt(mem: &Memory, program_md: &str, total_rounds: u32) -> String {
+    format!(
+        r#"# Sponte Force Conclusion — {total_rounds} rounds completed
+
+You have reached the round limit. Based on everything learned, produce your best conclusion.
+
+## goal.md
+{program_md}
+
+## Accumulated Knowledge
+### Confirmed Facts
+{confirmed}
+
+### Useful Patterns
+{useful}
+
+### Strategy Skills
+{strategy_skills}
+
+### Rejected Hypotheses
+{rejected}
+
+### Bad Patterns
+{bad}
+
+## Instructions
+Summarize:
+1. Best approach found (cite [RN] tags)
+2. Remaining uncertainties
+3. Recommended next steps if more rounds were available
+
+Output as markdown under a '## Force Conclusion' heading.
+
+## Budget
+Aim to complete in 5 tool calls.
+"#,
+        confirmed = format_entries(&mem.confirmed_facts),
+        useful = format_entries(&mem.useful_patterns),
+        strategy_skills = format_entries(&mem.strategy_skills),
+        rejected = format_entries(&mem.rejected_hypotheses),
+        bad = format_entries(&mem.bad_patterns),
     )
 }
 
