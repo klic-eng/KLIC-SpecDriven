@@ -12,12 +12,12 @@ pub fn build_ratio_prompt(
 
 /// Dual-Score aware ratio prompt.
 /// instrument_status: Some((ready, score)) = dual-score 모드, None = 단일 메트릭
-pub fn build_ratio_prompt_with_dual_score<'a>(
+pub fn build_ratio_prompt_with_dual_score(
     mem: &Memory,
     program_md: &str,
     recent_results_summary: &str,
     round: u32,
-    instrument_status: Option<(bool, f64, &'a str, f64)>, // (ready, score, name, threshold)
+    instrument_status: Option<(bool, f64, &str, f64)>, // (ready, score, name, threshold)
 ) -> String {
     let dual_score_section = match instrument_status {
         Some((ready, score, name, threshold)) => {
@@ -109,10 +109,16 @@ Aim to complete in 10-15 tool calls.
 
 /// Build prompt for sponte:corpus — hypothesis implementation
 pub fn build_corpus_prompt(hypothesis: &str, program_md: &str, track: &str) -> String {
-    let commit_prefix = if track == "spec" {
-        "sponte[spec]"
+    let commit_prefix = match track {
+        "spec" => "sponte[spec]",
+        "policy" => "sponte[policy]",
+        _ => "sponte",
+    };
+
+    let policy_rules = if track == "policy" {
+        "- 정책 파일만 수정\n- 전면 재작성 금지\n- 한 번에 하나의 정책 패치만\n- 최소 wording/rule diff만 허용\n"
     } else {
-        "sponte"
+        ""
     };
 
     format!(
@@ -128,7 +134,7 @@ pub fn build_corpus_prompt(hypothesis: &str, program_md: &str, track: &str) -> S
 - **파일을 전부 읽지 마라** — 가설에 명시된 파일만 열어라
 - **탐색 금지** — 코드베이스를 브라우징/탐색하지 마라. 가설의 지시대로만 수정
 - **sed/awk 우선** — 대량 치환은 Bash의 sed 사용. Edit tool로 하나씩 수정하지 마라
-- 완료 후 반드시: git add -A && git commit -m "{commit_prefix}: {{가설 설명}}"
+{policy_rules}- 완료 후 반드시: git add -A && git commit -m "{commit_prefix}: {{가설 설명}}"
 
 ## goal.md
 {program_md}

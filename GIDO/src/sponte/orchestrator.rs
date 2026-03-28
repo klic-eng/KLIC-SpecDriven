@@ -497,6 +497,21 @@ pub fn run_experiment_round(
                 }
             }
         }
+        Track::Policy => {
+            git_reset_hard_to(&project_root, &pre_experiment_hash)?;
+            mem.apply_update(BeliefUpdate::Crash {
+                round: ctx.round,
+                pattern: "policy track orchestration not implemented".to_string(),
+            });
+            return Ok(ExperimentOutcome {
+                verdict: Verdict::Crash,
+                metric_value: 0.0,
+                hypothesis_text,
+                belief_update_text: "CRASH — policy track orchestration not implemented".to_string(),
+                commit_hash,
+                guard_snapshots: None,
+            });
+        }
     };
 
     // 6. Judge

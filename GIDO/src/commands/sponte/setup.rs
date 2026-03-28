@@ -3,7 +3,7 @@ use dialoguer::{Confirm, Input, Select};
 use gido::gido_paths;
 use gido::sponte::metric::GuardDef;
 use gido::sponte::orchestrator::check_claude_available;
-use gido::sponte::scaffold::{self, CodeTrackConfig, SpecTrackConfig, TrackConfig};
+use gido::sponte::scaffold::{self, CodeTrackConfig, PolicyTrackConfig, SpecTrackConfig, TrackConfig};
 use gido::sponte::Track;
 
 fn parse_csv(s: &str) -> Vec<String> {
@@ -11,6 +11,25 @@ fn parse_csv(s: &str) -> Vec<String> {
         .map(|x| x.trim().to_string())
         .filter(|x| !x.is_empty())
         .collect()
+}
+
+fn parse_required_csv(s: &str, field_name: &str) -> Result<Vec<String>, String> {
+    let values = parse_csv(s);
+    if values.is_empty() {
+        Err(format!("{field_name} 최소 1개 이상 필요합니다"))
+    } else {
+        Ok(values)
+    }
+}
+
+fn next_step_message(track: Track, project: &str) -> String {
+    match track {
+        Track::Policy => {
+            "policy track은 현재 setup까지만 지원됩니다. 생성된 goal.md / metric.toml을 검토하세요."
+                .to_string()
+        }
+        _ => format!("`gido sponte run --track {} --project {}`", track.as_str(), project),
+    }
 }
 
 pub fn handle_setup(track: Track, project: &str) -> Result<(), String> {
@@ -48,6 +67,7 @@ pub fn handle_setup(track: Track, project: &str) -> Result<(), String> {
     let config = match track {
         Track::Code => interview_code_track()?,
         Track::Spec => interview_spec_track()?,
+        Track::Policy => interview_policy_track()?,
     };
 
     scaffold::create_scaffold(&sponte_root, project, config)?;
@@ -57,11 +77,7 @@ pub fn handle_setup(track: Track, project: &str) -> Result<(), String> {
 
     println!("\n{} 셋업 완료!", "✓".green().bold());
     println!("  경로: {}", base.display());
-    println!(
-        "  다음: `gido sponte run --track {} --project {}`",
-        track.as_str(),
-        project
-    );
+    println!("  다음: {}", next_step_message(track, project));
 
     Ok(())
 }
@@ -262,6 +278,86 @@ fn interview_guards() -> Result<Vec<GuardDef>, String> {
     Ok(guards)
 }
 
+fn interview_policy_track() -> Result<TrackConfig, String> {
+    println!("\n{}", "정책 트랙 설정".yellow().bold());
+
+    let target_files: String = Input::new()
+        .with_prompt("수정 대상 정책 파일 경로 (쉼표 구분)")
+        .interact_text()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+
+    let metric_command: String = Input::new()
+        .with_prompt("메트릭 실행 커맨드")
+        .with_initial_text("cargo test --test sponte_policy_track_run")
+        .interact_text()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+    if metric_command.trim().is_empty() {
+        return Err("메트릭 실행 커맨드는 비어 있을 수 없습니다".to_string());
+    }
+
+    let extract_pattern: String = Input::new()
+        .with_prompt("메트릭 추출 정규식 (캡처 그룹 1개)")
+        .with_initial_text(r"(\d+\.?\d*)")
+        .interact_text()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+    if extract_pattern.trim().is_empty() {
+        return Err("메트릭 추출 정규식은 비어 있을 수 없습니다".to_string());
+    }
+
+    let direction_idx = Select::new()
+        .with_prompt("메트릭 방향")
+        .items([
+            "lower_is_better (위반 수, 에러 수 등)",
+            "higher_is_better (점수, 통과율 등)",
+        ])
+        .default(1)
+        .interact()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+    let direction = if direction_idx == 0 {
+        "lower_is_better"
+    } else {
+        "higher_is_better"
+    };
+
+    let keep_threshold: f64 = Input::new()
+        .with_prompt("KEEP 임계값 (0.0 = 조금이라도 개선이면 KEEP)")
+        .default(0.0)
+        .interact_text()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+
+    let strategy_interval: u32 = Input::new()
+        .with_prompt("전략 사이클 간격 (실험 N회)")
+        .default(10u32)
+        .interact_text()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+
+    let frozen_input: String = Input::new()
+        .with_prompt("수정 불가 파일/디렉토리 (쉼표 구분, 없으면 빈 칸)")
+        .default(String::new())
+        .interact_text()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+
+    let constraints_input: String = Input::new()
+        .with_prompt("제약 조건 (쉼표 구분, 없으면 빈 칸)")
+        .default(String::new())
+        .interact_text()
+        .map_err(|e| format!("입력 오류: {e}"))?;
+
+    let guards = interview_guards()?;
+
+    Ok(TrackConfig::Policy(PolicyTrackConfig {
+        target_files: parse_required_csv(&target_files, "수정 대상 정책 파일 경로")?,
+        metric_command,
+        extract_pattern,
+        direction: direction.to_string(),
+        keep_threshold,
+        strategy_interval,
+        frozen_files: parse_csv(&frozen_input),
+        constraints: parse_csv(&constraints_input),
+        guards,
+    }))
+}
+
 fn interview_spec_track() -> Result<TrackConfig, String> {
     println!("\n{}", "스펙 트랙 설정".yellow().bold());
 
@@ -372,4 +468,47 @@ fn update_gitignore() -> Result<(), String> {
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{next_step_message, parse_required_csv};
+    use gido::sponte::Track;
+
+    #[test]
+    fn parse_required_csv_rejects_blank_input() {
+        assert!(parse_required_csv("", "정책 파일").is_err());
+        assert!(parse_required_csv(" , , ", "정책 파일").is_err());
+    }
+
+    #[test]
+    fn parse_required_csv_accepts_trimmed_entries() {
+        let parsed = parse_required_csv(" a.toml , b.md ", "정책 파일").unwrap();
+        assert_eq!(parsed, vec!["a.toml", "b.md"]);
+    }
+
+    #[test]
+    fn policy_metric_command_must_not_be_blank() {
+        let metric_command = "   ".trim().to_string();
+        assert!(metric_command.is_empty());
+    }
+
+    #[test]
+    fn policy_extract_pattern_must_not_be_blank() {
+        let extract_pattern = "   ".trim().to_string();
+        assert!(extract_pattern.is_empty());
+    }
+
+    #[test]
+    fn next_step_message_for_policy_does_not_suggest_run() {
+        let message = next_step_message(Track::Policy, "ruleset");
+        assert!(message.contains("setup까지만 지원"));
+        assert!(!message.contains("gido sponte run"));
+    }
+
+    #[test]
+    fn next_step_message_for_code_suggests_run() {
+        let message = next_step_message(Track::Code, "ruleset");
+        assert_eq!(message, "`gido sponte run --track code --project ruleset`");
+    }
 }

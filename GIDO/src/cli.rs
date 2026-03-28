@@ -354,16 +354,18 @@ Claude Code 호환 이벤트 후킹(Hooks)을 관리합니다.
         action: crate::commands::hooks::HooksAction,
     },
 
-    /// 자율 실험 루프 엔진 (spec/code 2트랙)
+    /// 자율 실험 루프 엔진 (spec/code + policy setup)
     #[command(long_about = r#"Sponte: 자율 실험 루프 엔진
 
 Karpathy autoresearch + AgentIR 추론 기반 자율 개선 루프.
-spec 트랙 (요구사항 품질 최적화)과 code 트랙 (코드 메트릭 최적화)을 지원한다.
+spec 트랙 (요구사항 품질 최적화), code 트랙 (코드 메트릭 최적화)을 지원한다.
+policy 트랙은 현재 setup만 지원하며, run은 아직 지원되지 않는다.
 
 사용법:
-  gido sponte setup --track code    # 코드 트랙 셋업
-  gido sponte setup --track spec    # 스펙 트랙 셋업
-  gido sponte run --track code      # 실험 사이클 시작"#)]
+  gido sponte setup --track code      # 코드 트랙 셋업
+  gido sponte setup --track spec      # 스펙 트랙 셋업
+  gido sponte setup --track policy    # 정책 트랙 셋업
+  gido sponte run --track code        # 실험 사이클 시작"#)]
     Sponte {
         #[command(subcommand)]
         action: crate::commands::sponte::SponteAction,

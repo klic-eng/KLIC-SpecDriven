@@ -4,6 +4,10 @@ use std::path::Path;
 use super::metric::GuardDef;
 use super::Track;
 
+fn toml_string(value: &str) -> String {
+    toml::Value::String(value.to_string()).to_string()
+}
+
 pub struct CodeTrackConfig {
     pub target_files: Vec<String>,
     pub metric_command: String,
@@ -29,9 +33,22 @@ pub struct SpecTrackConfig {
     pub constraints: Vec<String>,
 }
 
+pub struct PolicyTrackConfig {
+    pub target_files: Vec<String>,
+    pub metric_command: String,
+    pub extract_pattern: String,
+    pub direction: String,
+    pub keep_threshold: f64,
+    pub strategy_interval: u32,
+    pub frozen_files: Vec<String>,
+    pub constraints: Vec<String>,
+    pub guards: Vec<GuardDef>,
+}
+
 pub enum TrackConfig {
     Code(CodeTrackConfig),
     Spec(SpecTrackConfig),
+    Policy(PolicyTrackConfig),
 }
 
 pub fn create_scaffold(
@@ -42,6 +59,7 @@ pub fn create_scaffold(
     let track = match &config {
         TrackConfig::Code(_) => Track::Code,
         TrackConfig::Spec(_) => Track::Spec,
+        TrackConfig::Policy(_) => Track::Policy,
     };
     let base = track.base_dir(sponte_root, project);
 
@@ -64,6 +82,10 @@ pub fn create_scaffold(
         TrackConfig::Spec(s) => {
             write_spec_metric_definition(&base, s)?;
             write_spec_program_md(&base, s)?;
+        }
+        TrackConfig::Policy(p) => {
+            write_policy_metric_definition(&base, p)?;
+            write_policy_program_md(&base, p)?;
         }
     }
 
@@ -163,6 +185,46 @@ constitution = "gido check compliance --json"
         .map_err(|e| format!("metric.toml 쓰기 실패: {e}"))
 }
 
+fn write_policy_metric_definition(base: &Path, config: &PolicyTrackConfig) -> Result<(), String> {
+    let mut content = format!(r#"[metric]
+name = "policy_quality"
+direction = {direction}
+extract_pattern = {pattern}
+keep_threshold = {threshold}
+
+[commands]
+metric = {command}
+"#,
+        direction = toml_string(&config.direction),
+        pattern = toml_string(&config.extract_pattern),
+        threshold = config.keep_threshold,
+        command = toml_string(&config.metric_command),
+    );
+
+    for guard in &config.guards {
+        content.push_str(&format!(
+            r#"
+[[guards]]
+name = {name}
+command = {command}
+extract_pattern = {pattern}
+{threshold}
+"#,
+            name = toml_string(&guard.name),
+            command = toml_string(&guard.command),
+            pattern = toml_string(&guard.extract_pattern),
+            threshold = match (guard.minimum, guard.maximum) {
+                (Some(min), _) => format!("minimum = {min}"),
+                (_, Some(max)) => format!("maximum = {max}"),
+                _ => String::new(),
+            },
+        ));
+    }
+
+    fs::write(base.join("metric.toml"), content)
+        .map_err(|e| format!("metric.toml 쓰기 실패: {e}"))
+}
+
 fn write_code_program_md(base: &Path, config: &CodeTrackConfig) -> Result<(), String> {
     let targets = config.target_files.iter()
         .map(|f| format!("- {f}"))
@@ -258,6 +320,52 @@ spec
         .map_err(|e| format!("goal.md 쓰기 실패: {e}"))
 }
 
+fn write_policy_program_md(base: &Path, config: &PolicyTrackConfig) -> Result<(), String> {
+    let targets = config.target_files.iter()
+        .map(|f| format!("- {f}"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let frozen = config.frozen_files.iter()
+        .map(|f| format!("- {f}"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let constraints = config.constraints.join("\n");
+
+    let content = format!(r#"# 연구 디렉티브
+
+## 도메인
+policy
+
+## 목표
+정책 품질 점수를 최적화한다. (방향: {direction})
+
+## 수정 가능한 파일
+{targets}
+
+## 수정 불가 파일
+- .gido/sponte/eval/ (전체)
+- .gido/sponte/meta.toml (불변)
+{frozen}
+
+## 전략 사이클 간격
+실험 {interval}회마다 전략 사이클 실행
+
+## 제약 조건
+{constraints}
+
+## 단순성 원칙
+동일한 개선이라면 더 단순한 정책 변경을 선택한다.
+
+## NEVER STOP
+루프가 시작되면 사용자가 수동 중단할 때까지 절대 멈추지 않는다.
+"#,
+        direction = config.direction,
+        interval = config.strategy_interval,
+    );
+    fs::write(base.join("goal.md"), content)
+        .map_err(|e| format!("goal.md 쓰기 실패: {e}"))
+}
+
 fn write_initial_mem_md(base: &Path) -> Result<(), String> {
     let content = r#"# Sponte Memory
 
@@ -300,8 +408,6 @@ fn write_initial_session_md(base: &Path) -> Result<(), String> {
 pub fn quick_scaffold(
     sponte_root: &Path,
     project: &str,
-    _track: Track,
-    _goal: &str,
     command: &str,
     pattern: &str,
     direction: &str,

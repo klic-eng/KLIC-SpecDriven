@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 pub enum Track {
     Spec,
     Code,
+    Policy,
 }
 
 impl Track {
@@ -13,6 +14,7 @@ impl Track {
         match self {
             Track::Spec => "spec",
             Track::Code => "code",
+            Track::Policy => "policy",
         }
     }
 

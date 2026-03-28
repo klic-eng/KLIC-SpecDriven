@@ -28,6 +28,16 @@ pub fn handle_run(
     workers: u32,
     quick: QuickStartArgs,
 ) -> Result<(), String> {
+    if track == Track::Policy {
+        return Err(
+            "policy track run은 아직 지원되지 않습니다. 현재는 `gido sponte setup --track policy --project <name>`까지만 지원합니다"
+                .to_string(),
+        );
+    }
+
+    let sponte_root = gido_paths::gido_dir().join("sponte");
+    let metric_path = track.metric_path(&sponte_root, project);
+
     // Dispatch to parallel orchestrator when workers > 1
     if workers > 1 {
         return gido::sponte::parallel::run_parallel(ParallelConfig {
@@ -39,8 +49,6 @@ pub fn handle_run(
             timeout_secs: 120,
         });
     }
-    let sponte_root = gido_paths::gido_dir().join("sponte");
-    let metric_path = track.metric_path(&sponte_root, project);
 
     // Quick start: setup 파일 없으면 인라인 인자로 자동 생성
     if !metric_path.exists() {
@@ -66,8 +74,6 @@ pub fn handle_run(
         gido::sponte::scaffold::quick_scaffold(
             &sponte_root,
             project,
-            track,
-            &quick.goal.unwrap_or_default(),
             &cmd,
             &pat,
             &dir,
