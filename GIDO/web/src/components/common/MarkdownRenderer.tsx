@@ -3,6 +3,8 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { Components } from 'react-markdown';
 import { MermaidDiagram } from './MermaidDiagram';
+import { CanonicalMarkdown } from './markdown/CanonicalMarkdown';
+import { extractText, stripFrontmatter } from './markdown/text';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import {
   FileText,
@@ -19,28 +21,6 @@ import {
   Layers,
 } from 'lucide-react';
 import clsx from 'clsx';
-
-// React children에서 텍스트 추출 (재귀적)
-function extractText(children: React.ReactNode): string {
-  if (children === null || children === undefined) {
-    return '';
-  }
-  if (typeof children === 'string' || typeof children === 'number') {
-    return String(children);
-  }
-  if (Array.isArray(children)) {
-    return children.map(extractText).join('');
-  }
-  // React element인 경우
-  if (typeof children === 'object' && 'props' in children) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const element = children as any;
-    if (element.props?.children) {
-      return extractText(element.props.children);
-    }
-  }
-  return '';
-}
 
 interface MarkdownRendererProps {
   content: string;
@@ -188,35 +168,6 @@ function CollapsibleSection({
       </div>
     </div>
   );
-}
-
-// YAML Frontmatter 및 자동화 테이블 제거
-function stripFrontmatter(content: string): string {
-  let result = content;
-
-  // 모든 연속된 frontmatter 블록 제거 (---로 시작해서 ---로 끝나는 패턴)
-  // 템플릿 메타데이터 + 스펙 프론트메터 두 개가 연속될 수 있음
-  const frontmatterPattern = /^---\s*\r?\n[\s\S]*?\r?\n---\s*(\r?\n)?/;
-  while (frontmatterPattern.test(result)) {
-    result = result.replace(frontmatterPattern, '');
-  }
-
-  // 여전히 프론트메터가 남아있거나, # 제목 이전의 YAML 블록이 있는 경우
-  // 첫 번째 실제 마크다운 제목(# 또는 ##)을 찾아서 그 앞부분 제거
-  const titleMatch = result.match(/(\r?\n)(#{1,2}\s)/);
-  if (titleMatch && titleMatch.index !== undefined) {
-    // 제목 앞에 남은 YAML-like 내용이 있으면 제거
-    const beforeTitle = result.slice(0, titleMatch.index);
-    // YAML 키:값 패턴이 많으면 프론트메터로 간주
-    const yamlLines = beforeTitle.split('\n').filter(line =>
-      /^\s*[a-z_]+:\s*.+/i.test(line) || line.trim() === '---'
-    );
-    if (yamlLines.length > 3) {
-      result = result.slice(titleMatch.index + titleMatch[1].length);
-    }
-  }
-
-  return result.trimStart();
 }
 
 // 콘텐츠를 h2 섹션별로 분할
@@ -434,12 +385,13 @@ export function MarkdownRenderer({
   }
 
   // 일반 모드 (frontmatter 제거)
-  const cleanContent = stripFrontmatter(content);
   return (
-    <div className="markdown-body">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
-        {cleanContent}
-      </ReactMarkdown>
-    </div>
+    <CanonicalMarkdown
+      content={content}
+      mode="full"
+      stripFrontmatter
+      highlightRequirements={highlightRequirements}
+      components={components}
+    />
   );
 }

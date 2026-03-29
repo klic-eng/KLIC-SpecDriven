@@ -68,14 +68,15 @@ function CategoryAccordion({ category, rules, isOpen, onToggle }: CategoryAccord
   return (
     <div className="border border-gray-200 dark:border-gray-700  overflow-hidden">
       {/* 헤더 */}
-      <button aria-label="섹션 펼치기/접기"
+      <button
+        aria-label="섹션 펼치기/접기"
         onClick={onToggle}
         className={clsx(
           'w-full flex items-center justify-between p-4 text-left transition-colors',
           'hover:bg-gray-50 dark:hover:bg-gray-700/50',
           isOpen && 'bg-gray-50 dark:bg-gray-700/30'
         )}
-       aria-label="button">
+      >
         <div className="flex items-center gap-3">
           <div className={clsx(
             'w-10 h-10  flex items-center justify-center',

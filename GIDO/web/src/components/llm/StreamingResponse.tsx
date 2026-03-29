@@ -1,5 +1,5 @@
-import MarkdownPreview from '@uiw/react-markdown-preview';
 import { Circle, AlertCircle, Info, Check } from 'lucide-react';
+import { CanonicalMarkdown } from '../common/markdown/CanonicalMarkdown';
 import type { LlmStatus } from '../../types/llm';
 
 interface Props {
@@ -30,15 +30,10 @@ export function StreamingResponse({ content, status, statusMessage }: Props) {
       <div className="flex-1 overflow-y-auto">
         {content ? (
           <div className="p-5" data-color-mode="auto">
-            <MarkdownPreview
-              source={content}
-              style={{
-                backgroundColor: 'transparent',
-                fontSize: '15px',
-              }}
-              wrapperElement={{
-                'data-color-mode': 'light'
-              }}
+            <CanonicalMarkdown
+              content={content}
+              mode="compact"
+              stripFrontmatter
             />
             {status === 'streaming' && (
               <span className="inline-block w-2 h-5  animate-pulse rounded ml-1" />

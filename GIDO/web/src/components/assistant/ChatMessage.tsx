@@ -1,5 +1,5 @@
 import { Bot, User } from 'lucide-react';
-import MarkdownPreview from '@uiw/react-markdown-preview';
+import { CanonicalMarkdown } from '../common/markdown/CanonicalMarkdown';
 
 interface Props {
   role: 'user' | 'assistant' | 'system';
@@ -43,16 +43,10 @@ export function ChatMessage({ role, content, timestamp, isLoading }: Props) {
             <p className="whitespace-pre-wrap">{content}</p>
           ) : (
             <div data-color-mode="light" className="prose prose-sm dark:prose-invert max-w-none">
-              <MarkdownPreview
-                source={content}
-                style={{
-                  backgroundColor: 'transparent',
-                  fontSize: '14px',
-                  padding: 0,
-                }}
-                wrapperElement={{
-                  'data-color-mode': 'light'
-                }}
+              <CanonicalMarkdown
+                content={content}
+                mode="compact"
+                stripFrontmatter
               />
             </div>
           )}
