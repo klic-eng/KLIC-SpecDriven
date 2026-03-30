@@ -525,7 +525,9 @@ function BriefModal({ name, brief, onClose }: { name: string; brief: string; onC
               )}
             </div>
           ) : data?.content ? (
-            <MarkdownRenderer content={data.content} />
+            <div className="prose dark:prose-invert max-w-none">
+              <MarkdownRenderer content={data.content} />
+            </div>
           ) : (
             <p className="text-gray-500 dark:text-gray-400">내용을 불러올 수 없습니다</p>
           )}

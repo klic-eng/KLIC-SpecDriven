@@ -18,7 +18,7 @@ export function MuseMemory() {
 
   const { data: markdown, refetch } = useQuery({
     queryKey: museKeys.markdown(activeTab),
-    queryFn: () => getMemoryContent(activeTab as 'soul' | 'memory'),
+    queryFn: () => getMemoryContent(activeTab),
   });
 
   useEffect(() => {
@@ -122,7 +122,8 @@ export function MuseMemory() {
                       onClick={handleSave}
                       disabled={updateMutation.isPending}
                       className="flex items-center gap-3 px-4 py-2  text-white  hover: transition-colors disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-offset-1"
-                     aria-label="button">
+                      aria-label="메모리 저장"
+                    >
                       <Save className="w-4 h-4" />
                       저장
                     </button>
