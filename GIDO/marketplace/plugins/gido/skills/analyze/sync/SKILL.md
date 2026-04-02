@@ -48,6 +48,11 @@ Check synchronization status between specs and implementation code. Identifies w
 
 **Core principle**: Specs and code should stay in sync. Divergence creates technical debt.
 
+## Sync Analysis Rules
+
+동기화 분석은 스펙, 코드, 테스트, 출력물 사이의 실제 일치 여부를 근거로 판단한다.
+추정이나 인상으로 "동기화됨" 또는 "불일치"를 단정하지 않는다.
+
 ## When to Use
 
 **Use when:**
@@ -60,6 +65,19 @@ Check synchronization status between specs and implementation code. Identifies w
 **Don't use when:**
 - Just checking if tests pass (use test runner directly)
 - Quick quality check (use `/gido:check:quality` instead)
+
+## Output Format
+
+동기화 분석 결과는 다음 순서를 따른다:
+
+1. **Evidence** — 어떤 스펙, 코드, 테스트, 또는 산출물이 서로 대응되는지
+2. **Rebuttal / Limits** — 우연한 일치 가능성, 해석 차이, 추가 확인 필요 사항
+3. **Conclusion** — 동기화됨, 부분 동기화, 불일치 중 최종 판단
+
+## Counter-Check
+
+각 불일치 판정에 대해, "실은 다른 위치나 다른 이름으로 이미 반영된 것 아닌가?"를 최소 한 번 검토한다.
+반례 가능성이 크면 확정 불일치 대신 추가 확인 대상으로 남긴다.
 
 ## CLI Command
 

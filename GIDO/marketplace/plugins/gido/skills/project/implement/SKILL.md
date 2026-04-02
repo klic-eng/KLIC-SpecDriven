@@ -44,6 +44,21 @@ Implement planned tasks sequentially using TDD methodology. Executes tasks one b
 
 **Core principle**: Methodical, sequential implementation. One task at a time with full test coverage.
 
+## Implementation Rules
+
+구현은 순차적 작업 분해와 단계별 검증을 우선한다.
+직접 요청된 범위를 넘어서는 확장 구현, 불필요한 리팩터링, 전면 재작성은 포함하지 않는다.
+
+## Sequential Execution
+
+각 작업은 완료 기준을 충족한 뒤 다음 작업으로 이동한다.
+검증되지 않은 상태에서 다음 단계로 넘어가거나, 여러 단계를 한 번에 뭉뚱그려 진행하지 않는다.
+
+## Scope Control
+
+현재 단계의 목적을 달성하는 최소 구현을 우선한다.
+인접 영역 정리, 구조 개선, 추가 기능 도입은 직접 필요성이 입증되지 않는 한 보류한다.
+
 ## When to Use
 
 **사용 시점:**
@@ -56,6 +71,14 @@ Implement planned tasks sequentially using TDD methodology. Executes tasks one b
 - 전체 자동화 필요 (`gido auto` 사용)
 - 구현 계획 (`/gido:plan` 먼저)
 - 빠른 탐색 필요 (`/gido:amen` 사용)
+
+## Output Format
+
+구현 진행은 다음 순서를 따른다:
+
+1. **Evidence** — 어떤 계획, 요구사항, 또는 현재 상태를 기준으로 이 단계를 수행하는지
+2. **Risks / Limits** — 현재 단계에서 막힐 수 있는 조건, 선행 검증, 범위 경계
+3. **Implementation Step** — 지금 수행할 작업, 완료 기준, 다음 검증 항목
 
 ## CLI Command
 

@@ -43,6 +43,13 @@ Review implemented code for spec compliance, TDD verification, and quality stand
 
 **Core principle**: Every code change should be reviewed before merge.
 
+## Review Evidence Rules
+
+모든 리뷰 코멘트는 반드시 구체적 근거를 포함해야 한다.
+근거는 스펙, 코드, 테스트, 보안 규칙, 품질 규칙, 또는 실제 동작 결과로 제한한다.
+
+근거 없는 취향 기반 코멘트는 리뷰 결과로 채택하지 않는다.
+
 ## When to Use
 
 **Use when:**
@@ -55,6 +62,24 @@ Review implemented code for spec compliance, TDD verification, and quality stand
 - Just viewing code (use editor instead)
 - Analyzing code structure (use `/gido:code:analyze`)
 - Checking quality only (use `/gido:check:quality`)
+
+## Output Format
+
+코드 리뷰 결과는 다음 순서를 따른다:
+
+1. **Evidence** — 어떤 코드, 테스트, 스펙, 또는 규칙이 근거인지
+2. **Risk / Rebuttal** — 이 변경이 깨뜨릴 수 있는 것, 반론 가능성, 추가 검증 필요 사항
+3. **Recommendation** — 유지, 수정 필요, 차단 중 최종 권고
+
+## Red Team Questions
+
+리뷰 시 최소 한 번은 다음 질문을 통해 변경을 공격적으로 검토한다:
+
+- 이 변경의 가장 강한 반론은 무엇인가?
+- 기존 동작을 조용히 깨뜨릴 가능성은 없는가?
+- 더 작은 수정으로 같은 목적을 달성할 수 없는가?
+- 근거 없이 추정한 부분은 없는가?
+- 검증되지 않은 위험을 사실처럼 말하고 있지 않은가?
 
 ## CLI Command
 

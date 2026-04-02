@@ -6,10 +6,9 @@
 - [R2] options YAML + Step/Gate 섹션 + edge cases + agent details 추가로 378→467 (+89pt). KEEP.
 - [R3] implement.md options 추가 + metric 감지 패턴 일반화로 467→495→500 (+33pt). KEEP.
 - [R3] 메트릭 만점 달성 (500/500). 5개 파일 모두 100/100.
+- [stability] no-op 재검증으로 500/500 안정성 확인. 세션 완료 (completed). 드리프트 없음.
 
 ## Active Hypotheses
-- 메트릭 상한(500/500) 도달. 추가 개선은 메트릭 재정의 필요.
-- [testing:R1] - **What:** 추가 파일 변경 없음. **세션 종료 권고.** 만약 계속한다면 방향은:
 
 ## Rejected Hypotheses
 
@@ -22,8 +21,15 @@
 - 병렬 에이전트로 5개 파일 동시 개선 가능 (R1에서 5개 병렬 실행)
 - EARS WHEN/IF + RFC 2119 MUST/SHALL/SHOULD + 요구사항 ID + 티어 마커 조합이 가장 효과적
 - 3라운드만에 219→500 달성: R1(+159), R2(+89), R3(+33)
+- 상한 도달 후 no-op 재검증으로 세션 완료 결정 — 불필요한 추가 라운드 방지
 
 ## Strategy Skills (검증된 전략 패턴)
+- [S1] Layered Spec Enrichment: EARS+RFC → options/steps/gates → edge cases/agent details 순으로 레이어링. 219→500을 3라운드에 달성 (R1~R3에서 검증).
+- [S2] Stability Gate: 상한 도달 시 no-op 재검증 1회로 세션 종료 결정. 추가 개선의 기대값이 음수일 때 조기 종료 트리거 (stability 라운드에서 검증).
 
 ## Open Questions
+- `[stability]` Confirmed Fact 추가 — 500/500 재확인, 세션 완료
+- Active Hypotheses 비움 — `[testing:R1]`, `[testing:R2]`, 상한 관련 항목 모두 제거
+- Useful Patterns에 "상한 도달 후 no-op 재검증" 패턴 추가
+- Strategy Skills에 `[S1] Layered Spec Enrichment`, `[S2] Stability Gate` 추가
 

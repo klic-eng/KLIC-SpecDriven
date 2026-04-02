@@ -17,6 +17,7 @@ mod planning;
 mod requirement_ids;
 mod reverse;
 mod utils;
+mod lex;
 
 // HADA 3단계 검토
 mod hada_agents;
@@ -128,6 +129,7 @@ fn run_match(command: cli::Commands) {
         cli::Commands::Sponte { action } => {
             commands::sponte::handle_sponte(action).map_err(map_string_error)
         }
+        cli::Commands::Lex { action } => commands::lex::handle_lex(action).map_err(map_string_error),
     };
 
     // 에러 처리

@@ -62,3 +62,6 @@ if git diff --cached --name-only | grep -q "^\.gido/plugins/gido/commands/"; the
         echo "✅ Skills synced and added to commit"
     fi
 fi
+
+# 3. Lex check (final staged state)
+gido lex check --staged || exit 1

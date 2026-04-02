@@ -158,6 +158,16 @@ pub fn reports_dir() -> PathBuf {
     gido_dir().join("reports")
 }
 
+/// Contracts directory: `.gido/contracts/`
+pub fn contracts_dir() -> PathBuf {
+    gido_dir().join("contracts")
+}
+
+/// Contract file: `.gido/contracts/{spec_id}.toml`
+pub fn contract_file(spec_id: &str) -> PathBuf {
+    contracts_dir().join(format!("{}.toml", spec_id))
+}
+
 /// Changes directory: `.gido/changes/`
 pub fn changes_dir() -> PathBuf {
     gido_dir().join("changes")

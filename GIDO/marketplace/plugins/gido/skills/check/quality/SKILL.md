@@ -57,6 +57,11 @@ Analyze code quality against 10 rules covering complexity, security, maintainabi
 
 **Core principle**: Quality matters. Technical debt kills productivity.
 
+## Fact-First Rule
+
+해석이나 리팩터링 제안보다 먼저 관측 사실을 제시한다.
+코드 품질 평가는 감상이 아니라, 확인 가능한 징후와 규칙 위반을 기반으로 내려야 한다.
+
 ## When to Use
 
 **Use when:**
@@ -70,6 +75,14 @@ Analyze code quality against 10 rules covering complexity, security, maintainabi
 - Just running tests (use test runner directly)
 - Compliance focused only (use `/gido:check:compliance` instead)
 - Security focused only (use `/gido:check:security` instead)
+
+## Output Format
+
+품질 검사 결과는 다음 순서를 따른다:
+
+1. **Evidence** — 어떤 파일, 패턴, 규칙 위반, 또는 결과가 관측되었는지
+2. **Rebuttal / Limits** — 이 판단이 과도할 수 있는 조건, 예외 가능성, 추가 확인 필요 사항
+3. **Conclusion** — 최종 품질 판단과 권장 조치
 
 ## CLI Command
 

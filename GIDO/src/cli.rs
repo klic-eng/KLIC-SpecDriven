@@ -298,6 +298,25 @@ OAuth 인증을 관리합니다.
         action: crate::commands::auth::AuthAction,
     },
 
+    /// Lex enforcement commands
+    #[command(long_about = r#"
+Lex enforcement commands.
+
+서브커맨드:
+  check [spec]    Run temporary lex enforcement checks
+
+옵션:
+  --staged        Limit checks to staged files
+
+예시:
+  gido lex check
+  gido lex check user-auth --staged
+"#)]
+    Lex {
+        #[command(subcommand)]
+        action: crate::commands::lex::LexAction,
+    },
+
     // ═══════════════════════════════════════════════════════════════════════════
     // System Commands
     // ═══════════════════════════════════════════════════════════════════════════

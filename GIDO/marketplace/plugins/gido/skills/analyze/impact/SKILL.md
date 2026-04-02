@@ -53,6 +53,18 @@ Analyze the impact scope of spec or code changes. Identifies directly and indire
 
 **Core principle**: Know before changing. Impact analysis prevents breaking changes.
 
+## Impact Analysis Rules
+
+영향 분석은 연상이나 추측이 아니라, 관측 가능한 변경과 연결 경로를 근거로 판단한다.
+직접 영향, 간접 영향, 운영 영향은 구분해서 제시한다.
+
+변경 사실 없이 영향부터 단정하지 않는다.
+
+## Fact-First Rule
+
+먼저 실제 변경과 연결 관계를 제시하고, 그 다음 영향을 해석한다.
+"영향이 클 것 같다"는 식의 서술은 근거가 없는 한 사용하지 않는다.
+
 ## When to Use
 
 **Use when:**
@@ -66,6 +78,14 @@ Analyze the impact scope of spec or code changes. Identifies directly and indire
 - Just viewing code structure (use editor instead)
 - Simple bug fixes with clear scope
 - Trivial changes
+
+## Output Format
+
+영향 분석 결과는 다음 순서를 따른다:
+
+1. **Evidence** — 어떤 변경이 관측되었는지, 어떤 파일/모듈/인터페이스가 연결되는지
+2. **Rebuttal / Limits** — 영향이 없을 수 있는 조건, 간접 영향의 불확실성, 추가 확인 필요 사항
+3. **Conclusion** — 직접 영향, 간접 영향, 운영 영향에 대한 최종 판단
 
 ## CLI Command
 

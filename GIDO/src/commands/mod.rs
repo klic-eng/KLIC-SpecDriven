@@ -13,6 +13,7 @@ pub mod hooks;
 pub mod impact;
 pub mod init;
 pub mod lsp;
+pub mod lex;
 pub mod markdown;
 pub mod reverse;
 pub mod skill;

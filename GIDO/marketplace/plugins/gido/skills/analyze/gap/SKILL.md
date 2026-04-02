@@ -62,6 +62,16 @@ Analyze the gap between spec requirements and actual implementation. Calculates 
 
 **Core principle**: What's specified must be implemented. What's implemented must be specified.
 
+## Gap Analysis Rules
+
+갭 분석은 추측이 아니라 스펙과 구현의 차이를 근거로 판단한다.
+각 갭 판단에는 최소한 다음 중 두 가지 이상 근거를 제시해야 한다:
+
+- 스펙 요구사항
+- 실제 코드 구현 상태
+- 테스트 또는 실행 결과
+- 누락/부분구현을 보여주는 직접 증거
+
 ## When to Use
 
 **Use when:**
@@ -75,6 +85,19 @@ Analyze the gap between spec requirements and actual implementation. Calculates 
 - Just checking test coverage (use test runner directly)
 - Spec doesn't exist yet (use `/gido:spec` first)
 - Quick quality check (use `/gido:check:quality` instead)
+
+## Output Format
+
+갭 분석 결과는 다음 순서를 따른다:
+
+1. **Evidence** — 어떤 요구사항이 있고, 현재 구현이 어디까지 와 있는지
+2. **Rebuttal / Limits** — 이미 구현되었을 가능성, 해석 차이, 추가 확인 필요 부분
+3. **Conclusion** — 미구현, 부분구현, 구현완료 중 최종 판단
+
+## Counter-Check
+
+각 갭 판정에 대해, "실은 이미 다른 위치에서 구현된 것 아닌가?"를 최소 한 번 검토한다.
+반례 가능성이 크면 확정 판정 대신 추가 확인 대상으로 남긴다.
 
 ## CLI Command
 

@@ -48,6 +48,7 @@ workflows:
 Automatically fix safe quality issues like console.log statements, TODO comments, and formatting problems. Uses dry-run by default for safe preview.
 
 **Core principle**: Auto-fix the safe, manual-fix the critical. Preview first, fix second.
+**Additional constraints**: Always prefer the smallest safe change. Do not broaden scope, do not rewrite files wholesale, and do not make discretionary changes without explicit confirmation.
 
 ## When to Use
 
@@ -62,6 +63,18 @@ Automatically fix safe quality issues like console.log statements, TODO comments
 - Security issues found (manual fix required)
 - CRITICAL violations (review and fix manually)
 - Complex refactoring needed (use `/gido:code:review` first)
+- Scope is unclear or the safest fix cannot be justified with direct evidence
+- The change would require broad rewrite instead of minimal diff
+
+## Fix Workflow Constraints
+
+자동 수정은 다음 순서를 따른다:
+
+1. 문제 근거 확인
+2. 최소 수정안 선택
+3. 수정 적용
+4. 재검증
+5. 재검증 실패 시 보류 또는 수동 검토 전환
 
 ## CLI Command
 

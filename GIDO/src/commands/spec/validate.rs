@@ -1,8 +1,20 @@
 //! 스펙 검증 (EARS + RFC 2119)
 
 use super::helpers::get_specs_base_dir;
+use crate::lex::adapters::spec::build_contract_from_requirements_md;
+use crate::lex::contract::{serialize_contract, write_serialized_contract};
 use colored::Colorize;
 use std::fs;
+
+struct ValidatedSpec {
+    spec_name: String,
+    requirements_md: String,
+}
+
+struct StagedContract {
+    spec_name: String,
+    serialized: String,
+}
 
 /// RFC 2119 키워드
 const RFC_2119_KEYWORDS: &[&str] = &[
@@ -76,6 +88,7 @@ pub fn handle_validate(name: Option<&str>, strict: bool) -> Result<(), String> {
     let mut total_score = 0;
     let mut total_specs = 0;
     let mut all_passed = true;
+    let mut validated_specs = Vec::new();
 
     for spec_dir in specs {
         let spec_name = spec_dir
@@ -85,6 +98,7 @@ pub fn handle_validate(name: Option<&str>, strict: bool) -> Result<(), String> {
         let req_path = spec_dir.join("requirements.md");
 
         if !req_path.exists() {
+            all_passed = false;
             println!("\n  {} {} - requirements.md 없음", "⚠".yellow(), spec_name);
             continue;
         }
@@ -119,6 +133,13 @@ pub fn handle_validate(name: Option<&str>, strict: bool) -> Result<(), String> {
         if result.errors.is_empty() && result.warnings.is_empty() {
             println!("    {} 검증 통과", "✓".green());
         }
+
+        if result.errors.is_empty() && (!strict || result.warnings.is_empty()) {
+            validated_specs.push(ValidatedSpec {
+                spec_name: spec_name.to_string(),
+                requirements_md: content,
+            });
+        }
     }
 
     println!(
@@ -148,7 +169,41 @@ pub fn handle_validate(name: Option<&str>, strict: bool) -> Result<(), String> {
         return Err("스펙 검증 실패".to_string());
     }
 
+    let staged_contracts = validated_specs
+        .into_iter()
+        .map(|spec| {
+            let contract = build_contract_from_requirements_md(&spec.spec_name, &spec.requirements_md)?;
+            let serialized = serialize_contract(&contract)
+                .map_err(|e| format!("계약 직렬화 실패: {}", e))?;
+            Ok(StagedContract {
+                spec_name: contract.meta.spec_id,
+                serialized,
+            })
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+
+    let mut written_specs = Vec::new();
+    for staged in staged_contracts {
+        let contract = crate::lex::contract::parse_contract(&staged.serialized)
+            .map_err(|e| format!("계약 역직렬화 실패: {}", e))?;
+        if contract.meta.spec_id != staged.spec_name {
+            rollback_written_contracts(&written_specs);
+            return Err("스테이징된 계약 spec_id 불일치".to_string());
+        }
+        if let Err(error) = write_serialized_contract(&staged.spec_name, &staged.serialized) {
+            rollback_written_contracts(&written_specs);
+            return Err(error);
+        }
+        written_specs.push(staged.spec_name);
+    }
+
     Ok(())
+}
+
+fn rollback_written_contracts(spec_ids: &[String]) {
+    for spec_id in spec_ids {
+        let _ = fs::remove_file(crate::gido_paths::contract_file(spec_id));
+    }
 }
 
 fn validate_spec_content(content: &str, strict: bool) -> ValidationResult {
