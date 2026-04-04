@@ -397,3 +397,150 @@ pub fn extract_mem_md_from_ratio_output(output: &str) -> Result<String, String> 
         .ok_or("Ratio 출력에서 # Sponte Memory를 찾을 수 없음")?;
     Ok(output[start..].trim().to_string())
 }
+
+// ── Modus: hypothesis challenger ────────────────────────────────────────
+
+/// Decision from Modus hypothesis challenger.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ModusDecision {
+    Approve,
+    Revise { revised_hypothesis: String },
+    Reject { reason: String },
+}
+
+/// Adversarial perspectives for Modus hypothesis challenge.
+static MODUS_PERSPECTIVES: &[&str] = &[
+    "Security",
+    "Performance",
+    "Maintainability",
+    "UX",
+    "Edge Cases",
+    "Domain Logic",
+];
+
+/// Pick a random adversarial perspective for this round.
+/// Uses round number for deterministic reproducibility.
+pub fn pick_perspective(round: u32) -> &'static str {
+    let idx = round as usize % MODUS_PERSPECTIVES.len();
+    MODUS_PERSPECTIVES[idx]
+}
+
+/// Build prompt for sponte:modus — hypothesis challenger
+pub fn build_modus_prompt(
+    hypothesis: &str,
+    program_md: &str,
+    mem_summary: &str,
+    perspective: &str,
+    round: u32,
+) -> String {
+    format!(
+        r#"# Sponte Modus — 가설 도전 (Round {round})
+
+당신은 sponte:modus 에이전트입니다.
+Ratio가 생성한 가설을 '{perspective}' 관점에서 도전합니다.
+
+## 당신의 관점: {perspective}
+
+이 관점에서 가설의 약점, 누락, 위험을 찾아내세요.
+
+## goal.md
+{program_md}
+
+## memory.md 요약
+{mem_summary}
+
+## 도전할 가설
+{hypothesis}
+
+## 판정 기준
+
+### APPROVE
+가설이 명확하고, 검증 가능하며, 이 관점에서 심각한 결함이 없는 경우.
+
+### REVISE
+가설의 방향은 맞지만 구체성이 부족하거나, 이 관점에서 보완이 필요한 경우.
+수정된 가설을 제시하세요.
+
+### REJECT
+가설이 근거 없거나, 모순되거나, 이 관점에서 치명적 결함이 있는 경우.
+명확한 이유를 제시하세요.
+
+## 출력 형식 (반드시 이 형식으로)
+
+### Decision
+APPROVE | REVISE | REJECT
+
+### Reasoning
+{perspective} 관점에서의 분석 (2-3문장)
+
+### Revised Hypothesis (REVISE인 경우만)
+### Hypothesis
+- What: (구체적 변경 내용, 파일 경로 포함)
+- Why: (근거)
+- Expected: (예상 결과)
+- Risk: (실패 시 배울 수 있는 것)
+"#
+    )
+}
+
+/// Parse Modus output to extract decision.
+pub fn parse_modus_decision(output: &str) -> Result<ModusDecision, String> {
+    let decision_marker = "### Decision";
+    let decision_start = output
+        .find(decision_marker)
+        .ok_or("Modus 출력에서 ### Decision 섹션을 찾을 수 없음")?;
+
+    let after_decision = &output[decision_start + decision_marker.len()..];
+    let decision_end = after_decision.find("\n### ").unwrap_or(after_decision.len());
+    let decision_text = after_decision[..decision_end].trim();
+
+    let upper = decision_text.to_uppercase();
+
+    if upper.contains("REJECT") {
+        let reasoning = extract_modus_section(output, "### Reasoning");
+        Ok(ModusDecision::Reject {
+            reason: reasoning.unwrap_or_else(|| "이유 없음".to_string()),
+        })
+    } else if upper.contains("REVISE") {
+        let revised = extract_revised_hypothesis(output)?;
+        Ok(ModusDecision::Revise {
+            revised_hypothesis: revised,
+        })
+    } else if upper.contains("APPROVE") {
+        Ok(ModusDecision::Approve)
+    } else {
+        Err(format!("알 수 없는 Modus 판정: {decision_text}"))
+    }
+}
+
+/// Extract a section's text content from Modus output.
+fn extract_modus_section(output: &str, marker: &str) -> Option<String> {
+    let start = output.find(marker)?;
+    let section = &output[start + marker.len()..];
+    let end = section.find("\n### ").unwrap_or(section.len());
+    let text = section[..end].trim().to_string();
+    if text.is_empty() {
+        None
+    } else {
+        Some(text)
+    }
+}
+
+/// Extract the revised hypothesis from Modus output.
+/// Uses rfind to get the LAST ### Hypothesis (the revised one).
+fn extract_revised_hypothesis(output: &str) -> Result<String, String> {
+    let marker = "### Hypothesis";
+    let start = output
+        .rfind(marker)
+        .ok_or("Modus REVISE 출력에서 ### Hypothesis 섹션을 찾을 수 없음")?;
+
+    let section = &output[start + marker.len()..];
+    let end = section.find("\n### ").unwrap_or(section.len());
+    let hypothesis = section[..end].trim().to_string();
+
+    if hypothesis.is_empty() {
+        return Err("Modus 수정 가설이 비어있음".to_string());
+    }
+
+    Ok(hypothesis)
+}

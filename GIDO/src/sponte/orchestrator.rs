@@ -74,6 +74,14 @@ pub fn check_claude_available() -> Result<(), String> {
     Ok(())
 }
 
+fn modus_decision_label(decision: &super::dispatch::ModusDecision) -> &'static str {
+    match decision {
+        super::dispatch::ModusDecision::Approve => "APPROVE",
+        super::dispatch::ModusDecision::Revise { .. } => "REVISE",
+        super::dispatch::ModusDecision::Reject { .. } => "REJECT",
+    }
+}
+
 /// Claude Code의 `claude -p` headless 모드로 에이전트 프롬프트 실행.
 /// model: 에이전트 md의 model 필드 (기본: "sonnet")
 pub fn agent_call(prompt: &str, working_dir: &Path, model: &str) -> Result<String, String> {
@@ -244,6 +252,74 @@ pub fn run_experiment_round(
                 });
             }
         };
+
+    // 1.5. Modus: hypothesis challenge (between Ratio and Corpus)
+    let perspective = super::dispatch::pick_perspective(ctx.round);
+    let modus_prompt = super::dispatch::build_modus_prompt(
+        &hypothesis_text,
+        &program_md,
+        &mem.to_markdown(),
+        perspective,
+        ctx.round,
+    );
+
+    let modus_decision =
+        match agent_call_with_retry(&modus_prompt, &project_root, "sonnet", 2) {
+            Ok(modus_output) => match super::dispatch::parse_modus_decision(&modus_output) {
+                Ok(decision) => {
+                    println!(
+                        "  {} Modus [{}]: {}",
+                        "◈".cyan(),
+                        perspective,
+                        modus_decision_label(&decision)
+                    );
+                    decision
+                }
+                Err(e) => {
+                    eprintln!(
+                        "  {} Modus 파싱 실패, APPROVE fallback: {e}",
+                        "⚠".yellow()
+                    );
+                    super::dispatch::ModusDecision::Approve
+                }
+            },
+            Err(e) => {
+                eprintln!(
+                    "  {} Modus LLM 호출 실패, APPROVE fallback: {e}",
+                    "⚠".yellow()
+                );
+                super::dispatch::ModusDecision::Approve
+            }
+        };
+
+    let hypothesis_text = match modus_decision {
+        super::dispatch::ModusDecision::Approve => hypothesis_text,
+        super::dispatch::ModusDecision::Revise {
+            revised_hypothesis,
+        } => {
+            println!(
+                "  {} Modus REVISE → 수정된 가설 사용",
+                "↻".yellow()
+            );
+            revised_hypothesis
+        }
+        super::dispatch::ModusDecision::Reject { reason } => {
+            eprintln!(
+                "  {} Modus REJECT [{}]: {}",
+                "✗".red().bold(),
+                perspective,
+                reason
+            );
+            return Ok(ExperimentOutcome {
+                verdict: Verdict::Crash,
+                metric_value: 0.0,
+                hypothesis_text,
+                belief_update_text: format!("MODUS REJECT [{perspective}]: {reason}"),
+                commit_hash: pre_experiment_hash,
+                guard_snapshots: None,
+            });
+        }
+    };
 
     // 2. Add hypothesis as [proposed], then transition to [testing:RN]
     let first_line = hypothesis_text.lines().next().unwrap_or(&hypothesis_text).trim();

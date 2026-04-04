@@ -62,10 +62,13 @@ gido sponte run --track code --strategy   # 실험 + 전략 자동 전환
    - What we already know / What remains uncertain
    - Goal of this experiment / What would falsify
 3. Ratio: 가설 1개 생성 ([RN] 태그로 mem.md 인용)
-4. mem.md: [proposed] → [testing:RN] 상태 전이
-5. Corpus: program.md 지정 파일에서 가설 구현 + git commit
-6. Rust: metric_command 실행 → run.log
-7. Veritas (Rust): KEEP/DISCARD/CRASH 판정
+4. Modus: 무작위 적대적 관점에서 가설 도전 (APPROVE/REVISE/REJECT)
+   - Perspective Roulette: Security, Performance, Maintainability, UX, Edge Cases, Domain Logic
+   - REVISE → 수정된 가설 사용, REJECT → Crash 기록 후 다음 라운드
+5. mem.md: [proposed] → [testing:RN] 상태 전이
+6. Corpus: program.md 지정 파일에서 가설 구현 + git commit
+7. Rust: metric_command 실행 → run.log
+8. Veritas (Rust): KEEP/DISCARD/CRASH 판정
    - DISCARD/CRASH → git reset --hard {saved_hash}
 8. Ratio: Belief Update
    - KEEP → mem.md Confirmed Facts
@@ -101,11 +104,12 @@ gido sponte query --track code --confirmed    # Confirmed Facts
 gido sponte query --track code --hypotheses   # 가설 상태별 (proposed/testing)
 ```
 
-## 6 에이전트
+## 7 에이전트
 
 | Agent | 역할 | 실행 | 핵심 제약 |
 |-------|------|------|----------|
 | **sponte:ratio** | Retrieval Reasoning + 가설 생성 + Belief Update | LLM | [RN] 태그 필수, Bad Patterns 먼저 참조 |
+| **sponte:modus** | 가설 도전 — 무작위 적대적 관점에서 APPROVE/REVISE/REJECT | LLM | 읽기 전용, 한 번에 하나의 판정, Perspective Roulette (round % 6) |
 | **sponte:corpus** | 가설 구현 (유일한 파일 수정자) | LLM | program.md 지정 파일만, eval/ 절대 불가 |
 | **sponte:veritas** | KEEP/DISCARD/CRASH 판정 | Rust | 숫자 비교, eval/ 참조만 |
 | **sponte:contra** | 전략 의심 + lateral thinking (5관점) | LLM | 리스크만 식별, 대안은 Radix |

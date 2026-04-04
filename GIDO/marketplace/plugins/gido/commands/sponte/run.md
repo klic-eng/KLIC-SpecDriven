@@ -40,14 +40,15 @@ related:
 
 ## Overview
 
-Ratio -> Corpus -> metric -> Veritas -> Belief Update 실험 사이클을 시작한다.
+Ratio -> Modus -> Corpus -> metric -> Veritas -> Belief Update 실험 사이클을 시작한다.
+Modus는 가설을 무작위 적대적 관점에서 도전하여 품질을 검증한다.
 `--strategy` 플래그로 전략 사이클 자동 전환을, `--parallel N`으로 병렬 실행을 활성화할 수 있다.
 
 ## 요구사항 (EARS + RFC 2119)
 
 🟢 **[G-SFR-SPONTE-001]** MVP
 WHEN 사용자가 `gido sponte run --track <track>` 커맨드를 실행하면,
-시스템은 Ratio→Corpus→Metric→Veritas→Belief Update 사이클을 **MUST** 시작한다.
+시스템은 Ratio→Modus→Corpus→Metric→Veritas→Belief Update 사이클을 **MUST** 시작한다.
 
 🟢 **[G-SFR-SPONTE-002]** MVP
 WHEN `--rounds`가 생략된 경우,
@@ -92,6 +93,10 @@ WHEN 실험이 완료되면,
    - [RN] 태그로 기존 사실 인용 필수
    - Diversity 규칙: 다른 파일, 다른 접근법
    - Tool call 예산: 5-15회
+1.5. Modus: Ratio 가설을 무작위 적대적 관점에서 도전 (APPROVE/REVISE/REJECT)
+   - Perspective Roulette: Security, Performance, Maintainability, UX, Edge Cases, Domain Logic (round % 6)
+   - APPROVE → 원본 가설 진행, REVISE → 수정된 가설 사용, REJECT → Crash 기록 후 다음 라운드
+   - Fail-open: LLM/파싱 실패 시 APPROVE fallback
 2. Corpus: goal.md 지정 파일에서 가설 구현 + auto-commit
    - Tool call 예산: 15-20회, $0.5 USD 상한
    - 미커밋 변경 존재 시 자동 커밋
