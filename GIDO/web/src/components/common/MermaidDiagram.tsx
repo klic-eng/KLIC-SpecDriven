@@ -41,8 +41,8 @@ export function MermaidDiagram({ chart, className = '' }: MermaidDiagramProps) {
 
   if (error) {
     return (
-      <div className={` dark:/20  p-4 ${className}`}>
-        <p className=" dark: text-sm mb-2">{error}</p>
+      <div className={`bg-red-50 dark:bg-red-900/20 rounded-lg p-4 ${className}`}>
+        <p className="text-red-600 dark:text-red-400 text-sm mb-2">{error}</p>
         <pre className="text-xs text-gray-600 dark:text-gray-400 whitespace-pre-wrap">
           {chart}
         </pre>
@@ -53,7 +53,7 @@ export function MermaidDiagram({ chart, className = '' }: MermaidDiagramProps) {
   return (
     <div
       ref={containerRef}
-      className={`mermaid-container bg-white dark:bg-gray-900  p-4 overflow-x-auto ${className}`}
+      className={`mermaid-container bg-white dark:bg-gray-900 rounded-lg p-4 overflow-x-auto ${className}`}
       dangerouslySetInnerHTML={{ __html: svgContent }}
     />
   );

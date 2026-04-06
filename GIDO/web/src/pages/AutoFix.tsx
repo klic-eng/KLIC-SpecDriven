@@ -90,40 +90,40 @@ export function AutoFix() {
       <div className="p-6 space-y-6">
         {/* 통계 카드 */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="p-4 bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700">
+          <div className="h-full">
             <p className="text-sm text-gray-500 dark:text-gray-400">전체 이슈</p>
             <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
               {stats.total}
             </p>
           </div>
-          <div className="p-4  dark:/20  border  dark:">
-            <p className="text-sm  dark:">오류</p>
-            <p className="text-2xl font-bold  dark:">
+          <div className="h-full">
+            <p className="text-sm text-red-600 dark:text-red-400">오류</p>
+            <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
               {stats.error}
             </p>
           </div>
-          <div className="p-4  dark:/20  border  dark:">
-            <p className="text-sm  dark:">경고</p>
-            <p className="text-2xl font-bold  dark:">
+          <div className="h-full">
+            <p className="text-sm text-yellow-600 dark:text-yellow-400">경고</p>
+            <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
               {stats.warning}
             </p>
           </div>
-          <div className="p-4  dark:/20  border  dark:">
-            <p className="text-sm  dark:">자동 수정 가능</p>
-            <p className="text-2xl font-bold  dark:">
+          <div className="h-full">
+            <p className="text-sm text-green-600 dark:text-green-400">자동 수정 가능</p>
+            <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
               {stats.autoFixable}
             </p>
           </div>
         </div>
 
         {/* 필터 & 액션 */}
-        <div className="flex flex-wrap items-center gap-4 p-4 bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700">
+        <div className="h-full">
           <div className="flex items-center gap-2">
             <Filter className="w-4 h-4 text-gray-500" />
             <select
               value={filterSeverity}
               onChange={(e) => setFilterSeverity(e.target.value as FixSeverity | '')}
-              className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600  bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+              className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
             >
               <option value="">전체 심각도</option>
               <option value="error">오류</option>
@@ -135,7 +135,7 @@ export function AutoFix() {
             <select
               value={filterType}
               onChange={(e) => setFilterType(e.target.value)}
-              className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600  bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+              className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
             >
               <option value="">전체 유형</option>
               <option value={FixIssueTypeValues.EarsViolation}>EARS 형식</option>
@@ -149,7 +149,7 @@ export function AutoFix() {
                 type="checkbox"
                 checked={autoFixableOnly}
                 onChange={(e) => setAutoFixableOnly(e.target.checked)}
-                className="w-4 h-4  rounded"
+                className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
               />
               자동 수정 가능만
             </label>
@@ -159,7 +159,7 @@ export function AutoFix() {
 
           <button aria-label="새로고침"
             onClick={() => refetch()}
-            className="p-3 hover:bg-gray-100 dark:hover:bg-gray-700  transition-colors"
+            className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
             title="새로고침"
           >
             <RefreshCw className={clsx(
@@ -172,7 +172,7 @@ export function AutoFix() {
             <>
               <button
                 onClick={handleGenerate}
-                className="flex items-center gap-3 px-4 py-2  hover: text-white  transition-colors focus-visible:ring-2 focus-visible:ring-offset-1"
+                className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
                aria-label="button">
                 <Wand2 className="w-4 h-4" />
                 LLM 생성 ({selectedIssues.size})
@@ -181,7 +181,7 @@ export function AutoFix() {
               <button
                 onClick={handleApply}
                 disabled={applyMutation.isPending}
-                className="flex items-center gap-3 px-4 py-2  hover: disabled:bg-gray-400 text-white  transition-colors focus-visible:ring-2 focus-visible:ring-offset-1"
+                className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
                aria-label="button">
                 <Play className="w-4 h-4" />
                 적용 ({autoFixableSelected.length}/{selectedIssues.size})
@@ -203,7 +203,7 @@ export function AutoFix() {
                   setSelectedIssues(new Set());
                 }
               }}
-              className="w-4 h-4  rounded"
+              className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
             />
             전체 선택 ({selectedIssues.size}/{filteredIssues.length})
           </label>
@@ -212,11 +212,11 @@ export function AutoFix() {
         {/* 이슈 목록 */}
         {isLoading ? (
           <div className="flex items-center justify-center h-64">
-            <div className="animate-spin  h-12 w-12 border-t-2 border-b-2 " />
+            <div className="flex-1" />
           </div>
         ) : filteredIssues.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-64 text-gray-500">
-            <CheckCircle2 className="w-16 h-16 mb-4 " />
+            <CheckCircle2 className="w-16 h-16 mb-4" />
             <p className="text-lg">발견된 이슈가 없습니다</p>
           </div>
         ) : (

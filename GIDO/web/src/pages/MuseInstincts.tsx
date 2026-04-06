@@ -63,7 +63,7 @@ export function MuseInstincts() {
         </div>
 
         <div className="flex items-center gap-2">
-          <label className="flex items-center gap-2 px-4 py-2  text-white  hover: transition-colors cursor-pointer">
+          <label className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 transition-colors cursor-pointer">
             <Upload className="w-4 h-4" />
             <span>가져오기</span>
             <input
@@ -77,7 +77,7 @@ export function MuseInstincts() {
           <button
             onClick={() => exportMutation.mutate(undefined)}
             disabled={exportMutation.isPending}
-            className="flex items-center gap-2 px-4 py-2 bg-gray-600 text-white  hover:bg-gray-700 transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 bg-gray-600 text-white hover:bg-gray-700 transition-colors disabled:opacity-50"
           >
             <Download className="w-4 h-4" />
             <span>내보내기</span>
@@ -86,7 +86,7 @@ export function MuseInstincts() {
       </div>
 
       {/* Domain Filter */}
-      <div className="bg-white dark:bg-gray-800  p-4  border border-gray-200 dark:border-gray-700">
+      <div className="bg-white dark:bg-gray-800 p-4 border border-gray-200 dark:border-gray-700">
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setSelectedDomain(undefined)}
@@ -116,10 +116,10 @@ export function MuseInstincts() {
 
       {/* Evolution Section */}
       {selectedDomain && (
-        <div className="bg-gradient-to-r from-purple-50 to-blue-50 dark:from-purple-900/20 dark:to-blue-900/20  p-4 border  dark:">
+        <div className="bg-gradient-to-r from-purple-50 to-blue-50 dark:from-purple-900/20 dark:to-blue-900/20 p-4 border border-purple-200 dark:border-purple-700">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <Sparkles className="w-5 h-5 " />
+              <Sparkles className="w-5 h-5" />
               <div>
                 <p className="font-medium text-gray-900 dark:text-gray-100">
                   {selectedDomain} 도메인 진화
@@ -131,7 +131,7 @@ export function MuseInstincts() {
             </div>
             <button
               onClick={() => handleEvolve(selectedDomain)}
-              className="px-4 py-2  text-white  hover: transition-colors"
+              className="px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 transition-colors"
             >
               진화
             </button>
@@ -142,7 +142,7 @@ export function MuseInstincts() {
       {/* Instincts Grid */}
       {isLoading ? (
         <div className="flex justify-center py-8">
-          <div className="animate-spin  h-8 w-8 border-b-2 "></div>
+          <div className="animate-spin h-8 w-8 border-b-2 border-blue-500"></div>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

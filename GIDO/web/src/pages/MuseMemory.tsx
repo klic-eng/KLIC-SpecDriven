@@ -61,19 +61,19 @@ export function MuseMemory() {
       {/* Stats */}
       {summary && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-white dark:bg-gray-800  p-4  border border-gray-200 dark:border-gray-700">
+          <div className="bg-white dark:bg-gray-800 p-4 border border-gray-200 dark:border-gray-700">
             <p className="text-sm text-gray-500 dark:text-gray-400">전체 세션</p>
             <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
               {summary.total_sessions}
             </p>
           </div>
-          <div className="bg-white dark:bg-gray-800  p-4  border border-gray-200 dark:border-gray-700">
+          <div className="bg-white dark:bg-gray-800 p-4 border border-gray-200 dark:border-gray-700">
             <p className="text-sm text-gray-500 dark:text-gray-400">메모리 크기</p>
             <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
               {(summary.memory_size / 1024).toFixed(1)} KB
             </p>
           </div>
-          <div className="bg-white dark:bg-gray-800  p-4  border border-gray-200 dark:border-gray-700">
+          <div className="bg-white dark:bg-gray-800 p-4 border border-gray-200 dark:border-gray-700">
             <p className="text-sm text-gray-500 dark:text-gray-400">최근 세션</p>
             <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
               {summary.recent_sessions.length}
@@ -83,7 +83,7 @@ export function MuseMemory() {
       )}
 
       {/* Tabs */}
-      <div className="bg-white dark:bg-gray-800   border border-gray-200 dark:border-gray-700">
+      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
         <div className="flex border-b border-gray-200 dark:border-gray-700">
           {tabs.map((tab) => {
             const Icon = tab.icon;
@@ -115,13 +115,13 @@ export function MuseMemory() {
                   <textarea
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
-                    className="w-full h-64 p-3 border border-gray-300 dark:border-gray-600  bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 font-mono text-sm"
+                    className="w-full h-64 p-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 font-mono text-sm"
                   />
                   <div className="flex items-center gap-2">
                     <button
                       onClick={handleSave}
                       disabled={updateMutation.isPending}
-                      className="flex items-center gap-3 px-4 py-2  text-white  hover: transition-colors disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-offset-1"
+                      className="flex items-center gap-3 px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 transition-colors disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-offset-1"
                       aria-label="메모리 저장"
                     >
                       <Save className="w-4 h-4" />
@@ -132,7 +132,7 @@ export function MuseMemory() {
                         setEditing(false);
                         setContent(markdown || '');
                       }}
-                      className="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300  hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors"
+                      className="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors"
                     >
                       취소
                     </button>
@@ -143,7 +143,7 @@ export function MuseMemory() {
                   <div className="flex justify-end mb-3">
                     <button
                       onClick={() => setEditing(true)}
-                      className="px-3 py-1.5 text-sm bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300  hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+                      className="px-3 py-1.5 text-sm bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
                     >
                       편집
                     </button>

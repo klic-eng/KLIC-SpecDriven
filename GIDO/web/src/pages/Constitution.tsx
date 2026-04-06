@@ -66,7 +66,7 @@ function CategoryAccordion({ category, rules, isOpen, onToggle }: CategoryAccord
   const criticalCount = rules.filter(r => r.severity === 'critical' || r.severity === 'absolute').length;
 
   return (
-    <div className="border border-gray-200 dark:border-gray-700  overflow-hidden">
+    <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
       {/* 헤더 */}
       <button
         aria-label="섹션 펼치기/접기"
@@ -97,11 +97,11 @@ function CategoryAccordion({ category, rules, isOpen, onToggle }: CategoryAccord
         </div>
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2 text-sm">
-            <span className="px-2 py-1  bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
+            <span className="px-2 py-1 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
               {rules.length}개
             </span>
             {criticalCount > 0 && (
-              <span className="px-2 py-1   dark:/30  dark:">
+              <span className="px-2 py-1 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
                 critical {criticalCount}
               </span>
             )}
@@ -124,7 +124,7 @@ function CategoryAccordion({ category, rules, isOpen, onToggle }: CategoryAccord
 
       {/* 규칙 목록 */}
       {isOpen && (
-        <div className="border-t border-gray-200 dark:border-gray-700 divide-y divide-gray-100 dark:divide-gray-700/50">
+        <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
           {rules.map((rule) => (
             <div
               key={rule.id}
@@ -134,9 +134,9 @@ function CategoryAccordion({ category, rules, isOpen, onToggle }: CategoryAccord
               )}
             >
               {rule.compliant ? (
-                <CheckCircle className="w-5 h-5  shrink-0 mt-0.5" />
+                <CheckCircle className="w-5 h-5 text-green-500 shrink-0 mt-0.5" />
               ) : (
-                <XCircle className="w-5 h-5  shrink-0 mt-0.5" />
+                <XCircle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
               )}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -294,7 +294,7 @@ export function Constitution() {
       <div className="h-full">
         <Header title="헌법 준수" />
         <div className="flex items-center justify-center h-96">
-          <div className="animate-spin  h-12 w-12 border-t-2 border-b-2 " />
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500" />
         </div>
       </div>
     );
@@ -304,7 +304,7 @@ export function Constitution() {
     return (
       <div className="h-full">
         <Header title="헌법 준수" />
-        <div className="flex items-center justify-center h-96 ">
+        <div className="flex items-center justify-center h-96">
           헌법 상태를 불러올 수 없습니다
         </div>
       </div>
@@ -321,31 +321,31 @@ export function Constitution() {
       <div className="flex-1 overflow-hidden flex flex-col">
         {/* 상단 요약 - 고정 */}
         <div className="shrink-0 p-6 pb-0">
-          <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700 p-6">
+          <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
             <div className="flex flex-col lg:flex-row items-center gap-6">
               <ComplianceGauge rate={data.status.rate} size="lg" />
               <div className="flex-1 grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="p-4 bg-gray-50 dark:bg-gray-700/50  text-center">
+                <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
                   <p className="text-sm text-gray-500 dark:text-gray-400">총 규칙</p>
                   <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
                     {data.status.total_rules}
                   </p>
                 </div>
-                <div className="p-4  dark:/20  text-center">
-                  <p className="text-sm  dark:">준수</p>
-                  <p className="text-2xl font-bold  dark:">
+                <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
+                  <p className="text-sm text-green-600 dark:text-green-400">준수</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
                     {data.status.compliant_rules}
                   </p>
                 </div>
-                <div className="p-4  dark:/20  text-center">
-                  <p className="text-sm  dark:">GIDO 헌법</p>
-                  <p className="text-2xl font-bold  dark:">
+                <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
+                  <p className="text-sm text-blue-600 dark:text-blue-400">GIDO 헌법</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
                     {gidoRules.length}
                   </p>
                 </div>
-                <div className="p-4  dark:/20  text-center">
-                  <p className="text-sm  dark:">AI 기본법</p>
-                  <p className="text-2xl font-bold  dark:">
+                <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
+                  <p className="text-sm text-purple-600 dark:text-purple-400">AI 기본법</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
                     {aiLawRules.length}
                   </p>
                 </div>
@@ -356,10 +356,10 @@ export function Constitution() {
 
         {/* 탭 & 필터 - 고정 */}
         <div className="shrink-0 px-6 pt-4">
-          <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700 p-4">
+          <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
             {/* 탭 */}
             <div className="flex items-center gap-4 mb-4">
-              <div className="flex bg-gray-100 dark:bg-gray-700  p-1">
+              <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
                 <button aria-label="GIDO 규칙 탭"
                   onClick={() => setActiveTab('gido')}
                   className={clsx(
@@ -371,7 +371,7 @@ export function Constitution() {
                 >
                   <Shield className="w-4 h-4" />
                   GIDO 헌법
-                  <span className="ml-1 px-1.5 py-0.5 text-xs rounded  dark:/50  dark:">
+                  <span className="px-2 py-1 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
                     {gidoRules.length}
                   </span>
                 </button>
@@ -386,7 +386,7 @@ export function Constitution() {
                 >
                   <Scale className="w-4 h-4" />
                   한국 AI 기본법
-                  <span className="ml-1 px-1.5 py-0.5 text-xs rounded  dark:/50  dark:">
+                  <span className="px-2 py-1 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
                     {aiLawRules.length}
                   </span>
                 </button>
@@ -420,7 +420,7 @@ export function Constitution() {
                   placeholder="규칙 검색..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 text-sm border border-gray-200 dark:border-gray-600  bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:"
+                  className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded transition-colors"
                 />
               </div>
               <div className="flex items-center gap-2">
@@ -428,7 +428,7 @@ export function Constitution() {
                 <select
                   value={severityFilter}
                   onChange={(e) => setSeverityFilter(e.target.value)}
-                  className="px-3 py-2 text-sm border border-gray-200 dark:border-gray-600  bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:"
+                  className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded transition-colors"
                 >
                   <option value="all">모든 심각도</option>
                   <option value="absolute">Absolute</option>
@@ -491,8 +491,8 @@ export function Constitution() {
         {/* 위반 목록 */}
         {data.violations && data.violations.length > 0 && (
           <div className="shrink-0 px-6 pb-6">
-            <div className=" dark:/20  border  dark: p-6">
-              <h2 className="text-xl font-semibold  dark: mb-4 flex items-center gap-2">
+            <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
+              <h2 className="text-xl font-semibold text-red-700 dark:text-red-300 mb-4 flex items-center gap-2">
                 <XCircle className="w-5 h-5" />
                 위반 목록
               </h2>

@@ -3,16 +3,16 @@ import { CheckCircle2, XCircle, AlertTriangle, Info, Wand2 } from 'lucide-react'
 import clsx from 'clsx';
 
 const severityIcon = {
-  error: <XCircle className="w-5 h-5 " />,
-  warning: <AlertTriangle className="w-5 h-5 " />,
-  suggestion: <Info className="w-5 h-5 " />,
+  error: <XCircle className="w-5 h-5 text-red-500" />,
+  warning: <AlertTriangle className="w-5 h-5 text-yellow-500" />,
+  suggestion: <Info className="w-5 h-5 text-blue-500" />,
   info: <Info className="w-5 h-5 text-gray-500" />,
 };
 
 const severityBadge = {
-  error: ' dark:/30  dark:',
-  warning: ' dark:/30  dark:',
-  suggestion: ' dark:/30  dark:',
+  error: 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400',
+  warning: 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400',
+  suggestion: 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400',
   info: 'bg-gray-100 dark:bg-gray-900/30 text-gray-700 dark:text-gray-300',
 };
 
@@ -38,9 +38,9 @@ export function FixCard({ issue, selected, onSelectChange, onPreview }: FixCardP
   return (
     <div
       className={clsx(
-        'p-4  border transition-all cursor-pointer hover:',
+        'p-4 rounded-lg border transition-all cursor-pointer hover:shadow-md',
         selected
-          ? '  dark:/20'
+          ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
           : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800'
       )}
       onClick={() => onPreview?.()}
@@ -55,7 +55,7 @@ export function FixCard({ issue, selected, onSelectChange, onPreview }: FixCardP
               e.stopPropagation();
               onSelectChange(e.target.checked);
             }}
-            className="mt-1 w-4 h-4  rounded border-gray-300 focus:"
+            className="mt-1 w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
             onClick={(e) => e.stopPropagation()}
           />
         )}
@@ -93,7 +93,7 @@ export function FixCard({ issue, selected, onSelectChange, onPreview }: FixCardP
             )}
             <span className={clsx(
               'flex items-center gap-1',
-              issue.auto_fixable ? ' dark:' : ' dark:'
+              issue.auto_fixable ? 'text-green-600 dark:text-green-400' : 'text-purple-600 dark:text-purple-400'
             )}>
               {issue.auto_fixable ? (
                 <>
@@ -111,7 +111,7 @@ export function FixCard({ issue, selected, onSelectChange, onPreview }: FixCardP
 
           {/* 제안 미리보기 */}
           {issue.suggestion.content && (
-            <div className="mt-3 p-3 bg-gray-50 dark:bg-gray-900/50 ">
+            <div className="mt-3 p-3 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
               <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">제안:</p>
               <p className="text-sm font-mono text-gray-700 dark:text-gray-300 truncate">
                 {issue.suggestion.content}

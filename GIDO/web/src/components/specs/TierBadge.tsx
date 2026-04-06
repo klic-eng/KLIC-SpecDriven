@@ -10,22 +10,22 @@ const tierConfig: Record<Tier, { label: string; emoji: string; className: string
   mvp: {
     label: 'MVP',
     emoji: '🟢',
-    className: ' dark:/30  dark:  dark:',
+    className: 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 border-green-300 dark:border-green-700',
   },
   core: {
     label: 'Core',
     emoji: '🔵',
-    className: ' dark:/30  dark:  dark:',
+    className: 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 border-blue-300 dark:border-blue-700',
   },
   product: {
     label: 'Product',
     emoji: '🟡',
-    className: ' dark:/30  dark:  dark:',
+    className: 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300 border-yellow-300 dark:border-yellow-700',
   },
   rfp: {
     label: 'RFP',
     emoji: '🔴',
-    className: ' dark:/30  dark:  dark:',
+    className: 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300 border-red-300 dark:border-red-700',
   },
 };
 

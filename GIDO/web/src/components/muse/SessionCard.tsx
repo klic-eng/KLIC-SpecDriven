@@ -7,7 +7,7 @@ interface SessionCardProps {
 
 export function SessionCard({ session }: SessionCardProps) {
   return (
-    <div className="bg-white dark:bg-gray-800  p-4  border border-gray-200 dark:border-gray-700">
+    <div className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm border border-gray-200 dark:border-gray-700">
       <div className="flex items-center gap-2 mb-3">
         <Calendar className="w-4 h-4 text-gray-500" />
         <span className="font-medium text-gray-900 dark:text-gray-100">
@@ -35,7 +35,7 @@ export function SessionCard({ session }: SessionCardProps) {
 
       {session.problems_solved.length > 0 && (
         <div className="mb-2">
-          <div className="flex items-center gap-1 text-sm  dark: mb-1">
+          <div className="flex items-center gap-1 text-sm text-green-600 dark:text-green-400 mb-1">
             <CheckCircle className="w-3 h-3" />
             <span>Problems Solved</span>
           </div>
@@ -49,7 +49,7 @@ export function SessionCard({ session }: SessionCardProps) {
 
       {session.learnings.length > 0 && (
         <div>
-          <div className="flex items-center gap-1 text-sm  dark: mb-1">
+          <div className="flex items-center gap-1 text-sm text-blue-600 dark:text-blue-400 mb-1">
             <BookOpen className="w-3 h-3" />
             <span>Learnings</span>
           </div>

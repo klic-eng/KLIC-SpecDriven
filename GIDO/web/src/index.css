@@ -5,17 +5,17 @@
 
 /* 커스텀 색상 */
 @theme {
-  --color-gido-green: #525252;
-  --color-gido-blue: #000000;
-  --color-gido-yellow: #525252;
-  --color-gido-red: #000000;
-  --color-gido-purple: #525252;
-  --color-gido-orange: #525252;
+  --color-gido-green: #22c55e;
+  --color-gido-blue: #3b82f6;
+  --color-gido-yellow: #eab308;
+  --color-gido-red: #ef4444;
+  --color-gido-purple: #a855f7;
+  --color-gido-orange: #f97316;
 }
 
 /* CSS 변수 */
 :root {
-  --foreground: #000000;
+  --foreground: #0f172a;
   --background: #ffffff;
 }
 

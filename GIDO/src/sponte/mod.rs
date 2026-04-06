@@ -1,3 +1,4 @@
+pub mod compression;
 pub mod changes;
 pub mod cross_track;
 pub mod dispatch;

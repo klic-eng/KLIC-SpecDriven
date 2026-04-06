@@ -17,15 +17,15 @@ export function RequirementStatus({ implemented, missing }: RequirementStatusPro
   const items = activeTab === 'implemented' ? implemented : missing;
 
   return (
-    <div className="p-6 bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700">
+    <div className="p-6 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
       {/* 탭 */}
       <div className="flex gap-2 mb-4">
         <button
           onClick={() => setActiveTab('missing')}
           className={clsx(
-            'px-4 py-2  font-medium transition-colors',
+            'px-4 py-2 rounded-lg font-medium transition-colors',
             activeTab === 'missing'
-              ? ' dark:/30  dark:'
+              ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
               : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
           )}
         >
@@ -35,9 +35,9 @@ export function RequirementStatus({ implemented, missing }: RequirementStatusPro
         <button
           onClick={() => setActiveTab('implemented')}
           className={clsx(
-            'px-4 py-2  font-medium transition-colors',
+            'px-4 py-2 rounded-lg font-medium transition-colors',
             activeTab === 'implemented'
-              ? ' dark:/30  dark:'
+              ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400'
               : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
           )}
         >
@@ -57,10 +57,10 @@ export function RequirementStatus({ implemented, missing }: RequirementStatusPro
             <div
               key={item.requirement_id}
               className={clsx(
-                'p-3  border',
+                'p-3 rounded-lg border',
                 activeTab === 'implemented'
-                  ? ' dark:/10  dark:'
-                  : ' dark:/10  dark:'
+                  ? 'bg-green-50 dark:bg-green-900/10 border-green-200 dark:border-green-800'
+                  : 'bg-red-50 dark:bg-red-900/10 border-red-200 dark:border-red-800'
               )}
             >
               <div className="flex items-center justify-between">
@@ -69,7 +69,7 @@ export function RequirementStatus({ implemented, missing }: RequirementStatusPro
                 </span>
                 <Link
                   to={`/specs/${item.spec_id}`}
-                  className="text-sm  dark: hover:underline"
+                  className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
                 >
                   {item.spec_id}
                 </Link>

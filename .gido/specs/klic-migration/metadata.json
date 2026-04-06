@@ -1,0 +1,38 @@
+{
+  "spec_id": "klic-migration",
+  "name": "KLIC Migration",
+  "version": "1.0.0",
+  "tier": "core",
+  "status": "draft",
+  "created_at": "2026-04-05",
+  "updated_at": "2026-04-05",
+  "description": "KLIC 시스템 데이터 이관 - 무중단 마이그레이션",
+  "tags": ["migration", "data-transfer", "etl", "zero-downtime"],
+  "stakeholders": {
+    "product_owner": "",
+    "tech_lead": "",
+    "developer": ""
+  },
+  "milestones": [
+    {
+      "name": "M1: 분석 및 설계",
+      "due_date": null,
+      "status": "pending"
+    },
+    {
+      "name": "M2: 마이그레이션 도구 개발",
+      "due_date": null,
+      "status": "pending"
+    },
+    {
+      "name": "M3: 테스트 이관",
+      "due_date": null,
+      "status": "pending"
+    },
+    {
+      "name": "M4: 운영 이관",
+      "due_date": null,
+      "status": "pending"
+    }
+  ]
+}

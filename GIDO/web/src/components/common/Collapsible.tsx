@@ -70,10 +70,10 @@ interface RequirementsCollapsibleProps {
 }
 
 const TIER_COLORS = {
-  mvp: '  dark:/30 dark:',
-  core: '  dark:/30 dark:',
-  product: '  dark:/30 dark:',
-  rfp: '  dark:/30 dark:',
+  mvp: 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300',
+  core: 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300',
+  product: 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300',
+  rfp: 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300',
 };
 
 export function RequirementsCollapsible({
@@ -90,7 +90,7 @@ export function RequirementsCollapsible({
       badge={
         <div className="flex items-center gap-2">
           <span className={clsx(
-            'px-2 py-0.5  text-xs font-medium',
+            'px-2 py-0.5 rounded-full text-xs font-medium',
             tier ? TIER_COLORS[tier] : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300'
           )}>
             {count}개
@@ -131,7 +131,7 @@ export function SectionCollapsible({
       defaultOpen={defaultOpen}
       badge={
         itemCount !== undefined && (
-          <span className="px-2 py-0.5  text-xs font-medium   dark:/30 dark:">
+          <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400">
             {itemCount}
           </span>
         )

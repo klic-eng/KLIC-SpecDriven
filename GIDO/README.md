@@ -12,171 +12,188 @@
   Spec-Driven Development CLI v0.1.0
 ```
 
-EARS + RFC 2119 표기법을 사용한 명세 기반 개발 도구입니다.
+EARS + RFC 2119 표기법 기반 스펙 주도 개발 도구입니다.
 **한국 AI 기본법 (2026-01-22 시행) 준수 검사 내장**
 
-## 주요 기능
-
-- **스펙 기반 개발**: EARS + RFC 2119 표기법으로 요구사항 정의
-- **TDD 워크플로우**: 테스트 주도 개발 강제
-- **Gap 분석**: 스펙 ↔ 코드 동기화율 자동 계산
-- **자동 수정**: LLM 기반 스펙 자동 수정 (목표 매치율까지 반복)
-- **웹 대시보드**: 스펙 시각화, 검증, Gap 분석 통합 UI
-- **다중 언어 분석**: Python, TypeScript, JavaScript, Go, Java, Rust
-
-## 설치
+## 빠른 시작
 
 ```bash
-# 빌드
-cargo build --release
-
-# 빌드 후 전역 gido 자동 업데이트
-./scripts/build-and-install.sh --release
-
-# PATH에 추가 (선택)
-sudo cp ./target/release/gido /usr/local/bin/   # Linux/macOS
+gido                      # 웹 대시보드 (http://localhost:5555)
+gido spec new <name>      # 새 스펙 생성
+gido code create <spec>   # 스펙에서 코드 생성 (TDD)
+gido check quality <path> # 코드 품질 검사
 ```
 
-### 웹 대시보드 빌드
-
-웹 대시보드는 `include_dir!` 매크로로 바이너리에 컴파일 타임 임베드됩니다.
+## 빌드
 
 ```bash
-cd web && npm install && npm run build && cd ..
-cargo build --release
+cargo build --release                        # Rust 바이너리
+./scripts/build-and-install.sh --release        # 빌드 + 전역 설치
+cd web && npm run build && cd .. && cargo build --release  # 웹 변경 시 전체 빌드
 ```
 
-## 핵심 명령어
+## /gido: 스킬/커맨드 사용법 (WORKFLOWS 순)
 
-### 스펙 관리
+### 1. 프로젝트 초기화
+
+| 커맨드 | 설명 |
+|------|------|
+| `/gido:project:init` | GIDO 프로젝트 초기화 (`.gido/` 디렉토리 생성) |
+| `/gido:init` | 새 스펙/프로젝트 생성 |
+| `/gido:project:workflow` | 프로젝트 워크플로우 설정·관리 |
+
+### 2. 스펙 작성
+
+| 커맨드 | 설명 |
+|------|------|
+| `/gido:spec` | 스펙 작성 (EARS + RFC 2119) |
+| `/gido:brainstorm` | 브레인스토밍 — 아이디어 → 설계 문서 |
+| `/gido:check:spec` | 스펙 문법 검증 (EARS + RFC 2119) |
+| `/gido:util:search <keyword>` | 스펙 키워드 전문 검색 |
+| `/gido:util:list` | 스펙·매핑·템플릿 목록 조회 |
+| `/gido:util:export <spec>` | 스펙을 Markdown/JSON으로 내보내기 |
+
+### 3. 분석
+
+| 커맨드 | 설명 |
+|------|------|
+| `/gido:analyze:gap <spec>` | 스펙 대비 구현 누락 갭 분석 |
+| `/gido:analyze:impact <spec>` | 스펙 변경 시 코드 영향 범위 분석 |
+| `/gido:analyze:diff <spec>` | 스펙 변경사항 Git diff 비교 |
+| `/gido:analyze:sync <spec>` | 스펙과 코드 간 동기화 상태 확인 |
+| `/gido:analyze:mapping <spec>` | 스펙↔코드 매핑 현황 조회 |
+| `/gido:analyze:reverse <path>` | 기존 코드에서 스펙 역추출 |
+| `/gido:code:analyze` | 코드 구조·의존성·복잡도 분석 |
+| `/gido:analyze:learn <path>` | 코드베이스를 인터랙티브 HTML 강좌로 변환 |
+
+### 4. 코드 생성 (TDD)
+
+| 커맨드 | 설명 |
+|------|------|
+| `/gido:code:create <spec>` | 스펙 기반 TDD 코드 생성 (RED-GREEN-REFACTOR) |
+| `/gido:tdd` | TDD 사이클 강제 실행 |
+| `/gido:code:fix` | 품질 이슈 LLM 자동 수정 |
+| `/gido:fix` | 빌드/타입 오류 수정 |
+| `/gido:code:review` | 스펙 준수 기반 코드 리뷰 |
+
+### 5. 검증/품질
+
+| 커맨드 | 설명 |
+|------|------|
+| `/gido:verify` | 구현 검증 (스펙 vs 코드) |
+| `/gido:validate` | 스펙 형식 유효성 검증 |
+| `/gido:check:quality <path>` | 코드 품질 분석 — 복잡도, 중복, 린트 |
+| `/gido:check:security <path>` | OWASP Top 10 기반 보안 취약점 검사 |
+| `/gido:check:compliance <file>` | AI 기본법(K-LAW) 준수 검사 |
+| `/gido:check:gate` | CI/CD 품질 게이트 통과 여부 검사 |
+| `/gido:quality:report` | 프로젝트 전체 품질 종합 리포트 |
+
+### 6. 프로젝트 관리
+
+| 커맨드 | 설명 |
+|------|------|
+| `/gido:project:status` | 프로젝트 스펙·구현·품질 현황 요약 |
+| `/gido:project:implement <spec>` | 스펙 티어별 순차 TDD 구현 |
+| `/gido:project:plan <spec>` | 티어별 구현 계획 생성 |
+| `/gido:project:worktree` | 프로젝트 worktree 관리 |
+| `/gido:progress` | 진행률 (기도북) |
+
+### 7. FDE 프로토타입
+
+| 커맨드 | 설명 |
+|------|------|
+| `/gido:fde:brainstorm` | FDE 브레인스토밍 — 서비스 분류 + UX/UI 전략 설계 |
+| `/gido:fde:generate` | Design Brief 기반 HTML/CSS/JS 프로토타입 생성 |
+| `/gido:fde:verify` | FDE 프로토타입 BRIEF 준수·가이드 위반 검증 |
+| `/gido:fde:list` | FDE 프로토타입 목록 및 상태 조회 |
+| `/gido:fde:serve` | FDE 프로토타입 로컬 프리뷰 서버 |
+| `/gido:fde:export` | FDE 프로토타입 ZIP 내보내기 |
+
+### 8. Sponte 자율 실험 루프
+
+| 커맨드 | 설명 |
+|------|------|
+| `/gido:sponte:setup` | Sponte 자율 실험 루프 셋업 (인터랙티브) |
+| `/gido:sponte:run` | 실험 사이클 시작 (Ratio→Corpus→Veritas 자율 루프) |
+| `/gido:sponte:strategy` | 전략 사이클 수동 실행 |
+| `/gido:sponte:status` | 양 트랙(spec/code/policy) 현재 상태 요약 |
+| `/gido:sponte:query` | memory.md 세분화 쿼리 (failures/confirmed/hypotheses) |
+| `/gido:sponte:report` | 실험 히스토리 보고서 생성 |
+| `/gido:sponte:resume` | Sponte 세션 이어받기 (session.json 기반) |
+
+### 9. MUSE 자기강화 학습
+
+| 커맨드 | 설명 |
+|------|------|
+| `/gido:muse:init` | MUSE 메모리 디렉토리 초기화 |
+| `/gido:muse:analyze` | 코드베이스 패턴 추출·분석 |
+| `/gido:muse:suggest` | MUSE 패턴 기반 스킬·규칙·훅 제안 |
+| `/gido:muse:suggestions` | 미처리 제안 목록 조회 |
+| `/gido:muse:list` | MUSE 메모리 파일 목록 조회 |
+| `/gido:muse:read` | MUSE 메모리 파일 내용 읽기 |
+| `/gido:muse:write` | MUSE 메모리 파일 작성·수정 |
+| `/gido:muse:append` | MUSE 메모리에 학습 엔트리 추가 |
+| `/gido:muse:claude` | MUSE 학습 결과를 Claude 스킬로 연동 |
+| `/gido:muse:inject-context` | MUSE 학습 컨텍스트를 세션에 주입 |
+
+### 10. Hooks (이벤트 자동화)
+
+| 커맨드 | 설명 |
+|------|------|
+| `/gido:hooks:list` | 등록된 이벤트 훅 목록 조회 |
+| `/gido:hooks:register <id>` | 이벤트 훅 신규 등록 |
+| `/gido:hooks:remove <id>` | 이벤트 훅 삭제 |
+| `/gido:hooks:run <id>` | 이벤트 훅 수동 실행 |
+
+### 11. 유틸리티
+
+| 커맨드 | 설명 |
+|------|------|
+| `/gido:tools:list` | GIDO 사용 가능 도구·스킬 전체 목록 |
+| `/gido:help` | 도움말 |
+| `/gido:assistant` | GIDO 어시스턴트 (자연어 명령 처리) |
+| `/gido:auto` | 자동화 워크플로우 |
+| `/gido:flow` | 병렬 에이전트 오케스트레이션 |
+| `/gido:quality` | 종합 품질 검사 |
+| `/gido:red-flags` | 합리화 패턴 감지 및 차단 |
+
+## 웹 대시보드
 
 ```bash
-gido spec new user-auth              # 새 스펙 생성
-gido spec new user-auth --chobo      # 비개발자용 PDCA 스펙
-gido spec validate                   # 모든 스펙 검증
-gido spec validate --strict          # 엄격 모드
-gido spec list                       # 스펙 목록
+gido                      # 시작 (기본 포트 5555)
+gido web start --port 3000  # 포트 지정
+gido web stop             # 중지
 ```
 
-### Gap 분석 및 자동 수정
+REST API: `/api/specs`, `/api/fde/prototypes`, `/api/dashboard`, `/api/quality`, `/api/muse/`, `/api/hada/` 등
 
-```bash
-gido gap analyze user-auth           # Gap 분석
-gido autofix status                  # 현재 매치율 확인
-gido autofix fix --until 90          # 90%까지 자동 수정
-gido autofix fix --evaluator ears    # EARS 형식만 검증
-```
+## 티어 아이콘
 
-### 웹 대시보드
+| 티어 | 아이콘 | 우선순위 |
+|------|--------|----------|
+| MVP | 🟢 | 1순위 (반드시 구현) |
+| Core | 🔵 | 2순위 (첫 릴리스) |
+| Product | 🟡 | 3순위 (향후 릴리스) |
+| RFP | 🔴 | 4순위 (향후 고려) |
 
-```bash
-gido                                 # 웹 대시보드 시작 (기본)
-gido web start                       # 포트 5555로 시작
-gido web start --port 3000           # 포트 지정
-```
-
-### AI 기본법 준수 검사
-
-```bash
-gido compliance check input.txt      # 전체 준법성 검사
-gido compliance pii input.txt        # 개인정보(PII) 검사
-gido compliance deepfake             # 딥페이크 위험도 평가
-gido compliance beginner             # 초보자용 5가지 질문
-```
-
-### 코드 분석
-
-```bash
-gido reverse scan                    # 코드→스펙 자동 추출
-gido reverse scan src/ -v            # 상세 출력
-gido impact spec user-auth           # 스펙 변경 영향 분석
-gido impact file src/auth.rs         # 파일 변경 영향 분석
-```
-
-### HADA 3단계 검토 (인지적 사고)
-
-스펙/코드 작성 후 HADA 인지적 사고 3단계 검토를 통해 품질을 보증합니다.
-
-```bash
-# Interactive 모드 (사용자 선택)
-gido project hada review --spec <name>
-gido project hada review --code <path>
-
-# 단일 에이전트 실행
-gido project hada think "과제"        # 4에이전트 순차 실행
-gido project hada inverter "과제"     # 역전 사고 (리스크 식별)
-gido project hada reducer "과제"      # 제1원리 (해결책 생성)
-gido project hada moonshoter "과제"   # 10X 사고 (혁신적 대안)
-gido project hada governor "과제"     # 원칙 관리 (점진적 대안)
-
-# 결과 확인
-cat .gido/data/hada/reviews/<name>-<timestamp>-<uuid>.json
-```
-
-**워크플로우:**
-```
-[Phase 1] [Phase 2] 병렬 → [Phase 3] 순차
-    ↓            ↓             ↓
-선택지 1개      선택지 2개      선택지 1개
-    ↓            ↓             ↓
-    └──────────┬───────────┘
-              ↓
-       총 5개 선택지 중 1개 선택
-              ↓
-       Paradox Guardrail (원칙별 LLM 검사)
-              ↓
-       PASS / NEEDS_REVIEW (최대 3회 재시도)
-```
-
-**에이전트 역할:**
-
-| 에이전트 | 역할 | 선택지 생성 |
-|----------|------|-------------|
-| Inverter | 리스크 식별자 | ❌ (위험 목록만) |
-| Reducer | 해결책 생성자 | ✅ 보수적 대안 |
-| Moonshoter | 혁신 대안 생성자 | ✅ 혁신적 대안 |
-| Governor | 원칙 검토자 | ✅ 점진적 대안 |
-| Paradox | 종합 조율자 | ✅ 균형적 대안 |
-
-## 스펙 형식
-
-스펙은 `.gido/specs/{name}/` 디렉토리에 저장됩니다:
+## CLI 명령어 (터미널)
 
 ```
-.gido/specs/{feature-name}/
-├── requirements.md    # EARS + RFC 2119 요구사항
-├── design.md          # 설계 문서
-└── tasks.md           # 구현 태스크
+gido spec new|edit|validate|list     # 스펙 관리
+gido code create|fix|review|analyze   # 코드 관리
+gido check compliance|quality|security|spec|gate  # 검사/검증
+gido analyze gap|impact|diff|sync|reverse|mapping|learn  # 분석
+gido util search|list|export               # 유틸리티
+gido project init|implement|status|workflow|worktree|plan  # 프로젝트
+gido muse init|analyze|suggest|list|read|write|append|claude|inject-context  # MUSE
+gido sponte setup|run|strategy|status|query|report|resume  # Sponte
+gido hooks list|register|remove|run        # Hooks
+gido tools list|help|assistant|auto|flow|quality|red-flags  # 유틸리티
+gido auth login|logout|status             # OAuth 인증
+gido lex                                  # Lex enforcement
+gido web start|stop                       # 웹 서버
+gido markdown                            # Markdown 저장소 관리
 ```
-
-### 요구사항 형식
-
-```markdown
----
-spec_id: "feature-name"
-version: "1.0.0"
-tier: "mvp|core|product|rfp"
-status: "draft|review|approved|implemented"
----
-
-🟢 **[G-SFR-AUTH-001]** MVP
-WHEN 사용자가 유효한 자격증명을 제출하면, 시스템은 JWT 토큰을 **MUST** 발급한다
-```
-
-**티어 진행**: 🟢 MVP → 🔵 Core → 🟡 Product → 🔴 RFP
-
-**카테고리**: G-SFR(기능), G-DAR(데이터), G-SER(보안), G-PER(성능), G-TER(테스트)
-
-## 웹 대시보드 기능
-
-| 페이지 | 설명 |
-|--------|------|
-| 대시보드 | 프로젝트 전체 현황, 진행률 |
-| 스펙 목록 | 모든 스펙 카드 뷰, 필터링 |
-| 스펙 상세 | 요구사항/설계/작업 탭, PDF 내보내기 |
-| Gap 분석 | 스펙 ↔ 코드 동기화 분석 |
-| 품질 분석 | TRUST 5 품질 메트릭 |
-| AI 준법성 | 한국 AI 기본법 준수 검사 |
 
 ## 프로젝트 구조
 
@@ -185,52 +202,16 @@ GIDO/
 ├── src/
 │   ├── main.rs              # CLI 엔트리포인트 (clap derive)
 │   ├── commands/            # 30+ 서브커맨드 핸들러
-│   │   ├── spec/            # 스펙 CRUD
-│   │   ├── web/             # Axum 웹서버 + REST API
-│   │   ├── compliance/      # AI 기본법 준수
-│   │   ├── amen/            # 스펙→코드 생성
-│   │   └── reverse/         # 코드→스펙 추출
 │   ├── analyzers/           # 코드 분석기
-│   │   ├── treesitter.rs    # Python, TS, JS, Go, Java
-│   │   ├── rust_analyzer.rs # Rust (syn 기반)
-│   │   └── binary.rs        # ELF/PE/Mach-O (goblin)
-│   ├── compliance/          # PII, 딥페이크, 편향성 필터
-│   ├── auto_fix/            # LLM 기반 자동 수정
-│   └── llm/                 # Claude/OpenAI/Gemini API
+│   ├── compliance/          # AI 기본법 준수
+│   ├── llm/                 # Claude/OpenAI/Gemini API
+│   └── sponte/              # 자율 실험 루프 엔진
 ├── web/                     # React 19 + Vite 7 + Tailwind 4
-│   ├── src/pages/           # 페이지 컴포넌트
-│   ├── src/components/      # 공통 컴포넌트
-│   └── dist/                # 빌드 출력 (Rust에 임베드)
 └── .gido/
     ├── specs/               # 스펙 파일
     ├── config/              # constitution.toml
-    └── data/                # 파싱된 JSON
+    └── data/                # 분석 결과
 ```
-
-## 아키텍처 정책 (2026-02)
-
-### 1) Requirement ID 파싱 단일 규약
-
-- Requirement ID는 `G-` 접두사 + 다중 세그먼트 + 숫자 시퀀스 형식을 사용합니다.
-- 파서 일관성 대상:
-  - `gido spec parse`
-  - `gido analyze gap`
-  - 웹 동기화 API (`/api/sync`)
-
-### 2) 플러그인 소스 오브 트루스
-
-- 권위 있는 원본 경로: `GIDO/marketplace/plugins/gido`
-- 미러 경로: `.gido/plugins/gido` (설치/동기화 결과물)
-- 드리프트 검사:
-
-```bash
-bash scripts/check-plugin-drift.sh
-```
-
-### 3) Service Status API 성격
-
-- `/api/service-status`는 운영 헬스체크가 아닌 stub 메타데이터 API입니다.
-- 외부 모니터링/운영판단 지표로 사용하지 않습니다.
 
 ## 기술 스택
 
@@ -259,13 +240,3 @@ bash scripts/check-plugin-drift.sh
 ## 라이선스
 
 MIT License - KLIC Engineering
-
-## QMD Docker Service
-
-MUSE는 QMD 하이브리드 검색을 위해 Docker 컨테이너를 사용합니다:
-
-```bash
-docker-compose up -d qmd
-```
-
-See docs/plans/2026-02-08-muse-phase0-foundation.md for details.

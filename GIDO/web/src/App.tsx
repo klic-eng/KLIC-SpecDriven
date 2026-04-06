@@ -32,8 +32,8 @@ const MuseMemory = lazy(() => import('./pages/MuseMemory').then(m => ({ default:
 // 로딩 fallback
 function PageLoading() {
   return (
-    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '50vh' }}>
-      <div style={{ fontSize: '14px', color: '#525252' }}>Loading...</div>
+    <div className="flex justify-center items-center h-[50vh]">
+      <div className="text-sm text-gray-500 dark:text-gray-400">Loading...</div>
     </div>
   );
 }

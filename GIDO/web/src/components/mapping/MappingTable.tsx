@@ -8,15 +8,15 @@ export function MappingTable() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin  h-12 w-12 border-b-2 "></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className=" border   p-4">
-        <p className="">매핑 목록을 불러올 수 없습니다</p>
+      <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+        <p className="text-red-800">매핑 목록을 불러올 수 없습니다</p>
       </div>
     );
   }
@@ -60,7 +60,7 @@ export function MappingTable() {
               <td className="px-6 py-4 whitespace-nowrap">
                 <Link
                   to={`/mapping/${mapping.spec_id}`}
-                  className=" dark: hover:underline font-mono text-sm"
+                  className="text-blue-600 dark:text-blue-400 hover:underline font-mono text-sm"
                 >
                   {mapping.spec_id}
                 </Link>
@@ -77,7 +77,7 @@ export function MappingTable() {
               <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                 <Link
                   to={`/mapping/${mapping.spec_id}`}
-                  className=" dark: hover: dark:hover:"
+                  className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300"
                 >
                   상세
                 </Link>

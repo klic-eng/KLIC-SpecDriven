@@ -16,7 +16,7 @@ export function Dashboard() {
     return (
       <div className="flex items-center justify-center h-full">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 border-4  border-t-transparent  animate-spin" />
+          <div className="w-8 h-8 border-4 border-teal-500 border-t-transparent rounded-full animate-spin" />
           <span className="text-gray-500 dark:text-gray-400">로딩 중...</span>
         </div>
       </div>
@@ -27,7 +27,7 @@ export function Dashboard() {
     return (
       <div className="flex items-center justify-center h-full">
         <div className="text-center">
-          <AlertTriangle className="w-12 h-12  mx-auto mb-4" />
+          <AlertTriangle className="w-12 h-12 text-red-500 mx-auto mb-4" />
           <p className="text-gray-600 dark:text-gray-400">데이터를 불러오지 못했습니다</p>
         </div>
       </div>
@@ -56,7 +56,7 @@ export function Dashboard() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
-            <div className="w-10 h-10  bg-gradient-to-br from-teal-500 to-blue-600 flex items-center justify-center">
+            <div className="flex items-center justify-center h-full">
               <Database className="w-6 h-6 text-white" />
             </div>
             {project.name}
@@ -65,7 +65,7 @@ export function Dashboard() {
         </div>
         <div className="flex items-center gap-2">
           <span className="text-sm text-gray-500 dark:text-gray-400">v0.1.0</span>
-          <span className="px-2 py-1 /10  dark: text-xs font-medium rounded">
+          <span className="px-2 py-1 bg-teal-500/10 text-teal-600 dark:text-teal-400 text-xs font-medium rounded">
             GIDO
           </span>
           <ThemeToggle />
@@ -143,7 +143,7 @@ export function Dashboard() {
         ].map((feature) => (
           <div
             key={feature.title}
-            className="p-5  border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover: dark:hover: transition-colors group"
+            className="p-5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:border-teal-500 dark:hover:border-teal-500 transition-colors group"
           >
             <div className="flex items-center gap-3 mb-2">
               <div className={clsx(

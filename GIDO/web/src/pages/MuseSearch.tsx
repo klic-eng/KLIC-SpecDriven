@@ -46,7 +46,7 @@ export function MuseSearch() {
       </div>
 
       {/* Search Input */}
-      <div className="bg-white dark:bg-gray-800  p-4  border border-gray-200 dark:border-gray-700">
+      <div className="bg-white dark:bg-gray-800 p-4 border border-gray-200 dark:border-gray-700">
         <div className="flex gap-3">
           <div className="flex-1 relative">
             <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
@@ -56,13 +56,13 @@ export function MuseSearch() {
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
               placeholder="패턴, 규칙, 오류, 메모리 검색..."
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600  bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+              className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
             />
           </div>
           <button aria-label="검색"
             onClick={handleSearch}
             disabled={query.length === 0}
-            className="px-6 py-2  text-white  hover: transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-offset-1"
+            className="px-6 py-2 bg-blue-600 text-white hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-offset-1"
 >
             검색
           </button>
@@ -114,7 +114,7 @@ export function MuseSearch() {
 
           {isLoading ? (
             <div className="flex justify-center py-8">
-              <div className="animate-spin  h-8 w-8 border-b-2 "></div>
+              <div className="animate-spin h-8 w-8 border-b-2 border-blue-500"></div>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4">

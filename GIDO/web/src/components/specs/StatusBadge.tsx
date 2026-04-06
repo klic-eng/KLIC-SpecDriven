@@ -12,19 +12,19 @@ const statusConfig: Record<string, { label: string; className: string }> = {
   },
   review: {
     label: 'Review',
-    className: ' dark:/30  dark:',
+    className: 'bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-300',
   },
   approved: {
     label: 'Approved',
-    className: ' dark:/30  dark:',
+    className: 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-300',
   },
   implemented: {
     label: 'Implemented',
-    className: ' dark:/30  dark:',
+    className: 'bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-300',
   },
   in_progress: {
     label: 'In Progress',
-    className: ' dark:/30  dark:',
+    className: 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-600 dark:text-yellow-300',
   },
 };
 

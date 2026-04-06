@@ -21,15 +21,15 @@ export function MuseDashboard() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin  h-8 w-8 border-b-2 "></div>
+        <div className="animate-spin h-8 w-8 border-b-2 border-blue-500"></div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className=" dark:/20 border  dark:  p-4">
-        <p className=" dark:">MUSE 상태 로드 실패</p>
+      <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 p-4">
+        <p className="text-red-600 dark:text-red-400">MUSE 상태 로드 실패</p>
       </div>
     );
   }
@@ -82,7 +82,7 @@ export function MuseDashboard() {
         />
 
         {/* Active Domains */}
-        <div className="bg-white dark:bg-gray-800  p-4  border border-gray-200 dark:border-gray-700">
+        <div className="bg-white dark:bg-gray-800 p-4 border border-gray-200 dark:border-gray-700">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
             활성 도메인
           </h3>
@@ -90,9 +90,9 @@ export function MuseDashboard() {
             {(status?.active_domains || []).map((domain) => (
               <div
                 key={domain}
-                className="flex items-center gap-2 px-3 py-2 bg-gray-50 dark:bg-gray-700 "
+                className="flex items-center gap-2 px-3 py-2 bg-gray-50 dark:bg-gray-700"
               >
-                <Activity className="w-4 h-4 " />
+                <Activity className="w-4 h-4" />
                 <span className="text-gray-900 dark:text-gray-100">{domain}</span>
               </div>
             ))}
@@ -106,37 +106,37 @@ export function MuseDashboard() {
       </div>
 
       {/* Quick Actions */}
-      <div className="bg-white dark:bg-gray-800  p-4  border border-gray-200 dark:border-gray-700">
+      <div className="bg-white dark:bg-gray-800 p-4 border border-gray-200 dark:border-gray-700">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
           바로가기
         </h3>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <a
             href="/muse/patterns"
-            className="flex flex-col items-center gap-2 p-3  dark:/20  hover: dark:hover:/30 transition-colors"
+            className="flex flex-col items-center gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors"
           >
-            <Lightbulb className="w-5 h-5  dark:" />
+            <Lightbulb className="w-5 h-5 dark:" />
             <span className="text-sm text-gray-900 dark:text-gray-100">패턴</span>
           </a>
           <a
             href="/muse/instincts"
-            className="flex flex-col items-center gap-2 p-3  dark:/20  hover: dark:hover:/30 transition-colors"
+            className="flex flex-col items-center gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors"
           >
-            <Brain className="w-5 h-5  dark:" />
+            <Brain className="w-5 h-5 dark:" />
             <span className="text-sm text-gray-900 dark:text-gray-100">본능</span>
           </a>
           <a
             href="/muse/search"
-            className="flex flex-col items-center gap-2 p-3  dark:/20  hover: dark:hover:/30 transition-colors"
+            className="flex flex-col items-center gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors"
           >
-            <TrendingUp className="w-5 h-5  dark:" />
+            <TrendingUp className="w-5 h-5 dark:" />
             <span className="text-sm text-gray-900 dark:text-gray-100">검색</span>
           </a>
           <a
             href="/muse/memory"
-            className="flex flex-col items-center gap-2 p-3  dark:/20  hover: dark:hover:/30 transition-colors"
+            className="flex flex-col items-center gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors"
           >
-            <Database className="w-5 h-5  dark:" />
+            <Database className="w-5 h-5 dark:" />
             <span className="text-sm text-gray-900 dark:text-gray-100">메모리</span>
           </a>
         </div>

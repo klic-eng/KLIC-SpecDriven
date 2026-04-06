@@ -18,12 +18,17 @@ pub mod markdown;
 pub mod mcp;
 pub mod memory;
 pub mod memory_domain;
+pub mod memory_provider;
+pub mod nudge;
 pub mod observer;
+pub mod pipeline;
 pub mod resilience;
 pub mod rules;
 pub mod search;
 pub mod security;
+pub mod session_indexer;
 pub mod self_correction;
+pub mod skill_registry;
 pub mod state;
 pub mod storage;
 pub mod sync;
@@ -55,6 +60,10 @@ pub use mcp::{
     McpConfig, McpRequest, McpResponse, McpTool, MuseMcpServer, ToolOutput, ToolRegistry,
 };
 pub use memory_domain::MemoryDomainManager;
+pub use memory_provider::{
+    CompositeProvider, MemoryProvider, MemorySnapshot, MuseMemoryProvider, SponteMemoryProvider,
+    TurnContext,
+};
 pub use resilience::{ResilienceStrategy, ResilientResult};
 pub use search::{HybridSearch, QmdClient, QmdConfig, QmdSearchResult, SearchResult, SearchSource};
 pub use security::{PiiPattern, SecurityFilter};

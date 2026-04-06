@@ -13,7 +13,7 @@ export function Diff() {
       <div className="h-full">
         <Header title="변경 이력" />
         <div className="flex items-center justify-center h-96">
-          <div className="animate-spin  h-12 w-12 border-t-2 border-b-2 " />
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500" />
         </div>
       </div>
     );
@@ -23,7 +23,7 @@ export function Diff() {
     return (
       <div className="h-full">
         <Header title="변경 이력" />
-        <div className="flex items-center justify-center h-96 ">
+        <div className="flex items-center justify-center h-96">
           변경 이력을 불러올 수 없습니다
         </div>
       </div>
@@ -42,7 +42,7 @@ export function Diff() {
         <div className="flex items-center justify-between">
           <Link
             to={`/specs/${id}`}
-            className="flex items-center gap-2 text-gray-600 dark:text-gray-400 hover: dark:hover: transition-colors"
+            className="flex items-center gap-2 text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>스펙으로 돌아가기</span>
@@ -55,22 +55,22 @@ export function Diff() {
 
         {/* 요약 통계 */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="p-4 bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700">
+          <div className="h-full">
             <p className="text-sm text-gray-500 dark:text-gray-400">총 커밋 수</p>
             <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
               {data.commits.length}
             </p>
           </div>
-          <div className="p-4  dark:/20  border  dark:">
-            <p className="text-sm  dark:">추가된 줄</p>
-            <p className="text-2xl font-bold  dark: flex items-center gap-1">
+          <div className="h-full">
+            <p className="text-sm text-green-600 dark:text-green-400">추가된 줄</p>
+            <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
               <Plus className="w-5 h-5" />
               {totalAdditions}
             </p>
           </div>
-          <div className="p-4  dark:/20  border  dark:">
-            <p className="text-sm  dark:">삭제된 줄</p>
-            <p className="text-2xl font-bold  dark: flex items-center gap-1">
+          <div className="h-full">
+            <p className="text-sm text-red-600 dark:text-red-400">삭제된 줄</p>
+            <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
               <Minus className="w-5 h-5" />
               {totalDeletions}
             </p>
@@ -78,7 +78,7 @@ export function Diff() {
         </div>
 
         {/* 커밋 히스토리 */}
-        <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700">
+        <div className="h-full">
           <div className="p-4 border-b border-gray-200 dark:border-gray-700">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
               <GitCommit className="w-5 h-5" />
@@ -131,11 +131,11 @@ export function Diff() {
                           </div>
                         </div>
                         <div className="flex items-center gap-3 text-sm">
-                          <span className="flex items-center gap-1  dark:">
+                          <span className="flex items-center gap-1">
                             <Plus className="w-4 h-4" />
                             {commit.additions}
                           </span>
-                          <span className="flex items-center gap-1  dark:">
+                          <span className="flex items-center gap-1">
                             <Minus className="w-4 h-4" />
                             {commit.deletions}
                           </span>
@@ -145,16 +145,16 @@ export function Diff() {
                       {/* 변경 시각화 바 */}
                       <div className="mt-3 flex items-center gap-1">
                         {Array(Math.min(commit.additions, 20)).fill(0).map((_, i) => (
-                          <div key={`add-${i}`} className="w-2 h-2  " />
+                          <div key={`add-${i}`} className="w-2 h-2 bg-green-500 rounded-sm" />
                         ))}
                         {commit.additions > 20 && (
-                          <span className="text-xs ">+{commit.additions - 20}</span>
+                          <span className="text-xs">+{commit.additions - 20}</span>
                         )}
                         {Array(Math.min(commit.deletions, 20)).fill(0).map((_, i) => (
-                          <div key={`del-${i}`} className="w-2 h-2  " />
+                          <div key={`del-${i}`} className="w-2 h-2 bg-red-500 rounded-sm" />
                         ))}
                         {commit.deletions > 20 && (
-                          <span className="text-xs ">+{commit.deletions - 20}</span>
+                          <span className="text-xs">+{commit.deletions - 20}</span>
                         )}
                       </div>
                     </div>

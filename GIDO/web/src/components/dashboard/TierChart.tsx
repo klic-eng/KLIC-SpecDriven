@@ -7,10 +7,10 @@ interface TierChartProps {
 }
 
 const COLORS = {
-  mvp: '#525252',     // green
-  core: '#525252',    // blue
-  product: '#525252', // yellow
-  rfp: '#525252',     // red
+  mvp: '#22c55e',     // green
+  core: '#3b82f6',    // blue
+  product: '#eab308', // yellow
+  rfp: '#ef4444',     // red
 };
 
 const LABELS = {
@@ -30,10 +30,10 @@ export function TierChart({ data }: TierChartProps) {
   }));
 
   const tooltipStyle = {
-    backgroundColor: theme === 'dark' ? '#000000' : '#ffffff',
-    border: theme === 'dark' ? 'none' : '1px solid #e5e5e5',
+    backgroundColor: theme === 'dark' ? '#1f2937' : '#ffffff',
+    border: theme === 'dark' ? 'none' : '1px solid #e5e7eb',
     borderRadius: '8px',
-    color: theme === 'dark' ? '#ffffff' : '#000000',
+    color: theme === 'dark' ? '#ffffff' : '#111827',
   };
 
   return (

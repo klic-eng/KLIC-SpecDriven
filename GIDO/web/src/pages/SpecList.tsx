@@ -29,7 +29,7 @@ export function SpecList() {
       <div className="h-full">
         <Header title="스펙 목록" />
         <div className="flex items-center justify-center h-96">
-          <div className="animate-spin  h-12 w-12 border-t-2 border-b-2 " />
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500" />
         </div>
       </div>
     );
@@ -39,7 +39,7 @@ export function SpecList() {
     return (
       <div className="h-full">
         <Header title="스펙 목록" />
-        <div className="flex items-center justify-center h-96 ">
+        <div className="flex items-center justify-center h-96">
           스펙을 불러올 수 없습니다
         </div>
       </div>
@@ -52,14 +52,14 @@ export function SpecList() {
 
       <div className="p-6">
         <h1 className="text-5xl font-bold text-gray-900 dark:text-gray-100 mb-6">스펙 목록</h1>
-        <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700">
+        <div className="h-full">
           <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
             <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
               전체 스펙 ({data.total}개)
             </h2>
             <button aria-label="새 스펙 생성"
               onClick={() => setIsCreateOpen(true)}
-              className="px-4 py-2  hover: text-white text-sm font-medium  flex items-center gap-2 transition-colors"
+              className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium rounded-lg flex items-center gap-2 transition-colors"
             >
               <Plus className="w-4 h-4" />
               새 스펙

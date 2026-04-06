@@ -148,7 +148,7 @@ export function SteeringPage() {
       <div className="h-full">
         <Header title="Steering 문서" />
         <div className="flex items-center justify-center h-96">
-          <Loader2 className="w-8 h-8 animate-spin " />
+          <Loader2 className="w-8 h-8 animate-spin" />
         </div>
       </div>
     );
@@ -158,7 +158,7 @@ export function SteeringPage() {
     return (
       <div className="h-full">
         <Header title="Steering 문서" />
-        <div className="flex items-center justify-center h-96 ">
+        <div className="flex items-center justify-center h-96">
           Steering 문서를 불러올 수 없습니다
         </div>
       </div>
@@ -184,7 +184,7 @@ export function SteeringPage() {
             {mode === 'view' ? (
               <button
                 onClick={handleEdit}
-                className="inline-flex items-center gap-3 px-4 py-2  text-white  hover: transition-colors text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-1"
+                className="inline-flex items-center gap-3 px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 transition-colors text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-1"
                aria-label="button">
                 편집
               </button>
@@ -192,14 +192,14 @@ export function SteeringPage() {
               <>
                 <button
                   onClick={() => setMode('view')}
-                  className="px-4 py-2 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-600  hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-sm"
+                  className="px-4 py-2 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-sm"
                 >
                   취소
                 </button>
                 <button
                   onClick={handleSave}
                   disabled={saveStatus === 'saving'}
-                  className="inline-flex items-center gap-3 px-4 py-2  text-white  hover: disabled:opacity-50 transition-colors text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-1"
+                  className="inline-flex items-center gap-3 px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 transition-colors text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-1"
                  aria-label="button">
                   {saveStatus === 'saving' ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -214,7 +214,7 @@ export function SteeringPage() {
             <button
               onClick={handleGenerate}
               disabled={generateMutation.isPending || !steering?.exists}
-              className="inline-flex items-center gap-3 px-4 py-2  text-white  hover: disabled:opacity-50 transition-colors text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-1"
+              className="inline-flex items-center gap-3 px-4 py-2 bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-50 transition-colors text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-1"
               title={!steering?.exists ? 'steering.md가 없습니다' : 'pre-steering.md 생성'}
              aria-label="button">
               {generateMutation.isPending ? (
@@ -229,13 +229,13 @@ export function SteeringPage() {
 
         {/* 저장/생성 상태 알림 */}
         {saveStatus === 'saved' && (
-          <div className="flex items-center gap-2 p-3  dark:/20  dark:  text-sm">
+          <div className="flex items-center gap-2 p-3 bg-green-50 dark:bg-green-900/20 text-green-800 dark:text-green-200 text-sm">
             <CheckCircle className="w-4 h-4" />
             steering.md 저장 완료
           </div>
         )}
         {saveStatus === 'error' && (
-          <div className="flex items-center gap-2 p-3  dark:/20  dark:  text-sm">
+          <div className="flex items-center gap-2 p-3 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 text-sm">
             <AlertCircle className="w-4 h-4" />
             저장 실패. 다시 시도해주세요.
           </div>
@@ -256,7 +256,7 @@ export function SteeringPage() {
         )}
 
         {/* 완성도 개요 */}
-        <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700 p-5">
+        <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-5">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">
               🧭 Steering 완성도
@@ -271,7 +271,7 @@ export function SteeringPage() {
             </span>
           </div>
 
-          <div className="h-2 bg-gray-200 dark:bg-gray-600  overflow-hidden mb-3">
+          <div className="h-2 bg-gray-200 dark:bg-gray-600 overflow-hidden mb-3">
             <div
               className={clsx(
                 'h-full  transition-all',
@@ -328,7 +328,7 @@ export function SteeringPage() {
 
         {/* 편집 모드 */}
         {mode === 'edit' && (
-          <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700">
+          <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
             <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700">
               <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
                 Markdown 편집
@@ -350,18 +350,18 @@ export function SteeringPage() {
         {mode === 'view' && (
           <>
             {!steering?.exists ? (
-              <div className=" dark:/20 border  dark:  p-6 text-center">
-                <AlertCircle className="w-8 h-8  mx-auto mb-3" />
-                <p className=" dark: font-medium mb-2">
+              <div className="bg-gray-50 dark:bg-gray-900/20 border border-gray-200 dark:border-gray-700 p-6 text-center">
+                <AlertCircle className="w-8 h-8 text-amber-500 mx-auto mb-3" />
+                <p className="text-gray-900 dark:text-gray-100 font-medium mb-2">
                   steering.md 파일이 없습니다
                 </p>
-                <p className="text-sm  dark: mb-4">
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
                   `gido spec new` 명령으로 생성하거나 편집 버튼을 눌러 직접 작성하세요.
                 </p>
                 <button
                   onClick={handleEdit}
-                  className="px-4 py-2  text-white  hover: transition-colors text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-1"
-                 aria-label="button">
+                  className="px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 transition-colors text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-1"
+                  aria-label="button">
                   새 Steering 문서 작성
                 </button>
               </div>
@@ -385,7 +385,7 @@ export function SteeringPage() {
                 return (
                   <div
                     key={axis.key}
-                    className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700 overflow-hidden"
+                    className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 overflow-hidden"
                   >
                     <button
                       onClick={() => toggleAxis(axis.key)}
@@ -441,7 +441,7 @@ export function SteeringPage() {
 
             {/* Steering 승인 섹션 */}
             {steering?.exists && content.includes('## Steering 승인') && (
-              <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700 overflow-hidden">
+              <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 overflow-hidden">
                 <button
                   onClick={() => toggleAxis('product')}
                   className="w-full flex items-center justify-between px-5 py-4 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"

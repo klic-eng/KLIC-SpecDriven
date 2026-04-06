@@ -11,7 +11,7 @@ export function Phases() {
       <div className="h-full">
         <Header title="개발 Phase" />
         <div className="flex items-center justify-center h-96">
-          <div className="animate-spin  h-12 w-12 border-t-2 border-b-2 " />
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500" />
         </div>
       </div>
     );
@@ -21,7 +21,7 @@ export function Phases() {
     return (
       <div className="h-full">
         <Header title="개발 Phase" />
-        <div className="flex items-center justify-center h-96 ">
+        <div className="flex items-center justify-center h-96">
           Phase 정보를 불러올 수 없습니다
         </div>
       </div>
@@ -31,9 +31,9 @@ export function Phases() {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'completed':
-        return <CheckCircle className="w-6 h-6 " />;
+        return <CheckCircle className="w-6 h-6" />;
       case 'in_progress':
-        return <Clock className="w-6 h-6 " />;
+        return <Clock className="w-6 h-6" />;
       default:
         return <Circle className="w-6 h-6 text-gray-400" />;
     }
@@ -59,18 +59,18 @@ export function Phases() {
 
       <div className="p-6 space-y-6">
         {/* 전체 진행률 */}
-        <div className="p-6 bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700">
+        <div className="h-full">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
               전체 진행률
             </h3>
-            <span className="text-2xl font-bold  dark:">
+            <span className="text-2xl font-bold text-blue-600 dark:text-blue-400">
               {overallProgress.toFixed(0)}%
             </span>
           </div>
-          <div className="h-4 bg-gray-200 dark:bg-gray-700  overflow-hidden">
+          <div className="h-full">
             <div
-              className="h-full bg-gradient-to-r from-blue-500 to-green-500  transition-all"
+              className="h-full bg-gradient-to-r from-blue-500 to-green-500 rounded-full transition-all"
               style={{ width: `${overallProgress}%` }}
             />
           </div>
@@ -81,7 +81,7 @@ export function Phases() {
         </div>
 
         {/* 스펙별 진행상황 */}
-        <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700 p-6">
+        <div className="h-full">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-6">
             스펙별 진행상황 ({data.phases.length}개 스펙)
           </h3>
@@ -135,7 +135,7 @@ export function Phases() {
                   </div>
 
                   {/* 프로그레스 바 */}
-                  <div className="h-2 bg-gray-200 dark:bg-gray-600  overflow-hidden mb-2">
+                  <div className="h-full">
                     <div
                       className={clsx(
                         'h-full  transition-all',

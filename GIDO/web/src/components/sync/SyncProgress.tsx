@@ -10,14 +10,14 @@ export function SyncProgress({ status }: SyncProgressProps) {
 
   // 색상 결정
   const getBarColor = () => {
-    if (rate >= 90) return '';
-    if (rate >= 70) return '';
-    if (rate >= 50) return '';
-    return '';
+    if (rate >= 90) return 'bg-green-500';
+    if (rate >= 70) return 'bg-blue-500';
+    if (rate >= 50) return 'bg-yellow-500';
+    return 'bg-red-500';
   };
 
   return (
-    <div className="p-6 bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700">
+    <div className="p-6 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
       <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
         동기화율
       </h3>
@@ -30,9 +30,9 @@ export function SyncProgress({ status }: SyncProgressProps) {
             {rate.toFixed(1)}%
           </span>
         </div>
-        <div className="h-4 bg-gray-200 dark:bg-gray-700  overflow-hidden">
+        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
           <div
-            className={clsx('h-full transition-all duration-75 ', getBarColor())}
+            className={clsx('h-full transition-all duration-500 rounded-full', getBarColor())}
             style={{ width: `${rate}%` }}
           />
         </div>
@@ -40,15 +40,15 @@ export function SyncProgress({ status }: SyncProgressProps) {
 
       {/* 통계 */}
       <div className="grid grid-cols-2 gap-4">
-        <div className="p-3  dark:/20 ">
-          <p className="text-sm  dark:">구현됨</p>
-          <p className="text-2xl font-bold  dark:">
+        <div className="p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
+          <p className="text-sm text-green-600 dark:text-green-400">구현됨</p>
+          <p className="text-2xl font-bold text-green-700 dark:text-green-300">
             {implemented}
           </p>
         </div>
-        <div className="p-3  dark:/20 ">
-          <p className="text-sm  dark:">미구현</p>
-          <p className="text-2xl font-bold  dark:">
+        <div className="p-3 bg-red-50 dark:bg-red-900/20 rounded-lg">
+          <p className="text-sm text-red-600 dark:text-red-400">미구현</p>
+          <p className="text-2xl font-bold text-red-700 dark:text-red-300">
             {missing}
           </p>
         </div>

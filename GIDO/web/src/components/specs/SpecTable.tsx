@@ -7,10 +7,10 @@ import { StatusBadge } from './StatusBadge';
 
 // 품질 점수 색상
 const getQualityColor = (score: number) => {
-  if (score >= 85) return ' dark:  dark:/30';
-  if (score >= 70) return ' dark:  dark:/30';
-  if (score >= 50) return ' dark:  dark:/30';
-  return ' dark:  dark:/30';
+  if (score >= 85) return 'text-green-700 dark:text-green-300 bg-green-100 dark:bg-green-900/30';
+  if (score >= 70) return 'text-blue-700 dark:text-blue-300 bg-blue-100 dark:bg-blue-900/30';
+  if (score >= 50) return 'text-yellow-700 dark:text-yellow-300 bg-yellow-100 dark:bg-yellow-900/30';
+  return 'text-red-700 dark:text-red-300 bg-red-100 dark:bg-red-900/30';
 };
 
 interface SpecTableProps {
@@ -72,7 +72,7 @@ export function SpecTable({ specs, onDelete }: SpecTableProps) {
               <td className="py-3 px-4">
                 <Link
                   to={`/specs/${spec.id}`}
-                  className="font-mono text-sm  dark: hover:underline"
+                  className="font-mono text-sm text-blue-600 dark:text-blue-400 hover:underline"
                 >
                   {spec.id}
                 </Link>
@@ -80,7 +80,7 @@ export function SpecTable({ specs, onDelete }: SpecTableProps) {
               <td className="py-3 px-4">
                 <Link
                   to={`/specs/${spec.id}`}
-                  className="font-medium text-gray-900 dark:text-gray-100 hover: dark:hover:"
+                  className="font-medium text-gray-900 dark:text-gray-100 hover:text-blue-600 dark:hover:text-blue-400"
                 >
                   {spec.title}
                 </Link>
@@ -116,7 +116,7 @@ export function SpecTable({ specs, onDelete }: SpecTableProps) {
                       e.preventDefault();
                       onDelete(spec.id, spec.title);
                     }}
-                    className="p-3 text-gray-400 hover: hover: dark:hover:/20  transition-colors"
+                    className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
                     title="스펙 삭제"
                   >
                     <Trash2 className="w-4 h-4" />

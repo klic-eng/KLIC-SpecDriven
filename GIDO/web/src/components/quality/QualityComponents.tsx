@@ -126,13 +126,13 @@ export type QualityData = {
 export function SeverityIcon({ severity }: { severity: string }) {
   switch (severity.toLowerCase()) {
     case 'critical':
-      return <span className="inline-flex items-center gap-1  dark:"><AlertCircle className="w-4 h-4" /> Critical</span>;
+      return <span className="inline-flex items-center gap-1 text-red-700 dark:text-red-400"><AlertCircle className="w-4 h-4" /> Critical</span>;
     case 'high':
-      return <span className="inline-flex items-center gap-1  dark:"><AlertTriangle className="w-4 h-4" /> High</span>;
+      return <span className="inline-flex items-center gap-1 text-orange-700 dark:text-orange-400"><AlertTriangle className="w-4 h-4" /> High</span>;
     case 'medium':
-      return <span className="inline-flex items-center gap-1  dark:"><AlertTriangle className="w-4 h-4" /> Medium</span>;
+      return <span className="inline-flex items-center gap-1 text-yellow-700 dark:text-yellow-400"><AlertTriangle className="w-4 h-4" /> Medium</span>;
     case 'low':
-      return <span className="inline-flex items-center gap-1  dark:"><Info className="w-4 h-4" /> Low</span>;
+      return <span className="inline-flex items-center gap-1 text-blue-700 dark:text-blue-400"><Info className="w-4 h-4" /> Low</span>;
     default:
       return <span className="text-gray-500">{severity}</span>;
   }
@@ -159,15 +159,15 @@ export function FileViolationRow({ file }: { file: CodeFileViolation }) {
         </div>
         <div className="flex items-center gap-3 flex-shrink-0">
           {file.critical_count > 0 && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5  text-xs font-medium  dark:/30  dark:">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400">
               {file.critical_count} critical
             </span>
           )}
           <span className={clsx(
-            'inline-flex items-center gap-1 px-2 py-0.5  text-xs font-medium',
-            file.violation_count === 0 ? ' dark:/30  dark:' :
-            file.violation_count <= 3 ? ' dark:/30  dark:' :
-            ' dark:/30  dark:'
+            'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium',
+            file.violation_count === 0 ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400' :
+            file.violation_count <= 3 ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400' :
+            'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
           )}>
             {file.violation_count}건
           </span>

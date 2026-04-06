@@ -44,12 +44,12 @@ export function QualityGateWidget({ refetchInterval = 30000 }: QualityGateWidget
 
   if (isLoading) {
     return (
-      <div className="p-6  border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+      <div className="p-6 rounded-xl border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
         <div className="flex items-center justify-between">
           <span className="text-sm font-medium text-gray-500 dark:text-gray-400">
             품질 게이트
           </span>
-          <div className="w-5 h-5 border-2 border-gray-300 border-t-transparent  animate-spin" />
+          <div className="w-5 h-5 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
         </div>
       </div>
     );
@@ -59,8 +59,8 @@ export function QualityGateWidget({ refetchInterval = 30000 }: QualityGateWidget
     return (
       <div
         className={clsx(
-          'p-6  border-2 bg-white dark:bg-gray-800 cursor-pointer',
-          '  dark:/20'
+          'p-6 rounded-xl border-2 bg-white dark:bg-gray-800 cursor-pointer',
+          'border-red-500 bg-red-50 dark:bg-red-900/20'
         )}
         onClick={() => refetch()}
       >
@@ -68,12 +68,12 @@ export function QualityGateWidget({ refetchInterval = 30000 }: QualityGateWidget
           <span className="text-sm font-medium text-gray-500 dark:text-gray-400">
             품질 게이트
           </span>
-          <div className="flex items-center gap-2  dark:">
+          <div className="flex items-center gap-2 text-red-600 dark:text-red-400">
             <AlertCircle className="w-5 h-5" />
             <span className="text-sm font-medium">오류</span>
           </div>
         </div>
-        <p className="mt-2 text-xs  dark:">
+        <p className="mt-2 text-xs text-red-600 dark:text-red-400">
           {error instanceof Error ? error.message : '알 수 없는 오류'}
         </p>
         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">클릭하여 다시 시도</p>
@@ -86,13 +86,13 @@ export function QualityGateWidget({ refetchInterval = 30000 }: QualityGateWidget
   const getSeverityColor = (severity: FailedCheck['severity']) => {
     switch (severity) {
       case 'critical':
-        return ' dark:  dark:/20';
+        return 'text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20';
       case 'high':
-        return ' dark:  dark:/20';
+        return 'text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-900/20';
       case 'medium':
-        return ' dark:  dark:/20';
+        return 'text-yellow-600 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-900/20';
       case 'low':
-        return ' dark:  dark:/20';
+        return 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20';
       default:
         return 'text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-900/20';
     }
@@ -101,10 +101,10 @@ export function QualityGateWidget({ refetchInterval = 30000 }: QualityGateWidget
   return (
     <div
       className={clsx(
-        'p-6  border-2 bg-white dark:bg-gray-800 transition-colors',
+        'p-6 rounded-xl border-2 bg-white dark:bg-gray-800 transition-colors',
         passed
-          ? '  dark:/20'
-          : '  dark:/20',
+          ? 'border-green-500 bg-green-50 dark:bg-green-900/20'
+          : 'border-red-500 bg-red-50 dark:bg-red-900/20',
         failed_checks.length > 0 && 'cursor-pointer'
       )}
       onClick={() => failed_checks.length > 0 && setIsExpanded(!isExpanded)}
@@ -116,19 +116,19 @@ export function QualityGateWidget({ refetchInterval = 30000 }: QualityGateWidget
         <div className="flex items-center gap-2">
           {passed ? (
             <>
-              <CheckCircle2 className="w-5 h-5  dark:" />
-              <span className="text-sm font-bold  dark:">
+              <CheckCircle2 className="w-5 h-5 text-green-600 dark:text-green-400" />
+              <span className="text-sm font-bold text-green-600 dark:text-green-400">
                 통과
               </span>
             </>
           ) : (
             <>
-              <AlertCircle className="w-5 h-5  dark:" />
-              <span className="text-sm font-bold  dark:">
+              <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400" />
+              <span className="text-sm font-bold text-red-600 dark:text-red-400">
                 실패
               </span>
               {failed_count > 0 && (
-                <span className="text-sm  dark:">
+                <span className="text-sm text-red-600 dark:text-red-400">
                   ({failed_count})
                 </span>
               )}
@@ -145,10 +145,10 @@ export function QualityGateWidget({ refetchInterval = 30000 }: QualityGateWidget
               className={clsx(
                 'font-medium',
                 trust_score >= 0.7
-                  ? ' dark:'
+                  ? 'text-green-600 dark:text-green-400'
                   : trust_score >= 0.5
-                    ? ' dark:'
-                    : ' dark:'
+                    ? 'text-yellow-600 dark:text-yellow-400'
+                    : 'text-red-600 dark:text-red-400'
               )}
             >
               {(trust_score * 100).toFixed(0)}%
@@ -168,7 +168,7 @@ export function QualityGateWidget({ refetchInterval = 30000 }: QualityGateWidget
                   <div
                     key={index}
                     className={clsx(
-                      'p-2  text-xs',
+                      'p-2 rounded text-xs',
                       getSeverityColor(check.severity)
                     )}
                   >
@@ -187,7 +187,7 @@ export function QualityGateWidget({ refetchInterval = 30000 }: QualityGateWidget
               </div>
               <a
                 href="/quality"
-                className="mt-3 block text-xs  dark: hover:underline"
+                className="mt-3 block text-xs text-blue-600 dark:text-blue-400 hover:underline"
                 onClick={(e) => e.stopPropagation()}
               >
                 품질 페이지에서 자세히 보기 →

@@ -24,7 +24,7 @@ export function SpecDetail() {
       <div className="h-full">
         <Header title="스펙 상세" />
         <div className="flex items-center justify-center h-96">
-          <div className="animate-spin  h-12 w-12 border-t-2 border-b-2 " />
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500" />
         </div>
       </div>
     );
@@ -34,7 +34,7 @@ export function SpecDetail() {
     return (
       <div className="h-full">
         <Header title="스펙 상세" />
-        <div className="flex items-center justify-center h-96 ">
+        <div className="flex items-center justify-center h-96">
           스펙을 불러올 수 없습니다
         </div>
       </div>
@@ -67,14 +67,14 @@ export function SpecDetail() {
           <div className="flex items-center gap-2">
             <Link
               to={`/specs/${id}/steering`}
-              className="inline-flex items-center gap-2 px-3 py-1.5 text-sm  dark:/30  dark:  hover: dark:hover:/50 transition-colors"
+              className="inline-flex items-center gap-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
             >
               <Compass className="w-4 h-4" />
               Steering
             </Link>
             <Link
               to={`/diff/${id}`}
-              className="inline-flex items-center gap-2 px-3 py-1.5 text-sm bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300  hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+              className="inline-flex items-center gap-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
             >
               <GitCommit className="w-4 h-4" />
               변경 이력
@@ -84,7 +84,7 @@ export function SpecDetail() {
         </div>
 
         {/* 헤더 */}
-        <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700 p-6">
+        <div className="h-full">
           <div className="flex items-start justify-between mb-4">
             <div>
               <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">
@@ -119,7 +119,7 @@ export function SpecDetail() {
           </div>
 
           {/* 동기화 상태 */}
-          <div className="mt-4 p-3 bg-gray-50 dark:bg-gray-700/50 ">
+          <div className="h-full">
             <div className="flex items-center justify-between">
               <span className="text-sm text-gray-600 dark:text-gray-400">
                 동기화 상태
@@ -133,7 +133,7 @@ export function SpecDetail() {
                 {spec.sync_status.rate.toFixed(0)}%
               </span>
             </div>
-            <div className="mt-2 h-2 bg-gray-200 dark:bg-gray-600  overflow-hidden">
+            <div className="h-full">
               <div
                 className={clsx(
                   'h-full  transition-all',
@@ -151,10 +151,10 @@ export function SpecDetail() {
 
           {/* TRUST 5 품질 분석 */}
           {spec.quality && (
-            <div className="mt-4 p-4  dark:/20 ">
+            <div className="h-full">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
-                  <Shield className="w-6 h-6 " />
+                  <Shield className="w-6 h-6" />
                   <span className="text-base font-semibold text-gray-800 dark:text-gray-200">
                     TRUST 5 스펙 품질
                   </span>
@@ -177,7 +177,7 @@ export function SpecDetail() {
                   { key: 'secured', label: 'S', name: '보안', desc: 'G-SER-*', icon: Lock, score: spec.quality.trust5.secured, color: 'red' },
                   { key: 'trackable', label: 'T', name: '추적성', desc: '요구사항 ID', icon: GitCommit, score: spec.quality.trust5.trackable, color: 'orange' },
                 ].map(({ key, label, name, desc, icon: Icon, score, color }) => (
-                  <div key={key} className="text-center p-2  bg-white/50 dark:bg-gray-800/50">
+                  <div key={key} className="text-center p-2 bg-white/50 dark:bg-gray-800/50">
                     <div className={clsx(
                       'w-10 h-10 mx-auto mb-2  flex items-center justify-center',
                       color === 'blue' && ' dark:/50',
@@ -218,7 +218,7 @@ export function SpecDetail() {
         </div>
 
         {/* 탭 */}
-        <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700">
+        <div className="h-full">
           <div className="border-b border-gray-200 dark:border-gray-700">
             <div className="flex items-center justify-between">
               <div className="flex">
@@ -257,7 +257,7 @@ export function SpecDetail() {
                 {collapsible && (
                   <button aria-label={allCollapsed ? '모두 펼치기' : '모두 접기'}
                     onClick={() => setAllCollapsed(!allCollapsed)}
-                    className="p-3  bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+                    className="inline-flex items-center gap-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
                     title={allCollapsed ? '모두 펼치기' : '모두 접기'}
                   >
                     {allCollapsed ? (

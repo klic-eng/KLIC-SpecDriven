@@ -10,50 +10,50 @@ interface ViolationListProps {
 const severityConfig: Record<Severity, { icon: typeof AlertCircle; className: string; bgClass: string }> = {
   absolute: {
     icon: XCircle,
-    className: ' dark:',
-    bgClass: ' dark:/30  dark:',
+    className: 'text-red-700 dark:text-red-300',
+    bgClass: 'bg-red-100 dark:bg-red-900/30 border-red-300 dark:border-red-700',
   },
   critical: {
     icon: XCircle,
-    className: ' dark:',
-    bgClass: ' dark:/20  dark:',
+    className: 'text-red-600 dark:text-red-400',
+    bgClass: 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800',
   },
   high: {
     icon: AlertCircle,
-    className: ' dark:',
-    bgClass: ' dark:/20  dark:',
+    className: 'text-orange-600 dark:text-orange-400',
+    bgClass: 'bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800',
   },
   error: {
     icon: AlertCircle,
-    className: ' dark:',
-    bgClass: ' dark:/20  dark:',
+    className: 'text-orange-600 dark:text-orange-400',
+    bgClass: 'bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800',
   },
   medium: {
     icon: AlertTriangle,
-    className: ' dark:',
-    bgClass: ' dark:/20  dark:',
+    className: 'text-yellow-600 dark:text-yellow-400',
+    bgClass: 'bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800',
   },
   warning: {
     icon: AlertTriangle,
-    className: ' dark:',
-    bgClass: ' dark:/20  dark:',
+    className: 'text-yellow-600 dark:text-yellow-400',
+    bgClass: 'bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800',
   },
   low: {
     icon: Info,
-    className: ' dark:',
-    bgClass: ' dark:/20  dark:',
+    className: 'text-blue-600 dark:text-blue-400',
+    bgClass: 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800',
   },
   info: {
     icon: Info,
-    className: ' dark:',
-    bgClass: ' dark:/20  dark:',
+    className: 'text-blue-600 dark:text-blue-400',
+    bgClass: 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800',
   },
 };
 
 export function ViolationList({ violations }: ViolationListProps) {
   if (violations.length === 0) {
     return (
-      <div className="text-center py-8  dark:">
+      <div className="text-center py-8 text-green-600 dark:text-green-400">
         <div className="text-4xl mb-2">🟢</div>
         <p className="font-medium">모든 규칙을 준수하고 있습니다!</p>
       </div>
@@ -76,7 +76,7 @@ export function ViolationList({ violations }: ViolationListProps) {
           <div
             key={`${violation.rule_id}-${index}`}
             className={clsx(
-              'p-4  border',
+              'p-4 rounded-lg border',
               config.bgClass
             )}
           >
@@ -89,7 +89,7 @@ export function ViolationList({ violations }: ViolationListProps) {
                   </span>
                   <Link
                     to={`/specs/${violation.spec_id}`}
-                    className="text-sm  dark: hover:underline"
+                    className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
                   >
                     {violation.spec_id}
                   </Link>

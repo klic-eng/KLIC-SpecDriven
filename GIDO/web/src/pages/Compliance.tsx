@@ -7,11 +7,11 @@ import type { ComplianceCheck, PiiFinding } from '../types/compliance';
 function StatusIcon({ status }: { status: ComplianceCheck['status'] }) {
   switch (status) {
     case 'pass':
-      return <CheckCircle className="w-5 h-5 " />;
+      return <CheckCircle className="w-5 h-5" />;
     case 'warning':
-      return <AlertTriangle className="w-5 h-5 " />;
+      return <AlertTriangle className="w-5 h-5" />;
     case 'fail':
-      return <XCircle className="w-5 h-5 " />;
+      return <XCircle className="w-5 h-5" />;
   }
 }
 
@@ -38,7 +38,7 @@ export function Compliance() {
       <div className="h-full">
         <Header title="AI 준법성" />
         <div className="flex items-center justify-center h-96">
-          <div className="animate-spin  h-12 w-12 border-t-2 border-b-2 " />
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500" />
         </div>
       </div>
     );
@@ -48,7 +48,7 @@ export function Compliance() {
     return (
       <div className="h-full">
         <Header title="AI 준법성" />
-        <div className="flex items-center justify-center h-96 ">
+        <div className="flex items-center justify-center h-96">
           데이터를 불러올 수 없습니다
         </div>
       </div>
@@ -65,11 +65,11 @@ export function Compliance() {
 
       <div className="p-6 space-y-6">
         {/* 전체 점수 */}
-        <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700 p-6">
+        <div className="h-full">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-                <Shield className="w-5 h-5 " />
+                <Shield className="w-5 h-5" />
                 AI 기본법 준수 현황
               </h2>
               <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
@@ -90,7 +90,7 @@ export function Compliance() {
           </div>
 
           {/* 프로그레스 바 */}
-          <div className="mt-4 h-3 bg-gray-200 dark:bg-gray-700  overflow-hidden">
+          <div className="h-full">
             <div
               className={clsx(
                 'h-full  transition-all',
@@ -105,37 +105,37 @@ export function Compliance() {
 
         {/* 요약 카드 */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className=" dark:/20  border  dark: p-4">
+          <div className="h-full">
             <div className="flex items-center gap-2">
-              <CheckCircle className="w-5 h-5 " />
-              <span className="text-sm  dark:">통과</span>
+              <CheckCircle className="w-5 h-5" />
+              <span className="text-sm text-green-700 dark:text-green-400">통과</span>
             </div>
-            <p className="text-2xl font-bold  dark: mt-2">
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
               {passCount}
             </p>
           </div>
-          <div className=" dark:/20  border  dark: p-4">
+          <div className="h-full">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 " />
-              <span className="text-sm  dark:">경고</span>
+              <AlertTriangle className="w-5 h-5" />
+              <span className="text-sm text-yellow-700 dark:text-yellow-400">경고</span>
             </div>
-            <p className="text-2xl font-bold  dark: mt-2">
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
               {warningCount}
             </p>
           </div>
-          <div className=" dark:/20  border  dark: p-4">
+          <div className="h-full">
             <div className="flex items-center gap-2">
-              <XCircle className="w-5 h-5 " />
-              <span className="text-sm  dark:">실패</span>
+              <XCircle className="w-5 h-5" />
+              <span className="text-sm text-red-700 dark:text-red-400">실패</span>
             </div>
-            <p className="text-2xl font-bold  dark: mt-2">
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
               {failCount}
             </p>
           </div>
         </div>
 
         {/* 체크리스트 */}
-        <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700 p-6">
+        <div className="h-full">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
             준수 체크리스트
           </h3>
@@ -171,9 +171,9 @@ export function Compliance() {
 
         {/* PII 발견 목록 */}
         {compliance.pii_findings.length > 0 && (
-          <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700 p-6">
+          <div className="h-full">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
-              <FileWarning className="w-5 h-5 " />
+              <FileWarning className="w-5 h-5" />
               PII 발견 목록
             </h3>
             <div className="overflow-x-auto">
@@ -210,9 +210,9 @@ export function Compliance() {
         )}
 
         {/* 딥페이크 위험도 */}
-        <div className="bg-white dark:bg-gray-800  border border-gray-200 dark:border-gray-700 p-6">
+        <div className="h-full">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
-            <Eye className="w-5 h-5 " />
+            <Eye className="w-5 h-5" />
             딥페이크 위험도
           </h3>
           <div className="flex items-center gap-4 mb-4">
@@ -227,7 +227,7 @@ export function Compliance() {
               {compliance.deepfake_risk.level === 'high' && '높음'}
             </div>
             <div className="flex-1">
-              <div className="h-2 bg-gray-200 dark:bg-gray-700  overflow-hidden">
+              <div className="h-full">
                 <div
                   className={clsx(
                     'h-full ',

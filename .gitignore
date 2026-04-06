@@ -51,3 +51,9 @@ Thumbs.db
 *.jsonl
 .claude/projects/**/*.jsonl
 .claude/memory/*.md
+
+# Local tool state
+.playwright-cli/
+.superpowers/
+.serena/
+GIDO/.serena/
