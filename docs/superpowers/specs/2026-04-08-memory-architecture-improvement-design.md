@@ -76,16 +76,21 @@ S0 ─→ S1 ─→ S2
 
 ```rust
 // muse/shared_store.rs (신규)
-use std::sync::OnceLock;
+use std::sync::Mutex;
 
 /// knowledge.muse 전용 싱글톤. SponteStore는 별도 파일 사용.
-static SHARED_MUSE: OnceLock<Arc<MuseStore>> = OnceLock::new();
+/// OnceLock 대신 Mutex<Option> 사용 — 초기화 실패 시 재시도 가능 (Contra R2-2)
+static SHARED_MUSE: Mutex<Option<Arc<MuseStore>>> = Mutex::new(None);
 
 pub fn shared_muse_store() -> Result<Arc<MuseStore>, String> {
-    SHARED_MUSE.get_or_try_init(|| {
-        let store = MuseStore::open_or_create(crate::gido_paths::muse_memvid())?;
-        Ok(Arc::new(store))
-    }).cloned()
+    let mut guard = SHARED_MUSE.lock().map_err(|e| format!("Lock poisoned: {}", e))?;
+    if let Some(ref store) = *guard {
+        return Ok(store.clone());
+    }
+    let store = MuseStore::open_or_create(crate::gido_paths::muse_memvid())?;
+    let arc = Arc::new(store);
+    *guard = Some(arc.clone());
+    Ok(arc)
 }
 ```
 
@@ -123,15 +128,16 @@ pub struct MuseStore {
 
 `get_by_scope()` 재구현:
 ```rust
+/// 잠금 순서: 항상 inner 먼저, scope_index 나중. (데드락 방지 — Contra R2-5)
 pub async fn get_by_scope(&self, scope: &str) -> Result<Vec<MemvidEntry>, String> {
-    let index = self.scope_index.read().await;
+    let mem = self.inner.lock().await;               // inner FIRST
+    let index = self.scope_index.read().await;        // scope_index SECOND
     let frame_ids = index.frame_ids_for_scope(scope);
-    let mem = self.inner.lock().await;
     // frame_ids만 직접 읽기 — O(k) where k = matching frames
     let mut results = Vec::new();
     for &fid in frame_ids {
-        if let Some(entry) = mem.frame_canonical_payload(fid).ok() {
-            results.push(/* ... */);
+        if let Some(payload) = mem.frame_canonical_payload(fid).ok() {
+            results.push(/* MemvidEntry from payload */);
         }
     }
     Ok(results)
@@ -169,16 +175,15 @@ where
 }
 ```
 
-**4. put_and_commit ScopeIndex 갱신:**
+**4. put_and_commit ScopeIndex 갱신 (동일 잠금 순서 유지):**
 ```rust
 // memvid_store.rs — put_and_commit 수정
 pub async fn put_and_commit(&self, uri: &str, title: &str, data: &[u8], tags: Vec<(&str, &str)>) -> Result<u64, String> {
-    let mut mem = self.inner.lock().await;
+    let mut mem = self.inner.lock().await;               // inner FIRST
     let frame_id = mem.put(uri, title, data, tags).map_err(|e| e.to_string())?;
     mem.commit().map_err(|e| e.to_string())?;
 
-    // ScopeIndex 증분 갱신
-    let mut index = self.scope_index.write().await;
+    let mut index = self.scope_index.write().await;      // scope_index SECOND
     index.add_frame(uri, frame_id);
 
     Ok(frame_id)
@@ -199,6 +204,8 @@ impl ScopeRegistry {
     pub const MUSE_CONTEXT: &str = "gido://muse/context/";
     pub const MUSE_FEEDBACK: &str = "gido://muse/feedback/";
     pub const MUSE_ERROR: &str = "gido://muse/error/";
+    pub const MUSE_PROPOSAL: &str = "gido://muse/proposal/";   // evolve.rs
+    pub const MUSE_SESSION: &str = "gido://muse/session/";     // memory_provider.rs, memory.rs
     pub const SPONTE_BELIEF: &str = "gido://beliefs/";    // legacy namespace 유지
     pub const KG: &str = "gido://kg/";
 
@@ -610,6 +617,13 @@ store.get_json_by_scope(ScopeRegistry::MUSE_OBSERVATION).await?
 6. **ContextStore search 스코어링 보존** — memvid FTS + Rust 후처리 (Ratio M2-NEW)
 7. **ScopeIndex 빌드 순환 참조 방지** — raw Memvid API 직접 사용 (Radix)
 8. **테스트 격리 전략** — 프로덕션만 싱글톤, 테스트는 직접 생성 (Radix)
+
+### Round 2 Contra 경유 (Radix 종합)
+9. **데드락 방지 잠금 순서** — 항상 inner 먼저, scope_index 나중 (Contra R2-5, HIGH)
+10. **OnceLock → Mutex<Option>** — 초기화 실패 시 재시도 가능 (Contra R2-2)
+11. **ScopeRegistry 누락 scope** — MUSE_PROPOSAL, MUSE_SESSION 추가 (Contra R2-6)
+12. **sync_bridge 단순화** — async context에서 호출 시 panic, else create runtime (Contra R2-1)
+13. **GeneratorEngine 14번째 사이트** — fallback 로직 보존하며 싱글톤 전환 (Contra R2-11)
 
 ---
 
