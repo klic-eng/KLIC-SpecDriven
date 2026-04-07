@@ -679,11 +679,18 @@ store.get_json_by_scope(ScopeRegistry::MUSE_OBSERVATION).await?
 - **Ratio**: PASS (CRITICAL 0, HIGH 0, MEDIUM 0, LOW 0)
 - **Contra**: CONVERGED (CRITICAL 0, HIGH 0, MEDIUM 2, LOW 2)
 - **Radix**: CONFIRM (변경 제안 없음)
-- **Astra**: 응답 없음 (Summa 교체 후 1회차)
+- **Astra**: CONCERN (HIGH 2, MEDIUM 2, LOW 1) — 지연 전달 (shutdown 시 응답)
 
 ### Round 4 반영 사항
 18. **ContextCollectorService 호출자 async 전환** — S1 Gate에 명시적 항목 추가 (Contra R4-M2)
 19. **Triple delete API** — S2 Gate에 추가, 영구 누적 방지 (Contra R4-L2)
+
+### Astra Round 4 포워드-룩킹 제안 (구현 시 참고, blocking 아님)
+20. **ScopeIndex 일관성** — 외부 프로세스가 .muse 파일 수정 시 ScopeIndex 부실화 위험. 재구축 메커니즘 필요 (Astra HIGH)
+21. **마이그레이션 dry-run 구체화** — dry-run 모드가 언급만 되고 명세 없음. 실제 구현 시 구체화 필요 (Astra HIGH)
+22. **확장성 한계** — 100k frame 이상 시 ScopeIndex 메모리/빌드 시간 병목 예상. lazy load + pagination 검토 (Astra MEDIUM)
+23. **IndexStrategy 추상화** — ScopeIndex를 trait으로 추상화하면 향후 대체 인덱싱 전략 교체 가능. 하지만 YAGNI — 필요 시점에 도입 (Astra MEDIUM, 연기)
+24. **10X: Delta Log 기반 ScopeIndex** — WAL 기반 warm-start로 초기 구축 비용 최소화. memvid-core WAL 활용 (Astra 10X 제안)
 
 ---
 
