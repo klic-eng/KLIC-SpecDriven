@@ -1,8 +1,7 @@
 # GIDO 메모리 아키텍처 개선 설계
 
 **작성일:** 2026-04-08
-**상태:** Design
-**우선순위:** P1~P4 (6 Sprint)
+**상태:** Design (Round 2 완료 — 4에이전트 검토 반영)
 **기준선:** 1185 tests passing, 0 failed, 2 ignored
 
 ---
@@ -10,445 +9,185 @@
 ## 배경
 
 `docs/plans/2026-04-08-memory-comparison-gido-mempalace-memvid.md`에서 도출한 개선점을 실행 계획으로 구체화.
-저장 엔진은 memvid 유지, 그 위에 MemPalace식 계층화/KG + Hermes식 용량 관리 + 한국어 FTS 통합.
+Round 1에서 Ratio/Contra/Radix/Summa 4에이전트 검토로 3 CRITICAL, 4 HIGH 발견 → 구조 재설계.
+
+### Round 1 검토에서 밝혀진 핵심 문제
+
+| 문제 | 발견자 | 영향 |
+|------|--------|------|
+| `MemvidEntry`에 `tags` 필드 없음 → 레이어 필터링 불가 | Ratio C1 | Layered Recall 불가 |
+| `get_by_scope()`가 O(n) 풀스캔 → 14개 MuseStore 인스턴스가 동일 파일 오픈 | Radix + Contra AP10/AP12 | 성능 병목 |
+| `KoreanTokenizer`가 stub (`kiwi_available = false`) | Ratio M2 + Contra AP3 | 한국어 FTS gate 불가 |
+| `search()`가 snippet 반환 → JSON deserialize 불가 | Ratio H3 | 모든 검색-후-역직렬화 패턴 파괴 |
+| `sync_bridge`가 `Runtime::new()` 매 호출 | Ratio C3 + Contra AP4 | tokio context 내 panic |
+| KG URI에 `://` 포함 → memvid URI 파싱 파괴 | Ratio H4 + Contra AP6 | S5 실행 불가 |
+| SponteStore URI가 `gido://beliefs/`인데 설계는 `gido://sponte/belief/` 가정 | Ratio C2 + Contra AP5 | 조용한 데이터 마이그레이션 위험 |
+| `CorrectionRecord::save()`에 실제 호출자 없음 | Contra AP7 | S1이 불필요한 작업 |
 
 ---
 
-## Sprint 구조
+## Sprint 구조 (Round 2 개정)
 
 ```
-S1: Corrections → memvid
-S2: ContextStore → memvid (async 전환)
-S3: Layered Recall + MemorySnapshot 하드캡
-S4: 한국어 FTS (Tantivy 커스텀 토크나이저)
-S5: Lightweight KG (인메모리 인덱스)
-S6: URI Taxonomy 표준화 + 마이그레이션
+S0: Shared MuseStore + ScopeIndex + ScopeRegistry  (NEW — 선행 조건)
+S1: ContextStore + Corrections → memvid            (S1+S2 통합)
+S2: Lightweight KG                                 (구 S5, 승격)
+S3: URI Taxonomy + Sponte 정합성                   (구 S6 축소)
+
+연기됨:
+  Layered Recall  — MemvidEntry tags 필드 필요 (memvid-core 변경 선행)
+  한국어 FTS      — kiwi-rs 실제 통합 필요 (stub 상태로는 gate 불가)
 ```
 
 의존:
 ```
-S1 ─→ S2 ─→ S3 ─→ S4
-                      │
-         S5 ──────────┤  (S2 완료 후 착수 가능)
-         S6 ──────────┘  (S2 완료 후 착수 가능)
+S0 ─→ S1 ─→ S2
+  └────→ S3   (S0 완료 후 바로 착수 가능)
 ```
 
 ---
 
-## Sprint 1: Corrections → memvid 통합
+## Sprint 0: Shared MuseStore + ScopeIndex + ScopeRegistry
 
 ### 목표
-`corrections.jsonl` append-only → MuseStore `put_and_commit` 전환
+모든 후속 Sprint의 선행 조건. 현재 14개 `MuseStore::open_or_create()` 호출 지점을 하나의 싱글톤으로 통합.
 
-### 현재 상태
-- `CorrectionRecord::save()` → `corrections.jsonl`에 append (`feedback.rs:266`)
-- 조회/검색 기능 없음 (raw JSONL만 존재)
+### 현재 문제
+
+**14개 독립 MuseStore 인스턴스:**
+동일 `knowledge.muse` 파일을 14곳에서 각각 `open_or_create()`하여 open.
+파일 잠금 경합, 메모리 낭비, 일관성 위험.
+
+**get_by_scope() O(n) 풀스캔:**
+`memvid_store.rs:122-149` — timeline 전체 순회 + URI prefix 필터링 + 매칭 항목마다 payload 읽기.
+10k frame 이상에서 병목. 모든 후속 Sprint가 이 메서드에 의존.
+
+**sync_bridge Runtime::new():**
+`memory_provider.rs:92-98` — 매 호출마다 새 tokio Runtime 생성.
+이미 tokio context 내에서 호출 시 panic.
 
 ### 변경
 
-**CorrectionStore 신규 구조체:**
+**1. MuseStore 싱글톤 (knowledge.muse 전용):**
+
+> **중요:** 이 싱글톤은 `knowledge.muse` (MUSE 도메인)에만 해당.
+> `SponteStore`는 트랙별 별도 파일(`.gido/sponte/{track}/beliefs.sponte`)을 사용하므로
+> **이 싱글톤에 포함되지 않음**. SponteStore는 기존 방식 유지.
+
 ```rust
-// src/muse/correction_store.rs (신규)
-pub struct CorrectionStore {
-    muse: Arc<MuseStore>,
-}
+// muse/shared_store.rs (신규)
+use std::sync::OnceLock;
 
-impl CorrectionStore {
-    pub fn new(muse: Arc<MuseStore>) -> Self { Self { muse } }
+/// knowledge.muse 전용 싱글톤. SponteStore는 별도 파일 사용.
+static SHARED_MUSE: OnceLock<Arc<MuseStore>> = OnceLock::new();
 
-    pub async fn save(&self, record: &CorrectionRecord) -> Result<(), String> {
-        let uri = format!("gido://muse/correction/{}", record.id);
-        let payload = serde_json::to_vec(record).map_err(|e| e.to_string())?;
-        let tags = vec![
-            ("type", "correction"),
-            ("rule_id", &record.rule_id),
-            ("outcome", &format!("{:?}", record.outcome)),
-        ];
-        self.muse.put_and_commit(&uri, &record.id, &payload, tags).await
-    }
-
-    pub async fn load_all(&self) -> Result<Vec<CorrectionRecord>, String> {
-        let values = self.muse.get_json_by_scope("gido://muse/correction/").await?;
-        // deserialize...
-    }
-
-    pub async fn search(&self, query: &str, limit: usize) -> Result<Vec<CorrectionRecord>, String> {
-        let entries = self.muse.search(query, limit, Some("gido://muse/correction/"), 200).await?;
-        // deserialize from text...
-    }
+pub fn shared_muse_store() -> Result<Arc<MuseStore>, String> {
+    SHARED_MUSE.get_or_try_init(|| {
+        let store = MuseStore::open_or_create(crate::gido_paths::muse_memvid())?;
+        Ok(Arc::new(store))
+    }).cloned()
 }
 ```
 
-**MuseStore 주입 방식:** `CorrectionStore::new(Arc<MuseStore>)` 생성자 주입.
-웹 서버(`mod.rs`)에서 이미 `Arc<MuseStore>`를 `Extension`으로 보유하므로, 핸들러에서 `CorrectionStore::new(store.clone())`로 생성.
+**테스트 격리:** `MuseStore::create(temp_path)`는 테스트에서 그대로 사용.
+프로덕션 경로(14개 `open_or_create`)만 `shared_muse_store()`로 교체.
 
-**CorrectionRecord 수정:**
-- `save()` standalone 메서드 → `CorrectionStore::save()`로 이관
-- 기존 `save()`는 deprecated 처리 (JSONL fallback)
-
-**마이그레이션:**
-- `migrate.rs`에 `migrate_corrections_jsonl_to_memvid()` 추가
-- `corrections.jsonl` → `MuseStore` scope `gido://muse/correction/` 일괄 적재
-
-**웹 핸들러:** `get_corrections()` 신규 추가 (기존에 없음)
-
-### Gate
-- `cargo test` 통과 (1185+)
-- `corrections.jsonl` 없이 CorrectionStore 동작 확인
-
----
-
-## Sprint 2: ContextStore → memvid 통합
-
-### 목표
-`context.jsonl` → MuseStore 전환. tokio runtime 중첩 이슈 해결.
-
-### 현재 상태
-- `ContextStore` (`context/store.rs`): `Arc<RwLock<Vec<ContextItem>>>` + JSONL
-- 동기 API (`new()`, `store()`, `search()`)
-- 호출부: 웹 핸들러(async), observer(동기 트레이트)
-
-### 해결책: async 전환 + trait 분리
-
-**핵심 원칙:** 이미 tokio runtime 안에서는 `Runtime::new().block_on()`이 panic.
-따라서 동기 트레이트 구현체와 async 컨텍스트를 분리.
-
+**2. ScopeIndex (인메모리):**
 ```rust
-// context/store.rs — async 전환
-pub struct ContextStore {
-    muse: Arc<MuseStore>,
+pub struct ScopeIndex {
+    /// scope prefix → frame_id 목록
+    by_scope: HashMap<String, Vec<u64>>,
 }
 
-impl ContextStore {
-    pub async fn open(muse: Arc<MuseStore>) -> Self {
-        Self { muse }
+impl ScopeIndex {
+    /// MuseStore 로드 시 전체 frame 스캔하여 1회 구축
+    /// 주의: 순환 참조 방지를 위해 raw Memvid timeline API 직접 사용 (get_by_scope 사용 불가)
+    pub fn build_from_memvid(mem: &Memvid) -> Result<Self, String>;
+
+    /// put 시 증분 업데이트
+    pub fn add_frame(&mut self, uri: &str, frame_id: u64);
+
+    /// scope 기반 조회 — O(1) 인덱스 조회 후 frame_id로 직접 읽기
+    pub fn frame_ids_for_scope(&self, scope: &str) -> &[u64];
+}
+```
+
+`MuseStore`에 `ScopeIndex`를 포함:
+```rust
+pub struct MuseStore {
+    inner: tokio::sync::Mutex<Memvid>,
+    path: PathBuf,
+    scope_index: tokio::sync::RwLock<ScopeIndex>,
+}
+```
+
+`get_by_scope()` 재구현:
+```rust
+pub async fn get_by_scope(&self, scope: &str) -> Result<Vec<MemvidEntry>, String> {
+    let index = self.scope_index.read().await;
+    let frame_ids = index.frame_ids_for_scope(scope);
+    let mem = self.inner.lock().await;
+    // frame_ids만 직접 읽기 — O(k) where k = matching frames
+    let mut results = Vec::new();
+    for &fid in frame_ids {
+        if let Some(entry) = mem.frame_canonical_payload(fid).ok() {
+            results.push(/* ... */);
+        }
     }
-
-    pub async fn store(&self, item: ContextItem) -> Result<(), String> {
-        let uri = format!("gido://muse/context/{}", item.id);
-        let payload = serde_json::to_vec(&item).map_err(|e| e.to_string())?;
-        self.muse.put_and_commit(&uri, &item.id, &payload, vec![
-            ("type", "context"),
-            ("layer", &item.layer.to_string()),
-        ]).await
-    }
-
-    pub async fn search(&self, query: &str, limit: usize) -> Result<Vec<ContextItem>, String> {
-        let entries = self.muse.search(query, limit, Some("gido://muse/context/"), 200).await?;
-        // ...
-    }
+    Ok(results)
 }
 ```
 
-**동기 트레이트(MemoryProvider) 호출부:**
-- `MemoryProvider` 트레이트 구현체에서는 이미 `sync_bridge` 패턴 사용 중
-- `Runtime::new().block_on()` → 이 동기 메서드는 tokio runtime **외부**에서만 호출됨 (CLI 컨텍스트)
-- 웹 핸들러에서는 이미 async이므로 직접 `ContextStore` async 메서드 호출
-
-**마이그레이션:** `migrate.rs`에 `migrate_context_jsonl_to_memvid()` 추가
-
-### Gate
-- `cargo test` 통과 (1185+)
-- `context.jsonl` 없이 ContextStore 동작 확인
-- 웹 핸들러 + CLI 양쪽에서 context 조회 가능
-
----
-
-## Sprint 3: Layered Recall + MemorySnapshot 하드캡
-
-### 목표
-MUSE에 3계층 recall 도입 + Hermes식 용량 관리
-
-### 계층 구조
-
-| 계층 | 태그 | 내용 | 용도 |
-|------|------|------|------|
-| raw | `layer:raw` | 원문 전체 | 디버깅, 상세 조회 |
-| distilled | `layer:distilled` | 핵심 요약 | 일반 검색, wake-up |
-| policy | `layer:policy` | 규칙/선호 | 자동 적용 |
-
-### 저장 방식 — 태그 기반 (URI 계층 아님)
-
-memvid는 URI prefix로 scope 필터링하므로, URI에 계층을 넣으면 scope 조회가 깨짐.
-대신 **태그**로 계층을 구분:
-
-```
-URI:   gido://muse/pattern/{id}     (동일)
-Tag:   layer=raw                    (또는 distilled, policy)
-```
-
-조회 시:
+**3. sync_bridge 수정:**
 ```rust
-// 전체 패턴 조회
-store.get_json_by_scope("gido://muse/pattern/").await?
-
-// 특정 계층만 — payload 필터링
-entries.into_iter().filter(|e| e.tags.contains("layer:distilled"))
-```
-
-### MemorySnapshot 하드캡
-
-```rust
-pub struct MemorySnapshot {
-    pub items: Vec<MemoryItem>,
-}
-
-impl MemorySnapshot {
-    const MAX_CHARS: usize = 200_000;
-
-    pub fn build(store: &MuseStore, context: &str) -> Result<Self, String> {
-        // 1. context 관련 항목 우선 수집 (distilled 계층)
-        // 2. char 수 카운트
-        // 3. MAX_CHARS 초과 시 progressive disclosure:
-        //    - policy만 먼저
-        //    - distilled 추가
-        //    - raw는 요청 시에만
-        Ok(Self { items })
-    }
-}
-```
-
-### Gate
-- `cargo test` 통과 (1185+)
-- 계층별 조회 동작 확인
-- MemorySnapshot 200k 초과 시 자동 압축 확인
-
----
-
-## Sprint 4: 한국어 FTS — Tantivy 커스텀 토크나이저
-
-### 목표
-memvid Tantivy 인덱스에 한국어 형태소 분석기 통합
-
-### 핵심: Tantivy tokenizer register 방식
-
-이중 저장(DualPipeline)은 불필요. Tantivy는 커스텀 토크나이저를 인덱스에 등록하면
-인덱싱 시 자동 토크나이즈, 검색 시에도 같은 토크나이저로 쿼리를 처리.
-
-```rust
-// memvid-core 수정 또는 GIDO 래퍼에서:
-
-use tantivy::tokenizer::*;
-
-/// 한국어 형태소 기반 Tantivy 토크나이저
-pub struct KoreanTokenizer {
-    kiwi: kiwi_rs::Kiwi,
-}
-
-impl Tokenizer for KoreanTokenizer {
-    type TokenStream<'a> = KoreanTokenStream<'a>;
-
-    fn token_stream<'a>(&'a mut self, text: &'a str) -> Self::TokenStream<'a> {
-        let tokens = self.kiwi.tokenize(text)
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|t| {
-                // 조사(J), 어미(E), 접미사(X) 제외
-                !matches!(t.tag.as_str(), t if t.starts_with('J') || t.starts_with('E') || t.starts_with('X'))
-            })
-            .map(|t| t.form)
-            .collect::<Vec<_>>();
-
-        KoreanTokenStream { tokens, index: 0, text }
-    }
-}
-```
-
-**인덱스 등록:**
-```rust
-let korean_tokenizer = TextAnalyzer::builder(KoreanTokenizer { kiwi })
-    .filter(LowerCaser)
-    .build();
-index.tokenizers().register("korean", korean_tokenizer);
-```
-
-**스키마 필드:**
-```rust
-let text_field_indexing = TextFieldIndexing::default()
-    .set_tokenizer("korean")  // 한국어 토크나이저 사용
-    .set_index_option(IndexRecordOption::WithFreqsAndPositions);
-```
-
-### 구현 위치
-
-memvid-core는 외부 크레이트이므로 직접 수정이 어려울 수 있음. 두 가지 경로:
-
-**경로 A (권장): memvid-core에 PR 또는 fork**
-- `Memvid::create()` 시 토크나이저를 인자로 받도록 수정
-- 또는 builder 패턴: `Memvid::builder().tokenizer("korean", korean).create()`
-
-**경로 B: GIDO에서 post-process**
-- `MuseStore::search()`에서 쿼리를 `kiwi.tokenize_for_fts()`로 전처리 후 Tantivy 검색
-- 장점: memvid-core 수정 불필요
-- 단점: Tantivy 인덱싱은 여전히 공백 분리 (recall 개선만, indexing은 동일)
-
-**S4는 경로 B(쿼리 전처리)로 시작. recall 측정 후 20%+ 개선 시 경로 A(memvid-core fork)로 전환.**
-
-### 초성 검색
-
-초성 인덱스는 별도 field로 추가:
-```rust
-schema.add_text_field("chosung", TEXT); // 초성만 저장
-// put 시: chosung = to_chosung(original_text)
-// 검색 시: 초성 패턴 감지 → chosung field에서 검색
-```
-
-### Fallback
-```rust
-impl MuseStore {
-    pub async fn search_korean_aware(&self, query: &str, limit: usize, scope: Option<&str>, max_chars: usize) -> Result<Vec<MemvidEntry>, String> {
-        // 1. 한국어 감지
-        let has_korean = query.chars().any(|c| ('가'..'힣').contains(&c));
-
-        if has_korean {
-            // 2. 형태소 전처리 (경로 B)
-            let tokenized = KoreanTokenizer::tokenize_for_fts(query);
-            match self.search(&tokenized, limit, scope, max_chars).await {
-                Ok(results) if !results.is_empty() => return Ok(results),
-                _ => {} // fallback
+// memory_provider.rs — 수정
+fn sync_bridge<F, T>(future: F) -> T
+where
+    F: std::future::Future<Output = T>,
+{
+    if let Ok(handle) = tokio::runtime::Handle::try_current() {
+        // multi-threaded runtime이면 block_in_place 사용
+        // current_thread runtime이면 전용 스레드에서 실행
+        match handle.runtime_flavor() {
+            tokio::runtime::RuntimeFlavor::MultiThread => {
+                tokio::task::block_in_place(|| handle.block_on(future))
+            }
+            _ => {
+                // current_thread: 전용 스레드에서 새 runtime 생성
+                std::thread::scope(|s| {
+                    s.spawn(|| {
+                        let rt = tokio::runtime::Runtime::new().expect("Failed to create runtime");
+                        rt.block_on(future)
+                    }).join().expect("Thread panicked")
+                })
             }
         }
-
-        // 3. 기본 검색 (fallback)
-        self.search(query, limit, scope, max_chars).await
+    } else {
+        let rt = tokio::runtime::Runtime::new().expect("Failed to create runtime");
+        rt.block_on(future)
     }
 }
 ```
 
-### Gate
-- `cargo test` 통과 (1185+)
-- "서울에서 회의" / "서울로 회의" 동일 결과 반환 확인
-- "ㄷㅇㅌ" → "대리점" 검색 동작 확인
-- 영문 검색 회귀 없음
-
----
-
-## Sprint 5: Lightweight KG
-
-### 목표
-spec↔code↔belief 간 관계형 연결
-
-### 저장: memvid + 인메모리 인덱스
-
-memvid에 triple을 저장하되, 순회 쿼리는 인메모리 인덱스로 처리:
-
+**4. put_and_commit ScopeIndex 갱신:**
 ```rust
-pub struct KnowledgeGraph {
-    triples: Vec<Triple>,                          // 전체 triple 캐시
-    by_subject: HashMap<String, Vec<usize>>,       // subject → triple 인덱스
-    by_object: HashMap<String, Vec<usize>>,        // object → triple 인덱스
-    muse: Arc<MuseStore>,
-}
+// memvid_store.rs — put_and_commit 수정
+pub async fn put_and_commit(&self, uri: &str, title: &str, data: &[u8], tags: Vec<(&str, &str)>) -> Result<u64, String> {
+    let mut mem = self.inner.lock().await;
+    let frame_id = mem.put(uri, title, data, tags).map_err(|e| e.to_string())?;
+    mem.commit().map_err(|e| e.to_string())?;
 
-pub struct Triple {
-    pub subject: String,   // "gido://spec/user-auth"
-    pub predicate: String, // "mapped_to"
-    pub object: String,    // "gido://code/auth.rs"
+    // ScopeIndex 증분 갱신
+    let mut index = self.scope_index.write().await;
+    index.add_frame(uri, frame_id);
+
+    Ok(frame_id)
 }
 ```
 
-### 로드/저장
-
+**4. ScopeRegistry (URI 상수):**
 ```rust
-impl KnowledgeGraph {
-    /// 시작 시 memvid에서 전체 triple 로드 + 인메모리 인덱스 구축
-    pub async fn load(muse: Arc<MuseStore>) -> Result<Self, String> {
-        let triples: Vec<Triple> = muse.get_json_by_scope("gido://kg/")
-            .await?
-            .into_iter()
-            .filter_map(|v| serde_json::from_value(v).ok())
-            .collect();
-
-        let mut by_subject = HashMap::new();
-        let mut by_object = HashMap::new();
-        for (i, t) in triples.iter().enumerate() {
-            by_subject.entry(t.subject.clone()).or_insert_with(Vec::new).push(i);
-            by_object.entry(t.object.clone()).or_insert_with(Vec::new).push(i);
-        }
-
-        Ok(Self { triples, by_subject, by_object, muse })
-    }
-
-    /// triple 추가 (memvid + 인메모리 동기화)
-    pub async fn add(&mut self, triple: Triple) -> Result<(), String> {
-        let uri = format!("gido://kg/{}-{}-{}", triple.subject, triple.predicate, triple.object);
-        let payload = serde_json::to_vec(&triple).map_err(|e| e.to_string())?;
-        self.muse.put_and_commit(&uri, &format!("{}:{}", triple.predicate, triple.subject), &payload, vec![
-            ("type", "triple"),
-            ("predicate", &triple.predicate),
-        ]).await?;
-
-        let idx = self.triples.len();
-        self.by_subject.entry(triple.subject.clone()).or_default().push(idx);
-        self.by_object.entry(triple.object.clone()).or_default().push(idx);
-        self.triples.push(triple);
-        Ok(())
-    }
-
-    /// "이 spec과 연결된 코드는?"
-    pub fn query(&self, subject: &str, predicate: Option<&str>) -> Vec<&Triple> {
-        self.by_subject.get(subject)
-            .map(|indices| {
-                indices.iter()
-                    .filter_map(|&i| {
-                        let t = &self.triples[i];
-                        if predicate.map_or(true, |p| t.predicate == p) {
-                            Some(t)
-                        } else {
-                            None
-                        }
-                    })
-                    .collect()
-            })
-            .unwrap_or_default()
-    }
-}
-```
-
-### 쿼리 패턴
-
-| 질문 | 메서드 | 예시 |
-|------|--------|------|
-| 이 spec과 연결된 코드 | `query("gido://spec/user-auth", Some("mapped_to"))` | → code 목록 |
-| 이 코드를 구현한 spec | `query_by_object(...)` | → spec 목록 |
-| 이 belief를 지지하는 패턴 | `query("gido://sponte/belief/42", Some("supported_by"))` | → 패턴 목록 |
-
-### Gate
-- `cargo test` 통과 (1185+)
-- triple CRUD 동작
-- 인메모리 인덱스 정합성 (load → add → query 일관성)
-
----
-
-## Sprint 6: URI Taxonomy 표준화 + 마이그레이션
-
-### 목표
-URI 체계 정리로 검색/시각화/집계 일관성 확보
-
-### URI 스키마
-
-```
-gido://{domain}/{type}/{id}
-```
-
-| 도메인 | type | 예시 |
-|--------|------|------|
-| muse | observation | `gido://muse/observation/{id}` |
-| muse | pattern | `gido://muse/pattern/{id}` |
-| muse | instinct | `gido://muse/instinct/{id}` |
-| muse | suggestion | `gido://muse/suggestion/{id}` |
-| muse | correction | `gido://muse/correction/{id}` |
-| muse | context | `gido://muse/context/{id}` |
-| muse | feedback | `gido://muse/feedback/{id}` |
-| muse | error | `gido://muse/error/{id}` |
-| sponte | belief | `gido://sponte/belief/{id}` |
-| sponte | hypothesis | `gido://sponte/hypothesis/{id}` |
-| kg | triple | `gido://kg/{subject}-{pred}-{obj}` |
-
-### Scope Registry
-
-```rust
-// gido_paths.rs에 추가
+// muse/scopes.rs (신규 — gido_paths.rs가 아님)
 pub struct ScopeRegistry;
 
 impl ScopeRegistry {
@@ -460,38 +199,378 @@ impl ScopeRegistry {
     pub const MUSE_CONTEXT: &str = "gido://muse/context/";
     pub const MUSE_FEEDBACK: &str = "gido://muse/feedback/";
     pub const MUSE_ERROR: &str = "gido://muse/error/";
-    pub const SPONTE_BELIEF: &str = "gido://sponte/belief/";
-    pub const SPONTE_HYPOTHESIS: &str = "gido://sponte/hypothesis/";
+    pub const SPONTE_BELIEF: &str = "gido://beliefs/";    // legacy namespace 유지
     pub const KG: &str = "gido://kg/";
 
-    /// 모든 MUSE scope 반환
-    pub fn all_muse() -> Vec<&'static str> { ... }
-    /// 모든 Sponte scope 반환
-    pub fn all_sponte() -> Vec<&'static str> { ... }
+    pub fn all_muse() -> Vec<&'static str> { /* ... */ }
+    pub fn all_scopes() -> Vec<&'static str> { /* ... */ }
 }
 ```
 
-### 마이그레이션
+**주의:** SponteStore URI(`gido://beliefs/`)는 **legacy namespace로 인정**. 
+변경 시 기존 `.sponte` 파일의 모든 URI가 깨지므로 그대로 유지.
 
-기존 URI가 이미 `gido://muse/{type}/` 형식이므로, **대부분 변경 불필요**.
-변경이 필요한 경우:
-- 누락된 scope (correction, error) → Sprint 1에서 이미 처리
-- 비표준 URI → 마이그레이션 스크립트로 재매핑
-
+**5. search → get_frame 패턴 문서화:**
 ```rust
-// migrate.rs
-pub fn migrate_uri_taxonomy(store: &MuseStore) -> Result<MigrationReport, String> {
-    // 1. 전체 frame 스캔
-    // 2. 비표준 URI 탐지
-    // 3. 표준 URI로 재작성
-    // 4. 결과 리포트
+/// 검색은 snippet만 반환하므로, 전체 payload가 필요하면:
+/// 1. search()로 frame_id 획득
+/// 2. get_frame(frame_id)로 전체 payload 읽기
+/// 3. payload에서 JSON 역직렬화
+pub async fn search_full(&self, query: &str, limit: usize, scope: Option<&str>) -> Result<Vec<serde_json::Value>, String> {
+    let entries = self.search(query, limit, scope, 200).await?;
+    let mem = self.inner.lock().await;
+    let mut results = Vec::new();
+    for entry in entries {
+        let payload = mem.frame_canonical_payload(entry.frame_id).map_err(|e| e.to_string())?;
+        if let Ok(val) = serde_json::from_slice(&payload) {
+            results.push(val);
+        }
+    }
+    Ok(results)
 }
 ```
 
 ### Gate
 - `cargo test` 통과 (1185+)
-- ScopeRegistry 기반으로 모든 하드코딩 scope 문자열 대체
-- 기존 데이터와 호환성 유지
+- 14개 `open_or_create()` → 1개 `shared_muse_store()` 전환 완료
+- `get_by_scope()` 벤치마크: 1k frame에서 10x+ 개선
+- `sync_bridge`가 tokio context 내에서 panic 없이 동작
+- ScopeRegistry 상수 사용으로 하드코딩 scope 문자열 0개
+
+---
+
+## Sprint 1: ContextStore + Corrections → memvid
+
+### 목표
+`context.jsonl` + `corrections.jsonl` → MuseStore 통합.
+ContextStore async 전환 + CorrectionStore 신규 생성.
+
+### ContextStore 변경
+
+**문제 1:** `ContextSearch` trait이 sync. trait 구현체가 1개뿐이므로 제거 후 직접 메서드로 대체.
+
+**문제 2:** `ContextCollectorService`(`context/service.rs`)가 ContextStore의 주요 소비자.
+7개 sync 메서드 호출: `get_by_layer()`, `get()`, `add()`, `count()`, `storage_path()`, `clear()`, `search_context()`.
+S1에서 이 서비스의 async 전환도 포함해야 함.
+
+**문제 3:** 기존 `ContextStore::search()`(`store.rs:197-268`)는 70줄의 커스텀 스코어링
+(layer weight, confidence filter, relevance score, token budgeting)을 구현.
+memvid FTS로 전환 시 이 로직이 손실됨.
+
+**해결:** 2단계 접근.
+- `store()`/`add()`/`get()`/`count()`: memvid 직접 사용 (단순 교체)
+- `search()`: memvid FTS 결과를 가져온 후 Rust에서 후처리 스코어링 적용
+
+```rust
+// context/store.rs — 재설계
+pub struct ContextStore {
+    muse: Arc<MuseStore>,  // shared singleton 사용
+}
+
+impl ContextStore {
+    pub async fn open() -> Result<Self, String> {
+        let muse = shared_muse_store()?;
+        Self::migrate_legacy(&muse).await?;
+        Ok(Self { muse })
+    }
+
+    pub async fn store(&self, item: &ContextItem) -> Result<(), String> {
+        let uri = format!("gido://muse/context/{}", item.id);
+        let payload = serde_json::to_vec(item).map_err(|e| e.to_string())?;
+        self.muse.put_and_commit(&uri, &item.id, &payload, vec![
+            ("type", "context"),
+            ("layer", &item.layer.to_string()),
+        ]).await
+    }
+
+    /// 검색 — memvid FTS + Rust 후처리 스코어링
+    pub async fn search(&self, query: &ContextQuery) -> Result<ContextResult, String> {
+        // 1. memvid FTS로 후보 검색
+        let candidates = self.muse.search_full(
+            &query.text, query.limit, Some(ScopeRegistry::MUSE_CONTEXT)
+        ).await?;
+
+        // 2. Rust에서 기존 스코어링 로직 적용
+        let items: Vec<ContextItem> = candidates.into_iter()
+            .filter_map(|v| serde_json::from_value(v).ok())
+            .collect();
+
+        // layer weight, confidence filter, relevance scoring 적용
+        let scored = self.apply_scoring(items, query);
+        Ok(scored)
+    }
+
+    /// 기존 store.rs:197-268의 스코어링 로직 이관
+    fn apply_scoring(&self, items: Vec<ContextItem>, query: &ContextQuery) -> ContextResult {
+        // layer weight: 1.0 + (6.0 - item.layer.priority()) * 0.1
+        // confidence filter: min_confidence 이하 제외
+        // relevance: item.relevance_score(&query.text)
+        // token budgeting: max_tokens 초과 시 잘라냄
+        todo!("기존 로직 이관")
+    }
+
+    async fn migrate_legacy(muse: &MuseStore) -> Result<(), String> {
+        let jsonl_path = crate::gido_paths::muse_dir().join("context.jsonl");
+        if !jsonl_path.exists() { return Ok(()); }
+        // JSONL → memvid 일괄 적재, 완료 후 .jsonl.bak rename
+        Ok(())
+    }
+}
+```
+
+**ContextCollectorService 전환:**
+```rust
+// context/service.rs — async 전환
+pub struct ContextCollectorService {
+    store: Arc<ContextStore>,  // 기존과 동일
+}
+
+// 7개 메서드 모두 async로 전환:
+// get_by_layer() → async fn get_by_layer()
+// get() → async fn get()
+// add() → async fn add()
+// count() → async fn count()
+// storage_path() → 그대로 sync (PathBuf만 반환)
+// clear() → async fn clear()
+// search_context() → async fn search_context()
+```
+
+### CorrectionStore 변경
+
+`CorrectionRecord::save()`에 실제 호출자는 없으나 (Contra AP7), 
+correction 데이터 모델은 테스트되어 있고 향후 웹 핸들러에서 필요하므로 **함께 구현**:
+
+```rust
+// muse/correction_store.rs (신규)
+pub struct CorrectionStore {
+    muse: Arc<MuseStore>,
+}
+
+impl CorrectionStore {
+    pub fn new(muse: Arc<MuseStore>) -> Self { Self { muse } }
+
+    pub async fn save(&self, record: &CorrectionRecord) -> Result<(), String> {
+        let uri = format!("gido://muse/correction/{}", record.id);
+        let payload = serde_json::to_vec(record).map_err(|e| e.to_string())?;
+        self.muse.put_and_commit(&uri, &record.id, &payload, vec![
+            ("type", "correction"),
+            ("outcome", &format!("{:?}", record.outcome)),
+        ]).await
+    }
+
+    pub async fn load_all(&self) -> Result<Vec<CorrectionRecord>, String> {
+        let values = self.muse.get_json_by_scope(ScopeRegistry::MUSE_CORRECTION).await?;
+        Ok(values.into_iter()
+            .filter_map(|v| serde_json::from_value(v).ok())
+            .collect())
+    }
+}
+```
+
+**기존 `CorrectionRecord::save()` standalone 메서드:**
+- `#[deprecated]` annotation 추가
+- 호출자가 0개이므로 영향 없음
+
+### 마이그레이션
+- `migrate.rs`에 `migrate_context_jsonl()` 추가
+- `migrate.rs`에 `migrate_corrections_jsonl()` 추가
+
+### Gate
+- `cargo test` 통과 (1185+)
+- `context.jsonl` / `corrections.jsonl` 없이 ContextStore/CorrectionStore 동작
+- 웹 핸들러에서 context 검색 결과 정상 반환
+- 기존 JSONL → memvid 마이그레이션 정상 동작
+
+---
+
+## Sprint 2: Lightweight KG
+
+### 목표
+spec↔code↔belief 간 관계형 연결
+
+### 저장: memvid + 인메모리 인덱스
+
+**URI: UUID 기반 (임베디드 scheme 금지):**
+```rust
+pub struct Triple {
+    pub id: String,         // UUID
+    pub subject: String,    // "gido://spec/user-auth"
+    pub predicate: String,  // "mapped_to"
+    pub object: String,     // "gido://code/auth.rs"
+}
+
+impl Triple {
+    pub fn new(subject: impl Into<String>, predicate: impl Into<String>, object: impl Into<String>) -> Self {
+        Self {
+            id: uuid::Uuid::new_v4().to_string(),
+            subject: subject.into(),
+            predicate: predicate.into(),
+            object: object.into(),
+        }
+    }
+}
+```
+
+**저장:** URI는 `gido://kg/{uuid}` 형식. subject/predicate/object는 payload에만 저장.
+```rust
+// gido://kg/550e8400-e29b-41d4-a716-446655440000
+// payload: { "id": "...", "subject": "gido://spec/user-auth", "predicate": "mapped_to", "object": "gido://code/auth.rs" }
+```
+
+**KnowledgeGraph:**
+```rust
+pub struct KnowledgeGraph {
+    triples: Vec<Triple>,
+    by_subject: HashMap<String, Vec<usize>>,
+    by_object: HashMap<String, Vec<usize>>,
+    by_predicate: HashMap<String, Vec<usize>>,
+    muse: Arc<MuseStore>,
+}
+
+impl KnowledgeGraph {
+    /// 시작 시 memvid에서 전체 triple 로드 + 인메모리 인덱스 구축
+    pub async fn load(muse: Arc<MuseStore>) -> Result<Self, String> {
+        let values = muse.get_json_by_scope(ScopeRegistry::KG).await?;
+        let triples: Vec<Triple> = values.into_iter()
+            .filter_map(|v| serde_json::from_value(v).ok())
+            .collect();
+
+        let mut kg = Self {
+            triples,
+            by_subject: HashMap::new(),
+            by_object: HashMap::new(),
+            by_predicate: HashMap::new(),
+            muse,
+        };
+        kg.rebuild_index();
+        Ok(kg)
+    }
+
+    fn rebuild_index(&mut self) {
+        self.by_subject.clear();
+        self.by_object.clear();
+        self.by_predicate.clear();
+        for (i, t) in self.triples.iter().enumerate() {
+            self.by_subject.entry(t.subject.clone()).or_default().push(i);
+            self.by_object.entry(t.object.clone()).or_default().push(i);
+            self.by_predicate.entry(t.predicate.clone()).or_default().push(i);
+        }
+    }
+
+    /// triple 추가 (중복 체크 포함)
+    pub async fn add(&mut self, triple: Triple) -> Result<(), String> {
+        // 중복 체크
+        let is_dup = self.triples.iter().any(|t|
+            t.subject == triple.subject && t.predicate == triple.predicate && t.object == triple.object
+        );
+        if is_dup { return Ok(()); }
+
+        let uri = format!("gido://kg/{}", triple.id);
+        let payload = serde_json::to_vec(&triple).map_err(|e| e.to_string())?;
+        self.muse.put_and_commit(&uri, &format!("{}:{}", triple.predicate, triple.subject), &payload, vec![
+            ("type", "triple"),
+            ("predicate", &triple.predicate),
+        ]).await?;
+
+        let idx = self.triples.len();
+        self.by_subject.entry(triple.subject.clone()).or_default().push(idx);
+        self.by_object.entry(triple.object.clone()).or_default().push(idx);
+        self.by_predicate.entry(triple.predicate.clone()).or_default().push(idx);
+        self.triples.push(triple);
+        Ok(())
+    }
+
+    /// "이 spec과 연결된 코드는?"
+    pub fn query(&self, subject: &str, predicate: Option<&str>) -> Vec<&Triple> {
+        self.by_subject.get(subject)
+            .map(|indices| {
+                indices.iter()
+                    .filter_map(|&i| {
+                        let t = &self.triples[i];
+                        if predicate.map_or(true, |p| t.predicate == p) { Some(t) } else { None }
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    /// "이 코드를 구현한 spec은?"
+    pub fn query_by_object(&self, object: &str, predicate: Option<&str>) -> Vec<&Triple> {
+        self.by_object.get(object)
+            .map(|indices| { /* 동일 로직 */ })
+            .unwrap_or_default()
+    }
+}
+```
+
+### Gate
+- `cargo test` 통과 (1185+)
+- triple CRUD 동작
+- 중복 add 시 무시 (에러 아님)
+- load → add → query 정합성
+- 인메모리 인덱스가 memvid 데이터와 일치
+
+---
+
+## Sprint 3: URI Taxonomy + Sponte 정합성
+
+### 목표
+모든 새 코드가 ScopeRegistry 상수를 사용하도록 정리.
+
+### SponteStore URI 정책
+
+**결정: `gido://beliefs/`를 legacy namespace로 인정.**
+이유: 기존 `.sponte` 파일에 이미 `gido://beliefs/confirmed/latest` 등이 저장되어 있고,
+변경하면 모든 기존 세션의 belief 데이터가 깨짐.
+
+ScopeRegistry:
+```rust
+pub const SPONTE_BELIEF: &str = "gido://beliefs/";  // legacy, do not change
+```
+
+### 하드코딩 scope 문자열 정리
+
+S0에서 ScopeRegistry를 생성했으므로, S3에서는 기존 코드의 하드코딩 문자열을 상수로 교체:
+
+```rust
+// Before
+store.get_json_by_scope("gido://muse/observation/").await?
+
+// After
+store.get_json_by_scope(ScopeRegistry::MUSE_OBSERVATION).await?
+```
+
+### Gate
+- `cargo test` 통과 (1185+)
+- 새 코드에서 하드코딩 scope 문자열 0개 (`grep -r "gido://" --include="*.rs" | grep -v scopes.rs | grep -v test`)
+- SponteStore URI 변경 없음 (legacy 유지)
+
+---
+
+## 연기된 Sprint
+
+### Layered Recall (구 S3)
+
+**차단 원인:**
+1. `MemvidEntry`에 `tags` 필드가 없어 태그 기반 필터링 불가
+2. memvid-core에서 tag 데이터를 frame metadata에 저장하지만, 읽기 API가 없음
+3. raw→distilled→policy 승격 메커니즘이 설계에 없음
+
+**선행 조건:**
+- memvid-core에 tag 읽기 API 추가 또는 ScopeIndex에 tag 지원 추가
+- 승격 메커니즘 설계 (언제 raw를 distilled로 만드는가?)
+
+### 한국어 FTS (구 S4)
+
+**차단 원인:**
+1. `KoreanTokenizer`가 stub — `kiwi_available`이 항상 `false`
+2. `tokenize_for_fts()`가 공백 분리 fallback만 수행
+3. 경로 B(쿼리 전처리)만으로는 의미 있는 개선 불가 — 인덱싱도 형태소 기반이어야 함
+
+**선행 조건:**
+- kiwi-rs를 Cargo.toml에 추가하고 실제 통합
+- 또는 Tantivy 커스텀 토크나이저를 memvid-core에 등록 (경로 A)
+- DualPipeline(dual_pipeline.rs)의 운명 결정: 통합 또는 deprecated
 
 ---
 
@@ -499,25 +578,53 @@ pub fn migrate_uri_taxonomy(store: &MuseStore) -> Result<MigrationReport, String
 
 | 위험 | 확률 | 대응 |
 |------|------|------|
-| memvid-core 수정 불가 (S4 경로 A) | 중간 | 경로 B(쿼리 전처리)로 시작, 효과 측정 후 PR |
-| ContextStore async 전환 영향 범위 큼 | 중간 | sync_bridge fallback 유지, 점진적 전환 |
+| ScopeIndex 구축 비용 (시작 시) | 낮음 | lazy load + 백그라운드 |
+| MuseStore 싱글톤 락 경합 | 중간 | RwLock으로 읽기 병렬화 |
+| ContextSearch trait 제거 영향 | 낮음 | trait 구현체가 1개뿐이면 직접 메서드로 |
+| ContextStore 마이그레이션 중 데이터 손실 | 낮음 | .jsonl.bak 보관 + dry-run 모드 |
 | KG 인메모리 로드 시간 (대량 triple) | 낮음 | lazy load + pagination |
-| kiwi-rs 빌드 환경 (C++ 의존) | 낮음 | 이미 GIDO에 사용 중, kiwi_available 체크 |
-| URI 재매핑 시 기존 데이터 손실 | 낮음 | 백업 후 마이그레이션, dry-run 모드 |
+| SponteStore URI 변경 시 기존 데이터 손실 | 이미 회피 | legacy namespace 인정 |
+
+---
+
+## 검토 이력
+
+### Round 1 (2026-04-08)
+- **Ratio**: 11개 발견 (C1~C3, H1~H4, M1~M4)
+- **Contra**: 13개 공격 포인트 (AP1~AP13)
+- **Radix**: 4개 구조적 문제 + 재설계 제안 (S0 추가, S2 분할, S3/S4 연기)
+- **Summa**: 응답 없음
+
+### Round 2 (2026-04-08)
+- **Ratio**: 3 CRITICAL 해결 확인 + 6개 신규 발견 (H1~H4-NEW, M1~M2-NEW)
+- **Radix**: ACCEPT (8/8 제안 반영 확인) + 3개 잔여 이슈
+- **Contra**: Round 1 분석 지연 전달 (Round 2 응답 대기)
+- **Summa**: 3회 연속 응답 없음
+
+### Round 2 반영 사항
+1. **ContextCollectorService 마이그레이션** — S1 범위에 7개 async 전환 추가 (Ratio H1-NEW)
+2. **sync_bridge runtime flavor 분기** — multi_thread vs current_thread 처리 (Ratio H2-NEW)
+3. **CorrectionStore dead code 제거** — `.pipe(Ok)` → 표준 Rust (Ratio H3-NEW, Radix 공통)
+4. **싱글톤 범위 명확화** — knowledge.muse 전용, SponteStore 별도 (Ratio H4-NEW)
+5. **put_and_commit ScopeIndex 갱신** — 인덱스 일관성 보장 (Ratio M1-NEW)
+6. **ContextStore search 스코어링 보존** — memvid FTS + Rust 후처리 (Ratio M2-NEW)
+7. **ScopeIndex 빌드 순환 참조 방지** — raw Memvid API 직접 사용 (Radix)
+8. **테스트 격리 전략** — 프로덕션만 싱글톤, 테스트는 직접 생성 (Radix)
 
 ---
 
 ## 참고
 
 ### 근거 문서
-- `docs/plans/2026-04-08-memory-comparison-gido-mempalace-memvid.md` — 비교 분석
-- `docs/plans/2026-02-08-qmd-korean-search-improvement.md` — 한국어 검색 설계
-- `docs/plans/2026-02-08-muse-phase7-qmd.md` — QMD Docker 통합
+- `docs/plans/2026-04-08-memory-comparison-gido-mempalace-memvid.md`
+- `docs/plans/2026-02-08-qmd-korean-search-improvement.md`
+- `docs/plans/2026-02-08-muse-phase7-qmd.md`
 
 ### 코드 근거
-- `GIDO/src/muse/memvid_store.rs` — MuseStore
-- `GIDO/src/muse/context/store.rs` — ContextStore (JSONL)
-- `GIDO/src/muse/feedback.rs` — CorrectionRecord (JSONL)
-- `GIDO/src/sponte/memvid_beliefs.rs` — SponteStore
-- `GIDO/src/muse/search/korean_tokenizer.rs` — KoreanTokenizer
-- `GIDO/src/muse/search/dual_pipeline.rs` — DualPipeline
+- `GIDO/src/muse/memvid_store.rs` — MuseStore (get_by_scope O(n) 문제)
+- `GIDO/src/muse/context/store.rs` — ContextStore (JSONL, ContextSearch trait)
+- `GIDO/src/muse/feedback.rs` — CorrectionRecord (JSONL save)
+- `GIDO/src/muse/memory_provider.rs` — sync_bridge (Runtime::new() 문제)
+- `GIDO/src/sponte/memvid_beliefs.rs` — SponteStore (gido://beliefs/ URI)
+- `GIDO/src/muse/search/korean_tokenizer.rs` — KoreanTokenizer (stub)
+- `GIDO/src/muse/search/dual_pipeline.rs` — DualPipeline (orphan 위험)
