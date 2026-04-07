@@ -423,6 +423,7 @@ impl CorrectionStore {
 - `context.jsonl` / `corrections.jsonl` 없이 ContextStore/CorrectionStore 동작
 - 웹 핸들러에서 context 검색 결과 정상 반환
 - 기존 JSONL → memvid 마이그레이션 정상 동작
+- ContextCollectorService 호출자 7개 전부 async 전환 완료 (Contra R4-M2)
 
 ---
 
@@ -548,7 +549,8 @@ impl KnowledgeGraph {
 
 ### Gate
 - `cargo test` 통과 (1185+)
-- triple CRUD 동작
+- triple CRUD 동작 (add, query, query_by_object)
+- triple delete API 구현 (Contra R4-L2 — 영구 누적 방지)
 - 중복 add 시 무시 (에러 아님)
 - load → add → query 정합성
 - 인메모리 인덱스가 memvid 데이터와 일치
@@ -672,6 +674,16 @@ store.get_json_by_scope(ScopeRegistry::MUSE_OBSERVATION).await?
 15. **apply_scoring 실제 구현** — todo!() 제거, 70줄 스코어링 로직 이관 (Contra R3-H2)
 16. **ScopeRegistry trailing-slash 호환성** — base() 함수로 import_jsonl 이중 슬래시 방지 (Ratio R3-H1)
 17. **ContextSearch trait dead code** — 사용자 0명, S1에서 low-effort cleanup (Contra R3-M1)
+
+### Round 4 (2026-04-08)
+- **Ratio**: PASS (CRITICAL 0, HIGH 0, MEDIUM 0, LOW 0)
+- **Contra**: CONVERGED (CRITICAL 0, HIGH 0, MEDIUM 2, LOW 2)
+- **Radix**: CONFIRM (변경 제안 없음)
+- **Astra**: 응답 없음 (Summa 교체 후 1회차)
+
+### Round 4 반영 사항
+18. **ContextCollectorService 호출자 async 전환** — S1 Gate에 명시적 항목 추가 (Contra R4-M2)
+19. **Triple delete API** — S2 Gate에 추가, 영구 누적 방지 (Contra R4-L2)
 
 ---
 
