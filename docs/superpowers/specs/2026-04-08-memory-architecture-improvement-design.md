@@ -1,7 +1,7 @@
 # GIDO 메모리 아키텍처 개선 설계
 
 **작성일:** 2026-04-08
-**상태:** Design (Round 2 완료 — 4에이전트 검토 반영)
+**상태:** Design (Round 3 완료 — 4에이전트 검토 반영)
 **기준선:** 1185 tests passing, 0 failed, 2 ignored
 
 ---
@@ -196,6 +196,7 @@ pub async fn put_and_commit(&self, uri: &str, title: &str, data: &[u8], tags: Ve
 pub struct ScopeRegistry;
 
 impl ScopeRegistry {
+    // get_by_scope용 (trailing slash 포함)
     pub const MUSE_OBSERVATION: &str = "gido://muse/observation/";
     pub const MUSE_PATTERN: &str = "gido://muse/pattern/";
     pub const MUSE_INSTINCT: &str = "gido://muse/instinct/";
@@ -204,12 +205,19 @@ impl ScopeRegistry {
     pub const MUSE_CONTEXT: &str = "gido://muse/context/";
     pub const MUSE_FEEDBACK: &str = "gido://muse/feedback/";
     pub const MUSE_ERROR: &str = "gido://muse/error/";
-    pub const MUSE_PROPOSAL: &str = "gido://muse/proposal/";   // evolve.rs
-    pub const MUSE_SESSION: &str = "gido://muse/session/";     // memory_provider.rs, memory.rs
-    pub const SPONTE_BELIEF: &str = "gido://beliefs/";    // legacy namespace 유지
+    pub const MUSE_PROPOSAL: &str = "gido://muse/proposal/";
+    pub const MUSE_SESSION: &str = "gido://muse/session/";
+    pub const SPONTE_BELIEF: &str = "gido://beliefs/";
     pub const KG: &str = "gido://kg/";
 
+    /// import_jsonl용 (trailing slash 없음) — 이중 슬래시 방지 (Ratio R3-H1)
+    pub fn base(scope: &str) -> &str {
+        scope.trim_end_matches('/')
+    }
+
+    /// MUSE 도메인 전체 scope 목록 (trailing slash)
     pub fn all_muse() -> Vec<&'static str> { /* ... */ }
+    /// 전체 scope 목록 (MUSE + Sponte + KG)
     pub fn all_scopes() -> Vec<&'static str> { /* ... */ }
 }
 ```
@@ -221,14 +229,19 @@ impl ScopeRegistry {
 ```rust
 /// 검색은 snippet만 반환하므로, 전체 payload가 필요하면:
 /// 1. search()로 frame_id 획득
-/// 2. get_frame(frame_id)로 전체 payload 읽기
-/// 3. payload에서 JSON 역직렬화
+/// 2. frame_id별로 개별 lock 획득 후 get_frame()으로 전체 payload 읽기
+///    (하나의 lock으로 모든 frame을 읽으면 tokio 스레드가 장시간 block됨 — Contra R3-H1)
 pub async fn search_full(&self, query: &str, limit: usize, scope: Option<&str>) -> Result<Vec<serde_json::Value>, String> {
     let entries = self.search(query, limit, scope, 200).await?;
-    let mem = self.inner.lock().await;
+    let frame_ids: Vec<u64> = entries.iter().map(|e| e.frame_id).collect();
+
+    // 개별 lock — 각 frame마다 lock 획득/해제로 tokio 스레드 블로킹 최소화
     let mut results = Vec::new();
-    for entry in entries {
-        let payload = mem.frame_canonical_payload(entry.frame_id).map_err(|e| e.to_string())?;
+    for fid in frame_ids {
+        let payload = {
+            let mem = self.inner.lock().await;
+            mem.frame_canonical_payload(fid).map_err(|e| e.to_string())?
+        };
         if let Ok(val) = serde_json::from_slice(&payload) {
             results.push(val);
         }
@@ -236,6 +249,7 @@ pub async fn search_full(&self, query: &str, limit: usize, scope: Option<&str>) 
     Ok(results)
 }
 ```
+**주의:** `get_by_scope()`도 동일 패턴 적용 — ScopeIndex로 frame_ids 획득 후 개별 lock으로 payload 읽기.
 
 ### Gate
 - `cargo test` 통과 (1185+)
@@ -308,12 +322,34 @@ impl ContextStore {
     }
 
     /// 기존 store.rs:197-268의 스코어링 로직 이관
+    /// 4단계: layer weight → confidence filter → relevance score → token budgeting
     fn apply_scoring(&self, items: Vec<ContextItem>, query: &ContextQuery) -> ContextResult {
-        // layer weight: 1.0 + (6.0 - item.layer.priority()) * 0.1
-        // confidence filter: min_confidence 이하 제외
-        // relevance: item.relevance_score(&query.text)
-        // token budgeting: max_tokens 초과 시 잘라냄
-        todo!("기존 로직 이관")
+        let mut scored: Vec<(ContextItem, f64)> = items.into_iter().map(|item| {
+            // 1. layer weight: 1.0 + (6.0 - item.layer.priority()) * 0.1
+            let layer_weight = 1.0 + (6.0 - item.layer.priority() as f64) * 0.1;
+            // 2. confidence filter: min_confidence 이하 제외
+            let confidence = item.confidence;
+            // 3. relevance: 텍스트 매칭 점수
+            let relevance = item.relevance_score(&query.text);
+            let total = layer_weight * confidence * relevance;
+            (item, total)
+        }).filter(|(_, score)| *score >= query.min_confidence)
+        .collect();
+
+        scored.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+
+        // 4. token budgeting: max_tokens 초과 시 잘라냄
+        let mut total_tokens = 0usize;
+        let results: Vec<ContextItem> = scored.into_iter()
+            .take_while(|(item, _)| {
+                let tokens = item.content.len() / 4; // 대략적 토큰 추정
+                total_tokens += tokens;
+                total_tokens <= query.max_tokens
+            })
+            .map(|(item, _)| item)
+            .collect();
+
+        ContextResult { items: results, total_found: results.len() }
     }
 
     async fn migrate_legacy(muse: &MuseStore) -> Result<(), String> {
@@ -624,6 +660,18 @@ store.get_json_by_scope(ScopeRegistry::MUSE_OBSERVATION).await?
 11. **ScopeRegistry 누락 scope** — MUSE_PROPOSAL, MUSE_SESSION 추가 (Contra R2-6)
 12. **sync_bridge 단순화** — async context에서 호출 시 panic, else create runtime (Contra R2-1)
 13. **GeneratorEngine 14번째 사이트** — fallback 로직 보존하며 싱글톤 전환 (Contra R2-11)
+
+### Round 3 (2026-04-08)
+- **Ratio**: PASS (CRITICAL 0, HIGH 1, MEDIUM 2, LOW 2)
+- **Contra**: NEAR-CONVERGED (CRITICAL 0, HIGH 2, MEDIUM 1)
+- **Radix**: CONFIRM (변경 제안 없음)
+- **Summa**: 4회 연속 응답 없음 → Astra로 교체 (Round 4)
+
+### Round 3 반영 사항
+14. **search_full 개별 lock 패턴** — inner lock 장시간 유지 방지 (Contra R3-H1)
+15. **apply_scoring 실제 구현** — todo!() 제거, 70줄 스코어링 로직 이관 (Contra R3-H2)
+16. **ScopeRegistry trailing-slash 호환성** — base() 함수로 import_jsonl 이중 슬래시 방지 (Ratio R3-H1)
+17. **ContextSearch trait dead code** — 사용자 0명, S1에서 low-effort cleanup (Contra R3-M1)
 
 ---
 
