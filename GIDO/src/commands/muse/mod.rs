@@ -130,6 +130,17 @@ pub enum MuseCommand {
 
     /// Migrate from flat to domain structure
     Migrate,
+
+    /// Migrate from JSONL to memvid-backed storage
+    MigrateMemvid {
+        /// Rollback to JSONL (restore .bak files)
+        #[arg(long)]
+        rollback: bool,
+
+        /// Also migrate Sponte mem.md for given track
+        #[arg(long)]
+        sponte_track: Option<String>,
+    },
 }
 
 /// Domain management commands
@@ -274,6 +285,10 @@ impl MuseCommand {
             MuseCommand::Demote { spec } => promote::handle_demote(spec).await,
 
             MuseCommand::Migrate => migrate::handle_migrate().await,
+
+            MuseCommand::MigrateMemvid { rollback, sponte_track } => {
+                migrate::handle_memvid_migrate(*rollback, sponte_track.as_deref()).await
+            }
         }
     }
 }

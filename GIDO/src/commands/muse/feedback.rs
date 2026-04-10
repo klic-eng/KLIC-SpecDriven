@@ -9,21 +9,24 @@ pub async fn accept_suggestion(id: &str, comment: Option<String>) -> Result<(), 
     use gido::gido_paths;
     use gido::muse::feedback::{Feedback, FeedbackAction, FeedbackStore};
     use gido::muse::generators::Suggestion;
-    use gido::muse::storage::JsonlStorage;
+    use gido::muse::memvid_store::MuseStore;
 
     println!("{} Accepting suggestion: {}", "✅".green(), id.bold());
 
     // 1. Save feedback
-    let feedback_store = FeedbackStore::new(&gido_paths::muse_feedback_jsonl());
+    let feedback_store = FeedbackStore::new().await?;
 
     let feedback = Feedback::new(id.to_string(), FeedbackAction::Accept, comment);
 
     feedback_store.save(&feedback).await?;
 
-    // 2. Load suggestion
-    let suggestion_storage = JsonlStorage::new(gido_paths::muse_suggestions_jsonl());
+    // 2. Load suggestion from memvid
+    let store = MuseStore::open_or_create(gido_paths::muse_memvid())?;
+    let values = store.get_json_by_scope("gido://muse/suggestion/").await?;
+    let suggestions: Vec<Suggestion> = values.into_iter()
+        .filter_map(|v| serde_json::from_value(v).ok())
+        .collect();
 
-    let suggestions: Vec<Suggestion> = suggestion_storage.load_all().await?;
     let suggestion = suggestions
         .iter()
         .find(|s| s.id == id)
@@ -72,21 +75,24 @@ pub async fn reject_suggestion(id: &str, reason: Option<String>) -> Result<(), S
     use gido::gido_paths;
     use gido::muse::feedback::{Feedback, FeedbackAction, FeedbackStore};
     use gido::muse::generators::Suggestion;
-    use gido::muse::storage::JsonlStorage;
+    use gido::muse::memvid_store::MuseStore;
 
     println!("{} Rejecting suggestion: {}", "❌".red(), id.bold());
 
     // 1. Save feedback
-    let feedback_store = FeedbackStore::new(&gido_paths::muse_feedback_jsonl());
+    let feedback_store = FeedbackStore::new().await?;
 
     let feedback = Feedback::new(id.to_string(), FeedbackAction::Reject, reason.clone());
 
     feedback_store.save(&feedback).await?;
 
-    // 2. Load suggestion
-    let suggestion_storage = JsonlStorage::new(gido_paths::muse_suggestions_jsonl());
+    // 2. Load suggestion from memvid
+    let store = MuseStore::open_or_create(gido_paths::muse_memvid())?;
+    let values = store.get_json_by_scope("gido://muse/suggestion/").await?;
+    let suggestions: Vec<Suggestion> = values.into_iter()
+        .filter_map(|v| serde_json::from_value(v).ok())
+        .collect();
 
-    let suggestions: Vec<Suggestion> = suggestion_storage.load_all().await?;
     let suggestion = suggestions
         .iter()
         .find(|s| s.id == id)

@@ -4,6 +4,7 @@
 
 use super::layers::{ContextItem, ContextLayer};
 use crate::gido_paths;
+use crate::muse::memvid_store::MuseStore;
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -574,48 +575,42 @@ pub async fn collect_test_patterns(base_dir: &Path) -> Vec<ContextItem> {
 
 /// Collect error learnings context (Layer 5)
 ///
-/// Extracts ErrorResolved events from observation data
-pub async fn collect_error_learnings(muse_dir: &Path) -> Vec<ContextItem> {
+/// Extracts ErrorResolved events from memvid observation data
+pub async fn collect_error_learnings(store: &MuseStore) -> Vec<ContextItem> {
     let mut items = Vec::new();
-    let observations_path = muse_dir.join("observations.jsonl");
-
-    if !observations_path.exists() {
-        return items;
-    }
 
     let mut content = String::from("# Error Learnings\n\n");
     let mut error_patterns: HashMap<String, Vec<(String, String)>> = HashMap::new();
 
-    if let Ok(file_content) = fs::read_to_string(&observations_path) {
-        for line in file_content.lines() {
-            if let Ok(obs) = serde_json::from_str::<serde_json::Value>(line) {
-                if obs.get("event_type").and_then(|v| v.as_str()).unwrap_or("") == "ErrorResolved" {
-                    let error_type = obs
-                        .get("data")
-                        .and_then(|d| d.get("error_type"))
-                        .and_then(|v| v.as_str())
-                        .unwrap_or("Unknown")
-                        .to_string();
+    // Load observations from memvid
+    if let Ok(entries) = store.get_json_by_scope(crate::muse::scopes::ScopeRegistry::MUSE_OBSERVATION).await {
+        for obs in entries {
+            if obs.get("event_type").and_then(|v| v.as_str()).unwrap_or("") == "ErrorResolved" {
+                let error_type = obs
+                    .get("data")
+                    .and_then(|d| d.get("error_type"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Unknown")
+                    .to_string();
 
-                    let error = obs
-                        .get("data")
-                        .and_then(|d| d.get("error"))
-                        .and_then(|v| v.as_str())
-                        .unwrap_or("")
-                        .to_string();
+                let error = obs
+                    .get("data")
+                    .and_then(|d| d.get("error"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
 
-                    let solution = obs
-                        .get("data")
-                        .and_then(|d| d.get("solution"))
-                        .and_then(|v| v.as_str())
-                        .unwrap_or("")
-                        .to_string();
+                let solution = obs
+                    .get("data")
+                    .and_then(|d| d.get("solution"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
 
-                    error_patterns
-                        .entry(error_type.clone())
-                        .or_default()
-                        .push((error, solution));
-                }
+                error_patterns
+                    .entry(error_type.clone())
+                    .or_default()
+                    .push((error, solution));
             }
         }
     }
@@ -639,11 +634,14 @@ pub async fn collect_error_learnings(muse_dir: &Path) -> Vec<ContextItem> {
         }
     }
 
+    // Use muse_memvid path as the source path
+    let source_path = crate::gido_paths::muse_memvid();
+
     items.push(ContextItem::new(
         generate_id("error-learnings", 1),
         ContextLayer::ErrorLearnings,
         content,
-        observations_path.clone(),
+        source_path,
     ));
 
     items

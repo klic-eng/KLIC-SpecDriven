@@ -2,6 +2,7 @@ use colored::Colorize;
 use std::path::{Path, PathBuf};
 
 use super::mem::{BeliefUpdate, Memory};
+use super::memvid_beliefs::SponteStore;
 use super::metric::MetricConfig;
 use super::orchestrator;
 use super::queue::{Queue, WorkerResult, WorkerTask};
@@ -388,12 +389,10 @@ pub fn run_parallel(config: ParallelConfig) -> Result<(), String> {
     }
 
     // Load or create Memory and Session
-    let mem_path = config.track.memory_path(&sponte_root, &config.project);
-    let mut mem = if mem_path.exists() {
-        Memory::load(&mem_path)?
-    } else {
-        Memory::default()
-    };
+    let store_path = crate::gido_paths::sponte_memvid(config.track.as_str())
+        .map_err(|e| format!("sponte_memvid path failed: {e}"))?;
+    let store = SponteStore::open_or_create(store_path)?;
+    let mut mem = store.load()?;
 
     let session_path = config.track.session_path(&sponte_root, &config.project);
     let mut session = if session_path.exists() {
@@ -583,8 +582,8 @@ pub fn run_parallel(config: ParallelConfig) -> Result<(), String> {
         }
 
         // Save memory and session
-        if let Err(e) = mem.save(&mem_path) {
-            eprintln!("  {} memory.md 저장 실패: {e}", "⚠".yellow());
+        if let Err(e) = store.save(&mem) {
+            eprintln!("  {} memory 저장 실패: {e}", "⚠".yellow());
         }
         if let Err(e) = session.save(&session_path) {
             eprintln!("  {} session.md 저장 실패: {e}", "⚠".yellow());

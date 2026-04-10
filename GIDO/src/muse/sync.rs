@@ -5,10 +5,12 @@
 use crate::muse::{
     markdown::{MarkdownEntry, MarkdownStorage, MarkdownType},
     state::{MarkdownFile, StorageState},
-    storage::JsonlStorage,
     types::Observation,
 };
+use crate::muse::memvid_store::MuseStore;
+use crate::muse::scopes::ScopeRegistry;
 use std::path::Path;
+use std::sync::Arc;
 
 /// 충돌 해결 전략
 #[derive(Default)]
@@ -27,21 +29,21 @@ pub enum ConflictResolution {
 /// 동기화 엔진
 pub struct SyncEngine {
     base_dir: std::path::PathBuf,
-    storage: JsonlStorage,
+    store: Arc<MuseStore>,
 }
 
 impl SyncEngine {
-    pub fn new(base_dir: &Path, storage: JsonlStorage) -> Self {
+    pub fn new(base_dir: &Path, store: Arc<MuseStore>) -> Self {
         Self {
             base_dir: base_dir.to_path_buf(),
-            storage,
+            store,
         }
     }
 
     /// JSONL → Markdown 동기화
     pub async fn jsonl_to_markdown(&self) -> Result<(), String> {
         // 관찰 데이터를 로드
-        let observations = self.storage.load_all::<serde_json::Value>().await?;
+        let observations = self.store.get_json_by_scope(ScopeRegistry::MUSE_OBSERVATION).await?;
 
         // Markdown 파일에 추가
         let md_path = self.base_dir.join("memory.md");
@@ -86,8 +88,8 @@ impl SyncEngine {
 
     /// 상태 확인
     pub async fn check_state(&self) -> StorageState {
-        // JSONL 수정 시간 확인
-        let json_time = self.get_file_modified_time(self.storage.path()).await;
+        // memvid 수정 시간 확인
+        let json_time = self.get_file_modified_time(self.store.path()).await;
 
         // Markdown 수정 시간 확인
         let md_path = self.base_dir.join("memory.md");
@@ -129,15 +131,15 @@ impl SyncEngine {
 
 /// Markdown 동기화 엔진
 pub struct MarkdownSync {
-    jsonl_storage: JsonlStorage,
+    store: Arc<MuseStore>,
     md_storage: MarkdownStorage,
 }
 
 impl MarkdownSync {
     /// 새 동기화 엔진 생성
-    pub fn new(jsonl_storage: JsonlStorage, md_storage: MarkdownStorage) -> Self {
+    pub fn new(store: Arc<MuseStore>, md_storage: MarkdownStorage) -> Self {
         Self {
-            jsonl_storage,
+            store,
             md_storage,
         }
     }
@@ -145,7 +147,13 @@ impl MarkdownSync {
     /// observations.jsonl → MEMORY.md 동기화
     pub async fn sync_to_memory(&self) -> Result<(), String> {
         // 관찰 데이터 로드
-        let observations = self.jsonl_storage.load_all::<Observation>().await?;
+        let json_values = self.store.get_json_by_scope(ScopeRegistry::MUSE_OBSERVATION).await?;
+
+        // Convert to Observation
+        let observations: Vec<Observation> = json_values
+            .into_iter()
+            .filter_map(|v| serde_json::from_value(v).ok())
+            .collect();
 
         if observations.is_empty() {
             return Ok(());

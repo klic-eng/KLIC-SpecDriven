@@ -83,7 +83,7 @@ export function MuseSearch() {
                 onClick={() => toggleLayer(layer)}
                 className={`px-3 py-1.5  text-sm transition-colors ${
                   selectedLayers.includes(layer)
-                    ? ' text-white'
+                    ? 'bg-blue-600 text-white'
                     : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
                 }`}
               >

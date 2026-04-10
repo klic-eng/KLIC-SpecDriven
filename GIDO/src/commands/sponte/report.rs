@@ -5,6 +5,7 @@
 
 use gido::gido_paths;
 use gido::sponte::mem::Memory;
+use gido::sponte::memvid_beliefs::SponteStore;
 use gido::sponte::results::{load_results, ExperimentResult};
 use gido::sponte::track::Track;
 use gido::sponte::veritas::Verdict;
@@ -178,14 +179,15 @@ fn print_markdown_report(
         0.0
     };
 
-    let mem_path = track.memory_path(root, project);
-    let (confirmed, rejected) = if mem_path.exists() {
-        match Memory::load(&mem_path) {
-            Ok(mem) => (mem.confirmed_facts.len(), mem.rejected_hypotheses.len()),
+    let (confirmed, rejected) = match gido_paths::sponte_memvid(track.as_str()) {
+        Ok(store_path) => match SponteStore::open_or_create(store_path) {
+            Ok(store) => match store.load() {
+                Ok(mem) => (mem.confirmed_facts.len(), mem.rejected_hypotheses.len()),
+                Err(_) => (0, 0),
+            },
             Err(_) => (0, 0),
-        }
-    } else {
-        (0, 0)
+        },
+        Err(_) => (0, 0),
     };
 
     println!("# Sponte Report — {:?} Track, Project: {}", track, project);

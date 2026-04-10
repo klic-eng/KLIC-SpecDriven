@@ -9,6 +9,7 @@ use std::io::{BufRead, Write};
 use std::path::Path;
 
 /// JSONL Storage
+#[deprecated(since = "0.2.0", note = "Use MuseStore (memvid-backed) instead")]
 pub struct JsonlStorage {
     file_path: std::path::PathBuf,
 }

@@ -73,8 +73,21 @@ fn test_generator_name() {
 #[test]
 fn test_engine_includes_spec_deficiency_generator() {
     use gido::muse::generators::GeneratorEngine;
+    use gido::muse::memvid_store::MuseStore;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicU64, Ordering};
 
-    let engine = GeneratorEngine::new();
+    fn temp_muse_store() -> Arc<MuseStore> {
+        static COUNTER: AtomicU64 = AtomicU64::new(0);
+        let id = COUNTER.fetch_add(1, Ordering::Relaxed);
+        let dir = std::env::temp_dir().join("gido_test_integration");
+        std::fs::create_dir_all(&dir).ok();
+        let path = dir.join(format!("test_{}_{}.muse", std::process::id(), id));
+        Arc::new(MuseStore::create(path).unwrap())
+    }
+
+    let store = temp_muse_store();
+    let engine = GeneratorEngine::new(store);
     let patterns = vec![AnalyzerResult::PatternDetected {
         pattern_id: "def-mixed".to_string(),
         confidence: 0.7,

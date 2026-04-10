@@ -71,7 +71,7 @@ export function MusePatterns() {
       {/* Patterns Grid */}
       {isLoading ? (
         <div className="flex justify-center py-8">
-          <div className="animate-spin  h-8 w-8 border-b-2 "></div>
+          <div className="animate-spin h-8 w-8 border-b-2 border-blue-500"></div>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

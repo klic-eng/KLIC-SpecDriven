@@ -1,7 +1,7 @@
 # GIDO 메모리 아키텍처 개선 설계
 
 **작성일:** 2026-04-08
-**상태:** Design (Round 3 완료 — 4에이전트 검토 반영)
+**상태:** Design (Round 10 — 10-pass 병렬 논리 검토 + Context7 정합성 반영)
 **기준선:** 1185 tests passing, 0 failed, 2 ignored
 
 ---
@@ -16,12 +16,12 @@ Round 1에서 Ratio/Contra/Radix/Summa 4에이전트 검토로 3 CRITICAL, 4 HIG
 | 문제 | 발견자 | 영향 |
 |------|--------|------|
 | `MemvidEntry`에 `tags` 필드 없음 → 레이어 필터링 불가 | Ratio C1 | Layered Recall 불가 |
-| `get_by_scope()`가 O(n) 풀스캔 → 14개 MuseStore 인스턴스가 동일 파일 오픈 | Radix + Contra AP10/AP12 | 성능 병목 |
+| `get_by_scope()`가 O(n) 풀스캔 → 20개 Store 인스턴스(MuseStore 13 + SponteStore 7)가 동일 파일 오픈 | Radix + Contra AP10/AP12 | 성능 병목 (※ 실제 코드는 이미 ScopeIndex로 O(k) 해결, S0 범위 축소) |
 | `KoreanTokenizer`가 stub (`kiwi_available = false`) | Ratio M2 + Contra AP3 | 한국어 FTS gate 불가 |
 | `search()`가 snippet 반환 → JSON deserialize 불가 | Ratio H3 | 모든 검색-후-역직렬화 패턴 파괴 |
 | `sync_bridge`가 `Runtime::new()` 매 호출 | Ratio C3 + Contra AP4 | tokio context 내 panic |
 | KG URI에 `://` 포함 → memvid URI 파싱 파괴 | Ratio H4 + Contra AP6 | S5 실행 불가 |
-| SponteStore URI가 `gido://beliefs/`인데 설계는 `gido://sponte/belief/` 가정 | Ratio C2 + Contra AP5 | 조용한 데이터 마이그레이션 위험 |
+| SponteStore URI가 `gido://sponte/`인데 설계는 `gido://sponte/belief/` 가정 | Ratio C2 + Contra AP5 | 조용한 데이터 마이그레이션 위험 |
 | `CorrectionRecord::save()`에 실제 호출자 없음 | Contra AP7 | S1이 불필요한 작업 |
 
 ---
@@ -41,8 +41,9 @@ S3: URI Taxonomy + Sponte 정합성                   (구 S6 축소)
 
 의존:
 ```
-S0 ─→ S1 ─→ S2
-  └────→ S3   (S0 완료 후 바로 착수 가능)
+S0 ─→ S1 ─→ S2  (S2는 S0 완료 후 S1과 병렬 가능 — Round 5 검증)
+  ├──→ S2        (S2는 MuseStore + ScopeRegistry만 사용, ContextStore 불필요)
+  └────→ S3      (S3는 최종 consistency sweep이므로 S1/S2 touched file 범위가 확정된 뒤 착수)
 ```
 
 ---
@@ -50,21 +51,28 @@ S0 ─→ S1 ─→ S2
 ## Sprint 0: Shared MuseStore + ScopeIndex + ScopeRegistry
 
 ### 목표
-모든 후속 Sprint의 선행 조건. 현재 14개 `MuseStore::open_or_create()` 호출 지점을 하나의 싱글톤으로 통합.
+모든 후속 Sprint의 선행 조건. 현재 20개 `open_or_create()` 호출 지점 중
+`knowledge.muse`를 여는 **MuseStore 13개 경로만** 하나의 싱글톤으로 통합한다.
+(`SponteStore` 7개는 트랙별 별도 파일이므로 대상 제외)
 
-### 현재 문제
+### 현재 상태 (Round 5 검증 기반)
 
-**14개 독립 MuseStore 인스턴스:**
-동일 `knowledge.muse` 파일을 14곳에서 각각 `open_or_create()`하여 open.
+> **중요**: Round 5 병렬 코드 검증 결과, S0의 일부 문제가 이미 해결되어 있음.
+> 아래는 실제 코드 기반으로 보정된 범위.
+
+**20개 독립 Store 인스턴스 (검증 완료):**
+동일 `knowledge.muse` 파일을 MuseStore 13곳 + SponteStore 7곳에서 각각 `open_or_create()`.
 파일 잠금 경합, 메모리 낭비, 일관성 위험.
+※ 설계 문서 초안의 "14개"는 과소평가 — 실제 20개.
 
-**get_by_scope() O(n) 풀스캔:**
-`memvid_store.rs:122-149` — timeline 전체 순회 + URI prefix 필터링 + 매칭 항목마다 payload 읽기.
-10k frame 이상에서 병목. 모든 후속 Sprint가 이 메서드에 의존.
+**get_by_scope() — 이미 O(k)로 해결됨 (검증 완료):**
+`memvid_store.rs:178` — 실제 코드는 이미 ScopeIndex로 O(k) 조회를 구현.
+초안의 "122-149줄 O(n)"은 `put_and_commit()`의 줄번호로 잘못 기재.
+→ **S0에서 get_by_scope 재구현은 불필요. ScopeIndex 구축/유지보수만 담당.**
 
-**sync_bridge Runtime::new():**
+**sync_bridge Runtime::new() (검증 완료):**
 `memory_provider.rs:92-98` — 매 호출마다 새 tokio Runtime 생성.
-이미 tokio context 내에서 호출 시 panic.
+이미 tokio context 내에서 호출 시 panic. (현행은 관례에 의존하여 sync context에서만 호출)
 
 ### 변경
 
@@ -74,51 +82,48 @@ S0 ─→ S1 ─→ S2
 > `SponteStore`는 트랙별 별도 파일(`.gido/sponte/{track}/beliefs.sponte`)을 사용하므로
 > **이 싱글톤에 포함되지 않음**. SponteStore는 기존 방식 유지.
 
+> **Round 5 수정:** 실제 코드는 `std::sync::Mutex<Option>`이 아닌
+> `tokio::sync::OnceCell`을 사용 (shared_store.rs:17). `OnceCell::get_or_try_init`은
+> 실패 시 재시도 가능하며 부분 상태 위험이 없음. 아래는 실제 구현 기반.
+
 ```rust
-// muse/shared_store.rs (신규)
-use std::sync::Mutex;
+// muse/shared_store.rs (수정 필요 포인트 반영)
+use tokio::sync::OnceCell;
 
 /// knowledge.muse 전용 싱글톤. SponteStore는 별도 파일 사용.
-/// OnceLock 대신 Mutex<Option> 사용 — 초기화 실패 시 재시도 가능 (Contra R2-2)
-static SHARED_MUSE: Mutex<Option<Arc<MuseStore>>> = Mutex::new(None);
+/// OnceCell 사용 — 초기화 실패 시 get_or_try_init 재시도 가능 (Contra R2-2 반영)
+static SHARED_MUSE: OnceCell<Arc<MuseStore>> = OnceCell::new();
 
-pub fn shared_muse_store() -> Result<Arc<MuseStore>, String> {
-    let mut guard = SHARED_MUSE.lock().map_err(|e| format!("Lock poisoned: {}", e))?;
-    if let Some(ref store) = *guard {
-        return Ok(store.clone());
-    }
-    let store = MuseStore::open_or_create(crate::gido_paths::muse_memvid())?;
-    let arc = Arc::new(store);
-    *guard = Some(arc.clone());
-    Ok(arc)
-}
+/// 중요: tokio::sync::OnceCell::get_or_try_init 는 async API다.
+/// 따라서 최종 API는 아래 둘 중 하나로 정해야 한다.
+/// 1) async fn shared_muse_store() -> Result<Arc<MuseStore>, String>
+/// 2) std::sync::OnceLock + 명시적 sync 초기화 경로
+///
+/// Round 10 결정: S0 문서의 책임은 "OnceCell 재시도 가능성"까지다.
+/// 구체 API shape(async vs sync)는 구현 단계에서 확정하되,
+/// sync 함수처럼 get_or_try_init 를 직접 호출하는 예시는 금지한다.
 ```
 
 **테스트 격리:** `MuseStore::create(temp_path)`는 테스트에서 그대로 사용.
-프로덕션 경로(14개 `open_or_create`)만 `shared_muse_store()`로 교체.
+프로덕션 경로(MuseStore 13개 + SponteStore 7개 `open_or_create`) 중
+MuseStore 13개만 `shared_muse_store()`로 교체.
 
-**2. ScopeIndex (인메모리):**
+**2. ScopeIndex (인메모리) — 이미 구현됨 (검증 완료):**
+
+> **Round 5 수정:** 실제 코드(`scope_index.rs`)에 이미 ScopeIndex가 구현되어 있음.
+> `get_by_scope()`는 O(k)로 동작 (memvid_store.rs:178).
+> S0에서는 기존 구현 유지보수 + `shared_muse_store()` 싱글톤 전환만 담당.
+
 ```rust
+// scope_index.rs (기존 구현, 변경 없음)
 pub struct ScopeIndex {
-    /// scope prefix → frame_id 목록
     by_scope: HashMap<String, Vec<u64>>,
 }
-
-impl ScopeIndex {
-    /// MuseStore 로드 시 전체 frame 스캔하여 1회 구축
-    /// 주의: 순환 참조 방지를 위해 raw Memvid timeline API 직접 사용 (get_by_scope 사용 불가)
-    pub fn build_from_memvid(mem: &Memvid) -> Result<Self, String>;
-
-    /// put 시 증분 업데이트
-    pub fn add_frame(&mut self, uri: &str, frame_id: u64);
-
-    /// scope 기반 조회 — O(1) 인덱스 조회 후 frame_id로 직접 읽기
-    pub fn frame_ids_for_scope(&self, scope: &str) -> &[u64];
-}
+// build_from_memvid, add_frame, frame_ids_for_scope 모두 구현 완료
 ```
 
-`MuseStore`에 `ScopeIndex`를 포함:
 ```rust
+// memvid_store.rs (기존 구현, 변경 없음)
 pub struct MuseStore {
     inner: tokio::sync::Mutex<Memvid>,
     path: PathBuf,
@@ -126,66 +131,53 @@ pub struct MuseStore {
 }
 ```
 
-`get_by_scope()` 재구현:
-```rust
-/// 잠금 순서: 항상 inner 먼저, scope_index 나중. (데드락 방지 — Contra R2-5)
-pub async fn get_by_scope(&self, scope: &str) -> Result<Vec<MemvidEntry>, String> {
-    let mem = self.inner.lock().await;               // inner FIRST
-    let index = self.scope_index.read().await;        // scope_index SECOND
-    let frame_ids = index.frame_ids_for_scope(scope);
-    // frame_ids만 직접 읽기 — O(k) where k = matching frames
-    let mut results = Vec::new();
-    for &fid in frame_ids {
-        if let Some(payload) = mem.frame_canonical_payload(fid).ok() {
-            results.push(/* MemvidEntry from payload */);
-        }
-    }
-    Ok(results)
-}
-```
+> **잠금 순서 주의 (Round 5 검증):** 실제 `get_by_scope()`는 scope_index.read() 먼저 →
+> drop → inner.lock() 순서 (동시 홀드 없음). `put_and_commit`은 inner 먼저 → drop →
+> scope_index.write() 나중. 두 메서드 모두 두 lock을 동시에 홀드하지 않으므로
+> 데드락 위험 없음.
 
 **3. sync_bridge 수정:**
+
+> **Round 10 수정:** 기존 코드의 "프로덕션에서는 tokio runtime이 있으므로 block_on이 정상 동작"이라는
+> 설명은 과장이다. nested `Runtime::new().block_on(...)`는 entered runtime context에서 안전하다고
+> 볼 수 없다. Context7 기준으로 `Handle::try_current()`는 현재 runtime 진입 여부 확인에 적합하며,
+> `get_or_try_init`처럼 async API를 sync로 가장하는 방식은 피해야 한다.
+
 ```rust
-// memory_provider.rs — 수정
+// memory_provider.rs — 수정 방향 (안전성 강화)
 fn sync_bridge<F, T>(future: F) -> T
 where
     F: std::future::Future<Output = T>,
 {
-    if let Ok(handle) = tokio::runtime::Handle::try_current() {
-        // multi-threaded runtime이면 block_in_place 사용
-        // current_thread runtime이면 전용 스레드에서 실행
-        match handle.runtime_flavor() {
-            tokio::runtime::RuntimeFlavor::MultiThread => {
-                tokio::task::block_in_place(|| handle.block_on(future))
-            }
-            _ => {
-                // current_thread: 전용 스레드에서 새 runtime 생성
-                std::thread::scope(|s| {
-                    s.spawn(|| {
-                        let rt = tokio::runtime::Runtime::new().expect("Failed to create runtime");
-                        rt.block_on(future)
-                    }).join().expect("Thread panicked")
-                })
-            }
-        }
-    } else {
-        let rt = tokio::runtime::Runtime::new().expect("Failed to create runtime");
-        rt.block_on(future)
-    }
+    // entered runtime context 방어
+    assert!(
+        tokio::runtime::Handle::try_current().is_err(),
+        "sync_bridge must not be called from within an entered tokio runtime context. \
+         Call the async path directly instead."
+    );
+    let rt = tokio::runtime::Runtime::new().expect("Failed to create runtime");
+    rt.block_on(future)
 }
 ```
 
-**4. put_and_commit ScopeIndex 갱신 (동일 잠금 순서 유지):**
+**문서 규칙:** 이 assert는 "bridge가 일반적으로 안전함"을 증명하지 않는다.
+단지 잘못된 호출 지점을 조기에 실패시키는 fail-fast guard다.
+
+**4. put_and_commit ScopeIndex 갱신 — 기존 구현 유지:**
+
+> **Round 5 수정:** 실제 코드(memvid_store.rs:132-149)에 이미 구현됨.
+> inner → drop → scope_index.write() 순서로 동시 홀드 없이 동작.
+
 ```rust
-// memvid_store.rs — put_and_commit 수정
+// memvid_store.rs (기존 구현, 변경 없음)
 pub async fn put_and_commit(&self, uri: &str, title: &str, data: &[u8], tags: Vec<(&str, &str)>) -> Result<u64, String> {
-    let mut mem = self.inner.lock().await;               // inner FIRST
+    let mut mem = self.inner.lock().await;
     let frame_id = mem.put(uri, title, data, tags).map_err(|e| e.to_string())?;
     mem.commit().map_err(|e| e.to_string())?;
+    drop(mem);  // inner 해제 후 scope_index 갱신
 
-    let mut index = self.scope_index.write().await;      // scope_index SECOND
+    let mut index = self.scope_index.write().await;
     index.add_frame(uri, frame_id);
-
     Ok(frame_id)
 }
 ```
@@ -207,7 +199,7 @@ impl ScopeRegistry {
     pub const MUSE_ERROR: &str = "gido://muse/error/";
     pub const MUSE_PROPOSAL: &str = "gido://muse/proposal/";
     pub const MUSE_SESSION: &str = "gido://muse/session/";
-    pub const SPONTE_BELIEF: &str = "gido://beliefs/";
+    pub const SPONTE_SCOPE: &str = "gido://sponte/";
     pub const KG: &str = "gido://kg/";
 
     /// import_jsonl용 (trailing slash 없음) — 이중 슬래시 방지 (Ratio R3-H1)
@@ -222,41 +214,44 @@ impl ScopeRegistry {
 }
 ```
 
-**주의:** SponteStore URI(`gido://beliefs/`)는 **legacy namespace로 인정**. 
-변경 시 기존 `.sponte` 파일의 모든 URI가 깨지므로 그대로 유지.
+**주의:** SponteStore URI는 `gido://sponte/`를 canonical namespace로 사용한다.
+이번 결정에서는 기존 persisted data 호환을 요구하지 않으므로 legacy alias는 유지하지 않는다.
 
 **5. search → get_frame 패턴 문서화:**
+
+> **Round 5 수정:** 실제 코드는 `search_full`을 구현하지 않음.
+> 기존 `search()`가 `inner.lock()`을 단일 홀드로 전체 검색 수행.
+> `search_full`이 필요한 경우(S1 ContextStore) 아래 패턴으로 신규 구현.
+
 ```rust
-/// 검색은 snippet만 반환하므로, 전체 payload가 필요하면:
-/// 1. search()로 frame_id 획득
-/// 2. frame_id별로 개별 lock 획득 후 get_frame()으로 전체 payload 읽기
-///    (하나의 lock으로 모든 frame을 읽으면 tokio 스레드가 장시간 block됨 — Contra R3-H1)
+/// 검색 후 전체 payload 반환 (S1 ContextStore에서 필요)
+/// 기존 search()는 snippet만 반환 → 전체 JSON이 필요한 경우 사용
 pub async fn search_full(&self, query: &str, limit: usize, scope: Option<&str>) -> Result<Vec<serde_json::Value>, String> {
     let entries = self.search(query, limit, scope, 200).await?;
     let frame_ids: Vec<u64> = entries.iter().map(|e| e.frame_id).collect();
 
-    // 개별 lock — 각 frame마다 lock 획득/해제로 tokio 스레드 블로킹 최소화
+    // 단일 lock으로 모든 frame 읽기 (검색 결과는 보통 <50개)
+    let mem = self.inner.lock().await;
     let mut results = Vec::new();
     for fid in frame_ids {
-        let payload = {
-            let mem = self.inner.lock().await;
-            mem.frame_canonical_payload(fid).map_err(|e| e.to_string())?
-        };
-        if let Ok(val) = serde_json::from_slice(&payload) {
-            results.push(val);
+        if let Ok(payload) = mem.frame_canonical_payload(fid) {
+            if let Ok(val) = serde_json::from_slice(&payload) {
+                results.push(val);
+            }
         }
     }
     Ok(results)
 }
 ```
-**주의:** `get_by_scope()`도 동일 패턴 적용 — ScopeIndex로 frame_ids 획득 후 개별 lock으로 payload 읽기.
 
 ### Gate
 - `cargo test` 통과 (1185+)
-- 14개 `open_or_create()` → 1개 `shared_muse_store()` 전환 완료
-- `get_by_scope()` 벤치마크: 1k frame에서 10x+ 개선
-- `sync_bridge`가 tokio context 내에서 panic 없이 동작
-- ScopeRegistry 상수 사용으로 하드코딩 scope 문자열 0개
+- MuseStore 13개 `open_or_create()` → 1개 shared acquisition path 전환 완료 (SponteStore 7개는 제외)
+- `get_by_scope()` 기존 O(k) 동작 유지 (이미 ScopeIndex 구현됨)
+- `sync_bridge`가 tokio context 내 호출 시 assert로 명확한 에러 메시지
+- **S0가 직접 수정한 파일 기준** 하드코딩 scope 문자열 0개
+- ScopeIndex frame_ids_for_scope가 수동 timeline 스캔과 일치 (정합성 검증)
+- **롤백 절차 테스트**: shared acquisition 초기화 실패 시 기존 open_or_create 경로로 복구 가능
 
 ---
 
@@ -290,7 +285,9 @@ pub struct ContextStore {
 
 impl ContextStore {
     pub async fn open() -> Result<Self, String> {
-        let muse = shared_muse_store()?;
+        // 주의: S0에서 shared_muse_store 의 최종 shape는 아직 미정이다.
+        // 여기서는 "공유 MuseStore를 비동기적으로 획득한다"는 의도만 표현한다.
+        let muse = acquire_shared_muse_store().await?;
         Self::migrate_legacy(&muse).await?;
         Ok(Self { muse })
     }
@@ -378,6 +375,20 @@ pub struct ContextCollectorService {
 // search_context() → async fn search_context()
 ```
 
+**하위 소비자 범위 (Round 10 보강):**
+S1은 `ContextCollectorService` 내부 전환만으로 끝나지 않는다.
+다음 소비자도 함께 점검해야 한다.
+- `commands/muse/status.rs` — 현재 `context.jsonl` 존재 여부를 직접 확인
+- `commands/muse/suggest.rs` — ContextCollectorService sync 호출 경로 보유
+- `commands/web/handlers/muse.rs` — context scope 집계/검색 API (`get_memory_summary`, `search_memory`, `search_context`) 보유
+- 기타 `context.jsonl` 파일 존재를 UX 상태 판별에 쓰는 CLI 경로
+
+즉 S1 완료 기준은 "서비스 async 전환"이 아니라
+**"ContextStore/CollectorService/CLI/Web consumer까지 memvid 기준으로 일관 전환"** 이다.
+
+**프론트엔드 영향 범위:** `GIDO/web/src/api/muse.ts` 및 관련 페이지는 직접 마이그레이션 대상은 아니지만,
+백엔드 응답 shape/의미가 유지되는지 회귀 검증 대상에 포함한다.
+
 ### CorrectionStore 변경
 
 `CorrectionRecord::save()`에 실제 호출자는 없으나 (Contra AP7), 
@@ -424,6 +435,12 @@ impl CorrectionStore {
 - 웹 핸들러에서 context 검색 결과 정상 반환
 - 기존 JSONL → memvid 마이그레이션 정상 동작
 - ContextCollectorService 호출자 7개 전부 async 전환 완료 (Contra R4-M2)
+- `feedback.rs` CorrectionStore 경로도 memvid 사용 (ContextCollectorService 외 별도 소비자)
+- `commands/muse/status.rs` 가 더 이상 `context.jsonl` 파일 존재를 완료 기준으로 사용하지 않음
+- `commands/muse/suggest.rs` 포함 주요 CLI 소비자가 async/memvid 경로로 정렬됨
+- `commands/web/handlers/muse.rs` 의 `get_memory_summary` / `search_memory` / `search_context` 가 S1 이후에도 일관된 결과를 반환함
+- `GIDO/web/src/api/muse.ts` 및 관련 화면이 API 의미 변화 없이 동작함
+- **롤백 절차 테스트**: 마이그레이션 실패 시 .jsonl.bak에서 복원 후 동일 결과
 
 ---
 
@@ -460,6 +477,25 @@ impl Triple {
 // gido://kg/550e8400-e29b-41d4-a716-446655440000
 // payload: { "id": "...", "subject": "gido://spec/user-auth", "predicate": "mapped_to", "object": "gido://code/auth.rs" }
 ```
+
+**Round 10 보강 — KG payload URI taxonomy:**
+S2는 저장 scope(`gido://kg/`)와 별도로 payload node URI vocabulary도 명시해야 한다.
+최소 집합:
+- `gido://spec/{spec_id}`
+- `gido://code/{path}`
+- `gido://sponte/{section}/{key}` (canonical Sponte namespace)
+
+**canonicalization 규칙:**
+- `spec_id`는 기존 스펙 식별자 그대로 사용 (kebab-case 가정)
+- `code/{path}`의 `{path}`는 **repo-relative path**만 허용
+- path separator는 항상 `/` 사용
+- 선행 `/` 금지, absolute path 금지
+- `.` / `..` 정규화 후 저장
+- 대소문자는 실제 저장소 경로 기준으로 유지 (임의 lower-case 금지)
+
+이 vocabulary는 현재 `ScopeRegistry` 범위 밖이므로,
+S3에서 **storage scope 상수**와 **KG payload node URI 상수/builder**를 분리해 다룬다.
+즉 `ScopeRegistry`는 storage-scope 전용이고, KG entity URI는 별도 builder 책임이다.
 
 **KnowledgeGraph:**
 ```rust
@@ -549,11 +585,21 @@ impl KnowledgeGraph {
 
 ### Gate
 - `cargo test` 통과 (1185+)
-- triple CRUD 동작 (add, query, query_by_object)
-- triple delete API 구현 (Contra R4-L2 — 영구 누적 방지)
+- triple Create/Read 동작 (add, query, query_by_object)
 - 중복 add 시 무시 (에러 아님)
 - load → add → query 정합성
 - 인메모리 인덱스가 memvid 데이터와 일치
+- 마이그레이션 게이트: N/A (기존 KG 데이터 없음)
+- **의존성**: S0 완료 후 S1과 병렬 착수 가능 (S1 ContextStore 불필요)
+
+**Round 10 보정:**
+현재 문서 단계에서 S2의 기본 보장은 `Create + Read` 까지다.
+`delete` 는 다음 중 하나가 명시될 때만 같은 Sprint에 포함한다.
+1. `MuseStore` 레벨 delete-by-uri/delete-by-frame 지원,
+2. `ScopeIndex` remove/rebuild 전략,
+3. tombstone 정책과 query 일관성 규칙.
+
+즉 **"triple CRUD"를 S2의 기본 전제로 두지 않는다.**
 
 ---
 
@@ -564,13 +610,12 @@ impl KnowledgeGraph {
 
 ### SponteStore URI 정책
 
-**결정: `gido://beliefs/`를 legacy namespace로 인정.**
-이유: 기존 `.sponte` 파일에 이미 `gido://beliefs/confirmed/latest` 등이 저장되어 있고,
-변경하면 모든 기존 세션의 belief 데이터가 깨짐.
+**결정: `gido://sponte/`를 canonical namespace로 사용.**
+이유: 기존 persisted data 호환을 더 이상 요구하지 않으며, `muse`/`sponte`/`kg` 축이 사람에게 더 읽기 쉽다.
 
 ScopeRegistry:
 ```rust
-pub const SPONTE_BELIEF: &str = "gido://beliefs/";  // legacy, do not change
+pub const SPONTE_SCOPE: &str = "gido://sponte/";
 ```
 
 ### 하드코딩 scope 문자열 정리
@@ -587,8 +632,14 @@ store.get_json_by_scope(ScopeRegistry::MUSE_OBSERVATION).await?
 
 ### Gate
 - `cargo test` 통과 (1185+)
-- 새 코드에서 하드코딩 scope 문자열 0개 (`grep -r "gido://" --include="*.rs" | grep -v scopes.rs | grep -v test`)
-- SponteStore URI 변경 없음 (legacy 유지)
+- **신규/수정 코드 기준** 하드코딩 scope 문자열 0개
+- 기존 파일은 명시 예외 또는 중앙 builder 전환 계획을 동반
+- SponteStore URI는 `gido://sponte/` canonical namespace 사용
+
+**Round 10 보정:**
+저장소 전체 기준 "하드코딩 0개"는 현재 코드 현실과 맞지 않는다.
+특히 `sponte/memvid_beliefs.rs` 는 section URI 문자열을 보유하므로,
+S3 gate는 **전체 저장소 정화**가 아니라 **이번 Sprint에서 touched file/new code 기준 정화**로 정의한다.
 
 ---
 
@@ -623,12 +674,14 @@ store.get_json_by_scope(ScopeRegistry::MUSE_OBSERVATION).await?
 
 | 위험 | 확률 | 대응 |
 |------|------|------|
-| ScopeIndex 구축 비용 (시작 시) | 낮음 | lazy load + 백그라운드 |
-| MuseStore 싱글톤 락 경합 | 중간 | RwLock으로 읽기 병렬화 |
-| ContextSearch trait 제거 영향 | 낮음 | trait 구현체가 1개뿐이면 직접 메서드로 |
-| ContextStore 마이그레이션 중 데이터 손실 | 낮음 | .jsonl.bak 보관 + dry-run 모드 |
-| KG 인메모리 로드 시간 (대량 triple) | 낮음 | lazy load + pagination |
-| SponteStore URI 변경 시 기존 데이터 손실 | 이미 회피 | legacy namespace 인정 |
+| ScopeIndex 구축 비용 (시작 시) | 낮음 | 이미 구현된 인메모리 인덱스를 유지. 필요 시 재구축 전략 추가 |
+| MuseStore 싱글톤 락 경합 | 중간 | OnceCell/OnceLock 초기화 후 Arc clone 중심 |
+| ContextSearch trait 제거 영향 | 낮음 | trait 구현체 1개 (검증 완료) → 직접 메서드로 |
+| ContextStore 마이그레이션 중 데이터 손실 | 낮음 | .jsonl.bak 보관. dry-run은 구현 시 별도 명세 필요 |
+| KG 인메모리 로드 시간 (대량 triple) | 낮음 | 초기 버전은 eager load 허용, 규모 증가 시 lazy load/pagination 재평가 |
+| SponteStore URI 변경 시 기존 데이터 손실 | 낮음 | 기존 persisted data 호환을 요구하지 않음. 새 canonical namespace 사용 |
+| sync_bridge tokio context 내 호출 | 중간 | assert로 명확한 에러 메시지 |
+| put_and_commit 중 scope_index 갱신 전 동시성 윈도우 | 낮음 | in-flight concurrent reader가 최신 frame을 잠시 놓칠 수 있음. post-await read-your-write 문제로 해석하지 않음 |
 
 ---
 
@@ -683,14 +736,45 @@ store.get_json_by_scope(ScopeRegistry::MUSE_OBSERVATION).await?
 
 ### Round 4 반영 사항
 18. **ContextCollectorService 호출자 async 전환** — S1 Gate에 명시적 항목 추가 (Contra R4-M2)
-19. **Triple delete API** — S2 Gate에 추가, 영구 누적 방지 (Contra R4-L2)
+19. **Triple delete API 제안** — 당시에는 S2 Gate 후보로 검토되었으나, Round 10에서 기본 범위에서 제외 (Contra R4-L2)
+
+### Round 5 (2026-04-08) — 병렬 코드 정합성 검증
+- **Architecture**: 잠금 순서 문서-코드 불일치 발견 (동시 홀드 없어 안전), 스테일 리드 윈도우 확인
+- **Code Feasibility**: 5 CONFIRMED / 2 DENIED / 1 PARTIAL
+- **Async/Sync**: sync_bridge 관례 방어 취약 → assert 추가, thread::scope 대안 !Send 문제
+- **Sprint Gates**: S2 인위적 의존성, 롤백 게이트 누락, ScopeIndex 정합성 검증 누락
+
+### Round 5 반영 사항
+20. **14→20개 호출 지점 정정** — MuseStore 13 + SponteStore 7 = 20 (초안 과소평가)
+21. **get_by_scope O(n) 주장 철회** — 실제 코드 이미 ScopeIndex O(k) (memvid_store.rs:178)
+22. **OnceCell 반영** — 설계 Mutex<Option> → 실제 OnceCell (shared_store.rs:17)
+23. **sync_bridge 단순화** — thread::scope 3분기 → assert + 단순 Runtime::new()
+24. **S2 의존성 축소** — S1→S2 → S0→S2 (S1과 병렬 가능)
+25. **롤백 게이트 추가** — S0/S1 Gate에 롤백 절차 테스트 항목
+26. **잠금 순서 문서 수정** — "inner 먼저" → 실제 코드는 동시 홀드 없음
+27. **feedback.rs 누락 보완** — S1 Gate에 CorrectionStore 별도 소비자 명시
+
+### Round 10 (2026-04-08) — 10-pass 병렬 논리 검토 + Context7 정합성
+- **API Shape**: `tokio::sync::OnceCell::get_or_try_init` 는 async API이므로 sync 예시 코드 부정확
+- **Runtime Semantics**: `sync_bridge`는 entered runtime context에서 일반 안전 패턴으로 간주 불가
+- **Downstream Scope**: S1은 ContextCollectorService만이 아니라 status/suggest/CLI 소비자까지 포함해야 함
+- **Sprint Gates**: S2의 기본 보장은 Create/Read, S3는 touched-file 기준 hardcoding 제거로 보정
+
+### Round 10 반영 사항
+28. **shared_muse_store 예시 철회/수정** — OnceCell 재시도 성질만 유지, sync API 예시 제거
+29. **sync_bridge 표현 강화** — fail-fast guard 의미 명시, 일반 안전성 주장 제거
+30. **S1 소비자 범위 명시** — `commands/muse/status.rs`, `commands/muse/suggest.rs` 포함
+31. **S1 Gate 보강** — context.jsonl 존재 기반 UX 판단 제거를 완료 조건으로 추가
+32. **S2 Gate 보정** — 기본 전제를 CRUD→Create/Read로 축소
+33. **S3 Gate 보정** — 저장소 전체 기준이 아닌 신규/수정 코드 기준 hardcoding 제거
+34. **KG payload URI taxonomy 명시** — storage scope와 payload node URI vocabulary 분리
 
 ### Astra Round 4 포워드-룩킹 제안 (구현 시 참고, blocking 아님)
-20. **ScopeIndex 일관성** — 외부 프로세스가 .muse 파일 수정 시 ScopeIndex 부실화 위험. 재구축 메커니즘 필요 (Astra HIGH)
-21. **마이그레이션 dry-run 구체화** — dry-run 모드가 언급만 되고 명세 없음. 실제 구현 시 구체화 필요 (Astra HIGH)
-22. **확장성 한계** — 100k frame 이상 시 ScopeIndex 메모리/빌드 시간 병목 예상. lazy load + pagination 검토 (Astra MEDIUM)
-23. **IndexStrategy 추상화** — ScopeIndex를 trait으로 추상화하면 향후 대체 인덱싱 전략 교체 가능. 하지만 YAGNI — 필요 시점에 도입 (Astra MEDIUM, 연기)
-24. **10X: Delta Log 기반 ScopeIndex** — WAL 기반 warm-start로 초기 구축 비용 최소화. memvid-core WAL 활용 (Astra 10X 제안)
+34. **ScopeIndex 일관성** — 외부 프로세스가 .muse 파일 수정 시 ScopeIndex 부실화 위험. 재구축 메커니즘 필요 (Astra HIGH)
+35. **마이그레이션 dry-run 구체화** — dry-run 모드가 언급만 되고 명세 없음. 실제 구현 시 구체화 필요 (Astra HIGH)
+36. **확장성 한계** — 100k frame 이상 시 ScopeIndex 메모리/빌드 시간 병목 예상. lazy load + pagination 검토 (Astra MEDIUM)
+37. **IndexStrategy 추상화** — ScopeIndex를 trait으로 추상화하면 향후 대체 인덱싱 전략 교체 가능. 하지만 YAGNI — 필요 시점에 도입 (Astra MEDIUM, 연기)
+38. **10X: Delta Log 기반 ScopeIndex** — WAL 기반 warm-start로 초기 구축 비용 최소화. memvid-core WAL 활용 (Astra 10X 제안)
 
 ---
 
@@ -702,10 +786,10 @@ store.get_json_by_scope(ScopeRegistry::MUSE_OBSERVATION).await?
 - `docs/plans/2026-02-08-muse-phase7-qmd.md`
 
 ### 코드 근거
-- `GIDO/src/muse/memvid_store.rs` — MuseStore (get_by_scope O(n) 문제)
+- `GIDO/src/muse/memvid_store.rs` — MuseStore (get_by_scope는 실제 ScopeIndex 기반 O(k))
 - `GIDO/src/muse/context/store.rs` — ContextStore (JSONL, ContextSearch trait)
 - `GIDO/src/muse/feedback.rs` — CorrectionRecord (JSONL save)
 - `GIDO/src/muse/memory_provider.rs` — sync_bridge (Runtime::new() 문제)
-- `GIDO/src/sponte/memvid_beliefs.rs` — SponteStore (gido://beliefs/ URI)
+- `GIDO/src/sponte/memvid_beliefs.rs` — SponteStore (gido://sponte/ URI)
 - `GIDO/src/muse/search/korean_tokenizer.rs` — KoreanTokenizer (stub)
 - `GIDO/src/muse/search/dual_pipeline.rs` — DualPipeline (orphan 위험)

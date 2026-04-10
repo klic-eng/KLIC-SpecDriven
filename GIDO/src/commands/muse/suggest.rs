@@ -3,15 +3,16 @@
 //! Suggestion generation and context collection
 
 use colored::Colorize;
+use std::sync::Arc;
 
 /// Generate suggestions from patterns
 pub async fn run_suggest(self_correct: bool) -> Result<(), String> {
-    use gido::gido_paths;
+    use crate::gido_paths;
     use gido::muse::analyzers::AnalyzerResult;
     use gido::muse::generators::GeneratorEngine;
     use gido::muse::self_correction::rules::ValidationContext;
     use gido::muse::self_correction::SelfCorrectionEngine;
-    use gido::muse::storage::JsonlStorage;
+    use gido::muse::MuseStore;
 
     println!(
         "{}",
@@ -26,52 +27,44 @@ pub async fn run_suggest(self_correct: bool) -> Result<(), String> {
 
     println!("{} Loading pattern data...", "🔍".cyan());
 
-    // 1. Load observations.jsonl
-    let observations_path = gido_paths::muse_observations_jsonl();
+    // 1. Load observations from memvid
     let mut patterns: Vec<serde_json::Value> = Vec::new();
     let mut obs_count = 0;
 
-    if observations_path.exists() {
-        let storage = JsonlStorage::new(observations_path.clone());
-        if let Ok(data) = storage.load_all::<serde_json::Value>().await {
-            obs_count = data.len();
-            patterns.extend(data);
-        }
+    let store = Arc::new(MuseStore::open_or_create(crate::gido_paths::muse_memvid())?);
+    if let Ok(data) = store.get_json_by_scope("gido://muse/observation/").await {
+        obs_count = data.len();
+        patterns.extend(data);
     }
 
-    // 2. Always load instincts.jsonl (merge)
-    let instincts_path = gido_paths::muse_instincts_jsonl();
+    // 2. Always load instincts (merge)
     let mut instinct_count = 0;
 
-    if instincts_path.exists() {
-        // Instinct struct doesn't have pattern field, so load as raw JSON
-        let storage = JsonlStorage::new(instincts_path.clone());
-        if let Ok(instincts_json) = storage.load_all::<serde_json::Value>().await {
-            instinct_count = instincts_json.len();
-            for i in instincts_json {
-                // Extract pattern, trigger, action fields from raw JSON
-                let pattern = i.get("pattern").and_then(|v| v.as_str()).unwrap_or("");
-                let trigger = i.get("trigger").and_then(|v| v.as_str()).unwrap_or("");
-                let action = i.get("action").and_then(|v| v.as_str()).unwrap_or("");
-                let domain = i.get("domain").and_then(|v| v.as_str()).unwrap_or("");
-                let confidence = i.get("confidence").and_then(|v| v.as_f64()).unwrap_or(0.5);
-                let occurrences =
-                    i.get("occurrences").and_then(|v| v.as_u64()).unwrap_or(1) as usize;
-                let evidence = i.get("evidence").and_then(|v| v.as_str()).unwrap_or("");
-                let id = i.get("id").and_then(|v| v.as_str()).unwrap_or("unknown");
+    if let Ok(instincts_json) = store.get_json_by_scope("gido://muse/instinct/").await {
+        instinct_count = instincts_json.len();
+        for i in instincts_json {
+            // Extract pattern, trigger, action fields from raw JSON
+            let pattern = i.get("pattern").and_then(|v| v.as_str()).unwrap_or("");
+            let trigger = i.get("trigger").and_then(|v| v.as_str()).unwrap_or("");
+            let action = i.get("action").and_then(|v| v.as_str()).unwrap_or("");
+            let domain = i.get("domain").and_then(|v| v.as_str()).unwrap_or("");
+            let confidence = i.get("confidence").and_then(|v| v.as_f64()).unwrap_or(0.5);
+            let occurrences =
+                i.get("occurrences").and_then(|v| v.as_u64()).unwrap_or(1) as usize;
+            let evidence = i.get("evidence").and_then(|v| v.as_str()).unwrap_or("");
+            let id = i.get("id").and_then(|v| v.as_str()).unwrap_or("unknown");
 
-                patterns.push(serde_json::json!({
-                    "id": id,
-                    "pattern": pattern,  // Use original pattern field
-                    "trigger": trigger,
-                    "action": action,
-                    "confidence": confidence,
-                    "occurrences": occurrences,
-                    "domain": domain,
-                    "evidence": evidence,
-                    "source": "instincts"
-                }));
-            }
+            patterns.push(serde_json::json!({
+                "id": id,
+                "pattern": pattern,  // Use original pattern field
+                "trigger": trigger,
+                "action": action,
+                "confidence": confidence,
+                "occurrences": occurrences,
+                "domain": domain,
+                "evidence": evidence,
+                "source": "instincts"
+            }));
         }
     }
 
@@ -117,16 +110,18 @@ pub async fn run_suggest(self_correct: bool) -> Result<(), String> {
 
     println!("{} {} patterns detected", "✓".green(), analyzed.len());
 
-    // 5. Save patterns to patterns.jsonl
-    let patterns_path = gido_paths::muse_patterns_jsonl();
-    let pattern_storage = JsonlStorage::new(patterns_path);
-    for pattern in &analyzed {
-        pattern_storage.append(pattern).await.ok();
+    // 5. Save patterns to memvid
+    for (i, pattern) in analyzed.iter().enumerate() {
+        let uri = format!("gido://muse/pattern/{}", i);
+        let json = serde_json::to_value(pattern)
+            .map_err(|e| format!("Failed to serialize pattern: {}", e))?;
+        let content = json.to_string();
+        store.put_and_commit(&uri, &uri, content.as_bytes(), vec![]).await.ok();
     }
 
     // 6. Run generator
     println!("{} Generating suggestions...", "🎨".purple());
-    let engine = GeneratorEngine::new();
+    let engine = GeneratorEngine::new(store.clone());
     let mut suggestions = engine.generate_all(&analyzed);
 
     if suggestions.is_empty() {
@@ -263,7 +258,7 @@ pub async fn run_suggest(self_correct: bool) -> Result<(), String> {
     {
         use gido::lacuna::suggestions::generate_suggestions;
 
-        let specs_dir = gido_paths::specs_dir();
+        let specs_dir = crate::gido_paths::specs_dir();
         if specs_dir.exists() {
             if let Ok(entries) = std::fs::read_dir(&specs_dir) {
                 let mut any_suggestions = false;
@@ -331,7 +326,8 @@ pub async fn run_suggestions() -> Result<(), String> {
     );
     println!();
 
-    let engine = GeneratorEngine::new();
+    let store = gido::muse::MuseStore::open_or_create(crate::gido_paths::muse_memvid())?;
+    let engine = GeneratorEngine::new(std::sync::Arc::new(store));
     let suggestions = engine.load_suggestions().await?;
 
     if suggestions.is_empty() {
@@ -394,7 +390,7 @@ pub async fn run_collect(layer: Option<String>, parallel: bool, reset: bool) -> 
     // Reset if requested
     if reset {
         println!("{} Clearing existing context...", "[INFO]".yellow());
-        service.clear()?;
+        service.clear().await?;
         println!();
     }
 
@@ -443,9 +439,8 @@ pub async fn run_collect(layer: Option<String>, parallel: bool, reset: bool) -> 
         "═══════════════════════════════════════════════════════════════".cyan()
     );
     println!(
-        "{} Saved to {}",
-        "💾".yellow(),
-        ".gido/muse/context.jsonl".cyan()
+        "{} Saved context to memvid store",
+        "💾".yellow()
     );
     println!(
         "{} Generated {} observations to {}",
@@ -469,26 +464,16 @@ pub async fn run_collect(layer: Option<String>, parallel: bool, reset: bool) -> 
     Ok(())
 }
 
-/// Generate observations.jsonl from context.jsonl
+/// Generate observations from context into memvid
 async fn generate_observations_from_context() -> Result<usize, String> {
     use crate::gido_paths;
-    use gido::muse::storage::JsonlStorage;
+    use gido::muse::memvid_store::MuseStore;
     use serde_json::json;
 
-    let context_path = gido_paths::muse_context_jsonl();
-    let observations_path = gido_paths::muse_observations_jsonl();
+    let store = MuseStore::open_or_create(crate::gido_paths::muse_memvid())?;
 
-    if !context_path.exists() {
-        println!("{} context.jsonl not found, skipping", "⚠".yellow());
-        return Ok(0);
-    }
-
-    // Load context
-    let storage = JsonlStorage::new(context_path);
-    let contexts: Vec<serde_json::Value> = storage
-        .load_all()
-        .await
-        .map_err(|e| format!("Failed to load context: {}", e))?;
+    // Load context from memvid
+    let contexts = store.get_json_by_scope("gido://muse/context/").await?;
 
     if contexts.is_empty() {
         println!("{} context is empty", "⚠".yellow());
@@ -496,64 +481,65 @@ async fn generate_observations_from_context() -> Result<usize, String> {
     }
 
     // Convert context → observations
-    let observations: Vec<serde_json::Value> = contexts
-        .iter()
-        .enumerate()
-        .map(|(i, ctx)| {
-            let layer = ctx
-                .get("layer")
-                .and_then(|v| v.as_str())
-                .unwrap_or("unknown");
-            let content = ctx.get("content").and_then(|v| v.as_str()).unwrap_or("");
-            let source = ctx.get("source").and_then(|v| v.as_str()).unwrap_or("");
-            let confidence = ctx
-                .get("metadata")
-                .and_then(|m| m.get("confidence"))
-                .and_then(|v| v.as_f64())
-                .unwrap_or(0.5);
+    let mut count = 0;
+    for (i, ctx) in contexts.iter().enumerate() {
+        let layer = ctx
+            .get("layer")
+            .and_then(|v| v.as_str())
+            .unwrap_or("unknown");
+        let content = ctx.get("content").and_then(|v| v.as_str()).unwrap_or("");
+        let source = ctx.get("source").and_then(|v| v.as_str()).unwrap_or("");
+        let confidence = ctx
+            .get("metadata")
+            .and_then(|m| m.get("confidence"))
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.5);
 
-            // Extract specific pattern name from ID (e.g., "ctx-result<t,e>-001" → "result<t,e>")
-            let ctx_id = ctx.get("id").and_then(|v| v.as_str()).unwrap_or("");
-            let specific_pattern = if ctx_id.starts_with("ctx-") {
-                // Extract "pattern-name" from "ctx-pattern-name-xxxx" format
-                ctx_id
-                    .trim_start_matches("ctx-")
-                    .rsplit_once('-')
-                    .map(|(name, _)| name.to_string())
-                    .unwrap_or_else(|| layer.to_string())
-            } else {
-                layer.to_string()
-            };
+        // Extract specific pattern name from ID (e.g., "ctx-result<t,e>-001" → "result<t,e>")
+        let ctx_id = ctx.get("id").and_then(|v| v.as_str()).unwrap_or("");
+        let specific_pattern = if ctx_id.starts_with("ctx-") {
+            // Extract "pattern-name" from "ctx-pattern-name-xxxx" format
+            ctx_id
+                .trim_start_matches("ctx-")
+                .rsplit_once('-')
+                .map(|(name, _)| name.to_string())
+                .unwrap_or_else(|| layer.to_string())
+        } else {
+            layer.to_string()
+        };
 
-            json!({
-                "id": format!("obs_{:04x}", i),
-                "pattern": specific_pattern,
-                "trigger": source,
-                "action": content,
-                "confidence": confidence,
-                "occurrences": 1,
-                "domain": layer,
-                "evidence": [],
-                "source": "context",
-                "created_at": chrono::Utc::now().to_rfc3339()
-            })
-        })
-        .collect();
+        let obs = json!({
+            "id": format!("obs_{:04x}", i),
+            "pattern": specific_pattern,
+            "trigger": source,
+            "action": content,
+            "confidence": confidence,
+            "occurrences": 1,
+            "domain": layer,
+            "evidence": [],
+            "source": "context",
+            "created_at": chrono::Utc::now().to_rfc3339()
+        });
 
-    // Save observations
-    let obs_storage = JsonlStorage::new(observations_path);
-    obs_storage
-        .save_all(&observations)
-        .await
-        .map_err(|e| format!("Failed to save observations: {}", e))?;
+        let json_str = serde_json::to_string(&obs)
+            .map_err(|e| format!("Failed to serialize observation: {}", e))?;
+
+        store.put_and_commit(
+            &format!("gido://muse/observation/{:04x}", i),
+            &format!("obs_{:04x}", i),
+            json_str.as_bytes(),
+            vec![("type", "observation"), ("domain", layer)],
+        ).await?;
+        count += 1;
+    }
 
     println!(
         "{} Generated {} observation records",
         "✓".green(),
-        observations.len()
+        count
     );
 
-    Ok(observations.len())
+    Ok(count)
 }
 
 /// Analyze observation data (pattern extraction)
@@ -565,7 +551,7 @@ pub async fn run_analyze(
 ) -> Result<(), String> {
     use crate::gido_paths;
     use gido::muse::analyzers::AnalysisEngine;
-    use gido::muse::storage::JsonlStorage;
+    use gido::muse::memvid_store::MuseStore;
 
     println!(
         "{}",
@@ -578,31 +564,20 @@ pub async fn run_analyze(
     );
     println!();
 
-    // Load observations.jsonl
-    let observations_path = gido_paths::muse_observations_jsonl();
-
-    if !observations_path.exists() {
-        println!("{} observations.jsonl not found", "❌".red());
-        println!("{} Run 'gido muse collect' first", "💡".yellow());
-        return Err("observations.jsonl file not found".to_string());
-    }
-
-    let storage = JsonlStorage::new(observations_path.clone());
-    let observations: Vec<serde_json::Value> = storage
-        .load_all()
-        .await
-        .map_err(|e| format!("Failed to load observations: {}", e))?;
+    // Load observations from memvid
+    let store = MuseStore::open_or_create(crate::gido_paths::muse_memvid())?;
+    let observations = store.get_json_by_scope("gido://muse/observation/").await?;
 
     if observations.is_empty() {
         println!("{} observations is empty", "ℹ".blue());
+        println!("{} Run 'gido muse collect' first", "💡".yellow());
         return Ok(());
     }
 
     println!(
-        "{} Loaded {} observation records ({})",
+        "{} Loaded {} observation records",
         "✓".green(),
-        observations.len(),
-        observations_path.display()
+        observations.len()
     );
     println!();
 
@@ -643,9 +618,9 @@ pub async fn run_analyze(
         }
     }
 
-    // Save to patterns.jsonl
-    let patterns_path = gido_paths::muse_patterns_jsonl();
-    let pattern_storage = JsonlStorage::new(patterns_path.clone());
+    // Save to patterns.jsonl (legacy format for compatibility)
+    let patterns_path = crate::gido_paths::muse_patterns_jsonl();
+    let pattern_storage = gido::muse::storage::JsonlStorage::new(patterns_path.clone());
     pattern_storage
         .save_all(&results)
         .await

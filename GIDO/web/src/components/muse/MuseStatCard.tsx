@@ -9,11 +9,11 @@ interface MuseStatCardProps {
 }
 
 const bgColorClasses = {
-  blue: ' dark:',
-  green: ' dark:',
-  purple: ' dark:',
-  orange: ' dark:',
-  red: ' dark:',
+  blue: 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400',
+  green: 'bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400',
+  purple: 'bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400',
+  orange: 'bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400',
+  red: 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400',
 };
 
 export function MuseStatCard({ icon: Icon, label, value, change, color }: MuseStatCardProps) {
@@ -28,12 +28,12 @@ export function MuseStatCard({ icon: Icon, label, value, change, color }: MuseSt
             {typeof value === 'number' ? value.toLocaleString() : value}
           </p>
           {change !== undefined && (
-            <p className={`text-sm mt-1 ${change >= 0 ? ' dark:' : ' dark:'}`}>
+            <p className={`text-sm mt-1 ${change >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
               {change >= 0 ? '+' : ''}{change}%
             </p>
           )}
         </div>
-        <div className={`p-2  ${bgColors} bg-opacity-10`}>
+        <div className={`p-2 rounded-lg ${bgColors}`}>
           <Icon className="w-5 h-5" />
         </div>
       </div>

@@ -4,7 +4,6 @@
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use std::path::Path;
 
 /// 피드백 액션
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -70,34 +69,48 @@ impl Feedback {
     }
 }
 
-/// 피드백 저장소
+/// 피드백 저장소 (memvid-backed)
 pub struct FeedbackStore {
-    file_path: std::path::PathBuf,
+    store: std::sync::Arc<super::memvid_store::MuseStore>,
 }
 
 impl FeedbackStore {
-    /// 새 저장소 생성
-    pub fn new(file_path: &Path) -> Self {
+    /// Create using the project's MUSE memvid store
+    pub async fn new() -> Result<Self, String> {
+        let store = super::memvid_store::MuseStore::open_or_create(
+            crate::gido_paths::muse_memvid(),
+        )?;
+        Ok(Self {
+            store: std::sync::Arc::new(store),
+        })
+    }
+
+    /// Create with a custom MuseStore (for testing)
+    pub fn from_store(store: super::memvid_store::MuseStore) -> Self {
         Self {
-            file_path: file_path.to_path_buf(),
+            store: std::sync::Arc::new(store),
         }
     }
 
     /// 피드백 저장
     pub async fn save(&self, feedback: &Feedback) -> Result<(), String> {
-        use crate::muse::storage::JsonlStorage;
-
-        let storage = JsonlStorage::new(self.file_path.clone());
-        storage.append(feedback).await
+        let json = serde_json::to_string(feedback)
+            .map_err(|e| format!("Failed to serialize feedback: {e}"))?;
+        let action_tag = if feedback.action == FeedbackAction::Accept { "accept" } else { "reject" };
+        self.store
+            .put_and_commit(
+                &format!("{}{}", super::scopes::ScopeRegistry::MUSE_FEEDBACK, feedback.timestamp.timestamp_millis()),
+                &feedback.suggestion_id,
+                json.as_bytes(),
+                vec![("type", "feedback"), ("action", action_tag)],
+            )
+            .await?;
+        Ok(())
     }
 
     /// 제안별 피드백 로드
     pub async fn load_for_suggestion(&self, suggestion_id: &str) -> Result<Vec<Feedback>, String> {
-        use crate::muse::storage::JsonlStorage;
-
-        let storage = JsonlStorage::new(self.file_path.clone());
-        let all_feedback: Vec<Feedback> = storage.load_all().await?;
-
+        let all_feedback = self.load_all().await?;
         Ok(all_feedback
             .into_iter()
             .filter(|f| f.suggestion_id == suggestion_id)
@@ -106,10 +119,11 @@ impl FeedbackStore {
 
     /// 전체 피드백 로드
     pub async fn load_all(&self) -> Result<Vec<Feedback>, String> {
-        use crate::muse::storage::JsonlStorage;
-
-        let storage = JsonlStorage::new(self.file_path.clone());
-        storage.load_all().await
+        let values = self.store.get_json_by_scope(super::scopes::ScopeRegistry::MUSE_FEEDBACK).await?;
+        Ok(values
+            .into_iter()
+            .filter_map(|v| serde_json::from_value(v).ok())
+            .collect())
     }
 
     /// 제안의 최근 피드백 (최신 N개)
@@ -247,24 +261,17 @@ impl CorrectionRecord {
         self
     }
 
-    /// Save to corrections.jsonl
-    pub fn save(&self) -> std::io::Result<()> {
-        use std::fs::OpenOptions;
-        use std::io::Write;
+    /// Save correction to memvid-backed store
+    pub async fn save(&self) -> Result<(), String> {
+        use super::scopes::ScopeRegistry;
 
-        let path = crate::gido_paths::muse_corrections_jsonl();
-
-        // Create parent directory if needed
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-
-        let mut file = OpenOptions::new().create(true).append(true).open(&path)?;
-
+        let store = super::shared_store::shared_muse_store()?;
+        let uri = format!("{}{}", ScopeRegistry::MUSE_CORRECTION, self.id);
         let json = serde_json::to_string(self)
-            .map_err(|e| std::io::Error::other(format!("Failed to serialize: {}", e)))?;
-        writeln!(file, "{}", json)?;
-
+            .map_err(|e| format!("Failed to serialize correction: {}", e))?;
+        store
+            .put_and_commit(&uri, &self.id, json.as_bytes(), vec![])
+            .await?;
         Ok(())
     }
 }

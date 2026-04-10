@@ -14,11 +14,14 @@ pub mod export_import;
 pub mod feedback;
 pub mod generators;
 pub mod instincts;
+pub mod kg;
 pub mod markdown;
 pub mod mcp;
 pub mod memory;
 pub mod memory_domain;
 pub mod memory_provider;
+pub mod memvid_store;
+pub mod migrate;
 pub mod nudge;
 pub mod observer;
 pub mod pipeline;
@@ -29,6 +32,9 @@ pub mod security;
 pub mod session_indexer;
 pub mod self_correction;
 pub mod skill_registry;
+pub mod scope_index;
+pub mod scopes;
+pub mod shared_store;
 pub mod state;
 pub mod storage;
 pub mod sync;
@@ -56,6 +62,7 @@ pub use generators::{
     SuggestionType,
 };
 pub use instincts::{Instinct, InstinctSource, InstinctStore};
+pub use kg::{KgStore, KgTriple, KgUriBuilder};
 pub use mcp::{
     McpConfig, McpRequest, McpResponse, McpTool, MuseMcpServer, ToolOutput, ToolRegistry,
 };
@@ -64,6 +71,7 @@ pub use memory_provider::{
     CompositeProvider, MemoryProvider, MemorySnapshot, MuseMemoryProvider, SponteMemoryProvider,
     TurnContext,
 };
+pub use memvid_store::{MemvidEntry, MuseStore};
 pub use resilience::{ResilienceStrategy, ResilientResult};
 pub use search::{HybridSearch, QmdClient, QmdConfig, QmdSearchResult, SearchResult, SearchSource};
 pub use security::{PiiPattern, SecurityFilter};

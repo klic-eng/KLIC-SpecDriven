@@ -4,6 +4,8 @@ pub mod cross_track;
 pub mod dispatch;
 pub mod efficiency;
 pub mod mem;
+pub mod memvid_beliefs;
+pub mod migrate;
 pub mod metric;
 pub mod orchestrator;
 pub mod parallel;

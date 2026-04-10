@@ -15,6 +15,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use crate::commands::web::cache::ApiCache;
+use gido::muse::scopes::ScopeRegistry;
+use gido::muse::{MemvidEntry, MuseStore};
 
 // ==================== Helpers ====================
 
@@ -24,7 +26,12 @@ use crate::commands::web::cache::ApiCache;
 fn muse_data_dir() -> PathBuf {
     // First try the normal gido_paths
     let normal_muse = crate::gido_paths::muse_dir();
-    if normal_muse.exists() && normal_muse.join("observations.jsonl").exists() {
+
+    // Check for JSONL files (legacy) or knowledge.muse (new memvid store)
+    let has_legacy_data = normal_muse.join("observations.jsonl").exists();
+    let has_memvid_data = crate::gido_paths::muse_memvid().exists();
+
+    if normal_muse.exists() && (has_legacy_data || has_memvid_data) {
         return normal_muse;
     }
 
@@ -215,14 +222,8 @@ pub struct Observation {
 pub async fn get_observations(
     Query(params): Query<HashMap<String, String>>,
     Extension(_cache): Extension<Arc<ApiCache>>,
+    Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<Vec<Observation>>, StatusCode> {
-    let muse_dir = muse_data_dir();
-    let observations_path = muse_dir.join("observations.jsonl");
-
-    if !observations_path.exists() {
-        return Ok(Json(vec![]));
-    }
-
     // Parse limit parameter
     let limit = params
         .get("limit")
@@ -232,12 +233,12 @@ pub async fn get_observations(
     // Parse event_type filter
     let filter_event_type = params.get("event_type").map(|s| s.as_str());
 
-    let observations = fs::read_to_string(&observations_path)
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
-        .lines()
-        .filter(|line| !line.trim().is_empty())
-        .filter_map(|line| {
-            let val: serde_json::Value = serde_json::from_str(line).ok()?;
+    let values: Vec<serde_json::Value> = store.get_json_by_scope(ScopeRegistry::MUSE_OBSERVATION).await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    let observations: Vec<Observation> = values
+        .into_iter()
+        .filter_map(|val| {
             let event_type = val.get("event_type").and_then(|t| t.as_str())?;
 
             // Apply event_type filter if specified
@@ -276,46 +277,33 @@ pub async fn get_observations(
 /// 관찰 데이터 통계 조회
 pub async fn get_observations_stats(
     Extension(_cache): Extension<Arc<ApiCache>>,
+    Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<serde_json::Value>, StatusCode> {
-    let muse_dir = muse_data_dir();
-    let observations_path = muse_dir.join("observations.jsonl");
+    // Get total count
+    let total = store.count_by_scope(ScopeRegistry::MUSE_OBSERVATION).await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)? as i64;
 
-    if !observations_path.exists() {
-        return Ok(Json(serde_json::json!({
-            "total": 0,
-            "by_event_type": {},
-            "by_session": {},
-            "latest": null
-        })));
-    }
+    // Get event type counts
+    let by_event_type: std::collections::HashMap<String, i64> = store.get_field_counts(ScopeRegistry::MUSE_OBSERVATION, "event_type").await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
+        .into_iter()
+        .map(|(k, v)| (k, v as i64))
+        .collect();
 
-    let mut total = 0i64;
-    let mut by_event_type: std::collections::HashMap<String, i64> =
-        std::collections::HashMap::new();
-    let mut by_session: std::collections::HashMap<String, i64> = std::collections::HashMap::new();
-    let mut latest: Option<String> = None;
+    // Get session counts
+    let by_session: std::collections::HashMap<String, i64> = store.get_field_counts(ScopeRegistry::MUSE_OBSERVATION, "session_id").await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
+        .into_iter()
+        .map(|(k, v)| (k, v as i64))
+        .collect();
 
-    if let Ok(content) = fs::read_to_string(&observations_path) {
-        for line in content.lines().filter(|l| !l.trim().is_empty()) {
-            if let Ok(val) = serde_json::from_str::<serde_json::Value>(line) {
-                total += 1;
-
-                if let Some(event_type) = val.get("event_type").and_then(|t| t.as_str()) {
-                    *by_event_type.entry(event_type.to_string()).or_insert(0) += 1;
-                }
-
-                if let Some(session_id) = val.get("session_id").and_then(|s| s.as_str()) {
-                    *by_session.entry(session_id.to_string()).or_insert(0) += 1;
-                }
-
-                if let Some(timestamp) = val.get("timestamp").and_then(|t| t.as_str()) {
-                    if latest.as_ref().is_none_or(|l| timestamp > l.as_str()) {
-                        latest = Some(timestamp.to_string());
-                    }
-                }
-            }
-        }
-    }
+    // Get latest timestamp
+    let values: Vec<serde_json::Value> = store.get_json_by_scope(ScopeRegistry::MUSE_OBSERVATION).await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let latest = values
+        .into_iter()
+        .filter_map(|val| val.get("timestamp").and_then(|t| t.as_str()).map(String::from))
+        .max();
 
     Ok(Json(serde_json::json!({
         "total": total,
@@ -329,47 +317,63 @@ pub async fn get_observations_stats(
 /// MUSE 상태 조회
 pub async fn get_muse_status(
     Extension(_cache): Extension<Arc<ApiCache>>,
+    Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<MuseStatus>, StatusCode> {
     let muse_dir = muse_data_dir();
 
-    // JSONL 파일 라인 수 카운트
-    let count_lines = |filename: &str| -> i64 {
-        let path = muse_dir.join(filename);
-        if !path.exists() {
-            return 0;
-        }
-        fs::read_to_string(&path)
-            .map(|c| c.lines().filter(|l| !l.trim().is_empty()).count() as i64)
-            .unwrap_or(0)
-    };
-
-    let total_observations = count_lines("observations.jsonl");
-    let total_patterns = count_lines("patterns.jsonl");
-    let total_instincts = count_lines("instincts.jsonl");
-    let total_suggestions = count_lines("suggestions.jsonl");
+    // Count entries using MuseStore
+    let total_observations = store.count_by_scope(ScopeRegistry::MUSE_OBSERVATION).await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)? as i64;
+    let total_patterns = store.count_by_scope(ScopeRegistry::MUSE_PATTERN).await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)? as i64;
+    let total_instincts = store.count_by_scope(ScopeRegistry::MUSE_INSTINCT).await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)? as i64;
+    let total_suggestions = store.count_by_scope(ScopeRegistry::MUSE_SUGGESTION).await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)? as i64;
 
     // 도메인 추출
     let mut domains = std::collections::HashSet::new();
-    let patterns_path = muse_dir.join("patterns.jsonl");
-    if patterns_path.exists() {
-        if let Ok(content) = fs::read_to_string(&patterns_path) {
-            for line in content.lines() {
-                if let Ok(val) = serde_json::from_str::<serde_json::Value>(line) {
-                    if let Some(domain) = val.get("category").or_else(|| val.get("domain")).and_then(|d| d.as_str()) {
-                        domains.insert(domain.to_string());
-                    }
-                }
-            }
+    let patterns: Vec<serde_json::Value> = store.get_json_by_scope(ScopeRegistry::MUSE_PATTERN).await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    for val in patterns {
+        if let Some(domain) = val.get("category").or_else(|| val.get("domain")).and_then(|d| d.as_str()) {
+            domains.insert(domain.to_string());
         }
     }
 
-    // acceptance_rate 계산
-    let acceptance_rate = if total_suggestions > 0 {
-        // 임시: 관찰 수 / 제안 수 * 50 + 기본 50%
-        let ratio = (total_observations as f64 / total_suggestions as f64).min(2.0);
-        50.0 + ratio * 25.0
+    // acceptance_rate 계산 — 실제 FeedbackStore 기반
+    let acceptance_rate = {
+        let fb_result = gido::muse::feedback::FeedbackStore::new().await;
+        match fb_result {
+            Ok(fb_store) => match fb_store.load_all().await {
+                Ok(feedbacks) if !feedbacks.is_empty() => {
+                    let accept_count = feedbacks.iter()
+                        .filter(|f| f.action == gido::muse::feedback::FeedbackAction::Accept)
+                        .count();
+                    (accept_count as f64 / feedbacks.len() as f64) * 100.0
+                }
+                _ => 0.0,
+            },
+            Err(_) => 0.0,
+        }
+    };
+
+    // Get last analysis time from memvid file modification time
+    let memvid_path = crate::gido_paths::muse_memvid();
+    let last_analysis = if memvid_path.exists() {
+        if let Ok(modified) = fs::metadata(&memvid_path).and_then(|m| m.modified()) {
+            let file_time = modified
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_secs() as i64;
+            chrono::DateTime::<chrono::Utc>::from_timestamp(file_time, 0)
+                .map(|dt| dt.to_rfc3339())
+                .unwrap_or(chrono::Utc::now().to_rfc3339())
+        } else {
+            chrono::Utc::now().to_rfc3339()
+        }
     } else {
-        0.0
+        chrono::Utc::now().to_rfc3339()
     };
 
     let status = MuseStatus {
@@ -379,30 +383,7 @@ pub async fn get_muse_status(
         total_suggestions,
         acceptance_rate,
         active_domains: domains.into_iter().collect(),
-        last_analysis: {
-            let mut last_time: i64 = 0;
-            for file in ["observations.jsonl", "patterns.jsonl"] {
-                let path = muse_dir.join(file);
-                if path.exists() {
-                    if let Ok(modified) = fs::metadata(&path).and_then(|m| m.modified()) {
-                        let file_time = modified
-                            .duration_since(std::time::UNIX_EPOCH)
-                            .unwrap()
-                            .as_secs() as i64;
-                        if file_time > last_time {
-                            last_time = file_time;
-                        }
-                    }
-                }
-            }
-            if last_time > 0 {
-                chrono::DateTime::<chrono::Utc>::from_timestamp(last_time, 0)
-                    .map(|dt| dt.to_rfc3339())
-                    .unwrap_or(chrono::Utc::now().to_rfc3339())
-            } else {
-                chrono::Utc::now().to_rfc3339()
-            }
-        },
+        last_analysis,
     };
 
     Ok(Json(status))
@@ -410,34 +391,27 @@ pub async fn get_muse_status(
 
 /// 패턴 목록 조회
 pub async fn get_patterns(
-    Query(_filter): Query<PatternFilter>,
+    Query(filter): Query<PatternFilter>,
     Extension(_cache): Extension<Arc<ApiCache>>,
+    Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<Vec<Pattern>>, StatusCode> {
-    let muse_dir = muse_data_dir();
-    let patterns_path = muse_dir.join("patterns.jsonl");
+    let values: Vec<serde_json::Value> = store.get_json_by_scope(ScopeRegistry::MUSE_PATTERN).await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    if !patterns_path.exists() {
-        return Ok(Json(vec![]));
-    }
-
-    let patterns = fs::read_to_string(&patterns_path)
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
-        .lines()
-        .filter(|line| !line.trim().is_empty())
-        .filter_map(|line| {
-            let val: serde_json::Value = serde_json::from_str(line).ok()?;
-            let pattern_val = val
-                .get("description")
-                .and_then(|d| d.as_str())
-                .unwrap_or("")
-                .to_string();
+    let mut patterns: Vec<Pattern> = values
+        .into_iter()
+        .filter_map(|val| {
             Some(Pattern {
                 id: val
                     .get("id")
                     .and_then(|i| i.as_str())
                     .unwrap_or("")
                     .to_string(),
-                pattern: pattern_val.clone(),
+                pattern: val
+                    .get("description")
+                    .and_then(|d| d.as_str())
+                    .unwrap_or("")
+                    .to_string(),
                 confidence: val
                     .get("confidence")
                     .and_then(|c| c.as_f64())
@@ -457,6 +431,23 @@ pub async fn get_patterns(
         })
         .collect();
 
+    // Apply domain filter
+    if let Some(ref domain) = filter.domain {
+        if !domain.is_empty() {
+            patterns.retain(|p| p.domain == *domain);
+        }
+    }
+
+    // Apply min_confidence filter
+    if let Some(min_conf) = filter.min_confidence {
+        patterns.retain(|p| p.confidence >= min_conf);
+    }
+
+    // Apply limit
+    if let Some(limit) = filter.limit {
+        patterns.truncate(limit);
+    }
+
     Ok(Json(patterns))
 }
 
@@ -471,22 +462,16 @@ pub async fn get_pattern(
 
 /// 본능 목록 조회
 pub async fn get_instincts(
-    Query(_filter): Query<InstinctFilter>,
+    Query(filter): Query<InstinctFilter>,
     Extension(_cache): Extension<Arc<ApiCache>>,
+    Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<Vec<Instinct>>, StatusCode> {
-    let muse_dir = muse_data_dir();
-    let instincts_path = muse_dir.join("instincts.jsonl");
+    let values: Vec<serde_json::Value> = store.get_json_by_scope(ScopeRegistry::MUSE_INSTINCT).await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    if !instincts_path.exists() {
-        return Ok(Json(vec![]));
-    }
-
-    let instincts = fs::read_to_string(&instincts_path)
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
-        .lines()
-        .filter(|line| !line.trim().is_empty())
-        .filter_map(|line| {
-            let val: serde_json::Value = serde_json::from_str(line).ok()?;
+    let mut instincts: Vec<Instinct> = values
+        .into_iter()
+        .filter_map(|val| {
             Some(Instinct {
                 id: val
                     .get("id")
@@ -512,12 +497,36 @@ pub async fn get_instincts(
                     .and_then(|a| a.as_str())
                     .unwrap_or("")
                     .to_string(),
-                evidence: "".to_string(),
-                created_at: Utc::now().to_rfc3339(),
-                source: "auto_discovered".to_string(),
+                evidence: val
+                    .get("evidence")
+                    .and_then(|e| e.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+                created_at: val
+                    .get("created_at")
+                    .and_then(|t| t.as_str())
+                    .unwrap_or(&Utc::now().to_rfc3339())
+                    .to_string(),
+                source: val
+                    .get("source")
+                    .and_then(|s| s.as_str())
+                    .unwrap_or("auto_discovered")
+                    .to_string(),
             })
         })
         .collect();
+
+    // Apply domain filter
+    if let Some(ref domain) = filter.domain {
+        if !domain.is_empty() {
+            instincts.retain(|i| i.domain == *domain);
+        }
+    }
+
+    // Apply min_confidence filter
+    if let Some(min_conf) = filter.min_confidence {
+        instincts.retain(|i| i.confidence >= min_conf);
+    }
 
     Ok(Json(instincts))
 }
@@ -535,37 +544,62 @@ pub async fn get_instinct(
 pub async fn export_instincts(
     Query(_params): Query<HashMap<String, String>>,
     Extension(_cache): Extension<Arc<ApiCache>>,
+    Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Response, StatusCode> {
-    // TODO: 실제 export 구현
-    Err(StatusCode::NOT_IMPLEMENTED)
+    let values: Vec<serde_json::Value> = store.get_json_by_scope(ScopeRegistry::MUSE_INSTINCT).await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    let json_bytes = serde_json::to_vec_pretty(&values)
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    Ok(Response::builder()
+        .status(StatusCode::OK)
+        .header("Content-Type", "application/json")
+        .header("Content-Disposition", "attachment; filename=\"instincts.json\"")
+        .body(axum::body::Body::from(json_bytes))
+        .unwrap())
 }
 
-/// 본능 가져오기 (not implemented)
+/// 본능 가져오기
 pub async fn import_instincts(
     Extension(_cache): Extension<Arc<ApiCache>>,
+    Extension(store): Extension<Arc<MuseStore>>,
+    body: String,
 ) -> Result<Json<ImportResult>, StatusCode> {
-    // TODO: multipart form-data 처리 필요
-    Ok(Json(ImportResult { imported: 0 }))
+    let entries: Vec<serde_json::Value> = serde_json::from_str(&body)
+        .map_err(|_| StatusCode::BAD_REQUEST)?;
+
+    let mut imported = 0i64;
+    for entry in entries {
+        if let Ok(json_bytes) = serde_json::to_vec(&entry) {
+            let id = entry.get("id").and_then(|i| i.as_str()).unwrap_or("unknown");
+            let uri = format!("{}imported-{}", ScopeRegistry::MUSE_INSTINCT, imported);
+            if store.put_and_commit(
+                &uri,
+                id,
+                &json_bytes,
+                vec![("type", "instinct"), ("source", "imported")],
+            ).await.is_ok() {
+                imported += 1;
+            }
+        }
+    }
+
+    Ok(Json(ImportResult { imported }))
 }
 
 /// 제안 목록 조회
 pub async fn get_suggestions(
     Query(_params): Query<HashMap<String, String>>,
     Extension(_cache): Extension<Arc<ApiCache>>,
+    Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<Vec<Suggestion>>, StatusCode> {
-    let muse_dir = muse_data_dir();
-    let suggestions_path = muse_dir.join("suggestions.jsonl");
+    let values: Vec<serde_json::Value> = store.get_json_by_scope(ScopeRegistry::MUSE_SUGGESTION).await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    if !suggestions_path.exists() {
-        return Ok(Json(vec![]));
-    }
-
-    let suggestions = fs::read_to_string(&suggestions_path)
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
-        .lines()
-        .filter(|line| !line.trim().is_empty())
-        .filter_map(|line| {
-            let val: serde_json::Value = serde_json::from_str(line).ok()?;
+    let suggestions = values
+        .into_iter()
+        .filter_map(|val| {
             Some(Suggestion {
                 id: val
                     .get("id")
@@ -593,6 +627,7 @@ pub async fn get_suggestions(
                     .unwrap_or(0.0),
                 created_at: val
                     .get("created")
+                    .or_else(|| val.get("created_at"))
                     .and_then(|c| c.as_str())
                     .unwrap_or("")
                     .to_string(),
@@ -667,106 +702,134 @@ pub async fn disable_rule(
 /// 에러 목록 조회
 pub async fn get_errors(
     Extension(_cache): Extension<Arc<ApiCache>>,
+    Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<Vec<ErrorEntry>>, StatusCode> {
-    // TODO: 실제 MUSE 에러 저장소와 연동
-    Ok(Json(vec![]))
+    let values: Vec<serde_json::Value> = store.get_json_by_scope(ScopeRegistry::MUSE_ERROR).await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    let errors: Vec<ErrorEntry> = values.into_iter().filter_map(|val| {
+        Some(ErrorEntry {
+            id: val.get("id").and_then(|i| i.as_str()).unwrap_or("").to_string(),
+            pattern: val.get("error_message").and_then(|m| m.as_str())
+                .map(|m| m.chars().take(100).collect::<String>())
+                .unwrap_or_default(),
+            count: val.get("occurrences").and_then(|o| o.as_i64()).unwrap_or(1),
+            resolution: val.get("resolution").and_then(|r| r.as_str()).unwrap_or("").to_string(),
+            hook_generated: val.get("hook_generated").and_then(|h| h.as_bool()).unwrap_or(false),
+        })
+    }).collect();
+
+    Ok(Json(errors))
 }
 
 /// 에러 상세 조회
 pub async fn get_error(
-    Path(_id): Path<String>,
+    Path(id): Path<String>,
     Extension(_cache): Extension<Arc<ApiCache>>,
+    Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<ErrorEntry>, StatusCode> {
-    // TODO: 실제 MUSE 에러 저장소와 연동
-    Err(StatusCode::NOT_FOUND)
+    let values: Vec<serde_json::Value> = store.get_json_by_scope(ScopeRegistry::MUSE_ERROR).await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    let val = values.into_iter().find(|v| {
+        v.get("id").and_then(|i| i.as_str()) == Some(&id)
+    }).ok_or(StatusCode::NOT_FOUND)?;
+
+    Ok(Json(ErrorEntry {
+        id: val.get("id").and_then(|i| i.as_str()).unwrap_or("").to_string(),
+        pattern: val.get("error_message").and_then(|m| m.as_str())
+            .map(|m| m.chars().take(100).collect::<String>())
+            .unwrap_or_default(),
+        count: val.get("occurrences").and_then(|o| o.as_i64()).unwrap_or(1),
+        resolution: val.get("resolution").and_then(|r| r.as_str()).unwrap_or("").to_string(),
+        hook_generated: val.get("hook_generated").and_then(|h| h.as_bool()).unwrap_or(false),
+    }))
 }
 
 /// 에러 훅 생성
 pub async fn generate_error_hook(
-    Path(_id): Path<String>,
+    Path(id): Path<String>,
     Extension(_cache): Extension<Arc<ApiCache>>,
+    Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<Rule>, StatusCode> {
-    // TODO: 실제 MUSE 훅 생성기와 연동
-    Err(StatusCode::NOT_IMPLEMENTED)
+    let values: Vec<serde_json::Value> = store.get_json_by_scope(ScopeRegistry::MUSE_ERROR).await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    let val = values.into_iter().find(|v| {
+        v.get("id").and_then(|i| i.as_str()) == Some(&id)
+    }).ok_or(StatusCode::NOT_FOUND)?;
+
+    let error_msg = val.get("error_message").and_then(|m| m.as_str()).unwrap_or("unknown");
+    let error_type = val.get("error_type").and_then(|t| t.as_str()).unwrap_or("generic");
+
+    Ok(Json(Rule {
+        id: uuid::Uuid::new_v4().to_string(),
+        rule: format!("Detect and prevent: {}", error_msg.chars().take(200).collect::<String>()),
+        event: error_type.to_string(),
+        matcher: error_msg.chars().take(100).collect::<String>(),
+        action: format!("Suggest fix for {} error", error_type),
+        enabled: false,
+    }))
 }
 
 /// 메모리 요약 조회
 pub async fn get_memory_summary(
     Extension(_cache): Extension<Arc<ApiCache>>,
+    Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<MemorySummary>, StatusCode> {
     let muse_dir = muse_data_dir();
 
-    // Count items in each data file
-    let mut total_sessions = 0i64;
-    let mut memory_size = 0i64;
-    let mut recent_sessions = Vec::new();
+    // Count items using MuseStore
+    let total_sessions = store.count_by_scope(ScopeRegistry::MUSE_CONTEXT).await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)? as i64;
 
-    // Count context items (each line is a session/context entry)
-    let context_file = muse_dir.join("context.jsonl");
-    if context_file.exists() {
-        if let Ok(metadata) = fs::metadata(&context_file) {
-            memory_size += metadata.len() as i64;
-        }
-        if let Ok(content) = fs::read_to_string(&context_file) {
-            let count = content.lines().filter(|l| !l.is_empty()).count() as i64;
-            total_sessions += count;
+    // Get memory size from memvid file
+    let memory_size = store.file_size() as i64;
 
-            // Extract recent sessions
-            for line in content.lines().filter(|l| !l.is_empty()).take(10) {
-                if let Ok(ctx) = serde_json::from_str::<serde_json::Value>(line) {
-                    let date = ctx
-                        .get("created_at")
-                        .and_then(|v| v.as_str())
-                        .unwrap_or("unknown")
-                        .to_string();
-                    let layer = ctx
-                        .get("layer")
-                        .and_then(|v| v.as_str())
-                        .unwrap_or("unknown")
-                        .to_string();
-                    recent_sessions.push(SessionSummary {
-                        date,
-                        tasks: vec![layer],
-                        problems_solved: vec![],
-                        learnings: vec![],
-                    });
-                }
-            }
-        }
-    }
+    // Extract recent sessions
+    let values: Vec<serde_json::Value> = store.get_json_by_scope(ScopeRegistry::MUSE_CONTEXT).await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    // Count instincts
-    let instincts_file = muse_dir.join("instincts.jsonl");
-    if instincts_file.exists() {
-        if let Ok(metadata) = fs::metadata(&instincts_file) {
-            memory_size += metadata.len() as i64;
-        }
-    }
-
-    // Count suggestions
-    let suggestions_file = muse_dir.join("suggestions.jsonl");
-    if suggestions_file.exists() {
-        if let Ok(metadata) = fs::metadata(&suggestions_file) {
-            memory_size += metadata.len() as i64;
-        }
-    }
-
-    // Count memory.md if exists
-    let memory_md = muse_dir.join("memory.md");
-    if memory_md.exists() {
-        if let Ok(metadata) = fs::metadata(&memory_md) {
-            memory_size += metadata.len() as i64;
-        }
-    }
+    let mut recent_sessions: Vec<SessionSummary> = values
+        .into_iter()
+        .take(10)
+        .filter_map(|val| {
+            let date = val
+                .get("created_at")
+                .and_then(|v| v.as_str())
+                .unwrap_or("unknown")
+                .to_string();
+            let layer = val
+                .get("layer")
+                .and_then(|v| v.as_str())
+                .unwrap_or("unknown")
+                .to_string();
+            Some(SessionSummary {
+                date,
+                tasks: vec![layer],
+                problems_solved: vec![],
+                learnings: vec![],
+            })
+        })
+        .collect();
 
     // Sort recent_sessions by date descending
     recent_sessions.sort_by(|a, b| b.date.cmp(&a.date));
     recent_sessions.truncate(5);
 
+    // Add memory.md file size if exists
+    let mut total_memory_size = memory_size;
+    let memory_md = muse_dir.join("memory.md");
+    if memory_md.exists() {
+        if let Ok(metadata) = fs::metadata(&memory_md) {
+            total_memory_size += metadata.len() as i64;
+        }
+    }
+
     Ok(Json(MemorySummary {
         total_sessions,
         recent_sessions,
-        memory_size,
+        memory_size: total_memory_size,
     }))
 }
 
@@ -845,29 +908,130 @@ pub async fn update_markdown(
 
 /// 메모리 검색
 pub async fn search_memory(
-    Query(_params): Query<HashMap<String, String>>,
+    Query(params): Query<HashMap<String, String>>,
     Extension(_cache): Extension<Arc<ApiCache>>,
+    Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<ContextSearchResult>, StatusCode> {
-    // TODO: 실제 MUSE 검색과 연동
+    let query = params.get("q").or(params.get("query")).map(|s| s.as_str()).unwrap_or("");
+    let limit = params
+        .get("limit")
+        .and_then(|l| l.parse::<usize>().ok())
+        .unwrap_or(20);
+
+    if query.is_empty() {
+        return Ok(Json(ContextSearchResult {
+            items: vec![],
+            total_found: 0,
+            search_time_ms: 0,
+            layers_queried: vec![],
+        }));
+    }
+
+    let start = std::time::Instant::now();
+
+    // Search across all MUSE scopes
+    let scopes = vec![
+        ScopeRegistry::MUSE_OBSERVATION,
+        ScopeRegistry::MUSE_PATTERN,
+        ScopeRegistry::MUSE_INSTINCT,
+        ScopeRegistry::MUSE_SUGGESTION,
+        ScopeRegistry::MUSE_CONTEXT,
+    ];
+
+    let mut all_items = Vec::new();
+    let mut total_found = 0;
+
+    for scope in &scopes {
+        let results: Vec<MemvidEntry> = store.search(query, limit, Some(scope), 200).await
+            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+        total_found += results.len();
+
+        for entry in results {
+            let layer = scope.split('/').nth(2).unwrap_or("unknown").to_string();
+            all_items.push(ContextItem {
+                id: entry.frame_id.to_string(),
+                layer: layer.clone(),
+                content: entry.text,
+                source: entry.uri,
+                confidence: entry.score.unwrap_or(0.0) as f64,
+                tags: vec![],
+                metadata: ContextItemMetadata {
+                    item_type: if layer.contains("observation") {
+                        "Observation".to_string()
+                    } else if layer.contains("pattern") {
+                        "Knowledge".to_string()
+                    } else if layer.contains("instinct") {
+                        "Learning".to_string()
+                    } else {
+                        "Knowledge".to_string()
+                    },
+                    validated: false,
+                    domain: None,
+                },
+            });
+        }
+    }
+
+    let elapsed = start.elapsed().as_millis() as i64;
+
     Ok(Json(ContextSearchResult {
-        items: vec![],
-        total_found: 0,
-        search_time_ms: 0,
-        layers_queried: vec![],
+        items: all_items,
+        total_found: total_found as i64,
+        search_time_ms: elapsed,
+        layers_queried: scopes.iter().map(|s| s.to_string()).collect(),
     }))
 }
 
 /// 컨텍스트 검색
 pub async fn search_context(
-    Query(_params): Query<ContextSearchParams>,
+    Query(params): Query<ContextSearchParams>,
     Extension(_cache): Extension<Arc<ApiCache>>,
+    Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<ContextSearchResult>, StatusCode> {
-    // TODO: 실제 MUSE 컨텍스트 검색과 연동
+    let query = params.query.as_str();
+    let limit = params.limit.unwrap_or(20);
+
+    if query.is_empty() {
+        return Ok(Json(ContextSearchResult {
+            items: vec![],
+            total_found: 0,
+            search_time_ms: 0,
+            layers_queried: vec![],
+        }));
+    }
+
+    let start = std::time::Instant::now();
+
+    // Search in context scope
+    let results: Vec<MemvidEntry> = store.search(query, limit, Some(ScopeRegistry::MUSE_CONTEXT), 200).await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    let items: Vec<ContextItem> = results
+        .into_iter()
+        .map(|entry| ContextItem {
+            id: entry.frame_id.to_string(),
+            layer: "context".to_string(),
+            content: entry.text,
+            source: entry.uri,
+            confidence: entry.score.unwrap_or(0.0) as f64,
+            tags: vec![],
+            metadata: ContextItemMetadata {
+                item_type: "Knowledge".to_string(),
+                validated: false,
+                domain: None,
+            },
+        })
+        .collect();
+
+    let elapsed = start.elapsed().as_millis() as i64;
+    let total_found = items.len() as i64;
+
     Ok(Json(ContextSearchResult {
-        items: vec![],
-        total_found: 0,
-        search_time_ms: 0,
-        layers_queried: vec![],
+        items,
+        total_found,
+        search_time_ms: elapsed,
+        layers_queried: vec![ScopeRegistry::MUSE_CONTEXT.to_string()],
     }))
 }
 

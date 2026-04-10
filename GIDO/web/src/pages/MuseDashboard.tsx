@@ -115,28 +115,28 @@ export function MuseDashboard() {
             href="/muse/patterns"
             className="flex flex-col items-center gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors"
           >
-            <Lightbulb className="w-5 h-5 dark:" />
+            <Lightbulb className="w-5 h-5 text-blue-600 dark:text-blue-400" />
             <span className="text-sm text-gray-900 dark:text-gray-100">패턴</span>
           </a>
           <a
             href="/muse/instincts"
             className="flex flex-col items-center gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors"
           >
-            <Brain className="w-5 h-5 dark:" />
+            <Brain className="w-5 h-5 text-purple-600 dark:text-purple-400" />
             <span className="text-sm text-gray-900 dark:text-gray-100">본능</span>
           </a>
           <a
             href="/muse/search"
             className="flex flex-col items-center gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors"
           >
-            <TrendingUp className="w-5 h-5 dark:" />
+            <TrendingUp className="w-5 h-5 text-green-600 dark:text-green-400" />
             <span className="text-sm text-gray-900 dark:text-gray-100">검색</span>
           </a>
           <a
             href="/muse/memory"
             className="flex flex-col items-center gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors"
           >
-            <Database className="w-5 h-5 dark:" />
+            <Database className="w-5 h-5 text-orange-600 dark:text-orange-400" />
             <span className="text-sm text-gray-900 dark:text-gray-100">메모리</span>
           </a>
         </div>

@@ -2,6 +2,7 @@ use colored::Colorize;
 use gido::gido_paths;
 use gido::sponte::dispatch;
 use gido::sponte::mem::Memory;
+use gido::sponte::memvid_beliefs::SponteStore;
 use gido::sponte::orchestrator::agent_call_with_retry;
 use gido::sponte::resilience::StrategyHealth;
 use gido::sponte::results;
@@ -14,7 +15,10 @@ pub fn handle_strategy(track: Track, project: &str) -> Result<(), String> {
     let sponte_root = gido_paths::gido_dir().join("sponte");
     let project_root = gido_paths::project_root();
 
-    let mem = Memory::load(&track.memory_path(&sponte_root, project))?;
+    let store_path = gido_paths::sponte_memvid(track.as_str())
+        .map_err(|e| format!("sponte_memvid path failed: {e}"))?;
+    let store = SponteStore::open_or_create(store_path)?;
+    let mem = store.load()?;
     let mut session = Session::load(&track.session_path(&sponte_root, project))?;
 
     let experiment_summary = build_experiment_summary(&sponte_root, &track, project)?;

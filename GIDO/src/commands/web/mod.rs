@@ -17,6 +17,8 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use tower_http::cors::{Any, CorsLayer};
 
+pub use gido::muse::MuseStore;
+
 // 정적 파일 (빌드 시 포함)
 static WEB_DIST: Dir = include_dir!("$CARGO_MANIFEST_DIR/web/dist");
 
@@ -329,6 +331,13 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
     // Scan State 생성
     let scan_state = Arc::new(ScanState::new());
 
+    // MuseStore 생성
+    let muse_store = Arc::new(
+        gido::muse::MuseStore::open_or_create(
+            crate::gido_paths::muse_memvid()
+        ).map_err(|e| format!("Failed to open MUSE store: {e}"))?
+    );
+
     // API 라우터 (레이어 적용)
     let api_routes = Router::new()
         // API 라우트
@@ -524,16 +533,21 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         .route("/api/muse/patterns/{id}", axum::routing::get(get_pattern))
         .route("/api/muse/instincts", axum::routing::get(get_instincts))
         .route("/api/muse/instincts/{id}", axum::routing::get(get_instinct))
+        .route("/api/muse/instincts/export", axum::routing::get(export_instincts))
+        .route("/api/muse/instincts/import", axum::routing::post(import_instincts))
         .route("/api/muse/suggestions", axum::routing::get(get_suggestions))
         .route(
-            "/api/muse/suggestions/accept",
+            "/api/muse/suggestions/{id}/accept",
             axum::routing::post(accept_suggestion),
         )
         .route(
-            "/api/muse/suggestions/reject",
+            "/api/muse/suggestions/{id}/reject",
             axum::routing::post(reject_suggestion),
         )
-        .route("/api/muse/evolve", axum::routing::get(evolve_domain))
+        .route("/api/muse/evolve/{domain}", axum::routing::post(evolve_domain))
+        .route("/api/muse/errors", axum::routing::get(get_errors))
+        .route("/api/muse/errors/{id}", axum::routing::get(get_error))
+        .route("/api/muse/errors/{id}/generate-hook", axum::routing::post(generate_error_hook))
         .route("/api/muse/rules", axum::routing::get(get_rules))
         .route("/api/muse/rules", axum::routing::post(add_rule))
         .route("/api/muse/rules/{id}", axum::routing::delete(remove_rule))
@@ -551,6 +565,8 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
             axum::routing::get(get_markdown).put(update_markdown),
         )
         .route("/api/muse/search", axum::routing::get(search_memory))
+        .route("/api/muse/context/search", axum::routing::get(search_memory))
+        .route("/api/muse/memory/search", axum::routing::get(search_memory))
         .route("/api/muse/domains", axum::routing::get(get_domains))
         // Steering API
         .route(
@@ -563,6 +579,7 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         )
         .layer(axum::extract::Extension(api_cache))
         .layer(axum::extract::Extension(scan_state))
+        .layer(axum::extract::Extension(muse_store))
         .layer(cors);
 
     // 프로토타입 정적 파일 서빙 (파일시스템)

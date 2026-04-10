@@ -446,3 +446,16 @@ pub fn init_planning_dir() -> Result<(), std::io::Error> {
     std::fs::create_dir_all(planning_sessions_dir())?;
     Ok(())
 }
+
+// === Memvid 통합 경로 ===
+
+/// MUSE memvid 파일: `.gido/muse/knowledge.muse`
+pub fn muse_memvid() -> PathBuf {
+    muse_dir().join("knowledge.muse")
+}
+
+/// Sponte memvid 파일: `.gido/sponte/{track}/beliefs.sponte`
+pub fn sponte_memvid(track: &str) -> Result<PathBuf, std::io::Error> {
+    let safe_track = sanitize_id(track)?;
+    Ok(gido_dir().join("sponte").join(safe_track).join("beliefs.sponte"))
+}

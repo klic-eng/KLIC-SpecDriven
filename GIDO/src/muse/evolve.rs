@@ -3,6 +3,7 @@
 //! 도메인 클러스터에서 스킬/규칙 진화 제안 생성
 
 use crate::muse::domains::{InstinctCategory, InstinctClusterer};
+use crate::muse::scopes::ScopeRegistry;
 use crate::muse::instincts::Instinct;
 use serde::{Deserialize, Serialize};
 
@@ -118,30 +119,21 @@ impl EvolutionGenerator {
         None // Falls back to hardcoded defaults
     }
 
-    /// 제안을 파일로 저장
+    /// 제안을 memvid에 저장
     ///
-    /// Domain-aware path: tries `muse/domains/skills/proposals.jsonl` first,
-    /// falls back to `muse/proposals.jsonl` for backward compat.
+    /// Uses MuseStore at gido_paths::muse_memvid() with URI prefix gido://muse/proposal/
     pub async fn save_proposals(&self, proposals: &[EvolutionProposal]) -> Result<(), String> {
         use crate::gido_paths;
-        use crate::muse::storage::JsonlStorage;
+        use crate::muse::memvid_store::MuseStore;
 
-        let domain_path = gido_paths::muse_domain_dir("skills").join("proposals.jsonl");
-        let root_path = gido_paths::muse_dir().join("proposals.jsonl");
+        let store_path = gido_paths::muse_memvid();
+        let store = MuseStore::open_or_create(store_path)?;
 
-        // Use domain dir if it exists or can be created; fall back to root
-        let storage_path = if domain_path.parent().is_some_and(|p| p.exists())
-            || std::fs::create_dir_all(domain_path.parent().unwrap_or(&domain_path)).is_ok()
-        {
-            domain_path
-        } else {
-            root_path
-        };
-
-        let storage = JsonlStorage::new(storage_path);
-
-        for proposal in proposals {
-            storage.append(proposal).await?;
+        for (i, proposal) in proposals.iter().enumerate() {
+            let uri = format!("{}{}", ScopeRegistry::MUSE_PROPOSAL, i);
+            let content = serde_json::to_string(proposal)
+                .map_err(|e| format!("Failed to serialize proposal: {}", e))?;
+            store.put_and_commit(&uri, &uri, content.as_bytes(), vec![]).await?;
         }
 
         Ok(())

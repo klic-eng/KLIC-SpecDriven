@@ -4,8 +4,9 @@
 //! Hermes Agent ABC 패턴에서 영감받음.
 
 use crate::muse::search::{SearchResult, SearchSource};
-use crate::muse::memory::Memory as MuseMemory;
-use crate::sponte::mem::Memory as SponteMemory;
+use crate::muse::memvid_store::MuseStore;
+use crate::muse::scopes::ScopeRegistry;
+use crate::sponte::memvid_beliefs::SponteStore;
 use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::Instant;
@@ -71,29 +72,57 @@ pub trait MemoryProvider: Send + Sync {
 // MuseMemoryProvider — 세션 범위 빠른 조회
 // ---------------------------------------------------------------------------
 
-/// MUSE Memory를 감싸는 세션 스코프 프로바이더.
-/// 비동기 Memory에 대한 동기 브릿지를 제공.
+/// MUSE Store를 감싸는 세션 스코프 프로바이더.
+/// 비동기 Store에 대한 동기 브릿지를 제공.
 pub struct MuseMemoryProvider {
-    inner: Arc<MuseMemory>,
+    inner: Arc<MuseStore>,
     domain_name: String,
 }
 
 impl MuseMemoryProvider {
-    pub fn new(memory: MuseMemory) -> Self {
+    pub fn new(store: MuseStore) -> Self {
         Self {
-            inner: Arc::new(memory),
+            inner: Arc::new(store),
             domain_name: "session".to_string(),
         }
     }
 }
 
-/// tokio 런타임 없는 테스트 환경을 위해 동기화된 브릿지.
-/// 프로덕션에서는 tokio runtime이 있으므로 `block_on`이 정상 동작함.
-fn sync_bridge<F, T>(future: F) -> T
+/// Sync-async bridge for `MuseMemoryProvider` (sync trait impl over async store).
+///
+/// # Safety contract
+///
+/// This function **must not** be called from within an existing tokio runtime.
+/// Doing so would panic at `Runtime::new()` or cause a deadlock at `block_on`.
+/// The guard below detects this and returns an error instead of panicking.
+///
+/// # Limitations
+///
+/// This is a best-effort guard using `Handle::try_current()`. It detects
+/// tokio multi-threaded and current-thread runtimes. It does NOT detect
+/// other async runtimes (async-std, smol, etc.).
+///
+/// # Cost
+///
+/// Creates a **new** tokio runtime per call. This is intentional for
+/// correctness (avoids shared runtime lifecycle issues) but means this
+/// function should NOT be used in hot paths. Callers needing throughput
+/// should use async APIs directly.
+fn sync_bridge<F, T>(future: F) -> Result<T, String>
 where
-    F: std::future::Future<Output = T>,
+    F: std::future::Future<Output = Result<T, String>>,
 {
-    let rt = tokio::runtime::Runtime::new().expect("tokio runtime creation failed");
+    // Fail-fast: detect existing tokio runtime context
+    if tokio::runtime::Handle::try_current().is_ok() {
+        return Err(
+            "sync_bridge called from within an active tokio runtime — \
+             this would deadlock. Use the async API directly instead."
+                .to_string(),
+        );
+    }
+
+    let rt = tokio::runtime::Runtime::new()
+        .map_err(|e| format!("tokio runtime creation failed: {}", e))?;
     rt.block_on(future)
 }
 
@@ -103,40 +132,46 @@ impl MemoryProvider for MuseMemoryProvider {
     }
 
     fn store(&mut self, key: &str, value: &str, _domain: &str) -> Result<(), String> {
-        let inner: Arc<MuseMemory> = Arc::clone(&self.inner);
-        sync_bridge(inner.store(key, value))
+        let inner = Arc::clone(&self.inner);
+        let uri = format!("{}{}", ScopeRegistry::MUSE_SESSION, key);
+        sync_bridge(inner.put_and_commit(&uri, key, value.as_bytes(), vec![]))?;
+        Ok(())
     }
 
     fn recall(&self, key: &str) -> Result<Option<String>, String> {
-        let inner: Arc<MuseMemory> = Arc::clone(&self.inner);
-        sync_bridge(inner.recall(key))
+        let inner = Arc::clone(&self.inner);
+        let uri = format!("{}{}", ScopeRegistry::MUSE_SESSION, key);
+        match sync_bridge(inner.get_frame_by_uri(&uri)) {
+            Ok(bytes) => Ok(Some(String::from_utf8_lossy(&bytes).to_string())),
+            Err(_) => Ok(None),
+        }
     }
 
     fn search(&self, query: &str, limit: usize) -> Result<Vec<SearchResult>, String> {
-        let inner: Arc<MuseMemory> = Arc::clone(&self.inner);
-        let values = sync_bridge(inner.search_prefix(query))?;
+        let inner = Arc::clone(&self.inner);
+        let results = sync_bridge(inner.search(query, limit, Some(ScopeRegistry::MUSE_SESSION), 200))?;
 
-        Ok(values
+        Ok(results
             .into_iter()
             .take(limit)
             .enumerate()
-            .map(|(i, content)| SearchResult {
+            .map(|(i, entry)| SearchResult {
                 id: format!("session:{i}"),
-                content,
-                score: 1.0 - (i as f64 * 0.1),
+                content: entry.text,
+                score: entry.score.unwrap_or(1.0 - (i as f32 * 0.1)) as f64,
                 source: SearchSource::Fallback,
             })
             .collect())
     }
 
     fn snapshot(&self) -> MemorySnapshot {
-        // search_prefix("")로 모든 값을 가져와 마크다운 직렬화
-        let values = sync_bridge(self.inner.search_prefix("")).unwrap_or_default();
+        // Use scope enumeration (not FTS) so empty stores and unindexed data work
+        let entries = sync_bridge(self.inner.get_by_scope(ScopeRegistry::MUSE_SESSION)).unwrap_or_default();
         let mut md = String::from("# Session Memory\n\n");
-        for value in &values {
-            md.push_str(&format!("- {}\n", value));
+        for entry in &entries {
+            md.push_str(&format!("- {}\n", entry.text));
         }
-        if values.is_empty() {
+        if entries.is_empty() {
             md.push_str("_No session entries._\n");
         }
         MemorySnapshot::new(md)
@@ -151,17 +186,17 @@ impl MemoryProvider for MuseMemoryProvider {
 // SponteMemoryProvider — 영구 신념 기억
 // ---------------------------------------------------------------------------
 
-/// Sponte Memory를 감싸는 신념 기반 프로바이더.
-/// 파일 기반 지속성을 제공하며 모든 섹션을 검색.
+/// Sponte Store를 감싸는 신념 기반 프로바이더.
+/// memvid 기반 지속성을 제공하며 모든 섹션을 검색.
 pub struct SponteMemoryProvider {
-    inner: SponteMemory,
+    inner: SponteStore,
     domain_name: String,
 }
 
 impl SponteMemoryProvider {
-    pub fn new(memory: SponteMemory) -> Self {
+    pub fn new(store: SponteStore) -> Self {
         Self {
-            inner: memory,
+            inner: store,
             domain_name: "beliefs".to_string(),
         }
     }
@@ -174,68 +209,62 @@ impl MemoryProvider for SponteMemoryProvider {
 
     fn store(&mut self, _key: &str, value: &str, _domain: &str) -> Result<(), String> {
         // 신념 도메인은 confirmed_facts에 추가
-        self.inner.confirmed_facts.push(value.to_string());
-        Ok(())
+        let mut memory = self.inner.load()?;
+        memory.confirmed_facts.push(value.to_string());
+        self.inner.save(&memory)
     }
 
     fn recall(&self, key: &str) -> Result<Option<String>, String> {
-        // 모든 섹션에서 부분문자열 검색
-        let all_entries: Vec<&String> = self
-            .inner
-            .confirmed_facts
-            .iter()
-            .chain(&self.inner.active_hypotheses)
-            .chain(&self.inner.rejected_hypotheses)
-            .chain(&self.inner.bad_patterns)
-            .chain(&self.inner.useful_patterns)
-            .chain(&self.inner.open_questions)
-            .chain(&self.inner.strategy_skills)
+        // Load full memory and search all sections for substring match
+        let memory = self.inner.load()?;
+        let all_items: Vec<&String> = memory.confirmed_facts.iter()
+            .chain(memory.active_hypotheses.iter())
+            .chain(memory.rejected_hypotheses.iter())
+            .chain(memory.bad_patterns.iter())
+            .chain(memory.useful_patterns.iter())
+            .chain(memory.open_questions.iter())
+            .chain(memory.strategy_skills.iter())
             .collect();
-
-        let found = all_entries
-            .into_iter()
-            .find(|e| e.contains(key))
-            .cloned();
-
-        Ok(found)
+        for item in &all_items {
+            if item.to_lowercase().contains(&key.to_lowercase()) {
+                return Ok(Some((*item).clone()));
+            }
+        }
+        Ok(None)
     }
 
     fn search(&self, query: &str, limit: usize) -> Result<Vec<SearchResult>, String> {
-        let sections: Vec<(&str, &[String])> = {
-            let m = &self.inner;
-            vec![
-                ("confirmed", &m.confirmed_facts),
-                ("active", &m.active_hypotheses),
-                ("rejected", &m.rejected_hypotheses),
-                ("bad", &m.bad_patterns),
-                ("useful", &m.useful_patterns),
-                ("open", &m.open_questions),
-                ("strategy", &m.strategy_skills),
-            ]
-        };
+        // Use load + filter instead of FTS to avoid "Lexical index not built" errors
+        let memory = self.inner.load()?;
+        let all_items: Vec<(String, String)> = memory.confirmed_facts.iter()
+            .chain(memory.active_hypotheses.iter())
+            .chain(memory.rejected_hypotheses.iter())
+            .chain(memory.bad_patterns.iter())
+            .chain(memory.useful_patterns.iter())
+            .chain(memory.open_questions.iter())
+            .chain(memory.strategy_skills.iter())
+            .enumerate()
+            .map(|(i, s)| (format!("beliefs:{}", i), s.clone()))
+            .collect();
 
-        let mut results = Vec::new();
-        let query_lower = query.to_lowercase();
+        let q = query.to_lowercase();
+        let matched: Vec<SearchResult> = all_items.into_iter()
+            .filter(|(_, text)| text.to_lowercase().contains(&q))
+            .take(limit)
+            .map(|(id, content)| SearchResult {
+                id,
+                content,
+                score: 1.0,
+                source: SearchSource::Fallback,
+            })
+            .collect();
 
-        for (section_name, entries) in sections {
-            for (i, entry) in entries.iter().enumerate() {
-                if entry.to_lowercase().contains(&query_lower) {
-                    results.push(SearchResult {
-                        id: format!("beliefs:{}:{i}", section_name),
-                        content: entry.clone(),
-                        score: 1.0,
-                        source: SearchSource::Fallback,
-                    });
-                }
-            }
-        }
-
-        results.truncate(limit);
-        Ok(results)
+        Ok(matched)
     }
 
     fn snapshot(&self) -> MemorySnapshot {
-        MemorySnapshot::new(self.inner.to_markdown())
+        let md = self.inner.export_markdown().unwrap_or_else(|_| "# Sponte Memory\n\n(empty)".to_string());
+        MemorySnapshot::new(md)
     }
 
     fn domain(&self) -> &str {
@@ -327,19 +356,34 @@ mod tests {
     use super::*;
     use crate::muse::storage::JsonlStorage;
 
-    /// 테스트용 임시 JsonlStorage 생성
-    fn temp_storage() -> JsonlStorage {
+    /// 테스트용 임시 MuseStore 생성 (unique per call to avoid lock contention)
+    fn temp_muse_store() -> MuseStore {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static COUNTER: AtomicU64 = AtomicU64::new(0);
+        let id = COUNTER.fetch_add(1, Ordering::Relaxed);
         let dir = std::env::temp_dir().join("gido_test_muse_provider");
         std::fs::create_dir_all(&dir).ok();
-        JsonlStorage::new(dir.join("test_memory.jsonl"))
+        let path = dir.join(&format!("test_muse_{}_{}.muse", std::process::id(), id));
+        MuseStore::create(path).unwrap()
+    }
+
+    /// 테스트용 임시 SponteStore 생성 (unique per call)
+    fn temp_sponte_store() -> SponteStore {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static COUNTER: AtomicU64 = AtomicU64::new(0);
+        let id = COUNTER.fetch_add(1, Ordering::Relaxed);
+        let dir = std::env::temp_dir().join("gido_test_sponte_provider");
+        std::fs::create_dir_all(&dir).ok();
+        let path = dir.join(&format!("test_sponte_{}_{}.sponte", std::process::id(), id));
+        SponteStore::create(path).unwrap()
     }
 
     // --- MuseMemoryProvider ---
 
     #[test]
     fn muse_store_and_recall() {
-        let storage = temp_storage();
-        let mut provider = MuseMemoryProvider::new(MuseMemory::new(storage));
+        let store = temp_muse_store();
+        let mut provider = MuseMemoryProvider::new(store);
         provider.initialize().unwrap();
 
         provider.store("color", "blue", "session").unwrap();
@@ -349,30 +393,30 @@ mod tests {
 
     #[test]
     fn muse_recall_missing_key_returns_none() {
-        let storage = temp_storage();
-        let provider = MuseMemoryProvider::new(MuseMemory::new(storage));
+        let store = temp_muse_store();
+        let provider = MuseMemoryProvider::new(store);
         let result = provider.recall("nonexistent").unwrap();
         assert!(result.is_none());
     }
 
     #[test]
     fn muse_search_prefix() {
-        let storage = temp_storage();
-        let mut provider = MuseMemoryProvider::new(MuseMemory::new(storage));
+        let store = temp_muse_store();
+        let mut provider = MuseMemoryProvider::new(store);
         provider.initialize().unwrap();
 
         provider.store("config:theme", "dark", "session").unwrap();
         provider.store("config:lang", "ko", "session").unwrap();
         provider.store("other:key", "val", "session").unwrap();
 
-        let results = provider.search("config:", 10).unwrap();
+        let results = provider.search("config", 10).unwrap();
         assert_eq!(results.len(), 2);
     }
 
     #[test]
     fn muse_snapshot_contains_stored_data() {
-        let storage = temp_storage();
-        let mut provider = MuseMemoryProvider::new(MuseMemory::new(storage));
+        let store = temp_muse_store();
+        let mut provider = MuseMemoryProvider::new(store);
         provider.initialize().unwrap();
 
         provider.store("note", "hello world", "session").unwrap();
@@ -383,20 +427,17 @@ mod tests {
 
     #[test]
     fn muse_domain_is_session() {
-        let storage = temp_storage();
-        let provider = MuseMemoryProvider::new(MuseMemory::new(storage));
+        let store = temp_muse_store();
+        let provider = MuseMemoryProvider::new(store);
         assert_eq!(provider.domain(), "session");
     }
 
     // --- SponteMemoryProvider ---
 
-    fn default_sponte_memory() -> SponteMemory {
-        SponteMemory::default()
-    }
-
     #[test]
     fn sponte_store_appends_to_confirmed_facts() {
-        let mut provider = SponteMemoryProvider::new(default_sponte_memory());
+        let store = temp_sponte_store();
+        let mut provider = SponteMemoryProvider::new(store);
         provider.initialize().unwrap();
 
         provider.store("", "new fact learned", "beliefs").unwrap();
@@ -406,50 +447,59 @@ mod tests {
 
     #[test]
     fn sponte_recall_searches_all_sections() {
-        let mut mem = default_sponte_memory();
-        mem.useful_patterns.push("use trait bounds".to_string());
+        let store = temp_sponte_store();
+        let mut memory = crate::sponte::mem::Memory::default();
+        memory.useful_patterns.push("use trait bounds".to_string());
+        store.save(&memory).unwrap();
 
-        let provider = SponteMemoryProvider::new(mem);
+        let provider = SponteMemoryProvider::new(store);
         let result = provider.recall("trait bounds").unwrap();
         assert_eq!(result, Some("use trait bounds".to_string()));
     }
 
     #[test]
     fn sponte_recall_missing_returns_none() {
-        let provider = SponteMemoryProvider::new(default_sponte_memory());
+        let store = temp_sponte_store();
+        let provider = SponteMemoryProvider::new(store);
         let result = provider.recall("nothing here").unwrap();
         assert!(result.is_none());
     }
 
     #[test]
     fn sponte_search_substring_across_sections() {
-        let mut mem = default_sponte_memory();
-        mem.confirmed_facts.push("rust async is hard".to_string());
-        mem.bad_patterns.push("avoid async in tests".to_string());
+        let store = temp_sponte_store();
+        let mut memory = crate::sponte::mem::Memory::default();
+        memory.confirmed_facts.push("rust async is hard".to_string());
+        memory.bad_patterns.push("avoid async in tests".to_string());
+        store.save(&memory).unwrap();
 
-        let provider = SponteMemoryProvider::new(mem);
+        let provider = SponteMemoryProvider::new(store);
         let results = provider.search("async", 10).unwrap();
         assert_eq!(results.len(), 2);
     }
 
     #[test]
     fn sponte_search_respects_limit() {
-        let mut mem = default_sponte_memory();
+        let store = temp_sponte_store();
+        let mut memory = crate::sponte::mem::Memory::default();
         for i in 0..5 {
-            mem.confirmed_facts.push(format!("fact number {}", i));
+            memory.confirmed_facts.push(format!("fact number {}", i));
         }
+        store.save(&memory).unwrap();
 
-        let provider = SponteMemoryProvider::new(mem);
+        let provider = SponteMemoryProvider::new(store);
         let results = provider.search("fact", 2).unwrap();
         assert_eq!(results.len(), 2);
     }
 
     #[test]
     fn sponte_snapshot_calls_to_markdown() {
-        let mut mem = default_sponte_memory();
-        mem.confirmed_facts.push("test fact".to_string());
+        let store = temp_sponte_store();
+        let mut memory = crate::sponte::mem::Memory::default();
+        memory.confirmed_facts.push("test fact".to_string());
+        store.save(&memory).unwrap();
 
-        let provider = SponteMemoryProvider::new(mem);
+        let provider = SponteMemoryProvider::new(store);
         let snap = provider.snapshot();
         assert!(snap.content.contains("Sponte Memory"));
         assert!(snap.content.contains("test fact"));
@@ -457,7 +507,8 @@ mod tests {
 
     #[test]
     fn sponte_domain_is_beliefs() {
-        let provider = SponteMemoryProvider::new(default_sponte_memory());
+        let store = temp_sponte_store();
+        let provider = SponteMemoryProvider::new(store);
         assert_eq!(provider.domain(), "beliefs");
     }
 
@@ -465,9 +516,10 @@ mod tests {
 
     #[test]
     fn composite_store_propagates_to_both() {
-        let storage = temp_storage();
-        let muse = MuseMemoryProvider::new(MuseMemory::new(storage));
-        let sponte = SponteMemoryProvider::new(default_sponte_memory());
+        let muse_store = temp_muse_store();
+        let sponte_store = temp_sponte_store();
+        let muse = MuseMemoryProvider::new(muse_store);
+        let sponte = SponteMemoryProvider::new(sponte_store);
 
         let mut composite = CompositeProvider::new(muse, sponte);
         composite.initialize().unwrap();
@@ -481,13 +533,15 @@ mod tests {
 
     #[test]
     fn composite_recall_muse_first_then_sponte() {
-        let storage = temp_storage();
-        let mut muse = MuseMemoryProvider::new(MuseMemory::new(storage));
+        let muse_store = temp_muse_store();
+        let mut muse = MuseMemoryProvider::new(muse_store);
         muse.store("overlap", "from muse", "session").unwrap();
 
-        let mut mem = default_sponte_memory();
-        mem.confirmed_facts.push("overlap from sponte".to_string());
-        let sponte = SponteMemoryProvider::new(mem);
+        let sponte_store = temp_sponte_store();
+        let mut memory = crate::sponte::mem::Memory::default();
+        memory.confirmed_facts.push("overlap from sponte".to_string());
+        sponte_store.save(&memory).unwrap();
+        let sponte = SponteMemoryProvider::new(sponte_store);
 
         let composite = CompositeProvider::new(muse, sponte);
         // Muse에 "overlap" 키가 있으므로 Muse 결과 우선
@@ -497,9 +551,10 @@ mod tests {
 
     #[test]
     fn composite_search_deduplicates_by_id() {
-        let storage = temp_storage();
-        let muse = MuseMemoryProvider::new(MuseMemory::new(storage));
-        let sponte = SponteMemoryProvider::new(default_sponte_memory());
+        let muse_store = temp_muse_store();
+        let muse = MuseMemoryProvider::new(muse_store);
+        let sponte_store = temp_sponte_store();
+        let sponte = SponteMemoryProvider::new(sponte_store);
 
         let composite = CompositeProvider::new(muse, sponte);
         // 빈 상태에서 빈 결과
@@ -509,11 +564,13 @@ mod tests {
 
     #[test]
     fn composite_snapshot_contains_both() {
-        let storage = temp_storage();
-        let muse = MuseMemoryProvider::new(MuseMemory::new(storage));
-        let mut mem = default_sponte_memory();
-        mem.confirmed_facts.push("sponte fact".to_string());
-        let sponte = SponteMemoryProvider::new(mem);
+        let muse_store = temp_muse_store();
+        let muse = MuseMemoryProvider::new(muse_store);
+        let sponte_store = temp_sponte_store();
+        let mut memory = crate::sponte::mem::Memory::default();
+        memory.confirmed_facts.push("sponte fact".to_string());
+        sponte_store.save(&memory).unwrap();
+        let sponte = SponteMemoryProvider::new(sponte_store);
 
         let composite = CompositeProvider::new(muse, sponte);
         let snap = composite.snapshot();
@@ -524,9 +581,10 @@ mod tests {
 
     #[test]
     fn composite_domain_is_composite() {
-        let storage = temp_storage();
-        let muse = MuseMemoryProvider::new(MuseMemory::new(storage));
-        let sponte = SponteMemoryProvider::new(default_sponte_memory());
+        let muse_store = temp_muse_store();
+        let muse = MuseMemoryProvider::new(muse_store);
+        let sponte_store = temp_sponte_store();
+        let sponte = SponteMemoryProvider::new(sponte_store);
         let composite = CompositeProvider::new(muse, sponte);
         assert_eq!(composite.domain(), "composite");
     }
@@ -553,5 +611,33 @@ mod tests {
         assert_eq!(ctx.turn_number, 5);
         assert_eq!(ctx.track, "spec");
         assert_eq!(ctx.project_name, "gido");
+    }
+
+    // --- sync_bridge tests ---
+
+    #[test]
+    fn sync_bridge_fails_inside_tokio_context() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let result = rt.block_on(async {
+            // Called from within tokio — should fail fast
+            sync_bridge(async { Ok::<_, String>("should not reach") })
+        });
+        assert!(result.is_err());
+        let msg = result.unwrap_err();
+        assert!(msg.contains("sync_bridge called from within an active tokio runtime"), "unexpected error: {}", msg);
+    }
+
+    #[test]
+    fn sync_bridge_works_outside_tokio_context() {
+        // Called from sync context — should work
+        let result = sync_bridge(async { Ok::<_, String>("hello") });
+        assert_eq!(result.unwrap(), "hello");
+    }
+
+    #[test]
+    fn sync_bridge_propagates_inner_error() {
+        let result = sync_bridge(async { Err::<(), _>("inner error".to_string()) });
+        assert!(result.is_err());
+        assert_eq!(result.unwrap_err(), "inner error");
     }
 }

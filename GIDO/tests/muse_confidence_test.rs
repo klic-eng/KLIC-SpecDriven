@@ -69,14 +69,14 @@ fn test_decay_rate() {
 
 #[tokio::test]
 async fn test_calculate_for_suggestion() {
-    use std::path::PathBuf;
-    use tempfile::TempDir;
-
-    let temp_dir = TempDir::new().unwrap();
-    let feedback_path: PathBuf = temp_dir.path().join("feedback.jsonl");
+    // Set up GIDO_HOME environment variable to use temp directory
+    let temp_dir = tempfile::TempDir::new().unwrap();
+    std::env::set_var("GIDO_HOME", temp_dir.path());
+    let gido_dir = temp_dir.path().join(".gido").join("muse");
+    std::fs::create_dir_all(&gido_dir).unwrap();
 
     // Create feedback store and save feedback
-    let feedback_store = gido::muse::feedback::FeedbackStore::new(&feedback_path);
+    let feedback_store = gido::muse::feedback::FeedbackStore::new().await.unwrap();
     feedback_store
         .save(&Feedback::new(
             "test".to_string(),

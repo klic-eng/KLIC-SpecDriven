@@ -47,7 +47,7 @@ export function AcceptanceRateChart({ acceptanceRate, totalSuggestions }: Accept
         </PieChart>
       </ResponsiveContainer>
       <div className="mt-4 text-center">
-        <p className="text-3xl font-bold  dark:">{acceptanceRate.toFixed(1)}%</p>
+        <p className="text-3xl font-bold text-gray-900 dark:text-gray-100">{acceptanceRate.toFixed(1)}%</p>
         <p className="text-sm text-gray-500 dark:text-gray-400">수락률</p>
       </div>
     </div>

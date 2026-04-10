@@ -1,18 +1,22 @@
 use colored::Colorize;
+use gido::gido_paths;
 use gido::sponte::mem::{HypothesisState, Memory};
+use gido::sponte::memvid_beliefs::SponteStore;
 use gido::sponte::results;
 use gido::sponte::veritas::Verdict;
 use gido::sponte::Track;
 
 pub fn handle_query(
     track: Track,
-    project: &str,
+    _project: &str,
     failures: bool,
     confirmed: bool,
     hypotheses: bool,
 ) -> Result<(), String> {
-    let sponte_root = gido::gido_paths::gido_dir().join("sponte");
-    let mem = Memory::load(&track.memory_path(&sponte_root, project))?;
+    let store_path = gido_paths::sponte_memvid(track.as_str())
+        .map_err(|e| format!("sponte_memvid path failed: {e}"))?;
+    let store = SponteStore::open_or_create(store_path)?;
+    let mem = store.load()?;
 
     println!(
         "\n{} Sponte Query — {} 트랙",
@@ -39,7 +43,8 @@ pub fn handle_query(
         }
 
         // DISCARD/CRASH from results
-        let results_path = track.experiments_path(&sponte_root, project);
+        let sponte_root = gido_paths::gido_dir().join("sponte");
+        let results_path = track.experiments_path(&sponte_root, "");
         let all_results = results::load_results(&results_path).unwrap_or_default();
         let failed: Vec<_> = all_results
             .iter()

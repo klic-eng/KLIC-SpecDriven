@@ -3,28 +3,43 @@
 use gido::muse::{
     errors::ErrorLearning,
     memory::Memory,
+    memvid_store::MuseStore,
     observer::Observer,
     rules::{Rule, RuleManager, RulePriority},
-    storage::JsonlStorage,
     sync::{ConflictResolution, SyncEngine},
 };
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use tempfile::TempDir;
+
+fn temp_muse_store() -> MuseStore {
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+    let id = COUNTER.fetch_add(1, Ordering::Relaxed);
+    let dir = std::env::temp_dir().join("gido_test_phase2");
+    std::fs::create_dir_all(&dir).ok();
+    let path = dir.join(format!("test_{}_{}.muse", std::process::id(), id));
+    MuseStore::create(path).unwrap()
+}
 
 #[tokio::test]
 async fn test_phase2_full_data_flow() {
     let temp_dir = TempDir::new().unwrap();
-    let storage_path = temp_dir.path().join("observations.jsonl");
-    let storage = JsonlStorage::new(storage_path.clone());
+    let store = temp_muse_store();
     let observer = Observer::new();
-    let memory = Memory::new(JsonlStorage::new(storage_path));
+    let memory = Memory::new(temp_muse_store());
 
     // 1. Observer로 관찰
     let obs = observer
         .observe_event("UserPromptSubmit", serde_json::json!({"prompt": "test"}))
         .await;
 
-    // 2. Storage에 저장
-    storage.append(&obs).await.unwrap();
+    // 2. Store에 저장
+    let uri = format!("gido://muse/observation/{}", obs.id);
+    let json_bytes = serde_json::to_vec(&obs).unwrap();
+    store
+        .put_and_commit(&uri, &obs.id, &json_bytes, vec![("type", "observation")])
+        .await
+        .unwrap();
 
     // 3. Memory에 기억
     memory.store("last_prompt", "test").await.unwrap();
@@ -61,8 +76,8 @@ async fn test_phase2_rules_and_errors() {
 #[tokio::test]
 async fn test_phase2_sync_with_conflict_resolution() {
     let temp_dir = TempDir::new().unwrap();
-    let storage = JsonlStorage::new(temp_dir.path().join("observations.jsonl"));
-    let sync = SyncEngine::new(temp_dir.path(), storage);
+    let store = temp_muse_store();
+    let sync = SyncEngine::new(temp_dir.path(), Arc::new(store));
 
     // 충돌 상황 시뮬레이션
     let md_path = temp_dir.path().join("memory.md");

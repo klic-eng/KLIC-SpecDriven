@@ -3,6 +3,7 @@ use gido::gido_paths;
 use gido::sponte::dispatch;
 use gido::sponte::efficiency;
 use gido::sponte::mem::Memory;
+use gido::sponte::memvid_beliefs::SponteStore;
 use gido::sponte::metric::MetricConfig;
 use gido::sponte::orchestrator::{self, ExperimentContext};
 use gido::sponte::parallel::ParallelConfig;
@@ -96,13 +97,11 @@ pub fn handle_run(
     // Parse strategy_interval from program.md (default 30)
     let strategy_interval = parse_strategy_interval(&sponte_root, &track, project);
 
-    // Load or create mem.md
-    let mem_path = track.memory_path(&sponte_root, project);
-    let mut mem = if mem_path.exists() {
-        Memory::load(&mem_path)?
-    } else {
-        Memory::default()
-    };
+    // Load or create mem.md via SponteStore
+    let sponte_store_path = gido_paths::sponte_memvid(track.as_str())
+        .map_err(|e| e.to_string())?;
+    let sponte_store = SponteStore::open_or_create(sponte_store_path)?;
+    let mut mem = sponte_store.load().unwrap_or_default();
 
     // Load or create session.md
     let session_path = track.session_path(&sponte_root, project);
@@ -254,7 +253,7 @@ pub fn handle_run(
                 eprintln!("  ⚠ {msg}");
             }
         }
-        mem.save(&mem_path)?;
+        sponte_store.save(&mem)?;
 
         // Save session.md after each round
         session.save(&session_path)?;
@@ -301,7 +300,7 @@ pub fn handle_run(
                 eprintln!("  {} 전략 사이클 실패: {e}", "⚠".yellow());
             } else {
                 // Reload mem and session after strategy changes
-                mem = Memory::load(&mem_path).unwrap_or(mem);
+                mem = sponte_store.load().unwrap_or(mem);
                 session = Session::load(&session_path).unwrap_or(session);
             }
         }

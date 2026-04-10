@@ -178,13 +178,11 @@ export async function exportInstincts(options?: ExportOptions): Promise<Blob> {
   return response.blob();
 }
 
-export async function importInstincts(file: File): Promise<ImportResult> {
-  const formData = new FormData();
-  formData.append('file', file);
-
+export async function importInstincts(instincts: unknown[]): Promise<ImportResult> {
   const response = await fetch('/api/muse/instincts/import', {
     method: 'POST',
-    body: formData,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(instincts),
   });
 
   if (!response.ok) throw new Error('Import failed');
@@ -301,7 +299,7 @@ export async function updateMemoryContent(type: 'soul' | 'memory', content: stri
 }
 
 export async function searchMemory(query: string): Promise<ContextSearchResult> {
-  return fetchApi<ContextSearchResult>(`/muse/memory/search?q=${encodeURIComponent(query)}`);
+  return fetchApi<ContextSearchResult>(`/muse/memory/search?query=${encodeURIComponent(query)}`);
 }
 
 // ==================== Context Search ====================

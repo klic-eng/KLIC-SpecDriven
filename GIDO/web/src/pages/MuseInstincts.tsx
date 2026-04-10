@@ -38,10 +38,15 @@ export function MuseInstincts() {
     },
   });
 
-  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      importMutation.mutate(file);
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      importMutation.mutate(Array.isArray(data) ? data : [data]);
+    } catch {
+      alert('Failed to parse instincts file. Expected JSON array.');
     }
   };
 
@@ -92,7 +97,7 @@ export function MuseInstincts() {
             onClick={() => setSelectedDomain(undefined)}
             className={`px-3 py-1.5  text-sm transition-colors ${
               !selectedDomain
-                ? ' text-white'
+                ? 'bg-blue-600 text-white'
                 : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
             }`}
           >
@@ -104,7 +109,7 @@ export function MuseInstincts() {
               onClick={() => setSelectedDomain(domain)}
               className={`px-3 py-1.5  text-sm transition-colors ${
                 selectedDomain === domain
-                  ? ' text-white'
+                  ? 'bg-blue-600 text-white'
                   : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
               }`}
             >

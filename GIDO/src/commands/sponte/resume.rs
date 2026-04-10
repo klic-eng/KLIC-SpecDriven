@@ -1,6 +1,7 @@
 use colored::Colorize;
 use gido::gido_paths;
 use gido::sponte::mem::Memory;
+use gido::sponte::memvid_beliefs::SponteStore;
 use gido::sponte::session::Session;
 use gido::sponte::Track;
 
@@ -60,24 +61,28 @@ pub fn handle_resume(track: Track, project: &str) -> Result<(), String> {
         session.current_strategy
     );
 
-    // Load mem.md stats if available
-    let mem_path = track.memory_path(&sponte_root, project);
-    if mem_path.exists() {
-        let mem = Memory::load(&mem_path)?;
-        println!();
-        println!("  {} memory.md 통계", "📋".bold());
-        println!(
-            "    확정 사실: {}  |  활성 가설: {}  |  거부 가설: {}",
-            mem.confirmed_facts.len().to_string().green(),
-            mem.active_hypotheses.len().to_string().yellow(),
-            mem.rejected_hypotheses.len().to_string().red(),
-        );
-        println!(
-            "    나쁜 패턴: {}  |  유용 패턴: {}  |  미결 질문: {}",
-            mem.bad_patterns.len().to_string().red(),
-            mem.useful_patterns.len().to_string().green(),
-            mem.open_questions.len().to_string().yellow(),
-        );
+    // Load mem.md stats from SponteStore if available
+    let sponte_store_path = gido_paths::sponte_memvid(track.as_str())
+        .map_err(|e| e.to_string())?;
+    if sponte_store_path.exists() {
+        if let Ok(sponte_store) = SponteStore::open(sponte_store_path) {
+            if let Ok(mem) = sponte_store.load() {
+                println!();
+                println!("  {} memory.md 통계", "📋".bold());
+                println!(
+                    "    확정 사실: {}  |  활성 가설: {}  |  거부 가설: {}",
+                    mem.confirmed_facts.len().to_string().green(),
+                    mem.active_hypotheses.len().to_string().yellow(),
+                    mem.rejected_hypotheses.len().to_string().red(),
+                );
+                println!(
+                    "    나쁜 패턴: {}  |  유용 패턴: {}  |  미결 질문: {}",
+                    mem.bad_patterns.len().to_string().red(),
+                    mem.useful_patterns.len().to_string().green(),
+                    mem.open_questions.len().to_string().yellow(),
+                );
+            }
+        }
     }
 
     println!("{}", "─".repeat(50).dimmed());

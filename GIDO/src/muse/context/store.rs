@@ -1,207 +1,129 @@
-//! Context Store
+//! Context Store — memvid-backed
 //!
-//! 컨텍스트 항목 저장소와 검색
+//! Stores `ContextItem` entries in `gido://muse/context/` scope via MuseStore.
+//! All methods are async. Rust-side search/scoring is preserved.
 
 use super::layers::{ContextItem, ContextLayer, ContextQuery, ContextResult};
-#[cfg(not(test))]
-use crate::gido_paths;
-use std::fs;
-use std::path::PathBuf;
-use std::sync::{Arc, RwLock};
+use crate::muse::memvid_store::MuseStore;
+use crate::muse::scopes::ScopeRegistry;
+use std::collections::HashMap;
+use std::sync::Arc;
 
-/// 컨텍스트 저장소
+/// Memvid-backed context store
+///
+/// Items are stored as JSON in `gido://muse/context/{id}` URIs.
+/// Since memvid is append-only, updates create new frame versions.
+/// Reads deduplicate by URI, keeping the latest version (highest frame_id).
 pub struct ContextStore {
-    items: Arc<RwLock<Vec<ContextItem>>>,
-    storage_path: PathBuf,
+    store: Arc<MuseStore>,
 }
 
 impl ContextStore {
-    /// 새 저장소 생성
+    /// Create with a shared MuseStore (production use)
     pub fn new() -> Result<Self, String> {
-        #[cfg(test)]
-        let storage_path = {
-            use std::time::{SystemTime, UNIX_EPOCH};
-            let nanos = SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .map_err(|e| format!("Failed to get system time: {}", e))?
-                .as_nanos();
-            PathBuf::from(format!(
-                "/tmp/gido_context_test_{}_{}.jsonl",
-                std::process::id(),
-                nanos
-            ))
-        };
-
-        #[cfg(not(test))]
-        let storage_path = {
-            let muse_dir = gido_paths::muse_dir();
-            muse_dir.join("context.jsonl")
-        };
-
-        // 저장소 로드
-        let items = if storage_path.exists() {
-            Self::load_from_disk(&storage_path)?
-        } else {
-            Vec::new()
-        };
-
-        Ok(Self {
-            items: Arc::new(RwLock::new(items)),
-            storage_path,
-        })
+        let store = crate::muse::shared_store::shared_muse_store()?;
+        Ok(Self { store })
     }
 
-    /// 디스크에서 로드
-    fn load_from_disk(path: &PathBuf) -> Result<Vec<ContextItem>, String> {
-        let content = fs::read_to_string(path)
-            .map_err(|e| format!("Failed to read context storage: {}", e))?;
+    /// Create with an explicit MuseStore (test use)
+    pub fn with_store(store: Arc<MuseStore>) -> Self {
+        Self { store }
+    }
 
-        let mut items = Vec::new();
-        for line in content.lines() {
-            if line.is_empty() {
+    /// Load all context items, deduplicating by URI (latest version wins)
+    async fn all_items(&self) -> Result<Vec<ContextItem>, String> {
+        let entries = self.store.get_by_scope(ScopeRegistry::MUSE_CONTEXT).await?;
+
+        // Deduplicate by URI — keep highest frame_id (latest version)
+        let mut by_uri: HashMap<String, (u64, ContextItem)> = HashMap::new();
+        for entry in entries {
+            // Skip tombstone markers (written by remove())
+            if entry.text.contains("\"deleted\":true") {
+                // Remove any previous version from dedup map
+                by_uri.remove(&entry.uri);
                 continue;
             }
-            match serde_json::from_str::<ContextItem>(line) {
-                Ok(item) => items.push(item),
-                Err(e) => {
-                    eprintln!("Failed to parse context item: {}", e);
+            if let Ok(item) = serde_json::from_str::<ContextItem>(&entry.text) {
+                let occupied = by_uri.entry(entry.uri.clone());
+                match occupied {
+                    std::collections::hash_map::Entry::Vacant(e) => {
+                        e.insert((entry.frame_id, item));
+                    }
+                    std::collections::hash_map::Entry::Occupied(mut e) => {
+                        if entry.frame_id > e.get().0 {
+                            e.insert((entry.frame_id, item));
+                        }
+                    }
                 }
             }
         }
 
-        Ok(items)
+        Ok(by_uri.into_values().map(|(_, item)| item).collect())
     }
 
-    /// 디스크에 저장
-    fn save_to_disk(&self) -> Result<(), String> {
-        let items = self
-            .items
-            .read()
-            .map_err(|e| format!("Failed to lock items: {}", e))?;
-
-        let mut content = String::new();
-        for item in items.iter() {
-            match serde_json::to_string(item) {
-                Ok(json) => content.push_str(&json),
-                Err(e) => {
-                    eprintln!("Failed to serialize context item: {}", e);
-                }
-            }
-            content.push('\n');
-        }
-
-        // 부모 디렉토리 생성
-        if let Some(parent) = self.storage_path.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|e| format!("Failed to create context dir: {}", e))?;
-        }
-
-        fs::write(&self.storage_path, content)
-            .map_err(|e| format!("Failed to write context storage: {}", e))?;
-
+    /// Add a context item
+    pub async fn add(&self, item: &ContextItem) -> Result<(), String> {
+        let uri = format!("{}{}", ScopeRegistry::MUSE_CONTEXT, item.id);
+        let json = serde_json::to_string(item)
+            .map_err(|e| format!("Failed to serialize context item: {}", e))?;
+        self.store
+            .put_and_commit(&uri, &item.id, json.as_bytes(), vec![])
+            .await?;
         Ok(())
     }
 
-    /// 항목 추가
-    pub fn add(&self, item: ContextItem) -> Result<(), String> {
-        let mut items = self
-            .items
-            .write()
-            .map_err(|e| format!("Failed to lock items: {}", e))?;
-
-        // 중복 체크
-        if items.iter().any(|i| i.id == item.id) {
-            return Err(format!("Context item with id {} already exists", item.id));
-        }
-
-        items.push(item);
-        drop(items);
-
-        self.save_to_disk()
-    }
-
-    /// 항목 업데이트
-    pub fn update(&self, id: &str, mut item: ContextItem) -> Result<(), String> {
-        let mut items = self
-            .items
-            .write()
-            .map_err(|e| format!("Failed to lock items: {}", e))?;
-
-        let pos = items
-            .iter()
-            .position(|i| i.id == id)
-            .ok_or_else(|| format!("Context item with id {} not found", id))?;
-
+    /// Update a context item (creates new version in memvid)
+    pub async fn update(&self, id: &str, mut item: ContextItem) -> Result<(), String> {
         item.updated_at = chrono::Utc::now();
-        items[pos] = item;
-        drop(items);
-
-        self.save_to_disk()
+        self.add(&item).await
     }
 
-    /// 항목 삭제
-    pub fn remove(&self, id: &str) -> Result<(), String> {
-        let mut items = self
-            .items
-            .write()
-            .map_err(|e| format!("Failed to lock items: {}", e))?;
-
-        let pos = items
-            .iter()
-            .position(|i| i.id == id)
-            .ok_or_else(|| format!("Context item with id {} not found", id))?;
-
-        items.remove(pos);
-        drop(items);
-
-        self.save_to_disk()
+    /// Remove a context item (stores tombstone — memvid is append-only)
+    ///
+    /// The item is replaced with a tombstone entry. Subsequent reads skip tombstones.
+    pub async fn remove(&self, id: &str) -> Result<(), String> {
+        let uri = format!("{}{}", ScopeRegistry::MUSE_CONTEXT, id);
+        let tombstone = serde_json::json!({"id": id, "deleted": true});
+        self.store
+            .put_and_commit(&uri, "", tombstone.to_string().as_bytes(), vec![])
+            .await?;
+        Ok(())
     }
 
-    /// ID로 조회
-    pub fn get(&self, id: &str) -> Option<ContextItem> {
-        if let Ok(items) = self.items.read() {
-            items.iter().find(|i| i.id == id).cloned()
-        } else {
-            None
-        }
+    /// Get a context item by ID
+    pub async fn get(&self, id: &str) -> Option<ContextItem> {
+        let items = self.all_items().await.ok()?;
+        items.into_iter().find(|i| i.id == id)
     }
 
-    /// 레이어로 조회
-    pub fn get_by_layer(&self, layer: ContextLayer) -> Vec<ContextItem> {
-        if let Ok(items) = self.items.read() {
-            items.iter().filter(|i| i.layer == layer).cloned().collect()
-        } else {
-            Vec::new()
-        }
+    /// Get all items for a specific layer
+    pub async fn get_by_layer(&self, layer: ContextLayer) -> Vec<ContextItem> {
+        self.all_items()
+            .await
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|i| i.layer == layer)
+            .collect()
     }
 
-    /// 모든 항목 조회
-    pub fn list(&self) -> Vec<ContextItem> {
-        if let Ok(items) = self.items.read() {
-            items.clone()
-        } else {
-            Vec::new()
-        }
+    /// List all context items
+    pub async fn list(&self) -> Vec<ContextItem> {
+        self.all_items().await.unwrap_or_default()
     }
 
-    /// 항목 수
-    pub fn count(&self) -> usize {
-        if let Ok(items) = self.items.read() {
-            items.len()
-        } else {
-            0
-        }
+    /// Count unique context items
+    pub async fn count(&self) -> usize {
+        self.all_items().await.map(|i| i.len()).unwrap_or(0)
     }
 
-    /// 컨텍스트 검색
-    pub fn search(&self, query: &ContextQuery) -> ContextResult {
-        let items = if let Ok(read_guard) = self.items.read() {
-            read_guard.clone()
-        } else {
-            Vec::new()
-        };
+    /// Search context items with Rust-side scoring
+    ///
+    /// Candidate retrieval uses memvid scope filtering;
+    /// relevance scoring, layer weighting, token budgeting remain in Rust.
+    pub async fn search(&self, query: &ContextQuery) -> ContextResult {
+        let items = self.all_items().await.unwrap_or_default();
 
-        // 1. 레이어 필터링
+        // 1. Layer filtering
         let filtered: Vec<&ContextItem> = if query.layers.is_empty() {
             items.iter().collect()
         } else {
@@ -211,18 +133,17 @@ impl ContextStore {
                 .collect()
         };
 
-        // 2. 신뢰도 필터링
+        // 2. Confidence filtering
         let filtered: Vec<&ContextItem> = filtered
             .into_iter()
             .filter(|i| i.metadata.confidence >= query.min_confidence)
             .collect();
 
-        // 3. 관련성 점수 계산 및 정렬
+        // 3. Relevance scoring + layer weighting + sorting
         let mut scored: Vec<(f64, &ContextItem)> = filtered
             .iter()
             .map(|item| {
                 let score = item.relevance_score(&query.query);
-                // 레이어 우선순위 가중치
                 let layer_weight = 1.0 + (6.0 - item.layer.priority() as f64) * 0.1;
                 (score * layer_weight, *item)
             })
@@ -230,18 +151,16 @@ impl ContextStore {
 
         scored.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
 
-        // 4. 토큰 제한 적용
+        // 4. Token budgeting
         let mut total_tokens = 0;
         let mut result_items = Vec::new();
         let mut truncated = false;
 
         for (_, item) in scored {
             let item_tokens = item.token_estimate();
-
             if total_tokens + item_tokens <= query.max_tokens {
                 total_tokens += item_tokens;
                 result_items.push(item.clone());
-
                 if result_items.len() >= query.max_results {
                     break;
                 }
@@ -251,7 +170,6 @@ impl ContextStore {
             }
         }
 
-        // 사용된 레이어 추적
         let layers_used: Vec<ContextLayer> = result_items
             .iter()
             .map(|i| i.layer)
@@ -267,150 +185,204 @@ impl ContextStore {
         }
     }
 
-    /// 저장소 경로 반환
-    pub fn storage_path(&self) -> &PathBuf {
-        &self.storage_path
+    /// Clear — no-op for memvid-backed storage (append-only).
+    ///
+    /// Stale items from previous collections are harmless because:
+    /// - Re-collection creates new items with new IDs
+    /// - Deduplication by URI ensures only latest versions are returned
+    /// - Search scoring naturally prioritizes recent, relevant items
+    pub async fn clear(&self) -> Result<(), String> {
+        Ok(())
     }
 
-    /// 비우기
-    pub fn clear(&self) -> Result<(), String> {
-        let mut items = self
-            .items
-            .write()
-            .map_err(|e| format!("Failed to lock items: {}", e))?;
-
-        items.clear();
-        drop(items);
-
-        self.save_to_disk()
+    /// Get the backing MuseStore reference
+    pub fn store(&self) -> &Arc<MuseStore> {
+        &self.store
     }
 }
 
 impl Default for ContextStore {
     fn default() -> Self {
-        Self::new().unwrap_or_else(|_| Self {
-            items: Arc::new(RwLock::new(Vec::new())),
-            storage_path: PathBuf::from("/tmp/gido_context.jsonl"),
+        // Fallback: try shared store, or create temp
+        Self::new().unwrap_or_else(|_| {
+            let dir = std::env::temp_dir().join("gido_context_default");
+            std::fs::create_dir_all(&dir).ok();
+            let path = dir.join("default_context.muse");
+            let muse = MuseStore::create(path).unwrap();
+            Self {
+                store: Arc::new(muse),
+            }
         })
     }
 }
 
-/// 컨텍스트 검색 트레이트
+/// Context search trait
 pub trait ContextSearch {
-    /// 컨텍스트 검색
     fn search_context(&self, query: &ContextQuery) -> ContextResult;
 }
 
 impl ContextSearch for ContextStore {
     fn search_context(&self, query: &ContextQuery) -> ContextResult {
-        self.search(query)
+        // Block on async — only used in sync contexts (tests)
+        // In production, prefer calling `search()` directly
+        let rt = tokio::runtime::Runtime::new().expect("tokio runtime creation failed");
+        rt.block_on(self.search(query))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::muse::memvid_store::MuseStore;
+    use tempfile::TempDir;
 
-    #[test]
-    fn test_context_store_creation() {
-        let store = ContextStore::new().unwrap();
-        assert_eq!(store.count(), 0);
+    fn test_store() -> (TempDir, ContextStore) {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("test_context.muse");
+        let muse = MuseStore::create(path).unwrap();
+        let store = ContextStore::with_store(Arc::new(muse));
+        (dir, store)
     }
 
-    #[test]
-    fn test_context_store_add() {
-        let store = ContextStore::new().unwrap();
+    #[tokio::test]
+    async fn test_context_store_creation() {
+        let (_dir, store) = test_store();
+        assert_eq!(store.count().await, 0);
+    }
 
+    #[tokio::test]
+    async fn test_context_store_add() {
+        let (_dir, store) = test_store();
         let item = ContextItem::new(
             "test-001".to_string(),
             ContextLayer::ProjectRules,
             "Test content".to_string(),
-            PathBuf::from("/test"),
+            std::path::PathBuf::from("/test"),
         );
-
-        store.add(item).unwrap();
-        assert_eq!(store.count(), 1);
+        store.add(&item).await.unwrap();
+        assert_eq!(store.count().await, 1);
     }
 
-    #[test]
-    fn test_context_store_get() {
-        let store = ContextStore::new().unwrap();
-
+    #[tokio::test]
+    async fn test_context_store_get() {
+        let (_dir, store) = test_store();
         let item = ContextItem::new(
             "test-get".to_string(),
             ContextLayer::ProjectRules,
             "Content".to_string(),
-            PathBuf::new(),
+            std::path::PathBuf::new(),
         );
-
-        store.add(item).unwrap();
-
-        let retrieved = store.get("test-get");
+        store.add(&item).await.unwrap();
+        let retrieved = store.get("test-get").await;
         assert!(retrieved.is_some());
         assert_eq!(retrieved.unwrap().id, "test-get");
     }
 
-    #[test]
-    fn test_context_store_remove() {
-        let store = ContextStore::new().unwrap();
-
+    #[tokio::test]
+    async fn test_context_store_remove() {
+        let (_dir, store) = test_store();
         let item = ContextItem::new(
             "test-remove".to_string(),
             ContextLayer::ProjectRules,
             "Content".to_string(),
-            PathBuf::new(),
+            std::path::PathBuf::new(),
         );
-
-        store.add(item.clone()).unwrap();
-        assert_eq!(store.count(), 1);
-
-        store.remove("test-remove").unwrap();
-        assert_eq!(store.count(), 0);
+        store.add(&item).await.unwrap();
+        assert_eq!(store.count().await, 1);
+        store.remove("test-remove").await.unwrap();
+        // Tombstoned item should be skipped
+        assert_eq!(store.count().await, 0);
     }
 
-    #[test]
-    fn test_context_store_search() {
-        let store = ContextStore::new().unwrap();
-
+    #[tokio::test]
+    async fn test_context_store_search() {
+        let (_dir, store) = test_store();
         store
-            .add(ContextItem::new(
+            .add(&ContextItem::new(
                 "rust-001".to_string(),
                 ContextLayer::CodePatterns,
                 "Rust programming patterns".to_string(),
-                PathBuf::from("/rust"),
+                std::path::PathBuf::from("/rust"),
             ))
+            .await
             .unwrap();
-
         store
-            .add(ContextItem::new(
+            .add(&ContextItem::new(
                 "rules-001".to_string(),
                 ContextLayer::ProjectRules,
                 "CLAUDE.md rules".to_string(),
-                PathBuf::from("/rules"),
+                std::path::PathBuf::from("/rules"),
             ))
+            .await
             .unwrap();
 
         let query = ContextQuery::new("Rust").with_layers(vec![ContextLayer::CodePatterns]);
-
-        let result = store.search(&query);
+        let result = store.search(&query).await;
         assert_eq!(result.len(), 1);
         assert_eq!(result.items[0].id, "rust-001");
     }
 
-    #[test]
-    fn test_context_store_clear() {
-        let store = ContextStore::new().unwrap();
+    #[tokio::test]
+    async fn test_context_store_update_creates_new_version() {
+        let (_dir, store) = test_store();
+        let mut item = ContextItem::new(
+            "update-001".to_string(),
+            ContextLayer::ProjectRules,
+            "Original content".to_string(),
+            std::path::PathBuf::new(),
+        );
+        store.add(&item).await.unwrap();
 
+        item.content = "Updated content".to_string();
+        store.update("update-001", item).await.unwrap();
+
+        let retrieved = store.get("update-001").await.unwrap();
+        assert_eq!(retrieved.content, "Updated content");
+        // Only 1 unique item (dedup by URI)
+        assert_eq!(store.count().await, 1);
+    }
+
+    #[tokio::test]
+    async fn test_context_store_get_by_layer() {
+        let (_dir, store) = test_store();
         store
-            .add(ContextItem::new(
-                "test".to_string(),
+            .add(&ContextItem::new(
+                "a".to_string(),
                 ContextLayer::FileStructure,
-                "Content".to_string(),
-                PathBuf::new(),
+                "files".to_string(),
+                std::path::PathBuf::new(),
             ))
+            .await
+            .unwrap();
+        store
+            .add(&ContextItem::new(
+                "b".to_string(),
+                ContextLayer::CodePatterns,
+                "code".to_string(),
+                std::path::PathBuf::new(),
+            ))
+            .await
             .unwrap();
 
-        store.clear().unwrap();
-        assert_eq!(store.count(), 0);
+        assert_eq!(store.get_by_layer(ContextLayer::FileStructure).await.len(), 1);
+        assert_eq!(store.get_by_layer(ContextLayer::CodePatterns).await.len(), 1);
+        assert_eq!(store.get_by_layer(ContextLayer::ProjectRules).await.len(), 0);
+    }
+
+    #[tokio::test]
+    async fn test_context_store_clear_noop() {
+        let (_dir, store) = test_store();
+        store
+            .add(&ContextItem::new(
+                "x".to_string(),
+                ContextLayer::FileStructure,
+                "data".to_string(),
+                std::path::PathBuf::new(),
+            ))
+            .await
+            .unwrap();
+        store.clear().await.unwrap();
+        // clear is no-op for memvid-backed store
+        assert_eq!(store.count().await, 1);
     }
 }

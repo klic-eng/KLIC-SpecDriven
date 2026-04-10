@@ -44,8 +44,11 @@ fn test_confidence_bounds() {
 #[tokio::test]
 async fn test_feedback_store_save_and_load() {
     let temp_dir = tempfile::TempDir::new().unwrap();
-    let file_path = temp_dir.path().join("feedback.jsonl");
-    let store = FeedbackStore::new(&file_path);
+    std::env::set_var("GIDO_HOME", temp_dir.path());
+    let gido_dir = temp_dir.path().join(".gido").join("muse");
+    std::fs::create_dir_all(&gido_dir).unwrap();
+
+    let store = FeedbackStore::new().await.unwrap();
 
     let feedback = Feedback::new("test-001".to_string(), FeedbackAction::Accept, None);
     store.save(&feedback).await.unwrap();

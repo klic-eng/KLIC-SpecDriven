@@ -3,11 +3,22 @@
 use chrono::Utc;
 use gido::muse::{
     markdown::{MarkdownEntry, MarkdownStorage, MarkdownType},
-    storage::JsonlStorage,
+    memvid_store::MuseStore,
     sync::MarkdownSync,
     types::Observation,
 };
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use tempfile::TempDir;
+
+fn temp_muse_store() -> MuseStore {
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+    let id = COUNTER.fetch_add(1, Ordering::Relaxed);
+    let dir = std::env::temp_dir().join("gido_test_phase2_5");
+    std::fs::create_dir_all(&dir).ok();
+    let path = dir.join(format!("test_{}_{}.muse", std::process::id(), id));
+    MuseStore::create(path).unwrap()
+}
 
 #[tokio::test]
 async fn test_phase2_5_full_workflow() {
@@ -42,15 +53,9 @@ async fn test_phase2_5_full_workflow() {
 #[tokio::test]
 async fn test_phase2_5_sync_workflow() {
     let temp_dir = TempDir::new().unwrap();
+    let store = temp_muse_store();
 
-    // JSONL에 테스트 데이터
-    let jsonl_path = temp_dir
-        .path()
-        .join(".gido")
-        .join("muse")
-        .join("observations.jsonl");
-    let jsonl_storage = JsonlStorage::new(jsonl_path.clone());
-
+    // Store에 테스트 데이터
     let obs = Observation {
         id: "test-001".to_string(),
         timestamp: Utc::now(),
@@ -60,20 +65,22 @@ async fn test_phase2_5_sync_workflow() {
             "description": "Test description"
         }),
     };
-    jsonl_storage.append(&obs).await.unwrap();
+    let uri = format!("gido://muse/observation/{}", obs.id);
+    let json_bytes = serde_json::to_vec(&obs).unwrap();
+    store
+        .put_and_commit(&uri, &obs.id, &json_bytes, vec![("type", "observation")])
+        .await
+        .unwrap();
 
     // Markdown 저장소
     let md_storage = MarkdownStorage::new(temp_dir.path());
     md_storage.initialize().await.unwrap();
 
-    // 동기화 (create new instances to avoid move)
-    let sync = MarkdownSync::new(
-        JsonlStorage::new(jsonl_path),
-        MarkdownStorage::new(temp_dir.path()),
-    );
+    // 동기화
+    let sync = MarkdownSync::new(Arc::new(store), MarkdownStorage::new(temp_dir.path()));
     sync.sync_to_memory().await.unwrap();
 
-    // 확인 (read from original md_storage)
+    // 확인
     let memory = md_storage.read(MarkdownType::Memory).await.unwrap();
     assert!(memory.contains("자동 동기화된 패턴"));
     assert!(memory.contains("Test Pattern"));
@@ -82,19 +89,13 @@ async fn test_phase2_5_sync_workflow() {
 #[tokio::test]
 async fn test_phase2_5_heartbeat_workflow() {
     let temp_dir = TempDir::new().unwrap();
+    let store = temp_muse_store();
 
     let storage = MarkdownStorage::new(temp_dir.path());
     storage.initialize().await.unwrap();
 
-    let jsonl_path = temp_dir
-        .path()
-        .join(".gido")
-        .join("muse")
-        .join("observations.jsonl");
-    let jsonl_storage = JsonlStorage::new(jsonl_path);
-
     // sync for log_heartbeat
-    let sync = MarkdownSync::new(jsonl_storage, MarkdownStorage::new(temp_dir.path()));
+    let sync = MarkdownSync::new(Arc::new(store), MarkdownStorage::new(temp_dir.path()));
     sync.log_heartbeat("Test session completed").await.unwrap();
 
     let heartbeat = storage.read(MarkdownType::Heartbeat).await.unwrap();

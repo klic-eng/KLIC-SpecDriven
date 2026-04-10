@@ -90,19 +90,16 @@ pub async fn show_status(memory_domain: Option<String>) -> Result<(), String> {
     check_file("suggestions.jsonl", &gido_paths::muse_suggestions_jsonl());
     check_file("feedback.jsonl", &gido_paths::muse_feedback_jsonl());
 
-    check_file("context.jsonl", &gido_paths::muse_context_jsonl());
-
     println!("\nMarkdown Files:");
     check_file("SOUL.md", &gido_paths::soul_md());
     check_file("MEMORY.md", &gido_paths::memory_md());
     check_file("HEARTBEAT.md", &gido_paths::heartbeat_md());
 
-    // 6-layer context status
-    let context_path = gido_paths::muse_context_jsonl();
-    if context_path.exists() {
+    // 6-layer context status (memvid-backed, no file existence check)
+    {
         use gido::muse::context::{ContextCollectorService, ContextLayer};
         if let Ok(service) = ContextCollectorService::new() {
-            if let Ok(status) = service.status() {
+            if let Ok(status) = service.status().await {
                 if status.total_items > 0 {
                     println!("\n6-Layer Context ({} items):", status.total_items);
                     for layer in ContextLayer::all() {
@@ -123,9 +120,6 @@ pub async fn show_status(memory_domain: Option<String>) -> Result<(), String> {
                 }
             }
         }
-    } else {
-        println!("\n6-Layer Context: ⚪ Not collected");
-        println!("  Run 'gido muse collect' to start context collection");
     }
 
     Ok(())
@@ -136,11 +130,11 @@ pub async fn show_stats() -> Result<(), String> {
     use gido::gido_paths;
     use gido::muse::feedback::{FeedbackAction, FeedbackStore};
     use gido::muse::generators::Suggestion;
-    use gido::muse::storage::JsonlStorage;
+    use gido::muse::memvid_store::MuseStore;
 
     println!("{} MUSE Statistics\n", "📊".cyan());
 
-    let feedback_store = FeedbackStore::new(&gido_paths::muse_feedback_jsonl());
+    let feedback_store = FeedbackStore::new().await?;
 
     // Overall feedback statistics
     let all_feedback = feedback_store.load_all().await?;
@@ -165,16 +159,18 @@ pub async fn show_stats() -> Result<(), String> {
         println!("  Accept Rate: {:.1}%", rate * 100.0);
     }
 
-    // Pattern/suggestion counts
-    let pattern_storage = JsonlStorage::new(gido_paths::muse_patterns_jsonl());
-    let suggestion_storage = JsonlStorage::new(gido_paths::muse_suggestions_jsonl());
+    // Pattern/suggestion counts from memvid
+    let store = MuseStore::open_or_create(gido_paths::muse_memvid())?;
 
-    let pattern_count: Vec<serde_json::Value> =
-        pattern_storage.load_all().await.unwrap_or_default();
-    let suggestion_count: Vec<Suggestion> = suggestion_storage.load_all().await.unwrap_or_default();
+    let pattern_values = store.get_json_by_scope("gido://muse/pattern/").await.unwrap_or_default();
+    let suggestion_values = store.get_json_by_scope("gido://muse/suggestion/").await.unwrap_or_default();
+    let suggestion_count: Vec<Suggestion> = suggestion_values
+        .into_iter()
+        .filter_map(|v| serde_json::from_value(v).ok())
+        .collect();
 
     println!("\nPatterns & Suggestions:");
-    println!("  Patterns Detected: {}", pattern_count.len());
+    println!("  Patterns Detected: {}", pattern_values.len());
     println!("  Suggestions Generated: {}", suggestion_count.len());
 
     Ok(())

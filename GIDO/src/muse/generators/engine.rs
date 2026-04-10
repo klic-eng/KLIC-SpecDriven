@@ -6,8 +6,9 @@ use super::{Generator, Suggestion, SuggestionType};
 use super::{HookGenerator, RuleGenerator, SkillGenerator, SpecDeficiencyGenerator};
 use crate::gido_paths;
 use crate::muse::analyzers::AnalyzerResult;
-use crate::muse::storage::JsonlStorage;
+use crate::muse::memvid_store::MuseStore;
 use serde_json::Value;
+use std::sync::Arc;
 
 /// 통합 생성기 엔진
 pub struct GeneratorEngine {
@@ -19,16 +20,19 @@ pub struct GeneratorEngine {
     hook: HookGenerator,
     /// 스펙 결핍 생성기
     spec_deficiency: SpecDeficiencyGenerator,
+    /// memvid store
+    store: Arc<MuseStore>,
 }
 
 impl GeneratorEngine {
     /// 새 엔진 생성
-    pub fn new() -> Self {
+    pub fn new(store: Arc<MuseStore>) -> Self {
         Self {
             skill: SkillGenerator::new(),
             rule: RuleGenerator::default(),
             hook: HookGenerator::new(),
             spec_deficiency: SpecDeficiencyGenerator::new(),
+            store,
         }
     }
 
@@ -61,17 +65,16 @@ impl GeneratorEngine {
 
     /// suggestions.jsonl에 저장
     pub async fn save_suggestions(&self, suggestions: &[Suggestion]) -> Result<(), String> {
-        let storage = JsonlStorage::new(gido_paths::muse_dir().join("suggestions.jsonl"));
-
-        for suggestion in suggestions {
+        for (i, suggestion) in suggestions.iter().enumerate() {
             // Convert Suggestion to serde_json::Value
             let json_value: Value = serde_json::to_value(suggestion)
                 .map_err(|e| format!("Failed to serialize suggestion: {}", e))?;
 
-            storage
-                .append(&json_value)
-                .await
-                .map_err(|e| format!("Failed to save suggestion: {}", e))?;
+            let uri = format!("{}{}", crate::muse::scopes::ScopeRegistry::MUSE_SUGGESTION, i);
+            let content = json_value.to_string();
+            self.store
+                .put_and_commit(&uri, &uri, content.as_bytes(), vec![])
+                .await?;
         }
 
         Ok(())
@@ -79,9 +82,7 @@ impl GeneratorEngine {
 
     /// suggestions.jsonl에서 로드
     pub async fn load_suggestions(&self) -> Result<Vec<Suggestion>, String> {
-        let storage = JsonlStorage::new(gido_paths::muse_dir().join("suggestions.jsonl"));
-
-        let values = storage.load_all().await?;
+        let values = self.store.get_json_by_scope(crate::muse::scopes::ScopeRegistry::MUSE_SUGGESTION).await?;
 
         // Convert serde_json::Value back to Suggestion
         let mut suggestions = Vec::new();
@@ -109,6 +110,13 @@ impl GeneratorEngine {
 
 impl Default for GeneratorEngine {
     fn default() -> Self {
-        Self::new()
+        // For backward compatibility, create store from default path
+        let path = gido_paths::muse_memvid();
+        let store = MuseStore::open_or_create(path).unwrap_or_else(|_| {
+            // Fallback to creating in temp if default path fails
+            let tmp = std::env::temp_dir().join("gido_muse_default.muse");
+            MuseStore::create(tmp).unwrap()
+        });
+        Self::new(Arc::new(store))
     }
 }

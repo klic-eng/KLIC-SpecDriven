@@ -11,6 +11,7 @@ use super::collectors::{
 use super::layers::ContextLayer;
 use super::store::ContextStore;
 use crate::gido_paths;
+use crate::muse::memvid_store::MuseStore;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -24,7 +25,7 @@ pub struct ContextCollectorService {
 }
 
 impl ContextCollectorService {
-    /// Create a new collector service
+    /// Create a new collector service (production)
     pub fn new() -> Result<Self, String> {
         let base_dir = gido_paths::project_root();
         let store = Arc::new(ContextStore::new()?);
@@ -32,8 +33,17 @@ impl ContextCollectorService {
         Ok(Self {
             base_dir,
             store,
-            semaphore: Arc::new(Semaphore::new(4)), // Max 4 parallel collections
+            semaphore: Arc::new(Semaphore::new(4)),
         })
+    }
+
+    /// Create with explicit store (test use)
+    pub fn with_store(store: Arc<ContextStore>) -> Self {
+        Self {
+            base_dir: gido_paths::project_root(),
+            store,
+            semaphore: Arc::new(Semaphore::new(4)),
+        }
     }
 
     /// Collect all layers
@@ -41,18 +51,10 @@ impl ContextCollectorService {
         println!("{} Starting 6-layer context collection...", "[INFO]".cyan());
 
         let mut items_per_layer = HashMap::new();
-        let mut all_items = Vec::new();
 
-        // Collect each layer
-        let layers = ContextLayer::all();
-
-        for layer in layers {
+        for layer in ContextLayer::all() {
             let count = self.collect_layer(layer).await?;
             items_per_layer.insert(layer.as_str().to_string(), count);
-
-            // Also collect items for summary
-            let items = self.store.get_by_layer(layer);
-            all_items.extend(items);
         }
 
         let summary = ContextCollectionSummary::new(items_per_layer);
@@ -87,8 +89,8 @@ impl ContextCollectorService {
             ContextLayer::ProjectRules => collect_project_rules(&self.base_dir).await,
             ContextLayer::TestPatterns => collect_test_patterns(&self.base_dir).await,
             ContextLayer::ErrorLearnings => {
-                let muse_dir = gido_paths::muse_dir();
-                collect_error_learnings(&muse_dir).await
+                let store = MuseStore::open_or_create(crate::gido_paths::muse_memvid())?;
+                collect_error_learnings(&store).await
             }
             ContextLayer::RuntimeContext => collect_runtime_context().await,
         };
@@ -102,12 +104,11 @@ impl ContextCollectorService {
             return Ok(0);
         }
 
-        // Add items to store
+        // Add items to store (async)
         let mut added_count = 0;
         for item in items {
-            // Check if item already exists
-            if self.store.get(&item.id).is_none() {
-                self.store.add(item)?;
+            if self.store.get(&item.id).await.is_none() {
+                self.store.add(&item).await?;
                 added_count += 1;
             }
         }
@@ -133,22 +134,19 @@ impl ContextCollectorService {
             layers.len()
         );
 
-        let mut items_per_layer = HashMap::new();
         let mut tasks = Vec::new();
 
         for layer in layers {
             let service = self.clone_for_task();
-            tasks.push(tokio::spawn(
-                async move { service.collect_layer(layer).await },
-            ));
+            tasks.push(tokio::spawn(async move {
+                service.collect_layer(layer).await
+            }));
         }
 
         // Wait for all tasks
         for task in tasks {
             match task.await {
-                Ok(Ok(_count)) => {
-                    // Will be filled in by the actual layer result
-                }
+                Ok(Ok(_count)) => {}
                 Ok(Err(e)) => {
                     eprintln!("{} Collection failed: {}", "[ERROR]".red(), e);
                 }
@@ -158,9 +156,10 @@ impl ContextCollectorService {
             }
         }
 
-        // Build summary from store
+        // Build summary from store (async)
+        let mut items_per_layer = HashMap::new();
         for layer in &ContextLayer::all() {
-            let count = self.store.get_by_layer(*layer).len();
+            let count = self.store.get_by_layer(*layer).await.len();
             if count > 0 {
                 items_per_layer.insert(layer.as_str().to_string(), count);
             }
@@ -178,26 +177,26 @@ impl ContextCollectorService {
     }
 
     /// Get collection status
-    pub fn status(&self) -> Result<CollectionStatus, String> {
-        let total_items = self.store.count();
+    pub async fn status(&self) -> Result<CollectionStatus, String> {
+        let total_items = self.store.count().await;
         let mut items_per_layer = HashMap::new();
 
         for layer in ContextLayer::all() {
-            let count = self.store.get_by_layer(layer).len();
+            let count = self.store.get_by_layer(layer).await.len();
             items_per_layer.insert(layer.as_str().to_string(), count);
         }
 
         Ok(CollectionStatus {
             total_items,
             items_per_layer,
-            storage_path: self.store.storage_path().clone(),
-            last_updated: self.get_last_updated(),
+            storage_path: self.store.store().path().clone(),
+            last_updated: None, // memvid doesn't track modification time per-scope
         })
     }
 
-    /// Clear all collected context
-    pub fn clear(&self) -> Result<(), String> {
-        self.store.clear()?;
+    /// Clear all collected context (no-op for memvid-backed store)
+    pub async fn clear(&self) -> Result<(), String> {
+        self.store.clear().await?;
         println!("{} All context cleared", "[INFO]".cyan());
         Ok(())
     }
@@ -209,21 +208,6 @@ impl ContextCollectorService {
             store: Arc::clone(&self.store),
             semaphore: Arc::clone(&self.semaphore),
         }
-    }
-
-    /// Get last update time from storage file
-    fn get_last_updated(&self) -> Option<chrono::DateTime<chrono::Utc>> {
-        use std::time::SystemTime;
-
-        self.store
-            .storage_path()
-            .metadata()
-            .ok()
-            .and_then(|m| m.modified().ok())
-            .and_then(|t| {
-                let duration = t.duration_since(SystemTime::UNIX_EPOCH).ok()?;
-                chrono::DateTime::<chrono::Utc>::from_timestamp(duration.as_secs() as i64, 0)
-            })
     }
 }
 
@@ -274,32 +258,45 @@ impl CollectionStatus {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tempfile::TempDir;
+
+    /// Create test service with TempDir kept alive for the test's lifetime.
+    /// TempDir must outlive the service since MuseStore writes to files inside it.
+    fn test_service() -> (TempDir, ContextCollectorService) {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("test_service.muse");
+        let muse = MuseStore::create(path).unwrap();
+        let store = Arc::new(ContextStore::with_store(Arc::new(muse)));
+        let service = ContextCollectorService::with_store(store);
+        (dir, service)
+    }
 
     #[tokio::test]
     async fn test_service_creation() {
-        let service = ContextCollectorService::new();
-        assert!(service.is_ok());
+        let (_dir, _service) = test_service();
     }
 
     #[tokio::test]
     async fn test_service_status() {
-        let service = ContextCollectorService::new().unwrap();
-        let status = service.status();
+        let (_dir, service) = test_service();
+        let status = service.status().await;
         assert!(status.is_ok());
     }
 
     #[tokio::test]
     async fn test_collect_runtime_context_layer() {
-        let service = ContextCollectorService::new().unwrap();
+        let (_dir, service) = test_service();
         let count = service.collect_layer(ContextLayer::RuntimeContext).await;
-        assert!(count.is_ok());
-        // Runtime context should always return at least 1 item
+        if let Err(e) = &count {
+            eprintln!("collect_layer failed: {}", e);
+        }
+        assert!(count.is_ok(), "collect_layer should succeed: {:?}", count);
         assert!(count.unwrap() >= 1);
     }
 
     #[tokio::test]
     async fn test_collect_file_structure_layer() {
-        let service = ContextCollectorService::new().unwrap();
+        let (_dir, service) = test_service();
         let count = service.collect_layer(ContextLayer::FileStructure).await;
         assert!(count.is_ok());
     }

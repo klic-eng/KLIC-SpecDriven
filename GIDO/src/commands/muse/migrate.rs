@@ -21,3 +21,56 @@ pub async fn handle_migrate() -> Result<(), String> {
     );
     Ok(())
 }
+
+/// Handle memvid migration (JSONL → .muse, mem.md → .sponte)
+pub async fn handle_memvid_migrate(
+    rollback: bool,
+    sponte_track: Option<&str>,
+) -> Result<(), String> {
+    if rollback {
+        println!("Rolling back MUSE memvid migration...");
+        gido::muse::migrate::rollback_muse().await?;
+        println!("MUSE rollback complete. Restored .jsonl files.");
+
+        if let Some(track) = sponte_track {
+            println!("Rolling back Sponte {} track...", track);
+            gido::sponte::migrate::rollback_sponte(track)?;
+            println!("Sponte rollback complete. Restored mem.md.");
+        }
+        return Ok(());
+    }
+
+    // MUSE migration
+    println!("Migrating MUSE JSONL → .muse...");
+    let result = gido::muse::migrate::migrate_muse().await?;
+    if result.entries.is_empty() && result.total_records == 0 {
+        println!("No JSONL files to migrate (or .muse already exists).");
+    } else {
+        println!(
+            "Migrated {} records across {} files → {}",
+            result.total_records,
+            result.entries.len(),
+            result.muse_path.display()
+        );
+        for entry in &result.entries {
+            println!(
+                "  {} ({} records, backed up: {})",
+                entry.filename, entry.records_imported, entry.backed_up
+            );
+        }
+    }
+
+    // Sponte migration (optional)
+    if let Some(track) = sponte_track {
+        println!("Migrating Sponte {} track: mem.md → .sponte...", track);
+        let count = gido::sponte::migrate::migrate_sponte(track)?;
+        if count > 0 {
+            println!("Migrated {} beliefs from mem.md.", count);
+        } else {
+            println!("No mem.md to migrate (or .sponte already exists).");
+        }
+    }
+
+    println!("Memvid migration complete.");
+    Ok(())
+}

@@ -1,12 +1,20 @@
 // tests/muse_memory_test.rs
-use gido::muse::{memory::Memory, storage::JsonlStorage};
-use tempfile::TempDir;
+use gido::muse::{memory::Memory, memvid_store::MuseStore};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+fn temp_muse_store() -> MuseStore {
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+    let id = COUNTER.fetch_add(1, Ordering::Relaxed);
+    let dir = std::env::temp_dir().join("gido_test_memory");
+    std::fs::create_dir_all(&dir).ok();
+    let path = dir.join(format!("test_{}_{}.muse", std::process::id(), id));
+    MuseStore::create(path).unwrap()
+}
 
 #[tokio::test]
 async fn test_memory_store_and_recall() {
-    let temp_dir = TempDir::new().unwrap();
-    let storage = JsonlStorage::new(temp_dir.path().join("observations.jsonl"));
-    let memory = Memory::new(storage);
+    let store = temp_muse_store();
+    let memory = Memory::new(store);
 
     // 기억 저장
     memory.store("test-key", "test-value").await.unwrap();
@@ -18,9 +26,8 @@ async fn test_memory_store_and_recall() {
 
 #[tokio::test]
 async fn test_memory_recall_nonexistent() {
-    let temp_dir = TempDir::new().unwrap();
-    let storage = JsonlStorage::new(temp_dir.path().join("observations.jsonl"));
-    let memory = Memory::new(storage);
+    let store = temp_muse_store();
+    let memory = Memory::new(store);
 
     let recalled = memory.recall("nonexistent-key").await.unwrap();
     assert_eq!(recalled, None);
@@ -28,9 +35,8 @@ async fn test_memory_recall_nonexistent() {
 
 #[tokio::test]
 async fn test_memory_search_by_prefix() {
-    let temp_dir = TempDir::new().unwrap();
-    let storage = JsonlStorage::new(temp_dir.path().join("observations.jsonl"));
-    let memory = Memory::new(storage);
+    let store = temp_muse_store();
+    let memory = Memory::new(store);
 
     // 여러 기억 저장
     memory
