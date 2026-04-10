@@ -17,19 +17,19 @@ pub mod instincts;
 pub mod kg;
 pub mod markdown;
 pub mod mcp;
-pub mod memory;
 pub mod memory_domain;
-pub mod memory_provider;
 pub mod memvid_store;
 pub mod migrate;
 pub mod nudge;
 pub mod observer;
 pub mod pipeline;
+pub mod provider;
 pub mod resilience;
 pub mod rules;
 pub mod search;
 pub mod security;
 pub mod session_indexer;
+pub mod session_store;
 pub mod self_correction;
 pub mod skill_registry;
 pub mod scope_index;
@@ -67,10 +67,11 @@ pub use mcp::{
     McpConfig, McpRequest, McpResponse, McpTool, MuseMcpServer, ToolOutput, ToolRegistry,
 };
 pub use memory_domain::MemoryDomainManager;
-pub use memory_provider::{
+pub use provider::{
     CompositeProvider, MemoryProvider, MemorySnapshot, MuseMemoryProvider, SponteMemoryProvider,
     TurnContext,
 };
+pub use session_store::SessionStore;
 pub use memvid_store::{MemvidEntry, MuseStore};
 pub use resilience::{ResilienceStrategy, ResilientResult};
 pub use search::{HybridSearch, QmdClient, QmdConfig, QmdSearchResult, SearchResult, SearchSource};

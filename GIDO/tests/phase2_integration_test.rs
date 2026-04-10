@@ -2,7 +2,7 @@
 
 use gido::muse::{
     errors::ErrorLearning,
-    memory::Memory,
+    session_store::SessionStore,
     memvid_store::MuseStore,
     observer::Observer,
     rules::{Rule, RuleManager, RulePriority},
@@ -26,7 +26,7 @@ async fn test_phase2_full_data_flow() {
     let temp_dir = TempDir::new().unwrap();
     let store = temp_muse_store();
     let observer = Observer::new();
-    let memory = Memory::new(temp_muse_store());
+    let memory = SessionStore::new(temp_muse_store());
 
     // 1. Observer로 관찰
     let obs = observer
