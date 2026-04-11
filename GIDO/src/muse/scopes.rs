@@ -39,6 +39,9 @@ impl ScopeRegistry {
     /// gido://muse/session/
     pub const MUSE_SESSION: &str = "gido://muse/session/";
 
+    /// gido://muse/error_solution/
+    pub const MUSE_ERROR_SOLUTION: &str = "gido://muse/error_solution/";
+
     // === Sponte scopes ===
 
     /// gido://sponte/
@@ -84,6 +87,7 @@ impl ScopeRegistry {
             Self::MUSE_ERROR,
             Self::MUSE_PROPOSAL,
             Self::MUSE_SESSION,
+            Self::MUSE_ERROR_SOLUTION,
         ]
     }
 
@@ -122,7 +126,8 @@ mod tests {
         assert!(scopes.contains(&ScopeRegistry::MUSE_ERROR));
         assert!(scopes.contains(&ScopeRegistry::MUSE_PROPOSAL));
         assert!(scopes.contains(&ScopeRegistry::MUSE_SESSION));
-        assert_eq!(scopes.len(), 10);
+        assert!(scopes.contains(&ScopeRegistry::MUSE_ERROR_SOLUTION));
+        assert_eq!(scopes.len(), 11);
     }
 
     #[test]

@@ -1,11 +1,12 @@
-//! Error KB JSONL Store
+//! Error KB Store — memvid-backed
 //!
-//! JSONL-based storage for errors and solutions
+//! Stores `ErrorEntry` and `ErrorSolution` entries in `gido://muse/error/`
+//! and `gido://muse/error_solution/` scopes via shared MuseStore.
 
-use crate::muse::errordb::types::{ErrorEntry, ErrorSolution};
-use crate::muse::storage::JsonlStorage;
+use super::types::{ErrorEntry, ErrorSolution};
+use crate::muse::scopes::ScopeRegistry;
+use crate::muse::shared_store::shared_muse_store;
 use std::collections::HashMap;
-use std::path::PathBuf;
 
 /// Statistics about errors in the knowledge base
 #[derive(Debug, Clone)]
@@ -18,52 +19,131 @@ pub struct ErrorStats {
     pub by_tool: HashMap<String, usize>,
 }
 
-/// Error database store using JSONL files
+/// Error database store using memvid-backed MuseStore
 pub struct ErrorDbStore {
-    errors: JsonlStorage,
-    solutions: JsonlStorage,
+    store: std::sync::Arc<crate::muse::memvid_store::MuseStore>,
 }
 
 impl ErrorDbStore {
-    /// Create a new ErrorDbStore
-    pub fn new(base_dir: PathBuf) -> Self {
-        Self {
-            errors: JsonlStorage::new(base_dir.join("errordb.jsonl")),
-            solutions: JsonlStorage::new(base_dir.join("error_solutions.jsonl")),
+    /// Create using the project's shared MuseStore
+    pub fn new() -> Result<Self, String> {
+        Ok(Self {
+            store: shared_muse_store()?,
+        })
+    }
+
+    /// Create with a custom MuseStore (for testing)
+    pub fn with_store(store: std::sync::Arc<crate::muse::memvid_store::MuseStore>) -> Self {
+        Self { store }
+    }
+
+    /// Load all errors, deduplicating by URI (latest version wins)
+    async fn all_errors(&self) -> Result<Vec<ErrorEntry>, String> {
+        let entries = self.store.get_by_scope(ScopeRegistry::MUSE_ERROR).await?;
+        let mut by_uri: HashMap<String, (u64, ErrorEntry)> = HashMap::new();
+        for entry in entries {
+            if entry.text.contains("\"deleted\":true") {
+                by_uri.remove(&entry.uri);
+                continue;
+            }
+            if let Ok(item) = serde_json::from_str::<ErrorEntry>(&entry.text) {
+                let occupied = by_uri.entry(entry.uri.clone());
+                match occupied {
+                    std::collections::hash_map::Entry::Vacant(e) => {
+                        e.insert((entry.frame_id, item));
+                    }
+                    std::collections::hash_map::Entry::Occupied(mut e) => {
+                        if entry.frame_id > e.get().0 {
+                            e.insert((entry.frame_id, item));
+                        }
+                    }
+                }
+            }
         }
+        Ok(by_uri.into_values().map(|(_, item)| item).collect())
+    }
+
+    /// Load all solutions, deduplicating by URI (latest version wins)
+    async fn all_solutions(&self) -> Result<Vec<ErrorSolution>, String> {
+        let entries = self
+            .store
+            .get_by_scope(ScopeRegistry::MUSE_ERROR_SOLUTION)
+            .await?;
+        let mut by_uri: HashMap<String, (u64, ErrorSolution)> = HashMap::new();
+        for entry in entries {
+            if entry.text.contains("\"deleted\":true") {
+                by_uri.remove(&entry.uri);
+                continue;
+            }
+            if let Ok(item) = serde_json::from_str::<ErrorSolution>(&entry.text) {
+                let occupied = by_uri.entry(entry.uri.clone());
+                match occupied {
+                    std::collections::hash_map::Entry::Vacant(e) => {
+                        e.insert((entry.frame_id, item));
+                    }
+                    std::collections::hash_map::Entry::Occupied(mut e) => {
+                        if entry.frame_id > e.get().0 {
+                            e.insert((entry.frame_id, item));
+                        }
+                    }
+                }
+            }
+        }
+        Ok(by_uri.into_values().map(|(_, item)| item).collect())
     }
 
     /// Track a new error
     pub async fn track(&self, entry: ErrorEntry) -> Result<(), String> {
-        self.errors.append(&entry).await
+        let uri = format!("{}{}", ScopeRegistry::MUSE_ERROR, entry.id);
+        let json = serde_json::to_string(&entry)
+            .map_err(|e| format!("Failed to serialize error entry: {}", e))?;
+        self.store
+            .put_and_commit(&uri, &entry.id, json.as_bytes(), vec![])
+            .await?;
+        Ok(())
     }
 
     /// Load all errors
     pub async fn load_errors(&self) -> Result<Vec<ErrorEntry>, String> {
-        self.errors.load_all().await
+        self.all_errors().await
     }
 
     /// Load all solutions
     pub async fn load_solutions(&self) -> Result<Vec<ErrorSolution>, String> {
-        self.solutions.load_all().await
+        self.all_solutions().await
     }
 
     /// Save a new solution
     pub async fn save_solution(&self, solution: ErrorSolution) -> Result<(), String> {
-        self.solutions.append(&solution).await
+        let uri = format!("{}{}", ScopeRegistry::MUSE_ERROR_SOLUTION, solution.id);
+        let json = serde_json::to_string(&solution)
+            .map_err(|e| format!("Failed to serialize error solution: {}", e))?;
+        self.store
+            .put_and_commit(&uri, &solution.id, json.as_bytes(), vec![])
+            .await?;
+        Ok(())
     }
 
-    /// Save all solutions (overwrite)
+    /// Save all solutions (append new versions — dedup on read)
     pub async fn save_all_solutions(&self, solutions: &[ErrorSolution]) -> Result<(), String> {
-        self.solutions.save_all(solutions).await
+        for solution in solutions {
+            self.save_solution(solution.clone()).await?;
+        }
+        Ok(())
     }
 
-    /// Mark an error as resolved
+    /// Mark an error as resolved (writes updated entry)
     pub async fn resolve_error(&self, error_id: &str, resolution: String) -> Result<(), String> {
-        let mut entries: Vec<ErrorEntry> = self.errors.load_all().await?;
+        let mut entries = self.all_errors().await?;
         if let Some(entry) = entries.iter_mut().find(|e| e.id == error_id) {
             entry.resolve(resolution);
-            self.errors.save_all(&entries).await
+            let uri = format!("{}{}", ScopeRegistry::MUSE_ERROR, entry.id);
+            let json = serde_json::to_string(entry)
+                .map_err(|e| format!("Failed to serialize resolved entry: {}", e))?;
+            self.store
+                .put_and_commit(&uri, &entry.id, json.as_bytes(), vec![])
+                .await?;
+            Ok(())
         } else {
             Err(format!("Error {} not found", error_id))
         }
@@ -75,7 +155,7 @@ impl ErrorDbStore {
         file_path: &str,
         limit: usize,
     ) -> Result<Vec<ErrorEntry>, String> {
-        let entries: Vec<ErrorEntry> = self.errors.load_all().await?;
+        let entries = self.all_errors().await?;
         let mut filtered: Vec<ErrorEntry> = entries
             .into_iter()
             .filter(|e| {
@@ -92,14 +172,14 @@ impl ErrorDbStore {
 
     /// Get all unresolved errors
     pub async fn unresolved_errors(&self) -> Result<Vec<ErrorEntry>, String> {
-        let entries: Vec<ErrorEntry> = self.errors.load_all().await?;
+        let entries = self.all_errors().await?;
         Ok(entries.into_iter().filter(|e| !e.resolved).collect())
     }
 
     /// Get statistics about errors
     pub async fn stats(&self) -> Result<ErrorStats, String> {
-        let entries: Vec<ErrorEntry> = self.errors.load_all().await?;
-        let solutions: Vec<ErrorSolution> = self.solutions.load_all().await?;
+        let entries = self.all_errors().await?;
+        let solutions = self.all_solutions().await?;
 
         let mut by_type = HashMap::new();
         let mut by_tool = HashMap::new();
@@ -129,10 +209,17 @@ mod tests {
     use super::*;
     use tempfile::TempDir;
 
+    fn test_store() -> (TempDir, ErrorDbStore) {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("test_errordb.muse");
+        let muse = crate::muse::memvid_store::MuseStore::create(path).unwrap();
+        let store = ErrorDbStore::with_store(std::sync::Arc::new(muse));
+        (dir, store)
+    }
+
     #[tokio::test]
     async fn test_track_error() {
-        let tmp = TempDir::new().unwrap();
-        let store = ErrorDbStore::new(tmp.path().to_path_buf());
+        let (_dir, store) = test_store();
         let entry = ErrorEntry::new(
             "Bash".into(),
             "compile".into(),
@@ -147,8 +234,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_resolve_error() {
-        let tmp = TempDir::new().unwrap();
-        let store = ErrorDbStore::new(tmp.path().to_path_buf());
+        let (_dir, store) = test_store();
         let entry = ErrorEntry::new("Bash".into(), "compile".into(), "error".into(), None, None);
         let id = entry.id.clone();
         store.track(entry).await.unwrap();
@@ -159,8 +245,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_save_and_load_solutions() {
-        let tmp = TempDir::new().unwrap();
-        let store = ErrorDbStore::new(tmp.path().to_path_buf());
+        let (_dir, store) = test_store();
         let solution = ErrorSolution::new("E0308".into(), "use as".into(), vec!["rust".into()]);
         store.save_solution(solution).await.unwrap();
         let solutions = store.load_solutions().await.unwrap();
@@ -169,8 +254,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_recent_errors_by_file() {
-        let tmp = TempDir::new().unwrap();
-        let store = ErrorDbStore::new(tmp.path().to_path_buf());
+        let (_dir, store) = test_store();
         for i in 0..5 {
             let entry = ErrorEntry::new(
                 "Bash".into(),
@@ -187,8 +271,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_error_stats() {
-        let tmp = TempDir::new().unwrap();
-        let store = ErrorDbStore::new(tmp.path().to_path_buf());
+        let (_dir, store) = test_store();
         store
             .track(ErrorEntry::new(
                 "Bash".into(),

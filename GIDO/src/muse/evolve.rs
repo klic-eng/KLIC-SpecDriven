@@ -123,11 +123,7 @@ impl EvolutionGenerator {
     ///
     /// Uses MuseStore at gido_paths::muse_memvid() with URI prefix gido://muse/proposal/
     pub async fn save_proposals(&self, proposals: &[EvolutionProposal]) -> Result<(), String> {
-        use crate::gido_paths;
-        use crate::muse::memvid_store::MuseStore;
-
-        let store_path = gido_paths::muse_memvid();
-        let store = MuseStore::open_or_create(store_path)?;
+        let store = crate::muse::shared_store::shared_muse_store()?;
 
         for (i, proposal) in proposals.iter().enumerate() {
             let uri = format!("{}{}", ScopeRegistry::MUSE_PROPOSAL, i);

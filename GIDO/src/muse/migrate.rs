@@ -81,7 +81,7 @@ pub async fn migrate_muse() -> Result<MigrationResult, String> {
         }
     }
 
-    let store = MuseStore::open_or_create(muse_path.clone())?;
+    let store = crate::muse::shared_store::shared_muse_store()?;
     let mut entries = Vec::new();
     let mut total = 0usize;
 

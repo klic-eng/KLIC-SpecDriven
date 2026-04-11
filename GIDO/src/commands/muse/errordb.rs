@@ -10,8 +10,8 @@ use gido::muse::errordb::store::ErrorDbStore;
 use gido::muse::errordb::types::{ErrorEntry, ErrorSolution};
 use std::collections::HashMap;
 
-fn get_store() -> ErrorDbStore {
-    ErrorDbStore::new(gido_paths::muse_dir())
+fn get_store() -> Result<ErrorDbStore, String> {
+    ErrorDbStore::new()
 }
 
 /// Track an error (called by hooks)
@@ -22,7 +22,7 @@ pub async fn run_track(
     file: Option<String>,
     context: Option<String>,
 ) -> Result<(), String> {
-    let store = get_store();
+    let store = get_store()?;
     let classified = ErrorClassifier::classify(&message);
     let actual_type = error_type
         .filter(|t| t != "auto")
@@ -51,7 +51,7 @@ pub async fn run_suggest(
     file: Option<String>,
     limit: usize,
 ) -> Result<(), String> {
-    let store = get_store();
+    let store = get_store()?;
     let solutions = store.load_solutions().await?;
 
     if solutions.is_empty() {
@@ -82,7 +82,7 @@ pub async fn run_suggest(
 
 /// Record error resolution
 pub async fn run_resolve(error_id: String, resolution: String) -> Result<(), String> {
-    let store = get_store();
+    let store = get_store()?;
     store.resolve_error(&error_id, resolution).await?;
     println!("Resolved: {}", error_id);
     Ok(())
@@ -90,7 +90,7 @@ pub async fn run_resolve(error_id: String, resolution: String) -> Result<(), Str
 
 /// Analyze error patterns and generate solutions
 pub async fn run_analyze(auto: bool) -> Result<(), String> {
-    let store = get_store();
+    let store = get_store()?;
     let errors = store.load_errors().await?;
     let mut solutions = store.load_solutions().await?;
 
@@ -174,7 +174,7 @@ pub async fn run_analyze(auto: bool) -> Result<(), String> {
 
 /// Show error statistics
 pub async fn run_stats() -> Result<(), String> {
-    let store = get_store();
+    let store = get_store()?;
     let stats = store.stats().await?;
 
     println!("Error Knowledge Base Stats:");
@@ -200,7 +200,7 @@ pub async fn run_stats() -> Result<(), String> {
 
 /// Search error KB
 pub async fn run_search(query: String) -> Result<(), String> {
-    let store = get_store();
+    let store = get_store()?;
     let solutions = store.load_solutions().await?;
 
     if solutions.is_empty() {

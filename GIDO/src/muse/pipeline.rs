@@ -90,14 +90,14 @@ pub struct LearningPipeline {
 
 impl LearningPipeline {
     /// 새 파이프라인 생성
-    pub fn new(project_name: &str) -> Self {
-        Self {
+    pub fn new(project_name: &str) -> Result<Self, String> {
+        Ok(Self {
             instinct_store: InstinctStore::from_project(),
             skill_registry: SkillRegistry::from_project(),
             session_indexer: SessionIndexer::new(project_name),
             evolution_generator: EvolutionGenerator::new(),
-            error_db: ErrorDbStore::new(crate::gido_paths::muse_dir()),
-        }
+            error_db: ErrorDbStore::new()?,
+        })
     }
 
     /// 학습 이벤트 처리 → 수행할 액션 목록 반환
@@ -333,7 +333,7 @@ mod tests {
 
     #[test]
     fn test_experiment_keep_stores_instinct() {
-        let mut pipeline = LearningPipeline::new("test-project");
+        let mut pipeline = LearningPipeline::new("test-project").unwrap();
         let outcome = make_outcome(1, "keep");
         let actions = pipeline.process_event(LearningEvent::ExperimentCompleted(outcome)).unwrap();
 
@@ -343,7 +343,7 @@ mod tests {
 
     #[test]
     fn test_experiment_discard_no_instinct() {
-        let mut pipeline = LearningPipeline::new("test-project");
+        let mut pipeline = LearningPipeline::new("test-project").unwrap();
         let outcome = make_outcome(1, "discard");
         let actions = pipeline.process_event(LearningEvent::ExperimentCompleted(outcome)).unwrap();
 
@@ -352,7 +352,7 @@ mod tests {
 
     #[test]
     fn test_experiment_crash_stores_error() {
-        let mut pipeline = LearningPipeline::new("test-project");
+        let mut pipeline = LearningPipeline::new("test-project").unwrap();
         let outcome = make_outcome(1, "crash");
         let actions = pipeline.process_event(LearningEvent::ExperimentCompleted(outcome)).unwrap();
 
@@ -361,7 +361,7 @@ mod tests {
 
     #[test]
     fn test_error_observation_with_resolution() {
-        let mut pipeline = LearningPipeline::new("test-project");
+        let mut pipeline = LearningPipeline::new("test-project").unwrap();
         let obs = make_error_obs();
         let actions = pipeline.process_event(LearningEvent::ErrorObserved(obs)).unwrap();
 
@@ -370,7 +370,7 @@ mod tests {
 
     #[test]
     fn test_belief_update_info() {
-        let mut pipeline = LearningPipeline::new("test-project");
+        let mut pipeline = LearningPipeline::new("test-project").unwrap();
         let info = BeliefInfo {
             fact: "test fact".to_string(),
             source: "experiment".to_string(),
@@ -382,7 +382,7 @@ mod tests {
 
     #[test]
     fn test_pipeline_status() {
-        let pipeline = LearningPipeline::new("test-project");
+        let pipeline = LearningPipeline::new("test-project").unwrap();
         let status = pipeline.status();
 
         assert_eq!(status.indexed_sessions, 0);
@@ -390,7 +390,7 @@ mod tests {
 
     #[test]
     fn test_search_sessions_empty() {
-        let pipeline = LearningPipeline::new("test-project");
+        let pipeline = LearningPipeline::new("test-project").unwrap();
         let rt = tokio::runtime::Runtime::new().unwrap();
         let results = rt.block_on(pipeline.search_sessions("test", 10)).unwrap();
         assert!(results.is_empty());
@@ -398,7 +398,7 @@ mod tests {
 
     #[test]
     fn test_list_skills_empty() {
-        let pipeline = LearningPipeline::new("test-project");
+        let pipeline = LearningPipeline::new("test-project").unwrap();
         let skills = pipeline.list_skills();
         assert!(skills.is_empty());
     }

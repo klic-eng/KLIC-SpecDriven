@@ -66,29 +66,37 @@ pub async fn show_status(memory_domain: Option<String>) -> Result<(), String> {
         }
     };
 
-    println!("Data Files:");
-    check_file("observations.jsonl", &gido_paths::muse_observations_jsonl());
-    check_file("patterns.jsonl", &gido_paths::muse_patterns_jsonl());
-    // Count instincts.jsonl separately for display
-    let instincts_jsonl = gido_paths::muse_instincts_jsonl();
-    let jsonl_count = if instincts_jsonl.exists() {
-        std::fs::read_to_string(&instincts_jsonl)
-            .map(|c| c.lines().filter(|l| !l.trim().is_empty()).count())
-            .unwrap_or(0)
+    // Memvid-backed store stats (replaces individual JSONL file checks)
+    println!("Knowledge Store (knowledge.muse):");
+    if let Ok(store) = gido::muse::shared_store::shared_muse_store() {
+        use gido::muse::scopes::ScopeRegistry;
+        async fn count_scope(store: &gido::muse::memvid_store::MuseStore, scope: &str) -> usize {
+            store.get_by_scope(scope).await.map(|v| v.len()).unwrap_or(0)
+        }
+        let scopes: [(&str, &str); 6] = [
+            ("observations", ScopeRegistry::MUSE_OBSERVATION),
+            ("patterns", ScopeRegistry::MUSE_PATTERN),
+            ("suggestions", ScopeRegistry::MUSE_SUGGESTION),
+            ("feedback", ScopeRegistry::MUSE_FEEDBACK),
+            ("corrections", ScopeRegistry::MUSE_CORRECTION),
+            ("context", ScopeRegistry::MUSE_CONTEXT),
+        ];
+        for (name, scope) in &scopes {
+            let count = count_scope(&store, scope).await;
+            let icon = if count > 0 { "✅" } else { "⚪" };
+            println!("  {} {} — {} entries", icon, name, count);
+        }
     } else {
-        0
-    };
-    // personal_count = total - jsonl (since list_all() includes both)
-    let personal_count = instinct_count.saturating_sub(jsonl_count);
+        println!("  ❌ knowledge.muse not available");
+    }
+    // Instincts count — filter by memory_domain if specified
+    let personal_count = instinct_count;
     println!(
-        "  {} instincts ({} total: {} in jsonl, {} in personal/)",
+        "  {} instincts ({} total, {} in personal/)",
         if instinct_count > 0 { "✅" } else { "⚪" },
         instinct_count,
-        jsonl_count,
         personal_count
     );
-    check_file("suggestions.jsonl", &gido_paths::muse_suggestions_jsonl());
-    check_file("feedback.jsonl", &gido_paths::muse_feedback_jsonl());
 
     println!("\nMarkdown Files:");
     check_file("SOUL.md", &gido_paths::soul_md());

@@ -27,11 +27,10 @@ fn muse_data_dir() -> PathBuf {
     // First try the normal gido_paths
     let normal_muse = crate::gido_paths::muse_dir();
 
-    // Check for JSONL files (legacy) or knowledge.muse (new memvid store)
-    let has_legacy_data = normal_muse.join("observations.jsonl").exists();
+    // Check for knowledge.muse (memvid store)
     let has_memvid_data = crate::gido_paths::muse_memvid().exists();
 
-    if normal_muse.exists() && (has_legacy_data || has_memvid_data) {
+    if normal_muse.exists() && has_memvid_data {
         return normal_muse;
     }
 

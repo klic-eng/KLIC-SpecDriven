@@ -77,12 +77,8 @@ pub struct FeedbackStore {
 impl FeedbackStore {
     /// Create using the project's MUSE memvid store
     pub async fn new() -> Result<Self, String> {
-        let store = super::memvid_store::MuseStore::open_or_create(
-            crate::gido_paths::muse_memvid(),
-        )?;
-        Ok(Self {
-            store: std::sync::Arc::new(store),
-        })
+        let store = super::shared_store::shared_muse_store()?;
+        Ok(Self { store })
     }
 
     /// Create with a custom MuseStore (for testing)

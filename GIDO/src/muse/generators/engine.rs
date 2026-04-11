@@ -4,7 +4,6 @@
 
 use super::{Generator, Suggestion, SuggestionType};
 use super::{HookGenerator, RuleGenerator, SkillGenerator, SpecDeficiencyGenerator};
-use crate::gido_paths;
 use crate::muse::analyzers::AnalyzerResult;
 use crate::muse::memvid_store::MuseStore;
 use serde_json::Value;
@@ -110,13 +109,12 @@ impl GeneratorEngine {
 
 impl Default for GeneratorEngine {
     fn default() -> Self {
-        // For backward compatibility, create store from default path
-        let path = gido_paths::muse_memvid();
-        let store = MuseStore::open_or_create(path).unwrap_or_else(|_| {
-            // Fallback to creating in temp if default path fails
-            let tmp = std::env::temp_dir().join("gido_muse_default.muse");
-            MuseStore::create(tmp).unwrap()
-        });
-        Self::new(Arc::new(store))
+        let store = crate::muse::shared_store::shared_muse_store()
+            .unwrap_or_else(|_| {
+                // Fallback to creating in temp if shared store fails
+                let tmp = std::env::temp_dir().join("gido_muse_default.muse");
+                Arc::new(MuseStore::create(tmp).unwrap())
+            });
+        Self::new(store)
     }
 }

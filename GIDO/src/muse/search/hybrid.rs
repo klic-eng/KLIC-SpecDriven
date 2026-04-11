@@ -117,14 +117,14 @@ impl HybridSearch {
 
     /// 폴백 검색 (내장 키워드 검색)
     async fn fallback_search(&self, query: &str) -> Result<Vec<SearchResult>, String> {
-        // 간단한 키워드 매칭 (TODO: 개선 필요)
-        use crate::gido_paths;
-        use crate::muse::storage::JsonlStorage;
+        use crate::muse::scopes::ScopeRegistry;
 
-        // patterns.jsonl에서 검색
-        let pattern_storage = JsonlStorage::new(gido_paths::muse_dir().join("patterns.jsonl"));
+        let store = crate::muse::shared_store::shared_muse_store()?;
 
-        let patterns: Vec<serde_json::Value> = pattern_storage.load_all().await.unwrap_or_default();
+        let patterns: Vec<serde_json::Value> = store
+            .get_json_by_scope(ScopeRegistry::MUSE_PATTERN)
+            .await
+            .unwrap_or_default();
 
         let query_lower = query.to_lowercase();
 

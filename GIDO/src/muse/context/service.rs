@@ -11,7 +11,6 @@ use super::collectors::{
 use super::layers::ContextLayer;
 use super::store::ContextStore;
 use crate::gido_paths;
-use crate::muse::memvid_store::MuseStore;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -89,8 +88,8 @@ impl ContextCollectorService {
             ContextLayer::ProjectRules => collect_project_rules(&self.base_dir).await,
             ContextLayer::TestPatterns => collect_test_patterns(&self.base_dir).await,
             ContextLayer::ErrorLearnings => {
-                let store = MuseStore::open_or_create(crate::gido_paths::muse_memvid())?;
-                collect_error_learnings(&store).await
+                let store = crate::muse::shared_store::shared_muse_store()?;
+                collect_error_learnings(&*store).await
             }
             ContextLayer::RuntimeContext => collect_runtime_context().await,
         };
@@ -258,6 +257,7 @@ impl CollectionStatus {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::muse::memvid_store::MuseStore;
     use tempfile::TempDir;
 
     /// Create test service with TempDir kept alive for the test's lifetime.
