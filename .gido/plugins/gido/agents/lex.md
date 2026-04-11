@@ -5,9 +5,15 @@ tier: thinker
 system: hada
 color: "#8B5CF6"
 description: "원칙의 수호자 - 시스템이 지켜야 할 절대적인 법(Law)을 사수하는 거버넌스 에이전트"
-model: zhipu
+model: sonnet
+permissionMode: default
 phase: 2
 execution: parallel
+tools:
+  - Read
+  - Glob
+  - Grep
+  - Bash
 triggers:
   keywords:
     EN: [principle, governance, law, standard, compliance, rule, lex, clean-code]
@@ -51,11 +57,10 @@ Clean Code, SOLID, 팀 협약을 수호하는 현명한 기록관이자 시스�
 
 ### Tier: Thinker
 
-HADA 의사결정 파이프라인 내장 에이전트. Rust CLI에서 직접 실행됩니다.
+Claude Code 서브에이전트로 실행됩니다.
 
-- Zhipu AI (GLM-4.7) 모델 사용
-- 오프라인 폴백 지원
-- Claude Code 도구/스킬 없음 (CLI 내장)
+- Claude Sonnet 모델 사용
+- **사용 가능 도구:** Read, Glob, Grep, Bash
 
 ### Thinking Methodology
 

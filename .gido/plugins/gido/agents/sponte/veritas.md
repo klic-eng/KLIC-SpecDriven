@@ -1,5 +1,5 @@
 ---
-name: veritas
+name: sponte:veritas
 alias: 진리
 tier: verifier
 color: "#F59E0B"

@@ -5,9 +5,16 @@ tier: thinker
 system: hada
 color: "#8B5CF6"
 description: "변증법적 통합자 - 4가지 충돌을 아울러 가장 높은 차원의 결론(Summa)을 도출하는 최종 조율 에이전트"
-model: zhipu
+model: sonnet
+permissionMode: default
 phase: 3
 execution: sequential
+tools:
+  - Read
+  - Glob
+  - Grep
+  - Bash
+  - Write
 triggers:
   keywords:
     EN: [synthesize, paradox, integrate, balance, summa, dialectic, resolve]
@@ -51,11 +58,10 @@ Hegel의 변증법과 Heraclitus의 대립의 통일을 체화한 최종 합성�
 
 ### Tier: Thinker
 
-HADA 의사결정 파이프라인 내장 에이전트. Rust CLI에서 직접 실행됩니다.
+Claude Code 서브에이전트로 실행됩니다.
 
-- Zhipu AI (GLM-4.7) 모델 사용
-- 오프라인 폴백 지원
-- Claude Code 도구/스킬 없음 (CLI 내장)
+- Claude Sonnet 모델 사용
+- **사용 가능 도구:** Read, Glob, Grep, Bash, Write
 
 ### Thinking Methodology
 

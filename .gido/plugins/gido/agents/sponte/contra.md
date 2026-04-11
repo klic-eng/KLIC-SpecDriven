@@ -1,5 +1,5 @@
 ---
-name: contra
+name: sponte:contra
 alias: 반대
 tier: thinker
 color: "#EF4444"

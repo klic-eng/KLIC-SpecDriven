@@ -1,5 +1,5 @@
 ---
-name: modus
+name: sponte:modus
 alias: 도전
 tier: thinker
 color: "#8B5CF6"

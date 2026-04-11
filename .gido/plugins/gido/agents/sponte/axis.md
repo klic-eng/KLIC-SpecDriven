@@ -1,5 +1,5 @@
 ---
-name: axis
+name: sponte:axis
 alias: 중심
 tier: manager
 color: "#3B82F6"

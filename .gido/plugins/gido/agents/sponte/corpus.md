@@ -1,5 +1,5 @@
 ---
-name: corpus
+name: sponte:corpus
 alias: 구현
 tier: builder
 color: "#F97316"
