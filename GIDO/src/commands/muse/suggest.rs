@@ -3,7 +3,6 @@
 //! Suggestion generation and context collection
 
 use colored::Colorize;
-use std::sync::Arc;
 
 /// Generate suggestions from patterns
 pub async fn run_suggest(self_correct: bool) -> Result<(), String> {
@@ -547,7 +546,7 @@ pub async fn run_analyze(
     json_output: bool,
 ) -> Result<(), String> {
     use gido::muse::analyzers::AnalysisEngine;
-    use gido::muse::scopes::ScopeRegistry;
+    
 
     println!(
         "{}",

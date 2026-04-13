@@ -407,6 +407,23 @@ policy 트랙은 현재 setup만 지원하며, run은 아직 지원되지 않는
         #[command(subcommand)]
         action: crate::commands::tools::ToolsAction,
     },
+
+    /// Copula 지식 그래프 (Knowledge Graph)
+    #[command(long_about = r#"
+Copula: 지식 축적 엔진
+
+프로젝트의 스펙, 코드, 의사결정, 규칙 등을 지식 그래프로 축적하고 검색합니다.
+
+사용법:
+  gido copula search <query>    지식 검색
+  gido copula health            건강 점수 확인
+  gido copula stats             통계 정보
+  gido copula index             인덱싱 실행
+"#)]
+    Copula {
+        #[command(subcommand)]
+        action: crate::commands::copula::CopulaAction,
+    },
 }
 
 /// GIDO 로고와 버전 출력

@@ -3,15 +3,31 @@
 //! CLI subcommands for Error Knowledge Base management.
 //! Integrates with hooks for automated error tracking and suggestion.
 
-use gido::gido_paths;
 use gido::muse::errordb::classifier::ErrorClassifier;
 use gido::muse::errordb::search::ErrorDbSearch;
 use gido::muse::errordb::store::ErrorDbStore;
 use gido::muse::errordb::types::{ErrorEntry, ErrorSolution};
 use std::collections::HashMap;
 
+#[cfg(not(test))]
 fn get_store() -> Result<ErrorDbStore, String> {
     ErrorDbStore::new()
+}
+
+#[cfg(test)]
+std::thread_local! {
+    static TEST_STORE: std::cell::RefCell<Option<std::sync::Arc<gido::muse::memvid_store::MuseStore>>> = std::cell::RefCell::new(None);
+}
+
+#[cfg(test)]
+fn get_store() -> Result<ErrorDbStore, String> {
+    TEST_STORE.with(|opt| {
+        if let Some(store) = opt.borrow().as_ref() {
+            Ok(ErrorDbStore::with_store(std::sync::Arc::clone(store)))
+        } else {
+            ErrorDbStore::new()
+        }
+    })
 }
 
 /// Track an error (called by hooks)
@@ -223,19 +239,22 @@ pub async fn run_search(query: String) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Mutex;
+    use gido::muse::memvid_store::MuseStore;
     use tempfile::TempDir;
 
-    // Mutex to prevent parallel test execution that could cause env var race conditions
-    static TEST_MUTEX: Mutex<()> = Mutex::new(());
+    /// Set up an isolated MuseStore for tests via thread-local injection.
+    /// This avoids the OnceLock singleton race in `shared_muse_store()`.
+    fn setup_test_store() -> (TempDir, std::sync::Arc<MuseStore>) {
+        let tmp = TempDir::new().unwrap();
+        let path = tmp.path().join("knowledge.muse");
+        let store = std::sync::Arc::new(MuseStore::create(path).unwrap());
+        TEST_STORE.with(|opt| *opt.borrow_mut() = Some(std::sync::Arc::clone(&store)));
+        (tmp, store)
+    }
 
     #[tokio::test]
     async fn test_run_track() {
-        let _lock = TEST_MUTEX.lock().unwrap();
-        let tmp = TempDir::new().unwrap();
-        let gido_home = tmp.path().to_path_buf();
-        std::fs::create_dir_all(gido_home.join(".gido/muse")).unwrap();
-        std::env::set_var("GIDO_HOME", &gido_home);
+        let (_tmp, _store) = setup_test_store();
 
         let result = run_track(
             "Bash".to_string(),
@@ -247,71 +266,50 @@ mod tests {
         .await;
 
         assert!(result.is_ok());
-        std::env::remove_var("GIDO_HOME");
     }
 
     #[tokio::test]
     async fn test_run_suggest_empty() {
-        let _lock = TEST_MUTEX.lock().unwrap();
-        let tmp = TempDir::new().unwrap();
-        std::env::set_var("GIDO_HOME", tmp.path());
-        std::fs::create_dir_all(tmp.path().join(".gido/muse")).unwrap();
+        let (_tmp, _store) = setup_test_store();
 
         let result = run_suggest(Some("test".to_string()), None, 3).await;
 
         assert!(result.is_ok());
-        std::env::remove_var("GIDO_HOME");
     }
 
     #[tokio::test]
     async fn test_run_stats() {
-        let _lock = TEST_MUTEX.lock().unwrap();
-        let tmp = TempDir::new().unwrap();
-        std::env::set_var("GIDO_HOME", tmp.path());
-        std::fs::create_dir_all(tmp.path().join(".gido/muse")).unwrap();
+        let (_tmp, _store) = setup_test_store();
 
         let result = run_stats().await;
 
         assert!(result.is_ok());
-        std::env::remove_var("GIDO_HOME");
     }
 
     #[tokio::test]
     async fn test_run_analyze_empty() {
-        let _lock = TEST_MUTEX.lock().unwrap();
-        let tmp = TempDir::new().unwrap();
-        std::env::set_var("GIDO_HOME", tmp.path());
-        std::fs::create_dir_all(tmp.path().join(".gido/muse")).unwrap();
+        let (_tmp, _store) = setup_test_store();
 
         let result = run_analyze(true).await;
 
         assert!(result.is_ok());
-        std::env::remove_var("GIDO_HOME");
     }
 
     #[tokio::test]
     async fn test_run_search_empty() {
-        let _lock = TEST_MUTEX.lock().unwrap();
-        let tmp = TempDir::new().unwrap();
-        std::env::set_var("GIDO_HOME", tmp.path());
-        std::fs::create_dir_all(tmp.path().join(".gido/muse")).unwrap();
+        let (_tmp, _store) = setup_test_store();
 
         let result = run_search("test".to_string()).await;
 
         assert!(result.is_ok());
-        std::env::remove_var("GIDO_HOME");
     }
 
     #[tokio::test]
     async fn test_run_resolve_not_found() {
-        let _lock = TEST_MUTEX.lock().unwrap();
-        let tmp = TempDir::new().unwrap();
-        std::env::set_var("GIDO_HOME", tmp.path());
-        std::fs::create_dir_all(tmp.path().join(".gido/muse")).unwrap();
+        let (_tmp, _store) = setup_test_store();
 
         let result = run_resolve("nonexistent-id".to_string(), "fixed".to_string()).await;
 
         assert!(result.is_err());
-        std::env::remove_var("GIDO_HOME");
     }
 }

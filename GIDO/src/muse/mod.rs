@@ -5,6 +5,7 @@
 pub mod analyzers;
 pub mod claude;
 pub mod confidence;
+pub mod copula;
 pub mod context;
 pub mod domains;
 pub mod errordb;
@@ -63,6 +64,19 @@ pub use generators::{
 };
 pub use instincts::{Instinct, InstinctSource, InstinctStore};
 pub use kg::{KgStore, KgTriple, KgUriBuilder};
+pub use copula::{
+    AnalysisReport, Community, CommunityDetector, CommunityTree, Confidence as CopulaConfidence,
+    CopulaAnalyzer, CopulaEdge, CopulaEvent, CopulaExporter, CopulaIndexer, CopulaNode,
+    CopulaPipeline, CopulaSearch, CopulaStore, CopulaUriBuilder, ContextInjector, EdgeType,
+    ExclusionRules, ExportFormat, Fingerprint as CopulaFingerprint, GapDetector, GapSeverity,
+    GapType, GlobalConfig, GlobalIndexResult, GlobalIndexer, GraphDiff, GraphExport, GraphSnapshot,
+    GodNode, GodNodeDetector, IndexingConfig, IndexResult, InjectionResult,
+    KnowledgeGap, KnowledgeSource, LintIssue, LintSeverity, Manifest as CopulaManifest,
+    MatchedNode, NodeDiff, NodeFilter, NodeType, ProjectDiscovery, ProjectEntry, ProjectScope,
+    ProjectType, SearchResult as CopulaSearchResult, SnapshotManager, SurprisingConnection,
+    SurprisingDetector, TokenBudget, TreeNode, ValidationError, VerificationResult,
+    validate_edge, validate_node,
+};
 pub use mcp::{
     McpConfig, McpRequest, McpResponse, McpTool, MuseMcpServer, ToolOutput, ToolRegistry,
 };

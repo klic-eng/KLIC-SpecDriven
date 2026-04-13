@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, FileText, Scale, RefreshCw, Search, Sparkles, Network, LogOut, User, Wrench, MessageCircle, Boxes } from 'lucide-react';
+import { LayoutDashboard, FileText, Scale, RefreshCw, Search, Sparkles, Network, LogOut, User, Wrench, MessageCircle, Boxes, Share2 } from 'lucide-react';
 import clsx from 'clsx';
 import { useAuth } from '../../contexts/AuthContext';
 import { parseJwt } from '../../utils/jwt';
@@ -11,6 +11,7 @@ const navItems = [
   { to: '/impact', icon: Network, label: '영향 분석' },
   { to: '/search', icon: Search, label: '검색' },
   { to: '/muse', icon: Sparkles, label: '뮤즈 기술 진화' },
+  { to: '/copula', icon: Share2, label: '지식 그래프' },
   { to: '/assistant', icon: MessageCircle, label: 'GIDO Assistant' },
   { to: '/fde', icon: Boxes, label: 'FDE 프로토타입' },
   { to: '/constitution', icon: Scale, label: '헌법 준수' },

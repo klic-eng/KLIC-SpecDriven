@@ -129,6 +129,14 @@ fn run_match(command: cli::Commands) {
         cli::Commands::Sponte { action } => {
             commands::sponte::handle_sponte(action).map_err(map_string_error)
         }
+
+        // Copula (지식 그래프)
+        cli::Commands::Copula { action } => {
+            let rt = tokio::runtime::Runtime::new().expect("Tokio 런타임 생성 실패");
+            rt.block_on(async { action.run().await })
+                .map_err(map_string_error)
+        }
+
         cli::Commands::Lex { action } => commands::lex::handle_lex(action).map_err(map_string_error),
     };
 

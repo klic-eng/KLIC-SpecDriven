@@ -28,6 +28,8 @@ const MusePatterns = lazy(() => import('./pages/MusePatterns').then(m => ({ defa
 const MuseInstincts = lazy(() => import('./pages/MuseInstincts').then(m => ({ default: m.MuseInstincts })));
 const MuseSearch = lazy(() => import('./pages/MuseSearch').then(m => ({ default: m.MuseSearch })));
 const MuseMemory = lazy(() => import('./pages/MuseMemory').then(m => ({ default: m.MuseMemory })));
+// Copula page
+const CopulaPage = lazy(() => import('./pages/CopulaPage').then(m => ({ default: m.CopulaPage })));
 
 // 로딩 fallback
 function PageLoading() {
@@ -80,6 +82,8 @@ function AppRoutes() {
           <Route path="/muse/instincts" element={<MuseInstincts />} />
           <Route path="/muse/search" element={<MuseSearch />} />
           <Route path="/muse/memory" element={<MuseMemory />} />
+          {/* Copula Knowledge Graph */}
+          <Route path="/copula" element={<CopulaPage />} />
         </Route>
       </Routes>
     </Suspense>

@@ -52,6 +52,11 @@ impl ScopeRegistry {
     /// gido://kg/
     pub const KG: &str = "gido://kg/";
 
+    // === Copula scopes ===
+
+    /// gido://copula/ — Copula knowledge graph nodes and edges
+    pub const COPOULA: &str = "gido://copula/";
+
     // === Helpers ===
 
     /// import_jsonl용 (trailing slash 없음) — 이중 슬래시 방지
@@ -91,11 +96,12 @@ impl ScopeRegistry {
         ]
     }
 
-    /// 전체 scope 목록 (MUSE + Sponte + KG)
+    /// 전체 scope 목록 (MUSE + Sponte + KG + Copula)
     pub fn all_scopes() -> Vec<&'static str> {
         let mut scopes = Self::all_muse();
         scopes.push(Self::SPONTE_SCOPE);
         scopes.push(Self::KG);
+        scopes.push(Self::COPOULA);
         scopes
     }
 }

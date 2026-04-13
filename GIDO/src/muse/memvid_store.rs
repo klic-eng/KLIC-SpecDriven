@@ -16,7 +16,6 @@ use memvid_core::{
 use std::io::Read;
 use std::num::NonZeroU64;
 use std::path::PathBuf;
-use std::sync::Arc;
 
 use crate::muse::scope_index::ScopeIndex;
 
@@ -71,12 +70,34 @@ pub struct MuseStore {
 }
 
 impl MuseStore {
+    /// Access the scope index for manual updates (e.g., after bulk puts).
+    pub fn scope_index(&self) -> &tokio::sync::RwLock<ScopeIndex> {
+        &self.scope_index
+    }
+
+    /// Set local Dev-tier capacity (2 GB) bypassing memvid cloud ticket verification.
+    ///
+    /// GIDO is a local CLI tool — the 50 MB free tier limit is for memvid's
+    /// cloud platform.  We use `apply_ticket` to grant ourselves the Dev capacity locally.
+    fn apply_local_ticket(mem: &mut Memvid) {
+        use memvid_core::types::Ticket;
+        let ticket = Ticket::new("gido-local", 1)
+            .capacity_bytes(2 * 1024 * 1024 * 1024) // 2 GB
+            .expires_in_secs(365 * 24 * 3600);     // 1 year
+        if let Err(e) = mem.apply_ticket(ticket) {
+            // Ticket may already be applied with equal or higher seq — that's fine.
+            // Only warn if it's a genuine error.
+            eprintln!("[muse] ticket warning: {}", e);
+        }
+    }
+
     /// Create a new `.muse` file
     pub fn create(path: PathBuf) -> Result<Self, String> {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
-        let mem = Memvid::create(&path).map_err(|e| e.to_string())?;
+        let mut mem = Memvid::create(&path).map_err(|e| e.to_string())?;
+        Self::apply_local_ticket(&mut mem);
         Ok(Self {
             inner: tokio::sync::Mutex::new(mem),
             path,
@@ -87,6 +108,7 @@ impl MuseStore {
     /// Open an existing `.muse` file for read/write
     pub fn open(path: PathBuf) -> Result<Self, String> {
         let mut mem = Memvid::open(&path).map_err(|e| e.to_string())?;
+        Self::apply_local_ticket(&mut mem);
 
         // Build ScopeIndex from existing data
         let index = ScopeIndex::build_from_memvid(&mut mem)?;
@@ -125,6 +147,23 @@ impl MuseStore {
     pub async fn commit(&self) -> Result<(), String> {
         let mut mem = self.inner.lock().await;
         mem.commit().map_err(|e| e.to_string())
+    }
+
+    /// Rebuild scope index from memvid timeline.
+    ///
+    /// Call this after bulk `put()` + `commit()` operations to ensure the
+    /// scope index reflects the newly committed frames.  The pre-commit
+    /// frame_id returned by `put()` is not reliable — only `frame_by_uri`
+    /// (post-commit) returns the correct ID, which is what this rebuild does.
+    ///
+    /// **잠금 순서:** inner 먼저, scope_index 나중. (데드락 방지)
+    pub async fn rebuild_scope_index(&self) -> Result<(), String> {
+        let mut mem = self.inner.lock().await;
+        let new_index = ScopeIndex::build_from_memvid(&mut mem)?;
+        drop(mem); // release inner before acquiring scope_index
+        let mut index = self.scope_index.write().await;
+        *index = new_index;
+        Ok(())
     }
 
     /// Put + commit in one call

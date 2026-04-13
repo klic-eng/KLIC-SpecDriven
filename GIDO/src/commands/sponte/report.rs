@@ -4,7 +4,6 @@
 //! 기본: 마크다운 요약 보고서
 
 use gido::gido_paths;
-use gido::sponte::mem::Memory;
 use gido::sponte::memvid_beliefs::SponteStore;
 use gido::sponte::results::{load_results, ExperimentResult};
 use gido::sponte::track::Track;
@@ -149,7 +148,7 @@ fn print_markdown_report(
     track: &Track,
     project: &str,
     results: &[ExperimentResult],
-    root: &std::path::Path,
+    _root: &std::path::Path,
 ) -> Result<(), String> {
     let total = results.len();
     let kept = results.iter().filter(|r| r.status == Verdict::Keep).count();

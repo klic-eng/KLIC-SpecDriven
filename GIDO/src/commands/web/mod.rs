@@ -17,7 +17,6 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use tower_http::cors::{Any, CorsLayer};
 
-pub use gido::muse::MuseStore;
 
 // 정적 파일 (빌드 시 포함)
 static WEB_DIST: Dir = include_dir!("$CARGO_MANIFEST_DIR/web/dist");
@@ -332,11 +331,8 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
     let scan_state = Arc::new(ScanState::new());
 
     // MuseStore 생성
-    let muse_store = Arc::new(
-        gido::muse::MuseStore::open_or_create(
-            crate::gido_paths::muse_memvid()
-        ).map_err(|e| format!("Failed to open MUSE store: {e}"))?
-    );
+    let muse_store = gido::muse::shared_store::shared_muse_store()
+        .map_err(|e| format!("Failed to open MUSE store: {e}"))?;
 
     // API 라우터 (레이어 적용)
     let api_routes = Router::new()
@@ -577,6 +573,18 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
             "/api/specs/{id}/pre-steering",
             axum::routing::post(generate_pre_steering_handler),
         )
+        // Copula Knowledge Graph API
+        .route("/api/copula/graph", axum::routing::get(get_graph))
+        .route("/api/copula/structure", axum::routing::get(get_structure))
+        .route("/api/copula/communities", axum::routing::get(get_communities))
+        .route("/api/copula/search", axum::routing::get(search))
+        .route("/api/copula/search/structure", axum::routing::get(search_structure))
+        .route("/api/copula/search/navigate", axum::routing::get(search_navigate))
+        .route("/api/copula/search/content", axum::routing::get(search_content))
+        .route("/api/copula/gaps", axum::routing::get(get_gaps))
+        .route("/api/copula/analysis", axum::routing::get(get_analysis))
+        .route("/api/copula/index", axum::routing::post(trigger_index))
+        .route("/api/copula/health", axum::routing::get(get_health))
         .layer(axum::extract::Extension(api_cache))
         .layer(axum::extract::Extension(scan_state))
         .layer(axum::extract::Extension(muse_store))

@@ -318,7 +318,7 @@ pub async fn get_muse_status(
     Extension(_cache): Extension<Arc<ApiCache>>,
     Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<MuseStatus>, StatusCode> {
-    let muse_dir = muse_data_dir();
+    let _muse_dir = muse_data_dir();
 
     // Count entries using MuseStore
     let total_observations = store.count_by_scope(ScopeRegistry::MUSE_OBSERVATION).await

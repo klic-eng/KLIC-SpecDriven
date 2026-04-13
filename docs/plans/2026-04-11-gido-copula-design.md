@@ -1,7 +1,11 @@
 # GIDO Copula — 사용자 지식 축적 엔진 설계서
 
 > **Copula** (라틴어: "연결, 묶음") — Graphify의 지식그래프 + PageIndex의 트리 인덱스를 융합하여,
-> 사용자의 도메인 지식이 세션 넘어서 성장하는 GIDO의 지식 축적 계층.
+> 모든 프로젝트의 지식이 세션 넘어서 성장하는 **글로벌** 지식 축적 계층.
+>
+> **글로벌 스코프**: Copula 데이터는 `gido_paths`가 해석하는 `.gido/` 위치를 따릅니다.
+> `.gido/`가 프로젝트에 있으면 프로젝트 로컬, 글로벌에 있으면 글로벌.
+> S4+에서는 등록된 모든 프로젝트의 지식을 통합 관리합니다.
 
 ---
 
@@ -87,6 +91,7 @@ Copula는 GIDO의 스펙 중심 거버넌스 위에, **사용자 지식의 영�
 | `concept` | 도메인 개념 | 외부 문서, 논문 | "PKCE 플로우" |
 | `bug` | 알려진 이슈 | `.gido/data/` | "리프레시 경쟁상태" |
 | `metric` | 품질 지표 | `.gido/data/trends/` | "TRUST 0.82" |
+| `code` | 소스코드 엔티티 | 매핑, 소스코드 인덱싱 | "src/auth.rs::login" |
 
 #### 엣지 타입
 
@@ -99,6 +104,7 @@ Copula는 GIDO의 스펙 중심 거버넌스 위에, **사용자 지식의 영�
 | `supersedes` | 대체 | EXTRACTED: 문서에 명시 |
 | `validated_by` | 실험으로 검증 | EXTRACTED: Sponte Keep |
 | `invalidated_by` | 실험으로 기각 | EXTRACTED: Sponte Discard |
+| `related_to` | 일반 연관 | INFERRED: 기능적 유사성 |
 
 #### Confidence 태깅 (Graphify에서 영감)
 
@@ -270,6 +276,23 @@ gido copula verify                       # 신뢰도 재검증
 gido copula export --obsidian            # Obsidian 호환 위키
 gido copula export --html                # vis.js 인터랙티브 그래프
 gido copula export --json                # graph.json
+```
+
+### 웹 대시보드 (S5)
+
+```
+GET /api/copula/graph          → 전체 그래프 (nodes + edges + communities)
+GET /api/copula/structure      → 트리 구조 요약
+GET /api/copula/communities    → 커뮤니티 목록
+GET /api/copula/search?q=JWT   → 검색 결과
+GET /api/copula/gaps           → 지식 공백
+GET /api/copula/analysis       → 분석 리포트
+GET /api/copula/health         → 건강 점수
+GET /api/copula/diff?before=...&after=... → 시간별 diff
+GET /api/copula/tour?community=auth → 커뮤니티 투어
+POST /api/copula/index         → 수동 인덱싱 트리거
+
+/copa                           → React Flow 그래프 캔버스
 ```
 
 ---
@@ -464,6 +487,28 @@ AI가 맥락을 자연스럽게 참조
 | 3.4 | `gido copula diff` — 시간별 변화 추적 | Phase 1 |
 | 3.5 | `gido copula export --obsidian` | Phase 1 |
 
+### Phase 4: Web Visualization (그래프 시각화)
+
+| 단계 | 내용 | 의존성 |
+|------|------|--------|
+| 4.1 | REST API 핸들러 (`/api/copula/*`) | Phase 1, Axum |
+| 4.2 | React Flow 캔버스 + Dagre 레이아웃 | Phase 4.1 |
+| 4.3 | 커스텀 노드 (9종 NodeType별 시각) | Phase 4.2 |
+| 4.4 | 커스텀 엣지 (8종 EdgeType별 스타일) | Phase 4.2 |
+| 4.5 | 필터 패널 (노드 타입/티어/신뢰도) | Phase 4.2 |
+| 4.6 | `/copula` 라우트 + 사이드바 메뉴 | Phase 4.2 |
+
+### Phase 5: Web Interaction (인터랙션)
+
+| 단계 | 내용 | 의존성 |
+|------|------|--------|
+| 5.1 | Focus 모드 (1-hop 격리) | Phase 4 |
+| 5.2 | Diff 오버레이 (변경 시각화) | Phase 4, S4 (snapshot) |
+| 5.3 | 검색 하이라이트 (3단계 강도) | Phase 4, S2 (search) |
+| 5.4 | 투어 모드 (커뮤니티 순차 탐험) | Phase 4 |
+| 5.5 | 사이드바 상세 정보 (노드 타입별) | Phase 4 |
+| 5.6 | 커뮤니티 Overview ↔ Detail 전환 | Phase 4 |
+
 ---
 
 ## 8. 기술 스택
@@ -477,6 +522,9 @@ AI가 맥락을 자연스럽게 참조
 | 스토리지 | MuseStore (memvid) | 기존 인프라 재사용 |
 | 신뢰도 | EXTRACTED / INFERRED / AMBIGUOUS | Graphify 감사 추적 |
 | 임베딩 | **없음** (Vectorless) | PageIndex 철학 |
+| **웹 시각화** | **React Flow (@xyflow/react) + Dagre** | **그래프 캔버스, 자동 레이아웃** |
+| **상태 관리** | **Zustand** | **그래프 필터, Focus, Tour 상태** |
+| **백엔드 API** | **Axum REST (`/api/copula/*`)** | **기존 웹 서버 인프라 재사용** |
 
 ---
 

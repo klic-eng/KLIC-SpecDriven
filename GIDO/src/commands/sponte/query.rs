@@ -1,6 +1,6 @@
 use colored::Colorize;
 use gido::gido_paths;
-use gido::sponte::mem::{HypothesisState, Memory};
+use gido::sponte::mem::HypothesisState;
 use gido::sponte::memvid_beliefs::SponteStore;
 use gido::sponte::results;
 use gido::sponte::veritas::Verdict;

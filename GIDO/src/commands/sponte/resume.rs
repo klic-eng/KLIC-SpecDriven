@@ -1,6 +1,5 @@
 use colored::Colorize;
 use gido::gido_paths;
-use gido::sponte::mem::Memory;
 use gido::sponte::memvid_beliefs::SponteStore;
 use gido::sponte::session::Session;
 use gido::sponte::Track;

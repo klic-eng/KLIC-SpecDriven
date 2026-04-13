@@ -1,7 +1,6 @@
 use colored::Colorize;
 use gido::gido_paths;
 use gido::sponte::dispatch;
-use gido::sponte::mem::Memory;
 use gido::sponte::memvid_beliefs::SponteStore;
 use gido::sponte::orchestrator::agent_call_with_retry;
 use gido::sponte::resilience::StrategyHealth;

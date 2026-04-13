@@ -1,0 +1,51 @@
+pub mod analysis;
+pub mod budget;
+pub mod community;
+pub mod export;
+pub mod fingerprint;
+pub mod gaps;
+pub mod global;
+pub mod god_nodes;
+pub mod indexers;
+pub mod indexer;
+pub mod injection;
+pub mod lang_exclusions;
+pub mod lint;
+pub mod manifest;
+pub mod pipeline;
+pub mod project_scope;
+pub mod schema;
+pub mod search;
+pub mod snapshot;
+pub mod store;
+pub mod surprising;
+pub mod tree;
+pub mod types;
+pub mod uri;
+
+pub use analysis::{AnalysisReport, CopulaAnalyzer};
+pub use budget::{MatchedNode, TokenBudget};
+pub use community::{Community, CommunityDetector};
+pub use export::{CopulaExporter, ExportFormat, GraphExport};
+pub use fingerprint::Fingerprint;
+pub use gaps::{GapDetector, GapSeverity, GapType, KnowledgeGap};
+pub use global::{GlobalIndexResult, GlobalIndexer};
+pub use god_nodes::{GodNode, GodNodeDetector};
+pub use indexer::{CopulaIndexer, IndexResult};
+pub use injection::{ContextInjector, InjectionResult};
+pub use lang_exclusions::ExclusionRules;
+pub use lint::{CopulaLinter, LintIssue, LintSeverity};
+pub use manifest::Manifest;
+pub use pipeline::{CopulaEvent, CopulaPipeline};
+pub use project_scope::{
+    GlobalConfig, IndexingConfig, KnowledgeSource, ProjectDiscovery, ProjectEntry, ProjectScope,
+    ProjectType,
+};
+pub use schema::{validate_edge, validate_node, ValidationError};
+pub use search::{CopulaSearch, SearchResult, VerificationResult};
+pub use snapshot::{GraphDiff, GraphSnapshot, NodeDiff, SnapshotManager};
+pub use store::CopulaStore;
+pub use surprising::{SurprisingConnection, SurprisingDetector};
+pub use tree::{CommunityTree, TreeBuilder, TreeNode};
+pub use types::{Confidence, CopulaEdge, CopulaNode, EdgeType, NodeFilter, NodeType};
+pub use uri::CopulaUriBuilder;

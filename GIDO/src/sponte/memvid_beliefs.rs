@@ -7,7 +7,6 @@
 use crate::muse::scopes::ScopeRegistry;
 use crate::sponte::mem::{BeliefUpdate, Memory};
 use memvid_core::{Memvid, PutOptions, SearchRequest, SearchHit};
-use std::io::Read;
 use std::path::PathBuf;
 
 /// URI constants for each Memory section
@@ -116,7 +115,7 @@ impl SponteStore {
     }
 
     /// Apply a single belief update (incremental)
-    pub fn apply_update(&self, update: BeliefUpdate, round: u32) -> Result<(), String> {
+    pub fn apply_update(&self, update: BeliefUpdate, _round: u32) -> Result<(), String> {
         let mut memory = self.load()?;
         memory.apply_update(update);
         self.save(&memory)

@@ -33,7 +33,7 @@ declare global {
 const GOOGLE_CLIENT_ID = 'YOUR_GOOGLE_CLIENT_ID'; // 본인의 구글 클라이언트 ID로 교체 필요
 
 // 개발 모드 확인
-const isDevMode = import.meta.env.DEV || window.location.hostname === 'localhost';
+const isDevMode = import.meta.env.DEV || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
 
 export function Login() {
   const navigate = useNavigate();

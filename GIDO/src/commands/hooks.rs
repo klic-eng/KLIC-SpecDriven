@@ -733,7 +733,10 @@ fn handle_pre_tool(input: &TriggerInput) -> TriggerOutput {
         .as_ref()
         .and_then(|ti| ti.file_path.clone().or_else(|| ti.path.clone()))
     {
-        let store = ErrorDbStore::new()?;
+        let store = match ErrorDbStore::new() {
+            Ok(s) => s,
+            Err(_) => return TriggerOutput::allow(None),
+        };
         let rt = tokio::runtime::Runtime::new().ok();
         if let Some(rt) = rt {
             if let Ok(suggestions) = rt.block_on(async {

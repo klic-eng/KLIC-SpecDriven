@@ -73,6 +73,9 @@ pub mod auth;
 // Sponte: 자율 실험 루프 엔진
 pub mod sponte;
 
+// Copula: 지식 그래프 엔진
+pub mod copula;
+
 // Phase 2: New Hierarchical Command Handlers
 pub mod analyze;
 pub mod check;

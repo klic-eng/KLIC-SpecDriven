@@ -2,7 +2,6 @@ use colored::Colorize;
 use gido::gido_paths;
 use gido::sponte::dispatch;
 use gido::sponte::efficiency;
-use gido::sponte::mem::Memory;
 use gido::sponte::memvid_beliefs::SponteStore;
 use gido::sponte::metric::MetricConfig;
 use gido::sponte::orchestrator::{self, ExperimentContext};

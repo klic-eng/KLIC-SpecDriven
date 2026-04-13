@@ -73,7 +73,7 @@ impl ContextStore {
     }
 
     /// Update a context item (creates new version in memvid)
-    pub async fn update(&self, id: &str, mut item: ContextItem) -> Result<(), String> {
+    pub async fn update(&self, _id: &str, mut item: ContextItem) -> Result<(), String> {
         item.updated_at = chrono::Utc::now();
         self.add(&item).await
     }
