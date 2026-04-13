@@ -583,6 +583,8 @@ fn handle_session_start() -> TriggerOutput {
     let has_specs = has_specs();
     let specs = get_spec_list();
 
+    let copula_context = build_copula_context();
+
     let context = format!(
         r#"# GIDO Spec-Driven Development v0.1.0 - Session Start
 
@@ -636,7 +638,9 @@ gap-detector (Check) → Match Rate 확인
     └── < 70% → 자동 반복 권장
 ```
 
-💡 Important: Claude는 완벽하지 않습니다. 중요한 결정은 항상 검증하세요."#,
+💡 Important: Claude는 완벽하지 않습니다. 중요한 결정은 항상 검증하세요.
+
+{copula_section}"#,
         level = level,
         phase = phase,
         has_specs = if has_specs { "Yes" } else { "No" },
@@ -644,10 +648,57 @@ gap-detector (Check) → Match Rate 확인
             "없음".to_string()
         } else {
             specs.join(", ")
-        }
+        },
+        copula_section = copula_context,
     );
 
     TriggerOutput::session_start("GIDO Spec-Driven Development v0.1.0 activated", &context)
+}
+
+/// Build a brief Copula knowledge graph context for session start.
+fn build_copula_context() -> String {
+    let rt = match tokio::runtime::Runtime::new() {
+        Ok(rt) => rt,
+        Err(_) => return String::new(),
+    };
+
+    let result = rt.block_on(async {
+        let store = match gido::muse::copula::CopulaStore::new().await {
+            Ok(s) => s,
+            Err(_) => return String::new(),
+        };
+        let nodes: Vec<_> = store.all_nodes().iter().cloned().collect();
+        let edges: Vec<_> = store.all_edges().iter().cloned().collect();
+
+        if nodes.is_empty() {
+            return "## Copula Knowledge Graph\nNo indexed knowledge. Run `gido copula index` to build.\n".to_string();
+        }
+
+        let mut by_type = std::collections::HashMap::new();
+        for n in &nodes {
+            *by_type.entry(format!("{:?}", n.node_type)).or_insert(0usize) += 1;
+        }
+        let mut types: Vec<_> = by_type.into_iter().collect();
+        types.sort_by(|a, b| b.1.cmp(&a.1));
+
+        let avg_conf: f64 = nodes.iter().map(|n| n.confidence_score).sum::<f64>() / nodes.len() as f64;
+        let edge_ratio = (edges.len() as f64) / (nodes.len() as f64).max(1.0);
+        let health = (avg_conf * 0.6 + edge_ratio.min(1.0) * 0.4).min(1.0);
+
+        let mut lines = vec![
+            "## Copula Knowledge Graph".to_string(),
+            format!("Nodes: {} | Edges: {} | Health: {:.0}%", nodes.len(), edges.len(), health * 100.0),
+            String::new(),
+        ];
+
+        for (t, c) in &types {
+            lines.push(format!("- {}: {}", t, c));
+        }
+
+        lines.join("\n")
+    });
+
+    result
 }
 
 /// post-write 훅 처리

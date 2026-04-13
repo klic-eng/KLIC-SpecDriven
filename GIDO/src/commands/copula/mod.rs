@@ -59,6 +59,46 @@ pub enum CopulaAction {
         #[arg(short, long)]
         json: bool,
     },
+
+    /// Export knowledge graph to various formats
+    Export {
+        /// Export format
+        #[arg(value_enum)]
+        format: ExportFormatArg,
+
+        /// Output directory (default: .gido/copula/)
+        #[arg(short, long)]
+        output: Option<String>,
+
+        /// JSON output
+        #[arg(short, long)]
+        json: bool,
+    },
+
+    /// Show changes between snapshots
+    Diff {
+        /// JSON output
+        #[arg(short, long)]
+        json: bool,
+    },
+
+    /// Explain a node and its related knowledge
+    Explain {
+        /// Node ID or search query
+        query: String,
+
+        /// JSON output
+        #[arg(short, long)]
+        json: bool,
+    },
+}
+
+/// Export format argument.
+#[derive(Debug, Clone, clap::ValueEnum)]
+pub enum ExportFormatArg {
+    Obsidian,
+    Json,
+    Html,
 }
 
 impl CopulaAction {
@@ -72,6 +112,9 @@ impl CopulaAction {
             Self::Index { json } => cmd_index(json).await,
             Self::Gaps { json } => cmd_gaps(json).await,
             Self::Analysis { json } => cmd_analysis(json).await,
+            Self::Export { format, output, json } => cmd_export(format, output.as_deref(), json).await,
+            Self::Diff { json } => cmd_diff(json).await,
+            Self::Explain { query, json } => cmd_explain(&query, json).await,
         }
     }
 }
@@ -301,6 +344,12 @@ async fn cmd_index(json: bool) -> Result<(), String> {
     // Seed MUSE with observation about index state
     seed_muse_observation(&result).await?;
 
+    // Auto-save snapshot after indexing
+    {
+        let store = open_store().await?;
+        save_snapshot(&store).await?;
+    }
+
     Ok(())
 }
 
@@ -422,6 +471,213 @@ async fn cmd_analysis(json: bool) -> Result<(), String> {
     Ok(())
 }
 
+// ── Export ──────────────────────────────────────────────────────────
+
+async fn cmd_export(
+    format: ExportFormatArg,
+    output_dir: Option<&str>,
+    json: bool,
+) -> Result<(), String> {
+    let store = open_store().await?;
+    let exporter = gido::muse::copula::export::CopulaExporter::from_store(&store).await;
+
+    let out = match output_dir {
+        Some(dir) => std::path::PathBuf::from(dir),
+        None => {
+            let gido = gido::gido_paths::gido_dir();
+            gido.join("copula")
+        }
+    };
+
+    let export_fmt = match format {
+        ExportFormatArg::Obsidian => gido::muse::copula::ExportFormat::Obsidian,
+        ExportFormatArg::Json => gido::muse::copula::ExportFormat::Json,
+        ExportFormatArg::Html => gido::muse::copula::ExportFormat::Html,
+    };
+
+    exporter.export(export_fmt, &out)?;
+
+    if json {
+        println!("{}", serde_json::json!({
+            "success": true,
+            "format": format!("{:?}", format).to_lowercase(),
+            "output": out.display().to_string(),
+        }));
+    } else {
+        println!("Exported to: {}", out.display());
+    }
+
+    Ok(())
+}
+
+// ── Diff ────────────────────────────────────────────────────────────
+
+async fn cmd_diff(json: bool) -> Result<(), String> {
+    let gido = gido::gido_paths::gido_dir();
+    let snapshot_dir = gido.join("copula").join("snapshots");
+    let mgr = gido::muse::copula::SnapshotManager::new(snapshot_dir);
+    let snapshots = mgr.list_snapshots(2);
+    if snapshots.len() < 2 {
+        println!("Need at least 2 snapshots for diff. Run `gido copula index` twice.");
+        return Ok(());
+    }
+
+    // snapshots are sorted newest-first; we want before → after
+    let before_path = &snapshots[1];
+    let after_path = &snapshots[0];
+
+    let before = mgr.load_snapshot(before_path)
+        .map_err(|e| format!("Load before snapshot: {}", e))?;
+    let after = mgr.load_snapshot(after_path)
+        .map_err(|e| format!("Load after snapshot: {}", e))?;
+
+    let diff = mgr.diff(&before, &after);
+
+    if json {
+        let items: Vec<serde_json::Value> = diff.nodes_added.iter().map(|n| {
+            serde_json::json!({"action": "added", "id": n.id, "type": format!("{:?}", n.node_type)})
+        }).chain(
+            diff.nodes_removed.iter().map(|id| {
+                serde_json::json!({"action": "removed", "id": id})
+            })
+        ).chain(
+            diff.nodes_updated.iter().map(|u| {
+                serde_json::json!({"action": "updated", "id": u.node_id, "field": u.field, "before": u.before, "after": u.after})
+            })
+        ).collect();
+        println!("{}", serde_json::json!({
+            "before": before_path.display().to_string(),
+            "after": after_path.display().to_string(),
+            "nodes_added": diff.nodes_added.len(),
+            "nodes_removed": diff.nodes_removed.len(),
+            "nodes_updated": diff.nodes_updated.len(),
+            "edges_added": diff.edges_added.len(),
+            "edges_removed": diff.edges_removed.len(),
+            "health_delta": diff.health_delta,
+            "changes": items,
+        }));
+    } else {
+        println!("Diff: {} → {}", before_path.display(), after_path.display());
+        println!();
+        println!("Nodes: +{} -{} ~{}", diff.nodes_added.len(), diff.nodes_removed.len(), diff.nodes_updated.len());
+        println!("Edges: +{} -{}", diff.edges_added.len(), diff.edges_removed.len());
+        println!("Health delta: {:+.2}", diff.health_delta);
+        println!();
+
+        if !diff.nodes_added.is_empty() {
+            println!("Added nodes:");
+            for n in &diff.nodes_added {
+                println!("  + {} ({:?})", n.label, n.node_type);
+            }
+            println!();
+        }
+        if !diff.nodes_removed.is_empty() {
+            println!("Removed nodes:");
+            for id in &diff.nodes_removed {
+                println!("  - {}", id);
+            }
+            println!();
+        }
+        if !diff.nodes_updated.is_empty() {
+            println!("Updated nodes:");
+            for u in &diff.nodes_updated {
+                println!("  ~ {}.{}: {} → {}", u.node_id, u.field, u.before, u.after);
+            }
+        }
+    }
+
+    Ok(())
+}
+
+// ── Explain ─────────────────────────────────────────────────────────
+
+async fn cmd_explain(query: &str, json: bool) -> Result<(), String> {
+    let store = open_store().await?;
+
+    // Try exact node ID match first
+    if let Some(node) = store.get_node(query) {
+        return explain_node(&store, &node, json).await;
+    }
+
+    // Fallback: search by query
+    let engine = gido::muse::copula::search::CopulaSearch::new(store.clone());
+    let result = engine.search(query, 2000).await;
+
+    if result.matched_nodes.is_empty() {
+        println!("No results for: {}", query);
+        return Ok(());
+    }
+
+    // Take the best match
+    let best = &result.matched_nodes[0];
+    if let Some(node) = store.get_node(&best.node_id) {
+        return explain_node(&store, &node, json).await;
+    }
+
+    println!("No results for: {}", query);
+    Ok(())
+}
+
+async fn explain_node(
+    store: &gido::muse::copula::store::CopulaStore,
+    node: &gido::muse::copula::types::CopulaNode,
+    json: bool,
+) -> Result<(), String> {
+    // Find connected edges
+    let all_edges = store.all_edges();
+    let connected_edges: Vec<_> = all_edges.iter()
+        .filter(|e| e.source == node.id || e.target == node.id)
+        .collect();
+
+    // Find neighbor node labels
+    let mut neighbors: Vec<String> = Vec::new();
+    for edge in &connected_edges {
+        let neighbor_id = if edge.source == node.id { &edge.target } else { &edge.source };
+        if let Some(neighbor) = store.get_node(neighbor_id) {
+            let direction = if edge.source == node.id { "→" } else { "←" };
+            neighbors.push(format!("  {} {} {} ({:?})", direction, neighbor.label, format!("{:?}", edge.edge_type).to_lowercase(), edge.confidence));
+        }
+    }
+
+    if json {
+        println!("{}", serde_json::json!({
+            "id": node.id,
+            "label": node.label,
+            "type": format!("{:?}", node.node_type),
+            "confidence": format!("{:?}", node.confidence),
+            "confidence_score": node.confidence_score,
+            "tier": node.tier,
+            "domain": node.domain,
+            "summary": node.summary,
+            "source": node.source,
+            "connections": connected_edges.len(),
+            "neighbors": neighbors,
+        }));
+    } else {
+        println!("{}", node.label);
+        println!("{}", "=".repeat(node.label.len()));
+        println!("ID: {}", node.id);
+        println!("Type: {:?} | Confidence: {:.0}% ({:?})", node.node_type, node.confidence_score * 100.0, node.confidence);
+        if let Some(tier) = &node.tier {
+            println!("Tier: {}", tier.to_uppercase());
+        }
+        println!("Domain: {}", node.domain);
+        println!("Source: {}", node.source);
+        println!();
+        println!("{}", node.summary);
+        println!();
+
+        if !neighbors.is_empty() {
+            println!("Connections ({}):", connected_edges.len());
+            for n in &neighbors {
+                println!("{}", n);
+            }
+        }
+    }
+
+    Ok(())
+}
+
 // ── Helpers ─────────────────────────────────────────────────────────
 
 /// Build a node→degree map in a single O(E) pass.
@@ -452,6 +708,19 @@ fn health_score(nodes: &[gido::muse::copula::types::CopulaNode], edges: &[gido::
     let avg: f64 = nodes.iter().map(|n| n.confidence_score).sum::<f64>() / nodes.len() as f64;
     let ratio = (edges.len() as f64) / (nodes.len() as f64).max(1.0);
     (avg * 0.6 + ratio.min(1.0) * 0.4).min(1.0)
+}
+
+/// Save a graph snapshot to .gido/copula/snapshots/.
+async fn save_snapshot(store: &gido::muse::copula::store::CopulaStore) -> Result<(), String> {
+    let gido = gido::gido_paths::gido_dir();
+    let snapshot_dir = gido.join("copula").join("snapshots");
+    let mgr = gido::muse::copula::SnapshotManager::new(snapshot_dir);
+    let (nodes, edges) = snapshot(store);
+    match mgr.save_snapshot(&nodes, &edges) {
+        Ok(path) => eprintln!("Snapshot saved: {}", path.display()),
+        Err(e) => eprintln!("Snapshot save failed: {}", e),
+    }
+    Ok(())
 }
 
 /// Seed MUSE with an observation about the current Copula index state.
