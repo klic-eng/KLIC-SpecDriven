@@ -8,15 +8,29 @@ use crate::commands::web::types::*;
 use axum::response::Json;
 use std::path::PathBuf;
 
-/// Quality handler - aggregates TRUST+ 10 element scores across all specs
-pub async fn quality_handler() -> Json<QualityResponse> {
+/// Query parameters for quality endpoint
+#[derive(serde::Deserialize)]
+pub struct QualityQuery {
+    /// Optional comma-separated spec IDs to filter
+    pub specs: Option<String>,
+}
+
+/// Quality handler - aggregates TRUST+ 10 element scores across selected specs
+pub async fn quality_handler(
+    axum::extract::Query(query): axum::extract::Query<QualityQuery>,
+) -> Json<QualityResponse> {
     let specs_dir = match find_specs_dir() {
         Some(dir) => dir,
         None => return build_default_quality_response(),
     };
 
-    // Aggregate all specs (TRUST+ 10 elements)
-    let aggregation = aggregate_spec_scores(&specs_dir);
+    // Parse requested spec IDs
+    let filter_ids: Option<Vec<String>> = query.specs.map(|s| {
+        s.split(',').map(|id| id.trim().to_string()).filter(|id| !id.is_empty()).collect()
+    });
+
+    // Aggregate selected specs (TRUST+ 10 elements)
+    let aggregation = aggregate_spec_scores(&specs_dir, filter_ids.as_deref());
 
     // Calculate TRUST 5 weighted scores
     let trust5 = calculate_trust5_scores(&aggregation);
@@ -130,10 +144,11 @@ struct ScoreAggregation {
     has_any_nia: bool,
     has_any_compliance: bool,
     has_any_tdd: bool,
+    has_any_glossary: bool,
 }
 
-/// Aggregate scores across all specs
-fn aggregate_spec_scores(specs_dir: &PathBuf) -> ScoreAggregation {
+/// Aggregate scores across filtered specs
+fn aggregate_spec_scores(specs_dir: &PathBuf, filter_ids: Option<&[String]>) -> ScoreAggregation {
     let mut total_traceability = 0.0;
     let mut total_tested = 0.0;
     let mut total_rapid = 0.0;
@@ -167,10 +182,18 @@ fn aggregate_spec_scores(specs_dir: &PathBuf) -> ScoreAggregation {
     let mut has_any_nia = false;
     let mut has_any_compliance = false;
     let mut has_any_tdd = false;
+    let mut has_any_glossary = false;
 
     if let Ok(entries) = std::fs::read_dir(specs_dir) {
         for entry in entries.filter_map(Result::ok) {
             if entry.path().is_dir() {
+                // Filter by requested spec IDs
+                let dir_name = entry.file_name().to_string_lossy().to_string();
+                if let Some(ids) = filter_ids {
+                    if !ids.contains(&dir_name) {
+                        continue;
+                    }
+                }
                 let analyzer = SpecTrust5Analyzer::new(entry.path());
                 let analysis = analyzer.analyze();
 
@@ -210,6 +233,7 @@ fn aggregate_spec_scores(specs_dir: &PathBuf) -> ScoreAggregation {
                 has_any_nia |= analysis.details.follows_nia_standards;
                 has_any_compliance |= analysis.details.has_compliance_checklist;
                 has_any_tdd |= analysis.details.has_tdd_section;
+                has_any_glossary |= analysis.details.has_glossary;
 
                 spec_count += 1;
             }
@@ -288,13 +312,14 @@ fn aggregate_spec_scores(specs_dir: &PathBuf) -> ScoreAggregation {
         has_any_nia,
         has_any_compliance,
         has_any_tdd,
+        has_any_glossary,
     }
 }
 
 /// Calculate TRUST5 scores from aggregation
 fn calculate_trust5_scores(aggregation: &ScoreAggregation) -> Trust5Scores {
     let ears_compliance = if aggregation.total_reqs > 0 {
-        (aggregation.total_ears as f64 / aggregation.total_reqs as f64) * 100.0
+        (aggregation.total_ears as f64 / aggregation.total_reqs as f64 * 100.0).min(100.0)
     } else {
         0.0
     };
@@ -331,7 +356,7 @@ fn calculate_trust5_scores(aggregation: &ScoreAggregation) -> Trust5Scores {
             total_requirements: aggregation.total_reqs,
             ears_compliance_rate: ears_compliance,
             has_proper_sections: aggregation.spec_count > 0,
-            has_glossary: false,
+            has_glossary: aggregation.has_any_glossary,
             has_user_stories: aggregation.has_any_user_story,
             user_story_count: aggregation.total_user_stories,
             has_feedback_section: aggregation.has_any_feedback,
