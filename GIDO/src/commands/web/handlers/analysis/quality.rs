@@ -145,6 +145,7 @@ struct ScoreAggregation {
     has_any_compliance: bool,
     has_any_tdd: bool,
     has_any_glossary: bool,
+    sum_ears_compliance: f64,
 }
 
 /// Aggregate scores across filtered specs
@@ -183,6 +184,7 @@ fn aggregate_spec_scores(specs_dir: &PathBuf, filter_ids: Option<&[String]>) -> 
     let mut has_any_compliance = false;
     let mut has_any_tdd = false;
     let mut has_any_glossary = false;
+    let mut sum_ears_compliance: f64 = 0.0;
 
     if let Ok(entries) = std::fs::read_dir(specs_dir) {
         for entry in entries.filter_map(Result::ok) {
@@ -234,6 +236,7 @@ fn aggregate_spec_scores(specs_dir: &PathBuf, filter_ids: Option<&[String]>) -> 
                 has_any_compliance |= analysis.details.has_compliance_checklist;
                 has_any_tdd |= analysis.details.has_tdd_section;
                 has_any_glossary |= analysis.details.has_glossary;
+                sum_ears_compliance += analysis.details.ears_compliance_rate;
 
                 spec_count += 1;
             }
@@ -313,13 +316,14 @@ fn aggregate_spec_scores(specs_dir: &PathBuf, filter_ids: Option<&[String]>) -> 
         has_any_compliance,
         has_any_tdd,
         has_any_glossary,
+        sum_ears_compliance,
     }
 }
 
 /// Calculate TRUST5 scores from aggregation
 fn calculate_trust5_scores(aggregation: &ScoreAggregation) -> Trust5Scores {
-    let ears_compliance = if aggregation.total_reqs > 0 {
-        (aggregation.total_ears as f64 / aggregation.total_reqs as f64 * 100.0).min(100.0)
+    let ears_compliance = if aggregation.spec_count > 0 {
+        (aggregation.sum_ears_compliance / aggregation.spec_count as f64).min(100.0)
     } else {
         0.0
     };
