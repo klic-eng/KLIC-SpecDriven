@@ -93,11 +93,14 @@ export interface CodeQualityResponse {
   total_violations: number;
 }
 
-export const useCodeQuality = () => {
+export const useCodeQuality = (path?: string) => {
   return useQuery<CodeQualityResponse>({
-    queryKey: ['quality', 'code'],
+    queryKey: ['quality', 'code', path ?? ''],
     queryFn: async () => {
-      const response = await fetch('/api/quality/code');
+      const url = path
+        ? `/api/quality/code?path=${encodeURIComponent(path)}`
+        : '/api/quality/code';
+      const response = await fetch(url);
       if (!response.ok) {
         throw new Error('Failed to fetch code quality data');
       }

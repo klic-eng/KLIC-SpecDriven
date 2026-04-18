@@ -1,90 +1,48 @@
 import { useState, useMemo, useEffect } from 'react';
-import { Shield, TestTube, BookOpen, Layers, Lock, GitCommit, Info, CheckSquare, Square, ClipboardList, Code2, RefreshCw } from 'lucide-react';
+import { Shield, TestTube, BookOpen, Layers, Lock, GitCommit, RefreshCw, FolderOpen, ClipboardList, Code2 } from 'lucide-react';
 import { Header } from '../components/layout/Header';
 import { useSpecs } from '../hooks/useSpecs';
 import { useQualityAnalysis, useCodeQuality, startScan, useScanStatus } from '../api/quality';
 import clsx from 'clsx';
 import type { SpecSummary } from '../types/spec';
-import { type QualityData, FileViolationRow, TRUST5_CATEGORIES } from '../components/quality/QualityComponents';
+import { type QualityData, FileViolationRow } from '../components/quality/QualityComponents';
 
 type TabType = 'spec' | 'code';
 
 export function Quality() {
   const [activeTab, setActiveTab] = useState<TabType>('spec');
   const { data: specsData, isLoading, error } = useSpecs();
-  const [selectedSpecs, setSelectedSpecs] = useState<Set<string>>(new Set());
+  const [selectedSpec, setSelectedSpec] = useState<string | null>(null);
   const [qualityData, setQualityData] = useState<QualityData | null>(null);
   const [qualityLoading, setQualityLoading] = useState(true);
   const { data: analysisData, isLoading: analysisLoading } = useQualityAnalysis();
-  const { data: codeData, isLoading: codeLoading, refetch: refetchCodeQuality } = useCodeQuality();
+  const [scanPath, setScanPath] = useState<string>('');
+  const { data: codeData, isLoading: codeLoading, refetch: refetchCodeQuality } = useCodeQuality(scanPath || undefined);
 
   const [isScanning, setIsScanning] = useState(false);
   const { data: scanStatus } = useScanStatus(isScanning);
   const specs: SpecSummary[] = specsData?.specs || [];
 
-  // 품질 데이터 가져오기 (스펙 선택 시 필터링된 데이터 재요청)
   useEffect(() => {
     const fetchQuality = async () => {
       setQualityLoading(true);
       try {
-        const params = selectedSpecs.size > 0
-          ? `?specs=${Array.from(selectedSpecs).join(',')}`
-          : '';
+        const params = selectedSpec ? `?specs=${selectedSpec}` : '';
         const response = await fetch(`/api/quality${params}`);
-        if (!response.ok) {
-          throw new Error(`Failed to fetch quality data: ${response.status}`);
-        }
+        if (!response.ok) throw new Error(`Failed to fetch quality data: ${response.status}`);
         const data = await response.json();
         setQualityData(data);
       } catch {
-        // fetch error - keep previous data
+        // keep previous data
       } finally {
         setQualityLoading(false);
       }
     };
     fetchQuality();
-  }, [selectedSpecs]);
+  }, [selectedSpec]);
 
-  // TRUST+ 5개 카테고리 점수 계산
-  const categoryScores = useMemo(() => {
-    if (!qualityData) return null;
-
-    const { trust5 } = qualityData;
-    const t_map = (trust5.traceability + trust5.trackable) / 2;
-    const r_syntax = trust5.readable;
-    const u_std = trust5.unified;
-    const s_sec = trust5.secured;
-    const t_cov = (trust5.tested + trust5.test_driven) / 2;
-
-    return { t_map, r_syntax, u_std, s_sec, t_cov };
-  }, [qualityData]);
-
-  // 종합 점수 (API에서 반환, 선택된 스펙 기준으로 이미 필터됨)
   const overallScore = qualityData?.overall_score ?? 0;
 
-  // 스펙 선택 토글
-  const toggleSpec = (id: string) => {
-    setSelectedSpecs(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return next;
-    });
-  };
-
-  // 전체 선택/해제
-  const toggleAll = () => {
-    if (selectedSpecs.size === specs.length) {
-      setSelectedSpecs(new Set());
-    } else {
-      setSelectedSpecs(new Set(specs.map(s => s.id)));
-    }
-  };
-
-  // 수동 스캔 시작
   const handleStartScan = async () => {
     try {
       setIsScanning(true);
@@ -95,11 +53,9 @@ export function Quality() {
     }
   };
 
-  // 스캔 완료 시 처리
   useEffect(() => {
     if (scanStatus?.status === 'completed' || scanStatus?.status === 'failed') {
       setIsScanning(false);
-      // 데이터 갱신
       refetchCodeQuality();
     }
   }, [scanStatus?.status, refetchCodeQuality]);
@@ -119,9 +75,7 @@ export function Quality() {
     return (
       <div className="h-full">
         <Header title="품질 도구" />
-        <div className="flex items-center justify-center h-96">
-          품질 분석 결과를 불러올 수 없습니다
-        </div>
+        <div className="flex items-center justify-center h-96">품질 분석 결과를 불러올 수 없습니다</div>
       </div>
     );
   }
@@ -141,14 +95,14 @@ export function Quality() {
   };
 
   const getScoreStatus = (score: number) => {
-    if (score >= 85) return { label: '우수', icon: '✅', color: 'green' };
-    if (score >= 70) return { label: '양호', icon: '🟡', color: 'yellow' };
-    if (score >= 50) return { label: '개선 필요', icon: '🟠', color: 'orange' };
-    return { label: '미흡', icon: '❌', color: 'red' };
+    if (score >= 85) return { label: '우수', icon: '✅' };
+    if (score >= 70) return { label: '양호', icon: '🟡' };
+    if (score >= 50) return { label: '개선 필요', icon: '🟠' };
+    return { label: '미흡', icon: '❌' };
   };
 
   return (
-    <div className="h-full">
+    <div className="h-full overflow-y-auto">
       <Header title="품질 도구" />
 
       {/* Tab Bar */}
@@ -160,7 +114,7 @@ export function Quality() {
               'flex items-center gap-2 py-3 px-1 border-b-2 text-sm font-medium transition-colors',
               activeTab === 'spec'
                 ? 'border-blue-500 text-blue-600 dark:text-blue-400'
-                : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300'
+                : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400'
             )}
           >
             <ClipboardList className="w-4 h-4" />
@@ -172,7 +126,7 @@ export function Quality() {
               'flex items-center gap-2 py-3 px-1 border-b-2 text-sm font-medium transition-colors',
               activeTab === 'code'
                 ? 'border-blue-500 text-blue-600 dark:text-blue-400'
-                : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300'
+                : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400'
             )}
           >
             <Code2 className="w-4 h-4" />
@@ -181,64 +135,39 @@ export function Quality() {
         </nav>
       </div>
 
-      {/* Tab Content: 스펙 품질 */}
+      {/* 스펙 품질 탭 */}
       {activeTab === 'spec' && (
       <div className="p-6 space-y-6">
-        {/* TRUST+ 설명 배너 */}
-        <div className="h-full">
-          <div className="flex items-start gap-3">
-            <Info className="w-6 h-6 text-blue-500 mt-0.5 flex-shrink-0" />
-            <div className="flex-1">
-              <h3 className="font-semibold text-blue-900 dark:text-blue-100 mb-1">
-                🎯 품질 점수 이해하기
-              </h3>
-              <p className="text-sm text-blue-700 dark:text-blue-300">
-                <strong>Total Score = (T_map × 0.2) + (R_syntax × 0.2) + (U_std × 0.2) + (S_sec × 0.2) + (T_cov × 0.2)</strong><br/>
-                T_map: 추적 매핀, R_syntax: EARS 문법, U_std: 표준 템플릿, S_sec: 보안 요구사항, T_cov: 테스트 커버리지
-              </p>
-            </div>
-          </div>
-        </div>
-
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* 왼쪽: 스펙 선택 목록 */}
-          <div className="h-full">
+          {/* 왼쪽: 스펙 선택 */}
+          <div>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                스펙 선택
-              </h3>
-              <button
-                onClick={toggleAll}
-                className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
-               aria-label="button">
-                {selectedSpecs.size === specs.length ? '전체 해제' : '전체 선택'}
-              </button>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">스펙 선택</h3>
             </div>
 
             <div className="space-y-2 max-h-[500px] overflow-y-auto">
               {specs.map(spec => (
                 <button
                   key={spec.id}
-                  onClick={() => toggleSpec(spec.id)}
+                  onClick={() => setSelectedSpec(selectedSpec === spec.id ? null : spec.id)}
                   className={clsx(
                     'w-full flex items-center gap-3 p-3 rounded-lg transition-colors text-left',
-                    selectedSpecs.has(spec.id)
+                    selectedSpec === spec.id
                       ? 'bg-blue-50 dark:bg-blue-900/30 border-2 border-blue-500'
                       : 'bg-gray-50 dark:bg-gray-700/50 border-2 border-transparent hover:border-gray-300 dark:hover:border-gray-600'
                   )}
                 >
-                  {selectedSpecs.has(spec.id) ? (
-                    <CheckSquare className="w-5 h-5 text-blue-500 flex-shrink-0" />
-                  ) : (
-                    <Square className="w-5 h-5 text-gray-400 flex-shrink-0" />
-                  )}
+                  <div className={clsx(
+                    'w-4 h-4 rounded-full border-2 flex-shrink-0 flex items-center justify-center',
+                    selectedSpec === spec.id
+                      ? 'border-blue-500 bg-blue-500'
+                      : 'border-gray-400'
+                  )}>
+                    {selectedSpec === spec.id && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                  </div>
                   <div className="flex-1 min-w-0">
-                    <div className="font-medium text-gray-900 dark:text-gray-100 truncate">
-                      {spec.title}
-                    </div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400">
-                      {spec.id}
-                    </div>
+                    <div className="font-medium text-gray-900 dark:text-gray-100 truncate">{spec.title}</div>
+                    <div className="text-xs text-gray-500 dark:text-gray-400">{spec.id}</div>
                   </div>
                   <span className={clsx(
                     'text-sm font-bold px-2 py-1 rounded',
@@ -250,306 +179,68 @@ export function Quality() {
                 </button>
               ))}
             </div>
-
-            {selectedSpecs.size > 0 && (
-              <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
-                <div className="h-full">
-                  {selectedSpecs.size}개 스펙 선택됨
-                </div>
-              </div>
-            )}
           </div>
 
           {/* 오른쪽: 품질 분석 결과 */}
           <div className="lg:col-span-2 space-y-6">
-            {/* 종합 점수 */}
-            <div className="h-full">
-              <div className="flex items-center gap-6">
-                <div className={clsx(
-                  'w-28 h-28  flex items-center justify-center text-4xl font-bold flex-shrink-0',
-                  getScoreBg(overallScore),
-                  getScoreColor(overallScore)
+            {/* 선택된 스펙 헤더 */}
+            {selectedSpec ? (
+              <div className="flex items-center gap-3">
+                <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+                  {specs.find(s => s.id === selectedSpec)?.title ?? selectedSpec}
+                </h3>
+                <span className={clsx(
+                  'text-lg font-bold px-3 py-1 rounded-lg',
+                  getScoreBg(overallScore), getScoreColor(overallScore)
                 )}>
-                  {overallScore.toFixed(0)}
-                </div>
-                <div>
-                  <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">
-                    TRUST 5 종합 점수
-                  </h3>
-                  <span className={clsx(
-                    'inline-flex items-center gap-2 px-4 py-2  text-sm font-medium',
-                    getScoreBg(overallScore),
-                    getScoreColor(overallScore)
-                  )}>
-                    {getScoreStatus(overallScore).icon}
-                    {getScoreStatus(overallScore).label}
-                  </span>
-                  <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-                    {selectedSpecs.size > 0 ? `${selectedSpecs.size}개 스펙` : `전체 ${specs.length}개 스펙`} 기준 · 목표: 85점 이상
-                  </p>
-                </div>
+                  {overallScore.toFixed(0)}점
+                </span>
+                <span className={clsx('text-sm', getScoreColor(overallScore))}>
+                  {getScoreStatus(overallScore).icon} {getScoreStatus(overallScore).label}
+                </span>
               </div>
-            </div>
-
-            {/* TRUST+ 상세 - 5개 카테고리 */}
-            <div className="h-full">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-                TRUST+ 5개 카테고리 (가중치 0.2)
-              </h3>
-              <div className="space-y-4">
-                {categoryScores ? (
-                  TRUST5_CATEGORIES.map((category) => {
-                    const Icon = category.icon;
-                    const score = categoryScores[category.key as keyof typeof categoryScores] ?? 0;
-                    const weightedScore = score * category.weight;
-                    return (
-                      <div key={category.key} className="flex items-start gap-4 p-4 bg-gray-50 dark:bg-gray-700/50">
-                        <div className={clsx(
-                          'w-12 h-12  flex items-center justify-center flex-shrink-0',
-                          category.bgColor
-                        )}>
-                          <Icon className="w-6 h-6 text-white" />
-                        </div>
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-1">
-                            <span className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-                              {category.letter}
-                            </span>
-                            <span className="font-semibold text-gray-900 dark:text-gray-100">
-                              {category.name}
-                            </span>
-                            <span className="text-sm text-gray-500 dark:text-gray-400">
-                              ({category.nameEn})
-                            </span>
-                            <span className={clsx(
-                              'ml-auto text-lg font-bold',
-                              getScoreColor(score)
-                            )}>
-                              {score.toFixed(1)}점
-                            </span>
-                          </div>
-                          <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">
-                            {category.description}
-                          </p>
-                          <div className="text-xs text-gray-500 dark:text-gray-500">
-                            <span className="font-mono">{category.formula}</span>
-                            <span className="mx-2">→</span>
-                            <span className="font-semibold">가중치 점수: {weightedScore.toFixed(2)}</span>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })
-                ) : (
-                  <div className="text-center text-gray-500 dark:text-gray-400 py-8">
-                    품질 데이터를 불러오는 중...
-                  </div>
-                )}
+            ) : (
+              <div className="text-gray-500 dark:text-gray-400 py-4 text-center">
+                왼쪽에서 스펙을 선택하면 품질 상세 점수가 표시됩니다
               </div>
-            </div>
+            )}
 
             {/* TRUST+ 10개 항목 상세 */}
             {qualityData && (
-              <div className="h-full">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-                  TRUST+ 10개 항목 상세 점수
-                </h3>
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">TRUST+ 10개 항목 상세 점수</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {/* Traceability 관련 */}
-                  <div className="h-full">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        <GitCommit className="w-5 h-5" />
-                        <span className="font-semibold text-blue-900 dark:text-blue-100">Traceability</span>
+                  {[
+                    { icon: <GitCommit className="w-5 h-5" />, name: 'Traceability', score: qualityData.trust5.traceability, desc: '요구사항-설계-코드 연결 (RTM)', color: 'blue', detail: qualityData.trust5.details.has_rtm ? `✓ RTM: ${qualityData.trust5.details.rtm_entries}개` : null },
+                    { icon: <TestTube className="w-5 h-5" />, name: 'Tested', score: qualityData.trust5.tested, desc: '인수 조건, 테스트 체크리스트', color: 'blue', detail: qualityData.trust5.details.has_acceptance ? `✓ 인수 조건: ${qualityData.trust5.details.acceptance_criteria_count}개` : null },
+                    { icon: <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>, name: 'Rapid', score: qualityData.trust5.rapid, desc: '반복 개발 (Sprint/Phase)', color: 'green', detail: qualityData.trust5.details.has_sprint_plan ? `✓ Sprint: ${qualityData.trust5.details.sprint_count}개` : null },
+                    { icon: <BookOpen className="w-5 h-5" />, name: 'Readable', score: qualityData.trust5.readable, desc: 'EARS 형식, 가독성', color: 'green', detail: `EARS 준수율: ${qualityData.trust5.details.ears_compliance_rate.toFixed(1)}%` },
+                    { icon: <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>, name: 'User-centric', score: qualityData.trust5.user_centric, desc: 'User Story, 피드백', color: 'purple', detail: null },
+                    { icon: <Layers className="w-5 h-5" />, name: 'Unified', score: qualityData.trust5.unified, desc: '템플릿 준수, 통일성', color: 'purple', detail: `준수율: ${qualityData.trust5.details.template_compliance_rate.toFixed(0)}%` },
+                    { icon: <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>, name: 'Standard', score: qualityData.trust5.standard, desc: '기술 스택, 코딩 규칙, 표준 준수', color: 'red', detail: qualityData.trust5.details.has_compliance_checklist ? '✓ 컴플라이언스 체크리스트' : null },
+                    { icon: <Lock className="w-5 h-5" />, name: 'Secured', score: qualityData.trust5.secured, desc: 'G-SER-* 보안 요구사항', color: 'red', detail: `보안 요구사항: ${qualityData.trust5.details.security_requirements_count}개` },
+                    { icon: <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>, name: 'Test-driven', score: qualityData.trust5.test_driven, desc: 'TDD, 테스트 주도 개발', color: 'orange', detail: `TDD 언급: ${qualityData.trust5.details.tdd_mention_count}회` },
+                    { icon: <GitCommit className="w-5 h-5" />, name: 'Trackable', score: qualityData.trust5.trackable, desc: '요구사항 ID, 상태 추적', color: 'orange', detail: `${qualityData.trust5.details.tasks_with_status}/${qualityData.trust5.details.total_tasks} 태스크` },
+                  ].map((item) => (
+                    <div key={item.name} className="p-3 rounded-lg bg-gray-50 dark:bg-gray-700/50">
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          {item.icon}
+                          <span className={clsx('font-semibold', `text-${item.color}-900 dark:text-${item.color}-100`)}>{item.name}</span>
+                        </div>
+                        <span className={clsx('text-lg font-bold', getScoreColor(item.score))}>{item.score.toFixed(1)}</span>
                       </div>
-                      <span className={clsx('text-lg font-bold', getScoreColor(qualityData.trust5.traceability))}>
-                        {qualityData.trust5.traceability.toFixed(1)}
-                      </span>
+                      <p className={clsx('text-xs', `text-${item.color}-700 dark:text-${item.color}-300`)}>{item.desc}</p>
+                      {item.detail && <span className="text-xs text-gray-600 dark:text-gray-400">{item.detail}</span>}
                     </div>
-                    <p className="text-xs text-blue-700 dark:text-blue-300">요구사항-설계-코드 연결 (RTM)</p>
-                    {qualityData.trust5.details.has_rtm && (
-                      <div className="h-full">
-                        ✓ RTM 엔트리: {qualityData.trust5.details.rtm_entries}개
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="h-full">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        <TestTube className="w-5 h-5" />
-                        <span className="font-semibold text-blue-900 dark:text-blue-100">Tested</span>
-                      </div>
-                      <span className={clsx('text-lg font-bold', getScoreColor(qualityData.trust5.tested))}>
-                        {qualityData.trust5.tested.toFixed(1)}
-                      </span>
-                    </div>
-                    <p className="text-xs text-blue-700 dark:text-blue-300">인수 조건, 테스트 체크리스트</p>
-                    {qualityData.trust5.details.has_acceptance && (
-                      <div className="h-full">
-                        ✓ 인수 조건: {qualityData.trust5.details.acceptance_criteria_count}개
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Rapid 관련 */}
-                  <div className="h-full">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                        </svg>
-                        <span className="font-semibold text-green-900 dark:text-green-100">Rapid</span>
-                      </div>
-                      <span className={clsx('text-lg font-bold', getScoreColor(qualityData.trust5.rapid))}>
-                        {qualityData.trust5.rapid.toFixed(1)}
-                      </span>
-                    </div>
-                    <p className="text-xs text-green-700 dark:text-green-300">반복 개발 (Sprint/Phase)</p>
-                    {qualityData.trust5.details.has_sprint_plan && (
-                      <div className="h-full">
-                        ✓ Sprint: {qualityData.trust5.details.sprint_count}개
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Readable 관련 */}
-                  <div className="h-full">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        <BookOpen className="w-5 h-5" />
-                        <span className="font-semibold text-green-900 dark:text-green-100">Readable</span>
-                      </div>
-                      <span className={clsx('text-lg font-bold', getScoreColor(qualityData.trust5.readable))}>
-                        {qualityData.trust5.readable.toFixed(1)}
-                      </span>
-                    </div>
-                    <p className="text-xs text-green-700 dark:text-green-300">EARS 형식, 가독성</p>
-                    <div className="h-full">
-                      EARS 준수율: {qualityData.trust5.details.ears_compliance_rate.toFixed(1)}%
-                    </div>
-                  </div>
-
-                  {/* User-centric 관련 */}
-                  <div className="h-full">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                        </svg>
-                        <span className="font-semibold text-purple-900 dark:text-purple-100">User-centric</span>
-                      </div>
-                      <span className={clsx('text-lg font-bold', getScoreColor(qualityData.trust5.user_centric))}>
-                        {qualityData.trust5.user_centric.toFixed(1)}
-                      </span>
-                    </div>
-                    <p className="text-xs text-purple-700 dark:text-purple-300">User Story, 피드백</p>
-                    {qualityData.trust5.details.user_story_count > 0 && (
-                      <div className="h-full">
-                        User Story: {qualityData.trust5.details.user_story_count}개
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Unified 관련 */}
-                  <div className="h-full">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        <Layers className="w-5 h-5" />
-                        <span className="font-semibold text-purple-900 dark:text-purple-100">Unified</span>
-                      </div>
-                      <span className={clsx('text-lg font-bold', getScoreColor(qualityData.trust5.unified))}>
-                        {qualityData.trust5.unified.toFixed(1)}
-                      </span>
-                    </div>
-                    <p className="text-xs text-purple-700 dark:text-purple-300">템플릿 준수, 통일성</p>
-                    <div className="h-full">
-                      템플릿 준수율: {qualityData.trust5.details.template_compliance_rate.toFixed(0)}%
-                    </div>
-                  </div>
-
-                  {/* Standard 관련 */}
-                  <div className="h-full">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <span className="font-semibold text-red-900 dark:text-red-100">Standard</span>
-                      </div>
-                      <span className={clsx('text-lg font-bold', getScoreColor(qualityData.trust5.standard))}>
-                        {qualityData.trust5.standard.toFixed(1)}
-                      </span>
-                    </div>
-                    <p className="text-xs text-red-700 dark:text-red-300">전자정부 프레임워크, NIA 표준</p>
-                    {qualityData.trust5.details.has_egovframe && (
-                      <div className="h-full">
-                        ✓ eGovFrame, NIA 준수
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Secured 관련 */}
-                  <div className="h-full">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        <Lock className="w-5 h-5" />
-                        <span className="font-semibold text-red-900 dark:text-red-100">Secured</span>
-                      </div>
-                      <span className={clsx('text-lg font-bold', getScoreColor(qualityData.trust5.secured))}>
-                        {qualityData.trust5.secured.toFixed(1)}
-                      </span>
-                    </div>
-                    <p className="text-xs text-red-700 dark:text-red-300">G-SER-* 보안 요구사항</p>
-                    <div className="h-full">
-                      보안 요구사항: {qualityData.trust5.details.security_requirements_count}개
-                    </div>
-                  </div>
-
-                  {/* Test-driven 관련 */}
-                  <div className="h-full">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-                        </svg>
-                        <span className="font-semibold text-orange-900 dark:text-orange-100">Test-driven</span>
-                      </div>
-                      <span className={clsx('text-lg font-bold', getScoreColor(qualityData.trust5.test_driven))}>
-                        {qualityData.trust5.test_driven.toFixed(1)}
-                      </span>
-                    </div>
-                    <p className="text-xs text-orange-700 dark:text-orange-300">TDD, 테스트 주도 개발</p>
-                    <div className="h-full">
-                      TDD 언급: {qualityData.trust5.details.tdd_mention_count}회
-                    </div>
-                  </div>
-
-                  {/* Trackable 관련 */}
-                  <div className="h-full">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        <GitCommit className="w-5 h-5" />
-                        <span className="font-semibold text-orange-900 dark:text-orange-100">Trackable</span>
-                      </div>
-                      <span className={clsx('text-lg font-bold', getScoreColor(qualityData.trust5.trackable))}>
-                        {qualityData.trust5.trackable.toFixed(1)}
-                      </span>
-                    </div>
-                    <p className="text-xs text-orange-700 dark:text-orange-300">요구사항 ID, 상태 추적</p>
-                    <div className="h-full">
-                      진행률: {qualityData.trust5.details.tasks_with_status}/{qualityData.trust5.details.total_tasks} 태스크
-                    </div>
-                  </div>
+                  ))}
                 </div>
               </div>
             )}
 
             {/* 스펙별 품질 순위 */}
-            <div className="h-full">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-                스펙별 품질 순위
-              </h3>
+            <div>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">스펙별 품질 순위</h3>
               <div className="space-y-3">
                 {[...specs]
                   .sort((a, b) => (b.quality_score ?? 0) - (a.quality_score ?? 0))
@@ -565,27 +256,19 @@ export function Quality() {
                       )}>
                         {index + 1}
                       </span>
-                      <div className="flex-1">
-                        <div className="font-medium text-gray-900 dark:text-gray-100">
-                          {spec.title}
-                        </div>
-                      </div>
+                      <div className="flex-1 font-medium text-gray-900 dark:text-gray-100">{spec.title}</div>
                       <div className="w-32 h-2 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden">
                         <div
                           className={clsx(
-                            'h-full rounded-full transition-all',
+                            'h-full rounded-full',
                             (spec.quality_score ?? 0) >= 85 ? 'bg-green-500' :
                             (spec.quality_score ?? 0) >= 70 ? 'bg-yellow-500' :
-                            (spec.quality_score ?? 0) >= 50 ? 'bg-orange-500' :
-                            'bg-red-500'
+                            (spec.quality_score ?? 0) >= 50 ? 'bg-orange-500' : 'bg-red-500'
                           )}
                           style={{ width: `${spec.quality_score ?? 0}%` }}
                         />
                       </div>
-                      <span className={clsx(
-                        'text-sm font-bold w-12 text-right',
-                        getScoreColor(spec.quality_score ?? 0)
-                      )}>
+                      <span className={clsx('text-sm font-bold w-12 text-right', getScoreColor(spec.quality_score ?? 0))}>
                         {(spec.quality_score ?? 0).toFixed(0)}점
                       </span>
                     </div>
@@ -594,103 +277,43 @@ export function Quality() {
             </div>
           </div>
         </div>
-
-        {/* 권장 검증 명령어 */}
-        <div className="h-full">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-            💡 TRUST+ 품질 향상 가이드
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div className="h-full">
-              <div className="flex items-center gap-2 mb-2">
-                <GitCommit className="w-5 h-5" />
-                <h4 className="font-medium text-blue-900 dark:text-blue-100">T_map - 추적 매핑</h4>
-              </div>
-              <p className="text-sm text-blue-700 dark:text-blue-300">
-                RTM(추적표) 작성, 요구사항-태스크 연결 명시
-              </p>
-            </div>
-            <div className="h-full">
-              <div className="flex items-center gap-2 mb-2">
-                <BookOpen className="w-5 h-5" />
-                <h4 className="font-medium text-green-900 dark:text-green-100">R_syntax - EARS 문법</h4>
-              </div>
-              <p className="text-sm text-blue-700 dark:text-blue-300">
-                WHEN...THE SYSTEM SHALL... 형식 엄격 준수
-              </p>
-            </div>
-            <div className="h-full">
-              <div className="flex items-center gap-2 mb-2">
-                <Layers className="w-5 h-5" />
-                <h4 className="font-medium text-purple-900 dark:text-purple-100">U_std - 표준 템플릿</h4>
-              </div>
-              <p className="text-sm text-blue-700 dark:text-blue-300">
-                3개 필수 파일 (requirements/design/tasks.md)
-              </p>
-            </div>
-            <div className="h-full">
-              <div className="flex items-center gap-2 mb-2">
-                <Lock className="w-5 h-5" />
-                <h4 className="font-medium text-red-900 dark:text-red-100">S_sec - 보안 요구사항</h4>
-              </div>
-              <p className="text-sm text-blue-700 dark:text-blue-300">
-                G-SER-* 보안 요구사항 3개 이상 정의
-              </p>
-            </div>
-            <div className="h-full">
-              <div className="flex items-center gap-2 mb-2">
-                <TestTube className="w-5 h-5" />
-                <h4 className="font-medium text-orange-900 dark:text-orange-100">T_cov - 테스트 커버리지</h4>
-              </div>
-              <p className="text-sm text-blue-700 dark:text-blue-300">
-                acceptance.md + 테스트 체크리스트 작성
-              </p>
-            </div>
-            <div className="h-full">
-              <div className="flex items-center gap-2 mb-2">
-                <Shield className="w-5 h-5 text-gray-500" />
-                <h4 className="font-medium text-gray-900 dark:text-gray-100">CLI 명령어</h4>
-              </div>
-              <div className="font-mono text-xs text-gray-600 dark:text-gray-400 space-y-1">
-                <div>gido spec validate {'{id}'}</div>
-                <div>gido quality trust</div>
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
       )}
 
-      {/* Tab Content: 코드 품질 */}
+      {/* 코드 품질 탭 */}
       {activeTab === 'code' && (
       <div className="p-6 space-y-6">
-        {/* 헤더: 새로고침 버튼 */}
+        {/* 헤더: 폴더 선택 + 새로고침 */}
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">코드 품질 분석</h2>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-              프로젝트 전체의 코드 품질 위반 사항을 분석합니다
-            </p>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">폴더를 선택하여 해당 경로의 코드 품질 위반 사항을 분석합니다</p>
           </div>
-          <button
-            onClick={handleStartScan}
-            disabled={isScanning}
-            className={clsx(
-              'flex items-center gap-3 px-4 py-2 rounded-lg text-sm font-medium transition-colors',
-              isScanning
-                ? 'bg-gray-100 dark:bg-gray-700 text-gray-400 cursor-not-allowed'
-                : 'bg-blue-600 dark:bg-blue-600 text-white hover:bg-blue-700 dark:hover:bg-blue-700'
-            )}
-           aria-label="button">
-            <RefreshCw className={clsx('w-4 h-4', isScanning && 'animate-spin')} />
-            {isScanning ? (
-              <span>
-                스캔 중... {scanStatus ? `${Math.round(scanStatus.progress * 100)}%` : ''}
-              </span>
-            ) : (
-              <span>새로고침</span>
-            )}
-          </button>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
+              <FolderOpen className="w-4 h-4 text-gray-500" />
+              <input
+                type="text"
+                value={scanPath}
+                onChange={(e) => setScanPath(e.target.value)}
+                placeholder="스캔할 폴더 경로 (예: GIDO/src)"
+                className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 w-64 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <button
+              onClick={handleStartScan}
+              disabled={isScanning}
+              className={clsx(
+                'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors',
+                isScanning
+                  ? 'bg-gray-100 dark:bg-gray-700 text-gray-400 cursor-not-allowed'
+                  : 'bg-blue-600 text-white hover:bg-blue-700'
+              )}
+            >
+              <RefreshCw className={clsx('w-4 h-4', isScanning && 'animate-spin')} />
+              {isScanning ? <span>스캔 중... {scanStatus ? `${Math.round(scanStatus.progress * 100)}%` : ''}</span> : <span>새로고침</span>}
+            </button>
+          </div>
         </div>
 
         {/* TRUST Score 요약 카드 */}
@@ -708,42 +331,29 @@ export function Quality() {
               'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800'
             )}>
               <div className="text-sm text-gray-500 dark:text-gray-400 mb-1">TRUST Score</div>
-              <div className={clsx('text-3xl font-bold', getScoreColor(analysisData.trust_score))}>
-                {analysisData.trust_score.toFixed(1)}
-              </div>
+              <div className={clsx('text-3xl font-bold', getScoreColor(analysisData.trust_score))}>{analysisData.trust_score.toFixed(1)}</div>
               <div className={clsx(
                 'mt-1 text-sm font-medium',
                 analysisData.grade === 'A' ? 'text-green-600 dark:text-green-400' :
                 analysisData.grade === 'B' ? 'text-yellow-600 dark:text-yellow-400' :
-                analysisData.grade === 'C' ? 'text-orange-600 dark:text-orange-400' :
-                'text-red-600 dark:text-red-400'
-              )}>
-                Grade {analysisData.grade}
-              </div>
+                analysisData.grade === 'C' ? 'text-orange-600 dark:text-orange-400' : 'text-red-600 dark:text-red-400'
+              )}>Grade {analysisData.grade}</div>
             </div>
-
-            <div className="h-full">
+            <div className="p-5 rounded-xl border border-gray-200 dark:border-gray-700">
               <div className="text-sm text-gray-500 dark:text-gray-400 mb-1">분석 파일</div>
-              <div className="text-3xl font-bold text-gray-900 dark:text-gray-100">
-                {analysisData.file_count}
-              </div>
+              <div className="text-3xl font-bold text-gray-900 dark:text-gray-100">{analysisData.file_count}</div>
               <div className="mt-1 text-sm text-gray-500 dark:text-gray-400">개 파일</div>
             </div>
-
-            <div className="h-full">
+            <div className="p-5 rounded-xl border border-gray-200 dark:border-gray-700">
               <div className="text-sm text-gray-500 dark:text-gray-400 mb-1">총 위반 사항</div>
               <div className={clsx(
                 'text-3xl font-bold',
                 analysisData.violation_count === 0 ? 'text-green-600 dark:text-green-400' :
-                analysisData.violation_count <= 5 ? 'text-yellow-600 dark:text-yellow-400' :
-                'text-red-600 dark:text-red-400'
-              )}>
-                {analysisData.violation_count}
-              </div>
+                analysisData.violation_count <= 5 ? 'text-yellow-600 dark:text-yellow-400' : 'text-red-600 dark:text-red-400'
+              )}>{analysisData.violation_count}</div>
               <div className="mt-1 text-sm text-gray-500 dark:text-gray-400">건</div>
             </div>
-
-            <div className="h-full">
+            <div className="p-5 rounded-xl border border-gray-200 dark:border-gray-700">
               <div className="text-sm text-gray-500 dark:text-gray-400 mb-1">메트릭 요약</div>
               <div className="space-y-1 mt-2">
                 {Object.entries(analysisData.metrics).map(([key, value]) => (
@@ -756,19 +366,14 @@ export function Quality() {
             </div>
           </div>
         ) : (
-          <div className="h-full">
-            코드 품질 분석 데이터를 불러올 수 없습니다.
-          </div>
+          <div className="text-center text-gray-500 dark:text-gray-400 py-8">코드 품질 분석 데이터를 불러올 수 없습니다.</div>
         )}
 
         {/* 위반 파일 목록 */}
-        <div className="h-full">
+        <div>
           <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-              파일별 위반 목록
-            </h3>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">파일별 위반 목록</h3>
           </div>
-
           {codeLoading ? (
             <div className="flex items-center justify-center h-32">
               <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500" />
@@ -784,9 +389,8 @@ export function Quality() {
               {codeData ? '위반 사항이 없습니다. 코드 품질이 우수합니다!' : '코드 품질 데이터를 불러올 수 없습니다.'}
             </div>
           )}
-
           {codeData && codeData.total_violations > 0 && (
-            <div className="h-full">
+            <div className="px-6 py-3 text-sm text-gray-500 dark:text-gray-400 border-t border-gray-200 dark:border-gray-700">
               총 {codeData.total_files}개 파일에서 {codeData.total_violations}건의 위반 발견
             </div>
           )}

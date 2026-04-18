@@ -283,20 +283,41 @@ pub async fn generate_report(
     }))
 }
 
+/// Query parameters for code quality endpoint
+#[derive(Deserialize)]
+pub struct CodeQualityQuery {
+    /// Optional path to scan (defaults to project root)
+    pub path: Option<String>,
+}
+
 /// GET /api/quality/code — file-level violation details
 pub async fn code_quality(
     Extension(cache): Extension<Arc<ApiCache>>,
+    axum::extract::Query(query): axum::extract::Query<CodeQualityQuery>,
 ) -> Result<Json<CodeQualityResponse>, StatusCode> {
+    let target_path = query
+        .path
+        .as_deref()
+        .map(|p| {
+            // Prevent path traversal — only allow relative paths
+            if p.starts_with('/') || p.starts_with("..") {
+                PathBuf::from(".")
+            } else {
+                PathBuf::from(p)
+            }
+        })
+        .unwrap_or_else(|| PathBuf::from("."));
+
+    let cache_key = format!("quality_code_{}", target_path.display());
+
     // Try cache first
-    let cache_key = "quality_code_global";
-    if let Some(cached) = cache.quality_code.get(cache_key).await {
+    if let Some(cached) = cache.quality_code.get(&cache_key).await {
         if let Ok(data) = serde_json::from_str::<CodeQualityResponse>(&cached) {
             return Ok(Json(data));
         }
     }
 
     let checker = RuleChecker::new();
-    let target_path = PathBuf::from(".");
 
     let mut file_violations: Vec<CodeFileViolation> = Vec::new();
     let mut total_violations = 0usize;
@@ -346,7 +367,7 @@ pub async fn code_quality(
                 Err(_) => continue,
             };
 
-            let raw_violations = checker.check_all(&code, 10, 4, 50, 5);
+            let raw_violations = checker.check_all(&code, 10, 4, 150, 5);
             if raw_violations.is_empty() {
                 continue;
             }
@@ -399,13 +420,12 @@ pub async fn code_quality(
 
     // Cache the result for 5 minutes
     if let Ok(json_str) = serde_json::to_string(&response) {
-        use std::time::Duration;
         cache
             .quality_code
             .set(
-                cache_key.to_string(),
+                cache_key,
                 json_str,
-                Some(Duration::from_secs(300)),
+                Some(std::time::Duration::from_secs(300)),
             )
             .await;
     }
@@ -546,7 +566,7 @@ async fn run_code_scan(scan_state: &ScanState, cache: &Arc<ApiCache>) -> Result<
                 Err(_) => continue,
             };
 
-            let raw_violations = checker.check_all(&code, 10, 4, 50, 5);
+            let raw_violations = checker.check_all(&code, 10, 4, 150, 5);
             if raw_violations.is_empty() {
                 files_scanned += 1;
                 // 10개 파일마다 진행률 업데이트
