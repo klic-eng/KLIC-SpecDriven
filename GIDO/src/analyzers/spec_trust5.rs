@@ -387,15 +387,11 @@ impl SpecTrust5Analyzer {
             return;
         }
 
-        // 요구사항 라인 수 (분모로 사용) — 테이블 행 제외
+        // 분모: total_requirements 사용 (frontmatter의 요구사항 수)
+        // 긍정적 정의 — YAML/테이블/코드블록 배제 불필요
         let id_re = Regex::new(r"G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}").unwrap();
         let ears_line_re = Regex::new(r"(?i)\b(WHEN|SHALL|MUST|SHOULD|MAY)\b").unwrap();
-        let table_re = Regex::new(r"^\|").unwrap();
-        let req_lines = requirements.lines()
-            .filter(|l| !table_re.is_match(l.trim_start()))
-            .filter(|l| id_re.is_match(l) || ears_line_re.is_match(l))
-            .count();
-        let denominator = req_lines.max(total_requirements).max(1);
+        let denominator = total_requirements.max(1);
 
         // EARS 카운트
         let ears_lines = requirements.lines()
