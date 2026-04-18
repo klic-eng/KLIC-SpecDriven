@@ -380,23 +380,30 @@ impl SpecTrust5Analyzer {
     /// - 용어 정의 섹션 (10점): 용어 정의/용어집/Glossary
     /// - 표/다이어그램 활용 (10점): 마크다운 테이블, 코드블록 다이어그램
     fn analyze_readable(&self, analysis: &mut SpecTrust5Analysis, requirements: &str, total_requirements: usize) {
-        // 전체 라인 수 (분모)
+        // 전체 라인 수
         let total_lines = requirements.lines().filter(|l| !l.trim().is_empty()).count();
         if total_lines == 0 {
             analysis.readable = 0.0;
             return;
         }
 
-        // EARS 카운트 — EARS 키워드(WHEN/SHALL/MUST/SHOULD/MAY) 포함 라인 수
+        // 요구사항 라인 수 (분모로 사용) — G-XXX ID 또는 EARS 키워드가 있는 라인
+        let id_re = Regex::new(r"G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}").unwrap();
         let ears_line_re = Regex::new(r"(?i)\b(WHEN|SHALL|MUST|SHOULD|MAY)\b").unwrap();
+        let req_lines = requirements.lines()
+            .filter(|l| id_re.is_match(l) || ears_line_re.is_match(l))
+            .count();
+        let denominator = req_lines.max(total_requirements).max(1);
+
+        // EARS 카운트
         let ears_lines = requirements.lines()
             .filter(|l| ears_line_re.is_match(l))
             .count();
         analysis.details.ears_format_count = ears_lines;
 
-        // EARS 준수율 — 전체 라인 대비 EARS 키워드 포함 라인 비율
-        analysis.details.ears_compliance_rate = if total_lines > 0 {
-            (ears_lines as f64 / total_lines as f64 * 100.0).min(100.0)
+        // EARS 준수율 — 요구사항 라인 대비 EARS 키워드 포함 라인 비율
+        analysis.details.ears_compliance_rate = if denominator > 0 {
+            (ears_lines as f64 / denominator as f64 * 100.0).min(100.0)
         } else {
             0.0
         };
@@ -412,8 +419,8 @@ impl SpecTrust5Analyzer {
 
         let mut score: f64 = 0.0;
 
-        // 1. EARS 패턴 사용 (20점) — EARS 키워드 포함 라인 / 전체 라인
-        let ears_rate = ears_lines as f64 / total_lines as f64;
+        // 1. EARS 패턴 사용 (20점) — EARS 키워드 포함 라인 / 요구사항 라인
+        let ears_rate = ears_lines as f64 / denominator as f64;
         score += (ears_rate * 20.0).min(20.0);
 
         // 2. RFC 2119 키워드 (20점) — 볼드 포함 MUST/SHALL 등
@@ -421,23 +428,22 @@ impl SpecTrust5Analyzer {
         let rfc2119_lines = requirements.lines()
             .filter(|l| rfc2119_re.is_match(l))
             .count();
-        let rfc2119_rate = rfc2119_lines as f64 / total_lines as f64;
+        let rfc2119_rate = rfc2119_lines as f64 / denominator as f64;
         score += (rfc2119_rate * 20.0).min(20.0);
 
-        // 3. 티어 마킹 (15점) — 🟢/🔵/🟡/🔴 포함 라인 / 전체 라인
+        // 3. 티어 마킹 (15점) — 🟢/🔵/🟡/🔴 포함 라인 / 요구사항 라인
         let tier_re = Regex::new(r"[🟢🔵🟡🔴]").unwrap();
         let tier_lines = requirements.lines()
             .filter(|l| tier_re.is_match(l))
             .count();
-        let tier_rate = tier_lines as f64 / total_lines as f64;
+        let tier_rate = tier_lines as f64 / denominator as f64;
         score += (tier_rate * 15.0).min(15.0);
 
-        // 4. 요구사항 ID 포함 (15점) — G-XXX 포함 라인 / 전체 라인
-        let id_re = Regex::new(r"G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}").unwrap();
+        // 4. 요구사항 ID 포함 (15점) — G-XXX 포함 라인 / 요구사항 라인
         let id_lines = requirements.lines()
             .filter(|l| id_re.is_match(l))
             .count();
-        let id_rate = id_lines as f64 / total_lines as f64;
+        let id_rate = id_lines as f64 / denominator as f64;
         score += (id_rate * 15.0).min(15.0);
 
         // 5. 섹션 번호 구조 (10점)
