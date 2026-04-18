@@ -13,6 +13,7 @@
 |---|------|------|------|----------|
 | 1 | 분모에서 테이블 행 제외 → Readable 개선 | Overall 80.3→81.6, Readable 56.1→62.3 | KEEP | +1.3 / +6.2 |
 | 2 | 분모를 total_requirements로 단순화 | Overall 81.6→87.1, Readable 62.3→90.0 | KEEP | +5.5 / +27.7 |
+| 3 | ID 커버리지 regex 버그 수정 | Overall 87.1→89.1, Trackable 56→76 | KEEP | +2.0 / +20.0 |
 
 ## 전략 로그
 

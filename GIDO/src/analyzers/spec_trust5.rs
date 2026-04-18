@@ -688,7 +688,7 @@ impl SpecTrust5Analyzer {
 
         // 2. ID 커버리지 (20점) — 고유 ID 수 / 요구사항 수
         if total_requirements > 0 {
-            let unique_ids = Regex::new(r"G-[A-Z]{3}-\d{3}").unwrap()
+            let unique_ids = Regex::new(r"G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}").unwrap()
                 .find_iter(requirements)
                 .map(|m| m.as_str().to_string())
                 .collect::<std::collections::HashSet<_>>()
