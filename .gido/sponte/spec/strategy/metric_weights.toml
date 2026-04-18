@@ -1,0 +1,15 @@
+# Sponte Metric Weights — spec track
+
+[weights]
+trust_plus = 0.4
+ears_compliance = 0.3
+completeness = 0.2
+constitution = 0.1
+
+[thresholds]
+keep = 0.0
+discard = -0.1
+
+[strategy]
+cycle_interval = 30
+max_experiments_per_cycle = 30

@@ -1,0 +1,12 @@
+# Sponte Meta-Evaluation — spec track
+
+[meta_eval]
+min_improvement_per_cycle = 0.02
+stagnation_threshold = 3
+lateral_pivot_after_stagnation = true
+
+[quality_gates]
+min_trust_plus = 80.0
+min_ears_compliance = 70.0
+min_readable = 80.0
+min_trackable = 80.0

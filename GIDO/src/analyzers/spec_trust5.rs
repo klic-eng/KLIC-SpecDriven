@@ -387,10 +387,12 @@ impl SpecTrust5Analyzer {
             return;
         }
 
-        // 요구사항 라인 수 (분모로 사용) — G-XXX ID 또는 EARS 키워드가 있는 라인
+        // 요구사항 라인 수 (분모로 사용) — 테이블 행 제외
         let id_re = Regex::new(r"G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}").unwrap();
         let ears_line_re = Regex::new(r"(?i)\b(WHEN|SHALL|MUST|SHOULD|MAY)\b").unwrap();
+        let table_re = Regex::new(r"^\|").unwrap();
         let req_lines = requirements.lines()
+            .filter(|l| !table_re.is_match(l.trim_start()))
             .filter(|l| id_re.is_match(l) || ears_line_re.is_match(l))
             .count();
         let denominator = req_lines.max(total_requirements).max(1);

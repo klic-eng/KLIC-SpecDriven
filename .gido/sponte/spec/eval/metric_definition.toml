@@ -1,0 +1,35 @@
+# Sponte Metric Definition — spec track
+
+[trust_plus]
+name = "TRUST+ 10 Score"
+weight = 0.4
+direction = "higher_is_better"
+source = "api"
+endpoint = "http://localhost:5555/api/quality?specs=kr-pms"
+extract = ".overall_score"
+description = "TRUST+ 10요소 종합 점수"
+
+[ears_compliance]
+name = "EARS Compliance Rate"
+weight = 0.3
+direction = "higher_is_better"
+source = "api"
+endpoint = "http://localhost:5555/api/quality?specs=kr-pms"
+extract = ".trust5.details.ears_compliance_rate"
+description = "요구사항 라인 대비 EARS 키워드 포함 비율"
+
+[completeness]
+name = "Completeness"
+weight = 0.2
+direction = "higher_is_better"
+source = "computed"
+# (requirements.md 단어 수 + design.md 단어 수 + tasks.md 단어 수) / 기준치
+description = "스펙 파일 완전성 (총 내용량)"
+
+[constitution]
+name = "Constitution Compliance"
+weight = 0.1
+direction = "higher_is_better"
+source = "computed"
+# G-COR-CONST 항목 존재 여부 + K-TDD/K-SEC 키워드 빈도
+description = "헌법 준수도"
