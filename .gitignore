@@ -38,6 +38,10 @@ Thumbs.db
 .gido/web.log
 .gido/api.pid
 
+# GIDO MUSE binary database
+.gido/muse/knowledge.muse
+.gido/muse/knowledge.muse.bak
+
 # OAuth tokens (K-SEC-001)
 .gido/auth.json
 
