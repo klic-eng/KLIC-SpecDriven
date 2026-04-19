@@ -7,6 +7,7 @@
 use super::custom::CustomClient;
 use super::{LlmClient, LlmError, LlmProvider};
 use lazy_static::lazy_static;
+use serde::{Deserialize, Serialize};
 use lru::LruCache;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
@@ -18,21 +19,130 @@ lazy_static! {
         Mutex::new(LruCache::new(NonZeroUsize::new(64).unwrap()));
 }
 
-/// Task routing tier.
+/// Model capability tier for provider selection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ModelTier {
+    High,
+    Medium,
+    Low,
+}
+
+impl Default for ModelTier {
+    fn default() -> Self {
+        ModelTier::Medium
+    }
+}
+
+/// Reasoning effort budget.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ReasoningEffort {
+    Low,
+    Medium,
+    High,
+    Max,
+}
+
+impl Default for ReasoningEffort {
+    fn default() -> Self {
+        ReasoningEffort::Medium
+    }
+}
+
+/// Delegation category — determines model tier, temperature, and reasoning effort.
+/// Based on oh-my-claudecode's delegation category system.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum DelegationCategory {
+    /// Deep analysis, architecture, complex reasoning. Opus, temp 0.3, reasoning Max.
+    Ultrabrain,
+    /// UI/UX, visual engineering. Opus, temp 0.7, reasoning High.
+    VisualEngineering,
+    /// Creative writing, brainstorming. Sonnet, temp 0.9, reasoning Medium.
+    Artistry,
+    /// Technical writing, docs, standard implementation. Sonnet, temp 0.5, reasoning Medium.
+    Writing,
+    /// Quick tasks, formatting, simple lookups. Haiku, temp 0.1, reasoning Low.
+    Quick,
+}
+
+impl Default for DelegationCategory {
+    fn default() -> Self {
+        DelegationCategory::Writing
+    }
+}
+
+impl DelegationCategory {
+    pub fn model_tier(&self) -> ModelTier {
+        match self {
+            Self::Ultrabrain | Self::VisualEngineering => ModelTier::High,
+            Self::Artistry | Self::Writing => ModelTier::Medium,
+            Self::Quick => ModelTier::Low,
+        }
+    }
+
+    pub fn temperature(&self) -> f32 {
+        match self {
+            Self::Ultrabrain => 0.3,
+            Self::VisualEngineering => 0.7,
+            Self::Artistry => 0.9,
+            Self::Writing => 0.5,
+            Self::Quick => 0.1,
+        }
+    }
+
+    pub fn reasoning_effort(&self) -> ReasoningEffort {
+        match self {
+            Self::Ultrabrain => ReasoningEffort::Max,
+            Self::VisualEngineering => ReasoningEffort::High,
+            Self::Artistry | Self::Writing => ReasoningEffort::Medium,
+            Self::Quick => ReasoningEffort::Low,
+        }
+    }
+}
+
+/// Infer delegation category from a command name.
+pub fn infer_category(command: &str, input_len: usize) -> DelegationCategory {
+    match command {
+        "review" | "analyze" | "debug" | "hada" | "architect" => DelegationCategory::Ultrabrain,
+        "create" | "implement" | "generate" | "design" => DelegationCategory::VisualEngineering,
+        "brainstorm" | "interview" | "idea" => DelegationCategory::Artistry,
+        "ship" | "fix" | "tdd" | "plan" => DelegationCategory::Writing,
+        "list" | "status" | "help" | "export" => DelegationCategory::Quick,
+        _ => {
+            if input_len > 2000 {
+                DelegationCategory::Ultrabrain
+            } else if input_len > 200 {
+                DelegationCategory::Writing
+            } else {
+                DelegationCategory::Quick
+            }
+        }
+    }
+}
+
+/// Task routing tier (legacy). Use DelegationCategory instead.
+#[deprecated(note = "Use DelegationCategory instead")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TaskTier {
-    /// Always use local model (Ollama/LM Studio). Fallback to cloud if no local.
     Local,
-    /// Always use cloud LLM.
     Cloud,
-    /// Heuristic: short prompts → local, long → cloud.
     Auto,
 }
 
-#[allow(clippy::derivable_impls)]
+#[allow(deprecated, clippy::derivable_impls)]
 impl Default for TaskTier {
     fn default() -> Self {
         TaskTier::Auto
+    }
+}
+
+#[allow(deprecated)]
+impl From<TaskTier> for DelegationCategory {
+    fn from(tier: TaskTier) -> Self {
+        match tier {
+            TaskTier::Local => DelegationCategory::Quick,
+            TaskTier::Cloud => DelegationCategory::Ultrabrain,
+            TaskTier::Auto => DelegationCategory::default(),
+        }
     }
 }
 
@@ -153,6 +263,21 @@ impl LlmRouter {
         self.send_message_tier(prompt, TaskTier::Auto)
     }
 
+    /// Send message with delegation category routing.
+    pub fn send_message_category(&self, prompt: &str, category: DelegationCategory) -> Result<String, LlmError> {
+        let tier = match category.model_tier() {
+            ModelTier::High => TaskTier::Cloud,
+            ModelTier::Medium => TaskTier::Cloud,
+            ModelTier::Low => TaskTier::Auto,
+        };
+        self.send_message_tier(prompt, tier)
+    }
+
+    /// Get recommended temperature for a delegation category.
+    pub fn temperature_for(category: DelegationCategory) -> f32 {
+        category.temperature()
+    }
+
     /// Send message with explicit tier override and caching.
     /// On Local failure, falls back to Cloud.
     pub fn send_message_tier(&self, prompt: &str, tier: TaskTier) -> Result<String, LlmError> {
@@ -244,6 +369,44 @@ mod tests {
     #[test]
     fn test_tasktier_default() {
         assert_eq!(TaskTier::default(), TaskTier::Auto);
+    }
+
+    #[test]
+    fn test_delegation_category_tiers() {
+        assert_eq!(DelegationCategory::Ultrabrain.model_tier(), ModelTier::High);
+        assert_eq!(DelegationCategory::Quick.model_tier(), ModelTier::Low);
+        assert_eq!(DelegationCategory::Writing.model_tier(), ModelTier::Medium);
+    }
+
+    #[test]
+    fn test_delegation_category_temperatures() {
+        assert!((DelegationCategory::Ultrabrain.temperature() - 0.3).abs() < f32::EPSILON);
+        assert!((DelegationCategory::Quick.temperature() - 0.1).abs() < f32::EPSILON);
+        assert!((DelegationCategory::Artistry.temperature() - 0.9).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn test_delegation_category_default() {
+        assert_eq!(DelegationCategory::default(), DelegationCategory::Writing);
+    }
+
+    #[test]
+    fn test_infer_category() {
+        assert_eq!(infer_category("review", 100), DelegationCategory::Ultrabrain);
+        assert_eq!(infer_category("list", 50), DelegationCategory::Quick);
+        assert_eq!(infer_category("brainstorm", 100), DelegationCategory::Artistry);
+        assert_eq!(infer_category("create", 100), DelegationCategory::VisualEngineering);
+        assert_eq!(infer_category("ship", 100), DelegationCategory::Writing);
+        assert_eq!(infer_category("unknown", 3000), DelegationCategory::Ultrabrain);
+        assert_eq!(infer_category("unknown", 300), DelegationCategory::Writing);
+        assert_eq!(infer_category("unknown", 50), DelegationCategory::Quick);
+    }
+
+    #[test]
+    #[allow(deprecated)]
+    fn test_tasktier_to_category() {
+        assert_eq!(DelegationCategory::from(TaskTier::Local), DelegationCategory::Quick);
+        assert_eq!(DelegationCategory::from(TaskTier::Cloud), DelegationCategory::Ultrabrain);
     }
 
     #[test]

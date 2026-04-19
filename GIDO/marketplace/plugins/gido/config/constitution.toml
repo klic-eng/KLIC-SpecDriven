@@ -385,3 +385,13 @@ severity = "critical"
 id = "K-EVID-007"
 rule = "사실, 관측, 실행 결과 없이 먼저 해석이나 결론을 제시하지 않는다"
 severity = "high"
+
+[[chapter_9.rules]]
+id = "K-EVID-008"
+rule = "커밋 메시지에는 Confidence, Scope-risk git 트레일러를 포함한다"
+severity = "high"
+
+[[chapter_9.rules]]
+id = "K-EVID-009"
+rule = "트레일러에 Not-tested 항목이 있으면 해당 항목을 명시한다"
+severity = "medium"

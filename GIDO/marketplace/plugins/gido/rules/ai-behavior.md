@@ -42,6 +42,8 @@
 - **K-EVID-005** [CRITICAL]: 반증 조건 또는 실패 조건이 명시되지 않은 결론은 무효다
 - **K-EVID-006** [CRITICAL]: 확신의 수준은 제시된 증거 강도를 초과할 수 없다
 - **K-EVID-007** [HIGH]: 사실, 관측, 실행 결과 없이 먼저 해석이나 결론을 제시하지 않는다
+- **K-EVID-008** [HIGH]: 커밋 메시지에는 Confidence, Scope-risk git 트레일러를 포함한다
+- **K-EVID-009** [MEDIUM]: 트레일러에 Not-tested 항목이 있으면 해당 항목을 명시한다
 
 ## Workflow Priority (워크플로우 우선순위)
 

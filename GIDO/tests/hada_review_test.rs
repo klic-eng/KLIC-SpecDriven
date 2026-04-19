@@ -16,7 +16,7 @@ fn test_hada_review_command_exists() {
 
 #[test]
 fn test_hada_types_module_exists() {
-    // hada_types 모듈 컴파일 확인
+    // hada_types 모듈 컴파일 확인 (backward compat: new fields have defaults)
     let _ = gido::HadaReview {
         target: gido::ReviewTarget::Spec("test".to_string()),
         phases: vec![],
@@ -25,6 +25,9 @@ fn test_hada_types_module_exists() {
         timestamp: chrono::Utc::now(),
         retry_count: 0,
         id: "test-id".to_string(),
+        review_mode: gido::ReviewMode::default(),
+        self_audit: None,
+        realist_check: None,
     };
 }
 
@@ -186,4 +189,109 @@ fn test_severity_enum() {
     assert_eq!(high, gido::Severity::High);
     assert_eq!(medium, gido::Severity::Medium);
     assert_ne!(critical, high);
+}
+
+#[test]
+fn test_review_mode_default() {
+    assert_eq!(gido::ReviewMode::default(), gido::ReviewMode::Thorough);
+}
+
+#[test]
+fn test_severity_is_permanent() {
+    assert!(gido::Severity::Critical.is_permanent());
+    assert!(!gido::Severity::High.is_permanent());
+    assert!(!gido::Severity::Medium.is_permanent());
+}
+
+#[test]
+fn test_should_escalate() {
+    let critical_blocker = gido::Blocker {
+        principle: "P1".to_string(),
+        violation: "V1".to_string(),
+        severity: gido::Severity::Critical,
+    };
+    assert!(gido::should_escalate(&[critical_blocker]));
+
+    let high_blocker = gido::Blocker {
+        principle: "P2".to_string(),
+        violation: "V2".to_string(),
+        severity: gido::Severity::High,
+    };
+    assert!(gido::should_escalate(&[high_blocker.clone(), high_blocker.clone(), high_blocker.clone()]));
+
+    let medium_blocker = gido::Blocker {
+        principle: "P3".to_string(),
+        violation: "V3".to_string(),
+        severity: gido::Severity::Medium,
+    };
+    assert!(!gido::should_escalate(&[medium_blocker]));
+    assert!(!gido::should_escalate(&[]));
+}
+
+#[test]
+fn test_count_by_severity() {
+    let blockers = vec![
+        gido::Blocker { principle: "P1".into(), violation: "V1".into(), severity: gido::Severity::Critical },
+        gido::Blocker { principle: "P2".into(), violation: "V2".into(), severity: gido::Severity::High },
+        gido::Blocker { principle: "P3".into(), violation: "V3".into(), severity: gido::Severity::High },
+        gido::Blocker { principle: "P4".into(), violation: "V4".into(), severity: gido::Severity::Medium },
+    ];
+    let (c, h, m) = gido::count_by_severity(&blockers);
+    assert_eq!((c, h, m), (1, 2, 1));
+}
+
+#[test]
+fn test_hada_review_backward_compat_deserialization() {
+    // JSON without review_mode/self_audit/realist_check should deserialize with defaults
+    let json = r#"{
+        "target": {"spec": "test"},
+        "phases": [],
+        "final_selection": null,
+        "guardrail": null,
+        "timestamp": "2026-01-01T00:00:00Z",
+        "retry_count": 0,
+        "id": "old-review"
+    }"#;
+    let review: gido::HadaReview = serde_json::from_str(json).unwrap();
+    assert_eq!(review.review_mode, gido::ReviewMode::Thorough);
+    assert!(review.self_audit.is_none());
+    assert!(review.realist_check.is_none());
+}
+
+#[test]
+fn test_self_audit_result() {
+    let blockers = vec![
+        gido::Blocker { principle: "P1".into(), violation: "Very detailed violation with enough context and evidence to be confirmed as a real issue".into(), severity: gido::Severity::Critical },
+        gido::Blocker { principle: "P2".into(), violation: "Short".into(), severity: gido::Severity::Critical },
+        gido::Blocker { principle: "P3".into(), violation: "V3".into(), severity: gido::Severity::Medium },
+    ];
+    let audit = gido::SelfAuditResult {
+        confirmed_blockers: vec![
+            blockers[0].clone(),
+            blockers[1].clone(),
+        ],
+        downgraded: vec![(blockers[2].clone(), "Medium severity".to_string())],
+        open_questions: vec![
+            "[CRITICAL] P2 — 근거 불충분: Short".to_string(),
+            "[MEDIUM] P3 — 개선 권장: V3".to_string(),
+        ],
+    };
+    assert_eq!(audit.confirmed_blockers.len(), 2);
+    assert_eq!(audit.downgraded.len(), 1);
+    assert_eq!(audit.open_questions.len(), 2);
+}
+
+#[test]
+fn test_realist_check_permanent_blocks() {
+    let blockers = vec![
+        gido::Blocker { principle: "security".into(), violation: "data leak".into(), severity: gido::Severity::Critical },
+        gido::Blocker { principle: "perf".into(), violation: "slow query".into(), severity: gido::Severity::High },
+    ];
+    let check = gido::RealistCheckResult {
+        recalibrated_blockers: blockers.clone(),
+        severity_changes: vec![],
+        permanent_blocks: vec![blockers[0].clone()],
+    };
+    assert_eq!(check.permanent_blocks.len(), 1);
+    assert_eq!(check.recalibrated_blockers.len(), 2);
 }

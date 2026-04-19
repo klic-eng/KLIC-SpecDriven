@@ -304,3 +304,29 @@ During review, verify these rules are followed:
 | **K-TDD-002** | No merge without tests passing |
 | **K-SPEC-001** | Only features in requirements.md |
 | **K-SEC-001** | No hardcoded secrets anywhere |
+
+## Trailer Inputs
+
+리뷰 종료 후 git 트레일러용 구조화 데이터를 생성한다 (`/gido:code:trailer` 입력):
+
+### Confidence 자동 판단
+
+| 증거 | Confidence |
+|------|-----------|
+| 전체 테스트 통과, 커버리지 ≥ 90% | high |
+| 전체 테스트 통과, 커버리지 ≥ 80% | medium |
+| 일부 테스트 실패 또는 커버리지 < 80% | low |
+
+### Scope-risk 자동 판단
+
+| 변경 패턴 | Scope-risk |
+|----------|-----------|
+| 단일 함수/모듈 수정 | narrow |
+| 크로스 모듈 리팩토링 | medium |
+| 아키텍처 수준 변경 | wide |
+
+### 자동 감지 항목
+
+- **Constraint**: 스펙이나 코드 주석에 언급된 기술적 제한
+- **Not-tested**: 대응하는 테스트 케이스가 없는 요구사항
+- **Rejected**: TODO/FIXME 주석에 기술된 포기된 접근법

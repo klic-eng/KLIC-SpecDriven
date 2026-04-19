@@ -23,7 +23,7 @@ pub use executor::{ExecuteRequest, LlmExecutor, SseEvent};
 pub use gemini::GeminiClient;
 pub use glm::GlmClient;
 pub use openai::OpenAiClient;
-pub use router::{LlmRouter, TaskTier, estimate_tokens};
+pub use router::{DelegationCategory, LlmRouter, ModelTier, ReasoningEffort, TaskTier, estimate_tokens};
 
 /// LLM 제공자 종류
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -111,13 +111,14 @@ impl LlmExecutor {
     /// 새 LlmExecutor 생성
     pub fn new<P: Into<PathBuf>>(project_root: P) -> Self {
         let root = project_root.into();
+        let router = super::router::LlmRouter::from_env().ok();
         Self {
             command_loader: CommandLoader::new(
                 crate::gido_paths::modules_dir().join("main/gido/commands"),
             ),
             context_builder: ContextBuilder::new(crate::gido_paths::specs_dir()),
             project_root: root,
-            router: None,
+            router,
         }
     }
 

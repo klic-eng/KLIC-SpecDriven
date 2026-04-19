@@ -19,9 +19,10 @@ use gido::gido_paths::hada_reviews_dir;
 use gido::hada_agents::execute_agent;
 use gido::hada_types::AgentResponse as HadaAgentResponse;
 use gido::hada_types::{
-    check_principle_compliance, generate_improvements, Agent, AgentRequest, Blocker,
-    GuardrailResult, HadaReview, PhaseResult, PhaseSummary, Principle, ReviewOption, ReviewTarget,
-    Selection,
+    check_principle_compliance, generate_improvements, count_by_severity, should_escalate,
+    Agent, AgentRequest, Blocker, GuardrailResult, HadaReview, PhaseResult, PhaseSummary,
+    Principle, ReviewOption, ReviewTarget, Selection, SelfAuditResult, RealistCheckResult,
+    ReviewMode, Severity,
 };
 use tokio::runtime::Runtime;
 use uuid::Uuid;
@@ -907,6 +908,127 @@ pub async fn run_guardrail(
     })
 }
 
+/// Extended guardrail check with typed blockers for escalation decisions.
+pub struct GuardrailCheck {
+    pub result: GuardrailResult,
+    pub blockers: Vec<Blocker>,
+    pub mode: ReviewMode,
+}
+
+/// Run guardrail with mode escalation (OMC Adaptive Harshness).
+pub async fn run_guardrail_with_mode(
+    selection: &ReviewOption,
+    principles: &[Principle],
+    context: &str,
+) -> Result<GuardrailCheck, String> {
+    let result = run_guardrail(selection, principles, context).await?;
+
+    // Reconstruct blockers from principle checks (guardrail discards them)
+    let mut blockers = Vec::new();
+    for principle in principles {
+        let check = check_principle_compliance(selection, principle, context).await?;
+        if let Some(violation) = check.violation {
+            blockers.push(Blocker {
+                principle: principle.name.clone(),
+                violation,
+                severity: check.severity,
+            });
+        }
+    }
+
+    let (critical, high, _medium) = count_by_severity(&blockers);
+    let mode = if should_escalate(&blockers) {
+        println!(
+            "  {} ESCALATION: {} Critical, {} High blockers -> ADVERSARIAL mode",
+            "⚠️".yellow(),
+            critical,
+            high
+        );
+        ReviewMode::Adversarial
+    } else {
+        ReviewMode::Thorough
+    };
+
+    Ok(GuardrailCheck {
+        result,
+        blockers,
+        mode,
+    })
+}
+
+/// Phase 3.5: Self-Audit — re-examine own findings.
+pub fn run_self_audit(blockers: &[Blocker]) -> SelfAuditResult {
+    let mut confirmed = Vec::new();
+    let mut downgraded = Vec::new();
+    let mut open_questions = Vec::new();
+
+    for blocker in blockers {
+        match blocker.severity {
+            Severity::Critical => {
+                // Critical blockers with specific principle → confirmed
+                // Critical blockers with vague violation → open question
+                if blocker.violation.len() > 50 {
+                    confirmed.push(blocker.clone());
+                } else {
+                    open_questions.push(format!(
+                        "[CRITICAL] {} — 근거 불충분: {}",
+                        blocker.principle, blocker.violation
+                    ));
+                }
+            }
+            Severity::High => {
+                // High blockers → confirmed (clear enough evidence)
+                confirmed.push(blocker.clone());
+            }
+            Severity::Medium => {
+                // Medium blockers → downgraded to open question
+                downgraded.push((
+                    blocker.clone(),
+                    "Medium severity — insufficient for blocker status".to_string(),
+                ));
+                open_questions.push(format!(
+                    "[MEDIUM] {} — 개선 권장: {}",
+                    blocker.principle, blocker.violation
+                ));
+            }
+        }
+    }
+
+    SelfAuditResult {
+        confirmed_blockers: confirmed,
+        downgraded,
+        open_questions,
+    }
+}
+
+/// Phase 3.6: Realist Check — re-calibrate severity with reality questions.
+pub fn run_realist_check(
+    blockers: &[Blocker],
+    _context: &str,
+) -> RealistCheckResult {
+    let mut recalibrated = Vec::new();
+    let severity_changes = Vec::new();
+    let mut permanent = Vec::new();
+
+    for blocker in blockers {
+        if blocker.severity.is_permanent() {
+            // Security/data-loss/financial → permanently blocked, no downgrade
+            permanent.push(blocker.clone());
+            recalibrated.push(blocker.clone());
+        } else {
+            // Non-permanent blockers pass through as-is for MVP
+            // Future: LLM-based 4-question realist check
+            recalibrated.push(blocker.clone());
+        }
+    }
+
+    RealistCheckResult {
+        recalibrated_blockers: recalibrated,
+        severity_changes,
+        permanent_blocks: permanent,
+    }
+}
+
 /// 검토 결과 저장 (UUID 포함)
 fn save_review(review: &HadaReview, target_name: &str) -> Result<(), String> {
     use std::fs;
@@ -1027,6 +1149,9 @@ pub fn run_review(
             timestamp: Utc::now(),
             retry_count,
             id: Uuid::new_v4().to_string(),
+            review_mode: ReviewMode::Thorough,
+            self_audit: None,
+            realist_check: None,
         };
 
         println!();
@@ -1145,5 +1270,8 @@ async fn execute_json_review(
         timestamp: Utc::now(),
         retry_count: 0,
         id: Uuid::new_v4().to_string(),
+        review_mode: ReviewMode::Thorough,
+        self_audit: None,
+        realist_check: None,
     })
 }

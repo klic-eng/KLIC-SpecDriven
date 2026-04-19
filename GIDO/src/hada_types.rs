@@ -13,6 +13,12 @@ pub struct HadaReview {
     pub timestamp: DateTime<Utc>,
     pub retry_count: u32,
     pub id: String, // UUID (파일명 충돌 방지)
+    #[serde(default)]
+    pub review_mode: ReviewMode,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub self_audit: Option<SelfAuditResult>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub realist_check: Option<RealistCheckResult>,
 }
 
 /// 검토 대상
@@ -98,6 +104,56 @@ pub enum Severity {
     High,
     #[serde(rename = "medium")]
     Medium,
+}
+
+impl Severity {
+    pub fn is_permanent(&self) -> bool {
+        matches!(self, Severity::Critical)
+    }
+}
+
+/// Review mode — determines review depth.
+/// OMC Critic Adaptive Harshness pattern.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub enum ReviewMode {
+    #[default]
+    Thorough,
+    Adversarial,
+}
+
+/// Count blockers by severity. Returns (critical, high, medium).
+pub fn count_by_severity(blockers: &[Blocker]) -> (usize, usize, usize) {
+    let (mut c, mut h, mut m) = (0, 0, 0);
+    for b in blockers {
+        match b.severity {
+            Severity::Critical => c += 1,
+            Severity::High => h += 1,
+            Severity::Medium => m += 1,
+        }
+    }
+    (c, h, m)
+}
+
+/// OMC rule: CRITICAL >= 1 OR HIGH >= 3 → Adversarial
+pub fn should_escalate(blockers: &[Blocker]) -> bool {
+    let (critical, high, _) = count_by_severity(blockers);
+    critical >= 1 || high >= 3
+}
+
+/// Self-Audit result: re-examine own findings.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SelfAuditResult {
+    pub confirmed_blockers: Vec<Blocker>,
+    pub downgraded: Vec<(Blocker, String)>,
+    pub open_questions: Vec<String>,
+}
+
+/// Realist Check result: re-calibrate severity.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RealistCheckResult {
+    pub recalibrated_blockers: Vec<Blocker>,
+    pub severity_changes: Vec<(Severity, Severity, String)>,
+    pub permanent_blocks: Vec<Blocker>,
 }
 
 /// 원칙 정의

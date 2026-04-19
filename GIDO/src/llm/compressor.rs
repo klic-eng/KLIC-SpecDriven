@@ -59,10 +59,8 @@ pub fn compress_if_needed(
 }
 
 /// Estimate token count from text length.
-/// Uses 4 chars ≈ 1 token approximation.
-pub fn estimate_tokens(text: &str) -> usize {
-    text.len() / 4
-}
+/// Delegates to router::estimate_tokens (chars/2, better for CJK).
+pub use super::router::estimate_tokens;
 
 #[cfg(test)]
 mod tests {
@@ -79,9 +77,9 @@ mod tests {
     #[test]
     fn test_estimate_tokens() {
         assert_eq!(estimate_tokens(""), 0);
-        assert_eq!(estimate_tokens("hello world"), 2); // 11 / 4 = 2
-        assert_eq!(estimate_tokens(&"a".repeat(8000)), 2000);
-        assert_eq!(estimate_tokens(&"a".repeat(8001)), 2000); // integer division
+        // Now uses chars/2 from router (better for CJK)
+        assert_eq!(estimate_tokens("hello world"), 5); // 11 chars / 2 = 5
+        assert_eq!(estimate_tokens(&"a".repeat(8000)), 4000); // 8000 chars / 2
     }
 
     #[test]
