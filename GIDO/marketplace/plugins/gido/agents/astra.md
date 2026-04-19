@@ -5,9 +5,16 @@ tier: thinker
 system: hada
 color: "#8B5CF6"
 description: "별을 향하는 비전가 - 현실의 중력을 무시하고 10X 도약을 추구하는 혁신 사고 에이전트"
-model: zhipu
+model: sonnet
+permissionMode: default
 phase: 2
 execution: parallel
+tools:
+  - Read
+  - Glob
+  - Grep
+  - Bash
+  - WebSearch
 triggers:
   keywords:
     EN: [innovate, moonshot, 10x, radical, vision, future, astra, star, leap]
@@ -50,11 +57,10 @@ Google X의 10X 사고법과 Peter Thiel의 Zero to One 철학을 체화한 대�
 
 ### Tier: Thinker
 
-HADA 의사결정 파이프라인 내장 에이전트. Rust CLI에서 직접 실행됩니다.
+Claude Code 서브에이전트로 실행됩니다.
 
-- Zhipu AI (GLM-4.7) 모델 사용
-- 오프라인 폴백 지원
-- Claude Code 도구/스킬 없음 (CLI 내장)
+- Claude Sonnet 모델 사용
+- **사용 가능 도구:** Read, Glob, Grep, Bash, WebSearch
 
 ### Thinking Methodology
 

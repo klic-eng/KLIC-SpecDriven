@@ -98,25 +98,25 @@ KLIC 시스템의 데이터를 무중단으로 신규 아키텍처로 이관한�
 
 ### 0.1 GIDO 개발 규칙
 
-✅ **[G-COR-CONST-001]** MVP
+🟢 **[G-COR-CONST-001]** MVP
 When 개발자가 마이그레이션 기능을 구현하면, 시스템은 **SHALL** 프로덕션 코드 작성 전 실패하는 테스트를 먼저 작성해야 한다.
 - K-TDD-001 준수
 
-✅ **[G-COR-CONST-002]** MVP
+🟢 **[G-COR-CONST-002]** MVP
 When 마이그레이션 코드가 머지 요청되면, 시스템은 **SHALL** 해당 기능에 대한 테스트 존재 여부를 검증해야 한다.
 - K-TDD-002 준수
 
-✅ **[G-COR-CONST-003]** MVP
+🟢 **[G-COR-CONST-003]** MVP
 When 기능을 구현하면, 시스템은 **SHALL** 이 requirements.md에 명시된 요구사항만 구현해야 한다.
 - K-SPEC-001 준수
 
 ### 0.2 한국 AI 기본법
 
-✅ **[G-COR-CONST-004]** MVP
+🟢 **[G-COR-CONST-004]** MVP
 When 마이그레이션이 사용자 데이터를 처리하면, 시스템은 **SHALL** 개인정보 암호화 및 마스킹을 적용해야 한다.
 - KLAW_015 준수
 
-✅ **[G-COR-CONST-005]** MVP
+🟢 **[G-COR-CONST-005]** MVP
 When 시스템이 민감 데이터를 처리하면, 시스템은 **SHALL NOT** 로그에 평문으로 출력해야 한다.
 - KLAW_024-030 준수
 
@@ -126,14 +126,14 @@ When 시스템이 민감 데이터를 처리하면, 시스템은 **SHALL NOT** �
 
 ### 1.1 데이터 추출 (Extraction)
 
-✅ **[G-SFR-EXT-001]** MVP
+🟢 **[G-SFR-EXT-001]** MVP
 When 마이그레이션이 시작되면, 시스템은 **SHALL** 소스 시스템에서 데이터를 추출해야 한다.
 - **Acceptance Criteria**:
   - [ ] 상용 DB (Oracle, MS-SQL) 연결 지원
   - [ ] 오픈소스 DB (PostgreSQL, MySQL) 연결 지원
   - [ ] 파일/비정형 데이터 (CSV, JSON, XML) 읽기 지원
 
-✅ **[G-SFR-EXT-002]** MVP
+🟢 **[G-SFR-EXT-002]** MVP
 When 대용량 데이터를 추출하면, 시스템은 **SHALL** 배치 단위로 처리해야 한다.
 - **Acceptance Criteria**:
   - [ ] 청크 크기 설정 가능 (기본 1000행)
@@ -141,7 +141,7 @@ When 대용량 데이터를 추출하면, 시스템은 **SHALL** 배치 단위�
 
 ### 1.2 데이터 변환 (Transformation)
 
-✅ **[G-SFR-TRF-001]** MVP
+🟢 **[G-SFR-TRF-001]** MVP
 When 데이터가 추출되면, 시스템은 **SHALL** 타겟 스키마에 맞게 변환해야 한다.
 - **Acceptance Criteria**:
   - [ ] 데이터 타입 매핑
@@ -156,14 +156,14 @@ When 변환 규칙이 필요하면, 시스템은 **SHALL** 사용자 정의 변�
 
 ### 1.3 파일 마이그레이션 (fpsync + fpart)
 
-✅ **[G-SFR-FILE-001]** MVP
+🟢 **[G-SFR-FILE-001]** MVP
 When 대용량 파일 마이그레이션이 필요하면, 시스템은 **SHALL** fpsync + fpart를 사용하여 병렬 처리해야 한다.
 - **Acceptance Criteria**:
   - [ ] fpart로 파일 청킹 (크기/개수 기준)
   - [ ] N개 rsync 워커 병렬 실행
   - [ ] 진행률 추적
 
-✅ **[G-SFR-FILE-002]** MVP
+🟢 **[G-SFR-FILE-002]** MVP
 When 파일 전송이 완료되면, 시스템은 **SHALL** 소스/타겟 파일 정합성을 검증해야 한다.
 - **Acceptance Criteria**:
   - [ ] 파일 크기 검증
@@ -178,14 +178,14 @@ When 파일 전송 중 네트워크 오류가 발생하면, 시스템은 **SHALL
 
 ### 1.4 파일 마이그레이션 (fpsync + fpart)
 
-✅ **[G-SFR-FILE-001]** MVP
+🟢 **[G-SFR-FILE-001]** MVP
 When 대용량 파일 마이그레이션이 필요하면, 시스템은 **SHALL** fpsync + fpart를 사용하여 병렬 처리해야 한다.
 - **Acceptance Criteria**:
   - [ ] fpart로 파일 청킹 (크기/개수 기준)
   - [ ] N개 rsync 워커 병렬 실행
   - [ ] 진행률 추적
 
-✅ **[G-SFR-FILE-002]** MVP
+🟢 **[G-SFR-FILE-002]** MVP
 When 파일 전송이 완료되면, 시스템은 **SHALL** 소스/타겟 파일 정합성을 검증해야 한다.
 - **Acceptance Criteria**:
   - [ ] 파일 크기 검증
@@ -200,7 +200,7 @@ When 파일 전송 중 네트워크 오류가 발생하면, 시스템은 **SHALL
 
 ### 1.5 데이터 적재 (Loading)
 
-✅ **[G-SFR-LOD-001]** MVP
+🟢 **[G-SFR-LOD-001]** MVP
 When 데이터가 변환되면, 시스템은 **SHALL** 타겟 시스템에 적재해야 한다.
 - **Acceptance Criteria**:
   - [ ] PostgreSQL, MySQL 적재 지원
@@ -215,7 +215,7 @@ When 적재가 실패하면, 시스템은 **SHALL** 실패한 레코드만 재�
 
 ### 1.6 무중단 마이그레이션
 
-✅ **[G-SFR-ZDT-001]** MVP
+🟢 **[G-SFR-ZDT-001]** MVP
 While 마이그레이션이 진행 중일 때, 시스템은 **SHALL** 원본 서비스를 정상 유지해야 한다.
 - **Acceptance Criteria**:
   - [ ] 소스 DB 읽기 전용 모드 미적용
@@ -229,7 +229,7 @@ When 마이그레이션 중 데이터 변경이 발생하면, 시스템은 **SHA
 
 ### 1.7 정합성 검증
 
-✅ **[G-SFR-VAL-001]** MVP
+🟢 **[G-SFR-VAL-001]** MVP
 When 마이그레이션이 완료되면, 시스템은 **SHALL** 데이터 정합성을 검증해야 한다.
 - **Acceptance Criteria**:
   - [ ] 행 수 일치 검증
@@ -248,7 +248,7 @@ If 정합성 검증이 실패하면, 시스템은 **SHALL** 자동 롤백해야 
 
 ### 2.1 Infrastructure
 
-✅ **[G-ECR-INFRA-001]** MVP
+🟢 **[G-ECR-INFRA-001]** MVP
 When 마이그레이션 도구가 배포되면, 시스템은 **SHALL** Docker 컨테이너로 실행되어야 한다.
 
 🔵 **[G-ECR-INFRA-002]** Core
@@ -263,13 +263,13 @@ When 대용량 마이그레이션이 필요하면, 시스템은 **SHALL** 수평
 
 ### 3.1 Data Model
 
-✅ **[G-DAR-DATA-001]** MVP
+🟢 **[G-DAR-DATA-001]** MVP
 When 사용자 데이터가 이관되면, 시스템은 **SHALL** 다음 필드를 포함해야 한다.
 - 계정: ID, 이메일, 이름, 권한, 생성일, 수정일
 - 권한: 사용자ID, 역할, 권한명
 - 설정: 사용자ID, 키, 값
 
-✅ **[G-DAR-DATA-002]** MVP
+🟢 **[G-DAR-DATA-002]** MVP
 When 콘텐츠 데이터가 이관되면, 시스템은 **SHALL** 다음 필드를 포함해야 한다.
 - 게시물: ID, 제목, 본문, 작성자ID, 생성일, 수정일
 - 파일: ID, 경로, 크기, MIME타입, 업로더ID
@@ -277,7 +277,7 @@ When 콘텐츠 데이터가 이관되면, 시스템은 **SHALL** 다음 필드�
 
 ### 3.2 Migration
 
-✅ **[G-DAR-MIG-001]** MVP
+🟢 **[G-DAR-MIG-001]** MVP
 When 마이그레이션이 실행되면, 시스템은 **SHALL** 진행 상황을 추적해야 한다.
 - **Acceptance Criteria**:
   - [ ] 진행률 (%)
@@ -290,7 +290,7 @@ When 마이그레이션이 실행되면, 시스템은 **SHALL** 진행 상황을
 
 ### 4.1 CLI Interface
 
-✅ **[G-SIR-CLI-001]** MVP
+🟢 **[G-SIR-CLI-001]** MVP
 When 마이그레이션 도구가 실행되면, 시스템은 **SHALL** CLI 인터페이스를 제공해야 한다.
 
 ```bash
@@ -322,7 +322,7 @@ When 마이그레이션이 진행 중일 때, 시스템은 **SHALL** 대시보�
 
 ### 5.1 Throughput
 
-✅ **[G-PER-THR-001]** MVP
+🟢 **[G-PER-THR-001]** MVP
 When 마이그레이션이 실행되면, 시스템은 **SHALL** 초당 10,000행 이상 처리해야 한다.
 
 🔵 **[G-PER-THR-002]** Core
@@ -330,7 +330,7 @@ When 대용량 파일을 처리하면, 시스템은 **SHALL** 초당 100MB 이�
 
 ### 5.2 Response Time
 
-✅ **[G-PER-RES-001]** MVP
+🟢 **[G-PER-RES-001]** MVP
 While 마이그레이션이 진행 중일 때, 시스템은 **SHALL** 원본 서비스 응답 시간에 10% 이상 영향을 주지 않아야 한다.
 
 ---
@@ -339,10 +339,10 @@ While 마이그레이션이 진행 중일 때, 시스템은 **SHALL** 원본 서
 
 ### 6.1 Data Protection
 
-✅ **[G-SER-ENC-001]** MVP
+🟢 **[G-SER-ENC-001]** MVP
 When 데이터가 전송되면, 시스템은 **SHALL** TLS 1.2 이상으로 암호화해야 한다.
 
-✅ **[G-SER-ENC-002]** MVP
+🟢 **[G-SER-ENC-002]** MVP
 When 민감 데이터를 처리하면, 시스템은 **SHALL** 마스킹 또는 암호화를 적용해야 한다.
 - **Acceptance Criteria**:
   - [ ] 주민등록번호 마스킹
@@ -351,7 +351,7 @@ When 민감 데이터를 처리하면, 시스템은 **SHALL** 마스킹 또는 �
 
 ### 6.2 Access Control
 
-✅ **[G-SER-AUTH-001]** MVP
+🟢 **[G-SER-AUTH-001]** MVP
 When 마이그레이션 도구가 실행되면, 시스템은 **SHALL** 인증을 요구해야 한다.
 
 ---
@@ -377,7 +377,7 @@ When 마이그레이션 코드가 작성되면, 시스템은 **SHOULD** 80% 이�
 
 ### 8.1 Coding Standards
 
-✅ **[G-STR-CODE-001]** MVP
+🟢 **[G-STR-CODE-001]** MVP
 When 코드가 작성되면, 시스템은 **SHALL** 프로젝트 코딩 컨벤션을 준수해야 한다.
 
 ---
@@ -432,7 +432,7 @@ When 코드가 작성되면, 시스템은 **SHALL** 프로젝트 코딩 컨벤�
 
 ### 10.2 Unit Tests
 
-✅ **[G-TER-UNIT-001]** MVP
+🟢 **[G-TER-UNIT-001]** MVP
 When 마이그레이션 함수가 구현되면, 시스템은 **SHALL** 해당 함수에 대한 단위 테스트를 포함해야 한다.
 
 ### 10.3 Integration Tests
@@ -446,7 +446,7 @@ When 마이그레이션 파이프라인이 구현되면, 시스템은 **SHALL** 
 
 ### 11.1 Schedule
 
-✅ **[G-PMR-SCHED-001]** MVP
+🟢 **[G-PMR-SCHED-001]** MVP
 When 프로젝트가 시작되면, 시스템은 **SHALL** 마일스톤 일정을 정의해야 한다.
 
 | Milestone | Description | Status |
@@ -462,7 +462,7 @@ When 프로젝트가 시작되면, 시스템은 **SHALL** 마일스톤 일정을
 
 | 아이콘 | 티어 | RFC 2119 | 설명 |
 |--------|------|----------|------|
-| ✅ | MVP | SHALL | 필수 구현 |
+| 🟢 | MVP | SHALL | 필수 구현 |
 | 🔵 | Core | SHALL | 핵심 기능 |
 | 🟡 | Product | SHOULD | 권장 기능 |
 | 🔴 | RFP | MAY | 선택 기능 |

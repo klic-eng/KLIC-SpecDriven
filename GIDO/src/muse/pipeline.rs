@@ -247,8 +247,8 @@ impl LearningPipeline {
         for proposal in proposals {
             actions.push(LearningAction::ProposeEvolution(proposal.clone()));
 
-            // 자동 스킬 생성 (높은 신뢰도인 경우)
-            if proposal.avg_confidence >= 0.8 && proposal.instinct_count >= 3 {
+            // 자동 스킬 생성 (진화 임계치 도달 시 자동 등록)
+            if proposal.avg_confidence >= 0.92 && proposal.instinct_count >= 3 {
                 let skill = RegisteredSkill {
                     name: format!("muse-{}:{}", proposal.domain, proposal.suggested_skill_name),
                     description: format!(
@@ -310,6 +310,13 @@ pub struct PipelineStatus {
 mod tests {
     use super::*;
 
+    /// Initialize shared store with a temp file for test isolation.
+    /// Uses `init_test_store()` so tests never touch the real
+    /// knowledge.muse (which may be locked by a running GIDO server).
+    fn setup() {
+        crate::muse::shared_store::init_test_store();
+    }
+
     fn make_outcome(round: u32, verdict: &str) -> ExperimentOutcome {
         ExperimentOutcome {
             round,
@@ -333,6 +340,7 @@ mod tests {
 
     #[test]
     fn test_experiment_keep_stores_instinct() {
+        setup();
         let mut pipeline = LearningPipeline::new("test-project").unwrap();
         let outcome = make_outcome(1, "keep");
         let actions = pipeline.process_event(LearningEvent::ExperimentCompleted(outcome)).unwrap();
@@ -343,6 +351,7 @@ mod tests {
 
     #[test]
     fn test_experiment_discard_no_instinct() {
+        setup();
         let mut pipeline = LearningPipeline::new("test-project").unwrap();
         let outcome = make_outcome(1, "discard");
         let actions = pipeline.process_event(LearningEvent::ExperimentCompleted(outcome)).unwrap();
@@ -352,6 +361,7 @@ mod tests {
 
     #[test]
     fn test_experiment_crash_stores_error() {
+        setup();
         let mut pipeline = LearningPipeline::new("test-project").unwrap();
         let outcome = make_outcome(1, "crash");
         let actions = pipeline.process_event(LearningEvent::ExperimentCompleted(outcome)).unwrap();
@@ -361,6 +371,7 @@ mod tests {
 
     #[test]
     fn test_error_observation_with_resolution() {
+        setup();
         let mut pipeline = LearningPipeline::new("test-project").unwrap();
         let obs = make_error_obs();
         let actions = pipeline.process_event(LearningEvent::ErrorObserved(obs)).unwrap();
@@ -370,6 +381,7 @@ mod tests {
 
     #[test]
     fn test_belief_update_info() {
+        setup();
         let mut pipeline = LearningPipeline::new("test-project").unwrap();
         let info = BeliefInfo {
             fact: "test fact".to_string(),
@@ -382,6 +394,7 @@ mod tests {
 
     #[test]
     fn test_pipeline_status() {
+        setup();
         let pipeline = LearningPipeline::new("test-project").unwrap();
         let status = pipeline.status();
 
@@ -390,6 +403,7 @@ mod tests {
 
     #[test]
     fn test_search_sessions_empty() {
+        setup();
         let pipeline = LearningPipeline::new("test-project").unwrap();
         let rt = tokio::runtime::Runtime::new().unwrap();
         let results = rt.block_on(pipeline.search_sessions("test", 10)).unwrap();
@@ -398,6 +412,7 @@ mod tests {
 
     #[test]
     fn test_list_skills_empty() {
+        setup();
         let pipeline = LearningPipeline::new("test-project").unwrap();
         let skills = pipeline.list_skills();
         assert!(skills.is_empty());

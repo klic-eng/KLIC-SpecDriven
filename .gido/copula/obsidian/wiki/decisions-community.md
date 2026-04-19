@@ -1,0 +1,70 @@
+# Decisions
+
+## 구현 결정
+
+- GIDO Quality System Implementation Plan v3 `Inferred`
+- GIDO MUSE 마스터 계획서 `Inferred`
+- MUSE Phase 11+: Rust Native Migration Implementation Plan `Inferred`
+- GIDO / MemPalace / memvid 메모리 구조 비교 `Inferred`
+- CLI Reduction Phase 1 Implementation Plan `Inferred`
+- GIDO CLI 축소 계획 `Inferred`
+- Hooks 통합 디자인 `Inferred`
+- Hooks 통합 Implementation Plan `Inferred`
+- HADA 3단계 검토 워크플로우 구현 계획 (수정본) `Inferred`
+- Copula Sprint 3: Analysis Tools `Inferred`
+- MUSE Phase 10: GIDO 웹에 MUSE 페이지 추가 `Inferred`
+- Copula Sprint 4+: 글로벌 확장 `Inferred`
+- MUSE Phase 7: QMD Hybrid Search Integration Implementatio... `Inferred`
+- GIDO Copula — 사용자 지식 축적 엔진 설계서 `Inferred`
+- Self-Correction System Implementation Plan `Inferred`
+- Copula Sprint 2: 3-Layer Search `Inferred`
+- MUSE Phase 8: 6-Layer Context + Dash Integration Implemen... `Inferred`
+- Eros Algorithm Implementation Plan `Inferred`
+- FDE autocomplete vendor spike design `Inferred`
+- Self-Correction System Design (RESEEK-inspired) `Inferred`
+- MUSE 스킬 일관성 표준화 디자인 `Inferred`
+- Copula Sprint 1: Indexing Pipeline `Inferred`
+- GIDO TUI & Web Observability - Refined Design `Inferred`
+- OpenAI OAuth + API Key Support Implementation Plan `Inferred`
+- MUSE Phase 0: Foundation & Skeleton Implementation Plan `Inferred`
+- Copula Sprint 5+: 웹 인터랙션 (Focus + Diff + 검색 + 투어) `Inferred`
+- CLI Reduction Phase 2: Skills 강화 `Inferred`
+- Copula Sprint 0: Types & Schema `Inferred`
+- Spec Template Depth Improvement Design `Inferred`
+- Error Knowledge Base + Real-time Support Implementation Plan `Inferred`
+- MUSE Phase 11: Claude Code Skills Implementation Plan `Inferred`
+- MUSE Phase 6: Instincts & Evolution Implementation Plan `Inferred`
+- Copula Roadmap — 사용자 지식 축적 엔진 `Inferred`
+- CLI Reduction Phase 3: 안내 메시지 `Inferred`
+- MUSE Phase 9: MCP Server Implementation Plan `Inferred`
+- FDE CSS Framework Design `Inferred`
+- Spec Template Depth Improvement Implementation Plan `Inferred`
+- Copula Sprint 5: 웹 시각화 — 기본 렌더링 `Inferred`
+- MUSE Phase 5: Feedback System & CLI Completion Implementa... `Inferred`
+- OpenAI OAuth + API Key Support Design `Inferred`
+- GIDO 4-Agent Architecture Design `Inferred`
+- Sponte Research-First Experimental Framework `Inferred`
+- Agent Persona Design Implementation Plan `Inferred`
+- LLM Autofix Improvement Plan `Inferred`
+- MUSE Phase 2: MUSE Observer + Storage + Memory Implementa... `Inferred`
+- CLI Reduction Phase 4: 레거시 제거 `Inferred`
+- Error Knowledge Base + Real-time Support Design `Inferred`
+- Session Persistence & Hash-Anchored Edit Design `Inferred`
+- GIDO 전체 훅(Hook) 시스템 구현 계획 `Inferred`
+- memvid-core Integration Plan `Inferred`
+- FDE CSS Framework Implementation Plan `Inferred`
+- HADA 3단계 검토 워크플로우 설계 (수정본) `Inferred`
+- QMD 한국어 검색 개선 설계 `Inferred`
+- Copula Sprint 4: Persistence & Integration `Inferred`
+- MUSE Phase 1: Hook Infrastructure Implementation Plan `Inferred`
+- MUSE Phase 4: Pattern Generators Implementation Plan `Inferred`
+- MUSE Phase 3: Pattern Analyzers Implementation Plan `Inferred`
+- MUSE 스킬 일관성 표준화 Implementation Plan `Inferred`
+- FDE Autocomplete Vendor Spike Implementation Plan `Inferred`
+- Quality Metrics Dashboard Enhancement Plan `Inferred`
+- GIDO TUI & Web Observability Master Plan `Inferred`
+- MUSE Phase 2.5: Markdown Storage Implementation Plan `Inferred`
+- Session Persistence & Hash-Anchored Edit Implementation Plan `Inferred`
+- GIDO Cherry-Pick Analysis (2026-04-05) `Inferred`
+- 에로스 알고리즘 설계: 결핍 기반 순환 탐색 `Inferred`
+

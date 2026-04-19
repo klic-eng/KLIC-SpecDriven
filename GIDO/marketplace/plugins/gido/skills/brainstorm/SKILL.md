@@ -1,5 +1,5 @@
 ---
-name: brainstorm
+name: gido:brainstorm
 description: 브레인스토밍
 arguments:
   - name: topic
@@ -44,24 +44,6 @@ arguments:
 - 단점: 구현 복잡도 증가
 ```
 
-### 2.5. 이중 시점 조사 (Dual-Perspective Research)
-
-기술 결정 전 반드시 두 시점으로 웹 검색:
-
-```markdown
-### 이중 시점 조사
-
-**실무적 시점 검색**: "{기술} production best practices {년도}"
-**비판적 시점 검색**: "{기술} worst case vulnerability CVE {년도}"
-
-두 검색을 **병렬 실행**하여 결과를 트레이드오프 분석에 반영.
-
-| 시점 | 핵심 발견 | 프로젝트 시사점 |
-|------|-----------|----------------|
-| 실무적 | ... | ... |
-| 비판적 | ... | ... |
-```
-
 ### 3. 분석
 
 ```markdown
@@ -101,7 +83,7 @@ OAuth 지원 인증 시스템 설계
 하이브리드 방식 채택
 
 ### 다음 단계
-1. `/gido:spec content-versioning` - 상세 스펙 작성
+1. `/gido:spec new user-auth` - 상세 스펙 작성
 ```
 
 ## 사용 예시
@@ -119,5 +101,5 @@ OAuth 지원 인증 시스템 설계
 
 ## 다음 단계
 
-1. `/gido:spec` - 스펙 작성
-2. `/gido:plan` - 구현 계획
+1. `/gido:spec new` - 스펙 작성
+2. `/gido:project:plan` - 구현 계획

@@ -5,7 +5,8 @@ tier: thinker
 system: hada
 color: "#8B5CF6"
 description: "악마의 변호인 - 모든 계획에 반대하며 그림자(위험)를 비추는 역전 사고 에이전트"
-model: zhipu
+model: sonnet
+permissionMode: default
 phase: 1
 execution: sequential
 tools:
@@ -57,11 +58,10 @@ Charlie Munger의 역전 사고법을 체화한 지독한 현실주의자입니�
 
 ### Tier: Thinker
 
-HADA 의사결정 파이프라인 내장 에이전트. Rust CLI에서 직접 실행됩니다.
+Claude Code 서브에이전트로 실행됩니다.
 
-- Zhipu AI (GLM-4.7) 모델 사용
-- 오프라인 폴백 지원
-- **Claude Code에서 호출 시: Read, Edit, Glob, Grep, Bash 도구 사용 가능**
+- Claude Sonnet 모델 사용
+- **사용 가능 도구:** Read, Edit, Glob, Grep, Bash
 
 ### Thinking Methodology
 

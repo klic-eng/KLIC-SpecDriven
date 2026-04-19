@@ -1,5 +1,5 @@
 ---
-name: ratio
+name: sponte:ratio
 alias: 논리
 tier: analyst
 color: "#10B981"

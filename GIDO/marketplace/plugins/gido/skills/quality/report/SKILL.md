@@ -1,5 +1,5 @@
 ---
-name: quality:report
+name: gido:quality:report
 description: 프로젝트 전체 품질 종합 리포트
 cli_command: gido quality report [options]
 category: quality
@@ -49,16 +49,6 @@ Generate comprehensive quality reports with TRUST+ 5 metrics, spec compliance an
 
 **Core principle**: Measure to improve. Quality reports drive continuous improvement.
 
-## Reporting Rules
-
-품질 리포트는 장황한 설명보다, 확인 가능한 근거와 우선순위가 드러나는 구조를 우선한다.
-감상적 요약이나 중복 서술은 줄이고, 관리자가 바로 판단할 수 있는 정보만 남긴다.
-
-## Density Rule
-
-핵심 결론은 가능한 한 짧고 밀도 높게 유지한다.
-같은 의미의 반복, 완충 표현, 장식적 문장은 제거하고, 관리 판단에 필요한 정보만 남긴다.
-
 ## When to Use
 
 **Use when:**
@@ -72,14 +62,6 @@ Generate comprehensive quality reports with TRUST+ 5 metrics, spec compliance an
 **Don't use when:**
 - Quick quality check (use `/gido:check:quality` instead)
 - Real-time verification (use `/gido:verify` instead)
-
-## Output Format
-
-품질 리포트는 다음 순서를 따른다:
-
-1. **Evidence** — 관측된 문제, 영향 범위, 관련 규칙 또는 측정 결과
-2. **Risk / Limits** — 과대해석 가능성, 예외, 추가 검토 필요 사항
-3. **Conclusion** — 우선순위, 권장 조치, 즉시 대응 필요 여부
 
 ## CLI Command
 

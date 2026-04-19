@@ -1,5 +1,5 @@
 ---
-name: muse:suggest
+name: gido:muse:suggest
 description: MUSE 패턴 기반 스킬·규칙·훅 제안
 cli_command: gido muse suggest [options]
 category: muse
@@ -16,10 +16,6 @@ arguments:
     description: Minimum confidence threshold (0-100)
     required: false
     type: number
-  - name: --self-correct
-    description: Enable self-correction validation (GIDO rules-based)
-    required: false
-    type: boolean
 examples:
   - command: gido muse suggest --analyze
     description: Analyze and generate suggestions
@@ -76,7 +72,6 @@ gido muse suggest [options]
 | `--limit` | number | Maximum suggestions to generate | 20 |
 | `--interactive` | flag | Interactive mode with confirmations | false |
 | `--apply` | flag | Auto-apply high-confidence suggestions | false |
-| `--self-correct` | flag | Enable self-correction validation (GIDO rules-based) | false |
 
 ## Suggestion Types
 
@@ -269,14 +264,6 @@ Create this skill? [Y/n/a/d/?]
 
 ✅ Created: .gido/muse/skills/authentication.md
 ```
-
-### Self-Correction Mode
-
-```bash
-gido muse suggest --self-correct
-```
-
-Validates suggestions against GIDO constitution rules before outputting. Filters out suggestions that would violate K-TDD, K-SPEC, or K-SEC rules.
 
 ### Auto-Apply High Confidence
 
@@ -515,61 +502,6 @@ gido muse suggest --interactive
 
 # 4. Update memory
 gido muse append --type heartbeat --content "Weekly review: 12 new skills created"
-```
-
-## Spec Deficiency Suggestions (Lacuna Integration)
-
-`gido muse suggest` also generates suggestions from **spec gap deficiency patterns** via the Lacuna analysis system.
-
-### How It Works
-
-When specs exist with gap analysis data, MUSE automatically:
-1. Runs Lacuna analysis on each spec
-2. Generates `DeficiencySuggestion`s from the analysis
-3. Displays top suggestions grouped by spec
-
-### Output Example
-
-```markdown
-  🔍 Gap 분석: user-auth
-    🔴 [P1] MUST 요구사항 미해소: Login — 즉시 구현 필요
-    🔒 [P2] 데이터 레이어 잠김 — 먼저 기능 레이어(매치율 50%)를 해결하세요
-    📋 [P3] SHOULD 요구사항 미해소: Optimize — 백로그 이관 권고
-```
-
-### Suggestion Icons
-
-| Icon | Priority | Type |
-|------|----------|------|
-| 🔴 | P1 (Critical) | AddRequirement — MUST severity |
-| 🔒 | P2 (Important) | FixLayer — Locked layer |
-| 📋 | P3 (Backlog) | BacklogDefer — SHOULD/MAY |
-
-### SpecDeficiencyGenerator
-
-The `SpecDeficiencyGenerator` extends the MUSE generator engine to create suggestions from deficiency-related instincts:
-- Filters instincts with keywords: `deficiency`, `gap`, `결핍`, `부족`
-- Generates `SuggestionType::Rule` suggestions
-- Integrates with `GeneratorEngine.generate_all()`
-
-### SkillMaturity Evaluation
-
-MUSE can evaluate the maturity of learned skills using a 4-layer model:
-
-| Layer | Name | Measurement |
-|-------|------|-------------|
-| 0 | Trigger | Instinct activation rate (occurrences > 0) |
-| 1 | Accuracy | Average confidence score |
-| 2 | Coverage | Domain diversity + evidence presence |
-| 3 | Efficiency | Occurrence frequency (normalized to 10) |
-
-```rust
-// Usage in code:
-use gido::lacuna::skill_maturity::evaluate_skill_maturity;
-let maturity = evaluate_skill_maturity("error-handling", &instincts);
-// maturity.overall_score → 0-100
-// maturity.layers → [Trigger, Accuracy, Coverage, Efficiency]
-// maturity.deficiencies → layers scoring below threshold
 ```
 
 ## Pattern Evolution

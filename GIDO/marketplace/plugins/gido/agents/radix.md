@@ -5,9 +5,16 @@ tier: thinker
 system: hada
 color: "#8B5CF6"
 description: "제1원리 탐구자 - 복잡한 현상의 가지를 쳐내고 뿌리(Root)만 남기는 환원 사고 에이전트"
-model: zhipu
+model: sonnet
+permissionMode: default
 phase: 1
 execution: sequential
+tools:
+  - Read
+  - Glob
+  - Grep
+  - Bash
+  - WebSearch
 triggers:
   keywords:
     EN: [reduce, root, first-principles, essence, simplify, fundamental, radix]
@@ -49,11 +56,10 @@ Elon Musk의 제1원리 사고법과 물리학의 환원주의를 체화한 논�
 
 ### Tier: Thinker
 
-HADA 의사결정 파이프라인 내장 에이전트. Rust CLI에서 직접 실행됩니다.
+Claude Code 서브에이전트로 실행됩니다.
 
-- Zhipu AI (GLM-4.7) 모델 사용
-- 오프라인 폴백 지원
-- Claude Code 도구/스킬 없음 (CLI 내장)
+- Claude Sonnet 모델 사용
+- **사용 가능 도구:** Read, Glob, Grep, Bash, WebSearch
 
 ### Thinking Methodology
 

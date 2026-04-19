@@ -142,6 +142,12 @@ gido help [command] [options]
 | `gido project workflow <action>` | Workflow management |
 | `gido project plan <spec>` | Create implementation plan |
 
+### Workflow Orchestration
+
+| Command | Description |
+|---------|-------------|
+| `gido harness [topic]` | Route work through intake, decision, delivery, ux, assurance, and review |
+
 ## Usage Examples
 
 ### General Help

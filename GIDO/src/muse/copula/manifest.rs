@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::path::PathBuf;
 
 use super::fingerprint::Fingerprint;
@@ -10,6 +11,10 @@ pub struct Manifest {
     pub last_full_index: Option<String>,
     pub fingerprints: Fingerprint,
     pub stats: ManifestStats,
+    /// Reverse index: source file path → node IDs produced by that file.
+    /// Used for incremental re-indexing to delete stale nodes before re-adding.
+    #[serde(default)]
+    pub file_nodes: HashMap<String, Vec<String>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -36,6 +41,7 @@ impl Manifest {
             last_full_index: None,
             fingerprints: Fingerprint::new(),
             stats: ManifestStats::default(),
+            file_nodes: HashMap::new(),
         }
     }
 
@@ -67,6 +73,21 @@ impl Manifest {
         self.stats.edges = edges;
         self.stats.sources_indexed = sources;
         self.last_full_index = Some(chrono::Utc::now().to_rfc3339());
+    }
+
+    /// Record which nodes were produced by a source file.
+    pub fn record_file_nodes(&mut self, source: &str, node_ids: Vec<String>) {
+        self.file_nodes.insert(source.to_string(), node_ids);
+    }
+
+    /// Get node IDs produced by a source file.
+    pub fn get_file_nodes(&self, source: &str) -> &[String] {
+        self.file_nodes.get(source).map_or(&[], |v| v)
+    }
+
+    /// Remove the record for a source file.
+    pub fn remove_file_nodes(&mut self, source: &str) {
+        self.file_nodes.remove(source);
     }
 }
 

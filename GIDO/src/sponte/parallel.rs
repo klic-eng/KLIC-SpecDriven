@@ -429,6 +429,7 @@ pub fn run_parallel(config: ParallelConfig) -> Result<(), String> {
             &config.track,
             &config.project,
             10,
+            &metric_config.metric.direction,
         )
         .unwrap_or_else(|_| "(이전 실험 결과 없음)".to_string());
 
@@ -550,6 +551,11 @@ pub fn run_parallel(config: ParallelConfig) -> Result<(), String> {
                 description: format!("Round {round} Worker {}", result.worker_id),
                 retrieval_reasoning: result.hypothesis.clone(),
                 belief_update: result.belief_update_text.clone(),
+                research_bottleneck: None,
+                research_sources: vec![],
+                research_duration_ms: None,
+                lines_added: 0,
+                lines_removed: 0,
             };
             session.append_experiment(record);
 
@@ -572,6 +578,7 @@ pub fn run_parallel(config: ParallelConfig) -> Result<(), String> {
                 belief_changes: 0,
                 changes: None,
                 guard_results: None,
+                checkpoint_results: None,
             };
             if let Err(e) = results::append_result(
                 &config.track.experiments_path(&sponte_root, &config.project),

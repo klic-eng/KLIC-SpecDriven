@@ -194,9 +194,9 @@ When AI 수정 제안을 생성하면, 시스템은 **SHALL** AI 생성 콘텐�
 
 | 의존 대상 | 유형 | 담당팀/서비스 | 준비 기한 | 상태 |
 |----------|------|-------------|---------|------|
-| axe-core npm 패키지 | 오픈소스 | Deque Systems | 즉시 가용 | ✅ 가용 |
-| Pa11y npm 패키지 | 오픈소스 | Pa11y Team | 즉시 가용 | ✅ 가용 |
-| Tauri 2.x 프레임워크 | 오픈소스 | Tauri Foundation | 즉시 가용 | ✅ 가용 |
+| axe-core npm 패키지 | 오픈소스 | Deque Systems | 즉시 가용 | 🟢 가용 |
+| Pa11y npm 패키지 | 오픈소스 | Pa11y Team | 즉시 가용 | 🟢 가용 |
+| Tauri 2.x 프레임워크 | 오픈소스 | Tauri Foundation | 즉시 가용 | 🟢 가용 |
 | LLM API (Claude/OpenAI) | 외부 API | Anthropic/OpenAI | API 키 필요 | ⏸️ 설정 필요 |
 | NIA KWCAG 2.2 가이드라인 | 정부 문서 | 한국인터넷진흥원 | 확보 필요 | ⏸️ 대기 |
 

@@ -1,8 +1,8 @@
 #!/bin/bash
-# Build script to copy command files to skills directory
-# This ensures all skills are discoverable by Claude Code
+# Build script to materialize command files into Claude Code skill layout.
 
-set -e
+set -euo pipefail
+shopt -s nullglob globstar
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 COMMANDS_DIR="$SCRIPT_DIR/commands"
@@ -10,35 +10,40 @@ SKILLS_DIR="$SCRIPT_DIR/skills"
 
 echo "🔨 Building GIDO skills..."
 
-# Ensure skills directory exists
-mkdir -p "$SKILLS_DIR/chobo"
-
-# Copy all command files to skills directory (overwrite existing)
-for cmd_file in "$COMMANDS_DIR"/*.md; do
-    if [ -f "$cmd_file" ]; then
-        filename=$(basename "$cmd_file")
-        cp "$cmd_file" "$SKILLS_DIR/$filename"
-        echo "  ✓ $filename"
-    fi
+legacy_files=(
+  "$SKILLS_DIR"/*.md
+  "$SKILLS_DIR"/chobo/*.md
+)
+for legacy_file in "${legacy_files[@]}"; do
+  if [ -f "$legacy_file" ]; then
+    rm -f "$legacy_file"
+    echo "  - removed legacy $(realpath --relative-to="$SCRIPT_DIR" "$legacy_file")"
+  fi
 done
 
-# Copy chobo subdirectory files
-for cmd_file in "$COMMANDS_DIR"/chobo/*.md; do
-    if [ -f "$cmd_file" ]; then
-        filename=$(basename "$cmd_file")
-        cp "$cmd_file" "$SKILLS_DIR/chobo/$filename"
-        echo "  ✓ chobo/$filename"
-    fi
+built_count=0
+for cmd_file in "$COMMANDS_DIR"/**/*.md "$COMMANDS_DIR"/*.md; do
+  if [ ! -f "$cmd_file" ]; then
+    continue
+  fi
+
+  rel_path="${cmd_file#$COMMANDS_DIR/}"
+  if [ "$rel_path" = "SKILL.md" ]; then
+    continue
+  fi
+
+  skill_dir="$SKILLS_DIR/${rel_path%.md}"
+  mkdir -p "$skill_dir"
+  cp "$cmd_file" "$skill_dir/SKILL.md"
+  echo "  ✓ ${rel_path} -> ${skill_dir#$SKILLS_DIR/}/SKILL.md"
+  built_count=$((built_count + 1))
 done
 
-# Count files
-CMD_COUNT=$(find "$COMMANDS_DIR" -name "*.md" -type f | wc -l)
-SKILL_COUNT=$(find "$SKILLS_DIR" -name "*.md" -type f | wc -l)
+cmd_count=$(find "$COMMANDS_DIR" -name "*.md" -type f ! -name 'SKILL.md' | wc -l | tr -d ' ')
+skill_count=$(find "$SKILLS_DIR" -name 'SKILL.md' -type f | wc -l | tr -d ' ')
 
 echo ""
 echo "✅ Build complete!"
-echo "   Commands: $CMD_COUNT files"
-echo "   Skills:   $SKILL_COUNT files"
-echo ""
-echo "Note: Run this script after modifying commands/ directory"
-echo "      Commit both commands/ and skills/ to git"
+echo "   Commands: $cmd_count files"
+echo "   Skills:   $skill_count files"
+echo "   Built:    $built_count files"

@@ -81,15 +81,113 @@ gido spec new <name> [options]
 | `--auto-classify` | flag | 작업 크기 자동 분류 | false |
 | `--scan-path` | string | 스캔 경로 | src/ |
 
+## 인터랙티브 모드 질문 항목
+
+`--interactive` 또는 AI 대화 모드에서 **반드시** 다음 항목을 순차 질문한다:
+
+### Phase 1: 도메인 & 스코프
+
+| # | 질문 | 옵션 | 필수 |
+|---|------|------|------|
+| Q1 | 스펙 이름 (kebab-case) | 자유 입력 | Yes |
+| Q2 | 도메인 영역 | IT/Software, 건설/인프라, 공공/행정, 금융, 제조, 의료 | Yes |
+| Q3 | 대상 규모 | Small (<10인), Medium (10-100인), Enterprise (100인+) | Yes |
+| Q4 | 스펙 개요 (한 줄) | 자유 입력 | Yes |
+| Q5 | 핵심 기능 (복수 선택) | 도메인별 제공 | Yes |
+
+### Phase 2: 아키텍처 결정
+
+| # | 질문 | 옵션 | 필수 |
+|---|------|------|------|
+| Q6 | **아키텍처 스타일** | 모놀리식, MSA (마이크로서비스), 모듈러 모놀리식 | Yes |
+| Q7 | **설계 방법론** | DDD (도메인 주도 설계), Clean Architecture, Layered, 기타 | Yes |
+| Q8 | 백엔드 기술스택 | 아래 기술스택 참조 | Yes |
+| Q9 | 프론트엔드 기술스택 | React, Vue, Svelte, SSR(Next/Nuxt), Native, 없음 | No |
+| Q10 | 데이터베이스 | PostgreSQL, MySQL, Oracle, MongoDB, Redis, 다중 | Yes |
+
+### Phase 3: 공공/규제 (조건부)
+
+| # | 질문 | 조건 | 필수 |
+|---|------|------|------|
+| Q11 | **전자정부 프레임워크 v5 적용 여부** | Q2=공공/행정 또는 Q3=Enterprise | **반드시 질문** |
+| Q12 | 관련 법규/규제 | 한국 AI 기본법, 개인정보보호법, 의료법 등 | 조건부 |
+| Q13 | 내부망/외부망 분리 필요 | Q2=공공/행정 또는 Q3=Enterprise | 조건부 |
+
+### Phase 4: 비기능 요구사항
+
+| # | 질문 | 옵션 | 필수 |
+|---|------|------|------|
+| Q14 | 동시 사용자 예상 | <100, 100-1000, 1000+ | Yes |
+| Q15 | 응답 시간 목표 | <500ms, <2s, <5s | No |
+| Q16 | 가용성 목표 | 99%, 99.9%, 99.99% | No |
+
+### 기술스택 옵션 (Q8)
+
+| 카테고리 | 옵션 |
+|----------|------|
+| **공공 표준** | **전자정부 프레임워크 v5** (Spring Boot 3 + JDK 17) ⭐ 공공사업 필수 |
+| Rust | Axum, Actix-web |
+| Java | Spring Boot, Quarkus |
+| Node.js | Express, NestJS, Fastify |
+| Python | FastAPI, Django |
+| Go | Gin, Echo |
+
+> **중요**: 공공기관(공단, 국책기관, 지자체) 대상 프로젝트인 경우
+> **전자정부 프레임워크 v5** 를 기본 기술스택으로 제안해야 한다.
+> 단, 비공공 프로젝트는 제한 없음.
+
+### 기본값 규칙
+
+| 조건 | 기본 아키텍처 | 기본 기술스택 | 기본 DB |
+|------|-------------|-------------|---------|
+| 공공/Enterprise | MSA | 전자정부 프레임워크 v5 | PostgreSQL |
+| IT/소규모 | 모놀리식 | Rust + Axum | PostgreSQL |
+| 기타 | 모듈러 모놀리식 | 프로젝트 기존 스택 | PostgreSQL |
+
 ## 생성 파일 구조
 
 ```
 .gido/specs/{name}/
-├── requirements.md    # 요구사항 (EARS + RFC 2119)
-├── architecture.md    # 아키텍처 설계
-├── api.md            # API 명세 (선택)
-├── tasks.md          # 작업 분해
-└── progress.md       # 진행 상황
+├── requirements.md    # 요구사항 (EARS + RFC 2119 + TRUST+5 최적화)
+├── design.md         # 아키텍처 설계 (TRUST+5 Unified 체크 대상)
+├── tasks.md          # 작업 분해 (티어별 분류)
+├── acceptance.md     # 인수 조건 (Gherkin + TDD) ← TRUST+5 Tested 체크 대상
+├── progress.md       # 진행 상황
+└── api.md            # API 명세 (선택)
+```
+
+> **TRUST+5 품질 점수 최적화**: `design.md`와 `acceptance.md`는
+> TRUST+5 분석기의 Unified, Tested, Test-driven 차원에서 필수 파일입니다.
+> 누락 시 품질 점수가 크게 하락하므로 반드시 생성합니다.
+
+## 필수 파일 생성 검증 (CRITICAL)
+
+**스펙 생성 완료 전 반드시 아래 체크리스트를 확인한다:**
+
+```bash
+# requirements.md 작성 후, 다음 4개 파일이 존재하는지 반드시 확인
+ls .gido/specs/{name}/requirements.md
+ls .gido/specs/{name}/design.md
+ls .gido/specs/{name}/tasks.md
+ls .gido/specs/{name}/acceptance.md
+```
+
+| 파일 | TRUST+5 영향 | 누락 시 점수 손실 |
+|------|-------------|-----------------|
+| `requirements.md` | 모든 차원 | -100 (전체) |
+| `design.md` | Unified (-20), Traceability | -40~50 |
+| `acceptance.md` | Tested (-70), Unified (-30) | -70~100 |
+| `tasks.md` | Tested, Rapid | -30~50 |
+
+**누락된 파일이 있으면 즉시 생성한다.** CLI로 먼저 생성 후 내용을 편집하는 방식 권장:
+
+```bash
+# 1. CLI로 기본 파일 생성 (design.md + acceptance.md + tasks.md 자동 생성)
+gido spec new {name}
+
+# 2. 생성된 파일을 도메인에 맞게 편집
+# 3. 편집 완료 후 검증
+gido check spec {name}
 ```
 
 ## 사용 예시

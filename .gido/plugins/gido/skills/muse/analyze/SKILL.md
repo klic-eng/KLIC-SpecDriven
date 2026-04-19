@@ -1,7 +1,7 @@
 ---
-name: muse:analyze
+name: gido:muse:analyze
 description: MUSE 코드베이스 패턴 추출·분석
-cli_command: gido muse analyze [options]
+cli_command: gido analyze muse [action] [options]
 category: muse
 arguments:
   - name: action
@@ -28,18 +28,6 @@ arguments:
     description: Output format (json, jsonl, markdown)
     required: false
     type: string
-  - name: --jaccard
-    description: Jaccard similarity threshold for pattern clustering
-    required: false
-    type: number
-  - name: --support
-    description: Minimum support count for pattern extraction
-    required: false
-    type: number
-  - name: --json
-    description: Output in JSON format
-    required: false
-    type: boolean
 examples:
   - command: gido analyze muse analyze --domain authentication
     description: Analyze authentication domain patterns
@@ -89,7 +77,7 @@ Analyze development patterns for self-reinforcement learning. Extract reusable k
 ## CLI Command
 
 ```bash
-gido muse analyze [options]
+gido analyze muse <action> [options]
 ```
 
 ## Actions
@@ -118,9 +106,6 @@ gido muse analyze [options]
 | `--output` | string | Save results to file | stdout |
 | `--format` | string | Output: json, jsonl, markdown | jsonl |
 | `--verbose` | flag | Detailed analysis output | false |
-| `--jaccard` | number | Jaccard similarity threshold | 0.3 |
-| `--support` | number | Minimum support count | 2 |
-| `--json` / `-j` | flag | Output in JSON format | false |
 
 ## MUSE Pattern Types
 

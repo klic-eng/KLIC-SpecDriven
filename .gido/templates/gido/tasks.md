@@ -158,7 +158,7 @@ For each implementation task:
 
 | Date | Task | Status | Notes |
 |------|------|--------|-------|
-| {{date}} | Initial planning | ✅ | |
+| {{date}} | Initial planning | 🟢 | |
 
 ---
 

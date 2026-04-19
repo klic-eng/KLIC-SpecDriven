@@ -1,7 +1,9 @@
 use std::path::PathBuf;
 
 use crate::gido_paths;
-use crate::muse::copula::indexers::{CodeIndexer, ConfigIndexer, DocsIndexer, MappingIndexer, SpecIndexer};
+use crate::muse::copula::config::CopulaConfig;
+use crate::muse::copula::fingerprint::Fingerprint;
+use crate::muse::copula::indexers::{CodeIndexer, ConfigIndexer, DocsIndexer, GenericSourceIndexer, MappingIndexer, SpecIndexer};
 use crate::muse::copula::manifest::Manifest;
 use crate::muse::copula::store::CopulaStore;
 
@@ -38,19 +40,138 @@ impl CopulaIndexer {
         })
     }
 
+    /// Smart indexing: try incremental, fallback to full.
+    pub async fn index_smart(&mut self) -> Result<IndexResult, String> {
+        match self.index_incremental().await {
+            Ok(result) => Ok(result),
+            Err(_) => self.index_full().await,
+        }
+    }
+
+    /// Incremental indexing using fingerprints.
+    ///
+    /// Only re-indexes files that have changed since the last run.
+    /// Uses per-file node tracking to delete stale nodes and edges before re-adding.
+    /// Falls back to `index_full()` on first run (no fingerprints).
+    pub async fn index_incremental(&mut self) -> Result<IndexResult, String> {
+        let start = std::time::Instant::now();
+
+        // Check if we have any fingerprints (first run → need full index)
+        if self.manifest.fingerprints.cache.is_empty() {
+            return Err("No fingerprints — first run requires full index".into());
+        }
+
+        // Collect all source files
+        let all_source_files = self.collect_source_files();
+
+        // Detect changes
+        let changed = self.manifest.fingerprints.detect_changes(&all_source_files);
+
+        if changed.is_empty() {
+            return Ok(IndexResult {
+                nodes_added: 0,
+                edges_added: 0,
+                duration_ms: start.elapsed().as_millis() as u64,
+            });
+        }
+
+        let mut total_nodes_added = 0;
+        let mut total_edges_added = 0;
+
+        for file_path in &changed {
+            let source_key = file_path.to_string_lossy().to_string();
+
+            // Step 1: Delete stale nodes/edges from this file
+            let old_node_ids = self.manifest.get_file_nodes(&source_key).to_vec();
+            if !old_node_ids.is_empty() {
+                let (nr, er) = self.store.delete_by_source(&old_node_ids).await?;
+                let _ = (nr, er); // tombstoned
+            }
+            self.manifest.remove_file_nodes(&source_key);
+
+            // Step 2: Re-index the changed file
+            let file_name = file_path
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_default();
+
+            let (new_nodes, new_edges): (
+                Vec<crate::muse::copula::types::CopulaNode>,
+                Vec<crate::muse::copula::types::CopulaEdge>,
+            ) = if file_name.ends_with(".rs") {
+                // Code file — use CodeIndexer
+                let project_root = gido_paths::project_root();
+                let gido_cli_dir = project_root.join("GIDO");
+                CodeIndexer::index(&gido_cli_dir)?
+            } else if file_name.ends_with(".toml") && source_key.contains("constitution") {
+                // Config file
+                let gido_dir = gido_paths::gido_dir();
+                ConfigIndexer::index(&gido_dir)?
+            } else if file_name.ends_with(".md") && source_key.contains("specs") {
+                // Spec file — need full spec index (specs reference each other)
+                let gido_dir = gido_paths::gido_dir();
+                SpecIndexer::index(&gido_dir)?
+            } else if file_name.ends_with(".md") && source_key.contains("docs/plans") {
+                // Docs file
+                let project_root = gido_paths::project_root();
+                DocsIndexer::index(&project_root)?
+            } else {
+                // Mapping and other files — handled via full index
+                (Vec::new(), Vec::new())
+            };
+
+            // Step 3: Write new nodes and edges
+            if !new_nodes.is_empty() {
+                self.store.add_nodes_bulk(&new_nodes).await?;
+                total_nodes_added += new_nodes.len();
+
+                // Record new file_nodes mapping
+                let node_ids: Vec<String> = new_nodes.iter().map(|n| n.id.clone()).collect();
+                self.manifest.record_file_nodes(&source_key, node_ids);
+            }
+            if !new_edges.is_empty() {
+                self.store.add_edges_bulk(&new_edges).await?;
+                total_edges_added += new_edges.len();
+            }
+
+            // Step 4: Update fingerprint for this file
+            let _ = self.manifest.fingerprints.update(file_path);
+        }
+
+        // Save manifest
+        self.manifest.update_stats(
+            self.store.node_count(),
+            self.store.edge_count(),
+            self.manifest.stats.sources_indexed,
+        );
+        self.manifest.save(&self.manifest_path)?;
+
+        Ok(IndexResult {
+            nodes_added: total_nodes_added,
+            edges_added: total_edges_added,
+            duration_ms: start.elapsed().as_millis() as u64,
+        })
+    }
+
     /// Run full indexing of all sources.
     ///
     /// Clears existing copula data first to prevent WAL bloat, then re-indexes
     /// all sources from scratch.
+    ///
+    /// **Note:** Uses tombstone-based clear instead of `new_recreate()` because
+    /// `new_recreate()` deletes the backing file while the server's Extension
+    /// still holds a reference to the old store, causing corruption on shutdown.
     pub async fn index_full(&mut self) -> Result<IndexResult, String> {
         let start = std::time::Instant::now();
         let gido_dir = gido_paths::gido_dir();
         let project_root = gido_paths::project_root();
+        let config = CopulaConfig::load_or_create();
 
-        // Recreate backing store to avoid WAL bloat from duplicate URIs.
-        // memvid is append-only — tombstones also consume capacity.
-        // Replacing the file is the only way to reclaim space.
-        self.store = crate::muse::copula::store::CopulaStore::new_recreate().await?;
+        // Clear existing data using tombstones (safe with shared store).
+        // If tombstone clear fails (capacity), fall back to new_recreate.
+        if self.store.clear().await.is_err() {
+            self.store = crate::muse::copula::store::CopulaStore::new_recreate().await?;
+        }
 
         // Collect all nodes and edges first, then write in bulk commits
         let mut all_nodes: Vec<crate::muse::copula::types::CopulaNode> = Vec::new();
@@ -77,10 +198,19 @@ impl CopulaIndexer {
         let (code_nodes, code_edges) = CodeIndexer::index(&gido_cli_dir)?;
         all_edges.extend(code_edges);
 
-        // 6. Cross-source edges: Rule → Spec (ValidatedBy)
+        // 6. Custom sources from copula.toml
+        let custom_sources = config.enabled_sources();
+        let (custom_nodes, custom_edges) = if !custom_sources.is_empty() {
+            GenericSourceIndexer::index(&custom_sources)?
+        } else {
+            (Vec::new(), Vec::new())
+        };
+        all_edges.extend(custom_edges);
+
+        // 7. Cross-source edges: Rule → Spec (ValidatedBy)
         ConfigIndexer::link_to_specs(&config_nodes, &spec_nodes, &mut all_edges);
 
-        // 7. Cross-source edges: Code → Spec (Implements)
+        // 8. Cross-source edges: Code → Spec (Implements)
         CodeIndexer::link_to_specs(&code_nodes, &spec_nodes, &mut all_edges);
 
         // Now move all nodes (after cross-source linking needed the references)
@@ -88,6 +218,7 @@ impl CopulaIndexer {
         all_nodes.extend(config_nodes);
         all_nodes.extend(docs_nodes);
         all_nodes.extend(code_nodes);
+        all_nodes.extend(custom_nodes);
 
         let total_nodes = all_nodes.len();
         let total_edges = all_edges.len();
@@ -96,12 +227,27 @@ impl CopulaIndexer {
         self.store.add_nodes_bulk(&all_nodes).await?;
         self.store.add_edges_bulk(&all_edges).await?;
 
+        // Build file_nodes reverse index from all nodes
+        self.manifest.file_nodes.clear();
+        for node in &all_nodes {
+            self.manifest
+                .file_nodes
+                .entry(node.source.clone())
+                .or_default()
+                .push(node.id.clone());
+        }
+
+        // Update fingerprints for all source files
+        let source_files = self.collect_source_files();
+        let _ = self.manifest.fingerprints.update_all(&source_files);
+
         let duration = start.elapsed().as_millis() as u64;
 
+        let sources_count = if custom_sources.is_empty() { 5 } else { 5 + custom_sources.len() };
         self.manifest.update_stats(
             self.store.node_count(),
             self.store.edge_count(),
-            5, // sources indexed (was 4)
+            sources_count,
         );
         self.manifest.save(&self.manifest_path)?;
 
@@ -110,6 +256,73 @@ impl CopulaIndexer {
             edges_added: total_edges,
             duration_ms: duration,
         })
+    }
+
+    /// Collect all source files for fingerprinting.
+    fn collect_source_files(&self) -> Vec<PathBuf> {
+        let mut files = Vec::new();
+        let gido_dir = gido_paths::gido_dir();
+        let project_root = gido_paths::project_root();
+
+        // Specs
+        if let Ok(entries) = std::fs::read_dir(gido_dir.join("specs")) {
+            for entry in entries.flatten() {
+                let p = entry.path();
+                if p.extension().map(|e| e == "md") == Some(true) {
+                    files.push(p);
+                }
+            }
+        }
+        // Mappings
+        if let Ok(entries) = std::fs::read_dir(gido_dir.join("mappings")) {
+            for entry in entries.flatten() {
+                let p = entry.path();
+                if p.extension().map(|e| e == "toml") == Some(true) {
+                    files.push(p);
+                }
+            }
+        }
+        // Config
+        let config_path = gido_dir.join("config").join("constitution.toml");
+        if config_path.exists() {
+            files.push(config_path);
+        }
+        // Docs
+        let docs_dir = project_root.join("docs").join("plans");
+        if docs_dir.exists() {
+            if let Ok(entries) = std::fs::read_dir(&docs_dir) {
+                for entry in entries.flatten() {
+                    if entry.path().extension().map(|e| e == "md") == Some(true) {
+                        files.push(entry.path());
+                    }
+                }
+            }
+        }
+        // Code
+        let code_dir = project_root.join("GIDO").join("src");
+        if code_dir.exists() {
+            Self::collect_rs_files(&code_dir, &mut files);
+        }
+        // Custom sources
+        let config = CopulaConfig::load_or_create();
+        for source in config.enabled_sources() {
+            files.extend(source.collect_files());
+        }
+        files
+    }
+
+    /// Collect .rs files recursively.
+    fn collect_rs_files(dir: &PathBuf, files: &mut Vec<PathBuf>) {
+        if let Ok(entries) = std::fs::read_dir(dir) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    Self::collect_rs_files(&path, files);
+                } else if path.extension().map(|e| e == "rs") == Some(true) {
+                    files.push(path);
+                }
+            }
+        }
     }
 
     /// Get reference to the underlying store.

@@ -13,84 +13,63 @@ pub struct Community {
     pub cross_edges: usize,
 }
 
-/// Heuristic-based community detector.
+/// Label Propagation community detector with spec-path seeding.
 ///
-/// Phase 1 strategy:
-/// 1. Spec nodes cluster by source directory
-/// 2. Other nodes cluster via edge connections to specs
-/// 3. Unassigned nodes go to "misc"
-/// 4. Oversized (>25% of total) clusters are split by node type
+/// Algorithm:
+/// 1. Initialize: each node gets a unique label; Spec nodes are seeded by source directory
+/// 2. Iterate: random-order sweep, each node adopts the most frequent label among neighbors
+/// 3. Converge: stop when no label changes (max 100 iterations)
+/// 4. Post-process: merge isolated nodes, split oversized communities
 pub struct CommunityDetector;
 
 impl CommunityDetector {
-    /// Detect communities from a set of nodes and edges.
+    /// Detect communities from a set of nodes and edges using Label Propagation.
     pub fn detect(nodes: &[CopulaNode], edges: &[CopulaEdge]) -> Vec<Community> {
         if nodes.is_empty() {
             return vec![];
         }
 
-        // Build adjacency: node_id -> connected node_ids
-        let adj = Self::build_adjacency(edges);
+        // Build weighted undirected adjacency: node_id → [(neighbor_id, weight)]
+        let adj = Self::build_weighted_adjacency(edges);
 
-        // Step 1: Assign spec nodes by source directory
-        let mut assignment: std::collections::HashMap<String, String> =
-            std::collections::HashMap::new();
+        // Map node index ↔ id
+        let node_ids: Vec<String> = nodes.iter().map(|n| n.id.clone()).collect();
+        let id_to_idx: std::collections::HashMap<String, usize> = node_ids
+            .iter()
+            .enumerate()
+            .map(|(i, id)| (id.clone(), i))
+            .collect();
 
-        for node in nodes {
-            if node.node_type == NodeType::Spec {
-                if let Some(comm) = Self::extract_community_from_source(&node.source) {
-                    assignment.insert(node.id.clone(), comm);
-                }
+        // Step 1: Initialize labels and mark seed nodes as fixed
+        let (mut labels, fixed) = Self::initialize_labels(nodes, &node_ids, &id_to_idx);
+
+        // Step 2-3: Label Propagation iterations (skip fixed/seeded nodes)
+        let max_iterations = 100;
+        for _ in 0..max_iterations {
+            let changed = Self::propagate_round(&adj, &id_to_idx, &mut labels, &node_ids, &fixed);
+            if !changed {
+                break;
             }
         }
 
-        // Step 2: Assign non-spec nodes via edge connections
-        for node in nodes {
-            if assignment.contains_key(&node.id) {
-                continue;
-            }
+        // Step 4: Merge tiny/isolated communities into nearest neighbor's community
+        Self::merge_isolated(&mut labels, &adj, &id_to_idx, &node_ids, nodes, &fixed);
 
-            if let Some(connected) = adj.get(&node.id) {
-                // Find first connected node that has a community
-                for neighbor in connected {
-                    if let Some(comm) = assignment.get(neighbor) {
-                        assignment.insert(node.id.clone(), comm.clone());
-                        break;
-                    }
-                }
-            }
-        }
-
-        // Step 3: Rule nodes get their own "governance" community
-        for node in nodes {
-            if node.node_type == NodeType::Rule && !assignment.contains_key(&node.id) {
-                assignment.insert(node.id.clone(), "governance".to_string());
-            }
-        }
-
-        // Step 4: Decision nodes from docs/plans get "decisions" community
-        for node in nodes {
-            if node.node_type == NodeType::Decision && !assignment.contains_key(&node.id) {
-                assignment.insert(node.id.clone(), "decisions".to_string());
-            }
-        }
-
-        // Step 5: Remaining unassigned → "misc"
-        for node in nodes {
-            if !assignment.contains_key(&node.id) {
-                assignment.insert(node.id.clone(), "misc".to_string());
-            }
-        }
+        // Step 5: Split oversized communities (>25% of total nodes, min 10)
+        let total_nodes = nodes.len();
+        let max_size = std::cmp::max((total_nodes as f64 * 0.25).ceil() as usize, 10);
 
         // Build community groups
         let mut groups: std::collections::HashMap<String, Vec<String>> =
             std::collections::HashMap::new();
-        for (node_id, comm) in &assignment {
-            groups.entry(comm.clone()).or_default().push(node_id.clone());
+        for (idx, label) in labels.iter().enumerate() {
+            groups
+                .entry(label.clone())
+                .or_default()
+                .push(node_ids[idx].clone());
         }
 
-        let total_nodes = nodes.len();
-        let communities: Vec<Community> = groups
+        let mut communities: Vec<Community> = groups
             .into_iter()
             .map(|(id, node_ids)| {
                 let label = Self::community_label(&id);
@@ -109,11 +88,7 @@ impl CommunityDetector {
             })
             .collect();
 
-        // Step 6: Split oversized communities (>25% of total nodes, min 10)
-        let max_size = std::cmp::max(
-            (total_nodes as f64 * 0.25).ceil() as usize,
-            10,
-        );
+        // Split oversized
         let mut split_communities = Vec::new();
         let mut keep = Vec::new();
 
@@ -131,32 +106,243 @@ impl CommunityDetector {
         keep
     }
 
-    fn build_adjacency(
+    /// Build weighted undirected adjacency list.
+    /// Edge weight = confidence_score (bidirectional).
+    fn build_weighted_adjacency(
         edges: &[CopulaEdge],
-    ) -> std::collections::HashMap<String, Vec<String>> {
-        let mut adj: std::collections::HashMap<String, Vec<String>> =
+    ) -> std::collections::HashMap<String, Vec<(String, f64)>> {
+        let mut adj: std::collections::HashMap<String, Vec<(String, f64)>> =
             std::collections::HashMap::new();
         for edge in edges {
+            let w = edge.confidence_score;
             adj.entry(edge.source.clone())
                 .or_default()
-                .push(edge.target.clone());
+                .push((edge.target.clone(), w));
             adj.entry(edge.target.clone())
                 .or_default()
-                .push(edge.source.clone());
+                .push((edge.source.clone(), w));
         }
         adj
+    }
+
+    /// Initialize labels and return (labels, fixed_mask).
+    /// Seeded nodes (Spec by source dir, Rule, Decision) are fixed — propagation won't change them.
+    fn initialize_labels(
+        nodes: &[CopulaNode],
+        node_ids: &[String],
+        id_to_idx: &std::collections::HashMap<String, usize>,
+    ) -> (Vec<String>, Vec<bool>) {
+        let mut labels: Vec<String> = node_ids.to_vec();
+        let mut fixed = vec![false; node_ids.len()];
+
+        // Seed spec nodes by source directory
+        for node in nodes {
+            if node.node_type == NodeType::Spec {
+                if let Some(comm) = Self::extract_community_from_source(&node.source) {
+                    if let Some(&idx) = id_to_idx.get(&node.id) {
+                        labels[idx] = comm;
+                        fixed[idx] = true;
+                    }
+                }
+            }
+        }
+
+        // Seed rule nodes as "governance"
+        for node in nodes {
+            if node.node_type == NodeType::Rule {
+                if let Some(&idx) = id_to_idx.get(&node.id) {
+                    labels[idx] = "governance".to_string();
+                    fixed[idx] = true;
+                }
+            }
+        }
+
+        // Seed decision nodes as "decisions"
+        for node in nodes {
+            if node.node_type == NodeType::Decision {
+                if let Some(&idx) = id_to_idx.get(&node.id) {
+                    labels[idx] = "decisions".to_string();
+                    fixed[idx] = true;
+                }
+            }
+        }
+
+        (labels, fixed)
+    }
+
+    /// One round of label propagation. Returns true if any label changed.
+    /// Skips nodes that are fixed (seeded).
+    /// Uses synchronous update (all changes collected then applied), so iteration
+    /// order does not affect results — no shuffle needed.
+    fn propagate_round(
+        adj: &std::collections::HashMap<String, Vec<(String, f64)>>,
+        id_to_idx: &std::collections::HashMap<String, usize>,
+        labels: &mut [String],
+        node_ids: &[String],
+        fixed: &[bool],
+    ) -> bool {
+        let mut changed = false;
+
+        // Collect changes to avoid borrow conflicts (synchronous update)
+        let mut updates: Vec<(usize, String)> = Vec::new();
+
+        for idx in 0..node_ids.len() {
+            // Skip fixed/seeded nodes
+            if fixed[idx] {
+                continue;
+            }
+
+            let node_id = &node_ids[idx];
+            let neighbors = match adj.get(node_id.as_str()) {
+                Some(n) => n,
+                None => continue,
+            };
+
+            // Count weighted label frequencies
+            let mut label_weights: std::collections::HashMap<String, f64> =
+                std::collections::HashMap::new();
+
+            for (neighbor_id, weight) in neighbors {
+                if let Some(&n_idx) = id_to_idx.get(neighbor_id) {
+                    let neighbor_label = &labels[n_idx];
+                    *label_weights.entry(neighbor_label.clone()).or_insert(0.0) += weight;
+                }
+            }
+
+            if label_weights.is_empty() {
+                continue;
+            }
+
+            // Find label with maximum weight (ties: keep current)
+            let best = label_weights
+                .iter()
+                .max_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
+
+            if let Some((best_label, best_weight)) = best {
+                let current_weight = label_weights.get(&labels[idx]).copied().unwrap_or(0.0);
+                if *best_weight > current_weight {
+                    updates.push((idx, best_label.clone()));
+                    changed = true;
+                } else if (best_weight - current_weight).abs() < f64::EPSILON
+                    && best_label != &labels[idx]
+                    && *best_label < labels[idx]
+                {
+                    // Equal weight — pick alphabetically smallest for determinism
+                    updates.push((idx, best_label.clone()));
+                    changed = true;
+                }
+            }
+        }
+
+        // Apply updates
+        for (idx, new_label) in updates {
+            labels[idx] = new_label;
+        }
+
+        changed
+    }
+
+    /// Merge tiny communities (1-2 nodes) into their neighbor's community.
+    /// Skips fixed/seeded nodes.
+    fn merge_isolated(
+        labels: &mut [String],
+        adj: &std::collections::HashMap<String, Vec<(String, f64)>>,
+        id_to_idx: &std::collections::HashMap<String, usize>,
+        node_ids: &[String],
+        nodes: &[CopulaNode],
+        fixed: &[bool],
+    ) {
+        // Compute community sizes
+        let mut comm_sizes: std::collections::HashMap<String, usize> =
+            std::collections::HashMap::new();
+        for label in labels.iter() {
+            *comm_sizes.entry(label.clone()).or_insert(0) += 1;
+        }
+
+        // Collect merge decisions first to avoid borrow conflicts
+        let mut merges: Vec<(usize, String)> = Vec::new(); // (idx, new_label)
+
+        for (idx, label) in labels.iter().enumerate() {
+            // Skip fixed/seeded nodes — they keep their seed community
+            if fixed[idx] {
+                continue;
+            }
+            if comm_sizes.get(label).copied().unwrap_or(0) > 1 {
+                continue;
+            }
+
+            let node_id = &node_ids[idx];
+            if let Some(neighbors) = adj.get(node_id.as_str()) {
+                let mut best_label: Option<String> = None;
+                let mut best_size = 0;
+
+                for (neighbor_id, _weight) in neighbors {
+                    if let Some(&n_idx) = id_to_idx.get(neighbor_id) {
+                        let n_label = &labels[n_idx];
+                        let n_size = comm_sizes.get(n_label).copied().unwrap_or(0);
+                        if n_size > best_size {
+                            best_size = n_size;
+                            best_label = Some(n_label.clone());
+                        }
+                    }
+                }
+
+                if let Some(new_label) = best_label {
+                    // Update sizes
+                    if let Some(old_size) = comm_sizes.get_mut(label) {
+                        *old_size -= 1;
+                    }
+                    *comm_sizes.entry(new_label.clone()).or_insert(0) += 1;
+                    merges.push((idx, new_label));
+                }
+            }
+        }
+
+        // Apply merges
+        for (idx, new_label) in merges {
+            labels[idx] = new_label;
+        }
+
+        // Nodes still unlabeled after merge → assign by node type heuristic
+        let mut comm_sizes2: std::collections::HashMap<String, usize> =
+            std::collections::HashMap::new();
+        for label in labels.iter() {
+            *comm_sizes2.entry(label.clone()).or_insert(0) += 1;
+        }
+
+        let mut fallbacks: Vec<(usize, String)> = Vec::new();
+        for (idx, label) in labels.iter().enumerate() {
+            if fixed[idx] {
+                continue;
+            }
+            let node = &nodes[idx];
+            if comm_sizes2.get(label).copied().unwrap_or(0) <= 1 {
+                let fallback = match node.node_type {
+                    NodeType::Experiment => "experiments".to_string(),
+                    NodeType::Pattern => "patterns".to_string(),
+                    NodeType::Metric => "metrics".to_string(),
+                    NodeType::Code => "code".to_string(),
+                    NodeType::Concept => "concepts".to_string(),
+                    NodeType::Bug => "bugs".to_string(),
+                    _ => "misc".to_string(),
+                };
+                fallbacks.push((idx, fallback));
+            }
+        }
+
+        for (idx, fallback) in fallbacks {
+            labels[idx] = fallback;
+        }
     }
 
     /// Extract community name from a spec source path.
     ///
     /// ".gido/specs/user-auth/requirements.md" → "user-auth"
     fn extract_community_from_source(source: &str) -> Option<String> {
-        // Look for /specs/<name>/ pattern — the segment after /specs/ must be followed by /
         if let Some(idx) = source.find("/specs/") {
             let rest = &source[idx + 7..];
             let mut parts = rest.splitn(2, '/');
             let segment = parts.next().unwrap_or("");
-            // Must have a trailing slash (i.e., there's more path after the segment)
             if !segment.is_empty() && parts.next().is_some() {
                 return Some(segment.to_string());
             }
@@ -165,7 +351,6 @@ impl CommunityDetector {
     }
 
     fn community_label(id: &str) -> String {
-        // Convert kebab-case to title case
         id.split('-')
             .map(|w| {
                 let mut c = w.chars();
@@ -197,17 +382,15 @@ impl CommunityDetector {
             .count()
     }
 
-    /// Cohesion = internal_edges / max_possible_internal_edges.
-    /// Uses directed max (n*(n-1)) since CopulaEdge is directed.
+    /// Cohesion = internal_edges / max_possible_edges.
+    /// Uses directed max (n*(n-1)) since count_internal_edges counts directed CopulaEdge entries.
     fn compute_cohesion(node_ids: &[String], internal_edges: usize) -> f64 {
         let n = node_ids.len();
         if n <= 1 {
             return 1.0;
         }
-        // Directed graph: max possible directed edges = n * (n - 1)
         let max_edges = n * (n - 1);
         let cohesion = internal_edges as f64 / max_edges as f64;
-        // Clamp to [0.0, 1.0] for safety
         if cohesion > 1.0 { 1.0 } else { cohesion }
     }
 
@@ -358,16 +541,17 @@ mod tests {
             "docs/plans/design.md",
         )];
         let comms = CommunityDetector::detect(&nodes, &[]);
+        // Single isolated decision node gets "decisions" label
         assert_eq!(comms.len(), 1);
         assert_eq!(comms[0].id, "decisions");
     }
 
     #[test]
-    fn test_unassigned_goes_to_misc() {
+    fn test_unassigned_goes_to_type_community() {
         let nodes = vec![make_node("pat-1", NodeType::Pattern, ".gido/muse/patterns.md")];
         let comms = CommunityDetector::detect(&nodes, &[]);
         assert_eq!(comms.len(), 1);
-        assert_eq!(comms[0].id, "misc");
+        assert_eq!(comms[0].id, "patterns");
     }
 
     #[test]
@@ -378,14 +562,14 @@ mod tests {
 
     #[test]
     fn test_cohesion_calculation() {
-        // 2 nodes, 1 directed edge → cohesion = 1/2 = 0.5
+        // Directed: 2 nodes, 1 directed edge → cohesion = 1 / (2*1) = 0.5
         let ids = vec!["a".to_string(), "b".to_string()];
         assert_eq!(CommunityDetector::compute_cohesion(&ids, 1), 0.5);
 
-        // 2 nodes, 2 directed edges (reciprocal) → cohesion = 2/2 = 1.0
+        // 2 nodes, 2 directed edges (reciprocal) → cohesion = 2 / 2 = 1.0
         assert_eq!(CommunityDetector::compute_cohesion(&ids, 2), 1.0);
 
-        // 3 nodes, 1 directed edge → cohesion = 1/6 ≈ 0.167
+        // 3 nodes, 1 directed edge → cohesion = 1 / (3*2) ≈ 0.167
         let ids = vec!["a".to_string(), "b".to_string(), "c".to_string()];
         let cohesion = CommunityDetector::compute_cohesion(&ids, 1);
         assert!((cohesion - 0.167).abs() < 0.01);
@@ -407,5 +591,66 @@ mod tests {
             CommunityDetector::extract_community_from_source("no/specs/here"),
             None
         );
+    }
+
+    #[test]
+    fn test_label_propagation_converges() {
+        // Create a chain: spec-1 -- code-1 -- code-2 -- spec-2
+        // With equal weights, middle nodes should gravitate toward one community
+        let nodes = vec![
+            make_node("spec-1", NodeType::Spec, ".gido/specs/auth/requirements.md"),
+            make_node("code-1", NodeType::Code, "src/auth.rs"),
+            make_node("code-2", NodeType::Code, "src/auth.rs"),
+            make_node("spec-2", NodeType::Spec, ".gido/specs/payment/requirements.md"),
+        ];
+        let edges = vec![
+            make_edge("e1", "spec-1", "code-1"),
+            make_edge("e2", "code-1", "code-2"),
+            make_edge("e3", "code-2", "spec-2"),
+        ];
+
+        let comms = CommunityDetector::detect(&nodes, &edges);
+        // Should form at most 2 communities (auth + payment)
+        // Or merge into one if propagation converges that way
+        assert!(!comms.is_empty());
+        assert!(comms.iter().all(|c| !c.node_ids.is_empty()));
+    }
+
+    #[test]
+    fn test_weighted_propagation() {
+        // High-weight edge should dominate community assignment
+        let nodes = vec![
+            make_node("spec-1", NodeType::Spec, ".gido/specs/auth/requirements.md"),
+            make_node("spec-2", NodeType::Spec, ".gido/specs/payment/requirements.md"),
+            make_node("code-1", NodeType::Code, "src/auth.rs"),
+        ];
+        let edges = vec![
+            CopulaEdge {
+                id: "e1".to_string(),
+                source: "code-1".to_string(),
+                target: "spec-1".to_string(),
+                edge_type: EdgeType::DependsOn,
+                confidence: Confidence::Extracted,
+                confidence_score: 0.95, // high weight
+                evidence: None,
+                created_at: "2026-04-12T00:00:00Z".to_string(),
+            },
+            CopulaEdge {
+                id: "e2".to_string(),
+                source: "code-1".to_string(),
+                target: "spec-2".to_string(),
+                edge_type: EdgeType::RelatedTo,
+                confidence: Confidence::Ambiguous,
+                confidence_score: 0.1, // low weight
+                evidence: None,
+                created_at: "2026-04-12T00:00:00Z".to_string(),
+            },
+        ];
+
+        let comms = CommunityDetector::detect(&nodes, &edges);
+        // code-1 should join "auth" (high weight) not "payment" (low weight)
+        let auth_comm = comms.iter().find(|c| c.id == "auth");
+        assert!(auth_comm.is_some());
+        assert!(auth_comm.unwrap().node_ids.contains(&"code-1".to_string()));
     }
 }

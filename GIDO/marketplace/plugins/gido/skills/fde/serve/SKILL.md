@@ -1,5 +1,5 @@
 ---
-name: fde:serve
+name: gido:fde:serve
 description: FDE 프로토타입 로컬 프리뷰 서버 - 브라우저에서 바로 확인
 category: fde
 arguments:

@@ -1,5 +1,5 @@
 ---
-name: analyze:gap
+name: gido:analyze:gap
 description: 스펙 대비 구현 누락 갭 분석
 cli_command: gido analyze gap [spec]
 category: analyze
@@ -20,21 +20,9 @@ arguments:
     description: Include detailed gap breakdown
     required: false
     type: boolean
-  - name: --flat
-    description: Flat list output without Lacuna ladder (legacy compatible)
-    required: false
-    type: boolean
-  - name: --json
-    description: JSON output for CI/CD integration
-    required: false
-    type: boolean
 examples:
   - command: gido analyze gap user-auth
-    description: Analyze user-auth spec with Lacuna ladder display
-  - command: gido analyze gap user-auth --flat
-    description: Flat list output without ladder (legacy compatible)
-  - command: gido analyze gap user-auth --json
-    description: JSON output for CI/CD pipelines
+    description: Analyze user-auth spec vs implementation gap
   - command: gido analyze gap --format json --output gap.json
     description: Export gap analysis as JSON
   - command: gido analyze gap user-auth --detailed
@@ -62,16 +50,6 @@ Analyze the gap between spec requirements and actual implementation. Calculates 
 
 **Core principle**: What's specified must be implemented. What's implemented must be specified.
 
-## Gap Analysis Rules
-
-갭 분석은 추측이 아니라 스펙과 구현의 차이를 근거로 판단한다.
-각 갭 판단에는 최소한 다음 중 두 가지 이상 근거를 제시해야 한다:
-
-- 스펙 요구사항
-- 실제 코드 구현 상태
-- 테스트 또는 실행 결과
-- 누락/부분구현을 보여주는 직접 증거
-
 ## When to Use
 
 **Use when:**
@@ -85,19 +63,6 @@ Analyze the gap between spec requirements and actual implementation. Calculates 
 - Just checking test coverage (use test runner directly)
 - Spec doesn't exist yet (use `/gido:spec` first)
 - Quick quality check (use `/gido:check:quality` instead)
-
-## Output Format
-
-갭 분석 결과는 다음 순서를 따른다:
-
-1. **Evidence** — 어떤 요구사항이 있고, 현재 구현이 어디까지 와 있는지
-2. **Rebuttal / Limits** — 이미 구현되었을 가능성, 해석 차이, 추가 확인 필요 부분
-3. **Conclusion** — 미구현, 부분구현, 구현완료 중 최종 판단
-
-## Counter-Check
-
-각 갭 판정에 대해, "실은 이미 다른 위치에서 구현된 것 아닌가?"를 최소 한 번 검토한다.
-반례 가능성이 크면 확정 판정 대신 추가 확인 대상으로 남긴다.
 
 ## CLI Command
 
@@ -118,8 +83,6 @@ gido analyze gap [spec] [options]
 | `--output` | string | Save analysis result to file | stdout |
 | `--format` | string | Output format: markdown, json, html | markdown |
 | `--detailed` | flag | Include detailed gap breakdown | false |
-| `--flat` | flag | Flat list without Lacuna ladder | false |
-| `--json` | flag | JSON output for CI/CD | false |
 
 ## Match Rate Criteria
 
@@ -262,65 +225,6 @@ gido analyze gap user-auth --format json --output gap.json
   ]
 }
 ```
-
-## Lacuna Ladder (Eros Algorithm)
-
-Gap analysis includes the **Lacuna 6-Layer Ladder** — a hierarchical quality assessment inspired by Plato's Symposium.
-
-### Layer Structure
-
-| Layer | Name | Category Prefix | Unlock Threshold |
-|-------|------|-----------------|-----------------|
-| 0 | 기능 (Functional) | G-SFR | - (always unlocked) |
-| 1 | 데이터 (Data) | G-DAR | Layer 0 ≥ 70% |
-| 2 | 비기능 (Non-Functional) | G-SNR | Layer 1 ≥ 70% |
-| 3 | 보안 (Security) | G-SER | Layer 2 ≥ 70% |
-| 4 | 검증 (Verification) | G-TER | Layer 3 ≥ 70% |
-| 5 | 준수 (Compliance) | G-COR | Layer 4 ≥ 70% |
-
-### Ladder Display (Default)
-
-```
-  ╔══ Lacuna Ladder: user-auth ══╗
-  ║ ▓▓▓▓▓▓▓▓░░  기능      70%  ║
-  ║ ▓▓▓▓░░░░░░  데이터    40%  🔒 ║
-  ║ ░░░░░░░░░░  비기능     0%  🔒 ║
-  ║ ░░░░░░░░░░  보안       0%  🔒 ║
-  ║ ░░░░░░░░░░  검증       0%  🔒 ║
-  ║ ░░░░░░░░░░  준수       0%  🔒 ║
-  ╚═══════════════════════════════╝
-```
-
-### DeficiencySuggestion
-
-Each gap analysis generates actionable suggestions:
-
-| Type | Priority | Condition |
-|------|----------|-----------|
-| `AddRequirement` | 1 (Critical) | MUST severity + Open |
-| `FixLayer` | 2 (Important) | Locked layer with deficiencies |
-| `BacklogDefer` | 3 (Backlog) | SHOULD/MAY severity |
-
-### Output Modes
-
-```bash
-# Default: Lacuna ladder with suggestions
-gido analyze gap user-auth
-
-# Flat: Legacy-compatible list output
-gido analyze gap user-auth --flat
-
-# JSON: Machine-readable for CI/CD
-gido analyze gap user-auth --json
-```
-
-### Eros Cycle
-
-The Eros Algorithm tracks deficiency resolution across cycles:
-- Each cycle starts from the lowest layer
-- Deficiencies resolved at each layer unlock the next
-- Escalated (unresolvable) deficiencies are tracked separately
-- Cycle history stored in `.gido/data/deficiency/history.jsonl`
 
 ## Gap Analysis Process
 

@@ -11,11 +11,11 @@ use std::collections::HashMap;
 ///
 /// 스킬 진화는 매우 보수적으로 적용하여 불필요한 스킬 생성을 방지
 pub mod evolution_thresholds {
-    /// 최소 발생 횟수 (500회 이상 반복된 패턴만 진화)
-    pub const MIN_OCCURRENCES: usize = 500;
+    /// 최소 발생 횟수 (300회 이상 반복된 패턴만 진화)
+    pub const MIN_OCCURRENCES: usize = 300;
 
-    /// 최소 신뢰도 (95% 이상만 진화)
-    pub const MIN_CONFIDENCE: f64 = 0.95;
+    /// 최소 신뢰도 (92% 이상만 진화)
+    pub const MIN_CONFIDENCE: f64 = 0.92;
 }
 
 /// 본능 카테고리 (25 variants)
@@ -312,19 +312,19 @@ mod tests {
 
     #[test]
     fn test_evolution_thresholds() {
-        // 진화 임계값: 500회 이상 발생 + 95% 이상 신뢰도
-        assert_eq!(InstinctCategory::Testing.evolution_min_occurrences(), 500);
+        // 진화 임계값: 300회 이상 발생 + 92% 이상 신뢰도
+        assert_eq!(InstinctCategory::Testing.evolution_min_occurrences(), 300);
         assert_eq!(
             InstinctCategory::Debugging.evolution_min_occurrences(),
-            500
+            300
         );
-        assert_eq!(InstinctCategory::Testing.evolution_min_confidence(), 0.95);
+        assert_eq!(InstinctCategory::Testing.evolution_min_confidence(), 0.92);
     }
 
     #[test]
     fn test_evolution_thresholds_constants() {
-        assert_eq!(evolution_thresholds::MIN_OCCURRENCES, 500);
-        assert_eq!(evolution_thresholds::MIN_CONFIDENCE, 0.95);
+        assert_eq!(evolution_thresholds::MIN_OCCURRENCES, 300);
+        assert_eq!(evolution_thresholds::MIN_CONFIDENCE, 0.92);
     }
 
     #[test]
@@ -344,11 +344,11 @@ mod tests {
         // None falls back to defaults
         assert_eq!(
             InstinctCategory::Testing.evolution_min_occurrences_for(None),
-            500
+            300
         );
         assert_eq!(
             InstinctCategory::Testing.evolution_min_confidence_for(None),
-            0.95
+            0.92
         );
     }
 

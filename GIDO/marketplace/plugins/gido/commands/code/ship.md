@@ -1,5 +1,5 @@
 ---
-name: code:ship
+name: gido:code:ship
 description: 스펙 준수 검증 → 품질 게이트 → 테스트 → 버전범프 → CHANGELOG → PR 생성 전체 파이프라인
 cli_command: gido code ship [options]
 category: code

@@ -1,6 +1,6 @@
 # MUSE 기억 요약
 
-**생성일**: 2026-02-15 (업데이트됨)
+**생성일**: 2026-02-15 (업데이트됨: 2026-04-18)
 **프로젝트**: GIDO
 **분석 파일**: Rust 276개 + React/TypeScript 74개
 
@@ -19,7 +19,7 @@
 
 | 유형 | 개수 | 평균 신뢰도 | 상태 |
 |------|------|-------------|------|
-| 직관(Instincts) | 32 | 93% | 활성 |
+| 직관(Instincts) | 37 | 94% | 활성 |
 | 스킬(Skills) | 1 | 98% | 500+ 발생만 |
 | 규칙(Rules) | 7 | 94% | - |
 | 훅(Hooks) | 1 | 82% | - |
@@ -82,6 +82,41 @@
 
 나머지 직관은 10회 미만 발생하여 목록에 포함하지 않음.
 전체 내용은 `.gido/muse/instincts.jsonl` 참조.
+
+---
+
+## TRUST+ 10 항목 분석 패턴 (2026-04-18)
+
+### 핵심 패턴
+
+| ID | 패턴 | 발생 수 | 신뢰도 | 도메인 |
+|----|------|---------|--------|--------|
+| instinct_033 | 100pt_sub_criteria_accumulator | 10/10 함수 | 100% | spec_trust10 |
+| instinct_034 | tiered_threshold_scoring | 9/10 함수 | 90% | spec_trust10 |
+| instinct_035 | bilingual_keyword_detection | 9/10 함수 | 90% | spec_trust10 |
+| instinct_036 | regex_inline_compilation | 50+ | 95% | spec_trust10 |
+| instinct_037 | type_triangulation | 3 파일 | 100% | frontend |
+
+### 발견된 기술 부채
+
+1. **G-XXX regex 불일치**: Rust는 `G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}`, 프론트엔드는 4가지 변형 사용 → 공유 상수 필요
+2. **TRUST5→10 잔여**: `spec.ts`에 구버전 타입, `spec_trust10.rs`에 TRUST 5 주석 잔존
+3. **수동 필드 매핑**: Analyzer→Handler→JSON→Frontend 4단계에서 각각 field-by-field 수동 매핑 → `impl Add` 또는 derive 기반 자동화 가능
+
+### TRUST+ 10 항목별 점수 구조
+
+| 항목 | 세부 항목 수 | 만점 | 키 패턴 |
+|------|-------------|------|---------|
+| Traceability | 6 | 100 | RTM 행 수, ID→설계/태스크 연결 |
+| Tested | 8 | 100 | 인수조건, 체크리스트, Gherkin |
+| Rapid | 4 | 100 | Sprint/Phase, 마일스톤, 리스크 |
+| Readable | 7 | 100 | EARS, RFC2119, 티어, ID |
+| User-centric | 4 | 100 | User Story, 역할, 시나리오 |
+| Unified | 6 | 100 | 파일 존재, frontmatter, 준수율 |
+| Standard | 4 | 100 | 기술스택, 컨벤션, 표준, 품질게이트 |
+| Secured | 4 | 100 | G-SER-*, 카테고리 다양성, PII, 보안테스트 |
+| Test-driven | 4 | 100 | TDD 워크플로우, 계층, 커버리지, 매핑 |
+| Trackable | 6 | 100 | ID 체계, 상태추적, task-req 연결, 진행률 |
 
 ---
 

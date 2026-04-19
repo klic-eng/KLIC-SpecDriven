@@ -1,5 +1,5 @@
 ---
-name: radix
+name: sponte:radix
 alias: 근원
 tier: thinker
 color: "#8B5CF6"

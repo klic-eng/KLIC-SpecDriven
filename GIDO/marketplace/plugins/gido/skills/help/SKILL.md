@@ -1,5 +1,5 @@
 ---
-name: help
+name: gido:help
 description: 도움말
 cli_command: gido help [command]
 category: help
@@ -141,6 +141,12 @@ gido help [command] [options]
 | `gido project status` | Project status |
 | `gido project workflow <action>` | Workflow management |
 | `gido project plan <spec>` | Create implementation plan |
+
+### Workflow Orchestration
+
+| Command | Description |
+|---------|-------------|
+| `gido harness [topic]` | Route work through intake, decision, delivery, ux, assurance, and review |
 
 ## Usage Examples
 

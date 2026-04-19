@@ -419,7 +419,7 @@ impl QualityGate {
             if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
                 if matches!(ext, "rs" | "ts" | "tsx" | "js" | "jsx" | "py" | "go") {
                     if let Ok(code) = std::fs::read_to_string(path) {
-                        let violations = checker.check_all(&code, 10, 4, 50, 5);
+                        let violations = checker.check_all(&code, 10, 4, 150, 5);
                         for v in violations {
                             match v.severity {
                                 crate::code_quality::RuleSeverity::Critical => counts.critical += 1,

@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use super::types::{RequirementCounts, RequirementItem, SpecSummary};
-use crate::analyzers::SpecTrust5Analyzer;
+use crate::analyzers::SpecTrust10Analyzer;
 use crate::requirement_ids::{extract_first_requirement_id, extract_requirement_ids_from_spec};
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -67,7 +67,7 @@ pub fn collect_specs_recursive(base_dir: &Path, current_dir: &Path, specs: &mut 
                     let req_counts = count_requirements(&requirements);
 
                     // 스펙용 TRUST 5 품질 분석 수행
-                    let analyzer = SpecTrust5Analyzer::new(path.clone());
+                    let analyzer = SpecTrust10Analyzer::new(path.clone());
                     let analysis = analyzer.analyze();
                     let quality_score = analysis.overall_score();
 

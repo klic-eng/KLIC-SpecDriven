@@ -1,101 +1,160 @@
 ---
-name: fde:verify
+name: gido:fde:verify
 description: FDE 프로토타입 BRIEF 준수·가이드 위반 검증
+category: fde
+arguments:
+  - name: target
+    description: "프로토타입 이름 또는 variant 경로"
+    required: false
+    type: string
+options:
+  - name: --name
+    description: "프로토타입 이름 (kebab-case, 예: hospital-reservation)"
+    required: false
+    type: string
+  - name: --variant
+    description: "특정 variant만 검증 (A, B, C)"
+    required: false
+    type: string
+  - name: --strict
+    description: "경고도 실패로 취급"
+    required: false
+    type: boolean
+examples:
+  - command: /gido:fde:verify --name korean-trade-investment-dashboard
+    description: 최신 BRIEF와 variant-a 산출물을 기준으로 전체 검증
+  - command: /gido:fde:verify --name korean-trade-investment-dashboard --variant A
+    description: Variant A만 검증
+related:
+  - gido:fde:brainstorm
+  - gido:fde:generate
+  - gido:check:quality
+  - gido:check:security
 ---
 
-# FDE Verify
+# /gido:fde:verify - FDE 프로토타입 검증
 
-생성된 FDE 프로토타입이 브리프된 내용과 `fde-designer.md` 규칙을 빠짐없이 반영했는지 검증한다.
+생성된 FDE 프로토타입이 **BRIEF 요구사항**, **fde-designer.md 규칙**, **오프라인 벤더 규칙**, **논리 일관성**을 충족하는지 검증합니다.
 
-핵심 원칙:
-- **브리프 누락보다 더 큰 문제는 없다**
-- **오프라인 프로토타입은 CDN 없이 완결되어야 한다**
-- **문서와 다르면 동작해도 잠재 결함으로 본다**
+이 커맨드는 구현 후 빠진 화면/데이터/인터랙션/벤더가 없는지 확인하고,
+필요하면 Context7 문서 기준으로 라이브러리 사용 방식까지 교차 점검합니다.
 
-## 언제 쓰나
-- `/gido:fde:generate` 직후
-- 수정 요청 반영 후 회귀 점검할 때
-- 다크모드, 툴팁, 차트, 투어, 벤더 로딩 이슈가 반복될 때
-- “빠진 게 없는지”, “designer.md대로 했는지”, “논리적으로 맞는지” 확인할 때
+---
 
-## 반드시 검증할 6가지
+## 검증 범위
 
-1. **BRIEF 충족**
-   - 화면 수 / 화면명 / 데이터 / 필터 / 팔레트 / 레이아웃 / 금기사항
-   - BRIEF가 요구한 정보 위계 / 핵심 CTA / 주 사용자 흐름이 실제 화면에 반영되었는지
+1. **BRIEF 준수 검증**
+   - 화면 수, 화면 이름, 핵심 데이터/필터, 팔레트, 레이아웃 구조 누락 여부
+   - BRIEF의 테마/폰트 지정 반영 여부
+   - BRIEF의 금기사항 위반 여부
 
-2. **fde-designer 규칙 충족**
-   - fixed head block
-   - `_vendor/fde/` 사용
-   - custom CSS 2개 제한
-   - `data-theme="dark"` 기준
-   - 존재하지 않는 토큰 금지
-   - Driver.js 가이드 포함
+   **테마/폰트 세부 검증:**
+   - `팔레트: {{한글명}} ({{palette-id}})`가 있으면 해당 theme CSS가 실제 `<head>`에 연결되었는지
+   - BRIEF 또는 작업 요청에 폰트 요구가 있으면 Pretendard / Noto Sans KR / 혼합 구성이 실제 `<head>`와 스타일에 반영되었는지
+   - 결과 보고 또는 산출물 메타에서 테마/폰트 선택이 추적 가능한지
 
-3. **오프라인 완결성**
-   - CDN 없음
-   - 참조 자산 실제 존재
-   - 상대 경로 일치
+2. **fde-designer 가이드 준수 검증**
+   - FDE fixed head block 구조
+   - `_vendor/fde/` 프레임워크 사용 여부
+   - custom CSS 파일 수 제한 (`layout.css`, `pages.css`)
+   - `variant-*` 구조, 오프라인 로컬 자원 참조 여부
+   - Driver.js 가이드 투어 포함 여부
+   - 다크모드 기준 `data-theme="dark"` 준수 여부
+   - 존재하지 않는 FDE 토큰 사용 여부
+   - UMD 전역 객체 안전 사용 여부 (`window.tippy`, `window.Notyf` 등)
+   - 테마/폰트 반영 규칙 준수 여부
 
-4. **논리/UX 정합성**
-   - nav ↔ section ↔ data-page 매핑
-   - BRIEF 흐름 ↔ 화면 구조 일치
-   - 차트/툴팁/드로어/필터/투어 논리 충돌 없음
-   - brand-landing / product-story / utility-app / dashboard 모드에 맞지 않는 화면 구조 혼합이 없는지
+3. **오프라인 자산 검증**
+   - CDN 링크 존재 여부
+   - 참조된 `_vendor/js`, `_vendor/css`, `_vendor/fonts`, `_vendor/fde` 파일 실제 존재 여부
+   - favicon, js/css 엔트리 파일 누락 여부
 
-5. **프론트엔드 디자인 품질**
-   - 첫 뷰포트가 하나의 컴포지션으로 읽히는지
-   - 브랜드/핵심 작업이 첫 화면에서 즉시 식별되는지
-   - clutter(pill cluster, 의미 없는 stat strip, 경쟁하는 텍스트 블록)가 과도하지 않은지
-   - visual hierarchy, typography hierarchy, spacing rhythm이 명확한지
-   - 색상 사용이 semantic role 중심인지, accent가 남발되지 않았는지
-   - 카드/차트/테이블/KPI가 BRIEF의 시연 포인트를 강화하는지, filler UI가 아닌지
-   - variant 간 차이가 구조/톤/시선 흐름 수준에서 충분한지
-   - 결과물이 프레젠테이션급 프로토타입으로 보이는지, 기본 admin 템플릿처럼 평평하지 않은지
+4. **논리/UX 일관성 검증**
+   - 내비게이션과 실제 섹션의 매핑 일치 여부
+   - BRIEF 상 화면 순서와 index.html 섹션 구조의 정합성
+   - 필터/차트/테이블/드로어/투어가 BRIEF 흐름과 맞는지
+   - 다크모드/툴팁/토스트/차트 초기화가 충돌 없이 동작 가능한지
+   - 테마/폰트 변경이 전체 화면 일관성을 깨지 않는지
 
-6. **Context7 문서 교차 검증**
-   - 라이브러리 전역 객체명
-   - 브라우저 직접 로드 방식
-   - CSS/JS 동반 요구사항
-   - 초기화 패턴이 공식 문서와 맞는지
+5. **Context7 검증 (선택적이지만 권장)**
+   - 사용된 외부 라이브러리(Tom Select, Tabulator, ECharts, Chart.js, Driver.js 등)의 최신 문서 기준으로
+     브라우저 직접 사용법, 전역 객체명, CSS/JS 로딩 요구사항이 맞는지 확인
+   - theme/font 관련 라이브러리 또는 로딩 규칙이 있으면 문서 기준과 비교
+   - 문서와 불일치 시 "문서 기준 위반"으로 보고
 
-## 금지 패턴
-- `classList.add('dark')`
-- `classList.contains('dark')`
-- `--color-bg-base`
-- `--color-bg-elevated`
-- `--color-text-primary`
-- `tippy(` 직접 호출
-- `new Notyf(` 직접 호출
-- 외부 CDN 링크
+---
 
-## 빠른 판정표
+## 추가 테마/폰트 판정 규칙
 
-| 상태 | 의미 |
-|------|------|
-| PASS | 핵심 요구사항과 가이드 위반 없음 |
-| WARN | 동작은 되지만 일부 축약/비권장 구현 존재 |
-| FAIL | 핵심 누락, 규칙 위반, 오프라인 결함, 문서 충돌 존재 |
+### PASS
+- BRIEF의 palette-id가 정확한 theme CSS로 연결됨
+- 요구된 폰트 링크와 실제 적용 방식이 일치함
+- 다크모드 전환 시 배경/표면/텍스트가 함께 반응함
 
-### 프론트엔드 디자인 품질 절대 기준
+### WARN
+- 기본값으로 동작하지만 BRIEF의 폰트/테마 의도가 약하게 반영됨
+- 링크는 있으나 실제 적용 범위가 불명확함
 
-**다음 중 하나라도 해당하면 최소 `FAIL` 처리:**
-- `brand-landing` 또는 `product-story`인데 첫 화면이 대시보드/관리도구처럼 보이고, 하나의 컴포지션으로 읽히지 않음
-- 브랜드 페이지인데 브랜드/제품명보다 일반 headline, stat strip, 카드 묶음이 더 강하게 보임
-- 첫 화면에 의미 없는 카드, stat strip, badge, pill cluster, 메타데이터 행이 과도하게 들어가 hero budget을 무너뜨림
-- BRIEF의 핵심 CTA 또는 핵심 작업이 첫 화면/주요 뷰포트에서 즉시 식별되지 않음
-- visual hierarchy가 무너져 모든 박스/텍스트가 비슷한 무게로 경쟁함
-- 카드/차트/KPI/테이블이 BRIEF의 시연 포인트를 강화하지 못하고 filler UI처럼 보임
-- `utility-app` 또는 `dashboard`인데 반대로 마케팅 랜딩처럼 과장되어 실제 작업 흐름, 상태 가시성, 탐색 구조가 약해짐
-- variant가 2개 이상인데 구조/톤/시선 흐름 차이가 약해서 사실상 색만 바꾼 복사본에 가까움
+### FAIL
+- BRIEF의 팔레트와 다른 theme CSS를 사용함
+- 폰트 요구가 있는데 `<head>`/스타일에 반영되지 않음
+- 다크모드에서 테마 토큰과 화면 실제 배경/텍스트가 분리됨
 
-**다음은 보통 `WARN` 처리:**
-- 전반 동작은 맞지만 accent 색이 과하거나 semantic role이 흐림
-- spacing rhythm / typography hierarchy가 전반적으로 맞지만 일부 섹션에서만 평평함이 남음
-- 카드 사용이 완전히 틀리진 않지만 줄일 수 있는 카드가 여러 개 보임
-- motion이 존재하지만 위계 강화보다 장식에 가까움
+---
 
-## 권장 출력 형식
+## 실행 절차
+
+### Step 1: 대상 결정
+
+1. `--name`이 있으면 `.gido/prototypes/{{name}}/`를 기준으로 최신 BRIEF를 찾는다
+2. `--variant A|B|C`가 있으면 해당 variant 디렉토리만 검증한다
+3. `target` 인자가 경로이면 그 경로를 직접 검증한다
+4. 대상이 없으면 중단하고 사용 예시를 보여준다
+
+### Step 2: 입력 수집
+
+다음을 읽는다:
+- 최신 BRIEF 파일 (`YYYY-MM-DD-BRIEF*.md` 우선, 레거시 `BRIEF*.md` 폴백)
+- 생성물: `index.html`, `css/layout.css`, `css/pages.css`, `js/*.js`
+- 가이드 원본: `.claude/agents/gido/fde-designer.md`
+
+### Step 3: 정적 검증
+
+다음을 우선 정적 체크한다:
+- HTML `<head>` 고정 블록 구조
+- `../../_vendor/` 상대 경로 준수
+- CDN/외부 URL 존재 여부
+- BRIEF의 화면명이 실제 section/data-page에 반영되었는지
+- BRIEF의 팔레트/폰트 요구가 `<head>` 및 스타일에 반영되었는지
+- CSS/JS 파일 수와 파일명 규칙 준수 여부
+- 금지 패턴 존재 여부:
+  - `classList.add('dark')`
+  - `classList.contains('dark')`
+  - `--color-bg-base`
+  - `--color-bg-elevated`
+  - `--color-text-primary`
+  - `tippy(` 직접 호출
+  - `new Notyf(` 직접 호출
+
+### Step 4: Context7 교차 검토
+
+사용 라이브러리가 있으면 Context7으로 공식 문서를 조회해 다음을 교차 검증한다:
+- 브라우저 직접 사용 예시
+- 전역 객체명
+- CSS 동반 로드 필요 여부
+- UMD/IIFE 사용 방식
+- 대표 초기화 패턴
+- 폰트/테마 로딩 요구사항(해당 시)
+
+문서와 어긋나면 다음 형식으로 보고한다:
+- 라이브러리명
+- 현재 구현
+- 문서 기준 권장 방식
+- 위험도 (high / medium / low)
+
+### Step 5: 결과 보고
+
+다음 형식으로 출력한다:
 
 ```markdown
 ## FDE Verify Report
@@ -106,7 +165,6 @@ description: FDE 프로토타입 BRIEF 준수·가이드 위반 검증
 | Designer 가이드 준수 | PASS/WARN/FAIL | ... |
 | 오프라인 자산 | PASS/WARN/FAIL | ... |
 | 논리/UX 정합성 | PASS/WARN/FAIL | ... |
-| 프론트엔드 디자인 품질 | PASS/WARN/FAIL | ... |
 | Context7 문서 검증 | PASS/WARN/FAIL | ... |
 
 ### 누락/위반 목록
@@ -119,7 +177,37 @@ description: FDE 프로토타입 BRIEF 준수·가이드 위반 검증
 3. 라이브러리/UX 보정
 ```
 
-## 실행 메모
-- 작은 문제는 바로 Edit로 수정
-- 구조적 누락은 `gido:fde:generate` 재생성 여부 판단
-- 수정 후에는 반드시 다시 검증
+`--strict`가 켜져 있으면 WARN도 실패로 간주한다.
+
+---
+
+## 판정 기준
+
+### PASS
+- BRIEF 핵심 요구사항이 모두 반영됨
+- fde-designer 규칙 위반 없음
+- 외부 CDN 없음
+- 참조 자산 모두 로컬에 존재
+- 주요 라이브러리 사용법이 문서와 충돌하지 않음
+
+### WARN
+- 동작은 가능하지만 BRIEF 일부 축약/약화
+- 발표 품질 저하 가능성 있음
+- 문서 권장 방식과는 다르지만 치명적 오류는 아님
+
+### FAIL
+- 화면/데이터/필터/투어/자산의 핵심 누락
+- CDN 참조
+- 없는 토큰 사용
+- 다크모드 기준 위반
+- index/section/nav 구조 불일치
+- 라이브러리 사용이 문서와 명백히 충돌
+
+---
+
+## 수정 요청 처리
+
+검증 후 수정이 필요하면:
+1. 작은 수정은 직접 Read -> Edit로 고친다
+2. 구조적 누락(화면 추가, 전체 레이아웃 수정, 테마/폰트 전면 재적용 등)이면 `gido:fde:generate` 또는 `fde-designer` 재호출 여부를 판단한다
+3. 수정 후 반드시 `/gido:fde:verify`를 다시 실행한다

@@ -1,5 +1,5 @@
 ---
-name: analyze:impact
+name: gido:analyze:impact
 description: 스펙 변경 시 코드 영향 범위 분석
 cli_command: gido analyze impact <target>
 category: analyze

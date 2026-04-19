@@ -10,16 +10,16 @@ pub mod binary;
 pub mod graph;
 pub mod rizin;
 pub mod rust_analyzer;
-pub mod spec_trust5;
+pub mod spec_trust10;
 pub mod traits;
 pub mod treesitter;
-pub mod trust5;
+pub mod trust10;
 
 pub use binary::BinaryAnalyzer;
 pub use graph::{GraphGenerator, GraphvizConverter, PdfConverter, ReportGenerator};
 pub use rizin::RizinAnalyzer;
 pub use rust_analyzer::RustAnalyzer;
-pub use spec_trust5::SpecTrust5Analyzer;
+pub use spec_trust10::SpecTrust10Analyzer;
 pub use traits::*;
 pub use treesitter::TreeSitterAnalyzer;
 

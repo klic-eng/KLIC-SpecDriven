@@ -344,7 +344,7 @@ For each implementation task:
 
 | Date | Task | Status | Notes |
 |------|------|--------|-------|
-| 2026-04-05 | Initial planning | ✅ | 스펙 생성 완료 |
+| 2026-04-05 | Initial planning | 🟢 | 스펙 생성 완료 |
 
 ---
 

@@ -1,5 +1,5 @@
 ---
-name: spec
+name: gido:spec
 description: 스펙 작성
 cli_command: gido spec new <name>
 category: spec

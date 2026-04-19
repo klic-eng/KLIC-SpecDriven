@@ -1,5 +1,5 @@
 ---
-name: check:quality
+name: gido:check:quality
 description: 코드 품질 분석 — 복잡도, 중복, 린트
 cli_command: gido check quality [path]
 category: check

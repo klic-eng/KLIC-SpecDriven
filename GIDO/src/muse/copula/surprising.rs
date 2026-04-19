@@ -83,6 +83,7 @@ impl SurprisingDetector {
             EdgeType::Implements => 0.1,
             EdgeType::DerivedFrom => 0.1,
             EdgeType::ValidatedBy => 0.1,
+            EdgeType::Calls => 0.1,
             EdgeType::RelatedTo => 0.0,
         };
 
@@ -112,6 +113,7 @@ impl SurprisingDetector {
             EdgeType::Implements => "cross-community implementation",
             EdgeType::DerivedFrom => "cross-community derivation",
             EdgeType::ValidatedBy => "cross-community validation",
+            EdgeType::Calls => "cross-community call",
             EdgeType::RelatedTo => "cross-community relation",
         };
 

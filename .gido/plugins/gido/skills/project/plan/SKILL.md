@@ -47,6 +47,15 @@ Create tier-based implementation plans from validated specs. Organizes requireme
 
 **Core principle**: Plan before code. Never start implementation without a plan.
 
+## Planning Rules
+
+계획은 자유로운 서술보다 구조화된 작업 분해를 우선한다.
+각 단계는 목표, 선행조건, 완료 기준이 분명해야 하며, 요청 범위를 넘어선 확장은 포함하지 않는다.
+
+## Structure First
+
+작업 순서, 단계 경계, 검증 기준이 먼저 보이지 않는 계획은 유효한 계획으로 간주하지 않는다.
+
 ## When to Use
 
 **Use when:**
@@ -60,6 +69,14 @@ Create tier-based implementation plans from validated specs. Organizes requireme
 - Spec not validated yet (use `/gido:check:spec` first)
 - Just brainstorming (use `/gido:brainstorm` instead)
 - Spec doesn't exist (use `/gido:project:init` first)
+
+## Output Format
+
+계획 결과는 다음 순서를 따른다:
+
+1. **Evidence** — 어떤 스펙, 요구사항, 제약, 또는 현재 상태를 기준으로 계획을 세우는지
+2. **Risks / Limits** — 막힐 수 있는 조건, 선행 확인 필요 사항, 범위 경계
+3. **Plan** — 단계별 작업, 완료 기준, 검증 순서
 
 ## CLI Command
 

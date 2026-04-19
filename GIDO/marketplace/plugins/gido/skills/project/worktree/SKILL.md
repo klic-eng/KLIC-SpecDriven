@@ -1,5 +1,5 @@
 ---
-name: project:worktree
+name: gido:project:worktree
 description: Git worktree 격리 작업 공간 관리
 cli_command: gido project worktree <action> [options]
 category: project
@@ -21,6 +21,33 @@ arguments:
     description: Base branch (default: main/master)
     required: false
     type: string
+options:
+  - name: --spec
+    description: Spec ID to create worktree for
+    type: string
+  - name: --branch
+    description: Branch name (auto-generated from spec if omitted)
+    type: string
+  - name: --base
+    description: Base branch for worktree creation
+    type: string
+    default: main
+  - name: --location
+    description: Worktree directory location
+    type: string
+    default: .worktrees/
+  - name: --no-setup
+    description: Skip dependency installation
+    type: boolean
+    default: false
+  - name: --no-verify
+    description: Skip baseline test verification
+    type: boolean
+    default: false
+  - name: --force
+    description: Force operation (skip confirmation prompts)
+    type: boolean
+    default: false
 examples:
   - command: gido project worktree create --spec AUTH-001
     description: Create worktree for AUTH-001 spec
@@ -44,6 +71,45 @@ workflows:
 ---
 
 # /gido:project:worktree - 격리 작업 공간 관리
+
+## 요구사항 (EARS + RFC 2119)
+
+🟢 **[G-SFR-WTREE-001]** MVP
+WHEN 사용자가 `gido project worktree create --spec <SPEC-ID>` 커맨드를 실행하면,
+시스템은 해당 스펙에 대응하는 Git worktree를 **MUST** 생성하고, `.gitignore`에 worktree 경로가 포함되어 있는지 **MUST** 검증한다.
+
+🟢 **[G-SFR-WTREE-002]** MVP
+WHEN worktree 생성이 완료되면,
+시스템은 `.gido/` 디렉토리에 대한 심볼릭 링크를 **MUST** 설정하고, 프로젝트 의존성을 자동으로 **SHALL** 설치한다.
+
+🟢 **[G-SFR-WTREE-003]** MVP
+WHEN 사용자가 `gido project worktree finish --spec <SPEC-ID>` 커맨드를 실행하면,
+시스템은 품질 게이트(`gido check gate`)를 **MUST** 통과시킨 후에만 머지/PR 옵션을 제시 **SHALL** 한다.
+
+🔵 **[G-SFR-WTREE-004]** Core
+IF `--branch` 옵션이 생략된 경우,
+시스템은 `feature/{SPEC-ID}-{brief-description}` 형식으로 브랜치 이름을 자동 생성 **MUST** 한다.
+IF `--branch` 옵션이 명시된 경우, 사용자 지정 이름을 **MUST** 사용한다.
+
+🔵 **[G-SFR-WTREE-005]** Core
+WHEN 사용자가 `gido project worktree list` 커맨드를 실행하면,
+시스템은 모든 활성 worktree의 스펙 ID, 브랜치명, 위치, 상태, 테스트 결과를 테이블 형식으로 **MUST** 출력한다.
+
+🟢 **[G-SFR-WTREE-006]** MVP
+WHEN 기준 테스트가 실패한 상태에서 worktree 생성을 시도하면,
+시스템은 사용자에게 경고를 **MUST** 표시하고, 명시적 확인 없이 자동으로 진행하는 것을 **절대 금지(MUST NOT)** 한다.
+
+🔵 **[G-SFR-WTREE-007]** Core
+WHEN 사용자가 `worktree finish` 옵션 4(폐기)를 선택하면,
+시스템은 삭제 대상 브랜치와 커밋 목록을 **MUST** 표시하고, 스펙 ID 입력 확인 없이 강제 삭제를 **MUST NOT** 수행한다.
+`--force` 플래그 없이는 확인 절차를 **절대 건너뛰어서는 안 된다(NEVER)**.
+
+### 금지 사항 (Prohibitions)
+
+- `--no-verify` 플래그를 사용하더라도 `.gitignore` 검증은 **반드시(MUST)** 수행한다.
+- 스펙 ID 없이 worktree를 생성하는 것은 **SHOULD NOT** — 스펙 기반 개발 원칙 위반.
+- 공유 데이터(`.gido/`) 심볼릭 링크 없이 worktree를 사용하는 것을 **금지(MUST NOT)** 한다.
+- `finish` 액션에서 품질 게이트 실패 시 머지를 **절대 허용하지 않는다(MUST NOT)**.
 
 ## Overview
 
@@ -118,6 +184,30 @@ project-root/
 | `.gido/config/` | 심볼릭 링크 | 헌법 규칙 일관성 |
 | `.gido/muse/` | 심볼릭 링크 | MUSE 학습 데이터 공유 |
 | `target/`, `node_modules/` | 독립 | 빌드 산출물은 격리 |
+
+### Step 1: 안전 검증 및 디렉토리 준비
+
+worktree 생성 전 `.gitignore` 검증, 기준 브랜치 존재 확인, 디스크 공간 확인을 수행한다.
+- `--no-verify` 플래그가 지정되어도 `.gitignore` 검증은 **MUST** 수행
+- `--force` 플래그 없이는 기준 테스트 실패 시 사용자 확인을 **MUST** 요청
+
+[Gate: .gitignore에 worktree 경로 미포함 시 자동 추가 후 커밋]
+
+### Step 2: Worktree 생성 및 심볼릭 링크 설정
+
+Git worktree를 생성하고 `.gido/` 심볼릭 링크를 설정한다.
+- `--branch` 생략 시 `feature/{SPEC-ID}-{description}` 형식으로 자동 생성 **MUST**
+- 심볼릭 링크 실패 시 복사 방식 대안을 **SHOULD** 제안
+
+[Gate: worktree 생성 실패 시 부분 정리 후 에러 반환]
+
+### Step 3: 의존성 설치 및 기준 테스트 검증
+
+프로젝트 유형을 자동 감지하여 의존성을 설치하고 기준 테스트를 실행한다.
+- `--no-setup` 플래그로 의존성 설치를 건너뛸 수 있다
+- 기준 테스트 실패 시 사용자에게 3가지 옵션(조사/무시/취소)을 **MUST** 제시
+
+[Gate: 기준 테스트 실패 + 사용자 미확인 시 자동 진행 금지]
 
 ## Action: create
 
@@ -468,6 +558,82 @@ gido:project:worktree finish  # 완료 및 정리 ← HERE
 | "Tests failing" | 기준 테스트 실패 - 수정 필요 |
 | ".gido not found" | 심볼릭 링크 재생성 |
 | "Cannot remove worktree" | 브랜치 확인 후 `git worktree remove --force` |
+
+## Edge Cases
+
+| 상황 | 기대 동작 | 관련 요구사항 |
+|------|-----------|---------------|
+| 동일 스펙으로 worktree 중복 생성 시도 | 기존 worktree 경로를 안내하고 생성 거부 **MUST** | G-SFR-WTREE-001 |
+| `--base` 브랜치가 리모트에 존재하지 않을 때 | 에러 메시지 출력 후 `main`/`master` 폴백 **SHOULD** 제안 | G-SFR-WTREE-004 |
+| 디스크 공간 부족 시 worktree 생성 | 최소 공간 검증 후 부족 시 경고 **MUST** | G-SFR-WTREE-001 |
+| 심볼릭 링크 생성 실패 (Windows/WSL 권한) | 폴백으로 복사 방식 제안 **SHOULD**, 실패 사유 출력 **MUST** | G-SFR-WTREE-002 |
+| `finish` 시 uncommitted 변경사항 존재 | stash/commit 옵션 제시 **MUST**, 변경사항 무시 진행 **MUST NOT** | G-SFR-WTREE-003 |
+| `prune` 시 활성 작업 중인 worktree 감지 | 활성 worktree는 prune 대상에서 제외 **MUST** | G-SFR-WTREE-007 |
+| `--spec` 없이 `create` 실행 | 경고 출력 후 `--branch` 필수 요구 **SHOULD** | G-SFR-WTREE-004 |
+| 의존성 설치 세트가 비어있는 경우 | 빌드 파일 미감지 시 "No build system detected" 경고 출력 후 건너뜀 | G-SFR-WTREE-002 |
+| `finish` 중 스펙 변경 요청 감지 | 대안으로 "변경 사항을 커밋 후 재실행" 안내 **SHOULD** | G-SFR-WTREE-003 |
+| `--force`와 `--no-verify` 동시 사용 | 모든 확인 절차를 건너뛰되 `.gitignore` 검증은 **MUST** 수행 | G-SFR-WTREE-006 |
+
+## 최종 출력
+
+모든 액션 완료 후 시스템은 다음 형식으로 결과를 출력 **MUST** 한다:
+
+### create 완료 시
+```
+✅ Worktree 생성 완료
+
+[요약]
+  스펙:     {SPEC-ID}
+  위치:     {worktree-path}
+  브랜치:   {branch-name}
+  기준:     {base-branch} ({commit-hash})
+  테스트:   {pass-count}개 통과, {fail-count}개 실패
+  의존성:   {설치 완료 | 건너뜀 (--no-setup)}
+
+[다음 단계]
+  cd {worktree-path}
+  gido tdd {SPEC-ID}
+```
+
+### finish 완료 시
+```
+✅ Worktree 완료 처리됨
+
+[요약]
+  스펙:     {SPEC-ID}
+  액션:     {머지 완료 | PR 생성 | 유지 | 폐기}
+  브랜치:   {branch-name} → {삭제됨 | 유지됨}
+  품질:     게이트 통과 ✅
+
+[정리]
+  Worktree: {제거됨 | 유지됨}
+```
+
+### list 출력 시
+```
+## Worktree 목록 ({count}개)
+
+| # | 스펙 | 브랜치 | 위치 | 상태 | 테스트 |
+|---|------|--------|------|------|--------|
+| 1 | {ID} | {branch} | {path} | {상태} | {결과} |
+
+마지막 갱신: {timestamp}
+```
+
+## 에이전트 연동 (Agent Invocation)
+
+`gido project worktree`는 내부적으로 다음 에이전트를 호출한다:
+
+| 액션 | 호출 대상 | 목적 |
+|------|-----------|------|
+| create | `gido:check:gate` 에이전트 호출 | 기준 테스트 검증 |
+| finish | `gido:check:gate` Agent 도구 | 품질 게이트 통과 확인 |
+| finish | `gido:code:review` 에이전트 호출 | 머지 전 코드 리뷰 |
+
+### Agent 도구 상세
+
+- **에이전트 호출 시점**: `create` 액션의 6단계에서 기준 테스트 에이전트를 호출하며, `finish` 액션의 1단계에서 품질 게이트 Agent 도구를 호출한다.
+- **에이전트 호출 실패 처리**: `create` 시 Agent 도구 실패는 경고로 처리하지만, `finish` 시 에이전트 호출 실패는 머지를 **MUST NOT** 허용한다.
 
 ## Tips
 

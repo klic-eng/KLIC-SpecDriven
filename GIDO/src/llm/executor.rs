@@ -96,6 +96,8 @@ pub struct LlmExecutor {
     /// 프로젝트 루트 경로 (향후 사용 예정)
     #[allow(dead_code)]
     project_root: PathBuf,
+    /// Optional router for local-cloud LLM routing with caching
+    router: Option<super::router::LlmRouter>,
 }
 
 impl Default for LlmExecutor {
@@ -115,6 +117,7 @@ impl LlmExecutor {
             ),
             context_builder: ContextBuilder::new(crate::gido_paths::specs_dir()),
             project_root: root,
+            router: None,
         }
     }
 
@@ -213,42 +216,58 @@ impl LlmExecutor {
             }
         }
 
-        // 4. LLM 호출
-        let client = match LlmClient::from_env() {
-            Ok(c) => c,
-            Err(e) => {
-                return ExecuteResult {
-                    success: false,
-                    response: String::new(),
-                    files: vec![],
-                    error: Some(e.to_string()),
-                    provider: "none".to_string(),
+        // 4. LLM 호출 (router 우선, 없으면 기존 LlmClient)
+        let (response, provider) = if let Some(ref router) = self.router {
+            let provider = router.cloud_provider().to_string();
+            match router.send_message(&prompt) {
+                Ok(resp) => (resp, provider),
+                Err(e) => {
+                    return ExecuteResult {
+                        success: false,
+                        response: String::new(),
+                        files: vec![],
+                        error: Some(e.to_string()),
+                        provider,
+                    }
+                }
+            }
+        } else {
+            let client = match LlmClient::from_env() {
+                Ok(c) => c,
+                Err(e) => {
+                    return ExecuteResult {
+                        success: false,
+                        response: String::new(),
+                        files: vec![],
+                        error: Some(e.to_string()),
+                        provider: "none".to_string(),
+                    }
+                }
+            };
+            let provider = client.provider().to_string();
+            match client.send_message(&prompt) {
+                Ok(resp) => (resp, provider),
+                Err(e) => {
+                    return ExecuteResult {
+                        success: false,
+                        response: String::new(),
+                        files: vec![],
+                        error: Some(e.to_string()),
+                        provider,
+                    }
                 }
             }
         };
 
-        let provider = client.provider().to_string();
+        // 파일 이벤트 파싱 (TODO: 응답에서 파일 추출 로직)
+        let files = self.extract_files(&response);
 
-        match client.send_message(&prompt) {
-            Ok(response) => {
-                // 파일 이벤트 파싱 (TODO: 응답에서 파일 추출 로직)
-                let files = self.extract_files(&response);
-
-                ExecuteResult {
-                    success: true,
-                    response,
-                    files,
-                    error: None,
-                    provider,
-                }
-            }
-            Err(e) => ExecuteResult {
-                success: false,
-                response: String::new(),
-                files: vec![],
-                error: Some(e.to_string()),
-                provider,
-            },
+        ExecuteResult {
+            success: true,
+            response,
+            files,
+            error: None,
+            provider,
         }
     }
 

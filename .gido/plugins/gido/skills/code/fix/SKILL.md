@@ -1,5 +1,5 @@
 ---
-name: code:fix
+name: gido:code:fix
 description: 품질 이슈 LLM 자동 수정
 cli_command: gido code fix [path] [options]
 category: code

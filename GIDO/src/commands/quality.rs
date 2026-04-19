@@ -8,7 +8,7 @@
 
 pub mod report;
 
-use crate::analyzers::spec_trust5::SpecTrust5Analyzer;
+use crate::analyzers::spec_trust10::SpecTrust10Analyzer;
 use clap::Subcommand;
 use colored::Colorize;
 use std::fs;
@@ -248,7 +248,7 @@ fn handle_trust(path: &str, report: Option<&str>, strict: bool) -> Result<(), St
                 .file_name()
                 .and_then(|n| n.to_str())
                 .unwrap_or("unknown");
-            let analyzer = SpecTrust5Analyzer::new(spec_path);
+            let analyzer = SpecTrust10Analyzer::new(spec_path);
             let result = analyzer.analyze();
             let overall = result.overall_score();
             total_score += overall;
@@ -338,7 +338,7 @@ fn handle_trust(path: &str, report: Option<&str>, strict: bool) -> Result<(), St
     } else {
         // 스펙이 없으면 기존 체크리스트 출력
         println!("\n  {} 스펙 디렉토리 없음 - 체크리스트 모드", "ℹ️".cyan());
-        print_trust5_checklist();
+        print_trust10_checklist();
     }
 
     // 리포트 출력
@@ -387,7 +387,7 @@ fn colorize_score_f64(score: f64) -> colored::ColoredString {
     }
 }
 
-fn print_trust5_checklist() {
+fn print_trust10_checklist() {
     println!("\n  {}", "📋 TRUST 5 체크리스트".yellow());
     println!("  {}", "─".repeat(40));
 
@@ -1022,18 +1022,18 @@ fn handle_report(path: &str, output: Option<&str>, format: &str) -> Result<(), S
         report.summary.overall_score
     );
     println!(
-        "  {} TRUST5 평균: {:.1}",
+        "  {} TRUST10 평균: {:.1}",
         "•".cyan(),
-        (report.trust5_scores.traceability
-            + report.trust5_scores.tested
-            + report.trust5_scores.rapid
-            + report.trust5_scores.readable
-            + report.trust5_scores.user_centric
-            + report.trust5_scores.unified
-            + report.trust5_scores.standard
-            + report.trust5_scores.secured
-            + report.trust5_scores.test_driven
-            + report.trust5_scores.trackable)
+        (report.trust10_scores.traceability
+            + report.trust10_scores.tested
+            + report.trust10_scores.rapid
+            + report.trust10_scores.readable
+            + report.trust10_scores.user_centric
+            + report.trust10_scores.unified
+            + report.trust10_scores.standard
+            + report.trust10_scores.secured
+            + report.trust10_scores.test_driven
+            + report.trust10_scores.trackable)
             / 10.0
     );
 

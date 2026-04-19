@@ -53,7 +53,7 @@ export interface SpecSummary {
 }
 
 // TRUST 5 상세 점수
-export interface Trust5ScoreDetails {
+export interface Trust10ScoreDetails {
   test_files_count: number;
   source_files_count: number;
   has_test_dir: boolean;
@@ -71,19 +71,19 @@ export interface Trust5ScoreDetails {
 }
 
 // TRUST 5 점수
-export interface Trust5Scores {
+export interface Trust10Scores {
   tested: number;
   readable: number;
   unified: number;
   secured: number;
   trackable: number;
-  details: Trust5ScoreDetails;
+  details: Trust10ScoreDetails;
 }
 
 // 스펙 품질
 export interface SpecQuality {
   overall_score: number;
-  trust5: Trust5Scores;
+  trust10: Trust10Scores;
 }
 
 // 스펙 상세

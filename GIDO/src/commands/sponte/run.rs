@@ -147,6 +147,11 @@ pub fn handle_run(
                             ),
                             retrieval_reasoning: String::new(),
                             belief_update: conclusion,
+                            research_bottleneck: None,
+                            research_sources: vec![],
+                            research_duration_ms: None,
+                            lines_added: 0,
+                            lines_removed: 0,
                         };
                         session.append_experiment(record);
                         session.save(&session_path).ok();
@@ -222,6 +227,11 @@ pub fn handle_run(
             description: format!("Round {round}"),
             retrieval_reasoning: outcome.hypothesis_text.clone(),
             belief_update: outcome.belief_update_text.clone(),
+            research_bottleneck: None,
+            research_sources: vec![],
+            research_duration_ms: None,
+            lines_added: 0,
+            lines_removed: 0,
         };
         session.append_experiment(record);
 
@@ -239,6 +249,7 @@ pub fn handle_run(
             belief_changes: bc,
             changes: None,
             guard_results: outcome.guard_snapshots.clone(),
+            checkpoint_results: None,
         };
         results::append_result(&track.experiments_path(&sponte_root, project), &result)?;
 

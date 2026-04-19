@@ -2,11 +2,11 @@
 
 export interface QualityResponse {
   overall_score: number;
-  trust5: Trust5Scores;
+  trust10: Trust10Scores;
   security: SecurityStatus;
 }
 
-export interface Trust5Scores {
+export interface Trust10Scores {
   traceability: number; // 추적성 (RTM)
   tested: number;      // T - 테스트됨
   rapid: number;       // Rapid - 반복 개발
@@ -17,10 +17,10 @@ export interface Trust5Scores {
   secured: number;     // S - 보안
   test_driven: number; // Test Driven - TDD
   trackable: number;   // T - 추적성
-  details: Trust5ScoreDetails;
+  details: Trust10ScoreDetails;
 }
 
-export interface Trust5ScoreDetails {
+export interface Trust10ScoreDetails {
   // Traceability - 추적성 (RTM)
   has_rtm: boolean;
   rtm_entries: number;

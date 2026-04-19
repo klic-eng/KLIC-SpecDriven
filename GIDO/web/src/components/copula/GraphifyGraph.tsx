@@ -4,6 +4,7 @@
 import { useEffect, useRef, useCallback, useState, useMemo } from 'react';
 import { Network } from 'vis-network';
 import { DataSet } from 'vis-data';
+import { useTheme } from '../../hooks/useTheme';
 import type { CopulaNode, CopulaEdge, Community } from '../../api/copula';
 
 interface Props {
@@ -20,19 +21,58 @@ const communityPalette = [
   '#16a085', '#d4ac0e', '#bdc3c7', '#7f8c8d', '#e74c3c',
 ];
 
-function getColor(id: string, idx: number): string {
+function getColor(idx: number): string {
   return communityPalette[idx % communityPalette.length];
 }
 
+function getCompactLabel(node: CopulaNode): string {
+  if (!node.id.startsWith('gido://copula/')) {
+    return node.label;
+  }
+
+  const symbolMatch = node.id.match(/::([^:]+)$/);
+  if (symbolMatch) {
+    return symbolMatch[1];
+  }
+
+  const pathMatch = node.id.match(/\/([^/]+)$/);
+  if (pathMatch) {
+    return pathMatch[1];
+  }
+
+  return node.label;
+}
+
+function getCompactMeta(node: CopulaNode): string {
+  if (!node.id.startsWith('gido://copula/')) {
+    return node.id;
+  }
+
+  const prefix = 'gido://copula/';
+  return node.id.slice(prefix.length);
+}
+
+function getCompactCommunityLabel(label: string): string {
+  const parts = label.split(/[\/]/).filter(Boolean);
+  const tail = parts.at(-1);
+  return tail || label;
+}
+
 export function GraphifyGraph({ nodes, edges, communities }: Props) {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
   const containerRef = useRef<HTMLDivElement>(null);
   const networkRef = useRef<Network | null>(null);
   const visNodesRef = useRef<DataSet<any> | null>(null);
   const visEdgesRef = useRef<DataSet<any> | null>(null);
-  const [selected, setSelected] = useState<{ id: string; label: string; type: string; detail: string } | null>(null);
+  const [selected, setSelected] = useState<{ id: string; label: string; meta: string; type: string; detail: string } | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCommunity, setActiveCommunity] = useState<string | null>(null);
   const [activeDomain, setActiveDomain] = useState<string | null>(null);
+  const nodeFontColor = isDark ? '#d1d5db' : '#374151';
+  const edgeColor = isDark ? 'rgba(255,255,255,0.4)' : 'rgba(55,65,81,0.35)';
+  const hiddenEdgeColor = isDark ? 'rgba(255,255,255,0.04)' : 'rgba(55,65,81,0.08)';
+  const focusBorderColor = isDark ? '#ffffff' : '#111827';
 
   // Compute domain list
   const domainList = useMemo(() => {
@@ -51,8 +91,8 @@ export function GraphifyGraph({ nodes, edges, communities }: Props) {
     const cColors: { id: string; label: string; color: string; count: number }[] = [];
     for (let i = 0; i < communities.length; i++) {
       const c = communities[i];
-      const color = getColor(c.id, i);
-      cColors.push({ id: c.id, label: c.label, color, count: c.node_count });
+      const color = getColor(i);
+      cColors.push({ id: c.id, label: getCompactCommunityLabel(c.label), color, count: c.node_count });
       for (const nid of c.node_ids) {
         colorMap[nid] = color;
       }
@@ -76,17 +116,19 @@ export function GraphifyGraph({ nodes, edges, communities }: Props) {
       nodes.map(n => {
         const deg = degreeMap[n.id] || 0;
         const size = 4 + (deg / maxDegree) * 20;
+        const compactLabel = getCompactLabel(n);
+        const compactMeta = getCompactMeta(n);
         return {
           id: n.id,
-          label: n.label.length > 30 ? n.label.slice(0, 30) + '…' : n.label,
-          title: `<b>${n.label}</b><br/>${n.node_type} · ${Math.round(n.confidence_score * 100)}%<br/><span style="color:#888">${n.summary.slice(0, 80)}</span>`,
+          label: compactLabel.length > 30 ? compactLabel.slice(0, 30) + '…' : compactLabel,
+          title: `<b>${compactLabel}</b><br/>${n.node_type} · ${Math.round(n.confidence_score * 100)}%<br/><span style="color:#888">${n.summary.slice(0, 80)}</span><br/><span style="color:#94a3b8">${compactMeta}</span>`,
           color: {
             background: nodeColorMap[n.id] || '#6b7280',
             border: nodeColorMap[n.id] || '#6b7280',
-            highlight: { background: '#fff', border: '#fff' },
-            hover: { border: '#fff' },
+            highlight: { background: focusBorderColor, border: focusBorderColor },
+            hover: { border: focusBorderColor },
           },
-          font: { color: '#ccc', size: 10, face: 'Inter, system-ui' },
+          font: { color: nodeFontColor, size: 10, face: 'Inter, system-ui' },
           size,
           shape: 'dot',
           borderWidth: 1,
@@ -101,7 +143,7 @@ export function GraphifyGraph({ nodes, edges, communities }: Props) {
         from: e.source,
         to: e.target,
         title: e.edge_type,
-        color: { color: 'rgba(255,255,255,0.4)', highlight: '#fff' },
+        color: { color: edgeColor, highlight: focusBorderColor },
         width: e.confidence_score >= 0.8 ? 2 : 1,
         smooth: { type: 'continuous' },
         arrows: { to: { enabled: true, scaleFactor: 0.3 } },
@@ -112,7 +154,7 @@ export function GraphifyGraph({ nodes, edges, communities }: Props) {
     visEdgesRef.current = visEdges;
 
     const network = new Network(containerRef.current, { nodes: visNodes, edges: visEdges }, {
-      nodes: { font: { color: '#aaa', size: 10 } },
+      nodes: { font: { color: nodeFontColor, size: 10 } },
       edges: { color: { inherit: false }, smooth: { type: 'continuous' } },
       physics: {
         enabled: true,
@@ -140,7 +182,8 @@ export function GraphifyGraph({ nodes, edges, communities }: Props) {
           const com = communities.find(c => c.node_ids.includes(node.id));
           setSelected({
             id: node.id,
-            label: node.label,
+            label: getCompactLabel(node),
+            meta: getCompactMeta(node),
             type: node.node_type,
             detail: `Confidence: ${Math.round(node.confidence_score * 100)}% · Degree: ${deg}${com ? ` · Community: ${com.label}` : ''}\n\n${node.summary}`,
           });
@@ -170,13 +213,27 @@ export function GraphifyGraph({ nodes, edges, communities }: Props) {
     if (!networkRef.current) return;
     if (query.trim()) {
       const q = query.toLowerCase();
-      const matchIds = nodes
-        .filter(n => n.label.toLowerCase().includes(q) || n.id.toLowerCase().includes(q))
-        .map(n => n.id);
+      const rankedMatches = nodes
+        .map(n => {
+          const compactLabel = getCompactLabel(n).toLowerCase();
+          const rawLabel = n.label.toLowerCase();
+          const rawId = n.id.toLowerCase();
+          const compactMeta = getCompactMeta(n).toLowerCase();
+          const score = compactLabel.includes(q)
+            ? 3
+            : rawLabel.includes(q)
+              ? 2
+              : compactMeta.includes(q) || rawId.includes(q)
+                ? 1
+                : 0;
+          return { id: n.id, score };
+        })
+        .filter(item => item.score > 0)
+        .sort((a, b) => b.score - a.score);
+      const matchIds = rankedMatches.map(item => item.id);
       if (matchIds.length > 0) {
         networkRef.current.focus(matchIds[0], { scale: 1.5, animation: { duration: 500 } });
       }
-      // Highlight matching nodes
       networkRef.current.setSelection(matchIds);
     } else {
       networkRef.current.unselectAll();
@@ -201,7 +258,7 @@ export function GraphifyGraph({ nodes, edges, communities }: Props) {
       })));
       visEdges.update(edges.map(e => ({
         id: e.id,
-        color: { color: 'rgba(255,255,255,0.4)', highlight: '#fff' },
+        color: { color: edgeColor, highlight: focusBorderColor },
         width: e.confidence_score >= 0.8 ? 2 : 1,
         hidden: false,
       })));
@@ -230,7 +287,7 @@ export function GraphifyGraph({ nodes, edges, communities }: Props) {
       id: e.id,
       color: edgeIds.has(e.id)
         ? { color: 'rgba(96,165,250,0.7)', highlight: '#60a5fa' }
-        : { color: 'rgba(255,255,255,0.04)', highlight: 'rgba(255,255,255,0.04)' },
+        : { color: hiddenEdgeColor, highlight: hiddenEdgeColor },
       width: edgeIds.has(e.id) ? 2 : 0.3,
       hidden: !edgeIds.has(e.id),
     })));
@@ -258,7 +315,7 @@ export function GraphifyGraph({ nodes, edges, communities }: Props) {
       })));
       visEdges.update(edges.map(e => ({
         id: e.id,
-        color: { color: 'rgba(255,255,255,0.4)', highlight: '#fff' },
+        color: { color: edgeColor, highlight: focusBorderColor },
         width: e.confidence_score >= 0.8 ? 2 : 1,
         hidden: false,
       })));
@@ -283,7 +340,7 @@ export function GraphifyGraph({ nodes, edges, communities }: Props) {
       id: e.id,
       color: edgeIds.has(e.id)
         ? { color: 'rgba(96,165,250,0.7)', highlight: '#60a5fa' }
-        : { color: 'rgba(255,255,255,0.04)', highlight: 'rgba(255,255,255,0.04)' },
+        : { color: hiddenEdgeColor, highlight: hiddenEdgeColor },
       width: edgeIds.has(e.id) ? 2 : 0.3,
       hidden: !edgeIds.has(e.id),
     })));
@@ -294,89 +351,93 @@ export function GraphifyGraph({ nodes, edges, communities }: Props) {
   }, [nodes, edges, activeDomain]);
 
   return (
-    <div className="w-full h-full flex">
-      {/* Left panel: communities + search */}
-      <div className="w-56 bg-gray-900/80 border-r border-gray-800 flex flex-col text-xs">
-        {/* Search */}
-        <div className="p-3 border-b border-gray-800">
+    <div className="flex h-full w-full">
+      <div className="flex w-56 flex-col border-r border-gray-200 bg-white/90 text-xs dark:border-gray-800 dark:bg-gray-900/80">
+        <div className="border-b border-gray-200 p-3 dark:border-gray-800">
           <input
             type="text"
             value={searchQuery}
             onChange={e => handleSearch(e.target.value)}
             placeholder="노드 검색..."
-            className="w-full bg-gray-800 text-gray-200 rounded px-2 py-1.5 text-xs placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:placeholder-gray-500"
           />
         </div>
 
-        {/* Stats */}
-        <div className="p-3 border-b border-gray-800 text-gray-500">
+        <div className="border-b border-gray-200 p-3 text-gray-500 dark:border-gray-800">
           <div className="flex justify-between">
             <span>Nodes</span>
-            <span className="text-gray-300">{nodes.length}</span>
+            <span className="text-gray-700 dark:text-gray-300">{nodes.length}</span>
           </div>
-          <div className="flex justify-between mt-1">
+          <div className="mt-1 flex justify-between">
             <span>Edges</span>
-            <span className="text-gray-300">{edges.length}</span>
+            <span className="text-gray-700 dark:text-gray-300">{edges.length}</span>
           </div>
-          <div className="flex justify-between mt-1">
+          <div className="mt-1 flex justify-between">
             <span>Communities</span>
-            <span className="text-gray-300">{communities.length}</span>
+            <span className="text-gray-700 dark:text-gray-300">{communities.length}</span>
           </div>
         </div>
 
-        {/* Domains */}
-        <div className="p-3 border-b border-gray-800">
-          <div className="text-gray-500 font-medium mb-2">Domains</div>
+        <div className="border-b border-gray-200 p-3 dark:border-gray-800">
+          <div className="mb-2 font-medium text-gray-500">Domains</div>
           {domainList.map(d => (
             <button
               key={d.name}
               onClick={() => handleDomainClick(d.name)}
-              className={`w-full flex items-center gap-2 py-1.5 px-2 rounded text-left transition-colors ${
-                activeDomain === d.name ? 'bg-gray-800 ring-1 ring-blue-500/50' : 'hover:bg-gray-800'
+              className={`w-full rounded px-2 py-1.5 text-left transition-colors ${
+                activeDomain === d.name
+                  ? 'bg-blue-50 ring-1 ring-blue-400/50 dark:bg-gray-800 dark:ring-blue-500/50'
+                  : 'hover:bg-gray-100 dark:hover:bg-gray-800'
               }`}
             >
-              <span className="text-gray-300 truncate flex-1">{d.name}</span>
-              <span className="text-gray-600">{d.count}</span>
+              <div className="flex items-center gap-2">
+                <span className="flex-1 truncate text-gray-800 dark:text-gray-300">{d.name}</span>
+                <span className="text-gray-500">{d.count}</span>
+              </div>
             </button>
           ))}
         </div>
 
-        {/* Communities list */}
         <div className="flex-1 overflow-y-auto p-3">
-          <div className="text-gray-500 font-medium mb-2">Communities</div>
+          <div className="mb-2 font-medium text-gray-500">Communities</div>
           {communityColorList.map(c => (
             <button
               key={c.id}
               onClick={() => handleCommunityClick(c.id)}
-              className={`w-full flex items-center gap-2 py-1.5 px-2 rounded text-left transition-colors ${
-                activeCommunity === c.id ? 'bg-gray-800 ring-1 ring-gray-600' : 'hover:bg-gray-800'
+              className={`w-full rounded px-2 py-1.5 text-left transition-colors ${
+                activeCommunity === c.id
+                  ? 'bg-blue-50 ring-1 ring-gray-300 dark:bg-gray-800 dark:ring-gray-600'
+                  : 'hover:bg-gray-100 dark:hover:bg-gray-800'
               }`}
             >
-              <span
-                className="w-2.5 h-2.5 rounded-full flex-shrink-0"
-                style={{ backgroundColor: c.color }}
-              />
-              <span className="text-gray-300 truncate">{c.label}</span>
-              <span className="text-gray-600 ml-auto flex-shrink-0">{c.count}</span>
+              <div className="flex items-center gap-2">
+                <span
+                  className="h-2.5 w-2.5 flex-shrink-0 rounded-full"
+                  style={{ backgroundColor: c.color }}
+                />
+                <span className="truncate text-gray-800 dark:text-gray-300">{c.label}</span>
+                <span className="ml-auto flex-shrink-0 text-gray-500">{c.count}</span>
+              </div>
             </button>
           ))}
         </div>
 
-        {/* Selected node detail */}
         {selected && (
-          <div className="border-t border-gray-800 p-3">
-            <div className="text-gray-500 font-medium mb-1">Selected</div>
-            <div className="text-gray-200 font-medium truncate">{selected.label}</div>
-            <div className="text-gray-400 mt-0.5">{selected.type}</div>
-            <pre className="text-gray-500 mt-1 whitespace-pre-wrap text-[10px] leading-relaxed max-h-24 overflow-y-auto">
+          <div className="border-t border-gray-200 p-3 dark:border-gray-800">
+            <div className="mb-1 font-medium text-gray-500">Selected</div>
+            <div className="truncate font-medium text-gray-900 dark:text-gray-200">{selected.label}</div>
+            <div className="mt-0.5 text-gray-600 dark:text-gray-400">{selected.type}</div>
+            <div className="mt-1 truncate text-[10px] text-gray-400" title={selected.meta}>
+              {selected.meta}
+            </div>
+            <pre className="mt-2 max-h-24 overflow-y-auto whitespace-pre-wrap text-[10px] leading-relaxed text-gray-500">
               {selected.detail}
             </pre>
           </div>
         )}
       </div>
 
-      {/* Graph canvas */}
-      <div ref={containerRef} className="flex-1 bg-gray-950" />
+      <div ref={containerRef} className="flex-1 bg-white dark:bg-gray-950" />
     </div>
   );
 }

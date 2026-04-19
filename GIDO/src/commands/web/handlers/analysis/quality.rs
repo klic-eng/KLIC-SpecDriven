@@ -2,7 +2,7 @@
 //!
 //! TRUST+ 5 quality metrics with 10-element analysis
 
-use crate::analyzers::SpecTrust5Analyzer;
+use crate::analyzers::SpecTrust10Analyzer;
 use crate::commands::web::helpers::*;
 use crate::commands::web::types::*;
 use axum::response::Json;
@@ -33,7 +33,7 @@ pub async fn quality_handler(
     let aggregation = aggregate_spec_scores(&specs_dir, filter_ids.as_deref());
 
     // Calculate TRUST 5 weighted scores
-    let trust5 = calculate_trust5_scores(&aggregation);
+    let trust10 = calculate_trust10_scores(&aggregation);
 
     // Build security issues
     let security_issues = build_security_issues(&aggregation);
@@ -41,7 +41,7 @@ pub async fn quality_handler(
 
     Json(QualityResponse {
         overall_score: aggregation.overall_score,
-        trust5,
+        trust10,
         security: SecurityStatus {
             passed: security_passed,
             issues: security_issues,
@@ -53,7 +53,7 @@ pub async fn quality_handler(
 fn build_default_quality_response() -> Json<QualityResponse> {
     Json(QualityResponse {
         overall_score: 0.0,
-        trust5: Trust5Scores {
+        trust10: Trust10Scores {
             traceability: 0.0,
             tested: 0.0,
             rapid: 0.0,
@@ -64,7 +64,7 @@ fn build_default_quality_response() -> Json<QualityResponse> {
             secured: 0.0,
             test_driven: 0.0,
             trackable: 0.0,
-            details: Trust5ScoreDetails {
+            details: Trust10ScoreDetails {
                 has_rtm: false,
                 rtm_entries: 0,
                 requirement_to_design_link: false,
@@ -196,7 +196,7 @@ fn aggregate_spec_scores(specs_dir: &PathBuf, filter_ids: Option<&[String]>) -> 
                         continue;
                     }
                 }
-                let analyzer = SpecTrust5Analyzer::new(entry.path());
+                let analyzer = SpecTrust10Analyzer::new(entry.path());
                 let analysis = analyzer.analyze();
 
                 // TRUST+ 10 element aggregation
@@ -320,8 +320,8 @@ fn aggregate_spec_scores(specs_dir: &PathBuf, filter_ids: Option<&[String]>) -> 
     }
 }
 
-/// Calculate TRUST5 scores from aggregation
-fn calculate_trust5_scores(aggregation: &ScoreAggregation) -> Trust5Scores {
+/// Calculate TRUST10 scores from aggregation
+fn calculate_trust10_scores(aggregation: &ScoreAggregation) -> Trust10Scores {
     let ears_compliance = if aggregation.spec_count > 0 {
         (aggregation.sum_ears_compliance / aggregation.spec_count as f64).min(100.0)
     } else {
@@ -333,7 +333,7 @@ fn calculate_trust5_scores(aggregation: &ScoreAggregation) -> Trust5Scores {
         0.0
     };
 
-    Trust5Scores {
+    Trust10Scores {
         traceability: aggregation.avg_traceability,
         tested: aggregation.avg_tested,
         rapid: aggregation.avg_rapid,
@@ -344,7 +344,7 @@ fn calculate_trust5_scores(aggregation: &ScoreAggregation) -> Trust5Scores {
         secured: aggregation.avg_secured,
         test_driven: aggregation.avg_test_driven,
         trackable: aggregation.avg_trackable,
-        details: Trust5ScoreDetails {
+        details: Trust10ScoreDetails {
             has_rtm: aggregation.has_any_rtm,
             rtm_entries: aggregation.total_rtm_entries,
             requirement_to_design_link: aggregation.spec_count > 0,

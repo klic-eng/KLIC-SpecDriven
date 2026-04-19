@@ -6,10 +6,8 @@ use colored::Colorize;
 
 /// Accept suggestion handler
 pub async fn accept_suggestion(id: &str, comment: Option<String>) -> Result<(), String> {
-    use gido::gido_paths;
     use gido::muse::feedback::{Feedback, FeedbackAction, FeedbackStore};
     use gido::muse::generators::Suggestion;
-    use gido::muse::memvid_store::MuseStore;
 
     println!("{} Accepting suggestion: {}", "✅".green(), id.bold());
 
@@ -20,8 +18,8 @@ pub async fn accept_suggestion(id: &str, comment: Option<String>) -> Result<(), 
 
     feedback_store.save(&feedback).await?;
 
-    // 2. Load suggestion from memvid
-    let store = MuseStore::open_or_create(gido_paths::muse_memvid())?;
+    // 2. Load suggestion from memvid (reuse shared singleton to avoid double flock)
+    let store = gido::muse::shared_store::shared_muse_store()?;
     let values = store.get_json_by_scope("gido://muse/suggestion/").await?;
     let suggestions: Vec<Suggestion> = values.into_iter()
         .filter_map(|v| serde_json::from_value(v).ok())
@@ -72,10 +70,8 @@ pub async fn accept_suggestion(id: &str, comment: Option<String>) -> Result<(), 
 
 /// Reject suggestion handler
 pub async fn reject_suggestion(id: &str, reason: Option<String>) -> Result<(), String> {
-    use gido::gido_paths;
     use gido::muse::feedback::{Feedback, FeedbackAction, FeedbackStore};
     use gido::muse::generators::Suggestion;
-    use gido::muse::memvid_store::MuseStore;
 
     println!("{} Rejecting suggestion: {}", "❌".red(), id.bold());
 
@@ -86,8 +82,8 @@ pub async fn reject_suggestion(id: &str, reason: Option<String>) -> Result<(), S
 
     feedback_store.save(&feedback).await?;
 
-    // 2. Load suggestion from memvid
-    let store = MuseStore::open_or_create(gido_paths::muse_memvid())?;
+    // 2. Load suggestion from memvid (reuse shared singleton to avoid double flock)
+    let store = gido::muse::shared_store::shared_muse_store()?;
     let values = store.get_json_by_scope("gido://muse/suggestion/").await?;
     let suggestions: Vec<Suggestion> = values.into_iter()
         .filter_map(|v| serde_json::from_value(v).ok())

@@ -1,3 +1,4 @@
+pub mod compare;
 pub mod query;
 pub mod report;
 pub mod resume;
@@ -104,6 +105,24 @@ pub enum SponteAction {
         #[arg(long)]
         project: String,
     },
+    /// 4그룹 비교 실행 (research on/off × memory on/off)
+    Compare {
+        /// 최적화 대상 이름
+        #[arg(long)]
+        target: String,
+        /// 특정 그룹만 실행 (쉼표 구분: no-research,repo-only,repo-literature,full)
+        #[arg(long)]
+        groups: Option<String>,
+        /// 그룹당 반복 횟수
+        #[arg(long, default_value = "3")]
+        repetitions: usize,
+    },
+    /// 비교 리포트 조회
+    CompareReport {
+        /// 대상 이름
+        #[arg(long)]
+        target: String,
+    },
 }
 
 pub fn handle_sponte(action: SponteAction) -> Result<(), String> {
@@ -152,5 +171,11 @@ pub fn handle_sponte(action: SponteAction) -> Result<(), String> {
         SponteAction::Worker { id, track, project } => {
             worker_cmd::handle_worker(track, &project, id)
         }
+        SponteAction::Compare {
+            target,
+            groups,
+            repetitions,
+        } => compare::handle_compare(&target, groups.as_deref(), repetitions),
+        SponteAction::CompareReport { target } => compare::handle_compare_report(&target),
     }
 }

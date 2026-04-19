@@ -80,6 +80,62 @@ export interface AnalysisResponse {
   health_score: number;
 }
 
+// -- Config types ------------------------------------------------------------
+
+export interface CopulaConfig {
+  auto_index_on_start: boolean;
+  sources: CopulaSource[];
+}
+
+export interface CopulaSource {
+  name: string;
+  path: string;
+  language: string;
+  enabled: boolean;
+}
+
+export interface DirEntry {
+  name: string;
+  path: string;
+  is_dir: boolean;
+  children?: DirEntry[];
+}
+
+export interface ExportResponse {
+  success: boolean;
+  message: string;
+  format: string;
+  output_dir: string;
+  files: string[];
+}
+
+export interface SnapshotSummary {
+  path: string;
+  filename: string;
+}
+
+export interface SnapshotListResponse {
+  snapshots: SnapshotSummary[];
+  total: number;
+}
+
+export interface SnapshotSaveResponse {
+  success: boolean;
+  message: string;
+  path: string;
+}
+
+export interface SnapshotDiffResponse {
+  before: string;
+  after: string;
+  nodes_added: number;
+  nodes_removed: number;
+  nodes_updated: number;
+  edges_added: number;
+  edges_removed: number;
+  health_delta: number;
+}
+
 // -- API calls --------------------------------------------------------------
 
 export const copulaApi = {
@@ -90,6 +146,25 @@ export const copulaApi = {
   gaps: () => fetchApi<{ gaps: GapItem[]; total: number }>('/copula/gaps'),
   analysis: () => fetchApi<AnalysisResponse>('/copula/analysis'),
   structure: () => fetchApi<{ tree: TreeNode; depth: number; total_leaves: number }>('/copula/structure'),
+  exportGraph: (format: 'json' | 'html' | 'obsidian') =>
+    fetchApi<ExportResponse>('/copula/export', { method: 'POST', body: JSON.stringify({ format }) }),
+  listSnapshots: () => fetchApi<SnapshotListResponse>('/copula/snapshots'),
+  saveSnapshot: () => fetchApi<SnapshotSaveResponse>('/copula/snapshots', { method: 'POST' }),
+  diffSnapshots: () => fetchApi<SnapshotDiffResponse>('/copula/snapshots/diff'),
+  // Config API
+  getConfig: () => fetchApi<CopulaConfig>('/copula/config'),
+  updateConfig: (data: { auto_index_on_start?: boolean }) =>
+    fetchApi<CopulaConfig>('/copula/config', { method: 'PUT', body: JSON.stringify(data) }),
+  addSource: (data: { name: string; path: string; language: string; enabled?: boolean }) =>
+    fetchApi<CopulaConfig>('/copula/config/sources', { method: 'POST', body: JSON.stringify(data) }),
+  removeSource: (name: string) =>
+    fetchApi<CopulaConfig>(`/copula/config/sources?name=${encodeURIComponent(name)}`, { method: 'DELETE' }),
+  browseDirectory: (path?: string, depth?: number) => {
+    const params = new URLSearchParams();
+    if (path) params.set('path', path);
+    if (depth) params.set('depth', String(depth));
+    return fetchApi<DirEntry[]>(`/copula/config/browse?${params}`);
+  },
 };
 
 interface TreeNode {

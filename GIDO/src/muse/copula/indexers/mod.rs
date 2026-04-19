@@ -3,12 +3,14 @@ pub mod mapping_indexer;
 pub mod config_indexer;
 pub mod docs_indexer;
 pub mod code_indexer;
+pub mod generic_indexer;
 
 pub use spec_indexer::SpecIndexer;
 pub use mapping_indexer::MappingIndexer;
 pub use config_indexer::ConfigIndexer;
 pub use docs_indexer::DocsIndexer;
 pub use code_indexer::CodeIndexer;
+pub use generic_indexer::GenericSourceIndexer;
 
 /// Classify a source path into a functional domain.
 ///

@@ -9,11 +9,13 @@ use axum::{
     Json,
 };
 use gido::muse::copula::community::CommunityDetector;
+use gido::muse::copula::export::{CopulaExporter, ExportFormat};
 use gido::muse::copula::gaps::GapDetector;
 use gido::muse::copula::god_nodes::GodNodeDetector;
 use gido::muse::copula::indexer::CopulaIndexer;
 use gido::muse::copula::lint::CopulaLinter;
 use gido::muse::copula::search::CopulaSearch;
+use gido::muse::copula::snapshot::SnapshotManager;
 use gido::muse::copula::store::CopulaStore;
 use gido::muse::copula::surprising::SurprisingDetector;
 use gido::muse::copula::types::CopulaEdge;
@@ -177,6 +179,46 @@ pub struct HealthResponse {
     pub coverage: f64,
 }
 
+#[derive(Serialize)]
+pub struct ExportResponse {
+    pub success: bool,
+    pub message: String,
+    pub format: String,
+    pub output_dir: String,
+    pub files: Vec<String>,
+}
+
+#[derive(Serialize)]
+pub struct SnapshotSummary {
+    pub path: String,
+    pub filename: String,
+}
+
+#[derive(Serialize)]
+pub struct SnapshotListResponse {
+    pub snapshots: Vec<SnapshotSummary>,
+    pub total: usize,
+}
+
+#[derive(Serialize)]
+pub struct SnapshotSaveResponse {
+    pub success: bool,
+    pub message: String,
+    pub path: String,
+}
+
+#[derive(Serialize)]
+pub struct SnapshotDiffResponse {
+    pub before: String,
+    pub after: String,
+    pub nodes_added: usize,
+    pub nodes_removed: usize,
+    pub nodes_updated: usize,
+    pub edges_added: usize,
+    pub edges_removed: usize,
+    pub health_delta: f64,
+}
+
 #[derive(Deserialize)]
 pub struct SearchQuery {
     pub q: Option<String>,
@@ -190,6 +232,11 @@ pub struct NavigateQuery {
 #[derive(Deserialize)]
 pub struct ContentQuery {
     pub ids: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub struct ExportRequest {
+    pub format: String,
 }
 
 #[derive(Serialize)]
@@ -286,6 +333,34 @@ fn health(nodes: &[CopulaNode], edges: &[CopulaEdge]) -> f64 {
     let avg: f64 = nodes.iter().map(|n| n.confidence_score).sum::<f64>() / nodes.len() as f64;
     let ratio = (edges.len() as f64) / (nodes.len() as f64).max(1.0);
     (avg * 0.6 + ratio.min(1.0) * 0.4).min(1.0)
+}
+
+fn copula_export_dir() -> std::path::PathBuf {
+    gido::gido_paths::gido_dir().join("copula")
+}
+
+fn copula_snapshot_dir() -> std::path::PathBuf {
+    copula_export_dir().join("snapshots")
+}
+
+fn export_files(format: &ExportFormat, output_dir: &std::path::Path) -> Vec<String> {
+    match format {
+        ExportFormat::Json => vec![output_dir.join("graph.json").display().to_string()],
+        ExportFormat::Html => vec![output_dir.join("graph.html").display().to_string()],
+        ExportFormat::Obsidian => vec![
+            output_dir.join("wiki").join("INDEX.md").display().to_string(),
+            output_dir.join("wiki").display().to_string(),
+        ],
+    }
+}
+
+fn parse_export_format(s: &str) -> Option<ExportFormat> {
+    match s.to_lowercase().as_str() {
+        "json" => Some(ExportFormat::Json),
+        "html" => Some(ExportFormat::Html),
+        "obsidian" => Some(ExportFormat::Obsidian),
+        _ => None,
+    }
 }
 
 // -- Handlers ---------------------------------------------------------------
@@ -436,17 +511,126 @@ pub async fn get_analysis(
 
 pub async fn trigger_index(
     Extension(_store): Extension<Arc<MuseStore>>,
+    Extension(indexing_flag): Extension<Arc<std::sync::atomic::AtomicBool>>,
 ) -> Result<impl IntoResponse, (StatusCode, String)> {
+    // Check if another indexing is already running
+    if indexing_flag.load(std::sync::atomic::Ordering::Relaxed) {
+        return Ok(Json(IndexResponse {
+            success: false,
+            message: "Indexing already in progress".into(),
+            stats: None,
+        }));
+    }
+
+    indexing_flag.store(true, std::sync::atomic::Ordering::Relaxed);
     let mut indexer = CopulaIndexer::new().await
-        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("Copula indexer: {}", e)))?;
-    let result = indexer.index_full().await
-        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("Copula indexing: {}", e)))?;
+        .map_err(|e| {
+            indexing_flag.store(false, std::sync::atomic::Ordering::Relaxed);
+            (StatusCode::INTERNAL_SERVER_ERROR, format!("Copula indexer: {}", e))
+        })?;
+    let result = indexer.index_smart().await
+        .map_err(|e| {
+            indexing_flag.store(false, std::sync::atomic::Ordering::Relaxed);
+            (StatusCode::INTERNAL_SERVER_ERROR, format!("Copula indexing: {}", e))
+        })?;
+    indexing_flag.store(false, std::sync::atomic::Ordering::Relaxed);
     Ok(Json(IndexResponse {
         success: true, message: "Indexing completed".into(),
         stats: Some(IndexStats {
             nodes_added: result.nodes_added, edges_added: result.edges_added,
             duration_ms: result.duration_ms,
         }),
+    }))
+}
+
+pub async fn export_graph(
+    Extension(store): Extension<Arc<MuseStore>>,
+    Json(body): Json<ExportRequest>,
+) -> Result<Json<ExportResponse>, (StatusCode, String)> {
+    let format_name = body.format;
+    let format = parse_export_format(&format_name)
+        .ok_or_else(|| (StatusCode::BAD_REQUEST, format!("Unknown export format: {}", format_name)))?;
+    let copula = open_copula(store)
+        .await
+        .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "Failed to open Copula store".to_string()))?;
+    let exporter = CopulaExporter::from_store(&copula).await;
+    let output_dir = copula_export_dir().join(format_name.to_lowercase());
+    exporter
+        .export(format.clone(), &output_dir)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))?;
+
+    Ok(Json(ExportResponse {
+        success: true,
+        message: format!("{} export completed: {}", format_name.to_uppercase(), output_dir.display()),
+        format: format_name,
+        output_dir: output_dir.display().to_string(),
+        files: export_files(&format, &output_dir),
+    }))
+}
+
+pub async fn save_snapshot(
+    Extension(store): Extension<Arc<MuseStore>>,
+) -> Result<Json<SnapshotSaveResponse>, (StatusCode, String)> {
+    let copula = open_copula(store)
+        .await
+        .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "Failed to open Copula store".to_string()))?;
+    let (nodes, edges) = snapshot(&copula);
+    let manager = SnapshotManager::new(copula_snapshot_dir());
+    let path = manager
+        .save_snapshot(&nodes, &edges)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))?;
+
+    Ok(Json(SnapshotSaveResponse {
+        success: true,
+        message: format!("Snapshot saved: {}", path.display()),
+        path: path.display().to_string(),
+    }))
+}
+
+pub async fn list_snapshots() -> Result<Json<SnapshotListResponse>, (StatusCode, String)> {
+    let manager = SnapshotManager::new(copula_snapshot_dir());
+    let snapshots = manager
+        .list_snapshots(20)
+        .into_iter()
+        .map(|path| SnapshotSummary {
+            filename: path
+                .file_name()
+                .map(|name| name.to_string_lossy().to_string())
+                .unwrap_or_else(|| path.display().to_string()),
+            path: path.display().to_string(),
+        })
+        .collect::<Vec<_>>();
+    let total = snapshots.len();
+
+    Ok(Json(SnapshotListResponse { snapshots, total }))
+}
+
+pub async fn diff_snapshots() -> Result<Json<SnapshotDiffResponse>, (StatusCode, String)> {
+    let manager = SnapshotManager::new(copula_snapshot_dir());
+    let snapshots = manager.list_snapshots(2);
+    if snapshots.len() < 2 {
+        return Err((StatusCode::NOT_FOUND, "Need at least two snapshots to diff".to_string()));
+    }
+
+    let after_path = &snapshots[0];
+    let before_path = &snapshots[1];
+    let after = manager
+        .load_snapshot(after_path)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))?;
+    let before = manager
+        .load_snapshot(before_path)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))?;
+    let diff = manager.diff(&before, &after);
+
+    Ok(Json(SnapshotDiffResponse {
+        before: before_path.display().to_string(),
+        after: after_path.display().to_string(),
+        nodes_added: diff.nodes_added.len(),
+        nodes_removed: diff.nodes_removed.len(),
+        nodes_updated: diff.nodes_updated.len(),
+        edges_added: diff.edges_added.len(),
+        edges_removed: diff.edges_removed.len(),
+        health_delta: diff.health_delta,
     }))
 }
 
@@ -541,4 +725,150 @@ pub async fn search_content(
     }).collect();
     let total = nodes.len();
     Ok(Json(ContentResponse { nodes, total }))
+}
+
+// -- Config Endpoints -------------------------------------------------------
+
+#[derive(Serialize)]
+pub struct ConfigResponse {
+    pub auto_index_on_start: bool,
+    pub sources: Vec<SourceConfigResponse>,
+}
+
+#[derive(Serialize)]
+pub struct SourceConfigResponse {
+    pub name: String,
+    pub path: String,
+    pub language: String,
+    pub enabled: bool,
+}
+
+pub async fn get_config() -> Result<Json<ConfigResponse>, (StatusCode, String)> {
+    let config = gido::muse::copula::config::CopulaConfig::load_or_create();
+    Ok(Json(ConfigResponse {
+        auto_index_on_start: config.auto_index_on_start,
+        sources: config.sources.iter().map(|s| SourceConfigResponse {
+            name: s.name.clone(),
+            path: s.path.clone(),
+            language: s.language.to_string(),
+            enabled: s.enabled,
+        }).collect(),
+    }))
+}
+
+#[derive(Deserialize)]
+pub struct UpdateConfigRequest {
+    pub auto_index_on_start: Option<bool>,
+}
+
+pub async fn update_config(
+    Json(body): Json<UpdateConfigRequest>,
+) -> Result<Json<ConfigResponse>, (StatusCode, String)> {
+    let mut config = gido::muse::copula::config::CopulaConfig::load_or_create();
+    if let Some(auto) = body.auto_index_on_start {
+        config.auto_index_on_start = auto;
+    }
+    config.save()
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))?;
+    Ok(Json(ConfigResponse {
+        auto_index_on_start: config.auto_index_on_start,
+        sources: config.sources.iter().map(|s| SourceConfigResponse {
+            name: s.name.clone(),
+            path: s.path.clone(),
+            language: s.language.to_string(),
+            enabled: s.enabled,
+        }).collect(),
+    }))
+}
+
+#[derive(Deserialize)]
+pub struct AddSourceRequest {
+    pub name: String,
+    pub path: String,
+    pub language: String,
+    pub enabled: Option<bool>,
+}
+
+pub async fn add_source(
+    Json(body): Json<AddSourceRequest>,
+) -> Result<Json<ConfigResponse>, (StatusCode, String)> {
+    let language = parse_language(&body.language)
+        .ok_or_else(|| (StatusCode::BAD_REQUEST, format!("Unknown language: {}", body.language)))?;
+
+    let mut config = gido::muse::copula::config::CopulaConfig::load_or_create();
+    config.add_source(gido::muse::copula::config::SourceEntry {
+        name: body.name,
+        path: body.path,
+        language,
+        enabled: body.enabled.unwrap_or(true),
+    }).map_err(|e| (StatusCode::CONFLICT, e))?;
+    config.save()
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))?;
+    Ok(Json(ConfigResponse {
+        auto_index_on_start: config.auto_index_on_start,
+        sources: config.sources.iter().map(|s| SourceConfigResponse {
+            name: s.name.clone(),
+            path: s.path.clone(),
+            language: s.language.to_string(),
+            enabled: s.enabled,
+        }).collect(),
+    }))
+}
+
+#[derive(Deserialize)]
+pub struct RemoveSourceQuery {
+    pub name: String,
+}
+
+pub async fn remove_source(
+    Query(q): Query<RemoveSourceQuery>,
+) -> Result<Json<ConfigResponse>, (StatusCode, String)> {
+    let mut config = gido::muse::copula::config::CopulaConfig::load_or_create();
+    if !config.remove_source(&q.name) {
+        return Err((StatusCode::NOT_FOUND, format!("Source '{}' not found", q.name)));
+    }
+    config.save()
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))?;
+    Ok(Json(ConfigResponse {
+        auto_index_on_start: config.auto_index_on_start,
+        sources: config.sources.iter().map(|s| SourceConfigResponse {
+            name: s.name.clone(),
+            path: s.path.clone(),
+            language: s.language.to_string(),
+            enabled: s.enabled,
+        }).collect(),
+    }))
+}
+
+#[derive(Deserialize)]
+pub struct BrowseQuery {
+    pub path: Option<String>,
+    pub depth: Option<usize>,
+}
+
+pub async fn browse_directory(
+    Query(q): Query<BrowseQuery>,
+) -> Result<Json<Vec<gido::muse::copula::config::DirEntry>>, (StatusCode, String)> {
+    use gido::muse::copula::config::browse_dir;
+    use gido::gido_paths;
+
+    let base = q.path.as_deref()
+        .map(|p| std::path::PathBuf::from(p))
+        .unwrap_or_else(gido_paths::project_root);
+
+    let depth = q.depth.unwrap_or(2).min(4);
+    Ok(Json(browse_dir(&base, depth)))
+}
+
+fn parse_language(s: &str) -> Option<gido::muse::copula::config::SourceLanguage> {
+    use gido::muse::copula::config::SourceLanguage;
+    match s.to_lowercase().as_str() {
+        "rust" => Some(SourceLanguage::Rust),
+        "typescript" => Some(SourceLanguage::Typescript),
+        "javascript" | "js" => Some(SourceLanguage::Javascript),
+        "markdown" | "md" => Some(SourceLanguage::Markdown),
+        "python" | "py" => Some(SourceLanguage::Python),
+        "generic" | "auto" => Some(SourceLanguage::Generic),
+        _ => None,
+    }
 }

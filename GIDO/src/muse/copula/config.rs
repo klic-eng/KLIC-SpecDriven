@@ -1,0 +1,329 @@
+//! Copula configuration — manages `.gido/config/copula.toml`
+//!
+//! Defines which source directories to index and indexing behavior.
+
+use crate::gido_paths;
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+
+/// Supported languages for source indexing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SourceLanguage {
+    Rust,
+    Typescript,
+    Javascript,
+    Markdown,
+    Python,
+    Generic,
+}
+
+impl std::fmt::Display for SourceLanguage {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Rust => write!(f, "rust"),
+            Self::Typescript => write!(f, "typescript"),
+            Self::Javascript => write!(f, "javascript"),
+            Self::Markdown => write!(f, "markdown"),
+            Self::Python => write!(f, "python"),
+            Self::Generic => write!(f, "generic"),
+        }
+    }
+}
+
+/// A single source directory entry in copula.toml.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SourceEntry {
+    /// Unique name for this source (used as ID for add/remove).
+    pub name: String,
+    /// Path relative to project root (e.g., "GIDO/src", "web/src", "docs").
+    pub path: String,
+    /// Language hint for parsing strategy.
+    pub language: SourceLanguage,
+    /// Whether this source is active.
+    #[serde(default = "default_true")]
+    pub enabled: bool,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+/// Copula configuration file.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CopulaConfig {
+    /// Whether to auto-index on web server start.
+    #[serde(default = "default_true")]
+    pub auto_index_on_start: bool,
+
+    /// Source directories to index.
+    #[serde(default)]
+    pub sources: Vec<SourceEntry>,
+}
+
+impl Default for CopulaConfig {
+    fn default() -> Self {
+        Self {
+            auto_index_on_start: true,
+            sources: Vec::new(),
+        }
+    }
+}
+
+impl CopulaConfig {
+    /// Load from `.gido/config/copula.toml`, or return defaults if not found.
+    pub fn load_or_create() -> Self {
+        let path = gido_paths::copula_toml();
+        if path.exists() {
+            let content = std::fs::read_to_string(&path).unwrap_or_default();
+            toml::from_str(&content).unwrap_or_else(|e| {
+                eprintln!("[copula] config parse error: {}, using defaults", e);
+                Self::default()
+            })
+        } else {
+            Self::default()
+        }
+    }
+
+    /// Save to `.gido/config/copula.toml`.
+    pub fn save(&self) -> Result<(), String> {
+        let path = gido_paths::copula_toml();
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)
+                .map_err(|e| format!("Create config dir: {}", e))?;
+        }
+        let toml = toml::to_string_pretty(self)
+            .map_err(|e| format!("Serialize copula config: {}", e))?;
+        std::fs::write(&path, toml)
+            .map_err(|e| format!("Write copula config: {}", e))
+    }
+
+    /// Get all enabled sources with resolved absolute paths.
+    pub fn enabled_sources(&self) -> Vec<ResolvedSource> {
+        let project_root = gido_paths::project_root();
+        self.sources
+            .iter()
+            .filter(|s| s.enabled)
+            .map(|s| ResolvedSource {
+                name: s.name.clone(),
+                absolute_path: project_root.join(&s.path),
+                relative_path: s.path.clone(),
+                language: s.language,
+            })
+            .collect()
+    }
+
+    /// Add a new source. Returns error if name already exists.
+    pub fn add_source(&mut self, entry: SourceEntry) -> Result<(), String> {
+        if self.sources.iter().any(|s| s.name == entry.name) {
+            return Err(format!("Source '{}' already exists", entry.name));
+        }
+        self.sources.push(entry);
+        Ok(())
+    }
+
+    /// Remove a source by name.
+    pub fn remove_source(&mut self, name: &str) -> bool {
+        let before = self.sources.len();
+        self.sources.retain(|s| s.name != name);
+        self.sources.len() < before
+    }
+}
+
+/// A source with resolved absolute path.
+#[derive(Debug, Clone)]
+pub struct ResolvedSource {
+    pub name: String,
+    pub absolute_path: PathBuf,
+    pub relative_path: String,
+    pub language: SourceLanguage,
+}
+
+impl ResolvedSource {
+    /// Collect all scannable files in this source directory.
+    pub fn collect_files(&self) -> Vec<PathBuf> {
+        let dir = &self.absolute_path;
+        if !dir.exists() {
+            return Vec::new();
+        }
+        let extensions = match self.language {
+            SourceLanguage::Rust => &["rs"][..],
+            SourceLanguage::Typescript => &["ts", "tsx"][..],
+            SourceLanguage::Javascript => &["js", "jsx"][..],
+            SourceLanguage::Markdown => &["md"][..],
+            SourceLanguage::Python => &["py"][..],
+            SourceLanguage::Generic => &["rs", "ts", "tsx", "js", "jsx", "md", "py"][..],
+        };
+        Self::scan_dir(dir, extensions)
+    }
+
+    fn scan_dir(dir: &Path, extensions: &[&str]) -> Vec<PathBuf> {
+        let mut files = Vec::new();
+        if let Ok(entries) = std::fs::read_dir(dir) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    // Skip common non-source directories
+                    let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                    if matches!(name.as_str(), "node_modules" | ".git" | "target" | "dist" | "__pycache__" | ".next" | "build") {
+                        continue;
+                    }
+                    files.extend(Self::scan_dir(&path, extensions));
+                } else if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
+                    if extensions.contains(&ext) {
+                        files.push(path);
+                    }
+                }
+            }
+        }
+        files.sort();
+        files
+    }
+}
+
+/// Browse a directory tree (for web UI folder picker).
+/// Returns directories and files at the given level.
+pub fn browse_dir(base_path: &Path, depth: usize) -> Vec<DirEntry> {
+    let mut entries = Vec::new();
+    if !base_path.exists() || depth == 0 {
+        return entries;
+    }
+
+    let skip_dirs = &["node_modules", ".git", "target", "dist", "__pycache__", ".next", "build", ".claude"];
+
+    if let Ok(dir_entries) = std::fs::read_dir(base_path) {
+        for entry in dir_entries.flatten() {
+            let path = entry.path();
+            let name = path
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_default();
+
+            // Skip hidden files (except .gido) and skip dirs
+            if name.starts_with('.') && name != ".gido" {
+                continue;
+            }
+            if path.is_dir() && skip_dirs.contains(&name.as_str()) {
+                continue;
+            }
+
+            let is_dir = path.is_dir();
+            entries.push(DirEntry {
+                name,
+                path: path.to_string_lossy().to_string(),
+                is_dir,
+                children: if is_dir && depth > 1 {
+                    Some(browse_dir(&path, depth - 1))
+                } else {
+                    None
+                },
+            });
+        }
+    }
+
+    entries.sort_by(|a, b| {
+        // Directories first, then alphabetical
+        match (a.is_dir, b.is_dir) {
+            (true, false) => std::cmp::Ordering::Less,
+            (false, true) => std::cmp::Ordering::Greater,
+            _ => a.name.cmp(&b.name),
+        }
+    });
+
+    entries
+}
+
+/// A directory entry for the browse API.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DirEntry {
+    pub name: String,
+    pub path: String,
+    pub is_dir: bool,
+    pub children: Option<Vec<DirEntry>>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_default_config() {
+        let config = CopulaConfig::default();
+        assert!(config.auto_index_on_start);
+        assert!(config.sources.is_empty());
+    }
+
+    #[test]
+    fn test_add_remove_source() {
+        let mut config = CopulaConfig::default();
+        config.add_source(SourceEntry {
+            name: "test".into(),
+            path: "src".into(),
+            language: SourceLanguage::Rust,
+            enabled: true,
+        }).unwrap();
+        assert_eq!(config.sources.len(), 1);
+
+        // Duplicate name
+        assert!(config.add_source(SourceEntry {
+            name: "test".into(),
+            path: "other".into(),
+            language: SourceLanguage::Rust,
+            enabled: true,
+        }).is_err());
+
+        // Remove
+        assert!(config.remove_source("test"));
+        assert!(!config.remove_source("test")); // already removed
+        assert!(config.sources.is_empty());
+    }
+
+    #[test]
+    fn test_source_language_display() {
+        assert_eq!(SourceLanguage::Rust.to_string(), "rust");
+        assert_eq!(SourceLanguage::Typescript.to_string(), "typescript");
+    }
+
+    #[test]
+    fn test_collect_files() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let src = dir.path().join("src");
+        std::fs::create_dir_all(src.join("sub")).unwrap();
+        std::fs::write(src.join("lib.rs"), "").unwrap();
+        std::fs::write(src.join("mod.rs"), "").unwrap();
+        std::fs::write(src.join("sub").join("helper.rs"), "").unwrap();
+        // Non-source file
+        std::fs::write(src.join("data.txt"), "").unwrap();
+        // Skipped directory
+        std::fs::create_dir_all(src.join("target")).unwrap();
+
+        let source = ResolvedSource {
+            name: "test".into(),
+            absolute_path: src.clone(),
+            relative_path: "src".into(),
+            language: SourceLanguage::Rust,
+        };
+
+        let files = source.collect_files();
+        assert_eq!(files.len(), 3); // lib.rs, mod.rs, sub/helper.rs
+    }
+
+    #[test]
+    fn test_serialize_deserialize() {
+        let config = CopulaConfig {
+            auto_index_on_start: false,
+            sources: vec![SourceEntry {
+                name: "gido-rust".into(),
+                path: "GIDO/src".into(),
+                language: SourceLanguage::Rust,
+                enabled: true,
+            }],
+        };
+        let toml = toml::to_string(&config).unwrap();
+        let loaded: CopulaConfig = toml::from_str(&toml).unwrap();
+        assert!(!loaded.auto_index_on_start);
+        assert_eq!(loaded.sources.len(), 1);
+        assert_eq!(loaded.sources[0].name, "gido-rust");
+        assert_eq!(loaded.sources[0].language, SourceLanguage::Rust);
+    }
+}

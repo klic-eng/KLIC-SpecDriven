@@ -1,9 +1,9 @@
 // src/commands/quality/report.rs
 //! 품질 리포트 생성 모듈
 //!
-//! TRUST5 분석 결과를 다양한 포맷(JSON/Markdown/HTML/PDF)으로 출력
+//! TRUST10 분석 결과를 다양한 포맷(JSON/Markdown/HTML/PDF)으로 출력
 
-use crate::analyzers::spec_trust5::SpecTrust5Analyzer;
+use crate::analyzers::spec_trust10::SpecTrust10Analyzer;
 use chrono::Local;
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -36,7 +36,7 @@ impl std::str::FromStr for ReportFormat {
 pub struct QualityReport {
     pub generated_at: String,
     pub summary: ReportSummary,
-    pub trust5_scores: Trust5Scores,
+    pub trust10_scores: Trust10Scores,
     pub violations: Vec<ViolationItem>,
     pub recommendations: Vec<String>,
     pub analyzed_specs: Vec<SpecSummary>,
@@ -52,7 +52,7 @@ pub struct ReportSummary {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Trust5Scores {
+pub struct Trust10Scores {
     pub traceability: f64,
     pub tested: f64,
     pub rapid: f64,
@@ -78,7 +78,7 @@ pub struct ViolationItem {
 pub struct SpecSummary {
     pub spec_id: String,
     pub title: String,
-    pub trust5_score: f64,
+    pub trust10_score: f64,
     pub violation_count: usize,
 }
 
@@ -116,7 +116,7 @@ impl QualityReportGenerator {
                 let path = entry.path();
 
                 if path.is_dir() && path.join("requirements.md").exists() {
-                    let analyzer = SpecTrust5Analyzer::new(path.clone());
+                    let analyzer = SpecTrust10Analyzer::new(path.clone());
                     let analysis = analyzer.analyze();
 
                     let spec_id = path
@@ -150,7 +150,7 @@ impl QualityReportGenerator {
                     analyzed_specs.push(SpecSummary {
                         spec_id: spec_id.clone(),
                         title,
-                        trust5_score: score,
+                        trust10_score: score,
                         violation_count: 0,
                     });
 
@@ -209,7 +209,7 @@ impl QualityReportGenerator {
             + avg_trackable)
             / 10.0;
 
-        let recommendations = Self::generate_recommendations(&Trust5Scores {
+        let recommendations = Self::generate_recommendations(&Trust10Scores {
             traceability: avg_traceability,
             tested: avg_tested,
             rapid: avg_rapid,
@@ -231,7 +231,7 @@ impl QualityReportGenerator {
                 critical_issues: 0,
                 high_issues: 0,
             },
-            trust5_scores: Trust5Scores {
+            trust10_scores: Trust10Scores {
                 traceability: avg_traceability,
                 tested: avg_tested,
                 rapid: avg_rapid,
@@ -249,7 +249,7 @@ impl QualityReportGenerator {
         })
     }
 
-    fn generate_recommendations(scores: &Trust5Scores) -> Vec<String> {
+    fn generate_recommendations(scores: &Trust10Scores) -> Vec<String> {
         let mut recommendations = Vec::new();
 
         if scores.traceability < 50.0 {
@@ -313,20 +313,20 @@ pub fn to_markdown(report: &QualityReport) -> String {
     let scores = &[
         (
             "추적성",
-            report.trust5_scores.traceability,
-            report.trust5_scores.trackable,
+            report.trust10_scores.traceability,
+            report.trust10_scores.trackable,
         ),
         (
             "검증됨",
-            report.trust5_scores.tested,
-            report.trust5_scores.test_driven,
+            report.trust10_scores.tested,
+            report.trust10_scores.test_driven,
         ),
-        ("신속성", report.trust5_scores.rapid, 0.0),
-        ("가독성", report.trust5_scores.readable, 0.0),
-        ("사용자 중심", report.trust5_scores.user_centric, 0.0),
-        ("통일성", report.trust5_scores.unified, 0.0),
-        ("표준 준수", report.trust5_scores.standard, 0.0),
-        ("보안성", report.trust5_scores.secured, 0.0),
+        ("신속성", report.trust10_scores.rapid, 0.0),
+        ("가독성", report.trust10_scores.readable, 0.0),
+        ("사용자 중심", report.trust10_scores.user_centric, 0.0),
+        ("통일성", report.trust10_scores.unified, 0.0),
+        ("표준 준수", report.trust10_scores.standard, 0.0),
+        ("보안성", report.trust10_scores.secured, 0.0),
     ];
 
     for (name, score, _) in scores {
@@ -351,7 +351,7 @@ pub fn to_markdown(report: &QualityReport) -> String {
     for spec in &report.analyzed_specs {
         md.push_str(&format!("### {}\n", spec.spec_id));
         md.push_str(&format!("- **제목**: {}\n", spec.title));
-        md.push_str(&format!("- **TRUST5 점수**: {:.1}\n", spec.trust5_score));
+        md.push_str(&format!("- **TRUST10 점수**: {:.1}\n", spec.trust10_score));
         md.push_str(&format!("- **위반 사항**: {}건\n\n", spec.violation_count));
     }
 
@@ -463,16 +463,16 @@ pub fn to_html(report: &QualityReport) -> String {
     html.push_str("    <h2>🎯 TRUST+ 5 점수 상세</h2>\n");
 
     let score_items = [
-        ("추적성 (T)", report.trust5_scores.traceability),
-        ("검증됨 (T)", report.trust5_scores.tested),
-        ("신속성 (R)", report.trust5_scores.rapid),
-        ("가독성 (R)", report.trust5_scores.readable),
-        ("사용자 중심 (U)", report.trust5_scores.user_centric),
-        ("통일성 (U)", report.trust5_scores.unified),
-        ("표준 준수 (S)", report.trust5_scores.standard),
-        ("보안성 (S)", report.trust5_scores.secured),
-        ("TDD (T)", report.trust5_scores.test_driven),
-        ("추적 가능 (T)", report.trust5_scores.trackable),
+        ("추적성 (T)", report.trust10_scores.traceability),
+        ("검증됨 (T)", report.trust10_scores.tested),
+        ("신속성 (R)", report.trust10_scores.rapid),
+        ("가독성 (R)", report.trust10_scores.readable),
+        ("사용자 중심 (U)", report.trust10_scores.user_centric),
+        ("통일성 (U)", report.trust10_scores.unified),
+        ("표준 준수 (S)", report.trust10_scores.standard),
+        ("보안성 (S)", report.trust10_scores.secured),
+        ("TDD (T)", report.trust10_scores.test_driven),
+        ("추적 가능 (T)", report.trust10_scores.trackable),
     ];
 
     for (name, score) in score_items {
@@ -506,9 +506,9 @@ pub fn to_html(report: &QualityReport) -> String {
     html.push_str("    <h2>📋 스펙별 현황</h2>\n");
     html.push_str("    <div class='spec-grid'>\n");
     for spec in &report.analyzed_specs {
-        let score_class = if spec.trust5_score >= 80.0 {
+        let score_class = if spec.trust10_score >= 80.0 {
             "color: #27ae60;"
-        } else if spec.trust5_score >= 50.0 {
+        } else if spec.trust10_score >= 50.0 {
             "color: #f39c12;"
         } else {
             "color: #e74c3c;"
@@ -521,7 +521,7 @@ pub fn to_html(report: &QualityReport) -> String {
         ));
         html.push_str(&format!(
             "        <div class='spec-score' style='{}'>{:.1}점</div>\n",
-            score_class, spec.trust5_score
+            score_class, spec.trust10_score
         ));
         html.push_str(&format!(
             "        <p><strong>위반 사항:</strong> {}건</p>\n",
@@ -562,17 +562,17 @@ pub fn to_html(report: &QualityReport) -> String {
     let high = report
         .analyzed_specs
         .iter()
-        .filter(|s| s.trust5_score >= 80.0)
+        .filter(|s| s.trust10_score >= 80.0)
         .count();
     let medium = report
         .analyzed_specs
         .iter()
-        .filter(|s| s.trust5_score >= 50.0 && s.trust5_score < 80.0)
+        .filter(|s| s.trust10_score >= 50.0 && s.trust10_score < 80.0)
         .count();
     let low = report
         .analyzed_specs
         .iter()
-        .filter(|s| s.trust5_score < 50.0)
+        .filter(|s| s.trust10_score < 50.0)
         .count();
 
     html.push_str("    const gradeData = {\n");

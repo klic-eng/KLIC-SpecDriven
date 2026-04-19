@@ -1,5 +1,5 @@
 ---
-name: fde:export
+name: gido:fde:export
 description: FDE 프로토타입 ZIP 내보내기 - 고객 전달용 압축 파일 생성
 category: fde
 arguments:

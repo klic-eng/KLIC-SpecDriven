@@ -171,11 +171,11 @@ export function SpecDetail() {
               </div>
               <div className="grid grid-cols-5 gap-3">
                 {[
-                  { key: 'tested', label: 'T', name: '테스트', desc: '인수 조건', icon: TestTube, score: spec.quality.trust5.tested, color: 'blue' },
-                  { key: 'readable', label: 'R', name: '가독성', desc: 'EARS 형식', icon: BookOpen, score: spec.quality.trust5.readable, color: 'green' },
-                  { key: 'unified', label: 'U', name: '통일성', desc: '템플릿 준수', icon: Layers, score: spec.quality.trust5.unified, color: 'purple' },
-                  { key: 'secured', label: 'S', name: '보안', desc: 'G-SER-*', icon: Lock, score: spec.quality.trust5.secured, color: 'red' },
-                  { key: 'trackable', label: 'T', name: '추적성', desc: '요구사항 ID', icon: GitCommit, score: spec.quality.trust5.trackable, color: 'orange' },
+                  { key: 'tested', label: 'T', name: '테스트', desc: '인수 조건', icon: TestTube, score: spec.quality.trust10.tested, color: 'blue' },
+                  { key: 'readable', label: 'R', name: '가독성', desc: 'EARS 형식', icon: BookOpen, score: spec.quality.trust10.readable, color: 'green' },
+                  { key: 'unified', label: 'U', name: '통일성', desc: '템플릿 준수', icon: Layers, score: spec.quality.trust10.unified, color: 'purple' },
+                  { key: 'secured', label: 'S', name: '보안', desc: 'G-SER-*', icon: Lock, score: spec.quality.trust10.secured, color: 'red' },
+                  { key: 'trackable', label: 'T', name: '추적성', desc: '요구사항 ID', icon: GitCommit, score: spec.quality.trust10.trackable, color: 'orange' },
                 ].map(({ key, label, name, desc, icon: Icon, score, color }) => (
                   <div key={key} className="text-center p-2 bg-white/50 dark:bg-gray-800/50">
                     <div className={clsx(

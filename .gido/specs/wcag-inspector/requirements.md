@@ -116,33 +116,33 @@ WCAG 2.0/2.1/2.2 및 KWCAG 2.2 기준으로 웹사이트 접근성을 평가하�
 
 ### 0.1 GIDO Development Rules
 
-✅ **[G-COR-CONST-001]** MVP
+🟢 **[G-COR-CONST-001]** MVP
 When 개발자가 새로운 기능을 구현하면, 시스템은 **SHALL** 프로덕션 코드 작성 전 실패하는 테스트를 먼저 작성해야 한다.
 - K-TDD-001 준수
 
-✅ **[G-COR-CONST-002]** MVP
+🟢 **[G-COR-CONST-002]** MVP
 When 코드가 머지 요청되면, 시스템은 **SHALL** 해당 기능에 대한 테스트 존재 여부를 검증해야 한다.
 - K-TDD-002 준수
 
-✅ **[G-COR-CONST-003]** MVP
+🟢 **[G-COR-CONST-003]** MVP
 When 기능을 구현하면, 시스템은 **SHALL** 이 requirements.md에 명시된 요구사항만 구현해야 한다.
 - K-SPEC-001 준수
 
-✅ **[G-COR-CONST-004]** MVP
+🟢 **[G-COR-CONST-004]** MVP
 When 시스템이 시크릿이나 API 키를 사용하면, 시스템은 **SHALL NOT** 코드에 하드코딩해야 한다.
 - K-SEC-001 준수
 
-✅ **[G-COR-CONST-005]** MVP
+🟢 **[G-COR-CONST-005]** MVP
 When 시스템이 웹 입력을 처리하면, 시스템은 **SHALL** OWASP Top 10 취약점을 방지해야 한다.
 - K-SEC-002 준수
 
 ### 0.2 Korean AI Basic Act
 
-✅ **[G-COR-CONST-006]** MVP
+🟢 **[G-COR-CONST-006]** MVP
 When AI_Fix_Suggester가 수정 제안을 생성하면, 시스템은 **SHALL** AI 생성 콘텐츠임을 명시해야 한다.
 - K-LAW_004 준수
 
-✅ **[G-COR-CONST-007]** MVP
+🟢 **[G-COR-CONST-007]** MVP
 When AI_Fix_Suggester가 코드를 분석하면, 시스템은 **SHALL NOT** 개인정보(주민등록번호, 카드번호 등) 및 기밀정보를 외부 AI에 전달해야 한다.
 - K-LAW_024-030 준수
 
@@ -913,13 +913,13 @@ WCAG_Analyzer는 사용자가 실패한 분석을 재시도할 수 있는 옵션
 
 ### 3.1 Input Validation
 
-✅ **[G-SER-INPUT-001]** MVP
+🟢 **[G-SER-INPUT-001]** MVP
 When 사용자가 URL을 입력하면, URL_Validator는 **SHALL** SSRF(Server-Side Request Forgery) 공격을 방지하기 위해 내부 IP 대역(10.x, 172.16-31.x, 192.168.x, localhost)을 차단해야 한다.
 
-✅ **[G-SER-INPUT-002]** MVP
+🟢 **[G-SER-INPUT-002]** MVP
 When 사용자가 URL을 입력하면, URL_Validator는 **SHALL** JavaScript: 및 data: 프로토콜을 차단해야 한다.
 
-✅ **[G-SER-INPUT-003]** MVP
+🟢 **[G-SER-INPUT-003]** MVP
 When Configuration_Manager가 설정 파일을 읽으면, 시스템은 **SHALL** 경로 탐색(path traversal) 공격을 방지하기 위해 입력을 검증해야 한다.
 
 ### 3.2 Data Protection
@@ -1002,10 +1002,10 @@ When 시스템이 빌드되면, 시스템은 **SHALL** npm audit으로 알려진
 
 ### 4.2 Unit Tests
 
-✅ **[G-TER-UNIT-001]** MVP
+🟢 **[G-TER-UNIT-001]** MVP
 When 함수가 구현되면, 시스템은 **SHALL** 해당 함수에 대한 단위 테스트를 포함해야 한다.
 
-✅ **[G-TER-UNIT-002]** MVP
+🟢 **[G-TER-UNIT-002]** MVP
 When Score_Calculator가 구현되면, 시스템은 **SHALL** 경계값(0%, 50%, 100%) 테스트를 포함해야 한다.
 
 ### 4.3 Integration Tests
@@ -1018,7 +1018,7 @@ When Export_Module이 구현되면, 시스템은 **SHALL** PDF/CSV 생성 통합
 
 ### 4.4 Coverage
 
-✅ **[G-TER-COV-001]** MVP
+🟢 **[G-TER-COV-001]** MVP
 When 코드가 작성되면, 시스템은 **SHALL** 80% 이상의 테스트 커버리지를 유지해야 한다.
 
 ---
@@ -1065,7 +1065,7 @@ When 코드가 작성되면, 시스템은 **SHALL** 80% 이상의 테스트 커�
 
 | Icon | Tier | RFC 2119 | Description |
 |------|------|----------|-------------|
-| ✅ | MVP | SHALL | 필수 구현 |
+| 🟢 | MVP | SHALL | 필수 구현 |
 | 🔵 | Core | SHALL | 핵심 기능 |
 | 🟡 | Product | SHOULD | 권장 기능 |
 | 🔴 | RFP | MAY | 선택 기능 |

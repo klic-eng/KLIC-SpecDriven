@@ -1,0 +1,7 @@
+auto_index_on_start = false
+
+[[sources]]
+name = "web-frontend"
+path = "web/src"
+language = "typescript"
+enabled = true

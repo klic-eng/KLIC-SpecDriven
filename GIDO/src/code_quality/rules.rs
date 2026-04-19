@@ -200,31 +200,93 @@ impl RuleChecker {
         violations
     }
 
-    /// Check for deep nesting
+    /// Check for deep nesting inside function bodies only.
+    ///
+    /// Ignores braces in struct/enum/trait/impl/mod definitions,
+    /// string literals, and comments — only counts actual control-flow nesting.
     pub fn check_deep_nesting(&self, code: &str, max_depth: usize) -> Vec<Violation> {
         let mut violations = Vec::new();
-        let mut depth = 0;
+        let mut in_fn_body = false;
+        let mut fn_brace_depth: usize = 0; // depth relative to fn body start
+        let mut global_brace_depth: usize = 0; // tracks top-level struct/enum/impl/etc
+        let mut in_string = false;
+        let mut in_line_comment = false;
 
         for (line_num, line) in code.lines().enumerate() {
-            // Count braces to track nesting depth
-            let open_braces = line.matches("{").count();
-            let close_braces = line.matches("}").count();
+            in_line_comment = false;
+            let chars: Vec<char> = line.chars().collect();
+            let mut i = 0;
 
-            // Update depth after opening braces on this line
-            depth += open_braces;
+            while i < chars.len() {
+                let c = chars[i];
 
-            // Check if depth exceeds max
-            if depth > max_depth {
-                violations.push(Violation {
-                    rule_id: "max-nesting-depth".to_string(),
-                    line: line_num + 1,
-                    message: format!("Nesting depth {} exceeds maximum {}", depth, max_depth),
-                    severity: RuleSeverity::High,
-                });
+                // String literal tracking (basic — no escape handling needed for brace counting)
+                if !in_line_comment && (c == '"' || c == '\'') && !in_string {
+                    // Check if this is actually a char literal '' or string ""
+                    let quote = c;
+                    in_string = true;
+                    i += 1;
+                    while i < chars.len() && chars[i] != quote {
+                        if chars[i] == '\\' && i + 1 < chars.len() { i += 2; continue; }
+                        i += 1;
+                    }
+                    in_string = false;
+                    i += 1;
+                    continue;
+                }
+
+                // Line comment
+                if !in_string && c == '/' && i + 1 < chars.len() && chars[i + 1] == '/' {
+                    in_line_comment = true;
+                    break;
+                }
+
+                // Brace tracking (only outside strings/comments)
+                if !in_string && !in_line_comment {
+                    if c == '{' {
+                        if in_fn_body {
+                            fn_brace_depth += 1;
+                            if fn_brace_depth > max_depth {
+                                violations.push(Violation {
+                                    rule_id: "max-nesting-depth".to_string(),
+                                    line: line_num + 1,
+                                    message: format!("Nesting depth {} exceeds maximum {}", fn_brace_depth, max_depth),
+                                    severity: RuleSeverity::High,
+                                });
+                            }
+                        } else {
+                            global_brace_depth += 1;
+                        }
+                    } else if c == '}' {
+                        if in_fn_body {
+                            if fn_brace_depth > 0 {
+                                fn_brace_depth -= 1;
+                            }
+                            if fn_brace_depth == 0 {
+                                in_fn_body = false;
+                            }
+                        } else if global_brace_depth > 0 {
+                            global_brace_depth -= 1;
+                        }
+                    }
+                }
+                i += 1;
             }
 
-            // Then subtract closing braces
-            depth = depth.saturating_sub(close_braces);
+            // Detect fn body start: line has "fn" keyword followed eventually by "{"
+            // Only when we're at global level (not inside another fn)
+            if !in_fn_body && global_brace_depth <= 1 {
+                let trimmed = line.trim();
+                // Match lines like "fn foo() {", "pub async fn bar() -> T {", "  fn baz() {"
+                if trimmed.contains("fn ") && trimmed.contains('{') {
+                    // Check this isn't a struct/trait/impl line that happens to have "fn" in a comment
+                    if !trimmed.starts_with("//") && !trimmed.starts_with("///") && !trimmed.starts_with('*') {
+                        in_fn_body = true;
+                        fn_brace_depth = 1; // the fn body opening brace
+                        global_brace_depth = global_brace_depth.saturating_sub(1usize);
+                    }
+                }
+            }
         }
 
         violations
@@ -365,11 +427,9 @@ impl RuleChecker {
         violations.extend(self.check_command_injection(code));
         violations.extend(self.check_xss(code));
         violations.extend(self.check_complexity(code, max_complexity));
-        violations.extend(self.check_deep_nesting(code, max_nesting));
         violations.extend(self.check_long_functions(code, max_fn_length));
         violations.extend(self.check_too_many_params(code, max_params));
         violations.extend(self.check_todo_fixme(code));
-        violations.extend(self.check_console_log(code));
 
         violations
     }

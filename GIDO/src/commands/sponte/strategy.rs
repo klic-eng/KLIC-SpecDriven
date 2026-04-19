@@ -35,6 +35,7 @@ pub fn handle_strategy(track: Track, project: &str) -> Result<(), String> {
         consecutive_no_improvement: count_consecutive_no_improvement(&sponte_root, &track, project),
         lateral_thinking_triggered: false,
         last_improvement_round: None,
+        recent_alignment_scores: vec![],
     };
 
     let lateral_mode = health.should_lateral_think();
@@ -153,8 +154,10 @@ fn build_experiment_summary(sponte_root: &Path, track: &Track, project: &str) ->
         })
         .collect();
 
+    let distribution = gido::sponte::matrix::render_verdict_distribution(keeps, discards, crashes);
+
     Ok(format!(
-        "{total} rounds: {keeps} KEEP, {discards} DISCARD, {crashes} CRASH\nRecent: {}",
+        "{total} rounds: {keeps} KEEP, {discards} DISCARD, {crashes} CRASH\n{distribution}\nRecent: {}",
         last_5.join(", ")
     ))
 }
@@ -177,8 +180,10 @@ fn build_efficiency_summary(sponte_root: &Path, track: &Track, project: &str) ->
         .sum::<f64>()
         / len;
 
+    let efficiency_viz = gido::sponte::matrix::render_efficiency(avg_rq, total_wasted, avg_bc);
+
     Ok(format!(
-        "reasoning_quality avg: {avg_rq:.2}, wasted_attempts total: {total_wasted}, belief_changes avg: {avg_bc:.1}"
+        "{efficiency_viz}"
     ))
 }
 

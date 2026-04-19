@@ -75,7 +75,7 @@ function highlightRequirementIds(text: string): string {
   );
 }
 
-// EARS 키워드 하이라이트 함수
+// EARS 키워드 하이라이트 함수 (요구사항 카드 외부에서 사용)
 function highlightEarsKeywords(text: string): string {
   return text
     .replace(/\b(WHEN)\b/g, '<span class="ears-when">$1</span>')
@@ -83,6 +83,46 @@ function highlightEarsKeywords(text: string): string {
     .replace(/\b(SHALL|MUST)\b/g, '<span class="ears-must">$1</span>')
     .replace(/\b(SHOULD)\b/g, '<span class="ears-should">$1</span>')
     .replace(/\b(MAY)\b/g, '<span class="ears-may">$1</span>');
+}
+
+// 요구사항 텍스트에서 EARS/RFC 2119 보일러플레이트 제거 → 핵심 내용만 추출
+function stripEarsBoilerplate(text: string): { reqId: string; cleanText: string } {
+  // 요구사항 ID 추출
+  const idMatch = text.match(/\*{0,2}\[(G-[A-Z]{2,5}(?:-[A-Z]+)*-\d{3})\]\*{0,2}/);
+  const reqId = idMatch ? idMatch[1] : '';
+
+  // RFC 2119 키워드 (bold/괄호/단독 모든 형태)
+  const RFC_KW = '\\*{0,2}(?:SHALL\\s+NOT|MUST\\s+NOT|SHALL|MUST|SHOULD|MAY)\\*{0,2}';
+
+  const cleaned = text
+    // 티어 이모지 제거
+    .replace(/^[🟢🔵🟡🔴]\s*/u, '')
+    // 요구사항 ID 제거 (뱃지로 분리 표시)
+    .replace(/\*{0,2}\[G-[A-Z]{2,5}(?:-[A-Z]+)*-\d{3}\]\*{0,2}/g, '')
+    // 티어 라벨 제거
+    .replace(/\b(MVP|Core|Product|RFP)\b/g, '')
+    // EARS 트리거 키워드 제거 (뒤의 조건 텍스트는 유지)
+    .replace(/\bWhen\s+/gi, '')
+    .replace(/\bWhile\s+/gi, '')
+    .replace(/\bWhere\s+/gi, '')
+    .replace(/\bIf\s+/gi, '')
+    // 한국어: "시스템은 **SHALL**" 패턴
+    .replace(new RegExp(`,?\\s*시스템은\\s*${RFC_KW}\\s*`, 'gi'), '')
+    // 영어: ", the system **SHALL**" / ", THE SYSTEM **SHALL**" 패턴
+    .replace(new RegExp(`,?\\s*(?:the\\s+)?system\\s*${RFC_KW}\\s*`, 'gi'), '')
+    .replace(new RegExp(`,?\\s*THE\\s+SYSTEM\\s*${RFC_KW}\\s*`, 'gi'), '')
+    // 독립 RFC 키워드: "(SHALL)", "**SHALL**", "(SHOULD)" 등
+    .replace(new RegExp(`\\(?${RFC_KW}\\)?\\s*`, 'gi'), ' ')
+    // 끝맺음 제거
+    .replace(/해야\s*한다\.?\s*$/g, '')
+    .replace(/할\s*수\s*있다\.?\s*$/g, '')
+    .replace(/\.\s*$/g, '')
+    // 정리
+    .replace(/\s{2,}/g, ' ')
+    .replace(/^[,\s]+/, '')
+    .trim();
+
+  return { reqId, cleanText: cleaned };
 }
 
 // 요구사항 카드 컴포넌트
@@ -112,11 +152,13 @@ function CollapsibleSection({
   title,
   content,
   defaultOpen,
+  isReference,
   components,
 }: {
   title: string;
   content: string;
   defaultOpen: boolean;
+  isReference?: boolean;
   components: Components;
 }) {
   const [isOpen, setIsOpen] = useState(defaultOpen);
@@ -127,10 +169,15 @@ function CollapsibleSection({
   const reqCount = (content.match(/G-[A-Z]+-[A-Z]+-\d{3}/g) || []).length;
 
   return (
-    <div className="collapsible-section mb-4">
+    <div className={clsx('collapsible-section mb-4', isReference && 'reference-section')}>
       <button type="button" aria-label="섹션 접기/펼치기"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between gap-2 py-2 px-3 rounded-lg bg-gray-100 dark:bg-gray-700/50 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors cursor-pointer select-none"
+        className={clsx(
+          'w-full flex items-center justify-between gap-2 py-2 px-3 rounded-lg transition-colors cursor-pointer select-none',
+          isReference
+            ? 'bg-gray-50 dark:bg-gray-800/50 hover:bg-gray-100 dark:hover:bg-gray-800 border border-dashed border-gray-300 dark:border-gray-600'
+            : 'bg-gray-100 dark:bg-gray-700/50 hover:bg-gray-200 dark:hover:bg-gray-700'
+        )}
       >
         <div className="flex items-center gap-2">
           {isOpen ? (
@@ -171,30 +218,36 @@ function CollapsibleSection({
 }
 
 // 콘텐츠를 h2 섹션별로 분할
-function splitBySections(content: string): { intro: string; sections: { title: string; content: string }[] } {
+function splitBySections(content: string): { intro: string; sections: { title: string; content: string; autoCollapsed: boolean }[] } {
   // 먼저 frontmatter 제거
   const cleanContent = stripFrontmatter(content);
   const lines = cleanContent.split('\n');
-  const sections: { title: string; content: string }[] = [];
+  const sections: { title: string; content: string; autoCollapsed: boolean }[] = [];
   let intro = '';
-  let currentSection: { title: string; lines: string[] } | null = null;
+  let currentSection: { title: string; lines: string[]; autoCollapsed: boolean } | null = null;
 
   for (const line of lines) {
     const h2Match = line.match(/^##\s+(.+)$/);
     if (h2Match) {
       if (currentSection) {
-        sections.push({ title: currentSection.title, content: currentSection.lines.join('\n') });
+        sections.push({ title: currentSection.title, content: currentSection.lines.join('\n'), autoCollapsed: currentSection.autoCollapsed });
       }
-      currentSection = { title: h2Match[1], lines: [] };
+      const rawTitle = h2Match[1];
+      const autoCollapsed = /<!--\s*collapsible\s*-->/.test(rawTitle);
+      const cleanTitle = rawTitle.replace(/\s*<!--\s*collapsible\s*-->\s*/g, '').replace(/<!--\s*end-collapsible\s*-->/g, '').trim();
+      currentSection = { title: cleanTitle, lines: [], autoCollapsed };
     } else if (currentSection) {
-      currentSection.lines.push(line);
+      // end-collapsible 마커는 렌더링에서 제거
+      if (!/^\s*<!--\s*end-collapsible\s*-->\s*$/.test(line)) {
+        currentSection.lines.push(line);
+      }
     } else {
       intro += line + '\n';
     }
   }
 
   if (currentSection) {
-    sections.push({ title: currentSection.title, content: currentSection.lines.join('\n') });
+    sections.push({ title: currentSection.title, content: currentSection.lines.join('\n'), autoCollapsed: currentSection.autoCollapsed });
   }
 
   return { intro, sections };
@@ -206,6 +259,9 @@ export function MarkdownRenderer({
   collapsibleSections = false,
   defaultCollapsed = false,
 }: MarkdownRendererProps) {
+  // User Story (US-XXX: As a ... I want ... So that ...) 라인 제거
+  const filteredContent = content.replace(/^US-\d+:.+$\n?/gm, '');
+
   const components: Components = {
     // 코드 블록 - Mermaid 감지
     code({ className, children, ...props }) {
@@ -286,15 +342,19 @@ export function MarkdownRenderer({
         else if (text.startsWith('🔴')) tier = 'rfp';
         else if (text.startsWith('🟢')) tier = 'mvp';
 
-        // EARS + 요구사항 ID 하이라이트 적용
-        const highlightedText = highlightEarsKeywords(highlightRequirementIds(text));
+        // EARS/RFC 2119 보일러플레이트 제거 → 핵심 내용만 추출
+        const { reqId, cleanText } = stripEarsBoilerplate(text);
 
         return (
           <RequirementCard tier={tier}>
-            <div
-              className="requirement-content"
-              dangerouslySetInnerHTML={{ __html: highlightedText }}
-            />
+            <div className="flex items-start gap-2 flex-wrap">
+              {reqId && (
+                <code className="text-xs font-mono px-1.5 py-0.5 rounded bg-white/60 dark:bg-black/20 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-600 shrink-0">
+                  {reqId}
+                </code>
+              )}
+              <span className="flex-1 text-sm leading-relaxed">{cleanText}</span>
+            </div>
           </RequirementCard>
         );
       }
@@ -333,15 +393,19 @@ export function MarkdownRenderer({
         else if (text.includes('🔴')) tier = 'rfp';
         else if (text.includes('🟢')) tier = 'mvp';
 
-        const highlightedText = highlightEarsKeywords(highlightRequirementIds(text));
+        const { reqId, cleanText } = stripEarsBoilerplate(text);
 
         return (
           <li className="list-none -ml-6">
             <RequirementCard tier={tier}>
-              <div
-                className="requirement-content"
-                dangerouslySetInnerHTML={{ __html: highlightedText }}
-              />
+              <div className="flex items-start gap-2 flex-wrap">
+                {reqId && (
+                  <code className="text-xs font-mono px-1.5 py-0.5 rounded bg-white/60 dark:bg-black/20 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-600 shrink-0">
+                    {reqId}
+                  </code>
+                )}
+                <span className="flex-1 text-sm leading-relaxed">{cleanText}</span>
+              </div>
             </RequirementCard>
           </li>
         );
@@ -359,7 +423,7 @@ export function MarkdownRenderer({
 
   // 접기 모드
   if (collapsibleSections) {
-    const { intro, sections } = splitBySections(content);
+    const { intro, sections } = splitBySections(filteredContent);
 
     return (
       <div className="markdown-body">
@@ -376,7 +440,8 @@ export function MarkdownRenderer({
             key={index}
             title={section.title}
             content={section.content}
-            defaultOpen={!defaultCollapsed}
+            defaultOpen={section.autoCollapsed ? false : !defaultCollapsed}
+            isReference={section.autoCollapsed}
             components={components}
           />
         ))}
@@ -387,7 +452,7 @@ export function MarkdownRenderer({
   // 일반 모드 (frontmatter 제거)
   return (
     <CanonicalMarkdown
-      content={content}
+      content={filteredContent}
       mode="full"
       stripFrontmatter
       highlightRequirements={highlightRequirements}

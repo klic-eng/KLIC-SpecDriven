@@ -21,13 +21,14 @@ pub enum NodeType {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum EdgeType {
-    DependsOn,      // explicit dependency (stated in spec)
+    DependsOn,      // explicit dependency (stated in spec / use declaration)
     Implements,     // implementation relation (code has spec ID)
     DerivedFrom,    // derivation (functional association)
     Contradicts,    // contradiction (review needed)
     Supersedes,     // replacement (stated in document)
     ValidatedBy,    // validated by experiment (Sponte Keep)
     InvalidatedBy,  // invalidated by experiment (Sponte Discard)
+    Calls,          // function/method call (AST call-graph)
     RelatedTo,      // general association (INFERRED similarity)
 }
 
@@ -128,7 +129,7 @@ mod tests {
         let types = vec![
             EdgeType::DependsOn, EdgeType::Implements, EdgeType::DerivedFrom,
             EdgeType::Contradicts, EdgeType::Supersedes, EdgeType::ValidatedBy,
-            EdgeType::InvalidatedBy, EdgeType::RelatedTo,
+            EdgeType::InvalidatedBy, EdgeType::Calls, EdgeType::RelatedTo,
         ];
         for et in types {
             let json = serde_json::to_string(&et).unwrap();

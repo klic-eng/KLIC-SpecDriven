@@ -21,6 +21,8 @@ pub struct ExperimentResult {
     pub changes: Option<Vec<SpecChange>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub guard_results: Option<Vec<GuardSnapshot>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub checkpoint_results: Option<Vec<super::checkpoints::CheckpointResult>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

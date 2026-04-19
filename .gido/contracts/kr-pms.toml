@@ -1,0 +1,3601 @@
+findings = []
+
+[meta]
+spec_id = "kr-pms"
+version = "2.0.0"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-SCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-SCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-SCH-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-SCH-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-005:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-005:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-005:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-SCH-005:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-005:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-005:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-005:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-005:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-006:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-006:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-006:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-SCH-006:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-006:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-006:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-006:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-SCH-006:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-DOC-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-DOC-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-DOC-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-DOC-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-DOC-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-PAY-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-PAY-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-PAY-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-004:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-004:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-004:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-PAY-004:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-004:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-004:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-004:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-PAY-004:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-PFI-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-PFI-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-PFI-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-004:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-004:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-004:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-PFI-004:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-004:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-004:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-004:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-004:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-PFI-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-PFI-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-INT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-INT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-INT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-INT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-INT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-INT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-INT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-INT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-INT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-INT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-INT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-INT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-INT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-INT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-INT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-INT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-INT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-INT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-INT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-INT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-INT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-INT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-INT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-INT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-INT-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-INT-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-INT-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-INT-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-INT-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-INT-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-INT-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-INT-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-INT-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-INT-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-INT-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-INT-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-INT-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-INT-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-INT-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-INT-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-COD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-COD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-COD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-COD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-COD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-COD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-COD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-COD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-COD-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-COD-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-COD-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-COD-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-COD-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-COD-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-COD-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-COD-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-COD-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-COD-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-COD-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-COD-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-COD-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-COD-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-COD-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-COD-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-AUT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-AUT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-AUT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-AUT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-AUT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-AUT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-AUT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-AUT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-AUT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-AUT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-AUT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-AUT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-AUT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-AUT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-AUT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-AUT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SFR-AUT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SFR-AUT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SFR-AUT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SFR-AUT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SFR-AUT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SFR-AUT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SFR-AUT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SFR-AUT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-COR-CONST-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-COR-CONST-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-COR-CONST-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-COR-CONST-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-COR-CONST-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-COR-CONST-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-COR-CONST-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-COR-CONST-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-COR-CONST-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-COR-CONST-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-COR-CONST-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-COR-CONST-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-COR-CONST-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-COR-CONST-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-COR-CONST-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-COR-CONST-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-COR-CONST-003:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-COR-CONST-003:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-COR-CONST-003:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-COR-CONST-003:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-COR-CONST-003:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-COR-CONST-003:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-COR-CONST-003:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-COR-CONST-003:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-COR-CONST-004:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-COR-CONST-004:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-COR-CONST-004:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-COR-CONST-004:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-COR-CONST-004:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-COR-CONST-004:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-COR-CONST-004:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-COR-CONST-004:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-COR-CONST-005:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-COR-CONST-005:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-COR-CONST-005:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-COR-CONST-005:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-COR-CONST-005:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-COR-CONST-005:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-COR-CONST-005:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-COR-CONST-005:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-ECR-ARCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-ECR-ARCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-ECR-ARCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-ECR-ARCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-ECR-ARCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-ECR-ARCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-ECR-ARCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-ECR-ARCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-ECR-ARCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-ECR-ARCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-ECR-ARCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-ECR-ARCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-ECR-ARCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-ECR-ARCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-ECR-ARCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-ECR-ARCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-DAR-DATA-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-DAR-DATA-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-DAR-DATA-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-DAR-DATA-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-DAR-DATA-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-DAR-DATA-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-DAR-DATA-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-DAR-DATA-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-DAR-DATA-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-DAR-DATA-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-DAR-DATA-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-DAR-DATA-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-DAR-DATA-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-DAR-DATA-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-DAR-DATA-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-DAR-DATA-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SIR-UI-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SIR-UI-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SIR-UI-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SIR-UI-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SIR-UI-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SIR-UI-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SIR-UI-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SIR-UI-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SIR-UI-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SIR-UI-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SIR-UI-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SIR-UI-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SIR-UI-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SIR-UI-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SIR-UI-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SIR-UI-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-PER-RES-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-PER-RES-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-PER-RES-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-PER-RES-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-PER-RES-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-PER-RES-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-PER-RES-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-PER-RES-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-PER-CON-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-PER-CON-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-PER-CON-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-PER-CON-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-PER-CON-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-PER-CON-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-PER-CON-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-PER-CON-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SER-NET-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SER-NET-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SER-NET-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SER-NET-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SER-NET-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SER-NET-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SER-NET-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SER-NET-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SER-ENC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SER-ENC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SER-ENC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SER-ENC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SER-ENC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SER-ENC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SER-ENC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SER-ENC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SER-AUTH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SER-AUTH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SER-AUTH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SER-AUTH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SER-AUTH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SER-AUTH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SER-AUTH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SER-AUTH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-SER-AUD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-SER-AUD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-SER-AUD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-SER-AUD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-SER-AUD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-SER-AUD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-SER-AUD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-SER-AUD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-QUR-USAB-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-QUR-USAB-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-QUR-USAB-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-QUR-USAB-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-QUR-USAB-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-QUR-USAB-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-QUR-USAB-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-QUR-USAB-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-QUR-REL-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-QUR-REL-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-QUR-REL-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-QUR-REL-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-QUR-REL-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-QUR-REL-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-QUR-REL-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-QUR-REL-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-QUR-MAINT-001:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-QUR-MAINT-001:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-QUR-MAINT-001:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-QUR-MAINT-001:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-QUR-MAINT-001:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-QUR-MAINT-001:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-QUR-MAINT-001:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-QUR-MAINT-001:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-STR-WEB-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-STR-WEB-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-STR-WEB-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-STR-WEB-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-STR-WEB-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-STR-WEB-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-STR-WEB-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-STR-WEB-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-STR-FRAME-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-STR-FRAME-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-STR-FRAME-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-STR-FRAME-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-STR-FRAME-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-STR-FRAME-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-STR-FRAME-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-STR-FRAME-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-TER-UNIT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-TER-UNIT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-TER-UNIT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-TER-UNIT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-TER-UNIT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-TER-UNIT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-TER-UNIT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-TER-UNIT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-TER-INT-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-TER-INT-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-TER-INT-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-TER-INT-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-TER-INT-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-TER-INT-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-TER-INT-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-TER-INT-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "services/auth-service/"
+kind = "requirement:requirement_id=G-PSR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/code-service/"
+kind = "requirement:requirement_id=G-PSR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/document-service/"
+kind = "requirement:requirement_id=G-PSR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/gateway/"
+kind = "requirement:requirement_id=G-PSR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/integration-service/"
+kind = "requirement:requirement_id=G-PSR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/payment-service/"
+kind = "requirement:requirement_id=G-PSR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/pfi-service/"
+kind = "requirement:requirement_id=G-PSR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "services/schedule-service/"
+kind = "requirement:requirement_id=G-PSR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-SCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-SCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-SCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-SCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-SCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-SCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-SCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-SCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-SCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-SCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-SCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-SCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-SCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-SCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-SCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-SCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-SCH-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-SCH-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-SCH-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-SCH-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-SCH-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-SCH-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-SCH-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-SCH-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-SCH-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-SCH-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-SCH-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-SCH-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-SCH-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-SCH-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-SCH-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-SCH-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-SCH-005:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-SCH-005:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-SCH-005:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-SCH-005:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-SCH-005:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-SCH-005:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-SCH-005:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-SCH-005:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-SCH-006:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-SCH-006:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-SCH-006:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-SCH-006:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-SCH-006:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-SCH-006:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-SCH-006:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-SCH-006:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-DOC-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-DOC-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-DOC-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-DOC-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-DOC-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-DOC-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-DOC-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-DOC-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-DOC-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-DOC-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-DOC-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-DOC-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-DOC-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-DOC-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-DOC-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-DOC-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-DOC-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-DOC-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-DOC-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-DOC-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-DOC-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-DOC-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-DOC-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-DOC-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-DOC-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-DOC-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-DOC-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-DOC-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-DOC-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-DOC-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-DOC-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-DOC-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-PAY-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-PAY-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-PAY-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-PAY-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-PAY-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-PAY-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-PAY-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-PAY-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-PAY-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-PAY-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-PAY-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-PAY-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-PAY-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-PAY-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-PAY-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-PAY-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-PAY-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-PAY-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-PAY-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-PAY-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-PAY-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-PAY-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-PAY-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-PAY-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-PAY-004:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-PAY-004:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-PAY-004:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-PAY-004:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-PAY-004:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-PAY-004:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-PAY-004:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-PAY-004:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-PFI-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-PFI-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-PFI-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-PFI-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-PFI-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-PFI-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-PFI-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-PFI-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-PFI-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-PFI-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-PFI-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-PFI-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-PFI-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-PFI-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-PFI-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-PFI-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-PFI-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-PFI-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-PFI-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-PFI-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-PFI-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-PFI-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-PFI-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-PFI-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-PFI-004:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-PFI-004:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-PFI-004:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-PFI-004:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-PFI-004:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-PFI-004:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-PFI-004:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-PFI-004:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-PFI-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-PFI-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-PFI-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-PFI-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-PFI-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-PFI-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-PFI-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-PFI-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-INT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-INT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-INT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-INT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-INT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-INT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-INT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-INT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-INT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-INT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-INT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-INT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-INT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-INT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-INT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-INT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-INT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-INT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-INT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-INT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-INT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-INT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-INT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-INT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-INT-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-INT-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-INT-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-INT-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-INT-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-INT-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-INT-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-INT-004:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-INT-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-INT-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-INT-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-INT-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-INT-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-INT-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-INT-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-INT-005:tier=rfp:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-COD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-COD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-COD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-COD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-COD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-COD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-COD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-COD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-COD-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-COD-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-COD-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-COD-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-COD-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-COD-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-COD-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-COD-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-COD-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-COD-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-COD-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-COD-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-COD-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-COD-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-COD-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-COD-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-AUT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-AUT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-AUT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-AUT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-AUT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-AUT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-AUT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-AUT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-AUT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-AUT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-AUT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-AUT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-AUT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-AUT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-AUT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-AUT-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SFR-AUT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SFR-AUT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SFR-AUT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SFR-AUT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SFR-AUT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SFR-AUT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SFR-AUT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SFR-AUT-003:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-COR-CONST-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-COR-CONST-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-COR-CONST-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-COR-CONST-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-COR-CONST-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-COR-CONST-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-COR-CONST-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-COR-CONST-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-COR-CONST-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-COR-CONST-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-COR-CONST-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-COR-CONST-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-COR-CONST-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-COR-CONST-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-COR-CONST-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-COR-CONST-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-COR-CONST-003:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-COR-CONST-003:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-COR-CONST-003:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-COR-CONST-003:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-COR-CONST-003:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-COR-CONST-003:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-COR-CONST-003:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-COR-CONST-003:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-COR-CONST-004:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-COR-CONST-004:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-COR-CONST-004:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-COR-CONST-004:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-COR-CONST-004:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-COR-CONST-004:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-COR-CONST-004:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-COR-CONST-004:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-COR-CONST-005:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-COR-CONST-005:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-COR-CONST-005:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-COR-CONST-005:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-COR-CONST-005:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-COR-CONST-005:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-COR-CONST-005:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-COR-CONST-005:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-ECR-ARCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-ECR-ARCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-ECR-ARCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-ECR-ARCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-ECR-ARCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-ECR-ARCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-ECR-ARCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-ECR-ARCH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-ECR-ARCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-ECR-ARCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-ECR-ARCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-ECR-ARCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-ECR-ARCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-ECR-ARCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-ECR-ARCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-ECR-ARCH-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-DAR-DATA-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-DAR-DATA-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-DAR-DATA-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-DAR-DATA-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-DAR-DATA-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-DAR-DATA-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-DAR-DATA-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-DAR-DATA-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-DAR-DATA-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-DAR-DATA-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-DAR-DATA-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-DAR-DATA-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-DAR-DATA-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-DAR-DATA-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-DAR-DATA-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-DAR-DATA-002:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SIR-UI-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SIR-UI-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SIR-UI-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SIR-UI-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SIR-UI-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SIR-UI-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SIR-UI-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SIR-UI-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SIR-UI-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SIR-UI-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SIR-UI-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SIR-UI-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SIR-UI-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SIR-UI-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SIR-UI-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SIR-UI-002:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-PER-RES-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-PER-RES-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-PER-RES-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-PER-RES-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-PER-RES-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-PER-RES-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-PER-RES-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-PER-RES-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-PER-CON-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-PER-CON-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-PER-CON-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-PER-CON-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-PER-CON-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-PER-CON-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-PER-CON-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-PER-CON-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SER-NET-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SER-NET-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SER-NET-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SER-NET-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SER-NET-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SER-NET-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SER-NET-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SER-NET-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SER-ENC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SER-ENC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SER-ENC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SER-ENC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SER-ENC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SER-ENC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SER-ENC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SER-ENC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SER-AUTH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SER-AUTH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SER-AUTH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SER-AUTH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SER-AUTH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SER-AUTH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SER-AUTH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SER-AUTH-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-SER-AUD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-SER-AUD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-SER-AUD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-SER-AUD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-SER-AUD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-SER-AUD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-SER-AUD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-SER-AUD-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-QUR-USAB-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-QUR-USAB-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-QUR-USAB-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-QUR-USAB-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-QUR-USAB-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-QUR-USAB-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-QUR-USAB-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-QUR-USAB-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-QUR-REL-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-QUR-REL-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-QUR-REL-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-QUR-REL-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-QUR-REL-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-QUR-REL-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-QUR-REL-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-QUR-REL-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-QUR-MAINT-001:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-QUR-MAINT-001:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-QUR-MAINT-001:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-QUR-MAINT-001:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-QUR-MAINT-001:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-QUR-MAINT-001:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-QUR-MAINT-001:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-QUR-MAINT-001:tier=rfp:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-STR-WEB-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-STR-WEB-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-STR-WEB-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-STR-WEB-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-STR-WEB-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-STR-WEB-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-STR-WEB-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-STR-WEB-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-STR-FRAME-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-STR-FRAME-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-STR-FRAME-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-STR-FRAME-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-STR-FRAME-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-STR-FRAME-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-STR-FRAME-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-STR-FRAME-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-TER-UNIT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-TER-UNIT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-TER-UNIT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-TER-UNIT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-TER-UNIT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-TER-UNIT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-TER-UNIT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-TER-UNIT-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-TER-INT-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-TER-INT-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-TER-INT-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-TER-INT-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-TER-INT-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-TER-INT-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-TER-INT-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-TER-INT-001:tier=rfp:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "services/auth-service/"
+kind = "trace:requirement_id=G-PSR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/code-service/"
+kind = "trace:requirement_id=G-PSR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/document-service/"
+kind = "trace:requirement_id=G-PSR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/gateway/"
+kind = "trace:requirement_id=G-PSR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/integration-service/"
+kind = "trace:requirement_id=G-PSR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/payment-service/"
+kind = "trace:requirement_id=G-PSR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/pfi-service/"
+kind = "trace:requirement_id=G-PSR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "services/schedule-service/"
+kind = "trace:requirement_id=G-PSR-DOC-001:tier=rfp:max_tier=rfp:requirement_tier=mvp"
+
+[constraints]
+forbidden_paths = []
+
+[whitelist]
+extensions = []
+paths = []
+
+[verification]
+passed = true
+summary = "generated from requirements.md; tier=rfp; max_tier=rfp"
+findings = []

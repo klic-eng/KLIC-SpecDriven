@@ -155,8 +155,8 @@ pub fn migrate_to_domains(muse_dir: &Path) -> Result<(), String> {
             description: "Code pattern learning".into(),
         },
         thresholds: Thresholds {
-            min_occurrences: 500,
-            min_confidence: 0.95,
+            min_occurrences: 300,
+            min_confidence: 0.92,
         },
         promotion: PromotionConfig {
             enabled: true,

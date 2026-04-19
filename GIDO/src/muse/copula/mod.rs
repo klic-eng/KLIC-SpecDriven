@@ -1,6 +1,7 @@
 pub mod analysis;
 pub mod budget;
 pub mod community;
+pub mod config;
 pub mod export;
 pub mod fingerprint;
 pub mod gaps;
@@ -26,6 +27,7 @@ pub mod uri;
 pub use analysis::{AnalysisReport, CopulaAnalyzer};
 pub use budget::{MatchedNode, TokenBudget};
 pub use community::{Community, CommunityDetector};
+pub use config::{CopulaConfig, SourceEntry};
 pub use export::{CopulaExporter, ExportFormat, GraphExport};
 pub use fingerprint::Fingerprint;
 pub use gaps::{GapDetector, GapSeverity, GapType, KnowledgeGap};

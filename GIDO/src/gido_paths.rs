@@ -238,6 +238,11 @@ pub fn constitution_toml() -> PathBuf {
     config_dir().join("constitution.toml")
 }
 
+/// Copula config: `.gido/config/copula.toml`
+pub fn copula_toml() -> PathBuf {
+    config_dir().join("copula.toml")
+}
+
 /// Hooks directory: `.gido/hooks/`
 pub fn hooks_dir() -> PathBuf {
     gido_dir().join("hooks")

@@ -1,5 +1,5 @@
 ---
-name: check:gate
+name: gido:check:gate
 description: CI/CD 품질 게이트 통과 여부 검사
 cli_command: gido check gate [options]
 category: check

@@ -51,6 +51,28 @@ pub fn reset_shared_store() {
     }
 }
 
+/// Initialize shared store with a temp file for test isolation.
+///
+/// Creates a temporary `.muse` file and installs it as the singleton,
+/// so tests never touch the real `knowledge.muse` (which may be locked
+/// by a running GIDO server). Idempotent — safe to call multiple times.
+#[cfg(test)]
+pub fn init_test_store() {
+    let mut guard = SHARED_MUSE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    if guard.is_some() {
+        return;
+    }
+    let dir = tempfile::tempdir().expect("Failed to create temp dir for test MuseStore");
+    let path = dir.path().join("test.muse");
+    let store = MuseStore::create(path).expect("Failed to create test MuseStore");
+    *guard = Some(Arc::new(store));
+    // TempDir must outlive the MuseStore. `forget` prevents cleanup
+    // until the process exits — acceptable for test-only code.
+    std::mem::forget(dir);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -58,6 +80,8 @@ mod tests {
 
     #[test]
     fn test_shared_store_returns_same_instance() {
+        reset_shared_store();
+        init_test_store();
         let store1 = shared_muse_store();
         let store2 = shared_muse_store();
         assert_eq!(Arc::as_ptr(&store1.unwrap()), Arc::as_ptr(&store2.unwrap()));

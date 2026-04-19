@@ -135,10 +135,8 @@ pub async fn show_status(memory_domain: Option<String>) -> Result<(), String> {
 
 /// Show MUSE statistics
 pub async fn show_stats() -> Result<(), String> {
-    use gido::gido_paths;
     use gido::muse::feedback::{FeedbackAction, FeedbackStore};
     use gido::muse::generators::Suggestion;
-    use gido::muse::memvid_store::MuseStore;
 
     println!("{} MUSE Statistics\n", "📊".cyan());
 
@@ -167,8 +165,8 @@ pub async fn show_stats() -> Result<(), String> {
         println!("  Accept Rate: {:.1}%", rate * 100.0);
     }
 
-    // Pattern/suggestion counts from memvid
-    let store = MuseStore::open_or_create(gido_paths::muse_memvid())?;
+    // Pattern/suggestion counts from memvid (reuse shared singleton to avoid double flock)
+    let store = gido::muse::shared_store::shared_muse_store()?;
 
     let pattern_values = store.get_json_by_scope("gido://muse/pattern/").await.unwrap_or_default();
     let suggestion_values = store.get_json_by_scope("gido://muse/suggestion/").await.unwrap_or_default();

@@ -1,5 +1,5 @@
 ---
-name: hooks:run
+name: gido:hooks:run
 description: GIDO 이벤트 훅 수동 실행
 cli_command: gido hooks run <id> [options]
 category: hooks

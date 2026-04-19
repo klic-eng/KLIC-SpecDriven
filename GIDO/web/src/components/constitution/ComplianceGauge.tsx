@@ -11,12 +11,11 @@ export function ComplianceGauge({ rate, size = 'md' }: ComplianceGaugeProps) {
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (rate / 100) * circumference;
 
-  // 색상 결정
   const getColor = () => {
-    if (rate === 100) return '';
-    if (rate >= 80) return '';
-    if (rate >= 60) return '';
-    return '';
+    if (rate === 100) return 'text-green-500 dark:text-green-400';
+    if (rate >= 80) return 'text-blue-500 dark:text-blue-400';
+    if (rate >= 60) return 'text-yellow-500 dark:text-yellow-400';
+    return 'text-red-500 dark:text-red-400';
   };
 
   const sizeClasses = {

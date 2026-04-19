@@ -7,9 +7,11 @@ pub mod anthropic;
 pub mod auth;
 pub mod command_loader;
 pub mod context_builder;
+pub mod compressor;
 pub mod custom;
 pub mod executor;
 pub mod gemini;
+pub mod router;
 pub mod glm;
 pub mod openai;
 pub mod zhipu;
@@ -21,6 +23,7 @@ pub use executor::{ExecuteRequest, LlmExecutor, SseEvent};
 pub use gemini::GeminiClient;
 pub use glm::GlmClient;
 pub use openai::OpenAiClient;
+pub use router::{LlmRouter, TaskTier, estimate_tokens};
 
 /// LLM 제공자 종류
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -1,5 +1,5 @@
 ---
-name: init
+name: gido:init
 description: 프로젝트 초기화
 cli_command: gido init [path] [options]
 category: project
@@ -81,7 +81,7 @@ gido init [path] [options]
 | Option | Type | Description | Default |
 |--------|------|-------------|---------|
 | `--name` | string | Project name | Directory name |
-| `--global` | flag | Global install to ~/.gido/ | true |
+| `--global` | flag | Global install to ~/.gido/ | false |
 | `--platform` | string | Platform: claude, gemini, codex, all | claude |
 | `--template` | string | Template: default, minimal, full | default |
 | `--force` | flag | Overwrite existing .gido | false |
@@ -107,10 +107,7 @@ project/
 │   ├── data/                        # Project data
 │   └── web.pid                      # Web server PID
 ├── .claude/                         # Claude Code integration
-│   ├── commands/gido/               # Symlinked slash commands
-│   ├── skills/gido/                 # Symlinked skills
-│   ├── agents/gido/                 # Symlinked agents
-│   └── rules/gido/                  # Symlinked rules
+│   └── skills/gido/                 # Symlinked skills
 ├── CLAUDE.md                        # Project guidelines
 └── .gitignore                       # Git ignores
 ```
@@ -162,7 +159,7 @@ Creates new project directory.
 gido init . --platform claude
 ```
 
-Sets up Claude Code integration (commands, skills, agents, and rules).
+Sets up for Claude Code only.
 
 ### Minimal Template
 
@@ -210,20 +207,21 @@ Complete setup with:
 ### constitution.toml
 
 ```toml
-[[chapter_7.rules]]
-id = "K-TDD-001"
-rule = "프로덕션 코드 작성 전 실패하는 테스트를 먼저 작성한다"
-severity = "critical"
+[project]
+name = "my-project"
+version = "0.1.0"
 
-[[chapter_7.rules]]
-id = "K-SPEC-001"
-rule = "requirements.md에 없는 기능은 구현하지 않는다"
-severity = "critical"
+[development]
+# K-TDD-001: Tests before code
+test_first = true
+# K-TDD-002: No merge without tests
+require_tests = true
 
-[[chapter_10.rules]]
-id = "K-LAW_024"
-rule = "주민등록번호 등 고유식별정보를 AI에 입력하지 않는다"
-severity = "absolute"
+[quality]
+# Minimum test coverage
+min_coverage = 80
+# Max complexity
+max_complexity = 10
 ```
 
 ### preferences.toml
@@ -245,22 +243,17 @@ rfc2119_strict = true
 
 ## Claude Code Integration
 
-Automatically creates symlinks for GIDO commands, skills, agents, and rules:
+Automatically creates symlinks to GIDO skills:
 
 ```bash
-.claude/commands/gido → .gido/plugins/gido/commands/
-.claude/skills/gido   → .gido/plugins/gido/skills/
-.claude/agents/gido   → .gido/plugins/gido/agents/
-.claude/rules/gido    → .gido/plugins/gido/rules/
+.claude/skills/gido → .gido/plugins/gido/commands/
 ```
 
-Init may also add a `.claude/skills/gido/core` link for unified access to embedded GIDO plugin content.
-
-This makes GIDO slash commands, skill documents, agents, and rules available in Claude Code under the `gido` namespace.
+This makes all GIDO commands available as `/gido:*` skills in Claude Code.
 
 ## Web Dashboard
 
-Initialize attempts to start the web dashboard automatically. If startup fails, you can start it manually:
+Initialize sets up the web dashboard:
 
 ```bash
 gido web start

@@ -14,6 +14,7 @@ use clap::Subcommand;
 use colored::Colorize;
 use include_dir::{include_dir, Dir};
 use std::net::SocketAddr;
+use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use tower_http::cors::{Any, CorsLayer};
 
@@ -268,7 +269,14 @@ pub fn handle_web(action: WebAction) -> Result<(), String> {
                     #[cfg(unix)]
                     {
                         use std::process::Command;
-                        let _ = Command::new("kill").arg(pid.to_string()).status();
+                        // SIGINT (Ctrl+C) 전송 — graceful shutdown 트리거
+                        // SIGTERM 대신 SIGINT를 사용하면 tokio::signal::ctrl_c가
+                        // 이를 감지하여 Memvid Drop → commit()이 안전하게 실행됨
+                        let _ = Command::new("kill")
+                            .args(["-s", "INT", &pid.to_string()])
+                            .status();
+                        // graceful shutdown 대기 (Memvid commit 시간 확보)
+                        std::thread::sleep(std::time::Duration::from_secs(2));
                     }
                     #[cfg(windows)]
                     {
@@ -333,6 +341,9 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
     // MuseStore 생성
     let muse_store = gido::muse::shared_store::shared_muse_store()
         .map_err(|e| format!("Failed to open MUSE store: {e}"))?;
+
+    // Indexing-in-progress flag (prevents concurrent indexing)
+    let indexing_flag = Arc::new(AtomicBool::new(false));
 
     // API 라우터 (레이어 적용)
     let api_routes = Router::new()
@@ -584,10 +595,17 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         .route("/api/copula/gaps", axum::routing::get(get_gaps))
         .route("/api/copula/analysis", axum::routing::get(get_analysis))
         .route("/api/copula/index", axum::routing::post(trigger_index))
+        .route("/api/copula/export", axum::routing::post(export_graph))
+        .route("/api/copula/snapshots", axum::routing::get(list_snapshots).post(save_snapshot))
+        .route("/api/copula/snapshots/diff", axum::routing::get(diff_snapshots))
         .route("/api/copula/health", axum::routing::get(get_health))
+        .route("/api/copula/config", axum::routing::get(get_config).put(update_config))
+        .route("/api/copula/config/sources", axum::routing::post(add_source).delete(remove_source))
+        .route("/api/copula/config/browse", axum::routing::get(browse_directory))
         .layer(axum::extract::Extension(api_cache))
         .layer(axum::extract::Extension(scan_state))
         .layer(axum::extract::Extension(muse_store))
+        .layer(axum::extract::Extension(indexing_flag.clone()))
         .layer(cors);
 
     // 프로토타입 정적 파일 서빙 (파일시스템)
@@ -620,14 +638,58 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         }
     }
 
-    // 서버 시작
+    // 서버 시작 (graceful shutdown — memvid 파일 손상 방지)
     let listener = tokio::net::TcpListener::bind(addr)
         .await
         .map_err(|e| format!("포트 {} 바인드 실패: {}", port, e))?;
 
+    // Ctrl+C 또는 SIGTERM 시 Memvid Drop → commit()이 실행되도록
+    // graceful shutdown 신호 대기
+    let shutdown = async {
+        tokio::signal::ctrl_c()
+            .await
+            .expect("Failed to install Ctrl+C handler");
+        eprintln!("\n{} 서버를 안전하게 종료합니다...", "종료:".yellow());
+    };
+
+    // Auto-index copula on start if configured (non-blocking)
+    {
+        let config = gido::muse::copula::config::CopulaConfig::load_or_create();
+        if config.auto_index_on_start {
+            eprintln!("{} 코푸라 자동 인덱싱 (백그라운드)...", "인덱스:".cyan());
+            let flag = indexing_flag.clone();
+            tokio::spawn(async move {
+                flag.store(true, std::sync::atomic::Ordering::Relaxed);
+                match gido::muse::copula::indexer::CopulaIndexer::new().await {
+                    Ok(mut indexer) => match indexer.index_smart().await {
+                        Ok(result) => {
+                            eprintln!(
+                                "{} 인덱싱 완료: {} 노드, {} 엣지 ({}ms)",
+                                "인덱스:".cyan(),
+                                result.nodes_added,
+                                result.edges_added,
+                                result.duration_ms,
+                            );
+                        }
+                        Err(e) => {
+                            eprintln!("{} 인덱싱 오류 (무시함): {}", "경고:".yellow(), e);
+                        }
+                    },
+                    Err(e) => {
+                        eprintln!("{} 코푸라 인덱서 초기화 실패 (무시함): {}", "경고:".yellow(), e);
+                    }
+                }
+                flag.store(false, std::sync::atomic::Ordering::Relaxed);
+            });
+        }
+    }
+
     axum::serve(listener, app)
+        .with_graceful_shutdown(shutdown)
         .await
         .map_err(|e| format!("서버 오류: {}", e))?;
 
+    // Memview Drop이 호출되어 dirty 상태면 commit() 실행됨
+    // (shared_muse_store의 Arc가 여기서 해제됨)
     Ok(())
 }

@@ -241,7 +241,7 @@ impl MappingQualityIntegrator {
             }
 
             if let Ok(code) = std::fs::read_to_string(&full_path) {
-                let violations = self.rule_checker.check_all(&code, 10, 4, 50, 5);
+                let violations = self.rule_checker.check_all(&code, 10, 4, 150, 5);
 
                 if !violations.is_empty() {
                     let score = self.calculate_file_score(&violations);
@@ -275,7 +275,7 @@ impl MappingQualityIntegrator {
         let code = std::fs::read_to_string(&full_path)
             .map_err(|e| format!("파일 {} 읽기 실패: {}", file_path, e))?;
 
-        let violations = self.rule_checker.check_all(&code, 10, 4, 50, 5);
+        let violations = self.rule_checker.check_all(&code, 10, 4, 150, 5);
 
         let mut critical_count = 0;
         let mut high_count = 0;

@@ -1,4 +1,5 @@
 use super::mem::Memory;
+use super::research::ResearchOutput;
 
 /// Build prompt for sponte:ratio — Retrieval Reasoning + hypothesis generation
 pub fn build_ratio_prompt(
@@ -7,30 +8,44 @@ pub fn build_ratio_prompt(
     recent_results_summary: &str,
     round: u32,
 ) -> String {
-    build_ratio_prompt_with_dual_score(mem, program_md, recent_results_summary, round, None)
+    build_ratio_prompt_with_research(mem, program_md, recent_results_summary, round, None, None)
 }
 
-/// Dual-Score aware ratio prompt.
-/// instrument_status: Some((ready, score)) = dual-score 모드, None = 단일 메트릭
+/// Dual-Score aware ratio prompt (backward-compatible wrapper).
+/// instrument_status: Some((ready, score, name, threshold)) = dual-score 모드, None = 단일 메트릭
 pub fn build_ratio_prompt_with_dual_score(
     mem: &Memory,
     program_md: &str,
     recent_results_summary: &str,
     round: u32,
-    instrument_status: Option<(bool, f64, &str, f64)>, // (ready, score, name, threshold)
+    instrument_status: Option<(bool, f64, &str, f64)>,
+) -> String {
+    build_ratio_prompt_with_research(mem, program_md, recent_results_summary, round, instrument_status, None)
+}
+
+/// Full ratio prompt with optional research findings and dual-score status.
+/// research_output: Some when research phase was executed, None for baseline.
+pub fn build_ratio_prompt_with_research(
+    mem: &Memory,
+    program_md: &str,
+    recent_results_summary: &str,
+    round: u32,
+    instrument_status: Option<(bool, f64, &str, f64)>,
+    research_output: Option<&ResearchOutput>,
 ) -> String {
     let dual_score_section = match instrument_status {
         Some((ready, score, name, threshold)) => {
+            let gauge = super::matrix::render_dual_score(score, threshold, name, ready);
             if ready {
                 format!(
 "\n## Dual-Score 상태\n\
-도구 메트릭 ({name}): {score:.1} (threshold {threshold:.1} 이상 ✓)\n\
+{gauge}\n\
 → **outcome(주 메트릭) 개선에 집중하세요.**\n"
                 )
             } else {
                 format!(
 "\n## Dual-Score 상태 ⚠\n\
-도구 메트릭 ({name}): {score:.1} (threshold {threshold:.1} 미만 ✗)\n\
+{gauge}\n\
 → **도구/측정 인프라를 먼저 개선하세요.** outcome 메트릭은 도구가 신뢰할 수 있을 때까지 의미 없습니다.\n\
 예: 테스트 신뢰성 개선, 린터 오탐 수정, 스코어링 스크립트 보정 등\n"
                 )
@@ -39,13 +54,37 @@ pub fn build_ratio_prompt_with_dual_score(
         None => String::new(),
     };
 
+    let research_section = match research_output {
+        Some(ro) => {
+            let sources_list = ro
+                .sources
+                .iter()
+                .map(|s| format!("- [{:?}] {} (relevance: {:.0}%) — {}", s.source_type, s.location, s.relevance_score * 100.0, s.key_finding))
+                .collect::<Vec<_>>()
+                .join("\n");
+            format!(
+"\n## Research Findings\n\
+### Bottleneck Classification\n{bottleneck}\n\
+### Key Sources\n{sources}\n\
+### Preliminary Hypothesis\n{preliminary}\n\n\
+→ Research suggests focusing on **{bottleneck}** type optimizations.\n\
+→ Cite research sources in your Retrieval Reasoning using [SRC] tags.\n",
+                bottleneck = ro.bottleneck.as_str(),
+                sources = sources_list,
+                preliminary = ro.preliminary_hypothesis,
+            )
+        }
+        None => String::new(),
+    };
+
     format!(
         r#"# Sponte Ratio — Round {round}
 
 당신은 sponte:ratio 에이전트입니다. 실험 결과를 분석하고 다음 가설을 생성합니다.
-{dual_score_section}
+{dual_score_section}{research_section}
 ## goal.md
 {program_md}
+{alignment_reminder}
 
 ## memory.md 현재 상태
 ### Confirmed Facts
@@ -92,8 +131,10 @@ pub fn build_ratio_prompt_with_dual_score(
 ### Hypothesis
 - What: (구체적 변경 내용, 파일 경로 포함)
 - Why: (Retrieval Reasoning과 연결, [RN] 태그 사용)
-- Expected: (예상 결과)
+- Expected: (예상 결과 — 반드시 metric 변화 방향과 크기 명시, 예: "reduce warnings by 10")
 - Risk: (실패 시 배울 수 있는 것)
+
+⚠ Checkpoint 검증: 가설은 반드시 (1) 수정할 구체적 파일 경로, (2) 예상 metric 변화 방향과 크기를 포함해야 함. 누락 시 Pre-Corpus checkpoint에서 거부됩니다.
 
 ## Budget
 Aim to complete in 10-15 tool calls.
@@ -104,6 +145,12 @@ Aim to complete in 10-15 tool calls.
         bad = format_entries(&mem.bad_patterns),
         useful = format_entries(&mem.useful_patterns),
         strategy_skills = format_entries(&mem.strategy_skills),
+        alignment_reminder = if round > 0 && round.is_multiple_of(5) {
+            let goal_preview: String = program_md.chars().take(200).collect();
+            format!("\nALIGNMENT CHECK: goal summary: {}\nEnsure your hypothesis directly addresses this goal.", goal_preview.lines().next().unwrap_or(""))
+        } else {
+            String::new()
+        },
     )
 }
 
@@ -158,7 +205,9 @@ pub fn build_ratio_belief_update_prompt(
     metric_before: f64,
     metric_after: f64,
     round: u32,
+    direction: &str,
 ) -> String {
+    let viz = super::matrix::render_before_after(metric_before, metric_after, direction);
     format!(
         r#"# Sponte Ratio — Belief Update (Round {round})
 
@@ -168,6 +217,7 @@ pub fn build_ratio_belief_update_prompt(
 - 설명: {experiment_description}
 - 판정: {verdict}
 - 메트릭: {metric_before} → {metric_after}
+- {viz}
 
 ## 현재 memory.md
 {mem_md}

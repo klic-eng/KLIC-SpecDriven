@@ -5,7 +5,7 @@ import type { CodeFileViolation } from '../../api/quality';
 
 // TRUST+ 5개 카테고리 (가중치 0.2)
 // eslint-disable-next-line react-refresh/only-export-components
-export const TRUST5_CATEGORIES = [
+export const TRUST10_CATEGORIES = [
   {
     key: 't_map',
     letter: 'T',
@@ -71,7 +71,7 @@ export const TRUST5_CATEGORIES = [
 
 export type QualityData = {
   overall_score: number;
-  trust5: {
+  trust10: {
     traceability: number;
     tested: number;
     rapid: number;

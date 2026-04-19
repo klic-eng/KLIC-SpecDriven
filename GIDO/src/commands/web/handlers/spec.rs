@@ -6,7 +6,7 @@ use axum::{extract::Path, http::StatusCode, response::Json};
 
 use super::super::helpers::*;
 use super::super::types::*;
-use crate::analyzers::SpecTrust5Analyzer;
+use crate::analyzers::SpecTrust10Analyzer;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 대시보드 핸들러
@@ -141,10 +141,10 @@ async fn get_spec_detail(id: &str) -> Result<Json<SpecDetail>, StatusCode> {
     };
 
     // TRUST 5 스펙 품질 분석 수행
-    let analyzer = SpecTrust5Analyzer::new(&spec_dir);
+    let analyzer = SpecTrust10Analyzer::new(&spec_dir);
     let analysis = analyzer.analyze();
 
-    let trust5 = Trust5Scores {
+    let trust10 = Trust10Scores {
         traceability: analysis.traceability,
         tested: analysis.tested,
         rapid: analysis.rapid,
@@ -155,7 +155,7 @@ async fn get_spec_detail(id: &str) -> Result<Json<SpecDetail>, StatusCode> {
         secured: analysis.secured,
         test_driven: analysis.test_driven,
         trackable: analysis.trackable,
-        details: Trust5ScoreDetails {
+        details: Trust10ScoreDetails {
             has_rtm: analysis.details.has_rtm,
             rtm_entries: analysis.details.rtm_entries,
             requirement_to_design_link: analysis.details.requirement_to_design_link,
@@ -221,7 +221,7 @@ async fn get_spec_detail(id: &str) -> Result<Json<SpecDetail>, StatusCode> {
         },
         quality: SpecQuality {
             overall_score: analysis.overall_score(),
-            trust5,
+            trust10,
         },
     }))
 }

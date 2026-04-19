@@ -1,5 +1,5 @@
 ---
-name: code:analyze
+name: gido:code:analyze
 description: 코드 구조·의존성·복잡도 분석
 cli_command: gido code analyze <path> [options]
 category: analysis

@@ -1,5 +1,5 @@
 ---
-name: check:security
+name: gido:check:security
 description: OWASP Top 10 기반 보안 취약점 검사
 cli_command: gido check security <path>
 category: check
@@ -56,13 +56,6 @@ Scan code for security vulnerabilities including OWASP Top 10, injection attacks
 
 **Core principle**: Security is not optional. Vulnerabilities are liabilities.
 
-## Evidence Requirements
-
-모든 보안 판단은 반드시 관측 가능한 근거와 함께 제시한다.
-가능한 근거는 코드 패턴, 입력 흐름, 설정 상태, 의존성 정보, 실행 결과로 제한한다.
-
-근거가 불충분한 경우 취약점으로 단정하지 않고, "가능성", "추정", "추가 검증 필요"로 낮춰 표현한다.
-
 ## When to Use
 
 **Use when:**
@@ -76,19 +69,6 @@ Scan code for security vulnerabilities including OWASP Top 10, injection attacks
 **Don't use when:**
 - Just checking code style (use `/gido:check:quality` instead)
 - Compliance focused only (use `/gido:check:compliance` instead)
-
-## Output Format
-
-보안 검사 결과는 다음 순서를 따른다:
-
-1. **Evidence** — 어떤 코드, 설정, 입력 흐름, 또는 결과가 근거인지
-2. **Rebuttal / Limits** — 이 판단이 틀릴 수 있는 조건, 추가 검증 필요 사항
-3. **Conclusion** — 최종 위험 판단과 권장 조치
-
-## Counter-Check
-
-각 HIGH 이상 판단에 대해, "이 판단이 과잉탐지(false positive)일 가능성은 무엇인가?"를 한 번 이상 검토한다.
-반례가 충분하면 확신도를 낮추거나 결과를 보류한다.
 
 ## CLI Command
 
@@ -123,7 +103,7 @@ gido check security <path> [options]
 | **A03: Injection** | SQL, NoSQL, Command, LDAP injection | CRITICAL |
 | **A04: Insecure Design** | Missing security headers | HIGH |
 | **A05: Security Misconfiguration** | Default credentials, debug mode | HIGH |
-| **A06: Vulnerable Components** | Outdated dependencies with CVEs (이중 시점 검색 필수) | HIGH |
+| **A06: Vulnerable Components** | Outdated dependencies with CVEs | HIGH |
 | **A07: Auth Failures** | Weak password policies | HIGH |
 | **A08: Data Integrity** | Missing digital signatures | MEDIUM |
 | **A09: Logging Failures** | Sensitive data in logs | MEDIUM |
@@ -285,10 +265,6 @@ graph LR
 - **Fix CRITICAL First**: Prioritize by severity
 - **Use --fix**: Auto-fix safe issues
 - **Check Dependencies**: Run regularly for CVEs
-- **Dual-Perspective Search**: 의존성 보안 검사 시 이중 시점 검색 수행
-  - 실무적: "{crate/package} security best practices"
-  - 비판적: "{crate/package} CVE vulnerability advisory"
-  - `cargo audit` / `npm audit` 결과와 웹 검색 결과를 교차 검증
 - **Review Secrets**: Never commit keys/tokens
 
 ## Troubleshooting

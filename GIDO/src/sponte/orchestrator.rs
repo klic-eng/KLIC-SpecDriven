@@ -167,6 +167,7 @@ pub fn build_recent_results_summary(
     track: &Track,
     project: &str,
     max_entries: usize,
+    direction: &str,
 ) -> Result<String, String> {
     let results_path = track.experiments_path(sponte_root, project);
     let all_results = results::load_results(&results_path)?;
@@ -189,7 +190,12 @@ pub fn build_recent_results_summary(
         })
         .collect();
 
-    Ok(lines.join("\n"))
+    let timeline = super::matrix::render_metric_timeline(
+        &all_results.iter().rev().take(max_entries).cloned().collect::<Vec<_>>(),
+        direction,
+    );
+
+    Ok(format!("{}\n{}", lines.join("\n"), timeline))
 }
 
 /// Run one experiment round: ratio → corpus → metric → veritas → belief update.
@@ -209,7 +215,13 @@ pub fn run_experiment_round(
     // 1. Ratio: Retrieval Reasoning + hypothesis generation
     let program_md = std::fs::read_to_string(ctx.track.goal_path(&ctx.sponte_root, &ctx.project))
         .map_err(|e| format!("goal.md 읽기 실패: {e}"))?;
-    let recent_summary = build_recent_results_summary(&ctx.sponte_root, &ctx.track, &ctx.project, 5)?;
+    let recent_summary = build_recent_results_summary(
+        &ctx.sponte_root,
+        &ctx.track,
+        &ctx.project,
+        5,
+        &ctx.metric_config.metric.direction,
+    )?;
 
     let ratio_prompt =
         super::dispatch::build_ratio_prompt(mem, &program_md, &recent_summary, ctx.round);
@@ -338,6 +350,53 @@ pub fn run_experiment_round(
         );
     }
 
+    // 2.5 Pre-Corpus checkpoint (SpecTune intermediate verification)
+    let pre_corpus_check = super::checkpoints::checkpoint_pre_corpus(
+        &hypothesis_text, &program_md, mem,
+    );
+    if !pre_corpus_check.passed {
+        eprintln!(
+            "  {} Pre-Corpus checkpoint FAILED: {}",
+            "!".red(),
+            pre_corpus_check.message
+        );
+        mem.apply_update(BeliefUpdate::Crash {
+            round: ctx.round,
+            pattern: format!("Pre-Corpus checkpoint: {}", pre_corpus_check.message),
+        });
+        return Ok(ExperimentOutcome {
+            verdict: Verdict::Crash,
+            metric_value: 0.0,
+            hypothesis_text,
+            belief_update_text: format!("CRASH — Pre-Corpus: {}", pre_corpus_check.message),
+            commit_hash: pre_experiment_hash,
+            guard_snapshots: None,
+        });
+    }
+    println!(
+        "  {} Pre-Corpus checkpoint PASSED",
+        "✓".green()
+    );
+
+    // 2.7 Plan Compliance: check goal alignment (arXiv:2604.12147)
+    let alignment = super::compliance::check_goal_alignment(
+        &hypothesis_text, &program_md, &[], ctx.round,
+    );
+    if alignment.alignment_score < 0.3 {
+        eprintln!(
+            "  {} Low goal alignment: {:.2} — {}",
+            "⚠".yellow(),
+            alignment.alignment_score,
+            alignment.recommendation.as_deref().unwrap_or("review hypothesis")
+        );
+    }
+    // Check plan complexity once (log warning if too complex)
+    if ctx.round == 1 {
+        if let Some(warning) = super::compliance::should_warn_complexity(&program_md) {
+            eprintln!("  {} {}", "⚠".yellow(), warning);
+        }
+    }
+
     // 3. Corpus: hypothesis implementation (needs file editing permissions)
     let corpus_prompt =
         super::dispatch::build_corpus_prompt(&hypothesis_text, &program_md, ctx.track.as_str());
@@ -377,6 +436,35 @@ pub fn run_experiment_round(
     }
 
     let commit_hash = get_current_commit_hash(&project_root).unwrap_or_default();
+
+    // 3.7 Pre-Metric checkpoint (verify Corpus produced actual changes)
+    let pre_metric_check = super::checkpoints::checkpoint_pre_metric(
+        &project_root, &hypothesis_text,
+    );
+    if !pre_metric_check.passed {
+        eprintln!(
+            "  {} Pre-Metric checkpoint FAILED: {}",
+            "!".red(),
+            pre_metric_check.message
+        );
+        git_reset_hard_to(&project_root, &pre_experiment_hash)?;
+        mem.apply_update(BeliefUpdate::Crash {
+            round: ctx.round,
+            pattern: format!("Pre-Metric checkpoint: {}", pre_metric_check.message),
+        });
+        return Ok(ExperimentOutcome {
+            verdict: Verdict::Crash,
+            metric_value: 0.0,
+            hypothesis_text,
+            belief_update_text: format!("CRASH — Pre-Metric: {}", pre_metric_check.message),
+            commit_hash: pre_experiment_hash,
+            guard_snapshots: None,
+        });
+    }
+    println!(
+        "  {} Pre-Metric checkpoint PASSED",
+        "✓".green()
+    );
 
     // 4. Metric evaluation (track-specific)
     let (value, _metric_log) = match ctx.track {
@@ -663,6 +751,7 @@ pub fn run_experiment_round(
         metric_before,
         value,
         ctx.round,
+        &ctx.metric_config.metric.direction,
     );
 
     let belief_update_text = match agent_call_with_retry(&belief_prompt, &project_root, "sonnet", 3)

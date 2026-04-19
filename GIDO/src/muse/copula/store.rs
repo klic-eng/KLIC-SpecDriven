@@ -287,6 +287,44 @@ impl CopulaStore {
         self.skipped_entries
     }
 
+    /// Delete nodes by source file and their connected edges.
+    ///
+    /// Used for incremental re-indexing: removes stale nodes from a changed file,
+    /// plus any edges connected to those nodes.
+    /// Returns (nodes_removed, edges_removed).
+    pub async fn delete_by_source(
+        &mut self,
+        node_ids: &[String],
+    ) -> Result<(usize, usize), String> {
+        let node_set: std::collections::HashSet<&String> = node_ids.iter().collect();
+
+        // Find edges connected to any of these nodes
+        let edges_to_remove: Vec<String> = self
+            .edges
+            .iter()
+            .filter(|(_, edge)| node_set.contains(&edge.source) || node_set.contains(&edge.target))
+            .map(|(id, _)| id.clone())
+            .collect();
+
+        let edges_removed = edges_to_remove.len();
+
+        // Remove edges (tombstone each)
+        for edge_id in &edges_to_remove {
+            self.remove_edge(edge_id).await?;
+        }
+
+        // Remove nodes (tombstone each)
+        let mut nodes_removed = 0;
+        for node_id in node_ids {
+            if self.nodes.contains_key(node_id) {
+                self.remove_node(node_id).await?;
+                nodes_removed += 1;
+            }
+        }
+
+        Ok((nodes_removed, edges_removed))
+    }
+
     // ── Internal ───────────────────────────────────────────
 
     async fn load(&mut self) -> Result<(), String> {

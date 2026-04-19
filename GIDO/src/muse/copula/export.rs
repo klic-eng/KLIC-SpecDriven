@@ -1,5 +1,17 @@
 use std::path::Path;
 
+fn safe_filename(value: &str) -> String {
+    value
+        .chars()
+        .map(|ch| match ch {
+            'a'..='z' | 'A'..='Z' | '0'..='9' | '-' | '_' => ch,
+            _ => '-',
+        })
+        .collect::<String>()
+        .trim_matches('-')
+        .to_string()
+}
+
 use serde::Serialize;
 
 use super::community::Community;
@@ -137,7 +149,8 @@ impl CopulaExporter {
 
         // Community pages
         for tree in &self.trees {
-            let filename = format!("{}-community.md", tree.community_id);
+            let base = safe_filename(&tree.community_id);
+            let filename = format!("{}-community.md", if base.is_empty() { "community" } else { &base });
             let mut page = format!("# {}\n\n", tree.root.title);
 
             for child in &tree.root.children {
@@ -269,6 +282,26 @@ mod tests {
 
         let index = std::fs::read_to_string(dir.path().join("wiki").join("INDEX.md")).unwrap();
         assert!(index.contains("Copula Knowledge Graph"));
+    }
+
+    #[test]
+    fn test_export_obsidian_sanitizes_filename() {
+        let dir = TempDir::new().unwrap();
+        let exporter = make_exporter(vec![CopulaNode {
+            id: "gido://copula/code/src/lacuna/types.rs::LayerResult".to_string(),
+            ..make_node("n1")
+        }]);
+        exporter
+            .export(ExportFormat::Obsidian, dir.path())
+            .unwrap();
+
+        let wiki_dir = dir.path().join("wiki");
+        let entries = std::fs::read_dir(&wiki_dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().to_string())
+            .collect::<Vec<_>>();
+        assert!(entries.iter().any(|name| name.ends_with("-community.md")));
+        assert!(!entries.iter().any(|name| name.contains('/')));
     }
 
     #[test]

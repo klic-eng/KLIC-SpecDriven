@@ -5,6 +5,8 @@ pub struct StrategyHealth {
     pub consecutive_no_improvement: u32,
     pub lateral_thinking_triggered: bool,
     pub last_improvement_round: Option<u32>,
+    /// Recent goal alignment scores (last N rounds)
+    pub recent_alignment_scores: Vec<f64>,
 }
 
 impl StrategyHealth {
@@ -26,9 +28,19 @@ impl StrategyHealth {
         }
     }
 
+    /// Record a goal alignment score for this round.
+    pub fn record_alignment(&mut self, score: f64) {
+        self.recent_alignment_scores.push(score);
+        // Keep only last 5 scores
+        if self.recent_alignment_scores.len() > 5 {
+            self.recent_alignment_scores.remove(0);
+        }
+    }
+
     pub fn reset(&mut self) {
         self.consecutive_no_improvement = 0;
         self.lateral_thinking_triggered = false;
+        self.recent_alignment_scores.clear();
     }
 
     /// Check if lateral thinking mode should be activated
@@ -39,6 +51,17 @@ impl StrategyHealth {
     /// Check if the strategy should pause (hard cap reached)
     pub fn should_pause(&self) -> bool {
         self.consecutive_no_improvement >= 10
+    }
+
+    /// Check if strategy should realign with goal.md (Plan Compliance).
+    /// Returns true if average alignment over last 5 rounds drops below 0.4.
+    pub fn should_realign(&self) -> bool {
+        if self.recent_alignment_scores.len() < 3 {
+            return false;
+        }
+        let avg: f64 = self.recent_alignment_scores.iter().sum::<f64>()
+            / self.recent_alignment_scores.len() as f64;
+        avg < 0.4
     }
 }
 
@@ -95,6 +118,41 @@ mod tests {
         h.reset();
         assert_eq!(h.consecutive_no_improvement, 0);
         assert!(!h.lateral_thinking_triggered);
+    }
+
+    #[test]
+    fn test_should_realign_with_low_scores() {
+        let mut h = StrategyHealth::new();
+        h.record_alignment(0.2);
+        h.record_alignment(0.1);
+        h.record_alignment(0.3);
+        assert!(h.should_realign());
+    }
+
+    #[test]
+    fn test_should_not_realign_with_good_scores() {
+        let mut h = StrategyHealth::new();
+        h.record_alignment(0.6);
+        h.record_alignment(0.5);
+        h.record_alignment(0.7);
+        assert!(!h.should_realign());
+    }
+
+    #[test]
+    fn test_should_not_realign_with_few_scores() {
+        let mut h = StrategyHealth::new();
+        h.record_alignment(0.1);
+        h.record_alignment(0.1);
+        assert!(!h.should_realign()); // Need at least 3
+    }
+
+    #[test]
+    fn test_alignment_scores_capped_at_five() {
+        let mut h = StrategyHealth::new();
+        for _ in 0..10 {
+            h.record_alignment(0.5);
+        }
+        assert_eq!(h.recent_alignment_scores.len(), 5);
     }
 
     #[test]

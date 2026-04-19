@@ -2,6 +2,7 @@ use std::fs;
 use std::path::Path;
 
 use super::metric::GuardDef;
+use super::research::{parse_research_config, ResearchConfig};
 use super::Track;
 
 fn toml_string(value: &str) -> String {
@@ -170,7 +171,7 @@ completeness = {comp}
 constitution = {const_}
 
 [commands]
-trust_plus = "gido spec validate --trust5 --json"
+trust_plus = "gido spec validate --trust10 --json"
 ears = "gido spec validate --ears --json"
 gap = "gido analyze gap --json"
 constitution = "gido check compliance --json"
@@ -440,4 +441,13 @@ stability_weight = 0.15
 "#;
     fs::write(base.join("meta.toml"), content)
         .map_err(|e| format!("meta.toml 쓰기 실패: {e}"))
+}
+
+/// Read research config from goal.md, falling back to defaults.
+pub fn load_research_config(goal_path: &Path) -> ResearchConfig {
+    let content = match std::fs::read_to_string(goal_path) {
+        Ok(c) => c,
+        Err(_) => return ResearchConfig::default(),
+    };
+    parse_research_config(&content)
 }

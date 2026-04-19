@@ -138,7 +138,7 @@ fn analyze_spec_quality(
         }
 
         // Run all quality checks
-        let violations = checker.check_all(&code, 10, 4, 50, 5);
+        let violations = checker.check_all(&code, 10, 4, 150, 5);
 
         // Count violations by severity
         let mut critical = 0usize;

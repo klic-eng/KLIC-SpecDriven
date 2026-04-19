@@ -320,7 +320,7 @@ For each implementation task:
 
 | Date | Task | Status | Notes |
 |------|------|--------|-------|
-| 2026-02-10 | Initial planning | ✅ | Spec 및 Design 완료 |
+| 2026-02-10 | Initial planning | 🟢 | Spec 및 Design 완료 |
 
 ---
 

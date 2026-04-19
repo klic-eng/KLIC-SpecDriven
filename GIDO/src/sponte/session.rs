@@ -1,3 +1,4 @@
+use serde::{Deserialize, Serialize};
 use std::path::Path;
 
 #[derive(Debug, Clone)]
@@ -12,7 +13,7 @@ pub struct Session {
     pub next_candidates: Vec<String>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ExperimentRecord {
     pub id: String,
     pub score_before: Option<f64>,
@@ -21,6 +22,15 @@ pub struct ExperimentRecord {
     pub description: String,
     pub retrieval_reasoning: String,
     pub belief_update: String,
+    /// Research phase output (populated when research=true).
+    pub research_bottleneck: Option<String>,
+    /// Sources consulted during research phase.
+    pub research_sources: Vec<String>,
+    /// Research phase duration in ms.
+    pub research_duration_ms: Option<u64>,
+    /// Lines changed by this experiment (for change_efficiency metric).
+    pub lines_added: usize,
+    pub lines_removed: usize,
 }
 
 impl Session {
@@ -83,6 +93,22 @@ impl Session {
             out.push_str(&format!("- Status: {}\n\n", exp.status));
             out.push_str("#### Belief Update\n");
             out.push_str(&format!("{}\n\n", exp.belief_update));
+            if exp.research_bottleneck.is_some() || !exp.research_sources.is_empty() {
+                out.push_str("#### Research Phase\n");
+                if let Some(ref bottleneck) = exp.research_bottleneck {
+                    out.push_str(&format!("- Bottleneck: {bottleneck}\n"));
+                }
+                if !exp.research_sources.is_empty() {
+                    out.push_str("- Sources:\n");
+                    for src in &exp.research_sources {
+                        out.push_str(&format!("  - {src}\n"));
+                    }
+                }
+                if let Some(ms) = exp.research_duration_ms {
+                    out.push_str(&format!("- Duration: {ms}ms\n"));
+                }
+                out.push('\n');
+            }
         }
 
         if !self.next_candidates.is_empty() {
@@ -145,6 +171,9 @@ fn parse_experiment_blocks(content: &str) -> Vec<ExperimentRecord> {
     let mut status = String::new();
     let mut score_before: Option<f64> = None;
     let mut score_after: f64 = 0.0;
+    let mut research_bottleneck: Option<String> = None;
+    let mut research_sources: Vec<String> = Vec::new();
+    let mut research_duration_ms: Option<u64> = None;
 
     for line in content.lines() {
         let trimmed = line.trim();
@@ -160,6 +189,11 @@ fn parse_experiment_blocks(content: &str) -> Vec<ExperimentRecord> {
                     description: description.clone(),
                     retrieval_reasoning: reasoning_buf.trim().to_string(),
                     belief_update: update_buf.trim().to_string(),
+                    research_bottleneck: research_bottleneck.take(),
+                    research_sources: std::mem::take(&mut research_sources),
+                    research_duration_ms,
+                    lines_added: 0,
+                    lines_removed: 0,
                 });
             }
             current_id = Some(rest.to_string());
@@ -170,6 +204,9 @@ fn parse_experiment_blocks(content: &str) -> Vec<ExperimentRecord> {
             status.clear();
             score_before = None;
             score_after = 0.0;
+            research_bottleneck = None;
+            research_sources.clear();
+            research_duration_ms = None;
         } else if let Some(score_line) = trimmed.strip_prefix("Score:") {
             // Parse "Score: baseline → 42.5" or "Score: 40.0 → 42.5"
             let parts: Vec<&str> = score_line.splitn(2, '\u{2192}').collect();
@@ -184,6 +221,8 @@ fn parse_experiment_blocks(content: &str) -> Vec<ExperimentRecord> {
             current_section = Some("experiment");
         } else if trimmed == "#### Belief Update" {
             current_section = Some("update");
+        } else if trimmed == "#### Research Phase" {
+            current_section = Some("research");
         } else if trimmed.starts_with("#### ")
             || trimmed.starts_with("### ")
             || trimmed.starts_with("## ")
@@ -206,6 +245,22 @@ fn parse_experiment_blocks(content: &str) -> Vec<ExperimentRecord> {
                         status = st.trim().to_string();
                     }
                 }
+                Some("research") => {
+                    if let Some(b) = trimmed.strip_prefix("- Bottleneck:") {
+                        research_bottleneck = Some(b.trim().to_string());
+                    } else if trimmed.starts_with("- Duration:") {
+                        if let Some(ms_str) = trimmed.split(':').nth(1) {
+                            research_duration_ms = ms_str
+                                .trim()
+                                .trim_end_matches("ms")
+                                .trim()
+                                .parse()
+                                .ok();
+                        }
+                    } else if let Some(src) = trimmed.strip_prefix("  - ") {
+                        research_sources.push(src.trim().to_string());
+                    }
+                }
                 _ => {}
             }
         }
@@ -221,6 +276,11 @@ fn parse_experiment_blocks(content: &str) -> Vec<ExperimentRecord> {
             description,
             retrieval_reasoning: reasoning_buf.trim().to_string(),
             belief_update: update_buf.trim().to_string(),
+            research_bottleneck,
+            research_sources,
+            research_duration_ms,
+            lines_added: 0,
+            lines_removed: 0,
         });
     }
 

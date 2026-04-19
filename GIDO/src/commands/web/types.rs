@@ -98,7 +98,7 @@ pub struct SpecDetail {
 #[derive(Serialize)]
 pub struct SpecQuality {
     pub overall_score: f64,
-    pub trust5: Trust5Scores,
+    pub trust10: Trust10Scores,
 }
 
 #[derive(Serialize)]
@@ -343,12 +343,12 @@ pub struct DeficiencySuggestionDto {
 #[derive(Serialize)]
 pub struct QualityResponse {
     pub overall_score: f64,
-    pub trust5: Trust5Scores,
+    pub trust10: Trust10Scores,
     pub security: SecurityStatus,
 }
 
 #[derive(Serialize)]
-pub struct Trust5Scores {
+pub struct Trust10Scores {
     // NIA-TRUST+ (10개 요소)
     pub traceability: f64, // T - Traceability: 추적성
     pub tested: f64,       // T - Tested: 검증 완료
@@ -361,11 +361,11 @@ pub struct Trust5Scores {
     pub test_driven: f64,  // T - Test-driven: 테스트 주도
     pub trackable: f64,    // T - Trackable: 추적 가능성
     // 상세 정보
-    pub details: Trust5ScoreDetails,
+    pub details: Trust10ScoreDetails,
 }
 
 #[derive(Serialize)]
-pub struct Trust5ScoreDetails {
+pub struct Trust10ScoreDetails {
     // Traceability - 추적성
     pub has_rtm: bool,
     pub rtm_entries: usize,
