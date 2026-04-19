@@ -42,6 +42,11 @@ Thumbs.db
 .gido/muse/knowledge.muse
 .gido/muse/knowledge.muse.bak
 
+# GIDO Copula generated outputs (graph DB, snapshots, auto-generated wiki)
+.gido/copula/json/
+.gido/copula/snapshots/
+.gido/copula/obsidian/
+
 # OAuth tokens (K-SEC-001)
 .gido/auth.json
 
