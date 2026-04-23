@@ -7,6 +7,7 @@ use std::path::PathBuf;
 
 use super::command_loader::{CommandDefinition, CommandLoader};
 use super::context_builder::{ContextBuilder, SpecContext};
+use super::router::{infer_category, DelegationCategory};
 use super::LlmClient;
 
 use crate::compliance::pii_filter;
@@ -22,6 +23,9 @@ pub struct ExecuteRequest {
     pub input: Option<String>,
     /// LLM 제공자 (auto, glm, anthropic, openai, gemini, custom)
     pub provider: Option<String>,
+    /// Delegation category (auto-inferred if None)
+    #[serde(default)]
+    pub category: Option<DelegationCategory>,
 }
 
 /// 실행 결과
@@ -217,10 +221,13 @@ impl LlmExecutor {
             }
         }
 
-        // 4. LLM 호출 (router 우선, 없으면 기존 LlmClient)
+        // 4. LLM 호출 (router with category routing, fallback to LlmClient)
         let (response, provider) = if let Some(ref router) = self.router {
+            let category = request.category.unwrap_or_else(|| {
+                infer_category(&request.command, prompt.len())
+            });
             let provider = router.cloud_provider().to_string();
-            match router.send_message(&prompt) {
+            match router.send_message_category(&prompt, category) {
                 Ok(resp) => (resp, provider),
                 Err(e) => {
                     return ExecuteResult {
@@ -370,7 +377,18 @@ impl LlmExecutor {
             }
         };
 
-        match client.send_message(&prompt) {
+        // Use category-based routing for SSE path too
+        let category = request.category.unwrap_or_else(|| {
+            infer_category(&request.command, prompt.len())
+        });
+
+        let send_result = if let Some(ref router) = self.router {
+            router.send_message_category(&prompt, category)
+        } else {
+            client.send_message(&prompt)
+        };
+
+        match send_result {
             Ok(response) => {
                 // 응답을 청크로 분할 (실제 스트리밍은 아님)
                 for chunk in response.split("\n\n") {

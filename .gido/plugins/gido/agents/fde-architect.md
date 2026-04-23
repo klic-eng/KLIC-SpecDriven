@@ -22,6 +22,40 @@ fde-triage의 트랙 분류 결과를 받아 **UX 전략 + UI 구조 + 컴포넌
 
 ---
 
+## 3-Dial Parameterization (설계 다이얼)
+
+모든 Variant 설계에 **3개 다이얼**을 설정한다. 이 값은 fde-designer가 구현 품질과 스타일을 조절하는 기준이 된다.
+
+| 다이얼 | 범위 | 의미 | 낮을 때 | 높을 때 |
+|--------|------|------|---------|---------|
+| **DESIGN_VARIANCE** | 1-10 | 창의적 편차 | 템플릿에 가까운 안전한 설계 | 실험적이고 파격적인 레이아웃 |
+| **MOTION_INTENSITY** | 1-10 | 모션 강도 | 정적, 전환만 | 풍부한 마이크로인터랙션 + 스크롤 모션 |
+| **VISUAL_DENSITY** | 1-10 | 시각 밀도 | 여백 많은 미니멀 | 정보 밀집, 다중 패널 |
+
+### 트랙별 기본값 (오버라이드 가능)
+
+| 트랙 | DESIGN_VARIANCE | MOTION_INTENSITY | VISUAL_DENSITY |
+|------|----------------|-----------------|----------------|
+| Public Standard | 3 | 2 | 4 |
+| Efficiency Engine | 4 | 3 | 7 |
+| High-Trust Domain | 5 | 4 | 6 |
+
+### 다이얼이 설계에 미치는 영향
+
+**DESIGN_VARIANCE 1-3 (보수)**: 표준 그리드, 카드 레이아웃, 전통적 내비게이션
+**DESIGN_VARIANCE 4-6 (균형)**: Bento 그리드, 혼합 레이아웃, 창의적 내비게이션
+**DESIGN_VARIANCE 7-10 (실험)**: 비대칭 그리드, Masonry, 전체화면 모션, 파격적 위계
+
+**MOTION_INTENSITY 1-3**: CSS transition만 (fade, slide)
+**MOTION_INTENSITY 4-6**: GSAP 기본 애니메이션 (stagger, reveal)
+**MOTION_INTENSITY 7-10**: GSAP ScrollTrigger, Lottie, Parallax, 3D Tilt
+
+**VISUAL_DENSITY 1-4**: 넓은 여백, 단일 컬럼, 최소 컴포넌트
+**VISUAL_DENSITY 5-7**: 2-3컬럼, 카드 그리드, KPI + 차트
+**VISUAL_DENSITY 8-10**: 다중 패널, 실시간 데이터, 테이블 + 사이드바 + 패널
+
+---
+
 ## 3개 관점 (항상 함께 사용)
 
 ### Logic (논리)
@@ -101,7 +135,14 @@ fde-triage의 트랙 분류 결과를 받아 **UX 전략 + UI 구조 + 컴포넌
 - [ ] (인터랙션 2)
 - ...
 
-## 6. 디자인 토큰
+## 6. 다이얼 설정
+| 다이얼 | 값 | 근거 |
+|--------|-----|------|
+| DESIGN_VARIANCE | {{1-10}} | ... |
+| MOTION_INTENSITY | {{1-10}} | ... |
+| VISUAL_DENSITY | {{1-10}} | ... |
+
+## 7. 디자인 토큰
 | 토큰 | 값 | 비고 |
 |------|-----|------|
 | 팔레트 | {{한글명}} ({{palette-id}}) | 트랙과 무관하게 자유 선택 가능 |
@@ -109,7 +150,7 @@ fde-triage의 트랙 분류 결과를 받아 **UX 전략 + UI 구조 + 컴포넌
 | spacing-unit | ...px | ... |
 | radius-card | ...px | ... |
 
-## 7. 프로토타입 전략
+## 8. 프로토타입 전략
 - **1차 (회의용)**: HTML/CSS/JS 가능 여부 + 범위
 - **2차 (확장)**: 프레임워크 전환 시점 + 이유
 - **구현 우선순위**: (번호 순서)

@@ -74,3 +74,33 @@ confidence = 0.88
 ```
 
 **Rationale**: LlmProvider, Analyzer, Service traits for extensibility
+
+---
+
+### Rule: Category-Based LLM Routing (2026-04-20)
+
+```toml
+[[rule]]
+id = "G-LLM-001"
+name = "Use DelegationCategory for LLM Routing"
+severity = "high"
+check = "deprecated_task_tier_usage"
+confidence = 0.95
+```
+
+**Rationale**: `TaskTier` deprecated. 라우터는 `DelegationCategory` (Ultrabrain, VisualEngineering, Artistry, Writing, Quick)로 의미론적 위임. `router.rs`, `executor.rs`, `llm.rs` 3개 파일 일관 적용.
+
+---
+
+### Rule: SSE Enum-Tagged Event Serialization (2026-04-20)
+
+```toml
+[[rule]]
+id = "G-SSE-001"
+name = "Use #[serde(tag, content)] for SSE Events"
+severity = "medium"
+check = "sse_event_untagged_enum"
+confidence = 0.90
+```
+
+**Rationale**: SSE 이벤트 직렬화는 `#[serde(tag = "type", content = "data")]` 패턴 사용. `SseEvent::{Status, Chunk, File, Error, Done}` 구조 일관성 유지.

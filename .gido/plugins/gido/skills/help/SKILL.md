@@ -146,7 +146,7 @@ gido help [command] [options]
 
 | Command | Description |
 |---------|-------------|
-| `gido harness [topic]` | Route work through intake, decision, delivery, ux, assurance, and review |
+| `gido harness [topic]` | Route work through triage, plan, build, ux, verify, and review |
 
 ## Usage Examples
 

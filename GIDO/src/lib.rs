@@ -26,6 +26,9 @@ pub mod muse;
 // Sponte: 자율 실험 루프 엔진
 pub mod sponte;
 
+// Harness: scalar-loop invariant enforcement
+pub mod harness;
+
 // Re-export commonly used types
 pub use code_quality::{
     install_git_hooks, GitHook, QualitySnapshot, ScanInterval, ScheduleConfig, Scheduler,

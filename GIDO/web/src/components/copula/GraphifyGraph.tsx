@@ -69,6 +69,7 @@ export function GraphifyGraph({ nodes, edges, communities }: Props) {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCommunity, setActiveCommunity] = useState<string | null>(null);
   const [activeDomain, setActiveDomain] = useState<string | null>(null);
+  const [showAllCommunities, setShowAllCommunities] = useState(false);
   const nodeFontColor = isDark ? '#d1d5db' : '#374151';
   const edgeColor = isDark ? 'rgba(255,255,255,0.4)' : 'rgba(55,65,81,0.35)';
   const hiddenEdgeColor = isDark ? 'rgba(255,255,255,0.04)' : 'rgba(55,65,81,0.08)';
@@ -400,7 +401,7 @@ export function GraphifyGraph({ nodes, edges, communities }: Props) {
 
         <div className="flex-1 overflow-y-auto p-3">
           <div className="mb-2 font-medium text-gray-500">Communities</div>
-          {communityColorList.map(c => (
+          {communityColorList.slice(0, showAllCommunities ? communityColorList.length : 20).map(c => (
             <button
               key={c.id}
               onClick={() => handleCommunityClick(c.id)}
@@ -420,6 +421,16 @@ export function GraphifyGraph({ nodes, edges, communities }: Props) {
               </div>
             </button>
           ))}
+          {communityColorList.length > 20 && (
+            <button
+              onClick={() => setShowAllCommunities(!showAllCommunities)}
+              className="mt-1 w-full rounded px-2 py-1.5 text-center text-xs text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20"
+            >
+              {showAllCommunities
+                ? `접기 (상위 20개만)`
+                : `+${communityColorList.length - 20}개 더 보기`}
+            </button>
+          )}
         </div>
 
         {selected && (

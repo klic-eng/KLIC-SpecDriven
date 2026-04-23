@@ -1043,5 +1043,104 @@
     "u_std": 0.0,
     "s_sec": 50.0,
     "t_cov": 75.0
+  },
+  {
+    "date": "2026-04-19T07:52:50.520860+00:00",
+    "timestamp": 1776585170,
+    "spec_id": "global",
+    "trust_score": 67.25,
+    "t_map": 0.0,
+    "r_syntax": 0.0,
+    "u_std": 0.0,
+    "s_sec": 50.0,
+    "t_cov": 75.0
+  },
+  {
+    "date": "2026-04-19T08:02:22.789145+00:00",
+    "timestamp": 1776585742,
+    "spec_id": "global",
+    "trust_score": 67.25,
+    "t_map": 0.0,
+    "r_syntax": 0.0,
+    "u_std": 0.0,
+    "s_sec": 50.0,
+    "t_cov": 75.0
+  },
+  {
+    "date": "2026-04-19T08:55:35.344603+00:00",
+    "timestamp": 1776588935,
+    "spec_id": "global",
+    "trust_score": 67.25,
+    "t_map": 0.0,
+    "r_syntax": 0.0,
+    "u_std": 0.0,
+    "s_sec": 50.0,
+    "t_cov": 75.0
+  },
+  {
+    "date": "2026-04-19T10:15:19.893651+00:00",
+    "timestamp": 1776593719,
+    "spec_id": "global",
+    "trust_score": 67.25,
+    "t_map": 0.0,
+    "r_syntax": 0.0,
+    "u_std": 0.0,
+    "s_sec": 50.0,
+    "t_cov": 75.0
+  },
+  {
+    "date": "2026-04-19T10:31:54.211267+00:00",
+    "timestamp": 1776594714,
+    "spec_id": "global",
+    "trust_score": 67.25,
+    "t_map": 0.0,
+    "r_syntax": 0.0,
+    "u_std": 0.0,
+    "s_sec": 50.0,
+    "t_cov": 75.0
+  },
+  {
+    "date": "2026-04-19T10:42:41.131882+00:00",
+    "timestamp": 1776595361,
+    "spec_id": "global",
+    "trust_score": 67.25,
+    "t_map": 0.0,
+    "r_syntax": 0.0,
+    "u_std": 0.0,
+    "s_sec": 50.0,
+    "t_cov": 75.0
+  },
+  {
+    "date": "2026-04-19T13:48:30.389712+00:00",
+    "timestamp": 1776606510,
+    "spec_id": "global",
+    "trust_score": 67.25,
+    "t_map": 0.0,
+    "r_syntax": 0.0,
+    "u_std": 0.0,
+    "s_sec": 50.0,
+    "t_cov": 75.0
+  },
+  {
+    "date": "2026-04-23T01:42:22.842108+00:00",
+    "timestamp": 1776908542,
+    "spec_id": "global",
+    "trust_score": 67.25,
+    "t_map": 0.0,
+    "r_syntax": 0.0,
+    "u_std": 0.0,
+    "s_sec": 50.0,
+    "t_cov": 75.0
+  },
+  {
+    "date": "2026-04-23T07:45:05.658522+00:00",
+    "timestamp": 1776930305,
+    "spec_id": "global",
+    "trust_score": 67.25,
+    "t_map": 0.0,
+    "r_syntax": 0.0,
+    "u_std": 0.0,
+    "s_sec": 50.0,
+    "t_cov": 75.0
   }
 ]

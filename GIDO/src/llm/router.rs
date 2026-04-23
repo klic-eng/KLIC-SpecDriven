@@ -229,6 +229,7 @@ impl LlmRouter {
     }
 
     /// Determine which provider to use for a given prompt and tier.
+    #[allow(deprecated)]
     fn route(&self, prompt: &str, tier: TaskTier) -> ProviderChoice {
         match tier {
             TaskTier::Local => {
@@ -251,6 +252,7 @@ impl LlmRouter {
     }
 
     /// Compute cache key from prompt text AND tier (different providers → different cache).
+    #[allow(deprecated)]
     fn cache_key(prompt: &str, tier: TaskTier) -> u64 {
         let mut hasher = DefaultHasher::new();
         prompt.hash(&mut hasher);
@@ -259,11 +261,13 @@ impl LlmRouter {
     }
 
     /// Send message with automatic tier routing and caching.
+    #[allow(deprecated)]
     pub fn send_message(&self, prompt: &str) -> Result<String, LlmError> {
         self.send_message_tier(prompt, TaskTier::Auto)
     }
 
     /// Send message with delegation category routing.
+    #[allow(deprecated)]
     pub fn send_message_category(&self, prompt: &str, category: DelegationCategory) -> Result<String, LlmError> {
         let tier = match category.model_tier() {
             ModelTier::High => TaskTier::Cloud,
@@ -280,6 +284,7 @@ impl LlmRouter {
 
     /// Send message with explicit tier override and caching.
     /// On Local failure, falls back to Cloud.
+    #[allow(deprecated)]
     pub fn send_message_tier(&self, prompt: &str, tier: TaskTier) -> Result<String, LlmError> {
         if prompt.is_empty() {
             return Err(LlmError::RequestFailed("Empty prompt".to_string()));

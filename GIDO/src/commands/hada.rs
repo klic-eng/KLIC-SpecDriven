@@ -843,12 +843,12 @@ pub async fn prompt_user_selection(options: &[gido::ReviewOption]) -> Result<usi
     Ok(selected_index)
 }
 
-/// Paradox Guardrail 판정 (실제 원칙별 LLM 검사)
+/// Guardrail 판정 — returns typed blockers alongside result for escalation.
 pub async fn run_guardrail(
     selection: &ReviewOption,
     principles: &[Principle],
     context: &str,
-) -> Result<GuardrailResult, String> {
+) -> Result<(GuardrailResult, Vec<Blocker>), String> {
     println!();
     println!("{}", "📜 Guardrail 검증 (원칙별 LLM 검사 중...)".yellow());
     println!();
@@ -896,16 +896,19 @@ pub async fn run_guardrail(
 
     let recommendations = generate_improvements(&blockers, &scores);
 
-    Ok(GuardrailResult {
-        passed,
-        score: avg_score,
-        blockers: blockers
-            .iter()
-            .map(|b| format!("{}: {}", b.principle, b.violation))
-            .collect(),
-        recommendations,
-        principle_scores: scores,
-    })
+    Ok((
+        GuardrailResult {
+            passed,
+            score: avg_score,
+            blockers: blockers
+                .iter()
+                .map(|b| format!("{}: {}", b.principle, b.violation))
+                .collect(),
+            recommendations,
+            principle_scores: scores,
+        },
+        blockers,
+    ))
 }
 
 /// Extended guardrail check with typed blockers for escalation decisions.
@@ -921,20 +924,7 @@ pub async fn run_guardrail_with_mode(
     principles: &[Principle],
     context: &str,
 ) -> Result<GuardrailCheck, String> {
-    let result = run_guardrail(selection, principles, context).await?;
-
-    // Reconstruct blockers from principle checks (guardrail discards them)
-    let mut blockers = Vec::new();
-    for principle in principles {
-        let check = check_principle_compliance(selection, principle, context).await?;
-        if let Some(violation) = check.violation {
-            blockers.push(Blocker {
-                principle: principle.name.clone(),
-                violation,
-                severity: check.severity,
-            });
-        }
-    }
+    let (result, blockers) = run_guardrail(selection, principles, context).await?;
 
     let (critical, high, _medium) = count_by_severity(&blockers);
     let mode = if should_escalate(&blockers) {
@@ -962,12 +952,18 @@ pub fn run_self_audit(blockers: &[Blocker]) -> SelfAuditResult {
     let mut downgraded = Vec::new();
     let mut open_questions = Vec::new();
 
+    let evidence_keywords = [
+        "가능", "위험", "취약", "누수", "오류", "실패", "차단", "위반",
+        "risk", "leak", "vulnerab", "fail", "block", "violation", "error",
+    ];
+
     for blocker in blockers {
         match blocker.severity {
             Severity::Critical => {
-                // Critical blockers with specific principle → confirmed
-                // Critical blockers with vague violation → open question
-                if blocker.violation.len() > 50 {
+                let has_evidence = evidence_keywords
+                    .iter()
+                    .any(|kw| blocker.violation.to_lowercase().contains(kw));
+                if has_evidence {
                     confirmed.push(blocker.clone());
                 } else {
                     open_questions.push(format!(
@@ -977,11 +973,9 @@ pub fn run_self_audit(blockers: &[Blocker]) -> SelfAuditResult {
                 }
             }
             Severity::High => {
-                // High blockers → confirmed (clear enough evidence)
                 confirmed.push(blocker.clone());
             }
             Severity::Medium => {
-                // Medium blockers → downgraded to open question
                 downgraded.push((
                     blocker.clone(),
                     "Medium severity — insufficient for blocker status".to_string(),
@@ -1132,13 +1126,47 @@ pub fn run_review(
             execute_three_phase_review_with_selection(target, &review_target, &principles).await
         });
 
-        let (phases, selected_option, guardrail_result, _principles_used) = review_result?;
+        let (phases, selected_option, guardrail_check, _principles_used) = review_result?;
 
         let selection = Selection {
             option_id: selected_option.id.clone(),
             reason: format!("사용자 선택: {}", selected_option.title),
             confidence: 0.9,
         };
+
+        // Run self-audit + realist check if Adversarial mode
+        let (self_audit, realist_check) = if guardrail_check.mode == ReviewMode::Adversarial {
+            println!();
+            println!("{}", "🔍 Phase 3.5: Self-Audit (Adversarial mode)...".yellow());
+            let audit = run_self_audit(&guardrail_check.blockers);
+            for q in &audit.open_questions {
+                println!("  {} {}", "?".yellow(), q);
+            }
+            if !audit.confirmed_blockers.is_empty() {
+                println!(
+                    "  {} {} confirmed blockers",
+                    "✓".green(),
+                    audit.confirmed_blockers.len()
+                );
+            }
+
+            println!();
+            println!("{}", "🔍 Phase 3.6: Realist Check...".yellow());
+            let realist = run_realist_check(&guardrail_check.blockers, target);
+            if !realist.permanent_blocks.is_empty() {
+                println!(
+                    "  {} {} permanently blocked (security/data-loss)",
+                    "🔒".red(),
+                    realist.permanent_blocks.len()
+                );
+            }
+
+            (Some(audit), Some(realist))
+        } else {
+            (None, None)
+        };
+
+        let guardrail_result = guardrail_check.result;
 
         // 검토 결과 생성
         let review = HadaReview {
@@ -1149,9 +1177,9 @@ pub fn run_review(
             timestamp: Utc::now(),
             retry_count,
             id: Uuid::new_v4().to_string(),
-            review_mode: ReviewMode::Thorough,
-            self_audit: None,
-            realist_check: None,
+            review_mode: guardrail_check.mode,
+            self_audit,
+            realist_check,
         };
 
         println!();
@@ -1196,7 +1224,7 @@ async fn execute_three_phase_review_with_selection(
     (
         Vec<PhaseResult>,
         ReviewOption,
-        GuardrailResult,
+        GuardrailCheck,
         Vec<Principle>,
     ),
     String,
@@ -1225,13 +1253,13 @@ async fn execute_three_phase_review_with_selection(
     println!();
     println!("✅ 선택: {}", selected_option.title.cyan());
 
-    // Guardrail 판정
-    let guardrail_result = run_guardrail(&selected_option, principles, task).await?;
+    // Guardrail 판정 (with escalation)
+    let guardrail_check = run_guardrail_with_mode(&selected_option, principles, task).await?;
 
     Ok((
         phases,
         selected_option,
-        guardrail_result,
+        guardrail_check,
         principles.to_vec(),
     ))
 }
@@ -1256,7 +1284,16 @@ async fn execute_json_review(
     // Paradox 자동 선택
     let summa_option = phases[2].options[0].clone(); // 3단계 유일 선택지
 
-    let guardrail = run_guardrail(&summa_option, principles, task).await?;
+    let guardrail_check = run_guardrail_with_mode(&summa_option, principles, task).await?;
+
+    // Run self-audit + realist check if Adversarial mode
+    let (self_audit, realist_check) = if guardrail_check.mode == ReviewMode::Adversarial {
+        let audit = run_self_audit(&guardrail_check.blockers);
+        let realist = run_realist_check(&guardrail_check.blockers, task);
+        (Some(audit), Some(realist))
+    } else {
+        (None, None)
+    };
 
     Ok(HadaReview {
         target: target.clone(),
@@ -1266,12 +1303,12 @@ async fn execute_json_review(
             reason: "Paradox 자동 선택 (JSON 모드)".to_string(),
             confidence: 0.85,
         }),
-        guardrail: Some(guardrail),
+        guardrail: Some(guardrail_check.result),
         timestamp: Utc::now(),
         retry_count: 0,
         id: Uuid::new_v4().to_string(),
-        review_mode: ReviewMode::Thorough,
-        self_audit: None,
-        realist_check: None,
+        review_mode: guardrail_check.mode,
+        self_audit,
+        realist_check,
     })
 }

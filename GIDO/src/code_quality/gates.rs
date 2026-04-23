@@ -289,12 +289,14 @@ impl QualityGate {
         })
     }
 
-    fn calculate_trust_score(&self, _project_path: &Path) -> Result<f64> {
-        // 간단한 TRUST 점수 계산 (실제로는 metrics.rs 활용)
-        // TODO: 실제 RuleChecker 사용하여 정확한 점수 계산
+    fn calculate_trust_score(&self, project_path: &Path) -> Result<f64> {
+        let test_coverage = self.calculate_test_coverage(project_path)?;
+        let violations = self.check_code_quality(project_path)?;
 
-        // 현재는 기본 점수 반환
-        Ok(0.75)
+        let weighted = (violations.critical * 4 + violations.high * 2 + violations.medium) as f64;
+        let penalty = (1.0 + weighted * 0.005).ln();
+        let trust = (0.4 + 0.3 * test_coverage - penalty * 0.3).clamp(0.0, 1.0);
+        Ok(trust)
     }
 
     fn calculate_test_coverage(&self, project_path: &Path) -> Result<f64> {

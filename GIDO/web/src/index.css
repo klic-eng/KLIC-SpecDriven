@@ -177,6 +177,17 @@ body {
   @apply transition-all duration-200;
 }
 
+/* 검색 결과 하이라이트 플래시 */
+.search-highlight-flash {
+  animation: highlight-flash 3s ease-out;
+}
+
+@keyframes highlight-flash {
+  0%   { box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.8); }
+  30%  { box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.4); }
+  100% { box-shadow: none; }
+}
+
 .req-card:hover {
   @apply transform translate-x-1;
 }

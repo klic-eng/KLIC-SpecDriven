@@ -396,3 +396,85 @@ pub fn is_process_running(pid: u32) -> bool {
             .unwrap_or(false)
     }
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 프로젝트 준수율 계산
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// 프로젝트 전체 준수율 요약
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct ProjectCompliance {
+    pub rate: f64,
+    pub violations: u32,
+    pub warnings: u32,
+}
+
+impl Default for ProjectCompliance {
+    fn default() -> Self {
+        Self {
+            rate: 100.0,
+            violations: 0,
+            warnings: 0,
+        }
+    }
+}
+
+/// 모든 스펙에 대해 ConstitutionChecker를 실행하여 프로젝트 준수율 계산
+pub fn calculate_project_compliance() -> ProjectCompliance {
+    use crate::compliance::constitution::ConstitutionChecker;
+
+    let specs_dir = match find_specs_dir() {
+        Some(d) => d,
+        None => return ProjectCompliance::default(),
+    };
+
+    let checker = ConstitutionChecker::new();
+    let mut total_passed = 0usize;
+    let mut total_rules = 0usize;
+    let mut total_violations = 0u32;
+    let mut total_warnings = 0u32;
+
+    for entry in walkdir::WalkDir::new(&specs_dir)
+        .max_depth(3)
+        .into_iter()
+        .filter_map(|e| e.ok())
+    {
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        if path.file_name().and_then(|n| n.to_str()) != Some("requirements.md") {
+            continue;
+        }
+
+        let content = match std::fs::read_to_string(path) {
+            Ok(c) if !c.is_empty() => c,
+            _ => continue,
+        };
+
+        let result = checker.check_spec(&content);
+        total_passed += result.passed_count;
+        total_rules += result.total_count;
+
+        for v in &result.violations {
+            match v.severity {
+                crate::compliance::Severity::Critical | crate::compliance::Severity::High => {
+                    total_violations += 1;
+                }
+                _ => total_warnings += 1,
+            }
+        }
+    }
+
+    let rate = if total_rules > 0 {
+        (total_passed as f64 / total_rules as f64) * 100.0
+    } else {
+        100.0
+    };
+
+    ProjectCompliance {
+        rate,
+        violations: total_violations,
+        warnings: total_warnings,
+    }
+}

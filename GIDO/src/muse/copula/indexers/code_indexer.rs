@@ -34,6 +34,7 @@ struct UseDecl {
     /// Fully qualified path (e.g., "crate::analyzers::SpecTrust10Analyzer")
     path: String,
     /// Short name (last segment)
+    #[allow(dead_code)]
     name: String,
 }
 
@@ -402,7 +403,7 @@ impl CodeIndexer {
     /// Extract call references from function bodies.
     /// `item_node_ids` maps function name → full CopulaNode URI for caller_id construction.
     fn extract_call_refs(
-        items: &[CodeItem],
+        _items: &[CodeItem],
         content: &str,
         root: Node,
         item_node_ids: &HashMap<String, String>,

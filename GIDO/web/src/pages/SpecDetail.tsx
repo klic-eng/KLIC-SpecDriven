@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { useParams, Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, GitCommit, FoldVertical, UnfoldVertical, Shield, TestTube, BookOpen, Layers, Lock, Compass } from 'lucide-react';
 import clsx from 'clsx';
 import { Header } from '../components/layout/Header';
@@ -18,6 +18,30 @@ export function SpecDetail() {
   const [activeTab, setActiveTab] = useState<Tab>('requirements');
   const [collapsible, setCollapsible] = useState(true);      // 접기 모드
   const [allCollapsed, setAllCollapsed] = useState(false);   // 모두 접기
+  const location = useLocation();
+  const hasScrolledRef = useRef(false);
+
+  // Scroll to search result target after spec loads
+  useEffect(() => {
+    if (!spec || hasScrolledRef.current) return;
+    const hash = location.hash.replace('#', '');
+    if (!hash) return;
+
+    // Small delay to let markdown render
+    const timer = setTimeout(() => {
+      hasScrolledRef.current = true;
+      // Try requirement ID first, then line anchor
+      const el = document.querySelector(`[data-req-id="${hash}"]`) ||
+                 document.getElementById(hash) ||
+                 document.querySelector(`[data-line="${hash.replace('L', '')}"]`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.add('search-highlight-flash');
+        setTimeout(() => el.classList.remove('search-highlight-flash'), 3000);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [spec, location.hash]);
 
   if (isLoading) {
     return (

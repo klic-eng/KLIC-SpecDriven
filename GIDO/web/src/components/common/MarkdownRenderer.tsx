@@ -126,7 +126,7 @@ function stripEarsBoilerplate(text: string): { reqId: string; cleanText: string 
 }
 
 // 요구사항 카드 컴포넌트
-function RequirementCard({ children, tier }: { children: React.ReactNode; tier: string }) {
+function RequirementCard({ children, tier, reqId }: { children: React.ReactNode; tier: string; reqId?: string }) {
   const style = TIER_STYLES[tier] || TIER_STYLES.mvp;
   const text = extractText(children);
   const categoryMatch = text.match(/G-([A-Z]{3})/);
@@ -134,7 +134,7 @@ function RequirementCard({ children, tier }: { children: React.ReactNode; tier: 
   const icon = CATEGORY_ICONS[category] || <FileText className="w-4 h-4" />;
 
   return (
-    <div className={`req-card ${style.bg} ${style.border} border-l-4 rounded-r-lg p-4 my-3`}>
+    <div className={`req-card ${style.bg} ${style.border} border-l-4 rounded-r-lg p-4 my-3`} data-req-id={reqId}>
       <div className="flex items-start gap-3">
         <div className="flex-shrink-0 mt-0.5 text-gray-500 dark:text-gray-400">
           {icon}
@@ -346,7 +346,7 @@ export function MarkdownRenderer({
         const { reqId, cleanText } = stripEarsBoilerplate(text);
 
         return (
-          <RequirementCard tier={tier}>
+          <RequirementCard tier={tier} reqId={reqId || undefined}>
             <div className="flex items-start gap-2 flex-wrap">
               {reqId && (
                 <code className="text-xs font-mono px-1.5 py-0.5 rounded bg-white/60 dark:bg-black/20 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-600 shrink-0">
@@ -397,7 +397,7 @@ export function MarkdownRenderer({
 
         return (
           <li className="list-none -ml-6">
-            <RequirementCard tier={tier}>
+            <RequirementCard tier={tier} reqId={reqId || undefined}>
               <div className="flex items-start gap-2 flex-wrap">
                 {reqId && (
                   <code className="text-xs font-mono px-1.5 py-0.5 rounded bg-white/60 dark:bg-black/20 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-600 shrink-0">

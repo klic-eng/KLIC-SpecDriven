@@ -79,6 +79,7 @@ impl MuseStore {
     ///
     /// GIDO is a local CLI tool — the 50 MB free tier limit is for memvid's
     /// cloud platform.  We use `apply_ticket` to grant ourselves the Dev capacity locally.
+    #[allow(deprecated)]
     fn apply_local_ticket(mem: &mut Memvid) {
         use memvid_core::types::Ticket;
         let ticket = Ticket::new("gido-local", 1)

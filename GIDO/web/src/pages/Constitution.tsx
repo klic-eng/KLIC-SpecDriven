@@ -1,12 +1,11 @@
 import { useState, useMemo } from 'react';
 import { Header } from '../components/layout/Header';
-import { ComplianceGauge } from '../components/constitution/ComplianceGauge';
-import { ViolationList } from '../components/constitution/ViolationList';
 import { useConstitution } from '../hooks/useConstitution';
 import {
   CheckCircle, XCircle, AlertTriangle, Shield, Scale,
   ChevronDown, ChevronRight, Search, Filter,
-  Gavel, Eye, Heart, Settings, Users, Zap, Brain
+  Gavel, Eye, Heart, Settings, Users, Zap, Brain,
+  Lock, Code2, Lightbulb, GitBranch, PenTool, ShieldCheck, ListChecks, Minimize2, FileText
 } from 'lucide-react';
 import clsx from 'clsx';
 import type { ConstitutionRule } from '../types/constitution';
@@ -23,6 +22,21 @@ const categoryIcons: Record<string, React.ElementType> = {
   'Helpfulness': Heart,
   'Multi-Agent': Users,
   'Korean AI Law': Scale,
+  // GIDO Development 서브카테고리
+  'TDD (테스트 우선)': CheckCircle,
+  '스펙 준수': FileText,
+  '보안': Lock,
+  '코드 품질': Code2,
+  '사고 언어': Brain,
+  '실행 원칙': Lightbulb,
+  '변경 관리': GitBranch,
+  '협업': Users,
+  '스킬 강제': Zap,
+  '설계 우선': PenTool,
+  '검증': ShieldCheck,
+  '체계적 접근': ListChecks,
+  '단순화': Minimize2,
+  '증거 우선': Eye,
 };
 
 // 카테고리 설명
@@ -37,6 +51,21 @@ const categoryDescriptions: Record<string, string> = {
   'Helpfulness': '도움됨 원칙',
   'Multi-Agent': '다중 에이전트 협업',
   'Korean AI Law': '한국 AI 기본법 (2026)',
+  // GIDO Development 서브카테고리
+  'TDD (테스트 우선)': '테스트 주도 개발',
+  '스펙 준수': '스펙 기반 개발',
+  '보안': '보안 규칙',
+  '코드 품질': '코드 품질 기준',
+  '사고 언어': 'AI 사고 언어',
+  '실행 원칙': 'Karpathy 실행 원칙',
+  '변경 관리': '변경 범위 관리',
+  '협업': '다중 에이전트 협업',
+  '스킬 강제': '스킬 호출 규칙',
+  '설계 우선': '설계 우선 원칙',
+  '검증': '완료 전 검증',
+  '체계적 접근': '체계적 프로세스',
+  '단순화': '단순함 우선',
+  '증거 우선': '증거 기반 판단',
 };
 
 // 카테고리 순서
@@ -51,6 +80,35 @@ const categoryOrder = [
   'Helpfulness',
   'Multi-Agent',
 ];
+
+// GIDO Development 서브카테고리 (ID prefix → 라벨)
+const gidoDevSubcategoryMap: Record<string, string> = {
+  'K-TDD': 'TDD (테스트 우선)',
+  'K-SPEC': '스펙 준수',
+  'K-SEC': '보안',
+  'K-QUAL': '코드 품질',
+  'K-THINK': '사고 언어',
+  'K-KAR': '실행 원칙',
+  'K-CHANGE': '변경 관리',
+  'K-COLLAB': '협업',
+  'K-SKILL': '스킬 강제',
+  'K-DESIGN': '설계 우선',
+  'K-VERIFY': '검증',
+  'K-SYS': '체계적 접근',
+  'K-SIMPLE': '단순화',
+  'K-EVID': '증거 우선',
+};
+
+const gidoDevSubcategoryOrder = [
+  'K-TDD', 'K-SPEC', 'K-SEC', 'K-QUAL', 'K-THINK',
+  'K-KAR', 'K-CHANGE', 'K-COLLAB', 'K-SKILL', 'K-DESIGN',
+  'K-VERIFY', 'K-SYS', 'K-SIMPLE', 'K-EVID',
+];
+
+function getGidoDevPrefix(id: string): string | null {
+  const match = id.match(/^(K-[A-Z]+)/);
+  return match ? match[1] : null;
+}
 
 interface CategoryAccordionProps {
   category: string;
@@ -78,12 +136,7 @@ function CategoryAccordion({ category, rules, isOpen, onToggle }: CategoryAccord
       >
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-3">
-            <div className={clsx(
-              'flex h-10 w-10 items-center justify-center rounded-xl',
-              compliantCount === rules.length
-                ? 'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400'
-                : 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400'
-            )}>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400">
               <Icon className="w-5 h-5" />
             </div>
             <div>
@@ -106,14 +159,6 @@ function CategoryAccordion({ category, rules, isOpen, onToggle }: CategoryAccord
                   critical {criticalCount}
                 </span>
               )}
-              <span className={clsx(
-                'rounded-full px-2.5 py-1',
-                compliantCount === rules.length
-                  ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                  : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
-              )}>
-                {compliantCount}/{rules.length} 준수
-              </span>
             </div>
             {isOpen ? (
               <ChevronDown className="w-5 h-5 text-gray-400" />
@@ -135,11 +180,14 @@ function CategoryAccordion({ category, rules, isOpen, onToggle }: CategoryAccord
                 'hover:bg-gray-50 dark:hover:bg-gray-700/10'
               )}
             >
-              {rule.compliant ? (
-                <CheckCircle className="mt-0.5 h-5 w-5 shrink-0 text-green-500" />
-              ) : (
-                <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-500" />
-              )}
+              <div className="mt-1 h-5 w-5 shrink-0 flex items-center justify-center">
+                <div className={clsx(
+                  'w-2 h-2 rounded-full',
+                  (rule.severity === 'critical' || rule.severity === 'absolute') ? 'bg-red-400' :
+                  rule.severity === 'high' ? 'bg-orange-400' :
+                  rule.severity === 'medium' ? 'bg-yellow-400' : 'bg-gray-400'
+                )} />
+              </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono font-medium text-gray-900 dark:text-gray-100">
@@ -281,7 +329,20 @@ export function Constitution() {
 
   const expandAll = () => {
     if (activeTab === 'gido') {
-      setOpenCategories(new Set(Object.keys(groupedGidoRules)));
+      const keys = new Set<string>();
+      for (const category of categoryOrder) {
+        if (category === 'GIDO Development') {
+          for (const prefix of gidoDevSubcategoryOrder) {
+            keys.add(prefix);
+          }
+        } else {
+          const rules = groupedGidoRules[category];
+          if (rules && rules.length > 0) {
+            keys.add(category);
+          }
+        }
+      }
+      setOpenCategories(keys);
     } else {
       setOpenCategories(new Set(aiLawSubcategories.map(([cat]) => cat)));
     }
@@ -324,21 +385,11 @@ export function Constitution() {
         {/* 상단 요약 - 고정 */}
         <div className="shrink-0 p-6 pb-0">
           <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-center">
-              <div className="flex justify-center lg:justify-start">
-                <ComplianceGauge rate={data.status.rate} size="lg" />
-              </div>
-              <div className="flex-1 grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="flex-1 grid grid-cols-2 lg:grid-cols-3 gap-4">
                 <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-900/40">
                   <p className="text-sm text-gray-500 dark:text-gray-400">총 규칙</p>
                   <p className="mt-2 text-2xl font-bold text-gray-900 dark:text-gray-100">
                     {data.status.total_rules}
-                  </p>
-                </div>
-                <div className="rounded-xl border border-green-200 bg-green-50 p-4 dark:border-green-900/50 dark:bg-green-950/30">
-                  <p className="text-sm text-green-600 dark:text-green-400">준수</p>
-                  <p className="mt-2 text-2xl font-bold text-gray-900 dark:text-gray-100">
-                    {data.status.compliant_rules}
                   </p>
                 </div>
                 <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-900/50 dark:bg-blue-950/30">
@@ -354,7 +405,6 @@ export function Constitution() {
                   </p>
                 </div>
               </div>
-            </div>
           </div>
         </div>
 
@@ -440,7 +490,7 @@ export function Constitution() {
                 </select>
               </div>
               <div className="text-sm text-gray-500 dark:text-gray-400">
-                {currentCompliant}/{currentRules.length} 준수
+                {currentRules.length}개 규칙
               </div>
             </div>
           </div>
@@ -450,12 +500,54 @@ export function Constitution() {
         <div className="flex-1 overflow-y-auto p-6 pt-4">
           <div className="space-y-3">
             {activeTab === 'gido' ? (
-              // GIDO 헌법 카테고리
-              categoryOrder.map((category) => {
+              // GIDO 헌법 — 카테고리별 + GIDO Development 서브카테고리 분류
+              categoryOrder.flatMap((category) => {
                 const rules = groupedGidoRules[category];
-                if (!rules || rules.length === 0) return null;
+                if (!rules || rules.length === 0) return [];
 
-                return (
+                // GIDO Development → ID prefix 기반 서브카테고리 분류
+                if (category === 'GIDO Development') {
+                  const prefixGroups: Record<string, ConstitutionRule[]> = {};
+                  const unmatched: ConstitutionRule[] = [];
+
+                  for (const rule of rules) {
+                    const prefix = getGidoDevPrefix(rule.id);
+                    if (prefix && gidoDevSubcategoryMap[prefix]) {
+                      if (!prefixGroups[prefix]) prefixGroups[prefix] = [];
+                      prefixGroups[prefix].push(rule);
+                    } else {
+                      unmatched.push(rule);
+                    }
+                  }
+
+                  const elements = gidoDevSubcategoryOrder
+                    .filter(prefix => prefixGroups[prefix])
+                    .map(prefix => (
+                      <CategoryAccordion
+                        key={prefix}
+                        category={gidoDevSubcategoryMap[prefix]}
+                        rules={prefixGroups[prefix]}
+                        isOpen={openCategories.has(prefix)}
+                        onToggle={() => toggleCategory(prefix)}
+                      />
+                    ));
+
+                  if (unmatched.length > 0) {
+                    elements.push(
+                      <CategoryAccordion
+                        key="gido-dev-other"
+                        category="GIDO Development"
+                        rules={unmatched}
+                        isOpen={openCategories.has('gido-dev-other')}
+                        onToggle={() => toggleCategory('gido-dev-other')}
+                      />
+                    );
+                  }
+
+                  return elements;
+                }
+
+                return [
                   <CategoryAccordion
                     key={category}
                     category={category}
@@ -463,7 +555,7 @@ export function Constitution() {
                     isOpen={openCategories.has(category)}
                     onToggle={() => toggleCategory(category)}
                   />
-                );
+                ];
               })
             ) : (
               // AI 기본법 서브카테고리
@@ -489,18 +581,6 @@ export function Constitution() {
           </div>
         </div>
 
-        {/* 위반 목록 */}
-        {data.violations && data.violations.length > 0 && (
-          <div className="shrink-0 px-6 pb-6">
-            <div className="rounded-xl border border-red-200 bg-white p-5 shadow-sm dark:border-red-900/40 dark:bg-gray-800">
-              <h2 className="mb-4 flex items-center gap-2 text-xl font-semibold text-red-700 dark:text-red-300">
-                <XCircle className="w-5 h-5" />
-                위반 목록
-              </h2>
-              <ViolationList violations={data.violations} />
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

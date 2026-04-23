@@ -10,10 +10,12 @@ use std::path::Path;
 
 /// JSONL Storage
 #[deprecated(since = "0.2.0", note = "Use MuseStore (memvid-backed) instead")]
+#[allow(deprecated)]
 pub struct JsonlStorage {
     file_path: std::path::PathBuf,
 }
 
+#[allow(deprecated)]
 impl JsonlStorage {
     /// 새 저장소 생성
     pub fn new(file_path: std::path::PathBuf) -> Self {

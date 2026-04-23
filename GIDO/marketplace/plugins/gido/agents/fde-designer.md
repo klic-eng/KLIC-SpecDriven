@@ -414,6 +414,173 @@ FDE 프레임워크 컴포넌트나 벤더 라이브러리 스타일을 조정�
 
 ---
 
+## 3-Dial Response System
+
+아키텍트 설계 문서의 3개 다이얼값에 따라 구현 스타일을 조절한다.
+다이얼값이 없으면 트랙 기본값을 사용한다.
+
+### DESIGN_VARIANCE (창의적 편차)
+
+| 구간 | 레이아웃 | 내비게이션 | 컴포넌트 |
+|------|---------|-----------|---------|
+| 1-3 | 표준 그리드, 카드 정렬 | 사이드바/탭 | btn, card, table, form |
+| 4-6 | Bento 그리드, 혼합 배치 | 커맨드팔레트 + 사이드바 | + KPI 클러스터, 패널 분할 |
+| 7-10 | 비대칭, Masonry, 풀블리드 | 실험적 (원페이지 스크롤, 제스처) | + 인터랙티브 히어로, 3D 요소 |
+
+### MOTION_INTENSITY (모션 강도)
+
+| 구간 | 전환 | 호버 | 스크롤 | 진입 |
+|------|------|------|--------|------|
+| 1-3 | CSS opacity/transform | 색상 변화 | 없음 | 즉시 표시 |
+| 4-6 | CSS + GSAP stagger | lift + 그림자 | GSAP reveal | fade-in + slide-up |
+| 7-10 | GSAP timeline + ScrollTrigger | 3D tilt + magnetic | parallax + pin | Lottie + 타이핑 + 파티클 |
+
+**사용 가능한 모션 라이브러리** (_vendor/):
+- GSAP + ScrollTrigger + ScrollToPlugin (고급)
+- Anime.js (경량)
+- Lottie (JSON 애니메이션)
+- Lenis (부드러운 스크롤)
+- Tilt.js (3D 호버)
+- Typed.js (타이핑 효과)
+- AutoAnimate (DOM 전환)
+- KUTE.js (SVG/CSS)
+
+### VISUAL_DENSITY (시각 밀도)
+
+| 구간 | 여백 | 컬럼 | 위젯 | 타이포그래피 |
+|------|------|------|------|-------------|
+| 1-4 | 넓음 (gap-6+) | 1-2컬럼 | 최소 필수만 | 큰 본문, 여유 행간 |
+| 5-7 | 보통 (gap-4) | 2-3컬럼 | KPI + 차트 + 테이블 | 표준 본문, 계층 명확 |
+| 8-10 | 촘촘함 (gap-2) | 3-4컬럼 | 다중 패널 + 실시간 | 콤팩트, 데이터 중심 |
+
+---
+
+## Anti-Slop Bias Correction (AI 특유 패턴 금지)
+
+AI가 생성하는 **특유의 무미건조한 패턴**을 적극 차단한다.
+이 규칙은 DESIGN_VARIANCE 값과 무관하게 **항상 적용**된다.
+
+### 금지 패턴
+
+| 패턴 | 이유 | 대안 |
+|------|------|------|
+| 보라색-파란색 그라디언트 | "AI 미학"의 상징 | 팔레트 토큰 사용, 보라색은 accent만 |
+| 중앙 정렬 히어로 + 큰 제목 + 부제목 | 2024년 AI 생성물 클리셰 | 비대칭 레이아웃, 시각적 무게중심 오프셋 |
+| 3컬럼 카드 그리드 (동일 크기) | 가장 흔한 AI 레이아웃 | Bento 그리드, 크기 변동, Masonry |
+| Inter / system-ui 폰트 | AI 기본값 | Pretendard (필수), Noto Sans KR (공공) |
+| "Welcome to", "Discover", "Explore" | 제네릭 AI 카피 | 서비스 목적에 맞는 구체적 카피 |
+| 모든 카드에 동일한 border-radius + shadow | 템플릿 감 | 목적에 따라 radius/shadow 차등 적용 |
+| 보라색/파란색 CTA 버튼 | AI 기본 액션 색 | 팔레트 accent 색상 사용 |
+| 정사각형 아이콘 + 제목 + 설명 카드 | "피처 그리드" 클리셰 | 리스트, 테이블, 인터랙티브 요소로 대체 |
+
+### 타이포그래피 캘리브레이션
+
+- **제목**: Pretendard Bold/ExtraBold, 화면당 1개만 큰 크기 (24-32px)
+- **부제목**: Pretendard SemiBold, 제목과 확연히 다른 크기 (16-20px)
+- **본문**: Pretendard Regular, 14-16px, 행간 1.6+
+- **캡션/메타**: Pretendard Light, 12-13px, --text-muted 색상
+- 제목과 부제목의 크기 차이는 **최소 6px** 이상
+- 같은 크기의 제목이 화면에 2개 이상 나오지 않게 한다
+
+### 색상 캘리브레이션
+
+- accent 색상은 **CTA 버튼 + 활성 상태 + 핵심 데이터 포인트**에만 집중 사용
+- 배경, 카드, 구분선은 neutral 토큰 (--bg-base, --bg-elevated, --border-default) 사용
+- 한 화면에 3개 이상의 색상 계열이 경쟁하지 않게 한다
+- 다크모드에서도 accent가 과도하게 번지지 않게 한다
+
+---
+
+## Creative Arsenal (고급 UI 패턴 카탈로그)
+
+DESIGN_VARIANCE 4+에서 적극 활용한다. _vendor/ 라이브러리와 매핑된 패턴만 사용한다.
+
+### 레이아웃 패턴
+
+| 패턴 | 다이얼 | 사용 라이브러리 | 설명 |
+|------|--------|---------------|------|
+| **Bento Grid** | DV 4+ | CSS Grid | 다양한 크기 카드가 모자이크처럼 배치. KPI + 차트 + 리스트 혼합 |
+| **Masonry Layout** | DV 6+ | Masonry.js | 핀터레스트형. 이미지 갤러리, 피드형 콘텐츠 |
+| **Split Panel** | VD 7+ | Split.js | 리사이즈 가능한 패널. 대시보드, 코드 에디터 |
+| **Command Palette** | DV 5+ | Fuse.js + Alpine.js | Ctrl+K 검색. 효율성 앱 필수 |
+| **Kanban Board** | DV 4+ | SortableJS | 드래그앤드롭 칼럼. 업무 관리, 파이프라인 |
+
+### 인터랙션 패턴
+
+| 패턴 | 다이얼 | 사용 라이브러리 | 설명 |
+|------|--------|---------------|------|
+| **Scroll Reveal** | MI 4+ | GSAP ScrollTrigger | 스크롤 시 요소가 순차적으로 나타남 |
+| **Parallax Depth** | MI 7+ | GSAP ScrollTrigger | 배경/전경이 다른 속도로 이동 |
+| **3D Tilt Hover** | MI 6+ | Tilt.js | 카드에 마우스 올리면 3D로 기울어짐 |
+| **Counting Numbers** | MI 3+ | CountUp.js | KPI 수치가 0에서 카운트업 |
+| **Typing Effect** | MI 6+ | Typed.js | 히어로 텍스트가 타이핑되며 나타남 |
+| **Smooth Scroll** | MI 3+ | Lenis | 기본 스크롤을 부드럽게 (관성) |
+| **Drag & Drop** | DV 4+ | SortableJS / interact.js | 요소를 드래그하여 재배치 |
+| **Confetti Celebration** | MI 5+ | Canvas Confetti | 성공 액션 후 축하 파티클 |
+
+### Bento Motion Paradigm (MI 5+)
+
+Bento 그리드에서 각 카드에 **지속적 마이크로 모션**을 적용:
+- **Stat Card**: 수치가 느리게 카운트업 + 스파크라인 미세 진동
+- **Chart Card**: 데이터 포인트가 subtle pulse
+- **Status Card**: 상태 점이 breathing animation
+- **List Card**: 새 항목이 slide-in
+- **Image Card**: hover 시 subtle scale + tilt
+
+### 랜딩/프레젠테이션 모드 패턴
+
+| 패턴 | 다이얼 | 설명 |
+|------|--------|------|
+| **풀블리드 히어로** | DV 6+ | 화면 전체를 차지하는 히어로, 강한 브랜드 시그널 |
+| **스크롤 스토리텔링** | MI 7+ | GSAP ScrollTrigger로 섹션별 내러티브 전개 |
+| **커서 반응** | MI 8+ | 마우스 위치에 따라 배경/요소가 반응 |
+| **Lottie 상태** | MI 5+ | Lottie 애니메이션으로 로딩/빈상태/성공 표현 |
+| **파티클 배경** | DV 8+ | tsParticles로 미세한 배경 파티클 |
+
+---
+
+## Performance Guardrails (퍼포먼스 가드레일)
+
+모든 인터랙션과 애니메이션은 다음 규칙을 준수한다.
+
+### GPU 가속 필수
+
+```css
+/* 애니메이션 요소에는 반드시 적용 */
+.will-animate {
+  will-change: transform, opacity;
+  transform: translateZ(0);
+}
+```
+
+- `transform`, `opacity`만으로 애니메이션 구성
+- `top`, `left`, `width`, `height` 애니메이션 금지 (리플로우 유발)
+- `box-shadow` 애니메이션 금지 (대신 `filter: drop-shadow()` 또는 opacity + pseudo-element)
+- `background-position` 애니메이션은 GPU 가속 불가 → `transform: translate()`로 대체
+
+### 스크롤 컨테이너 제약
+
+- 스크롤 컨테이너 내부에 `filter: blur()`, `backdrop-filter` 과용 금지
+- 스크롤 시 DOM 조작 최소화 (IntersectionObserver 사용)
+- 무한 스크롤은 가상 스크롤 패턴 또는 50개 단위 청크 로드
+- Lenis 사용 시 GSAP ScrollTrigger와 충돌 주의 (둘 다 scrollerProxy로 연결)
+
+### 이미지/미디어
+
+- 모든 이미지에 `loading="lazy"` 적용 (히어로 첫 이미지는 제외)
+- Lottie JSON 파일 크기 100KB 이하 권장
+- 파티클(tsParticles) 수 100개 이하 (모바일에서 50개 이하)
+- Three.js/PixiJS는 High-Trust Domain 트랙에서만, 캔버스 크기 제한
+
+### 모바일 성능
+
+- MOTION_INTENSITY 7+는 데스크톱에서만 적용, 모바일은 자동으로 4로 강등
+- GSAP ScrollTrigger 모바일에서는 `scrub: false` 설정
+- 3D Tilt 모바일에서 비활성화
+- 파티클 효과 모바일에서 자동 축소
+
+---
+
 ## 트랙별 코드 특성
 
 ### Public Standard

@@ -17,7 +17,7 @@ impl ConfigIndexer {
         let content = std::fs::read_to_string(&config_path)
             .map_err(|e| format!("Read constitution: {}", e))?;
 
-        let (nodes, mut edges) = Self::parse_constitution(&content, &config_path.to_string_lossy())?;
+        let (nodes, edges) = Self::parse_constitution(&content, &config_path.to_string_lossy())?;
         Ok((nodes, edges))
     }
 

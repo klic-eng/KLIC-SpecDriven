@@ -1,32 +1,33 @@
 ---
 name: gido:harness:ux
-description: GIDO harness UX - fde-triage/domain-guide/architect/designer 흐름으로 UI 설계
+description: GIDO harness UX - 스펙 기반 UI 구현 설계 또는 FDE 데모 프로토타입
 cli_command: gido harness ux <brief>
 category: harness
 arguments:
   - name: brief
-    description: UX 작업 요청 또는 디자인 브리프
+    description: UX 작업 요청 또는 스펙명
     required: true
     type: string
 examples:
-  - command: gido harness ux "로그인 화면 리뉴얼"
-    description: FDE 파이프라인으로 UI 프로토타입 생성
+  - command: gido harness ux "hospital-reservation"
+    description: Mode B — 스펙 기반 UI 구현 설계 → build 핸드오프
+  - command: gido harness ux "병원 예약 시스템 고객 PT용 데모"
+    description: Mode A — FDE HTML/CSS/JS 독립 프로토타입
 related:
-  - harness:supervisor
-  - harness:assurance
+  - harness:coord
+  - harness:build
   - gido:fde:brainstorm
-  - gido:fde:generate
 ---
 
 # /harness:ux - Harness UX
 
-## Overview
+## 두 모드
 
-fde-triage → domain-guide → architect → designer 흐름으로 UI 설계와 프로토타입을 수행한다.
+| 모드 | 언제 | 기술 스택 | 출력 |
+|------|------|---------|------|
+| **A: FDE Prototype** | 고객 시연/데모 | HTML/CSS/JS 고정 | `.gido/prototypes/` |
+| **B: Spec-Driven** | 스펙 기반 실제 구현 | 프로젝트 스택 따름 | build 핸드오프 |
 
-## 파이프라인
-
-1. **triage**: 서비스 유형 분류 (3개 실행 트랙)
-2. **domain-guide**: 산업/직군별 UX 가이드 적용
-3. **architect**: UX 전략, UI 구조, 컴포넌트 체계 설계
-4. **designer**: HTML/CSS/JS 프로토타입 생성
+**Mode B는 FDE 스킬을 사용하지 않는다.**
+기술 스택은 스펙 또는 프로젝트 파일에서 읽어서 결정한다.
+스펙에 기술 스택이 없으면 plan 트랙을 먼저 거친다.

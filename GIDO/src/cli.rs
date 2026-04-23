@@ -424,6 +424,23 @@ Copula: 지식 축적 엔진
         #[command(subcommand)]
         action: crate::commands::copula::CopulaAction,
     },
+
+    /// Harness: scalar-loop invariant enforcement
+    #[command(long_about = r#"
+Harness: 코드 레벨 불변량 강제
+
+scalar-loop 인사이트 기반 — sealed file SHA-256 pinning, precondition gate, scope enforcement.
+
+사용법:
+  gido harness check [--config <path>]   전제조건 게이트 실행
+  gido harness seal <files...>           파일 SHA-256 실링
+  gido harness verify                    실링 무결성 검증
+  gido harness results                   결과 TSV 조회
+"#)]
+    Harness {
+        #[command(subcommand)]
+        action: crate::commands::harness::HarnessAction,
+    },
 }
 
 /// GIDO 로고와 버전 출력

@@ -12,8 +12,8 @@ examples:
   - command: gido harness ux "로그인 화면 리뉴얼"
     description: FDE 파이프라인으로 UI 프로토타입 생성
 related:
-  - harness:supervisor
-  - harness:assurance
+  - harness:coord
+  - harness:verify
   - gido:fde:brainstorm
   - gido:fde:generate
 ---

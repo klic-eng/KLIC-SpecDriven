@@ -80,7 +80,7 @@ pub async fn quality_gate(
         }
     }
 
-    let config = GateConfig::default();
+    let config = GateConfig::strict();
     let gate = QualityGate::new(config);
 
     // Evaluate the current directory

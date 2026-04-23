@@ -5,9 +5,6 @@ use gido::gido_paths;
 use gido::sponte::comparison::{
     ComparisonConfig, ComparisonGroup, ComparisonReport, ComparisonResult, GroupRun,
 };
-use gido::sponte::research::ResearchConfig;
-use gido::sponte::session::ExperimentRecord;
-use std::path::PathBuf;
 
 /// Handle `gido sponte compare` command.
 pub fn handle_compare(
@@ -43,7 +40,7 @@ pub fn handle_compare(
     println!("  Groups: {}", groups.iter().map(|g| g.name.as_str()).collect::<Vec<_>>().join(", "));
     println!("  Repetitions: {}\n", repetitions);
 
-    let config = ComparisonConfig {
+    let _config = ComparisonConfig {
         groups: groups.clone(),
         repetitions,
         output_dir: output_dir.clone(),

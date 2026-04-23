@@ -4,7 +4,6 @@
 
 pub mod amen;
 pub mod analysis;
-pub mod assistant;
 pub mod change;
 pub mod code_deps;
 pub mod copula;
@@ -27,7 +26,6 @@ pub mod steering;
 
 pub use amen::*;
 pub use analysis::*;
-pub use assistant::*;
 pub use change::*;
 pub use code_deps::*;
 pub use copula::*;

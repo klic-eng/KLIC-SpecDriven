@@ -76,6 +76,9 @@ pub mod sponte;
 // Copula: 지식 그래프 엔진
 pub mod copula;
 
+// Harness: scalar-loop invariant enforcement
+pub mod harness;
+
 // Phase 2: New Hierarchical Command Handlers
 pub mod analyze;
 pub mod check;

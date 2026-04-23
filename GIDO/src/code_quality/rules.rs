@@ -204,6 +204,7 @@ impl RuleChecker {
     ///
     /// Ignores braces in struct/enum/trait/impl/mod definitions,
     /// string literals, and comments — only counts actual control-flow nesting.
+    #[allow(unused_assignments)]
     pub fn check_deep_nesting(&self, code: &str, max_depth: usize) -> Vec<Violation> {
         let mut violations = Vec::new();
         let mut in_fn_body = false;
@@ -429,6 +430,7 @@ impl RuleChecker {
         violations.extend(self.check_complexity(code, max_complexity));
         violations.extend(self.check_long_functions(code, max_fn_length));
         violations.extend(self.check_too_many_params(code, max_params));
+        violations.extend(self.check_deep_nesting(code, max_nesting));
         violations.extend(self.check_todo_fixme(code));
 
         violations

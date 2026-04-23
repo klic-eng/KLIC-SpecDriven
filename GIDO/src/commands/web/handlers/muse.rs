@@ -21,25 +21,17 @@ use gido::muse::{MemvidEntry, MuseStore};
 // ==================== Helpers ====================
 
 /// Find the project root MUSE directory
-/// When running from GIDO/web/, we need to find the actual project root .gido/muse
-/// by traversing upward past the GIDO/.gido directory.
 fn muse_data_dir() -> PathBuf {
-    // First try the normal gido_paths
     let normal_muse = crate::gido_paths::muse_dir();
-
-    // Check for knowledge.muse (memvid store)
     let has_memvid_data = crate::gido_paths::muse_memvid().exists();
 
     if normal_muse.exists() && has_memvid_data {
         return normal_muse;
     }
 
-    // If that doesn't have data, look for parent project root
-    // (handles case where we're in GIDO/ and need to go up to project root)
     let mut current = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     let mut found_gido_dirs = Vec::new();
 
-    // First pass: collect all .gido directories
     for _ in 0..10 {
         let gido_path = current.join(".gido");
         if gido_path.is_dir() {
@@ -50,7 +42,6 @@ fn muse_data_dir() -> PathBuf {
         }
     }
 
-    // Prefer the topmost .gido (project root)
     if let Some(project_root) = found_gido_dirs.last() {
         let muse_path = project_root.join(".gido").join("muse");
         if muse_path.exists() {
@@ -58,8 +49,153 @@ fn muse_data_dir() -> PathBuf {
         }
     }
 
-    // Fallback to normal path
     normal_muse
+}
+
+/// Parse memory.md as fallback when memvid scopes are empty.
+/// Returns (total_observations, total_patterns, total_instincts, active_domains).
+fn parse_memory_md_stats(muse_dir: &std::path::Path) -> (i64, i64, i64, Vec<String>) {
+    let memory_path = muse_dir.join("memory.md");
+    let content = match fs::read_to_string(&memory_path) {
+        Ok(c) => c,
+        Err(_) => return (0, 0, 0, vec![]),
+    };
+
+    let mut instincts: i64 = 0;
+    let mut patterns: i64 = 0;
+    let mut domains = Vec::new();
+    let mut in_domain_table = false;
+
+    for line in content.lines() {
+        let line = line.trim();
+        // Parse instinct count: "| 직관(Instincts) | 37 |"
+        if line.contains("직관") || line.contains("Instincts") {
+            if let Some(count) = extract_table_number(line) {
+                instincts = count;
+            }
+        }
+        // Parse pattern counts from instinct table rows: "| instinct_003 | crate_reexport | 627 |"
+        if line.starts_with("| instinct_") {
+            patterns += 1;
+        }
+        // Detect "분석된 도메인" section header
+        if line.contains("분석된 도메인") || line.contains("Analyzed Domains") {
+            in_domain_table = true;
+            continue;
+        }
+        // Stop at next section header (##)
+        if in_domain_table && line.starts_with("## ") {
+            in_domain_table = false;
+        }
+        // Parse domain table rows within "분석된 도메인" section only
+        if in_domain_table && line.starts_with("| ") && !line.contains("---") && !line.contains("도메인") {
+            let parts: Vec<&str> = line.split('|').filter(|p| !p.trim().is_empty()).collect();
+            if let Some(domain) = parts.first() {
+                let d = domain.trim();
+                if !d.is_empty() {
+                    domains.push(d.to_string());
+                }
+            }
+        }
+    }
+
+    let observations = patterns * 10; // Estimate: each pattern represents ~10 observations
+    (observations, patterns, instincts, domains)
+}
+
+fn extract_table_number(line: &str) -> Option<i64> {
+    let parts: Vec<&str> = line.split('|').filter(|p| !p.trim().is_empty()).collect();
+    for part in parts {
+        if let Ok(n) = part.trim().parse::<i64>() {
+            return Some(n);
+        }
+    }
+    None
+}
+
+/// Parse instinct rows from memory.md into Pattern objects.
+fn parse_memory_md_patterns(muse_dir: &std::path::Path) -> Vec<Pattern> {
+    let memory_path = muse_dir.join("memory.md");
+    let content = match fs::read_to_string(&memory_path) {
+        Ok(c) => c,
+        Err(_) => return vec![],
+    };
+
+    let mut patterns = Vec::new();
+    for line in content.lines() {
+        let line = line.trim();
+        // Match: "| instinct_003 | crate_reexport | 627 | 98% ✅ |"
+        if !line.starts_with("| instinct_") {
+            continue;
+        }
+        let parts: Vec<&str> = line.split('|').filter(|p| !p.trim().is_empty()).collect();
+        if parts.len() < 4 {
+            continue;
+        }
+        let id = parts[0].trim().to_string();
+        let name = parts.get(1).map(|s| s.trim()).unwrap_or("").to_string();
+        let count = parts.get(2).and_then(|s| s.trim().parse::<i64>().ok()).unwrap_or(0);
+        let confidence_str = parts.get(3).map(|s| s.trim()).unwrap_or("0%");
+        let confidence = confidence_str
+            .replace("✅", "")
+            .replace('%', "")
+            .trim()
+            .parse::<f64>()
+            .unwrap_or(0.0) / 100.0;
+
+        patterns.push(Pattern {
+            id,
+            pattern: name,
+            confidence,
+            count,
+            domain: "auto_discovered".to_string(),
+            created_at: chrono::Utc::now().to_rfc3339(),
+        });
+    }
+    patterns
+}
+
+/// Parse instinct rows from memory.md into Instinct objects.
+fn parse_memory_md_instincts(muse_dir: &std::path::Path) -> Vec<Instinct> {
+    let memory_path = muse_dir.join("memory.md");
+    let content = match fs::read_to_string(&memory_path) {
+        Ok(c) => c,
+        Err(_) => return vec![],
+    };
+
+    let mut instincts = Vec::new();
+    for line in content.lines() {
+        let line = line.trim();
+        if !line.starts_with("| instinct_") {
+            continue;
+        }
+        let parts: Vec<&str> = line.split('|').filter(|p| !p.trim().is_empty()).collect();
+        if parts.len() < 4 {
+            continue;
+        }
+        let id = parts[0].trim().to_string();
+        let trigger = parts.get(1).map(|s| s.trim()).unwrap_or("").to_string();
+        let count = parts.get(2).and_then(|s| s.trim().parse::<i64>().ok()).unwrap_or(0);
+        let confidence_str = parts.get(3).map(|s| s.trim()).unwrap_or("0%");
+        let confidence = confidence_str
+            .replace("✅", "")
+            .replace('%', "")
+            .trim()
+            .parse::<f64>()
+            .unwrap_or(0.0) / 100.0;
+
+        instincts.push(Instinct {
+            id,
+            trigger: trigger.clone(),
+            confidence,
+            domain: "auto_discovered".to_string(),
+            action: format!("Apply pattern: {}", trigger),
+            evidence: format!("{} occurrences in codebase", count),
+            created_at: chrono::Utc::now().to_rfc3339(),
+            source: "auto_discovered".to_string(),
+        });
+    }
+    instincts
 }
 
 // ==================== Types ====================
@@ -318,7 +454,7 @@ pub async fn get_muse_status(
     Extension(_cache): Extension<Arc<ApiCache>>,
     Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<MuseStatus>, StatusCode> {
-    let _muse_dir = muse_data_dir();
+    let muse_dir = muse_data_dir();
 
     // Count entries using MuseStore
     let total_observations = store.count_by_scope(ScopeRegistry::MUSE_OBSERVATION).await
@@ -332,13 +468,22 @@ pub async fn get_muse_status(
 
     // 도메인 추출
     let mut domains = std::collections::HashSet::new();
-    let patterns: Vec<serde_json::Value> = store.get_json_by_scope(ScopeRegistry::MUSE_PATTERN).await
+    let pattern_values: Vec<serde_json::Value> = store.get_json_by_scope(ScopeRegistry::MUSE_PATTERN).await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-    for val in patterns {
+    for val in pattern_values {
         if let Some(domain) = val.get("category").or_else(|| val.get("domain")).and_then(|d| d.as_str()) {
             domains.insert(domain.to_string());
         }
     }
+
+    // Fallback: if memvid scopes are empty, parse memory.md
+    let (total_observations, total_patterns, total_instincts, active_domains) =
+        if total_observations == 0 && total_patterns == 0 && total_instincts == 0 {
+            let (obs, pat, inst, dom) = parse_memory_md_stats(&muse_dir);
+            (obs, pat, inst, dom)
+        } else {
+            (total_observations, total_patterns, total_instincts, domains.into_iter().collect())
+        };
 
     // acceptance_rate 계산 — 실제 FeedbackStore 기반
     let acceptance_rate = {
@@ -381,7 +526,7 @@ pub async fn get_muse_status(
         total_instincts,
         total_suggestions,
         acceptance_rate,
-        active_domains: domains.into_iter().collect(),
+        active_domains,
         last_analysis,
     };
 
@@ -397,24 +542,35 @@ pub async fn get_patterns(
     let values: Vec<serde_json::Value> = store.get_json_by_scope(ScopeRegistry::MUSE_PATTERN).await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    let mut patterns: Vec<Pattern> = values
+    // Build confidence lookup from memory.md for enrichment
+    let md_patterns = parse_memory_md_patterns(&muse_data_dir());
+    let confidence_map: HashMap<String, f64> = md_patterns
+        .iter()
+        .map(|p| (p.id.clone(), p.confidence))
+        .collect();
+
+    let mut patterns: Vec<Pattern> = if values.is_empty() {
+        md_patterns
+    } else {
+        values
         .into_iter()
         .filter_map(|val| {
+            let id = val.get("id").and_then(|i| i.as_str()).unwrap_or("").to_string();
+            let raw_confidence = val.get("confidence").and_then(|c| c.as_f64()).unwrap_or(0.0);
+            // Enrich from memory.md when memvid returns 0.0
+            let confidence = if raw_confidence == 0.0 {
+                *confidence_map.get(&id).unwrap_or(&0.0)
+            } else {
+                raw_confidence
+            };
             Some(Pattern {
-                id: val
-                    .get("id")
-                    .and_then(|i| i.as_str())
-                    .unwrap_or("")
-                    .to_string(),
+                id,
                 pattern: val
                     .get("description")
                     .and_then(|d| d.as_str())
                     .unwrap_or("")
                     .to_string(),
-                confidence: val
-                    .get("confidence")
-                    .and_then(|c| c.as_f64())
-                    .unwrap_or(0.0),
+                confidence,
                 count: val.get("occurrences").and_then(|o| o.as_i64()).unwrap_or(0) as i64,
                 domain: val
                     .get("domain")
@@ -428,7 +584,8 @@ pub async fn get_patterns(
                     .to_string(),
             })
         })
-        .collect();
+        .collect()
+    };
 
     // Apply domain filter
     if let Some(ref domain) = filter.domain {
@@ -468,24 +625,34 @@ pub async fn get_instincts(
     let values: Vec<serde_json::Value> = store.get_json_by_scope(ScopeRegistry::MUSE_INSTINCT).await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    let mut instincts: Vec<Instinct> = values
+    // Build confidence lookup from memory.md for enrichment
+    let md_instincts = parse_memory_md_instincts(&muse_data_dir());
+    let confidence_map: HashMap<String, f64> = md_instincts
+        .iter()
+        .map(|i| (i.id.clone(), i.confidence))
+        .collect();
+
+    let mut instincts: Vec<Instinct> = if values.is_empty() {
+        md_instincts
+    } else {
+        values
         .into_iter()
         .filter_map(|val| {
+            let id = val.get("id").and_then(|i| i.as_str()).unwrap_or("").to_string();
+            let raw_confidence = val.get("confidence").and_then(|c| c.as_f64()).unwrap_or(0.0);
+            let confidence = if raw_confidence == 0.0 {
+                *confidence_map.get(&id).unwrap_or(&0.0)
+            } else {
+                raw_confidence
+            };
             Some(Instinct {
-                id: val
-                    .get("id")
-                    .and_then(|i| i.as_str())
-                    .unwrap_or("")
-                    .to_string(),
+                id,
                 trigger: val
                     .get("trigger")
                     .and_then(|t| t.as_str())
                     .unwrap_or("")
                     .to_string(),
-                confidence: val
-                    .get("confidence")
-                    .and_then(|c| c.as_f64())
-                    .unwrap_or(0.0),
+                confidence,
                 domain: val
                     .get("domain")
                     .and_then(|d| d.as_str())
@@ -513,7 +680,8 @@ pub async fn get_instincts(
                     .to_string(),
             })
         })
-        .collect();
+        .collect()
+    };
 
     // Apply domain filter
     if let Some(ref domain) = filter.domain {

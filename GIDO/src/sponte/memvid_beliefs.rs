@@ -22,6 +22,7 @@ const URI_QUESTIONS: &str = "gido://sponte/question/latest";
 const URI_STRATEGY: &str = "gido://sponte/strategy/latest";
 
 /// All section URIs in order matching Memory fields
+#[allow(dead_code)]
 const SECTION_URIS: &[&str] = &[
     URI_CONFIRMED,
     URI_ACTIVE,

@@ -1,16 +1,27 @@
 //! Constitution API handler
 //!
-//! Returns constitution.toml compliance status
+//! Returns constitution.toml compliance status with real spec checking
 
+use crate::commands::web::helpers::*;
 use crate::commands::web::types::*;
 use axum::response::Json;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-/// Constitution handler - returns constitution compliance status
+/// Constitution handler - returns real compliance status
 pub async fn constitution_handler() -> Json<ConstitutionResponse> {
     let constitution_path = find_constitution_path();
-    let rules = parse_constitution_rules(&constitution_path);
+    let mut rules = parse_constitution_rules(&constitution_path);
+
+    // Run real spec-level checks
+    let (spec_results, spec_violations) = run_spec_checks();
+
+    // Map spec check results onto the parsed rules
+    for rule in &mut rules {
+        if let Some(passed) = spec_results.get(&rule.id) {
+            rule.compliant = *passed;
+        }
+    }
 
     let total_rules = rules.len() as u32;
     let compliant_rules = rules.iter().filter(|r| r.compliant).count() as u32;
@@ -20,17 +31,98 @@ pub async fn constitution_handler() -> Json<ConstitutionResponse> {
         100.0
     };
 
+    let violations: Vec<Violation> = spec_violations
+        .into_iter()
+        .map(|sv| Violation {
+            rule_id: sv.rule_id,
+            spec_id: sv.spec_id,
+            message: sv.message,
+            severity: "high".to_string(),
+            file: None,
+            line: None,
+        })
+        .collect();
+
     Json(ConstitutionResponse {
         status: ConstitutionStatus {
             rate,
             total_rules,
             compliant_rules,
-            violations: 0,
+            violations: violations.len() as u32,
             warnings: 0,
         },
         rules,
-        violations: vec![],
+        violations,
     })
+}
+
+/// Run spec-level checks and return (rule_id -> passed, spec_violations)
+fn run_spec_checks() -> (HashMap<String, bool>, Vec<SpecViolation>) {
+    use crate::compliance::constitution::ConstitutionChecker;
+
+    let specs_dir = match find_specs_dir() {
+        Some(d) => d,
+        None => return (HashMap::new(), Vec::new()),
+    };
+
+    let checker = ConstitutionChecker::new();
+    let mut rule_results: HashMap<String, (usize, usize)> = HashMap::new();
+    let mut spec_violations = Vec::new();
+
+    for entry in walkdir::WalkDir::new(&specs_dir)
+        .max_depth(3)
+        .into_iter()
+        .filter_map(|e| e.ok())
+    {
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        if path.file_name().and_then(|n| n.to_str()) != Some("requirements.md") {
+            continue;
+        }
+
+        let content = match std::fs::read_to_string(path) {
+            Ok(c) if !c.is_empty() => c,
+            _ => continue,
+        };
+
+        let spec_id = path
+            .parent()
+            .and_then(|p| p.file_name())
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default();
+
+        let result = checker.check_spec(&content);
+        for rule in &result.rules {
+            let entry = rule_results.entry(rule.rule_id.clone()).or_insert((0, 0));
+            entry.0 += 1;
+            if rule.passed {
+                entry.1 += 1;
+            } else {
+                spec_violations.push(SpecViolation {
+                    rule_id: rule.rule_id.clone(),
+                    spec_id: spec_id.clone(),
+                    message: rule.message.clone(),
+                });
+            }
+        }
+    }
+
+    let rule_passed = rule_results
+        .into_iter()
+        .map(|(id, (total, passed))| (id, passed == total))
+        .collect();
+
+    (rule_passed, spec_violations)
+}
+
+/// Per-spec violation detail
+#[derive(serde::Serialize)]
+struct SpecViolation {
+    rule_id: String,
+    spec_id: String,
+    message: String,
 }
 
 /// Find constitution.toml file path
@@ -72,7 +164,7 @@ fn parse_constitution_rules(path: &Option<PathBuf>) -> Vec<ConstitutionRule> {
         ("6", "Cognitive Autonomy"),
         ("7", "GIDO Development"),
         ("8", "Helpfulness"),
-        ("9", "Multi-Agent"),
+        ("9", "GIDO Development"),
         ("10", "Korean AI Law"),
     ]
     .into_iter()
@@ -98,7 +190,7 @@ fn parse_constitution_rules(path: &Option<PathBuf>) -> Vec<ConstitutionRule> {
             category,
             description: rule,
             severity,
-            compliant: true, // Default to compliant
+            compliant: true,
         });
     }
 
@@ -131,7 +223,7 @@ fn parse_constitution_simple(content: &str) -> Vec<ConstitutionRule> {
         ("chapter_6", "Cognitive Autonomy"),
         ("chapter_7", "GIDO Development"),
         ("chapter_8", "Helpfulness"),
-        ("chapter_9", "Multi-Agent"),
+        ("chapter_9", "GIDO Development"),
         ("chapter_10", "Korean AI Law"),
     ]
     .into_iter()

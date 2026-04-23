@@ -138,6 +138,11 @@ fn run_match(command: cli::Commands) {
         }
 
         cli::Commands::Lex { action } => commands::lex::handle_lex(action).map_err(map_string_error),
+
+        // Harness: scalar-loop invariant enforcement
+        cli::Commands::Harness { action } => {
+            commands::harness::handle_harness(action).map_err(map_string_error)
+        }
     };
 
     // 에러 처리

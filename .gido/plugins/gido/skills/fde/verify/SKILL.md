@@ -76,7 +76,27 @@ related:
    - 다크모드/툴팁/토스트/차트 초기화가 충돌 없이 동작 가능한지
    - 테마/폰트 변경이 전체 화면 일관성을 깨지 않는지
 
-5. **Context7 검증 (선택적이지만 권장)**
+5. **Anti-Slop 검증 (AI 특유 패턴 탐지)**
+   - 보라색-파란색 그라디언트 존재 여부
+   - Inter / system-ui 폰트 사용 여부 (Pretendard/NotoSansKR만 허용)
+   - 동일 크기 3컬럼 카드 그리드 과용 여부
+   - 제네릭 AI 카피 ("Welcome to", "Discover", "Explore") 존재 여부
+   - 모든 카드에 동일 border-radius + shadow 패턴 여부
+   - 보라색/파란색 CTA 버튼 (팔레트 accent와 무관한 경우)
+   - 정사각형 아이콘 + 제목 + 설명 "피처 그리드" 패턴
+   - 제목 크기 계층 위반 (같은 크기 제목 2개 이상)
+
+6. **퍼포먼스 가드레일 검증**
+   - `will-change: transform, opacity` 없이 transform/opacity 애니메이션 사용 여부
+   - `top`/`left`/`width`/`height` 직접 애니메이션 여부 (리플로우 유발)
+   - `box-shadow` 애니메이션 여부 (대안: filter: drop-shadow)
+   - 스크롤 컨테이너 내 `filter: blur()` 과용 여부
+   - 이미지 `loading="lazy"` 누락 여부 (히어로 첫 이미지 제외)
+   - GSAP + Lenis 충돌 가능성 (scrollerProxy 연결 여부)
+   - 모바일에서 MOTION_INTENSITY 7+ 강등 로직 누락 여부
+   - tsParticles 수 100개 초과 여부
+
+7. **Context7 검증 (선택적이지만 권장)**
    - 사용된 외부 라이브러리(Tom Select, Tabulator, ECharts, Chart.js, Driver.js 등)의 최신 문서 기준으로
      브라우저 직접 사용법, 전역 객체명, CSS/JS 로딩 요구사항이 맞는지 확인
    - theme/font 관련 라이브러리 또는 로딩 규칙이 있으면 문서 기준과 비교
@@ -135,6 +155,9 @@ related:
   - `--color-text-primary`
   - `tippy(` 직접 호출
   - `new Notyf(` 직접 호출
+  - `font-family:.*Inter` 또는 `font-family:.*system-ui`
+  - `linear-gradient.*purple.*blue` 또는 `linear-gradient.*blue.*purple`
+  - `"Welcome to"`, `"Discover"`, `"Explore"` 제네릭 카피
 
 ### Step 4: Context7 교차 검토
 
@@ -165,6 +188,8 @@ related:
 | Designer 가이드 준수 | PASS/WARN/FAIL | ... |
 | 오프라인 자산 | PASS/WARN/FAIL | ... |
 | 논리/UX 정합성 | PASS/WARN/FAIL | ... |
+| Anti-Slop 검증 | PASS/WARN/FAIL | ... |
+| 퍼포먼스 가드레일 | PASS/WARN/FAIL | ... |
 | Context7 문서 검증 | PASS/WARN/FAIL | ... |
 
 ### 누락/위반 목록
@@ -202,6 +227,9 @@ related:
 - 다크모드 기준 위반
 - index/section/nav 구조 불일치
 - 라이브러리 사용이 문서와 명백히 충돌
+- 보라색-파란색 그라디언트 AI 미학
+- Inter/system-ui 폰트 사용
+- 리플로우 유발 애니메이션 (top/left/width/height)
 
 ---
 

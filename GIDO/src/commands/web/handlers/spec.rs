@@ -2,17 +2,35 @@
 //!
 //! 대시보드, 스펙 목록, 상세 조회, CRUD 기능
 
-use axum::{extract::Path, http::StatusCode, response::Json};
+use axum::{extract::{Extension, Path}, http::StatusCode, response::Json};
+use std::sync::Arc;
 
+use super::super::cache::ApiCache;
 use super::super::helpers::*;
 use super::super::types::*;
 use crate::analyzers::SpecTrust10Analyzer;
+
+/// Extract category counts from requirements.md content.
+/// Matches patterns like G-SFR-AUTH-001 → "G-SFR", G-ECR-INFRA-001 → "G-ECR", etc.
+fn count_categories_from_content(
+    content: &str,
+    categories: &mut std::collections::HashMap<String, u32>,
+) {
+    let re = regex::Regex::new(r"\[?(G-[A-Z]{2,5})-[A-Z]+-\d{3}\]?").unwrap();
+    for cap in re.captures_iter(content) {
+        if let Some(prefix) = cap.get(1) {
+            *categories.entry(prefix.as_str().to_string()).or_insert(0) += 1;
+        }
+    }
+}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 대시보드 핸들러
 // ═══════════════════════════════════════════════════════════════════════════
 
-pub async fn dashboard_handler() -> Json<DashboardResponse> {
+pub async fn dashboard_handler(
+    Extension(cache): Extension<Arc<ApiCache>>,
+) -> Json<DashboardResponse> {
     // 실제 데이터 로드 (utils 모듈 활용)
     let specs = load_specs();
     let (implemented, missing) = count_sync_status(&specs);
@@ -33,12 +51,15 @@ pub async fn dashboard_handler() -> Json<DashboardResponse> {
         tiers.product += spec.requirements.product;
         tiers.rfp += spec.requirements.rfp;
 
-        // 카테고리 집계 (ID prefix 기반)
-        *categories.entry("G-SFR".to_string()).or_insert(0) +=
-            spec.requirements.mvp + spec.requirements.core;
+        // 카테고리 집계: 실제 요구사항 ID prefix (G-SFR, G-ECR, G-SER 등)별 카운트
+        if let Some(reqs) = find_specs_dir().and_then(|d| {
+            let p = d.join(&spec.id).join("requirements.md");
+            std::fs::read_to_string(p).ok()
+        }) {
+            count_categories_from_content(&reqs, &mut categories);
+        }
     }
 
-    // 기본 카테고리 설정
     if categories.is_empty() {
         categories.insert("G-SFR".to_string(), total_reqs);
     }
@@ -49,17 +70,32 @@ pub async fn dashboard_handler() -> Json<DashboardResponse> {
         0.0
     };
 
+    // 실제 준수율 계산 (캐시 사용)
+    let pc = if let Some(cached) = cache.compliance.get("project").await {
+        serde_json::from_str::<ProjectCompliance>(&cached).unwrap_or_default()
+    } else {
+        let pc = calculate_project_compliance();
+        if let Ok(serialized) = serde_json::to_string(&pc) {
+            cache
+                .compliance
+                .set("project".to_string(), serialized, None)
+                .await;
+        }
+        pc
+    };
+    let compliance = ComplianceInfo {
+        rate: pc.rate,
+        violations: pc.violations,
+        warnings: pc.warnings,
+    };
+
     Json(DashboardResponse {
         project: ProjectInfo {
             name: "GIDO".to_string(),
             specs_count: specs.len() as u32,
             requirements_count: total_reqs,
         },
-        compliance: ComplianceInfo {
-            rate: 100.0,
-            violations: 0,
-            warnings: 0,
-        },
+        compliance,
         sync: SyncInfo {
             rate: sync_rate,
             implemented,

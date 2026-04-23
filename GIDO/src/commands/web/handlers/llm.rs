@@ -127,6 +127,7 @@ pub async fn llm_execute_handler(Query(query): Query<ExecuteQuery>) -> Response 
             spec_id: query.spec_id.clone(),
             input: query.input.clone(),
             provider: query.provider.clone(),
+            category: None,
         };
 
         // spawn_blocking으로 blocking LLM 호출 실행
@@ -206,6 +207,7 @@ pub async fn llm_execute_json_handler(Json(body): Json<ExecuteBody>) -> impl Int
         spec_id: body.spec_id,
         input: body.input,
         provider: body.provider,
+        category: None,
     };
 
     // spawn_blocking으로 blocking LLM 호출 실행

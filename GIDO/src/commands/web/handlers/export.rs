@@ -25,7 +25,6 @@ pub async fn search_handler(
     axum::extract::Query(params): axum::extract::Query<SearchQuery>,
 ) -> Json<SearchResponse> {
     let query = params.q.unwrap_or_default();
-    let mut results = Vec::new();
 
     if query.is_empty() {
         return Json(SearchResponse {
@@ -46,49 +45,105 @@ pub async fn search_handler(
         }
     };
 
-    // 스펙 디렉토리 순회하며 검색
+    let query_lower = query.to_lowercase();
+    let req_id_re = regex::Regex::new(r"\[([G]-[A-Z]{2,5}(?:-[A-Z]+)*-\d{3})\]").unwrap();
+
+    // Collect scored matches: (spec_id, spec_title, req_id, content, line, score)
+    let mut scored: Vec<(String, String, Option<String>, String, u32, f64)> = Vec::new();
+
     if let Ok(entries) = std::fs::read_dir(&specs_dir) {
         for entry in entries.flatten() {
-            if entry.path().is_dir() {
-                let spec_id = entry.file_name().to_string_lossy().to_string();
-                let req_path = entry.path().join("requirements.md");
+            if !entry.path().is_dir() {
+                continue;
+            }
+            let spec_id = entry.file_name().to_string_lossy().to_string();
+            let req_path = entry.path().join("requirements.md");
 
-                if let Ok(content) = std::fs::read_to_string(&req_path) {
-                    let (title, ..) = parse_spec_metadata(&content);
+            let content = match std::fs::read_to_string(&req_path) {
+                Ok(c) => c,
+                Err(_) => continue,
+            };
+            let (title, ..) = parse_spec_metadata(&content);
+            let spec_id_lower = spec_id.to_lowercase();
 
-                    for (line_num, line) in content.lines().enumerate() {
-                        if line.to_lowercase().contains(&query.to_lowercase()) {
-                            // 요구사항 ID 추출
-                            let req_id = if line.contains("[G-") {
-                                let start = line.find("[G-").unwrap();
-                                let end = line[start..]
-                                    .find(']')
-                                    .map(|i| start + i + 1)
-                                    .unwrap_or(start + 15);
-                                Some(
-                                    line[start..end]
-                                        .trim_matches(|c| c == '[' || c == ']')
-                                        .to_string(),
-                                )
-                            } else {
-                                None
-                            };
+            for (line_num, line) in content.lines().enumerate() {
+                let line_lower = line.to_lowercase();
+                if !line_lower.contains(&query_lower) {
+                    continue;
+                }
 
-                            // 하이라이트 생성
-                            let highlight = line.replace(&query, &format!("**{}**", query));
+                // Skip empty / separator / header-only lines
+                let trimmed = line.trim();
+                if trimmed.is_empty() || trimmed.starts_with('|') && trimmed.chars().all(|c| c == '|' || c == '-' || c == ' ') {
+                    continue;
+                }
 
-                            results.push(SearchResult {
-                                spec_id: spec_id.clone(),
-                                spec_title: title.clone(),
-                                requirement_id: req_id,
-                                content: line.to_string(),
-                                line: (line_num + 1) as u32,
-                                highlight,
-                            });
-                        }
+                // Extract requirement ID
+                let req_id = req_id_re
+                    .captures(line)
+                    .and_then(|caps| caps.get(1))
+                    .map(|m| m.as_str().to_string());
+
+                // Score: ID match > spec_id match > body match
+                let mut score = 1.0;
+                if let Some(ref rid) = req_id {
+                    if rid.to_lowercase().contains(&query_lower) {
+                        score += 10.0; // Direct ID match
                     }
                 }
+                if spec_id_lower.contains(&query_lower) {
+                    score += 5.0; // Spec ID match
+                }
+                if line_lower.contains(&format!("{} ", query_lower)) || line_lower.starts_with(&query_lower) {
+                    score += 2.0; // Word boundary
+                }
+                // Bonus: requirement lines (have tier icons or EARS keywords)
+                if trimmed.contains("MUST") || trimmed.contains("SHALL") || trimmed.contains("WHEN") {
+                    score += 3.0;
+                }
+
+                scored.push((
+                    spec_id.clone(),
+                    title.clone(),
+                    req_id,
+                    line.to_string(),
+                    (line_num + 1) as u32,
+                    score,
+                ));
             }
+        }
+    }
+
+    // Sort by score descending
+    scored.sort_by(|a, b| b.5.partial_cmp(&a.5).unwrap_or(std::cmp::Ordering::Equal));
+
+    // Deduplicate by (spec_id, req_id) — keep highest-scored match per requirement
+    let mut seen = std::collections::HashSet::new();
+    let mut results = Vec::new();
+    for (spec_id, spec_title, req_id, content, line, _score) in scored {
+        let key = match &req_id {
+            Some(id) => format!("{}:{}", spec_id, id),
+            None => format!("{}:L{}", spec_id, line),
+        };
+        if seen.contains(&key) {
+            continue;
+        }
+        seen.insert(key);
+
+        // Case-insensitive highlight
+        let highlight = highlight_ci(&content, &query);
+
+        results.push(SearchResult {
+            spec_id,
+            spec_title,
+            requirement_id: req_id,
+            content,
+            line,
+            highlight,
+        });
+
+        if results.len() >= 100 {
+            break;
         }
     }
 
@@ -98,6 +153,27 @@ pub async fn search_handler(
         total,
         results,
     })
+}
+
+/// Case-insensitive highlight: wraps matches in **...**
+fn highlight_ci(text: &str, query: &str) -> String {
+    let query_lower = query.to_lowercase();
+    let text_lower = text.to_lowercase();
+    let mut result = String::with_capacity(text.len() + 32);
+    let mut last_end = 0;
+
+    let mut start = 0;
+    while let Some(pos) = text_lower[start..].find(&query_lower) {
+        let abs_pos = start + pos;
+        result.push_str(&text[last_end..abs_pos]);
+        result.push_str("**");
+        result.push_str(&text[abs_pos..abs_pos + query.len()]);
+        result.push_str("**");
+        last_end = abs_pos + query.len();
+        start = last_end;
+    }
+    result.push_str(&text[last_end..]);
+    result
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

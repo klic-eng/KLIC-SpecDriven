@@ -19,7 +19,6 @@ const Search = lazy(() => import('./pages/Search').then(m => ({ default: m.Searc
 const Diff = lazy(() => import('./pages/Diff').then(m => ({ default: m.Diff })));
 const Impact = lazy(() => import('./pages/Impact').then(m => ({ default: m.Impact })));
 const ImpactList = lazy(() => import('./pages/ImpactList').then(m => ({ default: m.ImpactList })));
-const GidoAssistant = lazy(() => import('./pages/GidoAssistant').then(m => ({ default: m.GidoAssistant })));
 const SteeringPage = lazy(() => import('./pages/SteeringPage').then(m => ({ default: m.SteeringPage })));
 const FdePage = lazy(() => import('./pages/FdePage').then(m => ({ default: m.FdePage })));
 // MUSE pages
@@ -30,6 +29,8 @@ const MuseSearch = lazy(() => import('./pages/MuseSearch').then(m => ({ default:
 const MuseMemory = lazy(() => import('./pages/MuseMemory').then(m => ({ default: m.MuseMemory })));
 // Copula page
 const CopulaPage = lazy(() => import('./pages/CopulaPage').then(m => ({ default: m.CopulaPage })));
+// Guide page
+const Guide = lazy(() => import('./pages/Guide').then(m => ({ default: m.Guide })));
 
 // 로딩 fallback
 function PageLoading() {
@@ -40,14 +41,7 @@ function PageLoading() {
   );
 }
 
-// 인증된 라우트를 위한 래퍼 컴포넌트
 function ProtectedLayout() {
-  const { isAuthenticated } = useAuth();
-
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
-  }
-
   return <Layout />;
 }
 
@@ -75,7 +69,6 @@ function AppRoutes() {
           <Route path="/impact/:id" element={<Impact />} />
           <Route path="/amen" element={<Navigate to="/muse" replace />} />
           <Route path="/fde" element={<FdePage />} />
-          <Route path="/assistant" element={<GidoAssistant />} />
           {/* MUSE Routes */}
           <Route path="/muse" element={<MuseDashboard />} />
           <Route path="/muse/patterns" element={<MusePatterns />} />
@@ -84,6 +77,8 @@ function AppRoutes() {
           <Route path="/muse/memory" element={<MuseMemory />} />
           {/* Copula Knowledge Graph */}
           <Route path="/copula" element={<CopulaPage />} />
+          {/* Guide */}
+          <Route path="/guide" element={<Guide />} />
         </Route>
       </Routes>
     </Suspense>

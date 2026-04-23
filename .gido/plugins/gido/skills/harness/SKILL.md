@@ -16,12 +16,12 @@ examples:
   - command: gido harness review
     description: 최근 작업 리뷰
 related:
-  - harness:supervisor
-  - harness:intake
-  - harness:decision
-  - harness:delivery
+  - harness:coord
+  - harness:triage
+  - harness:plan
+  - harness:build
   - harness:ux
-  - harness:assurance
+  - harness:verify
   - harness:review
 ---
 
@@ -35,10 +35,10 @@ related:
 
 | 스킬 | 역할 |
 |------|------|
-| harness:supervisor | 요청 라우팅 관제 |
-| harness:intake | 요청 정규화 |
-| harness:decision | 설계 의사결정 |
-| harness:delivery | TDD 구현 |
+| harness:coord | 요청 라우팅 조율 |
+| harness:triage | 요청 분류 |
+| harness:plan | 설계 |
+| harness:build | 구현 |
 | harness:ux | UI/UX 설계 |
-| harness:assurance | 품질/보안 검증 |
+| harness:verify | 검증 |
 | harness:review | 작업 리뷰 |

@@ -106,6 +106,9 @@ pub struct ApiCache {
 
     /// 품질 게이트 캐시 (30초)
     pub quality_gate: MemoryCache<String>,
+
+    /// 준수율 캐시 (120초)
+    pub compliance: MemoryCache<String>,
 }
 
 impl ApiCache {
@@ -118,6 +121,7 @@ impl ApiCache {
             quality_code: MemoryCache::new(Duration::from_secs(300)),
             quality_trends: MemoryCache::new(Duration::from_secs(600)),
             quality_gate: MemoryCache::new(Duration::from_secs(30)),
+            compliance: MemoryCache::new(Duration::from_secs(120)),
         }
     }
 
@@ -129,6 +133,7 @@ impl ApiCache {
         self.quality_analysis.purge_expired().await;
         self.quality_code.purge_expired().await;
         self.quality_trends.purge_expired().await;
+        self.compliance.purge_expired().await;
     }
 }
 

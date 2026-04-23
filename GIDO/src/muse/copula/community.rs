@@ -69,7 +69,7 @@ impl CommunityDetector {
                 .push(node_ids[idx].clone());
         }
 
-        let mut communities: Vec<Community> = groups
+        let communities: Vec<Community> = groups
             .into_iter()
             .map(|(id, node_ids)| {
                 let label = Self::community_label(&id);

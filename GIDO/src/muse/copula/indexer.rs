@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use crate::gido_paths;
 use crate::muse::copula::config::CopulaConfig;
-use crate::muse::copula::fingerprint::Fingerprint;
+
 use crate::muse::copula::indexers::{CodeIndexer, ConfigIndexer, DocsIndexer, GenericSourceIndexer, MappingIndexer, SpecIndexer};
 use crate::muse::copula::manifest::Manifest;
 use crate::muse::copula::store::CopulaStore;

@@ -464,3 +464,30 @@ pub fn sponte_memvid(track: &str) -> Result<PathBuf, std::io::Error> {
     let safe_track = sanitize_id(track)?;
     Ok(gido_dir().join("sponte").join(safe_track).join("beliefs.sponte"))
 }
+
+// === Harness 경로 ===
+
+/// Harness 디렉토리: `.gido/harness/`
+pub fn harness_dir() -> PathBuf {
+    gido_dir().join("harness")
+}
+
+/// Harness seals 파일: `.gido/harness/seals.json`
+pub fn harness_seals_file() -> PathBuf {
+    harness_dir().join("seals.json")
+}
+
+/// Harness results 파일: `.gido/harness/results.tsv`
+pub fn harness_results_file() -> PathBuf {
+    harness_dir().join("results.tsv")
+}
+
+/// Harness config 파일: `.gido/harness/config.toml`
+pub fn harness_config_file() -> PathBuf {
+    harness_dir().join("config.toml")
+}
+
+/// Harness summary 파일: `.gido/harness/summary.json`
+pub fn harness_summary_file() -> PathBuf {
+    harness_dir().join("summary.json")
+}

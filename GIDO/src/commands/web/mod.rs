@@ -397,24 +397,6 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
             "/api/llm/execute",
             get(llm_execute_handler).post(llm_execute_json_handler),
         )
-        // GIDO Assistant API
-        .route(
-            "/api/assistant/chat",
-            axum::routing::post(assistant_chat_handler),
-        )
-        .route(
-            "/api/assistant/session/{session_id}",
-            get(assistant_session_handler).delete(assistant_delete_session_handler),
-        )
-        .route(
-            "/api/assistant/history/{session_id}",
-            get(assistant_history_handler),
-        )
-        .route(
-            "/api/assistant/clear/{session_id}",
-            axum::routing::post(assistant_clear_handler),
-        )
-        .route("/api/assistant/status", get(assistant_status_handler))
         // Domain API
         .route(
             "/api/domains",

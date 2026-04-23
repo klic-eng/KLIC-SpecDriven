@@ -1,6 +1,6 @@
 # MUSE 기억 요약
 
-**생성일**: 2026-02-15 (업데이트됨: 2026-04-18)
+**생성일**: 2026-02-15 (업데이트됨: 2026-04-20)
 **프로젝트**: GIDO
 **분석 파일**: Rust 276개 + React/TypeScript 74개
 
@@ -19,9 +19,9 @@
 
 | 유형 | 개수 | 평균 신뢰도 | 상태 |
 |------|------|-------------|------|
-| 직관(Instincts) | 37 | 94% | 활성 |
+| 직관(Instincts) | 41 | 93% | 활성 |
 | 스킬(Skills) | 1 | 98% | 500+ 발생만 |
-| 규칙(Rules) | 7 | 94% | - |
+| 규칙(Rules) | 9 | 93% | - |
 | 훅(Hooks) | 1 | 82% | - |
 
 ---
@@ -82,6 +82,32 @@
 
 나머지 직관은 10회 미만 발생하여 목록에 포함하지 않음.
 전체 내용은 `.gido/muse/instincts.jsonl` 참조.
+
+---
+
+## 신규 직관 (2026-04-20)
+
+| ID | 패턴 | 발생 수 | 신뢰도 | 도메인 |
+|----|------|---------|--------|--------|
+| instinct_038 | category_based_llm_routing | 3 파일 | 95% | llm |
+| instinct_039 | sse_enum_tagged_events | 2 파일 | 90% | web/sse |
+| instinct_040 | memvid_scope_index_dual_lock | 1 파일 | 85% | muse/storage |
+| instinct_041 | lazy_react_page_suspense | 1 파일 | 90% | frontend |
+
+### instinct_038: DelegationCategory 기반 LLM 라우팅
+`TaskTier` deprecated → `DelegationCategory` (Ultrabrain/VisualEngineering/Artistry/Writing/Quick). 의미론적 위임 + LRU 캐시 64엔트리 + 토큰 추정(문자 수 기반). `router.rs` → `executor.rs` → `llm.rs` 일관 적용. **규칙 G-LLM-001 생성됨.**
+
+### instinct_039: SSE 이벤트 열거형 직렬화
+`#[serde(tag = "type", content = "data")]` 패턴으로 다형 SSE 이벤트 직렬화. `SseEvent::{Status, Chunk, File, Error, Done}`. PII 필터 K-LAW 통합 (ABSOLUTE → 즉시 차단, CRITICAL → 경고). **규칙 G-SSE-001 생성됨.**
+
+### instinct_040: Memvid 이중 잠금 프로토콜
+`MuseStore` = Memvid + `ScopeIndex`. 잠금 순서: `inner` 먼저, `scope_index` 두 번째 (데드락 방지). URI 접두사 O(1) 조회. 검색 모드: snippet vs complete payload.
+
+### instinct_041: React lazy() + Suspense 코드 스플리팅
+보호 라우트 `ProtectedLayout` HOC. 로그인 페이지만 즉시 로드. 나머지 `lazy()` + `<Suspense fallback={<PageLoading/>}>`. 신규 `Guide.tsx` (13탭 참조 문서) = 삭제된 `GidoAssistant.tsx` 대체.
+
+### 아키텍처 전환 기록
+`assistant.rs` + `GidoAssistant.tsx` **삭제** (2026-04-19). 세션 관리 기반 챗 인터페이스 → 가이드 참조 문서 + 직접 LLM 라우팅으로 전환.
 
 ---
 
