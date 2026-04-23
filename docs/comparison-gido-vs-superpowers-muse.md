@@ -195,3 +195,134 @@ MUSE의 Rust 네이티브 분석력 + everything-claude-code의 민첩한 학습
 - **MUSE** = GIDO의 자기 개선 엔진 (Rust 네이티브 패턴 학습)
 
 통합 방향: superpowers의 선형 체인에 GIDO의 다각화(HADA)와 자율성(Sponte)을 접목하고, MUSE가 전체 시스템을 자동으로 학습/개선하는 피드백 루프를 구성하는 것이 10X 도약의 핵심.
+
+---
+
+## 8. 4자 비교: GIDO vs gstack vs superpowers vs ECC
+
+> 2026-04-23 | gstack (Garry Tan), superpowers (Jesse Vincent), everything-claude-code (Affaan Mustafa) 포함 4자 비교
+
+### 8.1 핵심 정체성
+
+| 차원 | GIDO | gstack | superpowers | ECC |
+|------|------|--------|-------------|-----|
+| **정체성** | 스펙 주도 개발 CLI | 가상 엔지니어링 팀 | AI 행동 교정 프로토콜 | 플러그인 생태계 |
+| **작성자** | acc0mplish | Garry Tan (YC) | Jesse Vincent | Affaan Mustafa |
+| **언어** | Rust (네이티브 바이너리) | Shell/Markdown 스크립트 | Markdown 스킬 | TypeScript/Shell |
+| **런타임** | 독립 CLI + Claude Code | Claude Code 전용 | Claude Code + 5개 플랫폼 | Claude Code + 5개 플랫폼 |
+| **철학** | 헌법 기반 강제 실행 | CEO/Designer/Eng 관리자 | Iron Law 강제 | 마켓플레이스 + Instinct |
+
+### 8.2 아키텍처
+
+| 차원 | GIDO | gstack | superpowers | ECC |
+|------|------|--------|-------------|-----|
+| **에이전트 수** | 13 전문 에이전트 | 6 가상 역할 | 스킬 체인 (에이전트 없음) | 48 에이전트 |
+| **스킬/명령 수** | 27 스킬 + 24 명령 | 23 슬래시 명령 | 14 스킬 | 183 스킬 + 79 명령 |
+| **독립성** | Rust 바이너리 독립 실행 | Claude Code 종속 | Claude Code 종속 | npm + Claude 플러그인 |
+| **저장소** | `.gido/` 프로젝트 루트 | 프로젝트 `.claude/` | 프로젝트 `.claude/` | `~/.claude/homunculus/` |
+| **설치 방식** | `cargo install` / 바이너리 | GitHub clone | Claude Code 플러그인 | `npx ecc-universal` |
+
+### 8.3 스펙 관리
+
+| 차원 | GIDO | gstack | superpowers | ECC |
+|------|------|--------|-------------|-----|
+| **요구사항 표기법** | EARS + RFC 2119 | 없음 | 없음 | 없음 |
+| **티어 시스템** | MVP/Core/Product/RFP | 없음 | 없음 | 없음 |
+| **스펙-코드 매핑** | 자동 추적 | 없음 | 없음 | 없음 |
+| **품질 분석** | TRUST+ 10차원 | 없음 | 없음 | AgentShield 보안 |
+| **갭 분석** | 내장 | 없음 | 없음 | 없음 |
+
+### 8.4 개발 방법론
+
+| 차원 | GIDO | gstack | superpowers | ECC |
+|------|------|--------|-------------|-----|
+| **TDD** | 헌법 강제 (K-TDD-001) | 권장 | Iron Law 강제 | 권장 |
+| **브레인스토밍** | HADA 5에이전트 다각화 | office-hours (가상 회의) | Socratic 1:1 대화 | 다수 스킬 존재 |
+| **코드 리뷰** | HADA 3단계 리뷰 | /review + /qa 이중 검증 | 2단계 (spec + quality) | AgentShield 자동 |
+| **병렬 개발** | Sponte 자율 실험 | Conductor 10-15 스프린트 | git worktree 독립 도메인 | PM2 멀티 에이전트 |
+| **브랜치 관리** | 수동 (git flow) | checkpoint WIP 커밋 | worktree 체계적 관리 | PM2 프로세스 관리 |
+
+### 8.5 컴플라이언스 및 보안
+
+| 차원 | GIDO | gstack | superpowers | ECC |
+|------|------|--------|-------------|-----|
+| **법적 준수** | K-LAW (한국 AI 기본법) | OpenClaw 보안 감사 | 없음 | AgentShield 보안 |
+| **PII 보호** | ABSOLUTE 차단 (7개 규칙) | 없음 | 없음 | AgentShield |
+| **딥페이크** | ABSOLUTE 표시 의무 | 없음 | 없음 | 없음 |
+| **위험 평가** | 자동 위험도 스코어링 | 없음 | 없음 | 없음 |
+| **보안 감사** | OWASP Top 10 내장 | OpenClaw 자동 감사 | 없음 | AgentShield |
+
+### 8.6 자기 학습
+
+| 차원 | GIDO | gstack | superpowers | ECC |
+|------|------|--------|-------------|-----|
+| **학습 시스템** | MUSE (Rust 네이티브) | taste memory (취향 학습) | 없음 | Instinct v2 |
+| **학습 단위** | Instinct (500회/95% 임계값) | 사용자 취향 프로필 | 없음 | Instinct (3회/0.7+) |
+| **자동 진화** | 스킬/규칙/훅 생성 | 없음 | 없음 | command/skill/agent 3종 |
+| **실험 루프** | Sponte (KEEP/DISCARD/CRASH) | 없음 | 없음 | 없음 |
+| **분석 엔진** | GSP/Jaccard 알고리즘 | 없음 | 없음 | confidence scoring |
+
+### 8.7 크로스 플랫폼
+
+| 차원 | GIDO | gstack | superpowers | ECC |
+|------|------|--------|-------------|-----|
+| **Claude Code** | 지원 | 전용 | 지원 | 지원 |
+| **Cursor** | 없음 | 없음 | 지원 | 지원 |
+| **Codex** | 없음 | /codex (second opinion) | 지원 | 지원 |
+| **OpenCode** | 없음 | 없음 | 지원 | 지원 |
+| **Gemini** | 없음 | 없음 | 지원 | 지원 |
+| **GitHub Copilot** | 없음 | 없음 | 지원 | 없음 |
+
+### 8.8 UI/UX 프로토타이핑
+
+| 차원 | GIDO | gstack | superpowers | ECC |
+|------|------|--------|-------------|-----|
+| **프로토타이핑** | FDE 파이프라인 (5단계) | design-html (Pretext 레이아웃) | 없음 | 없음 |
+| **브라우저 QA** | 없음 | GStack Browser (안티봇) | 없음 | 없음 |
+| **디자인 시스템** | _vendor CSS 프레임워크 | Pretext computed layout | 없음 | 없음 |
+
+### 8.9 커뮤니티/생태계
+
+| 차원 | GIDO | gstack | superpowers | ECC |
+|------|------|--------|-------------|-----|
+| **별점** | 비공개 | 공개 | 공개 | 140K+ |
+| **에이전트 수** | 13 | 6 가상 역할 | 0 (스킬 체인) | 48 |
+| **마켓플레이스** | GIDO 내장 | 없음 | 없음 | ECC marketplace |
+| **확장성** | Rust 플러그인 | 슬래시 명령 추가 | writing-skills 메타 | npm 패키지 |
+| **테스트** | cargo test 34개 | 없음 | 없음 | 997+ 내부 테스트 |
+
+### 8.10 종합 랭킹
+
+| 차원 | 1위 | 2위 | 3위 | 4위 |
+|------|-----|-----|-----|-----|
+| **스펙 관리** | GIDO | — | — | — |
+| **법적 컴플라이언스** | GIDO | ECC | — | — |
+| **자기 학습 (엄격)** | GIDO | — | — | — |
+| **자기 학습 (민첩)** | ECC | — | — | — |
+| **병렬 개발** | gstack | ECC | superpowers | GIDO |
+| **크로스 플랫폼** | ECC | superpowers | — | gstack, GIDO |
+| **TDD 강제** | superpowers | GIDO | — | gstack, ECC |
+| **UI 프로토타이핑** | GIDO | gstack | — | — |
+| **생태계 규모** | ECC | — | — | — |
+| **독립성** | GIDO | — | — | — |
+
+### 8.11 GIDO만의 고유 차별점 (8가지)
+
+다음 기능은 gstack, superpowers, ECC 어디에도 없는 GIDO 독자 기능:
+
+1. **EARS + RFC 2119 요구사항 표기법** — 구조화된 스펙 표준
+2. **티어 시스템** (MVP/Core/Product/RFP) — 구현 우선순위 계층화
+3. **K-LAW 한국 AI 기본법 준수** — 법적 컴플라이언스 자동 검사
+4. **TRUST+ 10차원 품질 분석** — 정량적 스펙 품질 메트릭
+5. **Sponte 자율 실험 루프** — KEEP/DISCARD/CRASH 자동 판정
+6. **스펙-코드 매핑 추적** — 요구사항↔코드 양방향 추적
+7. **Rust 네이티브 독립 실행** — Claude Code 외부 독립 동작
+8. **FDE 파이프라인** — brainstorm→generate→serve→verify→export
+
+### 8.12 시사점
+
+| 도구 | GIDO가 배울 점 | GIDO가 기여할 점 |
+|------|----------------|-------------------|
+| **gstack** | Conductor 병렬 스프린트, 브라우저 QA, taste memory | EARS 스펙 표준, K-LAW 컴플라이언스 |
+| **superpowers** | Iron Law TDD, 2단계 코드 리뷰, git worktree | HADA 다각화, Sponte 자율 실험 |
+| **ECC** | 크로스 플랫폼 어댑터, 민첩한 Instinct 학습, 마켓플레이스 | TRUST+ 품질 분석, Rust 네이티브 성능 |
