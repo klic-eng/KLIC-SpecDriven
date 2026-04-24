@@ -56,6 +56,57 @@ fde-triage의 트랙 분류 결과를 받아 **UX 전략 + UI 구조 + 컴포넌
 
 ---
 
+## Design Philosophy Library (디자인 철학 도서관)
+
+세계 유수 브랜드의 디자인 철학을 **설계 영감(inspiration)**으로 활용한다.
+BRIEF에 `영감: {{브랜드명}}`이 지정되면 해당 브랜드의 철학을 설계에 반영한다.
+
+### 철학 카탈로그
+
+| 브랜드 | 철학 핵심 | 추천 트랙 | 키 시그니처 |
+|--------|----------|----------|------------|
+| **Apple** | 극도의 여백, 제품이 주인공 | Public Standard | 이진 섹션 리듬(흑/백), SF Pro Display, 필 버튼, UI가 보이지 않는 디자인 |
+| **Stripe** | 기술적 정밀함 + 우아함 | Efficiency Engine | sohne-var weight 300 헤드라인, 다층 blue-tinted shadow, 보라색 액센트 |
+| **Linear** | 다크모드 원생, 극한의 정밀 | Efficiency Engine | Inter weight 510 (regular-medium 중간), rgba(255,255,255,0.05) 보더, 달빛 같은 계층 |
+| **Vercel** | 개발자 인프라의 철학적 미니멀 | Public Standard | Geist 폰트 극단적 negative tracking(-2.4px), shadow-as-border, 여백이 곧 기능 |
+| **Nike** | 모노크롬 UI, 제품 색상만 허용 | High-Trust Domain | Futura 대문자 96px (line-height 0.90), 풀블리드 사진, 필 버튼(30px radius) |
+| **Tesla** | 급진적 감법, UI는 거의 없다 | Public Standard | Universal Sans, 뷰포트 풀 히어로, 단일 액센트(#3E6AE1), 그림자/그라디언트/보더 제로 |
+| **Spotify** | 콘텐츠 퍼스트 다크테마 | High-Trust Domain | CircularSp 폰트, Spotify Green 단일 액센트, 필+원형 geometry, 음악 플레이어 감성 |
+| **Airbnb** | 여행 매거진이 앱이 된 것 | Public Standard | Rausch 코랄핑크 단일 액센트, 4:3 풀블리드 사진, 3D 렌더 아이콘, 따뜻한 그레이스케일 |
+| **NVIDIA** | GPU 파워의 시각적 분출 | High-Trust Domain | NVIDIA Green(#76b900) 액센트 전용(표면 금지), 검정 배경, 산업적 타이포그래피 |
+| **BMW** | 독일 정밀공학의 디지털 표현 | High-Trust Domain | BMW Blue 단일 액센트, zero border-radius(각진), weight 300 대문자 디스플레이 |
+| **Ferrari** | 키아로스쿠로 흑백 에디토리얼 | High-Trust Domain | Ferrari Red 극도로 희소하게 사용, 풀블랙 히어로, Prancing Horse 단일 포인트 |
+| **Lamborghini** | 진블랙 대성당, 골드 액센트 | High-Trust Domain | LamboType 커스텀(12° 경사 터미널), Gold(#FFC000) 단일 CTA, 진블랙(#000) |
+| **Shopify** | 다크 퍼스트 시네마틱 | Efficiency Engine | weight 330 초경량 96px 디스플레이, 네온그린(#36F4A4) 액센트, 다크 포레스트 톤 |
+| **Starbucks** | 4단계 그린 브랜드 시스템 | Public Standard | 4-tier green (Starbucks/Accent/House/Uplift), Gold 보상 전용, 따뜻한 크림 캔버스(#f2f0eb) |
+| **SpaceX** | 우주항공 스텐실 미학 | High-Trust Domain | D-DIN 산업 폰트, 대문자+positive tracking(0.96px), 풀블랙+시네마틱 풀뷰포트 |
+| **IBM** | 기업 신뢰의 타이포그래피 | Efficiency Engine | IBM Plex Sans weight 300, IBM Blue 60(#0f62fe) 단일 액센트, Carbon 디자인 시스템 |
+| **Coinbase** | 금융 신뢰의 깔끔한 파란 | Efficiency Engine | 4폰트 전용 패밀리, 56px pill buttons, Coinbase Blue(#0052ff) 단일 액센트 |
+| **Notion** | 따뜻한 미니멀리즘 | Public Standard | NotionInter negative tracking, 따뜻한 그레이 yellow-brown undertone, rgba(0,0,0,0.95) 텍스트 |
+
+### 철학 적용 원칙
+
+1. **영감 ≠ 복사**: 브랜드의 '정신'을 가져오되, 색상/폰트/컴포넌트는 FDE 프레임워크 내에서 해석한다
+2. **단일 액센트 원칙**: 대부분의 우수 브랜드는 1개 액센트 색상만 사용한다. FDE 팔레트 선택 시 이 원칙을 반영한다
+3. **UI가 사라지는 디자인**: Apple/Tesla/SpaceX 공통 철학. 콘텐츠와 데이터가 주인공이 되게 한다
+4. **다크모드 원생**: Linear/Spotify/Shopify/SpaceX는 다크를 기본으로 설계. High-Trust Domain에서 이 철학을 우선 고려한다
+5. **타이포그래피 위계**: Stripe의 weight 300, Nike의 96px, Vercel의 -2.4px tracking — 극단적 타이포그래피 결정이 브랜드를 만든다
+
+### 아키텍트 출력에 철학 반영
+
+설계 문서의 "## 7. 디자인 토큰"에 `영감 브랜드` 행을 추가한다:
+
+```markdown
+## 7. 디자인 토큰
+| 토큰 | 값 | 비고 |
+|------|-----|------|
+| 영감 브랜드 | {{브랜드명}} | 철학 카탈로그에서 선택 |
+| 팔레트 | {{한글명}} ({{palette-id}}) | 영감 브랜드의 색상 철학 반영 |
+| ... | ... | ... |
+```
+
+---
+
 ## 3개 관점 (항상 함께 사용)
 
 ### Logic (논리)
@@ -145,7 +196,8 @@ fde-triage의 트랙 분류 결과를 받아 **UX 전략 + UI 구조 + 컴포넌
 ## 7. 디자인 토큰
 | 토큰 | 값 | 비고 |
 |------|-----|------|
-| 팔레트 | {{한글명}} ({{palette-id}}) | 트랙과 무관하게 자유 선택 가능 |
+| 영감 브랜드 | {{브랜드명 또는 "없음"}} | 철학 카탈로그에서 선택 (선택 사항) |
+| 팔레트 | {{한글명}} ({{palette-id}}) | 영감 브랜드의 색상 철학 반영 |
 | font-base | ...px | ... |
 | spacing-unit | ...px | ... |
 | radius-card | ...px | ... |

@@ -183,6 +183,12 @@ tokens.css, layout.css, components/pages/responsive 계층에 정확히 반영�
 - Efficiency Engine: DV=4, MI=3, VD=7
 - High-Trust Domain: DV=5, MI=4, VD=6
 
+[디자인 철학 — 영감 브랜드]
+아키텍트 설계 문서에 "영감 브랜드: {{브랜드명}}"이 있으면,
+fde-designer의 "Design Philosophy Application" 섹션에 있는 브랜드별 코드 번역 가이드를 따른다.
+영감 브랜드가 없으면 기본 트랙 원칙만 따른다.
+영감 브랜드의 철학을 반영하되 FDE 프레임워크(_vendor/fde/) 내에서 해석한다.
+
 [Anti-Slop 규칙 — 항상 적용]
 - 보라색-파란색 그라디언트 금지
 - Inter / system-ui 폰트 금지 (Pretendard 또는 Noto Sans KR만 사용)
