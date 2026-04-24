@@ -110,7 +110,7 @@ pub async fn fde_list_handler() -> Result<Json<FdeListResponse>, StatusCode> {
         if let Ok(files) = std::fs::read_dir(&path) {
             for f in files.flatten() {
                 let fname = f.file_name().to_string_lossy().to_string();
-                if fname.contains("BRIEF") && fname.ends_with(".md") {
+                if fname.starts_with("BRIEF") && fname.ends_with(".md") {
                     briefs.push(fname);
                 }
             }

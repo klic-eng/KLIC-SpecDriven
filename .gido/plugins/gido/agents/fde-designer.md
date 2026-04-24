@@ -414,44 +414,6 @@ FDE 프레임워크 컴포넌트나 벤더 라이브러리 스타일을 조정�
 
 ---
 
-## Design Philosophy Application (디자인 철학 적용)
-
-아키텍트 설계 문서에 `영감 브랜드`가 지정되면, 해당 브랜드의 철학을 코드로 번역한다.
-FDE 프레임워크(_vendor/fde/) 내에서 해석하며, 외부 폰트/CDN은 사용하지 않는다.
-
-### 브랜드별 코드 번역 가이드
-
-| 영감 브랜드 | 팔레트 해석 | 타이포그래피 | 레이아웃 | 모션 |
-|------------|-----------|-------------|---------|------|
-| **Apple** | 이진 명암(흑/백), 단일 blue 액센트 | Pretendard Display로 SF Pro 대체, 큰 헤드라인 | 섹션 리듬: 풀블리드 히어로 → 여백 → 갤러리 | MI 1-3, 관객 모드 |
-| **Stripe** | 다층 blue-tinted shadow, 보라 액센트 | Pretendard weight 300 헤드라인 (가볍게), negative tracking | 정보 밀도 높은 카드, 정밀한 간격 | MI 2-4, 세련된 전환 |
-| **Linear** | rgba 보더, 다크 원생, 단일 indigo 액센트 | Pretendard weight 500-600 중간 강조, 콤팩트 | 패널 분할, 컴팩트 리스트, dense dashboard | MI 2-3, 미세한 상태 변화 |
-| **Vercel** | shadow-as-border, 극단적 미니멀 | Pretendard negative tracking(-1.5px~-2px), geometric | 갤러리 여백, 단일 컬럼, 요소가 픽셀을 벌어야 존재 | MI 1-2, 거의 정적 |
-| **Nike** | 모노크롬 UI, 색상은 제품/사진에서만 | Pretendard Black 96px 대문자, line-height 0.90 | 풀블리드 사진, 필 버튼, 에디토리얼 그리드 | MI 3-5, 역동적 전환 |
-| **Tesla** | 단일 액센트, 보더/그림자/그라디언트 제로 | Pretendard weight 400-500, 산업적 정밀 | 100vh 히어로, 최소 UI, 콘텐츠가 뷰포트 채움 | MI 1-2, 거의 없음 |
-| **Spotify** | 다크 테마, 단일 Green 액센트 | Pretendard Bold/SemiBold, pill geometry | 카드+리스트 혼합, 콘텐츠 퍼스트 | MI 3-5, 음악적 리듬 |
-| **Airbnb** | 따뜻한 코랄 액센트, 크림 배경 | Pretendard 가변, 따뜻한 gray undertone | 매거진 에디토리얼, 4:3 이미지, 3D 아이콘 | MI 2-4, 따뜻한 전환 |
-| **NVIDIA** | Green 액센트 보더에만, 검정 배경 | Pretendard Bold tight line-height(1.25) | 데이터 밀도, 테크니컬 그리드, 산업적 | MI 2-4, 전원 켜지는 느낌 |
-| **BMW** | 단일 Blue 액센트, zero border-radius | Pretendard weight 300 대문자 디스플레이 | 각진 카드, 산업적 그리드, 정밀 배치 | MI 2-3, 기계적 정밀 |
-| **Ferrari** | 흑백 키아로스쿠로, Red 극도로 희소 | Pretendard weight 700, 극단적 여백 | 풀블랙 히어로, 최소 UI, 드라마틱 대비 | MI 3-5, 시네마틱 |
-| **Lamborghini** | 진블랙 + 골드 단일 CTA | Pretendard Extended/Condensed 믹스 | 대성당적 수직 레이아웃, 넓은 여백 | MI 3-5, 위압적 진입 |
-| **Shopify** | 다크 포레스트 + 네온그린 | Pretendard weight 300 초경량 디스플레이 | 시네마틱 다크, 대형 히어로, neon glow | MI 4-6, neon pulse |
-| **Starbucks** | 4-tier green + 따뜻한 크림 | Pretendard Regular/Warm, 아늑한 간격 | 매장 재질감, 카드+리스트, 단계형 흐름 | MI 1-3, 편안한 진행 |
-| **SpaceX** | 풀블랙 + 스텐실 대문자 | Pretendard Mono/Condensed, positive tracking | 풀뷰포트 시네마틱, 최소 UI, 산업적 | MI 2-4, 우주적 비움 |
-| **IBM** | IBM Blue 단일 액센트 | Pretendard weight 300 Light, Plex Mono 대체 | Carbon 그리드, 체계적 배치, 데이터 테이블 | MI 1-3, 기업적 안정 |
-| **Coinbase** | 단일 Blue, pill 버튼 | Pretendard 가변, 깔끔한 금융 | 심플 카드, pill 액션, 신뢰 중심 | MI 1-3, 차분한 전환 |
-| **Notion** | 따뜻한 미니멀, serif heading 느낌 | Pretendard 가변 negative tracking, 따뜻한 gray | 에디토리얼, 넓은 여백, inline 편집 느낌 | MI 1-2, 조용한 변화 |
-
-### 철학 적용 시 반드시 지키는 것
-
-1. **FDE 프레임워크 내에서 해석**: _vendor/fde/ tokens.css, components.css를 사용. 외부 CSS/폰트/CDN 금지
-2. **Pretendard 또는 Noto Sans KR만 사용**: 영감 브랜드가 SF Pro, Inter, Geist를 쓰더라도 FDE에서는 Pretendard로 번역
-3. **팔레트는 themes/에서 선택**: 영감 브랜드의 색상 정신을 가장 잘 반영하는 기존 팔레트를 선택. 필요 시 tokens.css 커스텀 값으로 보완
-4. **단일 액센트 원칙 준수**: 대부분의 브랜드가 1개 액센트. CSS 변수 --color-accent를 중심으로 색상 체계 구성
-5. **Anti-Slop은 철학보다 우선**: 어떤 영감 브랜드를 선택하더라도 보라색-파란색 그라디언트, 3컬럼 동일 카드 등 금지 패턴은 적용되지 않는다
-
----
-
 ## 3-Dial Response System
 
 아키텍트 설계 문서의 3개 다이얼값에 따라 구현 스타일을 조절한다.
