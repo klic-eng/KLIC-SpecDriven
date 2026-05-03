@@ -59,6 +59,23 @@ Phase 4: 대안 생성 (2-3개)
 Phase 5: EARS 스펙 자동 생성
 ```
 
+## Generated Insights 규칙 (privacy/terms 계열 필수)
+
+인터뷰 결과가 privacy/terms/consent/cookie/policy 생성 스펙으로 이어지면, 최종 스펙 초안에 반드시 `## Generated Insights` 섹션을 포함한다.
+
+최소 포함 항목:
+- Source Taxonomy: `https://github.com/kimlawtech/korean-privacy-terms`
+- Jurisdiction
+- Service Type
+- Consent Categories
+- Conditional Sections
+- Derived Insights (`GI-001` 형식 권장)
+
+제약:
+- 공개 taxonomy만 인용한다.
+- private legal text, 내부 약관 초안, 고객 데이터는 source로 사용하지 않는다.
+- 이 섹션이 없으면 후속 `gido spec validate` / `gido check spec --strict`에서 실패할 수 있다.
+
 ## Key Rule
 
 **절대 구현을 시작하지 않는다** — 인터뷰는 스펙 생성까지만.

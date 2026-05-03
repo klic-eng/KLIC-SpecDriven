@@ -50,6 +50,33 @@ do_sync() {
   echo "  🔨 Rebuilding skills..."
   bash "${DST}/build-skills.sh" 2>&1 | grep -E "^(✅|  ✓|  -)" || true
   echo "  ✓ skills/ rebuilt"
+
+  # Sync reference subdirectories (handles nested paths like skills/analyze/learn-full/references/)
+  while IFS= read -r ref_dir; do
+    if [[ -d "$ref_dir" ]]; then
+      local rel_path
+      rel_path="${ref_dir#${SRC}/skills/}"
+      local skill_path="${rel_path%/references}"
+      mkdir -p "${DST}/skills/${skill_path}/references/"
+      rsync -a "$ref_dir/" "${DST}/skills/${skill_path}/references/"
+      echo "  ✓ skills/${skill_path}/references/"
+    fi
+  done < <(find "${SRC}/skills" -type d -name "references")
+
+  # Sync manual-only skill SKILL.md files (not built from commands/)
+  # Uses find to handle nested directories (e.g., skills/analyze/learn-full/)
+  while IFS= read -r skill_md; do
+    local rel_path
+    rel_path="${skill_md#${SRC}/skills/}"
+    local skill_path="${rel_path%/SKILL.md}"
+    # Skip if this skill has a corresponding command (it gets rebuilt)
+    if [[ -f "${SRC}/commands/${skill_path}.md" ]] || [[ -d "${SRC}/commands/${skill_path}" ]]; then
+      continue
+    fi
+    mkdir -p "${DST}/skills/${skill_path}/"
+    cp "$skill_md" "${DST}/skills/${skill_path}/SKILL.md"
+    echo "  ✓ skills/${skill_path}/SKILL.md (manual)"
+  done < <(find "${SRC}/skills" -name "SKILL.md")
 }
 
 case "$MODE" in

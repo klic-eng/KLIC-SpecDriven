@@ -1,0 +1,20 @@
+{
+  "id": "시니어-일자리-플랫폼",
+  "name": "시니어 일자리 플랫폼",
+  "description": "시니어-일자리-플랫폼 기능 구현",
+  "version": "1.0.0",
+  "status": "draft",
+  "tier": "mvp",
+  "created": "2026-04-24",
+  "updated": "2026-04-24",
+  "classification": {
+    "task_size": "unknown",
+    "pdca_level": "none"
+  },
+  "authors": [],
+  "reviewers": [],
+  "stakeholders": [],
+  "tags": [],
+  "dependencies": [],
+  "related_specs": []
+}

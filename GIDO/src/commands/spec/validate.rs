@@ -27,6 +27,26 @@ const RFC_2119_KEYWORDS: &[&str] = &[
     "SHOULD NOT",
 ];
 
+const GENERATED_INSIGHTS_PRIMARY_KEYWORDS: &[&str] = &[
+    "privacy policy",
+    "terms of service",
+    "개인정보처리방침",
+    "이용약관",
+    "cookie policy",
+    "privacy notice",
+];
+
+const GENERATED_INSIGHTS_GENERATION_KEYWORDS: &[&str] = &[
+    "generator",
+    "generate",
+    "generation",
+    "draft",
+    "template",
+    "생성",
+    "초안",
+    "템플릿",
+];
+
 /// 모호한 표현
 const AMBIGUOUS_TERMS: &[&str] = &[
     "빠르게",
@@ -210,6 +230,7 @@ fn validate_spec_content(content: &str, strict: bool) -> ValidationResult {
     let mut errors = Vec::new();
     let mut warnings = Vec::new();
     let mut score = 100;
+    let normalized = content.to_lowercase();
 
     // EARS 형식 검증 (영어 대문자, 영어 소문자, 한글 혼용 모두 허용)
     let has_ears_uppercase = content.contains("WHEN") && content.contains("THE SYSTEM");
@@ -304,6 +325,31 @@ fn validate_spec_content(content: &str, strict: bool) -> ValidationResult {
         score -= 5;
     }
 
+    if requires_generated_insights(&normalized) {
+        let has_generated_insights_section =
+            content.contains("## Generated Insights") || content.contains("## 생성 인사이트");
+        if !has_generated_insights_section {
+            errors.push("Generated Insights 섹션이 없습니다 (privacy/terms 스펙 필수)".to_string());
+            score -= 15;
+        } else {
+            let has_public_taxonomy_source = content.contains("github.com/kimlawtech/korean-privacy-terms")
+                || content.contains("https://github.com/")
+                || content.contains("http://github.com/");
+            if !has_public_taxonomy_source {
+                errors.push("Generated Insights에 공개 taxonomy source가 없습니다".to_string());
+                score -= 10;
+            }
+
+            let has_derived_insight_items = content.contains("GI-")
+                || content.contains("Derived Insights")
+                || content.contains("파생 인사이트");
+            if !has_derived_insight_items {
+                warnings.push("Generated Insights에 파생 인사이트 항목이 없습니다".to_string());
+                score -= 5;
+            }
+        }
+    }
+
     score = score.clamp(0, 100);
 
     if strict && !warnings.is_empty() {
@@ -316,6 +362,17 @@ fn validate_spec_content(content: &str, strict: bool) -> ValidationResult {
         errors,
         warnings,
     }
+}
+
+fn requires_generated_insights(normalized: &str) -> bool {
+    let has_primary_signal = GENERATED_INSIGHTS_PRIMARY_KEYWORDS
+        .iter()
+        .any(|keyword| normalized.contains(keyword));
+    let has_generation_signal = GENERATED_INSIGHTS_GENERATION_KEYWORDS
+        .iter()
+        .any(|keyword| normalized.contains(keyword));
+
+    has_primary_signal && has_generation_signal
 }
 
 fn colorize_score(score: usize) -> colored::ColoredString {
@@ -474,5 +531,55 @@ mod tests {
             .warnings
             .iter()
             .any(|w| w.contains("추적가능성") || w.contains("RTM")));
+    }
+
+    #[test]
+    fn test_generated_insights_not_required_for_general_specs() {
+        let content = "WHEN user acts, THE SYSTEM MUST respond\nGIVEN x THEN y\n## Security (G-SER)\n## Context\n### Related Files";
+        let result = validate_spec_content(content, false);
+        assert!(!result
+            .errors
+            .iter()
+            .any(|e| e.contains("Generated Insights")));
+    }
+
+    #[test]
+    fn test_generated_insights_required_for_privacy_specs() {
+        let content = "WHEN privacy policy generator runs, THE SYSTEM MUST produce draft text\nGIVEN x THEN y\n## Security (G-SER)\n## Context\n### Related Files";
+        let result = validate_spec_content(content, false);
+        assert!(result
+            .errors
+            .iter()
+            .any(|e| e.contains("Generated Insights")));
+    }
+
+    #[test]
+    fn test_generated_insights_not_required_for_plain_cookie_usage() {
+        let content = "WHEN user signs in, THE SYSTEM MUST store a session cookie\nGIVEN x THEN y\n## Security (G-SER)\n## Context\n### Related Files";
+        let result = validate_spec_content(content, false);
+        assert!(!result
+            .errors
+            .iter()
+            .any(|e| e.contains("Generated Insights")));
+    }
+
+    #[test]
+    fn test_generated_insights_requires_public_source() {
+        let content = "WHEN privacy policy generator runs, THE SYSTEM MUST produce draft text\nGIVEN x THEN y\n## Security (G-SER)\n## Context\n### Related Files\n## Generated Insights\n- Jurisdiction: Korea\n- Derived Insights: present";
+        let result = validate_spec_content(content, false);
+        assert!(result
+            .errors
+            .iter()
+            .any(|e| e.contains("taxonomy source")));
+    }
+
+    #[test]
+    fn test_generated_insights_passes_with_source_and_items() {
+        let content = "WHEN privacy policy generator runs, THE SYSTEM MUST produce draft text\nGIVEN x THEN y\n## Security (G-SER)\n## Context\n### Related Files\n## Generated Insights\nSource Taxonomy: https://github.com/kimlawtech/korean-privacy-terms\nDerived Insights\n- GI-001 Korea PIPA disclosure\n- GI-002 Consent categories";
+        let result = validate_spec_content(content, false);
+        assert!(!result
+            .errors
+            .iter()
+            .any(|e| e.contains("Generated Insights") || e.contains("taxonomy source")));
     }
 }

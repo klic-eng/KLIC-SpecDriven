@@ -1142,5 +1142,71 @@
     "u_std": 0.0,
     "s_sec": 50.0,
     "t_cov": 75.0
+  },
+  {
+    "date": "2026-04-24T01:54:24.295341+00:00",
+    "timestamp": 1776995664,
+    "spec_id": "global",
+    "trust_score": 67.25,
+    "t_map": 0.0,
+    "r_syntax": 0.0,
+    "u_std": 0.0,
+    "s_sec": 50.0,
+    "t_cov": 75.0
+  },
+  {
+    "date": "2026-04-24T08:14:47.318335+00:00",
+    "timestamp": 1777018487,
+    "spec_id": "global",
+    "trust_score": 84.5,
+    "t_map": 0.0,
+    "r_syntax": 0.0,
+    "u_std": 0.0,
+    "s_sec": 95.0,
+    "t_cov": 75.0
+  },
+  {
+    "date": "2026-04-24T08:24:58.583948+00:00",
+    "timestamp": 1777019098,
+    "spec_id": "global",
+    "trust_score": 67.25,
+    "t_map": 0.0,
+    "r_syntax": 0.0,
+    "u_std": 0.0,
+    "s_sec": 50.0,
+    "t_cov": 75.0
+  },
+  {
+    "date": "2026-04-24T08:32:03.492657+00:00",
+    "timestamp": 1777019523,
+    "spec_id": "global",
+    "trust_score": 67.25,
+    "t_map": 0.0,
+    "r_syntax": 0.0,
+    "u_std": 0.0,
+    "s_sec": 50.0,
+    "t_cov": 75.0
+  },
+  {
+    "date": "2026-04-24T08:41:43.886254+00:00",
+    "timestamp": 1777020103,
+    "spec_id": "global",
+    "trust_score": 67.25,
+    "t_map": 0.0,
+    "r_syntax": 0.0,
+    "u_std": 0.0,
+    "s_sec": 50.0,
+    "t_cov": 75.0
+  },
+  {
+    "date": "2026-04-24T09:09:42.615776+00:00",
+    "timestamp": 1777021782,
+    "spec_id": "global",
+    "trust_score": 67.25,
+    "t_map": 0.0,
+    "r_syntax": 0.0,
+    "u_std": 0.0,
+    "s_sec": 50.0,
+    "t_cov": 75.0
   }
 ]

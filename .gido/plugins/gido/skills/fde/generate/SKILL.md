@@ -176,29 +176,6 @@ fi
 BRIEF에 명시된 레이아웃 구조, 컬러 팔레트, 내비게이션 패턴, 정보 위계를
 tokens.css, layout.css, components/pages/responsive 계층에 정확히 반영해야 합니다.
 
-[3-Dial 설정]
-아키텍트 설계 문서에 다이얼값이 있으면 해당 값을 따른다.
-없으면 트랙 기본값을 사용한다:
-- Public Standard: DV=3, MI=2, VD=4
-- Efficiency Engine: DV=4, MI=3, VD=7
-- High-Trust Domain: DV=5, MI=4, VD=6
-
-[Anti-Slop 규칙 — 항상 적용]
-- 보라색-파란색 그라디언트 금지
-- Inter / system-ui 폰트 금지 (Pretendard 또는 Noto Sans KR만 사용)
-- 동일 크기 3컬럼 카드 그리드 과용 금지
-- "Welcome to", "Discover", "Explore" 등 제네릭 카피 금지
-- 모든 카드에 동일 border-radius + shadow 패턴 금지
-- 제목 크기 계층: 같은 크기 제목이 화면에 2개 이상 나오지 않게
-
-[퍼포먼스 가드레일]
-- transform/opacity만으로 애니메이션 구성
-- will-change: transform, opacity 필수 적용
-- top/left/width/height 애니메이션 금지
-- box-shadow 애니메이션 금지
-- 스크롤 컨테이너 내 filter: blur() 과용 금지
-- 모바일에서 MI 7+는 자동으로 4로 강등
-
 생성 순서:
 1. mkdir -p {{출력 경로}}/css {{출력 경로}}/js {{출력 경로}}/assets
 2. css/reset.css -> css/tokens.css -> css/layout.css -> css/components.css -> css/pages.css -> css/responsive.css

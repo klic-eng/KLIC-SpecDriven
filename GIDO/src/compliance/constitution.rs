@@ -264,6 +264,9 @@ impl ConstitutionChecker {
 
             // K-SPEC-004: 헌법 준수 요구사항
             rules.push(check_constitution_requirement(content));
+
+            // K-SPEC-005: privacy/terms 생성 인사이트
+            rules.push(check_generated_insights_requirement(content));
         }
 
         for rule in &rules {
@@ -449,6 +452,41 @@ fn check_constitution_requirement(content: &str) -> RuleCheckResult {
             "헌법 준수 요구사항이 포함되어 있습니다.".to_string()
         } else {
             "G-COR-CONST 카테고리에 헌법 준수 요구사항을 추가하세요.".to_string()
+        },
+    }
+}
+
+fn check_generated_insights_requirement(content: &str) -> RuleCheckResult {
+    let normalized = content.to_lowercase();
+    let has_primary_signal = [
+        "privacy policy",
+        "terms of service",
+        "개인정보처리방침",
+        "이용약관",
+        "cookie policy",
+        "privacy notice",
+    ]
+    .iter()
+    .any(|keyword| normalized.contains(keyword));
+    let has_generation_signal = ["generator", "generate", "generation", "draft", "template", "생성", "초안", "템플릿"]
+        .iter()
+        .any(|keyword| normalized.contains(keyword));
+    let privacy_related = has_primary_signal && has_generation_signal;
+    let has_generated_insights =
+        content.contains("## Generated Insights") || content.contains("## 생성 인사이트");
+
+    RuleCheckResult {
+        rule_id: "K-SPEC-005".to_string(),
+        description: "privacy/terms 생성 스펙은 Generated Insights를 포함해야 한다".to_string(),
+        passed: !privacy_related || has_generated_insights,
+        severity: Severity::Critical,
+        category: RuleCategory::Spec,
+        message: if !privacy_related {
+            "privacy/terms 생성 스펙이 아니므로 검사 대상이 아닙니다.".to_string()
+        } else if has_generated_insights {
+            "Generated Insights가 포함되어 있습니다.".to_string()
+        } else {
+            "privacy/terms 생성 스펙에는 Generated Insights 섹션을 추가하세요.".to_string()
         },
     }
 }
@@ -912,6 +950,7 @@ fn get_remediation(rule_id: &str) -> String {
         "K-SPEC-002" => "EARS 패턴과 RFC 2119 키워드를 사용하세요.".to_string(),
         "K-SPEC-003" => "구현 범위를 티어(MVP/Core/Product/RFP)로 명시하세요.".to_string(),
         "K-SPEC-004" => "G-COR-CONST 카테고리에 헌법 준수 요구사항을 추가하세요.".to_string(),
+        "K-SPEC-005" => "privacy/terms 생성 스펙에 Generated Insights와 공개 taxonomy source를 추가하세요.".to_string(),
         "K-SEC-001" => "시크릿은 환경변수나 시크릿 매니저를 사용하세요.".to_string(),
         "K-SEC-002" => "파라미터화된 쿼리, 이스케이프 등을 적용하세요.".to_string(),
         "K-SEC-003" => "의존성을 최신 버전으로 업데이트하세요.".to_string(),
