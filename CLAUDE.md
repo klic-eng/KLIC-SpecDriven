@@ -357,6 +357,7 @@ GIDO/
 |----|------|--------|
 | K-TDD-001 | 프로덕션 코드 전 테스트 먼저 작성 | CRITICAL |
 | K-TDD-002 | 테스트 없이 머지 금지 | CRITICAL |
+| K-TDD-003 | 테스트 일괄 작성 금지 (종단반복 원칙) | HIGH |
 | K-SPEC-001 | requirements.md에 없는 기능 구현 금지 | CRITICAL |
 | K-SPEC-002 | EARS + RFC 2119 표기법 사용 | HIGH |
 | K-SPEC-003 | 구현 범위는 목표 티어로 제한 | HIGH |
