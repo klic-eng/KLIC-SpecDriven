@@ -33,6 +33,11 @@ for cmd_file in "$COMMANDS_DIR"/**/*.md "$COMMANDS_DIR"/*.md; do
   fi
 
   skill_dir="$SKILLS_DIR/${rel_path%.md}"
+  # Skip if already built (prevents double-build from overlapping globs)
+  if [ -f "$skill_dir/SKILL.md" ]; then
+    continue
+  fi
+
   mkdir -p "$skill_dir"
   cp "$cmd_file" "$skill_dir/SKILL.md"
   echo "  ✓ ${rel_path} -> ${skill_dir#$SKILLS_DIR/}/SKILL.md"
