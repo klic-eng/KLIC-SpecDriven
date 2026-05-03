@@ -52,6 +52,7 @@ Review implemented code for spec compliance, TDD verification, and quality stand
 
 ## Tips
 
+- **아티팩트 확인**: 리뷰 전 `.gido/artifacts/`에서 관련 아티팩트 로드 (아키텍처 결정, 명명 규칙 등)
 - **Review Early**: Catch issues during TDD, not after
 - **Check Spec First**: Verify spec compliance before quality
 - **Use Strict Mode**: For important features or CI/CD

@@ -143,6 +143,7 @@ pub fn create_gido_dev_structure_at(gido_dev: &Path) -> Result<(), Box<dyn std::
         "specs",
         "config",
         "data",
+        "artifacts",
     ];
 
     for dir in dirs {
@@ -152,10 +153,17 @@ pub fn create_gido_dev_structure_at(gido_dev: &Path) -> Result<(), Box<dyn std::
         }
     }
 
-    // 프로젝트 용어사전 (없을 때만 생성)
-    let glossary_path = gido_dev.join("glossary.md");
+    // 프로젝트 용어사전 아티팩트 (없을 때만 생성)
+    let artifacts_dir = gido_dev.join("artifacts");
+    let glossary_path = artifacts_dir.join("glossary.md");
     if !glossary_path.exists() {
-        let content = "# 용어사전\n\
+        let content = "---\n\
+             name: glossary\n\
+             type: glossary\n\
+             consult_when: 스펙 작성, 코드 생성, 코드 리뷰, 브레인스토밍 시\n\
+             ---\n\
+             \n\
+             # 용어사전\n\
              \n\
              ## 용어\n\
              \n\

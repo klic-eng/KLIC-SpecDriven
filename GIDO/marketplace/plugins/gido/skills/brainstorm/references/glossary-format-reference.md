@@ -1,12 +1,12 @@
 ## 용어사전 (glossary.md) 형식
 
-프로젝트의 `.gido/glossary.md`에 도메인 용어를 관리한다.
+프로젝트의 `.gido/artifacts/glossary.md`에 도메인 용어를 관리한다.
 `gido init` 시 빈 템플릿이 생성된다. 이후 심층질의/brainstorm에서 용어가 확정될 때마다 Claude가 직접 편집한다.
 
 ### 파일 위치
 
 ```
-.gido/glossary.md    ← 전 프로젝트 공유 (스펙별이 아님)
+.gido/artifacts/glossary.md    ← 전 프로젝트 공유 (스펙별이 아님)
 ```
 
 ### 구조

@@ -26,7 +26,8 @@ arguments:
 
 코드베이스를 탐색하여 기존 패턴과 제약을 파악한다.
 
-- `.gido/glossary.md` 로드 — 기존 용어사전 확인
+- `.gido/artifacts/` 스캔 — `consult_when`이 현재 주제와 관련된 아티팩트 로드
+- `.gido/artifacts/glossary.md` 로드 — 기존 용어사전 확인
 - `docs/adr/` 확인 — 기존 아키텍처 결정 파악
 - 관련 스펙(`.gido/specs/`) 탐색 — 중복/충돌 여부 확인
 - 코드에서 답을 찾을 수 있으면 코드를 먼저 탐색

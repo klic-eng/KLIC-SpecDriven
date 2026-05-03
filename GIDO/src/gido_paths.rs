@@ -138,6 +138,11 @@ pub fn data_dir() -> PathBuf {
     gido_dir().join("data")
 }
 
+/// Artifacts directory: `.gido/artifacts/`
+pub fn artifacts_dir() -> PathBuf {
+    gido_dir().join("artifacts")
+}
+
 /// Plugins directory: `.gido/plugins/`
 pub fn plugins_dir() -> PathBuf {
     gido_dir().join("plugins")

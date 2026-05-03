@@ -50,7 +50,7 @@ workflows:
 
 ### Phase 0: 변경추적 — 필수
 
-에러를 유발한 변경을 먼저 추적:
+에러를 유발한 변경을 먼저 추적. `.gido/artifacts/`에서 관련 아티팩트(아키텍처, 스키마 등)도 함께 확인:
 
 ```bash
 git log --oneline -10
