@@ -22,7 +22,7 @@ related:
   - harness:review
 ---
 
-# /harness:coord - Harness Coord (조율)
+# /harness:coord - Harness Coord
 
 ## Overview
 
@@ -41,9 +41,18 @@ related:
 ## 워크플로우
 
 ```
-요청 → triage(분류) → 라우팅
-  ├─ 기능 구현: plan → build → verify
-  ├─ UX 작업: ux → verify
-  ├─ 검증만: verify
-  └─ 리뷰: review
+요청 → triage(분류) → [coord가 직접 이해 후] → 라우팅
+  ├─ 기능 구현: plan → build → verify → review
+  ├─ UX 작업:  ux ‖ plan(병렬 가능) → verify
+  ├─ 검증만:   verify
+  └─ 리뷰:     review
+
+Verify FAIL → build(retry 1) → verify
+           → build(retry 2) → verify
+           → 인간 에스컬레이션
 ```
+
+## 핵심 원칙: Synthesis Before Dispatch
+
+Triage 결과를 그대로 전달하지 않는다.
+Coord가 직접 읽고 이해한 뒤, 정확한 파일 경로/스펙명/검증 포인트를 포함한 지시로 변환한다.

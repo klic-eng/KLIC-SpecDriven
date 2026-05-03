@@ -28,23 +28,11 @@ workflows:
 
 특정 스펙의 상세 상태를 확인합니다.
 
-## CLI 명령어
-
-```bash
-gido spec status <name>
-```
-
 ## 인자
 
 | 인자 | 타입 | 필수 | 설명 |
 |------|------|------|------|
 | `name` | string | Yes | 기능명 |
-
-## 사용 예시
-
-```bash
-gido spec status user-auth
-```
 
 ## 출력 예시
 
@@ -80,10 +68,3 @@ gido spec status user-auth
 - K-SEC-001: ✅
 ```
 
-## 관련 명령어
-
-| 명령어 | 목적 |
-|--------|------|
-| `/gido:spec:list` | 스펙 목록 |
-| `/gido:project:status` | 프로젝트 상태 |
-| `/gido:analyze:sync` | 동기화 상태 |

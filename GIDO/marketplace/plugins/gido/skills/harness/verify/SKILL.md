@@ -24,11 +24,21 @@ related:
 
 veritas 패턴으로 quality/security/spec/verify 게이트를 수행한다.
 
-## 게이트
+## 판정
 
-| 게이트 | 검증 내용 |
-|--------|----------|
-| quality | 코드 품질, 복잡도, 린트 |
-| security | OWASP Top 10, 시크릿 노출 |
-| spec | EARS + RFC 2119 준수 |
-| verify | 테스트 통과, 빌드 성공 |
+| 판정 | 조건 | 다음 액션 |
+|------|------|-----------|
+| **PASS** | Must Fix 없음, Should Fix 3개 이하 | review 진행 |
+| **PARTIAL** | Must Fix 없음, Should Fix 4개 이상 | build에 Should Fix 전달 |
+| **FAIL** | Must Fix 1개 이상 | build에 Must Fix 전달, retry |
+
+## 게이트 (적대적 프로브 포함)
+
+| 게이트 | 검증 내용 | 프로브 |
+|--------|----------|--------|
+| quality | 코드 품질, 복잡도, 린트 | `cargo clippy -- -D warnings` |
+| security | OWASP Top 10, 시크릿 노출 | `grep -rn "unwrap()"` + 하드코딩 검색 |
+| spec | EARS + RFC 2119 준수 | 구현 vs spec 1:1 대조 |
+| verify | 테스트 통과, 빌드 성공 | `cargo test -- --nocapture 2>&1` |
+
+모든 지적에는 `file:line` 또는 터미널 출력을 첨부한다.
