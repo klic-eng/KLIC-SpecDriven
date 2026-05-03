@@ -63,3 +63,5 @@ Generate suggestions from learned MUSE patterns. Creates SKILL.md files, rules, 
 
 > 📎 [muse-suggest-reference](references/muse-suggest-reference.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

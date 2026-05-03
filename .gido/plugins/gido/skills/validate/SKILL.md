@@ -71,3 +71,5 @@ Validate spec documents for EARS + RFC 2119 format compliance. Ensures requireme
 
 
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

@@ -1,7 +1,8 @@
 ---
-name: gido:code:tdd
+name: code:tdd
 description: TDD 사이클
-cli_command: gido tdd [feature]
+cli_command: gido code tdd [feature]
+claude_only: true
 category: development
 arguments:
   - name: feature

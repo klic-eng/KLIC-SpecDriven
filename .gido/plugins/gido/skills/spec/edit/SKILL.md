@@ -1,5 +1,5 @@
 ---
-name: gido:spec:edit
+name: spec:edit
 description: 스펙 편집 (문서 수정)
 cli_command: gido spec edit <name>
 category: spec

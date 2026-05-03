@@ -1,5 +1,5 @@
 ---
-name: gido:harness:triage
+name: harness:triage
 description: GIDO harness 분류 - 사용자 요청을 작업 유형으로 분류
 cli_command: gido harness triage <request>
 category: harness

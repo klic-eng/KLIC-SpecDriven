@@ -69,3 +69,5 @@ Export specs to various formats for documentation, sharing, or archival purposes
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

@@ -1,7 +1,7 @@
 ---
 name: gido:project:implement
 description: 스펙 티어별 순차 TDD 구현
-cli_command: gido implement [feature] [options]
+cli_command: gido project implement [feature] [options]
 category: implementation
 arguments:
   - name: feature
@@ -59,6 +59,14 @@ Implement planned tasks sequentially using TDD methodology. Executes tasks one b
 - 순차적이고 제어된 구현 선호
 - 각 작업 진행 전 검토 필요
 
+## Steps
+
+1. Load `.gido/specs/{feature}/tasks.md` — error if missing
+2. For each pending task: **RED** (write failing test) → **GREEN** (minimal impl) → **REFACTOR** — never skip RED
+3. Gate check: tests pass AND coverage >= 80% before marking task complete
+4. Save checkpoint after each task; prompt Y/n/q to continue or pause
+5. On completion: output summary with file count, assertions, coverage
+
 ## Tips
 
 - **Use `--list`**: Review all tasks before starting
@@ -70,3 +78,5 @@ Implement planned tasks sequentially using TDD methodology. Executes tasks one b
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

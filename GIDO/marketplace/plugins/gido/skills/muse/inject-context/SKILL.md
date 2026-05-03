@@ -1,5 +1,5 @@
 ---
-name: gido:muse:inject-context
+name: muse:inject-context
 description: MUSE 학습 컨텍스트를 세션에 주입
 cli_command: gido claude inject-context [options]
 category: muse
@@ -70,3 +70,5 @@ Inject MUSE learned patterns into Claude Code sessions. Provides contextual know
 
 ## Context Best Practices
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

@@ -1,5 +1,5 @@
 ---
-name: gido:analyze:reverse
+name: analyze:reverse
 description: 기존 코드에서 스펙 역추출
 cli_command: gido analyze reverse <action> [target]
 category: analyze
@@ -67,3 +67,5 @@ Reverse-engineer legacy codebases to extract EARS + RFC 2119 spec documents. Ana
 
 
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

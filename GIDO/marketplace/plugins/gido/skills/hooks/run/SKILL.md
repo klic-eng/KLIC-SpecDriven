@@ -1,5 +1,5 @@
 ---
-name: gido:hooks:run
+name: hooks:run
 description: GIDO 이벤트 훅 수동 실행
 cli_command: gido hooks run <id> [options]
 category: hooks
@@ -63,3 +63,5 @@ Execute registered hooks for testing. Simulates hook triggers and runs actions w
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

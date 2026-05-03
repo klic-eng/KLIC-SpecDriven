@@ -54,7 +54,7 @@ Comprehensive quality management using the TRUST+ 5 framework. Covers spec quali
 - Running quality gates
 - Generating quality reports
 
-> 📎 [Reference](references/quality-reference.md)
+> 📎 [Quality (Reference)](references/quality-reference.md)
 
 ## Tips
 
@@ -66,4 +66,5 @@ Comprehensive quality management using the TRUST+ 5 framework. Covers spec quali
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/quality-reference.md)
+
+> 📎 [Exit Codes](references/exit-codes.md)

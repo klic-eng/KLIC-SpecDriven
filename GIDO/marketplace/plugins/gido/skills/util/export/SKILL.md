@@ -1,5 +1,5 @@
 ---
-name: gido:util:export
+name: util:export
 description: 스펙을 Markdown/JSON으로 내보내기
 cli_command: gido util export <format> <spec> [options]
 category: util
@@ -69,3 +69,5 @@ Export specs to various formats for documentation, sharing, or archival purposes
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

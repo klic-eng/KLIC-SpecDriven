@@ -1,5 +1,5 @@
 ---
-name: gido:code:analyze
+name: code:analyze
 description: 코드 구조·의존성·복잡도 분석
 cli_command: gido code analyze <path> [options]
 category: analysis
@@ -60,3 +60,5 @@ Analyze codebase dependency structures and relationships. Detects circular depen
 
 
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

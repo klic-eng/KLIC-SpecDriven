@@ -1,5 +1,5 @@
 ---
-name: gido:sponte:status
+name: sponte:status
 description: Sponte 양 트랙 현재 상태 요약
 cli_command: gido sponte status
 category: sponte

@@ -72,3 +72,5 @@ Analyze the impact scope of spec or code changes. Identifies directly and indire
 
 
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

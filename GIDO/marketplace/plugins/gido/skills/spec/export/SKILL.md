@@ -1,5 +1,5 @@
 ---
-name: gido:spec:export
+name: spec:export
 description: 스펙 내보내기
 cli_command: gido spec export [name]
 category: spec

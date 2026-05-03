@@ -1,5 +1,5 @@
 ---
-name: gido:hooks:list
+name: hooks:list
 description: GIDO 이벤트 훅 등록 목록 조회
 cli_command: gido hooks list [options]
 category: hooks
@@ -58,3 +58,5 @@ List registered Claude Code-compatible event hooks. Shows hook configuration, st
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

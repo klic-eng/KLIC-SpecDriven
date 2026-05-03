@@ -1,5 +1,5 @@
 ---
-name: gido:muse:list
+name: muse:list
 description: MUSE 메모리 파일 목록 조회
 cli_command: gido muse list [options]
 category: muse
@@ -63,3 +63,5 @@ List all MUSE memory files and their metadata. Shows file sizes, modification ti
 
 ## Memory Statistics
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

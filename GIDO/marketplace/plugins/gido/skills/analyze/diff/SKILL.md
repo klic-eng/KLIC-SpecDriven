@@ -1,5 +1,5 @@
 ---
-name: gido:analyze:diff
+name: analyze:diff
 description: 스펙 변경사항 Git diff 비교
 cli_command: gido analyze diff <spec>
 category: analyze
@@ -66,3 +66,5 @@ Compare spec changes across Git history. Tracks requirement additions, modificat
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

@@ -1,5 +1,5 @@
 ---
-name: gido:muse:claude
+name: muse:claude
 description: MUSE 학습 결과를 Claude 스킬로 연동
 cli_command: gido claude muse <cmd> [args]
 category: muse
@@ -77,3 +77,5 @@ Integrate MUSE learned patterns with Claude Code skills. Provides commands for p
 
 ## Claude Code Workflow
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

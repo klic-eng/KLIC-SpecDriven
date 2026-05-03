@@ -70,3 +70,5 @@ Inject MUSE learned patterns into Claude Code sessions. Provides contextual know
 
 ## Context Best Practices
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

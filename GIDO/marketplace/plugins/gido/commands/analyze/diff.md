@@ -66,3 +66,5 @@ Compare spec changes across Git history. Tracks requirement additions, modificat
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

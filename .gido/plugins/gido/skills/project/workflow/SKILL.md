@@ -1,5 +1,5 @@
 ---
-name: gido:project:workflow
+name: project:workflow
 description: 프로젝트 워크플로우 설정·관리
 cli_command: gido project workflow <action> [args]
 category: project
@@ -84,3 +84,5 @@ Manage complex development workflows with parallel agent orchestration. Coordina
 
 
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

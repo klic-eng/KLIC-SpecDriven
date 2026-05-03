@@ -1,5 +1,5 @@
 ---
-name: gido:brainstorm
+name: brainstorm
 description: 브레인스토밍
 arguments:
   - name: topic
@@ -15,25 +15,14 @@ arguments:
 
 # /gido:brainstorm - 브레인스토밍
 
-
-## 브레인스토밍 결과: 사용자 인증
-
-### 문제 정의
-OAuth 지원 인증 시스템 설계
-
-### 탐색된 방안
-1. **JWT 기반** - 확장성 중심
-2. **세션 기반** - 보안 중심
-3. **하이브리드** - 균형 (✅ 선택)
-
-### 결정
-하이브리드 방식 채택
-
-### 다음 단계
-1. `/gido:spec new user-auth` - 상세 스펙 작성
-```
-
-
 아이디어 탐색 및 설계 브레인스토밍을 수행합니다.
+
+## Steps
+
+1. Accept topic; generate 3+ alternative approaches with trade-off analysis
+2. Evaluate each alternative against criteria (scalability, security, complexity)
+3. Select best-fit approach with explicit rationale for the choice
+4. Output structured result: problem definition, explored options, decision, next steps
+5. Recommend `/gido:spec new` to formalize the chosen approach into a spec
 
 > 📎 [Reference](references/brainstorm-reference.md)

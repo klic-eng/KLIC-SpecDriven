@@ -64,6 +64,14 @@ Analyze code quality against 10 rules covering complexity, security, maintainabi
 
 > 📎 [Check Quality (Reference)](references/check-quality-reference.md)
 
+## Steps
+
+1. Scan target path against 10 rules at 4 severity levels (CRITICAL/HIGH/MEDIUM/LOW)
+2. CRITICAL: hardcoded secrets, SQL injection | HIGH: nesting >4, functions >50 lines | MEDIUM: complexity >10, >5 params | LOW: TODO/FIXME, console.log
+3. Report each violation: file, line, rule, severity, fix suggestion
+4. CRITICAL/HIGH must be fixed before proceeding; use `/gido:code:fix` for LOW/MEDIUM
+5. Track before/after metrics: complexity, nesting depth, function size, duplication %
+
 ## Tips
 
 - **Check Early**: Run during development, not just before PR
@@ -74,3 +82,5 @@ Analyze code quality against 10 rules covering complexity, security, maintainabi
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

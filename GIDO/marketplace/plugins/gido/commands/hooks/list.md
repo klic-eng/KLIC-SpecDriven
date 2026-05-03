@@ -58,3 +58,5 @@ List registered Claude Code-compatible event hooks. Shows hook configuration, st
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

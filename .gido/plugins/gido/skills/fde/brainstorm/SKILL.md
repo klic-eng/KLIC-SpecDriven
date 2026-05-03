@@ -1,5 +1,5 @@
 ---
-name: gido:fde:brainstorm
+name: fde:brainstorm
 description: FDE 프로토타입 브레인스토밍 - 서비스 분류 + UX/UI 전략 설계
 category: fde
 arguments:

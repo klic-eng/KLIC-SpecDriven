@@ -67,3 +67,5 @@ Analyze the gap between spec requirements and actual implementation. Calculates 
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

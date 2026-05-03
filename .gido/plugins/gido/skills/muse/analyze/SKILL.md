@@ -1,5 +1,5 @@
 ---
-name: gido:muse:analyze
+name: muse:analyze
 description: MUSE 코드베이스 패턴 추출·분석
 cli_command: gido analyze muse [action] [options]
 category: muse
@@ -89,3 +89,5 @@ Analyze development patterns for self-reinforcement learning. Extract reusable k
 ## Use Cases
 
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

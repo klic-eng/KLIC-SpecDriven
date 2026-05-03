@@ -1,5 +1,5 @@
 ---
-name: gido:spec:status
+name: spec:status
 description: 스펙 상태 확인
 cli_command: gido spec status <name>
 category: spec

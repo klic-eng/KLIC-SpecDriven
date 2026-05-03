@@ -37,5 +37,11 @@ workflows:
 
 `.gido/specs/` 디렉토리의 모든 스펙 목록을 조회합니다.
 
+## Steps
+
+1. Scan `.gido/specs/` for all spec files; parse each for name, tier, status, requirement count
+2. If `--filter`, match against spec names
+3. If `--verbose`, extract per-spec detail: requirement breakdown (MUST/SHOULD), task progress (done/in-progress/pending)
+4. Render results table; suggest next actions (`spec:status`, `spec:edit`)
 
 > 📎 [Reference](references/spec-list-reference.md)

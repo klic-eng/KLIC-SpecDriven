@@ -1,5 +1,5 @@
 ---
-name: gido:tools:list
+name: tools:list
 description: GIDO 사용 가능 도구·스킬 전체 목록
 cli_command: gido tools list [options]
 category: tools
@@ -53,3 +53,5 @@ List all available GIDO tools including analyzers, builders, test runners, and e
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

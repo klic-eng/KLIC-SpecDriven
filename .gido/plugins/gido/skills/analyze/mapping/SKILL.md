@@ -1,5 +1,5 @@
 ---
-name: gido:analyze:mapping
+name: analyze:mapping
 description: 스펙↔코드 매핑 현황 조회
 cli_command: gido analyze mapping [options]
 category: analyze
@@ -67,3 +67,5 @@ View and query spec-to-code mappings. Find where requirements are implemented an
 > 📎 [Analyze Mapping (Reference)](references/analyze-mapping-reference.md)
 
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

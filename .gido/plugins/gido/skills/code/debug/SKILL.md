@@ -1,7 +1,8 @@
 ---
-name: gido:code:debug
+name: code:debug
 description: 체계적 디버깅
-cli_command: gido debug [file] [options]
+cli_command: gido code debug [file] [options]
+claude_only: true
 category: debug
 arguments:
   - name: file
@@ -52,6 +53,14 @@ workflows:
 
 > 📎 [Code Debug (Reference)](references/code-debug-reference.md)
 
+## Steps
+
+1. **Step 0 — Change Trace**: `git log --oneline -10` + `git diff HEAD~1` to identify what changed
+2. **Reproduce**: Consistently reproduce the bug; capture stack trace and document steps
+3. **Analyze**: Rank hypotheses by probability; examine relevant code paths
+4. **Verify**: Test each hypothesis with minimal code changes; confirm root cause
+5. **Fix**: Apply narrowest fix for root cause; add regression test; verify no side effects
+
 ## Tips
 
 - **Reproduce First**: Consistent reproduction is key
@@ -62,3 +71,5 @@ workflows:
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

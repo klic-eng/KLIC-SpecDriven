@@ -1,5 +1,5 @@
 ---
-name: gido:util:search
+name: util:search
 description: 스펙 키워드 전문 검색
 cli_command: gido util search <query> [options]
 category: util
@@ -73,3 +73,5 @@ Search across specs, requirements, and code by keyword, requirement ID, or tag. 
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

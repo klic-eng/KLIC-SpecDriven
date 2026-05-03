@@ -66,3 +66,5 @@ Automatically fix safe quality issues like console.log statements, TODO comments
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

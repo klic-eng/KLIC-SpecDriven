@@ -107,3 +107,5 @@ gido muse append --type heartbeat --title "Pattern Learning" --content "Learned 
 
 > 📎 [Entry Templates (Reference)](references/entry-templates.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

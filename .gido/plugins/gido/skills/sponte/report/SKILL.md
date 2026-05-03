@@ -1,5 +1,5 @@
 ---
-name: gido:sponte:report
+name: sponte:report
 description: Sponte 실험 히스토리 보고서 생성
 cli_command: gido sponte report [--track <spec|code>]
 category: sponte

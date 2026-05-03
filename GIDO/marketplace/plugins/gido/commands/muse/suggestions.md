@@ -67,3 +67,5 @@ List pending MUSE suggestions. Shows generated SKILL.md files, rules, and hooks 
 
 ## Integration with Claude Code
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

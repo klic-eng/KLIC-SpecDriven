@@ -2,6 +2,7 @@
 name: gido:code:ship
 description: 스펙 준수 검증 → 품질 게이트 → 테스트 → 버전범프 → CHANGELOG → PR 생성 전체 파이프라인
 cli_command: gido code ship [options]
+claude_only: true
 category: code
 arguments:
   - name: --spec
@@ -66,5 +67,13 @@ gido code ship              # 전체 파이프라인 실행
 gido code ship --dry-run    # 미리보기
 gido code ship --spec user-auth --tier mvp  # 특정 스펙만
 ```
+
+## Steps
+
+1. Detect base branch; run spec compliance check then quality gate (`gido check gate --strict`)
+2. Merge base branch, run tests, classify failures; audit coverage + regression suite
+3. Bump version (VERSION + Cargo.toml), auto-generate CHANGELOG with spec IDs, update spec status to "implemented"
+4. Generate git trailer (Confidence + Scope-risk auto-calculated from test results)
+5. Group commits for bisectability; run final verification gate; push and create PR. Never force push.
 
 > 📎 [Reference](references/code-ship-reference.md)

@@ -1,5 +1,5 @@
 ---
-name: gido:chobo:guide
+name: chobo:guide
 description: 스펙 작성을 위한 PDCA 방법론 학습 시
 cli_command: gido chobo guide [phase]
 category: chobo
@@ -58,3 +58,5 @@ PDCA (Plan-Do-Check-Act) 방법론에 대한 대화형 가이드입니다. 5개 
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

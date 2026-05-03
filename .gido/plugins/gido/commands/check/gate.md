@@ -65,3 +65,5 @@ Execute CI/CD quality gates to ensure code meets all standards before merge. Pro
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

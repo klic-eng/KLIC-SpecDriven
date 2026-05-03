@@ -53,3 +53,5 @@ List all available GIDO tools including analyzers, builders, test runners, and e
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

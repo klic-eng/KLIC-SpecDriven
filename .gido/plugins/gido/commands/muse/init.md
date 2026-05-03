@@ -63,3 +63,5 @@ Initialize the MUSE (Meta-cognitive Universal Self-improvement Engine) memory sy
 - Automated quality checks
 
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

@@ -1,5 +1,5 @@
 ---
-name: gido:spec:new
+name: spec:new
 description: 새 스펙 생성 (EARS + RFC 2119)
 cli_command: gido spec new <name>
 category: spec

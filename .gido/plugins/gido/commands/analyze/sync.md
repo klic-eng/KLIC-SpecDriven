@@ -71,3 +71,5 @@ Check synchronization status between specs and implementation code. Identifies w
 - Weekly team review
 - Before releases
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

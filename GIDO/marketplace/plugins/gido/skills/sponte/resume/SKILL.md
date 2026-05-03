@@ -1,5 +1,5 @@
 ---
-name: gido:sponte:resume
+name: sponte:resume
 description: Sponte 세션 이어받기 - session.md + memory.md에서 상태를 복원하여 실험 사이클 재개
 cli_command: gido sponte resume --track <spec|code>
 category: sponte

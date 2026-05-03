@@ -69,3 +69,5 @@ View project and feature progress. Track spec implementation status, task comple
 > 📎 [Project Progress (Reference)](references/project-progress-reference.md)
 
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

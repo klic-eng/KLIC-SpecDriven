@@ -73,3 +73,5 @@ Scan code for security vulnerabilities including OWASP Top 10, injection attacks
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

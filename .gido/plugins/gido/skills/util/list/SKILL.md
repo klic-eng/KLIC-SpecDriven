@@ -1,5 +1,5 @@
 ---
-name: gido:util:list
+name: util:list
 description: 스펙·매핑·템플릿 목록 조회
 cli_command: gido util list <target> [options]
 category: util
@@ -68,3 +68,5 @@ List specs, tools, domains, and other project resources with filtering and sorti
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

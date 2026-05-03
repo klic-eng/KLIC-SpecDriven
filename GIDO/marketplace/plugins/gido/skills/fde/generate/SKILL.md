@@ -1,5 +1,5 @@
 ---
-name: gido:fde:generate
+name: fde:generate
 description: FDE 프로토타입 생성 - Design Brief를 기반으로 HTML/CSS/JS 목업 UI 생성
 category: fde
 arguments:

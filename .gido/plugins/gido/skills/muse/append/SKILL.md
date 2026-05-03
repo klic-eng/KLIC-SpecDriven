@@ -1,5 +1,5 @@
 ---
-name: gido:muse:append
+name: muse:append
 description: MUSE 메모리에 학습 엔트리 추가
 cli_command: gido muse append --type <type> --title <title> --content <content>
 category: muse
@@ -107,3 +107,5 @@ gido muse append --type heartbeat --title "Pattern Learning" --content "Learned 
 
 > 📎 [Entry Templates (Reference)](references/entry-templates.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

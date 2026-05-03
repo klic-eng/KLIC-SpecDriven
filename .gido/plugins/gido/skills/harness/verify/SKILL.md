@@ -1,5 +1,5 @@
 ---
-name: gido:harness:verify
+name: harness:verify
 description: GIDO harness 검증 - veritas 패턴으로 quality/security/spec/verify 게이트 수행
 cli_command: gido harness verify [target]
 category: harness

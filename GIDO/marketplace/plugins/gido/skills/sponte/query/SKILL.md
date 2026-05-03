@@ -1,5 +1,5 @@
 ---
-name: gido:sponte:query
+name: sponte:query
 description: memory.md 세분화 쿼리 — failures, confirmed facts, hypotheses 상태별 조회
 cli_command: gido sponte query --track <spec|code> <--failures|--confirmed|--hypotheses>
 category: sponte

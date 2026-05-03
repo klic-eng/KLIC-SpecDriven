@@ -1,5 +1,5 @@
 ---
-name: gido:muse:read
+name: muse:read
 description: MUSE 메모리 파일 내용 읽기
 cli_command: gido muse read --type <type>
 category: muse
@@ -56,3 +56,5 @@ Read and display MUSE memory files. Access project soul, learned memory, activit
 
 
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

@@ -1,5 +1,5 @@
 ---
-name: gido:harness
+name: harness
 description: GIDO harness 오케스트레이터 - 요청 분석부터 구현·검증까지 자동 라우팅
 cli_command: gido harness <request>
 category: harness

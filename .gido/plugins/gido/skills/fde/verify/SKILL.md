@@ -1,5 +1,5 @@
 ---
-name: gido:fde:verify
+name: fde:verify
 description: FDE 프로토타입 BRIEF 준수·가이드 위반 검증
 category: fde
 arguments:

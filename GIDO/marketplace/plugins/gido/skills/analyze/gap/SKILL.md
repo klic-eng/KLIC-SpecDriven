@@ -1,5 +1,5 @@
 ---
-name: gido:analyze:gap
+name: analyze:gap
 description: 스펙 대비 구현 누락 갭 분석
 cli_command: gido analyze gap [spec]
 category: analyze
@@ -67,3 +67,5 @@ Analyze the gap between spec requirements and actual implementation. Calculates 
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

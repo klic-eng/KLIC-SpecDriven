@@ -1,5 +1,5 @@
 ---
-name: gido:hooks:register
+name: hooks:register
 description: GIDO 이벤트 훅 신규 등록
 cli_command: gido hooks register [options]
 category: hooks
@@ -67,3 +67,5 @@ Register Claude Code-compatible event hooks. Hooks automate actions based on too
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

@@ -1,5 +1,5 @@
 ---
-name: gido:check:spec
+name: check:spec
 description: EARS + RFC 2119 스펙 문법 검증
 cli_command: gido check spec [name]
 category: check

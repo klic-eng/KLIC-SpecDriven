@@ -89,3 +89,5 @@ Analyze development patterns for self-reinforcement learning. Extract reusable k
 ## Use Cases
 
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

@@ -1,5 +1,5 @@
 ---
-name: gido:analyze:sync
+name: analyze:sync
 description: 스펙과 코드 간 동기화 상태 확인
 cli_command: gido analyze sync [spec]
 category: analyze
@@ -71,3 +71,5 @@ Check synchronization status between specs and implementation code. Identifies w
 - Weekly team review
 - Before releases
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

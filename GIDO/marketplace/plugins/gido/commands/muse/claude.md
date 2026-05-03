@@ -77,3 +77,5 @@ Integrate MUSE learned patterns with Claude Code skills. Provides commands for p
 
 ## Claude Code Workflow
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

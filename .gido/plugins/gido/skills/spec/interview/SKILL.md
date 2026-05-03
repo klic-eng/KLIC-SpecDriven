@@ -1,7 +1,8 @@
 ---
-name: gido:spec:interview
+name: spec:interview
 description: YC 스타일 제품 질문 → EARS 요구사항 스펙 생성 인터뷰
 cli_command: gido spec interview [options]
+claude_only: true
 category: spec
 arguments:
   - name: --mode

@@ -1,5 +1,5 @@
 ---
-name: gido:code:fix
+name: code:fix
 description: 품질 이슈 LLM 자동 수정
 cli_command: gido code fix [path] [options]
 category: code
@@ -66,3 +66,5 @@ Automatically fix safe quality issues like console.log statements, TODO comments
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

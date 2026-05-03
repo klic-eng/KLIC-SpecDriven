@@ -1,7 +1,8 @@
 ---
 name: gido:check:red-flags
 description: 합리화 패턴 감지 및 차단
-cli_command: gido red-flags
+cli_command: gido check red-flags
+claude_only: true
 category: governance
 arguments:
   - name: --context
@@ -48,3 +49,5 @@ AI 에이전트가 프로세스를 우회하려 할 때 감지하고 차단합�
 - **증거 없이 선언 금지**: "완료" 전 실행 결과를 보여라
 
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

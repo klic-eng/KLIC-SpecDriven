@@ -1,5 +1,5 @@
 ---
-name: gido:project:progress
+name: project:progress
 description: 진행률 (기도북)
 cli_command: gido project status [feature] [options]
 category: project
@@ -69,3 +69,5 @@ View project and feature progress. Track spec implementation status, task comple
 > 📎 [Project Progress (Reference)](references/project-progress-reference.md)
 
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

@@ -1,5 +1,5 @@
 ---
-name: gido:init
+name: init
 description: 프로젝트 초기화
 cli_command: gido init [path] [options]
 category: project
@@ -92,3 +92,5 @@ gido verify
 
 
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

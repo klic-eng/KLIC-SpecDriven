@@ -1,5 +1,5 @@
 ---
-name: gido:muse:init
+name: muse:init
 description: MUSE 메모리 디렉토리 초기화
 cli_command: gido muse init [options]
 category: muse
@@ -63,3 +63,5 @@ Initialize the MUSE (Meta-cognitive Universal Self-improvement Engine) memory sy
 - Automated quality checks
 
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

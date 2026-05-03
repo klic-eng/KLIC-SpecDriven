@@ -92,3 +92,5 @@ gido verify
 
 
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

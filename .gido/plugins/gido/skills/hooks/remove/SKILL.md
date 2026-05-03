@@ -1,5 +1,5 @@
 ---
-name: gido:hooks:remove
+name: hooks:remove
 description: GIDO 이벤트 훅 삭제
 cli_command: gido hooks remove <id>
 category: hooks
@@ -59,3 +59,5 @@ Remove registered event hooks from the system. Deletes hook configuration and st
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

@@ -67,3 +67,5 @@ Register Claude Code-compatible event hooks. Hooks automate actions based on too
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

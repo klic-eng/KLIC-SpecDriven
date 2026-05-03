@@ -63,3 +63,5 @@ Execute registered hooks for testing. Simulates hook triggers and runs actions w
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

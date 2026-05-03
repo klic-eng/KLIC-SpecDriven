@@ -1,5 +1,5 @@
 ---
-name: gido:muse:write
+name: muse:write
 description: MUSE 메모리 파일 작성·수정
 cli_command: gido muse write --type <type> --content <content>
 category: muse
@@ -66,3 +66,5 @@ Write entire MUSE memory file contents. Replaces existing file content with new 
 
 
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

@@ -79,14 +79,23 @@ do_sync() {
         local rel_path="${ref_dir#${SRC}/skills/}"
         local skill_path="${rel_path%/references}"
         mkdir -p "${cp_skills}/${skill_path}/references/"
-        rsync -a "$ref_dir/" "${cp_skills}/${skill_path}/references/"
+        rsync -a --delete "$ref_dir/" "${cp_skills}/${skill_path}/references/"
       fi
     done < <(find "${SRC}/skills" -type d -name "references")
     if [[ -d "${SRC}/_shared/references" ]]; then
       mkdir -p "${cp_skills}/_shared/references/"
-      rsync -a "${SRC}/_shared/references/" "${cp_skills}/_shared/references/"
+      rsync -a --delete "${SRC}/_shared/references/" "${cp_skills}/_shared/references/"
     fi
     echo "  ✓ .claude-plugin/skills/ references synced"
+
+    # Sync SKILL.md files into .claude-plugin/skills/ (fixes cache drift)
+    while IFS= read -r skill_md; do
+      local rel_path="${skill_md#${DST}/skills/}"
+      local skill_path="${rel_path%/SKILL.md}"
+      mkdir -p "${cp_skills}/${skill_path}/"
+      cp "$skill_md" "${cp_skills}/${skill_path}/SKILL.md"
+    done < <(find "${DST}/skills" -name "SKILL.md")
+    echo "  ✓ .claude-plugin/skills/ SKILL.md synced"
   fi
 
   # Sync manual-only skill SKILL.md files (not built from commands/)

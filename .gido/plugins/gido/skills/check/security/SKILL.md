@@ -1,5 +1,5 @@
 ---
-name: gido:check:security
+name: check:security
 description: OWASP Top 10 기반 보안 취약점 검사
 cli_command: gido check security <path>
 category: check
@@ -73,3 +73,5 @@ Scan code for security vulnerabilities including OWASP Top 10, injection attacks
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

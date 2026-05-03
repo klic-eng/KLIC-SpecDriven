@@ -59,3 +59,5 @@ Remove registered event hooks from the system. Deletes hook configuration and st
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

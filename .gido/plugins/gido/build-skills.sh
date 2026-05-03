@@ -22,6 +22,7 @@ for legacy_file in "${legacy_files[@]}"; do
 done
 
 built_count=0
+declare -A built_paths
 for cmd_file in "$COMMANDS_DIR"/**/*.md "$COMMANDS_DIR"/*.md; do
   if [ ! -f "$cmd_file" ]; then
     continue
@@ -33,13 +34,15 @@ for cmd_file in "$COMMANDS_DIR"/**/*.md "$COMMANDS_DIR"/*.md; do
   fi
 
   skill_dir="$SKILLS_DIR/${rel_path%.md}"
-  # Skip if already built (prevents double-build from overlapping globs)
-  if [ -f "$skill_dir/SKILL.md" ]; then
+  # Dedup by path (prevents double-build from overlapping globs)
+  if [[ -n "${built_paths[$skill_dir]:-}" ]]; then
     continue
   fi
+  built_paths["$skill_dir"]=1
 
   mkdir -p "$skill_dir"
-  cp "$cmd_file" "$skill_dir/SKILL.md"
+  # Copy and strip gido: prefix from name field (commands/ use full path, skills/ use local name)
+  sed 's/^name: gido:/name: /' "$cmd_file" > "$skill_dir/SKILL.md"
   echo "  ✓ ${rel_path} -> ${skill_dir#$SKILLS_DIR/}/SKILL.md"
   built_count=$((built_count + 1))
 done

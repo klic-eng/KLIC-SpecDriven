@@ -66,3 +66,5 @@ Create tier-based implementation plans from validated specs. Organizes requireme
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

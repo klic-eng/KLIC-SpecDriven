@@ -1,5 +1,5 @@
 ---
-name: gido:help
+name: help
 description: 도움말
 cli_command: gido help [command]
 category: help
@@ -58,3 +58,5 @@ Display comprehensive help for GIDO CLI commands, including usage examples, argu
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

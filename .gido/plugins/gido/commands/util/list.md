@@ -68,3 +68,5 @@ List specs, tools, domains, and other project resources with filtering and sorti
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

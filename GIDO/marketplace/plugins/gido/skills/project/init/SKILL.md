@@ -1,5 +1,5 @@
 ---
-name: gido:project:init
+name: project:init
 description: GIDO 프로젝트 초기화 (.gido/ 생성)
 cli_command: gido project init <name>
 category: project

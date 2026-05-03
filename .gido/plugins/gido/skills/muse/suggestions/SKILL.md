@@ -1,5 +1,5 @@
 ---
-name: gido:muse:suggestions
+name: muse:suggestions
 description: MUSE 미처리 제안 목록 조회
 cli_command: gido muse suggestions [options]
 category: muse
@@ -67,3 +67,5 @@ List pending MUSE suggestions. Shows generated SKILL.md files, rules, and hooks 
 
 ## Integration with Claude Code
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

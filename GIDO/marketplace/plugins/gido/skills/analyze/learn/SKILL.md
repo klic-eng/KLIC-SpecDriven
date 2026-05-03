@@ -1,5 +1,5 @@
 ---
-name: gido:analyze:learn
+name: analyze:learn
 description: 코드베이스를 인터랙티브 HTML 강좌로 변환
 cli_command: gido analyze learn <path|url>
 category: analyze

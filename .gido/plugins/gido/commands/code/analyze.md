@@ -60,3 +60,5 @@ Analyze codebase dependency structures and relationships. Detects circular depen
 
 
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

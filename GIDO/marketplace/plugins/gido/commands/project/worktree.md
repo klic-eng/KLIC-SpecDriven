@@ -103,3 +103,5 @@ Git worktree로 격리된 작업 공간을 생성하고 관리합니다. 여러 
 - **품질 우선**: `finish` 전 항상 품질 게이트 실행
 
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

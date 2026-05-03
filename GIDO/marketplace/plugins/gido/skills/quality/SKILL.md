@@ -66,3 +66,5 @@ Comprehensive quality management using the TRUST+ 5 framework. Covers spec quali
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

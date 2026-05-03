@@ -1,5 +1,5 @@
 ---
-name: gido:muse:suggest
+name: muse:suggest
 description: MUSE 패턴 기반 스킬·규칙·훅 제안
 cli_command: gido muse suggest [options]
 category: muse
@@ -63,3 +63,5 @@ Generate suggestions from learned MUSE patterns. Creates SKILL.md files, rules, 
 
 > 📎 [muse-suggest-reference](references/muse-suggest-reference.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

@@ -73,3 +73,5 @@ Search across specs, requirements, and code by keyword, requirement ID, or tag. 
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

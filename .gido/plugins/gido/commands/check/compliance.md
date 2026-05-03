@@ -73,3 +73,5 @@ Verify code complies with GIDO Constitution v3.0 (Chapter 9: Development Princip
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

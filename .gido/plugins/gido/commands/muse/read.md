@@ -56,3 +56,5 @@ Read and display MUSE memory files. Access project soul, learned memory, activit
 
 
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

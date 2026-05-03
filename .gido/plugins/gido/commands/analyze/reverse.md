@@ -67,3 +67,5 @@ Reverse-engineer legacy codebases to extract EARS + RFC 2119 spec documents. Ana
 
 
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

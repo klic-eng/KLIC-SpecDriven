@@ -65,3 +65,5 @@ Fix build errors, type errors, runtime issues, and test failures with systematic
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
+
+> 📎 [Exit Codes](references/exit-codes.md)

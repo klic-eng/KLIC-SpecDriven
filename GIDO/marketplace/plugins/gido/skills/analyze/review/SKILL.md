@@ -1,5 +1,5 @@
 ---
-name: gido:analyze:review
+name: analyze:review
 description: 주간 리뷰 — 커밋 히스토리, 스펙 진행률, Sponte 실험 결과 종합 분석
 cli_command: gido analyze review [period] [options]
 category: analysis
