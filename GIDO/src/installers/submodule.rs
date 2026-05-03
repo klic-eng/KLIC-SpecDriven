@@ -152,6 +152,25 @@ pub fn create_gido_dev_structure_at(gido_dev: &Path) -> Result<(), Box<dyn std::
         }
     }
 
+    // 프로젝트 용어사전 (없을 때만 생성)
+    let glossary_path = gido_dev.join("glossary.md");
+    if !glossary_path.exists() {
+        let content = "# 용어사전\n\
+             \n\
+             ## 용어\n\
+             \n\
+             <!-- 용어 형식:\n\
+             **용어명**:\n\
+             정의.\n\
+             _금지_: 혼란을 주는 동의어\n\
+             -->\n\
+             \n\
+             ## 관계\n\
+             \n\
+             ## 혼란 기록\n";
+        fs::write(&glossary_path, content)?;
+    }
+
     println!("  {} .gido 디렉토리 구조 생성", "✓".green());
     Ok(())
 }

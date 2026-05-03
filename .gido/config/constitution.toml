@@ -12,6 +12,11 @@ rule = "테스트 없이 머지하지 않는다"
 severity = "critical"
 
 [[chapter_7.rules]]
+id = "K-TDD-003"
+rule = "테스트를 일괄 작성하지 않는다 (종단반복 원칙: 한 번에 하나의 테스트→하나의 구현 반복)"
+severity = "high"
+
+[[chapter_7.rules]]
 id = "K-SPEC-001"
 rule = "requirements.md에 없는 기능은 구현하지 않는다"
 severity = "critical"

@@ -57,5 +57,6 @@ Execute the TDD (Test-Driven Development) cycle: RED (write failing test) → GR
 - **One behavior per test**: "and" in name? Split it
 - **Clear names**: `test_login_works` → `test_login_with_valid_credentials_returns_token`
 - **Real code**: Avoid mocks when possible
+- **종단반복만 허용**: 테스트 일괄 작성 금지. 한 번에 하나의 테스트 → 하나의 구현 반복 (K-TDD-003)
 - **Watch it fail**: Never skip RED verification
 

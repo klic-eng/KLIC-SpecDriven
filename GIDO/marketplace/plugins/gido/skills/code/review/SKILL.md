@@ -57,6 +57,7 @@ Review implemented code for spec compliance, TDD verification, and quality stand
 - **Use Strict Mode**: For important features or CI/CD
 - **Document Exceptions**: Why MEDIUM issues were deferred
 - **Focus on CRITICAL**: Don't get stuck on LOW issues
+- **구조집약 검사**: 제거시험으로 통과모듈 식별, 집약도 평가, 분기점 확인
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
