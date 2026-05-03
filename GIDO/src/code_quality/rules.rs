@@ -432,6 +432,7 @@ impl RuleChecker {
         violations.extend(self.check_too_many_params(code, max_params));
         violations.extend(self.check_deep_nesting(code, max_nesting));
         violations.extend(self.check_todo_fixme(code));
+        violations.extend(self.check_console_log(code));
 
         violations
     }

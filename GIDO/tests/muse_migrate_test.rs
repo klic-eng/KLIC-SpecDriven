@@ -33,7 +33,7 @@ fn test_migrate_creates_skills_domain() {
 
     let config_content = fs::read_to_string(skills_dir.join("config.toml")).unwrap();
     assert!(config_content.contains("name = \"skills\""));
-    assert!(config_content.contains("min_occurrences = 500"));
+    assert!(config_content.contains("min_occurrences = 300"));
 }
 
 #[test]

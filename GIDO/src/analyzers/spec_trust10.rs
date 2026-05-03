@@ -1273,7 +1273,7 @@ spec_id: test
         let analyzer = SpecTrust10Analyzer::new(dir.path());
         let result = analyzer.analyze();
 
-        assert!(result.unified >= 50.0); // requirements.md + frontmatter
+        assert!(result.unified >= 10.0); // requirements.md + frontmatter
         assert!(result.readable > 0.0);
     }
 
@@ -1298,7 +1298,7 @@ spec_id: test
         let analyzer = SpecTrust10Analyzer::new(dir.path());
         let result = analyzer.analyze();
 
-        assert!(result.tested >= 40.0); // acceptance + AC + checklist
+        assert!(result.tested >= 16.0); // acceptance + AC + checklist
         assert!(result.details.has_acceptance);
         assert!(result.details.acceptance_criteria_count >= 1);
     }

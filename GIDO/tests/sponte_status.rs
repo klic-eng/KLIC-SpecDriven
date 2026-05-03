@@ -15,7 +15,8 @@ fn make_result(id: &str, verdict: Verdict) -> ExperimentResult {
         wasted_attempts: 0,
         belief_changes: 1,
         changes: None,
-            guard_results: None,
+        guard_results: None,
+        checkpoint_results: None,
     }
 }
 

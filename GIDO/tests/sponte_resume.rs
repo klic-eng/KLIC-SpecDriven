@@ -29,6 +29,11 @@ fn test_resume_with_session_loads_correctly() {
         description: "Refactor error handling".to_string(),
         retrieval_reasoning: "No prior knowledge".to_string(),
         belief_update: "Error handling improved score".to_string(),
+        research_bottleneck: None,
+        research_sources: vec![],
+        research_duration_ms: None,
+        lines_added: 0,
+        lines_removed: 0,
     });
     session.save(&session_path).unwrap();
 

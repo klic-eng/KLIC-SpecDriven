@@ -73,6 +73,7 @@ fn test_build_belief_update_prompt() {
         metric_before,
         metric_after,
         3,
+        "down",
     );
 
     assert!(prompt.contains("KEEP"));
