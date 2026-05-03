@@ -53,7 +53,7 @@ Compare spec changes across Git history. Tracks requirement additions, modificat
 - Understanding spec evolution
 - Tracking requirement history
 
-> 📎 [Reference](references/analyze-diff-reference.md)
+> 📎 [Analyze Diff (Reference)](references/analyze-diff-reference.md)
 
 ## Tips
 
@@ -65,6 +65,4 @@ Compare spec changes across Git history. Tracks requirement additions, modificat
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-## Use Cases
 
-> 📎 [Reference](references/analyze-diff-reference.md)

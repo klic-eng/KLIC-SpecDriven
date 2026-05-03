@@ -21,6 +21,18 @@ related:
 
 # /gido:sponte:strategy - Sponte Strategy Cycle
 
+
+## Strategy Cycle Flow
+
+```
+1. Contra: experiment_results.jsonl 분석 + 효율 지표(reasoning_quality, wasted_attempts, belief_changes) + 수렴 판정 + Risk Catalogue
+2. Radix: Risk Catalogue 기반 전략 변경 제안 (Option A|B|C|D 택 1)
+3. Rust: goal.md 갱신 (Option D 시 eval/metric.toml도 갱신)
+4. Rust: strategy_log.jsonl + strategy_results.jsonl 기록
+5. session.md 전략 라운드 기록
+```
+
+
 ## Overview
 
 Contra -> Radix 전략 사이클을 수동으로 1회 실행한다.

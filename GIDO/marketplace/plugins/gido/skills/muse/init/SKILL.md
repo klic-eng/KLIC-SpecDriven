@@ -44,11 +44,7 @@ Initialize the MUSE (Meta-cognitive Universal Self-improvement Engine) memory sy
 - Reinitializing corrupted MUSE files
 - Creating fresh MUSE structure
 
-> 📎 [Reference](references/muse-init-reference.md)
-
-## Learning Velocity
-
-> 📎 [Reference](references/muse-init-reference.md)
+> 📎 [Muse Init (Reference)](references/muse-init-reference.md)
 
 ## Tips
 
@@ -60,10 +56,10 @@ Initialize the MUSE (Meta-cognitive Universal Self-improvement Engine) memory sy
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/muse-init-reference.md)
 
 ## Integration with Claude Code
 - Pattern-aware code suggestions
 - Consistent coding style
 - Automated quality checks
+
 

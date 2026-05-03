@@ -51,10 +51,6 @@ Generate suggestions from learned MUSE patterns. Creates SKILL.md files, rules, 
 
 ## Suggestion Criteria
 
-## Suggestion Format
-
-> 📎 [Reference](references/muse-suggest-reference.md)
-
 ## Tips
 
 - **High Confidence**: Use `--confidence 90` for production-ready suggestions
@@ -65,6 +61,5 @@ Generate suggestions from learned MUSE patterns. Creates SKILL.md files, rules, 
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-## Confidence Levels
+> 📎 [muse-suggest-reference](references/muse-suggest-reference.md)
 
-> 📎 [Reference](references/muse-suggest-reference.md)

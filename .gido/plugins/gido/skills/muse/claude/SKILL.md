@@ -54,9 +54,9 @@ Integrate MUSE learned patterns with Claude Code skills. Provides commands for p
 | `evolve` | Evolve to skill | SKILL.md file |
 | `export` | Export for Claude Code | Formatted export |
 
-> 📎 [Pattern catalog](references/pattern-catalog.md)
+> 📎 [Pattern Catalog (Reference)](references/pattern-catalog.md)
 
-> 📎 [Reference](references/muse-claude-reference.md)
+> 📎 [Muse Claude (Reference)](references/muse-claude-reference.md)
 
 ## Claude Code Integration
 
@@ -65,7 +65,6 @@ Integrate MUSE learned patterns with Claude Code skills. Provides commands for p
 - Propagating errors in Rust
 - Mapping errors at boundaries
 
-> 📎 [Reference](references/muse-claude-reference.md)
 
 ## Tips
 

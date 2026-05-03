@@ -34,4 +34,16 @@ workflows:
 
 # /gido:spec:export - 스펙 내보내기
 
+
+## 개요
+
+스펙을 다양한 형식으로 내보냅니다.
+
+## 인자
+
+| 인자 | 타입 | 필수 | 설명 |
+|------|------|------|------|
+| `name` | string | No | 스펙명 (없으면 전체) |
+
+
 > 📎 [Reference](references/spec-export-reference.md)

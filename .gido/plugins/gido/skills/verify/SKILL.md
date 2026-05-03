@@ -47,7 +47,7 @@ Verify that implementation is complete, tested, and ready for merge. Comprehensi
 - Before creating pull request
 - Final checks before merge
 
-> 📎 [Reference](references/verify-reference.md)
+> 📎 [Verify (Reference)](references/verify-reference.md)
 
 ## Tips
 
@@ -59,4 +59,3 @@ Verify that implementation is complete, tested, and ready for merge. Comprehensi
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/verify-reference.md)

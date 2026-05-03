@@ -57,7 +57,7 @@ Validate spec documents for EARS + RFC 2119 format compliance. Ensures requireme
 - Before implementation
 - During spec review
 
-> 📎 [Reference](references/validate-reference.md)
+> 📎 [Validate (Reference)](references/validate-reference.md)
 
 ## Tips
 
@@ -69,8 +69,5 @@ Validate spec documents for EARS + RFC 2119 format compliance. Ensures requireme
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/validate-reference.md)
 
-## Best Practices
 
-> 📎 [Reference](references/validate-reference.md)

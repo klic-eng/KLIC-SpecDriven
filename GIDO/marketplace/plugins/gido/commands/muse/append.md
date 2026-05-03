@@ -51,7 +51,7 @@ Add new entries to MUSE memory files. Supports adding to soul.md, memory.md, and
 - Logging MUSE activities
 - Updating project soul
 
-> 📎 [Entry format spec](references/entry-formats.md)
+> 📎 [Entry Formats (Reference)](references/entry-formats.md)
 
 ## Core Value
 
@@ -93,7 +93,7 @@ gido muse append --type heartbeat --title "Pattern Learning" --content "Learned 
 | 2026-02-09 17:30 | Pattern Learning | Learned 12 new patterns from authentication domain | High |
 ```
 
-> 📎 [Reference](references/muse-append-reference.md)
+> 📎 [Muse Append (Reference)](references/muse-append-reference.md)
 
 ## Tips
 
@@ -105,6 +105,5 @@ gido muse append --type heartbeat --title "Pattern Learning" --content "Learned 
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Entry templates](references/entry-templates.md)
+> 📎 [Entry Templates (Reference)](references/entry-templates.md)
 
-> 📎 [Reference](references/muse-append-reference.md)

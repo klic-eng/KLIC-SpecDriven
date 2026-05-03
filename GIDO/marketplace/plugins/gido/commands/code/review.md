@@ -48,7 +48,7 @@ Review implemented code for spec compliance, TDD verification, and quality stand
 - Before committing changes
 - Reviewing pull request
 
-> 📎 [Reference](references/code-review-reference.md)
+> 📎 [Code Review (Reference)](references/code-review-reference.md)
 
 ## Tips
 
@@ -60,4 +60,3 @@ Review implemented code for spec compliance, TDD verification, and quality stand
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/code-review-reference.md)

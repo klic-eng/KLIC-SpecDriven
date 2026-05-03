@@ -45,7 +45,7 @@ workflows:
       - Plan next steps
 ---
 
-> 📎 [Reference](references/project-status-reference.md)
+> 📎 [Project Status (Reference)](references/project-status-reference.md)
 
 ## Overview
 
@@ -58,23 +58,6 @@ Display comprehensive project status including specs, implementation progress, q
 - 커밋 전 리뷰
 - 상태 미팅
 
-> 📎 [Reference](references/project-status-reference.md)
-
-## Status Display
-
-> 📎 [Reference](references/project-status-reference.md)
-
-## Status Categories
-
-> 📎 [Reference](references/project-status-reference.md)
-
-## Health Indicators
-
-> 📎 [Reference](references/project-status-reference.md)
-
-## Edge Cases
-
-> 📎 [Reference](references/project-status-reference.md)
 
 ## Tips
 
@@ -85,4 +68,5 @@ Display comprehensive project status including specs, implementation progress, q
 - **Verbose for Details**: Get full breakdown when needed
 
 > 📎 [Exit Codes](references/exit-codes.md)
+
 

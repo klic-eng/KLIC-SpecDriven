@@ -61,7 +61,7 @@ Verify code complies with GIDO Constitution v3.0 (Chapter 9: Development Princip
 - Before creating pull request
 - In CI/CD pipeline as quality gate
 
-> 📎 [Reference](references/check-compliance-reference.md)
+> 📎 [Check Compliance (Reference)](references/check-compliance-reference.md)
 
 ## Tips
 
@@ -73,4 +73,3 @@ Verify code complies with GIDO Constitution v3.0 (Chapter 9: Development Princip
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/check-compliance-reference.md)

@@ -62,7 +62,7 @@ Analyze code quality against 10 rules covering complexity, security, maintainabi
 - Before code review
 - When complexity increases
 
-> 📎 [Reference](references/check-quality-reference.md)
+> 📎 [Check Quality (Reference)](references/check-quality-reference.md)
 
 ## Tips
 
@@ -74,4 +74,3 @@ Analyze code quality against 10 rules covering complexity, security, maintainabi
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/check-quality-reference.md)

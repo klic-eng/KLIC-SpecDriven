@@ -58,7 +58,7 @@ Analyze the impact scope of spec or code changes. Identifies directly and indire
 - Modifying core components
 - Before refactoring
 
-> 📎 [Reference](references/analyze-impact-reference.md)
+> 📎 [Analyze Impact (Reference)](references/analyze-impact-reference.md)
 
 ## Tips
 
@@ -70,8 +70,5 @@ Analyze the impact scope of spec or code changes. Identifies directly and indire
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/analyze-impact-reference.md)
 
-## Use Cases
 
-> 📎 [Reference](references/analyze-impact-reference.md)

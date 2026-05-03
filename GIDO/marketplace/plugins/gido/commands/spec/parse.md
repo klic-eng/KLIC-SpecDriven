@@ -31,4 +31,16 @@ workflows:
 
 # /gido:spec:parse - 스펙 파싱
 
+
+## 개요
+
+마크다운 스펙을 JSON으로 파싱합니다.
+
+## 인자
+
+| 인자 | 타입 | 필수 | 설명 |
+|------|------|------|------|
+| `name` | string | No | 스펙명 (없으면 전체) |
+
+
 > 📎 [Reference](references/spec-parse-reference.md)

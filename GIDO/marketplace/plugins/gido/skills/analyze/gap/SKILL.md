@@ -55,7 +55,7 @@ Analyze the gap between spec requirements and actual implementation. Calculates 
 - Before code review
 - Verifying spec compliance
 
-> 📎 [Reference](references/analyze-gap-reference.md)
+> 📎 [Analyze Gap (Reference)](references/analyze-gap-reference.md)
 
 ## Tips
 
@@ -67,4 +67,3 @@ Analyze the gap between spec requirements and actual implementation. Calculates 
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/analyze-gap-reference.md)

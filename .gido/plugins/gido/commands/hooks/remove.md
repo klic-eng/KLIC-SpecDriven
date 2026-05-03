@@ -48,7 +48,7 @@ Remove registered event hooks from the system. Deletes hook configuration and st
 - Replacing broken hooks
 - Cleaning up test hooks
 
-> 📎 [Reference](references/hooks-remove-reference.md)
+> 📎 [Hooks Remove (Reference)](references/hooks-remove-reference.md)
 
 ## Tips
 
@@ -59,4 +59,3 @@ Remove registered event hooks from the system. Deletes hook configuration and st
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/hooks-remove-reference.md)

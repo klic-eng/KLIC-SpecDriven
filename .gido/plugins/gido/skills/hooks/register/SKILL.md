@@ -55,7 +55,7 @@ Register Claude Code-compatible event hooks. Hooks automate actions based on too
 - Adding validation checks
 - Configuring session workflows
 
-> 📎 [Reference](references/hooks-register-reference.md)
+> 📎 [Hooks Register (Reference)](references/hooks-register-reference.md)
 
 ## Tips
 
@@ -67,4 +67,3 @@ Register Claude Code-compatible event hooks. Hooks automate actions based on too
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/hooks-register-reference.md)

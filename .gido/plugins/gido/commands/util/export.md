@@ -57,7 +57,7 @@ Export specs to various formats for documentation, sharing, or archival purposes
 - Sharing specs with stakeholders
 - Archiving completed specs
 
-> 📎 [Reference](references/util-export-reference.md)
+> 📎 [Util Export (Reference)](references/util-export-reference.md)
 
 ## Tips
 
@@ -69,4 +69,3 @@ Export specs to various formats for documentation, sharing, or archival purposes
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/util-export-reference.md)

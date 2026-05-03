@@ -47,7 +47,7 @@ Display comprehensive help for GIDO CLI commands, including usage examples, argu
 - Checking command syntax
 - Finding related commands
 
-> 📎 [Reference](references/help-reference.md)
+> 📎 [Help (Reference)](references/help-reference.md)
 
 ## Tips
 
@@ -58,4 +58,3 @@ Display comprehensive help for GIDO CLI commands, including usage examples, argu
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/help-reference.md)

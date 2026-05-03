@@ -38,11 +38,7 @@ AI 에이전트가 프로세스를 우회하려 할 때 감지하고 차단합�
 - 코드 작성 전
 - "건너뛰기" 제안 시
 
-> 📎 [Reference](references/check-red-flags-reference.md)
-
-## Integration with Quality Gate
-
-> 📎 [Reference](references/check-red-flags-reference.md)
+> 📎 [Check Red Flags (Reference)](references/check-red-flags-reference.md)
 
 ## Tips
 
@@ -50,4 +46,5 @@ AI 에이전트가 프로세스를 우회하려 할 때 감지하고 차단합�
 - **프로세스가 빠르다**: 합리화하고 건너뛰는 것이 결국 더 느리다
 - **1% 가능성도**: 스킬이 조금이라도 관련되면 호출하라
 - **증거 없이 선언 금지**: "완료" 전 실행 결과를 보여라
+
 

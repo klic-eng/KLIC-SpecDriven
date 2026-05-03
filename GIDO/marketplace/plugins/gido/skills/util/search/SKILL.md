@@ -61,7 +61,7 @@ Search across specs, requirements, and code by keyword, requirement ID, or tag. 
 - Locating where a feature is implemented
 - Searching by keyword across all specs
 
-> 📎 [Reference](references/util-search-reference.md)
+> 📎 [Util Search (Reference)](references/util-search-reference.md)
 
 ## Tips
 
@@ -73,4 +73,3 @@ Search across specs, requirements, and code by keyword, requirement ID, or tag. 
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/util-search-reference.md)

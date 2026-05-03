@@ -47,14 +47,13 @@ Create tier-based implementation plans from validated specs. Organizes requireme
 
 **Core principle**: Plan before code. Never start implementation without a plan.
 
-> 📎 [Reference](references/project-plan-reference.md)
+> 📎 [Project Plan (Reference)](references/project-plan-reference.md)
 
 ## When to Use
 - After spec validation passes
 - Before starting implementation
 - When scoping feature work
 
-> 📎 [Reference](references/project-plan-reference.md)
 
 ## Tips
 
@@ -67,4 +66,3 @@ Create tier-based implementation plans from validated specs. Organizes requireme
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/project-plan-reference.md)

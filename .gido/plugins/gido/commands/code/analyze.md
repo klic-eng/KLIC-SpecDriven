@@ -47,7 +47,7 @@ Analyze codebase dependency structures and relationships. Detects circular depen
 - Detecting circular dependencies
 - Understanding module structure
 
-> 📎 [Reference](references/code-analyze-reference.md)
+> 📎 [Code Analyze (Reference)](references/code-analyze-reference.md)
 
 ## Tips
 
@@ -58,8 +58,5 @@ Analyze codebase dependency structures and relationships. Detects circular depen
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/code-analyze-reference.md)
 
-## Integration with Other Tools
 
-> 📎 [Reference](references/code-analyze-reference.md)

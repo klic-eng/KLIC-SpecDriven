@@ -53,15 +53,7 @@ Reverse-engineer legacy codebases to extract EARS + RFC 2119 spec documents. Ana
 - Onboarding to existing projects
 - Spec-driven adoption for legacy systems
 
-> 📎 [Reference](references/analyze-reverse-reference.md)
-
-## Supported Languages
-
-> 📎 [Reference](references/analyze-reverse-reference.md)
-
-## Confidence Levels
-
-> 📎 [Reference](references/analyze-reverse-reference.md)
+> 📎 [Analyze Reverse (Reference)](references/analyze-reverse-reference.md)
 
 ## Tips
 
@@ -73,4 +65,5 @@ Reverse-engineer legacy codebases to extract EARS + RFC 2119 spec documents. Ana
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/analyze-reverse-reference.md)
+
+

@@ -54,10 +54,6 @@ View and query spec-to-code mappings. Find where requirements are implemented an
 - Understanding what a code file implements
 - Code navigation
 
-## Query Types
-
-> 📎 [Reference](references/analyze-mapping-reference.md)
-
 ## Tips
 
 - **Use Specific Queries**: Filter by spec, code, or requirement for precision
@@ -68,4 +64,6 @@ View and query spec-to-code mappings. Find where requirements are implemented an
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/analyze-mapping-reference.md)
+> 📎 [Analyze Mapping (Reference)](references/analyze-mapping-reference.md)
+
+

@@ -54,7 +54,7 @@ Automatically fix safe quality issues like console.log statements, TODO comments
 - Removing debug statements
 - Cleaning up TODO/FIXME comments
 
-> 📎 [Reference](references/code-fix-reference.md)
+> 📎 [Code Fix (Reference)](references/code-fix-reference.md)
 
 ## Tips
 
@@ -66,4 +66,3 @@ Automatically fix safe quality issues like console.log statements, TODO comments
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/code-fix-reference.md)

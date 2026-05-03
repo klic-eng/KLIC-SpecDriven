@@ -82,13 +82,12 @@ Write spec requirements using EARS (Easy Approach to Requirements Syntax) + RFC 
 | `gido spec validate [name]` | Validate spec format |
 | `gido spec list` | List all specs |
 
-> 📎 [Reference](references/spec-reference.md)
+> 📎 [Spec (Reference)](references/spec-reference.md)
 
 ## Overview
 - **Purpose**: Enable users to authenticate with email/password
 - **Scope**: Login, logout, password reset
 
-> 📎 [Reference](references/spec-reference.md)
 
 ## Tips
 

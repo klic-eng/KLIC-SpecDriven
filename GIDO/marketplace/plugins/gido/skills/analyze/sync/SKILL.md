@@ -53,7 +53,7 @@ Check synchronization status between specs and implementation code. Identifies w
 - Before code review
 - Sprint health checks
 
-> 📎 [Reference](references/analyze-sync-reference.md)
+> 📎 [Analyze Sync (Reference)](references/analyze-sync-reference.md)
 
 ## Tips
 
@@ -65,11 +65,9 @@ Check synchronization status between specs and implementation code. Identifies w
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/analyze-sync-reference.md)
 
 ## Best Practices
 - After each PR merge
 - Weekly team review
 - Before releases
 
-> 📎 [Reference](references/analyze-sync-reference.md)

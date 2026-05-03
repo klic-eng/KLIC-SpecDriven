@@ -47,7 +47,7 @@ PDCA (Plan-Do-Check-Act) 방법론에 대한 대화형 가이드입니다. 5개 
 - 특정 PDCA 단계에서 막혔을 때
 - 예시와 모범 사례가 필요할 때
 
-> 📎 [Reference](references/guide-reference.md)
+> 📎 [Guide (Reference)](references/guide-reference.md)
 
 ## Tips
 
@@ -58,4 +58,3 @@ PDCA (Plan-Do-Check-Act) 방법론에 대한 대화형 가이드입니다. 5개 
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/guide-reference.md)

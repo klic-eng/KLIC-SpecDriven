@@ -74,11 +74,7 @@ Analyze development patterns for self-reinforcement learning. Extract reusable k
 | `suggest` | Generate suggestions from patterns | - |
 | `status` | Show MUSE learning status | - |
 
-> 📎 [Reference](references/muse-analyze-reference.md)
-
-## Confidence Levels
-
-> 📎 [Reference](references/muse-analyze-reference.md)
+> 📎 [Muse Analyze (Reference)](references/muse-analyze-reference.md)
 
 ## Tips
 
@@ -92,6 +88,4 @@ Analyze development patterns for self-reinforcement learning. Extract reusable k
 
 ## Use Cases
 
-## Best Practices
 
-> 📎 [Reference](references/muse-analyze-reference.md)

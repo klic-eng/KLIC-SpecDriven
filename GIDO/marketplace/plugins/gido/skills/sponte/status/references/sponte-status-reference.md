@@ -33,46 +33,6 @@ IF spec 트랙과 code 트랙 양쪽 모두 세션이 존재하면,
 - 인사이트 총 개수 (cross_track insights.jsonl)
 - 최근 인사이트 1건의 description
 
-## Output
-
-```
-Sponte Status
-=============
-
-spec track:
-  Round: 15 / Strategy Round: 1
-  Best Score: 83.2
-  Last Verdict: KEEP (+2.1)
-  memory.md: 8 confirmed, 3 rejected, 2 bad patterns
-  Efficiency: reasoning_quality=0.72, wasted=1, belief_changes=3
-  Session: active (started 2h ago)
-
-code track:
-  Round: 42 / Strategy Round: 2
-  Best Score: 0.35s
-  Last Verdict: DISCARD (-0.02s)
-  memory.md: 12 confirmed, 7 rejected, 4 bad patterns
-  Efficiency: reasoning_quality=0.85, wasted=0, belief_changes=2
-  Session: paused (hard cap reached)
-
-Cross-Track:
-  Insights: 3 total
-  Latest: "spec 트랙에서 발견: [R12] 모듈 분리 패턴이 성능에 영향"
-```
-
-## Fields
-
-| Field | Source | Description |
-|-------|--------|-------------|
-| Round | `Session.experiments.len()` | 현재 실험 라운드 번호 |
-| Strategy Round | `Session.current_strategy_round` | 전략 사이클 횟수 |
-| Best Score | `Session.best_score` | 전체 세션 최고 점수 |
-| Last Verdict | 직전 `ExperimentRecord.status` | 직전 라운드 판정 + delta |
-| memory.md | `Memory` 구조체 | 누적 학습 요약 (confirmed_facts, rejected_hypotheses, bad_patterns) |
-| Efficiency | `efficiency.rs` | reasoning_quality avg, wasted_attempts, belief_changes |
-| Session | `session.md` 파일 존재 여부 | active / paused / not configured |
-| Cross-Track | `cross_track.rs` / `insights.jsonl` | 양 트랙 간 공유 인사이트 |
-
 ## 참조 파일
 
 | 파일 | 경로 | 설명 |

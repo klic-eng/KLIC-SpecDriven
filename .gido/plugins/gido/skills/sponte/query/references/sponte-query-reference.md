@@ -62,22 +62,6 @@ WHEN 사용자가 `--hypotheses` 플래그를 지정하면,
 | `open_questions` | ## Open Questions | 미해결 질문 |
 | `strategy_skills` | ## Strategy Skills | 전략 사이클에서 학습된 스킬 |
 
-## 사용법
-
-```bash
-gido sponte query --track code --failures      # Bad Patterns + DISCARD/CRASH
-gido sponte query --track code --confirmed     # Confirmed Facts
-gido sponte query --track code --hypotheses    # Active Hypotheses (proposed/testing)
-gido sponte query --track spec --confirmed     # spec 트랙 Confirmed Facts
-```
-
-## 플래그
-
-- `--track <spec|code>` — 대상 트랙 (필수)
-- `--failures` — Bad Patterns + Rejected Hypotheses + DISCARD/CRASH 실험
-- `--confirmed` — Confirmed Facts 목록
-- `--hypotheses` — Active Hypotheses를 상태별([proposed]/[testing]) 그룹화
-
 ## 참조 파일
 
 | 파일 | 경로 | 설명 |

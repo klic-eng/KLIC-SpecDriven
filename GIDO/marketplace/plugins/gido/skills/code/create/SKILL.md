@@ -55,7 +55,7 @@ Generate implementation code from spec requirements using Test-Driven Developmen
 - Converting requirements to test code
 - Running TDD cycle for spec requirements
 
-> 📎 [Reference](references/code-create-reference.md)
+> 📎 [Code Create (Reference)](references/code-create-reference.md)
 
 ## Tips
 
@@ -67,4 +67,3 @@ Generate implementation code from spec requirements using Test-Driven Developmen
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/code-create-reference.md)

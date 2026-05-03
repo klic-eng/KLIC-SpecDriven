@@ -72,7 +72,7 @@ workflows:
 
 # /gido:project:worktree - 격리 작업 공간 관리
 
-> 📎 [Reference](references/project-worktree-reference.md)
+> 📎 [Project Worktree (Reference)](references/project-worktree-reference.md)
 
 ## Overview
 
@@ -87,18 +87,12 @@ Git worktree로 격리된 작업 공간을 생성하고 관리합니다. 여러 
 - 여러 기능 병렬 개발
 - 실험적 기능 개발
 
-> 📎 [Reference](references/project-worktree-reference.md)
 
 ## Safety Rules
 - .gitignore 확인 없이 worktree 생성
 - 기준 테스트 실패 상태로 진행
 - 폐기 확인 없이 강제 삭제
 
-> 📎 [Reference](references/project-worktree-reference.md)
-
-## Edge Cases
-
-> 📎 [Reference](references/project-worktree-reference.md)
 
 ## Tips
 
@@ -107,4 +101,5 @@ Git worktree로 격리된 작업 공간을 생성하고 관리합니다. 여러 
 - **실험 격리**: 위험한 변경은 worktree에서 안전하게 실험
 - **정기 정리**: `prune`으로 고아 worktree 정리
 - **품질 우선**: `finish` 전 항상 품질 게이트 실행
+
 

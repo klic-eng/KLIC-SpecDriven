@@ -53,7 +53,7 @@ Fix build errors, type errors, runtime issues, and test failures with systematic
 - Type checking errors
 - Runtime exceptions
 
-> 📎 [Reference](references/fix-reference.md)
+> 📎 [Fix (Reference)](references/fix-reference.md)
 
 ## Tips
 
@@ -65,4 +65,3 @@ Fix build errors, type errors, runtime issues, and test failures with systematic
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/fix-reference.md)

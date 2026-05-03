@@ -61,7 +61,7 @@ Scan code for security vulnerabilities including OWASP Top 10, injection attacks
 - Handling user input
 - Working with secrets/API keys
 
-> 📎 [Reference](references/check-security-reference.md)
+> 📎 [Check Security (Reference)](references/check-security-reference.md)
 
 ## Tips
 
@@ -73,4 +73,3 @@ Scan code for security vulnerabilities including OWASP Top 10, injection attacks
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/check-security-reference.md)

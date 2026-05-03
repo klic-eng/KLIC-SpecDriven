@@ -45,7 +45,7 @@ workflows:
       - gido review
 ---
 
-> 📎 [Reference](references/project-implement-reference.md)
+> 📎 [Project Implement (Reference)](references/project-implement-reference.md)
 
 ## Overview
 
@@ -53,20 +53,11 @@ Implement planned tasks sequentially using TDD methodology. Executes tasks one b
 
 **Core principle**: Methodical, sequential implementation. One task at a time with full test coverage.
 
-> 📎 [Reference](references/project-implement-reference.md)
 
 ## When to Use
 - `/gido:plan`에서 생성된 작업 목록 실행
 - 순차적이고 제어된 구현 선호
 - 각 작업 진행 전 검토 필요
-
-## Task Discovery
-
-> 📎 [Reference](references/project-implement-reference.md)
-
-## Progress Tracking
-
-> 📎 [Reference](references/project-implement-reference.md)
 
 ## Tips
 
@@ -78,10 +69,4 @@ Implement planned tasks sequentially using TDD methodology. Executes tasks one b
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-## Task Naming Convention
 
-> 📎 [Reference](references/project-implement-reference.md)
-
-## Resuming Implementation
-
-> 📎 [Reference](references/project-implement-reference.md)

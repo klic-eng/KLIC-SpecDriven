@@ -48,7 +48,7 @@ workflows:
 
 # /gido:project:init - Project/Feature Entry Point
 
-> 📎 [Reference](references/project-init-reference.md)
+> 📎 [Project Init (Reference)](references/project-init-reference.md)
 
 ## Overview
 
@@ -56,28 +56,22 @@ Creates the initial GIDO spec directory structure for a new project or feature. 
 
 **Core principle**: Every feature starts with a clear spec structure.
 
-> 📎 [Reference](references/project-init-reference.md)
 
 ## When to Use
 - 새로운 기능 개발 시작
 - 새 프로젝트 생성
 - 사용자 스토리 작업 시작
 
-> 📎 [Reference](references/project-init-reference.md)
 
 ## Overview
 - **Purpose**: [Why this feature exists]
 - **Scope**: [What's included/excluded]
 
-> 📎 [Reference](references/project-init-reference.md)
-
-## Non-Functional Requirements
-
-> 📎 [Reference](references/project-init-reference.md)
 
 ## Tips
 
 - **Naming**: Use kebab-case for feature names (`payment-gateway` not `PaymentGateway`)
 - **Scope**: Keep specs focused. One spec = one cohesive feature
 - **Legacy**: `--from-legacy` works best with Rust code (syn parser), partial support for other languages
+
 

@@ -51,18 +51,6 @@ View project and feature progress. Track spec implementation status, task comple
 - 기능 진행률 검토
 - 다음 단계 계획
 
-## Progress Display
-
-> 📎 [Reference](references/project-progress-reference.md)
-
-## Status Indicators
-
-> 📎 [Reference](references/project-progress-reference.md)
-
-## Progress Calculation
-
-> 📎 [Reference](references/project-progress-reference.md)
-
 ## Tips
 
 - **Review Regularly**: Check progress weekly or bi-weekly
@@ -78,4 +66,6 @@ View project and feature progress. Track spec implementation status, task comple
 - Requirements implemented
 - Specs validated
 
-> 📎 [Reference](references/project-progress-reference.md)
+> 📎 [Project Progress (Reference)](references/project-progress-reference.md)
+
+

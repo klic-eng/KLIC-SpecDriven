@@ -41,7 +41,7 @@ List all available GIDO tools including analyzers, builders, test runners, and e
 - Checking tool installation status
 - Understanding tool capabilities
 
-> 📎 [Reference](references/tools-list-reference.md)
+> 📎 [Tools List (Reference)](references/tools-list-reference.md)
 
 ## Tips
 
@@ -53,4 +53,3 @@ List all available GIDO tools including analyzers, builders, test runners, and e
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/tools-list-reference.md)

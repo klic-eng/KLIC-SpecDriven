@@ -32,4 +32,10 @@ workflows:
 
 # /gido:spec:list - 스펙 목록 조회
 
+
+## 개요
+
+`.gido/specs/` 디렉토리의 모든 스펙 목록을 조회합니다.
+
+
 > 📎 [Reference](references/spec-list-reference.md)

@@ -16,13 +16,6 @@ WHEN `--preset` 플래그가 지정된 경우,
 WHEN code 트랙에서 guard 메트릭이 필요한 경우,
 시스템은 metric.toml의 `[[guards]]` 섹션을 **SHOULD** 자동 추가한다 (코드 트랙 기본: clippy warnings).
 
-## Setup Interview
-
-### 파일 탐색 (인터뷰 시작 전 필수)
-
-질문 1번 전에, 현재 프로젝트의 소스 파일 구조를 탐색하여 후보 목록을 제시한다:
-
-```
 ## 프로젝트 소스 파일 구조
 
 ### 디렉토리별 파일 수
@@ -83,19 +76,6 @@ src/analyzers/  — 4 files (.rs)
 | `fix` | 빌드 에러 반복 수정 | `cargo build 2>&1 \| grep -c error` | lower_is_better | — |
 
 프리셋 사용 시에도 수정 대상 파일, 수정 불가 파일, 제약 조건은 인터뷰로 수집한다.
-
-## Generated Structure (Rust 엔진 호환)
-
-```
-.gido/sponte/<track>/
-  goal.md              # 연구 디렉티브 (목표, 수정 가능/불가 파일, 제약)
-  metric.toml          # 메트릭 정의 (command, pattern, direction, guards, instrument)
-  memory.md            # 실험 메모리 (confirmed, hypotheses, bad/useful patterns)
-  session.md           # 세션 상태 (round, best score, history)
-  experiments.jsonl    # 실험 결과 로그
-```
-
-**주의**: 이전 버전의 서브디렉토리 구조(`eval/`, `meta_eval/`, `strategy/`, `results/`, `backups/`)는 더 이상 사용하지 않는다. Rust 엔진(`track.rs`)은 트랙 루트의 flat 파일만 읽는다.
 
 ## Prerequisites
 

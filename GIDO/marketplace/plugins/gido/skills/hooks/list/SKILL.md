@@ -47,7 +47,7 @@ List registered Claude Code-compatible event hooks. Shows hook configuration, st
 - Reviewing hook configuration
 - Troubleshooting hook behavior
 
-> 📎 [Reference](references/hooks-list-reference.md)
+> 📎 [Hooks List (Reference)](references/hooks-list-reference.md)
 
 ## Tips
 
@@ -58,4 +58,3 @@ List registered Claude Code-compatible event hooks. Shows hook configuration, st
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/hooks-list-reference.md)

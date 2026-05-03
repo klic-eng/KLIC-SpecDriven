@@ -57,11 +57,7 @@ Initialize a new GIDO Spec-Driven Development project. Creates the directory str
 - Setting up spec-driven development
 - Creating a GIDO workspace
 
-> 📎 [Reference](references/init-reference.md)
-
-## Claude Code Integration
-
-> 📎 [Reference](references/init-reference.md)
+> 📎 [Init (Reference)](references/init-reference.md)
 
 ## Tips
 
@@ -94,4 +90,5 @@ gido code create user-auth
 gido verify
 ```
 
-> 📎 [Reference](references/init-reference.md)
+
+

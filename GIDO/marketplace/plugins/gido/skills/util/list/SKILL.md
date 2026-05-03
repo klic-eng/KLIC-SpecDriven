@@ -56,7 +56,7 @@ List specs, tools, domains, and other project resources with filtering and sorti
 - Finding specs by status
 - Checking available tools
 
-> 📎 [Reference](references/util-list-reference.md)
+> 📎 [Util List (Reference)](references/util-list-reference.md)
 
 ## Tips
 
@@ -68,4 +68,3 @@ List specs, tools, domains, and other project resources with filtering and sorti
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/util-list-reference.md)

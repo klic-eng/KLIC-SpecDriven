@@ -53,7 +53,7 @@ Execute CI/CD quality gates to ensure code meets all standards before merge. Pro
 - Before creating pull request
 - Automated quality enforcement
 
-> 📎 [Reference](references/check-gate-reference.md)
+> 📎 [Check Gate (Reference)](references/check-gate-reference.md)
 
 ## Tips
 
@@ -65,4 +65,3 @@ Execute CI/CD quality gates to ensure code meets all standards before merge. Pro
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/check-gate-reference.md)

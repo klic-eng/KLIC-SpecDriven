@@ -39,40 +39,6 @@ WHEN `--strategy` 플래그가 지정된 경우,
 WHEN 실험이 완료되면,
 시스템은 크로스 트랙 인사이트를 추출하여 다른 트랙에 **SHOULD** 공유한다.
 
-## Experiment Cycle (단일 워커)
-
-```
-0. Safety: pre-experiment commit hash 저장 (롤백 기준점)
-1. Ratio: memory.md 읽기 (Strategy Skills 우선 참조) -> Retrieval Reasoning -> 가설 1개
-   - [RN] 태그로 기존 사실 인용 필수
-   - Diversity 규칙: 다른 파일, 다른 접근법
-   - Tool call 예산: 5-15회
-1.5. Modus: Ratio 가설을 무작위 적대적 관점에서 도전 (APPROVE/REVISE/REJECT)
-   - Perspective Roulette: Security, Performance, Maintainability, UX, Edge Cases, Domain Logic (round % 6)
-   - APPROVE → 원본 가설 진행, REVISE → 수정된 가설 사용, REJECT → Crash 기록 후 다음 라운드
-   - Fail-open: LLM/파싱 실패 시 APPROVE fallback
-2. Corpus: goal.md 지정 파일에서 가설 구현 + auto-commit
-   - Tool call 예산: 15-20회, $0.5 USD 상한
-   - 미커밋 변경 존재 시 자동 커밋
-3. Metric: metric_command 실행 (timeout 적용)
-   - crash_pattern 매칭 시 즉시 CRASH
-   - Dual-Score: instrument check → 미달 시 주 메트릭 차단
-4. Veritas: KEEP/DISCARD/CRASH 판정
-   - 첫 라운드: 무조건 KEEP (베이스라인)
-   - strict improvement: > (not >=)
-   - Post-KEEP 검증: git diff로 실제 변경 확인
-   - Guard check: 보조 메트릭 위반 시 KEEP→DISCARD 강등
-4b. DISCARD/CRASH: git reset --hard {pre_commit_hash}
-5. Belief Update: Ratio가 memory.md 갱신
-   - KEEP: confirmed fact 추가 + Strategy Skill 추출
-   - DISCARD: rejected hypothesis 이동 + bad pattern 기록
-   - CRASH: crash 원인 기록
-   - 자동 프루닝: 200줄 경고, 400줄 강제 축소
-6. experiments.jsonl에 기록 (metric, verdict, commit, reasoning_quality, wasted_attempts, belief_changes)
-7. session.md 라운드 기록 갱신
-   → 1로 (NEVER STOP)
-```
-
 ## Parallel Mode (--parallel N)
 
 `--parallel N` 지정 시 N개 워커가 격리된 환경에서 동시 실행:
@@ -94,21 +60,6 @@ WHEN 실험이 완료되면,
 - WorkerGuard (RAII) — panic 시에도 워커 프로세스 kill 보장
 - File-based queue — WSL 9P 파일시스템 호환 (소켓 대신 파일)
 - 터미널 스폰: Ghostty → Restty → tmux → cmux → Zellij → subprocess(폴백)
-
-## Guard System
-
-metric.toml에 `[[guards]]`로 보조 메트릭을 정의:
-
-```toml
-[[guards]]
-name = "clippy_warnings"
-command = "cargo clippy --message-format=short 2>&1 | grep -c 'warning'"
-extract_pattern = "(\\d+)"
-max_threshold = 0    # 0개 이하여야 통과
-```
-
-- 주 메트릭이 KEEP이어도 guard 위반 시 **DISCARD로 강등**
-- 코드 트랙 기본 guard: clippy warnings
 
 ## Dual-Score (Instrument Readiness)
 
@@ -133,11 +84,6 @@ threshold = 0.8
 | < 200 | 정상 |
 | 200~400 | 경고 로그 출력 |
 | > 400 | 자동 프루닝 (오래된 rejected hypothesis, 중복 bad pattern 제거) |
-
-## NEVER STOP Principle
-
-`--rounds`를 지정하지 않으면 사용자가 Ctrl+C로 중단할 때까지 무한 루프.
-중단 후 `gido sponte resume`으로 이어받기 가능.
 
 ## Strategy Auto-Switch
 

@@ -39,4 +39,16 @@ workflows:
 
 # /gido:spec:edit - 스펙 편집
 
+
+## 개요
+
+기존 스펙 문서를 편집합니다.
+
+## 인자
+
+| 인자 | 타입 | 필수 | 설명 |
+|------|------|------|------|
+| `name` | string | Yes | 기능명 |
+
+
 > 📎 [Reference](references/spec-edit-reference.md)

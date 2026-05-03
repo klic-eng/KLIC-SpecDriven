@@ -43,11 +43,7 @@ Read and display MUSE memory files. Access project soul, learned memory, activit
 - Checking learned patterns and knowledge
 - Viewing activity history
 
-> 📎 [Reference](references/muse-read-reference.md)
-
-## Learning Velocity
-
-> 📎 [Reference](references/muse-read-reference.md)
+> 📎 [Muse Read (Reference)](references/muse-read-reference.md)
 
 ## Tips
 
@@ -58,4 +54,5 @@ Read and display MUSE memory files. Access project soul, learned memory, activit
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/muse-read-reference.md)
+
+

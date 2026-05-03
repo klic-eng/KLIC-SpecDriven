@@ -58,7 +58,7 @@ workflows:
 
 # /gido:project:workflow - Workflow Management
 
-> 📎 [Reference](references/project-workflow-reference.md)
+> 📎 [Project Workflow (Reference)](references/project-workflow-reference.md)
 
 ## Overview
 
@@ -71,11 +71,6 @@ Manage complex development workflows with parallel agent orchestration. Coordina
 - 다각적인 버그 수정
 - 병렬 작업 조율
 
-> 📎 [Reference](references/project-workflow-reference.md)
-
-## Parallel Execution
-
-> 📎 [Reference](references/project-workflow-reference.md)
 
 ## Tips
 
@@ -87,4 +82,5 @@ Manage complex development workflows with parallel agent orchestration. Coordina
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/project-workflow-reference.md)
+
+

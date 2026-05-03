@@ -52,11 +52,7 @@ Write entire MUSE memory file contents. Replaces existing file content with new 
 - Bulk updating memory content
 - Replacing entire file contents
 
-> 📎 [Reference](references/muse-write-reference.md)
-
-## Learning Velocity
-
-> 📎 [Reference](references/muse-write-reference.md)
+> 📎 [Muse Write (Reference)](references/muse-write-reference.md)
 
 ## Tips
 
@@ -68,4 +64,5 @@ Write entire MUSE memory file contents. Replaces existing file content with new 
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/muse-write-reference.md)
+
+

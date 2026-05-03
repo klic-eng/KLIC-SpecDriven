@@ -50,7 +50,7 @@ workflows:
 - Analyzing errors
 - Understanding failures
 
-> 📎 [Reference](references/code-debug-reference.md)
+> 📎 [Code Debug (Reference)](references/code-debug-reference.md)
 
 ## Tips
 
@@ -62,4 +62,3 @@ workflows:
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/code-debug-reference.md)

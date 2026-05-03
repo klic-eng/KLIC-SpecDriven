@@ -52,7 +52,7 @@ Execute registered hooks for testing. Simulates hook triggers and runs actions w
 - Verifying hook configuration
 - Debugging hook behavior
 
-> 📎 [Reference](references/hooks-run-reference.md)
+> 📎 [Hooks Run (Reference)](references/hooks-run-reference.md)
 
 ## Tips
 
@@ -63,4 +63,3 @@ Execute registered hooks for testing. Simulates hook triggers and runs actions w
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 
-> 📎 [Reference](references/hooks-run-reference.md)
