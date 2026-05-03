@@ -47,7 +47,13 @@ impl ProcessLock {
                 // Check if stale
                 if let Ok(content) = std::fs::read_to_string(lock_path) {
                     if let Ok(pid) = content.trim().parse::<u32>() {
-                        if Path::new(&format!("/proc/{pid}")).exists() {
+                        let pid_exists = if Path::new("/proc").exists() {
+                            Path::new(&format!("/proc/{pid}")).exists()
+                        } else {
+                            // macOS: use kill(pid, 0) to check if process exists
+                            unsafe { libc::kill(pid as i32, 0) == 0 }
+                        };
+                        if pid_exists {
                             return Err(format!(
                                 "이미 실행 중인 sponte 프로세스가 있습니다 (PID: {pid})"
                             ));

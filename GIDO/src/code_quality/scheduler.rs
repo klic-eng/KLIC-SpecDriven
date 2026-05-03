@@ -428,9 +428,18 @@ impl GitHook {
 /// Install git hooks for quality checks (symlink method)
 pub fn install_git_hooks(hooks: &[GitHook]) -> Result<()> {
     let git_dir = find_git_dir()?;
+    let hooks_src = crate::gido_paths::hooks_dir().join("git");
+    install_git_hooks_with_dirs(hooks, &git_dir, &hooks_src)
+}
 
+/// Install git hooks with explicit directories (for testing)
+pub fn install_git_hooks_with_dirs(
+    hooks: &[GitHook],
+    git_dir: &std::path::Path,
+    hooks_src_dir: &std::path::Path,
+) -> Result<()> {
     for hook in hooks {
-        let src = hook.source_path();
+        let src = hooks_src_dir.join(format!("{}.sh", hook.filename()));
         let dst = git_dir.join("hooks").join(hook.filename());
 
         if !src.exists() {

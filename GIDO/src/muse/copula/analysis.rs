@@ -241,7 +241,7 @@ mod tests {
     }
 
     #[tokio::test]
-    #[ignore = "flaky: async HashMap ordering causes intermittent failures"]
+    #[ignore = "depends on memvid_core which hangs in parallel test execution"]
     async fn test_god_nodes_only() {
         let (_dir, muse) = tmp_store();
         let mut store = CopulaStore::from_store(muse).await.unwrap();

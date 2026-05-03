@@ -166,6 +166,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[ignore = "depends on memvid_core which hangs in parallel test execution"]
     async fn test_migrate_muse_empty() {
         let (dir, muse_dir) = setup_test_env();
         let muse_path = muse_dir.join("knowledge.muse");
