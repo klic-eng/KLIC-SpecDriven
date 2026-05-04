@@ -1,7 +1,8 @@
 ---
-name: gido:quality:report
-description: 품질 리포트
+name: quality:report
+description: 프로젝트 전체 품질 종합 리포트
 cli_command: gido quality report [options]
+claude_only: true
 category: quality
 arguments:
   - name: --format
@@ -50,37 +51,9 @@ Generate comprehensive quality reports with TRUST+ 5 metrics, spec compliance an
 **Core principle**: Measure to improve. Quality reports drive continuous improvement.
 
 ## When to Use
-
-**Use when:**
 - Sprint reviews and retrospectives
 - Management reporting
 - Pull request summary
-- Trend analysis over time
-- CI/CD quality tracking
-- Stakeholder communication
-
-**Don't use when:**
-- Quick quality check (use `/gido:check:quality` instead)
-- Real-time verification (use `/gido:verify` instead)
-
-## CLI Command
-
-```bash
-gido quality report [options]
-```
-
-## Arguments
-
-No positional arguments. All options are flags.
-
-## Options
-
-| Option | Type | Description | Default |
-|--------|------|-------------|---------|
-| `--format` | string | Output format: json, markdown, html | markdown |
-| `--output` | string | Output file path | stdout |
-| `--path` | string | Spec directory to analyze | .gido/specs |
-| `--include-details` | flag | Include detailed violation lists | false |
 
 ## Report Structure
 
@@ -120,22 +93,6 @@ No positional arguments. All options are flags.
 - Prioritized improvement actions
 - Low-scoring categories focus
 - Best practice suggestions
-
-## Usage Examples
-
-### Markdown Report (Default)
-
-```bash
-gido quality report
-```
-
-**출력:**
-```markdown
-# 품질 보고서
-
-**생성일**: 2026-02-09 14:30:00
-**프로젝트**: MyProject
-**분석된 스펙**: 8개
 
 ## 경영진 요약
 
@@ -325,15 +282,6 @@ Total: 72.0 / 100
 | **HTML** | Presentations, sharing, archiving | Styled, interactive, printable |
 | **JSON** | CI/CD, API integration, automation | Machine-readable, parseable |
 
-## Related Commands
-
-| Command | Purpose |
-|---------|---------|
-| `/gido:check:quality` | Detailed quality analysis |
-| `/gido:check:compliance` | Constitution compliance |
-| `/gido:code:review` | Code review after quality check |
-| `/gido:code:fix` | Auto-fix quality issues |
-
 ## Workflow Context
 
 ```mermaid
@@ -354,23 +302,7 @@ graph LR
 - **Track Trends**: Compare scores over time
 - **Focus on Low Scores**: Prioritize improvement areas
 
-## Troubleshooting
-
-| Issue | Solution |
-|-------|----------|
-| "No specs found" | Check `.gido/specs/` directory exists |
-| "Score seems wrong" | Verify weight calculations (20% each) |
-| "Missing details" | Use `--include-details` flag |
-| "HTML file empty" | Check write permissions for output path |
-
-## Exit Codes
-
-| Code | Meaning | Action |
-|------|---------|--------|
-| 0 | Report generated | All good |
-| 1 | No specs found | Create specs first |
-| 2 | Invalid format | Use json, markdown, or html |
-| 3 | Write failed | Check output path permissions |
+> 📎 [Troubleshooting](references/troubleshooting.md)
 
 ## Report Automation
 
@@ -441,3 +373,5 @@ gido quality report --format json --output reports/trend-$(date +%Y%m%d).json
 # Analyze trends
 ls -lt reports/*.json | head -10  # Last 10 reports
 ```
+
+> 📎 [Exit Codes](references/exit-codes.md)
