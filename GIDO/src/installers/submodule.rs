@@ -493,3 +493,72 @@ pub fn init_all_submodules(target_dir: &Path) -> Result<(), Box<dyn std::error::
 
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn test_create_gido_dev_structure_creates_artifacts_dir() {
+        let tmp = tempfile::tempdir().expect("tempdir 생성 실패");
+        let gido_dev = tmp.path().join(".gido");
+
+        create_gido_dev_structure_at(&gido_dev).expect("구조 생성 실패");
+
+        assert!(gido_dev.join("artifacts").exists(), "artifacts 디렉토리가 생성되어야 함");
+        assert!(gido_dev.join("specs").exists(), "specs 디렉토리가 생성되어야 함");
+        assert!(gido_dev.join("config").exists(), "config 디렉토리가 생성되어야 함");
+        assert!(gido_dev.join("data").exists(), "data 디렉토리가 생성되어야 함");
+    }
+
+    #[test]
+    fn test_glossary_created_with_frontmatter() {
+        let tmp = tempfile::tempdir().expect("tempdir 생성 실패");
+        let gido_dev = tmp.path().join(".gido");
+
+        create_gido_dev_structure_at(&gido_dev).expect("구조 생성 실패");
+
+        let glossary_path = gido_dev.join("artifacts/glossary.md");
+        assert!(glossary_path.exists(), "artifacts/glossary.md가 생성되어야 함");
+
+        let content = fs::read_to_string(&glossary_path).expect("glossary 읽기 실패");
+
+        assert!(content.contains("name: glossary"), "name 필드 필요");
+        assert!(content.contains("type: glossary"), "type 필드 필요");
+        assert!(content.contains("consult_when:"), "consult_when 필드 필요");
+    }
+
+    #[test]
+    fn test_glossary_not_overwritten_if_exists() {
+        let tmp = tempfile::tempdir().expect("tempdir 생성 실패");
+        let gido_dev = tmp.path().join(".gido");
+        fs::create_dir_all(gido_dev.join("artifacts")).unwrap();
+
+        let existing = "---\nname: glossary\ntype: glossary\nconsult_when: always\n---\n\n기존 용어";
+        fs::write(gido_dev.join("artifacts/glossary.md"), existing).unwrap();
+
+        create_gido_dev_structure_at(&gido_dev).expect("구조 생성 실패");
+
+        let after = fs::read_to_string(gido_dev.join("artifacts/glossary.md")).unwrap();
+        assert!(after.contains("기존 용어"), "기존 내용이 보존되어야 함");
+    }
+
+    #[test]
+    fn test_glossary_frontmatter_valid_yaml() {
+        let tmp = tempfile::tempdir().expect("tempdir 생성 실패");
+        let gido_dev = tmp.path().join(".gido");
+
+        create_gido_dev_structure_at(&gido_dev).expect("구조 생성 실패");
+
+        let content = fs::read_to_string(gido_dev.join("artifacts/glossary.md")).unwrap();
+
+        let parts: Vec<&str> = content.splitn(3, "---").collect();
+        assert!(parts.len() >= 3, "frontmatter가 ---로 구분되어야 함");
+
+        let yaml_str = parts[1];
+        assert!(yaml_str.contains("name:"), "name 필드 필요");
+        assert!(yaml_str.contains("type:"), "type 필드 필요");
+        assert!(yaml_str.contains("consult_when:"), "consult_when 필드 필요");
+    }
+}

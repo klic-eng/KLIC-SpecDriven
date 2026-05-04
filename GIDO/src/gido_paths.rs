@@ -496,3 +496,29 @@ pub fn harness_config_file() -> PathBuf {
 pub fn harness_summary_file() -> PathBuf {
     harness_dir().join("summary.json")
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_artifacts_dir_returns_gido_artifacts_path() {
+        let path = artifacts_dir();
+        assert!(
+            path.ends_with("artifacts"),
+            "artifacts_dir()은 artifacts로 끝나야 함: {:?}",
+            path
+        );
+    }
+
+    #[test]
+    fn test_artifacts_dir_is_under_gido_dir() {
+        let gido = gido_dir();
+        let artifacts = artifacts_dir();
+        assert_eq!(
+            artifacts.parent(),
+            Some(gido.as_path()),
+            "artifacts는 .gido/ 아래여야 함"
+        );
+    }
+}
