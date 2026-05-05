@@ -8,53 +8,31 @@ import type {
   ExecuteRequest,
   ExecuteResponse,
 } from "../types/llm";
-
-const API_BASE = "/api/llm";
+import { fetchApi } from './client';
 
 /** 사용 가능한 명령어 목록 조회 */
 export async function fetchLlmCommands(): Promise<CommandsResponse> {
-  const response = await fetch(`${API_BASE}/commands`);
-  if (!response.ok) {
-    throw new Error(`Failed to fetch commands: ${response.statusText}`);
-  }
-  return response.json();
+  return fetchApi<CommandsResponse>('/llm/commands');
 }
 
 /** 사용 가능한 스펙 목록 조회 */
 export async function fetchLlmSpecs(): Promise<SpecsListResponse> {
-  const response = await fetch(`${API_BASE}/specs`);
-  if (!response.ok) {
-    throw new Error(`Failed to fetch specs: ${response.statusText}`);
-  }
-  return response.json();
+  return fetchApi<SpecsListResponse>('/llm/specs');
 }
 
 /** LLM 제공자 목록 조회 */
 export async function fetchLlmProviders(): Promise<ProvidersResponse> {
-  const response = await fetch(`${API_BASE}/providers`);
-  if (!response.ok) {
-    throw new Error(`Failed to fetch providers: ${response.statusText}`);
-  }
-  return response.json();
+  return fetchApi<ProvidersResponse>('/llm/providers');
 }
 
 /** LLM 명령어 실행 (JSON 응답) */
 export async function executeLlmCommandJson(
   request: ExecuteRequest
 ): Promise<ExecuteResponse> {
-  const response = await fetch(`${API_BASE}/execute`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+  return fetchApi<ExecuteResponse>('/llm/execute', {
+    method: 'POST',
     body: JSON.stringify(request),
   });
-
-  if (!response.ok) {
-    throw new Error(`Failed to execute command: ${response.statusText}`);
-  }
-
-  return response.json();
 }
 
 /** SSE 콜백 인터페이스 */
@@ -90,19 +68,16 @@ export function executeLlmCommand(
     params.append("input", input);
   }
 
-  const eventSource = new EventSource(`${API_BASE}/execute?${params}`);
+  const eventSource = new EventSource(`/api/llm/execute?${params}`);
 
-  // Status 이벤트
   eventSource.addEventListener("status", (event) => {
     callbacks.onStatus(event.data);
   });
 
-  // Chunk 이벤트 (LLM 응답 청크)
   eventSource.addEventListener("chunk", (event) => {
     callbacks.onChunk(event.data);
   });
 
-  // File 이벤트 (파일 생성/수정)
   eventSource.addEventListener("file", (event) => {
     try {
       const file = JSON.parse(event.data) as FileEvent;
@@ -112,25 +87,20 @@ export function executeLlmCommand(
     }
   });
 
-  // Error 이벤트
   eventSource.addEventListener("error", (event) => {
-    // SSE error 이벤트와 커스텀 error 이벤트 구분
     if (event instanceof MessageEvent && event.data) {
       callbacks.onError(event.data);
     } else {
-      // 연결 오류
       callbacks.onError("Connection error");
     }
     eventSource.close();
   });
 
-  // Done 이벤트
   eventSource.addEventListener("done", () => {
     callbacks.onDone();
     eventSource.close();
   });
 
-  // Cleanup 함수 반환
   return () => {
     eventSource.close();
   };

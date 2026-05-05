@@ -1,7 +1,7 @@
 // web/src/components/mapping/AddMappingDialog.tsx
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useAddMapping } from '../../api/mapping';
+import { useAddMapping, scanMappings } from '../../api/mapping';
 import { useSpecs } from '../../hooks/useSpecs';
 import { Search, ChevronDown, File, X, GripVertical } from 'lucide-react';
 
@@ -39,11 +39,7 @@ export function AddMappingDialog({ isOpen, onClose }: AddMappingDialogProps) {
 
   const { data: scanResults, isLoading: scanLoading } = useQuery<ScanResult[]>({
     queryKey: ['mapping', 'scan'],
-    queryFn: async () => {
-      const response = await fetch('/api/mapping/scan');
-      if (!response.ok) throw new Error('Scan failed');
-      return response.json();
-    },
+    queryFn: () => scanMappings(),
     enabled: isOpen,
     staleTime: 60000,
   });

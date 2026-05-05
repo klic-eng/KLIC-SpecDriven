@@ -8,6 +8,7 @@
 
 pub mod binary;
 pub mod graph;
+pub mod project_context;
 pub mod rizin;
 pub mod rust_analyzer;
 pub mod spec_trust10;
@@ -17,6 +18,7 @@ pub mod trust10;
 
 pub use binary::BinaryAnalyzer;
 pub use graph::{GraphGenerator, GraphvizConverter, PdfConverter, ReportGenerator};
+pub use project_context::{ProjectContext, ProjectContextGenerator, ContextStats, ModuleSummary};
 pub use rizin::RizinAnalyzer;
 pub use rust_analyzer::RustAnalyzer;
 pub use spec_trust10::SpecTrust10Analyzer;

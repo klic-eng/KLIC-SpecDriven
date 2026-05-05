@@ -1,5 +1,6 @@
 // web/src/api/mapping.ts
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { fetchApi, fetchApiVoid } from './client';
 
 export interface MappingSummary {
   spec_id: string;
@@ -22,15 +23,20 @@ export interface AddMappingRequest {
   rules?: string[];
 }
 
+export interface ScanResult {
+  file: string;
+  functions: string[];
+}
+
+export async function scanMappings(): Promise<ScanResult[]> {
+  return fetchApi<ScanResult[]>('/mapping/scan');
+}
+
 export const useMappingList = () => {
   return useQuery<MappingSummary[]>({
     queryKey: ['mappings'],
     queryFn: async () => {
-      const response = await fetch('/api/mapping/list');
-      if (!response.ok) {
-        throw new Error(`Failed to fetch mappings: ${response.status}`);
-      }
-      const data = await response.json();
+      const data = await fetchApi<{ mappings: MappingSummary[] }>('/mapping/list');
       return data.mappings;
     },
   });
@@ -39,13 +45,7 @@ export const useMappingList = () => {
 export const useMappingDetail = (specId: string) => {
   return useQuery<MappingDetail>({
     queryKey: ['mapping', specId],
-    queryFn: async () => {
-      const response = await fetch(`/api/mapping/${specId}`);
-      if (!response.ok) {
-        throw new Error(`Failed to fetch mapping detail: ${response.status}`);
-      }
-      return response.json();
-    },
+    queryFn: () => fetchApi<MappingDetail>(`/mapping/${specId}`),
     enabled: !!specId,
   });
 };
@@ -54,17 +54,11 @@ export const useAddMapping = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (request: AddMappingRequest) => {
-      const response = await fetch('/api/mapping/add', {
+    mutationFn: (request: AddMappingRequest) =>
+      fetchApiVoid('/mapping/add', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(request),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to add mapping');
-      }
-    },
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['mappings'] });
     },
@@ -75,17 +69,11 @@ export const useRemoveMapping = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ spec_id, file }: { spec_id: string; file: string }) => {
-      const response = await fetch('/api/mapping/remove', {
+    mutationFn: ({ spec_id, file }: { spec_id: string; file: string }) =>
+      fetchApiVoid('/mapping/remove', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ spec_id, file }),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to remove mapping');
-      }
-    },
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['mappings'] });
     },

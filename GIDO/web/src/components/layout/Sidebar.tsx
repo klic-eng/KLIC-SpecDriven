@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, FileText, Scale, RefreshCw, Search, Sparkles, Network, LogOut, User, Wrench, Boxes, Share2, BookOpen } from 'lucide-react';
+import { LayoutDashboard, FileText, Scale, RefreshCw, Search, Sparkles, Network, LogOut, User, Wrench, Boxes, Share2, BookOpen, FolderTree } from 'lucide-react';
 import clsx from 'clsx';
 import { useAuth } from '../../contexts/AuthContext';
 import { parseJwt } from '../../utils/jwt';
@@ -12,6 +12,7 @@ const navItems = [
   { to: '/search', icon: Search, label: '검색' },
   { to: '/muse', icon: Sparkles, label: 'MUSE 스킬 진화' },
   { to: '/copula', icon: Share2, label: '지식 그래프' },
+  { to: '/context', icon: FolderTree, label: '프로젝트 맵' },
   { to: '/fde', icon: Boxes, label: 'FDE 프로토타입' },
   { to: '/constitution', icon: Scale, label: '헌법 준수' },
   { to: '/sync', icon: RefreshCw, label: '동기화 현황' },

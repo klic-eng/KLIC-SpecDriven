@@ -3,6 +3,7 @@ import { Shield, TestTube, BookOpen, Layers, Lock, GitCommit, RefreshCw, FolderO
 import { Header } from '../components/layout/Header';
 import { useSpecs } from '../hooks/useSpecs';
 import { useQualityAnalysis, useCodeQuality, startScan, useScanStatus } from '../api/quality';
+import { fetchApi } from '../api/client';
 import clsx from 'clsx';
 import type { SpecSummary } from '../types/spec';
 import { type QualityData, FileViolationRow } from '../components/quality/QualityComponents';
@@ -78,13 +79,11 @@ export function Quality() {
   const specs: SpecSummary[] = specsData?.specs || [];
 
   useEffect(() => {
-    const fetchQuality = async () => {
+    const loadQuality = async () => {
       setQualityLoading(true);
       try {
         const params = selectedSpec ? `?specs=${selectedSpec}` : '';
-        const response = await fetch(`/api/quality${params}`);
-        if (!response.ok) throw new Error(`Failed to fetch quality data: ${response.status}`);
-        const data = await response.json();
+        const data = await fetchApi<QualityData>(`/quality${params}`);
         setQualityData(data);
       } catch {
         // keep previous data
@@ -92,7 +91,7 @@ export function Quality() {
         setQualityLoading(false);
       }
     };
-    fetchQuality();
+    loadQuality();
   }, [selectedSpec]);
 
   const overallScore = qualityData?.overall_score ?? 0;
@@ -472,11 +471,7 @@ export function Quality() {
 function ConstitutionViolations() {
   const { data, isLoading } = useQuery({
     queryKey: ['constitution-violations'],
-    queryFn: async () => {
-      const res = await fetch('/api/constitution');
-      if (!res.ok) throw new Error('Failed');
-      return res.json();
-    },
+    queryFn: () => fetchApi('/constitution'),
     staleTime: 60_000,
   });
 

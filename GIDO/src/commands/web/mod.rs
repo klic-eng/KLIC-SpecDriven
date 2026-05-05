@@ -486,6 +486,11 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         )
         // Manual Scan API
         .route("/api/quality/scan/start", axum::routing::post(start_scan))
+        // Project Context API
+        .route(
+            "/api/analyze/context",
+            axum::routing::get(project_context_handler),
+        )
         .route(
             "/api/quality/scan/status",
             axum::routing::get(get_scan_status),

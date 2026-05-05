@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
 import clsx from 'clsx';
+import { fetchApi } from '../../api/client';
 
 export interface QualityGateStatus {
   passed: boolean;
@@ -26,11 +27,7 @@ interface QualityGateWidgetProps {
 }
 
 async function fetchQualityGateStatus(): Promise<QualityGateStatus> {
-  const response = await fetch('/api/quality/gate');
-  if (!response.ok) {
-    throw new Error(`Quality gate API failed: ${response.status}`);
-  }
-  return response.json();
+  return fetchApi<QualityGateStatus>('/quality/gate');
 }
 
 export function QualityGateWidget({ refetchInterval = 30000 }: QualityGateWidgetProps) {

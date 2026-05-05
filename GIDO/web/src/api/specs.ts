@@ -26,37 +26,23 @@ export async function fetchSpec(id: string): Promise<SpecDetail> {
 
 // 스펙 생성
 export async function createSpec(data: CreateSpecRequest): Promise<SpecMutationResponse> {
-  const response = await fetch(`/api/specs`, {
+  return fetchApi<SpecMutationResponse>('/specs', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!response.ok) {
-    throw new Error(`Failed to create spec: ${response.statusText}`);
-  }
-  return response.json();
 }
 
 // 스펙 수정
 export async function updateSpec(id: string, data: UpdateSpecRequest): Promise<SpecMutationResponse> {
-  const response = await fetch(`/api/specs/${id}`, {
+  return fetchApi<SpecMutationResponse>(`/specs/${id}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!response.ok) {
-    throw new Error(`Failed to update spec: ${response.statusText}`);
-  }
-  return response.json();
 }
 
 // 스펙 삭제
 export async function deleteSpec(id: string): Promise<SpecMutationResponse> {
-  const response = await fetch(`/api/specs/${id}`, {
+  return fetchApi<SpecMutationResponse>(`/specs/${id}`, {
     method: 'DELETE',
   });
-  if (!response.ok) {
-    throw new Error(`Failed to delete spec: ${response.statusText}`);
-  }
-  return response.json();
 }

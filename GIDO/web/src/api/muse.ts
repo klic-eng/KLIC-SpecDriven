@@ -1,7 +1,7 @@
 // MUSE API Client
 // Memory-Understanding-Skill-Evolution System REST API
 
-import { fetchApi } from './client';
+import { fetchApi, fetchApiVoid } from './client';
 
 // ==================== Types ====================
 
@@ -179,14 +179,10 @@ export async function exportInstincts(options?: ExportOptions): Promise<Blob> {
 }
 
 export async function importInstincts(instincts: unknown[]): Promise<ImportResult> {
-  const response = await fetch('/api/muse/instincts/import', {
+  return fetchApi<ImportResult>('/muse/instincts/import', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(instincts),
   });
-
-  if (!response.ok) throw new Error('Import failed');
-  return response.json();
 }
 
 // ==================== Suggestions ====================
@@ -196,21 +192,11 @@ export async function getSuggestions(limit?: number): Promise<Suggestion[]> {
 }
 
 export async function acceptSuggestion(id: string): Promise<void> {
-  const response = await fetch(`/api/muse/suggestions/${id}/accept`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-  });
-
-  if (!response.ok) throw new Error('Failed to accept suggestion');
+  return fetchApiVoid(`/muse/suggestions/${id}/accept`, { method: 'POST' });
 }
 
 export async function rejectSuggestion(id: string): Promise<void> {
-  const response = await fetch(`/api/muse/suggestions/${id}/reject`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-  });
-
-  if (!response.ok) throw new Error('Failed to reject suggestion');
+  return fetchApiVoid(`/muse/suggestions/${id}/reject`, { method: 'POST' });
 }
 
 // ==================== Rules ====================
@@ -220,40 +206,22 @@ export async function getRules(): Promise<Rule[]> {
 }
 
 export async function addRule(rule: string): Promise<Rule> {
-  const response = await fetch('/api/muse/rules', {
+  return fetchApi<Rule>('/muse/rules', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ rule }),
   });
-
-  if (!response.ok) throw new Error('Failed to add rule');
-  return response.json();
 }
 
 export async function removeRule(id: string): Promise<void> {
-  const response = await fetch(`/api/muse/rules/${id}`, {
-    method: 'DELETE',
-  });
-
-  if (!response.ok) throw new Error('Failed to remove rule');
+  return fetchApiVoid(`/muse/rules/${id}`, { method: 'DELETE' });
 }
 
 export async function enableRule(id: string): Promise<void> {
-  const response = await fetch(`/api/muse/rules/${id}/enable`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-  });
-
-  if (!response.ok) throw new Error('Failed to enable rule');
+  return fetchApiVoid(`/muse/rules/${id}/enable`, { method: 'POST' });
 }
 
 export async function disableRule(id: string): Promise<void> {
-  const response = await fetch(`/api/muse/rules/${id}/disable`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-  });
-
-  if (!response.ok) throw new Error('Failed to disable rule');
+  return fetchApiVoid(`/muse/rules/${id}/disable`, { method: 'POST' });
 }
 
 // ==================== Errors ====================
@@ -267,13 +235,7 @@ export async function getError(id: string): Promise<ErrorEntry> {
 }
 
 export async function generateErrorHook(id: string): Promise<Rule> {
-  const response = await fetch(`/api/muse/errors/${id}/generate-hook`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-  });
-
-  if (!response.ok) throw new Error('Failed to generate hook');
-  return response.json();
+  return fetchApi<Rule>(`/muse/errors/${id}/generate-hook`, { method: 'POST' });
 }
 
 // ==================== Memory ====================
@@ -289,13 +251,10 @@ export async function getMemoryContent(type: 'soul' | 'memory' | 'heartbeat'): P
 }
 
 export async function updateMemoryContent(type: 'soul' | 'memory', content: string): Promise<void> {
-  const response = await fetch(`/api/muse/markdown/${type}`, {
+  return fetchApiVoid(`/muse/markdown/${type}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ content }),
   });
-
-  if (!response.ok) throw new Error('Failed to update memory content');
 }
 
 export async function searchMemory(query: string): Promise<ContextSearchResult> {
@@ -320,13 +279,7 @@ export async function getDomains(): Promise<DomainInfo[]> {
 }
 
 export async function evolveDomain(domain: string): Promise<Suggestion> {
-  const response = await fetch(`/api/muse/evolve/${encodeURIComponent(domain)}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-  });
-
-  if (!response.ok) throw new Error('Failed to evolve domain');
-  return response.json();
+  return fetchApi<Suggestion>(`/muse/evolve/${encodeURIComponent(domain)}`, { method: 'POST' });
 }
 
 // ==================== React Query Keys ====================

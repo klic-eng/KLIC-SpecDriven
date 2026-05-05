@@ -1,5 +1,6 @@
 // web/src/api/quality.ts
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { fetchApi } from './client';
 
 export interface MetricScores {
   test: number;
@@ -38,13 +39,7 @@ export interface QualityCheckRequest {
 export const useQualityAnalysis = () => {
   return useQuery<QualityAnalysisResponse>({
     queryKey: ['quality', 'analyze'],
-    queryFn: async () => {
-      const response = await fetch('/api/quality/analyze');
-      if (!response.ok) {
-        throw new Error(`Quality analysis failed: ${response.status}`);
-      }
-      return response.json();
-    },
+    queryFn: () => fetchApi<QualityAnalysisResponse>('/quality/analyze'),
   });
 };
 
@@ -52,33 +47,16 @@ export const useQualityCheck = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (request: QualityCheckRequest) => {
-      const response = await fetch('/api/quality/check', {
+    mutationFn: (request: QualityCheckRequest) =>
+      fetchApi<QualityCheckResponse>('/quality/check', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(request),
-      });
-
-      if (!response.ok) {
-        throw new Error('Quality check failed');
-      }
-
-      return response.json() as Promise<QualityCheckResponse>;
-    },
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['quality'] });
     },
   });
 };
-
-// Legacy fetchQuality function for compatibility with useQuality hook
-export async function fetchQuality(): Promise<QualityAnalysisResponse> {
-  const response = await fetch('/api/quality/analyze');
-  if (!response.ok) {
-    throw new Error(`Quality analysis failed: ${response.status}`);
-  }
-  return response.json();
-}
 
 export interface CodeFileViolation {
   path: string;
@@ -96,18 +74,14 @@ export interface CodeQualityResponse {
 export const useCodeQuality = (path?: string) => {
   return useQuery<CodeQualityResponse>({
     queryKey: ['quality', 'code', path ?? ''],
-    queryFn: async () => {
-      const url = path
-        ? `/api/quality/code?path=${encodeURIComponent(path)}`
-        : '/api/quality/code';
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error('Failed to fetch code quality data');
-      }
-      return response.json();
+    queryFn: () => {
+      const endpoint = path
+        ? `/quality/code?path=${encodeURIComponent(path)}`
+        : '/quality/code';
+      return fetchApi<CodeQualityResponse>(endpoint);
     },
-    staleTime: 5 * 60 * 1000, // 5분간 캐시 사용 (백엔드와 동일)
-    gcTime: 10 * 60 * 1000, // 10분 후 메모리 정리
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
   });
 };
 
@@ -129,13 +103,7 @@ export interface ServiceStatusResponse {
 export const useServiceStatus = (refetchInterval: number = 30000) => {
   return useQuery<ServiceStatusResponse>({
     queryKey: ['service-status'],
-    queryFn: async () => {
-      const response = await fetch('/api/service-status');
-      if (!response.ok) {
-        throw new Error('Failed to fetch service status');
-      }
-      return response.json();
-    },
+    queryFn: () => fetchApi<ServiceStatusResponse>('/service-status'),
     refetchInterval,
   });
 };
@@ -166,16 +134,11 @@ export interface TrendSummary {
 export const useQualityTrends = (spec?: string, days: number = 30) => {
   return useQuery<TrendSummary[]>({
     queryKey: ['quality', 'trends', spec, days],
-    queryFn: async () => {
+    queryFn: () => {
       const params = new URLSearchParams();
       if (spec) params.set('spec', spec);
       params.set('days', days.toString());
-
-      const response = await fetch(`/api/quality/trends?${params}`);
-      if (!response.ok) {
-        throw new Error('Failed to fetch quality trends');
-      }
-      return response.json();
+      return fetchApi<TrendSummary[]>(`/quality/trends?${params}`);
     },
   });
 };
@@ -185,7 +148,7 @@ export interface ScanStatus {
   status: 'idle' | 'running' | 'completed' | 'failed';
   started_at: string | null;
   completed_at: string | null;
-  progress: number; // 0.0 ~ 1.0
+  progress: number;
   message: string;
   files_scanned: number;
   total_files: number;
@@ -193,22 +156,12 @@ export interface ScanStatus {
 
 /// 수동 스캔 시작
 export async function startScan(): Promise<ScanStatus> {
-  const response = await fetch('/api/quality/scan/start', {
-    method: 'POST',
-  });
-  if (!response.ok) {
-    throw new Error('Failed to start scan');
-  }
-  return response.json();
+  return fetchApi<ScanStatus>('/quality/scan/start', { method: 'POST' });
 }
 
 /// 스캔 상태 조회
 export async function getScanStatus(): Promise<ScanStatus> {
-  const response = await fetch('/api/quality/scan/status');
-  if (!response.ok) {
-    throw new Error('Failed to get scan status');
-  }
-  return response.json();
+  return fetchApi<ScanStatus>('/quality/scan/status');
 }
 
 /// 스캔 상태 훅 (폴링)
@@ -216,7 +169,7 @@ export const useScanStatus = (enabled: boolean = false) => {
   return useQuery<ScanStatus>({
     queryKey: ['quality', 'scan-status'],
     queryFn: getScanStatus,
-    refetchInterval: enabled ? 1000 : false, // 실행 중일 때 1초마다 폴링
+    refetchInterval: enabled ? 1000 : false,
     enabled,
   });
 };

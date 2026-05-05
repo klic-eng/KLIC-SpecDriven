@@ -30,7 +30,8 @@ const MuseMemory = lazy(() => import('./pages/MuseMemory').then(m => ({ default:
 // Copula page
 const CopulaPage = lazy(() => import('./pages/CopulaPage').then(m => ({ default: m.CopulaPage })));
 // Guide page
-const Guide = lazy(() => import('./pages/Guide').then(m => ({ default: m.Guide })));
+const Guide = lazy(() => import('./pages/Guide').then(m => ({ default: m.Guide })))
+const ProjectContextPage = lazy(() => import('./pages/ProjectContextPage').then(m => ({ default: m.ProjectContextPage })));
 
 // 로딩 fallback
 function PageLoading() {
@@ -77,6 +78,8 @@ function AppRoutes() {
           <Route path="/muse/memory" element={<MuseMemory />} />
           {/* Copula Knowledge Graph */}
           <Route path="/copula" element={<CopulaPage />} />
+          {/* Project Context */}
+          <Route path="/context" element={<ProjectContextPage />} />
           {/* Guide */}
           <Route path="/guide" element={<Guide />} />
         </Route>

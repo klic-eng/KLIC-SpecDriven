@@ -3,6 +3,7 @@
 //! Organized by domain: constitution, sync, validation, gap, quality, phases
 
 mod constitution;
+mod context;
 mod gap;
 mod phases;
 mod quality;
@@ -11,6 +12,7 @@ mod validation;
 
 // Re-export all handlers
 pub use constitution::constitution_handler;
+pub use context::project_context_handler;
 pub use gap::gap_handler;
 pub use phases::phases_handler;
 pub use quality::quality_handler;
