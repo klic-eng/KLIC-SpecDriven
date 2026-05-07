@@ -14,8 +14,8 @@ examples:
   - command: gido harness verify "user-auth"
     description: user-auth 스펙 준수 검증
 related:
-  - harness:coord
-  - harness:build
+  - gido:harness:coord
+  - gido:harness:build
 ---
 
 # /harness:verify - Harness Verify

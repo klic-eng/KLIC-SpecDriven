@@ -36,6 +36,18 @@ MODE="forward"
 ensure_marketplace_and_plugin() {
   echo "  🔌 Ensuring Claude marketplace + plugin..."
 
+  # Rebuild marketplace source skills and .claude-plugin/skills/ so the install
+  # picks up the latest commands/ edits (not the previously built cache).
+  bash "${SOURCE_DIR}/build-skills.sh" >/dev/null
+  local cp_skills="${SOURCE_DIR}/.claude-plugin/skills"
+  while IFS= read -r skill_md; do
+    local rel_path="${skill_md#${SOURCE_DIR}/skills/}"
+    local skill_path="${rel_path%/SKILL.md}"
+    mkdir -p "${cp_skills}/${skill_path}/"
+    cp "$skill_md" "${cp_skills}/${skill_path}/SKILL.md"
+  done < <(find "${SOURCE_DIR}/skills" -name "SKILL.md")
+  echo "  ✓ source .claude-plugin/skills/ rebuilt"
+
   if ! claude plugins marketplace list 2>/dev/null | grep -Fq "gido-marketplace"; then
     claude plugins marketplace add "${MARKETPLACE_DIR}" >/dev/null
     echo "  ✓ marketplace added"

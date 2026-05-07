@@ -14,12 +14,12 @@ examples:
   - command: gido harness "로그인 페이지 UI 개선"
     description: UX 관련 요청을 UX 트랙으로 라우팅
 related:
-  - harness:triage
-  - harness:plan
-  - harness:build
-  - harness:ux
-  - harness:verify
-  - harness:review
+  - gido:harness:triage
+  - gido:harness:plan
+  - gido:harness:build
+  - gido:harness:ux
+  - gido:harness:verify
+  - gido:harness:review
 ---
 
 # /harness:coord - Harness Coord

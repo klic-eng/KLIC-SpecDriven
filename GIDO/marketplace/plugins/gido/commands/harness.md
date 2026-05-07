@@ -16,13 +16,13 @@ examples:
   - command: gido harness review
     description: 최근 작업 리뷰
 related:
-  - harness:coord
-  - harness:triage
-  - harness:plan
-  - harness:build
-  - harness:ux
-  - harness:verify
-  - harness:review
+  - gido:harness:coord
+  - gido:harness:triage
+  - gido:harness:plan
+  - gido:harness:build
+  - gido:harness:ux
+  - gido:harness:verify
+  - gido:harness:review
 ---
 
 # /gido:harness - Harness Orchestrator
@@ -35,10 +35,10 @@ related:
 
 | 스킬 | 역할 |
 |------|------|
-| harness:coord | 요청 라우팅 조율 |
-| harness:triage | 요청 분류 |
-| harness:plan | 설계 |
-| harness:build | 구현 |
-| harness:ux | UI/UX 설계 |
-| harness:verify | 검증 |
-| harness:review | 작업 리뷰 |
+| /gido:harness:coord | 요청 라우팅 조율 |
+| /gido:harness:triage | 요청 분류 |
+| /gido:harness:plan | 설계 |
+| /gido:harness:build | 구현 |
+| /gido:harness:ux | UI/UX 설계 |
+| /gido:harness:verify | 검증 |
+| /gido:harness:review | 작업 리뷰 |

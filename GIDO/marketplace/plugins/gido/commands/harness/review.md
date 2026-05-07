@@ -14,7 +14,7 @@ examples:
   - command: gido harness review experiment
     description: Sponte 실험 결과 리뷰
 related:
-  - harness:coord
+  - gido:harness:coord
   - gido:sponte:report
 ---
 

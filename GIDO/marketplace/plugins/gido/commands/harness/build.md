@@ -12,9 +12,9 @@ examples:
   - command: gido harness build "user-auth"
     description: user-auth 스펙 기반 TDD 구현
 related:
-  - harness:coord
-  - harness:plan
-  - harness:verify
+  - gido:harness:coord
+  - gido:harness:plan
+  - gido:harness:verify
 ---
 
 # /harness:build - Harness Build
