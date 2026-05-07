@@ -28,3 +28,9 @@ else
 fi
 
 cargo install --path . --force
+
+# Also update ~/.gido/bin/gido if it exists (takes PATH priority over ~/.cargo/bin)
+if [ -f "$HOME/.gido/bin/gido" ]; then
+  cp "$HOME/.cargo/bin/gido" "$HOME/.gido/bin/gido"
+  echo "✓ ~/.gido/bin/gido updated"
+fi
