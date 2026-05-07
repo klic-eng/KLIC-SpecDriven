@@ -8,7 +8,9 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+MARKETPLACE_DIR="${ROOT_DIR}/marketplace"
 SOURCE_DIR="${ROOT_DIR}/marketplace/plugins/gido"
+PLUGIN_REF="gido@gido-marketplace"
 MIRROR_DIR=""
 
 for candidate in "${ROOT_DIR}/../.gido/plugins/gido" "${ROOT_DIR}/.gido/plugins/gido"; do
@@ -30,6 +32,25 @@ MODE="forward"
 [[ "${1:-}" == "--check"   ]] && MODE="check"
 
 # ── Helper ────────────────────────────────────────────────────────────────────
+
+ensure_marketplace_and_plugin() {
+  echo "  🔌 Ensuring Claude marketplace + plugin..."
+
+  if ! claude plugins marketplace list 2>/dev/null | grep -Fq "gido-marketplace"; then
+    claude plugins marketplace add "${MARKETPLACE_DIR}" >/dev/null
+    echo "  ✓ marketplace added"
+  else
+    echo "  ✓ marketplace present"
+  fi
+
+  if claude plugins list 2>/dev/null | grep -Fq "❯ ${PLUGIN_REF}"; then
+    claude plugins uninstall "${PLUGIN_REF}" >/dev/null
+    echo "  ✓ stale plugin cache removed"
+  fi
+
+  claude plugins install "${PLUGIN_REF}" >/dev/null
+  echo "  ✓ plugin installed"
+}
 
 do_sync() {
   local SRC="$1" DST="$2"
@@ -121,6 +142,7 @@ case "$MODE" in
   forward)
     echo "=== GIDO Plugin Sync: marketplace → .gido ==="
     do_sync "${SOURCE_DIR}" "${MIRROR_DIR}"
+    ensure_marketplace_and_plugin
     echo ""
     echo "✅ Forward sync complete"
     echo "   Run: bash GIDO/scripts/check-plugin-drift.sh"
