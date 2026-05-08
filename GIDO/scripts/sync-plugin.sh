@@ -43,8 +43,10 @@ ensure_marketplace_and_plugin() {
   while IFS= read -r skill_md; do
     local rel_path="${skill_md#${SOURCE_DIR}/skills/}"
     local skill_path="${rel_path%/SKILL.md}"
+    local dest="${cp_skills}/${skill_path}/SKILL.md"
     mkdir -p "${cp_skills}/${skill_path}/"
-    cp "$skill_md" "${cp_skills}/${skill_path}/SKILL.md"
+    [[ "$(realpath "$skill_md" 2>/dev/null)" == "$(realpath "$dest" 2>/dev/null)" ]] && continue
+    cp "$skill_md" "$dest"
   done < <(find "${SOURCE_DIR}/skills" -name "SKILL.md")
   echo "  ✓ source .claude-plugin/skills/ rebuilt"
 
