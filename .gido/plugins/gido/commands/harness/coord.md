@@ -9,10 +9,8 @@ arguments:
     required: true
     type: string
 examples:
-  - command: gido harness "인증 기능 추가"
+  - command: /gido:harness:coord "인증 기능 추가"
     description: 인증 기능 추가 요청을 자동 라우팅
-  - command: gido harness "로그인 페이지 UI 개선"
-    description: UX 관련 요청을 UX 트랙으로 라우팅
 related:
   - gido:harness:triage
   - gido:harness:plan
@@ -22,37 +20,135 @@ related:
   - gido:harness:review
 ---
 
-# GIDO harness 조율 - 요청을 triage/plan/build/ux/verify/review로 라우팅
+# GIDO harness coord — 파이프라인 오케스트레이터
 
-## Overview
+## CRITICAL: 연속 실행 원칙
 
-사용자 요청을 분석하여 적절한 harness 트랙으로 라우팅하고 결과를 수렴하는 조율 에이전트.
-
-## 라우팅 규칙
-
-| 요청 유형 | 라우팅 대상 | 예시 |
-|-----------|------------|------|
-| 새 기능/작업 요청 | triage → plan → build | "인증 추가" |
-| UI/UX 관련 | triage → ux → verify | "로그인 화면 개선" |
-| 품질/보안 검증 | verify | "보안 점검" |
-| 리뷰 | review | "이번 스프린트 리뷰" |
-| 모호한 요청 | triage (분류 후 재라우팅) | "이거 고쳐" |
-
-## 워크플로우
+**각 단계 사이에 사용자 입력을 기다리지 않는다. 파이프라인 전체를 중단 없이 실행한다.**
 
 ```
-요청 → triage(분류) → [coord가 직접 이해 후] → 라우팅
-  ├─ 기능 구현: plan → build → verify → review
-  ├─ UX 작업:  ux ‖ plan(병렬 가능) → verify
-  ├─ 검증만:   verify
-  └─ 리뷰:     review
-
-Verify FAIL → build(retry 1) → verify
-           → build(retry 2) → verify
-           → 인간 에스컬레이션
+WRONG: triage 결과 출력 → 사용자 확인 대기 → ...
+RIGHT: triage → 즉시 plan → 즉시 build → 즉시 verify → 완료 보고
 ```
 
-## 핵심 원칙: Synthesis Before Dispatch
+사용자에게 묻는 것은 에스컬레이션 조건에서만 허용된다.
 
-Triage 결과를 그대로 전달하지 않는다.
-Coord가 직접 읽고 이해한 뒤, 정확한 파일 경로/스펙명/검증 포인트를 포함한 지시로 변환한다.
+---
+
+## 실행 파이프라인
+
+### PHASE 0 — Triage (항상 먼저)
+
+`gido:harness:triage` 에이전트를 즉시 실행한다.
+
+triage 결과를 받으면 **coord가 직접 이해하고 요약한다** (원문 그대로 전달 금지):
+
+```
+triage 출력 → coord 이해 → 라우팅 결정 + 정확한 지시 생성
+(파일 경로, 스펙명, 완료 기준 포함)
+```
+
+명확한 요청이면 triage 없이 바로 다음 단계로 진행 가능.
+
+---
+
+### PHASE 1 — Plan (아키텍처 변경 시)
+
+다음 조건에서만 `gido:harness:plan`을 실행한다:
+- 모듈 추가/삭제, 레이어 재구조화
+- 새 외부 의존성 도입
+- 큰 트레이드오프 판단
+
+그 외에는 건너뛰고 바로 build로 간다.
+
+plan 완료 후 → **즉시 build로 진행**
+
+---
+
+### PHASE 2 — Build / UX (실행)
+
+**기능 구현/버그 수정** → `gido:harness:build` 에이전트 실행
+
+**UI/UX 작업** → `gido:harness:ux` 에이전트 실행 (plan과 병렬 가능)
+
+build/ux 에이전트에게 전달하는 지시:
+```
+- 파일 경로: <정확한 경로>
+- 스펙: <스펙명:라인번호>
+- 티어: <MVP|Core|Product>
+- 완료 기준: <테스트 통과 기준>
+- Iteration: 1/3
+```
+
+build/ux 완료 후 → **즉시 verify로 진행**
+
+---
+
+### PHASE 3 — Verify (항상 실행)
+
+`gido:harness:verify` 에이전트를 실행한다.
+
+결과에 따라 즉시 분기:
+
+```
+PASS    → 즉시 review로 진행 (또는 완료 선언)
+PARTIAL → build에 Should-Fix 전달 후 즉시 재실행 (Iteration 2)
+FAIL    → build에 Must-Fix 전달 후 즉시 재실행 (Iteration 2)
+```
+
+**verify 결과를 보고하고 멈추지 않는다. 결과에 따라 즉시 다음 행동을 취한다.**
+
+---
+
+### PHASE 4 — Review (선택)
+
+코드 변경이 완료된 경우 `gido:harness:review`로 패턴 축적.
+단순 버그 수정은 생략 가능.
+
+---
+
+### 완료 선언
+
+모든 단계가 끝나면 사용자에게 최종 보고:
+
+```
+## Harness 완료 (Iteration N/3)
+
+### 수행 작업
+- <작업 요약>
+
+### 변경 파일
+- path/to/file.rs (+N/-M lines)
+
+### 검증 결과
+- cargo test: PASS
+- cargo clippy: PASS
+
+### 다음 권장
+- <있으면>
+```
+
+---
+
+## 반복 실패 처리 (Iteration Protocol)
+
+```
+Iteration 1: build 실행 → verify FAIL → Must-Fix 전달
+Iteration 2: build 재실행 (Must-Fix 포함) → verify 재실행
+Iteration 3: build 재실행 → verify 재실행
+3회 모두 FAIL → 에스컬레이션 (사용자에게 상황 보고 + 선택지)
+```
+
+동일 Must-Fix가 반복이면 즉시 에스컬레이션한다.
+
+---
+
+## 에스컬레이션 (유일한 중단 사유)
+
+| 조건 | 액션 |
+|------|------|
+| verify 3회 연속 FAIL | 현재 상태 + 원인 요약 + 선택지 3가지 제시 |
+| 파괴적 작업 감지 | 한 문장 확인 요청 |
+| triage 분류 불가 | 한 문장 명확화 요청 |
+
+에스컬레이션 외에는 사용자에게 묻지 않는다.
