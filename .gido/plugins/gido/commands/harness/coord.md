@@ -52,6 +52,10 @@ Phase 3: build ←────────────────────�
   └─ Incremental QA: 태스크 완성 직후 mini-verify (태스크 단위)       │
       │                                                                 │
       ↓                                                                 │
+Phase 3.5: 논리 검토 루프 (최대 5회, 강제)                             │
+  └─ context7 패턴 — 변경 파일 주변 맥락 읽기 + 스펙 대비 논리 확인   │
+      │                                                                 │
+      ↓                                                                 │
 Phase 4: verify (전체 통합 — PASS/PARTIAL/FAIL 판정은 verify.md 기준)  │
       │                                                                 │
    FAIL  → Must-Fix 파일:라인 추출 → Partial Re-run ───────────────────┤ 최대 3회
@@ -198,6 +202,60 @@ RIGHT: "Must-Fix 2건만 수정 (모드: PARTIAL):
   - src/auth.rs:87 — JWT 만료 처리 누락
   - src/auth.rs:142 — 에러 핸들링 패닉 위험
   나머지 파일은 건드리지 않는다."
+```
+
+---
+
+## PHASE 3.5 — 논리 검토 루프 (build 직후, verify 전, 강제)
+
+**build Evidence Contract를 받으면 즉시 논리 검토를 시작한다. 건너뛸 수 없다.**
+
+### context7 패턴
+
+각 변경 파일을 **주변 7줄 이상의 맥락**과 함께 읽는다. 변경 라인만 보지 않는다.
+
+```bash
+# 변경 파일 목록 (build Evidence의 Files Changed에서 추출)
+git diff --name-only HEAD 2>/dev/null
+
+# 각 파일의 변경 부분을 ±7줄 맥락으로 확인
+git diff -U7 HEAD -- <changed_file> 2>/dev/null
+```
+
+context7 MCP가 설치된 경우: 사용된 외부 라이브러리의 공식 docs를 조회하여 API 사용 패턴이 맞는지 함께 확인한다.
+
+### 검토 루프 (최대 5회)
+
+매 iteration마다 아래 4가지를 순서대로 체크한다:
+
+| # | 체크 항목 | 확인 방법 |
+|---|---------|---------|
+| 1 | **스펙 일치** | requirements.md 요구사항 ID → 구현 코드 1:1 대응 확인 |
+| 2 | **엣지 케이스** | 빈 입력, null, 경계값, 동시 접근 — 처리 경로 존재 여부 |
+| 3 | **오류 경로** | 에러 반환/패닉/예외가 호출자에게 전파되는가 |
+| 4 | **상태 불변성** | 함수 실행 전/후 데이터 정합성 유지 여부 |
+
+```
+논리 검토 Iteration 1/5
+  체크 1 (스펙 일치): PASS | ISSUE — <설명>
+  체크 2 (엣지 케이스): PASS | ISSUE — <설명>
+  체크 3 (오류 경로): PASS | ISSUE — <설명>
+  체크 4 (상태 불변성): PASS | ISSUE — <설명>
+  → 결과: 이상 없음 → verify 진행 | 이슈 N건 → 즉시 수정 후 다음 Iteration
+```
+
+**이슈 발견 즉시 수정하고 다음 iteration으로 넘어간다. 유저에게 묻지 않는다.**
+
+### 종료 조건
+
+- 4가지 체크 전부 PASS → verify로 진행
+- 5회 모두 이슈 → 에스컬레이션 (5회 내 해결 불가 = 접근 방식 문제)
+
+```
+[Phase 3.5] 논리 검토 완료
+- Iteration 횟수: N/5
+- 발견 이슈: N건 (수정 완료)
+- 최종: PASS → verify 진행
 ```
 
 ---
