@@ -89,10 +89,11 @@ Task(veritas) 디스패치 지시:
   - 검사 대상: <build Evidence의 Files Changed 목록>
   - 적용 게이트: <Gate Skip Protocol 판정 후 적용 게이트 목록>
   - 요청 항목: quality, security, spec, verify, review (skip 게이트 제외)
-  - 반환 형식: Must Fix / Should Fix / 증거(파일:라인+커맨드+출력)
 ```
 
-veritas가 반환한 Must Fix / Should Fix 목록을 harness-verify가 받아 Verdict 임계값을 적용하고 coord에 반환한다.
+veritas는 `[MUST]`/`[SHOULD]` 형식으로 반환한다.
+harness-verify가 이를 `### Must Fix` / `### Should Fix` 섹션으로 변환하여 coord에 반환한다.
+Verdict 임계값(PASS/PARTIAL/FAIL) 적용도 harness-verify가 담당한다.
 
 ## Check Areas (veritas가 실행)
 

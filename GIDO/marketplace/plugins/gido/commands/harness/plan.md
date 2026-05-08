@@ -29,8 +29,10 @@ coord가 plan 결과를 받아 build로 진행할지 결정한다. plan이 직�
 각 패턴을 순서대로 즉시 실행한다. 패턴 사이에 멈추지 않는다.
 
 ```
-contra → radix → astra → lex → summa (중단 없이 순서대로)
+contra (직렬) → radix ‖ astra ‖ lex (병렬) → summa (직렬)
 ```
+
+radix/astra/lex는 contra 리스크 목록을 공유 입력으로 받아 **동시에** 분석한다.
 
 ## 분석 패턴
 

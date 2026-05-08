@@ -38,26 +38,24 @@ related:
 ```bash
 # 관련 프로토타입 및 브레인스톰 결과 확인
 ls .gido/prototypes/ 2>/dev/null
-find .gido/prototypes -name "BRIEF.md" -o -name "GIDO-CSS-GUIDE.md" 2>/dev/null | head -10
+find .gido/prototypes -name "BRIEF.md" 2>/dev/null | head -10
 
-# 스펙에 CSS 프레임워크 정의됐는지 확인
-grep -i "css\|tailwind\|bootstrap\|framework\|프레임워크" .gido/specs/<spec>/requirements.md 2>/dev/null | head -5
-grep -i "css\|tailwind\|bootstrap\|framework\|프레임워크" .gido/specs/<spec>/design.md 2>/dev/null | head -5
+# 스펙에 CSS 프레임워크 정의됐는지 확인 (design.md에만 기록됨)
+grep "CSS Framework:" .gido/specs/<spec>/design.md 2>/dev/null | head -5
 ```
 
 결과에 따라 분기:
 
 | 상황 | 처리 |
 |------|------|
-| 브레인스톰 BRIEF.md 또는 GIDO-CSS-GUIDE.md 존재 | **그 결정을 사용한다.** CSS 프레임워크, 스타일 방향, 컴포넌트 패턴을 로드 |
-| 스펙에 CSS 프레임워크 명시됨 | 스펙 정의를 사용한다 |
+| 브레인스톰 BRIEF.md 존재 | **그 결정을 사용한다.** CSS 프레임워크, 스타일 방향, 컴포넌트 패턴을 로드 |
+| 스펙 design.md에 `CSS Framework:` 라인 존재 | 스펙 정의를 사용한다 |
 | 둘 다 없음 | **→ CSS 결정 단계 실행** (아래) |
 
 ```
 [UX Phase 0] 브레인스톰 출력 확인
 - BRIEF.md: <경로 또는 "없음">
-- GIDO-CSS-GUIDE.md: <경로 또는 "없음">
-- 스펙 CSS 정의: <있으면 내용, 없으면 "없음">
+- design.md CSS Framework: <있으면 내용, 없으면 "없음">
 - CSS 결정 소스: brainstorm | spec | 신규 결정 필요
 ```
 

@@ -69,6 +69,10 @@ grep -i "<요청 키워드>" .gido/muse/memory.md 2>/dev/null | head -5
 - `refactor` — 구조 개선 (동작 유지)
 - `ux` — FDE/프로토타입/UI 구조
 - `review` — 코드/설계/결과 리뷰
+- `experiment` — sponte/실험 루프
+- `governance` — 헌법/규칙/준수 판단
+
+> **OPERATE 모드(coord Phase 0 판정 결과)는 triage를 거치지 않는다.** coord가 Phase Gate로 직접 진입한다.
 
 ---
 

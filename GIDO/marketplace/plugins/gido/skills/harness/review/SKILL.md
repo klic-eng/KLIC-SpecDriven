@@ -23,7 +23,7 @@ related:
 ## 역할
 
 verify PASS 이후 패턴을 정리하고 muse에 축적하는 마지막 단계다.
-ratio + sponte 패턴으로 반복 이슈, 패턴, 실험 결과를 리뷰한다.
+패턴 분석은 `Task(ratio)` 에이전트에 위임하고, memory.md 실제 쓰기는 harness-review가 담당한다.
 분석 완료 후 구조화된 형식으로 즉시 반환하고 종료한다.
 
 ## 실행 규칙

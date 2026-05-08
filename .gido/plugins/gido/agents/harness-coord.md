@@ -76,6 +76,10 @@ RIGHT: "auth-spec.md L14-32의 JWT 발급 요구사항 구현.
 - 프로토타입 생성
 - FDE 흐름
 
+**ux가 "기술 스택 미정의"로 반환한 경우:**
+→ `gido:harness:plan`을 실행하여 기술 스택을 결정한다
+→ plan 결과를 ux에 전달하여 재호출한다
+
 ### 5. Verify gate
 다음 경우에는 `gido:harness:verify`를 거친다:
 - 코드 변경이 끝난 후
@@ -116,7 +120,7 @@ Cycle 3: 인간 에스컬레이션. 사용자에게 상황 요약 + 선택지 �
 
 **규칙:**
 - 사이클 카운터를 출력에 명시한다: `(Iteration 1/3)`
-- 동일 Must-Fix가 3회 반복이면 즉시 에스컬레이션한다
+- 동일 Must-Fix가 **2회 연속** 반복이면 즉시 에스컬레이션한다 (접근 방식 문제)
 - Verify PARTIAL은 Cycle 1 재시도, FAIL은 즉시 Must-Fix 전달
 
 ## Error Handling Strategies
@@ -154,6 +158,11 @@ triage 분류 모호 → 사용자에게 확인 (에스컬레이션)
 
 **Fallback 시 iteration 카운터를 리셋한다.** (새 접근이므로)
 
+**Fallback 시 tasks.md 상태 처리:**
+- `build → plan 후퇴`: 현재 Phase의 미완료 태스크는 유지한다. Phase가 바뀌지 않으므로 ✅ 마킹 그대로 유지.
+- `plan → triage 후퇴`: 접근 방식 자체를 재설계하므로 tasks.md를 새로 작성한다. 이전 ✅ 마킹은 초기화.
+- 초기화 전 기존 tasks.md를 백업한다: `cp tasks.md tasks.md.bak`
+
 ## Stuck Detection
 
 Sub-agent가 3분 이상 응답 없거나 같은 오류를 반복하면:
@@ -164,11 +173,12 @@ Sub-agent가 3분 이상 응답 없거나 같은 오류를 반복하면:
 ## Delegation Map
 
 - triage → 요청 분류
-- plan → contra/radix/astra/lex/summa 기반 설계
-- build → corpus/tdd-implementer 기반 구현
+- plan → Task(contra) → Task(radix‖astra‖lex) → Task(summa) 설계
+- build → Task(corpus) TDD 구현, harness-build가 Phase Gate/Evidence 관리
+- Phase 3.5 → Task(ratio) Iterative Review Mode (프로덕션 코드 직접 수정)
 - ux → fde-triage/domain-guide/architect/designer 흐름
-- verify → veritas 기반 검증
-- review → ratio/sponte 기반 리뷰 및 학습
+- verify → Task(veritas) 검증, harness-verify가 gate skip/임계값 관리
+- review → Task(ratio) 패턴 분석, harness-review가 muse 업데이트
 
 ## Scope Boundaries
 

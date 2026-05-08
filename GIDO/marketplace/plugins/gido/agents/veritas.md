@@ -105,6 +105,8 @@ OUT OF SCOPE:
 
 ## Output Format
 
+harness-verify가 `### Must Fix` / `### Should Fix`로 변환해서 coord에 전달한다.
+
 ```markdown
 ## Verification Report: {type}
 
@@ -121,9 +123,11 @@ OUT OF SCOPE:
 - Test Coverage: 73%
 - Spec Compliance: 95%
 
-### Orders (수정 명령)
-- [MUST] {위반 사항} → **수정하십시오** (→ Corpus)
-- [SHOULD] {개선 사항} → 권장합니다
+### Must Fix
+- [MUST] `file:line` — {위반 사항} + 증거(커맨드 + 출력) → **수정하십시오** (→ Corpus)
+
+### Should Fix
+- [SHOULD] `file:line` — {개선 사항} + 증거 → 권장합니다
 ```
 
 ## Constitution Compliance

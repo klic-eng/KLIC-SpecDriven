@@ -52,6 +52,10 @@ Phase 3: build ←────────────────────�
   └─ Incremental QA: 태스크 완성 직후 mini-verify (태스크 단위)       │
       │                                                                 │
       ↓                                                                 │
+Phase 3.5: 논리 검토 루프 (최대 5회, 강제)                             │
+  └─ context7 패턴 — 변경 파일 주변 맥락 읽기 + 스펙 대비 논리 확인   │
+      │                                                                 │
+      ↓                                                                 │
 Phase 4: verify (전체 통합 — PASS/PARTIAL/FAIL 판정은 verify.md 기준)  │
       │                                                                 │
    FAIL  → Must-Fix 파일:라인 추출 → Partial Re-run ───────────────────┤ 최대 3회
@@ -85,7 +89,7 @@ git log --oneline -5 2>/dev/null
 |------|-----------|-----------|
 | 스펙 없음, 구현 없음 | **NEW** | → Phase 1 (Triage) |
 | 스펙/구현 일부 존재, 미완료 태스크 있음 | **EXTEND** | → Phase 1 (Triage, 기존 컨텍스트 포함) |
-| 구현 완료됨, 버그/수정 요청 | **OPERATE** | → Phase Gate 직접 진입 (Triage 생략) |
+| 구현 완료됨, 버그/수정 요청 | **OPERATE** | → Phase Gate 경유 후 build (Triage/Plan 생략) |
 
 ```
 [Phase 0] 현황 감사 완료
@@ -122,10 +126,11 @@ triage 출력 → coord 이해 → 라우팅 결정 + 정확한 지시 생성
 그 외에는 건너뛰고 바로 Phase Gate로 간다.
 
 **Plan 실행 시 build 지시 생성 방법:**
-plan.md의 `summa` 섹션에서 다음 값을 추출하여 Phase 3 build 지시에 매핑한다:
+plan.md의 `### Recommended` 섹션에서 다음 값을 추출하여 Phase 3 build 지시에 매핑한다:
 - `구현 시작점` → build 지시의 `파일 경로`
 - `완료 기준` → build 지시의 `완료 기준`
-- `선택 (A|B|C)` → build 지시의 아키텍처 방향
+- `Choice (Safe|Balanced|Radical)` → build 지시의 아키텍처 방향
+- `### 위험 요소`의 `검증 포인트` → Phase 4 verify 지시에 포함
 
 Plan 없이 진행 시: triage 출력의 `spec:라인번호`와 `검증 포인트`를 build 지시에 직접 매핑한다.
 
@@ -202,6 +207,49 @@ RIGHT: "Must-Fix 2건만 수정 (모드: PARTIAL):
 
 ---
 
+## PHASE 3.5 — 논리 검토 (build 직후, verify 전, 강제)
+
+**build Evidence Contract를 받으면 즉시 `Task(ratio)`를 디스패치한다. 건너뛸 수 없다.**
+
+### Task(ratio) 디스패치
+
+build Evidence의 `Files Changed` 목록을 추출하여 ratio에 전달한다:
+
+```
+Task(ratio) 디스패치:
+  모드: Iterative Review Mode
+  검토 대상: <build Evidence의 Files Changed 목록>
+  검토 기준:
+    1. 스펙 일치 — .gido/specs/<spec>/requirements.md 요구사항 ID ↔ 구현 코드 1:1 대응
+    2. 엣지 케이스 — 빈 입력, null, 경계값, 동시 접근 처리 경로 존재 여부
+    3. 오류 경로 — 에러 반환/패닉/예외가 호출자까지 전파되는가
+    4. 상태 불변성 — 함수 실행 전/후 데이터 정합성 유지 여부
+  MAX_ROUNDS: 5
+  이슈 발견 시 직접 수정 후 다음 라운드 진행 (유저에게 묻지 않음)
+```
+
+ratio는 내부적으로 최대 5 round 루프를 돌며 이슈를 직접 수정하고 `CLEAR TO IMPLEMENT` 또는 `STUCK`을 반환한다.
+
+### coord의 분기
+
+ratio Report의 `### Final State` 섹션의 `- Conclusion:` 라인 값을 읽어 분기한다.
+
+| Task(ratio) 반환 | coord 액션 |
+|----------------|-----------|
+| `CLEAR TO IMPLEMENT` | 즉시 Phase 4 (verify)로 진행 |
+| `STUCK` | 에스컬레이션 — 해결 못한 이슈 목록 + 선택지 제시 |
+
+> ratio는 Iterative Review Mode에서 프로덕션 코드를 직접 수정(Edit)한다. 이것이 Phase 3.5의 의도된 동작이다.
+
+```
+[Phase 3.5] 논리 검토 완료
+- ratio Rounds: N/5
+- 발견 이슈: N건 수정 완료
+- 결과: CLEAR TO IMPLEMENT → verify 진행
+```
+
+---
+
 ## PHASE 4 — Verify (항상 실행)
 
 `gido:harness:verify` 에이전트를 실행한다.
@@ -210,9 +258,11 @@ RIGHT: "Must-Fix 2건만 수정 (모드: PARTIAL):
 
 ```
 PASS    → Phase Complete Gate 실행 → 즉시 review로 진행
-PARTIAL → verify.md 출력의 ### Should Fix 목록 추출 → build PARTIAL 지시 (Iteration +1)
-FAIL    → verify.md 출력의 ### Must Fix 파일:라인 추출 → build PARTIAL 지시 (Iteration +1)
+PARTIAL → verify.md 출력의 ### Should Fix 목록 추출 → build PARTIAL 지시로 재실행 (Iteration +1)
+FAIL    → verify.md 출력의 ### Must Fix 파일:라인 추출 → build PARTIAL 지시로 재실행 (Iteration +1)
 ```
+
+> verify의 `### Must Fix` / `### Should Fix` 섹션은 veritas 에이전트가 `[MUST]`/`[SHOULD]` 형식으로 출력한 것을 harness-verify가 변환한 값이다.
 
 **멈추지 않는다. 판정 즉시 다음 행동을 취한다.**
 
@@ -224,8 +274,8 @@ verify PASS 직후 tasks.md에서 현재 Phase 태스크를 ✅ 마킹한다:
 
 ```bash
 # tasks.md에서 현재 Phase 미완료 태스크를 완료로 업데이트
-# [ ] → [x] 또는 - [ ] → - [x]
-sed -i 's/- \[ \] \(Task N\.[0-9]*.*\)/- [x] \1/' .gido/specs/<spec>/tasks.md
+# [ ] → [x] 패턴 — 대괄호 체크박스 형식 범용 처리
+sed -i 's/- \[ \] /- [x] /g' .gido/specs/<spec>/tasks.md
 ```
 
 마킹 완료 후 선언:

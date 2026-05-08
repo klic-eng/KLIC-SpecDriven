@@ -32,10 +32,13 @@ skills:
 - `spec` — 요구사항 정의/정리/보강
 - `feature` — 새 기능 구현
 - `bugfix` — 결함 수정
+- `refactor` — 구조 개선 (동작 유지)
 - `review` — 코드/설계/결과 리뷰
 - `ux` — FDE/프로토타입/UI 구조
 - `experiment` — sponte/실험 루프
 - `governance` — 헌법/규칙/준수 판단
+
+> **OPERATE 모드 시**: coord가 Triage를 호출하지 않는다. 이 에이전트는 NEW/EXTEND 요청에서만 실행된다.
 
 ## Triage Rules
 

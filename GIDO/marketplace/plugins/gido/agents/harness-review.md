@@ -70,13 +70,14 @@ skills:
 harness-review는 트리거 판단, Auto-Trigger 조건 평가, coord 반환을 담당한다.
 
 ```
-Task(ratio) 디스패치 지시 (Iterative Review Mode):
+Task(ratio) 디스패치 지시:
   - 검토 대상: .gido/muse/memory.md + 이번 사이클 변경 파일
-  - 검토 기준: 반복 이슈 패턴 식별, 新패턴 명명, muse 업데이트 필요 여부 판단
-  - 반환 형식: 패턴 목록, muse 업데이트 내용, triage pre-flight 추가 권장 여부
+  - 검토 기준: 반복 이슈 패턴 식별, 新패턴 명명
+  - 역할: 패턴 분석만 수행 — memory.md 직접 수정 금지
+  - 반환 형식: 패턴 목록, 권장 muse 업데이트 내용, triage pre-flight 추가 여부
 ```
 
-ratio가 반환한 패턴 분석을 harness-review가 받아 muse 업데이트를 실행하고 Review Report를 생성한다.
+ratio는 패턴 분석 결과만 반환한다. **memory.md 실제 쓰기는 harness-review가 단독으로 담당한다.** 이중 수정 방지.
 
 ## Internal Sources
 

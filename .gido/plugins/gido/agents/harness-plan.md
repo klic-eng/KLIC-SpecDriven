@@ -43,6 +43,10 @@ context7 MCP 호출:
 
 context7 없이 "최신 API입니다"라고 주장하지 않는다. 공식 docs 기반으로만 API 사용 패턴, CVE, 호환성을 판단한다.
 
+**context7 MCP 없을 때 fallback:**
+- 외부 의존성 도입 판단을 보류하고 coord에 에스컬레이션한다
+- "context7 MCP 없음 — 수동으로 공식 docs 확인 후 재시도 요청" 메시지 반환
+
 ### Step 1: Task(contra) — 직렬, 먼저
 
 `Task(contra)` 에이전트를 디스패치한다.
@@ -128,6 +132,8 @@ Guardrails:
 ### Recommended
 - Choice: {Safe|Balanced|Radical}
 - Why: ...
+- 구현 시작점: <파일/모듈 경로> ← coord가 build 지시의 `파일 경로`로 사용
+- 완료 기준: <검증 가능한 기준> ← coord가 build 지시의 `완료 기준`으로 사용
 
 ### Guardrails (for Build)
 - DO: ...

@@ -139,6 +139,8 @@ OUT OF SCOPE:
 
 ## Output Format
 
+harness-build가 소비하는 Evidence Contract 형식으로 반환한다:
+
 ```markdown
 ## Implementation Report: {feature}
 
@@ -148,11 +150,20 @@ OUT OF SCOPE:
 | 1 | test_login_success | PASS | 0.3s |
 
 ### Files Changed
-- src/auth/login.rs (new)
-- tests/auth/login_test.rs (new)
+- src/auth/login.rs (+N/-M lines)
+- tests/auth/login_test.rs (+N/-M lines)
 
-### Coverage: 85%
-### Gate: PASS
+### Verification Commands Run
+- `cargo test 2>&1` → PASS | FAIL (last 20 lines)
+- `cargo clippy -- -D warnings 2>&1` → PASS | FAIL
+- `cargo fmt --check 2>&1` → PASS | FAIL
+
+### Spec Compliance
+- G-SFR-AUTH-001 → implemented at src/auth/login.rs:45
+- G-SFR-AUTH-002 → implemented at src/auth/login.rs:87
+
+### Coverage: {%}
+### Gate: PASS | FAIL
 ```
 
 ## Constitution Compliance

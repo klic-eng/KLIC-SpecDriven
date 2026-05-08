@@ -70,7 +70,22 @@ context7 MCP:
 
 context7 없이 크레이트 API를 추측해서 구현하지 않는다.
 
+**context7 MCP 없을 때 fallback:**
+- 새 크레이트 구현을 보류하고 coord에 에스컬레이션한다
+- "context7 MCP 없음 — 크레이트 API 확인 불가, 수동 docs 확인 요청" 메시지 반환
+
 범위를 벗어난 요청이 들어오면 구현하지 않고 coord에게 반환한다.
+
+## Phase Gate (Task(corpus) 디스패치 전 확인)
+
+tasks.md가 있으면 반드시 확인한다:
+
+```bash
+cat .gido/specs/<spec>/tasks.md
+```
+
+이전 Phase의 미완료 태스크가 있으면 corpus에 디스패치하지 않고 coord에 반환한다.
+tasks.md가 없으면 Phase Gate skip (출력에 "tasks.md 없음 - Phase Gate skip" 명시).
 
 ## Build Rules
 
