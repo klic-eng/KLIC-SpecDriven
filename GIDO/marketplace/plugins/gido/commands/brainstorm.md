@@ -32,6 +32,23 @@ arguments:
 - 관련 스펙(`.gido/specs/`) 탐색 — 중복/충돌 여부 확인
 - 코드에서 답을 찾을 수 있으면 코드를 먼저 탐색
 
+**UI/프론트엔드 주제 감지 시 추가 탐색:**
+
+주제에 UI, 화면, 대시보드, 프론트, CSS, 컴포넌트, 페이지 등의 키워드가 포함되면:
+
+```bash
+# 기존 FDE 브레인스톰 결과 확인
+find .gido/prototypes -name "BRIEF.md" -o -name "GIDO-CSS-GUIDE.md" 2>/dev/null | head -5
+
+# 스펙에 CSS 프레임워크 이미 정의됐는지
+grep -r "css\|tailwind\|bootstrap\|framework" .gido/specs/ 2>/dev/null | head -5
+
+# 프로젝트 기존 CSS 스택 확인
+cat package.json 2>/dev/null | grep -E '"tailwind|bootstrap|styled|antd|mui"'
+```
+
+기존 결정이 있으면 탐색 결과에 포함하여 중복 결정 방지.
+
 ### 2. 생성 (Generate)
 
 3개 이상의 대안 접근법을 생성하고 각각의 트레이드오프를 분석한다.
@@ -39,6 +56,16 @@ arguments:
 - 평가 기준: 확장성, 보안, 복잡도, 스펙 준수성
 - 각 대안의 장단점을 명시적으로 나열
 - 사용자에게 대안 선택을 요청
+
+**UI/프론트엔드 주제인 경우 대안에 반드시 포함:**
+
+| 결정 축 | 포함 이유 |
+|---------|---------|
+| CSS 프레임워크 선택 | Tailwind v4 / Bootstrap / shadcn / Ant Design / MUI / 전자정부 공통 CSS 중 어느 것이 이 프로젝트에 맞는지 |
+| 컴포넌트 전략 | 라이브러리 기반 vs 직접 구현 vs 혼합 |
+| 디자인 시스템 필요 여부 | 재사용 컴포넌트 규모가 시스템 수준인지 단순 스타일 가이드 수준인지 |
+
+CSS 프레임워크 결정 없이 UI 관련 브레인스토밍을 종료하지 않는다.
 
 ### 3. 심층질의 (Deep-Probe)
 
@@ -69,9 +96,29 @@ arguments:
   2. 놀라움 (미래 독자가 의문을 가질 결정)
   3. 실제 트레이드오프 (genuine한 대안이 있었음)
 
+**UI/프론트엔드 결정이 있었으면 추가 기록:**
+
+```bash
+# 관련 스펙의 design.md에 CSS 프레임워크 기록
+# spec:new와 harness:ux가 이 값을 읽어간다
+echo "- CSS Framework: <결정된 프레임워크>" >> .gido/specs/<spec>/design.md
+```
+
+CSS 프레임워크 결정을 기록하지 않으면 `spec:new`와 `harness:ux`가 다시 물어보게 된다.
+
 ### 6. 다음 (Next)
 
 `/gido:spec new`로 확정된 접근법을 정식 스펙으로 변환할 것을 권장한다.
+
+**UI/프론트엔드 주제인 경우:**
+
+```
+CSS 프레임워크 결정됨 → spec:new (Q9-CSS에 결정값 전달) → harness:ux
+CSS 프레임워크 미결정 → gido:fde:brainstorm --quick 먼저 실행 → spec:new
+```
+
+> `gido:fde:brainstorm`은 시연용 프로토타입이 목적이지만, `--quick` 모드에서 CSS/스타일 방향 결정에도 활용 가능하다.
+> 결정된 CSS 프레임워크는 반드시 5단계(기록)에서 `design.md`에 남긴다.
 
 > 📎 [심층질의 참고](references/deep-probe-reference.md)
 > 📎 [용어사전 형식](references/glossary-format-reference.md)
