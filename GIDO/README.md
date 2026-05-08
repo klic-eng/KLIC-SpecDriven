@@ -310,7 +310,7 @@ Claude Code 플러그인 커맨드(`/gido:*`)와 CLI 서브커맨드(`gido *`)�
 | [`check`](#check--검증품질-검사) | 품질·보안·규제·합리화 검사 | 6 | 모든 도메인 |
 | [`analyze`](#analyze--코드--스펙-분석) | 갭·영향·매핑·리뷰 분석 | 8 | 모든 도메인 |
 | [`project`](#project--프로젝트-관리) | 초기화·상태·진행률·워크트리 | 6 | 모든 도메인 |
-| [`harness`](#harness--워크플로우-라우터) | 자연어 요청 → 트랙 자동 라우팅 | 7 | 자동화 진입 |
+| [`harness`](#harness--워크플로우-라우터) | 자연어 요청 → 트랙 자동 라우팅 | 8 | 자동화 진입 |
 | [`fde`](#fde--프로토타이핑) | UI 프로토타입 생성·검증 | 6 | 디자인 단계 |
 | [`sponte`](#sponte--자율-실험-루프) | 가설→실험→판정 자율 루프 | 7 | R&D, 최적화 |
 | [`muse`](#muse--자기-개선-엔진) | 코드 패턴 학습·스킬 자동 생성 | 10 | 메타 학습 |
@@ -319,7 +319,7 @@ Claude Code 플러그인 커맨드(`/gido:*`)와 CLI 서브커맨드(`gido *`)�
 | [`util`](#util--유틸리티) | 검색·목록·내보내기 | 3 | 보조 |
 | [`quality`](#quality--품질-리포트) | 통합 품질 리포트 | 1 | 거버넌스 |
 | [`tools`](#tools--도구-탐색) | 사용 가능 도구·스킬 목록 | 1 | 탐색 |
-| [단독 스킬](#단독-스킬-namespace-없음) | 독립 호출 (`gido:` prefix 없음) | 6 | 즉시 호출 |
+| [단독 스킬](#단독-스킬-namespace-없음) | 독립 호출 (`gido:` prefix 없음) | 5 | 즉시 호출 |
 
 ---
 
@@ -406,18 +406,18 @@ GIDO 프로젝트 라이프사이클 관리.
 
 ### `harness` — 워크플로우 라우터
 
-자연어 요청을 받아 7개 트랙(intake/decision/delivery/ux/assurance/review/supervisor)으로 자동 라우팅.
+자연어 요청을 triage → plan/build/ux/verify/review → coord 흐름으로 자동 라우팅.
 
 | 커맨드 | 설명 |
 |--------|------|
 | `/gido:harness <request>` | 진입점 — 요청 분석 후 트랙 자동 선택 |
-| `/gido:harness:intake` | 요청 해석 → GIDO 작업 유형으로 정규화, 다음 트랙 추천 |
-| `/gido:harness:decision` | 의사결정 — contra/radix/astra/lex/summa 패턴으로 설계 선택지 정리 |
-| `/gido:harness:delivery` | 구현 — corpus/tdd-implementer 패턴으로 테스트 우선 구현 |
+| `/gido:harness:triage` | 분류 — 사용자 요청을 GIDO 작업 유형으로 분류, 다음 트랙 추천 |
+| `/gido:harness:plan` | 설계 — contra/radix/astra/lex/summa 패턴으로 설계 선택지 정리 |
+| `/gido:harness:build` | 구현 — corpus/tdd-implementer 패턴으로 테스트 우선 구현 |
 | `/gido:harness:ux` | UX — fde-triage/domain-guide/architect/designer 흐름으로 UI 설계·프로토타입 |
-| `/gido:harness:assurance` | 검증 게이트 — veritas 패턴으로 quality/security/spec/verify 수행 |
-| `/gido:harness:review` | 리뷰 — ratio/sponte 패턴으로 반복 이슈·실험 결과 리뷰 |
-| `/gido:harness:supervisor` | 관제 — 전체 트랙 라우팅 및 결과 수렴 |
+| `/gido:harness:verify` | 검증 — veritas 패턴으로 quality/security/spec/verify 게이트 수행 |
+| `/gido:harness:review` | 리뷰 — ratio/sponte 패턴으로 반복 이슈·패턴·실험 결과 리뷰 |
+| `/gido:harness:coord` | 조율 — triage/plan/build/ux/verify/review 라우팅 및 결과 수렴 |
 
 ---
 
@@ -534,34 +534,30 @@ GIDO 이벤트 훅 (pre-commit, post-build, pre-push 등) 관리.
 
 ### 단독 스킬 (namespace 없음)
 
-`gido:` prefix 없이 호출하는 독립 스킬. namespace에 속하지 않는 진입점·교차 영역 스킬만 포함.
+namespace에 속하지 않는 진입점·교차 영역 스킬. `gido:init`만 루트 스킬로 유지되며 나머지는 커맨드 파일만 존재.
 
 | 커맨드 | 설명 |
 |--------|------|
 | `/gido` | GIDO 루트 인덱스 (전체 카탈로그) |
 | `/gido:init` | 새 스펙/프로젝트 생성 진입점 |
 | `/gido:brainstorm <topic>` | 브레인스토밍 — 아이디어 → 설계 문서 (모든 도메인 공통) |
-| `/gido:guide` | 사용 가이드 |
 | `/gido:help` | 도움말 |
-| `/gido:index` | 스킬 인덱스 |
+| `/gido:harness <request>` | 자연어 요청 진입점 → [harness namespace](#harness--워크플로우-라우터) 자동 라우팅 |
 
 > **namespace로 이동된 항목**:
 > - `/gido:tdd` → `/gido:code:tdd` ([code namespace](#code--코드-생성구현))
 > - `/gido:debug` → `/gido:code:debug` ([code namespace](#code--코드-생성구현))
 > - `/gido:progress` → `/gido:project:progress` ([project namespace](#project--프로젝트-관리))
 > - `/gido:red-flags` → `/gido:check:red-flags` ([check namespace](#check--검증품질-검사))
-> - `/gido:harness` → [harness namespace](#harness--워크플로우-라우터) (7개 sub-skill)
 >
-> **중복으로 제거된 항목**:
-> - `/gido:spec` → `spec` namespace 사용
+> **루트 스킬 정리 (명령은 유지, AI 루트 스킬만 제거)**:
+> - `/gido:spec` → `spec` namespace 사용 (`/gido:spec:new` 등)
 > - `/gido:sponte` → `sponte` namespace 사용
-> - `/gido:validate` → `/gido:spec:validate`
-> - `/gido:verify` → `/gido:analyze:gap`
 > - `/gido:fix` → `/gido:code:fix`
 > - `/gido:quality` → `/gido:check:quality` 또는 `/gido:quality:report`
-> - `/gido:assistant` → `/gido:harness <request>` (자연어 처리는 harness가 담당)
-> - `/gido:auto` → `/gido:harness` 또는 `/gido:project:workflow`
-> - `/gido:flow` → `/gido:harness:supervisor` (병렬 오케스트레이션)
+> - `/gido:verify` → `/gido:check:gate` 또는 `/gido:analyze:gap`
+> - `/gido:auto` / `/gido:flow` → `/gido:harness` (자연어 라우팅으로 통합)
+> - `/gido:index` / `/gido:guide` → 제거 (내용은 `/gido` 루트 인덱스로 통합)
 
 ## 웹 대시보드
 

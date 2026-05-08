@@ -68,7 +68,7 @@ ensure_marketplace_and_plugin() {
   # Expose all 81 commands globally via ~/.claude/commands/gido symlink
   # Without this, only root-level skills (~11) appear in global tab-complete
   local cache_commands
-  cache_commands="$(claude plugins list 2>/dev/null | grep -o '/[^ ]*gido[^ ]*/0\.[0-9.]*' | head -1)/commands" || true
+  cache_commands="$(claude plugins list 2>/dev/null | grep -o '/[^ ]*gido[^ ]*/[0-9][0-9.]*' | head -1)/commands" || true
   if [[ -z "$cache_commands" || ! -d "$cache_commands" ]]; then
     cache_commands="$(find ~/.claude/plugins/cache/gido-marketplace/gido -maxdepth 2 -name commands -type d 2>/dev/null | head -1)"
   fi
@@ -182,7 +182,7 @@ case "$MODE" in
   reverse)
     echo "=== GIDO Plugin REVERSE Sync: .gido → marketplace ==="
     echo "⚠️  Use only to back-propagate emergency .gido edits"
-    read -p "Confirm reverse sync? [y/N] " -n1 ans; echo
+    read -p "Confirm reverse sync? [y/N] " -n1 ans </dev/tty || true; echo
     [[ "$ans" =~ ^[Yy]$ ]] || { echo "Aborted"; exit 0; }
     do_sync "${MIRROR_DIR}" "${SOURCE_DIR}"
     echo ""
