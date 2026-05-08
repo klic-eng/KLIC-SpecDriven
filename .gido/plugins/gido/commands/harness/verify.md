@@ -28,9 +28,11 @@ veritas 패턴으로 quality/security/spec/verify 게이트를 수행한다.
 
 | 판정 | 조건 | 다음 액션 |
 |------|------|-----------|
-| **PASS** | Must Fix 없음, Should Fix 3개 이하 | review 진행 |
-| **PARTIAL** | Must Fix 없음, Should Fix 4개 이상 | build에 Should Fix 전달 |
-| **FAIL** | Must Fix 1개 이상 | build에 Must Fix 전달, retry |
+| **PASS** | Must Fix 없음, Should Fix 3개 이하 | coord → Phase Complete Gate → tasks.md ✅ 마킹 → review |
+| **PARTIAL** | Must Fix 없음, Should Fix 4개 이상 | coord → build에 Should Fix 전달 → 재실행 → 재검증 → PASS 후 ✅ 마킹 |
+| **FAIL** | Must Fix 1개 이상 | coord → build에 Must Fix 전달 → retry (최대 3회) → 3회 FAIL시 에스컬레이션 |
+
+> **PASS 없이는 tasks.md ✅ 마킹 없다. ✅ 마킹 없이는 다음 Phase 없다.**
 
 ## 게이트 (적대적 프로브 포함)
 

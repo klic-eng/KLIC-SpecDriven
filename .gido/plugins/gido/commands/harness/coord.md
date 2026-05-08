@@ -33,6 +33,31 @@ RIGHT: triage → 즉시 plan → 즉시 build → 즉시 verify → 완료 보�
 
 사용자에게 묻는 것은 에스컬레이션 조건에서만 허용된다.
 
+## 전체 루프 구조
+
+```
+Phase Gate (진입) ──BLOCKED──→ STOP: 이전 Phase 미완료 보고
+      │ PASS
+      ↓
+   build ←──────────────────────────────────────┐
+      │                                          │
+      ↓                                          │
+   verify                                        │
+      │                                          │
+   FAIL (Must Fix) → Must-Fix 전달 → build 재실행 ┤ 최대 3회
+   PARTIAL (Should Fix) → Should-Fix 전달 → build ┘
+      │
+   PASS
+      ↓
+Phase Complete Gate
+  → tasks.md ✅ 마킹 (현재 Phase 태스크 전체)
+  → 다음 Phase 허용
+      │
+   review → 완료 선언
+```
+
+**3회 FAIL → 에스컬레이션 (tasks.md ✅ 마킹 없음 → 다음 Phase 차단 유지)**
+
 ---
 
 ## 실행 파이프라인
@@ -125,12 +150,40 @@ build/ux 완료 후 → **즉시 verify로 진행**
 결과에 따라 즉시 분기:
 
 ```
-PASS    → 즉시 review로 진행 (또는 완료 선언)
+PASS    → Phase Complete Gate 실행 → 즉시 review로 진행 (또는 완료 선언)
 PARTIAL → build에 Should-Fix 전달 후 즉시 재실행 (Iteration 2)
 FAIL    → build에 Must-Fix 전달 후 즉시 재실행 (Iteration 2)
 ```
 
 **verify 결과를 보고하고 멈추지 않는다. 결과에 따라 즉시 다음 행동을 취한다.**
+
+---
+
+### PHASE COMPLETE GATE — verify PASS 시 필수
+
+verify PASS 판정 직후 반드시 실행:
+
+1. **tasks.md에서 현재 Phase 태스크 ✅ 표시**:
+   ```bash
+   # tasks.md의 현재 Phase 태스크들을 ✅로 업데이트
+   # [ ] Task X.Y: <태스크명> → [x] Task X.Y: <태스크명>
+   ```
+
+2. **Phase Complete 선언** (출력 필수):
+   ```
+   ✅ Phase N 완료
+
+   완료 태스크:
+     - Task N.1: <태스크명>
+     - Task N.2: <태스크명>
+
+   다음 허용 Phase: N+1
+   ```
+
+3. **verify PARTIAL인 경우**: Should-Fix를 반영하여 재빌드 → 재검증 → PASS 후에만 ✅ 마킹
+
+> **⚠️ tasks.md ✅ 마킹 없이 다음 Phase로 넘어가면 Phase Gate가 영원히 BLOCKED된다.**
+> verify PASS = Phase Complete = tasks.md ✅ 이 세 가지는 동시에 일어난다.
 
 ---
 
