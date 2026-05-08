@@ -1,5 +1,5 @@
 ---
-name: muse:claude
+name: gido:muse:claude
 description: MUSE 학습 결과를 Claude 스킬로 연동
 cli_command: gido claude muse <cmd> [args]
 category: muse
@@ -30,7 +30,7 @@ workflows:
       - Use in Claude Code
 ---
 
-# /gido:claude:muse - Claude Code MUSE Integration
+# MUSE 학습 결과를 Claude 스킬로 연동
 
 ## Overview
 

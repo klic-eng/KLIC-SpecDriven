@@ -30,7 +30,7 @@ workflows:
       - gido:muse:append or gido:muse:write
 ---
 
-# /gido:muse:read - Read MUSE Files
+# MUSE 메모리 파일 내용 읽기
 
 ## Overview
 

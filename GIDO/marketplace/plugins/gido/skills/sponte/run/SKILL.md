@@ -1,5 +1,5 @@
 ---
-name: sponte:run
+name: gido:sponte:run
 description: Sponte 실험 사이클 시작 - Ratio->Corpus->Veritas 루프를 자율 실행
 cli_command: gido sponte run --track <spec|code> [--rounds N] [--strategy] [--parallel N]
 category: sponte
@@ -36,7 +36,7 @@ related:
   - gido:sponte:status
 ---
 
-# /gido:sponte:run - Sponte Experiment Cycle
+# Sponte 실험 사이클 시작 - Ratio->Corpus->Veritas 루프를 자율 실행
 
 
 ## Experiment Cycle (단일 워커)

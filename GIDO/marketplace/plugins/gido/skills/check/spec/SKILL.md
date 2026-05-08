@@ -1,5 +1,5 @@
 ---
-name: check:spec
+name: gido:check:spec
 description: EARS + RFC 2119 스펙 문법 검증
 cli_command: gido check spec [name]
 category: check
@@ -34,7 +34,7 @@ workflows:
       - gido:code:create
 ---
 
-# /gido:check:spec - Spec Format Validation
+# EARS + RFC 2119 스펙 문법 검증
 
 ## Overview
 

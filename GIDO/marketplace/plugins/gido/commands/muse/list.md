@@ -37,7 +37,7 @@ workflows:
       - Update or append
 ---
 
-# /gido:muse:list - List MUSE Files
+# MUSE 메모리 파일 목록 조회
 
 ## Overview
 

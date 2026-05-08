@@ -1,5 +1,5 @@
 ---
-name: analyze:learn-lite
+name: gido:analyze:learn-lite
 description: 코드베이스를 단일 HTML 강좌 파일로 변환 (Lite 모드)
 
   트리거:

@@ -1,5 +1,5 @@
 ---
-name: muse:analyze
+name: gido:muse:analyze
 description: MUSE 코드베이스 패턴 추출·분석
 cli_command: gido analyze muse [action] [options]
 category: muse
@@ -49,7 +49,7 @@ workflows:
       - gido:muse:suggest
 ---
 
-# /gido:muse:analyze - MUSE Pattern Analysis
+# MUSE 코드베이스 패턴 추출·분석
 
 ## Overview
 

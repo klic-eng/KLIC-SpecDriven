@@ -1,5 +1,5 @@
 ---
-name: spec:export
+name: gido:spec:export
 description: 스펙 내보내기
 cli_command: gido spec export [name]
 category: spec
@@ -32,7 +32,7 @@ workflows:
       - gido:spec:export
 ---
 
-# /gido:spec:export - 스펙 내보내기
+# 스펙 내보내기
 
 
 ## 개요

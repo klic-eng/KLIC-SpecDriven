@@ -16,7 +16,7 @@ related:
   - gido:harness:plan
 ---
 
-# /harness:triage - Harness Triage
+# GIDO harness 분류 - 사용자 요청을 작업 유형으로 분류
 
 ## Overview
 

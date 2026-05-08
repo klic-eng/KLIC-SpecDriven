@@ -25,7 +25,7 @@ related:
   - gido:harness:review
 ---
 
-# /gido:harness - Harness Orchestrator
+# GIDO harness 오케스트레이터 - 요청 분석부터 구현·검증까지 자동 라우팅
 
 ## Overview
 

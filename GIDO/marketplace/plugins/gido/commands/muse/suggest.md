@@ -34,7 +34,7 @@ workflows:
       - gido:muse:evolve or gido:muse:append
 ---
 
-# /gido:muse:suggest - Generate Suggestions
+# MUSE 패턴 기반 스킬·규칙·훅 제안
 
 ## Overview
 

@@ -1,5 +1,5 @@
 ---
-name: muse:write
+name: gido:muse:write
 description: MUSE 메모리 파일 작성·수정
 cli_command: gido muse write --type <type> --content <content>
 category: muse
@@ -39,7 +39,7 @@ workflows:
       - Confirm update
 ---
 
-# /gido:muse:write - Write MUSE Files
+# MUSE 메모리 파일 작성·수정
 
 ## Overview
 

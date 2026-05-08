@@ -1,6 +1,6 @@
 ---
 name: gido:code:ship
-description: 스펙 준수 검증 → 품질 게이트 → 테스트 → 버전범프 → CHANGELOG → PR 생성 전체 파이프라인
+description: 코드 출하 파이프라인 (검증→게이트→테스트→버전→PR)
 cli_command: gido code ship [options]
 claude_only: true
 category: code
@@ -54,7 +54,7 @@ workflows:
       - gido:code:ship
 ---
 
-# /gido:code:ship
+# 코드 출하 파이프라인 (검증→게이트→테스트→버전→PR)
 
 스펙 준수 검증부터 PR 생성까지의 전체 출하 파이프라인.
 

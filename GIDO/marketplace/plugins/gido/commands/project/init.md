@@ -36,7 +36,6 @@ examples:
     description: Extract spec from existing payment code
 related:
   - gido:spec
-  - gido:chobo new
 workflows:
   - name: "New Feature Development"
     steps:
@@ -46,7 +45,7 @@ workflows:
       - gido:code:create
 ---
 
-# /gido:project:init - Project/Feature Entry Point
+# GIDO 프로젝트 초기화 (.gido/ 생성)
 
 > 📎 [Project Init (Reference)](references/project-init-reference.md)
 

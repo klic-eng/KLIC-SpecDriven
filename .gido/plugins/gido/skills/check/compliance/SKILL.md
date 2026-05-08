@@ -1,5 +1,5 @@
 ---
-name: check:compliance
+name: gido:check:compliance
 description: AI 기본법(K-LAW) 준수 검사
 cli_command: gido check compliance <action> [path]
 category: check
@@ -48,7 +48,7 @@ workflows:
       - gido:verify
 ---
 
-# /gido:check:compliance - Constitution Compliance Verification
+# AI 기본법(K-LAW) 준수 검사
 
 ## Overview
 

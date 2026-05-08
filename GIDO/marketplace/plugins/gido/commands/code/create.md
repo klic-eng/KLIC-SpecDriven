@@ -40,7 +40,7 @@ workflows:
       - gido:verify
 ---
 
-# /gido:code:create - Spec to Code (TDD Generation)
+# 스펙 기반 TDD 코드 생성
 
 ## Overview
 

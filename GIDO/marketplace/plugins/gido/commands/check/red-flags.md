@@ -26,7 +26,7 @@ workflows:
       - Suggest correct approach
 ---
 
-# /gido:red-flags - 합리화 패턴 감지
+# 합리화 패턴 감지 및 차단
 
 ## Overview
 

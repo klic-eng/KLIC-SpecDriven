@@ -1,5 +1,5 @@
 ---
-name: spec:sync
+name: gido:spec:sync
 description: 출하 후 스펙/문서 동기화 — 코드 변경을 스펙에 반영하고 문서 업데이트
 cli_command: gido spec sync [options]
 claude_only: true
@@ -36,7 +36,7 @@ related:
   - gido:analyze:sync
 ---
 
-# /gido:spec:sync
+# 출하 후 스펙/문서 동기화 — 코드 변경을 스펙에 반영하고 문서 업데이트
 
 출하 후 스펙 + 문서 동기화. gstack `/document-release` + GIDO 스펙 중심.
 

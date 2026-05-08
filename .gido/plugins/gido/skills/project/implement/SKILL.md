@@ -1,5 +1,5 @@
 ---
-name: project:implement
+name: gido:project:implement
 description: 스펙 티어별 순차 TDD 구현
 cli_command: gido project implement [feature] [options]
 category: implementation

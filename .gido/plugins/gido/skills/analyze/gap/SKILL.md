@@ -1,5 +1,5 @@
 ---
-name: analyze:gap
+name: gido:analyze:gap
 description: 스펙 대비 구현 누락 갭 분석
 cli_command: gido analyze gap [spec]
 category: analyze
@@ -42,7 +42,7 @@ workflows:
       - gido:verify
 ---
 
-# /gido:analyze:gap - Spec vs Implementation Gap Analysis
+# 스펙 대비 구현 누락 갭 분석
 
 ## Overview
 

@@ -1,5 +1,5 @@
 ---
-name: fde:list
+name: gido:fde:list
 description: FDE 프로토타입 목록 및 상태 조회
 category: fde
 arguments: []
@@ -20,7 +20,7 @@ workflows:
       - gido:fde:serve
 ---
 
-# /gido:fde:list - FDE 프로토타입 목록
+# FDE 프로토타입 목록 및 상태 조회
 
 생성된 프로토타입 목록을 보여줍니다. Multi-Set 프로토타입의 Variant 정보도 표시합니다.
 

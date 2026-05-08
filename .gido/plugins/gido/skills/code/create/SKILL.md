@@ -1,5 +1,5 @@
 ---
-name: code:create
+name: gido:code:create
 description: 스펙 기반 TDD 코드 생성
 cli_command: gido code create <spec>
 category: code
@@ -40,7 +40,7 @@ workflows:
       - gido:verify
 ---
 
-# /gido:code:create - Spec to Code (TDD Generation)
+# 스펙 기반 TDD 코드 생성
 
 ## Overview
 
@@ -59,7 +59,6 @@ Generate implementation code from spec requirements using Test-Driven Developmen
 
 ## Tips
 
-- **아티팩트 확인**: 코드 생성 전 `.gido/artifacts/`에서 `consult_when`이 현재 작업과 관련된 아티팩트를 로드 (스키마, API 스펙, 명명 규칙 등)
 - **Validate First**: Always run `/gido:check:spec` before implementation
 - **Start with MVP**: Implement MVP tier first, add features incrementally
 - **One Task at a Time**: Complete RED-GREEN-REFACTOR before next task

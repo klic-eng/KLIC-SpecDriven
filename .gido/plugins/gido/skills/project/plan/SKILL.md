@@ -1,5 +1,5 @@
 ---
-name: project:plan
+name: gido:project:plan
 description: 티어별 계획
 cli_command: gido project plan [feature]
 category: project
@@ -28,18 +28,18 @@ related:
   - gido:spec
   - gido:check:spec
   - gido:code:create
-  - gido:tdd
+  - gido:code:tdd
 workflows:
   - name: "Planning Workflow"
     steps:
       - gido:spec
       - gido:check:spec
       - gido:project:plan
-      - gido:tdd
+      - gido:code:tdd
       - gido:code:create
 ---
 
-# /gido:project:plan - Tier-Based Implementation Planning
+# Tier-Based Implementation Planning
 
 ## Overview
 

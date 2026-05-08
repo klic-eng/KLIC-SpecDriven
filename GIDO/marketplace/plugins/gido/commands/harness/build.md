@@ -17,7 +17,7 @@ related:
   - gido:harness:verify
 ---
 
-# /harness:build - Harness Build
+# GIDO harness 구현 - corpus/tdd-implementer 패턴으로 테스트 우선 구현
 
 ## Overview
 

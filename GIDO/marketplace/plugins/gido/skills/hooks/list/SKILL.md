@@ -1,5 +1,5 @@
 ---
-name: hooks:list
+name: gido:hooks:list
 description: GIDO 이벤트 훅 등록 목록 조회
 cli_command: gido hooks list [options]
 category: hooks
@@ -34,7 +34,7 @@ workflows:
       - gido hooks run (test) or gido hooks remove
 ---
 
-# /gido:hooks:list - List Hooks
+# GIDO 이벤트 훅 등록 목록 조회
 
 ## Overview
 

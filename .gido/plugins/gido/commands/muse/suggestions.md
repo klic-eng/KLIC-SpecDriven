@@ -35,7 +35,7 @@ workflows:
       - Apply or dismiss
 ---
 
-# /gido:muse:suggestions - List Suggestions
+# MUSE 미처리 제안 목록 조회
 
 ## Overview
 

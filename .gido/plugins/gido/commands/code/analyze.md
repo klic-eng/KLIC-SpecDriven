@@ -34,7 +34,7 @@ workflows:
       - gido code analyze <path> --format svg
 ---
 
-# /gido:code:analyze - Code Dependency Analysis
+# 코드 구조·의존성·복잡도 분석
 
 ## Overview
 

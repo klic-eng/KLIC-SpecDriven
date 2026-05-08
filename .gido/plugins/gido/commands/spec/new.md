@@ -43,7 +43,7 @@ workflows:
       - gido:spec:validate
 ---
 
-# /gido:spec:new - 새 스펙 생성
+# 새 스펙 생성 (EARS + RFC 2119)
 
 
 ## 개요

@@ -39,7 +39,7 @@ workflows:
       - Verify hook works correctly
 ---
 
-# /gido:hooks:run - Run Hooks
+# GIDO 이벤트 훅 수동 실행
 
 ## Overview
 

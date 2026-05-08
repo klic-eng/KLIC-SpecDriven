@@ -45,7 +45,7 @@ workflows:
       - Implement with confidence
 ---
 
-# /gido:analyze:impact - Change Impact Analysis
+# 스펙 변경 시 코드 영향 범위 분석
 
 ## Overview
 

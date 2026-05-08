@@ -1,5 +1,5 @@
 ---
-name: brainstorm
+name: gido:brainstorm
 description: 브레인스토밍 + 심층질의
 arguments:
   - name: topic
@@ -16,7 +16,7 @@ arguments:
     required: false
 ---
 
-# /gido:brainstorm - 브레인스토밍
+# 브레인스토밍 + 심층질의
 
 아이디어 탐색, 대안 생성, 심층질의를 통한 설계 확정을 수행한다.
 

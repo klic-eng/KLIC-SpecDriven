@@ -21,7 +21,7 @@ related:
   - gido:code:review
 ---
 
-# /gido:analyze:learn — 코드베이스 → 인터랙티브 강좌
+# 코드베이스를 인터랙티브 HTML 강좌로 변환
 
 코드베이스를 분석하여 단일 HTML 인터랙티브 강좌 파일을 생성한다.
 

@@ -1,5 +1,5 @@
 ---
-name: muse:suggestions
+name: gido:muse:suggestions
 description: MUSE 미처리 제안 목록 조회
 cli_command: gido muse suggestions [options]
 category: muse
@@ -35,7 +35,7 @@ workflows:
       - Apply or dismiss
 ---
 
-# /gido:muse:suggestions - List Suggestions
+# MUSE 미처리 제안 목록 조회
 
 ## Overview
 

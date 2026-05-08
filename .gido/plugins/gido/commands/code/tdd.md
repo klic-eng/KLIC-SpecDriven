@@ -35,7 +35,7 @@ workflows:
       - gido:verify
 ---
 
-# /gido:tdd - Test-Driven Development Cycle
+# TDD 사이클
 
 ## Overview
 

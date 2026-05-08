@@ -1,6 +1,6 @@
 ---
 name: gido:code:trailer
-description: Generate structured git trailers for commit metadata (K-EVIDENCE aligned)
+description: 커밋 메타데이터 Git 트레일러 생성 (K-EVIDENCE)
 cli_command: gido code trailer [options]
 claude_only: true
 category: code
@@ -46,7 +46,7 @@ workflows:
       - gido:code:ship
 ---
 
-# /gido:code:trailer - Git Trailer Generator
+# 커밋 메타데이터 Git 트레일러 생성 (K-EVIDENCE)
 
 ## Overview
 

@@ -1,5 +1,5 @@
 ---
-name: sponte:setup
+name: gido:sponte:setup
 description: Sponte 자율 실험 루프 셋업 - 인터뷰 기반으로 .gido/sponte/ 디렉토리 구조를 생성
 cli_command: gido sponte setup --track <spec|code> [--preset <name>]
 category: sponte
@@ -24,7 +24,7 @@ related:
   - gido:sponte:status
 ---
 
-# /gido:sponte:setup - Sponte Setup
+# Sponte 자율 실험 루프 셋업 - 인터뷰 기반으로 .gido/sponte/ 디렉토리 구조를 생성
 
 
 ## Setup Interview

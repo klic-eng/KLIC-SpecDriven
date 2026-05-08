@@ -19,7 +19,7 @@ related:
   - gido:fde:brainstorm
 ---
 
-# /harness:ux - Harness UX
+# GIDO harness UX - 스펙 기반 UI 구현 설계 또는 FDE 데모 프로토타입
 
 ## 두 모드
 

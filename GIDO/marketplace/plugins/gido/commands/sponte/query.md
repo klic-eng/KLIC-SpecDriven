@@ -33,7 +33,7 @@ related:
   - gido:sponte:run
 ---
 
-# /gido:sponte:query
+# memory.md 세분화 쿼리 — failures, confirmed facts, hypotheses 상태별 조회
 
 
 ## 사용법

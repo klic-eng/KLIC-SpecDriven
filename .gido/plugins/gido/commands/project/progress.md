@@ -36,7 +36,7 @@ workflows:
       - Continue implementation
 ---
 
-# /gido:progress - Project Progress (기도북)
+# 진행률 (기도북)
 
 ## Overview
 

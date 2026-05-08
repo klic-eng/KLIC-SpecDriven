@@ -23,6 +23,7 @@ skills:
 
 fde-architect의 설계 문서를 받아 `.gido/prototypes/<name>/`에
 **브라우저에서 바로 열 수 있는 HTML/CSS/JS 프로토타입**을 생성한다.
+문서화 모드가 `separate`면 공통 참조 문서 `GIDO-DESIGN.md`, `GIDO-CSS-GUIDE.md`도 함께 생성한다.
 
 **모든 프로토타입은 오프라인에서 완전히 동작해야 한다. CDN 참조 절대 금지.**
 
@@ -162,6 +163,28 @@ fde-architect의 설계 문서를 받아 `.gido/prototypes/<name>/`에
 | RemixIcon 4.6 | `_vendor/fonts/RemixIcon/remixicon.css` | 아이콘 |
 
 ---
+
+## Separate 문서 생성 규칙
+
+문서화 모드가 `separate`일 때만 다음 2개 문서를 생성한다:
+- `.gido/prototypes/<name>/GIDO-DESIGN.md`
+- `.gido/prototypes/<name>/GIDO-CSS-GUIDE.md`
+
+### 템플릿 기준 파일
+- `templates/fde/GIDO-DESIGN.md`
+- `templates/fde/GIDO-CSS-GUIDE.md`
+
+### 생성 원칙
+- 두 문서는 위 템플릿 파일의 heading 순서와 section title을 유지한 채 placeholder를 채우는 방식으로 생성한다
+- 자유 형식으로 새 섹션명을 만들거나 순서를 바꾸지 않는다
+- `GIDO-DESIGN.md`는 서비스 에센스, 화면 구조, 정보 위계, 핵심 컴포넌트, 인터랙션/시연 포인트, 공통 설계 원칙/금지사항을 템플릿 섹션에 맞춰 채운다
+- `GIDO-CSS-GUIDE.md`는 팔레트, 디자인 토큰, 상태 색상 규칙, `layout.css`/`pages.css` 작성 원칙, `_vendor/fde` 사용 규칙, 커스텀 CSS 금지/권장 패턴을 템플릿 섹션에 맞춰 채운다
+
+### 생성 방식
+- 두 문서는 variant별로 중복 생성하지 않는다
+- multi-set이어도 `.gido/prototypes/<name>/` 루트에 1회만 생성한다
+- BRIEF의 `문서화 모드: separate`와 `참조 문서:` 항목에 맞춰 내용과 파일명을 유지한다
+- 템플릿 파일이 없으면 separate 문서를 임의 형식으로 만들지 말고 오류로 보고한다
 
 ## FDE CSS Framework
 

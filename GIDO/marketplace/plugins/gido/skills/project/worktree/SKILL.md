@@ -1,5 +1,5 @@
 ---
-name: project:worktree
+name: gido:project:worktree
 description: Git worktree 격리 작업 공간 관리
 cli_command: gido project worktree <action> [options]
 category: project
@@ -70,7 +70,7 @@ workflows:
       - gido:project:worktree finish
 ---
 
-# /gido:project:worktree - 격리 작업 공간 관리
+# Git worktree 격리 작업 공간 관리
 
 > 📎 [Project Worktree (Reference)](references/project-worktree-reference.md)
 

@@ -1,5 +1,5 @@
 ---
-name: muse:append
+name: gido:muse:append
 description: MUSE 메모리에 학습 엔트리 추가
 cli_command: gido muse append --type <type> --title <title> --content <content>
 category: muse
@@ -38,7 +38,7 @@ workflows:
       - Verify entry added
 ---
 
-# /gido:muse:append - Append to MUSE Files
+# MUSE 메모리에 학습 엔트리 추가
 
 ## Overview
 

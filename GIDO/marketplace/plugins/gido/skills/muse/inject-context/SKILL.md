@@ -1,5 +1,5 @@
 ---
-name: muse:inject-context
+name: gido:muse:inject-context
 description: MUSE 학습 컨텍스트를 세션에 주입
 cli_command: gido claude inject-context [options]
 category: muse
@@ -39,7 +39,7 @@ workflows:
       - Start Claude Code with context
 ---
 
-# /gido:claude:inject-context - Inject Context
+# MUSE 학습 컨텍스트를 세션에 주입
 
 ## Overview
 

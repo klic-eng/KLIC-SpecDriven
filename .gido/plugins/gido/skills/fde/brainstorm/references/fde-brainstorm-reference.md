@@ -32,6 +32,14 @@ IF Gate 4에서 사용자가 Brief를 승인하지 않으면,
 IF 에이전트 호출이 실패하면,
 시스템은 오류 원인을 사용자에게 **MUST** 보고하고, 재시도 여부를 **SHOULD** 확인한다.
 
+🟢 **[G-SFR-FDE-007]** MVP
+WHEN 브레인스토밍이 최종 Brief를 확정하기 전에 디자인 시스템/CSS 기준의 문서화 방식을 결정해야 할 때,
+시스템은 `embedded`(BRIEF 내부 포함) 또는 `separate`(`GIDO-DESIGN.md` + `GIDO-CSS-GUIDE.md` 고정 템플릿 기반 별도 문서 기대) 중 하나를 사용자 승인으로 **MUST** 확정한다.
+
+🟢 **[G-SFR-FDE-008]** MVP
+IF 최종 Brief에 별도 디자인 시스템/CSS 기준 문서가 승인되지 않았다면,
+downstream 단계는 그 문서를 임의 생성하거나 존재를 가정해서는 **MUST NOT** 한다.
+
 ## 대화형 설계 원칙
 
 ### 질문은 한 번에 하나씩
@@ -64,14 +72,22 @@ Gate와 에이전트 호출의 정확한 매핑:
     → 사용자가 변경하면 해당 값만 교체 (architect 재호출 불필요)
     → 사용자 승인 후 다음 단계 (--quick 시 스킵)
     ↓
+[Gate 3.5] 디자인 시스템/CSS 기준 문서화 모드 결정
+    → `embedded`(BRIEF 내부 포함) vs `separate`(`GIDO-DESIGN.md` + `GIDO-CSS-GUIDE.md` 고정 템플릿 기반 별도 문서 기대) 중 1개 선택
+    → multi-set이어도 실행 전역 1회만 결정
+    → 사용자 승인 후 다음 단계 (--quick 시 스킵, Gate 4에서 자동 추천값 명시)
+    ↓
 [Gate 4] 최종 Brief 전문 제시
-    → 사용자 최종 승인 후에만 파일 저장
+    → 문서화 모드를 포함한 최종 승인 후에만 파일 저장
 ```
 
-**Gate 2/3의 architect 결과 분할 규칙:**
-- architect 에이전트는 레이아웃 + 디자인 토큰 + 화면 목록을 일괄 반환한다
-- 오케스트레이터(brainstorm 커맨드)가 결과를 섹션별로 분할하여 Gate 2, Gate 3에 순차 제시한다
+**Gate 2/3/3.5의 architect 결과 분할 규칙:**
+- architect 에이전트는 레이아웃 + 디자인 토큰 + 화면 목록 + 문서화 판단에 필요한 기준 정보를 일괄 반환한다
+- 오케스트레이터(brainstorm 커맨드)가 결과를 섹션별로 분할하여 Gate 2, Gate 3, Gate 3.5에 순차 제시한다
 - Gate 3에서 사용자가 팔레트를 변경해도 architect를 재호출하지 않는다. 오케스트레이터가 Brief의 해당 값만 교체한다
+- Gate 3.5에서 `embedded`/`separate`를 확정하면, 오케스트레이터가 Brief에 그 결정을 기록한다
+- `separate`가 선택되면 Brief에는 `참조 문서: GIDO-DESIGN.md, GIDO-CSS-GUIDE.md`를 반드시 남긴다
+- `separate`는 자유 형식 문서가 아니라 고정 템플릿 기반 공통 문서 2개를 의미한다
 
 ### 팔레트-레이아웃 호환성 가드레일
 
@@ -93,7 +109,8 @@ Gate와 에이전트 호출의 정확한 매핑:
 
 ### `--quick` 모드 (빠른 실행)
 - 질문(Q1~Q4) 전부 스킵, 모든 결정을 LLM 자동 확정
-- Gate 1~3 스킵, **Gate 4(최종 Brief 확인)만 유지**
+- Gate 1~3.5 스킵, **Gate 4(최종 Brief 확인)만 유지**
+- 문서화 모드(`embedded`/`separate`)도 자동 추천하되, Gate 4 최종 Brief에 반드시 명시한다
 - 사용자가 "빨리 만들어줘", "바로 진행" 등을 요청하면 `--quick`과 동일하게 동작
 - 수정이 필요하면 Gate 4에서 사후 조정:
 
@@ -295,6 +312,8 @@ architect 에이전트가 일괄 반환한 결과를 섹션별로 분할하여 �
 **BRIEF 파일 규칙:**
 - 인코딩: 반드시 UTF-8
 - 팔레트 명시: `팔레트: {{한글명}} ({{palette-id}})` 형태로 반드시 포함
+- 문서화 모드 명시: `문서화 모드: embedded|separate`
+- `separate`면 참조 문서 명시: `참조 문서: GIDO-DESIGN.md, GIDO-CSS-GUIDE.md`
 - **승인 마커**: 파일 최상단에 `<!-- APPROVED: YYYY-MM-DDTHH:MM:SS -->` 삽입 (Gate 4 통과 증거)
 
 <HARD-GATE>
@@ -318,6 +337,8 @@ architect 에이전트가 일괄 반환한 결과를 섹션별로 분할하여 �
 | 경로 | `.gido/prototypes/{{name}}/YYYY-MM-DD-BRIEF.md` |
 | 트랙 | {{주 트랙}} |
 | 팔레트 | {{한글명}} ({{palette-id}}) |
+| 문서화 모드 | {{embedded|separate}} |
+| 참조 문서 | {{GIDO-DESIGN.md, GIDO-CSS-GUIDE.md 또는 "-"}} |
 | 레시피 | {{recipe}} |
 | 화면 수 | {{n}}개 |
 | 도메인 | {{산업군}} / {{기관 유형}} |
@@ -338,6 +359,9 @@ architect 에이전트가 일괄 반환한 결과를 섹션별로 분할하여 �
 | A | `YYYY-MM-DD-BRIEF-A.md` | {{트랙A}} | {{팔레트A}} | {{레이아웃A}} | {{톤A}} |
 | B | `YYYY-MM-DD-BRIEF-B.md` | {{트랙B}} | {{팔레트B}} | {{레이아웃B}} | {{톤B}} |
 | C | `YYYY-MM-DD-BRIEF-C.md` | {{트랙C}} | {{팔레트C}} | {{레이아웃C}} | {{톤C}} |
+
+| 공통 문서화 모드 | {{embedded|separate}} |
+| 공통 참조 문서 | {{GIDO-DESIGN.md, GIDO-CSS-GUIDE.md 또는 "-"}} |
 
 다음 단계: `/gido:fde:generate --name {{name}}`
 ```

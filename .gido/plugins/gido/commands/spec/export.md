@@ -32,7 +32,7 @@ workflows:
       - gido:spec:export
 ---
 
-# /gido:spec:export - 스펙 내보내기
+# 스펙 내보내기
 
 
 ## 개요

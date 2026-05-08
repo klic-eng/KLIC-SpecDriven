@@ -1,5 +1,5 @@
 ---
-name: analyze:learn-full
+name: gido:analyze:learn-full
 description: 코드베이스를 인터랙티브 HTML 강좌 폴더로 변환 (Full 모드)
 
   트리거:

@@ -31,7 +31,7 @@ workflows:
       - Build pattern knowledge
 ---
 
-# /gido:muse:init - Initialize MUSE Memory
+# MUSE 메모리 디렉토리 초기화
 
 ## Overview
 

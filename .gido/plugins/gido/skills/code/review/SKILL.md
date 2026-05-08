@@ -1,5 +1,5 @@
 ---
-name: code:review
+name: gido:code:review
 description: 스펙 준수 기반 코드 리뷰
 cli_command: gido code review [path]
 category: code
@@ -35,7 +35,7 @@ workflows:
       - gido:verify
 ---
 
-# /gido:code:review - Code Review
+# 스펙 준수 기반 코드 리뷰
 
 ## Overview
 
@@ -52,13 +52,11 @@ Review implemented code for spec compliance, TDD verification, and quality stand
 
 ## Tips
 
-- **아티팩트 확인**: 리뷰 전 `.gido/artifacts/`에서 관련 아티팩트 로드 (아키텍처 결정, 명명 규칙 등)
 - **Review Early**: Catch issues during TDD, not after
 - **Check Spec First**: Verify spec compliance before quality
 - **Use Strict Mode**: For important features or CI/CD
 - **Document Exceptions**: Why MEDIUM issues were deferred
 - **Focus on CRITICAL**: Don't get stuck on LOW issues
-- **구조집약 검사**: 제거시험으로 통과모듈 식별, 집약도 평가, 분기점 확인
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 

@@ -40,7 +40,7 @@ workflows:
       - gido:analyze:reverse finalize
 ---
 
-# /gido:analyze:reverse - Legacy Code Reverse Engineering
+# 기존 코드에서 스펙 역추출
 
 ## Overview
 

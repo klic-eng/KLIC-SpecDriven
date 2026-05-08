@@ -1,5 +1,5 @@
 ---
-name: spec
+name: gido:spec
 description: 스펙 작성
 cli_command: gido spec new <name>
 category: spec
@@ -16,16 +16,8 @@ arguments:
     description: Strict validation mode
     required: false
     type: boolean
-  - name: --chobo
-    description: Non-developer PDCA mode
-    required: false
-    type: boolean
   - name: --interactive
     description: Interactive mode with 5-stage prompts (steering, requirements, design, tasks, acceptance)
-    required: false
-    type: boolean
-  - name: --auto-classify
-    description: Auto-classify task size and PDCA level
     required: false
     type: boolean
 examples:
@@ -58,7 +50,7 @@ workflows:
       - gido:project:plan
 ---
 
-# /gido:spec - Spec (기도) Writing
+# 스펙 작성
 
 ## Overview
 

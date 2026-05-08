@@ -30,7 +30,7 @@ workflows:
       - Use in Claude Code
 ---
 
-# /gido:claude:muse - Claude Code MUSE Integration
+# MUSE 학습 결과를 Claude 스킬로 연동
 
 ## Overview
 

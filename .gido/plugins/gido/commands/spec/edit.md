@@ -37,7 +37,7 @@ workflows:
       - gido:spec:validate
 ---
 
-# /gido:spec:edit - 스펙 편집
+# 스펙 편집 (문서 수정)
 
 
 ## 개요

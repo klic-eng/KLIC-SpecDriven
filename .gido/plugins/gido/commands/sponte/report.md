@@ -21,7 +21,7 @@ related:
   - gido:sponte:strategy
 ---
 
-# /gido:sponte:report - Sponte Report
+# Sponte 실험 히스토리 보고서 생성
 
 
 ## Report Contents

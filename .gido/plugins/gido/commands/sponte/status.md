@@ -13,7 +13,7 @@ related:
   - gido:sponte:resume
 ---
 
-# /gido:sponte:status - Sponte Status
+# Sponte 양 트랙 현재 상태 요약
 
 
 ## Output

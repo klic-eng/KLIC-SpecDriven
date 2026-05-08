@@ -36,7 +36,7 @@ related:
   - gido:project:status
 ---
 
-# /gido:analyze:review
+# 주간 리뷰 — 커밋 히스토리, 스펙 진행률, Sponte 실험 결과 종합 분석
 
 주간 리뷰 시스템. gstack `/retro` + GIDO 스펙/Sponte 통합.
 

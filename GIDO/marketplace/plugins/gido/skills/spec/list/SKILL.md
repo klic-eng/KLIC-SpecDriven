@@ -1,5 +1,5 @@
 ---
-name: spec:list
+name: gido:spec:list
 description: 스펙 목록 조회
 cli_command: gido spec list
 category: spec
@@ -30,7 +30,7 @@ workflows:
       - gido:spec:status
 ---
 
-# /gido:spec:list - 스펙 목록 조회
+# 스펙 목록 조회
 
 
 ## 개요

@@ -41,14 +41,40 @@ for cmd_file in "$COMMANDS_DIR"/**/*.md "$COMMANDS_DIR"/*.md; do
   built_paths["$skill_dir"]=1
 
   mkdir -p "$skill_dir"
-  # Copy and strip gido: prefix from name field (commands/ use full path, skills/ use local name)
-  sed 's/^name: gido:/name: /' "$cmd_file" > "$skill_dir/SKILL.md"
+  cp "$cmd_file" "$skill_dir/SKILL.md"
   echo "  ✓ ${rel_path} -> ${skill_dir#$SKILLS_DIR/}/SKILL.md"
   built_count=$((built_count + 1))
 done
 
 cmd_count=$(find "$COMMANDS_DIR" -name "*.md" -type f ! -name 'SKILL.md' | wc -l | tr -d ' ')
 skill_count=$(find "$SKILLS_DIR" -name 'SKILL.md' -type f | wc -l | tr -d ' ')
+
+# Remove .claude-plugin/commands if present — skills/ is the sole skill source
+CLAUDE_PLUGIN_COMMANDS="$SCRIPT_DIR/.claude-plugin/commands"
+if [ -L "$CLAUDE_PLUGIN_COMMANDS" ] || [ -d "$CLAUDE_PLUGIN_COMMANDS" ]; then
+  rm -rf "$CLAUDE_PLUGIN_COMMANDS"
+  echo "🗑  removed .claude-plugin/commands (skills/ is the sole source)"
+fi
+
+# Ensure .claude-plugin/skills is a symlink to ../skills (not a separate directory)
+CLAUDE_PLUGIN_SKILLS="$SCRIPT_DIR/.claude-plugin/skills"
+if [ ! -L "$CLAUDE_PLUGIN_SKILLS" ]; then
+  echo ""
+  echo "🔗 Fixing .claude-plugin/skills symlink..."
+  # Copy any unique files from the stale directory before removing
+  if [ -d "$CLAUDE_PLUGIN_SKILLS" ]; then
+    for entry in "$CLAUDE_PLUGIN_SKILLS"/*/; do
+      dir_name="$(basename "$entry")"
+      if [ ! -d "$SKILLS_DIR/$dir_name" ]; then
+        cp -r "$entry" "$SKILLS_DIR/$dir_name"
+        echo "   rescued: $dir_name"
+      fi
+    done
+    rm -rf "$CLAUDE_PLUGIN_SKILLS"
+  fi
+  ln -s ../skills "$CLAUDE_PLUGIN_SKILLS"
+  echo "   ✓ .claude-plugin/skills -> ../skills"
+fi
 
 echo ""
 echo "✅ Build complete!"

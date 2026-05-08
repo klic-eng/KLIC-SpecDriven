@@ -48,7 +48,7 @@ workflows:
       - gido:check:compliance
 ---
 
-# /gido:check:security - Security Vulnerability Scanner
+# OWASP Top 10 기반 보안 취약점 검사
 
 ## Overview
 

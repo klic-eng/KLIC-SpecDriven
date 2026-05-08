@@ -35,7 +35,7 @@ workflows:
       - Review in browser
 ---
 
-# /gido:fde:serve - FDE 프로토타입 프리뷰
+# FDE 프로토타입 로컬 프리뷰 서버 - 브라우저에서 바로 확인
 
 
 ## 실행 흐름

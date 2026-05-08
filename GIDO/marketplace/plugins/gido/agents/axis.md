@@ -19,22 +19,14 @@ skills:
   - gido/project:implement
   - gido/project:init
   - gido/project:plan
+  - gido/project:progress
   - gido/project:status
   - gido/project:workflow
-  - gido/flow
-  - gido/auto
   - gido/spec
+  - gido/spec:new
   - gido/init
-  - gido/new
-  - gido/next
   - gido/brainstorm
-  - gido/convert
-  - gido/progress
-  - gido/status
-  - gido/guide
   - gido/help
-  - gido/archive
-  - gido/list
   - gido/util:export
   - gido/util:list
   - gido/util:search
@@ -98,23 +90,15 @@ triggers:
 - `project:status` - 프로젝트 상태 확인
 - `project:workflow` - 병렬 에이전트 워크플로우
 
-#### 워크플로우 (flow, auto)
-
-- `flow` - 병렬/순차 에이전트 오케스트레이션
-- `auto` - 완전 자동화 실행
-
 #### 스펙 라이프사이클
 
 - `spec` - 스펙 작성
+- `spec:new` - 새 스펙 생성
 - `brainstorm` - 브레인스토밍
-- `convert` - 스펙 변환
-- `new` / `init` - 새 스펙/프로젝트 생성
-- `next` - 다음 단계 안내
 
 #### 상태/도움
 
-- `progress` - 프로젝트 진행률
-- `status` - 상태 확인 (chobo:status 포함)
+- `project:progress` - 프로젝트 진행률
 - `guide` - 사용 가이드
 - `help` - 명령어 도움말
 
@@ -122,7 +106,6 @@ triggers:
 
 - `util:export` / `util:list` / `util:search` - 스펙 검색/조회/내보내기
 - `tools:list` - 도구 목록
-- `archive` / `list` - 데이터 관리
 
 ### Delegation Protocol
 

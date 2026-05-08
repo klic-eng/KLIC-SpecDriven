@@ -14,12 +14,12 @@ examples:
   - command: gido harness ux "병원 예약 시스템 고객 PT용 데모"
     description: Mode A — FDE HTML/CSS/JS 독립 프로토타입
 related:
-  - harness:coord
-  - harness:build
+  - gido:harness:coord
+  - gido:harness:build
   - gido:fde:brainstorm
 ---
 
-# /harness:ux - Harness UX
+# GIDO harness UX - 스펙 기반 UI 구현 설계 또는 FDE 데모 프로토타입
 
 ## 두 모드
 

@@ -2,7 +2,7 @@
 A spec-driven development tool that makes Test-Driven Development accessible to everyone through simplified workflows.
 
 ## Philosophy
-- **Simple specs, formal implementation**: PMs write Chobo (PDCA), developers implement GIDO (EARS + RFC 2119)
+- **Simple specs, formal implementation**: Developers implement GIDO (EARS + RFC 2119)
 - **Bridge worlds**: Translate between non-technical requirements and formal specifications
 - **Quality through automation**: Automated validation, testing, and compliance checking
 - **Learning continuously**: MUSE system learns from every session and codebase
@@ -14,7 +14,6 @@ We are a Rust-based command-line tool for spec-driven development. We use:
 - EARS (Easy Approach to Requirements Syntax) for clear requirements
 - RFC 2119 keywords (MUST/SHOULD/MAY) for unambiguous specifications
 - TDD (Test-Driven Development) for quality code
-- PDCA workflow for non-developers
 
 ## Values
 - **Quality First**: No compromise on code quality, ever
@@ -137,17 +136,6 @@ gido muse read --type memory
 - Related command references
 - Workflow diagrams
 
-### Session 2026-02-08: Chobo PDCA Implementation
-**Pattern Learned**: PDCA for non-developers
-- Chobo (simplified) → GIDO (formal) conversion
-- 5-file structure: requirements, design, tasks, acceptance, report
-- Successfully tested with PM users
-
-**Key Insight**: Language and complexity matter
-- Non-developers find EARS + RFC 2119 intimidating
-- Simple conversational format works better for PMs
-- Conversion bridge enables developer handoff
-
 ### Session 2026-02-07: MUSE System Design
 **Pattern Learned**: Self-reinforcement learning
 - instincts.jsonl for atomic patterns
@@ -185,7 +173,6 @@ gido muse read --type heartbeat
 | 2026-02-09 16:45 | Skill Extraction | Extracted error-handling skill | +1 skill |
 | 2026-02-09 15:30 | Spec Refinement | Completed Tier 5 skills (9 Chobo commands) | +9 skills |
 | 2026-02-09 14:30 | MUSE Init | Initialized MUSE memory system | System ready |
-| 2026-02-08 10:00 | Chobo Creation | Created PDCA workflow for PMs | +1 workflow |
 | 2026-02-07 09:15 | Rule Addition | Added K-THINK-001 (English thinking) | +1 rule |
 
 

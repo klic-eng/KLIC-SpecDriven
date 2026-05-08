@@ -56,7 +56,7 @@ workflows:
       - Verify
 ---
 
-# /gido:project:workflow - Workflow Management
+# 프로젝트 워크플로우 설정·관리
 
 > 📎 [Project Workflow (Reference)](references/project-workflow-reference.md)
 

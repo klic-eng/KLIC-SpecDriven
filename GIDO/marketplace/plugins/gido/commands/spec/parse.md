@@ -29,7 +29,7 @@ workflows:
       - gido:analyze:mapping
 ---
 
-# /gido:spec:parse - 스펙 파싱
+# 스펙 파싱 (마크다운 → JSON)
 
 
 ## 개요

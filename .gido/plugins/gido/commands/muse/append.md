@@ -38,7 +38,7 @@ workflows:
       - Verify entry added
 ---
 
-# /gido:muse:append - Append to MUSE Files
+# MUSE 메모리에 학습 엔트리 추가
 
 ## Overview
 

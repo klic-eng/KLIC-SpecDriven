@@ -49,7 +49,7 @@ workflows:
       - gido:code:review
 ---
 
-# /gido:check:quality - Code Quality Analysis
+# 코드 품질 분석 — 복잡도, 중복, 린트
 
 ## Overview
 

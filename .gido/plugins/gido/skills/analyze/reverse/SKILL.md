@@ -1,5 +1,5 @@
 ---
-name: analyze:reverse
+name: gido:analyze:reverse
 description: 기존 코드에서 스펙 역추출
 cli_command: gido analyze reverse <action> [target]
 category: analyze
@@ -40,7 +40,7 @@ workflows:
       - gido:analyze:reverse finalize
 ---
 
-# /gido:analyze:reverse - Legacy Code Reverse Engineering
+# 기존 코드에서 스펙 역추출
 
 ## Overview
 

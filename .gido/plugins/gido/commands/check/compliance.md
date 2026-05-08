@@ -48,7 +48,7 @@ workflows:
       - gido:verify
 ---
 
-# /gido:check:compliance - Constitution Compliance Verification
+# AI 기본법(K-LAW) 준수 검사
 
 ## Overview
 

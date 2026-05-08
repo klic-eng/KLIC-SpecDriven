@@ -49,7 +49,7 @@ workflows:
       - gido:muse:suggest
 ---
 
-# /gido:muse:analyze - MUSE Pattern Analysis
+# MUSE 코드베이스 패턴 추출·분석
 
 ## Overview
 

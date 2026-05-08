@@ -1,5 +1,5 @@
 ---
-name: tools:list
+name: gido:tools:list
 description: GIDO 사용 가능 도구·스킬 전체 목록
 cli_command: gido tools list [options]
 category: tools
@@ -28,7 +28,7 @@ workflows:
       - Use tool in workflow
 ---
 
-# /gido:tools:list - Available Tools
+# GIDO 사용 가능 도구·스킬 전체 목록
 
 ## Overview
 

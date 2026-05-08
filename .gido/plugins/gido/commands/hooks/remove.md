@@ -35,7 +35,7 @@ workflows:
       - gido hooks remove
 ---
 
-# /gido:hooks:remove - Remove Hooks
+# GIDO 이벤트 훅 삭제
 
 ## Overview
 

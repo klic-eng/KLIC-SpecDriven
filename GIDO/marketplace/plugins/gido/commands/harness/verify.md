@@ -18,7 +18,7 @@ related:
   - gido:harness:build
 ---
 
-# /harness:verify - Harness Verify
+# GIDO harness 검증 - veritas 패턴으로 quality/security/spec/verify 게이트 수행
 
 ## Overview
 

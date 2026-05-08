@@ -22,7 +22,7 @@ workflows:
       - gido:analyze:sync
 ---
 
-# /gido:spec:status - 스펙 상태 확인
+# 스펙 상태 확인
 
 ## 개요
 

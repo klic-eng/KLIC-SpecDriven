@@ -34,7 +34,7 @@ workflows:
       - gido hooks run (test) or gido hooks remove
 ---
 
-# /gido:hooks:list - List Hooks
+# GIDO 이벤트 훅 등록 목록 조회
 
 ## Overview
 

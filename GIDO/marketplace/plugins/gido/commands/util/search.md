@@ -48,7 +48,7 @@ workflows:
       - Edit or implement
 ---
 
-# /gido:util:search - Spec and Code Search
+# 스펙 키워드 전문 검색
 
 ## Overview
 

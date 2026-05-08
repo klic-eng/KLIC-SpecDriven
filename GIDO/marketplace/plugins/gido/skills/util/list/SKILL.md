@@ -1,5 +1,5 @@
 ---
-name: util:list
+name: gido:util:list
 description: 스펙·매핑·템플릿 목록 조회
 cli_command: gido util list <target> [options]
 category: util
@@ -43,7 +43,7 @@ workflows:
       - View details or edit
 ---
 
-# /gido:util:list - Resource Listing
+# 스펙·매핑·템플릿 목록 조회
 
 ## Overview
 

@@ -42,7 +42,7 @@ workflows:
       - Track improvements over time
 ---
 
-# /gido:quality:report - Quality Report Generation
+# 프로젝트 전체 품질 종합 리포트
 
 ## Overview
 

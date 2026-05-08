@@ -41,7 +41,7 @@ workflows:
       - gido:check:quality (verify)
 ---
 
-# /gido:code:fix - Auto-Fix Quality Issues
+# 품질 이슈 LLM 자동 수정
 
 ## Overview
 

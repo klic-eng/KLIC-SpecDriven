@@ -16,7 +16,7 @@ related:
   - gido:harness:build
 ---
 
-# /harness:plan - Harness Plan
+# GIDO harness 설계 - contra/radix/astra/lex/summa 패턴으로 설계 선택지 정리
 
 ## Overview
 

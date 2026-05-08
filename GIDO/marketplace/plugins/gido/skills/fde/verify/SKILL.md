@@ -1,5 +1,5 @@
 ---
-name: fde:verify
+name: gido:fde:verify
 description: FDE 프로토타입 BRIEF 준수·가이드 위반 검증
 category: fde
 arguments:
@@ -32,7 +32,7 @@ related:
   - gido:check:security
 ---
 
-# /gido:fde:verify - FDE 프로토타입 검증
+# FDE 프로토타입 BRIEF 준수·가이드 위반 검증
 
 
 ## 실행 절차
@@ -59,6 +59,7 @@ related:
 - CDN/외부 URL 존재 여부
 - BRIEF의 화면명이 실제 section/data-page에 반영되었는지
 - BRIEF의 팔레트/폰트 요구가 `<head>` 및 스타일에 반영되었는지
+- BRIEF의 `문서화 모드:`와 그에 따른 기준 정보/별도 문서 참조가 일관되는지
 - CSS/JS 파일 수와 파일명 규칙 준수 여부
 - 금지 패턴 존재 여부:
   - `classList.add('dark')`
@@ -68,6 +69,13 @@ related:
   - `--color-text-primary`
   - `tippy(` 직접 호출
   - `new Notyf(` 직접 호출
+
+문서화 모드별 추가 검증:
+- `embedded`: BRIEF 내부에 토큰/컴포넌트/레이아웃 기준이 존재하는지 확인
+- `separate`: BRIEF가 참조한 `GIDO-DESIGN.md`, `GIDO-CSS-GUIDE.md`가 실제로 존재하는지 확인
+- `separate`: 두 문서가 variant 내부가 아니라 `.gido/prototypes/{{name}}/` 루트 공통 문서로 생성되었는지 확인
+- `separate`: `GIDO-DESIGN.md`에 최소 필수 heading(`# GIDO-DESIGN`, `## 1. 서비스 에센스`, `## 2. 화면 구조`, `## 3. 정보 위계 원칙`, `## 4. 핵심 컴포넌트 체계`, `## 5. 인터랙션 / 시연 포인트`, `## 6. 공통 설계 원칙`, `## 7. 공통 금지사항`)이 존재하는지 확인
+- `separate`: `GIDO-CSS-GUIDE.md`에 최소 필수 heading(`# GIDO-CSS-GUIDE`, `## 1. 팔레트`, `## 2. 디자인 토큰`, `## 3. 상태 색상 규칙`, `## 4. layout.css 작성 원칙`, `## 5. pages.css 작성 원칙`, `## 6. _vendor/fde 사용 규칙`, `## 7. 커스텀 CSS 금지 / 권장 패턴`)이 존재하는지 확인
 
 ### Step 4: Context7 교차 검토
 

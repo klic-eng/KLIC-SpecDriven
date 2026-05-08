@@ -22,7 +22,7 @@ related:
   - gido:harness:review
 ---
 
-# /harness:coord - Harness Coord
+# GIDO harness 조율 - 요청을 triage/plan/build/ux/verify/review로 라우팅
 
 ## Overview
 

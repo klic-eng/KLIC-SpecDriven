@@ -1,5 +1,5 @@
 ---
-name: spec:edit
+name: gido:spec:edit
 description: 스펙 편집 (문서 수정)
 cli_command: gido spec edit <name>
 category: spec
@@ -37,7 +37,7 @@ workflows:
       - gido:spec:validate
 ---
 
-# /gido:spec:edit - 스펙 편집
+# 스펙 편집 (문서 수정)
 
 
 ## 개요

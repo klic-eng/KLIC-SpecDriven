@@ -42,7 +42,7 @@ workflows:
       - gido:verify
 ---
 
-# /gido:analyze:gap - Spec vs Implementation Gap Analysis
+# 스펙 대비 구현 누락 갭 분석
 
 ## Overview
 

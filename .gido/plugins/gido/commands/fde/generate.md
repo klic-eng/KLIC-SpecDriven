@@ -44,7 +44,7 @@ workflows:
       - gido:fde:export
 ---
 
-# /gido:fde:generate - FDE 프로토타입 생성
+# FDE 프로토타입 생성 - Design Brief를 기반으로 HTML/CSS/JS 목업 UI 생성
 
 
 ## 실행 절차 (반드시 이 순서를 따른다)
@@ -98,7 +98,13 @@ BRIEF_C=$(ls -1 "$PROTO_DIR"/????-??-??-BRIEF-C.md 2>/dev/null | sort -r | head 
    - 사용자가 승인하면 → 정상 진행
    - 사용자가 거부하면 → `/gido:fde:brainstorm`으로 팔레트를 변경하라고 안내하고 중단
 
-5. 해당 BRIEF 파일이 없으면:
+5. **문서화 모드 검증**: BRIEF에 `문서화 모드:` 항목이 있는지 확인한다.
+   - `embedded`면 → BRIEF 내부 기준만 근거로 생성하고, 별도 디자인 시스템/CSS 기준 문서를 기대하거나 임의 생성하지 않는다
+   - `separate`면 → BRIEF에 `GIDO-DESIGN.md`, `GIDO-CSS-GUIDE.md`의 역할/파일명 규칙 또는 경로 정보가 있는지 확인한다
+   - `separate`인데 두 문서의 참조 정보가 없으면 → 사용자에게 경고: "이 BRIEF는 GIDO-DESIGN.md / GIDO-CSS-GUIDE.md를 기대하지만 참조 정보가 없습니다. 그래도 진행하시겠습니까?"
+   - 항목이 없으면 → 레거시 BRIEF로 간주하고 BRIEF 본문만 근거로 진행하되, 문서화 모드가 명시되지 않았음을 사용자에게 알린다
+
+6. 해당 BRIEF 파일이 없으면:
    - brief 인자가 있으면 인라인 설명 사용. 이때 반드시 경고를 표시한다:
      "경고: 인라인 brief는 brainstorm Gate 프로세스를 우회합니다. HARD-GATE 준수 책임은 사용자에게 있습니다. 그래도 진행하시겠습니까?"
    - 사용자가 거부하면 → `/gido:fde:brainstorm`을 먼저 실행하라고 안내하고 중단
@@ -128,6 +134,17 @@ if [ ! -d ".gido/prototypes/_vendor/fde" ]; then
 fi
 ```
 
+### Step 1.6: 문서화 모드별 산출물 결정
+
+- `embedded`면 → 프로토타입 HTML/CSS/JS만 생성한다
+- `separate`면 → 프로토타입 HTML/CSS/JS와 함께 다음 공통 문서를 template-backed output으로 추가 생성한다:
+  - `.gido/prototypes/{{name}}/GIDO-DESIGN.md`
+  - `.gido/prototypes/{{name}}/GIDO-CSS-GUIDE.md`
+- `separate`일 때는 다음 템플릿 파일이 실제로 존재해야 한다. 없으면 경고 후 중단한다:
+  - `templates/fde/GIDO-DESIGN.md`
+  - `templates/fde/GIDO-CSS-GUIDE.md`
+- multi-set이어도 위 두 문서는 실행 전역 공통 문서로 1회만 생성한다
+
 ### Step 2: fde-designer 에이전트 호출
 
 1. Read 도구로 `.claude/agents/gido/fde-designer.md` 파일을 읽는다
@@ -144,6 +161,13 @@ fi
 [작업 요청]
 출력 경로: {{위 표의 출력 경로}}
 오프라인 모드: {{--offline | false}}
+문서화 모드: {{BRIEF의 문서화 모드}}
+공통 문서 경로:
+- `.gido/prototypes/{{name}}/GIDO-DESIGN.md`
+- `.gido/prototypes/{{name}}/GIDO-CSS-GUIDE.md`
+공통 문서 템플릿 경로:
+- `templates/fde/GIDO-DESIGN.md`
+- `templates/fde/GIDO-CSS-GUIDE.md`
 
 위 에이전트 지시문의 "출력 구조"와 "코드 원칙"에 따라
 프로토타입 파일을 생성해주세요.
@@ -179,6 +203,9 @@ tokens.css, layout.css, components/pages/responsive 계층에 정확히 반영�
 3. js/data.js -> js/components.js -> js/interactions.js -> js/app.js
 4. index.html (모든 화면을 섹션으로 포함하는 SPA)
 5. assets/favicon.svg
+6. 문서화 모드가 `separate`면 공통 문서도 템플릿 기준으로 생성:
+   - `.gido/prototypes/{{name}}/GIDO-DESIGN.md` ← `templates/fde/GIDO-DESIGN.md`
+   - `.gido/prototypes/{{name}}/GIDO-CSS-GUIDE.md` ← `templates/fde/GIDO-CSS-GUIDE.md`
 
 모든 파일 생성 후 파일 목록을 보고해주세요.
 ```

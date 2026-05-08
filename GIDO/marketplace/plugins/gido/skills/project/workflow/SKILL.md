@@ -1,5 +1,5 @@
 ---
-name: project:workflow
+name: gido:project:workflow
 description: 프로젝트 워크플로우 설정·관리
 cli_command: gido project workflow <action> [args]
 category: project
@@ -56,7 +56,7 @@ workflows:
       - Verify
 ---
 
-# /gido:project:workflow - Workflow Management
+# 프로젝트 워크플로우 설정·관리
 
 > 📎 [Project Workflow (Reference)](references/project-workflow-reference.md)
 

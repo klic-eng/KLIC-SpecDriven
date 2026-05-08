@@ -12,11 +12,11 @@ examples:
   - command: gido harness triage "인증 기능 추가해줘"
     description: 자연어 요청을 분류된 작업으로 변환
 related:
-  - harness:coord
-  - harness:plan
+  - gido:harness:coord
+  - gido:harness:plan
 ---
 
-# /harness:triage - Harness Triage
+# GIDO harness 분류 - 사용자 요청을 작업 유형으로 분류
 
 ## Overview
 

@@ -35,7 +35,7 @@ workflows:
       - gido:verify
 ---
 
-# /gido:code:review - Code Review
+# 스펙 준수 기반 코드 리뷰
 
 ## Overview
 

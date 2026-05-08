@@ -1,5 +1,5 @@
 ---
-name: harness:review
+name: gido:harness:review
 description: GIDO harness 리뷰 - ratio/sponte 패턴으로 반복 이슈·패턴·실험 결과 리뷰
 cli_command: gido harness review [scope]
 category: harness
@@ -14,11 +14,11 @@ examples:
   - command: gido harness review experiment
     description: Sponte 실험 결과 리뷰
 related:
-  - harness:coord
+  - gido:harness:coord
   - gido:sponte:report
 ---
 
-# /harness:review - Harness Review
+# GIDO harness 리뷰 - ratio/sponte 패턴으로 반복 이슈·패턴·실험 결과 리뷰
 
 ## Overview
 

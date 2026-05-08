@@ -12,11 +12,11 @@ examples:
   - command: gido harness plan "인증 방식 선택"
     description: 다각도 분석으로 설계 선택지 정리
 related:
-  - harness:coord
-  - harness:build
+  - gido:harness:coord
+  - gido:harness:build
 ---
 
-# /harness:plan - Harness Plan
+# GIDO harness 설계 - contra/radix/astra/lex/summa 패턴으로 설계 선택지 정리
 
 ## Overview
 

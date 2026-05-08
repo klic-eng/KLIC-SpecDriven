@@ -35,7 +35,7 @@ workflows:
       - Deliver ZIP to client
 ---
 
-# /gido:fde:export - FDE 프로토타입 내보내기
+# FDE 프로토타입 ZIP 내보내기 - 고객 전달용 압축 파일 생성
 
 
 ## 실행 흐름

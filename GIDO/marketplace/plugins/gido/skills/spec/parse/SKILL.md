@@ -1,5 +1,5 @@
 ---
-name: spec:parse
+name: gido:spec:parse
 description: 스펙 파싱 (마크다운 → JSON)
 cli_command: gido spec parse [name]
 category: spec
@@ -29,7 +29,7 @@ workflows:
       - gido:analyze:mapping
 ---
 
-# /gido:spec:parse - 스펙 파싱
+# 스펙 파싱 (마크다운 → JSON)
 
 
 ## 개요

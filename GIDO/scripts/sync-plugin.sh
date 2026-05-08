@@ -62,6 +62,19 @@ ensure_marketplace_and_plugin() {
 
   claude plugins install "${PLUGIN_REF}" >/dev/null
   echo "  ✓ plugin installed"
+
+  # Expose all 81 commands globally via ~/.claude/commands/gido symlink
+  # Without this, only root-level skills (~11) appear in global tab-complete
+  local cache_commands
+  cache_commands="$(claude plugins list 2>/dev/null | grep -o '/[^ ]*gido[^ ]*/0\.[0-9.]*' | head -1)/commands" || true
+  if [[ -z "$cache_commands" || ! -d "$cache_commands" ]]; then
+    cache_commands="$(find ~/.claude/plugins/cache/gido-marketplace/gido -maxdepth 2 -name commands -type d 2>/dev/null | head -1)"
+  fi
+  if [[ -d "$cache_commands" ]]; then
+    mkdir -p ~/.claude/commands
+    ln -sf "$cache_commands" ~/.claude/commands/gido
+    echo "  ✓ ~/.claude/commands/gido → global slash commands ($(find "$cache_commands" -name "*.md" ! -name "SKILL.md" | wc -l | tr -d ' ') cmds)"
+  fi
 }
 
 do_sync() {
@@ -125,8 +138,11 @@ do_sync() {
     while IFS= read -r skill_md; do
       local rel_path="${skill_md#${DST}/skills/}"
       local skill_path="${rel_path%/SKILL.md}"
+      local dest="${cp_skills}/${skill_path}/SKILL.md"
       mkdir -p "${cp_skills}/${skill_path}/"
-      cp "$skill_md" "${cp_skills}/${skill_path}/SKILL.md"
+      # Skip if source and dest resolve to the same file (symlink overlap)
+      [[ "$(realpath "$skill_md" 2>/dev/null)" == "$(realpath "$dest" 2>/dev/null)" ]] && continue
+      cp "$skill_md" "$dest"
     done < <(find "${DST}/skills" -name "SKILL.md")
     echo "  ✓ .claude-plugin/skills/ SKILL.md synced"
   fi
@@ -137,8 +153,10 @@ do_sync() {
     local rel_path
     rel_path="${skill_md#${SRC}/skills/}"
     local skill_path="${rel_path%/SKILL.md}"
-    # Skip if this skill has a corresponding command (it gets rebuilt)
-    if [[ -f "${SRC}/commands/${skill_path}.md" ]] || [[ -d "${SRC}/commands/${skill_path}" ]]; then
+    # Skip only if there's a flat command file (it gets rebuilt by build-skills.sh)
+    # Don't skip for directory-only matches: root group skills (e.g. skills/quality/SKILL.md)
+    # are manual even when commands/quality/ directory exists
+    if [[ -f "${SRC}/commands/${skill_path}.md" ]]; then
       continue
     fi
     mkdir -p "${DST}/skills/${skill_path}/"

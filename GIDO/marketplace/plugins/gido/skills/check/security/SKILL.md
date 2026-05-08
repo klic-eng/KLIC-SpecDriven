@@ -1,5 +1,5 @@
 ---
-name: check:security
+name: gido:check:security
 description: OWASP Top 10 기반 보안 취약점 검사
 cli_command: gido check security <path>
 category: check
@@ -48,7 +48,7 @@ workflows:
       - gido:check:compliance
 ---
 
-# /gido:check:security - Security Vulnerability Scanner
+# OWASP Top 10 기반 보안 취약점 검사
 
 ## Overview
 

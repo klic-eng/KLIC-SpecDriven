@@ -13,10 +13,9 @@ tools:
   - Task
 skills:
   - gido
-  - gido/flow
   - gido/project:workflow
-  - gido/progress
-  - gido/status
+  - gido/project:progress
+  - gido/project:status
 ---
 
 # GIDO Harness Coord (조율)

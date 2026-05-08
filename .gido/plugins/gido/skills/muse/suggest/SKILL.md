@@ -1,5 +1,5 @@
 ---
-name: muse:suggest
+name: gido:muse:suggest
 description: MUSE 패턴 기반 스킬·규칙·훅 제안
 cli_command: gido muse suggest [options]
 category: muse
@@ -34,7 +34,7 @@ workflows:
       - gido:muse:evolve or gido:muse:append
 ---
 
-# /gido:muse:suggest - Generate Suggestions
+# MUSE 패턴 기반 스킬·규칙·훅 제안
 
 ## Overview
 

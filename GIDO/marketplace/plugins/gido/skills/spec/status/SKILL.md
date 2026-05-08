@@ -1,5 +1,5 @@
 ---
-name: spec:status
+name: gido:spec:status
 description: 스펙 상태 확인
 cli_command: gido spec status <name>
 category: spec
@@ -22,7 +22,7 @@ workflows:
       - gido:analyze:sync
 ---
 
-# /gido:spec:status - 스펙 상태 확인
+# 스펙 상태 확인
 
 ## 개요
 

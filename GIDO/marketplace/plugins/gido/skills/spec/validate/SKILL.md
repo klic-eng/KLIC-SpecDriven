@@ -1,5 +1,5 @@
 ---
-name: spec:validate
+name: gido:spec:validate
 description: 스펙 검증 (EARS + RFC 2119)
 cli_command: gido spec validate [name]
 category: spec
@@ -31,7 +31,7 @@ workflows:
       - gido:check:compliance
 ---
 
-# /gido:spec:validate - 스펙 검증
+# 스펙 검증 (EARS + RFC 2119)
 
 
 ## 개요

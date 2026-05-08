@@ -1,5 +1,5 @@
 ---
-name: quality:report
+name: gido:quality:report
 description: 프로젝트 전체 품질 종합 리포트
 cli_command: gido quality report [options]
 claude_only: true
@@ -42,7 +42,7 @@ workflows:
       - Track improvements over time
 ---
 
-# /gido:quality:report - Quality Report Generation
+# 프로젝트 전체 품질 종합 리포트
 
 ## Overview
 

@@ -1,5 +1,5 @@
 ---
-name: sponte:strategy
+name: gido:sponte:strategy
 description: Sponte 전략 사이클 수동 실행 - Contra(의심) -> Radix(재설계) 1회
 cli_command: gido sponte strategy --track <spec|code>
 category: sponte
@@ -19,7 +19,7 @@ related:
   - gido:sponte:report
 ---
 
-# /gido:sponte:strategy - Sponte Strategy Cycle
+# Sponte 전략 사이클 수동 실행 - Contra(의심) -> Radix(재설계) 1회
 
 
 ## Strategy Cycle Flow

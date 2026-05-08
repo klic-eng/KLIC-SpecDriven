@@ -17,8 +17,8 @@ skills:
   - gido
   - gido/code:create
   - gido/code:fix
-  - gido/tdd
-  - gido/debug
+  - gido/code:tdd
+  - gido/code:debug
   - gido/fix
   - gido/hooks:list
   - gido/hooks:register

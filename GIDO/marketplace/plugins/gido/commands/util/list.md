@@ -43,7 +43,7 @@ workflows:
       - View details or edit
 ---
 
-# /gido:util:list - Resource Listing
+# 스펙·매핑·템플릿 목록 조회
 
 ## Overview
 

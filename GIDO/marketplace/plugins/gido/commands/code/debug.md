@@ -38,7 +38,7 @@ workflows:
       - Test
 ---
 
-# /gido:debug - Systematic Debugging
+# 체계적 디버깅
 
 ## Overview
 

@@ -1,5 +1,5 @@
 ---
-name: help
+name: gido:help
 description: 도움말
 cli_command: gido help [command]
 category: help
@@ -34,7 +34,7 @@ workflows:
       - Execute with confidence
 ---
 
-# /gido:help - GIDO Command Help
+# 도움말
 
 ## Overview
 

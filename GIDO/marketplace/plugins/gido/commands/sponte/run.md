@@ -36,7 +36,7 @@ related:
   - gido:sponte:status
 ---
 
-# /gido:sponte:run - Sponte Experiment Cycle
+# Sponte 실험 사이클 시작 - Ratio->Corpus->Veritas 루프를 자율 실행
 
 
 ## Experiment Cycle (단일 워커)

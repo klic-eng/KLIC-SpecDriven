@@ -1,5 +1,5 @@
 ---
-name: project:progress
+name: gido:project:progress
 description: 진행률 (기도북)
 cli_command: gido project status [feature] [options]
 category: project
@@ -36,7 +36,7 @@ workflows:
       - Continue implementation
 ---
 
-# /gido:progress - Project Progress (기도북)
+# 진행률 (기도북)
 
 ## Overview
 

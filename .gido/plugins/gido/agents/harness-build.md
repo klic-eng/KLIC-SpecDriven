@@ -12,10 +12,10 @@ tools:
   - Bash
 skills:
   - gido
-  - gido/tdd
+  - gido/code:tdd
   - gido/code:create
   - gido/code:fix
-  - gido/debug
+  - gido/code:debug
   - gido/check:gate
 ---
 

@@ -1,5 +1,5 @@
 ---
-name: fde:brainstorm
+name: gido:fde:brainstorm
 description: FDE 프로토타입 브레인스토밍 - 서비스 분류 + UX/UI 전략 설계
 category: fde
 arguments:
@@ -33,7 +33,7 @@ options:
     required: false
     type: string
   - name: --quick
-    description: "빠른 모드. 질문/대안 제시 없이 자동 결정, 최종 Brief만 확인 (Gate 4만 유지)"
+    description: "빠른 모드. 질문/대안 제시 없이 자동 결정하되, 문서화 모드를 포함한 최종 Brief만 확인 (Gate 4만 유지)"
     required: false
     type: boolean
 examples:
@@ -53,12 +53,13 @@ workflows:
   - name: "FDE Creation Workflow"
     steps:
       - gido:fde:brainstorm
+      - Approve documentation mode
       - Review Design Brief
       - gido:fde:generate
       - gido:fde:serve
 ---
 
-# /gido:fde:brainstorm - FDE 프로토타입 브레인스토밍
+# FDE 프로토타입 브레인스토밍 - 서비스 분류 + UX/UI 전략 설계
 
 
 ## 실행 절차 (반드시 이 순서를 따른다)

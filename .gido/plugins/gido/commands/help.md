@@ -34,7 +34,7 @@ workflows:
       - Execute with confidence
 ---
 
-# /gido:help - GIDO Command Help
+# 도움말
 
 ## Overview
 

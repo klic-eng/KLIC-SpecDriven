@@ -1,5 +1,5 @@
 ---
-name: analyze:diff
+name: gido:analyze:diff
 description: 스펙 변경사항 Git diff 비교
 cli_command: gido analyze diff <spec>
 category: analyze
@@ -40,7 +40,7 @@ workflows:
       - Commit or adjust
 ---
 
-# /gido:analyze:diff - Git-Based Spec Change Comparison
+# 스펙 변경사항 Git diff 비교
 
 ## Overview
 
