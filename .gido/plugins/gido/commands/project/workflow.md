@@ -58,31 +58,48 @@ workflows:
 
 # 프로젝트 워크플로우 설정·관리
 
+## 실행 규칙
+
+**각 action의 단계 사이에 멈추지 않는다. action 내 전체 흐름을 완주한 뒤 결과를 보고한다.**
+
+`--dry-run` 플래그가 있을 때만 각 단계 전에 미리보기를 출력하고 실제 실행은 생략한다.
+
+## Action별 실행 흐름
+
+### `feature <name>` — 기능 구현
+```
+1. gido:harness:plan (아키텍처 결정)
+2. gido:harness:build (TDD 구현, --parallel 수만큼 병렬)
+3. gido:harness:verify (품질 게이트)
+4. 완료 보고
+```
+각 단계 완료 즉시 다음 단계 시작. 멈추지 않는다.
+
+### `bugfix <description>` — 버그 수정
+```
+1. gido:code:debug (원인 추적)
+2. gido:harness:build (수정 구현)
+3. gido:harness:verify (회귀 검증)
+4. 완료 보고
+```
+
+### `plan <topic>` — 설계 결정만
+```
+1. gido:harness:plan (contra/radix/astra/lex/summa 분석)
+2. 결과 보고 (실행 없이 종료)
+```
+
+### `list` — 활성 워크플로우 목록 조회 (즉시 출력 후 종료)
+
+## 완료 보고 형식
+
+```
+## Workflow 완료: <action> "<name>"
+
+- 수행 단계: plan → build → verify
+- 변경 파일: <목록>
+- 검증: PASS | FAIL
+- 소요: <단계 수>
+```
+
 > 📎 [Project Workflow (Reference)](references/project-workflow-reference.md)
-
-## Overview
-
-Manage complex development workflows with parallel agent orchestration. Coordinate multiple agents for efficient feature development, bug fixing, and planning.
-
-**Core principle**: Parallel execution. Multiple agents working independently = faster delivery.
-
-## When to Use
-- 복잡한 기능 구현
-- 다각적인 버그 수정
-- 병렬 작업 조율
-
-
-## Tips
-
-- **Start with Plan**: Use `plan` action to create strategy
-- **Use Parallel**: Leverage multiple agents for speed
-- **Customize Agents**: Choose agents for specific needs
-- **Review Output**: Check consolidated results
-- **Dry Run First**: Use `--dry-run` to preview workflow
-
-> 📎 [Troubleshooting](references/troubleshooting.md)
-
-
-
-
-> 📎 [Exit Codes](references/exit-codes.md)

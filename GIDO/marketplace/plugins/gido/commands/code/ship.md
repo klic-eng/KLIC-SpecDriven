@@ -68,12 +68,20 @@ gido code ship --dry-run    # 미리보기
 gido code ship --spec user-auth --tier mvp  # 특정 스펙만
 ```
 
+## 실행 규칙
+
+**5단계를 중단 없이 순서대로 실행한다.** 각 단계 완료 즉시 다음 단계로 진행한다.
+
+단, 다음 경우에는 사용자 확인 후 진행한다:
+- Step 5에서 force push가 필요한 상황 감지 시 (대신 일반 push를 시도하거나 중단)
+- `--dry-run` 모드: 각 단계를 실제 실행 없이 미리보기만 출력
+
 ## Steps
 
-1. Detect base branch; run spec compliance check then quality gate (`gido check gate --strict`)
-2. Merge base branch, run tests, classify failures; audit coverage + regression suite
-3. Bump version (VERSION + Cargo.toml), auto-generate CHANGELOG with spec IDs, update spec status to "implemented"
-4. Generate git trailer (Confidence + Scope-risk auto-calculated from test results)
-5. Group commits for bisectability; run final verification gate; push and create PR. Never force push.
+1. **베이스 브랜치 감지 → 스펙 준수 검사 → 품질 게이트** (`gido check gate --strict`) → 즉시 Step 2
+2. **베이스 머지 → 테스트 실행 → 실패 분류 → 커버리지 감사** → 즉시 Step 3
+3. **버전 범프** (VERSION + Cargo.toml) + **CHANGELOG 자동 생성** (spec ID 포함) + **스펙 상태 → "implemented"** → 즉시 Step 4
+4. **git 트레일러 생성** (Confidence + Scope-risk 자동 계산) → 즉시 Step 5
+5. **커밋 그룹화 → 최종 검증 게이트 → push → PR 생성** (force push 절대 금지)
 
 > 📎 [Reference](references/code-ship-reference.md)
