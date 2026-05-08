@@ -98,13 +98,19 @@ CSS 프레임워크 결정 없이 UI 관련 브레인스토밍을 종료하지 �
 
 **UI/프론트엔드 결정이 있었으면 추가 기록:**
 
+design.md의 `## Tech Stack` 섹션을 찾아 아래 고정 형식으로 한 줄 추가한다.
+섹션이 없으면 파일 끝에 섹션째 추가한다.
+
 ```bash
-# 관련 스펙의 design.md에 CSS 프레임워크 기록
-# spec:new와 harness:ux가 이 값을 읽어간다
-echo "- CSS Framework: <결정된 프레임워크>" >> .gido/specs/<spec>/design.md
+# design.md에 CSS 프레임워크 기록 (spec:new + harness:ux가 이 형식으로 읽는다)
+# 고정 형식: "- CSS Framework: <값>" — 이 형식 외에 쓰지 않는다
+grep -q "CSS Framework:" .gido/specs/<spec>/design.md 2>/dev/null \
+  || echo "- CSS Framework: <결정된 프레임워크>" >> .gido/specs/<spec>/design.md
 ```
 
-CSS 프레임워크 결정을 기록하지 않으면 `spec:new`와 `harness:ux`가 다시 물어보게 된다.
+> 형식은 반드시 `- CSS Framework: <값>` 이어야 한다.
+> harness:ux 0단계가 `grep "CSS Framework:"` 로 읽는다.
+> CSS 프레임워크 결정을 기록하지 않으면 `spec:new`와 `harness:ux`가 다시 물어보게 된다.
 
 ### 6. 다음 (Next)
 
@@ -112,13 +118,13 @@ CSS 프레임워크 결정을 기록하지 않으면 `spec:new`와 `harness:ux`�
 
 **UI/프론트엔드 주제인 경우:**
 
-```
-CSS 프레임워크 결정됨 → spec:new (Q9-CSS에 결정값 전달) → harness:ux
-CSS 프레임워크 미결정 → gido:fde:brainstorm --quick 먼저 실행 → spec:new
-```
+CSS 프레임워크는 2~4단계(생성→심층질의→결정)에서 반드시 확정한다.
+결정 없이 브레인스토밍을 종료하면 spec:new와 harness:ux가 다시 물어보게 된다.
 
-> `gido:fde:brainstorm`은 시연용 프로토타입이 목적이지만, `--quick` 모드에서 CSS/스타일 방향 결정에도 활용 가능하다.
-> 결정된 CSS 프레임워크는 반드시 5단계(기록)에서 `design.md`에 남긴다.
+```
+CSS 프레임워크 결정됨 → 5단계에서 design.md 기록 → spec:new (Q9-CSS) → harness:ux
+CSS 프레임워크 미결정 → 4단계(결정)로 되돌아가 확정 후 진행
+```
 
 > 📎 [심층질의 참고](references/deep-probe-reference.md)
 > 📎 [용어사전 형식](references/glossary-format-reference.md)
