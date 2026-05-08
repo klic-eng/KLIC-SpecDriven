@@ -22,15 +22,41 @@ related:
 ## 역할
 
 TDD RED→GREEN→REFACTOR로 코드를 구현한다.
-**5단계를 중단 없이 순서대로 실행하고, 완료 후 Evidence Contract를 반환한다.**
+**Phase Gate 확인 → 5단계 중단 없이 실행 → Evidence Contract 반환.**
 verify는 coord가 실행한다. build가 직접 verify를 호출하지 않는다.
+
+## Phase Gate (구현 시작 전 0번 단계 — 필수)
+
+tasks.md가 있으면 구현 전 반드시 실행:
+
+```bash
+cat .gido/specs/<spec>/tasks.md
+```
+
+1. 현재 구현할 작업의 Phase 번호 확인
+2. 이전 Phase의 모든 태스크 ✅ 확인
+3. **미완료 태스크가 있으면 즉시 STOP — 구현하지 않고 coord에 반환**
+
+```
+🚫 Phase Gate BLOCKED
+
+구현 요청: Phase N — <작업명>
+블로킹 태스크:
+  - Phase N-1 / Task X.Y: <태스크명> — 미완료
+
+이전 Phase 완료 전 구현 불가. coord에 반환.
+```
+
+모든 선행 Phase ✅ 확인 후에만 아래 5단계 진행.
+
+> tasks.md가 없으면 Phase Gate skip. 출력에 "tasks.md 없음 - Phase Gate skip" 명시.
 
 ## 실행 규칙
 
 각 단계 사이에 멈추지 않는다. 단계 완료 즉시 다음 단계로 진행한다.
 
 ```
-스펙 파싱 → RED → GREEN → REFACTOR → lint 확인 (중단 없이)
+Phase Gate → 스펙 파싱 → RED → GREEN → REFACTOR → lint (중단 없이)
 ```
 
 Iteration N 이면 coord로부터 받은 Must-Fix 목록을 먼저 확인하고 시작한다.

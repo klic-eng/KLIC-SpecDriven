@@ -65,6 +65,39 @@ plan 완료 후 → **즉시 build로 진행**
 
 ---
 
+### PHASE GATE — Build 디스패치 전 필수 확인
+
+**이전 Phase가 완료되지 않으면 build를 절대 시작하지 않는다.**
+
+tasks.md가 존재하는 경우 반드시 실행:
+
+```bash
+cat .gido/specs/<spec>/tasks.md  # 또는 tasks.md 위치 탐색
+```
+
+확인 절차:
+1. 구현 요청된 작업의 **Phase 번호** 확인
+2. 해당 Phase보다 **낮은 모든 Phase의 태스크** 상태 확인
+3. 미완료(✅ 없음) 태스크가 하나라도 있으면 → **즉시 STOP**
+
+```
+🚫 Phase Gate BLOCKED
+
+현재 요청: Phase N — <작업명>
+미완료 선행 태스크:
+  - Phase N-1: <태스크명> (미완료)
+  - Phase N-1: <태스크명> (미완료)
+
+Phase N-1을 먼저 완료해야 Phase N 진행 가능.
+먼저 진행할 작업: <다음 미완료 태스크>
+```
+
+모든 선행 Phase ✅ 확인된 경우에만 build로 진행.
+
+> **예외**: tasks.md가 없으면 Phase Gate를 skip하고 build 진행 (단, 출력에 "tasks.md 없음 - Phase Gate skip" 명시)
+
+---
+
 ### PHASE 2 — Build / UX (실행)
 
 **기능 구현/버그 수정** → `gido:harness:build` 에이전트 실행
@@ -76,6 +109,7 @@ build/ux 에이전트에게 전달하는 지시:
 - 파일 경로: <정확한 경로>
 - 스펙: <스펙명:라인번호>
 - 티어: <MVP|Core|Product>
+- Phase: <현재 Phase 번호>
 - 완료 기준: <테스트 통과 기준>
 - Iteration: 1/3
 ```

@@ -17,10 +17,6 @@ options:
     description: Continue from previous task
     required: false
     type: boolean
-  - name: --skip-to
-    description: Skip to specific tier (mvp, core, product)
-    required: false
-    type: string
   - name: --dry-run
     description: Show execution plan without running
     required: false
@@ -32,51 +28,86 @@ examples:
     description: Start from specific task
 related:
   - gido:plan
-  - gido:amen
-  - gido:verify
-  - gido:review
+  - gido:harness:build
+  - gido:harness:verify
+  - gido:harness:review
 workflows:
   - name: "Sequential Implementation Workflow"
     steps:
       - gido plan <feature>
       - gido implement <feature>
-      - Review progress at each task
       - gido verify
       - gido review
 ---
 
+# 스펙 티어별 순차 TDD 구현
+
+## 실행 규칙
+
+**각 태스크 사이에 멈추지 않는다. 전체 태스크 목록을 완주한 뒤 결과를 보고한다.**
+
+`--dry-run` 플래그가 있을 때만 각 태스크 전에 미리보기를 출력하고 실제 실행은 생략한다.
+
+멈추는 유일한 조건:
+- 테스트 실패 3회 반복 (에스컬레이션)
+- `--dry-run` 모드
+- 파괴적 변경 감지 (사용자 한 문장 확인)
+
+---
+
+## Phase Gate (태스크 실행 전 — 필수)
+
+tasks.md 로드 후 **반드시 실행**:
+
+```bash
+cat .gido/specs/<feature>/tasks.md
+```
+
+1. 실행 대상 태스크의 **Phase 번호** 확인
+2. 해당 Phase보다 **낮은 모든 Phase의 태스크** ✅ 상태 확인
+3. 미완료(✅ 없음) 태스크가 하나라도 있으면 → **즉시 STOP**
+
+```
+🚫 Phase Gate BLOCKED
+
+구현 요청: Phase N — <작업명>
+미완료 선행 태스크:
+  - Phase N-1: <태스크명> (미완료)
+
+Phase N-1을 먼저 완료해야 Phase N 진행 가능.
+먼저 진행할 작업: <다음 미완료 태스크>
+```
+
+모든 선행 Phase ✅ 확인된 경우에만 아래 단계 진행.
+
+> **`--task N.M` 사용 시**: 해당 태스크의 Phase Gate도 반드시 확인한다. Phase가 건너뛰어지면 이전 Phase 완료 여부를 검사한다.
+
+> tasks.md가 없으면 Phase Gate를 skip하고 진행 (출력에 "tasks.md 없음 - Phase Gate skip" 명시).
+
+---
+
+## 실행 단계
+
+**1. tasks.md 로드** — `.gido/specs/{feature}/tasks.md` 로드. 없으면 에러 출력 후 중단.
+
+**2. Phase Gate 실행** — 위 Phase Gate 절차 수행. BLOCKED이면 즉시 중단.
+
+**3. 태스크별 TDD 반복** — 각 미완료 태스크에 대해 중단 없이 순서대로:
+  - **RED**: 실패하는 테스트 작성 → 실행하여 FAIL 확인 (RED 건너뜀 금지)
+  - **GREEN**: 최소 코드 작성 → 테스트 통과 확인
+  - **REFACTOR**: 코드 정리 (복잡도 ≤ 10, 중복 제거)
+  - **Gate check**: `cargo test` 통과 + 커버리지 ≥ 80% 확인 후 태스크 ✅ 표시
+
+**4. 완료 보고** — 전체 태스크 완주 후:
+
+```
+## Implement 완료: <feature>
+
+- 완료 태스크: N개
+- 변경 파일: <목록>
+- 테스트: N passed
+- 커버리지: N%
+- 다음 권장: <있으면>
+```
+
 > 📎 [Project Implement (Reference)](references/project-implement-reference.md)
-
-## Overview
-
-Implement planned tasks sequentially using TDD methodology. Executes tasks one by one with RED-GREEN-REFACTOR cycles, updating progress as you go.
-
-**Core principle**: Methodical, sequential implementation. One task at a time with full test coverage.
-
-
-## When to Use
-- `/gido:plan`에서 생성된 작업 목록 실행
-- 순차적이고 제어된 구현 선호
-- 각 작업 진행 전 검토 필요
-
-## Steps
-
-1. Load `.gido/specs/{feature}/tasks.md` — error if missing
-2. For each pending task: **RED** (write failing test) → **GREEN** (minimal impl) → **REFACTOR** — never skip RED
-3. Gate check: tests pass AND coverage >= 80% before marking task complete
-4. Save checkpoint after each task; prompt Y/n/q to continue or pause
-5. On completion: output summary with file count, assertions, coverage
-
-## Tips
-
-- **Use `--list`**: Review all tasks before starting
-- **Start Specific**: Use `--task` to begin at specific task
-- **Checkpoints**: Each task is a natural checkpoint
-- **Continue**: Use `--continue` after interruption
-- **Review**: Inspect code before continuing
-
-> 📎 [Troubleshooting](references/troubleshooting.md)
-
-
-
-> 📎 [Exit Codes](references/exit-codes.md)
