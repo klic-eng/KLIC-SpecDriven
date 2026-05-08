@@ -79,7 +79,22 @@ Authorized by: verify agent (gate-skip-protocol)
 4. 완료 선언 전 반드시 이 게이트를 거친다
 5. 이전 사이클 Must-Fix가 다시 등장하면 FAIL + "반복 이슈" 태그를 붙인다
 
-## Check Areas
+## Task(veritas) 디스패치
+
+실제 게이트 검사는 `Task(veritas)` 에이전트에 위임한다.
+harness-verify는 Gate Skip Protocol과 판정 임계값 정의만 담당한다.
+
+```
+Task(veritas) 디스패치 지시:
+  - 검사 대상: <build Evidence의 Files Changed 목록>
+  - 적용 게이트: <Gate Skip Protocol 판정 후 적용 게이트 목록>
+  - 요청 항목: quality, security, spec, verify, review (skip 게이트 제외)
+  - 반환 형식: Must Fix / Should Fix / 증거(파일:라인+커맨드+출력)
+```
+
+veritas가 반환한 Must Fix / Should Fix 목록을 harness-verify가 받아 Verdict 임계값을 적용하고 coord에 반환한다.
+
+## Check Areas (veritas가 실행)
 
 | 게이트 | 스킬 | 실행 커맨드 |
 |--------|------|------------|

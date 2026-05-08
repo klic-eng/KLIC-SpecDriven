@@ -208,31 +208,31 @@ RIGHT: "Must-Fix 2건만 수정 (모드: PARTIAL):
 
 ## PHASE 3.5 — 논리 검토 (build 직후, verify 전, 강제)
 
-**build Evidence Contract를 받으면 즉시 `gido:ratio` 에이전트를 디스패치한다. 건너뛸 수 없다.**
+**build Evidence Contract를 받으면 즉시 `Task(ratio)`를 디스패치한다. 건너뛸 수 없다.**
 
-### ratio 에이전트 디스패치
+### Task(ratio) 디스패치
 
 build Evidence의 `Files Changed` 목록을 추출하여 ratio에 전달한다:
 
 ```
-[ratio 디스패치 지시]
-모드: Iterative Review Mode
-검토 대상: <build Evidence의 Files Changed 목록>
-검토 기준:
-  1. 스펙 일치 — .gido/specs/<spec>/requirements.md 요구사항 ID ↔ 구현 코드 1:1 대응
-  2. 엣지 케이스 — 빈 입력, null, 경계값, 동시 접근 처리 경로 존재 여부
-  3. 오류 경로 — 에러 반환/패닉/예외가 호출자까지 전파되는가
-  4. 상태 불변성 — 함수 실행 전/후 데이터 정합성 유지 여부
-MAX_ROUNDS: 5
-이슈 발견 시 직접 수정 후 다음 라운드 진행 (유저에게 묻지 않음)
+Task(ratio) 디스패치:
+  모드: Iterative Review Mode
+  검토 대상: <build Evidence의 Files Changed 목록>
+  검토 기준:
+    1. 스펙 일치 — .gido/specs/<spec>/requirements.md 요구사항 ID ↔ 구현 코드 1:1 대응
+    2. 엣지 케이스 — 빈 입력, null, 경계값, 동시 접근 처리 경로 존재 여부
+    3. 오류 경로 — 에러 반환/패닉/예외가 호출자까지 전파되는가
+    4. 상태 불변성 — 함수 실행 전/후 데이터 정합성 유지 여부
+  MAX_ROUNDS: 5
+  이슈 발견 시 직접 수정 후 다음 라운드 진행 (유저에게 묻지 않음)
 ```
 
 ratio는 내부적으로 최대 5 round 루프를 돌며 이슈를 직접 수정하고 `CLEAR TO IMPLEMENT` 또는 `STUCK`을 반환한다.
 
 ### coord의 분기
 
-| ratio 반환 | coord 액션 |
-|-----------|-----------|
+| Task(ratio) 반환 | coord 액션 |
+|----------------|-----------|
 | `CLEAR TO IMPLEMENT` | 즉시 Phase 4 (verify)로 진행 |
 | `STUCK` | 에스컬레이션 — 해결 못한 이슈 목록 + 선택지 제시 |
 

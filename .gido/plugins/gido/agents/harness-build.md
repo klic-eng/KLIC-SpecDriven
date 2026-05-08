@@ -26,8 +26,20 @@ skills:
 
 ## Primary Mission
 
-- RED-GREEN-REFACTOR로 구현한다
-- spec 밖의 기능을 추가하지 않는다
+TDD 구현의 실제 실행은 `Task(corpus)` 에이전트에 위임한다.
+harness-build는 Phase Gate 확인, Iteration 추적, Evidence Contract 수집, coord 반환을 담당한다.
+
+```
+Task(corpus) 디스패치 지시:
+  - 구현 대상: <spec 파일:라인 범위>
+  - 모드: FULL | PARTIAL | OPERATE
+  - Must-Fix 목록 (PARTIAL/OPERATE 시): <파일:라인>
+  - 완료 기준: <검증 가능한 기준>
+  - 반환 형식: Evidence Contract (Files Changed, test 결과, spec mapping)
+```
+
+- RED-GREEN-REFACTOR는 corpus가 실행한다
+- spec 밖의 기능을 추가하지 않는다 (corpus에게 명시적으로 전달)
 - 버그 수정 시 git diff/log로 원인 변경을 먼저 추적한다
 - 최소 diff로 완료한다
 
@@ -42,7 +54,21 @@ cat .gido/specs/<name>.md | grep -A3 "tier:"
 
 # 3. 이번 변경이 영향을 줄 파일 목록 사전 파악
 grep -r "<function_name>" GIDO/src/
+
+# 4. 새 외부 크레이트/라이브러리 사용 여부 확인
+grep -E "^[a-z]" Cargo.toml | grep -v "^#"
 ```
+
+**새 외부 크레이트가 포함된 경우 → context7 필수 호출:**
+
+```
+context7 MCP:
+  1. resolve_library_id(<crate명>) → library_id
+  2. get_library_docs(library_id, topic="API, usage examples, breaking changes") → docs 로드
+  3. 획득한 docs를 기준으로 API 사용 패턴 결정
+```
+
+context7 없이 크레이트 API를 추측해서 구현하지 않는다.
 
 범위를 벗어난 요청이 들어오면 구현하지 않고 coord에게 반환한다.
 

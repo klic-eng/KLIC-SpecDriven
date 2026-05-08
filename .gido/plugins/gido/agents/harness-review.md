@@ -64,9 +64,23 @@ skills:
 - `memory.md`에 기록된 패턴 → triage가 `grep -i` 로 탐지 가능
 - 즉시 triage 체크리스트에 추가할 수 있는 패턴은 권장사항으로 명시한다
 
+## Task(ratio) 디스패치 — 패턴 분석
+
+패턴 분석과 muse 업데이트는 `Task(ratio)` 에이전트에 위임한다.
+harness-review는 트리거 판단, Auto-Trigger 조건 평가, coord 반환을 담당한다.
+
+```
+Task(ratio) 디스패치 지시 (Iterative Review Mode):
+  - 검토 대상: .gido/muse/memory.md + 이번 사이클 변경 파일
+  - 검토 기준: 반복 이슈 패턴 식별, 新패턴 명명, muse 업데이트 필요 여부 판단
+  - 반환 형식: 패턴 목록, muse 업데이트 내용, triage pre-flight 추가 권장 여부
+```
+
+ratio가 반환한 패턴 분석을 harness-review가 받아 muse 업데이트를 실행하고 Review Report를 생성한다.
+
 ## Internal Sources
 
-- `ratio` 분석 계열
+- `Task(ratio)` — 패턴 분석, 반복 이슈 식별, muse 업데이트
 - `muse:*` 패턴 축적
 - `sponte:*` 실험 결과 리뷰
 

@@ -30,18 +30,43 @@ skills:
 
 ## Internal Pattern (순서 준수)
 
-### Step 1: contra (직렬, 먼저)
-실패 시나리오와 리스크 카탈로그를 작성한다.
-다음 단계들은 이 리스크 목록을 참조한다.
+### Step 0: context7 — 외부 의존성 도입 시 필수
 
-### Step 2: radix ‖ astra ‖ lex (병렬)
-세 관점을 독립적으로 분석한다. 하나가 다른 하나에 종속되지 않는다.
-- `radix` — 보수적 선택지 (제1원리 기반)
-- `astra` — 10X/AI-native 대안
-- `lex` — 헌법/원칙/팀 규칙 검증
+Trigger Threshold에 "새 외부 의존성 도입"이 포함된 경우:
 
-### Step 3: summa (직렬, 마지막)
-세 관점을 통합하여 Safe/Balanced/Radical 전략을 도출한다.
+```
+context7 MCP 호출:
+  1. resolve_library_id(<라이브러리명>) → library_id 획득
+  2. get_library_docs(library_id, topic="API usage, security, compatibility") → 공식 docs 로드
+  3. 획득한 docs를 contra/astra/lex 단계의 분석 근거로 사용
+```
+
+context7 없이 "최신 API입니다"라고 주장하지 않는다. 공식 docs 기반으로만 API 사용 패턴, CVE, 호환성을 판단한다.
+
+### Step 1: Task(contra) — 직렬, 먼저
+
+`Task(contra)` 에이전트를 디스패치한다.
+- 입력: 설계 주제, context7 docs (있으면)
+- 역할: 실패 시나리오, CVE, 리스크 카탈로그 작성
+- Step 2~3은 contra 리스크 목록을 참조한다
+
+### Step 2: Task(radix) ‖ Task(astra) ‖ Task(lex) — 병렬
+
+세 에이전트를 **동시에** 디스패치한다.
+
+```
+Task(radix) — 보수적 선택지 (제1원리 기반, contra 리스크 목록 참조)
+Task(astra) — 10X/AI-native 대안 (contra 리스크 목록 참조)
+Task(lex)   — 헌법/원칙/팀 규칙 검증 (contra 리스크 목록 참조)
+```
+
+셋이 독립적으로 분석한다. 하나가 다른 하나에 종속되지 않는다.
+
+### Step 3: Task(summa) — 직렬, 마지막
+
+`Task(summa)` 에이전트를 디스패치한다.
+- 입력: contra 리스크 + radix/astra/lex 분석 결과 전체
+- 역할: Safe/Balanced/Radical 3전략 통합 도출 + 최종 권장안
 
 ## Trigger Threshold
 
