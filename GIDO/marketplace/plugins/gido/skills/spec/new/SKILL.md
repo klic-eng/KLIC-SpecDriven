@@ -89,6 +89,7 @@ EARS (Easy Approach to Requirements Syntax) + RFC 2119 형식의 새 스펙을 �
 | Q7 | **설계 방법론** | DDD (도메인 주도 설계), Clean Architecture, Layered, 기타 | Yes |
 | Q8 | 백엔드 기술스택 | 아래 기술스택 참조 | Yes |
 | Q9 | 프론트엔드 기술스택 | React, Vue, Svelte, SSR(Next/Nuxt), Native, 없음 | No |
+| Q9-CSS | **CSS 프레임워크** | 아래 CSS 프레임워크 참조 | **Q9≠없음이면 Yes** |
 | Q10 | 데이터베이스 | PostgreSQL, MySQL, Oracle, MongoDB, Redis, 다중 | Yes |
 
 ### Phase 3: 공공/규제 (조건부)
@@ -107,7 +108,7 @@ EARS (Easy Approach to Requirements Syntax) + RFC 2119 형식의 새 스펙을 �
 | Q15 | 응답 시간 목표 | <500ms, <2s, <5s | No |
 | Q16 | 가용성 목표 | 99%, 99.9%, 99.99% | No |
 
-### 기술스택 옵션 (Q8)
+### 기술스택 옵션 (Q8 — 백엔드)
 
 | 카테고리 | 옵션 |
 |----------|------|
@@ -120,15 +121,35 @@ EARS (Easy Approach to Requirements Syntax) + RFC 2119 형식의 새 스펙을 �
 
 > **중요**: 공공기관(공단, 국책기관, 지자체) 대상 프로젝트인 경우
 > **전자정부 프레임워크 v5** 를 기본 기술스택으로 제안해야 한다.
-> 단, 비공공 프로젝트는 제한 없음.
+
+### CSS 프레임워크 옵션 (Q9-CSS)
+
+| 카테고리 | 옵션 | 추천 조합 |
+|----------|------|---------|
+| **Utility-first** | **Tailwind CSS v4** | React/Vue 신규 프로젝트 기본 추천 |
+| **컴포넌트 라이브러리 (React)** | shadcn/ui + Tailwind | React + 커스텀 디자인 |
+| **컴포넌트 라이브러리 (React)** | Ant Design, MUI (Material UI) | 어드민/대시보드 |
+| **컴포넌트 라이브러리 (Vue)** | Vuetify, Quasar | Vue 프로젝트 |
+| **전통적 CSS** | Bootstrap 5 | 레거시 호환, 공공기관 |
+| **공공 표준** | **전자정부 공통 CSS / KRDS** | 공공/행정 프로젝트 필수 고려 |
+| **범위 한정 CSS** | CSS Modules, CSS-in-JS (styled-components/Emotion) | 컴포넌트 단위 격리 |
+| **없음** | Vanilla CSS / SCSS | 프레임워크 없음 |
+
+> **공공/행정 프로젝트** → 전자정부 공통 CSS 또는 KRDS 기본 제안
+> **React 신규** → Tailwind CSS v4 기본, 컴포넌트 라이브러리 필요시 shadcn/ui 추가
+> **어드민/대시보드** → Ant Design 또는 MUI 추천
+>
+> Q9-CSS 선택 결과는 스펙 `design.md`의 기술스택 섹션에 반드시 기록한다.
+> `harness:ux`가 이 값을 읽어 CSS 프레임워크를 결정한다.
 
 ### 기본값 규칙
 
-| 조건 | 기본 아키텍처 | 기본 기술스택 | 기본 DB |
-|------|-------------|-------------|---------|
-| 공공/Enterprise | MSA | 전자정부 프레임워크 v5 | PostgreSQL |
-| IT/소규모 | 모놀리식 | Rust + Axum | PostgreSQL |
-| 기타 | 모듈러 모놀리식 | 프로젝트 기존 스택 | PostgreSQL |
+| 조건 | 기본 아키텍처 | 기본 기술스택 | 기본 CSS | 기본 DB |
+|------|-------------|-------------|---------|---------|
+| 공공/Enterprise | MSA | 전자정부 프레임워크 v5 | 전자정부 공통 CSS | PostgreSQL |
+| IT/소규모 (React) | 모놀리식 | Rust + Axum + React | Tailwind CSS v4 | PostgreSQL |
+| IT/소규모 (Vue) | 모놀리식 | Rust + Axum + Vue | Tailwind + Vuetify | PostgreSQL |
+| 기타 | 모듈러 모놀리식 | 프로젝트 기존 스택 | 기존 스택 따름 | PostgreSQL |
 
 ## 필수 파일 생성 검증 (CRITICAL)
 
