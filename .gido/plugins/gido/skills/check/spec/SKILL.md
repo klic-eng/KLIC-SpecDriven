@@ -24,13 +24,13 @@ examples:
 related:
   - gido:spec
   - gido:code:create
-  - gido:project:plan
+  - gido:harness:plan
 workflows:
   - name: "Spec Validation Workflow"
     steps:
       - gido:spec
       - gido:check:spec
-      - gido:project:plan
+      - gido:harness:plan
       - gido:code:create
 ---
 
@@ -48,6 +48,15 @@ Validate spec files for EARS + RFC 2119 format compliance, completeness, and cla
 - After modifying existing spec
 
 > 📎 [Reference](references/check-spec-reference.md)
+
+## Steps
+
+1. 대상 스펙 파일 로드 (없으면 에러 출력)
+2. EARS 문법 검사 — WHEN/IF/WHERE/WHILE/THE 키워드 구조 확인
+3. RFC 2119 키워드 검사 — MUST/SHALL/SHOULD/MAY 표기 확인
+4. 메타데이터 검사 — frontmatter (spec_id, version, tier, status) 완전성
+5. G-COR-CONST 요구사항 존재 여부 확인 (K-SPEC-004)
+6. 결과 출력: 항목별 PASS/FAIL + 수정 위치
 
 ## Tips
 

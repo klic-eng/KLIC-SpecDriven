@@ -46,6 +46,17 @@ Initialize the MUSE (Meta-cognitive Universal Self-improvement Engine) memory sy
 
 > 📎 [Muse Init (Reference)](references/muse-init-reference.md)
 
+## Steps
+
+> **CLI 미구현 안내**: `gido muse init`은 현재 Rust CLI에 구현되지 않은 변형이다.
+> 이 스킬은 Claude Code가 Bash/Write 도구로 직접 수행한다.
+
+1. `.gido/muse/` 디렉토리 존재 확인 — 없고 `--force`도 없으면 STOP
+2. 디렉토리 + 핵심 파일 생성 (Bash + Write 직접 사용):
+   - `mkdir -p .gido/muse/skills .gido/muse/templates`
+   - `memory.md` — 학습 패턴 저장소 (빈 헤더만 작성)
+3. 완료 확인: `gido muse list`로 파일 목록 출력 (이 명령은 CLI에 구현됨)
+
 ## Tips
 
 - **Start with soul.md**: Define project identity before learning patterns

@@ -35,7 +35,7 @@ examples:
   - command: gido project status --verbose
     description: Show detailed status
 related:
-  - gido:progress
+  - gido:project:progress
   - gido:util:list
 workflows:
   - name: "Status Check Workflow"
@@ -58,6 +58,18 @@ Display comprehensive project status including specs, implementation progress, q
 - 커밋 전 리뷰
 - 상태 미팅
 
+## Steps
+1. `.gido/specs/` 목록 조회 — 스펙별 상태 수집
+2. 각 스펙의 tasks.md 진행률 계산
+3. Sponte 실험 상태 확인 (있으면)
+4. 출력:
+```
+## Project Status
+| 스펙 | 티어 | 진행률 | 상태 |
+|------|------|--------|------|
+| user-auth | MVP | 80% | IN_PROGRESS |
+| payment | Core | 0% | NOT_STARTED |
+```
 
 ## Tips
 

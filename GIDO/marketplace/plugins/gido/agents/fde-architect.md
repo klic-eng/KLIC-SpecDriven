@@ -202,7 +202,7 @@ fde-triage의 트랙 분류 결과를 받아 **UX 전략 + UI 구조 + 컴포넌
 모든 설계에서 `_vendor/fde/` 프레임워크 사용을 전제로 한다.
 - 컴포넌트 체계는 `_vendor/fde/components.css`에 정의된 BEM-lite 클래스를 기준으로 설계한다
 - 팔레트는 반드시 `_vendor/fde/themes/` 중 1개를 선택한다
-- 프로토타입 고유 CSS는 `layout.css` + `pages.css`만 새로 작성한다
+- 프로토타입 고유 CSS는 `layout.css` + `pages.css`만 새로 작성한다 (프로토타입 고유 파일 — _vendor/fde/ 내부 파일 아님)
 - 자세한 파일 목록은 `_vendor/fde/MANIFEST.md` 참조
 
 ## 제한

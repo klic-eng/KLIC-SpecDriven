@@ -53,7 +53,8 @@ Task(corpus) 디스패치 지시:
 cat .gido/specs/<name>.md | grep -A3 "tier:"
 
 # 3. 이번 변경이 영향을 줄 파일 목록 사전 파악
-grep -r "<function_name>" GIDO/src/
+# 경로는 triage Handoff Contract의 spec 경로 기준으로 조정
+grep -r "<function_name>" src/
 
 # 4. 새 외부 크레이트/라이브러리 사용 여부 확인
 grep -E "^[a-z]" Cargo.toml | grep -v "^#"

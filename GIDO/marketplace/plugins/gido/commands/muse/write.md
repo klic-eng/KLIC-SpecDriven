@@ -54,6 +54,16 @@ Write entire MUSE memory file contents. Replaces existing file content with new 
 
 > 📎 [Muse Write (Reference)](references/muse-write-reference.md)
 
+## Steps
+
+> **CLI 미구현 안내**: `gido muse write`는 현재 Rust CLI에 구현되지 않은 변형이다.
+> 이 스킬은 Claude Code가 Write 도구로 직접 수행한다.
+
+1. `--type`으로 파일 유형 결정 (`soul`, `memory`, `heartbeat` — frontmatter 정의와 일치)
+2. 내용 유효성 검증 — 빈 내용 거부, 필수 섹션(헤더) 존재 확인
+3. Write 도구로 `.gido/muse/<file>` 직접 쓰기 (덮어쓰기, 기존 파일은 백업 권장)
+4. 완료 확인: 파일 크기 및 마지막 수정 시각을 Bash `ls -la`로 출력
+
 ## Tips
 
 - **Always Backup**: Keep backups enabled for safety

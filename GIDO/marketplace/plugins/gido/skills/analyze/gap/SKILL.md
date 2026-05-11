@@ -38,8 +38,8 @@ workflows:
       - gido:spec
       - gido:code:create
       - gido:analyze:gap
-      - (gap found) → gido:code:create or gido:tdd
-      - gido:verify
+      - (gap found) → gido:code:create or gido:code:tdd
+      - gido:harness:verify
 ---
 
 # 스펙 대비 구현 누락 갭 분석
@@ -56,6 +56,27 @@ Analyze the gap between spec requirements and actual implementation. Calculates 
 - Verifying spec compliance
 
 > 📎 [Analyze Gap (Reference)](references/analyze-gap-reference.md)
+
+## 출력 형식
+
+```
+## Gap Analysis: <spec>
+
+### 요약
+- 매칭률: N%
+- 총 요구사항: N개
+- 구현 완료: N개 | 누락: N개 | 초과 구현: N개
+
+### 누락 요구사항
+- [G-SFR-XXX-001] <설명> — 심각도: HIGH|MEDIUM|LOW
+
+### 초과 구현 (K-SPEC-001 위반)
+- <파일:라인> <설명> — 대응: 스펙 추가 또는 제거
+
+### 권장 다음 단계
+- 누락 요구사항 구현: `/gido:code:create <spec> --task <id>`
+- 초과 구현 정리: `/gido:code:fix`
+```
 
 ## Tips
 

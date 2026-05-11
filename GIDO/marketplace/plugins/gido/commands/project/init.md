@@ -41,7 +41,7 @@ workflows:
     steps:
       - gido:project:init
       - gido:spec
-      - gido:project:plan
+      - gido:harness:plan
       - gido:code:create
 ---
 
@@ -55,17 +55,19 @@ Creates the initial GIDO spec directory structure for a new project or feature. 
 
 **Core principle**: Every feature starts with a clear spec structure.
 
-
 ## When to Use
 - 새로운 기능 개발 시작
 - 새 프로젝트 생성
 - 사용자 스토리 작업 시작
 
-
-## Overview
-- **Purpose**: [Why this feature exists]
-- **Scope**: [What's included/excluded]
-
+## Steps
+1. `.gido/specs/<name>/` 디렉토리 존재 확인 — 있고 `--force` 없으면 STOP
+2. 디렉토리 구조 생성:
+   - `requirements.md` — EARS 스펙 템플릿
+   - `tasks.md` — 빈 태스크 목록
+   - `acceptance.md` — 인수 기준 템플릿
+3. `--from-legacy` 시: 기존 코드 스캔 → 요구사항 초안 추출 (`gido:analyze:reverse` 활용)
+4. 완료 출력: 생성된 파일 목록 + 다음 권장 명령
 
 ## Tips
 

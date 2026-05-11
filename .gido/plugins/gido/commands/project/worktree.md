@@ -56,17 +56,17 @@ examples:
   - command: gido project worktree finish --spec AUTH-001
     description: Finish work on AUTH-001 and cleanup
 related:
-  - gido:project:plan
+  - gido:harness:plan
   - gido:project:implement
-  - gido:tdd
-  - gido:verify
+  - gido:code:tdd
+  - gido:harness:verify
   - gido:check:gate
 workflows:
   - name: "Worktree Development"
     steps:
       - gido:project:worktree create
-      - gido:tdd
-      - gido:verify
+      - gido:code:tdd
+      - gido:harness:verify
       - gido:project:worktree finish
 ---
 

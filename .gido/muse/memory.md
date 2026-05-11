@@ -182,6 +182,20 @@
 
 ---
 
+### FDE Template-Backed Output + Contract Propagation
+
+**Date**: 2026-05-07 22:53
+**Tags**: FDE, templates, contract-propagation, verification-symmetry, plugin-architecture
+**Priority**: High
+
+FDE separate 문서 표준화에서는 재사용 산출물을 `templates/`에 실제 markdown skeleton으로 두고, `agents/`는 그 템플릿을 채우는 규칙만 가지게 하는 구조가 안정적이다. 새 산출물 계약은 한 파일에만 두지 말고 brainstorm → generate → designer → verify까지 같은 의미로 전파해야 하며, verify는 generate가 강제한 구조를 같은 축으로 확인해야 한다. 즉 재사용 산출물은 `templates/`, 행동 규칙은 `agents/`, 워크플로 계약은 `commands/references/`에 두고, 검증은 존재 여부를 넘어 최소 heading 구조까지 대칭적으로 확인한다.
+
+**Occurrences**: 1
+**Confidence**: 93%
+**Source**: Session analysis
+
+---
+
 ## 명령 이력
 
 ```bash

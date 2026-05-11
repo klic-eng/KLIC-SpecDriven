@@ -30,7 +30,7 @@ related:
 workflows:
   - name: "Progress Workflow"
     steps:
-      - gido:progress
+      - gido:project:progress
       - Identify incomplete items
       - Plan next steps
       - Continue implementation
@@ -51,6 +51,18 @@ View project and feature progress. Track spec implementation status, task comple
 - 기능 진행률 검토
 - 다음 단계 계획
 
+## Steps
+
+1. tasks.md 로드 — 완료(✅)/미완료 태스크 집계
+2. 진행률 계산: `완료 수 / 전체 수 × 100%`
+3. 출력:
+   ```
+   ## 진행률: <spec>
+   - 완료: N / 전체: N (N%)
+   - 미완료 태스크: <목록>
+   - 예상 완료: <다음 미완료 태스크>
+   ```
+
 ## Tips
 
 - **Review Regularly**: Check progress weekly or bi-weekly
@@ -60,11 +72,6 @@ View project and feature progress. Track spec implementation status, task comple
 - **Sort by Progress**: See what's closest to completion
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
-
-## Progress Tracking
-- Tests pass (GREEN status)
-- Requirements implemented
-- Specs validated
 
 > 📎 [Project Progress (Reference)](references/project-progress-reference.md)
 

@@ -31,13 +31,13 @@ related:
   - gido:analyze:gap
   - gido:analyze:mapping
   - gido:code:create
-  - gido:verify
+  - gido:harness:verify
 workflows:
   - name: "Sync Check Workflow"
     steps:
       - gido:analyze:sync
       - (issues) → gido:code:create or gido:spec edit
-      - gido:verify
+      - gido:harness:verify
 ---
 
 # 스펙과 코드 간 동기화 상태 확인
@@ -54,6 +54,25 @@ Check synchronization status between specs and implementation code. Identifies w
 - Sprint health checks
 
 > 📎 [Analyze Sync (Reference)](references/analyze-sync-reference.md)
+
+## 출력 형식
+
+```
+## Sync Status: <spec | 전체>
+
+| 스펙 | 상태 | 동기화율 | 이슈 |
+|------|------|---------|------|
+| <spec> | IN_SYNC | 100% | - |
+| <spec> | AHEAD | 85% | 코드에 스펙 없는 기능 N개 |
+| <spec> | BEHIND | 70% | 스펙 요구사항 N개 미구현 |
+| <spec> | DIVERGED | 60% | 양쪽 불일치 |
+
+### BEHIND 스펙 (구현 필요)
+- [spec] [G-SFR-XXX-001] <요구사항> — `/gido:code:create <spec> --task ...`
+
+### AHEAD 스펙 (K-SPEC-001 위반 — 정리 필요)
+- [spec] <파일:라인> 미등록 기능 — 스펙 추가 또는 코드 제거
+```
 
 ## Tips
 

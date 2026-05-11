@@ -27,17 +27,17 @@ examples:
   - command: gido implement --task 2.1
     description: Start from specific task
 related:
-  - gido:plan
+  - gido:harness:plan
   - gido:harness:build
   - gido:harness:verify
   - gido:harness:review
 workflows:
   - name: "Sequential Implementation Workflow"
     steps:
-      - gido plan <feature>
-      - gido implement <feature>
-      - gido verify
-      - gido review
+      - gido project plan <feature>
+      - gido project implement <feature>
+      - gido harness verify
+      - gido harness review
 ---
 
 # 스펙 티어별 순차 TDD 구현
@@ -88,14 +88,19 @@ Phase N-1을 먼저 완료해야 Phase N 진행 가능.
 
 ## 실행 단계
 
-**1. tasks.md 로드** — `.gido/specs/{feature}/tasks.md` 로드. 없으면 에러 출력 후 중단.
+**1. tasks.md 로드** — `.gido/specs/{feature}/tasks.md` 로드. 없으면 Phase Gate skip 후 `gido:code:create <feature>`로 폴백 (출력에 "tasks.md 없음 — code:create 폴백" 명시).
 
 **2. Phase Gate 실행** — 위 Phase Gate 절차 수행. BLOCKED이면 즉시 중단.
 
 **3. 태스크별 TDD 반복** — 각 미완료 태스크에 대해 중단 없이 순서대로:
+
+  > **harness 컨텍스트**: `gido:harness:build`가 활성화된 경우 `Task(corpus)`로 위임한다.
+  > 단독 실행(harness 없음): 아래 RED/GREEN/REFACTOR 직접 수행.
+
   - **RED**: 실패하는 테스트 작성 → 실행하여 FAIL 확인 (RED 건너뜀 금지)
   - **GREEN**: 최소 코드 작성 → 테스트 통과 확인
   - **REFACTOR**: 코드 정리 (복잡도 ≤ 10, 중복 제거)
+  - **context7**: 새 외부 라이브러리 사용 시 `resolve_library_id` → `get_library_docs` 먼저 실행
   - **Gate check**: `cargo test` 통과 + 커버리지 ≥ 80% 확인 후 태스크 ✅ 표시
 
 **4. 완료 보고** — 전체 태스크 완주 후:

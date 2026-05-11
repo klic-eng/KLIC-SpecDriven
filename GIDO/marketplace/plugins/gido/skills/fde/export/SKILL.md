@@ -82,18 +82,20 @@ zip -r "${NAME}-${DATE}.zip" "${NAME}/" "_vendor/"
 NAME="<name>"
 VARIANT="a"  # a, b, c
 DATE=$(date +%Y-%m-%d)
+PROJECT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+OUTPUT_DIR="${PROJECT_ROOT}/.gido/prototypes"
 
 # 임시 디렉토리에 variant + _vendor 복사
 TMPDIR=$(mktemp -d)
-cp -r ".gido/prototypes/${NAME}/variant-${VARIANT}" "${TMPDIR}/${NAME}-variant-${VARIANT}"
-cp -r ".gido/prototypes/_vendor" "${TMPDIR}/_vendor"
+cp -r "${OUTPUT_DIR}/${NAME}/variant-${VARIANT}" "${TMPDIR}/${NAME}-variant-${VARIANT}"
+cp -r "${OUTPUT_DIR}/_vendor" "${TMPDIR}/_vendor"
 
-# ZIP 생성
-cd "${TMPDIR}" && zip -r "${NAME}-variant-${VARIANT}-${DATE}.zip" .
-mv "${NAME}-variant-${VARIANT}-${DATE}.zip" "/path/to/.gido/prototypes/"
+# ZIP 생성 (절대경로 사용)
+cd "${TMPDIR}" && zip -r "${OUTPUT_DIR}/${NAME}-variant-${VARIANT}-${DATE}.zip" .
 
 # 정리
 rm -rf "${TMPDIR}"
+echo "✓ 출력: ${OUTPUT_DIR}/${NAME}-variant-${VARIANT}-${DATE}.zip"
 ```
 
 ### 모든 Variant 개별 내보내기 (--all)
@@ -101,11 +103,20 @@ rm -rf "${TMPDIR}"
 ```bash
 NAME="<name>"
 DATE=$(date +%Y-%m-%d)
+PROJECT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+OUTPUT_DIR="${PROJECT_ROOT}/.gido/prototypes"
+TMPDIR=$(mktemp -d)
 
-for variant_dir in .gido/prototypes/${NAME}/variant-*/; do
-  VARIANT=$(basename "$variant_dir" | sed 's/variant-//')
-  # 위 단일 내보내기와 동일 로직 반복
+for variant in variant-a variant-b variant-c; do
+  [ -d "${OUTPUT_DIR}/${NAME}/${variant}" ] || continue
+  cp -r "${OUTPUT_DIR}/${NAME}/${variant}" "${TMPDIR}/${NAME}-${variant}"
+  cp -r "${OUTPUT_DIR}/_vendor" "${TMPDIR}/_vendor"
+  (cd "${TMPDIR}" && zip -r "${OUTPUT_DIR}/${NAME}-${variant}-${DATE}.zip" "${NAME}-${variant}" "_vendor")
+  rm -rf "${TMPDIR}/${NAME}-${variant}" "${TMPDIR}/_vendor"
+  echo "✓ ${variant} → ${OUTPUT_DIR}/${NAME}-${variant}-${DATE}.zip"
 done
+
+rm -rf "${TMPDIR}"
 ```
 
 

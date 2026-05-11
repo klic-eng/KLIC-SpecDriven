@@ -19,14 +19,14 @@ examples:
     description: Evolve patterns to skill
 related:
   - gido:muse:analyze
-  - gido:muse:evolve
-  - gido:claude:inject-context
+  - gido:muse:append
+  - gido:muse:inject-context
 workflows:
   - name: "Claude Code MUSE Workflow"
     steps:
       - gido claude muse patterns
       - gido claude muse evolve
-      - gido claude inject-context
+      - gido muse inject-context
       - Use in Claude Code
 ---
 
@@ -58,14 +58,6 @@ Integrate MUSE learned patterns with Claude Code skills. Provides commands for p
 
 > 📎 [Muse Claude (Reference)](references/muse-claude-reference.md)
 
-## Claude Code Integration
-
-## When to Use
-- Working with Result types
-- Propagating errors in Rust
-- Mapping errors at boundaries
-
-
 ## Tips
 
 - **Evolve High Confidence**: Focus on 90%+ patterns for Claude Code skills
@@ -74,8 +66,5 @@ Integrate MUSE learned patterns with Claude Code skills. Provides commands for p
 - **Test Skills**: Verify evolved skills work in Claude Code
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
-
-## Claude Code Workflow
-
 
 > 📎 [Exit Codes](references/exit-codes.md)

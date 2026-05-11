@@ -40,7 +40,7 @@ workflows:
     steps:
       - gido:init
       - gido:spec new
-      - gido:project:plan
+      - gido:harness:plan
       - gido:code:create
 ---
 
@@ -95,9 +95,9 @@ gido init --global --platform claude
 설치 성공 후 아래 내용을 출력한다:
 
 ```
-✅ GIDO 초기화 완료!
+GIDO 초기화 완료!
 
-🛠  사용 가능한 주요 스킬:
+사용 가능한 주요 스킬:
   /gido:spec:new       - 새 스펙 생성
   /gido:spec:list      - 스펙 목록 조회
   /gido:code:create    - 스펙→코드 생성 (TDD)
@@ -109,8 +109,8 @@ gido init --global --platform claude
   /gido:fde:brainstorm - FDE 브레인스토밍
   /gido:sponte:run     - 자율 실험 루프
 
-📖 전체 스킬 목록: /gido:tools:list
-🚀 다음 단계: /gido:spec:new <스펙명>
+전체 스킬 목록: /gido:tools:list
+다음 단계: /gido:spec:new <스펙명>
 ```
 
 ---

@@ -63,5 +63,9 @@ List all MUSE memory files and their metadata. Shows file sizes, modification ti
 
 ## Memory Statistics
 
+- 파일 수: <memory/ 디렉토리 파일 수>
+- 총 크기: <KB>
+- 마지막 업데이트: <memory.md mtime>
+- 주요 패턴 수: <memory.md의 패턴 엔트리 수>
 
 > 📎 [Exit Codes](references/exit-codes.md)

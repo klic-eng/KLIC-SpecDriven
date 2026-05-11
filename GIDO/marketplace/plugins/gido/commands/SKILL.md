@@ -14,7 +14,7 @@ Use these individual skills for specific tasks:
 - `/gido:code:tdd` - Test-driven development
 - `/gido:code:review` - Code review and quality checks
 - `/gido:spec` - EARS + RFC 2119 spec writing
-- `/gido:project:plan` - Tier-based implementation planning
+- `/gido:harness:plan` - Tier-based implementation planning
 - `/gido:project:workflow` - Agent orchestration
 - `/gido:project:worktree` - Git worktree isolation
 
@@ -29,8 +29,8 @@ GIDO(Get It Done with Order)는 EARS + RFC 2119 기반의 스펙 주도 개발 �
 ### Core Workflow
 
 ```
-/gido:start   ->  /gido:spec   ->  /gido:plan   ->  /gido:code-create   ->  /gido:verify
-   시작            스펙 작성        계획 수립        TDD 구현               검증
+/gido:project:init  ->  /gido:spec  ->  /gido:harness:plan  ->  /gido:code:create  ->  /gido:harness:verify
+      시작                스펙 작성          계획 수립               TDD 구현                  검증
 ```
 
 ### Command Overview
@@ -40,12 +40,12 @@ GIDO(Get It Done with Order)는 EARS + RFC 2119 기반의 스펙 주도 개발 �
 | `/gido:project:init` | Initialize new feature | `gido project init` |
 | `/gido:spec` | Write EARS + RFC 2119 requirements | `gido spec new` |
 | `/gido:check:spec` | Validate spec format | `gido check spec` |
-| `/gido:project:plan` | Create tier-based implementation plan | `gido project plan` |
+| `/gido:harness:plan` | Create tier-based implementation plan | `gido harness plan` |
 | `/gido:code:create` | Convert spec to code via TDD | `gido code create` |
 | `/gido:project:workflow` | Agent orchestration | `gido project workflow` |
 | `/gido:code:tdd` | RED-GREEN-REFACTOR cycle | `gido code tdd` |
 | `/gido:code:review` | Code review against spec | `gido code review` |
-| `/gido:verify` | Final verification | `gido verify` |
+| `/gido:harness:verify` | Final verification | `gido harness verify` |
 | `/gido:code:fix` | Fix build/type/runtime errors | `gido code fix` |
 | `/gido:code:debug` | Systematic debugging | `gido code debug` |
 | `/gido:check:quality` | Quality check & metrics | `gido check quality` |
@@ -153,10 +153,10 @@ status: draft
 ### Reverse Engineering
 
 ```bash
-/gido:reverse src/              # Code -> Spec generation
-/gido:reverse-review            # Review generated specs
-/gido:reverse-approve <name>    # Approve specs
-/gido:reverse-finalize <name>   # Finalize
+/gido:analyze:reverse scan src/ --name <project>     # Code -> Spec generation
+/gido:analyze:reverse review <name>                  # Review generated specs
+/gido:analyze:reverse approve <name>                 # Approve specs
+/gido:analyze:reverse finalize <name>                # Finalize
 ```
 
 ### Integration with GIDO CLI
@@ -176,7 +176,7 @@ gido web start              # Start web dashboard
 ## Related Skills
 
 - `gido:spec` - Detailed spec writing guide
-- `gido:project:plan` - Planning methodology
+- `gido:harness:plan` - Planning methodology
 - `gido:code:tdd` - TDD implementation patterns
 - `gido:code:create` - Spec-to-code generation
 - `gido:code:review` - Code review checklist

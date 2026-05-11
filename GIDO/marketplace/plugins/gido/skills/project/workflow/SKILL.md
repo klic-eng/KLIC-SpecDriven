@@ -44,9 +44,8 @@ examples:
   - command: gido project workflow list
     description: List active workflows
 related:
-  - gido:flow
-  - gido:project:plan
-  - gido:debug
+  - gido:harness:plan
+  - gido:code:debug
 workflows:
   - name: "Workflow Orchestration"
     steps:
@@ -78,10 +77,16 @@ workflows:
 ### `bugfix <description>` — 버그 수정
 ```
 1. gido:code:debug (원인 추적)
-2. gido:harness:build (수정 구현)
+   → debug 결과: root_cause 파일:라인, 최소 수정 범위 확정
+   → harness:build에 전달: "수정 대상: <파일:라인>, 범위: <최소 diff>"
+2. gido:harness:build (수정 구현, PARTIAL 모드 — debug 결과 파일만 터치)
 3. gido:harness:verify (회귀 검증)
 4. 완료 보고
 ```
+
+**debug → harness:build 인계 계약**:
+- debug가 반드시 제공: root_cause 파일경로, 수정 예상 라인 수, 회귀 테스트 명세
+- harness:build가 수신: 해당 파일만 수정 (범위 초과 금지, K-CHANGE-001)
 
 ### `plan <topic>` — 설계 결정만
 ```

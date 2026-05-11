@@ -38,14 +38,14 @@ examples:
 related:
   - gido:check:quality
   - gido:check:security
-  - gido:verify
+  - gido:harness:verify
 workflows:
   - name: "Compliance Workflow"
     steps:
       - gido:code:create
       - gido:check:compliance
       - gido:check:security
-      - gido:verify
+      - gido:harness:verify
 ---
 
 # AI 기본법(K-LAW) 준수 검사
@@ -62,6 +62,14 @@ Verify code complies with GIDO Constitution v3.0 (Chapter 9: Development Princip
 - In CI/CD pipeline as quality gate
 
 > 📎 [Check Compliance (Reference)](references/check-compliance-reference.md)
+
+## Steps
+
+1. 대상 코드/스펙에서 K-LAW 규칙 위반 패턴 스캔 (PII, 딥페이크, 투명성)
+2. 고영향 AI 여부 판단 (K-LAW_001~003)
+3. PII 노출 위험 패턴 탐지 (K-LAW_024~029)
+4. AI 생성 콘텐츠 표시 의무 확인 (K-LAW_004)
+5. 결과 출력: 위반 항목 + 심각도 + 수정 방향
 
 ## Tips
 

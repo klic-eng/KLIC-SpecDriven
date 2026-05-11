@@ -37,15 +37,13 @@ examples:
     description: Learn patterns with 80%+ confidence
 related:
   - gido:muse:suggest
-  - gido:muse:status
+  - gido:muse:list
   - gido:spec
   - gido:quality:report
 workflows:
   - name: "MUSE Learning Workflow"
     steps:
       - gido:muse:analyze
-      - gido:muse:extract
-      - gido:muse:learn
       - gido:muse:suggest
 ---
 
@@ -88,6 +86,11 @@ Analyze development patterns for self-reinforcement learning. Extract reusable k
 
 ## Use Cases
 
-
+| 시나리오 | 명령어 | 기대 결과 |
+|---------|--------|---------|
+| 신규 프로젝트 패턴 추출 | `gido analyze muse analyze` | instinct 목록 + confidence 스코어 |
+| 인증 도메인 스킬 생성 | `gido analyze muse extract --domain authentication --pattern skill` | `muse/skills/auth-pattern.md` |
+| 주간 학습 업데이트 | `gido analyze muse learn --confidence 0.8` | `muse/memory.md` 패턴 N개 추가 |
+| 자동화 가능 훅 탐색 | `gido analyze muse suggest --type hook` | 반복 수동 단계 → 훅 후보 목록 |
 
 > 📎 [Exit Codes](references/exit-codes.md)

@@ -15,6 +15,7 @@ triggers:
   keywords:
     EN: [analyze, hypothesis, pattern, next, idea, insight, reasoning, belief]
     KO: [분석, 가설, 패턴, 다음, 아이디어, 통찰, 추론, 신념]
+note: "Rust 오케스트레이터(sponte/axis)를 통해 직접 호출됨 — 독립 실행 불가"
 ---
 
 # Ratio Agent (논리) - Sponte 실험 루프 분석가

@@ -40,14 +40,14 @@ examples:
 related:
   - gido:check:spec
   - gido:project:init
-  - gido:project:plan
+  - gido:harness:plan
 workflows:
   - name: "Spec Writing Workflow"
     steps:
       - gido:project:init
       - gido:spec
       - gido:check:spec
-      - gido:project:plan
+      - gido:harness:plan
 ---
 
 # 스펙 작성
@@ -75,11 +75,6 @@ Write spec requirements using EARS (Easy Approach to Requirements Syntax) + RFC 
 | `gido spec list` | List all specs |
 
 > 📎 [Spec (Reference)](references/spec-reference.md)
-
-## Overview
-- **Purpose**: Enable users to authenticate with email/password
-- **Scope**: Login, logout, password reset
-
 
 ## Tips
 

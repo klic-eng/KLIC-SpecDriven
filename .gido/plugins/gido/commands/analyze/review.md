@@ -54,10 +54,19 @@ gido analyze review --sponte --spec-coverage  # 풀 리뷰
 
 ```
 Step 1-9:  gstack 표준 (git data, metrics, hotspots, team)
+           → gstack 미설치 시 fallback: git log + git shortlog 직접 실행
 Step 10:   스펙 진행률 (GIDO)
 Step 11:   Sponte 실험 요약 (GIDO)
 Step 12-13: 비교 + 히스토리 저장
 Step 14:   Narrative 작성
+```
+
+**gstack fallback** (gstack 명령어 없는 환경):
+```bash
+# Step 1-3 대체
+git log --oneline --since="7 days ago" | wc -l          # 커밋 수
+git shortlog -sn --since="7 days ago"                   # 기여자별 커밋
+git diff --stat HEAD~7 HEAD 2>/dev/null | tail -1        # 변경 규모
 ```
 
 ## GIDO Unique Features

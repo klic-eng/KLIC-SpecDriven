@@ -145,3 +145,14 @@ Next: /gido:fde:serve <name>
 ### Handoff → gido:harness:build
 [build가 즉시 실행할 수 있는 구현 지시]
 ```
+
+## Scope Boundaries
+
+IN SCOPE:
+- Mode A: FDE 프로토타입 파이프라인 실행
+- Mode B: 스펙 기반 UI 설계 문서 작성 + build 핸드오프
+
+OUT OF SCOPE:
+- **Mode B (Spec-Driven)에서는 fde-* 에이전트를 호출하지 않는다. build 핸드오프 형식으로 직접 종료한다.**
+- 기술 스택 임의 결정 (스펙/프로젝트 파일에서 읽어야 함)
+- 실제 컴포넌트 코드 작성 (→ harness-build에 위임)

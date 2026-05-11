@@ -91,8 +91,7 @@ Task(veritas) 디스패치 지시:
   - 요청 항목: quality, security, spec, verify, review (skip 게이트 제외)
 ```
 
-veritas는 `[MUST]`/`[SHOULD]` 형식으로 반환한다.
-harness-verify가 이를 `### Must Fix` / `### Should Fix` 섹션으로 변환하여 coord에 반환한다.
+veritas는 `### Must Fix` / `### Should Fix` 섹션 형식으로 직접 반환한다. harness-verify는 이를 그대로 coord에 전달한다.
 Verdict 임계값(PASS/PARTIAL/FAIL) 적용도 harness-verify가 담당한다.
 
 ## Check Areas (veritas가 실행)

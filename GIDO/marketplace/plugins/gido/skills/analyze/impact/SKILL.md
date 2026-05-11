@@ -60,6 +60,17 @@ Analyze the impact scope of spec or code changes. Identifies directly and indire
 
 > 📎 [Analyze Impact (Reference)](references/analyze-impact-reference.md)
 
+## Steps
+
+1. 대상 스펙/파일의 의존 관계 파악 — `gido:analyze:mapping` 결과 참조
+   - 매핑 데이터 없음 시: `gido:analyze:mapping` 선실행 권고 후 STOP
+2. Forward dependency 추적 — 이 스펙에 의존하는 상위 스펙/모듈 목록
+3. Reverse dependency 추적 — 이 스펙이 의존하는 하위 스펙/모듈 목록
+4. 영향 범위 분류: 직접(Direct) / 간접(Indirect) / 테스트(Test)
+5. 출력 (read-only — 파일 생성 없음):
+   - 영향 받는 컴포넌트 목록
+   - 권장 검증 테스트: 영향 분류 Test에 해당하는 파일들의 테스트 명령어 제안
+
 ## Tips
 
 - **Analyze Both Directions**: Forward and reverse for complete picture

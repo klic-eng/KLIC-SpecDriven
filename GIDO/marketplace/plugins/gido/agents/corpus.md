@@ -162,7 +162,9 @@ harness-build가 소비하는 Evidence Contract 형식으로 반환한다:
 - G-SFR-AUTH-001 → implemented at src/auth/login.rs:45
 - G-SFR-AUTH-002 → implemented at src/auth/login.rs:87
 
-### Coverage: {%}
+### Coverage
+- 측정 명령: `cargo test -- --nocapture 2>&1 | grep "test result"` (Rust) / `npm test -- --coverage` (TS)
+- 커버리지: {%} (미측정 시 "N/A — 커버리지 도구 미설치")
 ### Gate: PASS | FAIL
 ```
 

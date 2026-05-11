@@ -59,7 +59,6 @@ Quality is non-negotiable
 
 *Added: 2026-02-09 17:30*
 *Tags: philosophy*
-```
 
 ### memory.md Format
 

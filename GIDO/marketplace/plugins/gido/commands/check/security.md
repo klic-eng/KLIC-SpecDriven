@@ -63,6 +63,14 @@ Scan code for security vulnerabilities including OWASP Top 10, injection attacks
 
 > 📎 [Check Security (Reference)](references/check-security-reference.md)
 
+## Steps
+
+1. **OWASP Top 10 스캔** — SQL Injection, XSS, 인증 취약점, 민감 데이터 노출, SSRF 등 확인
+2. **시크릿 하드코딩 탐지** — API 키, 비밀번호, 토큰 패턴 검색 (K-SEC-001)
+3. **의존성 CVE 확인** — 알려진 취약점이 있는 패키지 버전 탐지 (K-SEC-003)
+4. **결과 리포트** — 파일, 라인, 취약점 유형, 심각도, 수정 방법 명시
+5. CRITICAL 취약점은 즉시 수정 필요; HIGH는 PR 전 수정; MEDIUM/LOW는 `/gido:code:fix` 사용
+
 ## Tips
 
 - **Scan Early**: Security checks during development

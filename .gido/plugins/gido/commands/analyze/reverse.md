@@ -55,6 +55,20 @@ Reverse-engineer legacy codebases to extract EARS + RFC 2119 spec documents. Ana
 
 > 📎 [Analyze Reverse (Reference)](references/analyze-reverse-reference.md)
 
+## Steps
+
+1. 대상 코드 파일 로드 및 구조 파싱 (함수, 클래스, 모듈)
+2. 각 함수/클래스의 역할을 자연어로 추출
+3. EARS + RFC 2119 형식으로 요구사항 초안 생성
+4. 기존 스펙과 대조 — 중복 요구사항 식별
+5. 결과:
+   - `scan` 액션: 초안을 `.gido/specs/<name>/requirements.md`에 저장 (검토 전 자동 적용 아님)
+   - `review` 액션: 신뢰도별 분류 표시 (read-only)
+   - `approve` 액션: 사용자 확인 후 초안을 정식 스펙으로 승격
+   - `finalize` 액션: 매핑 등록 + 스펙 상태 `approved`로 전환
+
+**상태 변경**: `scan`/`approve`/`finalize`는 파일 생성/수정 발생. `review`는 read-only.
+
 ## Tips
 
 - **High Confidence Target**: Aim for 80%+ confidence for auto-acceptance

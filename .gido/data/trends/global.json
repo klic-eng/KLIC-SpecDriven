@@ -1208,5 +1208,38 @@
     "u_std": 0.0,
     "s_sec": 50.0,
     "t_cov": 75.0
+  },
+  {
+    "date": "2026-05-07T08:28:18.744383+00:00",
+    "timestamp": 1778142498,
+    "spec_id": "global",
+    "trust_score": 67.25,
+    "t_map": 0.0,
+    "r_syntax": 0.0,
+    "u_std": 0.0,
+    "s_sec": 50.0,
+    "t_cov": 75.0
+  },
+  {
+    "date": "2026-05-07T16:08:46.210558+00:00",
+    "timestamp": 1778170126,
+    "spec_id": "global",
+    "trust_score": 67.25,
+    "t_map": 0.0,
+    "r_syntax": 0.0,
+    "u_std": 0.0,
+    "s_sec": 50.0,
+    "t_cov": 75.0
+  },
+  {
+    "date": "2026-05-07T16:44:22.893917+00:00",
+    "timestamp": 1778172262,
+    "spec_id": "global",
+    "trust_score": 67.25,
+    "t_map": 0.0,
+    "r_syntax": 0.0,
+    "u_std": 0.0,
+    "s_sec": 50.0,
+    "t_cov": 75.0
   }
 ]

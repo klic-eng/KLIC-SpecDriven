@@ -49,6 +49,20 @@ Analyze codebase dependency structures and relationships. Detects circular depen
 
 > 📎 [Code Analyze (Reference)](references/code-analyze-reference.md)
 
+## Steps
+
+1. 대상 파일/디렉토리의 구조 분석 (모듈, 함수, 클래스 목록)
+2. 의존성 그래프 생성 (import/use 관계)
+3. 복잡도 측정 (순환 복잡도, 네스팅 깊이)
+4. 출력 형식 (`--format` 미지정 시 stdout — 파일 생성 없음):
+   ```
+   ## Code Analysis: <path>
+   - 구조: <모듈 수> 모듈, <함수 수> 함수
+   - 복잡도: 평균 N, 최대 N (<파일:라인>)
+   - 의존성: <주요 의존 모듈 목록>
+   ```
+5. **파일 생성 모드**: `--format dot|svg|json` 지정 시 동일 디렉토리에 결과 파일 저장 (멱등성 — 동일 입력 동일 출력)
+
 ## Tips
 
 - **Visualize First**: Use `--format dot` or `--format svg` for visual insights

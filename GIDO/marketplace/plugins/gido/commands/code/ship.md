@@ -45,7 +45,7 @@ related:
   - gido:code:review
   - gido:code:fix
   - gido:check:gate
-  - gido:verify
+  - gido:harness:verify
 workflows:
   - name: "Ship Pipeline"
     steps:

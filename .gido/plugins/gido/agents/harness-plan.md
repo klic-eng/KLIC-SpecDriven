@@ -134,6 +134,7 @@ Guardrails:
 - Why: ...
 - 구현 시작점: <파일/모듈 경로> ← coord가 build 지시의 `파일 경로`로 사용
 - 완료 기준: <검증 가능한 기준> ← coord가 build 지시의 `완료 기준`으로 사용
+- 위험 요소 검증 포인트: <verify가 실행할 구체적 커맨드 또는 체크 항목> ← coord가 verify 체크리스트로 전달
 
 ### Guardrails (for Build)
 - DO: ...

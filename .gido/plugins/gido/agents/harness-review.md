@@ -71,9 +71,10 @@ harness-review는 트리거 판단, Auto-Trigger 조건 평가, coord 반환을 
 
 ```
 Task(ratio) 디스패치 지시:
-  - 검토 대상: .gido/muse/memory.md + 이번 사이클 변경 파일
+  - 검토 대상: 이번 사이클 변경 파일 (memory.md는 참조만, 수정 대상 아님)
+  - 참조 자료: .gido/muse/memory.md를 Read로만 읽어 기존 패턴과 비교
   - 검토 기준: 반복 이슈 패턴 식별, 新패턴 명명
-  - 역할: 패턴 분석만 수행 — memory.md 직접 수정 금지
+  - 역할: 패턴 분석만 수행 — Iterative Review Mode 비활성 (대상 파일 미지정)
   - 반환 형식: 패턴 목록, 권장 muse 업데이트 내용, triage pre-flight 추가 여부
 ```
 

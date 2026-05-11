@@ -27,9 +27,8 @@ examples:
   - command: gido claude inject-context --confidence 90
     description: Inject high-confidence patterns only
 related:
-  - gido:claude:muse
+  - gido:muse:claude
   - gido:muse:analyze
-  - gido:muse:search
 workflows:
   - name: "Context Injection Workflow"
     steps:

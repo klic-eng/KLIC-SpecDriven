@@ -27,9 +27,9 @@ examples:
     description: Implement MVP tier only
 related:
   - gido:spec
-  - gido:tdd
+  - gido:code:tdd
   - gido:code:review
-  - gido:verify
+  - gido:harness:verify
 workflows:
   - name: "Code Generation Workflow"
     steps:
@@ -37,7 +37,7 @@ workflows:
       - gido:check:spec
       - gido:code:create
       - gido:code:review
-      - gido:verify
+      - gido:harness:verify
 ---
 
 # 스펙 기반 TDD 코드 생성
@@ -49,6 +49,17 @@ Generate implementation code from spec requirements using Test-Driven Developmen
 **Core principle**: Every line of production code has a corresponding test and requirement.
 
 > **아멘(Amen)** = Code generation/implementation (manifestation of spec)
+
+## 라우팅 규칙 (harness 파이프라인 우선)
+
+`.gido/specs/<spec>/tasks.md` 가 존재하면 **반드시 harness:build 파이프라인을 사용**한다.
+
+| 조건 | 실행 경로 |
+|------|----------|
+| tasks.md **존재** | `gido:harness:build` (Task(corpus) + Phase Gate + Evidence Contract) |
+| tasks.md **없음** | 이 스킬 직접 실행 (단순 유틸리티·스크립트) |
+
+tasks.md 없이 새 기능을 구현하는 경우는 먼저 `gido:project:workflow plan <spec>`으로 태스크를 생성한다.
 
 ## When to Use
 - Implementing a feature from validated spec

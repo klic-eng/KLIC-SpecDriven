@@ -39,16 +39,24 @@ workflows:
 
 # 스펙 편집 (문서 수정)
 
-
 ## 개요
 
-기존 스펙 문서를 편집합니다.
+기존 스펙 문서를 편집한다. 요구사항 추가/수정/삭제 후 자동 검증으로 형식 오류를 방지한다.
 
-## 인자
+## 편집 가능한 문서
 
-| 인자 | 타입 | 필수 | 설명 |
-|------|------|------|------|
-| `name` | string | Yes | 기능명 |
+| `--file` 값 | 경로 | 설명 |
+|------------|------|------|
+| `requirements` (기본) | `requirements.md` | EARS + RFC 2119 요구사항 |
+| `architecture` | `architecture.md` | 기술 설계 |
+| `acceptance` | `acceptance.md` | 인수 기준 |
+| `tasks` | `tasks.md` | 구현 태스크 목록 |
 
+## 절차
+
+1. `.gido/specs/<name>/<--file>.md` 열기
+2. EARS 표기법 준수 여부 확인 후 편집
+3. `--validate` 시: 편집 후 `gido:check:spec` 자동 실행
+4. 요구사항 ID가 새로 추가되면 `gido:analyze:gap`으로 갭 재확인 권장
 
 > 📎 [Reference](references/spec-edit-reference.md)

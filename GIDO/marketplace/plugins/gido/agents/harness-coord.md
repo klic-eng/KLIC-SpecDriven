@@ -176,7 +176,15 @@ Sub-agent가 3분 이상 응답 없거나 같은 오류를 반복하면:
 - plan → Task(contra) → Task(radix‖astra‖lex) → Task(summa) 설계
 - build → Task(corpus) TDD 구현, harness-build가 Phase Gate/Evidence 관리
 - Phase 3.5 → Task(ratio) Iterative Review Mode (프로덕션 코드 직접 수정)
-- ux → fde-triage/domain-guide/architect/designer 흐름
+
+**Phase 3.5 트리거 조건**: build 완료 + 변경 파일 1개 이상 존재
+**Phase 3.5 종료 조건**:
+- ratio가 `CLEAR TO IMPLEMENT` 반환 → Phase 4 (verify) 진입
+- ratio가 `STUCK` 반환 → coord 에스컬레이션 (사용자에게 상황 요약)
+- 최대 5회 반복 초과 → 에스컬레이션
+
+- ux → Mode A (FDE 프로토타입): fde-triage/domain-guide/architect/designer 흐름
+     Mode B (스펙 기반 UI): build 핸드오프 직접 진행 (fde-* 미호출)
 - verify → Task(veritas) 검증, harness-verify가 gate skip/임계값 관리
 - review → Task(ratio) 패턴 분석, harness-review가 muse 업데이트
 

@@ -24,7 +24,7 @@ examples:
     description: YC-style startup diagnostic
 related:
   - gido:spec
-  - gido:code:create
+  - gido:spec:new
 ---
 
 # YC 스타일 제품 질문 → EARS 요구사항 스펙 생성 인터뷰
@@ -59,6 +59,19 @@ Phase 3: 전제 도전
 Phase 4: 대안 생성 (2-3개)
 Phase 5: EARS 스펙 자동 생성
 ```
+
+## 인터뷰 규칙 (grill-me 원칙)
+
+**한 번에 하나의 질문만** 던진다. 그리고 **각 질문마다 추천 답변을 함께 제시**한다.
+
+질문만 던지지 않는다. 형식:
+> "**[질문]** 어떻게 생각하시나요? — 추천: <근거 포함 추천 답변>"
+
+예시:
+> "인증 방식으로 JWT vs 세션 중 어떤 것을 선호하시나요? — 추천: **JWT** (무상태 스케일링, 모바일/API 클라이언트 지원 필요 시 유리)"
+> "MVP 범위에 소셜 로그인(OAuth)을 포함할까요? — 추천: **제외** (복잡도 증가, email/password로 먼저 검증 후 확장)"
+
+앞 질문의 답변이 뒤 질문의 선택지를 좁힌다 — 결정 의존성을 추적한다.
 
 ## Generated Insights 규칙 (privacy/terms 계열 필수)
 

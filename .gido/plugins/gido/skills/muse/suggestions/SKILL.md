@@ -25,7 +25,6 @@ examples:
 related:
   - gido:muse:suggest
   - gido:muse:analyze
-  - gido:muse:evolve
 workflows:
   - name: "MUSE Review Workflow"
     steps:

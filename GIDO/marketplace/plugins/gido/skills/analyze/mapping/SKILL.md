@@ -54,6 +54,19 @@ View and query spec-to-code mappings. Find where requirements are implemented an
 - Understanding what a code file implements
 - Code navigation
 
+## Steps
+
+1. `.gido/mappings/` 디렉토리 로드 — 매핑 파일 목록 확인
+2. 스펙 요구사항 ID와 구현 파일/함수 연결 관계 파싱
+3. 미매핑 요구사항(구현 없음) 및 고아 구현(스펙 없음) 식별
+4. 출력 형식:
+   ```
+   | 요구사항 ID | 구현 파일 | 함수명 | 상태 |
+   |------------|---------|-------|------|
+   | G-SFR-XXX | src/auth.rs | authenticate() | 매핑됨 |
+   | G-SFR-YYY | - | - | 미구현 |
+   ```
+
 ## Tips
 
 - **Use Specific Queries**: Filter by spec, code, or requirement for precision

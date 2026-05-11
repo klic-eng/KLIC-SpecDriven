@@ -25,16 +25,16 @@ examples:
   - command: gido debug --error "TypeError"
     description: Debug specific error
 related:
-  - gido:fix
+  - gido:code:fix
   - gido:code:review
-  - gido:validate
+  - gido:harness:verify
 workflows:
-    - name: "Debug Workflow"
+  - name: "Debug Workflow"
     steps:
-      - gido:debug
+      - gido:code:debug
       - Identify root cause
       - Apply minimal fix
-      - gido:validate
+      - gido:harness:verify
       - Test
 ---
 
@@ -60,6 +60,22 @@ workflows:
 3. **Analyze**: Rank hypotheses by probability; examine relevant code paths
 4. **Verify**: Test each hypothesis with minimal code changes; confirm root cause
 5. **Fix**: Apply narrowest fix for root cause; add regression test; verify no side effects
+
+## 출력 계약 (project:workflow bugfix 연동 시)
+
+`project:workflow bugfix` 워크플로우에서 호출될 때 반드시 다음 형식으로 결과를 반환한다:
+
+```
+## Debug 결과
+
+- root_cause: <파일경로>:<라인번호> — <원인 한 줄 설명>
+- 수정 예상 라인 수: <N>줄 이내
+- 수정 범위: <최소 변경 파일 목록>
+- 회귀 테스트 명세: <테스트 파일명 + 케이스명 또는 "신규 작성 필요">
+- 재현 명령어: <테스트 또는 실행 명령>
+```
+
+이 출력이 `harness:build`의 PARTIAL 모드 진입 조건과 수정 범위를 결정한다.
 
 ## Tips
 

@@ -36,6 +36,21 @@ workflows:
 
 마크다운 스펙을 JSON으로 파싱합니다.
 
+## Steps
+1. 스펙 마크다운 파일 로드
+2. frontmatter 파싱 → spec_id, version, tier, status 추출
+3. 요구사항 섹션 파싱 → ID, 조건, 동작, RFC2119 레벨 추출
+4. JSON 구조로 변환:
+```json
+{
+  "spec_id": "user-auth",
+  "tier": "mvp",
+  "requirements": [
+    { "id": "G-SFR-AUTH-001", "condition": "WHEN...", "action": "시스템은 MUST..." }
+  ]
+}
+```
+
 ## 인자
 
 | 인자 | 타입 | 필수 | 설명 |

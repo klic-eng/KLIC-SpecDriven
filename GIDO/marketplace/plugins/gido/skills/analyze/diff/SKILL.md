@@ -55,6 +55,32 @@ Compare spec changes across Git history. Tracks requirement additions, modificat
 
 > 📎 [Analyze Diff (Reference)](references/analyze-diff-reference.md)
 
+## 출력 형식
+
+```
+## Spec Diff: <spec> (<commit range>)
+
+### 요약
+- 추가된 요구사항: N개
+- 수정된 요구사항: N개
+- 삭제된 요구사항: N개
+- 영향 받는 구현 파일: N개
+
+### 변경 상세
+#### 추가 (+)
+- [G-SFR-XXX-001] <새 요구사항>
+
+#### 수정 (~)
+- [G-SFR-YYY-001] <이전> → <이후>
+
+#### 삭제 (-)
+- [G-SFR-ZZZ-001] <삭제된 요구사항> ⚠️ 구현 코드 orphan 가능
+
+### 권장 후속 조치
+- 추가 요구사항 구현: `/gido:code:create <spec>`
+- 삭제 요구사항 코드 정리: `/gido:code:fix`
+```
+
 ## Tips
 
 - **Review Before Commit**: Check diff before committing spec changes

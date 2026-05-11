@@ -119,16 +119,36 @@ RED → GREEN → REFACTOR 3단계 게이트를 통해 강제 통과시키는 �
 
 ---
 
-### STEP 4 — 완료 선언
+### context7 (외부 라이브러리 사용 시)
+
+새 외부 라이브러리/crate를 처음 사용하는 코드 작성 시:
+```
+context7 → resolve_library_id("<라이브러리명>") → get_library_docs(id, topic="<API 명")
+```
+fallback: context7 미설치 시 harness:coord에 에스컬레이션.
+
+---
+
+### STEP 4 — 완료 선언 (Corpus Output Format)
 
 3단계 증거가 모두 갖춰진 후:
 
 ```
-🔴 RED:      <테스트명> FAILED ✓
-🟢 GREEN:    <테스트명> PASSED ✓
-🔵 REFACTOR: 전체 테스트 PASSED ✓
+## TDD Cycle 완료
 
-완료: <동작 설명>
+### Evidence
+- 🔴 RED:      <테스트명> FAILED ✓
+- 🟢 GREEN:    <테스트명> PASSED ✓
+- 🔵 REFACTOR: 전체 테스트 PASSED ✓
+
+### Verification Commands Run
+- cargo test <test_name>: PASSED
+- cargo clippy: 0 warnings
+
+### Spec Compliance
+- 연결 스펙: <spec_name 또는 없음>
+- 구현 동작: <동작 설명>
+
 다음: /gido:code:tdd (다음 동작) 또는 /gido:code:review
 ```
 

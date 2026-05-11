@@ -24,7 +24,7 @@ examples:
   - command: gido help --category analyze
     description: Show all analyze commands
 related:
-  - gido:index
+  - gido:tools:list
   - gido:spec
 workflows:
   - name: "Help Workflow"

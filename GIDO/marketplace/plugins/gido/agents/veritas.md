@@ -105,7 +105,8 @@ OUT OF SCOPE:
 
 ## Output Format
 
-harness-verify가 `### Must Fix` / `### Should Fix`로 변환해서 coord에 전달한다.
+veritas는 `### Must Fix` / `### Should Fix` 섹션을 직접 반환한다 (변환 불필요).
+harness-verify는 PASS/PARTIAL/FAIL 임계값만 판정하여 coord에 그대로 전달한다.
 
 ```markdown
 ## Verification Report: {type}

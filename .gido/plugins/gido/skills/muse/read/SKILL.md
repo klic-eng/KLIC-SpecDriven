@@ -45,12 +45,23 @@ Read and display MUSE memory files. Access project soul, learned memory, activit
 
 > 📎 [Muse Read (Reference)](references/muse-read-reference.md)
 
+## Steps
+
+> **CLI 미구현 안내**: `gido muse read`는 현재 Rust CLI에 구현되지 않은 변형이다.
+> 이 스킬은 Claude Code가 Read 도구로 직접 수행한다.
+
+1. `--type` 값으로 대상 파일 결정 (`soul` → `soul.md`, `memory` → `memory.md`, 기타 동일)
+2. Read 도구로 `.gido/muse/<file>` 직접 읽기
+3. `--format json` 지정 시 섹션 단위 JSON 변환, 기본은 마크다운 그대로 출력
+
+## 출력 형식
+파일 내용을 마크다운으로 그대로 출력. `--format json` 시 섹션별 JSON 변환.
+
 ## Tips
 
-- **Use --limit**: For large files like instincts.jsonl, use `--limit` to preview
-- **Filter Content**: Use `--filter` to search for specific keywords
-- **JSON Format**: Use `--format json` for programmatic access
+- **JSON Format**: `--format json` 지정 시 섹션 단위로 JSON 변환
 - **Regular Reviews**: Read memory weekly to refresh on learned patterns
+- **대용량 파일 처리**: instincts.jsonl 같은 대용량은 Read 도구의 `offset/limit` 파라미터 활용
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
 

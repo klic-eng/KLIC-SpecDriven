@@ -56,6 +56,24 @@ Automatically fix safe quality issues like console.log statements, TODO comments
 
 > 📎 [Code Fix (Reference)](references/code-fix-reference.md)
 
+## 수정 후 재검증 (필수)
+
+자동 수정 적용 후 반드시 다음을 실행하여 회귀가 없음을 확인한다:
+
+```bash
+# 1. 전체 테스트 재실행
+cargo test           # Rust
+npm test             # TypeScript/JS
+
+# 2. 품질 재확인 (수정 효과 확인)
+gido check quality <path>
+
+# 3. diff 검토
+git diff
+```
+
+테스트 실패 시 `--dry-run`으로 미리보기 후 수동 수정으로 전환한다.
+
 ## Tips
 
 - **Always Dry Run**: Preview changes before applying
