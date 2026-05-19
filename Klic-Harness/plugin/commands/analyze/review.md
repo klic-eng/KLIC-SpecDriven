@@ -1,0 +1,67 @@
+---
+name: gido:analyze:review
+description: 주간 리뷰 — 커밋 히스토리, 스펙 진행률, Sponte 실험 결과 종합 분석
+cli_command: gido analyze review [period] [options]
+category: analysis
+arguments:
+  - name: period
+    description: Time period (7d|14d|24h|30d, default: 7d)
+    required: false
+    type: string
+  - name: --compare
+    description: Compare with previous same-length window
+    required: false
+    type: boolean
+  - name: --sponte
+    description: Include Sponte experiment results
+    required: false
+    type: boolean
+  - name: --spec-coverage
+    description: Include spec progress tracking
+    required: false
+    type: boolean
+  - name: --team
+    description: Include per-team-member breakdown
+    required: false
+    type: boolean
+examples:
+  - command: gido analyze review
+    description: Last 7 days review
+  - command: gido analyze review 14d --compare
+    description: 2-week review with comparison
+  - command: gido analyze review 7d --sponte --spec-coverage
+    description: Full review with experiments and specs
+related:
+  - gido:sponte:status
+  - gido:project:status
+---
+
+# /gido:analyze:review
+
+주간 리뷰 시스템. gstack `/retro` + GIDO 스펙/Sponte 통합.
+
+**MANUAL TRIGGER ONLY**: `/gido:analyze:review` 직접 입력 시만 실행.
+
+## Quick Start
+
+```bash
+gido analyze review                       # 이번 주 리뷰
+gido analyze review 14d --compare         # 2주 비교
+gido analyze review --sponte --spec-coverage  # 풀 리뷰
+```
+
+## Pipeline
+
+```
+Step 1-9:  gstack 표준 (git data, metrics, hotspots, team)
+Step 10:   스펙 진행률 (GIDO)
+Step 11:   Sponte 실험 요약 (GIDO)
+Step 12-13: 비교 + 히스토리 저장
+Step 14:   Narrative 작성
+```
+
+## GIDO Unique Features
+
+- **Spec Progress**: 이번 주 스펙 진행률 변화 추적
+- **Sponte Integration**: 실험 성공/실패 + belief 상태 요약
+- **Spec-based Ship of the Week**: 가장 큰 PR에 연결된 스펙 ID 표시

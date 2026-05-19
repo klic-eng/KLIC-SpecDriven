@@ -89,7 +89,7 @@ graph LR
 ```mermaid
 graph TB
     subgraph Client["클라이언트"]
-        MOBILE["모바일 앱\n(React Native\n또는 PWA)"]
+        MOBILE["모바일 앱\n(React Native\niOS/Android)"]
         WEB["웹\n(React\n가족 View)"]
     end
 
@@ -614,7 +614,7 @@ sequenceDiagram
 
 | 계층 | 기술 |
 |-------|------|
-| **모바일 (시니어)** | React Native 또는 PWA |
+| **모바일 (시니어)** | React Native (iOS/Android) |
 | **웹 (가족)** | React + Vite |
 | **백엔드** | Rust + Axum |
 | **데이터베이스** | PostgreSQL 15+ |

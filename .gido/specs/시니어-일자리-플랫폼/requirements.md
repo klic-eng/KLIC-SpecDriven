@@ -107,7 +107,7 @@ When 기능을 구현하면, 시스템은 **SHALL** 이 requirements.md에 명�
 When AI 기능이 사용자 데이터를 처리하면, 시스템은 **SHALL** 고영향 AI 여부를 평가하고 해당 시 사용자에게 고지해야 한다.
 
 🟢 **[G-COR-CONST-005]** MVP
-When 시스템이 사용자 입력을 받으면, 시스템은 **SHALL NOT** 개인정보(주민등록번호, 카드번호 등) 및 기밀정보를 AI에 전달해야 한다.
+When 시스템이 사용자 입력을 받으면, 시스템은 **SHALL NOT** 개인정보(주민등록번호, 카드번호 등) 및 기밀정보를 AI에 전달하지 않아야 한다.
 
 ---
 
@@ -145,7 +145,7 @@ When 시니어가 신청하면, 시스템은 **SHALL** "신청되었어요" 확�
 When 시니어가 신청하면, 시스템은 **SHOULD** 신청 내용을 SMS로도 전송해야 한다.
 
 🔵 **[G-SFR-JOB-006]** Core
-WhenFamilien가 일정을 등록하면, 시스템은 **SHALL** 시니어에게 알림을 전송해야 한다.
+When 가족이 일정을 등록하면, 시스템은 **SHALL** 시니어에게 알림을 전송해야 한다.
 
 ### 1.3 AI 도우미 (G-SFR-AI)
 
@@ -175,8 +175,8 @@ When 가족이 대시보드를 보면, 시스템은 **SHALL** 시니어의 활�
 🔵 **[G-SFR-FAMILY-004]** Core
 When 가족이 건강 상태를 등록하면, 시스템은 **SHALL** 시니어에게 알림을 전송해야 한다.
 
-🔵 **[G-FAMILY-005]** Core
-When 가족이 위치를 요청하면, 시스템은 **SHALL NOT** 실시간 위치 추적을 허용해야 한다. (프라이버시 보호)
+🔵 **[G-SFR-FAMILY-005]** Core
+When 가족이 위치를 요청하면, 시스템은 **SHALL NOT** 실시간 위치 추적을 허용한다. (프라이버시 보호)
 
 ### 1.5 커뮤니티 (G-SFR-COMM)
 
@@ -363,7 +363,7 @@ When 오류가 발생하면, 시스템은 **SHALL** 단순 언어 + 재시도 �
 ### 8.1 Reliability
 
 🔵 **[G-QUR-REL-001]** Core
-While 시스템이 운영 중일 때, 시스템은 **SHALL** 99.9% 가용성을 유지해야 한다.
+While 시스템이 운영 중일 때, 시스템은 **SHALL** 장애 발생 시 평균 복구 시간(MTTR) 30분 이내를 유지해야 한다.
 
 ### 8.2 Maintainability
 
@@ -416,7 +416,7 @@ When 코드가 작성되면, 시스템은 **SHOULD** 80% 이상의 테스트 커
 
 ### 10.1 Technical Constraints
 
-- 모바일 우선 (iOS/Android WebView)
+- 모바일 우선 (React Native — iOS/Android 네이티브 앱)
 - 저사양 기기 호환 (2GB RAM 이하 고려)
 - 오프라인 상황에서의 기본 기능 보장
 

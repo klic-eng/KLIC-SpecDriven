@@ -1,6 +1,6 @@
 # MUSE 기억 요약
 
-**생성일**: 2026-02-15 (업데이트됨: 2026-04-20)
+**생성일**: 2026-02-15 (업데이트됨: 2026-05-18)
 **프로젝트**: GIDO
 **분석 파일**: Rust 276개 + React/TypeScript 74개
 
@@ -196,6 +196,102 @@ FDE separate 문서 표준화에서는 재사용 산출물을 `templates/`에 �
 
 ---
 
+---
+
+## Harness 아키텍처 패턴 (2026-05-18)
+
+**Git 커밋 범위**: 2026-04-20 이후 20개 커밋 분석
+**변경 규모**: 245개 파일, +4940 / -773
+
+### 신규 직관 (instinct_042~048)
+
+| ID | 패턴 | 발생 수 | 신뢰도 | 도메인 |
+|----|------|---------|--------|--------|
+| instinct_042 | harness_continuous_execution | 6 에이전트 | 100% | harness |
+| instinct_043 | phase_gate_task_unlock | 4 에이전트 | 98% | harness |
+| instinct_044 | agent_task_dispatch_specialist | 7 에이전트 | 97% | harness |
+| instinct_045 | phase_3_5_logic_review_loop | 1 파이프라인 | 93% | harness |
+| instinct_046 | pocock_specify_plan_triple | 3 커맨드 | 95% | spec |
+| instinct_047 | css_framework_decision_chain | 3 커맨드 | 90% | fde |
+| instinct_048 | logic_consistency_bulk_audit | 반복 패턴 | 92% | harness |
+
+---
+
+### instinct_042: Harness 연속 실행 강제 (100%)
+harness 에이전트는 사용자 확인 없이 다음 단계로 자동 진행해야 한다. coord/build/plan/verify 모두 출력 후 즉시 다음 에이전트를 Task()로 디스패치한다. "완료 후 사용자에게 보고하고 종료"는 금지 패턴. **규칙 K-HARNESS-001: 에이전트는 멈추지 않는다.**
+
+**발생 배경**: `acd0df5` — coord/entry에 "연속 실행 강제 지시" 추가. `53242d7` — 6개 커맨드 파일 흐름 단절 수정.
+
+---
+
+### instinct_043: Phase Gate → tasks.md ✅ 해제 패턴 (98%)
+verify PASS 시 tasks.md의 현재 Phase 항목을 ✅로 마킹해야 다음 Phase가 해제된다. coord/build/implement 모두 이전 Phase 미완료 시 차단. 구조: `Phase N 진행 중 → verify PASS → tasks.md ✅ → Phase N+1 해제`. **규칙 K-HARNESS-002: Phase Gate는 tasks.md 상태로 관리한다.**
+
+**발생 배경**: `3d9d2e8`, `61a451e` — Phase Gate 강제 적용 / Phase Complete Gate.
+
+---
+
+### instinct_044: 전문 에이전트 Task() 디스패치 패턴 (97%)
+harness 에이전트는 직접 구현/분석/검증을 수행하지 않는다. 전문 에이전트를 Task()로 호출한다.
+
+```
+harness-build → Task(corpus)    # TDD 구현
+harness-plan  → Task(contra)    # 위험 분석
+              → Task(radix‖astra‖lex)  # 병렬 설계
+              → Task(summa)     # 설계 수렴
+harness-verify → Task(veritas)  # 검증 판정
+harness-review → Task(ratio)    # 패턴 분석
+Phase 3.5      → Task(ratio)    # 논리 검토 (Iterative Review Mode)
+```
+
+**규칙 K-HARNESS-003: harness는 오케스트레이터, 직접 실행자가 아니다.**
+
+**발생 배경**: `2841bcc` — harness 에이전트들이 전문 에이전트를 Task()로 디스패치하도록 수정.
+
+---
+
+### instinct_045: Phase 3.5 논리 검토 루프 (93%)
+build → verify 사이에 Phase 3.5가 존재한다. `Task(ratio, mode=Iterative Review)` 호출. ratio는 변경 파일을 스펙과 대조하여 논리적 불일치를 탐지한다. 최대 5회 반복. 이슈 발견 시 즉시 수정(사용자 확인 없음). 종료 조건: `CLEAR TO IMPLEMENT` 또는 `STUCK`. 자동 테스트가 잡지 못하는 논리 오류(엣지 케이스, 상태 불변성)를 사전 검출하는 것이 목적.
+
+**발생 배경**: `b043845`, `daf072b` — Phase 3.5 추가 및 ratio 디스패치 교체.
+
+---
+
+### instinct_046: Pocock Specify/Plan 3요소 (95%)
+새 기능 명세에는 반드시 3가지 구조가 포함되어야 한다:
+1. **완료 기준** (Done Criteria): 검증 가능한 완료 조건
+2. **가정 공개** (Assumptions Declared): 설계 시 세운 가정 명시
+3. **위험 요소** (Risk Factors): 구현 리스크 + 검증 포인트
+
+harness:plan의 summa 출력에서 이 3가지를 추출하여 coord가 build/verify에 전달한다. **spec:new Q17(완료기준)·Q18(가정) 필수 질문으로 등재됨.**
+
+**발생 배경**: `8bdb430` — Pocock Specify/Plan 구조 반영.
+
+---
+
+### instinct_047: CSS 프레임워크 결정 체인 (90%)
+UI 개발 시 CSS 프레임워크 결정이 spec 작성 단계(Q9-CSS)에서 이루어져야 하며, 이 결정이 harness:ux 브레인스톰 → design.md까지 일관되게 전파되어야 한다. 브레인스톰 단계에서 UI 주제 감지 시 CSS 프레임워크 결정을 강제(mandatory). design.md에는 결정 근거와 대안 기록 형식 표준화 필수.
+
+**발생 배경**: `8e37384`, `5d8067c`, `e6895a8` — CSS chain 구축 및 인터페이스 오류 수정.
+
+---
+
+### instinct_048: 논리 정합성 대량 감사 패턴 (92%)
+하나의 기능 추가(예: Phase 3.5) 후에는 전체 harness/에이전트/스킬 파일에 대한 논리 정합성 감사가 필요하다. 한 번의 감사 세션에서 72건(d1d5af9), 20건(207a117), 9건(77a9bde)의 수정이 발생한 전례. 패턴: "기능 추가 → 전체 파이프라인 감사 → 정합성 수정". **규칙 K-HARNESS-004: 에이전트 파이프라인 변경 후 전체 논리 감사를 실행한다.**
+
+---
+
+## 학습 통계 (업데이트됨: 2026-05-18)
+
+| 유형 | 개수 | 평균 신뢰도 | 상태 |
+|------|------|-------------|------|
+| 직관(Instincts) | 48 (+7) | 94% | 활성 |
+| 스킬(Skills) | 1 | 98% | 500+ 발생만 |
+| 규칙(Rules) | 13 (+4) | 94% | - |
+| 훅(Hooks) | 1 | 82% | - |
+
+---
+
 ## 명령 이력
 
 ```bash
@@ -206,4 +302,9 @@ FDE separate 문서 표준화에서는 재사용 산출물을 `templates/`에 �
 # 정리 (2026-02-15)
 # 새 임계값 미달 스킬 13개 삭제
 # 1개 스킬 유지 (gido-paths)
+
+# 분석 업데이트 (2026-05-18)
+# instinct_042~048 추가 (harness 아키텍처 패턴)
+# 규칙 K-HARNESS-001~004 생성
+# 학습 통계 갱신
 ```

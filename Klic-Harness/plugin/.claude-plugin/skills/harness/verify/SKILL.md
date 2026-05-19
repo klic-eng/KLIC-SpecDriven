@@ -1,0 +1,44 @@
+---
+name: harness:verify
+description: GIDO harness 검증 - veritas 패턴으로 quality/security/spec/verify 게이트 수행
+cli_command: gido harness verify [target]
+category: harness
+arguments:
+  - name: target
+    description: 검증 대상 (파일 경로 또는 스펙명)
+    required: false
+    type: string
+examples:
+  - command: gido harness verify
+    description: 프로젝트 전체 품질 게이트 수행
+  - command: gido harness verify "user-auth"
+    description: user-auth 스펙 준수 검증
+related:
+  - harness:coord
+  - harness:build
+---
+
+# /harness:verify - Harness Verify
+
+## Overview
+
+veritas 패턴으로 quality/security/spec/verify 게이트를 수행한다.
+
+## 판정
+
+| 판정 | 조건 | 다음 액션 |
+|------|------|-----------|
+| **PASS** | Must Fix 없음, Should Fix 3개 이하 | review 진행 |
+| **PARTIAL** | Must Fix 없음, Should Fix 4개 이상 | build에 Should Fix 전달 |
+| **FAIL** | Must Fix 1개 이상 | build에 Must Fix 전달, retry |
+
+## 게이트 (적대적 프로브 포함)
+
+| 게이트 | 검증 내용 | 프로브 |
+|--------|----------|--------|
+| quality | 코드 품질, 복잡도, 린트 | `cargo clippy -- -D warnings` |
+| security | OWASP Top 10, 시크릿 노출 | `grep -rn "unwrap()"` + 하드코딩 검색 |
+| spec | EARS + RFC 2119 준수 | 구현 vs spec 1:1 대조 |
+| verify | 테스트 통과, 빌드 성공 | `cargo test -- --nocapture 2>&1` |
+
+모든 지적에는 `file:line` 또는 터미널 출력을 첨부한다.
