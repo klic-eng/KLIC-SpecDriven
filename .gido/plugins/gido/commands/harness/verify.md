@@ -87,6 +87,11 @@ coord가 이 출력을 파싱하여 Must-Fix 파일:라인을 build에 전달한
 - spec: PASS | FAIL (N issues)
 - verify: PASS | FAIL (N failed tests)
 
+### Requirement Coverage
+| Requirement | Acceptance | Task | Evidence | Status |
+|-------------|------------|------|----------|--------|
+| G-SFR-XXX-001 | AC-001 | Task N.1 | test_name / file:line / command output | PASS/FAIL/MISSING |
+
 ### Repeat Issues (이전 Iteration 동일 항목)
 - [있으면] `file:line` — N회 반복 → 에스컬레이션 권장
 ```

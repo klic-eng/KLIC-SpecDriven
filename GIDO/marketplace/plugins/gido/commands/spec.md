@@ -74,7 +74,6 @@ Write spec requirements using EARS (Easy Approach to Requirements Syntax) + RFC 
 | `gido spec validate [name]` | Validate spec format |
 | `gido spec list` | List all specs |
 
-> 📎 [Spec (Reference)](references/spec-reference.md)
 
 ## Tips
 
@@ -83,5 +82,4 @@ Write spec requirements using EARS (Easy Approach to Requirements Syntax) + RFC 
 - **Reference Templates**: Don't start from scratch
 - **Validate Early**: Catch EARS issues before implementation
 
-> 📎 [Troubleshooting](references/troubleshooting.md)
 

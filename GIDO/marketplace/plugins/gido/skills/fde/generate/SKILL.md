@@ -180,7 +180,9 @@ fi
 - utility-app/dashboard 계열은 상태 가시성, 탐색 명확성, 작업 우선순위, 데이터 읽기 흐름을 우선 구현하세요
 - 카드 사용은 기본값이 아닙니다. 인터랙션 컨테이너일 때만 카드화하고, dashboard/monitoring이 요구하는 밀도를 해치지 않는 범위에서만 사용하세요. 의미 없는 테두리/그림자/라운딩 남용을 피하세요
 - 색상은 semantic role에 맞게 사용하세요. accent는 핵심 action과 상태 강조에만 집중시키고, 장식용 색 남발을 피하세요
+- CSS는 한 줄도 직접 쓰지 말라는 뜻이 아닙니다. 다만 color, spacing, radius, typography, breakpoint처럼 변경 가능성이 높은 값은 tokens.css 또는 변수/설정으로 먼저 분리하고, 구조 자체를 과도하게 추상화하지 마세요
 - spacing rhythm과 typography hierarchy를 명확히 만드세요. headline, supporting copy, body, caption이 한눈에 구분되어야 합니다
+- theme, layout mode 같은 변경 가능 축은 Brief가 요구하거나 후속 변경 가능성이 높을 때만 분리하세요. 바뀔 근거가 없는 구조를 인터페이스/전략 패턴처럼 다루지 마세요
 - chart, KPI, table, stat block은 BRIEF의 시연 포인트를 강화할 때만 배치하세요. filler 위젯이나 장식용 데이터는 넣지 마세요
 - 실제 제품/장소/업무 맥락이 느껴지는 visual anchor를 포함하세요. 추상 배경만 메인 아이디어로 사용하지 마세요
 - 모바일과 데스크톱 모두에서 핵심 콘텐츠, CTA, 내비게이션이 겹치거나 밀리지 않도록 반응형 구조를 설계하세요

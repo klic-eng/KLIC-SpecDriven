@@ -8,6 +8,10 @@ arguments:
     description: 기능명 (예: user-auth, post-editor)
     required: true
     type: string
+  - name: --tier
+    description: 목표 티어 (mvp, core, product, rfp)
+    required: false
+    type: string
   - name: --template
     description: 템플릿 사용 (api, ui, batch)
     required: false
@@ -78,48 +82,52 @@ EARS (Easy Approach to Requirements Syntax) + RFC 2119 형식의 새 스펙을 �
 | Q1 | 스펙 이름 (kebab-case) | 자유 입력 | Yes |
 | Q2 | 도메인 영역 | IT/Software, 건설/인프라, 공공/행정, 금융, 제조, 의료 | Yes |
 | Q3 | 대상 규모 | Small (<10인), Medium (10-100인), Enterprise (100인+) | Yes |
-| Q4 | 스펙 개요 (한 줄) | 자유 입력 | Yes |
-| Q5 | 핵심 기능 (복수 선택) | 도메인별 제공 | Yes |
+| Q4 | **목표 티어** | MVP, Core, Product, RFP | Yes (`--tier` 미지정 시) |
+| Q5 | 스펙 개요 (한 줄) | 자유 입력 | Yes |
+| Q6 | 핵심 기능 (복수 선택) | 도메인별 제공 | Yes |
+
+> `--tier`가 지정되면 Q4는 확인 질문으로 대체할 수 있다.
+> 이 단계에서 선택한 티어는 이후 요구사항 생성의 상한선으로 사용한다.
 
 ### Phase 2: 아키텍처 결정
 
 | # | 질문 | 옵션 | 필수 |
 |---|------|------|------|
-| Q6 | **아키텍처 스타일** | 모놀리식, MSA (마이크로서비스), 모듈러 모놀리식 | Yes |
-| Q7 | **설계 방법론** | DDD (도메인 주도 설계), Clean Architecture, Layered, 기타 | Yes |
-| Q8 | 백엔드 기술스택 | 아래 기술스택 참조 | Yes |
-| Q9 | 프론트엔드 기술스택 | React, Vue, Svelte, SSR(Next/Nuxt), Native, 없음 | No |
-| Q9-CSS | **CSS 프레임워크** | 아래 CSS 프레임워크 참조 | **Q9≠없음이면 Yes** |
-| Q10 | 데이터베이스 | PostgreSQL, MySQL, Oracle, MongoDB, Redis, 다중 | Yes |
+| Q7 | **아키텍처 스타일** | 모놀리식, MSA (마이크로서비스), 모듈러 모놀리식 | Yes |
+| Q8 | **설계 방법론** | DDD (도메인 주도 설계), Clean Architecture, Layered, 기타 | Yes |
+| Q9 | 백엔드 기술스택 | 아래 기술스택 참조 | Yes |
+| Q10 | 프론트엔드 기술스택 | React, Vue, Svelte, SSR(Next/Nuxt), Native, 없음 | No |
+| Q10-CSS | **CSS 프레임워크** | 아래 CSS 프레임워크 참조 | **Q10≠없음이면 Yes** |
+| Q11 | 데이터베이스 | PostgreSQL, MySQL, Oracle, MongoDB, Redis, 다중 | Yes |
 
 ### Phase 3: 공공/규제 (조건부)
 
 | # | 질문 | 조건 | 필수 |
 |---|------|------|------|
-| Q11 | **전자정부 프레임워크 v5 적용 여부** | Q2=공공/행정 또는 Q3=Enterprise | **반드시 질문** |
-| Q12 | 관련 법규/규제 | 한국 AI 기본법, 개인정보보호법, 의료법 등 | 조건부 |
-| Q13 | 내부망/외부망 분리 필요 | Q2=공공/행정 또는 Q3=Enterprise | 조건부 |
+| Q12 | **전자정부 프레임워크 v5 적용 여부** | Q2=공공/행정 또는 Q3=Enterprise | **반드시 질문** |
+| Q13 | 관련 법규/규제 | 한국 AI 기본법, 개인정보보호법, 의료법 등 | 조건부 |
+| Q14 | 내부망/외부망 분리 필요 | Q2=공공/행정 또는 Q3=Enterprise | 조건부 |
 
 ### Phase 4: 비기능 요구사항
 
 | # | 질문 | 옵션 | 필수 |
 |---|------|------|------|
-| Q14 | 동시 사용자 예상 | <100, 100-1000, 1000+ | Yes |
-| Q15 | 응답 시간 목표 | <500ms, <2s, <5s | No |
-| Q16 | 가용성 목표 | 99%, 99.9%, 99.99% | No |
+| Q15 | 동시 사용자 예상 | <100, 100-1000, 1000+ | Yes |
+| Q16 | 응답 시간 목표 | <500ms, <2s, <5s | No |
+| Q17 | 가용성 목표 | 99%, 99.9%, 99.99% | No |
 
 ### Phase 5: 완료 기준 (Definition of Done)
 
 | # | 질문 | 설명 | 필수 |
 |---|------|------|------|
-| Q17 | **어느 기능까지 동작하면 완료인가?** | 최소 동작 범위 — "로그인 후 목록 조회까지" 같은 시나리오 | Yes |
-| Q18 | **어느 수준이면 QA 통과인가?** | 품질 기준 — "에러 없이 핵심 플로우 동작", "성능 목표 달성" 등 | Yes |
+| Q18 | **어느 기능까지 동작하면 완료인가?** | 최소 동작 범위 — "로그인 후 목록 조회까지" 같은 시나리오 | Yes |
+| Q19 | **어느 수준이면 QA 통과인가?** | 품질 기준 — "에러 없이 핵심 플로우 동작", "성능 목표 달성" 등 | Yes |
 
-> Q17·Q18 답변은 `acceptance.md`의 첫 번째 수용 기준으로 직접 변환된다.
+> Q18·Q19 답변은 `acceptance.md`의 첫 번째 수용 기준으로 직접 변환된다.
 > 모호한 표현("잘 동작하면")은 검증 가능한 시나리오로 바꿔서 기록한다.
 > 예: "잘 동작하면" → "사용자가 로그인 후 3초 이내에 대시보드를 볼 수 있다"
 
-### 기술스택 옵션 (Q8 — 백엔드)
+### 기술스택 옵션 (Q9 — 백엔드)
 
 | 카테고리 | 옵션 |
 |----------|------|
@@ -133,7 +141,11 @@ EARS (Easy Approach to Requirements Syntax) + RFC 2119 형식의 새 스펙을 �
 > **중요**: 공공기관(공단, 국책기관, 지자체) 대상 프로젝트인 경우
 > **전자정부 프레임워크 v5** 를 기본 기술스택으로 제안해야 한다.
 
-### CSS 프레임워크 옵션 (Q9-CSS)
+### CSS 프레임워크 옵션 (Q10-CSS)
+
+> **원칙**: MVP라고 해서 전체를 추상화하지는 않는다.
+> 다만 나중에 바뀔 확률이 높은 축(provider, theme, layout mode, policy/rule set, prompt template, data source)은 초기에 분리한다.
+> 반대로 바뀔 근거가 없는 부분까지 인터페이스/팩토리/전략 패턴으로 감싸지 않는다.
 
 | 카테고리 | 옵션 | 추천 조합 |
 |----------|------|---------|
@@ -150,8 +162,9 @@ EARS (Easy Approach to Requirements Syntax) + RFC 2119 형식의 새 스펙을 �
 > **React 신규** → Tailwind CSS v4 기본, 컴포넌트 라이브러리 필요시 shadcn/ui 추가
 > **어드민/대시보드** → Ant Design 또는 MUI 추천
 >
-> Q9-CSS 선택 결과는 스펙 `design.md`의 기술스택 섹션에 반드시 기록한다.
+> Q10-CSS 선택 결과는 스펙 `design.md`의 기술스택 섹션에 반드시 기록한다.
 > `harness:ux`가 이 값을 읽어 CSS 프레임워크를 결정한다.
+> 이 값은 "CSS를 직접 쓰지 말라"는 뜻이 아니라, 색상·spacing·radius·typography·breakpoint 같은 변경 가능 값은 토큰/변수/설정으로 분리하라는 뜻으로 해석한다.
 
 ### 기본값 규칙
 
@@ -161,6 +174,29 @@ EARS (Easy Approach to Requirements Syntax) + RFC 2119 형식의 새 스펙을 �
 | IT/소규모 (React) | 모놀리식 | Rust + Axum + React | Tailwind CSS v4 | PostgreSQL |
 | IT/소규모 (Vue) | 모놀리식 | Rust + Axum + Vue | Tailwind + Vuetify | PostgreSQL |
 | 기타 | 모듈러 모놀리식 | 프로젝트 기존 스택 | 기존 스택 따름 | PostgreSQL |
+
+## Tier / MVP 적용 규칙
+
+- 선택한 티어는 요구사항 생성 범위의 상한선이다.
+- `MVP`를 선택하면 첫 출하에 반드시 필요한 기능만 `requirements.md`와 `acceptance.md`에 포함한다.
+- `Core`, `Product`, `RFP` 항목은 필요하면 기록하되, 선택 티어를 넘는 요구사항을 MVP 완료 조건처럼 섞어 쓰지 않는다.
+- 완료 기준(Q18·Q19)은 반드시 선택 티어 기준으로 해석한다. 예를 들어 MVP라면 "최초 검증에 필요한 최소 동작 범위"만 Done으로 잡는다.
+- 생성된 `design.md`, `tasks.md`, `acceptance.md`에는 선택 티어와 그 범위 제한이 드러나야 한다.
+
+## 도출 추적 계약
+
+스펙 생성 산출물은 다음 체인을 끊지 않는다:
+
+```
+Decision → Requirement → Acceptance → Task → Evidence → Learning
+```
+
+스펙 생성 단계는 `Task`까지 만들고, `Evidence`와 `Learning`은 harness build/verify/review 단계에서 닫는다.
+
+- `requirements.md`에는 주요 결정과 요구사항의 연결이 드러나야 한다.
+- `acceptance.md`의 각 기준은 검증할 requirement ID를 참조해야 한다.
+- `tasks.md`의 각 태스크는 `fulfills:`로 requirement/acceptance를 참조해야 한다.
+- 결정 근거 없이 MVP 제외/이월을 기록하지 않는다.
 
 ## 필수 파일 생성 검증 (CRITICAL)
 
@@ -193,4 +229,3 @@ gido check spec {name}
 ```
 
 
-> 📎 [Reference](references/spec-new-reference.md)

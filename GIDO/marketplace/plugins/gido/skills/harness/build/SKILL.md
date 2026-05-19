@@ -91,6 +91,14 @@ Phase Gate → 버그/수정 대상 파악 → 해당 파일 타겟 수정 → m
 
 **1. 스펙 파싱** — coord 지시의 스펙/파일 범위를 읽고 구현 태스크 목록을 확정한다.
 
+### Trace Adaptation Contract
+
+- 구현 중 `requirements.md`를 임의 수정하지 않는다.
+- 누락된 하위 작업이 발견되면 `tasks.md`에 append-only로 추가하고, 기존 태스크 의미를 바꾸지 않는다.
+- 파생 태스크는 깊이 1까지만 허용한다. 파생 태스크가 다시 파생되면 coord에 반환한다.
+- acceptance 변경이 필요하면 STOP하고 `gido spec edit` 경로로 회귀한다.
+- 모든 새 태스크는 `fulfills:`로 requirement/acceptance를 참조해야 한다.
+
 **2. 태스크별 RED→GREEN→REFACTOR→mini-verify (중단 없이 반복)**
 
 각 태스크에 대해:
@@ -190,16 +198,16 @@ cargo test <related_test_module> 2>&1
   - path/to/test.rs (+N/-M)
 
 ### 태스크별 mini-verify (FULL 모드)
-- Task N.1: <태스크명> → PASS ✓
-- Task N.2: <태스크명> → PASS ✓ (수정 1회)
-- Task N.3: <태스크명> → PASS ✓
+- Task N.1: <태스크명> / fulfills: <요구사항ID>, <Acceptance ID> → PASS ✓ / evidence: <test_name 또는 command output>
+- Task N.2: <태스크명> / fulfills: <요구사항ID>, <Acceptance ID> → PASS ✓ (수정 1회) / evidence: <test_name 또는 command output>
+- Task N.3: <태스크명> / fulfills: <요구사항ID>, <Acceptance ID> → PASS ✓ / evidence: <test_name 또는 command output>
 
 ### lint
 - cargo clippy: PASS | FAIL
 - cargo fmt --check: PASS | FAIL
 
 ### Spec mapping
-- <요구사항ID> → file:line
+- <요구사항ID> / <Acceptance ID> / <Task ID> → file:line / evidence: <test_name 또는 command output>
 
 ### PARTIAL/OPERATE 처리 결과 (해당 시)
 - [완료] src/auth.rs:87 — JWT 만료 처리 추가

@@ -29,6 +29,9 @@ pub enum SpecAction {
         /// 단계별 인터랙티브 모드 (각 문서별 질문)
         #[arg(long)]
         interactive: bool,
+        /// 목표 티어 (mvp, core, product, rfp)
+        #[arg(long, value_parser = ["mvp", "core", "product", "rfp"])]
+        tier: Option<String>,
         /// 프로젝트 스캔으로 작업 크기 자동 분류
         #[arg(long)]
         auto_classify: bool,
@@ -100,13 +103,19 @@ pub fn handle_spec(action: SpecAction) -> Result<(), String> {
             name,
             template,
             interactive,
+            tier,
             auto_classify,
             scan_path,
         } => {
             if interactive {
-                interactive::handle_interactive_new(&name, auto_classify, &scan_path)
+                interactive::handle_interactive_new(
+                    &name,
+                    tier.as_deref(),
+                    auto_classify,
+                    &scan_path,
+                )
             } else {
-                new::handle_new(&name, template, auto_classify, &scan_path)
+                new::handle_new(&name, template, tier.as_deref(), auto_classify, &scan_path)
             }
         }
         SpecAction::Validate { name, strict } => validate::handle_validate(name.as_deref(), strict),
@@ -128,5 +137,27 @@ pub fn handle_spec(action: SpecAction) -> Result<(), String> {
             format,
             output,
         } => export::handle_export(name.as_deref(), &format, output.as_deref()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SpecAction;
+    use crate::cli::{Cli, Commands};
+    use clap::Parser;
+
+    #[test]
+    fn parses_spec_new_tier_option() {
+        let cli = Cli::parse_from(["gido", "spec", "new", "user-auth", "--tier", "mvp"]);
+
+        match cli.command {
+            Some(Commands::Spec {
+                action: SpecAction::New { name, tier, .. },
+            }) => {
+                assert_eq!(name, "user-auth");
+                assert_eq!(tier.as_deref(), Some("mvp"));
+            }
+            _ => panic!("expected spec new command"),
+        }
     }
 }

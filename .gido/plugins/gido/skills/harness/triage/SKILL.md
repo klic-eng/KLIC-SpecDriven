@@ -88,6 +88,11 @@ grep -i "<요청 키워드>" .gido/muse/memory.md 2>/dev/null | head -5
 - tasks.md: <완료 N개 / 미완료 N개 또는 "없음">
 - 반복 이슈: <memory.md 히트 내용 또는 "없음">
 
+### MUSE Recall
+- 관련 반복 이슈: <memory.md 히트 내용 또는 "없음">
+- 추가 질문 후보: <과거 학습으로 인해 spec/interview에 물어야 할 질문 또는 "없음">
+- trace 위험: <Decision→Requirement→Acceptance→Task 중 끊길 가능성이 있는 지점 또는 "없음">
+
 ### 분류
 - type: feature | bugfix | refactor | ux | review | spec
 - spec: <스펙명 또는 null>

@@ -17,6 +17,7 @@ use crate::utils::PdcaLevel;
 pub fn handle_new(
     name: &str,
     template: Option<String>,
+    target_tier: Option<&str>,
     auto_classify: bool,
     scan_path: &str,
 ) -> Result<(), String> {
@@ -46,6 +47,9 @@ pub fn handle_new(
 
     println!("\n  📋 스펙 정보");
     println!("     이름: {}", name.cyan());
+    if let Some(tier) = target_tier {
+        println!("     목표 티어: {}", tier.cyan());
+    }
 
     // 기능 설명 입력 (비대화형 환경 지원)
     let _description = prompt_description(name)?;
@@ -256,6 +260,7 @@ pub fn handle_new(
         task_size.as_ref(),
         pdca_level.as_ref(),
         scan_result.as_ref(),
+        target_tier,
     );
     fs::write(spec_dir.join("requirements.md"), requirements_content)
         .map_err(|e| format!("requirements.md 쓰기 실패: {}", e))?;

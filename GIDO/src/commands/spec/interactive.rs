@@ -55,6 +55,7 @@ pub struct AcceptanceData {
 /// 인터랙티브 모드로 스펙 생성
 pub fn handle_interactive_new(
     name: &str,
+    target_tier: Option<&str>,
     auto_classify: bool,
     scan_path: &str,
 ) -> Result<(), String> {
@@ -158,6 +159,7 @@ pub fn handle_interactive_new(
         &requirements_data.requirements,
         task_size.as_ref(),
         pdca_level.as_ref(),
+        target_tier,
     );
     fs::write(spec_dir.join("requirements.md"), requirements_content)
         .map_err(|e| format!("requirements.md 쓰기 실패: {}", e))?;

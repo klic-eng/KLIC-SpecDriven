@@ -72,8 +72,9 @@ Gate와 에이전트 호출의 정확한 매핑:
     → 사용자가 변경하면 해당 값만 교체 (architect 재호출 불필요)
     → 사용자 승인 후 다음 단계 (--quick 시 스킵)
     ↓
-[Gate 3.5] 디자인 시스템/CSS 기준 문서화 모드 결정
-    → `embedded`(BRIEF 내부 포함) vs `separate`(`GIDO-DESIGN.md` + `GIDO-CSS-GUIDE.md` 고정 템플릿 기반 별도 문서 기대) 중 1개 선택
+[Gate 3.5] 디자인 시스템/CSS 기준 **문서화 모드** 결정
+    → 이 단계는 CSS 전략 자체를 새로 고르는 단계가 아니라, 이미 정해진 기준을 BRIEF 내부에 둘지(`embedded`) 별도 공통 문서(`GIDO-DESIGN.md` + `GIDO-CSS-GUIDE.md`)로 분리할지 결정하는 단계다
+    → `embedded` vs `separate` 중 1개 선택
     → multi-set이어도 실행 전역 1회만 결정
     → 사용자 승인 후 다음 단계 (--quick 시 스킵, Gate 4에서 자동 추천값 명시)
     ↓
@@ -88,6 +89,8 @@ Gate와 에이전트 호출의 정확한 매핑:
 - Gate 3.5에서 `embedded`/`separate`를 확정하면, 오케스트레이터가 Brief에 그 결정을 기록한다
 - `separate`가 선택되면 Brief에는 `참조 문서: GIDO-DESIGN.md, GIDO-CSS-GUIDE.md`를 반드시 남긴다
 - `separate`는 자유 형식 문서가 아니라 고정 템플릿 기반 공통 문서 2개를 의미한다
+- 이 단계에서의 CSS 기준은 "CSS를 직접 쓰지 말자"가 아니라, 색상·spacing·radius·typography·breakpoint 같은 변경 가능 값은 토큰/변수/설정으로 분리하고 구조는 불필요하게 추상화하지 않는다는 원칙을 따른다
+- MVP라도 provider, theme, layout mode처럼 바뀔 가능성이 높은 축만 먼저 분리하고, 바뀔 근거가 없는 구조까지 확장 포인트로 만들지 않는다
 
 ### 팔레트-레이아웃 호환성 가드레일
 

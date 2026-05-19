@@ -53,12 +53,16 @@ gido spec interview --target user-auth --tier mvp  # 특정 스펙 타겟
 ## Pipeline
 
 ```
-Phase 1: 컨텍스트 수집
+Phase 1: 컨텍스트 수집 + 목표 티어 확정
 Phase 2: 인터뷰 (한 번에 하나씩)
 Phase 3: 전제 도전
 Phase 4: 대안 생성 (2-3개)
-Phase 5: EARS 스펙 자동 생성
+Phase 5: 선택 티어 상한선으로 EARS 스펙 자동 생성
 ```
+
+- `--tier`가 있으면 Phase 1에서 확인만 한다.
+- `--tier`가 없으면 `mvp | core | product | rfp` 중 하나를 반드시 확정한다.
+- 이후 질문과 추천 답변은 항상 "이 티어에서 무엇을 포함/제외할지"를 기준으로 좁힌다.
 
 ## 인터뷰 규칙 (grill-me 원칙)
 
@@ -72,6 +76,29 @@ Phase 5: EARS 스펙 자동 생성
 > "MVP 범위에 소셜 로그인(OAuth)을 포함할까요? — 추천: **제외** (복잡도 증가, email/password로 먼저 검증 후 확장)"
 
 앞 질문의 답변이 뒤 질문의 선택지를 좁힌다 — 결정 의존성을 추적한다.
+
+## MVP / 변경 축 원칙
+
+- MVP 범위를 정할 때는 "처음부터 전체를 추상화할지"를 묻지 않는다.
+- 대신 나중에 바뀔 확률이 높은 축(provider, theme, layout mode, policy/rule set, prompt template, data source)만 초기에 분리할지 확인한다.
+- 변경 근거가 약한 부분까지 인터페이스/팩토리/전략 패턴으로 감싸는 선택은 기본 추천에서 제외한다.
+- 인터뷰 질문과 추천 답변은 기능 포함/제외뿐 아니라 "무엇을 단순하게 두고 무엇만 분리할지"까지 드러내야 한다.
+- 특히 MVP에서는 "무엇을 이번 티어에서 제외할지"와 "무엇이 다음 티어(Core/Product)로 넘어가는지"를 분명히 남겨야 한다.
+
+## 인터뷰 도출 추적 계약
+
+인터뷰 결과는 다음 체인으로 변환 가능해야 한다:
+
+```
+Decision → Requirement → Acceptance → Task → Evidence → Learning
+```
+
+인터뷰 단계는 `Task`까지 도출하고, `Evidence`와 `Learning`은 harness build/verify/review 단계에서 닫는다.
+
+- 각 핵심 답변은 `Decision`으로 남기고, 이유와 티어 영향을 함께 기록한다.
+- 생성되는 요구사항은 어떤 Decision에서 도출됐는지 추적 가능해야 한다.
+- 수용 기준은 검증할 requirement ID를 참조해야 한다.
+- 태스크는 acceptance를 만족시키는 최소 실행 단위로만 도출한다.
 
 ## Generated Insights 규칙 (privacy/terms 계열 필수)
 

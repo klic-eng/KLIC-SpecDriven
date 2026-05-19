@@ -51,6 +51,11 @@ grep -i "반복 이슈\|Repeat Issue" .gido/muse/memory.md 2>/dev/null | head -1
 패턴을 발견하면 `.gido/muse/memory.md`를 반드시 업데이트한다.
 업데이트 없이 "패턴 발견"만 선언하는 것은 금지한다.
 
+Evidence→Learning 연결도 여기서 닫는다:
+- `Requirement Coverage`에서 MISSING/FAIL이 반복되면 trace gap으로 기록한다.
+- acceptance 없이 구현된 태스크가 발견되면 다음 triage의 `추가 질문 후보`로 남긴다.
+- 학습 항목은 다음 사이클의 Decision/Requirement 질문을 개선하는 형태로 작성한다.
+
 ## 출력 형식 (반드시 이 구조로)
 
 ```

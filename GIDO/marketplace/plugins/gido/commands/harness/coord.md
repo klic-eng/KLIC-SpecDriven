@@ -53,7 +53,7 @@ Phase 3: build ←────────────────────�
       │                                                                 │
       ↓                                                                 │
 Phase 3.5: 논리 검토 루프 (최대 5회, 강제)                             │
-  └─ context7 패턴 — 변경 파일 주변 맥락 읽기 + 스펙 대비 논리 확인   │
+  └─ repo-local context review — 변경 파일 주변 맥락 읽기 + 스펙 대비 논리 확인   │
       │                                                                 │
       ↓                                                                 │
 Phase 4: verify (전체 통합 — PASS/PARTIAL/FAIL 판정은 verify.md 기준)  │
@@ -113,6 +113,8 @@ triage 결과를 받으면 **coord가 직접 이해하고 요약한다** (원문
 triage 출력 → coord 이해 → 라우팅 결정 + 정확한 지시 생성
 (파일 경로, 스펙명, 완료 기준 포함)
 ```
+
+`MUSE Recall`에 `추가 질문 후보` 또는 `trace 위험`이 있으면 NEW/EXTEND에서는 spec/interview 또는 spec/edit 질문으로 먼저 환류한다. OPERATE에서는 해당 위험을 build 지시의 검증 포인트에 포함한다.
 
 ---
 

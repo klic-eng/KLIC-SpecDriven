@@ -77,6 +77,7 @@ pub fn generate_requirements_md_with_classification(
     task_size: Option<&TaskSize>,
     pdca_level: Option<&PdcaLevel>,
     scan_result: Option<&ScanResult>,
+    target_tier: Option<&str>,
 ) -> String {
     // 1. 템플릿에서 템플릿 메타데이터 frontmatter만 제거 (spec frontmatter는 유지)
     let template_body = strip_template_frontmatter(TPL_REQUIREMENTS);
@@ -120,6 +121,7 @@ updated: {date}
         "# 자동 분류 (--auto-classify 미사용)\nauto_classification:\n  enabled: false",
         classification_section.trim(),
     );
+    let tier_section = build_target_tier_section(target_tier);
 
     // 4. PDCA 가이드라인 배너 (있을 경우)
     let pdca_banner = build_pdca_banner(pdca_level);
@@ -127,7 +129,13 @@ updated: {date}
     // 5. 사용자가 입력한 description + requirements 섹션 추가
     let user_section = build_user_requirements_section(description, requirements, name);
 
-    format!("{frontmatter}{final_content}{pdca_banner}{user_section}")
+    format!("{frontmatter}{final_content}{tier_section}{pdca_banner}{user_section}")
+}
+
+fn build_target_tier_section(target_tier: Option<&str>) -> String {
+    target_tier
+        .map(|tier| format!("\n# 목표 티어\ntarget_tier: {}\n\n", tier))
+        .unwrap_or_default()
 }
 
 fn build_classification_section(
@@ -596,6 +604,7 @@ mod tests {
             None,
             None,
             None,
+            None,
         );
         assert!(md.contains("---"), "should have spec frontmatter");
         assert!(md.contains("id: test-spec"), "should have spec id");
@@ -751,8 +760,10 @@ pub fn generate_requirements_md_interactive(
     requirements: &[crate::commands::spec::interactive::RequirementEntry],
     task_size: Option<&TaskSize>,
     pdca_level: Option<&PdcaLevel>,
+    target_tier: Option<&str>,
 ) -> String {
     let feature_name = to_feature_name(name);
+    let tier = target_tier.unwrap_or("mvp");
 
     // 요구사항 섹션 생성
     let mut requirements_md = String::new();
@@ -768,7 +779,7 @@ pub fn generate_requirements_md_interactive(
 id: {name}
 title: "{feature_name} Requirements"
 version: "1.0.0"
-tier: mvp
+tier: {tier}
 status: draft
 created: {date}
 updated: {date}
