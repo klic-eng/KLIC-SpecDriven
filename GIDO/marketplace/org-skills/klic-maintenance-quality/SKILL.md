@@ -1,11 +1,11 @@
 ---
-name: gido-maintenance-quality
-description: GIDO 철학 기반 유지보수 조직용 스펙·코드품질·수정방향·검증 게이트 스킬
+name: klic-maintenance-quality
+description: KLIC/GIDO 철학 기반 유지보수 조직용 오류 질문·스펙·코드품질·공공데이터 표준·검증 게이트 스킬; eGovFrame/Spring/MyBatis/JSP 유지보수 포함
 ---
 
-# GIDO Maintenance Quality
+# KLIC Maintenance Quality
 
-유지보수 조직이 기존 시스템을 안전하게 고치기 위한 GIDO 기반 조직 스킬이다.
+유지보수 조직이 기존 시스템을 안전하게 고치기 위한 KLIC/GIDO 기반 조직 스킬이다.
 
 이 스킬의 핵심은 “좋아 보이는 코드 개선”이 아니라 **스펙에 근거한 최소 변경, 증거 기반 판정, 검증 가능한 유지보수 루프**다.
 
@@ -16,6 +16,19 @@ Decision → Requirement → Acceptance → Task → Evidence → Learning
 모든 제안은 이 체인 중 어디를 보강하는지 명확해야 한다.
 
 ## GIDO Philosophy
+
+### 0. eGovFrame Error-first Routing
+
+조직 질문의 대부분이 오류/장애/수정 문의라면, 스킬 호출 키워드는 프레임워크 이름보다 증상과 변경 계층을 우선한다.
+
+- 오류, 장애, 재현, 500, SQL, 화면 안 뜸 → `klic-bugfix-triage`
+- PR, diff, merge, 리뷰, 설정 변경 → `klic-pr-review-gate`
+- 요구사항, 개선 요청, 기능 추가, 완료 기준 → `klic-spec-intake`
+- 테이블, 컬럼, DTO, 라벨, 용어 → `klic-public-data-naming`
+- hotfix, 장애 후속, 재발 방지 → `klic-incident-postfix`
+- 리팩터링, 공통화, 구조 정리 → `klic-refactor-scope`
+
+전자정부프레임워크 기반이면 Controller, Service, MyBatis XML, JSP, batch, Spring config, 공통컴포넌트 중 어느 계층의 contract를 건드리는지 Work Log에 남긴다.
 
 ### 1. Spec First
 
@@ -84,7 +97,38 @@ Evidence에 command output을 남길 때는 secret, token, credential, PII, 고�
 - 어떤 redacted command output이 evidence인가?
 - 어떤 acceptance를 만족했는가?
 
-### 6. Mandatory Work Log
+### 6. Public Data Standards
+
+공공/행정/기관 프로젝트에서는 공공데이터 공통표준 용어를 우선 검토한다.
+
+참고 기준:
+
+- 저장소: `klic-awesome-code/gov-data-standards`
+- 목적: 공공데이터포털(data.go.kr)의 공공데이터 공통표준 용어를 활용한 네이밍 표준화
+- 적용 대상: 테이블, 컬럼, API path, DTO, 변수, 화면 라벨, 문서 용어
+- 업데이트 기준: 공공데이터 공통표준은 매년 11월 개정될 수 있으므로 최신 연도 기준을 확인한다.
+
+적용 원칙:
+
+1. 공공 도메인 용어는 임의 영문/축약어보다 표준 용어를 우선한다.
+2. 기존 운영 DB/API contract가 있으면 표준 용어 적용보다 호환성을 우선한다.
+3. 표준 용어 변경은 Product/RFP 리팩터링으로 분리하고, MVP 버그 수정에 섞지 않는다.
+4. 용어 변경 제안은 반드시 기존 명칭, 표준 후보, 변경 영향, 마이그레이션 필요 여부를 함께 기록한다.
+5. 표준 용어를 확인하지 못했으면 추측하지 않고 `Unknown — gov-data-standards 확인 필요`로 남긴다.
+
+공공데이터 용어 검토 출력:
+
+```markdown
+## Public Data Standards Check
+- Applies: yes | no | unknown
+- Domain terms found:
+- Standard candidates:
+- Contract impact: DB | API | UI | docs | none
+- Recommendation: keep | rename now | defer
+- Evidence: gov-data-standards search term / file / Unknown
+```
+
+### 7. Mandatory Work Log
 
 작업 중 판단과 변경 근거를 강제로 남긴다.
 
@@ -122,6 +166,7 @@ Evidence에 command output을 남길 때는 secret, token, credential, PII, 고�
 - 테스트나 검증 기준을 정해야 할 때
 - 코드가 스펙/요구사항과 맞는지 봐야 할 때
 - “어떤 형태로 고쳐야 하나”를 판단해야 할 때
+- 공공/행정/기관 도메인의 테이블, 컬럼, API, 변수, 라벨 네이밍을 검토해야 할 때
 
 ## Operating Modes
 
@@ -132,7 +177,7 @@ Evidence에 command output을 남길 때는 secret, token, credential, PII, 고�
 출력:
 
 ```markdown
-## GIDO Maintenance Review
+## KLIC Maintenance Review
 - Verdict: PASS | PASS_WITH_NOTES | NEEDS_CHANGES | BLOCKED
 - Scope: MVP | Core | Product | RFP
 - Decision:
@@ -143,6 +188,14 @@ Evidence에 command output을 남길 때는 secret, token, credential, PII, 고�
 - Do Not Fix:
 - Evidence:
 - Suggested Verification:
+
+## Public Data Standards Check
+- Applies: yes | no | unknown
+- Domain terms found:
+- Standard candidates:
+- Contract impact: DB | API | UI | docs | none
+- Recommendation: keep | rename now | defer
+- Evidence: gov-data-standards search term / file / Unknown
 
 ## Work Log
 - Decision:
@@ -161,7 +214,7 @@ Evidence에 command output을 남길 때는 secret, token, credential, PII, 고�
 출력:
 
 ```markdown
-## GIDO Maintenance Plan
+## KLIC Maintenance Plan
 - Goal:
 - Decision:
 - Requirement:
@@ -172,6 +225,14 @@ Evidence에 command output을 남길 때는 secret, token, credential, PII, 고�
 - Evidence to Collect:
 - Verification Commands:
 - Learning to Record:
+
+## Public Data Standards Check
+- Applies: yes | no | unknown
+- Domain terms found:
+- Standard candidates:
+- Contract impact: DB | API | UI | docs | none
+- Recommendation: keep | rename now | defer
+- Evidence: gov-data-standards search term / file / Unknown
 
 ## Work Log
 - Decision:
@@ -190,7 +251,7 @@ Evidence에 command output을 남길 때는 secret, token, credential, PII, 고�
 출력:
 
 ```markdown
-## GIDO Patch Guidance
+## KLIC Patch Guidance
 1. Task: <최소 변경 단위>
    - fulfills: <Requirement ID / Acceptance ID>
    - change: <수정 방향>
@@ -202,6 +263,14 @@ Stop if:
 - public contract가 깨진다
 - 보안/DB/배포 의사결정이 필요하다
 - 요청 범위를 넘어선다
+
+## Public Data Standards Check
+- Applies: yes | no | unknown
+- Domain terms found:
+- Standard candidates:
+- Contract impact: DB | API | UI | docs | none
+- Recommendation: keep | rename now | defer
+- Evidence: gov-data-standards search term / file / Unknown
 
 ## Work Log
 - Decision:
