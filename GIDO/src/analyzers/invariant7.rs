@@ -1,0 +1,502 @@
+//! 구조적 불변성 분석기 (헌법 제13장)
+//!
+//! K-INV-001~007의 7가지 구조적 불변성을 검사하는 분석기
+//! 기반: alex-core-invariants (https://github.com/aldegad/alex-core-invariants)
+
+use regex::Regex;
+use std::collections::HashMap;
+
+/// 불변성 위반 세부 정보
+#[derive(Debug, Clone)]
+pub struct ViolationDetail {
+    pub rule_id: String,
+    pub severity: String,
+    pub line_number: Option<usize>,
+    pub description: String,
+    pub snippet: Option<String>,
+}
+
+/// K-INV-001 검사 결과: 정규소스단일성 (SSoT)
+#[derive(Debug, Clone, Default)]
+pub struct Inv001Result {
+    pub violations: Vec<ViolationDetail>,
+    pub duplicate_definitions: Vec<(String, Vec<String>)>, // (config_key, paths)
+    pub score: f64,
+}
+
+/// K-INV-002 검사 결과: 책임분리 (SRP)
+#[derive(Debug, Clone, Default)]
+pub struct Inv002Result {
+    pub violations: Vec<ViolationDetail>,
+    pub classes_with_many_methods: Vec<(String, usize)>, // (class_name, method_count)
+    pub score: f64,
+}
+
+/// K-INV-003 검사 결과: 일관성 (Consistency)
+#[derive(Debug, Clone, Default)]
+pub struct Inv003Result {
+    pub violations: Vec<ViolationDetail>,
+    pub inconsistent_naming: Vec<(String, Vec<String>)>, // (pattern_type, found_names)
+    pub score: f64,
+}
+
+/// K-INV-004 검사 결과: 원자성 (Atomicity)
+#[derive(Debug, Clone, Default)]
+pub struct Inv004Result {
+    pub violations: Vec<ViolationDetail>,
+    pub unsafe_transactions: Vec<String>, // 위험한 트랜잭션 설명
+    pub score: f64,
+}
+
+/// K-INV-005 검사 결과: 멱등성 (Idempotency)
+#[derive(Debug, Clone, Default)]
+pub struct Inv005Result {
+    pub violations: Vec<ViolationDetail>,
+    pub non_idempotent_ops: Vec<String>, // 멱등성 미보장 작업 설명
+    pub score: f64,
+}
+
+/// K-INV-006 검사 결과: 명시적실패 (No Silent Fallback)
+#[derive(Debug, Clone, Default)]
+pub struct Inv006Result {
+    pub violations: Vec<ViolationDetail>,
+    pub silent_failures: Vec<(usize, String)>, // (line_num, description)
+    pub score: f64,
+}
+
+/// K-INV-007 검사 결과: 설계우선 (Plan-First)
+#[derive(Debug, Clone, Default)]
+pub struct Inv007Result {
+    pub violations: Vec<ViolationDetail>,
+    pub missing_documentation: Vec<String>,
+    pub score: f64,
+}
+
+/// 전체 불변성 분석 결과
+#[derive(Debug, Clone)]
+pub struct Invariant7Analysis {
+    pub inv001: Inv001Result,
+    pub inv002: Inv002Result,
+    pub inv003: Inv003Result,
+    pub inv004: Inv004Result,
+    pub inv005: Inv005Result,
+    pub inv006: Inv006Result,
+    pub inv007: Inv007Result,
+}
+
+impl Invariant7Analysis {
+    /// 전체 점수 계산 (0.0 - 1.0)
+    /// 가중치: CRITICAL (001, 002, 004, 006) = 0.25, HIGH (003, 005, 007) = 0.15
+    pub fn overall_score(&self) -> f64 {
+        let critical_weight = 0.25;
+        let high_weight = 0.15;
+
+        (self.inv001.score * critical_weight
+            + self.inv002.score * critical_weight
+            + self.inv003.score * high_weight
+            + self.inv004.score * critical_weight
+            + self.inv005.score * high_weight
+            + self.inv006.score * critical_weight
+            + self.inv007.score * high_weight)
+            / (critical_weight * 4.0 + high_weight * 3.0)
+    }
+
+    /// 위반 규칙 목록
+    pub fn violations(&self) -> Vec<&ViolationDetail> {
+        let mut violations = Vec::new();
+        violations.extend(self.inv001.violations.iter());
+        violations.extend(self.inv002.violations.iter());
+        violations.extend(self.inv003.violations.iter());
+        violations.extend(self.inv004.violations.iter());
+        violations.extend(self.inv005.violations.iter());
+        violations.extend(self.inv006.violations.iter());
+        violations.extend(self.inv007.violations.iter());
+        violations
+    }
+
+    /// CRITICAL 위반만 필터링
+    pub fn critical_violations(&self) -> Vec<&ViolationDetail> {
+        self.violations()
+            .into_iter()
+            .filter(|v| v.severity == "CRITICAL")
+            .collect()
+    }
+}
+
+/// 구조적 불변성 분석기
+pub struct Invariant7Analyzer;
+
+impl Invariant7Analyzer {
+    /// 소스 코드 분석
+    pub fn analyze(content: &str) -> Invariant7Analysis {
+        Invariant7Analysis {
+            inv001: Self::check_sot(content),
+            inv002: Self::check_srp(content),
+            inv003: Self::check_consistency(content),
+            inv004: Self::check_atomicity(content),
+            inv005: Self::check_idempotency(content),
+            inv006: Self::check_no_silent_fallback(content),
+            inv007: Self::check_plan_first(content),
+        }
+    }
+
+    /// K-INV-001: 정규소스단일성 (Single Source of Truth)
+    fn check_sot(content: &str) -> Inv001Result {
+        let mut result = Inv001Result::default();
+        let mut config_defs: HashMap<String, Vec<(usize, String)>> = HashMap::new();
+
+        // 각 줄마다 설정 정의 감지
+        for (line_num, line) in content.lines().enumerate() {
+            // const DB_URL = "..."; 패턴
+            if let Ok(re) = Regex::new(r#"(?:const|let|var)\s+(\w+)\s*=\s*['""]"#) {
+                for cap in re.captures(line) {
+                    if let Some(key) = cap.get(1) {
+                        let key_str = key.as_str().to_string();
+                        config_defs
+                            .entry(key_str)
+                            .or_insert_with(Vec::new)
+                            .push((line_num + 1, "const/let/var".to_string()));
+                    }
+                }
+            }
+        }
+
+        // 중복 정의 확인
+        for (key, locations) in &config_defs {
+            if locations.len() > 1 {
+                let location_strs: Vec<String> = locations
+                    .iter()
+                    .map(|(l, t)| format!("{}:{}", l, t))
+                    .collect();
+                result.duplicate_definitions.push((key.clone(), location_strs.clone()));
+                result.violations.push(ViolationDetail {
+                    rule_id: "K-INV-001".to_string(),
+                    severity: "CRITICAL".to_string(),
+                    line_number: locations.first().map(|(l, _)| *l),
+                    description: format!("설정 항목 '{}' 이중 정의: {}", key, location_strs.join(", ")),
+                    snippet: None,
+                });
+            }
+        }
+
+        result.score = if result.violations.is_empty() { 1.0 } else { 0.0 };
+        result
+    }
+
+    /// K-INV-002: 책임분리 (SRP)
+    fn check_srp(content: &str) -> Inv002Result {
+        let mut result = Inv002Result::default();
+
+        // 클래스 정의 감지
+        let class_re = Regex::new(r"(?:class|struct|impl)\s+(\w+)").unwrap();
+        let method_re = Regex::new(r"(?:fn|def|function|method)\s+(\w+)\s*\(").unwrap();
+
+        for class_cap in class_re.captures_iter(content) {
+            if let Some(class_name) = class_cap.get(1) {
+                let class_str = class_name.as_str();
+                let method_count = method_re.captures_iter(content).count();
+
+                // 메서드 수가 15개 초과면 위반
+                if method_count > 15 {
+                    result.classes_with_many_methods.push((class_str.to_string(), method_count));
+                    result.violations.push(ViolationDetail {
+                        rule_id: "K-INV-002".to_string(),
+                        severity: "CRITICAL".to_string(),
+                        line_number: None,
+                        description: format!(
+                            "클래스 '{}' 메서드 수 과다: {} (최대 15개)",
+                            class_str, method_count
+                        ),
+                        snippet: None,
+                    });
+                }
+            }
+        }
+
+        result.score = if result.violations.is_empty() { 1.0 } else { 0.0 };
+        result
+    }
+
+    /// K-INV-003: 일관성 (Consistency)
+    fn check_consistency(content: &str) -> Inv003Result {
+        let mut result = Inv003Result::default();
+        let mut method_prefixes: HashMap<String, Vec<String>> = HashMap::new();
+
+        // 메서드명 추출 및 프리픽스 검사
+        let method_patterns = ["get", "fetch", "load", "retrieve", "create", "add", "make"];
+        for prefix in &method_patterns {
+            let pattern = format!(r"(?:fn|def|function)\s+{}(\w+)\s*\(", prefix);
+            if let Ok(re) = Regex::new(&pattern) {
+                let mut methods = Vec::new();
+                for cap in re.captures_iter(content) {
+                    if let Some(m) = cap.get(1) {
+                        methods.push(m.as_str().to_string());
+                    }
+                }
+                if !methods.is_empty() {
+                    method_prefixes.insert(prefix.to_string(), methods);
+                }
+            }
+        }
+
+        // 프리픽스 혼용 검사
+        if method_prefixes.len() > 1 {
+            let mut found_prefixes = Vec::new();
+            for (prefix, methods) in &method_prefixes {
+                found_prefixes.push(format!("{} ({}개)", prefix, methods.len()));
+            }
+            result.inconsistent_naming.push(("메서드 프리픽스".to_string(), found_prefixes.clone()));
+            result.violations.push(ViolationDetail {
+                rule_id: "K-INV-003".to_string(),
+                severity: "HIGH".to_string(),
+                line_number: None,
+                description: format!("메서드 명명 규칙 혼용: {}", found_prefixes.join(", ")),
+                snippet: None,
+            });
+        }
+
+        result.score = if result.violations.is_empty() { 1.0 } else { 0.7 };
+        result
+    }
+
+    /// K-INV-004: 원자성 (Atomicity)
+    fn check_atomicity(content: &str) -> Inv004Result {
+        let mut result = Inv004Result::default();
+
+        // try-finally 패턴 검사
+        let try_finally_re = Regex::new(r"try\s*\{.*?\}\s*finally\s*\{").unwrap();
+        let rollback_re = Regex::new(r"(rollback|cleanup|restore|undo)\(").unwrap();
+
+        let has_try_finally = try_finally_re.is_match(content);
+        let has_rollback = rollback_re.is_match(content);
+
+        if !has_try_finally && !has_rollback {
+            // 트랜잭션 패턴이 없는 경우만 위반
+            let tx_re = Regex::new(r"(?:update|delete|insert|write)\(").unwrap();
+            if tx_re.is_match(content) {
+                result.violations.push(ViolationDetail {
+                    rule_id: "K-INV-004".to_string(),
+                    severity: "CRITICAL".to_string(),
+                    line_number: None,
+                    description: "트랜잭션 관리 없음: try-finally 또는 rollback 로직 부재".to_string(),
+                    snippet: None,
+                });
+                result.unsafe_transactions.push("트랜잭션 보호 없음".to_string());
+            }
+        }
+
+        result.score = if result.violations.is_empty() { 1.0 } else { 0.0 };
+        result
+    }
+
+    /// K-INV-005: 멱등성 (Idempotency)
+    fn check_idempotency(content: &str) -> Inv005Result {
+        let mut result = Inv005Result::default();
+
+        // generateNewId() 사용 검사
+        let gen_id_re = Regex::new(r"generateNewId\(\)").unwrap();
+        let param_id_re = Regex::new(r"(?:orderId|id|uuid|itemId)\s*[,\)]").unwrap();
+
+        let has_gen_id = gen_id_re.is_match(content);
+        let has_param_id = param_id_re.is_match(content);
+
+        // generateNewId()를 사용하면서 파라미터 ID가 있으면 문제
+        if has_gen_id && has_param_id {
+            result.violations.push(ViolationDetail {
+                rule_id: "K-INV-005".to_string(),
+                severity: "HIGH".to_string(),
+                line_number: None,
+                description: "멱등성 미보장: 파라미터 ID를 무시하고 generateNewId() 사용".to_string(),
+                snippet: None,
+            });
+            result
+                .non_idempotent_ops
+                .push("중복 요청 시 새로운 ID 생성".to_string());
+        }
+
+        // 중복 요청 체크 검사
+        if !Regex::new(r"exists\(|duplicate|already").unwrap().is_match(content) && has_gen_id {
+            result.violations.push(ViolationDetail {
+                rule_id: "K-INV-005".to_string(),
+                severity: "HIGH".to_string(),
+                line_number: None,
+                description: "중복 요청 검사 없음: 기존 결과 재사용 로직 부재".to_string(),
+                snippet: None,
+            });
+        }
+
+        result.score = if result.violations.is_empty() { 1.0 } else { 0.5 };
+        result
+    }
+
+    /// K-INV-006: 명시적실패 (No Silent Fallback)
+    fn check_no_silent_fallback(content: &str) -> Inv006Result {
+        let mut result = Inv006Result::default();
+
+        // 빈 catch 블록 패턴 검사 (} catch(e) {} 형태)
+        if let Ok(re) = Regex::new(r"catch\s*\([^)]*\)\s*\{\s*\}") {
+            for (line_num, line) in content.lines().enumerate() {
+                if re.is_match(line) {
+                    result.violations.push(ViolationDetail {
+                        rule_id: "K-INV-006".to_string(),
+                        severity: "CRITICAL".to_string(),
+                        line_number: Some(line_num + 1),
+                        description: "빈 catch 블록: 예외 무시".to_string(),
+                        snippet: Some(line.trim().to_string()),
+                    });
+                    result
+                        .silent_failures
+                        .push((line_num + 1, "빈 catch 블록".to_string()));
+                }
+            }
+        }
+
+        // 조용한 반환 검사 (catch 이후 명시적 throw 없이 반환)
+        if let Ok(re) = Regex::new(r"catch\s*\([^)]*\)\s*\{[^}]*return\s+null[^}]*\}") {
+            for (line_num, line) in content.lines().enumerate() {
+                if re.is_match(line) {
+                    result.violations.push(ViolationDetail {
+                        rule_id: "K-INV-006".to_string(),
+                        severity: "CRITICAL".to_string(),
+                        line_number: Some(line_num + 1),
+                        description: "조용한 반환: 예외 처리 후 null 반환".to_string(),
+                        snippet: Some(line.trim().to_string()),
+                    });
+                    result
+                        .silent_failures
+                        .push((line_num + 1, "조용한 null 반환".to_string()));
+                }
+            }
+        }
+
+        result.score = if result.violations.is_empty() { 1.0 } else { 0.0 };
+        result
+    }
+
+    /// K-INV-007: 설계우선 (Plan-First, Doc-First)
+    fn check_plan_first(content: &str) -> Inv007Result {
+        let mut result = Inv007Result::default();
+
+        // git commit 메시지 길이 확인 (최소 10 단어)
+        let commit_re = Regex::new(r#""([^"]+)""#).unwrap();
+        for cap in commit_re.captures_iter(content) {
+            if let Some(msg) = cap.get(1) {
+                let word_count = msg.as_str().split_whitespace().count();
+                if word_count < 10 {
+                    result.violations.push(ViolationDetail {
+                        rule_id: "K-INV-007".to_string(),
+                        severity: "HIGH".to_string(),
+                        line_number: None,
+                        description: format!(
+                            "Commit 메시지 부족: {} 단어 (최소 10 단어)",
+                            word_count
+                        ),
+                        snippet: Some(msg.as_str().to_string()),
+                    });
+                    result
+                        .missing_documentation
+                        .push("상세한 commit 메시지".to_string());
+                }
+            }
+        }
+
+        // ADR 참조 확인
+        if !Regex::new(r"ADR-\d{4}").unwrap().is_match(content) {
+            if Regex::new(r"(?:feat|fix|refactor|breaking)").unwrap().is_match(content) {
+                result.missing_documentation.push("ADR 문서".to_string());
+            }
+        }
+
+        // 설계 문서 참조 확인
+        if !Regex::new(r"docs/.*\.md|DESIGN|RFC").unwrap().is_match(content) {
+            result.missing_documentation.push("설계 문서".to_string());
+        }
+
+        result.score = if result.violations.is_empty() {
+            1.0
+        } else {
+            0.5
+        };
+        result
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_inv001_duplicate_config() {
+        let code = r#"
+            const DB_URL = "postgres://prod.db";
+            const DB_URL = "mysql://staging.db";
+        "#;
+        let result = Invariant7Analyzer::check_sot(code);
+        assert!(!result.violations.is_empty());
+        assert_eq!(result.score, 0.0);
+    }
+
+    #[test]
+    fn test_inv001_single_source() {
+        let code = r#"
+            const DB_URL = "postgres://prod.db";
+        "#;
+        let result = Invariant7Analyzer::check_sot(code);
+        assert!(result.violations.is_empty());
+        assert_eq!(result.score, 1.0);
+    }
+
+    #[test]
+    fn test_inv006_empty_catch() {
+        let code = r#"
+            try {
+                processPayment();
+            } catch(e) {}
+        "#;
+        let result = Invariant7Analyzer::check_no_silent_fallback(code);
+        assert!(!result.violations.is_empty());
+        assert_eq!(result.score, 0.0);
+    }
+
+    #[test]
+    fn test_inv006_explicit_error_handling() {
+        let code = r#"
+            try {
+                processPayment();
+            } catch(e) {
+                logger.error('Payment failed', e);
+                throw e;
+            }
+        "#;
+        let result = Invariant7Analyzer::check_no_silent_fallback(code);
+        // 위의 간단한 검사로는 감지 안 됨
+        assert!(result.violations.is_empty());
+    }
+
+    #[test]
+    fn test_overall_analysis() {
+        let code = r#"
+            class UserService {
+                fn authenticate(user) { }
+                fn authorize(user, resource) { }
+                fn logActivity(user, action) { }
+                fn cacheUserData(user) { }
+            }
+        "#;
+        let analysis = Invariant7Analyzer::analyze(code);
+        let score = analysis.overall_score();
+        assert!(score >= 0.0 && score <= 1.0);
+    }
+
+    #[test]
+    fn test_critical_violations_filter() {
+        let code = r#"
+            try {
+                update();
+            } catch(e) {}
+        "#;
+        let analysis = Invariant7Analyzer::analyze(code);
+        let critical = analysis.critical_violations();
+        assert!(critical.len() > 0);
+    }
+}
