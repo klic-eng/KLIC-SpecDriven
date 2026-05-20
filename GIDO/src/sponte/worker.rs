@@ -9,11 +9,7 @@ use super::veritas;
 use super::veritas_code;
 
 /// Run worker polling loop. Polls queue_dir for tasks, executes them, writes results.
-pub fn run_worker(
-    worker_id: u32,
-    queue_dir: &Path,
-    poll_interval_ms: u64,
-) -> Result<(), String> {
+pub fn run_worker(worker_id: u32, queue_dir: &Path, poll_interval_ms: u64) -> Result<(), String> {
     let queue = Queue::new(queue_dir)?;
     eprintln!("[Worker {worker_id}] Polling {}", queue_dir.display());
 
@@ -79,8 +75,7 @@ pub fn execute_task(task: &WorkerTask) -> Result<WorkerResult, String> {
     let pre_hash = orchestrator::get_current_commit_hash(working_dir).unwrap_or_default();
 
     // 1. Corpus: implement hypothesis in worktree
-    let corpus_prompt =
-        dispatch::build_corpus_prompt(&task.hypothesis, &task.goal_md, "code");
+    let corpus_prompt = dispatch::build_corpus_prompt(&task.hypothesis, &task.goal_md, "code");
     if let Err(e) = orchestrator::agent_call_with_retry(&corpus_prompt, working_dir, "sonnet", 3) {
         orchestrator::git_reset_hard_to(working_dir, &pre_hash).ok();
         return Ok(WorkerResult {
@@ -95,8 +90,7 @@ pub fn execute_task(task: &WorkerTask) -> Result<WorkerResult, String> {
         });
     }
 
-    let commit_hash =
-        orchestrator::get_current_commit_hash(working_dir).unwrap_or_default();
+    let commit_hash = orchestrator::get_current_commit_hash(working_dir).unwrap_or_default();
 
     // 2. Metric: measure result
     let config = MetricConfig::load(&task.metric_config_path)?;

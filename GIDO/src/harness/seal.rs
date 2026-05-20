@@ -74,7 +74,8 @@ pub fn seal_files(paths: &[PathBuf], project_root: &Path) -> Result<SealManifest
             if full.is_dir() {
                 walk_dir(&full, project_root)?
             } else if full.is_file() {
-                vec![full.strip_prefix(project_root)
+                vec![full
+                    .strip_prefix(project_root)
                     .unwrap_or(path)
                     .to_path_buf()]
             } else {
@@ -116,7 +117,8 @@ fn walk_dir(dir: &Path, root: &Path) -> Result<Vec<PathBuf>, String> {
         let entry = entry.map_err(|e| format!("디렉토리 엔트리 오류: {e}"))?;
         let path = entry.path();
         // symlink 무시 — 순환 방지
-        let is_symlink = path.symlink_metadata()
+        let is_symlink = path
+            .symlink_metadata()
             .map(|m| m.file_type().is_symlink())
             .unwrap_or(false);
         if is_symlink {
@@ -134,18 +136,16 @@ fn walk_dir(dir: &Path, root: &Path) -> Result<Vec<PathBuf>, String> {
 /// Manifest를 JSON 파일로 저장
 pub fn save_manifest(manifest: &SealManifest, path: &Path) -> Result<(), String> {
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)
-            .map_err(|e| format!("seals 디렉토리 생성 실패: {e}"))?;
+        fs::create_dir_all(parent).map_err(|e| format!("seals 디렉토리 생성 실패: {e}"))?;
     }
-    let json = serde_json::to_string_pretty(manifest)
-        .map_err(|e| format!("seals 직렬화 실패: {e}"))?;
+    let json =
+        serde_json::to_string_pretty(manifest).map_err(|e| format!("seals 직렬화 실패: {e}"))?;
     fs::write(path, json).map_err(|e| format!("seals 저장 실패: {e}"))
 }
 
 /// JSON 파일에서 Manifest 로드
 pub fn load_manifest(path: &Path) -> Result<SealManifest, String> {
-    let content = fs::read_to_string(path)
-        .map_err(|e| format!("seals 파일 읽기 실패: {e}"))?;
+    let content = fs::read_to_string(path).map_err(|e| format!("seals 파일 읽기 실패: {e}"))?;
     serde_json::from_str(&content).map_err(|e| format!("seals 파싱 실패: {e}"))
 }
 
@@ -225,10 +225,7 @@ pub fn verify_seal(manifest: &SealManifest, project_root: &Path) -> SealVerifica
     }
 
     let intact = violations.is_empty();
-    SealVerification {
-        intact,
-        violations,
-    }
+    SealVerification { intact, violations }
 }
 
 #[cfg(test)]

@@ -193,7 +193,7 @@ fn truncate_label(s: &str, max: usize) -> String {
 /// Rough token estimate: ~4 chars per token.
 fn estimate_tokens(label: &str, summary: &str) -> usize {
     let char_count = label.chars().count() + summary.chars().count();
-    (char_count + 3) / 4
+    char_count.div_ceil(4)
 }
 
 #[cfg(test)]
@@ -331,7 +331,10 @@ mod tests {
     #[test]
     fn test_truncate_label() {
         assert_eq!(truncate_label("hello", 10), "hello");
-        assert_eq!(truncate_label("a very long label that exceeds the max", 15).len(), 15);
+        assert_eq!(
+            truncate_label("a very long label that exceeds the max", 15).len(),
+            15
+        );
         assert!(truncate_label("a very long label that exceeds the max", 15).ends_with("..."));
     }
 

@@ -25,7 +25,7 @@ pub struct ProjectScope {
 }
 
 /// Global configuration for Copula indexing.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct GlobalConfig {
     pub projects: Vec<ProjectEntry>,
     pub sources: Vec<KnowledgeSource>,
@@ -68,16 +68,6 @@ impl Default for IndexingConfig {
     }
 }
 
-impl Default for GlobalConfig {
-    fn default() -> Self {
-        Self {
-            projects: vec![],
-            sources: vec![],
-            indexing: IndexingConfig::default(),
-        }
-    }
-}
-
 /// Discovers and classifies projects.
 pub struct ProjectDiscovery;
 
@@ -88,8 +78,8 @@ impl ProjectDiscovery {
             return Ok(GlobalConfig::default());
         }
 
-        let content = std::fs::read_to_string(config_path)
-            .map_err(|e| format!("Read config: {}", e))?;
+        let content =
+            std::fs::read_to_string(config_path).map_err(|e| format!("Read config: {}", e))?;
         toml::from_str(&content).map_err(|e| format!("Parse config: {}", e))
     }
 

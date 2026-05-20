@@ -77,9 +77,8 @@ pub fn rollback_sponte(track: &str) -> Result<(), String> {
     let mem_md_path = sponte_path.parent().unwrap().join("mem.md");
     let bak_path = mem_md_path.with_extension("md.bak");
     if bak_path.exists() {
-        std::fs::rename(&bak_path, &mem_md_path).map_err(|e| {
-            format!("Failed to restore mem.md: {e}")
-        })?;
+        std::fs::rename(&bak_path, &mem_md_path)
+            .map_err(|e| format!("Failed to restore mem.md: {e}"))?;
     }
 
     Ok(())

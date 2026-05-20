@@ -186,12 +186,14 @@ pub fn parse_research_config(program_md: &str) -> ResearchConfig {
 
 fn parse_bool_field(line: &str, key: &str) -> Option<bool> {
     let prefix = format!("{key}:");
-    line.strip_prefix(&prefix).and_then(|v| v.trim().parse::<bool>().ok())
+    line.strip_prefix(&prefix)
+        .and_then(|v| v.trim().parse::<bool>().ok())
 }
 
 fn parse_usize_field(line: &str, key: &str) -> Option<usize> {
     let prefix = format!("{key}:");
-    line.strip_prefix(&prefix).and_then(|v| v.trim().parse::<usize>().ok())
+    line.strip_prefix(&prefix)
+        .and_then(|v| v.trim().parse::<usize>().ok())
 }
 
 fn parse_str_field<'a>(line: &'a str, key: &str) -> Option<&'a str> {
@@ -217,13 +219,18 @@ pub fn build_research_prompt(
     let allowed_list = config
         .allowed_sources
         .iter()
-        .map(|s| format!("- {}", match s {
-            ResearchSourceType::Codebase => "codebase (project source code)",
-            ResearchSourceType::Issue => "issues (GitHub/GitLab issues)",
-            ResearchSourceType::Documentation => "documentation (README, official docs)",
-            ResearchSourceType::Literature => "literature (papers, arXiv)",
-            ResearchSourceType::Memory => "memory (Copula previous experiments)",
-        }))
+        .map(|s| {
+            format!(
+                "- {}",
+                match s {
+                    ResearchSourceType::Codebase => "codebase (project source code)",
+                    ResearchSourceType::Issue => "issues (GitHub/GitLab issues)",
+                    ResearchSourceType::Documentation => "documentation (README, official docs)",
+                    ResearchSourceType::Literature => "literature (papers, arXiv)",
+                    ResearchSourceType::Memory => "memory (Copula previous experiments)",
+                }
+            )
+        })
         .collect::<Vec<_>>()
         .join("\n");
 
@@ -338,11 +345,7 @@ fn extract_bottleneck(output: &str) -> Result<BottleneckClassification, String> 
         .lines()
         .find(|l| l.contains(marker))
         .ok_or("Research output missing 'Bottleneck:' line")?;
-    let value = line
-        .split(marker)
-        .nth(1)
-        .map(|s| s.trim())
-        .unwrap_or("");
+    let value = line.split(marker).nth(1).map(|s| s.trim()).unwrap_or("");
     Ok(BottleneckClassification::from_str_lossy(value))
 }
 

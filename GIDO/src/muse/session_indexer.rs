@@ -3,9 +3,9 @@
 //! Indexes Sponte experiment outcomes for cross-session search.
 //! Uses QMD when available, falls back to in-memory substring search.
 
+use super::search::qmd_client::{QmdClient, QmdConfig};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
-use super::search::qmd_client::{QmdClient, QmdConfig};
 
 /// Summary of a single Sponte experiment round, suitable for search indexing.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -33,7 +33,9 @@ pub struct SessionIndexer {
 impl SessionIndexer {
     /// Creates a new indexer with default QMD config.
     pub fn new(project: &str) -> Self {
-        let index_dir = std::env::temp_dir().join("gido-session-index").join(project);
+        let index_dir = std::env::temp_dir()
+            .join("gido-session-index")
+            .join(project);
         Self {
             qmd: QmdClient::new(QmdConfig::default()),
             collection: format!("sponte-sessions-{project}"),
@@ -48,7 +50,11 @@ impl SessionIndexer {
         let doc = serde_json::to_string_pretty(&summary)
             .map_err(|e| format!("serialize ExperimentSummary: {e}"))?;
         let _ = std::fs::create_dir_all(&self.index_dir);
-        let filename = format!("{}_R{}.json", summary.session_id.replace('/', "_"), summary.round);
+        let filename = format!(
+            "{}_R{}.json",
+            summary.session_id.replace('/', "_"),
+            summary.round
+        );
         if let Err(e) = std::fs::write(self.index_dir.join(&filename), &doc) {
             eprintln!("  [session_indexer] write failed: {e}");
         }
@@ -64,21 +70,33 @@ impl SessionIndexer {
 
     /// Searches QMD if available, falls back to in-memory substring search.
     pub async fn search_sessions(
-        &self, query: &str, limit: usize,
+        &self,
+        query: &str,
+        limit: usize,
     ) -> Result<Vec<ExperimentSummary>, String> {
         if self.qmd.is_available() {
             if let Ok(results) = self.qmd.search(query, Some(&self.collection)).await {
                 let mut found: Vec<ExperimentSummary> = results
-                    .into_iter().filter_map(|r| serde_json::from_str(&r.snippet).ok()).collect();
+                    .into_iter()
+                    .filter_map(|r| serde_json::from_str(&r.snippet).ok())
+                    .collect();
                 found.truncate(limit);
                 return Ok(found);
             }
         }
         let q = query.to_lowercase();
-        let mut matches: Vec<&ExperimentSummary> = self.summaries.iter().filter(|s| {
-            format!("{} {} {} {:?}", s.session_id, s.hypothesis, s.verdict, s.key_insights)
-                .to_lowercase().contains(&q)
-        }).collect();
+        let mut matches: Vec<&ExperimentSummary> = self
+            .summaries
+            .iter()
+            .filter(|s| {
+                format!(
+                    "{} {} {} {:?}",
+                    s.session_id, s.hypothesis, s.verdict, s.key_insights
+                )
+                .to_lowercase()
+                .contains(&q)
+            })
+            .collect();
         matches.truncate(limit);
         Ok(matches.into_iter().cloned().collect())
     }
@@ -91,37 +109,57 @@ impl SessionIndexer {
 
     /// Reads an experiments.jsonl file and converts entries to ExperimentSummary.
     pub fn load_from_disk(path: &Path) -> Result<Vec<ExperimentSummary>, String> {
-        if !path.exists() { return Ok(Vec::new()); }
-        let content = std::fs::read_to_string(path)
-            .map_err(|e| format!("experiments.jsonl read: {e}"))?;
-        content.lines().filter(|l| !l.trim().is_empty())
-            .map(parse_jsonl_to_summary).collect()
+        if !path.exists() {
+            return Ok(Vec::new());
+        }
+        let content =
+            std::fs::read_to_string(path).map_err(|e| format!("experiments.jsonl read: {e}"))?;
+        content
+            .lines()
+            .filter(|l| !l.trim().is_empty())
+            .map(parse_jsonl_to_summary)
+            .collect()
     }
 
     /// Number of cached summaries.
-    pub fn summaries_count(&self) -> usize { self.summaries.len() }
+    pub fn summaries_count(&self) -> usize {
+        self.summaries.len()
+    }
 }
 
 fn parse_jsonl_to_summary(line: &str) -> Result<ExperimentSummary, String> {
     #[derive(Deserialize)]
     struct Raw {
-        experiment_id: String, track: String,
-        #[serde(default)] timestamp: String,
-        #[serde(default)] description: String,
-        #[serde(default)] metric_value: f64,
+        experiment_id: String,
+        track: String,
+        #[serde(default)]
+        timestamp: String,
+        #[serde(default)]
+        description: String,
+        #[serde(default)]
+        metric_value: f64,
         status: String,
     }
     let r: Raw = serde_json::from_str(line).map_err(|e| format!("JSONL parse: {e}"))?;
     Ok(ExperimentSummary {
-        session_id: r.track, round: extract_round_number(&r.experiment_id),
-        verdict: r.status.to_lowercase(), metric_value: Some(r.metric_value),
-        hypothesis: r.description, timestamp: r.timestamp, key_insights: Vec::new(),
+        session_id: r.track,
+        round: extract_round_number(&r.experiment_id),
+        verdict: r.status.to_lowercase(),
+        metric_value: Some(r.metric_value),
+        hypothesis: r.description,
+        timestamp: r.timestamp,
+        key_insights: Vec::new(),
     })
 }
 
 fn extract_round_number(id: &str) -> u32 {
     id.strip_prefix('R')
-        .and_then(|rest| rest.split(|c: char| !c.is_ascii_digit()).next()?.parse().ok())
+        .and_then(|rest| {
+            rest.split(|c: char| !c.is_ascii_digit())
+                .next()?
+                .parse()
+                .ok()
+        })
         .unwrap_or(0)
 }
 
@@ -131,16 +169,22 @@ mod tests {
 
     fn mk(round: u32, v: &str, h: &str) -> ExperimentSummary {
         ExperimentSummary {
-            session_id: "t/c".into(), round, verdict: v.into(),
-            metric_value: Some(42.0 + round as f64), hypothesis: h.into(),
-            timestamp: "2026-04-06T00:00:00Z".into(), key_insights: vec!["i".into()],
+            session_id: "t/c".into(),
+            round,
+            verdict: v.into(),
+            metric_value: Some(42.0 + round as f64),
+            hypothesis: h.into(),
+            timestamp: "2026-04-06T00:00:00Z".into(),
+            key_insights: vec!["i".into()],
         }
     }
 
     #[test]
     fn test_creation_and_recent() {
         let mut idx = SessionIndexer::new("p");
-        for i in 0..5u32 { idx.summaries.push(mk(i, "keep", "h")); }
+        for i in 0..5u32 {
+            idx.summaries.push(mk(i, "keep", "h"));
+        }
         let s = &idx.summaries[3];
         assert_eq!(s.round, 3);
         assert_eq!(&s.verdict, "keep");
@@ -158,7 +202,8 @@ mod tests {
         let mut idx = SessionIndexer::new("p");
         idx.summaries.push(mk(1, "keep", "add error handling"));
         idx.summaries.push(mk(2, "discard", "buffer size"));
-        idx.summaries.push(mk(3, "crash", "refactor error pipeline"));
+        idx.summaries
+            .push(mk(3, "crash", "refactor error pipeline"));
         let rt = tokio::runtime::Runtime::new().unwrap();
         let res = rt.block_on(idx.search_sessions("error", 10)).unwrap();
         assert_eq!((res.len(), res[0].round, res[1].round), (2, 1, 3));
@@ -167,7 +212,9 @@ mod tests {
     #[test]
     fn test_search_limit() {
         let mut idx = SessionIndexer::new("p");
-        for i in 0..10u32 { idx.summaries.push(mk(i, "keep", "kw")); }
+        for i in 0..10u32 {
+            idx.summaries.push(mk(i, "keep", "kw"));
+        }
         let rt = tokio::runtime::Runtime::new().unwrap();
         assert_eq!(rt.block_on(idx.search_sessions("kw", 3)).unwrap().len(), 3);
     }
@@ -192,7 +239,9 @@ mod tests {
 
     #[test]
     fn test_load_missing_and_rounds() {
-        assert!(SessionIndexer::load_from_disk(Path::new("/no/file")).unwrap().is_empty());
+        assert!(SessionIndexer::load_from_disk(Path::new("/no/file"))
+            .unwrap()
+            .is_empty());
         assert_eq!(extract_round_number("R3W1"), 3);
         assert_eq!(extract_round_number("R10W2"), 10);
         assert_eq!(extract_round_number("x"), 0);

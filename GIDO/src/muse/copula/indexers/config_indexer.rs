@@ -1,8 +1,8 @@
 use std::path::Path;
 
+use super::classify_domain;
 use crate::muse::copula::types::{Confidence, CopulaEdge, CopulaNode, EdgeType, NodeType};
 use crate::muse::copula::uri::CopulaUriBuilder;
-use super::classify_domain;
 
 /// Indexes .gido/config/constitution.toml rules into Copula nodes and edges.
 pub struct ConfigIndexer;
@@ -24,11 +24,7 @@ impl ConfigIndexer {
     /// Create ValidatedBy edges from rules to matching spec nodes.
     ///
     /// Each rule's label is keyword-matched against spec summaries/labels.
-    pub fn link_to_specs(
-        rules: &[CopulaNode],
-        specs: &[CopulaNode],
-        edges: &mut Vec<CopulaEdge>,
-    ) {
+    pub fn link_to_specs(rules: &[CopulaNode], specs: &[CopulaNode], edges: &mut Vec<CopulaEdge>) {
         let now = chrono::Utc::now().to_rfc3339();
         for rule in rules {
             let keywords = Self::rule_keywords(&rule.id, &rule.label);
@@ -49,7 +45,7 @@ impl ConfigIndexer {
                             confidence_score: 0.6,
                             evidence: Some(format!(
                                 "Rule '{}' validates spec about '{}'",
-                                rule.id.split('/').last().unwrap_or(&rule.id),
+                                rule.id.split('/').next_back().unwrap_or(&rule.id),
                                 kw,
                             )),
                             created_at: now.clone(),
@@ -90,7 +86,11 @@ impl ConfigIndexer {
         // Extract Korean/English nouns from label (split on spaces/commas)
         for word in label.split(|c: char| c.is_whitespace() || c == ',') {
             let w = word.trim();
-            if w.len() >= 3 && !w.starts_with("하지") && !w.starts_with("하") && !w.starts_with("한") {
+            if w.len() >= 3
+                && !w.starts_with("하지")
+                && !w.starts_with("하")
+                && !w.starts_with("한")
+            {
                 kws.push(w.to_lowercase());
             }
         }
@@ -103,7 +103,10 @@ impl ConfigIndexer {
         kws
     }
 
-    fn parse_constitution(content: &str, source: &str) -> Result<(Vec<CopulaNode>, Vec<CopulaEdge>), String> {
+    fn parse_constitution(
+        content: &str,
+        source: &str,
+    ) -> Result<(Vec<CopulaNode>, Vec<CopulaEdge>), String> {
         let mut nodes = Vec::new();
         let mut chapter_rule_ids: Vec<String> = Vec::new(); // rules in current chapter
         let mut chapter_first_rule: Option<String> = None; // first rule ID of current chapter
@@ -190,7 +193,11 @@ impl ConfigIndexer {
     fn chain_rules(rule_ids: &[String], edges: &mut Vec<CopulaEdge>, now: &str) {
         for window in rule_ids.windows(2) {
             edges.push(CopulaEdge {
-                id: format!("edge-config-{}-{}", &window[0][window[0].len()-3..], &window[1][window[1].len()-3..]),
+                id: format!(
+                    "edge-config-{}-{}",
+                    &window[0][window[0].len() - 3..],
+                    &window[1][window[1].len() - 3..]
+                ),
                 source: window[0].clone(),
                 target: window[1].clone(),
                 edge_type: EdgeType::RelatedTo,
@@ -223,10 +230,9 @@ impl ConfigIndexer {
 
     fn find_rule_description(content: &str, rule_id: &str) -> String {
         // Find the rule = "..." line in the same [[chapter_N.rules]] block
-        let mut lines = content.lines();
         let mut found_id = false;
 
-        while let Some(line) = lines.next() {
+        for line in content.lines() {
             let trimmed = line.trim();
             if trimmed.contains(&format!("id = \"{}\"", rule_id)) {
                 found_id = true;
@@ -262,10 +268,14 @@ id = "K-SPEC-001"
 rule = "requirements.md에 없는 기능은 구현하지 않는다"
 severity = "critical"
 "#;
-        let (nodes, edges) = ConfigIndexer::parse_constitution(content, "constitution.toml").unwrap();
+        let (nodes, edges) =
+            ConfigIndexer::parse_constitution(content, "constitution.toml").unwrap();
         assert_eq!(nodes.len(), 2);
         assert_eq!(nodes[0].id, "gido://copula/rule/K-TDD-001");
-        assert_eq!(nodes[0].label, "프로덕션 코드 작성 전 실패하는 테스트를 먼저 작성한다");
+        assert_eq!(
+            nodes[0].label,
+            "프로덕션 코드 작성 전 실패하는 테스트를 먼저 작성한다"
+        );
         assert_eq!(nodes[0].node_type, NodeType::Rule);
         assert_eq!(nodes[1].id, "gido://copula/rule/K-SPEC-001");
         // Same chapter rules should be chained
@@ -323,8 +333,16 @@ rule = "Rule 4"
         ];
         let specs = vec![
             sample_spec_node("G-SFR-AUTH-001", "인증", "사용자 인증 처리"),
-            sample_spec_node("G-SER-SEC-001", "보안", "모든 API 통신은 보안 검사를 거쳐야 한다"),
-            sample_spec_node("G-SFR-TEST-001", "test 자동화", "CI에서 test를 자동 실행한다"),
+            sample_spec_node(
+                "G-SER-SEC-001",
+                "보안",
+                "모든 API 통신은 보안 검사를 거쳐야 한다",
+            ),
+            sample_spec_node(
+                "G-SFR-TEST-001",
+                "test 자동화",
+                "CI에서 test를 자동 실행한다",
+            ),
         ];
 
         let mut edges = Vec::new();
@@ -332,8 +350,15 @@ rule = "Rule 4"
 
         // K-TDD-001 (keyword: "test") → G-SFR-TEST-001 (text contains "test")
         // K-SEC-001 (keyword: "보안") → G-SER-SEC-001 (text contains "보안")
-        let val_edges: Vec<_> = edges.iter().filter(|e| e.edge_type == EdgeType::ValidatedBy).collect();
-        assert!(val_edges.len() >= 2, "Expected at least 2 ValidatedBy edges, got {}", val_edges.len());
+        let val_edges: Vec<_> = edges
+            .iter()
+            .filter(|e| e.edge_type == EdgeType::ValidatedBy)
+            .collect();
+        assert!(
+            val_edges.len() >= 2,
+            "Expected at least 2 ValidatedBy edges, got {}",
+            val_edges.len()
+        );
         for e in &val_edges {
             assert!(e.source.starts_with("gido://copula/rule/"));
             assert!(e.target.starts_with("gido://copula/spec/"));

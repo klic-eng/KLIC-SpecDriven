@@ -17,25 +17,15 @@ pub struct Manifest {
     pub file_nodes: HashMap<String, Vec<String>>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct ManifestStats {
     pub nodes: usize,
     pub edges: usize,
     pub sources_indexed: usize,
 }
 
-impl Default for ManifestStats {
+impl Default for Manifest {
     fn default() -> Self {
-        Self {
-            nodes: 0,
-            edges: 0,
-            sources_indexed: 0,
-        }
-    }
-}
-
-impl Manifest {
-    pub fn new() -> Self {
         Self {
             version: "1.0.0".to_string(),
             last_full_index: None,
@@ -43,6 +33,12 @@ impl Manifest {
             stats: ManifestStats::default(),
             file_nodes: HashMap::new(),
         }
+    }
+}
+
+impl Manifest {
+    pub fn new() -> Self {
+        Self::default()
     }
 
     /// Load manifest from a JSON file, or create a new one if not found.
@@ -58,13 +54,11 @@ impl Manifest {
     /// Save manifest to a JSON file.
     pub fn save(&self, path: &PathBuf) -> Result<(), String> {
         if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent)
-                .map_err(|e| format!("Create manifest dir: {}", e))?;
+            std::fs::create_dir_all(parent).map_err(|e| format!("Create manifest dir: {}", e))?;
         }
-        let json = serde_json::to_string_pretty(self)
-            .map_err(|e| format!("Serialize manifest: {}", e))?;
-        std::fs::write(path, json)
-            .map_err(|e| format!("Write manifest: {}", e))
+        let json =
+            serde_json::to_string_pretty(self).map_err(|e| format!("Serialize manifest: {}", e))?;
+        std::fs::write(path, json).map_err(|e| format!("Write manifest: {}", e))
     }
 
     /// Update stats after indexing.

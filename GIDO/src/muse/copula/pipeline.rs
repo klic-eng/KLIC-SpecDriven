@@ -16,10 +16,7 @@ pub enum CopulaEvent {
         confidence: f64,
     },
     /// Belief updated by Sponte → update/create experiment node.
-    BeliefUpdated {
-        fact: String,
-        source: String,
-    },
+    BeliefUpdated { fact: String, source: String },
     /// Error observed → create bug node.
     ErrorObserved {
         error_type: String,
@@ -67,9 +64,7 @@ impl CopulaPipeline {
             } => {
                 let node = self.make_bug_node(&error_type, file_path.as_deref());
                 // Try to link to related code node
-                let target = file_path
-                    .as_deref()
-                    .and_then(|fp| self.find_code_node(fp));
+                let target = file_path.as_deref().and_then(|fp| self.find_code_node(fp));
                 (node, target, EdgeType::RelatedTo)
             }
             CopulaEvent::SkillEvolved {
@@ -102,15 +97,14 @@ impl CopulaPipeline {
     /// Find a node of the given type whose label/summary contains the keyword.
     fn find_related_node(&self, keyword: &str, node_type: &NodeType) -> Option<String> {
         let stop_words = [
-            "the", "a", "an", "is", "are", "was", "were", "be", "been",
-            "have", "has", "had", "do", "does", "did", "will", "would",
-            "could", "should", "may", "might", "shall", "can", "to",
-            "of", "in", "for", "on", "with", "at", "by", "from",
+            "the", "a", "an", "is", "are", "was", "were", "be", "been", "have", "has", "had", "do",
+            "does", "did", "will", "would", "could", "should", "may", "might", "shall", "can",
+            "to", "of", "in", "for", "on", "with", "at", "by", "from",
         ];
         let lower = keyword.to_lowercase();
         let words: Vec<&str> = lower
             .split_whitespace()
-            .filter(|w| w.len() >= 2 && !stop_words.contains(&(*w)))
+            .filter(|w| w.len() >= 2 && !stop_words.contains(w))
             .take(5)
             .collect();
         for node in self.store.all_nodes() {
@@ -153,12 +147,7 @@ impl CopulaPipeline {
         }
     }
 
-    fn make_pattern_node(
-        &self,
-        id: &str,
-        description: &str,
-        confidence: f64,
-    ) -> CopulaNode {
+    fn make_pattern_node(&self, id: &str, description: &str, confidence: f64) -> CopulaNode {
         let now = chrono::Utc::now().to_rfc3339();
         // Only assign Extracted for score == 1.0; otherwise Inferred with clamped score
         let (conf_level, score) = if (confidence - 1.0).abs() < f64::EPSILON {
@@ -186,7 +175,11 @@ impl CopulaPipeline {
     fn make_experiment_node(&self, fact: &str, source: &str) -> CopulaNode {
         let now = chrono::Utc::now();
         let ts = now.timestamp_millis();
-        let slug = format!("belief-{}-{}", ts, fact.chars().take(20).collect::<String>().replace(' ', "-"));
+        let slug = format!(
+            "belief-{}-{}",
+            ts,
+            fact.chars().take(20).collect::<String>().replace(' ', "-")
+        );
         let now_rfc3339 = now.to_rfc3339();
         CopulaNode {
             id: CopulaUriBuilder::node_uri(&NodeType::Experiment, &slug),
@@ -227,12 +220,7 @@ impl CopulaPipeline {
         }
     }
 
-    fn make_decision_node(
-        &self,
-        name: &str,
-        domain: &str,
-        confidence: f64,
-    ) -> CopulaNode {
+    fn make_decision_node(&self, name: &str, domain: &str, confidence: f64) -> CopulaNode {
         let ts = chrono::Utc::now().timestamp_millis();
         let slug = format!("skill-{}-{}", name.replace(' ', "-"), ts);
         let now = chrono::Utc::now().to_rfc3339();
@@ -285,7 +273,9 @@ mod tests {
             .await
             .unwrap();
 
-        let node = pipeline.store.get_node("gido://copula/pattern/test-pattern");
+        let node = pipeline
+            .store
+            .get_node("gido://copula/pattern/test-pattern");
         assert!(node.is_some());
         let node = node.unwrap();
         assert_eq!(node.node_type, NodeType::Pattern);
@@ -305,7 +295,9 @@ mod tests {
             .await
             .unwrap();
 
-        let node = pipeline.store.get_node("gido://copula/pattern/inferred-pattern");
+        let node = pipeline
+            .store
+            .get_node("gido://copula/pattern/inferred-pattern");
         assert!(node.is_some());
         let node = node.unwrap();
         assert_eq!(node.confidence, Confidence::Inferred);

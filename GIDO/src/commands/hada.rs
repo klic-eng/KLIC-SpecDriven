@@ -19,10 +19,10 @@ use gido::gido_paths::hada_reviews_dir;
 use gido::hada_agents::execute_agent;
 use gido::hada_types::AgentResponse as HadaAgentResponse;
 use gido::hada_types::{
-    check_principle_compliance, generate_improvements, count_by_severity, should_escalate,
-    Agent, AgentRequest, Blocker, GuardrailResult, HadaReview, PhaseResult, PhaseSummary,
-    Principle, ReviewOption, ReviewTarget, Selection, SelfAuditResult, RealistCheckResult,
-    ReviewMode, Severity,
+    check_principle_compliance, count_by_severity, generate_improvements, should_escalate, Agent,
+    AgentRequest, Blocker, GuardrailResult, HadaReview, PhaseResult, PhaseSummary, Principle,
+    RealistCheckResult, ReviewMode, ReviewOption, ReviewTarget, Selection, SelfAuditResult,
+    Severity,
 };
 use tokio::runtime::Runtime;
 use uuid::Uuid;
@@ -953,8 +953,21 @@ pub fn run_self_audit(blockers: &[Blocker]) -> SelfAuditResult {
     let mut open_questions = Vec::new();
 
     let evidence_keywords = [
-        "가능", "위험", "취약", "누수", "오류", "실패", "차단", "위반",
-        "risk", "leak", "vulnerab", "fail", "block", "violation", "error",
+        "가능",
+        "위험",
+        "취약",
+        "누수",
+        "오류",
+        "실패",
+        "차단",
+        "위반",
+        "risk",
+        "leak",
+        "vulnerab",
+        "fail",
+        "block",
+        "violation",
+        "error",
     ];
 
     for blocker in blockers {
@@ -996,10 +1009,7 @@ pub fn run_self_audit(blockers: &[Blocker]) -> SelfAuditResult {
 }
 
 /// Phase 3.6: Realist Check — re-calibrate severity with reality questions.
-pub fn run_realist_check(
-    blockers: &[Blocker],
-    _context: &str,
-) -> RealistCheckResult {
+pub fn run_realist_check(blockers: &[Blocker], _context: &str) -> RealistCheckResult {
     let mut recalibrated = Vec::new();
     let severity_changes = Vec::new();
     let mut permanent = Vec::new();
@@ -1137,7 +1147,10 @@ pub fn run_review(
         // Run self-audit + realist check if Adversarial mode
         let (self_audit, realist_check) = if guardrail_check.mode == ReviewMode::Adversarial {
             println!();
-            println!("{}", "🔍 Phase 3.5: Self-Audit (Adversarial mode)...".yellow());
+            println!(
+                "{}",
+                "🔍 Phase 3.5: Self-Audit (Adversarial mode)...".yellow()
+            );
             let audit = run_self_audit(&guardrail_check.blockers);
             for q in &audit.open_questions {
                 println!("  {} {}", "?".yellow(), q);

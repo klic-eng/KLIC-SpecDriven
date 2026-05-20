@@ -25,7 +25,11 @@ pub struct KgTriple {
 
 impl KgTriple {
     /// Create a new triple with an auto-generated UUID.
-    pub fn new(subject: impl Into<String>, predicate: impl Into<String>, object: impl Into<String>) -> Self {
+    pub fn new(
+        subject: impl Into<String>,
+        predicate: impl Into<String>,
+        object: impl Into<String>,
+    ) -> Self {
         Self {
             id: uuid::Uuid::new_v4().to_string(),
             subject: subject.into(),
@@ -35,7 +39,12 @@ impl KgTriple {
     }
 
     /// Create with explicit ID (for deserialization / testing).
-    pub fn with_id(id: impl Into<String>, subject: impl Into<String>, predicate: impl Into<String>, object: impl Into<String>) -> Self {
+    pub fn with_id(
+        id: impl Into<String>,
+        subject: impl Into<String>,
+        predicate: impl Into<String>,
+        object: impl Into<String>,
+    ) -> Self {
         Self {
             id: id.into(),
             subject: subject.into(),
@@ -230,7 +239,7 @@ impl KgStore {
             Some(ids) => self
                 .triples
                 .iter()
-                .filter(|t| ids.contains(&t.id) && predicate.map_or(true, |p| p == t.predicate))
+                .filter(|t| ids.contains(&t.id) && predicate.is_none_or(|p| p == t.predicate))
                 .collect(),
             None => Vec::new(),
         }
@@ -244,7 +253,7 @@ impl KgStore {
             Some(ids) => self
                 .triples
                 .iter()
-                .filter(|t| ids.contains(&t.id) && predicate.map_or(true, |p| p == t.predicate))
+                .filter(|t| ids.contains(&t.id) && predicate.is_none_or(|p| p == t.predicate))
                 .collect(),
             None => Vec::new(),
         }
@@ -319,8 +328,14 @@ mod tests {
     async fn test_kg_store_query_by_predicate() {
         let (_dir, mut store) = test_store().await;
 
-        store.add(KgTriple::new("s1", "implements", "o1")).await.unwrap();
-        store.add(KgTriple::new("s1", "depends_on", "o2")).await.unwrap();
+        store
+            .add(KgTriple::new("s1", "implements", "o1"))
+            .await
+            .unwrap();
+        store
+            .add(KgTriple::new("s1", "depends_on", "o2"))
+            .await
+            .unwrap();
 
         let results = store.query("s1", Some("implements"));
         assert_eq!(results.len(), 1);
@@ -331,9 +346,18 @@ mod tests {
     async fn test_kg_store_query_by_object() {
         let (_dir, mut store) = test_store().await;
 
-        store.add(KgTriple::new("s1", "implements", "o1")).await.unwrap();
-        store.add(KgTriple::new("s2", "references", "o1")).await.unwrap();
-        store.add(KgTriple::new("s3", "implements", "o2")).await.unwrap();
+        store
+            .add(KgTriple::new("s1", "implements", "o1"))
+            .await
+            .unwrap();
+        store
+            .add(KgTriple::new("s2", "references", "o1"))
+            .await
+            .unwrap();
+        store
+            .add(KgTriple::new("s3", "implements", "o2"))
+            .await
+            .unwrap();
 
         let results = store.query_by_object("o1", None);
         assert_eq!(results.len(), 2);

@@ -102,9 +102,7 @@ pub async fn plan_handler() -> Json<PlanResponse> {
             for entry in entries.flatten() {
                 if entry.path().extension().is_some_and(|e| e == "json") {
                     if let Ok(content) = std::fs::read_to_string(entry.path()) {
-                        if let Ok(session) =
-                            serde_json::from_str::<serde_json::Value>(&content)
-                        {
+                        if let Ok(session) = serde_json::from_str::<serde_json::Value>(&content) {
                             sessions.push(PlanSession {
                                 id: session
                                     .get("id")

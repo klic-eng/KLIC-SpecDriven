@@ -1,4 +1,4 @@
-use gido::sponte::pane_spawn::{detect_spawner, SubprocessSpawner, PaneSpawner};
+use gido::sponte::pane_spawn::{detect_spawner, PaneSpawner, SubprocessSpawner};
 
 #[test]
 fn test_subprocess_always_available() {

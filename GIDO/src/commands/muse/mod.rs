@@ -253,7 +253,9 @@ impl MuseCommand {
 
             MuseCommand::Evolve { domain } => status::evolve(domain.clone()).await,
 
-            MuseCommand::Status { memory_domain } => status::show_status(memory_domain.clone()).await,
+            MuseCommand::Status { memory_domain } => {
+                status::show_status(memory_domain.clone()).await
+            }
 
             MuseCommand::Stats => status::show_stats().await,
 
@@ -286,9 +288,10 @@ impl MuseCommand {
 
             MuseCommand::Migrate => migrate::handle_migrate().await,
 
-            MuseCommand::MigrateMemvid { rollback, sponte_track } => {
-                migrate::handle_memvid_migrate(*rollback, sponte_track.as_deref()).await
-            }
+            MuseCommand::MigrateMemvid {
+                rollback,
+                sponte_track,
+            } => migrate::handle_memvid_migrate(*rollback, sponte_track.as_deref()).await,
         }
     }
 }

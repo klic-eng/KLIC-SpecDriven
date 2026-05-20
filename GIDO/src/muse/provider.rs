@@ -3,9 +3,9 @@
 //! MUSE(세션 기억)와 Sponte(신념 기억)를 단일 트레이트로 통합.
 //! Hermes Agent ABC 패턴에서 영감받음.
 
-use crate::muse::search::{SearchResult, SearchSource};
 use crate::muse::memvid_store::MuseStore;
 use crate::muse::scopes::ScopeRegistry;
+use crate::muse::search::{SearchResult, SearchSource};
 use crate::sponte::memvid_beliefs::SponteStore;
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -114,11 +114,9 @@ where
 {
     // Fail-fast: detect existing tokio runtime context
     if tokio::runtime::Handle::try_current().is_ok() {
-        return Err(
-            "sync_bridge called from within an active tokio runtime — \
+        return Err("sync_bridge called from within an active tokio runtime — \
              this would deadlock. Use the async API directly instead."
-                .to_string(),
-        );
+            .to_string());
     }
 
     let rt = tokio::runtime::Runtime::new()
@@ -149,7 +147,8 @@ impl MemoryProvider for MuseMemoryProvider {
 
     fn search(&self, query: &str, limit: usize) -> Result<Vec<SearchResult>, String> {
         let inner = Arc::clone(&self.inner);
-        let results = sync_bridge(inner.search(query, limit, Some(ScopeRegistry::MUSE_SESSION), 200))?;
+        let results =
+            sync_bridge(inner.search(query, limit, Some(ScopeRegistry::MUSE_SESSION), 200))?;
 
         Ok(results
             .into_iter()
@@ -166,7 +165,8 @@ impl MemoryProvider for MuseMemoryProvider {
 
     fn snapshot(&self) -> MemorySnapshot {
         // Use scope enumeration (not FTS) so empty stores and unindexed data work
-        let entries = sync_bridge(self.inner.get_by_scope(ScopeRegistry::MUSE_SESSION)).unwrap_or_default();
+        let entries =
+            sync_bridge(self.inner.get_by_scope(ScopeRegistry::MUSE_SESSION)).unwrap_or_default();
         let mut md = String::from("# Session Memory\n\n");
         for entry in &entries {
             md.push_str(&format!("- {}\n", entry.text));
@@ -217,7 +217,9 @@ impl MemoryProvider for SponteMemoryProvider {
     fn recall(&self, key: &str) -> Result<Option<String>, String> {
         // Load full memory and search all sections for substring match
         let memory = self.inner.load()?;
-        let all_items: Vec<&String> = memory.confirmed_facts.iter()
+        let all_items: Vec<&String> = memory
+            .confirmed_facts
+            .iter()
             .chain(memory.active_hypotheses.iter())
             .chain(memory.rejected_hypotheses.iter())
             .chain(memory.bad_patterns.iter())
@@ -236,7 +238,9 @@ impl MemoryProvider for SponteMemoryProvider {
     fn search(&self, query: &str, limit: usize) -> Result<Vec<SearchResult>, String> {
         // Use load + filter instead of FTS to avoid "Lexical index not built" errors
         let memory = self.inner.load()?;
-        let all_items: Vec<(String, String)> = memory.confirmed_facts.iter()
+        let all_items: Vec<(String, String)> = memory
+            .confirmed_facts
+            .iter()
             .chain(memory.active_hypotheses.iter())
             .chain(memory.rejected_hypotheses.iter())
             .chain(memory.bad_patterns.iter())
@@ -248,7 +252,8 @@ impl MemoryProvider for SponteMemoryProvider {
             .collect();
 
         let q = query.to_lowercase();
-        let matched: Vec<SearchResult> = all_items.into_iter()
+        let matched: Vec<SearchResult> = all_items
+            .into_iter()
             .filter(|(_, text)| text.to_lowercase().contains(&q))
             .take(limit)
             .map(|(id, content)| SearchResult {
@@ -263,7 +268,10 @@ impl MemoryProvider for SponteMemoryProvider {
     }
 
     fn snapshot(&self) -> MemorySnapshot {
-        let md = self.inner.export_markdown().unwrap_or_else(|_| "# Sponte Memory\n\n(empty)".to_string());
+        let md = self
+            .inner
+            .export_markdown()
+            .unwrap_or_else(|_| "# Sponte Memory\n\n(empty)".to_string());
         MemorySnapshot::new(md)
     }
 
@@ -334,10 +342,7 @@ impl MemoryProvider for CompositeProvider {
         let muse_snap = self.muse.snapshot();
         let sponte_snap = self.sponte.snapshot();
 
-        let combined = format!(
-            "{}\n---\n\n{}",
-            muse_snap.content, sponte_snap.content
-        );
+        let combined = format!("{}\n---\n\n{}", muse_snap.content, sponte_snap.content);
 
         MemorySnapshot::new(combined)
     }
@@ -469,7 +474,9 @@ mod tests {
     fn sponte_search_substring_across_sections() {
         let store = temp_sponte_store();
         let mut memory = crate::sponte::mem::Memory::default();
-        memory.confirmed_facts.push("rust async is hard".to_string());
+        memory
+            .confirmed_facts
+            .push("rust async is hard".to_string());
         memory.bad_patterns.push("avoid async in tests".to_string());
         store.save(&memory).unwrap();
 
@@ -539,7 +546,9 @@ mod tests {
 
         let sponte_store = temp_sponte_store();
         let mut memory = crate::sponte::mem::Memory::default();
-        memory.confirmed_facts.push("overlap from sponte".to_string());
+        memory
+            .confirmed_facts
+            .push("overlap from sponte".to_string());
         sponte_store.save(&memory).unwrap();
         let sponte = SponteMemoryProvider::new(sponte_store);
 
@@ -624,7 +633,11 @@ mod tests {
         });
         assert!(result.is_err());
         let msg = result.unwrap_err();
-        assert!(msg.contains("sync_bridge called from within an active tokio runtime"), "unexpected error: {}", msg);
+        assert!(
+            msg.contains("sync_bridge called from within an active tokio runtime"),
+            "unexpected error: {}",
+            msg
+        );
     }
 
     #[test]

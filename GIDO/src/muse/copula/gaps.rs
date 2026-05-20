@@ -65,11 +65,7 @@ impl GapDetector {
                     Self::check_decision_gaps(node, outgoing.get(node.id.as_str()), &mut gaps);
                 }
                 NodeType::Pattern => {
-                    Self::check_pattern_gaps(
-                        node,
-                        incoming.get(node.id.as_str()),
-                        &mut gaps,
-                    );
+                    Self::check_pattern_gaps(node, incoming.get(node.id.as_str()), &mut gaps);
                 }
                 _ => {}
             }
@@ -81,9 +77,9 @@ impl GapDetector {
         gaps
     }
 
-    fn build_incoming_index<'a>(
-        edges: &'a [CopulaEdge],
-    ) -> std::collections::HashMap<&'a str, Vec<&'a CopulaEdge>> {
+    fn build_incoming_index(
+        edges: &[CopulaEdge],
+    ) -> std::collections::HashMap<&str, Vec<&CopulaEdge>> {
         let mut idx: std::collections::HashMap<&str, Vec<&CopulaEdge>> =
             std::collections::HashMap::new();
         for edge in edges {
@@ -92,9 +88,9 @@ impl GapDetector {
         idx
     }
 
-    fn build_outgoing_index<'a>(
-        edges: &'a [CopulaEdge],
-    ) -> std::collections::HashMap<&'a str, Vec<&'a CopulaEdge>> {
+    fn build_outgoing_index(
+        edges: &[CopulaEdge],
+    ) -> std::collections::HashMap<&str, Vec<&CopulaEdge>> {
         let mut idx: std::collections::HashMap<&str, Vec<&CopulaEdge>> =
             std::collections::HashMap::new();
         for edge in edges {
@@ -110,12 +106,8 @@ impl GapDetector {
     ) {
         let edges = incoming_edges.map_or(&[][..], |v| v.as_slice());
 
-        let has_implements = edges
-            .iter()
-            .any(|e| e.edge_type == EdgeType::Implements);
-        let has_validated = edges
-            .iter()
-            .any(|e| e.edge_type == EdgeType::ValidatedBy);
+        let has_implements = edges.iter().any(|e| e.edge_type == EdgeType::Implements);
+        let has_validated = edges.iter().any(|e| e.edge_type == EdgeType::ValidatedBy);
 
         // UnmappedSpec: no code implements this spec
         if !has_implements {
@@ -130,8 +122,7 @@ impl GapDetector {
                     GapSeverity::Medium
                 },
                 description: format!("Spec '{}' has no code mapping", node.label),
-                suggestion: "Add mapping in requirements.toml or implement the feature"
-                    .to_string(),
+                suggestion: "Add mapping in requirements.toml or implement the feature".to_string(),
             });
         }
 
@@ -170,9 +161,7 @@ impl GapDetector {
     ) {
         let edges = incoming_edges.map_or(&[][..], |v| v.as_slice());
 
-        let has_derived = edges
-            .iter()
-            .any(|e| e.edge_type == EdgeType::DerivedFrom);
+        let has_derived = edges.iter().any(|e| e.edge_type == EdgeType::DerivedFrom);
 
         if !has_derived {
             gaps.push(KnowledgeGap {
@@ -197,9 +186,7 @@ impl GapDetector {
         if node.confidence == Confidence::Extracted && node.confidence_score >= 0.8 {
             // Skip if this pattern already has a Decision node linked via DerivedFrom
             let edges = incoming_edges.map_or(&[][..], |v| v.as_slice());
-            let has_decision_link = edges
-                .iter()
-                .any(|e| e.edge_type == EdgeType::DerivedFrom);
+            let has_decision_link = edges.iter().any(|e| e.edge_type == EdgeType::DerivedFrom);
             if has_decision_link {
                 return;
             }
@@ -289,7 +276,10 @@ mod tests {
         let gaps = GapDetector::detect(&[node], &[]);
         assert_eq!(gaps.len(), 2); // UnmappedSpec + UnvalidatedSpec
 
-        let unmapped = gaps.iter().find(|g| matches!(g.gap_type, GapType::UnmappedSpec)).unwrap();
+        let unmapped = gaps
+            .iter()
+            .find(|g| matches!(g.gap_type, GapType::UnmappedSpec))
+            .unwrap();
         assert_eq!(unmapped.severity, GapSeverity::Critical);
     }
 
@@ -297,7 +287,10 @@ mod tests {
     fn test_unmapped_spec_core_medium() {
         let node = make_node("spec-1", NodeType::Spec, Some("core"));
         let gaps = GapDetector::detect(&[node], &[]);
-        let unmapped = gaps.iter().find(|g| matches!(g.gap_type, GapType::UnmappedSpec)).unwrap();
+        let unmapped = gaps
+            .iter()
+            .find(|g| matches!(g.gap_type, GapType::UnmappedSpec))
+            .unwrap();
         assert_eq!(unmapped.severity, GapSeverity::Medium);
     }
 
@@ -307,7 +300,9 @@ mod tests {
         let edge = make_edge("e1", "spec-1", EdgeType::Implements);
         let gaps = GapDetector::detect(&[node], &[edge]);
 
-        let has_unmapped = gaps.iter().any(|g| matches!(g.gap_type, GapType::UnmappedSpec));
+        let has_unmapped = gaps
+            .iter()
+            .any(|g| matches!(g.gap_type, GapType::UnmappedSpec));
         assert!(!has_unmapped);
     }
 
@@ -315,7 +310,9 @@ mod tests {
     fn test_unvalidated_spec() {
         let node = make_node("spec-1", NodeType::Spec, Some("mvp"));
         let gaps = GapDetector::detect(&[node], &[]);
-        let has_unvalidated = gaps.iter().any(|g| matches!(g.gap_type, GapType::UnvalidatedSpec));
+        let has_unvalidated = gaps
+            .iter()
+            .any(|g| matches!(g.gap_type, GapType::UnvalidatedSpec));
         assert!(has_unvalidated);
     }
 
@@ -324,7 +321,9 @@ mod tests {
         let node = make_node("spec-1", NodeType::Spec, Some("mvp"));
         let edge = make_edge("e1", "spec-1", EdgeType::ValidatedBy);
         let gaps = GapDetector::detect(&[node], &[edge]);
-        let has_unvalidated = gaps.iter().any(|g| matches!(g.gap_type, GapType::UnvalidatedSpec));
+        let has_unvalidated = gaps
+            .iter()
+            .any(|g| matches!(g.gap_type, GapType::UnvalidatedSpec));
         assert!(!has_unvalidated);
     }
 
@@ -332,7 +331,9 @@ mod tests {
     fn test_undocumented_decision() {
         let node = make_node("dec-1", NodeType::Decision, None);
         let gaps = GapDetector::detect(&[node], &[]);
-        let has_undoc = gaps.iter().any(|g| matches!(g.gap_type, GapType::UndocumentedDecision));
+        let has_undoc = gaps
+            .iter()
+            .any(|g| matches!(g.gap_type, GapType::UndocumentedDecision));
         assert!(has_undoc);
     }
 
@@ -343,7 +344,9 @@ mod tests {
         let mut edge = make_edge("e1", "evidence-1", EdgeType::DerivedFrom);
         edge.source = "dec-1".to_string();
         let gaps = GapDetector::detect(&[node], &[edge]);
-        let has_undoc = gaps.iter().any(|g| matches!(g.gap_type, GapType::UndocumentedDecision));
+        let has_undoc = gaps
+            .iter()
+            .any(|g| matches!(g.gap_type, GapType::UndocumentedDecision));
         assert!(!has_undoc);
     }
 
@@ -353,7 +356,9 @@ mod tests {
         node.confidence = Confidence::Extracted;
         node.confidence_score = 1.0;
         let gaps = GapDetector::detect(&[node], &[]);
-        let has_unconv = gaps.iter().any(|g| matches!(g.gap_type, GapType::UnconvertedPattern));
+        let has_unconv = gaps
+            .iter()
+            .any(|g| matches!(g.gap_type, GapType::UnconvertedPattern));
         assert!(has_unconv);
     }
 
@@ -362,7 +367,9 @@ mod tests {
         let mut node = make_node("old-1", NodeType::Spec, Some("mvp"));
         node.updated_at = "2025-01-01T00:00:00Z".to_string();
         let gaps = GapDetector::detect(&[node], &[]);
-        let has_stale = gaps.iter().any(|g| matches!(g.gap_type, GapType::StaleKnowledge));
+        let has_stale = gaps
+            .iter()
+            .any(|g| matches!(g.gap_type, GapType::StaleKnowledge));
         assert!(has_stale);
     }
 
@@ -373,7 +380,9 @@ mod tests {
         let tomorrow = chrono::Utc::now() + chrono::Duration::days(1);
         node.updated_at = tomorrow.to_rfc3339();
         let gaps = GapDetector::detect(&[node], &[]);
-        let has_stale = gaps.iter().any(|g| matches!(g.gap_type, GapType::StaleKnowledge));
+        let has_stale = gaps
+            .iter()
+            .any(|g| matches!(g.gap_type, GapType::StaleKnowledge));
         assert!(!has_stale);
     }
 }

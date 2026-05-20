@@ -5,7 +5,9 @@ use tempfile::TempDir;
 fn test_parse_code_metric_definition() {
     let tmp = TempDir::new().unwrap();
     let toml_path = tmp.path().join("metric_definition.toml");
-    fs::write(&toml_path, r#"
+    fs::write(
+        &toml_path,
+        r#"
 [metric]
 name = "execution_time_ms"
 direction = "lower_is_better"
@@ -18,7 +20,9 @@ metric = "python eval/run_benchmark.py"
 
 [timeout]
 experiment_seconds = 30
-"#).unwrap();
+"#,
+    )
+    .unwrap();
 
     let config = gido::sponte::metric::MetricConfig::load(&toml_path).unwrap();
     assert_eq!(config.metric.name, "execution_time_ms");
@@ -31,7 +35,9 @@ experiment_seconds = 30
 fn test_parse_spec_metric_definition() {
     let tmp = TempDir::new().unwrap();
     let toml_path = tmp.path().join("metric_definition.toml");
-    fs::write(&toml_path, r#"
+    fs::write(
+        &toml_path,
+        r#"
 [metric]
 name = "spec_quality"
 direction = "higher_is_better"
@@ -48,7 +54,9 @@ trust_plus = "gido spec validate --trust5 --json"
 ears = "gido spec validate --ears --json"
 gap = "gido analyze gap --json"
 constitution = "gido check compliance --json"
-"#).unwrap();
+"#,
+    )
+    .unwrap();
 
     let config = gido::sponte::metric::MetricConfig::load(&toml_path).unwrap();
     assert_eq!(config.metric.name, "spec_quality");
@@ -61,7 +69,7 @@ constitution = "gido check compliance --json"
 
 #[test]
 fn test_verdict_keep_lower_is_better() {
-    use gido::sponte::veritas::{Verdict, judge};
+    use gido::sponte::veritas::{judge, Verdict};
 
     let result = judge(Some(10.0), 8.0, "lower_is_better", 0.0);
     assert_eq!(result, Verdict::Keep);
@@ -69,7 +77,7 @@ fn test_verdict_keep_lower_is_better() {
 
 #[test]
 fn test_verdict_discard_no_improvement() {
-    use gido::sponte::veritas::{Verdict, judge};
+    use gido::sponte::veritas::{judge, Verdict};
 
     let result = judge(Some(10.0), 10.0, "lower_is_better", 0.0);
     assert_eq!(result, Verdict::Discard);
@@ -77,7 +85,7 @@ fn test_verdict_discard_no_improvement() {
 
 #[test]
 fn test_verdict_discard_worse() {
-    use gido::sponte::veritas::{Verdict, judge};
+    use gido::sponte::veritas::{judge, Verdict};
 
     let result = judge(Some(10.0), 12.0, "lower_is_better", 0.0);
     assert_eq!(result, Verdict::Discard);
@@ -85,7 +93,7 @@ fn test_verdict_discard_worse() {
 
 #[test]
 fn test_verdict_keep_higher_is_better() {
-    use gido::sponte::veritas::{Verdict, judge};
+    use gido::sponte::veritas::{judge, Verdict};
 
     let result = judge(Some(0.7), 0.8, "higher_is_better", 0.0);
     assert_eq!(result, Verdict::Keep);
@@ -93,7 +101,7 @@ fn test_verdict_keep_higher_is_better() {
 
 #[test]
 fn test_verdict_keep_threshold() {
-    use gido::sponte::veritas::{Verdict, judge};
+    use gido::sponte::veritas::{judge, Verdict};
 
     // 1% improvement, but threshold is 5%
     let result = judge(Some(100.0), 99.0, "lower_is_better", 0.05);

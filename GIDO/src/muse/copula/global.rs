@@ -40,8 +40,18 @@ impl GlobalIndexer {
         let mut files_skipped = 0;
 
         // Clone paths to avoid borrow conflict
-        let project_paths: Vec<String> = self.config.projects.iter().map(|p| p.path.clone()).collect();
-        let source_entries: Vec<(String, String)> = self.config.sources.iter().map(|s| (s.path.clone(), s.label.clone())).collect();
+        let project_paths: Vec<String> = self
+            .config
+            .projects
+            .iter()
+            .map(|p| p.path.clone())
+            .collect();
+        let source_entries: Vec<(String, String)> = self
+            .config
+            .sources
+            .iter()
+            .map(|s| (s.path.clone(), s.label.clone()))
+            .collect();
 
         for path_str in &project_paths {
             let path = expand_path(path_str);
@@ -77,10 +87,7 @@ impl GlobalIndexer {
     }
 
     /// Index a single project.
-    pub async fn index_project(
-        &mut self,
-        scope: &ProjectScope,
-    ) -> Result<(usize, usize), String> {
+    pub async fn index_project(&mut self, scope: &ProjectScope) -> Result<(usize, usize), String> {
         match scope.project_type {
             ProjectType::Gido => {
                 // GIDO projects use the existing CopulaIndexer
@@ -94,10 +101,7 @@ impl GlobalIndexer {
         }
     }
 
-    async fn add_project_node(
-        &mut self,
-        scope: &ProjectScope,
-    ) -> Result<(usize, usize), String> {
+    async fn add_project_node(&mut self, scope: &ProjectScope) -> Result<(usize, usize), String> {
         let now = chrono::Utc::now().to_rfc3339();
         let node = CopulaNode {
             id: format!("gido://copula/project/{}/marker", scope.id),
@@ -122,10 +126,7 @@ impl GlobalIndexer {
         Ok((1, 0))
     }
 
-    async fn index_source_code(
-        &mut self,
-        scope: &ProjectScope,
-    ) -> Result<(usize, usize), String> {
+    async fn index_source_code(&mut self, scope: &ProjectScope) -> Result<(usize, usize), String> {
         let mut files_to_index: Vec<std::path::PathBuf> = Vec::new();
         let mut files_skipped = 0;
 
@@ -150,6 +151,7 @@ impl GlobalIndexer {
         Ok((nodes_added, files_skipped))
     }
 
+    #[allow(clippy::only_used_in_recursion)]
     fn collect_source_files(
         dir: &Path,
         scope: &ProjectScope,
@@ -177,7 +179,15 @@ impl GlobalIndexer {
             }
 
             if path.is_dir() {
-                Self::collect_source_files(&path, scope, depth + 1, config, exclusions, files, skipped);
+                Self::collect_source_files(
+                    &path,
+                    scope,
+                    depth + 1,
+                    config,
+                    exclusions,
+                    files,
+                    skipped,
+                );
                 continue;
             }
 
@@ -196,10 +206,9 @@ impl GlobalIndexer {
 
     fn is_source_file(path: &Path) -> bool {
         let source_exts = [
-            "rs", "py", "ts", "tsx", "js", "jsx", "go", "java", "kt", "c",
-            "cpp", "cc", "cxx", "h", "hpp", "rb", "php", "swift", "scala",
-            "sh", "bash", "sql", "html", "css", "scss", "toml", "yaml", "yml",
-            "json", "md",
+            "rs", "py", "ts", "tsx", "js", "jsx", "go", "java", "kt", "c", "cpp", "cc", "cxx", "h",
+            "hpp", "rb", "php", "swift", "scala", "sh", "bash", "sql", "html", "css", "scss",
+            "toml", "yaml", "yml", "json", "md",
         ];
         path.extension()
             .and_then(|e| e.to_str())
@@ -220,7 +229,11 @@ impl GlobalIndexer {
             .unwrap_or_else(|| relative.clone());
 
         let now = chrono::Utc::now().to_rfc3339();
-        let slug = format!("{}/{}", scope.id, relative.replace(['/', '\\', '.', ' '], "-"));
+        let slug = format!(
+            "{}/{}",
+            scope.id,
+            relative.replace(['/', '\\', '.', ' '], "-")
+        );
 
         Some(CopulaNode {
             id: format!("gido://copula/project/{}/code/{}", scope.id, slug),
@@ -247,7 +260,16 @@ impl GlobalIndexer {
         let mut nodes_added = 0;
         let mut files_skipped = 0;
 
-        Self::walk_knowledge_dir(self, scope, path, path, &mut nodes_added, &mut files_skipped, 0).await?;
+        Self::walk_knowledge_dir(
+            self,
+            scope,
+            path,
+            path,
+            &mut nodes_added,
+            &mut files_skipped,
+            0,
+        )
+        .await?;
 
         Ok((nodes_added, files_skipped))
     }
@@ -272,20 +294,40 @@ impl GlobalIndexer {
             let entry_path = entry.path();
 
             // Skip symlinks to prevent infinite recursion
-            if entry_path.symlink_metadata().map(|m| m.file_type().is_symlink()).unwrap_or(false) {
+            if entry_path
+                .symlink_metadata()
+                .map(|m| m.file_type().is_symlink())
+                .unwrap_or(false)
+            {
                 *files_skipped += 1;
                 continue;
             }
 
             if entry_path.is_dir() {
                 Box::pin(Self::walk_knowledge_dir(
-                    indexer, scope, root, &entry_path, nodes_added, files_skipped, depth + 1,
-                )).await?;
+                    indexer,
+                    scope,
+                    root,
+                    &entry_path,
+                    nodes_added,
+                    files_skipped,
+                    depth + 1,
+                ))
+                .await?;
                 continue;
             }
 
-            let ext = entry_path.extension().and_then(|e| e.to_str()).unwrap_or("");
-            if ext != "md" && ext != "txt" && ext != "json" && ext != "toml" && ext != "yaml" && ext != "yml" {
+            let ext = entry_path
+                .extension()
+                .and_then(|e| e.to_str())
+                .unwrap_or("");
+            if ext != "md"
+                && ext != "txt"
+                && ext != "json"
+                && ext != "toml"
+                && ext != "yaml"
+                && ext != "yml"
+            {
                 *files_skipped += 1;
                 continue;
             }
@@ -299,8 +341,16 @@ impl GlobalIndexer {
             let summary: String = content.chars().take(200).collect();
             let now = chrono::Utc::now().to_rfc3339();
             // Use relative path for unique slug to avoid collisions across subdirectories
-            let relative = entry_path.strip_prefix(root).unwrap_or(&entry_path).to_string_lossy().to_string();
-            let slug = format!("{}-{}", scope.id, relative.replace(['/', '\\', '.', ' '], "-"));
+            let relative = entry_path
+                .strip_prefix(root)
+                .unwrap_or(&entry_path)
+                .to_string_lossy()
+                .to_string();
+            let slug = format!(
+                "{}-{}",
+                scope.id,
+                relative.replace(['/', '\\', '.', ' '], "-")
+            );
 
             let node = CopulaNode {
                 id: format!("gido://copula/source/{}/concept/{}", scope.id, slug),
@@ -362,9 +412,12 @@ mod tests {
     #[tokio::test]
     async fn test_index_nonexistent_project() {
         let (_dir, mut indexer) = make_indexer().await;
-        indexer.config.projects.push(super::super::project_scope::ProjectEntry {
-            path: "/nonexistent/project".to_string(),
-        });
+        indexer
+            .config
+            .projects
+            .push(super::super::project_scope::ProjectEntry {
+                path: "/nonexistent/project".to_string(),
+            });
         let result = indexer.index_all().await.unwrap();
         assert_eq!(result.projects_indexed, 0);
     }

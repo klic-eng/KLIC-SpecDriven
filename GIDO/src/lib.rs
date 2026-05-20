@@ -4,9 +4,9 @@
 
 pub mod code_quality;
 pub mod compliance;
+pub mod gido_paths;
 pub mod lacuna;
 pub mod lex;
-pub mod gido_paths;
 pub mod llm;
 pub mod mapping;
 pub mod requirement_ids;

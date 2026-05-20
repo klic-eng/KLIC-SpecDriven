@@ -161,17 +161,16 @@ impl Invariant7Analyzer {
         let mut config_defs: HashMap<String, Vec<(usize, String)>> = HashMap::new();
 
         // 각 줄마다 설정 정의 감지
+        let config_re = Regex::new(r#"(?:const|let|var)\s+(\w+)\s*=\s*['""]"#).unwrap();
         for (line_num, line) in content.lines().enumerate() {
             // const DB_URL = "..."; 패턴
-            if let Ok(re) = Regex::new(r#"(?:const|let|var)\s+(\w+)\s*=\s*['""]"#) {
-                for cap in re.captures(line) {
-                    if let Some(key) = cap.get(1) {
-                        let key_str = key.as_str().to_string();
-                        config_defs
-                            .entry(key_str)
-                            .or_insert_with(Vec::new)
-                            .push((line_num + 1, "const/let/var".to_string()));
-                    }
+            if let Some(cap) = config_re.captures(line) {
+                if let Some(key) = cap.get(1) {
+                    let key_str = key.as_str().to_string();
+                    config_defs
+                        .entry(key_str)
+                        .or_default()
+                        .push((line_num + 1, "const/let/var".to_string()));
                 }
             }
         }
@@ -183,18 +182,28 @@ impl Invariant7Analyzer {
                     .iter()
                     .map(|(l, t)| format!("{}:{}", l, t))
                     .collect();
-                result.duplicate_definitions.push((key.clone(), location_strs.clone()));
+                result
+                    .duplicate_definitions
+                    .push((key.clone(), location_strs.clone()));
                 result.violations.push(ViolationDetail {
                     rule_id: "K-INV-001".to_string(),
                     severity: "CRITICAL".to_string(),
                     line_number: locations.first().map(|(l, _)| *l),
-                    description: format!("설정 항목 '{}' 이중 정의: {}", key, location_strs.join(", ")),
+                    description: format!(
+                        "설정 항목 '{}' 이중 정의: {}",
+                        key,
+                        location_strs.join(", ")
+                    ),
                     snippet: None,
                 });
             }
         }
 
-        result.score = if result.violations.is_empty() { 1.0 } else { 0.0 };
+        result.score = if result.violations.is_empty() {
+            1.0
+        } else {
+            0.0
+        };
         result
     }
 
@@ -234,7 +243,9 @@ impl Invariant7Analyzer {
             let block = lines[*start..(*end).min(total_lines)].join("\n");
             let method_count = method_re.find_iter(&block).count();
             if method_count > 15 {
-                result.classes_with_many_methods.push((class_name.clone(), method_count));
+                result
+                    .classes_with_many_methods
+                    .push((class_name.clone(), method_count));
                 result.violations.push(ViolationDetail {
                     rule_id: "K-INV-002".to_string(),
                     severity: "CRITICAL".to_string(),
@@ -248,7 +259,11 @@ impl Invariant7Analyzer {
             }
         }
 
-        result.score = if result.violations.is_empty() { 1.0 } else { 0.0 };
+        result.score = if result.violations.is_empty() {
+            1.0
+        } else {
+            0.0
+        };
         result
     }
 
@@ -280,7 +295,9 @@ impl Invariant7Analyzer {
             for (prefix, methods) in &method_prefixes {
                 found_prefixes.push(format!("{} ({}개)", prefix, methods.len()));
             }
-            result.inconsistent_naming.push(("메서드 프리픽스".to_string(), found_prefixes.clone()));
+            result
+                .inconsistent_naming
+                .push(("메서드 프리픽스".to_string(), found_prefixes.clone()));
             result.violations.push(ViolationDetail {
                 rule_id: "K-INV-003".to_string(),
                 severity: "HIGH".to_string(),
@@ -290,7 +307,11 @@ impl Invariant7Analyzer {
             });
         }
 
-        result.score = if result.violations.is_empty() { 1.0 } else { 0.7 };
+        result.score = if result.violations.is_empty() {
+            1.0
+        } else {
+            0.7
+        };
         result
     }
 
@@ -313,14 +334,21 @@ impl Invariant7Analyzer {
                     rule_id: "K-INV-004".to_string(),
                     severity: "CRITICAL".to_string(),
                     line_number: None,
-                    description: "트랜잭션 관리 없음: try-finally 또는 rollback 로직 부재".to_string(),
+                    description: "트랜잭션 관리 없음: try-finally 또는 rollback 로직 부재"
+                        .to_string(),
                     snippet: None,
                 });
-                result.unsafe_transactions.push("트랜잭션 보호 없음".to_string());
+                result
+                    .unsafe_transactions
+                    .push("트랜잭션 보호 없음".to_string());
             }
         }
 
-        result.score = if result.violations.is_empty() { 1.0 } else { 0.0 };
+        result.score = if result.violations.is_empty() {
+            1.0
+        } else {
+            0.0
+        };
         result
     }
 
@@ -341,7 +369,8 @@ impl Invariant7Analyzer {
                 rule_id: "K-INV-005".to_string(),
                 severity: "HIGH".to_string(),
                 line_number: None,
-                description: "멱등성 미보장: 파라미터 ID를 무시하고 generateNewId() 사용".to_string(),
+                description: "멱등성 미보장: 파라미터 ID를 무시하고 generateNewId() 사용"
+                    .to_string(),
                 snippet: None,
             });
             result
@@ -350,7 +379,11 @@ impl Invariant7Analyzer {
         }
 
         // 중복 요청 체크 검사
-        if !Regex::new(r"exists\(|duplicate|already").unwrap().is_match(content) && has_gen_id {
+        if !Regex::new(r"exists\(|duplicate|already")
+            .unwrap()
+            .is_match(content)
+            && has_gen_id
+        {
             result.violations.push(ViolationDetail {
                 rule_id: "K-INV-005".to_string(),
                 severity: "HIGH".to_string(),
@@ -360,7 +393,11 @@ impl Invariant7Analyzer {
             });
         }
 
-        result.score = if result.violations.is_empty() { 1.0 } else { 0.5 };
+        result.score = if result.violations.is_empty() {
+            1.0
+        } else {
+            0.5
+        };
         result
     }
 
@@ -404,7 +441,11 @@ impl Invariant7Analyzer {
             }
         }
 
-        result.score = if result.violations.is_empty() { 1.0 } else { 0.0 };
+        result.score = if result.violations.is_empty() {
+            1.0
+        } else {
+            0.0
+        };
         result
     }
 
@@ -416,7 +457,8 @@ impl Invariant7Analyzer {
         let mut result = Inv007Result::default();
 
         // git commit -m "..." 또는 --message="..." 패턴만 검사 (일반 문자열은 제외)
-        let commit_re = Regex::new(r#"git\s+commit\s+(?:-m|--message)[=\s]["']([^"']{1,500})["']"#).unwrap();
+        let commit_re =
+            Regex::new(r#"git\s+commit\s+(?:-m|--message)[=\s]["']([^"']{1,500})["']"#).unwrap();
         for cap in commit_re.captures_iter(content) {
             if let Some(msg) = cap.get(1) {
                 let word_count = msg.as_str().split_whitespace().count();
@@ -439,14 +481,17 @@ impl Invariant7Analyzer {
         }
 
         // ADR 참조 확인 (BREAKING CHANGE 포함 시만 강제)
-        if !Regex::new(r"ADR-\d{4}").unwrap().is_match(content) {
-            if Regex::new(r"BREAKING CHANGE").unwrap().is_match(content) {
-                result.missing_documentation.push("ADR 문서".to_string());
-            }
+        if !Regex::new(r"ADR-\d{4}").unwrap().is_match(content)
+            && Regex::new(r"BREAKING CHANGE").unwrap().is_match(content)
+        {
+            result.missing_documentation.push("ADR 문서".to_string());
         }
 
         // 설계 문서 참조 확인
-        if !Regex::new(r"docs/.*\.md|DESIGN|RFC").unwrap().is_match(content) {
+        if !Regex::new(r"docs/.*\.md|DESIGN|RFC")
+            .unwrap()
+            .is_match(content)
+        {
             result.missing_documentation.push("설계 문서".to_string());
         }
 
@@ -559,7 +604,11 @@ mod tests {
         for (code, should_fail, desc) in codes {
             let result = Invariant7Analyzer::check_no_silent_fallback(code);
             let has_violations = !result.violations.is_empty();
-            assert_eq!(has_violations, should_fail, "Test '{}' failed for: {}", desc, code);
+            assert_eq!(
+                has_violations, should_fail,
+                "Test '{}' failed for: {}",
+                desc, code
+            );
         }
     }
 
@@ -569,7 +618,11 @@ mod tests {
         let analysis = Invariant7Analyzer::analyze(empty_code);
         let score = analysis.overall_score();
 
-        assert!(score >= 0.0 && score <= 1.0, "Score must be 0.0 ~ 1.0, got {}", score);
+        assert!(
+            score >= 0.0 && score <= 1.0,
+            "Score must be 0.0 ~ 1.0, got {}",
+            score
+        );
     }
 
     #[test]
@@ -584,7 +637,10 @@ mod tests {
         let critical_violations = analysis.critical_violations();
 
         assert!(!all_violations.is_empty(), "Should detect violations");
-        assert!(!critical_violations.is_empty(), "Should detect CRITICAL violations");
+        assert!(
+            !critical_violations.is_empty(),
+            "Should detect CRITICAL violations"
+        );
     }
 
     #[test]

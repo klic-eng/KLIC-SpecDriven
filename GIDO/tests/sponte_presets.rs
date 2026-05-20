@@ -5,8 +5,7 @@ fn test_frontend_preset() {
     let preset = get_preset("frontend").unwrap();
     assert_eq!(preset.name, "frontend");
     assert!(
-        preset.metric_command.contains("collect_metrics")
-            || preset.metric_command.contains("node")
+        preset.metric_command.contains("collect_metrics") || preset.metric_command.contains("node")
     );
     assert_eq!(preset.direction, "higher_is_better");
 }
@@ -15,10 +14,7 @@ fn test_frontend_preset() {
 fn test_sql_preset() {
     let preset = get_preset("sql").unwrap();
     assert_eq!(preset.direction, "lower_is_better");
-    assert!(
-        preset.extract_pattern.contains("time")
-            || preset.extract_pattern.contains("ms")
-    );
+    assert!(preset.extract_pattern.contains("time") || preset.extract_pattern.contains("ms"));
 }
 
 #[test]

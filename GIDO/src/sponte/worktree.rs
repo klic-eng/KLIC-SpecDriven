@@ -56,7 +56,12 @@ impl WorktreeManager {
                 .current_dir(&self.project_root)
                 .output();
             let _ = Command::new("git")
-                .args(["worktree", "remove", wt_path.to_str().unwrap_or(""), "--force"])
+                .args([
+                    "worktree",
+                    "remove",
+                    wt_path.to_str().unwrap_or(""),
+                    "--force",
+                ])
                 .current_dir(&self.project_root)
                 .output();
         }

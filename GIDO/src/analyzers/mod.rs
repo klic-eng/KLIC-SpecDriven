@@ -19,8 +19,8 @@ pub mod trust10;
 
 pub use binary::BinaryAnalyzer;
 pub use graph::{GraphGenerator, GraphvizConverter, PdfConverter, ReportGenerator};
-pub use invariant7::{Invariant7Analyzer, Invariant7Analysis};
-pub use project_context::{ProjectContext, ProjectContextGenerator, ContextStats, ModuleSummary};
+pub use invariant7::Invariant7Analyzer;
+pub use project_context::{ContextStats, ProjectContext, ProjectContextGenerator};
 pub use rizin::RizinAnalyzer;
 pub use rust_analyzer::RustAnalyzer;
 pub use spec_trust10::SpecTrust10Analyzer;

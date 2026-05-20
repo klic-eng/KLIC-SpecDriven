@@ -12,13 +12,9 @@ impl ScopeEnforcer {
             .iter()
             .map(|g| {
                 if g.contains("..") {
-                    return Err(format!(
-                        "scope 패턴에 상위 디렉토리 참조 금지: '{}'",
-                        g
-                    ));
+                    return Err(format!("scope 패턴에 상위 디렉토리 참조 금지: '{}'", g));
                 }
-                glob::Pattern::new(g)
-                    .map_err(|e| format!("glob 패턴 컴파일 실패 '{}': {e}", g))
+                glob::Pattern::new(g).map_err(|e| format!("glob 패턴 컴파일 실패 '{}': {e}", g))
             })
             .collect::<Result<_, _>>()?;
         Ok(Self { patterns })
@@ -32,7 +28,11 @@ impl ScopeEnforcer {
 
     /// 경로 목록에서 scope 내 파일만 필터링
     pub fn filter_in_scope(&self, paths: &[PathBuf]) -> Vec<PathBuf> {
-        paths.iter().filter(|p| self.is_in_scope(p)).cloned().collect()
+        paths
+            .iter()
+            .filter(|p| self.is_in_scope(p))
+            .cloned()
+            .collect()
     }
 
     /// 작업 트리에서 변경된 파일 중 scope 내 파일만 반환
@@ -57,10 +57,8 @@ mod tests {
 
     #[test]
     fn test_is_in_scope() {
-        let enforcer = ScopeEnforcer::new(&[
-            "src/**/*.rs".to_string(),
-            "tests/**/*.rs".to_string(),
-        ]).unwrap();
+        let enforcer =
+            ScopeEnforcer::new(&["src/**/*.rs".to_string(), "tests/**/*.rs".to_string()]).unwrap();
 
         assert!(enforcer.is_in_scope(Path::new("src/main.rs")));
         assert!(enforcer.is_in_scope(Path::new("src/harness/mod.rs")));
@@ -82,7 +80,10 @@ mod tests {
         ];
 
         let filtered = enforcer.filter_in_scope(&paths);
-        assert_eq!(filtered, vec![PathBuf::from("src/main.rs"), PathBuf::from("src/lib.rs")]);
+        assert_eq!(
+            filtered,
+            vec![PathBuf::from("src/main.rs"), PathBuf::from("src/lib.rs")]
+        );
     }
 
     #[test]

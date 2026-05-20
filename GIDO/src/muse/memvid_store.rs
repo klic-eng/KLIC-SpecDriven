@@ -10,8 +10,7 @@
 //! The index is built on first open and updated incrementally on `put_and_commit`.
 
 use memvid_core::{
-    AclEnforcementMode, Memvid, PutOptions, SearchHit, SearchRequest, TimelineEntry,
-    TimelineQuery,
+    AclEnforcementMode, Memvid, PutOptions, SearchHit, SearchRequest, TimelineEntry, TimelineQuery,
 };
 use std::io::Read;
 use std::num::NonZeroU64;
@@ -32,11 +31,7 @@ pub struct MemvidEntry {
 
 impl MemvidEntry {
     /// Create a new MemvidEntry (useful for tests)
-    pub fn new(
-        frame_id: u64,
-        uri: String,
-        text: String,
-    ) -> Self {
+    pub fn new(frame_id: u64, uri: String, text: String) -> Self {
         let len = text.len();
         Self {
             frame_id,
@@ -84,7 +79,7 @@ impl MuseStore {
         use memvid_core::types::Ticket;
         let ticket = Ticket::new("gido-local", 1)
             .capacity_bytes(2 * 1024 * 1024 * 1024) // 2 GB
-            .expires_in_secs(365 * 24 * 3600);     // 1 year
+            .expires_in_secs(365 * 24 * 3600); // 1 year
         if let Err(e) = mem.apply_ticket(ticket) {
             // Ticket may already be applied with equal or higher seq — that's fine.
             // Only warn if it's a genuine error.
@@ -179,7 +174,9 @@ impl MuseStore {
     ) -> Result<u64, String> {
         // inner FIRST
         let mut mem = self.inner.lock().await;
-        let _seq = self.put_internal(&mut mem, uri, title, content, tags).await?;
+        let _seq = self
+            .put_internal(&mut mem, uri, title, content, tags)
+            .await?;
         mem.commit().map_err(|e| e.to_string())?;
 
         let frame = mem.frame_by_uri(uri).map_err(|e| e.to_string())?;
@@ -230,7 +227,9 @@ impl MuseStore {
 
         let mut results = Vec::new();
         for fid in frame_ids {
-            if let (Ok(frame), Ok(payload)) = (mem.frame_by_id(fid), mem.frame_canonical_payload(fid)) {
+            if let (Ok(frame), Ok(payload)) =
+                (mem.frame_by_id(fid), mem.frame_canonical_payload(fid))
+            {
                 results.push(MemvidEntry {
                     frame_id: fid,
                     uri: frame.uri.unwrap_or_default(),
@@ -335,9 +334,7 @@ impl MuseStore {
     /// Read full frame bytes by URI
     pub async fn get_frame_by_uri(&self, uri: &str) -> Result<Vec<u8>, String> {
         let mut mem = self.inner.lock().await;
-        let mut reader = mem
-            .blob_reader_by_uri(uri)
-            .map_err(|e| e.to_string())?;
+        let mut reader = mem.blob_reader_by_uri(uri).map_err(|e| e.to_string())?;
         let mut buf = Vec::new();
         reader.read_to_end(&mut buf).map_err(|e| e.to_string())?;
         Ok(buf)
@@ -356,7 +353,8 @@ impl MuseStore {
                 continue;
             }
             let uri = format!("{}/{}", scope_prefix, i);
-            self.put_and_commit(&uri, "", trimmed.as_bytes(), vec![]).await?;
+            self.put_and_commit(&uri, "", trimmed.as_bytes(), vec![])
+                .await?;
             count += 1;
         }
         Ok(count)
@@ -391,10 +389,7 @@ impl MuseStore {
     /// Convenience method: loads full frame bytes for each entry matching
     /// `scope`, then parses each as JSON. Errors on individual entries are
     /// silently skipped (logged via `eprintln`).
-    pub async fn get_json_by_scope(
-        &self,
-        scope: &str,
-    ) -> Result<Vec<serde_json::Value>, String> {
+    pub async fn get_json_by_scope(&self, scope: &str) -> Result<Vec<serde_json::Value>, String> {
         let entries = self.get_by_scope(scope).await?;
         let mut values = Vec::with_capacity(entries.len());
         for entry in entries {
@@ -486,7 +481,10 @@ mod tests {
             .unwrap();
 
         let raw = store.get_frame(frame_id).await.unwrap();
-        assert!(!raw.is_empty(), "stored frame should be readable by returned frame_id");
+        assert!(
+            !raw.is_empty(),
+            "stored frame should be readable by returned frame_id"
+        );
 
         let entries = store
             .get_by_scope("gido://muse/observation/")
@@ -509,9 +507,15 @@ mod tests {
             .await
             .unwrap();
 
-        assert_eq!(store.count_by_scope("gido://muse/pattern/").await.unwrap(), 2);
         assert_eq!(
-            store.count_by_scope("gido://muse/observation/").await.unwrap(),
+            store.count_by_scope("gido://muse/pattern/").await.unwrap(),
+            2
+        );
+        assert_eq!(
+            store
+                .count_by_scope("gido://muse/observation/")
+                .await
+                .unwrap(),
             0
         );
     }
@@ -563,7 +567,10 @@ mod tests {
             .unwrap();
         assert_eq!(count, 2);
         assert_eq!(
-            store.count_by_scope("gido://muse/observation/").await.unwrap(),
+            store
+                .count_by_scope("gido://muse/observation/")
+                .await
+                .unwrap(),
             2
         );
     }
@@ -614,7 +621,10 @@ mod tests {
         }
 
         // get_by_scope results
-        let obs = store.get_by_scope("gido://muse/observation/").await.unwrap();
+        let obs = store
+            .get_by_scope("gido://muse/observation/")
+            .await
+            .unwrap();
         let pat = store.get_by_scope("gido://muse/pattern/").await.unwrap();
         let sug = store.get_by_scope("gido://muse/suggestion/").await.unwrap();
 
@@ -632,7 +642,11 @@ mod tests {
         let timeline = store.recent(100).await.unwrap();
         let gido_frames: Vec<_> = timeline
             .iter()
-            .filter(|e| e.uri.as_deref().map_or(false, |u| u.starts_with("gido://muse/")))
+            .filter(|e| {
+                e.uri
+                    .as_deref()
+                    .map_or(false, |u| u.starts_with("gido://muse/"))
+            })
             .collect();
         assert_eq!(
             gido_frames.len(),
@@ -656,7 +670,10 @@ mod tests {
         assert_eq!(store.count_by_scope("gido://muse/obs/").await.unwrap(), 1);
 
         // Add via separate put + commit — this does NOT update index
-        store.put("gido://muse/obs/1", "Not Indexed", b"no", vec![]).await.unwrap();
+        store
+            .put("gido://muse/obs/1", "Not Indexed", b"no", vec![])
+            .await
+            .unwrap();
         store.commit().await.unwrap();
 
         // Index still shows only 1 (the put_and_commit entry)
@@ -702,7 +719,10 @@ mod tests {
         // Phase 2: reopen — index should be rebuilt from existing data
         let store2 = MuseStore::open(path).unwrap();
         assert_eq!(
-            store2.count_by_scope("gido://muse/observation/").await.unwrap(),
+            store2
+                .count_by_scope("gido://muse/observation/")
+                .await
+                .unwrap(),
             1
         );
         assert_eq!(
@@ -716,7 +736,10 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(
-            store2.count_by_scope("gido://muse/observation/").await.unwrap(),
+            store2
+                .count_by_scope("gido://muse/observation/")
+                .await
+                .unwrap(),
             2,
             "index should be updated after put_and_commit on reopened store"
         );
@@ -747,7 +770,10 @@ mod tests {
             .unwrap();
 
         assert_eq!(results.len(), 1);
-        assert_eq!(results[0].text, full_content, "search_full must return complete payload");
+        assert_eq!(
+            results[0].text, full_content,
+            "search_full must return complete payload"
+        );
         // Verify it's actually valid JSON
         let parsed: serde_json::Value = serde_json::from_str(&results[0].text).unwrap();
         assert_eq!(parsed["type"], "correction");

@@ -69,8 +69,7 @@ impl SnapshotManager {
         let json = serde_json::to_string_pretty(&snapshot)
             .map_err(|e| format!("Serialize snapshot: {}", e))?;
 
-        std::fs::write(&path, json)
-            .map_err(|e| format!("Write snapshot: {}", e))?;
+        std::fs::write(&path, json).map_err(|e| format!("Write snapshot: {}", e))?;
 
         Ok(path)
     }
@@ -103,23 +102,16 @@ impl SnapshotManager {
 
     /// Load a snapshot from a file.
     pub fn load_snapshot(&self, path: &Path) -> Result<GraphSnapshot, String> {
-        let content = std::fs::read_to_string(path)
-            .map_err(|e| format!("Read snapshot: {}", e))?;
+        let content = std::fs::read_to_string(path).map_err(|e| format!("Read snapshot: {}", e))?;
         serde_json::from_str(&content).map_err(|e| format!("Parse snapshot: {}", e))
     }
 
     /// Compute the diff between two snapshots.
     pub fn diff(&self, before: &GraphSnapshot, after: &GraphSnapshot) -> GraphDiff {
-        let before_ids: std::collections::HashMap<&str, &CopulaNode> = before
-            .nodes
-            .iter()
-            .map(|n| (n.id.as_str(), n))
-            .collect();
-        let after_ids: std::collections::HashMap<&str, &CopulaNode> = after
-            .nodes
-            .iter()
-            .map(|n| (n.id.as_str(), n))
-            .collect();
+        let before_ids: std::collections::HashMap<&str, &CopulaNode> =
+            before.nodes.iter().map(|n| (n.id.as_str(), n)).collect();
+        let after_ids: std::collections::HashMap<&str, &CopulaNode> =
+            after.nodes.iter().map(|n| (n.id.as_str(), n)).collect();
 
         // Nodes added
         let nodes_added: Vec<CopulaNode> = after

@@ -54,12 +54,20 @@ pub fn verify_rust_contract_against_source(
 
     findings.extend(missing.iter().map(|name| LexFinding {
         kind: LexFindingKind::MissingPublicFunction,
-        message: format!("missing required public function `{}` in {}", name, path.display()),
+        message: format!(
+            "missing required public function `{}` in {}",
+            name,
+            path.display()
+        ),
     }));
 
     findings.extend(overshoot.iter().map(|name| LexFinding {
         kind: LexFindingKind::PublicOvershoot,
-        message: format!("unexpected public function `{}` in {}", name, path.display()),
+        message: format!(
+            "unexpected public function `{}` in {}",
+            name,
+            path.display()
+        ),
     }));
 
     let mut summary_parts = Vec::new();

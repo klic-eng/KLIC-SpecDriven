@@ -583,7 +583,10 @@ pub async fn collect_error_learnings(store: &MuseStore) -> Vec<ContextItem> {
     let mut error_patterns: HashMap<String, Vec<(String, String)>> = HashMap::new();
 
     // Load observations from memvid
-    if let Ok(entries) = store.get_json_by_scope(crate::muse::scopes::ScopeRegistry::MUSE_OBSERVATION).await {
+    if let Ok(entries) = store
+        .get_json_by_scope(crate::muse::scopes::ScopeRegistry::MUSE_OBSERVATION)
+        .await
+    {
         for obs in entries {
             if obs.get("event_type").and_then(|v| v.as_str()).unwrap_or("") == "ErrorResolved" {
                 let error_type = obs

@@ -29,7 +29,10 @@ pub async fn run_suggest(self_correct: bool) -> Result<(), String> {
     let mut obs_count = 0;
 
     let store = gido::muse::shared_store::shared_muse_store()?;
-    if let Ok(data) = store.get_json_by_scope(gido::muse::scopes::ScopeRegistry::MUSE_OBSERVATION).await {
+    if let Ok(data) = store
+        .get_json_by_scope(gido::muse::scopes::ScopeRegistry::MUSE_OBSERVATION)
+        .await
+    {
         obs_count = data.len();
         patterns.extend(data);
     }
@@ -37,7 +40,10 @@ pub async fn run_suggest(self_correct: bool) -> Result<(), String> {
     // 2. Always load instincts (merge)
     let mut instinct_count = 0;
 
-    if let Ok(instincts_json) = store.get_json_by_scope(gido::muse::scopes::ScopeRegistry::MUSE_INSTINCT).await {
+    if let Ok(instincts_json) = store
+        .get_json_by_scope(gido::muse::scopes::ScopeRegistry::MUSE_INSTINCT)
+        .await
+    {
         instinct_count = instincts_json.len();
         for i in instincts_json {
             // Extract pattern, trigger, action fields from raw JSON
@@ -46,8 +52,7 @@ pub async fn run_suggest(self_correct: bool) -> Result<(), String> {
             let action = i.get("action").and_then(|v| v.as_str()).unwrap_or("");
             let domain = i.get("domain").and_then(|v| v.as_str()).unwrap_or("");
             let confidence = i.get("confidence").and_then(|v| v.as_f64()).unwrap_or(0.5);
-            let occurrences =
-                i.get("occurrences").and_then(|v| v.as_u64()).unwrap_or(1) as usize;
+            let occurrences = i.get("occurrences").and_then(|v| v.as_u64()).unwrap_or(1) as usize;
             let evidence = i.get("evidence").and_then(|v| v.as_str()).unwrap_or("");
             let id = i.get("id").and_then(|v| v.as_str()).unwrap_or("unknown");
 
@@ -113,7 +118,10 @@ pub async fn run_suggest(self_correct: bool) -> Result<(), String> {
         let json = serde_json::to_value(pattern)
             .map_err(|e| format!("Failed to serialize pattern: {}", e))?;
         let content = json.to_string();
-        store.put_and_commit(&uri, &uri, content.as_bytes(), vec![]).await.ok();
+        store
+            .put_and_commit(&uri, &uri, content.as_bytes(), vec![])
+            .await
+            .ok();
     }
 
     // 6. Run generator
@@ -435,10 +443,7 @@ pub async fn run_collect(layer: Option<String>, parallel: bool, reset: bool) -> 
         "{}",
         "═══════════════════════════════════════════════════════════════".cyan()
     );
-    println!(
-        "{} Saved context to memvid store",
-        "💾".yellow()
-    );
+    println!("{} Saved context to memvid store", "💾".yellow());
     println!(
         "{} Generated {} observations to {}",
         "💾".yellow(),
@@ -520,20 +525,18 @@ async fn generate_observations_from_context() -> Result<usize, String> {
         let json_str = serde_json::to_string(&obs)
             .map_err(|e| format!("Failed to serialize observation: {}", e))?;
 
-        store.put_and_commit(
-            &format!("{}{:04x}", ScopeRegistry::MUSE_OBSERVATION, i),
-            &format!("obs_{:04x}", i),
-            json_str.as_bytes(),
-            vec![("type", "observation"), ("domain", layer)],
-        ).await?;
+        store
+            .put_and_commit(
+                &format!("{}{:04x}", ScopeRegistry::MUSE_OBSERVATION, i),
+                &format!("obs_{:04x}", i),
+                json_str.as_bytes(),
+                vec![("type", "observation"), ("domain", layer)],
+            )
+            .await?;
         count += 1;
     }
 
-    println!(
-        "{} Generated {} observation records",
-        "✓".green(),
-        count
-    );
+    println!("{} Generated {} observation records", "✓".green(), count);
 
     Ok(count)
 }
@@ -546,7 +549,6 @@ pub async fn run_analyze(
     json_output: bool,
 ) -> Result<(), String> {
     use gido::muse::analyzers::AnalysisEngine;
-    
 
     println!(
         "{}",
@@ -561,7 +563,9 @@ pub async fn run_analyze(
 
     // Load observations from memvid
     let store = gido::muse::shared_store::shared_muse_store()?;
-    let observations = store.get_json_by_scope(gido::muse::scopes::ScopeRegistry::MUSE_OBSERVATION).await?;
+    let observations = store
+        .get_json_by_scope(gido::muse::scopes::ScopeRegistry::MUSE_OBSERVATION)
+        .await?;
 
     if observations.is_empty() {
         println!("{} observations is empty", "ℹ".blue());
@@ -616,10 +620,16 @@ pub async fn run_analyze(
     // Save to memvid-backed store via shared MuseStore
     let store = gido::muse::shared_store::shared_muse_store()?;
     for result in results.iter() {
-        let uri = format!("{}{}", gido::muse::scopes::ScopeRegistry::MUSE_PATTERN, result.id());
+        let uri = format!(
+            "{}{}",
+            gido::muse::scopes::ScopeRegistry::MUSE_PATTERN,
+            result.id()
+        );
         let json = serde_json::to_string(result)
             .map_err(|e| format!("Failed to serialize pattern: {}", e))?;
-        store.put_and_commit(&uri, &result.id(), json.as_bytes(), vec![]).await?;
+        store
+            .put_and_commit(&uri, result.id(), json.as_bytes(), vec![])
+            .await?;
     }
 
     println!();

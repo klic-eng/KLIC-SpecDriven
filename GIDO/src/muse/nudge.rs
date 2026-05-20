@@ -123,15 +123,16 @@ impl NudgeSystem {
         let mut domain_counts: HashMap<String, usize> = HashMap::new();
 
         for instinct in &instincts {
-            *domain_counts
-                .entry(instinct.category.clone())
-                .or_insert(0) += 1;
+            *domain_counts.entry(instinct.category.clone()).or_insert(0) += 1;
         }
 
         let actions: Vec<NudgeAction> = domain_counts
             .into_iter()
             .filter(|(_, count)| *count >= self.config.consolidation_threshold)
-            .map(|(domain, count)| NudgeAction::ConsolidateInstincts { domain, instinct_count: count })
+            .map(|(domain, count)| NudgeAction::ConsolidateInstincts {
+                domain,
+                instinct_count: count,
+            })
             .collect();
 
         Ok(actions)

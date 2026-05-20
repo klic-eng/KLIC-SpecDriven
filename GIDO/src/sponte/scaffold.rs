@@ -65,11 +65,7 @@ pub fn create_scaffold(
     let base = track.base_dir(sponte_root, project);
 
     // Create directories
-    let dirs = [
-        base.join("eval"),
-        base.join("output"),
-        base.join("backups"),
-    ];
+    let dirs = [base.join("eval"), base.join("output"), base.join("backups")];
     for dir in &dirs {
         fs::create_dir_all(dir).map_err(|e| format!("디렉토리 생성 실패: {e}"))?;
     }
@@ -99,7 +95,8 @@ pub fn create_scaffold(
 }
 
 fn write_code_metric_definition(base: &Path, config: &CodeTrackConfig) -> Result<(), String> {
-    let mut content = format!(r#"[metric]
+    let mut content = format!(
+        r#"[metric]
 name = "{name}"
 direction = "{direction}"
 extract_pattern = "{pattern}"
@@ -112,7 +109,11 @@ metric = "{command}"
 [timeout]
 experiment_seconds = {timeout}
 "#,
-        name = config.metric_command.split_whitespace().next().unwrap_or("metric"),
+        name = config
+            .metric_command
+            .split_whitespace()
+            .next()
+            .unwrap_or("metric"),
         direction = config.direction,
         pattern = config.extract_pattern,
         threshold = config.keep_threshold,
@@ -154,12 +155,12 @@ extract_pattern = "{pattern}"
         ));
     }
 
-    fs::write(base.join("metric.toml"), content)
-        .map_err(|e| format!("metric.toml 쓰기 실패: {e}"))
+    fs::write(base.join("metric.toml"), content).map_err(|e| format!("metric.toml 쓰기 실패: {e}"))
 }
 
 fn write_spec_metric_definition(base: &Path, config: &SpecTrackConfig) -> Result<(), String> {
-    let content = format!(r#"[metric]
+    let content = format!(
+        r#"[metric]
 name = "spec_quality"
 direction = "higher_is_better"
 keep_threshold = {threshold}
@@ -182,12 +183,12 @@ constitution = "gido check compliance --json"
         comp = config.weights_completeness,
         const_ = config.weights_constitution,
     );
-    fs::write(base.join("metric.toml"), content)
-        .map_err(|e| format!("metric.toml 쓰기 실패: {e}"))
+    fs::write(base.join("metric.toml"), content).map_err(|e| format!("metric.toml 쓰기 실패: {e}"))
 }
 
 fn write_policy_metric_definition(base: &Path, config: &PolicyTrackConfig) -> Result<(), String> {
-    let mut content = format!(r#"[metric]
+    let mut content = format!(
+        r#"[metric]
 name = "policy_quality"
 direction = {direction}
 extract_pattern = {pattern}
@@ -222,22 +223,26 @@ extract_pattern = {pattern}
         ));
     }
 
-    fs::write(base.join("metric.toml"), content)
-        .map_err(|e| format!("metric.toml 쓰기 실패: {e}"))
+    fs::write(base.join("metric.toml"), content).map_err(|e| format!("metric.toml 쓰기 실패: {e}"))
 }
 
 fn write_code_program_md(base: &Path, config: &CodeTrackConfig) -> Result<(), String> {
-    let targets = config.target_files.iter()
+    let targets = config
+        .target_files
+        .iter()
         .map(|f| format!("- {f}"))
         .collect::<Vec<_>>()
         .join("\n");
-    let frozen = config.frozen_files.iter()
+    let frozen = config
+        .frozen_files
+        .iter()
         .map(|f| format!("- {f}"))
         .collect::<Vec<_>>()
         .join("\n");
     let constraints = config.constraints.join("\n");
 
-    let content = format!(r#"# 연구 디렉티브
+    let content = format!(
+        r#"# 연구 디렉티브
 
 ## 도메인
 code
@@ -272,22 +277,26 @@ code
         timeout = config.experiment_seconds,
         interval = config.strategy_interval,
     );
-    fs::write(base.join("goal.md"), content)
-        .map_err(|e| format!("goal.md 쓰기 실패: {e}"))
+    fs::write(base.join("goal.md"), content).map_err(|e| format!("goal.md 쓰기 실패: {e}"))
 }
 
 fn write_spec_program_md(base: &Path, config: &SpecTrackConfig) -> Result<(), String> {
-    let targets = config.target_specs.iter()
+    let targets = config
+        .target_specs
+        .iter()
         .map(|f| format!("- {f}"))
         .collect::<Vec<_>>()
         .join("\n");
-    let frozen = config.frozen_areas.iter()
+    let frozen = config
+        .frozen_areas
+        .iter()
         .map(|f| format!("- {f}"))
         .collect::<Vec<_>>()
         .join("\n");
     let constraints = config.constraints.join("\n");
 
-    let content = format!(r#"# 연구 디렉티브
+    let content = format!(
+        r#"# 연구 디렉티브
 
 ## 도메인
 spec
@@ -317,22 +326,26 @@ spec
 "#,
         interval = config.strategy_interval,
     );
-    fs::write(base.join("goal.md"), content)
-        .map_err(|e| format!("goal.md 쓰기 실패: {e}"))
+    fs::write(base.join("goal.md"), content).map_err(|e| format!("goal.md 쓰기 실패: {e}"))
 }
 
 fn write_policy_program_md(base: &Path, config: &PolicyTrackConfig) -> Result<(), String> {
-    let targets = config.target_files.iter()
+    let targets = config
+        .target_files
+        .iter()
         .map(|f| format!("- {f}"))
         .collect::<Vec<_>>()
         .join("\n");
-    let frozen = config.frozen_files.iter()
+    let frozen = config
+        .frozen_files
+        .iter()
         .map(|f| format!("- {f}"))
         .collect::<Vec<_>>()
         .join("\n");
     let constraints = config.constraints.join("\n");
 
-    let content = format!(r#"# 연구 디렉티브
+    let content = format!(
+        r#"# 연구 디렉티브
 
 ## 도메인
 policy
@@ -363,8 +376,7 @@ policy
         direction = config.direction,
         interval = config.strategy_interval,
     );
-    fs::write(base.join("goal.md"), content)
-        .map_err(|e| format!("goal.md 쓰기 실패: {e}"))
+    fs::write(base.join("goal.md"), content).map_err(|e| format!("goal.md 쓰기 실패: {e}"))
 }
 
 fn write_initial_mem_md(base: &Path) -> Result<(), String> {
@@ -382,13 +394,13 @@ fn write_initial_mem_md(base: &Path) -> Result<(), String> {
 
 ## Open Questions
 "#;
-    fs::write(base.join("memory.md"), content)
-        .map_err(|e| format!("memory.md 쓰기 실패: {e}"))
+    fs::write(base.join("memory.md"), content).map_err(|e| format!("memory.md 쓰기 실패: {e}"))
 }
 
 fn write_initial_session_md(base: &Path) -> Result<(), String> {
     let now = chrono::Local::now().to_rfc3339();
-    let content = format!(r#"# Sponte Session
+    let content = format!(
+        r#"# Sponte Session
 
 ## 시작: {now}
 
@@ -400,9 +412,9 @@ fn write_initial_session_md(base: &Path) -> Result<(), String> {
 ## 실험 기록
 
 ## 다음 시도 후보
-"#);
-    fs::write(base.join("session.md"), content)
-        .map_err(|e| format!("session.md 쓰기 실패: {e}"))
+"#
+    );
+    fs::write(base.join("session.md"), content).map_err(|e| format!("session.md 쓰기 실패: {e}"))
 }
 
 /// Quick scaffold: setup 없이 인라인 인자로 최소 scaffold 생성.
@@ -439,8 +451,7 @@ convergence_speed_weight = 0.25
 improvement_per_experiment_weight = 0.15
 stability_weight = 0.15
 "#;
-    fs::write(base.join("meta.toml"), content)
-        .map_err(|e| format!("meta.toml 쓰기 실패: {e}"))
+    fs::write(base.join("meta.toml"), content).map_err(|e| format!("meta.toml 쓰기 실패: {e}"))
 }
 
 /// Read research config from goal.md, falling back to defaults.

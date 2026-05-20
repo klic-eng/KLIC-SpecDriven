@@ -51,14 +51,13 @@ impl Queue {
 
     /// Write a task file for the given worker (atomic via temp+rename).
     pub fn submit_task(&self, task: &WorkerTask) -> Result<(), String> {
-        let json = serde_json::to_string(task)
-            .map_err(|e| format!("Failed to serialize task: {}", e))?;
+        let json =
+            serde_json::to_string(task).map_err(|e| format!("Failed to serialize task: {}", e))?;
         let tmp = self.queue_dir.join(format!("w{}.task.tmp", task.worker_id));
         let path = self.task_path(task.worker_id);
         std::fs::write(&tmp, &json)
             .map_err(|e| format!("Failed to write temp task file: {}", e))?;
-        std::fs::rename(&tmp, &path)
-            .map_err(|e| format!("Failed to rename task file: {}", e))?;
+        std::fs::rename(&tmp, &path).map_err(|e| format!("Failed to rename task file: {}", e))?;
         Ok(())
     }
 
@@ -85,8 +84,7 @@ impl Queue {
         let path = self.result_path(result.worker_id);
         std::fs::write(&tmp, &json)
             .map_err(|e| format!("Failed to write temp result file: {}", e))?;
-        std::fs::rename(&tmp, &path)
-            .map_err(|e| format!("Failed to rename result file: {}", e))?;
+        std::fs::rename(&tmp, &path).map_err(|e| format!("Failed to rename result file: {}", e))?;
         // Remove the task file if present (best-effort).
         let task_path = self.task_path(result.worker_id);
         if task_path.exists() {

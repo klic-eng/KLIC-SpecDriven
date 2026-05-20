@@ -20,14 +20,20 @@ fn test_track_base_dir_spec() {
 fn test_track_memory_path() {
     let root = PathBuf::from("/tmp/test-project/.gido/sponte");
     let track = gido::sponte::Track::Code;
-    assert_eq!(track.memory_path(&root, "test"), root.join("code-test/memory.md"));
+    assert_eq!(
+        track.memory_path(&root, "test"),
+        root.join("code-test/memory.md")
+    );
 }
 
 #[test]
 fn test_track_session_path() {
     let root = PathBuf::from("/tmp/test-project/.gido/sponte");
     let track = gido::sponte::Track::Spec;
-    assert_eq!(track.session_path(&root, "test"), root.join("spec-test/session.md"));
+    assert_eq!(
+        track.session_path(&root, "test"),
+        root.join("spec-test/session.md")
+    );
 }
 
 #[test]

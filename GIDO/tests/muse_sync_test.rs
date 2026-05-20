@@ -5,8 +5,8 @@ use gido::muse::{
     sync::{ConflictResolution, SyncEngine},
     types::Observation,
 };
-use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
 use tempfile::TempDir;
 
 fn create_test_observation() -> Observation {

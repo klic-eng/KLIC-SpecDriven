@@ -2,14 +2,14 @@
 
 use gido::muse::{
     errors::ErrorLearning,
-    session_store::SessionStore,
     memvid_store::MuseStore,
     observer::Observer,
     rules::{Rule, RuleManager, RulePriority},
+    session_store::SessionStore,
     sync::{ConflictResolution, SyncEngine},
 };
-use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
 use tempfile::TempDir;
 
 fn temp_muse_store() -> MuseStore {

@@ -752,6 +752,7 @@ Steering document defines the 3-axis strategic direction for **{name}**:
 }
 
 /// requirements.md 생성 (인터랙티브 모드)
+#[allow(clippy::too_many_arguments)]
 pub fn generate_requirements_md_interactive(
     name: &str,
     date: &str,

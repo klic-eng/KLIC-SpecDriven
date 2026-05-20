@@ -228,7 +228,10 @@ impl RuleChecker {
                     in_string = true;
                     i += 1;
                     while i < chars.len() && chars[i] != quote {
-                        if chars[i] == '\\' && i + 1 < chars.len() { i += 2; continue; }
+                        if chars[i] == '\\' && i + 1 < chars.len() {
+                            i += 2;
+                            continue;
+                        }
                         i += 1;
                     }
                     in_string = false;
@@ -251,7 +254,10 @@ impl RuleChecker {
                                 violations.push(Violation {
                                     rule_id: "max-nesting-depth".to_string(),
                                     line: line_num + 1,
-                                    message: format!("Nesting depth {} exceeds maximum {}", fn_brace_depth, max_depth),
+                                    message: format!(
+                                        "Nesting depth {} exceeds maximum {}",
+                                        fn_brace_depth, max_depth
+                                    ),
                                     severity: RuleSeverity::High,
                                 });
                             }
@@ -260,14 +266,12 @@ impl RuleChecker {
                         }
                     } else if c == '}' {
                         if in_fn_body {
-                            if fn_brace_depth > 0 {
-                                fn_brace_depth -= 1;
-                            }
+                            fn_brace_depth = fn_brace_depth.saturating_sub(1);
                             if fn_brace_depth == 0 {
                                 in_fn_body = false;
                             }
-                        } else if global_brace_depth > 0 {
-                            global_brace_depth -= 1;
+                        } else {
+                            global_brace_depth = global_brace_depth.saturating_sub(1);
                         }
                     }
                 }
@@ -281,7 +285,10 @@ impl RuleChecker {
                 // Match lines like "fn foo() {", "pub async fn bar() -> T {", "  fn baz() {"
                 if trimmed.contains("fn ") && trimmed.contains('{') {
                     // Check this isn't a struct/trait/impl line that happens to have "fn" in a comment
-                    if !trimmed.starts_with("//") && !trimmed.starts_with("///") && !trimmed.starts_with('*') {
+                    if !trimmed.starts_with("//")
+                        && !trimmed.starts_with("///")
+                        && !trimmed.starts_with('*')
+                    {
                         in_fn_body = true;
                         fn_brace_depth = 1; // the fn body opening brace
                         global_brace_depth = global_brace_depth.saturating_sub(1usize);

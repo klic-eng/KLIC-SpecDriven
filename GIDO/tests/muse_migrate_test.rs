@@ -84,8 +84,7 @@ fn test_migrate_converts_skill_files() {
 
     gido::muse::memory_domain::migrate_to_domains(&muse_dir).unwrap();
 
-    let converted = muse_dir
-        .join("domains/skills/skills/error-handling/SKILL.md");
+    let converted = muse_dir.join("domains/skills/skills/error-handling/SKILL.md");
     assert!(converted.exists(), "converted SKILL.md should exist");
     let content = fs::read_to_string(&converted).unwrap();
     assert!(
@@ -124,7 +123,9 @@ fn test_migrate_idempotent_backup() {
     // Second migration should not overwrite backup
     gido::muse::memory_domain::migrate_to_domains(&muse_dir).unwrap();
 
-    let backup_content =
-        fs::read_to_string(tmp.path().join("muse.bak/instincts.jsonl")).unwrap();
-    assert_eq!(backup_content, "original", "backup should not be overwritten");
+    let backup_content = fs::read_to_string(tmp.path().join("muse.bak/instincts.jsonl")).unwrap();
+    assert_eq!(
+        backup_content, "original",
+        "backup should not be overwritten"
+    );
 }

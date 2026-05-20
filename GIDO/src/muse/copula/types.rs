@@ -6,30 +6,30 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum NodeType {
-    Spec,        // .gido/specs/*/requirements.md
-    Decision,    // docs/plans/, design.md
-    Experiment,  // .gido/sponte/ results
-    Pattern,     // .gido/muse/ learned patterns
-    Rule,        // .gido/config/constitution.toml
-    Concept,     // external documents, domain knowledge
-    Bug,         // known issues
-    Metric,      // quality metrics (TRUST, coverage)
-    Code,        // source code entities (functions, classes, modules)
+    Spec,       // .gido/specs/*/requirements.md
+    Decision,   // docs/plans/, design.md
+    Experiment, // .gido/sponte/ results
+    Pattern,    // .gido/muse/ learned patterns
+    Rule,       // .gido/config/constitution.toml
+    Concept,    // external documents, domain knowledge
+    Bug,        // known issues
+    Metric,     // quality metrics (TRUST, coverage)
+    Code,       // source code entities (functions, classes, modules)
 }
 
 /// Edge types representing relationships between knowledge nodes.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum EdgeType {
-    DependsOn,      // explicit dependency (stated in spec / use declaration)
-    Implements,     // implementation relation (code has spec ID)
-    DerivedFrom,    // derivation (functional association)
-    Contradicts,    // contradiction (review needed)
-    Supersedes,     // replacement (stated in document)
-    ValidatedBy,    // validated by experiment (Sponte Keep)
-    InvalidatedBy,  // invalidated by experiment (Sponte Discard)
-    Calls,          // function/method call (AST call-graph)
-    RelatedTo,      // general association (INFERRED similarity)
+    DependsOn,     // explicit dependency (stated in spec / use declaration)
+    Implements,    // implementation relation (code has spec ID)
+    DerivedFrom,   // derivation (functional association)
+    Contradicts,   // contradiction (review needed)
+    Supersedes,    // replacement (stated in document)
+    ValidatedBy,   // validated by experiment (Sponte Keep)
+    InvalidatedBy, // invalidated by experiment (Sponte Discard)
+    Calls,         // function/method call (AST call-graph)
+    RelatedTo,     // general association (INFERRED similarity)
 }
 
 /// Confidence level for knowledge provenance.
@@ -69,16 +69,16 @@ impl Confidence {
 /// A node in the Copula knowledge graph.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct CopulaNode {
-    pub id: String,               // "gido://copula/spec/G-SFR-AUTH-001"
-    pub label: String,            // "JWT token issuance"
+    pub id: String,    // "gido://copula/spec/G-SFR-AUTH-001"
+    pub label: String, // "JWT token issuance"
     pub node_type: NodeType,
     pub confidence: Confidence,
-    pub confidence_score: f64,    // 0.0 ~ 1.0
-    pub source: String,           // original file path
-    pub domain: String,           // functional domain: muse, sponte, copula, hada, fde, constitution, core
+    pub confidence_score: f64,       // 0.0 ~ 1.0
+    pub source: String,              // original file path
+    pub domain: String, // functional domain: muse, sponte, copula, hada, fde, constitution, core
     pub community: Option<String>, // assigned after community detection (S2)
-    pub tier: Option<String>,     // MVP/Core/Product/RFP (spec only)
-    pub summary: String,          // one-line summary
+    pub tier: Option<String>, // MVP/Core/Product/RFP (spec only)
+    pub summary: String, // one-line summary
     pub fingerprint: Option<String>, // SHA256 for incremental updates (S1)
     pub created_at: String,
     pub updated_at: String,
@@ -87,9 +87,9 @@ pub struct CopulaNode {
 /// An edge connecting two nodes in the Copula knowledge graph.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct CopulaEdge {
-    pub id: String,               // "edge-{uuid}"
-    pub source: String,           // source node ID
-    pub target: String,           // target node ID
+    pub id: String,     // "edge-{uuid}"
+    pub source: String, // source node ID
+    pub target: String, // target node ID
     pub edge_type: EdgeType,
     pub confidence: Confidence,
     pub confidence_score: f64,
@@ -113,9 +113,15 @@ mod tests {
     #[test]
     fn test_node_type_serde_roundtrip() {
         let types = vec![
-            NodeType::Spec, NodeType::Decision, NodeType::Experiment,
-            NodeType::Pattern, NodeType::Rule, NodeType::Concept,
-            NodeType::Bug, NodeType::Metric, NodeType::Code,
+            NodeType::Spec,
+            NodeType::Decision,
+            NodeType::Experiment,
+            NodeType::Pattern,
+            NodeType::Rule,
+            NodeType::Concept,
+            NodeType::Bug,
+            NodeType::Metric,
+            NodeType::Code,
         ];
         for nt in types {
             let json = serde_json::to_string(&nt).unwrap();
@@ -127,9 +133,15 @@ mod tests {
     #[test]
     fn test_edge_type_serde_roundtrip() {
         let types = vec![
-            EdgeType::DependsOn, EdgeType::Implements, EdgeType::DerivedFrom,
-            EdgeType::Contradicts, EdgeType::Supersedes, EdgeType::ValidatedBy,
-            EdgeType::InvalidatedBy, EdgeType::Calls, EdgeType::RelatedTo,
+            EdgeType::DependsOn,
+            EdgeType::Implements,
+            EdgeType::DerivedFrom,
+            EdgeType::Contradicts,
+            EdgeType::Supersedes,
+            EdgeType::ValidatedBy,
+            EdgeType::InvalidatedBy,
+            EdgeType::Calls,
+            EdgeType::RelatedTo,
         ];
         for et in types {
             let json = serde_json::to_string(&et).unwrap();
@@ -140,7 +152,11 @@ mod tests {
 
     #[test]
     fn test_confidence_serde_roundtrip() {
-        for c in [Confidence::Extracted, Confidence::Inferred, Confidence::Ambiguous] {
+        for c in [
+            Confidence::Extracted,
+            Confidence::Inferred,
+            Confidence::Ambiguous,
+        ] {
             let json = serde_json::to_string(&c).unwrap();
             let back: Confidence = serde_json::from_str(&json).unwrap();
             assert_eq!(c, back);
@@ -154,10 +170,7 @@ mod tests {
             "\"EXTRACTED\"",
             serde_json::to_string(&Confidence::Extracted).unwrap()
         );
-        assert_eq!(
-            "\"spec\"",
-            serde_json::to_string(&NodeType::Spec).unwrap()
-        );
+        assert_eq!("\"spec\"", serde_json::to_string(&NodeType::Spec).unwrap());
         assert_eq!(
             "\"depends_on\"",
             serde_json::to_string(&EdgeType::DependsOn).unwrap()

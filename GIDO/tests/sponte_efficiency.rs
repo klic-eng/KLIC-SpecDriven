@@ -4,10 +4,7 @@ use gido::sponte::mem::Memory;
 #[test]
 fn test_reasoning_quality_all_tagged() {
     let mem = Memory {
-        confirmed_facts: vec![
-            "[R1] fact one".to_string(),
-            "[R3] fact two".to_string(),
-        ],
+        confirmed_facts: vec!["[R1] fact one".to_string(), "[R3] fact two".to_string()],
         ..Memory::default()
     };
 
@@ -20,10 +17,7 @@ fn test_reasoning_quality_all_tagged() {
 #[test]
 fn test_reasoning_quality_partial() {
     let mem = Memory {
-        confirmed_facts: vec![
-            "[R1] fact one".to_string(),
-            "[R3] fact two".to_string(),
-        ],
+        confirmed_facts: vec!["[R1] fact one".to_string(), "[R3] fact two".to_string()],
         ..Memory::default()
     };
 
@@ -54,15 +48,12 @@ fn test_reasoning_quality_empty_mem() {
 
 #[test]
 fn test_wasted_attempts() {
-    let bad_patterns = vec![
-        "복합 인덱스 반복".to_string(),
-        "캐시 전략".to_string(),
-    ];
+    let bad_patterns = vec!["복합 인덱스 반복".to_string(), "캐시 전략".to_string()];
 
     let recent_descriptions = vec![
-        "Add composite index".to_string(),    // matches "복합 인덱스"? No (different language)
-        "복합 인덱스 추가".to_string(),         // matches
-        "파티션 프루닝 시도".to_string(),       // no match
+        "Add composite index".to_string(), // matches "복합 인덱스"? No (different language)
+        "복합 인덱스 추가".to_string(),    // matches
+        "파티션 프루닝 시도".to_string(),  // no match
     ];
 
     let wasted = efficiency::wasted_attempts(&recent_descriptions, &bad_patterns);
@@ -72,16 +63,9 @@ fn test_wasted_attempts() {
 #[test]
 fn test_belief_changes() {
     let mem = Memory {
-        confirmed_facts: vec![
-            "[R1] old".to_string(),
-            "[R4] new fact".to_string(),
-        ],
-        rejected_hypotheses: vec![
-            "[R4] rejected one".to_string(),
-        ],
-        bad_patterns: vec![
-            "[R3] old pattern".to_string(),
-        ],
+        confirmed_facts: vec!["[R1] old".to_string(), "[R4] new fact".to_string()],
+        rejected_hypotheses: vec!["[R4] rejected one".to_string()],
+        bad_patterns: vec!["[R3] old pattern".to_string()],
         ..Memory::default()
     };
 

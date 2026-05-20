@@ -2,7 +2,11 @@
 //!
 //! 대시보드, 스펙 목록, 상세 조회, CRUD 기능
 
-use axum::{extract::{Extension, Path}, http::StatusCode, response::Json};
+use axum::{
+    extract::{Extension, Path},
+    http::StatusCode,
+    response::Json,
+};
 use std::sync::Arc;
 
 use super::super::cache::ApiCache;

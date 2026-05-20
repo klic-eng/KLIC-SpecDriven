@@ -58,7 +58,11 @@ impl ScopeIndex {
                 // URI에서 scope 추출 (e.g., "gido://muse/observation/123" → "gido://muse/observation/")
                 let scope = extract_scope(uri);
                 if !scope.is_empty() {
-                    index.by_scope.entry(scope).or_default().push(entry.frame_id);
+                    index
+                        .by_scope
+                        .entry(scope)
+                        .or_default()
+                        .push(entry.frame_id);
                 }
             }
         }
@@ -76,7 +80,10 @@ impl ScopeIndex {
 
     /// Get frame IDs for a scope
     pub fn frame_ids_for_scope(&self, scope: &str) -> &[u64] {
-        self.by_scope.get(scope).map(|v| v.as_slice()).unwrap_or(&[])
+        self.by_scope
+            .get(scope)
+            .map(|v| v.as_slice())
+            .unwrap_or(&[])
     }
 
     /// Internal access for testing
@@ -134,9 +141,18 @@ mod tests {
 
     #[test]
     fn test_extract_scope() {
-        assert_eq!(extract_scope("gido://muse/observation/123"), "gido://muse/observation/");
-        assert_eq!(extract_scope("gido://muse/pattern/abc"), "gido://muse/pattern/");
-        assert_eq!(extract_scope("gido://sponte/confirmed/latest"), "gido://sponte/");
+        assert_eq!(
+            extract_scope("gido://muse/observation/123"),
+            "gido://muse/observation/"
+        );
+        assert_eq!(
+            extract_scope("gido://muse/pattern/abc"),
+            "gido://muse/pattern/"
+        );
+        assert_eq!(
+            extract_scope("gido://sponte/confirmed/latest"),
+            "gido://sponte/"
+        );
         assert_eq!(extract_scope("gido://kg/uuid-123"), "gido://kg/");
         assert_eq!(extract_scope("invalid"), "");
         assert_eq!(extract_scope("gido://single"), "gido://single/");
@@ -145,7 +161,10 @@ mod tests {
     #[test]
     fn test_scope_index_empty() {
         let index = ScopeIndex::new();
-        assert_eq!(index.frame_ids_for_scope("gido://muse/observation/").len(), 0);
+        assert_eq!(
+            index.frame_ids_for_scope("gido://muse/observation/").len(),
+            0
+        );
     }
 
     #[test]
@@ -257,8 +276,15 @@ mod tests {
         let index = ScopeIndex::build_from_memvid(&mut mem).unwrap();
 
         // Verify total indexed scopes
-        assert_eq!(index.len(), 2, "should index exactly 2 scopes (observation + pattern)");
-        assert_eq!(index.frame_ids_for_scope("gido://muse/observation/").len(), 5);
+        assert_eq!(
+            index.len(),
+            2,
+            "should index exactly 2 scopes (observation + pattern)"
+        );
+        assert_eq!(
+            index.frame_ids_for_scope("gido://muse/observation/").len(),
+            5
+        );
         assert_eq!(index.frame_ids_for_scope("gido://muse/pattern/").len(), 3);
         assert_eq!(index.frame_ids_for_scope("other://ignored/").len(), 0);
     }
@@ -279,7 +305,10 @@ mod tests {
         // Adding to a different scope doesn't affect the first
         index.add_frame("gido://muse/observation/0", 40);
         assert_eq!(index.frame_ids_for_scope("gido://muse/instinct/").len(), 3);
-        assert_eq!(index.frame_ids_for_scope("gido://muse/observation/").len(), 1);
+        assert_eq!(
+            index.frame_ids_for_scope("gido://muse/observation/").len(),
+            1
+        );
     }
 
     #[test]
@@ -321,12 +350,16 @@ mod tests {
         };
         let entries = mem.timeline(query).unwrap();
 
-        let mut manual_by_scope: std::collections::HashMap<String, Vec<u64>> = std::collections::HashMap::new();
+        let mut manual_by_scope: std::collections::HashMap<String, Vec<u64>> =
+            std::collections::HashMap::new();
         for entry in &entries {
             if let Some(uri) = entry.uri.as_deref() {
                 let scope = extract_scope(uri);
                 if !scope.is_empty() {
-                    manual_by_scope.entry(scope).or_default().push(entry.frame_id);
+                    manual_by_scope
+                        .entry(scope)
+                        .or_default()
+                        .push(entry.frame_id);
                 }
             }
         }
@@ -335,9 +368,12 @@ mod tests {
         for (scope, manual_ids) in &manual_by_scope {
             let index_ids = index.frame_ids_for_scope(scope);
             assert_eq!(
-                index_ids, manual_ids.as_slice(),
+                index_ids,
+                manual_ids.as_slice(),
                 "ScopeIndex mismatch for scope '{}': index={:?}, manual={:?}",
-                scope, index_ids, manual_ids
+                scope,
+                index_ids,
+                manual_ids
             );
         }
 
@@ -412,7 +448,10 @@ mod tests {
             idx
         };
 
-        assert_eq!(index.frame_ids_for_scope("gido://muse/observation/").len(), 5);
+        assert_eq!(
+            index.frame_ids_for_scope("gido://muse/observation/").len(),
+            5
+        );
 
         // Phase 3: reopen and rebuild — must match
         let mut mem = Memvid::open(&path).unwrap();
@@ -420,9 +459,11 @@ mod tests {
         let original_ids = index.frame_ids_for_scope("gido://muse/observation/");
         let rebuilt_ids = rebuilt.frame_ids_for_scope("gido://muse/observation/");
         assert_eq!(
-            original_ids.len(), rebuilt_ids.len(),
+            original_ids.len(),
+            rebuilt_ids.len(),
             "index count mismatch after reopen: {} vs {}",
-            original_ids.len(), rebuilt_ids.len()
+            original_ids.len(),
+            rebuilt_ids.len()
         );
         // Frame IDs should be the same set (order preserved by timeline)
         assert_eq!(original_ids, rebuilt_ids, "frame ID mismatch after reopen");

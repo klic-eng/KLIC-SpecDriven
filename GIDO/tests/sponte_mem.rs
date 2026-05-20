@@ -303,8 +303,7 @@ fn test_prune_hard_threshold_trims_rejected() {
     }
     // Also add many bad patterns
     for i in 0..30 {
-        mem.bad_patterns
-            .push(format!("[R{}] bad pattern {}", i, i));
+        mem.bad_patterns.push(format!("[R{}] bad pattern {}", i, i));
     }
     let config = PruneConfig {
         soft_threshold: 10,
@@ -321,8 +320,7 @@ fn test_prune_deduplicates_bad_patterns() {
     let mut mem = Memory::default();
     mem.bad_patterns.push("[R1] same pattern".to_string());
     mem.bad_patterns.push("[R2] same pattern".to_string());
-    mem.bad_patterns
-        .push("[R3] different pattern".to_string());
+    mem.bad_patterns.push("[R3] different pattern".to_string());
     // Force over threshold
     for i in 0..50 {
         mem.rejected_hypotheses

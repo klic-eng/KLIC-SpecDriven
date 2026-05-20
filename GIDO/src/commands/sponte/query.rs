@@ -52,11 +52,7 @@ pub fn handle_query(
             .collect();
 
         if !failed.is_empty() {
-            println!(
-                "  {} DISCARD/CRASH 실험 ({}):",
-                "■".red(),
-                failed.len()
-            );
+            println!("  {} DISCARD/CRASH 실험 ({}):", "■".red(), failed.len());
             for r in failed.iter().rev().take(10) {
                 println!(
                     "    - {} [{}] {}",
@@ -100,11 +96,7 @@ pub fn handle_query(
         );
 
         if !proposed.is_empty() {
-            println!(
-                "  {} Proposed ({}):",
-                "[proposed]".dimmed(),
-                proposed.len()
-            );
+            println!("  {} Proposed ({}):", "[proposed]".dimmed(), proposed.len());
             for h in &proposed {
                 println!("    - {}", h.text);
             }

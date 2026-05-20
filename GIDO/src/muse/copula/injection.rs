@@ -27,10 +27,7 @@ impl ContextInjector {
     /// Extract relevant knowledge from the graph based on a user message.
     ///
     /// Returns None if skip conditions are met or no relevant knowledge found.
-    pub async fn inject(
-        &self,
-        user_message: &str,
-    ) -> Result<Option<InjectionResult>, String> {
+    pub async fn inject(&self, user_message: &str) -> Result<Option<InjectionResult>, String> {
         // Skip conditions
         if Self::should_skip(user_message) {
             return Ok(None);
@@ -69,12 +66,11 @@ impl ContextInjector {
     fn extract_keywords(message: &str) -> Vec<String> {
         // Remove common stop words and extract key terms
         let stop_words = [
-            "the", "a", "an", "is", "are", "was", "were", "be", "been",
-            "have", "has", "had", "do", "does", "did", "will", "would",
-            "could", "should", "may", "might", "shall", "can", "to",
-            "of", "in", "for", "on", "with", "at", "by", "from", "it",
-            "this", "that", "these", "those", "and", "or", "but", "not",
-            "how", "what", "where", "when", "why", "who", "which",
+            "the", "a", "an", "is", "are", "was", "were", "be", "been", "have", "has", "had", "do",
+            "does", "did", "will", "would", "could", "should", "may", "might", "shall", "can",
+            "to", "of", "in", "for", "on", "with", "at", "by", "from", "it", "this", "that",
+            "these", "those", "and", "or", "but", "not", "how", "what", "where", "when", "why",
+            "who", "which",
         ];
 
         message
@@ -87,21 +83,25 @@ impl ContextInjector {
     }
 
     /// Format matched nodes into copula-context XML.
-    fn format_context(
-        matched_nodes: &[super::budget::MatchedNode],
-        query: &str,
-    ) -> String {
+    fn format_context(matched_nodes: &[super::budget::MatchedNode], query: &str) -> String {
         let mut lines = Vec::new();
         lines.push("<copula-context>".to_string());
         lines.push("## Related Knowledge (auto-search)".to_string());
         lines.push(String::new());
 
         for node in matched_nodes.iter().take(5) {
-            lines.push(format!("- {} (relevance: {:.0}%)", node.label, node.relevance * 100.0));
+            lines.push(format!(
+                "- {} (relevance: {:.0}%)",
+                node.label,
+                node.relevance * 100.0
+            ));
         }
 
         lines.push(String::new());
-        lines.push(format!("Source: Copula knowledge graph (query: \"{}\")", query));
+        lines.push(format!(
+            "Source: Copula knowledge graph (query: \"{}\")",
+            query
+        ));
         lines.push("</copula-context>".to_string());
 
         lines.join("\n")
@@ -126,7 +126,9 @@ mod tests {
 
     #[test]
     fn test_should_not_skip_normal() {
-        assert!(!ContextInjector::should_skip("How does the authentication system work?"));
+        assert!(!ContextInjector::should_skip(
+            "How does the authentication system work?"
+        ));
         assert!(!ContextInjector::should_skip("JWT 토큰 발급 방법"));
     }
 
@@ -153,15 +155,13 @@ mod tests {
 
     #[test]
     fn test_format_context() {
-        let nodes = vec![
-            super::super::budget::MatchedNode {
-                node_id: "n1".to_string(),
-                label: "JWT Authentication".to_string(),
-                relevance: 0.9,
-                path: vec![],
-                token_estimate: 50,
-            },
-        ];
+        let nodes = vec![super::super::budget::MatchedNode {
+            node_id: "n1".to_string(),
+            label: "JWT Authentication".to_string(),
+            relevance: 0.9,
+            path: vec![],
+            token_estimate: 50,
+        }];
         let ctx = ContextInjector::format_context(&nodes, "JWT auth");
         assert!(ctx.contains("<copula-context>"));
         assert!(ctx.contains("</copula-context>"));

@@ -105,14 +105,15 @@ pub fn changed_files(from: &str, to: &str, dir: &Path) -> Result<Vec<PathBuf>, S
 pub fn working_changed_files(dir: &Path) -> Result<Vec<PathBuf>, String> {
     let output = run_git(&["diff", "--name-only", "HEAD"], dir)?;
     let staged = run_git(&["diff", "--cached", "--name-only"], dir)?;
-    let untracked = run_git(
-        &["ls-files", "--others", "--exclude-standard"],
-        dir,
-    )?;
+    let untracked = run_git(&["ls-files", "--others", "--exclude-standard"], dir)?;
 
     let mut seen = std::collections::HashSet::new();
     let mut files: Vec<PathBuf> = Vec::new();
-    for line in output.lines().chain(staged.lines()).chain(untracked.lines()) {
+    for line in output
+        .lines()
+        .chain(staged.lines())
+        .chain(untracked.lines())
+    {
         if line.is_empty() {
             continue;
         }
@@ -182,7 +183,10 @@ mod tests {
         stash_push(dir.path()).unwrap();
         assert!(is_clean(dir.path()).unwrap());
         stash_pop(dir.path()).unwrap();
-        assert!(!dir.path().join("stash.txt").exists() || fs::read_to_string(dir.path().join("stash.txt")).unwrap() == "stash me");
+        assert!(
+            !dir.path().join("stash.txt").exists()
+                || fs::read_to_string(dir.path().join("stash.txt")).unwrap() == "stash me"
+        );
     }
 
     #[test]

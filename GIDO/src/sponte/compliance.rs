@@ -143,8 +143,7 @@ pub fn plan_complexity_score(goal_md: &str) -> f64 {
         .lines()
         .filter(|l| {
             let t = l.trim();
-            (t.starts_with("- ") || t.starts_with("* "))
-                && (t.contains('.') || t.contains('/'))
+            (t.starts_with("- ") || t.starts_with("* ")) && (t.contains('.') || t.contains('/'))
         })
         .count() as f64;
 
@@ -179,8 +178,7 @@ pub fn should_warn_complexity(goal_md: &str) -> Option<String> {
             .lines()
             .filter(|l| {
                 let t = l.trim();
-                (t.starts_with("- ") || t.starts_with("* "))
-                    && (t.contains('.') || t.contains('/'))
+                (t.starts_with("- ") || t.starts_with("* ")) && (t.contains('.') || t.contains('/'))
             })
             .count();
         Some(format!(
@@ -244,8 +242,7 @@ Reduce clippy warnings in GIDO/src/ to zero
 
     #[test]
     fn test_check_goal_alignment_misaligned() {
-        let hypothesis =
-            "Add a new web dashboard page for user management with React components";
+        let hypothesis = "Add a new web dashboard page for user management with React components";
         let result = check_goal_alignment(hypothesis, sample_goal_md(), &[], 1);
         assert!(
             result.alignment_score < 0.5,
@@ -276,7 +273,11 @@ Reduce clippy warnings in GIDO/src/ to zero
     fn test_plan_complexity_simple() {
         let simple = "## 목표\nFix bug\n## 파일\n- main.rs\n";
         let score = plan_complexity_score(simple);
-        assert!(score < 0.3, "Simple plan should have low score, got {}", score);
+        assert!(
+            score < 0.3,
+            "Simple plan should have low score, got {}",
+            score
+        );
     }
 
     #[test]

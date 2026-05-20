@@ -5,8 +5,7 @@ use std::sync::LazyLock;
 use super::mem::Memory;
 use super::research::BottleneckClassification;
 
-static ROUND_TAG_RE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\[R(\d+)\]").unwrap());
+static ROUND_TAG_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[R(\d+)\]").unwrap());
 
 /// Measures coverage of available knowledge: what fraction of mem.md [RN] tags
 /// are referenced in hypothesis text. Penalizes for not citing available evidence.
@@ -210,18 +209,32 @@ mod tests {
     fn research_efficiency_first_keep() {
         let experiments = vec![
             crate::sponte::session::ExperimentRecord {
-                id: "R1".into(), score_before: None, score_after: 40.0,
-                status: "DISCARD".into(), description: "fail".into(),
-                retrieval_reasoning: String::new(), belief_update: String::new(),
-                research_bottleneck: None, research_sources: vec![],
-                research_duration_ms: None, lines_added: 0, lines_removed: 0,
+                id: "R1".into(),
+                score_before: None,
+                score_after: 40.0,
+                status: "DISCARD".into(),
+                description: "fail".into(),
+                retrieval_reasoning: String::new(),
+                belief_update: String::new(),
+                research_bottleneck: None,
+                research_sources: vec![],
+                research_duration_ms: None,
+                lines_added: 0,
+                lines_removed: 0,
             },
             crate::sponte::session::ExperimentRecord {
-                id: "R2".into(), score_before: Some(40.0), score_after: 45.0,
-                status: "KEEP".into(), description: "success".into(),
-                retrieval_reasoning: String::new(), belief_update: String::new(),
-                research_bottleneck: None, research_sources: vec![],
-                research_duration_ms: None, lines_added: 0, lines_removed: 0,
+                id: "R2".into(),
+                score_before: Some(40.0),
+                score_after: 45.0,
+                status: "KEEP".into(),
+                description: "success".into(),
+                retrieval_reasoning: String::new(),
+                belief_update: String::new(),
+                research_bottleneck: None,
+                research_sources: vec![],
+                research_duration_ms: None,
+                lines_added: 0,
+                lines_removed: 0,
             },
         ];
         let eff = research_efficiency(&experiments);
@@ -231,15 +244,20 @@ mod tests {
 
     #[test]
     fn research_efficiency_no_keep() {
-        let experiments = vec![
-            crate::sponte::session::ExperimentRecord {
-                id: "R1".into(), score_before: None, score_after: 40.0,
-                status: "DISCARD".into(), description: "fail".into(),
-                retrieval_reasoning: String::new(), belief_update: String::new(),
-                research_bottleneck: None, research_sources: vec![],
-                research_duration_ms: None, lines_added: 0, lines_removed: 0,
-            },
-        ];
+        let experiments = vec![crate::sponte::session::ExperimentRecord {
+            id: "R1".into(),
+            score_before: None,
+            score_after: 40.0,
+            status: "DISCARD".into(),
+            description: "fail".into(),
+            retrieval_reasoning: String::new(),
+            belief_update: String::new(),
+            research_bottleneck: None,
+            research_sources: vec![],
+            research_duration_ms: None,
+            lines_added: 0,
+            lines_removed: 0,
+        }];
         let eff = research_efficiency(&experiments);
         assert!(eff.rounds_to_first_keep.is_none());
     }

@@ -56,7 +56,9 @@ pub fn handle_run(
             "setup이 필요합니다. `gido sponte setup --track code --project <name>`를 실행하거나 --command 플래그를 지정하세요",
         )?;
         let pat = quick.pattern.unwrap_or_else(|| r"(\d+\.?\d*)".to_string());
-        let dir = quick.direction.unwrap_or_else(|| "higher_is_better".to_string());
+        let dir = quick
+            .direction
+            .unwrap_or_else(|| "higher_is_better".to_string());
         let tgt: Vec<String> = quick
             .targets
             .map(|t| {
@@ -67,18 +69,8 @@ pub fn handle_run(
             })
             .unwrap_or_else(|| vec!["src/".to_string()]);
 
-        println!(
-            "  {} Quick Start: setup 자동 생성",
-            "⚡".yellow().bold()
-        );
-        gido::sponte::scaffold::quick_scaffold(
-            &sponte_root,
-            project,
-            &cmd,
-            &pat,
-            &dir,
-            &tgt,
-        )?;
+        println!("  {} Quick Start: setup 자동 생성", "⚡".yellow().bold());
+        gido::sponte::scaffold::quick_scaffold(&sponte_root, project, &cmd, &pat, &dir, &tgt)?;
     }
 
     let config = MetricConfig::load(&track.metric_path(&sponte_root, project))?;
@@ -97,8 +89,7 @@ pub fn handle_run(
     let strategy_interval = parse_strategy_interval(&sponte_root, &track, project);
 
     // Load or create mem.md via SponteStore
-    let sponte_store_path = gido_paths::sponte_memvid(track.as_str())
-        .map_err(|e| e.to_string())?;
+    let sponte_store_path = gido_paths::sponte_memvid(track.as_str()).map_err(|e| e.to_string())?;
     let sponte_store = SponteStore::open_or_create(sponte_store_path)?;
     let mut mem = sponte_store.load().unwrap_or_default();
 
@@ -124,15 +115,11 @@ pub fn handle_run(
                     "\n{} Round limit reached. Running force conclusion...",
                     "◆".blue().bold()
                 );
-                let program_md = std::fs::read_to_string(
-                    track.goal_path(&sponte_root, project),
-                )
-                .unwrap_or_default();
-                let prompt =
-                    dispatch::build_force_output_prompt(&mem, &program_md, max_rounds);
+                let program_md = std::fs::read_to_string(track.goal_path(&sponte_root, project))
+                    .unwrap_or_default();
+                let prompt = dispatch::build_force_output_prompt(&mem, &program_md, max_rounds);
                 let project_root = gido_paths::project_root();
-                match orchestrator::agent_call_with_retry(&prompt, &project_root, "sonnet", 2)
-                {
+                match orchestrator::agent_call_with_retry(&prompt, &project_root, "sonnet", 2) {
                     Ok(conclusion) => {
                         println!("\n{conclusion}");
                         // Append conclusion to session log
@@ -141,10 +128,7 @@ pub fn handle_run(
                             score_before: previous_value.or(best_value),
                             score_after: best_value.unwrap_or(0.0),
                             status: "force_conclusion".to_string(),
-                            description: format!(
-                                "Force conclusion after {} rounds",
-                                max_rounds
-                            ),
+                            description: format!("Force conclusion after {} rounds", max_rounds),
                             retrieval_reasoning: String::new(),
                             belief_update: conclusion,
                             research_bottleneck: None,
@@ -300,7 +284,11 @@ pub fn handle_run(
         previous_value = Some(outcome.metric_value);
 
         // Strategy auto-switch at interval
-        if strategy && round > start_round && strategy_interval > 0 && round.is_multiple_of(strategy_interval) {
+        if strategy
+            && round > start_round
+            && strategy_interval > 0
+            && round.is_multiple_of(strategy_interval)
+        {
             println!(
                 "\n{} 전략 사이클 자동 전환 ({}회 실험 완료)",
                 "◆".blue().bold(),

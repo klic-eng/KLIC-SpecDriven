@@ -1,6 +1,5 @@
 use crate::lex::types::{
-    LexArtifact, LexConstraints, LexContract, LexMeta, LexTest, LexVerificationReport,
-    LexWhitelist,
+    LexArtifact, LexConstraints, LexContract, LexMeta, LexTest, LexVerificationReport, LexWhitelist,
 };
 use crate::requirement_ids::{extract_requirement_ids_from_spec, requirement_id_regex};
 use regex::Regex;
@@ -110,7 +109,9 @@ fn frontmatter_field(frontmatter: &str, field: &str) -> Option<String> {
         .find_map(|captures| {
             let key = captures.get(1)?.as_str();
             if key == field {
-                captures.get(2).map(|value| value.as_str().trim().to_string())
+                captures
+                    .get(2)
+                    .map(|value| value.as_str().trim().to_string())
             } else {
                 None
             }
@@ -151,7 +152,9 @@ fn extract_related_files(requirements_md: &str) -> Vec<String> {
             continue;
         }
 
-        if let Some(path) = normalize_related_file_path(trimmed.trim_start_matches(['-', '*', '+']).trim()) {
+        if let Some(path) =
+            normalize_related_file_path(trimmed.trim_start_matches(['-', '*', '+']).trim())
+        {
             files.insert(path);
         }
     }
@@ -174,8 +177,11 @@ fn normalize_related_file_path(value: &str) -> Option<String> {
     let candidate = if let Some(captures) = MARKDOWN_CODE_PATH_RE
         .get_or_init(|| Regex::new(r"`([^`]+)`").unwrap())
         .captures(cleaned)
-        .and_then(|captures| captures.get(1).map(|value| value.as_str().trim().to_string()))
-    {
+        .and_then(|captures| {
+            captures
+                .get(1)
+                .map(|value| value.as_str().trim().to_string())
+        }) {
         captures
     } else {
         cleaned.to_string()
@@ -184,7 +190,9 @@ fn normalize_related_file_path(value: &str) -> Option<String> {
     let candidate = candidate.trim_matches('|').trim();
     if candidate.eq_ignore_ascii_case("file")
         || candidate.eq_ignore_ascii_case("file path")
-        || candidate.chars().all(|ch| ch == '-' || ch == ':' || ch == ' ')
+        || candidate
+            .chars()
+            .all(|ch| ch == '-' || ch == ':' || ch == ' ')
     {
         return None;
     }

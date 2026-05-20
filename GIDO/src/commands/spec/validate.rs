@@ -192,9 +192,10 @@ pub fn handle_validate(name: Option<&str>, strict: bool) -> Result<(), String> {
     let staged_contracts = validated_specs
         .into_iter()
         .map(|spec| {
-            let contract = build_contract_from_requirements_md(&spec.spec_name, &spec.requirements_md)?;
-            let serialized = serialize_contract(&contract)
-                .map_err(|e| format!("계약 직렬화 실패: {}", e))?;
+            let contract =
+                build_contract_from_requirements_md(&spec.spec_name, &spec.requirements_md)?;
+            let serialized =
+                serialize_contract(&contract).map_err(|e| format!("계약 직렬화 실패: {}", e))?;
             Ok(StagedContract {
                 spec_name: contract.meta.spec_id,
                 serialized,
@@ -332,7 +333,8 @@ fn validate_spec_content(content: &str, strict: bool) -> ValidationResult {
             errors.push("Generated Insights 섹션이 없습니다 (privacy/terms 스펙 필수)".to_string());
             score -= 15;
         } else {
-            let has_public_taxonomy_source = content.contains("github.com/kimlawtech/korean-privacy-terms")
+            let has_public_taxonomy_source = content
+                .contains("github.com/kimlawtech/korean-privacy-terms")
                 || content.contains("https://github.com/")
                 || content.contains("http://github.com/");
             if !has_public_taxonomy_source {
@@ -567,10 +569,7 @@ mod tests {
     fn test_generated_insights_requires_public_source() {
         let content = "WHEN privacy policy generator runs, THE SYSTEM MUST produce draft text\nGIVEN x THEN y\n## Security (G-SER)\n## Context\n### Related Files\n## Generated Insights\n- Jurisdiction: Korea\n- Derived Insights: present";
         let result = validate_spec_content(content, false);
-        assert!(result
-            .errors
-            .iter()
-            .any(|e| e.contains("taxonomy source")));
+        assert!(result.errors.iter().any(|e| e.contains("taxonomy source")));
     }
 
     #[test]

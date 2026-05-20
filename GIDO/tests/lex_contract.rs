@@ -60,7 +60,10 @@ summary = "initial verification"
     assert_eq!(reparsed.findings[0].message, contract.findings[0].message);
     assert_eq!(reparsed.verification.passed, contract.verification.passed);
 
-    assert_eq!(gido_paths::contracts_dir(), temp_dir.path().join(".gido/contracts"));
+    assert_eq!(
+        gido_paths::contracts_dir(),
+        temp_dir.path().join(".gido/contracts")
+    );
     assert_eq!(
         gido_paths::contract_file("lex-enforcement"),
         temp_dir.path().join(".gido/contracts/lex-enforcement.toml")

@@ -61,15 +61,47 @@ mod tests {
     #[test]
     fn test_node_uri_all_types() {
         let cases = vec![
-            (NodeType::Spec, "G-SFR-AUTH-001", "gido://copula/spec/G-SFR-AUTH-001"),
-            (NodeType::Decision, "oauth2-choice", "gido://copula/decision/oauth2-choice"),
-            (NodeType::Experiment, "R1-code", "gido://copula/experiment/R1-code"),
-            (NodeType::Pattern, "tdd-first", "gido://copula/pattern/tdd-first"),
+            (
+                NodeType::Spec,
+                "G-SFR-AUTH-001",
+                "gido://copula/spec/G-SFR-AUTH-001",
+            ),
+            (
+                NodeType::Decision,
+                "oauth2-choice",
+                "gido://copula/decision/oauth2-choice",
+            ),
+            (
+                NodeType::Experiment,
+                "R1-code",
+                "gido://copula/experiment/R1-code",
+            ),
+            (
+                NodeType::Pattern,
+                "tdd-first",
+                "gido://copula/pattern/tdd-first",
+            ),
             (NodeType::Rule, "K-TDD-001", "gido://copula/rule/K-TDD-001"),
-            (NodeType::Concept, "PKCE-flow", "gido://copula/concept/PKCE-flow"),
-            (NodeType::Bug, "refresh-race", "gido://copula/bug/refresh-race"),
-            (NodeType::Metric, "trust-0.82", "gido://copula/metric/trust-0.82"),
-            (NodeType::Code, "src/auth.rs::login", "gido://copula/code/src/auth.rs::login"),
+            (
+                NodeType::Concept,
+                "PKCE-flow",
+                "gido://copula/concept/PKCE-flow",
+            ),
+            (
+                NodeType::Bug,
+                "refresh-race",
+                "gido://copula/bug/refresh-race",
+            ),
+            (
+                NodeType::Metric,
+                "trust-0.82",
+                "gido://copula/metric/trust-0.82",
+            ),
+            (
+                NodeType::Code,
+                "src/auth.rs::login",
+                "gido://copula/code/src/auth.rs::login",
+            ),
         ];
 
         for (node_type, id, expected) in cases {
@@ -97,7 +129,9 @@ mod tests {
     fn test_is_copula_uri() {
         assert!(CopulaUriBuilder::is_copula_uri("gido://copula/spec/ABC"));
         assert!(CopulaUriBuilder::is_copula_uri("gido://copula/edge/123"));
-        assert!(!CopulaUriBuilder::is_copula_uri("gido://muse/observation/123"));
+        assert!(!CopulaUriBuilder::is_copula_uri(
+            "gido://muse/observation/123"
+        ));
         assert!(!CopulaUriBuilder::is_copula_uri("gido://kg/uuid"));
         assert!(!CopulaUriBuilder::is_copula_uri("https://example.com"));
     }

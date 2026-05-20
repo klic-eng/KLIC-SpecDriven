@@ -4,7 +4,11 @@ pub fn format_report(report: &LexVerificationReport) -> String {
     let mut lines = vec![format!("summary: {}", report.summary)];
 
     lines.extend(report.findings.iter().map(|finding| {
-        format!("[{}] {}", finding_kind_label(&finding.kind), finding.message)
+        format!(
+            "[{}] {}",
+            finding_kind_label(&finding.kind),
+            finding.message
+        )
     }));
 
     lines.join("\n")

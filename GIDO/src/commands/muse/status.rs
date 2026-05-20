@@ -71,7 +71,11 @@ pub async fn show_status(memory_domain: Option<String>) -> Result<(), String> {
     if let Ok(store) = gido::muse::shared_store::shared_muse_store() {
         use gido::muse::scopes::ScopeRegistry;
         async fn count_scope(store: &gido::muse::memvid_store::MuseStore, scope: &str) -> usize {
-            store.get_by_scope(scope).await.map(|v| v.len()).unwrap_or(0)
+            store
+                .get_by_scope(scope)
+                .await
+                .map(|v| v.len())
+                .unwrap_or(0)
         }
         let scopes: [(&str, &str); 6] = [
             ("observations", ScopeRegistry::MUSE_OBSERVATION),
@@ -168,8 +172,14 @@ pub async fn show_stats() -> Result<(), String> {
     // Pattern/suggestion counts from memvid (reuse shared singleton to avoid double flock)
     let store = gido::muse::shared_store::shared_muse_store()?;
 
-    let pattern_values = store.get_json_by_scope("gido://muse/pattern/").await.unwrap_or_default();
-    let suggestion_values = store.get_json_by_scope("gido://muse/suggestion/").await.unwrap_or_default();
+    let pattern_values = store
+        .get_json_by_scope("gido://muse/pattern/")
+        .await
+        .unwrap_or_default();
+    let suggestion_values = store
+        .get_json_by_scope("gido://muse/suggestion/")
+        .await
+        .unwrap_or_default();
     let suggestion_count: Vec<Suggestion> = suggestion_values
         .into_iter()
         .filter_map(|v| serde_json::from_value(v).ok())

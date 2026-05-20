@@ -96,4 +96,3 @@ fn policy_track_metric_toml_escapes_raw_user_strings() {
     assert_eq!(loaded.guards[0].command, guard.command);
     assert_eq!(loaded.guards[0].extract_pattern, guard.extract_pattern);
 }
-

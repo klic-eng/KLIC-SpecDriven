@@ -43,12 +43,10 @@ pub struct SpecChange {
 
 pub fn append_result(path: &Path, result: &ExperimentResult) -> Result<(), String> {
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)
-            .map_err(|e| format!("results 디렉토리 생성 실패: {e}"))?;
+        fs::create_dir_all(parent).map_err(|e| format!("results 디렉토리 생성 실패: {e}"))?;
     }
 
-    let json = serde_json::to_string(result)
-        .map_err(|e| format!("결과 직렬화 실패: {e}"))?;
+    let json = serde_json::to_string(result).map_err(|e| format!("결과 직렬화 실패: {e}"))?;
 
     let mut file = OpenOptions::new()
         .create(true)
@@ -56,8 +54,7 @@ pub fn append_result(path: &Path, result: &ExperimentResult) -> Result<(), Strin
         .open(path)
         .map_err(|e| format!("results 파일 열기 실패: {e}"))?;
 
-    writeln!(file, "{json}")
-        .map_err(|e| format!("results 쓰기 실패: {e}"))?;
+    writeln!(file, "{json}").map_err(|e| format!("results 쓰기 실패: {e}"))?;
 
     Ok(())
 }
@@ -67,15 +64,11 @@ pub fn load_results(path: &Path) -> Result<Vec<ExperimentResult>, String> {
         return Ok(vec![]);
     }
 
-    let content = fs::read_to_string(path)
-        .map_err(|e| format!("results 읽기 실패: {e}"))?;
+    let content = fs::read_to_string(path).map_err(|e| format!("results 읽기 실패: {e}"))?;
 
     content
         .lines()
         .filter(|line| !line.trim().is_empty())
-        .map(|line| {
-            serde_json::from_str(line)
-                .map_err(|e| format!("JSONL 파싱 실패: {e}"))
-        })
+        .map(|line| serde_json::from_str(line).map_err(|e| format!("JSONL 파싱 실패: {e}")))
         .collect()
 }

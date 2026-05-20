@@ -18,10 +18,7 @@ pub struct SurprisingDetector;
 
 impl SurprisingDetector {
     /// Find surprising cross-community edges.
-    pub fn detect(
-        communities: &[Community],
-        edges: &[CopulaEdge],
-    ) -> Vec<SurprisingConnection> {
+    pub fn detect(communities: &[Community], edges: &[CopulaEdge]) -> Vec<SurprisingConnection> {
         if communities.is_empty() || edges.is_empty() {
             return vec![];
         }
@@ -29,7 +26,11 @@ impl SurprisingDetector {
         // Build node_id → community_id mapping
         let node_community: std::collections::HashMap<&str, &str> = communities
             .iter()
-            .flat_map(|c| c.node_ids.iter().map(move |nid| (nid.as_str(), c.id.as_str())))
+            .flat_map(|c| {
+                c.node_ids
+                    .iter()
+                    .map(move |nid| (nid.as_str(), c.id.as_str()))
+            })
             .collect();
 
         let mut results = Vec::new();
@@ -72,7 +73,7 @@ impl SurprisingDetector {
     }
 
     fn compute_surprising_score(edge: &CopulaEdge) -> f64 {
-        let mut score = 0.5; // base score for cross-community
+        let mut score: f64 = 0.5; // base score for cross-community
 
         // Cross-community depends_on is more surprising than related_to
         score += match edge.edge_type {
@@ -95,13 +96,7 @@ impl SurprisingDetector {
         };
 
         // Clamp to [0.0, 1.0]
-        if score < 0.0 {
-            0.0
-        } else if score > 1.0 {
-            1.0
-        } else {
-            score
-        }
+        score.clamp(0.0, 1.0)
     }
 
     fn describe_reason(edge: &CopulaEdge, src: &str, tgt: &str) -> String {
@@ -166,7 +161,13 @@ mod tests {
     #[test]
     fn test_same_community_not_surprising() {
         let comms = vec![make_community("auth", &["n1", "n2"])];
-        let edges = vec![make_edge("e1", "n1", "n2", EdgeType::RelatedTo, Confidence::Inferred)];
+        let edges = vec![make_edge(
+            "e1",
+            "n1",
+            "n2",
+            EdgeType::RelatedTo,
+            Confidence::Inferred,
+        )];
         let results = SurprisingDetector::detect(&comms, &edges);
         assert!(results.is_empty());
     }
@@ -177,7 +178,13 @@ mod tests {
             make_community("auth", &["n1"]),
             make_community("pay", &["n2"]),
         ];
-        let edges = vec![make_edge("e1", "n1", "n2", EdgeType::DependsOn, Confidence::Inferred)];
+        let edges = vec![make_edge(
+            "e1",
+            "n1",
+            "n2",
+            EdgeType::DependsOn,
+            Confidence::Inferred,
+        )];
         let results = SurprisingDetector::detect(&comms, &edges);
 
         assert_eq!(results.len(), 1);
@@ -188,11 +195,14 @@ mod tests {
 
     #[test]
     fn test_contradicts_highest_score() {
-        let comms = vec![
-            make_community("a", &["n1"]),
-            make_community("b", &["n2"]),
-        ];
-        let edges = vec![make_edge("e1", "n1", "n2", EdgeType::Contradicts, Confidence::Ambiguous)];
+        let comms = vec![make_community("a", &["n1"]), make_community("b", &["n2"])];
+        let edges = vec![make_edge(
+            "e1",
+            "n1",
+            "n2",
+            EdgeType::Contradicts,
+            Confidence::Ambiguous,
+        )];
         let results = SurprisingDetector::detect(&comms, &edges);
 
         assert_eq!(results.len(), 1);
@@ -201,10 +211,7 @@ mod tests {
 
     #[test]
     fn test_extracted_lower_score() {
-        let comms = vec![
-            make_community("a", &["n1"]),
-            make_community("b", &["n2"]),
-        ];
+        let comms = vec![make_community("a", &["n1"]), make_community("b", &["n2"])];
         let e1 = make_edge("e1", "n1", "n2", EdgeType::RelatedTo, Confidence::Extracted);
         let e2 = make_edge("e2", "n1", "n2", EdgeType::RelatedTo, Confidence::Ambiguous);
         let results = SurprisingDetector::detect(&comms, &[e1, e2]);
@@ -217,7 +224,13 @@ mod tests {
     #[test]
     fn test_unassigned_nodes_ignored() {
         let comms = vec![make_community("auth", &["n1"])];
-        let edges = vec![make_edge("e1", "n1", "n_unassigned", EdgeType::DependsOn, Confidence::Inferred)];
+        let edges = vec![make_edge(
+            "e1",
+            "n1",
+            "n_unassigned",
+            EdgeType::DependsOn,
+            Confidence::Inferred,
+        )];
         let results = SurprisingDetector::detect(&comms, &edges);
         assert!(results.is_empty());
     }

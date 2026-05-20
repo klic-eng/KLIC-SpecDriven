@@ -20,7 +20,14 @@ pub fn build_ratio_prompt_with_dual_score(
     round: u32,
     instrument_status: Option<(bool, f64, &str, f64)>,
 ) -> String {
-    build_ratio_prompt_with_research(mem, program_md, recent_results_summary, round, instrument_status, None)
+    build_ratio_prompt_with_research(
+        mem,
+        program_md,
+        recent_results_summary,
+        round,
+        instrument_status,
+        None,
+    )
 }
 
 /// Full ratio prompt with optional research findings and dual-score status.
@@ -38,7 +45,7 @@ pub fn build_ratio_prompt_with_research(
             let gauge = super::matrix::render_dual_score(score, threshold, name, ready);
             if ready {
                 format!(
-"\n## Dual-Score 상태\n\
+                    "\n## Dual-Score 상태\n\
 {gauge}\n\
 → **outcome(주 메트릭) 개선에 집중하세요.**\n"
                 )
@@ -59,11 +66,19 @@ pub fn build_ratio_prompt_with_research(
             let sources_list = ro
                 .sources
                 .iter()
-                .map(|s| format!("- [{:?}] {} (relevance: {:.0}%) — {}", s.source_type, s.location, s.relevance_score * 100.0, s.key_finding))
+                .map(|s| {
+                    format!(
+                        "- [{:?}] {} (relevance: {:.0}%) — {}",
+                        s.source_type,
+                        s.location,
+                        s.relevance_score * 100.0,
+                        s.key_finding
+                    )
+                })
                 .collect::<Vec<_>>()
                 .join("\n");
             format!(
-"\n## Research Findings\n\
+                "\n## Research Findings\n\
 ### Bottleneck Classification\n{bottleneck}\n\
 ### Key Sources\n{sources}\n\
 ### Preliminary Hypothesis\n{preliminary}\n\n\
@@ -303,11 +318,7 @@ pub fn build_contra_prompt(
 }
 
 /// Build prompt for sponte:radix — strategy redesign
-pub fn build_radix_prompt(
-    risk_catalogue: &str,
-    program_md: &str,
-    mem_summary: &str,
-) -> String {
+pub fn build_radix_prompt(risk_catalogue: &str, program_md: &str, mem_summary: &str) -> String {
     format!(
         r#"# Sponte Radix — 전략 재설계
 
@@ -541,7 +552,9 @@ pub fn parse_modus_decision(output: &str) -> Result<ModusDecision, String> {
         .ok_or("Modus 출력에서 ### Decision 섹션을 찾을 수 없음")?;
 
     let after_decision = &output[decision_start + decision_marker.len()..];
-    let decision_end = after_decision.find("\n### ").unwrap_or(after_decision.len());
+    let decision_end = after_decision
+        .find("\n### ")
+        .unwrap_or(after_decision.len());
     let decision_text = after_decision[..decision_end].trim();
 
     let upper = decision_text.to_uppercase();

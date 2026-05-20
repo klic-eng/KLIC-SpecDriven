@@ -26,7 +26,10 @@ pub async fn quality_handler(
 
     // Parse requested spec IDs
     let filter_ids: Option<Vec<String>> = query.specs.map(|s| {
-        s.split(',').map(|id| id.trim().to_string()).filter(|id| !id.is_empty()).collect()
+        s.split(',')
+            .map(|id| id.trim().to_string())
+            .filter(|id| !id.is_empty())
+            .collect()
     });
 
     // Aggregate selected specs (TRUST+ 10 elements)

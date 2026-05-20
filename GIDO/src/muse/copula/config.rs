@@ -89,13 +89,11 @@ impl CopulaConfig {
     pub fn save(&self) -> Result<(), String> {
         let path = gido_paths::copula_toml();
         if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent)
-                .map_err(|e| format!("Create config dir: {}", e))?;
+            std::fs::create_dir_all(parent).map_err(|e| format!("Create config dir: {}", e))?;
         }
-        let toml = toml::to_string_pretty(self)
-            .map_err(|e| format!("Serialize copula config: {}", e))?;
-        std::fs::write(&path, toml)
-            .map_err(|e| format!("Write copula config: {}", e))
+        let toml =
+            toml::to_string_pretty(self).map_err(|e| format!("Serialize copula config: {}", e))?;
+        std::fs::write(&path, toml).map_err(|e| format!("Write copula config: {}", e))
     }
 
     /// Get all enabled sources with resolved absolute paths.
@@ -164,8 +162,20 @@ impl ResolvedSource {
                 let path = entry.path();
                 if path.is_dir() {
                     // Skip common non-source directories
-                    let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-                    if matches!(name.as_str(), "node_modules" | ".git" | "target" | "dist" | "__pycache__" | ".next" | "build") {
+                    let name = path
+                        .file_name()
+                        .map(|n| n.to_string_lossy().to_string())
+                        .unwrap_or_default();
+                    if matches!(
+                        name.as_str(),
+                        "node_modules"
+                            | ".git"
+                            | "target"
+                            | "dist"
+                            | "__pycache__"
+                            | ".next"
+                            | "build"
+                    ) {
                         continue;
                     }
                     files.extend(Self::scan_dir(&path, extensions));
@@ -189,7 +199,16 @@ pub fn browse_dir(base_path: &Path, depth: usize) -> Vec<DirEntry> {
         return entries;
     }
 
-    let skip_dirs = &["node_modules", ".git", "target", "dist", "__pycache__", ".next", "build", ".claude"];
+    let skip_dirs = &[
+        "node_modules",
+        ".git",
+        "target",
+        "dist",
+        "__pycache__",
+        ".next",
+        "build",
+        ".claude",
+    ];
 
     if let Ok(dir_entries) = std::fs::read_dir(base_path) {
         for entry in dir_entries.flatten() {
@@ -256,21 +275,25 @@ mod tests {
     #[test]
     fn test_add_remove_source() {
         let mut config = CopulaConfig::default();
-        config.add_source(SourceEntry {
-            name: "test".into(),
-            path: "src".into(),
-            language: SourceLanguage::Rust,
-            enabled: true,
-        }).unwrap();
+        config
+            .add_source(SourceEntry {
+                name: "test".into(),
+                path: "src".into(),
+                language: SourceLanguage::Rust,
+                enabled: true,
+            })
+            .unwrap();
         assert_eq!(config.sources.len(), 1);
 
         // Duplicate name
-        assert!(config.add_source(SourceEntry {
-            name: "test".into(),
-            path: "other".into(),
-            language: SourceLanguage::Rust,
-            enabled: true,
-        }).is_err());
+        assert!(config
+            .add_source(SourceEntry {
+                name: "test".into(),
+                path: "other".into(),
+                language: SourceLanguage::Rust,
+                enabled: true,
+            })
+            .is_err());
 
         // Remove
         assert!(config.remove_source("test"));

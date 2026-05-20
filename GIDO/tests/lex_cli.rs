@@ -95,7 +95,9 @@ fn lex_check_fails_on_real_contract_mismatch() {
         .failure()
         .stderr(predicate::str::contains("lex check failed"))
         .stderr(predicate::str::contains("missing public functions: login"))
-        .stderr(predicate::str::contains("unexpected public functions: logout"));
+        .stderr(predicate::str::contains(
+            "unexpected public functions: logout",
+        ));
 }
 
 #[test]
@@ -124,7 +126,7 @@ fn lex_check_uses_staged_content_when_requested() {
         .arg("auth")
         .arg("--staged");
 
-    cmd.assert()
-        .success()
-        .stdout(predicate::str::contains("lex check passed: checked 1 file(s)"));
+    cmd.assert().success().stdout(predicate::str::contains(
+        "lex check passed: checked 1 file(s)",
+    ));
 }

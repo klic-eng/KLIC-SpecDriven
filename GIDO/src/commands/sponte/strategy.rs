@@ -122,7 +122,11 @@ pub fn handle_strategy(track: Track, project: &str) -> Result<(), String> {
 }
 
 /// Build a summary of all experiment results for the strategy agent.
-fn build_experiment_summary(sponte_root: &Path, track: &Track, project: &str) -> Result<String, String> {
+fn build_experiment_summary(
+    sponte_root: &Path,
+    track: &Track,
+    project: &str,
+) -> Result<String, String> {
     let all_results =
         results::load_results(&track.experiments_path(sponte_root, project)).unwrap_or_default();
 
@@ -163,7 +167,11 @@ fn build_experiment_summary(sponte_root: &Path, track: &Track, project: &str) ->
 }
 
 /// Build an efficiency summary from experiment results.
-fn build_efficiency_summary(sponte_root: &Path, track: &Track, project: &str) -> Result<String, String> {
+fn build_efficiency_summary(
+    sponte_root: &Path,
+    track: &Track,
+    project: &str,
+) -> Result<String, String> {
     let all_results =
         results::load_results(&track.experiments_path(sponte_root, project)).unwrap_or_default();
 
@@ -182,9 +190,7 @@ fn build_efficiency_summary(sponte_root: &Path, track: &Track, project: &str) ->
 
     let efficiency_viz = gido::sponte::matrix::render_efficiency(avg_rq, total_wasted, avg_bc);
 
-    Ok(format!(
-        "{efficiency_viz}"
-    ))
+    Ok(efficiency_viz)
 }
 
 /// Count consecutive non-KEEP results from the end of experiment history.

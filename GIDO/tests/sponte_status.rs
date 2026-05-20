@@ -50,10 +50,7 @@ fn test_count_verdicts() {
         .iter()
         .filter(|r| r.status == Verdict::Discard)
         .count();
-    let crash_count = loaded
-        .iter()
-        .filter(|r| r.status == Verdict::Crash)
-        .count();
+    let crash_count = loaded.iter().filter(|r| r.status == Verdict::Crash).count();
 
     assert_eq!(keep_count, 2);
     assert_eq!(discard_count, 1);

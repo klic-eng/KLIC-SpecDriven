@@ -24,17 +24,12 @@ pub struct MetricConfig {
     pub extract_pattern: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum MetricDirection {
+    #[default]
     LowerIsBetter,
     HigherIsBetter,
-}
-
-impl Default for MetricDirection {
-    fn default() -> Self {
-        Self::LowerIsBetter
-    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -66,8 +61,8 @@ impl HarnessConfig {
     pub fn load(path: &Path) -> Result<Self, String> {
         let content = std::fs::read_to_string(path)
             .map_err(|e| format!("harness 설정 파일 읽기 실패: {e}"))?;
-        let config: HarnessConfig = toml::from_str(&content)
-            .map_err(|e| format!("harness 설정 파싱 실패: {e}"))?;
+        let config: HarnessConfig =
+            toml::from_str(&content).map_err(|e| format!("harness 설정 파싱 실패: {e}"))?;
         config.validate()?;
         Ok(config)
     }
@@ -140,7 +135,10 @@ sealed = ["Cargo.toml", "tests/**"]
         assert!(config.is_higher_better());
         assert!(config.guard.is_some());
         assert!(config.harness.is_some());
-        assert_eq!(config.harness.unwrap().sealed, vec!["Cargo.toml", "tests/**"]);
+        assert_eq!(
+            config.harness.unwrap().sealed,
+            vec!["Cargo.toml", "tests/**"]
+        );
     }
 
     #[test]
@@ -154,7 +152,10 @@ max_iterations = 0
 command = "echo 1"
 "#;
         let config: HarnessConfig = toml::from_str(toml).unwrap();
-        assert!(config.validate().is_err(), "max_iterations=0 should fail validation");
+        assert!(
+            config.validate().is_err(),
+            "max_iterations=0 should fail validation"
+        );
     }
 
     #[test]
@@ -168,7 +169,10 @@ max_iterations = 10
 command = "echo 1"
 "#;
         let config: HarnessConfig = toml::from_str(toml).unwrap();
-        assert!(config.validate().is_err(), "empty scope should fail validation");
+        assert!(
+            config.validate().is_err(),
+            "empty scope should fail validation"
+        );
     }
 
     #[test]

@@ -12,13 +12,12 @@ pub struct SponteReport {
 
 impl SponteReport {
     pub fn from_session(session: &Session) -> Self {
-        let scores: Vec<f64> = session.experiments.iter()
-            .map(|e| e.score_after)
-            .collect();
+        let scores: Vec<f64> = session.experiments.iter().map(|e| e.score_after).collect();
 
-        let best_score = scores.iter().cloned().fold(None::<f64>, |max, x| {
-            Some(max.map_or(x, |m| m.max(x)))
-        });
+        let best_score = scores
+            .iter()
+            .cloned()
+            .fold(None::<f64>, |max, x| Some(max.map_or(x, |m| m.max(x))));
 
         Self {
             track: session.track.to_string(),
@@ -40,7 +39,8 @@ impl SponteReport {
             - Rejected: {}\n",
             self.track,
             self.total_rounds,
-            self.best_score.map_or("N/A".to_string(), |s| format!("{:.2}", s)),
+            self.best_score
+                .map_or("N/A".to_string(), |s| format!("{:.2}", s)),
             self.confirmed_count,
             self.rejected_count
         )

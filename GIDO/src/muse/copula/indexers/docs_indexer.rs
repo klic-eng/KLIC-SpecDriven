@@ -1,8 +1,8 @@
 use std::path::Path;
 
+use super::classify_domain;
 use crate::muse::copula::types::{Confidence, CopulaEdge, CopulaNode, EdgeType, NodeType};
 use crate::muse::copula::uri::CopulaUriBuilder;
-use super::classify_domain;
 
 /// Indexes docs/plans/*.md into Decision nodes.
 ///
@@ -14,7 +14,8 @@ impl DocsIndexer {
         let docs_dir = base_dir.join("docs").join("plans");
         if !docs_dir.exists() {
             // Try relative to project root
-            let alt = base_dir.parent()
+            let alt = base_dir
+                .parent()
                 .map(|p| p.join("docs").join("plans"))
                 .unwrap_or_else(|| docs_dir.clone());
             if alt.exists() {
@@ -29,8 +30,7 @@ impl DocsIndexer {
         let mut nodes = Vec::new();
         let now = chrono::Utc::now().to_rfc3339();
 
-        let entries = std::fs::read_dir(dir)
-            .map_err(|e| format!("Read docs dir: {}", e))?;
+        let entries = std::fs::read_dir(dir).map_err(|e| format!("Read docs dir: {}", e))?;
 
         for entry in entries.flatten() {
             let path = entry.path();
@@ -41,12 +41,16 @@ impl DocsIndexer {
             let content = std::fs::read_to_string(&path)
                 .map_err(|e| format!("Read {}: {}", path.display(), e))?;
 
-            let title = Self::extract_title(&content)
-                .unwrap_or_else(|| path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default());
+            let title = Self::extract_title(&content).unwrap_or_else(|| {
+                path.file_stem()
+                    .map(|s| s.to_string_lossy().to_string())
+                    .unwrap_or_default()
+            });
 
             let summary = Self::extract_summary(&content);
 
-            let slug = path.file_stem()
+            let slug = path
+                .file_stem()
                 .map(|s| s.to_string_lossy().to_string())
                 .unwrap_or_else(|| "unknown".to_string());
 
@@ -85,7 +89,7 @@ impl DocsIndexer {
 
         let mut edges = Vec::new();
         let mut edge_counter = 0u64;
-        for (_, domain_nodes) in &by_domain {
+        for domain_nodes in by_domain.values() {
             for window in domain_nodes.windows(2) {
                 edge_counter += 1;
                 edges.push(CopulaEdge {
@@ -106,8 +110,8 @@ impl DocsIndexer {
     fn extract_title(content: &str) -> Option<String> {
         for line in content.lines() {
             let trimmed = line.trim();
-            if trimmed.starts_with("# ") {
-                return Some(trimmed[2..].trim().to_string());
+            if let Some(rest) = trimmed.strip_prefix("# ") {
+                return Some(rest.trim().to_string());
             }
         }
         None
@@ -163,7 +167,10 @@ mod tests {
     #[test]
     fn test_extract_title() {
         let content = "# My Design Doc\n\nSome content";
-        assert_eq!(DocsIndexer::extract_title(content), Some("My Design Doc".to_string()));
+        assert_eq!(
+            DocsIndexer::extract_title(content),
+            Some("My Design Doc".to_string())
+        );
     }
 
     #[test]
@@ -174,7 +181,8 @@ mod tests {
 
     #[test]
     fn test_extract_summary() {
-        let content = "# Title\n\nThis is the first paragraph.\nIt has two lines.\n\nSecond paragraph.";
+        let content =
+            "# Title\n\nThis is the first paragraph.\nIt has two lines.\n\nSecond paragraph.";
         let summary = DocsIndexer::extract_summary(content);
         assert!(summary.contains("first paragraph"));
     }
@@ -188,7 +196,8 @@ mod tests {
         std::fs::write(
             docs_dir.join("2026-04-11-copula-design.md"),
             "# Copula Design\n\nThis is the design document for Copula.",
-        ).unwrap();
+        )
+        .unwrap();
 
         let (nodes, edges) = DocsIndexer::index(dir.path()).unwrap();
         assert_eq!(nodes.len(), 1);
@@ -213,8 +222,16 @@ mod tests {
         std::fs::create_dir_all(&docs_dir).unwrap();
 
         // Two docs with copula domain
-        std::fs::write(docs_dir.join("copula-design.md"), "# Copula Design\n\nPlan A.").unwrap();
-        std::fs::write(docs_dir.join("copula-sprint.md"), "# Copula Sprint\n\nPlan B.").unwrap();
+        std::fs::write(
+            docs_dir.join("copula-design.md"),
+            "# Copula Design\n\nPlan A.",
+        )
+        .unwrap();
+        std::fs::write(
+            docs_dir.join("copula-sprint.md"),
+            "# Copula Sprint\n\nPlan B.",
+        )
+        .unwrap();
         // One doc with different domain
         std::fs::write(docs_dir.join("other-plan.md"), "# Other Plan\n\nPlan C.").unwrap();
 

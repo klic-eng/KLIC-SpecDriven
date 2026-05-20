@@ -64,9 +64,19 @@ impl SkillRegistry {
                 .get("type")
                 .cloned()
                 .unwrap_or_else(|| "muse-generated".to_string()),
-            domain: meta.get("memory_domain").or_else(|| meta.get("domain")).cloned().unwrap_or_default(),
-            confidence: meta.get("confidence").and_then(|v| v.parse::<f64>().ok()).unwrap_or(0.0),
-            occurrences: meta.get("occurrences").and_then(|v| v.parse::<usize>().ok()).unwrap_or(0),
+            domain: meta
+                .get("memory_domain")
+                .or_else(|| meta.get("domain"))
+                .cloned()
+                .unwrap_or_default(),
+            confidence: meta
+                .get("confidence")
+                .and_then(|v| v.parse::<f64>().ok())
+                .unwrap_or(0.0),
+            occurrences: meta
+                .get("occurrences")
+                .and_then(|v| v.parse::<usize>().ok())
+                .unwrap_or(0),
             content: body,
             content_loaded: true,
             file_path: None,
@@ -100,10 +110,17 @@ impl SkillRegistry {
 
     /// Ensure content is loaded from disk if not yet available.
     pub fn load_content(&mut self, name: &str) -> Result<&str, String> {
-        let skill = self.skills.get_mut(name).ok_or_else(|| format!("skill '{}' not found", name))?;
+        let skill = self
+            .skills
+            .get_mut(name)
+            .ok_or_else(|| format!("skill '{}' not found", name))?;
         if !skill.content_loaded {
-            let path = skill.file_path.as_ref().ok_or_else(|| format!("no file_path for '{}'", name))?;
-            let raw = std::fs::read_to_string(path).map_err(|e| format!("read {}: {}", path.display(), e))?;
+            let path = skill
+                .file_path
+                .as_ref()
+                .ok_or_else(|| format!("no file_path for '{}'", name))?;
+            let raw = std::fs::read_to_string(path)
+                .map_err(|e| format!("read {}: {}", path.display(), e))?;
             let (_, body) = parse_frontmatter(&raw)?;
             skill.content = body;
             skill.content_loaded = true;
@@ -117,8 +134,7 @@ impl SkillRegistry {
         self.skills
             .values()
             .filter(|s| {
-                s.name.to_lowercase().contains(&q)
-                    || s.description.to_lowercase().contains(&q)
+                s.name.to_lowercase().contains(&q) || s.description.to_lowercase().contains(&q)
             })
             .map(|s| SkillSummary {
                 name: s.name.clone(),
@@ -152,9 +168,7 @@ impl SkillRegistry {
 }
 
 /// Parse YAML frontmatter (between --- markers) from SKILL.md content.
-pub fn parse_frontmatter(
-    content: &str,
-) -> Result<(HashMap<String, String>, String), String> {
+pub fn parse_frontmatter(content: &str) -> Result<(HashMap<String, String>, String), String> {
     let trimmed = content.trim_start();
     if !trimmed.starts_with("---") {
         return Ok((HashMap::new(), content.to_string()));
@@ -166,9 +180,16 @@ pub fn parse_frontmatter(
     let body = trimmed[3 + end + 4..].trim_start().to_string();
 
     let mut meta = HashMap::new();
-    for line in yaml_block.lines().map(|l| l.trim()).filter(|l| !l.is_empty() && !l.starts_with('#')) {
+    for line in yaml_block
+        .lines()
+        .map(|l| l.trim())
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+    {
         if let Some((key, value)) = line.split_once(':') {
-            meta.insert(key.trim().to_string(), value.trim().trim_matches('"').to_string());
+            meta.insert(
+                key.trim().to_string(),
+                value.trim().trim_matches('"').to_string(),
+            );
         }
     }
     Ok((meta, body))

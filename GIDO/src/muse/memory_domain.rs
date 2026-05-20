@@ -72,8 +72,7 @@ impl MemoryDomainManager {
             chrono::Utc::now().format("%Y-%m-%d"),
             description
         );
-        std::fs::write(domain_dir.join("memory.md"), memory_content)
-            .map_err(|e| e.to_string())?;
+        std::fs::write(domain_dir.join("memory.md"), memory_content).map_err(|e| e.to_string())?;
 
         Ok(MemoryDomain {
             name: name.to_string(),
@@ -128,16 +127,10 @@ impl MemoryDomainManager {
 /// Creates a backup, then reorganizes files into `domains/skills/` and `shared/`.
 pub fn migrate_to_domains(muse_dir: &Path) -> Result<(), String> {
     // 1. Backup
-    let backup = muse_dir
-        .parent()
-        .unwrap_or(muse_dir)
-        .join(format!(
-            "{}.bak",
-            muse_dir
-                .file_name()
-                .unwrap_or_default()
-                .to_string_lossy()
-        ));
+    let backup = muse_dir.parent().unwrap_or(muse_dir).join(format!(
+        "{}.bak",
+        muse_dir.file_name().unwrap_or_default().to_string_lossy()
+    ));
     if !backup.exists() {
         copy_dir_recursive(muse_dir, &backup)?;
     }
@@ -202,15 +195,13 @@ pub fn migrate_to_domains(muse_dir: &Path) -> Result<(), String> {
                     .trim_end_matches(".md");
                 let target_dir = skills_dir.join("skills").join(skill_name);
                 std::fs::create_dir_all(&target_dir).map_err(|e| e.to_string())?;
-                let content =
-                    std::fs::read_to_string(entry.path()).map_err(|e| e.to_string())?;
+                let content = std::fs::read_to_string(entry.path()).map_err(|e| e.to_string())?;
                 // Update name field in frontmatter
                 let updated = content.replace(
                     &format!("name: {}", skill_name),
                     &format!("name: muse-skills:{}", skill_name),
                 );
-                std::fs::write(target_dir.join("SKILL.md"), updated)
-                    .map_err(|e| e.to_string())?;
+                std::fs::write(target_dir.join("SKILL.md"), updated).map_err(|e| e.to_string())?;
             }
         }
     }
@@ -268,10 +259,8 @@ fn move_if_exists(from_dir: &Path, filename: &str, to_dir: &Path) -> Result<(), 
     let src = from_dir.join(filename);
     if src.exists() {
         let dest = to_dir.join(filename);
-        std::fs::copy(&src, &dest)
-            .map_err(|e| format!("Copy {} failed: {}", filename, e))?;
-        std::fs::remove_file(&src)
-            .map_err(|e| format!("Remove {} failed: {}", filename, e))?;
+        std::fs::copy(&src, &dest).map_err(|e| format!("Copy {} failed: {}", filename, e))?;
+        std::fs::remove_file(&src).map_err(|e| format!("Remove {} failed: {}", filename, e))?;
     }
     Ok(())
 }

@@ -27,7 +27,9 @@ pub static SHARED_MUSE: Mutex<Option<Arc<MuseStore>>> = Mutex::new(None);
 /// - `.gido/muse/` 디렉토리 생성 실패
 /// - memvid 파일 열기 실패 (다른 프로세스가 이미 사용 중인 경우 포함)
 pub fn shared_muse_store() -> Result<Arc<MuseStore>, String> {
-    let mut guard = SHARED_MUSE.lock().map_err(|e| format!("Lock poisoned: {}", e))?;
+    let mut guard = SHARED_MUSE
+        .lock()
+        .map_err(|e| format!("Lock poisoned: {}", e))?;
     if let Some(ref store) = *guard {
         return Ok(Arc::clone(store));
     }
@@ -58,9 +60,7 @@ pub fn reset_shared_store() {
 /// by a running GIDO server). Idempotent — safe to call multiple times.
 #[cfg(test)]
 pub fn init_test_store() {
-    let mut guard = SHARED_MUSE
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let mut guard = SHARED_MUSE.lock().unwrap_or_else(|e| e.into_inner());
     if guard.is_some() {
         return;
     }

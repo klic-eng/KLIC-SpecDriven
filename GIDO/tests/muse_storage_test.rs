@@ -33,7 +33,10 @@ async fn test_storage_append_observation() {
         .await
         .unwrap();
 
-    let loaded = store.get_json_by_scope("gido://muse/observation/").await.unwrap();
+    let loaded = store
+        .get_json_by_scope("gido://muse/observation/")
+        .await
+        .unwrap();
     assert_eq!(loaded.len(), 1);
     assert_eq!(loaded[0]["id"], "test-001");
 }
@@ -59,7 +62,10 @@ async fn test_storage_persistence() {
 
     // 두 번째 로드 (파일에서 다시 읽기)
     let store2 = MuseStore::open(path).unwrap();
-    let loaded = store2.get_json_by_scope("gido://muse/observation/").await.unwrap();
+    let loaded = store2
+        .get_json_by_scope("gido://muse/observation/")
+        .await
+        .unwrap();
 
     assert_eq!(loaded.len(), 1);
     assert_eq!(loaded[0]["id"], "obs-1");

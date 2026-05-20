@@ -71,7 +71,9 @@ impl CopulaLinter {
                         edge.id, edge.source
                     ),
                     location: edge.id.clone(),
-                    fix_suggestion: Some("Remove the edge or add the missing source node".to_string()),
+                    fix_suggestion: Some(
+                        "Remove the edge or add the missing source node".to_string(),
+                    ),
                 });
             }
             if !node_ids.contains(edge.target.as_str()) {
@@ -83,7 +85,9 @@ impl CopulaLinter {
                         edge.id, edge.target
                     ),
                     location: edge.id.clone(),
-                    fix_suggestion: Some("Remove the edge or add the missing target node".to_string()),
+                    fix_suggestion: Some(
+                        "Remove the edge or add the missing target node".to_string(),
+                    ),
                 });
             }
         }
@@ -142,11 +146,7 @@ impl CopulaLinter {
         }
     }
 
-    fn check_orphan_nodes(
-        nodes: &[CopulaNode],
-        edges: &[CopulaEdge],
-        issues: &mut Vec<LintIssue>,
-    ) {
+    fn check_orphan_nodes(nodes: &[CopulaNode], edges: &[CopulaEdge], issues: &mut Vec<LintIssue>) {
         let connected: std::collections::HashSet<&str> = edges
             .iter()
             .flat_map(|e| [e.source.as_str(), e.target.as_str()])
@@ -206,13 +206,7 @@ impl CopulaLinter {
 
         for node_id in adj.keys() {
             if !visited.contains(node_id) {
-                Self::dfs_cycle(
-                    node_id.clone(),
-                    &adj,
-                    &mut visited,
-                    &mut in_stack,
-                    issues,
-                );
+                Self::dfs_cycle(node_id.clone(), &adj, &mut visited, &mut in_stack, issues);
             }
         }
     }
@@ -244,13 +238,7 @@ impl CopulaLinter {
                         ),
                     });
                 } else if !visited.contains(neighbor) {
-                    Self::dfs_cycle(
-                        neighbor.clone(),
-                        adj,
-                        visited,
-                        in_stack,
-                        issues,
-                    );
+                    Self::dfs_cycle(neighbor.clone(), adj, visited, in_stack, issues);
                 }
             }
         }
@@ -320,7 +308,10 @@ mod tests {
         let nodes = vec![make_node("n2", "Node B", "Summary", 1.0)];
         let edges = vec![make_edge("e1", "missing", "n2")];
         let issues = CopulaLinter::lint(&nodes, &edges);
-        let dangling: Vec<_> = issues.iter().filter(|i| i.rule == "dangling-edge").collect();
+        let dangling: Vec<_> = issues
+            .iter()
+            .filter(|i| i.rule == "dangling-edge")
+            .collect();
         assert_eq!(dangling.len(), 1);
         assert_eq!(dangling[0].severity, LintSeverity::Error);
     }
@@ -330,7 +321,10 @@ mod tests {
         let nodes = vec![make_node("n1", "Node A", "Summary", 1.0)];
         let edges = vec![make_edge("e1", "n1", "missing")];
         let issues = CopulaLinter::lint(&nodes, &edges);
-        let dangling: Vec<_> = issues.iter().filter(|i| i.rule == "dangling-edge").collect();
+        let dangling: Vec<_> = issues
+            .iter()
+            .filter(|i| i.rule == "dangling-edge")
+            .collect();
         assert_eq!(dangling.len(), 1);
     }
 
@@ -361,7 +355,10 @@ mod tests {
     fn test_missing_summary() {
         let node = make_node("n1", "Node A", "", 1.0);
         let issues = CopulaLinter::lint(&[node], &[]);
-        let missing: Vec<_> = issues.iter().filter(|i| i.rule == "missing-summary").collect();
+        let missing: Vec<_> = issues
+            .iter()
+            .filter(|i| i.rule == "missing-summary")
+            .collect();
         assert_eq!(missing.len(), 1);
         assert_eq!(missing[0].severity, LintSeverity::Warning);
     }
@@ -398,7 +395,10 @@ mod tests {
             make_node("n2", "Same Label", "Summary", 1.0),
         ];
         let issues = CopulaLinter::lint(&nodes, &[]);
-        let dupes: Vec<_> = issues.iter().filter(|i| i.rule == "duplicate-label").collect();
+        let dupes: Vec<_> = issues
+            .iter()
+            .filter(|i| i.rule == "duplicate-label")
+            .collect();
         assert_eq!(dupes.len(), 1);
         assert_eq!(dupes[0].severity, LintSeverity::Info);
     }

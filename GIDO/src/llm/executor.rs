@@ -223,9 +223,9 @@ impl LlmExecutor {
 
         // 4. LLM 호출 (router with category routing, fallback to LlmClient)
         let (response, provider) = if let Some(ref router) = self.router {
-            let category = request.category.unwrap_or_else(|| {
-                infer_category(&request.command, prompt.len())
-            });
+            let category = request
+                .category
+                .unwrap_or_else(|| infer_category(&request.command, prompt.len()));
             let provider = router.cloud_provider().to_string();
             match router.send_message_category(&prompt, category) {
                 Ok(resp) => (resp, provider),
@@ -378,9 +378,9 @@ impl LlmExecutor {
         };
 
         // Use category-based routing for SSE path too
-        let category = request.category.unwrap_or_else(|| {
-            infer_category(&request.command, prompt.len())
-        });
+        let category = request
+            .category
+            .unwrap_or_else(|| infer_category(&request.command, prompt.len()));
 
         let send_result = if let Some(ref router) = self.router {
             router.send_message_category(&prompt, category)

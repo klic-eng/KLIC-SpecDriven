@@ -125,9 +125,7 @@ pub fn handle_check(action: CheckAction) -> Result<(), String> {
             super::spec::validate::handle_validate(name.as_deref(), strict)
         }
         CheckAction::Gate { action } => super::quality_gates::handle_gate(action),
-        CheckAction::Invariants { path, ci, verbose } => {
-            handle_invariants(&path, ci, verbose)
-        }
+        CheckAction::Invariants { path, ci, verbose } => handle_invariants(&path, ci, verbose),
         CheckAction::All { verbose } => {
             // Run all checks
             let results = vec![
@@ -187,7 +185,10 @@ fn handle_invariants(path: &str, ci: bool, verbose: bool) -> Result<(), String> 
         return Err(format!("경로를 찾을 수 없습니다: {}", path));
     }
 
-    println!("\n{}", "K-INV 구조적 불변성 검사 (헌법 제13장)".bold().cyan());
+    println!(
+        "\n{}",
+        "K-INV 구조적 불변성 검사 (헌법 제13장)".bold().cyan()
+    );
     println!("{}", "━".repeat(60));
 
     let mut files = Vec::new();
@@ -213,7 +214,10 @@ fn handle_invariants(path: &str, ci: bool, verbose: bool) -> Result<(), String> 
         all_scores.push(score);
 
         let violations = analysis.violations();
-        let critical_count = violations.iter().filter(|v| v.severity == "CRITICAL").count();
+        let critical_count = violations
+            .iter()
+            .filter(|v| v.severity == "CRITICAL")
+            .count();
         let high_count = violations.iter().filter(|v| v.severity == "HIGH").count();
         total_critical += critical_count;
         total_high += high_count;
@@ -237,10 +241,14 @@ fn handle_invariants(path: &str, ci: bool, verbose: bool) -> Result<(), String> 
                     "HIGH" => v.severity.yellow().bold(),
                     _ => v.severity.normal().bold(),
                 };
-                let loc = v.line_number
+                let loc = v
+                    .line_number
                     .map(|l| format!(":L{}", l))
                     .unwrap_or_default();
-                println!("     ⚠️  [{} {}{}] {}", severity_label, v.rule_id, loc, v.description);
+                println!(
+                    "     ⚠️  [{} {}{}] {}",
+                    severity_label, v.rule_id, loc, v.description
+                );
             }
         }
     }
@@ -255,40 +263,65 @@ fn handle_invariants(path: &str, ci: bool, verbose: bool) -> Result<(), String> 
     println!("\n{}", "━".repeat(60));
     println!("{}", "📊 K-INV 불변성 검사 결과".bold());
     println!("  검사 파일:  {} 개", files.len());
-    println!("  CRITICAL:   {}", if total_critical > 0 {
-        format!("{} 건", total_critical).red().bold().to_string()
-    } else {
-        "0 건".green().to_string()
-    });
-    println!("  HIGH:       {}", if total_high > 0 {
-        format!("{} 건", total_high).yellow().to_string()
-    } else {
-        "0 건".green().to_string()
-    });
+    println!(
+        "  CRITICAL:   {}",
+        if total_critical > 0 {
+            format!("{} 건", total_critical).red().bold().to_string()
+        } else {
+            "0 건".green().to_string()
+        }
+    );
+    println!(
+        "  HIGH:       {}",
+        if total_high > 0 {
+            format!("{} 건", total_high).yellow().to_string()
+        } else {
+            "0 건".green().to_string()
+        }
+    );
     println!("  전체 점수:  {:.0}%", avg_score * 100.0);
 
     // 규칙별 통과/실패 표시
-    println!("\n  {} K-INV-001 (SSoT)        {} K-INV-002 (SRP)",
+    println!(
+        "\n  {} K-INV-001 (SSoT)        {} K-INV-002 (SRP)",
         if total_critical == 0 { "✅" } else { "❌" },
-        if total_critical == 0 { "✅" } else { "❌" });
-    println!("  {} K-INV-003 (Consistency) {} K-INV-004 (Atomicity)",
+        if total_critical == 0 { "✅" } else { "❌" }
+    );
+    println!(
+        "  {} K-INV-003 (Consistency) {} K-INV-004 (Atomicity)",
         if total_high == 0 { "✅" } else { "⚠️" },
-        if total_critical == 0 { "✅" } else { "❌" });
-    println!("  {} K-INV-005 (Idempotency) {} K-INV-006 (No Silent Fail)",
+        if total_critical == 0 { "✅" } else { "❌" }
+    );
+    println!(
+        "  {} K-INV-005 (Idempotency) {} K-INV-006 (No Silent Fail)",
         if total_high == 0 { "✅" } else { "⚠️" },
-        if total_critical == 0 { "✅" } else { "❌" });
-    println!("  {} K-INV-007 (Plan-First)",
-        if total_high == 0 { "✅" } else { "⚠️" });
+        if total_critical == 0 { "✅" } else { "❌" }
+    );
+    println!(
+        "  {} K-INV-007 (Plan-First)",
+        if total_high == 0 { "✅" } else { "⚠️" }
+    );
 
     // 종합 판정
     println!();
     if total_critical > 0 {
-        println!("  종합: {} (CRITICAL {} 건)", "BLOCK".red().bold(), total_critical);
+        println!(
+            "  종합: {} (CRITICAL {} 건)",
+            "BLOCK".red().bold(),
+            total_critical
+        );
         if ci {
-            return Err(format!("K-INV CRITICAL 위반 {} 건 — 빌드 실패", total_critical));
+            return Err(format!(
+                "K-INV CRITICAL 위반 {} 건 — 빌드 실패",
+                total_critical
+            ));
         }
     } else if total_high > 0 {
-        println!("  종합: {} (HIGH {} 건)", "REQUEST_CHANGES".yellow().bold(), total_high);
+        println!(
+            "  종합: {} (HIGH {} 건)",
+            "REQUEST_CHANGES".yellow().bold(),
+            total_high
+        );
     } else {
         println!("  종합: {}", "APPROVE".green().bold());
     }
@@ -312,9 +345,7 @@ fn collect_source_files(path: &Path, files: &mut Vec<String>) {
             for entry in entries.flatten() {
                 let ep = entry.path();
                 if ep.is_dir() {
-                    let dir_name = ep.file_name()
-                        .and_then(|n| n.to_str())
-                        .unwrap_or("");
+                    let dir_name = ep.file_name().and_then(|n| n.to_str()).unwrap_or("");
                     if !skip_dirs.contains(&dir_name) {
                         collect_source_files(&ep, files);
                     }

@@ -364,9 +364,18 @@ mod tests {
             .await
             .unwrap();
 
-        assert_eq!(store.get_by_layer(ContextLayer::FileStructure).await.len(), 1);
-        assert_eq!(store.get_by_layer(ContextLayer::CodePatterns).await.len(), 1);
-        assert_eq!(store.get_by_layer(ContextLayer::ProjectRules).await.len(), 0);
+        assert_eq!(
+            store.get_by_layer(ContextLayer::FileStructure).await.len(),
+            1
+        );
+        assert_eq!(
+            store.get_by_layer(ContextLayer::CodePatterns).await.len(),
+            1
+        );
+        assert_eq!(
+            store.get_by_layer(ContextLayer::ProjectRules).await.len(),
+            0
+        );
     }
 
     #[tokio::test]

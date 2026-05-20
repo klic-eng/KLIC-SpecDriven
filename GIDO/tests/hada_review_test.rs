@@ -217,7 +217,11 @@ fn test_should_escalate() {
         violation: "V2".to_string(),
         severity: gido::Severity::High,
     };
-    assert!(gido::should_escalate(&[high_blocker.clone(), high_blocker.clone(), high_blocker.clone()]));
+    assert!(gido::should_escalate(&[
+        high_blocker.clone(),
+        high_blocker.clone(),
+        high_blocker.clone()
+    ]));
 
     let medium_blocker = gido::Blocker {
         principle: "P3".to_string(),
@@ -231,10 +235,26 @@ fn test_should_escalate() {
 #[test]
 fn test_count_by_severity() {
     let blockers = vec![
-        gido::Blocker { principle: "P1".into(), violation: "V1".into(), severity: gido::Severity::Critical },
-        gido::Blocker { principle: "P2".into(), violation: "V2".into(), severity: gido::Severity::High },
-        gido::Blocker { principle: "P3".into(), violation: "V3".into(), severity: gido::Severity::High },
-        gido::Blocker { principle: "P4".into(), violation: "V4".into(), severity: gido::Severity::Medium },
+        gido::Blocker {
+            principle: "P1".into(),
+            violation: "V1".into(),
+            severity: gido::Severity::Critical,
+        },
+        gido::Blocker {
+            principle: "P2".into(),
+            violation: "V2".into(),
+            severity: gido::Severity::High,
+        },
+        gido::Blocker {
+            principle: "P3".into(),
+            violation: "V3".into(),
+            severity: gido::Severity::High,
+        },
+        gido::Blocker {
+            principle: "P4".into(),
+            violation: "V4".into(),
+            severity: gido::Severity::Medium,
+        },
     ];
     let (c, h, m) = gido::count_by_severity(&blockers);
     assert_eq!((c, h, m), (1, 2, 1));
@@ -266,10 +286,7 @@ fn test_self_audit_result() {
         gido::Blocker { principle: "P3".into(), violation: "V3".into(), severity: gido::Severity::Medium },
     ];
     let audit = gido::SelfAuditResult {
-        confirmed_blockers: vec![
-            blockers[0].clone(),
-            blockers[1].clone(),
-        ],
+        confirmed_blockers: vec![blockers[0].clone(), blockers[1].clone()],
         downgraded: vec![(blockers[2].clone(), "Medium severity".to_string())],
         open_questions: vec![
             "[CRITICAL] P2 — 근거 불충분: Short".to_string(),
@@ -284,8 +301,16 @@ fn test_self_audit_result() {
 #[test]
 fn test_realist_check_permanent_blocks() {
     let blockers = vec![
-        gido::Blocker { principle: "security".into(), violation: "data leak".into(), severity: gido::Severity::Critical },
-        gido::Blocker { principle: "perf".into(), violation: "slow query".into(), severity: gido::Severity::High },
+        gido::Blocker {
+            principle: "security".into(),
+            violation: "data leak".into(),
+            severity: gido::Severity::Critical,
+        },
+        gido::Blocker {
+            principle: "perf".into(),
+            violation: "slow query".into(),
+            severity: gido::Severity::High,
+        },
     ];
     let check = gido::RealistCheckResult {
         recalibrated_blockers: blockers.clone(),

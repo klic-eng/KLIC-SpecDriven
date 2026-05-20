@@ -74,8 +74,8 @@ fn test_generator_name() {
 fn test_engine_includes_spec_deficiency_generator() {
     use gido::muse::generators::GeneratorEngine;
     use gido::muse::memvid_store::MuseStore;
-    use std::sync::Arc;
     use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::Arc;
 
     fn temp_muse_store() -> Arc<MuseStore> {
         static COUNTER: AtomicU64 = AtomicU64::new(0);

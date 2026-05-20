@@ -45,14 +45,14 @@ static RE_COMPONENT_KR: LazyLock<Regex> =
 static RE_MODULE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)(?:module|function)\s+\w+").unwrap());
 
-static RE_MEASURABLE_EN: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)(?:reduce|decrease|lower|improve|increase|raise)\s+.*\d").unwrap());
-static RE_MEASURABLE_KR: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?:줄이|감소|증가|향상|개선|낮추|높이|줄여|줄인|낮춘|높인).*\d").unwrap());
-static RE_BY_N: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)by\s+\d+").unwrap());
-static RE_PERCENT: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\d+\s*%").unwrap());
+static RE_MEASURABLE_EN: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)(?:reduce|decrease|lower|improve|increase|raise)\s+.*\d").unwrap()
+});
+static RE_MEASURABLE_KR: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?:줄이|감소|증가|향상|개선|낮추|높이|줄여|줄인|낮춘|높인).*\d").unwrap()
+});
+static RE_BY_N: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)by\s+\d+").unwrap());
+static RE_PERCENT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\d+\s*%").unwrap());
 static RE_FROM_TO: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)(?:from|to)\s+[\d.]+").unwrap());
 static RE_KR_COUNT: LazyLock<Regex> =
@@ -64,28 +64,29 @@ static RE_KR_COUNT: LazyLock<Regex> =
 /// 1. Hypothesis mentions at least one specific file or component
 /// 2. Hypothesis states an expected metric change (direction/magnitude)
 /// 3. Hypothesis is not a near-duplicate of a rejected hypothesis
-pub fn checkpoint_pre_corpus(hypothesis: &str, _program_md: &str, mem: &Memory) -> CheckpointResult {
+pub fn checkpoint_pre_corpus(
+    hypothesis: &str,
+    _program_md: &str,
+    mem: &Memory,
+) -> CheckpointResult {
     let mut failures: Vec<String> = Vec::new();
 
     // Check 1: Specific file or component mentioned
     if !has_specific_target(hypothesis) {
-        failures.push(
-            "No specific file or component mentioned in hypothesis".to_string(),
-        );
+        failures.push("No specific file or component mentioned in hypothesis".to_string());
     }
 
     // Check 2: Measurable claim about metric change
     if !has_measurable_claim(hypothesis) {
         failures.push(
-            "No measurable metric change claimed (e.g., reduce/increase by N, 줄여서 N개)".to_string(),
+            "No measurable metric change claimed (e.g., reduce/increase by N, 줄여서 N개)"
+                .to_string(),
         );
     }
 
     // Check 3: Not a duplicate of a rejected hypothesis
     if is_rejected_duplicate(hypothesis, mem) {
-        failures.push(
-            "Hypothesis appears similar to a previously rejected hypothesis".to_string(),
-        );
+        failures.push("Hypothesis appears similar to a previously rejected hypothesis".to_string());
     }
 
     if failures.is_empty() {
@@ -145,10 +146,9 @@ pub fn checkpoint_pre_metric(working_dir: &Path, _hypothesis: &str) -> Checkpoin
                 CheckpointResult::pass("pre_metric", "Working directory changes detected")
             }
         }
-        Err(e) => CheckpointResult::fail(
-            "pre_metric",
-            &format!("Failed to check git status: {}", e),
-        ),
+        Err(e) => {
+            CheckpointResult::fail("pre_metric", &format!("Failed to check git status: {}", e))
+        }
     }
 }
 
@@ -156,8 +156,8 @@ pub fn checkpoint_pre_metric(working_dir: &Path, _hypothesis: &str) -> Checkpoin
 fn has_specific_target(hypothesis: &str) -> bool {
     // File path patterns: file extensions
     let file_extensions = [
-        ".rs", ".ts", ".tsx", ".js", ".jsx", ".py", ".toml", ".md", ".css",
-        ".html", ".json", ".yaml", ".yml",
+        ".rs", ".ts", ".tsx", ".js", ".jsx", ".py", ".toml", ".md", ".css", ".html", ".json",
+        ".yaml", ".yml",
     ];
     for ext in &file_extensions {
         if hypothesis.contains(ext) {
@@ -235,8 +235,8 @@ fn is_rejected_duplicate(hypothesis: &str, mem: &Memory) -> bool {
 /// Extract file paths mentioned in hypothesis text.
 fn extract_mentioned_files(hypothesis: &str) -> Vec<String> {
     let extensions = [
-        ".rs", ".ts", ".tsx", ".js", ".jsx", ".py", ".toml", ".md", ".css",
-        ".html", ".json", ".yaml", ".yml",
+        ".rs", ".ts", ".tsx", ".js", ".jsx", ".py", ".toml", ".md", ".css", ".html", ".json",
+        ".yaml", ".yml",
     ];
 
     hypothesis
@@ -244,8 +244,10 @@ fn extract_mentioned_files(hypothesis: &str) -> Vec<String> {
         .filter(|word| extensions.iter().any(|ext| word.contains(ext)))
         .map(|s| {
             // Clean up surrounding punctuation (preserve _, -, ., /)
-            s.trim_matches(|c: char| !c.is_alphanumeric() && c != '.' && c != '/' && c != '-' && c != '_')
-                .to_string()
+            s.trim_matches(|c: char| {
+                !c.is_alphanumeric() && c != '.' && c != '/' && c != '-' && c != '_'
+            })
+            .to_string()
         })
         .filter(|s| !s.is_empty())
         .collect()
@@ -261,8 +263,10 @@ mod tests {
 
     fn memory_with_rejections() -> Memory {
         let mut mem = Memory::default();
-        mem.rejected_hypotheses
-            .push("Optimize the parser function in ast_parser.rs to reduce allocation overhead".to_string());
+        mem.rejected_hypotheses.push(
+            "Optimize the parser function in ast_parser.rs to reduce allocation overhead"
+                .to_string(),
+        );
         mem
     }
 
@@ -277,14 +281,21 @@ mod tests {
     fn test_pre_corpus_korean_hypothesis() {
         let hypothesis = "src/parser.rs의 메모리 할당을 15% 줄여서 성능을 향상시킨다";
         let result = checkpoint_pre_corpus(hypothesis, "## goal", &empty_memory());
-        assert!(result.passed, "Korean hypothesis should pass: {}", result.message);
+        assert!(
+            result.passed,
+            "Korean hypothesis should pass: {}",
+            result.message
+        );
     }
 
     #[test]
     fn test_pre_corpus_korean_no_metric() {
         let hypothesis = "src/parser.rs의 코드를 정리한다";
         let result = checkpoint_pre_corpus(hypothesis, "## goal", &empty_memory());
-        assert!(!result.passed, "Korean hypothesis without metric should fail");
+        assert!(
+            !result.passed,
+            "Korean hypothesis without metric should fail"
+        );
     }
 
     #[test]
@@ -310,7 +321,10 @@ mod tests {
         let hypothesis =
             "Optimize the parser function in ast_parser.rs to reduce memory allocation overhead";
         let result = checkpoint_pre_corpus(hypothesis, "## goal", &memory_with_rejections());
-        assert!(!result.passed, "Should fail as duplicate of rejected hypothesis");
+        assert!(
+            !result.passed,
+            "Should fail as duplicate of rejected hypothesis"
+        );
     }
 
     #[test]

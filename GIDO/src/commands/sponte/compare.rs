@@ -32,12 +32,16 @@ pub fn handle_compare(
         return Err("No matching groups found".to_string());
     }
 
-    println!(
-        "\n{} Sponte Comparison Runner",
-        "◆".cyan().bold()
-    );
+    println!("\n{} Sponte Comparison Runner", "◆".cyan().bold());
     println!("  Target: {}", target.yellow());
-    println!("  Groups: {}", groups.iter().map(|g| g.name.as_str()).collect::<Vec<_>>().join(", "));
+    println!(
+        "  Groups: {}",
+        groups
+            .iter()
+            .map(|g| g.name.as_str())
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
     println!("  Repetitions: {}\n", repetitions);
 
     let _config = ComparisonConfig {
@@ -90,11 +94,7 @@ pub fn handle_compare(
              - memory: {}\n\
              - max_sources: {}\n\
              - max_tokens: {}\n",
-            group.name,
-            rc.enabled,
-            rc.use_memory,
-            rc.max_sources,
-            rc.max_tokens,
+            group.name, rc.enabled, rc.use_memory, rc.max_sources, rc.max_tokens,
         );
     }
 

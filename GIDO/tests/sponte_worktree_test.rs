@@ -46,7 +46,10 @@ fn test_remove_worktree() {
     let mgr = WorktreeManager::new(repo.path(), &wt_dir);
     mgr.create(1).unwrap();
     mgr.remove(1).unwrap();
-    assert!(!wt_dir.join("w1").exists(), "worktree dir should be removed");
+    assert!(
+        !wt_dir.join("w1").exists(),
+        "worktree dir should be removed"
+    );
 }
 
 #[test]
@@ -84,7 +87,12 @@ fn test_create_worktree_idempotent() {
     assert!(info1.path.exists());
     // Remove worktree but keep branch, then re-create
     Command::new("git")
-        .args(["worktree", "remove", info1.path.to_str().unwrap(), "--force"])
+        .args([
+            "worktree",
+            "remove",
+            info1.path.to_str().unwrap(),
+            "--force",
+        ])
         .current_dir(repo.path())
         .output()
         .unwrap();

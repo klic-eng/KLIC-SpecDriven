@@ -17,17 +17,18 @@ impl MappingIndexer {
             return Ok((vec![], vec![]));
         }
 
-        let content = std::fs::read_to_string(&mapping_path)
-            .map_err(|e| format!("Read mappings: {}", e))?;
+        let content =
+            std::fs::read_to_string(&mapping_path).map_err(|e| format!("Read mappings: {}", e))?;
 
         Self::parse_toml(&content)
     }
 
     fn parse_toml(content: &str) -> Result<(Vec<CopulaEdge>, Vec<String>), String> {
-        let value: toml::Value = toml::from_str(content)
-            .map_err(|e| format!("Parse mappings TOML: {}", e))?;
+        let value: toml::Value =
+            toml::from_str(content).map_err(|e| format!("Parse mappings TOML: {}", e))?;
 
-        let table = value.as_table()
+        let table = value
+            .as_table()
             .ok_or_else(|| "Mappings TOML is not a table".to_string())?;
 
         let mut edges = Vec::new();
@@ -36,7 +37,8 @@ impl MappingIndexer {
         for (spec_id, entry) in table {
             let spec_uri = CopulaUriBuilder::node_uri(&NodeType::Spec, spec_id);
 
-            let files = entry.get("files")
+            let files = entry
+                .get("files")
                 .and_then(|v| v.as_array())
                 .cloned()
                 .unwrap_or_default();
@@ -49,13 +51,17 @@ impl MappingIndexer {
 
                 let code_uri = CopulaUriBuilder::node_uri(&NodeType::Code, file_path);
                 let edge = CopulaEdge {
-                    id: format!("edge-impl-{}-{}", spec_id, file_path.replace('/', "_").replace('.', "_")),
+                    id: format!(
+                        "edge-impl-{}-{}",
+                        spec_id,
+                        file_path.replace(['/', '.'], "_")
+                    ),
                     source: code_uri,
                     target: spec_uri.clone(),
                     edge_type: EdgeType::Implements,
                     confidence: Confidence::Extracted,
                     confidence_score: 1.0,
-                    evidence: Some(format!("Mapped in requirements.toml")),
+                    evidence: Some("Mapped in requirements.toml".to_string()),
                     created_at: now.clone(),
                 };
                 edges.push(edge);

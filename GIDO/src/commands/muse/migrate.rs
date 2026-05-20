@@ -15,10 +15,7 @@ pub async fn handle_migrate() -> Result<(), String> {
     }
     println!("Migrating MUSE to domain-based structure...");
     gido::muse::memory_domain::migrate_to_domains(&muse_dir)?;
-    println!(
-        "Migration complete. Backup at {}.bak",
-        muse_dir.display()
-    );
+    println!("Migration complete. Backup at {}.bak", muse_dir.display());
     Ok(())
 }
 

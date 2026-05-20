@@ -9,10 +9,7 @@ pub fn handle_resume(track: Track, project: &str) -> Result<(), String> {
     let session_path = track.session_path(&sponte_root, project);
 
     if !session_path.exists() {
-        return Err(format!(
-            "세션 파일이 없습니다: {}",
-            session_path.display()
-        ));
+        return Err(format!("세션 파일이 없습니다: {}", session_path.display()));
     }
 
     let session = Session::load(&session_path)?;
@@ -25,16 +22,8 @@ pub fn handle_resume(track: Track, project: &str) -> Result<(), String> {
     );
     println!("{}", "─".repeat(50).dimmed());
 
-    println!(
-        "  {} {}",
-        "대상:".bold(),
-        session.target.yellow()
-    );
-    println!(
-        "  {} {}",
-        "시작:".bold(),
-        session.started_at
-    );
+    println!("  {} {}", "대상:".bold(), session.target.yellow());
+    println!("  {} {}", "시작:".bold(), session.started_at);
     println!(
         "  {} {}",
         "실험 수:".bold(),
@@ -54,15 +43,10 @@ pub fn handle_resume(track: Track, project: &str) -> Result<(), String> {
         "전략 라운드:".bold(),
         session.current_strategy_round.to_string().cyan()
     );
-    println!(
-        "  {} {}",
-        "현재 전략:".bold(),
-        session.current_strategy
-    );
+    println!("  {} {}", "현재 전략:".bold(), session.current_strategy);
 
     // Load mem.md stats from SponteStore if available
-    let sponte_store_path = gido_paths::sponte_memvid(track.as_str())
-        .map_err(|e| e.to_string())?;
+    let sponte_store_path = gido_paths::sponte_memvid(track.as_str()).map_err(|e| e.to_string())?;
     if sponte_store_path.exists() {
         if let Ok(sponte_store) = SponteStore::open(sponte_store_path) {
             if let Ok(mem) = sponte_store.load() {
@@ -87,8 +71,7 @@ pub fn handle_resume(track: Track, project: &str) -> Result<(), String> {
     println!("{}", "─".repeat(50).dimmed());
     println!(
         "{}",
-        "세션을 이어받아 실험을 계속하려면: gido sponte run --track <track>"
-            .dimmed()
+        "세션을 이어받아 실험을 계속하려면: gido sponte run --track <track>".dimmed()
     );
 
     Ok(())

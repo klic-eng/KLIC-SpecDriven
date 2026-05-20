@@ -193,11 +193,7 @@ pub fn handle_analyze(action: AnalyzeAction) -> Result<(), String> {
 }
 
 /// 프로젝트 컨텍스트 생성 핸들러
-fn handle_context(
-    path: String,
-    output: Option<String>,
-    to_stdout: bool,
-) -> Result<(), String> {
+fn handle_context(path: String, output: Option<String>, to_stdout: bool) -> Result<(), String> {
     use crate::analyzers::ProjectContextGenerator;
     use std::path::Path;
 
@@ -284,13 +280,8 @@ fn handle_context(
         print!("{}", markdown);
     } else {
         let output_path = output.unwrap_or_else(|| "PROJECT_CONTEXT.md".to_string());
-        std::fs::write(&output_path, markdown)
-            .map_err(|e| format!("파일 쓰기 실패: {}", e))?;
-        println!(
-            "{} Generated: {}",
-            "✓".green(),
-            output_path
-        );
+        std::fs::write(&output_path, markdown).map_err(|e| format!("파일 쓰기 실패: {}", e))?;
+        println!("{} Generated: {}", "✓".green(), output_path);
     }
 
     println!(

@@ -74,7 +74,10 @@ pub async fn search_handler(
 
                 // Skip empty / separator / header-only lines
                 let trimmed = line.trim();
-                if trimmed.is_empty() || trimmed.starts_with('|') && trimmed.chars().all(|c| c == '|' || c == '-' || c == ' ') {
+                if trimmed.is_empty()
+                    || trimmed.starts_with('|')
+                        && trimmed.chars().all(|c| c == '|' || c == '-' || c == ' ')
+                {
                     continue;
                 }
 
@@ -94,11 +97,14 @@ pub async fn search_handler(
                 if spec_id_lower.contains(&query_lower) {
                     score += 5.0; // Spec ID match
                 }
-                if line_lower.contains(&format!("{} ", query_lower)) || line_lower.starts_with(&query_lower) {
+                if line_lower.contains(&format!("{} ", query_lower))
+                    || line_lower.starts_with(&query_lower)
+                {
                     score += 2.0; // Word boundary
                 }
                 // Bonus: requirement lines (have tier icons or EARS keywords)
-                if trimmed.contains("MUST") || trimmed.contains("SHALL") || trimmed.contains("WHEN") {
+                if trimmed.contains("MUST") || trimmed.contains("SHALL") || trimmed.contains("WHEN")
+                {
                     score += 3.0;
                 }
 

@@ -41,8 +41,7 @@ fn test_resume_with_session_loads_correctly() {
     let mut mem = Memory::default();
     mem.confirmed_facts
         .push("[R1] Error handling improves score".to_string());
-    mem.active_hypotheses
-        .push("Caching might help".to_string());
+    mem.active_hypotheses.push("Caching might help".to_string());
     mem.bad_patterns
         .push("[R1] Premature optimization".to_string());
     mem.save(&mem_path).unwrap();

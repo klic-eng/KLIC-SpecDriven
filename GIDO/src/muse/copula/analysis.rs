@@ -163,7 +163,12 @@ mod tests {
         }
     }
 
-    fn make_edge(id: &str, src: &str, tgt: &str, et: EdgeType) -> crate::muse::copula::types::CopulaEdge {
+    fn make_edge(
+        id: &str,
+        src: &str,
+        tgt: &str,
+        et: EdgeType,
+    ) -> crate::muse::copula::types::CopulaEdge {
         crate::muse::copula::types::CopulaEdge {
             id: id.to_string(),
             source: src.to_string(),

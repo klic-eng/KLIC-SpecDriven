@@ -47,14 +47,7 @@ fn test_must_deficiencies_have_priority_1() {
     let analysis = LacunaAnalysis {
         spec_name: "auth".to_string(),
         current_layer: Some(LacunaLayer::Functional),
-        layers: vec![make_layer(
-            LacunaLayer::Functional,
-            60.0,
-            true,
-            false,
-            5,
-            2,
-        )],
+        layers: vec![make_layer(LacunaLayer::Functional, 60.0, true, false, 5, 2)],
         deficiencies: vec![
             make_deficiency(
                 "d1",
@@ -167,14 +160,7 @@ fn test_suggestions_sorted_by_priority_ascending() {
     let analysis = LacunaAnalysis {
         spec_name: "mixed".to_string(),
         current_layer: Some(LacunaLayer::Functional),
-        layers: vec![make_layer(
-            LacunaLayer::Functional,
-            60.0,
-            true,
-            false,
-            4,
-            2,
-        )],
+        layers: vec![make_layer(LacunaLayer::Functional, 60.0, true, false, 4, 2)],
         deficiencies: vec![
             make_deficiency(
                 "d-may",

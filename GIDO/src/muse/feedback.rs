@@ -92,10 +92,18 @@ impl FeedbackStore {
     pub async fn save(&self, feedback: &Feedback) -> Result<(), String> {
         let json = serde_json::to_string(feedback)
             .map_err(|e| format!("Failed to serialize feedback: {e}"))?;
-        let action_tag = if feedback.action == FeedbackAction::Accept { "accept" } else { "reject" };
+        let action_tag = if feedback.action == FeedbackAction::Accept {
+            "accept"
+        } else {
+            "reject"
+        };
         self.store
             .put_and_commit(
-                &format!("{}{}", super::scopes::ScopeRegistry::MUSE_FEEDBACK, feedback.timestamp.timestamp_millis()),
+                &format!(
+                    "{}{}",
+                    super::scopes::ScopeRegistry::MUSE_FEEDBACK,
+                    feedback.timestamp.timestamp_millis()
+                ),
                 &feedback.suggestion_id,
                 json.as_bytes(),
                 vec![("type", "feedback"), ("action", action_tag)],
@@ -115,7 +123,10 @@ impl FeedbackStore {
 
     /// 전체 피드백 로드
     pub async fn load_all(&self) -> Result<Vec<Feedback>, String> {
-        let values = self.store.get_json_by_scope(super::scopes::ScopeRegistry::MUSE_FEEDBACK).await?;
+        let values = self
+            .store
+            .get_json_by_scope(super::scopes::ScopeRegistry::MUSE_FEEDBACK)
+            .await?;
         Ok(values
             .into_iter()
             .filter_map(|v| serde_json::from_value(v).ok())

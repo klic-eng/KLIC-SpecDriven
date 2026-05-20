@@ -91,20 +91,14 @@ pub async fn migrate_muse() -> Result<MigrationResult, String> {
             continue;
         }
 
-        let content = std::fs::read_to_string(&jsonl_path).map_err(|e| {
-            format!(
-                "Failed to read {}: {e}",
-                jsonl_path.display()
-            )
-        })?;
+        let content = std::fs::read_to_string(&jsonl_path)
+            .map_err(|e| format!("Failed to read {}: {e}", jsonl_path.display()))?;
 
         if content.trim().is_empty() {
             continue;
         }
 
-        let count = store
-            .import_jsonl(&content, mapping.scope)
-            .await?;
+        let count = store.import_jsonl(&content, mapping.scope).await?;
 
         // Backup original
         let bak_path = jsonl_path.with_extension("jsonl.bak");
@@ -141,12 +135,8 @@ pub async fn rollback_muse() -> Result<(), String> {
         let bak_path = muse_dir.join(format!("{}.bak", mapping.filename));
         if bak_path.exists() {
             let original = muse_dir.join(mapping.filename);
-            std::fs::rename(&bak_path, &original).map_err(|e| {
-                format!(
-                    "Failed to restore {}: {e}",
-                    mapping.filename
-                )
-            })?;
+            std::fs::rename(&bak_path, &original)
+                .map_err(|e| format!("Failed to restore {}: {e}", mapping.filename))?;
         }
     }
 
@@ -181,7 +171,10 @@ mod tests {
         // Use MuseStore directly since gido_paths won't point to our temp dir
         let store = MuseStore::open_or_create(muse_path.clone()).unwrap();
         let count = store
-            .import_jsonl("{\"text\":\"hello\"}\n{\"text\":\"world\"}\n", "gido://muse/observation")
+            .import_jsonl(
+                "{\"text\":\"hello\"}\n{\"text\":\"world\"}\n",
+                "gido://muse/observation",
+            )
             .await
             .unwrap();
         assert_eq!(count, 2);

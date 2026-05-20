@@ -14,7 +14,8 @@ pub fn maybe_has_forbidden_import(source: &str, import_name: &str) -> bool {
 
         if let Some(rest) = trimmed.strip_prefix("use ") {
             let candidate = rest.trim_end_matches(';').trim();
-            return candidate == import_name || candidate.starts_with(&format!("{}::", import_name));
+            return candidate == import_name
+                || candidate.starts_with(&format!("{}::", import_name));
         }
 
         if let Some(rest) = trimmed.strip_prefix("import ") {

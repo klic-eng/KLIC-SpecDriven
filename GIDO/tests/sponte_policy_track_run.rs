@@ -63,9 +63,20 @@ fn policy_track_run_fails_fast_with_actionable_error() {
 
     cargo_bin_cmd!("gido")
         .current_dir(temp.path())
-        .args(["sponte", "run", "--track", "policy", "--project", "ruleset", "--rounds", "1"])
+        .args([
+            "sponte",
+            "run",
+            "--track",
+            "policy",
+            "--project",
+            "ruleset",
+            "--rounds",
+            "1",
+        ])
         .assert()
         .failure()
         .stderr(contains("policy track run은 아직 지원되지 않습니다"))
-        .stderr(contains("gido sponte setup --track policy --project <name>"));
+        .stderr(contains(
+            "gido sponte setup --track policy --project <name>",
+        ));
 }

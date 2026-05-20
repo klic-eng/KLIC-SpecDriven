@@ -53,7 +53,11 @@ async fn test_spec_indexer_on_real_data() {
     println!("Nodes: {}", nodes.len());
     println!("Edges: {}", edges.len());
 
-    assert!(!nodes.is_empty(), "SpecIndexer produced no nodes from {}", gido.display());
+    assert!(
+        !nodes.is_empty(),
+        "SpecIndexer produced no nodes from {}",
+        gido.display()
+    );
 
     for node in &nodes {
         assert_eq!(node.node_type, NodeType::Spec);
@@ -71,13 +75,25 @@ async fn test_spec_indexer_on_real_data() {
     println!("Tier distribution: {:?}", tier_counts);
 
     for node in nodes.iter().take(5) {
-        let label = if node.label.is_empty() { "(no label)" } else { &node.label };
-        println!("  {} [{}] {}", node.id, node.tier.as_deref().unwrap_or("?"), label);
+        let label = if node.label.is_empty() {
+            "(no label)"
+        } else {
+            &node.label
+        };
+        println!(
+            "  {} [{}] {}",
+            node.id,
+            node.tier.as_deref().unwrap_or("?"),
+            label
+        );
     }
 
     let empty_labels = nodes.iter().filter(|n| n.label.is_empty()).count();
     if empty_labels > 0 {
-        println!("Note: {} nodes use ID as label (header-only requirement lines)", empty_labels);
+        println!(
+            "Note: {} nodes use ID as label (header-only requirement lines)",
+            empty_labels
+        );
     }
 }
 
@@ -97,34 +113,63 @@ async fn test_analysis_on_real_data() {
         return;
     }
 
-    println!("=== In-Memory Analysis ({} nodes, {} edges) ===", nodes.len(), edges.len());
+    println!(
+        "=== In-Memory Analysis ({} nodes, {} edges) ===",
+        nodes.len(),
+        edges.len()
+    );
 
     // Step 1: Community Detection
     let communities = CommunityDetector::detect(&nodes, &edges);
     println!("Communities: {}", communities.len());
     for comm in &communities {
-        println!("  {} ({} nodes, cohesion: {:.3})", comm.id, comm.node_ids.len(), comm.cohesion);
+        println!(
+            "  {} ({} nodes, cohesion: {:.3})",
+            comm.id,
+            comm.node_ids.len(),
+            comm.cohesion
+        );
     }
 
     // Step 2: Gap Detection
     let gaps = GapDetector::detect(&nodes, &edges);
     println!("Gaps: {}", gaps.len());
     for gap in gaps.iter().take(10) {
-        println!("  [{:?}] {:?} — {}", gap.severity, gap.gap_type, gap.node_id);
+        println!(
+            "  [{:?}] {:?} — {}",
+            gap.severity, gap.gap_type, gap.node_id
+        );
     }
 
     // Step 3: Lint
     let lint_issues = CopulaLinter::lint(&nodes, &edges);
     println!("Lint issues: {}", lint_issues.len());
-    let error_count = lint_issues.iter().filter(|i| i.severity == gido::muse::copula::lint::LintSeverity::Error).count();
-    let warn_count = lint_issues.iter().filter(|i| i.severity == gido::muse::copula::lint::LintSeverity::Warning).count();
-    println!("  Errors: {}, Warnings: {}, Info: {}", error_count, warn_count, lint_issues.len() - error_count - warn_count);
+    let error_count = lint_issues
+        .iter()
+        .filter(|i| i.severity == gido::muse::copula::lint::LintSeverity::Error)
+        .count();
+    let warn_count = lint_issues
+        .iter()
+        .filter(|i| i.severity == gido::muse::copula::lint::LintSeverity::Warning)
+        .count();
+    println!(
+        "  Errors: {}, Warnings: {}, Info: {}",
+        error_count,
+        warn_count,
+        lint_issues.len() - error_count - warn_count
+    );
     for issue in lint_issues.iter().take(5) {
-        println!("  [{:?}] {}: {}", issue.severity, issue.rule, issue.description);
+        println!(
+            "  [{:?}] {}: {}",
+            issue.severity, issue.rule, issue.description
+        );
     }
 
     // All analysis stages should complete without panic
-    assert!(!communities.is_empty(), "Should detect at least one community");
+    assert!(
+        !communities.is_empty(),
+        "Should detect at least one community"
+    );
 }
 
 /// Test the full store + search + analysis pipeline with bulk writes.
@@ -162,7 +207,12 @@ async fn test_search_and_analysis_pipeline() {
 
     for query in &["인증", "JWT", "컨텍스트", "token", "테스트"] {
         let result = search.search(query, 1000).await;
-        println!("Search '{}': {} matched, {} tokens", query, result.matched_nodes.len(), result.tokens_used);
+        println!(
+            "Search '{}': {} matched, {} tokens",
+            query,
+            result.matched_nodes.len(),
+            result.tokens_used
+        );
     }
 
     // Full analysis with a fresh store
@@ -177,8 +227,15 @@ async fn test_search_and_analysis_pipeline() {
     println!("Nodes: {}", report.total_nodes);
     println!("Edges: {}", report.total_edges);
     println!("Communities: {}", report.communities);
-    println!("Gaps: {} (critical: {})", report.gaps.len(),
-        report.gaps.iter().filter(|g| g.severity == gido::muse::copula::gaps::GapSeverity::Critical).count());
+    println!(
+        "Gaps: {} (critical: {})",
+        report.gaps.len(),
+        report
+            .gaps
+            .iter()
+            .filter(|g| g.severity == gido::muse::copula::gaps::GapSeverity::Critical)
+            .count()
+    );
     println!("Surprising connections: {}", report.surprising.len());
     println!("God nodes: {}", report.god_nodes.len());
     println!("Lint issues: {}", report.lint_issues.len());
@@ -186,7 +243,17 @@ async fn test_search_and_analysis_pipeline() {
 
     assert!(report.health_score >= 0.0 && report.health_score <= 1.0);
     // Allow some nodes/edges to be lost during bulk WAL write + reload
-    assert!(report.total_nodes > 0, "Analysis should have at least some nodes");
-    assert!(report.total_edges > 0, "Analysis should have at least some edges");
-    println!("Note: bulk write may lose some entries on reload (got {}/{})", report.total_nodes, nodes.len());
+    assert!(
+        report.total_nodes > 0,
+        "Analysis should have at least some nodes"
+    );
+    assert!(
+        report.total_edges > 0,
+        "Analysis should have at least some edges"
+    );
+    println!(
+        "Note: bulk write may lose some entries on reload (got {}/{})",
+        report.total_nodes,
+        nodes.len()
+    );
 }

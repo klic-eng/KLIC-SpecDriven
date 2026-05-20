@@ -5,17 +5,19 @@ use super::metric::GuardDef;
 use super::orchestrator::run_metric_command;
 
 pub fn extract_metric(log: &str, pattern: &str) -> Result<f64, String> {
-    let re = Regex::new(pattern)
-        .map_err(|e| format!("메트릭 추출 패턴 오류: {e}"))?;
+    let re = Regex::new(pattern).map_err(|e| format!("메트릭 추출 패턴 오류: {e}"))?;
 
-    let captures = re.captures(log)
+    let captures = re
+        .captures(log)
         .ok_or_else(|| "run.log에서 메트릭을 찾을 수 없음".to_string())?;
 
-    let value_str = captures.get(1)
+    let value_str = captures
+        .get(1)
         .ok_or_else(|| "메트릭 값 캡처 그룹 없음".to_string())?
         .as_str();
 
-    value_str.parse::<f64>()
+    value_str
+        .parse::<f64>()
         .map_err(|e| format!("메트릭 값 파싱 실패: {e}"))
 }
 
@@ -222,8 +224,7 @@ mod tests {
 
     #[test]
     fn test_extract_files_from_hypothesis() {
-        let hypothesis =
-            "Modify src/sponte/mem.rs to add pruning\nAlso update src/commands/run.rs";
+        let hypothesis = "Modify src/sponte/mem.rs to add pruning\nAlso update src/commands/run.rs";
         let mentioned = extract_mentioned_files(hypothesis);
         assert_eq!(mentioned.len(), 2);
         assert!(mentioned.contains(&"src/sponte/mem.rs"));

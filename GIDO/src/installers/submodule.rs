@@ -506,10 +506,22 @@ mod tests {
 
         create_gido_dev_structure_at(&gido_dev).expect("구조 생성 실패");
 
-        assert!(gido_dev.join("artifacts").exists(), "artifacts 디렉토리가 생성되어야 함");
-        assert!(gido_dev.join("specs").exists(), "specs 디렉토리가 생성되어야 함");
-        assert!(gido_dev.join("config").exists(), "config 디렉토리가 생성되어야 함");
-        assert!(gido_dev.join("data").exists(), "data 디렉토리가 생성되어야 함");
+        assert!(
+            gido_dev.join("artifacts").exists(),
+            "artifacts 디렉토리가 생성되어야 함"
+        );
+        assert!(
+            gido_dev.join("specs").exists(),
+            "specs 디렉토리가 생성되어야 함"
+        );
+        assert!(
+            gido_dev.join("config").exists(),
+            "config 디렉토리가 생성되어야 함"
+        );
+        assert!(
+            gido_dev.join("data").exists(),
+            "data 디렉토리가 생성되어야 함"
+        );
     }
 
     #[test]
@@ -520,7 +532,10 @@ mod tests {
         create_gido_dev_structure_at(&gido_dev).expect("구조 생성 실패");
 
         let glossary_path = gido_dev.join("artifacts/glossary.md");
-        assert!(glossary_path.exists(), "artifacts/glossary.md가 생성되어야 함");
+        assert!(
+            glossary_path.exists(),
+            "artifacts/glossary.md가 생성되어야 함"
+        );
 
         let content = fs::read_to_string(&glossary_path).expect("glossary 읽기 실패");
 
@@ -535,7 +550,8 @@ mod tests {
         let gido_dev = tmp.path().join(".gido");
         fs::create_dir_all(gido_dev.join("artifacts")).unwrap();
 
-        let existing = "---\nname: glossary\ntype: glossary\nconsult_when: always\n---\n\n기존 용어";
+        let existing =
+            "---\nname: glossary\ntype: glossary\nconsult_when: always\n---\n\n기존 용어";
         fs::write(gido_dev.join("artifacts/glossary.md"), existing).unwrap();
 
         create_gido_dev_structure_at(&gido_dev).expect("구조 생성 실패");

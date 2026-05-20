@@ -47,7 +47,7 @@ pub fn run_lex_check(spec: Option<&str>, staged: bool) -> Result<(), String> {
     } else {
         let summaries = failures
             .iter()
-            .map(|failure| format!("{}", failure.report.summary))
+            .map(|failure| failure.report.summary.to_string())
             .collect::<Vec<_>>()
             .join(" | ");
         Err(format!(
@@ -155,14 +155,19 @@ fn load_target_source(path: &Path, staged: bool) -> Result<String, String> {
         }
     }
 
-    fs::read_to_string(path).map_err(|error| format!("failed to read {}: {}", path.display(), error))
+    fs::read_to_string(path)
+        .map_err(|error| format!("failed to read {}: {}", path.display(), error))
 }
 
 fn read_staged_file(path: &Path) -> Result<Option<String>, String> {
     let repo_root = repo_root();
-    let relative_path = path
-        .strip_prefix(&repo_root)
-        .map_err(|_| format!("{} is outside repo root {}", path.display(), repo_root.display()))?;
+    let relative_path = path.strip_prefix(&repo_root).map_err(|_| {
+        format!(
+            "{} is outside repo root {}",
+            path.display(),
+            repo_root.display()
+        )
+    })?;
     let git_path = relative_path.to_string_lossy().replace('\\', "/");
 
     let status = Command::new("git")
@@ -176,7 +181,11 @@ fn read_staged_file(path: &Path) -> Result<Option<String>, String> {
         return Err(format!(
             "failed to inspect staged file {}: {}",
             git_path,
-            if stderr.is_empty() { "git diff failed" } else { &stderr }
+            if stderr.is_empty() {
+                "git diff failed"
+            } else {
+                &stderr
+            }
         ));
     }
 
@@ -192,11 +201,17 @@ fn read_staged_file(path: &Path) -> Result<Option<String>, String> {
         .map_err(|error| format!("failed to read staged file {}: {}", git_path, error))?;
 
     if !show_output.status.success() {
-        let stderr = String::from_utf8_lossy(&show_output.stderr).trim().to_string();
+        let stderr = String::from_utf8_lossy(&show_output.stderr)
+            .trim()
+            .to_string();
         return Err(format!(
             "failed to read staged file {}: {}",
             git_path,
-            if stderr.is_empty() { "git show failed" } else { &stderr }
+            if stderr.is_empty() {
+                "git show failed"
+            } else {
+                &stderr
+            }
         ));
     }
 
@@ -235,9 +250,14 @@ fn print_lex_check_summary(checked: usize, failures: &[LexCheckFailure]) {
 }
 
 fn soften_static_claims(report: LexVerificationReport, path: &Path) -> LexVerificationReport {
-    if report.passed && report.summary == format!("verified rust public functions for {}", path.display()) {
+    if report.passed
+        && report.summary == format!("verified rust public functions for {}", path.display())
+    {
         return LexVerificationReport {
-            summary: format!("checked rust public function surface for {}", path.display()),
+            summary: format!(
+                "checked rust public function surface for {}",
+                path.display()
+            ),
             ..report
         };
     }

@@ -12,12 +12,12 @@ mod compliance;
 mod gido_paths;
 mod i18n;
 mod installers;
+mod lex;
 mod llm;
 mod planning;
 mod requirement_ids;
 mod reverse;
 mod utils;
-mod lex;
 
 // HADA 3단계 검토
 mod hada_agents;
@@ -137,7 +137,9 @@ fn run_match(command: cli::Commands) {
                 .map_err(map_string_error)
         }
 
-        cli::Commands::Lex { action } => commands::lex::handle_lex(action).map_err(map_string_error),
+        cli::Commands::Lex { action } => {
+            commands::lex::handle_lex(action).map_err(map_string_error)
+        }
 
         // Harness: scalar-loop invariant enforcement
         cli::Commands::Harness { action } => {

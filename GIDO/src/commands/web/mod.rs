@@ -18,7 +18,6 @@ use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use tower_http::cors::{Any, CorsLayer};
 
-
 // 정적 파일 (빌드 시 포함)
 static WEB_DIST: Dir = include_dir!("$CARGO_MANIFEST_DIR/web/dist");
 
@@ -97,9 +96,11 @@ async fn prototype_static_handler(Path(path): Path<String>) -> Response {
             if canonical.is_file() {
                 match std::fs::read(&canonical) {
                     Ok(contents) => {
-                        let mime = mime_guess::from_path(&canonical)
-                            .first_or_octet_stream();
-                        ([(header::CONTENT_TYPE, mime.as_ref().to_string())], contents)
+                        let mime = mime_guess::from_path(&canonical).first_or_octet_stream();
+                        (
+                            [(header::CONTENT_TYPE, mime.as_ref().to_string())],
+                            contents,
+                        )
                             .into_response()
                     }
                     Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
@@ -125,9 +126,11 @@ async fn vendor_static_handler(Path(path): Path<String>) -> Response {
             if canonical.is_file() {
                 match std::fs::read(&canonical) {
                     Ok(contents) => {
-                        let mime = mime_guess::from_path(&canonical)
-                            .first_or_octet_stream();
-                        ([(header::CONTENT_TYPE, mime.as_ref().to_string())], contents)
+                        let mime = mime_guess::from_path(&canonical).first_or_octet_stream();
+                        (
+                            [(header::CONTENT_TYPE, mime.as_ref().to_string())],
+                            contents,
+                        )
                             .into_response()
                     }
                     Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
@@ -527,8 +530,14 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         .route("/api/muse/patterns/{id}", axum::routing::get(get_pattern))
         .route("/api/muse/instincts", axum::routing::get(get_instincts))
         .route("/api/muse/instincts/{id}", axum::routing::get(get_instinct))
-        .route("/api/muse/instincts/export", axum::routing::get(export_instincts))
-        .route("/api/muse/instincts/import", axum::routing::post(import_instincts))
+        .route(
+            "/api/muse/instincts/export",
+            axum::routing::get(export_instincts),
+        )
+        .route(
+            "/api/muse/instincts/import",
+            axum::routing::post(import_instincts),
+        )
         .route("/api/muse/suggestions", axum::routing::get(get_suggestions))
         .route(
             "/api/muse/suggestions/{id}/accept",
@@ -538,10 +547,16 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
             "/api/muse/suggestions/{id}/reject",
             axum::routing::post(reject_suggestion),
         )
-        .route("/api/muse/evolve/{domain}", axum::routing::post(evolve_domain))
+        .route(
+            "/api/muse/evolve/{domain}",
+            axum::routing::post(evolve_domain),
+        )
         .route("/api/muse/errors", axum::routing::get(get_errors))
         .route("/api/muse/errors/{id}", axum::routing::get(get_error))
-        .route("/api/muse/errors/{id}/generate-hook", axum::routing::post(generate_error_hook))
+        .route(
+            "/api/muse/errors/{id}/generate-hook",
+            axum::routing::post(generate_error_hook),
+        )
         .route("/api/muse/rules", axum::routing::get(get_rules))
         .route("/api/muse/rules", axum::routing::post(add_rule))
         .route("/api/muse/rules/{id}", axum::routing::delete(remove_rule))
@@ -559,7 +574,10 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
             axum::routing::get(get_markdown).put(update_markdown),
         )
         .route("/api/muse/search", axum::routing::get(search_memory))
-        .route("/api/muse/context/search", axum::routing::get(search_memory))
+        .route(
+            "/api/muse/context/search",
+            axum::routing::get(search_memory),
+        )
         .route("/api/muse/memory/search", axum::routing::get(search_memory))
         .route("/api/muse/domains", axum::routing::get(get_domains))
         // Steering API
@@ -574,21 +592,48 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         // Copula Knowledge Graph API
         .route("/api/copula/graph", axum::routing::get(get_graph))
         .route("/api/copula/structure", axum::routing::get(get_structure))
-        .route("/api/copula/communities", axum::routing::get(get_communities))
+        .route(
+            "/api/copula/communities",
+            axum::routing::get(get_communities),
+        )
         .route("/api/copula/search", axum::routing::get(search))
-        .route("/api/copula/search/structure", axum::routing::get(search_structure))
-        .route("/api/copula/search/navigate", axum::routing::get(search_navigate))
-        .route("/api/copula/search/content", axum::routing::get(search_content))
+        .route(
+            "/api/copula/search/structure",
+            axum::routing::get(search_structure),
+        )
+        .route(
+            "/api/copula/search/navigate",
+            axum::routing::get(search_navigate),
+        )
+        .route(
+            "/api/copula/search/content",
+            axum::routing::get(search_content),
+        )
         .route("/api/copula/gaps", axum::routing::get(get_gaps))
         .route("/api/copula/analysis", axum::routing::get(get_analysis))
         .route("/api/copula/index", axum::routing::post(trigger_index))
         .route("/api/copula/export", axum::routing::post(export_graph))
-        .route("/api/copula/snapshots", axum::routing::get(list_snapshots).post(save_snapshot))
-        .route("/api/copula/snapshots/diff", axum::routing::get(diff_snapshots))
+        .route(
+            "/api/copula/snapshots",
+            axum::routing::get(list_snapshots).post(save_snapshot),
+        )
+        .route(
+            "/api/copula/snapshots/diff",
+            axum::routing::get(diff_snapshots),
+        )
         .route("/api/copula/health", axum::routing::get(get_health))
-        .route("/api/copula/config", axum::routing::get(get_config).put(update_config))
-        .route("/api/copula/config/sources", axum::routing::post(add_source).delete(remove_source))
-        .route("/api/copula/config/browse", axum::routing::get(browse_directory))
+        .route(
+            "/api/copula/config",
+            axum::routing::get(get_config).put(update_config),
+        )
+        .route(
+            "/api/copula/config/sources",
+            axum::routing::post(add_source).delete(remove_source),
+        )
+        .route(
+            "/api/copula/config/browse",
+            axum::routing::get(browse_directory),
+        )
         .layer(axum::extract::Extension(api_cache))
         .layer(axum::extract::Extension(scan_state))
         .layer(axum::extract::Extension(muse_store))
@@ -663,7 +708,11 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
                         }
                     },
                     Err(e) => {
-                        eprintln!("{} 코푸라 인덱서 초기화 실패 (무시함): {}", "경고:".yellow(), e);
+                        eprintln!(
+                            "{} 코푸라 인덱서 초기화 실패 (무시함): {}",
+                            "경고:".yellow(),
+                            e
+                        );
                     }
                 }
                 flag.store(false, std::sync::atomic::Ordering::Relaxed);

@@ -185,10 +185,8 @@ impl ComparisonResult {
         let avg_rounds = total_rounds.iter().sum::<f64>() / n as f64;
 
         // Aggregate research-specific metrics from all experiments
-        let all_experiments: Vec<&ExperimentRecord> = runs
-            .iter()
-            .flat_map(|r| r.experiments.iter())
-            .collect();
+        let all_experiments: Vec<&ExperimentRecord> =
+            runs.iter().flat_map(|r| r.experiments.iter()).collect();
 
         // Diagnosis accuracy: fraction of experiments where bottleneck was set
         let with_research: Vec<&&ExperimentRecord> = all_experiments
@@ -278,7 +276,9 @@ impl ComparisonReport {
 
     /// Save to file.
     pub fn save(&self, path: &Path) -> Result<(), String> {
-        let json = self.to_json().map_err(|e| format!("JSON serialization failed: {e}"))?;
+        let json = self
+            .to_json()
+            .map_err(|e| format!("JSON serialization failed: {e}"))?;
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)
                 .map_err(|e| format!("Failed to create output dir: {e}"))?;
@@ -296,10 +296,7 @@ impl ComparisonReport {
     /// Format as markdown summary table.
     pub fn to_markdown(&self) -> String {
         let mut md = String::new();
-        md.push_str(&format!(
-            "# Comparison Report: {}\n\n",
-            self.target
-        ));
+        md.push_str(&format!("# Comparison Report: {}\n\n", self.target));
         md.push_str(&format!("- Track: {}\n", self.track));
         md.push_str(&format!("- Repetitions: {}\n", self.repetitions));
         md.push_str(&format!("- Timestamp: {}\n\n", self.timestamp));
@@ -385,11 +382,7 @@ mod tests {
 
     #[test]
     fn comparison_result_aggregate() {
-        let runs = vec![
-            make_run(42.0, 10),
-            make_run(44.0, 12),
-            make_run(46.0, 8),
-        ];
+        let runs = vec![make_run(42.0, 10), make_run(44.0, 12), make_run(46.0, 8)];
         let result = ComparisonResult::aggregate("test", runs);
         assert!((result.avg_score - 44.0).abs() < 0.01);
         assert!((result.avg_rounds - 10.0).abs() < 0.01);
@@ -409,14 +402,8 @@ mod tests {
                 "no-research",
                 vec![make_run(40.0, 10), make_run(42.0, 12)],
             ),
-            ComparisonResult::aggregate(
-                "full",
-                vec![make_run(50.0, 8), make_run(48.0, 9)],
-            ),
-            ComparisonResult::aggregate(
-                "repo-only",
-                vec![make_run(45.0, 9), make_run(44.0, 10)],
-            ),
+            ComparisonResult::aggregate("full", vec![make_run(50.0, 8), make_run(48.0, 9)]),
+            ComparisonResult::aggregate("repo-only", vec![make_run(45.0, 9), make_run(44.0, 10)]),
         ];
         let report = ComparisonReport::from_results("test-target", "code", 2, results);
         assert_eq!(report.ranking, vec!["full", "repo-only", "no-research"]);

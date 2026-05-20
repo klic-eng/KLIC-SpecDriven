@@ -7,8 +7,8 @@
 use super::custom::CustomClient;
 use super::{LlmClient, LlmError, LlmProvider};
 use lazy_static::lazy_static;
-use serde::{Deserialize, Serialize};
 use lru::LruCache;
+use serde::{Deserialize, Serialize};
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::num::NonZeroUsize;
@@ -20,37 +20,27 @@ lazy_static! {
 }
 
 /// Model capability tier for provider selection.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 pub enum ModelTier {
     High,
+    #[default]
     Medium,
     Low,
 }
 
-impl Default for ModelTier {
-    fn default() -> Self {
-        ModelTier::Medium
-    }
-}
-
 /// Reasoning effort budget.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 pub enum ReasoningEffort {
     Low,
+    #[default]
     Medium,
     High,
     Max,
 }
 
-impl Default for ReasoningEffort {
-    fn default() -> Self {
-        ReasoningEffort::Medium
-    }
-}
-
 /// Delegation category — determines model tier, temperature, and reasoning effort.
 /// Based on oh-my-claudecode's delegation category system.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 pub enum DelegationCategory {
     /// Deep analysis, architecture, complex reasoning. Opus, temp 0.3, reasoning Max.
     Ultrabrain,
@@ -59,15 +49,10 @@ pub enum DelegationCategory {
     /// Creative writing, brainstorming. Sonnet, temp 0.9, reasoning Medium.
     Artistry,
     /// Technical writing, docs, standard implementation. Sonnet, temp 0.5, reasoning Medium.
+    #[default]
     Writing,
     /// Quick tasks, formatting, simple lookups. Haiku, temp 0.1, reasoning Low.
     Quick,
-}
-
-impl Default for DelegationCategory {
-    fn default() -> Self {
-        DelegationCategory::Writing
-    }
 }
 
 impl DelegationCategory {
@@ -176,8 +161,7 @@ fn try_local_client() -> Option<CustomClient> {
     if base_url.is_empty() {
         return None;
     }
-    let model = std::env::var("CUSTOM_LLM_MODEL")
-        .unwrap_or_else(|_| "llama3".to_string());
+    let model = std::env::var("CUSTOM_LLM_MODEL").unwrap_or_else(|_| "llama3".to_string());
     Some(CustomClient::new(String::new(), base_url, model))
 }
 
@@ -186,9 +170,7 @@ fn with_cache<F, R>(f: F) -> R
 where
     F: FnOnce(&mut LruCache<u64, String>) -> R,
 {
-    let mut cache = RESPONSE_CACHE
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let mut cache = RESPONSE_CACHE.lock().unwrap_or_else(|e| e.into_inner());
     f(&mut cache)
 }
 
@@ -268,7 +250,11 @@ impl LlmRouter {
 
     /// Send message with delegation category routing.
     #[allow(deprecated)]
-    pub fn send_message_category(&self, prompt: &str, category: DelegationCategory) -> Result<String, LlmError> {
+    pub fn send_message_category(
+        &self,
+        prompt: &str,
+        category: DelegationCategory,
+    ) -> Result<String, LlmError> {
         let tier = match category.model_tier() {
             ModelTier::High => TaskTier::Cloud,
             ModelTier::Medium => TaskTier::Cloud,
@@ -354,7 +340,10 @@ mod tests {
     fn test_cache_key_includes_tier() {
         let k1 = LlmRouter::cache_key("hello", TaskTier::Local);
         let k2 = LlmRouter::cache_key("hello", TaskTier::Cloud);
-        assert_ne!(k1, k2, "Same prompt with different tiers must have different keys");
+        assert_ne!(
+            k1, k2,
+            "Same prompt with different tiers must have different keys"
+        );
     }
 
     #[test]
@@ -397,12 +386,24 @@ mod tests {
 
     #[test]
     fn test_infer_category() {
-        assert_eq!(infer_category("review", 100), DelegationCategory::Ultrabrain);
+        assert_eq!(
+            infer_category("review", 100),
+            DelegationCategory::Ultrabrain
+        );
         assert_eq!(infer_category("list", 50), DelegationCategory::Quick);
-        assert_eq!(infer_category("brainstorm", 100), DelegationCategory::Artistry);
-        assert_eq!(infer_category("create", 100), DelegationCategory::VisualEngineering);
+        assert_eq!(
+            infer_category("brainstorm", 100),
+            DelegationCategory::Artistry
+        );
+        assert_eq!(
+            infer_category("create", 100),
+            DelegationCategory::VisualEngineering
+        );
         assert_eq!(infer_category("ship", 100), DelegationCategory::Writing);
-        assert_eq!(infer_category("unknown", 3000), DelegationCategory::Ultrabrain);
+        assert_eq!(
+            infer_category("unknown", 3000),
+            DelegationCategory::Ultrabrain
+        );
         assert_eq!(infer_category("unknown", 300), DelegationCategory::Writing);
         assert_eq!(infer_category("unknown", 50), DelegationCategory::Quick);
     }
@@ -410,8 +411,14 @@ mod tests {
     #[test]
     #[allow(deprecated)]
     fn test_tasktier_to_category() {
-        assert_eq!(DelegationCategory::from(TaskTier::Local), DelegationCategory::Quick);
-        assert_eq!(DelegationCategory::from(TaskTier::Cloud), DelegationCategory::Ultrabrain);
+        assert_eq!(
+            DelegationCategory::from(TaskTier::Local),
+            DelegationCategory::Quick
+        );
+        assert_eq!(
+            DelegationCategory::from(TaskTier::Cloud),
+            DelegationCategory::Ultrabrain
+        );
     }
 
     #[test]

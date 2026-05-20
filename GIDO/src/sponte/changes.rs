@@ -18,6 +18,10 @@ pub struct Change {
 
 impl Change {
     pub fn new(file: PathBuf, change_type: ChangeType, description: String) -> Self {
-        Self { file, change_type, description }
+        Self {
+            file,
+            change_type,
+            description,
+        }
     }
 }

@@ -26,11 +26,7 @@ fn render_bar(value: f64, max: f64, width: usize) -> String {
     }
     let filled = ((value / max).clamp(0.0, 1.0) * width as f64).round() as usize;
     let empty = width - filled;
-    format!(
-        "[{}{}]",
-        "#".repeat(filled),
-        "-".repeat(empty)
-    )
+    format!("[{}{}]", "#".repeat(filled), "-".repeat(empty))
 }
 
 /// Render a metric timeline as an ASCII sparkline.
@@ -81,9 +77,7 @@ pub fn render_metric_timeline(results: &[ExperimentResult], direction: &str) -> 
         "higher=better"
     };
 
-    format!(
-        "trend: {spark} ({dir_label}, {min:.2}..{max:.2})\n{markers}"
-    )
+    format!("trend: {spark} ({dir_label}, {min:.2}..{max:.2})\n{markers}")
 }
 
 /// Render a before/after metric comparison as a visual bar.
@@ -108,11 +102,11 @@ pub fn render_before_after(before: f64, after: f64, direction: &str) -> String {
     let after_pos = ((after - range_min) / range * width as f64).round() as usize;
 
     let mut bar: Vec<char> = vec![' '; width];
-    for i in 0..width {
-        let lo_idx = before_pos.min(after_pos);
-        let hi_idx = before_pos.max(after_pos);
+    let lo_idx = before_pos.min(after_pos);
+    let hi_idx = before_pos.max(after_pos);
+    for (i, c) in bar.iter_mut().enumerate() {
         if i >= lo_idx && i <= hi_idx {
-            bar[i] = '=';
+            *c = '=';
         }
     }
     // Place markers
@@ -149,9 +143,7 @@ pub fn render_before_after(before: f64, after: f64, direction: &str) -> String {
     };
 
     let bar_str: String = bar.into_iter().collect();
-    format!(
-        "{before:.1} [{bar_str}] {after:.1} ({delta_str} {arrow}) {dir_label}"
-    )
+    format!("{before:.1} [{bar_str}] {after:.1} ({delta_str} {arrow}) {dir_label}")
 }
 
 /// Render a dual-score gauge showing instrument readiness.
@@ -168,8 +160,8 @@ pub fn render_dual_score(score: f64, threshold: f64, name: &str, ready: bool) ->
     let thresh_pos = ((threshold / gauge_max).clamp(0.0, 1.0) * width as f64).round() as usize;
 
     let mut bar: Vec<char> = vec!['-'; width];
-    for i in 0..filled.min(width) {
-        bar[i] = '#';
+    for item in bar.iter_mut().take(filled.min(width)) {
+        *item = '#';
     }
     if thresh_pos < width {
         bar[thresh_pos] = '|';
@@ -218,9 +210,7 @@ pub fn render_verdict_distribution(keeps: usize, discards: usize, crashes: usize
 /// ```
 pub fn render_efficiency(avg_rq: f64, total_wasted: u32, avg_beliefs: f64) -> String {
     let bar = render_bar(avg_rq.clamp(0.0, 1.0), 1.0, 20);
-    format!(
-        "rq {bar} {avg_rq:.2}  waste:{total_wasted}  beliefs:{avg_beliefs:.1}/round"
-    )
+    format!("rq {bar} {avg_rq:.2}  waste:{total_wasted}  beliefs:{avg_beliefs:.1}/round")
 }
 
 #[cfg(test)]
@@ -275,7 +265,12 @@ mod tests {
         for window in chars.windows(2) {
             let i0 = SPARK_CHARS.iter().position(|&c| c == window[0]).unwrap();
             let i1 = SPARK_CHARS.iter().position(|&c| c == window[1]).unwrap();
-            assert!(i1 >= i0, "Expected non-decreasing sparkline, got {:?} at pos {}", chars, i0);
+            assert!(
+                i1 >= i0,
+                "Expected non-decreasing sparkline, got {:?} at pos {}",
+                chars,
+                i0
+            );
         }
     }
 

@@ -29,22 +29,22 @@ pub fn handle_harness(action: HarnessAction) -> Result<(), String> {
                 .unwrap_or_else(gido::gido_paths::harness_config_file);
 
             if !config_path.exists() {
-                return Err(format!(
-                    "설정 파일 없음: {}",
-                    config_path.display()
-                ));
+                return Err(format!("설정 파일 없음: {}", config_path.display()));
             }
 
             let config = gido::harness::HarnessConfig::load(&config_path)?;
             let project_root = gido::gido_paths::project_root();
 
             println!("{} Harness 전제조건 검사", "▶".cyan());
-            let report = gido::harness::precondition::PreconditionGate::run_all(
-                &config, &project_root,
-            );
+            let report =
+                gido::harness::precondition::PreconditionGate::run_all(&config, &project_root);
 
             for check in &report.checks {
-                let icon = if check.passed { "✓".green() } else { "✗".red() };
+                let icon = if check.passed {
+                    "✓".green()
+                } else {
+                    "✗".red()
+                };
                 println!("  {} {}: {}", icon, check.name, check.message);
             }
 
@@ -96,13 +96,22 @@ pub fn handle_harness(action: HarnessAction) -> Result<(), String> {
             let manifest = gido::harness::seal::load_manifest(&seals_path)?;
             let project_root = gido::gido_paths::project_root();
 
-            println!("{} 실링 무결성 검증 ({}개 파일, {} 기준)", "▶".cyan(), manifest.entries.len(), manifest.sealed_at);
+            println!(
+                "{} 실링 무결성 검증 ({}개 파일, {} 기준)",
+                "▶".cyan(),
+                manifest.entries.len(),
+                manifest.sealed_at
+            );
             let verification = gido::harness::seal::verify_seal(&manifest, &project_root);
 
             if verification.intact {
                 println!("  {} 모든 실링 파일 무결성 확인", "✓".green());
             } else {
-                println!("  {} {}건 위반 감지:", "✗".red(), verification.violations.len());
+                println!(
+                    "  {} {}건 위반 감지:",
+                    "✗".red(),
+                    verification.violations.len()
+                );
                 for v in &verification.violations {
                     let kind = match v.kind {
                         gido::harness::seal::ViolationKind::Modified => "수정됨",
@@ -131,7 +140,10 @@ pub fn handle_harness(action: HarnessAction) -> Result<(), String> {
             }
 
             println!("{} Harness 결과 ({}건)", "▶".cyan(), results.len());
-            println!("{:<5} {:<10} {:<10} {:<12} {}", "Iter", "SHA", "Verdict", "Metric", "Seal");
+            println!(
+                "{:<5} {:<10} {:<10} {:<12} Seal",
+                "Iter", "SHA", "Verdict", "Metric"
+            );
             println!("{}", "─".repeat(50));
 
             for r in &results {
@@ -141,14 +153,14 @@ pub fn handle_harness(action: HarnessAction) -> Result<(), String> {
                     "CRASH" => "CRASH".red(),
                     _ => r.verdict.normal(),
                 };
-                let seal = if r.seal_intact { "✓".green() } else { "✗".red() };
+                let seal = if r.seal_intact {
+                    "✓".green()
+                } else {
+                    "✗".red()
+                };
                 println!(
                     "{:<5} {:<10} {:<10} {:<12.4} {}",
-                    r.iteration,
-                    &r.commit_sha,
-                    verdict_icon,
-                    r.metric_value,
-                    seal,
+                    r.iteration, &r.commit_sha, verdict_icon, r.metric_value, seal,
                 );
             }
 

@@ -82,8 +82,7 @@ impl CopulaExporter {
 
     /// Export to the specified format.
     pub fn export(&self, format: ExportFormat, output_dir: &Path) -> Result<(), String> {
-        std::fs::create_dir_all(output_dir)
-            .map_err(|e| format!("Create output dir: {}", e))?;
+        std::fs::create_dir_all(output_dir).map_err(|e| format!("Create output dir: {}", e))?;
 
         match format {
             ExportFormat::Json => self.export_json(output_dir),
@@ -114,20 +113,18 @@ impl CopulaExporter {
                 .collect(),
         };
 
-        let json = serde_json::to_string_pretty(&export)
-            .map_err(|e| format!("Serialize graph: {}", e))?;
+        let json =
+            serde_json::to_string_pretty(&export).map_err(|e| format!("Serialize graph: {}", e))?;
 
         let path = output_dir.join("graph.json");
-        std::fs::write(&path, json)
-            .map_err(|e| format!("Write graph.json: {}", e))?;
+        std::fs::write(&path, json).map_err(|e| format!("Write graph.json: {}", e))?;
 
         Ok(())
     }
 
     fn export_obsidian(&self, output_dir: &Path) -> Result<(), String> {
         let wiki_dir = output_dir.join("wiki");
-        std::fs::create_dir_all(&wiki_dir)
-            .map_err(|e| format!("Create wiki dir: {}", e))?;
+        std::fs::create_dir_all(&wiki_dir).map_err(|e| format!("Create wiki dir: {}", e))?;
 
         // INDEX.md
         let mut index = String::from("# Copula Knowledge Graph\n\n");
@@ -140,7 +137,10 @@ impl CopulaExporter {
 
         for tree in &self.trees {
             let link = format!("{}-community", tree.community_id);
-            index.push_str(&format!("- [[{}|{}]] ({} nodes)\n", link, tree.root.title, tree.total_nodes));
+            index.push_str(&format!(
+                "- [[{}|{}]] ({} nodes)\n",
+                link, tree.root.title, tree.total_nodes
+            ));
         }
         index.push('\n');
 
@@ -150,7 +150,10 @@ impl CopulaExporter {
         // Community pages
         for tree in &self.trees {
             let base = safe_filename(&tree.community_id);
-            let filename = format!("{}-community.md", if base.is_empty() { "community" } else { &base });
+            let filename = format!(
+                "{}-community.md",
+                if base.is_empty() { "community" } else { &base }
+            );
             let mut page = format!("# {}\n\n", tree.root.title);
 
             for child in &tree.root.children {
@@ -174,10 +177,10 @@ impl CopulaExporter {
     }
 
     fn export_html(&self, output_dir: &Path) -> Result<(), String> {
-        let nodes_json = serde_json::to_string(&self.nodes)
-            .map_err(|e| format!("Serialize nodes: {}", e))?;
-        let edges_json = serde_json::to_string(&self.edges)
-            .map_err(|e| format!("Serialize edges: {}", e))?;
+        let nodes_json =
+            serde_json::to_string(&self.nodes).map_err(|e| format!("Serialize nodes: {}", e))?;
+        let edges_json =
+            serde_json::to_string(&self.edges).map_err(|e| format!("Serialize edges: {}", e))?;
 
         let html = format!(
             r#"<!DOCTYPE html>
@@ -212,8 +215,7 @@ new vis.Network(container, data, options);
         );
 
         let path = output_dir.join("graph.html");
-        std::fs::write(&path, html)
-            .map_err(|e| format!("Write graph.html: {}", e))?;
+        std::fs::write(&path, html).map_err(|e| format!("Write graph.html: {}", e))?;
 
         Ok(())
     }
@@ -262,9 +264,7 @@ mod tests {
     fn test_export_json() {
         let dir = TempDir::new().unwrap();
         let exporter = make_exporter(vec![make_node("n1"), make_node("n2")]);
-        exporter
-            .export(ExportFormat::Json, dir.path())
-            .unwrap();
+        exporter.export(ExportFormat::Json, dir.path()).unwrap();
 
         let json = std::fs::read_to_string(dir.path().join("graph.json")).unwrap();
         assert!(json.contains("n1"));
@@ -276,9 +276,7 @@ mod tests {
     fn test_export_obsidian() {
         let dir = TempDir::new().unwrap();
         let exporter = make_exporter(vec![make_node("n1")]);
-        exporter
-            .export(ExportFormat::Obsidian, dir.path())
-            .unwrap();
+        exporter.export(ExportFormat::Obsidian, dir.path()).unwrap();
 
         let index = std::fs::read_to_string(dir.path().join("wiki").join("INDEX.md")).unwrap();
         assert!(index.contains("Copula Knowledge Graph"));
@@ -291,9 +289,7 @@ mod tests {
             id: "gido://copula/code/src/lacuna/types.rs::LayerResult".to_string(),
             ..make_node("n1")
         }]);
-        exporter
-            .export(ExportFormat::Obsidian, dir.path())
-            .unwrap();
+        exporter.export(ExportFormat::Obsidian, dir.path()).unwrap();
 
         let wiki_dir = dir.path().join("wiki");
         let entries = std::fs::read_dir(&wiki_dir)
@@ -308,9 +304,7 @@ mod tests {
     fn test_export_html() {
         let dir = TempDir::new().unwrap();
         let exporter = make_exporter(vec![make_node("n1")]);
-        exporter
-            .export(ExportFormat::Html, dir.path())
-            .unwrap();
+        exporter.export(ExportFormat::Html, dir.path()).unwrap();
 
         let html = std::fs::read_to_string(dir.path().join("graph.html")).unwrap();
         assert!(html.contains("vis-network"));
@@ -321,9 +315,7 @@ mod tests {
     fn test_export_empty_graph() {
         let dir = TempDir::new().unwrap();
         let exporter = make_exporter(vec![]);
-        exporter
-            .export(ExportFormat::Json, dir.path())
-            .unwrap();
+        exporter.export(ExportFormat::Json, dir.path()).unwrap();
 
         let json = std::fs::read_to_string(dir.path().join("graph.json")).unwrap();
         assert!(json.contains("0"));
@@ -334,9 +326,7 @@ mod tests {
         let dir = TempDir::new().unwrap();
         let output = dir.path().join("output");
         let exporter = make_exporter(vec![make_node("n1")]);
-        exporter
-            .export(ExportFormat::Json, &output)
-            .unwrap();
+        exporter.export(ExportFormat::Json, &output).unwrap();
 
         assert!(output.join("graph.json").exists());
     }

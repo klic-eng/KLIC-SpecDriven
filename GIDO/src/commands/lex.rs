@@ -12,6 +12,8 @@ pub enum LexAction {
 
 pub fn handle_lex(action: LexAction) -> Result<(), String> {
     match action {
-        LexAction::Check { spec, staged } => gido::lex::gate::run_lex_check(spec.as_deref(), staged),
+        LexAction::Check { spec, staged } => {
+            gido::lex::gate::run_lex_check(spec.as_deref(), staged)
+        }
     }
 }

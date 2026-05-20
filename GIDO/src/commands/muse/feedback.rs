@@ -21,7 +21,8 @@ pub async fn accept_suggestion(id: &str, comment: Option<String>) -> Result<(), 
     // 2. Load suggestion from memvid (reuse shared singleton to avoid double flock)
     let store = gido::muse::shared_store::shared_muse_store()?;
     let values = store.get_json_by_scope("gido://muse/suggestion/").await?;
-    let suggestions: Vec<Suggestion> = values.into_iter()
+    let suggestions: Vec<Suggestion> = values
+        .into_iter()
         .filter_map(|v| serde_json::from_value(v).ok())
         .collect();
 
@@ -85,7 +86,8 @@ pub async fn reject_suggestion(id: &str, reason: Option<String>) -> Result<(), S
     // 2. Load suggestion from memvid (reuse shared singleton to avoid double flock)
     let store = gido::muse::shared_store::shared_muse_store()?;
     let values = store.get_json_by_scope("gido://muse/suggestion/").await?;
-    let suggestions: Vec<Suggestion> = values.into_iter()
+    let suggestions: Vec<Suggestion> = values
+        .into_iter()
         .filter_map(|v| serde_json::from_value(v).ok())
         .collect();
 

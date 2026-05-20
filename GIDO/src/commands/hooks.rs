@@ -667,8 +667,8 @@ fn build_copula_context() -> String {
             Ok(s) => s,
             Err(_) => return String::new(),
         };
-        let nodes: Vec<_> = store.all_nodes().iter().cloned().collect();
-        let edges: Vec<_> = store.all_edges().iter().cloned().collect();
+        let nodes = store.all_nodes().to_vec();
+        let edges = store.all_edges().to_vec();
 
         if nodes.is_empty() {
             return "## Copula Knowledge Graph\nNo indexed knowledge. Run `gido copula index` to build.\n".to_string();

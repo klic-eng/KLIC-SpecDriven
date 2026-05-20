@@ -3,7 +3,9 @@ use dialoguer::{Confirm, Input, Select};
 use gido::gido_paths;
 use gido::sponte::metric::GuardDef;
 use gido::sponte::orchestrator::check_claude_available;
-use gido::sponte::scaffold::{self, CodeTrackConfig, PolicyTrackConfig, SpecTrackConfig, TrackConfig};
+use gido::sponte::scaffold::{
+    self, CodeTrackConfig, PolicyTrackConfig, SpecTrackConfig, TrackConfig,
+};
 use gido::sponte::Track;
 
 fn parse_csv(s: &str) -> Vec<String> {
@@ -28,7 +30,11 @@ fn next_step_message(track: Track, project: &str) -> String {
             "policy track은 현재 setup까지만 지원됩니다. 생성된 goal.md / metric.toml을 검토하세요."
                 .to_string()
         }
-        _ => format!("`gido sponte run --track {} --project {}`", track.as_str(), project),
+        _ => format!(
+            "`gido sponte run --track {} --project {}`",
+            track.as_str(),
+            project
+        ),
     }
 }
 
@@ -88,7 +94,11 @@ fn interview_code_track() -> Result<TrackConfig, String> {
     // Task 5: Preset selection
     let presets = gido::sponte::presets::list_presets();
     let preset_names: Vec<String> = std::iter::once("커스텀 (직접 입력)".to_string())
-        .chain(presets.iter().map(|p| format!("{} — {}", p.name, p.description)))
+        .chain(
+            presets
+                .iter()
+                .map(|p| format!("{} — {}", p.name, p.description)),
+        )
         .collect();
 
     let preset_idx = Select::new()
@@ -438,10 +448,7 @@ fn update_gitignore() -> Result<(), String> {
     let project_root = gido::gido_paths::project_root();
     let gitignore_path = project_root.join(".gitignore");
 
-    let entries = [
-        ".gido/sponte/*/results/",
-        ".gido/sponte/*/backups/",
-    ];
+    let entries = [".gido/sponte/*/results/", ".gido/sponte/*/backups/"];
 
     let existing = std::fs::read_to_string(&gitignore_path).unwrap_or_default();
 

@@ -17,15 +17,24 @@ use super::metric::SpecWeights;
 ///
 /// If weights are provided, they scale the four category scores.
 /// Otherwise uses default weights (0.30, 0.25, 0.25, 0.20).
-pub fn evaluate_spec(target: &Path, weights: &SpecWeights, project_root: &Path) -> Result<f64, String> {
+pub fn evaluate_spec(
+    target: &Path,
+    weights: &SpecWeights,
+    project_root: &Path,
+) -> Result<f64, String> {
     let resolved = if target.is_absolute() {
         target.to_path_buf()
     } else {
         project_root.join(target)
     };
 
-    let content = std::fs::read_to_string(&resolved)
-        .map_err(|e| format!("Spec file not found: {} (resolved: {}, err: {e})", target.display(), resolved.display()))?;
+    let content = std::fs::read_to_string(&resolved).map_err(|e| {
+        format!(
+            "Spec file not found: {} (resolved: {}, err: {e})",
+            target.display(),
+            resolved.display()
+        )
+    })?;
 
     let structure = score_structure(&content);
     let clarity = score_clarity(&content);
@@ -33,7 +42,8 @@ pub fn evaluate_spec(target: &Path, weights: &SpecWeights, project_root: &Path) 
     let ears_rfc = score_ears_rfc(&content);
 
     // Normalize each category to 0.0-1.0, then apply weights
-    let total_weight = weights.trust_plus + weights.ears_compliance + weights.completeness + weights.constitution;
+    let total_weight =
+        weights.trust_plus + weights.ears_compliance + weights.completeness + weights.constitution;
     if total_weight == 0.0 {
         return Ok(0.0);
     }
@@ -52,25 +62,43 @@ fn score_structure(content: &str) -> u32 {
     let mut score = 0u32;
 
     // YAML frontmatter
-    if content.starts_with("---") { score += 5; }
+    if content.starts_with("---") {
+        score += 5;
+    }
     // name field
-    if content.contains("\nname:") || content.starts_with("name:") { score += 3; }
+    if content.contains("\nname:") || content.starts_with("name:") {
+        score += 3;
+    }
     // description
-    if content.contains("\ndescription:") { score += 2; }
+    if content.contains("\ndescription:") {
+        score += 2;
+    }
     // arguments
-    if content.contains("\narguments:") { score += 3; }
+    if content.contains("\narguments:") {
+        score += 3;
+    }
     // options
-    if content.contains("\noptions:") { score += 3; }
+    if content.contains("\noptions:") {
+        score += 3;
+    }
     // examples
-    if content.contains("\nexamples:") { score += 3; }
+    if content.contains("\nexamples:") {
+        score += 3;
+    }
     // workflows
-    if content.contains("\nworkflows:") { score += 2; }
+    if content.contains("\nworkflows:") {
+        score += 2;
+    }
     // Step sections (### Step)
     let step_count = content.matches("### Step").count();
-    if step_count >= 3 { score += 5; }
+    if step_count >= 3 {
+        score += 5;
+    }
     // Gate references
     let gate_count = content.matches("[Gate").count();
-    if gate_count >= 3 { score += 4; }
+    if gate_count >= 3 {
+        score += 4;
+    }
 
     score.min(30)
 }
@@ -79,20 +107,30 @@ fn score_clarity(content: &str) -> u32 {
     let mut score = 0u32;
 
     // Flow diagram with arrows
-    if content.contains('↓') { score += 5; }
+    if content.contains('↓') {
+        score += 5;
+    }
     // Tables (| rows)
     let table_rows = content.lines().filter(|l| l.starts_with('|')).count();
-    if table_rows >= 5 { score += 5; }
+    if table_rows >= 5 {
+        score += 5;
+    }
     // Code blocks
     let code_blocks = content.matches("```").count();
-    if code_blocks >= 4 { score += 5; }
+    if code_blocks >= 4 {
+        score += 5;
+    }
     // Conditional logic (--flag references)
     let flag_refs = content.matches("--").count();
-    if flag_refs >= 3 { score += 5; }
+    if flag_refs >= 3 {
+        score += 5;
+    }
     // Prohibitions
     let re = Regex::new(r"(?i)금지|하지 않|절대|NEVER|HARD-GATE").unwrap();
     let prohib_count = re.find_iter(content).count();
-    if prohib_count >= 3 { score += 5; }
+    if prohib_count >= 3 {
+        score += 5;
+    }
 
     score.min(25)
 }
@@ -102,19 +140,29 @@ fn score_completeness(content: &str) -> u32 {
 
     // Error handling
     let re_err = Regex::new(r"실패|오류|에러|fallback|폴백|재시도").unwrap();
-    if re_err.is_match(content) { score += 5; }
+    if re_err.is_match(content) {
+        score += 5;
+    }
     // Edge cases
     let re_edge = Regex::new(r"(?i)엣지|edge.case|세트|대안|변경.*요청|예외|경계").unwrap();
     let edge_count = re_edge.find_iter(content).count();
-    if edge_count >= 3 { score += 5; }
+    if edge_count >= 3 {
+        score += 5;
+    }
     // Output format
-    if content.contains("## 최종 출력") || content.contains("## Output") { score += 5; }
+    if content.contains("## 최종 출력") || content.contains("## Output") {
+        score += 5;
+    }
     // Related commands
-    if content.contains("related:") { score += 5; }
+    if content.contains("related:") {
+        score += 5;
+    }
     // Agent details
     let re_agent = Regex::new(r"에이전트.*호출|Agent.*도구|에이전트.*실행").unwrap();
     let agent_count = re_agent.find_iter(content).count();
-    if agent_count >= 3 { score += 5; }
+    if agent_count >= 3 {
+        score += 5;
+    }
 
     score.min(25)
 }
@@ -125,26 +173,36 @@ fn score_ears_rfc(content: &str) -> u32 {
     // RFC 2119 keywords
     let re_rfc = Regex::new(r"(?i)\bMUST\b|\bSHALL\b|\bSHOULD\b|\bMAY\b|반드시|해야 한다").unwrap();
     let rfc_count = re_rfc.find_iter(content).count();
-    if rfc_count >= 5 { score += 5; }
-    if rfc_count >= 10 { score += 3; }
+    if rfc_count >= 5 {
+        score += 5;
+    }
+    if rfc_count >= 10 {
+        score += 3;
+    }
     // WHEN/IF conditional patterns
     let re_when = Regex::new(r"(?i)\bWHEN\b|경우|시$|때$").unwrap();
     let when_count = re_when.find_iter(content).count();
-    if when_count >= 3 { score += 4; }
+    if when_count >= 3 {
+        score += 4;
+    }
     // Requirement IDs (G-XXX-XXX-NNN)
     let re_req = Regex::new(r"G-[A-Z]+-[A-Z]+-\d+").unwrap();
-    if re_req.is_match(content) { score += 4; }
+    if re_req.is_match(content) {
+        score += 4;
+    }
     // Tier markers
     let re_tier = Regex::new(r"🟢|🔵|🟡|🔴|MVP|Core|Product").unwrap();
-    if re_tier.is_match(content) { score += 4; }
+    if re_tier.is_match(content) {
+        score += 4;
+    }
 
     score.min(20)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::super::metric::SpecWeights;
+    use super::*;
     use std::io::Write;
 
     fn default_weights() -> SpecWeights {
@@ -178,7 +236,9 @@ mod tests {
     #[test]
     fn test_evaluate_rich_spec() {
         let mut tmp = tempfile::NamedTempFile::new().unwrap();
-        write!(tmp, r#"---
+        write!(
+            tmp,
+            r#"---
 name: test
 description: Test command
 arguments:
@@ -243,7 +303,9 @@ Output format here
 
 related:
   - other:command
-"#).unwrap();
+"#
+        )
+        .unwrap();
         let w = default_weights();
         let result = evaluate_spec(tmp.path(), &w, Path::new("/tmp"));
         assert!(result.is_ok());

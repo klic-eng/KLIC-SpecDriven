@@ -11,8 +11,8 @@ pub fn serialize_contract(contract: &LexContract) -> Result<String, toml::ser::E
 }
 
 pub fn write_contract(contract: &LexContract) -> Result<(), String> {
-    let serialized = serialize_contract(contract)
-        .map_err(|e| format!("계약 직렬화 실패: {}", e))?;
+    let serialized =
+        serialize_contract(contract).map_err(|e| format!("계약 직렬화 실패: {}", e))?;
     write_serialized_contract(&contract.meta.spec_id, &serialized)
 }
 

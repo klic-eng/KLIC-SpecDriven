@@ -92,8 +92,7 @@ impl InstinctCategory {
             InstinctCategory::Llm
         } else if lower.contains("compliance") || lower.contains("regulation") {
             InstinctCategory::Compliance
-        } else if lower.contains("devops") || lower.contains("deploy") || lower.contains("ci/cd")
-        {
+        } else if lower.contains("devops") || lower.contains("deploy") || lower.contains("ci/cd") {
             InstinctCategory::DevOps
         } else if lower.contains("template") {
             InstinctCategory::TemplateDesign
@@ -314,10 +313,7 @@ mod tests {
     fn test_evolution_thresholds() {
         // 진화 임계값: 300회 이상 발생 + 92% 이상 신뢰도
         assert_eq!(InstinctCategory::Testing.evolution_min_occurrences(), 300);
-        assert_eq!(
-            InstinctCategory::Debugging.evolution_min_occurrences(),
-            300
-        );
+        assert_eq!(InstinctCategory::Debugging.evolution_min_occurrences(), 300);
         assert_eq!(InstinctCategory::Testing.evolution_min_confidence(), 0.92);
     }
 
@@ -354,10 +350,7 @@ mod tests {
 
     #[test]
     fn test_instinct_category_new_variants_display() {
-        assert_eq!(
-            InstinctCategory::Architecture.to_string(),
-            "architecture"
-        );
+        assert_eq!(InstinctCategory::Architecture.to_string(), "architecture");
         assert_eq!(InstinctCategory::Frontend.to_string(), "frontend");
         assert_eq!(InstinctCategory::Api.to_string(), "api");
         assert_eq!(InstinctCategory::Llm.to_string(), "llm");
@@ -365,20 +358,14 @@ mod tests {
         assert_eq!(InstinctCategory::FileOrg.to_string(), "file-org");
         assert_eq!(InstinctCategory::Tooling.to_string(), "tooling");
         assert_eq!(InstinctCategory::GidoRules.to_string(), "gido-rules");
-        assert_eq!(
-            InstinctCategory::Serialization.to_string(),
-            "serialization"
-        );
+        assert_eq!(InstinctCategory::Serialization.to_string(), "serialization");
         assert_eq!(InstinctCategory::Compliance.to_string(), "compliance");
         assert_eq!(InstinctCategory::DevOps.to_string(), "devops");
         assert_eq!(
             InstinctCategory::TemplateDesign.to_string(),
             "template-design"
         );
-        assert_eq!(
-            InstinctCategory::AgentDesign.to_string(),
-            "agent-design"
-        );
+        assert_eq!(InstinctCategory::AgentDesign.to_string(), "agent-design");
         assert_eq!(
             InstinctCategory::StringHandling.to_string(),
             "string-handling"

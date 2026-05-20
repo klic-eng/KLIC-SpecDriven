@@ -68,10 +68,8 @@ fn test_build_modus_prompt_includes_hypothesis() {
 #[test]
 fn test_build_modus_prompt_includes_mem_summary() {
     let mut mem = Memory::default();
-    mem.confirmed_facts
-        .push("[R1] caching works".to_string());
-    mem.bad_patterns
-        .push("global state".to_string());
+    mem.confirmed_facts.push("[R1] caching works".to_string());
+    mem.bad_patterns.push("global state".to_string());
 
     let prompt = build_modus_prompt("hyp", "prog", &mem.to_markdown(), "UX", 2);
 
@@ -98,7 +96,8 @@ fn test_parse_modus_approve_case_insensitive() {
 
 #[test]
 fn test_parse_modus_reject() {
-    let output = "### Decision\nREJECT\n\n### Reasoning\n보안 관점에서 SQL 인젝션 취약점이 있습니다.\n";
+    let output =
+        "### Decision\nREJECT\n\n### Reasoning\n보안 관점에서 SQL 인젝션 취약점이 있습니다.\n";
 
     let decision = parse_modus_decision(output).unwrap();
     match decision {

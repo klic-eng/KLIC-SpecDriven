@@ -3,7 +3,9 @@ use std::path::PathBuf;
 use crate::gido_paths;
 use crate::muse::copula::config::CopulaConfig;
 
-use crate::muse::copula::indexers::{CodeIndexer, ConfigIndexer, DocsIndexer, GenericSourceIndexer, MappingIndexer, SpecIndexer};
+use crate::muse::copula::indexers::{
+    CodeIndexer, ConfigIndexer, DocsIndexer, GenericSourceIndexer, MappingIndexer, SpecIndexer,
+};
 use crate::muse::copula::manifest::Manifest;
 use crate::muse::copula::store::CopulaStore;
 
@@ -28,8 +30,7 @@ impl CopulaIndexer {
         let store = CopulaStore::new().await?;
         let gido_dir = gido_paths::gido_dir();
         let copula_dir = gido_dir.join("copula");
-        std::fs::create_dir_all(&copula_dir)
-            .map_err(|e| format!("Create copula dir: {}", e))?;
+        std::fs::create_dir_all(&copula_dir).map_err(|e| format!("Create copula dir: {}", e))?;
         let manifest_path = copula_dir.join("manifest.json");
         let manifest = Manifest::load_or_create(&manifest_path);
 
@@ -243,7 +244,11 @@ impl CopulaIndexer {
 
         let duration = start.elapsed().as_millis() as u64;
 
-        let sources_count = if custom_sources.is_empty() { 5 } else { 5 + custom_sources.len() };
+        let sources_count = if custom_sources.is_empty() {
+            5
+        } else {
+            5 + custom_sources.len()
+        };
         self.manifest.update_stats(
             self.store.node_count(),
             self.store.edge_count(),

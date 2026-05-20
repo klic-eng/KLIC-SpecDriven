@@ -54,10 +54,7 @@ impl PreconditionGate {
     pub fn check_branch(dir: &Path) -> CheckResult {
         match git_ops::branch_name(dir) {
             Ok(name) if PROTECTED_BRANCHES.contains(&name.as_str()) => {
-                CheckResult::fail(
-                    "branch",
-                    &format!("보호 브랜치 '{}'에서는 실행 불가", name),
-                )
+                CheckResult::fail("branch", &format!("보호 브랜치 '{}'에서는 실행 불가", name))
             }
             Ok(name) => CheckResult::pass("branch", &format!("브랜치: {}", name)),
             Err(e) => CheckResult::fail("branch", &format!("브랜치 확인 실패: {e}")),
@@ -98,10 +95,7 @@ impl PreconditionGate {
         }
 
         if empty_patterns.is_empty() {
-            CheckResult::pass(
-                "scope_files",
-                &format!("{}개 파일 매칭됨", total_matches),
-            )
+            CheckResult::pass("scope_files", &format!("{}개 파일 매칭됨", total_matches))
         } else {
             CheckResult::fail(
                 "scope_files",
@@ -136,16 +130,16 @@ impl PreconditionGate {
 
     /// 모든 전제조건 검사 실행
     pub fn run_all(config: &HarnessConfig, dir: &Path) -> PreconditionReport {
-        let mut checks = Vec::new();
-
-        checks.push(Self::check_git_repo(dir));
-        checks.push(Self::check_branch(dir));
-        checks.push(Self::check_clean_tree(dir));
-        checks.push(Self::check_scope_files_exist(&config.scope, dir));
-        checks.push(Self::check_metric_command(
-            &config.metric.command,
-            config.timeout_seconds,
-        ));
+        let mut checks = vec![
+            Self::check_git_repo(dir),
+            Self::check_branch(dir),
+            Self::check_clean_tree(dir),
+            Self::check_scope_files_exist(&config.scope, dir),
+            Self::check_metric_command(
+                &config.metric.command,
+                config.timeout_seconds,
+            ),
+        ];
 
         if let Some(ref guard) = config.guard {
             checks.push(Self::check_guard_command(
@@ -212,9 +206,7 @@ fn run_command_with_timeout(cmd: &str, timeout_seconds: u64) -> Result<String, S
             }
             #[cfg(not(unix))]
             {
-                let _ = Command::new("kill")
-                    .args([&pid.to_string()])
-                    .output();
+                let _ = Command::new("kill").args([&pid.to_string()]).output();
             }
             Err(format!(
                 "명령 타임아웃 ({}초): '{}'",

@@ -198,10 +198,7 @@ async fn test_phase5_feedback_store_operations() {
     let sug2_feedbacks = store.load_for_suggestion(sug_id_2).await.unwrap();
     assert_eq!(sug2_feedbacks.len(), 1);
 
-    let recent = store
-        .load_recent_for_suggestion(sug_id_1, 1)
-        .await
-        .unwrap();
+    let recent = store.load_recent_for_suggestion(sug_id_1, 1).await.unwrap();
     assert_eq!(recent.len(), 1);
 }
 

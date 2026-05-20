@@ -1,10 +1,8 @@
 use std::path::Path;
 
-use crate::muse::copula::types::{
-    Confidence, CopulaEdge, CopulaNode, EdgeType, NodeType,
-};
-use crate::muse::copula::uri::CopulaUriBuilder;
 use super::classify_domain;
+use crate::muse::copula::types::{Confidence, CopulaEdge, CopulaNode, EdgeType, NodeType};
+use crate::muse::copula::uri::CopulaUriBuilder;
 
 /// Indexes .gido/specs/*/requirements.md into Copula nodes and edges.
 pub struct SpecIndexer;
@@ -29,8 +27,8 @@ impl SpecIndexer {
         let mut nodes = Vec::new();
         let mut edges = Vec::new();
 
-        let entries = std::fs::read_dir(&specs_dir)
-            .map_err(|e| format!("Read specs dir: {}", e))?;
+        let entries =
+            std::fs::read_dir(&specs_dir).map_err(|e| format!("Read specs dir: {}", e))?;
 
         for entry in entries.flatten() {
             if !entry.file_type().map(|t| t.is_dir()).unwrap_or(false) {
@@ -170,19 +168,13 @@ impl SpecIndexer {
     /// Extract requirement ID from a line (e.g., G-SFR-AUTH-001).
     fn extract_requirement_id(line: &str) -> Option<String> {
         // Pattern: **[G-XXX-NNN]** or [G-XXX-NNN]
-        let re = regex_safe_match(line);
-        re
+        regex_safe_match(line)
     }
 
     /// Extract description text after the ID and tier keyword.
     fn extract_description(line: &str) -> String {
         // Remove tier icons
-        let s = line
-            .replace('🟢', "")
-            .replace('✅', "")
-            .replace('🔵', "")
-            .replace('🟡', "")
-            .replace('🔴', "");
+        let s = line.replace(['🟢', '✅', '🔵', '🟡', '🔴'], "");
 
         // Remove markdown bold markers around ID
         let s = s.replace("**[", "[").replace("]**", "]");
@@ -294,7 +286,9 @@ fn is_valid_req_id(id: &str) -> bool {
 }
 
 fn try_parse_req_id(text: &str) -> Option<String> {
-    let end = text.find(|c: char| !c.is_ascii_alphanumeric() && c != '-' && c != '_').unwrap_or(text.len().min(30));
+    let end = text
+        .find(|c: char| !c.is_ascii_alphanumeric() && c != '-' && c != '_')
+        .unwrap_or(text.len().min(30));
     if end < 8 {
         return None;
     }
@@ -312,11 +306,26 @@ mod tests {
 
     #[test]
     fn test_extract_tier() {
-        assert_eq!(SpecIndexer::extract_tier("🟢 **[G-SFR-AUTH-001]** MVP"), Some("mvp".to_string()));
-        assert_eq!(SpecIndexer::extract_tier("✅ **[G-SFR-AUTH-001]** MVP"), Some("mvp".to_string()));
-        assert_eq!(SpecIndexer::extract_tier("🔵 **[G-SFR-AUTH-002]** Core"), Some("core".to_string()));
-        assert_eq!(SpecIndexer::extract_tier("🟡 **[G-SFR-AUTH-003]** Product"), Some("product".to_string()));
-        assert_eq!(SpecIndexer::extract_tier("🔴 **[G-SFR-AUTH-004]** RFP"), Some("rfp".to_string()));
+        assert_eq!(
+            SpecIndexer::extract_tier("🟢 **[G-SFR-AUTH-001]** MVP"),
+            Some("mvp".to_string())
+        );
+        assert_eq!(
+            SpecIndexer::extract_tier("✅ **[G-SFR-AUTH-001]** MVP"),
+            Some("mvp".to_string())
+        );
+        assert_eq!(
+            SpecIndexer::extract_tier("🔵 **[G-SFR-AUTH-002]** Core"),
+            Some("core".to_string())
+        );
+        assert_eq!(
+            SpecIndexer::extract_tier("🟡 **[G-SFR-AUTH-003]** Product"),
+            Some("product".to_string())
+        );
+        assert_eq!(
+            SpecIndexer::extract_tier("🔴 **[G-SFR-AUTH-004]** RFP"),
+            Some("rfp".to_string())
+        );
         assert_eq!(SpecIndexer::extract_tier("normal text"), None);
     }
 
@@ -330,10 +339,7 @@ mod tests {
             SpecIndexer::extract_requirement_id("🟢 [G-SFR-AUTH-001] MVP"),
             Some("G-SFR-AUTH-001".to_string())
         );
-        assert_eq!(
-            SpecIndexer::extract_requirement_id("no id here"),
-            None
-        );
+        assert_eq!(SpecIndexer::extract_requirement_id("no id here"), None);
     }
 
     #[test]
@@ -448,9 +454,13 @@ WHEN 사용자가 로그인하면 시스템은 SHALL 토큰을 발급한다
         // G-SFR-FILE-001's description contains its own ID → should be filtered as self-loop
         let file1_uri = format!("gido://copula/spec/{}", "G-SFR-FILE-001");
         let file2_uri = format!("gido://copula/spec/{}", "G-SFR-FILE-002");
-        let cross_refs: Vec<_> = edges.iter()
+        let cross_refs: Vec<_> = edges
+            .iter()
             .filter(|e| e.edge_type == EdgeType::DependsOn)
             .collect();
-        assert!(!cross_refs.is_empty(), "Should have at least one DependsOn edge");
+        assert!(
+            !cross_refs.is_empty(),
+            "Should have at least one DependsOn edge"
+        );
     }
 }

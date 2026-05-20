@@ -2,13 +2,13 @@
 //!
 //! JSONL(기계용)과 Markdown(사람용) 사이의 동기화를 관리
 
+use crate::muse::memvid_store::MuseStore;
+use crate::muse::scopes::ScopeRegistry;
 use crate::muse::{
     markdown::{MarkdownEntry, MarkdownStorage, MarkdownType},
     state::{MarkdownFile, StorageState},
     types::Observation,
 };
-use crate::muse::memvid_store::MuseStore;
-use crate::muse::scopes::ScopeRegistry;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -43,7 +43,10 @@ impl SyncEngine {
     /// JSONL → Markdown 동기화
     pub async fn jsonl_to_markdown(&self) -> Result<(), String> {
         // 관찰 데이터를 로드
-        let observations = self.store.get_json_by_scope(ScopeRegistry::MUSE_OBSERVATION).await?;
+        let observations = self
+            .store
+            .get_json_by_scope(ScopeRegistry::MUSE_OBSERVATION)
+            .await?;
 
         // Markdown 파일에 추가
         let md_path = self.base_dir.join("memory.md");
@@ -138,16 +141,16 @@ pub struct MarkdownSync {
 impl MarkdownSync {
     /// 새 동기화 엔진 생성
     pub fn new(store: Arc<MuseStore>, md_storage: MarkdownStorage) -> Self {
-        Self {
-            store,
-            md_storage,
-        }
+        Self { store, md_storage }
     }
 
     /// observations.jsonl → MEMORY.md 동기화
     pub async fn sync_to_memory(&self) -> Result<(), String> {
         // 관찰 데이터 로드
-        let json_values = self.store.get_json_by_scope(ScopeRegistry::MUSE_OBSERVATION).await?;
+        let json_values = self
+            .store
+            .get_json_by_scope(ScopeRegistry::MUSE_OBSERVATION)
+            .await?;
 
         // Convert to Observation
         let observations: Vec<Observation> = json_values

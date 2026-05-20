@@ -41,7 +41,11 @@ THEN 시스템은 재인증을 요구한다
     assert_eq!(contract.meta.spec_id, "lex-spec");
     assert_eq!(contract.meta.version, "1.2.3");
     assert_eq!(
-        contract.artifacts.iter().map(|artifact| artifact.path.as_str()).collect::<Vec<_>>(),
+        contract
+            .artifacts
+            .iter()
+            .map(|artifact| artifact.path.as_str())
+            .collect::<Vec<_>>(),
         vec!["GIDO/src/lex/mod.rs", "GIDO/src/lex/mod.rs"]
     );
     assert_eq!(
@@ -52,11 +56,19 @@ THEN 시스템은 재인증을 요구한다
         ]
     );
     assert_eq!(
-        contract.tests.iter().map(|test| test.path.as_str()).collect::<Vec<_>>(),
+        contract
+            .tests
+            .iter()
+            .map(|test| test.path.as_str())
+            .collect::<Vec<_>>(),
         vec!["GIDO/src/lex/mod.rs", "GIDO/src/lex/mod.rs"]
     );
     assert_eq!(
-        contract.tests.iter().map(|test| test.kind.as_str()).collect::<Vec<_>>(),
+        contract
+            .tests
+            .iter()
+            .map(|test| test.kind.as_str())
+            .collect::<Vec<_>>(),
         vec![
             "trace:requirement_id=G-SFR-AUTH-001:tier=core:max_tier=core:requirement_tier=mvp",
             "trace:requirement_id=G-SER-AUTH-002:tier=core:max_tier=core:requirement_tier=core"
@@ -261,8 +273,14 @@ THEN 시스템은 토큰을 발급한다
         .expect("contract should build");
 
     assert!(!contract.verification.summary.contains("tests first proven"));
-    assert!(!contract.verification.summary.contains("logical correctness proven"));
-    assert!(!contract.verification.summary.contains("private overshoot proven"));
+    assert!(!contract
+        .verification
+        .summary
+        .contains("logical correctness proven"));
+    assert!(!contract
+        .verification
+        .summary
+        .contains("private overshoot proven"));
 }
 
 #[test]
@@ -371,11 +389,14 @@ THEN the system issues a token
         .arg("lex")
         .arg("check")
         .arg("lex-spec");
-    check.assert()
+    check
+        .assert()
         .failure()
         .stderr(predicate::str::contains("lex check failed"))
         .stderr(predicate::str::contains("GIDO/src/lex/mod.rs"))
-        .stderr(predicate::str::contains("unexpected public functions: login"));
+        .stderr(predicate::str::contains(
+            "unexpected public functions: login",
+        ));
 }
 
 #[test]
@@ -389,9 +410,10 @@ fn validate_command_fails_when_selected_spec_has_no_requirements_md() {
         .arg("spec")
         .arg("validate")
         .arg("missing-reqs");
-    cmd.assert()
-        .failure()
-        .stderr(predicate::str::contains("스펙 검증 실패").or(predicate::str::contains("requirements.md 없음")));
+    cmd.assert().failure().stderr(
+        predicate::str::contains("스펙 검증 실패")
+            .or(predicate::str::contains("requirements.md 없음")),
+    );
 }
 
 #[test]
@@ -456,9 +478,9 @@ THEN the system issues a token
         .env("GIDO_LEX_WRITE_FAIL", "1")
         .arg("spec")
         .arg("validate");
-    cmd.assert()
-        .failure()
-        .stderr(predicate::str::contains("injected lex contract write failure"));
+    cmd.assert().failure().stderr(predicate::str::contains(
+        "injected lex contract write failure",
+    ));
 
     assert!(!dir.path().join(".gido/contracts/a-first.toml").exists());
     assert!(!dir.path().join(".gido/contracts/b-second.toml").exists());
@@ -500,7 +522,7 @@ THEN the system issues a token
         .arg("spec")
         .arg("validate")
         .arg("lex-spec");
-    cmd.assert()
-        .failure()
-        .stderr(predicate::str::contains("injected lex contract write failure"));
+    cmd.assert().failure().stderr(predicate::str::contains(
+        "injected lex contract write failure",
+    ));
 }

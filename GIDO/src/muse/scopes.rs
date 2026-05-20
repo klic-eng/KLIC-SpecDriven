@@ -112,11 +112,20 @@ mod tests {
 
     #[test]
     fn test_base_removes_trailing_slash() {
-        assert_eq!(ScopeRegistry::base("gido://muse/observation/"), "gido://muse/observation");
+        assert_eq!(
+            ScopeRegistry::base("gido://muse/observation/"),
+            "gido://muse/observation"
+        );
         assert_eq!(ScopeRegistry::base("gido://kg/"), "gido://kg");
         // Verify all registry constants work
-        assert_eq!(ScopeRegistry::base(ScopeRegistry::MUSE_OBSERVATION), "gido://muse/observation");
-        assert_eq!(ScopeRegistry::base(ScopeRegistry::MUSE_SESSION), "gido://muse/session");
+        assert_eq!(
+            ScopeRegistry::base(ScopeRegistry::MUSE_OBSERVATION),
+            "gido://muse/observation"
+        );
+        assert_eq!(
+            ScopeRegistry::base(ScopeRegistry::MUSE_SESSION),
+            "gido://muse/session"
+        );
     }
 
     #[test]
@@ -147,7 +156,11 @@ mod tests {
     #[test]
     fn test_scopes_have_trailing_slash() {
         for scope in ScopeRegistry::all_scopes() {
-            assert!(scope.ends_with('/'), "Scope {} should have trailing slash", scope);
+            assert!(
+                scope.ends_with('/'),
+                "Scope {} should have trailing slash",
+                scope
+            );
         }
     }
 }

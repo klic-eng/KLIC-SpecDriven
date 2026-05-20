@@ -1,6 +1,6 @@
-use std::path::{Path, PathBuf};
 use clap::ValueEnum;
 use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum, Serialize, Deserialize)]
 pub enum Track {
@@ -43,7 +43,8 @@ impl Track {
     }
 
     pub fn experiments_path(&self, sponte_root: &Path, project: &str) -> PathBuf {
-        self.base_dir(sponte_root, project).join("experiments.jsonl")
+        self.base_dir(sponte_root, project)
+            .join("experiments.jsonl")
     }
 
     pub fn strategies_path(&self, sponte_root: &Path, project: &str) -> PathBuf {
@@ -51,7 +52,8 @@ impl Track {
     }
 
     pub fn strategy_log_path(&self, sponte_root: &Path, project: &str) -> PathBuf {
-        self.base_dir(sponte_root, project).join("strategy-log.jsonl")
+        self.base_dir(sponte_root, project)
+            .join("strategy-log.jsonl")
     }
 
     pub fn meta_path(&self, sponte_root: &Path, project: &str) -> PathBuf {

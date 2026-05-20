@@ -213,8 +213,13 @@ mod tests {
     #[test]
     fn test_generate_promoted_skill_has_frontmatter() {
         let gen = SkillGenerator::new();
-        let output =
-            gen.generate_promoted_skill("rust-error-handling", "skills", &["instinct_001"], 0.95, 896);
+        let output = gen.generate_promoted_skill(
+            "rust-error-handling",
+            "skills",
+            &["instinct_001"],
+            0.95,
+            896,
+        );
         assert!(output.starts_with("---\n"));
         assert!(output.contains("name: muse-skills:rust-error-handling"));
         assert!(output.contains("type: muse-generated"));

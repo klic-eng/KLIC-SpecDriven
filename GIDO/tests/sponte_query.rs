@@ -18,10 +18,7 @@ fn test_query_failures() {
 #[test]
 fn test_query_confirmed() {
     let mem = Memory {
-        confirmed_facts: vec![
-            "[R3] fact one".to_string(),
-            "[R7] fact two".to_string(),
-        ],
+        confirmed_facts: vec!["[R3] fact one".to_string(), "[R7] fact two".to_string()],
         ..Memory::default()
     };
 

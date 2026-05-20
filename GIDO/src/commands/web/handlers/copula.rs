@@ -348,7 +348,11 @@ fn export_files(format: &ExportFormat, output_dir: &std::path::Path) -> Vec<Stri
         ExportFormat::Json => vec![output_dir.join("graph.json").display().to_string()],
         ExportFormat::Html => vec![output_dir.join("graph.html").display().to_string()],
         ExportFormat::Obsidian => vec![
-            output_dir.join("wiki").join("INDEX.md").display().to_string(),
+            output_dir
+                .join("wiki")
+                .join("INDEX.md")
+                .display()
+                .to_string(),
             output_dir.join("wiki").display().to_string(),
         ],
     }
@@ -373,8 +377,12 @@ pub async fn get_graph(
 
     let mut nbt: HashMap<String, usize> = HashMap::new();
     let mut ebt: HashMap<String, usize> = HashMap::new();
-    for n in &nodes { *nbt.entry(format!("{:?}", n.node_type)).or_insert(0) += 1; }
-    for e in &edges { *ebt.entry(format!("{:?}", e.edge_type)).or_insert(0) += 1; }
+    for n in &nodes {
+        *nbt.entry(format!("{:?}", n.node_type)).or_insert(0) += 1;
+    }
+    for e in &edges {
+        *ebt.entry(format!("{:?}", e.edge_type)).or_insert(0) += 1;
+    }
 
     let communities = CommunityDetector::detect(&nodes, &edges);
     let hs = health(&nodes, &edges);
@@ -382,15 +390,23 @@ pub async fn get_graph(
     Ok(Json(GraphResponse {
         nodes: nodes.iter().map(node_resp).collect(),
         edges: edges.iter().map(edge_resp).collect(),
-        communities: communities.iter().map(|c| CommunityResponse {
-            id: c.id.clone(), label: c.label.clone(),
-            node_count: c.node_ids.len(), cohesion: c.cohesion,
-            node_ids: c.node_ids.clone(),
-        }).collect(),
+        communities: communities
+            .iter()
+            .map(|c| CommunityResponse {
+                id: c.id.clone(),
+                label: c.label.clone(),
+                node_count: c.node_ids.len(),
+                cohesion: c.cohesion,
+                node_ids: c.node_ids.clone(),
+            })
+            .collect(),
         health_score: hs,
         stats: GraphStats {
-            total_nodes: nodes.len(), total_edges: edges.len(),
-            total_communities: communities.len(), nodes_by_type: nbt, edges_by_type: ebt,
+            total_nodes: nodes.len(),
+            total_edges: edges.len(),
+            total_communities: communities.len(),
+            nodes_by_type: nbt,
+            edges_by_type: ebt,
         },
     }))
 }
@@ -402,21 +418,39 @@ pub async fn get_structure(
     let (nodes, _) = snapshot(&copula);
 
     let mut groups: HashMap<String, Vec<&CopulaNode>> = HashMap::new();
-    for n in &nodes { groups.entry(format!("{:?}", n.node_type)).or_default().push(n); }
+    for n in &nodes {
+        groups
+            .entry(format!("{:?}", n.node_type))
+            .or_default()
+            .push(n);
+    }
 
-    let mut children: Vec<TreeNode> = groups.into_iter()
+    let mut children: Vec<TreeNode> = groups
+        .into_iter()
         .map(|(t, ns)| TreeNode {
-            id: format!("type:{}", t), label: t.clone(),
-            children: ns.iter().map(|n| TreeNode {
-                id: n.id.clone(), label: n.label.clone(), children: vec![],
-            }).collect(),
-        }).collect();
+            id: format!("type:{}", t),
+            label: t.clone(),
+            children: ns
+                .iter()
+                .map(|n| TreeNode {
+                    id: n.id.clone(),
+                    label: n.label.clone(),
+                    children: vec![],
+                })
+                .collect(),
+        })
+        .collect();
     children.sort_by(|a, b| a.label.cmp(&b.label));
     let leaves: usize = children.iter().map(|c| c.children.len()).sum();
 
     Ok(Json(StructureResponse {
-        tree: TreeNode { id: "copula://root".into(), label: "Copula Knowledge Graph".into(), children },
-        depth: 2, total_leaves: leaves,
+        tree: TreeNode {
+            id: "copula://root".into(),
+            label: "Copula Knowledge Graph".into(),
+            children,
+        },
+        depth: 2,
+        total_leaves: leaves,
     }))
 }
 
@@ -426,11 +460,18 @@ pub async fn get_communities(
     let copula = open_copula(store).await?;
     let (nodes, edges) = snapshot(&copula);
     let communities = CommunityDetector::detect(&nodes, &edges);
-    Ok(Json(communities.iter().map(|c| CommunityResponse {
-        id: c.id.clone(), label: c.label.clone(),
-        node_count: c.node_ids.len(), cohesion: c.cohesion,
-        node_ids: c.node_ids.clone(),
-    }).collect::<Vec<_>>()))
+    Ok(Json(
+        communities
+            .iter()
+            .map(|c| CommunityResponse {
+                id: c.id.clone(),
+                label: c.label.clone(),
+                node_count: c.node_ids.len(),
+                cohesion: c.cohesion,
+                node_ids: c.node_ids.clone(),
+            })
+            .collect::<Vec<_>>(),
+    ))
 }
 
 pub async fn search(
@@ -440,8 +481,11 @@ pub async fn search(
     let query = q.q.unwrap_or_default();
     if query.is_empty() {
         return Ok(Json(SearchResponse {
-            results: vec![], total: 0, query,
-            communities: vec![], tokens_used: None,
+            results: vec![],
+            total: 0,
+            query,
+            communities: vec![],
+            tokens_used: None,
         }));
     }
     let copula = open_copula(store).await?;
@@ -454,15 +498,21 @@ pub async fn search(
         if let Some(node) = copula.get_node(&m.node_id) {
             results.push(NodeResponse {
                 relevance: Some(m.relevance),
-                path: if m.path.is_empty() { None } else { Some(m.path.clone()) },
-                ..node_resp(&node)
+                path: if m.path.is_empty() {
+                    None
+                } else {
+                    Some(m.path.clone())
+                },
+                ..node_resp(node)
             });
         }
     }
 
     let total = results.len();
     Ok(Json(SearchResponse {
-        results, total, query,
+        results,
+        total,
+        query,
         communities: result.matched_communities,
         tokens_used: Some(result.tokens_used),
     }))
@@ -474,12 +524,21 @@ pub async fn get_gaps(
     let copula = open_copula(store).await?;
     let (nodes, edges) = snapshot(&copula);
     let gaps = GapDetector::detect(&nodes, &edges);
-    let items: Vec<GapItem> = gaps.iter().map(|g| GapItem {
-        node_id: g.node_id.clone(), node_type: format!("{:?}", g.node_type),
-        gap_type: format!("{:?}", g.gap_type), severity: format!("{:?}", g.severity),
-        description: g.description.clone(), suggestion: g.suggestion.clone(),
-    }).collect();
-    Ok(Json(GapsResponse { total: items.len(), gaps: items }))
+    let items: Vec<GapItem> = gaps
+        .iter()
+        .map(|g| GapItem {
+            node_id: g.node_id.clone(),
+            node_type: format!("{:?}", g.node_type),
+            gap_type: format!("{:?}", g.gap_type),
+            severity: format!("{:?}", g.severity),
+            description: g.description.clone(),
+            suggestion: g.suggestion.clone(),
+        })
+        .collect();
+    Ok(Json(GapsResponse {
+        total: items.len(),
+        gaps: items,
+    }))
 }
 
 pub async fn get_analysis(
@@ -492,19 +551,34 @@ pub async fn get_analysis(
     let surprising = SurprisingDetector::detect(&comms, &edges);
     let lints = CopulaLinter::lint(&nodes, &edges);
     Ok(Json(AnalysisResponse {
-        god_nodes: gods.iter().map(|g| GodNodeItem {
-            node_id: g.node.id.clone(), label: g.node.label.clone(),
-            connection_count: g.incoming_edges + g.outgoing_edges, risk_score: g.risk_score,
-        }).collect(),
-        surprising_connections: surprising.iter().map(|s| SurprisingItem {
-            source_id: s.edge.source.clone(), target_id: s.edge.target.clone(),
-            surprising_score: s.surprising_score, reason: s.reason.clone(),
-        }).collect(),
-        lint_issues: lints.iter().map(|l| LintItem {
-            severity: format!("{:?}", l.severity), rule: l.rule.clone(),
-            description: l.description.clone(), location: l.location.clone(),
-            fix_suggestion: l.fix_suggestion.clone(),
-        }).collect(),
+        god_nodes: gods
+            .iter()
+            .map(|g| GodNodeItem {
+                node_id: g.node.id.clone(),
+                label: g.node.label.clone(),
+                connection_count: g.incoming_edges + g.outgoing_edges,
+                risk_score: g.risk_score,
+            })
+            .collect(),
+        surprising_connections: surprising
+            .iter()
+            .map(|s| SurprisingItem {
+                source_id: s.edge.source.clone(),
+                target_id: s.edge.target.clone(),
+                surprising_score: s.surprising_score,
+                reason: s.reason.clone(),
+            })
+            .collect(),
+        lint_issues: lints
+            .iter()
+            .map(|l| LintItem {
+                severity: format!("{:?}", l.severity),
+                rule: l.rule.clone(),
+                description: l.description.clone(),
+                location: l.location.clone(),
+                fix_suggestion: l.fix_suggestion.clone(),
+            })
+            .collect(),
         health_score: health(&nodes, &edges),
     }))
 }
@@ -523,21 +597,27 @@ pub async fn trigger_index(
     }
 
     indexing_flag.store(true, std::sync::atomic::Ordering::Relaxed);
-    let mut indexer = CopulaIndexer::new().await
-        .map_err(|e| {
-            indexing_flag.store(false, std::sync::atomic::Ordering::Relaxed);
-            (StatusCode::INTERNAL_SERVER_ERROR, format!("Copula indexer: {}", e))
-        })?;
-    let result = indexer.index_smart().await
-        .map_err(|e| {
-            indexing_flag.store(false, std::sync::atomic::Ordering::Relaxed);
-            (StatusCode::INTERNAL_SERVER_ERROR, format!("Copula indexing: {}", e))
-        })?;
+    let mut indexer = CopulaIndexer::new().await.map_err(|e| {
+        indexing_flag.store(false, std::sync::atomic::Ordering::Relaxed);
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Copula indexer: {}", e),
+        )
+    })?;
+    let result = indexer.index_smart().await.map_err(|e| {
+        indexing_flag.store(false, std::sync::atomic::Ordering::Relaxed);
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Copula indexing: {}", e),
+        )
+    })?;
     indexing_flag.store(false, std::sync::atomic::Ordering::Relaxed);
     Ok(Json(IndexResponse {
-        success: true, message: "Indexing completed".into(),
+        success: true,
+        message: "Indexing completed".into(),
         stats: Some(IndexStats {
-            nodes_added: result.nodes_added, edges_added: result.edges_added,
+            nodes_added: result.nodes_added,
+            edges_added: result.edges_added,
             duration_ms: result.duration_ms,
         }),
     }))
@@ -548,11 +628,18 @@ pub async fn export_graph(
     Json(body): Json<ExportRequest>,
 ) -> Result<Json<ExportResponse>, (StatusCode, String)> {
     let format_name = body.format;
-    let format = parse_export_format(&format_name)
-        .ok_or_else(|| (StatusCode::BAD_REQUEST, format!("Unknown export format: {}", format_name)))?;
-    let copula = open_copula(store)
-        .await
-        .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "Failed to open Copula store".to_string()))?;
+    let format = parse_export_format(&format_name).ok_or_else(|| {
+        (
+            StatusCode::BAD_REQUEST,
+            format!("Unknown export format: {}", format_name),
+        )
+    })?;
+    let copula = open_copula(store).await.map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Failed to open Copula store".to_string(),
+        )
+    })?;
     let exporter = CopulaExporter::from_store(&copula).await;
     let output_dir = copula_export_dir().join(format_name.to_lowercase());
     exporter
@@ -561,7 +648,11 @@ pub async fn export_graph(
 
     Ok(Json(ExportResponse {
         success: true,
-        message: format!("{} export completed: {}", format_name.to_uppercase(), output_dir.display()),
+        message: format!(
+            "{} export completed: {}",
+            format_name.to_uppercase(),
+            output_dir.display()
+        ),
         format: format_name,
         output_dir: output_dir.display().to_string(),
         files: export_files(&format, &output_dir),
@@ -571,9 +662,12 @@ pub async fn export_graph(
 pub async fn save_snapshot(
     Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<SnapshotSaveResponse>, (StatusCode, String)> {
-    let copula = open_copula(store)
-        .await
-        .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "Failed to open Copula store".to_string()))?;
+    let copula = open_copula(store).await.map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Failed to open Copula store".to_string(),
+        )
+    })?;
     let (nodes, edges) = snapshot(&copula);
     let manager = SnapshotManager::new(copula_snapshot_dir());
     let path = manager
@@ -609,7 +703,10 @@ pub async fn diff_snapshots() -> Result<Json<SnapshotDiffResponse>, (StatusCode,
     let manager = SnapshotManager::new(copula_snapshot_dir());
     let snapshots = manager.list_snapshots(2);
     if snapshots.len() < 2 {
-        return Err((StatusCode::NOT_FOUND, "Need at least two snapshots to diff".to_string()));
+        return Err((
+            StatusCode::NOT_FOUND,
+            "Need at least two snapshots to diff".to_string(),
+        ));
     }
 
     let after_path = &snapshots[0];
@@ -639,14 +736,24 @@ pub async fn get_health(
 ) -> Result<impl IntoResponse, StatusCode> {
     let copula = open_copula(store).await?;
     let (nodes, edges) = snapshot(&copula);
-    let coverage = if nodes.is_empty() { 0.0 } else {
-        let srcs: std::collections::HashSet<&str> = edges.iter().map(|e| e.source.as_str()).collect();
-        let tgts: std::collections::HashSet<&str> = edges.iter().map(|e| e.target.as_str()).collect();
-        nodes.iter().filter(|n| srcs.contains(n.id.as_str()) || tgts.contains(n.id.as_str())).count() as f64 / nodes.len() as f64
+    let coverage = if nodes.is_empty() {
+        0.0
+    } else {
+        let srcs: std::collections::HashSet<&str> =
+            edges.iter().map(|e| e.source.as_str()).collect();
+        let tgts: std::collections::HashSet<&str> =
+            edges.iter().map(|e| e.target.as_str()).collect();
+        nodes
+            .iter()
+            .filter(|n| srcs.contains(n.id.as_str()) || tgts.contains(n.id.as_str()))
+            .count() as f64
+            / nodes.len() as f64
     };
     Ok(Json(HealthResponse {
-        score: health(&nodes, &edges), total_nodes: nodes.len(),
-        total_edges: edges.len(), coverage,
+        score: health(&nodes, &edges),
+        total_nodes: nodes.len(),
+        total_edges: edges.len(),
+        coverage,
     }))
 }
 
@@ -675,20 +782,31 @@ pub async fn search_navigate(
     let engine = CopulaSearch::new(copula);
     let tree_nodes = engine.navigate(&query);
 
-    let sections: Vec<NavigateSection> = tree_nodes.iter().map(|tn| {
-        let children: Vec<NavigateLeaf> = tn.children.iter().map(|leaf| NavigateLeaf {
-            title: leaf.title.clone(),
-            node_id: leaf.node_id.clone(),
-            summary: leaf.summary.clone(),
-            confidence: leaf.confidence.as_ref().map(|c| format!("{:?}", c)),
-        }).collect();
-        NavigateSection {
-            title: tn.title.clone(),
-            node_id: if tn.node_id.is_empty() { None } else { Some(tn.node_id.clone()) },
-            summary: tn.summary.clone(),
-            children,
-        }
-    }).collect();
+    let sections: Vec<NavigateSection> = tree_nodes
+        .iter()
+        .map(|tn| {
+            let children: Vec<NavigateLeaf> = tn
+                .children
+                .iter()
+                .map(|leaf| NavigateLeaf {
+                    title: leaf.title.clone(),
+                    node_id: leaf.node_id.clone(),
+                    summary: leaf.summary.clone(),
+                    confidence: leaf.confidence.as_ref().map(|c| format!("{:?}", c)),
+                })
+                .collect();
+            NavigateSection {
+                title: tn.title.clone(),
+                node_id: if tn.node_id.is_empty() {
+                    None
+                } else {
+                    Some(tn.node_id.clone())
+                },
+                summary: tn.summary.clone(),
+                children,
+            }
+        })
+        .collect();
 
     Ok(Json(NavigateResponse { sections, query }))
 }
@@ -701,28 +819,38 @@ pub async fn search_content(
 ) -> Result<impl IntoResponse, StatusCode> {
     let ids_str = q.ids.unwrap_or_default();
     if ids_str.is_empty() {
-        return Ok(Json(ContentResponse { nodes: vec![], total: 0 }));
+        return Ok(Json(ContentResponse {
+            nodes: vec![],
+            total: 0,
+        }));
     }
-    let ids: Vec<String> = ids_str.split(',')
+    let ids: Vec<String> = ids_str
+        .split(',')
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
         .collect();
     if ids.is_empty() {
-        return Ok(Json(ContentResponse { nodes: vec![], total: 0 }));
+        return Ok(Json(ContentResponse {
+            nodes: vec![],
+            total: 0,
+        }));
     }
 
     let copula = open_copula(store).await?;
     let engine = CopulaSearch::new(copula);
     let content = engine.get_content(&ids).await;
 
-    let nodes: Vec<ContentNode> = content.iter().map(|(node, text)| ContentNode {
-        id: node.id.clone(),
-        label: node.label.clone(),
-        node_type: format!("{:?}", node.node_type),
-        confidence: format!("{:?}", node.confidence),
-        summary: node.summary.clone(),
-        content: text.clone(),
-    }).collect();
+    let nodes: Vec<ContentNode> = content
+        .iter()
+        .map(|(node, text)| ContentNode {
+            id: node.id.clone(),
+            label: node.label.clone(),
+            node_type: format!("{:?}", node.node_type),
+            confidence: format!("{:?}", node.confidence),
+            summary: node.summary.clone(),
+            content: text.clone(),
+        })
+        .collect();
     let total = nodes.len();
     Ok(Json(ContentResponse { nodes, total }))
 }
@@ -747,12 +875,16 @@ pub async fn get_config() -> Result<Json<ConfigResponse>, (StatusCode, String)> 
     let config = gido::muse::copula::config::CopulaConfig::load_or_create();
     Ok(Json(ConfigResponse {
         auto_index_on_start: config.auto_index_on_start,
-        sources: config.sources.iter().map(|s| SourceConfigResponse {
-            name: s.name.clone(),
-            path: s.path.clone(),
-            language: s.language.to_string(),
-            enabled: s.enabled,
-        }).collect(),
+        sources: config
+            .sources
+            .iter()
+            .map(|s| SourceConfigResponse {
+                name: s.name.clone(),
+                path: s.path.clone(),
+                language: s.language.to_string(),
+                enabled: s.enabled,
+            })
+            .collect(),
     }))
 }
 
@@ -768,16 +900,21 @@ pub async fn update_config(
     if let Some(auto) = body.auto_index_on_start {
         config.auto_index_on_start = auto;
     }
-    config.save()
+    config
+        .save()
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))?;
     Ok(Json(ConfigResponse {
         auto_index_on_start: config.auto_index_on_start,
-        sources: config.sources.iter().map(|s| SourceConfigResponse {
-            name: s.name.clone(),
-            path: s.path.clone(),
-            language: s.language.to_string(),
-            enabled: s.enabled,
-        }).collect(),
+        sources: config
+            .sources
+            .iter()
+            .map(|s| SourceConfigResponse {
+                name: s.name.clone(),
+                path: s.path.clone(),
+                language: s.language.to_string(),
+                enabled: s.enabled,
+            })
+            .collect(),
     }))
 }
 
@@ -792,26 +929,37 @@ pub struct AddSourceRequest {
 pub async fn add_source(
     Json(body): Json<AddSourceRequest>,
 ) -> Result<Json<ConfigResponse>, (StatusCode, String)> {
-    let language = parse_language(&body.language)
-        .ok_or_else(|| (StatusCode::BAD_REQUEST, format!("Unknown language: {}", body.language)))?;
+    let language = parse_language(&body.language).ok_or_else(|| {
+        (
+            StatusCode::BAD_REQUEST,
+            format!("Unknown language: {}", body.language),
+        )
+    })?;
 
     let mut config = gido::muse::copula::config::CopulaConfig::load_or_create();
-    config.add_source(gido::muse::copula::config::SourceEntry {
-        name: body.name,
-        path: body.path,
-        language,
-        enabled: body.enabled.unwrap_or(true),
-    }).map_err(|e| (StatusCode::CONFLICT, e))?;
-    config.save()
+    config
+        .add_source(gido::muse::copula::config::SourceEntry {
+            name: body.name,
+            path: body.path,
+            language,
+            enabled: body.enabled.unwrap_or(true),
+        })
+        .map_err(|e| (StatusCode::CONFLICT, e))?;
+    config
+        .save()
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))?;
     Ok(Json(ConfigResponse {
         auto_index_on_start: config.auto_index_on_start,
-        sources: config.sources.iter().map(|s| SourceConfigResponse {
-            name: s.name.clone(),
-            path: s.path.clone(),
-            language: s.language.to_string(),
-            enabled: s.enabled,
-        }).collect(),
+        sources: config
+            .sources
+            .iter()
+            .map(|s| SourceConfigResponse {
+                name: s.name.clone(),
+                path: s.path.clone(),
+                language: s.language.to_string(),
+                enabled: s.enabled,
+            })
+            .collect(),
     }))
 }
 
@@ -825,18 +973,26 @@ pub async fn remove_source(
 ) -> Result<Json<ConfigResponse>, (StatusCode, String)> {
     let mut config = gido::muse::copula::config::CopulaConfig::load_or_create();
     if !config.remove_source(&q.name) {
-        return Err((StatusCode::NOT_FOUND, format!("Source '{}' not found", q.name)));
+        return Err((
+            StatusCode::NOT_FOUND,
+            format!("Source '{}' not found", q.name),
+        ));
     }
-    config.save()
+    config
+        .save()
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))?;
     Ok(Json(ConfigResponse {
         auto_index_on_start: config.auto_index_on_start,
-        sources: config.sources.iter().map(|s| SourceConfigResponse {
-            name: s.name.clone(),
-            path: s.path.clone(),
-            language: s.language.to_string(),
-            enabled: s.enabled,
-        }).collect(),
+        sources: config
+            .sources
+            .iter()
+            .map(|s| SourceConfigResponse {
+                name: s.name.clone(),
+                path: s.path.clone(),
+                language: s.language.to_string(),
+                enabled: s.enabled,
+            })
+            .collect(),
     }))
 }
 
@@ -849,11 +1005,13 @@ pub struct BrowseQuery {
 pub async fn browse_directory(
     Query(q): Query<BrowseQuery>,
 ) -> Result<Json<Vec<gido::muse::copula::config::DirEntry>>, (StatusCode, String)> {
-    use gido::muse::copula::config::browse_dir;
     use gido::gido_paths;
+    use gido::muse::copula::config::browse_dir;
 
-    let base = q.path.as_deref()
-        .map(|p| std::path::PathBuf::from(p))
+    let base = q
+        .path
+        .as_deref()
+        .map(std::path::PathBuf::from)
         .unwrap_or_else(gido_paths::project_root);
 
     let depth = q.depth.unwrap_or(2).min(4);

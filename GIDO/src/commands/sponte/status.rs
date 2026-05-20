@@ -14,7 +14,10 @@ pub fn handle_status() -> Result<(), String> {
     let read_dir = match std::fs::read_dir(&sponte_root) {
         Ok(rd) => rd,
         Err(_) => {
-            println!("  {}", "sponte 디렉토리 없음. `gido sponte setup`으로 시작하세요.".dimmed());
+            println!(
+                "  {}",
+                "sponte 디렉토리 없음. `gido sponte setup`으로 시작하세요.".dimmed()
+            );
             return Ok(());
         }
     };

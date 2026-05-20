@@ -92,8 +92,7 @@ impl MetricConfig {
     pub fn load(path: &Path) -> Result<Self, String> {
         let content = std::fs::read_to_string(path)
             .map_err(|e| format!("metric_definition.toml 읽기 실패: {e}"))?;
-        toml::from_str(&content)
-            .map_err(|e| format!("metric_definition.toml 파싱 실패: {e}"))
+        toml::from_str(&content).map_err(|e| format!("metric_definition.toml 파싱 실패: {e}"))
     }
 
     /// Dual-Score 모드인지 확인
@@ -180,10 +179,12 @@ impl MetricConfig {
             .captures(&combined)
             .and_then(|c| c.get(1))
             .and_then(|m| m.as_str().parse::<f64>().ok())
-            .ok_or_else(|| format!(
-                "instrument 점수 추출 실패: 패턴 '{}' 이 출력에서 매치되지 않음",
-                inst.extract_pattern
-            ))?;
+            .ok_or_else(|| {
+                format!(
+                    "instrument 점수 추출 실패: 패턴 '{}' 이 출력에서 매치되지 않음",
+                    inst.extract_pattern
+                )
+            })?;
 
         Ok((score >= inst.threshold, score))
     }

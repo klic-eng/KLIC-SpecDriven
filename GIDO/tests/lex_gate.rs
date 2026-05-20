@@ -29,15 +29,15 @@ fn gate_reports_missing_public_function_and_public_overshoot() {
 
     assert!(!report.passed);
     assert!(report.summary.contains("missing public functions: logout"));
-    assert!(report.summary.contains("unexpected public functions: health_check"));
+    assert!(report
+        .summary
+        .contains("unexpected public functions: health_check"));
     assert_eq!(report.findings.len(), 2);
     assert!(report.findings.iter().any(|finding| {
-        finding.kind == LexFindingKind::MissingPublicFunction
-            && finding.message.contains("logout")
+        finding.kind == LexFindingKind::MissingPublicFunction && finding.message.contains("logout")
     }));
     assert!(report.findings.iter().any(|finding| {
-        finding.kind == LexFindingKind::PublicOvershoot
-            && finding.message.contains("health_check")
+        finding.kind == LexFindingKind::PublicOvershoot && finding.message.contains("health_check")
     }));
 }
 
@@ -56,7 +56,6 @@ fn parse_failure_is_blocking_for_contract_target_files() {
         "warn"
     );
 }
-
 
 #[test]
 fn format_report_labels_findings_by_kind() {
@@ -130,9 +129,15 @@ from subprocess import Popen
 from app import service
 "#;
 
-    assert!(maybe_has_forbidden_import(rust_source, "std::process::Command"));
+    assert!(maybe_has_forbidden_import(
+        rust_source,
+        "std::process::Command"
+    ));
     assert!(maybe_has_forbidden_import(python_source, "subprocess"));
-    assert!(!maybe_has_forbidden_import(rust_source, "tokio::process::Command"));
+    assert!(!maybe_has_forbidden_import(
+        rust_source,
+        "tokio::process::Command"
+    ));
     assert!(!maybe_has_forbidden_import(python_source, "asyncio"));
 }
 
@@ -144,7 +149,9 @@ fn pre_commit_hook_runs_lex_after_sync_block() {
         .join(".gido/hooks/git/pre-commit.sh");
     let hook = fs::read_to_string(hook_path).expect("pre-commit hook source");
 
-    let sync_add = hook.find("git add skills/").expect("skills sync add command");
+    let sync_add = hook
+        .find("git add skills/")
+        .expect("skills sync add command");
     let lex_check = hook
         .find("gido lex check --staged || exit 1")
         .expect("staged lex check");

@@ -111,8 +111,7 @@ fn generate_hypotheses(
 
     let prompt = format!("{base_prompt}{parallel_addendum}");
 
-    let output =
-        orchestrator::agent_call_with_retry(&prompt, project_root, "claude-haiku-4-5", 3)?;
+    let output = orchestrator::agent_call_with_retry(&prompt, project_root, "claude-haiku-4-5", 3)?;
 
     // Parse hypotheses by splitting on ## Hypothesis {n} markers
     let mut hypotheses: Vec<String> = Vec::new();
@@ -258,10 +257,7 @@ fn cherry_pick_from_worktree(
 }
 
 /// Pick the best result from a set of results based on metric direction.
-fn pick_best_result<'a>(
-    results: &'a [WorkerResult],
-    direction: &str,
-) -> Option<&'a WorkerResult> {
+fn pick_best_result<'a>(results: &'a [WorkerResult], direction: &str) -> Option<&'a WorkerResult> {
     let keep_results: Vec<&WorkerResult> = results
         .iter()
         .filter(|r| r.verdict.as_str() == "KEEP")
@@ -334,9 +330,7 @@ pub fn run_parallel(config: ParallelConfig) -> Result<(), String> {
     );
 
     // Load metric config
-    let metric_path = config
-        .track
-        .metric_path(&sponte_root, &config.project);
+    let metric_path = config.track.metric_path(&sponte_root, &config.project);
     let metric_config = MetricConfig::load(&metric_path)?;
 
     println!(
@@ -346,9 +340,7 @@ pub fn run_parallel(config: ParallelConfig) -> Result<(), String> {
     );
 
     // Create worktrees
-    let worktrees_dir = config
-        .track
-        .worktrees_dir(&sponte_root, &config.project);
+    let worktrees_dir = config.track.worktrees_dir(&sponte_root, &config.project);
     let wt_manager = WorktreeManager::new(&project_root, &worktrees_dir);
 
     let mut worktree_paths: Vec<PathBuf> = Vec::new();
@@ -387,11 +379,7 @@ pub fn run_parallel(config: ParallelConfig) -> Result<(), String> {
     // Optionally also log which pane spawner is available (informational)
     {
         let spawner = super::pane_spawn::detect_spawner();
-        println!(
-            "  {} 패널 스포너: {}",
-            "◈".blue(),
-            spawner.name()
-        );
+        println!("  {} 패널 스포너: {}", "◈".blue(), spawner.name());
     }
 
     // Load or create Memory and Session
@@ -423,7 +411,11 @@ pub fn run_parallel(config: ParallelConfig) -> Result<(), String> {
             break;
         }
 
-        println!("\n{} Round {round} (parallel × {})", "━".repeat(40).dimmed(), config.num_workers);
+        println!(
+            "\n{} Round {round} (parallel × {})",
+            "━".repeat(40).dimmed(),
+            config.num_workers
+        );
 
         // Get current commit hash before any changes
         let pre_hash = orchestrator::get_current_commit_hash(&project_root)
@@ -480,7 +472,11 @@ pub fn run_parallel(config: ParallelConfig) -> Result<(), String> {
             }
         }
 
-        println!("  {} {} 워커에 태스크 제출됨, 결과 대기 중...", "⌛".yellow(), config.num_workers);
+        println!(
+            "  {} {} 워커에 태스크 제출됨, 결과 대기 중...",
+            "⌛".yellow(),
+            config.num_workers
+        );
 
         // Collect results
         let worker_results = queue.collect_results(&worker_ids, config.timeout_secs)?;
@@ -512,7 +508,9 @@ pub fn run_parallel(config: ParallelConfig) -> Result<(), String> {
         let best_value_before_round = best_value;
 
         // Pick best KEEP result and cherry-pick to main
-        if let Some(best_result) = pick_best_result(&worker_results, &metric_config.metric.direction) {
+        if let Some(best_result) =
+            pick_best_result(&worker_results, &metric_config.metric.direction)
+        {
             println!(
                 "  {} 최선 결과 w{} 적용 중 (metric={:.4})",
                 "◆".blue(),
@@ -523,9 +521,7 @@ pub fn run_parallel(config: ParallelConfig) -> Result<(), String> {
             let wt_path = worktree_paths
                 .get(best_result.worker_id as usize)
                 .cloned()
-                .unwrap_or_else(|| {
-                    worktrees_dir.join(format!("w{}", best_result.worker_id))
-                });
+                .unwrap_or_else(|| worktrees_dir.join(format!("w{}", best_result.worker_id)));
 
             match cherry_pick_from_worktree(&wt_path, &pre_hash, &project_root) {
                 Ok(_) => {
@@ -622,6 +618,10 @@ pub fn run_parallel(config: ParallelConfig) -> Result<(), String> {
         }
     }
 
-    println!("{} parallel 완료. 최고 값: {:?}", "■".green().bold(), best_value);
+    println!(
+        "{} parallel 완료. 최고 값: {:?}",
+        "■".green().bold(),
+        best_value
+    );
     Ok(())
 }

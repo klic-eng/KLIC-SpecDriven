@@ -5,22 +5,19 @@ use std::path::Path;
 ///
 /// Stores file path → SHA256 hash mappings to detect which files
 /// have changed since the last indexing run.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, Default)]
 pub struct Fingerprint {
     pub cache: HashMap<String, String>,
 }
 
 impl Fingerprint {
     pub fn new() -> Self {
-        Self {
-            cache: HashMap::new(),
-        }
+        Self::default()
     }
 
     /// Compute SHA256 hash of a file's contents.
     pub fn hash_file(path: &Path) -> Result<String, String> {
-        let content = std::fs::read(path)
-            .map_err(|e| format!("Read {}: {}", path.display(), e))?;
+        let content = std::fs::read(path).map_err(|e| format!("Read {}: {}", path.display(), e))?;
         Ok(content_hash(&content))
     }
 
@@ -29,16 +26,18 @@ impl Fingerprint {
     pub fn has_changed(&self, path: &Path) -> bool {
         let key = path.to_string_lossy().to_string();
         match self.cache.get(&key) {
-            Some(cached) => {
-                Self::hash_file(path).map(|h| &h != cached).unwrap_or(true)
-            }
+            Some(cached) => Self::hash_file(path).map(|h| &h != cached).unwrap_or(true),
             None => true,
         }
     }
 
     /// Filter a list of file paths, returning only changed ones.
     pub fn detect_changes(&self, files: &[std::path::PathBuf]) -> Vec<std::path::PathBuf> {
-        files.iter().filter(|f| self.has_changed(f)).cloned().collect()
+        files
+            .iter()
+            .filter(|f| self.has_changed(f))
+            .cloned()
+            .collect()
     }
 
     /// Update the cache with the current hash of a file.
@@ -169,7 +168,9 @@ mod tests {
         let f1 = temp_file_with_content(b"a");
         let f2 = temp_file_with_content(b"b");
 
-        let count = fp.update_all(&[f1.path().to_path_buf(), f2.path().to_path_buf()]).unwrap();
+        let count = fp
+            .update_all(&[f1.path().to_path_buf(), f2.path().to_path_buf()])
+            .unwrap();
         assert_eq!(count, 2);
         assert!(!fp.has_changed(f1.path()));
         assert!(!fp.has_changed(f2.path()));

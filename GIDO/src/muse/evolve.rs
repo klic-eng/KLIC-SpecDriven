@@ -3,8 +3,8 @@
 //! 도메인 클러스터에서 스킬/규칙 진화 제안 생성
 
 use crate::muse::domains::{InstinctCategory, InstinctClusterer};
-use crate::muse::scopes::ScopeRegistry;
 use crate::muse::instincts::Instinct;
+use crate::muse::scopes::ScopeRegistry;
 use serde::{Deserialize, Serialize};
 
 /// 진화 제안
@@ -20,11 +20,7 @@ pub struct EvolutionProposal {
 
 impl EvolutionProposal {
     /// 제안 생성
-    pub fn new(
-        domain: InstinctCategory,
-        instincts: &[&Instinct],
-        avg_confidence: f64,
-    ) -> Self {
+    pub fn new(domain: InstinctCategory, instincts: &[&Instinct], avg_confidence: f64) -> Self {
         let skill_name = match domain {
             InstinctCategory::Testing => "TDD Testing Skill".to_string(),
             InstinctCategory::CodeStyle => "Code Style Guide Skill".to_string(),
@@ -109,8 +105,7 @@ impl EvolutionGenerator {
         let config_path = crate::gido_paths::muse_domain_dir("skills").join("config.toml");
         if config_path.exists() {
             if let Ok(content) = std::fs::read_to_string(&config_path) {
-                if let Ok(config) =
-                    toml::from_str::<crate::muse::types::DomainConfigFile>(&content)
+                if let Ok(config) = toml::from_str::<crate::muse::types::DomainConfigFile>(&content)
                 {
                     return Some(config.thresholds);
                 }
@@ -129,7 +124,9 @@ impl EvolutionGenerator {
             let uri = format!("{}{}", ScopeRegistry::MUSE_PROPOSAL, i);
             let content = serde_json::to_string(proposal)
                 .map_err(|e| format!("Failed to serialize proposal: {}", e))?;
-            store.put_and_commit(&uri, &uri, content.as_bytes(), vec![]).await?;
+            store
+                .put_and_commit(&uri, &uri, content.as_bytes(), vec![])
+                .await?;
         }
 
         Ok(())

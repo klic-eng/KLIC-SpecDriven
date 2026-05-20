@@ -216,7 +216,7 @@ impl CommunityDetector {
             // Find label with maximum weight (ties: keep current)
             let best = label_weights
                 .iter()
-                .max_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
+                .max_by(|a, b| a.1.partial_cmp(b.1).unwrap_or(std::cmp::Ordering::Equal));
 
             if let Some((best_label, best_weight)) = best {
                 let current_weight = label_weights.get(&labels[idx]).copied().unwrap_or(0.0);
@@ -391,7 +391,11 @@ impl CommunityDetector {
         }
         let max_edges = n * (n - 1);
         let cohesion = internal_edges as f64 / max_edges as f64;
-        if cohesion > 1.0 { 1.0 } else { cohesion }
+        if cohesion > 1.0 {
+            1.0
+        } else {
+            cohesion
+        }
     }
 
     /// Split an oversized community by NodeType.
@@ -400,10 +404,8 @@ impl CommunityDetector {
         nodes: &[CopulaNode],
         edges: &[CopulaEdge],
     ) -> Vec<Community> {
-        let node_map: std::collections::HashMap<_, _> = nodes
-            .iter()
-            .map(|n| (n.id.as_str(), n))
-            .collect();
+        let node_map: std::collections::HashMap<_, _> =
+            nodes.iter().map(|n| (n.id.as_str(), n)).collect();
 
         let mut type_groups: std::collections::HashMap<NodeType, Vec<String>> =
             std::collections::HashMap::new();
@@ -548,7 +550,11 @@ mod tests {
 
     #[test]
     fn test_unassigned_goes_to_type_community() {
-        let nodes = vec![make_node("pat-1", NodeType::Pattern, ".gido/muse/patterns.md")];
+        let nodes = vec![make_node(
+            "pat-1",
+            NodeType::Pattern,
+            ".gido/muse/patterns.md",
+        )];
         let comms = CommunityDetector::detect(&nodes, &[]);
         assert_eq!(comms.len(), 1);
         assert_eq!(comms[0].id, "patterns");
@@ -601,7 +607,11 @@ mod tests {
             make_node("spec-1", NodeType::Spec, ".gido/specs/auth/requirements.md"),
             make_node("code-1", NodeType::Code, "src/auth.rs"),
             make_node("code-2", NodeType::Code, "src/auth.rs"),
-            make_node("spec-2", NodeType::Spec, ".gido/specs/payment/requirements.md"),
+            make_node(
+                "spec-2",
+                NodeType::Spec,
+                ".gido/specs/payment/requirements.md",
+            ),
         ];
         let edges = vec![
             make_edge("e1", "spec-1", "code-1"),
@@ -621,7 +631,11 @@ mod tests {
         // High-weight edge should dominate community assignment
         let nodes = vec![
             make_node("spec-1", NodeType::Spec, ".gido/specs/auth/requirements.md"),
-            make_node("spec-2", NodeType::Spec, ".gido/specs/payment/requirements.md"),
+            make_node(
+                "spec-2",
+                NodeType::Spec,
+                ".gido/specs/payment/requirements.md",
+            ),
             make_node("code-1", NodeType::Code, "src/auth.rs"),
         ];
         let edges = vec![

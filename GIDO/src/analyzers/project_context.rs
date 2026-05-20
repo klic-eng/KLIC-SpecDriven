@@ -221,8 +221,7 @@ impl ProjectContextGenerator {
                                 Ok(analysis) => results.push(analysis),
                                 Err(_) => {
                                     // Fallback: record file with minimal info
-                                    let mut fa =
-                                        FileAnalysis::new(&rel, analyzer.language_name());
+                                    let mut fa = FileAnalysis::new(&rel, analyzer.language_name());
                                     fa.total_lines = content.lines().count();
                                     fa.code_lines = content.lines().count();
                                     results.push(fa);
@@ -329,9 +328,11 @@ impl ProjectContextGenerator {
 
     // ── Class Diagram (Mermaid) ───────────────────────────────────────────────
 
+    #[allow(clippy::collapsible_str_replace)]
     fn generate_class_diagram(&self, analyses: &[FileAnalysis]) -> String {
         // Collect all classes keyed by (file, name) to handle duplicate names across files
-        let mut all_classes: BTreeMap<(String, String), &super::traits::StructInfo> = BTreeMap::new();
+        let mut all_classes: BTreeMap<(String, String), &super::traits::StructInfo> =
+            BTreeMap::new();
         for a in analyses {
             for s in &a.structs {
                 all_classes.insert((a.path.clone(), s.name.clone()), s);
@@ -341,8 +342,12 @@ impl ProjectContextGenerator {
         // Build a name-to-sids map for resolving inheritance/implements references
         let name_to_sids: HashMap<String, Vec<String>> = {
             let mut map: HashMap<String, Vec<String>> = HashMap::new();
-            for ((file, name), _) in &all_classes {
-                let sid = safe_id(&format!("{}_{}", file.replace('/', "_").replace('.', "_"), name));
+            for (file, name) in all_classes.keys() {
+                let sid = safe_id(&format!(
+                    "{}_{}",
+                    file.replace('/', "_").replace('.', "_"),
+                    name
+                ));
                 map.entry(name.clone()).or_default().push(sid);
             }
             map
@@ -355,7 +360,11 @@ impl ProjectContextGenerator {
         let mut lines = vec!["```mermaid".to_string(), "classDiagram".to_string()];
 
         for ((file, name), class) in &all_classes {
-            let sid = safe_id(&format!("{}_{}", file.replace('/', "_").replace('.', "_"), name));
+            let sid = safe_id(&format!(
+                "{}_{}",
+                file.replace('/', "_").replace('.', "_"),
+                name
+            ));
             let qualifier = if is_abstract_class(class) {
                 "«abstract» "
             } else {
@@ -404,22 +413,14 @@ impl ProjectContextGenerator {
             if let Some(ext) = &class.extends {
                 if let Some(parent_sids) = name_to_sids.get(ext) {
                     if let Some(parent_sid) = parent_sids.first() {
-                        lines.push(format!(
-                            "    {} <|-- {} : extends",
-                            parent_sid,
-                            sid
-                        ));
+                        lines.push(format!("    {} <|-- {} : extends", parent_sid, sid));
                     }
                 }
             }
             for iface in &class.implements {
                 if let Some(iface_sids) = name_to_sids.get(iface) {
                     if let Some(iface_sid) = iface_sids.first() {
-                        lines.push(format!(
-                            "    {} <|.. {} : implements",
-                            iface_sid,
-                            sid
-                        ));
+                        lines.push(format!("    {} <|.. {} : implements", iface_sid, sid));
                     }
                 }
             }
@@ -460,7 +461,7 @@ impl ProjectContextGenerator {
                 // Extract the last segment of the import path
                 let candidate = imp
                     .path
-                    .split(|c: char| c == '.' || c == '/' || c == '\\')
+                    .split(|c: char| "./\\".contains(c))
                     .next_back()
                     .unwrap_or("");
                 if !candidate.is_empty()
@@ -501,14 +502,24 @@ impl ProjectContextGenerator {
             parts.push(format!("\n**`{}`** `{}`", a.path, a.language));
 
             if let Some(doc) = &a.module_doc {
-                let first_line = doc.lines().next().unwrap_or("").chars().take(100).collect::<String>();
+                let first_line = doc
+                    .lines()
+                    .next()
+                    .unwrap_or("")
+                    .chars()
+                    .take(100)
+                    .collect::<String>();
                 if !first_line.is_empty() {
                     parts.push(format!("> {}", first_line));
                 }
             }
 
             for s in &a.structs {
-                let abs = if is_abstract_class(s) { "«abstract» " } else { "" };
+                let abs = if is_abstract_class(s) {
+                    "«abstract» "
+                } else {
+                    ""
+                };
                 let bases_str = if s.extends.is_some() || !s.implements.is_empty() {
                     let mut all: Vec<String> = Vec::new();
                     if let Some(e) = &s.extends {
@@ -528,10 +539,7 @@ impl ProjectContextGenerator {
                         format!("  — {}", truncated)
                     })
                     .unwrap_or_default();
-                parts.push(format!(
-                    "- `{}class {}{}`{}",
-                    abs, s.name, bases_str, desc
-                ));
+                parts.push(format!("- `{}class {}{}`{}", abs, s.name, bases_str, desc));
 
                 let pub_methods: Vec<_> = s
                     .methods
@@ -539,18 +547,17 @@ impl ProjectContextGenerator {
                     .filter(|m| m.visibility == Visibility::Public)
                     .collect();
                 if !pub_methods.is_empty() {
-                    let shown: Vec<&str> =
-                        pub_methods.iter().take(8).map(|m| m.name.as_str()).collect();
+                    let shown: Vec<&str> = pub_methods
+                        .iter()
+                        .take(8)
+                        .map(|m| m.name.as_str())
+                        .collect();
                     let more = if pub_methods.len() > 8 {
                         format!(", +{} more", pub_methods.len() - 8)
                     } else {
                         String::new()
                     };
-                    parts.push(format!(
-                        "  methods: `{}`{}",
-                        shown.join("`, `"),
-                        more
-                    ));
+                    parts.push(format!("  methods: `{}`{}", shown.join("`, `"), more));
                 }
             }
 
@@ -691,18 +698,20 @@ impl ProjectContextGenerator {
 
 fn safe_id(name: &str) -> String {
     name.chars()
-        .map(|c| if c.is_alphanumeric() || c == '_' { c } else { '_' })
+        .map(|c| {
+            if c.is_alphanumeric() || c == '_' {
+                c
+            } else {
+                '_'
+            }
+        })
         .collect()
 }
 
 fn is_abstract_class(s: &super::traits::StructInfo) -> bool {
     // Heuristic: if any method has "abstract" in doc or if implements include Abstract*
-    s.methods
-        .iter()
-        .any(|m| m.name.starts_with("abstract_"))
-        || s.implements
-            .iter()
-            .any(|i| i.contains("Abstract"))
+    s.methods.iter().any(|m| m.name.starts_with("abstract_"))
+        || s.implements.iter().any(|i| i.contains("Abstract"))
 }
 
 fn visibility_str(v: &Visibility) -> String {

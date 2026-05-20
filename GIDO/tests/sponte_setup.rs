@@ -37,18 +37,12 @@ fn test_scaffold_creates_code_track_structure() {
     assert!(sponte_root.join("code-test/meta.toml").is_file());
 
     // Verify metric.toml content
-    let toml_content = fs::read_to_string(
-        sponte_root.join("code-test/metric.toml"),
-    )
-    .unwrap();
+    let toml_content = fs::read_to_string(sponte_root.join("code-test/metric.toml")).unwrap();
     assert!(toml_content.contains("higher_is_better"));
     assert!(toml_content.contains("cargo test"));
 
     // Verify goal.md contains target file
-    let program = fs::read_to_string(
-        sponte_root.join("code-test/goal.md"),
-    )
-    .unwrap();
+    let program = fs::read_to_string(sponte_root.join("code-test/goal.md")).unwrap();
     assert!(program.contains("src/main.rs"));
 
     // Verify memory.md has correct structure
@@ -83,10 +77,7 @@ fn test_scaffold_creates_spec_track_structure() {
     assert!(sponte_root.join("spec-test/goal.md").is_file());
     assert!(sponte_root.join("spec-test/memory.md").is_file());
 
-    let toml_content = fs::read_to_string(
-        sponte_root.join("spec-test/metric.toml"),
-    )
-    .unwrap();
+    let toml_content = fs::read_to_string(sponte_root.join("spec-test/metric.toml")).unwrap();
     assert!(toml_content.contains("spec_quality"));
     assert!(toml_content.contains("trust_plus"));
 }

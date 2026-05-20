@@ -468,9 +468,18 @@ fn check_generated_insights_requirement(content: &str) -> RuleCheckResult {
     ]
     .iter()
     .any(|keyword| normalized.contains(keyword));
-    let has_generation_signal = ["generator", "generate", "generation", "draft", "template", "생성", "초안", "템플릿"]
-        .iter()
-        .any(|keyword| normalized.contains(keyword));
+    let has_generation_signal = [
+        "generator",
+        "generate",
+        "generation",
+        "draft",
+        "template",
+        "생성",
+        "초안",
+        "템플릿",
+    ]
+    .iter()
+    .any(|keyword| normalized.contains(keyword));
     let privacy_related = has_primary_signal && has_generation_signal;
     let has_generated_insights =
         content.contains("## Generated Insights") || content.contains("## 생성 인사이트");
@@ -950,7 +959,10 @@ fn get_remediation(rule_id: &str) -> String {
         "K-SPEC-002" => "EARS 패턴과 RFC 2119 키워드를 사용하세요.".to_string(),
         "K-SPEC-003" => "구현 범위를 티어(MVP/Core/Product/RFP)로 명시하세요.".to_string(),
         "K-SPEC-004" => "G-COR-CONST 카테고리에 헌법 준수 요구사항을 추가하세요.".to_string(),
-        "K-SPEC-005" => "privacy/terms 생성 스펙에 Generated Insights와 공개 taxonomy source를 추가하세요.".to_string(),
+        "K-SPEC-005" => {
+            "privacy/terms 생성 스펙에 Generated Insights와 공개 taxonomy source를 추가하세요."
+                .to_string()
+        }
         "K-SEC-001" => "시크릿은 환경변수나 시크릿 매니저를 사용하세요.".to_string(),
         "K-SEC-002" => "파라미터화된 쿼리, 이스케이프 등을 적용하세요.".to_string(),
         "K-SEC-003" => "의존성을 최신 버전으로 업데이트하세요.".to_string(),

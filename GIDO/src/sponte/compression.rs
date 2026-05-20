@@ -18,13 +18,22 @@ pub struct CompressionConfig {
 
 impl Default for CompressionConfig {
     fn default() -> Self {
-        Self { head_protect_lines: 50, tail_protect_lines: 30, max_lines: 300, max_rejected: 10, max_bad_patterns: 15 }
+        Self {
+            head_protect_lines: 50,
+            tail_protect_lines: 30,
+            max_lines: 300,
+            max_rejected: 10,
+            max_bad_patterns: 15,
+        }
     }
 }
 
 impl From<CompressionConfig> for PruneConfig {
     fn from(c: CompressionConfig) -> Self {
-        Self { soft_threshold: c.max_lines.saturating_sub(100), hard_threshold: c.max_lines }
+        Self {
+            soft_threshold: c.max_lines.saturating_sub(100),
+            hard_threshold: c.max_lines,
+        }
     }
 }
 
@@ -53,8 +62,12 @@ pub struct MemoryCompressor {
 }
 
 impl MemoryCompressor {
-    pub fn new(config: CompressionConfig) -> Self { Self { config } }
-    pub fn with_default_config() -> Self { Self::new(CompressionConfig::default()) }
+    pub fn new(config: CompressionConfig) -> Self {
+        Self { config }
+    }
+    pub fn with_default_config() -> Self {
+        Self::new(CompressionConfig::default())
+    }
 
     pub fn needs_compression(&self, memory: &Memory) -> bool {
         memory.line_count() > self.config.max_lines
@@ -70,17 +83,26 @@ impl MemoryCompressor {
             ("open_questions", &memory.open_questions),
             ("strategy_skills", &memory.strategy_skills),
         ];
-        fields.iter().map(|(name, vec)| ((*name).into(), vec.len())).collect()
+        fields
+            .iter()
+            .map(|(name, vec)| ((*name).into(), vec.len()))
+            .collect()
     }
 
     pub fn compress(&self, memory: &Memory) -> Result<(Memory, CompressionResult), String> {
         let before_lines = memory.line_count();
 
         if !self.needs_compression(memory) {
-            return Ok((memory.clone(), CompressionResult {
-                before_lines, after_lines: before_lines,
-                sections_compressed: vec![], head_preserved: true, tail_preserved: true,
-            }));
+            return Ok((
+                memory.clone(),
+                CompressionResult {
+                    before_lines,
+                    after_lines: before_lines,
+                    sections_compressed: vec![],
+                    head_preserved: true,
+                    tail_preserved: true,
+                },
+            ));
         }
 
         let mut compressed = memory.clone();
@@ -95,18 +117,33 @@ impl MemoryCompressor {
             && compressed.open_questions.len() == memory.open_questions.len();
 
         // MIDDLE COMPRESSION: rejected hypotheses — keep last max_rejected
-        if trim_to_last(&mut compressed.rejected_hypotheses, self.config.max_rejected) {
+        if trim_to_last(
+            &mut compressed.rejected_hypotheses,
+            self.config.max_rejected,
+        ) {
             sections_compressed.push("rejected_hypotheses".into());
         }
 
         // bad_patterns: deduplicate by stripping [RN] tags, keep last max_bad_patterns
         let mut seen = HashSet::new();
-        let deduped: Vec<String> = compressed.bad_patterns.iter().rev()
-            .filter(|p| { let clean = re.replace_all(p.trim(), "").trim().to_string(); seen.insert(clean) })
-            .cloned().collect::<Vec<_>>().into_iter().rev().collect();
+        let deduped: Vec<String> = compressed
+            .bad_patterns
+            .iter()
+            .rev()
+            .filter(|p| {
+                let clean = re.replace_all(p.trim(), "").trim().to_string();
+                seen.insert(clean)
+            })
+            .cloned()
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .collect();
         let was_compressed = deduped.len() != compressed.bad_patterns.len();
         compressed.bad_patterns = deduped;
-        if trim_to_last(&mut compressed.bad_patterns, self.config.max_bad_patterns) || was_compressed {
+        if trim_to_last(&mut compressed.bad_patterns, self.config.max_bad_patterns)
+            || was_compressed
+        {
             sections_compressed.push("bad_patterns".into());
         }
 
@@ -116,14 +153,24 @@ impl MemoryCompressor {
         }
 
         // open_questions: keep last tail_protect_lines
-        if trim_to_last(&mut compressed.open_questions, self.config.tail_protect_lines) {
+        if trim_to_last(
+            &mut compressed.open_questions,
+            self.config.tail_protect_lines,
+        ) {
             sections_compressed.push("open_questions".into());
         }
 
         let after_lines = compressed.line_count();
-        Ok((compressed, CompressionResult {
-            before_lines, after_lines, sections_compressed, head_preserved, tail_preserved,
-        }))
+        Ok((
+            compressed,
+            CompressionResult {
+                before_lines,
+                after_lines,
+                sections_compressed,
+                head_preserved,
+                tail_preserved,
+            },
+        ))
     }
 }
 
@@ -133,9 +180,12 @@ mod tests {
 
     fn make_memory(n_facts: usize, n_rejected: usize, n_bad: usize) -> Memory {
         let mut m = Memory::default();
-        m.confirmed_facts.extend((0..n_facts).map(|i| format!("[R1] confirmed fact {i}")));
-        m.rejected_hypotheses.extend((0..n_rejected).map(|i| format!("[R1] rejected hyp {i}")));
-        m.bad_patterns.extend((0..n_bad).map(|i| format!("[R1] bad pattern {i}")));
+        m.confirmed_facts
+            .extend((0..n_facts).map(|i| format!("[R1] confirmed fact {i}")));
+        m.rejected_hypotheses
+            .extend((0..n_rejected).map(|i| format!("[R1] rejected hyp {i}")));
+        m.bad_patterns
+            .extend((0..n_bad).map(|i| format!("[R1] bad pattern {i}")));
         m
     }
 
@@ -152,7 +202,11 @@ mod tests {
     #[test]
     fn head_protection_preserves_first_n_facts() {
         let mem = make_memory(60, 0, 0);
-        let comp = MemoryCompressor::new(CompressionConfig { head_protect_lines: 50, max_lines: 10, ..Default::default() });
+        let comp = MemoryCompressor::new(CompressionConfig {
+            head_protect_lines: 50,
+            max_lines: 10,
+            ..Default::default()
+        });
         let (result, info) = comp.compress(&mem).unwrap();
         assert!(info.head_preserved);
         assert_eq!(result.confirmed_facts.len(), 60);
@@ -161,8 +215,13 @@ mod tests {
     #[test]
     fn tail_protection_preserves_recent_hypotheses() {
         let mut mem = make_memory(1, 20, 0);
-        mem.active_hypotheses.extend((0..40).map(|i| format!("[proposed] hypothesis {i}")));
-        let comp = MemoryCompressor::new(CompressionConfig { tail_protect_lines: 30, max_lines: 10, ..Default::default() });
+        mem.active_hypotheses
+            .extend((0..40).map(|i| format!("[proposed] hypothesis {i}")));
+        let comp = MemoryCompressor::new(CompressionConfig {
+            tail_protect_lines: 30,
+            max_lines: 10,
+            ..Default::default()
+        });
         let (result, info) = comp.compress(&mem).unwrap();
         assert_eq!(result.active_hypotheses.len(), 40);
         assert!(info.tail_preserved);
@@ -171,18 +230,35 @@ mod tests {
     #[test]
     fn middle_compression_reduces_rejected() {
         let mem = make_memory(1, 50, 0);
-        let comp = MemoryCompressor::new(CompressionConfig { max_rejected: 10, max_lines: 10, ..Default::default() });
+        let comp = MemoryCompressor::new(CompressionConfig {
+            max_rejected: 10,
+            max_lines: 10,
+            ..Default::default()
+        });
         let (result, info) = comp.compress(&mem).unwrap();
         assert_eq!(result.rejected_hypotheses.len(), 10);
-        assert!(info.sections_compressed.contains(&"rejected_hypotheses".into()));
+        assert!(info
+            .sections_compressed
+            .contains(&"rejected_hypotheses".into()));
     }
 
     #[test]
     fn bad_pattern_deduplication() {
         let mut mem = Memory::default();
         mem.confirmed_facts.push("[R1] fact".into());
-        mem.bad_patterns.extend(["[R1] pattern A", "[R2] pattern A", "[R3] pattern A", "[R1] pattern B"].map(String::from));
-        let comp = MemoryCompressor::new(CompressionConfig { max_lines: 10, ..Default::default() });
+        mem.bad_patterns.extend(
+            [
+                "[R1] pattern A",
+                "[R2] pattern A",
+                "[R3] pattern A",
+                "[R1] pattern B",
+            ]
+            .map(String::from),
+        );
+        let comp = MemoryCompressor::new(CompressionConfig {
+            max_lines: 10,
+            ..Default::default()
+        });
         let (result, info) = comp.compress(&mem).unwrap();
         assert_eq!(result.bad_patterns.len(), 2);
         assert!(info.sections_compressed.contains(&"bad_patterns".into()));
@@ -191,7 +267,11 @@ mod tests {
     #[test]
     fn compression_result_reports_accurate_changes() {
         let mem = make_memory(1, 20, 0);
-        let comp = MemoryCompressor::new(CompressionConfig { max_rejected: 10, max_lines: 10, ..Default::default() });
+        let comp = MemoryCompressor::new(CompressionConfig {
+            max_rejected: 10,
+            max_lines: 10,
+            ..Default::default()
+        });
         let (_, info) = comp.compress(&mem).unwrap();
         assert!(info.before_lines > info.after_lines);
         assert!(!info.sections_compressed.is_empty());

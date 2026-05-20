@@ -201,10 +201,7 @@ pub fn init_project(
     // Project scope 차단 — global 전용
     if scope == InstallScope::Project {
         println!();
-        println!(
-            "  {} GIDO는 글로벌 설치만 지원합니다.",
-            "✗".red().bold()
-        );
+        println!("  {} GIDO는 글로벌 설치만 지원합니다.", "✗".red().bold());
         println!(
             "  {} 프로젝트 로컬 설치(.gido/)는 지원하지 않습니다.",
             "ℹ".blue()

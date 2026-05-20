@@ -13,11 +13,7 @@ const MIN_COMPRESS_THRESHOLD: usize = 2000;
 /// Returns the original prompt unchanged if:
 /// - It fits within `max_tokens`
 /// - The local model call fails (graceful degradation)
-pub fn compress_if_needed(
-    local: &CustomClient,
-    original: &str,
-    max_tokens: usize,
-) -> String {
+pub fn compress_if_needed(local: &CustomClient, original: &str, max_tokens: usize) -> String {
     let current_tokens = estimate_tokens(original);
     if current_tokens <= max_tokens {
         return original.to_string();

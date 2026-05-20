@@ -38,7 +38,11 @@ impl TokenBudget {
         candidates: &'a [MatchedNode],
         budget: usize,
     ) -> Vec<&'a MatchedNode> {
-        let effective_budget = if budget > 0 { budget } else { self.query_budget };
+        let effective_budget = if budget > 0 {
+            budget
+        } else {
+            self.query_budget
+        };
         let mut used = 0;
         let mut selected = Vec::new();
 
@@ -153,7 +157,7 @@ mod tests {
     fn test_select_nodes_skips_oversized() {
         let budget = TokenBudget::with_budget(500);
         let candidates = vec![
-            make_matched("big", 800, 0.9),  // too big
+            make_matched("big", 800, 0.9), // too big
             make_matched("small", 200, 0.8),
             make_matched("tiny", 100, 0.7),
         ];

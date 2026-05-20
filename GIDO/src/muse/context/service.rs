@@ -89,7 +89,7 @@ impl ContextCollectorService {
             ContextLayer::TestPatterns => collect_test_patterns(&self.base_dir).await,
             ContextLayer::ErrorLearnings => {
                 let store = crate::muse::shared_store::shared_muse_store()?;
-                collect_error_learnings(&*store).await
+                collect_error_learnings(&store).await
             }
             ContextLayer::RuntimeContext => collect_runtime_context().await,
         };
@@ -137,9 +137,9 @@ impl ContextCollectorService {
 
         for layer in layers {
             let service = self.clone_for_task();
-            tasks.push(tokio::spawn(async move {
-                service.collect_layer(layer).await
-            }));
+            tasks.push(tokio::spawn(
+                async move { service.collect_layer(layer).await },
+            ));
         }
 
         // Wait for all tasks

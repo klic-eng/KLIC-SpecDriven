@@ -97,8 +97,8 @@ impl ExclusionRules {
 
         let content = std::fs::read_to_string(exclusions_path)
             .map_err(|e| format!("Read exclusions: {}", e))?;
-        let value: toml::Value = toml::from_str(&content)
-            .map_err(|e| format!("Parse exclusions: {}", e))?;
+        let value: toml::Value =
+            toml::from_str(&content).map_err(|e| format!("Parse exclusions: {}", e))?;
 
         if let Some(custom) = value.get("custom").and_then(|v| v.as_array()) {
             for item in custom {
@@ -134,8 +134,18 @@ impl ExclusionRules {
     /// Check if a file extension should be excluded.
     pub fn is_excluded_extension(path: &Path) -> bool {
         let excluded_exts = [
-            "pyc", "so", "dll", "dylib", "exe", "o", "a", "class",
-            "lock", "min.js", "min.css", "bundle.js",
+            "pyc",
+            "so",
+            "dll",
+            "dylib",
+            "exe",
+            "o",
+            "a",
+            "class",
+            "lock",
+            "min.js",
+            "min.css",
+            "bundle.js",
         ];
 
         let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
@@ -200,10 +210,18 @@ mod tests {
 
     #[test]
     fn test_is_excluded_extension() {
-        assert!(ExclusionRules::is_excluded_extension(&PathBuf::from("file.pyc")));
-        assert!(ExclusionRules::is_excluded_extension(&PathBuf::from("lib.so")));
-        assert!(!ExclusionRules::is_excluded_extension(&PathBuf::from("main.rs")));
-        assert!(!ExclusionRules::is_excluded_extension(&PathBuf::from("app.py")));
+        assert!(ExclusionRules::is_excluded_extension(&PathBuf::from(
+            "file.pyc"
+        )));
+        assert!(ExclusionRules::is_excluded_extension(&PathBuf::from(
+            "lib.so"
+        )));
+        assert!(!ExclusionRules::is_excluded_extension(&PathBuf::from(
+            "main.rs"
+        )));
+        assert!(!ExclusionRules::is_excluded_extension(&PathBuf::from(
+            "app.py"
+        )));
     }
 
     #[test]

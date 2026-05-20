@@ -44,15 +44,15 @@ impl CopulaStore {
 
         // Step 1: Drop the singleton first (releases file handle)
         {
-            let mut guard = crate::muse::shared_store::SHARED_MUSE.lock()
+            let mut guard = crate::muse::shared_store::SHARED_MUSE
+                .lock()
                 .map_err(|e| format!("Lock poisoned: {}", e))?;
             *guard = None;
         }
 
         // Step 2: Delete the old file
         if path.exists() {
-            std::fs::remove_file(&path)
-                .map_err(|e| format!("Remove old muse file: {}", e))?;
+            std::fs::remove_file(&path).map_err(|e| format!("Remove old muse file: {}", e))?;
         }
 
         // Step 3: Reopen — shared_muse_store() will call open_or_create → create
@@ -75,8 +75,7 @@ impl CopulaStore {
     // ── Node CRUD ──────────────────────────────────────────
 
     pub async fn add_node(&mut self, node: &CopulaNode) -> Result<(), String> {
-        let content = serde_json::to_vec(node)
-            .map_err(|e| format!("Serialize node: {}", e))?;
+        let content = serde_json::to_vec(node).map_err(|e| format!("Serialize node: {}", e))?;
         self.muse
             .put_and_commit(&node.id, &node.label, &content, vec![])
             .await?;
@@ -167,7 +166,12 @@ impl CopulaStore {
             let content = serde_json::to_vec(edge)
                 .map_err(|e| format!("Serialize edge {}: {}", edge.id, e))?;
             self.muse
-                .put(&uri, &format!("edge:{:?}", edge.edge_type), &content, vec![])
+                .put(
+                    &uri,
+                    &format!("edge:{:?}", edge.edge_type),
+                    &content,
+                    vec![],
+                )
                 .await?;
             self.edges.insert(edge.id.clone(), edge.clone());
         }
@@ -183,10 +187,14 @@ impl CopulaStore {
         } else {
             format!("{}edge/{}", COPOULA_SCOPE, edge.id)
         };
-        let content = serde_json::to_vec(edge)
-            .map_err(|e| format!("Serialize edge: {}", e))?;
+        let content = serde_json::to_vec(edge).map_err(|e| format!("Serialize edge: {}", e))?;
         self.muse
-            .put_and_commit(&uri, &format!("edge:{:?}", edge.edge_type), &content, vec![])
+            .put_and_commit(
+                &uri,
+                &format!("edge:{:?}", edge.edge_type),
+                &content,
+                vec![],
+            )
             .await?;
         self.edges.insert(edge.id.clone(), edge.clone());
         Ok(())
@@ -221,7 +229,10 @@ impl CopulaStore {
         let mut nodes_tombstoned = 0usize;
         let mut edges_tombstoned = 0usize;
 
-        if !self.try_tombstone_all(&mut nodes_tombstoned, &mut edges_tombstoned).await {
+        if !self
+            .try_tombstone_all(&mut nodes_tombstoned, &mut edges_tombstoned)
+            .await
+        {
             // Tombstone writes failed — return error so caller can recreate file
             return Err("Capacity exceeded — cannot tombstone existing data".to_string());
         }
@@ -239,7 +250,12 @@ impl CopulaStore {
         let tombstone = b"{\"__tombstone__\":true}";
 
         for (id, _) in self.nodes.drain() {
-            if self.muse.put(&id, "__tombstone__", tombstone, vec![]).await.is_err() {
+            if self
+                .muse
+                .put(&id, "__tombstone__", tombstone, vec![])
+                .await
+                .is_err()
+            {
                 return false;
             }
             *nodes_out += 1;
@@ -250,16 +266,21 @@ impl CopulaStore {
             } else {
                 format!("{}edge/{}", COPOULA_SCOPE, id)
             };
-            if self.muse.put(&uri, "__tombstone__", tombstone, vec![]).await.is_err() {
+            if self
+                .muse
+                .put(&uri, "__tombstone__", tombstone, vec![])
+                .await
+                .is_err()
+            {
                 return false;
             }
             *edges_out += 1;
         }
 
-        if *nodes_out + *edges_out > 0 {
-            if self.muse.commit().await.is_err() || self.muse.rebuild_scope_index().await.is_err() {
-                return false;
-            }
+        if *nodes_out + *edges_out > 0
+            && (self.muse.commit().await.is_err() || self.muse.rebuild_scope_index().await.is_err())
+        {
+            return false;
         }
         true
     }
@@ -428,7 +449,10 @@ mod tests {
         store.add_node(&node).await.unwrap();
         assert_eq!(store.node_count(), 1);
 
-        store.remove_node("gido://copula/spec/TEST-002").await.unwrap();
+        store
+            .remove_node("gido://copula/spec/TEST-002")
+            .await
+            .unwrap();
         assert_eq!(store.node_count(), 0);
         assert!(store.get_node("gido://copula/spec/TEST-002").is_none());
     }
@@ -446,11 +470,7 @@ mod tests {
         let (_dir, muse) = tmp_store();
         let mut store = CopulaStore::from_store(muse).await.unwrap();
 
-        let edge = sample_edge(
-            "edge-001",
-            "gido://copula/spec/A",
-            "gido://copula/spec/B",
-        );
+        let edge = sample_edge("edge-001", "gido://copula/spec/A", "gido://copula/spec/B");
         store.add_edge(&edge).await.unwrap();
 
         let edges = store.get_edges("gido://copula/spec/A");
@@ -542,9 +562,22 @@ mod tests {
         let (_dir, muse) = tmp_store();
         let mut store = CopulaStore::from_store(muse).await.unwrap();
 
-        store.add_node(&sample_node("gido://copula/spec/A")).await.unwrap();
-        store.add_node(&sample_node("gido://copula/spec/B")).await.unwrap();
-        store.add_edge(&sample_edge("edge-1", "gido://copula/spec/A", "gido://copula/spec/B")).await.unwrap();
+        store
+            .add_node(&sample_node("gido://copula/spec/A"))
+            .await
+            .unwrap();
+        store
+            .add_node(&sample_node("gido://copula/spec/B"))
+            .await
+            .unwrap();
+        store
+            .add_edge(&sample_edge(
+                "edge-1",
+                "gido://copula/spec/A",
+                "gido://copula/spec/B",
+            ))
+            .await
+            .unwrap();
 
         assert_eq!(store.node_count(), 2);
         assert_eq!(store.edge_count(), 1);
@@ -573,7 +606,10 @@ mod tests {
 
         // Instance 1: write
         let mut store1 = CopulaStore::from_store(muse.clone()).await.unwrap();
-        store1.add_node(&sample_node("gido://copula/spec/PERSIST-001")).await.unwrap();
+        store1
+            .add_node(&sample_node("gido://copula/spec/PERSIST-001"))
+            .await
+            .unwrap();
 
         // Instance 2: read from same backing store
         let store2 = CopulaStore::from_store(muse.clone()).await.unwrap();

@@ -7,8 +7,8 @@ use gido::muse::{
     sync::MarkdownSync,
     types::Observation,
 };
-use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
 use tempfile::TempDir;
 
 fn temp_muse_store() -> MuseStore {

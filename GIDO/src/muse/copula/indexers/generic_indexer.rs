@@ -121,12 +121,11 @@ impl GenericSourceIndexer {
         let mut items = Vec::new();
         for line in content.lines() {
             let trimmed = line.trim();
-            if trimmed.starts_with("///") || trimmed.starts_with("//!") || trimmed.starts_with('#') {
+            if trimmed.starts_with("///") || trimmed.starts_with("//!") || trimmed.starts_with('#')
+            {
                 continue;
             }
-            let kind = if trimmed.starts_with("pub async fn") {
-                Some("fn")
-            } else if trimmed.starts_with("pub fn ") {
+            let kind = if trimmed.starts_with("pub async fn") || trimmed.starts_with("pub fn ") {
                 Some("fn")
             } else if trimmed.starts_with("pub struct ") {
                 Some("struct")
@@ -169,9 +168,7 @@ impl GenericSourceIndexer {
                 || trimmed.starts_with("export function ")
             {
                 Some("function")
-            } else if trimmed.starts_with("export const ")
-                || trimmed.starts_with("export const(")
-            {
+            } else if trimmed.starts_with("export const ") || trimmed.starts_with("export const(") {
                 Some("const")
             } else if trimmed.starts_with("export class ") {
                 Some("class")
@@ -250,14 +247,13 @@ impl GenericSourceIndexer {
         // Try language-specific parsers based on extension
         match path.extension().and_then(|e| e.to_str()) {
             Some("rs") => Self::parse_rust(content),
-            Some("ts") | Some("tsx") | Some("js") | Some("jsx") => {
-                Self::parse_typescript(content)
-            }
+            Some("ts") | Some("tsx") | Some("js") | Some("jsx") => Self::parse_typescript(content),
             Some("md") => Self::parse_markdown(content),
             Some("py") => Self::parse_python(content),
             _ => {
                 // Fallback: create a single node for the file
-                let name = path.file_stem()
+                let name = path
+                    .file_stem()
                     .map(|s| s.to_string_lossy().to_string())
                     .unwrap_or_default();
                 vec![ParsedItem {
@@ -290,8 +286,8 @@ impl GenericSourceIndexer {
     fn extract_md_title(content: &str) -> Option<String> {
         for line in content.lines() {
             let trimmed = line.trim();
-            if trimmed.starts_with("# ") {
-                return Some(trimmed[2..].trim().to_string());
+            if let Some(rest) = trimmed.strip_prefix("# ") {
+                return Some(rest.trim().to_string());
             }
         }
         None

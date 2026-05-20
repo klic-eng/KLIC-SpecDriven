@@ -134,8 +134,7 @@ impl Session {
         let strategy_round = extract_field(content, "- 현재 전략 라운드:")
             .and_then(|s| s.trim().parse().ok())
             .unwrap_or(0);
-        let best_score =
-            extract_field(content, "- 최고 점수:").and_then(|s| s.trim().parse().ok());
+        let best_score = extract_field(content, "- 최고 점수:").and_then(|s| s.trim().parse().ok());
         let current_strategy =
             extract_field(content, "- 현재 전략:").unwrap_or_else(|| "초기".to_string());
 
@@ -250,12 +249,8 @@ fn parse_experiment_blocks(content: &str) -> Vec<ExperimentRecord> {
                         research_bottleneck = Some(b.trim().to_string());
                     } else if trimmed.starts_with("- Duration:") {
                         if let Some(ms_str) = trimmed.split(':').nth(1) {
-                            research_duration_ms = ms_str
-                                .trim()
-                                .trim_end_matches("ms")
-                                .trim()
-                                .parse()
-                                .ok();
+                            research_duration_ms =
+                                ms_str.trim().trim_end_matches("ms").trim().parse().ok();
                         }
                     } else if let Some(src) = trimmed.strip_prefix("  - ") {
                         research_sources.push(src.trim().to_string());

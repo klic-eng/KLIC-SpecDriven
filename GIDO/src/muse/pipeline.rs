@@ -210,7 +210,10 @@ impl LearningPipeline {
     }
 
     /// 패턴 감지 처리
-    fn handle_pattern_detected(&mut self, info: &PatternInfo) -> Result<Vec<LearningAction>, String> {
+    fn handle_pattern_detected(
+        &mut self,
+        info: &PatternInfo,
+    ) -> Result<Vec<LearningAction>, String> {
         let mut actions = Vec::new();
 
         let instinct = Instinct::new(
@@ -343,10 +346,16 @@ mod tests {
         setup();
         let mut pipeline = LearningPipeline::new("test-project").unwrap();
         let outcome = make_outcome(1, "keep");
-        let actions = pipeline.process_event(LearningEvent::ExperimentCompleted(outcome)).unwrap();
+        let actions = pipeline
+            .process_event(LearningEvent::ExperimentCompleted(outcome))
+            .unwrap();
 
-        assert!(actions.iter().any(|a| matches!(a, LearningAction::StoreInstinct(_))));
-        assert!(actions.iter().any(|a| matches!(a, LearningAction::IndexExperiment(_))));
+        assert!(actions
+            .iter()
+            .any(|a| matches!(a, LearningAction::StoreInstinct(_))));
+        assert!(actions
+            .iter()
+            .any(|a| matches!(a, LearningAction::IndexExperiment(_))));
     }
 
     #[test]
@@ -354,9 +363,13 @@ mod tests {
         setup();
         let mut pipeline = LearningPipeline::new("test-project").unwrap();
         let outcome = make_outcome(1, "discard");
-        let actions = pipeline.process_event(LearningEvent::ExperimentCompleted(outcome)).unwrap();
+        let actions = pipeline
+            .process_event(LearningEvent::ExperimentCompleted(outcome))
+            .unwrap();
 
-        assert!(!actions.iter().any(|a| matches!(a, LearningAction::StoreInstinct(_))));
+        assert!(!actions
+            .iter()
+            .any(|a| matches!(a, LearningAction::StoreInstinct(_))));
     }
 
     #[test]
@@ -364,9 +377,13 @@ mod tests {
         setup();
         let mut pipeline = LearningPipeline::new("test-project").unwrap();
         let outcome = make_outcome(1, "crash");
-        let actions = pipeline.process_event(LearningEvent::ExperimentCompleted(outcome)).unwrap();
+        let actions = pipeline
+            .process_event(LearningEvent::ExperimentCompleted(outcome))
+            .unwrap();
 
-        assert!(actions.iter().any(|a| matches!(a, LearningAction::StoreError(_, _))));
+        assert!(actions
+            .iter()
+            .any(|a| matches!(a, LearningAction::StoreError(_, _))));
     }
 
     #[test]
@@ -374,9 +391,13 @@ mod tests {
         setup();
         let mut pipeline = LearningPipeline::new("test-project").unwrap();
         let obs = make_error_obs();
-        let actions = pipeline.process_event(LearningEvent::ErrorObserved(obs)).unwrap();
+        let actions = pipeline
+            .process_event(LearningEvent::ErrorObserved(obs))
+            .unwrap();
 
-        assert!(actions.iter().any(|a| matches!(a, LearningAction::StoreError(_, _))));
+        assert!(actions
+            .iter()
+            .any(|a| matches!(a, LearningAction::StoreError(_, _))));
     }
 
     #[test]
@@ -387,7 +408,9 @@ mod tests {
             fact: "test fact".to_string(),
             source: "experiment".to_string(),
         };
-        let actions = pipeline.process_event(LearningEvent::BeliefUpdated(info)).unwrap();
+        let actions = pipeline
+            .process_event(LearningEvent::BeliefUpdated(info))
+            .unwrap();
 
         assert!(actions.iter().any(|a| matches!(a, LearningAction::Info(_))));
     }

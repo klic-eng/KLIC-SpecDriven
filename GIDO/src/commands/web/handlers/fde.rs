@@ -189,7 +189,9 @@ pub async fn fde_create_handler(
 }
 
 /// 프로토타입 삭제 (디렉토리 전체)
-pub async fn fde_delete_handler(Path(name): Path<String>) -> Result<Json<FdeMessageResponse>, StatusCode> {
+pub async fn fde_delete_handler(
+    Path(name): Path<String>,
+) -> Result<Json<FdeMessageResponse>, StatusCode> {
     let proto_dir = gido_paths::prototypes_dir();
     let target = proto_dir.join(&name);
 

@@ -88,7 +88,11 @@ fn parse_memory_md_stats(muse_dir: &std::path::Path) -> (i64, i64, i64, Vec<Stri
             in_domain_table = false;
         }
         // Parse domain table rows within "분석된 도메인" section only
-        if in_domain_table && line.starts_with("| ") && !line.contains("---") && !line.contains("도메인") {
+        if in_domain_table
+            && line.starts_with("| ")
+            && !line.contains("---")
+            && !line.contains("도메인")
+        {
             let parts: Vec<&str> = line.split('|').filter(|p| !p.trim().is_empty()).collect();
             if let Some(domain) = parts.first() {
                 let d = domain.trim();
@@ -134,14 +138,18 @@ fn parse_memory_md_patterns(muse_dir: &std::path::Path) -> Vec<Pattern> {
         }
         let id = parts[0].trim().to_string();
         let name = parts.get(1).map(|s| s.trim()).unwrap_or("").to_string();
-        let count = parts.get(2).and_then(|s| s.trim().parse::<i64>().ok()).unwrap_or(0);
+        let count = parts
+            .get(2)
+            .and_then(|s| s.trim().parse::<i64>().ok())
+            .unwrap_or(0);
         let confidence_str = parts.get(3).map(|s| s.trim()).unwrap_or("0%");
         let confidence = confidence_str
             .replace("✅", "")
             .replace('%', "")
             .trim()
             .parse::<f64>()
-            .unwrap_or(0.0) / 100.0;
+            .unwrap_or(0.0)
+            / 100.0;
 
         patterns.push(Pattern {
             id,
@@ -175,14 +183,18 @@ fn parse_memory_md_instincts(muse_dir: &std::path::Path) -> Vec<Instinct> {
         }
         let id = parts[0].trim().to_string();
         let trigger = parts.get(1).map(|s| s.trim()).unwrap_or("").to_string();
-        let count = parts.get(2).and_then(|s| s.trim().parse::<i64>().ok()).unwrap_or(0);
+        let count = parts
+            .get(2)
+            .and_then(|s| s.trim().parse::<i64>().ok())
+            .unwrap_or(0);
         let confidence_str = parts.get(3).map(|s| s.trim()).unwrap_or("0%");
         let confidence = confidence_str
             .replace("✅", "")
             .replace('%', "")
             .trim()
             .parse::<f64>()
-            .unwrap_or(0.0) / 100.0;
+            .unwrap_or(0.0)
+            / 100.0;
 
         instincts.push(Instinct {
             id,
@@ -368,7 +380,9 @@ pub async fn get_observations(
     // Parse event_type filter
     let filter_event_type = params.get("event_type").map(|s| s.as_str());
 
-    let values: Vec<serde_json::Value> = store.get_json_by_scope(ScopeRegistry::MUSE_OBSERVATION).await
+    let values: Vec<serde_json::Value> = store
+        .get_json_by_scope(ScopeRegistry::MUSE_OBSERVATION)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     let observations: Vec<Observation> = values
@@ -415,29 +429,41 @@ pub async fn get_observations_stats(
     Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<serde_json::Value>, StatusCode> {
     // Get total count
-    let total = store.count_by_scope(ScopeRegistry::MUSE_OBSERVATION).await
+    let total = store
+        .count_by_scope(ScopeRegistry::MUSE_OBSERVATION)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)? as i64;
 
     // Get event type counts
-    let by_event_type: std::collections::HashMap<String, i64> = store.get_field_counts(ScopeRegistry::MUSE_OBSERVATION, "event_type").await
+    let by_event_type: std::collections::HashMap<String, i64> = store
+        .get_field_counts(ScopeRegistry::MUSE_OBSERVATION, "event_type")
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
         .into_iter()
         .map(|(k, v)| (k, v as i64))
         .collect();
 
     // Get session counts
-    let by_session: std::collections::HashMap<String, i64> = store.get_field_counts(ScopeRegistry::MUSE_OBSERVATION, "session_id").await
+    let by_session: std::collections::HashMap<String, i64> = store
+        .get_field_counts(ScopeRegistry::MUSE_OBSERVATION, "session_id")
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
         .into_iter()
         .map(|(k, v)| (k, v as i64))
         .collect();
 
     // Get latest timestamp
-    let values: Vec<serde_json::Value> = store.get_json_by_scope(ScopeRegistry::MUSE_OBSERVATION).await
+    let values: Vec<serde_json::Value> = store
+        .get_json_by_scope(ScopeRegistry::MUSE_OBSERVATION)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let latest = values
         .into_iter()
-        .filter_map(|val| val.get("timestamp").and_then(|t| t.as_str()).map(String::from))
+        .filter_map(|val| {
+            val.get("timestamp")
+                .and_then(|t| t.as_str())
+                .map(String::from)
+        })
         .max();
 
     Ok(Json(serde_json::json!({
@@ -457,21 +483,35 @@ pub async fn get_muse_status(
     let muse_dir = muse_data_dir();
 
     // Count entries using MuseStore
-    let total_observations = store.count_by_scope(ScopeRegistry::MUSE_OBSERVATION).await
+    let total_observations = store
+        .count_by_scope(ScopeRegistry::MUSE_OBSERVATION)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)? as i64;
-    let total_patterns = store.count_by_scope(ScopeRegistry::MUSE_PATTERN).await
+    let total_patterns = store
+        .count_by_scope(ScopeRegistry::MUSE_PATTERN)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)? as i64;
-    let total_instincts = store.count_by_scope(ScopeRegistry::MUSE_INSTINCT).await
+    let total_instincts = store
+        .count_by_scope(ScopeRegistry::MUSE_INSTINCT)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)? as i64;
-    let total_suggestions = store.count_by_scope(ScopeRegistry::MUSE_SUGGESTION).await
+    let total_suggestions = store
+        .count_by_scope(ScopeRegistry::MUSE_SUGGESTION)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)? as i64;
 
     // 도메인 추출
     let mut domains = std::collections::HashSet::new();
-    let pattern_values: Vec<serde_json::Value> = store.get_json_by_scope(ScopeRegistry::MUSE_PATTERN).await
+    let pattern_values: Vec<serde_json::Value> = store
+        .get_json_by_scope(ScopeRegistry::MUSE_PATTERN)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     for val in pattern_values {
-        if let Some(domain) = val.get("category").or_else(|| val.get("domain")).and_then(|d| d.as_str()) {
+        if let Some(domain) = val
+            .get("category")
+            .or_else(|| val.get("domain"))
+            .and_then(|d| d.as_str())
+        {
             domains.insert(domain.to_string());
         }
     }
@@ -482,7 +522,12 @@ pub async fn get_muse_status(
             let (obs, pat, inst, dom) = parse_memory_md_stats(&muse_dir);
             (obs, pat, inst, dom)
         } else {
-            (total_observations, total_patterns, total_instincts, domains.into_iter().collect())
+            (
+                total_observations,
+                total_patterns,
+                total_instincts,
+                domains.into_iter().collect(),
+            )
         };
 
     // acceptance_rate 계산 — 실제 FeedbackStore 기반
@@ -491,7 +536,8 @@ pub async fn get_muse_status(
         match fb_result {
             Ok(fb_store) => match fb_store.load_all().await {
                 Ok(feedbacks) if !feedbacks.is_empty() => {
-                    let accept_count = feedbacks.iter()
+                    let accept_count = feedbacks
+                        .iter()
                         .filter(|f| f.action == gido::muse::feedback::FeedbackAction::Accept)
                         .count();
                     (accept_count as f64 / feedbacks.len() as f64) * 100.0
@@ -539,7 +585,9 @@ pub async fn get_patterns(
     Extension(_cache): Extension<Arc<ApiCache>>,
     Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<Vec<Pattern>>, StatusCode> {
-    let values: Vec<serde_json::Value> = store.get_json_by_scope(ScopeRegistry::MUSE_PATTERN).await
+    let values: Vec<serde_json::Value> = store
+        .get_json_by_scope(ScopeRegistry::MUSE_PATTERN)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     // Build confidence lookup from memory.md for enrichment
@@ -553,38 +601,45 @@ pub async fn get_patterns(
         md_patterns
     } else {
         values
-        .into_iter()
-        .filter_map(|val| {
-            let id = val.get("id").and_then(|i| i.as_str()).unwrap_or("").to_string();
-            let raw_confidence = val.get("confidence").and_then(|c| c.as_f64()).unwrap_or(0.0);
-            // Enrich from memory.md when memvid returns 0.0
-            let confidence = if raw_confidence == 0.0 {
-                *confidence_map.get(&id).unwrap_or(&0.0)
-            } else {
-                raw_confidence
-            };
-            Some(Pattern {
-                id,
-                pattern: val
-                    .get("description")
-                    .and_then(|d| d.as_str())
+            .into_iter()
+            .map(|val| {
+                let id = val
+                    .get("id")
+                    .and_then(|i| i.as_str())
                     .unwrap_or("")
-                    .to_string(),
-                confidence,
-                count: val.get("occurrences").and_then(|o| o.as_i64()).unwrap_or(0) as i64,
-                domain: val
-                    .get("domain")
-                    .and_then(|d| d.as_str())
-                    .unwrap_or("")
-                    .to_string(),
-                created_at: val
-                    .get("created_at")
-                    .and_then(|t| t.as_str())
-                    .unwrap_or("")
-                    .to_string(),
+                    .to_string();
+                let raw_confidence = val
+                    .get("confidence")
+                    .and_then(|c| c.as_f64())
+                    .unwrap_or(0.0);
+                // Enrich from memory.md when memvid returns 0.0
+                let confidence = if raw_confidence == 0.0 {
+                    *confidence_map.get(&id).unwrap_or(&0.0)
+                } else {
+                    raw_confidence
+                };
+                Pattern {
+                    id,
+                    pattern: val
+                        .get("description")
+                        .and_then(|d| d.as_str())
+                        .unwrap_or("")
+                        .to_string(),
+                    confidence,
+                    count: val.get("occurrences").and_then(|o| o.as_i64()).unwrap_or(0),
+                    domain: val
+                        .get("domain")
+                        .and_then(|d| d.as_str())
+                        .unwrap_or("")
+                        .to_string(),
+                    created_at: val
+                        .get("created_at")
+                        .and_then(|t| t.as_str())
+                        .unwrap_or("")
+                        .to_string(),
+                }
             })
-        })
-        .collect()
+            .collect()
     };
 
     // Apply domain filter
@@ -622,7 +677,9 @@ pub async fn get_instincts(
     Extension(_cache): Extension<Arc<ApiCache>>,
     Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<Vec<Instinct>>, StatusCode> {
-    let values: Vec<serde_json::Value> = store.get_json_by_scope(ScopeRegistry::MUSE_INSTINCT).await
+    let values: Vec<serde_json::Value> = store
+        .get_json_by_scope(ScopeRegistry::MUSE_INSTINCT)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     // Build confidence lookup from memory.md for enrichment
@@ -636,51 +693,58 @@ pub async fn get_instincts(
         md_instincts
     } else {
         values
-        .into_iter()
-        .filter_map(|val| {
-            let id = val.get("id").and_then(|i| i.as_str()).unwrap_or("").to_string();
-            let raw_confidence = val.get("confidence").and_then(|c| c.as_f64()).unwrap_or(0.0);
-            let confidence = if raw_confidence == 0.0 {
-                *confidence_map.get(&id).unwrap_or(&0.0)
-            } else {
-                raw_confidence
-            };
-            Some(Instinct {
-                id,
-                trigger: val
-                    .get("trigger")
-                    .and_then(|t| t.as_str())
+            .into_iter()
+            .map(|val| {
+                let id = val
+                    .get("id")
+                    .and_then(|i| i.as_str())
                     .unwrap_or("")
-                    .to_string(),
-                confidence,
-                domain: val
-                    .get("domain")
-                    .and_then(|d| d.as_str())
-                    .unwrap_or("")
-                    .to_string(),
-                action: val
-                    .get("action")
-                    .and_then(|a| a.as_str())
-                    .unwrap_or("")
-                    .to_string(),
-                evidence: val
-                    .get("evidence")
-                    .and_then(|e| e.as_str())
-                    .unwrap_or("")
-                    .to_string(),
-                created_at: val
-                    .get("created_at")
-                    .and_then(|t| t.as_str())
-                    .unwrap_or(&Utc::now().to_rfc3339())
-                    .to_string(),
-                source: val
-                    .get("source")
-                    .and_then(|s| s.as_str())
-                    .unwrap_or("auto_discovered")
-                    .to_string(),
+                    .to_string();
+                let raw_confidence = val
+                    .get("confidence")
+                    .and_then(|c| c.as_f64())
+                    .unwrap_or(0.0);
+                let confidence = if raw_confidence == 0.0 {
+                    *confidence_map.get(&id).unwrap_or(&0.0)
+                } else {
+                    raw_confidence
+                };
+                Instinct {
+                    id,
+                    trigger: val
+                        .get("trigger")
+                        .and_then(|t| t.as_str())
+                        .unwrap_or("")
+                        .to_string(),
+                    confidence,
+                    domain: val
+                        .get("domain")
+                        .and_then(|d| d.as_str())
+                        .unwrap_or("")
+                        .to_string(),
+                    action: val
+                        .get("action")
+                        .and_then(|a| a.as_str())
+                        .unwrap_or("")
+                        .to_string(),
+                    evidence: val
+                        .get("evidence")
+                        .and_then(|e| e.as_str())
+                        .unwrap_or("")
+                        .to_string(),
+                    created_at: val
+                        .get("created_at")
+                        .and_then(|t| t.as_str())
+                        .unwrap_or(&Utc::now().to_rfc3339())
+                        .to_string(),
+                    source: val
+                        .get("source")
+                        .and_then(|s| s.as_str())
+                        .unwrap_or("auto_discovered")
+                        .to_string(),
+                }
             })
-        })
-        .collect()
+            .collect()
     };
 
     // Apply domain filter
@@ -713,16 +777,21 @@ pub async fn export_instincts(
     Extension(_cache): Extension<Arc<ApiCache>>,
     Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Response, StatusCode> {
-    let values: Vec<serde_json::Value> = store.get_json_by_scope(ScopeRegistry::MUSE_INSTINCT).await
+    let values: Vec<serde_json::Value> = store
+        .get_json_by_scope(ScopeRegistry::MUSE_INSTINCT)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    let json_bytes = serde_json::to_vec_pretty(&values)
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let json_bytes =
+        serde_json::to_vec_pretty(&values).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     Ok(Response::builder()
         .status(StatusCode::OK)
         .header("Content-Type", "application/json")
-        .header("Content-Disposition", "attachment; filename=\"instincts.json\"")
+        .header(
+            "Content-Disposition",
+            "attachment; filename=\"instincts.json\"",
+        )
         .body(axum::body::Body::from(json_bytes))
         .unwrap())
 }
@@ -733,20 +802,27 @@ pub async fn import_instincts(
     Extension(store): Extension<Arc<MuseStore>>,
     body: String,
 ) -> Result<Json<ImportResult>, StatusCode> {
-    let entries: Vec<serde_json::Value> = serde_json::from_str(&body)
-        .map_err(|_| StatusCode::BAD_REQUEST)?;
+    let entries: Vec<serde_json::Value> =
+        serde_json::from_str(&body).map_err(|_| StatusCode::BAD_REQUEST)?;
 
     let mut imported = 0i64;
     for entry in entries {
         if let Ok(json_bytes) = serde_json::to_vec(&entry) {
-            let id = entry.get("id").and_then(|i| i.as_str()).unwrap_or("unknown");
+            let id = entry
+                .get("id")
+                .and_then(|i| i.as_str())
+                .unwrap_or("unknown");
             let uri = format!("{}imported-{}", ScopeRegistry::MUSE_INSTINCT, imported);
-            if store.put_and_commit(
-                &uri,
-                id,
-                &json_bytes,
-                vec![("type", "instinct"), ("source", "imported")],
-            ).await.is_ok() {
+            if store
+                .put_and_commit(
+                    &uri,
+                    id,
+                    &json_bytes,
+                    vec![("type", "instinct"), ("source", "imported")],
+                )
+                .await
+                .is_ok()
+            {
                 imported += 1;
             }
         }
@@ -761,13 +837,15 @@ pub async fn get_suggestions(
     Extension(_cache): Extension<Arc<ApiCache>>,
     Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<Vec<Suggestion>>, StatusCode> {
-    let values: Vec<serde_json::Value> = store.get_json_by_scope(ScopeRegistry::MUSE_SUGGESTION).await
+    let values: Vec<serde_json::Value> = store
+        .get_json_by_scope(ScopeRegistry::MUSE_SUGGESTION)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     let suggestions = values
         .into_iter()
-        .filter_map(|val| {
-            Some(Suggestion {
+        .map(|val| {
+            Suggestion {
                 id: val
                     .get("id")
                     .and_then(|i| i.as_str())
@@ -798,7 +876,7 @@ pub async fn get_suggestions(
                     .and_then(|c| c.as_str())
                     .unwrap_or("")
                     .to_string(),
-            })
+            }
         })
         .collect();
 
@@ -871,20 +949,38 @@ pub async fn get_errors(
     Extension(_cache): Extension<Arc<ApiCache>>,
     Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<Vec<ErrorEntry>>, StatusCode> {
-    let values: Vec<serde_json::Value> = store.get_json_by_scope(ScopeRegistry::MUSE_ERROR).await
+    let values: Vec<serde_json::Value> = store
+        .get_json_by_scope(ScopeRegistry::MUSE_ERROR)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    let errors: Vec<ErrorEntry> = values.into_iter().filter_map(|val| {
-        Some(ErrorEntry {
-            id: val.get("id").and_then(|i| i.as_str()).unwrap_or("").to_string(),
-            pattern: val.get("error_message").and_then(|m| m.as_str())
-                .map(|m| m.chars().take(100).collect::<String>())
-                .unwrap_or_default(),
-            count: val.get("occurrences").and_then(|o| o.as_i64()).unwrap_or(1),
-            resolution: val.get("resolution").and_then(|r| r.as_str()).unwrap_or("").to_string(),
-            hook_generated: val.get("hook_generated").and_then(|h| h.as_bool()).unwrap_or(false),
+    let errors: Vec<ErrorEntry> = values
+        .into_iter()
+        .map(|val| {
+            ErrorEntry {
+                id: val
+                    .get("id")
+                    .and_then(|i| i.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+                pattern: val
+                    .get("error_message")
+                    .and_then(|m| m.as_str())
+                    .map(|m| m.chars().take(100).collect::<String>())
+                    .unwrap_or_default(),
+                count: val.get("occurrences").and_then(|o| o.as_i64()).unwrap_or(1),
+                resolution: val
+                    .get("resolution")
+                    .and_then(|r| r.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+                hook_generated: val
+                    .get("hook_generated")
+                    .and_then(|h| h.as_bool())
+                    .unwrap_or(false),
+            }
         })
-    }).collect();
+        .collect();
 
     Ok(Json(errors))
 }
@@ -895,21 +991,37 @@ pub async fn get_error(
     Extension(_cache): Extension<Arc<ApiCache>>,
     Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<ErrorEntry>, StatusCode> {
-    let values: Vec<serde_json::Value> = store.get_json_by_scope(ScopeRegistry::MUSE_ERROR).await
+    let values: Vec<serde_json::Value> = store
+        .get_json_by_scope(ScopeRegistry::MUSE_ERROR)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    let val = values.into_iter().find(|v| {
-        v.get("id").and_then(|i| i.as_str()) == Some(&id)
-    }).ok_or(StatusCode::NOT_FOUND)?;
+    let val = values
+        .into_iter()
+        .find(|v| v.get("id").and_then(|i| i.as_str()) == Some(&id))
+        .ok_or(StatusCode::NOT_FOUND)?;
 
     Ok(Json(ErrorEntry {
-        id: val.get("id").and_then(|i| i.as_str()).unwrap_or("").to_string(),
-        pattern: val.get("error_message").and_then(|m| m.as_str())
+        id: val
+            .get("id")
+            .and_then(|i| i.as_str())
+            .unwrap_or("")
+            .to_string(),
+        pattern: val
+            .get("error_message")
+            .and_then(|m| m.as_str())
             .map(|m| m.chars().take(100).collect::<String>())
             .unwrap_or_default(),
         count: val.get("occurrences").and_then(|o| o.as_i64()).unwrap_or(1),
-        resolution: val.get("resolution").and_then(|r| r.as_str()).unwrap_or("").to_string(),
-        hook_generated: val.get("hook_generated").and_then(|h| h.as_bool()).unwrap_or(false),
+        resolution: val
+            .get("resolution")
+            .and_then(|r| r.as_str())
+            .unwrap_or("")
+            .to_string(),
+        hook_generated: val
+            .get("hook_generated")
+            .and_then(|h| h.as_bool())
+            .unwrap_or(false),
     }))
 }
 
@@ -919,19 +1031,31 @@ pub async fn generate_error_hook(
     Extension(_cache): Extension<Arc<ApiCache>>,
     Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<Rule>, StatusCode> {
-    let values: Vec<serde_json::Value> = store.get_json_by_scope(ScopeRegistry::MUSE_ERROR).await
+    let values: Vec<serde_json::Value> = store
+        .get_json_by_scope(ScopeRegistry::MUSE_ERROR)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    let val = values.into_iter().find(|v| {
-        v.get("id").and_then(|i| i.as_str()) == Some(&id)
-    }).ok_or(StatusCode::NOT_FOUND)?;
+    let val = values
+        .into_iter()
+        .find(|v| v.get("id").and_then(|i| i.as_str()) == Some(&id))
+        .ok_or(StatusCode::NOT_FOUND)?;
 
-    let error_msg = val.get("error_message").and_then(|m| m.as_str()).unwrap_or("unknown");
-    let error_type = val.get("error_type").and_then(|t| t.as_str()).unwrap_or("generic");
+    let error_msg = val
+        .get("error_message")
+        .and_then(|m| m.as_str())
+        .unwrap_or("unknown");
+    let error_type = val
+        .get("error_type")
+        .and_then(|t| t.as_str())
+        .unwrap_or("generic");
 
     Ok(Json(Rule {
         id: uuid::Uuid::new_v4().to_string(),
-        rule: format!("Detect and prevent: {}", error_msg.chars().take(200).collect::<String>()),
+        rule: format!(
+            "Detect and prevent: {}",
+            error_msg.chars().take(200).collect::<String>()
+        ),
         event: error_type.to_string(),
         matcher: error_msg.chars().take(100).collect::<String>(),
         action: format!("Suggest fix for {} error", error_type),
@@ -947,20 +1071,24 @@ pub async fn get_memory_summary(
     let muse_dir = muse_data_dir();
 
     // Count items using MuseStore
-    let total_sessions = store.count_by_scope(ScopeRegistry::MUSE_CONTEXT).await
+    let total_sessions = store
+        .count_by_scope(ScopeRegistry::MUSE_CONTEXT)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)? as i64;
 
     // Get memory size from memvid file
     let memory_size = store.file_size() as i64;
 
     // Extract recent sessions
-    let values: Vec<serde_json::Value> = store.get_json_by_scope(ScopeRegistry::MUSE_CONTEXT).await
+    let values: Vec<serde_json::Value> = store
+        .get_json_by_scope(ScopeRegistry::MUSE_CONTEXT)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     let mut recent_sessions: Vec<SessionSummary> = values
         .into_iter()
         .take(10)
-        .filter_map(|val| {
+        .map(|val| {
             let date = val
                 .get("created_at")
                 .and_then(|v| v.as_str())
@@ -971,12 +1099,12 @@ pub async fn get_memory_summary(
                 .and_then(|v| v.as_str())
                 .unwrap_or("unknown")
                 .to_string();
-            Some(SessionSummary {
+            SessionSummary {
                 date,
                 tasks: vec![layer],
                 problems_solved: vec![],
                 learnings: vec![],
-            })
+            }
         })
         .collect();
 
@@ -1079,7 +1207,11 @@ pub async fn search_memory(
     Extension(_cache): Extension<Arc<ApiCache>>,
     Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<ContextSearchResult>, StatusCode> {
-    let query = params.get("q").or(params.get("query")).map(|s| s.as_str()).unwrap_or("");
+    let query = params
+        .get("q")
+        .or(params.get("query"))
+        .map(|s| s.as_str())
+        .unwrap_or("");
     let limit = params
         .get("limit")
         .and_then(|l| l.parse::<usize>().ok())
@@ -1109,7 +1241,9 @@ pub async fn search_memory(
     let mut total_found = 0;
 
     for scope in &scopes {
-        let results: Vec<MemvidEntry> = store.search(query, limit, Some(scope), 200).await
+        let results: Vec<MemvidEntry> = store
+            .search(query, limit, Some(scope), 200)
+            .await
             .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
         total_found += results.len();
@@ -1171,7 +1305,9 @@ pub async fn search_context(
     let start = std::time::Instant::now();
 
     // Search in context scope
-    let results: Vec<MemvidEntry> = store.search(query, limit, Some(ScopeRegistry::MUSE_CONTEXT), 200).await
+    let results: Vec<MemvidEntry> = store
+        .search(query, limit, Some(ScopeRegistry::MUSE_CONTEXT), 200)
+        .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     let items: Vec<ContextItem> = results

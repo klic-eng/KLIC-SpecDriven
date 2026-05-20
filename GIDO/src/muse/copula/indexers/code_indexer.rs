@@ -8,15 +8,15 @@ use std::path::{Path, PathBuf};
 
 use tree_sitter::{Node, Parser};
 
+use super::classify_domain;
 use crate::muse::copula::types::{Confidence, CopulaEdge, CopulaNode, EdgeType, NodeType};
 use crate::muse::copula::uri::CopulaUriBuilder;
-use super::classify_domain;
 
 /// A parsed item from a Rust source file via tree-sitter AST.
 struct CodeItem {
     name: String,
-    kind: &'static str,       // "fn", "struct", "trait", "mod", "enum", "impl_fn", "const"
-    parent: Option<String>,   // parent struct/trait name for impl methods
+    kind: &'static str, // "fn", "struct", "trait", "mod", "enum", "impl_fn", "const"
+    parent: Option<String>, // parent struct/trait name for impl methods
     line: usize,
 }
 
@@ -76,7 +76,8 @@ impl CodeIndexer {
             let (items, use_decls, call_refs) = Self::parse_with_treesitter(&content, &rel);
 
             // Dedup by (name, kind) within same file
-            let mut seen: std::collections::HashSet<(String, Option<String>, &str)> = std::collections::HashSet::new();
+            let mut seen: std::collections::HashSet<(String, Option<String>, &str)> =
+                std::collections::HashSet::new();
             let mut prev_id: Option<String> = None;
             let mut file_node_ids: Vec<(String, String)> = Vec::new(); // (name, id)
 
@@ -179,7 +180,13 @@ impl CodeIndexer {
         }
 
         // Resolve intra-project call references
-        Self::resolve_calls(&all_call_refs, &file_items, &mut all_edges, &mut edge_counter, &now);
+        Self::resolve_calls(
+            &all_call_refs,
+            &file_items,
+            &mut all_edges,
+            &mut edge_counter,
+            &now,
+        );
 
         Ok((all_nodes, all_edges))
     }
@@ -209,7 +216,9 @@ impl CodeIndexer {
         let mut global_names: HashMap<String, String> = HashMap::new();
         for items in file_items.values() {
             for (name, id) in items {
-                global_names.entry(name.clone()).or_insert_with(|| id.clone());
+                global_names
+                    .entry(name.clone())
+                    .or_insert_with(|| id.clone());
             }
         }
 
@@ -246,7 +255,10 @@ impl CodeIndexer {
                     edge_type: EdgeType::Calls,
                     confidence: Confidence::Inferred,
                     confidence_score: 0.8,
-                    evidence: Some(format!("call to {} (L{})", call_ref.callee_name, call_ref.callee_line)),
+                    evidence: Some(format!(
+                        "call to {} (L{})",
+                        call_ref.callee_name, call_ref.callee_line
+                    )),
                     created_at: now.to_string(),
                 });
             }
@@ -257,9 +269,13 @@ impl CodeIndexer {
     ///
     /// Returns (items, use_decls, call_refs).
     /// `file_rel` is the relative file path for constructing full node URIs in call refs.
-    fn parse_with_treesitter(content: &str, file_rel: &str) -> (Vec<CodeItem>, Vec<UseDecl>, Vec<CallRef>) {
+    fn parse_with_treesitter(
+        content: &str,
+        file_rel: &str,
+    ) -> (Vec<CodeItem>, Vec<UseDecl>, Vec<CallRef>) {
         let mut parser = Parser::new();
-        parser.set_language(&tree_sitter_rust::LANGUAGE.into())
+        parser
+            .set_language(&tree_sitter_rust::LANGUAGE.into())
             .expect("Failed to set Rust language for tree-sitter");
 
         let tree = parser.parse(content, None);
@@ -274,14 +290,20 @@ impl CodeIndexer {
         Self::walk_node(tree.root_node(), content, None, &mut items, &mut use_decls);
 
         // Build name → node_id map for this file to resolve caller IDs
-        let item_node_ids: HashMap<String, String> = items.iter().map(|item| {
-            let id_path = if let Some(ref parent) = item.parent {
-                format!("{}::{}::{}", file_rel.replace('\\', "/"), parent, item.name)
-            } else {
-                format!("{}::{}", file_rel.replace('\\', "/"), item.name)
-            };
-            (item.name.clone(), CopulaUriBuilder::node_uri(&NodeType::Code, &id_path))
-        }).collect();
+        let item_node_ids: HashMap<String, String> = items
+            .iter()
+            .map(|item| {
+                let id_path = if let Some(ref parent) = item.parent {
+                    format!("{}::{}::{}", file_rel.replace('\\', "/"), parent, item.name)
+                } else {
+                    format!("{}::{}", file_rel.replace('\\', "/"), item.name)
+                };
+                (
+                    item.name.clone(),
+                    CopulaUriBuilder::node_uri(&NodeType::Code, &id_path),
+                )
+            })
+            .collect();
 
         // Extract call references from function bodies
         let call_refs = Self::extract_call_refs(&items, content, tree.root_node(), &item_node_ids);
@@ -304,7 +326,11 @@ impl CodeIndexer {
                     if is_pub {
                         items.push(CodeItem {
                             name,
-                            kind: if parent_name.is_some() { "impl_fn" } else { "fn" },
+                            kind: if parent_name.is_some() {
+                                "impl_fn"
+                            } else {
+                                "fn"
+                            },
                             parent: parent_name.map(|s| s.to_string()),
                             line: node.start_position().row + 1,
                         });
@@ -351,8 +377,16 @@ impl CodeIndexer {
                         // Recurse into trait for trait method signatures
                         let mut cursor = node.walk();
                         for child in node.children(&mut cursor) {
-                            if child.kind() == "function_signature" || child.kind() == "function_item" {
-                                Self::walk_node(child, content, Some(&trait_name), items, use_decls);
+                            if child.kind() == "function_signature"
+                                || child.kind() == "function_item"
+                            {
+                                Self::walk_node(
+                                    child,
+                                    content,
+                                    Some(&trait_name),
+                                    items,
+                                    use_decls,
+                                );
                             }
                         }
                         return; // already recursed
@@ -369,7 +403,10 @@ impl CodeIndexer {
             }
             "use_declaration" => {
                 if let Some(use_text) = Self::node_text(node, content) {
-                    let clean = use_text.trim_start_matches("use ").trim_end_matches(';').trim();
+                    let clean = use_text
+                        .trim_start_matches("use ")
+                        .trim_end_matches(';')
+                        .trim();
                     if !clean.is_empty() {
                         let name = clean.rsplit("::").next().unwrap_or(clean).to_string();
                         use_decls.push(UseDecl {
@@ -410,12 +447,7 @@ impl CodeIndexer {
     ) -> Vec<CallRef> {
         let mut refs = Vec::new();
 
-        Self::collect_call_refs_recursive(
-            root,
-            content,
-            item_node_ids,
-            &mut refs,
-        );
+        Self::collect_call_refs_recursive(root, content, item_node_ids, &mut refs);
 
         refs
     }
@@ -433,7 +465,8 @@ impl CodeIndexer {
                     return;
                 }
                 // Use full CopulaNode URI as caller_id
-                let caller_uri = item_node_ids.get(&fn_name)
+                let caller_uri = item_node_ids
+                    .get(&fn_name)
                     .cloned()
                     .unwrap_or_else(|| fn_name.clone());
 
@@ -460,12 +493,26 @@ impl CodeIndexer {
             let mut cursor = node.walk();
             for child in node.children(&mut cursor) {
                 if child.kind() == "identifier" {
-                    if let Some(callee) = child.utf8_text(content.as_bytes()).ok() {
+                    if let Ok(callee) = child.utf8_text(content.as_bytes()) {
                         // Skip common Rust macros and builtins
-                        if !matches!(callee, "println" | "format" | "vec" | "Some" | "None"
-                            | "Ok" | "Err" | "panic" | "todo" | "unimplemented"
-                            | "assert" | "assert_eq" | "assert_ne" | "dbg" | "eprintln")
-                        {
+                        if !matches!(
+                            callee,
+                            "println"
+                                | "format"
+                                | "vec"
+                                | "Some"
+                                | "None"
+                                | "Ok"
+                                | "Err"
+                                | "panic"
+                                | "todo"
+                                | "unimplemented"
+                                | "assert"
+                                | "assert_eq"
+                                | "assert_ne"
+                                | "dbg"
+                                | "eprintln"
+                        ) {
                             refs.push(CallRef {
                                 caller_id: caller_key.to_string(),
                                 callee_name: callee.to_string(),
@@ -475,7 +522,7 @@ impl CodeIndexer {
                     }
                 } else if child.kind() == "scoped_identifier" {
                     // e.g., Self::method() or Module::function()
-                    if let Some(text) = child.utf8_text(content.as_bytes()).ok() {
+                    if let Ok(text) = child.utf8_text(content.as_bytes()) {
                         let name = text.rsplit("::").next().unwrap_or(text).to_string();
                         if !name.starts_with(char::is_uppercase) || name.contains('_') {
                             refs.push(CallRef {
@@ -490,7 +537,7 @@ impl CodeIndexer {
                     let mut fc = child.walk();
                     for gc in child.children(&mut fc) {
                         if gc.kind() == "field_identifier" {
-                            if let Some(method_name) = gc.utf8_text(content.as_bytes()).ok() {
+                            if let Ok(method_name) = gc.utf8_text(content.as_bytes()) {
                                 refs.push(CallRef {
                                     caller_id: caller_key.to_string(),
                                     callee_name: method_name.to_string(),
@@ -518,9 +565,7 @@ impl CodeIndexer {
         let children: Vec<Node> = node.children(&mut cursor).collect();
 
         // Check if this is a trait impl by looking for "for" keyword
-        let has_for = children.iter().any(|c| {
-            c.kind() == "for"
-        });
+        let has_for = children.iter().any(|c| c.kind() == "for");
 
         if has_for {
             // Trait impl: `impl Trait for Type` — return the type AFTER "for"
@@ -531,7 +576,10 @@ impl CodeIndexer {
                     continue;
                 }
                 if found_for && child.kind() == "type_identifier" {
-                    return child.utf8_text(content.as_bytes()).ok().map(|s| s.to_string());
+                    return child
+                        .utf8_text(content.as_bytes())
+                        .ok()
+                        .map(|s| s.to_string());
                 }
             }
             None
@@ -539,7 +587,10 @@ impl CodeIndexer {
             // Inherent impl: `impl Type` — return the first type_identifier
             for child in &children {
                 if child.kind() == "type_identifier" {
-                    return child.utf8_text(content.as_bytes()).ok().map(|s| s.to_string());
+                    return child
+                        .utf8_text(content.as_bytes())
+                        .ok()
+                        .map(|s| s.to_string());
                 }
             }
             None
@@ -586,7 +637,10 @@ impl CodeIndexer {
         let mut cursor = node.walk();
         for child in node.children(&mut cursor) {
             if child.kind() == child_kind {
-                return child.utf8_text(content.as_bytes()).ok().map(|s| s.to_string());
+                return child
+                    .utf8_text(content.as_bytes())
+                    .ok()
+                    .map(|s| s.to_string());
             }
         }
         None
@@ -594,7 +648,9 @@ impl CodeIndexer {
 
     /// Get the full text of a node.
     fn node_text(node: Node, content: &str) -> Option<String> {
-        node.utf8_text(content.as_bytes()).ok().map(|s| s.to_string())
+        node.utf8_text(content.as_bytes())
+            .ok()
+            .map(|s| s.to_string())
     }
 
     /// Create Implements edges from code nodes to spec nodes by keyword matching.
@@ -624,29 +680,28 @@ impl CodeIndexer {
                     .trim_start_matches(".gido/specs/")
                     .trim_end_matches("/requirements.md");
 
-                if source_lower.contains(&spec_name.replace('-', "_"))
-                    || source_lower.contains(spec_name)
-                    || name_lower.contains(&spec_name.replace('-', "_"))
-                    || name_lower.contains(spec_name)
+                if spec_name.len() >= 3
+                    && (source_lower.contains(&spec_name.replace('-', "_"))
+                        || source_lower.contains(spec_name)
+                        || name_lower.contains(&spec_name.replace('-', "_"))
+                        || name_lower.contains(spec_name))
                 {
-                    if spec_name.len() >= 3 {
-                        let edge_id = format!("edge-impl-{}-{}", code_node.id, spec.id);
-                        edges.push(CopulaEdge {
-                            id: edge_id,
-                            source: code_node.id.clone(),
-                            target: spec.id.clone(),
-                            edge_type: EdgeType::Implements,
-                            confidence: Confidence::Inferred,
-                            confidence_score: 0.6,
-                            evidence: Some(format!(
-                                "Code '{}' may implement spec '{}'",
-                                code_node.label,
-                                spec.id.split('/').last().unwrap_or("?"),
-                            )),
-                            created_at: now.clone(),
-                        });
-                        match_count += 1;
-                    }
+                    let edge_id = format!("edge-impl-{}-{}", code_node.id, spec.id);
+                    edges.push(CopulaEdge {
+                        id: edge_id,
+                        source: code_node.id.clone(),
+                        target: spec.id.clone(),
+                        edge_type: EdgeType::Implements,
+                        confidence: Confidence::Inferred,
+                        confidence_score: 0.6,
+                        evidence: Some(format!(
+                            "Code '{}' may implement spec '{}'",
+                            code_node.label,
+                            spec.id.split('/').next_back().unwrap_or("?"),
+                        )),
+                        created_at: now.clone(),
+                    });
+                    match_count += 1;
                 }
             }
         }
@@ -661,8 +716,14 @@ impl CodeIndexer {
                 if path.is_dir() {
                     files.extend(Self::collect_rs_files(&path));
                 } else if path.extension().map(|e| e == "rs") == Some(true) {
-                    let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-                    if !name.contains("generated") && !name.starts_with("test_") && name != "tests.rs" {
+                    let name = path
+                        .file_name()
+                        .map(|n| n.to_string_lossy().to_string())
+                        .unwrap_or_default();
+                    if !name.contains("generated")
+                        && !name.starts_with("test_")
+                        && name != "tests.rs"
+                    {
                         files.push(path);
                     }
                 }
@@ -678,13 +739,12 @@ impl CodeIndexer {
 
         for (i, line) in content.lines().enumerate() {
             let trimmed = line.trim();
-            if trimmed.starts_with("///") || trimmed.starts_with("//!") || trimmed.starts_with('#') {
+            if trimmed.starts_with("///") || trimmed.starts_with("//!") || trimmed.starts_with('#')
+            {
                 continue;
             }
 
-            let kind = if trimmed.starts_with("pub async fn") {
-                Some("fn")
-            } else if trimmed.starts_with("pub fn ") {
+            let kind = if trimmed.starts_with("pub async fn") || trimmed.starts_with("pub fn ") {
                 Some("fn")
             } else if trimmed.starts_with("pub struct ") {
                 Some("struct")
@@ -726,9 +786,22 @@ impl CodeIndexer {
         let rest = rest.strip_prefix("(").unwrap_or(rest);
         let rest = rest.strip_prefix("super)").unwrap_or(rest);
 
-        for kw in &["async fn ", "fn ", "struct ", "trait ", "mod ", "enum ", "type ", "const ", "static "] {
+        for kw in &[
+            "async fn ",
+            "fn ",
+            "struct ",
+            "trait ",
+            "mod ",
+            "enum ",
+            "type ",
+            "const ",
+            "static ",
+        ] {
             if let Some(after) = rest.strip_prefix(kw) {
-                let name: String = after.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+                let name: String = after
+                    .chars()
+                    .take_while(|c| c.is_alphanumeric() || *c == '_')
+                    .collect();
                 if !name.is_empty() {
                     return Some(name);
                 }
@@ -776,24 +849,50 @@ use crate::analyzers::SpecTrust10Analyzer;
         // pub items: hello_world, fetch_data, AppConfig, Processor, Status
         // impl methods (pub): new, name
         // trait method 'process' is NOT pub (default visibility in trait)
-        assert!(items.len() >= 7, "Expected >= 7 items, got {}: {:?}", items.len(),
-            items.iter().map(|i| &i.name).collect::<Vec<_>>());
+        assert!(
+            items.len() >= 7,
+            "Expected >= 7 items, got {}: {:?}",
+            items.len(),
+            items.iter().map(|i| &i.name).collect::<Vec<_>>()
+        );
 
         // Check specific items
         let names: Vec<&str> = items.iter().map(|i| i.name.as_str()).collect();
-        assert!(names.contains(&"hello_world"), "Missing hello_world: {:?}", names);
-        assert!(names.contains(&"fetch_data"), "Missing fetch_data: {:?}", names);
-        assert!(names.contains(&"AppConfig"), "Missing AppConfig: {:?}", names);
-        assert!(names.contains(&"Processor"), "Missing Processor: {:?}", names);
+        assert!(
+            names.contains(&"hello_world"),
+            "Missing hello_world: {:?}",
+            names
+        );
+        assert!(
+            names.contains(&"fetch_data"),
+            "Missing fetch_data: {:?}",
+            names
+        );
+        assert!(
+            names.contains(&"AppConfig"),
+            "Missing AppConfig: {:?}",
+            names
+        );
+        assert!(
+            names.contains(&"Processor"),
+            "Missing Processor: {:?}",
+            names
+        );
         assert!(names.contains(&"Status"), "Missing Status: {:?}", names);
 
         // impl methods should have parent
         let impl_fns: Vec<_> = items.iter().filter(|i| i.kind == "impl_fn").collect();
         assert!(!impl_fns.is_empty(), "No impl_fn found");
-        assert!(impl_fns.iter().all(|i| i.parent.is_some()), "impl_fn should have parent");
+        assert!(
+            impl_fns.iter().all(|i| i.parent.is_some()),
+            "impl_fn should have parent"
+        );
 
         // Check private fn is excluded
-        assert!(!names.contains(&"private_fn"), "private_fn should be excluded");
+        assert!(
+            !names.contains(&"private_fn"),
+            "private_fn should be excluded"
+        );
 
         // Check use declarations
         assert_eq!(use_decls.len(), 2);
@@ -846,10 +945,22 @@ use crate::analyzers::SpecTrust10Analyzer;
 
     #[test]
     fn test_extract_item_name_fallback() {
-        assert_eq!(CodeIndexer::extract_item_name_fallback("pub fn foo() -> bool"), Some("foo".to_string()));
-        assert_eq!(CodeIndexer::extract_item_name_fallback("pub async fn bar()"), Some("bar".to_string()));
-        assert_eq!(CodeIndexer::extract_item_name_fallback("pub struct Baz<T>"), Some("Baz".to_string()));
-        assert_eq!(CodeIndexer::extract_item_name_fallback("fn private()"), None);
+        assert_eq!(
+            CodeIndexer::extract_item_name_fallback("pub fn foo() -> bool"),
+            Some("foo".to_string())
+        );
+        assert_eq!(
+            CodeIndexer::extract_item_name_fallback("pub async fn bar()"),
+            Some("bar".to_string())
+        );
+        assert_eq!(
+            CodeIndexer::extract_item_name_fallback("pub struct Baz<T>"),
+            Some("Baz".to_string())
+        );
+        assert_eq!(
+            CodeIndexer::extract_item_name_fallback("fn private()"),
+            None
+        );
     }
 
     #[test]
@@ -868,8 +979,11 @@ impl fmt::Display for Point {
         let impl_fns: Vec<_> = items.iter().filter(|i| i.kind == "impl_fn").collect();
         assert!(!impl_fns.is_empty(), "Should find impl methods");
         // Parent should be "Point" (the implementing type), not "Display" (the trait)
-        assert_eq!(impl_fns[0].parent.as_deref(), Some("Point"),
-            "impl Trait for Type: parent should be the implementing type, not the trait");
+        assert_eq!(
+            impl_fns[0].parent.as_deref(),
+            Some("Point"),
+            "impl Trait for Type: parent should be the implementing type, not the trait"
+        );
     }
 
     #[test]
@@ -878,7 +992,9 @@ impl fmt::Display for Point {
         let dir = tempfile::TempDir::new().unwrap();
         let src = dir.path().join("src");
         std::fs::create_dir_all(&src).unwrap();
-        std::fs::write(src.join("lib.rs"), r#"
+        std::fs::write(
+            src.join("lib.rs"),
+            r#"
 pub struct AppConfig { name: String }
 pub struct DbConfig { url: String }
 
@@ -888,16 +1004,24 @@ impl AppConfig {
 impl DbConfig {
     pub fn new() -> Self { Self { url: String::new() } }
 }
-"#).unwrap();
+"#,
+        )
+        .unwrap();
 
         let (nodes, _) = CodeIndexer::index(dir.path()).unwrap();
 
         let new_nodes: Vec<_> = nodes.iter().filter(|n| n.label.contains("::new")).collect();
-        assert_eq!(new_nodes.len(), 2, "Should have 2 'new' methods (one per struct)");
+        assert_eq!(
+            new_nodes.len(),
+            2,
+            "Should have 2 'new' methods (one per struct)"
+        );
 
         // IDs must be different
-        assert_ne!(new_nodes[0].id, new_nodes[1].id,
-            "Two methods with same name on different structs must have different node IDs");
+        assert_ne!(
+            new_nodes[0].id, new_nodes[1].id,
+            "Two methods with same name on different structs must have different node IDs"
+        );
 
         // Each should reference its parent struct
         assert!(new_nodes[0].id.contains("AppConfig") || new_nodes[0].id.contains("DbConfig"));
@@ -918,12 +1042,16 @@ pub fn helper() -> i32 { 42 }
 
         if !call_refs.is_empty() {
             // caller_id should contain the file path, not just "caller"
-            assert!(call_refs[0].caller_id.contains("src/calls.rs"),
+            assert!(
+                call_refs[0].caller_id.contains("src/calls.rs"),
                 "caller_id should be a full CopulaNode URI containing file path, got: {}",
-                call_refs[0].caller_id);
-            assert!(call_refs[0].caller_id.starts_with("gido://"),
+                call_refs[0].caller_id
+            );
+            assert!(
+                call_refs[0].caller_id.starts_with("gido://"),
                 "caller_id should start with gido://, got: {}",
-                call_refs[0].caller_id);
+                call_refs[0].caller_id
+            );
         }
     }
 }

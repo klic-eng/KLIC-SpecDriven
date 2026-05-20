@@ -30,7 +30,14 @@ const VIOLATION_SEP: char = '\x1f';
 fn guard_summary(guards: &[GuardCheck]) -> String {
     guards
         .iter()
-        .map(|g| format!("{}={}:{}", g.name, g.value, if g.passed { "1" } else { "0" }))
+        .map(|g| {
+            format!(
+                "{}={}:{}",
+                g.name,
+                g.value,
+                if g.passed { "1" } else { "0" }
+            )
+        })
         .collect::<Vec<_>>()
         .join(";")
 }
@@ -62,8 +69,7 @@ fn parse_guards(s: &str) -> Vec<GuardCheck> {
 /// 파일이 이미 존재하고 내용이 있으면 헤더를 덮어쓰지 않음
 pub fn write_header_tsv(path: &Path) -> Result<(), String> {
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)
-            .map_err(|e| format!("results 디렉토리 생성 실패: {e}"))?;
+        fs::create_dir_all(parent).map_err(|e| format!("results 디렉토리 생성 실패: {e}"))?;
     }
 
     if path.exists() {
@@ -124,8 +130,7 @@ pub fn append_result_tsv(path: &Path, result: &HarnessResult) -> Result<(), Stri
 
 /// TSV 파일에서 결과 목록 로드
 pub fn load_results_tsv(path: &Path) -> Result<Vec<HarnessResult>, String> {
-    let content = fs::read_to_string(path)
-        .map_err(|e| format!("results 파일 읽기 실패: {e}"))?;
+    let content = fs::read_to_string(path).map_err(|e| format!("results 파일 읽기 실패: {e}"))?;
 
     let mut results = Vec::new();
     for line in content.lines().skip(1) {
@@ -164,11 +169,9 @@ pub fn load_results_tsv(path: &Path) -> Result<Vec<HarnessResult>, String> {
 /// 결과를 JSONL에 한 줄 추가 (sponte/results.rs 패턴)
 pub fn append_result_jsonl(path: &Path, result: &HarnessResult) -> Result<(), String> {
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)
-            .map_err(|e| format!("results 디렉토리 생성 실패: {e}"))?;
+        fs::create_dir_all(parent).map_err(|e| format!("results 디렉토리 생성 실패: {e}"))?;
     }
-    let json = serde_json::to_string(result)
-        .map_err(|e| format!("results 직렬화 실패: {e}"))?;
+    let json = serde_json::to_string(result).map_err(|e| format!("results 직렬화 실패: {e}"))?;
     let mut file = OpenOptions::new()
         .create(true)
         .append(true)
@@ -245,7 +248,10 @@ mod tests {
         append_result_tsv(&path, &r).unwrap();
 
         let results = load_results_tsv(&path).unwrap();
-        assert_eq!(results[0].scope_violations, vec!["src/main.rs", "Cargo.toml"]);
+        assert_eq!(
+            results[0].scope_violations,
+            vec!["src/main.rs", "Cargo.toml"]
+        );
     }
 
     #[test]

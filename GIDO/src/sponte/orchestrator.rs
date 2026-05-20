@@ -109,11 +109,16 @@ pub fn agent_call_with_tools(
     // 5분 timeout — Corpus가 탐색 루프에 빠지는 것 방지
     let child = Command::new("claude")
         .args([
-            "--model", model,
-            "-p", prompt,
-            "--permission-mode", "bypassPermissions",
-            "--allowedTools", "Edit,Write,Bash,Read,Glob,Grep",
-            "--max-budget-usd", "0.5",
+            "--model",
+            model,
+            "-p",
+            prompt,
+            "--permission-mode",
+            "bypassPermissions",
+            "--allowedTools",
+            "Edit,Write,Bash,Read,Glob,Grep",
+            "--max-budget-usd",
+            "0.5",
         ])
         .current_dir(working_dir)
         .stdout(std::process::Stdio::piped())
@@ -191,7 +196,12 @@ pub fn build_recent_results_summary(
         .collect();
 
     let timeline = super::matrix::render_metric_timeline(
-        &all_results.iter().rev().take(max_entries).cloned().collect::<Vec<_>>(),
+        &all_results
+            .iter()
+            .rev()
+            .take(max_entries)
+            .cloned()
+            .collect::<Vec<_>>(),
         direction,
     );
 
@@ -245,25 +255,25 @@ pub fn run_experiment_round(
         }
     };
 
-    let hypothesis_text =
-        match super::dispatch::extract_hypothesis_from_ratio_output(&ratio_output) {
-            Ok(h) => h,
-            Err(e) => {
-                eprintln!("  {} Ratio 가설 생성 실패: {e}", "⚠".yellow());
-                mem.apply_update(BeliefUpdate::Crash {
-                    round: ctx.round,
-                    pattern: format!("Ratio 가설 생성 실패: {e}"),
-                });
-                return Ok(ExperimentOutcome {
-                    verdict: Verdict::Crash,
-                    metric_value: 0.0,
-                    hypothesis_text: String::new(),
-                    belief_update_text: format!("CRASH — Ratio 가설 생성 실패: {e}"),
-                    commit_hash: pre_experiment_hash,
-                    guard_snapshots: None,
-                });
-            }
-        };
+    let hypothesis_text = match super::dispatch::extract_hypothesis_from_ratio_output(&ratio_output)
+    {
+        Ok(h) => h,
+        Err(e) => {
+            eprintln!("  {} Ratio 가설 생성 실패: {e}", "⚠".yellow());
+            mem.apply_update(BeliefUpdate::Crash {
+                round: ctx.round,
+                pattern: format!("Ratio 가설 생성 실패: {e}"),
+            });
+            return Ok(ExperimentOutcome {
+                verdict: Verdict::Crash,
+                metric_value: 0.0,
+                hypothesis_text: String::new(),
+                belief_update_text: format!("CRASH — Ratio 가설 생성 실패: {e}"),
+                commit_hash: pre_experiment_hash,
+                guard_snapshots: None,
+            });
+        }
+    };
 
     // 1.5. Modus: hypothesis challenge (between Ratio and Corpus)
     let perspective = super::dispatch::pick_perspective(ctx.round);
@@ -275,44 +285,35 @@ pub fn run_experiment_round(
         ctx.round,
     );
 
-    let modus_decision =
-        match agent_call_with_retry(&modus_prompt, &project_root, "sonnet", 2) {
-            Ok(modus_output) => match super::dispatch::parse_modus_decision(&modus_output) {
-                Ok(decision) => {
-                    println!(
-                        "  {} Modus [{}]: {}",
-                        "◈".cyan(),
-                        perspective,
-                        modus_decision_label(&decision)
-                    );
-                    decision
-                }
-                Err(e) => {
-                    eprintln!(
-                        "  {} Modus 파싱 실패, APPROVE fallback: {e}",
-                        "⚠".yellow()
-                    );
-                    super::dispatch::ModusDecision::Approve
-                }
-            },
-            Err(e) => {
-                eprintln!(
-                    "  {} Modus LLM 호출 실패, APPROVE fallback: {e}",
-                    "⚠".yellow()
+    let modus_decision = match agent_call_with_retry(&modus_prompt, &project_root, "sonnet", 2) {
+        Ok(modus_output) => match super::dispatch::parse_modus_decision(&modus_output) {
+            Ok(decision) => {
+                println!(
+                    "  {} Modus [{}]: {}",
+                    "◈".cyan(),
+                    perspective,
+                    modus_decision_label(&decision)
                 );
+                decision
+            }
+            Err(e) => {
+                eprintln!("  {} Modus 파싱 실패, APPROVE fallback: {e}", "⚠".yellow());
                 super::dispatch::ModusDecision::Approve
             }
-        };
+        },
+        Err(e) => {
+            eprintln!(
+                "  {} Modus LLM 호출 실패, APPROVE fallback: {e}",
+                "⚠".yellow()
+            );
+            super::dispatch::ModusDecision::Approve
+        }
+    };
 
     let hypothesis_text = match modus_decision {
         super::dispatch::ModusDecision::Approve => hypothesis_text,
-        super::dispatch::ModusDecision::Revise {
-            revised_hypothesis,
-        } => {
-            println!(
-                "  {} Modus REVISE → 수정된 가설 사용",
-                "↻".yellow()
-            );
+        super::dispatch::ModusDecision::Revise { revised_hypothesis } => {
+            println!("  {} Modus REVISE → 수정된 가설 사용", "↻".yellow());
             revised_hypothesis
         }
         super::dispatch::ModusDecision::Reject { reason } => {
@@ -334,7 +335,11 @@ pub fn run_experiment_round(
     };
 
     // 2. Add hypothesis as [proposed], then transition to [testing:RN]
-    let first_line = hypothesis_text.lines().next().unwrap_or(&hypothesis_text).trim();
+    let first_line = hypothesis_text
+        .lines()
+        .next()
+        .unwrap_or(&hypothesis_text)
+        .trim();
     mem.active_hypotheses
         .push(format!("[proposed] {first_line}"));
     let was_testing_before = mem.active_hypotheses.len();
@@ -351,9 +356,8 @@ pub fn run_experiment_round(
     }
 
     // 2.5 Pre-Corpus checkpoint (SpecTune intermediate verification)
-    let pre_corpus_check = super::checkpoints::checkpoint_pre_corpus(
-        &hypothesis_text, &program_md, mem,
-    );
+    let pre_corpus_check =
+        super::checkpoints::checkpoint_pre_corpus(&hypothesis_text, &program_md, mem);
     if !pre_corpus_check.passed {
         eprintln!(
             "  {} Pre-Corpus checkpoint FAILED: {}",
@@ -373,21 +377,20 @@ pub fn run_experiment_round(
             guard_snapshots: None,
         });
     }
-    println!(
-        "  {} Pre-Corpus checkpoint PASSED",
-        "✓".green()
-    );
+    println!("  {} Pre-Corpus checkpoint PASSED", "✓".green());
 
     // 2.7 Plan Compliance: check goal alignment (arXiv:2604.12147)
-    let alignment = super::compliance::check_goal_alignment(
-        &hypothesis_text, &program_md, &[], ctx.round,
-    );
+    let alignment =
+        super::compliance::check_goal_alignment(&hypothesis_text, &program_md, &[], ctx.round);
     if alignment.alignment_score < 0.3 {
         eprintln!(
             "  {} Low goal alignment: {:.2} — {}",
             "⚠".yellow(),
             alignment.alignment_score,
-            alignment.recommendation.as_deref().unwrap_or("review hypothesis")
+            alignment
+                .recommendation
+                .as_deref()
+                .unwrap_or("review hypothesis")
         );
     }
     // Check plan complexity once (log warning if too complex)
@@ -430,7 +433,11 @@ pub fn run_experiment_round(
             .current_dir(&project_root)
             .output();
         let _ = Command::new("git")
-            .args(["commit", "-m", &format!("sponte: R{} auto-commit", ctx.round)])
+            .args([
+                "commit",
+                "-m",
+                &format!("sponte: R{} auto-commit", ctx.round),
+            ])
             .current_dir(&project_root)
             .output();
     }
@@ -438,9 +445,8 @@ pub fn run_experiment_round(
     let commit_hash = get_current_commit_hash(&project_root).unwrap_or_default();
 
     // 3.7 Pre-Metric checkpoint (verify Corpus produced actual changes)
-    let pre_metric_check = super::checkpoints::checkpoint_pre_metric(
-        &project_root, &hypothesis_text,
-    );
+    let pre_metric_check =
+        super::checkpoints::checkpoint_pre_metric(&project_root, &hypothesis_text);
     if !pre_metric_check.passed {
         eprintln!(
             "  {} Pre-Metric checkpoint FAILED: {}",
@@ -461,10 +467,7 @@ pub fn run_experiment_round(
             guard_snapshots: None,
         });
     }
-    println!(
-        "  {} Pre-Metric checkpoint PASSED",
-        "✓".green()
-    );
+    println!("  {} Pre-Metric checkpoint PASSED", "✓".green());
 
     // 4. Metric evaluation (track-specific)
     let (value, _metric_log) = match ctx.track {
@@ -547,13 +550,15 @@ pub fn run_experiment_round(
                         git_reset_hard_to(&project_root, &pre_experiment_hash)?;
                         mem.apply_update(BeliefUpdate::Crash {
                             round: ctx.round,
-                            pattern: "spec 트랙에 weights 설정 없음 (metric.toml 확인 필요)".to_string(),
+                            pattern: "spec 트랙에 weights 설정 없음 (metric.toml 확인 필요)"
+                                .to_string(),
                         });
                         return Ok(ExperimentOutcome {
                             verdict: Verdict::Crash,
                             metric_value: 0.0,
                             hypothesis_text,
-                            belief_update_text: "CRASH — spec weights 미설정 (metric.toml 확인 필요)".to_string(),
+                            belief_update_text:
+                                "CRASH — spec weights 미설정 (metric.toml 확인 필요)".to_string(),
                             commit_hash,
                             guard_snapshots: None,
                         });
@@ -579,7 +584,8 @@ pub fn run_experiment_round(
                     }
                 };
 
-                match super::veritas_spec::evaluate_spec(Path::new(&target), weights, &project_root) {
+                match super::veritas_spec::evaluate_spec(Path::new(&target), weights, &project_root)
+                {
                     Ok(score) => (score, format!("spec_quality: {score}")),
                     Err(e) => {
                         git_reset_hard_to(&project_root, &pre_experiment_hash)?;
@@ -671,7 +677,8 @@ pub fn run_experiment_round(
                 verdict: Verdict::Crash,
                 metric_value: 0.0,
                 hypothesis_text,
-                belief_update_text: "CRASH — policy track orchestration not implemented".to_string(),
+                belief_update_text: "CRASH — policy track orchestration not implemented"
+                    .to_string(),
                 commit_hash,
                 guard_snapshots: None,
             });

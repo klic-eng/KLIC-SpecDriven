@@ -21,20 +21,14 @@ impl GodNodeDetector {
     /// risk_score = incoming_edges * node.confidence_score.
     /// Intuition: a highly-trusted hub node that many things depend on represents
     /// a larger blast radius if it needs to change — hence higher risk.
-    pub fn detect(
-        nodes: &[CopulaNode],
-        edges: &[CopulaEdge],
-        threshold: usize,
-    ) -> Vec<GodNode> {
+    pub fn detect(nodes: &[CopulaNode], edges: &[CopulaEdge], threshold: usize) -> Vec<GodNode> {
         if nodes.is_empty() || edges.is_empty() {
             return vec![];
         }
 
         // Build node index
-        let _node_map: std::collections::HashMap<&str, &CopulaNode> = nodes
-            .iter()
-            .map(|n| (n.id.as_str(), n))
-            .collect();
+        let _node_map: std::collections::HashMap<&str, &CopulaNode> =
+            nodes.iter().map(|n| (n.id.as_str(), n)).collect();
 
         // Count incoming/outgoing edges per node
         let mut incoming: std::collections::HashMap<&str, Vec<&CopulaEdge>> =
@@ -43,14 +37,8 @@ impl GodNodeDetector {
             std::collections::HashMap::new();
 
         for edge in edges {
-            outgoing
-                .entry(&edge.source)
-                .or_default()
-                .push(edge);
-            incoming
-                .entry(&edge.target)
-                .or_default()
-                .push(edge);
+            outgoing.entry(&edge.source).or_default().push(edge);
+            incoming.entry(&edge.target).or_default().push(edge);
         }
 
         let mut results = Vec::new();
@@ -63,12 +51,7 @@ impl GodNodeDetector {
                 let risk_score = inc as f64 * node.confidence_score;
                 let dependents: Vec<String> = incoming
                     .get(node.id.as_str())
-                    .map(|edges| {
-                        edges
-                            .iter()
-                            .map(|e| e.source.clone())
-                            .collect()
-                    })
+                    .map(|edges| edges.iter().map(|e| e.source.clone()).collect())
                     .unwrap_or_default();
 
                 results.push(GodNode {
@@ -208,8 +191,16 @@ mod tests {
 
         let mut edges = Vec::new();
         for i in 0..6 {
-            edges.push(make_edge(&format!("e1-{}", i), &format!("s1-{}", i), "hub1"));
-            edges.push(make_edge(&format!("e2-{}", i), &format!("s2-{}", i), "hub2"));
+            edges.push(make_edge(
+                &format!("e1-{}", i),
+                &format!("s1-{}", i),
+                "hub1",
+            ));
+            edges.push(make_edge(
+                &format!("e2-{}", i),
+                &format!("s2-{}", i),
+                "hub2",
+            ));
         }
 
         let results = GodNodeDetector::detect(&nodes, &edges, 5);

@@ -75,7 +75,11 @@ impl CopulaSearch {
             lines.push(format!("## {} ({} nodes)", comm.label, comm.node_ids.len()));
             if let Some(tree) = self.trees.get(&comm.id) {
                 for child in &tree.root.children {
-                    lines.push(format!("  └─ {} ({} items)", child.title, child.children.len()));
+                    lines.push(format!(
+                        "  └─ {} ({} items)",
+                        child.title,
+                        child.children.len()
+                    ));
                 }
             }
         }
@@ -101,7 +105,7 @@ impl CopulaSearch {
                         || leaf
                             .summary
                             .as_ref()
-                            .map_or(false, |s| Self::matches_keywords(s, &keywords))
+                            .is_some_and(|s| Self::matches_keywords(s, &keywords))
                     {
                         matching_leaves.push(leaf.clone());
                     }
@@ -197,10 +201,7 @@ impl CopulaSearch {
         }
 
         // Check: EXTRACTED nodes prioritized
-        let has_extracted = result
-            .matched_nodes
-            .iter()
-            .any(|n| n.relevance >= 0.8);
+        let has_extracted = result.matched_nodes.iter().any(|n| n.relevance >= 0.8);
         if !result.matched_nodes.is_empty() && !has_extracted {
             issues.push("No high-confidence (EXTRACTED) nodes in results".to_string());
             score -= 0.1;
@@ -250,12 +251,11 @@ impl CopulaSearch {
 
     fn extract_keywords(query: &str) -> Vec<String> {
         let stop_words = [
-            "the", "a", "an", "is", "are", "was", "were", "be", "been",
-            "have", "has", "had", "do", "does", "did", "will", "would",
-            "could", "should", "may", "might", "shall", "can", "to",
-            "of", "in", "for", "on", "with", "at", "by", "from", "it",
-            "this", "that", "these", "those", "and", "or", "but", "not",
-            "how", "what", "where", "when", "why", "who", "which",
+            "the", "a", "an", "is", "are", "was", "were", "be", "been", "have", "has", "had", "do",
+            "does", "did", "will", "would", "could", "should", "may", "might", "shall", "can",
+            "to", "of", "in", "for", "on", "with", "at", "by", "from", "it", "this", "that",
+            "these", "those", "and", "or", "but", "not", "how", "what", "where", "when", "why",
+            "who", "which",
         ];
         query
             .split_whitespace()
@@ -298,7 +298,11 @@ impl CopulaSearch {
                             matched.insert(comm.id.clone());
                             break;
                         }
-                        if leaf.summary.as_ref().map_or(false, |s| Self::matches_keywords(s, keywords)) {
+                        if leaf
+                            .summary
+                            .as_ref()
+                            .is_some_and(|s| Self::matches_keywords(s, keywords))
+                        {
                             matched.insert(comm.id.clone());
                             break;
                         }
@@ -328,7 +332,7 @@ impl CopulaSearch {
                         let summary_match = leaf
                             .summary
                             .as_ref()
-                            .map_or(false, |s| Self::matches_keywords(s, &keywords));
+                            .is_some_and(|s| Self::matches_keywords(s, keywords));
 
                         if title_match || summary_match {
                             let relevance = Self::compute_relevance(
@@ -380,7 +384,9 @@ impl CopulaSearch {
                         label: neighbor.label.clone(),
                         relevance,
                         path: self.find_node_path(&neighbor.id),
-                        token_estimate: (neighbor.label.chars().count() + neighbor.summary.chars().count() + 3) / 4,
+                        token_estimate: (neighbor.label.chars().count()
+                            + neighbor.summary.chars().count())
+                            .div_ceil(4),
                     });
                 }
             }
@@ -563,10 +569,7 @@ mod tests {
         let result = engine.search("JWT", 2000).await;
 
         assert!(!result.matched_nodes.is_empty());
-        assert!(result
-            .matched_nodes
-            .iter()
-            .any(|n| n.label.contains("JWT")));
+        assert!(result.matched_nodes.iter().any(|n| n.label.contains("JWT")));
     }
 
     #[tokio::test]
@@ -587,7 +590,12 @@ mod tests {
             .await
             .unwrap();
 
-        let mut exp_node = make_node(exp_id, NodeType::Experiment, "만료 실험", "JWT 만료시간 테스트");
+        let mut exp_node = make_node(
+            exp_id,
+            NodeType::Experiment,
+            "만료 실험",
+            "JWT 만료시간 테스트",
+        );
         exp_node.source = ".gido/sponte/exp1.md".to_string();
         exp_node.tier = None;
         store.add_node(&exp_node).await.unwrap();
@@ -601,7 +609,11 @@ mod tests {
         let result = engine.search("JWT", 2000).await;
 
         // Should include both AUTH-001 and its neighbor exp-1
-        let ids: Vec<&str> = result.matched_nodes.iter().map(|n| n.node_id.as_str()).collect();
+        let ids: Vec<&str> = result
+            .matched_nodes
+            .iter()
+            .map(|n| n.node_id.as_str())
+            .collect();
         assert!(ids.contains(&auth_id));
     }
 

@@ -41,7 +41,9 @@ impl PaneSpawner for TmuxSpawner {
             .map_err(|e| format!("tmux spawn failed: {e}"))?;
 
         if !status.success() {
-            return Err(format!("tmux split-window returned non-zero for worker {worker_id}"));
+            return Err(format!(
+                "tmux split-window returned non-zero for worker {worker_id}"
+            ));
         }
 
         Ok(PaneHandle {
@@ -112,7 +114,9 @@ impl PaneSpawner for ZellijSpawner {
             .map_err(|e| format!("zellij spawn failed: {e}"))?;
 
         if !status.success() {
-            return Err(format!("zellij run returned non-zero for worker {worker_id}"));
+            return Err(format!(
+                "zellij run returned non-zero for worker {worker_id}"
+            ));
         }
 
         Ok(PaneHandle {

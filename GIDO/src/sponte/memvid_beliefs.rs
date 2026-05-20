@@ -6,7 +6,7 @@
 
 use crate::muse::scopes::ScopeRegistry;
 use crate::sponte::mem::{BeliefUpdate, Memory};
-use memvid_core::{Memvid, PutOptions, SearchRequest, SearchHit};
+use memvid_core::{Memvid, PutOptions, SearchHit, SearchRequest};
 use std::path::PathBuf;
 
 /// URI constants for each Memory section
@@ -251,7 +251,9 @@ mod tests {
         let (_dir, store) = tmp_store();
         let mut memory = Memory::default();
         memory.confirmed_facts.push("[R1] Test fact".to_string());
-        memory.active_hypotheses.push("[proposed] Test hypothesis".to_string());
+        memory
+            .active_hypotheses
+            .push("[proposed] Test hypothesis".to_string());
         memory.bad_patterns.push("[R1] Bad pattern".to_string());
 
         store.save(&memory).unwrap();
@@ -268,7 +270,9 @@ mod tests {
         let (_dir, store) = tmp_store();
         let mut memory = Memory::default();
         memory.confirmed_facts.push("[R1] Fact one".to_string());
-        memory.useful_patterns.push("Reuse this pattern".to_string());
+        memory
+            .useful_patterns
+            .push("Reuse this pattern".to_string());
         store.save(&memory).unwrap();
 
         let md = store.export_markdown().unwrap();
@@ -293,7 +297,9 @@ mod tests {
     fn test_apply_update() {
         let (_dir, store) = tmp_store();
         let mut memory = Memory::default();
-        memory.active_hypotheses.push("[proposed] Test idea".to_string());
+        memory
+            .active_hypotheses
+            .push("[proposed] Test idea".to_string());
         store.save(&memory).unwrap();
 
         let update = BeliefUpdate::Keep {
@@ -304,7 +310,10 @@ mod tests {
         store.apply_update(update, 1).unwrap();
 
         let loaded = store.load().unwrap();
-        assert!(loaded.confirmed_facts.iter().any(|f| f.contains("Test idea")));
+        assert!(loaded
+            .confirmed_facts
+            .iter()
+            .any(|f| f.contains("Test idea")));
         assert!(loaded.active_hypotheses.is_empty());
     }
 
@@ -329,7 +338,8 @@ mod tests {
     fn test_search() {
         let (_dir, store) = tmp_store();
         let mut memory = Memory::default();
-        memory.confirmed_facts
+        memory
+            .confirmed_facts
             .push("[R1] The quick brown fox jumps high".to_string());
         store.save(&memory).unwrap();
 

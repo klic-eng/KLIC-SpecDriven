@@ -13,7 +13,11 @@ fn sponte_root() -> std::path::PathBuf {
     gido_paths::gido_dir().join("sponte")
 }
 
-pub fn handle_report(track: Option<Track>, project: Option<&str>, jsonl: bool) -> Result<(), String> {
+pub fn handle_report(
+    track: Option<Track>,
+    project: Option<&str>,
+    jsonl: bool,
+) -> Result<(), String> {
     let root = sponte_root();
 
     // If both track and project are specified, report on that single combination

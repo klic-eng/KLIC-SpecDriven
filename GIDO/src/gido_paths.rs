@@ -467,7 +467,10 @@ pub fn muse_memvid() -> PathBuf {
 /// Sponte memvid 파일: `.gido/sponte/{track}/beliefs.sponte`
 pub fn sponte_memvid(track: &str) -> Result<PathBuf, std::io::Error> {
     let safe_track = sanitize_id(track)?;
-    Ok(gido_dir().join("sponte").join(safe_track).join("beliefs.sponte"))
+    Ok(gido_dir()
+        .join("sponte")
+        .join(safe_track)
+        .join("beliefs.sponte"))
 }
 
 // === Harness 경로 ===

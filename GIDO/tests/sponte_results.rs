@@ -19,7 +19,7 @@ fn test_append_and_load_results() {
         wasted_attempts: 0,
         belief_changes: 2,
         changes: None,
-            guard_results: None,
+        guard_results: None,
         checkpoint_results: None,
     };
 
@@ -67,7 +67,7 @@ fn test_append_creates_parent_dirs() {
         wasted_attempts: 1,
         belief_changes: 0,
         changes: None,
-            guard_results: None,
+        guard_results: None,
         checkpoint_results: None,
     };
 
@@ -141,7 +141,7 @@ fn test_changes_none_omitted_in_json() {
         wasted_attempts: 0,
         belief_changes: 0,
         changes: None,
-            guard_results: None,
+        guard_results: None,
         checkpoint_results: None,
     };
 

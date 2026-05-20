@@ -69,7 +69,11 @@ impl GeneratorEngine {
             let json_value: Value = serde_json::to_value(suggestion)
                 .map_err(|e| format!("Failed to serialize suggestion: {}", e))?;
 
-            let uri = format!("{}{}", crate::muse::scopes::ScopeRegistry::MUSE_SUGGESTION, i);
+            let uri = format!(
+                "{}{}",
+                crate::muse::scopes::ScopeRegistry::MUSE_SUGGESTION,
+                i
+            );
             let content = json_value.to_string();
             self.store
                 .put_and_commit(&uri, &uri, content.as_bytes(), vec![])
@@ -81,7 +85,10 @@ impl GeneratorEngine {
 
     /// suggestions.jsonl에서 로드
     pub async fn load_suggestions(&self) -> Result<Vec<Suggestion>, String> {
-        let values = self.store.get_json_by_scope(crate::muse::scopes::ScopeRegistry::MUSE_SUGGESTION).await?;
+        let values = self
+            .store
+            .get_json_by_scope(crate::muse::scopes::ScopeRegistry::MUSE_SUGGESTION)
+            .await?;
 
         // Convert serde_json::Value back to Suggestion
         let mut suggestions = Vec::new();
@@ -109,12 +116,11 @@ impl GeneratorEngine {
 
 impl Default for GeneratorEngine {
     fn default() -> Self {
-        let store = crate::muse::shared_store::shared_muse_store()
-            .unwrap_or_else(|_| {
-                // Fallback to creating in temp if shared store fails
-                let tmp = std::env::temp_dir().join("gido_muse_default.muse");
-                Arc::new(MuseStore::create(tmp).unwrap())
-            });
+        let store = crate::muse::shared_store::shared_muse_store().unwrap_or_else(|_| {
+            // Fallback to creating in temp if shared store fails
+            let tmp = std::env::temp_dir().join("gido_muse_default.muse");
+            Arc::new(MuseStore::create(tmp).unwrap())
+        });
         Self::new(store)
     }
 }
