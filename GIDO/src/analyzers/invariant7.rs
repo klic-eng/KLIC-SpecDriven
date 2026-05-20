@@ -199,32 +199,52 @@ impl Invariant7Analyzer {
     }
 
     /// K-INV-002: 책임분리 (SRP)
-    fn check_srp(content: &str) -> Inv002Result {
+    ///
+    /// 클래스/구조체 블록 내 메서드 수 기반 책임 분리 검사.
+    /// 클래스 정의 이후 다음 클래스 정의 전까지의 메서드만 카운트.
+    pub fn check_srp(content: &str) -> Inv002Result {
         let mut result = Inv002Result::default();
 
-        // 클래스 정의 감지
-        let class_re = Regex::new(r"(?:class|struct|impl)\s+(\w+)").unwrap();
-        let method_re = Regex::new(r"(?:fn|def|function|method)\s+(\w+)\s*\(").unwrap();
+        let class_re = Regex::new(r"(?m)^(?:class|struct|impl)\s+(\w+)").unwrap();
+        let method_re = Regex::new(r"(?:fn|def|function)\s+\w+\s*\(").unwrap();
 
-        for class_cap in class_re.captures_iter(content) {
-            if let Some(class_name) = class_cap.get(1) {
-                let class_str = class_name.as_str();
-                let method_count = method_re.captures_iter(content).count();
+        let lines: Vec<&str> = content.lines().collect();
+        let total_lines = lines.len();
 
-                // 메서드 수가 15개 초과면 위반
-                if method_count > 15 {
-                    result.classes_with_many_methods.push((class_str.to_string(), method_count));
-                    result.violations.push(ViolationDetail {
-                        rule_id: "K-INV-002".to_string(),
-                        severity: "CRITICAL".to_string(),
-                        line_number: None,
-                        description: format!(
-                            "클래스 '{}' 메서드 수 과다: {} (최대 15개)",
-                            class_str, method_count
-                        ),
-                        snippet: None,
-                    });
-                }
+        // 클래스 경계를 라인 번호로 수집
+        let mut class_ranges: Vec<(String, usize, usize)> = Vec::new();
+        for cap in class_re.captures_iter(content) {
+            let m = cap.get(0).unwrap();
+            let start_line = content[..m.start()].lines().count();
+            let class_name = cap.get(1).unwrap().as_str().to_string();
+            class_ranges.push((class_name, start_line, 0));
+        }
+
+        // 각 클래스의 끝 라인 = 다음 클래스의 시작 - 1
+        for i in 0..class_ranges.len() {
+            let end = if i + 1 < class_ranges.len() {
+                class_ranges[i + 1].1
+            } else {
+                total_lines
+            };
+            class_ranges[i].2 = end;
+        }
+
+        for (class_name, start, end) in &class_ranges {
+            let block = lines[*start..(*end).min(total_lines)].join("\n");
+            let method_count = method_re.find_iter(&block).count();
+            if method_count > 15 {
+                result.classes_with_many_methods.push((class_name.clone(), method_count));
+                result.violations.push(ViolationDetail {
+                    rule_id: "K-INV-002".to_string(),
+                    severity: "CRITICAL".to_string(),
+                    line_number: Some(*start + 1),
+                    description: format!(
+                        "클래스 '{}' 메서드 수 과다: {} (최대 15개)",
+                        class_name, method_count
+                    ),
+                    snippet: None,
+                });
             }
         }
 
@@ -389,11 +409,14 @@ impl Invariant7Analyzer {
     }
 
     /// K-INV-007: 설계우선 (Plan-First, Doc-First)
-    fn check_plan_first(content: &str) -> Inv007Result {
+    ///
+    /// git commit -m "..." 패턴에서 10 단어 미만 커밋 메시지 감지.
+    /// BREAKING CHANGE 시 ADR 참조 필수.
+    pub fn check_plan_first(content: &str) -> Inv007Result {
         let mut result = Inv007Result::default();
 
-        // git commit 메시지 길이 확인 (최소 10 단어)
-        let commit_re = Regex::new(r#""([^"]+)""#).unwrap();
+        // git commit -m "..." 또는 --message="..." 패턴만 검사 (일반 문자열은 제외)
+        let commit_re = Regex::new(r#"git\s+commit\s+(?:-m|--message)[=\s]["']([^"']{1,500})["']"#).unwrap();
         for cap in commit_re.captures_iter(content) {
             if let Some(msg) = cap.get(1) {
                 let word_count = msg.as_str().split_whitespace().count();
@@ -415,9 +438,9 @@ impl Invariant7Analyzer {
             }
         }
 
-        // ADR 참조 확인
+        // ADR 참조 확인 (BREAKING CHANGE 포함 시만 강제)
         if !Regex::new(r"ADR-\d{4}").unwrap().is_match(content) {
-            if Regex::new(r"(?:feat|fix|refactor|breaking)").unwrap().is_match(content) {
+            if Regex::new(r"BREAKING CHANGE").unwrap().is_match(content) {
                 result.missing_documentation.push("ADR 문서".to_string());
             }
         }
