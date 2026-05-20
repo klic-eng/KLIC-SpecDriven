@@ -390,3 +390,41 @@ severity = "critical"
 id = "K-EVID-007"
 rule = "사실, 관측, 실행 결과 없이 먼저 해석이나 결론을 제시하지 않는다"
 severity = "high"
+
+# Chapter 13: 구조적 불변성 (Structural Invariants)
+# alex-core-invariants 기반
+
+[[chapter_13.rules]]
+id = "K-INV-001"
+rule = "정규소스단일성(SSoT): 설정, 정보, 상태는 정확히 한 곳에만 존재한다"
+severity = "critical"
+
+[[chapter_13.rules]]
+id = "K-INV-002"
+rule = "책임분리(SRP): 한 클래스/모듈은 한 가지 책임만 담당한다"
+severity = "critical"
+
+[[chapter_13.rules]]
+id = "K-INV-003"
+rule = "일관성(Consistency): 명명, 인터페이스, API 응답 형식이 일관성 있다"
+severity = "high"
+
+[[chapter_13.rules]]
+id = "K-INV-004"
+rule = "원자성(Atomicity): 트랜잭션은 완전히 성공하거나 완전히 실패하거나 (부분 상태 금지)"
+severity = "critical"
+
+[[chapter_13.rules]]
+id = "K-INV-005"
+rule = "멱등성(Idempotency): 같은 요청을 여러 번 처리해도 결과는 동일하다"
+severity = "high"
+
+[[chapter_13.rules]]
+id = "K-INV-006"
+rule = "명시적실패(No Silent Fallback): 실패는 조용히 무시하지 않고 명시적으로 처리한다"
+severity = "critical"
+
+[[chapter_13.rules]]
+id = "K-INV-007"
+rule = "설계우선(Plan-First): 코드 변경 전 설계 의도를 문서화하고 계획을 세운다"
+severity = "high"
