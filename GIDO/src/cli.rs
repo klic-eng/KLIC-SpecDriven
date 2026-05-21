@@ -98,20 +98,22 @@ EARS + RFC 2119 표기법을 사용한 스펙(기도)을 관리합니다.
         action: crate::commands::code::CodeAction,
     },
 
-    /// 검사/검증 (준규/품질/보안/스펙)
+    /// 검사/검증 (준규/품질/보안/스펙/불변성)
     #[command(long_about = r#"
-준규 검사, 코드 품질, 보안 검사를 수행합니다.
+준규 검사, 코드 품질, 보안 검사, 구조적 불변성을 점검합니다.
 
 하위 명령어:
   compliance    AI 기본법 준수 검사
   quality       코드 품질 검사
   security      보안 검사
   spec          스펙 검증
+  invariants    K-INV-001~007 구조적 불변성 검사 (정규소스/SRP/원자성/멱등성/명시적실패)
 
 예시:
   gido check compliance input.txt
   gido check quality src/
   gido check security src/
+  gido check invariants src/ --ci --verbose
 "#)]
     Check {
         #[command(subcommand)]

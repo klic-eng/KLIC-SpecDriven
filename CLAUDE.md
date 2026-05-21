@@ -117,12 +117,14 @@ cd GIDO && bash scripts/check-plugin-drift.sh
 
 | 유형 | 경로 패턴 | name 필드 |
 |------|----------|-----------|
-| **skill** | `skills/스킬명/SKILL.md` | `name: fde:brainstorm` (플러그인 접두사 제외) |
-| **command** | `commands/커맨드명.md` (flat 파일) | `name: gido:fde:brainstorm` (전체 경로) |
+| **skill** | `skills/스킬명/SKILL.md` 또는 `skills/카테고리/서브스킬/SKILL.md` | `name: fde:brainstorm`, `name: code:tdd` (플러그인 접두사 제외, 전체 경로) |
+| **command (단일)** | `commands/커맨드.md` | `name: gido:커맨드` |
+| **command (계층형)** | `commands/카테고리/서브.md` | `name: gido:카테고리:서브` (예: `gido:spec:new`) |
 | **agent** | `agents/에이전트명.md` (flat 파일) | — |
 
 - `skills/` 루트에 `SKILL.md` 금지 — 하위 스킬 탐색 전체 차단됨
-- `commands/` 내 디렉토리 금지 — commands는 반드시 flat .md 파일
+- `commands/` 하위 디렉토리는 계층형 슬래시 커맨드(`/gido:카테고리:서브`)를 정의할 때만 허용. 디렉토리 내부에는 .md 파일만 두고, `name` 필드는 전체 슬래시 경로로 작성한다 (예: `commands/spec/new.md` → `name: gido:spec:new`)
+- 동일 이름의 flat 파일과 디렉토리가 공존할 수 있다 (예: `commands/spec.md` + `commands/spec/`). flat은 카테고리 단독 호출, 디렉토리 내부는 서브커맨드로 해석된다
 - `debug/` 는 `.gitignore` 에 걸릴 수 있으므로 `git add -f` 필요
 
 ### FDE 플러그인 동기화 위치 (7곳)
@@ -186,6 +188,7 @@ gido check compliance <file>      # AI 기본법 준수 검사
 gido check quality <path>         # 코드 품질 검사
 gido check security <path>        # 보안 검사
 gido check spec [name]            # 스펙 검증
+gido check invariants <path>      # K-INV-001~007 구조적 불변성 검사
 
 # === 분석 ===
 gido analyze gap <spec>           # 갭 분석
@@ -201,15 +204,11 @@ gido util list [target]           # 목록 조회
 gido util export <spec>           # 내보내기
 
 # === 프로젝트 관리 ===
-gido project init <name>          # 프로젝트 초기화
-gido project plan <spec>          # 티어별 구현 계획
-gido project implement <spec>     # 순차적 TDD 구현
-gido project status               # 프로젝트 상태 확인
-
-# === Chobo (비개발자 PDCA) ===
-gido chobo new <name>             # 간소화 PDCA 스펙 생성
-gido chobo status <name>          # 상태 확인
-gido chobo convert <name>         # GIDO 형식으로 변환
+gido project init <name>          # 프로젝트 초기화 (CLI)
+gido project status               # 프로젝트 상태 확인 (CLI)
+# 슬래시 커맨드 (스킬, CLI 미노출):
+# /gido:project:plan <spec>       # 티어별 구현 계획
+# /gido:project:implement <spec>  # 순차적 TDD 구현
 
 # === MUSE (자기 개선 엔진) ===
 gido muse init                    # MUSE 메모리 초기화
@@ -303,7 +302,6 @@ GIDO/
 │   │   ├── check.rs             # 품질/보안/준수 검사
 │   │   ├── analyze.rs           # 분석 도구
 │   │   ├── project/             # 프로젝트 관리
-│   │   ├── chobo/               # PDCA 워크플로우
 │   │   ├── web/                 # Axum 웹서버
 │   │   ├── amen/                # 코드 생성 (레거시)
 │   │   ├── autofix.rs           # LLM 자동 수정

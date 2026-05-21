@@ -143,10 +143,6 @@ EARS (Easy Approach to Requirements Syntax) + RFC 2119 형식의 새 스펙을 �
 
 ### CSS 프레임워크 옵션 (Q10-CSS)
 
-> **원칙**: MVP라고 해서 전체를 추상화하지는 않는다.
-> 다만 나중에 바뀔 확률이 높은 축(provider, theme, layout mode, policy/rule set, prompt template, data source)은 초기에 분리한다.
-> 반대로 바뀔 근거가 없는 부분까지 인터페이스/팩토리/전략 패턴으로 감싸지 않는다.
-
 | 카테고리 | 옵션 | 추천 조합 |
 |----------|------|---------|
 | **Utility-first** | **Tailwind CSS v4** | React/Vue 신규 프로젝트 기본 추천 |
@@ -164,7 +160,6 @@ EARS (Easy Approach to Requirements Syntax) + RFC 2119 형식의 새 스펙을 �
 >
 > Q10-CSS 선택 결과는 스펙 `design.md`의 기술스택 섹션에 반드시 기록한다.
 > `harness:ux`가 이 값을 읽어 CSS 프레임워크를 결정한다.
-> 이 값은 "CSS를 직접 쓰지 말라"는 뜻이 아니라, 색상·spacing·radius·typography·breakpoint 같은 변경 가능 값은 토큰/변수/설정으로 분리하라는 뜻으로 해석한다.
 
 ### 기본값 규칙
 

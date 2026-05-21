@@ -70,7 +70,7 @@ Rust CLI의 `gido check gate check` 명령으로 품질 게이트를 실행한�
 - Before creating pull request
 - Automated quality enforcement
 
-> 📎 [Check Gate (Reference)](../../skills/check/gate/references/check-gate-reference.md)
+**Note**: See skill file for additional references.
 
 ## Steps
 
@@ -92,6 +92,3 @@ Rust CLI의 `gido check gate check` 명령으로 품질 게이트를 실행한�
 - **Use --json for automation**: 파이프라인에서는 `--json`으로 결과를 파싱한다.
 - **Fix failures fast**: Gate failures block progress.
 
-> 📎 [Troubleshooting](../../skills/check/gate/references/troubleshooting.md)
-
-> 📎 [Exit Codes](../../skills/check/gate/references/exit-codes.md)
