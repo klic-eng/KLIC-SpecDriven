@@ -48,6 +48,7 @@ workflows:
 # GIDO 프로젝트 초기화 (.gido/ 생성)
 
 > 📎 [Project Init (Reference)](references/project-init-reference.md)
+> 📎 [설치 경로-파일 관계도](references/install-paths.md)
 
 ## Overview
 
