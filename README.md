@@ -1,4 +1,4 @@
-# GIDO CLI
+<div align="center">
 
 ```
                                         ╔█╗
@@ -8,94 +8,149 @@
   ██║   ██║ ██║ ██║  ██║ ██║   ██║    ║██ ██║
   ╚██████╔╝ ██║ ██████╔╝ ╚██████╔╝  ╔████ ████╗
    ╚═════╝  ╚═╝ ╚═════╝   ╚═════╝   ╚═════════╝
-
-  Spec-Driven Development CLI
 ```
 
-EARS + RFC 2119 표기법 기반 스펙 주도 개발 도구입니다.
-**한국 AI 기본법 (2026-01-22 시행) 준수 검사 내장**
+# GIDO — Get It Done with Order
 
-## 설치
+**Spec-Driven Development CLI for the regulated AI era**
 
-> **전체 설치 가이드**: [docs/INSTALL.md](docs/INSTALL.md)
+EARS + RFC 2119 표기법 기반 스펙 주도 개발 도구
+한국 AI 기본법(K-LAW, 2026-01-22 시행) · OWASP Top 10 · TDD 강제 내장
 
-**사전 요구사항**: Rust stable, Node.js 18+, Claude Code CLI
+![Rust](https://img.shields.io/badge/built%20with-Rust-CE412B?logo=rust&logoColor=white)
+![React](https://img.shields.io/badge/web-React%2019-61DAFB?logo=react&logoColor=white)
+![Tailwind](https://img.shields.io/badge/css-Tailwind%204-38BDF8?logo=tailwindcss&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-green)
+![K-LAW](https://img.shields.io/badge/K--LAW-compliant-blue)
+![EARS](https://img.shields.io/badge/syntax-EARS%20%2B%20RFC%202119-orange)
 
-```bash
-# 1. 소스 빌드 + 전역 설치
-cd GIDO
-./scripts/build-and-install.sh --release
+[설치](#-설치) · [빠른 시작](#-빠른-시작) · [아키텍처](#-시스템-아키텍처) · [워크플로우](#-표준-9단계-워크플로우) · [도메인 가이드](#-도메인별-워크플로우) · [vs 다른 도구](#-vs-다른-도구) · [커맨드](#-커맨드-인덱스)
 
-# 2. 프로젝트 초기화 (Claude Code 플러그인 연동 포함)
-cd your-project
-gido project init --scope project    # 프로젝트별
-# 또는
-gido project init --scope global     # 사용자 전역
-```
-
-설치 후 `which gido`가 `~/.cargo/bin/gido` 또는 `~/.gido/bin/gido`를 가리키면 완료.
-Claude Code에서 `/gido:help`로 플러그인 연동을 확인합니다.
-
-### KLIC Statusline 설정 (선택사항)
-
-Rate Limit 추적과 KLIC Leaderboard를 statusline에 표시하려면
-프로젝트 루트에 `.claude/settings.json` 파일을 생성:
-
-```json
-{
-  "statusLine": {
-    "type": "command",
-    "command": "scripts/klic-statusline.sh"
-  }
-}
-```
-
-**표시되는 정보:**
-- Model, Context, Rate Limits (5h/7d)
-- 프로젝트 이름 + Git 브랜치
-- 에이전트 이름, 세션 시간
-
-> 자세한 내용은 [INSTALL.md 10장](docs/INSTALL.md#10-klic-statusline-설정-선택사항) 참조
-
-## 빠른 시작
-
-```bash
-gido                      # 스펙 목록 (기본 동작)
-gido web start            # 웹 대시보드 (http://localhost:5555)
-gido spec new <name>      # 새 스펙 생성
-gido code create <spec>   # 스펙에서 코드 생성 (TDD)
-gido check quality <path> # 코드 품질 검사
-```
-
-## 빌드
-
-```bash
-cargo build --release                                              # Rust 바이너리
-./scripts/build-and-install.sh --release                           # 빌드 + 전역 설치
-cd web && bun run build && cd .. && cargo build --release          # 웹 변경 시 전체 빌드
-```
-
-## 도메인별 워크플로우
-
-GIDO는 6개 도메인(IT/Software, 건설/인프라, 공공/행정, 금융, 제조, 의료)별로 다른 규제·아키텍처·품질 기준을 적용합니다.  
-`/gido:spec:new` 첫 질문(Q2)에서 도메인을 선택하면 이후 흐름이 자동 조정됩니다.
+</div>
 
 ---
 
-### 표준 9단계 흐름 (모든 도메인 공통)
+## ✨ 왜 GIDO인가?
 
-**원칙**: 아이디어(brainstorm) → 스펙(spec) → 구현(code) → 검증(check) → 출하(ship).
+| | |
+|---|---|
+| **📜 스펙이 진리** | requirements.md에 없는 기능은 구현되지 않습니다. EARS + RFC 2119 표기법으로 모호함을 제거하고, 모든 코드는 G-SFR/G-PER/G-SER 등 카테고리화된 요구사항 ID와 매핑됩니다. |
+| **🧪 TDD가 기본값** | K-TDD-001 헌법 규칙에 의해 프로덕션 코드 전에 실패하는 테스트가 먼저 작성됩니다. RED → GREEN → REFACTOR 사이클이 `code:create` 단계에서 강제됩니다. |
+| **🛡️ 규제 내장** | 한국 AI 기본법(K-LAW) 30+ 조항, OWASP Top 10 보안, K-INV 7대 구조적 불변성을 `check:compliance`/`check:security`/`check:invariants`로 빌드 시 검증합니다. |
+| **🤖 LLM 친화적** | Claude Code · OpenAI · Gemini SDK 호환. `/gido:*` 슬래시 커맨드 76개 + Harness 자연어 라우팅으로 LLM이 워크플로우 전체를 자율 수행합니다. |
+| **🔬 자율 실험 루프** | Sponte 엔진이 가설(Ratio) → 구현(Corpus) → 판정(Veritas) 사이클을 NEVER-STOP으로 돌려 스펙·코드를 자율 개선합니다. |
+| **🇰🇷 한국 시장 특화** | 전자정부 프레임워크 v5, KOSHA 안전, BIM IFC, 금융소비자보호법, 의료법 등 6대 도메인 규제를 도메인 분기로 자동 적용합니다. |
+
+---
+
+## 📐 시스템 아키텍처
+
+```mermaid
+graph TB
+    User([👤 개발자]) -->|터미널| CLI[gido CLI<br/>Rust + clap]
+    User -->|/gido:*| CC[Claude Code]
+    CC -->|플러그인| Plugin[GIDO Plugin<br/>76 commands<br/>+ skills]
+    Plugin -->|실행| CLI
+
+    CLI --> Specs[(.gido/specs/<br/>EARS Markdown)]
+    CLI --> Cons[(.gido/config/<br/>constitution.toml)]
+    CLI --> Web[Web Dashboard<br/>Axum :5555]
+    Web -->|REST| Specs
+    Web -->|API| Browser[🌐 React 19<br/>Tailwind 4]
+
+    CLI -->|API| LLM{LLM<br/>Provider}
+    LLM --> Claude[Claude]
+    LLM --> OpenAI[OpenAI]
+    LLM --> Gemini[Gemini]
+
+    CLI --> Sponte[Sponte Engine<br/>자율 실험 루프]
+    CLI --> Muse[MUSE Engine<br/>패턴 학습]
+    CLI --> Copula[(Copula Graph<br/>지식 그래프)]
+
+    Sponte --> Memory[(memory.md<br/>학습 누적)]
+    Muse --> Memory
+
+    classDef user fill:#fef3c7,stroke:#d97706,color:#000
+    classDef core fill:#dbeafe,stroke:#2563eb,color:#000
+    classDef data fill:#fce7f3,stroke:#db2777,color:#000
+    classDef ext fill:#dcfce7,stroke:#16a34a,color:#000
+    class User,Browser user
+    class CLI,Plugin,Web,Sponte,Muse core
+    class Specs,Cons,Memory,Copula data
+    class CC,Claude,OpenAI,Gemini ext
+```
+
+---
+
+## 🚀 설치
+
+> **전체 설치 가이드**: [docs/INSTALL.md](docs/INSTALL.md) (사전 요구사항, scope별 경로, 플랫폼별 주의사항, 업그레이드/제거 포함)
+
+```bash
+# 1. 소스 빌드 + 전역 설치
+cd GIDO && ./scripts/build-and-install.sh --release
+
+# 2. 프로젝트 초기화 (Claude Code 플러그인 연동 포함)
+cd your-project
+gido project init --scope project    # 프로젝트별 (.gido/)
+# 또는
+gido project init --scope global     # 사용자 전역 (~/.gido/)
+```
+
+설치 확인: `which gido` → `~/.cargo/bin/gido` 또는 `~/.gido/bin/gido`
+Claude Code 연동 확인: `/gido:help`
+
+---
+
+## ⚡ 빠른 시작
+
+```bash
+gido                      # 스펙 목록 (기본 동작)
+gido web start            # 웹 대시보드 → http://localhost:5555
+gido spec new <name>      # 새 스펙 (인터랙티브 Q&A)
+gido code create <spec>   # 스펙 기반 TDD 코드 생성
+gido check quality <path> # 코드 품질 검사
+```
+
+자연어로 시작하고 싶다면:
+```bash
+/gido:harness "인증 기능 추가"     # 9단계 자동 파이프라인
+```
+
+---
+
+## 🔄 표준 9단계 워크플로우
+
+**원칙**: 아이디어 → 스펙 → 구현 → 검증 → 출하.
 아이디어 없이 스펙을 쓸 수 없고, 스펙 없이 구현할 수 없습니다.
 
-```
-brainstorm → spec:new → spec:validate → code:create
-          → analyze:gap → code:review → check:quality → check:gate → code:ship
+```mermaid
+flowchart LR
+    A([💡 1. brainstorm<br/>아이디어·설계]) --> B([📝 2. spec:new<br/>EARS 생성])
+    B --> C([✓ 3. spec:validate<br/>RFC 2119 검증])
+    C --> D([🔨 4. code:create<br/>TDD RED-GREEN-REFACTOR])
+    D --> E([🔍 5. analyze:gap<br/>미구현 확인])
+    E --> F([👀 6. code:review<br/>스펙 준수])
+    F --> G([📊 7. check:quality<br/>복잡도·중복·린트])
+    G --> H([🚪 8. check:gate<br/>CI/CD 통과])
+    H --> I([🚀 9. code:ship<br/>버전→PR])
+
+    classDef ideate fill:#fef3c7,stroke:#d97706,color:#000
+    classDef spec fill:#dbeafe,stroke:#2563eb,color:#000
+    classDef impl fill:#dcfce7,stroke:#16a34a,color:#000
+    classDef verify fill:#fce7f3,stroke:#db2777,color:#000
+    classDef ship fill:#ede9fe,stroke:#7c3aed,color:#000
+    class A ideate
+    class B,C spec
+    class D,E impl
+    class F,G,H verify
+    class I ship
 ```
 
 | 단계 | 커맨드 | 설명 | 모든 도메인 필수 |
 |------|--------|------|:---:|
 | 1. 아이디어·설계 | `/gido:brainstorm <topic>` | 문제 정의 → 아키텍처 설계 문서 | ✅ |
-| 2. 스펙 생성 | `/gido:spec:new <name>` | 설계 문서 기반 EARS 요구사항 생성 (인터랙티브 Q&A) | ✅ |
+| 2. 스펙 생성 | `/gido:spec:new <name>` | 설계 기반 EARS 요구사항 (인터랙티브 Q&A) | ✅ |
 | 3. 스펙 검증 | `/gido:spec:validate` | EARS + RFC 2119 문법 검사 | ✅ |
 | 4. 구현 | `/gido:code:create <spec>` | TDD RED-GREEN-REFACTOR | ✅ |
 | 5. 갭 분석 | `/gido:analyze:gap <spec>` | 미구현 요구사항 확인 | ✅ |
@@ -112,61 +167,132 @@ brainstorm → spec:new → spec:validate → code:create
 /gido:harness "<자연어 요청>"
 ```
 
-**Harness**는 자연어 요청을 분석하여 적절한 트랙으로 라우팅합니다:
-- **Triage**: 요청 분류 (신규 기능/버그 수정/코드 분석 등)
-- **Plan**: 설계 선택지 정리 (아키텍처, 기술 스택 결정)
-- **Build**: TDD 자동 구현
-- **Verify**: 품질·보안·스펙 검증 게이트
-- **Review**: 패턴 축적 및 반복 이슈 검토
+Harness는 요청을 분석하여 **Triage → Plan → Build → Verify → Review** 트랙으로 자동 라우팅합니다.
 
-예시:
 ```bash
-/gido:harness "인증 기능 추가"           # 신규 기능 자동 파이프라인
-/gido:harness "로그인 버그 수정"          # 버그 수정 자동 파이프라인
-/gido:harness "코드 품질 개선"          # 리팩터링 자동화
+/gido:harness "인증 기능 추가"       # 신규 기능 자동 파이프라인
+/gido:harness "로그인 버그 수정"      # 버그 수정 자동 파이프라인
+/gido:harness "코드 품질 개선"        # 리팩터링 자동화
 ```
 
-> **참고**: Harness는 위 9단계를 자동화하는 파이프라인으로, 각 단계별 커맨드를 순차 실행합니다.  
-> 수동으로 각 단계를 개별 실행하려면 위 표의 커맨드를 직접 사용하세요.
+---
+
+## 🗂️ 스펙 데이터 모델 (ERD)
+
+```mermaid
+erDiagram
+    SPEC ||--o{ REQUIREMENT : contains
+    SPEC ||--o{ MAPPING : tracks
+    SPEC ||--|| TIER : "target"
+    REQUIREMENT ||--|| CATEGORY : belongs-to
+    REQUIREMENT ||--|| RFC2119 : uses
+    MAPPING }o--|| CODE_FILE : links
+    MAPPING }o--|| TEST_FILE : verified-by
+    SPEC ||--o{ CONSTITUTION_CHECK : "must-pass"
+
+    SPEC {
+        string spec_id PK "user-auth"
+        string version "1.0.0"
+        enum tier "mvp|core|product|rfp"
+        enum status "draft|review|approved|implemented"
+        string domain "IT|건설|공공|금융|의료|제조"
+        date created_at
+    }
+    REQUIREMENT {
+        string id PK "G-SFR-AUTH-001"
+        string ears_pattern "WHEN x THEN system MUST y"
+        enum priority "MUST|SHOULD|MAY"
+        text description
+        string category_prefix FK
+    }
+    TIER {
+        string name PK "mvp"
+        int order "1"
+        string icon "🟢"
+        string when "PoC, MVP 단계"
+    }
+    CATEGORY {
+        string prefix PK "G-SFR"
+        string name "Functional Requirement"
+        string area "기능|성능|보안|품질|관리"
+    }
+    RFC2119 {
+        string keyword PK "MUST"
+        string semantics "절대 필수"
+    }
+    MAPPING {
+        string spec_id FK
+        string requirement_id FK
+        string code_path "src/auth/jwt.rs"
+        string symbol "issue_token"
+        string commit_hash
+    }
+    CODE_FILE {
+        string path PK
+        string language "Rust|TS|Python"
+        int loc
+    }
+    TEST_FILE {
+        string path PK
+        string framework "cargo test|vitest"
+        bool passing
+    }
+    CONSTITUTION_CHECK {
+        string rule_id PK "K-TDD-001"
+        enum severity "CRITICAL|HIGH|MEDIUM"
+        enum result "pass|fail|warn"
+    }
+```
+
+### 요구사항 ID 체계
+
+| 영역 | 접두사 | 카테고리 | 예시 |
+|------|--------|----------|------|
+| **기능·아키텍처** | `G-SFR` / `G-ECR` / `G-DAR` / `G-SIR` | 기능 / 시스템 / 데이터 / 인터페이스 | `G-SFR-AUTH-001` |
+| **비기능·품질** | `G-PER` / `G-SER` / `G-QUR` / `G-STR` / `G-COR` | 성능 / 보안 / 품질 / 표준 / 제약 | `G-SER-AUTH-001` |
+| **관리·지원** | `G-TER` / `G-PMR` / `G-PSR` | 테스트 / 관리 / 지원 | `G-TER-AUTH-001` |
+| **특수 목적** | `G-COR-CONST` / `G-SNR-*` / `G-UIR` / `G-BIR-API` | 헌법 / 시스템NFR / UI / API | `G-COR-CONST-001` |
+
+### 티어 시스템
+
+| 티어 | 아이콘 | 우선순위 | 설명 |
+|------|--------|----------|------|
+| MVP | 🟢 | 1순위 | 반드시 구현 (PoC, 데모) |
+| Core | 🔵 | 2순위 | 첫 릴리스 필수 |
+| Product | 🟡 | 3순위 | 향후 릴리스 |
+| RFP | 🔴 | 4순위 | 향후 고려 (제안서) |
 
 ---
+
+## 🌐 도메인별 워크플로우
+
+GIDO는 6개 도메인별로 다른 규제·아키텍처·품질 기준을 적용합니다.
+`/gido:spec:new` 첫 질문(Q2)에서 도메인을 선택하면 이후 흐름이 자동 조정됩니다.
+
+```mermaid
+flowchart TD
+    Start([프로젝트 시작]) --> Q{도메인은?}
+    Q -->|IT/Software| IT[표준 9단계<br/>+ check:security 권장]
+    Q -->|건설/인프라| Const[표준 9단계<br/>+ KOSHA 안전<br/>+ BIM IFC]
+    Q -->|공공/행정| Gov[표준 9단계<br/>+ 전자정부 v5 필수<br/>+ check:security 필수<br/>+ check:compliance 필수]
+    Q -->|금융| Fin[표준 9단계<br/>+ check:security 필수<br/>+ check:compliance 필수<br/>+ 트랜잭션 원자성]
+    Q -->|의료| Med[표준 9단계<br/>+ check:compliance 사전 ⚠️<br/>+ check:security 필수<br/>+ check:compliance 사후 필수<br/>+ RBAC + 감사로그]
+    Q -->|제조| Mfg[표준 9단계<br/>+ check:security 권장<br/>+ G-PER-RT 실시간<br/>+ MQTT/OPC-UA]
+
+    classDef domain fill:#e0e7ff,stroke:#4f46e5,color:#000
+    class IT,Const,Gov,Fin,Med,Mfg domain
+```
 
 > **모든 스펙 필수 항목**: K-SPEC-004 헌법 준수 — 모든 스펙은 `G-COR-CONST` 카테고리에 헌법 준수 요구사항을 포함해야 합니다.
-
-> **빠른 MVP 트랙은 [별도 섹션](#빠른-mvp-트랙-크로스-도메인) 참조** (모든 도메인에 적용 가능)
-
----
 
 ### IT/Software (일반)
 
 **적용**: 스타트업, SaaS, 내부 도구, API 서비스
-
-**표준 9단계 + 추가**:
-```
-표준 9단계
-  → check:security  (단계 7과 8 사이, 권장)
-```
-
-**spec:new 입력 예시**:
-- Q2=IT/Software / Q6=모놀리식 또는 MSA / Q7=DDD 또는 Clean
-
-**핵심 차이점**:
-
-| 항목 | 설정 |
-|------|------|
-| 기술스택 | 자유 선택 (제한 없음) |
-| 아키텍처 | 자유 선택 |
-| 규제 | 일반적인 정보통신망법, 저작권법 |
-
----
+**핵심 차이점**: 기술 스택 자유 선택, 일반적인 정보통신망법·저작권법
 
 ### 건설/인프라
 
 **적용**: 건설 PM, BIM, 안전 관리, 현장 모니터링, 시설물 관리
-
-**표준 9단계 + 추가**: 표준 흐름 그대로 적용
-
-**핵심 차이점**:
 
 | 항목 | 설정 |
 |------|------|
@@ -175,58 +301,30 @@ brainstorm → spec:new → spec:validate → code:create
 | 표준 | BIM IFC 표준 준수 (`G-STR-BIM-*`) |
 | 규제 | 산업안전보건법, 건설기술 진흥법 |
 
----
-
 ### 공공/행정
 
 **적용**: 공공기관, 국책기관, 지자체, 공단, 정부24 연계 시스템
 
-**표준 9단계 + 추가**:
-```
-표준 9단계
-  → check:security      (단계 7-8 사이, 필수)
-  → check:compliance    (단계 8-9 사이, K-LAW 필수)
-```
-
-**spec:new 입력 예시**:
-```bash
-/gido:spec:new g2c-portal
-# Q2 → 공공/행정
-# Q3 → Enterprise (직원 100인+)
-# Q6 → MSA
-# Q7 → Layered (전자정부 표준)
-# Q8 → 전자정부 프레임워크 v5 ← 자동 제안
-# Q11 → Yes (전자정부 v5 적용) ← 공공 도메인에서 반드시 질문
-# Q13 → Yes (내부망/외부망 분리)
-```
-
-**핵심 차이점**:
-
 | 항목 | 설정 |
 |------|------|
-| 기술스택 | 전자정부 프레임워크 v5 (Spring Boot 3 + JDK 17) ⭐ 필수 |
+| 기술 스택 | 전자정부 프레임워크 v5 (Spring Boot 3 + JDK 17) ⭐ 필수 |
 | 아키텍처 | MSA 또는 모듈러 모놀리식 |
 | DB | PostgreSQL (Oracle 허용) |
 | 보안 | 내부망/외부망 분리 여부 (Q13) 반드시 결정 |
 | AI 준수 | K-LAW 검사 (`/gido:check:compliance`) 필수 |
 | 규제 | 개인정보보호법, 전자정부법 |
 
----
+```bash
+/gido:spec:new g2c-portal
+# Q2 → 공공/행정
+# Q8 → 전자정부 프레임워크 v5 ← 자동 제안
+# Q11 → Yes (전자정부 v5 적용) ← 공공 도메인에서 반드시 질문
+# Q13 → Yes (내부망/외부망 분리)
+```
 
 ### 금융
 
 **적용**: 핀테크, 은행 API, 보험, 결제 시스템
-
-**표준 9단계 + 추가**:
-```
-표준 9단계
-  → check:security      (단계 7-8 사이, 필수 — OWASP 금융 등급)
-  → check:compliance    (단계 8-9 사이, K-LAW + 금융소비자보호법 필수)
-```
-
-**구현 시 추가 강조점**: `code:create` 단계에서 트랜잭션 불변식(원자성·일관성) 테스트를 우선 작성.
-
-**핵심 차이점**:
 
 | 항목 | 설정 |
 |------|------|
@@ -235,27 +333,11 @@ brainstorm → spec:new → spec:validate → code:create
 | 트랜잭션 | 원자성 보장 요구사항 필수 (`G-SFR-TXN-*`) |
 | 규제 | 금융소비자보호법, 전자금융거래법 |
 
----
+> 구현 시 `code:create` 단계에서 트랜잭션 불변식(원자성·일관성) 테스트를 우선 작성.
 
 ### 의료
 
 **적용**: EMR, 병원 정보 시스템, 헬스케어 앱, 의료기기 소프트웨어
-
-**표준 9단계 + 추가**:
-```
-brainstorm → spec:new → spec:validate
-  → check:compliance(스펙 단계)  ← 의료만의 특수 요건: 스펙 작성 직후 K-LAW_029 사전 점검
-  → code:create → analyze:gap → code:review → check:quality
-  → check:security      (단계 7-8 사이, 필수)
-  → check:compliance    (단계 8-9 사이, 운영 단계 재점검)
-  → check:gate → code:ship
-```
-
-> **`check:compliance` 두 번 실행은 의도된 설계**: 의료 도메인은 K-LAW_029(건강정보 ABSOLUTE) 위반 시 복구 불가하므로, 스펙 단계와 출하 직전 양쪽에서 사전·사후 검증.
-
-**구현 시 추가 강조점**: `code:create` 단계에서 의료기록 접근 제어(RBAC) 테스트를 우선 작성.
-
-**핵심 차이점**:
 
 | 항목 | 설정 |
 |------|------|
@@ -264,24 +346,11 @@ brainstorm → spec:new → spec:validate
 | 감사 로그 | 모든 의료정보 조회 로그 `G-SER-AUDIT-*` 필수 |
 | 규제 | 의료법, 개인정보보호법, 의료기기법 |
 
----
+> **`check:compliance` 두 번 실행은 의도된 설계**: 의료 도메인은 K-LAW_029(건강정보 ABSOLUTE) 위반 시 복구 불가하므로, 스펙 단계와 출하 직전 양쪽에서 사전·사후 검증.
 
 ### 제조
 
 **적용**: 스마트 팩토리, IoT 센서, MES, 설비 모니터링
-
-**표준 9단계 + 추가**:
-```
-표준 9단계
-  → check:security      (단계 7-8 사이, 권장)
-```
-
-**구현 시 추가 강조점**: 
-- `brainstorm`에서 엣지-클라우드 분리 아키텍처 결정
-- `code:create`에서 센서 데이터 파이프라인 테스트 우선
-- `check:quality`에서 실시간 성능 요구사항(`G-PER-*`) 검증 강화
-
-**핵심 차이점**:
 
 | 항목 | 설정 |
 |------|------|
@@ -290,87 +359,81 @@ brainstorm → spec:new → spec:validate
 | 프로토콜 | MQTT, OPC-UA, Modbus 인터페이스 스펙 (`G-SIR-*`) |
 | 스택 | Rust/Go (엣지), Python (데이터 분석) |
 
----
-
 ### 도메인별 핵심 커맨드 비교
 
-| 단계 | IT/Software | 건설/인프라 | 공공/행정 | 금융 | 의료 | 제조 |
+| 단계 | IT | 건설 | 공공 | 금융 | 의료 | 제조 |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
 | `brainstorm` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| `spec:new` | ✅ | ✅ | ✅ + Q11 | ✅ | ✅ | ✅ |
+| `spec:new` | ✅ | ✅ | ✅ +Q11 | ✅ | ✅ | ✅ |
 | `spec:validate` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| `check:compliance` (스펙단계) | — | — | — | — | **✅ 사전** | — |
+| `check:compliance` (사전) | — | — | — | — | **✅** | — |
 | `code:create` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `analyze:gap` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `code:review` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| `check:quality` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ + 성능 |
+| `check:quality` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅+성능 |
 | `check:security` | 권장 | 권장 | **필수** | **필수** | **필수** | 권장 |
-| `check:compliance` (출하단계) | 선택 | 선택 | **필수** | **필수** | **필수** | 선택 |
+| `check:compliance` (사후) | 선택 | 선택 | **필수** | **필수** | **필수** | 선택 |
 | `check:gate` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `code:ship` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
-> **표 읽는 법**: ✅=표준, **필수**=도메인 규제로 강제, 권장=도메인 특성상 권장, 선택=프로젝트 판단, —=해당 없음
-
----
-
 ### 빠른 MVP 트랙 (크로스 도메인)
 
-빠르게 PoC/MVP를 만들어야 할 때, **표준 9단계 중 다음 6단계는 절대 생략 불가**:
+PoC/MVP 단계에서는 다음 6단계만:
 
 ```
-spec:interview --mode startup --tier mvp   ← brainstorm + spec:new 통합 (YC 스타일 Q&A)
-  → spec:validate          ← 생략 시 EARS 문법 오류로 빌드 실패
+spec:interview --mode startup --tier mvp   ← brainstorm + spec:new 통합
+  → spec:validate
   → code:create --tier mvp
-  → analyze:gap            ← 생략 시 미구현 요구사항 모르고 ship
+  → analyze:gap
   → check:gate
   → code:ship
 ```
 
-| 단계 | 표준 흐름 대비 |
-|------|---------------|
-| 통합됨 | `brainstorm` + `spec:new` → `spec:interview` (인터뷰 한 번에 처리) |
-| 생략 가능 | `code:review`, `check:quality` |
-| 생략 불가 | `spec:interview`, `spec:validate`, `analyze:gap`, `check:gate` |
-| 도메인 추가 단계 | 공공·금융·의료는 `check:compliance` 여전히 필수 |
-
 > **주의**: 의료·금융 도메인은 MVP라도 `check:compliance` 생략 불가 (규제 위반).
 
----
+### FDE 프로토타이핑 (UI 먼저)
 
-### FDE 프로토타이핑 (UI 먼저 만들 때)
-
-스펙 없이 UI 프로토타입을 먼저 만들고 역으로 스펙을 생성하는 흐름:
+스펙 없이 UI 프로토타입 먼저 만들고 역으로 스펙 생성:
 
 ```
-fde:brainstorm    (서비스 분류 + UX 전략)
-  → fde:generate  (HTML/CSS/JS 프로토타입 생성)
-  → fde:verify    (BRIEF 준수·가이드 위반 검증)
-  → fde:serve     (로컬 프리뷰)
-  → analyze:reverse  (코드 → 스펙 역추출)
-  → spec:validate
-  → code:create   (프로토타입 기반 구현)
+fde:brainstorm → fde:generate → fde:verify → fde:serve
+  → analyze:reverse → spec:validate → code:create
 ```
-
----
 
 ### 레거시 코드 스펙화
 
-기존 코드에서 스펙을 추출하는 흐름:
+기존 코드에서 스펙 추출:
 
 ```
-analyze:reverse <path>   (코드 → 스펙 역추출)
-  → spec:validate        (생성된 스펙 검증)
-  → spec:edit            (스펙 보완)
-  → analyze:gap          (미구현 요구사항 확인)
-  → analyze:sync         (스펙-코드 동기화 상태)
-  → code:create          (갭 메우기)
+analyze:reverse <path> → spec:validate → spec:edit
+  → analyze:gap → analyze:sync → code:create
 ```
 
 ---
 
-## /gido 커맨드 레퍼런스
+## 🆚 vs 다른 도구
 
-GIDO 커맨드는 14개 namespace로 구성됩니다. 전체 커맨드 목록과 설명은 **[docs/COMMANDS.md](docs/COMMANDS.md)** 참조.
+| | **GIDO** | Cursor / Copilot | Aider | GitHub Spec-Kit |
+|---|:---:|:---:|:---:|:---:|
+| 스펙 우선 (EARS+RFC 2119) | ✅ | ❌ | ❌ | 부분 |
+| TDD 강제 (헌법 K-TDD) | ✅ | ❌ | ❌ | ❌ |
+| 한국 AI 기본법 검사 | ✅ | ❌ | ❌ | ❌ |
+| 도메인 특화 (공공/금융/의료) | ✅ 6종 | ❌ | ❌ | ❌ |
+| 구조적 불변성 검증 (K-INV) | ✅ | ❌ | ❌ | ❌ |
+| 자율 실험 루프 (Sponte) | ✅ | ❌ | ❌ | ❌ |
+| 패턴 학습 (MUSE) | ✅ | 부분 | ❌ | ❌ |
+| 지식 그래프 (Copula) | ✅ | ❌ | ❌ | ❌ |
+| 웹 대시보드 | ✅ | ❌ | ❌ | 부분 |
+| 코드 → 스펙 역추출 | ✅ | ❌ | ❌ | ❌ |
+| 자연어 → 9단계 자동화 | ✅ Harness | 부분 | 부분 | ❌ |
+| LLM 멀티 프로바이더 | ✅ Claude·GPT·Gemini | Claude·GPT | 다수 | Claude |
+| 라이선스 | MIT | 상용 | Apache | MIT |
+
+---
+
+## 📚 커맨드 인덱스
+
+GIDO는 14개 namespace · 76개 커맨드로 구성됩니다. 전체 카탈로그는 **[docs/COMMANDS.md](docs/COMMANDS.md)** 참조.
 
 | Namespace | 역할 | 커맨드 수 |
 |-----------|------|:---:|
@@ -390,88 +453,84 @@ GIDO 커맨드는 14개 namespace로 구성됩니다. 전체 커맨드 목록과
 | [`tools`](docs/tools/README.md) | 사용 가능 도구·스킬 목록 | 1 |
 | [단독 스킬](docs/COMMANDS.md#단독-스킬-namespace-없음) | `/gido`, `/gido:brainstorm`, `/gido:harness` 등 | 5 |
 
-> 워크플로우(표준 9단계, 도메인별 흐름)에서 자주 쓰는 커맨드는 위 [표준 9단계 흐름](#표준-9단계-흐름-모든-도메인-공통) 표에 인라인 표시되어 있습니다.
+각 namespace README에는 커맨드별 **인자 표**, **실행 예시**, **연관 커맨드**, **워크플로우 체인**이 포함됩니다.
 
-## 웹 대시보드
+---
+
+## 🖥️ 웹 대시보드
 
 ```bash
-gido                      # 시작 (기본 포트 5555)
-gido web start --port 3000  # 포트 지정
-gido web stop             # 중지
+gido                          # 시작 (기본 포트 5555)
+gido web start --port 3000    # 포트 지정
+gido web stop                 # 중지
 ```
 
-REST API: `/api/specs`, `/api/fde/prototypes`, `/api/dashboard`, `/api/quality`, `/api/muse/`, `/api/hada/` 등
+**제공 API**: `/api/specs`, `/api/fde/prototypes`, `/api/dashboard`, `/api/quality`, `/api/muse/`, `/api/hada/`
 
-## 티어 아이콘
+**제공 화면**: 스펙 목록·상세 · 갭 분석 · 헌법 준수 현황 · 다이어그램(D3/Cytoscape/ReactFlow) · MUSE 패턴 뷰어 · HADA 리뷰
 
-| 티어 | 아이콘 | 우선순위 |
-|------|--------|----------|
-| MVP | 🟢 | 1순위 (반드시 구현) |
-| Core | 🔵 | 2순위 (첫 릴리스) |
-| Product | 🟡 | 3순위 (향후 릴리스) |
-| RFP | 🔴 | 4순위 (향후 고려) |
+---
 
-## CLI 명령어 (터미널)
+## 🧱 프로젝트 구조
 
 ```
-gido spec new|edit|validate|list     # 스펙 관리
-gido code create|fix|review|analyze   # 코드 관리
-gido check compliance|quality|security|spec|gate  # 검사/검증
-gido analyze gap|impact|diff|sync|reverse|mapping|learn  # 분석
-gido util search|list|export               # 유틸리티
-gido project init|implement|status|workflow|worktree|plan  # 프로젝트
-gido muse init|analyze|suggest|list|read|write|append|claude|inject-context  # MUSE
-gido sponte setup|run|strategy|status|query|report|resume  # Sponte
-gido hooks list|register|remove|run        # Hooks
-gido tools list|help|assistant|auto|flow|quality|red-flags  # 유틸리티
-gido auth login|logout|status             # OAuth 인증
-gido lex                                  # Lex enforcement
-gido web start|stop                       # 웹 서버
-gido markdown                            # Markdown 저장소 관리
+KLIC-SpecDriven/
+├── GIDO/                          # GIDO CLI 소스 (Rust + React)
+│   ├── src/
+│   │   ├── main.rs                # CLI 엔트리포인트 (clap derive)
+│   │   ├── gido_paths.rs          # .gido 경로 중앙 관리
+│   │   ├── commands/              # 30+ 서브커맨드 핸들러
+│   │   ├── analyzers/             # 코드 분석기 (TRUST+, treesitter, syn)
+│   │   ├── compliance/            # AI 기본법(K-LAW) 준수 검사
+│   │   ├── llm/                   # Claude/OpenAI/Gemini API
+│   │   ├── sponte/                # 자율 실험 루프 엔진 (18 모듈)
+│   │   ├── muse/                  # 패턴 학습 엔진
+│   │   └── lacuna/                # 메타-분석 엔진
+│   ├── web/                       # React 19 + Vite 7 + Tailwind 4
+│   ├── marketplace/plugins/gido/  # 플러그인 원본 (commands/, skills/)
+│   └── scripts/                   # build, gen-namespace-docs.py 등
+├── docs/                          # 외부 공개 문서
+│   ├── INSTALL.md                 # 설치 가이드
+│   ├── COMMANDS.md                # 커맨드 인덱스
+│   ├── <namespace>/README.md      # namespace별 상세 (자동 생성)
+│   └── plans-archive/             # 과거 설계 문서 아카이브
+└── .gido/                         # 프로젝트 GIDO 상태
+    ├── specs/                     # 스펙 파일
+    ├── config/                    # constitution.toml
+    ├── plugins/gido/              # 설치된 플러그인 미러
+    └── muse|sponte|copula/        # 엔진별 데이터
 ```
 
-## 프로젝트 구조
+---
 
-```
-GIDO/
-├── src/
-│   ├── main.rs              # CLI 엔트리포인트 (clap derive)
-│   ├── commands/            # 30+ 서브커맨드 핸들러
-│   ├── analyzers/           # 코드 분석기
-│   ├── compliance/          # AI 기본법 준수
-│   ├── llm/                 # Claude/OpenAI/Gemini API
-│   └── sponte/              # 자율 실험 루프 엔진
-├── web/                     # React 19 + Vite 7 + Tailwind 4
-└── .gido/
-    ├── specs/               # 스펙 파일
-    ├── config/              # constitution.toml
-    └── data/                # 분석 결과
-```
+## 🛠️ 기술 스택
 
-## 기술 스택
+| 영역 | 핵심 라이브러리 |
+|------|----------------|
+| **CLI (Rust)** | clap 4.5 · tokio · axum 0.8 · reqwest · tree-sitter · syn · goblin |
+| **Web (Frontend)** | React 19 · Vite 7 · Tailwind 4 · React Query · Mermaid · D3 · Cytoscape · ReactFlow |
+| **LLM Providers** | Claude (anthropic-sdk) · OpenAI (openai) · Gemini (genai) |
+| **저장** | Markdown (스펙) · TOML (헌법) · 그래프 DB (Copula) · 이진 (MUSE knowledge.muse) |
+| **테스트** | cargo test · vitest · playwright |
 
-### Rust (CLI)
+---
 
-| 크레이트 | 용도 |
-|---------|------|
-| clap 4.5 | CLI 파서 |
-| axum 0.8 | 웹 서버 |
-| tokio | 비동기 런타임 |
-| tree-sitter | 다중 언어 파싱 |
-| syn | Rust AST 분석 |
-| goblin | 바이너리 분석 |
-| reqwest | LLM API 호출 |
+## 🧭 더 알아보기
 
-### Web (프론트엔드)
+- **[docs/INSTALL.md](docs/INSTALL.md)** — 사전 요구사항, scope, 플랫폼별 주의사항
+- **[docs/COMMANDS.md](docs/COMMANDS.md)** — 14개 namespace 전체 커맨드 인덱스
+- **[docs/spec/README.md](docs/spec/README.md)** 외 13개 — namespace별 인자·예시·워크플로우
+- **[CLAUDE.md](CLAUDE.md)** — Claude Code 작업 시 프로젝트 가이드
+- **[.gido/plugins/gido/rules/](.gido/plugins/gido/rules/)** — 헌법 (TDD, K-LAW, K-INV, AI 행동 규칙)
 
-| 패키지 | 용도 |
-|--------|------|
-| React 19 | UI 프레임워크 |
-| Vite 7 | 빌드 도구 |
-| Tailwind 4 | 스타일링 |
-| React Query | 서버 상태 관리 |
-| Mermaid | 다이어그램 |
+---
 
-## 라이선스
+## 📄 라이선스
 
-MIT License - KLIC Engineering
+MIT License — KLIC Engineering
+
+<div align="center">
+
+— *Get It Done with Order* —
+
+</div>
