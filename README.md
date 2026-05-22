@@ -38,11 +38,16 @@ Claude Code에서 `/gido:help`로 플러그인 연동을 확인합니다.
 
 ### KLIC Statusline 설정 (선택사항)
 
-Rate Limit 추적과 KLIC Leaderboard를 statusline에 표시:
+Rate Limit 추적과 KLIC Leaderboard를 statusline에 표시하려면
+`~/.claude/settings.json`의 `statusLine`을 다음과 같이 설정:
 
-```bash
-# 프로젝트 루트에서 심볼릭 링크 생성
-ln -sf "$(pwd)/scripts/klic-statusline.sh" ~/.claude/klic-statusline.sh
+```json
+{
+  "statusLine": {
+    "type": "command",
+    "command": "/Volumes/data/DEV/KLIC-SpecDriven/scripts/klic-statusline.sh"
+  }
+}
 ```
 
 **표시되는 정보:**

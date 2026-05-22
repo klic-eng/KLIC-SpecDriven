@@ -293,31 +293,15 @@ gido check gate
 
 KLIC Leaderboard와 Claude Code Rate Limit을 statusline에 표시하려면:
 
-### 자동 설치 (권장)
+### Claude Code 설정 파일 수정
 
-```bash
-# 프로젝트 루트에서 실행
-cd KLIC-SpecDriven
-ln -sf "$(pwd)/scripts/klic-statusline.sh" ~/.claude/klic-statusline.sh
-```
-
-### 수동 설치
-
-```bash
-# 스크립트 복사
-cp scripts/klic-statusline.sh ~/.claude/klic-statusline.sh
-chmod +x ~/.claude/klic-statusline.sh
-```
-
-### Claude Code 설정 확인
-
-`~/.claude/settings.json`에 다음 설정이 있는지 확인:
+`~/.claude/settings.json`의 `statusLine` 섹션을 다음과 같이 설정:
 
 ```json
 {
   "statusLine": {
     "type": "command",
-    "command": "~/.claude/klic-statusline.sh"
+    "command": "/Volumes/data/DEV/KLIC-SpecDriven/scripts/klic-statusline.sh"
   }
 }
 ```
@@ -333,7 +317,7 @@ chmod +x ~/.claude/klic-statusline.sh
 
 ### Rate Limit 데이터
 
-statusline 스크립트는 Rate Limit 데이터를 `~/.claude/rate-limits.json`에 자동 저장합니다.  
+statusline 스크립트는 Rate Limit 데이터를 `~/.claude/rate-limits.json`에 자동 저장합니다.
 다른 도구에서 이 파일을 참조하여 사용량을 추적할 수 있습니다.
 
 ---
