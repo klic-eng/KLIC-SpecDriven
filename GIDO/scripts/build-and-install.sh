@@ -11,9 +11,9 @@ if [ -d "$WEB_DIR/src" ]; then
     echo "📦 Building web frontend..."
     cd "$WEB_DIR"
     if [ ! -d "node_modules" ]; then
-      npm install --legacy-peer-deps
+      bun install
     fi
-    npm run build
+    bun run build
     echo "✓ Web build complete"
   fi
 fi

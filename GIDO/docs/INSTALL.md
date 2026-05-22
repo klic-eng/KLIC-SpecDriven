@@ -19,9 +19,8 @@
 | 항목 | 최소 버전 | 설치 |
 |------|----------|------|
 | **Rust** | stable (1.75+) | `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \| sh` |
-| **Node.js** | 18 LTS 이상 | [nodejs.org](https://nodejs.org) 또는 `nvm install 18` |
-| **npm** | 9 이상 | Node.js와 함께 설치 |
-| **Claude Code CLI** | 최신 | `npm install -g @anthropic-ai/claude-code` |
+| **Bun** | 1.0+ | `curl -fsSL https://bun.sh/install \| bash` |
+| **Claude Code CLI** | 최신 | `bun install -g @anthropic-ai/claude-code` |
 | **Git** | 2.30+ | OS 패키지 매니저 또는 [git-scm.com](https://git-scm.com) |
 
 > Claude Code CLI는 `/gido:*` 슬래시 커맨드와 플러그인을 사용하기 위해 필요합니다.  
@@ -46,7 +45,7 @@ cd KLIC-SpecDriven/GIDO
 ```
 
 이 스크립트가 자동으로 수행하는 작업:
-1. `web/` 프론트엔드 빌드 (`npm install && npm run build`)
+1. `web/` 프론트엔드 빌드 (`bun install && bun run build`)
 2. Rust CLI 릴리스 빌드 (`cargo build --release`)
 3. `~/.cargo/bin/gido`에 설치 (`cargo install --path . --force`)
 4. `~/.gido/bin/gido`가 있으면 동기화
@@ -61,7 +60,7 @@ cargo build
 cargo build --release
 
 # 웹 대시보드 변경 시 전체 빌드 (필수)
-cd web && npm install --legacy-peer-deps && npm run build
+cd web && bun install && bun run build
 cd .. && cargo build --release
 ```
 

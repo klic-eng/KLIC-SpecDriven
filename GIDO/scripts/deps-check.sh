@@ -19,8 +19,7 @@ check() {
 echo "### 필수"
 check "claude"          "claude"          "https://claude.ai/code"
 check "cargo"           "cargo"           "https://rustup.rs"
-check "node"            "node"            "https://nodejs.org"
-check "npm"             "npm"             "https://nodejs.org"
+check "bun"             "bun"             "curl -fsSL https://bun.sh/install | bash"
 
 echo
 echo "### 브라우저 자동화 (선택)"

@@ -51,7 +51,7 @@ gido check quality <path> # 코드 품질 검사
 ```bash
 cargo build --release                                              # Rust 바이너리
 ./scripts/build-and-install.sh --release                           # 빌드 + 전역 설치
-cd web && npm run build && cd .. && cargo build --release          # 웹 변경 시 전체 빌드
+cd web && bun run build && cd .. && cargo build --release          # 웹 변경 시 전체 빌드
 ```
 
 ## 도메인별 워크플로우

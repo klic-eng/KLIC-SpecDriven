@@ -50,18 +50,18 @@ cargo clippy -- -D warnings              # 린트 (경고를 에러로)
 
 # 웹 프론트엔드 (GIDO/web/ 디렉토리에서)
 cd GIDO/web
-npm install && npm run build             # 프로덕션 빌드 → dist/
-npm run dev                              # 개발 서버 (http://localhost:5173)
-npm run lint                             # ESLint + TypeScript 검사
-npm run test                             # Vitest 테스트 실행
-npm run test:coverage                    # 커버리지 포함 테스트
+bun install && bun run build             # 프로덕션 빌드 → dist/
+bun run dev                              # 개발 서버 (http://localhost:5173)
+bun run lint                             # ESLint + TypeScript 검사
+bun run test                             # Vitest 테스트 실행
+bun run test:coverage                    # 커버리지 포함 테스트
 ```
 
 ### 전체 빌드 (웹 변경 시 필수)
 
 웹 대시보드는 `include_dir!` 매크로로 컴파일 타임에 바이너리에 임베드됩니다:
 ```bash
-cd GIDO/web && npm run build && cd .. && cargo build --release
+cd GIDO/web && bun run build && cd .. && cargo build --release
 ```
 
 ## 환경 설정
@@ -446,7 +446,7 @@ gido web stop                     # 서버 중지
 
 ```bash
 # 프론트엔드 HMR 개발 서버 (포트 5173)
-cd GIDO/web && npm run dev
+cd GIDO/web && bun run dev
 
 # 백엔드 API만 실행 (별도 터미널)
 cd GIDO && cargo run -- web start
