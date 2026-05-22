@@ -4,7 +4,7 @@ GIDO 커맨드는 14개 namespace로 구성됩니다. 각 namespace는 명확한
 Claude Code 플러그인 커맨드(`/gido:*`)와 CLI 서브커맨드(`gido *`)로 동시에 제공됩니다 (Copula 제외 — CLI 전용).
 
 > **워크플로우**(표준 9단계, 도메인별 흐름, MVP 트랙)는 [../README.md](../README.md) 참조.
-> **자동 생성**: 13개 namespace README는 `GIDO/scripts/gen-namespace-docs.sh`로 command frontmatter에서 생성됩니다.
+> **자동 생성**: 13개 namespace README는 `python3 GIDO/scripts/gen-namespace-docs.py`로 command frontmatter + body Overview에서 생성됩니다 (인자/예시/관련 커맨드/워크플로우 포함).
 
 ## Namespace 인덱스
 
