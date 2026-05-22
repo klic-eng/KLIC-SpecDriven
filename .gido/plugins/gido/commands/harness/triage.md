@@ -1,7 +1,6 @@
 ---
 name: gido:harness:triage
 description: GIDO harness 분류 - 사용자 요청을 작업 유형으로 분류
-cli_command: gido harness triage <request>
 category: harness
 arguments:
   - name: request
@@ -9,7 +8,7 @@ arguments:
     required: true
     type: string
 examples:
-  - command: gido harness triage "인증 기능 추가해줘"
+  - command: /gido:harness:triage "인증 기능 추가해줘"
     description: 자연어 요청을 분류된 작업으로 변환
 related:
   - gido:harness:coord
@@ -50,11 +49,13 @@ grep -i "<요청 키워드>" .gido/muse/memory.md 2>/dev/null | head -5
 
 현황 파악 결과로 실행 상태를 분류한다:
 
-| 상태 | 설명 |
-|------|------|
-| **NEW** | 스펙 없음, 구현 없음 |
-| **EXTEND** | 스펙/구현 일부 존재, 미완료 태스크 있음 |
-| **OPERATE** | 구현 완료됨, 버그/수정/리팩터 요청 |
+| 상태 | 설명 | 처리 |
+|------|------|------|
+| **NEW** | 스펙 없음, 구현 없음 | 1단계 진행 |
+| **EXTEND** | 스펙/구현 일부 존재, 미완료 태스크 있음 | 1단계 진행 |
+| **OPERATE** | 구현 완료됨, 버그/수정/리팩터 요청 | **즉시 반환** — 1단계 생략, coord가 Phase Gate로 직접 진입 |
+
+> OPERATE 감지 시 1단계(요청 분류)를 건너뛰고 `state: OPERATE`만 반환한다.
 
 ---
 

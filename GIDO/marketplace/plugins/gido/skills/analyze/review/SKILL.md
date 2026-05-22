@@ -1,6 +1,6 @@
 ---
 name: gido:analyze:review
-description: 주간 리뷰 — 커밋 히스토리, 스펙 진행률, Sponte 실험 결과 종합 분석
+description: 주간 회고(retrospective) — 커밋 히스토리, 스펙 진행률, Sponte 실험 결과 종합 분석. 코드 리뷰가 아님 (코드 리뷰는 gido:code:review)
 cli_command: gido analyze review [period] [options]
 category: analysis
 arguments:
@@ -38,7 +38,9 @@ related:
 
 # 주간 리뷰 — 커밋 히스토리, 스펙 진행률, Sponte 실험 결과 종합 분석
 
-주간 리뷰 시스템. gstack `/retro` + GIDO 스펙/Sponte 통합.
+주간 회고(retrospective) 시스템. gstack `/retro` + GIDO 스펙/Sponte 통합.
+
+> ⚠️ **코드 리뷰가 아닙니다.** 코드 품질 검토는 `/gido:code:review`를 사용하세요. 이 스킬은 주간 개발 활동(커밋, 스펙 진행률, 실험 결과)을 회고하는 용도입니다.
 
 **MANUAL TRIGGER ONLY**: `/gido:analyze:review` 직접 입력 시만 실행.
 

@@ -39,7 +39,7 @@ workflows:
   - name: "Init Workflow"
     steps:
       - gido:init
-      - gido:spec new
+      - gido:spec:new
       - gido:harness:plan
       - gido:code:create
 ---

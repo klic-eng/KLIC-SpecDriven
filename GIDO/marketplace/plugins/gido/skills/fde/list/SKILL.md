@@ -49,7 +49,8 @@ for dir in .gido/prototypes/*/; do
 
   files=$(find "$dir" -type f | wc -l)
   size=$(du -sh "$dir" | cut -f1)
-  date=$(stat -c %y "$dir" 2>/dev/null | cut -d' ' -f1)
+  # macOS/Linux 호환 날짜
+  date=$(stat -f "%Sm" -t "%Y-%m-%d" "$dir" 2>/dev/null || stat -c %y "$dir" 2>/dev/null | cut -d' ' -f1)
 
   # Variant 감지
   variants=""
@@ -58,11 +59,21 @@ for dir in .gido/prototypes/*/; do
   [ -d "$dir/variant-c" ] && variants="${variants}C "
   [ -z "$variants" ] && variants="-"
 
-  # BRIEF 파일 감지
+  # BRIEF 파일 감지 (날짜 접두사 패턴 YYYY-MM-DD-BRIEF*.md 포함)
   brief=""
-  [ -f "$dir/BRIEF.md" ] && brief="BRIEF"
-  [ -f "$dir/BRIEF-A.md" ] && brief="BRIEF-A/B"
-  [ -f "$dir/BRIEF-C.md" ] && brief="${brief}/C"
+  if [ -f "$dir/BRIEF.md" ] || ls "$dir"/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-BRIEF.md 2>/dev/null | head -1 | grep -q .; then
+    brief="BRIEF"
+  fi
+  if [ -f "$dir/BRIEF-A.md" ] || ls "$dir"/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-BRIEF-A.md 2>/dev/null | head -1 | grep -q .; then
+    brief="${brief:+$brief/}BRIEF-A"
+  fi
+  if [ -f "$dir/BRIEF-B.md" ] || ls "$dir"/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-BRIEF-B.md 2>/dev/null | head -1 | grep -q .; then
+    brief="${brief:+$brief/}B"
+  fi
+  if [ -f "$dir/BRIEF-C.md" ] || ls "$dir"/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-BRIEF-C.md 2>/dev/null | head -1 | grep -q .; then
+    brief="${brief:+$brief/}C"
+  fi
+  [ -z "$brief" ] && brief="-"
 
   echo "$name | $date | $variants | ${files}개 | $size | $brief"
 done

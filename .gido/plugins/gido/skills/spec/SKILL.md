@@ -71,7 +71,7 @@ Write spec requirements using EARS (Easy Approach to Requirements Syntax) + RFC 
 |----------|---------|
 | `gido spec edit <name>` | Edit spec files (opens in editor) |
 | `gido spec new <name>` | Create new spec |
-| `gido spec validate [name]` | Validate spec format |
+| `gido spec validate [name]` | Validate spec format (= `gido check spec`, 레거시 별칭) |
 | `gido spec list` | List all specs |
 
 

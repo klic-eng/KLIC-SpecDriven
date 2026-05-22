@@ -28,8 +28,8 @@ related:
 workflows:
   - name: "Code Review Workflow"
     steps:
+      - gido:spec
       - gido:code:create
-      - gido:code:tdd
       - gido:code:review
       - gido:harness:verify
 ---

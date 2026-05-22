@@ -1,7 +1,7 @@
 ---
 name: gido:check:gate
 description: CI/CD 품질 게이트 통과 여부 검사
-cli_command: gido check gate check [options]
+cli_command: gido check gate [options]
 category: check
 arguments:
   - name: --path
@@ -37,11 +37,11 @@ arguments:
     required: false
     type: boolean
 examples:
-  - command: gido check gate check
+  - command: gido check gate
     description: 기본 품질 게이트 실행
-  - command: gido check gate check --strict --min-trust 0.8
+  - command: gido check gate --strict --min-trust 0.8
     description: 엄격 모드와 최소 TRUST 점수로 검사
-  - command: gido check gate check --path GIDO/src --json
+  - command: gido check gate --path GIDO/src --json
     description: 특정 경로를 JSON 출력으로 검사
 related:
   - gido:check:quality
@@ -60,7 +60,7 @@ workflows:
 
 ## Overview
 
-Rust CLI의 `gido check gate check` 명령으로 품질 게이트를 실행한다. TRUST 점수, 커버리지, critical/high 위반 수를 기준으로 자동화 파이프라인에서 PASS/FAIL을 판단한다.
+Rust CLI의 `gido check gate` 명령으로 품질 게이트를 실행한다. TRUST 점수, 커버리지, critical/high 위반 수를 기준으로 자동화 파이프라인에서 PASS/FAIL을 판단한다.
 
 **Core principle**: No merge without passing all gates. Quality gates protect production.
 
@@ -74,9 +74,9 @@ Rust CLI의 `gido check gate check` 명령으로 품질 게이트를 실행한�
 
 ## Steps
 
-이 스킬은 Rust CLI `gido check gate check` 명령에 위임한다. CLI가 품질 게이트를 통합 실행하므로 AI는 개별 검사 명령을 임의로 중복 실행하지 않는다.
+이 스킬은 Rust CLI `gido check gate` 명령에 위임한다. CLI가 품질 게이트를 통합 실행하므로 AI는 개별 검사 명령을 임의로 중복 실행하지 않는다.
 
-1. CLI 실행: `gido check gate check [--path <path>] [--strict] [--min-trust <n>] [--min-coverage <n>] [--max-critical <n>] [--max-high <n>] [--json] [--continue-on-fail]`
+1. CLI 실행: `gido check gate [--path <path>] [--strict] [--min-trust <n>] [--min-coverage <n>] [--max-critical <n>] [--max-high <n>] [--json] [--continue-on-fail]`
 2. CLI 내부 동작 (참고용 — AI는 직접 재구현 금지):
    - TRUST 점수 확인
    - 테스트 커버리지 확인

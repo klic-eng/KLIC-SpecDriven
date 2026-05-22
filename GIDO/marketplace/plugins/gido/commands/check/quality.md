@@ -62,6 +62,8 @@ Analyze code quality against 10 rules covering complexity, security, maintainabi
 - Before code review
 - When complexity increases
 
+> **check:quality vs check:gate 구분**: `gido:check:quality`는 개발 중 수동 실행용 (상세 출력, 인터랙티브). CI/CD 파이프라인 자동화에는 `gido:check:gate`를 사용한다.
+
 > 📎 [Check Quality (Reference)](references/check-quality-reference.md)
 
 ## Steps

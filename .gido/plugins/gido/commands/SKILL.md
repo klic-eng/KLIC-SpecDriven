@@ -40,12 +40,12 @@ GIDO(Get It Done with Order)는 EARS + RFC 2119 기반의 스펙 주도 개발 �
 | `/gido:project:init` | Initialize new feature | `gido project init` |
 | `/gido:spec` | Write EARS + RFC 2119 requirements | `gido spec new` |
 | `/gido:check:spec` | Validate spec format | `gido check spec` |
-| `/gido:harness:plan` | Create tier-based implementation plan | `gido harness plan` |
+| `/gido:harness:plan` | Create tier-based implementation plan | (slash only) |
 | `/gido:code:create` | Convert spec to code via TDD | `gido code create` |
 | `/gido:project:workflow` | Agent orchestration | `gido project workflow` |
 | `/gido:code:tdd` | RED-GREEN-REFACTOR cycle | `gido code tdd` |
 | `/gido:code:review` | Code review against spec | `gido code review` |
-| `/gido:harness:verify` | Final verification | `gido harness verify` |
+| `/gido:harness:verify` | Final verification | (slash only) |
 | `/gido:code:fix` | Fix build/type/runtime errors | `gido code fix` |
 | `/gido:code:debug` | Systematic debugging | `gido code debug` |
 | `/gido:check:quality` | Quality check & metrics | `gido check quality` |

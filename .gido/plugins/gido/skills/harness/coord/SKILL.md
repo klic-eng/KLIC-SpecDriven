@@ -1,7 +1,6 @@
 ---
 name: gido:harness:coord
 description: GIDO harness 조율 - 요청을 triage/plan/build/ux/verify/review로 라우팅
-cli_command: gido harness <request>
 category: harness
 arguments:
   - name: request
