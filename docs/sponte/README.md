@@ -7,7 +7,27 @@
 > ⚠️ Auto-generated from `GIDO/marketplace/plugins/gido/commands/sponte/*.md`.
 > 편집은 소스 파일에서 하고 `python3 GIDO/scripts/gen-namespace-docs.py`를 다시 실행하세요.
 
-## 빠른 인덱스
+## 🗺️ 한눈에 보는 흐름
+
+```mermaid
+flowchart LR
+    setup([/gido:sponte:setup/]) --> run([/gido:sponte:run/])
+    subgraph cycle [실험 사이클]
+        direction LR
+        ratio[Ratio<br/>가설] --> corpus[Corpus<br/>구현]
+        corpus --> veritas[Veritas<br/>판정]
+        veritas -->|KEEP / DISCARD / CRASH| ratio
+    end
+    run --> cycle
+    cycle -.->|정체 감지| strategy([/gido:sponte:strategy/])
+    strategy --> run
+    cycle --> status([/gido:sponte:status/])
+    status --> query([/gido:sponte:query/])
+    query --> report([/gido:sponte:report/])
+    status -.->|중단 후 재개| resume([/gido:sponte:resume/])
+```
+
+## 🔎 빠른 인덱스
 
 | 커맨드 | 설명 |
 |--------|------|

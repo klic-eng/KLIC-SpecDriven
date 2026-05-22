@@ -7,7 +7,25 @@
 > ⚠️ Auto-generated from `GIDO/marketplace/plugins/gido/commands/check/*.md`.
 > 편집은 소스 파일에서 하고 `python3 GIDO/scripts/gen-namespace-docs.py`를 다시 실행하세요.
 
-## 빠른 인덱스
+## 🗺️ 한눈에 보는 흐름
+
+```mermaid
+flowchart TD
+    target([구현 완료]) --> spec([/gido:check:spec/])
+    target --> quality([/gido:check:quality/])
+    target --> security([/gido:check:security/])
+    target --> compliance([/gido:check:compliance/])
+    target --> redflags([/gido:check:red-flags/])
+    spec --> gate([/gido:check:gate/])
+    quality --> gate
+    security --> gate
+    compliance --> gate
+    redflags --> gate
+    gate -->|pass| ship([code:ship])
+    gate -.->|fail| target
+```
+
+## 🔎 빠른 인덱스
 
 | 커맨드 | 설명 |
 |--------|------|
@@ -25,6 +43,12 @@
 > Verify code complies with GIDO Constitution v3.0 (Chapter 9: Development Principles) and Korean AI Basic Law 2026 (Chapter 10: AI Ethics & Safety).
 
 **CLI**: `gido check compliance <action> [path]`
+
+**💡 사용 시점**:
+
+- After implementing feature
+- Before creating pull request
+- In CI/CD pipeline as quality gate
 
 **인자**:
 
@@ -61,6 +85,13 @@ gido check compliance constitution . --strict
 > Rust CLI의 `gido check gate` 명령으로 품질 게이트를 실행한다. TRUST 점수, 커버리지, critical/high 위반 수를 기준으로 자동화 파이프라인에서 PASS/FAIL을 판단한다.
 
 **CLI**: `gido check gate [options]`
+
+**💡 사용 시점**:
+
+- In CI/CD pipeline (pre-merge)
+- Before creating pull request
+- Automated quality enforcement
+**Note**: See skill file for additional references.
 
 **인자**:
 
@@ -100,6 +131,12 @@ gido check gate --path GIDO/src --json
 
 **CLI**: `gido check quality [path]`
 
+**💡 사용 시점**:
+
+- After implementing feature
+- Before code review
+- When complexity increases
+
 **인자**:
 
 | 이름 | 타입 | 필수 | 설명 |
@@ -136,6 +173,12 @@ gido check quality . --severity high
 
 **CLI**: `gido check red-flags`
 
+**💡 사용 시점**:
+
+- 모든 작업 시작 전
+- 코드 작성 전
+- "건너뛰기" 제안 시
+
 **인자**:
 
 | 이름 | 타입 | 필수 | 설명 |
@@ -164,6 +207,12 @@ gido check red-flags --context "skipping tests for now"
 > Scan code for security vulnerabilities including OWASP Top 10, injection attacks, hardcoded secrets, and common security anti-patterns.
 
 **CLI**: `gido check security <path>`
+
+**💡 사용 시점**:
+
+- After implementing authentication/authorization
+- Handling user input
+- Working with secrets/API keys
 
 **인자**:
 
@@ -200,6 +249,12 @@ gido check security . --secrets
 > Validate spec files for EARS + RFC 2119 format compliance, completeness, and clarity. Catches common issues before implementation.
 
 **CLI**: `gido check spec [name]`
+
+**💡 사용 시점**:
+
+- After writing or editing spec requirements
+- Before starting implementation
+- After modifying existing spec
 
 **인자**:
 

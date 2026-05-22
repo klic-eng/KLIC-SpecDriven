@@ -7,7 +7,19 @@
 > ⚠️ Auto-generated from `GIDO/marketplace/plugins/gido/commands/fde/*.md`.
 > 편집은 소스 파일에서 하고 `python3 GIDO/scripts/gen-namespace-docs.py`를 다시 실행하세요.
 
-## 빠른 인덱스
+## 🗺️ 한눈에 보는 흐름
+
+```mermaid
+flowchart LR
+    brainstorm([/gido:fde:brainstorm/]) --> generate([/gido:fde:generate/])
+    generate --> verify([/gido:fde:verify/])
+    verify --> serve([/gido:fde:serve/])
+    serve --> list([/gido:fde:list/])
+    list --> export([/gido:fde:export/])
+    export -.->|스펙으로 역추출| reverse([analyze:reverse])
+```
+
+## 🔎 빠른 인덱스
 
 | 커맨드 | 설명 |
 |--------|------|

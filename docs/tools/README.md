@@ -7,7 +7,7 @@
 > ⚠️ Auto-generated from `GIDO/marketplace/plugins/gido/commands/tools/*.md`.
 > 편집은 소스 파일에서 하고 `python3 GIDO/scripts/gen-namespace-docs.py`를 다시 실행하세요.
 
-## 빠른 인덱스
+## 🔎 빠른 인덱스
 
 | 커맨드 | 설명 |
 |--------|------|
@@ -20,6 +20,12 @@
 > List all available GIDO tools including analyzers, builders, test runners, and exporters. Shows tool status, capabilities, and version information.
 
 **CLI**: `gido tools list [options]`
+
+**💡 사용 시점**:
+
+- Discovering available tools
+- Checking tool installation status
+- Understanding tool capabilities
 
 **인자**:
 

@@ -7,7 +7,22 @@
 > ⚠️ Auto-generated from `GIDO/marketplace/plugins/gido/commands/muse/*.md`.
 > 편집은 소스 파일에서 하고 `python3 GIDO/scripts/gen-namespace-docs.py`를 다시 실행하세요.
 
-## 빠른 인덱스
+## 🗺️ 한눈에 보는 흐름
+
+```mermaid
+flowchart LR
+    init([/gido:muse:init/]) --> analyze([/gido:muse:analyze/])
+    analyze --> append([/gido:muse:append/])
+    analyze --> suggest([/gido:muse:suggest/])
+    suggest --> suggestions([/gido:muse:suggestions/])
+    suggestions --> write([/gido:muse:write/])
+    write --> claude([/gido:muse:claude/])
+    claude --> inject([/gido:muse:inject-context/])
+    analyze --> list([/gido:muse:list/])
+    list --> read([/gido:muse:read/])
+```
+
+## 🔎 빠른 인덱스
 
 | 커맨드 | 설명 |
 |--------|------|
@@ -29,6 +44,12 @@
 > Analyze development patterns for self-reinforcement learning. Extract reusable knowledge (instincts, skills, rules, hooks) from code and sessions.
 
 **CLI**: `gido muse analyze [action] [options]`
+
+**💡 사용 시점**:
+
+- Extracting reusable patterns from code
+- Creating skills from successful implementations
+- Learning coding habits and instincts
 
 **인자**:
 
@@ -66,6 +87,12 @@ gido muse analyze --confidence 0.8
 
 **CLI**: `gido muse append --type <type> --title <title> --content <content>`
 
+**💡 사용 시점**:
+
+- Adding learned patterns to memory
+- Logging MUSE activities
+- Updating project soul
+
 **인자**:
 
 | 이름 | 타입 | 필수 | 설명 |
@@ -98,6 +125,12 @@ gido muse append --type heartbeat --title "Analysis Complete" --content "Learned
 
 **CLI**: `gido muse claude <cmd> [args]`
 
+**💡 사용 시점**:
+
+- Showing learned patterns to Claude Code
+- Evolving patterns into Claude Code skills
+- Searching MUSE memory from Claude Code
+
 **인자**:
 
 | 이름 | 타입 | 필수 | 설명 |
@@ -128,6 +161,12 @@ gido muse claude evolve error-handling
 
 **CLI**: `gido muse init [options]`
 
+**💡 사용 시점**:
+
+- Setting up MUSE for the first time
+- Reinitializing corrupted MUSE files
+- Creating fresh MUSE structure
+
 **예시**:
 
 ```bash
@@ -151,6 +190,12 @@ gido muse init --force
 
 **CLI**: `gido muse inject-context [options]`
 
+**💡 사용 시점**:
+
+- Starting Claude Code with domain knowledge
+- Providing context for specific tasks
+- Injecting high-confidence patterns
+
 **예시**:
 
 ```bash
@@ -173,6 +218,12 @@ gido muse inject-context --confidence 90
 > List all MUSE memory files and their metadata. Shows file sizes, modification times, and content previews.
 
 **CLI**: `gido muse list [options]`
+
+**💡 사용 시점**:
+
+- Exploring MUSE memory contents
+- Finding specific pattern files
+- Checking memory size and status
 
 **예시**:
 
@@ -198,6 +249,12 @@ gido muse list --content
 > Read and display MUSE memory files. Access project soul, learned memory, activity heartbeat, or instinct patterns.
 
 **CLI**: `gido muse read --type <type>`
+
+**💡 사용 시점**:
+
+- Reviewing project identity and vision
+- Checking learned patterns and knowledge
+- Viewing activity history
 
 **인자**:
 
@@ -228,6 +285,12 @@ gido muse read --type memory --format json
 > Generate suggestions from learned MUSE patterns. Creates SKILL.md files, rules, and hooks based on high-confidence patterns.
 
 **CLI**: `gido muse suggest [options]`
+
+**💡 사용 시점**:
+
+- Converting patterns to reusable skills
+- Creating enforceable rules from patterns
+- Setting up automation hooks
 
 **인자**:
 
@@ -260,6 +323,12 @@ gido muse suggest --type skill --confidence 90
 
 **CLI**: `gido muse suggestions [options]`
 
+**💡 사용 시점**:
+
+- Reviewing generated suggestions
+- Checking pending items
+- Filtering suggestions by type
+
 **예시**:
 
 ```bash
@@ -282,6 +351,12 @@ gido muse suggestions --type skill
 > Write entire MUSE memory file contents. Replaces existing file content with new content.
 
 **CLI**: `gido muse write --type <type> --content <content>`
+
+**💡 사용 시점**:
+
+- Restoring MUSE from backup
+- Bulk updating memory content
+- Replacing entire file contents
 
 **인자**:
 

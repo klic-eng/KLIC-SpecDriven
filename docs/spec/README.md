@@ -7,7 +7,21 @@
 > ⚠️ Auto-generated from `GIDO/marketplace/plugins/gido/commands/spec/*.md`.
 > 편집은 소스 파일에서 하고 `python3 GIDO/scripts/gen-namespace-docs.py`를 다시 실행하세요.
 
-## 빠른 인덱스
+## 🗺️ 한눈에 보는 흐름
+
+```mermaid
+flowchart LR
+    interview([/gido:spec:interview/]) -.->|or| new
+    new([/gido:spec:new/]) --> edit([/gido:spec:edit/])
+    edit --> validate([/gido:spec:validate/])
+    validate -->|approved| status([/gido:spec:status/])
+    status --> sync([/gido:spec:sync/])
+    validate --> parse([/gido:spec:parse/])
+    parse --> export([/gido:spec:export/])
+    new -.-> list([/gido:spec:list/])
+```
+
+## 🔎 빠른 인덱스
 
 | 커맨드 | 설명 |
 |--------|------|
@@ -155,6 +169,15 @@ gido spec list --filter auth
 
 **CLI**: `gido spec new <name>`
 
+**💡 사용 시점**:
+
+**사용:**
+- 새 기능 요구사항 작성 시작
+- 프로젝트 초기 스펙 구조 생성
+- 템플릿 기반 스펙 작성
+**사용하지 않음:**
+- 기존 스펙 수정 (use `/gido:spec:edit`)
+
 **인자**:
 
 | 이름 | 타입 | 필수 | 설명 |
@@ -278,6 +301,15 @@ gido spec sync --docs --changelog-polish --todos --auto
 > EARS + RFC 2119 형식 준수 여부를 검증합니다.
 
 **CLI**: `gido spec validate [name]`
+
+**💡 사용 시점**:
+
+**사용:**
+- 스펙 작성 후 품질 확인
+- 코드 생성 전 스펙 검증
+- CI/CD 파이프라인 통합
+**사용하지 않음:**
+- 스펙 생성 (use `/gido:spec:new`)
 
 **인자**:
 

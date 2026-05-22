@@ -7,7 +7,21 @@
 > ⚠️ Auto-generated from `GIDO/marketplace/plugins/gido/commands/analyze/*.md`.
 > 편집은 소스 파일에서 하고 `python3 GIDO/scripts/gen-namespace-docs.py`를 다시 실행하세요.
 
-## 빠른 인덱스
+## 🗺️ 한눈에 보는 흐름
+
+```mermaid
+flowchart TD
+    spec_only([스펙만 있음]) --> gap([/gido:analyze:gap/])
+    spec_only --> impact([/gido:analyze:impact/])
+    code_only([코드만 있음]) --> reverse([/gido:analyze:reverse/])
+    code_only --> learn([/gido:analyze:learn/])
+    both([스펙+코드]) --> sync([/gido:analyze:sync/])
+    sync --> diff([/gido:analyze:diff/])
+    sync --> mapping([/gido:analyze:mapping/])
+    both --> review([/gido:analyze:review/])
+```
+
+## 🔎 빠른 인덱스
 
 | 커맨드 | 설명 |
 |--------|------|
@@ -27,6 +41,12 @@
 > Compare spec changes across Git history. Tracks requirement additions, modifications, and deletions over time.
 
 **CLI**: `gido analyze diff <spec>`
+
+**💡 사용 시점**:
+
+- Reviewing spec changes before commit
+- Understanding spec evolution
+- Tracking requirement history
 
 **인자**:
 
@@ -62,6 +82,12 @@ gido analyze diff user-auth --format html
 
 **CLI**: `gido analyze gap [spec]`
 
+**💡 사용 시점**:
+
+- After feature implementation
+- Before code review
+- Verifying spec compliance
+
 **인자**:
 
 | 이름 | 타입 | 필수 | 설명 |
@@ -95,6 +121,12 @@ gido analyze gap user-auth --detailed
 > Analyze the impact scope of spec or code changes. Identifies directly and indirectly affected components, tests, and dependencies.
 
 **CLI**: `gido analyze impact <target>`
+
+**💡 사용 시점**:
+
+- Planning spec changes
+- Modifying core components
+- Before refactoring
 
 **인자**:
 
@@ -158,6 +190,12 @@ gido analyze learn https://github.com/user/repo
 
 **CLI**: `gido analyze mapping [options]`
 
+**💡 사용 시점**:
+
+- Finding where a requirement is implemented
+- Understanding what a code file implements
+- Code navigation
+
 **인자**:
 
 | 이름 | 타입 | 필수 | 설명 |
@@ -191,6 +229,12 @@ gido analyze mapping --requirement G-SFR-001
 > Reverse-engineer legacy codebases to extract EARS + RFC 2119 spec documents. Analyzes source code or binaries to generate structured requirements.
 
 **CLI**: `gido analyze reverse <action> [target]`
+
+**💡 사용 시점**:
+
+- Documenting legacy codebase
+- Onboarding to existing projects
+- Spec-driven adoption for legacy systems
 
 **인자**:
 
@@ -256,6 +300,12 @@ gido analyze review 7d --sponte --spec-coverage
 > Check synchronization status between specs and implementation code. Identifies where specs and code have diverged.
 
 **CLI**: `gido analyze sync [spec]`
+
+**💡 사용 시점**:
+
+- After feature implementation
+- Before code review
+- Sprint health checks
 
 **인자**:
 

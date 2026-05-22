@@ -7,7 +7,18 @@
 > ⚠️ Auto-generated from `GIDO/marketplace/plugins/gido/commands/project/*.md`.
 > 편집은 소스 파일에서 하고 `python3 GIDO/scripts/gen-namespace-docs.py`를 다시 실행하세요.
 
-## 빠른 인덱스
+## 🗺️ 한눈에 보는 흐름
+
+```mermaid
+flowchart LR
+    init([/gido:project:init/]) --> workflow([/gido:project:workflow/])
+    workflow --> worktree([/gido:project:worktree/])
+    worktree --> implement([/gido:project:implement/])
+    implement --> status([/gido:project:status/])
+    status --> progress([/gido:project:progress/])
+```
+
+## 🔎 빠른 인덱스
 
 | 커맨드 | 설명 |
 |--------|------|
@@ -55,6 +66,12 @@ gido project implement --task 2.1
 
 **CLI**: `gido project init <name>`
 
+**💡 사용 시점**:
+
+- 새로운 기능 개발 시작
+- 새 프로젝트 생성
+- 사용자 스토리 작업 시작
+
 **인자**:
 
 | 이름 | 타입 | 필수 | 설명 |
@@ -84,6 +101,12 @@ gido project init payment-system --from-legacy
 > View project and feature progress. Track spec implementation status, task completion, and test coverage.
 
 **CLI**: `gido project status [feature] [options]`
+
+**💡 사용 시점**:
+
+- 프로젝트 상태 확인
+- 기능 진행률 검토
+- 다음 단계 계획
 
 **인자**:
 
@@ -117,6 +140,12 @@ gido project status --format json
 > Display comprehensive project status including specs, implementation progress, quality metrics, and recent activity.
 
 **CLI**: `gido project status [options]`
+
+**💡 사용 시점**:
+
+- 작업 세션 시작
+- 커밋 전 리뷰
+- 상태 미팅
 
 **인자**:
 
@@ -180,6 +209,12 @@ gido project workflow list
 > Git worktree로 격리된 작업 공간을 생성하고 관리합니다. 여러 기능을 동시에 병렬 개발할 수 있으며, 각 작업은 독립적인 디렉토리에서 진행됩니다.
 
 **CLI**: `gido project worktree <action> [options]`
+
+**💡 사용 시점**:
+
+- 새 스펙 구현 시작
+- 여러 기능 병렬 개발
+- 실험적 기능 개발
 
 **인자**:
 

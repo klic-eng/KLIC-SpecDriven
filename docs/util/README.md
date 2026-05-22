@@ -7,7 +7,15 @@
 > ⚠️ Auto-generated from `GIDO/marketplace/plugins/gido/commands/util/*.md`.
 > 편집은 소스 파일에서 하고 `python3 GIDO/scripts/gen-namespace-docs.py`를 다시 실행하세요.
 
-## 빠른 인덱스
+## 🗺️ 한눈에 보는 흐름
+
+```mermaid
+flowchart LR
+    search([/gido:util:search/]) --> list([/gido:util:list/])
+    list --> export([/gido:util:export/])
+```
+
+## 🔎 빠른 인덱스
 
 | 커맨드 | 설명 |
 |--------|------|
@@ -22,6 +30,12 @@
 > Export specs to various formats for documentation, sharing, or archival purposes.
 
 **CLI**: `gido util export <format> <spec> [options]`
+
+**💡 사용 시점**:
+
+- Creating documentation
+- Sharing specs with stakeholders
+- Archiving completed specs
 
 **인자**:
 
@@ -58,6 +72,12 @@ gido util export pdf user-auth --template corporate
 
 **CLI**: `gido util list <target> [options]`
 
+**💡 사용 시점**:
+
+- Browsing all specs
+- Finding specs by status
+- Checking available tools
+
 **인자**:
 
 | 이름 | 타입 | 필수 | 설명 |
@@ -92,6 +112,12 @@ gido util list tools
 > Search across specs, requirements, and code by keyword, requirement ID, or tag. Quickly find where features are specified or implemented.
 
 **CLI**: `gido util search <query> [options]`
+
+**💡 사용 시점**:
+
+- Finding a specific requirement
+- Locating where a feature is implemented
+- Searching by keyword across all specs
 
 **인자**:
 

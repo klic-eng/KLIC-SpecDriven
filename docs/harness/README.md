@@ -7,7 +7,26 @@
 > ⚠️ Auto-generated from `GIDO/marketplace/plugins/gido/commands/harness/*.md`.
 > 편집은 소스 파일에서 하고 `python3 GIDO/scripts/gen-namespace-docs.py`를 다시 실행하세요.
 
-## 빠른 인덱스
+## 🗺️ 한눈에 보는 흐름
+
+```mermaid
+flowchart TD
+    user([🗣️ 사용자 자연어 요청]) --> harness([/gido:harness/])
+    harness --> triage([/gido:harness:triage/])
+    triage -->|신규 기능| plan([/gido:harness:plan/])
+    triage -->|UI 작업| ux([/gido:harness:ux/])
+    triage -->|구현 작업| build([/gido:harness:build/])
+    triage -->|검증 작업| verify([/gido:harness:verify/])
+    triage -->|회고/리뷰| review([/gido:harness:review/])
+    plan --> coord([/gido:harness:coord/])
+    ux --> coord
+    build --> coord
+    verify --> coord
+    review --> coord
+    coord --> done([✅ 완료])
+```
+
+## 🔎 빠른 인덱스
 
 | 커맨드 | 설명 |
 |--------|------|

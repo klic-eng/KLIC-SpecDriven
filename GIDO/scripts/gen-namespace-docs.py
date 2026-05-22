@@ -37,6 +37,132 @@ NS_ROLE: dict[str, str] = {
 
 NAMESPACES = list(NS_ROLE.keys())
 
+# Namespace-level concept diagrams (mermaid). Hand-curated per namespace —
+# auto-generation would over-couple to command count. None means skip.
+NS_OVERVIEW: dict[str, str] = {
+    "spec": """```mermaid
+flowchart LR
+    interview([/gido:spec:interview/]) -.->|or| new
+    new([/gido:spec:new/]) --> edit([/gido:spec:edit/])
+    edit --> validate([/gido:spec:validate/])
+    validate -->|approved| status([/gido:spec:status/])
+    status --> sync([/gido:spec:sync/])
+    validate --> parse([/gido:spec:parse/])
+    parse --> export([/gido:spec:export/])
+    new -.-> list([/gido:spec:list/])
+```""",
+    "code": """```mermaid
+flowchart LR
+    spec([스펙 승인됨]) --> create([/gido:code:create/])
+    create --> tdd([/gido:code:tdd/])
+    tdd -->|test fail| debug([/gido:code:debug/])
+    debug --> fix([/gido:code:fix/])
+    fix --> tdd
+    tdd -->|test pass| review([/gido:code:review/])
+    review --> analyze([/gido:code:analyze/])
+    analyze --> ship([/gido:code:ship/])
+```""",
+    "check": """```mermaid
+flowchart TD
+    target([구현 완료]) --> spec([/gido:check:spec/])
+    target --> quality([/gido:check:quality/])
+    target --> security([/gido:check:security/])
+    target --> compliance([/gido:check:compliance/])
+    target --> redflags([/gido:check:red-flags/])
+    spec --> gate([/gido:check:gate/])
+    quality --> gate
+    security --> gate
+    compliance --> gate
+    redflags --> gate
+    gate -->|pass| ship([code:ship])
+    gate -.->|fail| target
+```""",
+    "analyze": """```mermaid
+flowchart TD
+    spec_only([스펙만 있음]) --> gap([/gido:analyze:gap/])
+    spec_only --> impact([/gido:analyze:impact/])
+    code_only([코드만 있음]) --> reverse([/gido:analyze:reverse/])
+    code_only --> learn([/gido:analyze:learn/])
+    both([스펙+코드]) --> sync([/gido:analyze:sync/])
+    sync --> diff([/gido:analyze:diff/])
+    sync --> mapping([/gido:analyze:mapping/])
+    both --> review([/gido:analyze:review/])
+```""",
+    "project": """```mermaid
+flowchart LR
+    init([/gido:project:init/]) --> workflow([/gido:project:workflow/])
+    workflow --> worktree([/gido:project:worktree/])
+    worktree --> implement([/gido:project:implement/])
+    implement --> status([/gido:project:status/])
+    status --> progress([/gido:project:progress/])
+```""",
+    "harness": """```mermaid
+flowchart TD
+    user([🗣️ 사용자 자연어 요청]) --> harness([/gido:harness/])
+    harness --> triage([/gido:harness:triage/])
+    triage -->|신규 기능| plan([/gido:harness:plan/])
+    triage -->|UI 작업| ux([/gido:harness:ux/])
+    triage -->|구현 작업| build([/gido:harness:build/])
+    triage -->|검증 작업| verify([/gido:harness:verify/])
+    triage -->|회고/리뷰| review([/gido:harness:review/])
+    plan --> coord([/gido:harness:coord/])
+    ux --> coord
+    build --> coord
+    verify --> coord
+    review --> coord
+    coord --> done([✅ 완료])
+```""",
+    "fde": """```mermaid
+flowchart LR
+    brainstorm([/gido:fde:brainstorm/]) --> generate([/gido:fde:generate/])
+    generate --> verify([/gido:fde:verify/])
+    verify --> serve([/gido:fde:serve/])
+    serve --> list([/gido:fde:list/])
+    list --> export([/gido:fde:export/])
+    export -.->|스펙으로 역추출| reverse([analyze:reverse])
+```""",
+    "sponte": """```mermaid
+flowchart LR
+    setup([/gido:sponte:setup/]) --> run([/gido:sponte:run/])
+    subgraph cycle [실험 사이클]
+        direction LR
+        ratio[Ratio<br/>가설] --> corpus[Corpus<br/>구현]
+        corpus --> veritas[Veritas<br/>판정]
+        veritas -->|KEEP / DISCARD / CRASH| ratio
+    end
+    run --> cycle
+    cycle -.->|정체 감지| strategy([/gido:sponte:strategy/])
+    strategy --> run
+    cycle --> status([/gido:sponte:status/])
+    status --> query([/gido:sponte:query/])
+    query --> report([/gido:sponte:report/])
+    status -.->|중단 후 재개| resume([/gido:sponte:resume/])
+```""",
+    "muse": """```mermaid
+flowchart LR
+    init([/gido:muse:init/]) --> analyze([/gido:muse:analyze/])
+    analyze --> append([/gido:muse:append/])
+    analyze --> suggest([/gido:muse:suggest/])
+    suggest --> suggestions([/gido:muse:suggestions/])
+    suggestions --> write([/gido:muse:write/])
+    write --> claude([/gido:muse:claude/])
+    claude --> inject([/gido:muse:inject-context/])
+    analyze --> list([/gido:muse:list/])
+    list --> read([/gido:muse:read/])
+```""",
+    "hooks": """```mermaid
+flowchart LR
+    list([/gido:hooks:list/]) --> register([/gido:hooks:register/])
+    register --> run([/gido:hooks:run/])
+    register -.-> remove([/gido:hooks:remove/])
+```""",
+    "util": """```mermaid
+flowchart LR
+    search([/gido:util:search/]) --> list([/gido:util:list/])
+    list --> export([/gido:util:export/])
+```""",
+}
+
 
 def split_frontmatter(text: str) -> tuple[str, str]:
     """Return (frontmatter_text, body_text). Empty fm if not present."""
@@ -184,10 +310,29 @@ def extract_overview(body: str) -> Optional[str]:
     if not m:
         return None
     para = m.group(1).strip()
-    # Take only the first paragraph (lines until blank)
     first = para.split("\n\n")[0].strip()
-    # Collapse newlines into spaces
     return re.sub(r"\s+", " ", first)
+
+
+def extract_when_to_use(body: str) -> Optional[str]:
+    """Find `## When to Use` or `## 사용 시점` section, return condensed content
+    (up to first horizontal rule or next ##). Preserves bullet structure."""
+    m = re.search(r"(?m)^##\s+(?:When to Use|사용 시점)\s*\n+(.+?)(?=\n##\s|\n---|\Z)",
+                  body, re.DOTALL)
+    if not m:
+        return None
+    raw = m.group(1).strip()
+    # Keep only the first ~6 bullet lines or first 400 chars, whichever shorter
+    lines = [l for l in raw.split("\n") if l.strip()]
+    bullets = [l for l in lines if l.lstrip().startswith(("-", "*", "•"))]
+    if bullets:
+        keep = bullets[:6]
+        out = "\n".join(keep)
+    else:
+        out = "\n".join(lines[:5])
+    if len(out) > 500:
+        out = out[:497] + "…"
+    return out
 
 
 def cmd_anchor(name: str) -> str:
@@ -215,6 +360,7 @@ def render_namespace(ns: str) -> str:
             "related": parse_related(fm),
             "workflows": parse_workflows(fm),
             "overview": extract_overview(body),
+            "when_to_use": extract_when_to_use(body),
         }
         parsed.append(item)
 
@@ -230,7 +376,15 @@ def render_namespace(ns: str) -> str:
     out.append(f"> ⚠️ Auto-generated from `GIDO/marketplace/plugins/gido/commands/{ns}/*.md`.")
     out.append("> 편집은 소스 파일에서 하고 `python3 GIDO/scripts/gen-namespace-docs.py`를 다시 실행하세요.")
     out.append("")
-    out.append("## 빠른 인덱스")
+    # Namespace-level concept diagram (hand-curated)
+    overview_mermaid = NS_OVERVIEW.get(ns)
+    if overview_mermaid:
+        out.append("## 🗺️ 한눈에 보는 흐름")
+        out.append("")
+        out.append(overview_mermaid)
+        out.append("")
+
+    out.append("## 🔎 빠른 인덱스")
     out.append("")
     out.append("| 커맨드 | 설명 |")
     out.append("|--------|------|")
@@ -257,6 +411,12 @@ def render_namespace(ns: str) -> str:
         if item["cli_command"]:
             cli = item["cli_command"].replace("`", "")
             out.append(f"**CLI**: `{cli}`")
+            out.append("")
+
+        if item["when_to_use"]:
+            out.append("**💡 사용 시점**:")
+            out.append("")
+            out.append(item["when_to_use"])
             out.append("")
 
         if item["arguments"]:

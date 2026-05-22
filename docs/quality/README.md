@@ -7,7 +7,7 @@
 > ⚠️ Auto-generated from `GIDO/marketplace/plugins/gido/commands/quality/*.md`.
 > 편집은 소스 파일에서 하고 `python3 GIDO/scripts/gen-namespace-docs.py`를 다시 실행하세요.
 
-## 빠른 인덱스
+## 🔎 빠른 인덱스
 
 | 커맨드 | 설명 |
 |--------|------|
@@ -20,6 +20,12 @@
 > Generate comprehensive quality reports with TRUST+ 5 metrics, spec compliance analysis, and actionable recommendations. Multiple output formats for different use cases.
 
 **CLI**: `gido quality report [options]`
+
+**💡 사용 시점**:
+
+- Sprint reviews and retrospectives
+- Management reporting
+- Pull request summary
 
 **인자**:
 

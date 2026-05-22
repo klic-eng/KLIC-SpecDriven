@@ -7,7 +7,21 @@
 > ⚠️ Auto-generated from `GIDO/marketplace/plugins/gido/commands/code/*.md`.
 > 편집은 소스 파일에서 하고 `python3 GIDO/scripts/gen-namespace-docs.py`를 다시 실행하세요.
 
-## 빠른 인덱스
+## 🗺️ 한눈에 보는 흐름
+
+```mermaid
+flowchart LR
+    spec([스펙 승인됨]) --> create([/gido:code:create/])
+    create --> tdd([/gido:code:tdd/])
+    tdd -->|test fail| debug([/gido:code:debug/])
+    debug --> fix([/gido:code:fix/])
+    fix --> tdd
+    tdd -->|test pass| review([/gido:code:review/])
+    review --> analyze([/gido:code:analyze/])
+    analyze --> ship([/gido:code:ship/])
+```
+
+## 🔎 빠른 인덱스
 
 | 커맨드 | 설명 |
 |--------|------|
@@ -27,6 +41,12 @@
 > Analyze codebase dependency structures and relationships. Detects circular dependencies, visualizes module structures, and generates dependency graphs.
 
 **CLI**: `gido code analyze <path> [options]`
+
+**💡 사용 시점**:
+
+- Analyzing code dependencies
+- Detecting circular dependencies
+- Understanding module structure
 
 **인자**:
 
@@ -59,6 +79,12 @@ gido code analyze lib/ --format dot
 
 **CLI**: `gido code create <spec>`
 
+**💡 사용 시점**:
+
+- Implementing a feature from validated spec
+- Converting requirements to test code
+- Running TDD cycle for spec requirements
+
 **인자**:
 
 | 이름 | 타입 | 필수 | 설명 |
@@ -90,6 +116,12 @@ gido code create payment-gateway --tier mvp
 > 5-step systematic debugging process for isolating and fixing bugs. Structured approach replaces trial-and-error with methodical problem-solving.
 
 **CLI**: `gido code debug [file] [options]`
+
+**💡 사용 시점**:
+
+- Investigating bugs
+- Analyzing errors
+- Understanding failures
 
 **인자**:
 
@@ -124,6 +156,12 @@ gido code debug --error "TypeError"
 
 **CLI**: `gido code fix [path] [options]`
 
+**💡 사용 시점**:
+
+- After quality check finds LOW severity issues
+- Removing debug statements
+- Cleaning up TODO/FIXME comments
+
 **인자**:
 
 | 이름 | 타입 | 필수 | 설명 |
@@ -157,6 +195,12 @@ gido code fix . --fix-all
 > Review implemented code for spec compliance, TDD verification, and quality standards. Ensures implementation matches requirements.
 
 **CLI**: `gido code review [path]`
+
+**💡 사용 시점**:
+
+- After implementing feature from spec
+- Before committing changes
+- Reviewing pull request
 
 **인자**:
 

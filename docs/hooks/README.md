@@ -7,7 +7,16 @@
 > ⚠️ Auto-generated from `GIDO/marketplace/plugins/gido/commands/hooks/*.md`.
 > 편집은 소스 파일에서 하고 `python3 GIDO/scripts/gen-namespace-docs.py`를 다시 실행하세요.
 
-## 빠른 인덱스
+## 🗺️ 한눈에 보는 흐름
+
+```mermaid
+flowchart LR
+    list([/gido:hooks:list/]) --> register([/gido:hooks:register/])
+    register --> run([/gido:hooks:run/])
+    register -.-> remove([/gido:hooks:remove/])
+```
+
+## 🔎 빠른 인덱스
 
 | 커맨드 | 설명 |
 |--------|------|
@@ -23,6 +32,12 @@
 > List registered Claude Code-compatible event hooks. Shows hook configuration, status, and trigger conditions.
 
 **CLI**: `gido hooks list [options]`
+
+**💡 사용 시점**:
+
+- Checking active hooks
+- Reviewing hook configuration
+- Troubleshooting hook behavior
 
 **예시**:
 
@@ -46,6 +61,12 @@ gido hooks list --event PostToolUse
 > Register Claude Code-compatible event hooks. Hooks automate actions based on tool usage events.
 
 **CLI**: `gido hooks register [options]`
+
+**💡 사용 시점**:
+
+- Setting up code formatting automation
+- Adding validation checks
+- Configuring session workflows
 
 **인자**:
 
@@ -80,6 +101,12 @@ gido hooks register --id fmt-01 --name "Format Rust" --event PostToolUse
 
 **CLI**: `gido hooks remove <id>`
 
+**💡 사용 시점**:
+
+- Removing unused hooks
+- Replacing broken hooks
+- Cleaning up test hooks
+
 **인자**:
 
 | 이름 | 타입 | 필수 | 설명 |
@@ -108,6 +135,12 @@ gido hooks remove fmt-rust-01 --force
 > Execute registered hooks for testing. Simulates hook triggers and runs actions with test data.
 
 **CLI**: `gido hooks run <id> [options]`
+
+**💡 사용 시점**:
+
+- Testing newly registered hooks
+- Verifying hook configuration
+- Debugging hook behavior
 
 **인자**:
 
