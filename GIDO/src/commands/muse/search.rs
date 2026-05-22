@@ -101,7 +101,6 @@ pub async fn run_vsearch(query: &str) -> Result<(), String> {
                 "{} Note: Vector search requires QMD to be available",
                 "💡".yellow()
             );
-            println!("{} Start QMD: docker-compose up -d qmd", "💡".yellow());
         }
     }
 
@@ -152,7 +151,6 @@ pub async fn run_query(query: &str) -> Result<(), String> {
                 "{} Note: Hybrid search requires QMD to be available",
                 "💡".yellow()
             );
-            println!("{} Start QMD: docker-compose up -d qmd", "💡".yellow());
         }
     }
 
