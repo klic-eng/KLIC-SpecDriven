@@ -33,8 +33,24 @@ gido project init --scope project    # 프로젝트별
 gido project init --scope global     # 사용자 전역
 ```
 
-설치 후 `which gido`가 `~/.cargo/bin/gido` 또는 `~/.gido/bin/gido`를 가리키면 완료.  
+설치 후 `which gido`가 `~/.cargo/bin/gido` 또는 `~/.gido/bin/gido`를 가리키면 완료.
 Claude Code에서 `/gido:help`로 플러그인 연동을 확인합니다.
+
+### KLIC Statusline 설정 (선택사항)
+
+Rate Limit 추적과 KLIC Leaderboard를 statusline에 표시:
+
+```bash
+# 프로젝트 루트에서 심볼릭 링크 생성
+ln -sf "$(pwd)/scripts/klic-statusline.sh" ~/.claude/klic-statusline.sh
+```
+
+**표시되는 정보:**
+- Model, Context, Rate Limits (5h/7d)
+- 프로젝트 이름 + Git 브랜치
+- 에이전트 이름, 세션 시간
+
+> 자세한 내용은 [INSTALL.md 10장](docs/INSTALL.md#10-klic-statusline-설정-선택사항) 참조
 
 ## 빠른 시작
 

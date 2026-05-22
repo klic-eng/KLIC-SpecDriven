@@ -11,6 +11,7 @@
 7. [플랫폼별 주의사항](#7-플랫폼별-주의사항)
 8. [업그레이드](#8-업그레이드)
 9. [제거](#9-제거)
+10. [KLIC Statusline 설정](#10-klic-statusline-설정-선택사항)
 
 ---
 
@@ -285,6 +286,55 @@ gido util list specs
 # 품질 게이트 확인 (현재 디렉토리)
 gido check gate
 ```
+
+---
+
+## 10. KLIC Statusline 설정 (선택사항)
+
+KLIC Leaderboard와 Claude Code Rate Limit을 statusline에 표시하려면:
+
+### 자동 설치 (권장)
+
+```bash
+# 프로젝트 루트에서 실행
+cd KLIC-SpecDriven
+ln -sf "$(pwd)/scripts/klic-statusline.sh" ~/.claude/klic-statusline.sh
+```
+
+### 수동 설치
+
+```bash
+# 스크립트 복사
+cp scripts/klic-statusline.sh ~/.claude/klic-statusline.sh
+chmod +x ~/.claude/klic-statusline.sh
+```
+
+### Claude Code 설정 확인
+
+`~/.claude/settings.json`에 다음 설정이 있는지 확인:
+
+```json
+{
+  "statusLine": {
+    "type": "command",
+    "command": "~/.claude/klic-statusline.sh"
+  }
+}
+```
+
+### 표시되는 정보
+
+- **Model**: 현재 Claude 모델 (예: Sonnet 4.6)
+- **Context**: 컨텍스트 윈도우 사용량 (진행바)
+- **Rate Limits**: 5시간/7일 사용량 (진행바 + 리셋 예정시간)
+- **Project**: 프로젝트 이름 + Git 브랜치
+- **Agent**: 실행 중인 에이전트 이름
+- **Session**: 세션 지속 시간
+
+### Rate Limit 데이터
+
+statusline 스크립트는 Rate Limit 데이터를 `~/.claude/rate-limits.json`에 자동 저장합니다.  
+다른 도구에서 이 파일을 참조하여 사용량을 추적할 수 있습니다.
 
 ---
 
