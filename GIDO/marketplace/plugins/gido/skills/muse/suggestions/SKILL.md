@@ -49,8 +49,6 @@ List pending MUSE suggestions. Shows generated SKILL.md files, rules, and hooks 
 
 > 📎 [Reference](references/muse-suggestions-reference.md)
 
-## Suggestion Status
-
 ## Tips
 
 - **Review Details**: Use `--details` to see full suggestion content
@@ -59,12 +57,5 @@ List pending MUSE suggestions. Shows generated SKILL.md files, rules, and hooks 
 - **Age Matters**: Older suggestions may be stale
 
 > 📎 [Troubleshooting](references/troubleshooting.md)
-
-## Suggestion Lifecycle
-
-## Bulk Operations
-
-## Integration with Claude Code
-
 
 > 📎 [Exit Codes](references/exit-codes.md)

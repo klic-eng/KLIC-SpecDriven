@@ -22,9 +22,9 @@ options:
     required: false
     type: boolean
 examples:
-  - command: gido implement draft-publish
+  - command: gido project implement draft-publish
     description: Implement all tasks sequentially
-  - command: gido implement --task 2.1
+  - command: gido project implement --task 2.1
     description: Start from specific task
 related:
   - gido:harness:plan

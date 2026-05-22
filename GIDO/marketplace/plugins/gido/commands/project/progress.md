@@ -17,11 +17,11 @@ arguments:
     required: false
     type: string
 examples:
-  - command: gido progress
+  - command: gido project status
     description: Show overall project progress
-  - command: gido progress media-gallery --detailed
+  - command: gido project status media-gallery --detailed
     description: Show detailed progress for media-gallery
-  - command: gido progress --format json
+  - command: gido project status --format json
     description: Export progress as JSON
 related:
   - gido:project:status

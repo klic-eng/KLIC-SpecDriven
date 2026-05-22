@@ -147,14 +147,9 @@ fi
 
 ### Step 2: fde-designer 에이전트 호출
 
-1. Read 도구로 `.claude/agents/gido/fde-designer.md` 파일을 읽는다
-2. Read 도구로 해당 BRIEF 파일을 읽는다
-3. Agent 도구를 호출한다. **variant당 1회 호출**한다:
+**variant당 1회** `Agent(subagent_type: gido:fde-designer)` 호출:
 
 ```
-[에이전트 지시문]
-{fde-designer.md 파일 전체 내용}
-
 [Design Brief]
 {BRIEF 파일 내용}
 

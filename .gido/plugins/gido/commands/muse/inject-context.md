@@ -1,7 +1,7 @@
 ---
 name: gido:muse:inject-context
 description: MUSE 학습 컨텍스트를 세션에 주입
-cli_command: gido claude inject-context [options]
+cli_command: gido muse inject-context [options]
 category: muse
 arguments: []
 options:
@@ -22,9 +22,9 @@ options:
     required: false
     type: string
 examples:
-  - command: gido claude inject-context --query "authentication"
+  - command: gido muse inject-context --query "authentication"
     description: Inject authentication context
-  - command: gido claude inject-context --confidence 90
+  - command: gido muse inject-context --confidence 90
     description: Inject high-confidence patterns only
 related:
   - gido:muse:claude

@@ -276,7 +276,7 @@ verify PASS 직후 tasks.md에서 현재 Phase 태스크를 ✅ 마킹한다:
 ```bash
 # tasks.md에서 현재 Phase 미완료 태스크를 완료로 업데이트
 # [ ] → [x] 패턴 — 대괄호 체크박스 형식 범용 처리
-sed -i 's/- \[ \] /- [x] /g' .gido/specs/<spec>/tasks.md
+sed -i '' 's/- \[ \] /- [x] /g' .gido/specs/<spec>/tasks.md
 ```
 
 마킹 완료 후 선언:

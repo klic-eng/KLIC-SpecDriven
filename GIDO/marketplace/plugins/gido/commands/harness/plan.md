@@ -1,7 +1,6 @@
 ---
 name: gido:harness:plan
 description: GIDO harness 설계 - contra/radix/astra/lex/summa 패턴으로 설계 선택지 정리
-cli_command: gido harness plan <topic>
 category: harness
 arguments:
   - name: topic

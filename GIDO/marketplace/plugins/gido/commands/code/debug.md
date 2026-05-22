@@ -18,11 +18,11 @@ arguments:
     required: false
     type: boolean
 examples:
-  - command: gido debug
+  - command: gido code debug
     description: Debug with auto-detection
-  - command: gido debug src/auth.rs
+  - command: gido code debug src/auth.rs
     description: Debug specific file
-  - command: gido debug --error "TypeError"
+  - command: gido code debug --error "TypeError"
     description: Debug specific error
 related:
   - gido:code:fix

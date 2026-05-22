@@ -1,7 +1,6 @@
 ---
 name: gido:harness:ux
 description: GIDO harness UX - 스펙 기반 UI 구현 설계 및 build 핸드오프
-cli_command: gido harness ux <brief>
 category: harness
 arguments:
   - name: brief

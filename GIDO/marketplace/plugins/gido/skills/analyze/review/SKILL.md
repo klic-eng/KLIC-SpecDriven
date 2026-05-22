@@ -2,7 +2,7 @@
 name: gido:analyze:review
 description: 주간 회고(retrospective) — 커밋 히스토리, 스펙 진행률, Sponte 실험 결과 종합 분석. 코드 리뷰가 아님 (코드 리뷰는 gido:code:review)
 cli_command: gido analyze review [period] [options]
-category: analysis
+category: analyze
 arguments:
   - name: period
     description: Time period (7d|14d|24h|30d, default: 7d)

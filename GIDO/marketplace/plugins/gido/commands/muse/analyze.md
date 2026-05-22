@@ -1,7 +1,7 @@
 ---
 name: gido:muse:analyze
 description: MUSE 코드베이스 패턴 추출·분석
-cli_command: gido analyze muse [action] [options]
+cli_command: gido muse analyze [action] [options]
 category: muse
 arguments:
   - name: action
@@ -29,11 +29,11 @@ arguments:
     required: false
     type: string
 examples:
-  - command: gido analyze muse analyze --domain authentication
+  - command: gido muse analyze --domain authentication
     description: Analyze authentication domain patterns
-  - command: gido analyze muse extract --pattern skill --output SKILL.md
+  - command: gido muse analyze --pattern skill --output SKILL.md
     description: Extract reusable skill from patterns
-  - command: gido analyze muse learn --confidence 0.8
+  - command: gido muse analyze --confidence 0.8
     description: Learn patterns with 80%+ confidence
 related:
   - gido:muse:suggest

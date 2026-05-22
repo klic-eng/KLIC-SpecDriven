@@ -1,7 +1,6 @@
 ---
 name: gido:harness:build
 description: GIDO harness 구현 - corpus/tdd-implementer 패턴으로 테스트 우선 구현
-cli_command: gido harness build <spec>
 category: harness
 arguments:
   - name: spec

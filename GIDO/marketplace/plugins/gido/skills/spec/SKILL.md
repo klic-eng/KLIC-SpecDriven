@@ -1,7 +1,7 @@
 ---
 name: gido:spec
 description: 스펙 작성
-cli_command: gido spec new <name>
+cli_command: gido spec
 category: spec
 arguments:
   - name: name

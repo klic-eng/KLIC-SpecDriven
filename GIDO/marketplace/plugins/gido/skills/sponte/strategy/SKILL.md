@@ -38,7 +38,7 @@ related:
 
 1. **Contra**: `experiments.jsonl` 분석 + 효율 지표(reasoning_quality, wasted_attempts, belief_changes) + 수렴 판정 + Risk Catalogue 생성
 2. **Radix**: Risk Catalogue 기반 전략 변경 제안 (Option A|B|C|D 중 1개 선택)
-3. **goal.md 갱신** (Option D 선택 시 `eval/metric.toml`도 갱신)
+3. **goal.md 갱신** (Option D 선택 시 `.gido/sponte/<track>/metric.toml`도 갱신)
 4. **로그 기록**: `strategy_log.jsonl` + `strategy_results.jsonl`
 5. **session.md** 전략 라운드 기록
 

@@ -2,7 +2,7 @@
 name: gido:code:analyze
 description: 코드 구조·의존성·복잡도 분석
 cli_command: gido code analyze <path> [options]
-category: analysis
+category: code
 arguments:
   - name: path
     description: Code path to analyze

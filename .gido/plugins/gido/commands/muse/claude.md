@@ -1,7 +1,7 @@
 ---
 name: gido:muse:claude
 description: MUSE 학습 결과를 Claude 스킬로 연동
-cli_command: gido claude muse <cmd> [args]
+cli_command: gido muse claude <cmd> [args]
 category: muse
 arguments:
   - name: cmd
@@ -13,9 +13,9 @@ arguments:
     required: false
     type: string
 examples:
-  - command: gido claude muse patterns
+  - command: gido muse claude patterns
     description: Show learned patterns
-  - command: gido claude muse evolve error-handling
+  - command: gido muse claude evolve error-handling
     description: Evolve patterns to skill
 related:
   - gido:muse:analyze
@@ -24,8 +24,8 @@ related:
 workflows:
   - name: "Claude Code MUSE Workflow"
     steps:
-      - gido claude muse patterns
-      - gido claude muse evolve
+      - gido muse claude patterns
+      - gido muse claude evolve
       - gido muse inject-context
       - Use in Claude Code
 ---
