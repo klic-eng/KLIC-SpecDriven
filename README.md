@@ -374,20 +374,20 @@ GIDO 커맨드는 14개 namespace로 구성됩니다. 전체 커맨드 목록과
 
 | Namespace | 역할 | 커맨드 수 |
 |-----------|------|:---:|
-| [`spec`](docs/COMMANDS.md#spec--스펙-관리) | 스펙 CRUD·검증·인터뷰 | 9 |
-| [`code`](docs/COMMANDS.md#code--코드-생성구현) | TDD·디버깅·리뷰·출하 | 7 |
-| [`check`](docs/COMMANDS.md#check--검증품질-검사) | 품질·보안·규제·합리화 검사 | 6 |
-| [`analyze`](docs/COMMANDS.md#analyze--코드--스펙-분석) | 갭·영향·매핑·리뷰 분석 | 8 |
-| [`project`](docs/COMMANDS.md#project--프로젝트-관리) | 초기화·상태·진행률·워크트리 | 6 |
-| [`harness`](docs/COMMANDS.md#harness--워크플로우-라우터) | 자연어 요청 → 트랙 자동 라우팅 | 8 |
-| [`fde`](docs/COMMANDS.md#fde--프로토타이핑) | UI 프로토타입 생성·검증 | 6 |
-| [`sponte`](docs/COMMANDS.md#sponte--자율-실험-루프) | 가설→실험→판정 자율 루프 | 7 |
-| [`muse`](docs/COMMANDS.md#muse--자기-개선-엔진) | 코드 패턴 학습·스킬 자동 생성 | 10 |
-| [`copula`](docs/COMMANDS.md#copula--지식-그래프) | 지식 그래프 검색·분석 (CLI 전용) | 9 |
-| [`hooks`](docs/COMMANDS.md#hooks--이벤트-훅) | 이벤트 훅 등록·실행 | 4 |
-| [`util`](docs/COMMANDS.md#util--유틸리티) | 검색·목록·내보내기 | 3 |
-| [`quality`](docs/COMMANDS.md#quality--품질-리포트) | 통합 품질 리포트 | 1 |
-| [`tools`](docs/COMMANDS.md#tools--도구-탐색) | 사용 가능 도구·스킬 목록 | 1 |
+| [`spec`](docs/spec/README.md) | 스펙 CRUD·검증·인터뷰 | 9 |
+| [`code`](docs/code/README.md) | TDD·디버깅·리뷰·출하 | 8 |
+| [`check`](docs/check/README.md) | 품질·보안·규제·합리화 검사 | 6 |
+| [`analyze`](docs/analyze/README.md) | 갭·영향·매핑·리뷰 분석 | 8 |
+| [`project`](docs/project/README.md) | 초기화·상태·진행률·워크트리 | 6 |
+| [`harness`](docs/harness/README.md) | 자연어 요청 → 트랙 자동 라우팅 | 7 |
+| [`fde`](docs/fde/README.md) | UI 프로토타입 생성·검증 | 6 |
+| [`sponte`](docs/sponte/README.md) | 가설→실험→판정 자율 루프 | 7 |
+| [`muse`](docs/muse/README.md) | 코드 패턴 학습·스킬 자동 생성 | 10 |
+| [`copula`](docs/copula/README.md) | 지식 그래프 검색·분석 (CLI 전용) | 9 |
+| [`hooks`](docs/hooks/README.md) | 이벤트 훅 등록·실행 | 4 |
+| [`util`](docs/util/README.md) | 검색·목록·내보내기 | 3 |
+| [`quality`](docs/quality/README.md) | 통합 품질 리포트 | 1 |
+| [`tools`](docs/tools/README.md) | 사용 가능 도구·스킬 목록 | 1 |
 | [단독 스킬](docs/COMMANDS.md#단독-스킬-namespace-없음) | `/gido`, `/gido:brainstorm`, `/gido:harness` 등 | 5 |
 
 > 워크플로우(표준 9단계, 도메인별 흐름)에서 자주 쓰는 커맨드는 위 [표준 9단계 흐름](#표준-9단계-흐름-모든-도메인-공통) 표에 인라인 표시되어 있습니다.
