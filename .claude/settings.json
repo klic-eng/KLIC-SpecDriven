@@ -1,21 +1,6 @@
 {
   "statusLine": {
     "type": "command",
-    "command": "~/.claude/klic-statusline.sh",
-    "refreshInterval": 2
-  },
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "jq '.tool_input.command as $cmd | {continue:true,hookSpecificOutput:{hookEventName:\"PreToolUse\",updatedInput:{command:\"rtk \"+$cmd}}}'",
-            "statusMessage": "Optimizing with RTK..."
-          }
-        ]
-      }
-    ]
+    "command": "scripts/klic-statusline.sh"
   }
 }

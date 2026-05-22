@@ -293,15 +293,13 @@ gido check gate
 
 KLIC Leaderboard와 Claude Code Rate Limit을 statusline에 표시하려면:
 
-### Claude Code 설정 파일 수정
-
-`~/.claude/settings.json`의 `statusLine` 섹션을 다음과 같이 설정:
+프로젝트 루트에 `.claude/settings.json` 파일을 생성:
 
 ```json
 {
   "statusLine": {
     "type": "command",
-    "command": "/Volumes/data/DEV/KLIC-SpecDriven/scripts/klic-statusline.sh"
+    "command": "scripts/klic-statusline.sh"
   }
 }
 ```
