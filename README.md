@@ -73,9 +73,7 @@ spec:new → spec:validate → brainstorm → code:create
 | 단계 | 커맨드 | 설명 | 모든 도메인 필수 |
 |------|--------|------|:---:|
 | 1. 스펙 생성 | `/gido:spec:new <name>` | 인터랙티브 Q&A → EARS 요구사항 생성 | ✅ |
-| 1'. 대안: 인터뷰 | `/gido:spec:interview` | YC 스타일 질문 → 스펙 생성 | — |
 | 2. 검증 | `/gido:spec:validate` | EARS + RFC 2119 문법 검사 | ✅ |
-| 2'. 편집 | `/gido:spec:edit <name>` | 스펙 수정 (필요 시) | — |
 | 3. 설계 | `/gido:brainstorm <topic>` | 아이디어 → 아키텍처 설계 문서 | ✅ |
 | 4. 구현 | `/gido:code:create <spec>` | TDD RED-GREEN-REFACTOR | ✅ |
 | 5. 갭 분석 | `/gido:analyze:gap <spec>` | 미구현 요구사항 확인 | ✅ |
@@ -83,6 +81,33 @@ spec:new → spec:validate → brainstorm → code:create
 | 7. 품질 검사 | `/gido:check:quality <path>` | 복잡도·중복·린트 | ✅ |
 | 8. 품질 게이트 | `/gido:check:gate` | CI/CD 통과 기준 검사 | ✅ |
 | 9. 출하 | `/gido:code:ship` | 버전범프 → CHANGELOG → PR | ✅ |
+
+### 자동화 진입: Harness
+
+위 9단계를 자동으로 실행하려면 **Harness**를 사용하세요:
+
+```bash
+/gido:harness "<자연어 요청>"
+```
+
+**Harness**는 자연어 요청을 분석하여 적절한 트랙으로 라우팅합니다:
+- **Triage**: 요청 분류 (신규 기능/버그 수정/코드 분석 등)
+- **Plan**: 설계 선택지 정리 (아키텍처, 기술 스택 결정)
+- **Build**: TDD 자동 구현
+- **Verify**: 품질·보안·스펙 검증 게이트
+- **Review**: 패턴 축적 및 반복 이슈 검토
+
+예시:
+```bash
+/gido:harness "인증 기능 추가"           # 신규 기능 자동 파이프라인
+/gido:harness "로그인 버그 수정"          # 버그 수정 자동 파이프라인
+/gido:harness "코드 품질 개선"          # 리팩터링 자동화
+```
+
+> **참고**: Harness는 위 9단계를 자동화하는 파이프라인으로, 각 단계별 커맨드를 순차 실행합니다.  
+> 수동으로 각 단계를 개별 실행하려면 위 표의 커맨드를 직접 사용하세요.
+
+---
 
 > **모든 스펙 필수 항목**: K-SPEC-004 헌법 준수 — 모든 스펙은 `G-COR-CONST` 카테고리에 헌법 준수 요구사항을 포함해야 합니다.
 
