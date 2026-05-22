@@ -4,7 +4,7 @@
 
 1. [사전 요구사항](#1-사전-요구사항)
 2. [소스 빌드 및 설치](#2-소스-빌드-및-설치)
-3. [gido project init — 프로젝트 초기화](#3-gido-project-init--프로젝트-초기화)
+3. [gido project init — 프로젝트 초기화](#3-gido-project-init---프로젝트-초기화)
 4. [설치 scope별 생성 경로](#4-설치-scope별-생성-경로)
 5. [Claude Code 플러그인 연동](#5-claude-code-플러그인-연동)
 6. [설치 검증](#6-설치-검증)
