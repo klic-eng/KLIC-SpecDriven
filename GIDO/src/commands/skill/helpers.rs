@@ -32,10 +32,10 @@ pub fn find_install_script(path: &str) -> Option<String> {
         }
     }
 
-    // package.json이 있으면 npm으로 설치 가능
+    // package.json이 있으면 bun으로 설치 가능
     let package_json = PathBuf::from(path).join("package.json");
     if package_json.exists() {
-        return Some("npm".to_string());
+        return Some("bun".to_string());
     }
 
     None

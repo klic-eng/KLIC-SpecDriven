@@ -63,7 +63,7 @@ Automatically fix safe quality issues like console.log statements, TODO comments
 ```bash
 # 1. 전체 테스트 재실행
 cargo test           # Rust
-npm test             # TypeScript/JS
+bun test             # TypeScript/JS
 
 # 2. 품질 재확인 (수정 효과 확인)
 gido check quality <path>

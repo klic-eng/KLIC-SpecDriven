@@ -1,5 +1,5 @@
 //! 서브모듈 의존성 설치 모듈
-//! npm, pip, cargo 등 패키지 매니저별 설치 처리
+//! bun, pip, cargo 등 패키지 매니저별 설치 처리
 
 use colored::Colorize;
 use std::path::Path;
@@ -9,10 +9,10 @@ use std::process::Command;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DepsType {
     None,   // 설치 불필요
-    Npm,    // package.json
+    Bun,    // package.json
     Python, // pyproject.toml, requirements.txt
     Cargo,  // Cargo.toml
-    Mixed,  // 복합 (npm + cargo 등)
+    Mixed,  // 복합 (bun + cargo 등)
 }
 
 /// 서브모듈 의존성 정보
@@ -35,9 +35,9 @@ pub const SUBMODULE_DEPS: &[SubmoduleDeps] = &[
     },
     SubmoduleDeps {
         name: "get-shit-done",
-        deps_type: DepsType::Npm,
-        global_install: Some("npm install -g get-shit-done-cc"),
-        local_install: Some("npm install"),
+        deps_type: DepsType::Bun,
+        global_install: Some("bun install -g get-shit-done-cc"),
+        local_install: Some("bun install"),
         post_install: None,
     },
     SubmoduleDeps {
@@ -57,9 +57,9 @@ pub const SUBMODULE_DEPS: &[SubmoduleDeps] = &[
     SubmoduleDeps {
         name: "agent-browser",
         deps_type: DepsType::Mixed,
-        global_install: Some("npm install -g agent-browser"),
-        local_install: Some("npm install"),
-        post_install: Some("npx playwright install chromium"),
+        global_install: Some("bun install -g agent-browser"),
+        local_install: Some("bun install"),
+        post_install: Some("bunx playwright install chromium"),
     },
 ];
 
@@ -84,31 +84,31 @@ pub fn check_package_manager(manager: &str) -> bool {
         .unwrap_or(false)
 }
 
-/// npm 설치
-fn install_npm(path: &Path, global: bool) -> Result<(), Box<dyn std::error::Error>> {
-    if !check_package_manager("npm") {
-        return Err("npm이 설치되어 있지 않습니다. Node.js를 설치해주세요.".into());
+/// bun 설치
+fn install_bun(path: &Path, global: bool) -> Result<(), Box<dyn std::error::Error>> {
+    if !check_package_manager("bun") {
+        return Err("bun이 설치되어 있지 않습니다. curl -fsSL https://bun.sh/install | bash".into());
     }
 
     if global {
         // 글로벌 설치
-        let status = Command::new("npm")
+        let status = Command::new("bun")
             .args(["install", "-g", "."])
             .current_dir(path)
             .status()?;
 
         if !status.success() {
-            return Err("npm 글로벌 설치 실패".into());
+            return Err("bun 글로벌 설치 실패".into());
         }
     } else {
         // 로컬 설치
-        let status = Command::new("npm")
+        let status = Command::new("bun")
             .arg("install")
             .current_dir(path)
             .status()?;
 
         if !status.success() {
-            return Err("npm install 실패".into());
+            return Err("bun install 실패".into());
         }
     }
 
@@ -147,7 +147,7 @@ fn install_pip(path: &Path, global: bool) -> Result<(), Box<dyn std::error::Erro
 fn install_playwright(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
     println!("    {} Playwright 브라우저 설치 중...", "↓".cyan());
 
-    let status = Command::new("npx")
+    let status = Command::new("bunx")
         .args(["playwright", "install", "chromium"])
         .current_dir(path)
         .status()?;
@@ -183,8 +183,8 @@ pub fn install_submodule_deps(
     println!("  {} {} 의존성 설치 중...", "↓".cyan(), name);
 
     match deps.deps_type {
-        DepsType::Npm => {
-            install_npm(submodule_path, global)?;
+        DepsType::Bun => {
+            install_bun(submodule_path, global)?;
         }
         DepsType::Python => {
             install_pip(submodule_path, global)?;
@@ -195,7 +195,7 @@ pub fn install_submodule_deps(
         }
         DepsType::Mixed => {
             // npm 먼저
-            install_npm(submodule_path, global)?;
+            install_bun(submodule_path, global)?;
             // 후처리 (Playwright 등)
             if deps.post_install.is_some() {
                 install_playwright(submodule_path)?;
@@ -274,7 +274,7 @@ pub fn print_deps_summary() {
     for deps in SUBMODULE_DEPS {
         let type_str = match deps.deps_type {
             DepsType::None => "없음".dimmed().to_string(),
-            DepsType::Npm => "npm".cyan().to_string(),
+            DepsType::Bun => "bun".cyan().to_string(),
             DepsType::Python => "pip".yellow().to_string(),
             DepsType::Cargo => "cargo".red().to_string(),
             DepsType::Mixed => "복합".magenta().to_string(),

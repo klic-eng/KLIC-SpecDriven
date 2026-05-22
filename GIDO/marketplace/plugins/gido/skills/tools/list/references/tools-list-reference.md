@@ -41,7 +41,7 @@ gido tools list --category builder
 | Tool | Language | Status | Purpose |
 |------|----------|--------|---------|
 | cargo | Rust | ✅ Available | Rust build tool |
-| npm | Node | ✅ Available | Node.js build |
+| bun | Node | ✅ Available | Node.js build |
 | pytest | Python | ✅ Available | Python test runner |
 | wasm-pack | Rust | ✅ Available | WebAssembly build |
 ```

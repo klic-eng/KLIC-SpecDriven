@@ -46,14 +46,14 @@ fn show_deps_status() -> Result<(), Box<dyn std::error::Error>> {
 
     // 패키지 매니저 상태
     println!("{}", "패키지 매니저:".yellow());
-    let npm_ok = check_cmd("npm");
+    let bun_ok = check_cmd("bun");
     let pip_ok = check_cmd("pip") || check_cmd("uv");
     let cargo_ok = check_cmd("cargo");
 
     println!(
-        "  {} npm:   {}",
-        status_icon(npm_ok),
-        if npm_ok {
+        "  {} bun:   {}",
+        status_icon(bun_ok),
+        if bun_ok {
             "설치됨".green()
         } else {
             "미설치".red()
@@ -99,7 +99,7 @@ fn show_deps_status() -> Result<(), Box<dyn std::error::Error>> {
     for deps in SUBMODULE_DEPS {
         let type_str = match deps.deps_type {
             DepsType::None => "없음".dimmed().to_string(),
-            DepsType::Npm => "npm".cyan().to_string(),
+            DepsType::Bun => "bun".cyan().to_string(),
             DepsType::Python => "pip".yellow().to_string(),
             DepsType::Cargo => "cargo".red().to_string(),
             DepsType::Mixed => "복합".magenta().to_string(),
@@ -107,10 +107,10 @@ fn show_deps_status() -> Result<(), Box<dyn std::error::Error>> {
 
         let cmd = match deps.deps_type {
             DepsType::None => "-",
-            DepsType::Npm => "npm install",
+            DepsType::Bun => "bun install",
             DepsType::Python => "pip install",
             DepsType::Cargo => "cargo build",
-            DepsType::Mixed => "npm + more",
+            DepsType::Mixed => "bun + more",
         };
 
         // 설치 상태 확인
@@ -140,7 +140,7 @@ fn install_deps(module: Option<String>, global: bool) -> Result<(), Box<dyn std:
     println!();
 
     // 패키지 매니저 확인
-    if !check_cmd("npm") && !check_cmd("pip") {
+    if !check_cmd("bun") && !check_cmd("pip") {
         println!("{}", "⚠ 패키지 매니저가 설치되어 있지 않습니다.".yellow());
         println!("  먼저 {} 실행하세요.", "gido deps check".cyan());
         return Ok(());
@@ -199,39 +199,20 @@ fn check_package_managers() -> Result<(), Box<dyn std::error::Error>> {
     println!("{}", "🔍 패키지 매니저 확인".cyan().bold());
     println!();
 
-    // Node.js / npm
-    println!("{}", "Node.js / npm:".yellow());
-    if check_cmd("npm") {
-        let version = get_cmd_version("npm", &["--version"]);
-        println!("  {} npm {} 설치됨", "✓".green(), version);
+    // Bun
+    println!("{}", "Bun:".yellow());
+    if check_cmd("bun") {
+        let version = get_cmd_version("bun", &["--version"]);
+        println!("  {} bun {} 설치됨", "✓".green(), version);
     } else {
-        println!("  {} npm 미설치", "✗".red());
+        println!("  {} bun 미설치", "✗".red());
         println!();
         println!("  {}", "설치 방법:".cyan());
-
-        #[cfg(target_os = "macos")]
-        {
-            println!("    brew install node");
-            println!("    # 또는");
-            println!("    curl -fsSL https://fnm.vercel.app/install | bash");
-            println!("    fnm install --lts");
-        }
-
-        #[cfg(target_os = "linux")]
-        {
-            println!("    # Ubuntu/Debian");
-            println!("    curl -fsSL https://deb.nodesource.com/setup_lts.x | sudo -E bash -");
-            println!("    sudo apt-get install -y nodejs");
-            println!();
-            println!("    # 또는 fnm (추천)");
-            println!("    curl -fsSL https://fnm.vercel.app/install | bash");
-            println!("    fnm install --lts");
-        }
+        println!("    curl -fsSL https://bun.sh/install | bash");
 
         #[cfg(target_os = "windows")]
         {
-            println!("    winget install OpenJS.NodeJS.LTS");
-            println!("    # 또는 https://nodejs.org 에서 다운로드");
+            println!("    powershell -c \"irm bun.sh/install.ps1 | iex\"");
         }
     }
     println!();
@@ -307,10 +288,10 @@ fn check_package_managers() -> Result<(), Box<dyn std::error::Error>> {
     println!();
 
     // 요약
-    let npm_ok = check_cmd("npm");
+    let bun_ok = check_cmd("bun");
     let pip_ok = has_uv || has_pip;
 
-    if npm_ok && pip_ok {
+    if bun_ok && pip_ok {
         println!(
             "{}",
             "✨ 모든 필수 패키지 매니저가 설치되어 있습니다!"
@@ -399,7 +380,7 @@ fn check_module_installed(gido_dev: &Path, deps: &SubmoduleDeps) -> bool {
     }
 
     match deps.deps_type {
-        DepsType::Npm => path.join("node_modules").exists(),
+        DepsType::Bun => path.join("node_modules").exists(),
         DepsType::Python => {
             path.join(".venv").exists() ||
             path.join("__pycache__").exists() ||

@@ -164,7 +164,7 @@ ln -s ../../.gido .gido
 [ -f Cargo.toml ] && cargo build
 
 # Node.js
-[ -f package.json ] && npm install
+[ -f package.json ] && bun install
 
 # Python
 [ -f requirements.txt ] && pip install -r requirements.txt
@@ -178,7 +178,7 @@ ln -s ../../.gido .gido
 
 ```bash
 # 테스트 실행
-cargo test || npm test || pytest
+cargo test || bun test || pytest
 ```
 
 **테스트 실패 시:**
