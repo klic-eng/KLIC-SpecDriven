@@ -62,4 +62,3 @@ Cross-Track:
 spec 트랙과 code 트랙의 현재 상태를 요약하여 출력한다.
 세션이 없는 트랙은 "미설정"으로 표시.
 
-> 📎 [Reference](references/sponte-status-reference.md)

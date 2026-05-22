@@ -44,4 +44,3 @@ related:
 이전 세션을 이어받아 실험 사이클을 재개한다.
 session.md와 memory.md만 있으면 **누구든** (다른 Claude 인스턴스도) 이어받기 가능.
 
-> 📎 [Reference](references/sponte-resume-reference.md)

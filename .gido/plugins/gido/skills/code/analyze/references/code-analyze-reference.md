@@ -274,4 +274,4 @@ gido analyze mapping --format json > spec-mapping.json
 # Compare both files
 ```
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)

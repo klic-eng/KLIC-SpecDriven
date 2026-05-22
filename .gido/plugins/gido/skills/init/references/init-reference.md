@@ -233,4 +233,4 @@ graph LR
 4. **Start Dashboard**: `gido web start`
 5. **View Progress**: `gido project status`
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)

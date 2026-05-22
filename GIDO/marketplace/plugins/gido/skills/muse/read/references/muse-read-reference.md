@@ -252,4 +252,4 @@ gido muse read --type instincts --limit 10
 
 Shows only first 10 instinct patterns.
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)

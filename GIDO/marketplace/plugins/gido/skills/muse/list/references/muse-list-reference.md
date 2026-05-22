@@ -168,4 +168,4 @@ gido muse list --format json | jq '{
 }
 ```
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)

@@ -279,4 +279,4 @@ jobs:
 | Copy-Paste | Duplication = bugs | Extract to function |
 | Premature Optimization | Complex for no benefit | Keep it simple |
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)

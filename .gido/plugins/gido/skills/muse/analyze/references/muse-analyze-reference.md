@@ -338,4 +338,4 @@ gido analyze muse status --verbose
 └── memory.md             # Human-readable memory summary
 ```
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)

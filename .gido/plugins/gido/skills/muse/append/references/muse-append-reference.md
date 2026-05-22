@@ -135,4 +135,4 @@ gido muse read --type memory --filter "JWT"
 gido muse list
 ```
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)

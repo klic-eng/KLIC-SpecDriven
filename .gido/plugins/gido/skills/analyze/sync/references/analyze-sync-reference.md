@@ -234,4 +234,4 @@ Before considering work complete:
 - [ ] No diverged items
 - [ ] Tests exist for implemented features
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)

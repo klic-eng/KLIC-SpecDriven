@@ -47,7 +47,6 @@ Display comprehensive help for GIDO CLI commands, including usage examples, argu
 - Checking command syntax
 - Finding related commands
 
-> 📎 [Help (Reference)](references/help-reference.md)
 
 ## Tips
 
@@ -56,7 +55,5 @@ Display comprehensive help for GIDO CLI commands, including usage examples, argu
 - **Progressive Learning**: Start with `gido help`, then `gido help <command>`
 - **Related Commands**: Help output shows related commands for exploration
 
-> 📎 [Troubleshooting](references/troubleshooting.md)
 
 
-> 📎 [Exit Codes](references/exit-codes.md)

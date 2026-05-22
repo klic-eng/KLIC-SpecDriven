@@ -159,5 +159,3 @@ CSS 프레임워크 결정됨 → 5단계에서 design.md 기록 → spec:new (Q
 CSS 프레임워크 미결정 → 4단계(결정)로 되돌아가 확정 후 진행
 ```
 
-> 📎 [심층질의 참고](references/deep-probe-reference.md)
-> 📎 [용어사전 형식](references/glossary-format-reference.md)

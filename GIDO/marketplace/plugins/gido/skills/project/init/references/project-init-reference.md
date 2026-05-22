@@ -203,7 +203,7 @@ graph LR
 💡 Hint: {복구 방법}
 ```
 
-> 📎 [Troubleshooting](references/troubleshooting.md)
+> 📎 [Troubleshooting](troubleshooting.md)
 
 ## 에이전트 연동 (Agent Invocation)
 

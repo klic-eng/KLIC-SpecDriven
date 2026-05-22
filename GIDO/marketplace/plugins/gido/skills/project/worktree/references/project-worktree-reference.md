@@ -420,9 +420,9 @@ gido:project:worktree finish  # 완료 및 정리 ← HERE
 | **K-TDD-001** | CRITICAL | worktree에서도 TDD 필수 |
 | **K-VERIFY-001** | CRITICAL | 완료 전 검증 필수 |
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)
 
-> 📎 [Troubleshooting](references/troubleshooting.md)
+> 📎 [Troubleshooting](troubleshooting.md)
 
 
 | 상황 | 기대 동작 | 관련 요구사항 |

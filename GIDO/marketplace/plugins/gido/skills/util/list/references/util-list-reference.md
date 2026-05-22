@@ -240,4 +240,4 @@ gido util list specs --status draft --tier mvp --sort name
 
 Shows work to be started.
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)

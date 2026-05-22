@@ -302,7 +302,6 @@ graph LR
 - **Track Trends**: Compare scores over time
 - **Focus on Low Scores**: Prioritize improvement areas
 
-> 📎 [Troubleshooting](references/troubleshooting.md)
 
 ## Report Automation
 
@@ -374,4 +373,3 @@ gido quality report --format json --output reports/trend-$(date +%Y%m%d).json
 ls -lt reports/*.json | head -10  # Last 10 reports
 ```
 
-> 📎 [Exit Codes](references/exit-codes.md)

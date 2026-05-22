@@ -144,4 +144,4 @@
 | $SESSION | Session ID | abc-123 |
 | $TIMESTAMP | Event timestamp | 2026-02-09T17:00:00Z |
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)

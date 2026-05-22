@@ -246,4 +246,4 @@ Before committing:
 - [ ] Security headers configured
 - [ ] Dependencies up to date (no known CVEs)
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)

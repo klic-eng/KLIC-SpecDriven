@@ -114,7 +114,7 @@
 gido red-flags --context "이번만 건너뛰자"
 ```
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)
 
 ## Prevention Checklist
 

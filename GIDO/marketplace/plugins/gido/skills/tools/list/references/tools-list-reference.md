@@ -161,4 +161,4 @@ gido analyze reverse src/  # Uses syn for Rust
 gido analyze reverse binary  # Uses goblin
 ```
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)

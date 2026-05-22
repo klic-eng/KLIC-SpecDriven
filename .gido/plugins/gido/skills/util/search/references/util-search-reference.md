@@ -276,4 +276,4 @@ gido util search "G-SFR-AUTH-001" --in code
 gido analyze mapping --requirement G-SFR-AUTH-001
 ```
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)

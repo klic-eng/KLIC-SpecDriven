@@ -59,4 +59,3 @@ workflows:
 3. `--validate` 시: 편집 후 `gido:check:spec` 자동 실행
 4. 요구사항 ID가 새로 추가되면 `gido:analyze:gap`으로 갭 재확인 권장
 
-> 📎 [Reference](references/spec-edit-reference.md)

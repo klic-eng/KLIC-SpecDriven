@@ -180,4 +180,4 @@ gido analyze impact spec:database --depth 5
 # Decision: Schedule migration window, create rollback plan
 ```
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)

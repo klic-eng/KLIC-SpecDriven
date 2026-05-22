@@ -254,4 +254,4 @@ Generated specs include analysis metadata:
 }
 ```
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)

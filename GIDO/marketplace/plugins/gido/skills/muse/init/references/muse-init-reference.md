@@ -154,4 +154,4 @@ gido muse suggest
 This enables:
 - Learned best practices
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)

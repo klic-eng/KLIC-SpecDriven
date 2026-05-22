@@ -301,4 +301,4 @@ gido muse write --type heartbeat --content '# MUSE Heartbeat
 | $(date +%Y-%m-%d) | Init | MUSE initialized | System ready |'
 ```
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)

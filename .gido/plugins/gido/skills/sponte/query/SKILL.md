@@ -55,4 +55,3 @@ gido sponte query --track spec --confirmed     # spec 트랙 Confirmed Facts
 
 memory.md의 내용을 세분화하여 쿼리합니다.
 
-> 📎 [Reference](references/sponte-query-reference.md)

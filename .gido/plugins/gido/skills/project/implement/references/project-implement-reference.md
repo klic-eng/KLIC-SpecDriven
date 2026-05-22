@@ -430,4 +430,4 @@ gido implement --task 2.3
   커밋: git add -A && git commit -m "feat: implement {feature}"
 ```
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)

@@ -148,4 +148,4 @@ Dashboard includes:
 - Trend analysis
 - Blocker alerts
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)

@@ -223,4 +223,4 @@ gido muse suggestions --format json > suggestions.json
 # "Review the suggestions in suggestions.json and recommend which to apply"
 ```
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)

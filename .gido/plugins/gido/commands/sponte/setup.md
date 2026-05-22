@@ -53,4 +53,3 @@ related:
 인터뷰 형식으로 실험 대상, 메트릭, 제약 조건을 수집하여 `.gido/sponte/<track>/` 디렉토리 구조를 생성한다.
 `claude` CLI 바이너리 존재를 검증하고, goal.md + metric.toml + memory.md + session.md를 초기화한다.
 
-> 📎 [Reference](references/sponte-setup-reference.md)

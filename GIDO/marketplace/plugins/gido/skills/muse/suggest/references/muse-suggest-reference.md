@@ -143,4 +143,4 @@ SKILL.md / rules / hooks (structured knowledge)
 gido muse evolve (full evolution to commands/agents)
 ```
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)

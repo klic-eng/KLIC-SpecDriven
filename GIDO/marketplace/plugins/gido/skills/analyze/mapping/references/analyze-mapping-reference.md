@@ -240,4 +240,4 @@ Track mapping coverage:
 **Target**: 100% mapped
 ```
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)

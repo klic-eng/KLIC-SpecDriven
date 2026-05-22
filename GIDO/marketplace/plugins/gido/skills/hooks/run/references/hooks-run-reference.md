@@ -91,4 +91,4 @@ gido hooks list --event PostToolUse --format json | \
   xargs -I {} gido hooks run {} --dry-run
 ```
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)

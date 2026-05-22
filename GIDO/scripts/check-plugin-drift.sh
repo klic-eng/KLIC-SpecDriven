@@ -157,10 +157,10 @@ skill_gate = root / "skills" / "check" / "gate" / "SKILL.md"
 
 for path in [command_gate, skill_gate]:
     require_frontmatter_fields(path, ["name", "description", "cli_command", "category"])
-    require_contains(path, "cli_command: gido check gate check [options]")
-    require_contains(path, "gido check gate check")
+    require_contains(path, "cli_command: gido check gate [options]")
+    require_contains(path, "gido check gate")
     text = path.read_text(encoding="utf-8", errors="ignore") if path.is_file() else ""
-    stale_patterns = [r"gido check gate \[", r"--tier\b", r"--block\b", r"--skip-tests\b", r"--coverage\b"]
+    stale_patterns = [r"gido check gate check\b", r"--tier\b", r"--block\b", r"--skip-tests\b"]
     for pattern in stale_patterns:
         if re.search(pattern, text):
             failures.append(f"{rel(path)}: stale check gate CLI pattern remains: {pattern}")

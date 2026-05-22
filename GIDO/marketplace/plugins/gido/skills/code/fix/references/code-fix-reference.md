@@ -230,7 +230,7 @@ find . -name "*.backup" | while read f; do
 done
 ```
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)
 
 ## Fix Frequency
 

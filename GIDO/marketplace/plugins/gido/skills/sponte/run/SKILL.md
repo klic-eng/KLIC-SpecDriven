@@ -100,4 +100,3 @@ Ratio -> Modus -> Corpus -> metric -> Veritas -> Belief Update 실험 사이클�
 Modus는 가설을 무작위 적대적 관점에서 도전하여 품질을 검증한다.
 `--strategy` 플래그로 전략 사이클 자동 전환을, `--parallel N`으로 병렬 실행을 활성화할 수 있다.
 
-> 📎 [Reference](references/sponte-run-reference.md)

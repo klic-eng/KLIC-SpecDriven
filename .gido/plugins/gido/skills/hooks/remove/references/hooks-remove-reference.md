@@ -187,4 +187,4 @@ gido hooks remove broken-hook --backup
 gido hooks register --file fixed-hook.json
 ```
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)

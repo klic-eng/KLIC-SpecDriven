@@ -56,4 +56,3 @@ EARS + RFC 2119 형식 준수 여부를 검증합니다.
 | `name` | string | No | 기능명 (없으면 전체) |
 
 
-> 📎 [Reference](references/spec-validate-reference.md)

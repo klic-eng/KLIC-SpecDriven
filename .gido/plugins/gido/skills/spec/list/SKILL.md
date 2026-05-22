@@ -44,4 +44,3 @@ workflows:
 3. If `--verbose`, extract per-spec detail: requirement breakdown (MUST/SHOULD), task progress (done/in-progress/pending)
 4. Render results table; suggest next actions (`spec:status`, `spec:edit`)
 
-> 📎 [Reference](references/spec-list-reference.md)

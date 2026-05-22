@@ -283,4 +283,4 @@ gido util export json --all --output backups/specs-$(date +%Y%m%d).json
 gido util export pdf project-x --template corporate --output deliveries/
 ```
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)

@@ -8,5 +8,5 @@
 | "Missing acceptance criteria" | Add criteria to each task |
 | "Can't estimate complexity" | Use "Medium" as default, adjust later |
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)
 

@@ -229,4 +229,4 @@ During gap analysis, verify:
 | **K-SPEC-003** | Scope limited to target tier |
 | **K-TDD-002** | Tests exist for implemented features |
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)

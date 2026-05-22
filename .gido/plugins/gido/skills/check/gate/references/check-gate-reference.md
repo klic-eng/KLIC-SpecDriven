@@ -83,7 +83,7 @@ Checks existing coverage report without running tests.
 8. ALL PASSED → Exit 0
 ```
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)
 
 ## CI/CD Integration
 

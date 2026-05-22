@@ -55,4 +55,3 @@ related:
 실험 히스토리를 요약한 보고서를 생성한다.
 `SponteReport` 구조체를 기반으로 점수 추이, KEEP/DISCARD/CRASH 분포, 효율 지표, 핵심 학습(memory.md)을 포함.
 
-> 📎 [Reference](references/sponte-report-reference.md)

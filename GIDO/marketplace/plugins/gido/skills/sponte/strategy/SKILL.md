@@ -47,4 +47,3 @@ related:
 Contra → Radix 전략 사이클을 수동으로 1회 실행한다.
 실험 결과를 분석하여 전략 방향을 의심하고(Contra), 전략을 재설계한다(Radix).
 
-> 📎 [Reference](references/sponte-strategy-reference.md)

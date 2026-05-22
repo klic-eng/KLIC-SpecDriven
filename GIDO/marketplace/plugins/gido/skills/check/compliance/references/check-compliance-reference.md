@@ -193,4 +193,4 @@ Before committing:
 - [ ] Only spec features implemented (K-SPEC-001)
 - [ ] No hardcoded secrets (K-SEC-001)
 
-> 📎 [Exit Codes](references/exit-codes.md)
+> 📎 [Exit Codes](exit-codes.md)
