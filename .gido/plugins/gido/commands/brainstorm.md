@@ -38,9 +38,6 @@ arguments:
 주제에 UI, 화면, 대시보드, 프론트, CSS, 컴포넌트, 페이지 등의 키워드가 포함되면:
 
 ```bash
-# 기존 FDE 브레인스톰 결과 확인
-find .gido/prototypes -name "BRIEF.md" -o -name "GIDO-CSS-GUIDE.md" 2>/dev/null | head -5
-
 # 스펙에 CSS 프레임워크 이미 정의됐는지
 grep -r "css\|tailwind\|bootstrap\|framework" .gido/specs/ 2>/dev/null | head -5
 
@@ -118,19 +115,35 @@ CSS 프레임워크 결정 없이 UI 관련 브레인스토밍을 종료하지 �
 
 **UI/프론트엔드 결정이 있었으면 추가 기록:**
 
-design.md의 `## Tech Stack` 섹션을 찾아 아래 고정 형식으로 한 줄 추가한다.
+design.md의 `## Tech Stack` 섹션을 찾아 아래 고정 형식으로 추가한다.
 섹션이 없으면 파일 끝에 섹션째 추가한다.
 
 ```bash
-# design.md에 CSS 프레임워크 기록 (spec:new + harness:ux가 이 형식으로 읽는다)
-# 고정 형식: "- CSS Framework: <값>" — 이 형식 외에 쓰지 않는다
+# design.md에 CSS + 토큰 전략 기록 (spec:new + harness:ux + harness:build가 이 형식으로 읽는다)
+# CSS Framework 고정 형식: "- CSS Framework: <값>"
 grep -q "CSS Framework:" .gido/specs/<spec>/design.md 2>/dev/null \
   || echo "- CSS Framework: <결정된 프레임워크>" >> .gido/specs/<spec>/design.md
+
+# Design Token Strategy 고정 형식: "- Design Token Strategy: none|basic|3-tier|5-tier"
+grep -q "Design Token Strategy:" .gido/specs/<spec>/design.md 2>/dev/null \
+  || echo "- Design Token Strategy: <none|basic|3-tier|5-tier>" >> .gido/specs/<spec>/design.md
+
+# Dark Mode / Multi-brand (해당 시에만 기록)
+# "- Dark Mode: yes|no"
+# "- Multi-brand: yes|no"
 ```
 
-> 형식은 반드시 `- CSS Framework: <값>` 이어야 한다.
-> harness:ux 0단계가 `grep "CSS Framework:"` 로 읽는다.
-> CSS 프레임워크 결정을 기록하지 않으면 `spec:new`와 `harness:ux`가 다시 물어보게 된다.
+**토큰 전략 결정 기준 (브레인스토밍 중 판단):**
+
+| 조건 | 권장 전략 |
+|------|---------|
+| MVP / 빠른 프로토타이핑 | `none` |
+| 단일 브랜드, 다크모드 없음 | `basic` |
+| 단일 브랜드, 다크모드 지원 | `3-tier` |
+| 멀티브랜드 또는 White-label | `5-tier` |
+| 크로스플랫폼 (Web + Native) | `5-tier` |
+
+> 위 형식으로 기록하지 않으면 `spec:new`와 `harness:ux`가 다시 물어보게 된다.
 
 ### 6. 다음 (Next)
 

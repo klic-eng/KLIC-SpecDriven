@@ -143,12 +143,39 @@ fde-triage의 트랙 분류 결과를 받아 **UX 전략 + UI 구조 + 컴포넌
 | VISUAL_DENSITY | {{1-10}} | ... |
 
 ## 7. 디자인 토큰
+
+### 7-1. 팔레트 (Primitive — `_vendor/fde/themes/` 위임)
 | 토큰 | 값 | 비고 |
 |------|-----|------|
-| 팔레트 | {{한글명}} ({{palette-id}}) | 트랙과 무관하게 자유 선택 가능 |
-| font-base | ...px | ... |
-| spacing-unit | ...px | ... |
-| radius-card | ...px | ... |
+| 팔레트 | {{한글명}} ({{palette-id}}) | `_vendor/fde/themes/{{palette-id}}.css` 로드 |
+
+### 7-2. 시맨틱 토큰 (Semantic — 역할·상태 매핑)
+`layout.css` 최상단에 아래 CSS 변수를 선언한다. 팔레트 변수를 참조하여 의미와 역할을 부여한다.
+
+| CSS 변수 | 역할 | 상태 | 기본 참조값 |
+|----------|------|------|------------|
+| `--color-primary` | 핵심 액션/브랜드 | default | `var(--palette-500)` |
+| `--color-primary-hover` | 핵심 액션 | hover | `var(--palette-600)` |
+| `--color-primary-disabled` | 핵심 액션 | disabled | `var(--palette-200)` |
+| `--color-danger` | 오류/경보 | — | `#DC2626` |
+| `--color-warning` | 경고/주의 | — | `#D97706` |
+| `--color-success` | 성공/완료 | — | `#16A34A` |
+| `--color-surface` | 카드/패널 배경 | — | `#FFFFFF` |
+| `--color-surface-muted` | 서브 배경/행 강조 | — | `#F8FAFC` |
+| `--color-text-primary` | 본문 텍스트 | — | `#0F172A` |
+| `--color-text-muted` | 보조 텍스트 | — | `#64748B` |
+| `--color-border` | 선/구분선 | — | `#E2E8F0` |
+
+> **generate 지침**: fde-designer는 컴포넌트 내부에서 팔레트 원시 값을 직접 참조하지 않는다. 반드시 위 시맨틱 변수만 사용한다.
+
+### 7-3. 구조 토큰
+| CSS 변수 | 역할 | 값 |
+|----------|------|-----|
+| `--font-base` | 기본 폰트 크기 | ...px |
+| `--spacing-unit` | 간격 기본 단위 (4px 배수) | ...px |
+| `--radius-sm` | 소형 컴포넌트 (badge, chip) | ...px |
+| `--radius-md` | 중형 컴포넌트 (button, input) | ...px |
+| `--radius-lg` | 대형 컴포넌트 (card, modal) | ...px |
 
 ## 7.5 문서화 모드 판단 지원
 - **추천 문서화 모드**: embedded | separate

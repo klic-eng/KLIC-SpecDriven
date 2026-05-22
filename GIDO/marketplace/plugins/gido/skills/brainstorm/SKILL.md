@@ -33,22 +33,20 @@ arguments:
 - 관련 스펙(`.gido/specs/`) 탐색 — 중복/충돌 여부 확인
 - 코드에서 답을 찾을 수 있으면 코드를 먼저 탐색
 
-**UI/프론트엔드 주제 감지 시 추가 탐색:**
+**FDE 위임 판단 (주된 결과물 기준):**
 
-주제에 UI, 화면, 대시보드, 프론트, CSS, 컴포넌트, 페이지 등의 키워드가 포함되면:
+다음 조건을 **모두** 충족할 때만 `gido:fde:brainstorm`으로 위임을 제안한다:
 
-```bash
-# 기존 FDE 브레인스톰 결과 확인
-find .gido/prototypes -name "BRIEF.md" -o -name "GIDO-CSS-GUIDE.md" 2>/dev/null | head -5
+1. 프로젝트의 **주된 결과물**이 고객/사용자에게 보여주기 위한 UI 프로토타입이다
+2. 백엔드 API나 서버가 없거나 부수적이다
+3. 순수 HTML/CSS/JS 프로토타입이 최종 산출물이다
 
-# 스펙에 CSS 프레임워크 이미 정의됐는지
-grep -r "css\|tailwind\|bootstrap\|framework" .gido/specs/ 2>/dev/null | head -5
+**해당하지 않는 경우 (FDE 루틴 실행 금지):**
+- 백엔드 서비스/API가 주된 목적이고 UI는 부수적 기능인 경우 (예: 이미지 서버의 업로드 UI)
+- 풀스택 서비스 (React + 백엔드) — UI는 있지만 FDE 대상이 아님
+- `/gido:brainstorm`으로 호출된 모든 경우 — FDE는 `/gido:fde:brainstorm`으로만 진입
 
-# 프로젝트 기존 CSS 스택 확인
-cat package.json 2>/dev/null | grep -E '"tailwind|bootstrap|styled|antd|mui"'
-```
-
-기존 결정이 있으면 탐색 결과에 포함하여 중복 결정 방지.
+> FDE가 필요하다고 판단되면: "이 프로젝트는 `/gido:fde:brainstorm`이 더 적합합니다. 전환하시겠어요?" 라고 제안만 한다. 강제 실행하지 않는다.
 
 **탐색 완료 후 반드시 가정을 먼저 공개한다:**
 
@@ -72,15 +70,8 @@ cat package.json 2>/dev/null | grep -E '"tailwind|bootstrap|styled|antd|mui"'
 - 각 대안의 장단점을 명시적으로 나열
 - 사용자에게 대안 선택을 요청
 
-**UI/프론트엔드 주제인 경우 대안에 반드시 포함:**
-
-| 결정 축 | 포함 이유 |
-|---------|---------|
-| CSS 프레임워크 선택 | Tailwind v4 / Bootstrap / shadcn / Ant Design / MUI / 전자정부 공통 CSS 중 어느 것이 이 프로젝트에 맞는지 |
-| 컴포넌트 전략 | 라이브러리 기반 vs 직접 구현 vs 혼합 |
-| 디자인 시스템 필요 여부 | 재사용 컴포넌트 규모가 시스템 수준인지 단순 스타일 가이드 수준인지 |
-
-CSS 프레임워크 결정 없이 UI 관련 브레인스토밍을 종료하지 않는다.
+**FDE 위임 판단 기준에 해당하는 경우에만** CSS 프레임워크/컴포넌트 전략을 대안에 포함한다.
+그 외 경우(풀스택, 백엔드 위주)는 기술스택 결정에 집중하고 CSS는 `spec:new` Q10-CSS에서 처리한다.
 
 ### 3. 심층질의 (Deep-Probe / grill-me)
 
@@ -116,35 +107,15 @@ CSS 프레임워크 결정 없이 UI 관련 브레인스토밍을 종료하지 �
   2. 놀라움 (미래 독자가 의문을 가질 결정)
   3. 실제 트레이드오프 (genuine한 대안이 있었음)
 
-**UI/프론트엔드 결정이 있었으면 추가 기록:**
-
-design.md의 `## Tech Stack` 섹션을 찾아 아래 고정 형식으로 한 줄 추가한다.
-섹션이 없으면 파일 끝에 섹션째 추가한다.
-
-```bash
-# design.md에 CSS 프레임워크 기록 (spec:new + harness:ux가 이 형식으로 읽는다)
-# 고정 형식: "- CSS Framework: <값>" — 이 형식 외에 쓰지 않는다
-grep -q "CSS Framework:" .gido/specs/<spec>/design.md 2>/dev/null \
-  || echo "- CSS Framework: <결정된 프레임워크>" >> .gido/specs/<spec>/design.md
-```
-
-> 형식은 반드시 `- CSS Framework: <값>` 이어야 한다.
-> harness:ux 0단계가 `grep "CSS Framework:"` 로 읽는다.
-> CSS 프레임워크 결정을 기록하지 않으면 `spec:new`와 `harness:ux`가 다시 물어보게 된다.
+**FDE 위임 판단 기준에 해당하는 경우에만** CSS 프레임워크 결정을 `design.md`에 기록한다.
+그 외 경우(풀스택, 백엔드 위주)는 CSS 프레임워크 기록을 `spec:new` Q10-CSS 단계에 위임한다.
 
 ### 6. 다음 (Next)
 
 `/gido:spec new`로 확정된 접근법을 정식 스펙으로 변환할 것을 권장한다.
 
-**UI/프론트엔드 주제인 경우:**
-
-CSS 프레임워크는 2~4단계(생성→심층질의→결정)에서 반드시 확정한다.
-결정 없이 브레인스토밍을 종료하면 spec:new와 harness:ux가 다시 물어보게 된다.
-
-```
-CSS 프레임워크 결정됨 → 5단계에서 design.md 기록 → spec:new (Q9-CSS) → harness:ux
-CSS 프레임워크 미결정 → 4단계(결정)로 되돌아가 확정 후 진행
-```
+브레인스토밍 결과는 `spec:new`의 **기본값 힌트**일 뿐이다.
+`spec:new`의 모든 필수 질문(Q1~Q19)은 브레인스토밍 완료 후에도 반드시 명시적으로 확인해야 한다.
 
 > 📎 [심층질의 참고](references/deep-probe-reference.md)
 > 📎 [용어사전 형식](references/glossary-format-reference.md)

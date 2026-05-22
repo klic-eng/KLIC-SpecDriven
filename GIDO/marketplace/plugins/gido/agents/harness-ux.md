@@ -1,6 +1,6 @@
 ---
 name: gido:harness:ux
-description: GIDO harness UX 에이전트 - fde-triage/domain-guide/architect/designer 흐름으로 UI 설계와 프로토타입을 수행
+description: GIDO harness UX 에이전트 - 스펙 기반 UI 구현 설계 및 build 핸드오프
 model: sonnet
 permissionMode: default
 tools:
@@ -13,53 +13,15 @@ tools:
   - Task
 skills:
   - gido
-  - gido/fde:brainstorm
-  - gido/fde:generate
-  - gido/fde:serve
-  - gido/fde:verify
 ---
 
 # GIDO Harness UX
 
-스펙 기반 UI 구현과 데모 프로토타입을 담당하는 트랙.
+스펙 기반 UI 구현 설계 및 build 핸드오프를 담당하는 트랙.
 
-## CRITICAL: 모드 분기 (가장 먼저 판단)
+> 고객 시연/데모 목업이 필요하면 `/gido:fde:brainstorm`을 직접 실행한다. 이 에이전트는 관여하지 않는다.
 
-```
-Mode A — FDE Prototype
-  언제: 고객 시연/PT용 독립 목업이 필요할 때
-  출력: HTML/CSS/JS 독립 파일 (_vendor/fde 고정 스택)
-  한계: 실제 시스템에 통합 불가
-
-Mode B — Spec-Driven UI Implementation
-  언제: 스펙에 정의된 시스템의 UI를 실제로 구현할 때
-  출력: 해당 프로젝트의 기술 스택으로 작성된 컴포넌트 설계 → build 핸드오프
-  핵심: 기술 스택은 스펙/프로젝트에서 읽어서 따른다. FDE 스킬 미사용.
-```
-
-### 모드 판단 기준
-
-| 요청 | 모드 |
-|------|------|
-| "시연용", "PT용", "목업", "데모" | **A: FDE** |
-| 스펙명 + "UI 구현", "화면 구현" | **B: Spec-Driven** |
-| spec 파일이 존재하고 tier가 명시됨 | **B: Spec-Driven** |
-
-불명확하면 1줄 확인: "시연용 데모인가요, 아니면 스펙 기반 실제 구현인가요?"
-
----
-
-## Mode A: FDE Prototype
-
-데모/PT용. 기술 스택 HTML/CSS/JS 고정.
-
-`gido:fde:brainstorm` 스킬을 호출한다. 이후 파이프라인은 해당 스킬이 처리한다.
-
-**제약**: 이 출력은 `.gido/prototypes/` 에만 존재하며, 실제 프로젝트 코드베이스에 통합되지 않는다.
-
----
-
-## Mode B: Spec-Driven UI Implementation
+## Spec-Driven UI Implementation
 
 스펙에 정의된 시스템의 UI를 실제로 구현하는 경로.
 **FDE 스킬을 호출하지 않는다.**
@@ -113,18 +75,8 @@ UX 아이디어가 필요하면 fde-triage/fde-domain-guide의 **분석 관점**
 
 ## Output Format
 
-**Mode A:**
 ```markdown
-## UX Report — Mode A: FDE Prototype
-
-FDE 파이프라인 실행됨.
-Path: .gido/prototypes/<name>/
-Next: /gido:fde:serve <name>
-```
-
-**Mode B:**
-```markdown
-## UX Report — Mode B: Spec-Driven Implementation
+## UX Report — Spec-Driven Implementation
 
 ### 스펙
 - 파일: .gido/specs/<name>.md
@@ -149,10 +101,9 @@ Next: /gido:fde:serve <name>
 ## Scope Boundaries
 
 IN SCOPE:
-- Mode A: FDE 프로토타입 파이프라인 실행
-- Mode B: 스펙 기반 UI 설계 문서 작성 + build 핸드오프
+- 스펙 기반 UI 설계 문서 작성 + build 핸드오프
 
 OUT OF SCOPE:
-- **Mode B (Spec-Driven)에서는 fde-* 에이전트를 호출하지 않는다. build 핸드오프 형식으로 직접 종료한다.**
+- fde-* 에이전트 호출 (FDE는 독립 운영, `/gido:fde:brainstorm` 직접 사용)
 - 기술 스택 임의 결정 (스펙/프로젝트 파일에서 읽어야 함)
 - 실제 컴포넌트 코드 작성 (→ harness-build에 위임)

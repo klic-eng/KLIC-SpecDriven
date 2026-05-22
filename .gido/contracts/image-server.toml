@@ -1,0 +1,953 @@
+findings = []
+
+[meta]
+spec_id = "image-server"
+version = "1.0.0"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-UPL-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-UPL-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-UPL-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-UPL-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-UPL-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-UPL-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-UPL-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-UPL-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-UPL-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-UPL-004:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-UPL-004:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-UPL-004:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-SERVE-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-SERVE-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-SERVE-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-SERVE-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-SERVE-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-SERVE-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-SERVE-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-SERVE-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-SERVE-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-SERVE-004:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-SERVE-004:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-SERVE-004:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-RMBG-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-RMBG-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-RMBG-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-RMBG-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-RMBG-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-RMBG-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-RMBG-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-RMBG-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-RMBG-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-KEY-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-KEY-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-KEY-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-KEY-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-KEY-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-KEY-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-KEY-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-KEY-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-KEY-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-KEY-004:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-KEY-004:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-KEY-004:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-UI-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-UI-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-UI-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-UI-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-UI-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-UI-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-UI-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-UI-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-UI-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-WIN-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-WIN-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-WIN-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-WIN-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-WIN-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-WIN-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-WIN-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-WIN-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-WIN-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-WIN-004:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-WIN-004:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-WIN-004:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-WIN-005:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-WIN-005:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-WIN-005:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-WIN-006:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-WIN-006:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-WIN-006:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-WIN-007:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-WIN-007:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-WIN-007:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-WIN-008:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-WIN-008:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-WIN-008:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-WIN-009:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-WIN-009:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-WIN-009:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-STOR-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-STOR-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-STOR-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-STOR-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-STOR-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-STOR-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SFR-STOR-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SFR-STOR-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SFR-STOR-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SNR-OWN-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SNR-OWN-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SNR-OWN-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SNR-DB-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SNR-DB-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SNR-DB-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SNR-PERF-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SNR-PERF-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SNR-PERF-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SNR-PERF-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SNR-PERF-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SNR-PERF-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SNR-SEC-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SNR-SEC-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SNR-SEC-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-SNR-SEC-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-SNR-SEC-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-SNR-SEC-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-COR-CONST-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-COR-CONST-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-COR-CONST-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-COR-CONST-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-COR-CONST-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-COR-CONST-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "requirement:requirement_id=G-COR-CONST-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/design.md"
+kind = "requirement:requirement_id=G-COR-CONST-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "requirement:requirement_id=G-COR-CONST-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-UPL-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-UPL-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-UPL-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-UPL-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-UPL-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-UPL-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-UPL-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-UPL-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-UPL-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-UPL-004:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-UPL-004:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-UPL-004:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-SERVE-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-SERVE-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-SERVE-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-SERVE-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-SERVE-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-SERVE-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-SERVE-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-SERVE-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-SERVE-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-SERVE-004:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-SERVE-004:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-SERVE-004:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-RMBG-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-RMBG-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-RMBG-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-RMBG-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-RMBG-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-RMBG-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-RMBG-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-RMBG-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-RMBG-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-KEY-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-KEY-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-KEY-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-KEY-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-KEY-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-KEY-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-KEY-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-KEY-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-KEY-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-KEY-004:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-KEY-004:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-KEY-004:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-UI-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-UI-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-UI-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-UI-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-UI-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-UI-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-UI-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-UI-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-UI-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-WIN-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-WIN-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-WIN-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-WIN-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-WIN-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-WIN-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-WIN-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-WIN-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-WIN-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-WIN-004:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-WIN-004:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-WIN-004:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-WIN-005:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-WIN-005:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-WIN-005:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-WIN-006:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-WIN-006:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-WIN-006:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-WIN-007:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-WIN-007:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-WIN-007:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-WIN-008:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-WIN-008:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-WIN-008:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-WIN-009:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-WIN-009:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-WIN-009:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-STOR-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-STOR-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-STOR-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-STOR-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-STOR-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-STOR-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SFR-STOR-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SFR-STOR-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SFR-STOR-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SNR-OWN-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SNR-OWN-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SNR-OWN-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SNR-DB-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SNR-DB-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SNR-DB-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SNR-PERF-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SNR-PERF-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SNR-PERF-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SNR-PERF-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SNR-PERF-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SNR-PERF-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SNR-SEC-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SNR-SEC-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SNR-SEC-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-SNR-SEC-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-SNR-SEC-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-SNR-SEC-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-COR-CONST-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-COR-CONST-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-COR-CONST-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-COR-CONST-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-COR-CONST-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-COR-CONST-002:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/acceptance.md"
+kind = "trace:requirement_id=G-COR-CONST-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/design.md"
+kind = "trace:requirement_id=G-COR-CONST-003:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/image-server/tasks.md"
+kind = "trace:requirement_id=G-COR-CONST-003:tier=core:max_tier=core:requirement_tier=core"
+
+[constraints]
+forbidden_paths = []
+
+[whitelist]
+extensions = []
+paths = []
+
+[verification]
+passed = true
+summary = "generated from requirements.md; tier=core; max_tier=core"
+findings = []

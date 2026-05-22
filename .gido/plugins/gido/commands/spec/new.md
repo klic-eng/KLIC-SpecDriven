@@ -98,6 +98,9 @@ EARS (Easy Approach to Requirements Syntax) + RFC 2119 형식의 새 스펙을 �
 | Q9 | 백엔드 기술스택 | 아래 기술스택 참조 | Yes |
 | Q10 | 프론트엔드 기술스택 | React, Vue, Svelte, SSR(Next/Nuxt), Native, 없음 | No |
 | Q10-CSS | **CSS 프레임워크** | 아래 CSS 프레임워크 참조 | **Q10≠없음이면 Yes** |
+| Q10-TOKEN | **디자인 토큰 전략** | 아래 토큰 전략 참조 | **Q10≠없음이면 Yes** |
+| Q10-DARK | **다크모드 지원** | 예, 아니오 | Q10≠없음이면 Yes |
+| Q10-BRAND | **멀티브랜드(White-label)** | 예, 아니오 | Q10≠없음이면 Yes |
 | Q11 | 데이터베이스 | PostgreSQL, MySQL, Oracle, MongoDB, Redis, 다중 | Yes |
 
 ### Phase 3: 공공/규제 (조건부)
@@ -161,14 +164,33 @@ EARS (Easy Approach to Requirements Syntax) + RFC 2119 형식의 새 스펙을 �
 > Q10-CSS 선택 결과는 스펙 `design.md`의 기술스택 섹션에 반드시 기록한다.
 > `harness:ux`가 이 값을 읽어 CSS 프레임워크를 결정한다.
 
+### 디자인 토큰 전략 옵션 (Q10-TOKEN)
+
+| 전략 | 적합한 경우 | 구조 |
+|------|-----------|------|
+| **none** | MVP/소규모, 빠른 프로토타이핑 | 없음, 인라인 또는 단순 클래스 |
+| **basic** | 단일 브랜드, 다크모드 없음 | CSS custom properties 단순 정의 |
+| **3-tier** | 단일 브랜드, 다크모드 지원 | Primitive → Semantic → Component |
+| **5-tier** | 멀티브랜드/White-label, 다크모드, 크로스플랫폼 | Primitive → Theme/Brand → Semantic → Component → State |
+
+> Q10-TOKEN/DARK/BRAND 결과는 `design.md` Tech Stack 섹션에 반드시 기록한다:
+> ```
+> - Design Token Strategy: none | basic | 3-tier | 5-tier
+> - Dark Mode: yes | no
+> - Multi-brand: yes | no
+> ```
+> `harness:ux`와 `harness:build`가 이 값을 읽어 토큰 구현 방식을 결정한다.
+
 ### 기본값 규칙
 
-| 조건 | 기본 아키텍처 | 기본 기술스택 | 기본 CSS | 기본 DB |
-|------|-------------|-------------|---------|---------|
-| 공공/Enterprise | MSA | 전자정부 프레임워크 v5 | 전자정부 공통 CSS | PostgreSQL |
-| IT/소규모 (React) | 모놀리식 | Rust + Axum + React | Tailwind CSS v4 | PostgreSQL |
-| IT/소규모 (Vue) | 모놀리식 | Rust + Axum + Vue | Tailwind + Vuetify | PostgreSQL |
-| 기타 | 모듈러 모놀리식 | 프로젝트 기존 스택 | 기존 스택 따름 | PostgreSQL |
+| 조건 | 기본 아키텍처 | 기본 기술스택 | 기본 CSS | 기본 Design Token |
+|------|-------------|-------------|---------|-----------------|
+| 공공/Enterprise + 멀티브랜드 | MSA | 전자정부 프레임워크 v5 | 전자정부 공통 CSS | 5-tier |
+| 공공/Enterprise | MSA | 전자정부 프레임워크 v5 | 전자정부 공통 CSS | 3-tier |
+| IT/소규모 (React) | 모놀리식 | Rust + Axum + React | Tailwind CSS v4 | basic |
+| IT/소규모 (Vue) | 모놀리식 | Rust + Axum + Vue | Tailwind + Vuetify | basic |
+| MVP | 모놀리식 | 프로젝트 기존 스택 | 기존 스택 따름 | none |
+| 기타 | 모듈러 모놀리식 | 프로젝트 기존 스택 | 기존 스택 따름 | basic |
 
 ## Tier / MVP 적용 규칙
 
