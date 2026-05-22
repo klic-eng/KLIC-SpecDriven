@@ -9,16 +9,38 @@
   ╚██████╔╝ ██║ ██████╔╝ ╚██████╔╝  ╔████ ████╗
    ╚═════╝  ╚═╝ ╚═════╝   ╚═════╝   ╚═════════╝
 
-  Spec-Driven Development CLI v0.1.0
+  Spec-Driven Development CLI
 ```
 
 EARS + RFC 2119 표기법 기반 스펙 주도 개발 도구입니다.
 **한국 AI 기본법 (2026-01-22 시행) 준수 검사 내장**
 
+## 설치
+
+> **전체 설치 가이드**: [docs/INSTALL.md](docs/INSTALL.md)
+
+**사전 요구사항**: Rust stable, Node.js 18+, Claude Code CLI
+
+```bash
+# 1. 소스 빌드 + 전역 설치
+cd GIDO
+./scripts/build-and-install.sh --release
+
+# 2. 프로젝트 초기화 (Claude Code 플러그인 연동 포함)
+cd your-project
+gido project init --scope project    # 프로젝트별
+# 또는
+gido project init --scope global     # 사용자 전역
+```
+
+설치 후 `which gido`가 `~/.cargo/bin/gido` 또는 `~/.gido/bin/gido`를 가리키면 완료.  
+Claude Code에서 `/gido:help`로 플러그인 연동을 확인합니다.
+
 ## 빠른 시작
 
 ```bash
-gido                      # 웹 대시보드 (http://localhost:5555)
+gido                      # 스펙 목록 (기본 동작)
+gido web start            # 웹 대시보드 (http://localhost:5555)
 gido spec new <name>      # 새 스펙 생성
 gido code create <spec>   # 스펙에서 코드 생성 (TDD)
 gido check quality <path> # 코드 품질 검사
@@ -27,9 +49,9 @@ gido check quality <path> # 코드 품질 검사
 ## 빌드
 
 ```bash
-cargo build --release                        # Rust 바이너리
-./scripts/build-and-install.sh --release        # 빌드 + 전역 설치
-cd web && npm run build && cd .. && cargo build --release  # 웹 변경 시 전체 빌드
+cargo build --release                                              # Rust 바이너리
+./scripts/build-and-install.sh --release                           # 빌드 + 전역 설치
+cd web && npm run build && cd .. && cargo build --release          # 웹 변경 시 전체 빌드
 ```
 
 ## 도메인별 워크플로우
