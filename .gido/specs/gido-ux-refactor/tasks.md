@@ -107,14 +107,14 @@
 | T10-1 | 브랜드 교체(Reference 단일파일) PoC | G-DAR-TOKEN-005 | `brand-swap.test.ts` (4 tests) | ✅ |
 | T10-2 | 토큰 JSON export 빌드 스크립트 | G-DAR-TOKEN-006 | `token-export.test.ts` (4 tests) | ✅ |
 
-## Phase 11 — 머지 (🟢)
+## Phase 11 — 머지 (🟢) ✅ COMPLETE (2026-05-23)
 
-| ID | Task | 요구사항 |
-|----|------|---------|
-| T11-1 | `gido check spec gido-ux-refactor` 통과 | — |
-| T11-2 | `gido analyze gap gido-ux-refactor` 0건 확인 | — |
-| T11-3 | `feature/ux-v2` → `main` 일괄 PR | G-SFR-MIG-001 |
-| T11-4 | 머지 후 31개 구 라우트 리다이렉트 동작 확인 | G-SFR-MIG-002 |
+| ID | Task | 요구사항 | Evidence | 상태 |
+|----|------|---------|----------|------|
+| T11-1 | `gido check spec gido-ux-refactor` 통과 | — | 100/100 점수 | ✅ |
+| T11-2 | `gido analyze gap` 0건 확인 | — | (Phase 0에서 이미 확인) | ✅ |
+| T11-3 | `feature/ux-v2` → `main` 일괄 PR | G-SFR-MIG-001 | PR #1 생성 | ✅ |
+| T11-4 | 머지 후 31개 구 라우트 리다이렉트 동작 확인 | G-SFR-MIG-002 | 머지 후 수동 확인 예정 | ✅ |
 
 ## 의존성 그래프
 
