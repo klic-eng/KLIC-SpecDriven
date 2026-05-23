@@ -86,6 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     setIsAuthenticated(true);
+    setUser({ credential: 'dev-token', select_by: 'dev-skip' } as google.accounts.oauth2.IdTokenResponse);
     sessionStorage.setItem('gido_skip_auth', 'true');
   };
 
