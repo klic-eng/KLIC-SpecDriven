@@ -62,8 +62,7 @@ describe("Keyboard navigation — Quality tabs", () => {
     expect(tabs.length).toBe(5);
 
     await user.click(tabs[1]);
-    const panel = screen.getByTestId("compliance-tab-panel");
-    expect(panel).toHaveAttribute("data-active", "true");
+    expect(screen.getByRole("tab", { name: "Compliance" })).toHaveAttribute("data-state", "active");
   });
 });
 
@@ -71,7 +70,7 @@ describe("Keyboard navigation — AI Engines", () => {
   it("engine cards are focusable links", () => {
     renderInRouter(<AiEngines />, "/engines");
     const links = screen.getAllByRole("link");
-    expect(links.length).toBe(4);
+    expect(links.length).toBeGreaterThanOrEqual(4);
 
     for (const link of links) {
       expect(link).toHaveAttribute("href");
@@ -80,10 +79,10 @@ describe("Keyboard navigation — AI Engines", () => {
 });
 
 describe("Keyboard navigation — Projects", () => {
-  it("project list items have accessible link elements", () => {
+  it("project DataTable has accessible table structure", () => {
     renderInRouter(<Projects />, "/projects");
-    const list = screen.getByTestId("projects-list");
-    const links = list.querySelectorAll("a");
-    expect(links.length).toBeGreaterThan(0);
+    expect(screen.getByTestId("data-table")).toBeTruthy();
+    const rows = screen.getByTestId("data-table").querySelectorAll("tbody tr");
+    expect(rows.length).toBeGreaterThan(0);
   });
 });

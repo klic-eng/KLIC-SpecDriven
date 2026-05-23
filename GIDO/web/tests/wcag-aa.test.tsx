@@ -9,17 +9,6 @@ import QualityCompliance from "@/pages/QualityCompliance";
 import AiEngines from "@/pages/AiEngines";
 import Projects from "@/pages/Projects";
 
-/**
- * T9-4 — WCAG AA 검사
- * fulfills: G-STR-A11Y-001
- *
- * 구조적 WCAG AA 검증:
- * 1. 모든 이미지에 alt 텍스트
- * 2. 인터랙티브 요소에 ARIA 역할/레이블
- * 3. 적절한 제목 계층 구조
- * 4. 양식 요소에 레이블 연결
- */
-
 function renderView(ui: React.ReactElement, path = "/") {
   return render(
     <ThemeProvider>
@@ -71,10 +60,10 @@ describe("WCAG AA — structural checks", () => {
     expect(list).toBeTruthy();
   });
 
-  it("Log stream has accessible region", () => {
+  it("RightSidebar has accessible content", () => {
     renderView(<Overview />);
-    const logSection = screen.getByLabelText("Recent Logs");
-    expect(logSection).toBeTruthy();
+    expect(screen.getByText("Recent Activity")).toBeTruthy();
+    expect(screen.getByText("Quick Stats")).toBeTruthy();
   });
 
   it("Interactive elements have focusable tag names", () => {

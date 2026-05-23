@@ -31,15 +31,15 @@ export function AppRouter() {
   return (
     <Routes>
       {/* 5뷰 최상위 (G-SFR-IA-001) */}
-      <Route path="/" element={<Overview />} />
-      <Route path="/workflow" element={<Workflow />} />
-      <Route path="/workflow/:stage" element={<Workflow />} />
-      <Route path="/quality" element={<QualityCompliance />} />
-      <Route path="/engines" element={<AiEngines />} />
-      <Route path="/engines/:engine" element={<AiEngines />} />
-      <Route path="/projects" element={<Projects />} />
-      <Route path="/projects/:id" element={<Projects />} />
-      <Route path="/projects/:id/:tab" element={<Projects />} />
+      <Route path="/" element={<Overview />} errorElement={<ErrorBoundary />}/>
+      <Route path="/workflow" element={<Workflow />} errorElement={<ErrorBoundary />}/>
+      <Route path="/workflow/:stage" element={<Workflow />} errorElement={<ErrorBoundary />}/>
+      <Route path="/quality" element={<QualityCompliance />} errorElement={<ErrorBoundary />}/>
+      <Route path="/engines" element={<AiEngines />} errorElement={<ErrorBoundary />}/>
+      <Route path="/engines/:engine" element={<AiEngines />} errorElement={<ErrorBoundary />}/>
+      <Route path="/projects" element={<Projects />} errorElement={<ErrorBoundary />}/>
+      <Route path="/projects/:id" element={<Projects />} errorElement={<ErrorBoundary />}/>
+      <Route path="/projects/:id/:tab" element={<Projects />} errorElement={<ErrorBoundary />}/>
 
       {/* V1 정적 경로 리다이렉트 (Navigate replace = 308 등가) */}
       {V1_TO_V2.filter((r) => !r.from.includes(":")).map((rule) => (
@@ -58,7 +58,32 @@ export function AppRouter() {
           element={<DynamicV1Redirect rule={rule} />}
         />
       ))}
+
+      {/* Catch-all 404 */}
+      <Route path="*" element={<NotFound />} />
     </Routes>
+  );
+}
+
+function ErrorBoundary() {
+  return (
+    <div data-testid="error-boundary" className="p-6 text-center" style={{ color: "var(--status-danger)" }}>
+      <h2 className="text-xl font-semibold">Something went wrong</h2>
+      <p className="text-sm mt-2" style={{ color: "var(--text-muted)" }}>
+        An unexpected error occurred. Please try again.
+      </p>
+    </div>
+  );
+}
+
+function NotFound() {
+  return (
+    <div data-testid="not-found" className="p-6 text-center" style={{ color: "var(--text-primary)" }}>
+      <h1 className="text-2xl font-semibold">404 — Page Not Found</h1>
+      <p className="text-sm mt-2" style={{ color: "var(--text-muted)" }}>
+        The page you requested does not exist.
+      </p>
+    </div>
   );
 }
 

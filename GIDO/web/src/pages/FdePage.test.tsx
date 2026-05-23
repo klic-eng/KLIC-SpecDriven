@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { FdePage } from './FdePage';
 import type { FdePrototype } from '../api/fde';
+import { ThemeProvider } from '@/hooks/useTheme';
 
 const hooks = vi.hoisted(() => ({
   useFdePrototypes: vi.fn(),
@@ -61,7 +62,11 @@ describe('FdePage read-only markdown surface', () => {
   });
 
   it('wraps read-only brief markdown in the shared prose container', () => {
-    const { container } = render(<FdePage />);
+    const { container } = render(
+      <ThemeProvider>
+        <FdePage />
+      </ThemeProvider>
+    );
 
     fireEvent.click(screen.getByText('demo-prototype'));
     fireEvent.click(screen.getByText('overview.md'));

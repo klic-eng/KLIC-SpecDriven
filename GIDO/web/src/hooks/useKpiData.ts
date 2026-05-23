@@ -52,54 +52,19 @@ function pct(numerator: number, denominator: number): string {
 }
 
 export function computeKpiValues(input: KpiInput): KpiValue[] {
-  return [
-    {
-      id: "spec-coverage",
-      label: "Spec Coverage",
-      value: pct(input.coveredRequirements, input.totalRequirements),
-      icon: "FileCheck",
-    },
-    {
-      id: "tdd-pass-rate",
-      label: "TDD Pass Rate",
-      value: pct(input.passedTests, input.totalTests),
-      icon: "FlaskConical",
-    },
-    {
-      id: "compliance-score",
-      label: "Compliance",
-      value: `${Math.round(input.complianceRate * 100)}%`,
-      icon: "Shield",
-    },
-    {
-      id: "quality-gate",
-      label: "Quality Gate",
-      value: input.qualityGatePassed ? "PASS" : "FAIL",
-      icon: "CheckCircle",
-    },
-    {
-      id: "active-experiments",
-      label: "Active Experiments",
-      value: String(input.activeExperiments),
-      icon: "FlaskConical",
-    },
-    {
-      id: "security-issues",
-      label: "Security Issues",
-      value: String(input.securityIssues),
-      icon: "ShieldAlert",
-    },
-    {
-      id: "build-stability",
-      label: "Build Stability",
-      value: pct(input.buildsPassed, input.buildsTotal),
-      icon: "Hammer",
-    },
-    {
-      id: "req-drift",
-      label: "Req Drift",
-      value: String(input.requirementsDrift),
-      icon: "TrendingUp",
-    },
+  const rawValues: { id: string; value: string }[] = [
+    { id: "spec-coverage", value: pct(input.coveredRequirements, input.totalRequirements) },
+    { id: "tdd-pass-rate", value: pct(input.passedTests, input.totalTests) },
+    { id: "compliance-score", value: `${Math.round(input.complianceRate * 100)}%` },
+    { id: "quality-gate", value: input.qualityGatePassed ? "PASS" : "FAIL" },
+    { id: "active-experiments", value: String(input.activeExperiments) },
+    { id: "security-issues", value: String(input.securityIssues) },
+    { id: "build-stability", value: pct(input.buildsPassed, input.buildsTotal) },
+    { id: "req-drift", value: String(input.requirementsDrift) },
   ];
+
+  return rawValues.map((rv) => {
+    const def = KPI_DEFINITIONS.find((d) => d.id === rv.id)!;
+    return { id: rv.id, label: def.label, value: rv.value, icon: def.icon };
+  });
 }

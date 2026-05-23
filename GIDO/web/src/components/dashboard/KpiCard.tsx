@@ -1,25 +1,16 @@
 import { Card } from "@/components/ui/card";
-import { Shield } from "lucide-react";
-
-/**
- * KpiCard — Overview KPI 카드
- *
- * fulfills: G-UIR-OV-001, G-STR-COMP-003
- * --kpi-card-* 토큰 (4-component.css) 사용.
- */
-
-const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
-  Shield,
-};
+import { ICON_MAP } from "@/lib/icon-registry";
 
 interface KpiCardProps {
   label: string;
   value: string;
   delta?: string;
   icon?: string;
+  sparkline?: number[];
+  trendArrow?: 'up' | 'down' | 'flat';
 }
 
-export function KpiCard({ label, value, delta, icon }: KpiCardProps) {
+export function KpiCard({ label, value, delta, icon, sparkline, trendArrow }: KpiCardProps) {
   const isPositive = delta && delta.startsWith("+");
   const isNegative = delta && delta.startsWith("-");
   const Icon = icon ? ICON_MAP[icon] : undefined;
@@ -66,6 +57,39 @@ export function KpiCard({ label, value, delta, icon }: KpiCardProps) {
         >
           {delta}
         </span>
+      )}
+      {sparkline && (
+        <svg
+          data-testid="kpi-sparkline"
+          viewBox="0 0 100 30"
+          className="w-full h-6"
+          preserveAspectRatio="none"
+        >
+          <polyline
+            points={sparkline
+              .map((v, i) => {
+                const x = (i / (sparkline.length - 1)) * 100;
+                const max = Math.max(...sparkline);
+                const min = Math.min(...sparkline);
+                const range = max - min || 1;
+                const y = 30 - ((v - min) / range) * 28;
+                return `${x},${y}`;
+              })
+              .join(' ')}
+            fill="none"
+            stroke="var(--brand-primary)"
+            strokeWidth="2"
+          />
+        </svg>
+      )}
+      {trendArrow === 'up' && (
+        <span data-testid="trend-arrow-up" style={{ color: 'var(--kpi-card-delta-up-fg)' }}>↑</span>
+      )}
+      {trendArrow === 'down' && (
+        <span data-testid="trend-arrow-down" style={{ color: 'var(--kpi-card-delta-down-fg)' }}>↓</span>
+      )}
+      {trendArrow === 'flat' && (
+        <span data-testid="trend-arrow-flat" style={{ color: 'var(--text-muted)' }}>→</span>
       )}
     </Card>
   );

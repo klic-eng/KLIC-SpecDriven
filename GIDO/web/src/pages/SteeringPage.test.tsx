@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { SteeringPage } from './SteeringPage';
+import { ThemeProvider } from '@/hooks/useTheme';
 
 const steeringHooks = vi.hoisted(() => ({
   useSteering: vi.fn(),
@@ -13,11 +14,13 @@ vi.mock('../hooks/useSteering', () => steeringHooks);
 
 function renderPage() {
   return render(
-    <MemoryRouter initialEntries={['/steering/spec-demo']}>
-      <Routes>
-        <Route path="/steering/:id" element={<SteeringPage />} />
-      </Routes>
-    </MemoryRouter>
+    <ThemeProvider>
+      <MemoryRouter initialEntries={['/steering/spec-demo']}>
+        <Routes>
+          <Route path="/steering/:id" element={<SteeringPage />} />
+        </Routes>
+      </MemoryRouter>
+    </ThemeProvider>
   );
 }
 

@@ -29,4 +29,20 @@
   /* Overlays */
   --bg-overlay: color-mix(in srgb, var(--brand-neutral-50) 60%, transparent);
   --bg-tooltip: var(--brand-neutral-200);
+
+  /* Status */
+  --status-success:    #16a34a;
+  --status-success-bg: #f0fdf4;
+  --status-warning:    #ca8a04;
+  --status-warning-bg: #fefce8;
+  --status-danger:     #dc2626;
+  --status-danger-bg:  #fef2f2;
+  --status-info:       #2563eb;
+  --status-info-bg:    #eff6ff;
+
+  /* Brand on surface */
+  --brand-on-surface: var(--brand-neutral-900);
+
+  /* Ring / focus */
+  --ring-focus: var(--brand-primary);
 }

@@ -3,11 +3,6 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import Workflow from "./Workflow";
 
-/**
- * T6-1 — Workflow 뷰 (9단계 통합)
- * fulfills: G-SFR-IA-002 (SpecList/SpecDetail/Validation/AutoFix/HadaReview/Diff 흡수)
- */
-
 function renderWithRouter(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -19,36 +14,60 @@ function renderWithRouter(path: string) {
   );
 }
 
-describe("Workflow view", () => {
+describe("Workflow view — full-shot", () => {
+  it("renders view-root with data-view=workflow", () => {
+    renderWithRouter("/workflow");
+    const root = screen.getByTestId("view-root");
+    expect(root).toHaveAttribute("data-view", "workflow");
+  });
+
   it("renders WorkflowStrip at the top", () => {
     renderWithRouter("/workflow");
     const stages = screen.getAllByTestId(/^stage-card/);
     expect(stages.length).toBe(9);
   });
 
-  it("shows stage content panel when stage param is present", () => {
+  it("renders 4 KPI cards", () => {
+    renderWithRouter("/workflow");
+    const cards = screen.getAllByTestId("kpi-card");
+    expect(cards).toHaveLength(4);
+  });
+
+  it("renders LineChart for Performance Over Time", () => {
+    renderWithRouter("/workflow");
+    expect(screen.getByText("Performance Over Time")).toBeTruthy();
+  });
+
+  it("renders BarChart for Category Comparison", () => {
+    renderWithRouter("/workflow");
+    expect(screen.getByText("Category Comparison")).toBeTruthy();
+  });
+
+  it("renders DonutChart for status distribution", () => {
+    renderWithRouter("/workflow");
+    expect(screen.getByText("Stage Distribution")).toBeTruthy();
+  });
+
+  it("renders DataTable with workflow items", () => {
+    renderWithRouter("/workflow");
+    expect(screen.getByTestId("data-table")).toBeTruthy();
+  });
+
+  it("renders RightSidebar", () => {
+    renderWithRouter("/workflow");
+    expect(screen.getByTestId("right-sidebar")).toBeTruthy();
+    expect(screen.getByText("Recent Activity")).toBeTruthy();
+  });
+
+  it("renders stage content panel when stage param is present", () => {
     renderWithRouter("/workflow/validate");
     const panel = screen.getByTestId("stage-content-panel");
     expect(panel).toHaveAttribute("data-stage", "validate");
   });
 
-  it("shows overview panel when no stage param", () => {
+  it("shows overview with charts when no stage param", () => {
     renderWithRouter("/workflow");
-    const overview = screen.getByTestId("workflow-overview");
-    expect(overview).toBeTruthy();
-  });
-
-  it("renders stage title matching the active stage", () => {
-    renderWithRouter("/workflow/code-create");
-    const matches = screen.getAllByText("Code Create");
-    expect(matches.length).toBeGreaterThanOrEqual(2);
-  });
-
-  it("links in WorkflowStrip navigate to correct stage paths", () => {
-    renderWithRouter("/workflow");
-    const links = screen.getAllByRole("link");
-    const hrefs = links.map((a) => a.getAttribute("href"));
-    expect(hrefs).toContain("/workflow/brainstorm");
-    expect(hrefs).toContain("/workflow/code-ship");
+    expect(screen.getByText("Performance Over Time")).toBeTruthy();
+    expect(screen.getByText("Category Comparison")).toBeTruthy();
   });
 });

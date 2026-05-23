@@ -47,4 +47,36 @@ describe("KpiCard", () => {
     const el = screen.getByText("-2");
     expect(el.dataset.delta).toBe("negative");
   });
+
+  it("renders sparkline SVG when sparkline prop provided", () => {
+    const { container } = render(
+      <KpiCard label="Trend" value="42" sparkline={[10, 20, 15, 30, 42]} />
+    );
+    expect(container.querySelector("[data-testid='kpi-sparkline']")).toBeTruthy();
+  });
+
+  it("does not render sparkline when omitted", () => {
+    const { container } = render(<KpiCard label="NoSpark" value="42" />);
+    expect(container.querySelector("[data-testid='kpi-sparkline']")).toBeNull();
+  });
+
+  it("renders trend arrow up", () => {
+    render(<KpiCard label="Growth" value="42" trendArrow="up" />);
+    expect(screen.getByTestId("trend-arrow-up")).toBeTruthy();
+  });
+
+  it("renders trend arrow down", () => {
+    render(<KpiCard label="Drop" value="42" trendArrow="down" />);
+    expect(screen.getByTestId("trend-arrow-down")).toBeTruthy();
+  });
+
+  it("renders trend arrow flat", () => {
+    render(<KpiCard label="Stable" value="42" trendArrow="flat" />);
+    expect(screen.getByTestId("trend-arrow-flat")).toBeTruthy();
+  });
+
+  it("does not render trend arrow when omitted", () => {
+    const { container } = render(<KpiCard label="NoArrow" value="42" />);
+    expect(container.querySelector("[data-testid^='trend-arrow']")).toBeNull();
+  });
 });

@@ -23,11 +23,10 @@ describe("Overview LCP structural guarantees", () => {
       </MemoryRouter>,
     );
 
-    // All 4 major sections present in single render
     expect(screen.getByTestId("kpi-grid")).toBeTruthy();
-    expect(screen.getByLabelText("AI Engine Status")).toBeTruthy();
-    expect(screen.getByLabelText("Domain Distribution")).toBeTruthy();
-    expect(screen.getByLabelText("Recent Logs")).toBeTruthy();
+    expect(screen.getByText("Performance Over Time")).toBeTruthy();
+    expect(screen.getByTestId("data-table")).toBeTruthy();
+    expect(screen.getByTestId("right-sidebar")).toBeTruthy();
   });
 
   it("has no lazy-loaded images or external resources", () => {

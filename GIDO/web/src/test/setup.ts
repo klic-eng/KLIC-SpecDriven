@@ -7,6 +7,14 @@ afterEach(() => {
   cleanup();
 });
 
+// Mock ResizeObserver for ReactFlow and recharts
+class ResizeObserverMock {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+global.ResizeObserver = ResizeObserverMock as unknown as typeof ResizeObserver;
+
 // Mock window.matchMedia
 Object.defineProperty(window, 'matchMedia', {
   writable: true,

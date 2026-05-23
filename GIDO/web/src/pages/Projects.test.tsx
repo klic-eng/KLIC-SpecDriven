@@ -1,12 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import Projects from "./Projects";
-
-/**
- * T6-4 — Projects 뷰 (목록 + 개별 진입)
- * fulfills: G-SFR-IA-002, G-UIR-PROJ-001
- */
 
 function renderWithRouter(path: string) {
   return render(
@@ -20,32 +16,72 @@ function renderWithRouter(path: string) {
   );
 }
 
-describe("Projects view", () => {
-  it("renders project list when no id param", () => {
+describe("Projects view — full-shot", () => {
+  it("renders view-root with data-view=projects", () => {
     renderWithRouter("/projects");
-    const list = screen.getByTestId("projects-list");
-    expect(list).toBeTruthy();
+    const root = screen.getByTestId("view-root");
+    expect(root).toHaveAttribute("data-view", "projects");
   });
 
-  it("renders 9-stage timeline when id param is present", () => {
-    renderWithRouter("/projects/my-project");
+  it("renders page title", () => {
+    renderWithRouter("/projects");
+    expect(screen.getByText("Projects")).toBeTruthy();
+  });
+
+  it("renders 4 KPI cards", () => {
+    renderWithRouter("/projects");
+    const cards = screen.getAllByTestId("kpi-card");
+    expect(cards).toHaveLength(4);
+  });
+
+  it("renders 2 CircularProgress gauges", () => {
+    renderWithRouter("/projects");
+    const gauges = screen.getAllByTestId("circular-progress");
+    expect(gauges.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("renders BarChart for weekly progress", () => {
+    renderWithRouter("/projects");
+    expect(screen.getByText("Weekly Progress")).toBeTruthy();
+    expect(screen.getByTestId("bar-chart-wrapper")).toBeTruthy();
+  });
+
+  it("renders LineChart for project timeline", () => {
+    renderWithRouter("/projects");
+    expect(screen.getByText("Project Timeline")).toBeTruthy();
+    expect(screen.getByTestId("line-chart-wrapper")).toBeTruthy();
+  });
+
+  it("renders DataTable with project list", () => {
+    renderWithRouter("/projects");
+    expect(screen.getByTestId("data-table")).toBeTruthy();
+  });
+
+  it("renders TeamManagement section", () => {
+    renderWithRouter("/projects");
+    expect(screen.getByTestId("team-management")).toBeTruthy();
+  });
+
+  it("renders Create Project button", () => {
+    renderWithRouter("/projects");
+    expect(screen.getByTestId("create-project-btn")).toBeTruthy();
+  });
+
+  it("opens CreateProjectDialog when button clicked", async () => {
+    const user = userEvent.setup();
+    renderWithRouter("/projects");
+    await user.click(screen.getByTestId("create-project-btn"));
+    expect(screen.getByTestId("create-project-dialog")).toBeTruthy();
+  });
+
+  it("renders project detail with 9-stage timeline when id param is present", () => {
+    renderWithRouter("/projects/gido-ux-refactor");
     const stages = screen.getAllByTestId(/^project-stage-/);
-    expect(stages.length).toBe(9);
+    expect(stages).toHaveLength(9);
   });
 
-  it("renders workspace panel for current stage", () => {
-    renderWithRouter("/projects/my-project");
-    const workspace = screen.getByTestId("project-workspace");
-    expect(workspace).toBeTruthy();
-  });
-
-  it("does NOT render KPI cards in project detail", () => {
-    renderWithRouter("/projects/my-project");
-    expect(screen.queryByTestId("kpi-card")).toBeNull();
-  });
-
-  it("does NOT render KPI grid in project detail", () => {
-    renderWithRouter("/projects/my-project");
-    expect(screen.queryByTestId("kpi-grid")).toBeNull();
+  it("renders workspace panel in project detail", () => {
+    renderWithRouter("/projects/gido-ux-refactor");
+    expect(screen.getByTestId("project-workspace")).toBeTruthy();
   });
 });

@@ -5,17 +5,7 @@ import {
   getStageIndex,
   type StageStatus,
 } from "@/hooks/useWorkflow";
-import {
-  Lightbulb,
-  FileText,
-  CheckCircle,
-  Code,
-  BarChart3,
-  GitPullRequest,
-  ShieldCheck,
-  Lock,
-  Rocket,
-} from "lucide-react";
+import { ICON_MAP } from "@/lib/icon-registry";
 
 /**
  * WorkflowStrip — 9단계 진행 띠 + 호버 미니맵
@@ -23,18 +13,6 @@ import {
  * fulfills: G-UIR-WF-001 (9단계 띠), G-UIR-WF-002 (현재 단계 강조),
  *           G-UIR-WF-004 (호버 미니맵)
  */
-
-const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
-  Lightbulb,
-  FileText,
-  CheckCircle,
-  Code,
-  BarChart3,
-  GitPullRequest,
-  ShieldCheck,
-  Lock,
-  Rocket,
-};
 
 interface WorkflowStripProps {
   activeStageId?: string;

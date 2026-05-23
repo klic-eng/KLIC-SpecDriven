@@ -27,18 +27,20 @@ describe("Overview drilldown", () => {
     expect(hrefs).toContain("/workflow/code-ship");
   });
 
-  it("renders AI Engine status widget", () => {
+  it("renders Performance Over Time chart", () => {
     renderOverview("/");
-    expect(screen.getByLabelText("AI Engine Status")).toBeTruthy();
+    expect(screen.getByText("Performance Over Time")).toBeTruthy();
   });
 
-  it("renders domain donut chart", () => {
+  it("renders donut charts for status/priority/category", () => {
     renderOverview("/");
-    expect(screen.getByLabelText("Domain Distribution")).toBeTruthy();
+    expect(screen.getByText("By Status")).toBeTruthy();
+    expect(screen.getByText("By Priority")).toBeTruthy();
+    expect(screen.getByText("By Category")).toBeTruthy();
   });
 
-  it("renders log stream widget", () => {
+  it("renders data table with searchable input", () => {
     renderOverview("/");
-    expect(screen.getByLabelText("Recent Logs")).toBeTruthy();
+    expect(screen.getByTestId("data-table")).toBeTruthy();
   });
 });
