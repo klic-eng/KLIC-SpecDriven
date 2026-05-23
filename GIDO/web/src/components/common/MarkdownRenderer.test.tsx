@@ -49,15 +49,28 @@ describe('MarkdownRenderer canonical pipeline', () => {
   });
 
   it('renders requirement highlighting only through the wrapper layer', () => {
+    // 정규 스펙 표기: ID는 대괄호로 감싸야 파서가 인식한다 (e.g. [G-SFR-AUTH-001]).
     render(
       <MarkdownRenderer
-        content={'🟢 **G-SFR-AUTH-001** WHEN user submits valid credentials THE SYSTEM MUST issue a token'}
+        content={'🟢 **[G-SFR-AUTH-001]** WHEN user submits valid credentials THE SYSTEM MUST issue a token'}
         highlightRequirements
       />
     );
 
+    // 요구사항 라인은 RequirementCard로 감싸지며 ID 뱃지가 표시된다.
+    // EARS 키워드(WHEN/MUST)는 cleanText 처리로 본문에서 제거된다.
     expect(screen.getByText('G-SFR-AUTH-001')).toBeInTheDocument();
     expect(document.querySelector('.req-card')).toBeInTheDocument();
+  });
+
+  it('highlights EARS keywords in non-requirement paragraphs', () => {
+    render(
+      <MarkdownRenderer
+        content={'WHEN user submits valid credentials, the system MUST issue a token.'}
+        highlightRequirements
+      />
+    );
+
     expect(document.querySelector('.ears-when')).not.toBeNull();
     expect(document.querySelector('.ears-must')).not.toBeNull();
   });

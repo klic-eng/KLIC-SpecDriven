@@ -1,0 +1,81 @@
+# Token Governance — gido-ux-refactor / T0-7
+# fulfills: G-DAR-TOKEN-007, AC-5
+#
+# Primitive/Reference/System 토큰 변경 시 라벨 검사로 무단 수정을 차단한다.
+# 로직 정규소스: GIDO/web/scripts/token-governance.ts (TDD 보호)
+
+name: Token Governance
+
+on:
+  pull_request:
+    paths:
+      - "GIDO/web/src/styles/tokens/**"
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  governance:
+    name: Verify token layer labels
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        working-directory: GIDO/web
+        run: bun install --frozen-lockfile
+
+      - name: Collect PR context
+        id: ctx
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          LABELS_JSON: ${{ toJson(github.event.pull_request.labels.*.name) }}
+        run: |
+          set -euo pipefail
+          changed=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
+          {
+            echo "changed_files<<EOF"
+            echo "$changed"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          echo "labels=$LABELS_JSON" >> "$GITHUB_OUTPUT"
+
+      - name: Evaluate governance
+        id: verdict
+        working-directory: GIDO/web
+        env:
+          CHANGED_FILES: ${{ steps.ctx.outputs.changed_files }}
+          LABELS: ${{ steps.ctx.outputs.labels }}
+        run: |
+          set -euo pipefail
+          # Build JSON input from env without invoking jq for simplicity.
+          # changedFiles: split by newline; labels: already JSON array.
+          node -e '
+            const files = (process.env.CHANGED_FILES || "")
+              .split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+            const labels = JSON.parse(process.env.LABELS || "[]");
+            process.stdout.write(JSON.stringify({changedFiles: files, labels}));
+          ' | bun run scripts/token-governance.ts | tee verdict.json
+
+          verdict=$(node -e 'console.log(require("./verdict.json").verdict)')
+          echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+
+      - name: Fail if blocked
+        if: steps.verdict.outputs.verdict == 'blocked'
+        run: |
+          echo "::error::Token governance blocked. See verdict.json above."
+          cat GIDO/web/verdict.json
+          exit 1

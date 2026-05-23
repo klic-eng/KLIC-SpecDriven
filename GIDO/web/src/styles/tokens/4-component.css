@@ -1,0 +1,79 @@
+/**
+ * Layer 4 — Component Tokens
+ * G-DAR-TOKEN-001
+ *
+ * 컴포넌트별 의미 토큰. System / Reference 레이어를 참조한다.
+ * 거버넌스: 컴포넌트 작성자 (자유).
+ */
+:root {
+  /* Button — primary */
+  --button-primary-bg:    var(--brand-primary);
+  --button-primary-fg:    var(--text-on-brand);
+  --button-primary-border: var(--brand-primary-strong);
+
+  /* Button — secondary */
+  --button-secondary-bg:    var(--bg-elevated);
+  --button-secondary-fg:    var(--text-primary);
+  --button-secondary-border: var(--border-default);
+
+  /* Button — ghost */
+  --button-ghost-bg:    transparent;
+  --button-ghost-fg:    var(--text-secondary);
+  --button-ghost-border: transparent;
+
+  /* Button — destructive */
+  --button-destructive-bg:    var(--status-danger);
+  --button-destructive-fg:    var(--text-on-brand);
+  --button-destructive-border: var(--brand-danger-strong);
+
+  /* Card */
+  --card-bg:      var(--bg-surface);
+  --card-border:  var(--border-default);
+  --card-fg:      var(--text-primary);
+  --card-radius:  var(--radius-md);
+
+  /* KPI Card (Overview 전용) */
+  --kpi-card-bg:           var(--bg-surface);
+  --kpi-card-border:       var(--border-default);
+  --kpi-card-value-fg:     var(--text-primary);
+  --kpi-card-label-fg:     var(--text-muted);
+  --kpi-card-delta-up-fg:  var(--status-success);
+  --kpi-card-delta-down-fg: var(--status-danger);
+
+  /* Sidebar */
+  --sidebar-bg:           var(--bg-base);
+  --sidebar-fg:           var(--text-secondary);
+  --sidebar-fg-active:    var(--text-primary);
+  --sidebar-bg-active:    var(--bg-elevated);
+  --sidebar-border-active: var(--brand-primary);
+
+  /* Header */
+  --header-bg:     var(--bg-surface);
+  --header-fg:     var(--text-primary);
+  --header-border: var(--border-default);
+
+  /* Input */
+  --input-bg:     var(--bg-elevated);
+  --input-fg:     var(--text-primary);
+  --input-border: var(--border-default);
+  --input-placeholder: var(--text-muted);
+
+  /* Tooltip */
+  --tooltip-bg: var(--bg-tooltip);
+  --tooltip-fg: var(--text-primary);
+
+  /* Dialog */
+  --dialog-bg:      var(--bg-elevated);
+  --dialog-fg:      var(--text-primary);
+  --dialog-border:  var(--border-default);
+  --dialog-overlay: var(--bg-overlay);
+
+  /* Workflow Stage (9단계 띠) */
+  --stage-bg:           var(--bg-surface);
+  --stage-bg-active:    var(--bg-elevated);
+  --stage-border:       var(--border-subtle);
+  --stage-border-active: var(--brand-primary);
+  --stage-fg:           var(--text-secondary);
+  --stage-fg-active:    var(--text-primary);
+  --stage-fg-done:      var(--status-success);
+}

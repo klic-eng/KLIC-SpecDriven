@@ -1,0 +1,2225 @@
+findings = []
+
+[meta]
+spec_id = "gido-ux-refactor"
+version = "0.1.0"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-SFR-IA-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-SFR-IA-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-SFR-IA-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-SFR-IA-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-SFR-IA-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-SFR-IA-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-SFR-IA-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-SFR-IA-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-SFR-IA-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-SFR-IA-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-SFR-IA-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-SFR-IA-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-SFR-IA-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-SFR-IA-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-SFR-IA-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-SFR-IA-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-SFR-IA-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-SFR-IA-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-UIR-WF-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-UIR-WF-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-UIR-WF-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-UIR-WF-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-UIR-WF-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-UIR-WF-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-UIR-WF-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-UIR-WF-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-UIR-WF-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-UIR-WF-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-UIR-WF-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-UIR-WF-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-UIR-WF-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-UIR-WF-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-UIR-WF-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-UIR-WF-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-UIR-WF-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-UIR-WF-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-UIR-WF-004:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-UIR-WF-004:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-UIR-WF-004:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-UIR-WF-004:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-UIR-WF-004:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-UIR-WF-004:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-UIR-MODE-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-UIR-MODE-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-UIR-MODE-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-UIR-MODE-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-UIR-MODE-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-UIR-MODE-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-UIR-MODE-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-UIR-MODE-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-UIR-MODE-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-UIR-MODE-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-UIR-MODE-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-UIR-MODE-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-UIR-MODE-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-UIR-MODE-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-UIR-MODE-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-UIR-MODE-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-UIR-MODE-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-UIR-MODE-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-UIR-MODE-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-UIR-MODE-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-UIR-MODE-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-UIR-MODE-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-UIR-MODE-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-UIR-MODE-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-UIR-MODE-005:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-UIR-MODE-005:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-UIR-MODE-005:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-UIR-MODE-005:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-UIR-MODE-005:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-UIR-MODE-005:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-STR-COMP-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-STR-COMP-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-STR-COMP-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-STR-COMP-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-STR-COMP-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-STR-COMP-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-STR-COMP-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-STR-COMP-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-STR-COMP-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-STR-COMP-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-STR-COMP-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-STR-COMP-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-STR-COMP-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-STR-COMP-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-STR-COMP-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-STR-COMP-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-STR-COMP-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-STR-COMP-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-DAR-TOKEN-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-DAR-TOKEN-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-DAR-TOKEN-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-DAR-TOKEN-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-DAR-TOKEN-003:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-003:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-003:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-DAR-TOKEN-003:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-003:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-003:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-DAR-TOKEN-004:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-004:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-004:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-DAR-TOKEN-004:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-004:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-004:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-DAR-TOKEN-005:tier=core:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-005:tier=core:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-005:tier=core:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-DAR-TOKEN-005:tier=core:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-005:tier=core:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-005:tier=core:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-DAR-TOKEN-006:tier=core:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-006:tier=core:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-006:tier=core:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-DAR-TOKEN-006:tier=core:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-006:tier=core:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-006:tier=core:max_tier=rfp:requirement_tier=rfp"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-DAR-TOKEN-007:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-007:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-007:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-DAR-TOKEN-007:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-007:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-DAR-TOKEN-007:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-UIR-OV-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-UIR-OV-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-UIR-OV-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-UIR-OV-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-UIR-OV-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-UIR-OV-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-UIR-OV-002:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-UIR-OV-002:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-UIR-OV-002:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-UIR-OV-002:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-UIR-OV-002:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-UIR-OV-002:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-UIR-OV-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-UIR-OV-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-UIR-OV-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-UIR-OV-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-UIR-OV-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-UIR-OV-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-UIR-OV-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-UIR-OV-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-UIR-OV-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-UIR-OV-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-UIR-OV-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-UIR-OV-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-UIR-OV-005:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-UIR-OV-005:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-UIR-OV-005:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-UIR-OV-005:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-UIR-OV-005:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-UIR-OV-005:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-UIR-PROJ-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-UIR-PROJ-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-UIR-PROJ-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-UIR-PROJ-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-UIR-PROJ-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-UIR-PROJ-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-PER-OV-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-PER-OV-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-PER-OV-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-PER-OV-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-PER-OV-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-PER-OV-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-PER-MODE-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-PER-MODE-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-PER-MODE-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-PER-MODE-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-PER-MODE-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-PER-MODE-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-PER-LOG-001:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-PER-LOG-001:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-PER-LOG-001:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-PER-LOG-001:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-PER-LOG-001:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-PER-LOG-001:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-SFR-MIG-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-SFR-MIG-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-SFR-MIG-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-SFR-MIG-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-SFR-MIG-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-SFR-MIG-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-SFR-MIG-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-SFR-MIG-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-SFR-MIG-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-SFR-MIG-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-SFR-MIG-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-SFR-MIG-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-SFR-MIG-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-SFR-MIG-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-SFR-MIG-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-SFR-MIG-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-SFR-MIG-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-SFR-MIG-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-STR-A11Y-001:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-STR-A11Y-001:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-STR-A11Y-001:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-STR-A11Y-001:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-STR-A11Y-001:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-STR-A11Y-001:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-STR-A11Y-002:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-STR-A11Y-002:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-STR-A11Y-002:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-STR-A11Y-002:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-STR-A11Y-002:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-STR-A11Y-002:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-SER-XSS-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-SER-XSS-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-SER-XSS-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-SER-XSS-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-SER-XSS-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-SER-XSS-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-SER-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-SER-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-SER-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-SER-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-SER-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-SER-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-SER-CSP-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-SER-CSP-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-SER-CSP-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-SER-CSP-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-SER-CSP-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-SER-CSP-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-SER-DEP-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-SER-DEP-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-SER-DEP-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-SER-DEP-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-SER-DEP-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-SER-DEP-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-COR-CONST-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-COR-CONST-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-COR-CONST-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-COR-CONST-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-COR-CONST-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-COR-CONST-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-COR-CONST-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-COR-CONST-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-COR-CONST-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-COR-CONST-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-COR-CONST-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-COR-CONST-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-COR-CONST-003:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-COR-CONST-003:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-COR-CONST-003:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-COR-CONST-003:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-COR-CONST-003:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-COR-CONST-003:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-COR-CONST-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-COR-CONST-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-COR-CONST-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-COR-CONST-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-COR-CONST-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-COR-CONST-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-COR-CONST-005:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-COR-CONST-005:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-COR-CONST-005:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-COR-CONST-005:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-COR-CONST-005:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-COR-CONST-005:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[artifacts]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "requirement:requirement_id=G-COR-CONST-006:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/artifacts/glossary.md"
+kind = "requirement:requirement_id=G-COR-CONST-006:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "requirement:requirement_id=G-COR-CONST-006:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/web/src/"
+kind = "requirement:requirement_id=G-COR-CONST-006:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "requirement:requirement_id=G-COR-CONST-006:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/route-migration.md"
+kind = "requirement:requirement_id=G-COR-CONST-006:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-SFR-IA-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-SFR-IA-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-SFR-IA-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-SFR-IA-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-SFR-IA-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-SFR-IA-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-SFR-IA-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-SFR-IA-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-SFR-IA-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-SFR-IA-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-SFR-IA-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-SFR-IA-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-SFR-IA-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-SFR-IA-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-SFR-IA-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-SFR-IA-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-SFR-IA-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-SFR-IA-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-UIR-WF-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-UIR-WF-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-UIR-WF-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-UIR-WF-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-UIR-WF-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-UIR-WF-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-UIR-WF-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-UIR-WF-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-UIR-WF-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-UIR-WF-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-UIR-WF-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-UIR-WF-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-UIR-WF-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-UIR-WF-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-UIR-WF-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-UIR-WF-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-UIR-WF-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-UIR-WF-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-UIR-WF-004:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-UIR-WF-004:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-UIR-WF-004:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-UIR-WF-004:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-UIR-WF-004:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-UIR-WF-004:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-UIR-MODE-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-UIR-MODE-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-UIR-MODE-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-UIR-MODE-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-UIR-MODE-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-UIR-MODE-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-UIR-MODE-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-UIR-MODE-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-UIR-MODE-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-UIR-MODE-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-UIR-MODE-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-UIR-MODE-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-UIR-MODE-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-UIR-MODE-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-UIR-MODE-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-UIR-MODE-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-UIR-MODE-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-UIR-MODE-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-UIR-MODE-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-UIR-MODE-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-UIR-MODE-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-UIR-MODE-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-UIR-MODE-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-UIR-MODE-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-UIR-MODE-005:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-UIR-MODE-005:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-UIR-MODE-005:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-UIR-MODE-005:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-UIR-MODE-005:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-UIR-MODE-005:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-STR-COMP-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-STR-COMP-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-STR-COMP-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-STR-COMP-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-STR-COMP-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-STR-COMP-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-STR-COMP-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-STR-COMP-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-STR-COMP-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-STR-COMP-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-STR-COMP-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-STR-COMP-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-STR-COMP-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-STR-COMP-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-STR-COMP-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-STR-COMP-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-STR-COMP-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-STR-COMP-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-DAR-TOKEN-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-DAR-TOKEN-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-DAR-TOKEN-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-DAR-TOKEN-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-DAR-TOKEN-003:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-003:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-003:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-DAR-TOKEN-003:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-003:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-003:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-DAR-TOKEN-004:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-004:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-004:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-DAR-TOKEN-004:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-004:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-004:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-DAR-TOKEN-005:tier=core:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-005:tier=core:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-005:tier=core:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-DAR-TOKEN-005:tier=core:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-005:tier=core:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-005:tier=core:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-DAR-TOKEN-006:tier=core:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-006:tier=core:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-006:tier=core:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-DAR-TOKEN-006:tier=core:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-006:tier=core:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-006:tier=core:max_tier=rfp:requirement_tier=rfp"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-DAR-TOKEN-007:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-007:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-007:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-DAR-TOKEN-007:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-007:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-DAR-TOKEN-007:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-UIR-OV-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-UIR-OV-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-UIR-OV-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-UIR-OV-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-UIR-OV-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-UIR-OV-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-UIR-OV-002:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-UIR-OV-002:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-UIR-OV-002:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-UIR-OV-002:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-UIR-OV-002:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-UIR-OV-002:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-UIR-OV-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-UIR-OV-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-UIR-OV-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-UIR-OV-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-UIR-OV-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-UIR-OV-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-UIR-OV-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-UIR-OV-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-UIR-OV-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-UIR-OV-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-UIR-OV-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-UIR-OV-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-UIR-OV-005:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-UIR-OV-005:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-UIR-OV-005:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-UIR-OV-005:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-UIR-OV-005:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-UIR-OV-005:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-UIR-PROJ-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-UIR-PROJ-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-UIR-PROJ-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-UIR-PROJ-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-UIR-PROJ-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-UIR-PROJ-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-PER-OV-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-PER-OV-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-PER-OV-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-PER-OV-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-PER-OV-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-PER-OV-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-PER-MODE-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-PER-MODE-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-PER-MODE-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-PER-MODE-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-PER-MODE-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-PER-MODE-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-PER-LOG-001:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-PER-LOG-001:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-PER-LOG-001:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-PER-LOG-001:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-PER-LOG-001:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-PER-LOG-001:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-SFR-MIG-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-SFR-MIG-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-SFR-MIG-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-SFR-MIG-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-SFR-MIG-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-SFR-MIG-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-SFR-MIG-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-SFR-MIG-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-SFR-MIG-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-SFR-MIG-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-SFR-MIG-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-SFR-MIG-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-SFR-MIG-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-SFR-MIG-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-SFR-MIG-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-SFR-MIG-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-SFR-MIG-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-SFR-MIG-003:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-STR-A11Y-001:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-STR-A11Y-001:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-STR-A11Y-001:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-STR-A11Y-001:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-STR-A11Y-001:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-STR-A11Y-001:tier=core:max_tier=rfp:requirement_tier=product"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-STR-A11Y-002:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-STR-A11Y-002:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-STR-A11Y-002:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-STR-A11Y-002:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-STR-A11Y-002:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-STR-A11Y-002:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-SER-XSS-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-SER-XSS-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-SER-XSS-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-SER-XSS-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-SER-XSS-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-SER-XSS-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-SER-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-SER-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-SER-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-SER-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-SER-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-SER-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-SER-CSP-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-SER-CSP-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-SER-CSP-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-SER-CSP-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-SER-CSP-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-SER-CSP-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-SER-DEP-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-SER-DEP-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-SER-DEP-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-SER-DEP-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-SER-DEP-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-SER-DEP-001:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-COR-CONST-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-COR-CONST-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-COR-CONST-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-COR-CONST-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-COR-CONST-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-COR-CONST-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-COR-CONST-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-COR-CONST-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-COR-CONST-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-COR-CONST-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-COR-CONST-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-COR-CONST-002:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-COR-CONST-003:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-COR-CONST-003:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-COR-CONST-003:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-COR-CONST-003:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-COR-CONST-003:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-COR-CONST-003:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-COR-CONST-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-COR-CONST-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-COR-CONST-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-COR-CONST-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-COR-CONST-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-COR-CONST-004:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-COR-CONST-005:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-COR-CONST-005:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-COR-CONST-005:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-COR-CONST-005:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-COR-CONST-005:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-COR-CONST-005:tier=core:max_tier=rfp:requirement_tier=mvp"
+
+[[tests]]
+path = "## 1. 정보 아키텍처 (Information Architecture)"
+kind = "trace:requirement_id=G-COR-CONST-006:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/artifacts/glossary.md"
+kind = "trace:requirement_id=G-COR-CONST-006:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = ".gido/specs/gido-ux-refactor/design.md"
+kind = "trace:requirement_id=G-COR-CONST-006:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/web/src/"
+kind = "trace:requirement_id=G-COR-CONST-006:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/adr/2026-001-web-ux-refactor.md"
+kind = "trace:requirement_id=G-COR-CONST-006:tier=core:max_tier=rfp:requirement_tier=core"
+
+[[tests]]
+path = "docs/route-migration.md"
+kind = "trace:requirement_id=G-COR-CONST-006:tier=core:max_tier=rfp:requirement_tier=core"
+
+[constraints]
+forbidden_paths = []
+
+[whitelist]
+extensions = []
+paths = []
+
+[verification]
+passed = true
+summary = "generated from requirements.md; tier=core; max_tier=rfp"
+findings = []

@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+/* 5-tier Design Tokens (G-DAR-TOKEN-001~003 / gido-ux-refactor Phase 0) */
+@import "./styles/tokens/1-primitive.css";
+@import "./styles/tokens/2-reference.css";
+@import "./styles/tokens/3-system.css";
+@import "./styles/tokens/3-system-light.css";
+@import "./styles/tokens/4-component.css";
+@import "./styles/tokens/5-variant.css";
+
 /* Tailwind CSS 4 다크모드 설정 (G-SFR-DARK-001) */
 @variant dark (&:where(.dark, .dark *));
 

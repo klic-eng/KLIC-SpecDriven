@@ -308,3 +308,177 @@ UI 개발 시 CSS 프레임워크 결정이 spec 작성 단계(Q9-CSS)에서 이
 # 규칙 K-HARNESS-001~004 생성
 # 학습 통계 갱신
 ```
+
+---
+
+## Phase 0 회고 — gido-ux-refactor (2026-05-23)
+
+**범위**: T0-1~T0-7 (브랜치 + shadcn + 5계층 토큰 + 거버넌스 CI)
+**Iteration**: 각 build 사이클 1회씩 (T0-3~6, T0-2, T0-7) — 모두 첫 시도 verify PASS
+**테스트 증가**: 신규 60건 (tokens 31, button 5, card 4, governance 20)
+
+### 발견 패턴 (Phase 1+에서 재발 가능성 높은 순)
+
+1. **Vite Path Alias Triple-Sync (확률 매우 높음)**
+   `@/*` 별칭은 3곳 동시 설정 필요: `vite.config.ts`, `vitest.config.ts`, `tsconfig.app.json`.
+   - 증상: 빌드는 통과하지만 vitest는 `Failed to resolve import "@/lib/utils"` 발생
+   - 원인: vitest defineConfig는 vite.config의 resolve를 자동 상속하지 않음
+   - 학습: 향후 새 path alias 추가 시 3곳 체크리스트 강제. K-INV-001 단일 정규소스 원칙의 도구 한계 케이스.
+
+2. **5계층 토큰 — Component 레이어 색 누수 (확률 높음)**
+   Component 레이어가 Primitive 색(`--color-black`)을 직접 참조하면 다크/라이트 테마 전환 시 깨짐.
+   - 발견: T0-6 mini-verify 단계의 1건 실패 (29/30)
+   - 해결: System 레이어에 `--bg-overlay` 신설 → Component가 그것을 참조
+   - 학습: Component/Variant 레이어에서 색 토큰은 **항상 System/Reference 경유**. 사이즈/라디우스/z-index는 Primitive 직접 OK. tokens.test.ts의 정규식이 이 규칙을 강제하므로 향후 회귀 자동 방지됨.
+
+3. **shadcn react-refresh 룰 충돌 (Phase 4에서 재발 확실)**
+   shadcn 표준 패턴(`export { Button, buttonVariants }`)이 `react-refresh/only-export-components` 룰을 위반.
+   - 현 상태: button.tsx에서 1건. Phase 4 (Tabs/Table/Dialog 등 8개 추가) 시 8배 증가 예상.
+   - 권장: `eslint.config.js`에 `src/components/ui/**` 한해 룰 완화 또는 `cva` 별도 파일 분리 컨벤션. Phase 4 진입 전 결정 필요.
+
+4. **GitHub Actions 최소 권한 (확률 중간)**
+   기본 작성 시 `pull-requests: write`로 시작 → 실제 필요는 `read`인 경우 다수.
+   - 학습: workflow 작성 후 "이 워크플로우가 실제로 PR에 쓰기 작업을 하는가?" 확인 단계 추가.
+
+5. **사전 존재 회귀 판별 패턴 (검증 도구로 활용)**
+   `git stash && bun run test && git stash pop` — 실패 테스트가 본 작업 도입인지 base 브랜치 잔재인지 판별.
+   - 학습: verify 게이트가 적대적 모드로 동작할 때 이 기법으로 "사전 존재 vs 신규 회귀" 분류. 본 사이클에서 MarkdownRenderer.test.tsx 1건이 사전 존재로 분류됨.
+
+6. **shadcn 수동 스캐폴드 > CLI (에이전트 환경 한정)**
+   `bunx shadcn@latest init`은 인터랙티브 프롬프트 발생 → 비대화형 에이전트 환경에서 멈춤.
+   - 학습: 에이전트가 shadcn 컴포넌트 추가 시 공식 소스를 수동 복사. components.json + utils.ts + 의존성만 설치하면 동일 결과.
+
+### 반복 이슈
+없음 (Phase 0은 첫 Phase).
+
+### Trace Gap (Requirement Coverage MISSING/FAIL)
+- G-STR-COMP-003 (표준 컴포넌트 10개) — 의도된 phasing으로 DEFERRED. Phase 4 (T4-1)에서 해소 예정. trace gap 아님.
+
+### Phase 8 머지 직전 잔여 (Should Fix 3건)
+1. `button.tsx:63` — react-refresh 룰 (위 패턴 #3 참조)
+2. `.github/workflows/token-governance.yml:18` — permissions 강등
+3. `MarkdownRenderer.test.tsx` — 사전 존재 실패 (본 리팩토링 무관)
+
+---
+
+## Phase 1 회고 — gido-ux-refactor (2026-05-23)
+
+**범위**: T1-1~T1-5 (라우트 매핑 + 리다이렉트 + 5뷰 라우터 + 사이드바 + App.tsx 위임)
+**Iteration**: 1/3 (첫 시도 PASS)
+**테스트 증가**: 신규 43건 (redirects 22, AppRouter 11, Sidebar 10) — 누적 131건
+
+### 발견 패턴
+
+1. **NavLink aria-current는 정적 prop만 지원 (확률 높음)**
+   react-router-dom v7의 `NavLink`는 `aria-current`를 render function으로 전달 불가. 정적 문자열/boolean만 허용.
+   - 증상: TS2322 타입 에러
+   - 해결: `NavLink`의 기본 `isActive → aria-current="page"` 자동 동작에 의존. className/style만 render function 사용.
+   - 학습: 향후 NavLink + aria-current 커스텀이 필요하면 wrapper 컴포넌트로 격리.
+
+2. **Layout children / Outlet 이중 모드 (확률 중간)**
+   v2에서는 `<Layout><AppRouter /></Layout>` (children) 패턴, v1에서는 `<Route element={<Layout />}><Outlet /></Route>` 패턴.
+   - 해결: `{children ?? <Outlet />}` — children 우선, 없으면 Outlet.
+   - 학습: 레이아웃 전환기에 유용. Phase 6에서 children 전용으로 단순화 가능.
+
+3. **V1_TO_V2 정적/동적 분리 순서 민감 (Phase 1 한정)**
+   정적 경로(`/specs/steering`)가 동적 경로(`/specs/:id/:phase`)보다 먼저 와야 올바르게 매칭됨.
+   - 증상: `/specs/steering`이 `:id/:phase`에 먼저 매칭
+   - 해결: redirects.ts에서 특정 경로를 일반 경로 앞에 배치
+   - 학습: React Router v7은 선언 순서대로 매칭. 명시적 경로 > 동적 세그먼트 순서 강제.
+
+4. **react-refresh/only-export-components 지속 (Phase 0에서 이어짐)**
+   Layout.tsx에서 `useSidebar` 훅 + `Layout` 컴포넌트 동시 export. Phase 0 패턴 #3과 동일.
+   - 상태: Phase 4에서 해소 예정 (useSidebar → hooks/useSidebar.ts 분리)
+   - 비고: 버튼은 `button.variants.ts` 분리로 해결됨. 레이아웃은 훅 분리로 해결.
+
+### 반복 이슈
+- `Layout.tsx:12` — react-refresh/only-export-components: Phase 0에서 최초 식별, Phase 1에서 지속 (2 Phase 연속). Phase 4 분리 전까지 추적.
+
+### Trace Gap (Requirement Coverage MISSING/FAIL)
+없음. Phase 1 verify PASS — 모든 요구사항 AC 충족.
+
+### Phase 0→1 학습 전이 확인
+- Phase 0 패턴 #1 (Vite Alias Triple-Sync): Phase 1에서 신규 alias 없어 미발생. Phase 2+에서 라이브러리 추가 시 재주의.
+- Phase 0 패턴 #3 (react-refresh): Phase 1에서 Layout.tsx로 확산. Phase 4 일괄 해소 필요.
+
+---
+
+## Phase 2 회고 — gido-ux-refactor (2026-05-23)
+
+**범위**: T2-1~T2-4 (9단계 데이터 모델 + WorkflowStrip 컴포넌트)
+**Iteration**: 1/3 (첫 시도 PASS)
+**테스트 증가**: 신규 16건 (useWorkflow 8, WorkflowStrip 8) — 누적 147건
+
+### 발견 패턴
+
+1. **role 중복 시 link role 소실 (확률 높음)**
+   `<Link role="listitem">`은 implicit `link` role을 덮어씀 → `getByRole("link")`가 작동하지 않음.
+   - 증상: 테스트에서 `getAllByRole("link")` 반환 0건
+   - 해결: 외부 `<div role="listitem">` + 내부 `<Link>` 분리. link role 유지.
+   - 학습: ARIA role은 exclusive. 하나의 요소에 implicit role + explicit role 충돌 시 explicit가 승리. 향후 링크+리스트아이템 조합은 항상 wrapper 분리.
+
+2. **data-testid 분기와 getAllByTestId regex (확률 중간)**
+   active 상태 카드에 `stage-card-active`, 비활성에 `stage-card`를 부여하면 `getAllByTestId("stage-card")`는 active 카드를 누락.
+   - 해결: `getAllByTestId(/^stage-card/)` 정규식 사용으로 두 testid 모두 매칭.
+   - 학습: 상태별 testid 분기 시 조회 패턴도 regex로 통합 필요.
+
+3. **정적 ICON_MAP → lucide 연결 (Phase 3+에서 재사용)**
+   아이콘 문자열(데이터 모델) → 컴포넌트 맵핑을 별도 `ICON_MAP` 상수로 분리.
+   - 학습: 이 패턴은 Phase 3 KpiCard, Phase 5 ModeToggle 등에서도 동일 구조 재사용 가능.
+
+### 반복 이슈
+없음. Phase 2는 Phase 0/1과 무관한 신규 파일만 생성.
+
+### Trace Gap
+없음. Phase 2 verify PASS — 모든 요구사항 AC 충족.
+
+### Phase 1→2 학습 전이 확인
+- Phase 1 패턴 #1 (NavLink aria-current): Phase 2에서 Link wrapper 분리로 선제 회피. 학습 적용됨.
+- Phase 0 패턴 #1 (Vite Alias Triple-Sync): Phase 2에서 @/ alias 사용. 3곳 이미 설정되어 있어 미발생.
+
+---
+
+## Phase 3 회고 — gido-ux-refactor (2026-05-23)
+
+**범위**: T3-1~T3-3 (KpiCard + KPI 8종 데이터 + Overview 레이아웃)
+**Iteration**: 1/3 (첫 시도 PASS)
+**테스트 증가**: 신규 16건 (KpiCard 7, useKpiData 5, Overview 4) — 누적 163건
+
+### 발견 패턴
+
+1. **플레이스홀더→실제 구현 전환 회귀 (확률 높음)**
+   Phase 1 placeholder 페이지의 textContent에 의존하는 테스트는 Phase 3에서 페이지가 실제 컴포넌트를 렌더하면 깨짐.
+   - 증상: AppRouter.test.tsx `/overview/i` textContent 매칭 실패
+   - 해결: `data-view` 속성 기반으로 전환. 페이지 컨텐츠 변화에 무관.
+   - 학습: placeholder 페이지 테스트는 항상 `data-*` 속성 기반으로 작성. textContent 매칭은 내용 확정 후에만 사용.
+
+2. **단위 없는 메트릭의 unit 빈 문자열 (확률 중간)**
+   count-type KPI는 `unit: ""`. `toBeTruthy()`로 검사하면 실패.
+   - 학습: KPI 메타데이터 검증 시 `toBeDefined()` 사용. truthy는 non-empty string에만.
+
+### 반복 이슈
+없음.
+
+### Trace Gap
+없음.
+
+---
+
+## Phase 4 회고 — gido-ux-refactor (2026-05-23)
+
+**범위**: T4-1~T4-3 (shadcn 8개 + 색 감지 + AiBadge)
+**Iteration**: 1/3 (첫 시도 PASS)
+**테스트 증가**: 신규 11건 (no-hardcoded-colors 7, AiBadge 4) — 누적 174건
+
+### 발견 패턴
+
+1. **shadcn react-refresh 예상 이슈 미발생**
+   Phase 0에서 "Phase 4에서 8배 증가"로 예상했던 react-refresh 위반은 미발생.
+   학습: react-refresh/only-export-components는 function components만 검사. cva variants, types는 해당 없음.
+
+2. **Radix 의존성 사전 설치 필요**
+   shadcn 컴포넌트 추가 전 필요한 @radix-ui/* 패키지를 먼저 설치해야 함.
+   학습: shadcn 컴포넌트 추가 시 1) Radix 설치 → 2) 파일 복사 순서.
+
+### 반복 이슈
+없음.

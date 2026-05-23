@@ -1,0 +1,51 @@
+/**
+ * Layer 3 — System Tokens (semantic, dark default)
+ * G-DAR-TOKEN-001, G-DAR-TOKEN-003
+ *
+ * 의미 토큰. 다크 모드를 기본으로 정의한다.
+ * 라이트 모드 전환은 3-system-light.css 에서 [data-theme=light] 로 재정의.
+ * 거버넌스: 디자인 시스템 오너 + PR 리뷰 1인.
+ * 참조: Reference 레이어 우선, 필요 시 Primitive.
+ */
+:root {
+  /* Surface — backgrounds */
+  --bg-base:     var(--brand-neutral-950);
+  --bg-surface:  var(--brand-neutral-900);
+  --bg-elevated: var(--brand-neutral-800);
+  --bg-inset:    var(--brand-neutral-950);
+
+  /* Text */
+  --text-primary:   var(--brand-neutral-50);
+  --text-secondary: var(--brand-neutral-200);
+  --text-muted:     var(--brand-neutral-400);
+  --text-inverse:   var(--brand-neutral-900);
+  --text-on-brand:  var(--color-white);
+
+  /* Border */
+  --border-default: var(--brand-neutral-700);
+  --border-subtle:  var(--brand-neutral-800);
+  --border-strong:  var(--brand-neutral-600);
+  --border-focus:   var(--brand-primary);
+
+  /* Status — semantic intents bound to brand intents */
+  --status-success: var(--brand-accent);
+  --status-success-bg: color-mix(in srgb, var(--brand-accent) 15%, transparent);
+  --status-warning: var(--brand-warning);
+  --status-warning-bg: color-mix(in srgb, var(--brand-warning) 15%, transparent);
+  --status-danger:  var(--brand-danger);
+  --status-danger-bg: color-mix(in srgb, var(--brand-danger) 15%, transparent);
+  --status-info:    var(--brand-primary);
+  --status-info-bg: color-mix(in srgb, var(--brand-primary) 15%, transparent);
+
+  /* Brand-on-surface */
+  --brand-on-surface: var(--brand-primary);
+
+  /* Focus ring */
+  --ring-focus: var(--brand-primary);
+
+  /* Overlays (dialog backdrop, scrim) */
+  --bg-overlay: color-mix(in srgb, var(--brand-neutral-950) 60%, transparent);
+
+  /* Tooltip surface */
+  --bg-tooltip: var(--brand-neutral-700);
+}

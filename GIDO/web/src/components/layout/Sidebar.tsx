@@ -1,85 +1,99 @@
-import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, FileText, Scale, RefreshCw, Search, Sparkles, Network, LogOut, User, Wrench, Boxes, Share2, BookOpen, FolderTree } from 'lucide-react';
-import clsx from 'clsx';
-import { useAuth } from '../../contexts/AuthContext';
-import { parseJwt } from '../../utils/jwt';
+import { NavLink } from "react-router-dom";
+import {
+  LayoutDashboard,
+  GitBranch,
+  ShieldCheck,
+  Cpu,
+  FolderKanban,
+} from "lucide-react";
 
-const navItems = [
-  { to: '/', icon: LayoutDashboard, label: '대시보드' },
-  { to: '/specs', icon: FileText, label: '스펙 목록' },
-  { to: '/quality', icon: Wrench, label: '품질 도구' },
-  { to: '/impact', icon: Network, label: '영향 분석' },
-  { to: '/search', icon: Search, label: '검색' },
-  { to: '/muse', icon: Sparkles, label: 'MUSE 스킬 진화' },
-  { to: '/copula', icon: Share2, label: '지식 그래프' },
-  { to: '/context', icon: FolderTree, label: '프로젝트 맵' },
-  { to: '/fde', icon: Boxes, label: 'FDE 프로토타입' },
-  { to: '/constitution', icon: Scale, label: '헌법 준수' },
-  { to: '/sync', icon: RefreshCw, label: '동기화 현황' },
-  { to: '/guide', icon: BookOpen, label: '가이드' },
-];
+/**
+ * Sidebar — gido-ux-refactor Phase 1
+ *
+ * fulfills: G-SFR-IA-001 (5뷰 최상위), G-SFR-MIG-001 (v1 제거)
+ * 5개 뷰: Overview, Workflow, Quality & Compliance, AI Engines, Projects
+ * --sidebar-* 토큰 (4-component.css) 사용.
+ */
 
-export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
-  const { user, logout } = useAuth();
+const NAV_ITEMS = [
+  { to: "/", icon: LayoutDashboard, label: "Overview", end: true },
+  { to: "/workflow", icon: GitBranch, label: "Workflow", end: false },
+  { to: "/quality", icon: ShieldCheck, label: "Quality & Compliance", end: true },
+  { to: "/engines", icon: Cpu, label: "AI Engines", end: false },
+  { to: "/projects", icon: FolderKanban, label: "Projects", end: false },
+] as const;
 
-  const email = user?.credential ? parseJwt(user.credential).email || 'Unknown' : 'Unknown';
+interface SidebarProps {
+  onNavigate?: () => void;
+}
 
+export function Sidebar({ onNavigate }: SidebarProps) {
   return (
-    <aside className="w-56 bg-gray-50 dark:bg-gray-800/50 border-r border-gray-200 dark:border-gray-700 flex flex-col h-full">
+    <aside
+      className="flex flex-col h-full"
+      style={{
+        width: "14rem",
+        backgroundColor: "var(--sidebar-bg)",
+        color: "var(--sidebar-fg)",
+      }}
+    >
       {/* 로고 */}
-      <div className="h-16 flex items-center px-4 border-b border-gray-200 dark:border-gray-700">
+      <div
+        className="h-16 flex items-center px-4 border-b"
+        style={{ borderColor: "var(--border-default)" }}
+      >
         <span className="text-xl font-bold bg-gradient-to-r from-green-500 to-blue-500 bg-clip-text text-transparent">
           GIDO
         </span>
-        <span className="ml-2 text-sm text-gray-500 dark:text-gray-400">Spec-Driven CLI</span>
+        <span className="ml-2 text-xs" style={{ color: "var(--text-muted)" }}>
+          Operations Center
+        </span>
       </div>
 
-      {/* 네비게이션 */}
-      <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-        {navItems.map(({ to, icon: Icon, label }) => (
+      {/* 5뷰 네비게이션 */}
+      <nav
+        role="navigation"
+        aria-label="Main navigation"
+        className="flex-1 p-3 space-y-1 overflow-y-auto"
+      >
+        {NAV_ITEMS.map(({ to, icon: Icon, label, end }) => (
           <NavLink
             key={to}
             to={to}
-            end={to === '/'}
+            end={end}
             onClick={onNavigate}
             className={({ isActive }) =>
-              clsx(
-                'flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors',
-                isActive
-                  ? 'bg-blue-500 text-white'
-                  : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
-              )
+              [
+                "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors text-sm font-medium",
+                isActive ? "sidebar-active" : "",
+              ].join(" ")
             }
+            style={({ isActive }: { isActive: boolean }) => ({
+              backgroundColor: isActive
+                ? "var(--sidebar-bg-active)"
+                : "transparent",
+              color: isActive
+                ? "var(--sidebar-fg-active)"
+                : "var(--sidebar-fg)",
+              borderLeft: isActive
+                ? "3px solid var(--sidebar-border-active)"
+                : "3px solid transparent",
+            })}
           >
-            <Icon className="w-5 h-5" />
-            <span className="font-medium">{label}</span>
+            <Icon className="w-5 h-5 shrink-0" />
+            <span>{label}</span>
           </NavLink>
         ))}
       </nav>
 
-      {/* 사용자 정보 및 로그아웃 */}
-      <div className="border-t border-gray-200 dark:border-gray-700">
-        <div className="px-4 py-3 flex items-center gap-2 text-sm">
-          <User className="w-4 h-4 text-gray-400" />
-          <span className="text-gray-600 dark:text-gray-300 truncate" title={email}>
-            {email}
-          </span>
-        </div>
-
-        <button
-          onClick={logout}
-          className="w-full flex items-center gap-3 px-4 py-3 text-gray-600 dark:text-gray-300 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-600 dark:hover:text-red-400 transition-colors focus-visible:ring-2 focus-visible:ring-offset-1"
-          aria-label="로그아웃"
-        >
-          <LogOut className="w-5 h-5" />
-          <span className="font-medium">로그아웃</span>
-        </button>
-
-        <div className="px-4 py-2">
-          <p className="text-xs text-gray-400 dark:text-gray-500">
-            GIDO {import.meta.env.VITE_APP_VERSION || 'dev'}
-          </p>
-        </div>
+      {/* 버전 */}
+      <div
+        className="border-t px-4 py-2"
+        style={{ borderColor: "var(--border-default)" }}
+      >
+        <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+          GIDO {import.meta.env.VITE_APP_VERSION || "dev"}
+        </p>
       </div>
     </aside>
   );

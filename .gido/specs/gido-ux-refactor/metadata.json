@@ -1,0 +1,28 @@
+{
+  "spec_id": "gido-ux-refactor",
+  "name": "GIDO Web UX Refactoring",
+  "version": "0.1.0",
+  "tier": "core",
+  "status": "draft",
+  "created_at": "2026-05-23",
+  "updated_at": "2026-05-23",
+  "owner": "acc0mplish",
+  "owner_email": "llm-claude@klic.co.kr",
+  "tags": ["web", "ux", "frontend", "refactor", "operations-center"],
+  "related": {
+    "adr": ["docs/adr/2026-001-web-ux-refactor.md"],
+    "design": "design.md",
+    "tasks": "tasks.md",
+    "acceptance": "acceptance.md"
+  },
+  "tier_definition": {
+    "mvp": "5뷰 IA + 9단계 워크플로우 띠 + shadcn 기본 컴포넌트 + 라우트 매핑",
+    "core": "MVP + Operator/Developer 토글 + 5-tier 토큰 + 다크모드 + Overview 전체 위젯",
+    "product": "라이트 모드 + 멀티브랜드 Reference 레이어 + 호버 미니맵 + 접근성 AA",
+    "rfp": "Native 포팅용 토큰 JSON export + 화이트라벨 빌드"
+  },
+  "compliance": {
+    "constitution": ["K-TDD-001", "K-TDD-002", "K-SPEC-002", "K-SPEC-004", "K-INV-001", "K-INV-002", "K-INV-003", "K-INV-007"],
+    "k_law": ["K-LAW_004", "K-LAW_018"]
+  }
+}

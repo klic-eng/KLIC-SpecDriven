@@ -1,0 +1,74 @@
+/**
+ * Layer 1 — Primitive Tokens
+ * G-DAR-TOKEN-001 / K-INV-001
+ *
+ * 절대값 (브랜드·테마 무관). 다른 토큰 레이어에 의존하지 않는다.
+ * 거버넌스: 디자인 시스템 오너만 수정 가능.
+ */
+:root {
+  /* Color — Slate (neutral) */
+  --color-slate-50:  #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+  --color-slate-950: #020617;
+
+  /* Color — Blue (informational) */
+  --color-blue-50:  #eff6ff;
+  --color-blue-400: #60a5fa;
+  --color-blue-500: #3b82f6;
+  --color-blue-600: #2563eb;
+  --color-blue-700: #1d4ed8;
+
+  /* Color — Emerald (success) */
+  --color-emerald-400: #34d399;
+  --color-emerald-500: #10b981;
+  --color-emerald-600: #059669;
+
+  /* Color — Amber (warning) */
+  --color-amber-400: #fbbf24;
+  --color-amber-500: #f59e0b;
+  --color-amber-600: #d97706;
+
+  /* Color — Red (danger) */
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+  --color-red-600: #dc2626;
+
+  /* Color — Purple (accent option) */
+  --color-purple-500: #a855f7;
+  --color-purple-600: #9333ea;
+
+  /* Color — Neutral */
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  /* Sizing — base 4px scale */
+  --size-1:  0.25rem;
+  --size-2:  0.5rem;
+  --size-3:  0.75rem;
+  --size-4:  1rem;
+  --size-6:  1.5rem;
+  --size-8:  2rem;
+  --size-12: 3rem;
+  --size-16: 4rem;
+
+  /* Radius */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-full: 9999px;
+
+  /* Z-index */
+  --z-base: 0;
+  --z-dropdown: 1000;
+  --z-overlay: 1100;
+  --z-modal: 1200;
+  --z-toast: 1300;
+}
