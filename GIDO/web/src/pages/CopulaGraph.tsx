@@ -98,7 +98,22 @@ const FALLBACK_GRAPH: GraphResponse = {
 };
 
 interface ClusterResponse {
-  clusters: { id: string; name: string; node_count: number; edge_count: number; density: number }[];
+  clusters: ClusterItem[];
+}
+
+interface ClusterItem {
+  id: string;
+  name: string;
+  node_count: number;
+  edge_count: number;
+  density: number;
+  layout?: {
+    x: number;
+    y: number;
+    radius: number;
+    ring: number;
+    angle: number;
+  };
 }
 
 interface RelationshipResponse {
@@ -591,7 +606,7 @@ function RightInspector({
 }: {
   selectedNode?: CopulaNode;
   relationships: { type: string; count: number }[];
-  clusters: { id: string; name: string; node_count: number; edge_count: number; density: number }[];
+  clusters: ClusterItem[];
 }) {
   return (
     <aside data-testid="copula-inspector" className="rounded-lg border p-4 space-y-4" style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}>
@@ -622,6 +637,7 @@ function RightInspector({
 
       <section>
         <h3 className="text-sm font-semibold mb-2" style={{ color: "var(--text-primary)" }}>클러스터 정보</h3>
+        <ClusterLayoutMap clusters={clusters} />
         <div className="space-y-2">
           {clusters.slice(0, 4).map((cluster) => (
             <div key={cluster.id} className="rounded border p-2 text-xs" style={{ borderColor: "var(--border-default)" }}>
@@ -637,6 +653,57 @@ function RightInspector({
         </div>
       </section>
     </aside>
+  );
+}
+
+function ClusterLayoutMap({ clusters }: { clusters: ClusterItem[] }) {
+  const positioned = clusters.filter((cluster) => cluster.layout).slice(0, 18);
+  if (positioned.length === 0) {
+    return null;
+  }
+
+  const xs = positioned.map((cluster) => cluster.layout?.x ?? 0);
+  const ys = positioned.map((cluster) => cluster.layout?.y ?? 0);
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const minY = Math.min(...ys);
+  const maxY = Math.max(...ys);
+  const spanX = Math.max(maxX - minX, 1);
+  const spanY = Math.max(maxY - minY, 1);
+
+  return (
+    <div
+      data-testid="copula-cluster-layout-map"
+      className="relative mb-3 h-40 overflow-hidden rounded border"
+      style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-elevated)" }}
+    >
+      {positioned.map((cluster, index) => {
+        const layout = cluster.layout!;
+        const left = 12 + ((layout.x - minX) / spanX) * 76;
+        const top = 12 + ((layout.y - minY) / spanY) * 76;
+        const size = Math.max(16, Math.min(44, layout.radius));
+        return (
+          <div
+            key={cluster.id}
+            className="absolute grid place-items-center rounded-full text-[10px] font-semibold"
+            title={`${cluster.name}: ${cluster.node_count}`}
+            style={{
+              left: `${left}%`,
+              top: `${top}%`,
+              width: size,
+              height: size,
+              marginLeft: -size / 2,
+              marginTop: -size / 2,
+              backgroundColor: chartColor(index),
+              color: "white",
+              boxShadow: "0 8px 18px rgba(0,0,0,0.18)",
+            }}
+          >
+            {cluster.node_count}
+          </div>
+        );
+      })}
+    </div>
   );
 }
 

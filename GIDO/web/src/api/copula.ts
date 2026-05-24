@@ -41,6 +41,18 @@ export interface GraphStats {
   total_communities: number;
   nodes_by_type: Record<string, number>;
   edges_by_type: Record<string, number>;
+  quality?: GraphQualityStats;
+}
+
+export interface GraphQualityStats {
+  raw_nodes: number;
+  raw_edges: number;
+  visible_nodes: number;
+  visible_edges: number;
+  orphan_nodes_filtered: number;
+  duplicate_nodes_merged: number;
+  low_value_nodes_filtered: number;
+  dangling_edges_filtered: number;
 }
 
 export interface GraphResponse {
