@@ -40,6 +40,58 @@ body {
   min-height: 100vh;
 }
 
+.sidebar-nav-link {
+  transition:
+    transform 180ms ease-out,
+    background-color 180ms ease-out,
+    color 180ms ease-out;
+}
+
+.sidebar-nav-link:hover {
+  transform: translateY(-2px);
+}
+
+[data-sidebar-branch-group] {
+  --sidebar-branch-color: var(--border-default);
+  --sidebar-branch-hover-color: var(--text-muted);
+}
+
+[data-sidebar-branch-group][data-state="active"] {
+  --sidebar-branch-color: var(--sidebar-border-active);
+  --sidebar-branch-hover-color: var(--sidebar-border-active);
+}
+
+[data-sidebar-branch-group]:hover {
+  --sidebar-branch-color: var(--sidebar-branch-hover-color);
+}
+
+[data-sidebar-branch-line] path {
+  stroke: var(--sidebar-branch-color);
+  transition: stroke 180ms ease-out;
+}
+
+[data-sidebar-branch-item] {
+  transition: transform 180ms ease-out;
+}
+
+[data-sidebar-branch-item]:hover {
+  transform: translateY(-2px);
+}
+
+[data-sidebar-branch-item] .sidebar-nav-link:hover {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-nav-link,
+  .sidebar-nav-link:hover,
+  [data-sidebar-branch-item],
+  [data-sidebar-branch-item]:hover {
+    transform: none;
+    transition: none;
+  }
+}
+
 /* 글꼴 */
 .font-serif {
   font-family: Georgia, "Times New Roman", Times, serif;

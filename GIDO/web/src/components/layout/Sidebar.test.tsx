@@ -102,6 +102,71 @@ describe("Sidebar (v2 — 5뷰)", () => {
     expect(screen.getByRole("link", { name: /muse/i })).toHaveAttribute("aria-current", "page");
   });
 
+  it("draws a connected branch line for every sub-nav item", () => {
+    renderAt("/");
+    const navigation = screen.getByRole("navigation");
+    const branchItems = screen
+      .getAllByRole("link")
+      .filter((link) => link.getAttribute("data-level") === "child")
+      .map((link) => link.closest("[data-sidebar-branch-item]"));
+
+    expect(
+      navigation.querySelectorAll("[data-sidebar-branch-group]"),
+    ).toHaveLength(3);
+    expect(navigation.querySelectorAll("[data-sidebar-branch-line]")).toHaveLength(3);
+    expect(navigation.querySelectorAll("[data-sidebar-branch-path]")).toHaveLength(SUB_NAV.length);
+    expect(branchItems).toHaveLength(SUB_NAV.length);
+    branchItems.forEach((branchItem) => {
+      expect(branchItem).toBeTruthy();
+      expect(branchItem).toHaveClass("pl-7");
+    });
+  });
+
+  it("does not render icons before workflow, analysis, AI engines, and projects", () => {
+    renderAt("/");
+
+    ["Workflow", "Analysis", "AI Engines", "Projects"].forEach((label) => {
+      const link = screen.getByRole("link", { name: exactLabel(label) });
+      expect(link.querySelector("svg")).toBeNull();
+    });
+  });
+
+  it("draws an active connector line for the selected sub-nav item", () => {
+    renderAt("/engines/muse");
+    const activeChild = screen.getByRole("link", { name: /muse/i });
+    const branchItem = activeChild.closest("[data-sidebar-branch-item]");
+    const branchGroup = activeChild.closest("[data-sidebar-branch-group]");
+
+    expect(activeChild).toHaveAttribute("data-level", "child");
+    expect(activeChild).toHaveAttribute("data-state", "active");
+    expect(activeChild).toHaveClass("rounded-lg");
+    expect(activeChild).not.toHaveClass("rounded-l-none");
+    expect(activeChild).toHaveClass("sidebar-nav-link");
+    expect(branchGroup).toHaveAttribute("data-state", "active");
+    expect(branchGroup!.querySelector("[data-sidebar-branch-line]")).toBeTruthy();
+    expect(
+      Array.from(branchGroup!.querySelectorAll("[data-sidebar-branch-path]")).every(
+        (path) => path.getAttribute("data-sidebar-branch-path") === "active",
+      ),
+    ).toBe(true);
+    expect(branchItem).toHaveClass("pl-7");
+  });
+
+  it("keeps active parent state scoped to the selected sub-nav group", () => {
+    renderAt("/workflow/analyze-gap");
+    expect(screen.getByRole("link", { name: /^analysis$/i })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: /gap analysis/i })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: /^workflow$/i })).not.toHaveAttribute(
+      "aria-current",
+    );
+  });
+
   it("does not render any v1 page links", () => {
     renderAt("/");
     const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
