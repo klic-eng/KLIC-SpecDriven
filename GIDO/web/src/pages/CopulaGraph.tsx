@@ -113,31 +113,46 @@ interface ClusterItem {
   };
 }
 
-interface RelationshipResponse {
-  relationships: { type: string; count: number }[];
-}
-
 export default function CopulaGraph() {
   const [selectedId, setSelectedId] = useState("gido");
   const [graphMode, setGraphMode] = useState<CopulaGraphMode>("classified");
+  const [showFilters, setShowFilters] = useState(false);
+  const [typeFilters, setTypeFilters] = useState<string[]>([]);
+  const [clusterFilter, setClusterFilter] = useState("all");
+  const [searchFilter, setSearchFilter] = useState("");
+  const [minConfidence, setMinConfidence] = useState(0);
   const graphQuery = useQuery({ queryKey: ["copula-graph"], queryFn: () => copulaApi.graph(), refetchInterval: 60_000 });
   const clustersQuery = useQuery({ queryKey: ["copula-clusters"], queryFn: () => fetchApi<ClusterResponse>("/copula/clusters") });
-  const relationshipsQuery = useQuery({ queryKey: ["copula-relationships"], queryFn: () => fetchApi<RelationshipResponse>("/copula/relationships") });
 
   const graph = graphQuery.data ?? FALLBACK_GRAPH;
-  const selectedNode = graph.nodes.find((node) => node.id === selectedId) ?? graph.nodes[0];
-  const relationships = relationshipsQuery.data?.relationships ?? Object.entries(graph.stats.edges_by_type).map(([type, count]) => ({ type, count }));
-  const clusters = clustersQuery.data?.clusters ?? graph.communities.map((c) => ({ id: c.id, name: c.label, node_count: c.node_count, edge_count: c.node_ids.length * 2, density: c.cohesion }));
+  const rawClusters = clustersQuery.data?.clusters ?? graph.communities.map((c) => ({ id: c.id, name: c.label, node_count: c.node_count, edge_count: c.node_ids.length * 2, density: c.cohesion }));
+  const availableTypes = useMemo(() => sortedNodeTypes(graph.nodes), [graph.nodes]);
+  const availableClusters = useMemo(() => sortedClusters(graph.communities), [graph.communities]);
+  const filteredGraph = useMemo(
+    () => filterGraph(graph, { typeFilters, clusterFilter, searchFilter, minConfidence }),
+    [clusterFilter, graph, minConfidence, searchFilter, typeFilters],
+  );
+  const relationships = useMemo(
+    () => Object.entries(filteredGraph.stats.edges_by_type).map(([type, count]) => ({ type, count })),
+    [filteredGraph.stats.edges_by_type],
+  );
+  const clusters = useMemo(
+    () => filteredClusters(filteredGraph, rawClusters),
+    [filteredGraph, rawClusters],
+  );
+  const activeFilterCount =
+    typeFilters.length + (clusterFilter === "all" ? 0 : 1) + (searchFilter.trim() ? 1 : 0) + (minConfidence > 0 ? 1 : 0);
+  const selectedNode = filteredGraph.nodes.find((node) => node.id === selectedId) ?? filteredGraph.nodes[0];
 
   const classified = useMemo(
-    () => buildClassifiedFlow(graph.nodes, selectedNode?.id),
-    [graph.nodes, selectedNode?.id],
+    () => buildClassifiedFlow(filteredGraph.nodes, selectedNode?.id),
+    [filteredGraph.nodes, selectedNode?.id],
   );
 
   const flowNodes = classified.nodes;
 
   const flowEdges = useMemo<Edge[]>(
-    () => graph.edges.map((edge) => ({
+    () => filteredGraph.edges.map((edge) => ({
       id: edge.id,
       source: edge.source,
       target: edge.target,
@@ -152,7 +167,7 @@ export default function CopulaGraph() {
         strokeWidth: edge.confidence_score >= 0.9 ? 2.4 : 1.6,
       },
     })),
-    [graph.edges],
+    [filteredGraph.edges],
   );
 
   return (
@@ -184,11 +199,11 @@ export default function CopulaGraph() {
 
       <section aria-label="Copula Metrics">
         <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-          <KpiCard label="총 노드" value={String(graph.stats.total_nodes)} delta="" icon="CircleDot" />
-          <KpiCard label="관계" value={String(graph.stats.total_edges)} delta="" icon="GitBranch" />
-          <KpiCard label="지식 자산" value={String(Object.values(graph.stats.nodes_by_type).reduce((a, b) => a + b, 0))} delta="" icon="Database" />
-          <KpiCard label="연결 밀도" value={`${Math.round((graph.stats.total_edges / Math.max(graph.stats.total_nodes, 1)) * 100)}%`} delta="" icon="Activity" />
-          <KpiCard label="클러스터 수" value={String(graph.stats.total_communities || clusters.length)} delta="" icon="Layers" />
+          <KpiCard label="총 노드" value={String(filteredGraph.stats.total_nodes)} delta={activeFilterCount ? `${graph.stats.total_nodes} 원본` : ""} icon="CircleDot" />
+          <KpiCard label="관계" value={String(filteredGraph.stats.total_edges)} delta={activeFilterCount ? `${graph.stats.total_edges} 원본` : ""} icon="GitBranch" />
+          <KpiCard label="지식 자산" value={String(Object.values(filteredGraph.stats.nodes_by_type).reduce((a, b) => a + b, 0))} delta="" icon="Database" />
+          <KpiCard label="연결 밀도" value={`${Math.round((filteredGraph.stats.total_edges / Math.max(filteredGraph.stats.total_nodes, 1)) * 100)}%`} delta="" icon="Activity" />
+          <KpiCard label="클러스터 수" value={String(filteredGraph.stats.total_communities || clusters.length)} delta="" icon="Layers" />
           <KpiCard label="최신 지식 업데이트" value="방금 전" delta="" icon="Clock" />
         </div>
       </section>
@@ -226,12 +241,51 @@ export default function CopulaGraph() {
                   </button>
                 ))}
               </div>
-              <button className="inline-flex items-center gap-1 rounded border px-2 py-1 text-xs" style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}>
+              <button
+                type="button"
+                aria-expanded={showFilters}
+                data-testid="copula-filter-toggle"
+                className="inline-flex items-center gap-1 rounded border px-2 py-1 text-xs"
+                onClick={() => setShowFilters((open) => !open)}
+                style={{
+                  borderColor: activeFilterCount ? "var(--brand-primary)" : "var(--border-default)",
+                  color: activeFilterCount ? "var(--brand-primary)" : "var(--text-primary)",
+                }}
+              >
                 <Filter className="w-3.5 h-3.5" />
                 필터
+                {activeFilterCount > 0 && <span className="font-mono">{activeFilterCount}</span>}
               </button>
             </div>
           </div>
+          {showFilters && (
+            <FilterPanel
+              availableTypes={availableTypes}
+              availableClusters={availableClusters}
+              typeFilters={typeFilters}
+              clusterFilter={clusterFilter}
+              searchFilter={searchFilter}
+              minConfidence={minConfidence}
+              totalNodes={graph.nodes.length}
+              visibleNodes={filteredGraph.nodes.length}
+              onToggleType={(type) => {
+                setTypeFilters((current) => {
+                  if (current.length === 0) return [type];
+                  const next = current.includes(type) ? current.filter((item) => item !== type) : [...current, type];
+                  return next.sort((a, b) => a.localeCompare(b));
+                });
+              }}
+              onClusterChange={setClusterFilter}
+              onSearchChange={setSearchFilter}
+              onConfidenceChange={setMinConfidence}
+              onReset={() => {
+                setTypeFilters([]);
+                setClusterFilter("all");
+                setSearchFilter("");
+                setMinConfidence(0);
+              }}
+            />
+          )}
           {graphMode === "classified" ? (
             <>
               <div
@@ -256,7 +310,7 @@ export default function CopulaGraph() {
                   nodes={flowNodes}
                   edges={flowEdges}
                   onNodeClick={(_, node) => {
-                    if (graph.nodes.some((asset) => asset.id === node.id)) {
+                    if (filteredGraph.nodes.some((asset) => asset.id === node.id)) {
                       setSelectedId(node.id);
                     }
                   }}
@@ -270,7 +324,7 @@ export default function CopulaGraph() {
             </>
           ) : (
             <ForceGraph3DPanel
-              graph={graph}
+              graph={filteredGraph}
               mode={graphMode}
               selectedId={selectedNode?.id}
               onSelect={setSelectedId}
@@ -283,11 +337,235 @@ export default function CopulaGraph() {
 
       <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <DonutChart title="클러스터 분포" data={clusters.map((c, i) => ({ name: c.name, value: c.node_count, color: chartColor(i) }))} height={220} />
-        <DonutChart title="지식 자산 유형" data={Object.entries(graph.stats.nodes_by_type).map(([name, value], i) => ({ name, value, color: chartColor(i) }))} height={220} />
+        <DonutChart title="지식 자산 유형" data={Object.entries(filteredGraph.stats.nodes_by_type).map(([name, value], i) => ({ name, value, color: chartColor(i) }))} height={220} />
         <DonutChart title="관계 유형 분포" data={relationships.map((r, i) => ({ name: r.type, value: r.count, color: chartColor(i) }))} height={220} />
       </section>
     </div>
   );
+}
+
+interface GraphFilters {
+  typeFilters: string[];
+  clusterFilter: string;
+  searchFilter: string;
+  minConfidence: number;
+}
+
+function FilterPanel({
+  availableTypes,
+  availableClusters,
+  typeFilters,
+  clusterFilter,
+  searchFilter,
+  minConfidence,
+  totalNodes,
+  visibleNodes,
+  onToggleType,
+  onClusterChange,
+  onSearchChange,
+  onConfidenceChange,
+  onReset,
+}: {
+  availableTypes: string[];
+  availableClusters: { id: string; label: string; node_count: number }[];
+  typeFilters: string[];
+  clusterFilter: string;
+  searchFilter: string;
+  minConfidence: number;
+  totalNodes: number;
+  visibleNodes: number;
+  onToggleType: (type: string) => void;
+  onClusterChange: (cluster: string) => void;
+  onSearchChange: (query: string) => void;
+  onConfidenceChange: (confidence: number) => void;
+  onReset: () => void;
+}) {
+  return (
+    <div
+      className="grid gap-3 border-b px-4 py-3 text-xs md:grid-cols-[1.2fr_1fr] xl:grid-cols-[1.2fr_1fr_1fr_auto]"
+      data-testid="copula-filter-panel"
+      style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-elevated)" }}
+    >
+      <label className="flex flex-col gap-1">
+        <span style={{ color: "var(--text-muted)" }}>검색</span>
+        <input
+          data-testid="copula-filter-search"
+          value={searchFilter}
+          onChange={(event) => onSearchChange(event.target.value)}
+          placeholder="노드명, ID, 도메인"
+          className="rounded border px-2 py-1.5 outline-none"
+          style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-surface)", color: "var(--text-primary)" }}
+        />
+      </label>
+
+      <label className="flex flex-col gap-1">
+        <span style={{ color: "var(--text-muted)" }}>클러스터</span>
+        <select
+          data-testid="copula-filter-cluster"
+          value={clusterFilter}
+          onChange={(event) => onClusterChange(event.target.value)}
+          className="rounded border px-2 py-1.5 outline-none"
+          style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-surface)", color: "var(--text-primary)" }}
+        >
+          <option value="all">전체 클러스터</option>
+          {availableClusters.slice(0, 80).map((cluster) => (
+            <option key={cluster.id} value={cluster.id}>
+              {cluster.label} ({cluster.node_count})
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <label className="flex flex-col gap-1">
+        <span style={{ color: "var(--text-muted)" }}>최소 신뢰도 {Math.round(minConfidence * 100)}%</span>
+        <input
+          data-testid="copula-filter-confidence"
+          type="range"
+          min={0}
+          max={100}
+          step={5}
+          value={Math.round(minConfidence * 100)}
+          onChange={(event) => onConfidenceChange(Number(event.target.value) / 100)}
+        />
+      </label>
+
+      <div className="flex flex-col justify-end gap-1">
+        <div className="font-mono" data-testid="copula-filter-summary" style={{ color: "var(--text-secondary)" }}>
+          {visibleNodes} / {totalNodes}
+        </div>
+        <button
+          type="button"
+          data-testid="copula-filter-reset"
+          className="rounded border px-2 py-1.5"
+          onClick={onReset}
+          style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+        >
+          초기화
+        </button>
+      </div>
+
+      <div className="flex flex-wrap gap-2 md:col-span-2 xl:col-span-4">
+        {availableTypes.map((type) => {
+          const active = typeFilters.length === 0 || typeFilters.includes(type);
+          const meta = metaForType(type);
+          return (
+            <button
+              key={type}
+              type="button"
+              aria-pressed={active}
+              data-testid={`copula-filter-type-${testIdPart(type)}`}
+              className="rounded border px-2 py-1"
+              onClick={() => onToggleType(type)}
+              style={{
+                borderColor: active ? meta.color : "var(--border-default)",
+                backgroundColor: active ? meta.bg : "transparent",
+                color: active ? "var(--text-primary)" : "var(--text-muted)",
+              }}
+            >
+              {meta.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function filterGraph(graph: GraphResponse, filters: GraphFilters): GraphResponse {
+  const query = filters.searchFilter.trim().toLowerCase();
+  const selectedTypes = new Set(filters.typeFilters);
+  const clusterMembers =
+    filters.clusterFilter === "all"
+      ? null
+      : new Set(graph.communities.find((community) => community.id === filters.clusterFilter)?.node_ids ?? []);
+  const nodes = graph.nodes.filter((node) => {
+    if (selectedTypes.size > 0 && !selectedTypes.has(node.node_type)) return false;
+    if (clusterMembers && !clusterMembers.has(node.id)) return false;
+    if (node.confidence_score < filters.minConfidence) return false;
+    if (!query) return true;
+
+    return [node.id, node.label, node.summary, node.domain, node.source, node.node_type]
+      .filter(Boolean)
+      .some((value) => value.toLowerCase().includes(query));
+  });
+
+  const nodeIds = new Set(nodes.map((node) => node.id));
+  const edges = graph.edges.filter((edge) => nodeIds.has(edge.source) && nodeIds.has(edge.target));
+  const communities = graph.communities
+    .map((community) => {
+      const visibleNodeIds = community.node_ids.filter((id) => nodeIds.has(id));
+      return {
+        ...community,
+        node_count: visibleNodeIds.length,
+        node_ids: visibleNodeIds,
+      };
+    })
+    .filter((community) => community.node_count > 0);
+
+  return {
+    ...graph,
+    nodes,
+    edges,
+    communities,
+    stats: {
+      ...graph.stats,
+      total_nodes: nodes.length,
+      total_edges: edges.length,
+      total_communities: communities.length,
+      nodes_by_type: countBy(nodes, (node) => node.node_type),
+      edges_by_type: countBy(edges, (edge) => edge.edge_type),
+    },
+  };
+}
+
+function filteredClusters(graph: GraphResponse, clusters: ClusterItem[]) {
+  const clusterById = new Map(clusters.map((cluster) => [cluster.id, cluster]));
+  return graph.communities.map((community) => {
+    const source = clusterById.get(community.id);
+    const memberIds = new Set(community.node_ids);
+    const edgeCount = graph.edges.filter((edge) => memberIds.has(edge.source) && memberIds.has(edge.target)).length;
+    return {
+      id: community.id,
+      name: source?.name ?? community.label,
+      node_count: community.node_count,
+      edge_count: edgeCount,
+      density: source?.density ?? community.cohesion,
+      layout: source?.layout,
+    };
+  });
+}
+
+function sortedNodeTypes(nodes: CopulaNode[]) {
+  return Array.from(new Set(nodes.map((node) => node.node_type))).sort((a, b) => {
+    const ai = TYPE_ORDER.indexOf(a.toLowerCase());
+    const bi = TYPE_ORDER.indexOf(b.toLowerCase());
+    if (ai !== -1 || bi !== -1) {
+      return (ai === -1 ? Number.MAX_SAFE_INTEGER : ai) - (bi === -1 ? Number.MAX_SAFE_INTEGER : bi);
+    }
+    return a.localeCompare(b);
+  });
+}
+
+function sortedClusters(communities: GraphResponse["communities"]) {
+  return communities
+    .map((community) => ({ id: community.id, label: community.label, node_count: community.node_count }))
+    .sort((a, b) => b.node_count - a.node_count || a.label.localeCompare(b.label));
+}
+
+function countBy<T>(items: T[], getKey: (item: T) => string) {
+  return items.reduce<Record<string, number>>((acc, item) => {
+    const key = getKey(item);
+    acc[key] = (acc[key] ?? 0) + 1;
+    return acc;
+  }, {});
+}
+
+function metaForType(type: string) {
+  return TYPE_META[type.toLowerCase()] ?? { label: titleCase(type), color: "var(--text-muted)", bg: "var(--bg-elevated)" };
+}
+
+function testIdPart(value: string) {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
 function buildClassifiedFlow(nodes: CopulaNode[], selectedId?: string) {
@@ -299,14 +577,14 @@ function buildClassifiedFlow(nodes: CopulaNode[], selectedId?: string) {
   }, {});
 
   const orderedTypes = Object.keys(grouped).sort((a, b) => {
-    const ai = TYPE_ORDER.includes(a) ? TYPE_ORDER.indexOf(a) : Number.MAX_SAFE_INTEGER;
-    const bi = TYPE_ORDER.includes(b) ? TYPE_ORDER.indexOf(b) : Number.MAX_SAFE_INTEGER;
+    const ai = TYPE_ORDER.includes(a.toLowerCase()) ? TYPE_ORDER.indexOf(a.toLowerCase()) : Number.MAX_SAFE_INTEGER;
+    const bi = TYPE_ORDER.includes(b.toLowerCase()) ? TYPE_ORDER.indexOf(b.toLowerCase()) : Number.MAX_SAFE_INTEGER;
     if (ai !== bi) return ai - bi;
     return a.localeCompare(b);
   });
 
   const groups = orderedTypes.map((type, index) => {
-    const meta = TYPE_META[type] ?? { label: titleCase(type), color: "var(--text-muted)", bg: "var(--bg-elevated)" };
+    const meta = metaForType(type);
     return {
       type,
       id: `group:${type}`,
@@ -673,7 +951,7 @@ function colorForType(type: string) {
     code: "#10b981",
     test: "#f59e0b",
     document: "#94a3b8",
-  }[type] ?? "#64748b";
+  }[type.toLowerCase()] ?? "#64748b";
 }
 
 function chartColor(index: number) {

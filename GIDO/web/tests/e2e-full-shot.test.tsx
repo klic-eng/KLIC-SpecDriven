@@ -134,6 +134,11 @@ describe("E2E full-shot — all views render with API hooks (AC-9)", () => {
     expect(screen.getByTestId("copula-classification-legend")).toHaveTextContent("Platform");
     expect(screen.getByTestId("copula-classification-legend")).toHaveTextContent("Requirement");
     expect(screen.getByTestId("copula-layout-classified")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByTestId("copula-filter-toggle"));
+    expect(screen.getByTestId("copula-filter-panel")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("copula-filter-type-code"));
+    expect(screen.getByTestId("copula-filter-summary")).toHaveTextContent("1 / 6");
+    expect(screen.getByTestId("copula-classification-legend")).toHaveTextContent("Code");
     fireEvent.click(screen.getByTestId("copula-layout-large-graph"));
     expect(screen.getByTestId("copula-3d-large-graph")).toBeTruthy();
     fireEvent.click(screen.getByTestId("copula-layout-auto-orbit"));
