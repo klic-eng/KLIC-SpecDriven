@@ -6,7 +6,7 @@
  * API 모킹 없이 FALLBACK 데이터로 렌더링되는 것을 기본 동작으로 한다.
  */
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Overview from "@/pages/Overview";
@@ -131,6 +131,13 @@ describe("E2E full-shot — all views render with API hooks (AC-9)", () => {
     expect(screen.getByTestId("view-root")).toHaveAttribute("data-view", "copula");
     expect(screen.getAllByTestId("kpi-card")).toHaveLength(6);
     expect(screen.getByTestId("copula-graph")).toBeTruthy();
+    expect(screen.getByTestId("copula-classification-legend")).toHaveTextContent("Platform");
+    expect(screen.getByTestId("copula-classification-legend")).toHaveTextContent("Requirement");
+    expect(screen.getByTestId("copula-layout-classified")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByTestId("copula-layout-html-nodes"));
+    expect(screen.getByTestId("copula-3d-html-graph")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("copula-layout-auto-orbit"));
+    expect(screen.getByTestId("copula-3d-orbit-graph")).toBeTruthy();
     expect(screen.getByTestId("copula-inspector")).toBeTruthy();
   });
 

@@ -23,6 +23,10 @@ pub struct Community {
 pub struct CommunityDetector;
 
 impl CommunityDetector {
+    const CONSOLIDATE_MIN_GRAPH_NODES: usize = 500;
+    const SMALL_CLUSTER_MIN_SIZE: usize = 10;
+    const TARGET_NODES_PER_CLUSTER: usize = 20;
+
     /// Detect communities from a set of nodes and edges using Label Propagation.
     pub fn detect(nodes: &[CopulaNode], edges: &[CopulaEdge]) -> Vec<Community> {
         if nodes.is_empty() {
@@ -102,8 +106,192 @@ impl CommunityDetector {
         }
 
         keep.extend(split_communities);
+        if Self::is_overclustered(total_nodes, keep.len()) {
+            keep = Self::consolidate_small_communities(keep, nodes, edges, total_nodes);
+        }
         keep.sort_by(|a, b| b.node_ids.len().cmp(&a.node_ids.len()));
         keep
+    }
+
+    fn is_overclustered(total_nodes: usize, community_count: usize) -> bool {
+        if total_nodes < Self::CONSOLIDATE_MIN_GRAPH_NODES {
+            return false;
+        }
+
+        let max_reasonable = std::cmp::max(32, total_nodes / Self::TARGET_NODES_PER_CLUSTER);
+        community_count > max_reasonable
+            || (community_count > 0
+                && (total_nodes as f64 / community_count as f64)
+                    < Self::SMALL_CLUSTER_MIN_SIZE as f64)
+    }
+
+    fn min_cluster_size(total_nodes: usize) -> usize {
+        if total_nodes < Self::CONSOLIDATE_MIN_GRAPH_NODES {
+            1
+        } else {
+            Self::SMALL_CLUSTER_MIN_SIZE
+        }
+    }
+
+    fn consolidate_small_communities(
+        communities: Vec<Community>,
+        nodes: &[CopulaNode],
+        edges: &[CopulaEdge],
+        total_nodes: usize,
+    ) -> Vec<Community> {
+        let min_size = Self::min_cluster_size(total_nodes);
+        if min_size <= 1 {
+            return communities;
+        }
+
+        let node_map: std::collections::HashMap<&str, &CopulaNode> =
+            nodes.iter().map(|node| (node.id.as_str(), node)).collect();
+        let mut node_to_comm: std::collections::HashMap<&str, &str> =
+            std::collections::HashMap::new();
+        let mut community_sizes: std::collections::HashMap<&str, usize> =
+            std::collections::HashMap::new();
+
+        for community in &communities {
+            community_sizes.insert(community.id.as_str(), community.node_ids.len());
+            for node_id in &community.node_ids {
+                node_to_comm.insert(node_id.as_str(), community.id.as_str());
+            }
+        }
+
+        let mut remap: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+        for community in &communities {
+            if community.node_ids.len() >= min_size {
+                remap.insert(community.id.clone(), community.id.clone());
+                continue;
+            }
+
+            let target = Self::nearest_large_community(
+                community,
+                edges,
+                &node_to_comm,
+                &community_sizes,
+                min_size,
+            )
+            .unwrap_or_else(|| Self::fallback_cluster_id(&community.node_ids, &node_map));
+            remap.insert(community.id.clone(), target);
+        }
+
+        let mut merged: std::collections::HashMap<String, Vec<String>> =
+            std::collections::HashMap::new();
+        for community in communities {
+            let target = remap
+                .get(&community.id)
+                .cloned()
+                .unwrap_or_else(|| community.id.clone());
+            merged.entry(target).or_default().extend(community.node_ids);
+        }
+
+        merged
+            .into_iter()
+            .map(|(id, mut node_ids)| {
+                node_ids.sort();
+                node_ids.dedup();
+                let edge_count = Self::count_internal_edges(&node_ids, edges);
+                let cross_edges = Self::count_cross_edges(&node_ids, edges);
+                let cohesion = Self::compute_cohesion(&node_ids, edge_count);
+                let label = Self::community_label(&id);
+                Community {
+                    id,
+                    label,
+                    node_ids,
+                    cohesion,
+                    edge_count,
+                    cross_edges,
+                }
+            })
+            .collect()
+    }
+
+    fn nearest_large_community(
+        community: &Community,
+        edges: &[CopulaEdge],
+        node_to_comm: &std::collections::HashMap<&str, &str>,
+        community_sizes: &std::collections::HashMap<&str, usize>,
+        min_size: usize,
+    ) -> Option<String> {
+        let members: std::collections::HashSet<&str> =
+            community.node_ids.iter().map(String::as_str).collect();
+        let mut weights: std::collections::HashMap<&str, f64> = std::collections::HashMap::new();
+
+        for edge in edges {
+            let source_inside = members.contains(edge.source.as_str());
+            let target_inside = members.contains(edge.target.as_str());
+            let other = match (source_inside, target_inside) {
+                (true, false) => edge.target.as_str(),
+                (false, true) => edge.source.as_str(),
+                _ => continue,
+            };
+
+            if let Some(&candidate) = node_to_comm.get(other) {
+                if candidate == community.id.as_str() {
+                    continue;
+                }
+                if community_sizes.get(candidate).copied().unwrap_or(0) >= min_size {
+                    *weights.entry(candidate).or_insert(0.0) += edge.confidence_score;
+                }
+            }
+        }
+
+        let mut best: Option<(&str, f64)> = None;
+        for (id, weight) in weights {
+            let replace = match best {
+                Some((best_id, best_weight)) => {
+                    weight > best_weight
+                        || ((weight - best_weight).abs() < f64::EPSILON && id < best_id)
+                }
+                None => true,
+            };
+            if replace {
+                best = Some((id, weight));
+            }
+        }
+
+        best.map(|(id, _)| id.to_string())
+    }
+
+    fn fallback_cluster_id(
+        node_ids: &[String],
+        node_map: &std::collections::HashMap<&str, &CopulaNode>,
+    ) -> String {
+        let mut type_counts: std::collections::HashMap<NodeType, usize> =
+            std::collections::HashMap::new();
+        for node_id in node_ids {
+            if let Some(node) = node_map.get(node_id.as_str()) {
+                *type_counts.entry(node.node_type.clone()).or_insert(0) += 1;
+            }
+        }
+
+        let mut node_type = NodeType::Concept;
+        let mut best_count = 0;
+        for (candidate, count) in type_counts {
+            if count > best_count
+                || (count == best_count
+                    && Self::node_type_slug(&candidate) < Self::node_type_slug(&node_type))
+            {
+                node_type = candidate;
+                best_count = count;
+            }
+        }
+        format!("small-{}", Self::node_type_slug(&node_type))
+    }
+
+    fn node_type_slug(node_type: &NodeType) -> &'static str {
+        match node_type {
+            NodeType::Spec => "spec",
+            NodeType::Decision => "decision",
+            NodeType::Experiment => "experiment",
+            NodeType::Pattern => "pattern",
+            NodeType::Rule => "rule",
+            NodeType::Concept => "concept",
+            NodeType::Bug => "bug",
+            NodeType::Metric => "metric",
+            NodeType::Code => "code",
+        }
     }
 
     /// Build weighted undirected adjacency list.
@@ -213,14 +401,24 @@ impl CommunityDetector {
                 continue;
             }
 
-            // Find label with maximum weight (ties: keep current)
-            let best = label_weights
-                .iter()
-                .max_by(|a, b| a.1.partial_cmp(b.1).unwrap_or(std::cmp::Ordering::Equal));
+            // Find label with maximum weight, using label order as deterministic tie-break.
+            let mut best: Option<(&String, f64)> = None;
+            for (label, weight) in &label_weights {
+                let replace = match best {
+                    Some((best_label, best_weight)) => {
+                        *weight > best_weight
+                            || ((*weight - best_weight).abs() < f64::EPSILON && label < best_label)
+                    }
+                    None => true,
+                };
+                if replace {
+                    best = Some((label, *weight));
+                }
+            }
 
             if let Some((best_label, best_weight)) = best {
                 let current_weight = label_weights.get(&labels[idx]).copied().unwrap_or(0.0);
-                if *best_weight > current_weight {
+                if best_weight > current_weight {
                     updates.push((idx, best_label.clone()));
                     changed = true;
                 } else if (best_weight - current_weight).abs() < f64::EPSILON
@@ -666,5 +864,78 @@ mod tests {
         let auth_comm = comms.iter().find(|c| c.id == "auth");
         assert!(auth_comm.is_some());
         assert!(auth_comm.unwrap().node_ids.contains(&"code-1".to_string()));
+    }
+
+    #[test]
+    fn test_large_graph_consolidates_overclustered_spec_islands() {
+        let nodes: Vec<CopulaNode> = (0..600)
+            .map(|idx| {
+                make_node(
+                    &format!("spec-{idx}"),
+                    NodeType::Spec,
+                    &format!(".gido/specs/tiny-{idx}/requirements.md"),
+                )
+            })
+            .collect();
+
+        let comms = CommunityDetector::detect(&nodes, &[]);
+
+        assert!(
+            comms.len() < 20,
+            "expected consolidated clusters, got {}",
+            comms.len()
+        );
+        assert_eq!(
+            comms
+                .iter()
+                .map(|community| community.node_ids.len())
+                .sum::<usize>(),
+            600
+        );
+        assert!(comms.iter().any(|community| community.id == "small-spec"));
+    }
+
+    #[test]
+    fn test_large_graph_merges_small_connected_cluster_into_neighbor() {
+        let mut nodes = Vec::new();
+        for idx in 0..20 {
+            nodes.push(make_node(
+                &format!("spec-auth-{idx}"),
+                NodeType::Spec,
+                ".gido/specs/auth/requirements.md",
+            ));
+        }
+        for idx in 0..580 {
+            nodes.push(make_node(
+                &format!("code-{idx}"),
+                NodeType::Code,
+                "src/auth.rs",
+            ));
+        }
+        nodes.push(make_node(
+            "code-small",
+            NodeType::Code,
+            "src/auth_helper.rs",
+        ));
+
+        let mut edges: Vec<CopulaEdge> = (0..580)
+            .map(|idx| {
+                make_edge(
+                    &format!("edge-auth-{idx}"),
+                    &format!("code-{idx}"),
+                    "spec-auth-0",
+                )
+            })
+            .collect();
+        edges.push(make_edge("edge-small-auth", "code-small", "spec-auth-1"));
+
+        let comms = CommunityDetector::detect(&nodes, &edges);
+        let owner = comms
+            .iter()
+            .find(|community| community.node_ids.contains(&"code-small".to_string()))
+            .expect("code-small owner");
+
+        assert_ne!(owner.id, "small-code");
+        assert!(owner.id.contains("auth"));
     }
 }

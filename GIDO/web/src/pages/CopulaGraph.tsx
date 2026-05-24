@@ -1,14 +1,17 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import ReactFlow, { Background, Controls, MiniMap, type Edge, type Node } from "reactflow";
+import ReactFlow, { Background, Controls, MarkerType, MiniMap, type Edge, type Node } from "reactflow";
 import "reactflow/dist/style.css";
 import { Download, Filter, GitBranch, Layers, Plus, Save, Share2 } from "lucide-react";
+import type { ForceGraph3DInstance, LinkObject, NodeObject } from "3d-force-graph";
+import type { Object3D } from "three";
 import { KpiCard } from "@/components/dashboard/KpiCard";
 import { DonutChart } from "@/components/charts/DonutChart";
 import { copulaApi, type CopulaNode, type GraphResponse } from "@/api/copula";
 import { fetchApi } from "@/api/client";
 
 const NODE_COLORS: Record<string, string> = {
+  platform: "var(--brand-primary)",
   spec: "var(--brand-primary)",
   requirement: "var(--brand-accent)",
   code: "var(--status-success)",
@@ -16,6 +19,53 @@ const NODE_COLORS: Record<string, string> = {
   component: "var(--status-info)",
   document: "var(--text-muted)",
 };
+
+const TYPE_META: Record<string, { label: string; color: string; bg: string }> = {
+  platform: { label: "Platform", color: "var(--brand-primary)", bg: "color-mix(in srgb, var(--brand-primary) 12%, transparent)" },
+  spec: { label: "Spec", color: "var(--brand-primary)", bg: "color-mix(in srgb, var(--brand-primary) 10%, transparent)" },
+  requirement: { label: "Requirement", color: "var(--brand-accent)", bg: "color-mix(in srgb, var(--brand-accent) 10%, transparent)" },
+  component: { label: "Component", color: "var(--status-info)", bg: "color-mix(in srgb, var(--status-info) 10%, transparent)" },
+  code: { label: "Code", color: "var(--status-success)", bg: "color-mix(in srgb, var(--status-success) 10%, transparent)" },
+  test: { label: "Test", color: "var(--status-warning)", bg: "color-mix(in srgb, var(--status-warning) 12%, transparent)" },
+  document: { label: "Document", color: "var(--text-muted)", bg: "color-mix(in srgb, var(--text-muted) 10%, transparent)" },
+};
+
+const TYPE_ORDER = ["platform", "spec", "requirement", "component", "code", "test", "document"];
+const GROUP_WIDTH = 210;
+const GROUP_GAP = 46;
+const GROUP_PADDING_TOP = 54;
+const NODE_HEIGHT = 46;
+const NODE_GAP = 18;
+const FORCE_GRAPH_HEIGHT = 520;
+
+type CopulaGraphMode = "classified" | "html-nodes" | "auto-orbit";
+
+const GRAPH_MODES: { id: CopulaGraphMode; label: string; description: string }[] = [
+  { id: "classified", label: "분류형", description: "현재 타입별 연결 맵" },
+  { id: "html-nodes", label: "HTML Nodes 3D", description: "3D force + HTML 라벨 노드" },
+  { id: "auto-orbit", label: "Auto Orbit 3D", description: "3D force + 자동 카메라 회전" },
+];
+
+interface ForceNode extends NodeObject {
+  id: string;
+  label: string;
+  type: string;
+  group: string;
+  color: string;
+  summary: string;
+  confidence: number;
+  val: number;
+}
+
+interface ForceLink extends LinkObject<ForceNode> {
+  source: string | ForceNode;
+  target: string | ForceNode;
+  label: string;
+  color: string;
+  confidence: number;
+}
+
+type CSS2DObjectCtor = new (element: HTMLElement) => Object3D;
 
 const FALLBACK_GRAPH: GraphResponse = {
   nodes: [
@@ -57,6 +107,7 @@ interface RelationshipResponse {
 
 export default function CopulaGraph() {
   const [selectedId, setSelectedId] = useState("gido");
+  const [graphMode, setGraphMode] = useState<CopulaGraphMode>("classified");
   const graphQuery = useQuery({ queryKey: ["copula-graph"], queryFn: () => copulaApi.graph(), refetchInterval: 60_000 });
   const clustersQuery = useQuery({ queryKey: ["copula-clusters"], queryFn: () => fetchApi<ClusterResponse>("/copula/clusters") });
   const relationshipsQuery = useQuery({ queryKey: ["copula-relationships"], queryFn: () => fetchApi<RelationshipResponse>("/copula/relationships") });
@@ -66,22 +117,12 @@ export default function CopulaGraph() {
   const relationships = relationshipsQuery.data?.relationships ?? Object.entries(graph.stats.edges_by_type).map(([type, count]) => ({ type, count }));
   const clusters = clustersQuery.data?.clusters ?? graph.communities.map((c) => ({ id: c.id, name: c.label, node_count: c.node_count, edge_count: c.node_ids.length * 2, density: c.cohesion }));
 
-  const flowNodes = useMemo<Node[]>(
-    () => graph.nodes.map((node, index) => ({
-      id: node.id,
-      data: { label: node.label },
-      position: node.id === "gido" ? { x: 360, y: 180 } : radialPosition(index, graph.nodes.length),
-      style: {
-        background: NODE_COLORS[node.node_type] ?? "var(--bg-elevated)",
-        color: "white",
-        border: selectedNode?.id === node.id ? "2px solid var(--text-primary)" : "1px solid var(--border-default)",
-        borderRadius: 8,
-        fontSize: 12,
-        padding: 8,
-      },
-    })),
+  const classified = useMemo(
+    () => buildClassifiedFlow(graph.nodes, selectedNode?.id),
     [graph.nodes, selectedNode?.id],
   );
+
+  const flowNodes = classified.nodes;
 
   const flowEdges = useMemo<Edge[]>(
     () => graph.edges.map((edge) => ({
@@ -90,7 +131,14 @@ export default function CopulaGraph() {
       target: edge.target,
       label: edge.edge_type,
       animated: edge.confidence_score > 0.9,
-      style: { stroke: "var(--brand-primary)" },
+      type: "smoothstep",
+      markerEnd: { type: MarkerType.ArrowClosed, color: "var(--brand-primary)" },
+      labelStyle: { fill: "var(--text-muted)", fontSize: 10 },
+      labelBgStyle: { fill: "var(--bg-surface)", fillOpacity: 0.9 },
+      style: {
+        stroke: "var(--brand-primary)",
+        strokeWidth: edge.confidence_score >= 0.9 ? 2.4 : 1.6,
+      },
     })),
     [graph.edges],
   );
@@ -138,22 +186,84 @@ export default function CopulaGraph() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3" style={{ borderColor: "var(--border-default)" }}>
             <div className="flex items-center gap-2 text-xs" style={{ color: "var(--text-secondary)" }}>
               <Layers className="w-4 h-4" />
-              Force Directed
-              <span className="rounded px-2 py-0.5" style={{ backgroundColor: "var(--bg-elevated)", color: "var(--text-muted)" }}>클러스터 표시</span>
-              <span className="rounded px-2 py-0.5" style={{ backgroundColor: "var(--bg-elevated)", color: "var(--text-muted)" }}>노드/엣지 레이블</span>
+              {graphMode === "classified" ? "분류형 연결 맵" : graphMode === "html-nodes" ? "HTML Nodes 3D" : "Auto Orbit 3D"}
+              <span className="rounded px-2 py-0.5" style={{ backgroundColor: "var(--bg-elevated)", color: "var(--text-muted)" }}>
+                {GRAPH_MODES.find((mode) => mode.id === graphMode)?.description}
+              </span>
             </div>
-            <button className="inline-flex items-center gap-1 rounded border px-2 py-1 text-xs" style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}>
-              <Filter className="w-3.5 h-3.5" />
-              필터
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                className="inline-flex rounded-md border p-0.5"
+                data-testid="copula-layout-switcher"
+                style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-elevated)" }}
+              >
+                {GRAPH_MODES.map((mode) => (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    aria-pressed={graphMode === mode.id}
+                    className="rounded px-2.5 py-1 text-xs transition-colors"
+                    data-testid={`copula-layout-${mode.id}`}
+                    onClick={() => setGraphMode(mode.id)}
+                    style={{
+                      backgroundColor: graphMode === mode.id ? "var(--sidebar-bg-active)" : "transparent",
+                      color: graphMode === mode.id ? "var(--sidebar-fg-active)" : "var(--text-secondary)",
+                    }}
+                  >
+                    {mode.label}
+                  </button>
+                ))}
+              </div>
+              <button className="inline-flex items-center gap-1 rounded border px-2 py-1 text-xs" style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}>
+                <Filter className="w-3.5 h-3.5" />
+                필터
+              </button>
+            </div>
           </div>
-          <div data-testid="copula-graph" className="h-[520px]">
-            <ReactFlow nodes={flowNodes} edges={flowEdges} onNodeClick={(_, node) => setSelectedId(node.id)} fitView>
-              <Background />
-              <Controls />
-              <MiniMap pannable zoomable />
-            </ReactFlow>
-          </div>
+          {graphMode === "classified" ? (
+            <>
+              <div
+                className="flex flex-wrap gap-2 border-b px-4 py-2"
+                data-testid="copula-classification-legend"
+                style={{ borderColor: "var(--border-default)" }}
+              >
+                {classified.groups.map((group) => (
+                  <span
+                    key={group.type}
+                    className="inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[11px]"
+                    style={{ borderColor: group.color, color: "var(--text-secondary)" }}
+                  >
+                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: group.color }} />
+                    {group.label}
+                    <span className="font-mono" style={{ color: "var(--text-muted)" }}>{group.count}</span>
+                  </span>
+                ))}
+              </div>
+              <div data-testid="copula-graph" className="h-[520px]">
+                <ReactFlow
+                  nodes={flowNodes}
+                  edges={flowEdges}
+                  onNodeClick={(_, node) => {
+                    if (graph.nodes.some((asset) => asset.id === node.id)) {
+                      setSelectedId(node.id);
+                    }
+                  }}
+                  fitView
+                >
+                  <Background />
+                  <Controls />
+                  <MiniMap pannable zoomable />
+                </ReactFlow>
+              </div>
+            </>
+          ) : (
+            <ForceGraph3DPanel
+              graph={graph}
+              mode={graphMode}
+              selectedId={selectedNode?.id}
+              onSelect={setSelectedId}
+            />
+          )}
         </section>
 
         <RightInspector selectedNode={selectedNode} relationships={relationships} clusters={clusters} />
@@ -166,6 +276,312 @@ export default function CopulaGraph() {
       </section>
     </div>
   );
+}
+
+function buildClassifiedFlow(nodes: CopulaNode[], selectedId?: string) {
+  const grouped = nodes.reduce<Record<string, CopulaNode[]>>((acc, node) => {
+    const type = node.node_type || "unknown";
+    acc[type] = acc[type] ?? [];
+    acc[type].push(node);
+    return acc;
+  }, {});
+
+  const orderedTypes = Object.keys(grouped).sort((a, b) => {
+    const ai = TYPE_ORDER.includes(a) ? TYPE_ORDER.indexOf(a) : Number.MAX_SAFE_INTEGER;
+    const bi = TYPE_ORDER.includes(b) ? TYPE_ORDER.indexOf(b) : Number.MAX_SAFE_INTEGER;
+    if (ai !== bi) return ai - bi;
+    return a.localeCompare(b);
+  });
+
+  const groups = orderedTypes.map((type, index) => {
+    const meta = TYPE_META[type] ?? { label: titleCase(type), color: "var(--text-muted)", bg: "var(--bg-elevated)" };
+    return {
+      type,
+      id: `group:${type}`,
+      label: meta.label,
+      color: meta.color,
+      bg: meta.bg,
+      count: grouped[type].length,
+      x: index * (GROUP_WIDTH + GROUP_GAP),
+      height: Math.max(178, GROUP_PADDING_TOP + grouped[type].length * (NODE_HEIGHT + NODE_GAP) + 14),
+    };
+  });
+
+  const groupNodes: Node[] = groups.map((group) => ({
+    id: group.id,
+    type: "group",
+    data: { label: `${group.label} · ${group.count}` },
+    position: { x: group.x, y: 0 },
+    selectable: false,
+    draggable: false,
+    style: {
+      width: GROUP_WIDTH,
+      height: group.height,
+      border: `1px solid ${group.color}`,
+      borderRadius: 12,
+      background: group.bg,
+      color: "var(--text-muted)",
+      fontSize: 11,
+      fontWeight: 700,
+      padding: 10,
+      textTransform: "uppercase",
+    },
+  }));
+
+  const groupLabelNodes: Node[] = groups.map((group) => ({
+    id: `group-label:${group.type}`,
+    parentNode: group.id,
+    extent: "parent" as const,
+    data: { label: `${group.label} · ${group.count}` },
+    position: { x: 14, y: 12 },
+    selectable: false,
+    draggable: false,
+    style: {
+      width: GROUP_WIDTH - 28,
+      background: "transparent",
+      border: "none",
+      color: "var(--text-muted)",
+      fontSize: 11,
+      fontWeight: 800,
+      letterSpacing: 0,
+      padding: 0,
+      textAlign: "left",
+      textTransform: "uppercase",
+    },
+  }));
+
+  const assetNodes: Node[] = groups.flatMap((group) =>
+    grouped[group.type].map((node, index) => ({
+      id: node.id,
+      parentNode: group.id,
+      extent: "parent" as const,
+      data: { label: node.label },
+      position: {
+        x: 16,
+        y: GROUP_PADDING_TOP + index * (NODE_HEIGHT + NODE_GAP),
+      },
+      style: {
+        width: GROUP_WIDTH - 32,
+        minHeight: NODE_HEIGHT,
+        background: NODE_COLORS[node.node_type] ?? "var(--bg-elevated)",
+        color: "white",
+        border: selectedId === node.id ? "2px solid var(--text-primary)" : "1px solid rgba(255,255,255,0.45)",
+        borderRadius: 8,
+        boxShadow: selectedId === node.id ? "0 0 0 3px color-mix(in srgb, var(--brand-primary) 26%, transparent)" : "0 8px 18px rgba(0,0,0,0.12)",
+        fontSize: 12,
+        fontWeight: 600,
+        padding: "9px 10px",
+      },
+    })),
+  );
+
+  return { nodes: [...groupNodes, ...groupLabelNodes, ...assetNodes], groups };
+}
+
+function ForceGraph3DPanel({
+  graph,
+  mode,
+  selectedId,
+  onSelect,
+}: {
+  graph: GraphResponse;
+  mode: Exclude<CopulaGraphMode, "classified">;
+  selectedId?: string;
+  onSelect: (id: string) => void;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const graphRef = useRef<ForceGraph3DInstance<ForceNode, ForceLink> | null>(null);
+  const [status, setStatus] = useState<"loading" | "ready" | "unsupported">(() =>
+    typeof WebGLRenderingContext === "undefined" ? "unsupported" : "loading",
+  );
+  const forceData = useMemo(() => toForceGraphData(graph), [graph]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return undefined;
+
+    if (typeof window === "undefined" || typeof WebGLRenderingContext === "undefined") {
+      return undefined;
+    }
+
+    let cancelled = false;
+    let orbitTimer: number | undefined;
+    let resizeObserver: ResizeObserver | undefined;
+
+    async function mountGraph() {
+      const [{ default: ForceGraph3D }, css2dModule] = await Promise.all([
+        import("3d-force-graph"),
+        mode === "html-nodes"
+          ? import("three/examples/jsm/renderers/CSS2DRenderer.js")
+          : Promise.resolve(null),
+      ]);
+
+      if (cancelled || !containerRef.current) return;
+
+      containerRef.current.replaceChildren();
+      const extraRenderers = css2dModule ? [new css2dModule.CSS2DRenderer()] : undefined;
+      const instance = new ForceGraph3D(containerRef.current, {
+        controlType: mode === "auto-orbit" ? "orbit" : "trackball",
+        ...(extraRenderers ? { extraRenderers } : {}),
+      }) as ForceGraph3DInstance<ForceNode, ForceLink>;
+
+      graphRef.current = instance;
+      configureForceGraph(instance, forceData, mode, onSelect, css2dModule?.CSS2DObject);
+
+      const syncSize = () => {
+        const rect = containerRef.current?.getBoundingClientRect();
+        if (rect && rect.width > 0) {
+          instance.width(Math.floor(rect.width)).height(FORCE_GRAPH_HEIGHT);
+        }
+      };
+
+      syncSize();
+      resizeObserver = new ResizeObserver(syncSize);
+      resizeObserver.observe(containerRef.current);
+
+      if (mode === "auto-orbit") {
+        const distance = 720;
+        let angle = 0;
+        instance.enableNodeDrag(false).enableNavigationControls(false).cameraPosition({ z: distance });
+        orbitTimer = window.setInterval(() => {
+          instance.cameraPosition(
+            {
+              x: distance * Math.sin(angle),
+              z: distance * Math.cos(angle),
+            },
+            { x: 0, y: 0, z: 0 },
+            0,
+          );
+          angle += Math.PI / 360;
+        }, 24);
+      } else {
+        instance.enableNavigationControls(true).cameraPosition({ z: 560 });
+        window.setTimeout(() => instance.zoomToFit(500, 52), 250);
+      }
+
+      setStatus("ready");
+    }
+
+    mountGraph().catch(() => {
+      if (!cancelled) setStatus("unsupported");
+    });
+
+    return () => {
+      cancelled = true;
+      if (orbitTimer) window.clearInterval(orbitTimer);
+      resizeObserver?.disconnect();
+      graphRef.current?._destructor();
+      graphRef.current = null;
+      container.replaceChildren();
+    };
+  }, [forceData, mode, onSelect]);
+
+  useEffect(() => {
+    const instance = graphRef.current;
+    if (!instance || !selectedId) return;
+    instance.nodeColor((node) => (node.id === selectedId ? "#ffffff" : node.color));
+    instance.nodeRelSize(selectedId ? 5 : 4);
+    instance.refresh();
+  }, [selectedId]);
+
+  return (
+    <div
+      className="relative overflow-hidden"
+      data-testid={mode === "html-nodes" ? "copula-3d-html-graph" : "copula-3d-orbit-graph"}
+      style={{
+        height: FORCE_GRAPH_HEIGHT,
+        background: "radial-gradient(circle at 50% 35%, rgba(59, 130, 246, 0.18), rgba(2, 6, 23, 0.96) 58%)",
+      }}
+    >
+      <div ref={containerRef} className="h-full w-full" />
+      <div className="pointer-events-none absolute left-4 top-4 rounded border px-3 py-2 text-xs backdrop-blur" style={{ borderColor: "rgba(255,255,255,0.18)", color: "white", backgroundColor: "rgba(2,6,23,0.62)" }}>
+        <strong>{mode === "html-nodes" ? "HTML label nodes" : "Camera auto orbit"}</strong>
+        <span className="ml-2" style={{ color: "rgba(255,255,255,0.68)" }}>
+          {forceData.nodes.length} nodes / {forceData.links.length} links
+        </span>
+      </div>
+      {status !== "ready" && (
+        <div className="absolute inset-0 flex items-center justify-center text-xs" style={{ color: "rgba(255,255,255,0.76)" }}>
+          {status === "unsupported" ? "3D 렌더러를 사용할 수 없는 환경입니다." : "3D 그래프 렌더링 중..."}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function configureForceGraph(
+  instance: ForceGraph3DInstance<ForceNode, ForceLink>,
+  forceData: { nodes: ForceNode[]; links: ForceLink[] },
+  mode: Exclude<CopulaGraphMode, "classified">,
+  onSelect: (id: string) => void,
+  CSS2DObjectClass?: CSS2DObjectCtor,
+) {
+  instance
+    .width(1)
+    .height(FORCE_GRAPH_HEIGHT)
+    .backgroundColor("rgba(2,6,23,0)")
+    .showNavInfo(false)
+    .graphData(forceData)
+    .nodeVal((node) => node.val)
+    .nodeColor((node) => node.color)
+    .nodeLabel((node) => `${node.label}<br/>${node.type} · ${Math.round(node.confidence * 100)}%`)
+    .nodeAutoColorBy("type")
+    .linkColor((link) => link.color)
+    .linkLabel((link) => link.label)
+    .linkOpacity(0.42)
+    .linkWidth((link) => (link.confidence >= 0.9 ? 1.8 : 1.1))
+    .linkDirectionalArrowLength(4)
+    .linkDirectionalArrowRelPos(0.8)
+    .linkDirectionalParticles(mode === "auto-orbit" ? 2 : 0)
+    .linkDirectionalParticleSpeed(0.004)
+    .linkDirectionalParticleWidth(1.5)
+    .cooldownTicks(mode === "html-nodes" ? 80 : 130)
+    .onNodeClick((node) => onSelect(node.id));
+
+  if (mode === "html-nodes" && CSS2DObjectClass) {
+    instance
+      .nodeThreeObject((node) => createHtmlNodeObject(node, CSS2DObjectClass))
+      .nodeThreeObjectExtend(true);
+  }
+}
+
+function createHtmlNodeObject(node: ForceNode, CSS2DObjectClass: CSS2DObjectCtor) {
+  const nodeEl = document.createElement("div");
+  nodeEl.className = "copula-3d-node-label";
+  nodeEl.textContent = node.label;
+  nodeEl.style.color = "#fff";
+  nodeEl.style.border = `1px solid ${node.color}`;
+  nodeEl.style.background = "rgba(15,23,42,0.78)";
+  nodeEl.style.borderRadius = "6px";
+  nodeEl.style.padding = "3px 7px";
+  nodeEl.style.fontSize = "10px";
+  nodeEl.style.fontWeight = "700";
+  nodeEl.style.whiteSpace = "nowrap";
+  nodeEl.style.boxShadow = "0 8px 18px rgba(0,0,0,0.28)";
+  return new CSS2DObjectClass(nodeEl);
+}
+
+function toForceGraphData(graph: GraphResponse) {
+  const nodes: ForceNode[] = graph.nodes.map((node) => ({
+    id: node.id,
+    label: node.label,
+    type: node.node_type,
+    group: node.community ?? node.node_type,
+    color: colorForType(node.node_type),
+    summary: node.summary,
+    confidence: node.confidence_score,
+    val: 5 + Math.max(0, Math.round(node.confidence_score * 8)),
+  }));
+
+  const links: ForceLink[] = graph.edges.map((edge) => ({
+    source: edge.source,
+    target: edge.target,
+    label: edge.edge_type,
+    color: "rgba(96,165,250,0.74)",
+    confidence: edge.confidence_score,
+  }));
+
+  return { nodes, links };
 }
 
 function RightInspector({
@@ -233,10 +649,20 @@ function Info({ label, value }: { label: string; value: string }) {
   );
 }
 
-function radialPosition(index: number, total: number) {
-  const angle = ((index / Math.max(total, 1)) * Math.PI * 2) - Math.PI / 2;
-  const radius = 220;
-  return { x: 360 + Math.cos(angle) * radius, y: 180 + Math.sin(angle) * radius };
+function titleCase(value: string) {
+  return value.replace(/[-_]/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+function colorForType(type: string) {
+  return {
+    platform: "#22c55e",
+    spec: "#3b82f6",
+    requirement: "#8b5cf6",
+    component: "#06b6d4",
+    code: "#10b981",
+    test: "#f59e0b",
+    document: "#94a3b8",
+  }[type] ?? "#64748b";
 }
 
 function chartColor(index: number) {

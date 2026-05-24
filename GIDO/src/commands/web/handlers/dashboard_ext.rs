@@ -5,7 +5,7 @@
 //! so the UI has stable JSON contracts while deeper domain services evolve.
 
 use axum::{extract::Path, response::Json};
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 
 use super::super::helpers::{count_sync_status, load_specs};
 

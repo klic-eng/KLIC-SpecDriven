@@ -3,10 +3,10 @@
 //! REST API endpoints for the Copula knowledge accumulation engine.
 
 use axum::{
-    Json,
     extract::{Extension, Query},
     http::StatusCode,
     response::IntoResponse,
+    Json,
 };
 use gido::muse::copula::community::CommunityDetector;
 use gido::muse::copula::export::{CopulaExporter, ExportFormat};
@@ -72,6 +72,25 @@ pub struct CommunityResponse {
     pub node_count: usize,
     pub cohesion: f64,
     pub node_ids: Vec<String>,
+}
+
+#[derive(Serialize)]
+pub struct ClusterListResponse {
+    pub clusters: Vec<ClusterResponse>,
+    pub total_nodes: usize,
+    pub total_edges: usize,
+    pub total_clusters: usize,
+    pub average_nodes_per_cluster: f64,
+    pub overclustered: bool,
+}
+
+#[derive(Serialize)]
+pub struct ClusterResponse {
+    pub id: String,
+    pub name: String,
+    pub node_count: usize,
+    pub edge_count: usize,
+    pub density: f64,
 }
 
 #[derive(Serialize)]
@@ -472,6 +491,38 @@ pub async fn get_communities(
             })
             .collect::<Vec<_>>(),
     ))
+}
+
+pub async fn get_clusters(
+    Extension(store): Extension<Arc<MuseStore>>,
+) -> Result<impl IntoResponse, StatusCode> {
+    let copula = open_copula(store).await?;
+    let (nodes, edges) = snapshot(&copula);
+    let communities = CommunityDetector::detect(&nodes, &edges);
+    let average_nodes_per_cluster = if communities.is_empty() {
+        0.0
+    } else {
+        nodes.len() as f64 / communities.len() as f64
+    };
+    let overclustered = !communities.is_empty() && average_nodes_per_cluster < 10.0;
+
+    Ok(Json(ClusterListResponse {
+        clusters: communities
+            .iter()
+            .map(|community| ClusterResponse {
+                id: community.id.clone(),
+                name: community.label.clone(),
+                node_count: community.node_ids.len(),
+                edge_count: community.edge_count,
+                density: community.cohesion,
+            })
+            .collect(),
+        total_nodes: nodes.len(),
+        total_edges: edges.len(),
+        total_clusters: communities.len(),
+        average_nodes_per_cluster,
+        overclustered,
+    }))
 }
 
 pub async fn search(

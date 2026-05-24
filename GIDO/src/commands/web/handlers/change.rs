@@ -2,7 +2,7 @@
 //!
 //! REST API for change proposal management
 
-use axum::{Json, extract::Path, http::StatusCode};
+use axum::{extract::Path, http::StatusCode, Json};
 use serde::{Deserialize, Serialize};
 
 use crate::commands::change::{

@@ -4,18 +4,18 @@
 //! React SPA를 정적 파일로 제공하고 REST API를 통해 스펙 데이터를 전달합니다.
 
 use axum::{
-    Router,
     extract::Path,
-    http::{StatusCode, Uri, header},
+    http::{header, StatusCode, Uri},
     response::{IntoResponse, Response},
     routing::get,
+    Router,
 };
 use clap::Subcommand;
 use colored::Colorize;
-use include_dir::{Dir, include_dir};
+use include_dir::{include_dir, Dir};
 use std::net::SocketAddr;
-use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
 use tower_http::cors::{Any, CorsLayer};
 
 // 정적 파일 (빌드 시 포함)
@@ -693,10 +693,7 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         )
         .route("/api/copula/gaps", axum::routing::get(get_gaps))
         .route("/api/copula/analysis", axum::routing::get(get_analysis))
-        .route(
-            "/api/copula/clusters",
-            axum::routing::get(copula_clusters_handler),
-        )
+        .route("/api/copula/clusters", axum::routing::get(get_clusters))
         .route(
             "/api/copula/relationships",
             axum::routing::get(copula_relationships_handler),
