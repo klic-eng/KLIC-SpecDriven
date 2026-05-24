@@ -71,6 +71,18 @@ describe("Workflow view — full-shot", () => {
     expect(panel).toHaveAttribute("data-stage", "validate");
   });
 
+  it("renders stage content panel from legacy stage query", () => {
+    renderWithRouter("/workflow?stage=code-review");
+    const panel = screen.getByTestId("stage-content-panel");
+    expect(panel).toHaveAttribute("data-stage", "code-review");
+  });
+
+  it("normalizes legacy workflow stage aliases", () => {
+    renderWithRouter("/workflow?stage=security-audit");
+    const panel = screen.getByTestId("stage-content-panel");
+    expect(panel).toHaveAttribute("data-stage", "quality-check");
+  });
+
   it("shows overview with charts when no stage param", () => {
     renderWithRouter("/workflow");
     expect(screen.getByText("성능 추이")).toBeTruthy();

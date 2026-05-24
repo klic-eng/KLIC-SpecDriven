@@ -33,11 +33,15 @@ export interface WorkflowItemsResponse {
 
 export interface WorkflowTask {
   id: string;
+  spec_id?: string;
+  stage?: string;
   name: string;
+  description?: string;
   assignee: string;
   deadline: string;
   priority: string;
   done: boolean;
+  action_url?: string;
 }
 
 export interface WorkflowTasksResponse {
