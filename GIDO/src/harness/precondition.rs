@@ -135,10 +135,7 @@ impl PreconditionGate {
             Self::check_branch(dir),
             Self::check_clean_tree(dir),
             Self::check_scope_files_exist(&config.scope, dir),
-            Self::check_metric_command(
-                &config.metric.command,
-                config.timeout_seconds,
-            ),
+            Self::check_metric_command(&config.metric.command, config.timeout_seconds),
         ];
 
         if let Some(ref guard) = config.guard {

@@ -81,6 +81,7 @@ export function BarChart({
                 fill={bar.color}
                 name={bar.name ?? bar.dataKey}
                 radius={[4, 4, 0, 0]}
+                isAnimationActive={false}
               />
             ))}
           </RechartsBarChart>

@@ -482,3 +482,49 @@ UI 개발 시 CSS 프레임워크 결정이 spec 작성 단계(Q9-CSS)에서 이
 
 ### 반복 이슈
 없음.
+
+---
+
+## Phase 5 풀샷 회고 — gido-ux-refactor (2026-05-23)
+
+**범위**: Phase 5A~5F (공유 컴포넌트 7종 + 5뷰 풀샷 재작성)
+**Iteration**: 1/3 (모든 Phase 첫 시도 verify PASS)
+**테스트 증가**: 260 → 341 (신규 81건) — 29 files changed, +1604/-562
+
+### 발견 패턴 (재발 가능성 높은 순)
+
+1. **recharts ResponsiveContainer jsdom 0-dimension (확률 매우 높음)**
+   recharts `ResponsiveContainer`은 jsdom에서 0×0 렌더링. `.recharts-surface`, `.recharts-legend`, `.recharts-pie` 미렌더. 테스트는 wrapper div(`data-testid`)만 검증 가능.
+   - 발생: LineChart, BarChart, DonutChart 모든 컴포넌트
+   - 학습: recharts 래핑 컴포넌트에 항상 `data-testid` wrapper div 제공. 내부 recharts DOM은 테스트하지 않음.
+
+2. **ReactFlow type-only import 필수 (확률 높음)**
+   `Node`, `Edge`는 TypeScript 타입. `verbatimModuleSyntax` 활성 시 반드시 `import type` 사용. 테스트는 통과하지만 **빌드 실패**. rolldown이 빌드 타임에만 검증.
+   - 발생: QualityCompliance.tsx (5D), AiEngines.tsx (5E) — 2회 연속
+   - 해결: `import ReactFlow from "reactflow"; import type { Node, Edge } from "reactflow"; import { Background, Controls } from "reactflow";`
+   - 학습: ReactFlow 사용 시 항상 3줄 분리 import. 테스트로 잡히지 않으므로 build 검증 필수.
+
+3. **ReactFlow ResizeObserver mock (확률 높음)**
+   ReactFlow 렌더링 시 `ResizeObserver` 필요. jsdom에 미구현으로 `ReferenceError`. ReactFlow가 항상 화면에 노출되는 풀샷에서만 발생 (탭 내부 숨김 시 미발생).
+   - 발생: AiEngines.tsx (항상 노출). QualityCompliance.tsx는 기본 탭에서 ReactFlow 미노출로 우회.
+   - 해결: `src/test/setup.ts`에 `global.ResizeObserver` mock 추가 (1회).
+   - 학습: ReactFlow 직접 렌더링 컴포넌트 테스트 시 setup.ts에 ResizeObserver mock 필요.
+
+4. **풀샷 뷰 텍스트 중복 — getByText 실패 (확률 높음)**
+   풀샷 뷰는 다수 컴포넌트 결합으로 동일 텍스트가 여러 위치에 나타남. "Sponte" (엔진 카드 + 지식그래프), "Completed" (KPI + 테이블), "Team Members" (KPI + 섹션 제목).
+   - 해결: `getAllByText().length >= 1` 또는 `within()` 스코프 쿼리.
+   - 학습: 풀샷 테스트에서 `getByText` 대신 `getAllByText` 우선 사용.
+
+5. **DataTable generic `T extends Record<string, unknown>` (확률 중간)**
+   DataTable 제네릭 제약으로 모든 데이터 인터페이스가 `extends Record<string, unknown>` 필요.
+   - 학습: DataTable 데이터 인터페이스 정의 시 항상 `extends Record<string, unknown>` 포함.
+
+6. **keyboard-a11y 테스트 — 구조 변경 시 필수 업데이트 (확률 높음)**
+   풀샷 재작성마다 DOM 구조가 변하므로 keyboard-a11y 테스트도 수정 필요. 링크 카드 → DataTable, ReactFlow 추가 링크 등.
+   - 학습: 풀샷 재작성 시 keyboard-a11y 테스트를 함께 업데이트하는 것을 기본 워크플로우에 포함.
+
+### 반복 이슈
+- ReactFlow type-only import: 5D에서 최초 발견 → 5E에서 재발 (2 Phase 연속). setup 단계에서 자동 검증 불가하므로 build 단계에서 항상 확인 필요.
+
+### Trace Gap
+없음. Phase 5A~5F verify PASS — 모든 요구사항 AC 충족.

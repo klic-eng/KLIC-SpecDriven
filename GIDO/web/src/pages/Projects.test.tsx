@@ -2,17 +2,22 @@ import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Projects from "./Projects";
+
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 function renderWithRouter(path: string) {
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/projects" element={<Projects />} />
-        <Route path="/projects/:id" element={<Projects />} />
-        <Route path="/projects/:id/:tab" element={<Projects />} />
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={qc}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/projects" element={<Projects />} />
+          <Route path="/projects/:id" element={<Projects />} />
+          <Route path="/projects/:id/:tab" element={<Projects />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
@@ -25,13 +30,13 @@ describe("Projects view — full-shot", () => {
 
   it("renders page title", () => {
     renderWithRouter("/projects");
-    expect(screen.getByText("Projects")).toBeTruthy();
+    expect(screen.getByText("프로젝트")).toBeTruthy();
   });
 
-  it("renders 4 KPI cards", () => {
+  it("renders 8 KPI cards", () => {
     renderWithRouter("/projects");
     const cards = screen.getAllByTestId("kpi-card");
-    expect(cards).toHaveLength(4);
+    expect(cards).toHaveLength(8);
   });
 
   it("renders 2 CircularProgress gauges", () => {
@@ -42,13 +47,13 @@ describe("Projects view — full-shot", () => {
 
   it("renders BarChart for weekly progress", () => {
     renderWithRouter("/projects");
-    expect(screen.getByText("Weekly Progress")).toBeTruthy();
+    expect(screen.getByText("주간 진행")).toBeTruthy();
     expect(screen.getByTestId("bar-chart-wrapper")).toBeTruthy();
   });
 
   it("renders LineChart for project timeline", () => {
     renderWithRouter("/projects");
-    expect(screen.getByText("Project Timeline")).toBeTruthy();
+    expect(screen.getByText("프로젝트 타임라인")).toBeTruthy();
     expect(screen.getByTestId("line-chart-wrapper")).toBeTruthy();
   });
 

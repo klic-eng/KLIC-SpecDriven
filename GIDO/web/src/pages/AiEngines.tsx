@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useParams, Link } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { KpiCard } from "@/components/dashboard/KpiCard";
@@ -13,40 +14,60 @@ import ReactFlow from "reactflow";
 import type { Node, Edge } from "reactflow";
 import { Background, Controls } from "reactflow";
 import "reactflow/dist/style.css";
+import { useEnginesStatus } from "@/hooks/useEnginesStatus";
+import { useEngineMetrics } from "@/hooks/useEngineMetrics";
+import { useEngineConfig } from "@/hooks/useEngineConfig";
+import { useEngineLogs } from "@/hooks/useEngineLogs";
+import { useSystemResources } from "@/hooks/useSystemResources";
+import { useAutonomousMode } from "@/hooks/useAutonomousMode";
+import { copulaApi, type GraphResponse } from "@/api/copula";
+
+const FALLBACK_GRAPH: GraphResponse = { nodes: [], edges: [], communities: [], health_score: 0, stats: { total_nodes: 0, total_edges: 0, total_communities: 0, nodes_by_type: {}, edges_by_type: {} } };
+
+function useKnowledgeGraph() {
+  const query = useQuery({
+    queryKey: ["copula-graph"],
+    queryFn: () => copulaApi.graph(),
+    refetchInterval: 60_000,
+  });
+  return { ...query, data: query.data ?? FALLBACK_GRAPH, isFallback: !query.data };
+}
 
 const ENGINES = [
-  { id: "sponte", label: "Sponte", icon: Zap, description: "Autonomous experiment loop engine" },
-  { id: "muse", label: "MUSE", icon: Brain, description: "Self-improvement pattern engine" },
-  { id: "copula", label: "Copula", icon: Link2, description: "Multi-agent collaboration framework" },
-  { id: "fde", label: "FDE", icon: Palette, description: "Frontend design engine" },
+  { id: "sponte", label: "Sponte", icon: Zap, description: "자율 실험 루프 엔진" },
+  { id: "muse", label: "MUSE", icon: Brain, description: "자기 개선 패턴 엔진" },
+  { id: "copula", label: "Copula", icon: Link2, description: "멀티 에이전트 협업 프레임워크" },
+  { id: "fde", label: "FDE", icon: Palette, description: "프론트엔드 디자인 엔진" },
 ] as const;
 
-type EngineStatus = "ACTIVE" | "IDLE" | "LIMIT" | "OFFLINE";
+type EngineStatus = "활성" | "대기" | "제한" | "오프라인";
 
-const DEFAULT_STATUSES: Record<string, EngineStatus> = {
-  sponte: "IDLE",
-  muse: "ACTIVE",
-  copula: "IDLE",
-  fde: "IDLE",
+const FALLBACK_STATUSES: Record<string, EngineStatus> = {
+  sponte: "대기",
+  muse: "활성",
+  copula: "대기",
+  fde: "대기",
 };
 
-function statusColor(status: EngineStatus): string {
+function mapApiStatus(status: string): EngineStatus {
   switch (status) {
-    case "ACTIVE": return "var(--status-success)";
-    case "IDLE": return "var(--text-muted)";
-    case "LIMIT": return "var(--status-warning)";
-    case "OFFLINE": return "var(--status-danger)";
+    case "running": return "활성";
+    case "idle": return "대기";
+    case "limit": return "제한";
+    default: return "오프라인";
   }
 }
 
-const AGENT_METRICS = [
-  { label: "Tokens", value: "1.2M", delta: "+340K", icon: "Hash" },
-  { label: "Tasks", value: "847", delta: "+62", icon: "ListTodo" },
-  { label: "Inferences", value: "3,291", delta: "+218", icon: "Cpu" },
-  { label: "Latency", value: "142ms", delta: "-18ms", icon: "Timer" },
-];
+function statusColor(status: EngineStatus): string {
+  switch (status) {
+    case "활성": return "var(--status-success)";
+    case "대기": return "var(--text-muted)";
+    case "제한": return "var(--status-warning)";
+    case "오프라인": return "var(--status-danger)";
+  }
+}
 
-const KG_NODES: Node[] = [
+const FALLBACK_KG_NODES: Node[] = [
   { id: "orchestrator", data: { label: "Orchestrator" }, position: { x: 250, y: 0 } },
   { id: "sponte", data: { label: "Sponte" }, position: { x: 0, y: 120 } },
   { id: "muse", data: { label: "MUSE" }, position: { x: 170, y: 120 } },
@@ -57,7 +78,7 @@ const KG_NODES: Node[] = [
   { id: "spec", data: { label: "Specs" }, position: { x: 480, y: 260 } },
 ];
 
-const KG_EDGES: Edge[] = [
+const FALLBACK_KG_EDGES: Edge[] = [
   { id: "o-sp", source: "orchestrator", target: "sponte" },
   { id: "o-mu", source: "orchestrator", target: "muse" },
   { id: "o-co", source: "orchestrator", target: "copula" },
@@ -70,14 +91,22 @@ const KG_EDGES: Edge[] = [
   { id: "sp-spec", source: "sponte", target: "spec" },
 ];
 
-const LOG_ENTRIES = [
-  { id: 1, timestamp: "14:32:01", level: "info", message: "Sponte experiment #47 started" },
-  { id: 2, timestamp: "14:31:55", level: "info", message: "MUSE pattern extraction completed" },
-  { id: 3, timestamp: "14:30:22", level: "warn", message: "Copula agent timeout — retrying" },
-  { id: 4, timestamp: "14:29:18", level: "info", message: "FDE prototype generated: dashboard-v3" },
-  { id: 5, timestamp: "14:28:05", level: "error", message: "LLM rate limit hit — backing off" },
-  { id: 6, timestamp: "14:27:30", level: "info", message: "Orchestrator dispatch completed" },
-];
+function graphResponseToFlowNodes(graph: GraphResponse): Node[] {
+  const cols = 5;
+  return graph.nodes.map((n, i) => ({
+    id: n.id,
+    data: { label: n.label },
+    position: { x: (i % cols) * 170, y: Math.floor(i / cols) * 140 },
+  }));
+}
+
+function graphResponseToFlowEdges(graph: GraphResponse): Edge[] {
+  return graph.edges.map((e) => ({
+    id: e.id,
+    source: e.source,
+    target: e.target,
+  }));
+}
 
 const LOG_COLORS: Record<string, string> = {
   info: "var(--status-success)",
@@ -92,7 +121,7 @@ export default function AiEngines() {
     return (
       <div data-testid="view-root" data-view="engines" className="p-6 space-y-6">
         <h1 className="text-2xl font-semibold" style={{ color: "var(--text-primary)" }}>
-          AI Engines
+          AI 엔진
         </h1>
         <EngineDetailPanel engineId={engine} />
       </div>
@@ -102,99 +131,155 @@ export default function AiEngines() {
   return (
     <div data-testid="view-root" data-view="engines" className="p-6 space-y-6">
       <h1 className="text-2xl font-semibold" style={{ color: "var(--text-primary)" }}>
-        AI Engines
+        AI 엔진
       </h1>
 
-      {/* Engine cards */}
-      <section aria-label="Engines">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {ENGINES.map((eng) => {
-            const status = DEFAULT_STATUSES[eng.id];
-            const Icon = eng.icon;
-            return (
-              <Link key={eng.id} to={`/engines/${eng.id}`} className="no-underline">
-                <Card
-                  data-testid={`engine-card-${eng.id}`}
-                  className="p-4 space-y-2 hover:border-[var(--brand-primary)] transition-colors cursor-pointer"
-                  style={{ backgroundColor: "var(--card-bg)", borderColor: "var(--card-border)" }}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5">
-                      <Icon className="w-4 h-4" style={{ color: "var(--brand-primary)" }} />
-                      <span className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
-                        {eng.label}
-                      </span>
-                    </div>
-                    <span
-                      data-testid={`engine-status-${eng.id}`}
-                      className="text-xs font-medium px-1.5 py-0.5 rounded-full"
-                      style={{
-                        color: statusColor(status),
-                        backgroundColor: `color-mix(in srgb, ${statusColor(status)} 15%, transparent)`,
-                      }}
-                    >
-                      {status}
+      <EngineCards />
+      <AgentMetrics />
+      <KnowledgeGraphSection />
+      <ConfigAndLog />
+    </div>
+  );
+}
+
+function EngineCards() {
+  const { data: statusData, isFallback } = useEnginesStatus();
+
+  const statusMap = isFallback
+    ? FALLBACK_STATUSES
+    : Object.fromEntries(
+        statusData.engines.map((e) => [e.name.toLowerCase(), mapApiStatus(e.status)])
+      );
+
+  return (
+    <section aria-label="Engines">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {ENGINES.map((eng) => {
+          const status = statusMap[eng.id] ?? "오프라인";
+          const Icon = eng.icon;
+          return (
+            <Link key={eng.id} to={`/engines/${eng.id}`} className="no-underline">
+              <Card
+                data-testid={`engine-card-${eng.id}`}
+                className="p-4 space-y-2 hover:border-[var(--brand-primary)] transition-colors cursor-pointer"
+                style={{ backgroundColor: "var(--card-bg)", borderColor: "var(--card-border)" }}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <Icon className="w-4 h-4" style={{ color: "var(--brand-primary)" }} />
+                    <span className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
+                      {eng.label}
                     </span>
                   </div>
-                  <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-                    {eng.description}
-                  </p>
-                </Card>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
+                  <span
+                    data-testid={`engine-status-${eng.id}`}
+                    className="text-xs font-medium px-1.5 py-0.5 rounded-full"
+                    style={{
+                      color: statusColor(status),
+                      backgroundColor: `color-mix(in srgb, ${statusColor(status)} 15%, transparent)`,
+                    }}
+                  >
+                    {status}
+                  </span>
+                </div>
+                <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                  {eng.description}
+                </p>
+              </Card>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
 
-      {/* Agent metrics */}
-      <section aria-label="Agent Metrics">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {AGENT_METRICS.map((m) => (
-            <KpiCard key={m.label} label={m.label} value={m.value} delta={m.delta} icon={m.icon} />
-          ))}
-        </div>
-      </section>
+function AgentMetrics() {
+  const { data: metrics } = useEngineMetrics();
 
-      {/* Knowledge Graph + Circular Progress */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <section aria-label="Knowledge Graph" className="md:col-span-2">
-          <div
-            data-testid="knowledge-graph"
-            className="rounded-lg border"
-            style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
-          >
-            <h3 className="text-sm font-semibold p-3 pb-0" style={{ color: "var(--text-primary)" }}>
-              Knowledge Graph
-            </h3>
-            <div style={{ height: 300 }}>
-              <ReactFlow nodes={KG_NODES} edges={KG_EDGES} fitView>
-                <Background />
-                <Controls />
-              </ReactFlow>
-            </div>
+  const formatTokens = (n: number) => n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n.toLocaleString();
+
+  const kpis = [
+    { label: "토큰", value: formatTokens(metrics.tokens), delta: "", icon: "Hash" },
+    { label: "태스크", value: String(metrics.tasks), delta: "", icon: "ListTodo" },
+    { label: "추론", value: String(metrics.inferences), delta: "", icon: "Cpu" },
+    { label: "지연 시간", value: `${metrics.latency_ms}ms`, delta: "", icon: "Timer" },
+  ];
+
+  return (
+    <section aria-label="Agent Metrics">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {kpis.map((m) => (
+          <KpiCard key={m.label} label={m.label} value={m.value} delta={m.delta} icon={m.icon} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function KnowledgeGraphSection() {
+  const { data: sysData, isFallback: sysIsFallback } = useSystemResources();
+  const { data: graphData, isFallback: graphIsFallback } = useKnowledgeGraph();
+
+  const nodes = graphIsFallback ? FALLBACK_KG_NODES : graphResponseToFlowNodes(graphData);
+  const edges = graphIsFallback ? FALLBACK_KG_EDGES : graphResponseToFlowEdges(graphData);
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <section aria-label="Knowledge Graph" className="md:col-span-2">
+        <div
+          data-testid="knowledge-graph"
+          className="rounded-lg border"
+          style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
+        >
+          <h3 className="text-sm font-semibold p-3 pb-0" style={{ color: "var(--text-primary)" }}>
+            지식 그래프
+          </h3>
+          <div style={{ height: 300 }}>
+            <ReactFlow nodes={nodes} edges={edges} fitView>
+              <Background />
+              <Controls />
+            </ReactFlow>
           </div>
-        </section>
-
-        <section aria-label="Resource Usage" className="flex flex-col gap-4">
-          <CircularProgress value={72} label="Memory" subtitle="5.8 / 8 GB" />
-          <CircularProgress value={58} label="CPU" subtitle="4.6 / 8 cores" />
-          <CircularProgress value={34} label="Network" subtitle="340 Mbps" />
-        </section>
-      </div>
-
-      {/* Config + Execution Log */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="space-y-4">
-          <EngineConfigForm />
-          <AutonomousModeToggle />
         </div>
-        <ExecutionLog />
+      </section>
+
+      <section aria-label="Resource Usage" className="flex flex-col gap-4">
+        <CircularProgress
+          value={sysIsFallback ? 0 : sysData.memory_percent}
+          label="메모리"
+          subtitle={sysIsFallback ? "--" : `${sysData.memory_used_mb} / ${sysData.memory_total_mb} MB`}
+        />
+        <CircularProgress
+          value={sysIsFallback ? 0 : sysData.cpu_percent}
+          label="CPU"
+          subtitle={sysIsFallback ? "--" : `${sysData.cpu_percent}%`}
+        />
+        <CircularProgress
+          value={sysIsFallback ? 0 : Math.min(100, (sysData.network_mbps / 1000) * 100)}
+          label="네트워크"
+          subtitle={sysIsFallback ? "--" : `${sysData.network_mbps} Mbps`}
+        />
+      </section>
+    </div>
+  );
+}
+
+function ConfigAndLog() {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="space-y-4">
+        <EngineConfigForm />
+        <AutonomousModeToggle />
       </div>
+      <ExecutionLog />
     </div>
   );
 }
 
 function EngineConfigForm() {
+  const { data: config } = useEngineConfig();
+
   return (
     <div
       data-testid="engine-config-form"
@@ -202,16 +287,16 @@ function EngineConfigForm() {
       style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
     >
       <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
-        Engine Configuration
+        엔진 설정
       </h3>
       <div className="space-y-2">
         <label className="block text-xs" style={{ color: "var(--text-secondary)" }}>
-          Model
+          모델
           <select
             aria-label="Model"
             className="block w-full mt-1 rounded border px-2 py-1.5 text-sm"
             style={{ backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-default)", color: "var(--text-primary)" }}
-            defaultValue="claude-sonnet-4-6"
+            defaultValue={config.model}
           >
             <option value="claude-opus-4-7">Claude Opus 4.7</option>
             <option value="claude-sonnet-4-6">Claude Sonnet 4.6</option>
@@ -219,26 +304,26 @@ function EngineConfigForm() {
           </select>
         </label>
         <label className="block text-xs" style={{ color: "var(--text-secondary)" }}>
-          Temperature
+          온도
           <input
             type="number"
             aria-label="Temperature"
             className="block w-full mt-1 rounded border px-2 py-1.5 text-sm"
             style={{ backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-default)", color: "var(--text-primary)" }}
-            defaultValue={0.7}
+            defaultValue={config.temperature}
             min={0}
             max={2}
             step={0.1}
           />
         </label>
         <label className="block text-xs" style={{ color: "var(--text-secondary)" }}>
-          Max Tokens
+          최대 토큰
           <input
             type="number"
             aria-label="Max tokens"
             className="block w-full mt-1 rounded border px-2 py-1.5 text-sm"
             style={{ backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-default)", color: "var(--text-primary)" }}
-            defaultValue={4096}
+            defaultValue={config.max_tokens}
             min={256}
             max={128000}
             step={256}
@@ -250,7 +335,10 @@ function EngineConfigForm() {
 }
 
 function AutonomousModeToggle() {
-  const [enabled, setEnabled] = useState(false);
+  const { data: enabled } = useAutonomousMode();
+  const [local, setLocal] = useState(false);
+  const isActive = enabled ?? local;
+
   return (
     <div
       data-testid="autonomous-mode-toggle"
@@ -259,22 +347,22 @@ function AutonomousModeToggle() {
     >
       <div>
         <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
-          Autonomous Mode
+          자율 모드
         </h3>
         <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-          Enable self-directed experiment cycles
+          자율 실험 사이클 활성화
         </p>
       </div>
       <button
         role="switch"
-        aria-checked={enabled}
-        onClick={() => setEnabled(!enabled)}
+        aria-checked={isActive}
+        onClick={() => setLocal(!isActive)}
         className="relative w-10 h-5 rounded-full transition-colors"
-        style={{ backgroundColor: enabled ? "var(--status-success)" : "var(--bg-inset)" }}
+        style={{ backgroundColor: isActive ? "var(--status-success)" : "var(--bg-inset)" }}
       >
         <span
           className="absolute top-0.5 w-4 h-4 rounded-full bg-white transition-transform"
-          style={{ left: enabled ? "22px" : "2px" }}
+          style={{ left: isActive ? "22px" : "2px" }}
         />
       </button>
     </div>
@@ -282,6 +370,8 @@ function AutonomousModeToggle() {
 }
 
 function ExecutionLog() {
+  const { data: logsData } = useEngineLogs();
+
   return (
     <div
       data-testid="execution-log"
@@ -289,12 +379,12 @@ function ExecutionLog() {
       style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
     >
       <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
-        Execution Log
+        실행 로그
       </h3>
       <div className="space-y-1 max-h-64 overflow-y-auto">
-        {LOG_ENTRIES.map((entry) => (
+        {logsData.entries.map((entry, i) => (
           <div
-            key={entry.id}
+            key={`${entry.timestamp}-${i}`}
             data-testid="log-entry"
             className="flex items-start gap-2 text-xs py-1"
           >
@@ -318,8 +408,10 @@ function ExecutionLog() {
 }
 
 function EngineDetailPanel({ engineId }: { engineId: string }) {
+  const { data: statusData } = useEnginesStatus();
   const eng = ENGINES.find((e) => e.id === engineId);
-  const status = DEFAULT_STATUSES[engineId] ?? "OFFLINE";
+  const apiEntry = statusData.engines.find((e) => e.name.toLowerCase() === engineId);
+  const status = apiEntry ? mapApiStatus(apiEntry.status) : "오프라인";
   const Icon = eng?.icon;
 
   return (
@@ -337,15 +429,15 @@ function EngineDetailPanel({ engineId }: { engineId: string }) {
         <span
           className="text-xs font-medium px-2 py-0.5 rounded-full"
           style={{
-            color: statusColor(status as EngineStatus),
-            backgroundColor: `color-mix(in srgb, ${statusColor(status as EngineStatus)} 15%, transparent)`,
+            color: statusColor(status),
+            backgroundColor: `color-mix(in srgb, ${statusColor(status)} 15%, transparent)`,
           }}
         >
           {status}
         </span>
       </div>
       <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-        {eng?.description ?? "Unknown engine"} — detail panel content area.
+        {eng?.description ?? "알 수 없는 엔진"} — detail panel content area.
       </p>
     </section>
   );

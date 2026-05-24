@@ -18,6 +18,14 @@ import {
   Link2,
   Palette,
   FileCheck,
+  Clock,
+  AlertTriangle,
+  Timer,
+  RefreshCw,
+  FolderKanban,
+  Activity,
+  ListChecks,
+  BadgeCheck,
 } from "lucide-react";
 
 /**
@@ -50,6 +58,14 @@ export const ICON_MAP: Record<
   Link2,
   Palette,
   FileCheck,
+  Clock,
+  AlertTriangle,
+  Timer,
+  RefreshCw,
+  FolderKanban,
+  Activity,
+  ListChecks,
+  BadgeCheck,
 };
 
 export function resolveIcon(

@@ -19,34 +19,51 @@ function renderAt(path: string) {
   );
 }
 
+function exactLabel(label: string) {
+  return new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i");
+}
+
 const V2_NAV = [
   { path: "/", label: "Overview" },
   { path: "/workflow", label: "Workflow" },
+  { path: "/analyze", label: "Analysis" },
   { path: "/quality", label: "Quality & Compliance" },
   { path: "/engines", label: "AI Engines" },
   { path: "/projects", label: "Projects" },
 ] as const;
 
+const SUB_NAV = [
+  { path: "/specs", label: "Specs" },
+  { path: "/workflow", label: "Pipeline" },
+  { path: "/workflow/code-review", label: "Code Review" },
+  { path: "/web-analysis", label: "Web Analysis" },
+  { path: "/workflow/analyze-gap", label: "Gap Analysis" },
+  { path: "/copula", label: "Copula Graph" },
+  { path: "/engines/sponte", label: "Sponte" },
+  { path: "/engines/muse", label: "MUSE" },
+  { path: "/engines/copula", label: "Copula" },
+  { path: "/engines/fde", label: "FDE" },
+] as const;
+
 // v1 경로 — 사이드바에 직접 노출되면 안 됨
 const V1_GONE = [
-  "/specs",
   "/constitution",
   "/sync",
   "/search",
   "/diff",
   "/impact",
   "/muse",
-  "/copula",
   "/context",
   "/fde",
   "/guide",
 ];
 
 describe("Sidebar (v2 — 5뷰)", () => {
-  it("renders exactly 5 NavLink items", () => {
+  it("renders top-level navigation items", () => {
     renderAt("/");
-    const links = screen.getAllByRole("link");
-    expect(links).toHaveLength(V2_NAV.length);
+    for (const { label } of V2_NAV) {
+      expect(screen.getByRole("link", { name: exactLabel(label) })).toBeTruthy();
+    }
   });
 
   it.each(V2_NAV.map((n) => [n.label, n.path] as const))(
@@ -55,29 +72,41 @@ describe("Sidebar (v2 — 5뷰)", () => {
       renderAt("/");
       // end prop on "/" means exact match, others are prefix
       const expected = path === "/" ? "/" : path;
-      const link = screen.getByRole("link", { name: new RegExp(_label, "i") });
+      const link = screen.getByRole("link", { name: exactLabel(_label) });
       expect(link).toHaveAttribute("href", expected);
+    },
+  );
+
+  it.each(SUB_NAV.map((n) => [n.label, n.path] as const))(
+    "contains sub-nav item '%s' → %s",
+    (_label, path) => {
+      renderAt("/");
+      const link = screen.getByRole("link", { name: exactLabel(_label) });
+      expect(link).toHaveAttribute("href", path);
     },
   );
 
   it("marks the active route with aria-current", () => {
     renderAt("/workflow");
-    const active = screen.getByRole("link", { name: /workflow/i });
+    const active = screen.getByRole("link", { name: /pipeline/i });
     expect(active).toHaveAttribute("aria-current", "page");
-    // 다른 링크는 aria-current 없음
     const links = screen.getAllByRole("link");
     const withCurrent = links.filter(
       (l) => l.getAttribute("aria-current") === "page",
     );
-    expect(withCurrent).toHaveLength(1);
+    expect(withCurrent.map((link) => link.textContent)).toEqual(["Workflow", "Pipeline"]);
+  });
+
+  it("marks nested AI engine routes active", () => {
+    renderAt("/engines/muse");
+    expect(screen.getByRole("link", { name: /muse/i })).toHaveAttribute("aria-current", "page");
   });
 
   it("does not render any v1 page links", () => {
     renderAt("/");
+    const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
     V1_GONE.forEach((v1) => {
-      expect(
-        screen.queryByRole("link", { name: new RegExp(v1.replace("/", ""), "i") }),
-      ).toBeNull();
+      expect(hrefs).not.toContain(v1);
     });
   });
 
@@ -99,7 +128,7 @@ describe("Sidebar (v2 — 5뷰)", () => {
         </Routes>
       </MemoryRouter>,
     );
-    const link = screen.getByRole("link", { name: /workflow/i });
+    const link = screen.getByRole("link", { name: /^workflow$/i });
     link.click();
     expect(called).toBe(true);
   });

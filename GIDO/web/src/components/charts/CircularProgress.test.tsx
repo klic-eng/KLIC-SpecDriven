@@ -24,6 +24,13 @@ describe('CircularProgress', () => {
     expect(stroke).toBe('var(--status-success)');
   });
 
+  it('uses a visible chart track color', () => {
+    const { container } = render(<CircularProgress value={0} label="Empty" />);
+    const track = container.querySelector('circle[data-arc="track"]') as SVGCircleElement;
+    expect(track).toBeTruthy();
+    expect(track.getAttribute('stroke')).toBe('var(--border-subtle)');
+  });
+
   it('applies warning color for values between 33 and 66', () => {
     const { container } = render(<CircularProgress value={50} label="Mid" />);
     const circle = container.querySelector('circle[data-arc="progress"]') as SVGCircleElement;

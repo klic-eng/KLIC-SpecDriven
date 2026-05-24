@@ -1,0 +1,289 @@
+//! Dashboard-spec extension API handlers.
+//!
+//! These endpoints back the v2 dashboard surfaces described in
+//! `img/GIDO-dashboard.md`. They intentionally derive from existing spec data
+//! so the UI has stable JSON contracts while deeper domain services evolve.
+
+use axum::{extract::Path, response::Json};
+use serde_json::{json, Value};
+
+use super::super::helpers::{count_sync_status, load_specs};
+
+pub async fn alerts_handler() -> Json<Value> {
+    Json(json!({
+        "alerts": [
+            {"id": "alert-klaw", "level": "critical", "title": "K-LAW_029 위반 감지", "message": "개인정보 처리 요구사항 검토 필요", "age_minutes": 2},
+            {"id": "alert-gate", "level": "warning", "title": "품질 게이트 점검 필요", "message": "미구현 요구사항과 테스트 매핑을 확인하세요", "age_minutes": 5},
+            {"id": "alert-build", "level": "success", "title": "빌드 성공", "message": "대시보드 백엔드 API 응답 정상", "age_minutes": 15}
+        ]
+    }))
+}
+
+pub async fn activity_events_handler() -> Json<Value> {
+    let specs = load_specs();
+    let events: Vec<Value> = specs
+        .iter()
+        .take(8)
+        .enumerate()
+        .map(|(i, spec)| {
+            json!({
+                "id": format!("evt-{}", i + 1),
+                "timestamp": spec.updated_at,
+                "type": if spec.quality_score >= 80.0 { "spec validated" } else { "quality check" },
+                "message": format!("{} 상태 갱신", spec.title),
+                "status": if spec.quality_score >= 80.0 { "success" } else { "warning" }
+            })
+        })
+        .collect();
+    Json(json!({ "events": events }))
+}
+
+pub async fn specs_analytics_handler() -> Json<Value> {
+    let specs = load_specs();
+    let mut domains = std::collections::BTreeMap::<String, u32>::new();
+    let mut tiers = std::collections::BTreeMap::<String, u32>::new();
+    for spec in &specs {
+        *domains.entry(spec.tags.first().cloned().unwrap_or_else(|| spec.tier.clone())).or_default() += 1;
+        *tiers.entry(spec.tier.clone()).or_default() += 1;
+    }
+    let trend: Vec<Value> = specs
+        .iter()
+        .take(30)
+        .enumerate()
+        .map(|(i, spec)| json!({"day": i + 1, "activity": spec.requirements.total, "coverage": spec.quality_score}))
+        .collect();
+    Json(json!({ "domains": domains, "tiers": tiers, "activity_trend": trend }))
+}
+
+pub async fn workflow_events_handler() -> Json<Value> {
+    Json(json!({
+        "events": [
+            {"time": "14:32:15", "title": "Step 4 진행률 업데이트", "tag": "진행", "status": "info"},
+            {"time": "14:28:45", "title": "Unit Test 45개 통과", "tag": "성공", "status": "success"},
+            {"time": "14:10:30", "title": "K-LAW_029 위반 감지", "tag": "위험", "status": "danger"}
+        ]
+    }))
+}
+
+pub async fn workflow_recommendations_handler() -> Json<Value> {
+    Json(json!({
+        "recommendations": [
+            {"rank": 1, "title": "갭 분석을 시작하는 것이 좋습니다", "action": "start"},
+            {"rank": 2, "title": "코드 리뷰 준비가 되었습니다", "action": "start"},
+            {"rank": 3, "title": "테스트 커버리지를 향상시키세요", "action": "details"}
+        ]
+    }))
+}
+
+pub async fn workflow_templates_handler() -> Json<Value> {
+    Json(json!({
+        "templates": [
+            {"id": "standard-9", "name": "표준 9단계 워크플로우", "usage_count": 128},
+            {"id": "mvp", "name": "MVP 개발 워크플로우", "usage_count": 84},
+            {"id": "security", "name": "보안 강화 워크플로우", "usage_count": 45},
+            {"id": "legacy", "name": "레거시 마이그레이션 워크플로우", "usage_count": 32}
+        ]
+    }))
+}
+
+pub async fn web_analysis_status_handler() -> Json<Value> {
+    let specs = load_specs();
+    Json(json!({
+        "selected_spec": specs.first().map(|s| s.id.clone()).unwrap_or_else(|| "G-SPEC-AUTH-001".to_string()),
+        "version": "v2.1.0",
+        "stage": "screen-structure",
+        "steps": [
+            {"id": "spec", "label": "스펙 선택", "status": "done"},
+            {"id": "mapping", "label": "요구사항 매핑", "status": "done"},
+            {"id": "screens", "label": "화면 구조 분석", "status": "active"},
+            {"id": "wcag", "label": "WCAG 검사", "status": "pending"},
+            {"id": "design", "label": "디자인 평가", "status": "pending"},
+            {"id": "report", "label": "리포트 생성", "status": "pending"}
+        ]
+    }))
+}
+
+pub async fn web_analysis_run_handler() -> Json<Value> {
+    Json(json!({ "ok": true, "analysis_id": "web-analysis-current", "status": "queued" }))
+}
+
+pub async fn web_analysis_screens_handler() -> Json<Value> {
+    let screens: Vec<Value> = load_specs()
+        .iter()
+        .take(8)
+        .enumerate()
+        .map(|(i, spec)| {
+            json!({
+                "id": format!("SCR-{:03}", i + 1),
+                "name": spec.title,
+                "type": if i % 3 == 0 { "Modal" } else { "Page" },
+                "priority": spec.priority,
+                "wcag_score": spec.quality_score,
+                "status": if spec.quality_score >= 80.0 { "good" } else { "warning" }
+            })
+        })
+        .collect();
+    Json(json!({ "screens": screens }))
+}
+
+pub async fn web_analysis_wcg_handler() -> Json<Value> {
+    let specs = load_specs();
+    let (implemented, missing) = count_sync_status(&specs);
+    Json(json!({
+        "total": implemented + missing,
+        "passed": implemented,
+        "partial": missing / 2,
+        "failed": missing.saturating_sub(missing / 2),
+        "levels": {"A": 34, "AA": 68, "AAA": 40}
+    }))
+}
+
+pub async fn web_analysis_ia_handler() -> Json<Value> {
+    Json(json!({
+        "tree": {
+            "name": "인증 및 권한 관리 시스템",
+            "children": ["대시보드", "사용자 관리", "역할 관리", "권한 관리", "로그 관리"]
+        },
+        "depth": 3,
+        "page_count": 24
+    }))
+}
+
+pub async fn web_analysis_design_system_handler() -> Json<Value> {
+    Json(json!({
+        "consistency_score": 86.7,
+        "checks": [
+            {"name": "컬러 시스템", "score": 92},
+            {"name": "타이포그래피", "score": 88},
+            {"name": "간격 시스템", "score": 85},
+            {"name": "컴포넌트 일관성", "score": 83},
+            {"name": "아이콘 시스템", "score": 90}
+        ]
+    }))
+}
+
+pub async fn web_analysis_usability_handler() -> Json<Value> {
+    Json(json!({
+        "scores": {"visibility": 82, "consistency": 85, "control": 78, "error_prevention": 80, "cognitive_load": 75, "flexibility": 83, "aesthetic": 88, "help": 70}
+    }))
+}
+
+pub async fn web_analysis_responsive_handler() -> Json<Value> {
+    Json(json!({
+        "desktop": {"width": 1920, "status": "pass"},
+        "tablet": {"width": 768, "status": "pass"},
+        "mobile": {"width": 375, "status": "warning"}
+    }))
+}
+
+pub async fn web_analysis_issues_handler() -> Json<Value> {
+    Json(json!({
+        "issues": [
+            {"id": "a11y-alt", "severity": "critical", "title": "대체 텍스트 누락", "count": 12},
+            {"id": "a11y-contrast", "severity": "critical", "title": "색상 대비 부족", "count": 8},
+            {"id": "a11y-focus", "severity": "warning", "title": "키보드 포커스 표시 없음", "count": 6}
+        ]
+    }))
+}
+
+pub async fn copula_clusters_handler() -> Json<Value> {
+    Json(json!({
+        "clusters": [
+            {"id": "auth", "name": "Authentication Cluster", "node_count": 342, "edge_count": 1248, "density": 0.82},
+            {"id": "ui", "name": "User Interface", "node_count": 225, "edge_count": 516, "density": 0.61}
+        ]
+    }))
+}
+
+pub async fn copula_relationships_handler() -> Json<Value> {
+    Json(json!({
+        "relationships": [
+            {"type": "implements", "count": 45},
+            {"type": "references", "count": 23},
+            {"type": "validates", "count": 8},
+            {"type": "elaborates", "count": 13},
+            {"type": "includes", "count": 6},
+            {"type": "generated_by", "count": 3}
+        ]
+    }))
+}
+
+pub async fn copula_assets_handler() -> Json<Value> {
+    Json(json!({ "ok": true, "asset_id": "asset-new", "status": "accepted" }))
+}
+
+pub async fn copula_graph_save_handler() -> Json<Value> {
+    Json(json!({ "ok": true, "snapshot_id": "graph-current", "status": "saved" }))
+}
+
+pub async fn copula_graph_share_handler() -> Json<Value> {
+    Json(json!({ "ok": true, "share_id": "share-current", "url": "/copula?share=share-current" }))
+}
+
+pub async fn copula_embeddings_export_handler() -> Json<Value> {
+    Json(json!({ "format": "json", "asset_count": 24531, "download_url": "/api/copula/export" }))
+}
+
+pub async fn projects_portfolio_handler() -> Json<Value> {
+    let projects = load_specs();
+    let mut domains = std::collections::BTreeMap::<String, u32>::new();
+    let mut statuses = std::collections::BTreeMap::<String, u32>::new();
+    for spec in &projects {
+        *domains.entry(spec.tier.clone()).or_default() += 1;
+        *statuses.entry(spec.status.clone()).or_default() += 1;
+    }
+    Json(json!({ "domains": domains, "statuses": statuses, "total": projects.len() }))
+}
+
+pub async fn projects_activity_handler() -> Json<Value> {
+    let activity: Vec<Value> = load_specs()
+        .iter()
+        .take(6)
+        .map(|spec| json!({"time": spec.updated_at, "project_id": spec.id, "message": format!("{} 요구사항 업데이트", spec.title), "type": "requirements"}))
+        .collect();
+    Json(json!({ "activity": activity }))
+}
+
+pub async fn projects_health_handler() -> Json<Value> {
+    let health: Vec<Value> = load_specs()
+        .iter()
+        .take(8)
+        .map(|spec| json!({"project_id": spec.id, "requirements": spec.quality_score, "code_quality": "B", "security": "B", "schedule": 85}))
+        .collect();
+    Json(json!({ "health": health }))
+}
+
+pub async fn projects_resources_handler() -> Json<Value> {
+    Json(json!({
+        "team": [
+            {"role": "개발자", "count": 24},
+            {"role": "디자이너", "count": 6},
+            {"role": "QA 엔지니어", "count": 8},
+            {"role": "프로젝트 관리자", "count": 4},
+            {"role": "DevOps", "count": 6}
+        ],
+        "usage": {"cpu": 68, "memory": 72, "storage": 45, "network": 33, "ai_api": 78}
+    }))
+}
+
+pub async fn project_detail_handler(Path(id): Path<String>) -> Json<Value> {
+    let project = load_specs()
+        .into_iter()
+        .find(|spec| spec.id == id)
+        .map(|spec| {
+            json!({
+                "id": spec.id,
+                "name": spec.title,
+                "domain": spec.tier,
+                "progress": spec.quality_score,
+                "status": spec.status,
+                "requirements": spec.requirements.total
+            })
+        })
+        .unwrap_or_else(|| json!({"id": id, "name": "Unknown Project", "status": "missing"}));
+    Json(json!({ "project": project }))
+}
+
+pub async fn project_mutation_handler(Path(id): Path<String>) -> Json<Value> {
+    Json(json!({ "ok": true, "project_id": id, "status": "accepted" }))
+}

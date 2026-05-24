@@ -1,10 +1,17 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { KpiCard } from "@/components/dashboard/KpiCard";
 import { DonutChart } from "@/components/charts/DonutChart";
 import { DataTable } from "@/components/data-table/DataTable";
 import { HeatmapGrid } from "@/components/charts/HeatmapGrid";
 import { SyncStatusTree } from "@/components/charts/SyncStatusTree";
+import type { SyncNode } from "@/components/charts/SyncStatusTree";
+import { useQualityDashboard } from "@/hooks/useQualityDashboard";
+import { useQualityByCategory } from "@/hooks/useQualityByCategory";
+import { useSpecMetrics } from "@/hooks/useSpecMetrics";
+import { useSpecs } from "@/hooks/useSpecs";
+import { useGap } from "@/hooks/useGap";
+import { useSync } from "@/hooks/useSync";
 import {
   ShieldCheck,
   Scale,
@@ -19,42 +26,12 @@ import "reactflow/dist/style.css";
 import type { Column } from "@/components/data-table/DataTable";
 
 const TAB_ITEMS = [
-  { id: "quality", label: "Quality", icon: ShieldCheck },
-  { id: "compliance", label: "Compliance", icon: Scale },
-  { id: "gap-analysis", label: "Gap Analysis", icon: BarChart3 },
-  { id: "impact", label: "Impact", icon: GitBranch },
-  { id: "sync-status", label: "Sync Status", icon: RefreshCw },
+  { id: "quality", label: "품질", icon: ShieldCheck },
+  { id: "compliance", label: "컴플라이언스", icon: Scale },
+  { id: "gap-analysis", label: "갭 분석", icon: BarChart3 },
+  { id: "impact", label: "영향도", icon: GitBranch },
+  { id: "sync-status", label: "동기화 상태", icon: RefreshCw },
 ] as const;
-
-const QUICK_STATS = [
-  { label: "Total Requirements", value: "248", delta: "+12", icon: "FileText" },
-  { label: "Covered", value: "214", delta: "+18", icon: "CheckCircle" },
-  { label: "Test Pass Rate", value: "94.2%", delta: "+1.3%", icon: "FlaskConical" },
-  { label: "Compliance", value: "97%", delta: "+0.5%", icon: "Shield" },
-  { label: "Quality Gate", value: "PASS", icon: "ShieldCheck" },
-  { label: "Drift Score", value: "3", delta: "-2", icon: "TrendingUp" },
-];
-
-const STATUS_DATA = [
-  { name: "Active", value: 18, color: "var(--status-success)" },
-  { name: "Review", value: 8, color: "var(--status-warning)" },
-  { name: "Draft", value: 12, color: "var(--status-info)" },
-  { name: "Closed", value: 5, color: "var(--text-muted)" },
-];
-
-const PRIORITY_DATA = [
-  { name: "MVP", value: 10, color: "var(--gido-green)" },
-  { name: "Core", value: 15, color: "var(--gido-blue)" },
-  { name: "Product", value: 12, color: "var(--gido-yellow)" },
-  { name: "RFP", value: 3, color: "var(--gido-red)" },
-];
-
-const CATEGORY_DATA = [
-  { name: "Functional", value: 20, color: "var(--brand-primary)" },
-  { name: "Non-Functional", value: 10, color: "var(--brand-accent)" },
-  { name: "Security", value: 8, color: "var(--status-danger)" },
-  { name: "Performance", value: 6, color: "var(--gido-purple)" },
-];
 
 interface SpecRow extends Record<string, unknown> {
   id: string;
@@ -67,14 +44,14 @@ interface SpecRow extends Record<string, unknown> {
 
 const SPEC_COLUMNS: Column<SpecRow>[] = [
   { key: "id", label: "ID", sortable: true },
-  { key: "name", label: "Name", sortable: true },
-  { key: "category", label: "Category", sortable: true },
-  { key: "status", label: "Status" },
-  { key: "coverage", label: "Coverage", sortable: true },
-  { key: "updated", label: "Updated", sortable: true },
+  { key: "name", label: "이름", sortable: true },
+  { key: "category", label: "카테고리", sortable: true },
+  { key: "status", label: "상태" },
+  { key: "coverage", label: "커버리지", sortable: true },
+  { key: "updated", label: "수정일", sortable: true },
 ];
 
-const SPEC_DATA: SpecRow[] = [
+const SPEC_DATA_FALLBACK: SpecRow[] = [
   { id: "REQ-001", name: "User Authentication", category: "Functional", status: "active", coverage: 92, updated: "2h ago" },
   { id: "REQ-002", name: "Data Encryption", category: "Security", status: "active", coverage: 100, updated: "1d ago" },
   { id: "REQ-003", name: "API Rate Limiting", category: "Performance", status: "review", coverage: 78, updated: "4h ago" },
@@ -85,7 +62,7 @@ const SPEC_DATA: SpecRow[] = [
   { id: "REQ-008", name: "Search Functionality", category: "Functional", status: "review", coverage: 60, updated: "8h ago" },
 ];
 
-const HEATMAP_DATA = [
+const HEATMAP_DATA_FALLBACK = [
   { row: "Auth", col: "Coverage", value: 0.92 },
   { row: "Auth", col: "Tests", value: 0.78 },
   { row: "Auth", col: "Security", value: 0.95 },
@@ -100,20 +77,21 @@ const HEATMAP_DATA = [
   { row: "Search", col: "Security", value: 0.55 },
 ];
 
-const SYNC_ITEMS = [
-  { id: "spec", label: "Specs", status: "synced" as const, children: [
-    { id: "requirements", label: "Requirements", status: "synced" as const },
-    { id: "acceptance", label: "Acceptance", status: "pending" as const },
+const SYNC_ITEMS_FALLBACK: SyncNode[] = [
+  { id: "spec", label: "스펙", status: "synced" as const, children: [
+    { id: "requirements", label: "요구사항", status: "synced" as const },
+    { id: "acceptance", label: "수용기준", status: "pending" as const },
   ]},
   { id: "code", label: "Code", status: "synced" as const, children: [
-    { id: "tests", label: "Tests", status: "error" as const },
-    { id: "coverage", label: "Coverage", status: "synced" as const },
+    { id: "tests", label: "테스트", status: "error" as const },
+    { id: "coverage", label: "커버리지", status: "synced" as const },
   ]},
   { id: "quality", label: "Quality", status: "synced" as const, children: [
-    { id: "gates", label: "Gates", status: "synced" as const },
+    { id: "gates", label: "게이트", status: "synced" as const },
   ]},
 ];
 
+// TODO: connect to /api/copula/graph — dependency graph data source
 const DEP_NODES: Node[] = [
   { id: "auth", data: { label: "Auth" }, position: { x: 0, y: 0 } },
   { id: "api", data: { label: "API" }, position: { x: 200, y: 0 } },
@@ -130,6 +108,106 @@ const DEP_EDGES: Edge[] = [
 
 export default function QualityCompliance() {
   const [activeTab, setActiveTab] = useState("quality");
+  const { data: qd } = useQualityDashboard();
+  const { data: catData } = useQualityByCategory();
+  const { data: metrics } = useSpecMetrics();
+
+  // API-backed data hooks
+  const { data: specsResponse } = useSpecs();
+  const { data: gapResponse } = useGap();
+  const { data: syncResponse } = useSync();
+
+  // Map SpecSummary[] → SpecRow[] for the data table
+  const specTableData: SpecRow[] = useMemo(() => {
+    if (!specsResponse?.specs?.length) return SPEC_DATA_FALLBACK;
+    return specsResponse.specs.map((s) => ({
+      id: s.id,
+      name: s.title,
+      category: s.tags.length > 0 ? s.tags[0] : s.tier,
+      status: s.status === "approved" ? "active" : s.status === "review" ? "review" : s.status === "implemented" ? "closed" : "draft",
+      coverage: Math.round(s.quality_score),
+      updated: s.updated_at,
+    }));
+  }, [specsResponse]);
+
+  // Transform GapAnalysisResponse → HeatmapCell[]
+  const heatmapData = useMemo(() => {
+    if (!gapResponse?.specs?.length) return HEATMAP_DATA_FALLBACK;
+    const cols = ["Match Rate", "Implemented", "Missing"];
+    const cells: { row: string; col: string; value: number }[] = [];
+    for (const spec of gapResponse.specs) {
+      const rowLabel = spec.id;
+      cells.push({ row: rowLabel, col: cols[0], value: spec.match_rate / 100 });
+      cells.push({ row: rowLabel, col: cols[1], value: spec.total > 0 ? spec.implemented / spec.total : 0 });
+      cells.push({ row: rowLabel, col: cols[2], value: spec.total > 0 ? (spec.total - spec.implemented) / spec.total : 0 });
+    }
+    return cells.length > 0 ? cells : HEATMAP_DATA_FALLBACK;
+  }, [gapResponse]);
+
+  // Transform SyncResponse → SyncNode[]
+  const syncItems: SyncNode[] = useMemo(() => {
+    if (!syncResponse) return SYNC_ITEMS_FALLBACK;
+    const children: SyncNode[] = [];
+    if (syncResponse.implemented.length > 0) {
+      children.push({
+        id: "sync-implemented",
+        label: `구현됨 (${syncResponse.implemented.length})`,
+        status: "synced" as const,
+      });
+    }
+    if (syncResponse.missing.length > 0) {
+      children.push({
+        id: "sync-missing",
+        label: `미구현 (${syncResponse.missing.length})`,
+        status: "error" as const,
+      });
+    }
+    if (syncResponse.orphans.length > 0) {
+      children.push({
+        id: "sync-orphans",
+        label: `고아 코드 (${syncResponse.orphans.length})`,
+        status: "pending" as const,
+      });
+    }
+    if (children.length === 0) return SYNC_ITEMS_FALLBACK;
+    return [
+      {
+        id: "sync-root",
+        label: `동기화 (${Math.round(syncResponse.status.rate)}%)`,
+        status: syncResponse.status.rate >= 0.9 ? "synced" as const : syncResponse.status.rate >= 0.7 ? "pending" as const : "error" as const,
+        children,
+      },
+    ];
+  }, [syncResponse]);
+
+  const quickStats = [
+    { label: "전체 요구사항", value: String(qd.total_requirements), icon: "FileText" },
+    { label: "커버됨", value: String(qd.covered_requirements), icon: "CheckCircle" },
+    { label: "테스트 통과율", value: `${qd.pass_rate}%`, icon: "FlaskConical" },
+    { label: "컴플라이언스", value: `${qd.compliance_rate}%`, icon: "Shield" },
+    { label: "품질 게이트", value: qd.quality_score >= 80 ? "통과" : "실패", icon: "ShieldCheck" },
+    { label: "드리프트 점수", value: String(qd.defect_rate), icon: "TrendingUp" },
+  ];
+
+  const statusData = [
+    { name: "활성", value: metrics.approved, color: "var(--status-success)" },
+    { name: "검토", value: metrics.in_review, color: "var(--status-warning)" },
+    { name: "초안", value: metrics.draft, color: "var(--status-info)" },
+    { name: "종료", value: metrics.closed, color: "var(--text-muted)" },
+  ];
+
+  const priorityData = [
+    { name: "MVP", value: metrics.tier_distribution.mvp, color: "var(--gido-green)" },
+    { name: "Core", value: metrics.tier_distribution.core, color: "var(--gido-blue)" },
+    { name: "Product", value: metrics.tier_distribution.product, color: "var(--gido-yellow)" },
+    { name: "RFP", value: metrics.tier_distribution.rfp, color: "var(--gido-red)" },
+  ];
+
+  const categoryDonut = catData.categories.map((c) => ({
+    name: c.name,
+    value: c.spec_count,
+    color: `var(--brand-primary)`,
+  }));
 
   return (
     <div data-testid="view-root" data-view="quality" className="p-6 space-y-4">
@@ -137,18 +215,17 @@ export default function QualityCompliance() {
         className="text-2xl font-semibold"
         style={{ color: "var(--text-primary)" }}
       >
-        Quality & Compliance
+        품질 및 컴플라이언스
       </h1>
 
-      {/* QuickStats 6종 */}
-      <section aria-label="Quick Stats">
+      {/* QuickStats 6종 — API-backed */}
+      <section aria-label="빠른 통계">
         <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
-          {QUICK_STATS.map((stat) => (
+          {quickStats.map((stat) => (
             <KpiCard
               key={stat.label}
               label={stat.label}
               value={stat.value}
-              delta={stat.delta}
               icon={stat.icon}
             />
           ))}
@@ -177,11 +254,11 @@ export default function QualityCompliance() {
         <TabsContent value="quality">
           <div className="space-y-4 mt-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <DonutChart data={STATUS_DATA} title="By Status" />
-              <DonutChart data={PRIORITY_DATA} title="By Priority" />
-              <DonutChart data={CATEGORY_DATA} title="By Category" />
+              <DonutChart data={statusData} title="상태별" />
+              <DonutChart data={priorityData} title="우선순위별" />
+              <DonutChart data={categoryDonut} title="카테고리별" />
             </div>
-            <DataTable columns={SPEC_COLUMNS} data={SPEC_DATA} searchable pageSize={5} />
+            <DataTable columns={SPEC_COLUMNS} data={specTableData} searchable pageSize={5} />
           </div>
         </TabsContent>
 
@@ -191,17 +268,17 @@ export default function QualityCompliance() {
             style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
           >
             <h2 className="text-lg font-semibold mb-2" style={{ color: "var(--text-primary)" }}>
-              Compliance
+              컴플라이언스
             </h2>
             <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-              Compliance checks — K-LAW, OWASP, AI Basic Law panel.
+              컴플라이언스 검사 — K-인공지능기본법, OWASP, AI 기본법 패널.
             </p>
           </div>
         </TabsContent>
 
         <TabsContent value="gap-analysis">
           <div className="mt-4">
-            <HeatmapGrid data={HEATMAP_DATA} title="Gap Analysis Heatmap" />
+            <HeatmapGrid data={heatmapData} title="갭 분석 히트맵" />
           </div>
         </TabsContent>
 
@@ -211,7 +288,7 @@ export default function QualityCompliance() {
               className="text-sm font-semibold mb-3"
               style={{ color: "var(--text-primary)" }}
             >
-              Dependency Graph
+              의존성 그래프
             </h3>
             <div style={{ height: 300 }}>
               <ReactFlow nodes={DEP_NODES} edges={DEP_EDGES} fitView>
@@ -224,7 +301,7 @@ export default function QualityCompliance() {
 
         <TabsContent value="sync-status">
           <div className="mt-4">
-            <SyncStatusTree items={SYNC_ITEMS} title="Sync Status" />
+            <SyncStatusTree items={syncItems} title="동기화 상태" />
           </div>
         </TabsContent>
       </Tabs>

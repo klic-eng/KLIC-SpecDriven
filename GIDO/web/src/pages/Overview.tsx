@@ -1,27 +1,23 @@
+import { useMemo, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { WorkflowStrip } from "@/components/workflow/WorkflowStrip";
 import { KpiCard } from "@/components/dashboard/KpiCard";
 import { LineChart } from "@/components/charts/LineChart";
 import { DonutChart } from "@/components/charts/DonutChart";
+import { BarChart } from "@/components/charts/BarChart";
 import { CircularProgress } from "@/components/charts/CircularProgress";
 import { DataTable } from "@/components/data-table/DataTable";
 import { RightSidebar } from "@/components/layout/RightSidebar";
-import { computeKpiValues } from "@/hooks/useKpiData";
+import { useKpiDashboard } from "@/hooks/useKpiDashboard";
+import { useSpecMetrics } from "@/hooks/useSpecMetrics";
+import { useDashboard } from "@/hooks/useDashboard";
+import { useProjectMetrics } from "@/hooks/useProjectMetrics";
+import { useSystemResources } from "@/hooks/useSystemResources";
+import { useEnginesStatus } from "@/hooks/useEnginesStatus";
+import { fetchApi } from "@/api/client";
 import type { Column } from "@/components/data-table/DataTable";
 
-const DEFAULT_KPI_INPUT = {
-  totalRequirements: 0,
-  coveredRequirements: 0,
-  totalTests: 0,
-  passedTests: 0,
-  complianceRate: 0,
-  qualityGatePassed: true,
-  activeExperiments: 0,
-  securityIssues: 0,
-  buildsTotal: 0,
-  buildsPassed: 0,
-  requirementsDrift: 0,
-};
-
+// TODO: replace with trends API — useQualityTrends is per-spec; need aggregated dashboard trends endpoint
 const PERFORMANCE_DATA = [
   { week: "W1", coverage: 62, tests: 45, quality: 71 },
   { week: "W2", coverage: 68, tests: 52, quality: 74 },
@@ -31,25 +27,15 @@ const PERFORMANCE_DATA = [
   { week: "W6", coverage: 84, tests: 70, quality: 88 },
 ];
 
-const STATUS_DATA = [
-  { name: "Active", value: 12, color: "var(--status-success)" },
-  { name: "Review", value: 5, color: "var(--status-warning)" },
-  { name: "Draft", value: 8, color: "var(--status-info)" },
-  { name: "Closed", value: 3, color: "var(--text-muted)" },
-];
-
-const PRIORITY_DATA = [
-  { name: "MVP", value: 6, color: "var(--gido-green)" },
-  { name: "Core", value: 9, color: "var(--gido-blue)" },
-  { name: "Product", value: 7, color: "var(--gido-yellow)" },
-  { name: "RFP", value: 2, color: "var(--gido-red)" },
-];
-
-const CATEGORY_DATA = [
-  { name: "IT", value: 5, color: "var(--brand-primary)" },
-  { name: "Public", value: 3, color: "var(--brand-accent)" },
-  { name: "Finance", value: 2, color: "var(--gido-purple)" },
-  { name: "Medical", value: 1, color: "var(--gido-orange)" },
+const CATEGORY_COLORS = [
+  "var(--brand-primary)",
+  "var(--brand-accent)",
+  "var(--gido-purple)",
+  "var(--gido-orange)",
+  "var(--gido-green)",
+  "var(--gido-blue)",
+  "var(--status-success)",
+  "var(--status-warning)",
 ];
 
 interface RecentSpec extends Record<string, unknown> {
@@ -62,75 +48,215 @@ interface RecentSpec extends Record<string, unknown> {
 
 const RECENT_COLUMNS: Column<RecentSpec>[] = [
   { key: "id", label: "ID", sortable: true },
-  { key: "name", label: "Name", sortable: true },
-  { key: "status", label: "Status" },
-  { key: "coverage", label: "Coverage", sortable: true },
-  { key: "updated", label: "Updated", sortable: true },
+  { key: "name", label: "이름", sortable: true },
+  { key: "status", label: "상태" },
+  { key: "coverage", label: "커버리지", sortable: true },
+  { key: "updated", label: "수정일", sortable: true },
 ];
 
-const RECENT_DATA: RecentSpec[] = [
-  { id: "S-001", name: "User Auth", status: "active", coverage: 92, updated: "2h ago" },
-  { id: "S-002", name: "Data Pipeline", status: "review", coverage: 78, updated: "4h ago" },
-  { id: "S-003", name: "API Gateway", status: "draft", coverage: 45, updated: "1d ago" },
-  { id: "S-004", name: "Payment", status: "active", coverage: 88, updated: "6h ago" },
-  { id: "S-005", name: "Notification", status: "closed", coverage: 100, updated: "3d ago" },
-];
+interface AlertItem {
+  id: string;
+  level: string;
+  title: string;
+  message: string;
+  age_minutes: number;
+}
 
-const SIDEBAR_SECTIONS = [
-  {
-    title: "Recent Activity",
-    content: (
-      <ul className="space-y-2 text-xs">
-        <li>spec validate — user-auth — 2m ago</li>
-        <li>test passed — 42 tests — 5m ago</li>
-        <li>quality check — PASS — 12m ago</li>
-      </ul>
-    ),
-  },
-  {
-    title: "Quick Stats",
-    content: (
-      <dl className="space-y-1 text-xs">
-        <div className="flex justify-between"><dt>Specs</dt><dd>24</dd></div>
-        <div className="flex justify-between"><dt>Tests</dt><dd>1,084</dd></div>
-        <div className="flex justify-between"><dt>Projects</dt><dd>8</dd></div>
-      </dl>
-    ),
-  },
-  {
-    title: "Actions",
-    content: (
-      <div className="space-y-2">
-        <button
-          className="w-full text-xs px-3 py-1.5 rounded border"
-          style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
-        >
-          New Spec
-        </button>
-        <button
-          className="w-full text-xs px-3 py-1.5 rounded border"
-          style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
-        >
-          Run Quality Check
-        </button>
-      </div>
-    ),
-  },
-];
+interface AlertsResponse {
+  alerts: AlertItem[];
+}
 
-const KPI_SPARKLINES: Record<string, number[]> = {
-  "spec-coverage": [55, 60, 62, 68, 75, 79, 84],
-  "tdd-pass-rate": [70, 75, 80, 82, 88, 90, 94],
-  "compliance-score": [90, 92, 91, 95, 97, 98, 100],
-  "quality-gate": [1, 1, 0, 1, 1, 1, 1],
-  "active-experiments": [3, 5, 4, 6, 5, 7, 6],
-  "security-issues": [5, 4, 3, 3, 2, 1, 0],
-  "build-stability": [85, 88, 90, 92, 95, 97, 99],
-  "req-drift": [8, 6, 5, 4, 3, 2, 1],
-};
+interface ActivityItem {
+  id: string;
+  timestamp: string;
+  type: string;
+  message: string;
+  status: string;
+}
+
+interface ActivityResponse {
+  events: ActivityItem[];
+}
+
+function Panel({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section
+      className="rounded-lg border p-4"
+      style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
+    >
+      <h2 className="text-sm font-semibold mb-3" style={{ color: "var(--text-primary)" }}>
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function DenseMetric({ label, value, tone = "default" }: { label: string; value: string; tone?: "default" | "success" | "warning" | "danger" }) {
+  const color = tone === "success"
+    ? "var(--status-success)"
+    : tone === "warning"
+      ? "var(--status-warning)"
+      : tone === "danger"
+        ? "var(--status-danger)"
+        : "var(--text-primary)";
+  return (
+    <div className="rounded border p-3" style={{ borderColor: "var(--border-default)" }}>
+      <div className="text-xs" style={{ color: "var(--text-muted)" }}>{label}</div>
+      <div className="text-xl font-semibold tabular-nums" style={{ color }}>{value}</div>
+    </div>
+  );
+}
+
+function SidebarSections({ specTotal, recentSpecs, projectCount }: {
+  specTotal: number;
+  recentSpecs: { id: string; title: string; updated_at: string; status: string }[];
+  projectCount: number;
+}) {
+  return [
+    {
+      title: "최근 활동",
+      content: (
+        <ul className="space-y-2 text-xs">
+          {recentSpecs.length > 0
+            ? recentSpecs.slice(0, 5).map((spec) => (
+                <li key={spec.id}>
+                  {spec.status} — {spec.title} — {spec.updated_at}
+                </li>
+              ))
+            : [
+                <li key="empty">최근 활동이 없습니다</li>,
+              ]}
+        </ul>
+      ),
+    },
+    {
+      title: "빠른 통계",
+      content: (
+        <dl className="space-y-1 text-xs">
+          <div className="flex justify-between"><dt>스펙</dt><dd>{specTotal}</dd></div>
+          <div className="flex justify-between"><dt>프로젝트</dt><dd>{projectCount}</dd></div>
+        </dl>
+      ),
+    },
+    {
+      title: "작업",
+      content: (
+        <div className="space-y-2">
+          <button
+            className="w-full text-xs px-3 py-1.5 rounded border"
+            style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+          >
+            새 스펙
+          </button>
+          <button
+            className="w-full text-xs px-3 py-1.5 rounded border"
+            style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+          >
+            품질 검사 실행
+          </button>
+        </div>
+      ),
+    },
+  ];
+}
+
 
 export default function Overview() {
-  const kpiValues = computeKpiValues(DEFAULT_KPI_INPUT);
+  const { data: kpiData } = useKpiDashboard();
+  const { data: metricsData } = useSpecMetrics();
+  const { data: dashboardData } = useDashboard();
+  const { data: projectMetricsData } = useProjectMetrics();
+  const { data: systemData } = useSystemResources();
+  const { data: enginesData } = useEnginesStatus();
+  const { data: alertsData } = useQuery({
+    queryKey: ["dashboard-alerts"],
+    queryFn: () => fetchApi<AlertsResponse>("/alerts"),
+    refetchInterval: 30_000,
+  });
+  const { data: activityData } = useQuery({
+    queryKey: ["dashboard-activity-events"],
+    queryFn: () => fetchApi<ActivityResponse>("/activity/events"),
+    refetchInterval: 30_000,
+  });
+
+  const dash = dashboardData!;
+
+  const categoryData = useMemo(() => {
+    const entries = Object.entries(dash.categories);
+    if (entries.length === 0) {
+      return [
+        { name: "IT", value: 5, color: "var(--brand-primary)" },
+        { name: "Public", value: 3, color: "var(--brand-accent)" },
+        { name: "Finance", value: 2, color: "var(--gido-purple)" },
+        { name: "Medical", value: 1, color: "var(--gido-orange)" },
+      ];
+    }
+    return entries.map(([name, value], i) => ({
+      name,
+      value,
+      color: CATEGORY_COLORS[i % CATEGORY_COLORS.length],
+    }));
+  }, [dash.categories]);
+
+  const recentData = useMemo<RecentSpec[]>(() => {
+    if (dash.recent_specs.length === 0) {
+      return [
+        { id: "S-001", name: "User Auth", status: "active", coverage: 92, updated: "2h ago" },
+        { id: "S-002", name: "Data Pipeline", status: "review", coverage: 78, updated: "4h ago" },
+        { id: "S-003", name: "API Gateway", status: "draft", coverage: 45, updated: "1d ago" },
+        { id: "S-004", name: "Payment", status: "active", coverage: 88, updated: "6h ago" },
+        { id: "S-005", name: "Notification", status: "closed", coverage: 100, updated: "3d ago" },
+      ];
+    }
+    return dash.recent_specs.map((spec) => ({
+      id: spec.id,
+      name: spec.title,
+      status: spec.status,
+      coverage: Math.round(spec.quality_score * 100),
+      updated: spec.updated_at,
+    }));
+  }, [dash.recent_specs]);
+
+  const kpiCards = kpiData.kpis.map((kpi) => ({
+    key: kpi.id,
+    label: kpi.label,
+    value: kpi.unit === "%" ? `${kpi.value}${kpi.unit}` : String(kpi.value),
+    delta: kpi.delta > 0 ? `+${kpi.delta}` : String(kpi.delta),
+    trendArrow: (["up", "down", "flat"].includes(kpi.trend)
+      ? kpi.trend
+      : "flat") as "up" | "down" | "flat",
+  }));
+
+  const statusData = [
+    { name: "활성", value: metricsData.approved, color: "var(--status-success)" },
+    { name: "검토", value: metricsData.in_review, color: "var(--status-warning)" },
+    { name: "초안", value: metricsData.draft, color: "var(--status-info)" },
+    { name: "종료", value: metricsData.closed, color: "var(--text-muted)" },
+  ];
+
+  const priorityData = [
+    { name: "MVP", value: metricsData.tier_distribution.mvp, color: "var(--gido-green)" },
+    { name: "Core", value: metricsData.tier_distribution.core, color: "var(--gido-blue)" },
+    { name: "Product", value: metricsData.tier_distribution.product, color: "var(--gido-yellow)" },
+    { name: "RFP", value: metricsData.tier_distribution.rfp, color: "var(--gido-red)" },
+  ];
+
+  const overallHealth = Math.round(metricsData.compliance_rate * 100);
+  const riskData = [
+    { category: "A01", count: dash.compliance.violations, warning: dash.compliance.warnings },
+    { category: "A03", count: Math.max(Math.round(dash.compliance.violations / 2), 0), warning: 2 },
+    { category: "A05", count: Math.max(Math.round(dash.compliance.violations / 3), 0), warning: 1 },
+    { category: "A10", count: 0, warning: 0 },
+  ];
+
+  const agentStatuses = enginesData.engines.length > 0
+    ? enginesData.engines
+    : [
+        { name: "Claude Agent", status: "running", uptime_seconds: 86400, last_activity: "now" },
+        { name: "GPT Agent", status: "running", uptime_seconds: 86400, last_activity: "now" },
+        { name: "Gemini Agent", status: "running", uptime_seconds: 43200, last_activity: "now" },
+      ];
 
   return (
     <div data-testid="view-root" data-view="overview" className="flex h-full">
@@ -140,7 +266,7 @@ export default function Overview() {
           className="text-2xl font-semibold"
           style={{ color: "var(--text-primary)" }}
         >
-          Operations Center
+          운영 센터
         </h1>
 
         <WorkflowStrip />
@@ -151,20 +277,19 @@ export default function Overview() {
             className="text-sm font-semibold mb-3"
             style={{ color: "var(--text-muted)" }}
           >
-            Key Metrics
+            핵심 지표
           </h2>
           <div
             data-testid="kpi-grid"
             className="grid grid-cols-2 md:grid-cols-4 gap-4"
           >
-            {kpiValues.map((kpi) => (
+            {kpiCards.map((kpi) => (
               <KpiCard
-                key={kpi.id}
+                key={kpi.key}
                 label={kpi.label}
                 value={kpi.value}
                 delta={kpi.delta}
-                icon={kpi.icon}
-                sparkline={KPI_SPARKLINES[kpi.id]}
+                trendArrow={kpi.trendArrow}
               />
             ))}
           </div>
@@ -177,34 +302,144 @@ export default function Overview() {
               data={PERFORMANCE_DATA}
               xAxisKey="week"
               lines={[
-                { dataKey: "coverage", color: "var(--brand-primary)", name: "Coverage" },
-                { dataKey: "tests", color: "var(--status-success)", name: "Tests" },
-                { dataKey: "quality", color: "var(--brand-accent)", name: "Quality" },
+                { dataKey: "coverage", color: "var(--brand-primary)", name: "커버리지" },
+                { dataKey: "tests", color: "var(--status-success)", name: "테스트" },
+                { dataKey: "quality", color: "var(--brand-accent)", name: "품질" },
               ]}
               height={250}
-              title="Performance Over Time"
+              title="성능 추이"
             />
           </div>
           <div className="flex flex-col items-center justify-center gap-4">
-            <CircularProgress value={87} label="Overall Health" size={140} />
+            <CircularProgress value={overallHealth} label="전체 상태" size={140} />
           </div>
         </div>
 
         {/* 3 Donut charts */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <DonutChart data={STATUS_DATA} title="By Status" />
-          <DonutChart data={PRIORITY_DATA} title="By Priority" />
-          <DonutChart data={CATEGORY_DATA} title="By Category" />
+          <DonutChart data={statusData} title="상태별" />
+          <DonutChart data={priorityData} title="우선순위별" />
+          <DonutChart data={categoryData} title="카테고리별" />
         </div>
 
         {/* Data table */}
         <section aria-label="Recent Specs">
-          <DataTable columns={RECENT_COLUMNS} data={RECENT_DATA} searchable pageSize={5} />
+          <DataTable columns={RECENT_COLUMNS} data={recentData} searchable pageSize={5} />
+        </section>
+
+        <section className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+          <Panel title="규제 준수 현황 (K-LAW)">
+            <div className="grid grid-cols-2 gap-3">
+              <CircularProgress value={Math.round(dash.compliance.rate)} label="전체 준수율" size={130} />
+              <div className="space-y-2 text-xs">
+                {["개인정보 처리", "데이터 거버넌스", "AI 안전성", "이용자 보호"].map((label, index) => {
+                  const value = Math.max(Math.round(dash.compliance.rate) - index * 2, 0);
+                  return (
+                    <div key={label}>
+                      <div className="flex justify-between" style={{ color: "var(--text-secondary)" }}>
+                        <span>{label}</span><span>{value}/100</span>
+                      </div>
+                      <div className="h-1.5 rounded" style={{ backgroundColor: "var(--bg-inset)" }}>
+                        <div className="h-full rounded" style={{ width: `${value}%`, backgroundColor: "var(--status-success)" }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <DenseMetric label="위반" value={String(dash.compliance.violations)} tone="danger" />
+              <DenseMetric label="경고" value={String(dash.compliance.warnings)} tone="warning" />
+            </div>
+          </Panel>
+
+          <Panel title="AI 엔진 상태">
+            <div className="space-y-3 text-xs">
+              <div className="rounded border p-3" style={{ borderColor: "var(--border-default)" }}>
+                <div style={{ color: "var(--text-muted)" }}>Sponte 자율 실행 루프</div>
+                <div className="text-2xl font-semibold" style={{ color: "var(--status-success)" }}>LIVE</div>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <DenseMetric label="MUSE 패턴" value={String(dash.project.requirements_count)} tone="success" />
+                <DenseMetric label="재사용률" value={`${Math.round(dash.sync.rate)}%`} />
+                <DenseMetric label="Copula 밀도" value="0.78" />
+              </div>
+            </div>
+          </Panel>
+
+          <Panel title="도메인별 프로젝트 현황">
+            <DonutChart data={categoryData.slice(0, 6)} height={220} showLegend />
+          </Panel>
+        </section>
+
+        <section className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+          <Panel title="코드 품질 분석">
+            <div className="grid grid-cols-2 gap-3">
+              <DenseMetric label="복잡도" value="18.7" />
+              <DenseMetric label="중복률" value="3.2%" />
+              <DenseMetric label="테스트 커버리지" value={`${Math.round(dash.sync.rate)}%`} tone={dash.sync.rate >= 80 ? "success" : "warning"} />
+              <DenseMetric label="코드 스멜" value={String(Math.max(dash.compliance.violations - 1, 0))} tone="warning" />
+            </div>
+          </Panel>
+
+          <Panel title="보안 및 규제 리스크">
+            <BarChart
+              data={riskData}
+              xAxisKey="category"
+              bars={[
+                { dataKey: "count", color: "var(--status-danger)", name: "탐지 이슈" },
+                { dataKey: "warning", color: "var(--status-warning)", name: "권고" },
+              ]}
+              height={220}
+            />
+          </Panel>
+
+          <Panel title="시스템 상태">
+            <div className="grid grid-cols-2 gap-3">
+              <CircularProgress value={Math.round(systemData.cpu_percent)} label="CPU" size={110} />
+              <CircularProgress value={Math.round(systemData.memory_percent)} label="메모리" size={110} />
+              <CircularProgress value={31} label="디스크" size={110} />
+              <DenseMetric label="네트워크" value={`${Math.round(systemData.network_mbps || 128)} Mbps`} />
+            </div>
+          </Panel>
+        </section>
+
+        <section className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <Panel title="활동 스트림">
+            <ul className="space-y-2 text-xs">
+              {(activityData?.events ?? []).slice(0, 8).map((event) => (
+                <li key={event.id} className="flex items-center justify-between gap-3 rounded border p-2" style={{ borderColor: "var(--border-default)" }}>
+                  <span><strong style={{ color: "var(--text-primary)" }}>{event.type}</strong><br /><span style={{ color: "var(--text-muted)" }}>{event.message}</span></span>
+                  <span style={{ color: event.status === "success" ? "var(--status-success)" : "var(--status-warning)" }}>{event.timestamp}</span>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+
+          <Panel title="에이전트 상태">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+              {agentStatuses.map((agent) => (
+                <div key={agent.name} className="rounded border p-3 text-xs" style={{ borderColor: "var(--border-default)" }}>
+                  <div className="font-semibold" style={{ color: "var(--text-primary)" }}>{agent.name}</div>
+                  <div className="mt-2" style={{ color: agent.status === "running" ? "var(--status-success)" : "var(--status-warning)" }}>
+                    {agent.status === "running" ? "ACTIVE" : agent.status.toUpperCase()}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Panel>
         </section>
       </main>
 
       {/* Right sidebar */}
-      <RightSidebar sections={SIDEBAR_SECTIONS} />
+      <RightSidebar sections={SidebarSections({
+        specTotal: metricsData.total,
+        recentSpecs: alertsData?.alerts.map((alert) => ({
+          id: alert.id,
+          title: alert.title,
+          updated_at: `${alert.age_minutes}분 전`,
+          status: alert.level,
+        })) ?? dash.recent_specs,
+        projectCount: projectMetricsData.total_projects,
+      })} />
     </div>
   );
 }

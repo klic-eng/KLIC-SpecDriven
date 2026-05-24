@@ -20,8 +20,8 @@ function renderToggle() {
 describe("ModeToggle", () => {
   it("renders with Operator/Developer options", () => {
     renderToggle();
-    expect(screen.getByText("Operator")).toBeTruthy();
-    expect(screen.getByText("Developer")).toBeTruthy();
+    expect(screen.getByText("운영자")).toBeTruthy();
+    expect(screen.getByText("개발자")).toBeTruthy();
   });
 
   it("defaults to Operator selected", () => {

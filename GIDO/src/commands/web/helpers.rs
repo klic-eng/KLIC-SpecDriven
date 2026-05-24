@@ -380,11 +380,23 @@ pub fn is_process_running(pid: u32) -> bool {
     #[cfg(unix)]
     {
         use std::process::Command;
-        Command::new("kill")
+        let exists = Command::new("kill")
             .args(["-0", &pid.to_string()])
             .output()
             .map(|o| o.status.success())
-            .unwrap_or(false)
+            .unwrap_or(false);
+        if !exists {
+            return false;
+        }
+
+        let command = Command::new("ps")
+            .args(["-p", &pid.to_string(), "-o", "command="])
+            .output()
+            .ok()
+            .and_then(|o| String::from_utf8(o.stdout).ok())
+            .unwrap_or_default();
+        let command = command.to_ascii_lowercase();
+        command.contains("gido") && command.contains("web") && command.contains("start")
     }
     #[cfg(windows)]
     {

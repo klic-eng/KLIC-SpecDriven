@@ -386,7 +386,7 @@ impl CopulaSearch {
                         path: self.find_node_path(&neighbor.id),
                         token_estimate: (neighbor.label.chars().count()
                             + neighbor.summary.chars().count())
-                            .div_ceil(4),
+                        .div_ceil(4),
                     });
                 }
             }

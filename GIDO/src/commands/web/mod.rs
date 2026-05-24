@@ -24,6 +24,7 @@ static WEB_DIST: Dir = include_dir!("$CARGO_MANIFEST_DIR/web/dist");
 pub mod cache;
 pub mod handlers;
 pub mod helpers;
+pub mod integration_tests;
 pub mod scan_state;
 pub mod types;
 
@@ -392,6 +393,72 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
                 .delete(delete_plan_session_handler),
         )
         .route("/api/amen", get(amen_handler).post(execute_amen_handler))
+        // Dashboard Backend API (gido-dashboard-backend)
+        .route("/api/kpi", get(kpi_handler))
+        .route("/api/system/resources", get(system_resources_handler))
+        .route("/api/alerts", get(alerts_handler))
+        .route("/api/activity/events", get(activity_events_handler))
+        .route("/api/specs/metrics", get(spec_metrics_handler))
+        .route("/api/specs/analytics", get(specs_analytics_handler))
+        // Workflow API (Phase 2 — G-SFR-WF-001~004)
+        .route("/api/workflow/metrics", get(workflow_metrics_handler))
+        .route("/api/workflow/pipeline", get(workflow_pipeline_handler))
+        .route("/api/workflow/items", get(workflow_items_handler))
+        .route("/api/workflow/tasks", get(workflow_tasks_handler))
+        .route("/api/workflow/events", get(workflow_events_handler))
+        .route(
+            "/api/workflow/recommendations",
+            get(workflow_recommendations_handler),
+        )
+        .route("/api/workflow/templates", get(workflow_templates_handler))
+        // Web Analysis API
+        .route("/api/web-analysis/status", get(web_analysis_status_handler))
+        .route(
+            "/api/web-analysis/run",
+            axum::routing::post(web_analysis_run_handler),
+        )
+        .route("/api/web-analysis/screens", get(web_analysis_screens_handler))
+        .route("/api/web-analysis/wcag", get(web_analysis_wcg_handler))
+        .route("/api/web-analysis/ia", get(web_analysis_ia_handler))
+        .route(
+            "/api/web-analysis/design-system",
+            get(web_analysis_design_system_handler),
+        )
+        .route(
+            "/api/web-analysis/usability",
+            get(web_analysis_usability_handler),
+        )
+        .route(
+            "/api/web-analysis/responsive",
+            get(web_analysis_responsive_handler),
+        )
+        .route("/api/web-analysis/issues", get(web_analysis_issues_handler))
+        // Quality Dashboard API (Phase 2 — G-SFR-QA-001~002)
+        .route("/api/quality/dashboard", get(quality_dashboard_handler))
+        .route("/api/quality/by-category", get(quality_by_category_handler))
+        // AI Engine API (Phase 3 — G-SFR-AI-001~004)
+        .route("/api/engines/status", get(engines_status_handler))
+        .route("/api/engines/metrics", get(engines_metrics_handler))
+        .route("/api/engines/config", get(engines_config_get_handler))
+        .route("/api/engines/logs", get(engines_logs_handler))
+        // Projects API (Phase 3 — G-SFR-PROJ-001~003)
+        .route("/api/projects/list", get(projects_handler))
+        .route(
+            "/api/projects",
+            get(projects_handler).post(projects_handler),
+        )
+        .route(
+            "/api/projects/{id}",
+            get(project_detail_handler)
+                .patch(project_mutation_handler)
+                .delete(project_mutation_handler),
+        )
+        .route("/api/projects/metrics", get(project_metrics_handler))
+        .route("/api/projects/timeline", get(project_timeline_handler))
+        .route("/api/projects/portfolio", get(projects_portfolio_handler))
+        .route("/api/projects/activity", get(projects_activity_handler))
+        .route("/api/projects/health", get(projects_health_handler))
+        .route("/api/projects/resources", get(projects_resources_handler))
         // LLM API
         .route("/api/llm/commands", get(llm_commands_handler))
         .route("/api/llm/specs", get(llm_specs_handler))
@@ -591,6 +658,14 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         )
         // Copula Knowledge Graph API
         .route("/api/copula/graph", axum::routing::get(get_graph))
+        .route(
+            "/api/copula/graph/save",
+            axum::routing::post(copula_graph_save_handler),
+        )
+        .route(
+            "/api/copula/graph/share",
+            axum::routing::post(copula_graph_share_handler),
+        )
         .route("/api/copula/structure", axum::routing::get(get_structure))
         .route(
             "/api/copula/communities",
@@ -611,6 +686,22 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         )
         .route("/api/copula/gaps", axum::routing::get(get_gaps))
         .route("/api/copula/analysis", axum::routing::get(get_analysis))
+        .route(
+            "/api/copula/clusters",
+            axum::routing::get(copula_clusters_handler),
+        )
+        .route(
+            "/api/copula/relationships",
+            axum::routing::get(copula_relationships_handler),
+        )
+        .route(
+            "/api/copula/assets",
+            axum::routing::post(copula_assets_handler),
+        )
+        .route(
+            "/api/copula/embeddings/export",
+            axum::routing::get(copula_embeddings_export_handler),
+        )
         .route("/api/copula/index", axum::routing::post(trigger_index))
         .route("/api/copula/export", axum::routing::post(export_graph))
         .route(

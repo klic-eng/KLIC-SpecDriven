@@ -2,10 +2,13 @@ import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 
 import { V1_TO_V2 } from "@/redirects";
 import Overview from "@/pages/Overview";
+import SpecManagement from "@/pages/SpecManagement";
 import Workflow from "@/pages/Workflow";
 import QualityCompliance from "@/pages/QualityCompliance";
 import AiEngines from "@/pages/AiEngines";
 import Projects from "@/pages/Projects";
+import WebAnalysis from "@/pages/WebAnalysis";
+import CopulaGraph from "@/pages/CopulaGraph";
 
 /**
  * 5뷰 라우터 — gido-ux-refactor Phase 1
@@ -32,11 +35,17 @@ export function AppRouter() {
     <Routes>
       {/* 5뷰 최상위 (G-SFR-IA-001) */}
       <Route path="/" element={<Overview />} errorElement={<ErrorBoundary />}/>
+      <Route path="/dashboard" element={<Overview />} errorElement={<ErrorBoundary />}/>
+      <Route path="/specs" element={<SpecManagement />} errorElement={<ErrorBoundary />}/>
+      <Route path="/specs/:id" element={<SpecManagement />} errorElement={<ErrorBoundary />}/>
       <Route path="/workflow" element={<Workflow />} errorElement={<ErrorBoundary />}/>
       <Route path="/workflow/:stage" element={<Workflow />} errorElement={<ErrorBoundary />}/>
+      <Route path="/analyze" element={<WebAnalysis />} errorElement={<ErrorBoundary />}/>
+      <Route path="/web-analysis" element={<WebAnalysis />} errorElement={<ErrorBoundary />}/>
       <Route path="/quality" element={<QualityCompliance />} errorElement={<ErrorBoundary />}/>
       <Route path="/engines" element={<AiEngines />} errorElement={<ErrorBoundary />}/>
       <Route path="/engines/:engine" element={<AiEngines />} errorElement={<ErrorBoundary />}/>
+      <Route path="/copula" element={<CopulaGraph />} errorElement={<ErrorBoundary />}/>
       <Route path="/projects" element={<Projects />} errorElement={<ErrorBoundary />}/>
       <Route path="/projects/:id" element={<Projects />} errorElement={<ErrorBoundary />}/>
       <Route path="/projects/:id/:tab" element={<Projects />} errorElement={<ErrorBoundary />}/>
@@ -68,9 +77,9 @@ export function AppRouter() {
 function ErrorBoundary() {
   return (
     <div data-testid="error-boundary" className="p-6 text-center" style={{ color: "var(--status-danger)" }}>
-      <h2 className="text-xl font-semibold">Something went wrong</h2>
+      <h2 className="text-xl font-semibold">오류가 발생했습니다</h2>
       <p className="text-sm mt-2" style={{ color: "var(--text-muted)" }}>
-        An unexpected error occurred. Please try again.
+        예기치 않은 오류가 발생했습니다. 다시 시도해 주세요.
       </p>
     </div>
   );
@@ -79,9 +88,9 @@ function ErrorBoundary() {
 function NotFound() {
   return (
     <div data-testid="not-found" className="p-6 text-center" style={{ color: "var(--text-primary)" }}>
-      <h1 className="text-2xl font-semibold">404 — Page Not Found</h1>
+      <h1 className="text-2xl font-semibold">404 — 페이지를 찾을 수 없습니다</h1>
       <p className="text-sm mt-2" style={{ color: "var(--text-muted)" }}>
-        The page you requested does not exist.
+        요청하신 페이지가 존재하지 않습니다.
       </p>
     </div>
   );

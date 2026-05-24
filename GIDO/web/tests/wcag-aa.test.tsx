@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "@/hooks/useTheme";
 import { GidoModeProvider } from "@/hooks/useGidoMode";
 import Overview from "@/pages/Overview";
@@ -9,24 +10,28 @@ import QualityCompliance from "@/pages/QualityCompliance";
 import AiEngines from "@/pages/AiEngines";
 import Projects from "@/pages/Projects";
 
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
 function renderView(ui: React.ReactElement, path = "/") {
   return render(
-    <ThemeProvider>
-      <GidoModeProvider>
-        <MemoryRouter initialEntries={[path]}>
-          <Routes>
-          <Route path="/" element={ui} />
-          <Route path="/workflow" element={ui} />
-          <Route path="/workflow/:stage" element={ui} />
-          <Route path="/quality" element={ui} />
-          <Route path="/engines" element={ui} />
-          <Route path="/engines/:engine" element={ui} />
-          <Route path="/projects" element={ui} />
-          <Route path="/projects/:id" element={ui} />
-        </Routes>
-      </MemoryRouter>
-      </GidoModeProvider>
-    </ThemeProvider>,
+    <QueryClientProvider client={qc}>
+      <ThemeProvider>
+        <GidoModeProvider>
+          <MemoryRouter initialEntries={[path]}>
+            <Routes>
+            <Route path="/" element={ui} />
+            <Route path="/workflow" element={ui} />
+            <Route path="/workflow/:stage" element={ui} />
+            <Route path="/quality" element={ui} />
+            <Route path="/engines" element={ui} />
+            <Route path="/engines/:engine" element={ui} />
+            <Route path="/projects" element={ui} />
+            <Route path="/projects/:id" element={ui} />
+          </Routes>
+        </MemoryRouter>
+        </GidoModeProvider>
+      </ThemeProvider>
+    </QueryClientProvider>,
   );
 }
 
@@ -62,8 +67,8 @@ describe("WCAG AA — structural checks", () => {
 
   it("RightSidebar has accessible content", () => {
     renderView(<Overview />);
-    expect(screen.getByText("Recent Activity")).toBeTruthy();
-    expect(screen.getByText("Quick Stats")).toBeTruthy();
+    expect(screen.getByText("최근 활동")).toBeTruthy();
+    expect(screen.getByText("빠른 통계")).toBeTruthy();
   });
 
   it("Interactive elements have focusable tag names", () => {

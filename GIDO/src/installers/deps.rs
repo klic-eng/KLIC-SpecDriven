@@ -87,7 +87,9 @@ pub fn check_package_manager(manager: &str) -> bool {
 /// bun 설치
 fn install_bun(path: &Path, global: bool) -> Result<(), Box<dyn std::error::Error>> {
     if !check_package_manager("bun") {
-        return Err("bun이 설치되어 있지 않습니다. curl -fsSL https://bun.sh/install | bash".into());
+        return Err(
+            "bun이 설치되어 있지 않습니다. curl -fsSL https://bun.sh/install | bash".into(),
+        );
     }
 
     if global {

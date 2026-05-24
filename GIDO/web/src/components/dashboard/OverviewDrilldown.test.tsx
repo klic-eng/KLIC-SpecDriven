@@ -1,7 +1,12 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Overview from "@/pages/Overview";
+
+const qc = new QueryClient({
+  defaultOptions: { queries: { retry: false } },
+});
 
 /**
  * T7-4 — Overview → Workflow 드릴다운 라우팅
@@ -10,11 +15,13 @@ import Overview from "@/pages/Overview";
 
 function renderOverview(path: string) {
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/" element={<Overview />} />
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={qc}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/" element={<Overview />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
@@ -29,14 +36,14 @@ describe("Overview drilldown", () => {
 
   it("renders Performance Over Time chart", () => {
     renderOverview("/");
-    expect(screen.getByText("Performance Over Time")).toBeTruthy();
+    expect(screen.getByText("성능 추이")).toBeTruthy();
   });
 
   it("renders donut charts for status/priority/category", () => {
     renderOverview("/");
-    expect(screen.getByText("By Status")).toBeTruthy();
-    expect(screen.getByText("By Priority")).toBeTruthy();
-    expect(screen.getByText("By Category")).toBeTruthy();
+    expect(screen.getByText("상태별")).toBeTruthy();
+    expect(screen.getByText("우선순위별")).toBeTruthy();
+    expect(screen.getByText("카테고리별")).toBeTruthy();
   });
 
   it("renders data table with searchable input", () => {

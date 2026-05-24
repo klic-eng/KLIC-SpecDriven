@@ -2,7 +2,9 @@ import { useState, createContext, useContext } from "react";
 import { type ReactNode } from "react";
 import { Outlet } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
-import { Menu, X } from "lucide-react";
+import { StatusBar } from "./StatusBar";
+import { Bell, Briefcase, Menu, Search, Settings, Sun, X } from "lucide-react";
+import { useEnginesStatus } from "@/hooks/useEnginesStatus";
 
 const SidebarContext = createContext<{
   open: boolean;
@@ -25,58 +27,141 @@ export function Layout({ children }: { children?: ReactNode }) {
   return (
     <SidebarContext.Provider value={{ open, setOpen }}>
       <a href="#main" className="skip-link sr-only focus:not-sr-only">
-        skip to main content
+        메인 콘텐츠로 이동
       </a>
       <div
-        className="flex h-screen"
+        className="flex flex-col h-screen"
         style={{ backgroundColor: "var(--bg-base)" }}
       >
-        {/* Mobile overlay */}
-        {open && (
-          <div
-            className="fixed inset-0 z-30 bg-black/40 lg:hidden"
-            onClick={() => setOpen(false)}
-          />
-        )}
+        {/* 상단: 사이드바 + 콘텐츠 */}
+        <div className="flex flex-1 min-h-0">
+          {/* Mobile overlay */}
+          {open && (
+            <div
+              className="fixed inset-0 z-30 bg-black/40 lg:hidden"
+              onClick={() => setOpen(false)}
+            />
+          )}
 
-        {/* Sidebar: hidden on mobile unless open, always visible on lg+ */}
-        <div
-          className={
-            "fixed inset-y-0 left-0 z-40 transition-transform duration-200 lg:static lg:translate-x-0 " +
-            (open ? "translate-x-0" : "-translate-x-full")
-          }
-        >
-          <Sidebar onNavigate={() => setOpen(false)} />
-        </div>
-
-        {/* Main area */}
-        <div className="flex-1 flex flex-col min-w-0">
-          {/* Mobile header bar */}
+          {/* Sidebar: hidden on mobile unless open, always visible on lg+ */}
           <div
-            className="h-12 flex items-center px-3 border-b lg:hidden"
-            style={{
-              backgroundColor: "var(--header-bg)",
-              borderColor: "var(--header-border)",
-            }}
+            className={
+              "fixed inset-y-0 left-0 z-40 transition-transform duration-200 lg:static lg:translate-x-0 " +
+              (open ? "translate-x-0" : "-translate-x-full")
+            }
           >
-            <button
-              onClick={() => setOpen((o) => !o)}
-              className="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
-              style={{ color: "var(--header-fg)" }}
-              aria-label="메뉴 열기"
-            >
-              {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-            <span className="ml-3 text-lg font-bold bg-gradient-to-r from-green-500 to-blue-500 bg-clip-text text-transparent">
-              GIDO
-            </span>
+            <Sidebar onNavigate={() => setOpen(false)} />
           </div>
 
-          <main id="main" className="flex-1 overflow-auto">
-            {children ?? <Outlet />}
-          </main>
+          {/* Main area */}
+          <div className="flex-1 flex flex-col min-w-0">
+            {/* Mobile header bar */}
+            <div
+              className="h-12 flex items-center px-3 border-b lg:hidden"
+              style={{
+                backgroundColor: "var(--header-bg)",
+                borderColor: "var(--header-border)",
+              }}
+            >
+              <button
+                onClick={() => setOpen((o) => !o)}
+                className="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+                style={{ color: "var(--header-fg)" }}
+                aria-label="메뉴 열기"
+              >
+                {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              </button>
+              <span className="ml-3 text-lg font-bold bg-gradient-to-r from-green-500 to-blue-500 bg-clip-text text-transparent">
+                GIDO
+              </span>
+            </div>
+
+            <GlobalHeader />
+
+            <main id="main" className="flex-1 overflow-auto">
+              {children ?? <Outlet />}
+            </main>
+          </div>
         </div>
+
+        {/* 하단: 상태표시줄 (전체 너비) */}
+        <StatusBar />
       </div>
     </SidebarContext.Provider>
+  );
+}
+
+function GlobalHeader() {
+  const { data } = useEnginesStatus();
+  const engines = data.engines.slice(0, 3);
+
+  return (
+    <header
+      className="hidden lg:flex h-14 items-center gap-4 px-4 border-b shrink-0"
+      style={{
+        backgroundColor: "var(--header-bg)",
+        borderColor: "var(--header-border)",
+        color: "var(--header-fg)",
+      }}
+    >
+      <button
+        className="flex items-center gap-2 rounded-md border px-3 py-2 text-xs min-w-[160px]"
+        style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+      >
+        <Briefcase className="w-4 h-4" />
+        <span className="truncate">GIDO Platform</span>
+      </button>
+
+      <div
+        className="flex items-center gap-2 rounded-md border px-3 py-2 flex-1 max-w-xl"
+        style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-inset)" }}
+      >
+        <Search className="w-4 h-4" style={{ color: "var(--text-muted)" }} />
+        <span className="text-xs truncate" style={{ color: "var(--text-muted)" }}>
+          스펙, 요구사항, 키워드, 파일 검색... (⌘K)
+        </span>
+      </div>
+
+      <div className="ml-auto flex items-center gap-2">
+        {engines.map((engine) => (
+          <span
+            key={engine.name}
+            className="rounded-md border px-2 py-1 text-xs"
+            style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+          >
+            {engine.name}
+            <span className="ml-1" style={{ color: "var(--status-success)" }}>Active</span>
+          </span>
+        ))}
+        <IconButton label="알림"><Bell className="w-4 h-4" /></IconButton>
+        <IconButton label="테마"><Sun className="w-4 h-4" /></IconButton>
+        <IconButton label="설정"><Settings className="w-4 h-4" /></IconButton>
+        <div className="flex items-center gap-2 pl-2">
+          <span
+            className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold"
+            style={{ backgroundColor: "var(--bg-elevated)", color: "var(--text-primary)" }}
+          >
+            A
+          </span>
+          <span className="text-xs leading-tight">
+            <strong style={{ color: "var(--text-primary)" }}>Admin</strong>
+            <br />
+            <span style={{ color: "var(--text-muted)" }}>Platform Owner</span>
+          </span>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function IconButton({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <button
+      aria-label={label}
+      className="w-8 h-8 rounded-md border flex items-center justify-center"
+      style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+    >
+      {children}
+    </button>
   );
 }

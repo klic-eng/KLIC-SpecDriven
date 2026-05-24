@@ -30,19 +30,24 @@ describe('DonutChart', () => {
   });
 
   it('applies custom height to chart area', () => {
-    const { container } = render(<DonutChart data={SAMPLE_DATA} height={250} />);
-    const chartArea = container.querySelector('[data-testid="donut-chart-wrapper"] > div:last-child');
-    expect(chartArea).toBeTruthy();
+    render(<DonutChart data={SAMPLE_DATA} height={250} />);
+    const chartArea = screen.getByTestId('donut-chart-area');
     expect(chartArea?.getAttribute('style')).toContain('250px');
   });
 
   it('renders legend element when showLegend is true', () => {
-    const { container } = render(<DonutChart data={SAMPLE_DATA} showLegend={true} />);
-    expect(container.querySelector('[data-testid="donut-chart-wrapper"]')).toBeTruthy();
+    render(<DonutChart data={SAMPLE_DATA} showLegend={true} />);
+    expect(screen.getByTestId('donut-legend')).toBeTruthy();
   });
 
   it('renders without legend element when showLegend is false', () => {
-    const { container } = render(<DonutChart data={SAMPLE_DATA} showLegend={false} />);
-    expect(container.querySelector('[data-testid="donut-chart-wrapper"]')).toBeTruthy();
+    render(<DonutChart data={SAMPLE_DATA} showLegend={false} />);
+    expect(screen.queryByTestId('donut-legend')).toBeNull();
+  });
+
+  it('renders a visible placeholder for all-zero data', () => {
+    render(<DonutChart data={[{ name: 'Empty', value: 0, color: 'var(--status-danger)' }]} />);
+    expect(screen.getByText('0')).toBeInTheDocument();
+    expect(screen.getByTestId('donut-legend')).toBeTruthy();
   });
 });

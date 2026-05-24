@@ -1,16 +1,21 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Workflow from "./Workflow";
+
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 function renderWithRouter(path: string) {
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/workflow" element={<Workflow />} />
-        <Route path="/workflow/:stage" element={<Workflow />} />
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={qc}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/workflow" element={<Workflow />} />
+          <Route path="/workflow/:stage" element={<Workflow />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
@@ -27,25 +32,25 @@ describe("Workflow view — full-shot", () => {
     expect(stages.length).toBe(9);
   });
 
-  it("renders 4 KPI cards", () => {
+  it("renders 7 KPI cards", () => {
     renderWithRouter("/workflow");
     const cards = screen.getAllByTestId("kpi-card");
-    expect(cards).toHaveLength(4);
+    expect(cards).toHaveLength(7);
   });
 
   it("renders LineChart for Performance Over Time", () => {
     renderWithRouter("/workflow");
-    expect(screen.getByText("Performance Over Time")).toBeTruthy();
+    expect(screen.getByText("성능 추이")).toBeTruthy();
   });
 
   it("renders BarChart for Category Comparison", () => {
     renderWithRouter("/workflow");
-    expect(screen.getByText("Category Comparison")).toBeTruthy();
+    expect(screen.getByText("카테고리 비교")).toBeTruthy();
   });
 
   it("renders DonutChart for status distribution", () => {
     renderWithRouter("/workflow");
-    expect(screen.getByText("Stage Distribution")).toBeTruthy();
+    expect(screen.getByText("단계 분포")).toBeTruthy();
   });
 
   it("renders DataTable with workflow items", () => {
@@ -56,7 +61,7 @@ describe("Workflow view — full-shot", () => {
   it("renders RightSidebar", () => {
     renderWithRouter("/workflow");
     expect(screen.getByTestId("right-sidebar")).toBeTruthy();
-    expect(screen.getByText("Recent Activity")).toBeTruthy();
+    expect(screen.getByText("최근 활동")).toBeTruthy();
   });
 
   it("renders stage content panel when stage param is present", () => {
@@ -67,7 +72,7 @@ describe("Workflow view — full-shot", () => {
 
   it("shows overview with charts when no stage param", () => {
     renderWithRouter("/workflow");
-    expect(screen.getByText("Performance Over Time")).toBeTruthy();
-    expect(screen.getByText("Category Comparison")).toBeTruthy();
+    expect(screen.getByText("성능 추이")).toBeTruthy();
+    expect(screen.getByText("카테고리 비교")).toBeTruthy();
   });
 });

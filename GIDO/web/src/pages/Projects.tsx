@@ -18,29 +18,17 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import type { Column } from "@/components/data-table/DataTable";
+import { useProjects } from "@/hooks/useProjects";
+import { useProjectMetrics } from "@/hooks/useProjectMetrics";
+import { useProjectTimeline } from "@/hooks/useProjectTimeline";
 
-const KPI_CARDS = [
-  { label: "Total Projects", value: "12", delta: "+3", icon: "FolderKanban" },
-  { label: "Active", value: "8", delta: "+2", icon: "Activity" },
-  { label: "Completed", value: "4", delta: "+1", icon: "CheckCircle" },
-  { label: "Team Members", value: "24", delta: "+5", icon: "Users" },
-];
-
-const WEEKLY_DATA = [
+// Fallback weekly data — replaced by timeline-derived data in ProjectsDashboard when API is available
+const FALLBACK_WEEKLY_DATA = [
   { day: "Mon", completed: 3, created: 5 },
   { day: "Tue", completed: 5, created: 2 },
   { day: "Wed", completed: 2, created: 4 },
   { day: "Thu", completed: 7, created: 3 },
   { day: "Fri", completed: 4, created: 6 },
-];
-
-const TIMELINE_DATA = [
-  { month: "Jan", projects: 3, tasks: 45 },
-  { month: "Feb", projects: 5, tasks: 62 },
-  { month: "Mar", projects: 4, tasks: 58 },
-  { month: "Apr", projects: 7, tasks: 89 },
-  { month: "May", projects: 6, tasks: 74 },
-  { month: "Jun", projects: 8, tasks: 96 },
 ];
 
 interface ProjectRow extends Record<string, unknown> {
@@ -54,11 +42,11 @@ interface ProjectRow extends Record<string, unknown> {
 
 const PROJECT_COLUMNS: Column<ProjectRow>[] = [
   { key: "id", label: "ID", sortable: true },
-  { key: "name", label: "Name", sortable: true },
-  { key: "domain", label: "Domain", sortable: true },
+  { key: "name", label: "이름", sortable: true },
+  { key: "domain", label: "도메인", sortable: true },
   {
     key: "progress",
-    label: "Progress",
+    label: "진행률",
     sortable: true,
     render: (val: unknown) => {
       const pct = Number(val);
@@ -81,25 +69,17 @@ const PROJECT_COLUMNS: Column<ProjectRow>[] = [
       );
     },
   },
-  { key: "team", label: "Team" },
-  { key: "status", label: "Status" },
+  { key: "team", label: "팀" },
+  { key: "status", label: "상태" },
 ];
 
-const PROJECT_DATA: ProjectRow[] = [
-  { id: "PRJ-001", name: "GIDO UX Refactor", domain: "IT", progress: 72, team: "Alice, Bob", status: "active" },
-  { id: "PRJ-002", name: "Auth Migration", domain: "공공", progress: 45, team: "Carol", status: "active" },
-  { id: "PRJ-003", name: "API Gateway", domain: "금융", progress: 90, team: "Dave, Eve", status: "review" },
-  { id: "PRJ-004", name: "Data Pipeline", domain: "IT", progress: 30, team: "Frank", status: "active" },
-  { id: "PRJ-005", name: "Mobile App v2", domain: "유통", progress: 100, team: "Grace, Heidi", status: "completed" },
-  { id: "PRJ-006", name: "CI/CD Overhaul", domain: "IT", progress: 60, team: "Ivan", status: "active" },
-];
-
+// TODO: connect to team member API when available
 const TEAM_MEMBERS = [
-  { id: 1, name: "Alice", role: "Lead", status: "active", tasks: 5 },
-  { id: 2, name: "Bob", role: "Dev", status: "active", tasks: 3 },
+  { id: 1, name: "Alice", role: "리드", status: "active", tasks: 5 },
+  { id: 2, name: "Bob", role: "개발", status: "active", tasks: 3 },
   { id: 3, name: "Carol", role: "QA", status: "away", tasks: 7 },
-  { id: 4, name: "Dave", role: "Dev", status: "active", tasks: 4 },
-  { id: 5, name: "Eve", role: "Design", status: "active", tasks: 2 },
+  { id: 4, name: "Dave", role: "개발", status: "active", tasks: 4 },
+  { id: 5, name: "Eve", role: "디자인", status: "active", tasks: 2 },
 ];
 
 const STATUS_COLORS: Record<string, string> = {
@@ -108,19 +88,13 @@ const STATUS_COLORS: Record<string, string> = {
   offline: "var(--text-muted)",
 };
 
-const SAMPLE_PROJECTS = [
-  { id: "gido-ux-refactor", name: "GIDO UX Refactor", stage: "code-create", domain: "IT" },
-  { id: "auth-migration", name: "Auth Migration", stage: "validate", domain: "공공" },
-  { id: "api-gateway", name: "API Gateway", stage: "quality-check", domain: "금융" },
-];
-
 export default function Projects() {
   const { id } = useParams<{ id?: string }>();
 
   return (
     <div data-testid="view-root" data-view="projects" className="p-6 space-y-6">
       <h1 className="text-2xl font-semibold" style={{ color: "var(--text-primary)" }}>
-        Projects
+        프로젝트
       </h1>
 
       {id ? <ProjectDetail projectId={id} /> : <ProjectsDashboard />}
@@ -130,48 +104,93 @@ export default function Projects() {
 
 function ProjectsDashboard() {
   const [dialogOpen, setDialogOpen] = useState(false);
+  const { data: metrics } = useProjectMetrics();
+  const { data: timeline } = useProjectTimeline();
+  const { data: projects } = useProjects();
+  const completed = projects.projects.filter((p) => p.progress === 100).length;
+  const total = projects.projects.length;
+  const active = projects.projects.filter((p) => p.status === "active" || p.status === "approved" || p.progress < 100).length;
+  const onHold = projects.projects.filter((p) => p.status === "review" || p.status === "blocked").length;
+  const totalRequirements = timeline.months.reduce((sum, month) => sum + month.task_count, 0);
+  const avgProgress = total > 0
+    ? Math.round(projects.projects.reduce((sum, p) => sum + p.progress, 0) / total)
+    : 0;
+
+  const kpis = [
+    { label: "현재 프로젝트", value: String(metrics.total_projects), delta: "", icon: "FolderKanban" },
+    { label: "진행 중", value: String(active), delta: "", icon: "Activity" },
+    { label: "완료됨", value: String(completed), delta: "", icon: "CheckCircle" },
+    { label: "보류 중", value: String(onHold), delta: "", icon: "AlertTriangle" },
+    { label: "총 요구사항", value: String(totalRequirements), delta: "", icon: "ListChecks" },
+    { label: "구현 완료율", value: `${avgProgress}%`, delta: "", icon: "ShieldCheck" },
+    { label: "평균 리드타임", value: "18.4h", delta: "", icon: "Clock" },
+    { label: "품질 게이트 통과율", value: "92.1%", delta: "", icon: "BadgeCheck" },
+  ];
+
+  const tableRows: ProjectRow[] = projects.projects.map((p) => ({
+    id: p.id,
+    name: p.name,
+    domain: p.domain,
+    progress: p.progress,
+    team: p.team.join(", "),
+    status: p.status,
+  }));
+
+  const timelineData = timeline.months.map((m) => ({
+    month: m.month.length >= 7 ? m.month.substring(0, 7) : m.month,
+    projects: m.project_count,
+    tasks: m.task_count,
+  }));
+
+  const progressPct = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+  // Derive bar chart data from timeline when available, otherwise use fallback
+  const weeklyData = timeline.months.length > 0
+    ? timeline.months.slice(-5).map((m) => ({
+        day: m.month.length >= 7 ? m.month.substring(5, 7) : m.month,
+        completed: m.task_count,
+        created: m.project_count,
+      }))
+    : FALLBACK_WEEKLY_DATA;
 
   return (
     <>
-      {/* KPI Cards */}
       <section aria-label="Project Stats">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {KPI_CARDS.map((kpi) => (
+        <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3">
+          {kpis.map((kpi) => (
             <KpiCard key={kpi.label} label={kpi.label} value={kpi.value} delta={kpi.delta} icon={kpi.icon} />
           ))}
         </div>
       </section>
 
-      {/* CircularProgress + Charts */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <section aria-label="Progress Gauges" className="flex flex-col items-center gap-4">
-          <CircularProgress value={67} label="Progress" subtitle="8 of 12 done" />
-          <CircularProgress value={83} label="Team Performance" subtitle="20 / 24 on track" />
+          <CircularProgress value={progressPct} label="진행률" subtitle={`${completed} / ${total} 완료`} />
+          <CircularProgress value={avgProgress} label="팀 성과" subtitle={`${metrics.active_members} on track`} />
         </section>
         <BarChart
-          data={WEEKLY_DATA}
+          data={weeklyData}
           xAxisKey="day"
           bars={[
-            { dataKey: "completed", color: "var(--status-success)", name: "Completed" },
-            { dataKey: "created", color: "var(--brand-primary)", name: "Created" },
+            { dataKey: "completed", color: "var(--status-success)", name: "완료" },
+            { dataKey: "created", color: "var(--brand-primary)", name: "생성" },
           ]}
-          title="Weekly Progress"
+          title="주간 진행"
         />
         <LineChart
-          data={TIMELINE_DATA}
+          data={timelineData}
           xAxisKey="month"
           lines={[
-            { dataKey: "projects", color: "var(--brand-primary)", name: "Projects" },
-            { dataKey: "tasks", color: "var(--brand-accent)", name: "Tasks" },
+            { dataKey: "projects", color: "var(--brand-primary)", name: "프로젝트" },
+            { dataKey: "tasks", color: "var(--brand-accent)", name: "태스크" },
           ]}
-          title="Project Timeline"
+          title="프로젝트 타임라인"
         />
       </div>
 
-      {/* Project DataTable + Create Button */}
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
-          All Projects
+          전체 프로젝트
         </h2>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
@@ -181,17 +200,17 @@ function ProjectsDashboard() {
               style={{ backgroundColor: "var(--brand-primary)", color: "white" }}
             >
               <Plus className="w-3.5 h-3.5" />
-              New Project
+              새 프로젝트
             </button>
           </DialogTrigger>
           <DialogContent data-testid="create-project-dialog">
             <DialogHeader>
-              <DialogTitle>Create New Project</DialogTitle>
-              <DialogDescription>Enter project details to get started.</DialogDescription>
+              <DialogTitle>새 프로젝트 생성</DialogTitle>
+              <DialogDescription>프로젝트 정보를 입력하세요.</DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
               <label className="block text-xs" style={{ color: "var(--text-secondary)" }}>
-                Project Name
+                프로젝트명
                 <input
                   type="text"
                   className="block w-full mt-1 rounded border px-2 py-1.5 text-sm"
@@ -218,16 +237,15 @@ function ProjectsDashboard() {
                 style={{ backgroundColor: "var(--brand-primary)", color: "white" }}
                 onClick={() => setDialogOpen(false)}
               >
-                Create
+                생성
               </button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
       </div>
 
-      <DataTable columns={PROJECT_COLUMNS} data={PROJECT_DATA} searchable pageSize={5} />
+      <DataTable columns={PROJECT_COLUMNS} data={tableRows} searchable pageSize={5} />
 
-      {/* Team Management */}
       <section aria-label="Team Management">
         <div
           data-testid="team-management"
@@ -235,7 +253,7 @@ function ProjectsDashboard() {
           style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
         >
           <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
-            Team Members
+            팀 멤버
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
             {TEAM_MEMBERS.map((member) => (
@@ -275,8 +293,9 @@ function ProjectsDashboard() {
 }
 
 function ProjectDetail({ projectId }: { projectId: string }) {
-  const project = SAMPLE_PROJECTS.find((p) => p.id === projectId);
-  const activeStage = project?.stage ?? "brainstorm";
+  const { data: projects } = useProjects();
+  const project = projects.projects.find((p) => p.id === projectId);
+  const activeStage = project?.status ?? "brainstorm";
 
   return (
     <div className="space-y-6">
@@ -319,7 +338,7 @@ function ProjectDetail({ projectId }: { projectId: string }) {
           {project?.name ?? projectId} — {activeStage}
         </h2>
         <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-          Full-width workspace for stage <code className="font-mono">{activeStage}</code>.
+          <code className="font-mono">{activeStage}</code> 단계 전체 작업 공간.
         </p>
       </section>
     </div>

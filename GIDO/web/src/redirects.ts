@@ -28,8 +28,14 @@ export const V1_TO_V2: RedirectRule[] = [
 
   // Compliance / Quality
   { from: "/constitution", to: "/quality?tab=constitution" },
+  { from: "/compliance", to: "/quality?tab=compliance" },
   { from: "/sync", to: "/quality?tab=sync" },
   { from: "/impact", to: "/quality?tab=impact" },
+
+  // Workflow sub-routes
+  { from: "/code-review", to: "/workflow?stage=code-review" },
+  { from: "/security-audit", to: "/workflow?stage=security-audit" },
+  { from: "/quality-gate", to: "/quality?tab=quality-gate" },
 
   // Search
   { from: "/search", to: "/projects" },

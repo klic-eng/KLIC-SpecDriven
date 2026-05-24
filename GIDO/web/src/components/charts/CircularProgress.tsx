@@ -50,8 +50,9 @@ export function CircularProgress({
           cy={center}
           r={radius}
           fill="none"
-          stroke="var(--bg-inset)"
+          stroke="var(--border-subtle)"
           strokeWidth={strokeWidth}
+          data-arc="track"
         />
         <circle
           cx={center}

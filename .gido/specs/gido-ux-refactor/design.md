@@ -111,11 +111,72 @@
 - 2026-05-23: 토큰 = 5-tier (멀티브랜드·화이트라벨·크로스플랫폼 확장 대비, basic·3-tier 기각)
 - 2026-05-23: 마이그레이션 = 빅뱅 (점진·병존 기각 — 사용자 결정)
 - 2026-05-23: 모드 전환 = 상단 토글 (별도 URL·계정고정 기각)
+- 2026-05-23: 지식그래프 = ReactFlow 재사용 (D3 force-direct 기각 — 번들 추가 없음, 기존 diagram/과 일관성)
+- 2026-05-23: 5탭 전원 풀샷(B) 구현 (경량(A) 기각 — 디자인 목표 대비 기능 누락)
+
+## Phase 5 — 탭별 풀샷 구현 계획
+
+### Phase 5A: 공유 차트/테이블 컴포넌트
+
+| 컴포넌트 | 기술 | 사용 탭 |
+|----------|------|---------|
+| `KpiCard` (트렌드 화살표 포함) | 기존 확장 | 전 5탭 |
+| `DataTable` (정렬/필터/페이지네이션) | shadcn Table 기반 | 대시, 워크플로우, 분석체크, 관리 |
+| `LineChart` | recharts `LineChart` | 대시, 워크플로우, 관리 |
+| `BarChart` | recharts `BarChart` | 워크플로우, 관리 |
+| `DonutChart` | recharts `PieChart` (donut) | 대시, 워크플로우, 분석체크 |
+| `CircularProgress` | SVG 반원 게이지 | 대시, AI엔진, 관리 |
+| `RightSidebar` | shadcn Card + ScrollArea | 대시, 워크플로우 |
+| `QuickStats` | KpiCard 변형 | 분석체크 |
+
+### Phase 5B: 대시보드 풀샷
+
+- 3-column 레이아웃 (좌 메인 / 우 사이드바)
+- KpiCard 트렌드 화살표 + 스파크라인
+- LineChart (Performance Over Time)
+- 3도넛 (Status/Priority/Category)
+- CircularProgress 스피드미터
+- DataTable (정렬/페이지네이션)
+- RightSidebar (Activity + Quick Stats + Actions)
+
+### Phase 5C: 워크플로우 풀샷
+
+- KPI 4종 카드
+- LineChart + BarChart + DonutChart
+- DataTable (상태배지/프로그레스바)
+- RightSidebar
+- 워크플로우 특화 필터 (단계/상태)
+
+### Phase 5D: 분석체크 풀샷
+
+- QuickStats 6종 메트릭
+- DataTable (검색/필터/정렬/상태배지/프로그레스바)
+- 3도넛
+- HeatmapGrid (CSS grid 기반)
+- DependencyGraph (ReactFlow)
+- SyncStatusTree
+
+### Phase 5E: AI엔진 풀샷
+
+- 에이전트 메트릭 카드 (Tokens/Tasks/Inferences/Latency)
+- KnowledgeGraph (ReactFlow force-directed)
+- CircularProgress 3종 (Memory/CPU/Network)
+- EngineConfigForm (모델/temperature/max tokens)
+- AutonomousMode 토글
+- ExecutionLog (타임스탬프/필터/스크롤)
+
+### Phase 5F: 관리 풀샷
+
+- KPI 4종 (Total/Active/Completed/Team)
+- CircularProgress 2종 (Progress/Team Performance)
+- BarChart (Weekly Progress)
+- LineChart (Project Timeline)
+- DataTable (프로젝트 리스트 + 프로그레스바 + 팀 아바타)
+- TeamManagement (아바타/역할/상태/태스크)
+- CreateProjectDialog (shadcn Dialog)
 
 ## Next Steps
 
-1. `/gido:spec new gido-ux-refactor` — EARS+RFC 2119 요구사항 정식 스펙화
-2. ADR-2026-001 작성 (IA 결정, 빅뱅 전환 사유)
-3. shadcn/ui 초기 설치 + 디자인 토큰 CSS 변수 구성
-4. 라우트 매핑 표 작성 (구 31개 → 신 5뷰)
-5. `/gido:harness:ux`로 UI 구현 설계 핸드오프
+1. Phase 5A부터 순차 구현 (`/gido:harness:ux` → `/gido:harness:build`)
+2. 각 Phase 완료 시 `/gido:harness:verify` 품질 게이트
+3. Phase 5F 완료 후 전체 통합 테스트

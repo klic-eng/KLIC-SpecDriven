@@ -1,19 +1,24 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import QualityCompliance from "./QualityCompliance";
+
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 function renderWithRouter(path: string) {
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/quality" element={<QualityCompliance />} />
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={qc}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/quality" element={<QualityCompliance />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
-const TABS = ["Quality", "Compliance", "Gap Analysis", "Impact", "Sync Status"] as const;
+const TABS = ["품질", "컴플라이언스", "갭 분석", "영향도", "동기화 상태"] as const;
 
 describe("QualityCompliance view — full-shot", () => {
   it("renders view-root with data-view=quality", () => {
@@ -42,20 +47,20 @@ describe("QualityCompliance view — full-shot", () => {
 
   it("renders 3 donut charts on Quality tab (default)", () => {
     renderWithRouter("/quality");
-    expect(screen.getByText("By Status")).toBeTruthy();
-    expect(screen.getByText("By Priority")).toBeTruthy();
-    expect(screen.getByText("By Category")).toBeTruthy();
+    expect(screen.getByText("상태별")).toBeTruthy();
+    expect(screen.getByText("우선순위별")).toBeTruthy();
+    expect(screen.getByText("카테고리별")).toBeTruthy();
   });
 
   it("renders page title", () => {
     renderWithRouter("/quality");
-    expect(screen.getByText("Quality & Compliance")).toBeTruthy();
+    expect(screen.getByText("품질 및 컴플라이언스")).toBeTruthy();
   });
 
   it("has tab triggers for Gap Analysis, Impact, Sync Status", () => {
     renderWithRouter("/quality");
-    expect(screen.getByRole("tab", { name: "Gap Analysis" })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Impact" })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Sync Status" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "갭 분석" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "영향도" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "동기화 상태" })).toBeTruthy();
   });
 });

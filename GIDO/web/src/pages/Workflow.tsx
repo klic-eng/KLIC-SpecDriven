@@ -8,16 +8,15 @@ import { BarChart } from "@/components/charts/BarChart";
 import { DonutChart } from "@/components/charts/DonutChart";
 import { DataTable } from "@/components/data-table/DataTable";
 import { RightSidebar } from "@/components/layout/RightSidebar";
+import { useWorkflowMetrics } from "@/hooks/useWorkflowMetrics";
+import { useWorkflowPipeline } from "@/hooks/useWorkflowPipeline";
+import { useWorkflowItems } from "@/hooks/useWorkflowItems";
+import { useWorkflowTasks } from "@/hooks/useWorkflowTasks";
+import { useQualityTrends } from "@/api/quality";
 import type { Column } from "@/components/data-table/DataTable";
 
-const WORKFLOW_KPIS = [
-  { label: "Specs Processed", value: "142", delta: "+18", icon: "FileText", sparkline: [80, 95, 102, 110, 125, 142] },
-  { label: "Tests Generated", value: "1,084", delta: "+156", icon: "FlaskConical", sparkline: [600, 720, 810, 900, 980, 1084] },
-  { label: "Quality Score", value: "94%", delta: "+3.2%", icon: "CheckCircle", sparkline: [85, 88, 90, 91, 93, 94] },
-  { label: "Avg Cycle Time", value: "2.4h", delta: "-0.3h", icon: "Hammer", sparkline: [3.5, 3.2, 3.0, 2.8, 2.6, 2.4] },
-];
-
-const PERFORMANCE_DATA = [
+// Fallback performance data when trends API is unavailable
+const PERFORMANCE_DATA_FALLBACK = [
   { week: "W1", specs: 12, tests: 85, quality: 82 },
   { week: "W2", specs: 18, tests: 102, quality: 85 },
   { week: "W3", specs: 22, tests: 130, quality: 88 },
@@ -26,23 +25,7 @@ const PERFORMANCE_DATA = [
   { week: "W6", specs: 35, tests: 185, quality: 94 },
 ];
 
-const CATEGORY_DATA = [
-  { stage: "Brainstorm", count: 18 },
-  { stage: "Spec New", count: 25 },
-  { stage: "Validate", count: 22 },
-  { stage: "Code", count: 30 },
-  { stage: "Review", count: 15 },
-  { stage: "Ship", count: 12 },
-];
-
-const STAGE_DISTRIBUTION = [
-  { name: "Complete", value: 45, color: "var(--status-success)" },
-  { name: "In Progress", value: 28, color: "var(--brand-primary)" },
-  { name: "Blocked", value: 7, color: "var(--status-danger)" },
-  { name: "Pending", value: 15, color: "var(--status-warning)" },
-];
-
-interface WorkflowItem extends Record<string, unknown> {
+interface WorkflowRow extends Record<string, unknown> {
   id: string;
   name: string;
   stage: string;
@@ -51,69 +34,80 @@ interface WorkflowItem extends Record<string, unknown> {
   assignee: string;
 }
 
-const WORKFLOW_COLUMNS: Column<WorkflowItem>[] = [
+const WORKFLOW_COLUMNS: Column<WorkflowRow>[] = [
   { key: "id", label: "ID", sortable: true },
-  { key: "name", label: "Name", sortable: true },
-  { key: "stage", label: "Stage", sortable: true },
-  { key: "status", label: "Status" },
-  { key: "progress", label: "Progress", sortable: true },
-  { key: "assignee", label: "Assignee" },
-];
-
-const WORKFLOW_DATA: WorkflowItem[] = [
-  { id: "W-001", name: "User Auth Spec", stage: "validate", status: "active", progress: 85, assignee: "Team A" },
-  { id: "W-002", name: "Data Pipeline", stage: "code-create", status: "in-progress", progress: 60, assignee: "Team B" },
-  { id: "W-003", name: "API Gateway", stage: "brainstorm", status: "pending", progress: 20, assignee: "Team C" },
-  { id: "W-004", name: "Payment Module", stage: "quality-check", status: "active", progress: 92, assignee: "Team A" },
-  { id: "W-006", name: "Notification", stage: "code-ship", status: "complete", progress: 100, assignee: "Team D" },
-  { id: "W-007", name: "Dashboard", stage: "spec-new", status: "blocked", progress: 35, assignee: "Team B" },
-];
-
-const SIDEBAR_SECTIONS = [
-  {
-    title: "Recent Activity",
-    content: (
-      <ul className="space-y-2 text-xs">
-        <li>validate — user-auth — 2m ago</li>
-        <li>code-create — data-pipeline — 8m ago</li>
-        <li>quality-check — payment — 15m ago</li>
-        <li>brainstorm — api-gw — 30m ago</li>
-      </ul>
-    ),
-  },
-  {
-    title: "Quick Stats",
-    content: (
-      <dl className="space-y-1 text-xs">
-        <div className="flex justify-between"><dt>Active</dt><dd>8</dd></div>
-        <div className="flex justify-between"><dt>Blocked</dt><dd>2</dd></div>
-        <div className="flex justify-between"><dt>Avg Progress</dt><dd>68%</dd></div>
-      </dl>
-    ),
-  },
-  {
-    title: "Actions",
-    content: (
-      <div className="space-y-2">
-        <button
-          className="w-full text-xs px-3 py-1.5 rounded border"
-          style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
-        >
-          New Spec
-        </button>
-        <button
-          className="w-full text-xs px-3 py-1.5 rounded border"
-          style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
-        >
-          Run Pipeline
-        </button>
-      </div>
-    ),
-  },
+  { key: "name", label: "이름", sortable: true },
+  { key: "stage", label: "단계", sortable: true },
+  { key: "status", label: "상태" },
+  { key: "assignee", label: "담당자" },
 ];
 
 export default function Workflow() {
   const { stage } = useParams<{ stage?: string }>();
+  const { data: metrics } = useWorkflowMetrics();
+  const { data: pipeline } = useWorkflowPipeline();
+  const { data: tasksData } = useWorkflowTasks();
+  const { data: itemsData } = useWorkflowItems();
+
+  const stageDistribution = [
+    { name: "완료", value: pipeline.stages.filter((s) => s.id === "code-ship").reduce((a, s) => a + s.spec_count, 0), color: "var(--status-success)" },
+    { name: "진행 중", value: pipeline.stages.filter((s) => ["spec-new", "spec-validate", "code-create", "code-review"].includes(s.id)).reduce((a, s) => a + s.spec_count, 0), color: "var(--brand-primary)" },
+    { name: "차단", value: 0, color: "var(--status-danger)" },
+    { name: "대기", value: pipeline.stages.filter((s) => s.id === "brainstorm").reduce((a, s) => a + s.spec_count, 0), color: "var(--status-warning)" },
+  ];
+
+  const recentActivity = itemsData.items.slice(0, 6).map((item) => ({
+    stage: item.stage,
+    name: item.name,
+    label: `${item.stage} — ${item.name} — ${item.duration_hours}h`,
+  }));
+
+  const sidebarSections = [
+    {
+      title: "최근 활동",
+      content: (
+        <ul className="space-y-2 text-xs">
+          {recentActivity.length > 0 ? (
+            recentActivity.map((activity) => (
+              <li key={`${activity.stage}-${activity.name}`}>{activity.label}</li>
+            ))
+          ) : (
+            <li>활동 내역 없음</li>
+          )}
+        </ul>
+      ),
+    },
+    {
+      title: "빠른 통계",
+      content: (
+        <dl className="space-y-1 text-xs">
+          <div className="flex justify-between"><dt>활성</dt><dd>{metrics.active_tasks}</dd></div>
+          <div className="flex justify-between"><dt>전체</dt><dd>{metrics.total_workflows}</dd></div>
+          <div className="flex justify-between"><dt>완료율</dt><dd>{metrics.completion_rate}%</dd></div>
+          <div className="flex justify-between"><dt>태스크</dt><dd>{tasksData.tasks.length}건</dd></div>
+        </dl>
+      ),
+    },
+    {
+      title: "작업",
+      content: (
+        <div className="space-y-2">
+          <button
+            className="w-full text-xs px-3 py-1.5 rounded border"
+            style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+          >
+            새 스펙
+          </button>
+          <button
+            className="w-full text-xs px-3 py-1.5 rounded border"
+            style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+          >
+            파이프라인 실행
+          </button>
+        </div>
+      ),
+    },
+  ];
 
   return (
     <div data-testid="view-root" data-view="workflow" className="flex h-full">
@@ -122,7 +116,7 @@ export default function Workflow() {
           className="text-2xl font-semibold"
           style={{ color: "var(--text-primary)" }}
         >
-          Workflow
+          워크플로우
         </h1>
 
         <WorkflowStrip activeStageId={stage} />
@@ -130,11 +124,11 @@ export default function Workflow() {
         {stage ? (
           <StagePanel stageId={stage} />
         ) : (
-          <WorkflowDashboard />
+          <WorkflowDashboard stageDistribution={stageDistribution} />
         )}
       </main>
 
-      <RightSidebar sections={SIDEBAR_SECTIONS} />
+      <RightSidebar sections={sidebarSections} />
     </div>
   );
 }
@@ -164,26 +158,74 @@ function StagePanel({ stageId }: { stageId: string }) {
         </h2>
       </div>
       <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-        Stage workspace for <code className="font-mono">{stageId}</code> — content area.
+        <code className="font-mono">{stageId}</code> 단계 작업 공간
       </p>
     </section>
   );
 }
 
-function WorkflowDashboard() {
+function WorkflowDashboard({ stageDistribution }: { stageDistribution: { name: string; value: number; color: string }[] }) {
+  const { data: metrics } = useWorkflowMetrics();
+  const { data: pipeline } = useWorkflowPipeline();
+  const { data: itemsData } = useWorkflowItems();
+  const { data: trendsData } = useQualityTrends();
+  const blocked = itemsData.items.filter((item) => item.status === "blocked").length;
+  const waiting = pipeline.stages
+    .filter((stage) => stage.spec_count === 0)
+    .length;
+  const reworkRate = Math.max(0, Math.round(100 - metrics.completion_rate));
+
+  const kpis = [
+    { label: "전체 진행 중", value: String(metrics.active_tasks), delta: `+${metrics.active_tasks}`, icon: "FileText" },
+    { label: "전체 완료", value: String(Math.max(metrics.total_workflows - metrics.active_tasks, 0)), delta: "", icon: "CheckCircle" },
+    { label: "평균 리드타임", value: `${metrics.avg_duration_hours}h`, delta: "", icon: "Clock" },
+    { label: "성공률", value: `${metrics.completion_rate}%`, delta: "", icon: "ShieldCheck" },
+    { label: "차단된 항목", value: String(blocked), delta: blocked > 0 ? `-${blocked}` : "0", icon: "AlertTriangle" },
+    { label: "대기 중", value: String(waiting), delta: "", icon: "Timer" },
+    { label: "재작업 비율", value: `${reworkRate}%`, delta: "", icon: "RefreshCw" },
+  ];
+
+  const categoryData = pipeline.stages.map((s) => ({
+    stage: s.name,
+    count: s.spec_count,
+  }));
+
+  const tableRows: WorkflowRow[] = itemsData.items.map((item) => ({
+    id: item.id,
+    name: item.name,
+    stage: item.stage,
+    status: item.status,
+    progress: item.status === "implemented" ? 100 : item.status === "approved" ? 75 : 40,
+    assignee: item.assignee || "—",
+  }));
+
+  // Build line chart data from trends API snapshots
+  const performanceData = (() => {
+    if (!trendsData || trendsData.length === 0) return PERFORMANCE_DATA_FALLBACK;
+    const allSnapshots = trendsData
+      .flatMap((t) => t.snapshots)
+      .sort((a, b) => a.timestamp - b.timestamp);
+    if (allSnapshots.length === 0) return PERFORMANCE_DATA_FALLBACK;
+    return allSnapshots.map((snap, i) => ({
+      week: snap.date.slice(5) || `W${i + 1}`,
+      specs: Math.round(snap.t_map * 10),
+      tests: Math.round(snap.t_cov * 10),
+      quality: Math.round(snap.trust_score),
+    }));
+  })();
+
   return (
     <div className="space-y-6">
-      {/* KPI 4종 */}
+      {/* KPI 7종 */}
       <section aria-label="Workflow Metrics">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {WORKFLOW_KPIS.map((kpi) => (
+        <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-4">
+          {kpis.map((kpi) => (
             <KpiCard
               key={kpi.label}
               label={kpi.label}
               value={kpi.value}
               delta={kpi.delta}
               icon={kpi.icon}
-              sparkline={kpi.sparkline}
             />
           ))}
         </div>
@@ -193,29 +235,29 @@ function WorkflowDashboard() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="md:col-span-2 space-y-4">
           <LineChart
-            data={PERFORMANCE_DATA}
+            data={performanceData}
             xAxisKey="week"
             lines={[
-              { dataKey: "specs", color: "var(--brand-primary)", name: "Specs" },
-              { dataKey: "tests", color: "var(--status-success)", name: "Tests" },
-              { dataKey: "quality", color: "var(--brand-accent)", name: "Quality" },
+              { dataKey: "specs", color: "var(--brand-primary)", name: "스펙" },
+              { dataKey: "tests", color: "var(--status-success)", name: "테스트" },
+              { dataKey: "quality", color: "var(--brand-accent)", name: "품질" },
             ]}
             height={250}
-            title="Performance Over Time"
+            title="성능 추이"
           />
           <BarChart
-            data={CATEGORY_DATA}
+            data={categoryData}
             xAxisKey="stage"
             bars={[
-              { dataKey: "count", color: "var(--brand-primary)", name: "Items" },
+              { dataKey: "count", color: "var(--brand-primary)", name: "항목" },
             ]}
             height={200}
-            title="Category Comparison"
+            title="카테고리 비교"
           />
         </div>
         <DonutChart
-          data={STAGE_DISTRIBUTION}
-          title="Stage Distribution"
+          data={stageDistribution}
+          title="단계 분포"
           height={300}
         />
       </div>
@@ -224,7 +266,7 @@ function WorkflowDashboard() {
       <section aria-label="Workflow Items">
         <DataTable
           columns={WORKFLOW_COLUMNS}
-          data={WORKFLOW_DATA}
+          data={tableRows}
           searchable
           pageSize={5}
         />

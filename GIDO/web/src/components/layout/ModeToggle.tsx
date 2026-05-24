@@ -9,8 +9,8 @@ import { Monitor, Code } from "lucide-react";
  */
 
 const OPTIONS: { value: GidoMode; label: string; icon: typeof Monitor }[] = [
-  { value: "operator", label: "Operator", icon: Monitor },
-  { value: "developer", label: "Developer", icon: Code },
+  { value: "operator", label: "운영자", icon: Monitor },
+  { value: "developer", label: "개발자", icon: Code },
 ];
 
 export function ModeToggle() {
@@ -21,7 +21,7 @@ export function ModeToggle() {
       className="inline-flex items-center gap-1 rounded-lg p-1"
       style={{ backgroundColor: "var(--bg-elevated)" }}
       role="radiogroup"
-      aria-label="View mode"
+      aria-label="보기 모드"
     >
       {OPTIONS.map(({ value, label, icon: Icon }) => {
         const isActive = mode === value;
