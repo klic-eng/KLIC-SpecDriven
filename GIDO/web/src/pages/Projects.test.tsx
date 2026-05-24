@@ -79,6 +79,11 @@ describe("Projects view — full-shot", () => {
     expect(screen.getByTestId("create-project-dialog")).toBeTruthy();
   });
 
+  it("opens CreateProjectDialog from global header create query", () => {
+    renderWithRouter("/projects?create=1");
+    expect(screen.getByTestId("create-project-dialog")).toBeTruthy();
+  });
+
   it("renders project detail with 9-stage timeline when id param is present", () => {
     renderWithRouter("/projects/gido-ux-refactor");
     const stages = screen.getAllByTestId(/^project-stage-/);

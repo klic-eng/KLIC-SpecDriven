@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "@/hooks/useTheme";
@@ -67,6 +67,7 @@ describe("WCAG AA — structural checks", () => {
 
   it("RightSidebar has accessible content", () => {
     renderView(<Overview />);
+    fireEvent.click(screen.getByTestId("right-sidebar-expand"));
     expect(screen.getByText("최근 활동")).toBeTruthy();
     expect(screen.getByText("빠른 통계")).toBeTruthy();
   });

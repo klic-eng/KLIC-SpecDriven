@@ -1,4 +1,5 @@
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { KpiCard } from "@/components/dashboard/KpiCard";
 import { DonutChart } from "@/components/charts/DonutChart";
@@ -27,6 +28,7 @@ import type { Column } from "@/components/data-table/DataTable";
 
 const TAB_ITEMS = [
   { id: "quality", label: "품질", icon: ShieldCheck },
+  { id: "security", label: "보안", icon: ShieldCheck },
   { id: "compliance", label: "컴플라이언스", icon: Scale },
   { id: "gap-analysis", label: "갭 분석", icon: BarChart3 },
   { id: "impact", label: "영향도", icon: GitBranch },
@@ -107,7 +109,9 @@ const DEP_EDGES: Edge[] = [
 ];
 
 export default function QualityCompliance() {
-  const [activeTab, setActiveTab] = useState("quality");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get("tab") ?? "quality";
+  const activeTab = TAB_ITEMS.some((tab) => tab.id === requestedTab) ? requestedTab : "quality";
   const { data: qd } = useQualityDashboard();
   const { data: catData } = useQualityByCategory();
   const { data: metrics } = useSpecMetrics();
@@ -232,7 +236,12 @@ export default function QualityCompliance() {
         </div>
       </section>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => {
+          setSearchParams(value === "quality" ? {} : { tab: value });
+        }}
+      >
         <TabsList
           role="tablist"
           className="w-full justify-start"
@@ -273,6 +282,33 @@ export default function QualityCompliance() {
             <p className="text-sm" style={{ color: "var(--text-muted)" }}>
               컴플라이언스 검사 — K-인공지능기본법, OWASP, AI 기본법 패널.
             </p>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="security">
+          <div
+            className="rounded-lg border p-6 mt-4"
+            style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
+          >
+            <h2 className="text-lg font-semibold mb-2" style={{ color: "var(--text-primary)" }}>
+              보안 리스크
+            </h2>
+            <dl className="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+              <div className="rounded border p-3" style={{ borderColor: "var(--border-default)" }}>
+                <dt style={{ color: "var(--text-muted)" }}>결함률</dt>
+                <dd className="text-xl font-semibold" style={{ color: "var(--text-primary)" }}>{qd.defect_rate}</dd>
+              </div>
+              <div className="rounded border p-3" style={{ borderColor: "var(--border-default)" }}>
+                <dt style={{ color: "var(--text-muted)" }}>위반 항목</dt>
+                <dd className="text-xl font-semibold" style={{ color: "var(--text-primary)" }}>
+                  {catData.categories.reduce((sum, category) => sum + category.violation_count, 0)}
+                </dd>
+              </div>
+              <div className="rounded border p-3" style={{ borderColor: "var(--border-default)" }}>
+                <dt style={{ color: "var(--text-muted)" }}>품질 점수</dt>
+                <dd className="text-xl font-semibold" style={{ color: "var(--text-primary)" }}>{qd.quality_score}%</dd>
+              </div>
+            </dl>
           </div>
         </TabsContent>
 

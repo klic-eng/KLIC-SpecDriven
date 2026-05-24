@@ -5,7 +5,7 @@
 //! so the UI has stable JSON contracts while deeper domain services evolve.
 
 use axum::{extract::Path, response::Json};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use super::super::helpers::{count_sync_status, load_specs};
 
@@ -43,7 +43,14 @@ pub async fn specs_analytics_handler() -> Json<Value> {
     let mut domains = std::collections::BTreeMap::<String, u32>::new();
     let mut tiers = std::collections::BTreeMap::<String, u32>::new();
     for spec in &specs {
-        *domains.entry(spec.tags.first().cloned().unwrap_or_else(|| spec.tier.clone())).or_default() += 1;
+        *domains
+            .entry(
+                spec.tags
+                    .first()
+                    .cloned()
+                    .unwrap_or_else(|| spec.tier.clone()),
+            )
+            .or_default() += 1;
         *tiers.entry(spec.tier.clone()).or_default() += 1;
     }
     let trend: Vec<Value> = specs

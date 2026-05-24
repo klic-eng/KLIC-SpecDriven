@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { RightSidebar } from './RightSidebar';
 
 describe('RightSidebar', () => {
@@ -10,12 +10,14 @@ describe('RightSidebar', () => {
 
   it('renders all section titles', () => {
     render(<RightSidebar sections={SECTIONS} />);
+    fireEvent.click(screen.getByTestId('right-sidebar-expand'));
     expect(screen.getByText('Recent Activity')).toBeInTheDocument();
     expect(screen.getByText('Quick Stats')).toBeInTheDocument();
   });
 
   it('renders section content', () => {
     render(<RightSidebar sections={SECTIONS} />);
+    fireEvent.click(screen.getByTestId('right-sidebar-expand'));
     expect(screen.getByText('Activity item 1')).toBeInTheDocument();
     expect(screen.getByText('42 projects')).toBeInTheDocument();
   });
@@ -25,16 +27,43 @@ describe('RightSidebar', () => {
     expect(container.querySelector('[data-testid="right-sidebar"]')).toBeTruthy();
   });
 
-  it('applies default width', () => {
+  it('renders collapsed by default with a hover expand control', () => {
     const { container } = render(<RightSidebar sections={SECTIONS} />);
     const sidebar = container.querySelector('[data-testid="right-sidebar"]');
-    expect(sidebar?.getAttribute('style')).toContain('280px');
+    expect(sidebar).toHaveAttribute('data-state', 'collapsed');
+    expect(sidebar?.getAttribute('style')).toContain('1px');
+    expect(screen.getByTestId('right-sidebar-hover-zone')).toHaveClass('items-center');
+    expect(screen.getByTestId('right-sidebar-expand')).toHaveClass('group-hover:opacity-100');
+    expect(screen.getByTestId('right-sidebar-expand')).toHaveClass('rounded-full');
   });
 
-  it('applies custom width', () => {
+  it('expands to the default width after clicking the flow panel control', () => {
+    const { container } = render(<RightSidebar sections={SECTIONS} />);
+    fireEvent.click(screen.getByTestId('right-sidebar-expand'));
+    const sidebar = container.querySelector('[data-testid="right-sidebar"]');
+    expect(sidebar).toHaveAttribute('data-state', 'expanded');
+    expect(sidebar?.getAttribute('style')).toContain('280px');
+    expect(screen.getByText('상세정보')).toBeInTheDocument();
+  });
+
+  it('applies custom width when expanded', () => {
     const { container } = render(<RightSidebar sections={SECTIONS} width="320px" />);
+    fireEvent.click(screen.getByTestId('right-sidebar-expand'));
     const sidebar = container.querySelector('[data-testid="right-sidebar"]');
     expect(sidebar?.getAttribute('style')).toContain('320px');
+  });
+
+  it('collapses again from the centered side control', () => {
+    const { container } = render(<RightSidebar sections={SECTIONS} />);
+    fireEvent.click(screen.getByTestId('right-sidebar-expand'));
+    expect(screen.getByTestId('right-sidebar-collapse')).toHaveClass('top-1/2');
+    expect(screen.getByTestId('right-sidebar-collapse')).toHaveClass('-translate-y-1/2');
+    expect(screen.getByTestId('right-sidebar-collapse')).toHaveClass('rounded-full');
+    expect(screen.getByTestId('right-sidebar-collapse')).toHaveClass('opacity-0');
+    expect(screen.getByTestId('right-sidebar-collapse')).toHaveClass('group-hover:opacity-100');
+    fireEvent.click(screen.getByTestId('right-sidebar-collapse'));
+    const sidebar = container.querySelector('[data-testid="right-sidebar"]');
+    expect(sidebar).toHaveAttribute('data-state', 'collapsed');
   });
 
   it('applies custom className', () => {

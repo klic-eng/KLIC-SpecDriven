@@ -5,10 +5,21 @@ import { Card } from "@/components/ui/card";
 import { KpiCard } from "@/components/dashboard/KpiCard";
 import { CircularProgress } from "@/components/charts/CircularProgress";
 import {
+  Activity,
+  ArrowLeft,
   Zap,
   Brain,
+  CheckCircle2,
+  Database,
+  Eye,
+  FileText,
+  GitBranch,
   Link2,
+  LayoutGrid,
+  Layers,
+  Monitor,
   Palette,
+  SlidersHorizontal,
 } from "lucide-react";
 import ReactFlow from "reactflow";
 import type { Node, Edge } from "reactflow";
@@ -18,9 +29,12 @@ import { useEnginesStatus } from "@/hooks/useEnginesStatus";
 import { useEngineMetrics } from "@/hooks/useEngineMetrics";
 import { useEngineConfig } from "@/hooks/useEngineConfig";
 import { useEngineLogs } from "@/hooks/useEngineLogs";
+import { useEngineDashboard } from "@/hooks/useEngineDashboard";
 import { useSystemResources } from "@/hooks/useSystemResources";
 import { useAutonomousMode } from "@/hooks/useAutonomousMode";
+import { useFdePrototypes } from "@/hooks/useFde";
 import { copulaApi, type GraphResponse } from "@/api/copula";
+import type { FdePrototype } from "@/api/fde";
 
 const FALLBACK_GRAPH: GraphResponse = { nodes: [], edges: [], communities: [], health_score: 0, stats: { total_nodes: 0, total_edges: 0, total_communities: 0, nodes_by_type: {}, edges_by_type: {} } };
 
@@ -65,6 +79,27 @@ function statusColor(status: EngineStatus): string {
     case "제한": return "var(--status-warning)";
     case "오프라인": return "var(--status-danger)";
   }
+}
+
+function toneColor(tone: string): string {
+  switch (tone) {
+    case "success": return "var(--status-success)";
+    case "warning": return "var(--status-warning)";
+    case "accent": return "var(--accent-cyan, var(--brand-primary))";
+    default: return "var(--brand-primary)";
+  }
+}
+
+function formatDateTime(value: string | null): string {
+  if (!value) return "--";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleString("ko-KR", {
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 const FALLBACK_KG_NODES: Node[] = [
@@ -408,37 +443,467 @@ function ExecutionLog() {
 }
 
 function EngineDetailPanel({ engineId }: { engineId: string }) {
-  const { data: statusData } = useEnginesStatus();
+  const { data: dashboard } = useEngineDashboard(engineId);
   const eng = ENGINES.find((e) => e.id === engineId);
-  const apiEntry = statusData.engines.find((e) => e.name.toLowerCase() === engineId);
-  const status = apiEntry ? mapApiStatus(apiEntry.status) : "오프라인";
   const Icon = eng?.icon;
+  const status = mapApiStatus(dashboard.status);
+
+  if (engineId === "fde") {
+    return <FdeDesignStudio dashboard={dashboard} status={status} />;
+  }
 
   return (
     <section
       data-testid="engine-detail-panel"
+      data-dashboard-id={`engine-dashboard-${engineId}`}
       data-engine={engineId}
-      className="rounded-lg border p-6 space-y-4"
-      style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
+      className="space-y-4"
     >
-      <div className="flex items-center gap-3">
-        {Icon && <Icon className="w-6 h-6" style={{ color: "var(--brand-primary)" }} />}
-        <h2 className="text-xl font-semibold" style={{ color: "var(--text-primary)" }}>
-          {eng?.label ?? engineId}
-        </h2>
-        <span
-          className="text-xs font-medium px-2 py-0.5 rounded-full"
-          style={{
-            color: statusColor(status),
-            backgroundColor: `color-mix(in srgb, ${statusColor(status)} 15%, transparent)`,
-          }}
+      <span data-testid={`engine-dashboard-${engineId}`} className="sr-only">
+        {dashboard.name} dashboard
+      </span>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          {Icon && (
+            <span
+              className="grid h-10 w-10 place-items-center rounded-lg border"
+              style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-surface)" }}
+            >
+              <Icon className="w-5 h-5" style={{ color: "var(--brand-primary)" }} />
+            </span>
+          )}
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-xl font-semibold" style={{ color: "var(--text-primary)" }}>
+                {dashboard.name || eng?.label || engineId}
+              </h2>
+              <span
+                className="text-xs font-medium px-2 py-0.5 rounded-full"
+                style={{
+                  color: statusColor(status),
+                  backgroundColor: `color-mix(in srgb, ${statusColor(status)} 15%, transparent)`,
+                }}
+              >
+                {status}
+              </span>
+            </div>
+            <p className="text-sm" style={{ color: "var(--text-muted)" }}>
+              {dashboard.description || eng?.description || "알 수 없는 엔진"}
+            </p>
+          </div>
+        </div>
+        <Link
+          to="/engines"
+          className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium"
+          style={{ color: "var(--text-secondary)", borderColor: "var(--border-default)" }}
         >
-          {status}
-        </span>
+          <ArrowLeft className="h-3.5 w-3.5" />
+          목록
+        </Link>
       </div>
-      <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-        {eng?.description ?? "알 수 없는 엔진"} — detail panel content area.
-      </p>
+
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+        {dashboard.headline_metrics.map((metric) => (
+          <div
+            key={metric.label}
+            className="rounded-lg border p-4"
+            style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs" style={{ color: "var(--text-muted)" }}>
+                {metric.label}
+              </span>
+              <Activity className="h-4 w-4" style={{ color: toneColor(metric.tone) }} />
+            </div>
+            <div className="mt-2 text-2xl font-semibold" style={{ color: "var(--text-primary)" }}>
+              {metric.value}
+            </div>
+            <div className="mt-1 text-xs" style={{ color: "var(--text-secondary)" }}>
+              {metric.detail}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        <div
+          className="xl:col-span-2 rounded-lg border p-4 space-y-4"
+          style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
+        >
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
+              운영 파이프라인
+            </h3>
+            <span className="text-xs" style={{ color: "var(--text-muted)" }}>
+              최근 활동 {formatDateTime(dashboard.last_activity)}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+            {dashboard.stages.map((stage) => (
+              <div key={stage.name} className="rounded-md border p-3" style={{ borderColor: "var(--border-default)" }}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>
+                    {stage.name}
+                  </span>
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: stage.status === "active" ? "var(--status-success)" : "var(--text-muted)" }}
+                  />
+                </div>
+                <div className="mt-3 h-2 rounded-full overflow-hidden" style={{ backgroundColor: "var(--bg-inset)" }}>
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${Math.max(0, Math.min(100, stage.progress))}%`,
+                      backgroundColor: stage.status === "active" ? "var(--brand-primary)" : "var(--text-muted)",
+                    }}
+                  />
+                </div>
+                <p className="mt-2 text-xs" style={{ color: "var(--text-muted)" }}>
+                  {stage.detail}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {dashboard.assets.map((asset) => (
+              <div key={asset.label} className="flex items-start gap-3 rounded-md border p-3" style={{ borderColor: "var(--border-default)" }}>
+                <Database className="mt-0.5 h-4 w-4 flex-shrink-0" style={{ color: "var(--brand-primary)" }} />
+                <div className="min-w-0">
+                  <div className="text-xs" style={{ color: "var(--text-muted)" }}>
+                    {asset.label}
+                  </div>
+                  <div className="truncate text-sm font-medium" style={{ color: "var(--text-primary)" }}>
+                    {asset.value}
+                  </div>
+                  <div className="truncate text-xs" style={{ color: "var(--text-secondary)" }}>
+                    {asset.detail}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <aside className="space-y-4">
+          <div
+            className="rounded-lg border p-4 space-y-3"
+            style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
+          >
+            <div className="flex items-center gap-2">
+              <GitBranch className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
+              <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
+                엔진 활동
+              </h3>
+            </div>
+            <div className="space-y-2">
+              {dashboard.activity.length === 0 ? (
+                <p className="text-xs" style={{ color: "var(--text-muted)" }}>최근 활동이 없습니다.</p>
+              ) : dashboard.activity.map((entry, index) => (
+                <div key={`${entry.timestamp}-${index}`} className="border-l pl-3" style={{ borderColor: LOG_COLORS[entry.level] ?? "var(--border-default)" }}>
+                  <div className="text-xs font-mono" style={{ color: "var(--text-muted)" }}>
+                    {formatDateTime(entry.timestamp)}
+                  </div>
+                  <div className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                    {entry.message}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div
+            className="rounded-lg border p-4 space-y-3"
+            style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
+          >
+            <div className="flex items-center gap-2">
+              <Layers className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
+              <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
+                운영 제안
+              </h3>
+            </div>
+            <div className="space-y-2">
+              {dashboard.recommendations.map((item) => (
+                <p key={item} className="rounded-md border px-3 py-2 text-xs" style={{ color: "var(--text-secondary)", borderColor: "var(--border-default)" }}>
+                  {item}
+                </p>
+              ))}
+            </div>
+          </div>
+        </aside>
+      </div>
     </section>
   );
+}
+
+function FdeDesignStudio({
+  dashboard,
+  status,
+}: {
+  dashboard: ReturnType<typeof useEngineDashboard>["data"];
+  status: EngineStatus;
+}) {
+  const { data: fdeData } = useFdePrototypes();
+  const prototypes = fdeData?.prototypes ?? [];
+  const selectedPrototype = prototypes[0] ?? null;
+  const variantTotal = prototypes.reduce((sum, proto) => sum + proto.variant_count, 0);
+  const briefTotal = prototypes.reduce((sum, proto) => sum + proto.brief_count, 0);
+  const readyTotal = prototypes.reduce(
+    (sum, proto) => sum + proto.variants.filter((variant) => variant.has_index).length,
+    0,
+  );
+  const gateRows = [
+    ["1", "Triage", "서비스 분류", "디자인 트랙/금기 확정"],
+    ["1.5", "Domain Guide", "도메인 가이드", "에센스와 시연 포인트"],
+    ["2", "Architect", "UX/UI 전략", "화면 구조와 킬러 디테일"],
+    ["3", "Palette", "팔레트 선택", "토큰과 문서화 모드"],
+    ["4", "Brief", "승인 저장", "APPROVED 마커 포함"],
+  ];
+
+  return (
+    <section
+      data-testid="engine-detail-panel"
+      data-testid-fde="fde-design-studio"
+      data-engine="fde"
+      className="space-y-4"
+    >
+      <span data-testid="engine-dashboard-fde" className="sr-only">
+        FDE design studio dashboard
+      </span>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span
+            className="grid h-10 w-10 place-items-center rounded-lg border"
+            style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-surface)" }}
+          >
+            <Palette className="w-5 h-5" style={{ color: "var(--brand-primary)" }} />
+          </span>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-xl font-semibold" style={{ color: "var(--text-primary)" }}>
+                FDE 디자인 스튜디오
+              </h2>
+              <span
+                className="text-xs font-medium px-2 py-0.5 rounded-full"
+                style={{
+                  color: statusColor(status),
+                  backgroundColor: `color-mix(in srgb, ${statusColor(status)} 15%, transparent)`,
+                }}
+              >
+                {status}
+              </span>
+              <code
+                className="rounded border px-2 py-0.5 text-xs"
+                style={{ borderColor: "var(--border-default)", color: "var(--brand-primary)" }}
+              >
+                gido:fde:brainstorm
+              </code>
+            </div>
+            <p className="text-sm" style={{ color: "var(--text-muted)" }}>
+              디자인 브리프, variant, 프리뷰 검증을 한 화면에서 관리합니다.
+            </p>
+          </div>
+        </div>
+        <Link
+          to="/engines"
+          className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium"
+          style={{ color: "var(--text-secondary)", borderColor: "var(--border-default)" }}
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          목록
+        </Link>
+      </div>
+
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+        {[
+          { label: "프로토타입", value: String(prototypes.length || dashboard.headline_metrics[0]?.value || 0), detail: "디자인 작업공간", icon: LayoutGrid },
+          { label: "Variant", value: String(variantTotal || dashboard.headline_metrics[1]?.value || 0), detail: "시각 방향 대안", icon: Layers },
+          { label: "Design Brief", value: String(briefTotal || dashboard.headline_metrics[2]?.value || 0), detail: "Gate 승인 산출물", icon: FileText },
+          { label: "Preview Ready", value: String(readyTotal || dashboard.headline_metrics[3]?.value || 0), detail: "index.html 포함", icon: Monitor },
+        ].map((metric) => {
+          const Icon = metric.icon;
+          return (
+            <div
+              key={metric.label}
+              className="rounded-lg border p-4"
+              style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs" style={{ color: "var(--text-muted)" }}>{metric.label}</span>
+                <Icon className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
+              </div>
+              <div className="mt-2 text-2xl font-semibold" style={{ color: "var(--text-primary)" }}>
+                {metric.value}
+              </div>
+              <div className="mt-1 text-xs" style={{ color: "var(--text-secondary)" }}>{metric.detail}</div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div
+        className="rounded-lg border p-3"
+        style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
+      >
+        <div className="grid grid-cols-1 md:grid-cols-[1fr_150px_150px_150px_120px] gap-2">
+          <label className="flex h-10 items-center gap-2 rounded-md border px-3" style={{ borderColor: "var(--border-default)" }}>
+            <SlidersHorizontal className="h-4 w-4" style={{ color: "var(--text-muted)" }} />
+            <span className="text-xs" style={{ color: "var(--text-muted)" }}>
+              디자인 브리프, variant, 도메인 검색
+            </span>
+          </label>
+          {["플랫폼 전체", "문서화 모드", "팔레트 전체", "Gate 적용"].map((label) => (
+            <button
+              key={label}
+              type="button"
+              className="h-10 rounded-md border px-3 text-xs text-left"
+              style={{ borderColor: "var(--border-default)", color: "var(--text-secondary)" }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-4">
+        <div
+          className="rounded-lg border overflow-hidden"
+          style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
+        >
+          <div className="flex items-center justify-between border-b px-4 py-3" style={{ borderColor: "var(--border-default)" }}>
+            <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
+              디자인 프로토타입 목록
+            </h3>
+            <span className="text-xs" style={{ color: "var(--text-muted)" }}>
+              총 {prototypes.length}개
+            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left text-xs">
+              <thead style={{ color: "var(--text-muted)", backgroundColor: "var(--bg-inset)" }}>
+                <tr>
+                  {["프로토타입", "BRIEF", "Variant", "Ready", "Brainstorm Gate", "액션"].map((head) => (
+                    <th key={head} className="px-4 py-3 font-medium">{head}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {(prototypes.length > 0 ? prototypes : fallbackFdePrototypes()).map((proto) => (
+                  <tr key={proto.name} className="border-t" style={{ borderColor: "var(--border-default)" }}>
+                    <td className="px-4 py-3 font-medium" style={{ color: "var(--text-primary)" }}>{proto.name}</td>
+                    <td className="px-4 py-3" style={{ color: "var(--text-secondary)" }}>{proto.brief_count}</td>
+                    <td className="px-4 py-3" style={{ color: "var(--text-secondary)" }}>{proto.variant_count}</td>
+                    <td className="px-4 py-3">
+                      <span style={{ color: proto.variants.some((variant) => variant.has_index) ? "var(--status-success)" : "var(--status-warning)" }}>
+                        {proto.variants.filter((variant) => variant.has_index).length}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="rounded px-2 py-1" style={{ backgroundColor: "var(--status-success-bg)", color: "var(--status-success)" }}>
+                        BRIEF 중심
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <button
+                        type="button"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-md border"
+                        style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+                        aria-label={`${proto.name} preview`}
+                      >
+                        <Eye className="h-4 w-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <aside className="space-y-4">
+          <div
+            className="rounded-lg border p-4 space-y-3"
+            style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>선택 프로토타입</h3>
+              <span className="text-xs" style={{ color: "var(--brand-primary)" }}>{selectedPrototype?.name ?? "sample"}</span>
+            </div>
+            <dl className="space-y-2 text-xs">
+              {[
+                ["서비스 성격", "고객 시연용 디자인 프로토타입"],
+                ["명령", "/gido:fde:brainstorm"],
+                ["권장 흐름", "brainstorm → generate → serve"],
+                ["문서 규칙", "APPROVED 마커 + 팔레트 + 문서화 모드"],
+              ].map(([label, value]) => (
+                <div key={label} className="flex justify-between gap-3">
+                  <dt style={{ color: "var(--text-muted)" }}>{label}</dt>
+                  <dd className="text-right" style={{ color: "var(--text-secondary)" }}>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          <div
+            className="rounded-lg border p-4 space-y-3"
+            style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
+          >
+            <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>Brainstorm Gate</h3>
+            <div className="space-y-2">
+              {gateRows.map(([step, name, title, detail]) => (
+                <div key={step} className="flex gap-3 rounded-md border p-2" style={{ borderColor: "var(--border-default)" }}>
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" style={{ color: "var(--status-success)" }} />
+                  <div>
+                    <div className="text-xs font-semibold" style={{ color: "var(--text-primary)" }}>
+                      {step}. {name} · {title}
+                    </div>
+                    <div className="text-xs" style={{ color: "var(--text-muted)" }}>{detail}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        {[
+          ["디자인 브리프 품질", "Gate 4 승인 전 구현 금지", briefTotal],
+          ["Variant 차별화", "레이아웃/팔레트/내비게이션 분리", variantTotal],
+          ["프리뷰 준비율", "브라우저 시연 가능한 산출물", readyTotal],
+        ].map(([title, detail, value]) => (
+          <div key={title} className="rounded-lg border p-4" style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}>
+            <div className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>{title}</div>
+            <div className="mt-3 flex items-end gap-1 h-16" aria-hidden="true">
+              {[36, 52, 44, 68, 72, 58, 86, 74].map((height, index) => (
+                <span
+                  key={index}
+                  className="flex-1 rounded-sm"
+                  style={{
+                    height: `${Math.min(100, height + Number(value) * 2)}%`,
+                    backgroundColor: index % 3 === 0 ? "var(--brand-primary)" : index % 3 === 1 ? "var(--status-success)" : "var(--status-warning)",
+                  }}
+                />
+              ))}
+            </div>
+            <p className="mt-3 text-xs" style={{ color: "var(--text-muted)" }}>{detail}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function fallbackFdePrototypes(): FdePrototype[] {
+  return [
+    {
+      name: "design-brief-sample",
+      variants: [{ id: "variant-a", has_index: true }],
+      briefs: ["YYYY-MM-DD-BRIEF.md"],
+      variant_count: 1,
+      brief_count: 1,
+    },
+  ];
 }

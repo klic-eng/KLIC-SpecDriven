@@ -86,4 +86,14 @@ describe("AiEngines view — full-shot", () => {
     const panel = screen.getByTestId("engine-detail-panel");
     expect(panel).toHaveAttribute("data-engine", "sponte");
   });
+
+  it("renders FDE as a design-specialized studio", () => {
+    renderWithRouter("/engines/fde");
+    const panel = screen.getByTestId("engine-detail-panel");
+    expect(panel).toHaveAttribute("data-engine", "fde");
+    expect(screen.getByText("FDE 디자인 스튜디오")).toBeTruthy();
+    expect(screen.getByText("gido:fde:brainstorm")).toBeTruthy();
+    expect(screen.getAllByText("Brainstorm Gate").length).toBeGreaterThan(0);
+    expect(screen.getByText("디자인 프로토타입 목록")).toBeTruthy();
+  });
 });

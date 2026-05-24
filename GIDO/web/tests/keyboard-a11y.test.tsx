@@ -5,7 +5,6 @@ import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { GidoModeProvider } from "@/hooks/useGidoMode";
 import Overview from "@/pages/Overview";
-import Workflow from "@/pages/Workflow";
 import QualityCompliance from "@/pages/QualityCompliance";
 import AiEngines from "@/pages/AiEngines";
 import Projects from "@/pages/Projects";
@@ -41,7 +40,7 @@ describe("Keyboard navigation — Overview", () => {
     const links = screen.getAllByRole("link");
     expect(links.length).toBeGreaterThan(0);
 
-    for (const link of links.slice(0, 3)) {
+    for (let i = 0; i < Math.min(3, links.length); i += 1) {
       await user.tab();
     }
     const focused = document.activeElement;
@@ -55,9 +54,9 @@ describe("Keyboard navigation — Quality tabs", () => {
     renderInRouter(<QualityCompliance />, "/quality");
 
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.length).toBe(5);
+    expect(tabs.length).toBe(6);
 
-    await user.click(tabs[1]);
+    await user.click(screen.getByRole("tab", { name: "컴플라이언스" }));
     expect(screen.getByRole("tab", { name: "컴플라이언스" })).toHaveAttribute("data-state", "active");
   });
 });

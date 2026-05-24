@@ -3,7 +3,7 @@
 //! GET /api/analyze/context - Returns project context as JSON
 
 use axum::response::Json;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::path::PathBuf;
 
 use crate::analyzers::ProjectContextGenerator;

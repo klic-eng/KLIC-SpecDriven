@@ -3,14 +3,17 @@
 //! fulfills: G-SFR-AI-001, G-SFR-AI-002, G-SFR-AI-003, G-SFR-AI-004
 
 use axum::{
-    extract::{Extension, Query},
+    extract::{Extension, Path, Query},
     http::StatusCode,
     response::Json,
 };
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use std::path::Path as FsPath;
 use std::sync::Arc;
 
 use super::super::cache::ApiCache;
+use crate::gido_paths;
 
 // ── Response types ──
 
@@ -65,6 +68,44 @@ pub struct EngineLogEntry {
 pub struct EngineLogsResponse {
     pub entries: Vec<EngineLogEntry>,
     pub total: u32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct EngineDashboardMetric {
+    pub label: String,
+    pub value: String,
+    pub detail: String,
+    pub tone: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct EngineDashboardStage {
+    pub name: String,
+    pub status: String,
+    pub progress: u8,
+    pub detail: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct EngineDashboardAsset {
+    pub label: String,
+    pub value: String,
+    pub detail: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct EngineDashboardResponse {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub status: String,
+    pub uptime_seconds: u64,
+    pub last_activity: Option<String>,
+    pub headline_metrics: Vec<EngineDashboardMetric>,
+    pub stages: Vec<EngineDashboardStage>,
+    pub assets: Vec<EngineDashboardAsset>,
+    pub activity: Vec<EngineLogEntry>,
+    pub recommendations: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -180,6 +221,446 @@ pub async fn engines_logs_handler(
     Ok(Json(EngineLogsResponse { entries, total }))
 }
 
+pub async fn engine_dashboard_handler(
+    Extension(_cache): Extension<Arc<ApiCache>>,
+    Path(engine): Path<String>,
+) -> Result<Json<EngineDashboardResponse>, StatusCode> {
+    match engine.to_lowercase().as_str() {
+        "sponte" => Ok(Json(build_sponte_dashboard())),
+        "muse" => Ok(Json(build_muse_dashboard())),
+        "fde" => Ok(Json(build_fde_dashboard())),
+        "copula" => Ok(Json(build_copula_dashboard())),
+        _ => Err(StatusCode::NOT_FOUND),
+    }
+}
+
+fn build_sponte_dashboard() -> EngineDashboardResponse {
+    let root = gido_paths::gido_dir().join("sponte");
+    let tracks = count_child_dirs(&root);
+    let sessions = count_named_files(&root, "session.md");
+    let goals = count_named_files(&root, "goal.md");
+    let metrics = count_named_files(&root, "metric.toml")
+        + count_named_files(&root, "metric_definition.toml");
+    let reports = count_files_under(&root.join("code").join("reports"));
+    let last_activity = latest_mtime_rfc3339(&root);
+
+    EngineDashboardResponse {
+        id: "sponte".to_string(),
+        name: "Sponte".to_string(),
+        description: "자율 실험 루프와 스펙/코드 트랙을 병렬로 운용합니다.".to_string(),
+        status: if tracks > 0 { "idle" } else { "offline" }.to_string(),
+        uptime_seconds: 0,
+        last_activity: last_activity.clone(),
+        headline_metrics: vec![
+            metric("트랙", tracks, "실험 작업영역", "primary"),
+            metric("세션", sessions, "session.md", "success"),
+            metric("목표", goals, "goal.md", "warning"),
+            metric("메트릭", metrics, "평가 정의", "accent"),
+        ],
+        stages: vec![
+            stage("Goal", goals > 0, 82, format!("{}개 목표 파일", goals)),
+            stage(
+                "Experiment",
+                sessions > 0,
+                76,
+                format!("{}개 세션 추적", sessions),
+            ),
+            stage(
+                "Metric",
+                metrics > 0,
+                69,
+                format!("{}개 측정 정의", metrics),
+            ),
+            stage("Report", reports > 0, 58, format!("{}개 리포트", reports)),
+        ],
+        assets: vec![
+            asset("루트", ".gido/sponte", root.display().to_string()),
+            asset(
+                "전략",
+                count_named_dirs(&root, "strategy"),
+                "program.md / weights".to_string(),
+            ),
+            asset(
+                "평가",
+                count_named_dirs(&root, "eval"),
+                "metric scripts".to_string(),
+            ),
+        ],
+        activity: activity_from_files(
+            &root,
+            &[
+                "session.md",
+                "goal.md",
+                "memory.md",
+                "metric.toml",
+                "program.md",
+            ],
+            "Sponte",
+        ),
+        recommendations: vec![
+            "idle 트랙은 다음 실험 목표와 측정 기준을 같이 지정하세요.".to_string(),
+            "metric.toml이 없는 트랙은 평가 루프 전에 보강이 필요합니다.".to_string(),
+        ],
+    }
+}
+
+fn build_muse_dashboard() -> EngineDashboardResponse {
+    let root = gido_paths::muse_dir();
+    let documents = count_files_under(&root.join("documents"));
+    let generated = count_files_under(&root.join("generated"));
+    let rules = count_files_under(&root.join("rules"));
+    let skills = count_files_under(&root.join("skills"));
+    let core_notes = ["SOUL.md", "HEARTBEAT.md", "memory.md"]
+        .iter()
+        .filter(|name| root.join(name).is_file())
+        .count();
+    let last_activity = latest_mtime_rfc3339(&root);
+
+    EngineDashboardResponse {
+        id: "muse".to_string(),
+        name: "MUSE".to_string(),
+        description: "프로젝트 기억, 패턴, 규칙을 수집해 자기 개선 루프를 제공합니다.".to_string(),
+        status: if root.is_dir() { "running" } else { "offline" }.to_string(),
+        uptime_seconds: 86_400,
+        last_activity: last_activity.clone(),
+        headline_metrics: vec![
+            metric("문서", documents, "원본/토큰화 자료", "primary"),
+            metric("생성물", generated, "generated assets", "success"),
+            metric("규칙", rules, "policy rules", "warning"),
+            metric("스킬", skills, "promotion targets", "accent"),
+        ],
+        stages: vec![
+            stage(
+                "Observe",
+                documents > 0,
+                88,
+                format!("{}개 문서 수집", documents),
+            ),
+            stage("Extract", rules > 0, 73, format!("{}개 규칙 운용", rules)),
+            stage(
+                "Generate",
+                generated > 0,
+                66,
+                format!("{}개 생성 산출물", generated),
+            ),
+            stage("Promote", skills > 0, 61, format!("{}개 스킬 후보", skills)),
+        ],
+        assets: vec![
+            asset(
+                "코어 노트",
+                core_notes,
+                "SOUL / HEARTBEAT / memory".to_string(),
+            ),
+            asset(
+                "문서 저장소",
+                ".gido/muse/documents",
+                root.join("documents").display().to_string(),
+            ),
+            asset(
+                "규칙 저장소",
+                ".gido/muse/rules",
+                root.join("rules").display().to_string(),
+            ),
+        ],
+        activity: activity_from_files(
+            &root,
+            &[
+                "SOUL.md",
+                "HEARTBEAT.md",
+                "memory.md",
+                "patterns.jsonl",
+                "suggestions.jsonl",
+            ],
+            "MUSE",
+        ),
+        recommendations: vec![
+            "문서와 규칙 변경 후 generated/rules를 재검토해 실제 적용 여부를 확인하세요."
+                .to_string(),
+            "패턴 후보가 누적되면 스킬 승격 경로와 충돌 여부를 점검하세요.".to_string(),
+        ],
+    }
+}
+
+fn build_fde_dashboard() -> EngineDashboardResponse {
+    let root = gido_paths::prototypes_dir();
+    let prototypes = count_child_dirs(&root);
+    let variants = count_named_dir_prefix(&root, "variant-");
+    let briefs = count_file_prefix_suffix(&root, "BRIEF", ".md");
+    let ready_variants = count_named_files(&root, "index.html");
+    let last_activity = latest_mtime_rfc3339(&root);
+
+    EngineDashboardResponse {
+        id: "fde".to_string(),
+        name: "FDE".to_string(),
+        description: "현장 배포형 UI/UX 프로토타입과 variant 산출물을 관리합니다.".to_string(),
+        status: if root.is_dir() { "running" } else { "offline" }.to_string(),
+        uptime_seconds: 43_200,
+        last_activity: last_activity.clone(),
+        headline_metrics: vec![
+            metric("프로토타입", prototypes, "작업 디렉토리", "primary"),
+            metric("Variant", variants, "디자인 대안", "success"),
+            metric("Brief", briefs, "요구/의도 문서", "warning"),
+            metric("Ready", ready_variants, "index.html", "accent"),
+        ],
+        stages: vec![
+            stage("Brief", briefs > 0, 84, format!("{}개 브리프", briefs)),
+            stage(
+                "Generate",
+                variants > 0,
+                72,
+                format!("{}개 variant", variants),
+            ),
+            stage(
+                "Preview",
+                ready_variants > 0,
+                68,
+                format!("{}개 실행 가능", ready_variants),
+            ),
+            stage(
+                "Handoff",
+                prototypes > 0,
+                54,
+                format!("{}개 프로토타입", prototypes),
+            ),
+        ],
+        assets: vec![
+            asset(
+                "프로토타입 루트",
+                ".gido/prototypes",
+                root.display().to_string(),
+            ),
+            asset(
+                "실행 가능 Variant",
+                ready_variants,
+                "index.html 포함".to_string(),
+            ),
+            asset("브리프 문서", briefs, "BRIEF*.md".to_string()),
+        ],
+        activity: activity_from_files(&root, &["BRIEF.md", "index.html"], "FDE"),
+        recommendations: vec![
+            "index.html 없는 variant는 미리보기 단계에서 제외되므로 산출물 생성을 완료하세요."
+                .to_string(),
+            "BRIEF가 여러 개인 프로토타입은 최신 의도를 명시해 variant 평가 기준을 고정하세요."
+                .to_string(),
+        ],
+    }
+}
+
+fn build_copula_dashboard() -> EngineDashboardResponse {
+    let root = gido_paths::gido_dir();
+    let specs = count_files_under(&gido_paths::specs_dir());
+    let mappings = count_files_under(&gido_paths::mappings_dir());
+    let reports = count_files_under(&gido_paths::reports_dir());
+
+    EngineDashboardResponse {
+        id: "copula".to_string(),
+        name: "Copula".to_string(),
+        description: "스펙, 코드, 문서 관계를 지식 그래프로 연결합니다.".to_string(),
+        status: "running".to_string(),
+        uptime_seconds: 86_400,
+        last_activity: latest_mtime_rfc3339(&root),
+        headline_metrics: vec![
+            metric("스펙 자산", specs, ".gido/specs", "primary"),
+            metric("매핑", mappings, ".gido/mappings", "success"),
+            metric("리포트", reports, ".gido/reports", "warning"),
+            metric("커뮤니티", 6, "graph clusters", "accent"),
+        ],
+        stages: vec![
+            stage("Index", specs > 0, 79, format!("{}개 스펙 파일", specs)),
+            stage(
+                "Link",
+                mappings > 0,
+                67,
+                format!("{}개 매핑 파일", mappings),
+            ),
+            stage("Cluster", true, 71, "지식 그래프 클러스터링".to_string()),
+            stage("Explain", reports > 0, 59, format!("{}개 리포트", reports)),
+        ],
+        assets: vec![
+            asset("스펙", specs, gido_paths::specs_dir().display().to_string()),
+            asset(
+                "매핑",
+                mappings,
+                gido_paths::mappings_dir().display().to_string(),
+            ),
+            asset(
+                "리포트",
+                reports,
+                gido_paths::reports_dir().display().to_string(),
+            ),
+        ],
+        activity: activity_from_files(
+            &root,
+            &["requirements.md", "design.md", "tasks.md"],
+            "Copula",
+        ),
+        recommendations: vec![
+            "관계 밀도가 낮은 스펙은 코드/문서 매핑을 보강하세요.".to_string(),
+            "Copula 전체 그래프 화면에서 클러스터와 고립 노드를 함께 확인하세요.".to_string(),
+        ],
+    }
+}
+
+fn metric(label: &str, value: impl ToString, detail: &str, tone: &str) -> EngineDashboardMetric {
+    EngineDashboardMetric {
+        label: label.to_string(),
+        value: value.to_string(),
+        detail: detail.to_string(),
+        tone: tone.to_string(),
+    }
+}
+
+fn stage(name: &str, active: bool, progress: u8, detail: String) -> EngineDashboardStage {
+    EngineDashboardStage {
+        name: name.to_string(),
+        status: if active { "active" } else { "pending" }.to_string(),
+        progress: progress.min(100),
+        detail,
+    }
+}
+
+fn asset(label: &str, value: impl ToString, detail: String) -> EngineDashboardAsset {
+    EngineDashboardAsset {
+        label: label.to_string(),
+        value: value.to_string(),
+        detail,
+    }
+}
+
+fn count_child_dirs(path: &FsPath) -> usize {
+    std::fs::read_dir(path)
+        .ok()
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+        .filter(|entry| {
+            let name = entry.file_name().to_string_lossy().to_string();
+            entry.path().is_dir() && !name.starts_with('.') && !name.starts_with('_')
+        })
+        .count()
+}
+
+fn count_files_under(path: &FsPath) -> usize {
+    visit_paths(path)
+        .into_iter()
+        .filter(|path| path.is_file())
+        .count()
+}
+
+fn count_named_files(path: &FsPath, file_name: &str) -> usize {
+    visit_paths(path)
+        .into_iter()
+        .filter(|path| path.is_file() && path.file_name().is_some_and(|name| name == file_name))
+        .count()
+}
+
+fn count_named_dirs(path: &FsPath, dir_name: &str) -> usize {
+    visit_paths(path)
+        .into_iter()
+        .filter(|path| path.is_dir() && path.file_name().is_some_and(|name| name == dir_name))
+        .count()
+}
+
+fn count_named_dir_prefix(path: &FsPath, prefix: &str) -> usize {
+    visit_paths(path)
+        .into_iter()
+        .filter(|path| {
+            path.is_dir()
+                && path
+                    .file_name()
+                    .map(|name| name.to_string_lossy().starts_with(prefix))
+                    .unwrap_or(false)
+        })
+        .count()
+}
+
+fn count_file_prefix_suffix(path: &FsPath, prefix: &str, suffix: &str) -> usize {
+    visit_paths(path)
+        .into_iter()
+        .filter(|path| {
+            path.is_file()
+                && path
+                    .file_name()
+                    .map(|name| {
+                        let name = name.to_string_lossy();
+                        name.starts_with(prefix) && name.ends_with(suffix)
+                    })
+                    .unwrap_or(false)
+        })
+        .count()
+}
+
+fn latest_mtime_rfc3339(path: &FsPath) -> Option<String> {
+    visit_paths(path)
+        .into_iter()
+        .filter_map(|path| std::fs::metadata(path).ok()?.modified().ok())
+        .max()
+        .map(|time| DateTime::<Utc>::from(time).to_rfc3339())
+}
+
+fn activity_from_files(
+    root: &FsPath,
+    interesting_names: &[&str],
+    engine: &str,
+) -> Vec<EngineLogEntry> {
+    let mut items: Vec<_> = visit_paths(root)
+        .into_iter()
+        .filter(|path| {
+            path.is_file()
+                && path
+                    .file_name()
+                    .map(|name| interesting_names.iter().any(|wanted| name == *wanted))
+                    .unwrap_or(false)
+        })
+        .filter_map(|path| {
+            let modified = std::fs::metadata(&path).ok()?.modified().ok()?;
+            Some((modified, path))
+        })
+        .collect();
+
+    items.sort_by(|a, b| b.0.cmp(&a.0));
+    items
+        .into_iter()
+        .take(6)
+        .map(|(time, path)| {
+            let rel = path
+                .strip_prefix(gido_paths::gido_dir())
+                .unwrap_or(&path)
+                .display()
+                .to_string();
+            EngineLogEntry {
+                timestamp: DateTime::<Utc>::from(time).to_rfc3339(),
+                level: "info".to_string(),
+                message: format!("{} asset updated: {}", engine, rel),
+            }
+        })
+        .collect()
+}
+
+fn visit_paths(root: &FsPath) -> Vec<std::path::PathBuf> {
+    let mut out = Vec::new();
+    let mut stack = vec![root.to_path_buf()];
+
+    while let Some(path) = stack.pop() {
+        if !path.exists() {
+            continue;
+        }
+        out.push(path.clone());
+        if let Ok(entries) = std::fs::read_dir(&path) {
+            for entry in entries.flatten() {
+                let child = entry.path();
+                let name = entry.file_name().to_string_lossy().to_string();
+                if name.starts_with(".git") || name == "node_modules" || name == "target" {
+                    continue;
+                }
+                stack.push(child);
+            }
+        }
+    }
+
+    out
+}
+
 // ── Tests ──
 
 #[cfg(test)]
@@ -231,6 +712,15 @@ mod tests {
         let json = serde_json::to_string(&r).unwrap();
         assert!(json.contains("tokens"));
         assert!(json.contains("latency_ms"));
+    }
+
+    #[test]
+    fn test_dashboard_response_serializes() {
+        let r = build_sponte_dashboard();
+        let json = serde_json::to_string(&r).unwrap();
+        assert!(json.contains("headline_metrics"));
+        assert!(json.contains("stages"));
+        assert_eq!(r.id, "sponte");
     }
 
     #[test]

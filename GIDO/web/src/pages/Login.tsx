@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { Database, Shield, Code } from 'lucide-react';
 
@@ -37,16 +37,18 @@ const isDevMode = import.meta.env.DEV || window.location.hostname === 'localhost
 
 export function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login, skipAuth } = useAuth();
+  const returnPath = `${location.pathname}${location.search}`;
 
   // 개발 모드에서 자동 인증 건너뛰기
   useEffect(() => {
     if (isDevMode) {
       skipAuth();
-      navigate('/');
+      navigate(returnPath || '/');
       return;
     }
-  }, [skipAuth, navigate]);
+  }, [skipAuth, navigate, returnPath]);
 
   useEffect(() => {
     // 구글 OAuth 스크립트 로드
@@ -90,11 +92,11 @@ export function Login() {
 
     const handleCredentialResponse = (response: { credential: string }) => {
       login(response as google.accounts.oauth2.IdTokenResponse);
-      navigate('/');
+      navigate(returnPath || '/');
     };
 
     loadGoogleScript();
-  }, [login, navigate]);
+  }, [login, navigate, returnPath]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center p-4">

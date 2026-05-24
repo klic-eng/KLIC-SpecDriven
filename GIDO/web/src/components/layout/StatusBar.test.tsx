@@ -55,9 +55,15 @@ describe("StatusBar", () => {
     expect(footer).toBeTruthy();
   });
 
-  it("shows GIDO version matching sidebar format", () => {
+  it("places GIDO version on the left and system status items on the right", () => {
     renderWithQueryClient();
-    expect(screen.getByText(/GIDO/)).toBeTruthy();
+    const brand = screen.getByTestId("statusbar-brand");
+    const systemItems = screen.getByTestId("statusbar-system-items");
+
+    expect(brand).toHaveTextContent(/GIDO/);
+    expect(systemItems).toHaveClass("ml-auto");
+    expect(systemItems).toContainElement(screen.getByText("환경"));
+    expect(systemItems).toContainElement(screen.getByText("시스템"));
   });
 
   it("uses sidebar background color", () => {

@@ -3,10 +3,10 @@
 //! REST API endpoints for the Copula knowledge accumulation engine.
 
 use axum::{
+    Json,
     extract::{Extension, Query},
     http::StatusCode,
     response::IntoResponse,
-    Json,
 };
 use gido::muse::copula::community::CommunityDetector;
 use gido::muse::copula::export::{CopulaExporter, ExportFormat};

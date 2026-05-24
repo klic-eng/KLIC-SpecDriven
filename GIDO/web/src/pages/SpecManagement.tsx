@@ -5,9 +5,16 @@ import { DataTable, type Column } from "@/components/data-table/DataTable";
 import { DonutChart } from "@/components/charts/DonutChart";
 import { LineChart } from "@/components/charts/LineChart";
 import { RightSidebar } from "@/components/layout/RightSidebar";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useSpecMetrics } from "@/hooks/useSpecMetrics";
 import { useSpecs, useSpec } from "@/hooks/useSpecs";
 import type { SpecSummary } from "@/types/spec";
+import { CheckCircle2, CircleUserRound, Funnel, Globe2, Layers3, Search, Tags } from "lucide-react";
 
 interface SpecRow extends Record<string, unknown> {
   id: string;
@@ -56,6 +63,15 @@ const COLUMNS: Column<SpecRow>[] = [
   { key: "tags", label: "태그" },
 ];
 
+const FILTER_ACTIONS = [
+  { label: "도메인 전체", icon: Globe2 },
+  { label: "티어 전체", icon: Layers3 },
+  { label: "상태 전체", icon: CheckCircle2 },
+  { label: "작성자 전체", icon: CircleUserRound },
+  { label: "태그 전체", icon: Tags },
+  { label: "필터 적용", icon: Funnel, accent: true },
+] as const;
+
 function statusLabel(spec: SpecSummary): string {
   if (spec.quality_score >= 80) return "PASSED";
   if (spec.quality_score >= 60) return "WARNING";
@@ -81,12 +97,23 @@ export default function SpecManagement() {
   const { id } = useParams<{ id?: string }>();
   const { data: metrics } = useSpecMetrics();
   const { data: specsData } = useSpecs();
-  const specs = specsData?.specs ?? [];
+  const specs = useMemo(() => specsData?.specs ?? [], [specsData?.specs]);
   const [selectedId, setSelectedId] = useState(id ?? specs[0]?.id ?? "");
+  const [searchQuery, setSearchQuery] = useState("");
   const selected = specs.find((spec) => spec.id === (selectedId || id)) ?? specs[0];
   const { data: selectedDetail } = useSpec(selected?.id ?? "");
 
   const rows = useMemo(() => specs.map(specToRow), [specs]);
+  const filteredRows = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return rows;
+
+    return rows.filter((row) =>
+      [row.id, row.name, row.domain, row.tier, row.validation, row.author, row.tags].some((value) =>
+        String(value).toLowerCase().includes(query),
+      ),
+    );
+  }, [rows, searchQuery]);
   const implementedReqs = specs.reduce((sum, spec) => {
     return sum + Math.round(spec.requirements.total * (spec.quality_score / 100));
   }, 0);
@@ -225,14 +252,58 @@ export default function SpecManagement() {
         </section>
 
         <section className="rounded-lg border p-4 space-y-4" style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}>
-          <div className="grid grid-cols-2 lg:grid-cols-7 gap-2">
-            {["스펙 이름, 설명, 태그 검색...", "도메인 전체", "티어 전체", "상태 전체", "작성자 전체", "태그 전체", "필터 적용"].map((label, index) => (
-              <div key={label} className="rounded border px-3 py-2 text-xs" style={{ borderColor: "var(--border-default)", color: index === 6 ? "var(--brand-primary)" : "var(--text-muted)" }}>
-                {label}
+          <TooltipProvider>
+            <div className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1" aria-label="스펙 검색 및 필터">
+              <div className="relative h-12 min-w-[280px] flex-1 max-w-xl shrink-0">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" style={{ color: "var(--text-muted)" }} />
+                <input
+                  type="search"
+                  aria-label="스펙 이름, 설명, 태그 검색"
+                  placeholder="스펙 이름, 설명, 태그 검색"
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  className="h-12 w-full rounded-lg border pl-9 pr-3 text-sm outline-none transition-colors focus:border-transparent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                  style={{
+                    backgroundColor: "var(--bg-surface)",
+                    borderColor: "var(--border-default)",
+                    color: "var(--text-primary)",
+                    outlineColor: "var(--brand-primary)",
+                  }}
+                />
               </div>
-            ))}
-          </div>
-          <DataTable columns={COLUMNS} data={rows} searchable pageSize={10} onRowClick={(row) => setSelectedId(row.id)} emptyMessage="스펙이 없습니다" />
+              {FILTER_ACTIONS.map(({ label, icon: Icon, accent }) => (
+                <Tooltip key={label}>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label={label}
+                      title={label}
+                      className="group flex h-12 w-12 items-center justify-center rounded-lg border transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                      style={{
+                        borderColor: accent ? "var(--brand-primary)" : "var(--border-default)",
+                        color: accent ? "var(--brand-primary)" : "var(--text-muted)",
+                        outlineColor: "var(--brand-primary)",
+                      }}
+                    >
+                      <Icon className="h-6 w-6 transition-transform group-hover:scale-110" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent
+                    side="bottom"
+                    className="border"
+                    style={{
+                      backgroundColor: "var(--bg-elevated)",
+                      borderColor: "var(--border-default)",
+                      color: "var(--text-primary)",
+                    }}
+                  >
+                    {label}
+                  </TooltipContent>
+                </Tooltip>
+              ))}
+            </div>
+          </TooltipProvider>
+          <DataTable columns={COLUMNS} data={filteredRows} pageSize={10} onRowClick={(row) => setSelectedId(row.id)} emptyMessage="스펙이 없습니다" />
         </section>
 
         <section className="grid grid-cols-1 xl:grid-cols-4 gap-4">

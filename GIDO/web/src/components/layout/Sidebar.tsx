@@ -1,19 +1,36 @@
 import { Link, useLocation } from "react-router-dom";
 import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight as ChevronRightIcon,
+  ChevronRight,
+  Activity,
+  BookOpen,
+  Code2,
+  Gauge,
   LayoutDashboard,
   GitBranch,
   ShieldCheck,
   FileText,
   GitPullRequest,
   BarChart3,
-  Network,
+  Scale,
+  ServerCog,
   Zap,
   Brain,
+  FolderOpen,
   Link2,
   Palette,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { useMemo, useState } from "react";
+import { useEnginesStatus } from "@/hooks/useEnginesStatus";
+import { useProjectMetrics } from "@/hooks/useProjectMetrics";
+import { useQualityDashboard } from "@/hooks/useQualityDashboard";
+import { useSpecMetrics } from "@/hooks/useSpecMetrics";
+import { useWorkflowMetrics } from "@/hooks/useWorkflowMetrics";
+import { useWorkflowPipeline } from "@/hooks/useWorkflowPipeline";
 
 /**
  * Sidebar — gido-ux-refactor Phase 1
@@ -26,105 +43,249 @@ import type { ReactNode } from "react";
 interface NavItem {
   to: string;
   icon?: LucideIcon;
+  collapsedIcon?: LucideIcon;
   label: string;
+  badge?: string;
+  badgeTone?: "default" | "warning" | "danger" | "success" | "live";
   end?: boolean;
-  children?: NavItem[];
 }
 
-const NAV_ITEMS: readonly NavItem[] = [
-  { to: "/", icon: LayoutDashboard, label: "Overview", end: true },
+interface NavGroup {
+  title: string;
+  items: readonly NavItem[];
+}
+
+const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
+  { to: "/", icon: LayoutDashboard, label: "Dashboard", end: true },
+] as const;
+
+const NAV_GROUPS: readonly NavGroup[] = [
   {
-    to: "/workflow",
-    label: "Workflow",
-    children: [
-      { to: "/specs", icon: FileText, label: "Specs" },
-      { to: "/workflow", icon: GitBranch, label: "Pipeline", end: true },
-      { to: "/workflow/code-review", icon: GitPullRequest, label: "Code Review" },
+    title: "Core Workflow",
+    items: [
+      { to: "/specs", icon: FileText, label: "Spec" },
+      { to: "/workflow", icon: GitBranch, label: "Workflow", end: true },
+      { to: "/workflow/code-create", icon: Code2, label: "Code" },
+      { to: "/workflow/code-review", icon: GitPullRequest, label: "Review" },
     ],
   },
   {
-    to: "/analyze",
-    label: "Analysis",
-    children: [
-      { to: "/web-analysis", icon: BarChart3, label: "Web Analysis" },
-      { to: "/workflow/analyze-gap", icon: GitBranch, label: "Gap Analysis" },
-      { to: "/copula", icon: Network, label: "Copula Graph" },
+    title: "Analysis & Check",
+    items: [
+      { to: "/web-analysis", icon: BarChart3, label: "Web" },
+      { to: "/quality", icon: ShieldCheck, label: "Quality", end: true },
+      { to: "/quality?tab=security", icon: ShieldCheck, label: "Security" },
+      { to: "/quality?tab=compliance", icon: Scale, label: "Compliance" },
+      { to: "/workflow/gate-check", icon: Gauge, label: "Gate" },
     ],
   },
-  { to: "/quality", icon: ShieldCheck, label: "Quality & Compliance", end: true },
   {
-    to: "/engines",
-    label: "AI Engines",
-    children: [
+    title: "AI Engines",
+    items: [
       { to: "/engines/sponte", icon: Zap, label: "Sponte" },
       { to: "/engines/muse", icon: Brain, label: "MUSE" },
       { to: "/engines/copula", icon: Link2, label: "Copula" },
-      { to: "/engines/fde", icon: Palette, label: "FDE" },
+      { to: "/engines/fde", icon: Palette, label: "FDE UI/UX" },
     ],
   },
-  { to: "/projects", label: "Projects", end: false },
+  {
+    title: "Management",
+    items: [
+      { to: "/projects", icon: FolderOpen, label: "Projects", end: true },
+      { to: "/settings", icon: ServerCog, label: "Settings" },
+      { to: "/settings?panel=system", icon: Activity, label: "System Status" },
+      { to: "/projects?tab=guide", icon: BookOpen, label: "Docs" },
+    ],
+  },
 ] as const;
 
 interface SidebarProps {
+  collapsed?: boolean;
+  onCollapsedChange?: (collapsed: boolean) => void;
   onNavigate?: () => void;
 }
 
-export function Sidebar({ onNavigate }: SidebarProps) {
-  const { pathname } = useLocation();
+export function Sidebar({
+  collapsed = false,
+  onCollapsedChange,
+  onNavigate,
+}: SidebarProps) {
+  const location = useLocation();
+  const ToggleIcon = collapsed ? ChevronRightIcon : ChevronLeft;
+  const toggleLabel = collapsed ? "Expand sidebar" : "Collapse sidebar";
+  const [closedGroups, setClosedGroups] = useState<ReadonlySet<string>>(() => new Set());
+  const { data: specMetrics } = useSpecMetrics();
+  const { data: workflowMetrics } = useWorkflowMetrics();
+  const { data: workflowPipeline } = useWorkflowPipeline();
+  const { data: qualityDashboard } = useQualityDashboard();
+  const { data: engineStatus } = useEnginesStatus();
+  const { data: projectMetrics } = useProjectMetrics();
+
+  const sidebarGroups = useMemo(
+    () =>
+      NAV_GROUPS.map((group) => ({
+        ...group,
+        items: group.items.map((item) => ({
+          ...item,
+          ...getBackendBadge(item, {
+            specTotal: specMetrics.total,
+            workflowActive: workflowMetrics.active_tasks,
+            reviewCount: getPipelineCount(workflowPipeline.stages, "code-review"),
+            qualityScore: qualityDashboard.quality_score,
+            securityIssues: qualityDashboard.defect_rate,
+            complianceRate: qualityDashboard.compliance_rate,
+            gatePassRate: qualityDashboard.pass_rate,
+            projectTotal: projectMetrics.total_projects,
+            engineStatus: engineStatus.engines,
+          }),
+        })),
+      })),
+    [
+      engineStatus.engines,
+      projectMetrics.total_projects,
+      qualityDashboard.compliance_rate,
+      qualityDashboard.defect_rate,
+      qualityDashboard.pass_rate,
+      qualityDashboard.quality_score,
+      specMetrics.total,
+      workflowMetrics.active_tasks,
+      workflowPipeline.stages,
+    ],
+  );
+
+  const toggleGroup = (groupId: string) => {
+    setClosedGroups((current) => {
+      const next = new Set(current);
+      if (next.has(groupId)) {
+        next.delete(groupId);
+      } else {
+        next.add(groupId);
+      }
+      return next;
+    });
+  };
 
   return (
     <aside
-      className="flex flex-col h-full"
+      data-state={collapsed ? "collapsed" : "expanded"}
+      className="group/sidebar relative flex h-full flex-col transition-[width] duration-200"
       style={{
-        width: "14rem",
+        width: collapsed ? "4.5rem" : "15rem",
         backgroundColor: "var(--sidebar-bg)",
         color: "var(--sidebar-fg)",
       }}
     >
       {/* 로고 */}
       <div
-        className="h-16 flex items-center px-4 border-b"
+        className={[
+          "h-16 flex items-center border-b",
+          collapsed ? "justify-center gap-1 px-2" : "justify-between gap-3 px-4",
+        ].join(" ")}
         style={{ borderColor: "var(--border-default)" }}
       >
-        <span className="text-xl font-bold bg-gradient-to-r from-green-500 to-blue-500 bg-clip-text text-transparent">
-          GIDO
-        </span>
-        <span className="ml-2 text-xs" style={{ color: "var(--text-muted)" }}>
-          Operations Center
-        </span>
+        <div className="min-w-0">
+          <div className="flex items-baseline gap-3" data-testid="sidebar-brand">
+            <span className="text-xl font-bold bg-gradient-to-r from-green-500 to-blue-500 bg-clip-text text-transparent">
+              {collapsed ? "G" : "GIDO"}
+            </span>
+            {!collapsed && (
+              <span className="text-[11px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                v2.0.0
+              </span>
+            )}
+          </div>
+          {!collapsed && (
+            <span className="sr-only">GIDO v2.0.0</span>
+          )}
+        </div>
       </div>
+
+      {onCollapsedChange && (
+        <button
+          type="button"
+          aria-label={toggleLabel}
+          title={toggleLabel}
+          aria-pressed={collapsed}
+          data-testid="left-sidebar-toggle"
+          onClick={() => onCollapsedChange(!collapsed)}
+          className="absolute right-0 top-1/2 z-10 hidden h-9 w-9 translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border opacity-0 shadow-sm transition-opacity group-hover/sidebar:opacity-100 focus:opacity-100 lg:flex"
+          style={{
+            backgroundColor: "var(--bg-elevated)",
+            borderColor: "var(--border-default)",
+            color: "var(--sidebar-fg)",
+          }}
+        >
+          <ToggleIcon className="h-4 w-4" />
+        </button>
+      )}
 
       {/* 5뷰 네비게이션 */}
       <nav
         role="navigation"
         aria-label="Main navigation"
-        className="flex-1 p-3 space-y-1 overflow-y-auto"
+        className={[
+          "flex-1 space-y-1 overflow-y-auto",
+          collapsed ? "px-2 py-3" : "p-3",
+        ].join(" ")}
       >
-        {NAV_ITEMS.map((item) => {
-          const itemActive = isNavItemActive(item, pathname);
-
-          return (
-            <div key={item.to} className="space-y-1">
+        <div className={collapsed ? "space-y-1" : "mb-3 space-y-1"}>
+          {PRIMARY_NAV_ITEMS.map((item) => {
+            const itemActive = isNavItemActive(item, location.pathname, location.search);
+            return (
               <SidebarLink
+                key={item.to}
                 item={item}
+                collapsed={collapsed}
                 isActive={itemActive}
                 onNavigate={onNavigate}
               />
-              {item.children && (
-                <SidebarBranchGroup count={item.children.length} isActive={itemActive}>
-                  {item.children.map((child) => {
-                    const childActive = isNavItemActive(child, pathname);
+            );
+          })}
+        </div>
 
+        {sidebarGroups.map((group) => {
+          const groupId = group.title;
+          const groupOpen = !closedGroups.has(groupId);
+
+          return (
+            <div key={group.title} className="space-y-0.5">
+              {!collapsed && (
+                <SidebarGroupHeader
+                  title={group.title}
+                  open={groupOpen}
+                  onToggle={() => toggleGroup(groupId)}
+                />
+              )}
+              {collapsed && (
+                <div className="space-y-1">
+                  {group.items.map((item) => {
+                    const itemActive = isNavItemActive(item, location.pathname, location.search);
                     return (
-                      <SidebarChildBranch
-                        key={child.to}
-                        isSelected={childActive}
-                      >
+                      <SidebarLink
+                        key={item.to}
+                        item={item}
+                        collapsed={collapsed}
+                        isActive={itemActive}
+                        onNavigate={onNavigate}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+              {!collapsed && groupOpen && (
+                <SidebarBranchGroup
+                  count={group.items.length}
+                  isActive={group.items.some((item) => isNavItemActive(item, location.pathname, location.search))}
+                >
+                  {group.items.map((item) => {
+                    const itemActive = isNavItemActive(item, location.pathname, location.search);
+                    return (
+                      <SidebarChildBranch key={item.to} isSelected={itemActive}>
                         <SidebarLink
-                          item={child}
-                          isActive={childActive}
+                          item={item}
+                          collapsed={collapsed}
+                          isActive={itemActive}
                           onNavigate={onNavigate}
-                          child
                         />
                       </SidebarChildBranch>
                     );
@@ -136,15 +297,6 @@ export function Sidebar({ onNavigate }: SidebarProps) {
         })}
       </nav>
 
-      {/* 버전 */}
-      <div
-        className="border-t px-4 py-2"
-        style={{ borderColor: "var(--border-default)" }}
-      >
-        <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-          GIDO {import.meta.env.VITE_APP_VERSION || "dev"}
-        </p>
-      </div>
     </aside>
   );
 }
@@ -158,34 +310,46 @@ function SidebarBranchGroup({
   count: number;
   isActive: boolean;
 }) {
-  const rowHeight = 32;
-  const centerX = 5;
-  const radius = 6;
-  const endX = 24;
+  const itemHeight = 32;
+  const itemGap = 2;
+  const rowPitch = itemHeight + itemGap;
+  const svgHeight = count * itemHeight + Math.max(count - 1, 0) * itemGap;
+  const centerX = 3;
+  const radius = 5;
+  const endX = 13;
+  const centerYFor = (index: number) => itemHeight / 2 + index * rowPitch;
+  const firstCenterY = centerYFor(0);
+  const lastCenterY = centerYFor(Math.max(count - 1, 0));
 
   return (
     <div
-      className="relative ml-5 py-1"
+      className="relative ml-1.5 pb-0.5 pt-px"
       data-sidebar-branch-group
       data-state={isActive ? "active" : "idle"}
     >
       <svg
         aria-hidden="true"
-        className="absolute left-0 top-1 w-7 overflow-visible"
+        className="absolute left-0 top-px w-4 overflow-visible"
         data-sidebar-branch-line
         fill="none"
-        height={count * rowHeight}
-        viewBox={`0 0 28 ${count * rowHeight}`}
-        width="28"
+        height={svgHeight}
+        viewBox={`0 0 16 ${svgHeight}`}
+        width="16"
       >
+        <path
+          d={`M ${centerX} ${firstCenterY - radius} V ${lastCenterY - radius}`}
+          data-sidebar-branch-trunk={isActive ? "active" : "idle"}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="1.5"
+        />
         {Array.from({ length: count }, (_, index) => {
-          const centerY = rowHeight / 2 + index * rowHeight;
-          const startY = index === 0 ? centerY - radius : centerY - rowHeight;
+          const centerY = centerYFor(index);
 
           return (
             <path
               key={index}
-              d={`M ${centerX} ${startY} V ${centerY - radius} Q ${centerX} ${centerY} ${centerX + radius} ${centerY} H ${endX}`}
+              d={`M ${centerX} ${centerY - radius} Q ${centerX} ${centerY} ${centerX + radius} ${centerY} H ${endX}`}
               data-sidebar-branch-path={isActive ? "active" : "idle"}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -194,7 +358,7 @@ function SidebarBranchGroup({
           );
         })}
       </svg>
-      {children}
+      <div className="space-y-0.5">{children}</div>
     </div>
   );
 }
@@ -208,7 +372,7 @@ function SidebarChildBranch({
 }) {
   return (
     <div
-      className="relative flex h-8 items-center pl-7"
+      className="relative flex h-8 items-center pl-3.5"
       data-sidebar-branch-item
       data-state={isSelected ? "selected" : "idle"}
     >
@@ -217,31 +381,62 @@ function SidebarChildBranch({
   );
 }
 
+function SidebarGroupHeader({
+  title,
+  open,
+  onToggle,
+}: {
+  title: string;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const Icon = open ? ChevronDown : ChevronRight;
+  const action = open ? "Collapse" : "Expand";
+  const buttonLabel = `${action} ${title} menu`;
+
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-label={buttonLabel}
+      title={buttonLabel}
+      onClick={onToggle}
+      className="flex h-7 w-full items-center justify-between rounded-md px-2 text-[11px] font-semibold uppercase transition-colors hover:bg-white/5"
+      style={{ color: "var(--sidebar-fg)" }}
+    >
+      <span className="truncate">{title}</span>
+      <Icon className="h-3.5 w-3.5 shrink-0" />
+    </button>
+  );
+}
+
 function SidebarLink({
   item,
+  collapsed,
   isActive,
   onNavigate,
-  child = false,
 }: {
   item: NavItem;
+  collapsed: boolean;
   isActive: boolean;
   onNavigate?: () => void;
-  child?: boolean;
 }) {
-  const Icon = item.icon;
+  const Icon = collapsed ? item.icon ?? item.collapsedIcon : item.icon;
 
   return (
     <Link
       to={item.to}
+      aria-label={item.label}
       aria-current={isActive ? "page" : undefined}
       data-state={isActive ? "active" : "idle"}
-      data-level={child ? "child" : "parent"}
+      data-level="item"
+      title={collapsed ? item.label : undefined}
       onClick={onNavigate}
       className={[
-        "sidebar-nav-link relative flex items-center gap-3 font-medium",
-        child
-          ? "rounded-lg px-2 py-1.5 text-xs"
-          : "rounded-lg px-3 py-2.5 text-sm",
+        "sidebar-nav-link relative flex min-w-0 flex-1 items-center gap-2 font-medium",
+        collapsed
+          ? "h-9 justify-center rounded-lg px-0 text-sm"
+          : "rounded-lg px-2 py-1.5 text-sm",
         isActive ? "sidebar-active" : "",
       ].join(" ")}
       style={{
@@ -251,7 +446,7 @@ function SidebarLink({
         color: isActive
           ? "var(--sidebar-fg-active)"
           : "var(--sidebar-fg)",
-        ...(child
+        ...(collapsed
           ? {}
           : {
               borderLeft: isActive
@@ -261,24 +456,112 @@ function SidebarLink({
       }}
     >
       {Icon && (
-        <Icon className={child ? "w-4 h-4 shrink-0" : "w-5 h-5 shrink-0"} />
+        <Icon className="h-4 w-4 shrink-0" />
       )}
-      <span>{item.label}</span>
+      <span className={collapsed ? "sr-only" : undefined}>{item.label}</span>
+      {!collapsed && item.badge && (
+        <SidebarBadge value={item.badge} tone={item.badgeTone ?? "default"} />
+      )}
     </Link>
   );
 }
 
-function isNavItemActive(item: NavItem, pathname: string): boolean {
-  if (item.children?.length) {
-    return (
-      pathname === item.to ||
-      item.children.some((child) => isNavItemActive(child, pathname))
-    );
+function SidebarBadge({
+  value,
+  tone,
+}: {
+  value: string;
+  tone: "default" | "warning" | "danger" | "success" | "live";
+}) {
+  const styles = {
+    default: { backgroundColor: "var(--bg-elevated)", color: "var(--text-muted)" },
+    warning: { backgroundColor: "var(--status-warning-bg)", color: "var(--status-warning)" },
+    danger: { backgroundColor: "var(--status-danger-bg)", color: "var(--status-danger)" },
+    success: { backgroundColor: "var(--status-success-bg)", color: "var(--status-success)" },
+    live: { backgroundColor: "var(--status-success)", color: "var(--text-on-brand)" },
+  }[tone];
+
+  return (
+    <span className="ml-auto rounded px-1.5 py-0.5 text-[10px] font-semibold" style={styles}>
+      {value}
+    </span>
+  );
+}
+
+function getBackendBadge(
+  item: NavItem,
+  data: {
+    specTotal: number;
+    workflowActive: number;
+    reviewCount: number;
+    qualityScore: number;
+    securityIssues: number;
+    complianceRate: number;
+    gatePassRate: number;
+    projectTotal: number;
+    engineStatus: readonly { name: string; status: string }[];
+  },
+): Pick<NavItem, "badge" | "badgeTone"> {
+  switch (item.to) {
+    case "/specs":
+      return { badge: String(data.specTotal), badgeTone: "default" };
+    case "/workflow":
+      return { badge: String(data.workflowActive), badgeTone: data.workflowActive > 0 ? "success" : "default" };
+    case "/workflow/code-review":
+      return { badge: String(data.reviewCount), badgeTone: data.reviewCount > 0 ? "warning" : "default" };
+    case "/quality":
+      return { badge: `${Math.round(normalizePercent(data.qualityScore))}%`, badgeTone: data.qualityScore >= 80 ? "success" : "warning" };
+    case "/quality?tab=security":
+      return { badge: String(Math.round(data.securityIssues)), badgeTone: data.securityIssues > 0 ? "danger" : "success" };
+    case "/quality?tab=compliance":
+      return { badge: `${Math.round(normalizePercent(data.complianceRate))}%`, badgeTone: normalizePercent(data.complianceRate) >= 80 ? "success" : "warning" };
+    case "/workflow/gate-check":
+      return { badge: `${Math.round(normalizePercent(data.gatePassRate))}%`, badgeTone: data.gatePassRate >= 80 ? "success" : "warning" };
+    case "/projects":
+      return { badge: String(data.projectTotal), badgeTone: "default" };
+    default:
+      break;
+  }
+
+  const engineId = item.to.startsWith("/engines/") ? item.to.split("/").at(-1) : undefined;
+  if (engineId) {
+    const engine = data.engineStatus.find((entry) => entry.name.toLowerCase() === engineId);
+    const online = engine?.status === "running" || engine?.status === "idle";
+    return {
+      badge: engine?.status === "running" ? "LIVE" : engine?.status === "idle" ? "ON" : "OFF",
+      badgeTone: online ? (engine?.status === "running" ? "live" : "success") : "danger",
+    };
+  }
+
+  return {};
+}
+
+function getPipelineCount(stages: readonly { id: string; spec_count: number }[], stageId: string): number {
+  return stages.find((stage) => stage.id === stageId)?.spec_count ?? 0;
+}
+
+function normalizePercent(value: number): number {
+  return value > 100 ? value / 100 : value;
+}
+
+function isNavItemActive(item: NavItem, pathname: string, search: string): boolean {
+  const [itemPath, itemQuery] = item.to.split("?");
+  if (itemQuery) {
+    return pathname === itemPath && queryContains(search, itemQuery);
+  }
+
+  if (pathname === itemPath && !search) {
+    return true;
   }
 
   if (item.end) {
-    return pathname === item.to;
+    return pathname === itemPath && !search;
   }
+  return pathname === itemPath || pathname.startsWith(`${itemPath}/`);
+}
 
-  return pathname === item.to || pathname.startsWith(`${item.to}/`);
+function queryContains(search: string, expectedQuery: string): boolean {
+  const current = new URLSearchParams(search);
+  const expected = new URLSearchParams(expectedQuery);
+  return Array.from(expected.entries()).every(([key, value]) => current.get(key) === value);
 }

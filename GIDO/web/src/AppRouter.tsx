@@ -9,6 +9,7 @@ import AiEngines from "@/pages/AiEngines";
 import Projects from "@/pages/Projects";
 import WebAnalysis from "@/pages/WebAnalysis";
 import CopulaGraph from "@/pages/CopulaGraph";
+import SettingsPage from "@/pages/Settings";
 
 /**
  * 5뷰 라우터 — gido-ux-refactor Phase 1
@@ -44,11 +45,13 @@ export function AppRouter() {
       <Route path="/web-analysis" element={<WebAnalysis />} errorElement={<ErrorBoundary />}/>
       <Route path="/quality" element={<QualityCompliance />} errorElement={<ErrorBoundary />}/>
       <Route path="/engines" element={<AiEngines />} errorElement={<ErrorBoundary />}/>
+      <Route path="/engines/copula" element={<CopulaGraph />} errorElement={<ErrorBoundary />}/>
       <Route path="/engines/:engine" element={<AiEngines />} errorElement={<ErrorBoundary />}/>
       <Route path="/copula" element={<CopulaGraph />} errorElement={<ErrorBoundary />}/>
       <Route path="/projects" element={<Projects />} errorElement={<ErrorBoundary />}/>
       <Route path="/projects/:id" element={<Projects />} errorElement={<ErrorBoundary />}/>
       <Route path="/projects/:id/:tab" element={<Projects />} errorElement={<ErrorBoundary />}/>
+      <Route path="/settings" element={<SettingsPage />} errorElement={<ErrorBoundary />}/>
 
       {/* V1 정적 경로 리다이렉트 (Navigate replace = 308 등가) */}
       {V1_TO_V2.filter((r) => !r.from.includes(":")).map((rule) => (

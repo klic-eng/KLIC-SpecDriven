@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use super::super::cache::ApiCache;
 use super::super::scan_state::{ScanState, ScanStateInfo, ScanStatus};
-use super::quality_trends::{save_quality_snapshot, QualityScores};
+use super::quality_trends::{QualityScores, save_quality_snapshot};
 use gido::code_quality::{MetricValue, RuleChecker, TRUSTScore};
 
 #[derive(Serialize, Deserialize)]
@@ -244,7 +244,7 @@ pub struct ReportQuery {
 pub async fn generate_report(
     query: axum::extract::Query<ReportQuery>,
 ) -> Result<Json<QualityReportResponse>, StatusCode> {
-    use crate::commands::quality::report::{to_html, to_json, to_markdown, QualityReportGenerator};
+    use crate::commands::quality::report::{QualityReportGenerator, to_html, to_json, to_markdown};
 
     let specs_dir = crate::gido_paths::specs_dir();
     let fmt = query.format.as_deref().unwrap_or("json");

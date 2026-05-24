@@ -36,6 +36,40 @@ export interface EngineLogsResponse {
   total: number;
 }
 
+export interface EngineDashboardMetric {
+  label: string;
+  value: string;
+  detail: string;
+  tone: "primary" | "success" | "warning" | "accent" | string;
+}
+
+export interface EngineDashboardStage {
+  name: string;
+  status: "active" | "pending" | string;
+  progress: number;
+  detail: string;
+}
+
+export interface EngineDashboardAsset {
+  label: string;
+  value: string;
+  detail: string;
+}
+
+export interface EngineDashboardResponse {
+  id: string;
+  name: string;
+  description: string;
+  status: string;
+  uptime_seconds: number;
+  last_activity: string | null;
+  headline_metrics: EngineDashboardMetric[];
+  stages: EngineDashboardStage[];
+  assets: EngineDashboardAsset[];
+  activity: EngineLogEntry[];
+  recommendations: string[];
+}
+
 export function fetchEnginesStatus(): Promise<EnginesStatusResponse> {
   return fetchApi<EnginesStatusResponse>('/engines/status');
 }
@@ -54,4 +88,8 @@ export function fetchEngineLogs(level?: string, limit?: number): Promise<EngineL
   if (limit) params.set('limit', String(limit));
   const qs = params.toString();
   return fetchApi<EngineLogsResponse>(`/engines/logs${qs ? `?${qs}` : ''}`);
+}
+
+export function fetchEngineDashboard(engineId: string): Promise<EngineDashboardResponse> {
+  return fetchApi<EngineDashboardResponse>(`/engines/${encodeURIComponent(engineId)}/dashboard`);
 }

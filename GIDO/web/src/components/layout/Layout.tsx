@@ -1,16 +1,22 @@
-import { useState, createContext, useContext } from "react";
+import { useEffect, useState, createContext, useContext } from "react";
 import { type ReactNode } from "react";
-import { Outlet } from "react-router-dom";
+import { Link, Outlet } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
 import { StatusBar } from "./StatusBar";
-import { Bell, Briefcase, Menu, Search, Settings, Sun, X } from "lucide-react";
+import { LanguageToggle } from "./LanguageToggle";
+import { Bell, Briefcase, Menu, Moon, Plus, Search, Settings, Sun, X } from "lucide-react";
 import { useEnginesStatus } from "@/hooks/useEnginesStatus";
+import { useI18n } from "@/i18n/I18nProvider";
+import { useTheme } from "@/hooks/useTheme";
 
 const SidebarContext = createContext<{
   open: boolean;
   setOpen: (v: boolean) => void;
 }>({ open: false, setOpen: () => {} });
 
+const SIDEBAR_COLLAPSED_KEY = "gido-sidebar-collapsed";
+
+// eslint-disable-next-line react-refresh/only-export-components
 export function useSidebar() {
   return useContext(SidebarContext);
 }
@@ -23,11 +29,21 @@ export function useSidebar() {
  */
 export function Layout({ children }: { children?: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => readInitialSidebarCollapsed());
+  const { t } = useI18n();
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? "true" : "false");
+    } catch {
+      // localStorage can be unavailable in restricted browsers.
+    }
+  }, [collapsed]);
 
   return (
     <SidebarContext.Provider value={{ open, setOpen }}>
       <a href="#main" className="skip-link sr-only focus:not-sr-only">
-        메인 콘텐츠로 이동
+        {t("Skip to main content")}
       </a>
       <div
         className="flex flex-col h-screen"
@@ -50,7 +66,11 @@ export function Layout({ children }: { children?: ReactNode }) {
               (open ? "translate-x-0" : "-translate-x-full")
             }
           >
-            <Sidebar onNavigate={() => setOpen(false)} />
+            <Sidebar
+              collapsed={collapsed}
+              onCollapsedChange={setCollapsed}
+              onNavigate={() => setOpen(false)}
+            />
           </div>
 
           {/* Main area */}
@@ -67,13 +87,16 @@ export function Layout({ children }: { children?: ReactNode }) {
                 onClick={() => setOpen((o) => !o)}
                 className="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
                 style={{ color: "var(--header-fg)" }}
-                aria-label="메뉴 열기"
+                aria-label={t("Open menu")}
               >
                 {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
               <span className="ml-3 text-lg font-bold bg-gradient-to-r from-green-500 to-blue-500 bg-clip-text text-transparent">
                 GIDO
               </span>
+              <div className="ml-auto">
+                <LanguageToggle />
+              </div>
             </div>
 
             <GlobalHeader />
@@ -91,26 +114,44 @@ export function Layout({ children }: { children?: ReactNode }) {
   );
 }
 
+function readInitialSidebarCollapsed() {
+  try {
+    return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
 function GlobalHeader() {
   const { data } = useEnginesStatus();
+  const { t } = useI18n();
+  const { theme, toggle } = useTheme();
   const engines = data.engines.slice(0, 3);
+  const ThemeIcon = theme === "dark" ? Sun : Moon;
+  const themeLabel = theme === "dark" ? t("Switch to light mode") : t("Switch to dark mode");
 
   return (
     <header
-      className="hidden lg:flex h-14 items-center gap-4 px-4 border-b shrink-0"
+      className="hidden lg:flex h-16 items-center gap-4 px-4 border-b shrink-0"
       style={{
         backgroundColor: "var(--header-bg)",
         borderColor: "var(--header-border)",
         color: "var(--header-fg)",
       }}
     >
-      <button
-        className="flex items-center gap-2 rounded-md border px-3 py-2 text-xs min-w-[160px]"
-        style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
-      >
-        <Briefcase className="w-4 h-4" />
-        <span className="truncate">GIDO Platform</span>
-      </button>
+      <div className="flex items-center gap-1.5">
+        <Link
+          to="/projects"
+          className="flex items-center gap-2 rounded-md border px-3 py-2 text-xs min-w-[160px]"
+          style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+        >
+          <Briefcase className="w-4 h-4" />
+          <span className="truncate">GIDO Platform</span>
+        </Link>
+        <IconLink label={t("Create new project")} to="/projects?create=1" testId="global-create-project-btn">
+          <Plus className="w-4 h-4" />
+        </IconLink>
+      </div>
 
       <div
         className="flex items-center gap-2 rounded-md border px-3 py-2 flex-1 max-w-xl"
@@ -118,24 +159,26 @@ function GlobalHeader() {
       >
         <Search className="w-4 h-4" style={{ color: "var(--text-muted)" }} />
         <span className="text-xs truncate" style={{ color: "var(--text-muted)" }}>
-          스펙, 요구사항, 키워드, 파일 검색... (⌘K)
+          {t("Spec, requirement, keyword, file search... (⌘K)")}
         </span>
       </div>
 
       <div className="ml-auto flex items-center gap-2">
+        <LanguageToggle />
         {engines.map((engine) => (
           <span
             key={engine.name}
-            className="rounded-md border px-2 py-1 text-xs"
+            className="whitespace-nowrap rounded-md border px-2 py-1 text-xs"
             style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
           >
             {engine.name}
-            <span className="ml-1" style={{ color: "var(--status-success)" }}>Active</span>
+            {" "}
+            <span className="ml-1" style={{ color: "var(--status-success)" }}>{t("Active")}</span>
           </span>
         ))}
-        <IconButton label="알림"><Bell className="w-4 h-4" /></IconButton>
-        <IconButton label="테마"><Sun className="w-4 h-4" /></IconButton>
-        <IconButton label="설정"><Settings className="w-4 h-4" /></IconButton>
+        <IconButton label={t("Notifications")}><Bell className="w-4 h-4" /></IconButton>
+        <IconButton label={themeLabel} onClick={toggle}><ThemeIcon className="w-4 h-4" /></IconButton>
+        <IconLink label={t("Settings")} to="/settings"><Settings className="w-4 h-4" /></IconLink>
         <div className="flex items-center gap-2 pl-2">
           <span
             className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold"
@@ -143,10 +186,10 @@ function GlobalHeader() {
           >
             A
           </span>
-          <span className="text-xs leading-tight">
+          <span className="min-w-[92px] text-xs leading-tight">
             <strong style={{ color: "var(--text-primary)" }}>Admin</strong>
             <br />
-            <span style={{ color: "var(--text-muted)" }}>Platform Owner</span>
+            <span style={{ color: "var(--text-muted)" }}>{t("Platform Owner")}</span>
           </span>
         </div>
       </div>
@@ -154,14 +197,50 @@ function GlobalHeader() {
   );
 }
 
-function IconButton({ label, children }: { label: string; children: ReactNode }) {
+function IconButton({
+  label,
+  children,
+  onClick,
+}: {
+  label: string;
+  children: ReactNode;
+  onClick?: () => void;
+}) {
   return (
     <button
+      type="button"
       aria-label={label}
+      title={label}
+      onClick={onClick}
       className="w-8 h-8 rounded-md border flex items-center justify-center"
       style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
     >
       {children}
     </button>
+  );
+}
+
+function IconLink({
+  label,
+  to,
+  children,
+  testId,
+}: {
+  label: string;
+  to: string;
+  children: ReactNode;
+  testId?: string;
+}) {
+  return (
+    <Link
+      aria-label={label}
+      title={label}
+      to={to}
+      data-testid={testId}
+      className="w-8 h-8 rounded-md border flex items-center justify-center"
+      style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+    >
+      {children}
+    </Link>
   );
 }

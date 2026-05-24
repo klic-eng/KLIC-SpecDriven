@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { KpiCard } from "@/components/dashboard/KpiCard";
 import { CircularProgress } from "@/components/charts/CircularProgress";
 import { BarChart } from "@/components/charts/BarChart";
@@ -103,7 +103,10 @@ export default function Projects() {
 }
 
 function ProjectsDashboard() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const createRequested = searchParams.get("create") === "1";
   const [dialogOpen, setDialogOpen] = useState(false);
+  const dialogIsOpen = dialogOpen || createRequested;
   const { data: metrics } = useProjectMetrics();
   const { data: timeline } = useProjectTimeline();
   const { data: projects } = useProjects();
@@ -115,6 +118,15 @@ function ProjectsDashboard() {
   const avgProgress = total > 0
     ? Math.round(projects.projects.reduce((sum, p) => sum + p.progress, 0) / total)
     : 0;
+
+  const handleDialogOpenChange = (open: boolean) => {
+    setDialogOpen(open);
+    if (!open && createRequested) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("create");
+      setSearchParams(next, { replace: true });
+    }
+  };
 
   const kpis = [
     { label: "현재 프로젝트", value: String(metrics.total_projects), delta: "", icon: "FolderKanban" },
@@ -192,7 +204,7 @@ function ProjectsDashboard() {
         <h2 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
           전체 프로젝트
         </h2>
-        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <Dialog open={dialogIsOpen} onOpenChange={handleDialogOpenChange}>
           <DialogTrigger asChild>
             <button
               data-testid="create-project-btn"
@@ -235,7 +247,7 @@ function ProjectsDashboard() {
               <button
                 className="text-xs font-medium px-4 py-1.5 rounded-md"
                 style={{ backgroundColor: "var(--brand-primary)", color: "white" }}
-                onClick={() => setDialogOpen(false)}
+                onClick={() => handleDialogOpenChange(false)}
               >
                 생성
               </button>

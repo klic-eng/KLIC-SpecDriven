@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Overview from "./Overview";
@@ -89,6 +89,7 @@ describe("Overview page — full-shot", () => {
       </MemoryRouter>,
     );
     expect(screen.getByTestId("right-sidebar")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("right-sidebar-expand"));
     expect(screen.getByText("최근 활동")).toBeTruthy();
     expect(screen.getByText("빠른 통계")).toBeTruthy();
   });

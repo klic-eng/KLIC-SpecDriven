@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface RightSidebarSection {
@@ -17,32 +19,81 @@ export function RightSidebar({
   width = '280px',
   className,
 }: RightSidebarProps) {
+  const [expanded, setExpanded] = useState(false);
+
   return (
     <aside
       data-testid="right-sidebar"
+      data-state={expanded ? 'expanded' : 'collapsed'}
       className={cn(
-        'flex-shrink-0 overflow-y-auto border-l p-4 space-y-4',
+        'group relative flex-shrink-0 border-l transition-[width] duration-200',
+        expanded ? 'overflow-y-auto p-4 space-y-4' : 'overflow-visible p-0',
         className,
       )}
       style={{
-        width,
-        backgroundColor: 'var(--bg-surface)',
+        width: expanded ? width : '1px',
+        backgroundColor: expanded ? 'var(--bg-surface)' : 'transparent',
         borderColor: 'var(--border-default)',
       }}
     >
-      {sections.map((section) => (
-        <div key={section.title}>
-          <h4
-            className="text-xs font-semibold mb-2 uppercase tracking-wide"
-            style={{ color: 'var(--text-muted)' }}
+      {expanded ? (
+        <>
+          <button
+            type="button"
+            aria-label="상세정보 숨기기"
+            title="상세정보 숨기기"
+            data-testid="right-sidebar-collapse"
+            onClick={() => setExpanded(false)}
+            className="absolute left-0 top-1/2 z-10 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border opacity-0 shadow-sm transition-opacity group-hover:opacity-100 focus:opacity-100"
+            style={{
+              backgroundColor: 'var(--bg-elevated)',
+              borderColor: 'var(--border-default)',
+              color: 'var(--text-primary)',
+            }}
           >
-            {section.title}
-          </h4>
-          <div style={{ color: 'var(--text-secondary)' }}>
-            {section.content}
+            <ChevronRight className="h-4 w-4" />
+          </button>
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+              상세정보
+            </h3>
           </div>
+          {sections.map((section) => (
+            <div key={section.title}>
+              <h4
+                className="text-xs font-semibold mb-2 uppercase tracking-wide"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                {section.title}
+              </h4>
+              <div style={{ color: 'var(--text-secondary)' }}>
+                {section.content}
+              </div>
+            </div>
+          ))}
+        </>
+      ) : (
+        <div
+          data-testid="right-sidebar-hover-zone"
+          className="sticky top-0 flex h-full min-h-40 items-center justify-center"
+        >
+          <button
+            type="button"
+            aria-label="상세정보 펼치기"
+            title="상세정보 펼치기"
+            data-testid="right-sidebar-expand"
+            onClick={() => setExpanded(true)}
+            className="flex h-9 w-9 translate-x-[-1.125rem] items-center justify-center rounded-full border opacity-0 shadow-sm transition-opacity group-hover:opacity-100 focus:opacity-100"
+            style={{
+              backgroundColor: 'var(--bg-elevated)',
+              borderColor: 'var(--border-default)',
+              color: 'var(--text-primary)',
+            }}
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
         </div>
-      ))}
+      )}
     </aside>
   );
 }

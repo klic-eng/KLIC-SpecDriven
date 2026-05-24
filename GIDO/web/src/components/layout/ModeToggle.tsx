@@ -1,4 +1,5 @@
 import { useGidoMode, type GidoMode } from "@/hooks/useGidoMode";
+import { useI18n } from "@/i18n/I18nProvider";
 import { Monitor, Code } from "lucide-react";
 
 /**
@@ -9,19 +10,20 @@ import { Monitor, Code } from "lucide-react";
  */
 
 const OPTIONS: { value: GidoMode; label: string; icon: typeof Monitor }[] = [
-  { value: "operator", label: "운영자", icon: Monitor },
-  { value: "developer", label: "개발자", icon: Code },
+  { value: "operator", label: "Operator", icon: Monitor },
+  { value: "developer", label: "Developer", icon: Code },
 ];
 
 export function ModeToggle() {
   const { mode, setMode } = useGidoMode();
+  const { t } = useI18n();
 
   return (
     <div
       className="inline-flex items-center gap-1 rounded-lg p-1"
       style={{ backgroundColor: "var(--bg-elevated)" }}
       role="radiogroup"
-      aria-label="보기 모드"
+      aria-label={t("View mode")}
     >
       {OPTIONS.map(({ value, label, icon: Icon }) => {
         const isActive = mode === value;
@@ -42,7 +44,7 @@ export function ModeToggle() {
             }}
           >
             <Icon className="w-3.5 h-3.5" />
-            {label}
+            {t(label)}
           </button>
         );
       })}

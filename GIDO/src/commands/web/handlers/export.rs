@@ -41,7 +41,7 @@ pub async fn search_handler(
                 query,
                 total: 0,
                 results: vec![],
-            })
+            });
         }
     };
 

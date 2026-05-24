@@ -2,7 +2,7 @@
 //!
 //! REST API for change proposal management
 
-use axum::{extract::Path, http::StatusCode, Json};
+use axum::{Json, extract::Path, http::StatusCode};
 use serde::{Deserialize, Serialize};
 
 use crate::commands::change::{
@@ -253,7 +253,7 @@ pub async fn change_status_handler(
             return Ok(Json(ApiResponse::err(&format!(
                 "잘못된 상태: {} (draft, proposed, approved, rejected 중 하나)",
                 req.status
-            ))))
+            ))));
         }
     };
 

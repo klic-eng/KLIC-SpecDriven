@@ -1,4 +1,5 @@
 import { useSystemResources } from "@/hooks/useSystemResources";
+import { useI18n } from "@/i18n/I18nProvider";
 
 function formatUptime(seconds: number): string {
   if (seconds === 0) return "--";
@@ -11,10 +12,10 @@ function formatUptime(seconds: number): string {
 }
 
 function getHealthStatus(cpu: number, memory: number) {
-  if (cpu === 0 && memory === 0) return { label: "확인 중", ok: false };
-  if (cpu > 90 || memory > 90) return { label: "위험", ok: false };
-  if (cpu > 70 || memory > 70) return { label: "주의", ok: false };
-  return { label: "정상", ok: true };
+  if (cpu === 0 && memory === 0) return { label: "Checking", ok: false };
+  if (cpu > 90 || memory > 90) return { label: "Danger", ok: false };
+  if (cpu > 70 || memory > 70) return { label: "Warning", ok: false };
+  return { label: "Normal", ok: true };
 }
 
 function StatusDot({ ok }: { ok: boolean }) {
@@ -30,6 +31,7 @@ function StatusDot({ ok }: { ok: boolean }) {
 
 export function StatusBar() {
   const { data, isError, isFallback } = useSystemResources();
+  const { t } = useI18n();
 
   const env =
     import.meta.env.VITE_APP_ENV || import.meta.env.MODE || "development";
@@ -46,63 +48,64 @@ export function StatusBar() {
       }}
     >
       <div className="flex items-center w-full">
-        <span className="flex items-center gap-1.5 px-3">
-          <span style={{ color: "var(--text-muted)" }}>환경</span>
-          <span>{env}</span>
-        </span>
-
-        <span style={{ color: "var(--border-default)" }}>│</span>
-
-        <span className="flex items-center gap-1.5 px-3">
-          <span style={{ color: "var(--text-muted)" }}>서버</span>
-          <StatusDot ok={serverOk} />
-          <span
-            style={{
-              color: serverOk
-                ? "var(--status-success)"
-                : "var(--status-danger)",
-            }}
-          >
-            {serverOk ? "연결됨" : "연결 끊김"}
-          </span>
-        </span>
-
-        <span style={{ color: "var(--border-default)" }}>│</span>
-
-        <span className="flex items-center gap-1.5 px-3">
-          <span style={{ color: "var(--text-muted)" }}>백업</span>
-          <StatusDot ok={true} />
-          <span style={{ color: "var(--status-success)" }}>최신</span>
-        </span>
-
-        <span style={{ color: "var(--border-default)" }}>│</span>
-
-        <span className="flex items-center gap-1.5 px-3">
-          <span style={{ color: "var(--text-muted)" }}>업타임</span>
-          <span>
-            {isFallback ? "--" : formatUptime(data.uptime_seconds)}
-          </span>
-        </span>
-
-        <span style={{ color: "var(--border-default)" }}>│</span>
-
-        <span className="flex items-center gap-1.5 px-3">
-          <span style={{ color: "var(--text-muted)" }}>시스템</span>
-          <StatusDot ok={health.ok} />
-          <span
-            style={{
-              color: health.ok
-                ? "var(--status-success)"
-                : "var(--status-warning)",
-            }}
-          >
-            {health.label}
-          </span>
-        </span>
-
-        <span className="ml-auto" style={{ color: "var(--text-muted)" }}>
+        <span data-testid="statusbar-brand" style={{ color: "var(--text-muted)" }}>
           GIDO {import.meta.env.VITE_APP_VERSION || "dev"}
         </span>
+        <div className="ml-auto flex items-center" data-testid="statusbar-system-items">
+          <span className="flex items-center gap-1.5 px-3">
+            <span style={{ color: "var(--text-muted)" }}>{t("Environment")}</span>
+            <span>{env}</span>
+          </span>
+
+          <span style={{ color: "var(--border-default)" }}>│</span>
+
+          <span className="flex items-center gap-1.5 px-3">
+            <span style={{ color: "var(--text-muted)" }}>{t("Server")}</span>
+            <StatusDot ok={serverOk} />
+            <span
+              style={{
+                color: serverOk
+                  ? "var(--status-success)"
+                  : "var(--status-danger)",
+              }}
+            >
+              {serverOk ? t("Connected") : t("Disconnected")}
+            </span>
+          </span>
+
+          <span style={{ color: "var(--border-default)" }}>│</span>
+
+          <span className="flex items-center gap-1.5 px-3">
+            <span style={{ color: "var(--text-muted)" }}>{t("Backup")}</span>
+            <StatusDot ok={true} />
+            <span style={{ color: "var(--status-success)" }}>{t("Latest")}</span>
+          </span>
+
+          <span style={{ color: "var(--border-default)" }}>│</span>
+
+          <span className="flex items-center gap-1.5 px-3">
+            <span style={{ color: "var(--text-muted)" }}>{t("Uptime")}</span>
+            <span>
+              {isFallback ? "--" : formatUptime(data.uptime_seconds)}
+            </span>
+          </span>
+
+          <span style={{ color: "var(--border-default)" }}>│</span>
+
+          <span className="flex items-center gap-1.5 px-3">
+            <span style={{ color: "var(--text-muted)" }}>{t("System")}</span>
+            <StatusDot ok={health.ok} />
+            <span
+              style={{
+                color: health.ok
+                  ? "var(--status-success)"
+                  : "var(--status-warning)",
+              }}
+            >
+              {t(health.label)}
+            </span>
+          </span>
+        </div>
       </div>
     </footer>
   );

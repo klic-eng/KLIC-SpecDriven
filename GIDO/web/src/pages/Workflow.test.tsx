@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Workflow from "./Workflow";
@@ -61,6 +61,7 @@ describe("Workflow view — full-shot", () => {
   it("renders RightSidebar", () => {
     renderWithRouter("/workflow");
     expect(screen.getByTestId("right-sidebar")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("right-sidebar-expand"));
     expect(screen.getByText("최근 활동")).toBeTruthy();
   });
 

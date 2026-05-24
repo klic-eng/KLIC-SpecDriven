@@ -2,7 +2,7 @@
 //!
 //! REST API for domain management
 
-use axum::{extract::Path, http::StatusCode, Json};
+use axum::{Json, extract::Path, http::StatusCode};
 use serde::{Deserialize, Serialize};
 
 use crate::commands::domain::{
@@ -213,7 +213,7 @@ pub async fn update_domain_handler(
             return Ok(Json(ApiResponse::err(&format!(
                 "도메인을 찾을 수 없습니다: {}",
                 id
-            ))))
+            ))));
         }
     };
 
@@ -347,7 +347,7 @@ pub async fn link_specs_handler(
             return Ok(Json(ApiResponse::err(&format!(
                 "도메인을 찾을 수 없습니다: {}",
                 id
-            ))))
+            ))));
         }
     };
 
@@ -386,7 +386,7 @@ pub async fn unlink_specs_handler(
             return Ok(Json(ApiResponse::err(&format!(
                 "도메인을 찾을 수 없습니다: {}",
                 id
-            ))))
+            ))));
         }
     };
 

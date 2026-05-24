@@ -4,18 +4,18 @@
 //! React SPA를 정적 파일로 제공하고 REST API를 통해 스펙 데이터를 전달합니다.
 
 use axum::{
+    Router,
     extract::Path,
-    http::{header, StatusCode, Uri},
+    http::{StatusCode, Uri, header},
     response::{IntoResponse, Response},
     routing::get,
-    Router,
 };
 use clap::Subcommand;
 use colored::Colorize;
-use include_dir::{include_dir, Dir};
+use include_dir::{Dir, include_dir};
 use std::net::SocketAddr;
-use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use tower_http::cors::{Any, CorsLayer};
 
 // 정적 파일 (빌드 시 포함)
@@ -417,7 +417,10 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
             "/api/web-analysis/run",
             axum::routing::post(web_analysis_run_handler),
         )
-        .route("/api/web-analysis/screens", get(web_analysis_screens_handler))
+        .route(
+            "/api/web-analysis/screens",
+            get(web_analysis_screens_handler),
+        )
         .route("/api/web-analysis/wcag", get(web_analysis_wcg_handler))
         .route("/api/web-analysis/ia", get(web_analysis_ia_handler))
         .route(
@@ -441,6 +444,10 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         .route("/api/engines/metrics", get(engines_metrics_handler))
         .route("/api/engines/config", get(engines_config_get_handler))
         .route("/api/engines/logs", get(engines_logs_handler))
+        .route(
+            "/api/engines/{engine}/dashboard",
+            get(engine_dashboard_handler),
+        )
         // Projects API (Phase 3 — G-SFR-PROJ-001~003)
         .route("/api/projects/list", get(projects_handler))
         .route(

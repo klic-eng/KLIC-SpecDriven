@@ -5,6 +5,8 @@ import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { Layout } from "./components/layout/Layout";
 import { AppRouter } from "./AppRouter";
 import { Login } from "./pages/Login";
+import { I18nProvider } from "./i18n/I18nProvider";
+import { ThemeProvider } from "./hooks/useTheme";
 
 /**
  * App — gido-ux-refactor Phase 1
@@ -27,9 +29,13 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <AuthProvider>
-          <AppContent />
-        </AuthProvider>
+        <ThemeProvider>
+          <I18nProvider>
+            <AuthProvider>
+              <AppContent />
+            </AuthProvider>
+          </I18nProvider>
+        </ThemeProvider>
       </BrowserRouter>
     </QueryClientProvider>
   );

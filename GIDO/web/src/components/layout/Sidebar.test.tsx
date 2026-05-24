@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Sidebar } from "./Sidebar";
 
 /**
@@ -10,12 +11,15 @@ import { Sidebar } from "./Sidebar";
  */
 
 function renderAt(path: string) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="*" element={<Sidebar />} />
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={qc}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="*" element={<Sidebar />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
@@ -24,26 +28,27 @@ function exactLabel(label: string) {
 }
 
 const V2_NAV = [
-  { path: "/", label: "Overview" },
+  { path: "/", label: "Dashboard" },
+  { path: "/specs", label: "Spec" },
   { path: "/workflow", label: "Workflow" },
-  { path: "/analyze", label: "Analysis" },
-  { path: "/quality", label: "Quality & Compliance" },
-  { path: "/engines", label: "AI Engines" },
-  { path: "/projects", label: "Projects" },
-] as const;
-
-const SUB_NAV = [
-  { path: "/specs", label: "Specs" },
-  { path: "/workflow", label: "Pipeline" },
-  { path: "/workflow/code-review", label: "Code Review" },
-  { path: "/web-analysis", label: "Web Analysis" },
-  { path: "/workflow/analyze-gap", label: "Gap Analysis" },
-  { path: "/copula", label: "Copula Graph" },
+  { path: "/workflow/code-create", label: "Code" },
+  { path: "/workflow/code-review", label: "Review" },
+  { path: "/web-analysis", label: "Web" },
+  { path: "/quality", label: "Quality" },
+  { path: "/quality?tab=security", label: "Security" },
+  { path: "/quality?tab=compliance", label: "Compliance" },
+  { path: "/workflow/gate-check", label: "Gate" },
   { path: "/engines/sponte", label: "Sponte" },
   { path: "/engines/muse", label: "MUSE" },
   { path: "/engines/copula", label: "Copula" },
-  { path: "/engines/fde", label: "FDE" },
+  { path: "/engines/fde", label: "FDE UI/UX" },
+  { path: "/projects", label: "Projects" },
+  { path: "/settings", label: "Settings" },
+  { path: "/settings?panel=system", label: "System Status" },
+  { path: "/projects?tab=guide", label: "Docs" },
 ] as const;
+
+const BRANCHED_NAV_COUNT = V2_NAV.length - 1;
 
 // v1 경로 — 사이드바에 직접 노출되면 안 됨
 const V1_GONE = [
@@ -70,17 +75,6 @@ describe("Sidebar (v2 — 5뷰)", () => {
     "contains nav item '%s' → %s",
     (_label, path) => {
       renderAt("/");
-      // end prop on "/" means exact match, others are prefix
-      const expected = path === "/" ? "/" : path;
-      const link = screen.getByRole("link", { name: exactLabel(_label) });
-      expect(link).toHaveAttribute("href", expected);
-    },
-  );
-
-  it.each(SUB_NAV.map((n) => [n.label, n.path] as const))(
-    "contains sub-nav item '%s' → %s",
-    (_label, path) => {
-      renderAt("/");
       const link = screen.getByRole("link", { name: exactLabel(_label) });
       expect(link).toHaveAttribute("href", path);
     },
@@ -88,13 +82,20 @@ describe("Sidebar (v2 — 5뷰)", () => {
 
   it("marks the active route with aria-current", () => {
     renderAt("/workflow");
-    const active = screen.getByRole("link", { name: /pipeline/i });
+    const active = screen.getByRole("link", { name: /^workflow$/i });
     expect(active).toHaveAttribute("aria-current", "page");
     const links = screen.getAllByRole("link");
     const withCurrent = links.filter(
       (l) => l.getAttribute("aria-current") === "page",
     );
-    expect(withCurrent.map((link) => link.textContent)).toEqual(["Workflow", "Pipeline"]);
+    expect(withCurrent.map((link) => link.textContent)).toEqual(["Workflow0"]);
+  });
+
+  it("scopes active state to query-backed sidebar tabs", () => {
+    renderAt("/quality?tab=compliance");
+    expect(screen.getByRole("link", { name: /^compliance$/i })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: /^quality$/i })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: /^security$/i })).not.toHaveAttribute("aria-current");
   });
 
   it("marks nested AI engine routes active", () => {
@@ -102,67 +103,144 @@ describe("Sidebar (v2 — 5뷰)", () => {
     expect(screen.getByRole("link", { name: /muse/i })).toHaveAttribute("aria-current", "page");
   });
 
-  it("draws a connected branch line for every sub-nav item", () => {
+  it("renders design-document sidebar groups and badges without the old project card", () => {
     renderAt("/");
     const navigation = screen.getByRole("navigation");
-    const branchItems = screen
-      .getAllByRole("link")
-      .filter((link) => link.getAttribute("data-level") === "child")
-      .map((link) => link.closest("[data-sidebar-branch-item]"));
 
-    expect(
-      navigation.querySelectorAll("[data-sidebar-branch-group]"),
-    ).toHaveLength(3);
-    expect(navigation.querySelectorAll("[data-sidebar-branch-line]")).toHaveLength(3);
-    expect(navigation.querySelectorAll("[data-sidebar-branch-path]")).toHaveLength(SUB_NAV.length);
-    expect(branchItems).toHaveLength(SUB_NAV.length);
-    branchItems.forEach((branchItem) => {
-      expect(branchItem).toBeTruthy();
-      expect(branchItem).toHaveClass("pl-7");
+    ["Core Workflow", "Analysis & Check", "AI Engines", "Management"].forEach((group) => {
+      expect(screen.getByRole("button", { name: new RegExp(`collapse ${group} menu`, "i") })).toBeTruthy();
     });
+    expect(navigation.querySelectorAll("[data-level='item']")).toHaveLength(V2_NAV.length);
+    expect(
+      navigation.querySelector("[data-sidebar-branch-group]")?.textContent,
+    ).not.toContain("Dashboard");
+    expect(screen.getAllByText("OFF").length).toBeGreaterThan(0);
+    expect(screen.getByTestId("sidebar-brand")).toHaveTextContent("GIDOv2.0.0");
+    expect(screen.queryByText("AI-Native Development Platform")).not.toBeInTheDocument();
+    expect(screen.queryByText("Production")).not.toBeInTheDocument();
+    expect(screen.queryByText(/GIDO\s+dev/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /new project/i })).not.toBeInTheDocument();
   });
 
-  it("does not render icons before workflow, analysis, AI engines, and projects", () => {
+  it("renders SVG branch paths for expanded sidebar groups", () => {
+    renderAt("/");
+    const navigation = screen.getByRole("navigation");
+
+    const branchLines = navigation.querySelectorAll("[data-sidebar-branch-line]");
+    expect(branchLines).toHaveLength(4);
+    expect(navigation.querySelectorAll("[data-sidebar-branch-path]")).toHaveLength(BRANCHED_NAV_COUNT);
+    expect(navigation.querySelectorAll("[data-sidebar-branch-trunk]")).toHaveLength(4);
+    expect(branchLines[0]).toHaveAttribute("viewBox", "0 0 16 134");
+    expect(branchLines[0].querySelector("[data-sidebar-branch-trunk]")).toHaveAttribute(
+      "d",
+      "M 3 11 V 113",
+    );
+    expect(branchLines[0].querySelectorAll("[data-sidebar-branch-path]")[1]).toHaveAttribute(
+      "d",
+      "M 3 45 Q 3 50 8 50 H 13",
+    );
+  });
+
+  it("collapses and expands a sidebar menu group", () => {
     renderAt("/");
 
-    ["Workflow", "Analysis", "AI Engines", "Projects"].forEach((label) => {
+    expect(screen.getByRole("link", { name: exactLabel("Spec") })).toBeTruthy();
+
+    const coreToggle = screen.getByRole("button", { name: /collapse core workflow menu/i });
+    expect(coreToggle).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.click(coreToggle);
+
+    expect(screen.queryByRole("link", { name: exactLabel("Spec") })).toBeNull();
+    expect(screen.getByRole("button", { name: /expand core workflow menu/i })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /expand core workflow menu/i }));
+
+    expect(screen.getByRole("link", { name: exactLabel("Spec") })).toBeTruthy();
+  });
+
+  it("renders icons before primary sidebar items", () => {
+    renderAt("/");
+
+    ["Dashboard", "Workflow", "Quality", "Sponte", "Projects"].forEach((label) => {
       const link = screen.getByRole("link", { name: exactLabel(label) });
-      expect(link.querySelector("svg")).toBeNull();
+      expect(link.querySelector("svg")).toBeTruthy();
     });
   });
 
-  it("draws an active connector line for the selected sub-nav item", () => {
-    renderAt("/engines/muse");
-    const activeChild = screen.getByRole("link", { name: /muse/i });
-    const branchItem = activeChild.closest("[data-sidebar-branch-item]");
-    const branchGroup = activeChild.closest("[data-sidebar-branch-group]");
+  it("supports collapsed icon-only navigation", () => {
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={["/workflow/analyze-gap"]}>
+          <Routes>
+            <Route path="*" element={<Sidebar collapsed />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
 
-    expect(activeChild).toHaveAttribute("data-level", "child");
-    expect(activeChild).toHaveAttribute("data-state", "active");
-    expect(activeChild).toHaveClass("rounded-lg");
-    expect(activeChild).not.toHaveClass("rounded-l-none");
-    expect(activeChild).toHaveClass("sidebar-nav-link");
-    expect(branchGroup).toHaveAttribute("data-state", "active");
-    expect(branchGroup!.querySelector("[data-sidebar-branch-line]")).toBeTruthy();
-    expect(
-      Array.from(branchGroup!.querySelectorAll("[data-sidebar-branch-path]")).every(
-        (path) => path.getAttribute("data-sidebar-branch-path") === "active",
-      ),
-    ).toBe(true);
-    expect(branchItem).toHaveClass("pl-7");
+    const aside = screen.getByRole("navigation").closest("aside");
+    expect(aside).toHaveAttribute("data-state", "collapsed");
+    expect(aside?.getAttribute("style")).toContain("4.5rem");
+
+    const workflow = screen.getByRole("link", { name: exactLabel("Workflow") });
+    expect(workflow.querySelector("svg")).toBeTruthy();
+    expect(workflow.querySelector("span")).toHaveClass("sr-only");
+    expect(workflow).toHaveAttribute("title", "Workflow");
+    expect(screen.queryByText("Core Workflow")).toBeNull();
+    expect(screen.queryByText("PROD")).toBeNull();
   });
 
-  it("keeps active parent state scoped to the selected sub-nav group", () => {
-    renderAt("/workflow/analyze-gap");
-    expect(screen.getByRole("link", { name: /^analysis$/i })).toHaveAttribute(
+  it("calls collapsed state callback from the desktop toggle", () => {
+    let nextState = false;
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={["/"]}>
+          <Routes>
+            <Route
+              path="*"
+              element={
+                <Sidebar
+                  collapsed={false}
+                  onCollapsedChange={(collapsed) => {
+                    nextState = collapsed;
+                  }}
+                />
+              }
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /collapse sidebar/i }));
+    expect(nextState).toBe(true);
+    expect(screen.getByTestId("left-sidebar-toggle")).toHaveClass("top-1/2");
+    expect(screen.getByTestId("left-sidebar-toggle")).toHaveClass("rounded-full");
+    expect(screen.getByTestId("left-sidebar-toggle")).toHaveClass("opacity-0");
+    expect(screen.getByTestId("left-sidebar-toggle")).toHaveClass("group-hover/sidebar:opacity-100");
+  });
+
+  it("marks selected engine item active", () => {
+    renderAt("/engines/muse");
+    const activeChild = screen.getByRole("link", { name: /muse/i });
+
+    expect(activeChild).toHaveAttribute("data-level", "item");
+    expect(activeChild).toHaveAttribute("data-state", "active");
+    expect(activeChild).toHaveClass("rounded-lg");
+    expect(activeChild).toHaveClass("sidebar-nav-link");
+  });
+
+  it("keeps active state scoped to selected sidebar item", () => {
+    renderAt("/quality?tab=security");
+    expect(screen.getByRole("link", { name: /^security$/i })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    expect(screen.getByRole("link", { name: /gap analysis/i })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    expect(screen.getByRole("link", { name: /^workflow$/i })).not.toHaveAttribute(
+    expect(screen.getByRole("link", { name: /^quality$/i })).not.toHaveAttribute(
       "aria-current",
     );
   });
@@ -187,11 +265,13 @@ describe("Sidebar (v2 — 5뷰)", () => {
   it("calls onNavigate callback on link click", async () => {
     let called = false;
     render(
-      <MemoryRouter initialEntries={["/"]}>
-        <Routes>
-          <Route path="*" element={<Sidebar onNavigate={() => { called = true; }} />} />
-        </Routes>
-      </MemoryRouter>,
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={["/"]}>
+          <Routes>
+            <Route path="*" element={<Sidebar onNavigate={() => { called = true; }} />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
     const link = screen.getByRole("link", { name: /^workflow$/i });
     link.click();
