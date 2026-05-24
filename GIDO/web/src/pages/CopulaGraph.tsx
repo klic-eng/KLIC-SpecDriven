@@ -3,8 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import ReactFlow, { Background, Controls, MarkerType, MiniMap, type Edge, type Node } from "reactflow";
 import "reactflow/dist/style.css";
 import { Download, Filter, GitBranch, Layers, Plus, Save, Share2 } from "lucide-react";
-import type { ForceGraph3DInstance, LinkObject, NodeObject } from "3d-force-graph";
-import type { Object3D } from "three";
+import ForceGraph3D, { type ForceGraphMethods, type LinkObject, type NodeObject } from "react-force-graph-3d";
 import { KpiCard } from "@/components/dashboard/KpiCard";
 import { DonutChart } from "@/components/charts/DonutChart";
 import { copulaApi, type CopulaNode, type GraphResponse } from "@/api/copula";
@@ -38,11 +37,11 @@ const NODE_HEIGHT = 46;
 const NODE_GAP = 18;
 const FORCE_GRAPH_HEIGHT = 520;
 
-type CopulaGraphMode = "classified" | "html-nodes" | "auto-orbit";
+type CopulaGraphMode = "classified" | "large-graph" | "auto-orbit";
 
 const GRAPH_MODES: { id: CopulaGraphMode; label: string; description: string }[] = [
   { id: "classified", label: "분류형", description: "현재 타입별 연결 맵" },
-  { id: "html-nodes", label: "HTML Nodes 3D", description: "3D force + HTML 라벨 노드" },
+  { id: "large-graph", label: "Large Graph 3D", description: "react-force-graph large graph" },
   { id: "auto-orbit", label: "Auto Orbit 3D", description: "3D force + 자동 카메라 회전" },
 ];
 
@@ -64,8 +63,6 @@ interface ForceLink extends LinkObject<ForceNode> {
   color: string;
   confidence: number;
 }
-
-type CSS2DObjectCtor = new (element: HTMLElement) => Object3D;
 
 const FALLBACK_GRAPH: GraphResponse = {
   nodes: [
@@ -201,7 +198,7 @@ export default function CopulaGraph() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3" style={{ borderColor: "var(--border-default)" }}>
             <div className="flex items-center gap-2 text-xs" style={{ color: "var(--text-secondary)" }}>
               <Layers className="w-4 h-4" />
-              {graphMode === "classified" ? "분류형 연결 맵" : graphMode === "html-nodes" ? "HTML Nodes 3D" : "Auto Orbit 3D"}
+              {graphMode === "classified" ? "분류형 연결 맵" : graphMode === "large-graph" ? "Large Graph 3D" : "Auto Orbit 3D"}
               <span className="rounded px-2 py-0.5" style={{ backgroundColor: "var(--bg-elevated)", color: "var(--text-muted)" }}>
                 {GRAPH_MODES.find((mode) => mode.id === graphMode)?.description}
               </span>
@@ -405,175 +402,122 @@ function ForceGraph3DPanel({
   onSelect: (id: string) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const graphRef = useRef<ForceGraph3DInstance<ForceNode, ForceLink> | null>(null);
-  const [status, setStatus] = useState<"loading" | "ready" | "unsupported">(() =>
-    typeof WebGLRenderingContext === "undefined" ? "unsupported" : "loading",
-  );
+  const graphRef = useRef<ForceGraphMethods<ForceNode, ForceLink>>();
+  const [width, setWidth] = useState(960);
   const forceData = useMemo(() => toForceGraphData(graph), [graph]);
+  const isWebGLSupported = typeof window !== "undefined" && typeof WebGLRenderingContext !== "undefined";
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return undefined;
+    const syncSize = () => {
+      const rect = container.getBoundingClientRect();
+      if (rect.width > 0) {
+        setWidth(Math.floor(rect.width));
+      }
+    };
+    syncSize();
+    const resizeObserver = new ResizeObserver(syncSize);
+    resizeObserver.observe(container);
+    return () => resizeObserver.disconnect();
+  }, []);
 
-    if (typeof window === "undefined" || typeof WebGLRenderingContext === "undefined") {
+  useEffect(() => {
+    const instance = graphRef.current;
+    if (!instance || !isWebGLSupported) return undefined;
+
+    window.setTimeout(() => instance.zoomToFit(500, 48), 250);
+    if (mode !== "auto-orbit") {
+      instance.cameraPosition({ z: 620 });
       return undefined;
     }
 
-    let cancelled = false;
-    let orbitTimer: number | undefined;
-    let resizeObserver: ResizeObserver | undefined;
-
-    async function mountGraph() {
-      const [{ default: ForceGraph3D }, css2dModule] = await Promise.all([
-        import("3d-force-graph"),
-        mode === "html-nodes"
-          ? import("three/examples/jsm/renderers/CSS2DRenderer.js")
-          : Promise.resolve(null),
-      ]);
-
-      if (cancelled || !containerRef.current) return;
-
-      containerRef.current.replaceChildren();
-      const extraRenderers = css2dModule ? [new css2dModule.CSS2DRenderer()] : undefined;
-      const instance = new ForceGraph3D(containerRef.current, {
-        controlType: mode === "auto-orbit" ? "orbit" : "trackball",
-        ...(extraRenderers ? { extraRenderers } : {}),
-      }) as ForceGraph3DInstance<ForceNode, ForceLink>;
-
-      graphRef.current = instance;
-      configureForceGraph(instance, forceData, mode, onSelect, css2dModule?.CSS2DObject);
-
-      const syncSize = () => {
-        const rect = containerRef.current?.getBoundingClientRect();
-        if (rect && rect.width > 0) {
-          instance.width(Math.floor(rect.width)).height(FORCE_GRAPH_HEIGHT);
-        }
-      };
-
-      syncSize();
-      resizeObserver = new ResizeObserver(syncSize);
-      resizeObserver.observe(containerRef.current);
-
-      if (mode === "auto-orbit") {
-        const distance = 720;
-        let angle = 0;
-        instance.enableNodeDrag(false).enableNavigationControls(false).cameraPosition({ z: distance });
-        orbitTimer = window.setInterval(() => {
-          instance.cameraPosition(
-            {
-              x: distance * Math.sin(angle),
-              z: distance * Math.cos(angle),
-            },
-            { x: 0, y: 0, z: 0 },
-            0,
-          );
-          angle += Math.PI / 360;
-        }, 24);
-      } else {
-        instance.enableNavigationControls(true).cameraPosition({ z: 560 });
-        window.setTimeout(() => instance.zoomToFit(500, 52), 250);
-      }
-
-      setStatus("ready");
-    }
-
-    mountGraph().catch(() => {
-      if (!cancelled) setStatus("unsupported");
-    });
-
+    const distance = 760;
+    let angle = 0;
+    instance.cameraPosition({ z: distance });
+    const orbitTimer = window.setInterval(() => {
+      instance.cameraPosition(
+        {
+          x: distance * Math.sin(angle),
+          z: distance * Math.cos(angle),
+        },
+        { x: 0, y: 0, z: 0 },
+        0,
+      );
+      angle += Math.PI / 360;
+    }, 24);
     return () => {
-      cancelled = true;
-      if (orbitTimer) window.clearInterval(orbitTimer);
-      resizeObserver?.disconnect();
-      graphRef.current?._destructor();
-      graphRef.current = null;
-      container.replaceChildren();
+      window.clearInterval(orbitTimer);
     };
-  }, [forceData, mode, onSelect]);
+  }, [forceData, isWebGLSupported, mode]);
 
   useEffect(() => {
     const instance = graphRef.current;
     if (!instance || !selectedId) return;
-    instance.nodeColor((node) => (node.id === selectedId ? "#ffffff" : node.color));
-    instance.nodeRelSize(selectedId ? 5 : 4);
     instance.refresh();
   }, [selectedId]);
 
   return (
     <div
       className="relative overflow-hidden"
-      data-testid={mode === "html-nodes" ? "copula-3d-html-graph" : "copula-3d-orbit-graph"}
+      data-testid={mode === "large-graph" ? "copula-3d-large-graph" : "copula-3d-orbit-graph"}
       style={{
         height: FORCE_GRAPH_HEIGHT,
         background: "radial-gradient(circle at 50% 35%, rgba(59, 130, 246, 0.18), rgba(2, 6, 23, 0.96) 58%)",
       }}
     >
-      <div ref={containerRef} className="h-full w-full" />
+      <div ref={containerRef} className="h-full w-full">
+        {isWebGLSupported && (
+          <ForceGraph3D<ForceNode, ForceLink>
+            ref={graphRef}
+            width={width}
+            height={FORCE_GRAPH_HEIGHT}
+            graphData={forceData}
+            backgroundColor="rgba(2,6,23,0)"
+            showNavInfo={false}
+            nodeRelSize={4}
+            nodeVal={(node) => node.val}
+            nodeLabel={(node) => (
+              <div>
+                <b>{node.label}</b>
+                <br />
+                {node.type} · {Math.round(node.confidence * 100)}%
+                <br />
+                {node.summary}
+              </div>
+            )}
+            nodeColor={(node) => (node.id === selectedId ? "#ffffff" : node.color)}
+            nodeAutoColorBy="group"
+            linkColor={(link) => link.color}
+            linkLabel={(link) => link.label}
+            linkOpacity={0.38}
+            linkWidth={(link) => (link.confidence >= 0.9 ? 1.8 : 1)}
+            linkDirectionalArrowLength={mode === "auto-orbit" ? 4 : 0}
+            linkDirectionalArrowRelPos={0.8}
+            linkDirectionalParticles={mode === "large-graph" ? 1 : 2}
+            linkDirectionalParticleSpeed={0.004}
+            linkDirectionalParticleWidth={1.4}
+            cooldownTicks={mode === "large-graph" ? 80 : 130}
+            warmupTicks={mode === "large-graph" ? 20 : 0}
+            enableNodeDrag={mode !== "auto-orbit"}
+            enableNavigationControls={mode !== "auto-orbit"}
+            onNodeClick={(node) => onSelect(node.id)}
+          />
+        )}
+      </div>
       <div className="pointer-events-none absolute left-4 top-4 rounded border px-3 py-2 text-xs backdrop-blur" style={{ borderColor: "rgba(255,255,255,0.18)", color: "white", backgroundColor: "rgba(2,6,23,0.62)" }}>
-        <strong>{mode === "html-nodes" ? "HTML label nodes" : "Camera auto orbit"}</strong>
+        <strong>{mode === "large-graph" ? "React large graph" : "Camera auto orbit"}</strong>
         <span className="ml-2" style={{ color: "rgba(255,255,255,0.68)" }}>
           {forceData.nodes.length} nodes / {forceData.links.length} links
         </span>
       </div>
-      {status !== "ready" && (
+      {!isWebGLSupported && (
         <div className="absolute inset-0 flex items-center justify-center text-xs" style={{ color: "rgba(255,255,255,0.76)" }}>
-          {status === "unsupported" ? "3D 렌더러를 사용할 수 없는 환경입니다." : "3D 그래프 렌더링 중..."}
+          3D 렌더러를 사용할 수 없는 환경입니다.
         </div>
       )}
     </div>
   );
-}
-
-function configureForceGraph(
-  instance: ForceGraph3DInstance<ForceNode, ForceLink>,
-  forceData: { nodes: ForceNode[]; links: ForceLink[] },
-  mode: Exclude<CopulaGraphMode, "classified">,
-  onSelect: (id: string) => void,
-  CSS2DObjectClass?: CSS2DObjectCtor,
-) {
-  instance
-    .width(1)
-    .height(FORCE_GRAPH_HEIGHT)
-    .backgroundColor("rgba(2,6,23,0)")
-    .showNavInfo(false)
-    .graphData(forceData)
-    .nodeVal((node) => node.val)
-    .nodeColor((node) => node.color)
-    .nodeLabel((node) => `${node.label}<br/>${node.type} · ${Math.round(node.confidence * 100)}%`)
-    .nodeAutoColorBy("type")
-    .linkColor((link) => link.color)
-    .linkLabel((link) => link.label)
-    .linkOpacity(0.42)
-    .linkWidth((link) => (link.confidence >= 0.9 ? 1.8 : 1.1))
-    .linkDirectionalArrowLength(4)
-    .linkDirectionalArrowRelPos(0.8)
-    .linkDirectionalParticles(mode === "auto-orbit" ? 2 : 0)
-    .linkDirectionalParticleSpeed(0.004)
-    .linkDirectionalParticleWidth(1.5)
-    .cooldownTicks(mode === "html-nodes" ? 80 : 130)
-    .onNodeClick((node) => onSelect(node.id));
-
-  if (mode === "html-nodes" && CSS2DObjectClass) {
-    instance
-      .nodeThreeObject((node) => createHtmlNodeObject(node, CSS2DObjectClass))
-      .nodeThreeObjectExtend(true);
-  }
-}
-
-function createHtmlNodeObject(node: ForceNode, CSS2DObjectClass: CSS2DObjectCtor) {
-  const nodeEl = document.createElement("div");
-  nodeEl.className = "copula-3d-node-label";
-  nodeEl.textContent = node.label;
-  nodeEl.style.color = "#fff";
-  nodeEl.style.border = `1px solid ${node.color}`;
-  nodeEl.style.background = "rgba(15,23,42,0.78)";
-  nodeEl.style.borderRadius = "6px";
-  nodeEl.style.padding = "3px 7px";
-  nodeEl.style.fontSize = "10px";
-  nodeEl.style.fontWeight = "700";
-  nodeEl.style.whiteSpace = "nowrap";
-  nodeEl.style.boxShadow = "0 8px 18px rgba(0,0,0,0.28)";
-  return new CSS2DObjectClass(nodeEl);
 }
 
 function toForceGraphData(graph: GraphResponse) {
