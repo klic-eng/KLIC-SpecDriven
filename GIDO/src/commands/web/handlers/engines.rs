@@ -242,48 +242,90 @@ fn build_sponte_dashboard() -> EngineDashboardResponse {
     let metrics = count_named_files(&root, "metric.toml")
         + count_named_files(&root, "metric_definition.toml");
     let reports = count_files_under(&root.join("code").join("reports"));
+    let experiments = count_text_occurrences_under(&root, "session.md", "### Experiment");
+    let keep = count_text_occurrences_under(&root, "session.md", "Status: KEEP");
+    let discard = count_text_occurrences_under(&root, "session.md", "Status: DISCARD");
+    let crash = count_text_occurrences_under(&root, "session.md", "Status: CRASH");
+    let verdicts = keep + discard + crash;
+    let improvements = keep + reports;
+    let hypothesis_pool = goals.saturating_sub(verdicts.min(goals));
+    let goal_progress = ratio_percent(goals, tracks.max(1));
+    let experiment_progress = ratio_percent(sessions, tracks.max(1));
+    let metric_progress = ratio_percent(metrics, tracks.max(1));
+    let report_progress = ratio_percent(verdicts + reports, experiments.max(1));
     let last_activity = latest_mtime_rfc3339(&root);
+    let status = if !root.is_dir() {
+        "offline"
+    } else if sessions > 0 && verdicts < experiments {
+        "running"
+    } else {
+        "idle"
+    };
 
     EngineDashboardResponse {
         id: "sponte".to_string(),
         name: "Sponte".to_string(),
         description: "자율 실험 루프와 스펙/코드 트랙을 병렬로 운용합니다.".to_string(),
-        status: if tracks > 0 { "idle" } else { "offline" }.to_string(),
+        status: status.to_string(),
         uptime_seconds: 0,
         last_activity: last_activity.clone(),
         headline_metrics: vec![
-            metric("트랙", tracks, "실험 작업영역", "primary"),
-            metric("세션", sessions, "session.md", "success"),
-            metric("목표", goals, "goal.md", "warning"),
-            metric("메트릭", metrics, "평가 정의", "accent"),
+            metric("누적 가설", goals, "goal.md 기반 Ratio 후보", "primary"),
+            metric("누적 개선", improvements, "KEEP 판정 + 리포트", "success"),
+            metric("실험", experiments, "session.md 실험 라운드", "warning"),
+            metric(
+                "판정",
+                format!("K{keep}/D{discard}/C{crash}"),
+                "Veritas keep/discard/crash",
+                "accent",
+            ),
         ],
         stages: vec![
-            stage("Goal", goals > 0, 82, format!("{}개 목표 파일", goals)),
+            stage(
+                "Goal",
+                goals > 0,
+                goal_progress,
+                format!("{goals}/{tracks}개 트랙에 목표 정의"),
+            ),
             stage(
                 "Experiment",
                 sessions > 0,
-                76,
-                format!("{}개 세션 추적", sessions),
+                experiment_progress,
+                format!("{sessions}개 세션, {experiments}개 실험 라운드"),
             ),
             stage(
                 "Metric",
                 metrics > 0,
-                69,
-                format!("{}개 측정 정의", metrics),
+                metric_progress,
+                format!("{metrics}/{tracks}개 트랙에 측정 정의"),
             ),
-            stage("Report", reports > 0, 58, format!("{}개 리포트", reports)),
+            stage(
+                "Report",
+                verdicts > 0 || reports > 0,
+                report_progress,
+                format!("{verdicts}개 판정, {reports}개 리포트"),
+            ),
         ],
         assets: vec![
-            asset("루트", ".gido/sponte", root.display().to_string()),
             asset(
-                "전략",
-                count_named_dirs(&root, "strategy"),
-                "program.md / weights".to_string(),
+                "가설풀",
+                hypothesis_pool,
+                format!("{goals}개 목표 중 판정 전 후보"),
             ),
             asset(
-                "평가",
-                count_named_dirs(&root, "eval"),
-                "metric scripts".to_string(),
+                "실험현황",
+                experiments,
+                format!("{sessions}개 session.md에서 수집"),
+            ),
+            asset(
+                "판정결과",
+                verdicts,
+                format!("KEEP {keep} · DISCARD {discard} · CRASH {crash}"),
+            ),
+            asset(
+                "평가정의",
+                metrics,
+                format!("metric.toml / metric_definition.toml"),
             ),
         ],
         activity: activity_from_files(
@@ -297,10 +339,15 @@ fn build_sponte_dashboard() -> EngineDashboardResponse {
             ],
             "Sponte",
         ),
-        recommendations: vec![
-            "idle 트랙은 다음 실험 목표와 측정 기준을 같이 지정하세요.".to_string(),
-            "metric.toml이 없는 트랙은 평가 루프 전에 보강이 필요합니다.".to_string(),
-        ],
+        recommendations: sponte_recommendations(
+            tracks,
+            goals,
+            sessions,
+            metrics,
+            experiments,
+            verdicts,
+            crash,
+        ),
     }
 }
 
@@ -561,6 +608,69 @@ fn count_named_dirs(path: &FsPath, dir_name: &str) -> usize {
         .count()
 }
 
+fn count_text_occurrences_under(path: &FsPath, file_name: &str, needle: &str) -> usize {
+    visit_paths(path)
+        .into_iter()
+        .filter(|path| path.is_file() && path.file_name().is_some_and(|name| name == file_name))
+        .filter_map(|path| std::fs::read_to_string(path).ok())
+        .map(|body| body.matches(needle).count())
+        .sum()
+}
+
+fn ratio_percent(done: usize, total: usize) -> u8 {
+    if total == 0 {
+        return 0;
+    }
+    ((done.min(total) * 100) / total) as u8
+}
+
+fn sponte_recommendations(
+    tracks: usize,
+    goals: usize,
+    sessions: usize,
+    metrics: usize,
+    experiments: usize,
+    verdicts: usize,
+    crashes: usize,
+) -> Vec<String> {
+    let mut recommendations = Vec::new();
+    if goals < tracks {
+        recommendations.push(format!(
+            "{}개 트랙에 goal.md가 없습니다. Ratio 단계에서 목표와 성공 기준을 먼저 고정하세요.",
+            tracks - goals
+        ));
+    }
+    if sessions < tracks {
+        recommendations.push(format!(
+            "{}개 트랙에 session.md가 없습니다. Corpus 실행 기록을 남겨 실험 현황을 연결하세요.",
+            tracks - sessions
+        ));
+    }
+    if metrics < tracks {
+        recommendations.push(format!(
+            "{}개 트랙에 metric.toml 또는 metric_definition.toml이 없습니다. Veritas 판정 기준을 보강하세요.",
+            tracks - metrics
+        ));
+    }
+    if experiments > verdicts {
+        recommendations.push(format!(
+            "{}개 실험이 아직 keep/discard/crash 판정으로 닫히지 않았습니다.",
+            experiments - verdicts
+        ));
+    }
+    if crashes > 0 {
+        recommendations.push(format!(
+            "CRASH 판정 {}건이 있습니다. metric 추출 실패와 실행 경로부터 우선 정리하세요.",
+            crashes
+        ));
+    }
+    if recommendations.is_empty() {
+        recommendations
+            .push("모든 트랙에 목표, 세션, 메트릭, 판정 근거가 연결되어 있습니다.".to_string());
+    }
+    recommendations
+}
+
 fn count_named_dir_prefix(path: &FsPath, prefix: &str) -> usize {
     visit_paths(path)
         .into_iter()
@@ -721,6 +831,43 @@ mod tests {
         assert!(json.contains("headline_metrics"));
         assert!(json.contains("stages"));
         assert_eq!(r.id, "sponte");
+    }
+
+    #[test]
+    fn test_sponte_dashboard_exposes_actionable_contract() {
+        let r = build_sponte_dashboard();
+        let metric_labels: Vec<_> = r
+            .headline_metrics
+            .iter()
+            .map(|m| m.label.as_str())
+            .collect();
+        assert!(metric_labels.contains(&"누적 가설"));
+        assert!(metric_labels.contains(&"누적 개선"));
+        assert!(metric_labels.contains(&"실험"));
+        assert!(metric_labels.contains(&"판정"));
+
+        let asset_labels: Vec<_> = r.assets.iter().map(|a| a.label.as_str()).collect();
+        assert!(asset_labels.contains(&"가설풀"));
+        assert!(asset_labels.contains(&"실험현황"));
+        assert!(asset_labels.contains(&"판정결과"));
+        assert!(r.stages.iter().all(|stage| stage.progress <= 100));
+    }
+
+    #[test]
+    fn test_sponte_recommendations_are_data_driven() {
+        let recs = sponte_recommendations(3, 1, 2, 0, 5, 3, 2);
+        assert!(recs.iter().any(|item| item.contains("goal.md")));
+        assert!(recs.iter().any(|item| item.contains("session.md")));
+        assert!(recs.iter().any(|item| item.contains("metric.toml")));
+        assert!(recs.iter().any(|item| item.contains("판정")));
+        assert!(recs.iter().any(|item| item.contains("CRASH")));
+    }
+
+    #[test]
+    fn test_ratio_percent_caps_at_total() {
+        assert_eq!(ratio_percent(0, 0), 0);
+        assert_eq!(ratio_percent(1, 4), 25);
+        assert_eq!(ratio_percent(6, 4), 100);
     }
 
     #[test]

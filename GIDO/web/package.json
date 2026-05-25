@@ -6,7 +6,7 @@
   "packageManager": "bun@1.2.0",
   "scripts": {
     "dev": "vite",
-    "build": "test -f dist/index.html && echo 'dist exists, skipping rebuild' || vite build",
+    "build": "rm -rf dist && bun --bun vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest",

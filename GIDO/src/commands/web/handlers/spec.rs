@@ -3,10 +3,11 @@
 //! 대시보드, 스펙 목록, 상세 조회, CRUD 기능
 
 use axum::{
-    extract::{Extension, Path},
+    extract::{Extension, Path, Query},
     http::StatusCode,
     response::Json,
 };
+use serde::Deserialize;
 use std::sync::Arc;
 
 use super::super::cache::ApiCache;
@@ -115,17 +116,57 @@ pub async fn dashboard_handler(
 // 스펙 목록/상세 핸들러
 // ═══════════════════════════════════════════════════════════════════════════
 
-pub async fn specs_list_handler() -> Json<SpecListResponse> {
-    let specs = load_specs();
-    let total = specs.len() as u32;
+#[derive(Debug, Deserialize, Default)]
+pub struct SpecListQuery {
+    pub tier: Option<String>,
+    pub status: Option<String>,
+    pub search: Option<String>,
+}
 
+pub async fn specs_list_handler(
+    Query(query): Query<SpecListQuery>,
+) -> Json<SpecListResponse> {
+    let all_specs = load_specs();
+
+    let filtered: Vec<_> = all_specs
+        .into_iter()
+        .filter(|spec| {
+            if let Some(ref tier) = query.tier {
+                if !tier.is_empty() && spec.tier.to_lowercase() != tier.to_lowercase() {
+                    return false;
+                }
+            }
+            if let Some(ref status) = query.status {
+                if !status.is_empty() && spec.status.to_lowercase() != status.to_lowercase() {
+                    return false;
+                }
+            }
+            if let Some(ref search) = query.search {
+                if !search.is_empty() {
+                    let needle = search.to_lowercase();
+                    let hay = format!(
+                        "{} {} {}",
+                        spec.id.to_lowercase(),
+                        spec.title.to_lowercase(),
+                        spec.tags.join(" ").to_lowercase()
+                    );
+                    if !hay.contains(&needle) {
+                        return false;
+                    }
+                }
+            }
+            true
+        })
+        .collect();
+
+    let total = filtered.len() as u32;
     Json(SpecListResponse {
-        specs,
+        specs: filtered,
         total,
         filters: SpecFilters {
-            tier: None,
-            status: None,
-            search: None,
+            tier: query.tier,
+            status: query.status,
+            search: query.search,
         },
     })
 }

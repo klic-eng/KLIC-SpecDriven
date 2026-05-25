@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import AiEngines from "./AiEngines";
@@ -85,6 +85,27 @@ describe("AiEngines view — full-shot", () => {
     renderWithRouter("/engines/sponte");
     const panel = screen.getByTestId("engine-detail-panel");
     expect(panel).toHaveAttribute("data-engine", "sponte");
+  });
+
+  it("renders Sponte loop visualization in Sponte detail", () => {
+    renderWithRouter("/engines/sponte");
+    const loop = screen.getByTestId("sponte-loop-visualization");
+    expect(loop).toBeTruthy();
+    expect(within(loop).getAllByText("Ratio").length).toBeGreaterThan(0);
+    expect(within(loop).getAllByText("Corpus").length).toBeGreaterThan(0);
+    expect(within(loop).getAllByText("Veritas").length).toBeGreaterThan(0);
+    expect(within(loop).getByText("현재 병목")).toBeTruthy();
+    expect(within(loop).getByText("다음 액션")).toBeTruthy();
+  });
+
+  it("renders Sponte operational cards for hypotheses, improvements, experiments, and verdicts", () => {
+    renderWithRouter("/engines/sponte");
+    const panel = screen.getByTestId("engine-detail-panel");
+    const snapshot = screen.getByTestId("sponte-operational-snapshot");
+    for (const label of ["누적 가설", "누적 개선", "가설풀", "실험 현황", "판정 결과"]) {
+      expect(within(snapshot).getByText(label)).toBeTruthy();
+    }
+    expect(within(panel).getAllByText("누적 가설")).toHaveLength(1);
   });
 
   it("renders FDE as a design-specialized studio", () => {
