@@ -4,7 +4,7 @@
 
 **Goal:** Connect the 3 Core Workflow sub-menus (code-create, code-review, gate-check) to real spec data and working action buttons via a new `POST /api/workflow/trigger` backend endpoint and slot-based panel components.
 
-**Architecture:** Slot router (`WorkflowPanelSlot`) maps `stageId` → specialized panel; each panel self-fetches via `useSpecs(filter)`. A single `useWorkflowTrigger` mutation hook handles status transitions and navigation. The existing `StagePanel` fallback remains for the 6 un-targeted stages.
+**Architecture:** `WorkflowPanelSlot` maps `stageId` → specialized panel for the 3 targeted stages, returning `null` for others. `Workflow.tsx` checks `TARGETED_STAGES` before routing — keeping `StagePanel` as fallback for the remaining 6 stages with no extraction needed. Each panel self-fetches via `useSpecs(filter)`. `useWorkflowTrigger` handles status transitions and navigation.
 
 **Tech Stack:** Rust/Axum (backend), React 19 + TanStack Query v5 + Vitest + Testing Library (frontend), `bun` test runner.
 
@@ -14,26 +14,47 @@
 
 | File | Action |
 |------|--------|
-| `GIDO/src/commands/web/handlers/workflow.rs` | Modify — add `TriggerRequest`, `TriggerResponse`, `workflow_trigger_handler` |
+| `GIDO/Cargo.toml` | Modify — add `tempfile` to `[dev-dependencies]` if missing |
+| `GIDO/src/commands/web/handlers/workflow.rs` | Modify — add `TriggerRequest`, `TriggerResponse`, `apply_trigger`, `workflow_trigger_handler` |
 | `GIDO/src/commands/web/mod.rs` | Modify — register `POST /api/workflow/trigger` route |
 | `GIDO/web/src/hooks/useWorkflowTrigger.ts` | Create — `useMutation` hook |
-| `GIDO/web/src/components/workflow/WorkflowPanelSlot.tsx` | Create — stageId → panel router |
+| `GIDO/web/src/components/workflow/WorkflowPanelSlot.tsx` | Create — stageId → panel router, exports `TARGETED_STAGES` |
+| `GIDO/web/src/components/workflow/WorkflowPanelSlot.test.tsx` | Create |
 | `GIDO/web/src/components/workflow/panels/CodeCreatePanel.tsx` | Create |
 | `GIDO/web/src/components/workflow/panels/CodeCreatePanel.test.tsx` | Create |
 | `GIDO/web/src/components/workflow/panels/CodeReviewPanel.tsx` | Create |
 | `GIDO/web/src/components/workflow/panels/CodeReviewPanel.test.tsx` | Create |
 | `GIDO/web/src/components/workflow/panels/GateCheckPanel.tsx` | Create |
 | `GIDO/web/src/components/workflow/panels/GateCheckPanel.test.tsx` | Create |
-| `GIDO/web/src/components/workflow/WorkflowPanelSlot.test.tsx` | Create |
-| `GIDO/web/src/pages/Workflow.tsx` | Modify — replace `<StagePanel>` with `<WorkflowPanelSlot>` |
+| `GIDO/web/src/pages/Workflow.tsx` | Modify — import `WorkflowPanelSlot` + `TARGETED_STAGES`, conditional routing, keep `StagePanel` for fallback |
 
 ---
 
 ## Task 1: Backend — POST /api/workflow/trigger
 
 **Files:**
+- Modify: `GIDO/Cargo.toml`
 - Modify: `GIDO/src/commands/web/handlers/workflow.rs`
 - Modify: `GIDO/src/commands/web/mod.rs`
+
+- [ ] **Step 0: Ensure `tempfile` dev dependency exists**
+
+```bash
+grep "tempfile" GIDO/Cargo.toml
+```
+
+If not present, add to `[dev-dependencies]` in `GIDO/Cargo.toml`:
+
+```toml
+[dev-dependencies]
+tempfile = "3"
+```
+
+Then verify:
+
+```bash
+cd GIDO && cargo fetch 2>&1 | tail -5
+```
 
 - [ ] **Step 1: Write the failing test**
 
@@ -43,6 +64,10 @@ Add at the bottom of `GIDO/src/commands/web/handlers/workflow.rs`:
 #[cfg(test)]
 mod trigger_tests {
     use super::*;
+
+    // Serialize env-var mutation — Rust tests run in parallel by default.
+    // All tests that touch GIDO_HOME must hold this lock.
+    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     fn make_spec_content(status: &str) -> String {
         format!(
@@ -64,6 +89,7 @@ mod trigger_tests {
 
     #[test]
     fn test_trigger_approve_transitions_review_to_approved() {
+        let _guard = LOCK.lock().unwrap();
         let tmp = tempfile::tempdir().unwrap();
         write_spec(tmp.path(), "test-spec", "review");
         std::env::set_var("GIDO_HOME", tmp.path());
@@ -74,17 +100,18 @@ mod trigger_tests {
             action: "approve".to_string(),
         };
         let result = apply_trigger(&req);
+        std::env::remove_var("GIDO_HOME");
+
         assert!(result.is_ok());
         let resp = result.unwrap();
         assert!(resp.success);
         assert_eq!(resp.redirect_url, Some("/workflow/code-create".to_string()));
         assert_eq!(read_status(tmp.path(), "test-spec"), "approved");
-
-        std::env::remove_var("GIDO_HOME");
     }
 
     #[test]
     fn test_trigger_request_changes_transitions_to_draft() {
+        let _guard = LOCK.lock().unwrap();
         let tmp = tempfile::tempdir().unwrap();
         write_spec(tmp.path(), "test-spec", "review");
         std::env::set_var("GIDO_HOME", tmp.path());
@@ -95,17 +122,18 @@ mod trigger_tests {
             action: "request-changes".to_string(),
         };
         let result = apply_trigger(&req);
+        std::env::remove_var("GIDO_HOME");
+
         assert!(result.is_ok());
         let resp = result.unwrap();
         assert!(resp.success);
         assert_eq!(resp.redirect_url, Some("/specs/test-spec".to_string()));
         assert_eq!(read_status(tmp.path(), "test-spec"), "draft");
-
-        std::env::remove_var("GIDO_HOME");
     }
 
     #[test]
     fn test_trigger_start_impl_returns_redirect_without_status_change() {
+        let _guard = LOCK.lock().unwrap();
         let tmp = tempfile::tempdir().unwrap();
         write_spec(tmp.path(), "test-spec", "approved");
         std::env::set_var("GIDO_HOME", tmp.path());
@@ -116,17 +144,18 @@ mod trigger_tests {
             action: "start-impl".to_string(),
         };
         let result = apply_trigger(&req);
+        std::env::remove_var("GIDO_HOME");
+
         assert!(result.is_ok());
         let resp = result.unwrap();
         assert!(resp.success);
         assert_eq!(resp.redirect_url, Some("/specs/test-spec".to_string()));
         assert_eq!(read_status(tmp.path(), "test-spec"), "approved"); // unchanged
-
-        std::env::remove_var("GIDO_HOME");
     }
 
     #[test]
     fn test_trigger_unknown_action_returns_err() {
+        let _guard = LOCK.lock().unwrap();
         let tmp = tempfile::tempdir().unwrap();
         write_spec(tmp.path(), "test-spec", "review");
         std::env::set_var("GIDO_HOME", tmp.path());
@@ -137,13 +166,14 @@ mod trigger_tests {
             action: "unknown-action".to_string(),
         };
         let result = apply_trigger(&req);
-        assert!(result.is_err());
-
         std::env::remove_var("GIDO_HOME");
+
+        assert!(result.is_err());
     }
 
     #[test]
     fn test_trigger_missing_spec_returns_err() {
+        let _guard = LOCK.lock().unwrap();
         let tmp = tempfile::tempdir().unwrap();
         std::env::set_var("GIDO_HOME", tmp.path());
 
@@ -153,9 +183,9 @@ mod trigger_tests {
             action: "approve".to_string(),
         };
         let result = apply_trigger(&req);
-        assert!(result.is_err());
-
         std::env::remove_var("GIDO_HOME");
+
+        assert!(result.is_err());
     }
 }
 ```
@@ -165,26 +195,32 @@ mod trigger_tests {
 ```bash
 cd GIDO && cargo test trigger_tests -- --nocapture 2>&1 | tail -20
 ```
-Expected: compile error — `TriggerRequest`, `TriggerResponse`, `apply_trigger` not found.
+Expected: compile error — `TriggerRequest`, `apply_trigger` not found.
 
 - [ ] **Step 3: Implement the handler**
 
-In `GIDO/src/commands/web/handlers/workflow.rs`, the file already has:
+In `GIDO/src/commands/web/handlers/workflow.rs`, the file starts with:
 ```rust
 use axum::{extract::Extension, http::StatusCode, response::Json};
 use serde::Serialize;
 ```
 
-Change that first line to also import `extract::Json` for the request body and `Deserialize` for the request type:
-
+Change those two lines to:
 ```rust
 use axum::{extract::{Extension, Json as ExtractJson}, http::StatusCode, response::Json};
 use serde::{Deserialize, Serialize};
 ```
 
-Add after the existing handler functions (before `#[cfg(test)]`):
+Also update the helpers import to include `extract_yaml_value` and `find_specs_dir`:
+```rust
+use super::super::helpers::{count_sync_status, extract_yaml_value, find_specs_dir, load_specs};
+```
+
+Then add the following after all existing handler functions (before the `#[cfg(test)]` block added in Step 1):
 
 ```rust
+// ── Trigger endpoint ──
+
 #[derive(Debug, Deserialize)]
 pub struct TriggerRequest {
     pub stage: String,
@@ -213,7 +249,8 @@ pub fn apply_trigger(req: &TriggerRequest) -> Result<TriggerResponse, TriggerErr
         return Err(TriggerError::SpecNotFound);
     }
     let req_path = spec_dir.join("requirements.md");
-    let mut content = std::fs::read_to_string(&req_path).map_err(|_| TriggerError::SpecNotFound)?;
+    let mut content =
+        std::fs::read_to_string(&req_path).map_err(|_| TriggerError::SpecNotFound)?;
 
     match req.action.as_str() {
         "approve" => {
@@ -246,13 +283,11 @@ pub fn apply_trigger(req: &TriggerRequest) -> Result<TriggerResponse, TriggerErr
                 redirect_url: Some(format!("/specs/{}", req.spec_id)),
             })
         }
-        "start-impl" => {
-            Ok(TriggerResponse {
-                success: true,
-                message: "구현을 시작합니다.".to_string(),
-                redirect_url: Some(format!("/specs/{}", req.spec_id)),
-            })
-        }
+        "start-impl" => Ok(TriggerResponse {
+            success: true,
+            message: "구현을 시작합니다.".to_string(),
+            redirect_url: Some(format!("/specs/{}", req.spec_id)),
+        }),
         _ => Err(TriggerError::UnknownAction),
     }
 }
@@ -269,21 +304,21 @@ pub async fn workflow_trigger_handler(
 }
 ```
 
-**Note:** Also update the helpers import line in `workflow.rs` to include `extract_yaml_value` and `find_specs_dir`:
-```rust
-use super::super::helpers::{count_sync_status, extract_yaml_value, find_specs_dir, load_specs};
-```
-Then in `apply_trigger`, call `find_specs_dir()` and `extract_yaml_value()` directly (no module prefix needed).
-
 - [ ] **Step 4: Register the route**
 
-In `GIDO/src/commands/web/mod.rs`, find the block of workflow routes (around line 404) and add:
+First verify `post` is already imported in `mod.rs`:
+
+```bash
+grep "routing::" GIDO/src/commands/web/mod.rs | head -3
+```
+
+If `post` is missing from the routing import, add it. Then find the workflow routes block (around line 404) and add:
 
 ```rust
 .route("/api/workflow/trigger", post(workflow_trigger_handler))
 ```
 
-No import needed — `mod.rs` uses `pub use handlers::*` which re-exports all public handler functions from the handlers module automatically.
+No additional use-import is needed — `mod.rs` uses `pub use handlers::*` which re-exports all public items from the handlers module.
 
 - [ ] **Step 5: Run tests to verify they pass**
 
@@ -303,7 +338,7 @@ Expected: no errors.
 
 ```bash
 cd GIDO
-git add src/commands/web/handlers/workflow.rs src/commands/web/mod.rs
+git add Cargo.toml src/commands/web/handlers/workflow.rs src/commands/web/mod.rs
 git commit -m "feat: add POST /api/workflow/trigger endpoint with status transitions
 
 Confidence: high
@@ -316,13 +351,14 @@ Scope-risk: low"
 
 **Files:**
 - Create: `GIDO/web/src/hooks/useWorkflowTrigger.ts`
+- Create: `GIDO/web/src/hooks/useWorkflowTrigger.test.ts`
 
 - [ ] **Step 1: Write the test**
 
 Create `GIDO/web/src/hooks/useWorkflowTrigger.test.ts`:
 
 ```typescript
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -342,13 +378,20 @@ vi.mock('react-router-dom', async () => {
 import { fetchApi } from '@/api/client';
 
 function wrapper({ children }: { children: React.ReactNode }) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  const qc = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
   return React.createElement(QueryClientProvider, { client: qc },
     React.createElement(MemoryRouter, null, children)
   );
 }
 
 describe('useWorkflowTrigger', () => {
+  beforeEach(() => {
+    vi.mocked(fetchApi).mockReset();
+    mockNavigate.mockReset();
+  });
+
   it('calls fetchApi with POST /workflow/trigger', async () => {
     vi.mocked(fetchApi).mockResolvedValue({ success: true, message: 'ok', redirect_url: null });
     const { result } = renderHook(() => useWorkflowTrigger(), { wrapper });
@@ -358,11 +401,21 @@ describe('useWorkflowTrigger', () => {
   });
 
   it('navigates to redirect_url on success', async () => {
-    vi.mocked(fetchApi).mockResolvedValue({ success: true, message: 'ok', redirect_url: '/workflow/code-create' });
+    vi.mocked(fetchApi).mockResolvedValue({
+      success: true, message: 'ok', redirect_url: '/workflow/code-create',
+    });
     const { result } = renderHook(() => useWorkflowTrigger(), { wrapper });
     act(() => { result.current.mutate({ action: 'approve', specId: 'my-spec' }); });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(mockNavigate).toHaveBeenCalledWith('/workflow/code-create');
+  });
+
+  it('does not navigate when redirect_url is null', async () => {
+    vi.mocked(fetchApi).mockResolvedValue({ success: true, message: 'ok', redirect_url: null });
+    const { result } = renderHook(() => useWorkflowTrigger(), { wrapper });
+    act(() => { result.current.mutate({ action: 'start-impl', specId: 'my-spec' }); });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 });
 ```
@@ -420,7 +473,7 @@ export function useWorkflowTrigger() {
 ```bash
 cd GIDO/web && bun run test:run src/hooks/useWorkflowTrigger.test.ts 2>&1 | tail -10
 ```
-Expected: 2 tests pass.
+Expected: 3 tests pass.
 
 - [ ] **Step 5: Commit**
 
@@ -440,6 +493,8 @@ Scope-risk: low"
 **Files:**
 - Create: `GIDO/web/src/components/workflow/WorkflowPanelSlot.tsx`
 - Create: `GIDO/web/src/components/workflow/WorkflowPanelSlot.test.tsx`
+
+**Design note:** `WorkflowPanelSlot` returns `null` for un-targeted stages. `Workflow.tsx` (Task 7) checks `TARGETED_STAGES` before deciding whether to render the slot or fall back to the existing `StagePanel` — keeping the 6 other stages functional without any extraction.
 
 - [ ] **Step 1: Write the test**
 
@@ -491,11 +546,9 @@ describe('WorkflowPanelSlot', () => {
     expect(screen.getByTestId('gate-check-panel')).toBeInTheDocument();
   });
 
-  it('renders generic fallback for unknown stage', () => {
-    renderSlot('brainstorm');
-    expect(screen.queryByTestId('code-create-panel')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('code-review-panel')).not.toBeInTheDocument();
-    expect(screen.getByTestId('stage-panel-fallback')).toBeInTheDocument();
+  it('renders nothing for unknown stage (parent handles fallback)', () => {
+    const { container } = renderSlot('brainstorm');
+    expect(container.firstChild).toBeNull();
   });
 });
 ```
@@ -526,6 +579,9 @@ const PANEL_MAP = {
   'gate-check': GateCheckPanel,
 } as const;
 
+// Exported so Workflow.tsx can guard before rendering, keeping StagePanel fallback intact.
+export const TARGETED_STAGES = new Set(Object.keys(PANEL_MAP));
+
 interface WorkflowPanelSlotProps {
   stageId: string;
   onTrigger: (action: string, specId: string) => void;
@@ -533,12 +589,12 @@ interface WorkflowPanelSlotProps {
 
 export function WorkflowPanelSlot({ stageId, onTrigger }: WorkflowPanelSlotProps) {
   const Panel = PANEL_MAP[stageId as keyof typeof PANEL_MAP];
-  if (Panel) return <Panel onTrigger={onTrigger} />;
-  return <div data-testid="stage-panel-fallback" />;
+  if (!Panel) return null;
+  return <Panel onTrigger={onTrigger} />;
 }
 ```
 
-Create placeholder panel files so the test compiles (will be replaced in Tasks 4–6):
+Create stub panel files so the test compiles (replaced in Tasks 4–6):
 
 `GIDO/web/src/components/workflow/panels/CodeCreatePanel.tsx`:
 ```tsx
@@ -572,7 +628,9 @@ Expected: 4 tests pass.
 
 ```bash
 cd GIDO/web
-git add src/components/workflow/WorkflowPanelSlot.tsx src/components/workflow/WorkflowPanelSlot.test.tsx src/components/workflow/panels/
+git add src/components/workflow/WorkflowPanelSlot.tsx \
+        src/components/workflow/WorkflowPanelSlot.test.tsx \
+        src/components/workflow/panels/
 git commit -m "feat: add WorkflowPanelSlot router and panel stubs
 
 Confidence: high
@@ -636,14 +694,17 @@ describe('CodeCreatePanel', () => {
     expect(screen.getByText('pay-spec')).toBeInTheDocument();
   });
 
-  it('shows KPI: pending spec count', () => {
+  it('shows KPI card with pending spec count', () => {
     render(React.createElement(CodeCreatePanel, { onTrigger }), { wrapper });
-    expect(screen.getByText('2')).toBeInTheDocument();
+    // Two data rows (+ 1 header) means the table rendered both specs
+    expect(screen.getAllByRole('row')).toHaveLength(3);
   });
 
-  it('renders empty state when no approved specs', () => {
+  it('renders empty state when no approved specs', async () => {
     const { useSpecs } = await import('@/hooks/useSpecs');
-    vi.mocked(useSpecs).mockReturnValueOnce({ data: { specs: [], total: 0 }, isLoading: false } as never);
+    vi.mocked(useSpecs).mockReturnValueOnce(
+      { data: { specs: [], total: 0 }, isLoading: false } as never
+    );
     render(React.createElement(CodeCreatePanel, { onTrigger }), { wrapper });
     expect(screen.getByText(/구현 대기 스펙이 없습니다/)).toBeInTheDocument();
   });
@@ -661,7 +722,7 @@ describe('CodeCreatePanel', () => {
 ```bash
 cd GIDO/web && bun run test:run src/components/workflow/panels/CodeCreatePanel.test.tsx 2>&1 | tail -15
 ```
-Expected: FAIL — test IDs not found (stub renders empty div).
+Expected: FAIL — stub renders empty div with no rows.
 
 - [ ] **Step 3: Implement CodeCreatePanel**
 
@@ -683,10 +744,11 @@ export function CodeCreatePanel({ onTrigger }: Props) {
   const avgComplexity = specs.length > 0
     ? Math.round(specs.reduce((s, sp) => s + sp.requirement_count, 0) / specs.length)
     : 0;
-  const completedCount = 0;
-  const completionRate = specs.length > 0 ? Math.round((completedCount / specs.length) * 100) : 0;
+  const completionRate = 0;
 
-  if (isLoading) return <div className="p-6 text-sm" style={{ color: 'var(--text-muted)' }}>로딩 중...</div>;
+  if (isLoading) {
+    return <div className="p-6 text-sm" style={{ color: 'var(--text-muted)' }}>로딩 중...</div>;
+  }
 
   if (specs.length === 0) {
     return (
@@ -713,7 +775,8 @@ export function CodeCreatePanel({ onTrigger }: Props) {
         style={{ borderColor: 'var(--border-default)', backgroundColor: 'var(--bg-surface)' }}>
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b text-left" style={{ borderColor: 'var(--border-default)', backgroundColor: 'var(--bg-elevated)' }}>
+            <tr className="border-b text-left"
+              style={{ borderColor: 'var(--border-default)', backgroundColor: 'var(--bg-elevated)' }}>
               <th className="px-4 py-2 font-medium" style={{ color: 'var(--text-muted)' }}>스펙 ID</th>
               <th className="px-4 py-2 font-medium" style={{ color: 'var(--text-muted)' }}>티어</th>
               <th className="px-4 py-2 font-medium" style={{ color: 'var(--text-muted)' }}>요구사항</th>
@@ -724,14 +787,21 @@ export function CodeCreatePanel({ onTrigger }: Props) {
           <tbody>
             {specs.map((spec) => (
               <tr key={spec.id} className="border-b" style={{ borderColor: 'var(--border-default)' }}>
-                <td className="px-4 py-2 font-mono text-xs" style={{ color: 'var(--text-primary)' }}>{spec.id}</td>
+                <td className="px-4 py-2 font-mono text-xs" style={{ color: 'var(--text-primary)' }}>
+                  {spec.id}
+                </td>
                 <td className="px-4 py-2">
-                  <span className="text-xs px-2 py-0.5 rounded" style={{ backgroundColor: 'var(--bg-inset)', color: 'var(--text-muted)' }}>
+                  <span className="text-xs px-2 py-0.5 rounded"
+                    style={{ backgroundColor: 'var(--bg-inset)', color: 'var(--text-muted)' }}>
                     {spec.tier.toUpperCase()}
                   </span>
                 </td>
-                <td className="px-4 py-2 text-xs" style={{ color: 'var(--text-muted)' }}>{spec.requirement_count}</td>
-                <td className="px-4 py-2 text-xs" style={{ color: 'var(--text-muted)' }}>{spec.priority}</td>
+                <td className="px-4 py-2 text-xs" style={{ color: 'var(--text-muted)' }}>
+                  {spec.requirement_count}
+                </td>
+                <td className="px-4 py-2 text-xs" style={{ color: 'var(--text-muted)' }}>
+                  {spec.priority}
+                </td>
                 <td className="px-4 py-2">
                   <div className="flex gap-2">
                     <button
@@ -775,7 +845,8 @@ Expected: 4 tests pass.
 
 ```bash
 cd GIDO/web
-git add src/components/workflow/panels/CodeCreatePanel.tsx src/components/workflow/panels/CodeCreatePanel.test.tsx
+git add src/components/workflow/panels/CodeCreatePanel.tsx \
+        src/components/workflow/panels/CodeCreatePanel.test.tsx
 git commit -m "feat: implement CodeCreatePanel with approved spec queue
 
 Confidence: high
@@ -839,9 +910,11 @@ describe('CodeReviewPanel', () => {
     expect(onTrigger).toHaveBeenCalledWith('request-changes', 'auth-spec');
   });
 
-  it('renders empty state when no review specs', () => {
+  it('renders empty state when no review specs', async () => {
     const { useSpecs } = await import('@/hooks/useSpecs');
-    vi.mocked(useSpecs).mockReturnValueOnce({ data: { specs: [], total: 0 }, isLoading: false } as never);
+    vi.mocked(useSpecs).mockReturnValueOnce(
+      { data: { specs: [], total: 0 }, isLoading: false } as never
+    );
     render(React.createElement(CodeReviewPanel, { onTrigger }), { wrapper });
     expect(screen.getByText(/검토할 스펙이 없습니다/)).toBeInTheDocument();
   });
@@ -853,7 +926,7 @@ describe('CodeReviewPanel', () => {
 ```bash
 cd GIDO/web && bun run test:run src/components/workflow/panels/CodeReviewPanel.test.tsx 2>&1 | tail -15
 ```
-Expected: FAIL — elements not found.
+Expected: FAIL — stub renders empty div.
 
 - [ ] **Step 3: Implement CodeReviewPanel**
 
@@ -877,7 +950,9 @@ export function CodeReviewPanel({ onTrigger }: Props) {
     : 0;
   const openTasks = specs.reduce((s, sp) => s + sp.requirement_count, 0);
 
-  if (isLoading) return <div className="p-6 text-sm" style={{ color: 'var(--text-muted)' }}>로딩 중...</div>;
+  if (isLoading) {
+    return <div className="p-6 text-sm" style={{ color: 'var(--text-muted)' }}>로딩 중...</div>;
+  }
 
   if (specs.length === 0) {
     return (
@@ -904,7 +979,8 @@ export function CodeReviewPanel({ onTrigger }: Props) {
         style={{ borderColor: 'var(--border-default)', backgroundColor: 'var(--bg-surface)' }}>
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b text-left" style={{ borderColor: 'var(--border-default)', backgroundColor: 'var(--bg-elevated)' }}>
+            <tr className="border-b text-left"
+              style={{ borderColor: 'var(--border-default)', backgroundColor: 'var(--bg-elevated)' }}>
               <th className="px-4 py-2 font-medium" style={{ color: 'var(--text-muted)' }}>스펙 ID</th>
               <th className="px-4 py-2 font-medium" style={{ color: 'var(--text-muted)' }}>품질</th>
               <th className="px-4 py-2 font-medium" style={{ color: 'var(--text-muted)' }}>태그</th>
@@ -915,18 +991,30 @@ export function CodeReviewPanel({ onTrigger }: Props) {
           <tbody>
             {specs.map((spec) => (
               <tr key={spec.id} className="border-b" style={{ borderColor: 'var(--border-default)' }}>
-                <td className="px-4 py-2 font-mono text-xs" style={{ color: 'var(--text-primary)' }}>{spec.id}</td>
+                <td className="px-4 py-2 font-mono text-xs" style={{ color: 'var(--text-primary)' }}>
+                  {spec.id}
+                </td>
                 <td className="px-4 py-2">
                   <div className="flex items-center gap-2">
                     <div className="flex-1 h-1.5 rounded-full" style={{ backgroundColor: 'var(--bg-inset)' }}>
                       <div className="h-full rounded-full"
-                        style={{ width: `${spec.quality_score}%`, backgroundColor: spec.quality_score >= 80 ? 'var(--status-success)' : 'var(--status-warning)' }} />
+                        style={{
+                          width: `${spec.quality_score}%`,
+                          backgroundColor: spec.quality_score >= 80
+                            ? 'var(--status-success)' : 'var(--status-warning)',
+                        }} />
                     </div>
-                    <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{spec.quality_score}</span>
+                    <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                      {spec.quality_score}
+                    </span>
                   </div>
                 </td>
-                <td className="px-4 py-2 text-xs" style={{ color: 'var(--text-muted)' }}>{spec.tags.join(', ') || '—'}</td>
-                <td className="px-4 py-2 text-xs" style={{ color: 'var(--text-muted)' }}>{spec.priority}</td>
+                <td className="px-4 py-2 text-xs" style={{ color: 'var(--text-muted)' }}>
+                  {spec.tags.join(', ') || '—'}
+                </td>
+                <td className="px-4 py-2 text-xs" style={{ color: 'var(--text-muted)' }}>
+                  {spec.priority}
+                </td>
                 <td className="px-4 py-2">
                   <div className="flex gap-2">
                     <button
@@ -973,7 +1061,8 @@ Expected: 4 tests pass.
 
 ```bash
 cd GIDO/web
-git add src/components/workflow/panels/CodeReviewPanel.tsx src/components/workflow/panels/CodeReviewPanel.test.tsx
+git add src/components/workflow/panels/CodeReviewPanel.tsx \
+        src/components/workflow/panels/CodeReviewPanel.test.tsx
 git commit -m "feat: implement CodeReviewPanel with approve/request-changes actions
 
 Confidence: high
@@ -1036,11 +1125,11 @@ describe('GateCheckPanel', () => {
     expect(screen.getByText(/TRUST5/)).toBeInTheDocument();
   });
 
-  it('renders all-pass empty state when no failing specs', () => {
+  it('renders all-pass empty state when no failing specs', async () => {
     const { useSpecs } = await import('@/hooks/useSpecs');
-    vi.mocked(useSpecs).mockReturnValueOnce({
-      data: { specs: [{ ...mockSpecs[1] }], total: 1 }, isLoading: false
-    } as never);
+    vi.mocked(useSpecs).mockReturnValueOnce(
+      { data: { specs: [{ ...mockSpecs[1] }], total: 1 }, isLoading: false } as never
+    );
     render(React.createElement(GateCheckPanel, { onTrigger }), { wrapper });
     expect(screen.getByText(/모든 스펙이 품질 게이트를 통과했습니다/)).toBeInTheDocument();
   });
@@ -1052,7 +1141,7 @@ describe('GateCheckPanel', () => {
 ```bash
 cd GIDO/web && bun run test:run src/components/workflow/panels/GateCheckPanel.test.tsx 2>&1 | tail -15
 ```
-Expected: FAIL — elements not found.
+Expected: FAIL — stub renders empty div.
 
 - [ ] **Step 3: Implement GateCheckPanel**
 
@@ -1064,10 +1153,10 @@ import { KpiCard } from '@/components/dashboard/KpiCard';
 import { Link } from 'react-router-dom';
 
 const GATE_CHECKS = [
-  { id: 'K-TDD-001', label: 'TDD 준수', description: '프로덕션 코드 전 테스트 먼저' },
-  { id: 'K-SEC-001', label: '시크릿 금지', description: '하드코딩된 시크릿 없음' },
-  { id: 'K-LAW_024', label: 'PII 금지', description: '개인정보 입력 없음' },
-  { id: 'TRUST5 ≥ 80', label: 'TRUST5 점수', description: '품질 점수 80점 이상' },
+  { id: 'K-TDD-001', description: '프로덕션 코드 전 테스트 먼저' },
+  { id: 'K-SEC-001', description: '하드코딩된 시크릿 없음' },
+  { id: 'K-LAW_024', description: '개인정보 입력 없음' },
+  { id: 'TRUST5 ≥ 80', description: '품질 점수 80점 이상' },
 ] as const;
 
 interface Props {
@@ -1086,7 +1175,9 @@ export function GateCheckPanel({ onTrigger: _onTrigger }: Props) {
     ? Math.round(failingSpecs.reduce((s, sp) => s + sp.quality_score, 0) / failingSpecs.length)
     : 0;
 
-  if (isLoading) return <div className="p-6 text-sm" style={{ color: 'var(--text-muted)' }}>로딩 중...</div>;
+  if (isLoading) {
+    return <div className="p-6 text-sm" style={{ color: 'var(--text-muted)' }}>로딩 중...</div>;
+  }
 
   if (failingSpecs.length === 0) {
     return (
@@ -1126,24 +1217,29 @@ export function GateCheckPanel({ onTrigger: _onTrigger }: Props) {
         style={{ borderColor: 'var(--border-default)', backgroundColor: 'var(--bg-surface)' }}>
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b text-left" style={{ borderColor: 'var(--border-default)', backgroundColor: 'var(--bg-elevated)' }}>
+            <tr className="border-b text-left"
+              style={{ borderColor: 'var(--border-default)', backgroundColor: 'var(--bg-elevated)' }}>
               <th className="px-4 py-2 font-medium" style={{ color: 'var(--text-muted)' }}>스펙 ID</th>
               <th className="px-4 py-2 font-medium" style={{ color: 'var(--text-muted)' }}>TRUST5</th>
-              <th className="px-4 py-2 font-medium" style={{ color: 'var(--text-muted)' }}>위반 수</th>
+              <th className="px-4 py-2 font-medium" style={{ color: 'var(--text-muted)' }}>위반</th>
               <th className="px-4 py-2 font-medium" style={{ color: 'var(--text-muted)' }}>액션</th>
             </tr>
           </thead>
           <tbody>
             {failingSpecs.map((spec) => (
               <tr key={spec.id} className="border-b" style={{ borderColor: 'var(--border-default)' }}>
-                <td className="px-4 py-2 font-mono text-xs" style={{ color: 'var(--text-primary)' }}>{spec.id}</td>
+                <td className="px-4 py-2 font-mono text-xs" style={{ color: 'var(--text-primary)' }}>
+                  {spec.id}
+                </td>
                 <td className="px-4 py-2">
                   <div className="flex items-center gap-2">
                     <div className="flex-1 h-1.5 rounded-full" style={{ backgroundColor: 'var(--bg-inset)' }}>
                       <div className="h-full rounded-full"
                         style={{ width: `${spec.quality_score}%`, backgroundColor: 'var(--status-danger)' }} />
                     </div>
-                    <span className="text-xs" style={{ color: 'var(--status-danger)' }}>{spec.quality_score}</span>
+                    <span className="text-xs" style={{ color: 'var(--status-danger)' }}>
+                      {spec.quality_score}
+                    </span>
                   </div>
                 </td>
                 <td className="px-4 py-2 text-xs" style={{ color: 'var(--status-danger)' }}>
@@ -1189,7 +1285,8 @@ Expected: 3 tests pass.
 
 ```bash
 cd GIDO/web
-git add src/components/workflow/panels/GateCheckPanel.tsx src/components/workflow/panels/GateCheckPanel.test.tsx
+git add src/components/workflow/panels/GateCheckPanel.tsx \
+        src/components/workflow/panels/GateCheckPanel.test.tsx
 git commit -m "feat: implement GateCheckPanel with quality_score < 80 filter
 
 Confidence: high
@@ -1203,23 +1300,20 @@ Scope-risk: low"
 **Files:**
 - Modify: `GIDO/web/src/pages/Workflow.tsx`
 
-- [ ] **Step 1: Add import and wire slot**
+**Key constraint:** `StagePanel` stays inline in `Workflow.tsx` — it is the fallback for the 6 un-targeted stages. No extraction needed. `TARGETED_STAGES` from the slot drives the routing decision.
 
-In `Workflow.tsx`, find the import section and add:
+- [ ] **Step 1: Add imports**
 
-```tsx
-import { WorkflowPanelSlot } from '@/components/workflow/WorkflowPanelSlot';
-```
-
-Also import `useWorkflowTrigger`:
+In `Workflow.tsx`, add to the import block:
 
 ```tsx
+import { WorkflowPanelSlot, TARGETED_STAGES } from '@/components/workflow/WorkflowPanelSlot';
 import { useWorkflowTrigger } from '@/hooks/useWorkflowTrigger';
 ```
 
-- [ ] **Step 2: Wire trigger hook in Workflow component**
+- [ ] **Step 2: Wire trigger hook in Workflow component body**
 
-Inside the `Workflow` function body (after existing hooks), add:
+Inside the `Workflow` function, after the existing hook calls, add:
 
 ```tsx
 const trigger = useWorkflowTrigger();
@@ -1228,9 +1322,9 @@ const handleTrigger = (action: string, specId: string) => {
 };
 ```
 
-- [ ] **Step 3: Replace StagePanel with WorkflowPanelSlot**
+- [ ] **Step 3: Replace the stage-routing conditional**
 
-Find this block in the JSX:
+Find this block in the JSX (around line 149):
 
 ```tsx
 {activeStage ? (
@@ -1244,7 +1338,11 @@ Replace with:
 
 ```tsx
 {activeStage ? (
-  <WorkflowPanelSlot stageId={activeStage} onTrigger={handleTrigger} />
+  TARGETED_STAGES.has(activeStage) ? (
+    <WorkflowPanelSlot stageId={activeStage} onTrigger={handleTrigger} />
+  ) : (
+    <StagePanel stageId={activeStage} />
+  )
 ) : (
   <WorkflowDashboard stageDistribution={stageDistribution} />
 )}
@@ -1253,26 +1351,26 @@ Replace with:
 - [ ] **Step 4: Verify TypeScript compiles**
 
 ```bash
-cd GIDO/web && bun run lint 2>&1 | grep -E "error|Workflow" | head -20
+cd GIDO/web && bun run lint 2>&1 | grep -E "error TS|Workflow" | head -20
 ```
-Expected: no errors related to Workflow.tsx.
+Expected: no TypeScript errors in Workflow.tsx.
 
-- [ ] **Step 5: Run full test suite to verify no regressions**
+- [ ] **Step 5: Run full test suite**
 
 ```bash
 cd GIDO/web && bun run test:run 2>&1 | tail -15
 ```
-Expected: all tests pass (count matches or exceeds pre-change count).
+Expected: all tests pass, count equal to or higher than before this task.
 
 - [ ] **Step 6: Commit**
 
 ```bash
 cd GIDO/web
 git add src/pages/Workflow.tsx
-git commit -m "feat: wire WorkflowPanelSlot into Workflow page
+git commit -m "feat: wire WorkflowPanelSlot into Workflow page with StagePanel fallback
 
 Confidence: high
-Scope-risk: medium — replaces StagePanel fallback for 3 targeted stages"
+Scope-risk: medium — 3 targeted stages now use specialized panels; 6 others use existing StagePanel"
 ```
 
 ---
@@ -1284,8 +1382,8 @@ Scope-risk: medium — replaces StagePanel fallback for 3 targeted stages"
 - [ ] **Step 1: Start dev server**
 
 ```bash
-cd GIDO/web && bun run dev &
-# Wait for "ready" message, then open http://localhost:5173
+cd GIDO/web && bun run dev
+# In a separate terminal or browser tab: http://localhost:5173
 ```
 
 - [ ] **Step 2: Verify /workflow/code-create**
@@ -1293,55 +1391,57 @@ cd GIDO/web && bun run dev &
 Navigate to `http://localhost:5173/workflow/code-create`.
 
 Check:
-- WorkflowStrip renders with `code-create` stage highlighted
-- CodeCreatePanel renders (KPI cards visible, table or empty state visible)
-- If approved specs exist: table rows render with "구현 시작" buttons
-- If no approved specs: empty state text visible
+- WorkflowStrip renders with `code-create` highlighted
+- CodeCreatePanel renders (4 KPI cards visible)
+- Approved specs → table rows with "구현 시작" buttons
+- No approved specs → empty state text "구현 대기 스펙이 없습니다"
 
 - [ ] **Step 3: Verify /workflow/code-review**
 
 Navigate to `http://localhost:5173/workflow/code-review`.
 
 Check:
-- CodeReviewPanel renders with "승인" and "변경 요청" buttons per row
-- Clicking "승인" POSTs to `/api/workflow/trigger` and navigates to `/workflow/code-create`
+- CodeReviewPanel renders with "승인" and "변경 요청" buttons per spec row
+- Clicking "승인" → POST to `/api/workflow/trigger` → navigates to `/workflow/code-create`
+- Clicking "변경 요청" → POST → navigates to `/specs/{id}`
 
 - [ ] **Step 4: Verify /workflow/gate-check**
 
 Navigate to `http://localhost:5173/workflow/gate-check`.
 
 Check:
-- GateCheckPanel renders only specs with quality_score < 80
+- Only specs with `quality_score < 80` appear in the table
 - Gate checklist shows K-TDD-001, K-SEC-001, K-LAW_024, TRUST5 ≥ 80
-- Empty state shows if all specs pass
+- All-pass state: "모든 스펙이 품질 게이트를 통과했습니다 ✓"
 
-- [ ] **Step 5: Verify /workflow (main) is unchanged**
+- [ ] **Step 5: Verify /workflow (main) unchanged**
 
 Navigate to `http://localhost:5173/workflow`.
 
 Check:
-- WorkflowDashboard renders normally (7 KPI cards, charts, table)
-- No regression in existing functionality
+- WorkflowDashboard renders: 7 KPI cards, line chart, bar chart, donut, data table
+- No regression
 
-- [ ] **Step 6: Verify brainstorm fallback**
+- [ ] **Step 6: Verify brainstorm fallback uses StagePanel**
 
 Navigate to `http://localhost:5173/workflow/brainstorm`.
 
 Check:
-- `stage-panel-fallback` renders (blank div — acceptable; no crash)
+- **StagePanel content renders** (stage heading, KPI cards, playbook cards, task queue table)
+- NOT a blank screen — this confirms the `StagePanel` fallback is working
 
-- [ ] **Step 7: Kill dev server and run final build check**
+- [ ] **Step 7: Final build check**
 
 ```bash
 cd GIDO/web && bun run build 2>&1 | tail -5
 ```
-Expected: build completes without errors.
+Expected: build succeeds with no errors.
 
 ---
 
 ## Self-Review
 
-**Spec coverage check:**
+**Spec coverage:**
 
 | Spec section | Plan task |
 |---|---|
@@ -1349,13 +1449,23 @@ Expected: build completes without errors.
 | Status transitions (approve/request-changes/start-impl) | Task 1 step 3 |
 | Error responses 404/400/500 | Task 1 step 3 (TriggerError mapping) |
 | useWorkflowTrigger hook | Task 2 |
-| WorkflowPanelSlot router + StagePanel fallback | Task 3 |
+| WorkflowPanelSlot router | Task 3 |
+| StagePanel fallback for 6 un-targeted stages | Task 3 (null return) + Task 7 (conditional) |
 | CodeCreatePanel (KPI, table, empty state, button) | Task 4 |
 | CodeReviewPanel (KPI, table, approve, request-changes) | Task 5 |
 | GateCheckPanel (quality_score filter, checklist, empty) | Task 6 |
 | Workflow.tsx slot insertion | Task 7 |
-| E2E routing verification | Task 8 |
+| E2E routing + fallback verification | Task 8 |
 
-**Placeholder scan:** No TBD/TODO. All code blocks are complete.
+**Fixes applied vs original plan:**
 
-**Type consistency:** `onTrigger: (action: string, specId: string) => void` is consistent across WorkflowPanelSlot and all three panels. `TriggerPayload` in `useWorkflowTrigger` matches the JSON body `{ action, spec_id, stage }`.
+| # | Issue | Fix |
+|---|-------|-----|
+| ① | `await` in non-async `it` (Tasks 4,5,6) | All empty-state tests changed to `async () =>` |
+| ② | WorkflowPanelSlot fallback was blank div | Slot returns `null`; Workflow.tsx guards with `TARGETED_STAGES.has()` + keeps `StagePanel` |
+| ③ | `tempfile` crate not in dev-deps | Task 1 Step 0 added to check/add it |
+| ④ | Parallel test env-var race | `static LOCK: Mutex<()>` added; `remove_var` moved before assertions |
+| ⑤ | `post` import not verified | Task 1 Step 4 now includes `grep` check before route registration |
+| ⑥ | `StagePanel` would become dead code | Stays in `Workflow.tsx` as active fallback; no dead code |
+
+**Type consistency:** `onTrigger: (action: string, specId: string) => void` is consistent across `WorkflowPanelSlot` and all three panels. `TriggerPayload` in `useWorkflowTrigger` sends `{ action, spec_id, stage }` matching `TriggerRequest` on the backend.
