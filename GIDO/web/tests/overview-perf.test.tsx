@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { SpecFocusProvider } from "@/contexts/SpecFocusContext";
 import Overview from "@/pages/Overview";
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -11,9 +12,11 @@ describe("Overview LCP structural guarantees", () => {
     render(
       <QueryClientProvider client={qc}>
         <MemoryRouter initialEntries={["/"]}>
-          <Routes>
-            <Route path="/" element={<Overview />} />
-          </Routes>
+          <SpecFocusProvider>
+            <Routes>
+              <Route path="/" element={<Overview />} />
+            </Routes>
+          </SpecFocusProvider>
         </MemoryRouter>
       </QueryClientProvider>,
     );
@@ -28,9 +31,11 @@ describe("Overview LCP structural guarantees", () => {
     const { container } = render(
       <QueryClientProvider client={qc}>
         <MemoryRouter initialEntries={["/"]}>
-          <Routes>
-            <Route path="/" element={<Overview />} />
-          </Routes>
+          <SpecFocusProvider>
+            <Routes>
+              <Route path="/" element={<Overview />} />
+            </Routes>
+          </SpecFocusProvider>
         </MemoryRouter>
       </QueryClientProvider>,
     );
@@ -43,9 +48,11 @@ describe("Overview LCP structural guarantees", () => {
     render(
       <QueryClientProvider client={qc}>
         <MemoryRouter initialEntries={["/"]}>
-          <Routes>
-            <Route path="/" element={<Overview />} />
-          </Routes>
+          <SpecFocusProvider>
+            <Routes>
+              <Route path="/" element={<Overview />} />
+            </Routes>
+          </SpecFocusProvider>
         </MemoryRouter>
       </QueryClientProvider>,
     );

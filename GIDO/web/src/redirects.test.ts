@@ -48,13 +48,13 @@ describe("V1_TO_V2 매핑 표 무결성", () => {
 
 describe("resolveRedirect — 정적 경로", () => {
   it.each([
-    ["/constitution", "/quality?tab=constitution"],
+    ["/constitution", "/quality?tab=compliance"],
     ["/compliance", "/quality?tab=compliance"],
-    ["/sync", "/quality?tab=sync"],
+    ["/sync", "/quality?tab=sync-status"],
     ["/impact", "/quality?tab=impact"],
     ["/code-review", "/workflow?stage=code-review"],
     ["/security-audit", "/workflow?stage=security-audit"],
-    ["/quality-gate", "/quality?tab=quality-gate"],
+    ["/quality-gate", "/workflow/gate-check"],
     ["/amen", "/engines/muse"],
     ["/fde", "/engines/fde"],
     ["/muse", "/engines/muse"],

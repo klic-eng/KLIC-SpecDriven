@@ -9,6 +9,7 @@ import { describe, it, expect } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { SpecFocusProvider } from "@/contexts/SpecFocusContext";
 import Overview from "@/pages/Overview";
 import SpecManagement from "@/pages/SpecManagement";
 import Workflow from "@/pages/Workflow";
@@ -24,6 +25,7 @@ function wrap(ui: React.ReactElement, path: string) {
   return render(
     <QueryClientProvider client={qc}>
       <MemoryRouter initialEntries={[path]}>
+        <SpecFocusProvider>
         <Routes>
           <Route path="/" element={<Overview />} />
           <Route path="/specs" element={<SpecManagement />} />
@@ -36,6 +38,7 @@ function wrap(ui: React.ReactElement, path: string) {
           <Route path="/projects" element={<Projects />} />
           <Route path="/projects/:id" element={<Projects />} />
         </Routes>
+        </SpecFocusProvider>
       </MemoryRouter>
     </QueryClientProvider>,
   );

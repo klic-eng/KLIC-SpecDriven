@@ -17,9 +17,9 @@ EARS + RFC 2119 표기법 기반 스펙 주도 개발 도구입니다.
 
 ## 설치
 
-> **전체 설치 가이드**: [docs/INSTALL.md](docs/INSTALL.md)
+> **전체 설치 가이드**: [../docs/INSTALL.md](../docs/INSTALL.md)
 
-**사전 요구사항**: Rust stable, Node.js 18+, Claude Code CLI
+**사전 요구사항**: Rust stable, Bun 1.0+, Git, Claude Code CLI(슬래시 커맨드 사용 시)
 
 ```bash
 # 1. 소스 빌드 + 전역 설치
@@ -39,20 +39,38 @@ Claude Code에서 `/gido:help`로 플러그인 연동을 확인합니다.
 ## 빠른 시작
 
 ```bash
-gido                      # 스펙 목록 (기본 동작)
-gido web start            # 웹 대시보드 (http://localhost:5555)
-gido spec new <name>      # 새 스펙 생성
-gido code create <spec>   # 스펙에서 코드 생성 (TDD)
-gido check quality <path> # 코드 품질 검사
+gido web start --background     # 웹 대시보드 (http://localhost:5555)
+gido web status                 # 서버 상태 확인
+gido spec new <name>            # 새 스펙 생성
+gido code create <spec>         # 스펙에서 코드 생성 (TDD)
+gido check quality <path>       # 코드 품질 검사
 ```
 
 ## 빌드
 
 ```bash
-cargo build --release                                              # Rust 바이너리
-./scripts/build-and-install.sh --release                           # 빌드 + 전역 설치
-cd web && bun run build && cd .. && cargo build --release          # 웹 변경 시 전체 빌드
+cargo build --release                                      # Rust 바이너리
+./scripts/build-and-install.sh --release                   # 빌드 + 전역 설치
+cd web && bun run build && cd .. && cargo build --release  # 웹 변경 시 전체 빌드
 ```
+
+## 웹 대시보드 현황
+
+웹 대시보드는 `gido web start`로 실행되는 Axum + React SPA입니다. `web/dist`가 Rust 바이너리에 컴파일 시점 포함되므로, 프론트엔드 변경 후에는 `bun run build`와 `cargo build`를 모두 다시 실행해야 합니다.
+
+현재 IA:
+
+| 그룹 | 화면 |
+|------|------|
+| Dashboard | `/` |
+| Core Workflow | `/specs`, `/workflow`, `/workflow/code-create`, `/workflow/code-review` |
+| Analysis & Check | `/web-analysis`, `/quality`, `/workflow/gate-check` |
+| AI Engines | `/engines/sponte`, `/engines/muse`, `/engines/copula`, `/engines/fde` |
+| Management | `/projects`, `/settings` |
+
+`컴플라이언스`, `보안`, `갭 분석`, `영향 분석`, `동기화`는 `/quality` 페이지 내부 탭입니다. 사이드바에는 별도 메뉴로 표시하지 않습니다.
+
+자세한 내용은 [../docs/WEB_DASHBOARD.md](../docs/WEB_DASHBOARD.md)와 [web/README.md](web/README.md)를 참조하세요.
 
 ## 도메인별 워크플로우
 
@@ -657,7 +675,7 @@ GIDO/
 │   ├── compliance/          # AI 기본법 준수
 │   ├── llm/                 # Claude/OpenAI/Gemini API
 │   └── sponte/              # 자율 실험 루프 엔진
-├── web/                     # React 19 + Vite 7 + Tailwind 4
+├── web/                     # React 19 + Vite 8 + Tailwind 4
 └── .gido/
     ├── specs/               # 스펙 파일
     ├── config/              # constitution.toml
@@ -683,8 +701,9 @@ GIDO/
 | 패키지 | 용도 |
 |--------|------|
 | React 19 | UI 프레임워크 |
-| Vite 7 | 빌드 도구 |
+| Vite 8 | 빌드 도구 |
 | Tailwind 4 | 스타일링 |
+| React Router 7 | SPA 라우팅 |
 | React Query | 서버 상태 관리 |
 | Mermaid | 다이어그램 |
 

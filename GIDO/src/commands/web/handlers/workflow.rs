@@ -2,12 +2,16 @@
 //!
 //! fulfills: G-SFR-WF-001, G-SFR-WF-002, G-SFR-WF-003, G-SFR-WF-004
 
-use axum::{extract::Extension, http::StatusCode, response::Json};
-use serde::Serialize;
+use axum::{
+    extract::{Extension, Json as ExtractJson},
+    http::StatusCode,
+    response::Json,
+};
+use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
 use super::super::cache::ApiCache;
-use super::super::helpers::{count_sync_status, load_specs};
+use super::super::helpers::{count_sync_status, extract_yaml_value, find_specs_dir, load_specs};
 
 // ── Response types ──
 
@@ -66,6 +70,27 @@ pub struct WorkflowTasksResponse {
     pub tasks: Vec<WorkflowTask>,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct TriggerRequest {
+    pub stage: String,
+    pub spec_id: String,
+    pub action: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct TriggerResponse {
+    pub success: bool,
+    pub message: String,
+    pub redirect_url: Option<String>,
+}
+
+#[derive(Debug)]
+pub enum TriggerError {
+    SpecNotFound,
+    UnknownAction,
+    WriteFailure,
+}
+
 // ── Handlers ──
 
 pub async fn workflow_metrics_handler(
@@ -94,6 +119,17 @@ pub async fn workflow_tasks_handler(
 ) -> Result<Json<WorkflowTasksResponse>, StatusCode> {
     let response = compute_workflow_tasks();
     Ok(Json(response))
+}
+
+pub async fn workflow_trigger_handler(
+    ExtractJson(payload): ExtractJson<TriggerRequest>,
+) -> Result<Json<TriggerResponse>, StatusCode> {
+    match apply_trigger(&payload) {
+        Ok(response) => Ok(Json(response)),
+        Err(TriggerError::SpecNotFound) => Err(StatusCode::NOT_FOUND),
+        Err(TriggerError::UnknownAction) => Err(StatusCode::BAD_REQUEST),
+        Err(TriggerError::WriteFailure) => Err(StatusCode::INTERNAL_SERVER_ERROR),
+    }
 }
 
 // ── Computation ──
@@ -381,6 +417,66 @@ fn round1(v: f64) -> f64 {
     (v * 10.0).round() / 10.0
 }
 
+pub fn apply_trigger(req: &TriggerRequest) -> Result<TriggerResponse, TriggerError> {
+    let specs_dir = find_specs_dir().ok_or(TriggerError::SpecNotFound)?;
+    apply_trigger_in_specs_dir(req, &specs_dir)
+}
+
+fn apply_trigger_in_specs_dir(
+    req: &TriggerRequest,
+    specs_dir: &std::path::Path,
+) -> Result<TriggerResponse, TriggerError> {
+    let spec_dir = specs_dir.join(&req.spec_id);
+    if !spec_dir.exists() {
+        return Err(TriggerError::SpecNotFound);
+    }
+
+    let req_path = spec_dir.join("requirements.md");
+    let mut content = std::fs::read_to_string(&req_path).map_err(|_| TriggerError::SpecNotFound)?;
+
+    match req.action.as_str() {
+        "approve" => {
+            content = replace_spec_status(&content, "approved");
+            std::fs::write(&req_path, content).map_err(|_| TriggerError::WriteFailure)?;
+            Ok(TriggerResponse {
+                success: true,
+                message: "스펙이 승인되었습니다.".to_string(),
+                redirect_url: Some("/workflow/code-create".to_string()),
+            })
+        }
+        "request-changes" => {
+            content = replace_spec_status(&content, "draft");
+            std::fs::write(&req_path, content).map_err(|_| TriggerError::WriteFailure)?;
+            Ok(TriggerResponse {
+                success: true,
+                message: "변경 요청이 등록되었습니다.".to_string(),
+                redirect_url: Some(format!("/specs/{}", req.spec_id)),
+            })
+        }
+        "start-impl" => Ok(TriggerResponse {
+            success: true,
+            message: "구현을 시작합니다.".to_string(),
+            redirect_url: Some(format!("/specs/{}", req.spec_id)),
+        }),
+        _ => Err(TriggerError::UnknownAction),
+    }
+}
+
+fn replace_spec_status(content: &str, next_status: &str) -> String {
+    let old_status = extract_yaml_value(content, "status");
+    if old_status.is_empty() {
+        return content.to_string();
+    }
+
+    let quoted = format!("status: \"{}\"", old_status);
+    if content.contains(&quoted) {
+        return content.replace(&quoted, &format!("status: \"{}\"", next_status));
+    }
+
+    let unquoted = format!("status: {}", old_status);
+    content.replace(&unquoted, &format!("status: \"{}\"", next_status))
+}
+
 // ── Tests ──
 
 #[cfg(test)]
@@ -504,5 +600,109 @@ mod tests {
         let r = WorkflowTasksResponse { tasks: vec![] };
         let json = serde_json::to_string(&r).unwrap();
         assert!(json.contains("tasks"));
+    }
+
+    fn make_spec_content(status: &str) -> String {
+        format!(
+            "---\nspec_id: \"test-spec\"\ntitle: \"Test Spec\"\ntier: \"mvp\"\nstatus: \"{}\"\nupdated_at: \"2026-01-01\"\n---\n\n## Requirements\n",
+            status
+        )
+    }
+
+    fn write_spec(dir: &std::path::Path, id: &str, status: &str) {
+        let spec_dir = dir.join(id);
+        std::fs::create_dir_all(&spec_dir).unwrap();
+        std::fs::write(spec_dir.join("requirements.md"), make_spec_content(status)).unwrap();
+    }
+
+    fn read_status(dir: &std::path::Path, id: &str) -> String {
+        let content = std::fs::read_to_string(dir.join(id).join("requirements.md")).unwrap();
+        extract_yaml_value(&content, "status")
+    }
+
+    #[test]
+    fn test_trigger_approve_transitions_review_to_approved() {
+        let tmp = tempfile::tempdir().unwrap();
+        write_spec(tmp.path(), "test-spec", "review");
+
+        let req = TriggerRequest {
+            stage: "code-review".to_string(),
+            spec_id: "test-spec".to_string(),
+            action: "approve".to_string(),
+        };
+        let result = apply_trigger_in_specs_dir(&req, tmp.path());
+
+        assert!(result.is_ok());
+        let resp = result.unwrap();
+        assert!(resp.success);
+        assert_eq!(resp.redirect_url, Some("/workflow/code-create".to_string()));
+        assert_eq!(read_status(tmp.path(), "test-spec"), "approved");
+    }
+
+    #[test]
+    fn test_trigger_request_changes_transitions_to_draft() {
+        let tmp = tempfile::tempdir().unwrap();
+        write_spec(tmp.path(), "test-spec", "review");
+
+        let req = TriggerRequest {
+            stage: "code-review".to_string(),
+            spec_id: "test-spec".to_string(),
+            action: "request-changes".to_string(),
+        };
+        let result = apply_trigger_in_specs_dir(&req, tmp.path());
+
+        assert!(result.is_ok());
+        let resp = result.unwrap();
+        assert!(resp.success);
+        assert_eq!(resp.redirect_url, Some("/specs/test-spec".to_string()));
+        assert_eq!(read_status(tmp.path(), "test-spec"), "draft");
+    }
+
+    #[test]
+    fn test_trigger_start_impl_returns_redirect_without_status_change() {
+        let tmp = tempfile::tempdir().unwrap();
+        write_spec(tmp.path(), "test-spec", "approved");
+
+        let req = TriggerRequest {
+            stage: "code-create".to_string(),
+            spec_id: "test-spec".to_string(),
+            action: "start-impl".to_string(),
+        };
+        let result = apply_trigger_in_specs_dir(&req, tmp.path());
+
+        assert!(result.is_ok());
+        let resp = result.unwrap();
+        assert!(resp.success);
+        assert_eq!(resp.redirect_url, Some("/specs/test-spec".to_string()));
+        assert_eq!(read_status(tmp.path(), "test-spec"), "approved");
+    }
+
+    #[test]
+    fn test_trigger_unknown_action_returns_err() {
+        let tmp = tempfile::tempdir().unwrap();
+        write_spec(tmp.path(), "test-spec", "review");
+
+        let req = TriggerRequest {
+            stage: "code-review".to_string(),
+            spec_id: "test-spec".to_string(),
+            action: "unknown-action".to_string(),
+        };
+        let result = apply_trigger_in_specs_dir(&req, tmp.path());
+
+        assert!(matches!(result, Err(TriggerError::UnknownAction)));
+    }
+
+    #[test]
+    fn test_trigger_missing_spec_returns_err() {
+        let tmp = tempfile::tempdir().unwrap();
+
+        let req = TriggerRequest {
+            stage: "code-review".to_string(),
+            spec_id: "no-such-spec".to_string(),
+            action: "approve".to_string(),
+        };
+        let result = apply_trigger_in_specs_dir(&req, tmp.path());
+
+        assert!(matches!(result, Err(TriggerError::SpecNotFound)));
     }
 }

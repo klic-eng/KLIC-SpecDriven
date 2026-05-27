@@ -7,7 +7,7 @@ use axum::{
     extract::Path,
     http::{header, StatusCode, Uri},
     response::{IntoResponse, Response},
-    routing::get,
+    routing::{get, post},
     Router,
 };
 use clap::Subcommand;
@@ -405,6 +405,7 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         .route("/api/workflow/pipeline", get(workflow_pipeline_handler))
         .route("/api/workflow/items", get(workflow_items_handler))
         .route("/api/workflow/tasks", get(workflow_tasks_handler))
+        .route("/api/workflow/trigger", post(workflow_trigger_handler))
         .route("/api/workflow/events", get(workflow_events_handler))
         .route(
             "/api/workflow/recommendations",
@@ -439,6 +440,7 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         // Quality Dashboard API (Phase 2 — G-SFR-QA-001~002)
         .route("/api/quality/dashboard", get(quality_dashboard_handler))
         .route("/api/quality/by-category", get(quality_by_category_handler))
+        .route("/api/quality/sync", post(quality_sync_handler))
         // AI Engine API (Phase 3 — G-SFR-AI-001~004)
         .route("/api/engines/status", get(engines_status_handler))
         .route("/api/engines/metrics", get(engines_metrics_handler))

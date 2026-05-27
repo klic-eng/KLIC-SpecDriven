@@ -4,10 +4,12 @@ import { Link, Outlet } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
 import { StatusBar } from "./StatusBar";
 import { LanguageToggle } from "./LanguageToggle";
-import { Bell, Briefcase, Menu, Moon, Plus, Search, Settings, Sun, X } from "lucide-react";
+import { Bell, Briefcase, FileText, Menu, Moon, Plus, Search, Settings, Sun, X } from "lucide-react";
 import { useEnginesStatus } from "@/hooks/useEnginesStatus";
+import { useSpec } from "@/hooks/useSpecs";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useTheme } from "@/hooks/useTheme";
+import { useSpecFocus } from "@/contexts/SpecFocusContext";
 
 const SidebarContext = createContext<{
   open: boolean;
@@ -126,9 +128,13 @@ function GlobalHeader() {
   const { data } = useEnginesStatus();
   const { t } = useI18n();
   const { theme, toggle } = useTheme();
+  const { focusedSpecId, isFocused, clearFocus } = useSpecFocus();
+  const { data: selectedSpec } = useSpec(focusedSpecId ?? "");
   const engines = data.engines.slice(0, 3);
   const ThemeIcon = theme === "dark" ? Sun : Moon;
   const themeLabel = theme === "dark" ? t("Switch to light mode") : t("Switch to dark mode");
+  const contextHref = isFocused ? `/specs/${encodeURIComponent(focusedSpecId!)}` : "/projects";
+  const contextLabel = isFocused ? (selectedSpec?.title ?? focusedSpecId) : "GIDO Platform";
 
   return (
     <header
@@ -141,13 +147,35 @@ function GlobalHeader() {
     >
       <div className="flex items-center gap-1.5">
         <Link
-          to="/projects"
-          className="flex items-center gap-2 rounded-md border px-3 py-2 text-xs min-w-[160px]"
+          to={contextHref}
+          aria-label={isFocused ? `선택된 스펙 ${contextLabel}` : "GIDO Platform"}
+          className="flex min-w-[220px] max-w-[360px] items-center gap-2 rounded-md border px-3 py-1.5 text-xs"
           style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
         >
-          <Briefcase className="w-4 h-4" />
-          <span className="truncate">GIDO Platform</span>
+          {isFocused ? <FileText className="h-4 w-4 shrink-0" /> : <Briefcase className="h-4 w-4 shrink-0" />}
+          <span className="min-w-0 leading-tight">
+            {isFocused && (
+              <>
+                <span className="block text-[10px] font-semibold uppercase" style={{ color: "var(--text-muted)" }}>선택된 스펙</span>
+                <span className="block truncate">{contextLabel}</span>
+              </>
+            )}
+            {!isFocused && <span className="block truncate">GIDO Platform</span>}
+          </span>
         </Link>
+        {isFocused && (
+          <button
+            type="button"
+            onClick={clearFocus}
+            aria-label={t("스펙 포커스 해제")}
+            title={t("스펙 포커스 해제")}
+            data-testid="clear-spec-focus"
+            className="w-8 h-8 rounded-md border flex items-center justify-center"
+            style={{ borderColor: "var(--border-default)", color: "var(--text-muted)" }}
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
         <IconLink label={t("Create new project")} to="/projects?create=1" testId="global-create-project-btn">
           <Plus className="w-4 h-4" />
         </IconLink>

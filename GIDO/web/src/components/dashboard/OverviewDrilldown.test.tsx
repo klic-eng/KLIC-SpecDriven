@@ -3,23 +3,21 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Overview from "@/pages/Overview";
+import { SpecFocusProvider } from "@/contexts/SpecFocusContext";
 
 const qc = new QueryClient({
   defaultOptions: { queries: { retry: false } },
 });
 
-/**
- * T7-4 — Overview → Workflow 드릴다운 라우팅
- * fulfills: G-UIR-WF-003 (단계 카드 클릭 → /workflow/{stage} 이동)
- */
-
 function renderOverview(path: string) {
   return render(
     <QueryClientProvider client={qc}>
       <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route path="/" element={<Overview />} />
-        </Routes>
+        <SpecFocusProvider>
+          <Routes>
+            <Route path="/" element={<Overview />} />
+          </Routes>
+        </SpecFocusProvider>
       </MemoryRouter>
     </QueryClientProvider>,
   );

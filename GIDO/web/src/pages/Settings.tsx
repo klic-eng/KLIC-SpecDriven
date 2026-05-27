@@ -1,12 +1,16 @@
-import { Globe2, Moon, Settings as SettingsIcon, Sun } from "lucide-react";
+import { Activity, Globe2, Moon, Settings as SettingsIcon, Sun } from "lucide-react";
 import type { ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
 import { LanguageToggle } from "@/components/layout/LanguageToggle";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useTheme } from "@/hooks/useTheme";
+import { useSystemResources } from "@/hooks/useSystemResources";
 
 export default function SettingsPage() {
   const { language, setLanguage, t } = useI18n();
   const { theme, setTheme } = useTheme();
+  const [searchParams] = useSearchParams();
+  const showSystemPanel = searchParams.get("panel") === "system";
 
   return (
     <div data-testid="view-root" data-view="settings" className="h-full overflow-y-auto">
@@ -118,8 +122,37 @@ export default function SettingsPage() {
             <SettingStat label={t("Theme")} value={theme === "dark" ? t("Dark mode") : t("Light mode")} />
           </dl>
         </section>
+
+        {showSystemPanel && <SystemStatusPanel />}
       </main>
     </div>
+  );
+}
+
+function SystemStatusPanel() {
+  const { data: resources, isLoading } = useSystemResources();
+  return (
+    <section
+      data-testid="system-status-panel"
+      className="rounded-lg border p-4"
+      style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
+    >
+      <div className="mb-4 flex items-center gap-2">
+        <Activity className="h-5 w-5" style={{ color: "var(--brand-primary)" }} />
+        <h2 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>시스템 상태</h2>
+      </div>
+      {isLoading || !resources ? (
+        <p className="text-xs" style={{ color: "var(--text-muted)" }}>시스템 리소스 로딩 중...</p>
+      ) : (
+        <dl className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
+          <SettingStat label="CPU" value={`${resources.cpu_percent.toFixed(1)}%`} />
+          <SettingStat label="메모리" value={`${resources.memory_percent.toFixed(1)}% (${resources.memory_used_mb}/${resources.memory_total_mb} MB)`} />
+          <SettingStat label="네트워크" value={`${resources.network_mbps.toFixed(2)} Mbps`} />
+          <SettingStat label="응답 시간" value={`${resources.response_time_ms.toFixed(0)} ms`} />
+          <SettingStat label="가동 시간" value={`${Math.floor(resources.uptime_seconds / 60)}분`} />
+        </dl>
+      )}
+    </section>
   );
 }
 

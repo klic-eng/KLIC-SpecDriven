@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AppRouter } from "./AppRouter";
 import { ThemeProvider } from "./hooks/useTheme";
 import { I18nProvider } from "./i18n/I18nProvider";
+import { SpecFocusProvider } from "./contexts/SpecFocusContext";
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -14,7 +15,9 @@ function renderAt(path: string) {
       <ThemeProvider>
         <I18nProvider>
           <MemoryRouter initialEntries={[path]}>
-            <AppRouter />
+            <SpecFocusProvider>
+              <AppRouter />
+            </SpecFocusProvider>
           </MemoryRouter>
         </I18nProvider>
       </ThemeProvider>

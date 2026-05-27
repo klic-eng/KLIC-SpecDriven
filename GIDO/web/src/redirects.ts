@@ -27,15 +27,15 @@ export const V1_TO_V2: RedirectRule[] = [
   { from: "/specs/:id", to: "/projects/:id" },
 
   // Compliance / Quality
-  { from: "/constitution", to: "/quality?tab=constitution" },
+  { from: "/constitution", to: "/quality?tab=compliance" },
   { from: "/compliance", to: "/quality?tab=compliance" },
-  { from: "/sync", to: "/quality?tab=sync" },
+  { from: "/sync", to: "/quality?tab=sync-status" },
   { from: "/impact", to: "/quality?tab=impact" },
 
   // Workflow sub-routes
   { from: "/code-review", to: "/workflow?stage=code-review" },
   { from: "/security-audit", to: "/workflow?stage=security-audit" },
-  { from: "/quality-gate", to: "/quality?tab=quality-gate" },
+  { from: "/quality-gate", to: "/workflow/gate-check" },
 
   // Search
   { from: "/search", to: "/projects" },

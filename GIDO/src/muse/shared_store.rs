@@ -4,7 +4,9 @@
 //! `SponteStore`는 트랙별 별도 파일(`.gido/sponte/{track}/beliefs.sponte`)을 사용하므로
 //! **이 싱글톤에 포함되지 않음**. SponteStore는 기존 방식 유지.
 
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::gido_paths;
 use crate::muse::memvid_store::MuseStore;
@@ -38,11 +40,136 @@ pub fn shared_muse_store() -> Result<Arc<MuseStore>, String> {
         std::fs::create_dir_all(parent)
             .map_err(|e| format!("Failed to create muse directory: {}", e))?;
     }
-    let muse = MuseStore::open_or_create(path)
-        .map_err(|e| format!("Failed to open knowledge.muse: {}", e))?;
+    let muse =
+        open_or_recover(path).map_err(|e| format!("Failed to open knowledge.muse: {}", e))?;
     let store = Arc::new(muse);
     *guard = Some(Arc::clone(&store));
     Ok(store)
+}
+
+fn open_or_recover(path: PathBuf) -> Result<MuseStore, String> {
+    match MuseStore::open_or_create(path.clone()) {
+        Ok(store) => Ok(store),
+        Err(primary_error) => {
+            if let Some(pid) = running_web_pid() {
+                return Err(format!(
+                    "{}; web server PID {} is running, so recovery was skipped to avoid mutating an active knowledge store",
+                    primary_error, pid
+                ));
+            }
+            recover_muse_store(path, primary_error)
+        }
+    }
+}
+
+fn recover_muse_store(path: PathBuf, primary_error: String) -> Result<MuseStore, String> {
+    let archive = corrupt_archive_path(&path);
+    if path.exists() {
+        std::fs::rename(&path, &archive).map_err(|e| {
+            format!(
+                "{}; failed to preserve corrupt store at {}: {}",
+                primary_error,
+                archive.display(),
+                e
+            )
+        })?;
+        eprintln!(
+            "[muse] preserved unreadable knowledge store at {}",
+            archive.display()
+        );
+    }
+
+    let backup = backup_path(&path);
+    if backup.exists() {
+        std::fs::copy(&backup, &path).map_err(|e| {
+            format!(
+                "{}; failed to restore backup {}: {}",
+                primary_error,
+                backup.display(),
+                e
+            )
+        })?;
+        match MuseStore::open(path.clone()) {
+            Ok(store) => return Ok(store),
+            Err(backup_error) => {
+                let restored_archive = corrupt_archive_path(&path);
+                if path.exists() {
+                    std::fs::rename(&path, &restored_archive).map_err(|e| {
+                        format!(
+                            "{}; restored backup {} failed to open: {}; failed to preserve restored copy at {}: {}",
+                            primary_error,
+                            backup.display(),
+                            backup_error,
+                            restored_archive.display(),
+                            e
+                        )
+                    })?;
+                }
+                eprintln!(
+                    "[muse] backup {} is unreadable; starting with a new knowledge store",
+                    backup.display()
+                );
+            }
+        }
+    }
+
+    MuseStore::create(path).map_err(|e| {
+        format!(
+            "{}; no readable backup was found and creating a new store failed: {}",
+            primary_error, e
+        )
+    })
+}
+
+fn backup_path(path: &Path) -> PathBuf {
+    let file_name = path
+        .file_name()
+        .map(|name| name.to_string_lossy())
+        .unwrap_or_else(|| "knowledge.muse".into());
+    path.with_file_name(format!("{file_name}.bak"))
+}
+
+fn corrupt_archive_path(path: &Path) -> PathBuf {
+    let file_name = path
+        .file_name()
+        .map(|name| name.to_string_lossy())
+        .unwrap_or_else(|| "knowledge.muse".into());
+    let timestamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_secs())
+        .unwrap_or(0);
+    path.with_file_name(format!("{file_name}.corrupt.{timestamp}"))
+}
+
+fn running_web_pid() -> Option<u32> {
+    let pid_path = gido_paths::web_pid_file();
+    let pid = std::fs::read_to_string(pid_path)
+        .ok()?
+        .trim()
+        .parse::<u32>()
+        .ok()?;
+    if pid == std::process::id() {
+        return None;
+    }
+    if process_exists(pid) {
+        Some(pid)
+    } else {
+        None
+    }
+}
+
+#[cfg(unix)]
+fn process_exists(pid: u32) -> bool {
+    std::process::Command::new("kill")
+        .args(["-0", &pid.to_string()])
+        .status()
+        .map(|status| status.success())
+        .unwrap_or(false)
+}
+
+#[cfg(not(unix))]
+fn process_exists(_pid: u32) -> bool {
+    false
 }
 
 /// Reset shared store (테스트 전용)

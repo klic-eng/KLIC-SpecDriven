@@ -123,9 +123,7 @@ pub struct SpecListQuery {
     pub search: Option<String>,
 }
 
-pub async fn specs_list_handler(
-    Query(query): Query<SpecListQuery>,
-) -> Json<SpecListResponse> {
+pub async fn specs_list_handler(Query(query): Query<SpecListQuery>) -> Json<SpecListResponse> {
     let all_specs = load_specs();
 
     let filtered: Vec<_> = all_specs

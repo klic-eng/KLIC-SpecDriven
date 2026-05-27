@@ -41,6 +41,8 @@ Thumbs.db
 # GIDO MUSE binary database
 .gido/muse/knowledge.muse
 .gido/muse/knowledge.muse.bak
+.gido/muse/knowledge.muse.corrupt.*
+.gido/muse/knowledge.muse.empty.*
 
 # GIDO Copula generated outputs (graph DB, snapshots, auto-generated wiki)
 .gido/copula/json/

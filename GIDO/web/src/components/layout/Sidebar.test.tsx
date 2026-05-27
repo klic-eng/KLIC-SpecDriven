@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Sidebar } from "./Sidebar";
+import { SpecFocusProvider } from "@/contexts/SpecFocusContext";
 
 /**
  * T1-5 Sidebar — gido-ux-refactor Phase 1
@@ -15,9 +16,11 @@ function renderAt(path: string) {
   return render(
     <QueryClientProvider client={qc}>
       <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route path="*" element={<Sidebar />} />
-        </Routes>
+        <SpecFocusProvider>
+          <Routes>
+            <Route path="*" element={<Sidebar />} />
+          </Routes>
+        </SpecFocusProvider>
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -35,8 +38,6 @@ const V2_NAV = [
   { path: "/workflow/code-review", label: "Review" },
   { path: "/web-analysis", label: "Web" },
   { path: "/quality", label: "Quality" },
-  { path: "/quality?tab=security", label: "Security" },
-  { path: "/quality?tab=compliance", label: "Compliance" },
   { path: "/workflow/gate-check", label: "Gate" },
   { path: "/engines/sponte", label: "Sponte" },
   { path: "/engines/muse", label: "MUSE" },
@@ -91,11 +92,12 @@ describe("Sidebar (v2 — 5뷰)", () => {
     expect(withCurrent.map((link) => link.textContent)).toEqual(["Workflow0"]);
   });
 
-  it("scopes active state to query-backed sidebar tabs", () => {
+  it("keeps quality sidebar scoped to the quality route when tabs are selected", () => {
     renderAt("/quality?tab=compliance");
-    expect(screen.getByRole("link", { name: /^compliance$/i })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: /^quality$/i })).not.toHaveAttribute("aria-current");
-    expect(screen.getByRole("link", { name: /^security$/i })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: /^quality$/i })).toHaveAttribute("aria-current", "page");
+    ["Security", "Compliance", "Gap", "Impact", "Sync"].forEach((label) => {
+      expect(screen.queryByRole("link", { name: exactLabel(label) })).toBeNull();
+    });
   });
 
   it("marks nested AI engine routes active", () => {
@@ -175,9 +177,11 @@ describe("Sidebar (v2 — 5뷰)", () => {
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <MemoryRouter initialEntries={["/workflow/analyze-gap"]}>
-          <Routes>
-            <Route path="*" element={<Sidebar collapsed />} />
-          </Routes>
+          <SpecFocusProvider>
+            <Routes>
+              <Route path="*" element={<Sidebar collapsed />} />
+            </Routes>
+          </SpecFocusProvider>
         </MemoryRouter>
       </QueryClientProvider>,
     );
@@ -199,19 +203,21 @@ describe("Sidebar (v2 — 5뷰)", () => {
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <MemoryRouter initialEntries={["/"]}>
-          <Routes>
-            <Route
-              path="*"
-              element={
-                <Sidebar
-                  collapsed={false}
-                  onCollapsedChange={(collapsed) => {
-                    nextState = collapsed;
-                  }}
-                />
-              }
-            />
-          </Routes>
+          <SpecFocusProvider>
+            <Routes>
+              <Route
+                path="*"
+                element={
+                  <Sidebar
+                    collapsed={false}
+                    onCollapsedChange={(collapsed) => {
+                      nextState = collapsed;
+                    }}
+                  />
+                }
+              />
+            </Routes>
+          </SpecFocusProvider>
         </MemoryRouter>
       </QueryClientProvider>,
     );
@@ -236,13 +242,11 @@ describe("Sidebar (v2 — 5뷰)", () => {
 
   it("keeps active state scoped to selected sidebar item", () => {
     renderAt("/quality?tab=security");
-    expect(screen.getByRole("link", { name: /^security$/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /^quality$/i })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    expect(screen.getByRole("link", { name: /^quality$/i })).not.toHaveAttribute(
-      "aria-current",
-    );
+    expect(screen.queryByRole("link", { name: /^security$/i })).toBeNull();
   });
 
   it("does not render any v1 page links", () => {
@@ -267,14 +271,27 @@ describe("Sidebar (v2 — 5뷰)", () => {
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <MemoryRouter initialEntries={["/"]}>
-          <Routes>
-            <Route path="*" element={<Sidebar onNavigate={() => { called = true; }} />} />
-          </Routes>
+          <SpecFocusProvider>
+            <Routes>
+              <Route path="*" element={<Sidebar onNavigate={() => { called = true; }} />} />
+            </Routes>
+          </SpecFocusProvider>
         </MemoryRouter>
       </QueryClientProvider>,
     );
     const link = screen.getByRole("link", { name: /^workflow$/i });
     link.click();
     expect(called).toBe(true);
+  });
+
+  it("preserves the focused spec in sidebar menu links", () => {
+    renderAt("/workflow?spec=pay");
+
+    expect(screen.getByRole("link", { name: exactLabel("Quality") })).toHaveAttribute("href", "/quality?spec=pay");
+    expect(screen.getByRole("link", { name: exactLabel("Code") })).toHaveAttribute("href", "/workflow/code-create?spec=pay");
+    expect(screen.getByRole("link", { name: exactLabel("System Status") })).toHaveAttribute(
+      "href",
+      "/settings?panel=system&spec=pay",
+    );
   });
 });

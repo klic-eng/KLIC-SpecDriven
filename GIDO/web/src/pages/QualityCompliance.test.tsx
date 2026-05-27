@@ -1,66 +1,110 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter, Routes, Route } from "react-router-dom";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import QualityCompliance from "./QualityCompliance";
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+vi.mock("@/components/quality/panels/QualityOverviewPanel", () => ({
+  QualityOverviewPanel: () => <div data-testid="quality-overview-panel">quality panel</div>,
+}));
+vi.mock("@/components/quality/panels/CompliancePanel", () => ({
+  CompliancePanel: () => <div data-testid="compliance-panel">compliance panel</div>,
+}));
+vi.mock("@/components/quality/panels/SecurityPanel", () => ({
+  SecurityPanel: () => <div data-testid="security-panel">security panel</div>,
+}));
+vi.mock("@/components/quality/panels/GapAnalysisPanel", () => ({
+  GapAnalysisPanel: () => <div data-testid="gap-analysis-panel">gap panel</div>,
+}));
+vi.mock("@/components/quality/panels/ImpactPanel", () => ({
+  ImpactPanel: () => <div data-testid="impact-panel">impact panel</div>,
+}));
+vi.mock("@/components/quality/panels/SyncStatusPanel", () => ({
+  SyncStatusPanel: () => <div data-testid="sync-status-panel">sync panel</div>,
+}));
+vi.mock("@/hooks/useQualityDashboard", () => ({
+  useQualityDashboard: () => ({
+    data: {
+      total_requirements: 50,
+      covered_requirements: 40,
+      pass_rate: 85,
+      compliance_rate: 90,
+      quality_score: 82,
+      defect_rate: 3,
+      quality_score_trend: 0,
+      on_time_delivery: 0,
+      satisfaction: 0,
+      efficiency: 0,
+    },
+    isFallback: false,
+  }),
+  useQualitySync: () => ({
+    mutate: vi.fn(),
+    isPending: false,
+  }),
+}));
+
+function LocationProbe() {
+  const location = useLocation();
+  return <div data-testid="location">{location.pathname + location.search}</div>;
+}
 
 function renderWithRouter(path: string) {
   return render(
-    <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route path="/quality" element={<QualityCompliance />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/quality" element={<><QualityCompliance /><LocationProbe /></>} />
+      </Routes>
+    </MemoryRouter>,
   );
 }
 
-const TABS = ["품질", "컴플라이언스", "갭 분석", "영향도", "동기화 상태"] as const;
-
-describe("QualityCompliance view — full-shot", () => {
+describe("QualityCompliance", () => {
   it("renders view-root with data-view=quality", () => {
     renderWithRouter("/quality");
-    const root = screen.getByTestId("view-root");
-    expect(root).toHaveAttribute("data-view", "quality");
+    expect(screen.getByTestId("view-root")).toHaveAttribute("data-view", "quality");
   });
 
-  it("renders all 5 tab triggers", () => {
+  it("shows 4 essential KPI cards on all tabs (B-2 page-level context)", () => {
+    renderWithRouter("/quality?tab=compliance");
+    const kpiRegion = screen.getByLabelText("전체 컨텍스트");
+    expect(kpiRegion).toHaveTextContent("전체 요구사항");
+    expect(kpiRegion).toHaveTextContent("테스트 통과율");
+    expect(kpiRegion).toHaveTextContent("컴플라이언스");
+    expect(kpiRegion).toHaveTextContent("품질 게이트");
+  });
+
+  it("renders all 6 tab triggers", () => {
     renderWithRouter("/quality");
-    for (const label of TABS) {
-      expect(screen.getByRole("tab", { name: label })).toBeTruthy();
+    for (const label of ["품질", "컴플라이언스", "보안", "갭 분석", "영향 분석", "동기화"]) {
+      expect(screen.getByRole("tab", { name: label })).toBeInTheDocument();
     }
   });
 
-  it("renders QuickStats bar with 6 metrics", () => {
+  it("renders a manual Sync control instead of relying on automatic recalculation", () => {
     renderWithRouter("/quality");
-    const stats = screen.getAllByTestId("kpi-card");
-    expect(stats).toHaveLength(6);
+    expect(screen.getByRole("button", { name: /sync/i })).toBeInTheDocument();
   });
 
-  it("renders DataTable on Quality tab (default)", () => {
-    renderWithRouter("/quality");
-    expect(screen.getByTestId("data-table")).toBeTruthy();
+  it.each([
+    ["/quality", "quality-overview-panel"],
+    ["/quality?tab=compliance", "compliance-panel"],
+    ["/quality?tab=security", "security-panel"],
+    ["/quality?tab=gap-analysis", "gap-analysis-panel"],
+    ["/quality?tab=impact", "impact-panel"],
+    ["/quality?tab=sync-status", "sync-status-panel"],
+  ])("mounts panel for %s", (path, testId) => {
+    renderWithRouter(path);
+    expect(screen.getByTestId(testId)).toBeInTheDocument();
   });
 
-  it("renders 3 donut charts on Quality tab (default)", () => {
-    renderWithRouter("/quality");
-    expect(screen.getByText("상태별")).toBeTruthy();
-    expect(screen.getByText("우선순위별")).toBeTruthy();
-    expect(screen.getByText("카테고리별")).toBeTruthy();
-  });
+  it("preserves the selected spec when changing tabs", async () => {
+    renderWithRouter("/quality?tab=impact&spec=pay");
 
-  it("renders page title", () => {
-    renderWithRouter("/quality");
-    expect(screen.getByText("품질 및 컴플라이언스")).toBeTruthy();
-  });
+    await userEvent.click(screen.getByRole("tab", { name: "갭 분석" }));
+    expect(screen.getByTestId("location")).toHaveTextContent("/quality?tab=gap-analysis&spec=pay");
 
-  it("has tab triggers for Gap Analysis, Impact, Sync Status", () => {
-    renderWithRouter("/quality");
-    expect(screen.getByRole("tab", { name: "갭 분석" })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "영향도" })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "동기화 상태" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("tab", { name: "품질" }));
+    expect(screen.getByTestId("location")).toHaveTextContent("/quality?spec=pay");
   });
 });

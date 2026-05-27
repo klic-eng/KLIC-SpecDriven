@@ -16,9 +16,10 @@ import { ICON_MAP } from "@/lib/icon-registry";
 
 interface WorkflowStripProps {
   activeStageId?: string;
+  specId?: string;
 }
 
-export function WorkflowStrip({ activeStageId }: WorkflowStripProps) {
+export function WorkflowStrip({ activeStageId, specId }: WorkflowStripProps) {
   const activeIdx = activeStageId ? getStageIndex(activeStageId) : -1;
   const [hoveredStage, setHoveredStage] = useState<string | null>(null);
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -71,7 +72,7 @@ export function WorkflowStrip({ activeStageId }: WorkflowStripProps) {
             onMouseLeave={handleMouseLeave}
           >
             <Link
-              to={`/workflow/${stage.id}`}
+              to={`/workflow/${stage.id}${specId ? `?spec=${encodeURIComponent(specId)}` : ""}`}
               className="flex flex-col items-center gap-1.5 px-3 py-2.5 text-xs font-medium no-underline"
               style={{
                 color: isActive

@@ -1,4 +1,5 @@
-import { useState, useMemo, type ReactNode } from 'react';
+import { useEffect, useState, useMemo, type ReactNode } from 'react';
+import { Settings } from 'lucide-react';
 import {
   Table,
   TableHeader,
@@ -25,6 +26,82 @@ interface DataTableProps<T> {
   pageSize?: number;
   onRowClick?: (row: T) => void;
   emptyMessage?: string;
+  columnVisibilityStorageKey?: string;
+}
+
+const COLUMN_VISIBILITY_STORAGE_PREFIX = 'gido:data-table:column-visibility';
+const COLUMN_KEY_SEPARATOR = '\u001f';
+
+interface StoredColumnVisibility {
+  columns: string[];
+  visible: string[];
+}
+
+function buildColumnVisibilityStorageKey(explicitKey: string | undefined, columnKeySignature: string) {
+  if (explicitKey) return `${COLUMN_VISIBILITY_STORAGE_PREFIX}:${explicitKey}`;
+  if (typeof window === 'undefined') {
+    return `${COLUMN_VISIBILITY_STORAGE_PREFIX}:default:${columnKeySignature}`;
+  }
+
+  const [menu = 'root'] = window.location.pathname.split('/').filter(Boolean);
+  const params = new URLSearchParams(window.location.search);
+  const tab = params.get('tab');
+  const scope = tab ? `${menu}:${tab}` : menu;
+  return `${COLUMN_VISIBILITY_STORAGE_PREFIX}:${scope}:${columnKeySignature}`;
+}
+
+function defaultVisibleColumnKeys(columnKeys: string[]) {
+  return new Set(columnKeys);
+}
+
+function parseStoredColumnVisibility(value: unknown): StoredColumnVisibility | null {
+  if (!value || typeof value !== 'object') return null;
+  const candidate = value as Partial<StoredColumnVisibility>;
+  if (!Array.isArray(candidate.columns) || !Array.isArray(candidate.visible)) return null;
+  if (!candidate.columns.every((key) => typeof key === 'string')) return null;
+  if (!candidate.visible.every((key) => typeof key === 'string')) return null;
+  return { columns: candidate.columns, visible: candidate.visible };
+}
+
+function readVisibleColumnKeys(storageKey: string, columnKeys: string[]) {
+  if (typeof window === 'undefined') return defaultVisibleColumnKeys(columnKeys);
+
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return defaultVisibleColumnKeys(columnKeys);
+
+    const parsed = parseStoredColumnVisibility(JSON.parse(raw));
+    if (!parsed) return defaultVisibleColumnKeys(columnKeys);
+
+    const allowedKeys = new Set(columnKeys);
+    const storedColumns = new Set(parsed.columns);
+    const storedVisible = new Set(parsed.visible);
+    const next = new Set<string>();
+
+    columnKeys.forEach((key) => {
+      if (storedVisible.has(key) || !storedColumns.has(key)) {
+        next.add(key);
+      }
+    });
+    if (next.size === 0 && columnKeys[0]) next.add(columnKeys[0]);
+    return new Set([...next].filter((key) => allowedKeys.has(key)));
+  } catch {
+    return defaultVisibleColumnKeys(columnKeys);
+  }
+}
+
+function writeVisibleColumnKeys(storageKey: string, columnKeys: string[], visibleColumnKeys: Set<string>) {
+  if (typeof window === 'undefined') return;
+
+  try {
+    const payload: StoredColumnVisibility = {
+      columns: columnKeys,
+      visible: columnKeys.filter((key) => visibleColumnKeys.has(key)),
+    };
+    window.localStorage.setItem(storageKey, JSON.stringify(payload));
+  } catch {
+    // Storage can be unavailable or full; the table should still work without persistence.
+  }
 }
 
 export function DataTable<T extends Record<string, unknown>>({
@@ -34,11 +111,57 @@ export function DataTable<T extends Record<string, unknown>>({
   pageSize = 10,
   onRowClick,
   emptyMessage = 'No data available',
+  columnVisibilityStorageKey,
 }: DataTableProps<T>) {
+  const columnKeys = useMemo(() => columns.map((col) => col.key), [columns]);
+  const columnKeySignature = columnKeys.join(COLUMN_KEY_SEPARATOR);
+  const storageKey = buildColumnVisibilityStorageKey(columnVisibilityStorageKey, columnKeySignature);
+  const currentVisibilityScope = `${storageKey}:${columnKeySignature}`;
   const [search, setSearch] = useState('');
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>(null);
   const [page, setPage] = useState(0);
+  const [columnMenuOpen, setColumnMenuOpen] = useState(false);
+  const [visibleColumnKeys, setVisibleColumnKeys] = useState<Set<string>>(
+    () => readVisibleColumnKeys(storageKey, columnKeys),
+  );
+  const [visibilityScope, setVisibilityScope] = useState(currentVisibilityScope);
+
+  useEffect(() => {
+    setVisibleColumnKeys(readVisibleColumnKeys(storageKey, columnKeys));
+    setVisibilityScope(currentVisibilityScope);
+    setColumnMenuOpen(false);
+  }, [columnKeySignature, currentVisibilityScope, storageKey]);
+
+  useEffect(() => {
+    if (visibilityScope !== currentVisibilityScope) return;
+    writeVisibleColumnKeys(storageKey, columnKeys, visibleColumnKeys);
+  }, [columnKeySignature, columnKeys, currentVisibilityScope, storageKey, visibilityScope, visibleColumnKeys]);
+
+  useEffect(() => {
+    if (sortKey && !visibleColumnKeys.has(sortKey)) {
+      setSortKey(null);
+      setSortDir(null);
+    }
+  }, [sortKey, visibleColumnKeys]);
+
+  const visibleColumns = useMemo(
+    () => columns.filter((col) => visibleColumnKeys.has(col.key)),
+    [columns, visibleColumnKeys],
+  );
+
+  function toggleColumn(key: string) {
+    setVisibleColumnKeys((current) => {
+      const next = new Set(current);
+      if (next.has(key)) {
+        if (next.size === 1) return next;
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+  }
 
   const filtered = useMemo(() => {
     if (!search) return data;
@@ -80,23 +203,73 @@ export function DataTable<T extends Record<string, unknown>>({
 
   return (
     <div data-testid="data-table" className="space-y-3">
-      {searchable && (
-        <input
-          type="text"
-          placeholder="Search..."
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(0);
-          }}
-          className="w-full max-w-sm px-3 py-2 text-sm rounded-md border"
-          style={{
-            backgroundColor: 'var(--bg-surface)',
-            borderColor: 'var(--border-default)',
-            color: 'var(--text-primary)',
-          }}
-        />
-      )}
+      <div className="flex items-center justify-between gap-3">
+        {searchable ? (
+          <input
+            type="text"
+            placeholder="Search..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(0);
+            }}
+            className="w-full max-w-sm px-3 py-2 text-sm rounded-md border"
+            style={{
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border-default)',
+              color: 'var(--text-primary)',
+            }}
+          />
+        ) : (
+          <div />
+        )}
+
+        <div className="relative">
+          <button
+            type="button"
+            aria-label="컬럼 설정"
+            title="컬럼 설정"
+            data-testid="column-settings-button"
+            onClick={() => setColumnMenuOpen((open) => !open)}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-md border"
+            style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
+          >
+            <Settings className="h-4 w-4" />
+          </button>
+
+          {columnMenuOpen && (
+            <div
+              data-testid="column-visibility-menu"
+              className="absolute right-0 z-20 mt-2 w-56 rounded-lg border p-3 shadow-lg"
+              style={{
+                backgroundColor: 'var(--bg-elevated)',
+                borderColor: 'var(--border-default)',
+                color: 'var(--text-primary)',
+              }}
+            >
+              <div className="mb-2 text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+                표시할 컬럼
+              </div>
+              <div className="space-y-2">
+                {columns.map((col) => {
+                  const checked = visibleColumnKeys.has(col.key);
+                  return (
+                    <label key={col.key} className="flex items-center gap-2 text-xs">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        disabled={checked && visibleColumnKeys.size === 1}
+                        onChange={() => toggleColumn(col.key)}
+                      />
+                      <span className="truncate">{col.label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
 
       {paged.length === 0 ? (
         <div
@@ -109,7 +282,7 @@ export function DataTable<T extends Record<string, unknown>>({
         <Table>
           <TableHeader>
             <TableRow>
-              {columns.map((col) => (
+              {visibleColumns.map((col) => (
                 <TableHead
                   key={col.key}
                   className={cn(col.sortable && 'cursor-pointer select-none')}
@@ -129,8 +302,20 @@ export function DataTable<T extends Record<string, unknown>>({
                 key={i}
                 className={cn(onRowClick && 'cursor-pointer')}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
+                onKeyDown={
+                  onRowClick
+                    ? (event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          onRowClick(row);
+                        }
+                      }
+                    : undefined
+                }
+                role={onRowClick ? 'button' : undefined}
+                tabIndex={onRowClick ? 0 : undefined}
               >
-                {columns.map((col) => (
+                {visibleColumns.map((col) => (
                   <TableCell key={col.key}>
                     {col.render
                       ? col.render(row[col.key], row)

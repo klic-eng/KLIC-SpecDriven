@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
-import { fetchQualityDashboard, type QualityDashboardResponse } from '../api/quality-dashboard';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { fetchQualityDashboard, syncQualityDashboard, type QualityDashboardResponse } from '../api/quality-dashboard';
 
 const FALLBACK: QualityDashboardResponse = {
   quality_score: 0,
@@ -17,7 +17,23 @@ export function useQualityDashboard() {
   const query = useQuery({
     queryKey: ['quality-dashboard'],
     queryFn: fetchQualityDashboard,
-    refetchInterval: 60_000,
+    staleTime: 60 * 60 * 1000,
+    gcTime: 2 * 60 * 60 * 1000,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
   });
   return { ...query, data: query.data ?? FALLBACK, isFallback: !query.data };
+}
+
+export function useQualitySync() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: syncQualityDashboard,
+    onSuccess: (data) => {
+      queryClient.setQueryData(['quality-dashboard'], data);
+      void queryClient.invalidateQueries({ queryKey: ['quality-by-category'] });
+      void queryClient.invalidateQueries({ queryKey: ['spec-metrics'] });
+      void queryClient.invalidateQueries({ queryKey: ['sync'] });
+    },
+  });
 }

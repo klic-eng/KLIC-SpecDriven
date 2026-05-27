@@ -1,6 +1,7 @@
-import { useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { WorkflowStrip } from "@/components/workflow/WorkflowStrip";
-import { getActiveStage } from "@/hooks/useWorkflow";
+import { TARGETED_STAGES, WorkflowPanelSlot } from "@/components/workflow/WorkflowPanelSlot";
+import { getActiveStage, getStageIndex, WORKFLOW_STAGES } from "@/hooks/useWorkflow";
 import { ICON_MAP } from "@/lib/icon-registry";
 import { KpiCard } from "@/components/dashboard/KpiCard";
 import { LineChart } from "@/components/charts/LineChart";
@@ -12,8 +13,12 @@ import { useWorkflowMetrics } from "@/hooks/useWorkflowMetrics";
 import { useWorkflowPipeline } from "@/hooks/useWorkflowPipeline";
 import { useWorkflowItems } from "@/hooks/useWorkflowItems";
 import { useWorkflowTasks } from "@/hooks/useWorkflowTasks";
+import { useWorkflowTrigger } from "@/hooks/useWorkflowTrigger";
+import { useSpec } from "@/hooks/useSpecs";
 import { useQualityTrends } from "@/api/quality";
 import type { Column } from "@/components/data-table/DataTable";
+import type { SpecDetail } from "@/types/spec";
+import type { WorkflowItem, WorkflowTask } from "@/api/workflow";
 
 // Fallback performance data when trends API is unavailable
 const PERFORMANCE_DATA_FALLBACK = [
@@ -67,12 +72,22 @@ const STAGE_TASK_COLUMNS: Column<StageTaskRow>[] = [
 
 export default function Workflow() {
   const { stage } = useParams<{ stage?: string }>();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { data: metrics } = useWorkflowMetrics();
   const { data: pipeline } = useWorkflowPipeline();
   const { data: tasksData } = useWorkflowTasks();
   const { data: itemsData } = useWorkflowItems();
+  const trigger = useWorkflowTrigger();
   const activeStage = normalizeStageId(stage ?? searchParams.get("stage"));
+  const selectedSpecId = searchParams.get("spec") ?? undefined;
+  const { data: selectedSpec } = useSpec(selectedSpecId ?? "");
+  const selectedSpecStage = selectedSpecId
+    ? deriveSpecWorkflowStage(selectedSpec, tasksData.tasks, itemsData.items, activeStage, selectedSpecId)
+    : activeStage;
+  const triggerStageAction = (action: string, specId: string) => {
+    trigger.mutate({ action, specId, stage: activeStage ?? selectedSpecStage });
+  };
 
   const stageDistribution = [
     { name: "완료", value: pipeline.stages.filter((s) => s.id === "code-ship").reduce((a, s) => a + s.spec_count, 0), color: "var(--status-success)" },
@@ -118,14 +133,18 @@ export default function Workflow() {
       content: (
         <div className="space-y-2">
           <button
+            type="button"
+            onClick={() => navigate("/specs")}
             className="w-full text-xs px-3 py-1.5 rounded border"
             style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
           >
             새 스펙
           </button>
           <button
+            type="button"
+            onClick={() => navigate("/workflow/code-create")}
             className="w-full text-xs px-3 py-1.5 rounded border"
-            style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+            style={{ borderColor: "var(--brand-primary)", color: "var(--brand-primary)" }}
           >
             파이프라인 실행
           </button>
@@ -144,9 +163,20 @@ export default function Workflow() {
           워크플로우
         </h1>
 
-        <WorkflowStrip activeStageId={activeStage} />
+        <WorkflowStrip activeStageId={selectedSpecStage} specId={selectedSpecId} />
 
-        {activeStage ? (
+        {selectedSpecId ? (
+          <SpecWorkflowPanel
+            specId={selectedSpecId}
+            spec={selectedSpec}
+            activeStage={selectedSpecStage}
+            items={itemsData.items}
+            tasks={tasksData.tasks}
+            onTrigger={triggerStageAction}
+          />
+        ) : activeStage && TARGETED_STAGES.has(activeStage) ? (
+          <WorkflowPanelSlot stageId={activeStage} onTrigger={triggerStageAction} />
+        ) : activeStage ? (
           <StagePanel stageId={activeStage} />
         ) : (
           <WorkflowDashboard stageDistribution={stageDistribution} />
@@ -158,6 +188,25 @@ export default function Workflow() {
   );
 }
 
+function deriveSpecWorkflowStage(
+  spec: SpecDetail | undefined,
+  tasks: WorkflowTask[],
+  items: WorkflowItem[],
+  routeStage: string | undefined,
+  specId: string,
+): string | undefined {
+  if (routeStage) return routeStage;
+  const openTaskStage = tasks.find((task) => task.spec_id === specId && !task.done && task.stage)?.stage;
+  if (openTaskStage) return normalizeStageId(openTaskStage);
+  const itemStage = items.find((item) => item.id === specId)?.stage;
+  if (itemStage) return normalizeStageId(itemStage);
+  const status = spec?.metadata.status;
+  if (status === "implemented") return "gate-check";
+  if (status === "approved") return "code-create";
+  if (status === "review") return "validate";
+  return "spec-new";
+}
+
 function normalizeStageId(stageId?: string | null): string | undefined {
   if (!stageId) return undefined;
   return ({
@@ -167,6 +216,178 @@ function normalizeStageId(stageId?: string | null): string | undefined {
     "quality-gate": "gate-check",
     "security-audit": "quality-check",
   } as Record<string, string>)[stageId] ?? stageId;
+}
+
+function SpecWorkflowPanel({
+  specId,
+  spec,
+  activeStage,
+  items,
+  tasks,
+  onTrigger,
+}: {
+  specId: string;
+  spec: SpecDetail | undefined;
+  activeStage?: string;
+  items: WorkflowItem[];
+  tasks: WorkflowTask[];
+  onTrigger: (action: string, specId: string) => void;
+}) {
+  const stageId = activeStage ?? "spec-new";
+  const stageDef = getActiveStage(stageId);
+  const stageIndex = Math.max(getStageIndex(stageId), 0);
+  const specTasks = tasks.filter((task) => task.spec_id === specId);
+  const openTasks = specTasks.filter((task) => !task.done);
+  const specItem = items.find((item) => item.id === specId);
+  const syncRate = spec?.sync_status.rate ?? 0;
+  const totalRequirements = spec?.requirements.length ?? 0;
+  const implementedRequirements = spec?.sync_status.implemented ?? 0;
+  const qualityScore = spec?.quality.overall_score ?? 0;
+  const stageRows = WORKFLOW_STAGES.map((stage, index) => {
+    const taskCount = specTasks.filter((task) => normalizeStageId(task.stage) === stage.id).length;
+    return {
+      stage,
+      status: index < stageIndex ? "완료" : index === stageIndex ? "진행 중" : "대기",
+      taskCount,
+    };
+  });
+  const taskRows: StageTaskRow[] = specTasks.map((task) => ({
+    id: task.id,
+    name: task.name,
+    spec: task.spec_id ?? specId,
+    assignee: task.assignee || "-",
+    priority: task.priority,
+    deadline: task.deadline,
+    status: task.done ? "완료" : "열림",
+  }));
+  const stageAction = stageActionFor(stageId);
+
+  return (
+    <section
+      data-testid="spec-workflow-panel"
+      data-spec-id={specId}
+      data-stage={stageId}
+      className="space-y-5"
+    >
+      <div
+        className="rounded-lg border p-5"
+        style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
+      >
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase" style={{ color: "var(--text-muted)" }}>스펙 전용 워크플로우</p>
+            <h2 className="mt-1 text-xl font-semibold" style={{ color: "var(--text-primary)" }}>
+              {spec?.title ?? specId}
+            </h2>
+            <p className="mt-1 font-mono text-xs" style={{ color: "var(--text-muted)" }}>{specId}</p>
+            <p className="mt-3 text-sm" style={{ color: "var(--text-muted)" }}>
+              현재 단계는 <strong style={{ color: "var(--text-primary)" }}>{stageDef?.label ?? stageId}</strong>입니다. 이 화면의 지표와 작업 큐는 전체가 아니라 이 스펙 하나만 기준으로 계산합니다.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to={`/specs/${encodeURIComponent(specId)}`}
+              className="rounded-md border px-3 py-2 text-xs font-medium"
+              style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+            >
+              스펙 보기
+            </Link>
+            <Link
+              to={`/quality?tab=gap-analysis&spec=${encodeURIComponent(specId)}`}
+              className="rounded-md border px-3 py-2 text-xs font-medium"
+              style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+            >
+              갭 분석
+            </Link>
+            <Link
+              to={`/quality?tab=impact&spec=${encodeURIComponent(specId)}`}
+              className="rounded-md border px-3 py-2 text-xs font-medium"
+              style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+            >
+              영향 분석
+            </Link>
+            <button
+              type="button"
+              onClick={() => onTrigger(stageAction.action, specId)}
+              className="rounded-md border px-3 py-2 text-xs font-semibold"
+              style={{ borderColor: "var(--brand-primary)", color: "var(--brand-primary)" }}
+            >
+              {stageAction.label}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <section aria-label="Spec workflow metrics">
+        <div className="grid grid-cols-2 xl:grid-cols-5 gap-3">
+          <KpiCard label="현재 단계" value={stageDef?.label ?? stageId} delta="" icon={stageDef?.icon ?? "FileText"} />
+          <KpiCard label="요구사항" value={String(totalRequirements)} delta={`${implementedRequirements} 구현`} icon="ListChecks" />
+          <KpiCard label="동기화율" value={`${syncRate}%`} delta="" icon="RefreshCw" />
+          <KpiCard label="품질 점수" value={`${qualityScore}점`} delta="" icon="ShieldCheck" />
+          <KpiCard label="열린 작업" value={String(openTasks.length)} delta={specItem?.status ?? ""} icon="Clock" />
+        </div>
+      </section>
+
+      <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-9">
+        {stageRows.map(({ stage, status, taskCount }) => {
+          const isActive = stage.id === stageId;
+          return (
+            <Link
+              key={stage.id}
+              to={`/workflow/${stage.id}?spec=${encodeURIComponent(specId)}`}
+              className="rounded-lg border p-3 text-xs no-underline"
+              data-testid={isActive ? "spec-stage-active" : "spec-stage-card"}
+              data-stage={stage.id}
+              style={{
+                backgroundColor: isActive ? "var(--stage-bg-active)" : "var(--bg-surface)",
+                borderColor: isActive ? "var(--stage-border-active)" : "var(--border-default)",
+                color: isActive ? "var(--stage-fg-active)" : "var(--text-primary)",
+              }}
+            >
+              <div className="font-semibold">{stage.label}</div>
+              <div className="mt-2" style={{ color: "var(--text-muted)" }}>{status}</div>
+              <div className="mt-1 font-mono" style={{ color: "var(--text-muted)" }}>{taskCount} tasks</div>
+            </Link>
+          );
+        })}
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-2">
+        <section className="rounded-lg border p-4 space-y-3" style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-surface)" }}>
+          <div>
+            <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>이 스펙의 작업 큐</h3>
+            <p className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>
+              전체 작업이 아니라 <span className="font-mono">{specId}</span>에 연결된 작업만 표시합니다.
+            </p>
+          </div>
+          <DataTable columns={STAGE_TASK_COLUMNS} data={taskRows} pageSize={5} emptyMessage="이 스펙에 연결된 작업이 없습니다" />
+        </section>
+
+        <section className="rounded-lg border p-4 space-y-3" style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-surface)" }}>
+          <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>다음 진행 기준</h3>
+          <ul className="space-y-2 text-sm" style={{ color: "var(--text-muted)" }}>
+            <li>1. 현재 단계의 산출물을 이 스펙 ID 기준으로 업데이트합니다.</li>
+            <li>2. 갭/영향 분석 링크에서 같은 스펙 ID가 유지되는지 확인합니다.</li>
+            <li>3. 검증 증거가 준비되면 단계 카드나 실행 버튼으로 다음 단계 작업을 시작합니다.</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+  );
+}
+
+function stageActionFor(stageId: string): { action: string; label: string } {
+  return ({
+    brainstorm: { action: "start-discovery", label: "발견 시작" },
+    "spec-new": { action: "draft-spec", label: "스펙 작성 시작" },
+    validate: { action: "validate-spec", label: "검증 실행" },
+    "code-create": { action: "start-impl", label: "구현 시작" },
+    "analyze-gap": { action: "analyze-gap", label: "갭 분석 실행" },
+    "code-review": { action: "request-review", label: "검토 요청" },
+    "quality-check": { action: "quality-check", label: "품질 검사" },
+    "gate-check": { action: "gate-check", label: "게이트 확인" },
+    "code-ship": { action: "ship", label: "출하 준비" },
+  } as Record<string, { action: string; label: string }>)[stageId] ?? { action: "advance", label: "다음 단계 진행" };
 }
 
 function StagePanel({ stageId }: { stageId: string }) {

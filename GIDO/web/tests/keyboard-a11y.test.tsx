@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { SpecFocusProvider } from "@/contexts/SpecFocusContext";
 import { GidoModeProvider } from "@/hooks/useGidoMode";
 import Overview from "@/pages/Overview";
 import QualityCompliance from "@/pages/QualityCompliance";
@@ -16,6 +17,7 @@ function renderInRouter(ui: React.ReactElement, path = "/") {
     <QueryClientProvider client={qc}>
       <GidoModeProvider>
         <MemoryRouter initialEntries={[path]}>
+          <SpecFocusProvider>
           <Routes>
             <Route path="/" element={ui} />
             <Route path="/workflow" element={ui} />
@@ -26,6 +28,7 @@ function renderInRouter(ui: React.ReactElement, path = "/") {
             <Route path="/projects" element={ui} />
             <Route path="/projects/:id" element={ui} />
           </Routes>
+          </SpecFocusProvider>
         </MemoryRouter>
       </GidoModeProvider>
     </QueryClientProvider>,

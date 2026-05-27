@@ -30,3 +30,7 @@ export function fetchQualityDashboard(): Promise<QualityDashboardResponse> {
 export function fetchQualityByCategory(): Promise<QualityByCategoryResponse> {
   return fetchApi<QualityByCategoryResponse>('/quality/by-category');
 }
+
+export function syncQualityDashboard(): Promise<QualityDashboardResponse> {
+  return fetchApi<QualityDashboardResponse>('/quality/sync', { method: 'POST' });
+}

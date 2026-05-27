@@ -2,6 +2,7 @@ import { BrowserRouter } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./api/client";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import { SpecFocusProvider } from "./contexts/SpecFocusContext";
 import { Layout } from "./components/layout/Layout";
 import { AppRouter } from "./AppRouter";
 import { Login } from "./pages/Login";
@@ -19,9 +20,11 @@ function AppContent() {
   const { user } = useAuth();
   if (!user) return <Login />;
   return (
-    <Layout>
-      <AppRouter />
-    </Layout>
+    <SpecFocusProvider>
+      <Layout>
+        <AppRouter />
+      </Layout>
+    </SpecFocusProvider>
   );
 }
 

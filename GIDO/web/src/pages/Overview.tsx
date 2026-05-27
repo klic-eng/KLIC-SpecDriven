@@ -14,6 +14,8 @@ import { useDashboard } from "@/hooks/useDashboard";
 import { useProjectMetrics } from "@/hooks/useProjectMetrics";
 import { useSystemResources } from "@/hooks/useSystemResources";
 import { useEnginesStatus } from "@/hooks/useEnginesStatus";
+import { useGap } from "@/hooks/useGap";
+import { useFocusedSpecData } from "@/hooks/useFocusedSpecData";
 import { fetchApi } from "@/api/client";
 import type { Column } from "@/components/data-table/DataTable";
 
@@ -163,6 +165,7 @@ function SidebarSections({ specTotal, recentSpecs, projectCount }: {
 
 
 export default function Overview() {
+  const { focusedSpecId, isFocused, specDetail, clearFocus } = useFocusedSpecData();
   const { data: kpiData } = useKpiDashboard();
   const { data: metricsData } = useSpecMetrics();
   const { data: dashboardData } = useDashboard();
@@ -179,9 +182,11 @@ export default function Overview() {
     queryFn: () => fetchApi<ActivityResponse>("/activity/events"),
     refetchInterval: 30_000,
   });
+  const { data: gapData } = useGap();
 
   const dash = dashboardData!;
 
+  // --- Global data (always computed) ---
   const categoryData = useMemo(() => {
     const entries = Object.entries(dash.categories);
     if (entries.length === 0) {
@@ -213,7 +218,7 @@ export default function Overview() {
       id: spec.id,
       name: spec.title,
       status: spec.status,
-      coverage: Math.round(spec.quality_score * 100),
+      coverage: Math.round(spec.quality_score),
       updated: spec.updated_at,
     }));
   }, [dash.recent_specs]);
@@ -242,7 +247,7 @@ export default function Overview() {
     { name: "RFP", value: metricsData.tier_distribution.rfp, color: "var(--gido-red)" },
   ];
 
-  const overallHealth = Math.round(metricsData.compliance_rate * 100);
+  const overallHealth = Math.round(metricsData.compliance_rate);
   const riskData = [
     { category: "A01", count: dash.compliance.violations, warning: dash.compliance.warnings },
     { category: "A03", count: Math.max(Math.round(dash.compliance.violations / 2), 0), warning: 2 },
@@ -258,149 +263,362 @@ export default function Overview() {
         { name: "Gemini Agent", status: "running", uptime_seconds: 43200, last_activity: "now" },
       ];
 
+  // --- Focus-specific data ---
+  const specGap = useMemo(() =>
+    gapData?.specs?.find((s: { id: string }) => s.id === focusedSpecId) ?? null,
+    [gapData, focusedSpecId],
+  );
+
+  const specKpiCards = useMemo(() => {
+    if (!specDetail) return [];
+    const q = specDetail.quality;
+    const t = q?.trust10;
+    return [
+      { key: "coverage", label: "커버리지", value: `${Math.round(q?.overall_score ?? specDetail.sync_status?.rate ?? 0)}%` },
+      { key: "quality", label: "품질 점수", value: `${Math.round(q?.overall_score ?? 0)}%` },
+      { key: "tested", label: "테스트", value: String((t?.tested ?? 0) > 0 ? "PASS" : "N/A") },
+      { key: "secured", label: "보안", value: String((t?.secured ?? 0) > 0 ? "PASS" : "N/A") },
+      { key: "reqs", label: "요구사항", value: String(specDetail.requirements?.length ?? 0) },
+      { key: "sync", label: "싱크율", value: `${Math.round(specDetail.sync_status?.rate ?? 0)}%` },
+      { key: "implemented", label: "구현됨", value: String(specDetail.sync_status?.implemented ?? 0) },
+      { key: "missing", label: "미구현", value: String(specDetail.sync_status?.missing ?? 0) },
+    ];
+  }, [specDetail]);
+
+  const pageTitle = isFocused && specDetail ? `${specDetail.title} — 스펙 상세` : "운영 센터";
+
+  // --- Right sidebar sections ---
+  const globalSidebarSections = SidebarSections({
+    specTotal: metricsData.total,
+    recentSpecs: alertsData?.alerts.map((alert) => ({
+      id: alert.id,
+      title: alert.title,
+      updated_at: `${alert.age_minutes}분 전`,
+      status: alert.level,
+    })) ?? dash.recent_specs,
+    projectCount: projectMetricsData.total_projects,
+  });
+
+  const focusedSidebarSections = specDetail ? [
+    {
+      title: "스펙 정보",
+      content: (
+        <dl className="space-y-1 text-xs">
+          <div className="flex justify-between"><dt>ID</dt><dd>{specDetail.id}</dd></div>
+          <div className="flex justify-between"><dt>티어</dt><dd>{specDetail.metadata?.tier ?? "—"}</dd></div>
+          <div className="flex justify-between"><dt>상태</dt><dd>{specDetail.metadata?.status ?? "—"}</dd></div>
+          <div className="flex justify-between"><dt>요구사항</dt><dd>{specDetail.requirements?.length ?? 0}</dd></div>
+        </dl>
+      ),
+    },
+    {
+      title: "품질 점수",
+      content: (
+        <div className="flex flex-col items-center gap-2">
+          <CircularProgress value={Math.round(specDetail.quality?.overall_score ?? 0)} label="TRUST10" size={100} />
+        </div>
+      ),
+    },
+    {
+      title: "작업",
+      content: (
+        <div className="space-y-2">
+          <button
+            onClick={clearFocus}
+            className="w-full text-xs px-3 py-1.5 rounded border"
+            style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+          >
+            전체 현황으로 돌아가기
+          </button>
+        </div>
+      ),
+    },
+  ] : globalSidebarSections;
+
   return (
     <div data-testid="view-root" data-view="overview" className="flex h-full">
       {/* Main content */}
       <main className="flex-1 p-6 space-y-6 overflow-y-auto">
-        <h1
-          className="text-2xl font-semibold"
-          style={{ color: "var(--text-primary)" }}
-        >
-          운영 센터
-        </h1>
-
-        <WorkflowStrip />
-
-        {/* KPI 8종 — 4-col grid with sparklines */}
-        <section aria-label="Key Performance Indicators">
-          <h2
-            className="text-sm font-semibold mb-3"
-            style={{ color: "var(--text-muted)" }}
+        <div className="flex items-center justify-between">
+          <h1
+            className="text-2xl font-semibold"
+            style={{ color: "var(--text-primary)" }}
           >
-            핵심 지표
-          </h2>
-          <div
-            data-testid="kpi-grid"
-            className="grid grid-cols-2 md:grid-cols-4 gap-4"
-          >
-            {kpiCards.map((kpi) => (
-              <KpiCard
-                key={kpi.key}
-                label={kpi.label}
-                value={kpi.value}
-                delta={kpi.delta}
-                trendArrow={kpi.trendArrow}
+            {pageTitle}
+          </h1>
+          {isFocused && (
+            <button
+              onClick={clearFocus}
+              data-testid="clear-focus-btn"
+              className="text-xs px-3 py-1.5 rounded border"
+              style={{ borderColor: "var(--border-default)", color: "var(--text-muted)" }}
+            >
+              전체 현황으로
+            </button>
+          )}
+        </div>
+
+        <WorkflowStrip specId={focusedSpecId ?? undefined} />
+
+        {isFocused && specDetail ? (
+          /* ── Focused Spec View ── */
+          <>
+            {/* Spec KPI cards */}
+            <section aria-label="Spec Key Indicators">
+              <h2 className="text-sm font-semibold mb-3" style={{ color: "var(--text-muted)" }}>
+                스펙 핵심 지표
+              </h2>
+              <div data-testid="kpi-grid" className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {specKpiCards.map((kpi) => (
+                  <KpiCard key={kpi.key} label={kpi.label} value={kpi.value} delta="" trendArrow="flat" />
+                ))}
+              </div>
+            </section>
+
+            {/* TRUST10 gauges + overall health */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="md:col-span-2">
+                <Panel title="TRUST10 분석">
+                  <div className="grid grid-cols-5 gap-3">
+                    {(["tested", "readable", "unified", "secured", "trackable"] as const).map((key) => {
+                      const trust = specDetail.quality?.trust10;
+                      const score = trust?.[key] ?? 0;
+                      return (
+                        <CircularProgress
+                          key={key}
+                          value={score > 0 ? 100 : 0}
+                          label={key.charAt(0).toUpperCase() + key.slice(1)}
+                          size={80}
+                        />
+                      );
+                    })}
+                  </div>
+                </Panel>
+              </div>
+              <div className="flex flex-col items-center justify-center gap-4">
+                <CircularProgress value={Math.round(specDetail.quality?.overall_score ?? 0)} label="전체 상태" size={140} />
+              </div>
+            </div>
+
+            {/* Requirements table */}
+            <section aria-label="Requirements">
+              <DataTable
+                columns={[
+                  { key: "id", label: "ID", sortable: true },
+                  { key: "tier", label: "티어" },
+                  { key: "keyword", label: "키워드" },
+                ]}
+                data={(specDetail.requirements ?? []).map((req, i) => ({
+                  id: req.id ?? `REQ-${i + 1}`,
+                  tier: req.tier ?? "—",
+                  keyword: req.keyword ?? "—",
+                }))}
+                searchable
+                pageSize={5}
               />
-            ))}
-          </div>
-        </section>
+            </section>
 
-        {/* Charts row: Line + Donuts + CircularProgress */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="md:col-span-2">
-            <LineChart
-              data={PERFORMANCE_DATA}
-              xAxisKey="week"
-              lines={[
-                { dataKey: "coverage", color: "var(--brand-primary)", name: "커버리지" },
-                { dataKey: "tests", color: "var(--status-success)", name: "테스트" },
-                { dataKey: "quality", color: "var(--brand-accent)", name: "품질" },
-              ]}
-              height={250}
-              title="성능 추이"
-            />
-          </div>
-          <div className="flex flex-col items-center justify-center gap-4">
-            <CircularProgress value={overallHealth} label="전체 상태" size={140} />
-          </div>
-        </div>
+            {/* Compliance + Gap + Code Quality */}
+            <section className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+              <Panel title="준수 현황 (스펙)">
+                <div className="grid grid-cols-2 gap-3">
+                  <CircularProgress value={Math.round(specDetail.sync_status?.rate ?? 0)} label="싱크율" size={130} />
+                  <div className="space-y-2 text-xs">
+                    <DenseMetric label="구현됨" value={String(specDetail.sync_status?.implemented ?? 0)} tone="success" />
+                    <DenseMetric label="미구현" value={String(specDetail.sync_status?.missing ?? 0)} tone="danger" />
+                  </div>
+                </div>
+              </Panel>
 
-        {/* 3 Donut charts */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <DonutChart data={statusData} title="상태별" />
-          <DonutChart data={priorityData} title="우선순위별" />
-          <DonutChart data={categoryData} title="카테고리별" />
-        </div>
-
-        {/* Data table */}
-        <section aria-label="Recent Specs">
-          <DataTable columns={RECENT_COLUMNS} data={recentData} searchable pageSize={5} />
-        </section>
-
-        <section className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-          <Panel title="규제 준수 현황 (K-LAW)">
-            <div className="grid grid-cols-2 gap-3">
-              <CircularProgress value={Math.round(dash.compliance.rate)} label="전체 준수율" size={130} />
-              <div className="space-y-2 text-xs">
-                {["개인정보 처리", "데이터 거버넌스", "AI 안전성", "이용자 보호"].map((label, index) => {
-                  const value = Math.max(Math.round(dash.compliance.rate) - index * 2, 0);
-                  return (
-                    <div key={label}>
-                      <div className="flex justify-between" style={{ color: "var(--text-secondary)" }}>
-                        <span>{label}</span><span>{value}/100</span>
-                      </div>
-                      <div className="h-1.5 rounded" style={{ backgroundColor: "var(--bg-inset)" }}>
-                        <div className="h-full rounded" style={{ width: `${value}%`, backgroundColor: "var(--status-success)" }} />
-                      </div>
+              <Panel title="갭 분석">
+                {specGap ? (
+                  <div className="grid grid-cols-2 gap-3">
+                    <CircularProgress value={Math.round(specGap.match_rate)} label="일치율" size={130} />
+                    <div className="space-y-2 text-xs">
+                      <DenseMetric label="구현" value={String(specGap.implemented)} tone="success" />
+                      <DenseMetric label="전체" value={String(specGap.total)} />
+                      <DenseMetric label="누락" value={String(specGap.missing_requirements?.length ?? 0)} tone="warning" />
                     </div>
-                  );
-                })}
+                  </div>
+                ) : (
+                  <p className="text-xs" style={{ color: "var(--text-muted)" }}>갭 분석 데이터가 없습니다</p>
+                )}
+              </Panel>
+
+              <Panel title="도메인별 프로젝트 현황">
+                <DonutChart data={categoryData.slice(0, 6)} height={220} showLegend />
+              </Panel>
+            </section>
+          </>
+        ) : (
+          /* ── Global View (original) ── */
+          <>
+            {/* KPI 8종 */}
+            <section aria-label="Key Performance Indicators">
+              <h2 className="text-sm font-semibold mb-3" style={{ color: "var(--text-muted)" }}>
+                핵심 지표
+              </h2>
+              <div data-testid="kpi-grid" className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {kpiCards.map((kpi) => (
+                  <KpiCard
+                    key={kpi.key}
+                    label={kpi.label}
+                    value={kpi.value}
+                    delta={kpi.delta}
+                    trendArrow={kpi.trendArrow}
+                  />
+                ))}
               </div>
-              <DenseMetric label="위반" value={String(dash.compliance.violations)} tone="danger" />
-              <DenseMetric label="경고" value={String(dash.compliance.warnings)} tone="warning" />
-            </div>
-          </Panel>
+            </section>
 
-          <Panel title="AI 엔진 상태">
-            <div className="space-y-3 text-xs">
-              <div className="rounded border p-3" style={{ borderColor: "var(--border-default)" }}>
-                <div style={{ color: "var(--text-muted)" }}>Sponte 자율 실행 루프</div>
-                <div className="text-2xl font-semibold" style={{ color: "var(--status-success)" }}>LIVE</div>
+            {/* Charts row: Line + Donuts + CircularProgress */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="md:col-span-2">
+                <LineChart
+                  data={PERFORMANCE_DATA}
+                  xAxisKey="week"
+                  lines={[
+                    { dataKey: "coverage", color: "var(--brand-primary)", name: "커버리지" },
+                    { dataKey: "tests", color: "var(--status-success)", name: "테스트" },
+                    { dataKey: "quality", color: "var(--brand-accent)", name: "품질" },
+                  ]}
+                  height={250}
+                  title="성능 추이"
+                />
               </div>
-              <div className="grid grid-cols-3 gap-2">
-                <DenseMetric label="MUSE 패턴" value={String(dash.project.requirements_count)} tone="success" />
-                <DenseMetric label="재사용률" value={`${Math.round(dash.sync.rate)}%`} />
-                <DenseMetric label="Copula 밀도" value="0.78" />
+              <div className="flex flex-col items-center justify-center gap-4">
+                <CircularProgress value={overallHealth} label="전체 상태" size={140} />
               </div>
             </div>
-          </Panel>
 
-          <Panel title="도메인별 프로젝트 현황">
-            <DonutChart data={categoryData.slice(0, 6)} height={220} showLegend />
-          </Panel>
-        </section>
-
-        <section className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-          <Panel title="코드 품질 분석">
-            <div className="grid grid-cols-2 gap-3">
-              <DenseMetric label="복잡도" value="18.7" />
-              <DenseMetric label="중복률" value="3.2%" />
-              <DenseMetric label="테스트 커버리지" value={`${Math.round(dash.sync.rate)}%`} tone={dash.sync.rate >= 80 ? "success" : "warning"} />
-              <DenseMetric label="코드 스멜" value={String(Math.max(dash.compliance.violations - 1, 0))} tone="warning" />
+            {/* 3 Donut charts */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <DonutChart data={statusData} title="상태별" />
+              <DonutChart data={priorityData} title="우선순위별" />
+              <DonutChart data={categoryData} title="카테고리별" />
             </div>
-          </Panel>
 
-          <Panel title="보안 및 규제 리스크">
-            <BarChart
-              data={riskData}
-              xAxisKey="category"
-              bars={[
-                { dataKey: "count", color: "var(--status-danger)", name: "탐지 이슈" },
-                { dataKey: "warning", color: "var(--status-warning)", name: "권고" },
-              ]}
-              height={220}
-            />
-          </Panel>
+            {/* Data table */}
+            <section aria-label="Recent Specs">
+              <DataTable columns={RECENT_COLUMNS} data={recentData} searchable pageSize={5} />
+            </section>
 
-          <Panel title="시스템 상태">
-            <div className="grid grid-cols-2 gap-3">
-              <CircularProgress value={Math.round(systemData.cpu_percent)} label="CPU" size={110} />
-              <CircularProgress value={Math.round(systemData.memory_percent)} label="메모리" size={110} />
-              <CircularProgress value={31} label="디스크" size={110} />
-              <DenseMetric label="네트워크" value={`${Math.round(systemData.network_mbps || 128)} Mbps`} />
-            </div>
-          </Panel>
-        </section>
+            <section className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+              <Panel title="규제 준수 현황 (K-LAW)">
+                <div className="grid grid-cols-2 gap-3">
+                  <CircularProgress value={Math.round(dash.compliance.rate)} label="전체 준수율" size={130} />
+                  <div className="space-y-2 text-xs">
+                    {["개인정보 처리", "데이터 거버넌스", "AI 안전성", "이용자 보호"].map((label, index) => {
+                      const value = Math.max(Math.round(dash.compliance.rate) - index * 2, 0);
+                      return (
+                        <div key={label}>
+                          <div className="flex justify-between" style={{ color: "var(--text-secondary)" }}>
+                            <span>{label}</span><span>{value}/100</span>
+                          </div>
+                          <div className="h-1.5 rounded" style={{ backgroundColor: "var(--bg-inset)" }}>
+                            <div className="h-full rounded" style={{ width: `${value}%`, backgroundColor: "var(--status-success)" }} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <DenseMetric label="위반" value={String(dash.compliance.violations)} tone="danger" />
+                  <DenseMetric label="경고" value={String(dash.compliance.warnings)} tone="warning" />
+                </div>
+              </Panel>
+
+              <Panel title="AI 엔진 상태">
+                <div className="space-y-3 text-xs">
+                  <div className="rounded border p-3" style={{ borderColor: "var(--border-default)" }}>
+                    <div style={{ color: "var(--text-muted)" }}>Sponte 자율 실행 루프</div>
+                    <div className="text-2xl font-semibold" style={{ color: "var(--status-success)" }}>LIVE</div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <DenseMetric label="MUSE 패턴" value={String(dash.project.requirements_count)} tone="success" />
+                    <DenseMetric label="재사용률" value={`${Math.round(dash.sync.rate)}%`} />
+                    <DenseMetric label="Copula 밀도" value="0.78" />
+                  </div>
+                </div>
+              </Panel>
+
+              <Panel title="도메인별 프로젝트 현황">
+                <DonutChart data={categoryData.slice(0, 6)} height={220} showLegend />
+              </Panel>
+            </section>
+
+            <section className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+              <Panel title="코드 품질 분석">
+                <div className="grid grid-cols-2 gap-3">
+                  <DenseMetric label="복잡도" value="18.7" />
+                  <DenseMetric label="중복률" value="3.2%" />
+                  <DenseMetric label="테스트 커버리지" value={`${Math.round(dash.sync.rate)}%`} tone={dash.sync.rate >= 80 ? "success" : "warning"} />
+                  <DenseMetric label="코드 스멜" value={String(Math.max(dash.compliance.violations - 1, 0))} tone="warning" />
+                </div>
+              </Panel>
+
+              <Panel title="보안 및 규제 리스크">
+                <BarChart
+                  data={riskData}
+                  xAxisKey="category"
+                  bars={[
+                    { dataKey: "count", color: "var(--status-danger)", name: "탐지 이슈" },
+                    { dataKey: "warning", color: "var(--status-warning)", name: "권고" },
+                  ]}
+                  height={220}
+                />
+              </Panel>
+
+              <Panel title="시스템 상태">
+                <div className="grid grid-cols-2 gap-3">
+                  <CircularProgress value={Math.round(systemData.cpu_percent)} label="CPU" size={110} />
+                  <CircularProgress value={Math.round(systemData.memory_percent)} label="메모리" size={110} />
+                  <CircularProgress value={31} label="디스크" size={110} />
+                  <DenseMetric label="네트워크" value={`${Math.round(systemData.network_mbps || 128)} Mbps`} />
+                </div>
+              </Panel>
+            </section>
+          </>
+        )}
+
+        {/* ── Always Global sections ── */}
+        {isFocused && (
+          <section className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+            <Panel title="AI 엔진 상태">
+              <div className="space-y-3 text-xs">
+                <div className="rounded border p-3" style={{ borderColor: "var(--border-default)" }}>
+                  <div style={{ color: "var(--text-muted)" }}>Sponte 자율 실행 루프</div>
+                  <div className="text-2xl font-semibold" style={{ color: "var(--status-success)" }}>LIVE</div>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <DenseMetric label="MUSE 패턴" value={String(dash.project.requirements_count)} tone="success" />
+                  <DenseMetric label="재사용률" value={`${Math.round(dash.sync.rate)}%`} />
+                  <DenseMetric label="Copula 밀도" value="0.78" />
+                </div>
+              </div>
+            </Panel>
+
+            <Panel title="시스템 상태">
+              <div className="grid grid-cols-2 gap-3">
+                <CircularProgress value={Math.round(systemData.cpu_percent)} label="CPU" size={110} />
+                <CircularProgress value={Math.round(systemData.memory_percent)} label="메모리" size={110} />
+                <CircularProgress value={31} label="디스크" size={110} />
+                <DenseMetric label="네트워크" value={`${Math.round(systemData.network_mbps || 128)} Mbps`} />
+              </div>
+            </Panel>
+
+            <Panel title="보안 및 규제 리스크">
+              <BarChart
+                data={riskData}
+                xAxisKey="category"
+                bars={[
+                  { dataKey: "count", color: "var(--status-danger)", name: "탐지 이슈" },
+                  { dataKey: "warning", color: "var(--status-warning)", name: "권고" },
+                ]}
+                height={220}
+              />
+            </Panel>
+          </section>
+        )}
 
         <section className="grid grid-cols-1 xl:grid-cols-2 gap-4">
           <Panel title="활동 스트림">
@@ -430,16 +648,7 @@ export default function Overview() {
       </main>
 
       {/* Right sidebar */}
-      <RightSidebar sections={SidebarSections({
-        specTotal: metricsData.total,
-        recentSpecs: alertsData?.alerts.map((alert) => ({
-          id: alert.id,
-          title: alert.title,
-          updated_at: `${alert.age_minutes}분 전`,
-          status: alert.level,
-        })) ?? dash.recent_specs,
-        projectCount: projectMetricsData.total_projects,
-      })} />
+      <RightSidebar sections={isFocused ? focusedSidebarSections : globalSidebarSections} />
     </div>
   );
 }

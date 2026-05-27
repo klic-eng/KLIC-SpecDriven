@@ -14,7 +14,6 @@ import {
   FileText,
   GitPullRequest,
   BarChart3,
-  Scale,
   ServerCog,
   Zap,
   Brain,
@@ -31,6 +30,8 @@ import { useQualityDashboard } from "@/hooks/useQualityDashboard";
 import { useSpecMetrics } from "@/hooks/useSpecMetrics";
 import { useWorkflowMetrics } from "@/hooks/useWorkflowMetrics";
 import { useWorkflowPipeline } from "@/hooks/useWorkflowPipeline";
+import { useSpecFocus } from "@/contexts/SpecFocusContext";
+import { useSpec } from "@/hooks/useSpecs";
 
 /**
  * Sidebar — gido-ux-refactor Phase 1
@@ -74,8 +75,6 @@ const NAV_GROUPS: readonly NavGroup[] = [
     items: [
       { to: "/web-analysis", icon: BarChart3, label: "Web" },
       { to: "/quality", icon: ShieldCheck, label: "Quality", end: true },
-      { to: "/quality?tab=security", icon: ShieldCheck, label: "Security" },
-      { to: "/quality?tab=compliance", icon: Scale, label: "Compliance" },
       { to: "/workflow/gate-check", icon: Gauge, label: "Gate" },
     ],
   },
@@ -120,6 +119,8 @@ export function Sidebar({
   const { data: qualityDashboard } = useQualityDashboard();
   const { data: engineStatus } = useEnginesStatus();
   const { data: projectMetrics } = useProjectMetrics();
+  const { focusedSpecId, isFocused } = useSpecFocus();
+  const { data: focusedSpec } = useSpec(focusedSpecId ?? "");
 
   const sidebarGroups = useMemo(
     () =>
@@ -196,6 +197,15 @@ export function Sidebar({
           </div>
           {!collapsed && (
             <span className="sr-only">GIDO v2.0.0</span>
+          )}
+          {isFocused && !collapsed && focusedSpec && (
+            <span
+              className="block text-[10px] truncate max-w-[120px]"
+              style={{ color: "var(--text-muted)" }}
+              title={focusedSpec.title}
+            >
+              {focusedSpec.title}
+            </span>
           )}
         </div>
       </div>
@@ -422,10 +432,12 @@ function SidebarLink({
   onNavigate?: () => void;
 }) {
   const Icon = collapsed ? item.icon ?? item.collapsedIcon : item.icon;
+  const { focusedSpecId, isFocused } = useSpecFocus();
+  const to = isFocused ? withFocusedSpecParam(item.to, focusedSpecId) : item.to;
 
   return (
     <Link
-      to={item.to}
+      to={to}
       aria-label={item.label}
       aria-current={isActive ? "page" : undefined}
       data-state={isActive ? "active" : "idle"}
@@ -511,10 +523,6 @@ function getBackendBadge(
       return { badge: String(data.reviewCount), badgeTone: data.reviewCount > 0 ? "warning" : "default" };
     case "/quality":
       return { badge: `${Math.round(normalizePercent(data.qualityScore))}%`, badgeTone: data.qualityScore >= 80 ? "success" : "warning" };
-    case "/quality?tab=security":
-      return { badge: String(Math.round(data.securityIssues)), badgeTone: data.securityIssues > 0 ? "danger" : "success" };
-    case "/quality?tab=compliance":
-      return { badge: `${Math.round(normalizePercent(data.complianceRate))}%`, badgeTone: normalizePercent(data.complianceRate) >= 80 ? "success" : "warning" };
     case "/workflow/gate-check":
       return { badge: `${Math.round(normalizePercent(data.gatePassRate))}%`, badgeTone: data.gatePassRate >= 80 ? "success" : "warning" };
     case "/projects":
@@ -544,18 +552,28 @@ function normalizePercent(value: number): number {
   return value > 100 ? value / 100 : value;
 }
 
+function withFocusedSpecParam(to: string, focusedSpecId: string | null): string {
+  if (!focusedSpecId) return to;
+
+  const [pathname, query = ""] = to.split("?");
+  const params = new URLSearchParams(query);
+  params.set("spec", focusedSpecId);
+  const nextQuery = params.toString();
+  return nextQuery ? `${pathname}?${nextQuery}` : pathname;
+}
+
 function isNavItemActive(item: NavItem, pathname: string, search: string): boolean {
   const [itemPath, itemQuery] = item.to.split("?");
   if (itemQuery) {
     return pathname === itemPath && queryContains(search, itemQuery);
   }
 
-  if (pathname === itemPath && !search) {
+  if (pathname === itemPath) {
     return true;
   }
 
   if (item.end) {
-    return pathname === itemPath && !search;
+    return pathname === itemPath;
   }
   return pathname === itemPath || pathname.startsWith(`${itemPath}/`);
 }

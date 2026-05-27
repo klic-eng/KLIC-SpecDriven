@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { DataTable } from './DataTable';
 import type { Column } from './DataTable';
@@ -26,12 +26,16 @@ const DATA: TestRow[] = [
 ];
 
 describe('DataTable', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
   it('renders column headers', () => {
     render(<DataTable columns={COLUMNS} data={DATA} />);
     expect(screen.getByText('ID')).toBeInTheDocument();
     expect(screen.getByText('Name')).toBeInTheDocument();
     expect(screen.getByText('Status')).toBeInTheDocument();
-    expect(screen.getByText('Score')).toBeInTheDocument();
+    expect(within(screen.getByRole('table')).getByText('Score')).toBeInTheDocument();
   });
 
   it('renders all data rows', () => {
@@ -75,6 +79,68 @@ describe('DataTable', () => {
   it('does not show search input when searchable is false', () => {
     render(<DataTable columns={COLUMNS} data={DATA} />);
     expect(screen.queryByPlaceholderText('Search...')).not.toBeInTheDocument();
+  });
+
+  it('shows a column settings gear on every table', () => {
+    render(<DataTable columns={COLUMNS} data={DATA} />);
+    expect(screen.getByTestId('column-settings-button')).toBeInTheDocument();
+  });
+
+  it('hides and shows selected columns from the settings menu', () => {
+    render(<DataTable columns={COLUMNS} data={DATA} />);
+
+    fireEvent.click(screen.getByTestId('column-settings-button'));
+    const menu = screen.getByTestId('column-visibility-menu');
+    fireEvent.click(within(menu).getByRole('checkbox', { name: 'Status' }));
+
+    expect(within(screen.getByRole('table')).queryByText('Status')).not.toBeInTheDocument();
+    expect(screen.queryByText('active')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('table')).getByText('Score')).toBeInTheDocument();
+
+    fireEvent.click(within(menu).getByRole('checkbox', { name: 'Status' }));
+    expect(within(screen.getByRole('table')).getByText('Status')).toBeInTheDocument();
+    expect(screen.getAllByText('active')).toHaveLength(3);
+  });
+
+  it('persists hidden columns for the same table storage key', () => {
+    const { unmount } = render(
+      <DataTable columns={COLUMNS} data={DATA} columnVisibilityStorageKey="specs" />,
+    );
+
+    fireEvent.click(screen.getByTestId('column-settings-button'));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Status' }));
+    expect(within(screen.getByRole('table')).queryByText('Status')).not.toBeInTheDocument();
+
+    unmount();
+    render(<DataTable columns={COLUMNS} data={DATA} columnVisibilityStorageKey="specs" />);
+
+    expect(within(screen.getByRole('table')).queryByText('Status')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('column-settings-button'));
+    expect(screen.getByRole('checkbox', { name: 'Status' })).not.toBeChecked();
+  });
+
+  it('keeps column visibility separate by table storage key', () => {
+    const { unmount } = render(
+      <DataTable columns={COLUMNS} data={DATA} columnVisibilityStorageKey="specs" />,
+    );
+
+    fireEvent.click(screen.getByTestId('column-settings-button'));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Status' }));
+    unmount();
+
+    render(<DataTable columns={COLUMNS} data={DATA} columnVisibilityStorageKey="projects" />);
+
+    expect(within(screen.getByRole('table')).getByText('Status')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('column-settings-button'));
+    expect(screen.getByRole('checkbox', { name: 'Status' })).toBeChecked();
+  });
+
+  it('keeps at least one column visible', () => {
+    render(<DataTable columns={[COLUMNS[0]]} data={DATA} />);
+
+    fireEvent.click(screen.getByTestId('column-settings-button'));
+    expect(screen.getByRole('checkbox', { name: 'ID' })).toBeDisabled();
+    expect(within(screen.getByRole('table')).getByText('ID')).toBeInTheDocument();
   });
 
   it('paginates with custom pageSize', () => {

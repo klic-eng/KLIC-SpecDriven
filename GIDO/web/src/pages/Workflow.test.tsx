@@ -71,10 +71,9 @@ describe("Workflow view — full-shot", () => {
     expect(panel).toHaveAttribute("data-stage", "validate");
   });
 
-  it("renders stage content panel from legacy stage query", () => {
+  it("renders targeted workflow panel from legacy stage query", () => {
     renderWithRouter("/workflow?stage=code-review");
-    const panel = screen.getByTestId("stage-content-panel");
-    expect(panel).toHaveAttribute("data-stage", "code-review");
+    expect(screen.getByTestId("code-review-panel")).toBeTruthy();
   });
 
   it("normalizes legacy workflow stage aliases", () => {
@@ -87,5 +86,25 @@ describe("Workflow view — full-shot", () => {
     renderWithRouter("/workflow");
     expect(screen.getByText("성능 추이")).toBeTruthy();
     expect(screen.getByText("카테고리 비교")).toBeTruthy();
+  });
+
+  it("renders a single-spec workflow when spec query is present", () => {
+    renderWithRouter("/workflow?spec=gido-dashboard-backend");
+
+    const panel = screen.getByTestId("spec-workflow-panel");
+    expect(panel).toHaveAttribute("data-spec-id", "gido-dashboard-backend");
+    expect(screen.getByText("스펙 전용 워크플로우")).toBeTruthy();
+    expect(screen.getAllByText("gido-dashboard-backend").length).toBeGreaterThan(0);
+    expect(screen.queryByText("성능 추이")).toBeNull();
+    expect(screen.getByRole("link", { name: "갭 분석" })).toHaveAttribute("href", "/quality?tab=gap-analysis&spec=gido-dashboard-backend");
+    expect(screen.getByRole("link", { name: "영향 분석" })).toHaveAttribute("href", "/quality?tab=impact&spec=gido-dashboard-backend");
+  });
+
+  it("keeps the selected spec when moving between workflow stages", () => {
+    renderWithRouter("/workflow/code-create?spec=gido-dashboard-backend");
+
+    expect(screen.getByTestId("spec-workflow-panel")).toHaveAttribute("data-stage", "code-create");
+    expect(screen.getByTestId("spec-stage-active")).toHaveAttribute("data-stage", "code-create");
+    expect(screen.getAllByRole("link", { name: /Validate/ })[0]).toHaveAttribute("href", "/workflow/validate?spec=gido-dashboard-backend");
   });
 });

@@ -34,7 +34,6 @@ import { useSystemResources } from "@/hooks/useSystemResources";
 import { useAutonomousMode } from "@/hooks/useAutonomousMode";
 import { useFdePrototypes } from "@/hooks/useFde";
 import { copulaApi, type GraphResponse } from "@/api/copula";
-import type { EngineDashboardResponse, EngineDashboardStage } from "@/api/engines";
 import type { FdePrototype } from "@/api/fde";
 
 const FALLBACK_GRAPH: GraphResponse = { nodes: [], edges: [], communities: [], health_score: 0, stats: { total_nodes: 0, total_edges: 0, total_communities: 0, nodes_by_type: {}, edges_by_type: {} } };
@@ -503,37 +502,30 @@ function EngineDetailPanel({ engineId }: { engineId: string }) {
         </Link>
       </div>
 
-      {engineId !== "sponte" && (
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
-          {dashboard.headline_metrics.map((metric) => (
-            <div
-              key={metric.label}
-              className="rounded-lg border p-4"
-              style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xs" style={{ color: "var(--text-muted)" }}>
-                  {metric.label}
-                </span>
-                <Activity className="h-4 w-4" style={{ color: toneColor(metric.tone) }} />
-              </div>
-              <div className="mt-2 text-2xl font-semibold" style={{ color: "var(--text-primary)" }}>
-                {metric.value}
-              </div>
-              <div className="mt-1 text-xs" style={{ color: "var(--text-secondary)" }}>
-                {metric.detail}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      {engineId === "sponte" && <SponteOperationalOverview />}
 
-      {engineId === "sponte" && (
-        <>
-          <SponteOperationalSnapshot dashboard={dashboard} />
-          <SponteLoopVisualization dashboard={dashboard} />
-        </>
-      )}
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+        {dashboard.headline_metrics.map((metric) => (
+          <div
+            key={metric.label}
+            className="rounded-lg border p-4"
+            style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs" style={{ color: "var(--text-muted)" }}>
+                {metric.label}
+              </span>
+              <Activity className="h-4 w-4" style={{ color: toneColor(metric.tone) }} />
+            </div>
+            <div className="mt-2 text-2xl font-semibold" style={{ color: "var(--text-primary)" }}>
+              {metric.value}
+            </div>
+            <div className="mt-1 text-xs" style={{ color: "var(--text-secondary)" }}>
+              {metric.detail}
+            </div>
+          </div>
+        ))}
+      </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
         <div
@@ -648,341 +640,76 @@ function EngineDetailPanel({ engineId }: { engineId: string }) {
   );
 }
 
-const SPONTE_LOOP_PHASES = [
-  {
-    id: "ratio",
-    label: "Ratio",
-    subtitle: "가설 생성",
-    source: "Goal",
-    tone: "var(--brand-primary)",
-    detail: "목표와 가설이 충분한지 확인합니다.",
-  },
-  {
-    id: "corpus",
-    label: "Corpus",
-    subtitle: "실험 실행",
-    source: "Experiment",
-    tone: "var(--status-success)",
-    detail: "실험 세션이 실제 코드/스펙 변경으로 연결되는지 봅니다.",
-  },
-  {
-    id: "veritas",
-    label: "Veritas",
-    subtitle: "판정/학습",
-    source: "Metric",
-    tone: "var(--status-warning)",
-    detail: "메트릭과 리포트로 성공/폐기 판단을 남깁니다.",
-  },
-] as const;
-
-function SponteOperationalSnapshot({ dashboard }: { dashboard: EngineDashboardResponse }) {
-  const hypothesisStage = findSponteStage(dashboard.stages, "Goal");
-  const experimentStage = findSponteStage(dashboard.stages, "Experiment") ?? findSponteStage(dashboard.stages, "Corpus");
-  const metricStage = findSponteStage(dashboard.stages, "Metric") ?? findSponteStage(dashboard.stages, "Veritas");
-  const reportStage = findSponteStage(dashboard.stages, "Report");
-  const verdictProgress = Math.round(((metricStage?.progress ?? 0) + (reportStage?.progress ?? metricStage?.progress ?? 0)) / 2);
-  const hypothesisMetric = findDashboardMetric(dashboard, ["가설", "hypothesis", "ratio"]);
-  const improvementMetric = findDashboardMetric(dashboard, ["개선", "improvement", "keep"]);
-  const experimentMetric = findDashboardMetric(dashboard, ["실험", "experiment", "corpus"]);
-  const verdictMetric = findDashboardMetric(dashboard, ["판정", "verdict", "veritas"]);
-  const hypothesisPool = findDashboardAsset(dashboard, ["가설", "hypothesis", "goal", "pool"]);
-
-  const cards = [
-    {
-      label: "누적 가설",
-      value: hypothesisMetric?.value ?? `${hypothesisStage?.progress ?? 0}%`,
-      detail: hypothesisMetric?.detail ?? hypothesisStage?.detail ?? "Ratio 입력 후보를 집계합니다.",
-      icon: FileText,
-      tone: "var(--brand-primary)",
-    },
-    {
-      label: "누적 개선",
-      value: improvementMetric?.value ?? String(dashboard.recommendations.length),
-      detail: improvementMetric?.detail ?? "KEEP/적용 제안으로 남은 개선 항목입니다.",
-      icon: CheckCircle2,
-      tone: "var(--status-success)",
-    },
-    {
-      label: "가설풀",
-      value: hypothesisPool?.value ?? (hypothesisStage?.status === "active" ? "활성" : "대기"),
-      detail: hypothesisPool?.detail ?? "검증 전 후보와 성공 기준을 관리합니다.",
-      icon: Layers,
-      tone: "var(--accent-cyan, var(--brand-primary))",
-    },
-    {
-      label: "실험 현황",
-      value: experimentMetric?.value ?? (experimentStage ? `${experimentStage.progress}%` : dashboard.status.toUpperCase()),
-      detail: experimentMetric?.detail ?? experimentStage?.detail ?? "Corpus 실행과 변경 증거를 추적합니다.",
-      icon: Activity,
-      tone: "var(--status-warning)",
-    },
-    {
-      label: "판정 결과",
-      value: verdictMetric?.value ?? `${verdictProgress}%`,
-      detail: verdictMetric?.detail ?? "Veritas 리포트와 keep/discard 결론입니다.",
-      icon: Eye,
-      tone: "var(--text-secondary)",
-    },
+function SponteOperationalOverview() {
+  const loopSteps = [
+    { name: "Ratio", detail: "가설 우선순위" },
+    { name: "Corpus", detail: "실험 근거 수집" },
+    { name: "Veritas", detail: "판정 및 회귀 검증" },
+  ];
+  const snapshot = [
+    { label: "누적 가설", value: "24", detail: "전체 생성" },
+    { label: "누적 개선", value: "11", detail: "반영 완료" },
+    { label: "가설풀", value: "7", detail: "검토 대기" },
+    { label: "실험 현황", value: "3", detail: "진행 중" },
+    { label: "판정 결과", value: "PASS", detail: "최근 루프" },
   ];
 
   return (
-    <section
-      data-testid="sponte-operational-snapshot"
-      className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5"
-    >
-      {cards.map((card) => {
-        const Icon = card.icon;
-        return (
-          <div
-            key={card.label}
-            className="rounded-lg border p-4"
-            style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs" style={{ color: "var(--text-muted)" }}>{card.label}</span>
-              <span style={{ color: card.tone }}>
-                <Icon className="h-4 w-4" />
-              </span>
-            </div>
-            <div className="mt-2 truncate text-2xl font-semibold" style={{ color: "var(--text-primary)" }}>
-              {card.value}
-            </div>
-            <p className="mt-1 line-clamp-1 text-xs" style={{ color: "var(--text-secondary)" }}>
-              {card.detail}
-            </p>
-          </div>
-        );
-      })}
-    </section>
-  );
-}
-
-function SponteLoopVisualization({ dashboard }: { dashboard: EngineDashboardResponse }) {
-  const phases = SPONTE_LOOP_PHASES.map((phase) => {
-    const stage = findSponteStage(dashboard.stages, phase.source);
-    return {
-      ...phase,
-      progress: stage?.progress ?? 0,
-      status: stage?.status ?? "pending",
-      evidence: stage?.detail ?? "근거 없음",
-    };
-  });
-  const reportStage = findSponteStage(dashboard.stages, "Report");
-  const veritasIndex = phases.findIndex((phase) => phase.id === "veritas");
-  if (veritasIndex >= 0 && reportStage) {
-    phases[veritasIndex] = {
-      ...phases[veritasIndex],
-      progress: Math.round((phases[veritasIndex].progress + reportStage.progress) / 2),
-      evidence: `${phases[veritasIndex].evidence} · ${reportStage.detail}`,
-    };
-  }
-  const activePhase = phases.find((phase) => phase.status === "active") ?? phases[0];
-  const bottleneck = phases.reduce((min, phase) => phase.progress < min.progress ? phase : min, phases[0]);
-  const averageProgress = Math.round(phases.reduce((sum, phase) => sum + phase.progress, 0) / phases.length);
-  const nextAction = sponteNextAction(bottleneck.id);
-  const loopPoints = [
-    { x: 18, y: 58 },
-    { x: 50, y: 16 },
-    { x: 82, y: 58 },
-  ];
-
-  return (
-    <section
-      data-testid="sponte-loop-visualization"
-      className="rounded-lg border p-4 space-y-3"
-      style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+    <div className="grid grid-cols-1 xl:grid-cols-[1.2fr_1fr] gap-4">
+      <section
+        data-testid="sponte-loop-visualization"
+        className="rounded-lg border p-4 space-y-4"
+        style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
+      >
+        <div className="flex items-center justify-between gap-3">
           <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
-            Sponte 루프 시각화
+            Sponte 자율 루프
           </h3>
-          <p className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>
-            Ratio → Corpus → Veritas 흐름을 진행률, 병목, 다음 액션으로 분해합니다.
-          </p>
+          <span className="text-xs" style={{ color: "var(--text-muted)" }}>실험 사이클</span>
         </div>
-        <div className="grid grid-cols-3 gap-2 text-right">
-          <LoopStat label="전체 진행" value={`${averageProgress}%`} />
-          <LoopStat label="현재 단계" value={activePhase.label} />
-          <LoopStat label="병목" value={bottleneck.label} />
-        </div>
-      </div>
-
-      <div className="grid gap-3 xl:grid-cols-[minmax(320px,0.95fr)_minmax(300px,1fr)]">
-        <div
-          className="relative min-h-[210px] rounded-lg border p-3"
-          style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-inset)" }}
-        >
-          <svg aria-hidden="true" className="absolute inset-0 h-full w-full" viewBox="0 0 100 74" preserveAspectRatio="none">
-            <defs>
-              <marker id="sponte-loop-arrow" markerHeight="5" markerWidth="5" orient="auto" refX="4" refY="2.5">
-                <path d="M0,0 L5,2.5 L0,5 Z" fill="var(--brand-primary)" />
-              </marker>
-            </defs>
-            <path
-              d="M 24 51 C 28 25, 40 13, 50 13 C 60 13, 72 25, 76 51"
-              fill="none"
-              markerEnd="url(#sponte-loop-arrow)"
-              stroke="var(--brand-primary)"
-              strokeOpacity="0.7"
-              strokeWidth="1.2"
-            />
-            <path
-              d="M 75 60 C 60 76, 39 76, 25 60"
-              fill="none"
-              markerEnd="url(#sponte-loop-arrow)"
-              stroke="var(--status-success)"
-              strokeOpacity="0.7"
-              strokeWidth="1.2"
-            />
-          </svg>
-
-          {phases.map((phase, index) => {
-            const point = loopPoints[index];
-            return (
-              <div
-                key={phase.id}
-                className="absolute w-[9.5rem] -translate-x-1/2 -translate-y-1/2 rounded-lg border p-2.5 shadow-sm"
-                style={{
-                  left: `${point.x}%`,
-                  top: `${point.y}%`,
-                  borderColor: phase.id === activePhase.id ? phase.tone : "var(--border-default)",
-                  backgroundColor: "var(--bg-surface)",
-                }}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <div className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
-                      {phase.label}
-                    </div>
-                    <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                      {phase.subtitle}
-                    </div>
-                  </div>
-                  <span
-                    className="rounded px-2 py-0.5 text-[11px] font-semibold"
-                    style={{ color: phase.tone, backgroundColor: `color-mix(in srgb, ${phase.tone} 14%, transparent)` }}
-                  >
-                    {phase.progress}%
-                  </span>
-                </div>
-                <div className="mt-3 h-2 overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-inset)" }}>
-                  <div className="h-full rounded-full" style={{ width: `${phase.progress}%`, backgroundColor: phase.tone }} />
-                </div>
-                <p className="mt-2 line-clamp-1 text-[11px] leading-4" style={{ color: "var(--text-secondary)" }}>
-                  {phase.evidence}
-                </p>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {loopSteps.map((step, index) => (
+            <div key={step.name} className="rounded-md border p-3" style={{ borderColor: "var(--border-default)" }}>
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>{step.name}</span>
+                <span className="text-xs tabular-nums" style={{ color: "var(--brand-primary)" }}>0{index + 1}</span>
               </div>
-            );
-          })}
-
-          <div
-            className="absolute left-1/2 top-[58%] w-[11rem] -translate-x-1/2 -translate-y-1/2 rounded-lg border p-2.5 text-center"
-            style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-surface)" }}
-          >
-            <div className="text-[11px] uppercase tracking-wide" style={{ color: "var(--text-muted)" }}>
-              Never-stop Loop
+              <p className="mt-2 text-xs" style={{ color: "var(--text-muted)" }}>{step.detail}</p>
             </div>
-            <div className="mt-1 text-2xl font-semibold" style={{ color: "var(--text-primary)" }}>
-              {dashboard.status === "running" ? "RUNNING" : dashboard.status === "idle" ? "IDLE" : "OFFLINE"}
-            </div>
-            <div className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>
-              마지막 활동 {formatDateTime(dashboard.last_activity)}
-            </div>
+          ))}
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div className="rounded-md border p-3" style={{ borderColor: "var(--border-default)" }}>
+            <div className="font-semibold" style={{ color: "var(--text-primary)" }}>현재 병목</div>
+            <p className="mt-1" style={{ color: "var(--text-muted)" }}>Veritas 판정 대기열</p>
+          </div>
+          <div className="rounded-md border p-3" style={{ borderColor: "var(--border-default)" }}>
+            <div className="font-semibold" style={{ color: "var(--text-primary)" }}>다음 액션</div>
+            <p className="mt-1" style={{ color: "var(--text-muted)" }}>Corpus 근거 보강 후 재검증</p>
           </div>
         </div>
+      </section>
 
-        <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-1">
-          <div className="rounded-lg border p-4" style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-inset)" }}>
-            <div className="text-xs" style={{ color: "var(--text-muted)" }}>현재 병목</div>
-            <div className="mt-1 text-lg font-semibold" style={{ color: "var(--text-primary)" }}>
-              {bottleneck.label} · {bottleneck.subtitle}
+      <section
+        data-testid="sponte-operational-snapshot"
+        className="rounded-lg border p-4"
+        style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
+      >
+        <h3 className="text-sm font-semibold mb-3" style={{ color: "var(--text-primary)" }}>
+          운영 스냅샷
+        </h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {snapshot.map((item) => (
+            <div key={item.label} className="rounded-md border p-3" style={{ borderColor: "var(--border-default)" }}>
+              <div className="text-xs" style={{ color: "var(--text-muted)" }}>{item.label}</div>
+              <div className="mt-1 text-xl font-semibold" style={{ color: "var(--text-primary)" }}>{item.value}</div>
+              <div className="mt-1 text-xs" style={{ color: "var(--text-secondary)" }}>{item.detail}</div>
             </div>
-            <p className="mt-2 text-xs leading-5" style={{ color: "var(--text-secondary)" }}>
-              {bottleneck.detail} 현재 근거: {bottleneck.evidence}
-            </p>
-          </div>
-
-          <div className="rounded-lg border p-4" style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-inset)" }}>
-            <div className="text-xs" style={{ color: "var(--text-muted)" }}>다음 액션</div>
-            <div className="mt-1 text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
-              {nextAction.title}
-            </div>
-            <p className="mt-2 text-xs leading-5" style={{ color: "var(--text-secondary)" }}>
-              {nextAction.body}
-            </p>
-          </div>
-
-          <div className="rounded-lg border p-4" style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-inset)" }}>
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold" style={{ color: "var(--text-primary)" }}>루프 증거</span>
-              <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>{dashboard.activity.length} events</span>
-            </div>
-            <div className="space-y-2">
-              {dashboard.activity.slice(0, 3).map((entry, index) => (
-                <div key={`${entry.timestamp}-${index}`} className="flex gap-2 text-xs">
-                  <span className="mt-1 h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: LOG_COLORS[entry.level] ?? "var(--brand-primary)" }} />
-                  <span className="min-w-12 font-mono" style={{ color: "var(--text-muted)" }}>{formatDateTime(entry.timestamp)}</span>
-                  <span className="line-clamp-1" style={{ color: "var(--text-secondary)" }}>{entry.message}</span>
-                </div>
-              ))}
-              {dashboard.activity.length === 0 && (
-                <p className="text-xs" style={{ color: "var(--text-muted)" }}>루프 활동 근거가 아직 없습니다.</p>
-              )}
-            </div>
-          </div>
+          ))}
         </div>
-      </div>
-    </section>
-  );
-}
-
-function LoopStat({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>{label}</div>
-      <div className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>{value}</div>
+      </section>
     </div>
   );
-}
-
-function findSponteStage(stages: EngineDashboardStage[], source: string): EngineDashboardStage | undefined {
-  const needle = source.toLowerCase();
-  return stages.find((stage) => stage.name.toLowerCase().includes(needle));
-}
-
-function findDashboardMetric(dashboard: EngineDashboardResponse, needles: string[]) {
-  return dashboard.headline_metrics.find((metric) => {
-    const haystack = `${metric.label} ${metric.detail}`.toLowerCase();
-    return needles.some((needle) => haystack.includes(needle.toLowerCase()));
-  });
-}
-
-function findDashboardAsset(dashboard: EngineDashboardResponse, needles: string[]) {
-  return dashboard.assets.find((asset) => {
-    const haystack = `${asset.label} ${asset.detail} ${asset.value}`.toLowerCase();
-    return needles.some((needle) => haystack.includes(needle.toLowerCase()));
-  });
-}
-
-function sponteNextAction(phaseId: string): { title: string; body: string } {
-  switch (phaseId) {
-    case "ratio":
-      return {
-        title: "가설과 성공 기준을 먼저 고정",
-        body: "goal.md와 우선순위를 보강하고, 실험 전 판정 가능한 수치 기준을 추가하세요.",
-      };
-    case "corpus":
-      return {
-        title: "실험 세션을 코드/스펙 변경으로 연결",
-        body: "session.md의 실행 항목을 실제 변경 파일과 테스트 증거로 매핑하세요.",
-      };
-    default:
-      return {
-        title: "Veritas 판정과 리포트 작성",
-        body: "metric.toml 결과를 기준으로 keep/discard를 기록하고 다음 Ratio 입력으로 되돌리세요.",
-      };
-  }
 }
 
 function FdeDesignStudio({

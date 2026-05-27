@@ -4,6 +4,7 @@ GIDO 커맨드는 14개 namespace로 구성됩니다. 각 namespace는 명확한
 Claude Code 플러그인 커맨드(`/gido:*`)와 CLI 서브커맨드(`gido *`)로 동시에 제공됩니다 (Copula 제외 — CLI 전용).
 
 > **워크플로우**(표준 9단계, 도메인별 흐름, MVP 트랙)는 [../README.md](../README.md) 참조.
+> **웹 대시보드**(라우트, API, 캐시, 운영 절차)는 [WEB_DASHBOARD.md](WEB_DASHBOARD.md) 참조.
 > **자동 생성**: 13개 namespace README는 `python3 GIDO/scripts/gen-namespace-docs.py`로 command frontmatter + body Overview에서 생성됩니다 (인자/예시/관련 커맨드/워크플로우 포함).
 
 ## Namespace 인덱스
@@ -38,6 +39,21 @@ namespace에 속하지 않는 진입점·교차 영역 스킬. `gido:init`만 �
 | `/gido:brainstorm <topic>` | 브레인스토밍 — 아이디어 → 설계 문서 (모든 도메인 공통) |
 | `/gido:help` | 도움말 |
 | `/gido:harness <request>` | 자연어 요청 진입점 → [harness namespace](harness/README.md) 자동 라우팅 |
+
+---
+
+## CLI 전용 운영 커맨드
+
+아래 항목은 Claude Code slash namespace 문서와 별개로 CLI에서 직접 사용하는 운영 커맨드입니다.
+
+| 커맨드 | 설명 | 예시 |
+|--------|------|------|
+| `gido web` | Axum + React 웹 대시보드 서버 | `gido web start --background`, `gido web status`, `gido web stop` |
+| `gido auth` | OAuth 로그인/로그아웃/상태 관리 | `gido auth status` |
+| `gido lex` | Lex enforcement 명령 | `gido lex --help` |
+| `gido markdown` | MUSE SOUL/MEMORY/HEARTBEAT Markdown 저장소 관리 | `gido markdown --help` |
+
+`gido web`의 현재 화면 구조는 `Dashboard`, `Spec`, `Workflow`, `Web`, `Quality`, `Gate`, `AI Engines`, `Projects`, `Settings` 중심입니다. `컴플라이언스`, `보안`, `갭 분석`, `영향 분석`, `동기화`는 사이드바 메뉴가 아니라 `/quality` 내부 탭입니다.
 
 ---
 

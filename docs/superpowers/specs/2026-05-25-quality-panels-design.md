@@ -123,7 +123,11 @@ export default function QualityCompliance() {
 }
 ```
 
-페이지 상단의 6개 KPI는 **`QualityOverviewPanel`로 이동** — 탭별 독립성 확보.
+페이지 상단의 KPI 처리 (B-2 Essential, 2026-05-25 revision):
+- **`QualityCompliance.tsx` 페이지 상단에 4개 Essential KPI 고정 노출** (`전체 요구사항`, `테스트 통과율`, `컴플라이언스`, `품질 게이트`) — 모든 탭에서 의사결정 컨텍스트 유지.
+- 페이지가 `useQualityDashboard()` 직접 호출하여 데이터 페치.
+- `QualityOverviewPanel`은 보조 KPI 2개 (`커버됨`, `드리프트 점수`) 만 Quality 탭에서 상세 컨텍스트로 표시 (중복 방지).
+- 근거: Workflow 페이지의 `RightSidebar` 패턴과 일관성, Compliance/Security 검토 시 전체 분모/통과율 컨텍스트가 의사결정 품질 향상.
 
 ### QualityOverviewPanel
 

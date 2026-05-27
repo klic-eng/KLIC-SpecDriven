@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { fetchApi } from "@/api/client";
 import { useParams, useSearchParams } from "react-router-dom";
 import { KpiCard } from "@/components/dashboard/KpiCard";
 import { CircularProgress } from "@/components/charts/CircularProgress";
@@ -90,15 +92,54 @@ const STATUS_COLORS: Record<string, string> = {
 
 export default function Projects() {
   const { id } = useParams<{ id?: string }>();
+  const [searchParams] = useSearchParams();
+  const activeTab = searchParams.get("tab");
 
   return (
     <div data-testid="view-root" data-view="projects" className="p-6 space-y-6">
       <h1 className="text-2xl font-semibold" style={{ color: "var(--text-primary)" }}>
-        프로젝트
+        {activeTab === "guide" ? "문서" : "프로젝트"}
       </h1>
 
-      {id ? <ProjectDetail projectId={id} /> : <ProjectsDashboard />}
+      {activeTab === "guide" ? <DocsPanel /> : id ? <ProjectDetail projectId={id} /> : <ProjectsDashboard />}
     </div>
+  );
+}
+
+function DocsPanel() {
+  const docs = [
+    { title: "GIDO CLI Quick Start", path: "/docs/quickstart.md", description: "스펙 → 코드 → 검증 워크플로우 5분 가이드" },
+    { title: "스펙 작성 가이드", path: "/docs/spec-authoring.md", description: "EARS + RFC 2119 표기법으로 요구사항 작성" },
+    { title: "헌법 (Constitution)", path: "/docs/constitution.md", description: "K-TDD, K-SPEC, K-SEC, K-LAW 규칙 전체" },
+    { title: "API 레퍼런스", path: "/api/docs", description: "REST API 엔드포인트 (자동 생성)" },
+    { title: "플러그인 개발", path: "/docs/plugin-dev.md", description: "스킬/커맨드/에이전트 추가하기" },
+  ];
+
+  return (
+    <section
+      data-testid="docs-panel"
+      className="space-y-4"
+    >
+      <p className="text-sm" style={{ color: "var(--text-muted)" }}>
+        GIDO 사용에 필요한 문서와 참조 자료입니다.
+      </p>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        {docs.map((doc) => (
+          <a
+            key={doc.title}
+            href={doc.path}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-lg border p-4 transition-colors hover:border-current"
+            style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+          >
+            <h3 className="text-sm font-semibold">{doc.title}</h3>
+            <p className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>{doc.description}</p>
+            <code className="mt-2 inline-block text-[10px] font-mono" style={{ color: "var(--brand-primary)" }}>{doc.path}</code>
+          </a>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -107,9 +148,35 @@ function ProjectsDashboard() {
   const createRequested = searchParams.get("create") === "1";
   const [dialogOpen, setDialogOpen] = useState(false);
   const dialogIsOpen = dialogOpen || createRequested;
+  const [newProjectName, setNewProjectName] = useState("");
+  const [newProjectDomain, setNewProjectDomain] = useState("IT");
+  const [creating, setCreating] = useState(false);
+  const queryClient = useQueryClient();
   const { data: metrics } = useProjectMetrics();
   const { data: timeline } = useProjectTimeline();
   const { data: projects } = useProjects();
+
+  const handleCreateProject = async () => {
+    if (!newProjectName.trim()) {
+      alert("프로젝트명을 입력하세요.");
+      return;
+    }
+    setCreating(true);
+    try {
+      await fetchApi("/projects", {
+        method: "POST",
+        body: JSON.stringify({ name: newProjectName.trim(), domain: newProjectDomain }),
+      });
+      await queryClient.invalidateQueries({ queryKey: ["projects"] });
+      setNewProjectName("");
+      setNewProjectDomain("IT");
+      handleDialogOpenChange(false);
+    } catch (e) {
+      alert(`프로젝트 생성 실패: ${e instanceof Error ? e.message : "알 수 없는 오류"}`);
+    } finally {
+      setCreating(false);
+    }
+  };
   const completed = projects.projects.filter((p) => p.progress === 100).length;
   const total = projects.projects.length;
   const active = projects.projects.filter((p) => p.status === "active" || p.status === "approved" || p.progress < 100).length;
@@ -225,6 +292,8 @@ function ProjectsDashboard() {
                 프로젝트명
                 <input
                   type="text"
+                  value={newProjectName}
+                  onChange={(e) => setNewProjectName(e.target.value)}
                   className="block w-full mt-1 rounded border px-2 py-1.5 text-sm"
                   style={{ backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-default)", color: "var(--text-primary)" }}
                   placeholder="my-project"
@@ -233,6 +302,8 @@ function ProjectsDashboard() {
               <label className="block text-xs" style={{ color: "var(--text-secondary)" }}>
                 Domain
                 <select
+                  value={newProjectDomain}
+                  onChange={(e) => setNewProjectDomain(e.target.value)}
                   className="block w-full mt-1 rounded border px-2 py-1.5 text-sm"
                   style={{ backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-default)", color: "var(--text-primary)" }}
                 >
@@ -245,11 +316,13 @@ function ProjectsDashboard() {
             </div>
             <DialogFooter>
               <button
-                className="text-xs font-medium px-4 py-1.5 rounded-md"
+                type="button"
+                disabled={creating}
+                className="text-xs font-medium px-4 py-1.5 rounded-md disabled:opacity-50"
                 style={{ backgroundColor: "var(--brand-primary)", color: "white" }}
-                onClick={() => handleDialogOpenChange(false)}
+                onClick={handleCreateProject}
               >
-                생성
+                {creating ? "생성 중..." : "생성"}
               </button>
             </DialogFooter>
           </DialogContent>

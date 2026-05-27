@@ -16,7 +16,10 @@ export function useSpecMetrics() {
   const query = useQuery({
     queryKey: ['spec-metrics'],
     queryFn: fetchSpecMetrics,
-    refetchInterval: 60_000,
+    staleTime: 60 * 60 * 1000,
+    gcTime: 2 * 60 * 60 * 1000,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
   });
 
   return {
