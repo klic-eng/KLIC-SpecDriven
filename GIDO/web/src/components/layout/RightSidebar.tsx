@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useState } from 'react';
 import {
   ChevronLeft,
@@ -23,6 +23,7 @@ interface RightSidebarProps {
 
 interface SidebarMotionIconProps {
   className?: string;
+  style?: CSSProperties;
   'aria-hidden'?: boolean | 'true' | 'false';
   absoluteStrokeWidth?: boolean;
   duration?: number;
@@ -36,6 +37,8 @@ interface SidebarMotionIconProps {
 const motionIconGroupProps = {
   [PARENT_HOVER_ATTR]: '',
 };
+
+const SIDEBAR_CHROME_ICON_COLOR = '#a7f3d0';
 
 const SIDEBAR_ICON_MOTION = {
   absoluteStrokeWidth: true,
@@ -97,6 +100,7 @@ export function RightSidebar({
             <ChevronRight
               aria-hidden="true"
               className="h-4 w-4"
+              style={sidebarIconStyle(false)}
               {...SIDEBAR_ICON_MOTION}
             />
           </button>
@@ -141,6 +145,7 @@ export function RightSidebar({
             <ChevronLeft
               aria-hidden="true"
               className="h-4 w-4"
+              style={sidebarIconStyle(false)}
               {...SIDEBAR_ICON_MOTION}
             />
           </button>
@@ -148,4 +153,12 @@ export function RightSidebar({
       )}
     </aside>
   );
+}
+
+function sidebarIconStyle(isActive: boolean): CSSProperties {
+  const base = isActive ? 'var(--sidebar-fg-active)' : 'var(--text-primary)';
+  const strength = isActive ? '72%' : '46%';
+  return {
+    color: `color-mix(in srgb, ${SIDEBAR_CHROME_ICON_COLOR} ${strength}, ${base})`,
+  };
 }

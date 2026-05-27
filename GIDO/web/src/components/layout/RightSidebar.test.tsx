@@ -43,12 +43,14 @@ describe('RightSidebar', () => {
     const expand = screen.getByTestId('right-sidebar-expand');
     expect(expand).toHaveAttribute(PARENT_HOVER_ATTR, '');
     expect(expand.querySelector('svg[data-motion-state]')).toBeTruthy();
+    expect(expand.querySelector('svg[data-motion-state]')?.getAttribute('style')).toContain('color-mix');
 
     fireEvent.click(expand);
 
     const collapse = screen.getByTestId('right-sidebar-collapse');
     expect(collapse).toHaveAttribute(PARENT_HOVER_ATTR, '');
     expect(collapse.querySelector('svg[data-motion-state]')).toBeTruthy();
+    expect(collapse.querySelector('svg[data-motion-state]')?.getAttribute('style')).toContain('color-mix');
   });
 
   it('expands to the default width after clicking the flow panel control', () => {

@@ -193,15 +193,26 @@ describe("Sidebar (v2 — 5뷰)", () => {
       expect(link.querySelector("svg[data-motion-state]")).toBeTruthy();
     }
 
+    const navIconColors = V2_NAV.map(({ label }) => {
+      const icon = screen
+        .getByRole("link", { name: exactLabel(label) })
+        .querySelector("svg[data-motion-state]");
+      return icon?.getAttribute("style") ?? "";
+    });
+    expect(navIconColors.every((style) => style.includes("color-mix"))).toBe(true);
+    expect(new Set(navIconColors).size).toBeGreaterThanOrEqual(5);
+
     ["Core Workflow", "Analysis & Check", "AI Engines", "Management"].forEach((group) => {
       const button = screen.getByRole("button", { name: new RegExp(`collapse ${group} menu`, "i") });
       expect(button).toHaveAttribute(PARENT_HOVER_ATTR, "");
       expect(button.querySelector("svg[data-motion-state]")).toBeTruthy();
+      expect(button.querySelector("svg[data-motion-state]")?.getAttribute("style")).toContain("color-mix");
     });
 
     const toggle = screen.getByTestId("left-sidebar-toggle");
     expect(toggle).toHaveAttribute(PARENT_HOVER_ATTR, "");
     expect(toggle.querySelector("svg[data-motion-state]")).toBeTruthy();
+    expect(toggle.querySelector("svg[data-motion-state]")?.getAttribute("style")).toContain("color-mix");
     expect(container.querySelectorAll("svg[data-motion-state]")).toHaveLength(V2_NAV.length + 5);
   });
 

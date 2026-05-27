@@ -25,7 +25,7 @@ import {
   type ReducedMotion,
   type Trigger,
 } from "lucide-react-motion";
-import type { ComponentType, ReactNode } from "react";
+import type { ComponentType, CSSProperties, ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { useEnginesStatus } from "@/hooks/useEnginesStatus";
 import { useProjectMetrics } from "@/hooks/useProjectMetrics";
@@ -46,6 +46,7 @@ import { useSpec } from "@/hooks/useSpecs";
 
 interface SidebarIconProps {
   className?: string;
+  style?: CSSProperties;
   "aria-hidden"?: boolean | "true" | "false";
   absoluteStrokeWidth?: boolean;
   duration?: number;
@@ -61,6 +62,17 @@ type SidebarIcon = ComponentType<SidebarIconProps>;
 const motionIconGroupProps = {
   [PARENT_HOVER_ATTR]: "",
 };
+
+const SIDEBAR_ICON_TONES = {
+  dashboard: "#93c5fd",
+  workflow: "#86efac",
+  analysis: "#fcd34d",
+  engines: "#c4b5fd",
+  management: "#f9a8d4",
+  chrome: "#a7f3d0",
+} as const;
+
+type SidebarIconTone = keyof typeof SIDEBAR_ICON_TONES;
 
 const SIDEBAR_ICON_MOTION = {
   absoluteStrokeWidth: true,
@@ -85,6 +97,7 @@ interface NavItem {
   to: string;
   icon?: SidebarIcon;
   collapsedIcon?: SidebarIcon;
+  iconTone?: SidebarIconTone;
   label: string;
   badge?: string;
   badgeTone?: "default" | "warning" | "danger" | "success" | "live";
@@ -93,16 +106,18 @@ interface NavItem {
 
 interface NavGroup {
   title: string;
+  iconTone: SidebarIconTone;
   items: readonly NavItem[];
 }
 
 const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
-  { to: "/", icon: LayoutDashboard, label: "Dashboard", end: true },
+  { to: "/", icon: LayoutDashboard, iconTone: "dashboard", label: "Dashboard", end: true },
 ] as const;
 
 const NAV_GROUPS: readonly NavGroup[] = [
   {
     title: "Core Workflow",
+    iconTone: "workflow",
     items: [
       { to: "/specs", icon: FileText, label: "Spec" },
       { to: "/workflow", icon: GitBranch, label: "Workflow", end: true },
@@ -112,6 +127,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
   },
   {
     title: "Analysis & Check",
+    iconTone: "analysis",
     items: [
       { to: "/web-analysis", icon: ChartColumn, label: "Web" },
       { to: "/quality", icon: ShieldCheck, label: "Quality", end: true },
@@ -120,6 +136,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
   },
   {
     title: "AI Engines",
+    iconTone: "engines",
     items: [
       { to: "/engines/sponte", icon: Zap, label: "Sponte" },
       { to: "/engines/muse", icon: Brain, label: "MUSE" },
@@ -129,6 +146,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
   },
   {
     title: "Management",
+    iconTone: "management",
     items: [
       { to: "/projects", icon: FolderOpen, label: "Projects", end: true },
       { to: "/settings", icon: ServerCog, label: "Settings" },
@@ -168,6 +186,7 @@ export function Sidebar({
         ...group,
         items: group.items.map((item) => ({
           ...item,
+          iconTone: item.iconTone ?? group.iconTone,
           ...getBackendBadge(item, {
             specTotal: specMetrics.total,
             workflowActive: workflowMetrics.active_tasks,
@@ -269,6 +288,7 @@ export function Sidebar({
           <ToggleIcon
             aria-hidden="true"
             className="h-4 w-4"
+            style={sidebarIconStyle("chrome", false)}
             {...SIDEBAR_ICON_MOTION}
           />
         </button>
@@ -307,6 +327,7 @@ export function Sidebar({
               {!collapsed && (
                 <SidebarGroupHeader
                   title={group.title}
+                  iconTone={group.iconTone}
                   open={groupOpen}
                   onToggle={() => toggleGroup(groupId)}
                 />
@@ -438,10 +459,12 @@ function SidebarChildBranch({
 
 function SidebarGroupHeader({
   title,
+  iconTone,
   open,
   onToggle,
 }: {
   title: string;
+  iconTone: SidebarIconTone;
   open: boolean;
   onToggle: () => void;
 }) {
@@ -464,6 +487,7 @@ function SidebarGroupHeader({
       <Icon
         aria-hidden="true"
         className="h-3.5 w-3.5 shrink-0"
+        style={sidebarIconStyle(iconTone, false)}
         {...SIDEBAR_ICON_MOTION}
       />
     </button>
@@ -522,6 +546,7 @@ function SidebarLink({
         <Icon
           aria-hidden="true"
           className="h-4 w-4 shrink-0"
+          style={sidebarIconStyle(item.iconTone ?? "chrome", isActive)}
           {...SIDEBAR_ICON_MOTION}
         />
       )}
@@ -605,6 +630,15 @@ function getPipelineCount(stages: readonly { id: string; spec_count: number }[],
 
 function normalizePercent(value: number): number {
   return value > 100 ? value / 100 : value;
+}
+
+function sidebarIconStyle(tone: SidebarIconTone, isActive: boolean): CSSProperties {
+  const color = SIDEBAR_ICON_TONES[tone];
+  const base = isActive ? "var(--sidebar-fg-active)" : "var(--sidebar-fg)";
+  const strength = isActive ? "72%" : "46%";
+  return {
+    color: `color-mix(in srgb, ${color} ${strength}, ${base})`,
+  };
 }
 
 function withFocusedSpecParam(to: string, focusedSpecId: string | null): string {
