@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { PARENT_HOVER_ATTR } from "lucide-react-motion";
 import { Sidebar } from "./Sidebar";
 import { SpecFocusProvider } from "@/contexts/SpecFocusContext";
 
@@ -171,6 +172,37 @@ describe("Sidebar (v2 — 5뷰)", () => {
       const link = screen.getByRole("link", { name: exactLabel(label) });
       expect(link.querySelector("svg")).toBeTruthy();
     });
+  });
+
+  it("uses lucide-react-motion for every sidebar navigation and chrome icon", () => {
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={["/"]}>
+          <SpecFocusProvider>
+            <Routes>
+              <Route path="*" element={<Sidebar onCollapsedChange={() => undefined} />} />
+            </Routes>
+          </SpecFocusProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    for (const { label } of V2_NAV) {
+      const link = screen.getByRole("link", { name: exactLabel(label) });
+      expect(link).toHaveAttribute(PARENT_HOVER_ATTR, "");
+      expect(link.querySelector("svg[data-motion-state]")).toBeTruthy();
+    }
+
+    ["Core Workflow", "Analysis & Check", "AI Engines", "Management"].forEach((group) => {
+      const button = screen.getByRole("button", { name: new RegExp(`collapse ${group} menu`, "i") });
+      expect(button).toHaveAttribute(PARENT_HOVER_ATTR, "");
+      expect(button.querySelector("svg[data-motion-state]")).toBeTruthy();
+    });
+
+    const toggle = screen.getByTestId("left-sidebar-toggle");
+    expect(toggle).toHaveAttribute(PARENT_HOVER_ATTR, "");
+    expect(toggle.querySelector("svg[data-motion-state]")).toBeTruthy();
+    expect(container.querySelectorAll("svg[data-motion-state]")).toHaveLength(V2_NAV.length + 5);
   });
 
   it("supports collapsed icon-only navigation", () => {

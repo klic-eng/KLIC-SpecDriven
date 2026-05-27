@@ -1,6 +1,13 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  PARENT_HOVER_ATTR,
+  type OnLeave,
+  type ReducedMotion,
+  type Trigger,
+} from 'lucide-react-motion';
 import { cn } from '@/lib/utils';
 
 interface RightSidebarSection {
@@ -13,6 +20,41 @@ interface RightSidebarProps {
   width?: string;
   className?: string;
 }
+
+interface SidebarMotionIconProps {
+  className?: string;
+  'aria-hidden'?: boolean | 'true' | 'false';
+  absoluteStrokeWidth?: boolean;
+  duration?: number;
+  mode?: 'draw' | 'signature';
+  onLeave?: OnLeave;
+  reducedMotion?: ReducedMotion;
+  stagger?: number;
+  trigger?: Trigger;
+}
+
+const motionIconGroupProps = {
+  [PARENT_HOVER_ATTR]: '',
+};
+
+const SIDEBAR_ICON_MOTION = {
+  absoluteStrokeWidth: true,
+  duration: 0.34,
+  mode: 'signature',
+  onLeave: 'redraw',
+  reducedMotion: 'system',
+  stagger: 0.045,
+  trigger: 'parent-hover',
+} satisfies Pick<
+  SidebarMotionIconProps,
+  | 'absoluteStrokeWidth'
+  | 'duration'
+  | 'mode'
+  | 'onLeave'
+  | 'reducedMotion'
+  | 'stagger'
+  | 'trigger'
+>;
 
 export function RightSidebar({
   sections,
@@ -50,8 +92,13 @@ export function RightSidebar({
               borderColor: 'var(--border-default)',
               color: 'var(--text-primary)',
             }}
+            {...motionIconGroupProps}
           >
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight
+              aria-hidden="true"
+              className="h-4 w-4"
+              {...SIDEBAR_ICON_MOTION}
+            />
           </button>
           <div className="flex items-center justify-between gap-3">
             <h3 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
@@ -89,8 +136,13 @@ export function RightSidebar({
               borderColor: 'var(--border-default)',
               color: 'var(--text-primary)',
             }}
+            {...motionIconGroupProps}
           >
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft
+              aria-hidden="true"
+              className="h-4 w-4"
+              {...SIDEBAR_ICON_MOTION}
+            />
           </button>
         </div>
       )}

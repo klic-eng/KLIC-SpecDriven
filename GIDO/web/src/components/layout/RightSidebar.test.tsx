@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { PARENT_HOVER_ATTR } from 'lucide-react-motion';
 import { RightSidebar } from './RightSidebar';
 
 describe('RightSidebar', () => {
@@ -35,6 +36,19 @@ describe('RightSidebar', () => {
     expect(screen.getByTestId('right-sidebar-hover-zone')).toHaveClass('items-center');
     expect(screen.getByTestId('right-sidebar-expand')).toHaveClass('group-hover:opacity-100');
     expect(screen.getByTestId('right-sidebar-expand')).toHaveClass('rounded-full');
+  });
+
+  it('uses lucide-react-motion for expand and collapse controls', () => {
+    render(<RightSidebar sections={SECTIONS} />);
+    const expand = screen.getByTestId('right-sidebar-expand');
+    expect(expand).toHaveAttribute(PARENT_HOVER_ATTR, '');
+    expect(expand.querySelector('svg[data-motion-state]')).toBeTruthy();
+
+    fireEvent.click(expand);
+
+    const collapse = screen.getByTestId('right-sidebar-collapse');
+    expect(collapse).toHaveAttribute(PARENT_HOVER_ATTR, '');
+    expect(collapse.querySelector('svg[data-motion-state]')).toBeTruthy();
   });
 
   it('expands to the default width after clicking the flow panel control', () => {

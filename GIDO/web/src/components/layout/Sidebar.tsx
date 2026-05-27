@@ -6,23 +6,26 @@ import {
   ChevronRight,
   Activity,
   BookOpen,
-  Code2,
+  CodeXml,
   Gauge,
   LayoutDashboard,
   GitBranch,
   ShieldCheck,
   FileText,
   GitPullRequest,
-  BarChart3,
+  ChartColumn,
   ServerCog,
   Zap,
   Brain,
   FolderOpen,
   Link2,
   Palette,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+  PARENT_HOVER_ATTR,
+  type OnLeave,
+  type ReducedMotion,
+  type Trigger,
+} from "lucide-react-motion";
+import type { ComponentType, ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { useEnginesStatus } from "@/hooks/useEnginesStatus";
 import { useProjectMetrics } from "@/hooks/useProjectMetrics";
@@ -41,10 +44,47 @@ import { useSpec } from "@/hooks/useSpecs";
  * --sidebar-* 토큰 (4-component.css) 사용.
  */
 
+interface SidebarIconProps {
+  className?: string;
+  "aria-hidden"?: boolean | "true" | "false";
+  absoluteStrokeWidth?: boolean;
+  duration?: number;
+  mode?: "draw" | "signature";
+  onLeave?: OnLeave;
+  reducedMotion?: ReducedMotion;
+  stagger?: number;
+  trigger?: Trigger;
+}
+
+type SidebarIcon = ComponentType<SidebarIconProps>;
+
+const motionIconGroupProps = {
+  [PARENT_HOVER_ATTR]: "",
+};
+
+const SIDEBAR_ICON_MOTION = {
+  absoluteStrokeWidth: true,
+  duration: 0.34,
+  mode: "signature",
+  onLeave: "redraw",
+  reducedMotion: "system",
+  stagger: 0.045,
+  trigger: "parent-hover",
+} satisfies Pick<
+  SidebarIconProps,
+  | "absoluteStrokeWidth"
+  | "duration"
+  | "mode"
+  | "onLeave"
+  | "reducedMotion"
+  | "stagger"
+  | "trigger"
+>;
+
 interface NavItem {
   to: string;
-  icon?: LucideIcon;
-  collapsedIcon?: LucideIcon;
+  icon?: SidebarIcon;
+  collapsedIcon?: SidebarIcon;
   label: string;
   badge?: string;
   badgeTone?: "default" | "warning" | "danger" | "success" | "live";
@@ -66,14 +106,14 @@ const NAV_GROUPS: readonly NavGroup[] = [
     items: [
       { to: "/specs", icon: FileText, label: "Spec" },
       { to: "/workflow", icon: GitBranch, label: "Workflow", end: true },
-      { to: "/workflow/code-create", icon: Code2, label: "Code" },
+      { to: "/workflow/code-create", icon: CodeXml, label: "Code" },
       { to: "/workflow/code-review", icon: GitPullRequest, label: "Review" },
     ],
   },
   {
     title: "Analysis & Check",
     items: [
-      { to: "/web-analysis", icon: BarChart3, label: "Web" },
+      { to: "/web-analysis", icon: ChartColumn, label: "Web" },
       { to: "/quality", icon: ShieldCheck, label: "Quality", end: true },
       { to: "/workflow/gate-check", icon: Gauge, label: "Gate" },
     ],
@@ -224,8 +264,13 @@ export function Sidebar({
             borderColor: "var(--border-default)",
             color: "var(--sidebar-fg)",
           }}
+          {...motionIconGroupProps}
         >
-          <ToggleIcon className="h-4 w-4" />
+          <ToggleIcon
+            aria-hidden="true"
+            className="h-4 w-4"
+            {...SIDEBAR_ICON_MOTION}
+          />
         </button>
       )}
 
@@ -413,9 +458,14 @@ function SidebarGroupHeader({
       onClick={onToggle}
       className="flex h-7 w-full items-center justify-between rounded-md px-2 text-[11px] font-semibold uppercase transition-colors hover:bg-white/5"
       style={{ color: "var(--sidebar-fg)" }}
+      {...motionIconGroupProps}
     >
       <span className="truncate">{title}</span>
-      <Icon className="h-3.5 w-3.5 shrink-0" />
+      <Icon
+        aria-hidden="true"
+        className="h-3.5 w-3.5 shrink-0"
+        {...SIDEBAR_ICON_MOTION}
+      />
     </button>
   );
 }
@@ -466,9 +516,14 @@ function SidebarLink({
                 : "3px solid transparent",
             }),
       }}
+      {...motionIconGroupProps}
     >
       {Icon && (
-        <Icon className="h-4 w-4 shrink-0" />
+        <Icon
+          aria-hidden="true"
+          className="h-4 w-4 shrink-0"
+          {...SIDEBAR_ICON_MOTION}
+        />
       )}
       <span className={collapsed ? "sr-only" : undefined}>{item.label}</span>
       {!collapsed && item.badge && (
