@@ -3,6 +3,7 @@ import { KpiCard } from "@/components/dashboard/KpiCard";
 import { useCompliance } from "@/hooks/useCompliance";
 import { useQualityByCategory } from "@/hooks/useQualityByCategory";
 import { useQualityDashboard } from "@/hooks/useQualityDashboard";
+import { formatDecimal, formatPercent } from "@/lib/number-format";
 
 const SEVERITY_COLOR: Record<string, string> = {
   high: "var(--status-danger)",
@@ -35,9 +36,9 @@ export function SecurityPanel() {
   return (
     <section data-testid="security-panel" className="mt-4 space-y-4">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <KpiCard label="결함률" value={String(qd.defect_rate)} icon="AlertTriangle" />
+        <KpiCard label="결함률" value={formatDecimal(qd.defect_rate)} icon="AlertTriangle" />
         <KpiCard label="위반 항목" value={String(violationCount)} icon="ShieldAlert" />
-        <KpiCard label="품질 점수" value={`${Math.round(qd.quality_score)}%`} icon="ShieldCheck" />
+        <KpiCard label="품질 점수" value={formatPercent(qd.quality_score)} icon="ShieldCheck" />
       </div>
 
       {piiFindings.length > 0 && (

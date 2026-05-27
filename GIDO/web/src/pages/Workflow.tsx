@@ -16,6 +16,7 @@ import { useWorkflowTasks } from "@/hooks/useWorkflowTasks";
 import { useWorkflowTrigger } from "@/hooks/useWorkflowTrigger";
 import { useSpec } from "@/hooks/useSpecs";
 import { useQualityTrends } from "@/api/quality";
+import { formatPercent, formatScore, formatUnit } from "@/lib/number-format";
 import type { Column } from "@/components/data-table/DataTable";
 import type { SpecDetail } from "@/types/spec";
 import type { WorkflowItem, WorkflowTask } from "@/api/workflow";
@@ -123,7 +124,7 @@ export default function Workflow() {
         <dl className="space-y-1 text-xs">
           <div className="flex justify-between"><dt>활성</dt><dd>{metrics.active_tasks}</dd></div>
           <div className="flex justify-between"><dt>전체</dt><dd>{metrics.total_workflows}</dd></div>
-          <div className="flex justify-between"><dt>완료율</dt><dd>{metrics.completion_rate}%</dd></div>
+          <div className="flex justify-between"><dt>완료율</dt><dd>{formatPercent(metrics.completion_rate)}</dd></div>
           <div className="flex justify-between"><dt>태스크</dt><dd>{tasksData.tasks.length}건</dd></div>
         </dl>
       ),
@@ -322,8 +323,8 @@ function SpecWorkflowPanel({
         <div className="grid grid-cols-2 xl:grid-cols-5 gap-3">
           <KpiCard label="현재 단계" value={stageDef?.label ?? stageId} delta="" icon={stageDef?.icon ?? "FileText"} />
           <KpiCard label="요구사항" value={String(totalRequirements)} delta={`${implementedRequirements} 구현`} icon="ListChecks" />
-          <KpiCard label="동기화율" value={`${syncRate}%`} delta="" icon="RefreshCw" />
-          <KpiCard label="품질 점수" value={`${qualityScore}점`} delta="" icon="ShieldCheck" />
+          <KpiCard label="동기화율" value={formatPercent(syncRate)} delta="" icon="RefreshCw" />
+          <KpiCard label="품질 점수" value={formatScore(qualityScore)} delta="" icon="ShieldCheck" />
           <KpiCard label="열린 작업" value={String(openTasks.length)} delta={specItem?.status ?? ""} icon="Clock" />
         </div>
       </section>
@@ -447,8 +448,8 @@ function StagePanel({ stageId }: { stageId: string }) {
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
         <KpiCard label="단계 스펙" value={String(stageMeta?.spec_count ?? stageItems.length)} delta="" icon="FileText" />
         <KpiCard label="열린 작업" value={String(openTasks)} delta={completedTasks ? `${completedTasks} 완료` : ""} icon="ListChecks" />
-        <KpiCard label="평균 소요" value={`${stageMeta?.avg_duration_hours ?? 0}h`} delta="" icon="Clock" />
-        <KpiCard label="전체 성공률" value={`${metrics.completion_rate}%`} delta="" icon="ShieldCheck" />
+        <KpiCard label="평균 소요" value={formatUnit(stageMeta?.avg_duration_hours ?? 0, "h")} delta="" icon="Clock" />
+        <KpiCard label="전체 성공률" value={formatPercent(metrics.completion_rate)} delta="" icon="ShieldCheck" />
       </div>
 
       <StagePlaybook stageId={stageId} guidance={stageFocus} tasks={stageTasks} items={stageItems} />
@@ -603,16 +604,16 @@ function WorkflowDashboard({ stageDistribution }: { stageDistribution: { name: s
   const waiting = pipeline.stages
     .filter((stage) => stage.spec_count === 0)
     .length;
-  const reworkRate = Math.max(0, Math.round(100 - metrics.completion_rate));
+  const reworkRate = Math.max(0, 100 - metrics.completion_rate);
 
   const kpis = [
     { label: "전체 진행 중", value: String(metrics.active_tasks), delta: `+${metrics.active_tasks}`, icon: "FileText" },
     { label: "전체 완료", value: String(Math.max(metrics.total_workflows - metrics.active_tasks, 0)), delta: "", icon: "CheckCircle" },
-    { label: "평균 리드타임", value: `${metrics.avg_duration_hours}h`, delta: "", icon: "Clock" },
-    { label: "성공률", value: `${metrics.completion_rate}%`, delta: "", icon: "ShieldCheck" },
+    { label: "평균 리드타임", value: formatUnit(metrics.avg_duration_hours, "h"), delta: "", icon: "Clock" },
+    { label: "성공률", value: formatPercent(metrics.completion_rate), delta: "", icon: "ShieldCheck" },
     { label: "차단된 항목", value: String(blocked), delta: blocked > 0 ? `-${blocked}` : "0", icon: "AlertTriangle" },
     { label: "대기 중", value: String(waiting), delta: "", icon: "Timer" },
-    { label: "재작업 비율", value: `${reworkRate}%`, delta: "", icon: "RefreshCw" },
+    { label: "재작업 비율", value: formatPercent(reworkRate), delta: "", icon: "RefreshCw" },
   ];
 
   const categoryData = pipeline.stages.map((s) => ({

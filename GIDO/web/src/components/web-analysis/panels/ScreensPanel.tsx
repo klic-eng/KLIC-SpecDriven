@@ -1,5 +1,6 @@
 import { DataTable, type Column } from "@/components/data-table/DataTable";
 import { useWebAnalysisScreens } from "@/hooks/useWebAnalysis";
+import { formatPercent } from "@/lib/number-format";
 import type { WebAnalysisScreen } from "@/types/web-analysis";
 import { PanelCard, PanelState, StatusBadge } from "./panelShared";
 
@@ -8,7 +9,7 @@ const columns: Column<WebAnalysisScreen>[] = [
   { key: "name", label: "화면명", sortable: true },
   { key: "type", label: "유형", sortable: true },
   { key: "priority", label: "우선순위" },
-  { key: "wcag_score", label: "WCAG 점수", sortable: true, render: (value) => `${value}%` },
+  { key: "wcag_score", label: "WCAG 점수", sortable: true, render: (value) => formatPercent(Number(value)) },
   { key: "status", label: "상태", render: (value) => <StatusBadge tone={String(value).includes("fail") ? "danger" : "success"}>{String(value)}</StatusBadge> },
 ];
 

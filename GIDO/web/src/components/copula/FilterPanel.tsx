@@ -1,6 +1,7 @@
 // Copula Filter Panel
 
 import { useCopulaStore } from '../../stores/copulaStore';
+import { formatPercent } from '../../lib/number-format';
 import { typeColors } from './layout';
 
 const ALL_TYPES = ['Spec', 'Decision', 'Experiment', 'Pattern', 'Rule', 'Bug', 'Metric', 'Concept', 'Code'];
@@ -33,7 +34,7 @@ export function FilterPanel() {
       ))}
 
       <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-3 mb-2">
-        최소 신뢰도: {Math.round(filters.confidenceMin * 100)}%
+        최소 신뢰도: {formatPercent(filters.confidenceMin * 100)}
       </h3>
       <input
         type="range"

@@ -35,6 +35,7 @@ import { useWorkflowMetrics } from "@/hooks/useWorkflowMetrics";
 import { useWorkflowPipeline } from "@/hooks/useWorkflowPipeline";
 import { useSpecFocus } from "@/contexts/SpecFocusContext";
 import { useSpec } from "@/hooks/useSpecs";
+import { formatPercent } from "@/lib/number-format";
 
 /**
  * Sidebar — gido-ux-refactor Phase 1
@@ -602,9 +603,9 @@ function getBackendBadge(
     case "/workflow/code-review":
       return { badge: String(data.reviewCount), badgeTone: data.reviewCount > 0 ? "warning" : "default" };
     case "/quality":
-      return { badge: `${Math.round(normalizePercent(data.qualityScore))}%`, badgeTone: data.qualityScore >= 80 ? "success" : "warning" };
+      return { badge: formatPercent(normalizePercent(data.qualityScore)), badgeTone: data.qualityScore >= 80 ? "success" : "warning" };
     case "/workflow/gate-check":
-      return { badge: `${Math.round(normalizePercent(data.gatePassRate))}%`, badgeTone: data.gatePassRate >= 80 ? "success" : "warning" };
+      return { badge: formatPercent(normalizePercent(data.gatePassRate)), badgeTone: data.gatePassRate >= 80 ? "success" : "warning" };
     case "/projects":
       return { badge: String(data.projectTotal), badgeTone: "default" };
     default:

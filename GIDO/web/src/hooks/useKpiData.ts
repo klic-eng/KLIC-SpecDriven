@@ -5,6 +5,7 @@
  * 스펙 커버리지, TDD 패스율, 컴플라이언스, 품질 게이트,
  * 진행 중 실험, 보안 이슈, 빌드 안정성, 요구사항 드리프트
  */
+import { formatPercent } from "@/lib/number-format";
 
 export interface KpiDefinition {
   id: string;
@@ -47,15 +48,15 @@ export const KPI_DEFINITIONS: readonly KpiDefinition[] = [
 ] as const;
 
 function pct(numerator: number, denominator: number): string {
-  if (denominator === 0) return "0%";
-  return `${((numerator / denominator) * 100).toFixed(1).replace(/\.0$/, "")}%`;
+  if (denominator === 0) return formatPercent(0);
+  return formatPercent((numerator / denominator) * 100);
 }
 
 export function computeKpiValues(input: KpiInput): KpiValue[] {
   const rawValues: { id: string; value: string }[] = [
     { id: "spec-coverage", value: pct(input.coveredRequirements, input.totalRequirements) },
     { id: "tdd-pass-rate", value: pct(input.passedTests, input.totalTests) },
-    { id: "compliance-score", value: `${Math.round(input.complianceRate * 100)}%` },
+    { id: "compliance-score", value: formatPercent(input.complianceRate * 100) },
     { id: "quality-gate", value: input.qualityGatePassed ? "PASS" : "FAIL" },
     { id: "active-experiments", value: String(input.activeExperiments) },
     { id: "security-issues", value: String(input.securityIssues) },

@@ -30,7 +30,7 @@ function wrapper({ children }: { children: React.ReactNode }) {
 describe("CompliancePanel", () => {
   it("renders overall_score with color tier >= 80", () => {
     render(React.createElement(CompliancePanel), { wrapper });
-    expect(screen.getByTestId("compliance-overall-score")).toHaveTextContent("85");
+    expect(screen.getByTestId("compliance-overall-score")).toHaveTextContent("85.0");
     expect(screen.getByTestId("compliance-overall-score")).toHaveAttribute("data-tier", "good");
   });
 

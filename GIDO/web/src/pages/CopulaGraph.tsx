@@ -8,6 +8,7 @@ import { KpiCard } from "@/components/dashboard/KpiCard";
 import { DonutChart } from "@/components/charts/DonutChart";
 import { copulaApi, type CopulaNode, type GraphResponse } from "@/api/copula";
 import { fetchApi } from "@/api/client";
+import { formatPercent } from "@/lib/number-format";
 
 const NODE_COLORS: Record<string, string> = {
   platform: "var(--brand-primary)",
@@ -202,7 +203,7 @@ export default function CopulaGraph() {
           <KpiCard label="총 노드" value={String(filteredGraph.stats.total_nodes)} delta={activeFilterCount ? `${graph.stats.total_nodes} 원본` : ""} icon="CircleDot" />
           <KpiCard label="관계" value={String(filteredGraph.stats.total_edges)} delta={activeFilterCount ? `${graph.stats.total_edges} 원본` : ""} icon="GitBranch" />
           <KpiCard label="지식 자산" value={String(Object.values(filteredGraph.stats.nodes_by_type).reduce((a, b) => a + b, 0))} delta="" icon="Database" />
-          <KpiCard label="연결 밀도" value={`${Math.round((filteredGraph.stats.total_edges / Math.max(filteredGraph.stats.total_nodes, 1)) * 100)}%`} delta="" icon="Activity" />
+          <KpiCard label="연결 밀도" value={formatPercent((filteredGraph.stats.total_edges / Math.max(filteredGraph.stats.total_nodes, 1)) * 100)} delta="" icon="Activity" />
           <KpiCard label="클러스터 수" value={String(filteredGraph.stats.total_communities || clusters.length)} delta="" icon="Layers" />
           <KpiCard label="최신 지식 업데이트" value="방금 전" delta="" icon="Clock" />
         </div>
@@ -417,7 +418,7 @@ function FilterPanel({
       </label>
 
       <label className="flex flex-col gap-1">
-        <span style={{ color: "var(--text-muted)" }}>최소 신뢰도 {Math.round(minConfidence * 100)}%</span>
+        <span style={{ color: "var(--text-muted)" }}>최소 신뢰도 {formatPercent(minConfidence * 100)}</span>
         <input
           data-testid="copula-filter-confidence"
           type="range"
@@ -759,7 +760,7 @@ function ForceGraph3DPanel({
               <div>
                 <b>{node.label}</b>
                 <br />
-                {node.type} · {Math.round(node.confidence * 100)}%
+                {node.type} · {formatPercent(node.confidence * 100)}
                 <br />
                 {node.summary}
               </div>
@@ -865,7 +866,7 @@ function RightInspector({
             <div key={cluster.id} className="rounded border p-2 text-xs" style={{ borderColor: "var(--border-default)" }}>
               <div className="flex justify-between" style={{ color: "var(--text-primary)" }}>
                 <span>{cluster.name}</span>
-                <span>{Math.round(cluster.density * 100)}%</span>
+                <span>{formatPercent(cluster.density * 100)}</span>
               </div>
               <div className="mt-1" style={{ color: "var(--text-muted)" }}>
                 노드 {cluster.node_count} / 엣지 {cluster.edge_count}

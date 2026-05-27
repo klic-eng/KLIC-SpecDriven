@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useCompliance } from "@/hooks/useCompliance";
+import { formatDecimal } from "@/lib/number-format";
 
 const STATUS_LABELS = {
   pass: "pass",
@@ -46,7 +47,7 @@ export function CompliancePanel() {
             className="mt-2 text-5xl font-semibold tabular-nums"
             style={{ color: scoreTier === "good" ? "var(--status-success)" : scoreTier === "warning" ? "var(--status-warning)" : "var(--status-danger)" }}
           >
-            {Math.round(compliance.overall_score)}
+            {formatDecimal(compliance.overall_score)}
           </div>
         </div>
 
@@ -100,7 +101,7 @@ export function CompliancePanel() {
         <h3 className="mb-2 text-sm font-semibold" style={{ color: "var(--text-primary)" }}>딥페이크 리스크</h3>
         <p className="text-sm" style={{ color: "var(--text-muted)" }}>
           level: <span className="font-semibold" style={{ color: "var(--text-primary)" }}>{compliance.deepfake_risk.level}</span>
-          {" · "}score: {compliance.deepfake_risk.score}
+          {" · "}score: {formatDecimal(compliance.deepfake_risk.score)}
         </p>
         {compliance.deepfake_risk.factors.length > 0 && (
           <ul className="mt-2 list-disc space-y-1 pl-5 text-xs" style={{ color: "var(--text-muted)" }}>

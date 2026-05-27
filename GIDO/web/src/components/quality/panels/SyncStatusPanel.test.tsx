@@ -36,7 +36,7 @@ describe("SyncStatusPanel", () => {
 
   it("renders SyncStatusTree when data is present", () => {
     render(React.createElement(SyncStatusPanel), { wrapper });
-    expect(screen.getByText(/동기화 \(67%\)/)).toBeInTheDocument();
+    expect(screen.getByText(/동기화 \(67\.0%\)/)).toBeInTheDocument();
   });
 
   it("renders empty state when syncResponse is undefined", async () => {

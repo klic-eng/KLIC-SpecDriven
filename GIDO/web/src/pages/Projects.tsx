@@ -23,6 +23,7 @@ import type { Column } from "@/components/data-table/DataTable";
 import { useProjects } from "@/hooks/useProjects";
 import { useProjectMetrics } from "@/hooks/useProjectMetrics";
 import { useProjectTimeline } from "@/hooks/useProjectTimeline";
+import { formatPercent } from "@/lib/number-format";
 
 // Fallback weekly data — replaced by timeline-derived data in ProjectsDashboard when API is available
 const FALLBACK_WEEKLY_DATA = [
@@ -66,7 +67,7 @@ const PROJECT_COLUMNS: Column<ProjectRow>[] = [
               }}
             />
           </div>
-          <span className="text-xs" style={{ color: "var(--text-muted)" }}>{pct}%</span>
+          <span className="text-xs" style={{ color: "var(--text-muted)" }}>{formatPercent(pct)}</span>
         </div>
       );
     },
@@ -183,7 +184,7 @@ function ProjectsDashboard() {
   const onHold = projects.projects.filter((p) => p.status === "review" || p.status === "blocked").length;
   const totalRequirements = timeline.months.reduce((sum, month) => sum + month.task_count, 0);
   const avgProgress = total > 0
-    ? Math.round(projects.projects.reduce((sum, p) => sum + p.progress, 0) / total)
+    ? projects.projects.reduce((sum, p) => sum + p.progress, 0) / total
     : 0;
 
   const handleDialogOpenChange = (open: boolean) => {
@@ -201,7 +202,7 @@ function ProjectsDashboard() {
     { label: "완료됨", value: String(completed), delta: "", icon: "CheckCircle" },
     { label: "보류 중", value: String(onHold), delta: "", icon: "AlertTriangle" },
     { label: "총 요구사항", value: String(totalRequirements), delta: "", icon: "ListChecks" },
-    { label: "구현 완료율", value: `${avgProgress}%`, delta: "", icon: "ShieldCheck" },
+    { label: "구현 완료율", value: formatPercent(avgProgress), delta: "", icon: "ShieldCheck" },
     { label: "평균 리드타임", value: "18.4h", delta: "", icon: "Clock" },
     { label: "품질 게이트 통과율", value: "92.1%", delta: "", icon: "BadgeCheck" },
   ];
@@ -221,7 +222,7 @@ function ProjectsDashboard() {
     tasks: m.task_count,
   }));
 
-  const progressPct = total > 0 ? Math.round((completed / total) * 100) : 0;
+  const progressPct = total > 0 ? (completed / total) * 100 : 0;
 
   // Derive bar chart data from timeline when available, otherwise use fallback
   const weeklyData = timeline.months.length > 0

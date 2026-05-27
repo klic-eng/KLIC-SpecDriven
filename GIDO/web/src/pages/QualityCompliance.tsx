@@ -9,6 +9,7 @@ import { QualityOverviewPanel } from "@/components/quality/panels/QualityOvervie
 import { SecurityPanel } from "@/components/quality/panels/SecurityPanel";
 import { SyncStatusPanel } from "@/components/quality/panels/SyncStatusPanel";
 import { useQualityDashboard, useQualitySync } from "@/hooks/useQualityDashboard";
+import { formatPercent } from "@/lib/number-format";
 
 const TAB_ITEMS = [
   { id: "quality", label: "품질", icon: ShieldCheck },
@@ -28,8 +29,8 @@ export default function QualityCompliance() {
 
   const essentialKpis = [
     { label: "전체 요구사항", value: String(qd.total_requirements), icon: "FileText" },
-    { label: "테스트 통과율", value: `${Math.round(qd.pass_rate)}%`, icon: "FlaskConical" },
-    { label: "컴플라이언스", value: `${Math.round(qd.compliance_rate)}%`, icon: "Shield" },
+    { label: "테스트 통과율", value: formatPercent(qd.pass_rate), icon: "FlaskConical" },
+    { label: "컴플라이언스", value: formatPercent(qd.compliance_rate), icon: "Shield" },
     { label: "품질 게이트", value: qd.quality_score >= 80 ? "통과" : "실패", icon: "ShieldCheck" },
   ];
 

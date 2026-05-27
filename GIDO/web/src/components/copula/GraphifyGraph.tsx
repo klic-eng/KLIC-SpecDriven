@@ -6,6 +6,7 @@ import { Network } from 'vis-network';
 import { DataSet } from 'vis-data';
 import { useTheme } from '../../hooks/useTheme';
 import type { CopulaNode, CopulaEdge, Community } from '../../api/copula';
+import { formatPercent } from '../../lib/number-format';
 
 interface Props {
   nodes: CopulaNode[];
@@ -122,7 +123,7 @@ export function GraphifyGraph({ nodes, edges, communities }: Props) {
         return {
           id: n.id,
           label: compactLabel.length > 30 ? compactLabel.slice(0, 30) + '…' : compactLabel,
-          title: `<b>${compactLabel}</b><br/>${n.node_type} · ${Math.round(n.confidence_score * 100)}%<br/><span style="color:#888">${n.summary.slice(0, 80)}</span><br/><span style="color:#94a3b8">${compactMeta}</span>`,
+          title: `<b>${compactLabel}</b><br/>${n.node_type} · ${formatPercent(n.confidence_score * 100)}<br/><span style="color:#888">${n.summary.slice(0, 80)}</span><br/><span style="color:#94a3b8">${compactMeta}</span>`,
           color: {
             background: nodeColorMap[n.id] || '#6b7280',
             border: nodeColorMap[n.id] || '#6b7280',
@@ -186,7 +187,7 @@ export function GraphifyGraph({ nodes, edges, communities }: Props) {
             label: getCompactLabel(node),
             meta: getCompactMeta(node),
             type: node.node_type,
-            detail: `Confidence: ${Math.round(node.confidence_score * 100)}% · Degree: ${deg}${com ? ` · Community: ${com.label}` : ''}\n\n${node.summary}`,
+            detail: `Confidence: ${formatPercent(node.confidence_score * 100)} · Degree: ${deg}${com ? ` · Community: ${com.label}` : ''}\n\n${node.summary}`,
           });
         }
       } else {

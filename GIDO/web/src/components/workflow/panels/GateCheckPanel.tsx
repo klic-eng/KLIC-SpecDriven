@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useSpecs } from "@/hooks/useSpecs";
+import { formatPercent, formatScore } from "@/lib/number-format";
 import { KpiGrid, PanelShell, QualityBar } from "./panelUtils";
 
 const GATES = ["K-TDD-001", "K-SEC-001", "K-LAW_024", "TRUST5 ≥ 80"] as const;
@@ -9,8 +10,8 @@ export function GateCheckPanel() {
   const { data } = useSpecs({ status: "implemented" });
   const implemented = data?.specs ?? [];
   const specs = implemented.filter((spec) => spec.quality_score < 80);
-  const avg = specs.length === 0 ? 100 : Math.round(specs.reduce((sum, spec) => sum + spec.quality_score, 0) / specs.length);
-  const passRate = implemented.length === 0 ? 100 : Math.round(((implemented.length - specs.length) / implemented.length) * 100);
+  const avg = specs.length === 0 ? 100 : specs.reduce((sum, spec) => sum + spec.quality_score, 0) / specs.length;
+  const passRate = implemented.length === 0 ? 100 : ((implemented.length - specs.length) / implemented.length) * 100;
 
   return (
     <PanelShell
@@ -21,8 +22,8 @@ export function GateCheckPanel() {
       <KpiGrid
         items={[
           { label: "게이트 대기", value: String(specs.length), icon: "FileText" },
-          { label: "평균 품질", value: `${avg}점`, icon: "ShieldCheck" },
-          { label: "통과율", value: `${passRate}%`, icon: "CheckCircle" },
+          { label: "평균 품질", value: formatScore(avg), icon: "ShieldCheck" },
+          { label: "통과율", value: formatPercent(passRate), icon: "CheckCircle" },
           { label: "미통과", value: String(specs.length), icon: "AlertTriangle" },
         ]}
       />

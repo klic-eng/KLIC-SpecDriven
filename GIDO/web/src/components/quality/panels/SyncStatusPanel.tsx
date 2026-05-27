@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { SyncStatusTree, type SyncNode } from "@/components/charts/SyncStatusTree";
 import { KpiCard } from "@/components/dashboard/KpiCard";
 import { useSync } from "@/hooks/useSync";
+import { formatPercent } from "@/lib/number-format";
 
 export function SyncStatusPanel() {
   const { data: syncResponse, isLoading, isError } = useSync();
@@ -24,7 +25,7 @@ export function SyncStatusPanel() {
     const rate = normalizeRate(syncResponse.status.rate);
     return [{
       id: "sync-root",
-      label: `동기화 (${Math.round(rate)}%)`,
+      label: `동기화 (${formatPercent(rate)})`,
       status: rate >= 90 ? "synced" : rate >= 70 ? "pending" : "error",
       children,
     }];
@@ -47,7 +48,7 @@ export function SyncStatusPanel() {
   return (
     <section data-testid="sync-status-panel" className="mt-4 space-y-4">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <KpiCard label="동기화율" value={`${Math.round(rate)}%`} icon="RefreshCw" />
+        <KpiCard label="동기화율" value={formatPercent(rate)} icon="RefreshCw" />
         <KpiCard label="구현됨" value={String(syncResponse.implemented.length)} icon="CheckCircle" />
         <KpiCard label="미구현" value={String(syncResponse.missing.length)} icon="AlertTriangle" />
         <KpiCard label="Orphan" value={String(syncResponse.orphans.length)} icon="GitPullRequest" />

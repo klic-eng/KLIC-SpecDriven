@@ -7,6 +7,7 @@ import { useQualityByCategory } from "@/hooks/useQualityByCategory";
 import { useQualityDashboard } from "@/hooks/useQualityDashboard";
 import { useSpecMetrics } from "@/hooks/useSpecMetrics";
 import { useSpecs } from "@/hooks/useSpecs";
+import { formatDecimal, formatPercent } from "@/lib/number-format";
 
 interface SpecRow extends Record<string, unknown> {
   id: string;
@@ -22,7 +23,7 @@ const SPEC_COLUMNS: Column<SpecRow>[] = [
   { key: "name", label: "이름", sortable: true },
   { key: "category", label: "카테고리", sortable: true },
   { key: "status", label: "상태" },
-  { key: "coverage", label: "커버리지", sortable: true },
+  { key: "coverage", label: "커버리지", sortable: true, render: (value) => formatPercent(Number(value)) },
   { key: "updated", label: "수정일", sortable: true },
 ];
 
@@ -45,7 +46,7 @@ export function QualityOverviewPanel() {
           : spec.status === "implemented"
             ? "closed"
             : "draft",
-      coverage: Math.round(spec.quality_score),
+      coverage: spec.quality_score,
       updated: spec.updated_at,
     }));
   }, [specsResponse]);
@@ -54,7 +55,7 @@ export function QualityOverviewPanel() {
   // and shown across all tabs. Quality tab keeps 2 secondary KPIs as detail context.
   const quickStats = [
     { label: "커버됨", value: String(qd.covered_requirements), icon: "CheckCircle" },
-    { label: "드리프트 점수", value: String(qd.defect_rate), icon: "TrendingUp" },
+    { label: "드리프트 점수", value: formatDecimal(qd.defect_rate), icon: "TrendingUp" },
   ];
 
   const statusData = [

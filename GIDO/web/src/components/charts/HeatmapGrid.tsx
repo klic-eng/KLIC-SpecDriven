@@ -1,3 +1,5 @@
+import { formatPercent } from "@/lib/number-format";
+
 interface HeatmapCell {
   row: string;
   col: string;
@@ -101,7 +103,7 @@ function HeatmapRow({
               color: 'var(--bg-base)',
             }}
           >
-            {cell ? `${Math.round(value * 100)}%` : '—'}
+            {cell ? formatPercent(value * 100) : '—'}
           </div>
         );
       })}

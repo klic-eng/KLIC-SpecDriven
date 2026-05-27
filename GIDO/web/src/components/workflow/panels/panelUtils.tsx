@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { KpiCard } from "@/components/dashboard/KpiCard";
+import { formatDecimal } from "@/lib/number-format";
 import type { SpecSummary } from "@/types/spec";
 import type React from "react";
 
@@ -48,13 +49,13 @@ export function EmptyState({ message }: { message: string }) {
 }
 
 export function QualityBar({ value }: { value: number }) {
-  const pct = Math.max(0, Math.min(100, Math.round(value)));
+  const pct = Math.max(0, Math.min(100, value));
   const color = pct >= 80 ? "var(--status-success)" : pct >= 60 ? "var(--status-warning)" : "var(--status-danger)";
   return (
     <div className="min-w-[8rem]">
       <div className="flex items-center justify-between text-xs">
         <span style={{ color: "var(--text-muted)" }}>TRUST5</span>
-        <span style={{ color }}>{pct}</span>
+        <span style={{ color }}>{formatDecimal(pct)}</span>
       </div>
       <div className="mt-1 h-2 overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-inset)" }}>
         <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: color }} />
@@ -70,8 +71,8 @@ export function specComplexity(specs: SpecSummary[]): string {
 }
 
 export function avgQuality(specs: SpecSummary[]): string {
-  if (specs.length === 0) return "0";
-  return String(Math.round(specs.reduce((sum, spec) => sum + spec.quality_score, 0) / specs.length));
+  if (specs.length === 0) return formatDecimal(0);
+  return formatDecimal(specs.reduce((sum, spec) => sum + spec.quality_score, 0) / specs.length);
 }
 
 export function priorityLabel(priority: string): string {

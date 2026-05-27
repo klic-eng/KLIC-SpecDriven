@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getPatterns, museKeys } from '../api/muse';
 import { PatternCard } from '../components/muse/PatternCard';
 import { Filter, Search } from 'lucide-react';
+import { formatPercent } from '../lib/number-format';
 
 const DOMAINS = [
   'code-style', 'testing', 'git', 'debugging',
@@ -53,7 +54,7 @@ export function MusePatterns() {
 
           <div className="flex items-center gap-2">
             <label className="text-sm text-gray-600 dark:text-gray-400">
-              최소 신뢰도: {(minConfidence * 100).toFixed(0)}%
+              최소 신뢰도: {formatPercent(minConfidence * 100)}
             </label>
             <input
               type="range"

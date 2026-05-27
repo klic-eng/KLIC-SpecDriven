@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
 import clsx from 'clsx';
 import { fetchApi } from '../../api/client';
+import { formatPercent } from '../../lib/number-format';
 
 export interface QualityGateStatus {
   passed: boolean;
@@ -148,7 +149,7 @@ export function QualityGateWidget({ refetchInterval = 30000 }: QualityGateWidget
                     : 'text-red-600 dark:text-red-400'
               )}
             >
-              {(trust_score * 100).toFixed(0)}%
+              {formatPercent(trust_score * 100)}
             </span>
           </div>
 

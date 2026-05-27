@@ -1,5 +1,6 @@
 import { KpiCard } from "@/components/dashboard/KpiCard";
 import { useWebAnalysisWcag } from "@/hooks/useWebAnalysis";
+import { formatPercent } from "@/lib/number-format";
 import { PanelCard, PanelState } from "./panelShared";
 
 export function WcagPanel() {
@@ -8,13 +9,13 @@ export function WcagPanel() {
   if (isLoading) return <PanelState>WCAG 결과를 불러오는 중입니다.</PanelState>;
   if (isError || !data) return <PanelState>WCAG 결과를 가져올 수 없습니다.</PanelState>;
 
-  const passRate = data.total > 0 ? Math.round((data.passed / data.total) * 100) : 0;
+  const passRate = data.total > 0 ? (data.passed / data.total) * 100 : 0;
 
   return (
     <div className="space-y-4">
       <section className="grid grid-cols-2 xl:grid-cols-4 gap-3">
         <KpiCard label="전체 항목" value={`${data.total}`} icon="ListChecks" />
-        <KpiCard label="준수" value={`${data.passed}`} delta={`${passRate}%`} icon="CheckCircle" />
+        <KpiCard label="준수" value={`${data.passed}`} delta={formatPercent(passRate)} icon="CheckCircle" />
         <KpiCard label="부분 준수" value={`${data.partial}`} icon="ShieldAlert" />
         <KpiCard label="미준수" value={`${data.failed}`} icon="AlertTriangle" />
       </section>

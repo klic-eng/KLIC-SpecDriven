@@ -1,12 +1,13 @@
 import { CircularProgress } from "@/components/charts/CircularProgress";
 import { DataTable, type Column } from "@/components/data-table/DataTable";
 import { useWebAnalysisDesignSystem } from "@/hooks/useWebAnalysis";
+import { formatPercent } from "@/lib/number-format";
 import type { WebAnalysisDesignCheck } from "@/types/web-analysis";
 import { PanelCard, PanelState, StatusBadge } from "./panelShared";
 
 const columns: Column<WebAnalysisDesignCheck>[] = [
   { key: "name", label: "검사 항목", sortable: true },
-  { key: "score", label: "점수", sortable: true, render: (value) => `${value}%` },
+  { key: "score", label: "점수", sortable: true, render: (value) => formatPercent(Number(value)) },
   { key: "status", label: "상태", render: (value) => <StatusBadge tone={String(value).includes("pass") ? "success" : "warning"}>{String(value)}</StatusBadge> },
 ];
 

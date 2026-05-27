@@ -17,6 +17,7 @@ import { useEnginesStatus } from "@/hooks/useEnginesStatus";
 import { useGap } from "@/hooks/useGap";
 import { useFocusedSpecData } from "@/hooks/useFocusedSpecData";
 import { fetchApi } from "@/api/client";
+import { formatDecimal, formatPercent, formatSignedDecimal } from "@/lib/number-format";
 import type { Column } from "@/components/data-table/DataTable";
 
 // TODO: replace with trends API — useQualityTrends is per-spec; need aggregated dashboard trends endpoint
@@ -52,7 +53,7 @@ const RECENT_COLUMNS: Column<RecentSpec>[] = [
   { key: "id", label: "ID", sortable: true },
   { key: "name", label: "이름", sortable: true },
   { key: "status", label: "상태" },
-  { key: "coverage", label: "커버리지", sortable: true },
+  { key: "coverage", label: "커버리지", sortable: true, render: (value) => formatPercent(Number(value)) },
   { key: "updated", label: "수정일", sortable: true },
 ];
 
@@ -218,7 +219,7 @@ export default function Overview() {
       id: spec.id,
       name: spec.title,
       status: spec.status,
-      coverage: Math.round(spec.quality_score),
+      coverage: spec.quality_score,
       updated: spec.updated_at,
     }));
   }, [dash.recent_specs]);
@@ -226,8 +227,8 @@ export default function Overview() {
   const kpiCards = kpiData.kpis.map((kpi) => ({
     key: kpi.id,
     label: kpi.label,
-    value: kpi.unit === "%" ? `${kpi.value}${kpi.unit}` : String(kpi.value),
-    delta: kpi.delta > 0 ? `+${kpi.delta}` : String(kpi.delta),
+    value: kpi.unit === "%" ? formatPercent(kpi.value) : String(kpi.value),
+    delta: kpi.unit === "%" ? `${formatSignedDecimal(kpi.delta)}%` : kpi.delta > 0 ? `+${kpi.delta}` : String(kpi.delta),
     trendArrow: (["up", "down", "flat"].includes(kpi.trend)
       ? kpi.trend
       : "flat") as "up" | "down" | "flat",
@@ -247,7 +248,7 @@ export default function Overview() {
     { name: "RFP", value: metricsData.tier_distribution.rfp, color: "var(--gido-red)" },
   ];
 
-  const overallHealth = Math.round(metricsData.compliance_rate);
+  const overallHealth = metricsData.compliance_rate;
   const riskData = [
     { category: "A01", count: dash.compliance.violations, warning: dash.compliance.warnings },
     { category: "A03", count: Math.max(Math.round(dash.compliance.violations / 2), 0), warning: 2 },
@@ -274,12 +275,12 @@ export default function Overview() {
     const q = specDetail.quality;
     const t = q?.trust10;
     return [
-      { key: "coverage", label: "커버리지", value: `${Math.round(q?.overall_score ?? specDetail.sync_status?.rate ?? 0)}%` },
-      { key: "quality", label: "품질 점수", value: `${Math.round(q?.overall_score ?? 0)}%` },
+      { key: "coverage", label: "커버리지", value: formatPercent(q?.overall_score ?? specDetail.sync_status?.rate ?? 0) },
+      { key: "quality", label: "품질 점수", value: formatPercent(q?.overall_score ?? 0) },
       { key: "tested", label: "테스트", value: String((t?.tested ?? 0) > 0 ? "PASS" : "N/A") },
       { key: "secured", label: "보안", value: String((t?.secured ?? 0) > 0 ? "PASS" : "N/A") },
       { key: "reqs", label: "요구사항", value: String(specDetail.requirements?.length ?? 0) },
-      { key: "sync", label: "싱크율", value: `${Math.round(specDetail.sync_status?.rate ?? 0)}%` },
+      { key: "sync", label: "싱크율", value: formatPercent(specDetail.sync_status?.rate ?? 0) },
       { key: "implemented", label: "구현됨", value: String(specDetail.sync_status?.implemented ?? 0) },
       { key: "missing", label: "미구현", value: String(specDetail.sync_status?.missing ?? 0) },
     ];
@@ -315,7 +316,7 @@ export default function Overview() {
       title: "품질 점수",
       content: (
         <div className="flex flex-col items-center gap-2">
-          <CircularProgress value={Math.round(specDetail.quality?.overall_score ?? 0)} label="TRUST10" size={100} />
+          <CircularProgress value={specDetail.quality?.overall_score ?? 0} label="TRUST10" size={100} />
         </div>
       ),
     },
@@ -396,7 +397,7 @@ export default function Overview() {
                 </Panel>
               </div>
               <div className="flex flex-col items-center justify-center gap-4">
-                <CircularProgress value={Math.round(specDetail.quality?.overall_score ?? 0)} label="전체 상태" size={140} />
+                <CircularProgress value={specDetail.quality?.overall_score ?? 0} label="전체 상태" size={140} />
               </div>
             </div>
 
@@ -422,7 +423,7 @@ export default function Overview() {
             <section className="grid grid-cols-1 xl:grid-cols-3 gap-4">
               <Panel title="준수 현황 (스펙)">
                 <div className="grid grid-cols-2 gap-3">
-                  <CircularProgress value={Math.round(specDetail.sync_status?.rate ?? 0)} label="싱크율" size={130} />
+                  <CircularProgress value={specDetail.sync_status?.rate ?? 0} label="싱크율" size={130} />
                   <div className="space-y-2 text-xs">
                     <DenseMetric label="구현됨" value={String(specDetail.sync_status?.implemented ?? 0)} tone="success" />
                     <DenseMetric label="미구현" value={String(specDetail.sync_status?.missing ?? 0)} tone="danger" />
@@ -433,7 +434,7 @@ export default function Overview() {
               <Panel title="갭 분석">
                 {specGap ? (
                   <div className="grid grid-cols-2 gap-3">
-                    <CircularProgress value={Math.round(specGap.match_rate)} label="일치율" size={130} />
+                    <CircularProgress value={specGap.match_rate} label="일치율" size={130} />
                     <div className="space-y-2 text-xs">
                       <DenseMetric label="구현" value={String(specGap.implemented)} tone="success" />
                       <DenseMetric label="전체" value={String(specGap.total)} />
@@ -506,14 +507,14 @@ export default function Overview() {
             <section className="grid grid-cols-1 xl:grid-cols-3 gap-4">
               <Panel title="규제 준수 현황 (K-LAW)">
                 <div className="grid grid-cols-2 gap-3">
-                  <CircularProgress value={Math.round(dash.compliance.rate)} label="전체 준수율" size={130} />
+                  <CircularProgress value={dash.compliance.rate} label="전체 준수율" size={130} />
                   <div className="space-y-2 text-xs">
                     {["개인정보 처리", "데이터 거버넌스", "AI 안전성", "이용자 보호"].map((label, index) => {
-                      const value = Math.max(Math.round(dash.compliance.rate) - index * 2, 0);
+                      const value = Math.max(dash.compliance.rate - index * 2, 0);
                       return (
                         <div key={label}>
                           <div className="flex justify-between" style={{ color: "var(--text-secondary)" }}>
-                            <span>{label}</span><span>{value}/100</span>
+                            <span>{label}</span><span>{formatDecimal(value)}/100</span>
                           </div>
                           <div className="h-1.5 rounded" style={{ backgroundColor: "var(--bg-inset)" }}>
                             <div className="h-full rounded" style={{ width: `${value}%`, backgroundColor: "var(--status-success)" }} />
@@ -535,7 +536,7 @@ export default function Overview() {
                   </div>
                   <div className="grid grid-cols-3 gap-2">
                     <DenseMetric label="MUSE 패턴" value={String(dash.project.requirements_count)} tone="success" />
-                    <DenseMetric label="재사용률" value={`${Math.round(dash.sync.rate)}%`} />
+                    <DenseMetric label="재사용률" value={formatPercent(dash.sync.rate)} />
                     <DenseMetric label="Copula 밀도" value="0.78" />
                   </div>
                 </div>
@@ -551,7 +552,7 @@ export default function Overview() {
                 <div className="grid grid-cols-2 gap-3">
                   <DenseMetric label="복잡도" value="18.7" />
                   <DenseMetric label="중복률" value="3.2%" />
-                  <DenseMetric label="테스트 커버리지" value={`${Math.round(dash.sync.rate)}%`} tone={dash.sync.rate >= 80 ? "success" : "warning"} />
+                  <DenseMetric label="테스트 커버리지" value={formatPercent(dash.sync.rate)} tone={dash.sync.rate >= 80 ? "success" : "warning"} />
                   <DenseMetric label="코드 스멜" value={String(Math.max(dash.compliance.violations - 1, 0))} tone="warning" />
                 </div>
               </Panel>
@@ -570,8 +571,8 @@ export default function Overview() {
 
               <Panel title="시스템 상태">
                 <div className="grid grid-cols-2 gap-3">
-                  <CircularProgress value={Math.round(systemData.cpu_percent)} label="CPU" size={110} />
-                  <CircularProgress value={Math.round(systemData.memory_percent)} label="메모리" size={110} />
+                  <CircularProgress value={systemData.cpu_percent} label="CPU" size={110} />
+                  <CircularProgress value={systemData.memory_percent} label="메모리" size={110} />
                   <CircularProgress value={31} label="디스크" size={110} />
                   <DenseMetric label="네트워크" value={`${Math.round(systemData.network_mbps || 128)} Mbps`} />
                 </div>
@@ -591,7 +592,7 @@ export default function Overview() {
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   <DenseMetric label="MUSE 패턴" value={String(dash.project.requirements_count)} tone="success" />
-                  <DenseMetric label="재사용률" value={`${Math.round(dash.sync.rate)}%`} />
+                  <DenseMetric label="재사용률" value={formatPercent(dash.sync.rate)} />
                   <DenseMetric label="Copula 밀도" value="0.78" />
                 </div>
               </div>
@@ -599,8 +600,8 @@ export default function Overview() {
 
             <Panel title="시스템 상태">
               <div className="grid grid-cols-2 gap-3">
-                <CircularProgress value={Math.round(systemData.cpu_percent)} label="CPU" size={110} />
-                <CircularProgress value={Math.round(systemData.memory_percent)} label="메모리" size={110} />
+                <CircularProgress value={systemData.cpu_percent} label="CPU" size={110} />
+                <CircularProgress value={systemData.memory_percent} label="메모리" size={110} />
                 <CircularProgress value={31} label="디스크" size={110} />
                 <DenseMetric label="네트워크" value={`${Math.round(systemData.network_mbps || 128)} Mbps`} />
               </div>

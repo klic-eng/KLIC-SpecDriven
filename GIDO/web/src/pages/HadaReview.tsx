@@ -11,6 +11,7 @@ import {
   type AgentType,
   type ReviewTargetType,
 } from '../api/hada';
+import { formatPercent } from '../lib/number-format';
 
 // 에이전트 정보
 const AGENTS = [
@@ -255,7 +256,7 @@ function ReviewDetail({ review, onClose }: { review: HadaReview; onClose: () => 
               {review.guardrail.passed ? '🟢 PASS' : '⚠️ NEEDS_REVIEW'}
             </div>
             <div className="text-lg">
-              점수: {Math.round(review.guardrail.score * 100)}%
+              점수: {formatPercent(review.guardrail.score * 100)}
             </div>
           </div>
           {review.guardrail.blockers.length > 0 && (

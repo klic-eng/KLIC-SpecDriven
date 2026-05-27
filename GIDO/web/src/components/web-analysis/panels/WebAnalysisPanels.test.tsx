@@ -84,7 +84,7 @@ describe("WebAnalysis panels", () => {
   it("renders screens table", () => {
     renderPanel(<ScreensPanel />);
     expect(screen.getByText("로그인")).toBeInTheDocument();
-    expect(screen.getByText("92%")).toBeInTheDocument();
+    expect(screen.getByText("92.0%")).toBeInTheDocument();
   });
 
   it("renders WCAG summary", () => {
@@ -124,6 +124,6 @@ describe("WebAnalysis panels", () => {
   it("composes the report from status, wcag, and usability data", () => {
     renderPanel(<ReportPanel />);
     expect(screen.getByText("요약 리포트")).toBeInTheDocument();
-    expect(screen.getByText("70%")).toBeInTheDocument();
+    expect(screen.getByText("70.0%")).toBeInTheDocument();
   });
 });

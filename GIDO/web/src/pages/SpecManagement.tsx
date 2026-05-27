@@ -9,6 +9,7 @@ import { LineChart } from "@/components/charts/LineChart";
 import { RightSidebar } from "@/components/layout/RightSidebar";
 import { useSpecMetrics } from "@/hooks/useSpecMetrics";
 import { useSpecs, useSpec } from "@/hooks/useSpecs";
+import { formatPercent } from "@/lib/number-format";
 import type { SpecSummary } from "@/types/spec";
 import { Search, X } from "lucide-react";
 
@@ -77,7 +78,7 @@ const COLUMNS: Column<SpecRow>[] = [
               }}
             />
           </div>
-          <span className="text-xs" style={{ color: "var(--text-muted)" }}>{pct}%</span>
+          <span className="text-xs" style={{ color: "var(--text-muted)" }}>{formatPercent(pct)}</span>
         </div>
       );
     },
@@ -121,7 +122,7 @@ function specToRow(spec: SpecSummary): SpecRow {
     domain: spec.tags[0] ?? spec.tier,
     tier: spec.tier,
     requirements: spec.requirements.total,
-    implementation: Math.round(spec.quality_score),
+    implementation: spec.quality_score,
     validation: statusLabel(spec),
     updated: spec.updated_at,
     author: "System",
@@ -224,7 +225,7 @@ export default function SpecManagement() {
     { label: "전체 스펙", value: String(metrics.total), icon: "FileText" },
     { label: "총 요구사항", value: String(totalReqs), icon: "ListChecks" },
     { label: "구현 완료", value: String(implementedReqs), icon: "CheckCircle" },
-    { label: "검증 통과", value: `${metrics.quality_score}%`, icon: "ShieldCheck" },
+    { label: "검증 통과", value: formatPercent(metrics.quality_score), icon: "ShieldCheck" },
     { label: "미구현 요구사항", value: String(missingReqs), icon: "AlertTriangle" },
     { label: "변경 요청", value: String(reviewCount), icon: "GitPullRequest" },
     { label: "스펙 복잡도", value: `${Math.round(totalReqs / Math.max(metrics.total, 1))}`, icon: "Activity" },
@@ -258,7 +259,7 @@ export default function SpecManagement() {
   const trendData = specs.slice(0, 8).map((spec, index) => ({
     day: `D-${specs.length - index}`,
     activity: spec.requirements.total,
-    coverage: Math.round(spec.quality_score),
+    coverage: spec.quality_score,
   }));
 
   const selectedSummary = selected

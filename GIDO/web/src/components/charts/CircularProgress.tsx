@@ -1,3 +1,5 @@
+import { formatPercent } from "@/lib/number-format";
+
 interface CircularProgressProps {
   value: number;
   max?: number;
@@ -26,7 +28,8 @@ export function CircularProgress({
   subtitle,
 }: CircularProgressProps) {
   const clamped = Math.min(Math.max(value, 0), max);
-  const percent = Math.round((clamped / max) * 100);
+  const percent = (clamped / max) * 100;
+  const percentLabel = formatPercent(percent);
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (percent / 100) * circumference;
@@ -43,7 +46,7 @@ export function CircularProgress({
         height={size}
         viewBox={`0 0 ${size} ${size}`}
         role="img"
-        aria-label={`${label} ${percent}%`}
+        aria-label={`${label} ${percentLabel}`}
       >
         <circle
           cx={center}
@@ -77,7 +80,7 @@ export function CircularProgress({
             className="text-sm font-bold"
             fill="var(--text-primary)"
           >
-            {percent}%
+            {percentLabel}
           </text>
         )}
       </svg>

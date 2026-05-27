@@ -27,8 +27,8 @@ describe('HeatmapGrid', () => {
 
   it('renders cell values as percentage', () => {
     render(<HeatmapGrid data={SAMPLE_DATA} />);
-    expect(screen.getByText('92%')).toBeInTheDocument();
-    expect(screen.getByText('65%')).toBeInTheDocument();
+    expect(screen.getByText('92.0%')).toBeInTheDocument();
+    expect(screen.getByText('65.0%')).toBeInTheDocument();
   });
 
   it('renders without title when omitted', () => {

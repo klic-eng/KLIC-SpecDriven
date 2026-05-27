@@ -55,11 +55,11 @@ describe("useKpiData", () => {
     expect(values).toHaveLength(8);
 
     const specCov = values.find((v) => v.id === "spec-coverage");
-    expect(specCov?.value).toBe("87%");
+    expect(specCov?.value).toBe("87.0%");
     expect(specCov?.delta).toBeUndefined();
 
     const tdd = values.find((v) => v.id === "tdd-pass-rate");
-    expect(tdd?.value).toBe("94%");
+    expect(tdd?.value).toBe("94.0%");
 
     const sec = values.find((v) => v.id === "security-issues");
     expect(sec?.value).toBe("0");
@@ -82,6 +82,6 @@ describe("useKpiData", () => {
 
     const values = computeKpiValues(input);
     const specCov = values.find((v) => v.id === "spec-coverage");
-    expect(specCov?.value).toBe("0%");
+    expect(specCov?.value).toBe("0.0%");
   });
 });

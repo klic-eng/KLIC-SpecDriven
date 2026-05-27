@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { HeatmapGrid } from "@/components/charts/HeatmapGrid";
 import { KpiCard } from "@/components/dashboard/KpiCard";
 import { useGap } from "@/hooks/useGap";
+import { formatPercent } from "@/lib/number-format";
 
 interface MissingRow {
   spec: string;
@@ -45,7 +46,7 @@ export function GapAnalysisPanel() {
     <section data-testid="gap-analysis-panel" className="mt-4 space-y-4">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         <KpiCard label="전체 갭" value={String(totalGap)} icon="AlertTriangle" />
-        <KpiCard label="커버리지율" value={`${Math.round(gapResponse.overall_rate)}%`} icon="BarChart3" />
+        <KpiCard label="커버리지율" value={formatPercent(gapResponse.overall_rate)} icon="BarChart3" />
         <KpiCard label="미구현 수" value={String(missingRows.length)} icon="FileText" />
       </div>
 
