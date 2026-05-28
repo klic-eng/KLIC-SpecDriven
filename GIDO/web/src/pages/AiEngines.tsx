@@ -686,9 +686,9 @@ function SponteAutonomousLoopDashboard({ dashboard }: { dashboard: EngineDashboa
   const corpus = loop.nodes.find((node) => node.id === "corpus") ?? fallbackLoopNode("corpus");
   const veritas = loop.nodes.find((node) => node.id === "veritas") ?? fallbackLoopNode("veritas");
   const nodes = [
-    { ...ratio, x: 126, y: 112, radius: 42 },
-    { ...corpus, x: 398, y: 112, radius: 42 },
-    { ...veritas, x: 262, y: 270, radius: 42 },
+    { ...ratio, x: 245, y: 80, radius: 42 },
+    { ...corpus, x: 120, y: 278, radius: 42 },
+    { ...veritas, x: 370, y: 278, radius: 42 },
   ];
   const statusTone = loopStatusTone(loop.status);
 
@@ -756,16 +756,16 @@ function SponteAutonomousLoopDashboard({ dashboard }: { dashboard: EngineDashboa
                 <feMergeNode in="SourceGraphic" />
               </feMerge>
             </filter>
-            <linearGradient id="ratioCorpusGradient" x1="170" y1="96" x2="354" y2="96" gradientUnits="userSpaceOnUse">
+            <linearGradient id="ratioVeritasGradient" x1="275" y1="108" x2="342" y2="248" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stopColor="#a855f7" />
-              <stop offset="100%" stopColor="#38bdf8" />
-            </linearGradient>
-            <linearGradient id="corpusVeritasGradient" x1="382" y1="154" x2="306" y2="266" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#38bdf8" />
               <stop offset="100%" stopColor="#22c55e" />
             </linearGradient>
-            <linearGradient id="veritasRatioGradient" x1="220" y1="266" x2="98" y2="146" gradientUnits="userSpaceOnUse">
+            <linearGradient id="veritasCorpusGradient" x1="345" y1="305" x2="155" y2="305" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stopColor="#22c55e" />
+              <stop offset="100%" stopColor="#38bdf8" />
+            </linearGradient>
+            <linearGradient id="corpusRatioGradient" x1="148" y1="248" x2="215" y2="108" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#38bdf8" />
               <stop offset="100%" stopColor="#a855f7" />
             </linearGradient>
             <marker id="sponteArrowHeadBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -782,9 +782,9 @@ function SponteAutonomousLoopDashboard({ dashboard }: { dashboard: EngineDashboa
           <rect x="8" y="8" width="804" height="344" rx="24" fill="var(--bg-base)" stroke="var(--border-default)" />
 
           <g data-testid="sponte-flow-layer">
-            <path className="sponte-flow-path" d="M 168 96 C 232 42, 294 42, 356 96" fill="none" stroke="url(#ratioCorpusGradient)" strokeWidth="4" strokeLinecap="round" strokeDasharray="9 11" markerEnd="url(#sponteArrowHeadBlue)" />
-            <path className="sponte-flow-path" d="M 380 154 C 374 220, 322 258, 306 266" fill="none" stroke="url(#corpusVeritasGradient)" strokeWidth="4" strokeLinecap="round" strokeDasharray="9 11" markerEnd="url(#sponteArrowHeadGreen)" />
-            <path className="sponte-flow-path" d="M 220 266 C 122 244, 72 166, 98 146" fill="none" stroke="url(#veritasRatioGradient)" strokeWidth="4" strokeLinecap="round" strokeDasharray="8 12" markerEnd="url(#sponteArrowHeadPurple)" />
+            <path className="sponte-flow-path" d="M 275 108 C 400 120, 440 200, 342 248" fill="none" stroke="url(#ratioVeritasGradient)" strokeWidth="4" strokeLinecap="round" strokeDasharray="9 11" markerEnd="url(#sponteArrowHeadGreen)" />
+            <path className="sponte-flow-path" d="M 345 305 C 290 358, 210 358, 155 305" fill="none" stroke="url(#veritasCorpusGradient)" strokeWidth="4" strokeLinecap="round" strokeDasharray="9 11" markerEnd="url(#sponteArrowHeadBlue)" />
+            <path className="sponte-flow-path" d="M 148 248 C 50 200, 80 120, 215 108" fill="none" stroke="url(#corpusRatioGradient)" strokeWidth="4" strokeLinecap="round" strokeDasharray="8 12" markerEnd="url(#sponteArrowHeadPurple)" />
           </g>
 
           <g data-testid="sponte-node-layer">
@@ -793,7 +793,7 @@ function SponteAutonomousLoopDashboard({ dashboard }: { dashboard: EngineDashboa
             ))}
           </g>
 
-          <g data-testid="sponte-center-layer" transform="translate(262 186)" textAnchor="middle">
+          <g data-testid="sponte-center-layer" transform="translate(245 200)" textAnchor="middle">
             <text y="-12" fontSize="34" fontWeight="700" fill="var(--text-primary)">∞</text>
             <text y="12" fontSize="9.5" fontWeight="700" fill="var(--text-primary)">NEVER-STOP LOOP</text>
             <text y="29" fontSize="8.5" fill="var(--text-muted)">Cycle #{formatCount(loop.current_cycle)}</text>
