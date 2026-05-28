@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, Link } from "react-router-dom";
 import { Card } from "@/components/ui/card";
@@ -35,6 +35,7 @@ import { useAutonomousMode } from "@/hooks/useAutonomousMode";
 import { useFdePrototypes } from "@/hooks/useFde";
 import { copulaApi, type GraphResponse } from "@/api/copula";
 import type { FdePrototype } from "@/api/fde";
+import type { EngineAutonomousLoop, EngineDashboardResponse, EngineLoopNode } from "@/api/engines";
 
 const FALLBACK_GRAPH: GraphResponse = { nodes: [], edges: [], communities: [], health_score: 0, stats: { total_nodes: 0, total_edges: 0, total_communities: 0, nodes_by_type: {}, edges_by_type: {} } };
 
@@ -502,8 +503,33 @@ function EngineDetailPanel({ engineId }: { engineId: string }) {
         </Link>
       </div>
 
-      {engineId === "sponte" && <SponteOperationalOverview />}
+      {engineId === "sponte" ? (
+        <>
+          <div
+            data-testid="sponte-loop-and-activity"
+            className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]"
+          >
+            <SponteAutonomousLoopDashboard dashboard={dashboard} />
+            <EngineActivityPanel dashboard={dashboard} />
+          </div>
+          <EngineStandardDashboard dashboard={dashboard} hideActivity />
+        </>
+      ) : (
+        <EngineStandardDashboard dashboard={dashboard} />
+      )}
+    </section>
+  );
+}
 
+function EngineStandardDashboard({
+  dashboard,
+  hideActivity = false,
+}: {
+  dashboard: EngineDashboardResponse;
+  hideActivity?: boolean;
+}) {
+  return (
+    <>
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
         {dashboard.headline_metrics.map((metric) => (
           <div
@@ -590,126 +616,398 @@ function EngineDetailPanel({ engineId }: { engineId: string }) {
         </div>
 
         <aside className="space-y-4">
-          <div
-            className="rounded-lg border p-4 space-y-3"
-            style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
-          >
-            <div className="flex items-center gap-2">
-              <GitBranch className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
-              <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
-                엔진 활동
-              </h3>
-            </div>
-            <div className="space-y-2">
-              {dashboard.activity.length === 0 ? (
-                <p className="text-xs" style={{ color: "var(--text-muted)" }}>최근 활동이 없습니다.</p>
-              ) : dashboard.activity.map((entry, index) => (
-                <div key={`${entry.timestamp}-${index}`} className="border-l pl-3" style={{ borderColor: LOG_COLORS[entry.level] ?? "var(--border-default)" }}>
-                  <div className="text-xs font-mono" style={{ color: "var(--text-muted)" }}>
-                    {formatDateTime(entry.timestamp)}
-                  </div>
-                  <div className="text-xs" style={{ color: "var(--text-secondary)" }}>
-                    {entry.message}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div
-            className="rounded-lg border p-4 space-y-3"
-            style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
-          >
-            <div className="flex items-center gap-2">
-              <Layers className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
-              <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
-                운영 제안
-              </h3>
-            </div>
-            <div className="space-y-2">
-              {dashboard.recommendations.map((item) => (
-                <p key={item} className="rounded-md border px-3 py-2 text-xs" style={{ color: "var(--text-secondary)", borderColor: "var(--border-default)" }}>
-                  {item}
-                </p>
-              ))}
-            </div>
-          </div>
+          {!hideActivity && <EngineActivityPanel dashboard={dashboard} />}
+          <EngineRecommendationsPanel dashboard={dashboard} />
         </aside>
+      </div>
+    </>
+  );
+}
+
+function EngineActivityPanel({ dashboard }: { dashboard: EngineDashboardResponse }) {
+  return (
+    <div
+      data-testid="engine-activity-panel"
+      className="rounded-lg border p-4 space-y-3"
+      style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
+    >
+      <div className="flex items-center gap-2">
+        <GitBranch className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
+        <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
+          엔진 활동
+        </h3>
+      </div>
+      <div className="space-y-2">
+        {dashboard.activity.length === 0 ? (
+          <p className="text-xs" style={{ color: "var(--text-muted)" }}>최근 활동이 없습니다.</p>
+        ) : dashboard.activity.map((entry, index) => (
+          <div key={`${entry.timestamp}-${index}`} className="border-l pl-3" style={{ borderColor: LOG_COLORS[entry.level] ?? "var(--border-default)" }}>
+            <div className="text-xs font-mono" style={{ color: "var(--text-muted)" }}>
+              {formatDateTime(entry.timestamp)}
+            </div>
+            <div className="text-xs" style={{ color: "var(--text-secondary)" }}>
+              {entry.message}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function EngineRecommendationsPanel({ dashboard }: { dashboard: EngineDashboardResponse }) {
+  return (
+    <div
+      className="rounded-lg border p-4 space-y-3"
+      style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
+    >
+      <div className="flex items-center gap-2">
+        <Layers className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
+        <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
+          운영 제안
+        </h3>
+      </div>
+      <div className="space-y-2">
+        {dashboard.recommendations.map((item) => (
+          <p key={item} className="rounded-md border px-3 py-2 text-xs" style={{ color: "var(--text-secondary)", borderColor: "var(--border-default)" }}>
+            {item}
+          </p>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SponteAutonomousLoopDashboard({ dashboard }: { dashboard: EngineDashboardResponse }) {
+  const loop = buildSponteLoopData(dashboard);
+  const isRunning = loop.status === "RUNNING";
+  const elapsedSeconds = useLiveElapsedSeconds(loop.started_at, loop.elapsed_seconds, isRunning);
+  const ratio = loop.nodes.find((node) => node.id === "ratio") ?? fallbackLoopNode("ratio");
+  const corpus = loop.nodes.find((node) => node.id === "corpus") ?? fallbackLoopNode("corpus");
+  const veritas = loop.nodes.find((node) => node.id === "veritas") ?? fallbackLoopNode("veritas");
+  const nodes = [
+    { ...ratio, x: 126, y: 112, radius: 42 },
+    { ...corpus, x: 398, y: 112, radius: 42 },
+    { ...veritas, x: 262, y: 270, radius: 42 },
+  ];
+  const statusTone = loopStatusTone(loop.status);
+
+  return (
+    <section
+      data-testid="sponte-loop-visualization"
+      className={`sponte-loop-shell ${isRunning ? "sponte-loop-running" : ""} rounded-lg border p-4`}
+      style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
+    >
+      <style>{`
+        @keyframes sponte-node-pulse {
+          0%, 100% { opacity: 0.78; stroke-width: 2; }
+          50% { opacity: 1; stroke-width: 4; }
+        }
+        @keyframes sponte-arrow-flow {
+          from { stroke-dashoffset: 26; }
+          to { stroke-dashoffset: 0; }
+        }
+        .sponte-loop-running .sponte-node-ring {
+          animation: sponte-node-pulse 2.4s ease-in-out infinite;
+        }
+        .sponte-loop-running .sponte-flow-path {
+          animation: sponte-arrow-flow 1.7s linear infinite;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .sponte-node-ring, .sponte-flow-path {
+            animation: none !important;
+          }
+        }
+      `}</style>
+
+      <div className="flex min-w-0 h-full items-center">
+        <svg
+          data-testid="sponte-loop-svg"
+          viewBox="0 0 820 360"
+          role="img"
+          aria-labelledby="sponte-loop-title sponte-loop-desc"
+          className="mx-auto h-auto w-full max-w-[920px]"
+          preserveAspectRatio="xMidYMid meet"
+        >
+          <title id="sponte-loop-title">Sponte autonomous loop</title>
+          <desc id="sponte-loop-desc">Ratio, Corpus, Veritas nodes connected by curved arrows with live loop telemetry.</desc>
+          <defs>
+            <filter id="sponteGlowPurple" x="-70%" y="-70%" width="240%" height="240%">
+              <feGaussianBlur stdDeviation="10" result="blur" />
+              <feColorMatrix in="blur" type="matrix" values="0.62 0 0 0 0.24 0 0.16 0 0 0.42 0 0 0.9 0 1 0 0 0 0.8 0" />
+              <feMerge>
+                <feMergeNode />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <filter id="sponteGlowBlue" x="-70%" y="-70%" width="240%" height="240%">
+              <feGaussianBlur stdDeviation="10" result="blur" />
+              <feColorMatrix in="blur" type="matrix" values="0 0 0 0 0.15 0 0.4 0 0 0.68 0 0 0.9 0 1 0 0 0 0.78 0" />
+              <feMerge>
+                <feMergeNode />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <filter id="sponteGlowGreen" x="-70%" y="-70%" width="240%" height="240%">
+              <feGaussianBlur stdDeviation="10" result="blur" />
+              <feColorMatrix in="blur" type="matrix" values="0 0 0 0 0.12 0 0.7 0 0 0.54 0 0 0.6 0 0.35 0 0 0 0.78 0" />
+              <feMerge>
+                <feMergeNode />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <linearGradient id="ratioCorpusGradient" x1="170" y1="96" x2="354" y2="96" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#a855f7" />
+              <stop offset="100%" stopColor="#38bdf8" />
+            </linearGradient>
+            <linearGradient id="corpusVeritasGradient" x1="382" y1="154" x2="306" y2="266" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#38bdf8" />
+              <stop offset="100%" stopColor="#22c55e" />
+            </linearGradient>
+            <linearGradient id="veritasRatioGradient" x1="220" y1="266" x2="98" y2="146" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#22c55e" />
+              <stop offset="100%" stopColor="#a855f7" />
+            </linearGradient>
+            <marker id="sponteArrowHeadBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#38bdf8" />
+            </marker>
+            <marker id="sponteArrowHeadGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#22c55e" />
+            </marker>
+            <marker id="sponteArrowHeadPurple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#a855f7" />
+            </marker>
+          </defs>
+
+          <rect x="8" y="8" width="804" height="344" rx="24" fill="var(--bg-base)" stroke="var(--border-default)" />
+
+          <g data-testid="sponte-flow-layer">
+            <path className="sponte-flow-path" d="M 168 96 C 232 42, 294 42, 356 96" fill="none" stroke="url(#ratioCorpusGradient)" strokeWidth="4" strokeLinecap="round" strokeDasharray="9 11" markerEnd="url(#sponteArrowHeadBlue)" />
+            <path className="sponte-flow-path" d="M 380 154 C 374 220, 322 258, 306 266" fill="none" stroke="url(#corpusVeritasGradient)" strokeWidth="4" strokeLinecap="round" strokeDasharray="9 11" markerEnd="url(#sponteArrowHeadGreen)" />
+            <path className="sponte-flow-path" d="M 220 266 C 122 244, 72 166, 98 146" fill="none" stroke="url(#veritasRatioGradient)" strokeWidth="4" strokeLinecap="round" strokeDasharray="8 12" markerEnd="url(#sponteArrowHeadPurple)" />
+          </g>
+
+          <g data-testid="sponte-node-layer">
+            {nodes.map((node) => (
+              <SponteSvgNode key={node.id} node={node} />
+            ))}
+          </g>
+
+          <g data-testid="sponte-center-layer" transform="translate(262 186)" textAnchor="middle">
+            <text y="-12" fontSize="34" fontWeight="700" fill="var(--text-primary)">∞</text>
+            <text y="12" fontSize="9.5" fontWeight="700" fill="var(--text-primary)">NEVER-STOP LOOP</text>
+            <text y="29" fontSize="8.5" fill="var(--text-muted)">Cycle #{formatCount(loop.current_cycle)}</text>
+          </g>
+
+          <foreignObject data-testid="sponte-status-layer" x="535" y="36" width="252" height="288">
+            <div
+              xmlns="http://www.w3.org/1999/xhtml"
+              data-testid="sponte-loop-status-panel"
+              className="flex h-full flex-col justify-between rounded-md border p-3"
+              style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-inset)" }}
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-xs font-semibold" style={{ color: "var(--text-primary)" }}>
+                    Sponte Loop
+                  </h3>
+                  <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ color: statusTone, backgroundColor: `color-mix(in srgb, ${statusTone} 14%, transparent)` }}>
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: statusTone }} />
+                    {loop.status}
+                  </span>
+                </div>
+
+                <dl className="mt-3 space-y-2.5 text-xs">
+                  <SponteTelemetryRow label="현재 사이클" value={`#${formatCount(loop.current_cycle)}`} />
+                  <SponteTelemetryRow label="시작 시간" value={formatDateTimeFull(loop.started_at)} />
+                  <SponteTelemetryRow label="경과 시간" value={formatElapsed(elapsedSeconds)} />
+                  <SponteTelemetryRow label="루프 상태" value={loop.status} valueColor={statusTone} />
+                </dl>
+              </div>
+
+              <div className="mt-4 space-y-2">
+                {nodes.map((node) => (
+                  <div key={node.id} className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="inline-flex items-center gap-1.5" style={{ color: "var(--text-secondary)" }}>
+                      <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: nodeColor(node.id) }} />
+                      {node.label}
+                    </span>
+                    <span className="font-mono" style={{ color: "var(--text-primary)" }}>
+                      {formatCount(node.total)}
+                      <span className="ml-1.5" style={{ color: node.delta >= 0 ? "var(--status-success)" : "var(--status-danger)" }}>
+                        {formatDelta(node.delta)}
+                      </span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </foreignObject>
+        </svg>
       </div>
     </section>
   );
 }
 
-function SponteOperationalOverview() {
-  const loopSteps = [
-    { name: "Ratio", detail: "가설 우선순위" },
-    { name: "Corpus", detail: "실험 근거 수집" },
-    { name: "Veritas", detail: "판정 및 회귀 검증" },
-  ];
-  const snapshot = [
-    { label: "누적 가설", value: "24", detail: "전체 생성" },
-    { label: "누적 개선", value: "11", detail: "반영 완료" },
-    { label: "가설풀", value: "7", detail: "검토 대기" },
-    { label: "실험 현황", value: "3", detail: "진행 중" },
-    { label: "판정 결과", value: "PASS", detail: "최근 루프" },
-  ];
+function SponteSvgNode({
+  node,
+}: {
+  node: EngineLoopNode & { x: number; y: number; radius: number };
+}) {
+  const color = nodeColor(node.id);
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-[1.2fr_1fr] gap-4">
-      <section
-        data-testid="sponte-loop-visualization"
-        className="rounded-lg border p-4 space-y-4"
-        style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
-      >
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
-            Sponte 자율 루프
-          </h3>
-          <span className="text-xs" style={{ color: "var(--text-muted)" }}>실험 사이클</span>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {loopSteps.map((step, index) => (
-            <div key={step.name} className="rounded-md border p-3" style={{ borderColor: "var(--border-default)" }}>
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>{step.name}</span>
-                <span className="text-xs tabular-nums" style={{ color: "var(--brand-primary)" }}>0{index + 1}</span>
-              </div>
-              <p className="mt-2 text-xs" style={{ color: "var(--text-muted)" }}>{step.detail}</p>
-            </div>
-          ))}
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-          <div className="rounded-md border p-3" style={{ borderColor: "var(--border-default)" }}>
-            <div className="font-semibold" style={{ color: "var(--text-primary)" }}>현재 병목</div>
-            <p className="mt-1" style={{ color: "var(--text-muted)" }}>Veritas 판정 대기열</p>
-          </div>
-          <div className="rounded-md border p-3" style={{ borderColor: "var(--border-default)" }}>
-            <div className="font-semibold" style={{ color: "var(--text-primary)" }}>다음 액션</div>
-            <p className="mt-1" style={{ color: "var(--text-muted)" }}>Corpus 근거 보강 후 재검증</p>
-          </div>
-        </div>
-      </section>
+    <g data-testid={`sponte-node-${node.id}`} transform={`translate(${node.x} ${node.y})`} textAnchor="middle">
+      <circle r={node.radius + 16} fill={color} opacity="0.08" filter={`url(#${nodeGlowId(node.id)})`} />
+      <circle r={node.radius} fill="var(--bg-surface)" stroke={color} strokeWidth="2.5" filter={`url(#${nodeGlowId(node.id)})`} />
+      <circle className="sponte-node-ring" r={node.radius - 10} fill="none" stroke={color} strokeWidth="2" opacity="0.74" />
+      <text y="-15" fontSize="12.5" fontWeight="700" fill="var(--text-primary)">{node.label}</text>
+      <text y="-1" fontSize="7.5" fill="var(--text-muted)">{node.role}</text>
+      <text y="18" fontSize="16" fontWeight="700" fill={color}>{formatCount(node.total)}</text>
+      <text y="32" fontSize="8.5" fontWeight="700" fill={node.delta >= 0 ? "var(--status-success)" : "var(--status-danger)"}>
+        {formatDelta(node.delta)}
+      </text>
+    </g>
+  );
+}
 
-      <section
-        data-testid="sponte-operational-snapshot"
-        className="rounded-lg border p-4"
-        style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
-      >
-        <h3 className="text-sm font-semibold mb-3" style={{ color: "var(--text-primary)" }}>
-          운영 스냅샷
-        </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {snapshot.map((item) => (
-            <div key={item.label} className="rounded-md border p-3" style={{ borderColor: "var(--border-default)" }}>
-              <div className="text-xs" style={{ color: "var(--text-muted)" }}>{item.label}</div>
-              <div className="mt-1 text-xl font-semibold" style={{ color: "var(--text-primary)" }}>{item.value}</div>
-              <div className="mt-1 text-xs" style={{ color: "var(--text-secondary)" }}>{item.detail}</div>
-            </div>
-          ))}
-        </div>
-      </section>
+function SponteTelemetryRow({
+  label,
+  value,
+  valueColor = "var(--text-primary)",
+}: {
+  label: string;
+  value: string;
+  valueColor?: string;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4 border-b pb-2" style={{ borderColor: "var(--border-default)" }}>
+      <dt style={{ color: "var(--text-muted)" }}>{label}</dt>
+      <dd className="text-right font-mono text-xs font-semibold" style={{ color: valueColor }}>{value}</dd>
     </div>
   );
+}
+
+function buildSponteLoopData(dashboard: EngineDashboardResponse): EngineAutonomousLoop {
+  if (dashboard.autonomous_loop) {
+    return {
+      ...dashboard.autonomous_loop,
+      nodes: normalizeLoopNodes(dashboard.autonomous_loop.nodes),
+    };
+  }
+
+  const ratioTotal = metricNumber(dashboard, "누적 가설") || assetNumber(dashboard, "가설풀");
+  const corpusTotal = metricNumber(dashboard, "실험") || assetNumber(dashboard, "실험현황");
+  const veritasTotal = metricNumber(dashboard, "판정") || assetNumber(dashboard, "판정결과");
+  const status = dashboard.status === "running" ? "RUNNING" : dashboard.status === "offline" ? "OFFLINE" : "STOPPED";
+
+  return {
+    current_cycle: Math.max(corpusTotal, veritasTotal),
+    started_at: dashboard.last_activity,
+    elapsed_seconds: dashboard.uptime_seconds,
+    status,
+    nodes: normalizeLoopNodes([
+      { id: "ratio", label: "Ratio", role: "가설 생성", total: ratioTotal, delta: 0, tone: "purple" },
+      { id: "corpus", label: "Corpus", role: "실험 실행", total: corpusTotal, delta: 0, tone: "blue" },
+      { id: "veritas", label: "Veritas", role: "진실 판정", total: veritasTotal, delta: 0, tone: "green" },
+    ]),
+  };
+}
+
+function normalizeLoopNodes(nodes: EngineLoopNode[]): EngineLoopNode[] {
+  const required = ["ratio", "corpus", "veritas"] as const;
+  return required.map((id) => nodes.find((node) => node.id === id) ?? fallbackLoopNode(id));
+}
+
+function fallbackLoopNode(id: "ratio" | "corpus" | "veritas"): EngineLoopNode {
+  return ({
+    ratio: { id: "ratio", label: "Ratio", role: "가설 생성", total: 0, delta: 0, tone: "purple" },
+    corpus: { id: "corpus", label: "Corpus", role: "실험 실행", total: 0, delta: 0, tone: "blue" },
+    veritas: { id: "veritas", label: "Veritas", role: "진실 판정", total: 0, delta: 0, tone: "green" },
+  })[id];
+}
+
+function useLiveElapsedSeconds(startedAt: string | null, initialElapsed: number, isRunning: boolean): number {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!isRunning) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [isRunning, startedAt]);
+
+  if (!isRunning || !startedAt) return initialElapsed;
+  const startMs = Date.parse(startedAt);
+  if (Number.isNaN(startMs)) return initialElapsed;
+  return Math.max(initialElapsed, Math.floor((now - startMs) / 1000));
+}
+
+function metricNumber(dashboard: EngineDashboardResponse, label: string): number {
+  const metric = dashboard.headline_metrics.find((item) => item.label === label);
+  return metric ? parseMetricNumber(metric.value) : 0;
+}
+
+function assetNumber(dashboard: EngineDashboardResponse, label: string): number {
+  const asset = dashboard.assets.find((item) => item.label === label);
+  return asset ? parseMetricNumber(asset.value) : 0;
+}
+
+function parseMetricNumber(value: string): number {
+  const verdictMatch = value.match(/K(\d+)\/D(\d+)\/C(\d+)/i);
+  if (verdictMatch) {
+    return verdictMatch.slice(1).reduce((sum, item) => sum + Number(item), 0);
+  }
+  const numeric = value.replace(/[^\d.-]/g, "");
+  return numeric ? Number(numeric) : 0;
+}
+
+function nodeColor(id: string): string {
+  return ({
+    ratio: "#a855f7",
+    corpus: "#38bdf8",
+    veritas: "#22c55e",
+  } as Record<string, string>)[id] ?? "var(--brand-primary)";
+}
+
+function nodeGlowId(id: string): string {
+  return ({
+    ratio: "sponteGlowPurple",
+    corpus: "sponteGlowBlue",
+    veritas: "sponteGlowGreen",
+  } as Record<string, string>)[id] ?? "sponteGlowBlue";
+}
+
+function loopStatusTone(status: string): string {
+  return ({
+    RUNNING: "var(--status-success)",
+    STOPPED: "var(--text-muted)",
+    OFFLINE: "var(--status-danger)",
+  } as Record<string, string>)[status] ?? "var(--status-warning)";
+}
+
+function formatCount(value: number): string {
+  return Math.max(0, Math.round(value)).toLocaleString("en-US");
+}
+
+function formatDelta(value: number): string {
+  const rounded = Math.round(value);
+  return `${rounded >= 0 ? "+" : ""}${rounded.toLocaleString("en-US")}`;
+}
+
+function formatElapsed(totalSeconds: number): string {
+  const seconds = Math.max(0, Math.floor(totalSeconds));
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const rest = seconds % 60;
+  if (hours > 0) return `${hours}h ${String(minutes).padStart(2, "0")}m ${String(rest).padStart(2, "0")}s`;
+  return `${minutes}m ${String(rest).padStart(2, "0")}s`;
+}
+
+function formatDateTimeFull(value: string | null): string {
+  if (!value) return "--";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleString("sv-SE").replace("T", " ");
 }
 
 function FdeDesignStudio({

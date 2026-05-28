@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Layout } from "./Layout";
 import { ThemeProvider } from "@/hooks/useTheme";
@@ -37,6 +37,11 @@ function renderLayout(path = "/") {
   );
 }
 
+function LocationProbe() {
+  const location = useLocation();
+  return <div data-testid="location">{location.pathname + location.search}</div>;
+}
+
 describe("Layout global header", () => {
   it("places new project creation on the GIDO Platform header control", () => {
     renderLayout();
@@ -63,5 +68,29 @@ describe("Layout global header", () => {
 
     expect(container.querySelector("header.hidden")).toHaveClass("h-16");
     expect(container.querySelector("aside > div:first-child")).toHaveClass("h-16");
+  });
+
+  it("submits the global header search to the search route", () => {
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={["/"]}>
+          <ThemeProvider>
+            <I18nProvider>
+              <SpecFocusProvider>
+                <Layout>
+                  <LocationProbe />
+                </Layout>
+              </SpecFocusProvider>
+            </I18nProvider>
+          </ThemeProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const searchInput = screen.getByRole("searchbox", { name: /global search/i });
+    fireEvent.change(searchInput, { target: { value: "auth spec" } });
+    fireEvent.submit(searchInput.closest("form")!);
+
+    expect(screen.getByTestId("location")).toHaveTextContent("/search?q=auth%20spec");
   });
 });

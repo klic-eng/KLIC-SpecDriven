@@ -1,9 +1,12 @@
+import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { WorkflowStrip } from "@/components/workflow/WorkflowStrip";
+import { CheckCircle2, Circle, FileText } from "lucide-react";
+import { WorkflowStrip, type WorkflowStageDetail } from "@/components/workflow/WorkflowStrip";
 import { TARGETED_STAGES, WorkflowPanelSlot } from "@/components/workflow/WorkflowPanelSlot";
 import { getActiveStage, getStageIndex, WORKFLOW_STAGES } from "@/hooks/useWorkflow";
 import { ICON_MAP } from "@/lib/icon-registry";
 import { KpiCard } from "@/components/dashboard/KpiCard";
+import { MarkdownRenderer } from "@/components/common/MarkdownRenderer";
 import { LineChart } from "@/components/charts/LineChart";
 import { BarChart } from "@/components/charts/BarChart";
 import { DonutChart } from "@/components/charts/DonutChart";
@@ -50,6 +53,18 @@ interface StageTaskRow extends Record<string, unknown> {
   status: string;
 }
 
+type SpecDocumentKey = keyof SpecDetail["content"];
+
+interface SpecDocument {
+  key: SpecDocumentKey;
+  label: string;
+  fileName: string;
+  content: string;
+  isPresent: boolean;
+  lineCount: number;
+  characterCount: number;
+}
+
 const WORKFLOW_COLUMNS: Column<WorkflowRow>[] = [
   { key: "id", label: "ID", sortable: true },
   { key: "name", label: "이름", sortable: true },
@@ -86,6 +101,9 @@ export default function Workflow() {
   const selectedSpecStage = selectedSpecId
     ? deriveSpecWorkflowStage(selectedSpec, tasksData.tasks, itemsData.items, activeStage, selectedSpecId)
     : activeStage;
+  const stripStageDetails = selectedSpecId
+    ? buildSpecStripStageDetails(selectedSpecId, selectedSpecStage, tasksData.tasks)
+    : buildPipelineStripStageDetails(selectedSpecStage, pipeline.stages, itemsData.items, tasksData.tasks);
   const triggerStageAction = (action: string, specId: string) => {
     trigger.mutate({ action, specId, stage: activeStage ?? selectedSpecStage });
   };
@@ -164,7 +182,11 @@ export default function Workflow() {
           워크플로우
         </h1>
 
-        <WorkflowStrip activeStageId={selectedSpecStage} specId={selectedSpecId} />
+        <WorkflowStrip
+          activeStageId={selectedSpecStage}
+          specId={selectedSpecId}
+          stageDetails={stripStageDetails}
+        />
 
         {selectedSpecId ? (
           <SpecWorkflowPanel
@@ -219,6 +241,64 @@ function normalizeStageId(stageId?: string | null): string | undefined {
   } as Record<string, string>)[stageId] ?? stageId;
 }
 
+function buildSpecStripStageDetails(
+  specId: string,
+  activeStageId: string | undefined,
+  tasks: WorkflowTask[],
+): Record<string, WorkflowStageDetail> {
+  const activeIdx = Math.max(getStageIndex(activeStageId ?? "spec-new"), 0);
+
+  return Object.fromEntries(
+    WORKFLOW_STAGES.map((stage, index) => {
+      const stageTasks = tasks.filter(
+        (task) => task.spec_id === specId && normalizeStageId(task.stage) === stage.id,
+      );
+      const openTask = stageTasks.find((task) => !task.done);
+
+      return [
+        stage.id,
+        {
+          statusLabel: index < activeIdx ? "완료" : index === activeIdx ? "진행 중" : "대기",
+          taskCount: stageTasks.length,
+          recentLabel: openTask?.name ?? stageTasks[0]?.name ?? "연결 작업 없음",
+        },
+      ];
+    }),
+  );
+}
+
+function buildPipelineStripStageDetails(
+  activeStageId: string | undefined,
+  stages: { id: string; spec_count: number; avg_duration_hours: number }[],
+  items: WorkflowItem[],
+  tasks: WorkflowTask[],
+): Record<string, WorkflowStageDetail> {
+  const activeIdx = activeStageId ? getStageIndex(activeStageId) : -1;
+
+  return Object.fromEntries(
+    WORKFLOW_STAGES.map((stage, index) => {
+      const stageMeta = stages.find((item) => item.id === stage.id);
+      const stageItems = items.filter((item) => item.stage === stage.id);
+      const stageTasks = tasks.filter((task) => normalizeStageId(task.stage) === stage.id);
+      const statusLabel =
+        activeIdx >= 0
+          ? index < activeIdx ? "완료" : index === activeIdx ? "진행 중" : "대기"
+          : stageItems.length > 0 ? "진행 중" : "대기";
+
+      return [
+        stage.id,
+        {
+          statusLabel,
+          specCount: stageMeta?.spec_count ?? stageItems.length,
+          taskCount: stageTasks.length,
+          avgDurationHours: stageMeta?.avg_duration_hours,
+          recentLabel: stageItems[0]?.name ?? stageTasks[0]?.name ?? "활동 없음",
+        },
+      ];
+    }),
+  );
+}
+
 function SpecWorkflowPanel({
   specId,
   spec,
@@ -235,23 +315,19 @@ function SpecWorkflowPanel({
   onTrigger: (action: string, specId: string) => void;
 }) {
   const stageId = activeStage ?? "spec-new";
+  const [activeDocumentKey, setActiveDocumentKey] = useState<SpecDocumentKey>("requirements");
   const stageDef = getActiveStage(stageId);
-  const stageIndex = Math.max(getStageIndex(stageId), 0);
   const specTasks = tasks.filter((task) => task.spec_id === specId);
   const openTasks = specTasks.filter((task) => !task.done);
   const specItem = items.find((item) => item.id === specId);
+  const specDocuments = buildSpecDocuments(spec);
+  const writtenDocuments = specDocuments.filter((doc) => doc.isPresent);
+  const selectedDocument = specDocuments.find((doc) => doc.key === activeDocumentKey);
+  const activeDocument = selectedDocument ?? writtenDocuments[0] ?? specDocuments[0];
   const syncRate = spec?.sync_status.rate ?? 0;
   const totalRequirements = spec?.requirements.length ?? 0;
   const implementedRequirements = spec?.sync_status.implemented ?? 0;
   const qualityScore = spec?.quality.overall_score ?? 0;
-  const stageRows = WORKFLOW_STAGES.map((stage, index) => {
-    const taskCount = specTasks.filter((task) => normalizeStageId(task.stage) === stage.id).length;
-    return {
-      stage,
-      status: index < stageIndex ? "완료" : index === stageIndex ? "진행 중" : "대기",
-      taskCount,
-    };
-  });
   const taskRows: StageTaskRow[] = specTasks.map((task) => ({
     id: task.id,
     name: task.name,
@@ -329,29 +405,110 @@ function SpecWorkflowPanel({
         </div>
       </section>
 
-      <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-9">
-        {stageRows.map(({ stage, status, taskCount }) => {
-          const isActive = stage.id === stageId;
-          return (
-            <Link
-              key={stage.id}
-              to={`/workflow/${stage.id}?spec=${encodeURIComponent(specId)}`}
-              className="rounded-lg border p-3 text-xs no-underline"
-              data-testid={isActive ? "spec-stage-active" : "spec-stage-card"}
-              data-stage={stage.id}
-              style={{
-                backgroundColor: isActive ? "var(--stage-bg-active)" : "var(--bg-surface)",
-                borderColor: isActive ? "var(--stage-border-active)" : "var(--border-default)",
-                color: isActive ? "var(--stage-fg-active)" : "var(--text-primary)",
-              }}
+      <section
+        aria-label="Selected spec files"
+        data-testid="selected-spec-files"
+        className="rounded-lg border p-4 space-y-4"
+        style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-surface)" }}
+      >
+        <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+          <div>
+            <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>스펙 파일</h3>
+            <p className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>
+              specs/{specId} 아래 작성된 마크다운 산출물을 바로 확인합니다.
+            </p>
+          </div>
+          <span
+            className="w-fit rounded px-2 py-1 text-[11px] font-semibold"
+            style={{ color: "var(--text-muted)", backgroundColor: "var(--bg-inset)" }}
+          >
+            작성된 파일 {writtenDocuments.length}/{specDocuments.length}
+          </span>
+        </div>
+
+        <div className="grid gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
+          <div
+            role="tablist"
+            aria-label="스펙 파일 목록"
+            className="space-y-2"
+          >
+            {specDocuments.map((doc) => {
+              const selected = activeDocument.key === doc.key;
+              const StatusIcon = doc.isPresent ? CheckCircle2 : Circle;
+
+              return (
+                <button
+                  key={doc.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  data-testid={`spec-file-${doc.fileName}`}
+                  onClick={() => setActiveDocumentKey(doc.key)}
+                  className="w-full rounded-md border p-3 text-left transition-colors"
+                  style={{
+                    borderColor: selected ? "var(--brand-primary)" : "var(--border-default)",
+                    backgroundColor: selected ? "var(--bg-elevated)" : "var(--bg-inset)",
+                    color: doc.isPresent ? "var(--text-primary)" : "var(--text-muted)",
+                  }}
+                >
+                  <span className="flex items-start gap-3">
+                    <FileText className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-mono text-xs font-semibold">{doc.fileName}</span>
+                      <span className="mt-1 block text-xs" style={{ color: "var(--text-muted)" }}>{doc.label}</span>
+                    </span>
+                    <StatusIcon
+                      className="mt-0.5 h-4 w-4 shrink-0"
+                      aria-hidden="true"
+                      style={{ color: doc.isPresent ? "var(--status-success)" : "var(--text-muted)" }}
+                    />
+                  </span>
+                  <span className="mt-3 flex items-center justify-between gap-2 text-[11px]" style={{ color: "var(--text-muted)" }}>
+                    <span>{doc.isPresent ? "작성됨" : "미작성"}</span>
+                    <span>{doc.lineCount}줄 · {doc.characterCount}자</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            data-testid="spec-markdown-preview"
+            className="min-w-0 rounded-md border"
+            style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-base)" }}
+          >
+            <div
+              className="flex flex-col gap-2 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+              style={{ borderColor: "var(--border-default)" }}
             >
-              <div className="font-semibold">{stage.label}</div>
-              <div className="mt-2" style={{ color: "var(--text-muted)" }}>{status}</div>
-              <div className="mt-1 font-mono" style={{ color: "var(--text-muted)" }}>{taskCount} tasks</div>
-            </Link>
-          );
-        })}
-      </div>
+              <div className="min-w-0">
+                <p className="truncate font-mono text-xs font-semibold" style={{ color: "var(--text-primary)" }}>
+                  specs/{specId}/{activeDocument.fileName}
+                </p>
+                <p className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>
+                  렌더된 HTML 미리보기
+                </p>
+              </div>
+              <span className="w-fit rounded px-2 py-1 text-[11px] font-semibold" style={{ backgroundColor: "var(--bg-inset)", color: "var(--text-muted)" }}>
+                {activeDocument.lineCount}줄
+              </span>
+            </div>
+
+            <div className="max-h-[520px] overflow-auto px-4 py-4">
+              {activeDocument.isPresent ? (
+                <MarkdownRenderer
+                  content={activeDocument.content}
+                  highlightRequirements={activeDocument.key === "requirements"}
+                />
+              ) : (
+                <div className="py-12 text-center text-sm" style={{ color: "var(--text-muted)" }}>
+                  아직 작성된 내용이 없습니다.
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
 
       <div className="grid gap-4 xl:grid-cols-2">
         <section className="rounded-lg border p-4 space-y-3" style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-surface)" }}>
@@ -375,6 +532,28 @@ function SpecWorkflowPanel({
       </div>
     </section>
   );
+}
+
+function buildSpecDocuments(spec: SpecDetail | undefined): SpecDocument[] {
+  const documentSlots: { key: SpecDocumentKey; label: string; fileName: string }[] = [
+    { key: "requirements", label: "요구사항", fileName: "requirements.md" },
+    { key: "design", label: "설계", fileName: "design.md" },
+    { key: "tasks", label: "작업 목록", fileName: "tasks.md" },
+    { key: "acceptance", label: "인수 조건", fileName: "acceptance.md" },
+  ];
+
+  return documentSlots.map((slot) => {
+    const content = spec?.content[slot.key] ?? "";
+    const trimmed = content.trim();
+
+    return {
+      ...slot,
+      content,
+      isPresent: trimmed.length > 0,
+      lineCount: trimmed ? content.split(/\r?\n/).length : 0,
+      characterCount: content.length,
+    };
+  });
 }
 
 function stageActionFor(stageId: string): { action: string; label: string } {

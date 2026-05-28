@@ -10,8 +10,18 @@ keywords = ["cli", "spec-driven", "tdd", "claude-code", "ai"]
 categories = ["command-line-utilities", "development-tools"]
 readme = "README.md"
 include = [
+    "build.rs",
     "src/**/*",
     "main-modules/**/*",
+    "web/src/**/*",
+    "web/public/**/*",
+    "web/dist/**/*",
+    "web/index.html",
+    "web/package.json",
+    "web/bun.lock",
+    "web/vite.config.ts",
+    "web/tsconfig*.json",
+    "web/components.json",
     "Cargo.toml",
     "README.md",
 ]

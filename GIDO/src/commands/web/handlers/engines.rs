@@ -7,7 +7,7 @@ use axum::{
     http::StatusCode,
     response::Json,
 };
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 use std::path::Path as FsPath;
 use std::sync::Arc;
@@ -94,6 +94,25 @@ pub struct EngineDashboardAsset {
 }
 
 #[derive(Debug, Clone, Serialize)]
+pub struct EngineLoopNode {
+    pub id: String,
+    pub label: String,
+    pub role: String,
+    pub total: u64,
+    pub delta: i64,
+    pub tone: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct EngineAutonomousLoop {
+    pub current_cycle: u64,
+    pub started_at: Option<String>,
+    pub elapsed_seconds: u64,
+    pub status: String,
+    pub nodes: Vec<EngineLoopNode>,
+}
+
+#[derive(Debug, Clone, Serialize)]
 pub struct EngineDashboardResponse {
     pub id: String,
     pub name: String,
@@ -106,6 +125,8 @@ pub struct EngineDashboardResponse {
     pub assets: Vec<EngineDashboardAsset>,
     pub activity: Vec<EngineLogEntry>,
     pub recommendations: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub autonomous_loop: Option<EngineAutonomousLoop>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -254,6 +275,8 @@ fn build_sponte_dashboard() -> EngineDashboardResponse {
     let metric_progress = ratio_percent(metrics, tracks.max(1));
     let report_progress = ratio_percent(verdicts + reports, experiments.max(1));
     let last_activity = latest_mtime_rfc3339(&root);
+    let started_at =
+        latest_mtime_rfc3339_by_name(&root, "session.md").or_else(|| last_activity.clone());
     let status = if !root.is_dir() {
         "offline"
     } else if sessions > 0 && verdicts < experiments {
@@ -261,13 +284,29 @@ fn build_sponte_dashboard() -> EngineDashboardResponse {
     } else {
         "idle"
     };
+    let loop_status = match status {
+        "running" => "RUNNING",
+        "idle" => "STOPPED",
+        _ => "OFFLINE",
+    };
+    let elapsed_seconds = if loop_status == "RUNNING" {
+        elapsed_seconds_since(&started_at)
+    } else {
+        0
+    };
+    let since = Utc::now() - Duration::hours(24);
+    let ratio_delta = count_recent_named_files(&root, "goal.md", since) as i64;
+    let corpus_delta =
+        count_recent_text_occurrences_under(&root, "session.md", "### Experiment", since) as i64;
+    let veritas_delta =
+        count_recent_text_occurrences_under(&root, "session.md", "Status:", since) as i64;
 
     EngineDashboardResponse {
         id: "sponte".to_string(),
         name: "Sponte".to_string(),
         description: "자율 실험 루프와 스펙/코드 트랙을 병렬로 운용합니다.".to_string(),
         status: status.to_string(),
-        uptime_seconds: 0,
+        uptime_seconds: elapsed_seconds,
         last_activity: last_activity.clone(),
         headline_metrics: vec![
             metric("누적 가설", goals, "goal.md 기반 Ratio 후보", "primary"),
@@ -348,6 +387,31 @@ fn build_sponte_dashboard() -> EngineDashboardResponse {
             verdicts,
             crash,
         ),
+        autonomous_loop: Some(EngineAutonomousLoop {
+            current_cycle: experiments.max(verdicts) as u64,
+            started_at,
+            elapsed_seconds,
+            status: loop_status.to_string(),
+            nodes: vec![
+                loop_node("ratio", "Ratio", "가설 생성", goals, ratio_delta, "purple"),
+                loop_node(
+                    "corpus",
+                    "Corpus",
+                    "실험 실행",
+                    experiments,
+                    corpus_delta,
+                    "blue",
+                ),
+                loop_node(
+                    "veritas",
+                    "Veritas",
+                    "진실 판정",
+                    verdicts,
+                    veritas_delta,
+                    "green",
+                ),
+            ],
+        }),
     }
 }
 
@@ -425,6 +489,7 @@ fn build_muse_dashboard() -> EngineDashboardResponse {
                 .to_string(),
             "패턴 후보가 누적되면 스킬 승격 경로와 충돌 여부를 점검하세요.".to_string(),
         ],
+        autonomous_loop: None,
     }
 }
 
@@ -490,6 +555,7 @@ fn build_fde_dashboard() -> EngineDashboardResponse {
             "BRIEF가 여러 개인 프로토타입은 최신 의도를 명시해 variant 평가 기준을 고정하세요."
                 .to_string(),
         ],
+        autonomous_loop: None,
     }
 }
 
@@ -545,6 +611,7 @@ fn build_copula_dashboard() -> EngineDashboardResponse {
             "관계 밀도가 낮은 스펙은 코드/문서 매핑을 보강하세요.".to_string(),
             "Copula 전체 그래프 화면에서 클러스터와 고립 노드를 함께 확인하세요.".to_string(),
         ],
+        autonomous_loop: None,
     }
 }
 
@@ -571,6 +638,24 @@ fn asset(label: &str, value: impl ToString, detail: String) -> EngineDashboardAs
         label: label.to_string(),
         value: value.to_string(),
         detail,
+    }
+}
+
+fn loop_node(
+    id: &str,
+    label: &str,
+    role: &str,
+    total: usize,
+    delta: i64,
+    tone: &str,
+) -> EngineLoopNode {
+    EngineLoopNode {
+        id: id.to_string(),
+        label: label.to_string(),
+        role: role.to_string(),
+        total: total as u64,
+        delta,
+        tone: tone.to_string(),
     }
 }
 
@@ -612,6 +697,39 @@ fn count_text_occurrences_under(path: &FsPath, file_name: &str, needle: &str) ->
     visit_paths(path)
         .into_iter()
         .filter(|path| path.is_file() && path.file_name().is_some_and(|name| name == file_name))
+        .filter_map(|path| std::fs::read_to_string(path).ok())
+        .map(|body| body.matches(needle).count())
+        .sum()
+}
+
+fn count_recent_named_files(path: &FsPath, file_name: &str, since: DateTime<Utc>) -> usize {
+    visit_paths(path)
+        .into_iter()
+        .filter(|path| path.is_file() && path.file_name().is_some_and(|name| name == file_name))
+        .filter(|path| {
+            std::fs::metadata(path)
+                .and_then(|meta| meta.modified())
+                .map(|modified| DateTime::<Utc>::from(modified) >= since)
+                .unwrap_or(false)
+        })
+        .count()
+}
+
+fn count_recent_text_occurrences_under(
+    path: &FsPath,
+    file_name: &str,
+    needle: &str,
+    since: DateTime<Utc>,
+) -> usize {
+    visit_paths(path)
+        .into_iter()
+        .filter(|path| path.is_file() && path.file_name().is_some_and(|name| name == file_name))
+        .filter(|path| {
+            std::fs::metadata(path)
+                .and_then(|meta| meta.modified())
+                .map(|modified| DateTime::<Utc>::from(modified) >= since)
+                .unwrap_or(false)
+        })
         .filter_map(|path| std::fs::read_to_string(path).ok())
         .map(|body| body.matches(needle).count())
         .sum()
@@ -706,6 +824,29 @@ fn latest_mtime_rfc3339(path: &FsPath) -> Option<String> {
         .filter_map(|path| std::fs::metadata(path).ok()?.modified().ok())
         .max()
         .map(|time| DateTime::<Utc>::from(time).to_rfc3339())
+}
+
+fn latest_mtime_rfc3339_by_name(path: &FsPath, file_name: &str) -> Option<String> {
+    visit_paths(path)
+        .into_iter()
+        .filter(|path| path.is_file() && path.file_name().is_some_and(|name| name == file_name))
+        .filter_map(|path| std::fs::metadata(path).ok()?.modified().ok())
+        .max()
+        .map(|time| DateTime::<Utc>::from(time).to_rfc3339())
+}
+
+fn elapsed_seconds_since(started_at: &Option<String>) -> u64 {
+    started_at
+        .as_deref()
+        .and_then(|value| DateTime::parse_from_rfc3339(value).ok())
+        .and_then(|started| {
+            Utc::now()
+                .signed_duration_since(started.with_timezone(&Utc))
+                .num_seconds()
+                .try_into()
+                .ok()
+        })
+        .unwrap_or(0)
 }
 
 fn activity_from_files(
@@ -851,6 +992,14 @@ mod tests {
         assert!(asset_labels.contains(&"실험현황"));
         assert!(asset_labels.contains(&"판정결과"));
         assert!(r.stages.iter().all(|stage| stage.progress <= 100));
+        let loop_data = r.autonomous_loop.expect("sponte loop data");
+        let node_ids: Vec<_> = loop_data
+            .nodes
+            .iter()
+            .map(|node| node.id.as_str())
+            .collect();
+        assert_eq!(node_ids, vec!["ratio", "corpus", "veritas"]);
+        assert!(["RUNNING", "STOPPED", "OFFLINE"].contains(&loop_data.status.as_str()));
     }
 
     #[test]

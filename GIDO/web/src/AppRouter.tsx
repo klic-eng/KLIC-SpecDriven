@@ -10,6 +10,7 @@ import Projects from "@/pages/Projects";
 import WebAnalysis from "@/pages/WebAnalysis";
 import CopulaGraph from "@/pages/CopulaGraph";
 import SettingsPage from "@/pages/Settings";
+import { Search as SearchPage } from "@/pages/Search";
 
 /**
  * 5뷰 라우터 — gido-ux-refactor Phase 1
@@ -32,6 +33,8 @@ function V1Redirect({ to }: { to: string }) {
 }
 
 export function AppRouter() {
+  const redirectRules = V1_TO_V2.filter((rule) => rule.from !== "/search");
+
   return (
     <Routes>
       {/* 5뷰 최상위 (G-SFR-IA-001) */}
@@ -52,9 +55,10 @@ export function AppRouter() {
       <Route path="/projects/:id" element={<Projects />} errorElement={<ErrorBoundary />}/>
       <Route path="/projects/:id/:tab" element={<Projects />} errorElement={<ErrorBoundary />}/>
       <Route path="/settings" element={<SettingsPage />} errorElement={<ErrorBoundary />}/>
+      <Route path="/search" element={<SearchPage />} errorElement={<ErrorBoundary />}/>
 
       {/* V1 정적 경로 리다이렉트 (Navigate replace = 308 등가) */}
-      {V1_TO_V2.filter((r) => !r.from.includes(":")).map((rule) => (
+      {redirectRules.filter((r) => !r.from.includes(":")).map((rule) => (
         <Route
           key={rule.from}
           path={rule.from}
@@ -63,7 +67,7 @@ export function AppRouter() {
       ))}
 
       {/* V1 동적 경로 리다이렉트 (per-rule with dynamic params) */}
-      {V1_TO_V2.filter((r) => r.from.includes(":")).map((rule) => (
+      {redirectRules.filter((r) => r.from.includes(":")).map((rule) => (
         <Route
           key={rule.from}
           path={rule.from}

@@ -1,6 +1,6 @@
-import { useEffect, useState, createContext, useContext } from "react";
-import { type ReactNode } from "react";
-import { Link, Outlet } from "react-router-dom";
+import { useEffect, useState, createContext, useContext, useRef } from "react";
+import { type FormEvent, type ReactNode } from "react";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
 import { StatusBar } from "./StatusBar";
 import { LanguageToggle } from "./LanguageToggle";
@@ -130,11 +130,44 @@ function GlobalHeader() {
   const { theme, toggle } = useTheme();
   const { focusedSpecId, isFocused, clearFocus } = useSpecFocus();
   const { data: selectedSpec } = useSpec(focusedSpecId ?? "");
+  const navigate = useNavigate();
+  const location = useLocation();
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const engines = data.engines.slice(0, 3);
   const ThemeIcon = theme === "dark" ? Sun : Moon;
   const themeLabel = theme === "dark" ? t("Switch to light mode") : t("Switch to dark mode");
   const contextHref = isFocused ? `/specs/${encodeURIComponent(focusedSpecId!)}` : "/projects";
   const contextLabel = isFocused ? (selectedSpec?.title ?? focusedSpecId) : "GIDO Platform";
+  const searchQuery =
+    location.pathname === "/search"
+      ? new URLSearchParams(location.search).get("q") ?? ""
+      : "";
+
+  useEffect(() => {
+    const handleShortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      }
+    };
+
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, []);
+
+  const handleGlobalSearch = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const query = String(formData.get("global-search") ?? "").trim();
+
+    if (!query) {
+      searchInputRef.current?.focus();
+      return;
+    }
+
+    navigate(`/search?q=${encodeURIComponent(query)}`);
+  };
 
   return (
     <header
@@ -181,15 +214,28 @@ function GlobalHeader() {
         </IconLink>
       </div>
 
-      <div
+      <form
+        role="search"
+        onSubmit={handleGlobalSearch}
         className="flex items-center gap-2 rounded-md border px-3 py-2 flex-1 max-w-xl"
         style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-inset)" }}
       >
         <Search className="w-4 h-4" style={{ color: "var(--text-muted)" }} />
-        <span className="text-xs truncate" style={{ color: "var(--text-muted)" }}>
-          {t("Spec, requirement, keyword, file search... (⌘K)")}
-        </span>
-      </div>
+        <input
+          key={`${location.pathname}:${location.search}`}
+          ref={searchInputRef}
+          type="search"
+          name="global-search"
+          aria-label={t("Global search")}
+          defaultValue={searchQuery}
+          placeholder={t("Spec, requirement, keyword, file search... (⌘K)")}
+          className="min-w-0 flex-1 bg-transparent text-xs outline-none"
+          style={{ color: "var(--text-primary)" }}
+        />
+        <button type="submit" className="sr-only">
+          {t("Search")}
+        </button>
+      </form>
 
       <div className="ml-auto flex items-center gap-2">
         <LanguageToggle />

@@ -90,22 +90,42 @@ describe("AiEngines view — full-shot", () => {
   it("renders Sponte loop visualization in Sponte detail", () => {
     renderWithRouter("/engines/sponte");
     const loop = screen.getByTestId("sponte-loop-visualization");
+    const svg = within(loop).getByTestId("sponte-loop-svg");
+    const statusPanel = within(loop).getByTestId("sponte-loop-status-panel");
     expect(loop).toBeTruthy();
+    expect(svg).toHaveAttribute("viewBox", "0 0 820 360");
+    expect(statusPanel.closest("svg")).toBe(svg);
+    expect(svg.querySelector("[data-testid='sponte-flow-layer']")?.compareDocumentPosition(svg.querySelector("[data-testid='sponte-node-layer']") as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(svg.querySelector("[data-testid='sponte-node-layer']")?.compareDocumentPosition(svg.querySelector("[data-testid='sponte-center-layer']") as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(svg.querySelector("[data-testid='sponte-center-layer']")?.compareDocumentPosition(svg.querySelector("[data-testid='sponte-status-layer']") as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(svg.querySelector("#sponteArrowHeadBlue path")).toHaveAttribute("fill", "#38bdf8");
+    expect(svg.querySelector("#sponteArrowHeadGreen path")).toHaveAttribute("fill", "#22c55e");
+    expect(svg.querySelector("#sponteArrowHeadPurple path")).toHaveAttribute("fill", "#a855f7");
     expect(within(loop).getAllByText("Ratio").length).toBeGreaterThan(0);
     expect(within(loop).getAllByText("Corpus").length).toBeGreaterThan(0);
     expect(within(loop).getAllByText("Veritas").length).toBeGreaterThan(0);
-    expect(within(loop).getByText("현재 병목")).toBeTruthy();
-    expect(within(loop).getByText("다음 액션")).toBeTruthy();
+    expect(within(loop).getByText("NEVER-STOP LOOP")).toBeTruthy();
+    expect(within(loop).getByText("현재 사이클")).toBeTruthy();
+    expect(within(loop).getByText("시작 시간")).toBeTruthy();
+    expect(within(loop).getByText("경과 시간")).toBeTruthy();
+    expect(within(loop).getByText("루프 상태")).toBeTruthy();
   });
 
-  it("renders Sponte operational cards for hypotheses, improvements, experiments, and verdicts", () => {
+  it("keeps Sponte operational cards and standard sections alongside the SVG loop", () => {
     renderWithRouter("/engines/sponte");
-    const panel = screen.getByTestId("engine-detail-panel");
-    const snapshot = screen.getByTestId("sponte-operational-snapshot");
-    for (const label of ["누적 가설", "누적 개선", "가설풀", "실험 현황", "판정 결과"]) {
-      expect(within(snapshot).getByText(label)).toBeTruthy();
-    }
-    expect(within(panel).getAllByText("누적 가설")).toHaveLength(1);
+    const topGrid = screen.getByTestId("sponte-loop-and-activity");
+    const loop = screen.getByTestId("sponte-loop-visualization");
+
+    expect(within(topGrid).getByTestId("sponte-loop-visualization")).toBeTruthy();
+    expect(within(topGrid).getByTestId("engine-activity-panel")).toBeTruthy();
+    expect(screen.queryByTestId("sponte-loop-activity-cards")).toBeNull();
+    expect(within(loop).getByTestId("sponte-node-ratio")).toBeTruthy();
+    expect(within(loop).getByTestId("sponte-node-corpus")).toBeTruthy();
+    expect(within(loop).getByTestId("sponte-node-veritas")).toBeTruthy();
+    expect(within(loop).getByTestId("sponte-loop-status-panel")).toBeTruthy();
+    expect(screen.getByText("운영 파이프라인")).toBeTruthy();
+    expect(screen.getAllByTestId("engine-activity-panel")).toHaveLength(1);
+    expect(screen.getByText("운영 제안")).toBeTruthy();
   });
 
   it("renders FDE as a design-specialized studio", () => {

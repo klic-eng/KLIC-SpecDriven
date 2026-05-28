@@ -28,18 +28,16 @@ bun run build
 bun run dev
 ```
 
-실제 GIDO 서버에 반영하려면 Vite 빌드 후 Rust 바이너리를 다시 빌드해야 합니다.
+실제 GIDO 서버에 반영하려면 Rust 바이너리를 다시 빌드하면 됩니다. Cargo build script가 필요한 경우 Vite 번들을 먼저 갱신합니다.
 
 ```bash
-cd GIDO/web
-bun run build
-cd ..
+cd GIDO
 cargo build
 gido web stop
 gido web start --background
 ```
 
-`GIDO/src/commands/web/mod.rs`가 `include_dir!("$CARGO_MANIFEST_DIR/web/dist")`로 정적 번들을 컴파일 시점에 포함하기 때문입니다.
+`GIDO/build.rs`가 `web/src`, `web/public`, Vite 설정 변경을 감지해 `bun run build`를 실행하고, `GIDO/src/commands/web/mod.rs`가 `include_dir!("$CARGO_MANIFEST_DIR/web/dist")`로 정적 번들을 컴파일 시점에 포함합니다.
 
 ## 현재 라우트
 

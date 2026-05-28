@@ -24,6 +24,18 @@ describe("WorkflowStrip", () => {
     expect(cards).toHaveLength(9);
   });
 
+  it("fits the 9-stage workflow into an equal-width dashboard grid", () => {
+    renderStrip();
+    const strip = screen.getByTestId("workflow-strip");
+    expect(strip).toHaveClass("grid", "w-full", "grid-cols-3", "md:grid-cols-9");
+    expect(strip).not.toHaveClass("overflow-x-auto");
+
+    const cards = screen.getAllByTestId(/^stage-card/);
+    cards.forEach((card) => {
+      expect(card).toHaveClass("min-w-0");
+    });
+  });
+
   it("displays correct stage labels in order", () => {
     renderStrip();
     const labels = screen.getAllByTestId("stage-label").map((el) => el.textContent);

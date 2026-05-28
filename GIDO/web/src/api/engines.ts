@@ -56,6 +56,23 @@ export interface EngineDashboardAsset {
   detail: string;
 }
 
+export interface EngineLoopNode {
+  id: "ratio" | "corpus" | "veritas" | string;
+  label: string;
+  role: string;
+  total: number;
+  delta: number;
+  tone: "purple" | "blue" | "green" | string;
+}
+
+export interface EngineAutonomousLoop {
+  current_cycle: number;
+  started_at: string | null;
+  elapsed_seconds: number;
+  status: string;
+  nodes: EngineLoopNode[];
+}
+
 export interface EngineDashboardResponse {
   id: string;
   name: string;
@@ -68,6 +85,7 @@ export interface EngineDashboardResponse {
   assets: EngineDashboardAsset[];
   activity: EngineLogEntry[];
   recommendations: string[];
+  autonomous_loop?: EngineAutonomousLoop;
 }
 
 export function fetchEnginesStatus(): Promise<EnginesStatusResponse> {

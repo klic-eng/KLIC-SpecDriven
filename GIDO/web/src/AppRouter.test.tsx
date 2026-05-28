@@ -39,6 +39,7 @@ describe("AppRouter — dashboard spec-driven views", () => {
     ["/copula", "copula"],
     ["/projects", "projects"],
     ["/settings", "settings"],
+    ["/search", "search"],
   ])("path %s renders %s view", (path, viewName) => {
     renderAt(path);
     const root = screen.getByTestId("view-root");

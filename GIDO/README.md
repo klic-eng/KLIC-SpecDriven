@@ -49,14 +49,13 @@ gido check quality <path>       # 코드 품질 검사
 ## 빌드
 
 ```bash
-cargo build --release                                      # Rust 바이너리
-./scripts/build-and-install.sh --release                   # 빌드 + 전역 설치
-cd web && bun run build && cd .. && cargo build --release  # 웹 변경 시 전체 빌드
+cargo build --release                    # Rust 바이너리 + 웹 대시보드 번들
+./scripts/build-and-install.sh --release # 빌드 + 전역 설치
 ```
 
 ## 웹 대시보드 현황
 
-웹 대시보드는 `gido web start`로 실행되는 Axum + React SPA입니다. `web/dist`가 Rust 바이너리에 컴파일 시점 포함되므로, 프론트엔드 변경 후에는 `bun run build`와 `cargo build`를 모두 다시 실행해야 합니다.
+웹 대시보드는 `gido web start`로 실행되는 Axum + React SPA입니다. `cargo build`가 빌드 스크립트에서 `web/dist`를 갱신한 뒤 Rust 바이너리에 컴파일 시점 포함합니다.
 
 현재 IA:
 
