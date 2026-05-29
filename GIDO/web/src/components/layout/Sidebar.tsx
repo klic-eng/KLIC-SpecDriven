@@ -17,7 +17,6 @@ import {
   ServerCog,
   Zap,
   Brain,
-  FolderOpen,
   Link2,
   Palette,
 } from "lucide-react";
@@ -91,7 +90,6 @@ const NAV_GROUPS: readonly NavGroup[] = [
   {
     title: "Management",
     items: [
-      { to: "/projects", icon: FolderOpen, label: "Projects", end: true },
       { to: "/projects?tab=guide", icon: BookOpen, label: "Docs" },
       { to: "/settings", icon: ServerCog, label: "Settings" },
       { to: "/settings?panel=system", icon: Activity, label: "System Status" },
