@@ -2,7 +2,6 @@ import { useState, useRef, useEffect } from "react";
 import type { ComponentProps, ComponentType } from "react";
 import {
   Activity,
-  ArrowRight,
   Bell,
   Book,
   CheckCircle2,
@@ -20,7 +19,6 @@ import {
   Settings,
   Smartphone,
   Tablet,
-  Terminal,
 } from "lucide-react";
 import { useFdePrototypes, useFdeBrief } from "@/hooks/useFde";
 import { useFdeDesignTokens, useFdeExport, useFdeShare } from "@/hooks/useFde";
@@ -73,7 +71,7 @@ const GATE_ROWS = [
 export function FdeDashboard({ dashboard, statusLabel, onRefresh }: FdeDashboardProps) {
   const { data: fdeData, refetch: refetchPrototypes, isFetching: prototypesFetching } = useFdePrototypes();
   const { data: config } = useEngineConfig();
-  const { data: logsData, refetch: refetchLogs, isFetching: logsFetching } = useEngineLogs(undefined, "fde", 20);
+  const { data: logsData } = useEngineLogs(undefined, "fde", 20);
   const [selectedName, setSelectedName] = useState<string | null>(null);
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
   const [activePanel, setActivePanel] = useState<ActionPanel>(null);
@@ -129,12 +127,7 @@ export function FdeDashboard({ dashboard, statusLabel, onRefresh }: FdeDashboard
           statusLabel={statusLabel}
           lastActivity={dashboard.last_activity}
           config={config}
-          logsFetching={logsFetching}
           onOpenSettings={() => setActivePanel("settings")}
-          onOpenLogs={() => {
-            setActivePanel("logs");
-            void refetchLogs();
-          }}
           onRefresh={() => {
             onRefresh?.();
             void refetchPrototypes();
@@ -144,30 +137,12 @@ export function FdeDashboard({ dashboard, statusLabel, onRefresh }: FdeDashboard
         <div className="overflow-x-auto pb-2">
           <div className="flex min-w-max items-center gap-3 pr-4">
             <PipelineBlock
-              title="요구분석"
-              desc="고객 요구사항 및 시나리오 분석"
-              status={briefTotal > 0 ? "완료" : "대기"}
-              progress={briefStage}
-              tone="emerald"
-              icon={FileText}
-            />
-            <ArrowRight className="h-5 w-5 flex-shrink-0 text-blue-500" />
-            <PipelineBlock
               title="디자인"
               desc="고객 맞춤형 스타일링 및 시각 디자인"
               status={variantTotal > 0 ? "진행중" : "대기"}
               progress={designStage}
               tone="blue"
               icon={Palette}
-            />
-            <ArrowRight className="h-5 w-5 flex-shrink-0 text-slate-600" />
-            <PipelineBlock
-              title="미리보기"
-              desc="시연용 실시간 미리보기 및 공유"
-              status={readyTotal > 0 ? "준비" : "대기"}
-              progress={previewStage}
-              tone={readyTotal > 0 ? "emerald" : "slate"}
-              icon={Monitor}
             />
           </div>
         </div>
@@ -223,17 +198,13 @@ function FdeHeader({
   statusLabel,
   lastActivity,
   config,
-  logsFetching,
   onOpenSettings,
-  onOpenLogs,
   onRefresh,
 }: {
   statusLabel: string;
   lastActivity: string | null;
   config: EngineConfig;
-  logsFetching: boolean;
   onOpenSettings: () => void;
-  onOpenLogs: () => void;
   onRefresh: () => void;
 }) {
   return (
@@ -267,18 +238,11 @@ function FdeHeader({
           <span className="hidden text-xs text-slate-500 lg:inline">{config.model}</span>
         </button>
         <button
-          onClick={onOpenLogs}
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-sm font-medium text-slate-200 transition-colors hover:bg-slate-800"
-        >
-          <Terminal className={`h-4 w-4 ${logsFetching ? "animate-pulse" : ""}`} />
-          엔진 로그
-        </button>
-        <button
           onClick={onRefresh}
           className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-[0_0_15px_rgba(37,99,235,0.4)] transition-colors hover:bg-blue-500"
         >
           <Activity className="h-4 w-4" />
-          실시간 모니터링
+          새로고침
         </button>
         <div className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-sm font-medium text-slate-200">
           <span className="text-slate-400">마지막 업데이트</span>
