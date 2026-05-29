@@ -150,9 +150,9 @@ const NAV_GROUPS: readonly NavGroup[] = [
     iconTone: "management",
     items: [
       { to: "/projects", icon: FolderOpen, label: "Projects", end: true },
+      { to: "/projects?tab=guide", icon: BookOpen, label: "Docs" },
       { to: "/settings", icon: ServerCog, label: "Settings" },
       { to: "/settings?panel=system", icon: Activity, label: "System Status" },
-      { to: "/projects?tab=guide", icon: BookOpen, label: "Docs" },
     ],
   },
 ] as const;

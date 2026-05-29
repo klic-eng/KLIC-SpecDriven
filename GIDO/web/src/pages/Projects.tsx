@@ -24,6 +24,7 @@ import { useProjects } from "@/hooks/useProjects";
 import { useProjectMetrics } from "@/hooks/useProjectMetrics";
 import { useProjectTimeline } from "@/hooks/useProjectTimeline";
 import { formatPercent } from "@/lib/number-format";
+import { Guide } from "./Guide";
 
 // Fallback weekly data — replaced by timeline-derived data in ProjectsDashboard when API is available
 const FALLBACK_WEEKLY_DATA = [
@@ -108,38 +109,9 @@ export default function Projects() {
 }
 
 function DocsPanel() {
-  const docs = [
-    { title: "GIDO CLI Quick Start", path: "/docs/quickstart.md", description: "스펙 → 코드 → 검증 워크플로우 5분 가이드" },
-    { title: "스펙 작성 가이드", path: "/docs/spec-authoring.md", description: "EARS + RFC 2119 표기법으로 요구사항 작성" },
-    { title: "헌법 (Constitution)", path: "/docs/constitution.md", description: "K-TDD, K-SPEC, K-SEC, K-LAW 규칙 전체" },
-    { title: "API 레퍼런스", path: "/api/docs", description: "REST API 엔드포인트 (자동 생성)" },
-    { title: "플러그인 개발", path: "/docs/plugin-dev.md", description: "스킬/커맨드/에이전트 추가하기" },
-  ];
-
   return (
-    <section
-      data-testid="docs-panel"
-      className="space-y-4"
-    >
-      <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-        GIDO 사용에 필요한 문서와 참조 자료입니다.
-      </p>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {docs.map((doc) => (
-          <a
-            key={doc.title}
-            href={doc.path}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded-lg border p-4 transition-colors hover:border-current"
-            style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)", color: "var(--text-primary)" }}
-          >
-            <h3 className="text-sm font-semibold">{doc.title}</h3>
-            <p className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>{doc.description}</p>
-            <code className="mt-2 inline-block text-[10px] font-mono" style={{ color: "var(--brand-primary)" }}>{doc.path}</code>
-          </a>
-        ))}
-      </div>
+    <section data-testid="docs-panel">
+      <Guide />
     </section>
   );
 }
