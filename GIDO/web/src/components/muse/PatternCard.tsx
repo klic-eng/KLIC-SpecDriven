@@ -1,5 +1,6 @@
 import type { Pattern } from '../../api/muse';
 import { Lightbulb, TrendingUp } from 'lucide-react';
+import { formatPercent } from '../../lib/number-format';
 
 interface PatternCardProps {
   pattern: Pattern;
@@ -21,7 +22,7 @@ export function PatternCard({ pattern }: PatternCardProps) {
         </div>
         <div className="flex items-center gap-2">
           <span className={`px-2 py-1 rounded text-xs text-white ${confidenceColor}`}>
-            {(pattern.confidence * 100).toFixed(0)}%
+            {formatPercent(pattern.confidence * 100)}
           </span>
         </div>
       </div>

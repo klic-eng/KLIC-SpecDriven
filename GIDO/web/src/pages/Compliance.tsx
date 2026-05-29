@@ -2,6 +2,7 @@ import { Shield, CheckCircle, AlertTriangle, XCircle, FileWarning, Eye } from 'l
 import clsx from 'clsx';
 import { Header } from '../components/layout/Header';
 import { useCompliance } from '../hooks/useCompliance';
+import { formatPercent } from '../lib/number-format';
 import type { ComplianceCheck, PiiFinding } from '../types/compliance';
 
 function StatusIcon({ status }: { status: ComplianceCheck['status'] }) {
@@ -83,7 +84,7 @@ export function Compliance() {
                 compliance.overall_score >= 60 ? '' :
                 ''
               )}>
-                {compliance.overall_score.toFixed(0)}%
+                {formatPercent(compliance.overall_score)}
               </p>
               <p className="text-sm text-gray-500 dark:text-gray-400">준수율</p>
             </div>
@@ -239,7 +240,7 @@ export function Compliance() {
                 />
               </div>
               <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                위험 점수: {compliance.deepfake_risk.score.toFixed(0)}%
+                위험 점수: {formatPercent(compliance.deepfake_risk.score)}
               </p>
             </div>
           </div>

@@ -1,5 +1,6 @@
 import type { Instinct } from '../../api/muse';
 import { Brain, Zap, UserCheck } from 'lucide-react';
+import { formatPercent } from '../../lib/number-format';
 
 interface InstinctCardProps {
   instinct: Instinct;
@@ -43,7 +44,7 @@ export function InstinctCard({ instinct }: InstinctCardProps) {
       <div className="space-y-2">
         <div className="flex items-center justify-between text-sm">
           <span className="text-gray-500 dark:text-gray-400">Confidence</span>
-          <span className="font-medium text-gray-900 dark:text-gray-100">{(instinct.confidence * 100).toFixed(0)}%</span>
+          <span className="font-medium text-gray-900 dark:text-gray-100">{formatPercent(instinct.confidence * 100)}</span>
         </div>
         <div className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
           <div

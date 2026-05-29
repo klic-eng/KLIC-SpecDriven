@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import type { SpecSummary } from '../../types/spec';
 import { TierBadge } from './TierBadge';
 import { StatusBadge } from './StatusBadge';
+import { formatScore } from '../../lib/number-format';
 
 // 품질 점수 색상
 const getQualityColor = (score: number) => {
@@ -101,7 +102,7 @@ export function SpecTable({ specs, onDelete }: SpecTableProps) {
                   'inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold',
                   getQualityColor(spec.quality_score ?? 0)
                 )}>
-                  {(spec.quality_score ?? 0).toFixed(0)}점
+                  {formatScore(spec.quality_score ?? 0)}
                 </span>
               </td>
               <td className="py-3 px-4">

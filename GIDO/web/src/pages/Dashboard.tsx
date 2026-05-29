@@ -7,6 +7,7 @@ import { CategoryChart } from '../components/dashboard/CategoryChart';
 import { ThemeToggle } from '../components/common/ThemeToggle';
 import { FileText, CheckCircle, AlertTriangle, Activity, Database, Target, Shield } from 'lucide-react';
 import clsx from 'clsx';
+import { formatPercent } from '../lib/number-format';
 
 export function Dashboard() {
   const { data, isLoading, error } = useDashboard();
@@ -92,7 +93,7 @@ export function Dashboard() {
         {/* 준수율 */}
         <StatCard
           title="스펙 준수율"
-          value={`${compliance.rate.toFixed(2)}%`}
+          value={formatPercent(compliance.rate)}
           icon={<Shield className="w-5 h-5" />}
           status={getComplianceStatus()}
           subtitle={`위반 ${compliance.violations}건, 경고 ${compliance.warnings}건`}
@@ -105,7 +106,7 @@ export function Dashboard() {
       {/* 동기화율 카드 (전체 폭) */}
       <StatCard
         title="구현 동기화율"
-        value={`${sync.rate.toFixed(2)}%`}
+        value={formatPercent(sync.rate)}
         icon={<Activity className="w-5 h-5" />}
         status={getSyncStatus()}
         subtitle={`${sync.implemented}/${sync.implemented + sync.missing} 구현`}

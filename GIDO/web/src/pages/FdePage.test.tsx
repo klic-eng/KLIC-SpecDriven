@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { FdePage } from './FdePage';
 import type { FdePrototype } from '../api/fde';
+import { ThemeProvider } from '@/hooks/useTheme';
 
 const hooks = vi.hoisted(() => ({
   useFdePrototypes: vi.fn(),
@@ -21,7 +22,7 @@ const prototype: FdePrototype = {
   variant_count: 0,
   brief_count: 1,
   variants: [],
-  briefs: ['overview.md'],
+  briefs: ['2026-03-07-BRIEF.md'],
 };
 
 function createMutationStub() {
@@ -61,13 +62,18 @@ describe('FdePage read-only markdown surface', () => {
   });
 
   it('wraps read-only brief markdown in the shared prose container', () => {
-    const { container } = render(<FdePage />);
+    const { container } = render(
+      <ThemeProvider>
+        <FdePage />
+      </ThemeProvider>
+    );
 
     fireEvent.click(screen.getByText('demo-prototype'));
-    fireEvent.click(screen.getByText('overview.md'));
+    fireEvent.click(screen.getByText('2026-03-07-BRIEF.md'));
 
     expect(screen.getByText('Read-only brief')).toBeInTheDocument();
     expect(container.querySelector('.prose')).not.toBeNull();
     expect(screen.getByText('Read-only brief').closest('.prose')).not.toBeNull();
+    expect(hooks.useFdeBrief).toHaveBeenLastCalledWith('demo-prototype', '2026-03-07-BRIEF.md');
   });
 });

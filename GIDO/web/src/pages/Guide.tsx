@@ -1309,76 +1309,75 @@ gido:fde:export        # 정적 HTML 내보내기`}</CodeBlock>
 
 // ─── 비교 분석 탭 ──────────────────────────────────────────
 
-function CompareTab() {
-  type CellColor = 'green' | 'blue' | 'yellow' | 'red' | 'gray' | 'purple' | null;
-  type Row = { dim: string; gido: string; gstack: string; superpowers: string; ecc: string };
+type CompareRow = { dim: string; gido: string; gstack: string; superpowers: string; ecc: string };
 
-  function ComparisonTable({ title, icon: Icon, rows }: { title: string; icon: React.ElementType; rows: Row[] }) {
-    return (
-      <Section title={title} icon={Icon}>
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs border-collapse">
-            <thead>
-              <tr className="bg-gray-50 dark:bg-gray-800">
-                <th className="text-left px-3 py-2 font-semibold text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-700 w-[120px]">차원</th>
-                <th className="text-left px-3 py-2 font-semibold text-blue-700 dark:text-blue-400 border-b border-gray-200 dark:border-gray-700">GIDO</th>
-                <th className="text-left px-3 py-2 font-semibold text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-700">gstack</th>
-                <th className="text-left px-3 py-2 font-semibold text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-700">superpowers</th>
-                <th className="text-left px-3 py-2 font-semibold text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-700">ECC</th>
+function ComparisonTable({ title, icon: Icon, rows }: { title: string; icon: React.ElementType; rows: CompareRow[] }) {
+  return (
+    <Section title={title} icon={Icon}>
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs border-collapse">
+          <thead>
+            <tr className="bg-gray-50 dark:bg-gray-800">
+              <th className="text-left px-3 py-2 font-semibold text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-700 w-[120px]">차원</th>
+              <th className="text-left px-3 py-2 font-semibold text-blue-700 dark:text-blue-400 border-b border-gray-200 dark:border-gray-700">GIDO</th>
+              <th className="text-left px-3 py-2 font-semibold text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-700">gstack</th>
+              <th className="text-left px-3 py-2 font-semibold text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-700">superpowers</th>
+              <th className="text-left px-3 py-2 font-semibold text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-700">ECC</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={i} className="hover:bg-gray-50 dark:hover:bg-gray-800/50 border-b border-gray-100 dark:border-gray-700/50">
+                <td className="px-3 py-2 font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">{r.dim}</td>
+                <td className="px-3 py-2 text-blue-700 dark:text-blue-400 font-medium">{r.gido}</td>
+                <td className="px-3 py-2 text-gray-600 dark:text-gray-400">{r.gstack}</td>
+                <td className="px-3 py-2 text-gray-600 dark:text-gray-400">{r.superpowers}</td>
+                <td className="px-3 py-2 text-gray-600 dark:text-gray-400">{r.ecc}</td>
               </tr>
-            </thead>
-            <tbody>
-              {rows.map((r, i) => (
-                <tr key={i} className="hover:bg-gray-50 dark:hover:bg-gray-800/50 border-b border-gray-100 dark:border-gray-700/50">
-                  <td className="px-3 py-2 font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">{r.dim}</td>
-                  <td className="px-3 py-2 text-blue-700 dark:text-blue-400 font-medium">{r.gido}</td>
-                  <td className="px-3 py-2 text-gray-600 dark:text-gray-400">{r.gstack}</td>
-                  <td className="px-3 py-2 text-gray-600 dark:text-gray-400">{r.superpowers}</td>
-                  <td className="px-3 py-2 text-gray-600 dark:text-gray-400">{r.ecc}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Section>
-    );
-  }
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Section>
+  );
+}
 
-  const identityRows: Row[] = [
+function CompareTab() {
+  const identityRows: CompareRow[] = [
     { dim: '정체성', gido: '스펙 주도 개발 CLI', gstack: '가상 엔지니어링 팀', superpowers: 'AI 행동 교정 프로토콜', ecc: '플러그인 생태계' },
     { dim: '작성자', gido: 'acc0mplish', gstack: 'Garry Tan (YC)', superpowers: 'Jesse Vincent', ecc: 'Affaan Mustafa' },
     { dim: '언어', gido: 'Rust (네이티브)', gstack: 'Shell/Markdown', superpowers: 'Markdown 스킬', ecc: 'TypeScript/Shell' },
     { dim: '런타임', gido: '독립 CLI + Claude Code', gstack: 'Claude Code 전용', superpowers: '6개 플랫폼', ecc: '6개 플랫폼' },
   ];
 
-  const archRows: Row[] = [
+  const archRows: CompareRow[] = [
     { dim: '에이전트', gido: '13 전문 에이전트', gstack: '6 가상 역할', superpowers: '스킬 체인 (0)', ecc: '48 에이전트' },
     { dim: '스킬/명령', gido: '27 스킬 + 24 명령', gstack: '23 슬래시 명령', superpowers: '14 스킬', ecc: '183 스킬 + 79 명령' },
     { dim: '독립성', gido: 'Rust 바이너리 독립', gstack: 'Claude Code 종속', superpowers: 'Claude Code 종속', ecc: 'npm + Claude 플러그인' },
   ];
 
-  const specRows: Row[] = [
+  const specRows: CompareRow[] = [
     { dim: '요구사항 표기', gido: 'EARS + RFC 2119', gstack: '없음', superpowers: '없음', ecc: '없음' },
     { dim: '티어 시스템', gido: 'MVP/Core/Product/RFP', gstack: '없음', superpowers: '없음', ecc: '없음' },
     { dim: '스펙-코드 매핑', gido: '자동 추적', gstack: '없음', superpowers: '없음', ecc: '없음' },
     { dim: '품질 분석', gido: 'TRUST+ 10차원', gstack: '없음', superpowers: '없음', ecc: 'AgentShield 보안' },
   ];
 
-  const devRows: Row[] = [
+  const devRows: CompareRow[] = [
     { dim: 'TDD', gido: '헌법 강제', gstack: '권장', superpowers: 'Iron Law 강제', ecc: '권장' },
     { dim: '브레인스토밍', gido: 'HADA 5에이전트', gstack: 'office-hours (가상 회의)', superpowers: 'Socratic 1:1 대화', ecc: '다수 스킬' },
     { dim: '코드 리뷰', gido: 'HADA 3단계', gstack: '/review + /qa 이중', superpowers: '2단계 (spec+quality)', ecc: 'AgentShield 자동' },
     { dim: '병렬 개발', gido: 'Sponte 자율 실험', gstack: 'Conductor 10-15 스프린트', superpowers: 'git worktree', ecc: 'PM2 멀티 에이전트' },
   ];
 
-  const compRows: Row[] = [
+  const compRows: CompareRow[] = [
     { dim: '법적 준수', gido: 'K-LAW (한국 AI 기본법)', gstack: 'OpenClaw 보안 감사', superpowers: '없음', ecc: 'AgentShield 보안' },
     { dim: 'PII 보호', gido: 'ABSOLUTE 차단 (7개 규칙)', gstack: '없음', superpowers: '없음', ecc: 'AgentShield' },
     { dim: '딥페이크', gido: 'ABSOLUTE 표시 의무', gstack: '없음', superpowers: '없음', ecc: '없음' },
     { dim: '위험 평가', gido: '자동 위험도 스코어링', gstack: '없음', superpowers: '없음', ecc: '없음' },
   ];
 
-  const learnRows: Row[] = [
+  const learnRows: CompareRow[] = [
     { dim: '학습 시스템', gido: 'MUSE (Rust 네이티브)', gstack: 'taste memory', superpowers: '없음', ecc: 'Instinct v2' },
     { dim: '학습 임계값', gido: '500회 / 95% (엄격)', gstack: '사용자 취향', superpowers: '없음', ecc: '3회 / 0.7+ (민첩)' },
     { dim: '자동 진화', gido: '스킬/규칙/훅 생성', gstack: '없음', superpowers: '없음', ecc: 'command/skill/agent' },

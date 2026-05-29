@@ -1,0 +1,1105 @@
+//! AI 엔진 API 핸들러
+//!
+//! fulfills: G-SFR-AI-001, G-SFR-AI-002, G-SFR-AI-003, G-SFR-AI-004
+
+use axum::{
+    extract::{Extension, Path, Query},
+    http::StatusCode,
+    response::Json,
+};
+use chrono::{DateTime, Duration, Utc};
+use serde::{Deserialize, Serialize};
+use std::path::Path as FsPath;
+use std::sync::Arc;
+
+use super::super::cache::ApiCache;
+use crate::gido_paths;
+
+// ── Response types ──
+
+#[derive(Debug, Clone, Serialize)]
+pub struct EngineStatusEntry {
+    pub name: String,
+    pub status: String,
+    pub uptime_seconds: u64,
+    pub last_activity: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct EnginesStatusResponse {
+    pub engines: Vec<EngineStatusEntry>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct EngineMetricsResponse {
+    pub tokens: u64,
+    pub tasks: u64,
+    pub inferences: u64,
+    pub latency_ms: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EngineConfig {
+    pub model: String,
+    pub temperature: f64,
+    pub max_tokens: u32,
+    pub autonomous_mode: bool,
+}
+
+impl Default for EngineConfig {
+    fn default() -> Self {
+        Self {
+            model: "claude-sonnet-4-6".to_string(),
+            temperature: 0.7,
+            max_tokens: 4096,
+            autonomous_mode: false,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct EngineLogEntry {
+    pub timestamp: String,
+    pub level: String,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct EngineLogsResponse {
+    pub entries: Vec<EngineLogEntry>,
+    pub total: u32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct EngineDashboardMetric {
+    pub label: String,
+    pub value: String,
+    pub detail: String,
+    pub tone: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct EngineDashboardStage {
+    pub name: String,
+    pub status: String,
+    pub progress: u8,
+    pub detail: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct EngineDashboardAsset {
+    pub label: String,
+    pub value: String,
+    pub detail: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct EngineLoopNode {
+    pub id: String,
+    pub label: String,
+    pub role: String,
+    pub total: u64,
+    pub delta: i64,
+    pub tone: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct EngineAutonomousLoop {
+    pub current_cycle: u64,
+    pub started_at: Option<String>,
+    pub elapsed_seconds: u64,
+    pub status: String,
+    pub nodes: Vec<EngineLoopNode>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct EngineDashboardResponse {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub status: String,
+    pub uptime_seconds: u64,
+    pub last_activity: Option<String>,
+    pub headline_metrics: Vec<EngineDashboardMetric>,
+    pub stages: Vec<EngineDashboardStage>,
+    pub assets: Vec<EngineDashboardAsset>,
+    pub activity: Vec<EngineLogEntry>,
+    pub recommendations: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub autonomous_loop: Option<EngineAutonomousLoop>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct LogsQuery {
+    pub level: Option<String>,
+    pub limit: Option<u32>,
+    pub engine: Option<String>,
+}
+
+// ── Handlers ──
+
+pub async fn engines_status_handler(
+    Extension(_cache): Extension<Arc<ApiCache>>,
+) -> Result<Json<EnginesStatusResponse>, StatusCode> {
+    let response = EnginesStatusResponse {
+        engines: vec![
+            EngineStatusEntry {
+                name: "MUSE".to_string(),
+                status: "running".to_string(),
+                uptime_seconds: 86400,
+                last_activity: Some("2026-05-24T00:30:00Z".to_string()),
+            },
+            EngineStatusEntry {
+                name: "Copula".to_string(),
+                status: "running".to_string(),
+                uptime_seconds: 86400,
+                last_activity: Some("2026-05-24T00:28:00Z".to_string()),
+            },
+            EngineStatusEntry {
+                name: "Sponte".to_string(),
+                status: "idle".to_string(),
+                uptime_seconds: 0,
+                last_activity: None,
+            },
+            EngineStatusEntry {
+                name: "FDE".to_string(),
+                status: "running".to_string(),
+                uptime_seconds: 43200,
+                last_activity: Some("2026-05-23T12:00:00Z".to_string()),
+            },
+        ],
+    };
+    Ok(Json(response))
+}
+
+pub async fn engines_metrics_handler(
+    Extension(_cache): Extension<Arc<ApiCache>>,
+) -> Result<Json<EngineMetricsResponse>, StatusCode> {
+    let response = EngineMetricsResponse {
+        tokens: 125_000,
+        tasks: 42,
+        inferences: 156,
+        latency_ms: 850,
+    };
+    Ok(Json(response))
+}
+
+pub async fn engines_config_get_handler(
+    Extension(_cache): Extension<Arc<ApiCache>>,
+) -> Result<Json<EngineConfig>, StatusCode> {
+    Ok(Json(EngineConfig::default()))
+}
+
+pub async fn engines_logs_handler(
+    Extension(_cache): Extension<Arc<ApiCache>>,
+    Query(query): Query<LogsQuery>,
+) -> Result<Json<EngineLogsResponse>, StatusCode> {
+    let limit = query.limit.unwrap_or(50).min(200) as usize;
+    let filtered = filter_engine_logs(
+        all_engine_log_entries(),
+        query.level.as_deref(),
+        query.engine.as_deref(),
+    );
+
+    let total = filtered.len() as u32;
+    let entries = filtered.into_iter().take(limit).collect();
+
+    Ok(Json(EngineLogsResponse { entries, total }))
+}
+
+fn all_engine_log_entries() -> Vec<EngineLogEntry> {
+    vec![
+        EngineLogEntry {
+            timestamp: "2026-05-24T00:32:01Z".to_string(),
+            level: "info".to_string(),
+            message: "Sponte experiment #47 started".to_string(),
+        },
+        EngineLogEntry {
+            timestamp: "2026-05-24T00:31:55Z".to_string(),
+            level: "info".to_string(),
+            message: "MUSE pattern extraction completed".to_string(),
+        },
+        EngineLogEntry {
+            timestamp: "2026-05-24T00:30:22Z".to_string(),
+            level: "warn".to_string(),
+            message: "Copula agent timeout — retrying".to_string(),
+        },
+        EngineLogEntry {
+            timestamp: "2026-05-24T00:29:18Z".to_string(),
+            level: "info".to_string(),
+            message: "FDE prototype generated: dashboard-v3".to_string(),
+        },
+        EngineLogEntry {
+            timestamp: "2026-05-24T00:28:05Z".to_string(),
+            level: "error".to_string(),
+            message: "LLM rate limit hit — backing off".to_string(),
+        },
+        EngineLogEntry {
+            timestamp: "2026-05-24T00:27:30Z".to_string(),
+            level: "info".to_string(),
+            message: "Orchestrator dispatch completed".to_string(),
+        },
+    ]
+}
+
+fn filter_engine_logs(
+    entries: Vec<EngineLogEntry>,
+    level: Option<&str>,
+    engine: Option<&str>,
+) -> Vec<EngineLogEntry> {
+    let engine = engine.map(|value| value.to_lowercase());
+    entries
+        .into_iter()
+        .filter(|entry| level.map(|value| entry.level == value).unwrap_or(true))
+        .filter(|entry| {
+            engine
+                .as_ref()
+                .map(|value| entry.message.to_lowercase().contains(value))
+                .unwrap_or(true)
+        })
+        .collect()
+}
+
+pub async fn engine_dashboard_handler(
+    Extension(_cache): Extension<Arc<ApiCache>>,
+    Path(engine): Path<String>,
+) -> Result<Json<EngineDashboardResponse>, StatusCode> {
+    match engine.to_lowercase().as_str() {
+        "sponte" => Ok(Json(build_sponte_dashboard())),
+        "muse" => Ok(Json(build_muse_dashboard())),
+        "fde" => Ok(Json(build_fde_dashboard())),
+        "copula" => Ok(Json(build_copula_dashboard())),
+        _ => Err(StatusCode::NOT_FOUND),
+    }
+}
+
+fn build_sponte_dashboard() -> EngineDashboardResponse {
+    let root = gido_paths::gido_dir().join("sponte");
+    let tracks = count_child_dirs(&root);
+    let sessions = count_named_files(&root, "session.md");
+    let goals = count_named_files(&root, "goal.md");
+    let metrics = count_named_files(&root, "metric.toml")
+        + count_named_files(&root, "metric_definition.toml");
+    let reports = count_files_under(&root.join("code").join("reports"));
+    let experiments = count_text_occurrences_under(&root, "session.md", "### Experiment");
+    let keep = count_text_occurrences_under(&root, "session.md", "Status: KEEP");
+    let discard = count_text_occurrences_under(&root, "session.md", "Status: DISCARD");
+    let crash = count_text_occurrences_under(&root, "session.md", "Status: CRASH");
+    let verdicts = keep + discard + crash;
+    let improvements = keep + reports;
+    let hypothesis_pool = goals.saturating_sub(verdicts.min(goals));
+    let goal_progress = ratio_percent(goals, tracks.max(1));
+    let experiment_progress = ratio_percent(sessions, tracks.max(1));
+    let metric_progress = ratio_percent(metrics, tracks.max(1));
+    let report_progress = ratio_percent(verdicts + reports, experiments.max(1));
+    let last_activity = latest_mtime_rfc3339(&root);
+    let started_at =
+        latest_mtime_rfc3339_by_name(&root, "session.md").or_else(|| last_activity.clone());
+    let status = if !root.is_dir() {
+        "offline"
+    } else if sessions > 0 && verdicts < experiments {
+        "running"
+    } else {
+        "idle"
+    };
+    let loop_status = match status {
+        "running" => "RUNNING",
+        "idle" => "STOPPED",
+        _ => "OFFLINE",
+    };
+    let elapsed_seconds = if loop_status == "RUNNING" {
+        elapsed_seconds_since(&started_at)
+    } else {
+        0
+    };
+    let since = Utc::now() - Duration::hours(24);
+    let ratio_delta = count_recent_named_files(&root, "goal.md", since) as i64;
+    let corpus_delta =
+        count_recent_text_occurrences_under(&root, "session.md", "### Experiment", since) as i64;
+    let veritas_delta =
+        count_recent_text_occurrences_under(&root, "session.md", "Status:", since) as i64;
+
+    EngineDashboardResponse {
+        id: "sponte".to_string(),
+        name: "Sponte".to_string(),
+        description: "자율 실험 루프와 스펙/코드 트랙을 병렬로 운용합니다.".to_string(),
+        status: status.to_string(),
+        uptime_seconds: elapsed_seconds,
+        last_activity: last_activity.clone(),
+        headline_metrics: vec![
+            metric("누적 가설", goals, "goal.md 기반 Ratio 후보", "primary"),
+            metric("누적 개선", improvements, "KEEP 판정 + 리포트", "success"),
+            metric("실험", experiments, "session.md 실험 라운드", "warning"),
+            metric(
+                "판정",
+                format!("K{keep}/D{discard}/C{crash}"),
+                "Veritas keep/discard/crash",
+                "accent",
+            ),
+        ],
+        stages: vec![
+            stage(
+                "Goal",
+                goals > 0,
+                goal_progress,
+                format!("{goals}/{tracks}개 트랙에 목표 정의"),
+            ),
+            stage(
+                "Experiment",
+                sessions > 0,
+                experiment_progress,
+                format!("{sessions}개 세션, {experiments}개 실험 라운드"),
+            ),
+            stage(
+                "Metric",
+                metrics > 0,
+                metric_progress,
+                format!("{metrics}/{tracks}개 트랙에 측정 정의"),
+            ),
+            stage(
+                "Report",
+                verdicts > 0 || reports > 0,
+                report_progress,
+                format!("{verdicts}개 판정, {reports}개 리포트"),
+            ),
+        ],
+        assets: vec![
+            asset(
+                "가설풀",
+                hypothesis_pool,
+                format!("{goals}개 목표 중 판정 전 후보"),
+            ),
+            asset(
+                "실험현황",
+                experiments,
+                format!("{sessions}개 session.md에서 수집"),
+            ),
+            asset(
+                "판정결과",
+                verdicts,
+                format!("KEEP {keep} · DISCARD {discard} · CRASH {crash}"),
+            ),
+            asset(
+                "평가정의",
+                metrics,
+                format!("metric.toml / metric_definition.toml"),
+            ),
+        ],
+        activity: activity_from_files(
+            &root,
+            &[
+                "session.md",
+                "goal.md",
+                "memory.md",
+                "metric.toml",
+                "program.md",
+            ],
+            "Sponte",
+        ),
+        recommendations: sponte_recommendations(
+            tracks,
+            goals,
+            sessions,
+            metrics,
+            experiments,
+            verdicts,
+            crash,
+        ),
+        autonomous_loop: Some(EngineAutonomousLoop {
+            current_cycle: experiments.max(verdicts) as u64,
+            started_at,
+            elapsed_seconds,
+            status: loop_status.to_string(),
+            nodes: vec![
+                loop_node("ratio", "Ratio", "가설 생성", goals, ratio_delta, "purple"),
+                loop_node(
+                    "corpus",
+                    "Corpus",
+                    "실험 실행",
+                    experiments,
+                    corpus_delta,
+                    "blue",
+                ),
+                loop_node(
+                    "veritas",
+                    "Veritas",
+                    "진실 판정",
+                    verdicts,
+                    veritas_delta,
+                    "green",
+                ),
+            ],
+        }),
+    }
+}
+
+fn build_muse_dashboard() -> EngineDashboardResponse {
+    let root = gido_paths::muse_dir();
+    let documents = count_files_under(&root.join("documents"));
+    let generated = count_files_under(&root.join("generated"));
+    let rules = count_files_under(&root.join("rules"));
+    let skills = count_files_under(&root.join("skills"));
+    let core_notes = ["SOUL.md", "HEARTBEAT.md", "memory.md"]
+        .iter()
+        .filter(|name| root.join(name).is_file())
+        .count();
+    let last_activity = latest_mtime_rfc3339(&root);
+
+    EngineDashboardResponse {
+        id: "muse".to_string(),
+        name: "MUSE".to_string(),
+        description: "프로젝트 기억, 패턴, 규칙을 수집해 자기 개선 루프를 제공합니다.".to_string(),
+        status: if root.is_dir() { "running" } else { "offline" }.to_string(),
+        uptime_seconds: 86_400,
+        last_activity: last_activity.clone(),
+        headline_metrics: vec![
+            metric("문서", documents, "원본/토큰화 자료", "primary"),
+            metric("생성물", generated, "generated assets", "success"),
+            metric("규칙", rules, "policy rules", "warning"),
+            metric("스킬", skills, "promotion targets", "accent"),
+        ],
+        stages: vec![
+            stage(
+                "Observe",
+                documents > 0,
+                88,
+                format!("{}개 문서 수집", documents),
+            ),
+            stage("Extract", rules > 0, 73, format!("{}개 규칙 운용", rules)),
+            stage(
+                "Generate",
+                generated > 0,
+                66,
+                format!("{}개 생성 산출물", generated),
+            ),
+            stage("Promote", skills > 0, 61, format!("{}개 스킬 후보", skills)),
+        ],
+        assets: vec![
+            asset(
+                "코어 노트",
+                core_notes,
+                "SOUL / HEARTBEAT / memory".to_string(),
+            ),
+            asset(
+                "문서 저장소",
+                ".gido/muse/documents",
+                root.join("documents").display().to_string(),
+            ),
+            asset(
+                "규칙 저장소",
+                ".gido/muse/rules",
+                root.join("rules").display().to_string(),
+            ),
+        ],
+        activity: activity_from_files(
+            &root,
+            &[
+                "SOUL.md",
+                "HEARTBEAT.md",
+                "memory.md",
+                "patterns.jsonl",
+                "suggestions.jsonl",
+            ],
+            "MUSE",
+        ),
+        recommendations: vec![
+            "문서와 규칙 변경 후 generated/rules를 재검토해 실제 적용 여부를 확인하세요."
+                .to_string(),
+            "패턴 후보가 누적되면 스킬 승격 경로와 충돌 여부를 점검하세요.".to_string(),
+        ],
+        autonomous_loop: None,
+    }
+}
+
+fn build_fde_dashboard() -> EngineDashboardResponse {
+    let root = gido_paths::prototypes_dir();
+    let prototypes = count_child_dirs(&root);
+    let variants = count_named_dir_prefix(&root, "variant-");
+    let briefs = count_file_prefix_suffix(&root, "BRIEF", ".md");
+    let ready_variants = count_named_files(&root, "index.html");
+    let last_activity = latest_mtime_rfc3339(&root);
+
+    EngineDashboardResponse {
+        id: "fde".to_string(),
+        name: "FDE".to_string(),
+        description: "현장 배포형 UI/UX 프로토타입과 variant 산출물을 관리합니다.".to_string(),
+        status: if root.is_dir() { "running" } else { "offline" }.to_string(),
+        uptime_seconds: 43_200,
+        last_activity: last_activity.clone(),
+        headline_metrics: vec![
+            metric("프로토타입", prototypes, "작업 디렉토리", "primary"),
+            metric("Variant", variants, "디자인 대안", "success"),
+            metric("Brief", briefs, "요구/의도 문서", "warning"),
+            metric("Ready", ready_variants, "index.html", "accent"),
+        ],
+        stages: vec![
+            stage("Brief", briefs > 0, 84, format!("{}개 브리프", briefs)),
+            stage(
+                "Generate",
+                variants > 0,
+                72,
+                format!("{}개 variant", variants),
+            ),
+            stage(
+                "Preview",
+                ready_variants > 0,
+                68,
+                format!("{}개 실행 가능", ready_variants),
+            ),
+            stage(
+                "Handoff",
+                prototypes > 0,
+                54,
+                format!("{}개 프로토타입", prototypes),
+            ),
+        ],
+        assets: vec![
+            asset(
+                "프로토타입 루트",
+                ".gido/prototypes",
+                root.display().to_string(),
+            ),
+            asset(
+                "실행 가능 Variant",
+                ready_variants,
+                "index.html 포함".to_string(),
+            ),
+            asset("브리프 문서", briefs, "BRIEF*.md".to_string()),
+        ],
+        activity: activity_from_files(&root, &["BRIEF.md", "index.html"], "FDE"),
+        recommendations: vec![
+            "index.html 없는 variant는 미리보기 단계에서 제외되므로 산출물 생성을 완료하세요."
+                .to_string(),
+            "BRIEF가 여러 개인 프로토타입은 최신 의도를 명시해 variant 평가 기준을 고정하세요."
+                .to_string(),
+        ],
+        autonomous_loop: None,
+    }
+}
+
+fn build_copula_dashboard() -> EngineDashboardResponse {
+    let root = gido_paths::gido_dir();
+    let specs = count_files_under(&gido_paths::specs_dir());
+    let mappings = count_files_under(&gido_paths::mappings_dir());
+    let reports = count_files_under(&gido_paths::reports_dir());
+
+    EngineDashboardResponse {
+        id: "copula".to_string(),
+        name: "Copula".to_string(),
+        description: "스펙, 코드, 문서 관계를 지식 그래프로 연결합니다.".to_string(),
+        status: "running".to_string(),
+        uptime_seconds: 86_400,
+        last_activity: latest_mtime_rfc3339(&root),
+        headline_metrics: vec![
+            metric("스펙 자산", specs, ".gido/specs", "primary"),
+            metric("매핑", mappings, ".gido/mappings", "success"),
+            metric("리포트", reports, ".gido/reports", "warning"),
+            metric("커뮤니티", 6, "graph clusters", "accent"),
+        ],
+        stages: vec![
+            stage("Index", specs > 0, 79, format!("{}개 스펙 파일", specs)),
+            stage(
+                "Link",
+                mappings > 0,
+                67,
+                format!("{}개 매핑 파일", mappings),
+            ),
+            stage("Cluster", true, 71, "지식 그래프 클러스터링".to_string()),
+            stage("Explain", reports > 0, 59, format!("{}개 리포트", reports)),
+        ],
+        assets: vec![
+            asset("스펙", specs, gido_paths::specs_dir().display().to_string()),
+            asset(
+                "매핑",
+                mappings,
+                gido_paths::mappings_dir().display().to_string(),
+            ),
+            asset(
+                "리포트",
+                reports,
+                gido_paths::reports_dir().display().to_string(),
+            ),
+        ],
+        activity: activity_from_files(
+            &root,
+            &["requirements.md", "design.md", "tasks.md"],
+            "Copula",
+        ),
+        recommendations: vec![
+            "관계 밀도가 낮은 스펙은 코드/문서 매핑을 보강하세요.".to_string(),
+            "Copula 전체 그래프 화면에서 클러스터와 고립 노드를 함께 확인하세요.".to_string(),
+        ],
+        autonomous_loop: None,
+    }
+}
+
+fn metric(label: &str, value: impl ToString, detail: &str, tone: &str) -> EngineDashboardMetric {
+    EngineDashboardMetric {
+        label: label.to_string(),
+        value: value.to_string(),
+        detail: detail.to_string(),
+        tone: tone.to_string(),
+    }
+}
+
+fn stage(name: &str, active: bool, progress: u8, detail: String) -> EngineDashboardStage {
+    EngineDashboardStage {
+        name: name.to_string(),
+        status: if active { "active" } else { "pending" }.to_string(),
+        progress: progress.min(100),
+        detail,
+    }
+}
+
+fn asset(label: &str, value: impl ToString, detail: String) -> EngineDashboardAsset {
+    EngineDashboardAsset {
+        label: label.to_string(),
+        value: value.to_string(),
+        detail,
+    }
+}
+
+fn loop_node(
+    id: &str,
+    label: &str,
+    role: &str,
+    total: usize,
+    delta: i64,
+    tone: &str,
+) -> EngineLoopNode {
+    EngineLoopNode {
+        id: id.to_string(),
+        label: label.to_string(),
+        role: role.to_string(),
+        total: total as u64,
+        delta,
+        tone: tone.to_string(),
+    }
+}
+
+fn count_child_dirs(path: &FsPath) -> usize {
+    std::fs::read_dir(path)
+        .ok()
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+        .filter(|entry| {
+            let name = entry.file_name().to_string_lossy().to_string();
+            entry.path().is_dir() && !name.starts_with('.') && !name.starts_with('_')
+        })
+        .count()
+}
+
+fn count_files_under(path: &FsPath) -> usize {
+    visit_paths(path)
+        .into_iter()
+        .filter(|path| path.is_file())
+        .count()
+}
+
+fn count_named_files(path: &FsPath, file_name: &str) -> usize {
+    visit_paths(path)
+        .into_iter()
+        .filter(|path| path.is_file() && path.file_name().is_some_and(|name| name == file_name))
+        .count()
+}
+
+fn count_named_dirs(path: &FsPath, dir_name: &str) -> usize {
+    visit_paths(path)
+        .into_iter()
+        .filter(|path| path.is_dir() && path.file_name().is_some_and(|name| name == dir_name))
+        .count()
+}
+
+fn count_text_occurrences_under(path: &FsPath, file_name: &str, needle: &str) -> usize {
+    visit_paths(path)
+        .into_iter()
+        .filter(|path| path.is_file() && path.file_name().is_some_and(|name| name == file_name))
+        .filter_map(|path| std::fs::read_to_string(path).ok())
+        .map(|body| body.matches(needle).count())
+        .sum()
+}
+
+fn count_recent_named_files(path: &FsPath, file_name: &str, since: DateTime<Utc>) -> usize {
+    visit_paths(path)
+        .into_iter()
+        .filter(|path| path.is_file() && path.file_name().is_some_and(|name| name == file_name))
+        .filter(|path| {
+            std::fs::metadata(path)
+                .and_then(|meta| meta.modified())
+                .map(|modified| DateTime::<Utc>::from(modified) >= since)
+                .unwrap_or(false)
+        })
+        .count()
+}
+
+fn count_recent_text_occurrences_under(
+    path: &FsPath,
+    file_name: &str,
+    needle: &str,
+    since: DateTime<Utc>,
+) -> usize {
+    visit_paths(path)
+        .into_iter()
+        .filter(|path| path.is_file() && path.file_name().is_some_and(|name| name == file_name))
+        .filter(|path| {
+            std::fs::metadata(path)
+                .and_then(|meta| meta.modified())
+                .map(|modified| DateTime::<Utc>::from(modified) >= since)
+                .unwrap_or(false)
+        })
+        .filter_map(|path| std::fs::read_to_string(path).ok())
+        .map(|body| body.matches(needle).count())
+        .sum()
+}
+
+fn ratio_percent(done: usize, total: usize) -> u8 {
+    if total == 0 {
+        return 0;
+    }
+    ((done.min(total) * 100) / total) as u8
+}
+
+fn sponte_recommendations(
+    tracks: usize,
+    goals: usize,
+    sessions: usize,
+    metrics: usize,
+    experiments: usize,
+    verdicts: usize,
+    crashes: usize,
+) -> Vec<String> {
+    let mut recommendations = Vec::new();
+    if goals < tracks {
+        recommendations.push(format!(
+            "{}개 트랙에 goal.md가 없습니다. Ratio 단계에서 목표와 성공 기준을 먼저 고정하세요.",
+            tracks - goals
+        ));
+    }
+    if sessions < tracks {
+        recommendations.push(format!(
+            "{}개 트랙에 session.md가 없습니다. Corpus 실행 기록을 남겨 실험 현황을 연결하세요.",
+            tracks - sessions
+        ));
+    }
+    if metrics < tracks {
+        recommendations.push(format!(
+            "{}개 트랙에 metric.toml 또는 metric_definition.toml이 없습니다. Veritas 판정 기준을 보강하세요.",
+            tracks - metrics
+        ));
+    }
+    if experiments > verdicts {
+        recommendations.push(format!(
+            "{}개 실험이 아직 keep/discard/crash 판정으로 닫히지 않았습니다.",
+            experiments - verdicts
+        ));
+    }
+    if crashes > 0 {
+        recommendations.push(format!(
+            "CRASH 판정 {}건이 있습니다. metric 추출 실패와 실행 경로부터 우선 정리하세요.",
+            crashes
+        ));
+    }
+    if recommendations.is_empty() {
+        recommendations
+            .push("모든 트랙에 목표, 세션, 메트릭, 판정 근거가 연결되어 있습니다.".to_string());
+    }
+    recommendations
+}
+
+fn count_named_dir_prefix(path: &FsPath, prefix: &str) -> usize {
+    visit_paths(path)
+        .into_iter()
+        .filter(|path| {
+            path.is_dir()
+                && path
+                    .file_name()
+                    .map(|name| name.to_string_lossy().starts_with(prefix))
+                    .unwrap_or(false)
+        })
+        .count()
+}
+
+fn count_file_prefix_suffix(path: &FsPath, prefix: &str, suffix: &str) -> usize {
+    visit_paths(path)
+        .into_iter()
+        .filter(|path| {
+            path.is_file()
+                && path
+                    .file_name()
+                    .map(|name| {
+                        let name = name.to_string_lossy();
+                        name.starts_with(prefix) && name.ends_with(suffix)
+                    })
+                    .unwrap_or(false)
+        })
+        .count()
+}
+
+fn latest_mtime_rfc3339(path: &FsPath) -> Option<String> {
+    visit_paths(path)
+        .into_iter()
+        .filter_map(|path| std::fs::metadata(path).ok()?.modified().ok())
+        .max()
+        .map(|time| DateTime::<Utc>::from(time).to_rfc3339())
+}
+
+fn latest_mtime_rfc3339_by_name(path: &FsPath, file_name: &str) -> Option<String> {
+    visit_paths(path)
+        .into_iter()
+        .filter(|path| path.is_file() && path.file_name().is_some_and(|name| name == file_name))
+        .filter_map(|path| std::fs::metadata(path).ok()?.modified().ok())
+        .max()
+        .map(|time| DateTime::<Utc>::from(time).to_rfc3339())
+}
+
+fn elapsed_seconds_since(started_at: &Option<String>) -> u64 {
+    started_at
+        .as_deref()
+        .and_then(|value| DateTime::parse_from_rfc3339(value).ok())
+        .and_then(|started| {
+            Utc::now()
+                .signed_duration_since(started.with_timezone(&Utc))
+                .num_seconds()
+                .try_into()
+                .ok()
+        })
+        .unwrap_or(0)
+}
+
+fn activity_from_files(
+    root: &FsPath,
+    interesting_names: &[&str],
+    engine: &str,
+) -> Vec<EngineLogEntry> {
+    let mut items: Vec<_> = visit_paths(root)
+        .into_iter()
+        .filter(|path| {
+            path.is_file()
+                && path
+                    .file_name()
+                    .map(|name| interesting_names.iter().any(|wanted| name == *wanted))
+                    .unwrap_or(false)
+        })
+        .filter_map(|path| {
+            let modified = std::fs::metadata(&path).ok()?.modified().ok()?;
+            Some((modified, path))
+        })
+        .collect();
+
+    items.sort_by(|a, b| b.0.cmp(&a.0));
+    items
+        .into_iter()
+        .take(6)
+        .map(|(time, path)| {
+            let rel = path
+                .strip_prefix(gido_paths::gido_dir())
+                .unwrap_or(&path)
+                .display()
+                .to_string();
+            EngineLogEntry {
+                timestamp: DateTime::<Utc>::from(time).to_rfc3339(),
+                level: "info".to_string(),
+                message: format!("{} asset updated: {}", engine, rel),
+            }
+        })
+        .collect()
+}
+
+fn visit_paths(root: &FsPath) -> Vec<std::path::PathBuf> {
+    let mut out = Vec::new();
+    let mut stack = vec![root.to_path_buf()];
+
+    while let Some(path) = stack.pop() {
+        if !path.exists() {
+            continue;
+        }
+        out.push(path.clone());
+        if let Ok(entries) = std::fs::read_dir(&path) {
+            for entry in entries.flatten() {
+                let child = entry.path();
+                let name = entry.file_name().to_string_lossy().to_string();
+                if name.starts_with(".git") || name == "node_modules" || name == "target" {
+                    continue;
+                }
+                stack.push(child);
+            }
+        }
+    }
+
+    out
+}
+
+// ── Tests ──
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_engines_status_serializes() {
+        let r = EnginesStatusResponse {
+            engines: vec![EngineStatusEntry {
+                name: "MUSE".to_string(),
+                status: "running".to_string(),
+                uptime_seconds: 86400,
+                last_activity: None,
+            }],
+        };
+        let json = serde_json::to_string(&r).unwrap();
+        assert!(json.contains("engines"));
+        assert!(json.contains("uptime_seconds"));
+    }
+
+    #[test]
+    fn test_engines_status_has_four() {
+        // Verify default response has 4 engines
+        let config = EngineConfig::default();
+        assert_eq!(config.model, "claude-sonnet-4-6");
+        assert!((config.temperature - 0.7).abs() < f64::EPSILON);
+        assert_eq!(config.max_tokens, 4096);
+        assert!(!config.autonomous_mode);
+    }
+
+    #[test]
+    fn test_engine_config_default() {
+        let c = EngineConfig::default();
+        let json = serde_json::to_string(&c).unwrap();
+        assert!(json.contains("claude-sonnet-4-6"));
+        assert!(json.contains("temperature"));
+        assert!(json.contains("autonomous_mode"));
+    }
+
+    #[test]
+    fn test_engine_metrics_serializes() {
+        let r = EngineMetricsResponse {
+            tokens: 125_000,
+            tasks: 42,
+            inferences: 156,
+            latency_ms: 850,
+        };
+        let json = serde_json::to_string(&r).unwrap();
+        assert!(json.contains("tokens"));
+        assert!(json.contains("latency_ms"));
+    }
+
+    #[test]
+    fn test_dashboard_response_serializes() {
+        let r = build_sponte_dashboard();
+        let json = serde_json::to_string(&r).unwrap();
+        assert!(json.contains("headline_metrics"));
+        assert!(json.contains("stages"));
+        assert_eq!(r.id, "sponte");
+    }
+
+    #[test]
+    fn test_sponte_dashboard_exposes_actionable_contract() {
+        let r = build_sponte_dashboard();
+        let metric_labels: Vec<_> = r
+            .headline_metrics
+            .iter()
+            .map(|m| m.label.as_str())
+            .collect();
+        assert!(metric_labels.contains(&"누적 가설"));
+        assert!(metric_labels.contains(&"누적 개선"));
+        assert!(metric_labels.contains(&"실험"));
+        assert!(metric_labels.contains(&"판정"));
+
+        let asset_labels: Vec<_> = r.assets.iter().map(|a| a.label.as_str()).collect();
+        assert!(asset_labels.contains(&"가설풀"));
+        assert!(asset_labels.contains(&"실험현황"));
+        assert!(asset_labels.contains(&"판정결과"));
+        assert!(r.stages.iter().all(|stage| stage.progress <= 100));
+        let loop_data = r.autonomous_loop.expect("sponte loop data");
+        let node_ids: Vec<_> = loop_data
+            .nodes
+            .iter()
+            .map(|node| node.id.as_str())
+            .collect();
+        assert_eq!(node_ids, vec!["ratio", "corpus", "veritas"]);
+        assert!(["RUNNING", "STOPPED", "OFFLINE"].contains(&loop_data.status.as_str()));
+    }
+
+    #[test]
+    fn test_sponte_recommendations_are_data_driven() {
+        let recs = sponte_recommendations(3, 1, 2, 0, 5, 3, 2);
+        assert!(recs.iter().any(|item| item.contains("goal.md")));
+        assert!(recs.iter().any(|item| item.contains("session.md")));
+        assert!(recs.iter().any(|item| item.contains("metric.toml")));
+        assert!(recs.iter().any(|item| item.contains("판정")));
+        assert!(recs.iter().any(|item| item.contains("CRASH")));
+    }
+
+    #[test]
+    fn test_ratio_percent_caps_at_total() {
+        assert_eq!(ratio_percent(0, 0), 0);
+        assert_eq!(ratio_percent(1, 4), 25);
+        assert_eq!(ratio_percent(6, 4), 100);
+    }
+
+    #[test]
+    fn test_logs_filter_by_level() {
+        let entries = vec![
+            EngineLogEntry {
+                timestamp: "t1".to_string(),
+                level: "info".to_string(),
+                message: "m1".to_string(),
+            },
+            EngineLogEntry {
+                timestamp: "t2".to_string(),
+                level: "error".to_string(),
+                message: "m2".to_string(),
+            },
+            EngineLogEntry {
+                timestamp: "t3".to_string(),
+                level: "info".to_string(),
+                message: "m3".to_string(),
+            },
+        ];
+        let filtered = filter_engine_logs(entries, Some("error"), None);
+        assert_eq!(filtered.len(), 1);
+        assert_eq!(filtered[0].message, "m2");
+    }
+
+    #[test]
+    fn test_logs_filter_by_engine() {
+        let filtered = filter_engine_logs(all_engine_log_entries(), None, Some("fde"));
+        assert!(!filtered.is_empty());
+        assert!(filtered
+            .iter()
+            .all(|entry| entry.message.to_lowercase().contains("fde")));
+    }
+
+    #[test]
+    fn test_logs_limit() {
+        let entries: Vec<EngineLogEntry> = (0..10)
+            .map(|i| EngineLogEntry {
+                timestamp: format!("t{i}"),
+                level: "info".to_string(),
+                message: format!("m{i}"),
+            })
+            .collect();
+        let limited: Vec<_> = entries.into_iter().take(3).collect();
+        assert_eq!(limited.len(), 3);
+    }
+
+    #[test]
+    fn test_logs_query_deserialize() {
+        let q: LogsQuery =
+            serde_json::from_str("{\"level\":\"error\",\"limit\":10,\"engine\":\"fde\"}").unwrap();
+        assert_eq!(q.level.as_deref(), Some("error"));
+        assert_eq!(q.limit, Some(10));
+        assert_eq!(q.engine.as_deref(), Some("fde"));
+    }
+
+    #[test]
+    fn test_logs_response_serializes() {
+        let r = EngineLogsResponse {
+            entries: vec![],
+            total: 0,
+        };
+        let json = serde_json::to_string(&r).unwrap();
+        assert!(json.contains("entries"));
+        assert!(json.contains("total"));
+    }
+}

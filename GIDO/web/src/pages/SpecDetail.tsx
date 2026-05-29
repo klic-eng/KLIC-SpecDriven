@@ -8,6 +8,7 @@ import { StatusBadge } from '../components/specs/StatusBadge';
 import { MarkdownRenderer } from '../components/common/MarkdownRenderer';
 import { ExportButton } from '../components/common/ExportButton';
 import { useSpec } from '../hooks/useSpecs';
+import { formatDecimal, formatPercent, formatScore } from '../lib/number-format';
 
 type Tab = 'requirements' | 'design' | 'tasks' | 'acceptance';
 
@@ -154,7 +155,7 @@ export function SpecDetail() {
                 spec.sync_status.rate >= 50 ? ' dark:' :
                 ' dark:'
               )}>
-                {spec.sync_status.rate.toFixed(0)}%
+                {formatPercent(spec.sync_status.rate)}
               </span>
             </div>
             <div className="h-full">
@@ -190,7 +191,7 @@ export function SpecDetail() {
                   spec.quality.overall_score >= 50 ? ' dark:' :
                   ' dark:'
                 )}>
-                  {spec.quality.overall_score.toFixed(0)}점
+                  {formatScore(spec.quality.overall_score)}
                 </span>
               </div>
               <div className="grid grid-cols-5 gap-3">
@@ -226,7 +227,7 @@ export function SpecDetail() {
                       score >= 50 ? ' dark:' :
                       ' dark:'
                     )}>
-                      {score.toFixed(0)}
+                      {formatDecimal(score)}
                     </div>
                     <div className="text-xs font-semibold text-gray-700 dark:text-gray-300">
                       {label} - {name}

@@ -1,0 +1,39 @@
+/**
+ * Layer 5 — Variant Tokens (state-based / emphasis variants)
+ * G-DAR-TOKEN-001
+ *
+ * 상태(hover/active/disabled)·강조·크기 변형. 컴포넌트 토큰을 변형한다.
+ * 거버넌스: 컴포넌트 작성자 (자유).
+ */
+:root {
+  /* Button primary — states */
+  --button-primary-bg-hover:    var(--brand-primary-strong);
+  --button-primary-bg-active:   var(--brand-primary-strong);
+  --button-primary-bg-disabled: var(--brand-neutral-700);
+  --button-primary-fg-disabled: var(--text-muted);
+
+  /* Button secondary — states */
+  --button-secondary-bg-hover:   var(--bg-elevated);
+  --button-secondary-bg-active:  var(--bg-elevated);
+
+  /* Button destructive — states */
+  --button-destructive-bg-hover:  var(--brand-danger-strong);
+  --button-destructive-bg-active: var(--brand-danger-strong);
+
+  /* KPI card — emphasis variants */
+  --kpi-card-border-success: var(--status-success);
+  --kpi-card-border-warning: var(--status-warning);
+  --kpi-card-border-danger:  var(--status-danger);
+  --kpi-card-border-info:    var(--status-info);
+
+  /* Sidebar item — hover */
+  --sidebar-bg-hover: var(--bg-elevated);
+
+  /* Workflow Stage — variants */
+  --stage-bg-hover:    var(--bg-elevated);
+  --stage-bg-done:     color-mix(in srgb, var(--status-success) 12%, var(--bg-surface));
+
+  /* Input — focus / error */
+  --input-border-focus: var(--ring-focus);
+  --input-border-error: var(--status-danger);
+}

@@ -6,9 +6,13 @@ use axum::{
     extract::{Path, Query},
     http::StatusCode,
     response::Json,
+    Extension,
 };
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
+use std::time::Duration;
 
+use super::super::cache::ApiCache;
 use super::super::helpers::*;
 use super::super::types::*;
 
@@ -41,7 +45,7 @@ pub async fn search_handler(
                 query,
                 total: 0,
                 results: vec![],
-            })
+            });
         }
     };
 
@@ -321,7 +325,9 @@ pub async fn export_handler(
 // Impact 분석 핸들러
 // ═══════════════════════════════════════════════════════════════════════════
 
-#[derive(Serialize)]
+const IMPACT_CACHE_TTL: Duration = Duration::from_secs(60 * 60);
+
+#[derive(Clone, Serialize, Deserialize)]
 pub struct ImpactResponse {
     pub spec_id: String,
     pub affected_files: Vec<AffectedFile>,
@@ -329,14 +335,14 @@ pub struct ImpactResponse {
     pub mermaid_diagram: String,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct AffectedFile {
     pub path: String,
     pub change_type: String,
     pub lines_changed: u32,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct DependencyInfo {
     pub from: String,
     pub to: String,
@@ -344,15 +350,40 @@ pub struct DependencyInfo {
     pub dep_type: String,
 }
 
-pub async fn impact_handler(Path(id): Path<String>) -> Result<Json<ImpactResponse>, StatusCode> {
-    impact_internal(id).await
+pub async fn impact_handler(
+    Path(id): Path<String>,
+    Extension(cache): Extension<Arc<ApiCache>>,
+) -> Result<Json<ImpactResponse>, StatusCode> {
+    impact_cached(id, cache).await
 }
 
 pub async fn impact_handler_with_phase(
     Path((id, phase)): Path<(String, String)>,
+    Extension(cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<ImpactResponse>, StatusCode> {
     let full_id = format!("{}/{}", id, phase);
-    impact_internal(full_id).await
+    impact_cached(full_id, cache).await
+}
+
+async fn impact_cached(
+    id: String,
+    cache: Arc<ApiCache>,
+) -> Result<Json<ImpactResponse>, StatusCode> {
+    let cache_key = format!("impact:{id}");
+    if let Some(cached) = cache.quality_analysis.get(&cache_key).await {
+        if let Ok(response) = serde_json::from_str::<ImpactResponse>(&cached) {
+            return Ok(Json(response));
+        }
+    }
+
+    let Json(response) = impact_internal(id).await?;
+    if let Ok(serialized) = serde_json::to_string(&response) {
+        cache
+            .quality_analysis
+            .set(cache_key, serialized, Some(IMPACT_CACHE_TTL))
+            .await;
+    }
+    Ok(Json(response))
 }
 
 async fn impact_internal(id: String) -> Result<Json<ImpactResponse>, StatusCode> {

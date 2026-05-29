@@ -166,7 +166,7 @@ export const useCopulaStore = create<CopulaState>((set, get) => ({
     try {
       const config = await copulaApi.getConfig();
       set({ config });
-    } catch (e) {
+    } catch {
       // Non-critical — don't set error
     }
   },

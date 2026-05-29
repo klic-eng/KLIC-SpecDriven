@@ -5,6 +5,7 @@
 import { useQualityAnalysis } from '../../api/quality';
 import { CheckCircle, AlertTriangle, XCircle } from 'lucide-react';
 import clsx from 'clsx';
+import { formatDecimal, formatScore } from '../../lib/number-format';
 
 interface MetricScoresCardProps {
   className?: string;
@@ -63,7 +64,7 @@ export function MetricScoresCard({ className }: MetricScoresCardProps) {
           qualityData.trust_score >= 60 && qualityData.trust_score < 80 && ' ',
           qualityData.trust_score < 60 && ' '
         )}>
-          {qualityData.grade} • {qualityData.trust_score.toFixed(0)}점
+          {qualityData.grade} • {formatScore(qualityData.trust_score)}
         </div>
       </div>
 
@@ -159,7 +160,7 @@ function MetricBar({ label, score, color, status }: MetricBarProps) {
         </svg>
         <div className="absolute inset-0 flex items-center justify-center">
           <span className={clsx('text-xs font-bold', colors.text)}>
-            {score.toFixed(0)}
+            {formatDecimal(score)}
           </span>
         </div>
       </div>

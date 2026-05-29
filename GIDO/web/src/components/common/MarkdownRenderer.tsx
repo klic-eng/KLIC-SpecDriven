@@ -27,6 +27,7 @@ interface MarkdownRendererProps {
   highlightRequirements?: boolean;
   collapsibleSections?: boolean;  // h2 섹션을 접기 가능하게
   defaultCollapsed?: boolean;     // 기본값: 접힌 상태
+  compact?: boolean;              // 패널/사이드바용 작은 글씨
 }
 
 // 카테고리별 아이콘 매핑 (12-카테고리 시스템)
@@ -258,6 +259,7 @@ export function MarkdownRenderer({
   highlightRequirements = false,
   collapsibleSections = false,
   defaultCollapsed = false,
+  compact = false,
 }: MarkdownRendererProps) {
   // User Story (US-XXX: As a ... I want ... So that ...) 라인 제거
   const filteredContent = content.replace(/^US-\d+:.+$\n?/gm, '');
@@ -297,35 +299,33 @@ export function MarkdownRenderer({
     // h2 - 접기/펼치기 섹션
     h2({ children }) {
       const text = extractText(children);
-      // 요구사항 섹션인 경우 (숫자. 로 시작)
       if (/^\d+\./.test(text)) {
         return (
-          <h2 className="section-header text-xl font-bold mt-6 mb-3 flex items-center gap-2">
-            <span className="section-number bg-blue-500 text-white px-2 py-0.5 rounded text-sm">
+          <h2 className={`section-header font-bold mt-4 mb-2 flex items-center gap-2 ${compact ? 'text-sm' : 'text-xl mt-6 mb-3'}`}>
+            <span className={`section-number bg-blue-500 text-white px-1.5 py-0.5 rounded ${compact ? 'text-[11px]' : 'text-sm'}`}>
               {text.match(/^\d+/)?.[0]}
             </span>
             <span>{text.replace(/^\d+\.\s*/, '')}</span>
           </h2>
         );
       }
-      return <h2 className="text-xl font-bold mt-5 mb-3 pb-1 border-b border-gray-200 dark:border-gray-700">{children}</h2>;
+      return <h2 className={`font-bold mt-4 mb-2 pb-1 border-b border-gray-200 dark:border-gray-700 ${compact ? 'text-sm' : 'text-xl mt-5 mb-3'}`}>{children}</h2>;
     },
     // h3 - 서브섹션 아이콘
     h3({ children }) {
       const text = extractText(children);
-      // 카테고리 감지
       const categoryMatch = text.match(/G-([A-Z]{3})/);
       if (categoryMatch) {
         const category = `G-${categoryMatch[1]}`;
         const icon = CATEGORY_ICONS[category];
         return (
-          <h3 className="text-lg font-semibold mt-4 mb-2 flex items-center gap-2">
+          <h3 className={`font-semibold mt-3 mb-1.5 flex items-center gap-2 ${compact ? 'text-xs' : 'text-lg mt-4 mb-2'}`}>
             {icon && <span className="text-gray-500 dark:text-gray-400">{icon}</span>}
             <span>{children}</span>
           </h3>
         );
       }
-      return <h3 className="text-lg font-semibold mt-4 mb-2">{children}</h3>;
+      return <h3 className={`font-semibold mt-3 mb-1.5 ${compact ? 'text-xs' : 'text-lg mt-4 mb-2'}`}>{children}</h3>;
     },
     // p 태그 - 요구사항 감지 및 카드 렌더링
     p({ children }) {
@@ -365,7 +365,7 @@ export function MarkdownRenderer({
         return <p className="my-3 leading-relaxed" dangerouslySetInnerHTML={{ __html: highlightedText }} />;
       }
 
-      return <p className="my-3 leading-relaxed">{children}</p>;
+      return <p className={`leading-relaxed ${compact ? 'my-1.5 text-xs' : 'my-3'}`}>{children}</p>;
     },
     // 강조 텍스트에서 요구사항 ID 하이라이트
     strong({ children }) {

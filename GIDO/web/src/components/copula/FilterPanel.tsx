@@ -6,7 +6,7 @@ import { typeColors } from './layout';
 const ALL_TYPES = ['Spec', 'Decision', 'Experiment', 'Pattern', 'Rule', 'Bug', 'Metric', 'Concept', 'Code'];
 
 export function FilterPanel() {
-  const { filters, toggleNodeType, setFilter, nodes } = useCopulaStore();
+  const { filters, toggleNodeType, nodes } = useCopulaStore();
 
   // Count nodes by type
   const counts: Record<string, number> = {};
@@ -32,18 +32,6 @@ export function FilterPanel() {
         </label>
       ))}
 
-      <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mt-3 mb-2">
-        최소 신뢰도: {Math.round(filters.confidenceMin * 100)}%
-      </h3>
-      <input
-        type="range"
-        min={0}
-        max={1}
-        step={0.1}
-        value={filters.confidenceMin}
-        onChange={e => setFilter('confidenceMin', parseFloat(e.target.value))}
-        className="w-full"
-      />
     </div>
   );
 }

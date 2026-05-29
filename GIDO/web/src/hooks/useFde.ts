@@ -8,12 +8,18 @@ import {
   saveFdeBrief,
   deleteFdeBrief,
   deleteFdeVariant,
+  fetchFdeExport,
+  fetchFdeDesignTokens,
+  fetchFdeShare,
 } from '../api/fde';
 
 const FDE_KEYS = {
   all: ['fde'] as const,
   prototypes: ['fde', 'prototypes'] as const,
   brief: (name: string, brief: string) => ['fde', 'brief', name, brief] as const,
+  export: (name: string) => ['fde', 'export', name] as const,
+  tokens: (name: string) => ['fde', 'tokens', name] as const,
+  share: (name: string) => ['fde', 'share', name] as const,
 };
 
 export function useFdePrototypes() {
@@ -28,6 +34,30 @@ export function useFdeBrief(name: string, brief: string) {
     queryKey: FDE_KEYS.brief(name, brief),
     queryFn: () => fetchFdeBrief(name, brief),
     enabled: !!name && !!brief,
+  });
+}
+
+export function useFdeExport(name: string | null) {
+  return useQuery({
+    queryKey: FDE_KEYS.export(name ?? ''),
+    queryFn: () => fetchFdeExport(name ?? ''),
+    enabled: !!name,
+  });
+}
+
+export function useFdeDesignTokens(name: string | null) {
+  return useQuery({
+    queryKey: FDE_KEYS.tokens(name ?? ''),
+    queryFn: () => fetchFdeDesignTokens(name ?? ''),
+    enabled: !!name,
+  });
+}
+
+export function useFdeShare(name: string | null) {
+  return useQuery({
+    queryKey: FDE_KEYS.share(name ?? ''),
+    queryFn: () => fetchFdeShare(name ?? ''),
+    enabled: !!name,
   });
 }
 

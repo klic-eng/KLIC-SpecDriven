@@ -41,6 +41,18 @@ export interface GraphStats {
   total_communities: number;
   nodes_by_type: Record<string, number>;
   edges_by_type: Record<string, number>;
+  quality?: GraphQualityStats;
+}
+
+export interface GraphQualityStats {
+  raw_nodes: number;
+  raw_edges: number;
+  visible_nodes: number;
+  visible_edges: number;
+  orphan_nodes_filtered: number;
+  duplicate_nodes_merged: number;
+  low_value_nodes_filtered: number;
+  dangling_edges_filtered: number;
 }
 
 export interface GraphResponse {
@@ -62,6 +74,18 @@ export interface IndexResponse {
   success: boolean;
   message: string;
   stats: { nodes_added: number; edges_added: number; duration_ms: number } | null;
+}
+
+export interface AiGenerateRequest {
+  prompt: string;
+  anchor_node_id?: string | null;
+}
+
+export interface AiGenerateResponse {
+  success: boolean;
+  message: string;
+  nodes: CopulaNode[];
+  edges: CopulaEdge[];
 }
 
 export interface GapItem {
@@ -143,6 +167,8 @@ export const copulaApi = {
   health: () => fetchApi<HealthResponse>('/copula/health'),
   search: (q: string) => fetchApi<{ results: CopulaNode[]; total: number; query: string }>(`/copula/search?q=${encodeURIComponent(q)}`),
   index: () => fetchApi<IndexResponse>('/copula/index', { method: 'POST' }),
+  generateWithAi: (data: AiGenerateRequest) =>
+    fetchApi<AiGenerateResponse>('/copula/ai/generate', { method: 'POST', body: JSON.stringify(data) }),
   gaps: () => fetchApi<{ gaps: GapItem[]; total: number }>('/copula/gaps'),
   analysis: () => fetchApi<AnalysisResponse>('/copula/analysis'),
   structure: () => fetchApi<{ tree: TreeNode; depth: number; total_leaves: number }>('/copula/structure'),

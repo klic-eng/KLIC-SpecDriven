@@ -844,39 +844,37 @@ pub async fn get_suggestions(
 
     let suggestions = values
         .into_iter()
-        .map(|val| {
-            Suggestion {
-                id: val
-                    .get("id")
-                    .and_then(|i| i.as_str())
-                    .unwrap_or("")
-                    .to_string(),
-                suggestion_type: val
-                    .get("type")
-                    .and_then(|t| t.as_str())
-                    .unwrap_or("")
-                    .to_string(),
-                title: val
-                    .get("title")
-                    .and_then(|t| t.as_str())
-                    .unwrap_or("")
-                    .to_string(),
-                description: val
-                    .get("description")
-                    .and_then(|d| d.as_str())
-                    .unwrap_or("")
-                    .to_string(),
-                confidence: val
-                    .get("confidence")
-                    .and_then(|c| c.as_f64())
-                    .unwrap_or(0.0),
-                created_at: val
-                    .get("created")
-                    .or_else(|| val.get("created_at"))
-                    .and_then(|c| c.as_str())
-                    .unwrap_or("")
-                    .to_string(),
-            }
+        .map(|val| Suggestion {
+            id: val
+                .get("id")
+                .and_then(|i| i.as_str())
+                .unwrap_or("")
+                .to_string(),
+            suggestion_type: val
+                .get("type")
+                .and_then(|t| t.as_str())
+                .unwrap_or("")
+                .to_string(),
+            title: val
+                .get("title")
+                .and_then(|t| t.as_str())
+                .unwrap_or("")
+                .to_string(),
+            description: val
+                .get("description")
+                .and_then(|d| d.as_str())
+                .unwrap_or("")
+                .to_string(),
+            confidence: val
+                .get("confidence")
+                .and_then(|c| c.as_f64())
+                .unwrap_or(0.0),
+            created_at: val
+                .get("created")
+                .or_else(|| val.get("created_at"))
+                .and_then(|c| c.as_str())
+                .unwrap_or("")
+                .to_string(),
         })
         .collect();
 
@@ -956,29 +954,27 @@ pub async fn get_errors(
 
     let errors: Vec<ErrorEntry> = values
         .into_iter()
-        .map(|val| {
-            ErrorEntry {
-                id: val
-                    .get("id")
-                    .and_then(|i| i.as_str())
-                    .unwrap_or("")
-                    .to_string(),
-                pattern: val
-                    .get("error_message")
-                    .and_then(|m| m.as_str())
-                    .map(|m| m.chars().take(100).collect::<String>())
-                    .unwrap_or_default(),
-                count: val.get("occurrences").and_then(|o| o.as_i64()).unwrap_or(1),
-                resolution: val
-                    .get("resolution")
-                    .and_then(|r| r.as_str())
-                    .unwrap_or("")
-                    .to_string(),
-                hook_generated: val
-                    .get("hook_generated")
-                    .and_then(|h| h.as_bool())
-                    .unwrap_or(false),
-            }
+        .map(|val| ErrorEntry {
+            id: val
+                .get("id")
+                .and_then(|i| i.as_str())
+                .unwrap_or("")
+                .to_string(),
+            pattern: val
+                .get("error_message")
+                .and_then(|m| m.as_str())
+                .map(|m| m.chars().take(100).collect::<String>())
+                .unwrap_or_default(),
+            count: val.get("occurrences").and_then(|o| o.as_i64()).unwrap_or(1),
+            resolution: val
+                .get("resolution")
+                .and_then(|r| r.as_str())
+                .unwrap_or("")
+                .to_string(),
+            hook_generated: val
+                .get("hook_generated")
+                .and_then(|h| h.as_bool())
+                .unwrap_or(false),
         })
         .collect();
 

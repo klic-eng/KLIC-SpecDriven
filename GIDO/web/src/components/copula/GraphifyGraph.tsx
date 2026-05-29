@@ -6,6 +6,7 @@ import { Network } from 'vis-network';
 import { DataSet } from 'vis-data';
 import { useTheme } from '../../hooks/useTheme';
 import type { CopulaNode, CopulaEdge, Community } from '../../api/copula';
+import { formatPercent } from '../../lib/number-format';
 
 interface Props {
   nodes: CopulaNode[];
@@ -53,7 +54,7 @@ function getCompactMeta(node: CopulaNode): string {
 }
 
 function getCompactCommunityLabel(label: string): string {
-  const parts = label.split(/[\/]/).filter(Boolean);
+  const parts = label.split(/[/]/).filter(Boolean);
   const tail = parts.at(-1);
   return tail || label;
 }
@@ -63,7 +64,9 @@ export function GraphifyGraph({ nodes, edges, communities }: Props) {
   const isDark = theme === 'dark';
   const containerRef = useRef<HTMLDivElement>(null);
   const networkRef = useRef<Network | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const visNodesRef = useRef<DataSet<any> | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const visEdgesRef = useRef<DataSet<any> | null>(null);
   const [selected, setSelected] = useState<{ id: string; label: string; meta: string; type: string; detail: string } | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -122,7 +125,7 @@ export function GraphifyGraph({ nodes, edges, communities }: Props) {
         return {
           id: n.id,
           label: compactLabel.length > 30 ? compactLabel.slice(0, 30) + '…' : compactLabel,
-          title: `<b>${compactLabel}</b><br/>${n.node_type} · ${Math.round(n.confidence_score * 100)}%<br/><span style="color:#888">${n.summary.slice(0, 80)}</span><br/><span style="color:#94a3b8">${compactMeta}</span>`,
+          title: `<b>${compactLabel}</b><br/>${n.node_type} · ${formatPercent(n.confidence_score * 100)}<br/><span style="color:#888">${n.summary.slice(0, 80)}</span><br/><span style="color:#94a3b8">${compactMeta}</span>`,
           color: {
             background: nodeColorMap[n.id] || '#6b7280',
             border: nodeColorMap[n.id] || '#6b7280',
@@ -174,6 +177,7 @@ export function GraphifyGraph({ nodes, edges, communities }: Props) {
       layout: { improvedLayout: true },
     });
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     network.on('click', (params: any) => {
       if (params.nodes.length > 0) {
         const nodeId = params.nodes[0];
@@ -186,7 +190,7 @@ export function GraphifyGraph({ nodes, edges, communities }: Props) {
             label: getCompactLabel(node),
             meta: getCompactMeta(node),
             type: node.node_type,
-            detail: `Confidence: ${Math.round(node.confidence_score * 100)}% · Degree: ${deg}${com ? ` · Community: ${com.label}` : ''}\n\n${node.summary}`,
+            detail: `Confidence: ${formatPercent(node.confidence_score * 100)} · Degree: ${deg}${com ? ` · Community: ${com.label}` : ''}\n\n${node.summary}`,
           });
         }
       } else {

@@ -12,6 +12,8 @@ use crate::gido_paths;
 pub struct FdeVariant {
     pub id: String,
     pub has_index: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub preview_url: Option<String>,
 }
 
 /// 프로토타입 요약 정보
@@ -65,6 +67,31 @@ pub struct FdeMessageResponse {
     pub message: String,
 }
 
+#[derive(Debug, Serialize)]
+pub struct FdeExportResponse {
+    pub name: String,
+    pub ready: bool,
+    pub briefs: Vec<String>,
+    pub variants: Vec<FdeVariant>,
+    pub files: Vec<String>,
+    pub message: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct FdeDesignTokensResponse {
+    pub name: String,
+    pub source: String,
+    pub tokens: serde_json::Value,
+}
+
+#[derive(Debug, Serialize)]
+pub struct FdeShareResponse {
+    pub name: String,
+    pub ready: bool,
+    pub url: Option<String>,
+    pub message: String,
+}
+
 /// 프로토타입 목록 조회
 pub async fn fde_list_handler() -> Result<Json<FdeListResponse>, StatusCode> {
     let proto_dir = gido_paths::prototypes_dir();
@@ -98,6 +125,7 @@ pub async fn fde_list_handler() -> Result<Json<FdeListResponse>, StatusCode> {
                 if sub_name.starts_with("variant-") && sub.path().is_dir() {
                     let has_index = sub.path().join("index.html").exists();
                     variants.push(FdeVariant {
+                        preview_url: preview_url(&name, &sub_name, has_index),
                         id: sub_name,
                         has_index,
                     });
@@ -110,7 +138,7 @@ pub async fn fde_list_handler() -> Result<Json<FdeListResponse>, StatusCode> {
         if let Ok(files) = std::fs::read_dir(&path) {
             for f in files.flatten() {
                 let fname = f.file_name().to_string_lossy().to_string();
-                if fname.starts_with("BRIEF") && fname.ends_with(".md") {
+                if is_fde_brief_file_name(&fname) {
                     briefs.push(fname);
                 }
             }
@@ -139,10 +167,133 @@ pub async fn fde_list_handler() -> Result<Json<FdeListResponse>, StatusCode> {
     }))
 }
 
+/// 프로토타입 내보내기 메타데이터 조회
+pub async fn fde_export_handler(
+    Path(name): Path<String>,
+) -> Result<Json<FdeExportResponse>, StatusCode> {
+    let proto_dir = gido_paths::prototypes_dir();
+    let target = proto_dir.join(&name);
+
+    if !target.is_dir() {
+        return Err(StatusCode::NOT_FOUND);
+    }
+
+    let variants = collect_variants(&name, &target);
+    let briefs = collect_briefs(&target);
+    let files = collect_export_files(&target);
+    let ready = variants.iter().any(|variant| variant.has_index);
+
+    Ok(Json(FdeExportResponse {
+        name: name.clone(),
+        ready,
+        briefs,
+        variants,
+        files,
+        message: if ready {
+            format!("'{}' export 준비 완료", name)
+        } else {
+            format!(
+                "'{}' export 준비 전: index.html 포함 variant가 없습니다",
+                name
+            )
+        },
+    }))
+}
+
+/// 프로토타입 디자인 토큰 조회
+pub async fn fde_design_tokens_handler(
+    Path(name): Path<String>,
+) -> Result<Json<FdeDesignTokensResponse>, StatusCode> {
+    let proto_dir = gido_paths::prototypes_dir();
+    let target = proto_dir.join(&name);
+
+    if !target.is_dir() {
+        return Err(StatusCode::NOT_FOUND);
+    }
+
+    let candidates = [
+        target.join("design-tokens.json"),
+        target.join("tokens.json"),
+        target.join("style-tokens.json"),
+    ];
+
+    for candidate in candidates {
+        if candidate.is_file() {
+            let content = std::fs::read_to_string(&candidate)
+                .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+            let tokens: serde_json::Value =
+                serde_json::from_str(&content).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+            return Ok(Json(FdeDesignTokensResponse {
+                name,
+                source: candidate
+                    .file_name()
+                    .map(|file| file.to_string_lossy().to_string())
+                    .unwrap_or_else(|| "design-tokens.json".to_string()),
+                tokens,
+            }));
+        }
+    }
+
+    Ok(Json(FdeDesignTokensResponse {
+        name,
+        source: "generated-default".to_string(),
+        tokens: serde_json::json!({
+            "colors": {
+                "primary": "#6366F1",
+                "success": "#10B981",
+                "warning": "#F59E0B",
+                "danger": "#EF4444",
+                "surface": "#111827",
+                "canvas": "#060A13"
+            },
+            "radius": {
+                "sm": "6px",
+                "md": "8px",
+                "lg": "12px"
+            },
+            "spacing": ["4px", "8px", "12px", "16px", "24px", "32px", "48px", "64px"]
+        }),
+    }))
+}
+
+/// 프로토타입 공유 링크 조회
+pub async fn fde_share_handler(
+    Path(name): Path<String>,
+) -> Result<Json<FdeShareResponse>, StatusCode> {
+    let proto_dir = gido_paths::prototypes_dir();
+    let target = proto_dir.join(&name);
+
+    if !target.is_dir() {
+        return Err(StatusCode::NOT_FOUND);
+    }
+
+    let url = collect_variants(&name, &target)
+        .into_iter()
+        .find_map(|variant| variant.preview_url);
+
+    Ok(Json(FdeShareResponse {
+        name: name.clone(),
+        ready: url.is_some(),
+        message: if url.is_some() {
+            format!("'{}' 공유 링크 생성 완료", name)
+        } else {
+            format!(
+                "'{}' 공유 링크 없음: index.html 포함 variant가 없습니다",
+                name
+            )
+        },
+        url,
+    }))
+}
+
 /// BRIEF 파일 내용 조회
 pub async fn fde_brief_handler(
     Path((name, brief)): Path<(String, String)>,
 ) -> Result<Json<FdeBriefResponse>, StatusCode> {
+    if !is_fde_brief_file_name(&brief) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
     let proto_dir = gido_paths::prototypes_dir();
     let brief_path = proto_dir.join(&name).join(&brief);
 
@@ -253,7 +404,7 @@ pub async fn fde_brief_save_handler(
     Path((name, brief)): Path<(String, String)>,
     Json(req): Json<FdeBriefSaveRequest>,
 ) -> Result<Json<FdeMessageResponse>, StatusCode> {
-    if !brief.starts_with("BRIEF") || !brief.ends_with(".md") {
+    if !is_fde_brief_file_name(&brief) {
         return Err(StatusCode::BAD_REQUEST);
     }
 
@@ -276,6 +427,10 @@ pub async fn fde_brief_save_handler(
 pub async fn fde_brief_delete_handler(
     Path((name, brief)): Path<(String, String)>,
 ) -> Result<Json<FdeMessageResponse>, StatusCode> {
+    if !is_fde_brief_file_name(&brief) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
     let proto_dir = gido_paths::prototypes_dir();
     let brief_path = proto_dir.join(&name).join(&brief);
 
@@ -310,4 +465,109 @@ pub async fn fde_variant_delete_handler(
     Ok(Json(FdeMessageResponse {
         message: format!("'{}' variant 삭제 완료", variant),
     }))
+}
+
+fn is_fde_brief_file_name(file_name: &str) -> bool {
+    if !file_name.ends_with(".md") || file_name.contains('/') || file_name.contains('\\') {
+        return false;
+    }
+
+    let stem = file_name.trim_end_matches(".md");
+    stem.split('-').any(|part| part == "BRIEF")
+}
+
+fn collect_variants(name: &str, path: &std::path::Path) -> Vec<FdeVariant> {
+    let mut variants = Vec::new();
+    if let Ok(sub_entries) = std::fs::read_dir(path) {
+        for sub in sub_entries.flatten() {
+            let sub_name = sub.file_name().to_string_lossy().to_string();
+            if sub_name.starts_with("variant-") && sub.path().is_dir() {
+                let has_index = sub.path().join("index.html").exists();
+                variants.push(FdeVariant {
+                    preview_url: preview_url(name, &sub_name, has_index),
+                    id: sub_name,
+                    has_index,
+                });
+            }
+        }
+    }
+    variants.sort_by(|a, b| a.id.cmp(&b.id));
+    variants
+}
+
+fn collect_briefs(path: &std::path::Path) -> Vec<String> {
+    let mut briefs = Vec::new();
+    if let Ok(files) = std::fs::read_dir(path) {
+        for f in files.flatten() {
+            let fname = f.file_name().to_string_lossy().to_string();
+            if is_fde_brief_file_name(&fname) {
+                briefs.push(fname);
+            }
+        }
+    }
+    briefs.sort();
+    briefs
+}
+
+fn collect_export_files(path: &std::path::Path) -> Vec<String> {
+    let mut files = Vec::new();
+    let Ok(entries) = std::fs::read_dir(path) else {
+        return files;
+    };
+
+    for entry in entries.flatten() {
+        let child = entry.path();
+        let name = entry.file_name().to_string_lossy().to_string();
+        if child.is_file() && (name.ends_with(".md") || name.ends_with(".json")) {
+            files.push(name);
+        } else if child.is_dir() && name.starts_with("variant-") {
+            let index = child.join("index.html");
+            if index.is_file() {
+                files.push(format!("{}/index.html", name));
+            }
+        }
+    }
+    files.sort();
+    files
+}
+
+fn preview_url(name: &str, variant: &str, has_index: bool) -> Option<String> {
+    has_index.then(|| {
+        format!(
+            "/.gido/prototypes/{}/{}/index.html",
+            urlencoding::encode(name),
+            urlencoding::encode(variant)
+        )
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{is_fde_brief_file_name, preview_url};
+
+    #[test]
+    fn accepts_root_and_generated_brief_names() {
+        assert!(is_fde_brief_file_name("BRIEF.md"));
+        assert!(is_fde_brief_file_name("BRIEF-A.md"));
+        assert!(is_fde_brief_file_name("2026-03-07-BRIEF.md"));
+        assert!(is_fde_brief_file_name("2026-03-07-BRIEF-A.md"));
+    }
+
+    #[test]
+    fn rejects_non_brief_or_path_like_names() {
+        assert!(!is_fde_brief_file_name("OPERATING-IDEAS.md"));
+        assert!(!is_fde_brief_file_name("2026-03-BRIEFING.md"));
+        assert!(!is_fde_brief_file_name("BRIEF.txt"));
+        assert!(!is_fde_brief_file_name("../BRIEF.md"));
+        assert!(!is_fde_brief_file_name("nested/BRIEF.md"));
+    }
+
+    #[test]
+    fn builds_encoded_preview_urls_only_for_ready_variants() {
+        assert_eq!(
+            preview_url("시니어 일자리 플랫폼", "variant-a", true).as_deref(),
+            Some("/.gido/prototypes/%EC%8B%9C%EB%8B%88%EC%96%B4%20%EC%9D%BC%EC%9E%90%EB%A6%AC%20%ED%94%8C%EB%9E%AB%ED%8F%BC/variant-a/index.html")
+        );
+        assert!(preview_url("sample", "variant-a", false).is_none());
+    }
 }

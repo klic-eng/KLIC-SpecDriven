@@ -6,5 +6,10 @@ export function useImpact(specId: string) {
     queryKey: ['impact', specId],
     queryFn: () => fetchImpact(specId),
     enabled: !!specId,
+    staleTime: 60 * 60 * 1000,
+    gcTime: 2 * 60 * 60 * 1000,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    placeholderData: (previous) => previous,
   });
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useCopulaStore } from '../stores/copulaStore';
 import { GraphifyGraph } from '../components/copula/GraphifyGraph';
+import { formatPercent } from '../lib/number-format';
 
 const LANGUAGES = [
   { value: 'rust', label: 'Rust' },
@@ -242,7 +243,7 @@ export function CopulaPage() {
               />
             </div>
             <span className="text-xs font-medium text-gray-600 dark:text-gray-400">
-              {Math.round(healthScore * 100)}%
+              {formatPercent(healthScore * 100)}
             </span>
           </div>
           <button

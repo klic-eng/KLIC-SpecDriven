@@ -1,6 +1,6 @@
 // Copula Graph — main React Flow canvas
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import {
   ReactFlow, Background, Controls, MiniMap,
   useNodesState, useEdgesState,
@@ -26,7 +26,9 @@ export function CopulaGraph() {
 
   useEffect(() => {
     const layouted = applyDagreLayout(nodes, edges);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     setRfNodes(layouted.nodes as any);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     setRfEdges(layouted.edges as any);
   }, [nodes, edges, setRfNodes, setRfEdges]);
 
@@ -64,8 +66,8 @@ export function CopulaGraph() {
       <Background />
       <Controls position="bottom-right" />
       <MiniMap
-        nodeColor={(n: any) => {
-          const t = n.data?.node_type;
+        nodeColor={(n: { data?: { node_type?: string } }) => {
+          const t = n.data?.node_type ?? "";
           return typeColors[t] || '#6b7280';
         }}
         maskColor="rgba(0,0,0,0.3)"

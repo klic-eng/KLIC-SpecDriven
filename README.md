@@ -24,7 +24,7 @@ EARS + RFC 2119 표기법 기반 스펙 주도 개발 도구
 ![K-LAW](https://img.shields.io/badge/K--LAW-compliant-blue)
 ![EARS](https://img.shields.io/badge/syntax-EARS%20%2B%20RFC%202119-orange)
 
-[설치](#-설치) · [빠른 시작](#-빠른-시작) · [아키텍처](#-시스템-아키텍처) · [워크플로우](#-표준-9단계-워크플로우) · [도메인 가이드](#-도메인별-워크플로우) · [vs 다른 도구](#-vs-다른-도구) · [커맨드](#-커맨드-인덱스)
+[설치](#-설치) · [빠른 시작](#-빠른-시작) · [현재 상태](#-현재-상태) · [아키텍처](#-시스템-아키텍처) · [워크플로우](#-표준-9단계-워크플로우) · [웹 대시보드](#-웹-대시보드) · [커맨드](#-커맨드-인덱스)
 
 </div>
 
@@ -105,17 +105,40 @@ Claude Code 연동 확인: `/gido:help`
 ## ⚡ 빠른 시작
 
 ```bash
-gido                      # 스펙 목록 (기본 동작)
-gido web start            # 웹 대시보드 → http://localhost:5555
-gido spec new <name>      # 새 스펙 (인터랙티브 Q&A)
-gido code create <spec>   # 스펙 기반 TDD 코드 생성
-gido check quality <path> # 코드 품질 검사
+gido web start --background     # 웹 대시보드 → http://localhost:5555
+gido web status                 # 서버 상태 확인
+gido spec new <name>            # 새 스펙 (인터랙티브 Q&A)
+gido code create <spec>         # 스펙 기반 TDD 코드 생성
+gido check quality <path>       # 코드 품질 검사
 ```
 
 자연어로 시작하고 싶다면:
 ```bash
 /gido:harness "인증 기능 추가"     # 9단계 자동 파이프라인
 ```
+
+---
+
+## 📍 현재 상태
+
+> 기준: 2026-05-26, 로컬 대시보드 API(`http://127.0.0.1:5555/api/*`) 기준.
+
+| 영역 | 현재 값 | 비고 |
+|------|---------|------|
+| 스펙 | 10개 | draft 10, approved 0 |
+| 요구사항 | 583개 | 품질 대시보드 집계 |
+| 품질 점수 | 67.4% | `/api/quality/dashboard` |
+| 테스트 통과율 | 94.2% | 품질 게이트 KPI |
+| 컴플라이언스 | 67.5% | AI 기본법/K-LAW 관점 집계 |
+| 프로젝트 | 10개 | `/api/projects/metrics` |
+| 엔진 | MUSE, Copula, FDE running / Sponte idle | `/api/engines/status` |
+
+최근 반영된 구조:
+
+- 웹 IA는 **Dashboard, Spec, Workflow, Web, Quality, Gate, AI Engines, Projects, Settings** 중심으로 정리되었습니다.
+- `컴플라이언스`, `보안`, `갭 분석`, `영향 분석`, `동기화`는 사이드바 개별 메뉴가 아니라 **Quality 내부 탭**입니다.
+- Quality 데이터는 수동 Sync 버튼으로 갱신하며, 대시보드/카테고리/영향도 API는 서버 캐시를 사용합니다.
+- Copula 그래프는 웹 API에서 중복/저가치 노드를 정리한 투영 그래프를 제공합니다.
 
 ---
 
@@ -460,14 +483,43 @@ GIDO는 14개 namespace · 76개 커맨드로 구성됩니다. 전체 카탈로�
 ## 🖥️ 웹 대시보드
 
 ```bash
-gido                          # 시작 (기본 포트 5555)
-gido web start --port 3000    # 포트 지정
-gido web stop                 # 중지
+gido web start                         # 포그라운드 실행, 기본 http://127.0.0.1:5555
+gido web start --background            # 백그라운드 실행
+gido web start --port 3000 --open      # 포트 지정 + 브라우저 열기
+gido web status                        # PID/URL 확인
+gido web stop                          # 중지
 ```
 
-**제공 API**: `/api/specs`, `/api/fde/prototypes`, `/api/dashboard`, `/api/quality`, `/api/muse/`, `/api/hada/`
+웹 대시보드는 Rust Axum 서버가 React SPA를 정적 파일로 내장해 제공합니다. 웹 프론트엔드를 수정한 뒤에는 `cd GIDO/web && bun run build` 후 `cd .. && cargo build`를 다시 실행해야 새 번들이 바이너리에 포함됩니다.
 
-**제공 화면**: 스펙 목록·상세 · 갭 분석 · 헌법 준수 현황 · 다이어그램(D3/Cytoscape/ReactFlow) · MUSE 패턴 뷰어 · HADA 리뷰
+### 현재 화면 구조
+
+| 화면 | 경로 | 내용 |
+|------|------|------|
+| Dashboard | `/` | KPI, 워크플로우 스트립, 최근 스펙, 엔진 상태 |
+| Spec | `/specs`, `/specs/:id` | 스펙 목록, 품질/요구사항 요약, 상세 진입 |
+| Workflow | `/workflow`, `/workflow/:stage` | 9단계 파이프라인, 코드 생성/리뷰/게이트 패널 |
+| Web | `/web-analysis` | IA, 화면, WCAG, 디자인 시스템, 이슈, 반응형, 리포트 |
+| Quality | `/quality` | 품질, 컴플라이언스, 보안, 갭 분석, 영향 분석, 동기화 탭 |
+| Gate | `/workflow/gate-check` | 품질 게이트 대상 스펙과 위반 요약 |
+| AI Engines | `/engines/:engine` | Sponte, MUSE, Copula, FDE 상태와 세부 패널 |
+| Copula | `/engines/copula` | 지식 그래프 시각화, 검색, 클러스터/갭 분석 |
+| Projects | `/projects`, `/projects/:id` | 프로젝트 포트폴리오, 타임라인, 가이드 |
+| Settings | `/settings` | 시스템 상태, 환경, 엔진 설정 |
+
+### 주요 API
+
+| 영역 | 대표 API |
+|------|----------|
+| Dashboard/KPI | `/api/dashboard`, `/api/kpi`, `/api/specs/metrics`, `/api/projects/metrics` |
+| Specs/Workflow | `/api/specs`, `/api/workflow/pipeline`, `/api/workflow/trigger` |
+| Quality | `/api/quality/dashboard`, `/api/quality/by-category`, `/api/quality/sync`, `/api/quality/gate` |
+| Analysis | `/api/gap`, `/api/impact/{id}`, `/api/sync`, `/api/diff/{id}` |
+| Web Analysis | `/api/web-analysis/status`, `/api/web-analysis/*` |
+| Engines | `/api/engines/status`, `/api/muse/*`, `/api/copula/*` |
+| Projects | `/api/projects/list`, `/api/projects/metrics`, `/api/projects/*` |
+
+자세한 웹 문서는 [docs/WEB_DASHBOARD.md](docs/WEB_DASHBOARD.md)와 [GIDO/web/README.md](GIDO/web/README.md)를 참조하세요.
 
 ---
 
@@ -486,7 +538,7 @@ KLIC-SpecDriven/
 │   │   ├── sponte/                # 자율 실험 루프 엔진 (18 모듈)
 │   │   ├── muse/                  # 패턴 학습 엔진
 │   │   └── lacuna/                # 메타-분석 엔진
-│   ├── web/                       # React 19 + Vite 7 + Tailwind 4
+│   ├── web/                       # React 19 + Vite 8 + Tailwind 4
 │   ├── marketplace/plugins/gido/  # 플러그인 원본 (commands/, skills/)
 │   └── scripts/                   # build, gen-namespace-docs.py 등
 ├── docs/                          # 외부 공개 문서
@@ -508,7 +560,7 @@ KLIC-SpecDriven/
 | 영역 | 핵심 라이브러리 |
 |------|----------------|
 | **CLI (Rust)** | clap 4.5 · tokio · axum 0.8 · reqwest · tree-sitter · syn · goblin |
-| **Web (Frontend)** | React 19 · Vite 7 · Tailwind 4 · React Query · Mermaid · D3 · Cytoscape · ReactFlow |
+| **Web (Frontend)** | React 19 · Vite 8 · Tailwind 4 · React Router 7 · React Query · Mermaid · D3 · Cytoscape · ReactFlow |
 | **LLM Providers** | Claude (anthropic-sdk) · OpenAI (openai) · Gemini (genai) |
 | **저장** | Markdown (스펙) · TOML (헌법) · 그래프 DB (Copula) · 이진 (MUSE knowledge.muse) |
 | **테스트** | cargo test · vitest · playwright |
@@ -519,6 +571,8 @@ KLIC-SpecDriven/
 
 - **[docs/INSTALL.md](docs/INSTALL.md)** — 사전 요구사항, scope, 플랫폼별 주의사항
 - **[docs/COMMANDS.md](docs/COMMANDS.md)** — 14개 namespace 전체 커맨드 인덱스
+- **[docs/WEB_DASHBOARD.md](docs/WEB_DASHBOARD.md)** — 웹 IA, 라우트, API, 캐시, 운영 절차
+- **[GIDO/web/README.md](GIDO/web/README.md)** — 프론트엔드 개발/테스트/빌드 가이드
 - **[docs/spec/README.md](docs/spec/README.md)** 외 13개 — namespace별 인자·예시·워크플로우
 - **[CLAUDE.md](CLAUDE.md)** — Claude Code 작업 시 프로젝트 가이드
 - **[.gido/plugins/gido/rules/](.gido/plugins/gido/rules/)** — 헌법 (TDD, K-LAW, K-INV, AI 행동 규칙)

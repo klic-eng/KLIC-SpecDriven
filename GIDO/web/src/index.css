@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+/* 5-tier Design Tokens (G-DAR-TOKEN-001~003 / gido-ux-refactor Phase 0) */
+@import "./styles/tokens/1-primitive.css";
+@import "./styles/tokens/2-reference.css";
+@import "./styles/tokens/3-system.css";
+@import "./styles/tokens/3-system-light.css";
+@import "./styles/tokens/4-component.css";
+@import "./styles/tokens/5-variant.css";
+
 /* Tailwind CSS 4 다크모드 설정 (G-SFR-DARK-001) */
 @variant dark (&:where(.dark, .dark *));
 
@@ -17,12 +25,71 @@
 :root {
   --foreground: #0f172a;
   --background: #ffffff;
+  --gido-green: var(--color-gido-green);
+  --gido-blue: var(--color-gido-blue);
+  --gido-yellow: var(--color-gido-yellow);
+  --gido-red: var(--color-gido-red);
+  --gido-purple: var(--color-gido-purple);
+  --gido-orange: var(--color-gido-orange);
 }
 
 /* 기본 스타일 */
 body {
-  @apply bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100;
-  @apply min-h-screen;
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  min-height: 100vh;
+}
+
+.sidebar-nav-link {
+  transition:
+    transform 180ms ease-out,
+    background-color 180ms ease-out,
+    color 180ms ease-out;
+}
+
+.sidebar-nav-link:hover {
+  transform: translateY(-2px);
+}
+
+[data-sidebar-branch-group] {
+  --sidebar-branch-color: var(--border-default);
+  --sidebar-branch-hover-color: var(--text-muted);
+}
+
+[data-sidebar-branch-group][data-state="active"] {
+  --sidebar-branch-color: var(--sidebar-border-active);
+  --sidebar-branch-hover-color: var(--sidebar-border-active);
+}
+
+[data-sidebar-branch-group]:hover {
+  --sidebar-branch-color: var(--sidebar-branch-hover-color);
+}
+
+[data-sidebar-branch-line] path {
+  stroke: var(--sidebar-branch-color);
+  transition: stroke 180ms ease-out;
+}
+
+[data-sidebar-branch-item] {
+  transition: transform 180ms ease-out;
+}
+
+[data-sidebar-branch-item]:hover {
+  transform: translateY(-2px);
+}
+
+[data-sidebar-branch-item] .sidebar-nav-link:hover {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-nav-link,
+  .sidebar-nav-link:hover,
+  [data-sidebar-branch-item],
+  [data-sidebar-branch-item]:hover {
+    transform: none;
+    transition: none;
+  }
 }
 
 /* 글꼴 */
@@ -59,35 +126,29 @@ body {
   top: 0;
 }
 
-/* 스크롤바 스타일 */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+/* 스크롤바 숨김 */
+* {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE, Edge */
 }
 
-::-webkit-scrollbar-track {
-  @apply bg-gray-100 dark:bg-gray-800;
-}
-
-::-webkit-scrollbar-thumb {
-  @apply bg-gray-300 dark:bg-gray-600 rounded;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  @apply bg-gray-400 dark:bg-gray-500;
+*::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Opera */
 }
 
 /* 마크다운 스타일 */
 .markdown-body {
-  @apply text-gray-900 dark:text-gray-100;
+  color: var(--text-primary);
 }
 
 .markdown-body h1 {
-  @apply text-2xl font-bold mt-6 mb-4 pb-2 border-b border-gray-200 dark:border-gray-700;
+  @apply text-2xl font-bold mt-6 mb-4 pb-2;
+  border-bottom: 1px solid var(--border-default);
 }
 
 .markdown-body h2 {
-  @apply text-xl font-bold mt-5 mb-3 pb-1 border-b border-gray-200 dark:border-gray-700;
+  @apply text-xl font-bold mt-5 mb-3 pb-1;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .markdown-body h3 {
@@ -107,11 +168,13 @@ body {
 }
 
 .markdown-body code {
-  @apply bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded text-sm font-mono;
+  @apply px-1.5 py-0.5 rounded text-sm font-mono;
+  background-color: var(--bg-inset);
 }
 
 .markdown-body pre {
-  @apply bg-gray-100 dark:bg-gray-800 p-4 overflow-x-auto my-4;
+  @apply p-4 overflow-x-auto my-4;
+  background-color: var(--bg-inset);
 }
 
 .markdown-body pre code {
@@ -123,15 +186,19 @@ body {
 }
 
 .markdown-body th, .markdown-body td {
-  @apply border border-gray-200 dark:border-gray-700 px-3 py-2 text-left;
+  @apply px-3 py-2 text-left;
+  border: 1px solid var(--border-default);
 }
 
 .markdown-body th {
-  @apply bg-gray-50 dark:bg-gray-800 font-semibold;
+  @apply font-semibold;
+  background-color: var(--bg-elevated);
 }
 
 .markdown-body blockquote {
-  @apply border-l-4 border-gray-300 dark:border-gray-600 pl-4 my-4 italic text-gray-600 dark:text-gray-400;
+  @apply border-l-4 pl-4 my-4 italic;
+  border-color: var(--border-strong);
+  color: var(--text-muted);
 }
 
 /* 요구사항 ID 하이라이트 */
@@ -193,12 +260,14 @@ body {
 }
 
 .req-card .requirement-content {
-  @apply text-gray-800 dark:text-gray-200 leading-relaxed;
+  color: var(--text-secondary);
+  line-height: 1.625;
 }
 
 /* 섹션 헤더 */
 .section-header {
-  @apply border-b-2 border-gray-200 dark:border-gray-700 pb-2;
+  border-bottom: 2px solid var(--border-default);
+  padding-bottom: 0.5rem;
 }
 
 .section-number {
@@ -207,20 +276,23 @@ body {
 
 /* 접기/펼치기 섹션 */
 .collapsible-section {
-  @apply border border-gray-200 dark:border-gray-700 overflow-hidden;
+  border: 1px solid var(--border-default);
+  overflow: hidden;
 }
 
 .collapsible-section > button {
-  @apply bg-gray-50 dark:bg-gray-800/50;
+  background-color: var(--bg-elevated);
 }
 
 /* 체크리스트 스타일 */
 .markdown-body input[type="checkbox"] {
-  @apply w-4 h-4 mr-2 rounded border-gray-300 dark:border-gray-600;
+  @apply w-4 h-4 mr-2 rounded;
+  border-color: var(--border-strong);
 }
 
 .markdown-body li:has(input[type="checkbox"]:checked) {
-  @apply text-gray-500 dark:text-gray-500 line-through;
+  color: var(--text-muted);
+  text-decoration: line-through;
 }
 
 /* 테이블 개선 */
@@ -229,14 +301,14 @@ body {
 }
 
 .markdown-body thead tr {
-  @apply bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-700;
+  background: linear-gradient(to right, var(--bg-elevated), var(--bg-inset));
 }
 
 .markdown-body tbody tr:hover {
-  @apply bg-gray-50 dark:bg-gray-800/50;
+  background-color: var(--bg-elevated);
 }
 
 /* 인용구 개선 */
 .markdown-body blockquote {
-  @apply bg-gray-50 dark:bg-gray-800/50;
+  background-color: var(--bg-elevated);
 }

@@ -9,6 +9,7 @@ import clsx from 'clsx';
 import { Header } from '../components/layout/Header';
 import { MarkdownRenderer } from '../components/common/MarkdownRenderer';
 import { useSteering, useUpdateSteering, useGeneratePreSteering } from '../hooks/useSteering';
+import { formatPercent } from '../lib/number-format';
 
 // ─── 3축 섹션 정의 ────────────────────────────────────────────────────────
 
@@ -67,7 +68,7 @@ const AXES: { key: Axis; label: string; icon: typeof Package; color: string; sec
 function calcCompletion(content: string) {
   const total = (content.match(/- \[[ xX]\]/g) || []).length;
   const done = (content.match(/- \[[xX]\]/g) || []).length;
-  return { done, total, rate: total > 0 ? Math.round((done / total) * 100) : 0 };
+  return { done, total, rate: total > 0 ? (done / total) * 100 : 0 };
 }
 
 // ─── 축별 존재 여부 감지 ─────────────────────────────────────────────────
@@ -267,7 +268,7 @@ export function SteeringPage() {
               completion.rate >= 50 ? ' dark:' :
               ' dark:'
             )}>
-              {completion.rate}%
+              {formatPercent(completion.rate)}
             </span>
           </div>
 
@@ -291,7 +292,7 @@ export function SteeringPage() {
             {axisProgress.map(axis => {
               const Icon = axis.icon;
               const pct = axis.sections.length > 0
-                ? Math.round((axis.progress / axis.sections.length) * 100)
+                ? (axis.progress / axis.sections.length) * 100
                 : 0;
               return (
                 <div
@@ -315,7 +316,7 @@ export function SteeringPage() {
                     </span>
                   </div>
                   <div className="text-lg font-bold text-gray-800 dark:text-gray-200">
-                    {pct}%
+                    {formatPercent(pct)}
                   </div>
                   <div className="text-xs text-gray-500 dark:text-gray-400">
                     {axis.progress}/{axis.sections.length} 섹션

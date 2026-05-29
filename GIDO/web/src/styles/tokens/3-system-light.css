@@ -1,0 +1,48 @@
+/**
+ * Layer 3 — System Tokens (light theme override)
+ * G-DAR-TOKEN-004 (Product tier — Phase 9에서 활성화)
+ *
+ * 라이트 모드 진입 시 [data-theme=light] 속성으로 System 레이어를 재정의한다.
+ * 다른 레이어(Primitive/Reference/Component/Variant)는 건드리지 않는다.
+ * 거버넌스: 디자인 시스템 오너 + PR 리뷰 1인.
+ */
+[data-theme="light"] {
+  /* Surface */
+  --bg-base:     var(--brand-neutral-50);
+  --bg-surface:  var(--color-white);
+  --bg-elevated: var(--brand-neutral-50);
+  --bg-inset:    var(--brand-neutral-100);
+
+  /* Text */
+  --text-primary:   var(--brand-neutral-900);
+  --text-secondary: var(--brand-neutral-700);
+  --text-muted:     var(--brand-neutral-500);
+  --text-inverse:   var(--brand-neutral-50);
+  --text-on-brand:  var(--color-white);
+
+  /* Border */
+  --border-default: var(--brand-neutral-200);
+  --border-subtle:  var(--brand-neutral-100);
+  --border-strong:  var(--brand-neutral-300);
+  --border-focus:   var(--brand-primary);
+
+  /* Overlays */
+  --bg-overlay: color-mix(in srgb, var(--brand-neutral-50) 60%, transparent);
+  --bg-tooltip: var(--brand-neutral-200);
+
+  /* Status */
+  --status-success:    #16a34a;
+  --status-success-bg: #f0fdf4;
+  --status-warning:    #ca8a04;
+  --status-warning-bg: #fefce8;
+  --status-danger:     #dc2626;
+  --status-danger-bg:  #fef2f2;
+  --status-info:       #2563eb;
+  --status-info-bg:    #eff6ff;
+
+  /* Brand on surface */
+  --brand-on-surface: var(--brand-neutral-900);
+
+  /* Ring / focus */
+  --ring-focus: var(--brand-primary);
+}

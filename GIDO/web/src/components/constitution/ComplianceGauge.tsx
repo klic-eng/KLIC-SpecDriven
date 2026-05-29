@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { formatPercent } from '../../lib/number-format';
 
 interface ComplianceGaugeProps {
   rate: number;
@@ -61,7 +62,7 @@ export function ComplianceGauge({ rate, size = 'md' }: ComplianceGaugeProps) {
       {/* 중앙 텍스트 */}
       <div className="absolute inset-0 flex items-center justify-center">
         <span className={clsx('font-bold text-gray-900 dark:text-gray-100', textSizes[size])}>
-          {rate.toFixed(0)}%
+          {formatPercent(rate)}
         </span>
       </div>
     </div>

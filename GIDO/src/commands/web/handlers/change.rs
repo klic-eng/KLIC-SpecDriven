@@ -253,7 +253,7 @@ pub async fn change_status_handler(
             return Ok(Json(ApiResponse::err(&format!(
                 "잘못된 상태: {} (draft, proposed, approved, rejected 중 하나)",
                 req.status
-            ))))
+            ))));
         }
     };
 

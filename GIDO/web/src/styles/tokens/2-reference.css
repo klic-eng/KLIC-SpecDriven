@@ -1,0 +1,40 @@
+/**
+ * Layer 2 — Reference Tokens (multi-brand entry point)
+ * G-DAR-TOKEN-001
+ *
+ * 브랜드 매핑. 이 레이어 단일 파일 교체만으로 브랜드를 변경한다.
+ * 거버넌스: 브랜드 담당자.
+ * 참조: Primitive 레이어만.
+ */
+:root {
+  /* Brand identity */
+  --brand-primary:   var(--color-blue-500);
+  --brand-primary-strong: var(--color-blue-600);
+  --brand-primary-weak:   var(--color-blue-400);
+
+  --brand-accent:    var(--color-emerald-500);
+  --brand-accent-strong: var(--color-emerald-600);
+  --brand-accent-weak:   var(--color-emerald-400);
+
+  /* Brand semantic intents (still brand-level — system layer applies theming) */
+  --brand-warning:   var(--color-amber-500);
+  --brand-warning-strong: var(--color-amber-600);
+  --brand-warning-weak:   var(--color-amber-400);
+
+  --brand-danger:    var(--color-red-500);
+  --brand-danger-strong: var(--color-red-600);
+  --brand-danger-weak:   var(--color-red-400);
+
+  /* Brand neutral scale (allows brand-specific gray override later) */
+  --brand-neutral-50:  var(--color-slate-50);
+  --brand-neutral-100: var(--color-slate-100);
+  --brand-neutral-200: var(--color-slate-200);
+  --brand-neutral-300: var(--color-slate-300);
+  --brand-neutral-400: var(--color-slate-400);
+  --brand-neutral-500: var(--color-slate-500);
+  --brand-neutral-600: var(--color-slate-600);
+  --brand-neutral-700: var(--color-slate-700);
+  --brand-neutral-800: var(--color-slate-800);
+  --brand-neutral-900: var(--color-slate-900);
+  --brand-neutral-950: var(--color-slate-950);
+}

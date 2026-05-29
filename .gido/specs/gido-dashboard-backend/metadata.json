@@ -1,0 +1,29 @@
+{
+  "spec_id": "gido-dashboard-backend",
+  "name": "GIDO Dashboard Backend API",
+  "version": "0.1.0",
+  "tier": "core",
+  "status": "draft",
+  "created_at": "2026-05-23",
+  "updated_at": "2026-05-23",
+  "owner": "acc0mplish",
+  "owner_email": "llm-claude@klic.co.kr",
+  "tags": ["backend", "api", "dashboard", "rust", "axum"],
+  "related": {
+    "design": "design.md",
+    "tasks": "tasks.md",
+    "acceptance": "acceptance.md",
+    "parent_spec": "gido-ux-refactor",
+    "design_manual": "/Users/macmini/Downloads/gido/GIDO-대시보드-설명서.md"
+  },
+  "tier_definition": {
+    "mvp": "부트스트랩 API 3개: /api/kpi, /api/specs/metrics, /api/system/resources",
+    "core": "MVP + Workflow API 5개 + Quality API 2개",
+    "product": "Core + AI Engine API 4개 + Projects API 3개 + 프론트엔드 MOCK→API 전환",
+    "rfp": "실시간 스트리밍(SSE/WebSocket), 캐싱 최적화, API 레이트 리밋"
+  },
+  "compliance": {
+    "constitution": ["K-TDD-001", "K-TDD-002", "K-SPEC-002", "K-SPEC-004", "K-SEC-001", "K-SEC-002", "K-INV-001", "K-INV-002", "K-INV-004", "K-INV-006"],
+    "k_law": ["K-LAW_024", "K-LAW_025", "K-LAW_030"]
+  }
+}

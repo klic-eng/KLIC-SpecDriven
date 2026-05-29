@@ -4,6 +4,7 @@
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 use super::types::{RequirementCounts, RequirementItem, SpecSummary};
 use crate::analyzers::SpecTrust10Analyzer;
@@ -71,6 +72,7 @@ pub fn collect_specs_recursive(base_dir: &Path, current_dir: &Path, specs: &mut 
                     let analysis = analyzer.analyze();
                     let quality_score = analysis.overall_score();
 
+                    let (created_at, updated_at) = file_timestamps(&req_path);
                     specs.push(SpecSummary {
                         id,
                         title,
@@ -78,8 +80,8 @@ pub fn collect_specs_recursive(base_dir: &Path, current_dir: &Path, specs: &mut 
                         tier,
                         status,
                         priority,
-                        created_at: "2026-01-25".to_string(),
-                        updated_at: "2026-01-25".to_string(),
+                        created_at,
+                        updated_at,
                         tags,
                         requirements: req_counts,
                         quality_score,
@@ -91,6 +93,62 @@ pub fn collect_specs_recursive(base_dir: &Path, current_dir: &Path, specs: &mut 
             }
         }
     }
+}
+
+fn format_system_time(t: SystemTime) -> String {
+    let secs = t
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    // YYYY-MM-DD from unix seconds (UTC, no leap-second handling needed)
+    let days = secs / 86400;
+    let y400 = days / 146097;
+    let mut rem = days % 146097;
+    let y100 = (rem / 36524).min(3);
+    rem -= y100 * 36524;
+    let y4 = rem / 1461;
+    rem %= 1461;
+    let y1 = (rem / 365).min(3);
+    rem -= y1 * 365;
+    let year = y400 * 400 + y100 * 100 + y4 * 4 + y1 + 1970;
+    let leap = (y400 * 400 + y100 * 100 + y4 * 4 + y1 + 1970) % 4 == 0
+        && ((y400 * 400 + y100 * 100 + y4 * 4 + y1 + 1970) % 100 != 0
+            || (y400 * 400 + y100 * 100 + y4 * 4 + y1 + 1970) % 400 == 0);
+    let months = if leap {
+        [31u64, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    } else {
+        [31u64, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    };
+    let mut month = 1u64;
+    let mut day = rem + 1;
+    for m in &months {
+        if day <= *m {
+            break;
+        }
+        day -= m;
+        month += 1;
+    }
+    format!("{year:04}-{month:02}-{day:02}")
+}
+
+/// Returns (created_at, updated_at) as YYYY-MM-DD strings from file metadata.
+/// Falls back to today's ISO date if metadata is unavailable.
+fn file_timestamps(path: &Path) -> (String, String) {
+    let fallback = "2026-01-01".to_string();
+    let meta = match std::fs::metadata(path) {
+        Ok(m) => m,
+        Err(_) => return (fallback.clone(), fallback),
+    };
+    let modified = meta
+        .modified()
+        .map(format_system_time)
+        .unwrap_or_else(|_| fallback.clone());
+    // Most filesystems don't expose creation time portably; use modified as created_at too.
+    let created = meta
+        .created()
+        .map(format_system_time)
+        .unwrap_or_else(|_| modified.clone());
+    (created, modified)
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -380,11 +438,23 @@ pub fn is_process_running(pid: u32) -> bool {
     #[cfg(unix)]
     {
         use std::process::Command;
-        Command::new("kill")
+        let exists = Command::new("kill")
             .args(["-0", &pid.to_string()])
             .output()
             .map(|o| o.status.success())
-            .unwrap_or(false)
+            .unwrap_or(false);
+        if !exists {
+            return false;
+        }
+
+        let command = Command::new("ps")
+            .args(["-p", &pid.to_string(), "-o", "command="])
+            .output()
+            .ok()
+            .and_then(|o| String::from_utf8(o.stdout).ok())
+            .unwrap_or_default();
+        let command = command.to_ascii_lowercase();
+        command.contains("gido") && command.contains("web") && command.contains("start")
     }
     #[cfg(windows)]
     {

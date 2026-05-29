@@ -1,5 +1,6 @@
 import type { ContextItem } from '../../api/muse';
 import { FileText, Tag, CheckCircle } from 'lucide-react';
+import { formatPercent } from '../../lib/number-format';
 
 interface ContextItemCardProps {
   item: ContextItem;
@@ -30,7 +31,7 @@ export function ContextItemCard({ item }: ContextItemCardProps) {
       <div className="flex items-center justify-between text-sm">
         <div className="flex items-center gap-1 text-gray-500 dark:text-gray-400">
           <span>Confidence:</span>
-          <span className="font-medium text-gray-900 dark:text-gray-100">{(item.confidence * 100).toFixed(0)}%</span>
+          <span className="font-medium text-gray-900 dark:text-gray-100">{formatPercent(item.confidence * 100)}</span>
         </div>
         <span className="text-xs text-gray-400">
           {item.metadata.itemType}

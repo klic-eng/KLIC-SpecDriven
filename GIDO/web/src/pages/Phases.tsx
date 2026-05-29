@@ -1,6 +1,7 @@
 import { CheckCircle, Clock, Circle } from 'lucide-react';
 import { Header } from '../components/layout/Header';
 import { usePhases } from '../hooks/usePhases';
+import { formatPercent } from '../lib/number-format';
 import clsx from 'clsx';
 
 export function Phases() {
@@ -65,7 +66,7 @@ export function Phases() {
               전체 진행률
             </h3>
             <span className="text-2xl font-bold text-blue-600 dark:text-blue-400">
-              {overallProgress.toFixed(0)}%
+              {formatPercent(overallProgress)}
             </span>
           </div>
           <div className="h-full">
@@ -129,7 +130,7 @@ export function Phases() {
                         phase.status === 'in_progress' ? ' dark:' :
                         'text-gray-400'
                       )}>
-                        {phase.progress.toFixed(0)}%
+                        {formatPercent(phase.progress)}
                       </span>
                     </div>
                   </div>

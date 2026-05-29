@@ -1,0 +1,106 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { FdeDashboard } from "./FdeDashboard";
+import type { EngineDashboardResponse } from "@/api/engines";
+
+const DASHBOARD: EngineDashboardResponse = {
+  id: "fde",
+  name: "FDE",
+  description: "FDE dashboard",
+  status: "running",
+  uptime_seconds: 1,
+  last_activity: "2026-05-16T04:02:16Z",
+  headline_metrics: [
+    { label: "프로토타입", value: "1", detail: "작업 디렉토리", tone: "primary" },
+    { label: "Variant", value: "1", detail: "디자인 대안", tone: "success" },
+    { label: "Brief", value: "1", detail: "요구/의도 문서", tone: "warning" },
+    { label: "Ready", value: "1", detail: "index.html", tone: "accent" },
+  ],
+  stages: [
+    { name: "Brief", status: "active", progress: 100, detail: "1개 브리프" },
+    { name: "Generate", status: "active", progress: 80, detail: "1개 variant" },
+    { name: "Preview", status: "active", progress: 70, detail: "1개 실행 가능" },
+  ],
+  assets: [],
+  activity: [],
+  recommendations: [],
+};
+
+function jsonResponse(body: unknown) {
+  return Promise.resolve({
+    ok: true,
+    json: () => Promise.resolve(body),
+  } as Response);
+}
+
+function renderDashboard() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <FdeDashboard dashboard={DASHBOARD} statusLabel="활성" />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+describe("FdeDashboard backend wiring", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("renders backend prototype preview urls and action API panels", async () => {
+    const fetch = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === "/api/fde/prototypes") {
+        return jsonResponse({
+          prototypes: [
+            {
+              name: "demo",
+              variants: [{ id: "variant-a", has_index: true, preview_url: "/.gido/prototypes/demo/variant-a/index.html" }],
+              briefs: ["BRIEF.md"],
+              variant_count: 1,
+              brief_count: 1,
+            },
+          ],
+          total: 1,
+          prototypes_dir: "/tmp/.gido/prototypes",
+        });
+      }
+      if (url === "/api/engines/config") {
+        return jsonResponse({ model: "claude-sonnet-4-6", temperature: 0.7, max_tokens: 4096, autonomous_mode: false });
+      }
+      if (url === "/api/engines/logs?limit=20&engine=fde") {
+        return jsonResponse({ entries: [{ timestamp: "2026-05-24T00:29:18Z", level: "info", message: "FDE generated demo" }], total: 1 });
+      }
+      if (url === "/api/fde/prototypes/demo/export") {
+        return jsonResponse({ name: "demo", ready: true, briefs: ["BRIEF.md"], variants: [], files: ["variant-a/index.html"], message: "export ok" });
+      }
+      if (url === "/api/fde/prototypes/demo/tokens") {
+        return jsonResponse({ name: "demo", source: "generated-default", tokens: { colors: { primary: "#6366F1" } } });
+      }
+      if (url === "/api/fde/prototypes/demo/share") {
+        return jsonResponse({ name: "demo", ready: true, url: "/.gido/prototypes/demo/variant-a/index.html", message: "share ok" });
+      }
+      return jsonResponse({});
+    });
+    vi.stubGlobal("fetch", fetch);
+
+    renderDashboard();
+
+    await waitFor(() => expect(screen.getAllByText("demo").length).toBeGreaterThan(0));
+    expect(screen.getByTitle("demo variant-a preview")).toHaveAttribute("src", "/.gido/prototypes/demo/variant-a/index.html");
+
+    fireEvent.click(screen.getByRole("button", { name: /엔진 로그/ }));
+    await waitFor(() => expect(screen.getByText("FDE generated demo")).toBeTruthy());
+
+    fireEvent.click(screen.getByRole("button", { name: "코드 내보내기" }));
+    await waitFor(() => expect(screen.getByText(/export ok/)).toBeTruthy());
+
+    fireEvent.click(screen.getByRole("button", { name: "공유 링크" }));
+    await waitFor(() => expect(screen.getByText("프리뷰 링크 열기")).toBeTruthy());
+  });
+});

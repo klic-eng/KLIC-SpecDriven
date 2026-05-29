@@ -2,6 +2,7 @@
 
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import type { CopulaNode as CopulaNodeType } from '../../api/copula';
+import { formatPercent } from '../../lib/number-format';
 import { typeColors, tierColors } from './layout';
 
 export function CopulaNode({ data }: NodeProps) {
@@ -41,7 +42,7 @@ export function CopulaNode({ data }: NodeProps) {
             style={{ width: `${node.confidence_score * 100}%`, backgroundColor: color }}
           />
         </div>
-        <span className="text-[9px] text-gray-400">{Math.round(node.confidence_score * 100)}%</span>
+        <span className="text-[9px] text-gray-400">{formatPercent(node.confidence_score * 100)}</span>
       </div>
       <Handle type="source" position={Position.Bottom} className="!bg-gray-400 !w-2 !h-2" />
     </div>
