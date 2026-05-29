@@ -5,7 +5,6 @@ import {
   Bell,
   Book,
   CheckCircle2,
-  ChevronDown,
   Code,
   ExternalLink,
   FileText,
@@ -125,7 +124,6 @@ export function FdeDashboard({ dashboard, statusLabel, onRefresh }: FdeDashboard
       <div className="space-y-6 p-4 sm:p-6">
         <FdeHeader
           statusLabel={statusLabel}
-          lastActivity={dashboard.last_activity}
           config={config}
           onOpenSettings={() => setActivePanel("settings")}
           onRefresh={() => {
@@ -196,13 +194,11 @@ export function FdeDashboard({ dashboard, statusLabel, onRefresh }: FdeDashboard
 
 function FdeHeader({
   statusLabel,
-  lastActivity,
   config,
   onOpenSettings,
   onRefresh,
 }: {
   statusLabel: string;
-  lastActivity: string | null;
   config: EngineConfig;
   onOpenSettings: () => void;
   onRefresh: () => void;
@@ -244,11 +240,6 @@ function FdeHeader({
           <Activity className="h-4 w-4" />
           새로고침
         </button>
-        <div className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-sm font-medium text-slate-200">
-          <span className="text-slate-400">마지막 업데이트</span>
-          <span>{formatDateTime(lastActivity)}</span>
-          <ChevronDown className="ml-1 h-4 w-4 text-slate-500" />
-        </div>
       </div>
     </div>
   );
