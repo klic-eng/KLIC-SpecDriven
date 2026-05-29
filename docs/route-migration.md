@@ -3,7 +3,7 @@
 > Spec: [`gido-ux-refactor`](../.gido/specs/gido-ux-refactor/requirements.md) — G-SFR-IA-001~003, G-SFR-MIG-002
 > ADR: [2026-001](./adr/2026-001-web-ux-refactor.md)
 > Status: Current V2 IA + legacy redirect source
-> Last updated: 2026-05-26
+> Last updated: 2026-05-29
 
 본 문서는 GIDO Web의 현재 정보 구조와 v1 레거시 경로 리다이렉트의 정규소스입니다. 구현 위치는 `GIDO/web/src/AppRouter.tsx`와 `GIDO/web/src/redirects.ts`입니다.
 
@@ -25,24 +25,32 @@
 
 ## 2. 사이드바 IA
 
+> **v0.2.0 변경 (2026-05-29)**: G-SFR-IA-004 팬텀 목적지 금지 적용. 최상위 항목 6개 상한(G-SFR-IA-005).
+> Code·Review·Gate·System Status·Docs는 팬텀 목적지(stage/tab 딥링크)로 판정되어 최상위에서 제거됨.
+
 | 그룹 | 사이드바 항목 | 경로 |
 |------|---------------|------|
-| Dashboard | Dashboard | `/` |
+| — | Dashboard | `/` |
 | Core Workflow | Spec | `/specs` |
 | Core Workflow | Workflow | `/workflow` |
-| Core Workflow | Code | `/workflow/code-create` |
-| Core Workflow | Review | `/workflow/code-review` |
 | Analysis & Check | Web | `/web-analysis` |
 | Analysis & Check | Quality | `/quality` |
-| Analysis & Check | Gate | `/workflow/gate-check` |
 | AI Engines | Sponte | `/engines/sponte` |
 | AI Engines | MUSE | `/engines/muse` |
 | AI Engines | Copula | `/engines/copula` |
 | AI Engines | FDE UI/UX | `/engines/fde` |
 | Management | Projects | `/projects` |
 | Management | Settings | `/settings` |
-| Management | System Status | `/settings?panel=system` |
-| Management | Docs | `/projects?tab=guide` |
+
+**팬텀 목적지 → 호스트 페이지 내부 탭으로 강등** (사이드바 미노출):
+
+| 구 항목 | 실제 목적지 | 진입 방법 |
+|---------|------------|-----------|
+| Code | `/workflow/code-create` | Workflow 페이지 내 stage 탭 |
+| Review | `/workflow/code-review` | Workflow 페이지 내 stage 탭 |
+| Gate | `/workflow/gate-check` | Workflow 페이지 내 stage 탭 |
+| System Status | `/settings?panel=system` | Settings 페이지 내 패널 |
+| Docs | `/projects?tab=guide` | Projects 페이지 내 탭 |
 
 `컴플라이언스`, `보안`, `갭 분석`, `영향 분석`, `동기화`는 사이드바 메뉴가 아니라 `/quality` 내부 탭입니다.
 
@@ -66,8 +74,7 @@
 `GIDO/web/src/redirects.ts`의 `V1_TO_V2`와 1:1로 맞아야 합니다. SPA 내부에서는 `<Navigate replace>`로 처리합니다.
 
 ```text
-/specs              → /workflow?stage=spec
-/specs/:id          → /projects/:id
+# /specs, /specs/:id 는 Spec 뷰 정규 경로 — 리다이렉트 없음 (v0.2.0, G-SFR-IA-002)
 /specs/:id/:phase   → /projects/:id?phase=:phase
 /specs/:id/steering → /projects/:id/steering
 /constitution       → /quality?tab=compliance
@@ -95,7 +102,8 @@
 
 주의:
 
-- `/specs`와 `/specs/:id`는 현재 V2 네이티브 라우트로도 존재합니다. AppRouter에서는 네이티브 라우트가 먼저 매칭됩니다.
+- `/specs`, `/specs/:id`는 **Spec 뷰 정규 경로**이므로 리다이렉트 목록에 없습니다. v0.1.0에 있던 두 규칙은 v0.2.0(T12-2)에서 제거됐습니다.
+- `/specs/:id/:phase`, `/specs/:id/steering`은 레거시 동적 서브경로이므로 리다이렉트를 유지합니다.
 - `/sync`의 현재 목적지는 `sync-status` 탭입니다. 예전 `tab=sync`는 유효 탭이 아닙니다.
 - `/quality-gate`는 Quality 탭이 아니라 Workflow의 Gate 화면(`/workflow/gate-check`)으로 이동합니다.
 
@@ -119,3 +127,4 @@ bun run test:run src/components/layout/Sidebar.test.tsx
 |------|------|
 | 2026-05-23 | 최초 작성 |
 | 2026-05-26 | 현재 V2 IA, Quality 내부 탭, 실제 redirect target 기준으로 갱신 |
+| 2026-05-29 | v0.2.0 T12-2: `/specs`·`/specs/:id` 리다이렉트 규칙 제거 (Spec 뷰 정규 경로로 전환). §2 사이드바 IA에서 팬텀 목적지 5개 제거 및 강등 내역 추가. |

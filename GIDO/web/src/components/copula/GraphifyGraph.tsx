@@ -54,7 +54,7 @@ function getCompactMeta(node: CopulaNode): string {
 }
 
 function getCompactCommunityLabel(label: string): string {
-  const parts = label.split(/[\/]/).filter(Boolean);
+  const parts = label.split(/[/]/).filter(Boolean);
   const tail = parts.at(-1);
   return tail || label;
 }
@@ -64,7 +64,9 @@ export function GraphifyGraph({ nodes, edges, communities }: Props) {
   const isDark = theme === 'dark';
   const containerRef = useRef<HTMLDivElement>(null);
   const networkRef = useRef<Network | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const visNodesRef = useRef<DataSet<any> | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const visEdgesRef = useRef<DataSet<any> | null>(null);
   const [selected, setSelected] = useState<{ id: string; label: string; meta: string; type: string; detail: string } | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -175,6 +177,7 @@ export function GraphifyGraph({ nodes, edges, communities }: Props) {
       layout: { improvedLayout: true },
     });
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     network.on('click', (params: any) => {
       if (params.nodes.length > 0) {
         const nodeId = params.nodes[0];

@@ -8,6 +8,7 @@ use axum::{
     response::IntoResponse,
     Json,
 };
+use chrono::Utc;
 use gido::muse::copula::community::CommunityDetector;
 use gido::muse::copula::export::{CopulaExporter, ExportFormat};
 use gido::muse::copula::gaps::GapDetector;
@@ -18,7 +19,7 @@ use gido::muse::copula::search::CopulaSearch;
 use gido::muse::copula::snapshot::SnapshotManager;
 use gido::muse::copula::store::CopulaStore;
 use gido::muse::copula::surprising::SurprisingDetector;
-use gido::muse::copula::types::{CopulaEdge, CopulaNode, NodeType};
+use gido::muse::copula::types::{Confidence, CopulaEdge, CopulaNode, EdgeType, NodeType};
 use gido::muse::memvid_store::MuseStore;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
@@ -211,6 +212,20 @@ pub struct IndexStats {
     pub nodes_added: usize,
     pub edges_added: usize,
     pub duration_ms: u64,
+}
+
+#[derive(Deserialize)]
+pub struct AiGenerateRequest {
+    pub prompt: String,
+    pub anchor_node_id: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct AiGenerateResponse {
+    pub success: bool,
+    pub message: String,
+    pub nodes: Vec<NodeResponse>,
+    pub edges: Vec<EdgeResponse>,
 }
 
 #[derive(Serialize)]
@@ -696,6 +711,201 @@ fn parse_export_format(s: &str) -> Option<ExportFormat> {
     }
 }
 
+fn build_copula_ai_generation(
+    prompt: &str,
+    anchor_node_id: Option<&str>,
+    fallback_anchor_id: Option<&str>,
+) -> (Vec<CopulaNode>, Vec<CopulaEdge>) {
+    let trimmed = prompt.trim();
+    let slug = prompt_slug(trimmed);
+    let now = Utc::now().to_rfc3339();
+    let millis = Utc::now().timestamp_millis();
+    let base = format!("gido://copula/ai/{slug}-{millis}");
+    let domain = infer_prompt_domain(trimmed);
+
+    let spec_id = format!("{base}/spec");
+    let code_id = format!("{base}/code");
+    let metric_id = format!("{base}/metric");
+
+    let nodes = vec![
+        CopulaNode {
+            id: spec_id.clone(),
+            label: format!("{} Spec", prompt_title(trimmed)),
+            node_type: NodeType::Spec,
+            confidence: Confidence::Inferred,
+            confidence_score: 0.88,
+            source: "copula-ai".to_string(),
+            domain: domain.clone(),
+            community: None,
+            tier: Some("core".to_string()),
+            summary: format!("Copula AI가 생성한 스펙 후보: {trimmed}"),
+            fingerprint: None,
+            created_at: now.clone(),
+            updated_at: now.clone(),
+        },
+        CopulaNode {
+            id: code_id.clone(),
+            label: format!("{}Service", pascal_slug(&slug)),
+            node_type: NodeType::Code,
+            confidence: Confidence::Inferred,
+            confidence_score: 0.82,
+            source: "copula-ai".to_string(),
+            domain: domain.clone(),
+            community: None,
+            tier: None,
+            summary: "Copula AI가 제안한 구현 연결 후보".to_string(),
+            fingerprint: None,
+            created_at: now.clone(),
+            updated_at: now.clone(),
+        },
+        CopulaNode {
+            id: metric_id.clone(),
+            label: format!("{} Verification", prompt_title(trimmed)),
+            node_type: NodeType::Metric,
+            confidence: Confidence::Inferred,
+            confidence_score: 0.8,
+            source: "copula-ai".to_string(),
+            domain,
+            community: None,
+            tier: None,
+            summary: "Copula AI가 제안한 검증/품질 기준 후보".to_string(),
+            fingerprint: None,
+            created_at: now.clone(),
+            updated_at: now.clone(),
+        },
+    ];
+
+    let mut edges = vec![
+        CopulaEdge {
+            id: format!("{base}/edge/code-implements-spec"),
+            source: code_id,
+            target: spec_id.clone(),
+            edge_type: EdgeType::Implements,
+            confidence: Confidence::Inferred,
+            confidence_score: 0.85,
+            evidence: Some("Copula AI generated implementation link".to_string()),
+            created_at: now.clone(),
+        },
+        CopulaEdge {
+            id: format!("{base}/edge/metric-validates-spec"),
+            source: metric_id,
+            target: spec_id.clone(),
+            edge_type: EdgeType::ValidatedBy,
+            confidence: Confidence::Inferred,
+            confidence_score: 0.8,
+            evidence: Some("Copula AI generated verification link".to_string()),
+            created_at: now.clone(),
+        },
+    ];
+
+    let anchor = anchor_node_id
+        .filter(|id| !id.trim().is_empty())
+        .or(fallback_anchor_id);
+    if let Some(anchor_id) = anchor {
+        if anchor_id != spec_id {
+            edges.push(CopulaEdge {
+                id: format!("{base}/edge/anchor-related-spec"),
+                source: anchor_id.to_string(),
+                target: spec_id,
+                edge_type: EdgeType::RelatedTo,
+                confidence: Confidence::Inferred,
+                confidence_score: 0.74,
+                evidence: Some("Copula AI selected graph anchor".to_string()),
+                created_at: now,
+            });
+        }
+    }
+
+    (nodes, edges)
+}
+
+fn prompt_slug(prompt: &str) -> String {
+    let mut slug = String::new();
+    let mut pending_dash = false;
+    for ch in prompt.chars().flat_map(char::to_lowercase) {
+        if ch.is_ascii_alphanumeric() {
+            if pending_dash && !slug.is_empty() {
+                slug.push('-');
+            }
+            slug.push(ch);
+            pending_dash = false;
+        } else if !ch.is_whitespace() && !ch.is_ascii_punctuation() {
+            if pending_dash && !slug.is_empty() {
+                slug.push('-');
+            }
+            slug.push_str(&format!("{:x}", ch as u32));
+            pending_dash = true;
+        } else {
+            pending_dash = true;
+        }
+        if slug.len() >= 48 {
+            break;
+        }
+    }
+    slug.trim_matches('-').to_string().if_empty("copula-ai")
+}
+
+fn prompt_title(prompt: &str) -> String {
+    let title = prompt
+        .split_whitespace()
+        .take(6)
+        .collect::<Vec<_>>()
+        .join(" ");
+    if title.is_empty() {
+        "Copula AI".to_string()
+    } else if title.chars().count() > 36 {
+        title.chars().take(36).collect()
+    } else {
+        title
+    }
+}
+
+fn pascal_slug(slug: &str) -> String {
+    let value = slug
+        .split('-')
+        .filter(|part| !part.is_empty())
+        .map(|part| {
+            let mut chars = part.chars();
+            match chars.next() {
+                Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
+                None => String::new(),
+            }
+        })
+        .collect::<String>();
+    if value.is_empty() {
+        "CopulaAi".to_string()
+    } else {
+        value
+    }
+}
+
+fn infer_prompt_domain(prompt: &str) -> String {
+    let lower = prompt.to_lowercase();
+    if lower.contains("sponte") || lower.contains("스폰테") {
+        "Sponte".to_string()
+    } else if lower.contains("gido") || lower.contains("platform") || lower.contains("시스템") {
+        "GIDO System".to_string()
+    } else if lower.contains("copula") || lower.contains("코풀라") || lower.contains("지식") {
+        "Copula Knowledge".to_string()
+    } else {
+        "Copula AI".to_string()
+    }
+}
+
+trait IfEmpty {
+    fn if_empty(self, fallback: &str) -> String;
+}
+
+impl IfEmpty for String {
+    fn if_empty(self, fallback: &str) -> String {
+        if self.is_empty() {
+            fallback.to_string()
+        } else {
+            self
+        }
+    }
+}
+
 // -- Handlers ---------------------------------------------------------------
 
 pub async fn get_graph(
@@ -1005,6 +1215,63 @@ pub async fn trigger_index(
             edges_added: result.edges_added,
             duration_ms: result.duration_ms,
         }),
+    }))
+}
+
+pub async fn generate_with_ai(
+    Extension(store): Extension<Arc<MuseStore>>,
+    Json(body): Json<AiGenerateRequest>,
+) -> Result<Json<AiGenerateResponse>, (StatusCode, String)> {
+    let prompt = body.prompt.trim();
+    if prompt.is_empty() {
+        return Err((StatusCode::BAD_REQUEST, "prompt is required".to_string()));
+    }
+
+    let mut copula = open_copula(store).await.map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Failed to open Copula store".to_string(),
+        )
+    })?;
+    let fallback_anchor = copula
+        .all_nodes()
+        .into_iter()
+        .find(|node| {
+            matches!(
+                node.node_type,
+                NodeType::Spec | NodeType::Rule | NodeType::Concept
+            )
+        })
+        .map(|node| node.id.clone())
+        .or_else(|| copula.all_nodes().first().map(|node| node.id.clone()));
+    let (nodes, edges) = build_copula_ai_generation(
+        prompt,
+        body.anchor_node_id.as_deref(),
+        fallback_anchor.as_deref(),
+    );
+
+    copula.add_nodes_bulk(&nodes).await.map_err(|e| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Copula AI node persist failed: {e}"),
+        )
+    })?;
+    copula.add_edges_bulk(&edges).await.map_err(|e| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Copula AI edge persist failed: {e}"),
+        )
+    })?;
+
+    Ok(Json(AiGenerateResponse {
+        success: true,
+        message: format!(
+            "Copula AI generated {} nodes and {} edges",
+            nodes.len(),
+            edges.len()
+        ),
+        nodes: nodes.iter().map(node_resp).collect(),
+        edges: edges.iter().map(edge_resp).collect(),
     }))
 }
 
@@ -1420,7 +1687,6 @@ fn parse_language(s: &str) -> Option<gido::muse::copula::config::SourceLanguage>
 mod tests {
     use super::*;
     use gido::muse::copula::community::Community;
-    use gido::muse::copula::types::{Confidence, EdgeType};
 
     fn make_node(id: &str, label: &str, confidence_score: f64) -> CopulaNode {
         CopulaNode {
@@ -1540,5 +1806,44 @@ mod tests {
         assert_eq!(large.y, 0.0);
         assert!(large.radius > small.radius);
         assert_eq!(small.ring, 1);
+    }
+
+    #[test]
+    fn test_copula_ai_generation_persists_connected_graph_shape() {
+        let (nodes, edges) = build_copula_ai_generation(
+            "GIDO Copula 지식그래프 검색 연동",
+            Some("gido://copula/spec/ANCHOR"),
+            None,
+        );
+
+        assert_eq!(nodes.len(), 3);
+        assert_eq!(edges.len(), 3);
+        assert!(nodes.iter().any(|node| node.node_type == NodeType::Spec));
+        assert!(nodes.iter().any(|node| node.node_type == NodeType::Code));
+        assert!(nodes.iter().any(|node| node.node_type == NodeType::Metric));
+        assert!(nodes.iter().all(|node| node.source == "copula-ai"));
+        assert!(edges
+            .iter()
+            .any(|edge| edge.edge_type == EdgeType::Implements));
+        assert!(edges
+            .iter()
+            .any(|edge| edge.edge_type == EdgeType::ValidatedBy));
+        assert!(edges
+            .iter()
+            .any(|edge| edge.source == "gido://copula/spec/ANCHOR"));
+    }
+
+    #[test]
+    fn test_copula_ai_generation_uses_fallback_anchor() {
+        let (nodes, edges) = build_copula_ai_generation(
+            "스폰테 연계정보",
+            None,
+            Some("gido://copula/concept/SPONTE"),
+        );
+
+        assert_eq!(nodes[0].domain, "Sponte");
+        assert!(edges
+            .iter()
+            .any(|edge| edge.source == "gido://copula/concept/SPONTE"));
     }
 }

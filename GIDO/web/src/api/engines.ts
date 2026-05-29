@@ -100,10 +100,11 @@ export function fetchEngineConfig(): Promise<EngineConfig> {
   return fetchApi<EngineConfig>('/engines/config');
 }
 
-export function fetchEngineLogs(level?: string, limit?: number): Promise<EngineLogsResponse> {
+export function fetchEngineLogs(level?: string, engine?: string, limit?: number): Promise<EngineLogsResponse> {
   const params = new URLSearchParams();
-  if (level) params.set('level', level);
   if (limit) params.set('limit', String(limit));
+  if (level) params.set('level', level);
+  if (engine) params.set('engine', engine);
   const qs = params.toString();
   return fetchApi<EngineLogsResponse>(`/engines/logs${qs ? `?${qs}` : ''}`);
 }

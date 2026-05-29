@@ -128,6 +128,7 @@ export function DataTable<T extends Record<string, unknown>>({
   const [visibilityScope, setVisibilityScope] = useState(currentVisibilityScope);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setVisibleColumnKeys(readVisibleColumnKeys(storageKey, columnKeys));
     setVisibilityScope(currentVisibilityScope);
     setColumnMenuOpen(false);
@@ -140,6 +141,7 @@ export function DataTable<T extends Record<string, unknown>>({
 
   useEffect(() => {
     if (sortKey && !visibleColumnKeys.has(sortKey)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSortKey(null);
       setSortDir(null);
     }

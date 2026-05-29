@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { Header } from '../components/layout/Header';
 import { useConstitution } from '../hooks/useConstitution';
 import {
-  CheckCircle, XCircle, AlertTriangle, Shield, Scale,
+  CheckCircle, AlertTriangle, Shield, Scale,
   ChevronDown, ChevronRight, Search, Filter,
   Gavel, Eye, Heart, Settings, Users, Zap, Brain,
   Lock, Code2, Lightbulb, GitBranch, PenTool, ShieldCheck, ListChecks, Minimize2, FileText
@@ -120,7 +120,6 @@ interface CategoryAccordionProps {
 function CategoryAccordion({ category, rules, isOpen, onToggle }: CategoryAccordionProps) {
   const Icon = categoryIcons[category] || Shield;
   const description = categoryDescriptions[category] || category;
-  const compliantCount = rules.filter(r => r.compliant).length;
   const criticalCount = rules.filter(r => r.severity === 'critical' || r.severity === 'absolute').length;
 
   return (
@@ -375,7 +374,6 @@ export function Constitution() {
   }
 
   const currentRules = activeTab === 'gido' ? gidoRules : aiLawRules;
-  const currentCompliant = currentRules.filter(r => r.compliant).length;
 
   return (
     <div className="h-full flex flex-col">

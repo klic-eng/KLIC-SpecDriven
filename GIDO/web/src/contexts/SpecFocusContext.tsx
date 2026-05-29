@@ -44,6 +44,7 @@ export function SpecFocusProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const fromUrl = readSpecFromUrl(location.pathname, location.search);
     if (fromUrl) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setFocusedSpecId((current) => {
         if (fromUrl === current) return current;
         try { sessionStorage.setItem(STORAGE_KEY, fromUrl); } catch { /* ignore */ }

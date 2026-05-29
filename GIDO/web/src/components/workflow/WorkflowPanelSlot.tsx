@@ -8,6 +8,7 @@ const PANEL_MAP = {
   "gate-check": GateCheckPanel,
 } as const;
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const TARGETED_STAGES = new Set(Object.keys(PANEL_MAP));
 
 export interface WorkflowStagePanelProps {

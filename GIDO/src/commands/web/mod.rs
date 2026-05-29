@@ -539,6 +539,12 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
             "/api/fde/prototypes/{name}",
             axum::routing::put(fde_rename_handler).delete(fde_delete_handler),
         )
+        .route("/api/fde/prototypes/{name}/export", get(fde_export_handler))
+        .route(
+            "/api/fde/prototypes/{name}/tokens",
+            get(fde_design_tokens_handler),
+        )
+        .route("/api/fde/prototypes/{name}/share", get(fde_share_handler))
         .route(
             "/api/fde/brief/{name}/{brief}",
             get(fde_brief_handler)
@@ -709,6 +715,10 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
             axum::routing::get(copula_embeddings_export_handler),
         )
         .route("/api/copula/index", axum::routing::post(trigger_index))
+        .route(
+            "/api/copula/ai/generate",
+            axum::routing::post(generate_with_ai),
+        )
         .route("/api/copula/export", axum::routing::post(export_graph))
         .route(
             "/api/copula/snapshots",

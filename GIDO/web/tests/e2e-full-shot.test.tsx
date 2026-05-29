@@ -6,7 +6,7 @@
  * API 모킹 없이 FALLBACK 데이터로 렌더링되는 것을 기본 동작으로 한다.
  */
 import { describe, it, expect } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SpecFocusProvider } from "@/contexts/SpecFocusContext";
@@ -129,23 +129,53 @@ describe("E2E full-shot — all views render with API hooks (AC-9)", () => {
     expect(screen.getByTestId("engine-detail-panel")).toHaveAttribute("data-engine", "sponte");
   });
 
-  it("CopulaGraph renders 6 KPI cards and graph inspector", () => {
+  it("CopulaGraph renders 6 KPI cards with only the knowledge graph view", async () => {
     wrap(<CopulaGraph />, "/copula");
     expect(screen.getByTestId("view-root")).toHaveAttribute("data-view", "copula");
     expect(screen.getAllByTestId("kpi-card")).toHaveLength(6);
-    expect(screen.getByTestId("copula-graph")).toBeTruthy();
-    expect(screen.getByTestId("copula-classification-legend")).toHaveTextContent("Platform");
-    expect(screen.getByTestId("copula-classification-legend")).toHaveTextContent("Requirement");
-    expect(screen.getByTestId("copula-layout-classified")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByTestId("copula-layout-switcher")).toBeNull();
+    expect(screen.queryByTestId("copula-layout-copula-canvas")).toBeNull();
+    expect(screen.queryByText("Copula Canvas")).toBeNull();
+    await waitFor(() => {
+      expect(screen.getByTestId("copula-knowledge-graph").querySelector("svg[data-kg-owned='true']")).toBeTruthy();
+      expect(screen.getByTestId("copula-knowledge-graph").querySelector("[data-kg-node-id='gido-linkage-info']")).toBeTruthy();
+      expect(screen.getByTestId("copula-knowledge-graph").querySelector("[data-kg-node-id='sponte-linkage-info']")).toBeTruthy();
+      expect(screen.getByTestId("copula-knowledge-graph").querySelector("[data-kg-node-id='copula-linkage-info']")).toBeTruthy();
+      expect(screen.getByTestId("copula-knowledge-graph").querySelector("[data-kg-node-id='muse-self-improvement-skill']")).toBeTruthy();
+      expect(screen.getByTestId("copula-knowledge-graph").querySelector("[data-kg-node-id='copula-gido-system-knowledge']")).toBeTruthy();
+      expect(screen.getByTestId("copula-knowledge-graph").querySelector("[data-kg-node-id='gido-plugin-skills']")).toBeTruthy();
+      expect(screen.getByTestId("copula-knowledge-graph").querySelector("[data-kg-node-id='gido-plugin-group-sponte']")).toBeTruthy();
+      expect(screen.getByTestId("copula-knowledge-graph").querySelector("[data-kg-node-id='gido-plugin-skill-sponte-run']")).toBeTruthy();
+      expect(screen.getByTestId("copula-knowledge-graph").querySelector("[data-kg-node-id='gido-plugin-skill-code-create']")).toBeTruthy();
+      expect(screen.getByTestId("copula-knowledge-graph").querySelector("[data-kg-node-id='gido-plugin-skill-util-search']")).toBeTruthy();
+      expect(screen.getByTestId("copula-knowledge-graph").querySelectorAll("[data-kg-node-id^='gido-plugin-group-']")).toHaveLength(12);
+      expect(screen.getByTestId("copula-knowledge-graph").querySelectorAll("[data-kg-node-id^='gido-plugin-skill-']")).toHaveLength(85);
+      expect(screen.getByTestId("copula-knowledge-graph").querySelector("[data-kg-node-id='sponte-skill-knowledge']")).toBeNull();
+    });
     fireEvent.click(screen.getByTestId("copula-filter-toggle"));
     expect(screen.getByTestId("copula-filter-panel")).toBeTruthy();
+    expect(screen.queryByTestId("copula-filter-confidence")).toBeNull();
+    expect(screen.queryByText(/최소 신뢰도/)).toBeNull();
+    expect(screen.getByTestId("copula-layer-toggle-spec")).toHaveTextContent("Spec");
+    expect(screen.getByTestId("copula-layer-toggle-rule")).toHaveTextContent("Rule");
+    expect(screen.getByTestId("copula-layer-toggle-gido-system")).toHaveTextContent("GIDO 시스템");
+    expect(screen.getByTestId("copula-layer-toggle-copula")).toHaveTextContent("Copula");
+    expect(screen.queryByTestId("copula-layer-toggle-sponte")).toBeNull();
+    expect(screen.queryByTestId("copula-layer-toggle-muse")).toBeNull();
+    expect(screen.queryByTestId("copula-layer-toggle-other")).toBeNull();
+    expect(screen.queryByTestId("copula-layer-toggle-copula-knowledge")).toBeNull();
+    expect(screen.getByTestId("copula-filter-type-plugin")).toHaveTextContent("Plugin");
+    expect(screen.queryByTestId("copula-filter-type-skill")).toBeNull();
+    expect(screen.queryByTestId("copula-filter-type-plugin-skill-group")).toBeNull();
+    expect(screen.queryByTestId("copula-filter-type-plugin-skill")).toBeNull();
+    expect(screen.getByTestId("copula-filter-type-knowledge")).toHaveTextContent("Knowledge");
+    fireEvent.click(screen.getByTestId("copula-layer-toggle-rule"));
+    expect(screen.getByTestId("copula-layer-toggle-rule")).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByTestId("copula-filter-summary")).toHaveTextContent("111 / 112");
+    fireEvent.click(screen.getByTestId("copula-layer-toggle-rule"));
+    expect(screen.getByTestId("copula-filter-summary")).toHaveTextContent("112 / 112");
     fireEvent.click(screen.getByTestId("copula-filter-type-code"));
-    expect(screen.getByTestId("copula-filter-summary")).toHaveTextContent("1 / 6");
-    expect(screen.getByTestId("copula-classification-legend")).toHaveTextContent("Code");
-    fireEvent.click(screen.getByTestId("copula-layout-large-graph"));
-    expect(screen.getByTestId("copula-3d-large-graph")).toBeTruthy();
-    fireEvent.click(screen.getByTestId("copula-layout-auto-orbit"));
-    expect(screen.getByTestId("copula-3d-orbit-graph")).toBeTruthy();
+    expect(screen.getByTestId("copula-filter-summary")).toHaveTextContent("1 / 112");
     expect(screen.getByTestId("copula-inspector")).toBeTruthy();
   });
 

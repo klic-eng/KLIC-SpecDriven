@@ -4,9 +4,9 @@ import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
 import { StatusBar } from "./StatusBar";
 import { LanguageToggle } from "./LanguageToggle";
-import { Bell, Briefcase, FileText, Menu, Moon, Plus, Search, Settings, Sun, X } from "lucide-react";
+import { Bell, FileText, Menu, Moon, Plus, Search, Settings, Sun, X } from "lucide-react";
 import { useEnginesStatus } from "@/hooks/useEnginesStatus";
-import { useSpec } from "@/hooks/useSpecs";
+import { useSpec, useSpecs } from "@/hooks/useSpecs";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useTheme } from "@/hooks/useTheme";
 import { useSpecFocus } from "@/contexts/SpecFocusContext";
@@ -128,16 +128,17 @@ function GlobalHeader() {
   const { data } = useEnginesStatus();
   const { t } = useI18n();
   const { theme, toggle } = useTheme();
-  const { focusedSpecId, isFocused, clearFocus } = useSpecFocus();
+  const { focusedSpecId, isFocused, focusSpec, clearFocus } = useSpecFocus();
   const { data: selectedSpec } = useSpec(focusedSpecId ?? "");
+  const { data: specsData } = useSpecs();
+  const specs = specsData?.specs ?? [];
   const navigate = useNavigate();
   const location = useLocation();
   const searchInputRef = useRef<HTMLInputElement>(null);
   const engines = data.engines.slice(0, 3);
   const ThemeIcon = theme === "dark" ? Sun : Moon;
   const themeLabel = theme === "dark" ? t("Switch to light mode") : t("Switch to dark mode");
-  const contextHref = isFocused ? `/specs/${encodeURIComponent(focusedSpecId!)}` : "/projects";
-  const contextLabel = isFocused ? (selectedSpec?.title ?? focusedSpecId) : "GIDO Platform";
+  void selectedSpec;
   const searchQuery =
     location.pathname === "/search"
       ? new URLSearchParams(location.search).get("q") ?? ""
@@ -179,36 +180,39 @@ function GlobalHeader() {
       }}
     >
       <div className="flex items-center gap-1.5">
-        <Link
-          to={contextHref}
-          aria-label={isFocused ? `선택된 스펙 ${contextLabel}` : "GIDO Platform"}
-          className="flex min-w-[220px] max-w-[360px] items-center gap-2 rounded-md border px-3 py-1.5 text-xs"
-          style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
-        >
-          {isFocused ? <FileText className="h-4 w-4 shrink-0" /> : <Briefcase className="h-4 w-4 shrink-0" />}
-          <span className="min-w-0 leading-tight">
-            {isFocused && (
-              <>
-                <span className="block text-[10px] font-semibold uppercase" style={{ color: "var(--text-muted)" }}>선택된 스펙</span>
-                <span className="block truncate">{contextLabel}</span>
-              </>
-            )}
-            {!isFocused && <span className="block truncate">GIDO Platform</span>}
-          </span>
-        </Link>
-        {isFocused && (
-          <button
-            type="button"
-            onClick={clearFocus}
-            aria-label={t("스펙 포커스 해제")}
-            title={t("스펙 포커스 해제")}
-            data-testid="clear-spec-focus"
-            className="w-8 h-8 rounded-md border flex items-center justify-center"
-            style={{ borderColor: "var(--border-default)", color: "var(--text-muted)" }}
+        <div className="flex items-center gap-1.5 rounded-md border px-2 py-1" style={{ borderColor: "var(--border-default)" }}>
+          <FileText className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--text-muted)" }} />
+          <label className="sr-only" htmlFor="global-spec-select">스펙 선택</label>
+          <select
+            id="global-spec-select"
+            aria-label="스펙 선택"
+            className="min-w-[160px] max-w-[280px] bg-transparent text-xs outline-none cursor-pointer"
+            style={{ color: "var(--text-primary)" }}
+            value={focusedSpecId ?? ""}
+            onChange={(e) => {
+              if (e.target.value) focusSpec(e.target.value);
+              else clearFocus();
+            }}
           >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        )}
+            <option value="">스펙 선택...</option>
+            {specs.map((spec) => (
+              <option key={spec.id} value={spec.id}>{spec.title}</option>
+            ))}
+          </select>
+          {isFocused && (
+            <button
+              type="button"
+              onClick={clearFocus}
+              aria-label={t("스펙 포커스 해제")}
+              title={t("스펙 포커스 해제")}
+              data-testid="clear-spec-focus"
+              className="flex items-center justify-center rounded"
+              style={{ color: "var(--text-muted)" }}
+            >
+              <X className="w-3 h-3" />
+            </button>
+          )}
+        </div>
         <IconLink label={t("Create new project")} to="/projects?create=1" testId="global-create-project-btn">
           <Plus className="w-4 h-4" />
         </IconLink>

@@ -2,7 +2,7 @@ findings = []
 
 [meta]
 spec_id = "gido-ux-refactor"
-version = "0.1.0"
+version = "0.2.0"
 
 [[artifacts]]
 path = "## 1. 정보 아키텍처 (Information Architecture)"

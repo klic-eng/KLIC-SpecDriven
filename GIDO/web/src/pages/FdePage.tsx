@@ -320,9 +320,9 @@ function PrototypeCard({
                   <span className="text-sm text-gray-700 dark:text-gray-300 truncate">{v.id}</span>
                 </div>
                 <div className="flex items-center gap-0.5 flex-shrink-0">
-                  {v.has_index && (
+                  {v.preview_url && (
                     <button
-                      onClick={() => window.open(`/.gido/prototypes/${proto.name}/${v.id}/index.html`, '_blank')}
+                      onClick={() => window.open(v.preview_url, '_blank', 'noopener,noreferrer')}
                       className="flex items-center gap-1 px-1.5 py-1 text-xs text-blue-500 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
                     >
                       <Eye className="w-3 h-3" />
@@ -484,7 +484,7 @@ function BriefModal({ name, brief, onClose }: { name: string; brief: string; onC
             </div>
           ) : data?.content ? (
             <div className="prose dark:prose-invert max-w-none">
-              <MarkdownRenderer content={data.content} />
+              <MarkdownRenderer content={data.content} compact />
             </div>
           ) : (
             <p className="text-gray-500 dark:text-gray-400">내용을 불러올 수 없습니다</p>

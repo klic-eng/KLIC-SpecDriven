@@ -7,7 +7,6 @@ import { DomainDonut } from "./DomainDonut";
  * fulfills: G-UIR-OV-003
  */
 
-const DOMAINS = ["IT", "공공", "금융", "의료", "제조", "건설"] as const;
 
 const SAMPLE_DATA = [
   { domain: "IT", count: 5 },

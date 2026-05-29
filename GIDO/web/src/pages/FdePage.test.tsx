@@ -22,7 +22,7 @@ const prototype: FdePrototype = {
   variant_count: 0,
   brief_count: 1,
   variants: [],
-  briefs: ['overview.md'],
+  briefs: ['2026-03-07-BRIEF.md'],
 };
 
 function createMutationStub() {
@@ -69,10 +69,11 @@ describe('FdePage read-only markdown surface', () => {
     );
 
     fireEvent.click(screen.getByText('demo-prototype'));
-    fireEvent.click(screen.getByText('overview.md'));
+    fireEvent.click(screen.getByText('2026-03-07-BRIEF.md'));
 
     expect(screen.getByText('Read-only brief')).toBeInTheDocument();
     expect(container.querySelector('.prose')).not.toBeNull();
     expect(screen.getByText('Read-only brief').closest('.prose')).not.toBeNull();
+    expect(hooks.useFdeBrief).toHaveBeenLastCalledWith('demo-prototype', '2026-03-07-BRIEF.md');
   });
 });

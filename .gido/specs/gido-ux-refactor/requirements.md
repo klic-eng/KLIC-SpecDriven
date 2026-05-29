@@ -1,10 +1,11 @@
 ---
 spec_id: "gido-ux-refactor"
 name: "GIDO Web UX Refactoring"
-version: "0.1.0"
+version: "0.2.0"
 tier: "core"
-status: "draft"
+status: "implemented"
 created_at: "2026-05-23"
+updated_at: "2026-05-29"
 owner: "acc0mplish"
 ---
 

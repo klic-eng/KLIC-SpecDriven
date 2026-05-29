@@ -89,10 +89,17 @@ describe("Overview page — full-shot", () => {
   });
 });
 
-describe("Overview page — spec focus", () => {
-  it("renders focused view when spec is in URL", () => {
+// T12-6 — G-UIR-OV-006: Overview는 전사 관제 단일 역할만. focused 뷰 제거됨.
+describe("Overview page — spec focus removed (T12-6)", () => {
+  it("does NOT render focused-spec view — clear-focus-btn absent even when spec is in URL", () => {
     renderOverview("/?spec=test-spec");
-    // Title should include spec name (from mocked useSpec)
-    expect(screen.getByTestId("clear-focus-btn")).toBeTruthy();
+    // Overview는 더 이상 focused 뷰로 변신하지 않음. 헤더 드롭다운은 /specs/:id로 이동.
+    expect(screen.queryByTestId("clear-focus-btn")).toBeNull();
+  });
+
+  it("still renders global overview content (not a spec detail) when spec param is present", () => {
+    renderOverview("/?spec=test-spec");
+    // 관제 대시보드는 그대로 유지
+    expect(screen.getByText("운영 센터")).toBeTruthy();
   });
 });

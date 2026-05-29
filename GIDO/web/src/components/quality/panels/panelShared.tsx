@@ -55,6 +55,7 @@ export function StatusBadge({ label, tone }: { label: string; tone: string }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function scoreTone(score: number) {
   if (score >= 80) return "var(--status-success)";
   if (score >= 60) return "var(--status-warning)";

@@ -20,6 +20,7 @@ const STORAGE_KEY = "gido-mode";
 
 const GidoModeContext = createContext<GidoModeContextValue | null>(null);
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useGidoMode(): GidoModeContextValue {
   const ctx = useContext(GidoModeContext);
   if (!ctx) throw new Error("useGidoMode must be used within GidoModeProvider");

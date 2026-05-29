@@ -133,6 +133,7 @@ pub struct EngineDashboardResponse {
 pub struct LogsQuery {
     pub level: Option<String>,
     pub limit: Option<u32>,
+    pub engine: Option<String>,
 }
 
 // ── Handlers ──
@@ -194,7 +195,20 @@ pub async fn engines_logs_handler(
     Query(query): Query<LogsQuery>,
 ) -> Result<Json<EngineLogsResponse>, StatusCode> {
     let limit = query.limit.unwrap_or(50).min(200) as usize;
-    let all_entries = vec![
+    let filtered = filter_engine_logs(
+        all_engine_log_entries(),
+        query.level.as_deref(),
+        query.engine.as_deref(),
+    );
+
+    let total = filtered.len() as u32;
+    let entries = filtered.into_iter().take(limit).collect();
+
+    Ok(Json(EngineLogsResponse { entries, total }))
+}
+
+fn all_engine_log_entries() -> Vec<EngineLogEntry> {
+    vec![
         EngineLogEntry {
             timestamp: "2026-05-24T00:32:01Z".to_string(),
             level: "info".to_string(),
@@ -225,21 +239,25 @@ pub async fn engines_logs_handler(
             level: "info".to_string(),
             message: "Orchestrator dispatch completed".to_string(),
         },
-    ];
+    ]
+}
 
-    let filtered: Vec<_> = if let Some(ref level) = query.level {
-        all_entries
-            .into_iter()
-            .filter(|e| e.level == *level)
-            .collect()
-    } else {
-        all_entries
-    };
-
-    let total = filtered.len() as u32;
-    let entries = filtered.into_iter().take(limit).collect();
-
-    Ok(Json(EngineLogsResponse { entries, total }))
+fn filter_engine_logs(
+    entries: Vec<EngineLogEntry>,
+    level: Option<&str>,
+    engine: Option<&str>,
+) -> Vec<EngineLogEntry> {
+    let engine = engine.map(|value| value.to_lowercase());
+    entries
+        .into_iter()
+        .filter(|entry| level.map(|value| entry.level == value).unwrap_or(true))
+        .filter(|entry| {
+            engine
+                .as_ref()
+                .map(|value| entry.message.to_lowercase().contains(value))
+                .unwrap_or(true)
+        })
+        .collect()
 }
 
 pub async fn engine_dashboard_handler(
@@ -1038,9 +1056,18 @@ mod tests {
                 message: "m3".to_string(),
             },
         ];
-        let filtered: Vec<_> = entries.into_iter().filter(|e| e.level == "error").collect();
+        let filtered = filter_engine_logs(entries, Some("error"), None);
         assert_eq!(filtered.len(), 1);
         assert_eq!(filtered[0].message, "m2");
+    }
+
+    #[test]
+    fn test_logs_filter_by_engine() {
+        let filtered = filter_engine_logs(all_engine_log_entries(), None, Some("fde"));
+        assert!(!filtered.is_empty());
+        assert!(filtered
+            .iter()
+            .all(|entry| entry.message.to_lowercase().contains("fde")));
     }
 
     #[test]
@@ -1058,9 +1085,11 @@ mod tests {
 
     #[test]
     fn test_logs_query_deserialize() {
-        let q: LogsQuery = serde_json::from_str("{\"level\":\"error\",\"limit\":10}").unwrap();
+        let q: LogsQuery =
+            serde_json::from_str("{\"level\":\"error\",\"limit\":10,\"engine\":\"fde\"}").unwrap();
         assert_eq!(q.level.as_deref(), Some("error"));
         assert_eq!(q.limit, Some(10));
+        assert_eq!(q.engine.as_deref(), Some("fde"));
     }
 
     #[test]

@@ -76,6 +76,18 @@ export interface IndexResponse {
   stats: { nodes_added: number; edges_added: number; duration_ms: number } | null;
 }
 
+export interface AiGenerateRequest {
+  prompt: string;
+  anchor_node_id?: string | null;
+}
+
+export interface AiGenerateResponse {
+  success: boolean;
+  message: string;
+  nodes: CopulaNode[];
+  edges: CopulaEdge[];
+}
+
 export interface GapItem {
   node_id: string;
   node_type: string;
@@ -155,6 +167,8 @@ export const copulaApi = {
   health: () => fetchApi<HealthResponse>('/copula/health'),
   search: (q: string) => fetchApi<{ results: CopulaNode[]; total: number; query: string }>(`/copula/search?q=${encodeURIComponent(q)}`),
   index: () => fetchApi<IndexResponse>('/copula/index', { method: 'POST' }),
+  generateWithAi: (data: AiGenerateRequest) =>
+    fetchApi<AiGenerateResponse>('/copula/ai/generate', { method: 'POST', body: JSON.stringify(data) }),
   gaps: () => fetchApi<{ gaps: GapItem[]; total: number }>('/copula/gaps'),
   analysis: () => fetchApi<AnalysisResponse>('/copula/analysis'),
   structure: () => fetchApi<{ tree: TreeNode; depth: number; total_leaves: number }>('/copula/structure'),

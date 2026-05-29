@@ -116,6 +116,20 @@
 | T11-3 | `feature/ux-v2` → `main` 일괄 PR | G-SFR-MIG-001 | PR #1 생성 | ✅ |
 | T11-4 | 머지 후 31개 구 라우트 리다이렉트 동작 확인 | G-SFR-MIG-002 | 머지 후 수동 확인 예정 | ✅ |
 
+## Phase 12 — IA 드리프트 교정 / 팬텀 목적지 제거 (v0.2.0, D1~D6) ✅ COMPLETE (2026-05-29)
+
+> 출처: `/gido:brainstorm` 진단 + `docs/plans/SIDEBAR-IA-DRIFT-REMEDIATION.md`.
+
+| ID | Task | 요구사항 | TDD (구현 / 테스트) | 티어 | 상태 |
+|----|------|---------|--------------------|------|------|
+| T12-1 | 사이드바 6뷰 환원 + 팬텀 항목(Code/Review/Gate/System Status/Docs) 제거 | G-SFR-IA-004 | `Sidebar.tsx` / `Sidebar.test.tsx` 30/30 | 🟢 | ✅ |
+| T12-2 | 사이드바 6개 상한 가드 + redirects.ts 6뷰 정합(`/specs`,`/specs/:id` 규칙 제거) | G-SFR-IA-005, G-SFR-IA-004, G-SFR-IA-002 | `redirects.ts` / `redirects.test.ts` 26/26 | 🔵 | ✅ |
+| T12-3 | Workflow 대시보드 모드 제거 → 파이프라인 가이드만 | G-UIR-WF-005 | `Workflow.tsx` / `Workflow.test.tsx` 14/14 | 🟢 | ✅ |
+| T12-4 | StagePlaybook 3카드→1블록 + RightSidebar 제거 | G-UIR-WF-006 | `Workflow.tsx` / `Workflow.test.tsx` 포함 | 🟢 | ✅ |
+| T12-5 | Projects strip — 조사 결과 목록에 없음(상세 전용). 수정 불필요 | G-UIR-WF-007 | — | 🔵 | ✅ |
+| T12-6 | Overview focused-spec 뷰 제거 + 헤더 드롭다운 /specs/:id 정합 확인 | G-UIR-OV-006 | `Overview.tsx` / `Overview.test.tsx` 13/13 | 🟢 | ✅ |
+| T12-7 | 검증 게이트 — spec 100/100 + 100 tests pass(5파일) + build 성공 | G-COR-CONST-001 | 2026-05-29 확인 | 🟢 | ✅ |
+
 ## 의존성 그래프
 
 ```
@@ -130,4 +144,7 @@ T1 (IA & Routes) ──→ T2 (9단계) ──→ T3 (Overview) ──→ T4 (�
                                       T8 (품질·접근성)
                                            ↓
                                       T9 (Product) ──→ T10 (RFP) ──→ T11 (머지)
+
+── v0.2.0 추가 ──
+T12-1 → T12-2 → T12-3 → T12-4 → [T12-5(no-op), T12-6] → T12-7 ✅
 ```

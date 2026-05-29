@@ -64,17 +64,20 @@ export function QualityBar({ value }: { value: number }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function specComplexity(specs: SpecSummary[]): string {
   if (specs.length === 0) return "0";
   const total = specs.reduce((sum, spec) => sum + spec.requirements.total, 0);
   return (total / specs.length).toFixed(1);
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function avgQuality(specs: SpecSummary[]): string {
   if (specs.length === 0) return formatDecimal(0);
   return formatDecimal(specs.reduce((sum, spec) => sum + spec.quality_score, 0) / specs.length);
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function priorityLabel(priority: string): string {
   return ({ critical: "긴급", high: "높음", medium: "중간", low: "낮음" } as Record<string, string>)[priority] ?? priority;
 }

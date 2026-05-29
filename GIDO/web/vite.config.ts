@@ -15,6 +15,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': 'http://localhost:5555',
+      '/.gido': 'http://localhost:5555',
     },
   },
   build: {
