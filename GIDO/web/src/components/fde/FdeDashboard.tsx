@@ -13,7 +13,6 @@ import {
   Layers,
   LayoutDashboard,
   Monitor,
-  Palette,
   Search,
   Settings,
   Smartphone,
@@ -34,7 +33,6 @@ interface FdeDashboardProps {
   onRefresh?: () => void;
 }
 
-type PipelineTone = "emerald" | "blue" | "slate";
 type LucideIcon = ComponentType<ComponentProps<typeof Activity>>;
 type ActionPanel = "settings" | "logs" | "export" | "tokens" | "share" | null;
 
@@ -132,19 +130,6 @@ export function FdeDashboard({ dashboard, statusLabel, onRefresh }: FdeDashboard
           }}
         />
 
-        <div className="overflow-x-auto pb-2">
-          <div className="flex min-w-max items-center gap-3 pr-4">
-            <PipelineBlock
-              title="디자인"
-              desc="고객 맞춤형 스타일링 및 시각 디자인"
-              status={variantTotal > 0 ? "진행중" : "대기"}
-              progress={designStage}
-              tone="blue"
-              icon={Palette}
-            />
-          </div>
-        </div>
-
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
           <KpiCard title="프로토타입 수" value={formatCount(prototypeTotal)} change={`${prototypes.length} workspace`} />
           <KpiCard title="Variant 수" value={formatCount(variantTotal)} change="디자인 대안" />
@@ -240,63 +225,6 @@ function FdeHeader({
           <Activity className="h-4 w-4" />
           새로고침
         </button>
-      </div>
-    </div>
-  );
-}
-
-function PipelineBlock({
-  title,
-  desc,
-  status,
-  progress,
-  tone,
-  icon: Icon,
-}: {
-  title: string;
-  desc: string;
-  status: string;
-  progress: number;
-  tone: PipelineTone;
-  icon: LucideIcon;
-}) {
-  const colors = {
-    emerald: {
-      text: "text-emerald-400",
-      bg: "bg-emerald-500",
-      border: "border-emerald-500/30",
-      fill: "bg-emerald-900/20",
-    },
-    blue: {
-      text: "text-blue-400",
-      bg: "bg-blue-500",
-      border: "border-blue-500/50",
-      fill: "bg-blue-900/20",
-    },
-    slate: {
-      text: "text-slate-400",
-      bg: "bg-slate-600",
-      border: "border-slate-800",
-      fill: "bg-[#111827]",
-    },
-  }[tone];
-
-  return (
-    <div className={`flex min-w-[220px] flex-1 flex-col rounded-xl border p-5 ${colors.border} ${colors.fill}`}>
-      <div className="mb-3 flex items-start justify-between">
-        <div className="flex items-center gap-2">
-          <span className="rounded-lg bg-slate-800/50 p-1.5">
-            <Icon className={`h-4 w-4 ${colors.text}`} />
-          </span>
-          <span className="font-semibold text-slate-200">{title}</span>
-        </div>
-      </div>
-      <div className="mb-6 truncate text-xs text-slate-400">{desc}</div>
-      <div className="mt-auto flex items-center gap-3">
-        <span className={`min-w-[42px] text-xs font-semibold ${colors.text}`}>{status}</span>
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-800">
-          <div className={`h-full ${colors.bg}`} style={{ width: `${clampPercent(progress)}%` }} />
-        </div>
       </div>
     </div>
   );
@@ -1234,10 +1162,6 @@ function metricNumber(dashboard: EngineDashboardResponse, label: string): number
 
 function stageProgress(dashboard: EngineDashboardResponse, name: string, fallback: number): number {
   return dashboard.stages.find((stage) => stage.name === name)?.progress ?? fallback;
-}
-
-function clampPercent(value: number): number {
-  return Math.max(0, Math.min(100, Math.round(value)));
 }
 
 function formatCount(value: number): string {
