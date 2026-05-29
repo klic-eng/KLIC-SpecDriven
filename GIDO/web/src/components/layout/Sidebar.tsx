@@ -29,8 +29,6 @@ import { useQualityDashboard } from "@/hooks/useQualityDashboard";
 import { useSpecMetrics } from "@/hooks/useSpecMetrics";
 import { useWorkflowMetrics } from "@/hooks/useWorkflowMetrics";
 import { useWorkflowPipeline } from "@/hooks/useWorkflowPipeline";
-import { useSpecFocus } from "@/contexts/SpecFocusContext";
-import { useSpec } from "@/hooks/useSpecs";
 import { formatPercent } from "@/lib/number-format";
 
 /**
@@ -117,9 +115,6 @@ export function Sidebar({
   const { data: qualityDashboard } = useQualityDashboard();
   const { data: engineStatus } = useEnginesStatus();
   const { data: projectMetrics } = useProjectMetrics();
-  const { focusedSpecId, isFocused } = useSpecFocus();
-  const { data: focusedSpec } = useSpec(focusedSpecId ?? "");
-
   const sidebarGroups = useMemo(
     () =>
       NAV_GROUPS.map((group) => ({
@@ -195,15 +190,6 @@ export function Sidebar({
           </div>
           {!collapsed && (
             <span className="sr-only">GIDO v2.0.0</span>
-          )}
-          {isFocused && !collapsed && focusedSpec && (
-            <span
-              className="block text-[10px] truncate max-w-[120px]"
-              style={{ color: "var(--text-muted)" }}
-              title={focusedSpec.title}
-            >
-              {focusedSpec.title}
-            </span>
           )}
         </div>
       </div>
@@ -434,8 +420,7 @@ function SidebarLink({
   onNavigate?: () => void;
 }) {
   const Icon = item.icon;
-  const { focusedSpecId, isFocused } = useSpecFocus();
-  const to = isFocused ? withFocusedSpecParam(item.to, focusedSpecId) : item.to;
+  const to = item.to;
 
   return (
     <Link
@@ -555,16 +540,6 @@ function getPipelineCount(stages: readonly { id: string; spec_count: number }[],
 
 function normalizePercent(value: number): number {
   return value > 100 ? value / 100 : value;
-}
-
-function withFocusedSpecParam(to: string, focusedSpecId: string | null): string {
-  if (!focusedSpecId) return to;
-
-  const [pathname, query = ""] = to.split("?");
-  const params = new URLSearchParams(query);
-  params.set("spec", focusedSpecId);
-  const nextQuery = params.toString();
-  return nextQuery ? `${pathname}?${nextQuery}` : pathname;
 }
 
 function isNavItemActive(item: NavItem, pathname: string, search: string): boolean {
