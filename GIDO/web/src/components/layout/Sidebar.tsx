@@ -20,12 +20,9 @@ import {
   FolderOpen,
   Link2,
   Palette,
-  PARENT_HOVER_ATTR,
-  type OnLeave,
-  type ReducedMotion,
-  type Trigger,
-} from "lucide-react-motion";
-import type { ComponentType, CSSProperties, ReactNode } from "react";
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { useEnginesStatus } from "@/hooks/useEnginesStatus";
 import { useProjectMetrics } from "@/hooks/useProjectMetrics";
@@ -43,62 +40,12 @@ import { formatPercent } from "@/lib/number-format";
  * fulfills: G-SFR-IA-001 (5뷰 최상위), G-SFR-MIG-001 (v1 제거)
  * 5개 뷰: Overview, Workflow, Quality & Compliance, AI Engines, Projects
  * --sidebar-* 토큰 (4-component.css) 사용.
+ * 아이콘: lucide-react (plain), 색상: CSS 변수로 통일 (light/dark 대응)
  */
-
-interface SidebarIconProps {
-  className?: string;
-  style?: CSSProperties;
-  "aria-hidden"?: boolean | "true" | "false";
-  absoluteStrokeWidth?: boolean;
-  duration?: number;
-  mode?: "draw" | "signature";
-  onLeave?: OnLeave;
-  reducedMotion?: ReducedMotion;
-  stagger?: number;
-  trigger?: Trigger;
-}
-
-type SidebarIcon = ComponentType<SidebarIconProps>;
-
-const motionIconGroupProps = {
-  [PARENT_HOVER_ATTR]: "",
-};
-
-const SIDEBAR_ICON_TONES = {
-  dashboard: "#93c5fd",
-  workflow: "#86efac",
-  analysis: "#fcd34d",
-  engines: "#c4b5fd",
-  management: "#f9a8d4",
-  chrome: "#a7f3d0",
-} as const;
-
-type SidebarIconTone = keyof typeof SIDEBAR_ICON_TONES;
-
-const SIDEBAR_ICON_MOTION = {
-  absoluteStrokeWidth: true,
-  duration: 0.34,
-  mode: "signature",
-  onLeave: "redraw",
-  reducedMotion: "system",
-  stagger: 0.045,
-  trigger: "parent-hover",
-} satisfies Pick<
-  SidebarIconProps,
-  | "absoluteStrokeWidth"
-  | "duration"
-  | "mode"
-  | "onLeave"
-  | "reducedMotion"
-  | "stagger"
-  | "trigger"
->;
 
 interface NavItem {
   to: string;
-  icon?: SidebarIcon;
-  collapsedIcon?: SidebarIcon;
-  iconTone?: SidebarIconTone;
+  icon?: LucideIcon;
   label: string;
   badge?: string;
   badgeTone?: "default" | "warning" | "danger" | "success" | "live";
@@ -107,18 +54,16 @@ interface NavItem {
 
 interface NavGroup {
   title: string;
-  iconTone: SidebarIconTone;
   items: readonly NavItem[];
 }
 
 const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
-  { to: "/", icon: LayoutDashboard, iconTone: "dashboard", label: "Dashboard", end: true },
+  { to: "/", icon: LayoutDashboard, label: "Dashboard", end: true },
 ] as const;
 
 const NAV_GROUPS: readonly NavGroup[] = [
   {
     title: "Core Workflow",
-    iconTone: "workflow",
     items: [
       { to: "/specs", icon: FileText, label: "Spec" },
       { to: "/workflow", icon: GitBranch, label: "Workflow", end: true },
@@ -128,7 +73,6 @@ const NAV_GROUPS: readonly NavGroup[] = [
   },
   {
     title: "Analysis & Check",
-    iconTone: "analysis",
     items: [
       { to: "/web-analysis", icon: ChartColumn, label: "Web" },
       { to: "/quality", icon: ShieldCheck, label: "Quality", end: true },
@@ -137,7 +81,6 @@ const NAV_GROUPS: readonly NavGroup[] = [
   },
   {
     title: "AI Engines",
-    iconTone: "engines",
     items: [
       { to: "/engines/sponte", icon: Zap, label: "Sponte" },
       { to: "/engines/muse", icon: Brain, label: "MUSE" },
@@ -147,7 +90,6 @@ const NAV_GROUPS: readonly NavGroup[] = [
   },
   {
     title: "Management",
-    iconTone: "management",
     items: [
       { to: "/projects", icon: FolderOpen, label: "Projects", end: true },
       { to: "/projects?tab=guide", icon: BookOpen, label: "Docs" },
@@ -169,7 +111,6 @@ export function Sidebar({
   onNavigate,
 }: SidebarProps) {
   const location = useLocation();
-  const ToggleIcon = collapsed ? ChevronRightIcon : ChevronLeft;
   const toggleLabel = collapsed ? "Expand sidebar" : "Collapse sidebar";
   const [closedGroups, setClosedGroups] = useState<ReadonlySet<string>>(() => new Set());
   const { data: specMetrics } = useSpecMetrics();
@@ -187,7 +128,6 @@ export function Sidebar({
         ...group,
         items: group.items.map((item) => ({
           ...item,
-          iconTone: item.iconTone ?? group.iconTone,
           ...getBackendBadge(item, {
             specTotal: specMetrics.total,
             workflowActive: workflowMetrics.active_tasks,
@@ -284,14 +224,12 @@ export function Sidebar({
             borderColor: "var(--border-default)",
             color: "var(--sidebar-fg)",
           }}
-          {...motionIconGroupProps}
         >
-          <ToggleIcon
-            aria-hidden="true"
-            className="h-4 w-4"
-            style={sidebarIconStyle("chrome", false)}
-            {...SIDEBAR_ICON_MOTION}
-          />
+          {collapsed ? (
+            <ChevronRightIcon aria-hidden="true" className="h-4 w-4" />
+          ) : (
+            <ChevronLeft aria-hidden="true" className="h-4 w-4" />
+          )}
         </button>
       )}
 
@@ -328,7 +266,6 @@ export function Sidebar({
               {!collapsed && (
                 <SidebarGroupHeader
                   title={group.title}
-                  iconTone={group.iconTone}
                   open={groupOpen}
                   onToggle={() => toggleGroup(groupId)}
                 />
@@ -460,12 +397,10 @@ function SidebarChildBranch({
 
 function SidebarGroupHeader({
   title,
-  iconTone,
   open,
   onToggle,
 }: {
   title: string;
-  iconTone: SidebarIconTone;
   open: boolean;
   onToggle: () => void;
 }) {
@@ -482,15 +417,9 @@ function SidebarGroupHeader({
       onClick={onToggle}
       className="flex h-7 w-full items-center justify-between rounded-md px-2 text-[11px] font-semibold uppercase transition-colors hover:bg-white/5"
       style={{ color: "var(--sidebar-fg)" }}
-      {...motionIconGroupProps}
     >
       <span className="truncate">{title}</span>
-      <Icon
-        aria-hidden="true"
-        className="h-3.5 w-3.5 shrink-0"
-        style={sidebarIconStyle(iconTone, false)}
-        {...SIDEBAR_ICON_MOTION}
-      />
+      <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
     </button>
   );
 }
@@ -506,7 +435,7 @@ function SidebarLink({
   isActive: boolean;
   onNavigate?: () => void;
 }) {
-  const Icon = collapsed ? item.icon ?? item.collapsedIcon : item.icon;
+  const Icon = item.icon;
   const { focusedSpecId, isFocused } = useSpecFocus();
   const to = isFocused ? withFocusedSpecParam(item.to, focusedSpecId) : item.to;
 
@@ -541,14 +470,11 @@ function SidebarLink({
                 : "3px solid transparent",
             }),
       }}
-      {...motionIconGroupProps}
     >
       {Icon && (
         <Icon
           aria-hidden="true"
           className="h-4 w-4 shrink-0"
-          style={sidebarIconStyle(item.iconTone ?? "chrome", isActive)}
-          {...SIDEBAR_ICON_MOTION}
         />
       )}
       <span className={collapsed ? "sr-only" : undefined}>{item.label}</span>
@@ -631,15 +557,6 @@ function getPipelineCount(stages: readonly { id: string; spec_count: number }[],
 
 function normalizePercent(value: number): number {
   return value > 100 ? value / 100 : value;
-}
-
-function sidebarIconStyle(tone: SidebarIconTone, isActive: boolean): CSSProperties {
-  const color = SIDEBAR_ICON_TONES[tone];
-  const base = isActive ? "var(--sidebar-fg-active)" : "var(--sidebar-fg)";
-  const strength = isActive ? "72%" : "46%";
-  return {
-    color: `color-mix(in srgb, ${color} ${strength}, ${base})`,
-  };
 }
 
 function withFocusedSpecParam(to: string, focusedSpecId: string | null): string {
