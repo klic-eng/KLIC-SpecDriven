@@ -24,6 +24,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **GIDO CLI** (Get It Done with Order)는 Rust로 작성된 스펙 주도 개발 도구입니다. EARS (Easy Approach to Requirements Syntax) + RFC 2119 표기법을 사용하여 명시적인 요구사항 기반 개발을 지원합니다.
 
+> **`AGENTS.md` 동기화 (CRITICAL)**: 저장소 루트의 `AGENTS.md`(Codex용)는 이 `CLAUDE.md`의 정확한 미러입니다 — `Claude Code`↔`Codex` 단어 치환만 다릅니다. 이 파일의 비치환 내용을 수정하면 `AGENTS.md`도 함께 갱신해야 두 파일이 드리프트하지 않습니다.
+
 ## 빌드 및 테스트
 
 **모든 Cargo 명령어는 `GIDO/` 디렉토리에서 실행해야 합니다.**
@@ -229,6 +231,28 @@ gido sponte query --track <spec|code> --failures/--confirmed/--hypotheses
 gido hooks list                   # 등록된 훅 목록
 gido hooks register <id>          # 훅 등록
 gido hooks run <id>               # 훅 실행
+
+# === Harness (코드 레벨 불변량 강제) ===
+# scalar-loop 인사이트 기반 — sealed file SHA-256 pinning + precondition gate + scope enforcement
+gido harness check [--config <path>]  # 전제조건 게이트 실행
+gido harness seal <files...>          # 파일 SHA-256 실링
+gido harness verify                   # 실링 무결성 검증
+gido harness results                  # 결과 TSV 조회
+
+# === Copula (지식 축적 엔진) ===
+# 스펙/코드/의사결정/규칙을 지식 그래프로 축적·검색
+gido copula search <query>        # 지식 검색
+gido copula health                # 건강 점수 확인
+gido copula stats                 # 통계 정보
+gido copula index                 # 인덱싱 실행
+
+# === Lex (임시 lex 강제 검사) ===
+gido lex check [spec] [--staged]  # lex enforcement 검사 (--staged: 스테이징 파일만)
+
+# === Auth (LLM 제공자 인증) ===
+gido auth login <provider>        # 브라우저/Device Code 로그인 (예: openai)
+gido auth logout <provider>       # 로그아웃
+gido auth status                  # 인증 상태 확인
 ```
 
 ### 레거시 명령어 (v0.4.0에서 제거 예정)
@@ -343,7 +367,10 @@ GIDO/
 | `lacuna/` | 메타-분석 엔진 | (lib.rs에서 pub export) |
 | `hooks/` | 이벤트 훅 시스템 | (lib.rs에서 pub export) |
 | `muse/` | 자기 개선 엔진 | `InstinctStore`, `SkillGenerator`, `ContextService` |
-| `sponte/` | 자율 실험 루프 (18 모듈) | `Track`, `Verdict`, `Memory`, `orchestrator`, `dispatch`, `scaffold`, `metric`, `mem` |
+| `sponte/` | 자율 실험 루프 (31 모듈) | `Track`, `Verdict`, `Memory`, `orchestrator`, `dispatch`, `scaffold`, `metric`, `mem` |
+| `harness/` | 코드 레벨 불변량 강제 | `HarnessConfig`, `HarnessResult`, `precondition`, `seal`, `scope` |
+| `lex/` | lex 계약/게이트 검사 | `contract`, `gate`, `constraints`, `adapters` |
+| `commands/copula/` | 지식 축적 그래프 엔진 | `search`, `health`, `stats`, `index` |
 
 ## 개발 규칙 (Constitution)
 
