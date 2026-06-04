@@ -1,5 +1,5 @@
 ---
-name: gido:harness:ux
+name: harness:ux
 description: GIDO harness UX - 스펙 기반 UI 구현 설계 및 build 핸드오프
 category: harness
 arguments:
@@ -11,7 +11,7 @@ examples:
   - command: gido harness ux "hospital-reservation"
     description: 스펙 기반 UI 구현 설계 → build 핸드오프
 related:
-  - gido:harness:coord
+  - gido:harness  # 오케스트레이터 (coord 역할 흡수)
   - gido:harness:build
 ---
 

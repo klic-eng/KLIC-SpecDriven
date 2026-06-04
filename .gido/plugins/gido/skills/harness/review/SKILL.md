@@ -1,5 +1,5 @@
 ---
-name: gido:harness:review
+name: harness:review
 description: GIDO harness 리뷰 - ratio/sponte 패턴으로 반복 이슈·패턴·실험 결과 리뷰
 category: harness
 arguments:
@@ -13,7 +13,7 @@ examples:
   - command: gido harness review experiment
     description: Sponte 실험 결과 리뷰
 related:
-  - gido:harness:coord
+  - gido:harness  # 오케스트레이터 (coord 역할 흡수)
   - gido:sponte:report
 ---
 
@@ -22,7 +22,7 @@ related:
 ## 역할
 
 verify PASS 이후 패턴을 정리하고 muse에 축적하는 마지막 단계다.
-패턴 분석은 `Task(ratio)` 에이전트에 위임하고, memory.md 실제 쓰기는 harness-review가 담당한다.
+메인 스레드에서 `Agent(ratio)`를 디스패치하여 패턴 분석을 수행하고, memory.md 실제 쓰기는 메인 스레드가 담당한다.
 분석 완료 후 구조화된 형식으로 즉시 반환하고 종료한다.
 
 ## 실행 규칙

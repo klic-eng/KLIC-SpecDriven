@@ -1,5 +1,5 @@
 ---
-name: gido:harness:triage
+name: harness:triage
 description: GIDO harness 분류 - 사용자 요청을 작업 유형으로 분류
 category: harness
 arguments:
@@ -11,7 +11,7 @@ examples:
   - command: /gido:harness:triage "인증 기능 추가해줘"
     description: 자연어 요청을 분류된 작업으로 변환
 related:
-  - gido:harness:coord
+  - gido:harness  # 오케스트레이터 (coord 역할 흡수)
   - gido:harness:plan
 ---
 
@@ -19,9 +19,9 @@ related:
 
 ## 역할
 
-coord 파이프라인의 Phase 1 단계. 요청을 분류하기 전에 **현재 구현 상태를 먼저 파악**한다.
+메인 스레드 파이프라인의 Phase 1 단계. 요청을 분류하기 전에 **현재 구현 상태를 먼저 파악**한다.
 분류 완료 후 구조화된 결과를 즉시 반환하고 종료한다.
-다음 단계(plan/build/ux) 결정은 coord가 한다. triage가 직접 다음 단계를 실행하지 않는다.
+다음 단계(plan/build/ux) 결정은 메인 스레드가 한다. triage가 직접 다음 단계를 실행하지 않는다.
 
 ## 실행 규칙
 
@@ -53,7 +53,7 @@ grep -i "<요청 키워드>" .gido/muse/memory.md 2>/dev/null | head -5
 |------|------|------|
 | **NEW** | 스펙 없음, 구현 없음 | 1단계 진행 |
 | **EXTEND** | 스펙/구현 일부 존재, 미완료 태스크 있음 | 1단계 진행 |
-| **OPERATE** | 구현 완료됨, 버그/수정/리팩터 요청 | **즉시 반환** — 1단계 생략, coord가 Phase Gate로 직접 진입 |
+| **OPERATE** | 구현 완료됨, 버그/수정/리팩터 요청 | **즉시 반환** — 1단계 생략, 메인 스레드가 Phase Gate로 직접 진입 |
 
 > OPERATE 감지 시 1단계(요청 분류)를 건너뛰고 `state: OPERATE`만 반환한다.
 
@@ -73,7 +73,7 @@ grep -i "<요청 키워드>" .gido/muse/memory.md 2>/dev/null | head -5
 - `experiment` — sponte/실험 루프
 - `governance` — 헌법/규칙/준수 판단
 
-> **OPERATE 모드(coord Phase 0 판정 결과)는 triage를 거치지 않는다.** coord가 Phase Gate로 직접 진입한다.
+> **OPERATE 모드(Phase 0 판정 결과)는 triage를 거치지 않는다.** 메인 스레드가 Phase Gate로 직접 진입한다.
 
 ---
 
@@ -103,9 +103,9 @@ grep -i "<요청 키워드>" .gido/muse/memory.md 2>/dev/null | head -5
 - summary: <한 문장 요약>
 - preconditions: <선행 확인 필요 항목, 없으면 none>
 
-### coord 권장 진입점
+### 메인 스레드 권장 진입점
 - EXTEND/OPERATE: Phase Gate 직접 진입 가능 여부: yes | no
 - 이유: <왜 해당 모드가 적절한지>
 ```
 
-coord는 이 출력을 읽고 이해한 뒤 다음 트랙을 결정한다.
+메인 스레드는 이 출력을 읽고 이해한 뒤 다음 트랙을 결정한다.

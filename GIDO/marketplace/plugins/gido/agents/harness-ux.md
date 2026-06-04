@@ -1,5 +1,5 @@
 ---
-name: gido:harness:ux
+name: harness:ux
 description: GIDO harness UX 에이전트 - 스펙 기반 UI 구현 설계 및 build 핸드오프
 model: sonnet
 permissionMode: default
@@ -40,7 +40,7 @@ ls src/ 2>/dev/null
 **기술 스택은 스펙 또는 프로젝트 파일에서 결정한다.**
 이 에이전트가 임의로 기술 스택을 선택하지 않는다.
 
-스펙에 기술 스택이 명시되지 않은 경우: coord에게 반환하여 plan 트랙을 먼저 거치게 한다.
+스펙에 기술 스택이 명시되지 않은 경우: 메인 스레드에 반환하여 plan 트랙을 먼저 거치게 한다.
 
 ### Step 2: UI 요구사항 추출
 

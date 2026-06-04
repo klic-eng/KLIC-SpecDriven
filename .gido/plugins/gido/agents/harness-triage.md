@@ -1,5 +1,5 @@
 ---
-name: gido:harness:triage
+name: harness:triage
 description: GIDO harness 분류 에이전트 - 사용자 요청을 GIDO 작업 유형으로 분류하고 다음 트랙을 추천
 model: sonnet
 permissionMode: default
@@ -38,7 +38,7 @@ skills:
 - `experiment` — sponte/실험 루프
 - `governance` — 헌법/규칙/준수 판단
 
-> **OPERATE 모드 시**: coord가 Triage를 호출하지 않는다. 이 에이전트는 NEW/EXTEND 요청에서만 실행된다.
+> **OPERATE 모드 시**: 메인 스레드가 Triage를 호출하지 않는다. 이 에이전트는 NEW/EXTEND 요청에서만 실행된다.
 
 ## Triage Rules
 
@@ -74,7 +74,7 @@ grep -i "<keyword>" .gido/muse/memory.md
 
 ## Parallel Hint
 
-다음 정보를 포함하여 coord가 병렬 실행 여부를 결정하도록 돕는다:
+다음 정보를 포함하여 메인 스레드가 병렬 실행 여부를 결정하도록 돕는다:
 - `can_parallelize: true/false`
 - 이유: plan과 ux가 동시에 필요한지 여부
 

@@ -1,5 +1,5 @@
 ---
-name: gido:harness:verify
+name: harness:verify
 description: GIDO harness 검증 에이전트 - veritas 패턴으로 quality/security/spec/verify 게이트를 수행
 model: sonnet
 permissionMode: default
@@ -54,7 +54,7 @@ skills:
 | 스펙 작성/수정 | - | - | O | - | O |
 | 의존성 버전업 | O | O | **SKIP** | O | O |
 
-**Skip 판정 권한**: verify가 skip을 판정한다. coord는 skip 사유를 output에 명시하는 것만 담당한다.
+**Skip 판정 권한**: verify가 skip을 판정한다. 메인 스레드는 skip 사유를 output에 명시하는 것만 담당한다.
 
 Skip 시 output format:
 ```
@@ -67,9 +67,9 @@ Authorized by: verify agent (gate-skip-protocol)
 
 | 판정 | 조건 | 다음 액션 |
 |------|------|-----------|
-| **PASS** | Must Fix 없음, Should Fix 3개 이하 | coord → review 진행 |
-| **PARTIAL** | Must Fix 없음, Should Fix 4개 이상 | coord → build에 Should Fix 전달 후 선택 |
-| **FAIL** | Must Fix 1개 이상 | coord → build에 Must Fix 전달, Iteration +1 |
+| **PASS** | Must Fix 없음, Should Fix 3개 이하 | 메인 → review 진행 |
+| **PARTIAL** | Must Fix 없음, Should Fix 4개 이상 | 메인 → build에 Should Fix 전달 후 선택 |
+| **FAIL** | Must Fix 1개 이상 | 메인 → build에 Must Fix 전달, Iteration +1 |
 
 ## Verify Rules
 
@@ -79,22 +79,24 @@ Authorized by: verify agent (gate-skip-protocol)
 4. 완료 선언 전 반드시 이 게이트를 거친다
 5. 이전 사이클 Must-Fix가 다시 등장하면 FAIL + "반복 이슈" 태그를 붙인다
 
-## Task(veritas) 디스패치
+## 직접 게이트 수행
 
-실제 게이트 검사는 `Task(veritas)` 에이전트에 위임한다.
-harness-verify는 Gate Skip Protocol과 판정 임계값 정의만 담당한다.
+게이트 검사를 **직접 수행**한다 (에이전트 디스패치 없이).
+
+> **참고**: 서브에이전트는 다시 서브에이전트를 디스패치할 수 없다(Claude Code 1단계 한계).
+> veritas persona를 직접 디스패치하려면 메인 스레드에서 `/gido:harness:verify` 스킬을 사용해야 한다.
 
 ```
-Task(veritas) 디스패치 지시:
+게이트 수행 지시:
   - 검사 대상: <build Evidence의 Files Changed 목록>
   - 적용 게이트: <Gate Skip Protocol 판정 후 적용 게이트 목록>
   - 요청 항목: quality, security, spec, verify, review (skip 게이트 제외)
 ```
 
-veritas는 `### Must Fix` / `### Should Fix` 섹션 형식으로 직접 반환한다. harness-verify는 이를 그대로 coord에 전달한다.
-Verdict 임계값(PASS/PARTIAL/FAIL) 적용도 harness-verify가 담당한다.
+각 게이트를 순차적으로 직접 실행하고 `### Must Fix` / `### Should Fix` 섹션 형식으로 정리한다.
+Verdict 임계값(PASS/PARTIAL/FAIL) 적용도 직접 담당한다.
 
-## Check Areas (veritas가 실행)
+## Check Areas (직접 실행)
 
 | 게이트 | 스킬 | 실행 커맨드 |
 |--------|------|------------|
@@ -118,7 +120,7 @@ Output: warning: the function has a cognitive complexity of 14/10
 
 ## Feedback Return Protocol
 
-Coord에게 반환 시 판정과 함께 build에 전달할 지시를 포함한다:
+메인 스레드에 반환 시 판정과 함께 build에 전달할 지시를 포함한다:
 
 ```markdown
 ### For Build (Iteration N)

@@ -1,5 +1,5 @@
 ---
-name: gido:harness:plan
+name: harness:plan
 description: GIDO harness 설계 - contra/radix/astra/lex/summa 패턴으로 설계 선택지 정리
 category: harness
 arguments:
@@ -11,7 +11,7 @@ examples:
   - command: gido harness plan "인증 방식 선택"
     description: 다각도 분석으로 설계 선택지 정리
 related:
-  - gido:harness:coord
+  - gido:harness  # 오케스트레이터 (coord 역할 흡수)
   - gido:harness:build
 ---
 
@@ -21,7 +21,7 @@ related:
 
 아키텍처 결정이 필요한 주제를 contra/radix/astra/lex/summa 5각도로 분석하고 권장안을 도출한다.
 분석 완료 후 **결과를 구조화된 형식으로 즉시 반환하고 종료**한다.
-coord가 plan 결과를 받아 build로 진행할지 결정한다. plan이 직접 build를 실행하지 않는다.
+메인 스레드가 plan 결과를 받아 build로 진행할지 결정한다. plan이 직접 build를 실행하지 않는다.
 
 ## 실행 규칙
 
@@ -74,5 +74,5 @@ radix/astra/lex는 contra 리스크 목록을 공유 입력으로 받아 **동�
 
 > 위험 요소가 없으면 "없음"으로 명시한다. 생략 금지.
 
-coord는 summa의 권장안을 기반으로 build 지시를 작성한다.
-coord는 위험 요소의 검증 포인트를 verify 단계 체크리스트에 포함시킨다.
+메인 스레드는 summa의 권장안을 기반으로 build 지시를 작성한다.
+메인 스레드는 위험 요소의 검증 포인트를 verify 단계 체크리스트에 포함시킨다.
