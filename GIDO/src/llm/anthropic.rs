@@ -1,11 +1,20 @@
 //! # Anthropic Claude API Client
 //!
 //! Anthropic Claude 직접 API 클라이언트
-//! 환경변수: ANTHROPIC_API_KEY
+//! 환경변수: ANTHROPIC_API_KEY (또는 ANTHROPIC_AUTH_TOKEN)
+//!           ANTHROPIC_BASE_URL (선택 — 프록시 엔드포인트)
 
 use serde::{Deserialize, Serialize};
 
-const API_URL: &str = "https://api.anthropic.com/v1/messages";
+const DEFAULT_API_URL: &str = "https://api.anthropic.com/v1/messages";
+
+fn api_url() -> String {
+    std::env::var("ANTHROPIC_BASE_URL")
+        .ok()
+        .filter(|s| !s.is_empty())
+        .map(|base| format!("{}/v1/messages", base.trim_end_matches('/')))
+        .unwrap_or_else(|| DEFAULT_API_URL.to_string())
+}
 const DEFAULT_MODEL: &str = "claude-sonnet-4-20250514";
 const DEFAULT_MAX_TOKENS: u32 = 1024;
 
@@ -36,7 +45,10 @@ struct Response {
 
 #[derive(Debug, Deserialize)]
 struct Content {
-    text: String,
+    #[serde(rename = "type")]
+    content_type: String,
+    // text is absent for thinking blocks — use Option
+    text: Option<String>,
 }
 
 #[derive(Debug)]
@@ -75,13 +87,22 @@ impl AnthropicClient {
 
     pub fn from_env() -> Result<Self, AnthropicError> {
         let api_key = Self::load_api_key().ok_or(AnthropicError::NoApiKey)?;
-        Ok(Self::new(api_key))
+        let mut client = Self::new(api_key);
+        // Use ANTHROPIC_DEFAULT_SONNET_MODEL if set (e.g. proxy model name)
+        if let Ok(model) = std::env::var("ANTHROPIC_DEFAULT_SONNET_MODEL") {
+            if !model.is_empty() {
+                client.model = model;
+            }
+        }
+        Ok(client)
     }
 
     pub fn load_api_key() -> Option<String> {
+        // ANTHROPIC_API_KEY takes precedence; fall back to ANTHROPIC_AUTH_TOKEN (proxy setups)
         std::env::var("ANTHROPIC_API_KEY")
             .ok()
             .filter(|k| !k.is_empty())
+            .or_else(|| std::env::var("ANTHROPIC_AUTH_TOKEN").ok().filter(|k| !k.is_empty()))
     }
 
     pub fn is_available() -> bool {
@@ -108,9 +129,16 @@ impl AnthropicClient {
             }],
         };
 
-        let client = reqwest::blocking::Client::new();
+        let timeout_ms = std::env::var("API_TIMEOUT_MS")
+            .ok()
+            .and_then(|v| v.parse::<u64>().ok())
+            .unwrap_or(120_000);
+        let client = reqwest::blocking::Client::builder()
+            .timeout(std::time::Duration::from_millis(timeout_ms))
+            .build()
+            .unwrap_or_default();
         let response = client
-            .post(API_URL)
+            .post(api_url())
             .header("Content-Type", "application/json")
             .header("x-api-key", &self.api_key)
             .header("anthropic-version", "2023-06-01")
@@ -131,9 +159,12 @@ impl AnthropicClient {
             .json()
             .map_err(|e| AnthropicError::ParseError(e.to_string()))?;
 
+        // Skip thinking blocks — find first content block with type "text"
         resp.content
-            .first()
-            .map(|c| c.text.trim().to_string())
+            .into_iter()
+            .find(|c| c.content_type == "text")
+            .and_then(|c| c.text)
+            .map(|t| t.trim().to_string())
             .ok_or(AnthropicError::EmptyResponse)
     }
 }

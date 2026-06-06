@@ -54,11 +54,18 @@ fn format_prior(prior: &[DetectedIssue]) -> String {
     if prior.is_empty() {
         return "사전 탐지 결과: 없음".into();
     }
-    let lines: Vec<String> = prior
+    // Cap at 10 most recent to avoid bloating the prompt
+    let shown: Vec<String> = prior
         .iter()
+        .take(10)
         .map(|i| format!("- [결정적] {}", i.detail))
         .collect();
-    format!("사전 탐지 결과 (결정적):\n{}", lines.join("\n"))
+    let more = if prior.len() > 10 {
+        format!("\n... 외 {}개", prior.len() - 10)
+    } else {
+        String::new()
+    };
+    format!("사전 탐지 결과 (결정적, 상위 10개):\n{}{}", shown.join("\n"), more)
 }
 
 fn build_prompt(
@@ -67,19 +74,28 @@ fn build_prompt(
     prior_summary: &str,
     round: usize,
 ) -> String {
+    // Compact summary to stay within proxy token limits:
+    // - req_ids: first 10 only (representative sample)
+    // - defined_keys: key names only (no values, avoid PII in transit per G-SER-DISC-001)
     let spec_summaries: Vec<String> = index
         .entries
         .iter()
         .map(|e| {
+            let req_sample: Vec<&str> = e.req_ids.iter().take(10).map(|s| s.as_str()).collect();
+            let more = if e.req_ids.len() > 10 {
+                format!(" ... (+{}개)", e.req_ids.len() - 10)
+            } else {
+                String::new()
+            };
+            let key_names: Vec<&str> = e.defined_keys.keys().map(|k| k.as_str()).collect();
             format!(
-                "스펙: {}\n  요구사항 IDs: {}\n  정의 키: {}",
+                "스펙: {} (tier: {})\n  IDs({}개): {}{}\n  정의 키: {}",
                 e.spec_id,
-                e.req_ids.join(", "),
-                e.defined_keys
-                    .iter()
-                    .map(|(k, v)| format!("{}={}", k, v))
-                    .collect::<Vec<_>>()
-                    .join(", ")
+                e.tier.as_deref().unwrap_or("unknown"),
+                e.req_ids.len(),
+                req_sample.join(", "),
+                more,
+                if key_names.is_empty() { "없음".into() } else { key_names.join(", ") },
             )
         })
         .collect();
