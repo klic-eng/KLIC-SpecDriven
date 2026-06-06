@@ -1,6 +1,6 @@
 use crate::discover::detect::DetectedIssue;
 use crate::discover::index::SpecIndex;
-use crate::discover::report::{DiscoverReport, IssueSource, ReportIssue, Verdict};
+use crate::discover::report::{IssueSource, ReportIssue, Verdict};
 use crate::discover::template::DiscoverTemplate;
 use crate::llm::LlmClient;
 

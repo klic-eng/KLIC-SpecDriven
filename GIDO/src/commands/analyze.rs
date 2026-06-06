@@ -215,12 +215,11 @@ fn handle_discover(rounds: usize, json: bool, verbose: bool) -> Result<(), Strin
     use gido::discover::detect::detect_deterministic;
     use gido::discover::filter::apply_veritas_filter;
     use gido::discover::index::SpecIndex;
-    use gido::discover::loop_runner::{run_discovery_loop, LoopResult};
+    use gido::discover::loop_runner::run_discovery_loop;
     use gido::discover::report::DiscoverReport;
     use gido::discover::template::load_templates;
     use gido::gido_paths;
     use gido::llm::LlmClient;
-    use std::path::Path;
 
     println!("{}", "\n═══════════════════════════════════════════════════════════════".cyan());
     println!("{}", "  gido analyze discover — TIDE 기반 스펙 교차 발견".cyan().bold());
