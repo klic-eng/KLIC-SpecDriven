@@ -213,8 +213,9 @@ pub fn handle_analyze(action: AnalyzeAction) -> Result<(), String> {
 
 fn handle_discover(rounds: usize, json: bool, verbose: bool) -> Result<(), String> {
     use gido::discover::detect::detect_deterministic;
+    use gido::discover::filter::apply_veritas_filter;
     use gido::discover::index::SpecIndex;
-    use gido::discover::llm_round::{run_llm_rounds, LlmRoundConfig};
+    use gido::discover::loop_runner::{run_discovery_loop, LoopResult};
     use gido::discover::report::DiscoverReport;
     use gido::discover::template::load_templates;
     use gido::gido_paths;
@@ -249,19 +250,28 @@ fn handle_discover(rounds: usize, json: bool, verbose: bool) -> Result<(), Strin
     let deterministic = detect_deterministic(&index);
     println!("  {} 결정적 탐지: {}개 이슈", "✓".green(), deterministic.len());
 
-    // 4. LLM 발견 라운드
+    // 4. LLM 반복 발견 + veritas 필터
     let mut report = DiscoverReport::from_deterministic(deterministic.clone());
     if rounds > 0 {
         match LlmClient::from_env() {
             Ok(client) => {
                 if verbose {
-                    println!("  {} LLM 발견 {} 라운드 시작", "→".cyan(), rounds);
+                    println!("  {} LLM 반복 발견 (최대 {} 라운드)", "→".cyan(), rounds);
                 }
-                let config = LlmRoundConfig { rounds };
-                let llm_issues = run_llm_rounds(&client, &index, &templates, &deterministic, &config)?;
-                println!("  {} LLM 발견: {}개 추가 이슈", "✓".green(), llm_issues.len());
-                report.issues.extend(llm_issues);
-                report.round_count = rounds;
+                let loop_result = run_discovery_loop(
+                    &client, &index, &templates, &deterministic, rounds,
+                )?;
+                let filtered = apply_veritas_filter(loop_result.issues);
+                let confirmed = filtered.iter().filter(|i| {
+                    matches!(i.verdict, gido::discover::report::Verdict::Confirmed)
+                }).count();
+                let discarded = filtered.len() - confirmed;
+                println!(
+                    "  {} LLM 발견: {}개 confirmed, {}개 discarded ({} 라운드)",
+                    "✓".green(), confirmed, discarded, loop_result.rounds_run
+                );
+                report.issues.extend(filtered);
+                report.round_count = loop_result.rounds_run;
             }
             Err(e) => {
                 println!("  {} LLM 사용 불가 ({}) — 결정적 탐지 결과만 출력", "⚠".yellow(), e);
