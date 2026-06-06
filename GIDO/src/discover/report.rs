@@ -1,0 +1,134 @@
+use crate::discover::detect::{DetectedIssue, IssueKind};
+
+#[derive(Debug, Clone)]
+pub struct DiscoverReport {
+    pub issues: Vec<ReportIssue>,
+    pub round_count: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct ReportIssue {
+    pub source: IssueSource,
+    pub kind_label: String,
+    pub affected_specs: Vec<String>,
+    pub detail: String,
+    pub verdict: Verdict,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum IssueSource {
+    Deterministic,
+    Llm,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Verdict {
+    Confirmed,
+    Discarded(String),
+}
+
+impl DiscoverReport {
+    pub fn from_deterministic(issues: Vec<DetectedIssue>) -> Self {
+        let report_issues = issues
+            .into_iter()
+            .map(|i| ReportIssue {
+                kind_label: match i.kind {
+                    IssueKind::DuplicateReqId => "duplicate-requirement-id".into(),
+                    IssueKind::ConflictingSource => "conflicting-source-of-truth".into(),
+                },
+                affected_specs: i.affected_specs,
+                detail: i.detail,
+                source: IssueSource::Deterministic,
+                verdict: Verdict::Confirmed,
+            })
+            .collect();
+        Self {
+            issues: report_issues,
+            round_count: 0,
+        }
+    }
+
+    pub fn render_text(&self) -> String {
+        let mut out = String::new();
+        out.push_str("# gido analyze discover — 교차 이슈 리포트\n");
+        out.push_str("# [AI 생성 — K-LAW_004] 이 리포트는 GIDO CLI가 자동 생성했습니다.\n\n");
+
+        let confirmed: Vec<_> = self
+            .issues
+            .iter()
+            .filter(|i| i.verdict == Verdict::Confirmed)
+            .collect();
+        let discarded: Vec<_> = self
+            .issues
+            .iter()
+            .filter(|i| matches!(i.verdict, Verdict::Discarded(_)))
+            .collect();
+
+        out.push_str(&format!(
+            "## 발견된 이슈: {}개 (confirmed) / {}개 (discarded) / 라운드: {}\n\n",
+            confirmed.len(),
+            discarded.len(),
+            self.round_count,
+        ));
+
+        for (i, issue) in confirmed.iter().enumerate() {
+            out.push_str(&format!(
+                "### [{}] {} ({})\n",
+                i + 1,
+                issue.kind_label,
+                match issue.source {
+                    IssueSource::Deterministic => "결정적 탐지",
+                    IssueSource::Llm => "LLM 발견",
+                }
+            ));
+            out.push_str(&format!("- 관련 스펙: {}\n", issue.affected_specs.join(", ")));
+            out.push_str(&format!("- 증거: {}\n\n", issue.detail));
+        }
+
+        if !discarded.is_empty() {
+            out.push_str("## Discarded 이슈\n");
+            for issue in &discarded {
+                if let Verdict::Discarded(ref reason) = issue.verdict {
+                    out.push_str(&format!("- {} — 제외 사유: {}\n", issue.kind_label, reason));
+                }
+            }
+        }
+
+        out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::discover::detect::{DetectedIssue, IssueKind};
+
+    fn sample_issue() -> DetectedIssue {
+        DetectedIssue {
+            kind: IssueKind::DuplicateReqId,
+            affected_specs: vec!["spec_c/requirements.md".into(), "spec_d/requirements.md".into()],
+            detail: "Requirement ID 'G-SFR-AUTH-001' is defined in 2 specs".into(),
+        }
+    }
+
+    #[test]
+    fn test_report_contains_ai_notice() {
+        let report = DiscoverReport::from_deterministic(vec![sample_issue()]);
+        let text = report.render_text();
+        assert!(text.contains("AI 생성") || text.contains("K-LAW_004"));
+    }
+
+    #[test]
+    fn test_report_confirmed_count() {
+        let report = DiscoverReport::from_deterministic(vec![sample_issue()]);
+        let text = report.render_text();
+        assert!(text.contains("1개 (confirmed)"));
+    }
+
+    #[test]
+    fn test_report_issue_detail_present() {
+        let report = DiscoverReport::from_deterministic(vec![sample_issue()]);
+        let text = report.render_text();
+        assert!(text.contains("G-SFR-AUTH-001"));
+    }
+}

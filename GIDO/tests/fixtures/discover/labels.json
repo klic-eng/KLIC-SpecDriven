@@ -1,0 +1,14 @@
+{
+  "issues": [
+    {
+      "kind": "duplicate_id",
+      "specs": ["duplicate_id/spec_c", "duplicate_id/spec_d"],
+      "description": "G-SFR-AUTH-001 is defined in both spec_c and spec_d with different semantics"
+    },
+    {
+      "kind": "conflicting_source",
+      "specs": ["conflict_source/spec_a", "conflict_source/spec_b"],
+      "description": "DATABASE_URL has conflicting values: postgres://prod-a.db vs mysql://staging-b.db (K-INV-001)"
+    }
+  ]
+}

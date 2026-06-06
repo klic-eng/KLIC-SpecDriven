@@ -119,6 +119,20 @@ pub enum AnalyzeAction {
         #[arg(long)]
         json: bool,
     },
+    /// 스펙 전체를 대상으로 한 선제적 교차 이슈 발견 (TIDE 기반)
+    Discover {
+        /// LLM 발견 라운드 수 (0 = 결정적 탐지만)
+        #[arg(long, default_value = "1")]
+        rounds: usize,
+
+        /// JSON 형식 출력
+        #[arg(long)]
+        json: bool,
+
+        /// 상세 출력 (프롬프트·라운드 로그 포함)
+        #[arg(short, long)]
+        verbose: bool,
+    },
 }
 
 /// Analyze 명령어 핸들러
@@ -189,7 +203,94 @@ pub fn handle_analyze(action: AnalyzeAction) -> Result<(), String> {
             min_support,
             json,
         } => handle_muse_analyze(input, confidence, jaccard_threshold, min_support, json),
+        AnalyzeAction::Discover {
+            rounds,
+            json,
+            verbose,
+        } => handle_discover(rounds, json, verbose),
     }
+}
+
+fn handle_discover(rounds: usize, json: bool, verbose: bool) -> Result<(), String> {
+    use gido::discover::detect::detect_deterministic;
+    use gido::discover::index::SpecIndex;
+    use gido::discover::llm_round::{run_llm_rounds, LlmRoundConfig};
+    use gido::discover::report::DiscoverReport;
+    use gido::discover::template::load_templates;
+    use gido::gido_paths;
+    use gido::llm::LlmClient;
+    use std::path::Path;
+
+    println!("{}", "\n═══════════════════════════════════════════════════════════════".cyan());
+    println!("{}", "  gido analyze discover — TIDE 기반 스펙 교차 발견".cyan().bold());
+    println!("{}", "═══════════════════════════════════════════════════════════════".cyan());
+    println!();
+
+    // 1. 전체 스펙 인덱스 빌드
+    let specs_dir = gido_paths::specs_dir();
+    if verbose {
+        println!("  {} 스펙 인덱싱: {:?}", "→".cyan(), specs_dir);
+    }
+    let index = SpecIndex::build(&specs_dir)?;
+    println!("  {} {} 스펙 로드 완료", "✓".green(), index.entries.len());
+
+    // 2. Thought Template 로드
+    let template_dir = gido_paths::gido_dir().join("plugins/gido/templates/tide");
+    let templates = if template_dir.exists() {
+        let t = load_templates(&template_dir)?;
+        println!("  {} {} 템플릿 로드 완료", "✓".green(), t.len());
+        t
+    } else {
+        println!("  {} 템플릿 디렉토리 없음 ({:?}), 결정적 탐지만 수행", "⚠".yellow(), template_dir);
+        Vec::new()
+    };
+
+    // 3. 결정적 선행 탐지 (LLM 없음)
+    let deterministic = detect_deterministic(&index);
+    println!("  {} 결정적 탐지: {}개 이슈", "✓".green(), deterministic.len());
+
+    // 4. LLM 발견 라운드
+    let mut report = DiscoverReport::from_deterministic(deterministic.clone());
+    if rounds > 0 {
+        match LlmClient::from_env() {
+            Ok(client) => {
+                if verbose {
+                    println!("  {} LLM 발견 {} 라운드 시작", "→".cyan(), rounds);
+                }
+                let config = LlmRoundConfig { rounds };
+                let llm_issues = run_llm_rounds(&client, &index, &templates, &deterministic, &config)?;
+                println!("  {} LLM 발견: {}개 추가 이슈", "✓".green(), llm_issues.len());
+                report.issues.extend(llm_issues);
+                report.round_count = rounds;
+            }
+            Err(e) => {
+                println!("  {} LLM 사용 불가 ({}) — 결정적 탐지 결과만 출력", "⚠".yellow(), e);
+            }
+        }
+    }
+
+    // 5. 출력
+    if json {
+        // minimal JSON output
+        let issues_json: Vec<serde_json::Value> = report
+            .issues
+            .iter()
+            .map(|i| {
+                serde_json::json!({
+                    "kind": i.kind_label,
+                    "specs": i.affected_specs,
+                    "detail": i.detail,
+                    "source": format!("{:?}", i.source),
+                    "verdict": format!("{:?}", i.verdict),
+                })
+            })
+            .collect();
+        println!("{}", serde_json::to_string_pretty(&issues_json).unwrap_or_default());
+    } else {
+        println!("\n{}", report.render_text());
+    }
+
+    Ok(())
 }
 
 /// 프로젝트 컨텍스트 생성 핸들러

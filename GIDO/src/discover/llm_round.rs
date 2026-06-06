@@ -1,0 +1,220 @@
+use crate::discover::detect::DetectedIssue;
+use crate::discover::index::SpecIndex;
+use crate::discover::report::{DiscoverReport, IssueSource, ReportIssue, Verdict};
+use crate::discover::template::DiscoverTemplate;
+use crate::llm::LlmClient;
+
+pub struct LlmRoundConfig {
+    pub rounds: usize,
+}
+
+impl Default for LlmRoundConfig {
+    fn default() -> Self {
+        Self { rounds: 1 }
+    }
+}
+
+pub fn run_llm_rounds(
+    client: &LlmClient,
+    index: &SpecIndex,
+    templates: &[DiscoverTemplate],
+    prior: &[DetectedIssue],
+    config: &LlmRoundConfig,
+) -> Result<Vec<ReportIssue>, String> {
+    let mut all_issues = Vec::new();
+    let mut prior_summary = format_prior(prior);
+
+    for round in 0..config.rounds {
+        let prompt = build_prompt(index, templates, &prior_summary, round);
+        let response = client
+            .send_message(&prompt)
+            .map_err(|e| format!("LLM call failed: {}", e))?;
+
+        let new_issues = parse_llm_response(&response);
+        if new_issues.is_empty() {
+            break; // empty round — terminate early
+        }
+        prior_summary = format!(
+            "{}\n\nRound {} findings:\n{}",
+            prior_summary,
+            round + 1,
+            new_issues
+                .iter()
+                .map(|i| format!("- {}: {}", i.kind_label, i.detail))
+                .collect::<Vec<_>>()
+                .join("\n")
+        );
+        all_issues.extend(new_issues);
+    }
+
+    Ok(all_issues)
+}
+
+fn format_prior(prior: &[DetectedIssue]) -> String {
+    if prior.is_empty() {
+        return "사전 탐지 결과: 없음".into();
+    }
+    let lines: Vec<String> = prior
+        .iter()
+        .map(|i| format!("- [결정적] {}", i.detail))
+        .collect();
+    format!("사전 탐지 결과 (결정적):\n{}", lines.join("\n"))
+}
+
+fn build_prompt(
+    index: &SpecIndex,
+    templates: &[DiscoverTemplate],
+    prior_summary: &str,
+    round: usize,
+) -> String {
+    let spec_summaries: Vec<String> = index
+        .entries
+        .iter()
+        .map(|e| {
+            format!(
+                "스펙: {}\n  요구사항 IDs: {}\n  정의 키: {}",
+                e.spec_id,
+                e.req_ids.join(", "),
+                e.defined_keys
+                    .iter()
+                    .map(|(k, v)| format!("{}={}", k, v))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        })
+        .collect();
+
+    let template_descriptions: Vec<String> = templates
+        .iter()
+        .map(|t| {
+            format!(
+                "템플릿: {}\n  패턴: {}\n  탐지 절차:\n{}",
+                t.name,
+                t.pattern,
+                t.evidence_flow
+                    .lines()
+                    .map(|l| format!("    {}", l))
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            )
+        })
+        .collect();
+
+    format!(
+        r#"[AI 생성 — GIDO spec-cross-discovery, round {}]
+
+당신은 스펙 교차 이슈를 발견하는 분석가입니다.
+아래 스펙들과 탐지 템플릿을 분석하여 이전에 발견되지 않은 새로운 교차 이슈를 찾으세요.
+
+## 분석 대상 스펙
+{}
+
+## 탐지 템플릿
+{}
+
+## 이전 발견 결과 (이미 발견된 것은 제외)
+{}
+
+## 출력 형식 (각 이슈를 아래 형식으로 출력)
+ISSUE: <이슈 종류>
+SPECS: <관련 스펙 spec_id, 쉼표 구분>
+DETAIL: <구체적 증거 — 어떤 값/ID가 어느 스펙에서 충돌하는지>
+---
+
+이전에 발견된 이슈와 중복되는 이슈는 출력하지 마세요.
+새로운 이슈가 없으면 "NO_NEW_ISSUES"만 출력하세요.
+"#,
+        round + 1,
+        spec_summaries.join("\n\n"),
+        template_descriptions.join("\n\n"),
+        prior_summary,
+    )
+}
+
+fn parse_llm_response(response: &str) -> Vec<ReportIssue> {
+    if response.trim() == "NO_NEW_ISSUES" || response.trim().is_empty() {
+        return Vec::new();
+    }
+
+    let mut issues = Vec::new();
+    let blocks: Vec<&str> = response.split("---").collect();
+
+    for block in blocks {
+        let kind_label = extract_field(block, "ISSUE").unwrap_or_default();
+        let specs_raw = extract_field(block, "SPECS").unwrap_or_default();
+        let detail = extract_field(block, "DETAIL").unwrap_or_default();
+
+        if kind_label.is_empty() || detail.is_empty() {
+            continue;
+        }
+
+        let affected_specs = specs_raw
+            .split(',')
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect();
+
+        issues.push(ReportIssue {
+            source: IssueSource::Llm,
+            kind_label,
+            affected_specs,
+            detail,
+            verdict: Verdict::Confirmed,
+        });
+    }
+
+    issues
+}
+
+fn extract_field(block: &str, key: &str) -> Option<String> {
+    for line in block.lines() {
+        if let Some(rest) = line.strip_prefix(&format!("{}:", key)) {
+            let val = rest.trim().to_string();
+            if !val.is_empty() {
+                return Some(val);
+            }
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_llm_response_no_new_issues() {
+        let issues = parse_llm_response("NO_NEW_ISSUES");
+        assert!(issues.is_empty());
+    }
+
+    #[test]
+    fn test_parse_llm_response_single_issue() {
+        let response = "ISSUE: conflicting-source-of-truth\nSPECS: spec_a, spec_b\nDETAIL: DATABASE_URL conflicts between specs\n---";
+        let issues = parse_llm_response(response);
+        assert_eq!(issues.len(), 1);
+        assert_eq!(issues[0].kind_label, "conflicting-source-of-truth");
+        assert!(issues[0].detail.contains("DATABASE_URL"));
+        assert_eq!(issues[0].source, IssueSource::Llm);
+    }
+
+    #[test]
+    fn test_parse_llm_response_empty_is_empty() {
+        let issues = parse_llm_response("");
+        assert!(issues.is_empty());
+    }
+
+    #[test]
+    fn test_build_prompt_contains_prior() {
+        let index = crate::discover::index::SpecIndex { entries: vec![] };
+        let prompt = build_prompt(&index, &[], "prior findings here", 0);
+        assert!(prompt.contains("prior findings here"));
+    }
+
+    #[test]
+    fn test_build_prompt_contains_ai_notice() {
+        let index = crate::discover::index::SpecIndex { entries: vec![] };
+        let prompt = build_prompt(&index, &[], "", 0);
+        assert!(prompt.contains("AI 생성"));
+    }
+}

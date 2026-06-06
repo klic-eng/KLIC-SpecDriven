@@ -1,0 +1,160 @@
+use std::fs;
+use std::path::Path;
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Severity {
+    Critical,
+    High,
+    Medium,
+}
+
+#[derive(Debug, Clone)]
+pub struct DiscoverTemplate {
+    pub name: String,
+    pub maps_to: String,
+    pub severity: Severity,
+    pub pattern: String,
+    pub evidence_flow: String,
+}
+
+pub fn load_templates(dir: &Path) -> Result<Vec<DiscoverTemplate>, String> {
+    let mut templates = Vec::new();
+    let entries = fs::read_dir(dir)
+        .map_err(|e| format!("cannot read template dir {:?}: {}", dir, e))?;
+    for entry in entries.filter_map(|e| e.ok()) {
+        let path = entry.path();
+        if path.extension().and_then(|s| s.to_str()) == Some("md") {
+            let content = fs::read_to_string(&path)
+                .map_err(|e| format!("cannot read {:?}: {}", path, e))?;
+            templates.push(parse_template(&content)?);
+        }
+    }
+    Ok(templates)
+}
+
+pub fn parse_template(content: &str) -> Result<DiscoverTemplate, String> {
+    // Split on YAML front-matter delimiters ---
+    let parts: Vec<&str> = content.splitn(3, "---").collect();
+    if parts.len() < 3 {
+        return Err("template must have --- front-matter delimiters".into());
+    }
+    let front = parts[1];
+    let body = parts[2];
+
+    let name = extract_yaml_field(front, "name")
+        .ok_or("template missing required field: name")?;
+    let maps_to = extract_yaml_field(front, "maps_to")
+        .ok_or("template missing required field: maps_to")?;
+    let severity_str = extract_yaml_field(front, "severity")
+        .ok_or("template missing required field: severity")?;
+
+    let severity = match severity_str.to_uppercase().as_str() {
+        "CRITICAL" => Severity::Critical,
+        "HIGH" => Severity::High,
+        "MEDIUM" => Severity::Medium,
+        other => return Err(format!("unknown severity: {}", other)),
+    };
+
+    let pattern = extract_section(body, "pattern")
+        .ok_or("template missing ## pattern section")?;
+    let evidence_flow = extract_section(body, "evidence_flow")
+        .ok_or("template missing ## evidence_flow section")?;
+
+    Ok(DiscoverTemplate {
+        name,
+        maps_to,
+        severity,
+        pattern,
+        evidence_flow,
+    })
+}
+
+fn extract_yaml_field(front: &str, key: &str) -> Option<String> {
+    for line in front.lines() {
+        if let Some(rest) = line.strip_prefix(&format!("{}:", key)) {
+            return Some(rest.trim().to_string());
+        }
+    }
+    None
+}
+
+fn extract_section(body: &str, section: &str) -> Option<String> {
+    let header = format!("## {}", section);
+    let mut in_section = false;
+    let mut lines = Vec::new();
+    for line in body.lines() {
+        if line.trim() == header {
+            in_section = true;
+            continue;
+        }
+        if in_section {
+            if line.starts_with("## ") {
+                break;
+            }
+            lines.push(line);
+        }
+    }
+    if in_section && !lines.join("").trim().is_empty() {
+        Some(lines.join("\n").trim().to_string())
+    } else {
+        None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fixture_template() -> String {
+        r#"---
+name: conflicting-source-of-truth
+maps_to: K-INV-001
+severity: CRITICAL
+---
+## pattern
+동일 설정/데이터/요구사항 ID가 둘 이상의 스펙에 서로 다른 값으로 존재한다.
+
+## evidence_flow
+① 모든 스펙에서 요구사항 ID·데이터 정의·tier 추출
+② 동일 키가 복수 스펙에 등장하는지 매칭
+③ 값/소유자/데드라인 충돌 여부 확인 → 충돌 시 이슈 생성
+"#
+        .to_string()
+    }
+
+    #[test]
+    fn test_parse_template_name() {
+        let t = parse_template(&fixture_template()).unwrap();
+        assert_eq!(t.name, "conflicting-source-of-truth");
+    }
+
+    #[test]
+    fn test_parse_template_maps_to() {
+        let t = parse_template(&fixture_template()).unwrap();
+        assert_eq!(t.maps_to, "K-INV-001");
+    }
+
+    #[test]
+    fn test_parse_template_severity_critical() {
+        let t = parse_template(&fixture_template()).unwrap();
+        assert_eq!(t.severity, Severity::Critical);
+    }
+
+    #[test]
+    fn test_parse_template_pattern_nonempty() {
+        let t = parse_template(&fixture_template()).unwrap();
+        assert!(!t.pattern.trim().is_empty());
+    }
+
+    #[test]
+    fn test_parse_template_evidence_flow_nonempty() {
+        let t = parse_template(&fixture_template()).unwrap();
+        assert!(!t.evidence_flow.trim().is_empty());
+    }
+
+    #[test]
+    fn test_parse_template_missing_field_error() {
+        let bad = "---\nname: only-name\n---\n## pattern\nfoo\n";
+        assert!(parse_template(bad).is_err());
+    }
+}
