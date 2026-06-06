@@ -1,0 +1,529 @@
+findings = []
+
+[meta]
+spec_id = "spec-cross-discovery"
+version = "1.0.0"
+
+[[artifacts]]
+path = "GIDO/src/cli.rs"
+kind = "requirement:requirement_id=G-SFR-DISC-000:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "requirement:requirement_id=G-SFR-DISC-000:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "requirement:requirement_id=G-SFR-DISC-000:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "requirement:requirement_id=G-SFR-DISC-000:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/cli.rs"
+kind = "requirement:requirement_id=G-SFR-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "requirement:requirement_id=G-SFR-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "requirement:requirement_id=G-SFR-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "requirement:requirement_id=G-SFR-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/cli.rs"
+kind = "requirement:requirement_id=G-SFR-DISC-002:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "requirement:requirement_id=G-SFR-DISC-002:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "requirement:requirement_id=G-SFR-DISC-002:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "requirement:requirement_id=G-SFR-DISC-002:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/cli.rs"
+kind = "requirement:requirement_id=G-SFR-DISC-003:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "requirement:requirement_id=G-SFR-DISC-003:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "requirement:requirement_id=G-SFR-DISC-003:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "requirement:requirement_id=G-SFR-DISC-003:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/cli.rs"
+kind = "requirement:requirement_id=G-SFR-DISC-004:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "requirement:requirement_id=G-SFR-DISC-004:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "requirement:requirement_id=G-SFR-DISC-004:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "requirement:requirement_id=G-SFR-DISC-004:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/cli.rs"
+kind = "requirement:requirement_id=G-SFR-DISC-005:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "requirement:requirement_id=G-SFR-DISC-005:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "requirement:requirement_id=G-SFR-DISC-005:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "requirement:requirement_id=G-SFR-DISC-005:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/cli.rs"
+kind = "requirement:requirement_id=G-COR-CONST-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "requirement:requirement_id=G-COR-CONST-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "requirement:requirement_id=G-COR-CONST-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "requirement:requirement_id=G-COR-CONST-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/cli.rs"
+kind = "requirement:requirement_id=G-SFR-DISC-010:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "requirement:requirement_id=G-SFR-DISC-010:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "requirement:requirement_id=G-SFR-DISC-010:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "requirement:requirement_id=G-SFR-DISC-010:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/src/cli.rs"
+kind = "requirement:requirement_id=G-SFR-DISC-011:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "requirement:requirement_id=G-SFR-DISC-011:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "requirement:requirement_id=G-SFR-DISC-011:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "requirement:requirement_id=G-SFR-DISC-011:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/src/cli.rs"
+kind = "requirement:requirement_id=G-SFR-DISC-012:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "requirement:requirement_id=G-SFR-DISC-012:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "requirement:requirement_id=G-SFR-DISC-012:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "requirement:requirement_id=G-SFR-DISC-012:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/src/cli.rs"
+kind = "requirement:requirement_id=G-PER-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "requirement:requirement_id=G-PER-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "requirement:requirement_id=G-PER-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "requirement:requirement_id=G-PER-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/cli.rs"
+kind = "requirement:requirement_id=G-QUR-DISC-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "requirement:requirement_id=G-QUR-DISC-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "requirement:requirement_id=G-QUR-DISC-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "requirement:requirement_id=G-QUR-DISC-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[artifacts]]
+path = "GIDO/src/cli.rs"
+kind = "requirement:requirement_id=G-COR-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "requirement:requirement_id=G-COR-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "requirement:requirement_id=G-COR-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "requirement:requirement_id=G-COR-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/cli.rs"
+kind = "requirement:requirement_id=G-SER-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "requirement:requirement_id=G-SER-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "requirement:requirement_id=G-SER-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "requirement:requirement_id=G-SER-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/cli.rs"
+kind = "requirement:requirement_id=G-COR-DISC-002:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "requirement:requirement_id=G-COR-DISC-002:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "requirement:requirement_id=G-COR-DISC-002:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "requirement:requirement_id=G-COR-DISC-002:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/cli.rs"
+kind = "requirement:requirement_id=G-SEC-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "requirement:requirement_id=G-SEC-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "requirement:requirement_id=G-SEC-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[artifacts]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "requirement:requirement_id=G-SEC-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/cli.rs"
+kind = "trace:requirement_id=G-SFR-DISC-000:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "trace:requirement_id=G-SFR-DISC-000:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "trace:requirement_id=G-SFR-DISC-000:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "trace:requirement_id=G-SFR-DISC-000:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/cli.rs"
+kind = "trace:requirement_id=G-SFR-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "trace:requirement_id=G-SFR-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "trace:requirement_id=G-SFR-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "trace:requirement_id=G-SFR-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/cli.rs"
+kind = "trace:requirement_id=G-SFR-DISC-002:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "trace:requirement_id=G-SFR-DISC-002:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "trace:requirement_id=G-SFR-DISC-002:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "trace:requirement_id=G-SFR-DISC-002:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/cli.rs"
+kind = "trace:requirement_id=G-SFR-DISC-003:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "trace:requirement_id=G-SFR-DISC-003:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "trace:requirement_id=G-SFR-DISC-003:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "trace:requirement_id=G-SFR-DISC-003:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/cli.rs"
+kind = "trace:requirement_id=G-SFR-DISC-004:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "trace:requirement_id=G-SFR-DISC-004:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "trace:requirement_id=G-SFR-DISC-004:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "trace:requirement_id=G-SFR-DISC-004:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/cli.rs"
+kind = "trace:requirement_id=G-SFR-DISC-005:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "trace:requirement_id=G-SFR-DISC-005:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "trace:requirement_id=G-SFR-DISC-005:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "trace:requirement_id=G-SFR-DISC-005:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/cli.rs"
+kind = "trace:requirement_id=G-COR-CONST-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "trace:requirement_id=G-COR-CONST-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "trace:requirement_id=G-COR-CONST-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "trace:requirement_id=G-COR-CONST-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/cli.rs"
+kind = "trace:requirement_id=G-SFR-DISC-010:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "trace:requirement_id=G-SFR-DISC-010:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "trace:requirement_id=G-SFR-DISC-010:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "trace:requirement_id=G-SFR-DISC-010:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/src/cli.rs"
+kind = "trace:requirement_id=G-SFR-DISC-011:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "trace:requirement_id=G-SFR-DISC-011:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "trace:requirement_id=G-SFR-DISC-011:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "trace:requirement_id=G-SFR-DISC-011:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/src/cli.rs"
+kind = "trace:requirement_id=G-SFR-DISC-012:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "trace:requirement_id=G-SFR-DISC-012:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "trace:requirement_id=G-SFR-DISC-012:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "trace:requirement_id=G-SFR-DISC-012:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/src/cli.rs"
+kind = "trace:requirement_id=G-PER-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "trace:requirement_id=G-PER-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "trace:requirement_id=G-PER-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "trace:requirement_id=G-PER-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/cli.rs"
+kind = "trace:requirement_id=G-QUR-DISC-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "trace:requirement_id=G-QUR-DISC-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "trace:requirement_id=G-QUR-DISC-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "trace:requirement_id=G-QUR-DISC-001:tier=core:max_tier=core:requirement_tier=core"
+
+[[tests]]
+path = "GIDO/src/cli.rs"
+kind = "trace:requirement_id=G-COR-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "trace:requirement_id=G-COR-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "trace:requirement_id=G-COR-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "trace:requirement_id=G-COR-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/cli.rs"
+kind = "trace:requirement_id=G-SER-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "trace:requirement_id=G-SER-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "trace:requirement_id=G-SER-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "trace:requirement_id=G-SER-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/cli.rs"
+kind = "trace:requirement_id=G-COR-DISC-002:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "trace:requirement_id=G-COR-DISC-002:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "trace:requirement_id=G-COR-DISC-002:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "trace:requirement_id=G-COR-DISC-002:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/cli.rs"
+kind = "trace:requirement_id=G-SEC-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/commands/analyze.rs"
+kind = "trace:requirement_id=G-SEC-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "GIDO/src/commands/spec/validate.rs"
+kind = "trace:requirement_id=G-SEC-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[[tests]]
+path = "docs/plans/TIDE-SPEC-CROSS-DISCOVERY.md"
+kind = "trace:requirement_id=G-SEC-DISC-001:tier=core:max_tier=core:requirement_tier=mvp"
+
+[constraints]
+forbidden_paths = []
+
+[whitelist]
+extensions = []
+paths = []
+
+[verification]
+passed = true
+summary = "generated from requirements.md; tier=core; max_tier=core"
+findings = []
