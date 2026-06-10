@@ -134,6 +134,10 @@ struct ConstitutionResult {
     warnings: Vec<String>,
 }
 
+fn json_pretty_string<T: Serialize>(value: &T) -> Result<String, String> {
+    serde_json::to_string_pretty(value).map_err(|e| format!("JSON 직렬화 실패: {}", e))
+}
+
 /// 스펙 메타데이터
 #[derive(Debug, Clone)]
 struct SpecMetadata {
@@ -412,16 +416,13 @@ fn handle_constitution(
 
     if specs.is_empty() {
         if json {
-            println!(
-                "{}",
-                serde_json::to_string_pretty(&ConstitutionResult {
-                    specs_checked: 0,
-                    compliance_rate: 100.0,
-                    violations: vec![],
-                    warnings: vec!["등록된 스펙이 없습니다.".to_string()],
-                })
-                .unwrap()
-            );
+            let result = ConstitutionResult {
+                specs_checked: 0,
+                compliance_rate: 100.0,
+                violations: vec![],
+                warnings: vec!["등록된 스펙이 없습니다.".to_string()],
+            };
+            println!("{}", json_pretty_string(&result)?);
         } else {
             println!("\n  {} 등록된 스펙이 없습니다.", "ℹ️".blue());
         }
@@ -575,7 +576,7 @@ fn handle_constitution(
 
     // JSON 출력
     if json {
-        println!("{}", serde_json::to_string_pretty(&result).unwrap());
+        println!("{}", json_pretty_string(&result)?);
         return Ok(());
     }
 
@@ -1033,4 +1034,23 @@ fn chrono_lite() -> String {
         .unwrap_or_default();
     let secs = duration.as_secs();
     format!("{}", secs)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn json_pretty_string_serializes_constitution_result() {
+        let result = ConstitutionResult {
+            specs_checked: 1,
+            compliance_rate: 100.0,
+            violations: vec![],
+            warnings: vec![],
+        };
+
+        let json = json_pretty_string(&result).expect("constitution result should serialize");
+
+        assert!(json.contains("\"specs_checked\": 1"));
+    }
 }
