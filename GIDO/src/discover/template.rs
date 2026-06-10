@@ -1,5 +1,8 @@
 use std::fs;
 use std::path::Path;
+use std::sync::OnceLock;
+
+use regex::Regex;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Severity {
@@ -19,15 +22,19 @@ pub struct DiscoverTemplate {
 
 pub fn load_templates(dir: &Path) -> Result<Vec<DiscoverTemplate>, String> {
     let mut templates = Vec::new();
-    let entries = fs::read_dir(dir)
-        .map_err(|e| format!("cannot read template dir {:?}: {}", dir, e))?;
-    for entry in entries.filter_map(|e| e.ok()) {
-        let path = entry.path();
-        if path.extension().and_then(|s| s.to_str()) == Some("md") {
-            let content = fs::read_to_string(&path)
-                .map_err(|e| format!("cannot read {:?}: {}", path, e))?;
-            templates.push(parse_template(&content)?);
-        }
+    let entries =
+        fs::read_dir(dir).map_err(|e| format!("cannot read template dir {:?}: {}", dir, e))?;
+    let mut paths: Vec<_> = entries
+        .filter_map(|e| e.ok())
+        .map(|entry| entry.path())
+        .filter(|path| path.extension().and_then(|s| s.to_str()) == Some("md"))
+        .collect();
+    paths.sort();
+
+    for path in paths {
+        let content =
+            fs::read_to_string(&path).map_err(|e| format!("cannot read {:?}: {}", path, e))?;
+        templates.push(parse_template(&content).map_err(|e| format!("{}: {}", path.display(), e))?);
     }
     Ok(templates)
 }
@@ -41,12 +48,12 @@ pub fn parse_template(content: &str) -> Result<DiscoverTemplate, String> {
     let front = parts[1];
     let body = parts[2];
 
-    let name = extract_yaml_field(front, "name")
-        .ok_or("template missing required field: name")?;
-    let maps_to = extract_yaml_field(front, "maps_to")
-        .ok_or("template missing required field: maps_to")?;
-    let severity_str = extract_yaml_field(front, "severity")
-        .ok_or("template missing required field: severity")?;
+    let name = extract_yaml_field(front, "name").ok_or("template missing required field: name")?;
+    let maps_to =
+        extract_yaml_field(front, "maps_to").ok_or("template missing required field: maps_to")?;
+    validate_maps_to(&maps_to)?;
+    let severity_str =
+        extract_yaml_field(front, "severity").ok_or("template missing required field: severity")?;
 
     let severity = match severity_str.to_uppercase().as_str() {
         "CRITICAL" => Severity::Critical,
@@ -55,10 +62,11 @@ pub fn parse_template(content: &str) -> Result<DiscoverTemplate, String> {
         other => return Err(format!("unknown severity: {}", other)),
     };
 
-    let pattern = extract_section(body, "pattern")
-        .ok_or("template missing ## pattern section")?;
+    let pattern = extract_section(body, "pattern").ok_or("template missing ## pattern section")?;
     let evidence_flow = extract_section(body, "evidence_flow")
         .ok_or("template missing ## evidence_flow section")?;
+    validate_no_norm_redefinition(&pattern)?;
+    validate_no_norm_redefinition(&evidence_flow)?;
 
     Ok(DiscoverTemplate {
         name,
@@ -67,6 +75,39 @@ pub fn parse_template(content: &str) -> Result<DiscoverTemplate, String> {
         pattern,
         evidence_flow,
     })
+}
+
+fn validate_maps_to(maps_to: &str) -> Result<(), String> {
+    static RULE_ID_RE: OnceLock<Regex> = OnceLock::new();
+    let re = RULE_ID_RE.get_or_init(|| {
+        Regex::new(r"^K-[A-Z0-9]+(?:[-_][A-Z0-9]+)+$").expect("valid rule id regex")
+    });
+
+    if re.is_match(maps_to.trim()) {
+        Ok(())
+    } else {
+        Err(format!(
+            "maps_to must reference a Constitution rule id, got: {}",
+            maps_to
+        ))
+    }
+}
+
+fn validate_no_norm_redefinition(section: &str) -> Result<(), String> {
+    static NORMATIVE_RE: OnceLock<Regex> = OnceLock::new();
+    let re = NORMATIVE_RE.get_or_init(|| {
+        Regex::new(r"(?i)\bMUST\b|\bSHALL\b|\bSHOULD\b|\bMAY\b|반드시|해야 한다|금지|절대")
+            .expect("valid normative keyword regex")
+    });
+
+    if let Some(found) = re.find(section) {
+        Err(format!(
+            "template body must not redefine norms; use maps_to instead (found '{}')",
+            found.as_str()
+        ))
+    } else {
+        Ok(())
+    }
 }
 
 fn extract_yaml_field(front: &str, key: &str) -> Option<String> {
@@ -122,6 +163,23 @@ severity: CRITICAL
         .to_string()
     }
 
+    fn template_with_name(name: &str) -> String {
+        format!(
+            r#"---
+name: {name}
+maps_to: K-INV-001
+severity: HIGH
+---
+## pattern
+교차 이슈 후보를 찾는다.
+
+## evidence_flow
+① 관련 스펙을 모은다.
+② 증거를 비교한다.
+"#
+        )
+    }
+
     #[test]
     fn test_parse_template_name() {
         let t = parse_template(&fixture_template()).unwrap();
@@ -156,5 +214,57 @@ severity: CRITICAL
     fn test_parse_template_missing_field_error() {
         let bad = "---\nname: only-name\n---\n## pattern\nfoo\n";
         assert!(parse_template(bad).is_err());
+    }
+
+    #[test]
+    fn test_parse_template_rejects_invalid_maps_to() {
+        let bad = r#"---
+name: bad-template
+maps_to: local-rule
+severity: HIGH
+---
+## pattern
+foo
+
+## evidence_flow
+bar
+"#;
+
+        assert!(parse_template(bad).is_err());
+    }
+
+    #[test]
+    fn test_parse_template_rejects_norm_redefinition() {
+        let bad = r#"---
+name: bad-template
+maps_to: K-INV-001
+severity: HIGH
+---
+## pattern
+시스템은 새 규칙을 반드시 따라야 한다.
+
+## evidence_flow
+bar
+"#;
+
+        let err = parse_template(bad).unwrap_err();
+        assert!(err.contains("must not redefine norms"));
+    }
+
+    #[test]
+    fn test_load_templates_is_deterministic_by_path() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("b.md"), template_with_name("b-template")).unwrap();
+        std::fs::write(dir.path().join("a.md"), template_with_name("a-template")).unwrap();
+
+        let templates = load_templates(dir.path()).unwrap();
+
+        assert_eq!(
+            templates
+                .iter()
+                .map(|template| template.name.as_str())
+                .collect::<Vec<_>>(),
+            vec!["a-template", "b-template"]
+        );
     }
 }
