@@ -8,6 +8,12 @@ use axum::response::Json;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
+const CONSTITUTION_RULE_BLOCK_PATTERN: &str = r#"(?m)^\[\[chapter_(\d+)\.rules\]\]\s*\n(?:.*\n)*?id\s*=\s*"([^"]+)".*\n(?:.*\n)*?rule\s*=\s*"([^"]+)".*\n(?:.*\n)*?severity\s*=\s*"([^"]+)""#;
+
+fn compile_constitution_handler_regex(pattern: &str) -> Result<regex::Regex, regex::Error> {
+    regex::Regex::new(pattern)
+}
+
 /// Constitution handler - returns real compliance status
 pub async fn constitution_handler() -> Json<ConstitutionResponse> {
     let constitution_path = find_constitution_path();
@@ -150,9 +156,9 @@ fn parse_constitution_rules(path: &Option<PathBuf>) -> Vec<ConstitutionRule> {
     let mut rules = Vec::new();
 
     // Parse [[chapter_X.rules]] blocks with regex
-    let rule_re = regex::Regex::new(
-        r#"(?m)^\[\[chapter_(\d+)\.rules\]\]\s*\n(?:.*\n)*?id\s*=\s*"([^"]+)".*\n(?:.*\n)*?rule\s*=\s*"([^"]+)".*\n(?:.*\n)*?severity\s*=\s*"([^"]+)""#
-    ).unwrap();
+    let Ok(rule_re) = compile_constitution_handler_regex(CONSTITUTION_RULE_BLOCK_PATTERN) else {
+        return parse_constitution_simple(&content);
+    };
 
     // Category mapping
     let chapter_categories: HashMap<&str, &str> = [
@@ -325,4 +331,42 @@ fn get_default_rules() -> Vec<ConstitutionRule> {
             compliant: true,
         },
     ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn constitution_rule_block_pattern_compiles() {
+        assert!(compile_constitution_handler_regex(CONSTITUTION_RULE_BLOCK_PATTERN).is_ok());
+    }
+
+    #[test]
+    fn compile_constitution_handler_regex_reports_invalid_patterns() {
+        let err = compile_constitution_handler_regex("(").unwrap_err();
+
+        assert!(!err.to_string().is_empty());
+    }
+
+    #[test]
+    fn parse_constitution_rules_reads_rule_blocks() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("constitution.toml");
+        std::fs::write(
+            &path,
+            r#"[[chapter_9.rules]]
+id = "K-TDD-001"
+rule = "테스트를 먼저 작성한다"
+severity = "critical"
+"#,
+        )
+        .unwrap();
+
+        let rules = parse_constitution_rules(&Some(path));
+
+        assert_eq!(rules.len(), 1);
+        assert_eq!(rules[0].id, "K-TDD-001");
+        assert_eq!(rules[0].severity, "critical");
+    }
 }
