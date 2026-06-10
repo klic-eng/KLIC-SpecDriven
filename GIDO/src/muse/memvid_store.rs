@@ -15,6 +15,7 @@ use memvid_core::{
 use std::io::Read;
 use std::num::NonZeroU64;
 use std::path::PathBuf;
+use std::time::Duration;
 
 use crate::muse::scope_index::ScopeIndex;
 
@@ -92,7 +93,7 @@ impl MuseStore {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
-        let mut mem = Memvid::create(&path).map_err(|e| e.to_string())?;
+        let mut mem = memvid_with_lock_retry(|| Memvid::create(&path))?;
         Self::apply_local_ticket(&mut mem);
         Ok(Self {
             inner: tokio::sync::Mutex::new(mem),
@@ -103,7 +104,7 @@ impl MuseStore {
 
     /// Open an existing `.muse` file for read/write
     pub fn open(path: PathBuf) -> Result<Self, String> {
-        let mut mem = Memvid::open(&path).map_err(|e| e.to_string())?;
+        let mut mem = memvid_with_lock_retry(|| Memvid::open(&path))?;
         Self::apply_local_ticket(&mut mem);
 
         // Build ScopeIndex from existing data
@@ -429,6 +430,35 @@ impl MuseStore {
     pub fn file_size(&self) -> u64 {
         std::fs::metadata(&self.path).map(|m| m.len()).unwrap_or(0)
     }
+}
+
+fn memvid_with_lock_retry<F, E>(mut op: F) -> Result<Memvid, String>
+where
+    F: FnMut() -> Result<Memvid, E>,
+    E: ToString,
+{
+    const ATTEMPTS: u64 = 8;
+
+    for attempt in 0..ATTEMPTS {
+        match op() {
+            Ok(mem) => return Ok(mem),
+            Err(err) => {
+                let msg = err.to_string();
+                if !is_lock_busy_error(&msg) || attempt + 1 == ATTEMPTS {
+                    return Err(msg);
+                }
+                std::thread::sleep(Duration::from_millis(25 * (attempt + 1)));
+            }
+        }
+    }
+
+    unreachable!("retry loop either returns a Memvid or the final error")
+}
+
+fn is_lock_busy_error(message: &str) -> bool {
+    message.contains("LockBusy")
+        || message.contains("Failed to acquire Lockfile")
+        || message.contains("Failed to acquire index lock")
 }
 
 /// Helper: build SearchRequest with common defaults

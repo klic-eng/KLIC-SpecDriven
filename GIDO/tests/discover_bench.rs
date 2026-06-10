@@ -192,6 +192,12 @@ fn test_deterministic_detector_matches_labeled_fixtures() {
         unexpected.is_empty(),
         "detector produced unlabeled issues: {unexpected:#?}"
     );
+    assert!(
+        detected
+            .iter()
+            .all(|issue| issue.detail.contains("requirements.md:")),
+        "all deterministic fixture issues must cite requirements.md line evidence: {detected:#?}"
+    );
 }
 
 // Phase 0 Gate: each labeled issue's spec paths must correspond to existing fixtures

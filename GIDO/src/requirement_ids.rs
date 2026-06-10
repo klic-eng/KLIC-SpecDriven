@@ -14,39 +14,56 @@ pub fn extract_first_requirement_id(text: &str) -> Option<String> {
         .map(|m| m.as_str().to_string())
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RequirementIdOccurrence {
+    pub id: String,
+    pub line: usize,
+}
+
 pub fn extract_requirement_ids_from_spec(content: &str) -> Vec<String> {
     let mut ids = Vec::new();
     let mut seen = HashSet::new();
 
-    for raw_line in content.lines() {
+    for occurrence in extract_requirement_id_occurrences_from_spec(content) {
+        if seen.insert(occurrence.id.clone()) {
+            ids.push(occurrence.id);
+        }
+    }
+
+    ids
+}
+
+pub fn extract_requirement_id_occurrences_from_spec(content: &str) -> Vec<RequirementIdOccurrence> {
+    let mut occurrences = Vec::new();
+
+    for (line_idx, raw_line) in content.lines().enumerate() {
         let line = raw_line.trim();
-        if line.is_empty() {
+        if !is_requirement_context_line(line) {
             continue;
         }
 
-        let is_requirement_context = line.contains("**[")
+        for m in requirement_id_regex().find_iter(line) {
+            occurrences.push(RequirementIdOccurrence {
+                id: m.as_str().to_string(),
+                line: line_idx + 1,
+            });
+        }
+    }
+
+    occurrences
+}
+
+fn is_requirement_context_line(line: &str) -> bool {
+    !line.is_empty()
+        && (line.contains("**[")
             || line.contains("id:")
-            || line.starts_with("|")
+            || line.starts_with('|')
             || line.starts_with("### ")
             || line.contains("🟢")
             || line.contains("🔵")
             || line.contains("🟡")
             || line.contains("🔴")
-            || line.contains("✅");
-
-        if !is_requirement_context {
-            continue;
-        }
-
-        for m in requirement_id_regex().find_iter(line) {
-            let id = m.as_str().to_string();
-            if seen.insert(id.clone()) {
-                ids.push(id);
-            }
-        }
-    }
-
-    ids
+            || line.contains("✅"))
 }
 
 #[cfg(test)]
@@ -74,6 +91,30 @@ WHEN 사용자가 로그인하면 시스템은 MUST 세션을 생성한다.
                 "G-COR-CONST-001".to_string(),
                 "G-SER-SEC-010".to_string(),
                 "G-DAR-USER-002".to_string(),
+            ]
+        );
+    }
+
+    #[test]
+    fn extracts_requirement_id_occurrence_lines() {
+        let content = r#"
+intro G-SFR-IGNORED-001
+🟢 **[G-SFR-AUTH-001]** MVP
+WHEN 사용자가 로그인하면 시스템은 MUST 세션을 생성한다.
+| G-SER-SEC-010 | 🟡 Product | SHOULD |
+"#;
+
+        assert_eq!(
+            extract_requirement_id_occurrences_from_spec(content),
+            vec![
+                RequirementIdOccurrence {
+                    id: "G-SFR-AUTH-001".to_string(),
+                    line: 3,
+                },
+                RequirementIdOccurrence {
+                    id: "G-SER-SEC-010".to_string(),
+                    line: 5,
+                },
             ]
         );
     }

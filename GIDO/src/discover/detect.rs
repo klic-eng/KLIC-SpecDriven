@@ -16,6 +16,13 @@ pub struct DetectedIssue {
     pub detail: String,
 }
 
+#[derive(Debug, Clone, Copy)]
+struct LocatedValue<'a> {
+    value: &'a str,
+    path: &'a str,
+    line: Option<usize>,
+}
+
 pub fn detect_deterministic(index: &SpecIndex) -> Vec<DetectedIssue> {
     let mut issues = Vec::new();
     issues.extend(detect_duplicate_ids(index));
@@ -27,16 +34,21 @@ pub fn detect_deterministic(index: &SpecIndex) -> Vec<DetectedIssue> {
 
 fn detect_duplicate_ids(index: &SpecIndex) -> Vec<DetectedIssue> {
     // Map req_id → list of spec paths that define it
-    let mut id_to_specs: HashMap<&str, Vec<&str>> = HashMap::new();
+    let mut id_to_specs: HashMap<&str, Vec<(&str, Option<usize>)>> = HashMap::new();
     for entry in &index.entries {
         for id in &entry.req_ids {
             if is_reusable_governance_requirement_id(id) {
                 continue;
             }
+            let line = entry
+                .req_id_lines
+                .get(id)
+                .and_then(|lines| lines.first())
+                .copied();
             id_to_specs
                 .entry(id.as_str())
                 .or_default()
-                .push(&entry.path);
+                .push((entry.path.as_str(), line));
         }
     }
 
@@ -45,12 +57,12 @@ fn detect_duplicate_ids(index: &SpecIndex) -> Vec<DetectedIssue> {
         .filter(|(_, specs)| specs.len() > 1)
         .map(|(id, specs)| DetectedIssue {
             kind: IssueKind::DuplicateReqId,
-            affected_specs: specs.iter().map(|s| s.to_string()).collect(),
+            affected_specs: specs.iter().map(|(path, _)| path.to_string()).collect(),
             detail: format!(
                 "Requirement ID '{}' is defined in {} specs: {}",
                 id,
                 specs.len(),
-                specs.join(", ")
+                format_locations(&specs)
             ),
         })
         .collect()
@@ -62,13 +74,18 @@ fn is_reusable_governance_requirement_id(id: &str) -> bool {
 
 fn detect_conflicting_sources(index: &SpecIndex) -> Vec<DetectedIssue> {
     // Map key → Vec<(value, spec_path)>
-    let mut key_to_values: HashMap<&str, Vec<(&str, &str)>> = HashMap::new();
+    let mut key_to_values: HashMap<&str, Vec<LocatedValue<'_>>> = HashMap::new();
     for entry in &index.entries {
         for (k, v) in &entry.defined_keys {
+            let line = entry.defined_key_lines.get(k).copied();
             key_to_values
                 .entry(k.as_str())
                 .or_default()
-                .push((v.as_str(), entry.path.as_str()));
+                .push(LocatedValue {
+                    value: v.as_str(),
+                    path: entry.path.as_str(),
+                    line,
+                });
         }
     }
 
@@ -76,12 +93,24 @@ fn detect_conflicting_sources(index: &SpecIndex) -> Vec<DetectedIssue> {
         .into_iter()
         .filter(|(_, vals)| {
             // conflict = same key, different values across specs
-            let first = vals[0].0;
-            vals.len() > 1 && vals.iter().any(|(v, _)| *v != first)
+            let first = vals[0].value;
+            vals.len() > 1 && vals.iter().any(|located| located.value != first)
         })
         .map(|(key, vals)| {
-            let specs: Vec<String> = vals.iter().map(|(_, p)| p.to_string()).collect();
-            let value_summary: Vec<String> = vals.iter().map(|(v, _)| v.to_string()).collect();
+            let specs: Vec<String> = vals
+                .iter()
+                .map(|located| located.path.to_string())
+                .collect();
+            let value_summary: Vec<String> = vals
+                .iter()
+                .map(|located| {
+                    format!(
+                        "{} @ {}",
+                        located.value,
+                        format_location(located.path, located.line)
+                    )
+                })
+                .collect();
             DetectedIssue {
                 kind: IssueKind::ConflictingSource,
                 affected_specs: specs,
@@ -117,15 +146,17 @@ fn detect_tier_inconsistencies(index: &SpecIndex) -> Vec<DetectedIssue> {
             };
 
             if source_rank < target_rank {
+                let dependency_line = entry.referenced_spec_lines.get(referenced).copied();
                 issues.push(DetectedIssue {
                     kind: IssueKind::TierInconsistency,
                     affected_specs: vec![entry.path.clone(), target.path.clone()],
                     detail: format!(
-                        "Spec '{}' ({}) depends on '{}' ({}), which is a later tier",
+                        "Spec '{}' ({}) depends on '{}' ({}) at {}, which is a later tier",
                         entry.spec_id,
                         entry.tier.as_deref().unwrap_or("unknown"),
                         target.spec_id,
-                        target.tier.as_deref().unwrap_or("unknown")
+                        target.tier.as_deref().unwrap_or("unknown"),
+                        format_location(&entry.path, dependency_line)
                     ),
                 });
             }
@@ -136,27 +167,41 @@ fn detect_tier_inconsistencies(index: &SpecIndex) -> Vec<DetectedIssue> {
 }
 
 fn detect_deadline_mismatches(index: &SpecIndex) -> Vec<DetectedIssue> {
-    let mut key_to_values: HashMap<&str, Vec<(&str, &str)>> = HashMap::new();
+    let mut key_to_values: HashMap<&str, Vec<LocatedValue<'_>>> = HashMap::new();
     for entry in &index.entries {
         for (key, value) in &entry.schedule_values {
+            let line = entry.schedule_value_lines.get(key).copied();
             key_to_values
                 .entry(key.as_str())
                 .or_default()
-                .push((value.as_str(), entry.path.as_str()));
+                .push(LocatedValue {
+                    value: value.as_str(),
+                    path: entry.path.as_str(),
+                    line,
+                });
         }
     }
 
     key_to_values
         .into_iter()
         .filter(|(_, vals)| {
-            let unique_values: HashSet<&str> = vals.iter().map(|(value, _)| *value).collect();
+            let unique_values: HashSet<&str> = vals.iter().map(|located| located.value).collect();
             vals.len() > 1 && unique_values.len() > 1
         })
         .map(|(key, vals)| {
-            let specs: Vec<String> = vals.iter().map(|(_, path)| path.to_string()).collect();
+            let specs: Vec<String> = vals
+                .iter()
+                .map(|located| located.path.to_string())
+                .collect();
             let value_summary: Vec<String> = vals
                 .iter()
-                .map(|(value, path)| format!("{} @ {}", value, path))
+                .map(|located| {
+                    format!(
+                        "{} @ {}",
+                        located.value,
+                        format_location(located.path, located.line)
+                    )
+                })
                 .collect();
             DetectedIssue {
                 kind: IssueKind::DeadlineMismatch,
@@ -169,6 +214,21 @@ fn detect_deadline_mismatches(index: &SpecIndex) -> Vec<DetectedIssue> {
             }
         })
         .collect()
+}
+
+fn format_locations(locations: &[(&str, Option<usize>)]) -> String {
+    locations
+        .iter()
+        .map(|(path, line)| format_location(path, *line))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+fn format_location(path: &str, line: Option<usize>) -> String {
+    match line {
+        Some(line) => format!("{path}:{line}"),
+        None => path.to_string(),
+    }
 }
 
 fn tier_rank(tier: &str) -> Option<u8> {
@@ -203,6 +263,11 @@ mod tests {
             dup.unwrap().detail.contains("G-SFR-AUTH-001"),
             "detail should mention the ID"
         );
+        assert!(
+            dup.unwrap().detail.contains("requirements.md:15"),
+            "detail should include line references: {}",
+            dup.unwrap().detail
+        );
     }
 
     #[test]
@@ -227,6 +292,11 @@ mod tests {
         assert!(
             conflict.unwrap().detail.contains("DATABASE_URL"),
             "detail should mention key name"
+        );
+        assert!(
+            conflict.unwrap().detail.contains("requirements.md:17"),
+            "detail should include line references: {}",
+            conflict.unwrap().detail
         );
     }
 
@@ -257,6 +327,11 @@ mod tests {
                 && tier_issue.unwrap().detail.contains("future-identity"),
             "detail should mention both specs"
         );
+        assert!(
+            tier_issue.unwrap().detail.contains("requirements.md:13"),
+            "detail should include dependency line reference: {}",
+            tier_issue.unwrap().detail
+        );
     }
 
     #[test]
@@ -276,6 +351,14 @@ mod tests {
                 .detail
                 .contains("release_m1_deadline"),
             "detail should mention schedule key"
+        );
+        assert!(
+            deadline_issue
+                .unwrap()
+                .detail
+                .contains("requirements.md:13"),
+            "detail should include line references: {}",
+            deadline_issue.unwrap().detail
         );
     }
 }

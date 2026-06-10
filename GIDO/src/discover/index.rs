@@ -7,9 +7,13 @@ pub struct SpecEntry {
     pub spec_id: String,
     pub path: String,
     pub req_ids: Vec<String>,
+    pub req_id_lines: HashMap<String, Vec<usize>>,
     pub defined_keys: HashMap<String, String>,
+    pub defined_key_lines: HashMap<String, usize>,
     pub referenced_specs: Vec<String>,
+    pub referenced_spec_lines: HashMap<String, usize>,
     pub schedule_values: HashMap<String, String>,
+    pub schedule_value_lines: HashMap<String, usize>,
     pub tier: Option<String>,
     content: String,
 }
@@ -57,17 +61,21 @@ fn parse_spec_entry(content: &str, path: &Path) -> SpecEntry {
     });
 
     let tier = extract_front_matter_field(content, "tier");
-    let req_ids = extract_requirement_ids(content);
-    let defined_keys = extract_defined_keys(content);
-    let schedule_values = extract_schedule_values(content);
+    let (req_ids, req_id_lines) = extract_requirement_ids(content);
+    let (defined_keys, defined_key_lines) = extract_defined_keys(content);
+    let (schedule_values, schedule_value_lines) = extract_schedule_values(content);
 
     SpecEntry {
         spec_id,
         path: path.to_string_lossy().to_string(),
         req_ids,
+        req_id_lines,
         defined_keys,
+        defined_key_lines,
         referenced_specs: Vec::new(),
+        referenced_spec_lines: HashMap::new(),
         schedule_values,
+        schedule_value_lines,
         tier,
         content: content.to_string(),
     }
@@ -89,53 +97,61 @@ fn extract_front_matter_field(content: &str, key: &str) -> Option<String> {
     None
 }
 
-fn extract_requirement_ids(content: &str) -> Vec<String> {
-    crate::requirement_ids::extract_requirement_ids_from_spec(content)
+fn extract_requirement_ids(content: &str) -> (Vec<String>, HashMap<String, Vec<usize>>) {
+    let mut ids = Vec::new();
+    let mut lines: HashMap<String, Vec<usize>> = HashMap::new();
+    let mut seen = HashSet::new();
+
+    for occurrence in crate::requirement_ids::extract_requirement_id_occurrences_from_spec(content)
+    {
+        lines
+            .entry(occurrence.id.clone())
+            .or_default()
+            .push(occurrence.line);
+        if seen.insert(occurrence.id.clone()) {
+            ids.push(occurrence.id);
+        }
+    }
+
+    (ids, lines)
 }
 
-fn extract_defined_keys(content: &str) -> HashMap<String, String> {
+fn extract_defined_keys(content: &str) -> (HashMap<String, String>, HashMap<String, usize>) {
     // Extract `KEY=value` patterns inside backtick spans — simple heuristic
     let mut keys = HashMap::new();
-    for line in content.lines() {
-        let mut s = line;
-        while let Some(start) = s.find('`') {
-            s = &s[start + 1..];
-            if let Some(end) = s.find('`') {
-                let span = &s[..end];
-                if let Some(eq) = span.find('=') {
-                    let k = span[..eq].trim().to_string();
-                    let v = span[eq + 1..].trim().to_string();
-                    if !k.is_empty() && !v.is_empty() && !is_schedule_value(&k, &v) {
-                        keys.insert(k, v);
-                    }
-                }
-                s = &s[end + 1..];
-            } else {
-                break;
+    let mut lines = HashMap::new();
+    for (line_idx, line) in content.lines().enumerate() {
+        for (key, value) in extract_backtick_key_values(line) {
+            if !is_schedule_value(&key, &value) {
+                lines.insert(key.clone(), line_idx + 1);
+                keys.insert(key, value);
             }
         }
     }
-    keys
+    (keys, lines)
 }
 
-fn extract_schedule_values(content: &str) -> HashMap<String, String> {
+fn extract_schedule_values(content: &str) -> (HashMap<String, String>, HashMap<String, usize>) {
     let mut values = HashMap::new();
+    let mut lines = HashMap::new();
 
-    for line in content.lines() {
+    for (line_idx, line) in content.lines().enumerate() {
         for (key, value) in extract_backtick_key_values(line) {
             if is_schedule_value(&key, &value) {
+                lines.insert(key.clone(), line_idx + 1);
                 values.insert(key, value);
             }
         }
 
         if let Some((key, value)) = extract_yaml_key_value(line) {
             if is_schedule_value(&key, &value) {
+                lines.insert(key.clone(), line_idx + 1);
                 values.insert(key, value);
             }
         }
     }
 
-    values
+    (values, lines)
 }
 
 fn extract_backtick_key_values(line: &str) -> Vec<(String, String)> {
@@ -194,18 +210,21 @@ fn attach_cross_spec_references(entries: &mut [SpecEntry]) {
 
     for entry in entries {
         let mut refs = HashSet::new();
-        for line in entry.content.lines() {
+        let mut ref_lines = HashMap::new();
+        for (line_idx, line) in entry.content.lines().enumerate() {
             if !is_dependency_line(line) {
                 continue;
             }
             for spec_id in &spec_ids {
                 if spec_id != &entry.spec_id && line.contains(spec_id) {
                     refs.insert(spec_id.clone());
+                    ref_lines.entry(spec_id.clone()).or_insert(line_idx + 1);
                 }
             }
         }
         entry.referenced_specs = refs.into_iter().collect();
         entry.referenced_specs.sort();
+        entry.referenced_spec_lines = ref_lines;
     }
 }
 
@@ -246,6 +265,19 @@ mod tests {
             "should extract G-SFR-AUTH-001, got {:?}",
             all_ids
         );
+        let first = idx
+            .entries
+            .iter()
+            .find(|e| e.spec_id == "fixture-dup-c")
+            .unwrap();
+        assert_eq!(
+            first
+                .req_id_lines
+                .get("G-SFR-AUTH-001")
+                .and_then(|lines| lines.first())
+                .copied(),
+            Some(15)
+        );
     }
 
     #[test]
@@ -270,6 +302,10 @@ mod tests {
             .find(|entry| entry.spec_id == "checkout-core")
             .unwrap();
         assert_eq!(source.referenced_specs, vec!["future-identity".to_string()]);
+        assert_eq!(
+            source.referenced_spec_lines.get("future-identity").copied(),
+            Some(13)
+        );
     }
 
     #[test]
@@ -290,6 +326,13 @@ mod tests {
                 .get("release_m1_deadline")
                 .map(String::as_str),
             Some("2026-07-01")
+        );
+        assert_eq!(
+            release_api
+                .schedule_value_lines
+                .get("release_m1_deadline")
+                .copied(),
+            Some(13)
         );
         assert!(
             !release_api.defined_keys.contains_key("release_m1_deadline"),
