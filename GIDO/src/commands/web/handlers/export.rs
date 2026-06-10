@@ -60,6 +60,20 @@ mod tests {
             base.join("spec-a").join("phase-b")
         );
     }
+
+    #[test]
+    fn mermaid_block_bounds_returns_none_for_unclosed_block() {
+        assert!(mermaid_block_bounds("```mermaid\ngraph TD\n").is_none());
+    }
+
+    #[test]
+    fn mermaid_block_bounds_finds_first_block() {
+        let content = "before\n```mermaid\ngraph TD\nA-->B\n```\nafter";
+
+        let (start, end) = mermaid_block_bounds(content).expect("block should be found");
+
+        assert_eq!(content[start..end].trim(), "graph TD\nA-->B");
+    }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -498,26 +512,15 @@ async fn impact_internal(id: String) -> Result<Json<ImpactResponse>, StatusCode>
 
 /// design.md에서 Mermaid 다이어그램 추출
 fn extract_mermaid_diagram(content: &str) -> String {
-    // 첫 번째 mermaid 블록 추출
-    let start = content.find("```mermaid");
-    if start.is_none() {
-        return String::new();
-    }
+    mermaid_block_bounds(content)
+        .map(|(start, end)| content[start..end].trim().to_string())
+        .unwrap_or_default()
+}
 
-    let start = start.unwrap() + "```mermaid".len();
-    let remaining = &content[start..];
-
-    // 다음 ``` 찾기
-    let end = remaining.find("```");
-    if end.is_none() {
-        return String::new();
-    }
-
-    let end = end.unwrap();
-    let diagram = &remaining[..end];
-
-    // 앞뒤 공백과 개행 제거
-    diagram.trim().to_string()
+fn mermaid_block_bounds(content: &str) -> Option<(usize, usize)> {
+    let start = content.find("```mermaid")? + "```mermaid".len();
+    let end = start + content[start..].find("```")?;
+    Some((start, end))
 }
 
 /// requirements.md에서 related_files 추출
