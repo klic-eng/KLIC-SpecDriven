@@ -288,6 +288,14 @@ fn handle_discover(rounds: usize, json: bool, verbose: bool) -> Result<(), Strin
                 }
                 let loop_result =
                     run_discovery_loop(&client, &index, &templates, &report.issues, rounds)?;
+                if verbose && !json {
+                    for summary in &loop_result.round_summaries {
+                        println!(
+                            "    round {}: prior {}개 주입, 새 발견 {}개",
+                            summary.round, summary.prior_count, summary.found_count
+                        );
+                    }
+                }
                 let filtered = apply_veritas_filter(loop_result.issues);
                 let confirmed = filtered
                     .iter()
