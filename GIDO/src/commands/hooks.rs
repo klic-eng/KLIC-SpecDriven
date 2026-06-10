@@ -231,6 +231,11 @@ pub fn handle_hooks(action: HooksAction) -> Result<(), String> {
 
 // ── 기존 훅 관리 함수 ────────────────────────────────────────────────
 
+fn load_hooks_config_from_path(path: &Path) -> Result<HooksConfig, String> {
+    let content = fs::read_to_string(path).map_err(|e| format!("config.json 읽기 실패: {}", e))?;
+    serde_json::from_str(&content).map_err(|e| format!("config.json 파싱 실패: {}", e))
+}
+
 /// 훅 목록 조회
 fn list_hooks(_verbose: bool) -> Result<(), String> {
     let hooks_json = gido_paths::hooks_json();
@@ -241,11 +246,7 @@ fn list_hooks(_verbose: bool) -> Result<(), String> {
         return Ok(());
     }
 
-    let content =
-        fs::read_to_string(&hooks_json).map_err(|e| format!("config.json 읽기 실패: {}", e))?;
-
-    let config: HooksConfig =
-        serde_json::from_str(&content).map_err(|e| format!("config.json 파싱 실패: {}", e))?;
+    let config = load_hooks_config_from_path(&hooks_json)?;
     let hooks = config.hooks.events;
 
     if hooks.is_empty() {
@@ -341,8 +342,7 @@ async fn run_hook(id: &str, event: &str) -> Result<(), String> {
         return Err("등록된 훅이 없습니다".to_string());
     }
 
-    let config: HooksConfig = serde_json::from_str(&fs::read_to_string(&hooks_json).unwrap())
-        .map_err(|e| format!("config.json 파싱 실패: {}", e))?;
+    let config = load_hooks_config_from_path(&hooks_json)?;
     let hooks = config.hooks.events;
 
     let hook = hooks
@@ -426,10 +426,7 @@ fn remove_hook(id: &str) -> Result<(), String> {
         return Err("등록된 훅이 없습니다".to_string());
     }
 
-    let content =
-        fs::read_to_string(&hooks_json).map_err(|e| format!("config.json 읽기 실패: {}", e))?;
-    let mut config: HooksConfig =
-        serde_json::from_str(&content).map_err(|e| format!("config.json 파싱 실패: {}", e))?;
+    let mut config = load_hooks_config_from_path(&hooks_json)?;
 
     let original_len = config.hooks.events.len();
     config.hooks.events.retain(|h| h.id != id);
@@ -996,6 +993,15 @@ mod tests {
         let output = TriggerOutput::empty();
         let json = serde_json::to_string(&output).unwrap();
         assert_eq!(json, "{}");
+    }
+
+    #[test]
+    fn load_hooks_config_from_path_reports_read_errors() {
+        let missing = Path::new("/definitely/missing/hooks/config.json");
+
+        let err = load_hooks_config_from_path(missing).expect_err("missing file should error");
+
+        assert!(err.contains("config.json 읽기 실패"));
     }
 
     #[test]
