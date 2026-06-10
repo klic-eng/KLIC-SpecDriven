@@ -201,21 +201,6 @@ impl ContextStore {
     }
 }
 
-impl Default for ContextStore {
-    fn default() -> Self {
-        // Fallback: try shared store, or create temp
-        Self::new().unwrap_or_else(|_| {
-            let dir = std::env::temp_dir().join("gido_context_default");
-            std::fs::create_dir_all(&dir).ok();
-            let path = dir.join("default_context.muse");
-            let muse = MuseStore::create(path).unwrap();
-            Self {
-                store: Arc::new(muse),
-            }
-        })
-    }
-}
-
 /// Context search trait
 pub trait ContextSearch {
     fn search_context(&self, query: &ContextQuery) -> ContextResult;
@@ -225,8 +210,10 @@ impl ContextSearch for ContextStore {
     fn search_context(&self, query: &ContextQuery) -> ContextResult {
         // Block on async — only used in sync contexts (tests)
         // In production, prefer calling `search()` directly
-        let rt = tokio::runtime::Runtime::new().expect("tokio runtime creation failed");
-        rt.block_on(self.search(query))
+        match tokio::runtime::Runtime::new() {
+            Ok(rt) => rt.block_on(self.search(query)),
+            Err(_) => ContextResult::empty(),
+        }
     }
 }
 

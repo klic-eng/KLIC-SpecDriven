@@ -210,16 +210,6 @@ impl ContextCollectorService {
     }
 }
 
-impl Default for ContextCollectorService {
-    fn default() -> Self {
-        Self::new().unwrap_or_else(|_| Self {
-            base_dir: PathBuf::from("."),
-            store: Arc::new(ContextStore::default()),
-            semaphore: Arc::new(Semaphore::new(4)),
-        })
-    }
-}
-
 /// Collection status information
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct CollectionStatus {
