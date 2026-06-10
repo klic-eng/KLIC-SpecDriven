@@ -20,6 +20,14 @@ use gido::muse::{MemvidEntry, MuseStore};
 
 // ==================== Helpers ====================
 
+fn unix_timestamp_seconds(time: std::time::SystemTime) -> i64 {
+    let secs = time
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    i64::try_from(secs).unwrap_or(i64::MAX)
+}
+
 /// Find the project root MUSE directory
 fn muse_data_dir() -> PathBuf {
     let normal_muse = crate::gido_paths::muse_dir();
@@ -552,10 +560,7 @@ pub async fn get_muse_status(
     let memvid_path = crate::gido_paths::muse_memvid();
     let last_analysis = if memvid_path.exists() {
         if let Ok(modified) = fs::metadata(&memvid_path).and_then(|m| m.modified()) {
-            let file_time = modified
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_secs() as i64;
+            let file_time = unix_timestamp_seconds(modified);
             chrono::DateTime::<chrono::Utc>::from_timestamp(file_time, 0)
                 .map(|dt| dt.to_rfc3339())
                 .unwrap_or(chrono::Utc::now().to_rfc3339())
@@ -785,7 +790,7 @@ pub async fn export_instincts(
     let json_bytes =
         serde_json::to_vec_pretty(&values).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    Ok(Response::builder()
+    Response::builder()
         .status(StatusCode::OK)
         .header("Content-Type", "application/json")
         .header(
@@ -793,7 +798,7 @@ pub async fn export_instincts(
             "attachment; filename=\"instincts.json\"",
         )
         .body(axum::body::Body::from(json_bytes))
-        .unwrap())
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
 }
 
 /// 본능 가져오기
@@ -1362,4 +1367,24 @@ pub async fn evolve_domain(
 ) -> Result<Json<Suggestion>, StatusCode> {
     // TODO: 실제 MUSE 진화 생성기와 연동
     Err(StatusCode::NOT_IMPLEMENTED)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{Duration, UNIX_EPOCH};
+
+    #[test]
+    fn unix_timestamp_seconds_handles_times_before_epoch() {
+        let before_epoch = UNIX_EPOCH - Duration::from_secs(1);
+
+        assert_eq!(unix_timestamp_seconds(before_epoch), 0);
+    }
+
+    #[test]
+    fn unix_timestamp_seconds_converts_epoch_offset() {
+        let time = UNIX_EPOCH + Duration::from_secs(42);
+
+        assert_eq!(unix_timestamp_seconds(time), 42);
+    }
 }
