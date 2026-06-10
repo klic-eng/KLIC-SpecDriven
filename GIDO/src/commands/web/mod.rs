@@ -13,6 +13,7 @@ use axum::{
 use clap::Subcommand;
 use colored::Colorize;
 use include_dir::{include_dir, Dir};
+use std::future::Future;
 use std::net::SocketAddr;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
@@ -32,6 +33,15 @@ pub use cache::*;
 pub use handlers::*;
 pub use helpers::*;
 pub use scan_state::*;
+
+async fn wait_for_shutdown_signal<F>(signal: F) -> Result<(), String>
+where
+    F: Future<Output = std::io::Result<()>>,
+{
+    signal
+        .await
+        .map_err(|e| format!("Ctrl+C 핸들러 오류: {}", e))
+}
 
 #[derive(Subcommand, Clone)]
 pub enum WebAction {
@@ -785,9 +795,9 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
     // Ctrl+C 또는 SIGTERM 시 Memvid Drop → commit()이 실행되도록
     // graceful shutdown 신호 대기
     let shutdown = async {
-        tokio::signal::ctrl_c()
-            .await
-            .expect("Failed to install Ctrl+C handler");
+        if let Err(e) = wait_for_shutdown_signal(tokio::signal::ctrl_c()).await {
+            eprintln!("{} {}", "경고:".yellow(), e);
+        }
         eprintln!("\n{} 서버를 안전하게 종료합니다...", "종료:".yellow());
     };
 
@@ -835,4 +845,26 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
     // Memview Drop이 호출되어 dirty 상태면 commit() 실행됨
     // (shared_muse_store의 Arc가 여기서 해제됨)
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io;
+
+    #[tokio::test]
+    async fn wait_for_shutdown_signal_accepts_success() {
+        let result = wait_for_shutdown_signal(async { Ok(()) }).await;
+
+        assert!(result.is_ok());
+    }
+
+    #[tokio::test]
+    async fn wait_for_shutdown_signal_reports_errors() {
+        let result =
+            wait_for_shutdown_signal(async { Err(io::Error::other("handler unavailable")) }).await;
+
+        let message = result.unwrap_err();
+        assert!(message.contains("handler unavailable"));
+    }
 }
