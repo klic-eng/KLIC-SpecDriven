@@ -1059,6 +1059,24 @@ fn save_review(review: &HadaReview, target_name: &str) -> Result<(), String> {
     Ok(())
 }
 
+fn json_pretty_string<T: serde::Serialize>(value: &T) -> Result<String, String> {
+    serde_json::to_string_pretty(value).map_err(|e| format!("JSON 변환 실패: {}", e))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn json_pretty_string_serializes_value() {
+        let value = serde_json::json!({"status": "ok"});
+
+        let json = json_pretty_string(&value).expect("value should serialize");
+
+        assert!(json.contains("\"status\""));
+    }
+}
+
 /// 3단계 검토 실행 (수정본: 1,2병렬 → 3순차)
 pub fn run_review(
     target: &str,
@@ -1102,7 +1120,7 @@ pub fn run_review(
         let rt = Runtime::new().map_err(|e| format!("Runtime 생성 실패: {}", e))?;
         let result =
             rt.block_on(async { execute_json_review(target, &review_target, &principles).await })?;
-        println!("{}", serde_json::to_string_pretty(&result).unwrap());
+        println!("{}", json_pretty_string(&result)?);
         return Ok(());
     }
 
