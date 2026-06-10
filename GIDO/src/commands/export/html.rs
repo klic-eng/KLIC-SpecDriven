@@ -14,6 +14,13 @@ use super::helpers::{
 use super::theme::load_theme;
 use super::types::{ThemeConfig, TocEntry};
 
+const REQUIREMENT_ID_MARKER_PATTERN: &str =
+    r"\*\*((G-(FUN|OPS|BIZ|DAT)|REQ|NFR|BIZ|DATA)-[A-Z0-9-]+)\*\*";
+
+fn compile_export_html_regex(pattern: &str) -> Result<Regex, regex::Error> {
+    Regex::new(pattern)
+}
+
 pub fn handle_html(
     name: Option<&str>,
     output: Option<&str>,
@@ -519,20 +526,22 @@ fn process_requirement_text(text: &str) -> String {
     let mut result = escape_html(text);
 
     // GIDO Style ID 감지 및 카드화
-    let req_re =
-        Regex::new(r"\*\*((G-(FUN|OPS|BIZ|DAT)|REQ|NFR|BIZ|DATA)-[A-Z0-9-]+)\*\*").unwrap();
-    result = req_re.replace_all(&result, |caps: &regex::Captures| {
-        let id = &caps[1];
-        let badge_type = if id.starts_with("G-") {
-            &id[..5]
-        } else {
-            id.split('-').next().unwrap_or("REQ")
-        };
-        format!(
-            r#"<div class="requirement"><div class="requirement-header"><span class="req-id">{}</span><span class="req-badge {}">{}</span></div><div class="requirement-body">"#,
-            id, badge_type, badge_type
-        )
-    }).to_string();
+    if let Ok(req_re) = compile_export_html_regex(REQUIREMENT_ID_MARKER_PATTERN) {
+        result = req_re
+            .replace_all(&result, |caps: &regex::Captures| {
+                let id = &caps[1];
+                let badge_type = if id.starts_with("G-") {
+                    &id[..5]
+                } else {
+                    id.split('-').next().unwrap_or("REQ")
+                };
+                format!(
+                    r#"<div class="requirement"><div class="requirement-header"><span class="req-id">{}</span><span class="req-badge {}">{}</span></div><div class="requirement-body">"#,
+                    id, badge_type, badge_type
+                )
+            })
+            .to_string();
+    }
 
     // RFC 2119 키워드 강조
     result = result
@@ -558,6 +567,31 @@ fn process_requirement_text(text: &str) -> String {
         .replace("THEN ", "<strong>THEN</strong> ");
 
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn process_requirement_text_cardizes_gido_ids() {
+        let html = process_requirement_text("**G-FUN-AUTH-001** (MUST)");
+
+        assert!(html.contains(r#"<span class="req-id">G-FUN-AUTH-001</span>"#));
+        assert!(html.contains(r#"<span class="kw-must">MUST</span>"#));
+    }
+
+    #[test]
+    fn requirement_id_marker_pattern_compiles() {
+        assert!(compile_export_html_regex(REQUIREMENT_ID_MARKER_PATTERN).is_ok());
+    }
+
+    #[test]
+    fn compile_export_html_regex_reports_invalid_patterns() {
+        let err = compile_export_html_regex("(").unwrap_err();
+
+        assert!(!err.to_string().is_empty());
+    }
 }
 
 /// HeadingLevel을 HTML 태그로 변환
