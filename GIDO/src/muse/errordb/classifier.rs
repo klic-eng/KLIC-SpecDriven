@@ -5,6 +5,12 @@
 
 use regex::Regex;
 
+const ERROR_CODE_PATTERN: &str = r"\b(E\d{4}|TS\d{4,5}|C\d{4}|CS\d{4})\b";
+
+fn compile_classifier_regex(pattern: &str) -> Result<Regex, regex::Error> {
+    Regex::new(pattern)
+}
+
 /// Result of error classification
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ClassifyResult {
@@ -85,10 +91,13 @@ impl ErrorClassifier {
 
     /// Extract error codes from message (E0308, TS2322, etc.)
     pub fn extract_error_codes(message: &str) -> Vec<String> {
-        let re = Regex::new(r"\b(E\d{4}|TS\d{4,5}|C\d{4}|CS\d{4})\b").unwrap();
-        re.find_iter(message)
-            .map(|m| m.as_str().to_string())
-            .collect()
+        compile_classifier_regex(ERROR_CODE_PATTERN)
+            .map(|re| {
+                re.find_iter(message)
+                    .map(|m| m.as_str().to_string())
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 
     /// Detect ecosystem tags (rust, typescript, npm, python)
@@ -193,5 +202,17 @@ mod tests {
         );
         assert!(tags.contains(&"E0308".to_string()));
         assert!(tags.contains(&"E0277".to_string()));
+    }
+
+    #[test]
+    fn classifier_regex_patterns_compile() {
+        assert!(compile_classifier_regex(ERROR_CODE_PATTERN).is_ok());
+    }
+
+    #[test]
+    fn compile_classifier_regex_reports_invalid_patterns() {
+        let err = compile_classifier_regex("(").unwrap_err();
+
+        assert!(!err.to_string().is_empty());
     }
 }
