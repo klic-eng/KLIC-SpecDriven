@@ -454,7 +454,7 @@ where
         }
     }
 
-    unreachable!("retry loop either returns a Memvid or the final error")
+    Err("retry loop did not execute".to_string())
 }
 
 fn memvid_commit_with_lock_retry(mem: &mut Memvid) -> Result<(), String> {
@@ -477,7 +477,7 @@ where
         }
     }
 
-    unreachable!("retry loop either returns a value or the final error")
+    Err("retry loop did not execute".to_string())
 }
 
 fn is_lock_busy_error(message: &str) -> bool {

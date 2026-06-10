@@ -225,7 +225,7 @@ pub fn init_project(
     let scope_str = match scope {
         InstallScope::Global => "글로벌 (~/.gido/)",
         InstallScope::Both => "글로벌 + 프로젝트",
-        InstallScope::Project => unreachable!(),
+        InstallScope::Project => "프로젝트 로컬 (.gido/)",
     };
     println!("  {} 설치 범위: {}", "→".dimmed(), scope_str.cyan());
     println!();
