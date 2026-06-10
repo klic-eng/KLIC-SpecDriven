@@ -450,6 +450,11 @@ pub async fn collect_project_rules(base_dir: &Path) -> Vec<ContextItem> {
     items
 }
 
+fn dir_tests_rs_label(path: &Path) -> Option<String> {
+    path.file_name()
+        .map(|name| format!("{}/tests.rs", name.to_string_lossy()))
+}
+
 /// Collect test patterns context (Layer 4)
 ///
 /// Analyzes test file naming, test patterns, and coverage goals
@@ -480,7 +485,7 @@ pub async fn collect_test_patterns(base_dir: &Path) -> Vec<ContextItem> {
                 let tests_rs = path.join("tests.rs");
                 if tests_rs.exists() {
                     test_files.push((
-                        format!("{}/tests.rs", path.file_name().unwrap().to_string_lossy()),
+                        dir_tests_rs_label(&path).unwrap_or_else(|| "tests.rs".to_string()),
                         tests_rs.display().to_string(),
                     ));
                 }
@@ -759,6 +764,11 @@ impl ContextCollectionSummary {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn test_dir_tests_rs_label_skips_paths_without_file_name() {
+        assert_eq!(dir_tests_rs_label(Path::new("/")), None);
+    }
 
     #[tokio::test]
     async fn test_generate_id() {
