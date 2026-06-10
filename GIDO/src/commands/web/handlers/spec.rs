@@ -21,12 +21,22 @@ fn count_categories_from_content(
     content: &str,
     categories: &mut std::collections::HashMap<String, u32>,
 ) {
-    let re = regex::Regex::new(r"\[?(G-[A-Z]{2,5})-[A-Z]+-\d{3}\]?").unwrap();
+    let Ok(re) = requirement_category_regex() else {
+        return;
+    };
     for cap in re.captures_iter(content) {
         if let Some(prefix) = cap.get(1) {
             *categories.entry(prefix.as_str().to_string()).or_insert(0) += 1;
         }
     }
+}
+
+fn requirement_category_regex() -> Result<regex::Regex, regex::Error> {
+    regex::Regex::new(r"\[?(G-[A-Z]{2,5})-[A-Z]+-\d{3}\]?")
+}
+
+fn is_valid_spec_id(id: &str) -> Result<bool, regex::Error> {
+    Ok(regex::Regex::new(r"^[a-z0-9-]+$")?.is_match(id))
 }
 
 fn spec_dir_path(specs_dir: &std::path::Path, id: &str) -> Result<std::path::PathBuf, StatusCode> {
@@ -72,6 +82,13 @@ mod tests {
             spec_dir_path(base, "spec-a/phase-b").expect("phase id should be accepted"),
             base.join("spec-a").join("phase-b")
         );
+    }
+
+    #[test]
+    fn is_valid_spec_id_accepts_kebab_case_ids() {
+        assert!(is_valid_spec_id("sample-spec-1").expect("regex should compile"));
+        assert!(!is_valid_spec_id("../outside").expect("regex should compile"));
+        assert!(!is_valid_spec_id("SampleSpec").expect("regex should compile"));
     }
 }
 
@@ -361,8 +378,9 @@ pub async fn create_spec_handler(
     let specs_dir = find_specs_dir().ok_or(StatusCode::INTERNAL_SERVER_ERROR)?;
 
     // 스펙 ID 검증 (알파벳, 숫자, 하이픈만 허용)
-    let id_regex = regex::Regex::new(r"^[a-z0-9-]+$").unwrap();
-    if !id_regex.is_match(&payload.id) {
+    let valid_spec_id =
+        is_valid_spec_id(&payload.id).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    if !valid_spec_id {
         return Ok(Json(SpecMutationResponse {
             success: false,
             spec_id: payload.id,
