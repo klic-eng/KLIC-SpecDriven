@@ -54,7 +54,7 @@ pub async fn code_dependencies_handler(
         extract_project_path(&content, &id)
     } else {
         // 기본 경로: 현재 디렉토리
-        std::env::current_dir().unwrap()
+        current_dir_or_dot()
     };
 
     let lang = query.lang.as_deref().unwrap_or("all");
@@ -82,6 +82,10 @@ pub async fn code_dependencies_handler(
     }))
 }
 
+fn current_dir_or_dot() -> PathBuf {
+    std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
+}
+
 /// requirements.md에서 프로젝트 경로 추출
 fn extract_project_path(content: &str, spec_id: &str) -> PathBuf {
     // related_files 필드에서 첫 번째 경로 추출
@@ -92,7 +96,7 @@ fn extract_project_path(content: &str, spec_id: &str) -> PathBuf {
         if let Some(idx) = first_file.find("src") {
             PathBuf::from(&first_file[..idx])
         } else {
-            std::env::current_dir().unwrap()
+            current_dir_or_dot()
         }
     } else {
         // spec_id에서 경로 유추
@@ -312,6 +316,16 @@ fn extract_go_imports(content: &str) -> Vec<String> {
     }
 
     imports.into_iter().collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn current_dir_or_dot_returns_a_usable_path() {
+        assert!(!current_dir_or_dot().as_os_str().is_empty());
+    }
 }
 
 /// 언어별 파일 수 집계
