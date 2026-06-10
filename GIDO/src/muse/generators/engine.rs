@@ -5,6 +5,7 @@
 use super::{Generator, Suggestion, SuggestionType};
 use super::{HookGenerator, RuleGenerator, SkillGenerator, SpecDeficiencyGenerator};
 use crate::muse::analyzers::AnalyzerResult;
+use crate::muse::feedback::{Feedback, FeedbackAction, FeedbackStore};
 use crate::muse::memvid_store::MuseStore;
 use serde_json::Value;
 use std::sync::Arc;
@@ -107,14 +108,106 @@ impl GeneratorEngine {
     }
 
     /// 제안 수락
-    pub async fn accept_suggestion(&self, _id: &str) -> Result<(), String> {
-        // TODO: Phase 5 (Feedback)에서 구현
-        Ok(())
+    pub async fn accept_suggestion(&self, id: &str) -> Result<(), String> {
+        self.record_suggestion_feedback(id, FeedbackAction::Accept)
+            .await
     }
 
     /// 제안 거부
-    pub async fn reject_suggestion(&self, _id: &str) -> Result<(), String> {
-        // TODO: Phase 5 (Feedback)에서 구현
-        Ok(())
+    pub async fn reject_suggestion(&self, id: &str) -> Result<(), String> {
+        self.record_suggestion_feedback(id, FeedbackAction::Reject)
+            .await
+    }
+
+    async fn record_suggestion_feedback(
+        &self,
+        id: &str,
+        action: FeedbackAction,
+    ) -> Result<(), String> {
+        let suggestion_exists = self
+            .load_suggestions()
+            .await?
+            .into_iter()
+            .any(|suggestion| suggestion.id == id);
+
+        if !suggestion_exists {
+            return Err(format!("Suggestion {id} not found"));
+        }
+
+        let feedback = Feedback::new(id.to_string(), action, None);
+        FeedbackStore::from_arc(Arc::clone(&self.store))
+            .save(&feedback)
+            .await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::TempDir;
+
+    fn test_engine() -> (TempDir, GeneratorEngine) {
+        let dir = TempDir::new().unwrap();
+        let store = MuseStore::create(dir.path().join("muse.muse")).unwrap();
+        (dir, GeneratorEngine::new(Arc::new(store)))
+    }
+
+    fn test_suggestion(id: &str) -> Suggestion {
+        Suggestion {
+            id: id.to_string(),
+            suggestion_type: SuggestionType::Skill,
+            title: "Test suggestion".to_string(),
+            content: "Use this skill".to_string(),
+            confidence: 0.8,
+            source_pattern_id: None,
+            created_at: chrono::Utc::now(),
+        }
+    }
+
+    #[tokio::test]
+    async fn accept_suggestion_records_feedback() {
+        let (_dir, engine) = test_engine();
+        let suggestion = test_suggestion("sug-accept");
+        engine
+            .save_suggestions(std::slice::from_ref(&suggestion))
+            .await
+            .unwrap();
+
+        engine.accept_suggestion(&suggestion.id).await.unwrap();
+
+        let feedback = FeedbackStore::from_arc(Arc::clone(&engine.store))
+            .load_for_suggestion(&suggestion.id)
+            .await
+            .unwrap();
+        assert_eq!(feedback.len(), 1);
+        assert_eq!(feedback[0].action, FeedbackAction::Accept);
+    }
+
+    #[tokio::test]
+    async fn reject_suggestion_records_feedback() {
+        let (_dir, engine) = test_engine();
+        let suggestion = test_suggestion("sug-reject");
+        engine
+            .save_suggestions(std::slice::from_ref(&suggestion))
+            .await
+            .unwrap();
+
+        engine.reject_suggestion(&suggestion.id).await.unwrap();
+
+        let feedback = FeedbackStore::from_arc(Arc::clone(&engine.store))
+            .load_for_suggestion(&suggestion.id)
+            .await
+            .unwrap();
+        assert_eq!(feedback.len(), 1);
+        assert_eq!(feedback[0].action, FeedbackAction::Reject);
+    }
+
+    #[tokio::test]
+    async fn accept_suggestion_rejects_unknown_id() {
+        let (_dir, engine) = test_engine();
+
+        let err = engine.accept_suggestion("missing").await.unwrap_err();
+
+        assert_eq!(err, "Suggestion missing not found");
     }
 }
