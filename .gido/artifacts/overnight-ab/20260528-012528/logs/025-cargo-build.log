@@ -1,0 +1,10 @@
+$ cargo build
+cwd=/Volumes/data/DEV/KLIC-SpecDriven/GIDO
+started_at=2026-05-27T22:58:11.702Z
+ended_at=2026-05-27T22:58:16.018Z
+exit_code=0
+
+
+warning: gido@0.1.0: Building embedded web dashboard bundle
+   Compiling gido v0.1.0 (/Volumes/data/DEV/KLIC-SpecDriven/GIDO)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.28s

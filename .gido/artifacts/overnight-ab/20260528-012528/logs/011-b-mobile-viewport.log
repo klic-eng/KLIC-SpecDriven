@@ -1,0 +1,8 @@
+$ npx agent-browser --session overnight-ab-B-mobile set viewport 390 844
+cwd=/Volumes/data/DEV/KLIC-SpecDriven
+started_at=2026-05-27T19:09:32.987Z
+ended_at=2026-05-27T19:09:34.090Z
+exit_code=0
+
+✓ Done
+

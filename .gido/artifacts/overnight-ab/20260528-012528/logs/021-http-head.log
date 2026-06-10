@@ -1,0 +1,12 @@
+$ curl -fsSI http://127.0.0.1:5555
+cwd=/Volumes/data/DEV/KLIC-SpecDriven
+started_at=2026-05-27T21:52:31.169Z
+ended_at=2026-05-27T21:52:31.188Z
+exit_code=0
+
+HTTP/1.1 200 OK
+content-type: text/html
+content-length: 1245
+date: Wed, 27 May 2026 21:52:31 GMT
+
+

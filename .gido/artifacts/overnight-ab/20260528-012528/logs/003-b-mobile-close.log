@@ -1,0 +1,8 @@
+$ npx agent-browser --session overnight-ab-B-mobile close
+cwd=/Volumes/data/DEV/KLIC-SpecDriven
+started_at=2026-05-27T16:59:32.671Z
+ended_at=2026-05-27T16:59:33.431Z
+exit_code=0
+
+✓ Browser closed
+

@@ -1,0 +1,17 @@
+$ bun run test:run
+cwd=/Volumes/data/DEV/KLIC-SpecDriven/GIDO/web
+started_at=2026-05-27T19:08:45.682Z
+ended_at=2026-05-27T19:08:55.610Z
+exit_code=0
+
+
+ RUN  v4.1.5 /Volumes/data/DEV/KLIC-SpecDriven/GIDO/web
+
+
+ Test Files  70 passed (70)
+      Tests  517 passed (517)
+   Start at  04:08:45
+   Duration  9.75s (transform 3.12s, setup 9.06s, import 14.75s, tests 17.84s, environment 36.04s)
+
+
+$ vitest run

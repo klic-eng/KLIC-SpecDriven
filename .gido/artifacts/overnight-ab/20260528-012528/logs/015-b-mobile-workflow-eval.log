@@ -1,0 +1,113 @@
+$ npx agent-browser --session overnight-ab-B-mobile eval (() => {
+    const bodyText = document.body ? document.body.innerText : "";
+    const longScoreDecimals = [...new Set(bodyText.match(/\d+\.\d{2,}(?:%|점|\/100)/g) || [])];
+    const oneDecimalSamples = [...new Set(bodyText.match(/\d+\.\d(?:%|점|\/100)/g) || [])].slice(0, 20);
+    const visibleOverflow = Array.from(document.querySelectorAll("body *"))
+      .map((el) => {
+        const rect = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        const text = (el.innerText || el.textContent || "").trim().replace(/\s+/g, " ");
+        return {
+          tag: el.tagName.toLowerCase(),
+          text: text.slice(0, 80),
+          delta: Math.round(el.scrollWidth - el.clientWidth),
+          width: Math.round(rect.width),
+          height: Math.round(rect.height),
+          display: style.display,
+          visibility: style.visibility
+        };
+      })
+      .filter((item) => item.delta > 2 && item.width > 0 && item.height > 0 && item.display !== "none" && item.visibility !== "hidden" && item.text.length > 0)
+      .slice(0, 10);
+    return {
+      url: location.href,
+      title: document.title,
+      visibleTextLength: bodyText.length,
+      longScoreDecimals,
+      oneDecimalSamples,
+      visibleOverflow
+    };
+  })()
+cwd=/Volumes/data/DEV/KLIC-SpecDriven
+started_at=2026-05-27T20:15:27.859Z
+ended_at=2026-05-27T20:15:28.854Z
+exit_code=0
+
+{
+  "longScoreDecimals": [],
+  "oneDecimalSamples": [
+    "67.4%",
+    "94.2%",
+    "44.8%",
+    "55.2%"
+  ],
+  "title": "web",
+  "url": "http://127.0.0.1:5555/workflow",
+  "visibleOverflow": [
+    {
+      "delta": 22,
+      "display": "block",
+      "height": 844,
+      "tag": "div",
+      "text": "메인 콘텐츠로 이동 GIDO v2.0.0 GIDO v2.0.0 대시보드 CORE WORKFLOW 스펙 10 워크플로우 10 코드 검토 0 ANA",
+      "visibility": "visible",
+      "width": 390
+    },
+    {
+      "delta": 119,
+      "display": "block",
+      "height": 16,
+      "tag": "a",
+      "text": "메인 콘텐츠로 이동",
+      "visibility": "visible",
+      "width": 32
+    },
+    {
+      "delta": 22,
+      "display": "flex",
+      "height": 844,
+      "tag": "div",
+      "text": "GIDO v2.0.0 GIDO v2.0.0 대시보드 CORE WORKFLOW 스펙 10 워크플로우 10 코드 검토 0 ANALYSIS & CHE",
+      "visibility": "visible",
+      "width": 390
+    },
+    {
+      "delta": 86,
+      "display": "block",
+      "height": 1,
+      "tag": "span",
+      "text": "GIDO v2.0.0",
+      "visibility": "visible",
+      "width": 1
+    },
+    {
+      "delta": 639,
+      "display": "flex",
+      "height": 88,
+      "tag": "div",
+      "text": "브레인스토밍 스펙 신규 검증 코드 생성 갭 분석 코드 리뷰 품질 검사 게이트 Check 코드 Ship",
+      "visibility": "visible",
+      "width": 341
+    },
+    {
+      "delta": 22,
+      "display": "flex",
+      "height": 28,
+      "tag": "footer",
+      "text": "GIDO dev 환경 production │ 서버 연결됨 │ 백업 최신 │ 업타임 4h 12m │ 시스템 정상",
+      "visibility": "visible",
+      "width": 390
+    },
+    {
+      "delta": 38,
+      "display": "flex",
+      "height": 48,
+      "tag": "div",
+      "text": "GIDO dev 환경 production │ 서버 연결됨 │ 백업 최신 │ 업타임 4h 12m │ 시스템 정상",
+      "visibility": "visible",
+      "width": 358
+    }
+  ],
+  "visibleTextLength": 561
+}
+

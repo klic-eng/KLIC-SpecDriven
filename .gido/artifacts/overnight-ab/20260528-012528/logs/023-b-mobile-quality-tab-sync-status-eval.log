@@ -1,0 +1,140 @@
+$ npx agent-browser --session overnight-ab-B-mobile eval (() => {
+    const bodyText = document.body ? document.body.innerText : "";
+    const longScoreDecimals = [...new Set(bodyText.match(/\d+\.\d{2,}(?:%|점|\/100)/g) || [])];
+    const oneDecimalSamples = [...new Set(bodyText.match(/\d+\.\d(?:%|점|\/100)/g) || [])].slice(0, 20);
+    const visibleOverflow = Array.from(document.querySelectorAll("body *"))
+      .map((el) => {
+        const rect = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        const text = (el.innerText || el.textContent || "").trim().replace(/\s+/g, " ");
+        return {
+          tag: el.tagName.toLowerCase(),
+          text: text.slice(0, 80),
+          delta: Math.round(el.scrollWidth - el.clientWidth),
+          width: Math.round(rect.width),
+          height: Math.round(rect.height),
+          display: style.display,
+          visibility: style.visibility
+        };
+      })
+      .filter((item) => item.delta > 2 && item.width > 0 && item.height > 0 && item.display !== "none" && item.visibility !== "hidden" && item.text.length > 0)
+      .slice(0, 10);
+    return {
+      url: location.href,
+      title: document.title,
+      visibleTextLength: bodyText.length,
+      longScoreDecimals,
+      oneDecimalSamples,
+      visibleOverflow
+    };
+  })()
+cwd=/Volumes/data/DEV/KLIC-SpecDriven
+started_at=2026-05-27T22:26:23.713Z
+ended_at=2026-05-27T22:26:24.952Z
+exit_code=0
+
+{
+  "longScoreDecimals": [],
+  "oneDecimalSamples": [
+    "67.4%",
+    "94.2%",
+    "67.5%",
+    "8.7%"
+  ],
+  "title": "web",
+  "url": "http://127.0.0.1:5555/quality?tab=sync-status",
+  "visibleOverflow": [
+    {
+      "delta": 24,
+      "display": "block",
+      "height": 844,
+      "tag": "div",
+      "text": "메인 콘텐츠로 이동 GIDO v2.0.0 GIDO v2.0.0 대시보드 CORE WORKFLOW 스펙 10 워크플로우 10 코드 검토 0 ANA",
+      "visibility": "visible",
+      "width": 390
+    },
+    {
+      "delta": 119,
+      "display": "block",
+      "height": 16,
+      "tag": "a",
+      "text": "메인 콘텐츠로 이동",
+      "visibility": "visible",
+      "width": 32
+    },
+    {
+      "delta": 24,
+      "display": "flex",
+      "height": 844,
+      "tag": "div",
+      "text": "GIDO v2.0.0 GIDO v2.0.0 대시보드 CORE WORKFLOW 스펙 10 워크플로우 10 코드 검토 0 ANALYSIS & CHE",
+      "visibility": "visible",
+      "width": 390
+    },
+    {
+      "delta": 86,
+      "display": "block",
+      "height": 1,
+      "tag": "span",
+      "text": "GIDO v2.0.0",
+      "visibility": "visible",
+      "width": 1
+    },
+    {
+      "delta": 116,
+      "display": "block",
+      "height": 768,
+      "tag": "main",
+      "text": "품질 및 컴플라이언스 Sync 전체 요구사항 583 테스트 통과율 94.2% 컴플라이언스 67.5% 품질 게이트 실패 품질 컴플라이언스 보안 갭",
+      "visibility": "visible",
+      "width": 390
+    },
+    {
+      "delta": 116,
+      "display": "block",
+      "height": 760,
+      "tag": "div",
+      "text": "품질 및 컴플라이언스 Sync 전체 요구사항 583 테스트 통과율 94.2% 컴플라이언스 67.5% 품질 게이트 실패 품질 컴플라이언스 보안 갭",
+      "visibility": "visible",
+      "width": 390
+    },
+    {
+      "delta": 140,
+      "display": "block",
+      "height": 454,
+      "tag": "div",
+      "text": "품질 컴플라이언스 보안 갭 분석 영향 분석 동기화 동기화율 8.7% 구현됨 51 미구현 532 Orphan 21 동기화 상태 동기화 (8.7%)",
+      "visibility": "visible",
+      "width": 342
+    },
+    {
+      "delta": 140,
+      "display": "inline-flex",
+      "height": 36,
+      "tag": "div",
+      "text": "품질 컴플라이언스 보안 갭 분석 영향 분석 동기화",
+      "visibility": "visible",
+      "width": 342
+    },
+    {
+      "delta": 24,
+      "display": "flex",
+      "height": 28,
+      "tag": "footer",
+      "text": "GIDO dev 환경 production │ 서버 연결됨 │ 백업 최신 │ 업타임 6h 23m │ 시스템 정상",
+      "visibility": "visible",
+      "width": 390
+    },
+    {
+      "delta": 40,
+      "display": "flex",
+      "height": 48,
+      "tag": "div",
+      "text": "GIDO dev 환경 production │ 서버 연결됨 │ 백업 최신 │ 업타임 6h 23m │ 시스템 정상",
+      "visibility": "visible",
+      "width": 358
+    }
+  ],
+  "visibleTextLength": 469
+}
+

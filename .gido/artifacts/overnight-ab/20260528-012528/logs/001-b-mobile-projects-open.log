@@ -1,0 +1,9 @@
+$ npx agent-browser --session overnight-ab-B-mobile open http://127.0.0.1:5555/projects
+cwd=/Volumes/data/DEV/KLIC-SpecDriven
+started_at=2026-05-27T16:26:45.084Z
+ended_at=2026-05-27T16:26:45.931Z
+exit_code=0
+
+✓ web
+  http://127.0.0.1:5555/projects
+

@@ -1,0 +1,9 @@
+$ cargo build
+cwd=/Volumes/data/DEV/KLIC-SpecDriven/GIDO
+started_at=2026-05-27T22:41:50.292Z
+ended_at=2026-05-27T22:41:57.003Z
+exit_code=0
+
+
+   Compiling gido v0.1.0 (/Volumes/data/DEV/KLIC-SpecDriven/GIDO)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.64s

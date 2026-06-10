@@ -1,0 +1,8 @@
+$ npx agent-browser --session overnight-ab-B-mobile wait --load networkidle
+cwd=/Volumes/data/DEV/KLIC-SpecDriven
+started_at=2026-05-27T16:26:37.877Z
+ended_at=2026-05-27T16:26:39.342Z
+exit_code=0
+
+✓ Done
+

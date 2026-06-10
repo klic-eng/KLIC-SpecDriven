@@ -1,0 +1,547 @@
+{
+  "variant": "A-desktop",
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "ok": true,
+  "routes": [
+    {
+      "route": "/",
+      "url": "http://127.0.0.1:5555/",
+      "ok": true,
+      "commandOk": {
+        "open": true,
+        "wait": true,
+        "eval": true,
+        "errors": true
+      },
+      "parseError": null,
+      "pageErrors": [],
+      "metrics": {
+        "longScoreDecimals": [],
+        "oneDecimalSamples": [
+          "67.4%",
+          "94.2%",
+          "44.8%",
+          "0.0%",
+          "67.5%",
+          "59.9%",
+          "55.2%",
+          "10.0%",
+          "76.8%",
+          "64.9%",
+          "82.3%",
+          "65.6%",
+          "86.7%",
+          "67.5/100",
+          "65.5/100",
+          "63.5/100",
+          "61.5/100",
+          "3.2%",
+          "36.1%",
+          "58.0%"
+        ],
+        "title": "web",
+        "url": "http://127.0.0.1:5555/",
+        "visibleOverflow": [
+          {
+            "delta": 119,
+            "display": "block",
+            "height": 16,
+            "tag": "a",
+            "text": "메인 콘텐츠로 이동",
+            "visibility": "visible",
+            "width": 32
+          },
+          {
+            "delta": 18,
+            "display": "block",
+            "height": 972,
+            "tag": "div",
+            "text": "GIDO v2.0.0 GIDO v2.0.0 대시보드 CORE WORKFLOW 스펙 10 워크플로우 10 코드 검토 0 ANALYSIS & CHE",
+            "visibility": "visible",
+            "width": 240
+          },
+          {
+            "delta": 18,
+            "display": "flex",
+            "height": 972,
+            "tag": "aside",
+            "text": "GIDO v2.0.0 GIDO v2.0.0 대시보드 CORE WORKFLOW 스펙 10 워크플로우 10 코드 검토 0 ANALYSIS & CHE",
+            "visibility": "visible",
+            "width": 240
+          },
+          {
+            "delta": 86,
+            "display": "block",
+            "height": 1,
+            "tag": "span",
+            "text": "GIDO v2.0.0",
+            "visibility": "visible",
+            "width": 1
+          }
+        ],
+        "visibleTextLength": 1587
+      },
+      "logs": [
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-root-open.log",
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-root-wait.log",
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-root-eval.log",
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-root-errors.log"
+      ]
+    },
+    {
+      "route": "/workflow",
+      "url": "http://127.0.0.1:5555/workflow",
+      "ok": true,
+      "commandOk": {
+        "open": true,
+        "wait": true,
+        "eval": true,
+        "errors": true
+      },
+      "parseError": null,
+      "pageErrors": [],
+      "metrics": {
+        "longScoreDecimals": [],
+        "oneDecimalSamples": [
+          "67.4%",
+          "94.2%",
+          "44.8%",
+          "55.2%"
+        ],
+        "title": "web",
+        "url": "http://127.0.0.1:5555/workflow",
+        "visibleOverflow": [
+          {
+            "delta": 119,
+            "display": "block",
+            "height": 16,
+            "tag": "a",
+            "text": "메인 콘텐츠로 이동",
+            "visibility": "visible",
+            "width": 32
+          },
+          {
+            "delta": 18,
+            "display": "block",
+            "height": 972,
+            "tag": "div",
+            "text": "GIDO v2.0.0 GIDO v2.0.0 대시보드 CORE WORKFLOW 스펙 10 워크플로우 10 코드 검토 0 ANALYSIS & CHE",
+            "visibility": "visible",
+            "width": 240
+          },
+          {
+            "delta": 18,
+            "display": "flex",
+            "height": 972,
+            "tag": "aside",
+            "text": "GIDO v2.0.0 GIDO v2.0.0 대시보드 CORE WORKFLOW 스펙 10 워크플로우 10 코드 검토 0 ANALYSIS & CHE",
+            "visibility": "visible",
+            "width": 240
+          },
+          {
+            "delta": 86,
+            "display": "block",
+            "height": 1,
+            "tag": "span",
+            "text": "GIDO v2.0.0",
+            "visibility": "visible",
+            "width": 1
+          }
+        ],
+        "visibleTextLength": 692
+      },
+      "logs": [
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-workflow-open.log",
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-workflow-wait.log",
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-workflow-eval.log",
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-workflow-errors.log"
+      ]
+    },
+    {
+      "route": "/quality",
+      "url": "http://127.0.0.1:5555/quality",
+      "ok": true,
+      "commandOk": {
+        "open": true,
+        "wait": true,
+        "eval": true,
+        "errors": true
+      },
+      "parseError": null,
+      "pageErrors": [],
+      "metrics": {
+        "longScoreDecimals": [],
+        "oneDecimalSamples": [
+          "67.4%",
+          "94.2%",
+          "67.5%",
+          "76.8%",
+          "64.9%",
+          "82.3%",
+          "65.6%",
+          "86.7%"
+        ],
+        "title": "web",
+        "url": "http://127.0.0.1:5555/quality",
+        "visibleOverflow": [
+          {
+            "delta": 119,
+            "display": "block",
+            "height": 16,
+            "tag": "a",
+            "text": "메인 콘텐츠로 이동",
+            "visibility": "visible",
+            "width": 32
+          },
+          {
+            "delta": 18,
+            "display": "block",
+            "height": 972,
+            "tag": "div",
+            "text": "GIDO v2.0.0 GIDO v2.0.0 대시보드 CORE WORKFLOW 스펙 10 워크플로우 10 코드 검토 0 ANALYSIS & CHE",
+            "visibility": "visible",
+            "width": 240
+          },
+          {
+            "delta": 18,
+            "display": "flex",
+            "height": 972,
+            "tag": "aside",
+            "text": "GIDO v2.0.0 GIDO v2.0.0 대시보드 CORE WORKFLOW 스펙 10 워크플로우 10 코드 검토 0 ANALYSIS & CHE",
+            "visibility": "visible",
+            "width": 240
+          },
+          {
+            "delta": 86,
+            "display": "block",
+            "height": 1,
+            "tag": "span",
+            "text": "GIDO v2.0.0",
+            "visibility": "visible",
+            "width": 1
+          }
+        ],
+        "visibleTextLength": 962
+      },
+      "logs": [
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-quality-open.log",
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-quality-wait.log",
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-quality-eval.log",
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-quality-errors.log"
+      ]
+    },
+    {
+      "route": "/quality?tab=sync-status",
+      "url": "http://127.0.0.1:5555/quality?tab=sync-status",
+      "ok": true,
+      "commandOk": {
+        "open": true,
+        "wait": true,
+        "eval": true,
+        "errors": true
+      },
+      "parseError": null,
+      "pageErrors": [],
+      "metrics": {
+        "longScoreDecimals": [],
+        "oneDecimalSamples": [
+          "67.4%",
+          "94.2%",
+          "67.5%",
+          "8.7%"
+        ],
+        "title": "web",
+        "url": "http://127.0.0.1:5555/quality?tab=sync-status",
+        "visibleOverflow": [
+          {
+            "delta": 119,
+            "display": "block",
+            "height": 16,
+            "tag": "a",
+            "text": "메인 콘텐츠로 이동",
+            "visibility": "visible",
+            "width": 32
+          },
+          {
+            "delta": 18,
+            "display": "block",
+            "height": 972,
+            "tag": "div",
+            "text": "GIDO v2.0.0 GIDO v2.0.0 대시보드 CORE WORKFLOW 스펙 10 워크플로우 10 코드 검토 0 ANALYSIS & CHE",
+            "visibility": "visible",
+            "width": 240
+          },
+          {
+            "delta": 18,
+            "display": "flex",
+            "height": 972,
+            "tag": "aside",
+            "text": "GIDO v2.0.0 GIDO v2.0.0 대시보드 CORE WORKFLOW 스펙 10 워크플로우 10 코드 검토 0 ANALYSIS & CHE",
+            "visibility": "visible",
+            "width": 240
+          },
+          {
+            "delta": 86,
+            "display": "block",
+            "height": 1,
+            "tag": "span",
+            "text": "GIDO v2.0.0",
+            "visibility": "visible",
+            "width": 1
+          }
+        ],
+        "visibleTextLength": 545
+      },
+      "logs": [
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-quality-tab-sync-status-open.log",
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-quality-tab-sync-status-wait.log",
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-quality-tab-sync-status-eval.log",
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-quality-tab-sync-status-errors.log"
+      ]
+    },
+    {
+      "route": "/web-analysis",
+      "url": "http://127.0.0.1:5555/web-analysis",
+      "ok": true,
+      "commandOk": {
+        "open": true,
+        "wait": true,
+        "eval": true,
+        "errors": true
+      },
+      "parseError": null,
+      "pageErrors": [],
+      "metrics": {
+        "longScoreDecimals": [],
+        "oneDecimalSamples": [
+          "67.4%",
+          "94.2%",
+          "76.8%",
+          "64.9%",
+          "82.3%",
+          "65.6%",
+          "86.7%",
+          "69.9%",
+          "52.0%",
+          "89.1%"
+        ],
+        "title": "web",
+        "url": "http://127.0.0.1:5555/web-analysis",
+        "visibleOverflow": [
+          {
+            "delta": 119,
+            "display": "block",
+            "height": 16,
+            "tag": "a",
+            "text": "메인 콘텐츠로 이동",
+            "visibility": "visible",
+            "width": 32
+          },
+          {
+            "delta": 18,
+            "display": "block",
+            "height": 972,
+            "tag": "div",
+            "text": "GIDO v2.0.0 GIDO v2.0.0 대시보드 CORE WORKFLOW 스펙 10 워크플로우 10 코드 검토 0 ANALYSIS & CHE",
+            "visibility": "visible",
+            "width": 240
+          },
+          {
+            "delta": 18,
+            "display": "flex",
+            "height": 972,
+            "tag": "aside",
+            "text": "GIDO v2.0.0 GIDO v2.0.0 대시보드 CORE WORKFLOW 스펙 10 워크플로우 10 코드 검토 0 ANALYSIS & CHE",
+            "visibility": "visible",
+            "width": 240
+          },
+          {
+            "delta": 86,
+            "display": "block",
+            "height": 1,
+            "tag": "span",
+            "text": "GIDO v2.0.0",
+            "visibility": "visible",
+            "width": 1
+          }
+        ],
+        "visibleTextLength": 1226
+      },
+      "logs": [
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-web-analysis-open.log",
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-web-analysis-wait.log",
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-web-analysis-eval.log",
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-web-analysis-errors.log"
+      ]
+    },
+    {
+      "route": "/specs",
+      "url": "http://127.0.0.1:5555/specs",
+      "ok": true,
+      "commandOk": {
+        "open": true,
+        "wait": true,
+        "eval": true,
+        "errors": true
+      },
+      "parseError": null,
+      "pageErrors": [],
+      "metrics": {
+        "longScoreDecimals": [],
+        "oneDecimalSamples": [
+          "67.4%",
+          "94.2%",
+          "44.8%",
+          "76.8%",
+          "64.9%",
+          "82.3%",
+          "65.6%",
+          "86.7%",
+          "69.9%",
+          "52.0%",
+          "89.1%",
+          "73.0%",
+          "13.4%"
+        ],
+        "title": "web",
+        "url": "http://127.0.0.1:5555/specs/%E1%84%89%E1%85%B5%E1%84%82%E1%85%B5%E1%84%8B%E1%85%A5-%E1%84%8B%E1%85%B5%E1%86%AF%E1%84%8C%E1%85%A1%E1%84%85%E1%85%B5-%E1%84%91%E1%85%B3%E1%86%AF%E1%84%85%E1%85%A2%E1%86%BA%E1%84%91%E1%85%A9%E1%86%B7",
+        "visibleOverflow": [
+          {
+            "delta": 119,
+            "display": "block",
+            "height": 16,
+            "tag": "a",
+            "text": "메인 콘텐츠로 이동",
+            "visibility": "visible",
+            "width": 32
+          },
+          {
+            "delta": 18,
+            "display": "block",
+            "height": 972,
+            "tag": "div",
+            "text": "GIDO v2.0.0 GIDO v2.0.0 시니어 일자리 플랫폼 요구사항 대시보드 CORE WORKFLOW 스펙 10 워크플로우 10 코드 검토",
+            "visibility": "visible",
+            "width": 240
+          },
+          {
+            "delta": 18,
+            "display": "flex",
+            "height": 972,
+            "tag": "aside",
+            "text": "GIDO v2.0.0 GIDO v2.0.0 시니어 일자리 플랫폼 요구사항 대시보드 CORE WORKFLOW 스펙 10 워크플로우 10 코드 검토",
+            "visibility": "visible",
+            "width": 240
+          },
+          {
+            "delta": 86,
+            "display": "block",
+            "height": 1,
+            "tag": "span",
+            "text": "GIDO v2.0.0",
+            "visibility": "visible",
+            "width": 1
+          },
+          {
+            "delta": 90,
+            "display": "block",
+            "height": 1,
+            "tag": "label",
+            "text": "선택 스펙 변경",
+            "visibility": "visible",
+            "width": 1
+          },
+          {
+            "delta": 71,
+            "display": "block",
+            "height": 850,
+            "tag": "div",
+            "text": "ID 스펙 이름 도메인 티어 요구사항 구현률 검증 상태 최종 업데이트 작성자 태그 작업 시니어-일자리-플랫폼 시니어 일자",
+            "visibility": "visible",
+            "width": 1117
+          }
+        ],
+        "visibleTextLength": 2277
+      },
+      "logs": [
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-specs-open.log",
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-specs-wait.log",
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-specs-eval.log",
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-specs-errors.log"
+      ]
+    },
+    {
+      "route": "/projects",
+      "url": "http://127.0.0.1:5555/projects",
+      "ok": true,
+      "commandOk": {
+        "open": true,
+        "wait": true,
+        "eval": true,
+        "errors": true
+      },
+      "parseError": null,
+      "pageErrors": [],
+      "metrics": {
+        "longScoreDecimals": [],
+        "oneDecimalSamples": [
+          "67.4%",
+          "94.2%",
+          "25.0%",
+          "92.1%",
+          "0.0%"
+        ],
+        "title": "web",
+        "url": "http://127.0.0.1:5555/projects",
+        "visibleOverflow": [
+          {
+            "delta": 119,
+            "display": "block",
+            "height": 16,
+            "tag": "a",
+            "text": "메인 콘텐츠로 이동",
+            "visibility": "visible",
+            "width": 32
+          },
+          {
+            "delta": 18,
+            "display": "block",
+            "height": 972,
+            "tag": "div",
+            "text": "GIDO v2.0.0 GIDO v2.0.0 시니어 일자리 플랫폼 요구사항 대시보드 CORE WORKFLOW 스펙 10 워크플로우 10 코드 검토",
+            "visibility": "visible",
+            "width": 240
+          },
+          {
+            "delta": 18,
+            "display": "flex",
+            "height": 972,
+            "tag": "aside",
+            "text": "GIDO v2.0.0 GIDO v2.0.0 시니어 일자리 플랫폼 요구사항 대시보드 CORE WORKFLOW 스펙 10 워크플로우 10 코드 검토",
+            "visibility": "visible",
+            "width": 240
+          },
+          {
+            "delta": 86,
+            "display": "block",
+            "height": 1,
+            "tag": "span",
+            "text": "GIDO v2.0.0",
+            "visibility": "visible",
+            "width": 1
+          }
+        ],
+        "visibleTextLength": 1032
+      },
+      "logs": [
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-projects-open.log",
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-projects-wait.log",
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-projects-eval.log",
+        ".gido/artifacts/overnight-ab/20260528-012528/logs/008-a-desktop-projects-errors.log"
+      ]
+    }
+  ]
+}

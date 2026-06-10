@@ -1,0 +1,7 @@
+$ npx agent-browser --session overnight-ab-A-desktop errors --clear
+cwd=/Volumes/data/DEV/KLIC-SpecDriven
+started_at=2026-05-27T16:58:54.828Z
+ended_at=2026-05-27T16:58:55.543Z
+exit_code=0
+
+

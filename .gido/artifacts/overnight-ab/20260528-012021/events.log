@@ -1,0 +1,6 @@
+[2026-05-27T16:20:21.400Z] start run_id=20260528-012021 base_url=http://127.0.0.1:5555
+[2026-05-27T16:20:21.400Z] variants=A-desktop:1440x1000,B-mobile:390x844
+[2026-05-27T16:20:21.404Z] routes=/,/workflow,/quality,/quality?tab=sync-status,/web-analysis,/specs,/projects
+[2026-05-27T16:20:21.404Z] cycle 1 start
+[2026-05-27T16:21:41.336Z] cycle 1 pass
+[2026-05-27T16:21:41.336Z] done cycles=1 status=pass
