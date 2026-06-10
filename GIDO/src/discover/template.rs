@@ -4,6 +4,14 @@ use std::sync::OnceLock;
 
 use regex::Regex;
 
+const RULE_ID_PATTERN: &str = r"^K-[A-Z0-9]+(?:[-_][A-Z0-9]+)+$";
+const NORMATIVE_KEYWORD_PATTERN: &str =
+    r"(?i)\bMUST\b|\bSHALL\b|\bSHOULD\b|\bMAY\b|반드시|해야 한다|금지|절대";
+
+fn compile_template_regex(pattern: &str) -> Result<Regex, regex::Error> {
+    Regex::new(pattern)
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Severity {
     Critical,
@@ -78,10 +86,11 @@ pub fn parse_template(content: &str) -> Result<DiscoverTemplate, String> {
 }
 
 fn validate_maps_to(maps_to: &str) -> Result<(), String> {
-    static RULE_ID_RE: OnceLock<Regex> = OnceLock::new();
-    let re = RULE_ID_RE.get_or_init(|| {
-        Regex::new(r"^K-[A-Z0-9]+(?:[-_][A-Z0-9]+)+$").expect("valid rule id regex")
-    });
+    static RULE_ID_RE: OnceLock<Result<Regex, regex::Error>> = OnceLock::new();
+    let re = RULE_ID_RE.get_or_init(|| compile_template_regex(RULE_ID_PATTERN));
+    let re = re
+        .as_ref()
+        .map_err(|e| format!("rule id regex error: {}", e))?;
 
     if re.is_match(maps_to.trim()) {
         Ok(())
@@ -94,11 +103,11 @@ fn validate_maps_to(maps_to: &str) -> Result<(), String> {
 }
 
 fn validate_no_norm_redefinition(section: &str) -> Result<(), String> {
-    static NORMATIVE_RE: OnceLock<Regex> = OnceLock::new();
-    let re = NORMATIVE_RE.get_or_init(|| {
-        Regex::new(r"(?i)\bMUST\b|\bSHALL\b|\bSHOULD\b|\bMAY\b|반드시|해야 한다|금지|절대")
-            .expect("valid normative keyword regex")
-    });
+    static NORMATIVE_RE: OnceLock<Result<Regex, regex::Error>> = OnceLock::new();
+    let re = NORMATIVE_RE.get_or_init(|| compile_template_regex(NORMATIVE_KEYWORD_PATTERN));
+    let re = re
+        .as_ref()
+        .map_err(|e| format!("normative keyword regex error: {}", e))?;
 
     if let Some(found) = re.find(section) {
         Err(format!(
@@ -178,6 +187,19 @@ severity: HIGH
 ② 증거를 비교한다.
 "#
         )
+    }
+
+    #[test]
+    fn template_regex_patterns_compile() {
+        assert!(compile_template_regex(RULE_ID_PATTERN).is_ok());
+        assert!(compile_template_regex(NORMATIVE_KEYWORD_PATTERN).is_ok());
+    }
+
+    #[test]
+    fn compile_template_regex_reports_invalid_patterns() {
+        let err = compile_template_regex("(").unwrap_err();
+
+        assert!(!err.to_string().is_empty());
     }
 
     #[test]

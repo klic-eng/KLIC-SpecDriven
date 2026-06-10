@@ -3,6 +3,12 @@ use regex::Regex;
 use std::sync::OnceLock;
 
 pub const AI_NOTICE: &str = "AI 생성 — K-LAW_004";
+const LINE_EVIDENCE_PATTERN: &str =
+    r"(?:[^\s,]+/)?(?:requirements|design|tasks|acceptance)\.md:\d+\b";
+
+fn compile_report_regex(pattern: &str) -> Result<Regex, regex::Error> {
+    Regex::new(pattern)
+}
 
 #[derive(Debug, Clone)]
 pub struct DiscoverReport {
@@ -21,11 +27,13 @@ pub struct ReportIssue {
 
 impl ReportIssue {
     pub fn line_evidence(&self) -> Vec<String> {
-        static LINE_EVIDENCE_RE: OnceLock<Regex> = OnceLock::new();
-        let re = LINE_EVIDENCE_RE.get_or_init(|| {
-            Regex::new(r"(?:[^\s,]+/)?(?:requirements|design|tasks|acceptance)\.md:\d+\b")
-                .expect("valid report line evidence regex")
-        });
+        static LINE_EVIDENCE_RE: OnceLock<Result<Regex, regex::Error>> = OnceLock::new();
+        let Ok(re) = LINE_EVIDENCE_RE
+            .get_or_init(|| compile_report_regex(LINE_EVIDENCE_PATTERN))
+            .as_ref()
+        else {
+            return Vec::new();
+        };
 
         let mut lines = Vec::new();
         for matched in re.find_iter(&self.detail) {
@@ -212,6 +220,18 @@ mod tests {
             ],
             detail: "Requirement ID 'G-SFR-AUTH-001' is defined in 2 specs: spec_c/requirements.md:15, spec_d/requirements.md:15".into(),
         }
+    }
+
+    #[test]
+    fn report_regex_patterns_compile() {
+        assert!(compile_report_regex(LINE_EVIDENCE_PATTERN).is_ok());
+    }
+
+    #[test]
+    fn compile_report_regex_reports_invalid_patterns() {
+        let err = compile_report_regex("(").unwrap_err();
+
+        assert!(!err.to_string().is_empty());
     }
 
     #[test]
