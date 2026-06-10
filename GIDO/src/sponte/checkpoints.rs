@@ -37,26 +37,45 @@ impl CheckpointResult {
     }
 }
 
-// Pre-compiled regex patterns (fix: compile once, not per call)
-static RE_COMPONENT_EN: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)(?:modify|edit|change|update|fix)\s+\w+").unwrap());
-static RE_COMPONENT_KR: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?:수정|변경|개선|최적화|편집|추가|제거)").unwrap());
-static RE_MODULE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)(?:module|function)\s+\w+").unwrap());
+const COMPONENT_EN_PATTERN: &str = r"(?i)(?:modify|edit|change|update|fix)\s+\w+";
+const COMPONENT_KR_PATTERN: &str = r"(?:수정|변경|개선|최적화|편집|추가|제거)";
+const MODULE_PATTERN: &str = r"(?i)(?:module|function)\s+\w+";
+const MEASURABLE_EN_PATTERN: &str = r"(?i)(?:reduce|decrease|lower|improve|increase|raise)\s+.*\d";
+const MEASURABLE_KR_PATTERN: &str =
+    r"(?:줄이|감소|증가|향상|개선|낮추|높이|줄여|줄인|낮춘|높인).*\d";
+const BY_N_PATTERN: &str = r"(?i)by\s+\d+";
+const PERCENT_PATTERN: &str = r"\d+\s*%";
+const FROM_TO_PATTERN: &str = r"(?i)(?:from|to)\s+[\d.]+";
+const KR_COUNT_PATTERN: &str = r"\d+\s*(개|건|개수|건수)";
 
-static RE_MEASURABLE_EN: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)(?:reduce|decrease|lower|improve|increase|raise)\s+.*\d").unwrap()
-});
-static RE_MEASURABLE_KR: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?:줄이|감소|증가|향상|개선|낮추|높이|줄여|줄인|낮춘|높인).*\d").unwrap()
-});
-static RE_BY_N: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)by\s+\d+").unwrap());
-static RE_PERCENT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\d+\s*%").unwrap());
-static RE_FROM_TO: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)(?:from|to)\s+[\d.]+").unwrap());
-static RE_KR_COUNT: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\d+\s*(개|건|개수|건수)").unwrap());
+// Pre-compiled regex patterns (fix: compile once, not per call)
+static RE_COMPONENT_EN: LazyLock<Result<Regex, regex::Error>> =
+    LazyLock::new(|| compile_checkpoint_regex(COMPONENT_EN_PATTERN));
+static RE_COMPONENT_KR: LazyLock<Result<Regex, regex::Error>> =
+    LazyLock::new(|| compile_checkpoint_regex(COMPONENT_KR_PATTERN));
+static RE_MODULE: LazyLock<Result<Regex, regex::Error>> =
+    LazyLock::new(|| compile_checkpoint_regex(MODULE_PATTERN));
+
+static RE_MEASURABLE_EN: LazyLock<Result<Regex, regex::Error>> =
+    LazyLock::new(|| compile_checkpoint_regex(MEASURABLE_EN_PATTERN));
+static RE_MEASURABLE_KR: LazyLock<Result<Regex, regex::Error>> =
+    LazyLock::new(|| compile_checkpoint_regex(MEASURABLE_KR_PATTERN));
+static RE_BY_N: LazyLock<Result<Regex, regex::Error>> =
+    LazyLock::new(|| compile_checkpoint_regex(BY_N_PATTERN));
+static RE_PERCENT: LazyLock<Result<Regex, regex::Error>> =
+    LazyLock::new(|| compile_checkpoint_regex(PERCENT_PATTERN));
+static RE_FROM_TO: LazyLock<Result<Regex, regex::Error>> =
+    LazyLock::new(|| compile_checkpoint_regex(FROM_TO_PATTERN));
+static RE_KR_COUNT: LazyLock<Result<Regex, regex::Error>> =
+    LazyLock::new(|| compile_checkpoint_regex(KR_COUNT_PATTERN));
+
+fn compile_checkpoint_regex(pattern: &str) -> Result<Regex, regex::Error> {
+    Regex::new(pattern)
+}
+
+fn cached_is_match(cache: &'static LazyLock<Result<Regex, regex::Error>>, text: &str) -> bool {
+    cache.as_ref().ok().is_some_and(|re| re.is_match(text))
+}
 
 /// Pre-Corpus checkpoint: validate hypothesis quality before implementation.
 ///
@@ -166,12 +185,12 @@ fn has_specific_target(hypothesis: &str) -> bool {
     }
 
     // English module/component patterns
-    if RE_COMPONENT_EN.is_match(hypothesis) || RE_MODULE.is_match(hypothesis) {
+    if cached_is_match(&RE_COMPONENT_EN, hypothesis) || cached_is_match(&RE_MODULE, hypothesis) {
         return true;
     }
 
     // Korean verb + target patterns (e.g., "parser를 수정", "메모리를 최적화")
-    if RE_COMPONENT_KR.is_match(hypothesis) {
+    if cached_is_match(&RE_COMPONENT_KR, hypothesis) {
         return true;
     }
 
@@ -181,21 +200,21 @@ fn has_specific_target(hypothesis: &str) -> bool {
 /// Check if hypothesis states a measurable metric change.
 fn has_measurable_claim(hypothesis: &str) -> bool {
     // English patterns
-    if RE_MEASURABLE_EN.is_match(hypothesis) {
+    if cached_is_match(&RE_MEASURABLE_EN, hypothesis) {
         return true;
     }
-    if RE_BY_N.is_match(hypothesis) || RE_PERCENT.is_match(hypothesis) {
+    if cached_is_match(&RE_BY_N, hypothesis) || cached_is_match(&RE_PERCENT, hypothesis) {
         return true;
     }
-    if RE_FROM_TO.is_match(hypothesis) {
+    if cached_is_match(&RE_FROM_TO, hypothesis) {
         return true;
     }
 
     // Korean patterns (e.g., "15% 줄인다", "10개 감소", "0.8로 향상")
-    if RE_MEASURABLE_KR.is_match(hypothesis) {
+    if cached_is_match(&RE_MEASURABLE_KR, hypothesis) {
         return true;
     }
-    if RE_KR_COUNT.is_match(hypothesis) {
+    if cached_is_match(&RE_KR_COUNT, hypothesis) {
         return true;
     }
 
@@ -268,6 +287,13 @@ mod tests {
                 .to_string(),
         );
         mem
+    }
+
+    #[test]
+    fn compile_checkpoint_regex_reports_invalid_patterns() {
+        let err = compile_checkpoint_regex("(").unwrap_err();
+
+        assert!(!err.to_string().is_empty());
     }
 
     #[test]
