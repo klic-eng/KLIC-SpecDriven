@@ -16,6 +16,21 @@ use std::path::Path;
 
 // Note: json! macro from serde_json should be available via prelude
 
+const CONSOLE_LOG_PATTERN: &str = r#"^\s*console\.(log|debug|info)\s*\("#;
+const TODO_COMMENT_PATTERN: &str = r#"^\s*//\s*(TODO|FIXME|HACK)\b"#;
+
+fn compile_quality_regex(pattern: &str) -> Result<regex::Regex, regex::Error> {
+    regex::Regex::new(pattern)
+}
+
+fn quality_fix_patterns() -> Result<(regex::Regex, regex::Regex), String> {
+    let console_re = compile_quality_regex(CONSOLE_LOG_PATTERN)
+        .map_err(|e| format!("console 패턴 오류: {e}"))?;
+    let todo_re =
+        compile_quality_regex(TODO_COMMENT_PATTERN).map_err(|e| format!("TODO 패턴 오류: {e}"))?;
+    Ok((console_re, todo_re))
+}
+
 /// Quality 액션
 #[derive(Subcommand, Clone)]
 pub enum QualityAction {
@@ -790,8 +805,7 @@ fn handle_fix(path: &str, dry_run: bool) -> Result<(), String> {
 
     println!("  {} {}개 파일 스캔 중...\n", "🔍".cyan(), files.len());
 
-    let console_re = regex::Regex::new(r#"^\s*console\.(log|debug|info)\s*\("#).unwrap();
-    let todo_re = regex::Regex::new(r#"^\s*//\s*(TODO|FIXME|HACK)\b"#).unwrap();
+    let (console_re, todo_re) = quality_fix_patterns()?;
 
     for file_path in &files {
         let code = match fs::read_to_string(file_path) {
@@ -905,6 +919,18 @@ fn handle_fix(path: &str, dry_run: bool) -> Result<(), String> {
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compile_quality_regex_reports_invalid_patterns() {
+        let err = compile_quality_regex("(").unwrap_err();
+
+        assert!(!err.to_string().is_empty());
+    }
 }
 
 fn handle_report(path: &str, output: Option<&str>, format: &str) -> Result<(), String> {
