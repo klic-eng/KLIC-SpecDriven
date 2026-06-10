@@ -14,9 +14,15 @@ use std::hash::{Hash, Hasher};
 use std::num::NonZeroUsize;
 use std::sync::Mutex;
 
+const RESPONSE_CACHE_CAPACITY: usize = 64;
+
+fn response_cache_capacity() -> NonZeroUsize {
+    NonZeroUsize::new(RESPONSE_CACHE_CAPACITY).unwrap_or(NonZeroUsize::MIN)
+}
+
 lazy_static! {
     static ref RESPONSE_CACHE: Mutex<LruCache<u64, String>> =
-        Mutex::new(LruCache::new(NonZeroUsize::new(64).unwrap()));
+        Mutex::new(LruCache::new(response_cache_capacity()));
 }
 
 /// Model capability tier for provider selection.
@@ -334,6 +340,11 @@ mod tests {
         // Korean: 5 chars, not 15 bytes / 4
         assert_eq!(estimate_tokens("안녕하세요"), 2); // 5 chars / 2 = 2
         assert_eq!(estimate_tokens(&"가".repeat(1000)), 500); // 1000 chars / 2
+    }
+
+    #[test]
+    fn response_cache_capacity_is_nonzero() {
+        assert_eq!(response_cache_capacity().get(), RESPONSE_CACHE_CAPACITY);
     }
 
     #[test]
