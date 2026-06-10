@@ -36,6 +36,21 @@ impl ReportIssue {
         }
         lines
     }
+
+    pub fn to_json_value(&self) -> serde_json::Value {
+        serde_json::json!({
+            "ai_generated": true,
+            "ai_notice": AI_NOTICE,
+            "template": self.kind_label,
+            "kind": self.kind_label,
+            "specs": self.affected_specs,
+            "line_evidence": self.line_evidence(),
+            "detail": self.detail,
+            "source": self.source.as_str(),
+            "verdict": self.verdict.status(),
+            "discarded_reason": self.verdict.discarded_reason(),
+        })
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -161,6 +176,10 @@ impl DiscoverReport {
 
         out
     }
+
+    pub fn to_json_values(&self) -> Vec<serde_json::Value> {
+        self.issues.iter().map(ReportIssue::to_json_value).collect()
+    }
 }
 
 fn render_issue_body(issue: &ReportIssue) -> String {
@@ -251,6 +270,42 @@ mod tests {
             report.issues[0].line_evidence(),
             vec!["spec_c/requirements.md:15", "spec_d/requirements.md:15"]
         );
+    }
+
+    #[test]
+    fn test_report_json_contract_contains_issue_level_evidence() {
+        let report = DiscoverReport::from_deterministic(vec![sample_issue()]);
+        let json = report.to_json_values();
+        let issue = json[0].as_object().expect("issue json object");
+
+        assert_eq!(issue["ai_generated"], true);
+        assert_eq!(issue["ai_notice"], AI_NOTICE);
+        assert_eq!(issue["template"], "duplicate-requirement-id");
+        assert_eq!(issue["kind"], "duplicate-requirement-id");
+        assert_eq!(issue["source"], "deterministic");
+        assert_eq!(issue["verdict"], "confirmed");
+        assert!(issue["discarded_reason"].is_null());
+        assert_eq!(
+            issue["line_evidence"].as_array().unwrap(),
+            &vec![
+                serde_json::json!("spec_c/requirements.md:15"),
+                serde_json::json!("spec_d/requirements.md:15"),
+            ]
+        );
+    }
+
+    #[test]
+    fn test_report_json_contract_includes_discard_reason() {
+        let mut report = DiscoverReport::from_deterministic(vec![sample_issue()]);
+        report.issues[0].source = IssueSource::Llm;
+        report.issues[0].verdict = Verdict::Discarded("증거 부족".into());
+
+        let json = report.to_json_values();
+        let issue = json[0].as_object().expect("issue json object");
+
+        assert_eq!(issue["source"], "llm");
+        assert_eq!(issue["verdict"], "discarded");
+        assert_eq!(issue["discarded_reason"], "증거 부족");
     }
 
     #[test]
