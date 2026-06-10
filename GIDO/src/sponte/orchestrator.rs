@@ -474,21 +474,13 @@ pub fn run_experiment_round(
         Track::Spec => {
             // Strategy: if [commands].metric is set, use external command (like code track).
             // Otherwise, fall back to built-in veritas_spec composite scoring.
-            let has_external_cmd = ctx
+            if let Some(metric_cmd) = ctx
                 .metric_config
                 .commands
                 .as_ref()
                 .and_then(|c| c.metric.as_ref())
-                .is_some();
-
-            if has_external_cmd {
+            {
                 // External metric command (same logic as code track)
-                let metric_cmd = ctx
-                    .metric_config
-                    .commands
-                    .as_ref()
-                    .and_then(|c| c.metric.as_ref())
-                    .unwrap();
                 let timeout = ctx
                     .metric_config
                     .timeout
