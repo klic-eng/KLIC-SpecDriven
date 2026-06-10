@@ -120,6 +120,11 @@ impl MemoryDomainManager {
     }
 }
 
+fn path_file_name_string(path: &Path) -> Option<String> {
+    path.file_name()
+        .map(|name| name.to_string_lossy().to_string())
+}
+
 // === Migration functions ===
 
 /// Migrate flat MUSE directory to domain-based structure.
@@ -239,7 +244,9 @@ pub fn migrate_to_domains(muse_dir: &Path) -> Result<(), String> {
         let entry = entry.map_err(|e| e.to_string())?;
         let path = entry.path();
         if path.is_file() && path.extension().is_some_and(|e| e == "md") {
-            let filename = path.file_name().unwrap().to_string_lossy().to_string();
+            let Some(filename) = path_file_name_string(&path) else {
+                continue;
+            };
             if filename != "SOUL.md" && filename != "HEARTBEAT.md" {
                 let dest = archive_dir.join(&filename);
                 std::fs::rename(&path, &dest)
@@ -329,4 +336,14 @@ pub fn demote_skill(domain: &str, skill_name: &str) -> Result<(), String> {
 
     println!("Demoted {}:{} from plugin paths", domain, skill_name);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn path_file_name_string_skips_paths_without_file_name() {
+        assert_eq!(path_file_name_string(Path::new("/")), None);
+    }
 }
