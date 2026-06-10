@@ -8,13 +8,38 @@
 //!   - EARS-RFC (20): RFC keywords, WHEN patterns, requirement IDs, tier markers
 
 use std::path::Path;
-use std::sync::OnceLock;
 
 use regex::Regex;
 
 use super::metric::SpecWeights;
 
 const DISCOVERY_MIN_DETAIL_LEN: usize = 30;
+const LINE_EVIDENCE_PATTERN: &str =
+    r"(?:requirements\.md|design\.md|tasks\.md|acceptance\.md):\d+\b";
+const PROHIBITION_PATTERN: &str = r"(?i)금지|하지 않|절대|NEVER|HARD-GATE";
+const ERROR_HANDLING_PATTERN: &str = r"실패|오류|에러|fallback|폴백|재시도";
+const EDGE_CASE_PATTERN: &str = r"(?i)엣지|edge.case|세트|대안|변경.*요청|예외|경계";
+const AGENT_DETAIL_PATTERN: &str = r"에이전트.*호출|Agent.*도구|에이전트.*실행";
+const RFC_KEYWORD_PATTERN: &str = r"(?i)\bMUST\b|\bSHALL\b|\bSHOULD\b|\bMAY\b|반드시|해야 한다";
+const WHEN_PATTERN: &str = r"(?i)\bWHEN\b|경우|시$|때$";
+const REQUIREMENT_ID_PATTERN: &str = r"G-[A-Z]+-[A-Z]+-\d+";
+const TIER_MARKER_PATTERN: &str = r"🟢|🔵|🟡|🔴|MVP|Core|Product";
+
+fn compile_veritas_regex(pattern: &str) -> Result<Regex, regex::Error> {
+    Regex::new(pattern)
+}
+
+fn regex_is_match(pattern: &str, content: &str) -> bool {
+    compile_veritas_regex(pattern)
+        .map(|re| re.is_match(content))
+        .unwrap_or(false)
+}
+
+fn regex_match_count(pattern: &str, content: &str) -> usize {
+    compile_veritas_regex(pattern)
+        .map(|re| re.find_iter(content).count())
+        .unwrap_or(0)
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DiscoveryEvidenceVerdict {
@@ -107,13 +132,7 @@ pub fn evaluate_discovery_evidence(
 }
 
 fn has_line_evidence(detail: &str) -> bool {
-    static LINE_EVIDENCE_RE: OnceLock<Regex> = OnceLock::new();
-    LINE_EVIDENCE_RE
-        .get_or_init(|| {
-            Regex::new(r"(?:requirements\.md|design\.md|tasks\.md|acceptance\.md):\d+\b")
-                .expect("valid discovery line evidence regex")
-        })
-        .is_match(detail)
+    regex_is_match(LINE_EVIDENCE_PATTERN, detail)
 }
 
 fn score_structure(content: &str) -> u32 {
@@ -184,8 +203,7 @@ fn score_clarity(content: &str) -> u32 {
         score += 5;
     }
     // Prohibitions
-    let re = Regex::new(r"(?i)금지|하지 않|절대|NEVER|HARD-GATE").unwrap();
-    let prohib_count = re.find_iter(content).count();
+    let prohib_count = regex_match_count(PROHIBITION_PATTERN, content);
     if prohib_count >= 3 {
         score += 5;
     }
@@ -197,13 +215,11 @@ fn score_completeness(content: &str) -> u32 {
     let mut score = 0u32;
 
     // Error handling
-    let re_err = Regex::new(r"실패|오류|에러|fallback|폴백|재시도").unwrap();
-    if re_err.is_match(content) {
+    if regex_is_match(ERROR_HANDLING_PATTERN, content) {
         score += 5;
     }
     // Edge cases
-    let re_edge = Regex::new(r"(?i)엣지|edge.case|세트|대안|변경.*요청|예외|경계").unwrap();
-    let edge_count = re_edge.find_iter(content).count();
+    let edge_count = regex_match_count(EDGE_CASE_PATTERN, content);
     if edge_count >= 3 {
         score += 5;
     }
@@ -216,8 +232,7 @@ fn score_completeness(content: &str) -> u32 {
         score += 5;
     }
     // Agent details
-    let re_agent = Regex::new(r"에이전트.*호출|Agent.*도구|에이전트.*실행").unwrap();
-    let agent_count = re_agent.find_iter(content).count();
+    let agent_count = regex_match_count(AGENT_DETAIL_PATTERN, content);
     if agent_count >= 3 {
         score += 5;
     }
@@ -229,8 +244,7 @@ fn score_ears_rfc(content: &str) -> u32 {
     let mut score = 0u32;
 
     // RFC 2119 keywords
-    let re_rfc = Regex::new(r"(?i)\bMUST\b|\bSHALL\b|\bSHOULD\b|\bMAY\b|반드시|해야 한다").unwrap();
-    let rfc_count = re_rfc.find_iter(content).count();
+    let rfc_count = regex_match_count(RFC_KEYWORD_PATTERN, content);
     if rfc_count >= 5 {
         score += 5;
     }
@@ -238,19 +252,16 @@ fn score_ears_rfc(content: &str) -> u32 {
         score += 3;
     }
     // WHEN/IF conditional patterns
-    let re_when = Regex::new(r"(?i)\bWHEN\b|경우|시$|때$").unwrap();
-    let when_count = re_when.find_iter(content).count();
+    let when_count = regex_match_count(WHEN_PATTERN, content);
     if when_count >= 3 {
         score += 4;
     }
     // Requirement IDs (G-XXX-XXX-NNN)
-    let re_req = Regex::new(r"G-[A-Z]+-[A-Z]+-\d+").unwrap();
-    if re_req.is_match(content) {
+    if regex_is_match(REQUIREMENT_ID_PATTERN, content) {
         score += 4;
     }
     // Tier markers
-    let re_tier = Regex::new(r"🟢|🔵|🟡|🔴|MVP|Core|Product").unwrap();
-    if re_tier.is_match(content) {
+    if regex_is_match(TIER_MARKER_PATTERN, content) {
         score += 4;
     }
 
@@ -270,6 +281,13 @@ mod tests {
             completeness: 0.20,
             constitution: 0.10,
         }
+    }
+
+    #[test]
+    fn compile_veritas_regex_reports_invalid_patterns() {
+        let err = compile_veritas_regex("(").unwrap_err();
+
+        assert!(!err.to_string().is_empty());
     }
 
     #[test]
