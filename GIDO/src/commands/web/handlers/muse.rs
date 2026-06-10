@@ -459,6 +459,77 @@ fn toml_field<'a>(table: &'a toml::Table, keys: &[&str]) -> Option<&'a str> {
     keys.iter().find_map(|key| table.get(*key)?.as_str())
 }
 
+fn managed_rules_path(muse_dir: &FsPath) -> PathBuf {
+    muse_dir.join("rules").join("web-rules.toml")
+}
+
+fn load_managed_rules(muse_dir: &FsPath) -> Result<Vec<Rule>, StatusCode> {
+    let path = managed_rules_path(muse_dir);
+    if !path.exists() {
+        return Ok(vec![]);
+    }
+
+    let content = fs::read_to_string(&path).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let file: ManagedRulesFile =
+        toml::from_str(&content).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    Ok(file.rule)
+}
+
+fn save_managed_rules(muse_dir: &FsPath, rules: &[Rule]) -> Result<(), StatusCode> {
+    let path = managed_rules_path(muse_dir);
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    }
+
+    let content = toml::to_string_pretty(&ManagedRulesFile {
+        rule: rules.to_vec(),
+    })
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    fs::write(path, content).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
+}
+
+fn rule_from_add_request(request: AddRuleRequest, id: String) -> Option<Rule> {
+    let rule_text = request.rule.trim();
+    if rule_text.is_empty() {
+        return None;
+    }
+
+    Some(Rule {
+        id,
+        rule: rule_text.to_string(),
+        event: request
+            .event
+            .map(|event| event.trim().to_string())
+            .filter(|event| !event.is_empty())
+            .unwrap_or_else(|| "manual".to_string()),
+        matcher: request
+            .matcher
+            .map(|matcher| matcher.trim().to_string())
+            .unwrap_or_default(),
+        action: request
+            .action
+            .map(|action| action.trim().to_string())
+            .filter(|action| !action.is_empty())
+            .unwrap_or_else(|| rule_text.to_string()),
+        enabled: request.enabled.unwrap_or(true),
+    })
+}
+
+fn remove_managed_rule(rules: &mut Vec<Rule>, id: &str) -> bool {
+    let len_before = rules.len();
+    rules.retain(|rule| rule.id != id);
+    rules.len() != len_before
+}
+
+fn set_managed_rule_enabled(rules: &mut [Rule], id: &str, enabled: bool) -> bool {
+    if let Some(rule) = rules.iter_mut().find(|rule| rule.id == id) {
+        rule.enabled = enabled;
+        return true;
+    }
+
+    false
+}
+
 /// Parse instinct rows from memory.md into Instinct objects.
 fn parse_memory_md_instincts(muse_dir: &std::path::Path) -> Vec<Instinct> {
     let memory_path = muse_dir.join("memory.md");
@@ -634,6 +705,21 @@ pub struct Rule {
     pub matcher: String,
     pub action: String,
     pub enabled: bool,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct AddRuleRequest {
+    rule: String,
+    event: Option<String>,
+    matcher: Option<String>,
+    action: Option<String>,
+    enabled: Option<bool>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+struct ManagedRulesFile {
+    #[serde(default)]
+    rule: Vec<Rule>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1122,35 +1208,63 @@ pub async fn get_rules(
 /// 규칙 추가
 pub async fn add_rule(
     Extension(_cache): Extension<Arc<ApiCache>>,
+    body: String,
 ) -> Result<Json<Rule>, StatusCode> {
-    // TODO: 실제 MUSE 규칙 저장소와 연동
-    Err(StatusCode::NOT_IMPLEMENTED)
+    let request: AddRuleRequest =
+        serde_json::from_str(&body).map_err(|_| StatusCode::BAD_REQUEST)?;
+    let rule = rule_from_add_request(request, format!("web-{}", uuid::Uuid::new_v4()))
+        .ok_or(StatusCode::BAD_REQUEST)?;
+
+    let muse_dir = muse_data_dir();
+    let mut rules = load_managed_rules(&muse_dir)?;
+    rules.push(rule.clone());
+    save_managed_rules(&muse_dir, &rules)?;
+
+    Ok(Json(rule))
 }
 
 /// 규칙 삭제
 pub async fn remove_rule(
-    Path(_id): Path<String>,
+    Path(id): Path<String>,
     Extension(_cache): Extension<Arc<ApiCache>>,
 ) -> Result<StatusCode, StatusCode> {
-    // TODO: 실제 MUSE 규칙 저장소와 연동
+    let muse_dir = muse_data_dir();
+    let mut rules = load_managed_rules(&muse_dir)?;
+    if !remove_managed_rule(&mut rules, &id) {
+        return Err(StatusCode::NOT_FOUND);
+    }
+
+    save_managed_rules(&muse_dir, &rules)?;
     Ok(StatusCode::OK)
 }
 
 /// 규칙 활성화
 pub async fn enable_rule(
-    Path(_id): Path<String>,
+    Path(id): Path<String>,
     Extension(_cache): Extension<Arc<ApiCache>>,
 ) -> Result<StatusCode, StatusCode> {
-    // TODO: 실제 MUSE 규칙 저장소와 연동
+    let muse_dir = muse_data_dir();
+    let mut rules = load_managed_rules(&muse_dir)?;
+    if !set_managed_rule_enabled(&mut rules, &id, true) {
+        return Err(StatusCode::NOT_FOUND);
+    }
+
+    save_managed_rules(&muse_dir, &rules)?;
     Ok(StatusCode::OK)
 }
 
 /// 규칙 비활성화
 pub async fn disable_rule(
-    Path(_id): Path<String>,
+    Path(id): Path<String>,
     Extension(_cache): Extension<Arc<ApiCache>>,
 ) -> Result<StatusCode, StatusCode> {
-    // TODO: 실제 MUSE 규칙 저장소와 연동
+    let muse_dir = muse_data_dir();
+    let mut rules = load_managed_rules(&muse_dir)?;
+    if !set_managed_rule_enabled(&mut rules, &id, false) {
+        return Err(StatusCode::NOT_FOUND);
+    }
+
+    save_managed_rules(&muse_dir, &rules)?;
     Ok(StatusCode::OK)
 }
 
@@ -1753,6 +1867,69 @@ action = "Replace direct .gido access"
         assert_eq!(rules[0].matcher, r#"PathBuf::from\("\.gido"#);
         assert_eq!(rules[0].action, "Replace direct .gido access");
         assert!(rules[0].enabled);
+    }
+
+    #[test]
+    fn rule_from_add_request_trims_and_defaults_fields() {
+        let request = AddRuleRequest {
+            rule: "  Use structured parsers  ".to_string(),
+            event: Some(" ".to_string()),
+            matcher: None,
+            action: None,
+            enabled: None,
+        };
+
+        let rule = rule_from_add_request(request, "web-test".to_string()).unwrap();
+
+        assert_eq!(rule.id, "web-test");
+        assert_eq!(rule.rule, "Use structured parsers");
+        assert_eq!(rule.event, "manual");
+        assert_eq!(rule.matcher, "");
+        assert_eq!(rule.action, "Use structured parsers");
+        assert!(rule.enabled);
+    }
+
+    #[test]
+    fn rule_from_add_request_rejects_empty_rule() {
+        let request = AddRuleRequest {
+            rule: " ".to_string(),
+            event: None,
+            matcher: None,
+            action: None,
+            enabled: None,
+        };
+
+        assert!(rule_from_add_request(request, "web-test".to_string()).is_none());
+    }
+
+    #[test]
+    fn managed_rule_mutators_update_only_matching_rules() {
+        let mut rules = vec![
+            Rule {
+                id: "rule-1".to_string(),
+                rule: "First".to_string(),
+                event: "manual".to_string(),
+                matcher: String::new(),
+                action: String::new(),
+                enabled: true,
+            },
+            Rule {
+                id: "rule-2".to_string(),
+                rule: "Second".to_string(),
+                event: "manual".to_string(),
+                matcher: String::new(),
+                action: String::new(),
+                enabled: true,
+            },
+        ];
+
+        assert!(set_managed_rule_enabled(&mut rules, "rule-2", false));
+        assert!(!rules[1].enabled);
+        assert!(!set_managed_rule_enabled(&mut rules, "missing", true));
+        assert!(remove_managed_rule(&mut rules, "rule-1"));
+        assert_eq!(rules.len(), 1);
+        assert_eq!(rules[0].id, "rule-2");
+        assert!(!remove_managed_rule(&mut rules, "missing"));
     }
 
     #[test]
