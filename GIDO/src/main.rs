@@ -26,6 +26,7 @@ mod hada_types;
 use clap::Parser;
 use cli::Cli;
 use colored::Colorize;
+use std::future::Future;
 
 /// String 에러를 Box<dyn Error>로 변환
 fn map_string_error(e: String) -> Box<dyn std::error::Error> {
@@ -35,6 +36,15 @@ fn map_string_error(e: String) -> Box<dyn std::error::Error> {
 /// anyhow 에러를 Box<dyn Error>로 변환
 fn map_anyhow_error(e: anyhow::Error) -> Box<dyn std::error::Error> {
     Box::new(std::io::Error::other(e))
+}
+
+fn run_async_command<F>(future: F) -> Result<(), Box<dyn std::error::Error>>
+where
+    F: Future<Output = Result<(), String>>,
+{
+    let rt = tokio::runtime::Runtime::new()
+        .map_err(|e| map_string_error(format!("Tokio 런타임 생성 실패: {}", e)))?;
+    rt.block_on(future).map_err(map_string_error)
 }
 
 fn main() {
@@ -101,9 +111,7 @@ fn run_match(command: cli::Commands) {
         // MUSE 시스템
         cli::Commands::Muse { action } => {
             // 비동기 명령어를 위한 런타임 생성
-            let rt = tokio::runtime::Runtime::new().expect("Tokio 런타임 생성 실패");
-            rt.block_on(async { action.run().await })
-                .map_err(map_string_error)
+            run_async_command(async { action.run().await })
         }
 
         // 웹 대시보드
@@ -125,11 +133,7 @@ fn run_match(command: cli::Commands) {
         }
 
         // Copula (지식 그래프)
-        cli::Commands::Copula { action } => {
-            let rt = tokio::runtime::Runtime::new().expect("Tokio 런타임 생성 실패");
-            rt.block_on(async { action.run().await })
-                .map_err(map_string_error)
-        }
+        cli::Commands::Copula { action } => run_async_command(async { action.run().await }),
 
         cli::Commands::Lex { action } => {
             commands::lex::handle_lex(action).map_err(map_string_error)
@@ -157,4 +161,23 @@ fn should_print_logo(command: &cli::Commands) -> bool {
             action: crate::commands::analyze::AnalyzeAction::Discover { json: true, .. }
         }
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn run_async_command_returns_success() {
+        let result = run_async_command(async { Ok(()) });
+
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn run_async_command_maps_async_errors() {
+        let result = run_async_command(async { Err("boom".to_string()) });
+
+        assert!(result.is_err());
+    }
 }
