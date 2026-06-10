@@ -492,7 +492,8 @@ fn handle_muse_analyze(
         .with_gsp_support(min_support);
 
     // 분석 실행
-    let results = engine.analyze_all(&serde_json::to_value(&observations).unwrap());
+    let observations_value = observations_to_value(&observations)?;
+    let results = engine.analyze_all(&observations_value);
 
     if results.is_empty() {
         println!("{} No patterns detected", "ℹ".blue());
@@ -501,7 +502,7 @@ fn handle_muse_analyze(
 
     // 결과 출력
     if json_output {
-        println!("{}", serde_json::to_string_pretty(&results).unwrap());
+        println!("{}", json_pretty_string(&results)?);
     } else {
         print_results_human_readable(&results);
     }
@@ -534,6 +535,14 @@ fn load_observations(path: &str) -> Result<Vec<serde_json::Value>, String> {
     }
 
     Ok(observations)
+}
+
+fn observations_to_value(observations: &[serde_json::Value]) -> Result<serde_json::Value, String> {
+    serde_json::to_value(observations).map_err(|e| format!("관찰 데이터 직렬화 실패: {}", e))
+}
+
+fn json_pretty_string<T: serde::Serialize>(value: &T) -> Result<String, String> {
+    serde_json::to_string_pretty(value).map_err(|e| format!("JSON 직렬화 실패: {}", e))
 }
 
 /// 사람이 읽기 쉬운 형식으로 결과 출력
@@ -593,4 +602,18 @@ fn print_results_human_readable(results: &[AnalyzerResult]) {
     println!("  패턴:      {} {}", pattern_count, "감지됨".cyan());
     println!("  시퀀스:    {} {}", sequence_count, "발견됨".blue());
     println!("  오류:      {} {}", error_count, "패턴".yellow());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn observations_to_value_serializes_observation_list() {
+        let observations = vec![serde_json::json!({"event": "test"})];
+
+        let value = observations_to_value(&observations).expect("observations should serialize");
+
+        assert!(value.is_array());
+    }
 }
