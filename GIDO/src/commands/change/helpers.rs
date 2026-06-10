@@ -72,6 +72,7 @@ pub fn next_change_id() -> Result<String, String> {
 
 /// 변경 제안 저장
 pub fn save_change(proposal: &ChangeProposal) -> Result<(), String> {
+    validate_change_id(&proposal.id)?;
     let dir = change_dir(&proposal.id);
     std::fs::create_dir_all(&dir).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
 
@@ -96,6 +97,7 @@ pub fn save_change(proposal: &ChangeProposal) -> Result<(), String> {
 
 /// 변경 제안 로드
 pub fn load_change(id: &str) -> Result<ChangeProposal, String> {
+    validate_change_id(id)?;
     let json_path = change_dir(id).join("proposal.json");
 
     if !json_path.exists() {
@@ -138,11 +140,38 @@ pub fn list_changes() -> Result<Vec<ChangeProposal>, String> {
 
 /// 변경 제안 삭제
 pub fn delete_change(id: &str) -> Result<(), String> {
+    validate_change_id(id)?;
     let dir = change_dir(id);
     if dir.exists() {
         std::fs::remove_dir_all(&dir).map_err(|e| format!("삭제 실패: {}", e))?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn validate_change_id_rejects_path_traversal() {
+        assert!(validate_change_id("../outside").is_err());
+        assert!(validate_change_id("CHG/001").is_err());
+        assert!(validate_change_id(r"CHG\001").is_err());
+        assert!(validate_change_id("CHG..001").is_err());
+    }
+
+    #[test]
+    fn validate_change_id_accepts_generated_ids() {
+        assert!(validate_change_id("CHG-001").is_ok());
+        assert!(validate_change_id("CHG-123").is_ok());
+    }
+
+    #[test]
+    fn load_change_rejects_invalid_ids_before_path_lookup() {
+        let err = load_change("../outside").expect_err("invalid id should be rejected");
+
+        assert!(err.contains("변경 ID"));
+    }
 }
 
 /// proposal.md 내용 생성
