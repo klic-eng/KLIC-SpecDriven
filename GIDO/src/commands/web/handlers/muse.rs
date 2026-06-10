@@ -298,6 +298,34 @@ async fn save_suggestion_feedback(
     Ok(StatusCode::OK)
 }
 
+fn domain_counts_from_records(patterns: &[Pattern], instincts: &[Instinct]) -> Vec<DomainInfo> {
+    let mut counts: HashMap<String, i64> = HashMap::new();
+
+    for pattern in patterns {
+        increment_domain_count(&mut counts, &pattern.domain);
+    }
+
+    for instinct in instincts {
+        increment_domain_count(&mut counts, &instinct.domain);
+    }
+
+    let mut domains: Vec<DomainInfo> = counts
+        .into_iter()
+        .map(|(name, count)| DomainInfo { name, count })
+        .collect();
+    domains.sort_by(|a, b| a.name.cmp(&b.name));
+    domains
+}
+
+fn increment_domain_count(counts: &mut HashMap<String, i64>, domain: &str) {
+    let domain = domain.trim();
+    if domain.is_empty() {
+        return;
+    }
+
+    *counts.entry(domain.to_string()).or_default() += 1;
+}
+
 /// Parse instinct rows from memory.md into Instinct objects.
 fn parse_memory_md_instincts(muse_dir: &std::path::Path) -> Vec<Instinct> {
     let memory_path = muse_dir.join("memory.md");
@@ -1389,22 +1417,12 @@ pub async fn search_context(
 /// 도메인 목록 조회
 pub async fn get_domains(
     Extension(_cache): Extension<Arc<ApiCache>>,
+    Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<Vec<DomainInfo>>, StatusCode> {
-    // TODO: 실제 MUSE 도메인 클러스터링과 연동
-    Ok(Json(vec![
-        DomainInfo {
-            name: "code-style".to_string(),
-            count: 0,
-        },
-        DomainInfo {
-            name: "testing".to_string(),
-            count: 0,
-        },
-        DomainInfo {
-            name: "git".to_string(),
-            count: 0,
-        },
-    ]))
+    let patterns = load_patterns_from_store(&store).await?;
+    let instincts = load_instincts_from_store(&store).await?;
+
+    Ok(Json(domain_counts_from_records(&patterns, &instincts)))
 }
 
 /// 도메인 진화
@@ -1498,6 +1516,58 @@ mod tests {
 
         assert_eq!(suggestion.id, "sug_rule");
         assert_eq!(suggestion.created_at, "2026-01-02T00:00:00Z");
+    }
+
+    #[test]
+    fn domain_counts_from_records_counts_non_empty_domains() {
+        let patterns = vec![
+            Pattern {
+                id: "pattern_1".to_string(),
+                pattern: "fmt".to_string(),
+                confidence: 0.8,
+                count: 3,
+                domain: "code-style".to_string(),
+                created_at: String::new(),
+            },
+            Pattern {
+                id: "pattern_2".to_string(),
+                pattern: "test".to_string(),
+                confidence: 0.7,
+                count: 2,
+                domain: "testing".to_string(),
+                created_at: String::new(),
+            },
+        ];
+        let instincts = vec![
+            Instinct {
+                id: "instinct_1".to_string(),
+                trigger: "fmt".to_string(),
+                confidence: 0.9,
+                domain: "code-style".to_string(),
+                action: String::new(),
+                evidence: String::new(),
+                created_at: String::new(),
+                source: "auto_discovered".to_string(),
+            },
+            Instinct {
+                id: "instinct_2".to_string(),
+                trigger: "empty".to_string(),
+                confidence: 0.1,
+                domain: " ".to_string(),
+                action: String::new(),
+                evidence: String::new(),
+                created_at: String::new(),
+                source: "auto_discovered".to_string(),
+            },
+        ];
+
+        let domains = domain_counts_from_records(&patterns, &instincts);
+
+        assert_eq!(domains.len(), 2);
+        assert_eq!(domains[0].name, "code-style");
+        assert_eq!(domains[0].count, 2);
+        assert_eq!(domains[1].name, "testing");
+        assert_eq!(domains[1].count, 1);
     }
 
     #[test]
