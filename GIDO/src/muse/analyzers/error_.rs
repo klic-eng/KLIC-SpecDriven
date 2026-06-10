@@ -3,7 +3,18 @@
 //! 반복되는 에러 패턴을 감지하고 해결책을 제안
 
 use super::{Analyzer, AnalyzerResult};
+use regex::Regex;
 use std::collections::HashMap;
+
+const LINE_NUMBER_PATTERN: &str = r"\d+";
+const FILE_PATH_PATTERN: &str = r"[a-zA-Z0-9_\-/\\]+\.[a-zA-Z0-9]+";
+
+fn replace_regex_all(input: String, pattern: &str, replacement: &str) -> String {
+    match Regex::new(pattern) {
+        Ok(re) => re.replace_all(&input, replacement).to_string(),
+        Err(_) => input,
+    }
+}
 
 /// 에러 패턴
 #[derive(Debug, Clone)]
@@ -45,16 +56,10 @@ impl ErrorAnalyzer {
         let mut normalized = error_msg.to_string();
 
         // 줄 번호 제거
-        normalized = regex::Regex::new(r"\d+")
-            .unwrap()
-            .replace_all(&normalized, "N")
-            .to_string();
+        normalized = replace_regex_all(normalized, LINE_NUMBER_PATTERN, "N");
 
         // 파일 경로 제거
-        normalized = regex::Regex::new(r"[a-zA-Z0-9_\-/\\]+\.[a-zA-Z0-9]+")
-            .unwrap()
-            .replace_all(&normalized, "PATH")
-            .to_string();
+        normalized = replace_regex_all(normalized, FILE_PATH_PATTERN, "PATH");
 
         // 소문자, 공백 정규화
         normalized = normalized.to_lowercase();
@@ -179,5 +184,20 @@ impl Analyzer for ErrorAnalyzer {
 
     fn name(&self) -> &str {
         "ErrorAnalyzer"
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalize_error_replaces_line_numbers_and_paths() {
+        let analyzer = ErrorAnalyzer::new();
+
+        let normalized = analyzer.normalize_error("src/main.rs:42: Compilation failed");
+
+        assert!(normalized.contains("path:n"));
+        assert!(normalized.contains("compilation failed"));
     }
 }
