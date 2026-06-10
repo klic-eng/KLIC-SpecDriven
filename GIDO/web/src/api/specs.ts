@@ -21,7 +21,7 @@ export async function fetchSpecs(filters?: SpecFilters): Promise<SpecListRespons
 
 // 스펙 상세 조회
 export async function fetchSpec(id: string): Promise<SpecDetail> {
-  return fetchApi<SpecDetail>(`/specs/${id}`);
+  return fetchApi<SpecDetail>(`/specs/${encodeURIComponent(id)}`);
 }
 
 // 스펙 생성
@@ -34,7 +34,7 @@ export async function createSpec(data: CreateSpecRequest): Promise<SpecMutationR
 
 // 스펙 수정
 export async function updateSpec(id: string, data: UpdateSpecRequest): Promise<SpecMutationResponse> {
-  return fetchApi<SpecMutationResponse>(`/specs/${id}`, {
+  return fetchApi<SpecMutationResponse>(`/specs/${encodeURIComponent(id)}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   });
@@ -42,7 +42,7 @@ export async function updateSpec(id: string, data: UpdateSpecRequest): Promise<S
 
 // 스펙 삭제
 export async function deleteSpec(id: string): Promise<SpecMutationResponse> {
-  return fetchApi<SpecMutationResponse>(`/specs/${id}`, {
+  return fetchApi<SpecMutationResponse>(`/specs/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   });
 }

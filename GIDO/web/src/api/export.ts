@@ -2,7 +2,7 @@ import { fetchApi } from './client';
 import type { ExportResponse, ExportFormat } from '../types/export';
 
 export async function fetchExport(specId: string, format: ExportFormat): Promise<ExportResponse> {
-  return fetchApi<ExportResponse>(`/export/${specId}?format=${format}`);
+  return fetchApi<ExportResponse>(`/export/${encodeURIComponent(specId)}?format=${format}`);
 }
 
 export function downloadExport(response: ExportResponse) {
