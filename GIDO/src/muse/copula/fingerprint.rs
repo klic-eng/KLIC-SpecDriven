@@ -87,7 +87,7 @@ fn content_hash(data: &[u8]) -> String {
 
     let mut result = String::with_capacity(64);
     for h in &hash {
-        write!(result, "{:016x}", h).unwrap();
+        let _ = write!(result, "{h:016x}");
     }
     result
 }
