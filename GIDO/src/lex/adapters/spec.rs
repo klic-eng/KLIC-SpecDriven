@@ -6,12 +6,30 @@ use regex::Regex;
 use std::collections::{BTreeSet, HashMap};
 use std::sync::OnceLock;
 
-static FRONTMATTER_RE: OnceLock<Regex> = OnceLock::new();
-static FRONTMATTER_FIELD_RE: OnceLock<Regex> = OnceLock::new();
-static REQUIREMENT_HEADER_TIER_RE: OnceLock<Regex> = OnceLock::new();
-static REQUIREMENT_INLINE_TIER_RE: OnceLock<Regex> = OnceLock::new();
-static RELATED_FILES_HEADER_RE: OnceLock<Regex> = OnceLock::new();
-static MARKDOWN_CODE_PATH_RE: OnceLock<Regex> = OnceLock::new();
+const FRONTMATTER_PATTERN: &str = r"(?s)^---\s*\n(.*?)\n---";
+const FRONTMATTER_FIELD_PATTERN: &str = r#"(?m)^([A-Za-z0-9_]+):\s*\"?([^\"\n]+)\"?\s*$"#;
+const REQUIREMENT_HEADER_TIER_PATTERN: &str = r#"^(?:\s*(?:[-*]|\d+\.)\s*)?(?:🟢|🔵|🟡|🔴)?\s*(?:\*\*)?\[?G-(?:[A-Z0-9]+-)+\d{3,}\]?(?:\*\*)?"#;
+const REQUIREMENT_INLINE_TIER_PATTERN: &str = r#"(?:^|\s)[\[(](MVP|Core|Product|RFP)[\])](?:\s|$)"#;
+const RELATED_FILES_HEADER_PATTERN: &str = r"^#{2,3}\s+(Related Files|관련 파일)\s*$";
+const MARKDOWN_CODE_PATH_PATTERN: &str = r"`([^`]+)`";
+
+static FRONTMATTER_RE: OnceLock<Result<Regex, regex::Error>> = OnceLock::new();
+static FRONTMATTER_FIELD_RE: OnceLock<Result<Regex, regex::Error>> = OnceLock::new();
+static REQUIREMENT_HEADER_TIER_RE: OnceLock<Result<Regex, regex::Error>> = OnceLock::new();
+static REQUIREMENT_INLINE_TIER_RE: OnceLock<Result<Regex, regex::Error>> = OnceLock::new();
+static RELATED_FILES_HEADER_RE: OnceLock<Result<Regex, regex::Error>> = OnceLock::new();
+static MARKDOWN_CODE_PATH_RE: OnceLock<Result<Regex, regex::Error>> = OnceLock::new();
+
+fn compile_regex(pattern: &str) -> Result<Regex, regex::Error> {
+    Regex::new(pattern)
+}
+
+fn cached_regex(
+    cache: &'static OnceLock<Result<Regex, regex::Error>>,
+    pattern: &str,
+) -> Option<&'static Regex> {
+    cache.get_or_init(|| compile_regex(pattern)).as_ref().ok()
+}
 
 pub fn build_contract_from_requirements_md(
     default_spec_id: &str,
@@ -95,16 +113,14 @@ pub fn build_contract_from_requirements_md(
 }
 
 fn extract_frontmatter(requirements_md: &str) -> Option<String> {
-    FRONTMATTER_RE
-        .get_or_init(|| Regex::new(r"(?s)^---\s*\n(.*?)\n---").unwrap())
+    cached_regex(&FRONTMATTER_RE, FRONTMATTER_PATTERN)?
         .captures(requirements_md)
         .and_then(|captures| captures.get(1))
         .map(|value| value.as_str().to_string())
 }
 
 fn frontmatter_field(frontmatter: &str, field: &str) -> Option<String> {
-    FRONTMATTER_FIELD_RE
-        .get_or_init(|| Regex::new(r#"(?m)^([A-Za-z0-9_]+):\s*\"?([^\"\n]+)\"?\s*$"#).unwrap())
+    cached_regex(&FRONTMATTER_FIELD_RE, FRONTMATTER_FIELD_PATTERN)?
         .captures_iter(frontmatter)
         .find_map(|captures| {
             let key = captures.get(1)?.as_str();
@@ -163,9 +179,8 @@ fn extract_related_files(requirements_md: &str) -> Vec<String> {
 }
 
 fn is_related_files_header(line: &str) -> bool {
-    RELATED_FILES_HEADER_RE
-        .get_or_init(|| Regex::new(r"^#{2,3}\s+(Related Files|관련 파일)\s*$").unwrap())
-        .is_match(line)
+    cached_regex(&RELATED_FILES_HEADER_RE, RELATED_FILES_HEADER_PATTERN)
+        .is_some_and(|regex| regex.is_match(line))
 }
 
 fn normalize_related_file_path(value: &str) -> Option<String> {
@@ -174,18 +189,14 @@ fn normalize_related_file_path(value: &str) -> Option<String> {
         return None;
     }
 
-    let candidate = if let Some(captures) = MARKDOWN_CODE_PATH_RE
-        .get_or_init(|| Regex::new(r"`([^`]+)`").unwrap())
-        .captures(cleaned)
+    let candidate = cached_regex(&MARKDOWN_CODE_PATH_RE, MARKDOWN_CODE_PATH_PATTERN)
+        .and_then(|regex| regex.captures(cleaned))
         .and_then(|captures| {
             captures
                 .get(1)
                 .map(|value| value.as_str().trim().to_string())
-        }) {
-        captures
-    } else {
-        cleaned.to_string()
-    };
+        })
+        .unwrap_or_else(|| cleaned.to_string());
 
     let candidate = candidate.trim_matches('|').trim();
     if candidate.eq_ignore_ascii_case("file")
@@ -256,23 +267,69 @@ fn detect_requirement_header_tier(line: &str) -> Option<String> {
     .iter()
     .find_map(|(icon, tier)| line.contains(icon).then(|| (*tier).to_string()))
     .or_else(|| {
-        let is_requirement_header = REQUIREMENT_HEADER_TIER_RE
-            .get_or_init(|| {
-                Regex::new(
-                    r#"^(?:\s*(?:[-*]|\d+\.)\s*)?(?:🟢|🔵|🟡|🔴)?\s*(?:\*\*)?\[?G-(?:[A-Z0-9]+-)+\d{3,}\]?(?:\*\*)?"#,
-                )
-                .unwrap()
-            })
-            .is_match(line);
+        let is_requirement_header =
+            cached_regex(&REQUIREMENT_HEADER_TIER_RE, REQUIREMENT_HEADER_TIER_PATTERN)?
+                .is_match(line);
 
         if !is_requirement_header {
             return None;
         }
 
-        REQUIREMENT_INLINE_TIER_RE
-            .get_or_init(|| Regex::new(r#"(?:^|\s)[\[(](MVP|Core|Product|RFP)[\])](?:\s|$)"#).unwrap())
+        cached_regex(&REQUIREMENT_INLINE_TIER_RE, REQUIREMENT_INLINE_TIER_PATTERN)?
             .captures(line)
             .and_then(|captures: regex::Captures<'_>| captures.get(1))
             .map(|value| value.as_str().to_lowercase())
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compile_regex_reports_invalid_patterns() {
+        let err = compile_regex("(").unwrap_err();
+
+        assert!(!err.to_string().is_empty());
+    }
+
+    #[test]
+    fn builds_contract_from_frontmatter_requirements_and_related_files() {
+        let requirements_md = r#"---
+spec_id: "checkout-flow"
+version: "2.0.0"
+tier: "core"
+---
+
+### Related Files
+- `src/checkout.rs`
+
+### Requirements
+
+🟢 **[G-SFR-CHECKOUT-001]** MVP
+WHEN 사용자가 결제를 요청하면 시스템은 MUST 주문을 생성한다.
+
+🔵 **[G-SFR-CHECKOUT-002]** [Core]
+WHEN 결제가 승인되면 시스템은 SHOULD 영수증을 저장한다.
+"#;
+
+        let contract =
+            build_contract_from_requirements_md("fallback-spec", requirements_md).unwrap();
+
+        assert_eq!(contract.meta.spec_id, "checkout-flow");
+        assert_eq!(contract.meta.version, "2.0.0");
+        assert_eq!(contract.artifacts.len(), 2);
+        assert!(contract
+            .artifacts
+            .iter()
+            .all(|artifact| artifact.path == "src/checkout.rs"));
+        assert!(contract
+            .artifacts
+            .iter()
+            .any(|artifact| artifact.kind.contains("requirement_tier=mvp")));
+        assert!(contract
+            .artifacts
+            .iter()
+            .any(|artifact| artifact.kind.contains("requirement_tier=core")));
+    }
 }
