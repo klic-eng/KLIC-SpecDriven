@@ -285,6 +285,10 @@ pub fn to_json(report: &QualityReport) -> Result<String, String> {
     serde_json::to_string_pretty(report).map_err(|e| format!("JSON 변환 실패: {}", e))
 }
 
+fn json_string<T: Serialize>(value: &T) -> Result<String, String> {
+    serde_json::to_string(value).map_err(|e| format!("JSON 변환 실패: {}", e))
+}
+
 /// Markdown 포맷으로 변환
 pub fn to_markdown(report: &QualityReport) -> String {
     let mut md = String::new();
@@ -359,7 +363,7 @@ pub fn to_markdown(report: &QualityReport) -> String {
 }
 
 /// HTML 포맷으로 변환 (개선된 스타일과 차트)
-pub fn to_html(report: &QualityReport) -> String {
+pub fn to_html(report: &QualityReport) -> Result<String, String> {
     let mut html = String::new();
 
     html.push_str("<!DOCTYPE html>\n<html lang='ko'>\n<head>\n");
@@ -534,24 +538,18 @@ pub fn to_html(report: &QualityReport) -> String {
     html.push_str("  </div>\n");
 
     // Chart.js initialization
+    let score_labels = score_items
+        .iter()
+        .map(|(n, _)| n.to_string())
+        .collect::<Vec<_>>();
+    let score_values = score_items.iter().map(|(_, s)| *s).collect::<Vec<_>>();
+
     html.push_str("  <script>\n");
     html.push_str("    const scoresData = {\n");
-    html.push_str(&format!(
-        "      labels: {},\n",
-        serde_json::to_string(
-            &(score_items
-                .iter()
-                .map(|(n, _)| n.to_string())
-                .collect::<Vec<_>>())
-        )
-        .unwrap()
-    ));
+    html.push_str(&format!("      labels: {},\n", json_string(&score_labels)?));
     html.push_str("      datasets: [{\n");
     html.push_str("        label: 'TRUST+ 점수',\n");
-    html.push_str(&format!(
-        "        data: {},\n",
-        serde_json::to_string(&(score_items.iter().map(|(_, s)| *s).collect::<Vec<_>>())).unwrap()
-    ));
+    html.push_str(&format!("        data: {},\n", json_string(&score_values)?));
     html.push_str("        backgroundColor: 'rgba(102, 126, 234, 0.8)',\n");
     html.push_str("        borderColor: 'rgba(102, 126, 234, 1)',\n");
     html.push_str("        borderWidth: 2\n");
@@ -603,7 +601,7 @@ pub fn to_html(report: &QualityReport) -> String {
     html.push_str("</body>\n");
     html.push_str("</html>\n");
 
-    html
+    Ok(html)
 }
 
 /// PDF 포맷으로 변환
@@ -617,7 +615,7 @@ pub fn to_pdf(report: &QualityReport) -> Result<Vec<u8>, String> {
     use std::process::Command;
 
     // HTML 생성
-    let html = to_html(report);
+    let html = to_html(report)?;
 
     // 임시 파일 경로 생성
     let temp_dir = env::temp_dir();
@@ -696,7 +694,7 @@ pub fn save_to_pdf_file(
 ) -> Result<(), String> {
     use std::process::Command;
 
-    let html = to_html(report);
+    let html = to_html(report)?;
     let html_path = output_path.with_extension("html");
 
     // HTML 파일 저장
@@ -724,5 +722,52 @@ pub fn save_to_pdf_file(
                 output_path.display()
             ))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample_report() -> QualityReport {
+        QualityReport {
+            generated_at: "2026-06-11T00:00:00+09:00".to_string(),
+            summary: ReportSummary {
+                total_specs: 1,
+                overall_score: 88.0,
+                total_violations: 0,
+                critical_issues: 0,
+                high_issues: 0,
+            },
+            trust10_scores: Trust10Scores {
+                traceability: 90.0,
+                tested: 80.0,
+                rapid: 75.0,
+                readable: 85.0,
+                user_centric: 82.0,
+                unified: 87.0,
+                standard: 91.0,
+                secured: 89.0,
+                test_driven: 78.0,
+                trackable: 93.0,
+            },
+            violations: Vec::new(),
+            recommendations: vec!["품질이 양호합니다.".to_string()],
+            analyzed_specs: vec![SpecSummary {
+                spec_id: "sample-spec".to_string(),
+                title: "Sample Spec".to_string(),
+                trust10_score: 88.0,
+                violation_count: 0,
+            }],
+        }
+    }
+
+    #[test]
+    fn to_html_serializes_chart_data() {
+        let html = to_html(&sample_report()).expect("html should serialize chart data");
+
+        assert!(html.contains("const scoresData"));
+        assert!(html.contains("\"추적성 (T)\""));
+        assert!(html.contains("90.0"));
     }
 }

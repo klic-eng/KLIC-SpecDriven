@@ -272,7 +272,7 @@ pub async fn generate_report(
 
     let content = match fmt {
         "markdown" | "md" => to_markdown(&report),
-        "html" => to_html(&report),
+        "html" => to_html(&report).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?,
         _ => to_json(&report).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?,
     };
 

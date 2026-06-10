@@ -953,9 +953,9 @@ fn handle_report(path: &str, output: Option<&str>, format: &str) -> Result<(), S
     let content = match report_format {
         ReportFormat::Json => to_json(&report)?,
         ReportFormat::Markdown => to_markdown(&report),
-        ReportFormat::Html => to_html(&report),
+        ReportFormat::Html => to_html(&report)?,
         ReportFormat::Pdf => {
-            let html = to_html(&report);
+            let html = to_html(&report)?;
             // PDF는 HTML을 생성하지만 .pdf 확장자로 저장
             html.replace(
                 "</body>",
