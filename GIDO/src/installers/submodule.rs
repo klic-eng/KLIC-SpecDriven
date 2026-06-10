@@ -124,6 +124,10 @@ pub const SUBMODULES: &[SubmoduleInfo] = &[
     },
 ];
 
+fn should_try_master(status: std::io::Result<std::process::ExitStatus>) -> bool {
+    status.map_or(true, |status| !status.success())
+}
+
 /// .gido 디렉토리 구조 생성 (프로젝트 로컬)
 pub fn create_gido_dev_structure(target_dir: &Path) -> Result<(), Box<dyn std::error::Error>> {
     let gido_dev = target_dir.join(".gido");
@@ -461,7 +465,7 @@ pub fn update_submodule(
         .args(["pull", "origin", "main"])
         .status();
 
-    if status.is_err() || !status.unwrap().success() {
+    if should_try_master(status) {
         // main 실패 시 master 시도
         Command::new("git")
             .current_dir(&submodule_path)
@@ -498,6 +502,16 @@ pub fn init_all_submodules(target_dir: &Path) -> Result<(), Box<dyn std::error::
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn should_try_master_when_main_pull_cannot_spawn() {
+        let status = Err(std::io::Error::new(
+            std::io::ErrorKind::NotFound,
+            "git not found",
+        ));
+
+        assert!(should_try_master(status));
+    }
 
     #[test]
     fn test_create_gido_dev_structure_creates_artifacts_dir() {
