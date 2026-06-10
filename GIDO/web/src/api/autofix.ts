@@ -54,7 +54,7 @@ export const autofixApi = {
 
   // 세션 상태 조회
   async getSession(sessionId: string): Promise<FixSession> {
-    return fetchApi<FixSession>(`/autofix/sessions/${sessionId}`);
+    return fetchApi<FixSession>(`/autofix/sessions/${encodeURIComponent(sessionId)}`);
   },
 
   // 세션 목록 조회
