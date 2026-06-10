@@ -108,7 +108,7 @@
 ### 6. MVP Testing
 
 - [ ] **6.1** Unit tests (URL_Validator, Score_Calculator, HTML_Parser)
-  - Requirement: G-TER-UNIT-001, G-TER-UNIT-002, G-TER-COV-001
+  - Requirement: G-TER-WCAG-UNIT-001, G-TER-WCAG-UNIT-002, G-TER-COV-001
   - Coverage: 80%+
   - Est: 4h
   - Deps: 2.1, 2.2, 3.3
@@ -197,12 +197,12 @@
 ### 12. Core Security & Testing
 
 - [ ] **12.1** TLS enforcement & dependency audit
-  - Requirement: G-SER-DATA-001, G-SER-DEP-001
+  - Requirement: G-SER-DATA-001, G-SER-WCAG-DEP-001
   - Est: 2h
   - Deps: MVP complete
 
 - [ ] **12.2** Integration tests (axe-core, Pa11y, PDF/CSV)
-  - Requirement: G-TER-INT-001, G-TER-INT-002
+  - Requirement: G-TER-WCAG-INT-001, G-TER-WCAG-INT-002
   - Coverage: 80%+
   - Est: 4h
   - Deps: 7.1, 8.1, 8.2
@@ -216,7 +216,7 @@
 ### 13. AI Fix Suggestions
 
 - [ ] **13.1** AI_Fix_Suggester (LLM integration)
-  - Requirement: G-SFR-AI-001, G-SFR-AI-002, G-SFR-AI-003, G-SFR-AI-004
+  - Requirement: G-SFR-WCAG-AI-001, G-SFR-WCAG-AI-002, G-SFR-WCAG-AI-003, G-SFR-WCAG-AI-004
   - Est: 6h
   - Deps: Core complete
 
@@ -240,7 +240,7 @@
 ### 15. Project Management & Crawling
 
 - [ ] **15.1** Project_Manager (CRUD, recent list)
-  - Requirement: G-SFR-PROJ-001~010
+  - Requirement: G-SFR-WCAG-PROJ-001~010
   - Est: 4h
   - Deps: Core complete
 

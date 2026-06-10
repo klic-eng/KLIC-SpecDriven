@@ -392,17 +392,17 @@ KWCAG_Analyzer는 각 문제에 대해 해당 KWCAG 검사 항목 번호를 **MU
 
 ### 1.11 AI-Powered Fix Suggestions
 
-🟡 **[G-SFR-AI-001]** Product
+🟡 **[G-SFR-WCAG-AI-001]** Product
 WHEN 접근성 문제가 감지되면,
 AI_Fix_Suggester는 문제가 있는 코드 스니펫을 LLM에 **MUST** 전송한다
 
-🟡 **[G-SFR-AI-002]** Product
+🟡 **[G-SFR-WCAG-AI-002]** Product
 AI_Fix_Suggester는 각 감지된 문제에 대해 AI 기반 수정 제안을 **MUST** 반환한다
 
-🟡 **[G-SFR-AI-003]** Product
+🟡 **[G-SFR-WCAG-AI-003]** Product
 AI_Fix_Suggester는 제안된 수정 사항에 대한 코드 예제를 **MUST** 포함한다
 
-🟡 **[G-SFR-AI-004]** Product
+🟡 **[G-SFR-WCAG-AI-004]** Product
 IF LLM API 호출이 실패하면,
 THEN AI_Fix_Suggester는 기본 규칙 기반 권장사항으로 **MUST** 대체한다
 
@@ -580,37 +580,37 @@ WCAG_Analyzer는 기본 데스크톱 뷰포트(1920px)에서만 분석을 **MUST
 
 ### 1.19 Project Management
 
-🟡 **[G-SFR-PROJ-001]** Product
+🟡 **[G-SFR-WCAG-PROJ-001]** Product
 Project_Manager는 새로운 프로젝트를 **MUST** 생성할 수 있어야 한다
 
-🟡 **[G-SFR-PROJ-002]** Product
+🟡 **[G-SFR-WCAG-PROJ-002]** Product
 WHEN 프로젝트가 생성되면,
 Project_Manager는 사용자가 프로젝트 이름을 **MUST** 설정할 수 있어야 한다
 
-🟡 **[G-SFR-PROJ-003]** Product
+🟡 **[G-SFR-WCAG-PROJ-003]** Product
 Project_Manager는 프로젝트를 로컬 파일 시스템에 **MUST** 저장한다
 
-🟡 **[G-SFR-PROJ-004]** Product
+🟡 **[G-SFR-WCAG-PROJ-004]** Product
 Project_Manager는 저장된 프로젝트를 **MUST** 열 수 있어야 한다
 
-🟡 **[G-SFR-PROJ-005]** Product
+🟡 **[G-SFR-WCAG-PROJ-005]** Product
 IF 동일한 이름의 프로젝트 파일이 이미 존재하면,
 THEN Project_Manager는 파일 이름에 #번호를 추가하여 **MUST** 저장한다
 
-🟡 **[G-SFR-PROJ-006]** Product
+🟡 **[G-SFR-WCAG-PROJ-006]** Product
 Project_File은 프로젝트 이름, 생성 날짜, 점검 대상 URL 목록, 점검 설정, 점검 결과를 **MUST** 포함한다
 
-🟡 **[G-SFR-PROJ-007]** Product
+🟡 **[G-SFR-WCAG-PROJ-007]** Product
 Project_Manager는 프로젝트를 JSON 형식으로 **MUST** 저장한다
 
-🟡 **[G-SFR-PROJ-008]** Product
+🟡 **[G-SFR-WCAG-PROJ-008]** Product
 WHEN 사용자가 프로젝트를 닫으면,
 Project_Manager는 저장되지 않은 변경사항이 있는지 확인하고 저장 여부를 **MUST** 물어야 한다
 
-🟡 **[G-SFR-PROJ-009]** Product
+🟡 **[G-SFR-WCAG-PROJ-009]** Product
 Project_Manager는 최근에 열었던 프로젝트 목록을 **SHOULD** 유지한다
 
-🟡 **[G-SFR-PROJ-010]** Product
+🟡 **[G-SFR-WCAG-PROJ-010]** Product
 Project_Manager는 최대 10개의 최근 프로젝트를 **SHOULD** 기록한다
 
 ---
@@ -935,7 +935,7 @@ When Tauri_Desktop_App이 프로젝트 파일을 저장하면, 시스템은 **SH
 
 ### 3.3 Dependency Security
 
-🔵 **[G-SER-DEP-001]** Core
+🔵 **[G-SER-WCAG-DEP-001]** Core
 When 시스템이 빌드되면, 시스템은 **SHALL** npm audit으로 알려진 CVE가 있는 의존성을 검사해야 한다.
 
 ---
@@ -1002,18 +1002,18 @@ When 시스템이 빌드되면, 시스템은 **SHALL** npm audit으로 알려진
 
 ### 4.2 Unit Tests
 
-🟢 **[G-TER-UNIT-001]** MVP
+🟢 **[G-TER-WCAG-UNIT-001]** MVP
 When 함수가 구현되면, 시스템은 **SHALL** 해당 함수에 대한 단위 테스트를 포함해야 한다.
 
-🟢 **[G-TER-UNIT-002]** MVP
+🟢 **[G-TER-WCAG-UNIT-002]** MVP
 When Score_Calculator가 구현되면, 시스템은 **SHALL** 경계값(0%, 50%, 100%) 테스트를 포함해야 한다.
 
 ### 4.3 Integration Tests
 
-🔵 **[G-TER-INT-001]** Core
+🔵 **[G-TER-WCAG-INT-001]** Core
 When axe-core 엔진이 통합되면, 시스템은 **SHALL** 실제 HTML 샘플에 대한 통합 테스트를 포함해야 한다.
 
-🔵 **[G-TER-INT-002]** Core
+🔵 **[G-TER-WCAG-INT-002]** Core
 When Export_Module이 구현되면, 시스템은 **SHALL** PDF/CSV 생성 통합 테스트를 포함해야 한다.
 
 ### 4.4 Coverage
