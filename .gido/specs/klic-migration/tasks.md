@@ -34,7 +34,7 @@ format: tiered
   - Deps: None
 
 - [ ] **1.2** 데이터베이스 스키마 생성 (jobs, checkpoints, audit_logs)
-  - Requirement: G-DAR-DATA-001, G-DAR-DATA-002
+  - Requirement: G-DAR-KLICMIG-DATA-001, G-DAR-KLICMIG-DATA-002
   - Est: 2h
   - Deps: 1.1
 
@@ -175,7 +175,7 @@ format: tiered
   - TDD: Write test first
 
 - [ ] **6.4** 서비스 영향 최소화 검증
-  - Requirement: G-SFR-ZDT-001, G-PER-RES-001
+  - Requirement: G-SFR-ZDT-001, G-PER-KLICMIG-RES-001
   - Est: 4h
   - Deps: 6.3
   - TDD: Write test first
@@ -217,7 +217,7 @@ format: tiered
 ### 9. 장애 복구
 
 - [ ] **9.1** 체크포인트 저장/복원
-  - Requirement: G-QUR-REL-001
+  - Requirement: G-QUR-KLICMIG-REL-001
   - Est: 4h
   - Deps: 5.2
   - TDD: Write test first
@@ -231,32 +231,32 @@ format: tiered
 ### 10. Dashboard (React + TypeScript) - Core
 
 - [ ] **10.1** React 프로젝트 스캐폴딩 (Vite + Tailwind)
-  - Requirement: G-SIR-UI-001
+  - Requirement: G-SIR-KLICMIG-UI-001
   - Est: 4h
   - Deps: 5.1
 
 - [ ] **10.2** 대시보드 기본 레이아웃
-  - Requirement: G-SIR-UI-001
+  - Requirement: G-SIR-KLICMIG-UI-001
   - Est: 4h
   - Deps: 10.1
 
 - [ ] **10.3** 실시간 진행률 표시 (WebSocket)
-  - Requirement: G-SIR-UI-001
+  - Requirement: G-SIR-KLICMIG-UI-001
   - Est: 6h
   - Deps: 10.2
 
 - [ ] **10.4** 에러 로그 조회 UI
-  - Requirement: G-SIR-UI-001
+  - Requirement: G-SIR-KLICMIG-UI-001
   - Est: 4h
   - Deps: 10.2
 
 - [ ] **10.5** 성능 메트릭 시각화 (Chart.js/Recharts)
-  - Requirement: G-SIR-UI-001
+  - Requirement: G-SIR-KLICMIG-UI-001
   - Est: 6h
   - Deps: 10.2
 
 - [ ] **10.6** 마이그레이션 제어 (시작/일시정지/롤백)
-  - Requirement: G-SIR-UI-001
+  - Requirement: G-SIR-KLICMIG-UI-001
   - Est: 4h
   - Deps: 10.2
 

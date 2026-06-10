@@ -321,7 +321,7 @@ cargo audit
 | AC-005 | G-SFR-VAL-001 | tests/validation_test.rs | ⏸️ Pending |
 | AC-006 | G-SFR-VAL-002 | tests/rollback_test.rs | ⏸️ Pending |
 | AC-PERF-001 | G-PER-THR-001, G-PER-THR-002 | benches/throughput_bench.rs | ⏸️ Pending |
-| AC-SEC-001 | G-SER-ENC-001, G-SER-ENC-002 | tests/security_test.rs | ⏸️ Pending |
+| AC-SEC-001 | G-SER-KLICMIG-ENC-001, G-SER-KLICMIG-ENC-002 | tests/security_test.rs | ⏸️ Pending |
 
 ---
 

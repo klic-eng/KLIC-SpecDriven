@@ -263,13 +263,13 @@ When 대용량 마이그레이션이 필요하면, 시스템은 **SHALL** 수평
 
 ### 3.1 Data Model
 
-🟢 **[G-DAR-DATA-001]** MVP
+🟢 **[G-DAR-KLICMIG-DATA-001]** MVP
 When 사용자 데이터가 이관되면, 시스템은 **SHALL** 다음 필드를 포함해야 한다.
 - 계정: ID, 이메일, 이름, 권한, 생성일, 수정일
 - 권한: 사용자ID, 역할, 권한명
 - 설정: 사용자ID, 키, 값
 
-🟢 **[G-DAR-DATA-002]** MVP
+🟢 **[G-DAR-KLICMIG-DATA-002]** MVP
 When 콘텐츠 데이터가 이관되면, 시스템은 **SHALL** 다음 필드를 포함해야 한다.
 - 게시물: ID, 제목, 본문, 작성자ID, 생성일, 수정일
 - 파일: ID, 경로, 크기, MIME타입, 업로더ID
@@ -309,7 +309,7 @@ klic-migrate rollback
 
 ### 4.2 Dashboard Interface
 
-🔵 **[G-SIR-UI-001]** Core
+🔵 **[G-SIR-KLICMIG-UI-001]** Core
 When 마이그레이션이 진행 중일 때, 시스템은 **SHALL** 대시보드를 제공해야 한다.
 - **Acceptance Criteria**:
   - [ ] 실시간 진행률 표시
@@ -330,7 +330,7 @@ When 대용량 파일을 처리하면, 시스템은 **SHALL** 초당 100MB 이�
 
 ### 5.2 Response Time
 
-🟢 **[G-PER-RES-001]** MVP
+🟢 **[G-PER-KLICMIG-RES-001]** MVP
 While 마이그레이션이 진행 중일 때, 시스템은 **SHALL** 원본 서비스 응답 시간에 10% 이상 영향을 주지 않아야 한다.
 
 ---
@@ -339,10 +339,10 @@ While 마이그레이션이 진행 중일 때, 시스템은 **SHALL** 원본 서
 
 ### 6.1 Data Protection
 
-🟢 **[G-SER-ENC-001]** MVP
+🟢 **[G-SER-KLICMIG-ENC-001]** MVP
 When 데이터가 전송되면, 시스템은 **SHALL** TLS 1.2 이상으로 암호화해야 한다.
 
-🟢 **[G-SER-ENC-002]** MVP
+🟢 **[G-SER-KLICMIG-ENC-002]** MVP
 When 민감 데이터를 처리하면, 시스템은 **SHALL** 마스킹 또는 암호화를 적용해야 한다.
 - **Acceptance Criteria**:
   - [ ] 주민등록번호 마스킹
@@ -351,7 +351,7 @@ When 민감 데이터를 처리하면, 시스템은 **SHALL** 마스킹 또는 �
 
 ### 6.2 Access Control
 
-🟢 **[G-SER-AUTH-001]** MVP
+🟢 **[G-SER-KLICMIG-AUTH-001]** MVP
 When 마이그레이션 도구가 실행되면, 시스템은 **SHALL** 인증을 요구해야 한다.
 
 ---
@@ -360,7 +360,7 @@ When 마이그레이션 도구가 실행되면, 시스템은 **SHALL** 인증을
 
 ### 7.1 Reliability
 
-🔵 **[G-QUR-REL-001]** Core
+🔵 **[G-QUR-KLICMIG-REL-001]** Core
 When 마이그레이션이 실패하면, 시스템은 **SHALL** 중단 지점에서 재개해야 한다.
 - **Acceptance Criteria**:
   - [ ] 체크포인트 저장
@@ -368,7 +368,7 @@ When 마이그레이션이 실패하면, 시스템은 **SHALL** 중단 지점에
 
 ### 7.2 Maintainability
 
-🟡 **[G-QUR-MAINT-001]** Product
+🟡 **[G-QUR-KLICMIG-MAINT-001]** Product
 When 마이그레이션 코드가 작성되면, 시스템은 **SHOULD** 80% 이상의 테스트 커버리지를 유지해야 한다.
 
 ---
@@ -432,12 +432,12 @@ When 코드가 작성되면, 시스템은 **SHALL** 프로젝트 코딩 컨벤�
 
 ### 10.2 Unit Tests
 
-🟢 **[G-TER-UNIT-001]** MVP
+🟢 **[G-TER-KLICMIG-UNIT-001]** MVP
 When 마이그레이션 함수가 구현되면, 시스템은 **SHALL** 해당 함수에 대한 단위 테스트를 포함해야 한다.
 
 ### 10.3 Integration Tests
 
-🔵 **[G-TER-INT-001]** Core
+🔵 **[G-TER-KLICMIG-INT-001]** Core
 When 마이그레이션 파이프라인이 구현되면, 시스템은 **SHALL** 통합 테스트를 포함해야 한다.
 
 ---
