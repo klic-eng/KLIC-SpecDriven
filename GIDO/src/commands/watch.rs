@@ -6,6 +6,7 @@ use clap::Subcommand;
 use colored::Colorize;
 use notify::RecursiveMode;
 use notify_debouncer_mini::{new_debouncer, DebouncedEventKind};
+use regex::Regex;
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -13,6 +14,13 @@ use std::sync::mpsc::channel;
 use std::time::Duration;
 
 use crate::commands::impact::{handle_impact, ImpactAction};
+
+const CODE_TERM_PATTERN: &str = r"`([a-zA-Z_][a-zA-Z0-9_]*)`";
+const NAMED_TERM_PATTERN: &str = r"\b([A-Z][a-z]+[A-Z][a-zA-Z]*|[a-z]+_[a-z_]+)\b";
+
+fn compile_watch_regex(pattern: &str) -> Result<Regex, regex::Error> {
+    Regex::new(pattern)
+}
 
 /// Watch 액션
 #[derive(Subcommand, Clone)]
@@ -195,20 +203,26 @@ fn load_spec_keywords(spec_name: &str) -> Result<HashSet<String>, String> {
     let content =
         fs::read_to_string(&spec_path).map_err(|e| format!("스펙 파일 읽기 실패: {}", e))?;
 
+    extract_watch_keywords(&content)
+}
+
+fn extract_watch_keywords(content: &str) -> Result<HashSet<String>, String> {
     // 키워드 추출 (간단한 버전)
     let mut keywords = HashSet::new();
 
     // 백틱 안의 코드 용어
-    let code_re = regex::Regex::new(r"`([a-zA-Z_][a-zA-Z0-9_]*)`").unwrap();
-    for cap in code_re.captures_iter(&content) {
+    let code_re =
+        compile_watch_regex(CODE_TERM_PATTERN).map_err(|e| format!("코드 용어 패턴 오류: {e}"))?;
+    for cap in code_re.captures_iter(content) {
         if let Some(code) = cap.get(1) {
             keywords.insert(code.as_str().to_lowercase());
         }
     }
 
     // CamelCase/snake_case 용어
-    let term_re = regex::Regex::new(r"\b([A-Z][a-z]+[A-Z][a-zA-Z]*|[a-z]+_[a-z_]+)\b").unwrap();
-    for cap in term_re.captures_iter(&content) {
+    let term_re =
+        compile_watch_regex(NAMED_TERM_PATTERN).map_err(|e| format!("이름 용어 패턴 오류: {e}"))?;
+    for cap in term_re.captures_iter(content) {
         if let Some(term) = cap.get(1) {
             keywords.insert(term.as_str().to_lowercase());
         }
@@ -343,5 +357,21 @@ mod tests {
         assert!(is_code_file(Path::new("script.py")));
         assert!(!is_code_file(Path::new("image.png")));
         assert!(!is_code_file(Path::new("data.json")));
+    }
+
+    #[test]
+    fn compile_watch_regex_reports_invalid_patterns() {
+        let err = compile_watch_regex("(").unwrap_err();
+
+        assert!(!err.to_string().is_empty());
+    }
+
+    #[test]
+    fn extract_watch_keywords_reads_code_and_named_terms() {
+        let keywords = extract_watch_keywords("`SessionStore` user_session OtherThing").unwrap();
+
+        assert!(keywords.contains("sessionstore"));
+        assert!(keywords.contains("user_session"));
+        assert!(keywords.contains("otherthing"));
     }
 }
