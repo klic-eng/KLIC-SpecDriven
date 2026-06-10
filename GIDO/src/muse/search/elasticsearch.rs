@@ -55,6 +55,10 @@ pub struct IndexDocument {
     pub category: Option<String>,
 }
 
+fn bulk_document_line(doc: &IndexDocument) -> Result<String, String> {
+    serde_json::to_string(doc).map_err(|e| format!("Bulk document serialization failed: {}", e))
+}
+
 /// 검색 결과
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EsDocument {
@@ -286,7 +290,7 @@ impl ElasticsearchClient {
             let action = json!({"index": {"_index": index_name, "_id": doc.id}});
             bulk_body.push_str(&action.to_string());
             bulk_body.push('\n');
-            bulk_body.push_str(&serde_json::to_string(doc).unwrap());
+            bulk_body.push_str(&bulk_document_line(doc)?);
             bulk_body.push('\n');
         }
 
@@ -431,6 +435,23 @@ impl Default for ElasticsearchClient {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bulk_document_line_serializes_index_document() {
+        let doc = IndexDocument {
+            id: "doc-1".to_string(),
+            title: "테스트".to_string(),
+            content: "본문".to_string(),
+            path: "specs/doc-1".to_string(),
+            tags: Some(vec!["tag".to_string()]),
+            category: Some("spec".to_string()),
+        };
+
+        let line = bulk_document_line(&doc).expect("document should serialize");
+
+        assert!(line.contains("\"doc-1\""));
+        assert!(line.contains("\"테스트\""));
+    }
 
     #[tokio::test]
     #[ignore] // ES가 실행 중인 경우에만 실행
