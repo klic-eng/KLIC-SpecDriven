@@ -57,6 +57,13 @@ impl IssueSource {
             IssueSource::Llm => "llm",
         }
     }
+
+    fn label_ko(&self) -> &'static str {
+        match self {
+            IssueSource::Deterministic => "결정적 탐지",
+            IssueSource::Llm => "LLM 발견",
+        }
+    }
 }
 
 impl Verdict {
@@ -129,34 +136,47 @@ impl DiscoverReport {
                 "### [{}] {} ({})\n",
                 i + 1,
                 issue.kind_label,
-                match issue.source {
-                    IssueSource::Deterministic => "결정적 탐지",
-                    IssueSource::Llm => "LLM 발견",
-                }
+                issue.source.label_ko()
             ));
-            out.push_str(&format!(
-                "- 관련 스펙: {}\n",
-                issue.affected_specs.join(", ")
-            ));
-            out.push_str(&format!(
-                "- 관련 라인: {}\n",
-                issue.line_evidence().join(", ")
-            ));
-            out.push_str(&format!("- AI 표시: {}\n", AI_NOTICE));
-            out.push_str(&format!("- 증거: {}\n\n", issue.detail));
+            out.push_str(&render_issue_body(issue));
+            out.push('\n');
         }
 
         if !discarded.is_empty() {
             out.push_str("## Discarded 이슈\n");
-            for issue in &discarded {
-                if let Verdict::Discarded(ref reason) = issue.verdict {
-                    out.push_str(&format!("- {} — 제외 사유: {}\n", issue.kind_label, reason));
+            for (i, issue) in discarded.iter().enumerate() {
+                out.push_str(&format!(
+                    "### [D{}] {} ({})\n",
+                    i + 1,
+                    issue.kind_label,
+                    issue.source.label_ko()
+                ));
+                out.push_str(&render_issue_body(issue));
+                if let Some(reason) = issue.verdict.discarded_reason() {
+                    out.push_str(&format!("- 제외 사유: {}\n", reason));
                 }
+                out.push('\n');
             }
         }
 
         out
     }
+}
+
+fn render_issue_body(issue: &ReportIssue) -> String {
+    let lines = issue.line_evidence();
+    format!(
+        "- 판정: {}\n- 관련 스펙: {}\n- 관련 라인: {}\n- AI 표시: {}\n- 증거: {}\n",
+        issue.verdict.status(),
+        issue.affected_specs.join(", "),
+        if lines.is_empty() {
+            "없음".to_string()
+        } else {
+            lines.join(", ")
+        },
+        AI_NOTICE,
+        issue.detail
+    )
 }
 
 #[cfg(test)]
@@ -201,8 +221,26 @@ mod tests {
         let report = DiscoverReport::from_deterministic(vec![sample_issue()]);
         let text = report.render_text();
 
+        assert!(text.contains("- 판정: confirmed"));
         assert!(text.contains("- AI 표시: AI 생성"));
         assert!(text.contains("- 관련 라인: spec_c/requirements.md:15, spec_d/requirements.md:15"));
+    }
+
+    #[test]
+    fn test_discarded_issue_contains_full_evidence_fields() {
+        let mut report = DiscoverReport::from_deterministic(vec![sample_issue()]);
+        report.issues[0].source = IssueSource::Llm;
+        report.issues[0].verdict = Verdict::Discarded("관련 라인 증거가 없음".into());
+
+        let text = report.render_text();
+
+        assert!(text.contains("## Discarded 이슈"));
+        assert!(text.contains("### [D1] duplicate-requirement-id (LLM 발견)"));
+        assert!(text.contains("- 판정: discarded"));
+        assert!(text.contains("- 관련 스펙: spec_c/requirements.md, spec_d/requirements.md"));
+        assert!(text.contains("- 관련 라인: spec_c/requirements.md:15, spec_d/requirements.md:15"));
+        assert!(text.contains("- 증거: Requirement ID 'G-SFR-AUTH-001'"));
+        assert!(text.contains("- 제외 사유: 관련 라인 증거가 없음"));
     }
 
     #[test]
