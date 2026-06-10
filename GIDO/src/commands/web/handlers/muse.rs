@@ -530,6 +530,111 @@ fn set_managed_rule_enabled(rules: &mut [Rule], id: &str, enabled: bool) -> bool
     false
 }
 
+fn evolve_domain_from_records(
+    domain: &str,
+    patterns: &[Pattern],
+    instincts: &[Instinct],
+) -> Option<Suggestion> {
+    let domain = domain.trim();
+    if domain.is_empty() {
+        return None;
+    }
+
+    let matching_patterns: Vec<&Pattern> = patterns
+        .iter()
+        .filter(|pattern| same_domain(&pattern.domain, domain))
+        .collect();
+    let matching_instincts: Vec<&Instinct> = instincts
+        .iter()
+        .filter(|instinct| same_domain(&instinct.domain, domain))
+        .collect();
+
+    if matching_patterns.is_empty() && matching_instincts.is_empty() {
+        return None;
+    }
+
+    let confidence = domain_evolution_confidence(&matching_patterns, &matching_instincts);
+    let primary_signal = primary_domain_signal(&matching_patterns, &matching_instincts);
+
+    Some(Suggestion {
+        id: format!("evolve-{}", domain_slug(domain)),
+        suggestion_type: "skill".to_string(),
+        title: format!("Evolve {} domain", domain),
+        description: format!(
+            "Domain `{}` has {} patterns and {} instincts. Next step: convert `{}` into a reusable MUSE skill or rule.",
+            domain,
+            matching_patterns.len(),
+            matching_instincts.len(),
+            primary_signal
+        ),
+        confidence,
+        created_at: Utc::now().to_rfc3339(),
+    })
+}
+
+fn same_domain(left: &str, right: &str) -> bool {
+    left.trim().eq_ignore_ascii_case(right.trim())
+}
+
+fn domain_evolution_confidence(patterns: &[&Pattern], instincts: &[&Instinct]) -> f64 {
+    let mut total = 0.0;
+    let mut count = 0.0;
+
+    for pattern in patterns {
+        total += pattern.confidence;
+        count += 1.0;
+    }
+
+    for instinct in instincts {
+        total += instinct.confidence;
+        count += 1.0;
+    }
+
+    if count == 0.0 {
+        0.0
+    } else {
+        total / count
+    }
+}
+
+fn primary_domain_signal(patterns: &[&Pattern], instincts: &[&Instinct]) -> String {
+    patterns
+        .iter()
+        .max_by(|left, right| left.confidence.total_cmp(&right.confidence))
+        .map(|pattern| pattern.pattern.as_str())
+        .or_else(|| {
+            instincts
+                .iter()
+                .max_by(|left, right| left.confidence.total_cmp(&right.confidence))
+                .map(|instinct| instinct.trigger.as_str())
+        })
+        .unwrap_or("the strongest observed behavior")
+        .to_string()
+}
+
+fn domain_slug(domain: &str) -> String {
+    let slug = domain
+        .chars()
+        .map(|ch| {
+            if ch.is_ascii_alphanumeric() {
+                ch.to_ascii_lowercase()
+            } else {
+                '-'
+            }
+        })
+        .collect::<String>()
+        .split('-')
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join("-");
+
+    if slug.is_empty() {
+        "domain".to_string()
+    } else {
+        slug
+    }
+}
+
 /// Parse instinct rows from memory.md into Instinct objects.
 fn parse_memory_md_instincts(muse_dir: &std::path::Path) -> Vec<Instinct> {
     let memory_path = muse_dir.join("memory.md");
@@ -1673,11 +1778,16 @@ pub async fn get_domains(
 
 /// 도메인 진화
 pub async fn evolve_domain(
-    Path(_domain): Path<String>,
+    Path(domain): Path<String>,
     Extension(_cache): Extension<Arc<ApiCache>>,
+    Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<Suggestion>, StatusCode> {
-    // TODO: 실제 MUSE 진화 생성기와 연동
-    Err(StatusCode::NOT_IMPLEMENTED)
+    let patterns = load_patterns_from_store(&store).await?;
+    let instincts = load_instincts_from_store(&store).await?;
+
+    evolve_domain_from_records(&domain, &patterns, &instincts)
+        .map(Json)
+        .ok_or(StatusCode::NOT_FOUND)
 }
 
 #[cfg(test)]
@@ -1930,6 +2040,46 @@ action = "Replace direct .gido access"
         assert_eq!(rules.len(), 1);
         assert_eq!(rules[0].id, "rule-2");
         assert!(!remove_managed_rule(&mut rules, "missing"));
+    }
+
+    #[test]
+    fn evolve_domain_from_records_builds_suggestion_from_domain_records() {
+        let patterns = vec![Pattern {
+            id: "pattern_1".to_string(),
+            pattern: "prefer Result returns".to_string(),
+            confidence: 0.9,
+            count: 3,
+            domain: "Rust".to_string(),
+            created_at: String::new(),
+        }];
+        let instincts = vec![Instinct {
+            id: "instinct_1".to_string(),
+            trigger: "avoid unwrap".to_string(),
+            confidence: 0.7,
+            domain: "rust".to_string(),
+            action: String::new(),
+            evidence: String::new(),
+            created_at: String::new(),
+            source: "auto_discovered".to_string(),
+        }];
+
+        let suggestion = evolve_domain_from_records("RUST", &patterns, &instincts).unwrap();
+
+        assert_eq!(suggestion.id, "evolve-rust");
+        assert_eq!(suggestion.suggestion_type, "skill");
+        assert_eq!(suggestion.confidence, 0.8);
+        assert!(suggestion.description.contains("prefer Result returns"));
+    }
+
+    #[test]
+    fn evolve_domain_from_records_returns_none_for_empty_domain() {
+        assert!(evolve_domain_from_records(" ", &[], &[]).is_none());
+    }
+
+    #[test]
+    fn domain_slug_collapses_non_ascii_and_separators() {
+        assert_eq!(domain_slug("Rust / API!!"), "rust-api");
+        assert_eq!(domain_slug("규칙"), "domain");
     }
 
     #[test]
