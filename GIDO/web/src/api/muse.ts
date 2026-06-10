@@ -150,7 +150,7 @@ export async function getPatterns(filters?: PatternFilters): Promise<Pattern[]> 
 }
 
 export async function getPattern(id: string): Promise<Pattern> {
-  return fetchApi<Pattern>(`/muse/patterns/${id}`);
+  return fetchApi<Pattern>(`/muse/patterns/${encodeURIComponent(id)}`);
 }
 
 // ==================== Instincts ====================
@@ -165,7 +165,7 @@ export async function getInstincts(filters?: InstinctFilters): Promise<Instinct[
 }
 
 export async function getInstinct(id: string): Promise<Instinct> {
-  return fetchApi<Instinct>(`/muse/instincts/${id}`);
+  return fetchApi<Instinct>(`/muse/instincts/${encodeURIComponent(id)}`);
 }
 
 export async function exportInstincts(options?: ExportOptions): Promise<Blob> {
@@ -192,11 +192,11 @@ export async function getSuggestions(limit?: number): Promise<Suggestion[]> {
 }
 
 export async function acceptSuggestion(id: string): Promise<void> {
-  return fetchApiVoid(`/muse/suggestions/${id}/accept`, { method: 'POST' });
+  return fetchApiVoid(`/muse/suggestions/${encodeURIComponent(id)}/accept`, { method: 'POST' });
 }
 
 export async function rejectSuggestion(id: string): Promise<void> {
-  return fetchApiVoid(`/muse/suggestions/${id}/reject`, { method: 'POST' });
+  return fetchApiVoid(`/muse/suggestions/${encodeURIComponent(id)}/reject`, { method: 'POST' });
 }
 
 // ==================== Rules ====================
@@ -213,15 +213,15 @@ export async function addRule(rule: string): Promise<Rule> {
 }
 
 export async function removeRule(id: string): Promise<void> {
-  return fetchApiVoid(`/muse/rules/${id}`, { method: 'DELETE' });
+  return fetchApiVoid(`/muse/rules/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
 export async function enableRule(id: string): Promise<void> {
-  return fetchApiVoid(`/muse/rules/${id}/enable`, { method: 'POST' });
+  return fetchApiVoid(`/muse/rules/${encodeURIComponent(id)}/enable`, { method: 'POST' });
 }
 
 export async function disableRule(id: string): Promise<void> {
-  return fetchApiVoid(`/muse/rules/${id}/disable`, { method: 'POST' });
+  return fetchApiVoid(`/muse/rules/${encodeURIComponent(id)}/disable`, { method: 'POST' });
 }
 
 // ==================== Errors ====================
@@ -231,11 +231,11 @@ export async function getErrors(): Promise<ErrorEntry[]> {
 }
 
 export async function getError(id: string): Promise<ErrorEntry> {
-  return fetchApi<ErrorEntry>(`/muse/errors/${id}`);
+  return fetchApi<ErrorEntry>(`/muse/errors/${encodeURIComponent(id)}`);
 }
 
 export async function generateErrorHook(id: string): Promise<Rule> {
-  return fetchApi<Rule>(`/muse/errors/${id}/generate-hook`, { method: 'POST' });
+  return fetchApi<Rule>(`/muse/errors/${encodeURIComponent(id)}/generate-hook`, { method: 'POST' });
 }
 
 // ==================== Memory ====================
