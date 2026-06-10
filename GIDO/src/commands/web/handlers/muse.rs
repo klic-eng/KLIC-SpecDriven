@@ -11,7 +11,7 @@ use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path as FsPath, PathBuf};
 use std::sync::Arc;
 
 use crate::commands::web::cache::ApiCache;
@@ -324,6 +324,139 @@ fn increment_domain_count(counts: &mut HashMap<String, i64>, domain: &str) {
     }
 
     *counts.entry(domain.to_string()).or_default() += 1;
+}
+
+fn load_rules_from_muse_dir(muse_dir: &FsPath) -> Vec<Rule> {
+    let mut paths = Vec::new();
+    collect_rule_files(&muse_dir.join("rules"), &mut paths);
+    collect_rule_files(&muse_dir.join("generated").join("rules"), &mut paths);
+
+    let mut rules: Vec<Rule> = paths
+        .into_iter()
+        .flat_map(|path| parse_rule_file(&path))
+        .collect();
+    rules.sort_by(|a, b| a.id.cmp(&b.id));
+    rules.dedup_by(|a, b| a.id == b.id);
+    rules
+}
+
+fn collect_rule_files(dir: &FsPath, paths: &mut Vec<PathBuf>) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            collect_rule_files(&path, paths);
+            continue;
+        }
+
+        let Some(ext) = path.extension().and_then(|ext| ext.to_str()) else {
+            continue;
+        };
+
+        if matches!(ext, "md" | "toml") {
+            paths.push(path);
+        }
+    }
+}
+
+fn parse_rule_file(path: &FsPath) -> Vec<Rule> {
+    match fs::read_to_string(path) {
+        Ok(content) => parse_rules_from_content(&content),
+        Err(_) => vec![],
+    }
+}
+
+fn parse_rules_from_content(content: &str) -> Vec<Rule> {
+    let blocks = extract_toml_code_blocks(content);
+    if blocks.is_empty() {
+        return parse_toml_rules(content);
+    }
+
+    blocks
+        .into_iter()
+        .flat_map(|block| parse_toml_rules(&block))
+        .collect()
+}
+
+fn extract_toml_code_blocks(content: &str) -> Vec<String> {
+    let mut blocks = Vec::new();
+    let mut current = Vec::new();
+    let mut in_toml_block = false;
+
+    for line in content.lines() {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("```") {
+            if in_toml_block {
+                blocks.push(current.join("\n"));
+                current.clear();
+                in_toml_block = false;
+            } else {
+                let language = trimmed.trim_start_matches("```").trim();
+                in_toml_block = language.eq_ignore_ascii_case("toml");
+            }
+            continue;
+        }
+
+        if in_toml_block {
+            current.push(line);
+        }
+    }
+
+    blocks
+}
+
+fn parse_toml_rules(content: &str) -> Vec<Rule> {
+    let Ok(value) = content.parse::<toml::Value>() else {
+        return vec![];
+    };
+
+    let mut rules = Vec::new();
+    if let Some(array) = value.get("rule").and_then(|rule| rule.as_array()) {
+        rules.extend(array.iter().filter_map(rule_from_toml));
+    }
+
+    if let Some(array) = value
+        .get("rules")
+        .and_then(|rules| rules.get("rule"))
+        .and_then(|rule| rule.as_array())
+    {
+        rules.extend(array.iter().filter_map(rule_from_toml));
+    }
+
+    if value.get("id").is_some() {
+        rules.extend(rule_from_toml(&value));
+    }
+
+    rules
+}
+
+fn rule_from_toml(value: &toml::Value) -> Option<Rule> {
+    let table = value.as_table()?;
+    let id = toml_field(table, &["id"])?;
+    let rule = toml_field(table, &["name", "description", "rule"]).unwrap_or(id);
+    let event = toml_field(table, &["event", "severity"]).unwrap_or("muse");
+    let matcher = toml_field(table, &["matcher", "check", "pattern"]).unwrap_or("");
+    let action = toml_field(table, &["action", "description"]).unwrap_or("");
+    let enabled = table
+        .get("enabled")
+        .and_then(|value| value.as_bool())
+        .unwrap_or(true);
+
+    Some(Rule {
+        id: id.to_string(),
+        rule: rule.to_string(),
+        event: event.to_string(),
+        matcher: matcher.to_string(),
+        action: action.to_string(),
+        enabled,
+    })
+}
+
+fn toml_field<'a>(table: &'a toml::Table, keys: &[&str]) -> Option<&'a str> {
+    keys.iter().find_map(|key| table.get(*key)?.as_str())
 }
 
 /// Parse instinct rows from memory.md into Instinct objects.
@@ -983,8 +1116,7 @@ pub async fn reject_suggestion(
 pub async fn get_rules(
     Extension(_cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<Vec<Rule>>, StatusCode> {
-    // TODO: 실제 MUSE 규칙 저장소와 연동
-    Ok(Json(vec![]))
+    Ok(Json(load_rules_from_muse_dir(&muse_data_dir())))
 }
 
 /// 규칙 추가
@@ -1568,6 +1700,59 @@ mod tests {
         assert_eq!(domains[0].count, 2);
         assert_eq!(domains[1].name, "testing");
         assert_eq!(domains[1].count, 1);
+    }
+
+    #[test]
+    fn parse_rules_from_content_reads_markdown_toml_blocks() {
+        let content = r#"
+# Rules
+
+```toml
+[[rule]]
+id = "G-API-001"
+name = "Use async handlers"
+severity = "high"
+check = "handler_not_async"
+enabled = false
+```
+
+```toml
+id = invalid"
+```
+
+```bash
+echo ignored
+```
+"#;
+
+        let rules = parse_rules_from_content(content);
+
+        assert_eq!(rules.len(), 1);
+        assert_eq!(rules[0].id, "G-API-001");
+        assert_eq!(rules[0].rule, "Use async handlers");
+        assert_eq!(rules[0].event, "high");
+        assert_eq!(rules[0].matcher, "handler_not_async");
+        assert!(!rules[0].enabled);
+    }
+
+    #[test]
+    fn parse_rules_from_content_reads_nested_rules_table() {
+        let content = r#"
+[[rules.rule]]
+id = "K-PATH-001"
+description = "Always use gido_paths"
+pattern = 'PathBuf::from\("\.gido'
+action = "Replace direct .gido access"
+"#;
+
+        let rules = parse_rules_from_content(content);
+
+        assert_eq!(rules.len(), 1);
+        assert_eq!(rules[0].id, "K-PATH-001");
+        assert_eq!(rules[0].rule, "Always use gido_paths");
+        assert_eq!(rules[0].matcher, r#"PathBuf::from\("\.gido"#);
+        assert_eq!(rules[0].action, "Replace direct .gido access");
+        assert!(rules[0].enabled);
     }
 
     #[test]
