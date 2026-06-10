@@ -5,6 +5,7 @@ use chrono::Local;
 use clap::Subcommand;
 use colored::Colorize;
 use std::fs;
+use std::path::Path;
 use std::process::Command;
 
 use crate::utils::find_gido_source;
@@ -48,6 +49,15 @@ struct UpdateInfo {
     new_version: String,
     commit_count: usize,
     summary: String,
+}
+
+fn submodule_dir_name(path: &Path) -> Option<String> {
+    path.file_name()
+        .map(|name| name.to_string_lossy().to_string())
+}
+
+fn should_try_master(status: std::io::Result<std::process::ExitStatus>) -> bool {
+    status.map_or(true, |status| !status.success())
 }
 
 /// 업데이트 명령어 처리
@@ -101,7 +111,7 @@ fn update_single_submodule(category: &str, name: &str) -> Result<(), Box<dyn std
         .status();
 
     // main 브랜치가 없으면 master 시도
-    if status.is_err() || !status.unwrap().success() {
+    if should_try_master(status) {
         Command::new("git")
             .current_dir(&submodule_path)
             .args(["pull", "origin", "master"])
@@ -172,8 +182,10 @@ fn update_category(category: &str) -> Result<(), Box<dyn std::error::Error>> {
         let path = entry.path();
 
         if path.is_dir() {
-            let name = path.file_name().unwrap().to_string_lossy().to_string();
-            if name != ".git" {
+            if let Some(name) = submodule_dir_name(&path) {
+                if name == ".git" {
+                    continue;
+                }
                 if let Err(e) = update_single_submodule(category, &name) {
                     println!("  {} {} 업데이트 실패: {}", "✗".red(), name, e);
                 }
@@ -297,6 +309,17 @@ fn write_changelog_entry(info: &UpdateInfo) -> Result<(), Box<dyn std::error::Er
     fs::write(&changelog_path, new_content)?;
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::Path;
+
+    #[test]
+    fn submodule_dir_name_skips_paths_without_file_name() {
+        assert_eq!(submodule_dir_name(Path::new("/")), None);
+    }
 }
 
 /// 체인지로그 엔트리 구조체
