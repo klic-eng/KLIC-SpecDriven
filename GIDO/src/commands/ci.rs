@@ -9,6 +9,18 @@ use std::fs;
 use std::path::Path;
 use std::process;
 
+const REQUIREMENT_NUMBER_LINE_PATTERN: &str = r"(?m)^\d+\.\d+";
+
+fn compile_ci_regex(pattern: &str) -> Result<regex::Regex, regex::Error> {
+    regex::Regex::new(pattern)
+}
+
+fn count_requirement_number_lines(content: &str) -> usize {
+    compile_ci_regex(REQUIREMENT_NUMBER_LINE_PATTERN)
+        .map(|regex| regex.find_iter(content).count())
+        .unwrap_or(0)
+}
+
 /// CI 액션
 #[derive(Subcommand, Clone)]
 pub enum CiAction {
@@ -325,8 +337,7 @@ fn analyze_gap(spec_path: &Path, spec_name: &str, _verbose: bool) -> GapCheckRes
     // 간단한 Gap 분석 (실제로는 gap.rs의 로직 재사용)
     if let Ok(content) = fs::read_to_string(&req_path) {
         // 요구사항 수 계산
-        let req_re = regex::Regex::new(r"(?m)^\d+\.\d+").unwrap();
-        let req_count = req_re.find_iter(&content).count();
+        let req_count = count_requirement_number_lines(&content);
 
         // 소스 파일 수 계산
         let src_count = count_source_files("src");
@@ -873,5 +884,24 @@ mod tests {
         let template = generate_github_actions_template();
         assert!(template.contains("GIDO CI"));
         assert!(template.contains("gido ci check"));
+    }
+
+    #[test]
+    fn test_count_requirement_number_lines() {
+        let content = "1.1 First\nnot a requirement\n2.3 Second\n 3.4 Indented";
+
+        assert_eq!(count_requirement_number_lines(content), 2);
+    }
+
+    #[test]
+    fn requirement_number_line_pattern_compiles() {
+        assert!(compile_ci_regex(REQUIREMENT_NUMBER_LINE_PATTERN).is_ok());
+    }
+
+    #[test]
+    fn compile_ci_regex_reports_invalid_patterns() {
+        let err = compile_ci_regex("(").unwrap_err();
+
+        assert!(!err.to_string().is_empty());
     }
 }
