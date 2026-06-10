@@ -33,10 +33,50 @@ const SECTION_URIS: &[&str] = &[
     URI_STRATEGY,
 ];
 
+const LOCK_RETRY_ATTEMPTS: u64 = 5;
+const LOCK_RETRY_BASE_DELAY_MS: u64 = 25;
+const LOCK_RETRY_MAX_DELAY_MS: u64 = 250;
+
 /// Sponte beliefs store — sync wrapper around `Memvid`
 pub struct SponteStore {
     inner: std::sync::Mutex<Memvid>,
     path: PathBuf,
+}
+
+fn retry_lock_busy_operation<T, F>(mut op: F) -> Result<T, String>
+where
+    F: FnMut() -> Result<T, String>,
+{
+    let mut last_error = None;
+    for attempt in 0..LOCK_RETRY_ATTEMPTS {
+        match op() {
+            Ok(value) => return Ok(value),
+            Err(msg) => {
+                if !is_lock_busy_error(&msg) {
+                    return Err(msg);
+                }
+                last_error = Some(msg);
+                if attempt + 1 < LOCK_RETRY_ATTEMPTS {
+                    std::thread::sleep(lock_retry_delay(attempt));
+                }
+            }
+        }
+    }
+
+    Err(last_error.unwrap_or_else(|| "Lock-busy operation failed".to_string()))
+}
+
+fn is_lock_busy_error(message: &str) -> bool {
+    message.contains("LockBusy")
+        || message.contains("Failed to acquire Lockfile")
+        || message.contains("Failed to acquire index lock")
+        || message.contains("index writer unavailable")
+}
+
+fn lock_retry_delay(attempt: u64) -> std::time::Duration {
+    std::time::Duration::from_millis(
+        (LOCK_RETRY_BASE_DELAY_MS * (attempt + 1)).min(LOCK_RETRY_MAX_DELAY_MS),
+    )
 }
 
 impl SponteStore {
@@ -45,7 +85,7 @@ impl SponteStore {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
-        let mem = Memvid::create(&path).map_err(|e| e.to_string())?;
+        let mem = retry_lock_busy_operation(|| Memvid::create(&path).map_err(|e| e.to_string()))?;
         Ok(Self {
             inner: std::sync::Mutex::new(mem),
             path,
@@ -54,7 +94,7 @@ impl SponteStore {
 
     /// Open an existing `.sponte` file for read/write
     pub fn open(path: PathBuf) -> Result<Self, String> {
-        let mem = Memvid::open(&path).map_err(|e| e.to_string())?;
+        let mem = retry_lock_busy_operation(|| Memvid::open(&path).map_err(|e| e.to_string()))?;
         Ok(Self {
             inner: std::sync::Mutex::new(mem),
             path,
@@ -112,7 +152,7 @@ impl SponteStore {
             upsert_frame(&mut mem, uri, uri, content.as_bytes())?;
         }
 
-        mem.commit().map_err(|e| e.to_string())
+        retry_lock_busy_operation(|| mem.commit().map_err(|e| e.to_string()))
     }
 
     /// Apply a single belief update (incremental)
@@ -128,7 +168,7 @@ impl SponteStore {
     /// pending writes are flushed as a side effect.
     pub fn compact(&self) -> Result<(), String> {
         let mut mem = self.inner.lock().map_err(|e| e.to_string())?;
-        mem.vacuum().map_err(|e| e.to_string())
+        retry_lock_busy_operation(|| mem.vacuum().map_err(|e| e.to_string()))
     }
 
     /// Export beliefs as Markdown (for mem.md read-only view)
