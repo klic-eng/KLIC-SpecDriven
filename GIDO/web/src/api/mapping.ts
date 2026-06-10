@@ -45,7 +45,7 @@ export const useMappingList = () => {
 export const useMappingDetail = (specId: string) => {
   return useQuery<MappingDetail>({
     queryKey: ['mapping', specId],
-    queryFn: () => fetchApi<MappingDetail>(`/mapping/${specId}`),
+    queryFn: () => fetchApi<MappingDetail>(`/mapping/${encodeURIComponent(specId)}`),
     enabled: !!specId,
   });
 };
