@@ -32,6 +32,10 @@ fn spec_dir_path(specs_dir: &std::path::Path, id: &str) -> Result<std::path::Pat
     Ok(path)
 }
 
+fn compile_regex(pattern: &str) -> Result<regex::Regex, regex::Error> {
+    regex::Regex::new(pattern)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -74,6 +78,11 @@ mod tests {
 
         assert_eq!(content[start..end].trim(), "graph TD\nA-->B");
     }
+
+    #[test]
+    fn compile_regex_reports_invalid_patterns() {
+        assert!(compile_regex("(").is_err());
+    }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -110,7 +119,13 @@ pub async fn search_handler(
     };
 
     let query_lower = query.to_lowercase();
-    let req_id_re = regex::Regex::new(r"\[([G]-[A-Z]{2,5}(?:-[A-Z]+)*-\d{3})\]").unwrap();
+    let Ok(req_id_re) = compile_regex(r"\[([G]-[A-Z]{2,5}(?:-[A-Z]+)*-\d{3})\]") else {
+        return Json(SearchResponse {
+            query,
+            total: 0,
+            results: vec![],
+        });
+    };
 
     // Collect scored matches: (spec_id, spec_title, req_id, content, line, score)
     let mut scored: Vec<(String, String, Option<String>, String, u32, f64)> = Vec::new();
@@ -525,16 +540,16 @@ fn mermaid_block_bounds(content: &str) -> Option<(usize, usize)> {
 
 /// requirements.md에서 related_files 추출
 fn extract_related_files(content: &str, spec_id: &str) -> Vec<AffectedFile> {
-    let files_re = regex::Regex::new(r#"related_files:\s*\n\s*-\s+"([^"]+)""#).unwrap();
-
     let mut files = Vec::new();
-    for caps in files_re.captures_iter(content) {
-        if let Some(file) = caps.get(1) {
-            files.push(AffectedFile {
-                path: file.as_str().to_string(),
-                change_type: "modified".to_string(),
-                lines_changed: 0,
-            });
+    if let Ok(files_re) = compile_regex(r#"related_files:\s*\n\s*-\s+"([^"]+)""#) {
+        for caps in files_re.captures_iter(content) {
+            if let Some(file) = caps.get(1) {
+                files.push(AffectedFile {
+                    path: file.as_str().to_string(),
+                    change_type: "modified".to_string(),
+                    lines_changed: 0,
+                });
+            }
         }
     }
 
@@ -562,8 +577,10 @@ fn parse_mermaid_dependencies(mermaid: &str) -> Vec<DependencyInfo> {
 
     // 간단한 파싱: A --> B 형식 추출 (노드 ID는 영숫자+하이픈 언더스코어)
     // M1, M2, TASK-001, T001, Admin, AuthModule 같은 패턴 지원
-    let edge_re =
-        regex::Regex::new(r#"([A-Z][A-Za-z0-9_-]*)\s*-->\s*([A-Z][A-Za-z0-9_-]*)"#).unwrap();
+    let Ok(edge_re) = compile_regex(r#"([A-Z][A-Za-z0-9_-]*)\s*-->\s*([A-Z][A-Za-z0-9_-]*)"#)
+    else {
+        return dependencies;
+    };
 
     for caps in edge_re.captures_iter(&normalized) {
         let from = caps.get(1).map(|m| m.as_str()).unwrap_or("").to_string();
@@ -594,7 +611,9 @@ fn extract_tasks_dependencies(content: &str) -> Vec<DependencyInfo> {
     let mut dependencies = Vec::new();
 
     // Section 2의 시작 찾기 ("## 2."로 시작하고 "Dependency" 또는 "의존성" 포함)
-    let section_re = regex::Regex::new(r"(?m)^## 2\.\s+.*(?:Dependency|의존성)").unwrap();
+    let Ok(section_re) = compile_regex(r"(?m)^## 2\.\s+.*(?:Dependency|의존성)") else {
+        return dependencies;
+    };
     let section_start = section_re.find(content);
 
     if let Some(mat) = section_start {
