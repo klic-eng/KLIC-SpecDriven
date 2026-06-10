@@ -8,6 +8,13 @@ use std::path::{Path, PathBuf};
 
 use super::types::{Requirement, TocEntry};
 
+const REQUIREMENT_PATTERN: &str =
+    r"\*\*((G-(FUN|OPS|BIZ|DAT)|REQ|NFR|BIZ|DATA)-[A-Z0-9-]+)\*\*[:\s]*(.*)";
+
+fn requirement_regex() -> Result<Regex, String> {
+    Regex::new(REQUIREMENT_PATTERN).map_err(|e| format!("요구사항 정규식 컴파일 실패: {e}"))
+}
+
 /// 스펙 디렉토리 찾기 (crate::gido_paths 우선, 개발 환경 폴백)
 pub fn find_specs_dir() -> PathBuf {
     let specs = crate::gido_paths::specs_dir();
@@ -59,8 +66,7 @@ pub fn extract_requirements(spec_dir: &Path, name: &str) -> Result<Vec<Requireme
 
     let content = fs::read_to_string(&req_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
 
-    let re = Regex::new(r"\*\*((G-(FUN|OPS|BIZ|DAT)|REQ|NFR|BIZ|DATA)-[A-Z0-9-]+)\*\*[:\s]*(.*)")
-        .unwrap();
+    let re = requirement_regex()?;
     let mut reqs = Vec::new();
 
     for cap in re.captures_iter(&content) {
@@ -251,6 +257,15 @@ mod tests {
     #[test]
     fn test_escape_json_backslash() {
         assert_eq!(escape_json("path\\to\\file"), "path\\\\to\\\\file");
+    }
+
+    #[test]
+    fn requirement_regex_matches_requirement_line() -> Result<(), String> {
+        let re = requirement_regex()?;
+
+        assert!(re.is_match("**G-FUN-AUTH-001**: 시스템은 토큰을 **MUST** 발급한다"));
+
+        Ok(())
     }
 
     #[test]
