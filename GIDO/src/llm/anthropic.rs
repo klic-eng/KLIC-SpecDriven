@@ -102,7 +102,11 @@ impl AnthropicClient {
         std::env::var("ANTHROPIC_API_KEY")
             .ok()
             .filter(|k| !k.is_empty())
-            .or_else(|| std::env::var("ANTHROPIC_AUTH_TOKEN").ok().filter(|k| !k.is_empty()))
+            .or_else(|| {
+                std::env::var("ANTHROPIC_AUTH_TOKEN")
+                    .ok()
+                    .filter(|k| !k.is_empty())
+            })
     }
 
     pub fn is_available() -> bool {
