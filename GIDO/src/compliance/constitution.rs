@@ -10,6 +10,17 @@ use super::Severity;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
+const SECRET_ASSIGNMENT_PATTERNS: &[&str] = &[
+    r#"(?i)password\s*=\s*["'][^"']+["']"#,
+    r#"(?i)api_key\s*=\s*["'][^"']+["']"#,
+    r#"(?i)secret\s*=\s*["'][^"']+["']"#,
+    r#"(?i)token\s*=\s*["'][^"']+["']"#,
+];
+
+fn compile_constitution_regex(pattern: &str) -> Result<regex::Regex, regex::Error> {
+    regex::Regex::new(pattern)
+}
+
 /// 헌법 검증 결과
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ConstitutionResult {
@@ -502,16 +513,13 @@ fn check_generated_insights_requirement(content: &str) -> RuleCheckResult {
 
 /// K-SEC-001: 시크릿 하드코딩 금지
 fn check_no_hardcoded_secrets(content: &str) -> RuleCheckResult {
-    // Use regex patterns for proper matching
-    let password_regex = regex::Regex::new(r#"(?i)password\s*=\s*["'][^"']+["']"#).unwrap();
-    let api_key_regex = regex::Regex::new(r#"(?i)api_key\s*=\s*["'][^"']+["']"#).unwrap();
-    let secret_regex = regex::Regex::new(r#"(?i)secret\s*=\s*["'][^"']+["']"#).unwrap();
-    let token_regex = regex::Regex::new(r#"(?i)token\s*=\s*["'][^"']+["']"#).unwrap();
+    let has_secret_assignment = SECRET_ASSIGNMENT_PATTERNS.iter().any(|pattern| {
+        compile_constitution_regex(pattern)
+            .map(|regex| regex.is_match(content))
+            .unwrap_or(false)
+    });
 
-    let has_secrets = password_regex.is_match(content)
-        || api_key_regex.is_match(content)
-        || secret_regex.is_match(content)
-        || token_regex.is_match(content)
+    let has_secrets = has_secret_assignment
         || content.contains("sk-")
         || content.contains("ghp_")
         || content.contains("gho_")
@@ -1082,6 +1090,20 @@ mod tests {
         let unsafe_code = r#"let password = "secret123";"#;
         let result = check_no_hardcoded_secrets(unsafe_code);
         assert!(!result.passed);
+    }
+
+    #[test]
+    fn test_secret_assignment_patterns_compile() {
+        for pattern in SECRET_ASSIGNMENT_PATTERNS {
+            assert!(compile_constitution_regex(pattern).is_ok());
+        }
+    }
+
+    #[test]
+    fn compile_constitution_regex_reports_invalid_patterns() {
+        let err = compile_constitution_regex("(").unwrap_err();
+
+        assert!(!err.to_string().is_empty());
     }
 
     #[test]
