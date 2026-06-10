@@ -632,9 +632,9 @@ sequenceDiagram
 | G-SFR-AUTH-001 | POST /auth/senior/register |
 | G-SFR-JOB-001 | GET /jobs (홈 화면) |
 | G-SFR-JOB-004 | POST /jobs/{id}/apply |
-| G-SFR-AI-002 | POST /ai/chat |
+| G-SFR-SENIOR-AI-002 | POST /ai/chat |
 | G-SFR-FAMILY-003 | GET /family/dashboard |
-| G-SIR-UI-004 | TabBar 컴포넌트 |
+| G-SIR-SENIOR-UI-004 | TabBar 컴포넌트 |
 | G-ACC-VIS-001 | --color-text vs --color-background |
 | G-SER-PRIV-001 | 위치 추적 불가 정책 |
 

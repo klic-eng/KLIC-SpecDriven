@@ -122,7 +122,7 @@ tags: [acceptance, testing, 시니어-일자리-플랫폼]
 
 ### AC-004: AI 도우미로 정부지원금 조회
 
-**요구사항 참조**: G-SFR-AI-002
+**요구사항 참조**: G-SFR-SENIOR-AI-002
 
 ```gherkin
 기능: AI 도우미
@@ -186,7 +186,7 @@ tags: [acceptance, testing, 시니어-일자리-플랫폼]
 
 ### AC-007: 접근성 - 큰 글씨
 
-**요구사항 참조**: G-SIR-UI-002
+**요구사항 참조**: G-SIR-SENIOR-UI-002
 
 ```gherkin
 기능: 접근성 - 큰 글씨
@@ -233,7 +233,7 @@ tags: [acceptance, testing, 시니어-일자리-플랫폼]
 
 ### AC-009: 하단 Tab Navigation
 
-**요구사항 참조**: G-SIR-UI-004
+**요구사항 참조**: G-SIR-SENIOR-UI-004
 
 ```gherkin
 기능: 하단 Tab Navigation
@@ -365,7 +365,7 @@ tags: [acceptance, testing, 시니어-일자리-플랫폼]
 
 ### AC-015: 시니어 로그인 인터페이스
 
-**요구사항 참조**: G-SFR-AUTH-002, G-SIR-UI-001, G-SIR-UI-002
+**요구사항 참조**: G-SFR-AUTH-002, G-SIR-SENIOR-UI-001, G-SIR-SENIOR-UI-002
 
 ```gherkin
 기능: 시니어 로그인
@@ -432,7 +432,7 @@ tags: [acceptance, testing, 시니어-일자리-플랫폼]
 
 ### AC-019: 음성 STT 입력
 
-**요구사항 참조**: G-SFR-AI-001
+**요구사항 참조**: G-SFR-SENIOR-AI-001
 
 ```gherkin
 기능: 음성 STT 입력
@@ -447,7 +447,7 @@ tags: [acceptance, testing, 시니어-일자리-플랫폼]
 
 ### AC-020: JWT 인증
 
-**요구사항 참조**: G-SER-AUTH-001
+**요구사항 참조**: G-SER-SENIOR-AUTH-001
 
 ```gherkin
 기능: JWT 인증
@@ -499,7 +499,7 @@ tags: [acceptance, testing, 시니어-일자리-플랫폼]
 
 ### AC-023: 화면 크기 지원
 
-**요구사항 참조**: G-SIR-UI-001
+**요구사항 참조**: G-SIR-SENIOR-UI-001
 
 ```gherkin
 기능: 다양한 화면 크기 지원
@@ -516,7 +516,7 @@ tags: [acceptance, testing, 시니어-일자리-플랫폼]
 
 ### AC-024: 복약 알림
 
-**요구사항 참조**: G-SFR-AI-004
+**요구사항 참조**: G-SFR-SENIOR-AI-004
 
 ```gherkin
 기능: 복약 알림
@@ -579,27 +579,27 @@ tags: [acceptance, testing, 시니어-일자리-플랫폼]
 | AC-001 | G-SFR-AUTH-001 | tests/auth_test.rs | ⏸️ 대기 중 |
 | AC-002 | G-SFR-JOB-001 | tests/job_test.rs | ⏸️ 대기 중 |
 | AC-003 | G-SFR-JOB-004 | tests/job_application_test.rs | ⏸️ 대기 중 |
-| AC-004 | G-SFR-AI-002 | tests/ai_test.rs | ⏸️ 대기 중 |
+| AC-004 | G-SFR-SENIOR-AI-002 | tests/ai_test.rs | ⏸️ 대기 중 |
 | AC-005 | G-SFR-FAMILY-003 | tests/family_dashboard_test.rs | ⏸️ 대기 중 |
 | AC-006 | G-SFR-FAMILY-006 | tests/family_schedule_test.rs | ⏸️ 대기 중 |
-| AC-007 | G-SIR-UI-002 | tests/accessibility_font_test.rs | ⏸️ 대기 중 |
+| AC-007 | G-SIR-SENIOR-UI-002 | tests/accessibility_font_test.rs | ⏸️ 대기 중 |
 | AC-008 | G-ACC-MOT-001 | tests/accessibility_touch_test.rs | ⏸️ 대기 중 |
-| AC-009 | G-SIR-UI-004 | tests/navigation_test.rs | ⏸️ 대기 중 |
+| AC-009 | G-SIR-SENIOR-UI-004 | tests/navigation_test.rs | ⏸️ 대기 중 |
 | AC-010 | G-SIR-UI-005 | tests/voice_button_test.rs | ⏸️ 대기 중 |
 | AC-011 | G-SFR-FAMILY-001 | tests/family_connection_test.rs | ⏸️ 대기 중 |
 | AC-012 | G-SFR-COMM-002 | tests/community_test.rs | ⏸️ 대기 중 |
 | AC-013 | G-SFR-WELFARE-001 | tests/welfare_test.rs | ⏸️ 대기 중 |
 | AC-014 | G-SER-PRIV-001 | tests/privacy_test.rs | ⏸️ 대기 중 |
-| AC-015 | G-SFR-AUTH-002, G-SIR-UI-002 | tests/auth_ui_test.rs | ⏸️ 대기 중 |
+| AC-015 | G-SFR-AUTH-002, G-SIR-SENIOR-UI-002 | tests/auth_ui_test.rs | ⏸️ 대기 중 |
 | AC-016 | G-SFR-JOB-002 | tests/job_list_test.rs | ⏸️ 대기 중 |
 | AC-017 | G-SFR-JOB-003 | tests/job_detail_test.rs | ⏸️ 대기 중 |
 | AC-018 | G-SFR-FAMILY-002 | tests/wellness_notify_test.rs | ⏸️ 대기 중 |
-| AC-019 | G-SFR-AI-001 | tests/stt_test.rs | ⏸️ 대기 중 |
-| AC-020 | G-SER-AUTH-001 | tests/jwt_auth_test.rs | ⏸️ 대기 중 |
+| AC-019 | G-SFR-SENIOR-AI-001 | tests/stt_test.rs | ⏸️ 대기 중 |
+| AC-020 | G-SER-SENIOR-AUTH-001 | tests/jwt_auth_test.rs | ⏸️ 대기 중 |
 | AC-021 | G-SER-PRIV-002 | tests/privacy_pii_test.rs | ⏸️ 대기 중 |
 | AC-022 | G-ACC-VIS-001 | tests/accessibility_contrast_test.rs | ⏸️ 대기 중 |
-| AC-023 | G-SIR-UI-001 | tests/responsive_test.rs | ⏸️ 대기 중 |
-| AC-024 | G-SFR-AI-004 | tests/medicine_reminder_test.rs | ⏸️ 대기 중 |
+| AC-023 | G-SIR-SENIOR-UI-001 | tests/responsive_test.rs | ⏸️ 대기 중 |
+| AC-024 | G-SFR-SENIOR-AI-004 | tests/medicine_reminder_test.rs | ⏸️ 대기 중 |
 
 ---
 

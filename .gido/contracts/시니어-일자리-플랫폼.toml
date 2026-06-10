@@ -186,51 +186,51 @@ kind = "requirement:requirement_id=G-SFR-JOB-006:tier=product:max_tier=product:r
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "requirement:requirement_id=G-SFR-AI-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SFR-SENIOR-AI-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "requirement:requirement_id=G-SFR-AI-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SFR-SENIOR-AI-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "requirement:requirement_id=G-SFR-AI-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SFR-SENIOR-AI-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "requirement:requirement_id=G-SFR-AI-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SFR-SENIOR-AI-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "requirement:requirement_id=G-SFR-AI-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SFR-SENIOR-AI-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "requirement:requirement_id=G-SFR-AI-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SFR-SENIOR-AI-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "requirement:requirement_id=G-SFR-AI-003:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SFR-SENIOR-AI-003:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "requirement:requirement_id=G-SFR-AI-003:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SFR-SENIOR-AI-003:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "requirement:requirement_id=G-SFR-AI-003:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SFR-SENIOR-AI-003:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "requirement:requirement_id=G-SFR-AI-004:tier=product:max_tier=product:requirement_tier=core"
+kind = "requirement:requirement_id=G-SFR-SENIOR-AI-004:tier=product:max_tier=product:requirement_tier=core"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "requirement:requirement_id=G-SFR-AI-004:tier=product:max_tier=product:requirement_tier=core"
+kind = "requirement:requirement_id=G-SFR-SENIOR-AI-004:tier=product:max_tier=product:requirement_tier=core"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "requirement:requirement_id=G-SFR-AI-004:tier=product:max_tier=product:requirement_tier=core"
+kind = "requirement:requirement_id=G-SFR-SENIOR-AI-004:tier=product:max_tier=product:requirement_tier=core"
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
@@ -282,15 +282,15 @@ kind = "requirement:requirement_id=G-SFR-FAMILY-004:tier=product:max_tier=produc
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "requirement:requirement_id=G-FAMILY-005:tier=product:max_tier=product:requirement_tier=core"
+kind = "requirement:requirement_id=G-SFR-FAMILY-005:tier=product:max_tier=product:requirement_tier=core"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "requirement:requirement_id=G-FAMILY-005:tier=product:max_tier=product:requirement_tier=core"
+kind = "requirement:requirement_id=G-SFR-FAMILY-005:tier=product:max_tier=product:requirement_tier=core"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "requirement:requirement_id=G-FAMILY-005:tier=product:max_tier=product:requirement_tier=core"
+kind = "requirement:requirement_id=G-SFR-FAMILY-005:tier=product:max_tier=product:requirement_tier=core"
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
@@ -342,39 +342,39 @@ kind = "requirement:requirement_id=G-SFR-WELFARE-002:tier=product:max_tier=produ
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "requirement:requirement_id=G-ECR-INFRA-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-ECR-SENIOR-INFRA-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "requirement:requirement_id=G-ECR-INFRA-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-ECR-SENIOR-INFRA-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "requirement:requirement_id=G-ECR-INFRA-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-ECR-SENIOR-INFRA-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "requirement:requirement_id=G-ECR-INFRA-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-ECR-SENIOR-INFRA-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "requirement:requirement_id=G-ECR-INFRA-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-ECR-SENIOR-INFRA-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "requirement:requirement_id=G-ECR-INFRA-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-ECR-SENIOR-INFRA-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "requirement:requirement_id=G-ECR-INFRA-003:tier=product:max_tier=product:requirement_tier=core"
+kind = "requirement:requirement_id=G-ECR-SENIOR-INFRA-003:tier=product:max_tier=product:requirement_tier=core"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "requirement:requirement_id=G-ECR-INFRA-003:tier=product:max_tier=product:requirement_tier=core"
+kind = "requirement:requirement_id=G-ECR-SENIOR-INFRA-003:tier=product:max_tier=product:requirement_tier=core"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "requirement:requirement_id=G-ECR-INFRA-003:tier=product:max_tier=product:requirement_tier=core"
+kind = "requirement:requirement_id=G-ECR-SENIOR-INFRA-003:tier=product:max_tier=product:requirement_tier=core"
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
@@ -414,27 +414,27 @@ kind = "requirement:requirement_id=G-ECR-COMP-003:tier=product:max_tier=product:
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "requirement:requirement_id=G-DAR-DATA-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-DAR-SENIOR-DATA-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "requirement:requirement_id=G-DAR-DATA-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-DAR-SENIOR-DATA-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "requirement:requirement_id=G-DAR-DATA-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-DAR-SENIOR-DATA-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "requirement:requirement_id=G-DAR-DATA-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-DAR-SENIOR-DATA-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "requirement:requirement_id=G-DAR-DATA-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-DAR-SENIOR-DATA-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "requirement:requirement_id=G-DAR-DATA-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-DAR-SENIOR-DATA-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
@@ -450,51 +450,51 @@ kind = "requirement:requirement_id=G-DAR-RET-001:tier=product:max_tier=product:r
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "requirement:requirement_id=G-SIR-UI-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SIR-SENIOR-UI-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "requirement:requirement_id=G-SIR-UI-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SIR-SENIOR-UI-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "requirement:requirement_id=G-SIR-UI-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SIR-SENIOR-UI-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "requirement:requirement_id=G-SIR-UI-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SIR-SENIOR-UI-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "requirement:requirement_id=G-SIR-UI-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SIR-SENIOR-UI-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "requirement:requirement_id=G-SIR-UI-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SIR-SENIOR-UI-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "requirement:requirement_id=G-SIR-UI-003:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SIR-SENIOR-UI-003:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "requirement:requirement_id=G-SIR-UI-003:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SIR-SENIOR-UI-003:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "requirement:requirement_id=G-SIR-UI-003:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SIR-SENIOR-UI-003:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "requirement:requirement_id=G-SIR-UI-004:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SIR-SENIOR-UI-004:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "requirement:requirement_id=G-SIR-UI-004:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SIR-SENIOR-UI-004:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "requirement:requirement_id=G-SIR-UI-004:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SIR-SENIOR-UI-004:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
@@ -558,39 +558,39 @@ kind = "requirement:requirement_id=G-SIR-API-003:tier=product:max_tier=product:r
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "requirement:requirement_id=G-PER-RES-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-PER-SENIOR-RES-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "requirement:requirement_id=G-PER-RES-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-PER-SENIOR-RES-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "requirement:requirement_id=G-PER-RES-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-PER-SENIOR-RES-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "requirement:requirement_id=G-PER-RES-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-PER-SENIOR-RES-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "requirement:requirement_id=G-PER-RES-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-PER-SENIOR-RES-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "requirement:requirement_id=G-PER-RES-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-PER-SENIOR-RES-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "requirement:requirement_id=G-PER-RES-003:tier=product:max_tier=product:requirement_tier=core"
+kind = "requirement:requirement_id=G-PER-SENIOR-RES-003:tier=product:max_tier=product:requirement_tier=core"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "requirement:requirement_id=G-PER-RES-003:tier=product:max_tier=product:requirement_tier=core"
+kind = "requirement:requirement_id=G-PER-SENIOR-RES-003:tier=product:max_tier=product:requirement_tier=core"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "requirement:requirement_id=G-PER-RES-003:tier=product:max_tier=product:requirement_tier=core"
+kind = "requirement:requirement_id=G-PER-SENIOR-RES-003:tier=product:max_tier=product:requirement_tier=core"
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
@@ -606,51 +606,51 @@ kind = "requirement:requirement_id=G-PER-AVAIL-001:tier=product:max_tier=product
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "requirement:requirement_id=G-SER-ENC-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SER-SENIOR-ENC-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "requirement:requirement_id=G-SER-ENC-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SER-SENIOR-ENC-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "requirement:requirement_id=G-SER-ENC-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SER-SENIOR-ENC-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "requirement:requirement_id=G-SER-ENC-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SER-SENIOR-ENC-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "requirement:requirement_id=G-SER-ENC-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SER-SENIOR-ENC-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "requirement:requirement_id=G-SER-ENC-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SER-SENIOR-ENC-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "requirement:requirement_id=G-SER-AUTH-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SER-SENIOR-AUTH-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "requirement:requirement_id=G-SER-AUTH-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SER-SENIOR-AUTH-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "requirement:requirement_id=G-SER-AUTH-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SER-SENIOR-AUTH-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "requirement:requirement_id=G-SER-AUTH-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SER-SENIOR-AUTH-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "requirement:requirement_id=G-SER-AUTH-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SER-SENIOR-AUTH-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "requirement:requirement_id=G-SER-AUTH-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SER-SENIOR-AUTH-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
@@ -678,15 +678,15 @@ kind = "requirement:requirement_id=G-SER-PRIV-002:tier=product:max_tier=product:
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "requirement:requirement_id=G-SER-AUD-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SER-SENIOR-AUD-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "requirement:requirement_id=G-SER-AUD-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SER-SENIOR-AUD-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "requirement:requirement_id=G-SER-AUD-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SER-SENIOR-AUD-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
@@ -774,27 +774,27 @@ kind = "requirement:requirement_id=G-ACC-COG-003:tier=product:max_tier=product:r
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "requirement:requirement_id=G-QUR-REL-001:tier=product:max_tier=product:requirement_tier=core"
+kind = "requirement:requirement_id=G-QUR-SENIOR-REL-001:tier=product:max_tier=product:requirement_tier=core"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "requirement:requirement_id=G-QUR-REL-001:tier=product:max_tier=product:requirement_tier=core"
+kind = "requirement:requirement_id=G-QUR-SENIOR-REL-001:tier=product:max_tier=product:requirement_tier=core"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "requirement:requirement_id=G-QUR-REL-001:tier=product:max_tier=product:requirement_tier=core"
+kind = "requirement:requirement_id=G-QUR-SENIOR-REL-001:tier=product:max_tier=product:requirement_tier=core"
 
 [[artifacts]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "requirement:requirement_id=G-QUR-MAINT-001:tier=product:max_tier=product:requirement_tier=product"
+kind = "requirement:requirement_id=G-QUR-SENIOR-MAINT-001:tier=product:max_tier=product:requirement_tier=product"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "requirement:requirement_id=G-QUR-MAINT-001:tier=product:max_tier=product:requirement_tier=product"
+kind = "requirement:requirement_id=G-QUR-SENIOR-MAINT-001:tier=product:max_tier=product:requirement_tier=product"
 
 [[artifacts]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "requirement:requirement_id=G-QUR-MAINT-001:tier=product:max_tier=product:requirement_tier=product"
+kind = "requirement:requirement_id=G-QUR-SENIOR-MAINT-001:tier=product:max_tier=product:requirement_tier=product"
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
@@ -978,51 +978,51 @@ kind = "trace:requirement_id=G-SFR-JOB-006:tier=product:max_tier=product:require
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "trace:requirement_id=G-SFR-AI-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SFR-SENIOR-AI-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "trace:requirement_id=G-SFR-AI-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SFR-SENIOR-AI-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "trace:requirement_id=G-SFR-AI-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SFR-SENIOR-AI-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "trace:requirement_id=G-SFR-AI-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SFR-SENIOR-AI-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "trace:requirement_id=G-SFR-AI-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SFR-SENIOR-AI-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "trace:requirement_id=G-SFR-AI-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SFR-SENIOR-AI-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "trace:requirement_id=G-SFR-AI-003:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SFR-SENIOR-AI-003:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "trace:requirement_id=G-SFR-AI-003:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SFR-SENIOR-AI-003:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "trace:requirement_id=G-SFR-AI-003:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SFR-SENIOR-AI-003:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "trace:requirement_id=G-SFR-AI-004:tier=product:max_tier=product:requirement_tier=core"
+kind = "trace:requirement_id=G-SFR-SENIOR-AI-004:tier=product:max_tier=product:requirement_tier=core"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "trace:requirement_id=G-SFR-AI-004:tier=product:max_tier=product:requirement_tier=core"
+kind = "trace:requirement_id=G-SFR-SENIOR-AI-004:tier=product:max_tier=product:requirement_tier=core"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "trace:requirement_id=G-SFR-AI-004:tier=product:max_tier=product:requirement_tier=core"
+kind = "trace:requirement_id=G-SFR-SENIOR-AI-004:tier=product:max_tier=product:requirement_tier=core"
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
@@ -1074,15 +1074,15 @@ kind = "trace:requirement_id=G-SFR-FAMILY-004:tier=product:max_tier=product:requ
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "trace:requirement_id=G-FAMILY-005:tier=product:max_tier=product:requirement_tier=core"
+kind = "trace:requirement_id=G-SFR-FAMILY-005:tier=product:max_tier=product:requirement_tier=core"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "trace:requirement_id=G-FAMILY-005:tier=product:max_tier=product:requirement_tier=core"
+kind = "trace:requirement_id=G-SFR-FAMILY-005:tier=product:max_tier=product:requirement_tier=core"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "trace:requirement_id=G-FAMILY-005:tier=product:max_tier=product:requirement_tier=core"
+kind = "trace:requirement_id=G-SFR-FAMILY-005:tier=product:max_tier=product:requirement_tier=core"
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
@@ -1134,39 +1134,39 @@ kind = "trace:requirement_id=G-SFR-WELFARE-002:tier=product:max_tier=product:req
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "trace:requirement_id=G-ECR-INFRA-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-ECR-SENIOR-INFRA-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "trace:requirement_id=G-ECR-INFRA-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-ECR-SENIOR-INFRA-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "trace:requirement_id=G-ECR-INFRA-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-ECR-SENIOR-INFRA-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "trace:requirement_id=G-ECR-INFRA-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-ECR-SENIOR-INFRA-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "trace:requirement_id=G-ECR-INFRA-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-ECR-SENIOR-INFRA-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "trace:requirement_id=G-ECR-INFRA-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-ECR-SENIOR-INFRA-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "trace:requirement_id=G-ECR-INFRA-003:tier=product:max_tier=product:requirement_tier=core"
+kind = "trace:requirement_id=G-ECR-SENIOR-INFRA-003:tier=product:max_tier=product:requirement_tier=core"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "trace:requirement_id=G-ECR-INFRA-003:tier=product:max_tier=product:requirement_tier=core"
+kind = "trace:requirement_id=G-ECR-SENIOR-INFRA-003:tier=product:max_tier=product:requirement_tier=core"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "trace:requirement_id=G-ECR-INFRA-003:tier=product:max_tier=product:requirement_tier=core"
+kind = "trace:requirement_id=G-ECR-SENIOR-INFRA-003:tier=product:max_tier=product:requirement_tier=core"
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
@@ -1206,27 +1206,27 @@ kind = "trace:requirement_id=G-ECR-COMP-003:tier=product:max_tier=product:requir
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "trace:requirement_id=G-DAR-DATA-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-DAR-SENIOR-DATA-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "trace:requirement_id=G-DAR-DATA-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-DAR-SENIOR-DATA-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "trace:requirement_id=G-DAR-DATA-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-DAR-SENIOR-DATA-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "trace:requirement_id=G-DAR-DATA-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-DAR-SENIOR-DATA-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "trace:requirement_id=G-DAR-DATA-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-DAR-SENIOR-DATA-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "trace:requirement_id=G-DAR-DATA-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-DAR-SENIOR-DATA-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
@@ -1242,51 +1242,51 @@ kind = "trace:requirement_id=G-DAR-RET-001:tier=product:max_tier=product:require
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "trace:requirement_id=G-SIR-UI-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SIR-SENIOR-UI-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "trace:requirement_id=G-SIR-UI-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SIR-SENIOR-UI-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "trace:requirement_id=G-SIR-UI-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SIR-SENIOR-UI-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "trace:requirement_id=G-SIR-UI-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SIR-SENIOR-UI-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "trace:requirement_id=G-SIR-UI-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SIR-SENIOR-UI-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "trace:requirement_id=G-SIR-UI-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SIR-SENIOR-UI-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "trace:requirement_id=G-SIR-UI-003:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SIR-SENIOR-UI-003:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "trace:requirement_id=G-SIR-UI-003:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SIR-SENIOR-UI-003:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "trace:requirement_id=G-SIR-UI-003:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SIR-SENIOR-UI-003:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "trace:requirement_id=G-SIR-UI-004:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SIR-SENIOR-UI-004:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "trace:requirement_id=G-SIR-UI-004:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SIR-SENIOR-UI-004:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "trace:requirement_id=G-SIR-UI-004:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SIR-SENIOR-UI-004:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
@@ -1350,39 +1350,39 @@ kind = "trace:requirement_id=G-SIR-API-003:tier=product:max_tier=product:require
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "trace:requirement_id=G-PER-RES-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-PER-SENIOR-RES-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "trace:requirement_id=G-PER-RES-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-PER-SENIOR-RES-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "trace:requirement_id=G-PER-RES-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-PER-SENIOR-RES-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "trace:requirement_id=G-PER-RES-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-PER-SENIOR-RES-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "trace:requirement_id=G-PER-RES-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-PER-SENIOR-RES-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "trace:requirement_id=G-PER-RES-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-PER-SENIOR-RES-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "trace:requirement_id=G-PER-RES-003:tier=product:max_tier=product:requirement_tier=core"
+kind = "trace:requirement_id=G-PER-SENIOR-RES-003:tier=product:max_tier=product:requirement_tier=core"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "trace:requirement_id=G-PER-RES-003:tier=product:max_tier=product:requirement_tier=core"
+kind = "trace:requirement_id=G-PER-SENIOR-RES-003:tier=product:max_tier=product:requirement_tier=core"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "trace:requirement_id=G-PER-RES-003:tier=product:max_tier=product:requirement_tier=core"
+kind = "trace:requirement_id=G-PER-SENIOR-RES-003:tier=product:max_tier=product:requirement_tier=core"
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
@@ -1398,51 +1398,51 @@ kind = "trace:requirement_id=G-PER-AVAIL-001:tier=product:max_tier=product:requi
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "trace:requirement_id=G-SER-ENC-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SER-SENIOR-ENC-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "trace:requirement_id=G-SER-ENC-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SER-SENIOR-ENC-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "trace:requirement_id=G-SER-ENC-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SER-SENIOR-ENC-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "trace:requirement_id=G-SER-ENC-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SER-SENIOR-ENC-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "trace:requirement_id=G-SER-ENC-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SER-SENIOR-ENC-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "trace:requirement_id=G-SER-ENC-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SER-SENIOR-ENC-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "trace:requirement_id=G-SER-AUTH-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SER-SENIOR-AUTH-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "trace:requirement_id=G-SER-AUTH-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SER-SENIOR-AUTH-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "trace:requirement_id=G-SER-AUTH-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SER-SENIOR-AUTH-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "trace:requirement_id=G-SER-AUTH-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SER-SENIOR-AUTH-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "trace:requirement_id=G-SER-AUTH-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SER-SENIOR-AUTH-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "trace:requirement_id=G-SER-AUTH-002:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SER-SENIOR-AUTH-002:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
@@ -1470,15 +1470,15 @@ kind = "trace:requirement_id=G-SER-PRIV-002:tier=product:max_tier=product:requir
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "trace:requirement_id=G-SER-AUD-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SER-SENIOR-AUD-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "trace:requirement_id=G-SER-AUD-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SER-SENIOR-AUD-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "trace:requirement_id=G-SER-AUD-001:tier=product:max_tier=product:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SER-SENIOR-AUD-001:tier=product:max_tier=product:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
@@ -1566,27 +1566,27 @@ kind = "trace:requirement_id=G-ACC-COG-003:tier=product:max_tier=product:require
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "trace:requirement_id=G-QUR-REL-001:tier=product:max_tier=product:requirement_tier=core"
+kind = "trace:requirement_id=G-QUR-SENIOR-REL-001:tier=product:max_tier=product:requirement_tier=core"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "trace:requirement_id=G-QUR-REL-001:tier=product:max_tier=product:requirement_tier=core"
+kind = "trace:requirement_id=G-QUR-SENIOR-REL-001:tier=product:max_tier=product:requirement_tier=core"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "trace:requirement_id=G-QUR-REL-001:tier=product:max_tier=product:requirement_tier=core"
+kind = "trace:requirement_id=G-QUR-SENIOR-REL-001:tier=product:max_tier=product:requirement_tier=core"
 
 [[tests]]
 path = ".gido/prototypes/시니어-일자리-플랫폼/2026-04-24-BRIEF.md"
-kind = "trace:requirement_id=G-QUR-MAINT-001:tier=product:max_tier=product:requirement_tier=product"
+kind = "trace:requirement_id=G-QUR-SENIOR-MAINT-001:tier=product:max_tier=product:requirement_tier=product"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/acceptance.md"
-kind = "trace:requirement_id=G-QUR-MAINT-001:tier=product:max_tier=product:requirement_tier=product"
+kind = "trace:requirement_id=G-QUR-SENIOR-MAINT-001:tier=product:max_tier=product:requirement_tier=product"
 
 [[tests]]
 path = ".gido/specs/시니어-일자리-플랫폼/design.md"
-kind = "trace:requirement_id=G-QUR-MAINT-001:tier=product:max_tier=product:requirement_tier=product"
+kind = "trace:requirement_id=G-QUR-SENIOR-MAINT-001:tier=product:max_tier=product:requirement_tier=product"
 
 [constraints]
 forbidden_paths = []

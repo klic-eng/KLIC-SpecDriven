@@ -63,12 +63,12 @@ tags: [tasks, implementation, "시니어-일자리-플랫폼"]
 ### 1. 프로젝트 Setup
 
 - [ ] **1.1** Rust/Axum 프로젝트 스캐폴딩
-  - 요구사항: G-ECR-INFRA-001, G-ECR-INFRA-002
+  - 요구사항: G-ECR-SENIOR-INFRA-001, G-ECR-SENIOR-INFRA-002
   - 선행작업: 없음
   - 예상시간: 2시간
 
 - [ ] **1.2** PostgreSQL/Redis 연동
-  - 요구사항: G-DAR-DATA-001, G-DAR-DATA-002
+  - 요구사항: G-DAR-SENIOR-DATA-001, G-DAR-SENIOR-DATA-002
   - 선행작업: 1.1
   - 예상시간: 2시간
 
@@ -81,12 +81,12 @@ tags: [tasks, implementation, "시니어-일자리-플랫폼"]
   - TDD: acceptance.md AC-001 검증
 
 - [ ] **2.2** 시니어 로그인 (큰 글씨/버튼)
-  - 요구사항: G-SFR-AUTH-002, G-SIR-UI-001, G-SIR-UI-002
+  - 요구사항: G-SFR-AUTH-002, G-SIR-SENIOR-UI-001, G-SIR-SENIOR-UI-002
   - 선행작업: 2.1
   - 예상시간: 2시간
 
 - [ ] **2.3** SMS OTP 인증
-  - 요구사항: G-SFR-AUTH-003, G-SER-AUTH-002
+  - 요구사항: G-SFR-AUTH-003, G-SER-SENIOR-AUTH-002
   - 선행작업: 2.1
   - 예상시간: 3시간
 
@@ -112,12 +112,12 @@ tags: [tasks, implementation, "시니어-일자리-플랫폼"]
 ### 4. AI 도우미 (G-SFR-AI)
 
 - [ ] **4.1** 음성 STT 입력
-  - 요구사항: G-SFR-AI-001
+  - 요구사항: G-SFR-SENIOR-AI-001
   - 선행작업: 3.1
   - 예상시간: 4시간
 
 - [ ] **4.2** 정부지원금 음성 안내
-  - 요구사항: G-SFR-AI-002, G-SFR-WELFARE-002
+  - 요구사항: G-SFR-SENIOR-AI-002, G-SFR-WELFARE-002
   - 선행작업: 4.1
   - 예상시간: 3시간
   - TDD: acceptance.md AC-004 검증
@@ -145,19 +145,19 @@ tags: [tasks, implementation, "시니어-일자리-플랫폼"]
 ### 6. 접근성 (G-SIR-UI, G-ACC)
 
 - [ ] **6.1** 18px 이상 폰트 + 3단계 크기
-  - 요구사항: G-SIR-UI-002, G-ACC-VIS-002
+  - 요구사항: G-SIR-SENIOR-UI-002, G-ACC-VIS-002
   - 선행작업: 3.1
   - 예상시간: 2시간
   - TDD: acceptance.md AC-007 검증
 
 - [ ] **6.2** 48px x 48px 터치 영역
-  - 요구사항: G-SIR-UI-003, G-ACC-MOT-001
+  - 요구사항: G-SIR-SENIOR-UI-003, G-ACC-MOT-001
   - 선행작업: 6.1
   - 예상시간: 2시간
   - TDD: acceptance.md AC-008 검증
 
 - [ ] **6.3** 하단 Tab Navigation (4탭)
-  - 요구사항: G-SIR-UI-004
+  - 요구사항: G-SIR-SENIOR-UI-004
   - 선행작업: 6.1
   - 예상시간: 2시간
   - TDD: acceptance.md AC-009 검증
@@ -185,7 +185,7 @@ tags: [tasks, implementation, "시니어-일자리-플랫폼"]
 ### 8. 보안/프라이버시 (G-SER)
 
 - [ ] **8.1** JWT 인증
-  - 요구사항: G-SER-AUTH-001
+  - 요구사항: G-SER-SENIOR-AUTH-001
   - 선행작업: 2.1
   - 예상시간: 2시간
 
@@ -222,7 +222,7 @@ tags: [tasks, implementation, "시니어-일자리-플랫폼"]
   - 요구사항: G-SFR-FAMILY-004
 
 - [ ] **10.4** AI 복약 알림
-  - 요구사항: G-SFR-AI-004
+  - 요구사항: G-SFR-SENIOR-AI-004
 
 - [ ] **10.5** 정부API 연동
   - 요구사항: G-ECR-COMP-001
@@ -231,23 +231,23 @@ tags: [tasks, implementation, "시니어-일자리-플랫폼"]
   - 요구사항: G-ECR-COMP-003
 
 - [ ] **10.7** TLS 1.2+ 암호화
-  - 요구사항: G-SER-ENC-001
+  - 요구사항: G-SER-SENIOR-ENC-001
 
 - [ ] **10.8** AES-256 민감정보 암호화
-  - 요구사항: G-SER-ENC-002
+  - 요구사항: G-SER-SENIOR-ENC-002
 
 - [ ] **10.9** 99.9% 가용성
-  - 요구사항: G-QUR-REL-001
+  - 요구사항: G-QUR-SENIOR-REL-001
 
 - [ ] **10.10** 100명 동시 사용자
-  - 요구사항: G-PER-RES-003
+  - 요구사항: G-PER-SENIOR-RES-003
 
 ---
 
 ## Product 티어 (UX 개선)
 
 - [ ] **11.1** 테스트 커버리지 80% 유지
-  - 요구사항: G-QUR-MAINT-001
+  - 요구사항: G-QUR-SENIOR-MAINT-001
 
 ---
 

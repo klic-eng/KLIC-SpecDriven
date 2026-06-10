@@ -149,16 +149,16 @@ When 가족이 일정을 등록하면, 시스템은 **SHALL** 시니어에게 �
 
 ### 1.3 AI 도우미 (G-SFR-AI)
 
-🟢 **[G-SFR-AI-001]** MVP
+🟢 **[G-SFR-SENIOR-AI-001]** MVP
 When 시니어가 음성으로 입력하면, 시스템은 **SHALL** STT(Speech-to-Text)로 변환해야 한다.
 
-🟢 **[G-SFR-AI-002]** MVP
+🟢 **[G-SFR-SENIOR-AI-002]** MVP
 When 시니어가 "정부지원금 알려줘"라고 물으면, 시스템은 **SHALL** 해당 정보를 음성으로 안내해야 한다.
 
-🟢 **[G-SFR-AI-003]** MVP
+🟢 **[G-SFR-SENIOR-AI-003]** MVP
 When 시니어가 "병원 예약해줘"라고 하면, 시스템은 **SHALL** 예약 가능한 일정을 안내해야 한다.
 
-🔵 **[G-SFR-AI-004]** Core
+🔵 **[G-SFR-SENIOR-AI-004]** Core
 When 시니어가 복약 시간을 물으면, 시스템은 **SHALL** 등록된 약 정보와 함께 알림 시간을 안내해야 한다.
 
 ### 1.4 가족 연결 (G-SFR-FAMILY)
@@ -200,13 +200,13 @@ When 시니어가 지원금을 조회하면, 시스템은 **SHALL** 사용 가�
 
 ### 2.1 Infrastructure
 
-🟢 **[G-ECR-INFRA-001]** MVP
+🟢 **[G-ECR-SENIOR-INFRA-001]** MVP
 When 시스템이 배포되면, 시스템은 **SHALL** 국내 공공 클라우드 (AWS Seoul/Azure Korea Central)에 배포되어야 한다.
 
-🟢 **[G-ECR-INFRA-002]** MVP
+🟢 **[G-ECR-SENIOR-INFRA-002]** MVP
 When 시스템이 실행되면, 시스템은 **SHALL** 이중화(Active-Standby) 구성을 지원해야 한다.
 
-🔵 **[G-ECR-INFRA-003]** Core
+🔵 **[G-ECR-SENIOR-INFRA-003]** Core
 When 시스템이 확장되면, 시스템은 **SHALL** Kubernetes 환경을 지원해야 한다.
 
 ### 2.2 Compliance
@@ -226,10 +226,10 @@ When 접근성이 평가되면, 시스템은 **SHALL** KWCAG 2.1 이상을 충�
 
 ### 3.1 Data Model
 
-🟢 **[G-DAR-DATA-001]** MVP
+🟢 **[G-DAR-SENIOR-DATA-001]** MVP
 When 데이터가 저장되면, 시스템은 **SHALL** PostgreSQL 데이터베이스를 사용해야 한다.
 
-🟢 **[G-DAR-DATA-002]** MVP
+🟢 **[G-DAR-SENIOR-DATA-002]** MVP
 When 세션/캐시가 필요하면, 시스템은 **SHALL** Redis를 사용해야 한다.
 
 ### 3.2 Data Retention
@@ -243,16 +243,16 @@ When 시니어 계정이 삭제되면, 시스템은 **SHALL** 관련 개인정�
 
 ### 4.1 UI Requirements
 
-🟢 **[G-SIR-UI-001]** MVP
+🟢 **[G-SIR-SENIOR-UI-001]** MVP
 When UI가 렌더링되면, 시스템은 **SHALL** 320px ~ 428px (모바일) 화면을 지원해야 한다.
 
-🟢 **[G-SIR-UI-002]** MVP
+🟢 **[G-SIR-SENIOR-UI-002]** MVP
 When UI가 렌더링되면, 시스템은 **SHALL** 기본 폰트 크기 18px 이상을 사용해야 한다.
 
-🟢 **[G-SIR-UI-003]** MVP
+🟢 **[G-SIR-SENIOR-UI-003]** MVP
 When 버튼이 렌더링되면, 시스템은 **SHALL** 터치 영역 48px x 48px 이상을 보장해야 한다.
 
-🟢 **[G-SIR-UI-004]** MVP
+🟢 **[G-SIR-SENIOR-UI-004]** MVP
 When 내비게이션이 표시되면, 시스템은 **SHALL** 하단 Tab Bar (4탭: 홈, 일자리, AI, MY)를 사용해야 한다.
 
 🟢 **[G-SIR-UI-005]** MVP
@@ -278,13 +278,13 @@ When API가 호출되면, 시스템은 **SHALL** 인증된 요청만 허용해�
 
 ### 5.1 Response Time
 
-🟢 **[G-PER-RES-001]** MVP
+🟢 **[G-PER-SENIOR-RES-001]** MVP
 When 사용자가 요청하면, 시스템은 **SHALL** 2초 이내에 응답해야 한다.
 
-🟢 **[G-PER-RES-002]** MVP
+🟢 **[G-PER-SENIOR-RES-002]** MVP
 When 음성 입력이 전송되면, 시스템은 **SHALL** 3초 이내에 STT 결과를 반환해야 한다.
 
-🔵 **[G-PER-RES-003]** Core
+🔵 **[G-PER-SENIOR-RES-003]** Core
 While 시스템이 운영 중일 때, 시스템은 **SHALL** 100명의 동시 사용자를 지원해야 한다.
 
 ### 5.2 Availability
@@ -298,18 +298,18 @@ While 시스템이 운영 중일 때, 시스템은 **SHALL** 99.9% 가용성을 
 
 ### 6.1 Encryption
 
-🟢 **[G-SER-ENC-001]** MVP
+🟢 **[G-SER-SENIOR-ENC-001]** MVP
 When 데이터가 전송되면, 시스템은 **SHALL** TLS 1.2 이상으로 암호화해야 한다.
 
-🟢 **[G-SER-ENC-002]** MVP
+🟢 **[G-SER-SENIOR-ENC-002]** MVP
 When 데이터가 저장되면, 시스템은 **SHALL** 민감정보(연락처, 계좌)를 AES-256으로 암호화해야 한다.
 
 ### 6.2 Authentication
 
-🟢 **[G-SER-AUTH-001]** MVP
+🟢 **[G-SER-SENIOR-AUTH-001]** MVP
 When 보호된 엔드포인트에 접근하면, 시스템은 **SHALL** JWT Bearer Token 인증을 요구해야 한다.
 
-🟢 **[G-SER-AUTH-002]** MVP
+🟢 **[G-SER-SENIOR-AUTH-002]** MVP
 When 시니어가 인증하면, 시스템은 **SHALL** SMS OTP 또는 전화 인증을 제공해야 한다.
 
 ### 6.3 Privacy
@@ -322,7 +322,7 @@ When 가족이 시니어 정보를 조회하면, 시스템은 **SHALL** 사전 �
 
 ### 6.4 Audit
 
-🟢 **[G-SER-AUD-001]** MVP
+🟢 **[G-SER-SENIOR-AUD-001]** MVP
 When 시스템에 중요 작업이 수행되면, 시스템은 **SHALL** 감사 로그를 기록해야 한다.
 
 ---
@@ -362,12 +362,12 @@ When 오류가 발생하면, 시스템은 **SHALL** 단순 언어 + 재시도 �
 
 ### 8.1 Reliability
 
-🔵 **[G-QUR-REL-001]** Core
+🔵 **[G-QUR-SENIOR-REL-001]** Core
 While 시스템이 운영 중일 때, 시스템은 **SHALL** 장애 발생 시 평균 복구 시간(MTTR) 30분 이내를 유지해야 한다.
 
 ### 8.2 Maintainability
 
-🟡 **[G-QUR-MAINT-001]** Product
+🟡 **[G-QUR-SENIOR-MAINT-001]** Product
 When 코드가 작성되면, 시스템은 **SHOULD** 80% 이상의 테스트 커버리지를 유지해야 한다.
 
 ---
@@ -391,7 +391,7 @@ When 코드가 작성되면, 시스템은 **SHOULD** 80% 이상의 테스트 커
 
 #### Scenario 2: 음성으로 정부지원금 조회
 
-- **Requirement**: [G-SFR-AI-002]
+- **Requirement**: [G-SFR-SENIOR-AI-002]
 - **GIVEN**: 시니어가 AI 도우미 화면에 있음
 - **WHEN**: "올해 정부지원금 얼마나 받아볼 수 있어요?"라고 말함
 - **THEN**: 사용 가능한 지원금 목록이 음성으로 안내됨
@@ -405,7 +405,7 @@ When 코드가 작성되면, 시스템은 **SHOULD** 80% 이상의 테스트 커
 
 #### Scenario 4: 접근성 폰트 크기 설정
 
-- **Requirement**: [G-SIR-UI-002]
+- **Requirement**: [G-SIR-SENIOR-UI-002]
 - **GIVEN**: 시니어가 설정 화면에 있음
 - **WHEN**: 폰트 크기를 "크게"로 변경함
 - **THEN**: 전체 앱의 폰트 크기가 18px에서 22px로 변경됨
@@ -444,9 +444,9 @@ When 코드가 작성되면, 시스템은 **SHOULD** 80% 이상의 테스트 커
 | G-SFR-AUTH-001 | AuthService | tests/auth_test.rs | Draft |
 | G-SFR-JOB-001 | JobService | tests/job_test.rs | Draft |
 | G-SFR-JOB-004 | ApplicationService | tests/application_test.rs | Draft |
-| G-SFR-AI-001 | AIService | tests/ai_test.rs | Draft |
+| G-SFR-SENIOR-AI-001 | AIService | tests/ai_test.rs | Draft |
 | G-SFR-FAMILY-003 | FamilyService | tests/family_test.rs | Draft |
-| G-SIR-UI-001 | UI Components | tests/accessibility_test.rs | Draft |
+| G-SIR-SENIOR-UI-001 | UI Components | tests/accessibility_test.rs | Draft |
 | G-ACC-VIS-001 | Design Tokens | tests/accessibility_test.rs | Draft |
 
 ---
