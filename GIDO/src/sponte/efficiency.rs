@@ -5,7 +5,18 @@ use std::sync::LazyLock;
 use super::mem::Memory;
 use super::research::BottleneckClassification;
 
-static ROUND_TAG_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[R(\d+)\]").unwrap());
+const ROUND_TAG_PATTERN: &str = r"\[R(\d+)\]";
+
+static ROUND_TAG_RE: LazyLock<Result<Regex, regex::Error>> =
+    LazyLock::new(|| compile_efficiency_regex(ROUND_TAG_PATTERN));
+
+fn compile_efficiency_regex(pattern: &str) -> Result<Regex, regex::Error> {
+    Regex::new(pattern)
+}
+
+fn round_tag_regex() -> Option<&'static Regex> {
+    ROUND_TAG_RE.as_ref().ok()
+}
 
 /// Measures coverage of available knowledge: what fraction of mem.md [RN] tags
 /// are referenced in hypothesis text. Penalizes for not citing available evidence.
@@ -16,10 +27,12 @@ pub fn reasoning_quality(hypothesis_text: &str, mem: &Memory) -> f64 {
         return 1.0;
     }
 
-    let re = &*ROUND_TAG_RE;
+    let Some(re) = round_tag_regex() else {
+        return 0.0;
+    };
     let referenced: std::collections::HashSet<u32> = re
         .captures_iter(hypothesis_text)
-        .filter_map(|cap| cap[1].parse().ok())
+        .filter_map(|cap| cap.get(1).and_then(|m| m.as_str().parse().ok()))
         .collect();
 
     if referenced.is_empty() {
@@ -151,6 +164,28 @@ pub fn reproducibility(scores: &[f64]) -> f64 {
 mod tests {
     use super::*;
     use crate::sponte::research::BottleneckClassification;
+
+    #[test]
+    fn compile_efficiency_regex_reports_invalid_patterns() {
+        let err = compile_efficiency_regex("(").unwrap_err();
+
+        assert!(!err.to_string().is_empty());
+    }
+
+    #[test]
+    fn reasoning_quality_counts_referenced_memory_rounds() {
+        let memory = Memory {
+            confirmed_facts: vec![
+                "[R1] first fact".to_string(),
+                "[R2] second fact".to_string(),
+            ],
+            ..Default::default()
+        };
+
+        let quality = reasoning_quality("Uses [R1] as evidence", &memory);
+
+        assert!((quality - 0.5).abs() < f64::EPSILON);
+    }
 
     #[test]
     fn diagnosis_accuracy_exact_match() {
