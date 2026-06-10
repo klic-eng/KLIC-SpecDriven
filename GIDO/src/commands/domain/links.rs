@@ -143,7 +143,9 @@ pub fn handle_depends(
     }
 
     // 의존성 추가
-    let domain = registry.get_mut(source_id).unwrap();
+    let domain = registry
+        .get_mut(source_id)
+        .ok_or_else(|| format!("소스 도메인을 찾을 수 없습니다: {}", source_id))?;
     domain.add_dependency(target_id, dep_type.clone(), description.clone());
 
     // 메타데이터 업데이트
