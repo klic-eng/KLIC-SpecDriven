@@ -10,6 +10,15 @@ use std::process::Command;
 use super::helpers::{generate_recommendations, print_impact_analysis, scan_for_keywords};
 use super::types::{ImpactAnalysis, SpecChange};
 
+const REQUIREMENT_LINE_PATTERN: &str = r"(?m)^(\d+\.\d+)\s+(.+)$";
+const ACTION_KEYWORD_PATTERN: &str = r"(?i)(shall|must|should|may)\s+(\w+)";
+const CODE_TERM_PATTERN: &str = r"`([a-zA-Z_][a-zA-Z0-9_]*)`";
+const NAMED_TERM_PATTERN: &str = r"\b([A-Z][a-z]+[A-Z][a-zA-Z]*|[a-z]+_[a-z_]+)\b";
+
+fn compile_regex(pattern: &str) -> Result<Regex, regex::Error> {
+    Regex::new(pattern)
+}
+
 /// 스펙 변경 영향 분석 핸들러
 pub fn handle_spec_impact(
     spec_name: &str,
@@ -160,7 +169,8 @@ fn compare_requirements(old_content: &str, new_content: &str) -> Result<SpecChan
     let mut change = SpecChange::default();
 
     // EARS 형식 요구사항 추출 (번호.번호 패턴)
-    let req_re = Regex::new(r"(?m)^(\d+\.\d+)\s+(.+)$").unwrap();
+    let req_re = compile_regex(REQUIREMENT_LINE_PATTERN)
+        .map_err(|e| format!("요구사항 비교 정규식 생성 실패: {}", e))?;
 
     // 이전 버전 요구사항 맵
     let mut old_reqs: HashMap<String, String> = HashMap::new();
@@ -317,29 +327,32 @@ pub fn extract_spec_keywords(content: &str) -> Vec<String> {
     let mut keywords = HashSet::new();
 
     // EARS 형식에서 동작 추출: THE SYSTEM SHALL/MUST/SHOULD [action]
-    let action_re = Regex::new(r"(?i)(shall|must|should|may)\s+(\w+)").unwrap();
-    for cap in action_re.captures_iter(content) {
-        if let Some(action) = cap.get(2) {
-            let word = action.as_str().to_lowercase();
-            if word.len() >= 3 && !is_common_word(&word) {
-                keywords.insert(word);
+    if let Ok(action_re) = compile_regex(ACTION_KEYWORD_PATTERN) {
+        for cap in action_re.captures_iter(content) {
+            if let Some(action) = cap.get(2) {
+                let word = action.as_str().to_lowercase();
+                if word.len() >= 3 && !is_common_word(&word) {
+                    keywords.insert(word);
+                }
             }
         }
     }
 
     // 백틱 안의 코드 용어 추출
-    let code_re = Regex::new(r"`([a-zA-Z_][a-zA-Z0-9_]*)`").unwrap();
-    for cap in code_re.captures_iter(content) {
-        if let Some(code) = cap.get(1) {
-            keywords.insert(code.as_str().to_string());
+    if let Ok(code_re) = compile_regex(CODE_TERM_PATTERN) {
+        for cap in code_re.captures_iter(content) {
+            if let Some(code) = cap.get(1) {
+                keywords.insert(code.as_str().to_string());
+            }
         }
     }
 
     // CamelCase/snake_case 용어 추출
-    let term_re = Regex::new(r"\b([A-Z][a-z]+[A-Z][a-zA-Z]*|[a-z]+_[a-z_]+)\b").unwrap();
-    for cap in term_re.captures_iter(content) {
-        if let Some(term) = cap.get(1) {
-            keywords.insert(term.as_str().to_string());
+    if let Ok(term_re) = compile_regex(NAMED_TERM_PATTERN) {
+        for cap in term_re.captures_iter(content) {
+            if let Some(term) = cap.get(1) {
+                keywords.insert(term.as_str().to_string());
+            }
         }
     }
 
@@ -356,4 +369,37 @@ pub fn is_common_word(word: &str) -> bool {
         "null", "none", "some", "any", "every",
     ];
     COMMON.contains(&word)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compile_regex_reports_invalid_patterns() {
+        let err = compile_regex("(").unwrap_err();
+
+        assert!(!err.to_string().is_empty());
+    }
+
+    #[test]
+    fn compare_requirements_tracks_added_modified_removed_keywords() {
+        let old_content = r#"
+1.1 THE SYSTEM MUST authenticate users
+1.2 THE SYSTEM SHOULD `cache_token`
+"#;
+        let new_content = r#"
+1.1 THE SYSTEM MUST authorize users
+1.3 THE SYSTEM MUST persist AuditLog
+"#;
+
+        let change = compare_requirements(old_content, new_content).unwrap();
+
+        assert_eq!(change.added.len(), 1);
+        assert_eq!(change.modified.len(), 1);
+        assert_eq!(change.removed.len(), 1);
+        assert!(change.change_keywords.contains(&"authorize".to_string()));
+        assert!(change.change_keywords.contains(&"persist".to_string()));
+        assert!(change.change_keywords.contains(&"cache_token".to_string()));
+    }
 }
