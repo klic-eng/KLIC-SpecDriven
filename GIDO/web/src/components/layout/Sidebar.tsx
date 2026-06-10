@@ -19,9 +19,12 @@ import {
   Brain,
   Link2,
   Palette,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+  PARENT_HOVER_ATTR,
+  type OnLeave,
+  type ReducedMotion,
+  type Trigger,
+} from "lucide-react-motion";
+import type { CSSProperties, ComponentType, ReactNode, SVGAttributes } from "react";
 import { useMemo, useState } from "react";
 import { useEnginesStatus } from "@/hooks/useEnginesStatus";
 import { useProjectMetrics } from "@/hooks/useProjectMetrics";
@@ -37,17 +40,52 @@ import { formatPercent } from "@/lib/number-format";
  * fulfills: G-SFR-IA-001 (5뷰 최상위), G-SFR-MIG-001 (v1 제거)
  * 5개 뷰: Overview, Workflow, Quality & Compliance, AI Engines, Projects
  * --sidebar-* 토큰 (4-component.css) 사용.
- * 아이콘: lucide-react (plain), 색상: CSS 변수로 통일 (light/dark 대응)
+ * 아이콘: lucide-react-motion, 색상: CSS 변수로 통일 (light/dark 대응)
  */
 
 interface NavItem {
   to: string;
-  icon?: LucideIcon;
+  icon?: ComponentType<SidebarMotionIconProps>;
   label: string;
   badge?: string;
   badgeTone?: "default" | "warning" | "danger" | "success" | "live";
   end?: boolean;
 }
+
+interface SidebarMotionIconProps extends SVGAttributes<SVGSVGElement> {
+  absoluteStrokeWidth?: boolean;
+  duration?: number;
+  mode?: "draw" | "signature";
+  onLeave?: OnLeave;
+  reducedMotion?: ReducedMotion;
+  stagger?: number;
+  trigger?: Trigger;
+}
+
+const motionIconGroupProps = {
+  [PARENT_HOVER_ATTR]: "",
+};
+
+const SIDEBAR_CHROME_ICON_COLOR = "#a7f3d0";
+
+const SIDEBAR_ICON_MOTION = {
+  absoluteStrokeWidth: true,
+  duration: 0.34,
+  mode: "draw",
+  onLeave: "redraw",
+  reducedMotion: "system",
+  stagger: 0.045,
+  trigger: "parent-hover",
+} satisfies Pick<
+  SidebarMotionIconProps,
+  | "absoluteStrokeWidth"
+  | "duration"
+  | "mode"
+  | "onLeave"
+  | "reducedMotion"
+  | "stagger"
+  | "trigger"
+>;
 
 interface NavGroup {
   title: string;
@@ -88,11 +126,23 @@ const NAV_GROUPS: readonly NavGroup[] = [
   {
     title: "Management",
     items: [
+      { to: "/projects", icon: BookOpen, label: "Projects" },
       { to: "/projects?tab=guide", icon: BookOpen, label: "Docs" },
       { to: "/settings", icon: ServerCog, label: "Settings" },
       { to: "/settings?panel=system", icon: Activity, label: "System Status" },
     ],
   },
+] as const;
+
+const ALL_NAV_ITEMS = [...PRIMARY_NAV_ITEMS, ...NAV_GROUPS.flatMap((group) => group.items)] as const;
+
+const SIDEBAR_ICON_COLORS = [
+  "#34d399",
+  "#60a5fa",
+  "#f59e0b",
+  "#f472b6",
+  "#a78bfa",
+  "#22d3ee",
 ] as const;
 
 interface SidebarProps {
@@ -208,11 +258,12 @@ export function Sidebar({
             borderColor: "var(--border-default)",
             color: "var(--sidebar-fg)",
           }}
+          {...motionIconGroupProps}
         >
           {collapsed ? (
-            <ChevronRightIcon aria-hidden="true" className="h-4 w-4" />
+            <ChevronRightIcon aria-hidden="true" className="h-4 w-4" style={sidebarIconStyle(false, 0)} {...SIDEBAR_ICON_MOTION} />
           ) : (
-            <ChevronLeft aria-hidden="true" className="h-4 w-4" />
+            <ChevronLeft aria-hidden="true" className="h-4 w-4" style={sidebarIconStyle(false, 0)} {...SIDEBAR_ICON_MOTION} />
           )}
         </button>
       )}
@@ -230,13 +281,14 @@ export function Sidebar({
           {PRIMARY_NAV_ITEMS.map((item) => {
             const itemActive = isNavItemActive(item, location.pathname, location.search);
             return (
-              <SidebarLink
-                key={item.to}
-                item={item}
-                collapsed={collapsed}
-                isActive={itemActive}
-                onNavigate={onNavigate}
-              />
+                  <SidebarLink
+                    key={item.to}
+                    item={item}
+                    collapsed={collapsed}
+                    isActive={itemActive}
+                    currentSearch={location.search}
+                    onNavigate={onNavigate}
+                  />
             );
           })}
         </div>
@@ -264,6 +316,7 @@ export function Sidebar({
                         item={item}
                         collapsed={collapsed}
                         isActive={itemActive}
+                        currentSearch={location.search}
                         onNavigate={onNavigate}
                       />
                     );
@@ -283,6 +336,7 @@ export function Sidebar({
                           item={item}
                           collapsed={collapsed}
                           isActive={itemActive}
+                          currentSearch={location.search}
                           onNavigate={onNavigate}
                         />
                       </SidebarChildBranch>
@@ -401,9 +455,10 @@ function SidebarGroupHeader({
       onClick={onToggle}
       className="flex h-7 w-full items-center justify-between rounded-md px-2 text-[11px] font-semibold uppercase transition-colors hover:bg-white/5"
       style={{ color: "var(--sidebar-fg)" }}
+      {...motionIconGroupProps}
     >
       <span className="truncate">{title}</span>
-      <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+      <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" style={sidebarIconStyle(false, 0)} {...SIDEBAR_ICON_MOTION} />
     </button>
   );
 }
@@ -412,15 +467,18 @@ function SidebarLink({
   item,
   collapsed,
   isActive,
+  currentSearch,
   onNavigate,
 }: {
   item: NavItem;
   collapsed: boolean;
   isActive: boolean;
+  currentSearch: string;
   onNavigate?: () => void;
 }) {
   const Icon = item.icon;
-  const to = item.to;
+  const to = withFocusedSpec(item.to, currentSearch);
+  const navIndex = getNavItemIndex(item.to);
 
   return (
     <Link
@@ -453,11 +511,14 @@ function SidebarLink({
                 : "3px solid transparent",
             }),
       }}
+      {...motionIconGroupProps}
     >
       {Icon && (
         <Icon
           aria-hidden="true"
           className="h-4 w-4 shrink-0"
+          style={sidebarIconStyle(isActive, navIndex)}
+          {...SIDEBAR_ICON_MOTION}
         />
       )}
       <span className={collapsed ? "sr-only" : undefined}>{item.label}</span>
@@ -540,6 +601,35 @@ function getPipelineCount(stages: readonly { id: string; spec_count: number }[],
 
 function normalizePercent(value: number): number {
   return value > 100 ? value / 100 : value;
+}
+
+function getNavItemIndex(to: string): number {
+  return Math.max(
+    ALL_NAV_ITEMS.findIndex((item) => item.to === to),
+    0,
+  );
+}
+
+function sidebarIconStyle(isActive: boolean, index: number): CSSProperties {
+  const accent = SIDEBAR_ICON_COLORS[index % SIDEBAR_ICON_COLORS.length] ?? SIDEBAR_CHROME_ICON_COLOR;
+  const base = isActive ? "var(--sidebar-fg-active)" : "var(--sidebar-fg)";
+  const strength = isActive ? "72%" : "48%";
+  return {
+    color: `color-mix(in srgb, ${accent} ${strength}, ${base})`,
+  };
+}
+
+function withFocusedSpec(to: string, currentSearch: string): string {
+  const currentSpec = new URLSearchParams(currentSearch).get("spec");
+  if (!currentSpec) return to;
+
+  const [path, query = ""] = to.split("?");
+  const params = new URLSearchParams(query);
+  if (!params.has("spec")) {
+    params.set("spec", currentSpec);
+  }
+  const nextQuery = params.toString();
+  return nextQuery ? `${path}?${nextQuery}` : path;
 }
 
 function isNavItemActive(item: NavItem, pathname: string, search: string): boolean {

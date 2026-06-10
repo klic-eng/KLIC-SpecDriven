@@ -798,7 +798,7 @@ function SponteAutonomousLoopDashboard({ dashboard }: { dashboard: EngineDashboa
 
       <div
         data-testid="sponte-loop-layout"
-        className="grid min-w-0 gap-3 p-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
+        className="grid min-w-0 gap-3 p-3 md:grid-cols-[minmax(0,300px)_minmax(0,1fr)]"
       >
         <div className="relative flex min-h-[316px] min-w-0 items-center justify-center overflow-hidden">
           <SponteLoopNetworkGraph nodes={nodeStats} isRunning={isRunning} />

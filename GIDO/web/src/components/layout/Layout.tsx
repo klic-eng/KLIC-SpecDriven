@@ -138,7 +138,10 @@ function GlobalHeader() {
   const engines = data.engines.slice(0, 3);
   const ThemeIcon = theme === "dark" ? Sun : Moon;
   const themeLabel = theme === "dark" ? t("Switch to light mode") : t("Switch to dark mode");
-  void selectedSpec;
+  const focusedSpecTitle =
+    selectedSpec?.title ??
+    specs.find((spec) => spec.id === focusedSpecId)?.title ??
+    focusedSpecId;
   const searchQuery =
     location.pathname === "/search"
       ? new URLSearchParams(location.search).get("q") ?? ""
@@ -180,6 +183,25 @@ function GlobalHeader() {
       }}
     >
       <div className="flex items-center gap-1.5">
+        {isFocused && focusedSpecId ? (
+          <Link
+            to={`/specs/${encodeURIComponent(focusedSpecId)}`}
+            aria-label={`선택된 스펙 ${focusedSpecTitle}`}
+            className="max-w-[220px] truncate rounded-md border px-2 py-1 text-xs font-semibold"
+            style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+          >
+            {focusedSpecTitle}
+          </Link>
+        ) : (
+          <Link
+            to="/projects"
+            aria-label="GIDO Platform"
+            className="rounded-md border px-2 py-1 text-xs font-semibold"
+            style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+          >
+            GIDO Platform
+          </Link>
+        )}
         <div className="flex items-center gap-1.5 rounded-md border px-2 py-1" style={{ borderColor: "var(--border-default)" }}>
           <FileText className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--text-muted)" }} />
           <label className="sr-only" htmlFor="global-spec-select">스펙 선택</label>

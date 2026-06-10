@@ -68,7 +68,7 @@ const GATE_ROWS = [
 export function FdeDashboard({ dashboard, statusLabel, onRefresh }: FdeDashboardProps) {
   const { data: fdeData, refetch: refetchPrototypes, isFetching: prototypesFetching } = useFdePrototypes();
   const { data: config } = useEngineConfig();
-  const { data: logsData } = useEngineLogs(undefined, "fde", 20);
+  const { data: logsData, refetch: refetchLogs } = useEngineLogs(undefined, "fde", 20);
   const [selectedName, setSelectedName] = useState<string | null>(null);
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
   const [activePanel, setActivePanel] = useState<ActionPanel>(null);
@@ -152,6 +152,7 @@ export function FdeDashboard({ dashboard, statusLabel, onRefresh }: FdeDashboard
             selectedVariant={selectedVariant}
             onVariantSelect={(variantId) => handleVariantSelect(selectedPrototype?.name ?? "", variantId)}
             isLoading={prototypesFetching}
+            onLogs={() => { setActivePanel("logs"); void refetchLogs(); }}
             onExport={() => { setActivePanel("export"); void exportQuery.refetch(); }}
             onTokens={() => { setActivePanel("tokens"); void tokensQuery.refetch(); }}
             onComponents={() => { setActivePanel("export"); void exportQuery.refetch(); }}
@@ -364,6 +365,10 @@ function StyleGuidePanel({
       <div className="flex-1 overflow-y-auto">
         {activeTab === "프로토타입" && (
           <div className="min-h-0 h-full overflow-auto">
+            <div className="flex items-center justify-between border-b border-slate-800 bg-[#0B1121] px-3 py-3">
+              <h3 className="text-sm font-semibold text-slate-200">디자인 프로토타입 목록</h3>
+              <span className="text-[11px] text-slate-500">{prototypes.length} items</span>
+            </div>
             <table className="w-full text-left text-xs">
               <thead className="sticky top-0 bg-[#0B1121] text-slate-500">
                 <tr>
@@ -734,6 +739,7 @@ function PreviewPanel({
   selectedVariant,
   onVariantSelect,
   isLoading,
+  onLogs,
   onExport,
   onTokens,
   onComponents,
@@ -743,6 +749,7 @@ function PreviewPanel({
   selectedVariant: FdePrototype["variants"][number] | null;
   onVariantSelect: (variantId: string) => void;
   isLoading: boolean;
+  onLogs: () => void;
   onExport: () => void;
   onTokens: () => void;
   onComponents: () => void;
@@ -954,6 +961,7 @@ function PreviewPanel({
       <div className="mt-6 flex-shrink-0">
         <h4 className="mb-3 text-sm font-medium text-slate-400">액션</h4>
         <div className="flex flex-wrap gap-2 text-sm">
+          <ActionButton icon={Bell} label="엔진 로그" onClick={onLogs} />
           <ActionButton icon={Code} label="코드 내보내기" primary onClick={onExport} disabled={!selectedPrototype} />
           <ActionButton icon={Layers} label="디자인 토큰" onClick={onTokens} disabled={!selectedPrototype} />
           <ActionButton icon={Book} label="컴포넌트 복사" onClick={onComponents} disabled={!selectedPrototype} />

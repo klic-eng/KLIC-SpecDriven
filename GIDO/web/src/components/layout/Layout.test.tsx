@@ -8,6 +8,14 @@ import { I18nProvider } from "@/i18n/I18nProvider";
 import { SpecFocusProvider } from "@/contexts/SpecFocusContext";
 
 vi.mock("@/hooks/useSpecs", () => ({
+  useSpecs: () => ({
+    data: {
+      specs: [
+        { id: "auth", title: "Auth Spec" },
+        { id: "pay", title: "Pay Spec" },
+      ],
+    },
+  }),
   useSpec: (id: string) => ({
     data: id
       ? {
