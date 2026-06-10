@@ -5,7 +5,7 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 /// 메시지 역할
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -117,8 +117,10 @@ impl ConversationContext {
 }
 
 /// 세션 관리자
+type SessionMap = HashMap<String, ConversationContext>;
+
 pub struct SessionManager {
-    sessions: Arc<RwLock<HashMap<String, ConversationContext>>>,
+    sessions: Arc<RwLock<SessionMap>>,
     /// 세션 타임아웃 (초)
     timeout_seconds: u64,
 }
@@ -132,9 +134,21 @@ impl SessionManager {
         }
     }
 
+    fn read_sessions(&self) -> RwLockReadGuard<'_, SessionMap> {
+        self.sessions
+            .read()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    fn write_sessions(&self) -> RwLockWriteGuard<'_, SessionMap> {
+        self.sessions
+            .write()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
     /// 세션 가져오기 또는 생성
     pub fn get_or_create(&self, session_id: &str, spec_id: &str) -> ConversationContext {
-        let mut sessions = self.sessions.write().unwrap();
+        let mut sessions = self.write_sessions();
 
         if let Some(ctx) = sessions.get(session_id) {
             ctx.clone()
@@ -147,19 +161,19 @@ impl SessionManager {
 
     /// 세션 업데이트
     pub fn update(&self, context: ConversationContext) {
-        let mut sessions = self.sessions.write().unwrap();
+        let mut sessions = self.write_sessions();
         sessions.insert(context.session_id.clone(), context);
     }
 
     /// 세션 삭제
     pub fn remove(&self, session_id: &str) {
-        let mut sessions = self.sessions.write().unwrap();
+        let mut sessions = self.write_sessions();
         sessions.remove(session_id);
     }
 
     /// 만료된 세션 정리
     pub fn cleanup_expired(&self) {
-        let mut sessions = self.sessions.write().unwrap();
+        let mut sessions = self.write_sessions();
         let now = Utc::now();
         let timeout = chrono::Duration::seconds(self.timeout_seconds as i64);
 
@@ -168,7 +182,7 @@ impl SessionManager {
 
     /// 활성 세션 수
     pub fn active_count(&self) -> usize {
-        let sessions = self.sessions.read().unwrap();
+        let sessions = self.read_sessions();
         sessions.len()
     }
 }
@@ -214,5 +228,27 @@ mod tests {
         assert_eq!(ctx2.spec_id, "spec-1");
 
         assert_eq!(manager.active_count(), 1);
+    }
+
+    #[test]
+    fn session_manager_recovers_from_poisoned_lock() {
+        let manager = SessionManager::new(3600);
+        let sessions = Arc::clone(&manager.sessions);
+
+        let _ = std::thread::spawn(move || {
+            let _guard = sessions
+                .write()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            panic!("poison session lock");
+        })
+        .join();
+
+        manager.update(ConversationContext::new("session-1", "spec-1"));
+
+        assert_eq!(manager.active_count(), 1);
+        assert_eq!(
+            manager.get_or_create("session-1", "spec-2").spec_id,
+            "spec-1"
+        );
     }
 }
