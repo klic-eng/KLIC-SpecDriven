@@ -274,9 +274,12 @@ impl CodeIndexer {
         file_rel: &str,
     ) -> (Vec<CodeItem>, Vec<UseDecl>, Vec<CallRef>) {
         let mut parser = Parser::new();
-        parser
+        if parser
             .set_language(&tree_sitter_rust::LANGUAGE.into())
-            .expect("Failed to set Rust language for tree-sitter");
+            .is_err()
+        {
+            return (Self::parse_pub_items_fallback(content), vec![], vec![]);
+        }
 
         let tree = parser.parse(content, None);
         let Some(tree) = tree else {
