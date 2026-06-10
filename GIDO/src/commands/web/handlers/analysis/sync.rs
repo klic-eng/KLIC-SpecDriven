@@ -161,8 +161,11 @@ fn scan_code_for_req_ids(path: &PathBuf, requirements: &[RequirementInfo]) -> Ve
     }
 
     let valid_ids: HashSet<String> = requirements.iter().map(|r| r.id.clone()).collect();
+    let Ok(requirement_regex) = requirement_id_regex() else {
+        return refs;
+    };
 
-    scan_dir_recursive(path, requirement_id_regex(), &valid_ids, &mut refs);
+    scan_dir_recursive(path, requirement_regex, &valid_ids, &mut refs);
 
     refs
 }

@@ -2,16 +2,24 @@ use regex::Regex;
 use std::collections::HashSet;
 use std::sync::OnceLock;
 
-static REQUIREMENT_ID_RE: OnceLock<Regex> = OnceLock::new();
+const REQUIREMENT_ID_PATTERN: &str = r"\bG-(?:[A-Z0-9]+-)+\d{3,}\b";
+static REQUIREMENT_ID_RE: OnceLock<Result<Regex, regex::Error>> = OnceLock::new();
 
-pub fn requirement_id_regex() -> &'static Regex {
-    REQUIREMENT_ID_RE.get_or_init(|| Regex::new(r"\bG-(?:[A-Z0-9]+-)+\d{3,}\b").unwrap())
+fn compile_requirement_id_regex(pattern: &str) -> Result<Regex, regex::Error> {
+    Regex::new(pattern)
+}
+
+pub fn requirement_id_regex() -> Result<&'static Regex, String> {
+    REQUIREMENT_ID_RE
+        .get_or_init(|| compile_requirement_id_regex(REQUIREMENT_ID_PATTERN))
+        .as_ref()
+        .map_err(|err| format!("invalid requirement ID regex: {err}"))
 }
 
 pub fn extract_first_requirement_id(text: &str) -> Option<String> {
-    requirement_id_regex()
-        .find(text)
-        .map(|m| m.as_str().to_string())
+    let regex = requirement_id_regex().ok()?;
+
+    regex.find(text).map(|m| m.as_str().to_string())
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,6 +43,9 @@ pub fn extract_requirement_ids_from_spec(content: &str) -> Vec<String> {
 
 pub fn extract_requirement_id_occurrences_from_spec(content: &str) -> Vec<RequirementIdOccurrence> {
     let mut occurrences = Vec::new();
+    let Ok(regex) = requirement_id_regex() else {
+        return occurrences;
+    };
 
     for (line_idx, raw_line) in content.lines().enumerate() {
         let line = raw_line.trim();
@@ -42,7 +53,7 @@ pub fn extract_requirement_id_occurrences_from_spec(content: &str) -> Vec<Requir
             continue;
         }
 
-        for m in requirement_id_regex().find_iter(line) {
+        for m in regex.find_iter(line) {
             occurrences.push(RequirementIdOccurrence {
                 id: m.as_str().to_string(),
                 line: line_idx + 1,
@@ -117,5 +128,12 @@ WHEN 사용자가 로그인하면 시스템은 MUST 세션을 생성한다.
                 },
             ]
         );
+    }
+
+    #[test]
+    fn compile_requirement_id_regex_reports_invalid_patterns() {
+        let err = compile_requirement_id_regex("(").unwrap_err();
+
+        assert!(!err.to_string().is_empty());
     }
 }

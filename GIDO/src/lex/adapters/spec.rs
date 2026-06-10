@@ -207,9 +207,12 @@ fn extract_requirement_tiers(
 ) -> HashMap<String, String> {
     let lines: Vec<&str> = requirements_md.lines().collect();
     let mut tiers = HashMap::new();
+    let Ok(requirement_regex) = requirement_id_regex() else {
+        return tiers;
+    };
 
     for line in &lines {
-        let Some(requirement_id) = requirement_id_regex()
+        let Some(requirement_id) = requirement_regex
             .find(line)
             .map(|capture| capture.as_str().to_string())
         else {
