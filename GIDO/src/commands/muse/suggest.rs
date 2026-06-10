@@ -316,6 +316,29 @@ pub async fn run_suggest(self_correct: bool) -> Result<(), String> {
     Ok(())
 }
 
+fn observations_to_value(observations: &[serde_json::Value]) -> Result<serde_json::Value, String> {
+    serde_json::to_value(observations)
+        .map_err(|e| format!("Observation serialization failed: {}", e))
+}
+
+fn json_pretty_string<T: serde::Serialize>(value: &T) -> Result<String, String> {
+    serde_json::to_string_pretty(value).map_err(|e| format!("JSON serialization failed: {}", e))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn observations_to_value_serializes_observation_list() {
+        let observations = vec![serde_json::json!({"event": "test"})];
+
+        let value = observations_to_value(&observations).expect("observations should serialize");
+
+        assert!(value.is_array());
+    }
+}
+
 /// List pending suggestions
 pub async fn run_suggestions() -> Result<(), String> {
     use gido::muse::generators::GeneratorEngine;
@@ -588,7 +611,8 @@ pub async fn run_analyze(
         .with_gsp_support(min_support);
 
     // Run analysis
-    let results = engine.analyze_all(&serde_json::to_value(&observations).unwrap());
+    let observations_value = observations_to_value(&observations)?;
+    let results = engine.analyze_all(&observations_value);
 
     if results.is_empty() {
         println!("{} No new patterns detected", "ℹ".blue());
@@ -598,7 +622,7 @@ pub async fn run_analyze(
 
     // Output results
     if json_output {
-        println!("{}", serde_json::to_string_pretty(&results).unwrap());
+        println!("{}", json_pretty_string(&results)?);
     } else {
         println!("{} {} patterns detected", "✓".green(), results.len());
         for (i, result) in results.iter().enumerate() {
