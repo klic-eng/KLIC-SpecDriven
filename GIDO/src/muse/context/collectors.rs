@@ -288,91 +288,65 @@ fn analyze_rust_content_sync(
         // Result<T,E> pattern
         if trimmed.contains("Result<") && (trimmed.contains("->") || trimmed.contains(":")) {
             let context = get_context(&lines, i, 2);
-            patterns
-                .get_mut("Result<T,E>")
-                .unwrap()
-                .entry(relative_path.clone())
-                .or_default()
-                .push(context);
+            record_pattern(patterns, "Result<T,E>", &relative_path, context);
         }
 
         // async/await pattern
         if trimmed.starts_with("async fn ") || trimmed.contains(".await") {
             let context = get_context(&lines, i, 2);
-            patterns
-                .get_mut("async/await")
-                .unwrap()
-                .entry(relative_path.clone())
-                .or_default()
-                .push(context);
+            record_pattern(patterns, "async/await", &relative_path, context);
         }
 
         // Trait pattern
         if trimmed.starts_with("trait ") {
             let context = get_context(&lines, i, 3);
-            patterns
-                .get_mut("Trait")
-                .unwrap()
-                .entry(relative_path.clone())
-                .or_default()
-                .push(context);
+            record_pattern(patterns, "Trait", &relative_path, context);
         }
 
         // Impl pattern
         if trimmed.starts_with("impl ") {
             let context = get_context(&lines, i, 2);
-            patterns
-                .get_mut("Impl")
-                .unwrap()
-                .entry(relative_path.clone())
-                .or_default()
-                .push(context);
+            record_pattern(patterns, "Impl", &relative_path, context);
         }
 
         // Option<T> pattern
         if trimmed.contains("Option<") && (trimmed.contains("->") || trimmed.contains(":")) {
             let context = get_context(&lines, i, 2);
-            patterns
-                .get_mut("Option<T>")
-                .unwrap()
-                .entry(relative_path.clone())
-                .or_default()
-                .push(context);
+            record_pattern(patterns, "Option<T>", &relative_path, context);
         }
 
         // Error handling pattern
         if trimmed.contains("?") || trimmed.contains(".map_err(") || trimmed.contains("unwrap_or") {
             let context = get_context(&lines, i, 1);
-            patterns
-                .get_mut("Error Handling")
-                .unwrap()
-                .entry(relative_path.clone())
-                .or_default()
-                .push(context);
+            record_pattern(patterns, "Error Handling", &relative_path, context);
         }
 
         // Struct pattern
         if trimmed.starts_with("pub struct ") || trimmed.starts_with("struct ") {
             let context = get_context(&lines, i, 5);
-            patterns
-                .get_mut("Struct")
-                .unwrap()
-                .entry(relative_path.clone())
-                .or_default()
-                .push(context);
+            record_pattern(patterns, "Struct", &relative_path, context);
         }
 
         // Enum pattern
         if trimmed.starts_with("pub enum ") || trimmed.starts_with("enum ") {
             let context = get_context(&lines, i, 5);
-            patterns
-                .get_mut("Enum")
-                .unwrap()
-                .entry(relative_path.clone())
-                .or_default()
-                .push(context);
+            record_pattern(patterns, "Enum", &relative_path, context);
         }
     }
+}
+
+fn record_pattern(
+    patterns: &mut HashMap<String, HashMap<String, Vec<String>>>,
+    pattern_name: &str,
+    relative_path: &str,
+    context: String,
+) {
+    patterns
+        .entry(pattern_name.to_string())
+        .or_default()
+        .entry(relative_path.to_string())
+        .or_default()
+        .push(context);
 }
 
 /// Get context lines around a specific line
@@ -774,6 +748,21 @@ mod tests {
     async fn test_generate_id() {
         let id = generate_id("test", 42);
         assert!(id.starts_with("ctx-test-"));
+    }
+
+    #[test]
+    fn test_record_pattern_creates_missing_bucket() {
+        let mut patterns = HashMap::new();
+
+        record_pattern(&mut patterns, "New Pattern", "sample.rs", "context".into());
+
+        assert_eq!(
+            patterns
+                .get("New Pattern")
+                .and_then(|paths| paths.get("sample.rs"))
+                .map(Vec::len),
+            Some(1)
+        );
     }
 
     #[tokio::test]
