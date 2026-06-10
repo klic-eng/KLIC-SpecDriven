@@ -10,10 +10,16 @@ use std::num::NonZeroUsize;
 use std::sync::{LockResult, Mutex, MutexGuard};
 use std::time::Duration;
 
+const AGENT_CACHE_CAPACITY: usize = 100;
+
+fn agent_cache_capacity() -> NonZeroUsize {
+    NonZeroUsize::new(AGENT_CACHE_CAPACITY).unwrap_or(NonZeroUsize::MIN)
+}
+
 // LLM 캐시 (100개)
 lazy_static! {
     static ref AGENT_CACHE: Mutex<LruCache<String, AgentResponse>> =
-        Mutex::new(LruCache::new(NonZeroUsize::new(100).unwrap()));
+        Mutex::new(LruCache::new(agent_cache_capacity()));
 }
 
 fn recover_mutex_guard<'a, T>(lock: LockResult<MutexGuard<'a, T>>) -> MutexGuard<'a, T> {
@@ -735,8 +741,13 @@ fn format_execution_plan(_strategies: &[Strategy], domino: &FirstDomino) -> Stri
 
 #[cfg(test)]
 mod tests {
-    use super::recover_mutex_guard;
+    use super::{agent_cache_capacity, recover_mutex_guard, AGENT_CACHE_CAPACITY};
     use std::sync::{Arc, Mutex};
+
+    #[test]
+    fn agent_cache_capacity_uses_configured_nonzero_value() {
+        assert_eq!(agent_cache_capacity().get(), AGENT_CACHE_CAPACITY);
+    }
 
     #[test]
     fn recover_mutex_guard_keeps_cache_usable_after_poison() {
