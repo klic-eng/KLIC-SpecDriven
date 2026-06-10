@@ -894,27 +894,27 @@ kind = "requirement:requirement_id=G-SER-XSS-001:tier=core:max_tier=rfp:requirem
 
 [[artifacts]]
 path = "## 1. 정보 아키텍처 (Information Architecture)"
-kind = "requirement:requirement_id=G-SER-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SER-UX-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/artifacts/glossary.md"
-kind = "requirement:requirement_id=G-SER-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SER-UX-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
 
 [[artifacts]]
 path = ".gido/specs/gido-ux-refactor/design.md"
-kind = "requirement:requirement_id=G-SER-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SER-UX-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
 
 [[artifacts]]
 path = "GIDO/web/src/"
-kind = "requirement:requirement_id=G-SER-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SER-UX-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
 
 [[artifacts]]
 path = "docs/adr/2026-001-web-ux-refactor.md"
-kind = "requirement:requirement_id=G-SER-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SER-UX-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
 
 [[artifacts]]
 path = "docs/route-migration.md"
-kind = "requirement:requirement_id=G-SER-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+kind = "requirement:requirement_id=G-SER-UX-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
 
 [[artifacts]]
 path = "## 1. 정보 아키텍처 (Information Architecture)"
@@ -1998,27 +1998,27 @@ kind = "trace:requirement_id=G-SER-XSS-001:tier=core:max_tier=rfp:requirement_ti
 
 [[tests]]
 path = "## 1. 정보 아키텍처 (Information Architecture)"
-kind = "trace:requirement_id=G-SER-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SER-UX-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/artifacts/glossary.md"
-kind = "trace:requirement_id=G-SER-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SER-UX-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
 
 [[tests]]
 path = ".gido/specs/gido-ux-refactor/design.md"
-kind = "trace:requirement_id=G-SER-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SER-UX-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
 
 [[tests]]
 path = "GIDO/web/src/"
-kind = "trace:requirement_id=G-SER-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SER-UX-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
 
 [[tests]]
 path = "docs/adr/2026-001-web-ux-refactor.md"
-kind = "trace:requirement_id=G-SER-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SER-UX-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
 
 [[tests]]
 path = "docs/route-migration.md"
-kind = "trace:requirement_id=G-SER-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
+kind = "trace:requirement_id=G-SER-UX-AUTH-001:tier=core:max_tier=rfp:requirement_tier=mvp"
 
 [[tests]]
 path = "## 1. 정보 아키텍처 (Information Architecture)"

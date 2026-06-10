@@ -269,7 +269,7 @@ WHEN 사용자가 Operator/Developer 모드를 토글하면,
 WHEN 사용자가 입력한 텍스트 또는 API 응답이 UI에 표시될 때,
 시스템은 React의 기본 escaping을 **MUST** 사용하고, `dangerouslySetInnerHTML`은 마크다운 렌더러(`react-markdown`) 외에는 **MUST NOT** 사용한다.
 
-### 🟢 G-SER-AUTH-001 — 인증 토큰 보호 (MVP)
+### 🟢 G-SER-UX-AUTH-001 — 인증 토큰 보호 (MVP)
 
 WHEN 인증 토큰을 클라이언트에 저장할 때,
 시스템은 `httpOnly` 쿠키를 **MUST** 우선하고, `localStorage`에는 토큰을 **MUST NOT** 저장한다.
@@ -359,7 +359,7 @@ AI가 생성한 위젯·코드·문서가 UI에 노출되는 경우, 시스템�
 | G-PER-OV-001 | Lighthouse CI | `lighthouse.config.js` | — |
 | G-SFR-MIG-001~003 | git workflow + CI | E2E 3건 | ADR-2026-001 #6 |
 | G-SER-XSS-001 | ESLint rule | lint job | — |
-| G-SER-AUTH-001 | auth 미들웨어 | auth 테스트 | — |
+| G-SER-UX-AUTH-001 | auth 미들웨어 | auth 테스트 | — |
 | G-COR-CONST-001~006 | TDD 강제, ESLint, AiBadge | 각 PR 검증 | — |
 
 ## 15. 검증 기준
