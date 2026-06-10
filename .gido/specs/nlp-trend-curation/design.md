@@ -517,11 +517,11 @@ def analyze_sentiment(text: str) -> float:
 | G-SFR-DATA-001 | Crawler Service | `src/crawler/` |
 | G-SFR-FILTER-001 | AdFilter Service | `src/filter/` |
 | G-SFR-NLP-001 | SentimentAnalyzer | `src/nlp/` |
-| G-SFR-SCORE-001 | TrendScorer | `src/scoring/` |
-| G-SFR-UI-001 | RankingPage | `web/src/pages/Ranking.tsx` |
+| G-SFR-NLP-SCORE-001 | TrendScorer | `src/scoring/` |
+| G-SFR-NLP-UI-001 | RankingPage | `web/src/pages/Ranking.tsx` |
 | G-BIR-API-001 | GET /api/ranking | `src/api/ranking.py` |
-| G-SNR-PERF-001 | Redis Cache | `src/cache/` |
-| G-SNR-SEC-001 | RateLimiter | `src/middleware/` |
+| G-SNR-NLP-PERF-001 | Redis Cache | `src/cache/` |
+| G-SNR-NLP-SEC-001 | RateLimiter | `src/middleware/` |
 
 ---
 

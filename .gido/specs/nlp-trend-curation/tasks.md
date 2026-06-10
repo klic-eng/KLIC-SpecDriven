@@ -66,7 +66,7 @@ description: NLP 기반 트렌드 큐레이션 플랫폼 구현 작업
   - TDD: 중복 탐지 테스트
 
 - [ ] **2.3** 크롤링 스케줄러
-  - Requirements: G-SFR-DATA-001, G-SNR-PERF-002
+  - Requirements: G-SFR-DATA-001, G-SNR-NLP-PERF-002
   - Est: 2h
   - Deps: 2.1
   - Tech: APScheduler
@@ -117,21 +117,21 @@ description: NLP 기반 트렌드 큐레이션 플랫폼 구현 작업
 ### 5. Trend Scoring
 
 - [ ] **5.1** 트렌드 스코어 계산
-  - Requirements: G-SFR-SCORE-001
+  - Requirements: G-SFR-NLP-SCORE-001
   - Est: 2h
   - Deps: 3.3, 4.2
   - Tech: scoring algorithm
   - TDD: 스코어 계산 검증 테스트
 
 - [ ] **5.2** 실시간 랭킹 생성
-  - Requirements: G-SFR-SCORE-002
+  - Requirements: G-SFR-NLP-SCORE-002
   - Est: 2h
   - Deps: 5.1
   - Tech: sorting, JSON API
   - TDD: 랭킹 순서 테스트
 
 - [ ] **5.3** Redis 캐싱
-  - Requirements: G-SNR-PERF-001, G-SNR-PERF-002
+  - Requirements: G-SNR-NLP-PERF-001, G-SNR-NLP-PERF-002
   - Est: 1h
   - Deps: 5.2
   - Tech: Redis, TTL
@@ -140,20 +140,20 @@ description: NLP 기반 트렌드 큐레이션 플랫폼 구현 작업
 ### 6. Frontend UI
 
 - [ ] **6.1** 랭킹 페이지 구현
-  - Requirements: G-SFR-UI-001, G-UIR-001
+  - Requirements: G-SFR-NLP-UI-001, G-UIR-001
   - Est: 4h
   - Deps: 1.2, 5.3
   - Tech: React, Tailwind
   - TDD: 컴포넌트 렌더링 테스트
 
 - [ ] **6.2** 성별/연령 필터
-  - Requirements: G-SFR-UI-002
+  - Requirements: G-SFR-NLP-UI-002
   - Est: 2h
   - Deps: 6.1
   - TDD: 필터 동작 테스트
 
 - [ ] **6.3** 제휴 링크 연결
-  - Requirements: G-SFR-UI-003, G-SFR-REV-001
+  - Requirements: G-SFR-NLP-UI-003, G-SFR-REV-001
   - Est: 1h
   - Deps: 6.1
   - Tech: Coupang Partners API
@@ -169,14 +169,14 @@ description: NLP 기반 트렌드 큐레이션 플랫폼 구현 작업
   - TDD: API 통합 테스트
 
 - [ ] **7.2** Rate Limiting
-  - Requirements: G-SNR-SEC-001
+  - Requirements: G-SNR-NLP-SEC-001
   - Est: 1h
   - Deps: 7.1
   - Tech: slowapi
   - TDD: rate limit 테스트
 
 - [ ] **7.3** HTTPS 보안
-  - Requirements: G-SNR-SEC-002, G-SNR-SEC-003
+  - Requirements: G-SNR-NLP-SEC-002, G-SNR-NLP-SEC-003
   - Est: 1h
   - Deps: 7.1
   - Tech: TLS 1.3
@@ -197,7 +197,7 @@ description: NLP 기반 트렌드 큐레이션 플랫폼 구현 작업
   - TDD: 재시도 동작 테스트
 
 - [ ] **8.2** 얼리 시그널 탐지
-  - Requirements: G-SFR-SCORE-003
+  - Requirements: G-SFR-NLP-SCORE-003
   - Est: 3h
   - Deps: MVP complete
   - Tech: 시계열 분석
@@ -212,7 +212,7 @@ description: NLP 기반 트렌드 큐레이션 플랫폼 구현 작업
 ### 9. Performance
 
 - [ ] **9.1** 감성 분석 최적화
-  - Requirements: G-SNR-PERF-003
+  - Requirements: G-SNR-NLP-PERF-003
   - Est: 3h
   - Deps: MVP complete
   - Tech: batching, GPU acceleration

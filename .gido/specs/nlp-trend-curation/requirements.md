@@ -182,14 +182,14 @@ THE SYSTEM SHALL 정규화 후 분석해야 한다 (MUST)
 
 ### 1.4 트렌드 스코어링 & 랭킹 (G-SFR-SCORE)
 
-🟢 **[G-SFR-SCORE-001]** MVP
+🟢 **[G-SFR-NLP-SCORE-001]** MVP
 WHEN 상품별 리뷰가 집계되면
 THE SYSTEM SHALL 트렌드 스코어를 계산해야 한다 (MUST)
 - **수용 기준 (Acceptance Criteria)**:
   - [ ] 트렌드 스코어 = (신뢰도 × 0.4) + (평균 호감도 × 0.4) + (언급량 × 0.2)
   - [ ] 최종 스코어: 0 ~ 100
 
-🟢 **[G-SFR-SCORE-002]** MVP
+🟢 **[G-SFR-NLP-SCORE-002]** MVP
 WHEN 트렌드 스코어가 계산되면
 THE SYSTEM SHALL 실시간 랭킹(Top 100)을 생성해야 한다 (MUST)
 - **수용 기준 (Acceptance Criteria)**:
@@ -197,7 +197,7 @@ THE SYSTEM SHALL 실시간 랭킹(Top 100)을 생성해야 한다 (MUST)
   - [ ] JSON 형식 제공
   - [ ] 랭킹 갱신 주기: 10분
 
-🔵 **[G-SFR-SCORE-003]** Core
+🔵 **[G-SFR-NLP-SCORE-003]** Core
 WHEN 상품의 스코어가 급상승하면(1시간 내 +20점 이상)
 THE SYSTEM SHALL "얼리 시그널"로 표시해야 한다 (MUST)
 - **수용 기준 (Acceptance Criteria)**:
@@ -206,7 +206,7 @@ THE SYSTEM SHALL "얼리 시그널"로 표시해야 한다 (MUST)
 
 ### 1.5 프론트엔드 UI (G-SFR-UI)
 
-🟢 **[G-SFR-UI-001]** MVP
+🟢 **[G-SFR-NLP-UI-001]** MVP
 WHEN 사용자가 페이지에 접근하면
 THE SYSTEM SHALL 실시간 트렌드 랭킹을 표시해야 한다 (MUST)
 - **수용 기준 (Acceptance Criteria)**:
@@ -214,7 +214,7 @@ THE SYSTEM SHALL 실시간 트렌드 랭킹을 표시해야 한다 (MUST)
   - [ ] 이미지, 가격, 구매 링크 제공
   - [ ] 반응형 디자인 (모바일/태블릿/데스크톱)
 
-🟢 **[G-SFR-UI-002]** MVP
+🟢 **[G-SFR-NLP-UI-002]** MVP
 WHEN 사용자가 성별/연령별 필터를 선택하면
 THE SYSTEM SHALL 해당 그룹의 맞춤 랭킹을 제공해야 한다 (MUST)
 - **수용 기준 (Acceptance Criteria)**:
@@ -222,7 +222,7 @@ THE SYSTEM SHALL 해당 그룹의 맞춤 랭킹을 제공해야 한다 (MUST)
   - [ ] 연령: 10대/2030/3040/4050/전체
   - [ ] 필터별 별도 랭킹 계산
 
-🟢 **[G-SFR-UI-003]** MVP
+🟢 **[G-SFR-NLP-UI-003]** MVP
 WHEN 사용자가 상품을 클릭하면
 THE SYSTEM SHALL 쿠팡 파트너스 제휴 링크로 연결해야 한다 (MUST)
 - **수용 기준 (Acceptance Criteria)**:
@@ -252,29 +252,29 @@ THE SYSTEM SHOULD 수수료 수익을 기록해야 한다 (SHOULD)
 
 ### 2.1 성능 (G-SNR-PERF)
 
-🟢 **[G-SNR-PERF-001]** MVP
+🟢 **[G-SNR-NLP-PERF-001]** MVP
 WHEN 사용자가 랭킹 페이지를 요청하면
 THE SYSTEM SHALL 2초 이내에 응답해야 한다 (MUST)
 
-🟢 **[G-SNR-PERF-002]** MVP
+🟢 **[G-SNR-NLP-PERF-002]** MVP
 WHEN 크롤러가 데이터를 수집하면
 THE SYSTEM SHALL 10분 내에 전체 데이터를 갱신해야 한다 (MUST)
 
-🔵 **[G-SNR-PERF-003]** Core
+🔵 **[G-SNR-NLP-PERF-003]** Core
 WHEN 감성 분석을 수행하면
 THE SYSTEM SHALL 리뷰당 100ms 이내에 처리해야 한다 (MUST)
 
 ### 2.2 보안 (G-SNR-SEC)
 
-🟢 **[G-SNR-SEC-001]** MVP
+🟢 **[G-SNR-NLP-SEC-001]** MVP
 WHEN API가 호출되면
 THE SYSTEM SHALL Rate Limiting (100 req/min)을 적용해야 한다 (MUST)
 
-🟢 **[G-SNR-SEC-002]** MVP
+🟢 **[G-SNR-NLP-SEC-002]** MVP
 WHEN 제휴 링크가 생성되면
 THE SYSTEM SHALL 무결성을 위해 서명(Signature)을 검증해야 한다 (MUST)
 
-🟢 **[G-SNR-SEC-003]** MVP
+🟢 **[G-SNR-NLP-SEC-003]** MVP
 WHEN 사용자 데이터가 전송되면
 THE SYSTEM SHALL HTTPS(TLS 1.3)로 암호화해야 한다 (MUST)
 

@@ -12,11 +12,11 @@ acceptance:
   - id: AC-001, reqs: [G-SFR-DATA-001], test: tests/crawler_test.py, status: pending
   - id: AC-002, reqs: [G-SFR-FILTER-001], test: tests/filter_test.py, status: pending
   - id: AC-003, reqs: [G-SFR-NLP-001], test: tests/sentiment_test.py, status: pending
-  - id: AC-004, reqs: [G-SFR-SCORE-001], test: tests/scoring_test.py, status: pending
-  - id: AC-005, reqs: [G-SFR-UI-001], test: tests/ranking_page_test.tsx, status: pending
+  - id: AC-004, reqs: [G-SFR-NLP-SCORE-001], test: tests/scoring_test.py, status: pending
+  - id: AC-005, reqs: [G-SFR-NLP-UI-001], test: tests/ranking_page_test.tsx, status: pending
   - id: AC-006, reqs: [G-BIR-API-001], test: tests/api_test.py, status: pending
-  - id: AC-007, reqs: [G-SNR-PERF-001], test: tests/performance_test.py, status: pending
-  - id: AC-008, reqs: [G-SNR-SEC-001], test: tests/security_test.py, status: pending
+  - id: AC-007, reqs: [G-SNR-NLP-PERF-001], test: tests/performance_test.py, status: pending
+  - id: AC-008, reqs: [G-SNR-NLP-SEC-001], test: tests/security_test.py, status: pending
 
 # 품질 게이트
 quality_gates:
@@ -159,7 +159,7 @@ Feature: Sentiment Analysis
 
 ### AC-004: 트렌드 스코어 계산
 
-**Requirement Reference**: G-SFR-SCORE-001, G-SFR-SCORE-002
+**Requirement Reference**: G-SFR-NLP-SCORE-001, G-SFR-NLP-SCORE-002
 
 ```gherkin
 Feature: Trend Scoring
@@ -184,7 +184,7 @@ Feature: Trend Scoring
 
 ### AC-005: 얼리 시그널 탐지
 
-**Requirement Reference**: G-SFR-SCORE-003
+**Requirement Reference**: G-SFR-NLP-SCORE-003
 
 ```gherkin
 Feature: Early Signal Detection
@@ -203,7 +203,7 @@ Feature: Early Signal Detection
 
 ### AC-006: 랭킹 페이지 표시
 
-**Requirement Reference**: G-SFR-UI-001, G-SFR-UI-002
+**Requirement Reference**: G-SFR-NLP-UI-001, G-SFR-NLP-UI-002
 
 ```gherkin
 Feature: Ranking Page Display
@@ -227,7 +227,7 @@ Feature: Ranking Page Display
 
 ### AC-007: 제휴 링크 연결
 
-**Requirement Reference**: G-SFR-UI-003, G-SFR-REV-001
+**Requirement Reference**: G-SFR-NLP-UI-003, G-SFR-REV-001
 
 ```gherkin
 Feature: Affiliate Link Connection
@@ -341,13 +341,13 @@ semgrep --config=auto src/
 | AC-001 | G-SFR-DATA-001, G-SFR-DATA-002 | tests/crawler_test.py | ⏸️ Pending |
 | AC-002 | G-SFR-FILTER-001, G-SFR-FILTER-002, G-SFR-FILTER-003 | tests/filter_test.py | ⏸️ Pending |
 | AC-003 | G-SFR-NLP-001, G-SFR-NLP-002 | tests/sentiment_test.py | ⏸️ Pending |
-| AC-004 | G-SFR-SCORE-001, G-SFR-SCORE-002 | tests/scoring_test.py | ⏸️ Pending |
-| AC-005 | G-SFR-SCORE-003, G-UIR-002 | tests/early_signal_test.py | ⏸️ Pending |
-| AC-006 | G-SFR-UI-001, G-SFR-UI-002 | tests/ranking_page_test.tsx | ⏸️ Pending |
-| AC-007 | G-SFR-UI-003, G-SFR-REV-001 | tests/affiliate_test.py | ⏸️ Pending |
+| AC-004 | G-SFR-NLP-SCORE-001, G-SFR-NLP-SCORE-002 | tests/scoring_test.py | ⏸️ Pending |
+| AC-005 | G-SFR-NLP-SCORE-003, G-UIR-002 | tests/early_signal_test.py | ⏸️ Pending |
+| AC-006 | G-SFR-NLP-UI-001, G-SFR-NLP-UI-002 | tests/ranking_page_test.tsx | ⏸️ Pending |
+| AC-007 | G-SFR-NLP-UI-003, G-SFR-REV-001 | tests/affiliate_test.py | ⏸️ Pending |
 | AC-008 | G-BIR-API-001, G-BIR-API-002, G-BIR-API-003 | tests/api_test.py | ⏸️ Pending |
-| AC-009 | G-SNR-PERF-001, G-SNR-PERF-002, G-SNR-PERF-003 | tests/performance_test.py | ⏸️ Pending |
-| AC-010 | G-SNR-SEC-001, G-SNR-SEC-002, G-SNR-SEC-003 | tests/security_test.py | ⏸️ Pending |
+| AC-009 | G-SNR-NLP-PERF-001, G-SNR-NLP-PERF-002, G-SNR-NLP-PERF-003 | tests/performance_test.py | ⏸️ Pending |
+| AC-010 | G-SNR-NLP-SEC-001, G-SNR-NLP-SEC-002, G-SNR-NLP-SEC-003 | tests/security_test.py | ⏸️ Pending |
 
 ---
 
