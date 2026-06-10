@@ -46,6 +46,8 @@ WHEN 전체 스펙 인덱스가 생성되면
 - 동일 요구사항 ID가 둘 이상의 스펙에 존재 (중복 ID)
 - 동일 데이터/설정의 정규소스가 복수 스펙에 충돌 값으로 정의 (K-INV-001 위반)
 
+단, `G-COR-CONST-*` 헌법 준수 요구사항은 K-SPEC-004에 따라 모든 스펙에 포함되는 재사용 거버넌스 ID이므로 중복 ID 이슈에서 **MUST NOT** 보고해야 한다.
+
 🟢 **[G-SFR-DISC-003]** MVP — Thought Template 로드
 WHEN discover를 시작하면
 시스템은 `.gido/plugins/gido/templates/tide/*.md` 파일들을 **MUST** 로드해야 한다

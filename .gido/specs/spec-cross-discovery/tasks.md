@@ -43,6 +43,7 @@ tier: "core"
   - fulfills: AC-002
   - 구현: `GIDO/src/discover/detect.rs`
   - 테스트: 픽스처셋 대비 탐지율 100% 검증 (LLM 미사용)
+  - 테스트: `G-COR-CONST-*` 재사용 거버넌스 ID는 중복 ID false positive에서 제외
 
 - [ ] **1.4** [G-SFR-DISC-004] LLM 발견 라운드 (**Phase 0 완료 후 착수**)
   - fulfills: AC-004

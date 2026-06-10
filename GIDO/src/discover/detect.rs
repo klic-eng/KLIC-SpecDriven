@@ -30,6 +30,9 @@ fn detect_duplicate_ids(index: &SpecIndex) -> Vec<DetectedIssue> {
     let mut id_to_specs: HashMap<&str, Vec<&str>> = HashMap::new();
     for entry in &index.entries {
         for id in &entry.req_ids {
+            if is_reusable_governance_requirement_id(id) {
+                continue;
+            }
             id_to_specs
                 .entry(id.as_str())
                 .or_default()
@@ -51,6 +54,10 @@ fn detect_duplicate_ids(index: &SpecIndex) -> Vec<DetectedIssue> {
             ),
         })
         .collect()
+}
+
+fn is_reusable_governance_requirement_id(id: &str) -> bool {
+    id.starts_with("G-COR-CONST-")
 }
 
 fn detect_conflicting_sources(index: &SpecIndex) -> Vec<DetectedIssue> {
@@ -195,6 +202,17 @@ mod tests {
         assert!(
             dup.unwrap().detail.contains("G-SFR-AUTH-001"),
             "detail should mention the ID"
+        );
+    }
+
+    #[test]
+    fn test_ignores_reusable_governance_req_ids() {
+        let idx = SpecIndex::build(&fixture("governance_reuse")).unwrap();
+        let issues = detect_deterministic(&idx);
+        assert!(
+            !issues.iter().any(|i| i.kind == IssueKind::DuplicateReqId),
+            "G-COR-CONST reusable governance IDs should not be duplicate-ID issues: {:?}",
+            issues.iter().map(|i| &i.detail).collect::<Vec<_>>()
         );
     }
 
