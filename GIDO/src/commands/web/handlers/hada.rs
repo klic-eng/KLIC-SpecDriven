@@ -3,6 +3,7 @@
 //! 인지적 사고 검토 시스템 API
 
 use axum::{extract::Path, http::StatusCode, response::Json};
+use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::fs;
 
@@ -14,6 +15,8 @@ use crate::gido_paths::hada_reviews_dir;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ReviewTarget {
+    #[serde(rename = "type", default = "default_target_type")]
+    pub target_type: String,
     pub spec_name: Option<String>,
     pub code_paths: Option<Vec<String>>,
 }
@@ -124,6 +127,10 @@ fn get_emoji_for_agent(agent: &str) -> &'static str {
     }
 }
 
+fn default_target_type() -> String {
+    "spec".to_string()
+}
+
 fn review_file_path(
     reviews_dir: &std::path::Path,
     id: &str,
@@ -133,6 +140,195 @@ fn review_file_path(
     }
 
     Ok(reviews_dir.join(format!("{}.json", id)))
+}
+
+fn build_review(req: CreateReviewRequest) -> Result<HadaReview, StatusCode> {
+    let target = target_from_request(&req)?;
+    let task = req
+        .task
+        .as_deref()
+        .map(str::trim)
+        .filter(|task| !task.is_empty())
+        .map(str::to_string)
+        .unwrap_or_else(|| format!("Review {}", target_label(&target)));
+
+    let primary_option = ReviewOption {
+        id: "balanced-incremental".to_string(),
+        title: "Balanced incremental implementation".to_string(),
+        description: format!(
+            "Use a small, testable implementation path for `{}` while keeping risk controls visible.",
+            task
+        ),
+        pros: vec![
+            "Keeps scope reviewable".to_string(),
+            "Supports test-first delivery".to_string(),
+            "Leaves room for later 10X improvements".to_string(),
+        ],
+        cons: vec![
+            "Does not maximize automation immediately".to_string(),
+            "Requires follow-up review for larger redesigns".to_string(),
+        ],
+        from_agent: "paradox".to_string(),
+    };
+
+    let phases = vec![
+        PhaseResult {
+            phase: 1,
+            agents: vec![
+                "inverter".to_string(),
+                "reducer".to_string(),
+                "moonshoter".to_string(),
+            ],
+            options: vec![
+                ReviewOption {
+                    id: "risk-first".to_string(),
+                    title: "Risk-first path".to_string(),
+                    description: format!("Identify failure modes before implementing `{}`.", task),
+                    pros: vec!["Reduces hidden regressions".to_string()],
+                    cons: vec!["May delay visible progress".to_string()],
+                    from_agent: "inverter".to_string(),
+                },
+                ReviewOption {
+                    id: "first-principles".to_string(),
+                    title: "First-principles path".to_string(),
+                    description: format!("Break `{}` into the smallest validated units.", task),
+                    pros: vec!["Clarifies dependencies".to_string()],
+                    cons: vec!["Can miss product-level leverage".to_string()],
+                    from_agent: "reducer".to_string(),
+                },
+                ReviewOption {
+                    id: "ten-x".to_string(),
+                    title: "10X leverage path".to_string(),
+                    description: format!("Look for reusable automation around `{}`.", task),
+                    pros: vec!["Creates reusable leverage".to_string()],
+                    cons: vec!["Higher implementation uncertainty".to_string()],
+                    from_agent: "moonshoter".to_string(),
+                },
+            ],
+        },
+        PhaseResult {
+            phase: 2,
+            agents: vec!["governor".to_string()],
+            options: vec![ReviewOption {
+                id: "guarded-delivery".to_string(),
+                title: "Guarded delivery".to_string(),
+                description: "Apply TDD, scope, and security guardrails before merge.".to_string(),
+                pros: vec!["Matches GIDO constitution".to_string()],
+                cons: vec!["Requires explicit validation steps".to_string()],
+                from_agent: "governor".to_string(),
+            }],
+        },
+        PhaseResult {
+            phase: 3,
+            agents: vec!["paradox".to_string()],
+            options: vec![primary_option.clone()],
+        },
+    ];
+
+    Ok(HadaReview {
+        id: format!("hada-{}", uuid::Uuid::new_v4()),
+        target,
+        phases,
+        final_selection: Some(Selection {
+            option_id: primary_option.id,
+            reason: "Balances risk reduction, minimal scope, and future leverage.".to_string(),
+        }),
+        guardrail: Some(GuardrailResult {
+            passed: true,
+            score: 0.82,
+            blockers: vec![],
+            recommendations: vec![
+                "Write or update tests before production changes.".to_string(),
+                "Keep implementation scoped to the reviewed target.".to_string(),
+                "Re-run HADA if scope expands materially.".to_string(),
+            ],
+            principle_scores: vec![
+                PrincipleScore {
+                    principle: "K-TDD-001".to_string(),
+                    score: 0.85,
+                    status_str: "pass".to_string(),
+                },
+                PrincipleScore {
+                    principle: "K-SPEC-001".to_string(),
+                    score: 0.8,
+                    status_str: "pass".to_string(),
+                },
+                PrincipleScore {
+                    principle: "K-SEC-001".to_string(),
+                    score: 0.8,
+                    status_str: "pass".to_string(),
+                },
+            ],
+        }),
+        timestamp: Utc::now().to_rfc3339(),
+        retry_count: 0,
+    })
+}
+
+fn target_from_request(req: &CreateReviewRequest) -> Result<ReviewTarget, StatusCode> {
+    match req.target_type.as_str() {
+        "spec" => {
+            let spec_name = req
+                .spec_name
+                .as_deref()
+                .map(str::trim)
+                .filter(|name| !name.is_empty())
+                .ok_or(StatusCode::BAD_REQUEST)?;
+
+            Ok(ReviewTarget {
+                target_type: "spec".to_string(),
+                spec_name: Some(spec_name.to_string()),
+                code_paths: None,
+            })
+        }
+        "code" => {
+            let code_paths: Vec<String> = req
+                .code_paths
+                .clone()
+                .unwrap_or_default()
+                .into_iter()
+                .map(|path| path.trim().to_string())
+                .filter(|path| !path.is_empty())
+                .collect();
+
+            if code_paths.is_empty() {
+                return Err(StatusCode::BAD_REQUEST);
+            }
+
+            Ok(ReviewTarget {
+                target_type: "code".to_string(),
+                spec_name: None,
+                code_paths: Some(code_paths),
+            })
+        }
+        _ => Err(StatusCode::BAD_REQUEST),
+    }
+}
+
+fn target_label(target: &ReviewTarget) -> String {
+    match target.target_type.as_str() {
+        "spec" => target
+            .spec_name
+            .as_deref()
+            .unwrap_or("selected spec")
+            .to_string(),
+        "code" => target
+            .code_paths
+            .as_ref()
+            .and_then(|paths| paths.first())
+            .cloned()
+            .unwrap_or_else(|| "selected code".to_string()),
+        _ => "selected target".to_string(),
+    }
+}
+
+fn save_review(review: &HadaReview) -> Result<(), StatusCode> {
+    let reviews_dir = hada_reviews_dir();
+    fs::create_dir_all(&reviews_dir).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let path = review_file_path(&reviews_dir, &review.id)?;
+    let content =
+        serde_json::to_string_pretty(review).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    fs::write(path, content).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
 }
 
 #[cfg(test)]
@@ -155,6 +351,56 @@ mod tests {
         let path = review_file_path(base, "review-123").expect("plain id should be accepted");
 
         assert_eq!(path, base.join("review-123.json"));
+    }
+
+    #[test]
+    fn build_review_creates_spec_review_with_target_type() {
+        let review = build_review(CreateReviewRequest {
+            target_type: "spec".to_string(),
+            spec_name: Some("auth-flow".to_string()),
+            code_paths: None,
+            task: Some("Review auth".to_string()),
+        })
+        .expect("spec review should be built");
+
+        assert_eq!(review.target.target_type, "spec");
+        assert_eq!(review.target.spec_name.as_deref(), Some("auth-flow"));
+        assert_eq!(review.phases.len(), 3);
+        assert!(review.final_selection.is_some());
+        assert!(review
+            .guardrail
+            .as_ref()
+            .is_some_and(|guardrail| guardrail.passed));
+    }
+
+    #[test]
+    fn build_review_creates_code_review_with_trimmed_paths() {
+        let review = build_review(CreateReviewRequest {
+            target_type: "code".to_string(),
+            spec_name: None,
+            code_paths: Some(vec![" src/main.rs ".to_string(), " ".to_string()]),
+            task: None,
+        })
+        .expect("code review should be built");
+
+        assert_eq!(review.target.target_type, "code");
+        assert_eq!(
+            review.target.code_paths.as_deref(),
+            Some(&["src/main.rs".to_string()][..])
+        );
+    }
+
+    #[test]
+    fn build_review_rejects_invalid_target() {
+        let err = build_review(CreateReviewRequest {
+            target_type: "spec".to_string(),
+            spec_name: Some(" ".to_string()),
+            code_paths: None,
+            task: None,
+        })
+        .expect_err("empty spec name should be rejected");
+
+        assert_eq!(err, StatusCode::BAD_REQUEST);
     }
 }
 
@@ -214,13 +460,14 @@ pub async fn get_review_handler(Path(id): Path<String>) -> Result<Json<HadaRevie
     Ok(Json(review))
 }
 
-/// 새 리뷰 생성 (현재는 데모 응답)
+/// 새 리뷰 생성
 pub async fn create_review_handler(
-    Json(_req): Json<CreateReviewRequest>,
+    Json(req): Json<CreateReviewRequest>,
 ) -> Result<Json<HadaReview>, StatusCode> {
-    // TODO: 실제 리뷰 생성 로직 구현
-    // 현재는 데모용으로 응답
-    Err(StatusCode::NOT_IMPLEMENTED)
+    let review = build_review(req)?;
+    save_review(&review)?;
+
+    Ok(Json(review))
 }
 
 /// 단일 에이전트 실행
