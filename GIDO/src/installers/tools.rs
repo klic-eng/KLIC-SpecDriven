@@ -5,6 +5,7 @@
 
 use colored::Colorize;
 use std::fs;
+use std::path::Path;
 use std::process::Command;
 
 use crate::utils::find_gido_source;
@@ -51,6 +52,18 @@ pub fn get_tool_path(name: &str) -> Option<std::path::PathBuf> {
     None
 }
 
+fn installed_tool_name(path: &Path) -> Option<String> {
+    path.file_name()
+        .map(|name| name.to_string_lossy().to_string())
+}
+
+fn gido_repo_root(gido_source: &Path) -> Result<&Path, Box<dyn std::error::Error>> {
+    match gido_source.parent() {
+        Some(parent) => Ok(parent),
+        None => Err(format!("GIDO source has no parent: {}", gido_source.display()).into()),
+    }
+}
+
 /// 설치된 도구 목록 조회
 pub fn list_installed_tools() -> Result<Vec<String>, Box<dyn std::error::Error>> {
     let tools_dir = crate::gido_paths::submodules_dir().join("tools");
@@ -63,9 +76,10 @@ pub fn list_installed_tools() -> Result<Vec<String>, Box<dyn std::error::Error>>
             let path = entry.path();
 
             if path.is_dir() {
-                let name = path.file_name().unwrap().to_string_lossy().to_string();
-                if name != ".git" && name != "README.md" {
-                    tools.push(name);
+                if let Some(name) = installed_tool_name(&path) {
+                    if name != ".git" && name != "README.md" {
+                        tools.push(name);
+                    }
                 }
             }
         }
@@ -82,6 +96,7 @@ pub fn install_tool(name: &str) -> Result<(), Box<dyn std::error::Error>> {
         .ok_or_else(|| format!("알 수 없는 도구: {}", name))?;
 
     let gido_source = find_gido_source()?;
+    let repo_root = gido_repo_root(&gido_source)?;
     let target_path = format!(".gido/sub-modules/{}/{}", tool.category, tool.name);
 
     println!("{}", format!("📦 {} 설치 중...", tool.name).cyan().bold());
@@ -89,7 +104,7 @@ pub fn install_tool(name: &str) -> Result<(), Box<dyn std::error::Error>> {
 
     // git submodule add 실행
     let status = Command::new("git")
-        .current_dir(gido_source.parent().unwrap())
+        .current_dir(repo_root)
         .args(["submodule", "add", tool.repo, &target_path])
         .status()?;
 
@@ -119,6 +134,7 @@ fn find_tool_category(name: &str) -> Result<Option<String>, Box<dyn std::error::
 /// 도구 제거
 pub fn uninstall_tool(name: &str) -> Result<(), Box<dyn std::error::Error>> {
     let gido_source = find_gido_source()?;
+    let repo_root = gido_repo_root(&gido_source)?;
 
     // 모든 카테고리에서 도구 찾기
     let category = find_tool_category(name)?
@@ -131,14 +147,12 @@ pub fn uninstall_tool(name: &str) -> Result<(), Box<dyn std::error::Error>> {
 
     // git submodule deinit
     let _ = Command::new("git")
-        .current_dir(gido_source.parent().unwrap())
+        .current_dir(repo_root)
         .args(["submodule", "deinit", "-f", &submodule_path])
         .status();
 
     // .git/modules에서 제거
-    let git_modules = gido_source
-        .parent()
-        .unwrap()
+    let git_modules = repo_root
         .join(".git")
         .join("modules")
         .join(".gido")
@@ -151,7 +165,7 @@ pub fn uninstall_tool(name: &str) -> Result<(), Box<dyn std::error::Error>> {
 
     // git rm
     let _ = Command::new("git")
-        .current_dir(gido_source.parent().unwrap())
+        .current_dir(repo_root)
         .args(["rm", "-f", &submodule_path])
         .status();
 
@@ -174,6 +188,7 @@ pub fn install_tool_from_url(name: &str, repo_url: &str) -> Result<(), Box<dyn s
     use std::io::{self, Write};
 
     let gido_source = find_gido_source()?;
+    let repo_root = gido_repo_root(&gido_source)?;
     let categories = available_categories();
 
     println!("{}", format!("📦 {} 설치", name).cyan().bold());
@@ -214,7 +229,7 @@ pub fn install_tool_from_url(name: &str, repo_url: &str) -> Result<(), Box<dyn s
 
     // git submodule add 실행
     let status = Command::new("git")
-        .current_dir(gido_source.parent().unwrap())
+        .current_dir(repo_root)
         .args(["submodule", "add", repo_url, &target_path])
         .status()?;
 
@@ -241,6 +256,7 @@ pub fn install_tool_from_url_with_category(
     category: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let gido_source = find_gido_source()?;
+    let repo_root = gido_repo_root(&gido_source)?;
     let valid_categories: Vec<&str> = available_categories().iter().map(|(c, _)| *c).collect();
 
     if !valid_categories.contains(&category) {
@@ -261,7 +277,7 @@ pub fn install_tool_from_url_with_category(
 
     // git submodule add 실행
     let status = Command::new("git")
-        .current_dir(gido_source.parent().unwrap())
+        .current_dir(repo_root)
         .args(["submodule", "add", repo_url, &target_path])
         .status()?;
 
@@ -315,4 +331,31 @@ pub fn print_tools_status() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::Path;
+
+    #[test]
+    fn gido_repo_root_returns_parent_for_nested_gido_source() {
+        let gido_source = Path::new("/workspace/GIDO");
+
+        let root = gido_repo_root(gido_source).expect("nested source should have a parent");
+
+        assert_eq!(root, Path::new("/workspace"));
+    }
+
+    #[test]
+    fn gido_repo_root_errors_when_source_has_no_parent() {
+        let err = gido_repo_root(Path::new("/")).expect_err("root path should not have a parent");
+
+        assert!(err.to_string().contains("GIDO source has no parent"));
+    }
+
+    #[test]
+    fn installed_tool_name_skips_paths_without_file_name() {
+        assert_eq!(installed_tool_name(Path::new("/")), None);
+    }
 }
