@@ -117,6 +117,10 @@ pub struct LlmClient {
 }
 
 impl LlmClient {
+    fn missing_client_error(provider: LlmProvider) -> LlmError {
+        LlmError::RequestFailed(format!("{provider} client is not initialized"))
+    }
+
     /// 환경변수에서 사용 가능한 제공자를 자동 선택하여 생성
     /// 우선순위: GLM > Anthropic > OpenAI > Gemini > Custom
     pub fn from_env() -> Result<Self, LlmError> {
@@ -278,31 +282,31 @@ impl LlmClient {
             LlmProvider::Glm => self
                 .glm
                 .as_ref()
-                .unwrap()
+                .ok_or_else(|| Self::missing_client_error(LlmProvider::Glm))?
                 .send_message(prompt)
                 .map_err(|e| LlmError::RequestFailed(e.to_string())),
             LlmProvider::Anthropic => self
                 .anthropic
                 .as_ref()
-                .unwrap()
+                .ok_or_else(|| Self::missing_client_error(LlmProvider::Anthropic))?
                 .send_message(prompt)
                 .map_err(|e| LlmError::RequestFailed(e.to_string())),
             LlmProvider::Gemini => self
                 .gemini
                 .as_ref()
-                .unwrap()
+                .ok_or_else(|| Self::missing_client_error(LlmProvider::Gemini))?
                 .send_message(prompt)
                 .map_err(|e| LlmError::RequestFailed(e.to_string())),
             LlmProvider::OpenAi => self
                 .openai
                 .as_ref()
-                .unwrap()
+                .ok_or_else(|| Self::missing_client_error(LlmProvider::OpenAi))?
                 .send_message(prompt)
                 .map_err(|e| LlmError::RequestFailed(e.to_string())),
             LlmProvider::Custom => self
                 .custom
                 .as_ref()
-                .unwrap()
+                .ok_or_else(|| Self::missing_client_error(LlmProvider::Custom))?
                 .send_message(prompt)
                 .map_err(|e| LlmError::RequestFailed(e.to_string())),
         }
@@ -327,5 +331,39 @@ Provide ONLY the converted requirement in EARS format. No explanations."#,
         );
 
         self.send_message(&prompt)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn client_with_missing_provider(provider: LlmProvider) -> LlmClient {
+        LlmClient {
+            provider,
+            glm: None,
+            anthropic: None,
+            gemini: None,
+            openai: None,
+            custom: None,
+        }
+    }
+
+    #[test]
+    fn send_message_returns_error_when_provider_client_missing() {
+        for provider in [
+            LlmProvider::Glm,
+            LlmProvider::Anthropic,
+            LlmProvider::Gemini,
+            LlmProvider::OpenAi,
+            LlmProvider::Custom,
+        ] {
+            match client_with_missing_provider(provider).send_message("hello") {
+                Err(LlmError::RequestFailed(message)) => {
+                    assert!(message.contains(&provider.to_string()));
+                }
+                result => panic!("expected missing client error, got {result:?}"),
+            }
+        }
     }
 }
