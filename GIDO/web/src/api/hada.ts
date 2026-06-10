@@ -108,7 +108,7 @@ export async function listReviews(): Promise<ReviewListResponse> {
  * 특정 HADA 리뷰 조회
  */
 export async function getReview(id: string): Promise<HadaReview> {
-  return fetchApi<HadaReview>(`/hada/reviews/${id}`);
+  return fetchApi<HadaReview>(`/hada/reviews/${encodeURIComponent(id)}`);
 }
 
 /**
@@ -157,7 +157,7 @@ export async function reviewCode(codePaths: string[], task?: string): Promise<Ha
  * 리뷰 삭제
  */
 export async function deleteReview(id: string): Promise<void> {
-  return fetchApi<void>(`/hada/reviews/${id}`, {
+  return fetchApi<void>(`/hada/reviews/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   });
 }
