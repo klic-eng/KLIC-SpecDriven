@@ -7,6 +7,11 @@ use walkdir::WalkDir;
 
 use super::helpers::is_excluded_dir;
 
+fn compile_symbol_usage_regex(symbol_name: &str) -> Result<Regex, regex::Error> {
+    let usage_pattern = format!(r"\b{}\b", regex::escape(symbol_name));
+    Regex::new(&usage_pattern)
+}
+
 /// 심볼 변경 영향 분석 핸들러
 pub fn handle_symbol_impact(
     symbol_name: &str,
@@ -45,8 +50,8 @@ pub fn handle_symbol_impact(
     ];
 
     // 사용 패턴
-    let usage_pattern = format!(r"\b{}\b", regex::escape(symbol_name));
-    let usage_re = Regex::new(&usage_pattern).unwrap();
+    let usage_re = compile_symbol_usage_regex(symbol_name)
+        .map_err(|e| format!("심볼 검색 정규식 생성 실패: {}", e))?;
 
     for entry in WalkDir::new(scan_path)
         .into_iter()
@@ -149,4 +154,17 @@ pub fn calculate_symbol_impact(definitions: &[(String, usize)], usages: &[(Strin
     let def_penalty = if def_count > 1 { 10 } else { 0 };
 
     (usage_score + def_penalty).min(100)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compile_symbol_usage_regex_matches_escaped_symbols() {
+        let regex = compile_symbol_usage_regex("foo.bar").unwrap();
+
+        assert!(regex.is_match("foo.bar"));
+        assert!(!regex.is_match("foo-bar"));
+    }
 }
