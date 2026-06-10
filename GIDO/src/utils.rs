@@ -553,6 +553,16 @@ fn has_ecc_structure(path: &Path) -> bool {
     false
 }
 
+fn required_parent<'a>(
+    path: &'a Path,
+    label: &str,
+) -> Result<&'a Path, Box<dyn std::error::Error>> {
+    match path.parent() {
+        Some(parent) => Ok(parent),
+        None => Err(format!("{} has no parent: {}", label, path.display()).into()),
+    }
+}
+
 /// 기존 everything-claude-code 설치 탐색
 fn find_existing_ecc() -> Option<PathBuf> {
     // 탐색할 위치들
@@ -586,7 +596,10 @@ fn find_existing_ecc() -> Option<PathBuf> {
                 .join("everything-claude-code");
 
             if !ecc_dest.exists() {
-                if fs::create_dir_all(ecc_dest.parent().unwrap()).is_err() {
+                let Ok(ecc_parent) = required_parent(&ecc_dest, "ECC path") else {
+                    continue;
+                };
+                if fs::create_dir_all(ecc_parent).is_err() {
                     continue;
                 }
                 // 심볼릭 링크 생성
@@ -626,7 +639,7 @@ fn install_ecc_to_global() -> Result<PathBuf, Box<dyn std::error::Error>> {
     eprintln!("  ↓ everything-claude-code 자동 설치 중...\n");
 
     // 디렉토리 생성
-    fs::create_dir_all(ecc_path.parent().unwrap())?;
+    fs::create_dir_all(required_parent(&ecc_path, "ECC path")?)?;
 
     // Git clone 시도 (커뮤니티 저장소 먼저)
     let clone_result = Command::new("git")
@@ -1190,5 +1203,27 @@ pub fn should_show_deprecation() -> bool {
         )
     } else {
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn required_parent_returns_parent_component() {
+        let path = Path::new("/tmp/.gido/sub-modules/workflow/everything-claude-code");
+
+        let parent = required_parent(path, "ECC path").expect("path should have parent");
+
+        assert_eq!(parent, Path::new("/tmp/.gido/sub-modules/workflow"));
+    }
+
+    #[test]
+    fn required_parent_errors_when_path_has_no_parent() {
+        let err = required_parent(Path::new("/"), "ECC path")
+            .expect_err("root path should not have parent");
+
+        assert!(err.to_string().contains("ECC path has no parent"));
     }
 }
