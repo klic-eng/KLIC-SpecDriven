@@ -3,10 +3,26 @@ use std::collections::HashSet;
 use std::path::Path;
 use std::sync::LazyLock;
 
-static ROUND_TAG_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[R(\d+)\]").unwrap());
+const ROUND_TAG_PATTERN: &str = r"\[R(\d+)\]";
+const HYPOTHESIS_STATE_PATTERN: &str = r"^\[(proposed|testing:R(\d+))\]\s*(.+)$";
 
-static RE_HYPOTHESIS_STATE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^\[(proposed|testing:R(\d+))\]\s*(.+)$").unwrap());
+static ROUND_TAG_RE: LazyLock<Result<Regex, regex::Error>> =
+    LazyLock::new(|| compile_memory_regex(ROUND_TAG_PATTERN));
+
+static RE_HYPOTHESIS_STATE: LazyLock<Result<Regex, regex::Error>> =
+    LazyLock::new(|| compile_memory_regex(HYPOTHESIS_STATE_PATTERN));
+
+fn compile_memory_regex(pattern: &str) -> Result<Regex, regex::Error> {
+    Regex::new(pattern)
+}
+
+fn round_tag_regex() -> Option<&'static Regex> {
+    ROUND_TAG_RE.as_ref().ok()
+}
+
+fn hypothesis_state_regex() -> Option<&'static Regex> {
+    RE_HYPOTHESIS_STATE.as_ref().ok()
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HypothesisState {
@@ -111,8 +127,10 @@ impl Memory {
     }
 
     pub fn all_round_tags(&self) -> HashSet<u32> {
-        let re = &*ROUND_TAG_RE;
         let mut tags = HashSet::new();
+        let Some(re) = round_tag_regex() else {
+            return tags;
+        };
 
         let all_entries = self
             .confirmed_facts
@@ -227,10 +245,12 @@ impl Memory {
 
         // Phase 2: Deduplicate bad patterns
         // Strip round tags [RN] for comparison, keep first occurrence
-        let re = &*ROUND_TAG_RE;
+        let round_tag_re = round_tag_regex();
         let mut seen = HashSet::new();
         self.bad_patterns.retain(|p| {
-            let clean = re.replace_all(p.trim(), "").trim().to_string();
+            let clean = round_tag_re
+                .map(|re| re.replace_all(p.trim(), "").trim().to_string())
+                .unwrap_or_else(|| p.trim().to_string());
             seen.insert(clean)
         });
 
@@ -263,17 +283,22 @@ impl Memory {
 
     /// Parse Active Hypotheses with state tags ([proposed] / [testing:RN]).
     pub fn hypothesis_states(&self) -> Vec<HypothesisEntry> {
+        let state_re = hypothesis_state_regex();
+
         self.active_hypotheses
             .iter()
             .map(|entry| {
-                if let Some(caps) = RE_HYPOTHESIS_STATE.captures(entry) {
+                if let Some(caps) = state_re.and_then(|re| re.captures(entry)) {
                     let state = if let Some(round_match) = caps.get(2) {
                         let round: u32 = round_match.as_str().parse().unwrap_or(0);
                         HypothesisState::Testing(round)
                     } else {
                         HypothesisState::Proposed
                     };
-                    let text = caps[3].trim().to_string();
+                    let text = caps
+                        .get(3)
+                        .map(|m| m.as_str().trim().to_string())
+                        .unwrap_or_else(|| entry.clone());
                     HypothesisEntry { state, text }
                 } else {
                     // No state tag — treat as proposed
@@ -330,5 +355,38 @@ impl Memory {
             .iter()
             .filter(|h| h.contains(&format!("[{state_prefix}")))
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compile_memory_regex_reports_invalid_patterns() {
+        let err = compile_memory_regex("(").unwrap_err();
+
+        assert!(!err.to_string().is_empty());
+    }
+
+    #[test]
+    fn hypothesis_states_parse_tagged_entries() {
+        let memory = Memory {
+            active_hypotheses: vec![
+                "[proposed] try cached parser".to_string(),
+                "[testing:R7] validate retry path".to_string(),
+                "legacy hypothesis".to_string(),
+            ],
+            ..Default::default()
+        };
+
+        let states = memory.hypothesis_states();
+
+        assert_eq!(states[0].state, HypothesisState::Proposed);
+        assert_eq!(states[0].text, "try cached parser");
+        assert_eq!(states[1].state, HypothesisState::Testing(7));
+        assert_eq!(states[1].text, "validate retry path");
+        assert_eq!(states[2].state, HypothesisState::Proposed);
+        assert_eq!(states[2].text, "legacy hypothesis");
     }
 }
