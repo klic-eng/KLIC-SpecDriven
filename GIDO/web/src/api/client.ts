@@ -41,6 +41,9 @@ async function apiFetch(endpoint: string, options?: RequestInit): Promise<Respon
 
 export async function fetchApi<T>(endpoint: string, options?: RequestInit): Promise<T> {
   const response = await apiFetch(endpoint, options);
+  if (response.status === 204 || response.status === 205) {
+    return undefined as T;
+  }
   return response.json();
 }
 
