@@ -89,6 +89,44 @@ fn calc_progress(session: &serde_json::Value) -> u32 {
     }
 }
 
+fn session_to_pretty_json(session: &serde_json::Value) -> Result<String, String> {
+    serde_json::to_string_pretty(session)
+        .map_err(|e| format!("Session serialization failed: {}", e))
+}
+
+fn answers_to_value(
+    answers: std::collections::HashMap<String, String>,
+) -> Result<serde_json::Value, String> {
+    serde_json::to_value(answers).map_err(|e| format!("Answers serialization failed: {}", e))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn session_to_pretty_json_serializes_session() {
+        let session = serde_json::json!({
+            "id": "plan-1",
+            "answers": {}
+        });
+
+        let json = session_to_pretty_json(&session).expect("session should serialize");
+
+        assert!(json.contains("\"plan-1\""));
+        assert!(json.contains("\"answers\""));
+    }
+
+    #[test]
+    fn answers_to_value_serializes_map() {
+        let answers = std::collections::HashMap::from([("goal".to_string(), "ship".to_string())]);
+
+        let value = answers_to_value(answers).expect("answers should serialize");
+
+        assert_eq!(value["goal"], "ship");
+    }
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // 핸들러
 // ═══════════════════════════════════════════════════════════════════════════
@@ -213,7 +251,7 @@ pub async fn create_plan_session_handler(
     let session_path = sessions_dir.join(format!("{}.json", id));
     std::fs::write(
         &session_path,
-        serde_json::to_string_pretty(&session).unwrap(),
+        session_to_pretty_json(&session).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?,
     )
     .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
@@ -255,12 +293,13 @@ pub async fn update_plan_session_handler(
         let mut merged: std::collections::HashMap<String, String> =
             serde_json::from_value(existing).unwrap_or_default();
         merged.extend(answers);
-        session["answers"] = serde_json::to_value(merged).unwrap();
+        session["answers"] =
+            answers_to_value(merged).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     }
 
     std::fs::write(
         &session_path,
-        serde_json::to_string_pretty(&session).unwrap(),
+        session_to_pretty_json(&session).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?,
     )
     .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
