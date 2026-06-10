@@ -8,5 +8,5 @@ export function useAutonomousMode() {
     refetchInterval: 60_000,
     select: (data) => data.autonomous_mode,
   });
-  return { ...query, data: query.data ?? false, isFallback: !query.data };
+  return { ...query, data: query.data ?? false, isFallback: query.data === undefined };
 }
