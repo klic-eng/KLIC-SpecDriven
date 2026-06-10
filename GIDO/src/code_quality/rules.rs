@@ -3,6 +3,29 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
+const SECRET_ASSIGNMENT_PATTERN: &str =
+    r#"(?i)(password|secret|api[_-]?key|token)\s*=\s*["'][^"']+["']"#;
+const SQL_FORMAT_PATTERN: &str = r#"(?i)format!\s*\(\s*["'].*\b(SELECT|DELETE|UPDATE|INSERT|DROP|ALTER|CREATE|EXEC)\b.*FROM.*\{.*\}"#;
+const COMMAND_FORMAT_PATTERN: &str =
+    r#"Command::new\(["']sh["']\)\s*\.arg\(["']\-c["']\)\s*\.arg\(\s*format!"#;
+const INNER_HTML_ASSIGNMENT_PATTERN: &str = r#"(?i)\.innerHTML\s*=\s*[^=]"#;
+const HTML_FORMAT_PATTERN: &str = r#"format!\s*\(\s*["'].*<[^>]*>\{.*\}"#;
+const FUNCTION_PARAMS_PATTERN: &str = r#"(fn|function|const\s+\w+\s*=\s*\w+)\s+\w+\s*\(([^)]*)\)"#;
+const TODO_COMMENT_PATTERN: &str = r#"(?i)//\s*(TODO|FIXME|HACK)"#;
+const CONSOLE_LOG_PATTERN: &str = r#"console\.(log|error|warn|debug|info)"#;
+const PRINTLN_PATTERN: &str = r#"println!"#;
+
+fn compile_quality_rule_regex(pattern: &str) -> Result<Regex, regex::Error> {
+    Regex::new(pattern)
+}
+
+fn compile_quality_rule_patterns(patterns: &[&str]) -> Vec<Regex> {
+    patterns
+        .iter()
+        .filter_map(|pattern| compile_quality_rule_regex(pattern).ok())
+        .collect()
+}
+
 /// Quality rule definition
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Rule {
@@ -83,25 +106,25 @@ impl Default for RuleRegistry {
 
 /// Code quality rule checker
 pub struct RuleChecker {
-    secret_pattern: Regex,
+    secret_pattern: Option<Regex>,
 }
 
 impl RuleChecker {
     pub fn new() -> Self {
         Self {
-            secret_pattern: Regex::new(
-                r#"(?i)(password|secret|api[_-]?key|token)\s*=\s*["'][^"']+["']"#,
-            )
-            .unwrap(),
+            secret_pattern: compile_quality_rule_regex(SECRET_ASSIGNMENT_PATTERN).ok(),
         }
     }
 
     /// Check for hardcoded secrets
     pub fn check_secrets(&self, code: &str) -> Vec<Violation> {
         let mut violations = Vec::new();
+        let Some(secret_pattern) = &self.secret_pattern else {
+            return violations;
+        };
 
         for (line_num, line) in code.lines().enumerate() {
-            if self.secret_pattern.is_match(line) {
+            if secret_pattern.is_match(line) {
                 violations.push(Violation {
                     rule_id: "no-hardcoded-secrets".to_string(),
                     line: line_num + 1,
@@ -137,7 +160,9 @@ impl RuleChecker {
     pub fn check_sql_injection(&self, code: &str) -> Vec<Violation> {
         let mut violations = Vec::new();
         // More comprehensive SQL injection pattern - matches format! with SELECT, DELETE, UPDATE, INSERT, etc.
-        let sql_pattern = Regex::new(r#"(?i)format!\s*\(\s*["'].*\b(SELECT|DELETE|UPDATE|INSERT|DROP|ALTER|CREATE|EXEC)\b.*FROM.*\{.*\}"#).unwrap();
+        let Ok(sql_pattern) = compile_quality_rule_regex(SQL_FORMAT_PATTERN) else {
+            return violations;
+        };
 
         for (line_num, line) in code.lines().enumerate() {
             if sql_pattern.is_match(line) {
@@ -156,9 +181,9 @@ impl RuleChecker {
     /// Check for command injection vulnerabilities
     pub fn check_command_injection(&self, code: &str) -> Vec<Violation> {
         let mut violations = Vec::new();
-        let cmd_pattern =
-            Regex::new(r#"Command::new\(["']sh["']\)\s*\.arg\(["']\-c["']\)\s*\.arg\(\s*format!"#)
-                .unwrap();
+        let Ok(cmd_pattern) = compile_quality_rule_regex(COMMAND_FORMAT_PATTERN) else {
+            return violations;
+        };
 
         for (line_num, line) in code.lines().enumerate() {
             if cmd_pattern.is_match(line) {
@@ -178,10 +203,8 @@ impl RuleChecker {
     pub fn check_xss(&self, code: &str) -> Vec<Violation> {
         let mut violations = Vec::new();
         // More comprehensive XSS patterns
-        let xss_patterns = [
-            Regex::new(r#"(?i)\.innerHTML\s*=\s*[^=]"#).unwrap(), // innerHTML = anything that's not another =
-            Regex::new(r#"format!\s*\(\s*["'].*<[^>]*>\{.*\}"#).unwrap(),
-        ];
+        let xss_patterns =
+            compile_quality_rule_patterns(&[INNER_HTML_ASSIGNMENT_PATTERN, HTML_FORMAT_PATTERN]);
 
         for (line_num, line) in code.lines().enumerate() {
             for pattern in &xss_patterns {
@@ -346,8 +369,9 @@ impl RuleChecker {
     pub fn check_too_many_params(&self, code: &str, max_params: usize) -> Vec<Violation> {
         let mut violations = Vec::new();
         // Match both Rust (fn name(...)) and TypeScript/JavaScript (function name(...))
-        let fn_pattern =
-            Regex::new(r#"(fn|function|const\s+\w+\s*=\s*\w+)\s+\w+\s*\(([^)]*)\)"#).unwrap();
+        let Ok(fn_pattern) = compile_quality_rule_regex(FUNCTION_PARAMS_PATTERN) else {
+            return violations;
+        };
 
         for (line_num, line) in code.lines().enumerate() {
             if let Some(caps) = fn_pattern.captures(line) {
@@ -378,7 +402,9 @@ impl RuleChecker {
     /// Check for TODO/FIXME comments
     pub fn check_todo_fixme(&self, code: &str) -> Vec<Violation> {
         let mut violations = Vec::new();
-        let todo_pattern = Regex::new(r#"(?i)//\s*(TODO|FIXME|HACK)"#).unwrap();
+        let Ok(todo_pattern) = compile_quality_rule_regex(TODO_COMMENT_PATTERN) else {
+            return violations;
+        };
 
         for (line_num, line) in code.lines().enumerate() {
             if todo_pattern.is_match(line) {
@@ -397,10 +423,7 @@ impl RuleChecker {
     /// Check for console.log statements
     pub fn check_console_log(&self, code: &str) -> Vec<Violation> {
         let mut violations = Vec::new();
-        let log_patterns = [
-            Regex::new(r#"console\.(log|error|warn|debug|info)"#).unwrap(),
-            Regex::new(r#"println!"#).unwrap(),
-        ];
+        let log_patterns = compile_quality_rule_patterns(&[CONSOLE_LOG_PATTERN, PRINTLN_PATTERN]);
 
         for (line_num, line) in code.lines().enumerate() {
             for pattern in &log_patterns {
@@ -469,4 +492,53 @@ fn count_complexity_indicators(line: &str) -> usize {
         .saturating_sub(line.chars().filter(|&c| c == ')').count());
 
     count + depth.min(3)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn quality_rule_patterns_compile() {
+        let patterns = [
+            SECRET_ASSIGNMENT_PATTERN,
+            SQL_FORMAT_PATTERN,
+            COMMAND_FORMAT_PATTERN,
+            INNER_HTML_ASSIGNMENT_PATTERN,
+            HTML_FORMAT_PATTERN,
+            FUNCTION_PARAMS_PATTERN,
+            TODO_COMMENT_PATTERN,
+            CONSOLE_LOG_PATTERN,
+            PRINTLN_PATTERN,
+        ];
+
+        for pattern in patterns {
+            assert!(compile_quality_rule_regex(pattern).is_ok());
+        }
+    }
+
+    #[test]
+    fn compile_quality_rule_regex_reports_invalid_patterns() {
+        let err = compile_quality_rule_regex("(").unwrap_err();
+
+        assert!(!err.to_string().is_empty());
+    }
+
+    #[test]
+    fn rule_checker_detects_hardcoded_secret() {
+        let checker = RuleChecker::new();
+        let violations = checker.check_secrets(r#"let password = "secret";"#);
+
+        assert_eq!(violations.len(), 1);
+        assert_eq!(violations[0].rule_id, "no-hardcoded-secrets");
+    }
+
+    #[test]
+    fn rule_checker_detects_console_log() {
+        let checker = RuleChecker::new();
+        let violations = checker.check_console_log("console.log(value);");
+
+        assert_eq!(violations.len(), 1);
+        assert_eq!(violations[0].rule_id, "no-console-log");
+    }
 }
