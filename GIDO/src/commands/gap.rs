@@ -12,6 +12,7 @@ use gido::lacuna::types::LacunaAnalysis;
 use gido::mapping::fuzzy::progressive_match;
 use regex::Regex;
 use serde::Serialize;
+use std::cmp::Ordering;
 use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
@@ -59,6 +60,21 @@ pub struct GapAnalysisResult {
     pub architecture_compliance: f64,
     pub convention_compliance: f64,
     pub lacuna: Option<LacunaAnalysis>,
+}
+
+fn compare_rates_nan_last(a: f64, b: f64) -> Ordering {
+    match (a.is_nan(), b.is_nan()) {
+        (true, true) => Ordering::Equal,
+        (true, false) => Ordering::Greater,
+        (false, true) => Ordering::Less,
+        (false, false) => a.total_cmp(&b),
+    }
+}
+
+fn lowest_match_rate_result(results: &[GapAnalysisResult]) -> Option<&GapAnalysisResult> {
+    results
+        .iter()
+        .min_by(|a, b| compare_rates_nan_last(a.match_rate, b.match_rate))
 }
 
 /// 요구사항 갭
@@ -267,10 +283,7 @@ fn handle_analyze_all(output: Option<String>, verbose: bool) -> Result<(), Strin
         );
 
         // 가장 낮은 매치율 스펙 안내
-        if let Some(lowest) = results
-            .iter()
-            .min_by(|a, b| a.match_rate.partial_cmp(&b.match_rate).unwrap())
-        {
+        if let Some(lowest) = lowest_match_rate_result(&results) {
             if lowest.match_rate < 70.0 {
                 println!(
                     "\n  {} 가장 낮은 매치율: {} ({}%)",
@@ -1224,5 +1237,38 @@ fn truncate_str(s: &str, max_len: usize) -> String {
         s.to_string()
     } else {
         format!("{}...", &s[..max_len.saturating_sub(3)])
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn gap_result(spec_name: &str, match_rate: f64) -> GapAnalysisResult {
+        GapAnalysisResult {
+            spec_name: spec_name.to_string(),
+            total_requirements: 1,
+            matched_requirements: 0,
+            missing_requirements: vec![],
+            extra_implementations: vec![],
+            match_rate,
+            design_match: 0.0,
+            architecture_compliance: 0.0,
+            convention_compliance: 0.0,
+            lacuna: None,
+        }
+    }
+
+    #[test]
+    fn lowest_match_rate_result_ignores_nan_scores() {
+        let results = vec![
+            gap_result("nan-score", f64::NAN),
+            gap_result("low-score", 35.0),
+            gap_result("high-score", 95.0),
+        ];
+
+        let lowest = lowest_match_rate_result(&results).expect("finite score should be selected");
+
+        assert_eq!(lowest.spec_name, "low-score");
     }
 }

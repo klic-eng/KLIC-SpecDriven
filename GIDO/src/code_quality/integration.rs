@@ -5,6 +5,7 @@
 use crate::code_quality::{RuleChecker, RuleSeverity, Violation};
 use crate::mapping::{MappingFile, MappingManager};
 use serde::{Deserialize, Serialize};
+use std::cmp::Ordering;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
@@ -59,6 +60,19 @@ pub struct MappingQualityReport {
     pub overall_grade: String,
     pub spec_summaries: Vec<SpecQualitySummary>,
     pub unmapped_with_issues: Vec<UnmappedFileWithIssues>,
+}
+
+fn compare_quality_scores_nan_last(a: f64, b: f64) -> Ordering {
+    match (a.is_nan(), b.is_nan()) {
+        (true, true) => Ordering::Equal,
+        (true, false) => Ordering::Greater,
+        (false, true) => Ordering::Less,
+        (false, false) => a.total_cmp(&b),
+    }
+}
+
+fn sort_spec_summaries_by_quality_score(summaries: &mut [SpecQualitySummary]) {
+    summaries.sort_by(|a, b| compare_quality_scores_nan_last(a.quality_score, b.quality_score));
 }
 
 /// Integration report generator
@@ -222,7 +236,7 @@ impl MappingQualityIntegrator {
         }
 
         // Sort by quality score (ascending - worst first)
-        summaries.sort_by(|a, b| a.quality_score.partial_cmp(&b.quality_score).unwrap());
+        sort_spec_summaries_by_quality_score(&mut summaries);
 
         Ok(summaries)
     }
@@ -428,6 +442,34 @@ mod tests {
 
     fn create_test_integrator() -> MappingQualityIntegrator {
         MappingQualityIntegrator::new(".")
+    }
+
+    fn spec_summary(spec_id: &str, quality_score: f64) -> SpecQualitySummary {
+        SpecQualitySummary {
+            spec_id: spec_id.to_string(),
+            mapped_files: 1,
+            total_files: 1,
+            coverage: 1.0,
+            quality_score,
+            grade: "Test".to_string(),
+            total_violations: 0,
+            file_summaries: vec![],
+        }
+    }
+
+    #[test]
+    fn sort_spec_summaries_by_quality_score_handles_nan() {
+        let mut summaries = vec![
+            spec_summary("nan-score", f64::NAN),
+            spec_summary("low-score", 0.1),
+            spec_summary("high-score", 0.9),
+        ];
+
+        sort_spec_summaries_by_quality_score(&mut summaries);
+
+        assert_eq!(summaries[0].spec_id, "low-score");
+        assert_eq!(summaries[1].spec_id, "high-score");
+        assert_eq!(summaries[2].spec_id, "nan-score");
     }
 
     #[test]

@@ -5,6 +5,7 @@
 
 use super::ContentType;
 use serde::{Deserialize, Serialize};
+use std::cmp::Ordering;
 
 /// 위험도 평가 결과
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -106,6 +107,21 @@ const RISK_PATTERNS: &[(&str, RiskCategory, f64)] = &[
     ("UNION SELECT", RiskCategory::Security, 0.7),
 ];
 
+fn compare_scores_nan_low(a: f64, b: f64) -> Ordering {
+    match (a.is_nan(), b.is_nan()) {
+        (true, true) => Ordering::Equal,
+        (true, false) => Ordering::Less,
+        (false, true) => Ordering::Greater,
+        (false, false) => a.total_cmp(&b),
+    }
+}
+
+fn highest_risk_factor(risk_factors: &[RiskFactor]) -> Option<&RiskFactor> {
+    risk_factors
+        .iter()
+        .max_by(|a, b| compare_scores_nan_low(a.score, b.score))
+}
+
 /// 콘텐츠 위험도 평가
 pub fn assess_risk(content: &str, content_type: ContentType) -> f64 {
     let result = assess_risk_detailed(content, content_type);
@@ -180,9 +196,7 @@ pub fn assess_risk_detailed(content: &str, content_type: ContentType) -> RiskAss
         format!(
             "{}개의 위험 요소 감지. 최고 위험: {}",
             risk_factors.len(),
-            risk_factors
-                .iter()
-                .max_by(|a, b| a.score.partial_cmp(&b.score).unwrap())
+            highest_risk_factor(&risk_factors)
                 .map(|f| f.category.as_str())
                 .unwrap_or("없음")
         )
@@ -239,6 +253,26 @@ pub fn suggest_remediation(result: &RiskAssessmentResult) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn highest_risk_factor_ignores_nan_scores() {
+        let factors = vec![
+            RiskFactor {
+                category: RiskCategory::Bias,
+                score: f64::NAN,
+                description: "invalid score".to_string(),
+            },
+            RiskFactor {
+                category: RiskCategory::Security,
+                score: 0.8,
+                description: "valid score".to_string(),
+            },
+        ];
+
+        let highest = highest_risk_factor(&factors).expect("finite score should be selected");
+
+        assert_eq!(highest.category, RiskCategory::Security);
+    }
 
     #[test]
     fn test_safe_code() {
