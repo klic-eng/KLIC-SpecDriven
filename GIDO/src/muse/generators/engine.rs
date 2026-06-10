@@ -35,6 +35,11 @@ impl GeneratorEngine {
         }
     }
 
+    /// 공유 MUSE store로 엔진 생성
+    pub fn from_shared_store() -> Result<Self, String> {
+        crate::muse::shared_store::shared_muse_store().map(Self::new)
+    }
+
     /// 모든 생성기 실행
     pub fn generate_all(&self, patterns: &[AnalyzerResult]) -> Vec<Suggestion> {
         let mut all_suggestions = Vec::new();
@@ -111,16 +116,5 @@ impl GeneratorEngine {
     pub async fn reject_suggestion(&self, _id: &str) -> Result<(), String> {
         // TODO: Phase 5 (Feedback)에서 구현
         Ok(())
-    }
-}
-
-impl Default for GeneratorEngine {
-    fn default() -> Self {
-        let store = crate::muse::shared_store::shared_muse_store().unwrap_or_else(|_| {
-            // Fallback to creating in temp if shared store fails
-            let tmp = std::env::temp_dir().join("gido_muse_default.muse");
-            Arc::new(MuseStore::create(tmp).unwrap())
-        });
-        Self::new(store)
     }
 }
