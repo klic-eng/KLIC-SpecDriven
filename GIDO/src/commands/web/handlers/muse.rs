@@ -16,7 +16,7 @@ use std::sync::Arc;
 
 use crate::commands::web::cache::ApiCache;
 use gido::muse::scopes::ScopeRegistry;
-use gido::muse::{MemvidEntry, MuseStore};
+use gido::muse::{Feedback, FeedbackAction, FeedbackStore, MemvidEntry, MuseStore};
 
 // ==================== Helpers ====================
 
@@ -229,6 +229,73 @@ fn pattern_from_value(val: serde_json::Value, confidence_map: &HashMap<String, f
             .unwrap_or("")
             .to_string(),
     }
+}
+
+async fn load_suggestions_from_store(store: &MuseStore) -> Result<Vec<Suggestion>, StatusCode> {
+    let values: Vec<serde_json::Value> = store
+        .get_json_by_scope(ScopeRegistry::MUSE_SUGGESTION)
+        .await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    Ok(values.into_iter().map(suggestion_from_value).collect())
+}
+
+fn suggestion_from_value(val: serde_json::Value) -> Suggestion {
+    Suggestion {
+        id: val
+            .get("id")
+            .and_then(|i| i.as_str())
+            .unwrap_or("")
+            .to_string(),
+        suggestion_type: val
+            .get("type")
+            .and_then(|t| t.as_str())
+            .unwrap_or("")
+            .to_string(),
+        title: val
+            .get("title")
+            .and_then(|t| t.as_str())
+            .unwrap_or("")
+            .to_string(),
+        description: val
+            .get("description")
+            .and_then(|d| d.as_str())
+            .unwrap_or("")
+            .to_string(),
+        confidence: val
+            .get("confidence")
+            .and_then(|c| c.as_f64())
+            .unwrap_or(0.0),
+        created_at: val
+            .get("created")
+            .or_else(|| val.get("created_at"))
+            .and_then(|c| c.as_str())
+            .unwrap_or("")
+            .to_string(),
+    }
+}
+
+async fn save_suggestion_feedback(
+    store: Arc<MuseStore>,
+    id: String,
+    action: FeedbackAction,
+) -> Result<StatusCode, StatusCode> {
+    let suggestion_exists = load_suggestions_from_store(&store)
+        .await?
+        .into_iter()
+        .any(|suggestion| suggestion.id == id);
+
+    if !suggestion_exists {
+        return Err(StatusCode::NOT_FOUND);
+    }
+
+    let feedback = Feedback::new(id, action, None);
+    FeedbackStore::from_arc(store)
+        .save(&feedback)
+        .await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    Ok(StatusCode::OK)
 }
 
 /// Parse instinct rows from memory.md into Instinct objects.
@@ -863,66 +930,25 @@ pub async fn get_suggestions(
     Extension(_cache): Extension<Arc<ApiCache>>,
     Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<Vec<Suggestion>>, StatusCode> {
-    let values: Vec<serde_json::Value> = store
-        .get_json_by_scope(ScopeRegistry::MUSE_SUGGESTION)
-        .await
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-
-    let suggestions = values
-        .into_iter()
-        .map(|val| Suggestion {
-            id: val
-                .get("id")
-                .and_then(|i| i.as_str())
-                .unwrap_or("")
-                .to_string(),
-            suggestion_type: val
-                .get("type")
-                .and_then(|t| t.as_str())
-                .unwrap_or("")
-                .to_string(),
-            title: val
-                .get("title")
-                .and_then(|t| t.as_str())
-                .unwrap_or("")
-                .to_string(),
-            description: val
-                .get("description")
-                .and_then(|d| d.as_str())
-                .unwrap_or("")
-                .to_string(),
-            confidence: val
-                .get("confidence")
-                .and_then(|c| c.as_f64())
-                .unwrap_or(0.0),
-            created_at: val
-                .get("created")
-                .or_else(|| val.get("created_at"))
-                .and_then(|c| c.as_str())
-                .unwrap_or("")
-                .to_string(),
-        })
-        .collect();
-
-    Ok(Json(suggestions))
+    Ok(Json(load_suggestions_from_store(&store).await?))
 }
 
 /// 제안 수락
 pub async fn accept_suggestion(
-    Path(_id): Path<String>,
+    Path(id): Path<String>,
     Extension(_cache): Extension<Arc<ApiCache>>,
+    Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<StatusCode, StatusCode> {
-    // TODO: 실제 MUSE feedback 시스템과 연동
-    Ok(StatusCode::OK)
+    save_suggestion_feedback(store, id, FeedbackAction::Accept).await
 }
 
 /// 제안 거부
 pub async fn reject_suggestion(
-    Path(_id): Path<String>,
+    Path(id): Path<String>,
     Extension(_cache): Extension<Arc<ApiCache>>,
+    Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<StatusCode, StatusCode> {
-    // TODO: 실제 MUSE feedback 시스템과 연동
-    Ok(StatusCode::OK)
+    save_suggestion_feedback(store, id, FeedbackAction::Reject).await
 }
 
 /// 규칙 목록 조회
@@ -1440,6 +1466,38 @@ mod tests {
         let pattern = pattern_from_value(value, &confidence_map);
 
         assert_eq!(pattern.confidence, 0.51);
+    }
+
+    #[test]
+    fn suggestion_from_value_uses_created_alias() {
+        let value = serde_json::json!({
+            "id": "sug_auth",
+            "type": "skill",
+            "title": "Auth skill",
+            "description": "Generate an auth skill",
+            "confidence": 0.73,
+            "created": "2026-01-01T00:00:00Z"
+        });
+
+        let suggestion = suggestion_from_value(value);
+
+        assert_eq!(suggestion.id, "sug_auth");
+        assert_eq!(suggestion.suggestion_type, "skill");
+        assert_eq!(suggestion.confidence, 0.73);
+        assert_eq!(suggestion.created_at, "2026-01-01T00:00:00Z");
+    }
+
+    #[test]
+    fn suggestion_from_value_falls_back_to_created_at() {
+        let value = serde_json::json!({
+            "id": "sug_rule",
+            "created_at": "2026-01-02T00:00:00Z"
+        });
+
+        let suggestion = suggestion_from_value(value);
+
+        assert_eq!(suggestion.id, "sug_rule");
+        assert_eq!(suggestion.created_at, "2026-01-02T00:00:00Z");
     }
 
     #[test]

@@ -88,6 +88,11 @@ impl FeedbackStore {
         }
     }
 
+    /// Create with a shared MuseStore handle
+    pub fn from_arc(store: std::sync::Arc<super::memvid_store::MuseStore>) -> Self {
+        Self { store }
+    }
+
     /// 피드백 저장
     pub async fn save(&self, feedback: &Feedback) -> Result<(), String> {
         let json = serde_json::to_string(feedback)
