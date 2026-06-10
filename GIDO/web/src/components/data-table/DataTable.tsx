@@ -132,7 +132,7 @@ export function DataTable<T extends Record<string, unknown>>({
     setVisibleColumnKeys(readVisibleColumnKeys(storageKey, columnKeys));
     setVisibilityScope(currentVisibilityScope);
     setColumnMenuOpen(false);
-  }, [columnKeySignature, currentVisibilityScope, storageKey]);
+  }, [columnKeySignature, columnKeys, currentVisibilityScope, storageKey]);
 
   useEffect(() => {
     if (visibilityScope !== currentVisibilityScope) return;

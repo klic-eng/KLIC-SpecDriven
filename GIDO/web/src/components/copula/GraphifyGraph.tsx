@@ -210,7 +210,7 @@ export function GraphifyGraph({ nodes, edges, communities }: Props) {
       visNodesRef.current = null;
       visEdgesRef.current = null;
     };
-  }, [nodes, edges, communities, nodeColorMap]);
+  }, [nodes, edges, communities, nodeColorMap, edgeColor, focusBorderColor, nodeFontColor]);
 
   // Search filter
   const handleSearch = useCallback((query: string) => {
@@ -300,7 +300,7 @@ export function GraphifyGraph({ nodes, edges, communities }: Props) {
     if (com.node_ids.length > 0) {
       network.focus(com.node_ids, { scale: 1.2, animation: { duration: 500 } });
     }
-  }, [nodes, edges, communities, activeCommunity]);
+  }, [nodes, edges, communities, activeCommunity, edgeColor, focusBorderColor, hiddenEdgeColor]);
 
   // Domain filter — similar to community but by domain
   const handleDomainClick = useCallback((domain: string) => {
@@ -353,7 +353,7 @@ export function GraphifyGraph({ nodes, edges, communities }: Props) {
     if (memberIds.size > 0) {
       network.focus(Array.from(memberIds), { scale: 1.2, animation: { duration: 500 } });
     }
-  }, [nodes, edges, activeDomain]);
+  }, [nodes, edges, activeDomain, edgeColor, focusBorderColor, hiddenEdgeColor]);
 
   return (
     <div className="flex h-full w-full">

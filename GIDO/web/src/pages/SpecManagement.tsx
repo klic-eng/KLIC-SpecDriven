@@ -140,7 +140,6 @@ export default function SpecManagement() {
   const { data: metrics } = useSpecMetrics();
   const { data: specsData } = useSpecs();
   const specs = useMemo(() => specsData?.specs ?? [], [specsData?.specs]);
-  const [selectedId, setSelectedId] = useState(id ?? querySpecId);
   const [searchQuery, setSearchQuery] = useState("");
   const [domainFilter, setDomainFilter] = useState(ALL_FILTER);
   const [tierFilter, setTierFilter] = useState(ALL_FILTER);
@@ -148,25 +147,13 @@ export default function SpecManagement() {
   const [authorFilter, setAuthorFilter] = useState(ALL_FILTER);
   const [tagFilter, setTagFilter] = useState(ALL_FILTER);
   const routeSelectedId = id ?? querySpecId;
-  const selected = specs.find((spec) => spec.id === (routeSelectedId || selectedId)) ?? specs[0];
+  const selected = specs.find((spec) => spec.id === routeSelectedId) ?? specs[0];
   const { data: selectedDetail } = useSpec(selected?.id ?? "");
 
   useEffect(() => {
-    if (routeSelectedId && routeSelectedId !== selectedId) {
-      setSelectedId(routeSelectedId);
-    }
-  }, [routeSelectedId, selectedId]);
-
-  useEffect(() => {
     if (routeSelectedId || specs.length === 0) return;
-
-    const selectedExists = specs.some((spec) => spec.id === selectedId);
-    const nextSelectedId = selectedExists ? selectedId : specs[0].id;
-    if (selectedId !== nextSelectedId) {
-      setSelectedId(nextSelectedId);
-    }
-    navigate(`/specs/${encodeURIComponent(nextSelectedId)}`, { replace: true });
-  }, [navigate, routeSelectedId, selectedId, specs]);
+    navigate(`/specs/${encodeURIComponent(specs[0].id)}`, { replace: true });
+  }, [navigate, routeSelectedId, specs]);
 
   const rows = useMemo(() => specs.map(specToRow), [specs]);
   const domainOptions = useMemo(() => uniqueSorted(rows.map((row) => row.domain)), [rows]);
@@ -271,7 +258,6 @@ export default function SpecManagement() {
 
   const selectedPath = selected ? encodeURIComponent(selected.id) : "";
   const handleSpecSelect = (specId: string) => {
-    setSelectedId(specId);
     navigate(`/specs/${encodeURIComponent(specId)}`);
   };
 
@@ -344,13 +330,13 @@ export default function SpecManagement() {
             <button
               type="button"
               onClick={() => {
-                if (!selectedId) {
+                if (!selected) {
                   alert("내보낼 스펙을 먼저 선택하세요.");
                   return;
                 }
-                window.open(`/api/export/${encodeURIComponent(selectedId)}`, "_blank");
+                window.open(`/api/export/${encodeURIComponent(selected.id)}`, "_blank");
               }}
-              disabled={!selectedId}
+              disabled={!selected}
               className="px-3 py-2 rounded border text-xs disabled:opacity-50"
               style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
             >
