@@ -11,6 +11,12 @@ use tower_lsp::jsonrpc::Result as LspResult;
 use tower_lsp::lsp_types::*;
 use tower_lsp::{Client, LanguageServer, LspService, Server};
 
+const REQUIREMENT_NUMBER_PATTERN: &str = r"^(\d+)\.(\d+)";
+
+fn compile_lsp_regex(pattern: &str) -> Result<regex::Regex, regex::Error> {
+    regex::Regex::new(pattern)
+}
+
 /// LSP 액션
 #[derive(Subcommand, Clone)]
 pub enum LspAction {
@@ -51,7 +57,9 @@ impl GidoLsp {
     async fn validate_document(&self, _uri: &Url, text: &str) -> Vec<Diagnostic> {
         let mut diagnostics = Vec::new();
 
-        let req_re = regex::Regex::new(r"^(\d+)\.(\d+)").unwrap();
+        let Ok(req_re) = compile_lsp_regex(REQUIREMENT_NUMBER_PATTERN) else {
+            return diagnostics;
+        };
 
         for (line_num, line) in text.lines().enumerate() {
             // EARS 키워드 검사
@@ -503,5 +511,12 @@ mod tests {
     fn test_lsp_status() {
         // 단순 호출 테스트
         assert!(handle_lsp_status().is_ok());
+    }
+
+    #[test]
+    fn compile_lsp_regex_reports_invalid_patterns() {
+        let err = compile_lsp_regex("(").unwrap_err();
+
+        assert!(!err.to_string().is_empty());
     }
 }
