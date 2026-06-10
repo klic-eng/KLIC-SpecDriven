@@ -287,7 +287,7 @@ fn handle_discover(rounds: usize, json: bool, verbose: bool) -> Result<(), Strin
                     println!("  {} LLM 반복 발견 (최대 {} 라운드)", "→".cyan(), rounds);
                 }
                 let loop_result =
-                    run_discovery_loop(&client, &index, &templates, &deterministic, rounds)?;
+                    run_discovery_loop(&client, &index, &templates, &report.issues, rounds)?;
                 let filtered = apply_veritas_filter(loop_result.issues);
                 let confirmed = filtered
                     .iter()
@@ -329,8 +329,9 @@ fn handle_discover(rounds: usize, json: bool, verbose: bool) -> Result<(), Strin
                     "kind": i.kind_label,
                     "specs": i.affected_specs,
                     "detail": i.detail,
-                    "source": format!("{:?}", i.source),
-                    "verdict": format!("{:?}", i.verdict),
+                    "source": i.source.as_str(),
+                    "verdict": i.verdict.status(),
+                    "discarded_reason": i.verdict.discarded_reason(),
                 })
             })
             .collect();

@@ -1,4 +1,3 @@
-use crate::discover::detect::DetectedIssue;
 use crate::discover::index::SpecIndex;
 use crate::discover::report::{IssueSource, ReportIssue, Verdict};
 use crate::discover::template::DiscoverTemplate;
@@ -18,7 +17,7 @@ pub fn run_llm_rounds(
     client: &LlmClient,
     index: &SpecIndex,
     templates: &[DiscoverTemplate],
-    prior: &[DetectedIssue],
+    prior: &[ReportIssue],
     config: &LlmRoundConfig,
 ) -> Result<Vec<ReportIssue>, String> {
     let mut all_issues = Vec::new();
@@ -50,7 +49,7 @@ pub fn run_llm_rounds(
     Ok(all_issues)
 }
 
-fn format_prior(prior: &[DetectedIssue]) -> String {
+fn format_prior(prior: &[ReportIssue]) -> String {
     if prior.is_empty() {
         return "사전 탐지 결과: 없음".into();
     }
@@ -58,14 +57,14 @@ fn format_prior(prior: &[DetectedIssue]) -> String {
     let shown: Vec<String> = prior
         .iter()
         .take(10)
-        .map(|i| format!("- [결정적] {}", i.detail))
+        .map(|i| format!("- [{}:{}] {}", i.source.as_str(), i.kind_label, i.detail))
         .collect();
     let more = if prior.len() > 10 {
         format!("\n... 외 {}개", prior.len() - 10)
     } else {
         String::new()
     };
-    format!("사전 탐지 결과 (결정적, 상위 10개):\n{}{}", shown.join("\n"), more)
+    format!("이전 발견 결과 (상위 10개):\n{}{}", shown.join("\n"), more)
 }
 
 fn build_prompt(
@@ -95,7 +94,11 @@ fn build_prompt(
                 e.req_ids.len(),
                 req_sample.join(", "),
                 more,
-                if key_names.is_empty() { "없음".into() } else { key_names.join(", ") },
+                if key_names.is_empty() {
+                    "없음".into()
+                } else {
+                    key_names.join(", ")
+                },
             )
         })
         .collect();
@@ -232,5 +235,22 @@ mod tests {
         let index = crate::discover::index::SpecIndex { entries: vec![] };
         let prompt = build_prompt(&index, &[], "", 0);
         assert!(prompt.contains("AI 생성"));
+    }
+
+    #[test]
+    fn test_format_prior_preserves_source_and_kind_label() {
+        let prior = vec![ReportIssue {
+            source: IssueSource::Llm,
+            kind_label: "tier-inconsistency".into(),
+            affected_specs: vec!["spec_a".into(), "spec_b".into()],
+            detail: "spec_a MVP depends on spec_b RFP at requirements.md:13".into(),
+            verdict: Verdict::Confirmed,
+        }];
+
+        let summary = format_prior(&prior);
+
+        assert!(summary.contains("이전 발견 결과"));
+        assert!(summary.contains("[llm:tier-inconsistency]"));
+        assert!(summary.contains("spec_a MVP depends on spec_b RFP"));
     }
 }

@@ -1,4 +1,3 @@
-use crate::discover::detect::DetectedIssue;
 use crate::discover::index::SpecIndex;
 use crate::discover::llm_round::{run_llm_rounds, LlmRoundConfig};
 use crate::discover::report::ReportIssue;
@@ -15,31 +14,23 @@ pub fn run_discovery_loop(
     client: &LlmClient,
     index: &SpecIndex,
     templates: &[DiscoverTemplate],
-    prior: &[DetectedIssue],
+    prior: &[ReportIssue],
     max_rounds: usize,
 ) -> Result<LoopResult, String> {
     let mut all_issues: Vec<ReportIssue> = Vec::new();
     let mut rounds_run = 0;
-    // prior_det carries deterministic issues into the first round
-    let mut prior_det: Vec<DetectedIssue> = prior.to_vec();
+    let mut prior_issues: Vec<ReportIssue> = prior.to_vec();
 
     for _ in 0..max_rounds {
         rounds_run += 1;
         let config = LlmRoundConfig { rounds: 1 };
-        let new_issues = run_llm_rounds(client, index, templates, &prior_det, &config)?;
+        let new_issues = run_llm_rounds(client, index, templates, &prior_issues, &config)?;
 
         if new_issues.is_empty() {
             break; // empty round — terminate
         }
 
-        // Synthesise DetectedIssue proxies so next round sees cumulative findings
-        for issue in &new_issues {
-            prior_det.push(DetectedIssue {
-                kind: crate::discover::detect::IssueKind::DuplicateReqId, // label only
-                affected_specs: issue.affected_specs.clone(),
-                detail: issue.detail.clone(),
-            });
-        }
+        append_prior_findings(&mut prior_issues, &new_issues);
         all_issues.extend(new_issues);
     }
 
@@ -47,6 +38,10 @@ pub fn run_discovery_loop(
         issues: all_issues,
         rounds_run,
     })
+}
+
+fn append_prior_findings(prior: &mut Vec<ReportIssue>, new_issues: &[ReportIssue]) {
+    prior.extend(new_issues.iter().cloned());
 }
 
 #[cfg(test)]
@@ -85,6 +80,19 @@ mod tests {
         assert_eq!(results.issues.len(), 2);
     }
 
+    #[test]
+    fn test_prior_append_preserves_llm_kind_label() {
+        let mut prior = vec![mock_issue("duplicate-requirement-id")];
+        let new_issues = vec![mock_issue("tier-inconsistency")];
+
+        append_prior_findings(&mut prior, &new_issues);
+
+        assert_eq!(prior.len(), 2);
+        assert_eq!(prior[1].kind_label, "tier-inconsistency");
+        assert_eq!(prior[1].source, IssueSource::Llm);
+        assert_eq!(prior[1].verdict, Verdict::Confirmed);
+    }
+
     fn simulate_loop(round_issues: Vec<Vec<&str>>, max_rounds: usize) -> LoopResult {
         let mut all: Vec<ReportIssue> = Vec::new();
         let mut rounds_run = 0;
@@ -98,6 +106,9 @@ mod tests {
             }
             all.extend(batch.iter().map(|l| mock_issue(l)));
         }
-        LoopResult { issues: all, rounds_run }
+        LoopResult {
+            issues: all,
+            rounds_run,
+        }
     }
 }

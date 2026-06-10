@@ -27,6 +27,31 @@ pub enum Verdict {
     Discarded(String),
 }
 
+impl IssueSource {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            IssueSource::Deterministic => "deterministic",
+            IssueSource::Llm => "llm",
+        }
+    }
+}
+
+impl Verdict {
+    pub fn status(&self) -> &'static str {
+        match self {
+            Verdict::Confirmed => "confirmed",
+            Verdict::Discarded(_) => "discarded",
+        }
+    }
+
+    pub fn discarded_reason(&self) -> Option<&str> {
+        match self {
+            Verdict::Confirmed => None,
+            Verdict::Discarded(reason) => Some(reason),
+        }
+    }
+}
+
 impl DiscoverReport {
     pub fn from_deterministic(issues: Vec<DetectedIssue>) -> Self {
         let report_issues = issues
@@ -138,5 +163,16 @@ mod tests {
         let report = DiscoverReport::from_deterministic(vec![sample_issue()]);
         let text = report.render_text();
         assert!(text.contains("G-SFR-AUTH-001"));
+    }
+
+    #[test]
+    fn test_report_status_strings_are_stable() {
+        assert_eq!(IssueSource::Deterministic.as_str(), "deterministic");
+        assert_eq!(IssueSource::Llm.as_str(), "llm");
+        assert_eq!(Verdict::Confirmed.status(), "confirmed");
+
+        let discarded = Verdict::Discarded("missing evidence".into());
+        assert_eq!(discarded.status(), "discarded");
+        assert_eq!(discarded.discarded_reason(), Some("missing evidence"));
     }
 }
