@@ -124,9 +124,43 @@ fn get_emoji_for_agent(agent: &str) -> &'static str {
     }
 }
 
+fn review_file_path(
+    reviews_dir: &std::path::Path,
+    id: &str,
+) -> Result<std::path::PathBuf, StatusCode> {
+    if id.is_empty() || id.contains('/') || id.contains('\\') || id.contains("..") {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    Ok(reviews_dir.join(format!("{}.json", id)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn review_file_path_rejects_path_traversal_ids() {
+        let base = std::path::Path::new("/tmp/hada");
+
+        assert!(review_file_path(base, "../outside").is_err());
+        assert!(review_file_path(base, "nested/review").is_err());
+        assert!(review_file_path(base, r"nested\review").is_err());
+    }
+
+    #[test]
+    fn review_file_path_accepts_plain_ids() {
+        let base = std::path::Path::new("/tmp/hada");
+
+        let path = review_file_path(base, "review-123").expect("plain id should be accepted");
+
+        assert_eq!(path, base.join("review-123.json"));
+    }
+}
+
 fn load_review(id: &str) -> Result<HadaReview, StatusCode> {
     let reviews_dir = hada_reviews_dir();
-    let review_path = reviews_dir.join(format!("{}.json", id));
+    let review_path = review_file_path(&reviews_dir, id)?;
 
     if !review_path.exists() {
         return Err(StatusCode::NOT_FOUND);
@@ -264,7 +298,7 @@ pub async fn execute_agent_handler(
 /// 리뷰 삭제
 pub async fn delete_review_handler(Path(id): Path<String>) -> Result<StatusCode, StatusCode> {
     let reviews_dir = hada_reviews_dir();
-    let review_path = reviews_dir.join(format!("{}.json", id));
+    let review_path = review_file_path(&reviews_dir, &id)?;
 
     if !review_path.exists() {
         return Err(StatusCode::NOT_FOUND);
