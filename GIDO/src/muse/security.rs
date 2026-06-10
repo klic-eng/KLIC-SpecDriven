@@ -31,6 +31,10 @@ impl PiiPattern {
     }
 }
 
+fn compile_security_regex(pattern: &str) -> Result<Regex, regex::Error> {
+    Regex::new(pattern)
+}
+
 /// 보안 필터
 pub struct SecurityFilter {
     patterns: Vec<(PiiPattern, Regex)>,
@@ -39,36 +43,22 @@ pub struct SecurityFilter {
 impl SecurityFilter {
     /// 새 필터 생성
     pub fn new() -> Self {
-        let patterns = vec![
-            (
-                PiiPattern::Email,
-                Regex::new(PiiPattern::Email.regex()).unwrap(),
-            ),
-            (
-                PiiPattern::PhoneNumber,
-                Regex::new(PiiPattern::PhoneNumber.regex()).unwrap(),
-            ),
-            (
-                PiiPattern::APIKey,
-                Regex::new(PiiPattern::APIKey.regex()).unwrap(),
-            ),
-            (
-                PiiPattern::IPAddress,
-                Regex::new(PiiPattern::IPAddress.regex()).unwrap(),
-            ),
-            (
-                PiiPattern::CreditCard,
-                Regex::new(PiiPattern::CreditCard.regex()).unwrap(),
-            ),
-            (
-                PiiPattern::SSN,
-                Regex::new(PiiPattern::SSN.regex()).unwrap(),
-            ),
-            (
-                PiiPattern::SecretToken,
-                Regex::new(PiiPattern::SecretToken.regex()).unwrap(),
-            ),
-        ];
+        let patterns = [
+            PiiPattern::Email,
+            PiiPattern::PhoneNumber,
+            PiiPattern::APIKey,
+            PiiPattern::IPAddress,
+            PiiPattern::CreditCard,
+            PiiPattern::SSN,
+            PiiPattern::SecretToken,
+        ]
+        .into_iter()
+        .filter_map(|pattern| {
+            compile_security_regex(pattern.regex())
+                .ok()
+                .map(|regex| (pattern, regex))
+        })
+        .collect();
 
         Self { patterns }
     }
@@ -121,6 +111,30 @@ impl Default for SecurityFilter {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pii_patterns_compile() {
+        let patterns = [
+            PiiPattern::Email,
+            PiiPattern::PhoneNumber,
+            PiiPattern::APIKey,
+            PiiPattern::IPAddress,
+            PiiPattern::CreditCard,
+            PiiPattern::SSN,
+            PiiPattern::SecretToken,
+        ];
+
+        for pattern in patterns {
+            assert!(compile_security_regex(pattern.regex()).is_ok());
+        }
+    }
+
+    #[test]
+    fn compile_security_regex_reports_invalid_patterns() {
+        let err = compile_security_regex("(").unwrap_err();
+
+        assert!(!err.to_string().is_empty());
+    }
 
     #[test]
     fn test_multiple_pii_types() {
