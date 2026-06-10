@@ -137,13 +137,13 @@ impl MuseStore {
         tags: Vec<(&str, &str)>,
     ) -> Result<u64, String> {
         let mut mem = self.inner.lock().await;
-        self.put_internal(&mut mem, uri, title, content, tags).await
+        self.put_internal(&mut mem, uri, title, content, tags)
     }
 
     /// Commit pending writes
     pub async fn commit(&self) -> Result<(), String> {
         let mut mem = self.inner.lock().await;
-        mem.commit().map_err(|e| e.to_string())
+        memvid_commit_with_lock_retry(&mut mem)
     }
 
     /// Rebuild scope index from memvid timeline.
@@ -175,10 +175,8 @@ impl MuseStore {
     ) -> Result<u64, String> {
         // inner FIRST
         let mut mem = self.inner.lock().await;
-        let _seq = self
-            .put_internal(&mut mem, uri, title, content, tags)
-            .await?;
-        mem.commit().map_err(|e| e.to_string())?;
+        let _seq = self.put_internal(&mut mem, uri, title, content, tags)?;
+        memvid_commit_with_lock_retry(&mut mem)?;
 
         let frame = mem.frame_by_uri(uri).map_err(|e| e.to_string())?;
         let frame_id = frame.id;
@@ -192,7 +190,7 @@ impl MuseStore {
     }
 
     /// Internal put method (holds inner lock)
-    async fn put_internal(
+    fn put_internal(
         &self,
         mem: &mut memvid_core::Memvid,
         uri: &str,
@@ -200,16 +198,18 @@ impl MuseStore {
         content: &[u8],
         tags: Vec<(&str, &str)>,
     ) -> Result<u64, String> {
-        let mut builder = PutOptions::builder()
-            .uri(uri)
-            .title(title)
-            .search_text(String::from_utf8_lossy(content).into_owned());
-        for (k, v) in tags {
-            builder = builder.tag(k, v);
-        }
-        let opts = builder.build();
-        mem.put_bytes_with_options(content, opts)
-            .map_err(|e| e.to_string())
+        retry_lock_busy_operation(|| {
+            let mut builder = PutOptions::builder()
+                .uri(uri)
+                .title(title)
+                .search_text(String::from_utf8_lossy(content).into_owned());
+            for (k, v) in &tags {
+                builder = builder.tag(*k, *v);
+            }
+            let opts = builder.build();
+            mem.put_bytes_with_options(content, opts)
+                .map_err(|e| e.to_string())
+        })
     }
 
     /// Get all entries matching a URI prefix (scope filter).
@@ -455,10 +455,36 @@ where
     unreachable!("retry loop either returns a Memvid or the final error")
 }
 
+fn memvid_commit_with_lock_retry(mem: &mut Memvid) -> Result<(), String> {
+    retry_lock_busy_operation(|| mem.commit().map_err(|e| e.to_string()))
+}
+
+fn retry_lock_busy_operation<T, F>(mut op: F) -> Result<T, String>
+where
+    F: FnMut() -> Result<T, String>,
+{
+    const ATTEMPTS: u64 = 8;
+
+    for attempt in 0..ATTEMPTS {
+        match op() {
+            Ok(value) => return Ok(value),
+            Err(msg) => {
+                if !is_lock_busy_error(&msg) || attempt + 1 == ATTEMPTS {
+                    return Err(msg);
+                }
+                std::thread::sleep(Duration::from_millis(25 * (attempt + 1)));
+            }
+        }
+    }
+
+    unreachable!("retry loop either returns a value or the final error")
+}
+
 fn is_lock_busy_error(message: &str) -> bool {
     message.contains("LockBusy")
         || message.contains("Failed to acquire Lockfile")
         || message.contains("Failed to acquire index lock")
+        || message.contains("index writer unavailable")
 }
 
 /// Helper: build SearchRequest with common defaults
