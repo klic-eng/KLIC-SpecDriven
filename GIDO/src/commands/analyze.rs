@@ -216,7 +216,7 @@ fn handle_discover(rounds: usize, json: bool, verbose: bool) -> Result<(), Strin
     use gido::discover::filter::apply_veritas_filter;
     use gido::discover::index::SpecIndex;
     use gido::discover::loop_runner::run_discovery_loop;
-    use gido::discover::report::DiscoverReport;
+    use gido::discover::report::{DiscoverReport, AI_NOTICE};
     use gido::discover::template::load_templates;
     use gido::gido_paths;
     use gido::llm::LlmClient;
@@ -334,8 +334,12 @@ fn handle_discover(rounds: usize, json: bool, verbose: bool) -> Result<(), Strin
             .iter()
             .map(|i| {
                 serde_json::json!({
+                    "ai_generated": true,
+                    "ai_notice": AI_NOTICE,
+                    "template": i.kind_label,
                     "kind": i.kind_label,
                     "specs": i.affected_specs,
+                    "line_evidence": i.line_evidence(),
                     "detail": i.detail,
                     "source": i.source.as_str(),
                     "verdict": i.verdict.status(),

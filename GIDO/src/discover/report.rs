@@ -1,4 +1,8 @@
 use crate::discover::detect::{DetectedIssue, IssueKind};
+use regex::Regex;
+use std::sync::OnceLock;
+
+pub const AI_NOTICE: &str = "AI 생성 — K-LAW_004";
 
 #[derive(Debug, Clone)]
 pub struct DiscoverReport {
@@ -13,6 +17,25 @@ pub struct ReportIssue {
     pub affected_specs: Vec<String>,
     pub detail: String,
     pub verdict: Verdict,
+}
+
+impl ReportIssue {
+    pub fn line_evidence(&self) -> Vec<String> {
+        static LINE_EVIDENCE_RE: OnceLock<Regex> = OnceLock::new();
+        let re = LINE_EVIDENCE_RE.get_or_init(|| {
+            Regex::new(r"(?:[^\s,]+/)?(?:requirements|design|tasks|acceptance)\.md:\d+\b")
+                .expect("valid report line evidence regex")
+        });
+
+        let mut lines = Vec::new();
+        for matched in re.find_iter(&self.detail) {
+            let line = matched.as_str().to_string();
+            if !lines.contains(&line) {
+                lines.push(line);
+            }
+        }
+        lines
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -78,7 +101,10 @@ impl DiscoverReport {
     pub fn render_text(&self) -> String {
         let mut out = String::new();
         out.push_str("# gido analyze discover — 교차 이슈 리포트\n");
-        out.push_str("# [AI 생성 — K-LAW_004] 이 리포트는 GIDO CLI가 자동 생성했습니다.\n\n");
+        out.push_str(&format!(
+            "# [{}] 이 리포트는 GIDO CLI가 자동 생성했습니다.\n\n",
+            AI_NOTICE
+        ));
 
         let confirmed: Vec<_> = self
             .issues
@@ -112,6 +138,11 @@ impl DiscoverReport {
                 "- 관련 스펙: {}\n",
                 issue.affected_specs.join(", ")
             ));
+            out.push_str(&format!(
+                "- 관련 라인: {}\n",
+                issue.line_evidence().join(", ")
+            ));
+            out.push_str(&format!("- AI 표시: {}\n", AI_NOTICE));
             out.push_str(&format!("- 증거: {}\n\n", issue.detail));
         }
 
@@ -140,7 +171,7 @@ mod tests {
                 "spec_c/requirements.md".into(),
                 "spec_d/requirements.md".into(),
             ],
-            detail: "Requirement ID 'G-SFR-AUTH-001' is defined in 2 specs".into(),
+            detail: "Requirement ID 'G-SFR-AUTH-001' is defined in 2 specs: spec_c/requirements.md:15, spec_d/requirements.md:15".into(),
         }
     }
 
@@ -163,6 +194,25 @@ mod tests {
         let report = DiscoverReport::from_deterministic(vec![sample_issue()]);
         let text = report.render_text();
         assert!(text.contains("G-SFR-AUTH-001"));
+    }
+
+    #[test]
+    fn test_report_issue_contains_per_issue_ai_and_line_evidence() {
+        let report = DiscoverReport::from_deterministic(vec![sample_issue()]);
+        let text = report.render_text();
+
+        assert!(text.contains("- AI 표시: AI 생성"));
+        assert!(text.contains("- 관련 라인: spec_c/requirements.md:15, spec_d/requirements.md:15"));
+    }
+
+    #[test]
+    fn test_line_evidence_extracts_unique_locations() {
+        let report = DiscoverReport::from_deterministic(vec![sample_issue()]);
+
+        assert_eq!(
+            report.issues[0].line_evidence(),
+            vec!["spec_c/requirements.md:15", "spec_d/requirements.md:15"]
+        );
     }
 
     #[test]
