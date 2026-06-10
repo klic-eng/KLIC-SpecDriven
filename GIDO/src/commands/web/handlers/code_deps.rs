@@ -42,7 +42,7 @@ pub async fn code_dependencies_handler(
 ) -> Result<Json<CodeDepsResponse>, StatusCode> {
     // 스펙 디렉토리 찾기
     let specs_dir = super::super::helpers::find_specs_dir().ok_or(StatusCode::NOT_FOUND)?;
-    let spec_path = specs_dir.join(&id);
+    let spec_path = spec_dir_path(&specs_dir, &id)?;
 
     if !spec_path.exists() {
         return Err(StatusCode::NOT_FOUND);
@@ -84,6 +84,22 @@ pub async fn code_dependencies_handler(
 
 fn current_dir_or_dot() -> PathBuf {
     std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
+}
+
+fn spec_dir_path(specs_dir: &StdPath, id: &str) -> Result<PathBuf, StatusCode> {
+    if id.is_empty() || id.starts_with('/') || id.starts_with('\\') || id.contains('\\') {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    let mut path = specs_dir.to_path_buf();
+    for segment in id.split('/') {
+        if segment.is_empty() || segment == "." || segment.contains("..") {
+            return Err(StatusCode::BAD_REQUEST);
+        }
+        path.push(segment);
+    }
+
+    Ok(path)
 }
 
 /// requirements.md에서 프로젝트 경로 추출
@@ -325,6 +341,27 @@ mod tests {
     #[test]
     fn current_dir_or_dot_returns_a_usable_path() {
         assert!(!current_dir_or_dot().as_os_str().is_empty());
+    }
+
+    #[test]
+    fn spec_dir_path_rejects_path_traversal_segments() {
+        let base = StdPath::new("/tmp/specs");
+
+        assert!(spec_dir_path(base, "../outside").is_err());
+        assert!(spec_dir_path(base, "spec/../../outside").is_err());
+        assert!(spec_dir_path(base, "/absolute").is_err());
+        assert!(spec_dir_path(base, r"spec\phase").is_err());
+        assert!(spec_dir_path(base, "spec//phase").is_err());
+    }
+
+    #[test]
+    fn spec_dir_path_accepts_plain_ids() {
+        let base = StdPath::new("/tmp/specs");
+
+        assert_eq!(
+            spec_dir_path(base, "spec-a").expect("id should be accepted"),
+            base.join("spec-a")
+        );
     }
 }
 
