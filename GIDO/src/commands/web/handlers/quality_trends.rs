@@ -46,6 +46,38 @@ pub struct TrendSummary {
     pub trend: String, // "improving", "declining", "stable"
 }
 
+fn build_trend_summary(
+    spec_id: String,
+    days: u64,
+    snapshots: Vec<QualitySnapshot>,
+) -> Option<TrendSummary> {
+    let earliest_score = snapshots.first()?.trust_score;
+    let latest_score = snapshots.last()?.trust_score;
+    let change_percent = if earliest_score > 0.0 {
+        ((latest_score - earliest_score) / earliest_score) * 100.0
+    } else {
+        0.0
+    };
+
+    let trend = if change_percent > 5.0 {
+        "improving".to_string()
+    } else if change_percent < -5.0 {
+        "declining".to_string()
+    } else {
+        "stable".to_string()
+    };
+
+    Some(TrendSummary {
+        spec_id,
+        period_days: days,
+        snapshots,
+        latest_score,
+        earliest_score,
+        change_percent,
+        trend,
+    })
+}
+
 /// Quality Trends 핸들러 with caching
 pub async fn get_quality_trends(
     Query(query): Query<TrendsQuery>,
@@ -117,35 +149,9 @@ pub async fn get_quality_trends(
             })
             .collect();
 
-        if filtered.is_empty() {
-            continue;
+        if let Some(summary) = build_trend_summary(spec_id, days, filtered) {
+            summaries.push(summary);
         }
-
-        let earliest_score = filtered.first().unwrap().trust_score;
-        let latest_score = filtered.last().unwrap().trust_score;
-        let change_percent = if earliest_score > 0.0 {
-            ((latest_score - earliest_score) / earliest_score) * 100.0
-        } else {
-            0.0
-        };
-
-        let trend = if change_percent > 5.0 {
-            "improving".to_string()
-        } else if change_percent < -5.0 {
-            "declining".to_string()
-        } else {
-            "stable".to_string()
-        };
-
-        summaries.push(TrendSummary {
-            spec_id,
-            period_days: days,
-            snapshots: filtered.clone(),
-            latest_score,
-            earliest_score,
-            change_percent,
-            trend,
-        });
     }
 
     summaries.sort_by(|a, b| b.spec_id.cmp(&a.spec_id));
@@ -215,4 +221,43 @@ pub struct QualityScores {
     pub u_std: f64,
     pub s_sec: f64,
     pub t_cov: f64,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn snapshot(score: f64) -> QualitySnapshot {
+        QualitySnapshot {
+            date: "2026-01-01T00:00:00Z".to_string(),
+            timestamp: 1_767_225_600,
+            spec_id: "quality-spec".to_string(),
+            trust_score: score,
+            t_map: score,
+            r_syntax: score,
+            u_std: score,
+            s_sec: score,
+            t_cov: score,
+        }
+    }
+
+    #[test]
+    fn build_trend_summary_returns_none_for_empty_snapshots() {
+        assert!(build_trend_summary("quality-spec".to_string(), 30, vec![]).is_none());
+    }
+
+    #[test]
+    fn build_trend_summary_uses_first_and_last_scores() {
+        let summary = build_trend_summary(
+            "quality-spec".to_string(),
+            30,
+            vec![snapshot(50.0), snapshot(60.0)],
+        )
+        .expect("non-empty snapshots should create summary");
+
+        assert_eq!(summary.earliest_score, 50.0);
+        assert_eq!(summary.latest_score, 60.0);
+        assert_eq!(summary.change_percent, 20.0);
+        assert_eq!(summary.trend, "improving");
+    }
 }
