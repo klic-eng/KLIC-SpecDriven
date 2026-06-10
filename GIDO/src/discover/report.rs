@@ -35,6 +35,8 @@ impl DiscoverReport {
                 kind_label: match i.kind {
                     IssueKind::DuplicateReqId => "duplicate-requirement-id".into(),
                     IssueKind::ConflictingSource => "conflicting-source-of-truth".into(),
+                    IssueKind::TierInconsistency => "tier-inconsistency".into(),
+                    IssueKind::DeadlineMismatch => "deadline-mismatch".into(),
                 },
                 affected_specs: i.affected_specs,
                 detail: i.detail,
@@ -81,7 +83,10 @@ impl DiscoverReport {
                     IssueSource::Llm => "LLM 발견",
                 }
             ));
-            out.push_str(&format!("- 관련 스펙: {}\n", issue.affected_specs.join(", ")));
+            out.push_str(&format!(
+                "- 관련 스펙: {}\n",
+                issue.affected_specs.join(", ")
+            ));
             out.push_str(&format!("- 증거: {}\n\n", issue.detail));
         }
 
@@ -106,7 +111,10 @@ mod tests {
     fn sample_issue() -> DetectedIssue {
         DetectedIssue {
             kind: IssueKind::DuplicateReqId,
-            affected_specs: vec!["spec_c/requirements.md".into(), "spec_d/requirements.md".into()],
+            affected_specs: vec![
+                "spec_c/requirements.md".into(),
+                "spec_d/requirements.md".into(),
+            ],
             detail: "Requirement ID 'G-SFR-AUTH-001' is defined in 2 specs".into(),
         }
     }

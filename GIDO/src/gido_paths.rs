@@ -84,9 +84,7 @@ fn find_gido_root() -> Option<PathBuf> {
             1 // Lowest priority: has GIDO CLI structure (might be the CLI itself)
         };
 
-        // Debug logging (remove in production)
-        #[cfg(debug_assertions)]
-        {
+        if std::env::var_os("GIDO_DEBUG_PATHS").is_some() {
             eprintln!(
                 "DEBUG: candidate={} spec_count={} has_gido_structure={} score={}",
                 candidate.display(),

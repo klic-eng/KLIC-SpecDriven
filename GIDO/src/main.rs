@@ -51,13 +51,7 @@ fn main() {
         },
     });
 
-    // Hook 커맨드는 로고 출력 안함 (JSON 출력만)
-    if !matches!(
-        command,
-        cli::Commands::Project {
-            action: crate::commands::project::ProjectAction::Workflow { .. }
-        }
-    ) {
+    if should_print_logo(&command) {
         cli::print_logo();
     }
 
@@ -152,4 +146,15 @@ fn run_match(command: cli::Commands) {
         eprintln!("{} {}", "오류:".red().bold(), e);
         std::process::exit(1);
     }
+}
+
+fn should_print_logo(command: &cli::Commands) -> bool {
+    !matches!(
+        command,
+        cli::Commands::Project {
+            action: crate::commands::project::ProjectAction::Workflow { .. }
+        } | cli::Commands::Analyze {
+            action: crate::commands::analyze::AnalyzeAction::Discover { json: true, .. }
+        }
+    )
 }

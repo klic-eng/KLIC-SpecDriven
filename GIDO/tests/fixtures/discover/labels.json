@@ -9,6 +9,16 @@
       "kind": "conflicting_source",
       "specs": ["conflict_source/spec_a", "conflict_source/spec_b"],
       "description": "DATABASE_URL has conflicting values: postgres://prod-a.db vs mysql://staging-b.db (K-INV-001)"
+    },
+    {
+      "kind": "tier_inconsistency",
+      "specs": ["tier_inconsistency/spec_mvp", "tier_inconsistency/spec_rfp"],
+      "description": "checkout-core is MVP but explicitly depends on future-identity, which is RFP"
+    },
+    {
+      "kind": "deadline_mismatch",
+      "specs": ["deadline_mismatch/spec_release_a", "deadline_mismatch/spec_release_b"],
+      "description": "release_m1_deadline has conflicting dates: 2026-07-01 vs 2026-08-15"
     }
   ]
 }

@@ -57,7 +57,7 @@ fn cpu_usage_estimate() -> f32 {
             .and_then(|s| s.trim().parse::<f32>().ok())
             .unwrap_or(1.0)
             .max(1.0);
-        return ((load / cpus) * 100.0).clamp(0.0, 100.0);
+        ((load / cpus) * 100.0).clamp(0.0, 100.0)
     }
 
     #[cfg(target_os = "linux")]
@@ -70,7 +70,7 @@ fn cpu_usage_estimate() -> f32 {
             .map(|n| n.get() as f32)
             .unwrap_or(1.0)
             .max(1.0);
-        return ((load / cpus) * 100.0).clamp(0.0, 100.0);
+        ((load / cpus) * 100.0).clamp(0.0, 100.0)
     }
 
     #[cfg(not(any(target_os = "macos", target_os = "linux")))]
@@ -106,7 +106,7 @@ fn memory_usage() -> (u64, u64, f32) {
         let used_pages = pages("Pages active")
             + pages("Pages wired down")
             + pages("Pages occupied by compressor");
-        return memory_tuple(used_pages.saturating_mul(page_size), total_bytes);
+        memory_tuple(used_pages.saturating_mul(page_size), total_bytes)
     }
 
     #[cfg(target_os = "linux")]
@@ -122,7 +122,7 @@ fn memory_usage() -> (u64, u64, f32) {
         };
         let total = kb("MemTotal:").saturating_mul(1024);
         let available = kb("MemAvailable:").saturating_mul(1024);
-        return memory_tuple(total.saturating_sub(available), total);
+        memory_tuple(total.saturating_sub(available), total)
     }
 
     #[cfg(not(any(target_os = "macos", target_os = "linux")))]

@@ -221,59 +221,99 @@ fn handle_discover(rounds: usize, json: bool, verbose: bool) -> Result<(), Strin
     use gido::gido_paths;
     use gido::llm::LlmClient;
 
-    println!("{}", "\n═══════════════════════════════════════════════════════════════".cyan());
-    println!("{}", "  gido analyze discover — TIDE 기반 스펙 교차 발견".cyan().bold());
-    println!("{}", "═══════════════════════════════════════════════════════════════".cyan());
-    println!();
+    if !json {
+        println!(
+            "{}",
+            "\n═══════════════════════════════════════════════════════════════".cyan()
+        );
+        println!(
+            "{}",
+            "  gido analyze discover — TIDE 기반 스펙 교차 발견"
+                .cyan()
+                .bold()
+        );
+        println!(
+            "{}",
+            "═══════════════════════════════════════════════════════════════".cyan()
+        );
+        println!();
+    }
 
     // 1. 전체 스펙 인덱스 빌드
     let specs_dir = gido_paths::specs_dir();
-    if verbose {
+    if verbose && !json {
         println!("  {} 스펙 인덱싱: {:?}", "→".cyan(), specs_dir);
     }
     let index = SpecIndex::build(&specs_dir)?;
-    println!("  {} {} 스펙 로드 완료", "✓".green(), index.entries.len());
+    if !json {
+        println!("  {} {} 스펙 로드 완료", "✓".green(), index.entries.len());
+    }
 
     // 2. Thought Template 로드
     let template_dir = gido_paths::gido_dir().join("plugins/gido/templates/tide");
     let templates = if template_dir.exists() {
         let t = load_templates(&template_dir)?;
-        println!("  {} {} 템플릿 로드 완료", "✓".green(), t.len());
+        if !json {
+            println!("  {} {} 템플릿 로드 완료", "✓".green(), t.len());
+        }
         t
     } else {
-        println!("  {} 템플릿 디렉토리 없음 ({:?}), 결정적 탐지만 수행", "⚠".yellow(), template_dir);
+        if !json {
+            println!(
+                "  {} 템플릿 디렉토리 없음 ({:?}), 결정적 탐지만 수행",
+                "⚠".yellow(),
+                template_dir
+            );
+        }
         Vec::new()
     };
 
     // 3. 결정적 선행 탐지 (LLM 없음)
     let deterministic = detect_deterministic(&index);
-    println!("  {} 결정적 탐지: {}개 이슈", "✓".green(), deterministic.len());
+    if !json {
+        println!(
+            "  {} 결정적 탐지: {}개 이슈",
+            "✓".green(),
+            deterministic.len()
+        );
+    }
 
     // 4. LLM 반복 발견 + veritas 필터
     let mut report = DiscoverReport::from_deterministic(deterministic.clone());
     if rounds > 0 {
         match LlmClient::from_env() {
             Ok(client) => {
-                if verbose {
+                if verbose && !json {
                     println!("  {} LLM 반복 발견 (최대 {} 라운드)", "→".cyan(), rounds);
                 }
-                let loop_result = run_discovery_loop(
-                    &client, &index, &templates, &deterministic, rounds,
-                )?;
+                let loop_result =
+                    run_discovery_loop(&client, &index, &templates, &deterministic, rounds)?;
                 let filtered = apply_veritas_filter(loop_result.issues);
-                let confirmed = filtered.iter().filter(|i| {
-                    matches!(i.verdict, gido::discover::report::Verdict::Confirmed)
-                }).count();
+                let confirmed = filtered
+                    .iter()
+                    .filter(|i| matches!(i.verdict, gido::discover::report::Verdict::Confirmed))
+                    .count();
                 let discarded = filtered.len() - confirmed;
-                println!(
-                    "  {} LLM 발견: {}개 confirmed, {}개 discarded ({} 라운드)",
-                    "✓".green(), confirmed, discarded, loop_result.rounds_run
-                );
+                if !json {
+                    println!(
+                        "  {} LLM 발견: {}개 confirmed, {}개 discarded ({} 라운드)",
+                        "✓".green(),
+                        confirmed,
+                        discarded,
+                        loop_result.rounds_run
+                    );
+                }
                 report.issues.extend(filtered);
                 report.round_count = loop_result.rounds_run;
             }
             Err(e) => {
-                println!("  {} LLM 사용 불가 ({}) — 결정적 탐지 결과만 출력", "⚠".yellow(), e);
+                if !json {
+                    println!(
+                        "  {} LLM 사용 불가 ({}) — 결정적 탐지 결과만 출력",
+                        "⚠".yellow(),
+                        e
+                    );
+                }
             }
         }
     }
@@ -294,7 +334,10 @@ fn handle_discover(rounds: usize, json: bool, verbose: bool) -> Result<(), Strin
                 })
             })
             .collect();
-        println!("{}", serde_json::to_string_pretty(&issues_json).unwrap_or_default());
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&issues_json).unwrap_or_default()
+        );
     } else {
         println!("\n{}", report.render_text());
     }

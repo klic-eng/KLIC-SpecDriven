@@ -111,9 +111,7 @@ fn format_system_time(t: SystemTime) -> String {
     let y1 = (rem / 365).min(3);
     rem -= y1 * 365;
     let year = y400 * 400 + y100 * 100 + y4 * 4 + y1 + 1970;
-    let leap = (y400 * 400 + y100 * 100 + y4 * 4 + y1 + 1970) % 4 == 0
-        && ((y400 * 400 + y100 * 100 + y4 * 4 + y1 + 1970) % 100 != 0
-            || (y400 * 400 + y100 * 100 + y4 * 4 + y1 + 1970) % 400 == 0);
+    let leap = year.is_multiple_of(4) && (!year.is_multiple_of(100) || year.is_multiple_of(400));
     let months = if leap {
         [31u64, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
     } else {

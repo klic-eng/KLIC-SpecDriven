@@ -35,7 +35,7 @@ fn main() {
     println!("cargo:warning=Building embedded web dashboard bundle");
     ensure_bun_available();
     ensure_web_dependencies(&web_dir);
-    run(&mut Command::new("bun")
+    run(Command::new("bun")
         .arg("run")
         .arg("build")
         .current_dir(&web_dir));

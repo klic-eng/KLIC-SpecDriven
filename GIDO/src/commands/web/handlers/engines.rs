@@ -382,7 +382,7 @@ fn build_sponte_dashboard() -> EngineDashboardResponse {
             asset(
                 "평가정의",
                 metrics,
-                format!("metric.toml / metric_definition.toml"),
+                "metric.toml / metric_definition.toml".to_string(),
             ),
         ],
         activity: activity_from_files(

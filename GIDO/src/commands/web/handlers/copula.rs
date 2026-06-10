@@ -502,9 +502,9 @@ fn project_graph(nodes: &[CopulaNode], edges: &[CopulaEdge]) -> GraphProjection 
     }
 }
 
-fn degree_map<'edge, 'node>(
+fn degree_map<'edge>(
     edges: &'edge [CopulaEdge],
-    node_ids: &HashSet<&'node str>,
+    node_ids: &HashSet<&str>,
 ) -> HashMap<&'edge str, usize> {
     let mut degree: HashMap<&str, usize> = HashMap::new();
     for edge in edges {
@@ -1051,7 +1051,7 @@ pub async fn get_clusters(
                 layout: layouts
                     .get(&community.id)
                     .cloned()
-                    .unwrap_or_else(|| ClusterLayout {
+                    .unwrap_or(ClusterLayout {
                         x: 0.0,
                         y: 0.0,
                         radius: CLUSTER_LAYOUT_BASE_RADIUS,

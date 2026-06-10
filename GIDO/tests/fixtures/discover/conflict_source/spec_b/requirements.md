@@ -12,6 +12,6 @@ status: "draft"
 
 ## 2. 기능 요구사항
 
-🟢 **[G-DAR-DB-001]** MVP
+🟢 **[G-DAR-DB-002]** MVP
 WHEN 시스템이 초기화되면
 시스템은 `DATABASE_URL=mysql://staging-b.db:3306/app`을 **MUST** 사용해야 한다

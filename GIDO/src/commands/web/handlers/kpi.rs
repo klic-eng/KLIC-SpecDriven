@@ -45,7 +45,7 @@ async fn generate_kpi_response(cache: Arc<ApiCache>) -> KpiResponse {
         .get("project")
         .await
         .and_then(|s| serde_json::from_str::<super::super::helpers::ProjectCompliance>(&s).ok())
-        .unwrap_or_else(|| super::super::helpers::calculate_project_compliance());
+        .unwrap_or_else(super::super::helpers::calculate_project_compliance);
     if let Ok(serialized) = serde_json::to_string(&compliance) {
         cache
             .compliance
