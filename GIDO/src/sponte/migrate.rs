@@ -5,17 +5,21 @@
 
 use crate::gido_paths;
 use crate::sponte::memvid_beliefs::SponteStore;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+
+fn sponte_parent_dir(sponte_path: &Path) -> Result<PathBuf, String> {
+    sponte_path
+        .parent()
+        .map(|p| p.to_path_buf())
+        .ok_or_else(|| format!("Sponte path has no parent: {}", sponte_path.display()))
+}
 
 /// Run Sponte mem.md → .sponte migration.
 ///
 /// Idempotent: if `.sponte` already exists with frames, returns Ok with count 0.
 pub fn migrate_sponte(track: &str) -> Result<usize, String> {
     let sponte_path = gido_paths::sponte_memvid(track).map_err(|e| e.to_string())?;
-    let sponte_dir = sponte_path
-        .parent()
-        .map(|p| p.to_path_buf())
-        .unwrap_or_else(|| PathBuf::from("."));
+    let sponte_dir = sponte_parent_dir(&sponte_path)?;
 
     // Ensure directory exists
     std::fs::create_dir_all(&sponte_dir).map_err(|e| e.to_string())?;
@@ -74,7 +78,7 @@ pub fn rollback_sponte(track: &str) -> Result<(), String> {
     }
 
     // Restore .bak file
-    let mem_md_path = sponte_path.parent().unwrap().join("mem.md");
+    let mem_md_path = sponte_parent_dir(&sponte_path)?.join("mem.md");
     let bak_path = mem_md_path.with_extension("md.bak");
     if bak_path.exists() {
         std::fs::rename(&bak_path, &mem_md_path)
@@ -94,6 +98,14 @@ mod tests {
         let sponte_dir = dir.path().join("sponte").join(track);
         std::fs::create_dir_all(&sponte_dir).unwrap();
         (dir, sponte_dir)
+    }
+
+    #[test]
+    fn sponte_parent_dir_errors_when_path_has_no_parent() {
+        let err = sponte_parent_dir(std::path::Path::new("/"))
+            .expect_err("root path should not have a parent");
+
+        assert!(err.contains("Sponte path has no parent"));
     }
 
     #[test]
