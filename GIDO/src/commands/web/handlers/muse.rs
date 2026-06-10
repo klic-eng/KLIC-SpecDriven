@@ -218,6 +218,80 @@ fn parse_memory_md_instincts(muse_dir: &std::path::Path) -> Vec<Instinct> {
     instincts
 }
 
+async fn load_instincts_from_store(store: &MuseStore) -> Result<Vec<Instinct>, StatusCode> {
+    let values: Vec<serde_json::Value> = store
+        .get_json_by_scope(ScopeRegistry::MUSE_INSTINCT)
+        .await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    let md_instincts = parse_memory_md_instincts(&muse_data_dir());
+    if values.is_empty() {
+        return Ok(md_instincts);
+    }
+
+    let confidence_map: HashMap<String, f64> = md_instincts
+        .iter()
+        .map(|i| (i.id.clone(), i.confidence))
+        .collect();
+
+    Ok(values
+        .into_iter()
+        .map(|val| instinct_from_value(val, &confidence_map))
+        .collect())
+}
+
+fn instinct_from_value(val: serde_json::Value, confidence_map: &HashMap<String, f64>) -> Instinct {
+    let id = val
+        .get("id")
+        .and_then(|i| i.as_str())
+        .unwrap_or("")
+        .to_string();
+    let raw_confidence = val
+        .get("confidence")
+        .and_then(|c| c.as_f64())
+        .unwrap_or(0.0);
+    let confidence = if raw_confidence == 0.0 {
+        *confidence_map.get(&id).unwrap_or(&0.0)
+    } else {
+        raw_confidence
+    };
+
+    Instinct {
+        id,
+        trigger: val
+            .get("trigger")
+            .and_then(|t| t.as_str())
+            .unwrap_or("")
+            .to_string(),
+        confidence,
+        domain: val
+            .get("domain")
+            .and_then(|d| d.as_str())
+            .unwrap_or("")
+            .to_string(),
+        action: val
+            .get("action")
+            .and_then(|a| a.as_str())
+            .unwrap_or("")
+            .to_string(),
+        evidence: val
+            .get("evidence")
+            .and_then(|e| e.as_str())
+            .unwrap_or("")
+            .to_string(),
+        created_at: val
+            .get("created_at")
+            .and_then(|t| t.as_str())
+            .map(str::to_string)
+            .unwrap_or_else(|| Utc::now().to_rfc3339()),
+        source: val
+            .get("source")
+            .and_then(|s| s.as_str())
+            .unwrap_or("auto_discovered")
+            .to_string(),
+    }
+}
+
 // ==================== Types ====================
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -682,75 +756,7 @@ pub async fn get_instincts(
     Extension(_cache): Extension<Arc<ApiCache>>,
     Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<Vec<Instinct>>, StatusCode> {
-    let values: Vec<serde_json::Value> = store
-        .get_json_by_scope(ScopeRegistry::MUSE_INSTINCT)
-        .await
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-
-    // Build confidence lookup from memory.md for enrichment
-    let md_instincts = parse_memory_md_instincts(&muse_data_dir());
-    let confidence_map: HashMap<String, f64> = md_instincts
-        .iter()
-        .map(|i| (i.id.clone(), i.confidence))
-        .collect();
-
-    let mut instincts: Vec<Instinct> = if values.is_empty() {
-        md_instincts
-    } else {
-        values
-            .into_iter()
-            .map(|val| {
-                let id = val
-                    .get("id")
-                    .and_then(|i| i.as_str())
-                    .unwrap_or("")
-                    .to_string();
-                let raw_confidence = val
-                    .get("confidence")
-                    .and_then(|c| c.as_f64())
-                    .unwrap_or(0.0);
-                let confidence = if raw_confidence == 0.0 {
-                    *confidence_map.get(&id).unwrap_or(&0.0)
-                } else {
-                    raw_confidence
-                };
-                Instinct {
-                    id,
-                    trigger: val
-                        .get("trigger")
-                        .and_then(|t| t.as_str())
-                        .unwrap_or("")
-                        .to_string(),
-                    confidence,
-                    domain: val
-                        .get("domain")
-                        .and_then(|d| d.as_str())
-                        .unwrap_or("")
-                        .to_string(),
-                    action: val
-                        .get("action")
-                        .and_then(|a| a.as_str())
-                        .unwrap_or("")
-                        .to_string(),
-                    evidence: val
-                        .get("evidence")
-                        .and_then(|e| e.as_str())
-                        .unwrap_or("")
-                        .to_string(),
-                    created_at: val
-                        .get("created_at")
-                        .and_then(|t| t.as_str())
-                        .unwrap_or(&Utc::now().to_rfc3339())
-                        .to_string(),
-                    source: val
-                        .get("source")
-                        .and_then(|s| s.as_str())
-                        .unwrap_or("auto_discovered")
-                        .to_string(),
-                }
-            })
-            .collect()
-    };
+    let mut instincts = load_instincts_from_store(&store).await?;
 
     // Apply domain filter
     if let Some(ref domain) = filter.domain {
@@ -769,11 +775,16 @@ pub async fn get_instincts(
 
 /// 본능 상세 조회
 pub async fn get_instinct(
-    Path(_id): Path<String>,
+    Path(id): Path<String>,
     Extension(_cache): Extension<Arc<ApiCache>>,
+    Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<Instinct>, StatusCode> {
-    // TODO: 실제 MUSE 본능 저장소와 연동
-    Err(StatusCode::NOT_FOUND)
+    load_instincts_from_store(&store)
+        .await?
+        .into_iter()
+        .find(|instinct| instinct.id == id)
+        .map(Json)
+        .ok_or(StatusCode::NOT_FOUND)
 }
 
 /// 본능 내보내기
@@ -1386,5 +1397,40 @@ mod tests {
         let time = UNIX_EPOCH + Duration::from_secs(42);
 
         assert_eq!(unix_timestamp_seconds(time), 42);
+    }
+
+    #[test]
+    fn instinct_from_value_uses_memory_confidence_fallback() {
+        let mut confidence_map = HashMap::new();
+        confidence_map.insert("instinct_auth".to_string(), 0.87);
+        let value = serde_json::json!({
+            "id": "instinct_auth",
+            "trigger": "auth failure",
+            "domain": "security",
+            "action": "check auth flow",
+            "evidence": "3 occurrences",
+            "created_at": "2026-01-01T00:00:00Z",
+            "source": "imported"
+        });
+
+        let instinct = instinct_from_value(value, &confidence_map);
+
+        assert_eq!(instinct.id, "instinct_auth");
+        assert_eq!(instinct.confidence, 0.87);
+        assert_eq!(instinct.domain, "security");
+    }
+
+    #[test]
+    fn instinct_from_value_prefers_explicit_confidence() {
+        let mut confidence_map = HashMap::new();
+        confidence_map.insert("instinct_auth".to_string(), 0.87);
+        let value = serde_json::json!({
+            "id": "instinct_auth",
+            "confidence": 0.42
+        });
+
+        let instinct = instinct_from_value(value, &confidence_map);
+
+        assert_eq!(instinct.confidence, 0.42);
     }
 }
