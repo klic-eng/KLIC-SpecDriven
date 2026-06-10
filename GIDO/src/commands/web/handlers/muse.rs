@@ -171,6 +171,66 @@ fn parse_memory_md_patterns(muse_dir: &std::path::Path) -> Vec<Pattern> {
     patterns
 }
 
+async fn load_patterns_from_store(store: &MuseStore) -> Result<Vec<Pattern>, StatusCode> {
+    let values: Vec<serde_json::Value> = store
+        .get_json_by_scope(ScopeRegistry::MUSE_PATTERN)
+        .await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    let md_patterns = parse_memory_md_patterns(&muse_data_dir());
+    if values.is_empty() {
+        return Ok(md_patterns);
+    }
+
+    let confidence_map: HashMap<String, f64> = md_patterns
+        .iter()
+        .map(|p| (p.id.clone(), p.confidence))
+        .collect();
+
+    Ok(values
+        .into_iter()
+        .map(|val| pattern_from_value(val, &confidence_map))
+        .collect())
+}
+
+fn pattern_from_value(val: serde_json::Value, confidence_map: &HashMap<String, f64>) -> Pattern {
+    let id = val
+        .get("id")
+        .and_then(|i| i.as_str())
+        .unwrap_or("")
+        .to_string();
+    let raw_confidence = val
+        .get("confidence")
+        .and_then(|c| c.as_f64())
+        .unwrap_or(0.0);
+    let confidence = if raw_confidence == 0.0 {
+        *confidence_map.get(&id).unwrap_or(&0.0)
+    } else {
+        raw_confidence
+    };
+
+    Pattern {
+        id,
+        pattern: val
+            .get("description")
+            .and_then(|d| d.as_str())
+            .unwrap_or("")
+            .to_string(),
+        confidence,
+        count: val.get("occurrences").and_then(|o| o.as_i64()).unwrap_or(0),
+        domain: val
+            .get("domain")
+            .and_then(|d| d.as_str())
+            .unwrap_or("")
+            .to_string(),
+        created_at: val
+            .get("created_at")
+            .and_then(|t| t.as_str())
+            .unwrap_or("")
+            .to_string(),
+    }
+}
+
 /// Parse instinct rows from memory.md into Instinct objects.
 fn parse_memory_md_instincts(muse_dir: &std::path::Path) -> Vec<Instinct> {
     let memory_path = muse_dir.join("memory.md");
@@ -664,62 +724,7 @@ pub async fn get_patterns(
     Extension(_cache): Extension<Arc<ApiCache>>,
     Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<Vec<Pattern>>, StatusCode> {
-    let values: Vec<serde_json::Value> = store
-        .get_json_by_scope(ScopeRegistry::MUSE_PATTERN)
-        .await
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-
-    // Build confidence lookup from memory.md for enrichment
-    let md_patterns = parse_memory_md_patterns(&muse_data_dir());
-    let confidence_map: HashMap<String, f64> = md_patterns
-        .iter()
-        .map(|p| (p.id.clone(), p.confidence))
-        .collect();
-
-    let mut patterns: Vec<Pattern> = if values.is_empty() {
-        md_patterns
-    } else {
-        values
-            .into_iter()
-            .map(|val| {
-                let id = val
-                    .get("id")
-                    .and_then(|i| i.as_str())
-                    .unwrap_or("")
-                    .to_string();
-                let raw_confidence = val
-                    .get("confidence")
-                    .and_then(|c| c.as_f64())
-                    .unwrap_or(0.0);
-                // Enrich from memory.md when memvid returns 0.0
-                let confidence = if raw_confidence == 0.0 {
-                    *confidence_map.get(&id).unwrap_or(&0.0)
-                } else {
-                    raw_confidence
-                };
-                Pattern {
-                    id,
-                    pattern: val
-                        .get("description")
-                        .and_then(|d| d.as_str())
-                        .unwrap_or("")
-                        .to_string(),
-                    confidence,
-                    count: val.get("occurrences").and_then(|o| o.as_i64()).unwrap_or(0),
-                    domain: val
-                        .get("domain")
-                        .and_then(|d| d.as_str())
-                        .unwrap_or("")
-                        .to_string(),
-                    created_at: val
-                        .get("created_at")
-                        .and_then(|t| t.as_str())
-                        .unwrap_or("")
-                        .to_string(),
-                }
-            })
-            .collect()
-    };
+    let mut patterns = load_patterns_from_store(&store).await?;
 
     // Apply domain filter
     if let Some(ref domain) = filter.domain {
@@ -743,11 +748,16 @@ pub async fn get_patterns(
 
 /// 패턴 상세 조회
 pub async fn get_pattern(
-    Path(_id): Path<String>,
+    Path(id): Path<String>,
     Extension(_cache): Extension<Arc<ApiCache>>,
+    Extension(store): Extension<Arc<MuseStore>>,
 ) -> Result<Json<Pattern>, StatusCode> {
-    // TODO: 실제 MUSE 패턴 저장소와 연동
-    Err(StatusCode::NOT_FOUND)
+    load_patterns_from_store(&store)
+        .await?
+        .into_iter()
+        .find(|pattern| pattern.id == id)
+        .map(Json)
+        .ok_or(StatusCode::NOT_FOUND)
 }
 
 /// 본능 목록 조회
@@ -1397,6 +1407,39 @@ mod tests {
         let time = UNIX_EPOCH + Duration::from_secs(42);
 
         assert_eq!(unix_timestamp_seconds(time), 42);
+    }
+
+    #[test]
+    fn pattern_from_value_uses_memory_confidence_fallback() {
+        let mut confidence_map = HashMap::new();
+        confidence_map.insert("pattern_auth".to_string(), 0.91);
+        let value = serde_json::json!({
+            "id": "pattern_auth",
+            "description": "auth checks repeat",
+            "domain": "security",
+            "occurrences": 5,
+            "created_at": "2026-01-01T00:00:00Z"
+        });
+
+        let pattern = pattern_from_value(value, &confidence_map);
+
+        assert_eq!(pattern.id, "pattern_auth");
+        assert_eq!(pattern.confidence, 0.91);
+        assert_eq!(pattern.count, 5);
+    }
+
+    #[test]
+    fn pattern_from_value_prefers_explicit_confidence() {
+        let mut confidence_map = HashMap::new();
+        confidence_map.insert("pattern_auth".to_string(), 0.91);
+        let value = serde_json::json!({
+            "id": "pattern_auth",
+            "confidence": 0.51
+        });
+
+        let pattern = pattern_from_value(value, &confidence_map);
+
+        assert_eq!(pattern.confidence, 0.51);
     }
 
     #[test]
