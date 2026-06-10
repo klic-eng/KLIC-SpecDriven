@@ -14,6 +14,12 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 
+const REQUIREMENT_ID_PATTERN: &str = r"\*\*((G-(FUN|OPS|BIZ|DAT)|REQ|NFR|BIZ|DATA)-[A-Z0-9-]+)\*\*";
+
+fn compile_diff_regex(pattern: &str) -> Result<regex::Regex, regex::Error> {
+    regex::Regex::new(pattern)
+}
+
 /// Diff 액션
 #[derive(Subcommand, Clone)]
 pub enum DiffAction {
@@ -441,9 +447,29 @@ fn extract_req_ids(path: &str) -> Vec<String> {
 /// GIDO Style: G-FUN-*, G-OPS-*, G-BIZ-*, G-DAT-*
 /// Legacy: REQ-*, NFR-*, BIZ-*, DATA-*
 fn extract_req_ids_from_content(content: &str) -> Vec<String> {
-    let re =
-        regex::Regex::new(r"\*\*((G-(FUN|OPS|BIZ|DAT)|REQ|NFR|BIZ|DATA)-[A-Z0-9-]+)\*\*").unwrap();
+    let Ok(re) = compile_diff_regex(REQUIREMENT_ID_PATTERN) else {
+        return Vec::new();
+    };
     re.captures_iter(content)
         .map(|c| c[1].to_string())
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compile_diff_regex_reports_invalid_patterns() {
+        let err = compile_diff_regex("(").unwrap_err();
+
+        assert!(!err.to_string().is_empty());
+    }
+
+    #[test]
+    fn extract_req_ids_from_content_reads_gido_and_legacy_ids() {
+        let ids = extract_req_ids_from_content("**G-FUN-AUTH-001**\n**REQ-002**\nplain");
+
+        assert_eq!(ids, vec!["G-FUN-AUTH-001", "REQ-002"]);
+    }
 }
