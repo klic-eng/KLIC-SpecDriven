@@ -100,6 +100,21 @@ fn answers_to_value(
     serde_json::to_value(answers).map_err(|e| format!("Answers serialization failed: {}", e))
 }
 
+fn session_file_path(
+    sessions_dir: &std::path::Path,
+    id: &str,
+) -> Result<std::path::PathBuf, StatusCode> {
+    let is_safe_id = !id.is_empty()
+        && id
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || ch == '-' || ch == '_');
+    if !is_safe_id {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    Ok(sessions_dir.join(format!("{}.json", id)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -124,6 +139,24 @@ mod tests {
         let value = answers_to_value(answers).expect("answers should serialize");
 
         assert_eq!(value["goal"], "ship");
+    }
+
+    #[test]
+    fn session_file_path_rejects_path_traversal_ids() {
+        let base = std::path::Path::new("/tmp/sessions");
+
+        assert!(session_file_path(base, "../outside").is_err());
+        assert!(session_file_path(base, "nested/session").is_err());
+        assert!(session_file_path(base, r"nested\session").is_err());
+    }
+
+    #[test]
+    fn session_file_path_accepts_plain_ids() {
+        let base = std::path::Path::new("/tmp/sessions");
+
+        let path = session_file_path(base, "plan-123").expect("plain id should be accepted");
+
+        assert_eq!(path, base.join("plan-123.json"));
     }
 }
 
@@ -181,7 +214,7 @@ pub async fn plan_session_detail_handler(
     Path(id): Path<String>,
 ) -> Result<Json<PlanSessionDetail>, StatusCode> {
     let sessions_dir = find_sessions_dir().ok_or(StatusCode::NOT_FOUND)?;
-    let session_path = sessions_dir.join(format!("{}.json", id));
+    let session_path = session_file_path(&sessions_dir, &id)?;
 
     if !session_path.exists() {
         return Err(StatusCode::NOT_FOUND);
@@ -248,7 +281,7 @@ pub async fn create_plan_session_handler(
         "answers": {}
     });
 
-    let session_path = sessions_dir.join(format!("{}.json", id));
+    let session_path = session_file_path(&sessions_dir, &id)?;
     std::fs::write(
         &session_path,
         session_to_pretty_json(&session).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?,
@@ -267,7 +300,7 @@ pub async fn update_plan_session_handler(
     Json(payload): Json<UpdatePlanSessionRequest>,
 ) -> Result<Json<PlanMutationResponse>, StatusCode> {
     let sessions_dir = find_sessions_dir().ok_or(StatusCode::NOT_FOUND)?;
-    let session_path = sessions_dir.join(format!("{}.json", id));
+    let session_path = session_file_path(&sessions_dir, &id)?;
 
     if !session_path.exists() {
         return Err(StatusCode::NOT_FOUND);
@@ -314,7 +347,7 @@ pub async fn delete_plan_session_handler(
     Path(id): Path<String>,
 ) -> Result<Json<PlanMutationResponse>, StatusCode> {
     let sessions_dir = find_sessions_dir().ok_or(StatusCode::NOT_FOUND)?;
-    let session_path = sessions_dir.join(format!("{}.json", id));
+    let session_path = session_file_path(&sessions_dir, &id)?;
 
     if !session_path.exists() {
         return Err(StatusCode::NOT_FOUND);
