@@ -16,6 +16,52 @@ use super::super::cache::ApiCache;
 use super::super::helpers::*;
 use super::super::types::*;
 
+fn spec_dir_path(specs_dir: &std::path::Path, id: &str) -> Result<std::path::PathBuf, StatusCode> {
+    if id.is_empty() || id.starts_with('/') || id.starts_with('\\') || id.contains('\\') {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    let mut path = specs_dir.to_path_buf();
+    for segment in id.split('/') {
+        if segment.is_empty() || segment == "." || segment.contains("..") {
+            return Err(StatusCode::BAD_REQUEST);
+        }
+        path.push(segment);
+    }
+
+    Ok(path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn spec_dir_path_rejects_path_traversal_segments() {
+        let base = std::path::Path::new("/tmp/specs");
+
+        assert!(spec_dir_path(base, "../outside").is_err());
+        assert!(spec_dir_path(base, "spec/../../outside").is_err());
+        assert!(spec_dir_path(base, "/absolute").is_err());
+        assert!(spec_dir_path(base, r"spec\phase").is_err());
+        assert!(spec_dir_path(base, "spec//phase").is_err());
+    }
+
+    #[test]
+    fn spec_dir_path_accepts_single_and_phase_ids() {
+        let base = std::path::Path::new("/tmp/specs");
+
+        assert_eq!(
+            spec_dir_path(base, "spec-a").expect("single id should be accepted"),
+            base.join("spec-a")
+        );
+        assert_eq!(
+            spec_dir_path(base, "spec-a/phase-b").expect("phase id should be accepted"),
+            base.join("spec-a").join("phase-b")
+        );
+    }
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // Search API 핸들러
 // ═══════════════════════════════════════════════════════════════════════════
@@ -193,7 +239,7 @@ fn highlight_ci(text: &str, query: &str) -> String {
 pub async fn diff_handler(Path(id): Path<String>) -> Result<Json<DiffResponse>, StatusCode> {
     // Git 로그 조회 (간단한 구현)
     let specs_dir = find_specs_dir().ok_or(StatusCode::NOT_FOUND)?;
-    let spec_path = specs_dir.join(&id).join("requirements.md");
+    let spec_path = spec_dir_path(&specs_dir, &id)?.join("requirements.md");
 
     if !spec_path.exists() {
         return Err(StatusCode::NOT_FOUND);
@@ -230,7 +276,7 @@ pub async fn export_handler(
     Query(query): Query<ExportQuery>,
 ) -> Result<Json<ExportResponse>, StatusCode> {
     let specs_dir = find_specs_dir().ok_or(StatusCode::NOT_FOUND)?;
-    let spec_path = specs_dir.join(&id);
+    let spec_path = spec_dir_path(&specs_dir, &id)?;
 
     if !spec_path.exists() {
         return Err(StatusCode::NOT_FOUND);
@@ -388,7 +434,7 @@ async fn impact_cached(
 
 async fn impact_internal(id: String) -> Result<Json<ImpactResponse>, StatusCode> {
     let specs_dir = find_specs_dir().ok_or(StatusCode::NOT_FOUND)?;
-    let spec_path = specs_dir.join(&id);
+    let spec_path = spec_dir_path(&specs_dir, &id)?;
 
     if !spec_path.exists() {
         return Err(StatusCode::NOT_FOUND);
