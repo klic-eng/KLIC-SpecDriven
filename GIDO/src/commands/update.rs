@@ -409,7 +409,10 @@ fn show_changelog(limit: usize) -> Result<(), Box<dyn std::error::Error>> {
             let path = entry.path();
 
             if path.extension().map(|e| e == "md").unwrap_or(false) {
-                let filename = path.file_stem().unwrap().to_string_lossy().to_string();
+                let Some(filename) = path.file_stem() else {
+                    continue;
+                };
+                let filename = filename.to_string_lossy().to_string();
 
                 // README 제외
                 if filename.to_lowercase() == "readme" {

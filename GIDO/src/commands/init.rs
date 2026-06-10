@@ -663,7 +663,10 @@ fn setup_unified_skill_links(
             for entry in entries.filter_map(|e| e.ok()) {
                 let src = entry.path();
                 if src.extension().is_some_and(|e| e == "sh") {
-                    let hook_name = src.file_stem().unwrap().to_string_lossy().to_string();
+                    let Some(hook_name) = src.file_stem() else {
+                        continue;
+                    };
+                    let hook_name = hook_name.to_string_lossy().to_string();
                     let dst = git_hooks_dst.join(&hook_name);
 
                     // 기존 파일/symlink 제거
