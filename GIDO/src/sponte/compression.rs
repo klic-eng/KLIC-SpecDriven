@@ -5,7 +5,18 @@ use std::sync::LazyLock;
 
 use super::mem::{Memory, PruneConfig};
 
-static ROUND_TAG_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[R\d+\]").unwrap());
+const ROUND_TAG_PATTERN: &str = r"\[R\d+\]";
+
+static ROUND_TAG_RE: LazyLock<Result<Regex, regex::Error>> =
+    LazyLock::new(|| compile_compression_regex(ROUND_TAG_PATTERN));
+
+fn compile_compression_regex(pattern: &str) -> Result<Regex, regex::Error> {
+    Regex::new(pattern)
+}
+
+fn round_tag_regex() -> Option<&'static Regex> {
+    ROUND_TAG_RE.as_ref().ok()
+}
 
 #[derive(Debug, Clone)]
 pub struct CompressionConfig {
@@ -107,7 +118,7 @@ impl MemoryCompressor {
 
         let mut compressed = memory.clone();
         let mut sections_compressed: Vec<String> = vec![];
-        let re = &*ROUND_TAG_RE;
+        let round_tag_re = round_tag_regex();
 
         // HEAD PROTECTION: confirmed_facts are never trimmed (always preserved)
         let head_preserved = compressed.confirmed_facts.len() == memory.confirmed_facts.len();
@@ -131,7 +142,9 @@ impl MemoryCompressor {
             .iter()
             .rev()
             .filter(|p| {
-                let clean = re.replace_all(p.trim(), "").trim().to_string();
+                let clean = round_tag_re
+                    .map(|re| re.replace_all(p.trim(), "").trim().to_string())
+                    .unwrap_or_else(|| p.trim().to_string());
                 seen.insert(clean)
             })
             .cloned()
@@ -187,6 +200,13 @@ mod tests {
         m.bad_patterns
             .extend((0..n_bad).map(|i| format!("[R1] bad pattern {i}")));
         m
+    }
+
+    #[test]
+    fn compile_compression_regex_reports_invalid_patterns() {
+        let err = compile_compression_regex("(").unwrap_err();
+
+        assert!(!err.to_string().is_empty());
     }
 
     #[test]
