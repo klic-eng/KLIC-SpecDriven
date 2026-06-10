@@ -102,10 +102,16 @@ fn spec_dir_path(specs_dir: &StdPath, id: &str) -> Result<PathBuf, StatusCode> {
     Ok(path)
 }
 
+fn compile_regex(pattern: &str) -> Result<regex::Regex, regex::Error> {
+    regex::Regex::new(pattern)
+}
+
 /// requirements.md에서 프로젝트 경로 추출
 fn extract_project_path(content: &str, spec_id: &str) -> PathBuf {
     // related_files 필드에서 첫 번째 경로 추출
-    let re = regex::Regex::new(r#"related_files:\s*\n\s*-\s*"([^"]+)""#).unwrap();
+    let Ok(re) = compile_regex(r#"related_files:\s*\n\s*-\s*"([^"]+)""#) else {
+        return spec_id.replace('-', "/").into();
+    };
     if let Some(caps) = re.captures(content) {
         let first_file = &caps[1];
         // 파일 경로에서 프로젝트 루트 추출 (예: src/main/java/... → 프로젝트 루트)
@@ -205,8 +211,12 @@ fn extract_file_imports(file_path: &StdPath, language: &str) -> Vec<CodeDependen
 
 /// Java import 추출
 fn extract_java_imports(content: &str) -> Vec<String> {
-    let re = regex::Regex::new(r#"import\s+static\s+([^{;]+);"#).unwrap();
-    let re_static = regex::Regex::new(r#"import\s+([^{;]+);"#).unwrap();
+    let Ok(re) = compile_regex(r#"import\s+static\s+([^{;]+);"#) else {
+        return Vec::new();
+    };
+    let Ok(re_static) = compile_regex(r#"import\s+([^{;]+);"#) else {
+        return Vec::new();
+    };
 
     let mut imports = HashSet::new();
 
@@ -237,9 +247,11 @@ fn extract_js_imports(content: &str) -> Vec<String> {
     let mut imports = HashSet::new();
 
     // import { ... } from '...'
-    let re1 =
-        regex::Regex::new(r#"import\s+(?:\{[^}]*\}|\*\s+as\s+\w+|\w+)\s+from\s+['"]([^'"]+)['"]"#)
-            .unwrap();
+    let Ok(re1) =
+        compile_regex(r#"import\s+(?:\{[^}]*\}|\*\s+as\s+\w+|\w+)\s+from\s+['"]([^'"]+)['"]"#)
+    else {
+        return Vec::new();
+    };
     for caps in re1.captures_iter(content) {
         if let Some(path) = caps.get(1) {
             let import_path = path.as_str();
@@ -253,7 +265,9 @@ fn extract_js_imports(content: &str) -> Vec<String> {
     }
 
     // require('...')
-    let re2 = regex::Regex::new(r#"require\(['"]([^'"]+)['"]\)"#).unwrap();
+    let Ok(re2) = compile_regex(r#"require\(['"]([^'"]+)['"]\)"#) else {
+        return imports.into_iter().collect();
+    };
     for caps in re2.captures_iter(content) {
         if let Some(path) = caps.get(1) {
             let import_path = path.as_str();
@@ -273,7 +287,9 @@ fn extract_python_imports(content: &str) -> Vec<String> {
     let mut imports = HashSet::new();
 
     // import xxx
-    let re1 = regex::Regex::new(r#"^import\s+([^\s#]+)"#).unwrap();
+    let Ok(re1) = compile_regex(r#"^import\s+([^\s#]+)"#) else {
+        return Vec::new();
+    };
     for caps in re1.captures_iter(content) {
         if let Some(module) = caps.get(1) {
             if let Some(name) = module.as_str().split('.').next_back() {
@@ -283,7 +299,9 @@ fn extract_python_imports(content: &str) -> Vec<String> {
     }
 
     // from xxx import yyy
-    let re2 = regex::Regex::new(r#"^from\s+([^\s#]+)\s+import"#).unwrap();
+    let Ok(re2) = compile_regex(r#"^from\s+([^\s#]+)\s+import"#) else {
+        return imports.into_iter().collect();
+    };
     for caps in re2.captures_iter(content) {
         if let Some(module) = caps.get(1) {
             if let Some(name) = module.as_str().split('.').next_back() {
@@ -297,7 +315,9 @@ fn extract_python_imports(content: &str) -> Vec<String> {
 
 /// Go import 추출
 fn extract_go_imports(content: &str) -> Vec<String> {
-    let re = regex::Regex::new(r#""(.*?)"#).unwrap();
+    let Ok(re) = compile_regex(r#""(.*?)"#) else {
+        return Vec::new();
+    };
     let mut imports = HashSet::new();
 
     let in_import = content
@@ -321,7 +341,9 @@ fn extract_go_imports(content: &str) -> Vec<String> {
         }
     } else {
         // single line
-        let re_single = regex::Regex::new(r#"import\s+"([^"]+)""#).unwrap();
+        let Ok(re_single) = compile_regex(r#"import\s+"([^"]+)""#) else {
+            return imports.into_iter().collect();
+        };
         for caps in re_single.captures_iter(content) {
             if let Some(path) = caps.get(1) {
                 if let Some(name) = path.as_str().split('/').next_back() {
@@ -362,6 +384,11 @@ mod tests {
             spec_dir_path(base, "spec-a").expect("id should be accepted"),
             base.join("spec-a")
         );
+    }
+
+    #[test]
+    fn compile_regex_reports_invalid_patterns() {
+        assert!(compile_regex("(").is_err());
     }
 }
 
