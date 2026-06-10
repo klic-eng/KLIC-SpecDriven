@@ -80,15 +80,34 @@ fn build_prompt(
         .entries
         .iter()
         .map(|e| {
-            let req_sample: Vec<&str> = e.req_ids.iter().take(10).map(|s| s.as_str()).collect();
+            let req_sample: Vec<String> = e
+                .req_ids
+                .iter()
+                .take(10)
+                .map(|id| {
+                    let line = e.req_id_lines.get(id).and_then(|lines| lines.first());
+                    format_line_ref(id, line.copied())
+                })
+                .collect();
             let more = if e.req_ids.len() > 10 {
                 format!(" ... (+{}개)", e.req_ids.len() - 10)
             } else {
                 String::new()
             };
-            let key_names: Vec<&str> = e.defined_keys.keys().map(|k| k.as_str()).collect();
+            let mut key_names: Vec<String> = e
+                .defined_keys
+                .keys()
+                .map(|key| format_line_ref(key, e.defined_key_lines.get(key).copied()))
+                .collect();
+            key_names.sort();
+            let mut dependencies: Vec<String> = e
+                .referenced_specs
+                .iter()
+                .map(|spec| format_line_ref(spec, e.referenced_spec_lines.get(spec).copied()))
+                .collect();
+            dependencies.sort();
             format!(
-                "스펙: {} (tier: {})\n  IDs({}개): {}{}\n  정의 키: {}",
+                "스펙: {} (tier: {})\n  IDs({}개): {}{}\n  정의 키: {}\n  의존 스펙: {}",
                 e.spec_id,
                 e.tier.as_deref().unwrap_or("unknown"),
                 e.req_ids.len(),
@@ -98,6 +117,11 @@ fn build_prompt(
                     "없음".into()
                 } else {
                     key_names.join(", ")
+                },
+                if dependencies.is_empty() {
+                    "없음".into()
+                } else {
+                    dependencies.join(", ")
                 },
             )
         })
@@ -137,7 +161,7 @@ fn build_prompt(
 ## 출력 형식 (각 이슈를 아래 형식으로 출력)
 ISSUE: <이슈 종류>
 SPECS: <관련 스펙 spec_id, 쉼표 구분>
-DETAIL: <구체적 증거 — 어떤 값/ID가 어느 스펙에서 충돌하는지>
+DETAIL: <구체적 증거 — 어떤 값/ID가 어느 스펙에서 충돌하는지, 반드시 requirements.md:<line> 형식의 관련 라인 포함>
 ---
 
 이전에 발견된 이슈와 중복되는 이슈는 출력하지 마세요.
@@ -148,6 +172,13 @@ DETAIL: <구체적 증거 — 어떤 값/ID가 어느 스펙에서 충돌하는�
         template_descriptions.join("\n\n"),
         prior_summary,
     )
+}
+
+fn format_line_ref(label: &str, line: Option<usize>) -> String {
+    match line {
+        Some(line) => format!("{label}@requirements.md:{line}"),
+        None => label.to_string(),
+    }
 }
 
 fn parse_llm_response(response: &str) -> Vec<ReportIssue> {
@@ -235,6 +266,20 @@ mod tests {
         let index = crate::discover::index::SpecIndex { entries: vec![] };
         let prompt = build_prompt(&index, &[], "", 0);
         assert!(prompt.contains("AI 생성"));
+    }
+
+    #[test]
+    fn test_build_prompt_includes_line_evidence_refs() {
+        let index = crate::discover::index::SpecIndex::build(
+            &std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/discover/duplicate_id"),
+        )
+        .unwrap();
+
+        let prompt = build_prompt(&index, &[], "", 0);
+
+        assert!(prompt.contains("G-SFR-AUTH-001@requirements.md:15"));
+        assert!(prompt.contains("requirements.md:<line>"));
     }
 
     #[test]

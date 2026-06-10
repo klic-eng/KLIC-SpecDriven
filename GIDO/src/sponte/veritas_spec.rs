@@ -8,10 +8,19 @@
 //!   - EARS-RFC (20): RFC keywords, WHEN patterns, requirement IDs, tier markers
 
 use std::path::Path;
+use std::sync::OnceLock;
 
 use regex::Regex;
 
 use super::metric::SpecWeights;
+
+const DISCOVERY_MIN_DETAIL_LEN: usize = 30;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DiscoveryEvidenceVerdict {
+    Confirmed,
+    Discarded(String),
+}
 
 /// Evaluate spec quality for the spec track.
 ///
@@ -56,6 +65,55 @@ pub fn evaluate_spec(
 
     let score = (weighted / total_weight) * 100.0;
     Ok(score.min(100.0))
+}
+
+/// Adversarial evidence gate for spec cross-discovery LLM findings.
+///
+/// Discovery findings are accepted only when they name a template/kind, point
+/// to affected specs, include enough concrete detail, and cite a line-level
+/// evidence location such as `requirements.md:42`.
+pub fn evaluate_discovery_evidence(
+    kind_label: &str,
+    affected_specs: &[String],
+    detail: &str,
+) -> DiscoveryEvidenceVerdict {
+    if kind_label.trim().is_empty() {
+        return DiscoveryEvidenceVerdict::Discarded(
+            "kind_label이 비어 있어 템플릿 판정 불가".into(),
+        );
+    }
+
+    if affected_specs.is_empty() {
+        return DiscoveryEvidenceVerdict::Discarded(
+            "affected_specs가 비어 있어 증거 불충분".into(),
+        );
+    }
+
+    if detail.trim().len() < DISCOVERY_MIN_DETAIL_LEN {
+        return DiscoveryEvidenceVerdict::Discarded(format!(
+            "detail이 너무 짧음 ({} chars < {} 최소)",
+            detail.trim().len(),
+            DISCOVERY_MIN_DETAIL_LEN
+        ));
+    }
+
+    if !has_line_evidence(detail) {
+        return DiscoveryEvidenceVerdict::Discarded(
+            "관련 라인 증거가 없음 (requirements.md:<line> 필요)".into(),
+        );
+    }
+
+    DiscoveryEvidenceVerdict::Confirmed
+}
+
+fn has_line_evidence(detail: &str) -> bool {
+    static LINE_EVIDENCE_RE: OnceLock<Regex> = OnceLock::new();
+    LINE_EVIDENCE_RE
+        .get_or_init(|| {
+            Regex::new(r"(?:requirements\.md|design\.md|tasks\.md|acceptance\.md):\d+\b")
+                .expect("valid discovery line evidence regex")
+        })
+        .is_match(detail)
 }
 
 fn score_structure(content: &str) -> u32 {
@@ -328,5 +386,40 @@ related:
     fn test_score_ears_rfc_full() {
         let content = "MUST MUST MUST SHALL SHALL SHOULD SHOULD MAY MAY MAY 반드시\nWHEN x WHEN y WHEN z\nG-SFR-TEST-001\n🟢 MVP";
         assert_eq!(score_ears_rfc(content), 20);
+    }
+
+    #[test]
+    fn test_discovery_evidence_confirms_line_level_detail() {
+        let specs = vec!["spec_a".to_string(), "spec_b".to_string()];
+        let verdict = evaluate_discovery_evidence(
+            "tier-inconsistency",
+            &specs,
+            "spec_a MVP depends on spec_b RFP at spec_a/requirements.md:13",
+        );
+
+        assert_eq!(verdict, DiscoveryEvidenceVerdict::Confirmed);
+    }
+
+    #[test]
+    fn test_discovery_evidence_discards_missing_line_reference() {
+        let specs = vec!["spec_a".to_string(), "spec_b".to_string()];
+        let verdict = evaluate_discovery_evidence(
+            "tier-inconsistency",
+            &specs,
+            "spec_a MVP depends on spec_b RFP without a line reference",
+        );
+
+        assert!(matches!(verdict, DiscoveryEvidenceVerdict::Discarded(_)));
+    }
+
+    #[test]
+    fn test_discovery_evidence_discards_missing_specs() {
+        let verdict = evaluate_discovery_evidence(
+            "conflicting-source-of-truth",
+            &[],
+            "DATABASE_URL differs between specs at spec_a/requirements.md:17",
+        );
+
+        assert!(matches!(verdict, DiscoveryEvidenceVerdict::Discarded(_)));
     }
 }

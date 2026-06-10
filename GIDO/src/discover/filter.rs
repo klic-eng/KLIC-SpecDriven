@@ -1,10 +1,9 @@
 use crate::discover::report::{IssueSource, ReportIssue, Verdict};
-
-const MIN_DETAIL_LEN: usize = 30;
+use crate::sponte::veritas_spec::{evaluate_discovery_evidence, DiscoveryEvidenceVerdict};
 
 /// Adversarial veritas filter.
 /// - Deterministic issues: always confirmed (already certain).
-/// - LLM issues: confirmed only if evidence is specific (detail ≥ 30 chars AND ≥1 affected spec).
+/// - LLM issues: confirmed only through `sponte::veritas_spec` evidence gating.
 pub fn apply_veritas_filter(issues: Vec<ReportIssue>) -> Vec<ReportIssue> {
     issues
         .into_iter()
@@ -12,31 +11,21 @@ pub fn apply_veritas_filter(issues: Vec<ReportIssue>) -> Vec<ReportIssue> {
             if issue.source == IssueSource::Deterministic {
                 // deterministic findings bypass filter — already certain
                 issue
-            } else if is_evidence_sufficient(&issue) {
-                issue
             } else {
-                let reason = discard_reason(&issue);
-                issue.verdict = Verdict::Discarded(reason);
+                match evaluate_discovery_evidence(
+                    &issue.kind_label,
+                    &issue.affected_specs,
+                    &issue.detail,
+                ) {
+                    DiscoveryEvidenceVerdict::Confirmed => {}
+                    DiscoveryEvidenceVerdict::Discarded(reason) => {
+                        issue.verdict = Verdict::Discarded(reason);
+                    }
+                }
                 issue
             }
         })
         .collect()
-}
-
-fn is_evidence_sufficient(issue: &ReportIssue) -> bool {
-    !issue.affected_specs.is_empty() && issue.detail.len() >= MIN_DETAIL_LEN
-}
-
-fn discard_reason(issue: &ReportIssue) -> String {
-    if issue.affected_specs.is_empty() {
-        "affected_specs가 비어 있어 증거 불충분".into()
-    } else {
-        format!(
-            "detail이 너무 짧음 ({} chars < {} 최소)",
-            issue.detail.len(),
-            MIN_DETAIL_LEN
-        )
-    }
 }
 
 #[cfg(test)]
@@ -57,7 +46,7 @@ mod tests {
     #[test]
     fn test_sufficient_evidence_confirmed() {
         let issues = vec![issue(
-            "G-SFR-AUTH-001 defined in spec_a and spec_b with different semantics",
+            "G-SFR-AUTH-001 defined in spec_a and spec_b at spec_a/requirements.md:15",
             vec!["spec_a", "spec_b"],
         )];
         let filtered = apply_veritas_filter(issues);
@@ -73,7 +62,10 @@ mod tests {
 
     #[test]
     fn test_no_specs_discarded() {
-        let issues = vec![issue("very detailed evidence string here clearly xyz", vec![])];
+        let issues = vec![issue(
+            "very detailed evidence string here clearly at spec_a/requirements.md:15",
+            vec![],
+        )];
         let filtered = apply_veritas_filter(issues);
         assert!(matches!(filtered[0].verdict, Verdict::Discarded(_)));
     }
