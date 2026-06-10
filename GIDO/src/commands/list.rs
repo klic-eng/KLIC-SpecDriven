@@ -15,6 +15,14 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+const FUNCTIONAL_REQUIREMENT_PATTERN: &str =
+    r"\*\*\[?(G-SFR|G-FUN|G-BIZ|G-SIR|G-DAR|G-ECR|REQ|BIZ)-[A-Z0-9-]+\]?\*\*";
+const NON_FUNCTIONAL_REQUIREMENT_PATTERN: &str = r"\*\*\[?(G-PER|G-SER|G-QUR|G-STR|G-COR|G-UIR|G-TER|G-PMR|G-PSR|G-SNR|G-BIR|G-OPS|G-DAT|NFR|DATA)-[A-Z0-9-]+\]?\*\*";
+
+fn compile_list_regex(pattern: &str) -> Result<Regex, regex::Error> {
+    Regex::new(pattern)
+}
+
 /// List 액션
 #[derive(Subcommand, Clone)]
 pub enum ListAction {
@@ -422,15 +430,14 @@ fn count_requirements(spec_path: &Path) -> (usize, usize) {
     let content = fs::read_to_string(&req_path).unwrap_or_default();
 
     // 기능 요구사항: G-SFR, G-FUN, G-BIZ, G-SIR, G-DAR, G-ECR, REQ, BIZ
-    let func_re =
-        Regex::new(r"\*\*\[?(G-SFR|G-FUN|G-BIZ|G-SIR|G-DAR|G-ECR|REQ|BIZ)-[A-Z0-9-]+\]?\*\*")
-            .unwrap();
+    let Ok(func_re) = compile_list_regex(FUNCTIONAL_REQUIREMENT_PATTERN) else {
+        return (0, 0);
+    };
     // 비기능 요구사항: G-PER, G-SER, G-QUR, G-STR, G-COR, G-UIR, G-TER,
     //                  G-PMR, G-PSR, G-SNR, G-BIR, G-OPS, G-DAT, NFR, DATA
-    let nfr_re = Regex::new(
-        r"\*\*\[?(G-PER|G-SER|G-QUR|G-STR|G-COR|G-UIR|G-TER|G-PMR|G-PSR|G-SNR|G-BIR|G-OPS|G-DAT|NFR|DATA)-[A-Z0-9-]+\]?\*\*",
-    )
-    .unwrap();
+    let Ok(nfr_re) = compile_list_regex(NON_FUNCTIONAL_REQUIREMENT_PATTERN) else {
+        return (0, 0);
+    };
 
     let req_count = func_re.find_iter(&content).count();
     let nfr_count = nfr_re.find_iter(&content).count();
@@ -613,5 +620,35 @@ fn calculate_completeness(specs: &[SpecInfo]) -> Completeness {
         design,
         tasks,
         overall,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn list_requirement_patterns_compile() {
+        assert!(compile_list_regex(FUNCTIONAL_REQUIREMENT_PATTERN).is_ok());
+        assert!(compile_list_regex(NON_FUNCTIONAL_REQUIREMENT_PATTERN).is_ok());
+    }
+
+    #[test]
+    fn compile_list_regex_reports_invalid_patterns() {
+        let err = compile_list_regex("(").unwrap_err();
+
+        assert!(!err.to_string().is_empty());
+    }
+
+    #[test]
+    fn count_requirements_counts_functional_and_nonfunctional_ids() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("requirements.md"),
+            "**[G-SFR-AUTH-001]**\n**G-SER-AUTH-001**\n",
+        )
+        .unwrap();
+
+        assert_eq!(count_requirements(dir.path()), (1, 1));
     }
 }
