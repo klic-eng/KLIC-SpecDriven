@@ -29,6 +29,21 @@ use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+const SYNC_REQUIREMENT_LINE_PATTERN: &str = r"\*\*\[((G-(SFR|DAR|INR|COR|PER|SER|TER|ACR|OPR|MNR|USR|SUR|FUN|OPS|BIZ|DAT)|REQ|NFR|BIZ|DATA)-[A-Z0-9-]+)\]\*\*\s*(MVP|Core\+?|Product\+?|RFP)?\s*\n?(.*)";
+const SYNC_REQUIREMENT_ID_PATTERN: &str = r"(G-(SFR|DAR|INR|COR|PER|SER|TER|ACR|OPR|MNR|USR|SUR|FUN|OPS|BIZ|DAT)|REQ|NFR|BIZ|DATA)-[A-Z0-9-]+";
+
+fn sync_regex(pattern: &str, label: &str) -> Result<Regex, String> {
+    Regex::new(pattern).map_err(|e| format!("{label} 정규식 컴파일 실패: {e}"))
+}
+
+fn requirement_line_regex() -> Result<Regex, String> {
+    sync_regex(SYNC_REQUIREMENT_LINE_PATTERN, "요구사항")
+}
+
+fn requirement_id_regex() -> Result<Regex, String> {
+    sync_regex(SYNC_REQUIREMENT_ID_PATTERN, "요구사항 ID")
+}
+
 /// Sync 액션
 #[derive(Subcommand, Clone)]
 pub enum SyncAction {
@@ -909,9 +924,7 @@ fn extract_requirements(spec_dir: &Path, name: &str) -> Result<Vec<Requirement>,
     // 12-카테고리 + Legacy 패턴 지원
     // 12-카테고리: G-SFR, G-DAR, G-INR, G-COR, G-PER, G-SER, G-TER, G-ACR, G-OPR, G-MNR, G-USR, G-SUR
     // Legacy: G-FUN, G-OPS, G-BIZ, G-DAT, REQ, NFR, BIZ, DATA
-    let re = Regex::new(
-        r"\*\*\[((G-(SFR|DAR|INR|COR|PER|SER|TER|ACR|OPR|MNR|USR|SUR|FUN|OPS|BIZ|DAT)|REQ|NFR|BIZ|DATA)-[A-Z0-9-]+)\]\*\*\s*(MVP|Core\+?|Product\+?|RFP)?\s*\n?(.*)"
-    ).unwrap();
+    let re = requirement_line_regex()?;
 
     let mut requirements = Vec::new();
 
@@ -942,9 +955,7 @@ fn scan_code_for_requirements(
     let id_pattern: HashSet<String> = requirements.iter().map(|r| r.id.clone()).collect();
 
     // 12-카테고리 + Legacy 패턴
-    let re = Regex::new(
-        r"(G-(SFR|DAR|INR|COR|PER|SER|TER|ACR|OPR|MNR|USR|SUR|FUN|OPS|BIZ|DAT)|REQ|NFR|BIZ|DATA)-[A-Z0-9-]+"
-    ).unwrap();
+    let re = requirement_id_regex()?;
 
     scan_directory_recursive(&path, &re, &id_pattern, &mut refs)?;
 
@@ -1041,7 +1052,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn json_pretty_string_serializes_constitution_result() {
+    fn requirement_regexes_match_expected_inputs() -> Result<(), String> {
+        let requirement_line = requirement_line_regex()?;
+        let requirement_id = requirement_id_regex()?;
+
+        assert!(requirement_line.is_match(
+            "**[G-SFR-AUTH-001]** MVP\nWHEN 사용자가 로그인하면 시스템은 MUST 토큰을 발급한다."
+        ));
+        assert!(requirement_id.is_match("src/auth.rs // G-SFR-AUTH-001"));
+
+        Ok(())
+    }
+
+    #[test]
+    fn json_pretty_string_serializes_constitution_result() -> Result<(), String> {
         let result = ConstitutionResult {
             specs_checked: 1,
             compliance_rate: 100.0,
@@ -1049,8 +1073,9 @@ mod tests {
             warnings: vec![],
         };
 
-        let json = json_pretty_string(&result).expect("constitution result should serialize");
+        let json = json_pretty_string(&result)?;
 
         assert!(json.contains("\"specs_checked\": 1"));
+        Ok(())
     }
 }
