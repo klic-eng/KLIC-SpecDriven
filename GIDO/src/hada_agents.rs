@@ -7,13 +7,21 @@ use crate::llm::zhipu::ZhipuClient;
 use lazy_static::lazy_static;
 use lru::LruCache;
 use std::num::NonZeroUsize;
-use std::sync::Mutex;
+use std::sync::{LockResult, Mutex, MutexGuard};
 use std::time::Duration;
 
 // LLM 캐시 (100개)
 lazy_static! {
     static ref AGENT_CACHE: Mutex<LruCache<String, AgentResponse>> =
         Mutex::new(LruCache::new(NonZeroUsize::new(100).unwrap()));
+}
+
+fn recover_mutex_guard<'a, T>(lock: LockResult<MutexGuard<'a, T>>) -> MutexGuard<'a, T> {
+    lock.unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+fn agent_cache() -> MutexGuard<'static, LruCache<String, AgentResponse>> {
+    recover_mutex_guard(AGENT_CACHE.lock())
 }
 
 /// 에이전트 실행 (캐시 포함 + 오프라인 폴백)
@@ -35,7 +43,7 @@ pub async fn execute_agent(request: &AgentRequest) -> Result<AgentResponse, Stri
 
     // 캐시 확인
     {
-        let mut cache = AGENT_CACHE.lock().unwrap();
+        let mut cache = agent_cache();
         if let Some(cached) = cache.get(&cache_key) {
             println!(
                 "    📦 캐시 적중: {} {}",
@@ -89,7 +97,7 @@ pub async fn execute_agent(request: &AgentRequest) -> Result<AgentResponse, Stri
 
     // 캐시 저장 (1시간 TTL)
     {
-        let mut cache = AGENT_CACHE.lock().unwrap();
+        let mut cache = agent_cache();
         cache.put(cache_key, response.clone());
     }
 
@@ -723,4 +731,26 @@ fn format_execution_plan(_strategies: &[Strategy], domino: &FirstDomino) -> Stri
 - 커버리지 기준 설정 (80% 목표, 100% 강제 아님)",
         domino.action
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::recover_mutex_guard;
+    use std::sync::{Arc, Mutex};
+
+    #[test]
+    fn recover_mutex_guard_keeps_cache_usable_after_poison() {
+        let cache = Arc::new(Mutex::new(1_u8));
+        let poisoned_cache = Arc::clone(&cache);
+
+        let _ = std::thread::spawn(move || {
+            let mut value = poisoned_cache.lock().expect("lock test cache");
+            *value = 2;
+            panic!("poison test cache");
+        })
+        .join();
+
+        let value = recover_mutex_guard(cache.lock());
+        assert_eq!(*value, 2);
+    }
 }

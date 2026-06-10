@@ -19,6 +19,10 @@ use std::time::Duration;
 
 use crate::muse::scope_index::ScopeIndex;
 
+const LOCK_RETRY_ATTEMPTS: u64 = 24;
+const LOCK_RETRY_BASE_DELAY_MS: u64 = 25;
+const LOCK_RETRY_MAX_DELAY_MS: u64 = 125;
+
 /// A single entry returned from memvid queries
 #[derive(Debug, Clone)]
 pub struct MemvidEntry {
@@ -437,17 +441,15 @@ where
     F: FnMut() -> Result<Memvid, E>,
     E: ToString,
 {
-    const ATTEMPTS: u64 = 8;
-
-    for attempt in 0..ATTEMPTS {
+    for attempt in 0..LOCK_RETRY_ATTEMPTS {
         match op() {
             Ok(mem) => return Ok(mem),
             Err(err) => {
                 let msg = err.to_string();
-                if !is_lock_busy_error(&msg) || attempt + 1 == ATTEMPTS {
+                if !is_lock_busy_error(&msg) || attempt + 1 == LOCK_RETRY_ATTEMPTS {
                     return Err(msg);
                 }
-                std::thread::sleep(Duration::from_millis(25 * (attempt + 1)));
+                std::thread::sleep(lock_retry_delay(attempt));
             }
         }
     }
@@ -463,16 +465,14 @@ fn retry_lock_busy_operation<T, F>(mut op: F) -> Result<T, String>
 where
     F: FnMut() -> Result<T, String>,
 {
-    const ATTEMPTS: u64 = 8;
-
-    for attempt in 0..ATTEMPTS {
+    for attempt in 0..LOCK_RETRY_ATTEMPTS {
         match op() {
             Ok(value) => return Ok(value),
             Err(msg) => {
-                if !is_lock_busy_error(&msg) || attempt + 1 == ATTEMPTS {
+                if !is_lock_busy_error(&msg) || attempt + 1 == LOCK_RETRY_ATTEMPTS {
                     return Err(msg);
                 }
-                std::thread::sleep(Duration::from_millis(25 * (attempt + 1)));
+                std::thread::sleep(lock_retry_delay(attempt));
             }
         }
     }
@@ -485,6 +485,10 @@ fn is_lock_busy_error(message: &str) -> bool {
         || message.contains("Failed to acquire Lockfile")
         || message.contains("Failed to acquire index lock")
         || message.contains("index writer unavailable")
+}
+
+fn lock_retry_delay(attempt: u64) -> Duration {
+    Duration::from_millis((LOCK_RETRY_BASE_DELAY_MS * (attempt + 1)).min(LOCK_RETRY_MAX_DELAY_MS))
 }
 
 /// Helper: build SearchRequest with common defaults
@@ -513,6 +517,7 @@ fn make_search_request(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::cell::Cell;
     use tempfile::TempDir;
 
     fn tmp_store() -> (TempDir, MuseStore) {
@@ -520,6 +525,24 @@ mod tests {
         let path = dir.path().join("test.muse");
         let store = MuseStore::create(path).unwrap();
         (dir, store)
+    }
+
+    #[test]
+    fn retry_lock_busy_operation_survives_extended_tantivy_writer_contention() {
+        let attempts = Cell::new(0_u64);
+
+        let result = retry_lock_busy_operation(|| {
+            let next = attempts.get() + 1;
+            attempts.set(next);
+            if next < 9 {
+                Err("Tantivy error: tantivy index writer unavailable".to_string())
+            } else {
+                Ok("ok")
+            }
+        });
+
+        assert_eq!(result.unwrap(), "ok");
+        assert_eq!(attempts.get(), 9);
     }
 
     #[tokio::test]
