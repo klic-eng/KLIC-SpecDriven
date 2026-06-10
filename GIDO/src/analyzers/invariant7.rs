@@ -9,6 +9,31 @@
 use regex::Regex;
 use std::collections::HashMap;
 
+const CONFIG_ASSIGNMENT_PATTERN: &str = r#"(?:const|let|var)\s+(\w+)\s*=\s*['""]"#;
+const CLASS_DECLARATION_PATTERN: &str = r"(?m)^(?:class|struct|impl)\s+(\w+)";
+const METHOD_DECLARATION_PATTERN: &str = r"(?:fn|def|function)\s+\w+\s*\(";
+const TRY_FINALLY_PATTERN: &str = r"try\s*\{.*?\}\s*finally\s*\{";
+const ROLLBACK_CALL_PATTERN: &str = r"(rollback|cleanup|restore|undo)\(";
+const TRANSACTION_CALL_PATTERN: &str = r"(?:update|delete|insert|write)\(";
+const GENERATE_NEW_ID_PATTERN: &str = r"generateNewId\(\)";
+const ID_PARAMETER_PATTERN: &str = r"(?:orderId|id|uuid|itemId)\s*[,\)]";
+const DUPLICATE_CHECK_PATTERN: &str = r"exists\(|duplicate|already";
+const COMMIT_MESSAGE_PATTERN: &str =
+    r#"git\s+commit\s+(?:-m|--message)[=\s]["']([^"']{1,500})["']"#;
+const ADR_REFERENCE_PATTERN: &str = r"ADR-\d{4}";
+const BREAKING_CHANGE_PATTERN: &str = r"BREAKING CHANGE";
+const DESIGN_DOCUMENT_PATTERN: &str = r"docs/.*\.md|DESIGN|RFC";
+
+fn compile_invariant_regex(pattern: &str) -> Result<Regex, regex::Error> {
+    Regex::new(pattern)
+}
+
+fn invariant_regex_is_match(pattern: &str, content: &str) -> bool {
+    compile_invariant_regex(pattern)
+        .map(|regex| regex.is_match(content))
+        .unwrap_or(false)
+}
+
 /// 불변성 위반 세부 정보
 #[derive(Debug, Clone)]
 pub struct ViolationDetail {
@@ -161,16 +186,17 @@ impl Invariant7Analyzer {
         let mut config_defs: HashMap<String, Vec<(usize, String)>> = HashMap::new();
 
         // 각 줄마다 설정 정의 감지
-        let config_re = Regex::new(r#"(?:const|let|var)\s+(\w+)\s*=\s*['""]"#).unwrap();
-        for (line_num, line) in content.lines().enumerate() {
-            // const DB_URL = "..."; 패턴
-            if let Some(cap) = config_re.captures(line) {
-                if let Some(key) = cap.get(1) {
-                    let key_str = key.as_str().to_string();
-                    config_defs
-                        .entry(key_str)
-                        .or_default()
-                        .push((line_num + 1, "const/let/var".to_string()));
+        if let Ok(config_re) = compile_invariant_regex(CONFIG_ASSIGNMENT_PATTERN) {
+            for (line_num, line) in content.lines().enumerate() {
+                // const DB_URL = "..."; 패턴
+                if let Some(cap) = config_re.captures(line) {
+                    if let Some(key) = cap.get(1) {
+                        let key_str = key.as_str().to_string();
+                        config_defs
+                            .entry(key_str)
+                            .or_default()
+                            .push((line_num + 1, "const/let/var".to_string()));
+                    }
                 }
             }
         }
@@ -214,8 +240,14 @@ impl Invariant7Analyzer {
     pub fn check_srp(content: &str) -> Inv002Result {
         let mut result = Inv002Result::default();
 
-        let class_re = Regex::new(r"(?m)^(?:class|struct|impl)\s+(\w+)").unwrap();
-        let method_re = Regex::new(r"(?:fn|def|function)\s+\w+\s*\(").unwrap();
+        let Ok(class_re) = compile_invariant_regex(CLASS_DECLARATION_PATTERN) else {
+            result.score = 1.0;
+            return result;
+        };
+        let Ok(method_re) = compile_invariant_regex(METHOD_DECLARATION_PATTERN) else {
+            result.score = 1.0;
+            return result;
+        };
 
         let lines: Vec<&str> = content.lines().collect();
         let total_lines = lines.len();
@@ -223,10 +255,14 @@ impl Invariant7Analyzer {
         // 클래스 경계를 라인 번호로 수집
         let mut class_ranges: Vec<(String, usize, usize)> = Vec::new();
         for cap in class_re.captures_iter(content) {
-            let m = cap.get(0).unwrap();
+            let Some(m) = cap.get(0) else {
+                continue;
+            };
+            let Some(class_name) = cap.get(1) else {
+                continue;
+            };
             let start_line = content[..m.start()].lines().count();
-            let class_name = cap.get(1).unwrap().as_str().to_string();
-            class_ranges.push((class_name, start_line, 0));
+            class_ranges.push((class_name.as_str().to_string(), start_line, 0));
         }
 
         // 각 클래스의 끝 라인 = 다음 클래스의 시작 - 1
@@ -276,7 +312,7 @@ impl Invariant7Analyzer {
         let method_patterns = ["get", "fetch", "load", "retrieve", "create", "add", "make"];
         for prefix in &method_patterns {
             let pattern = format!(r"(?:fn|def|function)\s+{}(\w+)\s*\(", prefix);
-            if let Ok(re) = Regex::new(&pattern) {
+            if let Ok(re) = compile_invariant_regex(&pattern) {
                 let mut methods = Vec::new();
                 for cap in re.captures_iter(content) {
                     if let Some(m) = cap.get(1) {
@@ -320,16 +356,12 @@ impl Invariant7Analyzer {
         let mut result = Inv004Result::default();
 
         // try-finally 패턴 검사
-        let try_finally_re = Regex::new(r"try\s*\{.*?\}\s*finally\s*\{").unwrap();
-        let rollback_re = Regex::new(r"(rollback|cleanup|restore|undo)\(").unwrap();
-
-        let has_try_finally = try_finally_re.is_match(content);
-        let has_rollback = rollback_re.is_match(content);
+        let has_try_finally = invariant_regex_is_match(TRY_FINALLY_PATTERN, content);
+        let has_rollback = invariant_regex_is_match(ROLLBACK_CALL_PATTERN, content);
 
         if !has_try_finally && !has_rollback {
             // 트랜잭션 패턴이 없는 경우만 위반
-            let tx_re = Regex::new(r"(?:update|delete|insert|write)\(").unwrap();
-            if tx_re.is_match(content) {
+            if invariant_regex_is_match(TRANSACTION_CALL_PATTERN, content) {
                 result.violations.push(ViolationDetail {
                     rule_id: "K-INV-004".to_string(),
                     severity: "CRITICAL".to_string(),
@@ -357,11 +389,8 @@ impl Invariant7Analyzer {
         let mut result = Inv005Result::default();
 
         // generateNewId() 사용 검사
-        let gen_id_re = Regex::new(r"generateNewId\(\)").unwrap();
-        let param_id_re = Regex::new(r"(?:orderId|id|uuid|itemId)\s*[,\)]").unwrap();
-
-        let has_gen_id = gen_id_re.is_match(content);
-        let has_param_id = param_id_re.is_match(content);
+        let has_gen_id = invariant_regex_is_match(GENERATE_NEW_ID_PATTERN, content);
+        let has_param_id = invariant_regex_is_match(ID_PARAMETER_PATTERN, content);
 
         // generateNewId()를 사용하면서 파라미터 ID가 있으면 문제
         if has_gen_id && has_param_id {
@@ -379,11 +408,7 @@ impl Invariant7Analyzer {
         }
 
         // 중복 요청 체크 검사
-        if !Regex::new(r"exists\(|duplicate|already")
-            .unwrap()
-            .is_match(content)
-            && has_gen_id
-        {
+        if !invariant_regex_is_match(DUPLICATE_CHECK_PATTERN, content) && has_gen_id {
             result.violations.push(ViolationDetail {
                 rule_id: "K-INV-005".to_string(),
                 severity: "HIGH".to_string(),
@@ -457,41 +482,38 @@ impl Invariant7Analyzer {
         let mut result = Inv007Result::default();
 
         // git commit -m "..." 또는 --message="..." 패턴만 검사 (일반 문자열은 제외)
-        let commit_re =
-            Regex::new(r#"git\s+commit\s+(?:-m|--message)[=\s]["']([^"']{1,500})["']"#).unwrap();
-        for cap in commit_re.captures_iter(content) {
-            if let Some(msg) = cap.get(1) {
-                let word_count = msg.as_str().split_whitespace().count();
-                if word_count < 10 {
-                    result.violations.push(ViolationDetail {
-                        rule_id: "K-INV-007".to_string(),
-                        severity: "HIGH".to_string(),
-                        line_number: None,
-                        description: format!(
-                            "Commit 메시지 부족: {} 단어 (최소 10 단어)",
-                            word_count
-                        ),
-                        snippet: Some(msg.as_str().to_string()),
-                    });
-                    result
-                        .missing_documentation
-                        .push("상세한 commit 메시지".to_string());
+        if let Ok(commit_re) = compile_invariant_regex(COMMIT_MESSAGE_PATTERN) {
+            for cap in commit_re.captures_iter(content) {
+                if let Some(msg) = cap.get(1) {
+                    let word_count = msg.as_str().split_whitespace().count();
+                    if word_count < 10 {
+                        result.violations.push(ViolationDetail {
+                            rule_id: "K-INV-007".to_string(),
+                            severity: "HIGH".to_string(),
+                            line_number: None,
+                            description: format!(
+                                "Commit 메시지 부족: {} 단어 (최소 10 단어)",
+                                word_count
+                            ),
+                            snippet: Some(msg.as_str().to_string()),
+                        });
+                        result
+                            .missing_documentation
+                            .push("상세한 commit 메시지".to_string());
+                    }
                 }
             }
         }
 
         // ADR 참조 확인 (BREAKING CHANGE 포함 시만 강제)
-        if !Regex::new(r"ADR-\d{4}").unwrap().is_match(content)
-            && Regex::new(r"BREAKING CHANGE").unwrap().is_match(content)
+        if !invariant_regex_is_match(ADR_REFERENCE_PATTERN, content)
+            && invariant_regex_is_match(BREAKING_CHANGE_PATTERN, content)
         {
             result.missing_documentation.push("ADR 문서".to_string());
         }
 
         // 설계 문서 참조 확인
-        if !Regex::new(r"docs/.*\.md|DESIGN|RFC")
-            .unwrap()
-            .is_match(content)
-        {
+        if !invariant_regex_is_match(DESIGN_DOCUMENT_PATTERN, content) {
             result.missing_documentation.push("설계 문서".to_string());
         }
 
@@ -507,6 +529,36 @@ impl Invariant7Analyzer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn invariant_regex_patterns_compile() {
+        let patterns = [
+            CONFIG_ASSIGNMENT_PATTERN,
+            CLASS_DECLARATION_PATTERN,
+            METHOD_DECLARATION_PATTERN,
+            TRY_FINALLY_PATTERN,
+            ROLLBACK_CALL_PATTERN,
+            TRANSACTION_CALL_PATTERN,
+            GENERATE_NEW_ID_PATTERN,
+            ID_PARAMETER_PATTERN,
+            DUPLICATE_CHECK_PATTERN,
+            COMMIT_MESSAGE_PATTERN,
+            ADR_REFERENCE_PATTERN,
+            BREAKING_CHANGE_PATTERN,
+            DESIGN_DOCUMENT_PATTERN,
+        ];
+
+        for pattern in patterns {
+            assert!(compile_invariant_regex(pattern).is_ok());
+        }
+    }
+
+    #[test]
+    fn compile_invariant_regex_reports_invalid_patterns() {
+        let err = compile_invariant_regex("(").unwrap_err();
+
+        assert!(!err.to_string().is_empty());
+    }
 
     #[test]
     fn test_inv001_duplicate_config() {
