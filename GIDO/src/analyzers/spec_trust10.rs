@@ -8,8 +8,108 @@
 //! T - Test-driven + Trackable: TDD, 요구사항 추적, tasks.md
 
 use regex::Regex;
+use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
+
+const SHORT_REQUIREMENT_ID_PATTERN: &str = r"G-[A-Z]{3}-\d{3}";
+const FLEX_REQUIREMENT_ID_PATTERN: &str = r"G-[A-Z\-]+-\d{3}";
+const REQUIREMENT_ID_PATTERN: &str = r"G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}";
+const TYPED_OR_SHORT_REQUIREMENT_ID_PATTERN: &str = r"(?:G-[A-Z]+-[A-Z]+-\d{3}|G-[A-Z]{3}-\d{3})";
+const ACCEPTANCE_CRITERIA_PATTERN: &str =
+    r"(?i)(AC-\d+|###\s*AC-|###\s*인수\s*조건|###\s*Acceptance)";
+const ACCEPTANCE_CRITERIA_SHORT_PATTERN: &str = r"(?i)(AC-\d+|###\s*AC-|###\s*인수)";
+const CHECKLIST_PATTERN: &str = r"- \[ \]|\- \[x\]";
+const TASK_CHECKLIST_PATTERN: &str = r"- \[[ x]\]";
+const COMPLETED_TASK_PATTERN: &str = r"- \[x\]";
+const TEST_TASK_PATTERN: &str = r"(?i)(테스트|test|QA|E2E|검증)";
+const GHERKIN_GIVEN_PATTERN: &str = r"(?i)\bGiven\b";
+const GHERKIN_WHEN_PATTERN: &str = r"(?i)\bWhen\b";
+const GHERKIN_THEN_PATTERN: &str = r"(?i)\bThen\b";
+const EXPECTED_RESULT_PATTERN: &str =
+    r"(?i)(기대\s*결과|Expected|예상\s*결과|결과값|Then.*한다|Then.*된다)";
+const EDGE_CASE_PATTERN: &str = r"(?i)(예외|에러|실패|Error|Exception|Fail|Edge\s*case|오류)";
+const BOUNDARY_CASE_PATTERN: &str = r"(?i)(유효하지\s*않|잘못된|최소|최대|초과|미만|경계|boundary|invalid|경과|시간\s*초과|null|undefined|빈\s*값)";
+const EARS_LINE_PATTERN: &str = r"(?i)\b(WHEN|SHALL|MUST|SHOULD|MAY)\b";
+const NUMBERED_SECTION_PATTERN: &str = r"(?m)^##\s+\d+\.";
+const RFC2119_PATTERN: &str = r"\*?\*?(MUST|SHALL|SHOULD|MAY|MUST NOT|SHALL NOT)\*?\*?";
+const TIER_MARKER_PATTERN: &str = r"[🟢🔵🟡🔴]";
+const MARKDOWN_TABLE_ROW_PATTERN: &str = r"^\|.*\|$";
+const SECURITY_REQUIREMENT_PATTERN: &str = r"G-SER-[A-Z]+-\d{3}";
+const RTM_TABLE_PATTERN: &str = r"\|\s*G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}";
+const RTM_SECTION_DESIGN_PATTERN: &str = r"(?i)(##\s+.*RTM|##\s+.*추적\s*표|##\s+.*Traceability)";
+const RTM_SECTION_REQUIREMENTS_PATTERN: &str = r"(?i)(##\s+.*RTM|##\s+.*추적\s*표)";
+const TASK_REQUIREMENT_REF_PATTERN: &str = r"Requirement:\s*G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}";
+const TASK_REQUIREMENT_LINK_PATTERN: &str = r"reqs:\s*\[.*G-[A-Z]+-\d+";
+const REQUIREMENT_SECTION_PATTERN: &str = r"(?i)##\s+.*요구사항";
+const PHASE_PATTERN: &str =
+    r"(?i)###?\s*Phase\s+\d|Phase\s+\d+:|##\s+(MVP|Core|Product|RFP)\s+(Tier)?";
+const RISK_ITEM_PATTERN: &str = r"(?i)(위험|리스크|Risk)\s*[:：|]|[-*]\s*(위험|리스크|Risk)";
+const TIER_ID_PATTERN: &str = r"##\s+(MVP|Core|Product|RFP)";
+const ISO_DATE_PATTERN: &str = r"\d{4}-\d{2}-\d{2}";
+const USER_STORY_PATTERN: &str = r"(?i)(User\s+Story|Feature:\s+\S|As\s+a\s+|Scenario:\s+\S)";
+const USER_ROLE_PATTERN: &str = r"(?i)(관리자|운영자|일반\s*사용자|관리\s*자|운영\s*자|Admin|Operator|End[- ]?User|관제\s*사|현장\s*담당자|승인\s*자|결재\s*자|PD|PM|QA|개발자|디자이너)";
+const TECH_CONTEXT_PATTERN: &str = r"(?i)(React|Vue|Angular|Next\.js|Svelte|Spring|Django|Flask|Express|NestJS|FastAPI|Laravel|\.NET|Rust|Go|Python|TypeScript|eGovFrame|전자정부)\s*(사용|도입|기반|으로|구현|적용|버전|v\d|프레임워크|Framework)";
+const STATUS_FIELD_PATTERN: &str = r"(?i)status\s*[:：]\s*\S+";
+const STATUS_CAPTURE_PATTERN: &str = r"(?i)status\s*[:：]\s*(\S+)";
+const TDD_SECTION_PATTERNS: &[&str] = &[
+    r"(?i)##\s*.*TDD",
+    r"(?i)##\s*.*테스트\s*주도",
+    r"(?i)##\s*.*test.?driven",
+    r"(?i)##\s*.*테스트\s*전략",
+    r"(?i)##\s*.*test\s*strategy",
+];
+const TDD_MENTION_PATTERN: &str =
+    r"(?i)(TDD|Test-driven|테스트 주도|단위 테스트|RED-GREEN-REFACTOR)";
+const RED_GREEN_REFACTOR_PATTERN: &str =
+    r"(?i)(red.?green.?refactor|RED.*GREEN.*REFACTOR|레드.?그린.?리팩터)";
+const TEST_FIRST_PATTERN: &str = r"(테스트\s*먼저|테스트\s*우선|테스트를\s*먼저\s*작성|write\s*test\s*first|test\s*first|실패하는\s*테스트\s*먼저)";
+const TDD_TOOL_PATTERN: &str =
+    r"(?i)(jest|vitest|pytest|junit|rspec|cypress|playwright|test.*runner|테스트\s*러너)";
+const UNIT_TEST_PATTERN: &str = r"(?i)(단위\s*테스트|unit\s*test|unit testing)";
+const INTEGRATION_TEST_PATTERN: &str = r"(?i)(통합\s*테스트|integration\s*test)";
+const E2E_TEST_PATTERN: &str = r"(?i)(e2e\s*테스트|end.?to.?end|인수\s*테스트|acceptance\s*test)";
+const TEST_PYRAMID_PATTERN: &str = r"(?i)(테스트\s*피라미드|test\s*pyramid|테스트\s*계층|test\s*layer|테스트\s*전략\s*표|test\s*strategy\s*table)";
+const COVERAGE_NUMBER_PATTERN: &str =
+    r"(\d+)\s*%.*커버리지|커버리지.*(\d+)\s*%|coverage.*(\d+)\s*%|(\d+)\s*%.*coverage";
+const COVERAGE_MENTION_PATTERN: &str =
+    r"(?i)(코드\s*커버리지|code\s*coverage|테스트\s*커버리지|test\s*coverage|목표\s*커버리지)";
+const TEST_REQUIREMENT_REF_PATTERN: &str =
+    r"(?i)(테스트|test|TC-|시나리오).*G-[A-Z]{3}-\d{3}|G-[A-Z]{3}-\d{3}.*(?:테스트|test|TC-)";
+const GHERKIN_WITH_ID_PATTERN: &str = r"(Given|When|Then).*(?:G-[A-Z]+-[A-Z]+-\d{3}|G-[A-Z]{3}-\d{3})|(?:G-[A-Z]+-[A-Z]+-\d{3}|G-[A-Z]{3}-\d{3}).*(?:Given|When|Then)";
+
+fn compile_spec_trust_regex(pattern: &str) -> Result<Regex, regex::Error> {
+    Regex::new(pattern)
+}
+
+fn spec_trust_regex_is_match(pattern: &str, content: &str) -> bool {
+    compile_spec_trust_regex(pattern)
+        .map(|regex| regex.is_match(content))
+        .unwrap_or(false)
+}
+
+fn spec_trust_regex_count(pattern: &str, content: &str) -> usize {
+    compile_spec_trust_regex(pattern)
+        .map(|regex| regex.find_iter(content).count())
+        .unwrap_or(0)
+}
+
+fn spec_trust_matching_line_count(pattern: &str, content: &str) -> usize {
+    compile_spec_trust_regex(pattern)
+        .map(|regex| content.lines().filter(|line| regex.is_match(line)).count())
+        .unwrap_or(0)
+}
+
+fn spec_trust_unique_matches(pattern: &str, content: &str) -> HashSet<String> {
+    compile_spec_trust_regex(pattern)
+        .map(|regex| {
+            regex
+                .find_iter(content)
+                .map(|matched| matched.as_str().to_string())
+                .collect()
+        })
+        .unwrap_or_default()
+}
 
 /// 스펙용 TRUST+ 분석 결과 (SDD + NIA 통합)
 #[derive(Debug, Clone, Default)]
@@ -235,15 +335,10 @@ impl SpecTrust10Analyzer {
 
     /// 고유 요구사항 ID 수 계산 (모든 함수에서 공유)
     fn count_unique_requirements(content: &str) -> usize {
-        let req_id_patterns = [
-            Regex::new(r"G-[A-Z]{3}-\d{3}").unwrap(),
-            Regex::new(r"G-[A-Z\-]+-\d{3}").unwrap(),
-        ];
-        let mut unique_reqs = std::collections::HashSet::new();
-        for re in &req_id_patterns {
-            for mat in re.find_iter(content) {
-                unique_reqs.insert(mat.as_str().to_string());
-            }
+        let req_id_patterns = [SHORT_REQUIREMENT_ID_PATTERN, FLEX_REQUIREMENT_ID_PATTERN];
+        let mut unique_reqs = HashSet::new();
+        for pattern in req_id_patterns {
+            unique_reqs.extend(spec_trust_unique_matches(pattern, content));
         }
         unique_reqs.len()
     }
@@ -270,19 +365,18 @@ impl SpecTrust10Analyzer {
         let acc_content = acceptance.as_deref().unwrap_or("");
 
         // AC 항목 수
-        let ac_pattern =
-            Regex::new(r"(?i)(AC-\d+|###\s*AC-|###\s*인수\s*조건|###\s*Acceptance)").unwrap();
-        analysis.details.acceptance_criteria_count = ac_pattern.find_iter(acc_content).count();
+        analysis.details.acceptance_criteria_count =
+            spec_trust_regex_count(ACCEPTANCE_CRITERIA_PATTERN, acc_content);
 
         // 체크리스트
-        let checklist_pattern = Regex::new(r"- \[ \]|\- \[x\]").unwrap();
-        analysis.details.has_test_checklist = checklist_pattern.is_match(acc_content);
-        analysis.details.test_checklist_count = checklist_pattern.find_iter(acc_content).count();
+        analysis.details.has_test_checklist =
+            spec_trust_regex_is_match(CHECKLIST_PATTERN, acc_content);
+        analysis.details.test_checklist_count =
+            spec_trust_regex_count(CHECKLIST_PATTERN, acc_content);
 
         // tasks.md에서 테스트 관련 태스크
         if let Some(content) = tasks {
-            let test_task_pattern = Regex::new(r"(?i)(테스트|test|QA|E2E|검증)").unwrap();
-            if test_task_pattern.is_match(content) {
+            if spec_trust_regex_is_match(TEST_TASK_PATTERN, content) {
                 analysis.details.has_test_checklist = true;
             }
         }
@@ -309,18 +403,9 @@ impl SpecTrust10Analyzer {
 
         // 3. Gherkin 구조 (20점) — Given/When/Then을 갖춘 AC
         if !acc_content.is_empty() {
-            let given_count = Regex::new(r"(?i)\bGiven\b")
-                .unwrap()
-                .find_iter(acc_content)
-                .count();
-            let when_count = Regex::new(r"(?i)\bWhen\b")
-                .unwrap()
-                .find_iter(acc_content)
-                .count();
-            let then_count = Regex::new(r"(?i)\bThen\b")
-                .unwrap()
-                .find_iter(acc_content)
-                .count();
+            let given_count = spec_trust_regex_count(GHERKIN_GIVEN_PATTERN, acc_content);
+            let when_count = spec_trust_regex_count(GHERKIN_WHEN_PATTERN, acc_content);
+            let then_count = spec_trust_regex_count(GHERKIN_THEN_PATTERN, acc_content);
             // Given/When/Then 모두 있어야 Gherkin으로 인정
             let gherkin_scenarios = given_count.min(when_count).min(then_count);
             if gherkin_scenarios >= 5 {
@@ -334,10 +419,7 @@ impl SpecTrust10Analyzer {
 
         // 4. AC→요구사항 ID 연결 (15점) — AC에서 G-XXX 참조
         if !acc_content.is_empty() {
-            let req_in_acc = Regex::new(r"G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}")
-                .unwrap()
-                .find_iter(acc_content)
-                .count();
+            let req_in_acc = spec_trust_regex_count(REQUIREMENT_ID_PATTERN, acc_content);
             if analysis.details.acceptance_criteria_count > 0 {
                 let link_rate =
                     req_in_acc as f64 / analysis.details.acceptance_criteria_count as f64;
@@ -353,11 +435,7 @@ impl SpecTrust10Analyzer {
 
         // 5. 예상 결과 명시 (15점) — "Expected", "기대", "결과" 패턴
         if !acc_content.is_empty() {
-            let expected_count =
-                Regex::new(r"(?i)(기대\s*결과|Expected|예상\s*결과|결과값|Then.*한다|Then.*된다)")
-                    .unwrap()
-                    .find_iter(acc_content)
-                    .count();
+            let expected_count = spec_trust_regex_count(EXPECTED_RESULT_PATTERN, acc_content);
             if expected_count >= 5 {
                 score += 15.0;
             } else if expected_count >= 3 {
@@ -378,11 +456,7 @@ impl SpecTrust10Analyzer {
 
         // 7. 에지 케이스/예외 (10점)
         if !acc_content.is_empty() {
-            let edge_count =
-                Regex::new(r"(?i)(예외|에러|실패|Error|Exception|Fail|Edge\s*case|오류)")
-                    .unwrap()
-                    .find_iter(acc_content)
-                    .count();
+            let edge_count = spec_trust_regex_count(EDGE_CASE_PATTERN, acc_content);
             if edge_count >= 3 {
                 score += 10.0;
             } else if edge_count >= 1 {
@@ -392,8 +466,7 @@ impl SpecTrust10Analyzer {
 
         // 8. 부정/경계값 테스트 (10점)
         if !acc_content.is_empty() {
-            let boundary_count = Regex::new(r"(?i)(유효하지\s*않|잘못된|최소|최대|초과|미만|경계|boundary|invalid|경과|시간\s*초과|null|undefined|빈\s*값)")
-                .unwrap().find_iter(acc_content).count();
+            let boundary_count = spec_trust_regex_count(BOUNDARY_CASE_PATTERN, acc_content);
             if boundary_count >= 3 {
                 score += 10.0;
             } else if boundary_count >= 1 {
@@ -432,15 +505,10 @@ impl SpecTrust10Analyzer {
 
         // 분모: total_requirements 사용 (frontmatter의 요구사항 수)
         // 긍정적 정의 — YAML/테이블/코드블록 배제 불필요
-        let id_re = Regex::new(r"G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}").unwrap();
-        let ears_line_re = Regex::new(r"(?i)\b(WHEN|SHALL|MUST|SHOULD|MAY)\b").unwrap();
         let denominator = total_requirements.max(1);
 
         // EARS 카운트
-        let ears_lines = requirements
-            .lines()
-            .filter(|l| ears_line_re.is_match(l))
-            .count();
+        let ears_lines = spec_trust_matching_line_count(EARS_LINE_PATTERN, requirements);
         analysis.details.ears_format_count = ears_lines;
 
         // EARS 준수율 — 요구사항 라인 대비 EARS 키워드 포함 라인 비율
@@ -451,8 +519,8 @@ impl SpecTrust10Analyzer {
         };
 
         // 섹션 구조화
-        let section_pattern = Regex::new(r"(?m)^##\s+\d+\.").unwrap();
-        analysis.details.has_proper_sections = section_pattern.is_match(requirements);
+        analysis.details.has_proper_sections =
+            spec_trust_regex_is_match(NUMBERED_SECTION_PATTERN, requirements);
 
         // 용어 정의
         analysis.details.has_glossary = requirements.contains("용어 정의")
@@ -466,28 +534,22 @@ impl SpecTrust10Analyzer {
         score += (ears_rate * 20.0).min(20.0);
 
         // 2. RFC 2119 키워드 (20점) — 볼드 포함 MUST/SHALL 등
-        let rfc2119_re =
-            Regex::new(r"\*?\*?(MUST|SHALL|SHOULD|MAY|MUST NOT|SHALL NOT)\*?\*?").unwrap();
-        let rfc2119_lines = requirements
-            .lines()
-            .filter(|l| rfc2119_re.is_match(l))
-            .count();
+        let rfc2119_lines = spec_trust_matching_line_count(RFC2119_PATTERN, requirements);
         let rfc2119_rate = rfc2119_lines as f64 / denominator as f64;
         score += (rfc2119_rate * 20.0).min(20.0);
 
         // 3. 티어 마킹 (15점) — 🟢/🔵/🟡/🔴 포함 라인 / 요구사항 라인
-        let tier_re = Regex::new(r"[🟢🔵🟡🔴]").unwrap();
-        let tier_lines = requirements.lines().filter(|l| tier_re.is_match(l)).count();
+        let tier_lines = spec_trust_matching_line_count(TIER_MARKER_PATTERN, requirements);
         let tier_rate = tier_lines as f64 / denominator as f64;
         score += (tier_rate * 15.0).min(15.0);
 
         // 4. 요구사항 ID 포함 (15점) — G-XXX 포함 라인 / 요구사항 라인
-        let id_lines = requirements.lines().filter(|l| id_re.is_match(l)).count();
+        let id_lines = spec_trust_matching_line_count(REQUIREMENT_ID_PATTERN, requirements);
         let id_rate = id_lines as f64 / denominator as f64;
         score += (id_rate * 15.0).min(15.0);
 
         // 5. 섹션 번호 구조 (10점)
-        let numbered_sections = section_pattern.find_iter(requirements).count();
+        let numbered_sections = spec_trust_regex_count(NUMBERED_SECTION_PATTERN, requirements);
         if numbered_sections >= 5 {
             score += 10.0;
         } else if numbered_sections >= 3 {
@@ -502,10 +564,7 @@ impl SpecTrust10Analyzer {
         }
 
         // 7. 표/다이어그램 활용 (10점) — 마크다운 테이블 행(| ... |) 수
-        let table_rows = Regex::new(r"^\|.*\|$")
-            .unwrap()
-            .find_iter(requirements)
-            .count();
+        let table_rows = spec_trust_regex_count(MARKDOWN_TABLE_ROW_PATTERN, requirements);
         if table_rows >= 10 {
             score += 10.0;
         } else if table_rows >= 5 {
@@ -606,10 +665,7 @@ impl SpecTrust10Analyzer {
         // 4. tasks.md (15점)
         if let Some(content) = tasks {
             score += 10.0;
-            let task_count = Regex::new(r"- \[[ x]\]")
-                .unwrap()
-                .find_iter(content)
-                .count();
+            let task_count = spec_trust_regex_count(TASK_CHECKLIST_PATTERN, content);
             if task_count >= 3 {
                 score += 5.0;
             }
@@ -618,43 +674,21 @@ impl SpecTrust10Analyzer {
         // 5. acceptance.md (15점)
         if let Some(ref content) = acceptance_content {
             score += 10.0;
-            let ac_count = Regex::new(r"(?i)(AC-\d+|###\s*AC-|###\s*인수)")
-                .unwrap()
-                .find_iter(content)
-                .count();
+            let ac_count = spec_trust_regex_count(ACCEPTANCE_CRITERIA_SHORT_PATTERN, content);
             if ac_count >= 3 {
                 score += 5.0;
             }
         }
 
         // 6. 파일 간 ID 일관성 (20점) — 같은 G-XXX ID가 여러 파일에 등장
-        let req_ids: std::collections::HashSet<String> =
-            Regex::new(r"G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}")
-                .unwrap()
-                .find_iter(requirements)
-                .map(|m| m.as_str().to_string())
-                .collect();
+        let req_ids = spec_trust_unique_matches(REQUIREMENT_ID_PATTERN, requirements);
         if !req_ids.is_empty() {
-            let design_ids: std::collections::HashSet<String> =
-                design
-                    .as_deref()
-                    .map_or_else(std::collections::HashSet::new, |c| {
-                        Regex::new(r"G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}")
-                            .unwrap()
-                            .find_iter(c)
-                            .map(|m| m.as_str().to_string())
-                            .collect()
-                    });
-            let tasks_ids: std::collections::HashSet<String> =
-                tasks
-                    .as_deref()
-                    .map_or_else(std::collections::HashSet::new, |c| {
-                        Regex::new(r"G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}")
-                            .unwrap()
-                            .find_iter(c)
-                            .map(|m| m.as_str().to_string())
-                            .collect()
-                    });
+            let design_ids = design.as_deref().map_or_else(HashSet::new, |c| {
+                spec_trust_unique_matches(REQUIREMENT_ID_PATTERN, c)
+            });
+            let tasks_ids = tasks.as_deref().map_or_else(HashSet::new, |c| {
+                spec_trust_unique_matches(REQUIREMENT_ID_PATTERN, c)
+            });
             // req↔design 교집합
             let design_overlap = req_ids.intersection(&design_ids).count();
             let tasks_overlap = req_ids.intersection(&tasks_ids).count();
@@ -671,9 +705,8 @@ impl SpecTrust10Analyzer {
     /// S - Secured 분석 (보안 요구사항)
     fn analyze_secured(&self, analysis: &mut SpecTrust10Analysis, requirements: &str) {
         // G-SER-* 보안 요구사항 패턴
-        let security_pattern = Regex::new(r"G-SER-[A-Z]+-\d{3}").unwrap();
         analysis.details.security_requirements_count =
-            security_pattern.find_iter(requirements).count();
+            spec_trust_regex_count(SECURITY_REQUIREMENT_PATTERN, requirements);
 
         // 보안 섹션 확인
         analysis.details.has_security_section = requirements.contains("보안 요구사항")
@@ -772,8 +805,8 @@ impl SpecTrust10Analyzer {
         total_requirements: usize,
     ) {
         // 요구사항 ID 수
-        let req_id_pattern = Regex::new(r"G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}").unwrap();
-        analysis.details.requirement_ids_count = req_id_pattern.find_iter(requirements).count();
+        analysis.details.requirement_ids_count =
+            spec_trust_regex_count(REQUIREMENT_ID_PATTERN, requirements);
 
         // status 추적
         analysis.details.has_status_tracking =
@@ -781,10 +814,9 @@ impl SpecTrust10Analyzer {
 
         // tasks.md
         if let Some(content) = tasks {
-            let task_pattern = Regex::new(r"- \[[ x]\]").unwrap();
-            analysis.details.total_tasks = task_pattern.find_iter(content).count();
-            let completed_pattern = Regex::new(r"- \[x\]").unwrap();
-            analysis.details.tasks_with_status = completed_pattern.find_iter(content).count();
+            analysis.details.total_tasks = spec_trust_regex_count(TASK_CHECKLIST_PATTERN, content);
+            analysis.details.tasks_with_status =
+                spec_trust_regex_count(COMPLETED_TASK_PATTERN, content);
         }
 
         let mut score: f64 = 0.0;
@@ -805,12 +837,7 @@ impl SpecTrust10Analyzer {
 
         // 2. ID 커버리지 (20점) — 고유 ID 수 / 요구사항 수
         if total_requirements > 0 {
-            let unique_ids = Regex::new(r"G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}")
-                .unwrap()
-                .find_iter(requirements)
-                .map(|m| m.as_str().to_string())
-                .collect::<std::collections::HashSet<_>>()
-                .len();
+            let unique_ids = spec_trust_unique_matches(REQUIREMENT_ID_PATTERN, requirements).len();
             let coverage = unique_ids as f64 / total_requirements as f64;
             if coverage >= 0.9 {
                 score += 20.0;
@@ -825,10 +852,7 @@ impl SpecTrust10Analyzer {
 
         // 3. 상태 추적 (20점) — status 필드가 있는 항목 / 전체 요구사항
         if total_requirements > 0 {
-            let status_count = Regex::new(r"(?i)status\s*[:：]\s*\S+")
-                .unwrap()
-                .find_iter(requirements)
-                .count();
+            let status_count = spec_trust_regex_count(STATUS_FIELD_PATTERN, requirements);
             let status_rate = status_count as f64 / total_requirements as f64;
             if status_rate >= 0.8 {
                 score += 20.0;
@@ -843,12 +867,9 @@ impl SpecTrust10Analyzer {
 
         // 4. 태스크-요구사항 연결 (20점)
         if analysis.details.total_tasks > 0 {
-            let tasks_with_req = tasks.as_deref().map_or(0, |c| {
-                Regex::new(r"G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}")
-                    .unwrap()
-                    .find_iter(c)
-                    .count()
-            });
+            let tasks_with_req = tasks
+                .as_deref()
+                .map_or(0, |c| spec_trust_regex_count(REQUIREMENT_ID_PATTERN, c));
             let link_rate = tasks_with_req as f64 / analysis.details.total_tasks as f64;
             if link_rate >= 0.8 {
                 score += 20.0;
@@ -875,12 +896,14 @@ impl SpecTrust10Analyzer {
         }
 
         // 6. 상태값 다양성 (10점)
-        let status_values: std::collections::HashSet<String> =
-            Regex::new(r"(?i)status\s*[:：]\s*(\S+)")
-                .unwrap()
-                .captures_iter(requirements)
-                .filter_map(|c| c.get(1).map(|m| m.as_str().to_lowercase()))
-                .collect();
+        let status_values: HashSet<String> = compile_spec_trust_regex(STATUS_CAPTURE_PATTERN)
+            .map(|regex| {
+                regex
+                    .captures_iter(requirements)
+                    .filter_map(|c| c.get(1).map(|m| m.as_str().to_lowercase()))
+                    .collect()
+            })
+            .unwrap_or_default();
         if status_values.len() >= 4 {
             score += 10.0;
         } else if status_values.len() >= 3 {
@@ -910,52 +933,37 @@ impl SpecTrust10Analyzer {
         total_requirements: usize,
     ) {
         // RTM 존재 — 키워드가 아닌 구조적 확인 (테이블 행 또는 RTM 헤더 섹션)
-        let has_rtm_table = Regex::new(r"\|\s*G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}")
-            .unwrap()
-            .is_match(design.as_deref().unwrap_or(""))
-            || Regex::new(r"\|\s*G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}")
-                .unwrap()
-                .is_match(requirements);
+        let has_rtm_table =
+            spec_trust_regex_is_match(RTM_TABLE_PATTERN, design.as_deref().unwrap_or(""))
+                || spec_trust_regex_is_match(RTM_TABLE_PATTERN, requirements);
 
-        let has_rtm_section = Regex::new(r"(?i)(##\s+.*RTM|##\s+.*추적\s*표|##\s+.*Traceability)")
-            .unwrap()
-            .is_match(design.as_deref().unwrap_or(""))
-            || Regex::new(r"(?i)(##\s+.*RTM|##\s+.*추적\s*표)")
-                .unwrap()
-                .is_match(requirements);
+        let has_rtm_section =
+            spec_trust_regex_is_match(RTM_SECTION_DESIGN_PATTERN, design.as_deref().unwrap_or(""))
+                || spec_trust_regex_is_match(RTM_SECTION_REQUIREMENTS_PATTERN, requirements);
 
         analysis.details.has_rtm = has_rtm_table || has_rtm_section;
 
         // RTM 엔트리 수 — 테이블 행 + 역참조 기반
         let mut rtm_count = 0;
-        let rtm_table_re = Regex::new(r"\|\s*G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}").unwrap();
         for content in &[design.as_deref().unwrap_or(""), requirements] {
-            rtm_count += rtm_table_re.find_iter(content).count();
+            rtm_count += spec_trust_regex_count(RTM_TABLE_PATTERN, content);
         }
         if let Some(content) = tasks {
-            let req_ref = Regex::new(r"Requirement:\s*G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}").unwrap();
-            rtm_count += req_ref.find_iter(content).count();
-            let req_link = Regex::new(r"reqs:\s*\[.*G-[A-Z]+-\d+").unwrap();
-            rtm_count += req_link.find_iter(content).count();
+            rtm_count += spec_trust_regex_count(TASK_REQUIREMENT_REF_PATTERN, content);
+            rtm_count += spec_trust_regex_count(TASK_REQUIREMENT_LINK_PATTERN, content);
         }
         analysis.details.rtm_entries = rtm_count;
 
         // 설계 매핑
-        let design_req_ids = design.as_deref().map_or(0, |c| {
-            Regex::new(r"G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}")
-                .unwrap()
-                .find_iter(c)
-                .count()
-        });
+        let design_req_ids = design
+            .as_deref()
+            .map_or(0, |c| spec_trust_regex_count(REQUIREMENT_ID_PATTERN, c));
         analysis.details.requirement_to_design_link = design_req_ids > 0;
 
         // 태스크 매핑
-        let tasks_req_ids = tasks.as_deref().map_or(0, |c| {
-            Regex::new(r"G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}")
-                .unwrap()
-                .find_iter(c)
-                .count()
-        });
+        let tasks_req_ids = tasks
+            .as_deref()
+            .map_or(0, |c| spec_trust_regex_count(REQUIREMENT_ID_PATTERN, c));
         analysis.details.requirement_to_task_link = tasks_req_ids > 0;
 
         let mut score: f64 = 0.0;
@@ -1010,9 +1018,7 @@ impl SpecTrust10Analyzer {
         // 5. 설계→요구사항 역참조 (15점)
         if let Some(content) = design {
             let has_req_table = content.contains("| 요구사항") || content.contains("| Requirement");
-            let has_req_section = Regex::new(r"(?i)##\s+.*요구사항")
-                .unwrap()
-                .is_match(content);
+            let has_req_section = spec_trust_regex_is_match(REQUIREMENT_SECTION_PATTERN, content);
             if has_req_table && design_req_ids > 0 {
                 score += 15.0;
             } else if has_req_section && design_req_ids > 0 {
@@ -1056,17 +1062,13 @@ impl SpecTrust10Analyzer {
             || tasks_content.contains("## RFP");
 
         // 티어/Phase 수
-        let phase_pattern =
-            Regex::new(r"(?i)###?\s*Phase\s+\d|Phase\s+\d+:|##\s+(MVP|Core|Product|RFP)\s+(Tier)?")
-                .unwrap();
-        analysis.details.sprint_count = phase_pattern.find_iter(tasks_content).count();
+        analysis.details.sprint_count = spec_trust_regex_count(PHASE_PATTERN, tasks_content);
 
         // 리스크 관리 확인 — 단순 키워드가 아닌 항목 형식 (테이블 또는 리스트)
-        let risk_item_pattern =
-            Regex::new(r"(?i)(위험|리스크|Risk)\s*[:：|]|[-*]\s*(위험|리스크|Risk)").unwrap();
-        analysis.details.has_risk_management = risk_item_pattern.is_match(tasks_content)
-            || tasks_content.contains("위험 관리")
-            || tasks_content.contains("Risk Management");
+        analysis.details.has_risk_management =
+            spec_trust_regex_is_match(RISK_ITEM_PATTERN, tasks_content)
+                || tasks_content.contains("위험 관리")
+                || tasks_content.contains("Risk Management");
 
         // Rapid 점수 계산
         let mut score: f64 = 0.0;
@@ -1077,12 +1079,8 @@ impl SpecTrust10Analyzer {
         }
 
         // 2. 단계별 요구사항 할당 (30점) — 각 티어에 G-XXX ID가 몇 개나 할당됐는지
-        let tier_id_pattern = Regex::new(r"##\s+(MVP|Core|Product|RFP)").unwrap();
-        let tier_count = tier_id_pattern.find_iter(tasks_content).count();
-        let req_in_tiers = Regex::new(r"G-[A-Z]{2,5}(-[A-Z]+)*-\d{3}")
-            .unwrap()
-            .find_iter(tasks_content)
-            .count();
+        let tier_count = spec_trust_regex_count(TIER_ID_PATTERN, tasks_content);
+        let req_in_tiers = spec_trust_regex_count(REQUIREMENT_ID_PATTERN, tasks_content);
         if tier_count >= 2 && req_in_tiers >= 3 {
             score += 30.0; // 2단계 이상에 요구사항 분산
         } else if tier_count >= 2 {
@@ -1098,9 +1096,7 @@ impl SpecTrust10Analyzer {
             || tasks_content.contains("릴리즈")
             || tasks_content.contains("Release")
             || tasks_content.contains("배포")
-            || Regex::new(r"\d{4}-\d{2}-\d{2}")
-                .unwrap()
-                .is_match(tasks_content); // 날짜 패턴
+            || spec_trust_regex_is_match(ISO_DATE_PATTERN, tasks_content); // 날짜 패턴
         if has_schedule {
             score += 20.0;
         }
@@ -1146,14 +1142,13 @@ impl SpecTrust10Analyzer {
         analysis.details.has_user_stories = has_in_req || has_in_acc || has_stakeholders;
 
         // User Story / Gherkin Feature 수
-        let story_pattern =
-            Regex::new(r"(?i)(User\s+Story|Feature:\s+\S|As\s+a\s+|Scenario:\s+\S)").unwrap();
-        analysis.details.user_story_count = story_pattern.find_iter(requirements).count()
-            + if let Some(content) = acceptance {
-                story_pattern.find_iter(content).count()
-            } else {
-                0
-            };
+        analysis.details.user_story_count =
+            spec_trust_regex_count(USER_STORY_PATTERN, requirements)
+                + if let Some(content) = acceptance {
+                    spec_trust_regex_count(USER_STORY_PATTERN, content)
+                } else {
+                    0
+                };
 
         // 피드백/UAT 섹션 확인
         analysis.details.has_feedback_section = requirements.contains("피드백")
@@ -1182,11 +1177,7 @@ impl SpecTrust10Analyzer {
         }
 
         // 2. Stakeholder/사용자 역할 정의 (25점) — 구체적인 역할명 (단순 "사용자" 제외)
-        let role_pattern = Regex::new(
-            r"(?i)(관리자|운영자|일반\s*사용자|관리\s*자|운영\s*자|Admin|Operator|End[- ]?User|관제\s*사|현장\s*담당자|승인\s*자|결재\s*자|PD|PM|QA|개발자|디자이너)",
-        )
-        .unwrap();
-        let distinct_roles = role_pattern.find_iter(requirements).count();
+        let distinct_roles = spec_trust_regex_count(USER_ROLE_PATTERN, requirements);
         if distinct_roles >= 3 {
             score += 25.0;
         } else if distinct_roles >= 2 {
@@ -1227,11 +1218,7 @@ impl SpecTrust10Analyzer {
 
         // 1. 기술 스택/프레임워크 명시 (30점) — 구체적인 기술명 + 맥락이 있어야 인정
         // 기술명이 "사용", "도입", "기반", "으로", "구현" 등과 함께 쓰였는지 확인
-        let tech_context_pattern = Regex::new(
-            r"(?i)(React|Vue|Angular|Next\.js|Svelte|Spring|Django|Flask|Express|NestJS|FastAPI|Laravel|\.NET|Rust|Go|Python|TypeScript|eGovFrame|전자정부)\s*(사용|도입|기반|으로|구현|적용|버전|v\d|프레임워크|Framework)",
-        )
-        .unwrap();
-        let has_specific_tech = tech_context_pattern.is_match(requirements);
+        let has_specific_tech = spec_trust_regex_is_match(TECH_CONTEXT_PATTERN, requirements);
         let has_any_framework = requirements.contains("프레임워크")
             || requirements.contains("Framework")
             || requirements.contains("기술 스택")
@@ -1324,21 +1311,12 @@ impl SpecTrust10Analyzer {
         );
 
         // TDD 섹션/언급 추적 (기존 필드 유지)
-        let tdd_section_patterns = [
-            Regex::new(r"(?i)##\s*.*TDD").unwrap(),
-            Regex::new(r"(?i)##\s*.*테스트\s*주도").unwrap(),
-            Regex::new(r"(?i)##\s*.*test.?driven").unwrap(),
-            Regex::new(r"(?i)##\s*.*테스트\s*전략").unwrap(),
-            Regex::new(r"(?i)##\s*.*test\s*strategy").unwrap(),
-        ];
-        analysis.details.has_tdd_section = tdd_section_patterns
+        analysis.details.has_tdd_section = TDD_SECTION_PATTERNS
             .iter()
-            .any(|re| re.is_match(&all_content));
+            .any(|pattern| spec_trust_regex_is_match(pattern, &all_content));
 
-        let tdd_mention_re =
-            Regex::new(r"(?i)(TDD|Test-driven|테스트 주도|단위 테스트|RED-GREEN-REFACTOR)")
-                .unwrap();
-        analysis.details.tdd_mention_count = tdd_mention_re.find_iter(&all_content).count();
+        analysis.details.tdd_mention_count =
+            spec_trust_regex_count(TDD_MENTION_PATTERN, &all_content);
 
         let mut score: f64 = 0.0;
 
@@ -1346,18 +1324,9 @@ impl SpecTrust10Analyzer {
         //    - Red-Green-Refactor 사이클 명시 (15점)
         //    - "테스트 먼저 작성" 프로세스 명시 (10점)
         //    - 구체적인 TDD 도구/프레임워크 명시 (5점)
-        let has_rg_refactor =
-            Regex::new(r"(?i)(red.?green.?refactor|RED.*GREEN.*REFACTOR|레드.?그린.?리팩터)")
-                .unwrap()
-                .is_match(&all_content);
-        let has_test_first = Regex::new(r"(테스트\s*먼저|테스트\s*우선|테스트를\s*먼저\s*작성|write\s*test\s*first|test\s*first|실패하는\s*테스트\s*먼저)")
-            .unwrap()
-            .is_match(&all_content);
-        let has_tdd_tool = Regex::new(
-            r"(?i)(jest|vitest|pytest|junit|rspec|cypress|playwright|test.*runner|테스트\s*러너)",
-        )
-        .unwrap()
-        .is_match(&all_content);
+        let has_rg_refactor = spec_trust_regex_is_match(RED_GREEN_REFACTOR_PATTERN, &all_content);
+        let has_test_first = spec_trust_regex_is_match(TEST_FIRST_PATTERN, &all_content);
+        let has_tdd_tool = spec_trust_regex_is_match(TDD_TOOL_PATTERN, &all_content);
 
         if has_rg_refactor {
             score += 15.0;
@@ -1372,28 +1341,21 @@ impl SpecTrust10Analyzer {
         // 2. 테스트 전략/계층 (25점)
         //    - 테스트 계층(단위/통합/E2E)이 구체적으로 구분되어 정의됨
         //    - 각 계층 언급 시 8점씩, 3개 계층 모두 = 24점, + 구조적 정의 보너스 1점
-        let unit_re = Regex::new(r"(?i)(단위\s*테스트|unit\s*test|unit testing)").unwrap();
-        let integration_re = Regex::new(r"(?i)(통합\s*테스트|integration\s*test)").unwrap();
-        let e2e_re =
-            Regex::new(r"(?i)(e2e\s*테스트|end.?to.?end|인수\s*테스트|acceptance\s*test)").unwrap();
-
         let mut layers_found = 0;
-        if unit_re.is_match(&all_content) {
+        if spec_trust_regex_is_match(UNIT_TEST_PATTERN, &all_content) {
             layers_found += 1;
         }
-        if integration_re.is_match(&all_content) {
+        if spec_trust_regex_is_match(INTEGRATION_TEST_PATTERN, &all_content) {
             layers_found += 1;
         }
-        if e2e_re.is_match(&all_content) {
+        if spec_trust_regex_is_match(E2E_TEST_PATTERN, &all_content) {
             layers_found += 1;
         }
 
         score += (layers_found as f64 * 8.0).min(24.0);
         // 구조적 정의 보너스: 테스트 피라미드나 테스트 계층 구조가 표/다이어그램으로 정의
         if layers_found >= 2 {
-            let has_test_pyramid = Regex::new(r"(?i)(테스트\s*피라미드|test\s*pyramid|테스트\s*계층|test\s*layer|테스트\s*전략\s*표|test\s*strategy\s*table)")
-                .unwrap()
-                .is_match(&all_content);
+            let has_test_pyramid = spec_trust_regex_is_match(TEST_PYRAMID_PATTERN, &all_content);
             if has_test_pyramid {
                 score += 1.0;
             }
@@ -1402,16 +1364,9 @@ impl SpecTrust10Analyzer {
         // 3. 커버리지 목표 (25점)
         //    - 구체적인 숫자/퍼센트 목표 (예: "80%", "100% 커버리지")
         //    - 키워드만 언급 = 최대 5점
-        let coverage_number_re = Regex::new(
-            r"(\d+)\s*%.*커버리지|커버리지.*(\d+)\s*%|coverage.*(\d+)\s*%|(\d+)\s*%.*coverage",
-        )
-        .unwrap();
-        let coverage_mention_re = Regex::new(r"(?i)(코드\s*커버리지|code\s*coverage|테스트\s*커버리지|test\s*coverage|목표\s*커버리지)")
-            .unwrap();
-
-        if coverage_number_re.is_match(&all_content) {
+        if spec_trust_regex_is_match(COVERAGE_NUMBER_PATTERN, &all_content) {
             score += 25.0;
-        } else if coverage_mention_re.is_match(&all_content) {
+        } else if spec_trust_regex_is_match(COVERAGE_MENTION_PATTERN, &all_content) {
             score += 5.0;
         }
 
@@ -1419,19 +1374,15 @@ impl SpecTrust10Analyzer {
         //    - 테스트 항목에서 요구사항 ID(G-XXX)를 참조하는 패턴
         //    - acceptance.md의 Gherkin 시나리오가 요구사항 ID를 포함
         //    - tasks.md의 태스크가 요구사항 ID를 역참조
-        let test_ref_req_re = Regex::new(r"(?i)(테스트|test|TC-|시나리오).*G-[A-Z]{3}-\d{3}|G-[A-Z]{3}-\d{3}.*(?:테스트|test|TC-)")
-            .unwrap();
-        let gherkin_with_id_re = Regex::new(r"(Given|When|Then).*(?:G-[A-Z]+-[A-Z]+-\d{3}|G-[A-Z]{3}-\d{3})|(?:G-[A-Z]+-[A-Z]+-\d{3}|G-[A-Z]{3}-\d{3}).*(?:Given|When|Then)")
-            .unwrap();
-
         let acceptance_content = acceptance.as_deref().unwrap_or("");
         let tasks_content = tasks.as_deref().unwrap_or("");
 
-        let has_test_req_map = test_ref_req_re.is_match(&all_content);
-        let has_gherkin_id = gherkin_with_id_re.is_match(acceptance_content);
+        let has_test_req_map =
+            spec_trust_regex_is_match(TEST_REQUIREMENT_REF_PATTERN, &all_content);
+        let has_gherkin_id = spec_trust_regex_is_match(GHERKIN_WITH_ID_PATTERN, acceptance_content);
         // tasks.md에서 요구사항 ID 역참조
-        let task_ref_req_re = Regex::new(r"(?:G-[A-Z]+-[A-Z]+-\d{3}|G-[A-Z]{3}-\d{3})").unwrap();
-        let has_task_req_ref = task_ref_req_re.is_match(tasks_content);
+        let has_task_req_ref =
+            spec_trust_regex_is_match(TYPED_OR_SHORT_REQUIREMENT_ID_PATTERN, tasks_content);
 
         if has_test_req_map {
             score += 8.0;
@@ -1452,6 +1403,75 @@ mod tests {
     use super::*;
     use std::fs;
     use tempfile::tempdir;
+
+    #[test]
+    fn spec_trust_regex_patterns_compile() {
+        let patterns = [
+            SHORT_REQUIREMENT_ID_PATTERN,
+            FLEX_REQUIREMENT_ID_PATTERN,
+            REQUIREMENT_ID_PATTERN,
+            TYPED_OR_SHORT_REQUIREMENT_ID_PATTERN,
+            ACCEPTANCE_CRITERIA_PATTERN,
+            ACCEPTANCE_CRITERIA_SHORT_PATTERN,
+            CHECKLIST_PATTERN,
+            TASK_CHECKLIST_PATTERN,
+            COMPLETED_TASK_PATTERN,
+            TEST_TASK_PATTERN,
+            GHERKIN_GIVEN_PATTERN,
+            GHERKIN_WHEN_PATTERN,
+            GHERKIN_THEN_PATTERN,
+            EXPECTED_RESULT_PATTERN,
+            EDGE_CASE_PATTERN,
+            BOUNDARY_CASE_PATTERN,
+            EARS_LINE_PATTERN,
+            NUMBERED_SECTION_PATTERN,
+            RFC2119_PATTERN,
+            TIER_MARKER_PATTERN,
+            MARKDOWN_TABLE_ROW_PATTERN,
+            SECURITY_REQUIREMENT_PATTERN,
+            RTM_TABLE_PATTERN,
+            RTM_SECTION_DESIGN_PATTERN,
+            RTM_SECTION_REQUIREMENTS_PATTERN,
+            TASK_REQUIREMENT_REF_PATTERN,
+            TASK_REQUIREMENT_LINK_PATTERN,
+            REQUIREMENT_SECTION_PATTERN,
+            PHASE_PATTERN,
+            RISK_ITEM_PATTERN,
+            TIER_ID_PATTERN,
+            ISO_DATE_PATTERN,
+            USER_STORY_PATTERN,
+            USER_ROLE_PATTERN,
+            TECH_CONTEXT_PATTERN,
+            STATUS_FIELD_PATTERN,
+            STATUS_CAPTURE_PATTERN,
+            TDD_MENTION_PATTERN,
+            RED_GREEN_REFACTOR_PATTERN,
+            TEST_FIRST_PATTERN,
+            TDD_TOOL_PATTERN,
+            UNIT_TEST_PATTERN,
+            INTEGRATION_TEST_PATTERN,
+            E2E_TEST_PATTERN,
+            TEST_PYRAMID_PATTERN,
+            COVERAGE_NUMBER_PATTERN,
+            COVERAGE_MENTION_PATTERN,
+            TEST_REQUIREMENT_REF_PATTERN,
+            GHERKIN_WITH_ID_PATTERN,
+        ];
+
+        for pattern in patterns {
+            assert!(compile_spec_trust_regex(pattern).is_ok());
+        }
+        for pattern in TDD_SECTION_PATTERNS {
+            assert!(compile_spec_trust_regex(pattern).is_ok());
+        }
+    }
+
+    #[test]
+    fn compile_spec_trust_regex_reports_invalid_patterns() {
+        let err = compile_spec_trust_regex("(").unwrap_err();
+
+        assert!(!err.to_string().is_empty());
+    }
 
     #[test]
     fn test_spec_trust10_empty_dir() {
