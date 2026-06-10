@@ -127,21 +127,18 @@ impl SpecIndexer {
             }
 
             // Look for requirement lines with tier icons and IDs
-            let tier = Self::extract_tier(trimmed);
-            if tier.is_none() {
+            let (Some(tier), Some(id)) = (
+                Self::extract_tier(trimmed),
+                Self::extract_requirement_id(trimmed),
+            ) else {
                 continue;
-            }
-
-            let id = Self::extract_requirement_id(trimmed);
-            if id.is_none() {
-                continue;
-            }
+            };
 
             let description = Self::extract_description(trimmed);
 
             requirements.push(RawRequirement {
-                id: id.unwrap(),
-                tier: tier.unwrap(),
+                id,
+                tier,
                 description,
             });
         }
@@ -379,6 +376,21 @@ IF 사용자가 권한 변경을 요청하면 시스템은 SHALL 즉시 반영�
 
         let reqs = SpecIndexer::parse_requirements("# Title\n\nSome text without requirements");
         assert!(reqs.is_empty());
+    }
+
+    #[test]
+    fn test_parse_requirements_skips_lines_missing_tier_or_id() {
+        let content = r#"
+🟢 MVP without requirement id
+**[G-SFR-AUTH-001]** missing tier
+🔵 **[G-SFR-AUTH-002]** Core valid requirement
+"#;
+
+        let reqs = SpecIndexer::parse_requirements(content);
+
+        assert_eq!(reqs.len(), 1);
+        assert_eq!(reqs[0].id, "G-SFR-AUTH-002");
+        assert_eq!(reqs[0].tier, "core");
     }
 
     #[test]
