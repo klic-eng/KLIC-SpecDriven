@@ -17,6 +17,13 @@ use regex::Regex;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+const REQUIREMENT_COUNT_PATTERN: &str =
+    r"\*\*(G-(FUN|OPS|BIZ|DAT)|REQ|NFR|BIZ|DATA)-[A-Z0-9-]+\*\*";
+
+fn compile_search_regex(pattern: &str) -> Result<Regex, regex::Error> {
+    Regex::new(pattern)
+}
+
 /// Search 액션
 #[derive(Subcommand, Clone)]
 pub enum SearchAction {
@@ -245,12 +252,7 @@ fn handle_query(
                 }
 
                 // 매칭 라인 (하이라이트) - 첫 번째 패턴 사용
-                let highlighted = patterns
-                    .first()
-                    .unwrap()
-                    .replace_all(&result.content, |caps: &regex::Captures| {
-                        format!("{}", &caps[0].yellow().bold())
-                    });
+                let highlighted = highlight_first_pattern(&patterns, &result.content);
                 println!("    → {}", highlighted);
 
                 // 컨텍스트 (after)
@@ -636,9 +638,23 @@ fn search_in_file(
     Ok(results)
 }
 
+fn highlight_first_pattern(patterns: &[Regex], content: &str) -> String {
+    patterns
+        .first()
+        .map(|pattern| {
+            pattern
+                .replace_all(content, |caps: &regex::Captures| {
+                    format!("{}", &caps[0].yellow().bold())
+                })
+                .to_string()
+        })
+        .unwrap_or_else(|| content.to_string())
+}
+
 /// 코드에서 요구사항 ID 검색
 fn search_code_for_id(dir: &Path, id: &str) -> Result<Vec<SearchResult>, String> {
-    let pattern = Regex::new(&regex::escape(id)).unwrap();
+    let pattern =
+        compile_search_regex(&regex::escape(id)).map_err(|e| format!("패턴 오류: {}", e))?;
     search_code_recursive(dir, &pattern)
 }
 
@@ -713,7 +729,8 @@ fn count_requirements(spec_dir: &Path, name: &str) -> Result<usize, String> {
 
     // GIDO Style: G-FUN-*, G-OPS-*, G-BIZ-*, G-DAT-*
     // Legacy: REQ-*, NFR-*, BIZ-*, DATA-*
-    let re = Regex::new(r"\*\*(G-(FUN|OPS|BIZ|DAT)|REQ|NFR|BIZ|DATA)-[A-Z0-9-]+\*\*").unwrap();
+    let re = compile_search_regex(REQUIREMENT_COUNT_PATTERN)
+        .map_err(|e| format!("요구사항 카운트 패턴 오류: {}", e))?;
     Ok(re.find_iter(&content).count())
 }
 
@@ -723,5 +740,38 @@ fn truncate(s: &str, max_len: usize) -> String {
         format!("{}...", &s[..max_len])
     } else {
         s.to_string()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compile_search_regex_reports_invalid_patterns() {
+        let err = compile_search_regex("(").unwrap_err();
+
+        assert!(!err.to_string().is_empty());
+    }
+
+    #[test]
+    fn count_requirements_counts_gido_and_legacy_ids() {
+        let dir = tempfile::tempdir().unwrap();
+        let spec_dir = dir.path().join("sample");
+        std::fs::create_dir_all(&spec_dir).unwrap();
+        std::fs::write(
+            spec_dir.join("requirements.md"),
+            "**G-FUN-AUTH-001**\n**REQ-002**\nplain text\n",
+        )
+        .unwrap();
+
+        let count = count_requirements(dir.path(), "sample").unwrap();
+
+        assert_eq!(count, 2);
+    }
+
+    #[test]
+    fn highlight_first_pattern_handles_empty_patterns() {
+        assert_eq!(highlight_first_pattern(&[], "plain text"), "plain text");
     }
 }
