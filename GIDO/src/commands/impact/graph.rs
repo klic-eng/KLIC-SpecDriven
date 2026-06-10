@@ -5,10 +5,35 @@ use regex::Regex;
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
+use std::sync::OnceLock;
 use walkdir::WalkDir;
 
 use super::helpers::{is_excluded_dir, normalize_path};
 use super::types::{DependencyGraph, FileDependency};
+
+const RUST_IMPORT_PATTERN: &str = r#"(?:use|mod)\s+((?:crate|super|self)?(?:::\w+)+)"#;
+const JS_IMPORT_PATTERN: &str = r#"(?:import|from)\s+['"]([^'"]+)['"]"#;
+const PY_IMPORT_PATTERN: &str = r#"(?:from|import)\s+([\w.]+)"#;
+const GO_IMPORT_PATTERN: &str = r#"import\s+(?:\w+\s+)?["']([^"']+)["']"#;
+
+static RUST_IMPORT_RE: OnceLock<Result<Regex, regex::Error>> = OnceLock::new();
+static JS_IMPORT_RE: OnceLock<Result<Regex, regex::Error>> = OnceLock::new();
+static PY_IMPORT_RE: OnceLock<Result<Regex, regex::Error>> = OnceLock::new();
+static GO_IMPORT_RE: OnceLock<Result<Regex, regex::Error>> = OnceLock::new();
+
+fn compile_import_regex(pattern: &str) -> Result<Regex, regex::Error> {
+    Regex::new(pattern)
+}
+
+fn cached_import_regex(
+    cache: &'static OnceLock<Result<Regex, regex::Error>>,
+    pattern: &str,
+) -> Option<&'static Regex> {
+    cache
+        .get_or_init(|| compile_import_regex(pattern))
+        .as_ref()
+        .ok()
+}
 
 /// 의존성 그래프 핸들러
 pub fn handle_dependency_graph(
@@ -120,30 +145,12 @@ pub fn build_dependency_graph(scan_path: &str, verbose: bool) -> Result<Dependen
 pub fn extract_imports(content: &str, file_path: &str) -> Vec<String> {
     let mut imports = Vec::new();
 
-    // Rust: use crate::..., use super::..., mod ...
-    let rust_re = Regex::new(r#"(?:use|mod)\s+((?:crate|super|self)?(?:::\w+)+)"#).unwrap();
-
-    // JavaScript/TypeScript: import ... from '...'
-    let js_re = Regex::new(r#"(?:import|from)\s+['"]([^'"]+)['"]"#).unwrap();
-
-    // Python: from ... import ..., import ...
-    let py_re = Regex::new(r#"(?:from|import)\s+([\w.]+)"#).unwrap();
-
-    // Go: import "..."
-    let go_re = Regex::new(r#"import\s+(?:\w+\s+)?["']([^"']+)["']"#).unwrap();
-
     let ext = Path::new(file_path)
         .extension()
         .and_then(|e| e.to_str())
         .unwrap_or("");
 
-    let patterns: Vec<&Regex> = match ext {
-        "rs" => vec![&rust_re],
-        "ts" | "tsx" | "js" | "jsx" => vec![&js_re],
-        "py" => vec![&py_re],
-        "go" => vec![&go_re],
-        _ => vec![&rust_re, &js_re, &py_re, &go_re],
-    };
+    let patterns = import_patterns_for_extension(ext);
 
     for pattern in patterns {
         for cap in pattern.captures_iter(content) {
@@ -154,6 +161,24 @@ pub fn extract_imports(content: &str, file_path: &str) -> Vec<String> {
     }
 
     imports
+}
+
+fn import_patterns_for_extension(ext: &str) -> Vec<&'static Regex> {
+    let rust_re = cached_import_regex(&RUST_IMPORT_RE, RUST_IMPORT_PATTERN);
+    let js_re = cached_import_regex(&JS_IMPORT_RE, JS_IMPORT_PATTERN);
+    let py_re = cached_import_regex(&PY_IMPORT_RE, PY_IMPORT_PATTERN);
+    let go_re = cached_import_regex(&GO_IMPORT_RE, GO_IMPORT_PATTERN);
+
+    match ext {
+        "rs" => rust_re.into_iter().collect(),
+        "ts" | "tsx" | "js" | "jsx" => js_re.into_iter().collect(),
+        "py" => py_re.into_iter().collect(),
+        "go" => go_re.into_iter().collect(),
+        _ => [rust_re, js_re, py_re, go_re]
+            .into_iter()
+            .flatten()
+            .collect(),
+    }
 }
 
 /// 함수 이름 추출
@@ -236,4 +261,16 @@ fn generate_dot_graph(graph: &DependencyGraph) -> String {
 
     dot.push_str("}\n");
     dot
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compile_import_regex_reports_invalid_patterns() {
+        let err = compile_import_regex("(").unwrap_err();
+
+        assert!(!err.to_string().is_empty());
+    }
 }
