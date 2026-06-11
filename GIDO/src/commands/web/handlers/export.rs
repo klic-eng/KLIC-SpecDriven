@@ -138,6 +138,24 @@ mod tests {
             .iter()
             .any(|check| check.id == "K-LAW-PII" && check.status == "warning"));
     }
+
+    #[cfg(unix)]
+    #[test]
+    fn collect_requirement_files_skips_symlinked_requirements() {
+        let dir = tempfile::tempdir().expect("specs dir");
+        let spec_dir = dir.path().join("privacy");
+        std::fs::create_dir_all(&spec_dir).expect("spec dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside file");
+        std::os::unix::fs::symlink(outside.path(), spec_dir.join("requirements.md"))
+            .expect("requirements symlink");
+
+        let files = collect_requirement_files(dir.path());
+
+        assert!(
+            files.is_empty(),
+            "symlinked requirements must not be collected"
+        );
+    }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -903,14 +921,15 @@ fn collect_requirement_files(specs_dir: &FsPath) -> Vec<std::path::PathBuf> {
     let mut files = Vec::new();
 
     for entry in walkdir::WalkDir::new(specs_dir)
+        .follow_links(false)
         .max_depth(3)
         .into_iter()
         .filter_map(|entry| entry.ok())
     {
-        let path = entry.path();
-        if !path.is_file() {
+        if !entry.file_type().is_file() {
             continue;
         }
+        let path = entry.path();
         if path.file_name().and_then(|name| name.to_str()) == Some("requirements.md") {
             files.push(path.to_path_buf());
         }
