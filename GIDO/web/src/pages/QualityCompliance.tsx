@@ -24,14 +24,14 @@ export default function QualityCompliance() {
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get("tab") ?? "quality";
   const activeTab = TAB_ITEMS.some((tab) => tab.id === requestedTab) ? requestedTab : "quality";
-  const { data: qd } = useQualityDashboard();
+  const { data: qd, isFallback } = useQualityDashboard();
   const qualitySync = useQualitySync();
 
   const essentialKpis = [
-    { label: "전체 요구사항", value: String(qd.total_requirements), icon: "FileText" },
-    { label: "테스트 통과율", value: formatPercent(qd.pass_rate), icon: "FlaskConical" },
-    { label: "컴플라이언스", value: formatPercent(qd.compliance_rate), icon: "Shield" },
-    { label: "품질 게이트", value: qd.quality_score >= 80 ? "통과" : "실패", icon: "ShieldCheck" },
+    { label: "전체 요구사항", value: isFallback ? "--" : String(qd.total_requirements), icon: "FileText" },
+    { label: "테스트 통과율", value: isFallback ? "--" : formatPercent(qd.pass_rate), icon: "FlaskConical" },
+    { label: "컴플라이언스", value: isFallback ? "--" : formatPercent(qd.compliance_rate), icon: "Shield" },
+    { label: "품질 게이트", value: isFallback ? "--" : qd.quality_score >= 80 ? "통과" : "실패", icon: "ShieldCheck" },
   ];
 
   return (

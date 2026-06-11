@@ -1,8 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import QualityCompliance from "./QualityCompliance";
+
+const qualityHooks = vi.hoisted(() => ({
+  useQualityDashboard: vi.fn(),
+  useQualitySync: vi.fn(),
+}));
 
 vi.mock("@/components/quality/panels/QualityOverviewPanel", () => ({
   QualityOverviewPanel: () => <div data-testid="quality-overview-panel">quality panel</div>,
@@ -23,25 +28,8 @@ vi.mock("@/components/quality/panels/SyncStatusPanel", () => ({
   SyncStatusPanel: () => <div data-testid="sync-status-panel">sync panel</div>,
 }));
 vi.mock("@/hooks/useQualityDashboard", () => ({
-  useQualityDashboard: () => ({
-    data: {
-      total_requirements: 50,
-      covered_requirements: 40,
-      pass_rate: 85,
-      compliance_rate: 90,
-      quality_score: 82,
-      defect_rate: 3,
-      quality_score_trend: 0,
-      on_time_delivery: 0,
-      satisfaction: 0,
-      efficiency: 0,
-    },
-    isFallback: false,
-  }),
-  useQualitySync: () => ({
-    mutate: vi.fn(),
-    isPending: false,
-  }),
+  useQualityDashboard: qualityHooks.useQualityDashboard,
+  useQualitySync: qualityHooks.useQualitySync,
 }));
 
 function LocationProbe() {
@@ -60,6 +48,28 @@ function renderWithRouter(path: string) {
 }
 
 describe("QualityCompliance", () => {
+  beforeEach(() => {
+    qualityHooks.useQualityDashboard.mockReturnValue({
+      data: {
+        total_requirements: 50,
+        covered_requirements: 40,
+        pass_rate: 85,
+        compliance_rate: 90,
+        quality_score: 82,
+        defect_rate: 3,
+        quality_score_trend: 0,
+        on_time_delivery: 0,
+        satisfaction: 0,
+        efficiency: 0,
+      },
+      isFallback: false,
+    });
+    qualityHooks.useQualitySync.mockReturnValue({
+      mutate: vi.fn(),
+      isPending: false,
+    });
+  });
+
   it("renders view-root with data-view=quality", () => {
     renderWithRouter("/quality");
     expect(screen.getByTestId("view-root")).toHaveAttribute("data-view", "quality");
@@ -72,6 +82,29 @@ describe("QualityCompliance", () => {
     expect(kpiRegion).toHaveTextContent("테스트 통과율");
     expect(kpiRegion).toHaveTextContent("컴플라이언스");
     expect(kpiRegion).toHaveTextContent("품질 게이트");
+  });
+
+  it("does not render fallback quality score as a real gate failure", () => {
+    qualityHooks.useQualityDashboard.mockReturnValueOnce({
+      data: {
+        total_requirements: 0,
+        covered_requirements: 0,
+        pass_rate: 0,
+        compliance_rate: 0,
+        quality_score: 0,
+        defect_rate: 0,
+        quality_score_trend: 0,
+        on_time_delivery: 0,
+        satisfaction: 0,
+        efficiency: 0,
+      },
+      isFallback: true,
+    });
+    renderWithRouter("/quality");
+
+    const kpiRegion = screen.getByLabelText("전체 컨텍스트");
+    expect(within(kpiRegion).queryByText("실패")).toBeNull();
+    expect(within(kpiRegion).getAllByText("--").length).toBeGreaterThanOrEqual(1);
   });
 
   it("renders all 6 tab triggers", () => {
