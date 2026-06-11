@@ -379,15 +379,6 @@ export default function SpecManagement() {
             </button>
             <button
               type="button"
-              disabled
-              className="px-3 py-2 rounded border text-xs disabled:cursor-not-allowed disabled:opacity-50"
-              style={{ borderColor: "var(--border-default)", color: "var(--text-muted)" }}
-              title="준비 중"
-            >
-              가져오기
-            </button>
-            <button
-              type="button"
               onClick={() => navigate("/copula")}
               className="px-3 py-2 rounded border text-xs"
               style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}

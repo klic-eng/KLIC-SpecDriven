@@ -104,12 +104,12 @@ describe("WebAnalysis page", () => {
     expect(alertSpy).not.toHaveBeenCalled();
   });
 
-  it("does not expose unfinished actions as alert buttons", () => {
+  it("does not expose unfinished actions", () => {
     const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => undefined);
     renderPage();
 
-    expect(screen.getByRole("button", { name: "분석 히스토리" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "분석 템플릿" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "분석 히스토리" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "분석 템플릿" })).not.toBeInTheDocument();
     expect(alertSpy).not.toHaveBeenCalled();
   });
 

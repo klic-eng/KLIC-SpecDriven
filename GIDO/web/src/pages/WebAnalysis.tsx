@@ -66,22 +66,6 @@ export default function WebAnalysis() {
         <div className="flex flex-wrap justify-end gap-2">
           <button
             type="button"
-            disabled
-            className="px-3 py-2 rounded border text-xs disabled:cursor-not-allowed disabled:opacity-50"
-            style={{ borderColor: "var(--border-default)", color: "var(--text-muted)" }}
-          >
-            분석 히스토리
-          </button>
-          <button
-            type="button"
-            disabled
-            className="px-3 py-2 rounded border text-xs disabled:cursor-not-allowed disabled:opacity-50"
-            style={{ borderColor: "var(--border-default)", color: "var(--text-muted)" }}
-          >
-            분석 템플릿
-          </button>
-          <button
-            type="button"
             onClick={() => navigate("/settings")}
             className="px-3 py-2 rounded border text-xs"
             style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}

@@ -141,12 +141,12 @@ describe("SpecManagement", () => {
     expect(screen.getByTestId("spec-action-panel")).toHaveTextContent("Pay Spec");
   });
 
-  it("does not expose unfinished import as an alert action", () => {
+  it("does not expose unfinished import actions", () => {
     const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => undefined);
 
     renderAt("/specs");
 
-    expect(screen.getByRole("button", { name: "가져오기" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "가져오기" })).not.toBeInTheDocument();
     expect(alertSpy).not.toHaveBeenCalled();
   });
 
