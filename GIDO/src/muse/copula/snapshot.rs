@@ -1,3 +1,4 @@
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -51,12 +52,12 @@ impl SnapshotManager {
         nodes: &[CopulaNode],
         edges: &[CopulaEdge],
     ) -> Result<PathBuf, String> {
-        std::fs::create_dir_all(&self.snapshot_dir)
-            .map_err(|e| format!("Create snapshot dir: {}", e))?;
+        ensure_snapshot_dir(&self.snapshot_dir)?;
 
         let timestamp = chrono::Utc::now().format("%Y-%m-%dT%H-%M-%S").to_string();
         let filename = format!("{}.json", timestamp);
         let path = self.snapshot_dir.join(&filename);
+        writable_snapshot_file(&path)?;
 
         let snapshot = GraphSnapshot {
             timestamp: timestamp.clone(),
@@ -76,7 +77,7 @@ impl SnapshotManager {
 
     /// List recent snapshots, newest first.
     pub fn list_snapshots(&self, limit: usize) -> Vec<PathBuf> {
-        if !self.snapshot_dir.exists() {
+        if !is_real_dir_path(&self.snapshot_dir) {
             return vec![];
         }
 
@@ -85,10 +86,11 @@ impl SnapshotManager {
             .map(|rd| {
                 rd.flatten()
                     .filter(|e| {
-                        e.path()
-                            .extension()
-                            .map(|ext| ext == "json")
-                            .unwrap_or(false)
+                        e.file_type().map(|ft| ft.is_file()).unwrap_or(false)
+                            && e.path()
+                                .extension()
+                                .map(|ext| ext == "json")
+                                .unwrap_or(false)
                     })
                     .map(|e| e.path())
                     .collect()
@@ -102,6 +104,7 @@ impl SnapshotManager {
 
     /// Load a snapshot from a file.
     pub fn load_snapshot(&self, path: &Path) -> Result<GraphSnapshot, String> {
+        existing_snapshot_file(path)?;
         let content = std::fs::read_to_string(path).map_err(|e| format!("Read snapshot: {}", e))?;
         serde_json::from_str(&content).map_err(|e| format!("Parse snapshot: {}", e))
     }
@@ -191,6 +194,70 @@ impl SnapshotManager {
             edges_removed,
             health_delta,
         }
+    }
+}
+
+fn path_exists_no_follow(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+fn is_real_file_path(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+fn is_real_dir_path(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_dir())
+        .unwrap_or(false)
+}
+
+fn ensure_snapshot_dir(path: &Path) -> Result<(), String> {
+    if path_exists_no_follow(path) {
+        if is_real_dir_path(path) {
+            return Ok(());
+        }
+        return Err(format!(
+            "Snapshot dir is not a real directory: {}",
+            path.display()
+        ));
+    }
+
+    std::fs::create_dir_all(path).map_err(|e| format!("Create snapshot dir: {}", e))?;
+    if is_real_dir_path(path) {
+        Ok(())
+    } else {
+        Err(format!(
+            "Snapshot dir is not a real directory: {}",
+            path.display()
+        ))
+    }
+}
+
+fn writable_snapshot_file(path: &Path) -> Result<(), String> {
+    match path.symlink_metadata() {
+        Ok(_) if is_real_file_path(path) => Ok(()),
+        Ok(_) => Err(format!(
+            "Snapshot path is not a real file: {}",
+            path.display()
+        )),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(format!("Check snapshot path: {}", e)),
+    }
+}
+
+fn existing_snapshot_file(path: &Path) -> Result<(), String> {
+    match path.symlink_metadata() {
+        Ok(_) if is_real_file_path(path) => Ok(()),
+        Ok(_) => Err(format!(
+            "Snapshot path is not a real file: {}",
+            path.display()
+        )),
+        Err(e) if e.kind() == ErrorKind::NotFound => {
+            Err(format!("Snapshot file not found: {}", path.display()))
+        }
+        Err(e) => Err(format!("Check snapshot path: {}", e)),
     }
 }
 
@@ -384,5 +451,46 @@ mod tests {
 
         let snapshots = mgr.list_snapshots(3);
         assert_eq!(snapshots.len(), 3);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn save_snapshot_rejects_symlinked_snapshot_dir() {
+        let root = TempDir::new().unwrap();
+        let outside = TempDir::new().unwrap();
+        let snapshot_dir = root.path().join("snapshots");
+        std::os::unix::fs::symlink(outside.path(), &snapshot_dir).unwrap();
+        let mgr = SnapshotManager::new(snapshot_dir);
+
+        assert!(mgr.save_snapshot(&[], &[]).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn list_snapshots_skips_symlinked_snapshot_files() {
+        let dir = TempDir::new().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        let link = dir.path().join("2026-04-12T00-00-00.json");
+        std::os::unix::fs::symlink(outside.path(), &link).unwrap();
+        let mgr = SnapshotManager::new(dir.path().to_path_buf());
+
+        assert!(mgr.list_snapshots(10).is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn load_snapshot_rejects_symlinked_snapshot_file() {
+        let dir = TempDir::new().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(
+            outside.path(),
+            r#"{"timestamp":"t","nodes":[],"edges":[],"node_count":0,"edge_count":0}"#,
+        )
+        .unwrap();
+        let link = dir.path().join("snapshot.json");
+        std::os::unix::fs::symlink(outside.path(), &link).unwrap();
+        let mgr = SnapshotManager::new(dir.path().to_path_buf());
+
+        assert!(mgr.load_snapshot(&link).is_err());
     }
 }
