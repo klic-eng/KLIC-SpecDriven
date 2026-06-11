@@ -8,7 +8,6 @@ use lazy_static::lazy_static;
 use lru::LruCache;
 use std::num::NonZeroUsize;
 use std::sync::{LockResult, Mutex, MutexGuard};
-use std::time::Duration;
 
 const AGENT_CACHE_CAPACITY: usize = 100;
 
@@ -96,7 +95,7 @@ pub async fn execute_agent(request: &AgentRequest) -> Result<AgentResponse, Stri
                 || e.contains("connection") =>
         {
             println!("    ⚠️  API 실패 - 오프라인 모드로 전환");
-            mock_agent_response(request).await
+            offline_agent_response(request)
         }
         Err(e) => return Err(e),
     };
@@ -110,11 +109,8 @@ pub async fn execute_agent(request: &AgentRequest) -> Result<AgentResponse, Stri
     Ok(response)
 }
 
-/// Mock 에이전트 응답 (API 연동 실패 시 오프라인 폴백)
-pub async fn mock_agent_response(request: &AgentRequest) -> AgentResponse {
-    use tokio::time::sleep;
-    sleep(Duration::from_millis(500)).await; // 시뮬레이션
-
+/// 로컬 에이전트 응답 (API 연동 실패 시 deterministic 오프라인 폴백)
+fn offline_agent_response(request: &AgentRequest) -> AgentResponse {
     let is_quality_task = request.task.contains("품질") || request.task.contains("Quality");
 
     match request.agent {
@@ -818,8 +814,10 @@ fn format_execution_plan(_strategies: &[Strategy], domino: &FirstDomino) -> Stri
 #[cfg(test)]
 mod tests {
     use super::{
-        agent_cache_capacity, extract_risks_from_context, recover_mutex_guard, AGENT_CACHE_CAPACITY,
+        agent_cache_capacity, extract_risks_from_context, offline_agent_response,
+        recover_mutex_guard, AGENT_CACHE_CAPACITY,
     };
+    use crate::hada_types::{Agent, AgentRequest};
     use std::sync::{Arc, Mutex};
 
     #[test]
@@ -871,5 +869,22 @@ mod tests {
             extract_risks_from_context("새로운 사용자 요청을 검토한다"),
             vec!["요구사항 불확실성"]
         );
+    }
+
+    #[test]
+    fn offline_agent_response_preserves_contextual_risks() {
+        let request = AgentRequest {
+            agent: Agent::Radix,
+            task: "새 기능 검토".to_string(),
+            context: "보안 취약점 대응이 필요한 변경".to_string(),
+            input_options: vec![],
+        };
+
+        let response = offline_agent_response(&request);
+
+        assert_eq!(response.agent, Agent::Radix);
+        assert_eq!(response.options.len(), 1);
+        assert!(response.options[0].description.contains("보안 취약점"));
+        assert!(response.options[0].pros[0].contains("보안 취약점"));
     }
 }
