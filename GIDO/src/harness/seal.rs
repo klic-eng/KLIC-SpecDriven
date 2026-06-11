@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::fs;
+use std::io::ErrorKind;
 use std::path::{Component, Path, PathBuf};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -32,6 +33,10 @@ pub struct SealVerification {
 }
 
 fn compute_file_hash(path: &Path) -> Result<String, String> {
+    if !is_real_file_path(path) {
+        return Err(format!("파일이 실제 파일이 아님 {}", path.display()));
+    }
+
     let content = fs::read(path).map_err(|e| format!("파일 읽기 실패 {}: {e}", path.display()))?;
     let mut hasher = Sha256::new();
     hasher.update(&content);
@@ -54,6 +59,72 @@ fn safe_manifest_rel_path(rel_path: &str) -> Result<PathBuf, String> {
     }
 
     Ok(path)
+}
+
+fn path_exists_no_follow(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+fn is_real_file_path(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+fn is_real_dir_path(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_dir())
+        .unwrap_or(false)
+}
+
+fn ensure_real_parent_dir(path: &Path, label: &str) -> Result<(), String> {
+    let Some(parent) = path.parent() else {
+        return Ok(());
+    };
+
+    if path_exists_no_follow(parent) {
+        if is_real_dir_path(parent) {
+            return Ok(());
+        }
+        return Err(format!(
+            "{} 디렉토리가 실제 디렉토리가 아님: {}",
+            label,
+            parent.display()
+        ));
+    }
+
+    fs::create_dir_all(parent).map_err(|e| format!("{} 디렉토리 생성 실패: {e}", label))?;
+    if is_real_dir_path(parent) {
+        Ok(())
+    } else {
+        Err(format!(
+            "{} 디렉토리가 실제 디렉토리가 아님: {}",
+            label,
+            parent.display()
+        ))
+    }
+}
+
+fn writable_manifest_file(path: &Path) -> Result<(), String> {
+    ensure_real_parent_dir(path, "seals")?;
+
+    match path.symlink_metadata() {
+        Ok(_) if is_real_file_path(path) => Ok(()),
+        Ok(_) => Err(format!("seals 파일이 실제 파일이 아님: {}", path.display())),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(format!("seals 파일 확인 실패: {e}")),
+    }
+}
+
+fn existing_manifest_file(path: &Path) -> Result<(), String> {
+    match path.symlink_metadata() {
+        Ok(_) if is_real_file_path(path) => Ok(()),
+        Ok(_) => Err(format!("seals 파일이 실제 파일이 아님: {}", path.display())),
+        Err(e) if e.kind() == ErrorKind::NotFound => {
+            Err(format!("seals 파일이 존재하지 않음: {}", path.display()))
+        }
+        Err(e) => Err(format!("seals 파일 확인 실패: {e}")),
+    }
 }
 
 fn project_relative_existing_path(path: &Path, project_root: &Path) -> Result<PathBuf, String> {
@@ -99,16 +170,16 @@ pub fn seal_files(paths: &[PathBuf], project_root: &Path) -> Result<SealManifest
                     .unwrap_or_else(|_| project_root.to_path_buf())
                     .join(path)
             };
-            let full = if full.exists() {
+            let full = if path_exists_no_follow(&full) {
                 full
             } else {
                 project_root.join(path)
             };
 
-            if full.is_dir() {
+            if is_real_dir_path(&full) {
                 let rel_dir = project_relative_existing_path(&full, project_root)?;
                 walk_dir(&project_root.join(rel_dir), project_root)?
-            } else if full.is_file() {
+            } else if is_real_file_path(&full) {
                 vec![project_relative_existing_path(&full, project_root)?]
             } else {
                 unresolved.push(path.to_string_lossy().to_string());
@@ -118,7 +189,7 @@ pub fn seal_files(paths: &[PathBuf], project_root: &Path) -> Result<SealManifest
 
         for file_path in &expanded {
             let full = project_root.join(file_path);
-            if full.is_file() {
+            if is_real_file_path(&full) {
                 let hash = compute_file_hash(&full)?;
                 let key = file_path.to_string_lossy().to_string();
                 entries.insert(key, hash);
@@ -156,9 +227,9 @@ fn walk_dir(dir: &Path, root: &Path) -> Result<Vec<PathBuf>, String> {
         if is_symlink {
             continue;
         }
-        if path.is_dir() {
+        if is_real_dir_path(&path) {
             result.extend(walk_dir(&path, root)?);
-        } else if path.is_file() {
+        } else if is_real_file_path(&path) {
             result.push(path.strip_prefix(root).unwrap_or(&path).to_path_buf());
         }
     }
@@ -167,9 +238,7 @@ fn walk_dir(dir: &Path, root: &Path) -> Result<Vec<PathBuf>, String> {
 
 /// Manifest를 JSON 파일로 저장
 pub fn save_manifest(manifest: &SealManifest, path: &Path) -> Result<(), String> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("seals 디렉토리 생성 실패: {e}"))?;
-    }
+    writable_manifest_file(path)?;
     let json =
         serde_json::to_string_pretty(manifest).map_err(|e| format!("seals 직렬화 실패: {e}"))?;
     fs::write(path, json).map_err(|e| format!("seals 저장 실패: {e}"))
@@ -177,6 +246,7 @@ pub fn save_manifest(manifest: &SealManifest, path: &Path) -> Result<(), String>
 
 /// JSON 파일에서 Manifest 로드
 pub fn load_manifest(path: &Path) -> Result<SealManifest, String> {
+    existing_manifest_file(path)?;
     let content = fs::read_to_string(path).map_err(|e| format!("seals 파일 읽기 실패: {e}"))?;
     serde_json::from_str(&content).map_err(|e| format!("seals 파싱 실패: {e}"))
 }
@@ -210,7 +280,7 @@ pub fn verify_seal(manifest: &SealManifest, project_root: &Path) -> SealVerifica
             }
         }
 
-        if !full_path.exists() {
+        if !path_exists_no_follow(&full_path) || !is_real_file_path(&full_path) {
             violations.push(SealViolation {
                 path: safe_rel_path.clone(),
                 expected_hash: expected_hash.clone(),
@@ -254,7 +324,11 @@ pub fn verify_seal(manifest: &SealManifest, project_root: &Path) -> SealVerifica
         if let Ok(entries) = fs::read_dir(&full_dir) {
             for entry in entries.flatten() {
                 let path = entry.path();
-                if path.is_file() {
+                let is_created_file = entry
+                    .file_type()
+                    .map(|file_type| file_type.is_file() || file_type.is_symlink())
+                    .unwrap_or(false);
+                if is_created_file {
                     if let Ok(rel) = path.strip_prefix(project_root) {
                         let rel_str = rel.to_string_lossy().to_string();
                         if !manifest_paths.contains(&rel_str) {
@@ -418,5 +492,43 @@ mod tests {
             .collect();
         assert_eq!(created.len(), 1);
         assert!(created[0].path.ends_with("intruder.txt"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn save_and_load_manifest_reject_symlinked_manifest_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        let manifest_path = dir.path().join("seals.json");
+        std::os::unix::fs::symlink(outside.path(), &manifest_path).unwrap();
+        let manifest = SealManifest {
+            sealed_at: "2026-04-20T12:00:00Z".to_string(),
+            entries: HashMap::new(),
+        };
+
+        assert!(save_manifest(&manifest, &manifest_path).is_err());
+        assert!(load_manifest(&manifest_path).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn verify_seal_rejects_symlinked_manifest_entries() {
+        let project = tempfile::tempdir().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        fs::write(outside.path(), "sealed content").unwrap();
+        let link = project.path().join("sealed.txt");
+        std::os::unix::fs::symlink(outside.path(), &link).unwrap();
+        let expected_hash = compute_file_hash(outside.path()).unwrap();
+        let mut entries = HashMap::new();
+        entries.insert("sealed.txt".to_string(), expected_hash);
+        let manifest = SealManifest {
+            sealed_at: "2026-04-20T12:00:00Z".to_string(),
+            entries,
+        };
+
+        let verification = verify_seal(&manifest, project.path());
+
+        assert!(!verification.intact);
+        assert_eq!(verification.violations.len(), 1);
     }
 }
