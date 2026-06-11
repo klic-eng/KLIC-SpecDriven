@@ -36,11 +36,111 @@ fn steering_spec_dir(
 ) -> Result<PathBuf, (StatusCode, Json<SteeringMutationResponse>)> {
     let spec_dir = safe_spec_dir_path(specs_dir, spec_id)
         .map_err(|_| err_response(spec_id, "유효하지 않은 스펙 ID입니다"))?;
-    if !spec_dir.exists() {
+    if !path_exists_no_follow(&spec_dir) {
         return Err(err_response(spec_id, "스펙을 찾을 수 없습니다"));
+    }
+    if !is_real_dir(&spec_dir) {
+        return Err(err_response(
+            spec_id,
+            "스펙 경로가 실제 디렉토리가 아닙니다",
+        ));
     }
 
     Ok(spec_dir)
+}
+
+fn existing_steering_file_path(
+    spec_dir: &FsPath,
+    spec_id: &str,
+) -> Result<Option<PathBuf>, (StatusCode, Json<SteeringMutationResponse>)> {
+    existing_fixed_markdown_file_path(spec_dir, spec_id, "steering.md")
+}
+
+fn required_steering_file_path(
+    spec_dir: &FsPath,
+    spec_id: &str,
+) -> Result<PathBuf, (StatusCode, Json<SteeringMutationResponse>)> {
+    existing_steering_file_path(spec_dir, spec_id)?.ok_or_else(|| {
+        err_response(
+            spec_id,
+            "steering.md 파일이 없습니다. 먼저 Steering 문서를 작성하세요.",
+        )
+    })
+}
+
+fn writable_steering_file_path(
+    spec_dir: &FsPath,
+    spec_id: &str,
+) -> Result<PathBuf, (StatusCode, Json<SteeringMutationResponse>)> {
+    writable_fixed_markdown_file_path(spec_dir, spec_id, "steering.md")
+}
+
+fn writable_pre_steering_file_path(
+    spec_dir: &FsPath,
+    spec_id: &str,
+) -> Result<PathBuf, (StatusCode, Json<SteeringMutationResponse>)> {
+    writable_fixed_markdown_file_path(spec_dir, spec_id, "pre-steering.md")
+}
+
+fn existing_fixed_markdown_file_path(
+    spec_dir: &FsPath,
+    spec_id: &str,
+    file_name: &str,
+) -> Result<Option<PathBuf>, (StatusCode, Json<SteeringMutationResponse>)> {
+    if !is_real_dir(spec_dir) {
+        return Err(err_response(
+            spec_id,
+            "스펙 경로가 실제 디렉토리가 아닙니다",
+        ));
+    }
+
+    let path = spec_dir.join(file_name);
+    if !path_exists_no_follow(&path) {
+        return Ok(None);
+    }
+    if !is_real_file(&path) {
+        return Err(err_response(
+            spec_id,
+            &format!("{} 경로가 실제 파일이 아닙니다", file_name),
+        ));
+    }
+
+    Ok(Some(path))
+}
+
+fn writable_fixed_markdown_file_path(
+    spec_dir: &FsPath,
+    spec_id: &str,
+    file_name: &str,
+) -> Result<PathBuf, (StatusCode, Json<SteeringMutationResponse>)> {
+    if !is_real_dir(spec_dir) {
+        return Err(err_response(
+            spec_id,
+            "스펙 경로가 실제 디렉토리가 아닙니다",
+        ));
+    }
+
+    let path = spec_dir.join(file_name);
+    if path_exists_no_follow(&path) && !is_real_file(&path) {
+        return Err(err_response(
+            spec_id,
+            &format!("{} 경로가 실제 파일이 아닙니다", file_name),
+        ));
+    }
+
+    Ok(path)
+}
+
+fn path_exists_no_follow(path: &FsPath) -> bool {
+    std::fs::symlink_metadata(path).is_ok()
+}
+
+fn is_real_file(path: &FsPath) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_file())
+}
+
+fn is_real_dir(path: &FsPath) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_dir())
 }
 
 // ─── GET /api/specs/{id}/steering ─────────────────────────────────────────
@@ -53,15 +153,13 @@ pub async fn get_steering_handler(
 
     let spec_dir = steering_spec_dir(&specs_dir, &spec_id)?;
 
-    let steering_path = spec_dir.join("steering.md");
-
-    if !steering_path.exists() {
+    let Some(steering_path) = existing_steering_file_path(&spec_dir, &spec_id)? else {
         return Ok(Json(SteeringResponse {
             spec_id,
             content: String::new(),
             exists: false,
         }));
-    }
+    };
 
     let content = std::fs::read_to_string(&steering_path)
         .map_err(|e| err_response(&spec_id, &format!("steering.md 읽기 실패: {}", e)))?;
@@ -84,7 +182,7 @@ pub async fn update_steering_handler(
 
     let spec_dir = steering_spec_dir(&specs_dir, &spec_id)?;
 
-    let steering_path = spec_dir.join("steering.md");
+    let steering_path = writable_steering_file_path(&spec_dir, &spec_id)?;
 
     std::fs::write(&steering_path, &payload.content)
         .map_err(|e| err_response(&spec_id, &format!("steering.md 저장 실패: {}", e)))?;
@@ -107,20 +205,14 @@ pub async fn generate_pre_steering_handler(
 
     let spec_dir = steering_spec_dir(&specs_dir, &spec_id)?;
 
-    let steering_path = spec_dir.join("steering.md");
-    if !steering_path.exists() {
-        return Err(err_response(
-            &spec_id,
-            "steering.md 파일이 없습니다. 먼저 Steering 문서를 작성하세요.",
-        ));
-    }
+    let steering_path = required_steering_file_path(&spec_dir, &spec_id)?;
 
     let steering_content = std::fs::read_to_string(&steering_path)
         .map_err(|e| err_response(&spec_id, &format!("steering.md 읽기 실패: {}", e)))?;
 
     let pre_steering = generate_pre_steering_content(&spec_id, &steering_content);
 
-    let pre_steering_path = spec_dir.join("pre-steering.md");
+    let pre_steering_path = writable_pre_steering_file_path(&spec_dir, &spec_id)?;
     std::fs::write(&pre_steering_path, &pre_steering)
         .map_err(|e| err_response(&spec_id, &format!("pre-steering.md 저장 실패: {}", e)))?;
 
@@ -338,6 +430,61 @@ mod tests {
         };
 
         assert_eq!(resolved, spec_dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn steering_spec_dir_rejects_symlinked_spec_dir() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let outside = tempfile::tempdir().expect("outside dir");
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("auth"))
+            .expect("spec dir symlink");
+
+        let err = steering_spec_dir(dir.path(), "auth").expect_err("symlinked spec dir");
+
+        assert_eq!(err.0, StatusCode::BAD_REQUEST);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn existing_steering_file_path_rejects_symlinked_files() {
+        let spec_dir = tempfile::tempdir().expect("spec dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside file");
+        std::os::unix::fs::symlink(outside.path(), spec_dir.path().join("steering.md"))
+            .expect("steering symlink");
+
+        let err = existing_steering_file_path(spec_dir.path(), "auth")
+            .expect_err("symlinked steering file");
+
+        assert_eq!(err.0, StatusCode::BAD_REQUEST);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn writable_steering_file_path_rejects_symlinked_files() {
+        let spec_dir = tempfile::tempdir().expect("spec dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside file");
+        std::os::unix::fs::symlink(outside.path(), spec_dir.path().join("steering.md"))
+            .expect("steering symlink");
+
+        let err = writable_steering_file_path(spec_dir.path(), "auth")
+            .expect_err("symlinked steering file");
+
+        assert_eq!(err.0, StatusCode::BAD_REQUEST);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn writable_pre_steering_file_path_rejects_symlinked_files() {
+        let spec_dir = tempfile::tempdir().expect("spec dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside file");
+        std::os::unix::fs::symlink(outside.path(), spec_dir.path().join("pre-steering.md"))
+            .expect("pre-steering symlink");
+
+        let err = writable_pre_steering_file_path(spec_dir.path(), "auth")
+            .expect_err("symlinked pre-steering file");
+
+        assert_eq!(err.0, StatusCode::BAD_REQUEST);
     }
 }
 
