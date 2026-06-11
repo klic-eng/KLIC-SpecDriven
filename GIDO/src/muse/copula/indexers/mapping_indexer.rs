@@ -13,8 +13,14 @@ impl MappingIndexer {
     /// that exist as nodes but have no mapping entry.
     pub fn index(base_dir: &Path) -> Result<(Vec<CopulaEdge>, Vec<String>), String> {
         let mapping_path = base_dir.join("mappings").join("requirements.toml");
-        if !mapping_path.exists() {
+        if !path_exists_no_follow(&mapping_path) {
             return Ok((vec![], vec![]));
+        }
+        if !is_real_file(&mapping_path) {
+            return Err(format!(
+                "Mappings path is not a real file: {}",
+                mapping_path.display()
+            ));
         }
 
         let content =
@@ -70,6 +76,16 @@ impl MappingIndexer {
 
         Ok((edges, vec![]))
     }
+}
+
+fn path_exists_no_follow(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
 }
 
 #[cfg(test)]
@@ -146,5 +162,25 @@ files = ["src/auth.rs"]
         let (edges, _) = MappingIndexer::index(dir.path()).unwrap();
         assert_eq!(edges.len(), 1);
         assert_eq!(edges[0].edge_type, EdgeType::Implements);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn index_rejects_symlinked_mapping_file() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let mappings_dir = dir.path().join("mappings");
+        std::fs::create_dir_all(&mappings_dir).unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(
+            outside.path(),
+            r#"
+["G-SFR-AUTH-001"]
+files = ["src/auth.rs"]
+"#,
+        )
+        .unwrap();
+        std::os::unix::fs::symlink(outside.path(), mappings_dir.join("requirements.toml")).unwrap();
+
+        assert!(MappingIndexer::index(dir.path()).is_err());
     }
 }
