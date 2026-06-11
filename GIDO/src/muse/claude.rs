@@ -275,15 +275,7 @@ Last Analysis: {}
             active_domains: domains.into_iter().collect(),
             last_analysis: {
                 let heartbeat_path = self.base_path.join("heartbeat.md");
-                if heartbeat_path.exists() {
-                    let meta = std::fs::metadata(&heartbeat_path);
-                    meta.ok()
-                        .and_then(|m| m.modified().ok())
-                        .map(|t| format!("{:?}", t))
-                        .unwrap_or_else(|| "Unknown".to_string())
-                } else {
-                    "Never".to_string()
-                }
+                real_file_modified_debug(&heartbeat_path).unwrap_or_else(|| "Never".to_string())
             },
         })
     }
@@ -493,6 +485,16 @@ fn read_optional_text_no_follow(
         .map_err(|e| format!("Failed to read {}: {}", label, e))
 }
 
+fn real_file_modified_debug(path: &Path) -> Option<String> {
+    if !is_real_file(path) {
+        return None;
+    }
+    path.symlink_metadata()
+        .ok()
+        .and_then(|metadata| metadata.modified().ok())
+        .map(|time| format!("{:?}", time))
+}
+
 fn format_search_results(query: &str, results: &[MemvidEntry]) -> String {
     let mut output = format!("=== MUSE Search: {} ===\n\n", query);
 
@@ -612,5 +614,18 @@ mod tests {
         assert!(!context.contains("outside memory"));
         assert!(context.contains("GIDO MUSE Soul"));
         assert!(context.contains("GIDO MUSE Memory"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn get_status_ignores_symlinked_heartbeat_file() {
+        let dir = tempfile::TempDir::new().expect("temp dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside heartbeat");
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("heartbeat.md")).unwrap();
+        let skill = MuseSkill::new(dir.path().to_path_buf()).expect("skill");
+
+        let status = skill.get_status().expect("status");
+
+        assert_eq!(status.last_analysis, "Never");
     }
 }
