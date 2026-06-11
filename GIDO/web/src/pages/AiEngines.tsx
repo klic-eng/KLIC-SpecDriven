@@ -407,9 +407,18 @@ function EngineConfigForm() {
 }
 
 function AutonomousModeToggle() {
-  const { data: enabled } = useAutonomousMode();
-  const [local, setLocal] = useState(false);
-  const isActive = enabled ?? local;
+  const { data: enabled, isFallback } = useAutonomousMode();
+  const updateConfig = useUpdateEngineConfig();
+  const isActive = enabled;
+  const statusText = updateConfig.isError
+    ? updateConfig.error.message
+    : updateConfig.isPending
+      ? "저장 중"
+      : isFallback
+        ? "기본값 표시 중"
+        : isActive
+          ? "활성"
+          : "비활성";
 
   return (
     <div
@@ -421,14 +430,20 @@ function AutonomousModeToggle() {
         <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
           자율 모드
         </h3>
-        <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-          자율 실험 사이클 활성화
+        <p
+          data-testid="autonomous-mode-status"
+          className="text-xs"
+          style={{ color: updateConfig.isError ? "var(--status-danger)" : "var(--text-muted)" }}
+        >
+          {statusText}
         </p>
       </div>
       <button
         role="switch"
+        aria-label="자율 모드"
         aria-checked={isActive}
-        onClick={() => setLocal(!isActive)}
+        disabled={updateConfig.isPending}
+        onClick={() => updateConfig.mutate({ autonomous_mode: !isActive })}
         className="relative w-10 h-5 rounded-full transition-colors"
         style={{ backgroundColor: isActive ? "var(--status-success)" : "var(--bg-inset)" }}
       >

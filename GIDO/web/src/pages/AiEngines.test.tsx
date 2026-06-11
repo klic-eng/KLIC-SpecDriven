@@ -185,6 +185,57 @@ describe("AiEngines view — full-shot", () => {
     expect(screen.getByTestId("autonomous-mode-toggle")).toBeTruthy();
   });
 
+  it("persists autonomous mode changes through the config API", async () => {
+    const fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/engines/config" && init?.method === "PUT") {
+        return jsonResponse({
+          success: true,
+          message: "ok",
+          config: {
+            model: "claude-sonnet-4-6",
+            temperature: 0.7,
+            max_tokens: 4096,
+            autonomous_mode: true,
+          },
+        });
+      }
+      if (url === "/api/engines/config") {
+        return jsonResponse({
+          model: "claude-sonnet-4-6",
+          temperature: 0.7,
+          max_tokens: 4096,
+          autonomous_mode: false,
+        });
+      }
+      if (url === "/api/engines/status") return jsonResponse({ engines: [] });
+      if (url === "/api/engines/metrics") return jsonResponse({ tokens: 0, tasks: 0, inferences: 0, latency_ms: 0 });
+      if (url.startsWith("/api/engines/logs")) return jsonResponse({ entries: [], total: 0 });
+      if (url === "/api/system/resources") {
+        return jsonResponse({ cpu_percent: 0, memory_percent: 0, network_mbps: 0, uptime_seconds: 0, response_time_ms: 0 });
+      }
+      if (url === "/api/copula/graph") return jsonResponse({ nodes: [], edges: [], communities: [], health_score: 0, stats: { total_nodes: 0, total_edges: 0, total_communities: 0, nodes_by_type: {}, edges_by_type: {} } });
+      return jsonResponse({});
+    });
+    vi.stubGlobal("fetch", fetch);
+
+    renderWithRouter("/engines");
+
+    const toggle = screen.getByRole("switch", { name: "자율 모드" });
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(toggle);
+
+    await waitFor(() => {
+      const putCall = fetch.mock.calls.find(([url, init]) => String(url) === "/api/engines/config" && init?.method === "PUT");
+      expect(putCall).toBeTruthy();
+      expect(JSON.parse(String(putCall?.[1]?.body))).toMatchObject({ autonomous_mode: true });
+    });
+    await waitFor(() => {
+      expect(toggle).toHaveAttribute("aria-checked", "true");
+      expect(screen.getByTestId("autonomous-mode-status")).toHaveTextContent("활성");
+    });
+  });
+
   it("renders execution log container", () => {
     renderWithRouter("/engines");
     expect(screen.getByTestId("execution-log")).toBeTruthy();
