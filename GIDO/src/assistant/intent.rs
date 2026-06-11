@@ -48,8 +48,7 @@ impl IntentClassifier {
     pub fn classify(&self, message: &str, _context: &ConversationContext) -> Intent {
         let msg = message.to_lowercase();
 
-        // 키워드 기반 분류 (간단한 규칙 기반)
-        // TODO: LLM 기반 분류로 업그레이드
+        // 결정적 키워드 기반 분류. 구체적인 의도를 넓은 의도보다 먼저 판정한다.
 
         // 인사
         if self.matches_any(&msg, &["안녕", "하이", "hello"]) {
@@ -75,6 +74,11 @@ impl IntentClassifier {
             return Intent::HadaThink;
         }
 
+        // 준수 검사
+        if self.matches_any(&msg, &["법", "compliance", "준수", "합법", "규정"]) {
+            return Intent::Compliance;
+        }
+
         // 검증
         if self.matches_any(
             &msg,
@@ -89,11 +93,6 @@ impl IntentClassifier {
             &["진행", "얼마나", "구현", "완료", "gap", "진척", "상황"],
         ) {
             return Intent::Gap;
-        }
-
-        // 준수 검사
-        if self.matches_any(&msg, &["법", "compliance", "준수", "합법", "규정"]) {
-            return Intent::Compliance;
         }
 
         // 수정 요청
@@ -194,5 +193,32 @@ mod tests {
 
         assert_eq!(classifier.classify("구현 얼마나 됐어?", &ctx), Intent::Gap);
         assert_eq!(classifier.classify("진행 상황 알려줘", &ctx), Intent::Gap);
+    }
+
+    #[test]
+    fn test_compliance_has_priority_over_generic_validate() {
+        let classifier = IntentClassifier::new();
+        let ctx = ConversationContext::new("test", "test-spec");
+
+        assert_eq!(
+            classifier.classify("AI 기본법 준수 확인해", &ctx),
+            Intent::Compliance
+        );
+        assert_eq!(
+            classifier.classify("compliance 문제 확인해", &ctx),
+            Intent::Compliance
+        );
+    }
+
+    #[test]
+    fn test_review_start_has_priority_over_review_status() {
+        let classifier = IntentClassifier::new();
+        let ctx = ConversationContext::new("test", "test-spec");
+
+        assert_eq!(
+            classifier.classify("리뷰 시작해줘", &ctx),
+            Intent::StartReview
+        );
+        assert_eq!(classifier.classify("검토 시작", &ctx), Intent::StartReview);
     }
 }
