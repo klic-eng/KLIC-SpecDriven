@@ -21,13 +21,21 @@ impl JsonlStorage {
     pub fn new(file_path: std::path::PathBuf) -> Self {
         // 디렉토리가 없으면 생성
         if let Some(parent) = file_path.parent() {
-            std::fs::create_dir_all(parent).ok();
+            ensure_real_dir(parent).ok();
         }
 
         Self { file_path }
     }
 
+    fn ensure_parent_dir(&self) -> Result<(), String> {
+        if let Some(parent) = self.file_path.parent() {
+            ensure_real_dir(parent)?;
+        }
+        Ok(())
+    }
+
     fn writable_file_path(&self) -> Result<&Path, String> {
+        self.ensure_parent_dir()?;
         if path_exists_no_follow(&self.file_path) && !is_real_file(&self.file_path) {
             return Err(format!(
                 "Storage path is not a real file: {}",
@@ -39,6 +47,7 @@ impl JsonlStorage {
     }
 
     fn existing_file_path(&self) -> Result<Option<&Path>, String> {
+        self.ensure_parent_dir()?;
         if !path_exists_no_follow(&self.file_path) {
             return Ok(None);
         }
@@ -101,6 +110,7 @@ impl JsonlStorage {
 
     /// 전체 아이템 저장 (덮어쓰기)
     pub async fn save_all<T: Serialize>(&self, items: &[T]) -> Result<(), String> {
+        self.ensure_parent_dir()?;
         // 파일 삭제 (존재하는 경우)
         if path_exists_no_follow(&self.file_path) {
             if !is_real_file(&self.file_path) {
@@ -135,6 +145,30 @@ fn is_real_file(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_file())
 }
 
+fn is_real_dir(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_dir())
+}
+
+fn ensure_real_dir(path: &Path) -> Result<(), String> {
+    if path_exists_no_follow(path) {
+        if is_real_dir(path) {
+            return Ok(());
+        }
+        return Err(format!(
+            "Storage dir is not a real directory: {}",
+            path.display()
+        ));
+    }
+
+    if let Some(parent) = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
+        ensure_real_dir(parent)?;
+    }
+    std::fs::create_dir(path).map_err(|e| format!("Failed to create storage dir: {}", e))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -152,5 +186,18 @@ mod tests {
         assert!(storage.append(&"item").await.is_err());
         assert!(storage.load_all::<String>().await.is_err());
         assert!(storage.save_all(&["item"]).await.is_err());
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn jsonl_storage_rejects_symlinked_parent_dir() {
+        let dir = tempfile::tempdir().expect("dir");
+        let outside = tempfile::tempdir().expect("outside dir");
+        let link_dir = dir.path().join("storage");
+        std::os::unix::fs::symlink(outside.path(), &link_dir).expect("storage symlink");
+        let storage = JsonlStorage::new(link_dir.join("items.jsonl"));
+
+        assert!(storage.append(&"item").await.is_err());
+        assert!(!outside.path().join("items.jsonl").exists());
     }
 }
