@@ -19,7 +19,7 @@ use std::time::Duration;
 
 use crate::muse::scope_index::ScopeIndex;
 
-const LOCK_RETRY_ATTEMPTS: u64 = 24;
+const LOCK_RETRY_ATTEMPTS: u64 = 48;
 const LOCK_RETRY_BASE_DELAY_MS: u64 = 25;
 const LOCK_RETRY_MAX_DELAY_MS: u64 = 125;
 
@@ -528,13 +528,13 @@ mod tests {
     }
 
     #[test]
-    fn retry_lock_busy_operation_survives_extended_tantivy_writer_contention() {
+    fn retry_lock_busy_operation_survives_full_test_tantivy_writer_contention() {
         let attempts = Cell::new(0_u64);
 
         let result = retry_lock_busy_operation(|| {
             let next = attempts.get() + 1;
             attempts.set(next);
-            if next < 9 {
+            if next < 25 {
                 Err("Tantivy error: tantivy index writer unavailable".to_string())
             } else {
                 Ok("ok")
@@ -542,7 +542,7 @@ mod tests {
         });
 
         assert_eq!(result.unwrap(), "ok");
-        assert_eq!(attempts.get(), 9);
+        assert_eq!(attempts.get(), 25);
     }
 
     #[tokio::test]
