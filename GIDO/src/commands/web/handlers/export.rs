@@ -156,6 +156,98 @@ mod tests {
             "symlinked requirements must not be collected"
         );
     }
+
+    #[cfg(unix)]
+    #[test]
+    fn existing_export_spec_dir_rejects_symlinked_spec_dirs() {
+        let specs_dir = tempfile::tempdir().expect("specs dir");
+        let outside = tempfile::tempdir().expect("outside spec");
+        std::os::unix::fs::symlink(outside.path(), specs_dir.path().join("privacy"))
+            .expect("spec symlink");
+
+        assert_eq!(
+            existing_export_spec_dir(specs_dir.path(), "privacy").expect_err("symlinked spec dir"),
+            StatusCode::BAD_REQUEST
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn existing_export_markdown_file_path_rejects_symlinked_files() {
+        let spec_dir = tempfile::tempdir().expect("spec dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside file");
+        std::os::unix::fs::symlink(outside.path(), spec_dir.path().join("requirements.md"))
+            .expect("requirements symlink");
+
+        assert_eq!(
+            existing_export_markdown_file_path(spec_dir.path(), "requirements.md")
+                .expect_err("symlinked requirements"),
+            StatusCode::BAD_REQUEST
+        );
+    }
+}
+
+fn existing_export_spec_dir(specs_dir: &FsPath, id: &str) -> Result<PathBuf, StatusCode> {
+    let spec_dir = safe_spec_dir_path(specs_dir, id).map_err(|_| StatusCode::BAD_REQUEST)?;
+    if !path_exists_no_follow(&spec_dir) {
+        return Err(StatusCode::NOT_FOUND);
+    }
+    if !is_real_dir(&spec_dir) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    Ok(spec_dir)
+}
+
+fn existing_export_markdown_file_path(
+    spec_dir: &FsPath,
+    file_name: &str,
+) -> Result<Option<PathBuf>, StatusCode> {
+    if !is_real_dir(spec_dir) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    let path = spec_dir.join(file_name);
+    if !path_exists_no_follow(&path) {
+        return Ok(None);
+    }
+    if !is_real_file(&path) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    Ok(Some(path))
+}
+
+fn required_export_markdown_file_path(
+    spec_dir: &FsPath,
+    file_name: &str,
+) -> Result<PathBuf, StatusCode> {
+    existing_export_markdown_file_path(spec_dir, file_name)?.ok_or(StatusCode::NOT_FOUND)
+}
+
+fn read_optional_export_markdown(
+    spec_dir: &FsPath,
+    file_name: &str,
+) -> Result<Option<String>, StatusCode> {
+    let Some(path) = existing_export_markdown_file_path(spec_dir, file_name)? else {
+        return Ok(None);
+    };
+
+    std::fs::read_to_string(path)
+        .map(Some)
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
+}
+
+fn path_exists_no_follow(path: &FsPath) -> bool {
+    std::fs::symlink_metadata(path).is_ok()
+}
+
+fn is_real_file(path: &FsPath) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_file())
+}
+
+fn is_real_dir(path: &FsPath) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_dir())
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -451,13 +543,8 @@ fn parse_numstat_count(value: &str) -> u32 {
 
 pub async fn diff_handler(Path(id): Path<String>) -> Result<Json<DiffResponse>, StatusCode> {
     let specs_dir = find_specs_dir().ok_or(StatusCode::NOT_FOUND)?;
-    let spec_path = safe_spec_dir_path(&specs_dir, &id)
-        .map_err(|_| StatusCode::BAD_REQUEST)?
-        .join("requirements.md");
-
-    if !spec_path.exists() {
-        return Err(StatusCode::NOT_FOUND);
-    }
+    let spec_dir = existing_export_spec_dir(&specs_dir, &id)?;
+    let spec_path = required_export_markdown_file_path(&spec_dir, "requirements.md")?;
 
     let commits = git_commits_for_path(&spec_path);
 
@@ -504,17 +591,12 @@ pub async fn export_handler(
     Query(query): Query<ExportQuery>,
 ) -> Result<Json<ExportResponse>, StatusCode> {
     let specs_dir = find_specs_dir().ok_or(StatusCode::NOT_FOUND)?;
-    let spec_path = safe_spec_dir_path(&specs_dir, &id).map_err(|_| StatusCode::BAD_REQUEST)?;
-
-    if !spec_path.exists() {
-        return Err(StatusCode::NOT_FOUND);
-    }
+    let spec_path = existing_export_spec_dir(&specs_dir, &id)?;
 
     let format = query.format.unwrap_or_else(|| "json".to_string());
 
     // requirements.md 읽기
-    let req_path = spec_path.join("requirements.md");
-    let content = std::fs::read_to_string(&req_path).unwrap_or_default();
+    let content = read_optional_export_markdown(&spec_path, "requirements.md")?.unwrap_or_default();
 
     let (export_content, filename) = match format.as_str() {
         "html" => {
@@ -646,41 +728,37 @@ async fn impact_cached(
 
 async fn impact_internal(id: String) -> Result<Json<ImpactResponse>, StatusCode> {
     let specs_dir = find_specs_dir().ok_or(StatusCode::NOT_FOUND)?;
-    let spec_path = safe_spec_dir_path(&specs_dir, &id).map_err(|_| StatusCode::BAD_REQUEST)?;
-
-    if !spec_path.exists() {
-        return Err(StatusCode::NOT_FOUND);
-    }
+    let spec_path = existing_export_spec_dir(&specs_dir, &id)?;
 
     // design.md 읽어서 Mermaid 다이어그램 추출
-    let design_path = spec_path.join("design.md");
-    let mermaid_diagram = if let Ok(content) = std::fs::read_to_string(&design_path) {
-        extract_mermaid_diagram(&content)
-    } else {
-        // design.md가 없으면 기본 다이어그램
-        format!(
-            r#"graph TD
+    let mermaid_diagram =
+        if let Some(content) = read_optional_export_markdown(&spec_path, "design.md")? {
+            extract_mermaid_diagram(&content)
+        } else {
+            // design.md가 없으면 기본 다이어그램
+            format!(
+                r#"graph TD
     A[{}] --> B[설계 문서 없음]
     B --> C[design.md를 생성해주세요]"#,
-            id
-        )
-    };
+                id
+            )
+        };
 
     // tasks.md 읽어서 의존성 정보 추출
-    let tasks_path = spec_path.join("tasks.md");
-    let dependencies = if let Ok(content) = std::fs::read_to_string(&tasks_path) {
+    let dependencies = if let Some(content) = read_optional_export_markdown(&spec_path, "tasks.md")?
+    {
         extract_tasks_dependencies(&content)
     } else {
         vec![]
     };
 
     // 영향받는 파일 (requirements.md의 related_files 기반)
-    let req_path = spec_path.join("requirements.md");
-    let affected_files = if let Ok(content) = std::fs::read_to_string(&req_path) {
-        extract_related_files(&content, &id)
-    } else {
-        vec![]
-    };
+    let affected_files =
+        if let Some(content) = read_optional_export_markdown(&spec_path, "requirements.md")? {
+            extract_related_files(&content, &id)
+        } else {
+            vec![]
+        };
 
     // 의존성 결합 (tasks.md + design.md)
     let design_dependencies = parse_mermaid_dependencies(&mermaid_diagram);
