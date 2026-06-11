@@ -9,7 +9,8 @@ use axum::{
     Extension,
 };
 use serde::{Deserialize, Serialize};
-use std::path::Path as FsPath;
+use std::path::{Path as FsPath, PathBuf};
+use std::process::Command;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -43,6 +44,30 @@ mod tests {
     #[test]
     fn compile_regex_reports_invalid_patterns() {
         assert!(compile_regex("(").is_err());
+    }
+
+    #[test]
+    fn parse_git_log_numstat_builds_commit_summaries() {
+        let log = concat!(
+            "1111111\x1fAda\x1f2026-06-10\x1ffeat: update spec\n",
+            "12\t3\t.gido/specs/auth/requirements.md\n",
+            "-\t-\t.gido/specs/auth/diagram.png\n",
+            "2222222\x1fBob\x1f2026-06-09\x1fdocs: initial spec\n",
+            "5\t0\t.gido/specs/auth/requirements.md\n",
+        );
+
+        let commits = parse_git_log_numstat(log);
+
+        assert_eq!(commits.len(), 2);
+        assert_eq!(commits[0].hash, "1111111");
+        assert_eq!(commits[0].message, "feat: update spec");
+        assert_eq!(commits[0].author, "Ada");
+        assert_eq!(commits[0].date, "2026-06-10");
+        assert_eq!(commits[0].additions, 12);
+        assert_eq!(commits[0].deletions, 3);
+        assert_eq!(commits[1].hash, "2222222");
+        assert_eq!(commits[1].additions, 5);
+        assert_eq!(commits[1].deletions, 0);
     }
 
     #[test]
@@ -282,8 +307,118 @@ fn highlight_ci(text: &str, query: &str) -> String {
 // Diff API 핸들러
 // ═══════════════════════════════════════════════════════════════════════════
 
+fn git_commits_for_path(path: &FsPath) -> Vec<CommitInfo> {
+    let canonical_path = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let Some(repo_root) = git_repo_root_for_path(&canonical_path) else {
+        return vec![];
+    };
+    let pathspec = canonical_path
+        .strip_prefix(&repo_root)
+        .unwrap_or(&canonical_path);
+
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(&repo_root)
+        .args([
+            "log",
+            "--follow",
+            "--numstat",
+            "--max-count=50",
+            "--date=short",
+            "--pretty=format:%H%x1f%an%x1f%ad%x1f%s",
+            "--",
+        ])
+        .arg(pathspec)
+        .output();
+
+    let Ok(output) = output else {
+        return vec![];
+    };
+    if !output.status.success() {
+        return vec![];
+    }
+
+    parse_git_log_numstat(&String::from_utf8_lossy(&output.stdout))
+}
+
+fn git_repo_root_for_path(path: &FsPath) -> Option<PathBuf> {
+    let start_dir = path.parent().unwrap_or(path);
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(start_dir)
+        .args(["rev-parse", "--show-toplevel"])
+        .output()
+        .ok()?;
+
+    if !output.status.success() {
+        return None;
+    }
+
+    let root = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    (!root.is_empty()).then(|| PathBuf::from(root))
+}
+
+fn parse_git_log_numstat(output: &str) -> Vec<CommitInfo> {
+    let mut commits = Vec::new();
+    let mut current: Option<CommitInfo> = None;
+
+    for line in output.lines() {
+        if line.contains('\x1f') {
+            if let Some(commit) = current.take() {
+                commits.push(commit);
+            }
+            let mut parts = line.splitn(4, '\x1f');
+            let Some(hash) = parts.next() else {
+                continue;
+            };
+            let Some(author) = parts.next() else {
+                continue;
+            };
+            let Some(date) = parts.next() else {
+                continue;
+            };
+            let Some(message) = parts.next() else {
+                continue;
+            };
+
+            current = Some(CommitInfo {
+                hash: hash.to_string(),
+                message: message.to_string(),
+                author: author.to_string(),
+                date: date.to_string(),
+                additions: 0,
+                deletions: 0,
+            });
+            continue;
+        }
+
+        let Some(commit) = current.as_mut() else {
+            continue;
+        };
+        let mut columns = line.split_whitespace();
+        let Some(additions) = columns.next() else {
+            continue;
+        };
+        let Some(deletions) = columns.next() else {
+            continue;
+        };
+
+        commit.additions += parse_numstat_count(additions);
+        commit.deletions += parse_numstat_count(deletions);
+    }
+
+    if let Some(commit) = current {
+        commits.push(commit);
+    }
+
+    commits
+}
+
+fn parse_numstat_count(value: &str) -> u32 {
+    value.parse::<u32>().unwrap_or(0)
+}
+
 pub async fn diff_handler(Path(id): Path<String>) -> Result<Json<DiffResponse>, StatusCode> {
-    // Git 로그 조회 (간단한 구현)
     let specs_dir = find_specs_dir().ok_or(StatusCode::NOT_FOUND)?;
     let spec_path = safe_spec_dir_path(&specs_dir, &id)
         .map_err(|_| StatusCode::BAD_REQUEST)?
@@ -293,25 +428,7 @@ pub async fn diff_handler(Path(id): Path<String>) -> Result<Json<DiffResponse>, 
         return Err(StatusCode::NOT_FOUND);
     }
 
-    // Git 히스토리 조회 (실제 구현에서는 git2 크레이트 사용)
-    let commits = vec![
-        CommitInfo {
-            hash: "abc1234".to_string(),
-            message: "feat: 요구사항 추가".to_string(),
-            author: "GIDO".to_string(),
-            date: "2026-01-25".to_string(),
-            additions: 15,
-            deletions: 2,
-        },
-        CommitInfo {
-            hash: "def5678".to_string(),
-            message: "docs: 초안 작성".to_string(),
-            author: "GIDO".to_string(),
-            date: "2026-01-24".to_string(),
-            additions: 50,
-            deletions: 0,
-        },
-    ];
+    let commits = git_commits_for_path(&spec_path);
 
     Ok(Json(DiffResponse {
         spec_id: id,
