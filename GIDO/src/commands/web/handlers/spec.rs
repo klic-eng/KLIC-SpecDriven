@@ -39,50 +39,9 @@ fn is_valid_spec_id(id: &str) -> Result<bool, regex::Error> {
     Ok(regex::Regex::new(r"^[a-z0-9-]+$")?.is_match(id))
 }
 
-fn spec_dir_path(specs_dir: &std::path::Path, id: &str) -> Result<std::path::PathBuf, StatusCode> {
-    if id.is_empty() || id.starts_with('/') || id.starts_with('\\') || id.contains('\\') {
-        return Err(StatusCode::BAD_REQUEST);
-    }
-
-    let mut path = specs_dir.to_path_buf();
-    for segment in id.split('/') {
-        if segment.is_empty() || segment == "." || segment.contains("..") {
-            return Err(StatusCode::BAD_REQUEST);
-        }
-        path.push(segment);
-    }
-
-    Ok(path)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn spec_dir_path_rejects_path_traversal_segments() {
-        let base = std::path::Path::new("/tmp/specs");
-
-        assert!(spec_dir_path(base, "../outside").is_err());
-        assert!(spec_dir_path(base, "spec/../../outside").is_err());
-        assert!(spec_dir_path(base, "/absolute").is_err());
-        assert!(spec_dir_path(base, r"spec\phase").is_err());
-        assert!(spec_dir_path(base, "spec//phase").is_err());
-    }
-
-    #[test]
-    fn spec_dir_path_accepts_single_and_phase_ids() {
-        let base = std::path::Path::new("/tmp/specs");
-
-        assert_eq!(
-            spec_dir_path(base, "spec-a").expect("single id should be accepted"),
-            base.join("spec-a")
-        );
-        assert_eq!(
-            spec_dir_path(base, "spec-a/phase-b").expect("phase id should be accepted"),
-            base.join("spec-a").join("phase-b")
-        );
-    }
 
     #[test]
     fn is_valid_spec_id_accepts_kebab_case_ids() {
@@ -245,7 +204,7 @@ pub async fn spec_detail_with_phase_handler(
 
 async fn get_spec_detail(id: &str) -> Result<Json<SpecDetail>, StatusCode> {
     let specs_dir = find_specs_dir().ok_or(StatusCode::NOT_FOUND)?;
-    let spec_dir = spec_dir_path(&specs_dir, id)?;
+    let spec_dir = safe_spec_dir_path(&specs_dir, id).map_err(|_| StatusCode::BAD_REQUEST)?;
 
     if !spec_dir.exists() {
         return Err(StatusCode::NOT_FOUND);
@@ -388,7 +347,8 @@ pub async fn create_spec_handler(
         }));
     }
 
-    let spec_dir = spec_dir_path(&specs_dir, &payload.id)?;
+    let spec_dir =
+        safe_spec_dir_path(&specs_dir, &payload.id).map_err(|_| StatusCode::BAD_REQUEST)?;
 
     // 이미 존재하는지 확인
     if spec_dir.exists() {
@@ -453,7 +413,7 @@ pub async fn update_spec_handler(
     Json(payload): Json<UpdateSpecRequest>,
 ) -> Result<Json<SpecMutationResponse>, StatusCode> {
     let specs_dir = find_specs_dir().ok_or(StatusCode::NOT_FOUND)?;
-    let spec_dir = spec_dir_path(&specs_dir, &id)?;
+    let spec_dir = safe_spec_dir_path(&specs_dir, &id).map_err(|_| StatusCode::BAD_REQUEST)?;
 
     if !spec_dir.exists() {
         return Err(StatusCode::NOT_FOUND);
@@ -545,7 +505,7 @@ pub async fn delete_spec_handler(
     Path(id): Path<String>,
 ) -> Result<Json<SpecMutationResponse>, StatusCode> {
     let specs_dir = find_specs_dir().ok_or(StatusCode::NOT_FOUND)?;
-    let spec_dir = spec_dir_path(&specs_dir, &id)?;
+    let spec_dir = safe_spec_dir_path(&specs_dir, &id).map_err(|_| StatusCode::BAD_REQUEST)?;
 
     // 안전 검증: 정규화된 경로가 specs_dir 내에 있는지 확인
     let canonical_specs = specs_dir
