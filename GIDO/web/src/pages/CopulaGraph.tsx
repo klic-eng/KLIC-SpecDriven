@@ -157,44 +157,17 @@ const GIDO_PLUGIN_SKILL_SUMMARY = GIDO_PLUGIN_SKILL_GROUPS
   .map((group) => `${group.label} ${gidoPluginSkillCountForGroup(group.id)}개`)
   .join(", ");
 
-const FALLBACK_GRAPH: GraphResponse = {
-  nodes: [
-    { id: "gido", label: "GIDO Platform", node_type: "platform", confidence: "high", confidence_score: 0.98, tier: "core", domain: "Platform", community: "core", summary: "AI-Native Development Platform 중심 지식 노드", source: "fallback" },
-    { id: "spec-auth", label: "AUTH Spec", node_type: "spec", confidence: "high", confidence_score: 0.94, tier: "P0", domain: "Authentication", community: "auth", summary: "로그인/권한 스펙", source: "fallback" },
-    { id: "rule-auth", label: "Auth Constitution Rule", node_type: "rule", confidence: "high", confidence_score: 0.89, tier: "policy", domain: "GIDO Rule", community: "rule", summary: "인증 흐름에 적용되는 GIDO 규칙 지식", source: "fallback" },
-    { id: "req-login", label: "Login Requirement", node_type: "requirement", confidence: "high", confidence_score: 0.91, tier: "P0", domain: "Authentication", community: "auth", summary: "사용자 로그인 요구사항", source: "fallback" },
-    { id: "code-auth", label: "auth.service.ts", node_type: "code", confidence: "medium", confidence_score: 0.86, tier: null, domain: "Backend", community: "auth", summary: "인증 서비스 구현", source: "fallback" },
-    { id: "test-auth", label: "auth.spec.ts", node_type: "test", confidence: "medium", confidence_score: 0.82, tier: null, domain: "QA", community: "auth", summary: "인증 회귀 테스트", source: "fallback" },
-    { id: "ui-login", label: "Login Form", node_type: "component", confidence: "medium", confidence_score: 0.8, tier: null, domain: "UI", community: "ui", summary: "로그인 화면 컴포넌트", source: "fallback" },
-    { id: "sponte-agent", label: "Sponte Agent Loop", node_type: "concept", confidence: "high", confidence_score: 0.9, tier: "engine", domain: "Sponte", community: "sponte", summary: "Sponte 자율 실행 엔진과 작업 루프 지식", source: "fallback" },
-    { id: "copula-knowledge", label: "Copula Mesh", node_type: "concept", confidence: "high", confidence_score: 0.9, tier: "knowledge", domain: "Copula", community: "copula", summary: "Copula 지식 추출, 연결, 탐색 모델", source: "fallback" },
-  ],
-  edges: [
-    { id: "gido-spec", source: "gido", target: "spec-auth", edge_type: "includes", confidence: "high", confidence_score: 0.94, evidence: "platform map" },
-    { id: "gido-rule", source: "gido", target: "rule-auth", edge_type: "governs", confidence: "high", confidence_score: 0.89, evidence: "rule map" },
-    { id: "spec-req", source: "spec-auth", target: "req-login", edge_type: "elaborates", confidence: "high", confidence_score: 0.91, evidence: "requirements" },
-    { id: "req-code", source: "req-login", target: "code-auth", edge_type: "implements", confidence: "medium", confidence_score: 0.86, evidence: "trace link" },
-    { id: "req-test", source: "req-login", target: "test-auth", edge_type: "validates", confidence: "medium", confidence_score: 0.82, evidence: "test map" },
-    { id: "req-ui", source: "req-login", target: "ui-login", edge_type: "describes", confidence: "medium", confidence_score: 0.8, evidence: "screen map" },
-    { id: "gido-sponte", source: "gido", target: "sponte-agent", edge_type: "operates", confidence: "high", confidence_score: 0.9, evidence: "engine map" },
-    { id: "gido-copula", source: "gido", target: "copula-knowledge", edge_type: "contains", confidence: "high", confidence_score: 0.9, evidence: "knowledge map" },
-    { id: "copula-spec", source: "copula-knowledge", target: "spec-auth", edge_type: "maps", confidence: "high", confidence_score: 0.88, evidence: "trace map" },
-  ],
-  communities: [
-    { id: "core", label: "GIDO System", node_count: 1, cohesion: 0.9, node_ids: ["gido"] },
-    { id: "auth", label: "Authentication", node_count: 4, cohesion: 0.82, node_ids: ["spec-auth", "req-login", "code-auth", "test-auth"] },
-    { id: "ui", label: "User Interface", node_count: 1, cohesion: 0.61, node_ids: ["ui-login"] },
-    { id: "rule", label: "Rule Knowledge", node_count: 1, cohesion: 0.72, node_ids: ["rule-auth"] },
-    { id: "sponte", label: "Sponte", node_count: 1, cohesion: 0.7, node_ids: ["sponte-agent"] },
-    { id: "copula", label: "Copula", node_count: 1, cohesion: 0.74, node_ids: ["copula-knowledge"] },
-  ],
-  health_score: 84,
+const EMPTY_GRAPH: GraphResponse = {
+  nodes: [],
+  edges: [],
+  communities: [],
+  health_score: 0,
   stats: {
-    total_nodes: 9,
-    total_edges: 9,
-    total_communities: 6,
-    nodes_by_type: { spec: 1, rule: 1, requirement: 1, code: 1, test: 1, component: 1, platform: 1, concept: 2 },
-    edges_by_type: { includes: 1, governs: 1, elaborates: 1, implements: 1, validates: 1, describes: 1, operates: 1, contains: 1, maps: 1 },
+    total_nodes: 0,
+    total_edges: 0,
+    total_communities: 0,
+    nodes_by_type: {},
+    edges_by_type: {},
   },
 };
 
@@ -232,7 +205,8 @@ export default function CopulaGraph() {
   const graphQuery = useQuery({ queryKey: ["copula-graph"], queryFn: () => copulaApi.graph(), refetchInterval: 60_000 });
   const clustersQuery = useQuery({ queryKey: ["copula-clusters"], queryFn: () => fetchApi<ClusterResponse>("/copula/clusters") });
 
-  const apiGraph = graphQuery.data ?? FALLBACK_GRAPH;
+  const apiGraph = graphQuery.data ?? EMPTY_GRAPH;
+  const isGraphApiUnavailable = !graphQuery.data && graphQuery.isError;
   // Merge API data with locally added nodes/edges
   const graph = useMemo(() => withLinkageInfo({
     ...apiGraph,
@@ -341,6 +315,21 @@ export default function CopulaGraph() {
           })}
         </div>
       </header>
+
+      {isGraphApiUnavailable && (
+        <div
+          role="status"
+          data-testid="copula-api-unavailable"
+          className="rounded border px-4 py-3 text-xs"
+          style={{
+            borderColor: "var(--status-warning)",
+            backgroundColor: "color-mix(in srgb, var(--status-warning) 10%, transparent)",
+            color: "var(--text-secondary)",
+          }}
+        >
+          Copula graph API 데이터를 가져오지 못해 로컬 플러그인 지식만 표시합니다.
+        </div>
+      )}
 
       <section aria-label="Copula Metrics">
         <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">

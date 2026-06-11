@@ -3,7 +3,7 @@
  *
  * fulfills: AC-9 (프론트엔드 전환)
  * 모든 뷰가 TanStack Query 훅과 함께 렌더링되는지 검증한다.
- * API 모킹 없이 FALLBACK 데이터로 렌더링되는 것을 기본 동작으로 한다.
+ * API 모킹 없이 각 뷰의 무데이터/파생 데이터 렌더링 계약을 검증한다.
  */
 import { describe, it, expect } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -137,6 +137,9 @@ describe("E2E full-shot — all views render with API hooks (AC-9)", () => {
     expect(screen.queryByTestId("copula-layout-copula-canvas")).toBeNull();
     expect(screen.queryByText("Copula Canvas")).toBeNull();
     await waitFor(() => {
+      expect(screen.getByTestId("copula-api-unavailable")).toBeInTheDocument();
+    });
+    await waitFor(() => {
       expect(screen.getByTestId("copula-knowledge-graph").querySelector("svg[data-kg-owned='true']")).toBeTruthy();
       expect(screen.getByTestId("copula-knowledge-graph").querySelector("[data-kg-node-id='gido-linkage-info']")).toBeTruthy();
       expect(screen.getByTestId("copula-knowledge-graph").querySelector("[data-kg-node-id='sponte-linkage-info']")).toBeTruthy();
@@ -165,17 +168,18 @@ describe("E2E full-shot — all views render with API hooks (AC-9)", () => {
     expect(screen.queryByTestId("copula-layer-toggle-other")).toBeNull();
     expect(screen.queryByTestId("copula-layer-toggle-copula-knowledge")).toBeNull();
     expect(screen.getByTestId("copula-filter-type-plugin")).toHaveTextContent("Plugin");
+    expect(screen.queryByTestId("copula-filter-type-code")).toBeNull();
     expect(screen.queryByTestId("copula-filter-type-skill")).toBeNull();
     expect(screen.queryByTestId("copula-filter-type-plugin-skill-group")).toBeNull();
     expect(screen.queryByTestId("copula-filter-type-plugin-skill")).toBeNull();
     expect(screen.getByTestId("copula-filter-type-knowledge")).toHaveTextContent("Knowledge");
     fireEvent.click(screen.getByTestId("copula-layer-toggle-rule"));
     expect(screen.getByTestId("copula-layer-toggle-rule")).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByTestId("copula-filter-summary")).toHaveTextContent("111 / 112");
+    expect(screen.getByTestId("copula-filter-summary")).toHaveTextContent("103 / 103");
     fireEvent.click(screen.getByTestId("copula-layer-toggle-rule"));
-    expect(screen.getByTestId("copula-filter-summary")).toHaveTextContent("112 / 112");
-    fireEvent.click(screen.getByTestId("copula-filter-type-code"));
-    expect(screen.getByTestId("copula-filter-summary")).toHaveTextContent("1 / 112");
+    expect(screen.getByTestId("copula-filter-summary")).toHaveTextContent("103 / 103");
+    fireEvent.click(screen.getByTestId("copula-filter-type-plugin"));
+    expect(screen.getByTestId("copula-filter-summary")).toHaveTextContent("99 / 103");
     expect(screen.getByTestId("copula-inspector")).toBeTruthy();
   });
 
