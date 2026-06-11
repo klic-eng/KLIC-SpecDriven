@@ -333,8 +333,54 @@ pub async fn project_detail_handler(Path(id): Path<String>) -> (StatusCode, Json
     }
 }
 
-pub async fn project_mutation_handler(Path(id): Path<String>) -> Json<Value> {
-    Json(json!({ "ok": true, "project_id": id, "status": "accepted" }))
+pub async fn delete_project_handler(Path(id): Path<String>) -> (StatusCode, Json<Value>) {
+    match delete_project_in_specs_dir(&crate::gido_paths::specs_dir(), &id) {
+        Ok(()) => (
+            StatusCode::OK,
+            Json(json!({ "ok": true, "project_id": id, "status": "deleted" })),
+        ),
+        Err(status) => (
+            status,
+            Json(json!({
+                "ok": false,
+                "project_id": id,
+                "error": project_delete_error_message(status)
+            })),
+        ),
+    }
+}
+
+fn delete_project_in_specs_dir(specs_dir: &std::path::Path, id: &str) -> Result<(), StatusCode> {
+    let project_dir = safe_project_dir(specs_dir, id)?;
+    if !project_dir.exists() {
+        return Err(StatusCode::NOT_FOUND);
+    }
+    std::fs::remove_dir_all(project_dir).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
+}
+
+fn safe_project_dir(
+    specs_dir: &std::path::Path,
+    id: &str,
+) -> Result<std::path::PathBuf, StatusCode> {
+    let is_safe = !id.is_empty()
+        && id
+            .chars()
+            .all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '-')
+        && !id.starts_with('-')
+        && !id.ends_with('-')
+        && !id.contains("--");
+    if !is_safe {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+    Ok(specs_dir.join(id))
+}
+
+fn project_delete_error_message(status: StatusCode) -> &'static str {
+    match status {
+        StatusCode::BAD_REQUEST => "invalid project id",
+        StatusCode::NOT_FOUND => "project not found",
+        _ => "project delete failed",
+    }
 }
 
 #[cfg(test)]
@@ -399,5 +445,58 @@ mod tests {
         assert_eq!(detail["domain"], "Finance");
         assert_eq!(detail["team"], json!(["Alice"]));
         assert_eq!(project_detail_value(&[], "missing"), None);
+    }
+
+    #[test]
+    fn safe_project_dir_accepts_kebab_case_project_ids() {
+        let base = std::path::Path::new("/tmp/specs");
+
+        assert_eq!(
+            safe_project_dir(base, "project-one").expect("safe id"),
+            base.join("project-one")
+        );
+    }
+
+    #[test]
+    fn safe_project_dir_rejects_path_like_or_ambiguous_ids() {
+        let base = std::path::Path::new("/tmp/specs");
+
+        for id in [
+            "",
+            "../outside",
+            "project/one",
+            "project\\one",
+            "Project",
+            "-bad",
+            "bad-",
+            "bad--id",
+        ] {
+            assert!(
+                safe_project_dir(base, id).is_err(),
+                "{id} should be rejected"
+            );
+        }
+    }
+
+    #[test]
+    fn delete_project_in_specs_dir_removes_existing_project() {
+        let tmp = tempfile::tempdir().unwrap();
+        let project_dir = tmp.path().join("project-one");
+        std::fs::create_dir_all(&project_dir).unwrap();
+        std::fs::write(project_dir.join("requirements.md"), "# Project").unwrap();
+
+        delete_project_in_specs_dir(tmp.path(), "project-one").expect("delete should succeed");
+
+        assert!(!project_dir.exists());
+    }
+
+    #[test]
+    fn delete_project_in_specs_dir_reports_not_found() {
+        let tmp = tempfile::tempdir().unwrap();
+
+        assert_eq!(
+            delete_project_in_specs_dir(tmp.path(), "missing-project"),
+            Err(StatusCode::NOT_FOUND)
+        );
     }
 }

@@ -478,9 +478,7 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         )
         .route(
             "/api/projects/{id}",
-            get(project_detail_handler)
-                .patch(project_mutation_handler)
-                .delete(project_mutation_handler),
+            get(project_detail_handler).delete(delete_project_handler),
         )
         .route("/api/projects/metrics", get(project_metrics_handler))
         .route("/api/projects/timeline", get(project_timeline_handler))
