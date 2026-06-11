@@ -74,26 +74,39 @@ impl CopulaConfig {
     /// Load from `.gido/config/copula.toml`, or return defaults if not found.
     pub fn load_or_create() -> Self {
         let path = gido_paths::copula_toml();
-        if path.exists() {
-            let content = std::fs::read_to_string(&path).unwrap_or_default();
-            toml::from_str(&content).unwrap_or_else(|e| {
-                eprintln!("[copula] config parse error: {}, using defaults", e);
-                Self::default()
-            })
-        } else {
-            Self::default()
+        Self::load_or_default_from_path(&path)
+    }
+
+    fn load_or_default_from_path(path: &Path) -> Self {
+        if !is_real_file(path) {
+            return Self::default();
         }
+        let content = std::fs::read_to_string(path).unwrap_or_default();
+        toml::from_str(&content).unwrap_or_else(|e| {
+            eprintln!("[copula] config parse error: {}, using defaults", e);
+            Self::default()
+        })
     }
 
     /// Save to `.gido/config/copula.toml`.
     pub fn save(&self) -> Result<(), String> {
         let path = gido_paths::copula_toml();
+        self.save_to_path(&path)
+    }
+
+    fn save_to_path(&self, path: &Path) -> Result<(), String> {
         if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| format!("Create config dir: {}", e))?;
+            ensure_config_dir(parent)?;
+        }
+        if path_exists_no_follow(path) && !is_real_file(path) {
+            return Err(format!(
+                "Copula config path is not a real file: {}",
+                path.display()
+            ));
         }
         let toml =
             toml::to_string_pretty(self).map_err(|e| format!("Serialize copula config: {}", e))?;
-        std::fs::write(&path, toml).map_err(|e| format!("Write copula config: {}", e))
+        std::fs::write(path, toml).map_err(|e| format!("Write copula config: {}", e))
     }
 
     /// Get all enabled sources with resolved absolute paths.
@@ -276,6 +289,37 @@ fn is_real_dir(path: &Path) -> bool {
         .unwrap_or(false)
 }
 
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+fn path_exists_no_follow(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+fn ensure_config_dir(path: &Path) -> Result<(), String> {
+    if path_exists_no_follow(path) {
+        if is_real_dir(path) {
+            return Ok(());
+        }
+        return Err(format!(
+            "Copula config dir is not a real directory: {}",
+            path.display()
+        ));
+    }
+    std::fs::create_dir_all(path).map_err(|e| format!("Create config dir: {}", e))?;
+    if is_real_dir(path) {
+        Ok(())
+    } else {
+        Err(format!(
+            "Copula config dir is not a real directory: {}",
+            path.display()
+        ))
+    }
+}
+
 /// A directory entry for the browse API.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DirEntry {
@@ -448,5 +492,37 @@ mod tests {
         assert_eq!(loaded.sources.len(), 1);
         assert_eq!(loaded.sources[0].name, "gido-rust");
         assert_eq!(loaded.sources[0].language, SourceLanguage::Rust);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn load_or_default_from_path_ignores_symlinked_config_file() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(
+            outside.path(),
+            "auto_index_on_start = false\n[[sources]]\nname = \"outside\"\npath = \"outside\"\nlanguage = \"rust\"\n",
+        )
+        .unwrap();
+        let path = dir.path().join("copula.toml");
+        std::os::unix::fs::symlink(outside.path(), &path).unwrap();
+
+        let loaded = CopulaConfig::load_or_default_from_path(&path);
+
+        assert!(loaded.auto_index_on_start);
+        assert!(loaded.sources.is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn save_to_path_rejects_symlinked_config_file() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(outside.path(), "outside").unwrap();
+        let path = dir.path().join("copula.toml");
+        std::os::unix::fs::symlink(outside.path(), &path).unwrap();
+
+        assert!(CopulaConfig::default().save_to_path(&path).is_err());
+        assert_eq!(std::fs::read_to_string(outside.path()).unwrap(), "outside");
     }
 }
