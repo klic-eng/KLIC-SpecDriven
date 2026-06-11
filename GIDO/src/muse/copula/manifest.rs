@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::io::ErrorKind;
 use std::path::PathBuf;
 
 use super::fingerprint::Fingerprint;
@@ -43,7 +44,7 @@ impl Manifest {
 
     /// Load manifest from a JSON file, or create a new one if not found.
     pub fn load_or_create(path: &PathBuf) -> Self {
-        if path.exists() {
+        if is_real_file(path) {
             let content = std::fs::read_to_string(path).unwrap_or_default();
             serde_json::from_str(&content).unwrap_or_else(|_| Self::new())
         } else {
@@ -53,9 +54,7 @@ impl Manifest {
 
     /// Save manifest to a JSON file.
     pub fn save(&self, path: &PathBuf) -> Result<(), String> {
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| format!("Create manifest dir: {}", e))?;
-        }
+        writable_manifest_file(path)?;
         let json =
             serde_json::to_string_pretty(self).map_err(|e| format!("Serialize manifest: {}", e))?;
         std::fs::write(path, json).map_err(|e| format!("Write manifest: {}", e))
@@ -82,6 +81,62 @@ impl Manifest {
     /// Remove the record for a source file.
     pub fn remove_file_nodes(&mut self, source: &str) {
         self.file_nodes.remove(source);
+    }
+}
+
+fn path_exists_no_follow(path: &std::path::Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+fn is_real_file(path: &std::path::Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+fn is_real_dir(path: &std::path::Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_dir())
+        .unwrap_or(false)
+}
+
+fn ensure_manifest_parent(path: &std::path::Path) -> Result<(), String> {
+    let Some(parent) = path.parent() else {
+        return Ok(());
+    };
+
+    if path_exists_no_follow(parent) {
+        if is_real_dir(parent) {
+            return Ok(());
+        }
+        return Err(format!(
+            "Manifest dir is not a real directory: {}",
+            parent.display()
+        ));
+    }
+
+    std::fs::create_dir_all(parent).map_err(|e| format!("Create manifest dir: {}", e))?;
+    if is_real_dir(parent) {
+        Ok(())
+    } else {
+        Err(format!(
+            "Manifest dir is not a real directory: {}",
+            parent.display()
+        ))
+    }
+}
+
+fn writable_manifest_file(path: &std::path::Path) -> Result<(), String> {
+    ensure_manifest_parent(path)?;
+
+    match path.symlink_metadata() {
+        Ok(_) if is_real_file(path) => Ok(()),
+        Ok(_) => Err(format!(
+            "Manifest path is not a real file: {}",
+            path.display()
+        )),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(format!("Check manifest path: {}", e)),
     }
 }
 
@@ -133,5 +188,33 @@ mod tests {
 
         let m = Manifest::load_or_create(&path);
         assert_eq!(m.version, "1.0.0");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn load_or_create_ignores_symlinked_manifest_file() {
+        let dir = TempDir::new().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        let mut m = Manifest::new();
+        m.update_stats(42, 18, 6);
+        std::fs::write(outside.path(), serde_json::to_string(&m).unwrap()).unwrap();
+        let path = dir.path().join("manifest.json");
+        std::os::unix::fs::symlink(outside.path(), &path).unwrap();
+
+        let loaded = Manifest::load_or_create(&path);
+
+        assert_eq!(loaded.stats.nodes, 0);
+        assert!(loaded.last_full_index.is_none());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn save_rejects_symlinked_manifest_file() {
+        let dir = TempDir::new().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        let path = dir.path().join("manifest.json");
+        std::os::unix::fs::symlink(outside.path(), &path).unwrap();
+
+        assert!(Manifest::new().save(&path).is_err());
     }
 }
