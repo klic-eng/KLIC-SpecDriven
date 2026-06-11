@@ -17,6 +17,9 @@ impl Fingerprint {
 
     /// Compute SHA256 hash of a file's contents.
     pub fn hash_file(path: &Path) -> Result<String, String> {
+        if !is_real_file(path) {
+            return Err(format!("Not a real file: {}", path.display()));
+        }
         let content = std::fs::read(path).map_err(|e| format!("Read {}: {}", path.display(), e))?;
         Ok(content_hash(&content))
     }
@@ -57,6 +60,12 @@ impl Fingerprint {
         }
         Ok(count)
     }
+}
+
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
 }
 
 /// Compute non-cryptographic content hash for change detection.
@@ -180,5 +189,30 @@ mod tests {
     fn test_hash_nonexistent_file() {
         let result = Fingerprint::hash_file(Path::new("/nonexistent/file.txt"));
         assert!(result.is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn hash_file_rejects_symlinked_file() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let target = temp_file_with_content(b"outside");
+        let link = dir.path().join("linked.txt");
+        std::os::unix::fs::symlink(target.path(), &link).unwrap();
+
+        assert!(Fingerprint::hash_file(&link).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn update_rejects_symlinked_file() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let target = temp_file_with_content(b"outside");
+        let link = dir.path().join("linked.txt");
+        std::os::unix::fs::symlink(target.path(), &link).unwrap();
+
+        let mut fp = Fingerprint::new();
+
+        assert!(fp.update(&link).is_err());
+        assert!(fp.cache.is_empty());
     }
 }
