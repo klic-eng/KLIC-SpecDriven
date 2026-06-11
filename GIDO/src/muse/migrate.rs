@@ -120,20 +120,20 @@ pub async fn rollback_muse() -> Result<(), String> {
     let muse_path = gido_paths::muse_memvid();
     let muse_dir = gido_paths::muse_dir();
 
+    rollback_muse_paths(&muse_path, &muse_dir)
+}
+
+fn rollback_muse_paths(muse_path: &Path, muse_dir: &Path) -> Result<(), String> {
     // Delete .muse file
-    if muse_path.exists() {
-        std::fs::remove_file(&muse_path)
-            .map_err(|e| format!("Failed to delete {}: {e}", muse_path.display()))?;
-    }
+    remove_file_no_follow(muse_path)
+        .map_err(|e| format!("Failed to delete {}: {e}", muse_path.display()))?;
 
     // Restore .bak files
     for mapping in JSONL_MAPPINGS {
         let bak_path = muse_dir.join(format!("{}.bak", mapping.filename));
-        if bak_path.exists() {
-            let original = muse_dir.join(mapping.filename);
-            std::fs::rename(&bak_path, &original)
-                .map_err(|e| format!("Failed to restore {}: {e}", mapping.filename))?;
-        }
+        let original = muse_dir.join(mapping.filename);
+        restore_backup_no_follow(&bak_path, &original)
+            .map_err(|e| format!("Failed to restore {}: {e}", mapping.filename))?;
     }
 
     Ok(())
@@ -178,6 +178,39 @@ fn backup_jsonl_no_follow(path: &Path) -> Result<bool, String> {
     }
 
     Ok(std::fs::rename(path, &bak_path).is_ok())
+}
+
+fn remove_file_no_follow(path: &Path) -> Result<bool, String> {
+    if !path_exists_no_follow(path) {
+        return Ok(false);
+    }
+    if !is_real_file(path) {
+        return Err(format!("Path is not a real file: {}", path.display()));
+    }
+    std::fs::remove_file(path)
+        .map(|_| true)
+        .map_err(|e| e.to_string())
+}
+
+fn restore_backup_no_follow(backup: &Path, original: &Path) -> Result<bool, String> {
+    if !path_exists_no_follow(backup) {
+        return Ok(false);
+    }
+    if !is_real_file(backup) {
+        return Err(format!(
+            "Backup path is not a real file: {}",
+            backup.display()
+        ));
+    }
+    if path_exists_no_follow(original) && !is_real_file(original) {
+        return Err(format!(
+            "Original path is not a real file: {}",
+            original.display()
+        ));
+    }
+    std::fs::rename(backup, original)
+        .map(|_| true)
+        .map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -249,5 +282,29 @@ mod tests {
         std::os::unix::fs::symlink(outside.path(), &link).unwrap();
 
         assert!(read_jsonl_no_follow(&link).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn rollback_muse_paths_rejects_symlinked_muse_file() {
+        let dir = TempDir::new().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        let muse_path = dir.path().join("knowledge.muse");
+        std::os::unix::fs::symlink(outside.path(), &muse_path).unwrap();
+
+        assert!(rollback_muse_paths(&muse_path, dir.path()).is_err());
+        assert!(outside.path().exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn rollback_muse_paths_rejects_symlinked_backup_file() {
+        let dir = TempDir::new().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        let backup = dir.path().join("observations.jsonl.bak");
+        std::os::unix::fs::symlink(outside.path(), &backup).unwrap();
+
+        assert!(rollback_muse_paths(&dir.path().join("knowledge.muse"), dir.path()).is_err());
+        assert!(!dir.path().join("observations.jsonl").exists());
     }
 }
