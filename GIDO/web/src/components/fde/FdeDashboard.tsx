@@ -877,7 +877,7 @@ function PreviewPanel({
                 <Monitor className="h-10 w-10 text-slate-600" />
                 <div>
                   <div className="text-sm font-semibold text-slate-200">프리뷰 가능한 FDE 프로토타입이 없습니다</div>
-                  <p className="mt-1 text-xs text-slate-500">/api/fde/prototypes 응답에 index.html 포함 variant가 생기면 여기에 iframe으로 연결됩니다.</p>
+                  <p className="mt-1 text-xs text-slate-500">실행 가능한 variant가 생성되면 여기에 프리뷰가 표시됩니다.</p>
                 </div>
               </div>
             )}
@@ -951,7 +951,7 @@ function BackendActionPanel({
   return (
     <div className="rounded-xl border border-slate-800 bg-[#111827]">
       <div className="flex items-center gap-2 border-b border-slate-800/80 bg-[#161f33]/30 p-4">
-        <span className="font-mono text-sm text-slate-500">API.</span>
+        <span className="font-mono text-sm text-slate-500">FDE.</span>
         <h3 className="font-medium text-slate-200">{actionPanelTitle(activePanel)}</h3>
       </div>
       <div className="space-y-3 p-4 text-xs">
@@ -974,7 +974,7 @@ function BackendActionPanel({
         {activePanel === "logs" && (
           <div className="max-h-64 space-y-2 overflow-y-auto">
             {logs.length === 0 ? (
-              <p className="text-slate-500">/api/engines/logs?engine=fde 응답이 비어 있습니다.</p>
+              <p className="text-slate-500">표시할 FDE 엔진 로그가 없습니다.</p>
             ) : logs.map((entry, index) => (
               <div key={`${entry.timestamp}-${index}`} className="rounded border border-slate-800 bg-[#0B1121] p-2">
                 <div className="mb-1 flex items-center justify-between gap-3">
@@ -992,7 +992,7 @@ function BackendActionPanel({
         {activePanel === "export" && (
           <ApiJsonBlock
             empty={!selectedName}
-            emptyText="프로토타입을 선택하면 /api/fde/prototypes/{name}/export 응답을 표시합니다."
+            emptyText="프로토타입을 선택하면 내보내기 정보를 표시합니다."
             data={exportData}
           />
         )}
@@ -1000,7 +1000,7 @@ function BackendActionPanel({
         {activePanel === "tokens" && (
           <ApiJsonBlock
             empty={!selectedName}
-            emptyText="프로토타입을 선택하면 /api/fde/prototypes/{name}/tokens 응답을 표시합니다."
+            emptyText="프로토타입을 선택하면 디자인 토큰을 표시합니다."
             data={tokensData}
           />
         )}
@@ -1009,7 +1009,7 @@ function BackendActionPanel({
           <div className="space-y-3">
             <ApiJsonBlock
               empty={!selectedName}
-              emptyText="프로토타입을 선택하면 /api/fde/prototypes/{name}/share 응답을 표시합니다."
+              emptyText="프로토타입을 선택하면 공유 링크 정보를 표시합니다."
               data={shareData}
             />
             {shareData?.url && (
@@ -1032,7 +1032,7 @@ function BackendActionPanel({
 
 function ApiJsonBlock({ empty, emptyText, data }: { empty: boolean; emptyText: string; data: unknown }) {
   if (empty) return <p className="text-slate-500">{emptyText}</p>;
-  if (!data) return <p className="text-slate-500">API 응답을 불러오는 중입니다.</p>;
+  if (!data) return <p className="text-slate-500">데이터를 불러오는 중입니다.</p>;
 
   return (
     <pre className="max-h-72 overflow-auto rounded-lg border border-slate-800 bg-[#0B1121] p-3 font-mono text-[11px] leading-relaxed text-slate-300">
@@ -1043,11 +1043,11 @@ function ApiJsonBlock({ empty, emptyText, data }: { empty: boolean; emptyText: s
 
 function actionPanelTitle(panel: Exclude<ActionPanel, null>): string {
   return ({
-    settings: "FDE 설정 API",
-    logs: "FDE 엔진 로그 API",
-    export: "코드 내보내기 API",
-    tokens: "디자인 토큰 API",
-    share: "공유 링크 API",
+    settings: "FDE 설정",
+    logs: "FDE 엔진 로그",
+    export: "코드 내보내기",
+    tokens: "디자인 토큰",
+    share: "공유 링크",
   })[panel];
 }
 

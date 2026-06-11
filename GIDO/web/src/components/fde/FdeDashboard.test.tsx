@@ -52,7 +52,7 @@ describe("FdeDashboard backend wiring", () => {
     vi.unstubAllGlobals();
   });
 
-  it("renders backend prototype preview urls and action API panels", async () => {
+  it("renders backend prototype preview urls and user-facing action panels", async () => {
     const fetch = vi.fn((input: RequestInfo | URL) => {
       const url = String(input);
       if (url === "/api/fde/prototypes") {
@@ -96,6 +96,8 @@ describe("FdeDashboard backend wiring", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /엔진 로그/ }));
     await waitFor(() => expect(screen.getByText("FDE generated demo")).toBeTruthy());
+    expect(screen.queryByText("API.")).toBeNull();
+    expect(screen.queryByText("FDE 엔진 로그 API")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "코드 내보내기" }));
     await waitFor(() => expect(screen.getByText(/export ok/)).toBeTruthy());
@@ -112,6 +114,9 @@ describe("FdeDashboard backend wiring", () => {
     const gateCard = screen.getByText("Gate 통과율").closest("div");
     expect(gateCard).toBeTruthy();
     expect(within(gateCard as HTMLElement).getByText("--")).toBeTruthy();
+    await waitFor(() => expect(screen.getByText("프리뷰 가능한 FDE 프로토타입이 없습니다")).toBeTruthy());
+    expect(screen.getByText("실행 가능한 variant가 생성되면 여기에 프리뷰가 표시됩니다.")).toBeTruthy();
+    expect(screen.queryByText(/\/api\/fde\/prototypes/)).toBeNull();
     expect(screen.queryByText("36%")).toBeNull();
   });
 
