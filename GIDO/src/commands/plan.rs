@@ -8,6 +8,8 @@ use std::fs;
 use std::io::{self, Write};
 use std::path::PathBuf;
 
+use crate::commands::spec::helpers::safe_spec_dir_path;
+
 /// Plan 액션
 #[derive(Subcommand, Clone)]
 pub enum PlanAction {
@@ -150,10 +152,10 @@ fn handle_start(
         return Err("프로젝트 이름이 필요합니다.".to_string());
     }
 
+    let project_spec_dir = plan_spec_dir_path(&project_name)?;
+
     // 출력 경로 결정
-    let output_path = output
-        .map(PathBuf::from)
-        .unwrap_or_else(|| crate::gido_paths::specs_dir().join(&project_name));
+    let output_path = output.map(PathBuf::from).unwrap_or(project_spec_dir);
 
     fs::create_dir_all(&output_path).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
 
@@ -200,9 +202,7 @@ fn handle_resume(name: &str) -> Result<(), String> {
         "═══════════════════════════════════════════════".cyan()
     );
 
-    let planning_file = crate::gido_paths::specs_dir()
-        .join(name)
-        .join("planning.md");
+    let planning_file = plan_spec_dir_path(name)?.join("planning.md");
 
     if !planning_file.exists() {
         return Err(format!("기획 파일이 없습니다: {}", planning_file.display()));
@@ -251,7 +251,7 @@ fn handle_status(name: Option<&str>) -> Result<(), String> {
 
     if let Some(n) = name {
         // 특정 기획 상태
-        let planning_file = specs_dir.join(n).join("planning.md");
+        let planning_file = plan_spec_dir_path(n)?.join("planning.md");
         if !planning_file.exists() {
             return Err(format!("기획 파일이 없습니다: {}", n));
         }
@@ -324,6 +324,11 @@ fn handle_questions() -> Result<(), String> {
     Ok(())
 }
 
+fn plan_spec_dir_path(name: &str) -> Result<PathBuf, String> {
+    safe_spec_dir_path(&crate::gido_paths::specs_dir(), name)
+        .map_err(|_| format!("유효하지 않은 기획 이름입니다: {}", name))
+}
+
 // ============================================================================
 // 헬퍼 함수
 // ============================================================================
@@ -368,6 +373,18 @@ created_at: {}
     );
 
     content
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn plan_spec_dir_path_rejects_traversal_names() {
+        for spec_name in ["", "../outside", "spec/../../outside", "/tmp/outside"] {
+            assert!(plan_spec_dir_path(spec_name).is_err());
+        }
+    }
 }
 
 fn run_interactive_session(_name: &str) -> Result<Vec<(String, String)>, String> {
