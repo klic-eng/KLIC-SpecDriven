@@ -25,6 +25,14 @@ struct StoreStatus {
     acceptance_rate: f64,
 }
 
+#[derive(Debug, Clone)]
+struct PatternSummary {
+    id: String,
+    description: String,
+    domain: String,
+    confidence: f64,
+}
+
 impl MuseSkill {
     /// 새 스킬 인스턴스 생성
     pub fn new(base_path: PathBuf) -> Result<Self> {
@@ -85,8 +93,26 @@ Last Analysis: {}
 
     /// 패턴 명령
     fn cmd_patterns(&self, _args: &[String]) -> Result<String> {
-        // TODO: Implement pattern store integration
-        Ok("=== MUSE Patterns ===\n\nPattern store integration coming soon.\n".to_string())
+        let patterns = self.load_pattern_summaries().unwrap_or_default();
+        let mut output = "=== MUSE Patterns ===\n\n".to_string();
+
+        if patterns.is_empty() {
+            output.push_str("No patterns found. Run MUSE analysis to collect patterns.\n");
+            return Ok(output);
+        }
+
+        for pattern in patterns.iter().take(10) {
+            output.push_str(&format!(
+                "[{}] confidence: {:.2}\nPattern: {}\nDomain: {}\n\n",
+                pattern.id, pattern.confidence, pattern.description, pattern.domain
+            ));
+        }
+
+        if patterns.len() > 10 {
+            output.push_str(&format!("... and {} more\n", patterns.len() - 10));
+        }
+
+        Ok(output)
     }
 
     /// 본능 명령
@@ -270,12 +296,7 @@ Last Analysis: {}
     }
 
     fn load_store_status(&self) -> Option<StoreStatus> {
-        let memvid_path = self.base_path.join("knowledge.muse");
-        if !memvid_path.exists() || tokio::runtime::Handle::try_current().is_ok() {
-            return None;
-        }
-
-        let store = MuseStore::open(memvid_path).ok()?;
+        let store = self.open_store_for_sync()?;
         let runtime = tokio::runtime::Runtime::new().ok()?;
 
         runtime
@@ -300,6 +321,32 @@ Last Analysis: {}
                 })
             })
             .ok()
+    }
+
+    fn load_pattern_summaries(&self) -> Option<Vec<PatternSummary>> {
+        let store = self.open_store_for_sync()?;
+        let runtime = tokio::runtime::Runtime::new().ok()?;
+
+        runtime
+            .block_on(async {
+                let values = store.get_json_by_scope(ScopeRegistry::MUSE_PATTERN).await?;
+                Ok::<Vec<PatternSummary>, String>(
+                    values
+                        .iter()
+                        .filter_map(pattern_summary_from_value)
+                        .collect(),
+                )
+            })
+            .ok()
+    }
+
+    fn open_store_for_sync(&self) -> Option<MuseStore> {
+        let memvid_path = self.base_path.join("knowledge.muse");
+        if !memvid_path.exists() || tokio::runtime::Handle::try_current().is_ok() {
+            return None;
+        }
+
+        MuseStore::open(memvid_path).ok()
     }
 
     /// 진화 제안 생성
@@ -392,6 +439,33 @@ fn acceptance_rate_from_feedback(feedback: &[serde_json::Value]) -> f64 {
     (accepted as f64 / feedback.len() as f64) * 100.0
 }
 
+fn pattern_summary_from_value(value: &serde_json::Value) -> Option<PatternSummary> {
+    let id = value.get("id")?.as_str()?.to_string();
+    let description = value
+        .get("description")
+        .or_else(|| value.get("pattern"))
+        .and_then(|field| field.as_str())
+        .unwrap_or("")
+        .to_string();
+    let domain = value
+        .get("domain")
+        .or_else(|| value.get("category"))
+        .and_then(|field| field.as_str())
+        .unwrap_or("unknown")
+        .to_string();
+    let confidence = value
+        .get("confidence")
+        .and_then(|field| field.as_f64())
+        .unwrap_or(0.0);
+
+    Some(PatternSummary {
+        id,
+        description,
+        domain,
+        confidence,
+    })
+}
+
 // Re-export from hooks module for convenience
 pub use hooks::SessionSummary;
 
@@ -415,5 +489,29 @@ mod tests {
     #[test]
     fn acceptance_rate_from_feedback_returns_zero_for_empty_feedback() {
         assert_eq!(acceptance_rate_from_feedback(&[]), 0.0);
+    }
+
+    #[test]
+    fn pattern_summary_from_value_reads_pattern_fields() {
+        let value = serde_json::json!({
+            "id": "pattern_1",
+            "pattern": "use Result",
+            "category": "rust",
+            "confidence": 0.82
+        });
+
+        let summary = pattern_summary_from_value(&value).expect("pattern summary");
+
+        assert_eq!(summary.id, "pattern_1");
+        assert_eq!(summary.description, "use Result");
+        assert_eq!(summary.domain, "rust");
+        assert_eq!(summary.confidence, 0.82);
+    }
+
+    #[test]
+    fn pattern_summary_from_value_requires_id() {
+        let value = serde_json::json!({"description": "missing id"});
+
+        assert!(pattern_summary_from_value(&value).is_none());
     }
 }
