@@ -81,17 +81,32 @@ pub async fn web_analysis_status_handler() -> Json<Value> {
     Json(build_web_analysis_status(&specs))
 }
 
-pub async fn web_analysis_run_handler() -> Json<Value> {
+pub async fn web_analysis_run_handler(Json(body): Json<Value>) -> (StatusCode, Json<Value>) {
     let specs = load_specs();
-    let selected = specs
-        .first()
-        .map(|spec| spec.id.as_str())
-        .unwrap_or("no-specs");
-    Json(json!({
-        "ok": !specs.is_empty(),
-        "analysis_id": format!("web-analysis-{}-{}", selected, specs.len()),
-        "status": if specs.is_empty() { "empty" } else { "completed" }
-    }))
+    let requested = body
+        .get("spec_id")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|spec_id| !spec_id.is_empty());
+    match select_web_analysis_spec(&specs, requested) {
+        Ok(spec) => (
+            StatusCode::OK,
+            Json(json!({
+                "ok": true,
+                "analysis_id": format!("web-analysis-{}-{}", spec.id, spec.requirements.total),
+                "status": "completed"
+            })),
+        ),
+        Err(status) => (
+            status,
+            Json(json!({
+                "ok": false,
+                "analysis_id": "",
+                "status": web_analysis_run_error_status(status),
+                "error": web_analysis_run_error_message(status)
+            })),
+        ),
+    }
 }
 
 pub async fn web_analysis_screens_handler() -> Json<Value> {
@@ -380,6 +395,37 @@ fn build_web_analysis_status(specs: &[SpecSummary]) -> Value {
             {"id": "report", "label": "리포트 생성", "status": if has_specs && issues.is_empty() { "complete" } else { "pending" }}
         ]
     })
+}
+
+fn select_web_analysis_spec<'a>(
+    specs: &'a [SpecSummary],
+    requested: Option<&str>,
+) -> Result<&'a SpecSummary, StatusCode> {
+    if specs.is_empty() {
+        return Err(StatusCode::NOT_FOUND);
+    }
+
+    match requested {
+        Some(spec_id) => specs
+            .iter()
+            .find(|spec| spec.id == spec_id)
+            .ok_or(StatusCode::NOT_FOUND),
+        None => specs.first().ok_or(StatusCode::NOT_FOUND),
+    }
+}
+
+fn web_analysis_run_error_status(status: StatusCode) -> &'static str {
+    match status {
+        StatusCode::NOT_FOUND => "not_found",
+        _ => "failed",
+    }
+}
+
+fn web_analysis_run_error_message(status: StatusCode) -> &'static str {
+    match status {
+        StatusCode::NOT_FOUND => "spec not found",
+        _ => "web analysis failed",
+    }
 }
 
 fn build_web_analysis_screens(specs: &[SpecSummary]) -> Vec<Value> {
@@ -1117,6 +1163,90 @@ mod tests {
         assert_eq!(ready["selected_spec"], "ready");
         assert_eq!(ready["stage"], "report");
         assert_eq!(ready["steps"][5]["status"], "complete");
+    }
+
+    #[test]
+    fn select_web_analysis_spec_uses_requested_spec_id() {
+        let specs = vec![
+            spec(
+                "first",
+                "First Spec",
+                "mvp",
+                "implemented",
+                "2026-06-11",
+                reqs(1, 1, 0, 0, 0),
+                91.0,
+                vec!["dashboard"],
+            ),
+            spec(
+                "second",
+                "Second Spec",
+                "core",
+                "review",
+                "2026-06-11",
+                reqs(2, 1, 1, 0, 0),
+                82.0,
+                vec!["panel"],
+            ),
+        ];
+
+        assert_eq!(
+            select_web_analysis_spec(&specs, Some("second"))
+                .expect("requested spec should resolve")
+                .id,
+            "second"
+        );
+        assert_eq!(
+            select_web_analysis_spec(&specs, None)
+                .expect("default spec should resolve")
+                .id,
+            "first"
+        );
+    }
+
+    #[test]
+    fn select_web_analysis_spec_rejects_missing_specs() {
+        assert_eq!(
+            select_web_analysis_spec(&[], Some("missing")).err(),
+            Some(StatusCode::NOT_FOUND)
+        );
+        assert_eq!(
+            select_web_analysis_spec(
+                &[spec(
+                    "first",
+                    "First Spec",
+                    "mvp",
+                    "implemented",
+                    "2026-06-11",
+                    reqs(1, 1, 0, 0, 0),
+                    91.0,
+                    vec!["dashboard"],
+                )],
+                Some("missing"),
+            )
+            .err(),
+            Some(StatusCode::NOT_FOUND)
+        );
+    }
+
+    #[test]
+    fn web_analysis_run_error_metadata_maps_status_code() {
+        assert_eq!(
+            web_analysis_run_error_status(StatusCode::NOT_FOUND),
+            "not_found"
+        );
+        assert_eq!(
+            web_analysis_run_error_message(StatusCode::NOT_FOUND),
+            "spec not found"
+        );
+        assert_eq!(
+            web_analysis_run_error_status(StatusCode::INTERNAL_SERVER_ERROR),
+            "failed"
+        );
+        assert_eq!(
+            web_analysis_run_error_message(StatusCode::INTERNAL_SERVER_ERROR),
+            "web analysis failed"
+        );
     }
 
     #[test]
