@@ -8,6 +8,7 @@ use std::path::PathBuf;
 
 // GIDO 모듈 연동
 use crate::commands::gap;
+use crate::commands::spec::helpers::safe_spec_dir_path;
 use crate::compliance::{pii_filter, ComplianceChecker, ContentType};
 
 /// RFC 2119 키워드
@@ -85,6 +86,15 @@ impl ToolResult {
     }
 }
 
+fn assistant_spec_dir_path(spec_id: &str) -> Result<PathBuf, String> {
+    safe_spec_dir_path(&crate::gido_paths::specs_dir(), spec_id)
+        .map_err(|_| format!("유효하지 않은 스펙 ID입니다: {}", spec_id))
+}
+
+fn assistant_spec_file_path(spec_id: &str, filename: &str) -> Result<PathBuf, String> {
+    Ok(assistant_spec_dir_path(spec_id)?.join(filename))
+}
+
 /// 도구 실행기
 pub struct ToolExecutor {
     project_root: PathBuf,
@@ -121,9 +131,10 @@ impl ToolExecutor {
 
     /// 스펙 파일 읽기
     fn read_spec(&self, spec_id: &str) -> ToolResult {
-        let spec_path = crate::gido_paths::specs_dir()
-            .join(spec_id)
-            .join("requirements.md");
+        let spec_path = match assistant_spec_file_path(spec_id, "requirements.md") {
+            Ok(path) => path,
+            Err(message) => return ToolResult::Error { message },
+        };
 
         match std::fs::read_to_string(&spec_path) {
             Ok(content) => {
@@ -183,9 +194,10 @@ impl ToolExecutor {
 
     /// 스펙 검증
     fn validate_spec(&self, spec_id: &str) -> ToolResult {
-        let spec_path = crate::gido_paths::specs_dir()
-            .join(spec_id)
-            .join("requirements.md");
+        let spec_path = match assistant_spec_file_path(spec_id, "requirements.md") {
+            Ok(path) => path,
+            Err(message) => return ToolResult::Error { message },
+        };
 
         match std::fs::read_to_string(&spec_path) {
             Ok(content) => {
@@ -307,7 +319,10 @@ impl ToolExecutor {
 
     /// Gap 분석 - 실제 GIDO gap 모듈 연동
     fn gap_analyze(&self, spec_id: &str) -> ToolResult {
-        let spec_dir = crate::gido_paths::specs_dir().join(spec_id);
+        let spec_dir = match assistant_spec_dir_path(spec_id) {
+            Ok(path) => path,
+            Err(message) => return ToolResult::Error { message },
+        };
 
         if !spec_dir.exists() {
             return ToolResult::Error {
@@ -387,9 +402,10 @@ impl ToolExecutor {
 
     /// 준수 검사 - 실제 GIDO compliance 모듈 연동
     fn compliance_check(&self, spec_id: &str) -> ToolResult {
-        let spec_path = crate::gido_paths::specs_dir()
-            .join(spec_id)
-            .join("requirements.md");
+        let spec_path = match assistant_spec_file_path(spec_id, "requirements.md") {
+            Ok(path) => path,
+            Err(message) => return ToolResult::Error { message },
+        };
 
         let content = match std::fs::read_to_string(&spec_path) {
             Ok(c) => c,
@@ -510,6 +526,11 @@ impl ToolExecutor {
 
     /// 수정 요청 생성
     fn create_change_request(&self, spec_id: &str, user_message: &str) -> ToolResult {
+        let spec_dir = match assistant_spec_dir_path(spec_id) {
+            Ok(path) => path,
+            Err(message) => return ToolResult::Error { message },
+        };
+
         // 수정 요청 내용이 너무 짧은지 확인
         if user_message.len() < 5 {
             return ToolResult::Success {
@@ -535,9 +556,7 @@ impl ToolExecutor {
         );
 
         // 파일에 저장
-        let cr_path = crate::gido_paths::specs_dir()
-            .join(spec_id)
-            .join("change-requests.md");
+        let cr_path = spec_dir.join("change-requests.md");
 
         // 기존 파일에 추가하거나 새로 생성
         let existing = std::fs::read_to_string(&cr_path).unwrap_or_default();
@@ -697,9 +716,9 @@ impl ToolExecutor {
 
     /// reviews.json 업데이트
     fn update_reviews_json(&self, spec_id: &str, cr_id: &str, request: &str) {
-        let reviews_path = crate::gido_paths::specs_dir()
-            .join(spec_id)
-            .join("reviews.json");
+        let Ok(reviews_path) = assistant_spec_file_path(spec_id, "reviews.json") else {
+            return;
+        };
 
         // 기존 데이터 읽기
         let mut data: serde_json::Value = if reviews_path.exists() {
@@ -746,6 +765,9 @@ impl ToolExecutor {
 
     /// 리뷰 상태 조회 (상세)
     fn get_review_status(&self, spec_id: &str) -> ToolResult {
+        if let Err(message) = assistant_spec_dir_path(spec_id) {
+            return ToolResult::Error { message };
+        }
         let data = self.read_reviews_json(spec_id);
         let status = data
             .get("current_status")
@@ -846,6 +868,9 @@ impl ToolExecutor {
 
     /// 검토 시작
     fn start_review(&self, spec_id: &str) -> ToolResult {
+        if let Err(message) = assistant_spec_dir_path(spec_id) {
+            return ToolResult::Error { message };
+        }
         let mut data = self.read_reviews_json(spec_id);
         let current_status = data
             .get("current_status")
@@ -904,6 +929,9 @@ impl ToolExecutor {
 
     /// 스펙 승인
     fn approve_spec(&self, spec_id: &str, message: &str) -> ToolResult {
+        if let Err(message) = assistant_spec_dir_path(spec_id) {
+            return ToolResult::Error { message };
+        }
         let mut data = self.read_reviews_json(spec_id);
         let current_status = data
             .get("current_status")
@@ -970,6 +998,9 @@ impl ToolExecutor {
 
     /// 스펙 반려
     fn reject_spec(&self, spec_id: &str, message: &str) -> ToolResult {
+        if let Err(message) = assistant_spec_dir_path(spec_id) {
+            return ToolResult::Error { message };
+        }
         let mut data = self.read_reviews_json(spec_id);
         let current_status = data
             .get("current_status")
@@ -1044,9 +1075,13 @@ impl ToolExecutor {
 
     /// reviews.json 읽기
     fn read_reviews_json(&self, spec_id: &str) -> serde_json::Value {
-        let reviews_path = crate::gido_paths::specs_dir()
-            .join(spec_id)
-            .join("reviews.json");
+        let Ok(reviews_path) = assistant_spec_file_path(spec_id, "reviews.json") else {
+            return serde_json::json!({
+                "current_status": "초안",
+                "reviews": [],
+                "change_requests": []
+            });
+        };
 
         if reviews_path.exists() {
             std::fs::read_to_string(&reviews_path)
@@ -1070,9 +1105,9 @@ impl ToolExecutor {
 
     /// reviews.json 저장
     fn save_reviews_json(&self, spec_id: &str, data: &serde_json::Value) {
-        let reviews_path = crate::gido_paths::specs_dir()
-            .join(spec_id)
-            .join("reviews.json");
+        let Ok(reviews_path) = assistant_spec_file_path(spec_id, "reviews.json") else {
+            return;
+        };
 
         let _ = std::fs::write(
             &reviews_path,
@@ -1082,9 +1117,9 @@ impl ToolExecutor {
 
     /// requirements.md에 리뷰 기록 추가
     fn append_review_to_spec(&self, spec_id: &str, action: &str, comment: &str) {
-        let spec_path = crate::gido_paths::specs_dir()
-            .join(spec_id)
-            .join("requirements.md");
+        let Ok(spec_path) = assistant_spec_file_path(spec_id, "requirements.md") else {
+            return;
+        };
 
         if let Ok(mut content) = std::fs::read_to_string(&spec_path) {
             let action_icon = match action {
@@ -1146,9 +1181,10 @@ impl ToolExecutor {
         use super::hada::HadaThinkExecutor;
 
         // 스펙 파일 읽기 (제목 추출용)
-        let spec_path = crate::gido_paths::specs_dir()
-            .join(spec_id)
-            .join("requirements.md");
+        let spec_path = match assistant_spec_file_path(spec_id, "requirements.md") {
+            Ok(path) => path,
+            Err(message) => return ToolResult::Error { message },
+        };
 
         let spec_content = match std::fs::read_to_string(&spec_path) {
             Ok(c) => c,
@@ -1206,5 +1242,25 @@ impl ToolExecutor {
 impl Default for ToolExecutor {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn assistant_spec_dir_path_rejects_traversal_ids() {
+        for spec_id in ["", "../outside", "spec/../../outside", "/tmp/outside"] {
+            assert!(assistant_spec_dir_path(spec_id).is_err());
+        }
+    }
+
+    #[test]
+    fn assistant_spec_file_path_accepts_nested_ids() {
+        let path = assistant_spec_file_path("product/auth", "requirements.md")
+            .expect("nested spec id should be accepted");
+
+        assert!(path.ends_with("product/auth/requirements.md"));
     }
 }

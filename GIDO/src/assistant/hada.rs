@@ -3,7 +3,9 @@
 //! 오프라인 템플릿 + 온라인 LLM 실행 모두 지원
 
 use serde::Serialize;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+use crate::commands::spec::helpers::safe_spec_dir_path;
 
 /// HADA Think 결과
 #[derive(Debug, Serialize)]
@@ -28,9 +30,7 @@ impl HadaThinkExecutor {
     /// HADA Think 워크플로우 실행 (sync - CLI용)
     pub fn execute(spec_id: &str, task: &str) -> Result<HadaThinkResult, String> {
         // 스펙 파일 읽기
-        let spec_path = crate::gido_paths::specs_dir()
-            .join(spec_id)
-            .join("requirements.md");
+        let spec_path = hada_spec_file_path(spec_id)?;
 
         let spec_content = std::fs::read_to_string(&spec_path)
             .map_err(|e| format!("스펙 파일을 읽을 수 없습니다: {}", e))?;
@@ -42,9 +42,7 @@ impl HadaThinkExecutor {
     /// HADA Think 워크플로우 실행 (async - 웹용)
     pub async fn execute_async(spec_id: &str, task: &str) -> Result<HadaThinkResult, String> {
         // 스펙 파일 읽기
-        let spec_path = crate::gido_paths::specs_dir()
-            .join(spec_id)
-            .join("requirements.md");
+        let spec_path = hada_spec_file_path(spec_id)?;
 
         let spec_content = std::fs::read_to_string(&spec_path)
             .map_err(|e| format!("스펙 파일을 읽을 수 없습니다: {}", e))?;
@@ -524,5 +522,23 @@ impl HadaThinkExecutor {
 "#,
             task
         )
+    }
+}
+
+fn hada_spec_file_path(spec_id: &str) -> Result<PathBuf, String> {
+    safe_spec_dir_path(&crate::gido_paths::specs_dir(), spec_id)
+        .map(|path| path.join("requirements.md"))
+        .map_err(|_| format!("유효하지 않은 스펙 ID입니다: {}", spec_id))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hada_spec_file_path_rejects_traversal_ids() {
+        for spec_id in ["", "../outside", "spec/../../outside", "/tmp/outside"] {
+            assert!(hada_spec_file_path(spec_id).is_err());
+        }
     }
 }
