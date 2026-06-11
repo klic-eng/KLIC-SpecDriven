@@ -16,17 +16,37 @@ fn requirement_regex() -> Result<Regex, String> {
     Regex::new(REQUIREMENT_PATTERN).map_err(|e| format!("요구사항 정규식 컴파일 실패: {e}"))
 }
 
+pub(crate) fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+pub(crate) fn is_real_dir(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_dir())
+        .unwrap_or(false)
+}
+
+fn read_real_file(path: &Path) -> Result<String, String> {
+    if !is_real_file(path) {
+        return Err(format!("파일이 실제 파일이 아닙니다: {}", path.display()));
+    }
+
+    fs::read_to_string(path).map_err(|e| format!("파일 읽기 실패: {}", e))
+}
+
 /// 스펙 디렉토리 찾기 (crate::gido_paths 우선, 개발 환경 폴백)
 pub fn find_specs_dir() -> PathBuf {
     let specs = crate::gido_paths::specs_dir();
-    if specs.exists() {
+    if is_real_dir(&specs) {
         return specs;
     }
 
     // 개발 환경: CWD 상위의 .gido/specs 확인
     let current = std::env::current_dir().unwrap_or_default();
     let dev_specs = current.join("..").join(".gido").join("specs");
-    if dev_specs.exists() {
+    if is_real_dir(&dev_specs) {
         return dev_specs;
     }
 
@@ -37,9 +57,13 @@ pub fn find_specs_dir() -> PathBuf {
 /// 스펙 이름 목록 수집
 pub fn collect_spec_names(spec_dir: &Path) -> Result<Vec<String>, String> {
     let mut names = Vec::new();
+    if !is_real_dir(spec_dir) {
+        return Ok(names);
+    }
+
     if let Ok(entries) = fs::read_dir(spec_dir) {
         for entry in entries.filter_map(|e| e.ok()) {
-            if entry.path().is_dir() {
+            if entry.file_type().is_ok_and(|file_type| file_type.is_dir()) {
                 if let Some(name) = entry.file_name().to_str() {
                     names.push(name.to_string());
                 }
@@ -56,21 +80,37 @@ pub fn export_spec_dir_path(spec_dir: &Path, name: &str) -> Result<PathBuf, Stri
 
 /// 스펙 파일 읽기
 pub fn read_spec_file(spec_path: &Path, filename: &str) -> Result<String, String> {
+    if !is_real_dir(spec_path) {
+        return Err(format!(
+            "스펙 디렉토리가 실제 디렉토리가 아닙니다: {}",
+            spec_path.display()
+        ));
+    }
+
     let file_path = spec_path.join(filename);
-    if !file_path.exists() {
+    if !is_real_file(&file_path) {
         return Err(format!("파일이 존재하지 않습니다: {}", filename));
     }
-    fs::read_to_string(&file_path).map_err(|e| format!("파일 읽기 실패: {}", e))
+    read_real_file(&file_path)
 }
 
 /// 요구사항 추출
 pub fn extract_requirements(spec_dir: &Path, name: &str) -> Result<Vec<Requirement>, String> {
-    let req_path = export_spec_dir_path(spec_dir, name)?.join("requirements.md");
-    if !req_path.exists() {
+    if !is_real_dir(spec_dir) {
         return Ok(Vec::new());
     }
 
-    let content = fs::read_to_string(&req_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
+    let spec_path = export_spec_dir_path(spec_dir, name)?;
+    if !is_real_dir(&spec_path) {
+        return Ok(Vec::new());
+    }
+
+    let req_path = spec_path.join("requirements.md");
+    if !is_real_file(&req_path) {
+        return Ok(Vec::new());
+    }
+
+    let content = read_real_file(&req_path)?;
 
     let re = requirement_regex()?;
     let mut reqs = Vec::new();
@@ -307,5 +347,47 @@ mod tests {
         for spec_name in ["", "../outside", "spec/../../outside", "/tmp/outside"] {
             assert!(export_spec_dir_path(dir.path(), spec_name).is_err());
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn collect_spec_names_ignores_symlinked_spec_dirs() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir_all(dir.path().join("safe")).unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("linked")).unwrap();
+
+        let names = collect_spec_names(dir.path()).unwrap();
+
+        assert!(names.contains(&"safe".to_string()));
+        assert!(!names.contains(&"linked".to_string()));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn read_spec_file_rejects_symlinked_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let spec_dir = dir.path().join("demo");
+        fs::create_dir_all(&spec_dir).unwrap();
+        let outside = dir.path().join("outside.md");
+        fs::write(&outside, "leaked").unwrap();
+        std::os::unix::fs::symlink(&outside, spec_dir.join("requirements.md")).unwrap();
+
+        assert!(read_spec_file(&spec_dir, "requirements.md").is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn extract_requirements_ignores_symlinked_requirements() {
+        let dir = tempfile::tempdir().unwrap();
+        let spec_dir = dir.path().join("demo");
+        fs::create_dir_all(&spec_dir).unwrap();
+        let outside = dir.path().join("outside-requirements.md");
+        fs::write(&outside, "**REQ-001**: THE SYSTEM MUST keep this outside").unwrap();
+        std::os::unix::fs::symlink(&outside, spec_dir.join("requirements.md")).unwrap();
+
+        let requirements = extract_requirements(dir.path(), "demo").unwrap();
+
+        assert!(requirements.is_empty());
     }
 }
