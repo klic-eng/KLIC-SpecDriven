@@ -5,7 +5,10 @@
 use axum::{extract::Extension, http::StatusCode, response::Json};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
+
+use crate::commands::spec::helpers::safe_spec_dir_path;
 
 use super::super::cache::ApiCache;
 use super::super::helpers::{find_specs_dir, load_specs};
@@ -108,7 +111,16 @@ pub async fn create_project_handler(
         );
     }
 
-    let project_dir = specs_dir.join(&project_id);
+    let project_dir = match project_spec_dir_path(&specs_dir, &project_id) {
+        Ok(path) => path,
+        Err(()) => {
+            return project_error(
+                StatusCode::BAD_REQUEST,
+                project_id,
+                "유효하지 않은 프로젝트 ID입니다",
+            );
+        }
+    };
     if project_dir.exists() {
         return project_error(
             StatusCode::CONFLICT,
@@ -243,7 +255,10 @@ fn read_project_metadata(spec_id: &str) -> ProjectMetadata {
     let Some(specs_dir) = find_specs_dir() else {
         return ProjectMetadata::default();
     };
-    let metadata_path = specs_dir.join(spec_id).join("metadata.json");
+    let Ok(spec_dir) = project_spec_dir_path(&specs_dir, spec_id) else {
+        return ProjectMetadata::default();
+    };
+    let metadata_path = spec_dir.join("metadata.json");
     let Ok(content) = std::fs::read_to_string(metadata_path) else {
         return ProjectMetadata::default();
     };
@@ -298,6 +313,10 @@ fn project_error(
             message: message.to_string(),
         }),
     )
+}
+
+fn project_spec_dir_path(specs_dir: &Path, project_id: &str) -> Result<PathBuf, ()> {
+    safe_spec_dir_path(specs_dir, project_id).map_err(|_| ())
 }
 
 fn project_id_from_name(name: &str) -> String {
@@ -563,6 +582,15 @@ mod tests {
             "new-project-api"
         );
         assert_eq!(project_id_from_name("GIDO_project!!"), "gido-project");
+    }
+
+    #[test]
+    fn project_spec_dir_path_rejects_traversal_names() {
+        let dir = tempfile::tempdir().unwrap();
+
+        for project_id in ["", "../outside", "project/../../outside", "/tmp/outside"] {
+            assert!(project_spec_dir_path(dir.path(), project_id).is_err());
+        }
     }
 
     #[test]
