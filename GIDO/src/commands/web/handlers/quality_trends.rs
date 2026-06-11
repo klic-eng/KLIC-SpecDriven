@@ -10,6 +10,7 @@ use axum::{
 use chrono::{Duration, Utc};
 use serde::{Deserialize, Serialize};
 use std::fs;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use super::super::cache::ApiCache;
@@ -169,7 +170,7 @@ pub fn save_quality_snapshot(spec_id: &str, scores: &QualityScores) -> Result<()
     let trends_dir = crate::gido_paths::project_root().join(TRENDS_DIR);
     fs::create_dir_all(&trends_dir).map_err(|e| format!("트렌드 디렉토리 생성 실패: {}", e))?;
 
-    let snapshot_file = trends_dir.join(format!("{}.json", spec_id));
+    let snapshot_file = trend_snapshot_file_path(&trends_dir, spec_id)?;
 
     // Read existing snapshots
     let mut snapshots: Vec<QualitySnapshot> = if snapshot_file.exists() {
@@ -211,6 +212,20 @@ pub fn save_quality_snapshot(spec_id: &str, scores: &QualityScores) -> Result<()
     fs::write(&snapshot_file, json).map_err(|e| format!("스냅샷 쓰기 실패: {}", e))?;
 
     Ok(())
+}
+
+fn trend_snapshot_file_path(trends_dir: &Path, spec_id: &str) -> Result<PathBuf, String> {
+    let trimmed = spec_id.trim();
+    let is_safe = !trimmed.is_empty()
+        && trimmed
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_'));
+
+    if !is_safe {
+        return Err(format!("Unsafe quality trend spec id: {}", spec_id));
+    }
+
+    Ok(trends_dir.join(format!("{trimmed}.json")))
 }
 
 #[derive(Debug, Clone)]
@@ -259,5 +274,28 @@ mod tests {
         assert_eq!(summary.latest_score, 60.0);
         assert_eq!(summary.change_percent, 20.0);
         assert_eq!(summary.trend, "improving");
+    }
+
+    #[test]
+    fn trend_snapshot_file_path_accepts_safe_ids() {
+        let dir = Path::new("/tmp/trends");
+
+        assert_eq!(
+            trend_snapshot_file_path(dir, "global").expect("safe trend id"),
+            dir.join("global.json")
+        );
+        assert_eq!(
+            trend_snapshot_file_path(dir, "spec_1-alpha").expect("safe trend id"),
+            dir.join("spec_1-alpha.json")
+        );
+    }
+
+    #[test]
+    fn trend_snapshot_file_path_rejects_path_like_ids() {
+        let dir = Path::new("/tmp/trends");
+
+        for spec_id in ["", "../outside", "nested/spec", r"nested\spec", "spec.json"] {
+            assert!(trend_snapshot_file_path(dir, spec_id).is_err());
+        }
     }
 }
