@@ -8,6 +8,8 @@ use axum::{extract::Path, response::Json};
 use serde_json::{json, Value};
 
 use super::super::helpers::{count_sync_status, load_specs};
+use super::projects::{compute_projects, ProjectEntry};
+use super::system::collect_system_resources;
 
 pub async fn alerts_handler() -> Json<Value> {
     Json(json!({
@@ -261,16 +263,35 @@ pub async fn projects_health_handler() -> Json<Value> {
 }
 
 pub async fn projects_resources_handler() -> Json<Value> {
+    let projects = compute_projects().projects;
+    let system = collect_system_resources();
     Json(json!({
-        "team": [
-            {"role": "개발자", "count": 24},
-            {"role": "디자이너", "count": 6},
-            {"role": "QA 엔지니어", "count": 8},
-            {"role": "프로젝트 관리자", "count": 4},
-            {"role": "DevOps", "count": 6}
-        ],
-        "usage": {"cpu": 68, "memory": 72, "storage": 45, "network": 33, "ai_api": 78}
+        "team": project_team_resource_rows(&projects),
+        "usage": {
+            "cpu": system.cpu_percent.round() as u32,
+            "memory": system.memory_percent.round() as u32,
+            "storage": 0,
+            "network": system.network_mbps.round() as u32,
+            "ai_api": 0
+        }
     }))
+}
+
+fn project_team_resource_rows(projects: &[ProjectEntry]) -> Vec<Value> {
+    let mut counts = std::collections::BTreeMap::<String, u32>::new();
+    for project in projects {
+        for member in &project.team {
+            let member = member.trim();
+            if !member.is_empty() {
+                *counts.entry(member.to_string()).or_default() += 1;
+            }
+        }
+    }
+
+    counts
+        .into_iter()
+        .map(|(role, count)| json!({ "role": role, "count": count }))
+        .collect()
 }
 
 pub async fn project_detail_handler(Path(id): Path<String>) -> Json<Value> {
@@ -293,4 +314,41 @@ pub async fn project_detail_handler(Path(id): Path<String>) -> Json<Value> {
 
 pub async fn project_mutation_handler(Path(id): Path<String>) -> Json<Value> {
     Json(json!({ "ok": true, "project_id": id, "status": "accepted" }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn project(id: &str, team: Vec<&str>) -> ProjectEntry {
+        ProjectEntry {
+            id: id.to_string(),
+            name: id.to_string(),
+            domain: "IT".to_string(),
+            progress: 50,
+            team: team.into_iter().map(str::to_string).collect(),
+            status: "active".to_string(),
+        }
+    }
+
+    #[test]
+    fn project_team_resource_rows_counts_project_assignments() {
+        let rows = project_team_resource_rows(&[
+            project("alpha", vec![" Alice ", "Bob"]),
+            project("beta", vec!["Alice", ""]),
+        ]);
+
+        assert_eq!(
+            rows,
+            vec![
+                json!({ "role": "Alice", "count": 2 }),
+                json!({ "role": "Bob", "count": 1 }),
+            ]
+        );
+    }
+
+    #[test]
+    fn project_team_resource_rows_returns_empty_without_team_data() {
+        assert!(project_team_resource_rows(&[project("alpha", vec![])]).is_empty());
+    }
 }

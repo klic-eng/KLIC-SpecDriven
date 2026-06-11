@@ -170,7 +170,7 @@ pub async fn project_timeline_handler(
 
 // ── Computation ──
 
-fn compute_projects() -> ProjectsResponse {
+pub(super) fn compute_projects() -> ProjectsResponse {
     let specs = load_specs();
     let projects: Vec<ProjectEntry> = specs
         .iter()

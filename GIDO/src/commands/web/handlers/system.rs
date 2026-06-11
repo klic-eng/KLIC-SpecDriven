@@ -28,7 +28,7 @@ pub async fn system_resources_handler(
     Ok(Json(response))
 }
 
-fn collect_system_resources() -> SystemResourcesResponse {
+pub(super) fn collect_system_resources() -> SystemResourcesResponse {
     static STARTED_AT: OnceLock<Instant> = OnceLock::new();
     let started_at = STARTED_AT.get_or_init(Instant::now);
     let (memory_used_mb, memory_total_mb, memory_percent) = memory_usage();
