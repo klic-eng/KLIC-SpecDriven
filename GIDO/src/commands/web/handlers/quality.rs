@@ -130,6 +130,18 @@ mod tests {
             );
         }
     }
+
+    #[cfg(unix)]
+    #[test]
+    fn count_code_files_does_not_follow_symlinked_directories() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let outside = tempfile::tempdir().expect("outside dir");
+        std::fs::write(dir.path().join("local.rs"), "fn local() {}").expect("local file");
+        std::fs::write(outside.path().join("outside.rs"), "fn outside() {}").expect("outside file");
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("linked")).expect("symlink dir");
+
+        assert_eq!(count_code_files(&dir.path().to_path_buf()), 1);
+    }
 }
 
 pub async fn analyze_quality(
@@ -153,7 +165,7 @@ pub async fn analyze_quality(
     let target_path = PathBuf::from(".");
     if target_path.is_dir() {
         for entry in walkdir::WalkDir::new(&target_path)
-            .follow_links(true)
+            .follow_links(false)
             .into_iter()
             .filter_map(|e| e.ok())
         {
@@ -371,7 +383,7 @@ pub async fn code_quality(
 
     if target_path.is_dir() {
         for entry in walkdir::WalkDir::new(&target_path)
-            .follow_links(true)
+            .follow_links(false)
             .max_depth(10)
             .into_iter()
             .filter_map(|e| e.ok())
@@ -534,7 +546,7 @@ fn count_code_files(path: &PathBuf) -> usize {
     let mut count = 0;
     if path.is_dir() {
         for entry in walkdir::WalkDir::new(path)
-            .follow_links(true)
+            .follow_links(false)
             .max_depth(10)
             .into_iter()
             .filter_map(|e| e.ok())
@@ -583,7 +595,7 @@ async fn run_code_scan(scan_state: &ScanState, cache: &Arc<ApiCache>) -> Result<
 
     if target_path.is_dir() {
         for entry in walkdir::WalkDir::new(&target_path)
-            .follow_links(true)
+            .follow_links(false)
             .max_depth(10)
             .into_iter()
             .filter_map(|e| e.ok())

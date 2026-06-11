@@ -759,7 +759,7 @@ fn handle_check(path: &str, max_complexity: usize, _verbose: bool) -> Result<(),
         all_violations.extend(checker.check_complexity(&code, max_complexity));
     } else if target_path.is_dir() {
         for entry in walkdir::WalkDir::new(target_path)
-            .follow_links(true)
+            .follow_links(false)
             .into_iter()
             .filter_map(|e| e.ok())
         {
@@ -820,7 +820,7 @@ fn handle_analyze(path: &str, json: bool) -> Result<(), String> {
     let target_path = Path::new(path);
     if target_path.is_dir() {
         for entry in walkdir::WalkDir::new(target_path)
-            .follow_links(true)
+            .follow_links(false)
             .into_iter()
             .filter_map(|e| e.ok())
         {
@@ -892,7 +892,7 @@ fn handle_fix(path: &str, dry_run: bool) -> Result<(), String> {
         vec![target_path.to_path_buf()]
     } else if target_path.is_dir() {
         walkdir::WalkDir::new(target_path)
-            .follow_links(true)
+            .follow_links(false)
             .into_iter()
             .filter_map(|e| e.ok())
             .filter(|e| {
