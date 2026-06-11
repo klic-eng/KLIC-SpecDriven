@@ -25,6 +25,19 @@ export interface EngineConfig {
   autonomous_mode: boolean;
 }
 
+export interface EngineConfigUpdate {
+  model?: string;
+  temperature?: number;
+  max_tokens?: number;
+  autonomous_mode?: boolean;
+}
+
+export interface EngineConfigMutationResponse {
+  success: boolean;
+  message: string;
+  config: EngineConfig | null;
+}
+
 export interface EngineLogEntry {
   timestamp: string;
   level: string;
@@ -98,6 +111,13 @@ export function fetchEngineMetrics(): Promise<EngineMetricsResponse> {
 
 export function fetchEngineConfig(): Promise<EngineConfig> {
   return fetchApi<EngineConfig>('/engines/config');
+}
+
+export function updateEngineConfig(update: EngineConfigUpdate): Promise<EngineConfigMutationResponse> {
+  return fetchApi<EngineConfigMutationResponse>('/engines/config', {
+    method: 'PUT',
+    body: JSON.stringify(update),
+  });
 }
 
 export function fetchEngineLogs(level?: string, engine?: string, limit?: number): Promise<EngineLogsResponse> {

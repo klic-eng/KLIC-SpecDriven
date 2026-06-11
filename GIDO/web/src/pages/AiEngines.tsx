@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, Link } from "react-router-dom";
 import * as d3 from "d3";
@@ -30,7 +30,7 @@ import { Background, Controls } from "reactflow";
 import "reactflow/dist/style.css";
 import { useEnginesStatus } from "@/hooks/useEnginesStatus";
 import { useEngineMetrics } from "@/hooks/useEngineMetrics";
-import { useEngineConfig } from "@/hooks/useEngineConfig";
+import { useEngineConfig, useUpdateEngineConfig } from "@/hooks/useEngineConfig";
 import { useEngineLogs } from "@/hooks/useEngineLogs";
 import { useEngineDashboard } from "@/hooks/useEngineDashboard";
 import { useSystemResources } from "@/hooks/useSystemResources";
@@ -310,11 +310,29 @@ function ConfigAndLog() {
 }
 
 function EngineConfigForm() {
-  const { data: config } = useEngineConfig();
+  const { data: config, isFallback } = useEngineConfig();
+  const updateConfig = useUpdateEngineConfig();
+
+  const handleSave = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const model = String(formData.get("model") ?? config.model);
+    const temperature = Number(formData.get("temperature") ?? config.temperature);
+    const maxTokens = Number(formData.get("max_tokens") ?? config.max_tokens);
+
+    updateConfig.mutate({
+      model,
+      temperature,
+      max_tokens: maxTokens,
+      autonomous_mode: config.autonomous_mode,
+    });
+  };
 
   return (
-    <div
+    <form
+      key={`${config.model}-${config.temperature}-${config.max_tokens}-${config.autonomous_mode}`}
       data-testid="engine-config-form"
+      onSubmit={handleSave}
       className="rounded-lg border p-4 space-y-3"
       style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
     >
@@ -326,6 +344,7 @@ function EngineConfigForm() {
           모델
           <select
             aria-label="Model"
+            name="model"
             className="block w-full mt-1 rounded border px-2 py-1.5 text-sm"
             style={{ backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-default)", color: "var(--text-primary)" }}
             defaultValue={config.model}
@@ -340,6 +359,7 @@ function EngineConfigForm() {
           <input
             type="number"
             aria-label="Temperature"
+            name="temperature"
             className="block w-full mt-1 rounded border px-2 py-1.5 text-sm"
             style={{ backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-default)", color: "var(--text-primary)" }}
             defaultValue={config.temperature}
@@ -353,6 +373,7 @@ function EngineConfigForm() {
           <input
             type="number"
             aria-label="Max tokens"
+            name="max_tokens"
             className="block w-full mt-1 rounded border px-2 py-1.5 text-sm"
             style={{ backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-default)", color: "var(--text-primary)" }}
             defaultValue={config.max_tokens}
@@ -362,7 +383,26 @@ function EngineConfigForm() {
           />
         </label>
       </div>
-    </div>
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-xs" style={{ color: updateConfig.isError ? "var(--status-danger)" : "var(--text-muted)" }}>
+          {updateConfig.isError
+            ? updateConfig.error.message
+            : updateConfig.isSuccess
+              ? "저장됨"
+              : isFallback
+                ? "기본값 표시 중"
+                : "현재 설정"}
+        </span>
+        <button
+          type="submit"
+          disabled={updateConfig.isPending}
+          className="rounded border px-3 py-1.5 text-xs font-medium disabled:opacity-60"
+          style={{ borderColor: "var(--border-default)", color: "var(--text-primary)", backgroundColor: "var(--bg-elevated)" }}
+        >
+          {updateConfig.isPending ? "저장 중" : "저장"}
+        </button>
+      </div>
+    </form>
   );
 }
 

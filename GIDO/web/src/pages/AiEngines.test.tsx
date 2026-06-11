@@ -1,12 +1,11 @@
-import { describe, it, expect } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, it, expect, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import AiEngines from "./AiEngines";
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-
 function renderWithRouter(path: string) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
       <MemoryRouter initialEntries={[path]}>
@@ -22,7 +21,19 @@ function renderWithRouter(path: string) {
 const METRICS = ["토큰", "태스크", "추론", "지연 시간"] as const;
 const GAUGES = ["메모리", "CPU", "네트워크"] as const;
 
+function jsonResponse(body: unknown) {
+  return Promise.resolve({
+    ok: true,
+    status: 200,
+    json: () => Promise.resolve(body),
+  } as Response);
+}
+
 describe("AiEngines view — full-shot", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("renders view-root with data-view=engines", () => {
     renderWithRouter("/engines");
     const root = screen.getByTestId("view-root");
@@ -112,6 +123,61 @@ describe("AiEngines view — full-shot", () => {
     expect(screen.getByLabelText(/model/i)).toBeTruthy();
     expect(screen.getByLabelText(/temperature/i)).toBeTruthy();
     expect(screen.getByLabelText(/max tokens/i)).toBeTruthy();
+  });
+
+  it("saves engine config through the PUT API", async () => {
+    const fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/engines/config" && init?.method === "PUT") {
+        return jsonResponse({
+          success: true,
+          message: "ok",
+          config: {
+            model: "claude-haiku-4-5",
+            temperature: 1.2,
+            max_tokens: 8192,
+            autonomous_mode: false,
+          },
+        });
+      }
+      if (url === "/api/engines/config") {
+        return jsonResponse({
+          model: "claude-sonnet-4-6",
+          temperature: 0.7,
+          max_tokens: 4096,
+          autonomous_mode: false,
+        });
+      }
+      if (url === "/api/engines/status") return jsonResponse({ engines: [] });
+      if (url === "/api/engines/metrics") return jsonResponse({ tokens: 0, tasks: 0, inferences: 0, latency_ms: 0 });
+      if (url.startsWith("/api/engines/logs")) return jsonResponse({ entries: [], total: 0 });
+      if (url === "/api/system/resources") {
+        return jsonResponse({ cpu_percent: 0, memory_percent: 0, network_mbps: 0, uptime_seconds: 0, response_time_ms: 0 });
+      }
+      if (url === "/api/copula/graph") return jsonResponse({ nodes: [], edges: [], communities: [], health_score: 0, stats: { total_nodes: 0, total_edges: 0, total_communities: 0, nodes_by_type: {}, edges_by_type: {} } });
+      return jsonResponse({});
+    });
+    vi.stubGlobal("fetch", fetch);
+
+    renderWithRouter("/engines");
+
+    fireEvent.change(screen.getByLabelText(/model/i), { target: { value: "claude-haiku-4-5" } });
+    fireEvent.change(screen.getByLabelText(/temperature/i), { target: { value: "1.2" } });
+    fireEvent.change(screen.getByLabelText(/max tokens/i), { target: { value: "8192" } });
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+
+    await waitFor(() => {
+      const putCall = fetch.mock.calls.find(([url, init]) => String(url) === "/api/engines/config" && init?.method === "PUT");
+      expect(putCall).toBeTruthy();
+      const body = JSON.parse(String(putCall?.[1]?.body));
+      expect(body).toMatchObject({
+        model: "claude-haiku-4-5",
+        temperature: 1.2,
+        max_tokens: 8192,
+        autonomous_mode: false,
+      });
+    });
+    await waitFor(() => expect(screen.getByText("저장됨")).toBeTruthy());
   });
 
   it("renders autonomous mode toggle", () => {

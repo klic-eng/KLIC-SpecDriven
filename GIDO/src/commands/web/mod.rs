@@ -464,7 +464,10 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         // AI Engine API (Phase 3 — G-SFR-AI-001~004)
         .route("/api/engines/status", get(engines_status_handler))
         .route("/api/engines/metrics", get(engines_metrics_handler))
-        .route("/api/engines/config", get(engines_config_get_handler))
+        .route(
+            "/api/engines/config",
+            get(engines_config_get_handler).put(engines_config_put_handler),
+        )
         .route("/api/engines/logs", get(engines_logs_handler))
         .route(
             "/api/engines/{engine}/dashboard",

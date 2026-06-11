@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
-import { fetchEngineConfig, type EngineConfig } from '../api/engines';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { fetchEngineConfig, updateEngineConfig, type EngineConfig, type EngineConfigUpdate } from '../api/engines';
 
 const FALLBACK: EngineConfig = {
   model: 'claude-sonnet-4-6',
@@ -15,4 +15,16 @@ export function useEngineConfig() {
     refetchInterval: 60_000,
   });
   return { ...query, data: query.data ?? FALLBACK, isFallback: !query.data };
+}
+
+export function useUpdateEngineConfig() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (update: EngineConfigUpdate) => updateEngineConfig(update),
+    onSuccess: (response) => {
+      if (response.config) {
+        queryClient.setQueryData(['engine-config'], response.config);
+      }
+    },
+  });
 }

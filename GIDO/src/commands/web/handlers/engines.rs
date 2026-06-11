@@ -3,13 +3,13 @@
 //! fulfills: G-SFR-AI-001, G-SFR-AI-002, G-SFR-AI-003, G-SFR-AI-004
 
 use axum::{
-    extract::{Extension, Path, Query},
+    extract::{Extension, Json as ExtractJson, Path, Query},
     http::StatusCode,
     response::Json,
 };
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
-use std::path::Path as FsPath;
+use std::path::{Path as FsPath, PathBuf};
 use std::sync::Arc;
 
 use super::super::cache::ApiCache;
@@ -55,6 +55,21 @@ impl Default for EngineConfig {
             autonomous_mode: false,
         }
     }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct EngineConfigUpdate {
+    pub model: Option<String>,
+    pub temperature: Option<f64>,
+    pub max_tokens: Option<u32>,
+    pub autonomous_mode: Option<bool>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct EngineConfigMutationResponse {
+    pub success: bool,
+    pub message: String,
+    pub config: Option<EngineConfig>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -161,7 +176,40 @@ pub async fn engines_metrics_handler(
 pub async fn engines_config_get_handler(
     Extension(_cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<EngineConfig>, StatusCode> {
-    Ok(Json(EngineConfig::default()))
+    read_or_create_engine_config()
+        .map(Json)
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
+}
+
+pub async fn engines_config_put_handler(
+    ExtractJson(payload): ExtractJson<EngineConfigUpdate>,
+) -> (StatusCode, Json<EngineConfigMutationResponse>) {
+    match update_engine_config(payload) {
+        Ok(config) => (
+            StatusCode::OK,
+            Json(EngineConfigMutationResponse {
+                success: true,
+                message: "엔진 설정이 저장되었습니다".to_string(),
+                config: Some(config),
+            }),
+        ),
+        Err(EngineConfigError::Validation(message)) => (
+            StatusCode::BAD_REQUEST,
+            Json(EngineConfigMutationResponse {
+                success: false,
+                message,
+                config: None,
+            }),
+        ),
+        Err(EngineConfigError::Io(message)) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(EngineConfigMutationResponse {
+                success: false,
+                message,
+                config: None,
+            }),
+        ),
+    }
 }
 
 pub async fn engines_logs_handler(
@@ -188,6 +236,105 @@ fn all_engine_log_entries() -> Vec<EngineLogEntry> {
         .collect();
     entries.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
     entries
+}
+
+#[derive(Debug)]
+enum EngineConfigError {
+    Validation(String),
+    Io(String),
+}
+
+fn engine_config_path() -> PathBuf {
+    gido_paths::config_dir().join("engines.json")
+}
+
+fn read_or_create_engine_config() -> Result<EngineConfig, EngineConfigError> {
+    read_or_create_engine_config_at(&engine_config_path())
+}
+
+fn update_engine_config(update: EngineConfigUpdate) -> Result<EngineConfig, EngineConfigError> {
+    update_engine_config_at(&engine_config_path(), update)
+}
+
+fn read_or_create_engine_config_at(path: &FsPath) -> Result<EngineConfig, EngineConfigError> {
+    if !path.exists() {
+        let config = EngineConfig::default();
+        write_engine_config_at(path, &config)?;
+        return Ok(config);
+    }
+
+    let content = std::fs::read_to_string(path)
+        .map_err(|e| EngineConfigError::Io(format!("엔진 설정을 읽을 수 없습니다: {}", e)))?;
+    serde_json::from_str::<EngineConfig>(&content)
+        .map_err(|e| EngineConfigError::Io(format!("엔진 설정 JSON이 올바르지 않습니다: {}", e)))
+}
+
+fn update_engine_config_at(
+    path: &FsPath,
+    update: EngineConfigUpdate,
+) -> Result<EngineConfig, EngineConfigError> {
+    let mut config = read_or_create_engine_config_at(path)?;
+    apply_engine_config_update(&mut config, update)?;
+    write_engine_config_at(path, &config)?;
+    Ok(config)
+}
+
+fn apply_engine_config_update(
+    config: &mut EngineConfig,
+    update: EngineConfigUpdate,
+) -> Result<(), EngineConfigError> {
+    if let Some(model) = update.model {
+        if !is_known_engine_model(&model) {
+            return Err(EngineConfigError::Validation(format!(
+                "알려진 모델만 사용할 수 있습니다: {}",
+                model
+            )));
+        }
+        config.model = model;
+    }
+
+    if let Some(temperature) = update.temperature {
+        if !(0.0..=2.0).contains(&temperature) {
+            return Err(EngineConfigError::Validation(
+                "temperature는 0.0 ~ 2.0 범위여야 합니다".to_string(),
+            ));
+        }
+        config.temperature = temperature;
+    }
+
+    if let Some(max_tokens) = update.max_tokens {
+        if !(1..=128_000).contains(&max_tokens) {
+            return Err(EngineConfigError::Validation(
+                "max_tokens는 1 ~ 128000 범위여야 합니다".to_string(),
+            ));
+        }
+        config.max_tokens = max_tokens;
+    }
+
+    if let Some(autonomous_mode) = update.autonomous_mode {
+        config.autonomous_mode = autonomous_mode;
+    }
+
+    Ok(())
+}
+
+fn write_engine_config_at(path: &FsPath, config: &EngineConfig) -> Result<(), EngineConfigError> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| {
+            EngineConfigError::Io(format!("설정 디렉토리를 만들 수 없습니다: {}", e))
+        })?;
+    }
+    let content = serde_json::to_string_pretty(config)
+        .map_err(|e| EngineConfigError::Io(format!("엔진 설정을 직렬화할 수 없습니다: {}", e)))?;
+    std::fs::write(path, content)
+        .map_err(|e| EngineConfigError::Io(format!("엔진 설정을 저장할 수 없습니다: {}", e)))
+}
+
+fn is_known_engine_model(model: &str) -> bool {
+    matches!(
+        model,
+        "claude-opus-4-7" | "claude-sonnet-4-6" | "claude-haiku-4-5"
+    )
 }
 
 fn all_engine_dashboards() -> Vec<EngineDashboardResponse> {
@@ -1021,6 +1168,79 @@ mod tests {
         assert!(json.contains("claude-sonnet-4-6"));
         assert!(json.contains("temperature"));
         assert!(json.contains("autonomous_mode"));
+    }
+
+    #[test]
+    fn test_engine_config_get_creates_default_file() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("config").join("engines.json");
+
+        let config = read_or_create_engine_config_at(&path).unwrap();
+
+        assert_eq!(config.model, "claude-sonnet-4-6");
+        assert_eq!(config.temperature, 0.7);
+        assert_eq!(config.max_tokens, 4096);
+        assert!(!config.autonomous_mode);
+        assert!(path.is_file());
+    }
+
+    #[test]
+    fn test_engine_config_put_persists_partial_update() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("config").join("engines.json");
+
+        let updated = update_engine_config_at(
+            &path,
+            EngineConfigUpdate {
+                model: None,
+                temperature: Some(1.2),
+                max_tokens: Some(8192),
+                autonomous_mode: None,
+            },
+        )
+        .unwrap();
+        let reread = read_or_create_engine_config_at(&path).unwrap();
+
+        assert_eq!(updated.temperature, 1.2);
+        assert_eq!(updated.max_tokens, 8192);
+        assert_eq!(reread.temperature, 1.2);
+        assert_eq!(reread.max_tokens, 8192);
+        assert_eq!(reread.model, "claude-sonnet-4-6");
+    }
+
+    #[test]
+    fn test_engine_config_put_rejects_invalid_temperature() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("config").join("engines.json");
+
+        let result = update_engine_config_at(
+            &path,
+            EngineConfigUpdate {
+                model: None,
+                temperature: Some(5.0),
+                max_tokens: None,
+                autonomous_mode: None,
+            },
+        );
+
+        assert!(matches!(result, Err(EngineConfigError::Validation(_))));
+    }
+
+    #[test]
+    fn test_engine_config_put_rejects_unknown_model() {
+        let mut config = EngineConfig::default();
+        let result = apply_engine_config_update(
+            &mut config,
+            EngineConfigUpdate {
+                model: Some("unknown-model".to_string()),
+                temperature: None,
+                max_tokens: None,
+                autonomous_mode: None,
+            },
+        );
+
+        assert!(matches!(result, Err(EngineConfigError::Validation(_))));
+        assert_eq!(config.model, "claude-sonnet-4-6");
     }
 
     #[test]
