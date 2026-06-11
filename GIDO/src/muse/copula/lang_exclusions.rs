@@ -91,8 +91,14 @@ impl ExclusionRules {
     pub fn load_custom(exclusions_path: &Path) -> Result<Self, String> {
         let mut rules = Self::default();
 
-        if !exclusions_path.exists() {
+        if !path_exists_no_follow(exclusions_path) {
             return Ok(rules);
+        }
+        if !is_real_file(exclusions_path) {
+            return Err(format!(
+                "Exclusions path is not a real file: {}",
+                exclusions_path.display()
+            ));
         }
 
         let content = std::fs::read_to_string(exclusions_path)
@@ -154,11 +160,25 @@ impl ExclusionRules {
 
     /// Check if a file is too large for indexing.
     pub fn is_too_large(path: &Path, max_kb: u64) -> bool {
+        if !is_real_file(path) {
+            return true;
+        }
+
         match std::fs::metadata(path) {
             Ok(meta) => meta.len() > max_kb * 1024,
             Err(_) => true,
         }
     }
+}
+
+fn path_exists_no_follow(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
 }
 
 #[cfg(test)]
@@ -247,5 +267,29 @@ custom = ["*.generated.*", "migrations/"]
         assert!(rules.patterns.contains(&"migrations/".to_string()));
         // Also contains defaults
         assert!(rules.patterns.contains(&".git".to_string()));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn load_custom_rejects_symlinked_exclusions_file() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(outside.path(), r#"custom = ["outside/"]"#).unwrap();
+        let path = dir.path().join("exclusions.toml");
+        std::os::unix::fs::symlink(outside.path(), &path).unwrap();
+
+        assert!(ExclusionRules::load_custom(&path).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn is_too_large_treats_symlinked_files_as_too_large() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(outside.path(), "small").unwrap();
+        let path = dir.path().join("linked.txt");
+        std::os::unix::fs::symlink(outside.path(), &path).unwrap();
+
+        assert!(ExclusionRules::is_too_large(&path, 1024));
     }
 }
