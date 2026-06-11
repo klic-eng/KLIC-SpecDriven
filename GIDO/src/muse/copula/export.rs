@@ -82,7 +82,7 @@ impl CopulaExporter {
 
     /// Export to the specified format.
     pub fn export(&self, format: ExportFormat, output_dir: &Path) -> Result<(), String> {
-        std::fs::create_dir_all(output_dir).map_err(|e| format!("Create output dir: {}", e))?;
+        ensure_real_dir(output_dir, "output dir")?;
 
         match format {
             ExportFormat::Json => self.export_json(output_dir),
@@ -117,14 +117,14 @@ impl CopulaExporter {
             serde_json::to_string_pretty(&export).map_err(|e| format!("Serialize graph: {}", e))?;
 
         let path = output_dir.join("graph.json");
-        std::fs::write(&path, json).map_err(|e| format!("Write graph.json: {}", e))?;
+        write_file_no_follow(&path, json, "graph.json")?;
 
         Ok(())
     }
 
     fn export_obsidian(&self, output_dir: &Path) -> Result<(), String> {
         let wiki_dir = output_dir.join("wiki");
-        std::fs::create_dir_all(&wiki_dir).map_err(|e| format!("Create wiki dir: {}", e))?;
+        ensure_real_dir(&wiki_dir, "wiki dir")?;
 
         // INDEX.md
         let mut index = String::from("# Copula Knowledge Graph\n\n");
@@ -144,8 +144,7 @@ impl CopulaExporter {
         }
         index.push('\n');
 
-        std::fs::write(wiki_dir.join("INDEX.md"), &index)
-            .map_err(|e| format!("Write INDEX.md: {}", e))?;
+        write_file_no_follow(&wiki_dir.join("INDEX.md"), &index, "INDEX.md")?;
 
         // Community pages
         for tree in &self.trees {
@@ -169,8 +168,7 @@ impl CopulaExporter {
                 page.push('\n');
             }
 
-            std::fs::write(wiki_dir.join(&filename), &page)
-                .map_err(|e| format!("Write {}: {}", filename, e))?;
+            write_file_no_follow(&wiki_dir.join(&filename), &page, &filename)?;
         }
 
         Ok(())
@@ -215,10 +213,60 @@ new vis.Network(container, data, options);
         );
 
         let path = output_dir.join("graph.html");
-        std::fs::write(&path, html).map_err(|e| format!("Write graph.html: {}", e))?;
+        write_file_no_follow(&path, html, "graph.html")?;
 
         Ok(())
     }
+}
+
+fn ensure_real_dir(path: &Path, label: &str) -> Result<(), String> {
+    if path.symlink_metadata().is_ok() {
+        if is_real_dir(path) {
+            return Ok(());
+        }
+        return Err(format!(
+            "{} is not a real directory: {}",
+            label,
+            path.display()
+        ));
+    }
+
+    if let Some(parent) = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
+        ensure_real_dir(parent, "parent dir")?;
+    }
+    std::fs::create_dir(path).map_err(|e| format!("Create {}: {}", label, e))?;
+    Ok(())
+}
+
+fn write_file_no_follow(path: &Path, content: impl AsRef<[u8]>, label: &str) -> Result<(), String> {
+    if path.symlink_metadata().is_ok() && !is_real_file(path) {
+        return Err(format!("{} is not a real file: {}", label, path.display()));
+    }
+    if let Some(parent) = path.parent() {
+        if !is_real_dir(parent) {
+            return Err(format!(
+                "{} parent is not a real directory: {}",
+                label,
+                parent.display()
+            ));
+        }
+    }
+    std::fs::write(path, content).map_err(|e| format!("Write {}: {}", label, e))
+}
+
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_dir())
+        .unwrap_or(false)
 }
 
 #[cfg(test)]
@@ -329,5 +377,43 @@ mod tests {
         exporter.export(ExportFormat::Json, &output).unwrap();
 
         assert!(output.join("graph.json").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn export_rejects_symlinked_output_dir() {
+        let dir = TempDir::new().unwrap();
+        let outside = TempDir::new().unwrap();
+        let output = dir.path().join("linked-output");
+        std::os::unix::fs::symlink(outside.path(), &output).unwrap();
+        let exporter = make_exporter(vec![make_node("n1")]);
+
+        assert!(exporter.export(ExportFormat::Json, &output).is_err());
+        assert!(!outside.path().join("graph.json").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn export_json_rejects_symlinked_graph_file() {
+        let dir = TempDir::new().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(outside.path(), "outside").unwrap();
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("graph.json")).unwrap();
+        let exporter = make_exporter(vec![make_node("n1")]);
+
+        assert!(exporter.export(ExportFormat::Json, dir.path()).is_err());
+        assert_eq!(std::fs::read_to_string(outside.path()).unwrap(), "outside");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn export_obsidian_rejects_symlinked_wiki_dir() {
+        let dir = TempDir::new().unwrap();
+        let outside = TempDir::new().unwrap();
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("wiki")).unwrap();
+        let exporter = make_exporter(vec![make_node("n1")]);
+
+        assert!(exporter.export(ExportFormat::Obsidian, dir.path()).is_err());
+        assert!(!outside.path().join("INDEX.md").exists());
     }
 }
