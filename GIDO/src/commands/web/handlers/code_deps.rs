@@ -109,12 +109,58 @@ fn resolve_code_deps_target_path(
     project_base: &StdPath,
     query_path: Option<&str>,
 ) -> Result<PathBuf, StatusCode> {
-    let Some(path) = query_path else {
-        return Ok(project_base.to_path_buf());
+    let target = match query_path {
+        Some(path) => {
+            let relative = safe_code_deps_relative_path(path).ok_or(StatusCode::BAD_REQUEST)?;
+            project_base.join(relative)
+        }
+        None => project_base.to_path_buf(),
     };
 
-    let relative = safe_code_deps_relative_path(path).ok_or(StatusCode::BAD_REQUEST)?;
-    Ok(project_base.join(relative))
+    ensure_code_deps_target_path(project_base, &target)?;
+    Ok(target)
+}
+
+fn ensure_code_deps_target_path(
+    project_base: &StdPath,
+    target_path: &StdPath,
+) -> Result<(), StatusCode> {
+    if path_exists_no_follow(project_base) && !is_real_dir(project_base) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    if !path_exists_no_follow(target_path) {
+        return Ok(());
+    }
+
+    if !is_real_dir(target_path) && !is_real_file(target_path) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    let base = project_base
+        .canonicalize()
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let target = target_path
+        .canonicalize()
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    if target != base && !target.starts_with(&base) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    Ok(())
+}
+
+fn path_exists_no_follow(path: &StdPath) -> bool {
+    std::fs::symlink_metadata(path).is_ok()
+}
+
+fn is_real_dir(path: &StdPath) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_dir())
+}
+
+fn is_real_file(path: &StdPath) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_file())
 }
 
 /// requirements.md에서 프로젝트 경로 추출
@@ -144,45 +190,63 @@ fn analyze_dependencies(
 ) -> Result<Vec<CodeDependency>, StatusCode> {
     let mut dependencies = Vec::new();
 
-    // 지원하는 언어별 파일 패턴
-    let patterns = if lang_filter == "all" || lang_filter.is_empty() {
+    // 지원하는 언어별 확장자
+    let extensions = if lang_filter == "all" || lang_filter.is_empty() {
         vec![
-            ("**/*.java", "java"),
-            ("**/*.ts", "typescript"),
-            ("**/*.tsx", "typescript"),
-            ("**/*.js", "javascript"),
-            ("**/*.jsx", "javascript"),
-            ("**/*.py", "python"),
-            ("**/*.go", "go"),
+            ("java", "java"),
+            ("ts", "typescript"),
+            ("tsx", "typescript"),
+            ("js", "javascript"),
+            ("jsx", "javascript"),
+            ("py", "python"),
+            ("go", "go"),
         ]
     } else {
         match lang_filter {
-            "java" => vec![("**/*.java", "java")],
-            "typescript" | "ts" => vec![("**/*.ts", "typescript"), ("**/*.tsx", "typescript")],
-            "javascript" | "js" => vec![("**/*.js", "javascript"), ("**/*.jsx", "javascript")],
-            "python" | "py" => vec![("**/*.py", "python")],
-            "go" => vec![("**/*.go", "go")],
+            "java" => vec![("java", "java")],
+            "typescript" | "ts" => vec![("ts", "typescript"), ("tsx", "typescript")],
+            "javascript" | "js" => vec![("js", "javascript"), ("jsx", "javascript")],
+            "python" | "py" => vec![("py", "python")],
+            "go" => vec![("go", "go")],
             _ => return Ok(dependencies),
         }
     };
 
-    for (pattern, language) in patterns {
-        let glob_match = glob::glob(&format!("{}/**", project_path.display()))
-            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    if is_real_file(project_path) {
+        if let Some(language) = language_for_path(project_path, &extensions) {
+            dependencies.extend(extract_file_imports(project_path, language));
+        }
+        return Ok(dependencies);
+    }
 
-        for entry in glob_match.filter_map(|e| e.ok()) {
-            if entry.extension().and_then(|e| e.to_str())
-                != Some(pattern.split('*').next_back().unwrap_or(""))
-            {
-                continue;
-            }
+    if !is_real_dir(project_path) {
+        return Ok(dependencies);
+    }
 
-            let file_deps = extract_file_imports(&entry, language);
+    for entry in walkdir::WalkDir::new(project_path)
+        .follow_links(false)
+        .max_depth(30)
+        .into_iter()
+        .filter_map(|entry| entry.ok())
+    {
+        if !entry.file_type().is_file() {
+            continue;
+        }
+
+        if let Some(language) = language_for_path(entry.path(), &extensions) {
+            let file_deps = extract_file_imports(entry.path(), language);
             dependencies.extend(file_deps);
         }
     }
 
     Ok(dependencies)
+}
+
+fn language_for_path<'a>(path: &StdPath, extensions: &'a [(&str, &str)]) -> Option<&'a str> {
+    let ext = path.extension().and_then(|ext| ext.to_str())?;
+    extensions
+        .iter()
+        .find_map(|(candidate, language)| (*candidate == ext).then_some(*language))
 }
 
 /// 파일에서 import 문 추출 (regex 기반)
@@ -417,6 +481,52 @@ mod tests {
                 .expect_err("unsafe query path"),
             StatusCode::BAD_REQUEST
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn resolve_code_deps_target_path_rejects_symlinked_query_dirs() {
+        let project = tempfile::tempdir().expect("project dir");
+        let outside = tempfile::tempdir().expect("outside dir");
+        std::os::unix::fs::symlink(outside.path(), project.path().join("src"))
+            .expect("src symlink");
+
+        assert_eq!(
+            resolve_code_deps_target_path(project.path(), Some("src"))
+                .expect_err("symlinked query dir must be rejected"),
+            StatusCode::BAD_REQUEST
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn resolve_code_deps_target_path_rejects_symlinked_project_base() {
+        let root = tempfile::tempdir().expect("root dir");
+        let outside = tempfile::tempdir().expect("outside dir");
+        std::os::unix::fs::symlink(outside.path(), root.path().join("project"))
+            .expect("project symlink");
+
+        assert_eq!(
+            resolve_code_deps_target_path(&root.path().join("project"), None)
+                .expect_err("symlinked project base must be rejected"),
+            StatusCode::BAD_REQUEST
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn analyze_dependencies_does_not_follow_symlinked_dirs() {
+        let project = tempfile::tempdir().expect("project dir");
+        let outside = tempfile::tempdir().expect("outside dir");
+        std::fs::write(project.path().join("local.py"), "import os\n").expect("local file");
+        std::fs::write(outside.path().join("outside.py"), "import sys\n").expect("outside file");
+        std::os::unix::fs::symlink(outside.path(), project.path().join("linked"))
+            .expect("linked dir");
+
+        let deps = analyze_dependencies(project.path(), "python").expect("dependencies");
+
+        assert!(deps.iter().any(|dep| dep.from == "local.py"));
+        assert!(!deps.iter().any(|dep| dep.from == "outside.py"));
     }
 
     #[test]
