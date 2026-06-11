@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Workflow from "./Workflow";
@@ -141,6 +141,13 @@ describe("Workflow view — full-shot", () => {
   it("renders LineChart for Performance Over Time", () => {
     renderWithRouter("/workflow");
     expect(screen.getByText("성능 추이")).toBeTruthy();
+  });
+
+  it("does not render synthetic performance trend data when quality trends are empty", () => {
+    renderWithRouter("/workflow");
+    const chart = screen.getByTestId("line-chart-wrapper");
+    expect(within(chart).queryByText("W1")).toBeNull();
+    expect(within(chart).queryByText("W6")).toBeNull();
   });
 
   it("renders BarChart for Category Comparison", () => {

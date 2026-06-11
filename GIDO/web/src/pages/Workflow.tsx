@@ -24,16 +24,6 @@ import type { Column } from "@/components/data-table/DataTable";
 import type { SpecDetail } from "@/types/spec";
 import type { WorkflowItem, WorkflowTask } from "@/api/workflow";
 
-// Fallback performance data when trends API is unavailable
-const PERFORMANCE_DATA_FALLBACK = [
-  { week: "W1", specs: 12, tests: 85, quality: 82 },
-  { week: "W2", specs: 18, tests: 102, quality: 85 },
-  { week: "W3", specs: 22, tests: 130, quality: 88 },
-  { week: "W4", specs: 25, tests: 145, quality: 90 },
-  { week: "W5", specs: 28, tests: 160, quality: 92 },
-  { week: "W6", specs: 35, tests: 185, quality: 94 },
-];
-
 interface WorkflowRow extends Record<string, unknown> {
   id: string;
   name: string;
@@ -809,13 +799,11 @@ function WorkflowDashboard({ stageDistribution }: { stageDistribution: { name: s
     assignee: item.assignee || "—",
   }));
 
-  // Build line chart data from trends API snapshots
   const performanceData = (() => {
-    if (!trendsData || trendsData.length === 0) return PERFORMANCE_DATA_FALLBACK;
+    if (!trendsData || trendsData.length === 0) return [];
     const allSnapshots = trendsData
       .flatMap((t) => t.snapshots)
       .sort((a, b) => a.timestamp - b.timestamp);
-    if (allSnapshots.length === 0) return PERFORMANCE_DATA_FALLBACK;
     return allSnapshots.map((snap, i) => ({
       week: snap.date.slice(5) || `W${i + 1}`,
       specs: Math.round(snap.t_map * 10),
