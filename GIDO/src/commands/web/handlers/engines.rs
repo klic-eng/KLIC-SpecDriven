@@ -143,31 +143,14 @@ pub async fn engines_status_handler(
 ) -> Result<Json<EnginesStatusResponse>, StatusCode> {
     let response = EnginesStatusResponse {
         engines: vec![
-            EngineStatusEntry {
-                name: "MUSE".to_string(),
-                status: "running".to_string(),
-                uptime_seconds: 86400,
-                last_activity: Some("2026-05-24T00:30:00Z".to_string()),
-            },
-            EngineStatusEntry {
-                name: "Copula".to_string(),
-                status: "running".to_string(),
-                uptime_seconds: 86400,
-                last_activity: Some("2026-05-24T00:28:00Z".to_string()),
-            },
-            EngineStatusEntry {
-                name: "Sponte".to_string(),
-                status: "idle".to_string(),
-                uptime_seconds: 0,
-                last_activity: None,
-            },
-            EngineStatusEntry {
-                name: "FDE".to_string(),
-                status: "running".to_string(),
-                uptime_seconds: 43200,
-                last_activity: Some("2026-05-23T12:00:00Z".to_string()),
-            },
-        ],
+            build_muse_dashboard(),
+            build_copula_dashboard(),
+            build_sponte_dashboard(),
+            build_fde_dashboard(),
+        ]
+        .into_iter()
+        .map(status_from_dashboard)
+        .collect(),
     };
     Ok(Json(response))
 }
@@ -444,13 +427,15 @@ fn build_muse_dashboard() -> EngineDashboardResponse {
         .filter(|name| root.join(name).is_file())
         .count();
     let last_activity = latest_mtime_rfc3339(&root);
+    let status = if root.is_dir() { "running" } else { "offline" };
+    let uptime_seconds = active_age_seconds(status, &last_activity);
 
     EngineDashboardResponse {
         id: "muse".to_string(),
         name: "MUSE".to_string(),
         description: "프로젝트 기억, 패턴, 규칙을 수집해 자기 개선 루프를 제공합니다.".to_string(),
-        status: if root.is_dir() { "running" } else { "offline" }.to_string(),
-        uptime_seconds: 86_400,
+        status: status.to_string(),
+        uptime_seconds,
         last_activity: last_activity.clone(),
         headline_metrics: vec![
             metric("문서", documents, "원본/토큰화 자료", "primary"),
@@ -518,13 +503,15 @@ fn build_fde_dashboard() -> EngineDashboardResponse {
     let briefs = count_file_prefix_suffix(&root, "BRIEF", ".md");
     let ready_variants = count_named_files(&root, "index.html");
     let last_activity = latest_mtime_rfc3339(&root);
+    let status = if root.is_dir() { "running" } else { "offline" };
+    let uptime_seconds = active_age_seconds(status, &last_activity);
 
     EngineDashboardResponse {
         id: "fde".to_string(),
         name: "FDE".to_string(),
         description: "현장 배포형 UI/UX 프로토타입과 variant 산출물을 관리합니다.".to_string(),
-        status: if root.is_dir() { "running" } else { "offline" }.to_string(),
-        uptime_seconds: 43_200,
+        status: status.to_string(),
+        uptime_seconds,
         last_activity: last_activity.clone(),
         headline_metrics: vec![
             metric("프로토타입", prototypes, "작업 디렉토리", "primary"),
@@ -584,14 +571,17 @@ fn build_copula_dashboard() -> EngineDashboardResponse {
     let mappings = count_files_under(&gido_paths::mappings_dir());
     let reports = count_files_under(&gido_paths::reports_dir());
     let indexed_sources = count_manifest_fingerprints(&copula_dir.join("manifest.json"));
+    let last_activity = latest_mtime_rfc3339(&root);
+    let status = if root.is_dir() { "running" } else { "offline" };
+    let uptime_seconds = active_age_seconds(status, &last_activity);
 
     EngineDashboardResponse {
         id: "copula".to_string(),
         name: "Copula".to_string(),
         description: "스펙, 코드, 문서 관계를 지식 그래프로 연결합니다.".to_string(),
-        status: "running".to_string(),
-        uptime_seconds: 86_400,
-        last_activity: latest_mtime_rfc3339(&root),
+        status: status.to_string(),
+        uptime_seconds,
+        last_activity,
         headline_metrics: vec![
             metric("스펙 자산", specs, ".gido/specs", "primary"),
             metric("매핑", mappings, ".gido/mappings", "success"),
@@ -668,6 +658,15 @@ fn asset(label: &str, value: impl ToString, detail: String) -> EngineDashboardAs
         label: label.to_string(),
         value: value.to_string(),
         detail,
+    }
+}
+
+fn status_from_dashboard(dashboard: EngineDashboardResponse) -> EngineStatusEntry {
+    EngineStatusEntry {
+        name: dashboard.name,
+        status: dashboard.status,
+        uptime_seconds: dashboard.uptime_seconds,
+        last_activity: dashboard.last_activity,
     }
 }
 
@@ -894,6 +893,14 @@ fn elapsed_seconds_since(started_at: &Option<String>) -> u64 {
         .unwrap_or(0)
 }
 
+fn active_age_seconds(status: &str, last_activity: &Option<String>) -> u64 {
+    if status == "offline" {
+        0
+    } else {
+        elapsed_seconds_since(last_activity)
+    }
+}
+
 fn activity_from_files(
     root: &FsPath,
     interesting_names: &[&str],
@@ -976,6 +983,38 @@ mod tests {
         let json = serde_json::to_string(&r).unwrap();
         assert!(json.contains("engines"));
         assert!(json.contains("uptime_seconds"));
+    }
+
+    #[test]
+    fn test_status_entry_uses_dashboard_runtime_fields() {
+        let status = status_from_dashboard(EngineDashboardResponse {
+            id: "muse".to_string(),
+            name: "MUSE".to_string(),
+            description: "memory engine".to_string(),
+            status: "idle".to_string(),
+            uptime_seconds: 12,
+            last_activity: Some("2026-06-11T00:00:00Z".to_string()),
+            headline_metrics: vec![],
+            stages: vec![],
+            assets: vec![],
+            activity: vec![],
+            recommendations: vec![],
+            autonomous_loop: None,
+        });
+
+        assert_eq!(status.name, "MUSE");
+        assert_eq!(status.status, "idle");
+        assert_eq!(status.uptime_seconds, 12);
+        assert_eq!(
+            status.last_activity.as_deref(),
+            Some("2026-06-11T00:00:00Z")
+        );
+    }
+
+    #[test]
+    fn test_offline_activity_age_is_zero() {
+        let last_activity = Some("2026-06-11T00:00:00Z".to_string());
+        assert_eq!(active_age_seconds("offline", &last_activity), 0);
     }
 
     #[test]
