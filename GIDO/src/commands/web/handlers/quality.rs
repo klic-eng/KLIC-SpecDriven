@@ -4,7 +4,7 @@
 
 use axum::{extract::Extension, http::StatusCode, response::Json};
 use serde::{Deserialize, Serialize};
-use std::path::{Component, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
 use super::super::cache::ApiCache;
@@ -96,6 +96,65 @@ fn safe_quality_relative_path(path: Option<&str>) -> Result<PathBuf, StatusCode>
     }
 }
 
+fn safe_existing_quality_file(
+    project_root: &Path,
+    relative_path: &Path,
+) -> Result<Option<PathBuf>, StatusCode> {
+    let target_path = project_root.join(relative_path);
+    if !path_exists_no_follow(&target_path) {
+        return Ok(None);
+    }
+    if !is_real_file(&target_path) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+    ensure_project_child(project_root, &target_path)?;
+
+    Ok(Some(target_path))
+}
+
+fn safe_existing_quality_dir(
+    project_root: &Path,
+    relative_path: &Path,
+) -> Result<Option<PathBuf>, StatusCode> {
+    let target_path = project_root.join(relative_path);
+    if !path_exists_no_follow(&target_path) {
+        return Ok(None);
+    }
+    if !is_real_dir(&target_path) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+    ensure_project_child(project_root, &target_path)?;
+
+    Ok(Some(target_path))
+}
+
+fn ensure_project_child(project_root: &Path, target_path: &Path) -> Result<(), StatusCode> {
+    let root = project_root
+        .canonicalize()
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let target = target_path
+        .canonicalize()
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    if target != root && !target.starts_with(&root) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    Ok(())
+}
+
+fn path_exists_no_follow(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok()
+}
+
+fn is_real_file(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_file())
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_dir())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -129,6 +188,35 @@ mod tests {
                 StatusCode::BAD_REQUEST
             );
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn safe_existing_quality_file_rejects_symlinked_files() {
+        let root = tempfile::tempdir().expect("root dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside file");
+        std::os::unix::fs::symlink(outside.path(), root.path().join("main.rs"))
+            .expect("file symlink");
+
+        assert_eq!(
+            safe_existing_quality_file(root.path(), &PathBuf::from("main.rs"))
+                .expect_err("symlinked file must be rejected"),
+            StatusCode::BAD_REQUEST
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn safe_existing_quality_dir_rejects_symlinked_dirs() {
+        let root = tempfile::tempdir().expect("root dir");
+        let outside = tempfile::tempdir().expect("outside dir");
+        std::os::unix::fs::symlink(outside.path(), root.path().join("src")).expect("dir symlink");
+
+        assert_eq!(
+            safe_existing_quality_dir(root.path(), &PathBuf::from("src"))
+                .expect_err("symlinked dir must be rejected"),
+            StatusCode::BAD_REQUEST
+        );
     }
 
     #[cfg(unix)]
@@ -272,12 +360,11 @@ pub async fn check_quality(
     let project_root = std::env::current_dir().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let checker = RuleChecker::new();
     let relative_path = safe_quality_relative_path(Some(&payload.path))?;
-    let target_path = project_root.join(&relative_path);
     let max_complexity = payload.max_complexity.unwrap_or(10);
 
     let mut all_violations = Vec::new();
 
-    if target_path.is_file() {
+    if let Some(target_path) = safe_existing_quality_file(&project_root, &relative_path)? {
         if let Ok(code) = std::fs::read_to_string(&target_path) {
             all_violations.extend(checker.check_secrets(&code));
             all_violations.extend(checker.check_complexity(&code, max_complexity));
@@ -365,6 +452,7 @@ pub async fn code_quality(
     Extension(cache): Extension<Arc<ApiCache>>,
     axum::extract::Query(query): axum::extract::Query<CodeQualityQuery>,
 ) -> Result<Json<CodeQualityResponse>, StatusCode> {
+    let project_root = std::env::current_dir().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let target_path = safe_quality_relative_path(query.path.as_deref())?;
 
     let cache_key = format!("quality_code_{}", target_path.display());
@@ -381,8 +469,8 @@ pub async fn code_quality(
     let mut file_violations: Vec<CodeFileViolation> = Vec::new();
     let mut total_violations = 0usize;
 
-    if target_path.is_dir() {
-        for entry in walkdir::WalkDir::new(&target_path)
+    if let Some(scan_root) = safe_existing_quality_dir(&project_root, &target_path)? {
+        for entry in walkdir::WalkDir::new(&scan_root)
             .follow_links(false)
             .max_depth(10)
             .into_iter()
@@ -432,7 +520,7 @@ pub async fn code_quality(
             }
 
             let display_path = path
-                .strip_prefix("./")
+                .strip_prefix(&project_root)
                 .unwrap_or(path)
                 .display()
                 .to_string();
