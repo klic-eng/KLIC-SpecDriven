@@ -188,17 +188,7 @@ impl ComparisonResult {
         let all_experiments: Vec<&ExperimentRecord> =
             runs.iter().flat_map(|r| r.experiments.iter()).collect();
 
-        // Diagnosis accuracy: fraction of experiments where bottleneck was set
-        let with_research: Vec<&&ExperimentRecord> = all_experiments
-            .iter()
-            .filter(|e| e.research_bottleneck.is_some())
-            .collect();
-        let diagnosis_accuracy = if !with_research.is_empty() {
-            // Default to 1.0 for experiments with research (actual comparison needs veritas data)
-            1.0 // placeholder — real accuracy computed post-hoc
-        } else {
-            0.0
-        };
+        let diagnosis_accuracy = diagnosis_accuracy_from_records(&all_experiments);
 
         // Change efficiency
         let change_efficiencies: Vec<f64> = all_experiments
@@ -239,6 +229,32 @@ impl ComparisonResult {
             research_efficiency,
             reproducibility,
         }
+    }
+}
+
+fn diagnosis_accuracy_from_records(experiments: &[&ExperimentRecord]) -> f64 {
+    let mut research_count = 0usize;
+    let mut accepted_count = 0usize;
+
+    for experiment in experiments.iter().copied() {
+        let has_research_diagnosis = experiment
+            .research_bottleneck
+            .as_deref()
+            .map(|bottleneck| !bottleneck.trim().is_empty())
+            .unwrap_or(false);
+
+        if has_research_diagnosis {
+            research_count += 1;
+            if experiment.status.eq_ignore_ascii_case("KEEP") {
+                accepted_count += 1;
+            }
+        }
+    }
+
+    if research_count == 0 {
+        0.0
+    } else {
+        accepted_count as f64 / research_count as f64
     }
 }
 
@@ -380,6 +396,33 @@ mod tests {
         }
     }
 
+    fn make_experiment(status: &str, research_bottleneck: Option<&str>) -> ExperimentRecord {
+        ExperimentRecord {
+            id: "R1".to_string(),
+            score_before: Some(40.0),
+            score_after: 42.0,
+            status: status.to_string(),
+            description: "round".to_string(),
+            retrieval_reasoning: String::new(),
+            belief_update: String::new(),
+            research_bottleneck: research_bottleneck.map(str::to_string),
+            research_sources: vec![],
+            research_duration_ms: None,
+            lines_added: 1,
+            lines_removed: 1,
+        }
+    }
+
+    fn make_run_with_experiments(experiments: Vec<ExperimentRecord>) -> GroupRun {
+        GroupRun {
+            run_index: 0,
+            best_score: Some(42.0),
+            total_rounds: experiments.len() as u32,
+            final_score: 42.0,
+            experiments,
+        }
+    }
+
     #[test]
     fn comparison_result_aggregate() {
         let runs = vec![make_run(42.0, 10), make_run(44.0, 12), make_run(46.0, 8)];
@@ -393,6 +436,32 @@ mod tests {
         let result = ComparisonResult::aggregate("empty", vec![]);
         assert_eq!(result.avg_score, 0.0);
         assert!(result.reproducibility.is_none());
+    }
+
+    #[test]
+    fn comparison_result_diagnosis_accuracy_uses_keep_ratio() {
+        let result = ComparisonResult::aggregate(
+            "research",
+            vec![make_run_with_experiments(vec![
+                make_experiment("KEEP", Some("compute-bound")),
+                make_experiment("DISCARD", Some("io-bound")),
+                make_experiment("KEEP", None),
+            ])],
+        );
+
+        assert!((result.diagnosis_accuracy - 0.5).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn comparison_result_diagnosis_accuracy_zero_without_research_diagnoses() {
+        let result = ComparisonResult::aggregate(
+            "no-research",
+            vec![make_run_with_experiments(vec![make_experiment(
+                "KEEP", None,
+            )])],
+        );
+
+        assert_eq!(result.diagnosis_accuracy, 0.0);
     }
 
     #[test]
