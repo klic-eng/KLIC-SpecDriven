@@ -15,6 +15,7 @@ export function SecurityPanel() {
   const { data: qd } = useQualityDashboard();
   const { data: catData } = useQualityByCategory();
   const { data: compliance } = useCompliance();
+  const hasRequirements = (qd.total_requirements ?? 0) > 0;
 
   const violationCount = catData.categories.reduce((sum, category) => sum + category.violation_count, 0);
   const piiFindings = compliance?.pii_findings ?? [];
@@ -36,9 +37,9 @@ export function SecurityPanel() {
   return (
     <section data-testid="security-panel" className="mt-4 space-y-4">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <KpiCard label="결함률" value={formatDecimal(qd.defect_rate)} icon="AlertTriangle" />
+        <KpiCard label="결함률" value={hasRequirements ? formatDecimal(qd.defect_rate) : "--"} icon="AlertTriangle" />
         <KpiCard label="위반 항목" value={String(violationCount)} icon="ShieldAlert" />
-        <KpiCard label="품질 점수" value={formatPercent(qd.quality_score)} icon="ShieldCheck" />
+        <KpiCard label="품질 점수" value={hasRequirements ? formatPercent(qd.quality_score) : "--"} icon="ShieldCheck" />
       </div>
 
       {piiFindings.length > 0 && (

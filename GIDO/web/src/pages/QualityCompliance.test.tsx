@@ -107,6 +107,29 @@ describe("QualityCompliance", () => {
     expect(within(kpiRegion).getAllByText("--").length).toBeGreaterThanOrEqual(1);
   });
 
+  it("does not render zero-requirement quality data as a real gate failure", () => {
+    qualityHooks.useQualityDashboard.mockReturnValueOnce({
+      data: {
+        total_requirements: 0,
+        covered_requirements: 0,
+        pass_rate: 0,
+        compliance_rate: 100,
+        quality_score: 0,
+        defect_rate: 0,
+        quality_score_trend: 0,
+        on_time_delivery: 0,
+        satisfaction: 0,
+        efficiency: 0,
+      },
+      isFallback: false,
+    });
+    renderWithRouter("/quality");
+
+    const kpiRegion = screen.getByLabelText("전체 컨텍스트");
+    expect(within(kpiRegion).queryByText("실패")).toBeNull();
+    expect(within(kpiRegion).getAllByText("--").length).toBeGreaterThanOrEqual(2);
+  });
+
   it("renders all 6 tab triggers", () => {
     renderWithRouter("/quality");
     for (const label of ["품질", "컴플라이언스", "보안", "갭 분석", "영향 분석", "동기화"]) {

@@ -140,16 +140,26 @@ fn compute_quality_dashboard() -> QualityDashboardResponse {
     };
 
     let covered = (total_reqs as f64 * avg_quality / 100.0) as u32;
+    let pass_rate = if total_reqs > 0 {
+        round1((covered as f64 / total_reqs as f64) * 100.0)
+    } else {
+        0.0
+    };
+    let defect_rate = if total_reqs > 0 {
+        round1((compliance.violations as f64 / total_reqs as f64) * 100.0)
+    } else {
+        0.0
+    };
 
     QualityDashboardResponse {
         quality_score: avg_quality,
-        on_time_delivery: 98.5,
-        satisfaction: 4.7,
-        efficiency: 89.0,
-        defect_rate: 3.2,
+        on_time_delivery: 0.0,
+        satisfaction: 0.0,
+        efficiency: 0.0,
+        defect_rate,
         total_requirements: total_reqs,
         covered_requirements: covered,
-        pass_rate: 94.2,
+        pass_rate,
         compliance_rate: round1(compliance.rate),
     }
 }
@@ -161,20 +171,20 @@ fn compute_quality_by_category() -> QualityByCategoryResponse {
     let categories = vec![
         QualityCategoryScore {
             name: "Functional".to_string(),
-            score: 94.0,
-            violation_count: compliance.violations / 3,
+            score: avg_quality_for_tier(&specs, "mvp"),
+            violation_count: 0,
             spec_count: count_specs_with_tier(&specs, "mvp"),
         },
         QualityCategoryScore {
             name: "Security".to_string(),
-            score: 88.0,
-            violation_count: compliance.violations / 4,
+            score: avg_quality_for_tier(&specs, "core"),
+            violation_count: 0,
             spec_count: count_specs_with_tier(&specs, "core"),
         },
         QualityCategoryScore {
             name: "Performance".to_string(),
-            score: 91.0,
-            violation_count: compliance.violations / 5,
+            score: avg_quality_for_tier(&specs, "product"),
+            violation_count: 0,
             spec_count: count_specs_with_tier(&specs, "product"),
         },
         QualityCategoryScore {
@@ -194,6 +204,20 @@ fn count_specs_with_tier(specs: &[crate::commands::web::types::SpecSummary], tie
     specs.iter().filter(|s| s.tier == tier).count() as u32
 }
 
+fn avg_quality_for_tier(specs: &[crate::commands::web::types::SpecSummary], tier: &str) -> f64 {
+    let mut count = 0u32;
+    let mut total = 0.0;
+    for spec in specs.iter().filter(|spec| spec.tier == tier) {
+        count += 1;
+        total += spec.quality_score;
+    }
+    if count == 0 {
+        0.0
+    } else {
+        round1(total / count as f64)
+    }
+}
+
 fn round1(v: f64) -> f64 {
     (v * 10.0).round() / 10.0
 }
@@ -203,18 +227,41 @@ fn round1(v: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::commands::web::types::{RequirementCounts, SpecSummary};
+
+    fn spec_fixture(id: &str, tier: &str, quality_score: f64) -> SpecSummary {
+        SpecSummary {
+            id: id.to_string(),
+            title: id.to_string(),
+            title_en: None,
+            tier: tier.to_string(),
+            status: "approved".to_string(),
+            priority: "medium".to_string(),
+            created_at: "2026-01-01".to_string(),
+            updated_at: "2026-01-01".to_string(),
+            tags: vec![],
+            requirements: RequirementCounts {
+                total: 1,
+                mvp: 1,
+                core: 0,
+                product: 0,
+                rfp: 0,
+            },
+            quality_score,
+        }
+    }
 
     #[test]
     fn test_quality_dashboard_serializes() {
         let r = QualityDashboardResponse {
             quality_score: 92.0,
-            on_time_delivery: 98.5,
-            satisfaction: 4.7,
-            efficiency: 89.0,
-            defect_rate: 3.2,
+            on_time_delivery: 0.0,
+            satisfaction: 0.0,
+            efficiency: 0.0,
+            defect_rate: 0.0,
             total_requirements: 248,
             covered_requirements: 214,
-            pass_rate: 94.2,
+            pass_rate: 86.3,
             compliance_rate: 97.0,
         };
         let json = serde_json::to_string(&r).unwrap();
@@ -242,8 +289,24 @@ mod tests {
     fn test_quality_dashboard_fields() {
         let r = compute_quality_dashboard();
         assert!(r.quality_score >= 0.0);
+        assert_eq!(r.on_time_delivery, 0.0);
+        assert_eq!(r.satisfaction, 0.0);
+        assert_eq!(r.efficiency, 0.0);
         assert!(r.compliance_rate >= 0.0);
         assert!(r.compliance_rate <= 100.0);
+    }
+
+    #[test]
+    fn test_avg_quality_for_tier_is_data_derived() {
+        let specs = vec![
+            spec_fixture("mvp-a", "mvp", 70.0),
+            spec_fixture("mvp-b", "mvp", 85.0),
+            spec_fixture("core-a", "core", 91.0),
+        ];
+
+        assert_eq!(avg_quality_for_tier(&specs, "mvp"), 77.5);
+        assert_eq!(avg_quality_for_tier(&specs, "core"), 91.0);
+        assert_eq!(avg_quality_for_tier(&specs, "product"), 0.0);
     }
 
     #[test]

@@ -32,6 +32,7 @@ export function QualityOverviewPanel() {
   const { data: catData } = useQualityByCategory();
   const { data: metrics } = useSpecMetrics();
   const { data: specsResponse, isLoading } = useSpecs();
+  const hasRequirements = qd.total_requirements > 0;
 
   const specTableData: SpecRow[] = useMemo(() => {
     if (!specsResponse?.specs?.length) return [];
@@ -54,8 +55,8 @@ export function QualityOverviewPanel() {
   // Page-level 4 KPIs (전체 요구사항/통과율/컴플라이언스/품질 게이트) moved to QualityCompliance.tsx
   // and shown across all tabs. Quality tab keeps 2 secondary KPIs as detail context.
   const quickStats = [
-    { label: "커버됨", value: String(qd.covered_requirements), icon: "CheckCircle" },
-    { label: "드리프트 점수", value: formatDecimal(qd.defect_rate), icon: "TrendingUp" },
+    { label: "커버됨", value: hasRequirements ? String(qd.covered_requirements) : "--", icon: "CheckCircle" },
+    { label: "드리프트 점수", value: hasRequirements ? formatDecimal(qd.defect_rate) : "--", icon: "TrendingUp" },
   ];
 
   const statusData = [

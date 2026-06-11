@@ -40,6 +40,19 @@ describe("QualityOverviewPanel", () => {
     expect(screen.queryByText("테스트 통과율")).not.toBeInTheDocument();
   });
 
+  it("does not render zero-requirement drift as a measured score", async () => {
+    const { useQualityDashboard } = await import("@/hooks/useQualityDashboard");
+    vi.mocked(useQualityDashboard).mockReturnValueOnce({
+      data: { total_requirements: 0, covered_requirements: 0, pass_rate: 0, compliance_rate: 100, quality_score: 0, defect_rate: 0 },
+    } as never);
+
+    render(React.createElement(QualityOverviewPanel), { wrapper });
+
+    expect(screen.getByText("드리프트 점수")).toBeInTheDocument();
+    expect(screen.getAllByText("--").length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText("0.0")).not.toBeInTheDocument();
+  });
+
   it("renders 3 donut chart titles", () => {
     render(React.createElement(QualityOverviewPanel), { wrapper });
     expect(screen.getByText("상태별")).toBeInTheDocument();
