@@ -221,7 +221,7 @@ pub fn handle_report(name: Option<String>, output: Option<String>) -> Result<(),
     let output_dir = if let Some(out) = output {
         PathBuf::from(out)
     } else {
-        PathBuf::from("compliance-reports").join(&system_name)
+        PathBuf::from("compliance-reports").join(safe_report_dir_name(&system_name))
     };
 
     // 디렉토리 생성
@@ -289,6 +289,35 @@ pub fn handle_report(name: Option<String>, output: Option<String>) -> Result<(),
     }
 
     Ok(())
+}
+
+fn safe_report_dir_name(system_name: &str) -> String {
+    let mut name = String::new();
+    let mut last_was_dash = false;
+
+    for ch in system_name.chars() {
+        if ch.is_ascii_alphanumeric() || ch == '_' || ch == '-' {
+            name.push(ch.to_ascii_lowercase());
+            last_was_dash = false;
+        } else if !ch.is_ascii() && !ch.is_control() {
+            name.push(ch);
+            last_was_dash = false;
+        } else if !last_was_dash {
+            name.push('-');
+            last_was_dash = true;
+        }
+
+        if name.len() >= 96 {
+            break;
+        }
+    }
+
+    let name = name.trim_matches('-');
+    if name.is_empty() {
+        "system".to_string()
+    } else {
+        name.to_string()
+    }
 }
 
 /// Markdown 보고서 생성
@@ -711,4 +740,25 @@ fn generate_pdf(html_path: &Path, pdf_path: &Path) -> Result<(), String> {
     }
 
     Err("PDF 변환 도구를 찾을 수 없습니다.".to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn safe_report_dir_name_removes_path_syntax() {
+        for name in ["../outside", "nested/system", r"nested\system", "a..b"] {
+            let dir = safe_report_dir_name(name);
+            assert!(!dir.contains('/'));
+            assert!(!dir.contains('\\'));
+            assert!(!dir.contains(".."));
+            assert!(!dir.is_empty());
+        }
+    }
+
+    #[test]
+    fn safe_report_dir_name_preserves_korean_text() {
+        assert_eq!(safe_report_dir_name("위험 평가 시스템"), "위험-평가-시스템");
+    }
 }
