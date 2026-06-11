@@ -133,8 +133,14 @@ impl SessionIndexer {
 
     /// Reads an experiments.jsonl file and converts entries to ExperimentSummary.
     pub fn load_from_disk(path: &Path) -> Result<Vec<ExperimentSummary>, String> {
-        if !path.exists() {
+        if !path_exists_no_follow(path) {
             return Ok(Vec::new());
+        }
+        if !is_real_file(path) {
+            return Err(format!(
+                "experiments.jsonl is not a real file: {}",
+                path.display()
+            ));
         }
         let content =
             std::fs::read_to_string(path).map_err(|e| format!("experiments.jsonl read: {e}"))?;
@@ -149,6 +155,16 @@ impl SessionIndexer {
     pub fn summaries_count(&self) -> usize {
         self.summaries.len()
     }
+}
+
+fn path_exists_no_follow(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
 }
 
 fn parse_jsonl_to_summary(line: &str) -> Result<ExperimentSummary, String> {
@@ -297,5 +313,21 @@ mod tests {
         assert_eq!(extract_round_number("R3W1"), 3);
         assert_eq!(extract_round_number("R10W2"), 10);
         assert_eq!(extract_round_number("x"), 0);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn load_from_disk_rejects_symlinked_jsonl() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(
+            outside.path(),
+            r#"{"experiment_id":"R1W1","track":"p/s","status":"KEEP"}"#,
+        )
+        .unwrap();
+        let link = dir.path().join("experiments.jsonl");
+        std::os::unix::fs::symlink(outside.path(), &link).unwrap();
+
+        assert!(SessionIndexer::load_from_disk(&link).is_err());
     }
 }
