@@ -11,7 +11,9 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
 use super::super::cache::ApiCache;
-use super::super::helpers::{count_sync_status, extract_yaml_value, find_specs_dir, load_specs};
+use super::super::helpers::{
+    count_sync_status, extract_yaml_value, find_specs_dir, load_specs, safe_spec_dir_path,
+};
 
 // ── Response types ──
 
@@ -91,6 +93,7 @@ struct WorkflowMetadataFile {
 
 #[derive(Debug)]
 pub enum TriggerError {
+    InvalidSpecId,
     SpecNotFound,
     UnknownAction,
     WriteFailure,
@@ -131,6 +134,7 @@ pub async fn workflow_trigger_handler(
 ) -> Result<Json<TriggerResponse>, StatusCode> {
     match apply_trigger(&payload) {
         Ok(response) => Ok(Json(response)),
+        Err(TriggerError::InvalidSpecId) => Err(StatusCode::BAD_REQUEST),
         Err(TriggerError::SpecNotFound) => Err(StatusCode::NOT_FOUND),
         Err(TriggerError::UnknownAction) => Err(StatusCode::BAD_REQUEST),
         Err(TriggerError::WriteFailure) => Err(StatusCode::INTERNAL_SERVER_ERROR),
@@ -409,7 +413,8 @@ fn round1(v: f64) -> f64 {
 
 fn read_spec_owner(spec_id: &str) -> Option<String> {
     let specs_dir = find_specs_dir()?;
-    let content = std::fs::read_to_string(specs_dir.join(spec_id).join("metadata.json")).ok()?;
+    let spec_dir = safe_spec_dir_path(&specs_dir, spec_id).ok()?;
+    let content = std::fs::read_to_string(spec_dir.join("metadata.json")).ok()?;
     parse_spec_owner(&content)
 }
 
@@ -430,7 +435,8 @@ fn apply_trigger_in_specs_dir(
     req: &TriggerRequest,
     specs_dir: &std::path::Path,
 ) -> Result<TriggerResponse, TriggerError> {
-    let spec_dir = specs_dir.join(&req.spec_id);
+    let spec_dir =
+        safe_spec_dir_path(specs_dir, &req.spec_id).map_err(|_| TriggerError::InvalidSpecId)?;
     if !spec_dir.exists() {
         return Err(TriggerError::SpecNotFound);
     }
@@ -728,5 +734,19 @@ mod tests {
         let result = apply_trigger_in_specs_dir(&req, tmp.path());
 
         assert!(matches!(result, Err(TriggerError::SpecNotFound)));
+    }
+
+    #[test]
+    fn test_trigger_rejects_traversal_spec_id() {
+        let tmp = tempfile::tempdir().unwrap();
+
+        let req = TriggerRequest {
+            stage: "code-review".to_string(),
+            spec_id: "../outside".to_string(),
+            action: "approve".to_string(),
+        };
+        let result = apply_trigger_in_specs_dir(&req, tmp.path());
+
+        assert!(matches!(result, Err(TriggerError::InvalidSpecId)));
     }
 }
