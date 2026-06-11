@@ -50,7 +50,7 @@ impl SyncEngine {
 
         // Markdown 파일에 추가
         let md_path = self.base_dir.join("memory.md");
-        let mut content = std::fs::read_to_string(&md_path).unwrap_or_default();
+        let mut content = read_optional_file_no_follow(&md_path)?;
 
         // 세션 요약 생성
         let summary = format!(
@@ -60,8 +60,7 @@ impl SyncEngine {
         );
 
         content.push_str(&summary);
-        std::fs::write(&md_path, content)
-            .map_err(|e| format!("Failed to write markdown: {}", e))?;
+        write_file_no_follow(&md_path, content)?;
 
         Ok(())
     }
@@ -128,8 +127,66 @@ impl SyncEngine {
     }
 
     async fn get_file_modified_time(&self, path: &Path) -> Option<std::time::SystemTime> {
-        std::fs::metadata(path).ok().and_then(|m| m.modified().ok())
+        if !is_real_file(path) {
+            return None;
+        }
+        std::fs::symlink_metadata(path)
+            .ok()
+            .and_then(|m| m.modified().ok())
     }
+}
+
+fn path_exists_no_follow(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_dir())
+        .unwrap_or(false)
+}
+
+fn ensure_real_dir(path: &Path) -> Result<(), String> {
+    if path_exists_no_follow(path) {
+        if is_real_dir(path) {
+            return Ok(());
+        }
+        return Err(format!("Path is not a real directory: {}", path.display()));
+    }
+
+    if let Some(parent) = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
+        ensure_real_dir(parent)?;
+    }
+    std::fs::create_dir(path).map_err(|e| format!("Failed to create directory: {}", e))
+}
+
+fn read_optional_file_no_follow(path: &Path) -> Result<String, String> {
+    if !path_exists_no_follow(path) {
+        return Ok(String::new());
+    }
+    if !is_real_file(path) {
+        return Err(format!("Path is not a real file: {}", path.display()));
+    }
+    std::fs::read_to_string(path).map_err(|e| format!("Failed to read markdown: {}", e))
+}
+
+fn write_file_no_follow(path: &Path, content: String) -> Result<(), String> {
+    if path_exists_no_follow(path) && !is_real_file(path) {
+        return Err(format!("Path is not a real file: {}", path.display()));
+    }
+    if let Some(parent) = path.parent() {
+        ensure_real_dir(parent)?;
+    }
+    std::fs::write(path, content).map_err(|e| format!("Failed to write markdown: {}", e))
 }
 
 /// Markdown 동기화 엔진
@@ -250,5 +307,26 @@ impl MarkdownSync {
         self.md_storage
             .append(MarkdownType::Heartbeat, &entry)
             .await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn jsonl_to_markdown_rejects_symlinked_memory_file() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        let muse_path = dir.path().join("knowledge.muse");
+        let memory_path = dir.path().join("memory.md");
+        std::fs::write(outside.path(), "outside").unwrap();
+        std::os::unix::fs::symlink(outside.path(), &memory_path).unwrap();
+        let store = Arc::new(MuseStore::create(muse_path).unwrap());
+        let sync = SyncEngine::new(dir.path(), store);
+
+        assert!(sync.jsonl_to_markdown().await.is_err());
+        assert_eq!(std::fs::read_to_string(outside.path()).unwrap(), "outside");
     }
 }
