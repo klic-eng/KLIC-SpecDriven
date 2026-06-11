@@ -160,7 +160,7 @@ export default function Overview() {
   const { data: metricsData } = useSpecMetrics();
   const { data: dashboardData } = useDashboard();
   const { data: projectMetricsData } = useProjectMetrics();
-  const { data: systemData } = useSystemResources();
+  const { data: systemData, isFallback: systemIsFallback } = useSystemResources();
   const { data: enginesData } = useEnginesStatus();
   const { data: trendsData } = useQualityTrends();
   const { data: alertsData } = useQuery({
@@ -233,6 +233,12 @@ export default function Overview() {
   ];
 
   const agentStatuses = enginesData.engines;
+  const sponteStatus = agentStatuses.find((agent) => agent.name.toLowerCase() === "sponte")?.status;
+  const sponteStatusLabel = sponteStatus ? (sponteStatus === "running" ? "ACTIVE" : sponteStatus.toUpperCase()) : "--";
+  const sponteStatusTone = sponteStatus === "running" ? "var(--status-success)" : "var(--text-muted)";
+  const fallbackGaugeProps = systemIsFallback
+    ? { color: "var(--border-subtle)", valueLabel: "--" }
+    : {};
 
   // --- Right sidebar sections ---
   const globalSidebarSections = SidebarSections({
@@ -342,12 +348,12 @@ export default function Overview() {
                 <div className="space-y-3 text-xs">
                   <div className="rounded border p-3" style={{ borderColor: "var(--border-default)" }}>
                     <div style={{ color: "var(--text-muted)" }}>Sponte 자율 실행 루프</div>
-                    <div className="text-2xl font-semibold" style={{ color: "var(--status-success)" }}>LIVE</div>
+                    <div className="text-2xl font-semibold" style={{ color: sponteStatusTone }}>{sponteStatusLabel}</div>
                   </div>
                   <div className="grid grid-cols-3 gap-2">
                     <DenseMetric label="MUSE 패턴" value={String(dash.project.requirements_count)} tone="success" />
                     <DenseMetric label="재사용률" value={formatPercent(dash.sync.rate)} />
-                    <DenseMetric label="Copula 밀도" value="0.78" />
+                    <DenseMetric label="Copula 밀도" value="--" />
                   </div>
                 </div>
               </Panel>
@@ -381,10 +387,10 @@ export default function Overview() {
 
               <Panel title="시스템 상태">
                 <div className="grid grid-cols-2 gap-3">
-                  <CircularProgress value={systemData.cpu_percent} label="CPU" size={110} />
-                  <CircularProgress value={systemData.memory_percent} label="메모리" size={110} />
-                  <CircularProgress value={31} label="디스크" size={110} />
-                  <DenseMetric label="네트워크" value={`${Math.round(systemData.network_mbps)} Mbps`} />
+                  <CircularProgress value={systemIsFallback ? 0 : systemData.cpu_percent} label="CPU" size={110} {...fallbackGaugeProps} />
+                  <CircularProgress value={systemIsFallback ? 0 : systemData.memory_percent} label="메모리" size={110} {...fallbackGaugeProps} />
+                  <CircularProgress value={0} label="디스크" size={110} color="var(--border-subtle)" valueLabel="--" />
+                  <DenseMetric label="네트워크" value={systemIsFallback ? "--" : `${Math.round(systemData.network_mbps)} Mbps`} />
                 </div>
               </Panel>
             </section>

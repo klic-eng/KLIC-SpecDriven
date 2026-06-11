@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Overview from "./Overview";
@@ -83,6 +83,22 @@ describe("Overview page — full-shot", () => {
     expect(screen.queryByText("User Auth")).toBeNull();
     expect(screen.queryByText("Claude Agent")).toBeNull();
     expect(screen.getByText("에이전트 상태 데이터 없음")).toBeTruthy();
+  });
+
+  it("does not render synthetic overview operational metrics when APIs are empty", () => {
+    renderOverview();
+
+    expect(screen.queryByText("0.78")).toBeNull();
+    expect(screen.queryByText("31.0%")).toBeNull();
+    expect(screen.queryByText("LIVE")).toBeNull();
+
+    const systemPanel = screen.getByText("시스템 상태").closest("section");
+    expect(systemPanel).toBeTruthy();
+    expect(within(systemPanel as HTMLElement).getByRole("img", { name: "CPU --" })).toBeTruthy();
+    expect(within(systemPanel as HTMLElement).getByRole("img", { name: "메모리 --" })).toBeTruthy();
+    expect(within(systemPanel as HTMLElement).getByRole("img", { name: "디스크 --" })).toBeTruthy();
+    expect(within(systemPanel as HTMLElement).getByText("네트워크")).toBeTruthy();
+    expect(within(systemPanel as HTMLElement).getAllByText("--").length).toBeGreaterThan(0);
   });
 
   it("does not show clear-focus button when no spec focused", () => {
