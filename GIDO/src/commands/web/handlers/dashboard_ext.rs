@@ -5,20 +5,17 @@
 //! so the UI has stable JSON contracts while deeper domain services evolve.
 
 use axum::{extract::Path, http::StatusCode, response::Json};
+use chrono::{NaiveDate, Utc};
 use serde_json::{json, Value};
 
 use super::super::helpers::{count_sync_status, load_specs};
+use super::super::types::{RequirementCounts, SpecSummary};
 use super::projects::{compute_projects, ProjectEntry};
 use super::system::collect_system_resources;
 
 pub async fn alerts_handler() -> Json<Value> {
-    Json(json!({
-        "alerts": [
-            {"id": "alert-klaw", "level": "critical", "title": "K-LAW_029 위반 감지", "message": "개인정보 처리 요구사항 검토 필요", "age_minutes": 2},
-            {"id": "alert-gate", "level": "warning", "title": "품질 게이트 점검 필요", "message": "미구현 요구사항과 테스트 매핑을 확인하세요", "age_minutes": 5},
-            {"id": "alert-build", "level": "success", "title": "빌드 성공", "message": "대시보드 백엔드 API 응답 정상", "age_minutes": 15}
-        ]
-    }))
+    let specs = load_specs();
+    Json(json!({ "alerts": build_alerts(&specs, Utc::now().date_naive()) }))
 }
 
 pub async fn activity_events_handler() -> Json<Value> {
@@ -65,34 +62,18 @@ pub async fn specs_analytics_handler() -> Json<Value> {
 }
 
 pub async fn workflow_events_handler() -> Json<Value> {
-    Json(json!({
-        "events": [
-            {"time": "14:32:15", "title": "Step 4 진행률 업데이트", "tag": "진행", "status": "info"},
-            {"time": "14:28:45", "title": "Unit Test 45개 통과", "tag": "성공", "status": "success"},
-            {"time": "14:10:30", "title": "K-LAW_029 위반 감지", "tag": "위험", "status": "danger"}
-        ]
-    }))
+    let specs = load_specs();
+    Json(json!({ "events": build_workflow_events(&specs) }))
 }
 
 pub async fn workflow_recommendations_handler() -> Json<Value> {
-    Json(json!({
-        "recommendations": [
-            {"rank": 1, "title": "갭 분석을 시작하는 것이 좋습니다", "action": "start"},
-            {"rank": 2, "title": "코드 리뷰 준비가 되었습니다", "action": "start"},
-            {"rank": 3, "title": "테스트 커버리지를 향상시키세요", "action": "details"}
-        ]
-    }))
+    let specs = load_specs();
+    Json(json!({ "recommendations": build_workflow_recommendations(&specs) }))
 }
 
 pub async fn workflow_templates_handler() -> Json<Value> {
-    Json(json!({
-        "templates": [
-            {"id": "standard-9", "name": "표준 9단계 워크플로우", "usage_count": 128},
-            {"id": "mvp", "name": "MVP 개발 워크플로우", "usage_count": 84},
-            {"id": "security", "name": "보안 강화 워크플로우", "usage_count": 45},
-            {"id": "legacy", "name": "레거시 마이그레이션 워크플로우", "usage_count": 32}
-        ]
-    }))
+    let specs = load_specs();
+    Json(json!({ "templates": build_workflow_templates(&specs) }))
 }
 
 pub async fn web_analysis_status_handler() -> Json<Value> {
@@ -243,6 +224,201 @@ pub async fn projects_resources_handler() -> Json<Value> {
     }))
 }
 
+fn build_alerts(specs: &[SpecSummary], today: NaiveDate) -> Vec<Value> {
+    let mut alerts = Vec::new();
+    for spec in specs {
+        let age_minutes = age_minutes_since(&spec.updated_at, today);
+        if spec.requirements.total == 0 {
+            alerts.push(json!({
+                "id": format!("alert-{}-requirements", spec.id),
+                "level": "critical",
+                "title": "요구사항 없음",
+                "message": format!("{} 스펙에 요구사항 항목이 없습니다", spec.title),
+                "age_minutes": age_minutes
+            }));
+        }
+
+        if spec.quality_score < 70.0 {
+            let level = if spec.quality_score < 50.0 {
+                "critical"
+            } else {
+                "warning"
+            };
+            alerts.push(json!({
+                "id": format!("alert-{}-quality", spec.id),
+                "level": level,
+                "title": "품질 게이트 점검 필요",
+                "message": format!("{} TRUST+ 점수 {:.0}점", spec.title, spec.quality_score),
+                "age_minutes": age_minutes
+            }));
+        }
+
+        let deferred = deferred_requirements(&spec.requirements);
+        if deferred > 0 && spec.status != "implemented" {
+            alerts.push(json!({
+                "id": format!("alert-{}-gap", spec.id),
+                "level": "warning",
+                "title": "갭 분석 필요",
+                "message": format!("{} Core/Product/RFP 요구사항 {}개 확인 필요", spec.title, deferred),
+                "age_minutes": age_minutes
+            }));
+        }
+    }
+
+    if alerts.is_empty() {
+        alerts.push(json!({
+            "id": "alert-specs-stable",
+            "level": "success",
+            "title": "스펙 상태 안정",
+            "message": format!("{}개 스펙 기준 주요 경고 없음", specs.len()),
+            "age_minutes": 0
+        }));
+    }
+
+    alerts.truncate(5);
+    alerts
+}
+
+fn age_minutes_since(updated_at: &str, today: NaiveDate) -> u32 {
+    NaiveDate::parse_from_str(updated_at, "%Y-%m-%d")
+        .ok()
+        .map(|date| {
+            let days = today.signed_duration_since(date).num_days().max(0) as u64;
+            days.saturating_mul(1440).min(u32::MAX as u64) as u32
+        })
+        .unwrap_or(0)
+}
+
+fn build_workflow_events(specs: &[SpecSummary]) -> Vec<Value> {
+    specs
+        .iter()
+        .take(6)
+        .map(|spec| {
+            json!({
+                "time": spec.updated_at,
+                "title": format!("{} {}", spec.title, workflow_status_label(&spec.status)),
+                "tag": workflow_status_label(&spec.status),
+                "status": workflow_event_status(spec)
+            })
+        })
+        .collect()
+}
+
+fn workflow_status_label(status: &str) -> &'static str {
+    match status {
+        "implemented" => "구현 완료",
+        "approved" => "승인",
+        "review" => "검토",
+        "draft" => "초안",
+        _ => "상태 갱신",
+    }
+}
+
+fn workflow_event_status(spec: &SpecSummary) -> &'static str {
+    if spec.requirements.total == 0 || spec.quality_score < 50.0 {
+        "danger"
+    } else if spec.status == "implemented" || spec.quality_score >= 80.0 {
+        "success"
+    } else if spec.status == "review" || spec.quality_score < 80.0 {
+        "warning"
+    } else {
+        "info"
+    }
+}
+
+fn build_workflow_recommendations(specs: &[SpecSummary]) -> Vec<Value> {
+    let mut recommendations = Vec::<(String, &'static str)>::new();
+    if specs.is_empty() {
+        recommendations.push((
+            "첫 스펙을 생성해 워크플로우를 시작하세요".to_string(),
+            "create",
+        ));
+    } else {
+        if let Some(spec) = specs.iter().min_by(|a, b| {
+            a.quality_score
+                .partial_cmp(&b.quality_score)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        }) {
+            if spec.quality_score < 70.0 {
+                recommendations.push((
+                    format!("{} 품질 점수를 먼저 개선하세요", spec.title),
+                    "details",
+                ));
+            }
+        }
+
+        let deferred: u32 = specs
+            .iter()
+            .map(|spec| deferred_requirements(&spec.requirements))
+            .sum();
+        if deferred > 0 {
+            recommendations.push((
+                format!("Core/Product/RFP 요구사항 {}개를 갭 분석하세요", deferred),
+                "start",
+            ));
+        }
+
+        let draft_count = specs.iter().filter(|spec| spec.status == "draft").count();
+        if draft_count > 0 {
+            recommendations.push((
+                format!("초안 스펙 {}개를 검토 단계로 넘기세요", draft_count),
+                "start",
+            ));
+        }
+    }
+
+    if recommendations.is_empty() {
+        recommendations.push((
+            "구현 완료 스펙의 릴리즈 증거를 정리하세요".to_string(),
+            "details",
+        ));
+    }
+
+    recommendations
+        .into_iter()
+        .take(3)
+        .enumerate()
+        .map(|(index, (title, action))| {
+            json!({
+                "rank": index + 1,
+                "title": title,
+                "action": action
+            })
+        })
+        .collect()
+}
+
+fn build_workflow_templates(specs: &[SpecSummary]) -> Vec<Value> {
+    let mvp = specs.iter().filter(|spec| spec.tier == "mvp").count();
+    let security = specs.iter().filter(|spec| is_security_spec(spec)).count();
+    let legacy = specs.iter().filter(|spec| is_legacy_spec(spec)).count();
+    vec![
+        json!({"id": "standard-9", "name": "표준 9단계 워크플로우", "usage_count": specs.len()}),
+        json!({"id": "mvp", "name": "MVP 개발 워크플로우", "usage_count": mvp}),
+        json!({"id": "security", "name": "보안 강화 워크플로우", "usage_count": security}),
+        json!({"id": "legacy", "name": "레거시 마이그레이션 워크플로우", "usage_count": legacy}),
+    ]
+}
+
+fn deferred_requirements(requirements: &RequirementCounts) -> u32 {
+    requirements.core + requirements.product + requirements.rfp
+}
+
+fn is_security_spec(spec: &SpecSummary) -> bool {
+    let haystack = format!("{} {} {}", spec.id, spec.title, spec.tags.join(" ")).to_lowercase();
+    haystack.contains("security")
+        || haystack.contains("보안")
+        || haystack.contains("-sec")
+        || haystack.contains("sec-")
+}
+
+fn is_legacy_spec(spec: &SpecSummary) -> bool {
+    let haystack = format!("{} {} {}", spec.id, spec.title, spec.tags.join(" ")).to_lowercase();
+    haystack.contains("legacy")
+        || haystack.contains("migration")
+        || haystack.contains("마이그레이션")
+}
+
 fn project_team_resource_rows(projects: &[ProjectEntry]) -> Vec<Value> {
     let mut counts = std::collections::BTreeMap::<String, u32>::new();
     for project in projects {
@@ -382,6 +558,41 @@ fn project_delete_error_message(status: StatusCode) -> &'static str {
 mod tests {
     use super::*;
 
+    fn spec(
+        id: &str,
+        title: &str,
+        tier: &str,
+        status: &str,
+        updated_at: &str,
+        requirements: RequirementCounts,
+        quality_score: f64,
+        tags: Vec<&str>,
+    ) -> SpecSummary {
+        SpecSummary {
+            id: id.to_string(),
+            title: title.to_string(),
+            title_en: None,
+            tier: tier.to_string(),
+            status: status.to_string(),
+            priority: "medium".to_string(),
+            created_at: updated_at.to_string(),
+            updated_at: updated_at.to_string(),
+            tags: tags.into_iter().map(str::to_string).collect(),
+            requirements,
+            quality_score,
+        }
+    }
+
+    fn reqs(total: u32, mvp: u32, core: u32, product: u32, rfp: u32) -> RequirementCounts {
+        RequirementCounts {
+            total,
+            mvp,
+            core,
+            product,
+            rfp,
+        }
+    }
+
     fn project(id: &str, domain: &str, status: &str, team: Vec<&str>) -> ProjectEntry {
         ProjectEntry {
             id: id.to_string(),
@@ -391,6 +602,162 @@ mod tests {
             team: team.into_iter().map(str::to_string).collect(),
             status: status.to_string(),
         }
+    }
+
+    #[test]
+    fn build_alerts_reports_real_spec_risks() {
+        let today = NaiveDate::from_ymd_opt(2026, 6, 11).unwrap();
+        let alerts = build_alerts(
+            &[
+                spec(
+                    "empty",
+                    "Empty Spec",
+                    "mvp",
+                    "draft",
+                    "2026-06-10",
+                    reqs(0, 0, 0, 0, 0),
+                    92.0,
+                    vec![],
+                ),
+                spec(
+                    "quality",
+                    "Quality Spec",
+                    "core",
+                    "review",
+                    "2026-06-09",
+                    reqs(3, 0, 2, 1, 0),
+                    48.0,
+                    vec![],
+                ),
+            ],
+            today,
+        );
+
+        assert!(alerts
+            .iter()
+            .any(|alert| alert["id"] == "alert-empty-requirements"));
+        assert!(alerts
+            .iter()
+            .any(|alert| alert["id"] == "alert-quality-quality" && alert["level"] == "critical"));
+        assert!(alerts
+            .iter()
+            .any(|alert| alert["id"] == "alert-quality-gap"));
+        assert_eq!(alerts[0]["age_minutes"], 1440);
+    }
+
+    #[test]
+    fn build_alerts_returns_success_when_specs_have_no_major_risks() {
+        let today = NaiveDate::from_ymd_opt(2026, 6, 11).unwrap();
+        let alerts = build_alerts(
+            &[spec(
+                "stable",
+                "Stable Spec",
+                "mvp",
+                "implemented",
+                "2026-06-11",
+                reqs(1, 1, 0, 0, 0),
+                91.0,
+                vec![],
+            )],
+            today,
+        );
+
+        assert_eq!(alerts.len(), 1);
+        assert_eq!(alerts[0]["level"], "success");
+        assert_eq!(alerts[0]["id"], "alert-specs-stable");
+    }
+
+    #[test]
+    fn build_workflow_events_uses_spec_status_and_quality() {
+        let events = build_workflow_events(&[
+            spec(
+                "done",
+                "Done Spec",
+                "mvp",
+                "implemented",
+                "2026-06-11",
+                reqs(1, 1, 0, 0, 0),
+                91.0,
+                vec![],
+            ),
+            spec(
+                "risk",
+                "Risk Spec",
+                "core",
+                "draft",
+                "2026-06-10",
+                reqs(0, 0, 0, 0, 0),
+                30.0,
+                vec![],
+            ),
+        ]);
+
+        assert_eq!(events[0]["status"], "success");
+        assert_eq!(events[0]["tag"], "구현 완료");
+        assert_eq!(events[1]["status"], "danger");
+    }
+
+    #[test]
+    fn build_workflow_recommendations_prioritizes_low_quality_and_gaps() {
+        let recommendations = build_workflow_recommendations(&[spec(
+            "risk",
+            "Risk Spec",
+            "core",
+            "draft",
+            "2026-06-10",
+            reqs(3, 0, 2, 1, 0),
+            48.0,
+            vec![],
+        )]);
+
+        assert_eq!(recommendations[0]["rank"], 1);
+        assert!(recommendations[0]["title"]
+            .as_str()
+            .unwrap()
+            .contains("Risk Spec"));
+        assert_eq!(recommendations[1]["action"], "start");
+        assert_eq!(recommendations[2]["action"], "start");
+    }
+
+    #[test]
+    fn build_workflow_templates_counts_matching_specs() {
+        let templates = build_workflow_templates(&[
+            spec(
+                "auth",
+                "Auth",
+                "mvp",
+                "implemented",
+                "2026-06-11",
+                reqs(1, 1, 0, 0, 0),
+                91.0,
+                vec![],
+            ),
+            spec(
+                "g-snr-sec-001",
+                "Security Baseline",
+                "core",
+                "review",
+                "2026-06-11",
+                reqs(1, 0, 1, 0, 0),
+                80.0,
+                vec!["security"],
+            ),
+            spec(
+                "legacy-api",
+                "Legacy API",
+                "product",
+                "draft",
+                "2026-06-11",
+                reqs(1, 0, 0, 1, 0),
+                75.0,
+                vec!["migration"],
+            ),
+        ]);
+
+        assert_eq!(templates[0]["usage_count"], 3);
+        assert_eq!(templates[1]["usage_count"], 1);
+        assert_eq!(templates[2]["usage_count"], 1);
+        assert_eq!(templates[3]["usage_count"], 1);
     }
 
     #[test]
