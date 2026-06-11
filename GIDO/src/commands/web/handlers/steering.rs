@@ -6,8 +6,9 @@
 
 use axum::{extract::Path, http::StatusCode, response::Json};
 use serde::{Deserialize, Serialize};
+use std::path::{Path as FsPath, PathBuf};
 
-use super::super::helpers::find_specs_dir;
+use super::super::helpers::{find_specs_dir, safe_spec_dir_path};
 
 #[derive(Serialize)]
 pub struct SteeringResponse {
@@ -29,6 +30,19 @@ pub struct SteeringMutationResponse {
     pub file_path: Option<String>,
 }
 
+fn steering_spec_dir(
+    specs_dir: &FsPath,
+    spec_id: &str,
+) -> Result<PathBuf, (StatusCode, Json<SteeringMutationResponse>)> {
+    let spec_dir = safe_spec_dir_path(specs_dir, spec_id)
+        .map_err(|_| err_response(spec_id, "유효하지 않은 스펙 ID입니다"))?;
+    if !spec_dir.exists() {
+        return Err(err_response(spec_id, "스펙을 찾을 수 없습니다"));
+    }
+
+    Ok(spec_dir)
+}
+
 // ─── GET /api/specs/{id}/steering ─────────────────────────────────────────
 
 pub async fn get_steering_handler(
@@ -37,10 +51,7 @@ pub async fn get_steering_handler(
     let specs_dir = find_specs_dir()
         .ok_or_else(|| err_response(&spec_id, "스펙 디렉토리를 찾을 수 없습니다"))?;
 
-    let spec_dir = specs_dir.join(&spec_id);
-    if !spec_dir.exists() {
-        return Err(err_response(&spec_id, "스펙을 찾을 수 없습니다"));
-    }
+    let spec_dir = steering_spec_dir(&specs_dir, &spec_id)?;
 
     let steering_path = spec_dir.join("steering.md");
 
@@ -71,10 +82,7 @@ pub async fn update_steering_handler(
     let specs_dir = find_specs_dir()
         .ok_or_else(|| err_response(&spec_id, "스펙 디렉토리를 찾을 수 없습니다"))?;
 
-    let spec_dir = specs_dir.join(&spec_id);
-    if !spec_dir.exists() {
-        return Err(err_response(&spec_id, "스펙을 찾을 수 없습니다"));
-    }
+    let spec_dir = steering_spec_dir(&specs_dir, &spec_id)?;
 
     let steering_path = spec_dir.join("steering.md");
 
@@ -97,10 +105,7 @@ pub async fn generate_pre_steering_handler(
     let specs_dir = find_specs_dir()
         .ok_or_else(|| err_response(&spec_id, "스펙 디렉토리를 찾을 수 없습니다"))?;
 
-    let spec_dir = specs_dir.join(&spec_id);
-    if !spec_dir.exists() {
-        return Err(err_response(&spec_id, "스펙을 찾을 수 없습니다"));
-    }
+    let spec_dir = steering_spec_dir(&specs_dir, &spec_id)?;
 
     let steering_path = spec_dir.join("steering.md");
     if !steering_path.exists() {
@@ -305,6 +310,35 @@ fn clean_steering_content(content: &str) -> String {
     }
 
     final_result.join("\n")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn steering_spec_dir_rejects_path_traversal() {
+        let dir = tempfile::tempdir().expect("temp dir");
+
+        let err = steering_spec_dir(dir.path(), "../outside").expect_err("invalid spec id");
+
+        assert_eq!(err.0, StatusCode::BAD_REQUEST);
+        assert_eq!(err.1 .0.message, "유효하지 않은 스펙 ID입니다");
+    }
+
+    #[test]
+    fn steering_spec_dir_accepts_existing_nested_spec() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let spec_dir = dir.path().join("product").join("auth");
+        std::fs::create_dir_all(&spec_dir).expect("spec dir");
+
+        let resolved = match steering_spec_dir(dir.path(), "product/auth") {
+            Ok(path) => path,
+            Err(_) => panic!("nested spec should resolve"),
+        };
+
+        assert_eq!(resolved, spec_dir);
+    }
 }
 
 // ─── 에러 헬퍼 ────────────────────────────────────────────────────────────

@@ -10,6 +10,22 @@ use super::types::{RequirementCounts, RequirementItem, SpecSummary};
 use crate::analyzers::SpecTrust10Analyzer;
 use crate::requirement_ids::{extract_first_requirement_id, extract_requirement_ids_from_spec};
 
+pub fn safe_spec_dir_path(specs_dir: &Path, id: &str) -> Result<PathBuf, ()> {
+    if id.is_empty() || id.starts_with('/') || id.starts_with('\\') || id.contains('\\') {
+        return Err(());
+    }
+
+    let mut path = specs_dir.to_path_buf();
+    for segment in id.split('/') {
+        if segment.is_empty() || segment == "." || segment.contains("..") {
+            return Err(());
+        }
+        path.push(segment);
+    }
+
+    Ok(path)
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // 스펙 디렉토리 관련
 // ═══════════════════════════════════════════════════════════════════════════
@@ -548,5 +564,35 @@ pub fn calculate_project_compliance_for_specs_dir(specs_dir: &Path) -> ProjectCo
         rate,
         violations: total_violations,
         warnings: total_warnings,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn safe_spec_dir_path_rejects_path_traversal_segments() {
+        let base = Path::new("/tmp/specs");
+
+        assert!(safe_spec_dir_path(base, "../outside").is_err());
+        assert!(safe_spec_dir_path(base, "spec/../../outside").is_err());
+        assert!(safe_spec_dir_path(base, "/absolute").is_err());
+        assert!(safe_spec_dir_path(base, r"spec\phase").is_err());
+        assert!(safe_spec_dir_path(base, "spec//phase").is_err());
+    }
+
+    #[test]
+    fn safe_spec_dir_path_accepts_single_and_phase_ids() {
+        let base = Path::new("/tmp/specs");
+
+        assert_eq!(
+            safe_spec_dir_path(base, "spec-a").expect("single id should be accepted"),
+            base.join("spec-a")
+        );
+        assert_eq!(
+            safe_spec_dir_path(base, "spec-a/phase-b").expect("phase id should be accepted"),
+            base.join("spec-a").join("phase-b")
+        );
     }
 }
