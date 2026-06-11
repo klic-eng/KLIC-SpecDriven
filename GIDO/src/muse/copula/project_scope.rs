@@ -74,8 +74,14 @@ pub struct ProjectDiscovery;
 impl ProjectDiscovery {
     /// Load global config from a TOML file.
     pub fn load_config(config_path: &Path) -> Result<GlobalConfig, String> {
-        if !config_path.exists() {
+        if !path_exists_no_follow(config_path) {
             return Ok(GlobalConfig::default());
+        }
+        if !is_real_file(config_path) {
+            return Err(format!(
+                "Config path is not a real file: {}",
+                config_path.display()
+            ));
         }
 
         let content =
@@ -85,7 +91,7 @@ impl ProjectDiscovery {
 
     /// Detect if a path is a project and classify it.
     pub fn detect_project(path: &Path) -> Option<ProjectScope> {
-        if !path.exists() || !path.is_dir() {
+        if !is_real_dir(path) {
             return None;
         }
 
@@ -94,7 +100,7 @@ impl ProjectDiscovery {
             .map(|n| n.to_string_lossy().to_string())
             .unwrap_or_else(|| "unknown".to_string());
 
-        let project_type = if path.join(".gido").exists() {
+        let project_type = if is_real_dir(&path.join(".gido")) {
             ProjectType::Gido
         } else {
             ProjectType::Generic
@@ -117,6 +123,9 @@ impl ProjectDiscovery {
     pub fn detect_languages(path: &Path) -> Vec<String> {
         let mut languages = Vec::new();
         let mut lang_set: std::collections::HashSet<String> = std::collections::HashSet::new();
+        if !is_real_dir(path) {
+            return languages;
+        }
 
         // Heuristic: check for language-specific files/indicators
         let indicators: &[(&str, &str)] = &[
@@ -137,7 +146,7 @@ impl ProjectDiscovery {
         ];
 
         for (indicator, lang) in indicators {
-            if path.join(indicator).exists() && !lang_set.contains(*lang) {
+            if is_real_file(&path.join(indicator)) && !lang_set.contains(*lang) {
                 lang_set.insert(lang.to_string());
                 languages.push(lang.to_string());
             }
@@ -149,7 +158,11 @@ impl ProjectDiscovery {
                 let mut ext_counts: std::collections::HashMap<String, usize> =
                     std::collections::HashMap::new();
                 for entry in entries.flatten() {
-                    if let Some(ext) = entry.path().extension().and_then(|e| e.to_str()) {
+                    if !entry.file_type().map(|t| t.is_file()).unwrap_or(false) {
+                        continue;
+                    }
+                    let path = entry.path();
+                    if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
                         let lang = match ext {
                             "rs" => "rust",
                             "py" => "python",
@@ -198,6 +211,22 @@ impl ProjectDiscovery {
             last_indexed: None,
         }
     }
+}
+
+fn path_exists_no_follow(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_dir())
+        .unwrap_or(false)
 }
 
 #[cfg(test)]
@@ -307,5 +336,54 @@ max_depth = 15
         let id1 = ProjectDiscovery::detect_project(dir.path()).unwrap().id;
         let id2 = ProjectDiscovery::detect_project(dir.path()).unwrap().id;
         assert_eq!(id1, id2);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn load_config_rejects_symlinked_file() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let target = tempfile::NamedTempFile::new().unwrap();
+        let link = dir.path().join("config.toml");
+        std::os::unix::fs::symlink(target.path(), &link).unwrap();
+
+        assert!(ProjectDiscovery::load_config(&link).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn detect_project_rejects_symlinked_root() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let outside = tempfile::TempDir::new().unwrap();
+        let link = dir.path().join("linked-project");
+        std::os::unix::fs::symlink(outside.path(), &link).unwrap();
+
+        assert!(ProjectDiscovery::detect_project(&link).is_none());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn detect_project_ignores_symlinked_gido_dir() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let outside = tempfile::TempDir::new().unwrap();
+        std::os::unix::fs::symlink(outside.path(), dir.path().join(".gido")).unwrap();
+
+        let scope = ProjectDiscovery::detect_project(dir.path()).unwrap();
+
+        assert_eq!(scope.project_type, ProjectType::Generic);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn detect_languages_ignores_symlinked_indicators_and_files() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let outside_indicator = tempfile::NamedTempFile::new().unwrap();
+        let outside_source = tempfile::NamedTempFile::new().unwrap();
+        std::os::unix::fs::symlink(outside_indicator.path(), dir.path().join("Cargo.toml"))
+            .unwrap();
+        std::os::unix::fs::symlink(outside_source.path(), dir.path().join("linked.py")).unwrap();
+
+        let langs = ProjectDiscovery::detect_languages(dir.path());
+
+        assert!(langs.is_empty());
     }
 }
