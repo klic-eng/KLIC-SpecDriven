@@ -337,13 +337,17 @@ fn collect_spec_issues(
 ) -> Result<(), StatusCode> {
     for entry in std::fs::read_dir(current_dir).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)? {
         let entry = entry.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+        if !entry.file_type().is_ok_and(|file_type| file_type.is_dir()) {
+            continue;
+        }
+
         let path = entry.path();
-        if !path.is_dir() {
+        if !is_real_dir(&path) {
             continue;
         }
 
         let req_path = path.join("requirements.md");
-        if req_path.exists() {
+        if is_real_file(&req_path) {
             let spec_id = path
                 .strip_prefix(base_dir)
                 .map(|p| p.to_string_lossy().replace('\\', "/"))
@@ -374,20 +378,33 @@ fn read_spec_requirements(spec_id: &str) -> Result<String, StatusCode> {
     std::fs::read_to_string(req_path).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
 }
 
+fn existing_requirements_path(spec_dir: &FsPath) -> Result<PathBuf, StatusCode> {
+    if !path_exists_no_follow(spec_dir) {
+        return Err(StatusCode::NOT_FOUND);
+    }
+    if !is_real_dir(spec_dir) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    let req_path = spec_dir.join("requirements.md");
+    if !path_exists_no_follow(&req_path) {
+        return Err(StatusCode::NOT_FOUND);
+    }
+    if !is_real_file(&req_path) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    Ok(req_path)
+}
+
 fn spec_requirements_path(spec_id: &str) -> Result<PathBuf, StatusCode> {
     if !is_safe_spec_id(spec_id) {
         return Err(StatusCode::BAD_REQUEST);
     }
 
     let specs_dir = find_specs_dir().ok_or(StatusCode::NOT_FOUND)?;
-    let req_path = safe_spec_dir_path(&specs_dir, spec_id)
-        .map_err(|_| StatusCode::BAD_REQUEST)?
-        .join("requirements.md");
-    if req_path.exists() {
-        Ok(req_path)
-    } else {
-        Err(StatusCode::NOT_FOUND)
-    }
+    let spec_dir = safe_spec_dir_path(&specs_dir, spec_id).map_err(|_| StatusCode::BAD_REQUEST)?;
+    existing_requirements_path(&spec_dir)
 }
 
 fn analyze_spec_content(spec_id: &str, content: &str) -> Vec<FixIssue> {
@@ -611,11 +628,30 @@ fn mark_llm_generation_unavailable(issues: &mut [FixIssue], style: Option<&str>)
 }
 
 fn backup_spec_file(path: &FsPath) -> Result<PathBuf, String> {
-    let timestamp = Local::now().format("%Y%m%d%H%M%S");
+    let timestamp = Local::now().format("%Y%m%d%H%M%S%3f");
     let backup_path = path.with_extension(format!("md.bak.{timestamp}"));
+    if path_exists_no_follow(&backup_path) {
+        return Err(format!(
+            "backup path already exists: {}",
+            backup_path.display()
+        ));
+    }
+
     std::fs::copy(path, &backup_path)
         .map_err(|e| format!("backup failed: {e}"))
         .map(|_| backup_path)
+}
+
+fn path_exists_no_follow(path: &FsPath) -> bool {
+    std::fs::symlink_metadata(path).is_ok()
+}
+
+fn is_real_file(path: &FsPath) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_file())
+}
+
+fn is_real_dir(path: &FsPath) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_dir())
 }
 
 fn generate_session_id() -> String {
@@ -680,7 +716,8 @@ fn add_must_keyword(line: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::{
-        add_must_keyword, analyze_spec_content, apply_selected_issues, spec_requirements_path,
+        add_must_keyword, analyze_spec_content, apply_selected_issues, collect_spec_issues,
+        existing_requirements_path, spec_requirements_path,
     };
     use axum::http::StatusCode;
 
@@ -725,5 +762,39 @@ mod tests {
             spec_requirements_path("../auth").expect_err("invalid id"),
             StatusCode::BAD_REQUEST
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn existing_requirements_path_rejects_symlinked_requirements() {
+        let spec_dir = tempfile::tempdir().expect("spec dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside file");
+        std::os::unix::fs::symlink(outside.path(), spec_dir.path().join("requirements.md"))
+            .expect("requirements symlink");
+
+        assert_eq!(
+            existing_requirements_path(spec_dir.path()).expect_err("symlinked requirements"),
+            StatusCode::BAD_REQUEST
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn collect_spec_issues_skips_symlinked_spec_dirs() {
+        let specs_dir = tempfile::tempdir().expect("specs dir");
+        let outside = tempfile::tempdir().expect("outside spec");
+        std::fs::write(
+            outside.path().join("requirements.md"),
+            "## 요구사항\n\nG-SFR-AUTH-001 로그인한다\n",
+        )
+        .expect("outside requirements");
+        std::os::unix::fs::symlink(outside.path(), specs_dir.path().join("auth"))
+            .expect("spec dir symlink");
+
+        let mut issues = Vec::new();
+        collect_spec_issues(specs_dir.path(), specs_dir.path(), &mut issues)
+            .expect("collection should succeed");
+
+        assert!(issues.is_empty(), "symlinked spec dir must not be scanned");
     }
 }
