@@ -5,6 +5,8 @@
 pub mod hooks;
 
 use crate::muse::instincts::{Instinct, InstinctStore};
+use crate::muse::memvid_store::MuseStore;
+use crate::muse::scopes::ScopeRegistry;
 use anyhow::{Context, Result};
 use std::path::PathBuf;
 
@@ -12,6 +14,15 @@ use std::path::PathBuf;
 pub struct MuseSkill {
     base_path: PathBuf,
     instincts: InstinctStore,
+}
+
+#[derive(Debug, Clone, Default)]
+struct StoreStatus {
+    total_observations: usize,
+    total_patterns: usize,
+    total_instincts: usize,
+    total_suggestions: usize,
+    acceptance_rate: f64,
 }
 
 impl MuseSkill {
@@ -233,12 +244,15 @@ Last Analysis: {}
             domains.insert(instinct.category.clone());
         }
 
+        let store_status = self.load_store_status().unwrap_or_default();
+        let total_instincts = instincts.len().max(store_status.total_instincts);
+
         Ok(MuseStatus {
-            total_observations: 0, // TODO: count from observations.jsonl
-            total_patterns: 0,     // TODO: count from patterns.jsonl
-            total_instincts: instincts.len(),
-            total_suggestions: 0, // TODO: count from suggestions.jsonl
-            acceptance_rate: 0.0, // TODO: calculate from feedback
+            total_observations: store_status.total_observations,
+            total_patterns: store_status.total_patterns,
+            total_instincts,
+            total_suggestions: store_status.total_suggestions,
+            acceptance_rate: store_status.acceptance_rate,
             active_domains: domains.into_iter().collect(),
             last_analysis: {
                 let heartbeat_path = self.base_path.join("heartbeat.md");
@@ -253,6 +267,39 @@ Last Analysis: {}
                 }
             },
         })
+    }
+
+    fn load_store_status(&self) -> Option<StoreStatus> {
+        let memvid_path = self.base_path.join("knowledge.muse");
+        if !memvid_path.exists() || tokio::runtime::Handle::try_current().is_ok() {
+            return None;
+        }
+
+        let store = MuseStore::open(memvid_path).ok()?;
+        let runtime = tokio::runtime::Runtime::new().ok()?;
+
+        runtime
+            .block_on(async {
+                let total_observations = store
+                    .count_by_scope(ScopeRegistry::MUSE_OBSERVATION)
+                    .await?;
+                let total_patterns = store.count_by_scope(ScopeRegistry::MUSE_PATTERN).await?;
+                let total_instincts = store.count_by_scope(ScopeRegistry::MUSE_INSTINCT).await?;
+                let total_suggestions =
+                    store.count_by_scope(ScopeRegistry::MUSE_SUGGESTION).await?;
+                let feedback = store
+                    .get_json_by_scope(ScopeRegistry::MUSE_FEEDBACK)
+                    .await?;
+
+                Ok::<StoreStatus, String>(StoreStatus {
+                    total_observations,
+                    total_patterns,
+                    total_instincts,
+                    total_suggestions,
+                    acceptance_rate: acceptance_rate_from_feedback(&feedback),
+                })
+            })
+            .ok()
     }
 
     /// 진화 제안 생성
@@ -332,5 +379,41 @@ pub struct EvolutionSuggestion {
     pub confidence: f64,
 }
 
+fn acceptance_rate_from_feedback(feedback: &[serde_json::Value]) -> f64 {
+    if feedback.is_empty() {
+        return 0.0;
+    }
+
+    let accepted = feedback
+        .iter()
+        .filter(|entry| entry.get("action").and_then(|action| action.as_str()) == Some("Accept"))
+        .count();
+
+    (accepted as f64 / feedback.len() as f64) * 100.0
+}
+
 // Re-export from hooks module for convenience
 pub use hooks::SessionSummary;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn acceptance_rate_from_feedback_counts_accept_actions() {
+        let feedback = vec![
+            serde_json::json!({"action": "Accept"}),
+            serde_json::json!({"action": "Reject"}),
+            serde_json::json!({"action": "Accept"}),
+        ];
+
+        let rate = acceptance_rate_from_feedback(&feedback);
+
+        assert!((rate - (200.0 / 3.0)).abs() < 1e-9);
+    }
+
+    #[test]
+    fn acceptance_rate_from_feedback_returns_zero_for_empty_feedback() {
+        assert_eq!(acceptance_rate_from_feedback(&[]), 0.0);
+    }
+}
