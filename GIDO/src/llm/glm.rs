@@ -4,6 +4,7 @@
 //! Anthropic API 호환 형식 사용
 
 use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
 
 /// GLM API 기본 설정
 const DEFAULT_API_URL: &str = "https://api.z.ai/api/anthropic/v1/messages";
@@ -135,8 +136,12 @@ impl GlmClient {
                 .unwrap_or_default(),
         ];
 
-        for path in &config_paths {
-            if path.exists() {
+        Self::load_config_from_paths(&config_paths)
+    }
+
+    fn load_config_from_paths(config_paths: &[PathBuf]) -> AutofixConfig {
+        for path in config_paths {
+            if is_real_file(path) {
                 if let Ok(content) = std::fs::read_to_string(path) {
                     if let Ok(config) = toml::from_str::<AutofixConfig>(&content) {
                         return config;
@@ -266,6 +271,12 @@ Provide a brief list of specific improvements (max 5 items). Focus on:
     }
 }
 
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -284,5 +295,19 @@ mod tests {
     fn test_load_config() {
         let config = GlmClient::load_config();
         let _ = config;
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn load_config_from_paths_ignores_symlinked_config() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(outside.path(), "[llm]\napi_key = \"leaked\"\n").unwrap();
+        let link = dir.path().join("autofix.toml");
+        std::os::unix::fs::symlink(outside.path(), &link).unwrap();
+
+        let config = GlmClient::load_config_from_paths(&[link]);
+
+        assert!(config.llm.is_none());
     }
 }
