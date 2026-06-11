@@ -234,6 +234,8 @@ fn handle_trust(path: &str, report: Option<&str>, strict: bool) -> Result<(), St
     let specs_dir_buf = crate::gido_paths::specs_dir();
     let specs_dir = specs_dir_buf.as_path();
     let target_path = Path::new(path);
+    let mut report_specs = Vec::new();
+    let mut report_average = None;
 
     // 스펙 분석 실행
     let specs_to_analyze: Vec<_> = if target_path.join("requirements.md").exists() {
@@ -268,6 +270,27 @@ fn handle_trust(path: &str, report: Option<&str>, strict: bool) -> Result<(), St
             let overall = result.overall_score();
             total_score += overall;
             spec_count += 1;
+            report_specs.push(serde_json::json!({
+                "spec": spec_name,
+                "overall": overall,
+                "traceability": result.traceability,
+                "tested": result.tested,
+                "readable": result.readable,
+                "unified": result.unified,
+                "secured": result.secured,
+                "trackable": result.trackable,
+                "details": {
+                    "has_rtm": result.details.has_rtm,
+                    "rtm_entries": result.details.rtm_entries,
+                    "has_acceptance": result.details.has_acceptance,
+                    "acceptance_criteria_count": result.details.acceptance_criteria_count,
+                    "has_glossary": result.details.has_glossary,
+                    "has_feedback_section": result.details.has_feedback_section,
+                    "ears_compliance_rate": result.details.ears_compliance_rate,
+                    "total_requirements": result.details.total_requirements,
+                    "security_requirements_count": result.details.security_requirements_count,
+                }
+            }));
 
             println!("\n  {} {}", "📜".cyan(), spec_name.bold());
             println!("    {}", format!("총점: {:.0}/100", overall).bold());
@@ -337,6 +360,7 @@ fn handle_trust(path: &str, report: Option<&str>, strict: bool) -> Result<(), St
         // 전체 평균
         if spec_count > 0 {
             let avg = total_score / spec_count as f64;
+            report_average = Some(avg);
             println!("\n  {}", "─".repeat(45));
             println!(
                 "  {} 전체 평균: {}/100 ({} 스펙)",
@@ -358,8 +382,8 @@ fn handle_trust(path: &str, report: Option<&str>, strict: bool) -> Result<(), St
 
     // 리포트 출력
     if let Some(r) = report {
+        write_trust_report(r, path, &report_specs, report_average)?;
         println!("\n  {} 리포트 저장: {}", "📄".cyan(), r);
-        // TODO: JSON/MD 리포트 생성
     }
 
     println!(
@@ -368,6 +392,88 @@ fn handle_trust(path: &str, report: Option<&str>, strict: bool) -> Result<(), St
     );
 
     Ok(())
+}
+
+fn write_trust_report(
+    output_path: &str,
+    target: &str,
+    specs: &[serde_json::Value],
+    average_score: Option<f64>,
+) -> Result<(), String> {
+    let content = if trust_report_is_json(output_path) {
+        serde_json::to_string_pretty(&serde_json::json!({
+            "target": target,
+            "generated_at": chrono::Local::now().to_rfc3339(),
+            "average_score": average_score,
+            "spec_count": specs.len(),
+            "specs": specs,
+        }))
+        .map_err(|e| format!("JSON 리포트 생성 실패: {e}"))?
+    } else {
+        format_trust_markdown_report(target, specs, average_score)
+    };
+
+    let path = Path::new(output_path);
+    if let Some(parent) = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
+        fs::create_dir_all(parent).map_err(|e| format!("리포트 디렉토리 생성 실패: {e}"))?;
+    }
+    fs::write(path, content).map_err(|e| format!("리포트 쓰기 실패: {e}"))
+}
+
+fn trust_report_is_json(output_path: &str) -> bool {
+    Path::new(output_path)
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("json"))
+}
+
+fn format_trust_markdown_report(
+    target: &str,
+    specs: &[serde_json::Value],
+    average_score: Option<f64>,
+) -> String {
+    let mut md = String::new();
+    md.push_str("# TRUST+ 5 품질 리포트\n\n");
+    md.push_str(&format!("**대상**: `{}`\n\n", target));
+    if let Some(avg) = average_score {
+        md.push_str(&format!("**전체 평균**: {:.1}/100\n\n", avg));
+    }
+    md.push_str(&format!("**스펙 수**: {}개\n\n", specs.len()));
+    md.push_str(
+        "| 스펙 | 총점 | Traceability | Tested | Readable | Unified | Secured | Trackable |\n",
+    );
+    md.push_str("|---|---:|---:|---:|---:|---:|---:|---:|\n");
+
+    for spec in specs {
+        md.push_str(&format!(
+            "| {} | {:.1} | {:.1} | {:.1} | {:.1} | {:.1} | {:.1} | {:.1} |\n",
+            trust_report_string(spec, "spec"),
+            trust_report_number(spec, "overall"),
+            trust_report_number(spec, "traceability"),
+            trust_report_number(spec, "tested"),
+            trust_report_number(spec, "readable"),
+            trust_report_number(spec, "unified"),
+            trust_report_number(spec, "secured"),
+            trust_report_number(spec, "trackable"),
+        ));
+    }
+
+    md
+}
+
+fn trust_report_string<'a>(spec: &'a serde_json::Value, key: &str) -> &'a str {
+    spec.get(key)
+        .and_then(|value| value.as_str())
+        .unwrap_or("-")
+}
+
+fn trust_report_number(spec: &serde_json::Value, key: &str) -> f64 {
+    spec.get(key)
+        .and_then(|value| value.as_f64())
+        .unwrap_or(0.0)
 }
 
 fn print_score_bar(initial: &str, name: &str, score: f64, desc: &str) {
@@ -930,6 +1036,55 @@ mod tests {
         let err = compile_quality_regex("(").unwrap_err();
 
         assert!(!err.to_string().is_empty());
+    }
+
+    #[test]
+    fn trust_report_is_json_detects_json_extension_case_insensitively() {
+        assert!(trust_report_is_json("report.JSON"));
+        assert!(!trust_report_is_json("report.md"));
+    }
+
+    #[test]
+    fn format_trust_markdown_report_includes_spec_scores() {
+        let specs = vec![serde_json::json!({
+            "spec": "auth-flow",
+            "overall": 88.0,
+            "traceability": 90.0,
+            "tested": 80.0,
+            "readable": 85.0,
+            "unified": 92.0,
+            "secured": 75.0,
+            "trackable": 96.0,
+        })];
+
+        let report = format_trust_markdown_report("specs", &specs, Some(88.0));
+
+        assert!(report.contains("TRUST+ 5 품질 리포트"));
+        assert!(report.contains("auth-flow"));
+        assert!(report.contains("88.0/100"));
+    }
+
+    #[test]
+    fn write_trust_report_writes_json_file() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let path = dir.path().join("trust.json");
+        let specs = vec![serde_json::json!({
+            "spec": "auth-flow",
+            "overall": 88.0,
+        })];
+
+        write_trust_report(
+            path.to_str().expect("utf-8 path"),
+            "specs",
+            &specs,
+            Some(88.0),
+        )
+        .expect("trust report should be written");
+
+        let content = fs::read_to_string(path).expect("report content");
+        let value: serde_json::Value = serde_json::from_str(&content).expect("json report");
+        assert_eq!(value["spec_count"], 1);
+        assert_eq!(value["specs"][0]["spec"], "auth-flow");
     }
 }
 
