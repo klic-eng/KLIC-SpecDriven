@@ -267,7 +267,7 @@ impl LlmExecutor {
             }
         };
 
-        // 파일 이벤트 파싱 (TODO: 응답에서 파일 추출 로직)
+        // 파일 이벤트 파싱
         let files = self.extract_files(&response);
 
         ExecuteResult {
@@ -446,19 +446,23 @@ impl LlmExecutor {
     fn extract_files(&self, response: &str) -> Vec<FileEvent> {
         let mut files = Vec::new();
 
-        // ```file:path/to/file.md 형식 파싱
+        // ```file:path/to/file.md 또는 ```file:update:path/to/file.md 형식 파싱
         let mut in_file_block = false;
+        let mut current_action = "create".to_string();
         let mut current_path = String::new();
         let mut current_content = String::new();
 
         for line in response.lines() {
             if let Some(stripped) = line.strip_prefix("```file:") {
-                in_file_block = true;
-                current_path = stripped.trim().to_string();
-                current_content.clear();
+                if let Some((action, path)) = parse_file_block_header(stripped) {
+                    in_file_block = true;
+                    current_action = action;
+                    current_path = path;
+                    current_content.clear();
+                }
             } else if in_file_block && line.starts_with("```") {
                 files.push(FileEvent {
-                    action: "create".to_string(),
+                    action: current_action.clone(),
                     path: current_path.clone(),
                     content: current_content.clone(),
                 });
@@ -485,6 +489,25 @@ impl LlmExecutor {
     }
 }
 
+fn parse_file_block_header(header: &str) -> Option<(String, String)> {
+    let header = header.trim();
+    if header.is_empty() {
+        return None;
+    }
+
+    for action in ["create", "update"] {
+        if let Some(path) = header.strip_prefix(&format!("{action}:")) {
+            let path = path.trim();
+            if !path.is_empty() {
+                return Some((action.to_string(), path.to_string()));
+            }
+            return None;
+        }
+    }
+
+    Some(("create".to_string(), header.to_string()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -507,5 +530,46 @@ mod tests {
         let sse = event.to_sse_string();
         assert!(sse.contains("event: file"));
         assert!(sse.contains("test.md"));
+    }
+
+    #[test]
+    fn extract_files_parses_create_blocks() {
+        let executor = LlmExecutor::default();
+        let files = executor.extract_files(
+            r#"Here is a file:
+
+```file:src/example.rs
+fn main() {}
+```
+"#,
+        );
+
+        assert_eq!(files.len(), 1);
+        assert_eq!(files[0].action, "create");
+        assert_eq!(files[0].path, "src/example.rs");
+        assert_eq!(files[0].content, "fn main() {}");
+    }
+
+    #[test]
+    fn extract_files_parses_update_blocks() {
+        let executor = LlmExecutor::default();
+        let files = executor.extract_files(
+            r#"```file:update:src/lib.rs
+pub fn answer() -> u8 {
+    42
+}
+```"#,
+        );
+
+        assert_eq!(files.len(), 1);
+        assert_eq!(files[0].action, "update");
+        assert_eq!(files[0].path, "src/lib.rs");
+        assert!(files[0].content.contains("42"));
+    }
+
+    #[test]
+    fn parse_file_block_header_rejects_empty_paths() {
+        assert!(parse_file_block_header("").is_none());
+        assert!(parse_file_block_header("update:  ").is_none());
     }
 }
