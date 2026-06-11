@@ -6,6 +6,7 @@ use crate::muse::instincts::{safe_instinct_file_name, Instinct, InstinctSource};
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
 use flate2::Compression;
+use std::fs::File;
 use std::io::Read;
 use std::path::Path;
 use tar::{Archive, Builder};
@@ -40,8 +41,7 @@ impl InstinctExporter {
         }
 
         // tar.gz 생성
-        let tar_gz = std::fs::File::create(output_path)
-            .map_err(|e| format!("Failed to create export file: {}", e))?;
+        let tar_gz = create_archive_file_no_follow(output_path)?;
 
         let enc = GzEncoder::new(tar_gz, Compression::default());
         let mut builder = Builder::new(enc);
@@ -86,8 +86,7 @@ impl InstinctImporter {
 
     /// tar.gz에서 본능 가져오기
     pub async fn import(&self, archive_path: &Path) -> Result<Vec<Instinct>, String> {
-        let tar_gz = std::fs::File::open(archive_path)
-            .map_err(|e| format!("Failed to open archive: {}", e))?;
+        let tar_gz = open_archive_file_no_follow(archive_path)?;
 
         let decoder = GzDecoder::new(tar_gz);
         let mut archive = Archive::new(decoder);
@@ -131,6 +130,55 @@ impl InstinctImporter {
 
         Ok(imported_instincts)
     }
+}
+
+fn path_exists_no_follow(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_dir())
+        .unwrap_or(false)
+}
+
+fn ensure_archive_parent(path: &Path) -> Result<(), String> {
+    if let Some(parent) = path.parent() {
+        if !is_real_dir(parent) {
+            return Err(format!(
+                "Archive parent is not a real directory: {}",
+                parent.display()
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn create_archive_file_no_follow(path: &Path) -> Result<File, String> {
+    ensure_archive_parent(path)?;
+    if path_exists_no_follow(path) && !is_real_file(path) {
+        return Err(format!(
+            "Archive path is not a real file: {}",
+            path.display()
+        ));
+    }
+    File::create(path).map_err(|e| format!("Failed to create export file: {}", e))
+}
+
+fn open_archive_file_no_follow(path: &Path) -> Result<File, String> {
+    if !is_real_file(path) {
+        return Err(format!(
+            "Archive path is not a real file: {}",
+            path.display()
+        ));
+    }
+    File::open(path).map_err(|e| format!("Failed to open archive: {}", e))
 }
 
 #[cfg(test)]
@@ -213,5 +261,44 @@ mod tests {
 
         assert!(err.contains("Unsafe instinct id"));
         assert!(!target_dir.join("outside.json").exists());
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn export_rejects_symlinked_output_archive() {
+        let dir = TempDir::new().expect("temp dir");
+        let base_dir = dir.path().join("instincts");
+        let store = crate::muse::instincts::InstinctStore::new(&base_dir);
+        store.save(&instinct("safe")).expect("save instinct");
+        let outside = tempfile::NamedTempFile::new().expect("outside archive");
+        std::fs::write(outside.path(), "outside").unwrap();
+        let output_path = dir.path().join("instincts.tar.gz");
+        std::os::unix::fs::symlink(outside.path(), &output_path).unwrap();
+
+        assert!(InstinctExporter::new(&base_dir)
+            .export(&output_path)
+            .await
+            .is_err());
+        assert_eq!(std::fs::read_to_string(outside.path()).unwrap(), "outside");
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn import_rejects_symlinked_archive() {
+        let dir = TempDir::new().expect("temp dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside archive");
+        write_archive(
+            outside.path(),
+            "instincts/good.json",
+            &instinct("good").to_json().expect("instinct json"),
+        );
+        let archive_path = dir.path().join("instincts.tar.gz");
+        std::os::unix::fs::symlink(outside.path(), &archive_path).unwrap();
+
+        let target_dir = dir.path().join("target");
+        assert!(InstinctImporter::new(&target_dir)
+            .import(&archive_path)
+            .await
+            .is_err());
     }
 }
