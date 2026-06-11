@@ -10,16 +10,27 @@ use super::types::{RequirementCounts, RequirementItem, SpecSummary};
 use crate::analyzers::SpecTrust10Analyzer;
 use crate::requirement_ids::{extract_first_requirement_id, extract_requirement_ids_from_spec};
 
-pub fn safe_spec_dir_path(specs_dir: &Path, id: &str) -> Result<PathBuf, ()> {
+pub fn is_safe_spec_id(id: &str) -> bool {
     if id.is_empty() || id.starts_with('/') || id.starts_with('\\') || id.contains('\\') {
+        return false;
+    }
+
+    for segment in id.split('/') {
+        if segment.is_empty() || segment == "." || segment.contains("..") {
+            return false;
+        }
+    }
+
+    true
+}
+
+pub fn safe_spec_dir_path(specs_dir: &Path, id: &str) -> Result<PathBuf, ()> {
+    if !is_safe_spec_id(id) {
         return Err(());
     }
 
     let mut path = specs_dir.to_path_buf();
     for segment in id.split('/') {
-        if segment.is_empty() || segment == "." || segment.contains("..") {
-            return Err(());
-        }
         path.push(segment);
     }
 
@@ -575,6 +586,11 @@ mod tests {
     fn safe_spec_dir_path_rejects_path_traversal_segments() {
         let base = Path::new("/tmp/specs");
 
+        assert!(!is_safe_spec_id("../outside"));
+        assert!(!is_safe_spec_id("spec/../../outside"));
+        assert!(!is_safe_spec_id("/absolute"));
+        assert!(!is_safe_spec_id(r"spec\phase"));
+        assert!(!is_safe_spec_id("spec//phase"));
         assert!(safe_spec_dir_path(base, "../outside").is_err());
         assert!(safe_spec_dir_path(base, "spec/../../outside").is_err());
         assert!(safe_spec_dir_path(base, "/absolute").is_err());
@@ -586,6 +602,8 @@ mod tests {
     fn safe_spec_dir_path_accepts_single_and_phase_ids() {
         let base = Path::new("/tmp/specs");
 
+        assert!(is_safe_spec_id("spec-a"));
+        assert!(is_safe_spec_id("spec-a/phase-b"));
         assert_eq!(
             safe_spec_dir_path(base, "spec-a").expect("single id should be accepted"),
             base.join("spec-a")

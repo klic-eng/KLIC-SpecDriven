@@ -8,11 +8,10 @@ use axum::{
 use chrono::Local;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::path::Component;
 use std::path::{Path as FsPath, PathBuf};
 use std::sync::{LazyLock, Mutex, MutexGuard};
 
-use crate::commands::web::helpers::find_specs_dir;
+use crate::commands::web::helpers::{find_specs_dir, is_safe_spec_id, safe_spec_dir_path};
 
 static FIX_SESSIONS: LazyLock<Mutex<HashMap<String, FixSession>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
@@ -381,19 +380,14 @@ fn spec_requirements_path(spec_id: &str) -> Result<PathBuf, StatusCode> {
     }
 
     let specs_dir = find_specs_dir().ok_or(StatusCode::NOT_FOUND)?;
-    let req_path = specs_dir.join(spec_id).join("requirements.md");
+    let req_path = safe_spec_dir_path(&specs_dir, spec_id)
+        .map_err(|_| StatusCode::BAD_REQUEST)?
+        .join("requirements.md");
     if req_path.exists() {
         Ok(req_path)
     } else {
         Err(StatusCode::NOT_FOUND)
     }
-}
-
-fn is_safe_spec_id(spec_id: &str) -> bool {
-    !spec_id.trim().is_empty()
-        && FsPath::new(spec_id)
-            .components()
-            .all(|component| matches!(component, Component::Normal(_)))
 }
 
 fn analyze_spec_content(spec_id: &str, content: &str) -> Vec<FixIssue> {
@@ -685,7 +679,10 @@ fn add_must_keyword(line: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{add_must_keyword, analyze_spec_content, apply_selected_issues, is_safe_spec_id};
+    use super::{
+        add_must_keyword, analyze_spec_content, apply_selected_issues, spec_requirements_path,
+    };
+    use axum::http::StatusCode;
 
     #[test]
     fn analyze_spec_content_flags_rfc_keyword_gap() {
@@ -723,11 +720,10 @@ mod tests {
     }
 
     #[test]
-    fn safe_spec_id_accepts_nested_specs_and_rejects_path_traversal() {
-        assert!(is_safe_spec_id("auth"));
-        assert!(is_safe_spec_id("product/auth"));
-        assert!(!is_safe_spec_id("../auth"));
-        assert!(!is_safe_spec_id("/tmp/auth"));
-        assert!(!is_safe_spec_id(""));
+    fn spec_requirements_path_rejects_invalid_id_before_specs_lookup() {
+        assert_eq!(
+            spec_requirements_path("../auth").expect_err("invalid id"),
+            StatusCode::BAD_REQUEST
+        );
     }
 }
