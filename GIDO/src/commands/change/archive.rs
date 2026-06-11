@@ -8,6 +8,7 @@ use super::helpers::{
 };
 use super::types::ChangeStatus;
 use colored::Colorize;
+use std::path::{Component, Path, PathBuf};
 
 /// 변경 적용
 pub fn handle_apply(id: &str, dry_run: bool, force: bool) -> Result<(), String> {
@@ -127,8 +128,7 @@ pub fn handle_archive(id: &str) -> Result<(), String> {
 
     // 아카이브 디렉토리로 이동
     let archive_dir = monthly_archive_dir();
-    std::fs::create_dir_all(&archive_dir)
-        .map_err(|e| format!("아카이브 디렉토리 생성 실패: {}", e))?;
+    create_dir_all_no_symlink(&archive_dir)?;
 
     let src_dir = existing_change_dir(id)?;
     let timestamp = chrono::Utc::now().format("%Y-%m-%d");
@@ -152,8 +152,8 @@ pub fn handle_archive(id: &str) -> Result<(), String> {
 }
 
 /// 디렉토리 복사
-fn copy_dir_all(src: &std::path::Path, dst: &std::path::Path) -> Result<(), String> {
-    std::fs::create_dir_all(dst).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+fn copy_dir_all(src: &Path, dst: &Path) -> Result<(), String> {
+    create_dir_all_no_symlink(dst)?;
 
     let entries = std::fs::read_dir(src).map_err(|e| format!("디렉토리 읽기 실패: {}", e))?;
 
@@ -179,9 +179,51 @@ fn copy_dir_all(src: &std::path::Path, dst: &std::path::Path) -> Result<(), Stri
     Ok(())
 }
 
+fn create_dir_all_no_symlink(path: &Path) -> Result<(), String> {
+    let mut current = PathBuf::new();
+
+    for component in path.components() {
+        match component {
+            Component::Prefix(prefix) => current.push(prefix.as_os_str()),
+            Component::RootDir => current.push(component.as_os_str()),
+            Component::CurDir => {}
+            Component::ParentDir => {
+                return Err(format!(
+                    "안전하지 않은 아카이브 디렉토리: {}",
+                    path.display()
+                ));
+            }
+            Component::Normal(segment) => {
+                current.push(segment);
+                if path_exists_no_follow(&current) {
+                    if !is_real_dir(&current) {
+                        return Err(format!(
+                            "안전하지 않은 아카이브 디렉토리: {}",
+                            current.display()
+                        ));
+                    }
+                } else {
+                    std::fs::create_dir(&current)
+                        .map_err(|e| format!("아카이브 디렉토리 생성 실패: {}", e))?;
+                }
+            }
+        }
+    }
+
+    Ok(())
+}
+
+fn path_exists_no_follow(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok()
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_dir())
+}
+
 #[cfg(test)]
 mod tests {
-    use super::copy_dir_all;
+    use super::{copy_dir_all, create_dir_all_no_symlink};
 
     #[cfg(unix)]
     #[test]
@@ -195,7 +237,37 @@ mod tests {
         let err = copy_dir_all(src.path(), dst.path())
             .expect_err("symlinked archive entry must be rejected");
 
-        assert!(err.contains("안전하지 않은 아카이브 항목"));
+        assert!(err.contains("안전하지 않은 아카이브"), "{err}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn copy_dir_all_rejects_symlinked_dest_dirs() {
+        let src = tempfile::tempdir().expect("src dir");
+        std::fs::write(src.path().join("proposal.json"), "{}").expect("proposal");
+        let dst_parent = tempfile::tempdir().expect("dst parent");
+        let outside = tempfile::tempdir().expect("outside dir");
+        std::os::unix::fs::symlink(outside.path(), dst_parent.path().join("archive"))
+            .expect("archive symlink");
+
+        let err = copy_dir_all(src.path(), &dst_parent.path().join("archive"))
+            .expect_err("symlinked destination must be rejected");
+
+        assert!(err.contains("안전하지 않은 아카이브 디렉토리"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn create_dir_all_no_symlink_rejects_symlinked_parent_dirs() {
+        let root = tempfile::tempdir().expect("root dir");
+        let outside = tempfile::tempdir().expect("outside dir");
+        std::os::unix::fs::symlink(outside.path(), root.path().join("archive"))
+            .expect("archive symlink");
+
+        let err = create_dir_all_no_symlink(&root.path().join("archive").join("2026-06"))
+            .expect_err("symlinked parent must be rejected");
+
+        assert!(err.contains("안전하지 않은 아카이브 디렉토리"));
     }
 }
 
