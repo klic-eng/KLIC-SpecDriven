@@ -3,6 +3,8 @@
 //! MCP 툴들을 등록하고 호출하는 레지스트리
 
 use super::protocol::ToolDefinition;
+use crate::muse::memvid_store::{MemvidEntry, MuseStore};
+use crate::muse::scopes::ScopeRegistry;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -54,6 +56,147 @@ pub struct McpTool {
 /// 툴 핸들러 타입
 pub type ToolHandler = fn(&str, Option<&Value>) -> ToolOutput;
 
+fn muse_search_tool(args: &str, options: Option<&Value>) -> ToolOutput {
+    let query = tool_string_arg(args, options, "query");
+    if query.trim().is_empty() {
+        return ToolOutput::error("query is required".to_string());
+    }
+
+    let Ok((store, runtime)) = open_muse_store_for_tool() else {
+        return ToolOutput::error("MUSE store is not available".to_string());
+    };
+
+    match runtime.block_on(async { store.search(&query, 10, None, 200).await }) {
+        Ok(results) => ToolOutput::json(serde_json::json!({
+            "query": query,
+            "results": search_results_to_json(&results),
+        }))
+        .unwrap_or_else(|e| ToolOutput::error(e.to_string())),
+        Err(e) => ToolOutput::error(e),
+    }
+}
+
+fn muse_list_tool(_args: &str, options: Option<&Value>) -> ToolOutput {
+    let layer = options
+        .and_then(|value| value.get("layer"))
+        .and_then(|value| value.as_str())
+        .unwrap_or("")
+        .trim();
+
+    let Ok((store, runtime)) = open_muse_store_for_tool() else {
+        return ToolOutput::error("MUSE store is not available".to_string());
+    };
+
+    if let Some(scope) = layer_to_scope(layer) {
+        return match runtime.block_on(async { store.get_json_by_scope(scope).await }) {
+            Ok(items) => ToolOutput::json(serde_json::json!({
+                "layer": layer,
+                "scope": scope,
+                "total": items.len(),
+                "items": items.into_iter().take(20).collect::<Vec<_>>(),
+            }))
+            .unwrap_or_else(|e| ToolOutput::error(e.to_string())),
+            Err(e) => ToolOutput::error(e),
+        };
+    }
+
+    match runtime.block_on(async { muse_counts(&store).await }) {
+        Ok(counts) => ToolOutput::json(counts).unwrap_or_else(|e| ToolOutput::error(e.to_string())),
+        Err(e) => ToolOutput::error(e),
+    }
+}
+
+fn muse_status_tool(_args: &str, _options: Option<&Value>) -> ToolOutput {
+    let Ok((store, runtime)) = open_muse_store_for_tool() else {
+        return ToolOutput::json(serde_json::json!({
+            "status": "unavailable",
+            "patterns_count": 0,
+            "instincts_count": 0
+        }))
+        .unwrap_or_else(|_| ToolOutput::text("Status: unavailable".to_string()));
+    };
+
+    match runtime.block_on(async { muse_counts(&store).await }) {
+        Ok(mut counts) => {
+            counts["status"] = serde_json::json!("running");
+            ToolOutput::json(counts).unwrap_or_else(|e| ToolOutput::error(e.to_string()))
+        }
+        Err(e) => ToolOutput::error(e),
+    }
+}
+
+fn tool_string_arg(args: &str, options: Option<&Value>, key: &str) -> String {
+    options
+        .and_then(|value| value.get(key))
+        .and_then(|value| value.as_str())
+        .map(str::to_string)
+        .or_else(|| {
+            serde_json::from_str::<Value>(args).ok().and_then(|value| {
+                value
+                    .get(key)
+                    .and_then(|field| field.as_str())
+                    .map(str::to_string)
+            })
+        })
+        .unwrap_or_else(|| args.trim().to_string())
+}
+
+fn open_muse_store_for_tool() -> Result<(MuseStore, tokio::runtime::Runtime), String> {
+    let path = crate::gido_paths::muse_memvid();
+    if !path.exists() {
+        return Err("MUSE memvid store not found".to_string());
+    }
+
+    let store = MuseStore::open(path)?;
+    let runtime =
+        tokio::runtime::Runtime::new().map_err(|e| format!("Runtime creation failed: {e}"))?;
+    Ok((store, runtime))
+}
+
+async fn muse_counts(store: &MuseStore) -> Result<Value, String> {
+    let observations = store
+        .count_by_scope(ScopeRegistry::MUSE_OBSERVATION)
+        .await?;
+    let patterns = store.count_by_scope(ScopeRegistry::MUSE_PATTERN).await?;
+    let instincts = store.count_by_scope(ScopeRegistry::MUSE_INSTINCT).await?;
+    let suggestions = store.count_by_scope(ScopeRegistry::MUSE_SUGGESTION).await?;
+    let feedback = store.count_by_scope(ScopeRegistry::MUSE_FEEDBACK).await?;
+
+    Ok(serde_json::json!({
+        "observations_count": observations,
+        "patterns_count": patterns,
+        "instincts_count": instincts,
+        "suggestions_count": suggestions,
+        "feedback_count": feedback,
+    }))
+}
+
+fn layer_to_scope(layer: &str) -> Option<&'static str> {
+    match layer {
+        "observation" | "observations" => Some(ScopeRegistry::MUSE_OBSERVATION),
+        "pattern" | "patterns" => Some(ScopeRegistry::MUSE_PATTERN),
+        "instinct" | "instincts" => Some(ScopeRegistry::MUSE_INSTINCT),
+        "suggestion" | "suggestions" => Some(ScopeRegistry::MUSE_SUGGESTION),
+        "feedback" => Some(ScopeRegistry::MUSE_FEEDBACK),
+        _ => None,
+    }
+}
+
+fn search_results_to_json(results: &[MemvidEntry]) -> Vec<Value> {
+    results
+        .iter()
+        .map(|entry| {
+            serde_json::json!({
+                "uri": entry.uri.clone(),
+                "title": entry.title.clone(),
+                "text": entry.text.clone(),
+                "score": entry.score,
+                "range": entry.range,
+            })
+        })
+        .collect()
+}
+
 /// 툴 레지스트리
 pub struct ToolRegistry {
     tools: Vec<McpTool>,
@@ -82,34 +225,21 @@ impl ToolRegistry {
         self.register(McpTool {
             name: "muse_search".to_string(),
             description: "Search MUSE patterns and instincts".to_string(),
-            handler: |args, _options| {
-                // TODO: 실제 검색 구현
-                ToolOutput::text(format!("Search results for: {}", args))
-            },
+            handler: muse_search_tool,
         });
 
         // 2. muse_list - MUSE 아이템 목록
         self.register(McpTool {
             name: "muse_list".to_string(),
             description: "List all MUSE items".to_string(),
-            handler: |_args, _options| {
-                // TODO: 실제 목록 조회 구현
-                ToolOutput::text("MUSE items list".to_string())
-            },
+            handler: muse_list_tool,
         });
 
         // 3. muse_status - MUSE 상태 확인
         self.register(McpTool {
             name: "muse_status".to_string(),
             description: "Get MUSE system status".to_string(),
-            handler: |_args, _options| {
-                ToolOutput::json(serde_json::json!({
-                    "status": "running",
-                    "patterns_count": 0,
-                    "instincts_count": 0
-                }))
-                .unwrap_or_else(|_| ToolOutput::text("Status: running".to_string()))
-            },
+            handler: muse_status_tool,
         });
 
         // 4. qmd_search - QMD 검색
@@ -352,5 +482,55 @@ mod tests {
 
         assert_eq!(search_tool.name, "muse_search");
         assert!(search_tool.input_schema.is_object());
+    }
+
+    #[test]
+    fn tool_string_arg_prefers_structured_options() {
+        let args = r#"{"query":"from args"}"#;
+        let options = serde_json::json!({"query": "from options"});
+
+        assert_eq!(
+            tool_string_arg(args, Some(&options), "query"),
+            "from options"
+        );
+    }
+
+    #[test]
+    fn tool_string_arg_reads_json_args() {
+        let args = r#"{"query":"from args"}"#;
+
+        assert_eq!(tool_string_arg(args, None, "query"), "from args");
+    }
+
+    #[test]
+    fn layer_to_scope_maps_known_layers() {
+        assert_eq!(
+            layer_to_scope("patterns"),
+            Some(ScopeRegistry::MUSE_PATTERN)
+        );
+        assert_eq!(
+            layer_to_scope("instinct"),
+            Some(ScopeRegistry::MUSE_INSTINCT)
+        );
+        assert_eq!(layer_to_scope("unknown"), None);
+    }
+
+    #[test]
+    fn search_results_to_json_serializes_entries() {
+        let mut entry = MemvidEntry::new(
+            1,
+            "gido://muse/pattern/1".to_string(),
+            "Result pattern".to_string(),
+        );
+        entry.title = Some("Pattern".to_string());
+        entry.score = Some(0.9);
+
+        let json = search_results_to_json(&[entry]);
+
+        assert_eq!(json.len(), 1);
+        assert_eq!(json[0]["uri"], "gido://muse/pattern/1");
+        assert_eq!(json[0]["title"], "Pattern");
+        let score = json[0]["score"].as_f64().unwrap_or_default();
+        assert!((score - 0.9).abs() < 1e-6);
     }
 }
