@@ -42,7 +42,9 @@ function renderPage() {
 
 describe("WebAnalysis page", () => {
   afterEach(() => {
-    vi.clearAllMocks();
+    mockNavigate.mockReset();
+    mockMutateAsync.mockReset();
+    vi.restoreAllMocks();
   });
 
   it("renders backend status context and default panel", () => {
@@ -59,14 +61,36 @@ describe("WebAnalysis page", () => {
   });
 
   it("starts analysis through the backend mutation", async () => {
-    vi.spyOn(window, "alert").mockImplementation(() => undefined);
+    const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => undefined);
     mockMutateAsync.mockResolvedValueOnce({ analysis_id: "web-analysis-current", status: "queued" });
     renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: "+ 새 웹 분석" }));
 
     await waitFor(() => expect(mockMutateAsync).toHaveBeenCalledWith("G-SPEC-AUTH-001"));
-    expect(window.alert).toHaveBeenCalledWith(expect.stringContaining("web-analysis-current"));
+    expect(screen.getByRole("status")).toHaveTextContent("web-analysis-current");
+    expect(alertSpy).not.toHaveBeenCalled();
+  });
+
+  it("shows analysis start failures inline", async () => {
+    const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => undefined);
+    mockMutateAsync.mockRejectedValueOnce(new Error("backend unavailable"));
+    renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "+ 새 웹 분석" }));
+
+    await waitFor(() => expect(mockMutateAsync).toHaveBeenCalledWith("G-SPEC-AUTH-001"));
+    expect(screen.getByRole("alert")).toHaveTextContent("웹 분석 시작에 실패했습니다. backend unavailable");
+    expect(alertSpy).not.toHaveBeenCalled();
+  });
+
+  it("does not expose unfinished actions as alert buttons", () => {
+    const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => undefined);
+    renderPage();
+
+    expect(screen.getByRole("button", { name: "분석 히스토리" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "분석 템플릿" })).toBeDisabled();
+    expect(alertSpy).not.toHaveBeenCalled();
   });
 
   it("navigates to settings", () => {

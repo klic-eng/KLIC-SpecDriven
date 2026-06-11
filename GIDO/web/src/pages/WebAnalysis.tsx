@@ -33,6 +33,7 @@ const TABS: TabDefinition[] = [
 export default function WebAnalysis() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState(0);
+  const [analysisMessage, setAnalysisMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const { data: status } = useWebAnalysisStatus();
   const startAnalysis = useStartWebAnalysis();
   const ActivePanel = TABS[activeTab].Panel;
@@ -43,10 +44,10 @@ export default function WebAnalysis() {
 
     try {
       const result = await startAnalysis.mutateAsync(specId);
-      window.alert(`웹 분석이 시작되었습니다.\nanalysis_id: ${result.analysis_id}\nstatus: ${result.status}`);
+      setAnalysisMessage({ tone: "success", text: `웹 분석이 시작되었습니다. ID: ${result.analysis_id} / 상태: ${result.status}` });
     } catch (error) {
       const message = error instanceof Error ? error.message : "알 수 없는 오류";
-      window.alert(`웹 분석 시작에 실패했습니다.\n${message}`);
+      setAnalysisMessage({ tone: "error", text: `웹 분석 시작에 실패했습니다. ${message}` });
     }
   }
 
@@ -60,16 +61,16 @@ export default function WebAnalysis() {
         <div className="flex flex-wrap justify-end gap-2">
           <button
             type="button"
-            onClick={() => window.alert("분석 히스토리는 준비 중입니다.")}
-            className="px-3 py-2 rounded border text-xs"
+            disabled
+            className="px-3 py-2 rounded border text-xs disabled:cursor-not-allowed disabled:opacity-50"
             style={{ borderColor: "var(--border-default)", color: "var(--text-muted)" }}
           >
             분석 히스토리
           </button>
           <button
             type="button"
-            onClick={() => window.alert("분석 템플릿은 준비 중입니다.")}
-            className="px-3 py-2 rounded border text-xs"
+            disabled
+            className="px-3 py-2 rounded border text-xs disabled:cursor-not-allowed disabled:opacity-50"
             style={{ borderColor: "var(--border-default)", color: "var(--text-muted)" }}
           >
             분석 템플릿
@@ -93,6 +94,21 @@ export default function WebAnalysis() {
           </button>
         </div>
       </div>
+
+      {analysisMessage && (
+        <div
+          role={analysisMessage.tone === "error" ? "alert" : "status"}
+          data-testid="web-analysis-message"
+          className="rounded-lg border px-4 py-3 text-xs"
+          style={{
+            borderColor: analysisMessage.tone === "error" ? "var(--status-danger)" : "var(--status-success)",
+            backgroundColor: `color-mix(in srgb, ${analysisMessage.tone === "error" ? "var(--status-danger)" : "var(--status-success)"} 10%, transparent)`,
+            color: analysisMessage.tone === "error" ? "var(--status-danger)" : "var(--status-success)",
+          }}
+        >
+          {analysisMessage.text}
+        </div>
+      )}
 
       <section className="rounded-lg border px-4 py-3 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs" style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)", color: "var(--text-secondary)" }}>
         <div>선택된 스펙: <strong style={{ color: "var(--text-primary)" }}>{status?.selected_spec ?? "-"}</strong></div>
