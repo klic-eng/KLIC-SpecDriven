@@ -19,7 +19,8 @@ use crate::utils::detect_project_tier;
 use gap::{create_iteration_plan, run_gap_analysis};
 use generate::execute_generation;
 use helpers::{
-    colorize_rate, print_generation_result, print_generation_summary, update_tasks_file,
+    amen_spec_dir_path, colorize_rate, print_generation_result, print_generation_summary,
+    update_tasks_file,
 };
 use plan::create_generation_plan;
 use status::{handle_list, handle_status};
@@ -89,7 +90,7 @@ fn handle_generate(
     );
 
     // 1. 스펙 확인
-    let spec_dir = crate::gido_paths::specs_dir().join(spec_name);
+    let spec_dir = amen_spec_dir_path(spec_name)?;
     if !spec_dir.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", spec_name));
     }

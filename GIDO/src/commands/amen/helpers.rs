@@ -2,9 +2,15 @@
 
 use colored::Colorize;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use super::types::{GenerationPlan, GenerationResult};
+use crate::commands::spec::helpers::safe_spec_dir_path;
+
+pub fn amen_spec_dir_path(spec_name: &str) -> Result<PathBuf, String> {
+    safe_spec_dir_path(&crate::gido_paths::specs_dir(), spec_name)
+        .map_err(|_| format!("유효하지 않은 스펙 이름입니다: {}", spec_name))
+}
 
 /// 생성 요약 출력
 pub fn print_generation_summary(plan: &GenerationPlan) {
@@ -112,5 +118,17 @@ pub fn colorize_rate(rate: f64) -> colored::ColoredString {
         rate_str.yellow()
     } else {
         rate_str.red()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn amen_spec_dir_path_rejects_traversal_names() {
+        for spec_name in ["", "../outside", "spec/../../outside", "/tmp/outside"] {
+            assert!(amen_spec_dir_path(spec_name).is_err());
+        }
     }
 }

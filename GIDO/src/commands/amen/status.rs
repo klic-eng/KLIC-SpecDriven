@@ -4,7 +4,7 @@ use colored::Colorize;
 use std::fs;
 
 use super::gap::run_gap_analysis;
-use super::helpers::colorize_rate;
+use super::helpers::{amen_spec_dir_path, colorize_rate};
 
 /// 상태 확인 핸들러
 pub fn handle_status(spec_name: &str) -> Result<(), String> {
@@ -21,7 +21,7 @@ pub fn handle_status(spec_name: &str) -> Result<(), String> {
         "═══════════════════════════════════════════════".cyan()
     );
 
-    let spec_dir = crate::gido_paths::specs_dir().join(spec_name);
+    let spec_dir = amen_spec_dir_path(spec_name)?;
     if !spec_dir.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", spec_name));
     }
@@ -106,7 +106,7 @@ pub fn handle_list(spec_name: Option<&str>) -> Result<(), String> {
     }
 
     let specs: Vec<_> = if let Some(name) = spec_name {
-        vec![specs_dir.join(name)]
+        vec![amen_spec_dir_path(name)?]
     } else {
         fs::read_dir(&specs_dir)
             .map_err(|e| e.to_string())?
