@@ -3,8 +3,9 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
+use std::io::ErrorKind;
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use super::helpers::{find_install_script, scan_skill_commands};
 use super::types::SkillEntry;
@@ -14,7 +15,7 @@ fn default_true() -> bool {
 }
 
 /// 스킬 레지스트리 (skills.toml)
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SkillRegistry {
     /// 코어 활성화 여부 (항상 true)
     #[serde(default = "default_true")]
@@ -22,6 +23,15 @@ pub struct SkillRegistry {
     /// 등록된 스킬들
     #[serde(default)]
     pub skills: HashMap<String, SkillEntry>,
+}
+
+impl Default for SkillRegistry {
+    fn default() -> Self {
+        Self {
+            core_enabled: true,
+            skills: HashMap::new(),
+        }
+    }
 }
 
 impl SkillRegistry {
@@ -33,28 +43,28 @@ impl SkillRegistry {
     /// 레지스트리 로드
     pub fn load() -> Self {
         let path = Self::registry_path();
-        if path.exists() {
-            if let Ok(content) = fs::read_to_string(&path) {
-                if let Ok(registry) = toml::from_str(&content) {
-                    return registry;
-                }
-            }
-        }
-        // 파일이 없으면 빈 레지스트리
-        SkillRegistry::default()
+        Self::load_from_path(&path).unwrap_or_default()
     }
 
     /// 레지스트리 저장
     pub fn save(&self) -> Result<(), String> {
         let path = Self::registry_path();
+        self.save_to_path(&path)
+    }
 
-        // 부모 디렉토리 생성
-        if let Some(parent) = path.parent() {
-            if !parent.exists() {
-                fs::create_dir_all(parent).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+    fn load_from_path(path: &Path) -> Result<Self, String> {
+        match existing_registry_file(path)? {
+            Some(path) => {
+                let content =
+                    fs::read_to_string(&path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
+                toml::from_str(&content).map_err(|e| format!("TOML 파싱 실패: {}", e))
             }
+            None => Ok(SkillRegistry::default()),
         }
+    }
 
+    fn save_to_path(&self, path: &Path) -> Result<(), String> {
+        let path = writable_registry_file(path)?;
         let content =
             toml::to_string_pretty(self).map_err(|e| format!("TOML 직렬화 실패: {}", e))?;
 
@@ -145,7 +155,7 @@ impl SkillRegistry {
 
         for (dir_name, name, desc) in submodule_entries {
             let path = workflow_dir.join(dir_name);
-            if path.exists() {
+            if is_real_dir(&path) {
                 let path_str = path.to_string_lossy().to_string();
                 // 설치 스크립트 탐색
                 let install_script = find_install_script(&path_str);
@@ -167,5 +177,140 @@ impl SkillRegistry {
                 );
             }
         }
+    }
+}
+
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_dir())
+        .unwrap_or(false)
+}
+
+fn ensure_real_parent(path: &Path) -> Result<(), String> {
+    let Some(parent) = path.parent() else {
+        return Ok(());
+    };
+
+    match parent.symlink_metadata() {
+        Ok(_) if is_real_dir(parent) => Ok(()),
+        Ok(_) => Err(format!(
+            "디렉토리 경로가 실제 디렉토리가 아닙니다: {}",
+            parent.display()
+        )),
+        Err(e) if e.kind() == ErrorKind::NotFound => {
+            fs::create_dir_all(parent).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
+            if is_real_dir(parent) {
+                Ok(())
+            } else {
+                Err(format!(
+                    "디렉토리 경로가 실제 디렉토리가 아닙니다: {}",
+                    parent.display()
+                ))
+            }
+        }
+        Err(e) => Err(format!("디렉토리 경로 확인 실패: {}", e)),
+    }
+}
+
+fn existing_registry_file(path: &Path) -> Result<Option<PathBuf>, String> {
+    match path.symlink_metadata() {
+        Ok(_) if is_real_file(path) => Ok(Some(path.to_path_buf())),
+        Ok(_) => Err(format!(
+            "레지스트리 파일 경로가 실제 파일이 아닙니다: {}",
+            path.display()
+        )),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(format!("레지스트리 파일 확인 실패: {}", e)),
+    }
+}
+
+fn writable_registry_file(path: &Path) -> Result<PathBuf, String> {
+    ensure_real_parent(path)?;
+
+    match path.symlink_metadata() {
+        Ok(_) if is_real_file(path) => Ok(path.to_path_buf()),
+        Ok(_) => Err(format!(
+            "레지스트리 파일 경로가 실제 파일이 아닙니다: {}",
+            path.display()
+        )),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(path.to_path_buf()),
+        Err(e) => Err(format!("레지스트리 파일 확인 실패: {}", e)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn load_from_path_returns_default_when_registry_is_missing() {
+        let dir = tempfile::tempdir().unwrap();
+        let registry = SkillRegistry::load_from_path(&dir.path().join("skills.toml")).unwrap();
+
+        assert!(registry.skills.is_empty());
+        assert!(registry.core_enabled);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn load_from_path_rejects_symlinked_registry_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = dir.path().join("outside.toml");
+        let registry_path = dir.path().join("skills.toml");
+        fs::write(
+            &outside,
+            r#"
+core_enabled = true
+
+[skills.leak]
+path = "/outside"
+enabled = true
+installed = false
+description = "leaked"
+skill_type = "workflow"
+commands = []
+"#,
+        )
+        .unwrap();
+        std::os::unix::fs::symlink(&outside, &registry_path).unwrap();
+
+        let result = SkillRegistry::load_from_path(&registry_path);
+
+        assert!(result.is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn save_to_path_rejects_symlinked_registry_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = dir.path().join("outside.toml");
+        let registry_path = dir.path().join("skills.toml");
+        fs::write(&outside, "unchanged").unwrap();
+        std::os::unix::fs::symlink(&outside, &registry_path).unwrap();
+
+        let result = SkillRegistry::default().save_to_path(&registry_path);
+
+        assert!(result.is_err());
+        assert_eq!(fs::read_to_string(outside).unwrap(), "unchanged");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn save_to_path_rejects_symlinked_parent_dir() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let linked_parent = dir.path().join(".gido");
+        std::os::unix::fs::symlink(outside.path(), &linked_parent).unwrap();
+
+        let result = SkillRegistry::default().save_to_path(&linked_parent.join("skills.toml"));
+
+        assert!(result.is_err());
+        assert!(!outside.path().join("skills.toml").exists());
     }
 }
