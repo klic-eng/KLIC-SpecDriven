@@ -309,7 +309,7 @@ mod tests {
                     total_workflows: 1,
                     active_tasks: 1,
                     completion_rate: 50.0,
-                    avg_duration_hours: 2.0,
+                    avg_duration_hours: 0.0,
                 })
                 .unwrap(),
             ),
@@ -320,7 +320,7 @@ mod tests {
                         id: "brainstorm".into(),
                         name: "Brainstorm".into(),
                         spec_count: 1,
-                        avg_duration_hours: 0.5,
+                        avg_duration_hours: 0.0,
                     }],
                 })
                 .unwrap(),
@@ -469,13 +469,13 @@ mod tests {
     fn test_percentage_fields_in_valid_range() {
         let dashboard = QualityDashboardResponse {
             quality_score: 75.0,
-            on_time_delivery: 80.0,
-            satisfaction: 90.0,
-            efficiency: 65.0,
-            defect_rate: 5.0,
+            on_time_delivery: 0.0,
+            satisfaction: 0.0,
+            efficiency: 0.0,
+            defect_rate: 0.0,
             total_requirements: 100,
-            covered_requirements: 80,
-            pass_rate: 95.0,
+            covered_requirements: 75,
+            pass_rate: 75.0,
             compliance_rate: 88.0,
         };
         let pct_fields = [
