@@ -8,7 +8,7 @@ use axum::{extract::Path, http::StatusCode, response::Json};
 use chrono::{NaiveDate, Utc};
 use serde_json::{json, Value};
 
-use super::super::helpers::{count_sync_status, load_specs};
+use super::super::helpers::load_specs;
 use super::super::types::{RequirementCounts, SpecSummary};
 use super::projects::{compute_projects, ProjectEntry};
 use super::system::collect_system_resources;
@@ -78,102 +78,55 @@ pub async fn workflow_templates_handler() -> Json<Value> {
 
 pub async fn web_analysis_status_handler() -> Json<Value> {
     let specs = load_specs();
-    Json(json!({
-        "selected_spec": specs.first().map(|s| s.id.clone()).unwrap_or_else(|| "G-SPEC-AUTH-001".to_string()),
-        "version": "v2.1.0",
-        "stage": "screen-structure",
-        "steps": [
-            {"id": "spec", "label": "스펙 선택", "status": "done"},
-            {"id": "mapping", "label": "요구사항 매핑", "status": "done"},
-            {"id": "screens", "label": "화면 구조 분석", "status": "active"},
-            {"id": "wcag", "label": "WCAG 검사", "status": "pending"},
-            {"id": "design", "label": "디자인 평가", "status": "pending"},
-            {"id": "report", "label": "리포트 생성", "status": "pending"}
-        ]
-    }))
+    Json(build_web_analysis_status(&specs))
 }
 
 pub async fn web_analysis_run_handler() -> Json<Value> {
-    Json(json!({ "ok": true, "analysis_id": "web-analysis-current", "status": "queued" }))
+    let specs = load_specs();
+    let selected = specs
+        .first()
+        .map(|spec| spec.id.as_str())
+        .unwrap_or("no-specs");
+    Json(json!({
+        "ok": !specs.is_empty(),
+        "analysis_id": format!("web-analysis-{}-{}", selected, specs.len()),
+        "status": if specs.is_empty() { "empty" } else { "completed" }
+    }))
 }
 
 pub async fn web_analysis_screens_handler() -> Json<Value> {
-    let screens: Vec<Value> = load_specs()
-        .iter()
-        .take(8)
-        .enumerate()
-        .map(|(i, spec)| {
-            json!({
-                "id": format!("SCR-{:03}", i + 1),
-                "name": spec.title,
-                "type": if i % 3 == 0 { "Modal" } else { "Page" },
-                "priority": spec.priority,
-                "wcag_score": spec.quality_score,
-                "status": if spec.quality_score >= 80.0 { "good" } else { "warning" }
-            })
-        })
-        .collect();
-    Json(json!({ "screens": screens }))
+    let specs = load_specs();
+    Json(json!({ "screens": build_web_analysis_screens(&specs) }))
 }
 
 pub async fn web_analysis_wcg_handler() -> Json<Value> {
     let specs = load_specs();
-    let (implemented, missing) = count_sync_status(&specs);
-    Json(json!({
-        "total": implemented + missing,
-        "passed": implemented,
-        "partial": missing / 2,
-        "failed": missing.saturating_sub(missing / 2),
-        "levels": {"A": 34, "AA": 68, "AAA": 40}
-    }))
+    Json(build_web_analysis_wcg(&specs))
 }
 
 pub async fn web_analysis_ia_handler() -> Json<Value> {
-    Json(json!({
-        "tree": {
-            "name": "인증 및 권한 관리 시스템",
-            "children": ["대시보드", "사용자 관리", "역할 관리", "권한 관리", "로그 관리"]
-        },
-        "depth": 3,
-        "page_count": 24
-    }))
+    let specs = load_specs();
+    Json(build_web_analysis_ia(&specs))
 }
 
 pub async fn web_analysis_design_system_handler() -> Json<Value> {
-    Json(json!({
-        "consistency_score": 86.7,
-        "checks": [
-            {"name": "컬러 시스템", "score": 92},
-            {"name": "타이포그래피", "score": 88},
-            {"name": "간격 시스템", "score": 85},
-            {"name": "컴포넌트 일관성", "score": 83},
-            {"name": "아이콘 시스템", "score": 90}
-        ]
-    }))
+    let specs = load_specs();
+    Json(build_web_analysis_design_system(&specs))
 }
 
 pub async fn web_analysis_usability_handler() -> Json<Value> {
-    Json(json!({
-        "scores": {"visibility": 82, "consistency": 85, "control": 78, "error_prevention": 80, "cognitive_load": 75, "flexibility": 83, "aesthetic": 88, "help": 70}
-    }))
+    let specs = load_specs();
+    Json(build_web_analysis_usability(&specs))
 }
 
 pub async fn web_analysis_responsive_handler() -> Json<Value> {
-    Json(json!({
-        "desktop": {"width": 1920, "status": "pass"},
-        "tablet": {"width": 768, "status": "pass"},
-        "mobile": {"width": 375, "status": "warning"}
-    }))
+    let specs = load_specs();
+    Json(build_web_analysis_responsive(&specs))
 }
 
 pub async fn web_analysis_issues_handler() -> Json<Value> {
-    Json(json!({
-        "issues": [
-            {"id": "a11y-alt", "severity": "critical", "title": "대체 텍스트 누락", "count": 12},
-            {"id": "a11y-contrast", "severity": "critical", "title": "색상 대비 부족", "count": 8},
-            {"id": "a11y-focus", "severity": "warning", "title": "키보드 포커스 표시 없음", "count": 6}
-        ]
-    }))
+    let specs = load_specs();
+    Json(json!({ "issues": build_web_analysis_issues(&specs) }))
 }
 
 pub async fn projects_portfolio_handler() -> Json<Value> {
@@ -398,6 +351,316 @@ fn build_workflow_templates(specs: &[SpecSummary]) -> Vec<Value> {
         json!({"id": "security", "name": "보안 강화 워크플로우", "usage_count": security}),
         json!({"id": "legacy", "name": "레거시 마이그레이션 워크플로우", "usage_count": legacy}),
     ]
+}
+
+fn build_web_analysis_status(specs: &[SpecSummary]) -> Value {
+    let avg_quality = average_quality(specs);
+    let has_specs = !specs.is_empty();
+    let issues = build_web_analysis_issues(specs);
+    let stage = if !has_specs {
+        "spec-selection"
+    } else if avg_quality < 70.0 {
+        "wcag"
+    } else if issues.is_empty() {
+        "report"
+    } else {
+        "design"
+    };
+
+    json!({
+        "selected_spec": specs.first().map(|spec| spec.id.clone()).unwrap_or_else(|| "no-specs".to_string()),
+        "version": env!("CARGO_PKG_VERSION"),
+        "stage": stage,
+        "steps": [
+            {"id": "spec", "label": "스펙 선택", "status": if has_specs { "complete" } else { "running" }},
+            {"id": "mapping", "label": "요구사항 매핑", "status": if has_specs { "complete" } else { "pending" }},
+            {"id": "screens", "label": "화면 구조 분석", "status": if has_specs { "complete" } else { "pending" }},
+            {"id": "wcag", "label": "WCAG 검사", "status": if avg_quality >= 70.0 { "complete" } else if has_specs { "running" } else { "pending" }},
+            {"id": "design", "label": "디자인 평가", "status": if avg_quality >= 80.0 { "complete" } else if has_specs { "running" } else { "pending" }},
+            {"id": "report", "label": "리포트 생성", "status": if has_specs && issues.is_empty() { "complete" } else { "pending" }}
+        ]
+    })
+}
+
+fn build_web_analysis_screens(specs: &[SpecSummary]) -> Vec<Value> {
+    specs
+        .iter()
+        .take(8)
+        .enumerate()
+        .map(|(index, spec)| {
+            json!({
+                "id": format!("SCR-{:03}", index + 1),
+                "name": spec.title,
+                "type": web_analysis_screen_type(spec),
+                "priority": spec.priority,
+                "wcag_score": bounded_score(spec.quality_score),
+                "status": web_analysis_status_for_score(spec.quality_score, spec.requirements.total)
+            })
+        })
+        .collect()
+}
+
+fn build_web_analysis_wcg(specs: &[SpecSummary]) -> Value {
+    let levels = [
+        ("A", wcag_level_summary(specs, 70.0, 50.0)),
+        ("AA", wcag_level_summary(specs, 80.0, 65.0)),
+        ("AAA", wcag_level_summary(specs, 90.0, 75.0)),
+    ];
+    let total: u32 = levels
+        .iter()
+        .map(|(_, (passed, partial, failed))| passed + partial + failed)
+        .sum();
+    let passed: u32 = levels.iter().map(|(_, (passed, _, _))| passed).sum();
+    let partial: u32 = levels.iter().map(|(_, (_, partial, _))| partial).sum();
+    let failed: u32 = levels.iter().map(|(_, (_, _, failed))| failed).sum();
+    let mut level_map = serde_json::Map::new();
+    for (level, (passed, partial, failed)) in levels {
+        level_map.insert(
+            level.to_string(),
+            json!({"passed": passed, "partial": partial, "failed": failed}),
+        );
+    }
+
+    json!({
+        "total": total,
+        "passed": passed,
+        "partial": partial,
+        "failed": failed,
+        "levels": level_map
+    })
+}
+
+fn wcag_level_summary(
+    specs: &[SpecSummary],
+    pass_threshold: f64,
+    partial_threshold: f64,
+) -> (u32, u32, u32) {
+    let mut passed = 0;
+    let mut partial = 0;
+    let mut failed = 0;
+    for spec in specs {
+        if spec.requirements.total == 0 || spec.quality_score < partial_threshold {
+            failed += 1;
+        } else if spec.quality_score >= pass_threshold {
+            passed += 1;
+        } else {
+            partial += 1;
+        }
+    }
+    (passed, partial, failed)
+}
+
+fn build_web_analysis_ia(specs: &[SpecSummary]) -> Value {
+    let mut groups = std::collections::BTreeMap::<String, Vec<&SpecSummary>>::new();
+    for spec in specs {
+        groups.entry(spec_domain(spec)).or_default().push(spec);
+    }
+    let children = groups
+        .into_iter()
+        .map(|(name, specs)| {
+            json!({
+                "name": name,
+                "children": specs
+                    .into_iter()
+                    .map(|spec| json!({"name": spec.title}))
+                    .collect::<Vec<_>>()
+            })
+        })
+        .collect::<Vec<_>>();
+
+    json!({
+        "tree": {
+            "name": "GIDO Specs",
+            "children": children
+        },
+        "depth": if specs.is_empty() { 1 } else { 3 },
+        "page_count": specs.len()
+    })
+}
+
+fn build_web_analysis_design_system(specs: &[SpecSummary]) -> Value {
+    let quality = average_quality(specs);
+    let metadata_score = percent_score(specs, |spec| {
+        !spec.tags.is_empty() && !spec.priority.is_empty() && !spec.status.is_empty()
+    });
+    let requirement_score = percent_score(specs, |spec| spec.requirements.total > 0);
+    let status_score = percent_score(specs, |spec| {
+        matches!(spec.status.as_str(), "implemented" | "approved" | "review")
+    });
+    let consistency = average_values(&[quality, metadata_score, requirement_score, status_score]);
+
+    JsonValueBuilder::design_system(
+        consistency,
+        vec![
+            ("품질 일관성", quality),
+            ("메타데이터 완성도", metadata_score),
+            ("요구사항 구조", requirement_score),
+            ("워크플로우 상태", status_score),
+        ],
+    )
+}
+
+fn build_web_analysis_usability(specs: &[SpecSummary]) -> Value {
+    let avg_quality = average_quality(specs);
+    let metadata_score = percent_score(specs, |spec| !spec.tags.is_empty());
+    let requirement_score = percent_score(specs, |spec| spec.requirements.total > 0);
+    let deferred_total: u32 = specs
+        .iter()
+        .map(|spec| deferred_requirements(&spec.requirements))
+        .sum();
+    let cognitive_load = if specs.is_empty() {
+        0.0
+    } else {
+        (100.0 - (deferred_total as f64 / specs.len() as f64) * 8.0).max(0.0)
+    };
+
+    json!({
+        "scores": {
+            "visibility": bounded_score(avg_quality),
+            "consistency": bounded_score(metadata_score),
+            "control": bounded_score(requirement_score),
+            "error_prevention": bounded_score(average_values(&[avg_quality, requirement_score])),
+            "cognitive_load": bounded_score(cognitive_load),
+            "flexibility": bounded_score(percent_score(specs, |spec| spec.tier == "mvp" || spec.tier == "core")),
+            "aesthetic": bounded_score(average_values(&[avg_quality, metadata_score])),
+            "help": bounded_score(percent_score(specs, |spec| !spec.title.trim().is_empty()))
+        }
+    })
+}
+
+fn build_web_analysis_responsive(specs: &[SpecSummary]) -> Value {
+    let avg_quality = average_quality(specs);
+    json!({
+        "desktop": {"width": 1440, "status": if avg_quality >= 60.0 { "pass" } else { "warning" }},
+        "tablet": {"width": 768, "status": if avg_quality >= 70.0 { "pass" } else { "warning" }},
+        "mobile": {"width": 390, "status": if avg_quality >= 85.0 { "pass" } else { "warning" }}
+    })
+}
+
+fn build_web_analysis_issues(specs: &[SpecSummary]) -> Vec<Value> {
+    let missing_requirements = specs
+        .iter()
+        .filter(|spec| spec.requirements.total == 0)
+        .count();
+    let low_quality = specs
+        .iter()
+        .filter(|spec| spec.quality_score < 70.0)
+        .count();
+    let untagged = specs.iter().filter(|spec| spec.tags.is_empty()).count();
+    let mut issues = Vec::new();
+    if missing_requirements > 0 {
+        issues.push(json!({
+            "id": "WA-REQ-001",
+            "severity": "critical",
+            "title": "요구사항 없는 화면 후보",
+            "count": missing_requirements
+        }));
+    }
+    if low_quality > 0 {
+        issues.push(json!({
+            "id": "WA-WCAG-001",
+            "severity": if specs.iter().any(|spec| spec.quality_score < 50.0) { "critical" } else { "warning" },
+            "title": "WCAG 점수 낮음",
+            "count": low_quality
+        }));
+    }
+    if untagged > 0 {
+        issues.push(json!({
+            "id": "WA-IA-001",
+            "severity": "info",
+            "title": "화면 분류 태그 없음",
+            "count": untagged
+        }));
+    }
+    issues
+}
+
+struct JsonValueBuilder;
+
+impl JsonValueBuilder {
+    fn design_system(consistency: f64, checks: Vec<(&'static str, f64)>) -> Value {
+        json!({
+            "consistency_score": bounded_score(consistency),
+            "checks": checks
+                .into_iter()
+                .map(|(name, score)| {
+                    let score = bounded_score(score);
+                    json!({
+                        "name": name,
+                        "score": score,
+                        "status": if score >= 80.0 { "pass" } else if score >= 60.0 { "warning" } else { "fail" }
+                    })
+                })
+                .collect::<Vec<_>>()
+        })
+    }
+}
+
+fn average_quality(specs: &[SpecSummary]) -> f64 {
+    if specs.is_empty() {
+        0.0
+    } else {
+        specs.iter().map(|spec| spec.quality_score).sum::<f64>() / specs.len() as f64
+    }
+}
+
+fn average_values(values: &[f64]) -> f64 {
+    if values.is_empty() {
+        0.0
+    } else {
+        values.iter().sum::<f64>() / values.len() as f64
+    }
+}
+
+fn percent_score<F>(specs: &[SpecSummary], predicate: F) -> f64
+where
+    F: Fn(&SpecSummary) -> bool,
+{
+    if specs.is_empty() {
+        0.0
+    } else {
+        let matched = specs.iter().filter(|spec| predicate(spec)).count();
+        matched as f64 * 100.0 / specs.len() as f64
+    }
+}
+
+fn bounded_score(score: f64) -> f64 {
+    if score.is_finite() {
+        score.clamp(0.0, 100.0).round()
+    } else {
+        0.0
+    }
+}
+
+fn web_analysis_status_for_score(score: f64, requirement_count: u32) -> &'static str {
+    if requirement_count == 0 || score < 50.0 {
+        "fail"
+    } else if score >= 80.0 {
+        "pass"
+    } else {
+        "warning"
+    }
+}
+
+fn web_analysis_screen_type(spec: &SpecSummary) -> &'static str {
+    let tag_text = spec.tags.join(" ").to_lowercase();
+    if tag_text.contains("modal") || tag_text.contains("dialog") {
+        "Modal"
+    } else if tag_text.contains("panel") || tag_text.contains("widget") {
+        "Panel"
+    } else if spec.requirements.total > 5 {
+        "Flow"
+    } else {
+        "Page"
+    }
+}
+
+fn spec_domain(spec: &SpecSummary) -> String {
+    spec.tags
+        .first()
+        .filter(|tag| !tag.trim().is_empty())
+        .cloned()
+        .unwrap_or_else(|| spec.tier.clone())
 }
 
 fn deferred_requirements(requirements: &RequirementCounts) -> u32 {
@@ -758,6 +1021,132 @@ mod tests {
         assert_eq!(templates[1]["usage_count"], 1);
         assert_eq!(templates[2]["usage_count"], 1);
         assert_eq!(templates[3]["usage_count"], 1);
+    }
+
+    #[test]
+    fn build_web_analysis_wcg_returns_structured_level_summaries() {
+        let wcag = build_web_analysis_wcg(&[
+            spec(
+                "pass",
+                "Pass Spec",
+                "mvp",
+                "implemented",
+                "2026-06-11",
+                reqs(1, 1, 0, 0, 0),
+                92.0,
+                vec![],
+            ),
+            spec(
+                "partial",
+                "Partial Spec",
+                "core",
+                "review",
+                "2026-06-11",
+                reqs(1, 0, 1, 0, 0),
+                78.0,
+                vec![],
+            ),
+            spec(
+                "fail",
+                "Fail Spec",
+                "product",
+                "draft",
+                "2026-06-11",
+                reqs(0, 0, 0, 0, 0),
+                40.0,
+                vec![],
+            ),
+        ]);
+
+        assert_eq!(wcag["total"], 9);
+        assert_eq!(wcag["levels"]["AA"]["passed"], 1);
+        assert_eq!(wcag["levels"]["AA"]["partial"], 1);
+        assert_eq!(wcag["levels"]["AA"]["failed"], 1);
+    }
+
+    #[test]
+    fn build_web_analysis_issues_reflects_spec_data() {
+        let issues = build_web_analysis_issues(&[
+            spec(
+                "empty",
+                "Empty Spec",
+                "mvp",
+                "draft",
+                "2026-06-11",
+                reqs(0, 0, 0, 0, 0),
+                45.0,
+                vec![],
+            ),
+            spec(
+                "untagged",
+                "Untagged Spec",
+                "core",
+                "review",
+                "2026-06-11",
+                reqs(1, 0, 1, 0, 0),
+                72.0,
+                vec![],
+            ),
+        ]);
+
+        assert_eq!(issues[0]["id"], "WA-REQ-001");
+        assert_eq!(issues[0]["severity"], "critical");
+        assert_eq!(issues[1]["id"], "WA-WCAG-001");
+        assert_eq!(issues[1]["severity"], "critical");
+        assert_eq!(issues[2]["id"], "WA-IA-001");
+        assert_eq!(issues[2]["count"], 2);
+    }
+
+    #[test]
+    fn build_web_analysis_status_tracks_empty_and_report_ready_states() {
+        let empty = build_web_analysis_status(&[]);
+        assert_eq!(empty["selected_spec"], "no-specs");
+        assert_eq!(empty["stage"], "spec-selection");
+        assert_eq!(empty["steps"][0]["status"], "running");
+
+        let ready = build_web_analysis_status(&[spec(
+            "ready",
+            "Ready Spec",
+            "mvp",
+            "implemented",
+            "2026-06-11",
+            reqs(1, 1, 0, 0, 0),
+            91.0,
+            vec!["dashboard"],
+        )]);
+        assert_eq!(ready["selected_spec"], "ready");
+        assert_eq!(ready["stage"], "report");
+        assert_eq!(ready["steps"][5]["status"], "complete");
+    }
+
+    #[test]
+    fn build_web_analysis_screens_derives_type_and_status() {
+        let screens = build_web_analysis_screens(&[
+            spec(
+                "dialog",
+                "Dialog Spec",
+                "mvp",
+                "review",
+                "2026-06-11",
+                reqs(2, 1, 1, 0, 0),
+                82.0,
+                vec!["modal"],
+            ),
+            spec(
+                "risk",
+                "Risk Spec",
+                "core",
+                "draft",
+                "2026-06-11",
+                reqs(0, 0, 0, 0, 0),
+                42.0,
+                vec![],
+            ),
+        ]);
+
+        assert_eq!(screens[0]["type"], "Modal");
+        assert_eq!(screens[0]["status"], "pass");
+        assert_eq!(screens[1]["status"], "fail");
     }
 
     #[test]
