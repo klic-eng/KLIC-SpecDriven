@@ -16,6 +16,13 @@ describe('CircularProgress', () => {
     expect(svg.getAttribute('aria-label')).toBe('CPU Load 42.0%');
   });
 
+  it('uses a display label override for unavailable values', () => {
+    render(<CircularProgress value={0} label="CPU Load" valueLabel="--" />);
+    expect(screen.getByText('--')).toBeInTheDocument();
+    expect(screen.getByRole('img').getAttribute('aria-label')).toBe('CPU Load --');
+    expect(screen.queryByText('0.0%')).not.toBeInTheDocument();
+  });
+
   it('applies success color for values above 66', () => {
     const { container } = render(<CircularProgress value={80} label="OK" />);
     const circle = container.querySelector('circle[data-arc="progress"]') as SVGCircleElement;

@@ -235,6 +235,9 @@ function KnowledgeGraphSection() {
 
   const nodes = graphResponseToFlowNodes(graphData);
   const edges = graphResponseToFlowEdges(graphData);
+  const fallbackGaugeProps = sysIsFallback
+    ? { color: "var(--border-subtle)", valueLabel: "--" }
+    : {};
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -275,16 +278,19 @@ function KnowledgeGraphSection() {
           value={sysIsFallback ? 0 : sysData.memory_percent}
           label="메모리"
           subtitle={sysIsFallback ? "--" : `${sysData.memory_used_mb} / ${sysData.memory_total_mb} MB`}
+          {...fallbackGaugeProps}
         />
         <CircularProgress
           value={sysIsFallback ? 0 : sysData.cpu_percent}
           label="CPU"
           subtitle={sysIsFallback ? "--" : `${sysData.cpu_percent}%`}
+          {...fallbackGaugeProps}
         />
         <CircularProgress
           value={sysIsFallback ? 0 : Math.min(100, (sysData.network_mbps / 1000) * 100)}
           label="네트워크"
           subtitle={sysIsFallback ? "--" : `${sysData.network_mbps} Mbps`}
+          {...fallbackGaugeProps}
         />
       </section>
     </div>

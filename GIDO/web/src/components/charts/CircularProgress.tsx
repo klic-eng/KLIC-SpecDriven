@@ -9,6 +9,7 @@ interface CircularProgressProps {
   color?: string;
   showValue?: boolean;
   subtitle?: string;
+  valueLabel?: string;
 }
 
 function getColor(clampedValue: number): string {
@@ -26,10 +27,11 @@ export function CircularProgress({
   color,
   showValue = true,
   subtitle,
+  valueLabel,
 }: CircularProgressProps) {
   const clamped = Math.min(Math.max(value, 0), max);
   const percent = (clamped / max) * 100;
-  const percentLabel = formatPercent(percent);
+  const percentLabel = valueLabel ?? formatPercent(percent);
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (percent / 100) * circumference;

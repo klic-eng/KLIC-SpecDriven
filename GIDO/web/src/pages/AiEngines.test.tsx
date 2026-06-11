@@ -95,6 +95,17 @@ describe("AiEngines view — full-shot", () => {
     }
   });
 
+  it("does not render fallback resource gauges as zero percent", () => {
+    renderWithRouter("/engines");
+    const resourceSection = screen.getByLabelText("Resource Usage");
+
+    for (const gauge of GAUGES) {
+      expect(within(resourceSection).getByRole("img", { name: `${gauge} --` })).toBeTruthy();
+    }
+
+    expect(within(resourceSection).queryByText("0.0%")).toBeNull();
+  });
+
   it("renders engine config form with model, temperature, max tokens", () => {
     renderWithRouter("/engines");
     expect(screen.getByTestId("engine-config-form")).toBeTruthy();
