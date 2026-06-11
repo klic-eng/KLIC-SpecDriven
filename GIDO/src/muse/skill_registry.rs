@@ -119,8 +119,7 @@ impl SkillRegistry {
                 .file_path
                 .as_ref()
                 .ok_or_else(|| format!("no file_path for '{}'", name))?;
-            let raw = std::fs::read_to_string(path)
-                .map_err(|e| format!("read {}: {}", path.display(), e))?;
+            let raw = read_skill_file_no_follow(path)?;
             let (_, body) = parse_frontmatter(&raw)?;
             skill.content = body;
             skill.content_loaded = true;
@@ -165,6 +164,19 @@ impl SkillRegistry {
     pub fn base_dir(&self) -> &Path {
         &self.base_dir
     }
+}
+
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+fn read_skill_file_no_follow(path: &Path) -> Result<String, String> {
+    if !is_real_file(path) {
+        return Err(format!("skill file is not a real file: {}", path.display()));
+    }
+    std::fs::read_to_string(path).map_err(|e| format!("read {}: {}", path.display(), e))
 }
 
 /// Parse YAML frontmatter (between --- markers) from SKILL.md content.
@@ -280,5 +292,31 @@ mod tests {
         assert!(reg.unregister("muse-skills:rust-error-handling"));
         assert_eq!(reg.count(), 0);
         assert!(!reg.unregister("nonexistent"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn load_content_rejects_symlinked_skill_file() {
+        let dir = tempfile::TempDir::new().expect("temp dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside skill");
+        std::fs::write(outside.path(), sample_skill_md()).unwrap();
+        let link = dir.path().join("SKILL.md");
+        std::os::unix::fs::symlink(outside.path(), &link).unwrap();
+
+        let mut reg = SkillRegistry::new(dir.path());
+        reg.register(RegisteredSkill {
+            name: "muse-skills:linked".to_string(),
+            description: "linked".to_string(),
+            skill_type: "muse-generated".to_string(),
+            domain: "skills".to_string(),
+            confidence: 0.9,
+            occurrences: 1,
+            content: String::new(),
+            content_loaded: false,
+            file_path: Some(link),
+            created_at: String::new(),
+        });
+
+        assert!(reg.load_content("muse-skills:linked").is_err());
     }
 }
