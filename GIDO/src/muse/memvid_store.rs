@@ -182,7 +182,7 @@ impl MuseStore {
         let _seq = self.put_internal(&mut mem, uri, title, content, tags)?;
         memvid_commit_with_lock_retry(&mut mem)?;
 
-        let frame = mem.frame_by_uri(uri).map_err(|e| e.to_string())?;
+        let frame = retry_lock_busy_operation(|| mem.frame_by_uri(uri).map_err(|e| e.to_string()))?;
         let frame_id = frame.id;
         drop(mem); // Release inner lock before acquiring scope_index
 
