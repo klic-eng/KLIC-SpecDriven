@@ -4,7 +4,7 @@
 //! `img/GIDO-dashboard.md`. They intentionally derive from existing spec data
 //! so the UI has stable JSON contracts while deeper domain services evolve.
 
-use axum::{extract::Path, response::Json};
+use axum::{extract::Path, http::StatusCode, response::Json};
 use serde_json::{json, Value};
 
 use super::super::helpers::{count_sync_status, load_specs};
@@ -234,13 +234,8 @@ pub async fn copula_embeddings_export_handler() -> Json<Value> {
 }
 
 pub async fn projects_portfolio_handler() -> Json<Value> {
-    let projects = load_specs();
-    let mut domains = std::collections::BTreeMap::<String, u32>::new();
-    let mut statuses = std::collections::BTreeMap::<String, u32>::new();
-    for spec in &projects {
-        *domains.entry(spec.tier.clone()).or_default() += 1;
-        *statuses.entry(spec.status.clone()).or_default() += 1;
-    }
+    let projects = compute_projects().projects;
+    let (domains, statuses) = project_portfolio_counts(&projects);
     Json(json!({ "domains": domains, "statuses": statuses, "total": projects.len() }))
 }
 
@@ -294,22 +289,48 @@ fn project_team_resource_rows(projects: &[ProjectEntry]) -> Vec<Value> {
         .collect()
 }
 
-pub async fn project_detail_handler(Path(id): Path<String>) -> Json<Value> {
-    let project = load_specs()
-        .into_iter()
-        .find(|spec| spec.id == id)
-        .map(|spec| {
+fn project_portfolio_counts(
+    projects: &[ProjectEntry],
+) -> (
+    std::collections::BTreeMap<String, u32>,
+    std::collections::BTreeMap<String, u32>,
+) {
+    let mut domains = std::collections::BTreeMap::<String, u32>::new();
+    let mut statuses = std::collections::BTreeMap::<String, u32>::new();
+    for project in projects {
+        *domains.entry(project.domain.clone()).or_default() += 1;
+        *statuses.entry(project.status.clone()).or_default() += 1;
+    }
+    (domains, statuses)
+}
+
+fn project_detail_value(projects: &[ProjectEntry], id: &str) -> Option<Value> {
+    projects
+        .iter()
+        .find(|project| project.id == id)
+        .map(|project| {
             json!({
-                "id": spec.id,
-                "name": spec.title,
-                "domain": spec.tier,
-                "progress": spec.quality_score,
-                "status": spec.status,
-                "requirements": spec.requirements.total
+                "id": project.id,
+                "name": project.name,
+                "domain": project.domain,
+                "progress": project.progress,
+                "team": project.team,
+                "status": project.status
             })
         })
-        .unwrap_or_else(|| json!({"id": id, "name": "Unknown Project", "status": "missing"}));
-    Json(json!({ "project": project }))
+}
+
+pub async fn project_detail_handler(Path(id): Path<String>) -> (StatusCode, Json<Value>) {
+    match project_detail_value(&compute_projects().projects, &id) {
+        Some(project) => (StatusCode::OK, Json(json!({ "project": project }))),
+        None => (
+            StatusCode::NOT_FOUND,
+            Json(json!({
+                "error": "project not found",
+                "project_id": id
+            })),
+        ),
+    }
 }
 
 pub async fn project_mutation_handler(Path(id): Path<String>) -> Json<Value> {
@@ -320,22 +341,22 @@ pub async fn project_mutation_handler(Path(id): Path<String>) -> Json<Value> {
 mod tests {
     use super::*;
 
-    fn project(id: &str, team: Vec<&str>) -> ProjectEntry {
+    fn project(id: &str, domain: &str, status: &str, team: Vec<&str>) -> ProjectEntry {
         ProjectEntry {
             id: id.to_string(),
             name: id.to_string(),
-            domain: "IT".to_string(),
+            domain: domain.to_string(),
             progress: 50,
             team: team.into_iter().map(str::to_string).collect(),
-            status: "active".to_string(),
+            status: status.to_string(),
         }
     }
 
     #[test]
     fn project_team_resource_rows_counts_project_assignments() {
         let rows = project_team_resource_rows(&[
-            project("alpha", vec![" Alice ", "Bob"]),
-            project("beta", vec!["Alice", ""]),
+            project("alpha", "IT", "active", vec![" Alice ", "Bob"]),
+            project("beta", "IT", "active", vec!["Alice", ""]),
         ]);
 
         assert_eq!(
@@ -349,6 +370,34 @@ mod tests {
 
     #[test]
     fn project_team_resource_rows_returns_empty_without_team_data() {
-        assert!(project_team_resource_rows(&[project("alpha", vec![])]).is_empty());
+        assert!(project_team_resource_rows(&[project("alpha", "IT", "active", vec![])]).is_empty());
+    }
+
+    #[test]
+    fn project_portfolio_counts_uses_project_domain_and_status() {
+        let (domains, statuses) = project_portfolio_counts(&[
+            project("alpha", "IT", "active", vec![]),
+            project("beta", "Finance", "draft", vec![]),
+            project("gamma", "IT", "draft", vec![]),
+        ]);
+
+        assert_eq!(domains.get("IT"), Some(&2));
+        assert_eq!(domains.get("Finance"), Some(&1));
+        assert_eq!(statuses.get("draft"), Some(&2));
+        assert_eq!(statuses.get("active"), Some(&1));
+    }
+
+    #[test]
+    fn project_detail_value_returns_metadata_backed_project() {
+        let detail = project_detail_value(
+            &[project("alpha", "Finance", "approved", vec!["Alice"])],
+            "alpha",
+        )
+        .expect("project should exist");
+
+        assert_eq!(detail["id"], "alpha");
+        assert_eq!(detail["domain"], "Finance");
+        assert_eq!(detail["team"], json!(["Alice"]));
+        assert_eq!(project_detail_value(&[], "missing"), None);
     }
 }
