@@ -12,13 +12,13 @@ pub struct DocsIndexer;
 impl DocsIndexer {
     pub fn index(base_dir: &Path) -> Result<(Vec<CopulaNode>, Vec<CopulaEdge>), String> {
         let docs_dir = base_dir.join("docs").join("plans");
-        if !docs_dir.exists() {
+        if !path_exists_no_follow(&docs_dir) {
             // Try relative to project root
             let alt = base_dir
                 .parent()
                 .map(|p| p.join("docs").join("plans"))
                 .unwrap_or_else(|| docs_dir.clone());
-            if alt.exists() {
+            if path_exists_no_follow(&alt) {
                 return Self::scan_dir(&alt);
             }
             return Ok((vec![], vec![]));
@@ -27,6 +27,13 @@ impl DocsIndexer {
     }
 
     fn scan_dir(dir: &Path) -> Result<(Vec<CopulaNode>, Vec<CopulaEdge>), String> {
+        if !is_real_dir(dir) {
+            return Err(format!(
+                "Docs path is not a real directory: {}",
+                dir.display()
+            ));
+        }
+
         let mut nodes = Vec::new();
         let now = chrono::Utc::now().to_rfc3339();
 
@@ -36,6 +43,9 @@ impl DocsIndexer {
             let path = entry.path();
             if path.extension().map(|e| e != "md").unwrap_or(true) {
                 continue;
+            }
+            if !entry.file_type().map(|ft| ft.is_file()).unwrap_or(false) {
+                return Err(format!("Doc path is not a real file: {}", path.display()));
             }
 
             let content = std::fs::read_to_string(&path)
@@ -160,6 +170,16 @@ impl DocsIndexer {
     }
 }
 
+fn path_exists_no_follow(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_dir())
+        .unwrap_or(false)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -213,6 +233,34 @@ mod tests {
         let (nodes, edges) = DocsIndexer::index(dir.path()).unwrap();
         assert!(nodes.is_empty());
         assert!(edges.is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn index_rejects_symlinked_docs_dir() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let outside = tempfile::TempDir::new().unwrap();
+        let outside_docs = outside.path().join("plans");
+        std::fs::create_dir_all(&outside_docs).unwrap();
+        std::fs::write(outside_docs.join("outside.md"), "# Outside\n\nPlan.").unwrap();
+        let docs_parent = dir.path().join("docs");
+        std::fs::create_dir_all(&docs_parent).unwrap();
+        std::os::unix::fs::symlink(&outside_docs, docs_parent.join("plans")).unwrap();
+
+        assert!(DocsIndexer::index(dir.path()).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn index_rejects_symlinked_doc_file() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let docs_dir = dir.path().join("docs").join("plans");
+        std::fs::create_dir_all(&docs_dir).unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(outside.path(), "# Outside\n\nPlan.").unwrap();
+        std::os::unix::fs::symlink(outside.path(), docs_dir.join("outside.md")).unwrap();
+
+        assert!(DocsIndexer::index(dir.path()).is_err());
     }
 
     #[test]
