@@ -3,7 +3,7 @@
 use chrono::Local;
 use colored::Colorize;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Component, Path, PathBuf};
 
 use super::types::{CodeType, GenerationItem, GenerationPlan, GenerationResult};
 use gido::mapping::{normalize_mapping_file_path, MappingEntry, MappingManager};
@@ -20,7 +20,7 @@ pub fn execute_generation(
     let mut all_generated_files = Vec::new(); // Track all generated files
 
     for item in &plan.items {
-        let file_path = PathBuf::from(output_dir).join(&item.file_path);
+        let file_path = safe_generation_file_path(Path::new(output_dir), &item.file_path)?;
 
         // 디렉토리 생성
         if let Some(parent) = file_path.parent() {
@@ -72,6 +72,24 @@ pub fn execute_generation(
         match_rate_after: 0.0,
         iterations: 1,
     })
+}
+
+fn safe_generation_file_path(output_dir: &Path, file_path: &str) -> Result<PathBuf, String> {
+    let trimmed = file_path.trim();
+    if trimmed.is_empty() || trimmed.contains('\\') || trimmed.chars().any(char::is_control) {
+        return Err(format!("유효하지 않은 생성 파일 경로입니다: {}", file_path));
+    }
+
+    let relative = PathBuf::from(trimmed);
+    if relative.is_absolute()
+        || relative
+            .components()
+            .any(|component| !matches!(component, Component::Normal(_)))
+    {
+        return Err(format!("유효하지 않은 생성 파일 경로입니다: {}", file_path));
+    }
+
+    Ok(output_dir.join(relative))
 }
 
 /// Update mapping file with generated code files
@@ -478,5 +496,33 @@ mod tests {
                 "generated code contained {fixme_marker}:\n{code}"
             );
         }
+    }
+
+    #[test]
+    fn safe_generation_file_path_rejects_unsafe_paths() {
+        let output_dir = Path::new("/tmp/out");
+
+        for file_path in [
+            "",
+            ".",
+            "..",
+            "../outside.rs",
+            "src/../../outside.rs",
+            "/tmp/outside.rs",
+            r"src\main.rs",
+        ] {
+            assert!(safe_generation_file_path(output_dir, file_path).is_err());
+        }
+    }
+
+    #[test]
+    fn safe_generation_file_path_accepts_nested_relative_paths() {
+        assert_eq!(
+            safe_generation_file_path(Path::new("/tmp/out"), "tests/user_auth_test.rs")
+                .expect("safe relative path"),
+            Path::new("/tmp/out")
+                .join("tests")
+                .join("user_auth_test.rs")
+        );
     }
 }
