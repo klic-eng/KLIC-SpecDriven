@@ -14,6 +14,8 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 
+use crate::commands::spec::helpers::safe_spec_dir_path;
+
 const REQUIREMENT_ID_PATTERN: &str = r"\*\*((G-(FUN|OPS|BIZ|DAT)|REQ|NFR|BIZ|DATA)-[A-Z0-9-]+)\*\*";
 
 fn compile_diff_regex(pattern: &str) -> Result<regex::Regex, regex::Error> {
@@ -77,7 +79,7 @@ fn handle_show(name: &str, base: &str, color: bool) -> Result<(), String> {
         "═══════════════════════════════════════════════".cyan()
     );
 
-    let spec_dir = crate::gido_paths::specs_dir().join(name);
+    let spec_dir = diff_spec_dir_path(name)?;
     if !spec_dir.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", name));
     }
@@ -91,10 +93,7 @@ fn handle_show(name: &str, base: &str, color: bool) -> Result<(), String> {
     }
 
     // Git diff 실행
-    let spec_path = crate::gido_paths::specs_dir()
-        .join(name)
-        .to_string_lossy()
-        .to_string();
+    let spec_path = spec_dir.to_string_lossy().to_string();
     let color_arg = if color {
         "--color=always"
     } else {
@@ -229,10 +228,7 @@ fn handle_history(name: Option<&str>, limit: usize) -> Result<(), String> {
 
     let path = if let Some(n) = name {
         println!("\n  {} 스펙: {}", "📜".cyan(), n.bold());
-        crate::gido_paths::specs_dir()
-            .join(n)
-            .to_string_lossy()
-            .to_string()
+        diff_spec_dir_path(n)?.to_string_lossy().to_string()
     } else {
         println!("\n  {} 전체 스펙", "📜".cyan());
         crate::gido_paths::specs_dir().to_string_lossy().to_string()
@@ -383,8 +379,7 @@ fn get_changed_specs(base: &str) -> Result<Vec<String>, String> {
 
 /// 요구사항 변경 분석
 fn analyze_requirement_changes(name: &str, base: &str) -> Result<(), String> {
-    let req_path = crate::gido_paths::specs_dir()
-        .join(name)
+    let req_path = diff_spec_dir_path(name)?
         .join("requirements.md")
         .to_string_lossy()
         .to_string();
@@ -437,6 +432,11 @@ fn analyze_requirement_changes(name: &str, base: &str) -> Result<(), String> {
     Ok(())
 }
 
+fn diff_spec_dir_path(name: &str) -> Result<PathBuf, String> {
+    safe_spec_dir_path(&crate::gido_paths::specs_dir(), name)
+        .map_err(|_| format!("유효하지 않은 스펙 이름입니다: {}", name))
+}
+
 /// 파일에서 요구사항 ID 추출
 fn extract_req_ids(path: &str) -> Vec<String> {
     let content = fs::read_to_string(path).unwrap_or_default();
@@ -471,5 +471,12 @@ mod tests {
         let ids = extract_req_ids_from_content("**G-FUN-AUTH-001**\n**REQ-002**\nplain");
 
         assert_eq!(ids, vec!["G-FUN-AUTH-001", "REQ-002"]);
+    }
+
+    #[test]
+    fn diff_spec_dir_path_rejects_traversal_names() {
+        for spec_name in ["", "../outside", "spec/../../outside", "/tmp/outside"] {
+            assert!(diff_spec_dir_path(spec_name).is_err());
+        }
     }
 }
