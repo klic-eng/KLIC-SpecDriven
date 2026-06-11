@@ -3,6 +3,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use super::helpers::safe_skill_child_path;
 use super::registry::SkillRegistry;
 
 /// 스킬 설치 (순수 Rust 구현 - Node.js/npm 의존성 없음)
@@ -96,7 +97,7 @@ pub fn handle_install(
         fs::create_dir_all(&skills_dest)
             .map_err(|e| format!("skills/ 디렉토리 생성 실패: {}", e))?;
 
-        let link_path = skills_dest.join(name);
+        let link_path = safe_skill_child_path(&skills_dest, name)?;
 
         // 기존 링크/디렉토리 제거
         if link_path.exists() || link_path.is_symlink() {
@@ -137,7 +138,7 @@ pub fn handle_install(
         // 1. commands/ 복사
         let commands_src = src.join("commands");
         if commands_src.exists() {
-            let commands_dest = target_dir.join("commands").join(name);
+            let commands_dest = safe_skill_child_path(&target_dir.join("commands"), name)?;
             copy_dir_with_path_replacement(&commands_src, &commands_dest, path_prefix)?;
             println!("  ✅ commands/{} 설치됨", name);
         }
@@ -149,7 +150,7 @@ pub fn handle_install(
         for root_name in skill_root_names {
             let skill_root_src = src.join(root_name);
             if skill_root_src.exists() && skill_root_src.is_dir() {
-                let skill_root_dest = target_dir.join(root_name);
+                let skill_root_dest = safe_skill_child_path(&target_dir, root_name)?;
                 copy_dir_with_path_replacement(&skill_root_src, &skill_root_dest, path_prefix)?;
                 println!("  ✅ {} 설치됨", root_name);
                 break;
@@ -430,15 +431,14 @@ pub fn handle_uninstall(name: &str, force: bool) -> Result<(), String> {
     println!();
 
     // 스킬 관련 파일/디렉토리 제거
-    let dirs_to_remove = [
-        format!("commands/{}", name),
-        format!("skills/{}", name),
-        name.to_string(), // get-shit-done 같은 루트 디렉토리
+    let paths_to_remove = [
+        safe_skill_child_path(&target_dir.join("commands"), name)?,
+        safe_skill_child_path(&target_dir.join("skills"), name)?,
+        safe_skill_child_path(&target_dir, name)?, // get-shit-done 같은 루트 디렉토리
     ];
 
     let mut removed = 0;
-    for dir in dirs_to_remove {
-        let path = target_dir.join(&dir);
+    for path in paths_to_remove {
         if path.exists() {
             match fs::remove_dir_all(&path) {
                 Ok(()) => {

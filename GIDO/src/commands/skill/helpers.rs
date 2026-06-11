@@ -3,6 +3,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::commands::spec::helpers::safe_spec_dir_path;
+
 /// 코어 명령어 정의 (내장)
 pub const CORE_COMMANDS: &[(&str, &str)] = &[
     ("spec", "EARS+RFC2119 스펙 생성/검증"),
@@ -15,6 +17,10 @@ pub const CORE_COMMANDS: &[(&str, &str)] = &[
     ("ci", "CI/CD 통합"),
     ("lsp", "LSP 서버"),
 ];
+
+pub fn safe_skill_child_path(base: &Path, name: &str) -> Result<PathBuf, String> {
+    safe_spec_dir_path(base, name).map_err(|_| format!("유효하지 않은 스킬 이름입니다: {}", name))
+}
 
 /// 설치 스크립트 탐색
 pub fn find_install_script(path: &str) -> Option<String> {
@@ -145,4 +151,18 @@ pub fn extract_skill_description(path: &Path) -> String {
         .and_then(|n| n.to_str())
         .unwrap_or("unknown");
     format!("{} 스킬", name.replace('-', " "))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn safe_skill_child_path_rejects_traversal_names() {
+        let dir = tempfile::tempdir().unwrap();
+
+        for name in ["", "../outside", "skill/../../outside", "/tmp/outside"] {
+            assert!(safe_skill_child_path(dir.path(), name).is_err());
+        }
+    }
 }

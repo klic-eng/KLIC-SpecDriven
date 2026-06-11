@@ -4,7 +4,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::helpers::{
-    extract_skill_description, find_install_script, scan_skill_commands, CORE_COMMANDS,
+    extract_skill_description, find_install_script, safe_skill_child_path, scan_skill_commands,
+    CORE_COMMANDS,
 };
 use super::registry::SkillRegistry;
 use super::types::SkillEntry;
@@ -911,14 +912,13 @@ fn reinstall_skill(name: &str, entry: &SkillEntry) -> Result<(), String> {
     };
 
     // 스킬 관련 파일 제거
-    let dirs_to_remove = [
-        format!("commands/{}", name),
-        format!("skills/{}", name),
-        name.to_string(),
+    let paths_to_remove = [
+        safe_skill_child_path(&target_dir.join("commands"), name)?,
+        safe_skill_child_path(&target_dir.join("skills"), name)?,
+        safe_skill_child_path(&target_dir, name)?,
     ];
 
-    for dir in dirs_to_remove {
-        let path = target_dir.join(&dir);
+    for path in paths_to_remove {
         if path.is_symlink() || path.exists() {
             fs::remove_dir_all(&path).ok();
         }
@@ -933,7 +933,7 @@ fn reinstall_skill(name: &str, entry: &SkillEntry) -> Result<(), String> {
         // 심볼릭 링크
         let skills_dest = target_dir.join("skills");
         fs::create_dir_all(&skills_dest).ok();
-        let link_path = skills_dest.join(name);
+        let link_path = safe_skill_child_path(&skills_dest, name)?;
 
         // 기존 링크 제거
         if link_path.exists() || link_path.is_symlink() {
@@ -953,7 +953,7 @@ fn reinstall_skill(name: &str, entry: &SkillEntry) -> Result<(), String> {
         // 복사 (install.rs 로직 호출하거나 간소화 버전)
         let commands_src = src.join("commands");
         if commands_src.exists() {
-            let commands_dest = target_dir.join("commands").join(name);
+            let commands_dest = safe_skill_child_path(&target_dir.join("commands"), name)?;
             copy_dir_recursive(&commands_src, &commands_dest)?;
         }
     }
