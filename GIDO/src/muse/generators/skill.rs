@@ -17,7 +17,7 @@ impl SkillGenerator {
         Self { use_llm: false }
     }
 
-    /// LLM 사용 생성기
+    /// LLM 사용 요청 생성기. 현재는 재현 가능한 로컬 템플릿을 생성하고 모드를 표시한다.
     pub fn with_llm() -> Self {
         Self { use_llm: true }
     }
@@ -161,6 +161,16 @@ Edit this file to customize the skill for your needs.
             }
         )
     }
+
+    fn generate_skill_content(&self, name: &str, pattern: &AnalyzerResult) -> String {
+        let mut content = self.generate_skill_template(name, pattern);
+        if self.use_llm {
+            content.push_str(
+                "\n## Generation Mode\n\nLLM enhancement was requested; GIDO used the deterministic local template for reproducible offline generation.\n",
+            );
+        }
+        content
+    }
 }
 
 impl Default for SkillGenerator {
@@ -172,12 +182,7 @@ impl Default for SkillGenerator {
 impl Generator for SkillGenerator {
     fn generate(&self, pattern: &AnalyzerResult) -> Vec<Suggestion> {
         let skill_name = self.infer_skill_name(pattern);
-        let content = if self.use_llm {
-            // TODO: LLM으로 개선된 스킬 생성 (Task 4)
-            self.generate_skill_template(&skill_name, pattern)
-        } else {
-            self.generate_skill_template(&skill_name, pattern)
-        };
+        let content = self.generate_skill_content(&skill_name, pattern);
 
         vec![Suggestion::new(
             SuggestionType::Skill,
@@ -243,5 +248,25 @@ mod tests {
             generator.infer_skill_name(&pattern),
             "CompilationError Handling Skill"
         );
+    }
+
+    #[test]
+    fn with_llm_records_deterministic_generation_mode() {
+        let generator = SkillGenerator::with_llm();
+        let pattern = AnalyzerResult::PatternDetected {
+            pattern_id: "pat-001".to_string(),
+            confidence: 0.8,
+            description: "test workflow repeated".to_string(),
+        };
+
+        let suggestions = generator.generate(&pattern);
+
+        assert_eq!(suggestions.len(), 1);
+        assert!(suggestions[0]
+            .content
+            .contains("LLM enhancement was requested"));
+        assert!(suggestions[0]
+            .content
+            .contains("deterministic local template"));
     }
 }
