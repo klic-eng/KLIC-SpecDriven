@@ -30,7 +30,8 @@ export function FixPreview({ issue, onClose, onApply }: FixPreviewProps) {
           <button
             onClick={onClose}
             className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
-           aria-label="button">
+            aria-label="수정 미리보기 닫기"
+          >
             <X className="w-5 h-5 text-gray-500" />
           </button>
         </div>
@@ -132,7 +133,7 @@ export function FixPreview({ issue, onClose, onApply }: FixPreviewProps) {
           <button
             onClick={onClose}
             className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
-           aria-label="button">
+          >
             닫기
           </button>
           {onApply && (
@@ -144,7 +145,7 @@ export function FixPreview({ issue, onClose, onApply }: FixPreviewProps) {
                   ? 'bg-blue-500 hover:bg-blue-600 text-white'
                   : 'bg-purple-500 hover:bg-purple-600 text-white'
               )}
-             aria-label="button">
+            >
               {issue.auto_fixable ? '자동 수정 적용' : 'LLM으로 생성'}
             </button>
           )}
