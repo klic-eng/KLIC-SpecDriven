@@ -351,16 +351,92 @@ pub async fn mock_agent_response(request: &AgentRequest) -> AgentResponse {
 
 /// 컨텍스트에서 리스크 추출 (Reducer용)
 fn extract_risks_from_context(context: &str) -> Vec<String> {
-    // TODO: 추후 LLM으로 실제 분석
-    // 현재는 하드코딩된 리스크 반환
-    if !context.is_empty() {
-        vec![
-            "기술 부채".to_string(),
-            "시장 타이밍 부적".to_string(),
-            "리소스 고갈".to_string(),
-        ]
-    } else {
-        vec!["일반적 리스크".to_string()]
+    if context.trim().is_empty() {
+        return vec!["일반적 리스크".to_string()];
+    }
+
+    let context = context.to_lowercase();
+    let mut risks = Vec::new();
+
+    if has_any(
+        &context,
+        &[
+            "기술 부채",
+            "technical debt",
+            "레거시",
+            "legacy",
+            "복잡도",
+            "아키텍처",
+        ],
+    ) {
+        push_risk(&mut risks, "기술 부채");
+    }
+
+    if has_any(
+        &context,
+        &[
+            "보안",
+            "security",
+            "취약",
+            "개인정보",
+            "secret",
+            "credential",
+        ],
+    ) {
+        push_risk(&mut risks, "보안 취약점");
+    }
+
+    if has_any(
+        &context,
+        &[
+            "품질",
+            "quality",
+            "테스트",
+            "coverage",
+            "clippy",
+            "lint",
+            "ci/cd",
+        ],
+    ) {
+        push_risk(&mut risks, "품질 검증 실패");
+    }
+
+    if has_any(
+        &context,
+        &[
+            "리소스",
+            "resource",
+            "인력",
+            "예산",
+            "budget",
+            "일정",
+            "schedule",
+        ],
+    ) {
+        push_risk(&mut risks, "리소스 고갈");
+    }
+
+    if has_any(
+        &context,
+        &["시장", "market", "타이밍", "경쟁", "deadline", "출시"],
+    ) {
+        push_risk(&mut risks, "시장 타이밍 부적");
+    }
+
+    if risks.is_empty() {
+        risks.push("요구사항 불확실성".to_string());
+    }
+
+    risks
+}
+
+fn has_any(text: &str, needles: &[&str]) -> bool {
+    needles.iter().any(|needle| text.contains(needle))
+}
+
+fn push_risk(risks: &mut Vec<String>, risk: &str) {
+    if !risks.iter().any(|existing| existing == risk) {
+        risks.push(risk.to_string());
     }
 }
 
@@ -741,7 +817,9 @@ fn format_execution_plan(_strategies: &[Strategy], domino: &FirstDomino) -> Stri
 
 #[cfg(test)]
 mod tests {
-    use super::{agent_cache_capacity, recover_mutex_guard, AGENT_CACHE_CAPACITY};
+    use super::{
+        agent_cache_capacity, extract_risks_from_context, recover_mutex_guard, AGENT_CACHE_CAPACITY,
+    };
     use std::sync::{Arc, Mutex};
 
     #[test]
@@ -763,5 +841,35 @@ mod tests {
 
         let value = recover_mutex_guard(cache.lock());
         assert_eq!(*value, 2);
+    }
+
+    #[test]
+    fn extract_risks_returns_general_risk_for_empty_context() {
+        assert_eq!(extract_risks_from_context("  "), vec!["일반적 리스크"]);
+    }
+
+    #[test]
+    fn extract_risks_matches_context_keywords_in_stable_order() {
+        let risks = extract_risks_from_context(
+            "레거시 기술 부채가 있고 보안 취약점과 예산 부족, 출시 deadline 위험이 있다",
+        );
+
+        assert_eq!(
+            risks,
+            vec![
+                "기술 부채",
+                "보안 취약점",
+                "리소스 고갈",
+                "시장 타이밍 부적"
+            ]
+        );
+    }
+
+    #[test]
+    fn extract_risks_uses_uncertainty_when_no_keyword_matches() {
+        assert_eq!(
+            extract_risks_from_context("새로운 사용자 요청을 검토한다"),
+            vec!["요구사항 불확실성"]
+        );
     }
 }
