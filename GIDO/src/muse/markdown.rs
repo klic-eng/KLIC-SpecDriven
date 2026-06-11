@@ -159,19 +159,14 @@ impl MarkdownStorage {
 
     fn ensure_muse_dir(&self) -> Result<PathBuf, String> {
         let dir = self.muse_dir();
-        fs::create_dir_all(&dir).map_err(|e| format!("Failed to create muse directory: {}", e))?;
-        if !is_real_dir(&dir) {
-            return Err(format!(
-                "MUSE path is not a real directory: {}",
-                dir.display()
-            ));
-        }
-
+        ensure_real_dir(&dir)?;
         Ok(dir)
     }
 
     fn existing_markdown_file_path(&self, md_type: MarkdownType) -> Result<PathBuf, String> {
-        let path = self.muse_dir().join(md_type.filename());
+        let dir = self.muse_dir();
+        require_real_dir(&dir)?;
+        let path = dir.join(md_type.filename());
         if !path_exists_no_follow(&path) {
             return Err(format!("{} does not exist", md_type.filename()));
         }
@@ -293,6 +288,44 @@ fn is_real_dir(path: &Path) -> bool {
     fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_dir())
 }
 
+fn parent_to_check(path: &Path) -> Option<&Path> {
+    path.parent()
+        .filter(|parent| !parent.as_os_str().is_empty() && *parent != path)
+}
+
+fn ensure_real_dir(path: &Path) -> Result<(), String> {
+    if let Some(parent) = parent_to_check(path) {
+        ensure_real_dir(parent)?;
+    }
+
+    if path_exists_no_follow(path) {
+        if is_real_dir(path) {
+            return Ok(());
+        }
+        return Err(format!(
+            "MUSE path is not a real directory: {}",
+            path.display()
+        ));
+    }
+
+    fs::create_dir(path).map_err(|e| format!("Failed to create muse directory: {}", e))
+}
+
+fn require_real_dir(path: &Path) -> Result<(), String> {
+    if let Some(parent) = parent_to_check(path) {
+        require_real_dir(parent)?;
+    }
+
+    if is_real_dir(path) {
+        Ok(())
+    } else {
+        Err(format!(
+            "MUSE path is not a real directory: {}",
+            path.display()
+        ))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -319,5 +352,18 @@ mod tests {
         assert!(storage
             .writable_markdown_file_path(MarkdownType::Memory)
             .is_err());
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn initialize_rejects_symlinked_gido_parent_dir() {
+        let root = tempfile::tempdir().expect("root dir");
+        let outside = tempfile::tempdir().expect("outside dir");
+        std::os::unix::fs::symlink(outside.path(), root.path().join(".gido"))
+            .expect("gido symlink");
+        let storage = MarkdownStorage::new(root.path());
+
+        assert!(storage.initialize().await.is_err());
+        assert!(!outside.path().join("muse").exists());
     }
 }
