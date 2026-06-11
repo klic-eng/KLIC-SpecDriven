@@ -826,7 +826,7 @@ mod tests {
 /// Doc comment
 pub fn hello_world() -> String { "hello".to_string() }
 
-pub async fn fetch_data() -> Result<Vec<u8>> { todo!() }
+pub async fn fetch_data() -> Result<Vec<u8>> { Ok(Vec::new()) }
 
 pub struct AppConfig {
     name: String,
