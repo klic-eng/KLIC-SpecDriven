@@ -183,14 +183,6 @@ export default function Overview() {
 
   const categoryData = useMemo(() => {
     const entries = Object.entries(dash.categories);
-    if (entries.length === 0) {
-      return [
-        { name: "IT", value: 5, color: "var(--brand-primary)" },
-        { name: "Public", value: 3, color: "var(--brand-accent)" },
-        { name: "Finance", value: 2, color: "var(--gido-purple)" },
-        { name: "Medical", value: 1, color: "var(--gido-orange)" },
-      ];
-    }
     return entries.map(([name, value], i) => ({
       name,
       value,
@@ -199,15 +191,6 @@ export default function Overview() {
   }, [dash.categories]);
 
   const recentData = useMemo<RecentSpec[]>(() => {
-    if (dash.recent_specs.length === 0) {
-      return [
-        { id: "S-001", name: "User Auth", status: "active", coverage: 92, updated: "2h ago" },
-        { id: "S-002", name: "Data Pipeline", status: "review", coverage: 78, updated: "4h ago" },
-        { id: "S-003", name: "API Gateway", status: "draft", coverage: 45, updated: "1d ago" },
-        { id: "S-004", name: "Payment", status: "active", coverage: 88, updated: "6h ago" },
-        { id: "S-005", name: "Notification", status: "closed", coverage: 100, updated: "3d ago" },
-      ];
-    }
     return dash.recent_specs.map((spec) => ({
       id: spec.id,
       name: spec.title,
@@ -249,13 +232,7 @@ export default function Overview() {
     { category: "A10", count: 0, warning: 0 },
   ];
 
-  const agentStatuses = enginesData.engines.length > 0
-    ? enginesData.engines
-    : [
-        { name: "Claude Agent", status: "running", uptime_seconds: 86400, last_activity: "now" },
-        { name: "GPT Agent", status: "running", uptime_seconds: 86400, last_activity: "now" },
-        { name: "Gemini Agent", status: "running", uptime_seconds: 43200, last_activity: "now" },
-      ];
+  const agentStatuses = enginesData.engines;
 
   // --- Right sidebar sections ---
   const globalSidebarSections = SidebarSections({
@@ -407,7 +384,7 @@ export default function Overview() {
                   <CircularProgress value={systemData.cpu_percent} label="CPU" size={110} />
                   <CircularProgress value={systemData.memory_percent} label="메모리" size={110} />
                   <CircularProgress value={31} label="디스크" size={110} />
-                  <DenseMetric label="네트워크" value={`${Math.round(systemData.network_mbps || 128)} Mbps`} />
+                  <DenseMetric label="네트워크" value={`${Math.round(systemData.network_mbps)} Mbps`} />
                 </div>
               </Panel>
             </section>
@@ -428,14 +405,20 @@ export default function Overview() {
 
           <Panel title="에이전트 상태">
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-              {agentStatuses.map((agent) => (
-                <div key={agent.name} className="rounded border p-3 text-xs" style={{ borderColor: "var(--border-default)" }}>
-                  <div className="font-semibold" style={{ color: "var(--text-primary)" }}>{agent.name}</div>
-                  <div className="mt-2" style={{ color: agent.status === "running" ? "var(--status-success)" : "var(--status-warning)" }}>
-                    {agent.status === "running" ? "ACTIVE" : agent.status.toUpperCase()}
+              {agentStatuses.length > 0 ? (
+                agentStatuses.map((agent) => (
+                  <div key={agent.name} className="rounded border p-3 text-xs" style={{ borderColor: "var(--border-default)" }}>
+                    <div className="font-semibold" style={{ color: "var(--text-primary)" }}>{agent.name}</div>
+                    <div className="mt-2" style={{ color: agent.status === "running" ? "var(--status-success)" : "var(--status-warning)" }}>
+                      {agent.status === "running" ? "ACTIVE" : agent.status.toUpperCase()}
+                    </div>
                   </div>
+                ))
+              ) : (
+                <div className="col-span-full rounded border p-3 text-xs" style={{ borderColor: "var(--border-default)", color: "var(--text-muted)" }}>
+                  에이전트 상태 데이터 없음
                 </div>
-              ))}
+              )}
             </div>
           </Panel>
         </section>

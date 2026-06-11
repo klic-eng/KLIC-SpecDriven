@@ -78,6 +78,13 @@ describe("Overview page — full-shot", () => {
     expect(screen.getByText("운영 센터")).toBeTruthy();
   });
 
+  it("does not render synthetic fallback records when API data is empty", () => {
+    renderOverview();
+    expect(screen.queryByText("User Auth")).toBeNull();
+    expect(screen.queryByText("Claude Agent")).toBeNull();
+    expect(screen.getByText("에이전트 상태 데이터 없음")).toBeTruthy();
+  });
+
   it("does not show clear-focus button when no spec focused", () => {
     renderOverview();
     expect(screen.queryByTestId("clear-focus-btn")).toBeNull();
