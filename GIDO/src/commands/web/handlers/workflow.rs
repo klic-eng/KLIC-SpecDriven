@@ -84,6 +84,11 @@ pub struct TriggerResponse {
     pub redirect_url: Option<String>,
 }
 
+#[derive(Deserialize)]
+struct WorkflowMetadataFile {
+    owner: Option<String>,
+}
+
 #[derive(Debug)]
 pub enum TriggerError {
     SpecNotFound,
@@ -192,7 +197,7 @@ fn compute_workflow_items() -> WorkflowItemsResponse {
                 id: spec.id.clone(),
                 name: spec.title.clone(),
                 stage,
-                assignee: String::new(),
+                assignee: read_spec_owner(&spec.id).unwrap_or_default(),
                 status: spec.status.clone(),
                 duration_hours: 2.0,
             }
@@ -417,6 +422,20 @@ fn round1(v: f64) -> f64 {
     (v * 10.0).round() / 10.0
 }
 
+fn read_spec_owner(spec_id: &str) -> Option<String> {
+    let specs_dir = find_specs_dir()?;
+    let content = std::fs::read_to_string(specs_dir.join(spec_id).join("metadata.json")).ok()?;
+    parse_spec_owner(&content)
+}
+
+fn parse_spec_owner(content: &str) -> Option<String> {
+    let file = serde_json::from_str::<WorkflowMetadataFile>(content).ok()?;
+    file.owner.and_then(|owner| {
+        let trimmed = owner.trim();
+        (!trimmed.is_empty()).then(|| trimmed.to_string())
+    })
+}
+
 pub fn apply_trigger(req: &TriggerRequest) -> Result<TriggerResponse, TriggerError> {
     let specs_dir = find_specs_dir().ok_or(TriggerError::SpecNotFound)?;
     apply_trigger_in_specs_dir(req, &specs_dir)
@@ -548,6 +567,20 @@ mod tests {
         // items come from load_specs() — just verify structure
         let json = serde_json::to_string(&items).unwrap();
         assert!(json.contains("items"));
+    }
+
+    #[test]
+    fn test_parse_spec_owner_reads_trimmed_owner() {
+        assert_eq!(
+            parse_spec_owner(r#"{ "owner": " acc0mplish " }"#),
+            Some("acc0mplish".to_string())
+        );
+    }
+
+    #[test]
+    fn test_parse_spec_owner_ignores_empty_or_invalid_owner() {
+        assert_eq!(parse_spec_owner(r#"{ "owner": " " }"#), None);
+        assert_eq!(parse_spec_owner("not json"), None);
     }
 
     #[test]
