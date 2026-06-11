@@ -186,7 +186,7 @@ export function SteeringPage() {
               <button
                 onClick={handleEdit}
                 className="inline-flex items-center gap-3 px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 transition-colors text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-1"
-               aria-label="button">
+              >
                 편집
               </button>
             ) : (
@@ -201,7 +201,7 @@ export function SteeringPage() {
                   onClick={handleSave}
                   disabled={saveStatus === 'saving'}
                   className="inline-flex items-center gap-3 px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 transition-colors text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-1"
-                 aria-label="button">
+                >
                   {saveStatus === 'saving' ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
@@ -217,7 +217,7 @@ export function SteeringPage() {
               disabled={generateMutation.isPending || !steering?.exists}
               className="inline-flex items-center gap-3 px-4 py-2 bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-50 transition-colors text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-1"
               title={!steering?.exists ? 'steering.md가 없습니다' : 'pre-steering.md 생성'}
-             aria-label="button">
+            >
               {generateMutation.isPending ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
@@ -362,7 +362,7 @@ export function SteeringPage() {
                 <button
                   onClick={handleEdit}
                   className="px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 transition-colors text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-1"
-                  aria-label="button">
+                >
                   새 Steering 문서 작성
                 </button>
               </div>

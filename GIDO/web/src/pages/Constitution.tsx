@@ -449,13 +449,13 @@ export function Constitution() {
                 <button
                   onClick={expandAll}
                   className="rounded-lg px-3 py-1.5 text-sm text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200 focus-visible:ring-2 focus-visible:ring-offset-1"
-                  aria-label="button">
+                >
                   모두 펼치기
                 </button>
                 <button
                   onClick={collapseAll}
                   className="rounded-lg px-3 py-1.5 text-sm text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200 focus-visible:ring-2 focus-visible:ring-offset-1"
-                  aria-label="button">
+                >
                   모두 접기
                 </button>
               </div>

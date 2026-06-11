@@ -145,7 +145,8 @@ export function AddMappingDialog({ isOpen, onClose }: AddMappingDialogProps) {
             <button
               onClick={onClose}
               className="p-1 rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-             aria-label="button">
+              aria-label="매핑 추가 닫기"
+            >
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -300,14 +301,14 @@ export function AddMappingDialog({ isOpen, onClose }: AddMappingDialogProps) {
                 type="button"
                 onClick={onClose}
                 className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-lg transition-colors"
-               aria-label="button">
+              >
                 취소
               </button>
               <button
                 type="submit"
                 className="px-5 py-2 bg-blue-500 text-white hover:bg-blue-600 rounded-lg disabled:opacity-50 transition-colors"
                 disabled={addMapping.isPending || !specId || !file}
-               aria-label="button">
+              >
                 {addMapping.isPending ? '추가 중...' : '매핑 추가'}
               </button>
             </div>

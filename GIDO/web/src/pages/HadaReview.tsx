@@ -209,7 +209,8 @@ function ReviewDetail({ review, onClose }: { review: HadaReview; onClose: () => 
         <button
           onClick={onClose}
           className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 focus-visible:ring-2 focus-visible:ring-offset-1"
-         aria-label="button">
+          aria-label="리뷰 상세 닫기"
+        >
           ✕
         </button>
       </div>
@@ -341,14 +342,14 @@ function CreateReviewForm({
             type="submit"
             disabled={isLoading}
             className="px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 transition disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-offset-1"
-           aria-label="button">
+          >
             {isLoading ? '생성 중...' : '생성'}
           </button>
           <button
             type="button"
             onClick={onCancel}
             className="px-4 py-2 border hover:bg-gray-50 dark:hover:bg-gray-700 transition focus-visible:ring-2 focus-visible:ring-offset-1"
-           aria-label="button">
+          >
             취소
           </button>
         </div>

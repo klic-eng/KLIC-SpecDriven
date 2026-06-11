@@ -105,7 +105,7 @@ export function SpecCreateModal({ isOpen, onClose }: Props) {
           <button
             onClick={handleClose}
             className="p-3 hover:bg-gray-100 dark:hover:bg-gray-700 rounded focus-visible:ring-2 focus-visible:ring-offset-1"
-           aria-label="button">
+           aria-label="스펙 생성 닫기">
             <X className="w-5 h-5 text-gray-500" />
           </button>
         </div>
@@ -226,15 +226,13 @@ export function SpecCreateModal({ isOpen, onClose }: Props) {
           <button
             type="button"
             onClick={handleClose}
-            className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
-           aria-label="button">
+            className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors">
             취소
           </button>
           <button
             onClick={handleSubmit}
             disabled={createMutation.isPending}
-            className="px-4 py-2 text-sm font-medium text-white bg-blue-500 hover:bg-blue-600 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-           aria-label="button">
+            className="px-4 py-2 text-sm font-medium text-white bg-blue-500 hover:bg-blue-600 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
             {createMutation.isPending ? (
               <>
                 <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />

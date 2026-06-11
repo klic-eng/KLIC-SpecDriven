@@ -187,7 +187,7 @@ export function AutoFix() {
               <button
                 onClick={handleGenerate}
                 className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-               aria-label="button">
+              >
                 <Wand2 className="w-4 h-4" />
                 LLM 생성 ({selectedIssues.size})
               </button>
@@ -196,7 +196,7 @@ export function AutoFix() {
                 onClick={handleApply}
                 disabled={applyMutation.isPending || generateMutation.isPending || autoFixableSelected === 0}
                 className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-               aria-label="button">
+              >
                 <Play className="w-4 h-4" />
                 적용 ({autoFixableSelected.length}/{selectedIssues.size})
               </button>
