@@ -130,6 +130,24 @@ pub struct InstinctStore {
     base_dir: std::path::PathBuf,
 }
 
+fn is_safe_instinct_file_stem(id: &str) -> bool {
+    !id.is_empty()
+        && id != "."
+        && id != ".."
+        && !id.contains('/')
+        && !id.contains('\\')
+        && !id.contains("..")
+        && !id.chars().any(char::is_control)
+}
+
+fn safe_instinct_file_path(base_dir: &Path, id: &str) -> Result<std::path::PathBuf, String> {
+    if !is_safe_instinct_file_stem(id) {
+        return Err(format!("Unsafe instinct id: {}", id));
+    }
+
+    Ok(base_dir.join("personal").join(format!("{}.json", id)))
+}
+
 impl InstinctStore {
     /// 새 저장소 생성
     pub fn new(base_dir: &Path) -> Self {
@@ -151,7 +169,7 @@ impl InstinctStore {
             .map_err(|e| format!("Failed to create instincts dir: {}", e))?;
 
         // 파일 경로
-        let file_path = personal_dir.join(format!("{}.json", instinct.id));
+        let file_path = safe_instinct_file_path(&self.base_dir, &instinct.id)?;
 
         // JSON 파일 저장
         let json = instinct.to_json()?;
@@ -161,7 +179,7 @@ impl InstinctStore {
 
     /// 본능 로드
     pub fn load(&self, id: &str) -> Result<Instinct, String> {
-        let file_path = self.base_dir.join("personal").join(format!("{}.json", id));
+        let file_path = safe_instinct_file_path(&self.base_dir, id)?;
 
         let json = std::fs::read_to_string(&file_path)
             .map_err(|e| format!("Failed to read instinct file: {}", e))?;
@@ -270,7 +288,7 @@ impl InstinctStore {
 
     /// 본능 삭제
     pub fn delete(&self, id: &str) -> Result<(), String> {
-        let file_path = self.base_dir.join("personal").join(format!("{}.json", id));
+        let file_path = safe_instinct_file_path(&self.base_dir, id)?;
 
         std::fs::remove_file(&file_path)
             .map_err(|e| format!("Failed to delete instinct file: {}", e))
@@ -299,6 +317,36 @@ mod tests {
         let loaded = store.load("test-001").unwrap();
         assert_eq!(loaded.id, "test-001");
         assert_eq!(loaded.action, "Write tests first");
+    }
+
+    #[test]
+    fn test_instinct_store_rejects_path_like_ids() {
+        let temp_dir = TempDir::new().unwrap();
+        let base_dir = temp_dir.path().join("store");
+        let store = InstinctStore::new(&base_dir);
+
+        for id in [
+            "",
+            ".",
+            "..",
+            "../outside",
+            "nested/id",
+            r"nested\id",
+            "a..b",
+        ] {
+            let instinct = Instinct::new(
+                id.to_string(),
+                "testing".to_string(),
+                "Write tests first".to_string(),
+                0.8,
+            );
+
+            assert!(store.save(&instinct).is_err());
+            assert!(store.load(id).is_err());
+            assert!(store.delete(id).is_err());
+        }
+
+        assert!(!base_dir.join("outside.json").exists());
     }
 
     #[test]
