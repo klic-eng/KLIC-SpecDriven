@@ -5,6 +5,9 @@
 use clap::Subcommand;
 use colored::Colorize;
 use std::fs;
+use std::path::PathBuf;
+
+use crate::commands::spec::helpers::safe_spec_dir_path;
 
 /// Progress 액션
 #[derive(Subcommand, Clone)]
@@ -182,7 +185,7 @@ fn handle_spec(name: &str) -> Result<(), String> {
         "═══════════════════════════════════════════════".cyan()
     );
 
-    let spec_dir = crate::gido_paths::specs_dir().join(name);
+    let spec_dir = progress_spec_dir_path(name)?;
     if !spec_dir.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", name));
     }
@@ -376,5 +379,22 @@ fn truncate(s: &str, max_len: usize) -> String {
         s.to_string()
     } else {
         format!("{}...", s.chars().take(max_len - 3).collect::<String>())
+    }
+}
+
+fn progress_spec_dir_path(name: &str) -> Result<PathBuf, String> {
+    safe_spec_dir_path(&crate::gido_paths::specs_dir(), name)
+        .map_err(|_| format!("유효하지 않은 스펙 이름입니다: {}", name))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn progress_spec_dir_path_rejects_traversal_names() {
+        for spec_name in ["", "../outside", "spec/../../outside", "/tmp/outside"] {
+            assert!(progress_spec_dir_path(spec_name).is_err());
+        }
     }
 }
