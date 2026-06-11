@@ -7,11 +7,27 @@ use crate::gido_paths;
 use crate::muse::memvid_store::MuseStore;
 use std::collections::HashMap;
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 
 /// Generate unique context ID
 fn generate_id(layer: &str, index: usize) -> String {
     format!("ctx-{}-{:04x}", layer, index)
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    fs::symlink_metadata(path).is_ok_and(|metadata| metadata.is_dir())
+}
+
+fn read_real_file_to_string(path: &Path) -> io::Result<String> {
+    if !fs::symlink_metadata(path)?.is_file() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "expected regular file",
+        ));
+    }
+
+    fs::read_to_string(path)
 }
 
 /// Collect file structure context (Layer 1)
@@ -177,7 +193,7 @@ pub async fn collect_code_patterns(base_dir: &Path) -> Vec<ContextItem> {
 
     let mut scanned_any = false;
     for src_dir in src_candidates {
-        if src_dir.exists() {
+        if is_real_dir(&src_dir) {
             scan_rust_files_recursive(&src_dir, &mut patterns);
             scanned_any = true;
         }
@@ -247,20 +263,27 @@ fn scan_rust_files_recursive(
     dir: &Path,
     patterns: &mut HashMap<String, HashMap<String, Vec<String>>>,
 ) {
+    if !is_real_dir(dir) {
+        return;
+    }
+
     if let Ok(entries) = fs::read_dir(dir) {
         for entry in entries.flatten() {
             let path = entry.path();
+            let Ok(file_type) = entry.file_type() else {
+                continue;
+            };
 
-            if path.is_dir() {
+            if file_type.is_dir() {
                 // 하위 디렉토리 재귀 스캔 (target, node_modules 제외)
                 if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
                     if !["target", "node_modules", ".git", "dist"].contains(&name) {
                         scan_rust_files_recursive(&path, patterns);
                     }
                 }
-            } else if path.extension().is_some_and(|e| e == "rs") {
+            } else if file_type.is_file() && path.extension().is_some_and(|e| e == "rs") {
                 // 동기적으로 파일 분석 (async 컨텍스트 없이)
-                if let Ok(content) = fs::read_to_string(&path) {
+                if let Ok(content) = read_real_file_to_string(&path) {
                     analyze_rust_content_sync(&path, &content, patterns);
                 }
             }
@@ -791,6 +814,33 @@ mod tests {
 
         let claude_item = items.iter().find(|i| i.source.ends_with("CLAUDE.md"));
         assert!(claude_item.is_some());
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn test_collect_code_patterns_skips_symlinked_directories() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let src_dir = temp_dir.path().join("src");
+        fs::create_dir_all(&src_dir).unwrap();
+        fs::write(src_dir.join("real.rs"), "pub struct RealPattern {}\n").unwrap();
+
+        let outside_dir = tempfile::tempdir().unwrap();
+        fs::write(
+            outside_dir.path().join("secret.rs"),
+            "pub struct ExternalSecretPattern {}\n",
+        )
+        .unwrap();
+        std::os::unix::fs::symlink(outside_dir.path(), src_dir.join("linked")).unwrap();
+
+        let items = collect_code_patterns(temp_dir.path()).await;
+        let content = items
+            .iter()
+            .map(|item| item.content.as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
+
+        assert!(content.contains("RealPattern"));
+        assert!(!content.contains("ExternalSecretPattern"));
     }
 
     #[tokio::test]
