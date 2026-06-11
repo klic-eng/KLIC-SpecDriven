@@ -6,7 +6,7 @@
 use crate::gido_paths;
 use crate::muse::memvid_store::MuseStore;
 use crate::muse::scopes::ScopeRegistry;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// JSONL file → scope mapping for migration
 struct JsonlMapping {
@@ -87,12 +87,9 @@ pub async fn migrate_muse() -> Result<MigrationResult, String> {
 
     for mapping in JSONL_MAPPINGS {
         let jsonl_path = muse_dir.join(mapping.filename);
-        if !jsonl_path.exists() {
+        let Some(content) = read_jsonl_no_follow(&jsonl_path)? else {
             continue;
-        }
-
-        let content = std::fs::read_to_string(&jsonl_path)
-            .map_err(|e| format!("Failed to read {}: {e}", jsonl_path.display()))?;
+        };
 
         if content.trim().is_empty() {
             continue;
@@ -101,8 +98,7 @@ pub async fn migrate_muse() -> Result<MigrationResult, String> {
         let count = store.import_jsonl(&content, mapping.scope).await?;
 
         // Backup original
-        let bak_path = jsonl_path.with_extension("jsonl.bak");
-        let backed_up = std::fs::rename(&jsonl_path, &bak_path).is_ok();
+        let backed_up = backup_jsonl_no_follow(&jsonl_path)?;
 
         entries.push(MigrationEntry {
             filename: mapping.filename.to_string(),
@@ -141,6 +137,47 @@ pub async fn rollback_muse() -> Result<(), String> {
     }
 
     Ok(())
+}
+
+fn path_exists_no_follow(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+fn read_jsonl_no_follow(path: &Path) -> Result<Option<String>, String> {
+    if !path_exists_no_follow(path) {
+        return Ok(None);
+    }
+    if !is_real_file(path) {
+        return Err(format!("JSONL path is not a real file: {}", path.display()));
+    }
+    std::fs::read_to_string(path)
+        .map(Some)
+        .map_err(|e| format!("Failed to read {}: {e}", path.display()))
+}
+
+fn backup_jsonl_no_follow(path: &Path) -> Result<bool, String> {
+    if !path_exists_no_follow(path) {
+        return Ok(false);
+    }
+    if !is_real_file(path) {
+        return Err(format!("JSONL path is not a real file: {}", path.display()));
+    }
+
+    let bak_path = path.with_extension("jsonl.bak");
+    if path_exists_no_follow(&bak_path) && !is_real_file(&bak_path) {
+        return Err(format!(
+            "Backup path is not a real file: {}",
+            bak_path.display()
+        ));
+    }
+
+    Ok(std::fs::rename(path, &bak_path).is_ok())
 }
 
 #[cfg(test)]
@@ -200,5 +237,17 @@ mod tests {
 
         // Verify it has data
         assert!(store.frame_count().await.unwrap() > 0);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn read_jsonl_no_follow_rejects_symlinked_jsonl() {
+        let dir = TempDir::new().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(outside.path(), "{\"text\":\"outside\"}\n").unwrap();
+        let link = dir.path().join("observations.jsonl");
+        std::os::unix::fs::symlink(outside.path(), &link).unwrap();
+
+        assert!(read_jsonl_no_follow(&link).is_err());
     }
 }
