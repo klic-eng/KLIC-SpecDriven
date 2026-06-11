@@ -7,15 +7,6 @@ export interface OverviewPerformancePoint {
   quality: number;
 }
 
-export const OVERVIEW_PERFORMANCE_FALLBACK: OverviewPerformancePoint[] = [
-  { week: "W1", coverage: 62, tests: 45, quality: 71 },
-  { week: "W2", coverage: 68, tests: 52, quality: 74 },
-  { week: "W3", coverage: 71, tests: 58, quality: 78 },
-  { week: "W4", coverage: 75, tests: 61, quality: 82 },
-  { week: "W5", coverage: 79, tests: 65, quality: 85 },
-  { week: "W6", coverage: 84, tests: 70, quality: 88 },
-];
-
 export function buildOverviewPerformanceData(trends?: TrendSummary[] | null): OverviewPerformancePoint[] {
   const snapshots = (trends ?? [])
     .flatMap((trend) => trend.snapshots)
@@ -24,7 +15,7 @@ export function buildOverviewPerformanceData(trends?: TrendSummary[] | null): Ov
     .slice(-6);
 
   if (snapshots.length === 0) {
-    return OVERVIEW_PERFORMANCE_FALLBACK;
+    return [];
   }
 
   return snapshots.map((snapshot, index) => ({

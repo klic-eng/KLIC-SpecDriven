@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  buildOverviewPerformanceData,
-  OVERVIEW_PERFORMANCE_FALLBACK,
-} from "./dashboard-performance";
+import { buildOverviewPerformanceData } from "./dashboard-performance";
 import type { QualitySnapshot, TrendSummary } from "@/api/quality";
 
 function snapshot(timestamp: number, overrides: Partial<QualitySnapshot> = {}): QualitySnapshot {
@@ -33,9 +30,9 @@ function trend(snapshots: QualitySnapshot[]): TrendSummary {
 }
 
 describe("buildOverviewPerformanceData", () => {
-  it("uses fallback data when trends are unavailable", () => {
-    expect(buildOverviewPerformanceData()).toEqual(OVERVIEW_PERFORMANCE_FALLBACK);
-    expect(buildOverviewPerformanceData([])).toEqual(OVERVIEW_PERFORMANCE_FALLBACK);
+  it("returns empty data when trends are unavailable", () => {
+    expect(buildOverviewPerformanceData()).toEqual([]);
+    expect(buildOverviewPerformanceData([])).toEqual([]);
   });
 
   it("sorts snapshots and keeps the latest six points", () => {
