@@ -109,8 +109,14 @@ impl ContextBuilder {
     pub fn build(&self, spec_id: &str) -> Result<SpecContext, String> {
         let spec_dir = safe_spec_context_dir(&self.specs_dir, spec_id)?;
 
-        if !spec_dir.exists() {
+        if !path_exists_no_follow(&spec_dir) {
             return Err(format!("Spec '{}' not found at {:?}", spec_id, spec_dir));
+        }
+        if !is_real_dir(&spec_dir) {
+            return Err(format!(
+                "Spec path is not a real directory: {}",
+                spec_dir.display()
+            ));
         }
 
         Ok(SpecContext {
@@ -126,7 +132,7 @@ impl ContextBuilder {
     /// 파일이 존재하면 내용 로드
     fn load_if_exists(&self, dir: &Path, filename: &str) -> Option<String> {
         let path = dir.join(filename);
-        if path.exists() {
+        if is_real_file(&path) {
             fs::read_to_string(&path).ok()
         } else {
             None
@@ -137,10 +143,14 @@ impl ContextBuilder {
     pub fn list_specs(&self) -> Vec<String> {
         let mut specs = Vec::new();
 
+        if !is_real_dir(&self.specs_dir) {
+            return specs;
+        }
+
         if let Ok(entries) = fs::read_dir(&self.specs_dir) {
             for entry in entries.filter_map(|e| e.ok()) {
                 let path = entry.path();
-                if path.is_dir() {
+                if entry.file_type().is_ok_and(|file_type| file_type.is_dir()) {
                     if let Some(name) = path.file_name().and_then(|s| s.to_str()) {
                         // templates 등 특수 디렉토리 제외
                         if !name.starts_with('_') && !name.starts_with('.') {
@@ -158,9 +168,25 @@ impl ContextBuilder {
     /// 스펙 존재 여부 확인
     pub fn exists(&self, spec_id: &str) -> bool {
         safe_spec_context_dir(&self.specs_dir, spec_id)
-            .map(|path| path.exists())
+            .map(|path| is_real_dir(&path))
             .unwrap_or(false)
     }
+}
+
+fn path_exists_no_follow(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_dir())
+        .unwrap_or(false)
 }
 
 fn safe_spec_context_dir(specs_dir: &Path, spec_id: &str) -> Result<PathBuf, String> {
@@ -254,5 +280,41 @@ mod tests {
             .expect_err("unsafe spec id should be rejected");
 
         assert!(err.contains("Unsafe spec id"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn build_rejects_symlinked_spec_dir() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let outside = tempfile::tempdir().expect("outside dir");
+        std::fs::write(
+            outside.path().join("requirements.md"),
+            "outside requirements",
+        )
+        .unwrap();
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("linked-spec")).unwrap();
+        let builder = ContextBuilder::new(dir.path());
+
+        let err = builder
+            .build("linked-spec")
+            .expect_err("symlinked spec dir should be rejected");
+
+        assert!(err.contains("not a real directory"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn build_skips_symlinked_spec_files() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let spec_dir = dir.path().join("auth");
+        std::fs::create_dir_all(&spec_dir).unwrap();
+        let outside = tempfile::NamedTempFile::new().expect("outside file");
+        std::fs::write(outside.path(), "outside requirements").unwrap();
+        std::os::unix::fs::symlink(outside.path(), spec_dir.join("requirements.md")).unwrap();
+        let builder = ContextBuilder::new(dir.path());
+
+        let ctx = builder.build("auth").expect("real spec dir should build");
+
+        assert!(ctx.requirements.is_none());
     }
 }
