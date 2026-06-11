@@ -201,6 +201,7 @@ export default function CopulaGraph() {
   const [showCopilot, setShowCopilot] = useState(false);
   const [localNodes, setLocalNodes] = useState<CopulaNode[]>([]);
   const [localEdges, setLocalEdges] = useState<CopulaEdge[]>([]);
+  const [deletedNodeIds, setDeletedNodeIds] = useState<string[]>([]);
 
   const graphQuery = useQuery({ queryKey: ["copula-graph"], queryFn: () => copulaApi.graph(), refetchInterval: 60_000 });
   const clustersQuery = useQuery({ queryKey: ["copula-clusters"], queryFn: () => fetchApi<ClusterResponse>("/copula/clusters") });
@@ -210,9 +211,9 @@ export default function CopulaGraph() {
   // Merge API data with locally added nodes/edges
   const graph = useMemo(() => withLinkageInfo({
     ...apiGraph,
-    nodes: [...apiGraph.nodes, ...localNodes],
-    edges: [...apiGraph.edges, ...localEdges],
-  }), [apiGraph, localNodes, localEdges]);
+    nodes: [...apiGraph.nodes, ...localNodes].filter((node) => !deletedNodeIds.includes(node.id)),
+    edges: [...apiGraph.edges, ...localEdges].filter((edge) => !deletedNodeIds.includes(edge.source) && !deletedNodeIds.includes(edge.target)),
+  }), [apiGraph, deletedNodeIds, localNodes, localEdges]);
 
   const rawClusters = clustersQuery.data?.clusters ?? graph.communities.map((c) => ({ id: c.id, name: c.label, node_count: c.node_count, edge_count: c.node_ids.length * 2, density: c.cohesion }));
   const availableTypes = useMemo(() => sortedNodeTypes(graph.nodes), [graph.nodes]);
@@ -236,6 +237,7 @@ export default function CopulaGraph() {
 
   // Handlers for local mutations
   const handleAddNode = (result: { node: CopulaNode; edge?: CopulaEdge }) => {
+    setDeletedNodeIds((prev) => prev.filter((id) => id !== result.node.id));
     setLocalNodes((prev) => [...prev, result.node]);
     if (result.edge) {
       const edge = result.edge;
@@ -250,9 +252,10 @@ export default function CopulaGraph() {
   };
 
   const handleDeleteNode = (nodeId: string) => {
+    setDeletedNodeIds((prev) => prev.includes(nodeId) ? prev : [...prev, nodeId]);
     setLocalNodes((prev) => prev.filter((n) => n.id !== nodeId));
     setLocalEdges((prev) => prev.filter((e) => e.source !== nodeId && e.target !== nodeId));
-    if (selectedId === nodeId) setSelectedId(filteredGraph.nodes[0]?.id ?? "");
+    if (selectedId === nodeId) setSelectedId(filteredGraph.nodes.find((node) => node.id !== nodeId)?.id ?? "");
   };
 
   const handleUpdateNode = (nodeId: string, updates: Partial<CopulaNode>) => {
@@ -1001,6 +1004,7 @@ function RightInspector({
   const [editSummary, setEditSummary] = useState("");
   const [editTags, setEditTags] = useState("");
   const [newTag, setNewTag] = useState("");
+  const [pendingDeleteNodeId, setPendingDeleteNodeId] = useState<string | null>(null);
 
   // Per-node relationship breakdown
   const nodeEdges = useMemo(() => {
@@ -1012,6 +1016,7 @@ function RightInspector({
   }, [allEdges, selectedNode]);
 
   const connectedCount = nodeEdges.incoming.length + nodeEdges.outgoing.length;
+  const pendingDelete = selectedNode !== undefined && pendingDeleteNodeId === selectedNode.id;
 
   // Relationship type breakdown for this node
   const nodeRelBreakdown = useMemo(() => {
@@ -1041,9 +1046,13 @@ function RightInspector({
 
   const handleDelete = () => {
     if (!selectedNode) return;
-    if (confirm(`"${selectedNode.label}" 노드를 삭제하시겠습니까?`)) {
-      onDelete(selectedNode.id);
-    }
+    setPendingDeleteNodeId(selectedNode.id);
+  };
+
+  const confirmDelete = () => {
+    if (!selectedNode) return;
+    onDelete(selectedNode.id);
+    setPendingDeleteNodeId(null);
   };
 
   return (
@@ -1070,6 +1079,41 @@ function RightInspector({
           </button>
         </div>
       </div>
+
+      {pendingDelete && selectedNode && (
+        <div
+          role="alert"
+          data-testid="copula-delete-confirmation"
+          className="rounded-md border p-3 space-y-3"
+          style={{
+            borderColor: "var(--status-danger)",
+            backgroundColor: "color-mix(in srgb, var(--status-danger) 10%, transparent)",
+            color: "var(--text-primary)",
+          }}
+        >
+          <p className="text-xs">
+            <strong>{selectedNode.label}</strong> 노드를 삭제하시겠습니까?
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={confirmDelete}
+              className="rounded border px-2 py-1 text-xs font-semibold"
+              style={{ borderColor: "var(--status-danger)", color: "var(--status-danger)" }}
+            >
+              삭제 확인
+            </button>
+            <button
+              type="button"
+              onClick={() => setPendingDeleteNodeId(null)}
+              className="rounded border px-2 py-1 text-xs"
+              style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+            >
+              취소
+            </button>
+          </div>
+        </div>
+      )}
 
       {isEditing ? (
         <div className="space-y-2">
