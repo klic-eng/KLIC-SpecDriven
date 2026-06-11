@@ -6,6 +6,8 @@ use std::fs;
 use std::io::IsTerminal;
 use std::process::Command;
 
+use super::helpers::{safe_spec_dir_path, safe_spec_markdown_file_name};
+
 /// 스펙 문서 편집
 pub fn handle_edit(
     name: &str,
@@ -28,19 +30,14 @@ pub fn handle_edit(
 
     // 스펙 디렉토리 확인
     let base_dir = crate::gido_paths::specs_dir();
-    let spec_dir = base_dir.join(name);
+    let spec_dir = safe_spec_dir_path(&base_dir, name)?;
 
     if !spec_dir.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", name));
     }
 
     // 파일명 확장자 처리
-    let file_name = if file.ends_with(".md") {
-        file.to_string()
-    } else {
-        format!("{}.md", file)
-    };
-
+    let file_name = safe_spec_markdown_file_name(file)?;
     let file_path = spec_dir.join(&file_name);
 
     if !file_path.exists() {

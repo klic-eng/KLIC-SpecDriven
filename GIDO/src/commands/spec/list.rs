@@ -1,6 +1,6 @@
 //! 스펙 목록 및 상태 조회
 
-use super::helpers::{get_specs_base_dir, list_available_templates};
+use super::helpers::{get_specs_base_dir, list_available_templates, safe_spec_dir_path};
 use colored::Colorize;
 use regex::Regex;
 use std::fs;
@@ -135,7 +135,8 @@ pub fn handle_list(verbose: bool, filter: Option<&str>) -> Result<(), String> {
 
 /// 스펙 상태 조회
 pub fn handle_status(name: &str) -> Result<(), String> {
-    let spec_dir = get_specs_base_dir().join(name);
+    let base_dir = get_specs_base_dir();
+    let spec_dir = safe_spec_dir_path(&base_dir, name)?;
 
     if !spec_dir.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", name));

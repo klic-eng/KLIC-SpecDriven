@@ -5,6 +5,7 @@ use colored::Colorize;
 use dialoguer::{theme::ColorfulTheme, Input, Select};
 use std::fs;
 
+use super::helpers::safe_spec_dir_path;
 use super::templates::{
     generate_acceptance_md_interactive, generate_design_md_interactive,
     generate_requirements_md_interactive, generate_steering_md_custom,
@@ -63,7 +64,7 @@ pub fn handle_interactive_new(
 
     // 스펙 디렉토리 생성
     let base_dir = crate::gido_paths::specs_dir();
-    let spec_dir = base_dir.join(name);
+    let spec_dir = safe_spec_dir_path(&base_dir, name)?;
 
     if spec_dir.exists() {
         return Err(format!("스펙이 이미 존재합니다: {}", name));

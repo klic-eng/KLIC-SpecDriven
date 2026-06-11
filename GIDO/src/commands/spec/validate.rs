@@ -1,6 +1,6 @@
 //! 스펙 검증 (EARS + RFC 2119)
 
-use super::helpers::get_specs_base_dir;
+use super::helpers::{get_specs_base_dir, safe_spec_dir_path};
 use crate::lex::adapters::spec::build_contract_from_requirements_md;
 use crate::lex::contract::{serialize_contract, write_serialized_contract};
 use colored::Colorize;
@@ -91,7 +91,7 @@ pub fn handle_validate(name: Option<&str>, strict: bool) -> Result<(), String> {
     }
 
     let specs = if let Some(n) = name {
-        vec![specs_dir.join(n)]
+        vec![safe_spec_dir_path(&specs_dir, n)?]
     } else {
         fs::read_dir(&specs_dir)
             .map_err(|e| e.to_string())?

@@ -7,6 +7,8 @@ use colored::Colorize;
 use std::fs;
 use std::path::PathBuf;
 
+use crate::commands::spec::helpers::safe_spec_dir_path;
+
 /// Validate 액션
 #[derive(Subcommand, Clone)]
 pub enum ValidateAction {
@@ -78,9 +80,8 @@ fn handle_validate_spec(name: &str, strict: bool) -> Result<(), String> {
         "═══════════════════════════════════════════════".cyan()
     );
 
-    let spec_path = crate::gido_paths::specs_dir()
-        .join(name)
-        .join("requirements.md");
+    let specs_dir = crate::gido_paths::specs_dir();
+    let spec_path = safe_spec_dir_path(&specs_dir, name)?.join("requirements.md");
     if !spec_path.exists() {
         return Err(format!("스펙 파일이 없습니다: {}", spec_path.display()));
     }
@@ -208,7 +209,7 @@ fn handle_validate_ci(spec: Option<&str>) -> Result<(), String> {
     let specs_dir = crate::gido_paths::specs_dir();
 
     let specs_to_check: Vec<PathBuf> = if let Some(name) = spec {
-        let path = specs_dir.join(name).join("requirements.md");
+        let path = safe_spec_dir_path(&specs_dir, name)?.join("requirements.md");
         if path.exists() {
             vec![path]
         } else {

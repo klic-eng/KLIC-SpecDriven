@@ -5,7 +5,9 @@ use colored::Colorize;
 use dialoguer::{theme::ColorfulTheme, Input, Select};
 use std::fs;
 
-use super::helpers::{copy_template_dir, list_available_templates, Requirement};
+use super::helpers::{
+    copy_template_dir, list_available_templates, safe_spec_dir_path, Requirement,
+};
 use super::scan::scan_project_for_classification;
 use super::templates::{
     generate_acceptance_md, generate_constitution_md, generate_design_md, generate_metadata_json,
@@ -151,7 +153,7 @@ pub fn handle_new(
 
     // 스펙 디렉토리 경로
     let base_dir = crate::gido_paths::specs_dir();
-    let spec_dir = base_dir.join(name);
+    let spec_dir = safe_spec_dir_path(&base_dir, name)?;
 
     if spec_dir.exists() {
         return Err(format!("스펙이 이미 존재합니다: {}", spec_dir.display()));

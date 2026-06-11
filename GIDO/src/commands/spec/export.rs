@@ -3,7 +3,7 @@
 use colored::Colorize;
 use std::fs;
 
-use super::helpers::get_specs_base_dir;
+use super::helpers::{get_specs_base_dir, safe_spec_dir_path};
 
 /// 스펙 내보내기
 pub fn handle_export(name: Option<&str>, format: &str, output: Option<&str>) -> Result<(), String> {
@@ -21,7 +21,7 @@ pub fn handle_export(name: Option<&str>, format: &str, output: Option<&str>) -> 
 
     if let Some(spec_name) = name {
         // Export single spec
-        let spec_dir = specs_dir.join(spec_name);
+        let spec_dir = safe_spec_dir_path(&specs_dir, spec_name)?;
         if !spec_dir.exists() {
             return Err(format!("스펙이 존재하지 않습니다: {}", spec_name));
         }

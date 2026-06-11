@@ -8,6 +8,8 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use super::helpers::safe_spec_dir_path;
+
 /// 파싱된 스펙 메타데이터
 #[derive(Debug, Serialize, Deserialize)]
 pub struct ParsedSpecMeta {
@@ -95,7 +97,7 @@ pub fn handle_parse(name: Option<&str>, output_dir: &str) -> Result<(), String> 
 
     // 파싱할 스펙 목록
     let specs: Vec<PathBuf> = if let Some(n) = name {
-        vec![specs_dir.join(n)]
+        vec![safe_spec_dir_path(&specs_dir, n)?]
     } else {
         fs::read_dir(&specs_dir)
             .map_err(|e| e.to_string())?
