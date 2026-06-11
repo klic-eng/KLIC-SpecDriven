@@ -142,15 +142,10 @@ pub async fn engines_status_handler(
     Extension(_cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<EnginesStatusResponse>, StatusCode> {
     let response = EnginesStatusResponse {
-        engines: vec![
-            build_muse_dashboard(),
-            build_copula_dashboard(),
-            build_sponte_dashboard(),
-            build_fde_dashboard(),
-        ]
-        .into_iter()
-        .map(status_from_dashboard)
-        .collect(),
+        engines: all_engine_dashboards()
+            .into_iter()
+            .map(status_from_dashboard)
+            .collect(),
     };
     Ok(Json(response))
 }
@@ -158,13 +153,9 @@ pub async fn engines_status_handler(
 pub async fn engines_metrics_handler(
     Extension(_cache): Extension<Arc<ApiCache>>,
 ) -> Result<Json<EngineMetricsResponse>, StatusCode> {
-    let response = EngineMetricsResponse {
-        tokens: 125_000,
-        tasks: 42,
-        inferences: 156,
-        latency_ms: 850,
-    };
-    Ok(Json(response))
+    Ok(Json(engine_metrics_from_dashboards(
+        &all_engine_dashboards(),
+    )))
 }
 
 pub async fn engines_config_get_handler(
@@ -191,17 +182,34 @@ pub async fn engines_logs_handler(
 }
 
 fn all_engine_log_entries() -> Vec<EngineLogEntry> {
-    let mut entries: Vec<_> = vec![
-        build_sponte_dashboard(),
-        build_muse_dashboard(),
-        build_copula_dashboard(),
-        build_fde_dashboard(),
-    ]
-    .into_iter()
-    .flat_map(|dashboard| dashboard.activity)
-    .collect();
+    let mut entries: Vec<_> = all_engine_dashboards()
+        .into_iter()
+        .flat_map(|dashboard| dashboard.activity)
+        .collect();
     entries.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
     entries
+}
+
+fn all_engine_dashboards() -> Vec<EngineDashboardResponse> {
+    vec![
+        build_muse_dashboard(),
+        build_copula_dashboard(),
+        build_sponte_dashboard(),
+        build_fde_dashboard(),
+    ]
+}
+
+fn engine_metrics_from_dashboards(dashboards: &[EngineDashboardResponse]) -> EngineMetricsResponse {
+    EngineMetricsResponse {
+        tokens: 0,
+        tasks: dashboards
+            .iter()
+            .flat_map(|dashboard| dashboard.stages.iter())
+            .filter(|stage| stage.status == "active")
+            .count() as u64,
+        inferences: 0,
+        latency_ms: 0,
+    }
 }
 
 fn filter_engine_logs(
@@ -1018,14 +1026,56 @@ mod tests {
     #[test]
     fn test_engine_metrics_serializes() {
         let r = EngineMetricsResponse {
-            tokens: 125_000,
-            tasks: 42,
-            inferences: 156,
-            latency_ms: 850,
+            tokens: 0,
+            tasks: 1,
+            inferences: 0,
+            latency_ms: 0,
         };
         let json = serde_json::to_string(&r).unwrap();
         assert!(json.contains("tokens"));
         assert!(json.contains("latency_ms"));
+    }
+
+    #[test]
+    fn test_engine_metrics_are_derived_from_active_stages() {
+        let metrics = engine_metrics_from_dashboards(&[
+            EngineDashboardResponse {
+                id: "one".to_string(),
+                name: "One".to_string(),
+                description: "first".to_string(),
+                status: "running".to_string(),
+                uptime_seconds: 1,
+                last_activity: None,
+                headline_metrics: vec![],
+                stages: vec![
+                    stage("A", true, 50, "active".to_string()),
+                    stage("B", false, 50, "pending".to_string()),
+                ],
+                assets: vec![],
+                activity: vec![],
+                recommendations: vec![],
+                autonomous_loop: None,
+            },
+            EngineDashboardResponse {
+                id: "two".to_string(),
+                name: "Two".to_string(),
+                description: "second".to_string(),
+                status: "idle".to_string(),
+                uptime_seconds: 0,
+                last_activity: None,
+                headline_metrics: vec![],
+                stages: vec![stage("C", true, 100, "active".to_string())],
+                assets: vec![],
+                activity: vec![],
+                recommendations: vec![],
+                autonomous_loop: None,
+            },
+        ]);
+
+        assert_eq!(metrics.tokens, 0);
+        assert_eq!(metrics.tasks, 2);
+        assert_eq!(metrics.inferences, 0);
+        assert_eq!(metrics.latency_ms, 0);
     }
 
     #[test]
