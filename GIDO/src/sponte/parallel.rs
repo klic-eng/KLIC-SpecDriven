@@ -279,6 +279,33 @@ fn pick_best_result<'a>(results: &'a [WorkerResult], direction: &str) -> Option<
     }
 }
 
+fn cleanup_created_worktrees(wt_manager: &WorktreeManager, created_count: u32) -> Vec<String> {
+    let mut cleanup_errors = Vec::new();
+
+    for worker_id in 0..created_count {
+        if let Err(error) = wt_manager.remove(worker_id) {
+            cleanup_errors.push(format!("w{worker_id}: {error}"));
+        }
+    }
+
+    cleanup_errors
+}
+
+fn format_worktree_creation_error(
+    worker_id: u32,
+    error: &str,
+    cleanup_errors: &[String],
+) -> String {
+    let mut message = format!("워크트리 w{worker_id} 생성 실패: {error}");
+    if !cleanup_errors.is_empty() {
+        message.push_str(&format!(
+            " (이미 생성된 worktree 정리 실패: {})",
+            cleanup_errors.join("; ")
+        ));
+    }
+    message
+}
+
 /// Spawn a worker process via background process (no pane spawner dependency).
 fn spawn_worker_background(
     worker_id: u32,
@@ -352,8 +379,8 @@ pub fn run_parallel(config: ParallelConfig) -> Result<(), String> {
             }
             Err(e) => {
                 eprintln!("  {} 워크트리 w{id} 생성 실패: {e}", "⚠".yellow());
-                // Push a placeholder so indices stay aligned
-                worktree_paths.push(worktrees_dir.join(format!("w{id}")));
+                let cleanup_errors = cleanup_created_worktrees(&wt_manager, id);
+                return Err(format_worktree_creation_error(id, &e, &cleanup_errors));
             }
         }
     }
@@ -624,4 +651,33 @@ pub fn run_parallel(config: ParallelConfig) -> Result<(), String> {
         best_value
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::format_worktree_creation_error;
+
+    #[test]
+    fn worktree_creation_error_includes_cleanup_failures() {
+        let message = format_worktree_creation_error(
+            2,
+            "git worktree add failed",
+            &[
+                "w0: remove failed".to_string(),
+                "w1: branch busy".to_string(),
+            ],
+        );
+
+        assert!(message.contains("워크트리 w2 생성 실패"));
+        assert!(message.contains("git worktree add failed"));
+        assert!(message.contains("w0: remove failed"));
+        assert!(message.contains("w1: branch busy"));
+    }
+
+    #[test]
+    fn worktree_creation_error_omits_cleanup_section_when_cleanup_succeeds() {
+        let message = format_worktree_creation_error(1, "permission denied", &[]);
+
+        assert_eq!(message, "워크트리 w1 생성 실패: permission denied");
+    }
 }
