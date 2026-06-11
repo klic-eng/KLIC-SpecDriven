@@ -46,8 +46,14 @@ impl CodeIndexer {
     /// Returns (nodes, edges).
     pub fn index(project_root: &Path) -> Result<(Vec<CopulaNode>, Vec<CopulaEdge>), String> {
         let src_dir = project_root.join("src");
-        if !src_dir.exists() {
+        if !path_exists_no_follow(&src_dir) {
             return Ok((vec![], vec![]));
+        }
+        if !is_real_dir(&src_dir) {
+            return Err(format!(
+                "Source path is not a real directory: {}",
+                src_dir.display()
+            ));
         }
 
         let mut all_nodes = Vec::new();
@@ -713,12 +719,20 @@ impl CodeIndexer {
     /// Collect all .rs files recursively.
     fn collect_rs_files(dir: &Path) -> Vec<PathBuf> {
         let mut files = Vec::new();
+        if !is_real_dir(dir) {
+            return files;
+        }
+
         if let Ok(entries) = std::fs::read_dir(dir) {
             for entry in entries.flatten() {
                 let path = entry.path();
-                if path.is_dir() {
+                let file_type = match entry.file_type() {
+                    Ok(file_type) => file_type,
+                    Err(_) => continue,
+                };
+                if file_type.is_dir() {
                     files.extend(Self::collect_rs_files(&path));
-                } else if path.extension().map(|e| e == "rs") == Some(true) {
+                } else if file_type.is_file() && path.extension().map(|e| e == "rs") == Some(true) {
                     let name = path
                         .file_name()
                         .map(|n| n.to_string_lossy().to_string())
@@ -812,6 +826,16 @@ impl CodeIndexer {
         }
         None
     }
+}
+
+fn path_exists_no_follow(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_dir())
+        .unwrap_or(false)
 }
 
 #[cfg(test)]
@@ -936,6 +960,32 @@ use crate::analyzers::SpecTrust10Analyzer;
 
         let files = CodeIndexer::collect_rs_files(dir.path());
         assert_eq!(files.len(), 2);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn collect_rs_files_skips_symlinked_rust_files() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(outside.path(), "pub fn leaked() {}").unwrap();
+        std::fs::write(dir.path().join("lib.rs"), "pub fn local() {}").unwrap();
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("linked.rs")).unwrap();
+
+        let files = CodeIndexer::collect_rs_files(dir.path());
+
+        assert_eq!(files.len(), 1);
+        assert!(files[0].ends_with("lib.rs"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn index_rejects_symlinked_src_dir() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let outside = tempfile::TempDir::new().unwrap();
+        std::fs::write(outside.path().join("lib.rs"), "pub fn leaked() {}").unwrap();
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("src")).unwrap();
+
+        assert!(CodeIndexer::index(dir.path()).is_err());
     }
 
     #[test]
