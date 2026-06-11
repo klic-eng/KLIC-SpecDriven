@@ -6,6 +6,7 @@ use crate::muse::domains::{InstinctCategory, InstinctClusterer};
 use crate::muse::instincts::Instinct;
 use crate::muse::scopes::ScopeRegistry;
 use serde::{Deserialize, Serialize};
+use std::path::Path;
 
 /// 진화 제안
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -103,15 +104,7 @@ impl EvolutionGenerator {
     /// Load per-domain thresholds from config.toml (skills domain)
     fn load_domain_thresholds(&self) -> Option<crate::muse::types::Thresholds> {
         let config_path = crate::gido_paths::muse_domain_dir("skills").join("config.toml");
-        if config_path.exists() {
-            if let Ok(content) = std::fs::read_to_string(&config_path) {
-                if let Ok(config) = toml::from_str::<crate::muse::types::DomainConfigFile>(&content)
-                {
-                    return Some(config.thresholds);
-                }
-            }
-        }
-        None // Falls back to hardcoded defaults
+        load_domain_thresholds_from_path(&config_path)
     }
 
     /// 제안을 memvid에 저장
@@ -139,6 +132,21 @@ impl Default for EvolutionGenerator {
     }
 }
 
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+fn load_domain_thresholds_from_path(path: &Path) -> Option<crate::muse::types::Thresholds> {
+    if !is_real_file(path) {
+        return None;
+    }
+    let content = std::fs::read_to_string(path).ok()?;
+    let config = toml::from_str::<crate::muse::types::DomainConfigFile>(&content).ok()?;
+    Some(config.thresholds)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -157,5 +165,36 @@ mod tests {
         let desc = proposal.description();
         assert!(desc.contains("testing"));
         assert!(desc.contains("5 instincts"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn load_domain_thresholds_from_path_ignores_symlinked_config() {
+        let dir = tempfile::TempDir::new().expect("temp dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside config");
+        std::fs::write(
+            outside.path(),
+            r#"
+version = 1
+
+[domain]
+name = "skills"
+description = "outside"
+
+[thresholds]
+min_occurrences = 1
+min_confidence = 0.1
+
+[promotion]
+enabled = true
+target_key = "muse-skills"
+sync_on_promote = true
+"#,
+        )
+        .unwrap();
+        let link = dir.path().join("config.toml");
+        std::os::unix::fs::symlink(outside.path(), &link).unwrap();
+
+        assert!(load_domain_thresholds_from_path(&link).is_none());
     }
 }
