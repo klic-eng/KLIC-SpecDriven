@@ -19,9 +19,11 @@ const exportOptions: { format: ExportFormat; label: string; icon: typeof FileTex
 export function ExportButton({ specId }: ExportButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handleExport = async (format: ExportFormat) => {
     setIsExporting(true);
+    setErrorMessage(null);
     try {
       if (format === 'pdf') {
         // PDF 내보내기: HTML을 먼저 가져와서 PDF로 변환
@@ -55,7 +57,7 @@ export function ExportButton({ specId }: ExportButtonProps) {
       }
     } catch (error) {
       console.error('Export failed:', error);
-      alert('내보내기에 실패했습니다');
+      setErrorMessage(error instanceof Error ? `내보내기에 실패했습니다: ${error.message}` : '내보내기에 실패했습니다');
     } finally {
       setIsExporting(false);
       setIsOpen(false);
@@ -65,7 +67,10 @@ export function ExportButton({ specId }: ExportButtonProps) {
   return (
     <div className="relative">
       <button aria-label="내보내기"
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => {
+          setErrorMessage(null);
+          setIsOpen(!isOpen);
+        }}
         disabled={isExporting}
         className={clsx(
           'inline-flex items-center gap-2 px-3 py-1.5 text-sm  transition-colors',
@@ -103,6 +108,15 @@ export function ExportButton({ specId }: ExportButtonProps) {
             ))}
           </div>
         </>
+      )}
+
+      {errorMessage && (
+        <div
+          role="alert"
+          className="absolute right-0 z-20 mt-2 w-64 rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-200"
+        >
+          {errorMessage}
+        </div>
       )}
     </div>
   );
