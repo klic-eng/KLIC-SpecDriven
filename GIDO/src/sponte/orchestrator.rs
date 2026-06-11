@@ -82,6 +82,10 @@ fn modus_decision_label(decision: &super::dispatch::ModusDecision) -> &'static s
     }
 }
 
+fn policy_track_run_unsupported_message() -> &'static str {
+    "policy track run은 아직 지원되지 않습니다. 현재는 `gido sponte setup --track policy --project <name>`까지만 지원합니다"
+}
+
 /// Claude Code의 `claude -p` headless 모드로 에이전트 프롬프트 실행.
 /// model: 에이전트 md의 model 필드 (기본: "sonnet")
 pub fn agent_call(prompt: &str, working_dir: &Path, model: &str) -> Result<String, String> {
@@ -217,6 +221,10 @@ pub fn run_experiment_round(
     mem: &mut Memory,
     _session: &mut Session,
 ) -> Result<ExperimentOutcome, String> {
+    if ctx.track == Track::Policy {
+        return Err(policy_track_run_unsupported_message().to_string());
+    }
+
     let project_root = crate::gido_paths::project_root();
 
     // 0. Save commit hash before experiment (for safe git reset)
@@ -660,20 +668,7 @@ pub fn run_experiment_round(
             }
         }
         Track::Policy => {
-            git_reset_hard_to(&project_root, &pre_experiment_hash)?;
-            mem.apply_update(BeliefUpdate::Crash {
-                round: ctx.round,
-                pattern: "policy track orchestration not implemented".to_string(),
-            });
-            return Ok(ExperimentOutcome {
-                verdict: Verdict::Crash,
-                metric_value: 0.0,
-                hypothesis_text,
-                belief_update_text: "CRASH — policy track orchestration not implemented"
-                    .to_string(),
-                commit_hash,
-                guard_snapshots: None,
-            });
+            return Err(policy_track_run_unsupported_message().to_string());
         }
     };
 
@@ -841,6 +836,56 @@ fn apply_manual_belief_update(
             });
             "CRASH".to_string()
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{run_experiment_round, ExperimentContext};
+    use crate::sponte::mem::Memory;
+    use crate::sponte::metric::{MetricConfig, MetricDef};
+    use crate::sponte::session::Session;
+    use crate::sponte::Track;
+    use std::path::PathBuf;
+
+    fn minimal_metric_config() -> MetricConfig {
+        MetricConfig {
+            metric: MetricDef {
+                name: "policy-test".to_string(),
+                direction: "higher_is_better".to_string(),
+                extract_pattern: None,
+                keep_threshold: 0.0,
+                crash_pattern: None,
+            },
+            weights: None,
+            commands: None,
+            timeout: None,
+            guards: vec![],
+            instrument: None,
+        }
+    }
+
+    #[test]
+    fn policy_track_round_is_rejected_before_io() {
+        let ctx = ExperimentContext {
+            track: Track::Policy,
+            project: "policy-project".to_string(),
+            sponte_root: PathBuf::from("/definitely/missing/sponte"),
+            round: 1,
+            best_value: None,
+            previous_value: None,
+            metric_config: minimal_metric_config(),
+        };
+        let mut mem = Memory::default();
+        let mut session = Session::new("policy-test", Track::Policy.as_str());
+
+        let result = run_experiment_round(&ctx, &mut mem, &mut session);
+
+        assert!(result.is_err());
+        let message = result.err().unwrap();
+        assert!(message.contains("policy track run은 아직 지원되지 않습니다"));
+        assert!(message.contains("gido sponte setup --track policy"));
+        assert!(mem.active_hypotheses.is_empty());
     }
 }
 
