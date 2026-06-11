@@ -324,8 +324,8 @@ fn update_settings_json(
     let hooks_dir = claude_dir.join("hooks");
     for pattern in hook_patterns {
         // 훅 파일 존재 확인
-        let hook_js = hooks_dir.join(format!("{}.js", pattern));
-        let hook_sh = hooks_dir.join(format!("{}.sh", pattern));
+        let hook_js = safe_hook_file_path(&hooks_dir, &pattern, "js")?;
+        let hook_sh = safe_hook_file_path(&hooks_dir, &pattern, "sh")?;
 
         let hook_command = if hook_js.exists() {
             Some(format!("node \"{}\"", hook_js.display()))
@@ -373,6 +373,29 @@ fn update_settings_json(
         .map_err(|e| format!("settings.json 쓰기 실패: {}", e))?;
 
     Ok(())
+}
+
+fn safe_hook_file_path(
+    hooks_dir: &Path,
+    pattern: &str,
+    extension: &str,
+) -> Result<PathBuf, String> {
+    if pattern.is_empty()
+        || pattern == "."
+        || pattern == ".."
+        || pattern.contains('/')
+        || pattern.contains('\\')
+        || pattern.contains("..")
+        || pattern.chars().any(char::is_control)
+        || !matches!(extension, "js" | "sh")
+    {
+        return Err(format!(
+            "유효하지 않은 훅 파일명입니다: {}.{}",
+            pattern, extension
+        ));
+    }
+
+    Ok(hooks_dir.join(format!("{}.{}", pattern, extension)))
 }
 
 /// 스킬 제거
@@ -496,4 +519,42 @@ pub fn handle_uninstall(name: &str, force: bool) -> Result<(), String> {
     println!("═══════════════════════════════════════════════");
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn safe_hook_file_path_rejects_path_like_patterns() {
+        let hooks_dir = Path::new("/tmp/hooks");
+
+        for pattern in [
+            "",
+            ".",
+            "..",
+            "../outside",
+            "nested/hook",
+            r"nested\hook",
+            "a..b",
+        ] {
+            assert!(safe_hook_file_path(hooks_dir, pattern, "js").is_err());
+            assert!(safe_hook_file_path(hooks_dir, pattern, "sh").is_err());
+        }
+        assert!(safe_hook_file_path(hooks_dir, "skill-hook", "py").is_err());
+    }
+
+    #[test]
+    fn safe_hook_file_path_accepts_js_and_sh_hooks() {
+        let hooks_dir = Path::new("/tmp/hooks");
+
+        assert_eq!(
+            safe_hook_file_path(hooks_dir, "skill-statusline", "js").expect("safe hook"),
+            hooks_dir.join("skill-statusline.js")
+        );
+        assert_eq!(
+            safe_hook_file_path(hooks_dir, "skill-statusline", "sh").expect("safe hook"),
+            hooks_dir.join("skill-statusline.sh")
+        );
+    }
 }
