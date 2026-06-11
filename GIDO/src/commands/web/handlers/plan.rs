@@ -4,6 +4,7 @@
 
 use axum::{extract::Path, http::StatusCode, response::Json};
 use serde::{Deserialize, Serialize};
+use std::path::{Path as FsPath, PathBuf};
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 타입 정의
@@ -62,13 +63,13 @@ pub struct PlanSessionDetail {
 // 세션 저장 디렉토리 찾기
 fn find_sessions_dir() -> Option<std::path::PathBuf> {
     let sessions = crate::gido_paths::sessions_dir();
-    if sessions.exists() {
-        return Some(sessions);
+    if path_exists_no_follow(&sessions) {
+        return is_real_dir(&sessions).then_some(sessions);
     }
 
     // 디렉토리 생성
     let _ = std::fs::create_dir_all(&sessions);
-    Some(sessions)
+    is_real_dir(&sessions).then_some(sessions)
 }
 
 /// 세션 JSON에서 진행률을 계산
@@ -100,10 +101,7 @@ fn answers_to_value(
     serde_json::to_value(answers).map_err(|e| format!("Answers serialization failed: {}", e))
 }
 
-fn session_file_path(
-    sessions_dir: &std::path::Path,
-    id: &str,
-) -> Result<std::path::PathBuf, StatusCode> {
+fn session_file_path(sessions_dir: &FsPath, id: &str) -> Result<PathBuf, StatusCode> {
     let is_safe_id = !id.is_empty()
         && id
             .chars()
@@ -113,6 +111,47 @@ fn session_file_path(
     }
 
     Ok(sessions_dir.join(format!("{}.json", id)))
+}
+
+fn existing_session_file_path(sessions_dir: &FsPath, id: &str) -> Result<PathBuf, StatusCode> {
+    if !is_real_dir(sessions_dir) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    let path = session_file_path(sessions_dir, id)?;
+    if !path_exists_no_follow(&path) {
+        return Err(StatusCode::NOT_FOUND);
+    }
+    if !is_real_file(&path) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    Ok(path)
+}
+
+fn writable_session_file_path(sessions_dir: &FsPath, id: &str) -> Result<PathBuf, StatusCode> {
+    if !is_real_dir(sessions_dir) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    let path = session_file_path(sessions_dir, id)?;
+    if path_exists_no_follow(&path) && !is_real_file(&path) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    Ok(path)
+}
+
+fn path_exists_no_follow(path: &FsPath) -> bool {
+    std::fs::symlink_metadata(path).is_ok()
+}
+
+fn is_real_file(path: &FsPath) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_file())
+}
+
+fn is_real_dir(path: &FsPath) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_dir())
 }
 
 #[cfg(test)]
@@ -158,6 +197,36 @@ mod tests {
 
         assert_eq!(path, base.join("plan-123.json"));
     }
+
+    #[cfg(unix)]
+    #[test]
+    fn existing_session_file_path_rejects_symlinked_files() {
+        let dir = tempfile::tempdir().expect("sessions dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside file");
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("plan-123.json"))
+            .expect("session symlink");
+
+        assert_eq!(
+            existing_session_file_path(dir.path(), "plan-123")
+                .expect_err("symlinked session must be rejected"),
+            StatusCode::BAD_REQUEST
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn writable_session_file_path_rejects_symlinked_files() {
+        let dir = tempfile::tempdir().expect("sessions dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside file");
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("plan-123.json"))
+            .expect("session symlink");
+
+        assert_eq!(
+            writable_session_file_path(dir.path(), "plan-123")
+                .expect_err("symlinked session must be rejected"),
+            StatusCode::BAD_REQUEST
+        );
+    }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -171,7 +240,9 @@ pub async fn plan_handler() -> Json<PlanResponse> {
     if let Some(sessions_dir) = find_sessions_dir() {
         if let Ok(entries) = std::fs::read_dir(&sessions_dir) {
             for entry in entries.flatten() {
-                if entry.path().extension().is_some_and(|e| e == "json") {
+                if entry.file_type().is_ok_and(|file_type| file_type.is_file())
+                    && entry.path().extension().is_some_and(|e| e == "json")
+                {
                     if let Ok(content) = std::fs::read_to_string(entry.path()) {
                         if let Ok(session) = serde_json::from_str::<serde_json::Value>(&content) {
                             sessions.push(PlanSession {
@@ -214,11 +285,7 @@ pub async fn plan_session_detail_handler(
     Path(id): Path<String>,
 ) -> Result<Json<PlanSessionDetail>, StatusCode> {
     let sessions_dir = find_sessions_dir().ok_or(StatusCode::NOT_FOUND)?;
-    let session_path = session_file_path(&sessions_dir, &id)?;
-
-    if !session_path.exists() {
-        return Err(StatusCode::NOT_FOUND);
-    }
+    let session_path = existing_session_file_path(&sessions_dir, &id)?;
 
     let content =
         std::fs::read_to_string(&session_path).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
@@ -281,7 +348,7 @@ pub async fn create_plan_session_handler(
         "answers": {}
     });
 
-    let session_path = session_file_path(&sessions_dir, &id)?;
+    let session_path = writable_session_file_path(&sessions_dir, &id)?;
     std::fs::write(
         &session_path,
         session_to_pretty_json(&session).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?,
@@ -300,11 +367,7 @@ pub async fn update_plan_session_handler(
     Json(payload): Json<UpdatePlanSessionRequest>,
 ) -> Result<Json<PlanMutationResponse>, StatusCode> {
     let sessions_dir = find_sessions_dir().ok_or(StatusCode::NOT_FOUND)?;
-    let session_path = session_file_path(&sessions_dir, &id)?;
-
-    if !session_path.exists() {
-        return Err(StatusCode::NOT_FOUND);
-    }
+    let session_path = existing_session_file_path(&sessions_dir, &id)?;
 
     let content =
         std::fs::read_to_string(&session_path).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
@@ -347,11 +410,7 @@ pub async fn delete_plan_session_handler(
     Path(id): Path<String>,
 ) -> Result<Json<PlanMutationResponse>, StatusCode> {
     let sessions_dir = find_sessions_dir().ok_or(StatusCode::NOT_FOUND)?;
-    let session_path = session_file_path(&sessions_dir, &id)?;
-
-    if !session_path.exists() {
-        return Err(StatusCode::NOT_FOUND);
-    }
+    let session_path = existing_session_file_path(&sessions_dir, &id)?;
 
     std::fs::remove_file(&session_path).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
