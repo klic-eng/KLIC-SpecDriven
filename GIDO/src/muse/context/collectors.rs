@@ -19,8 +19,12 @@ fn is_real_dir(path: &Path) -> bool {
     fs::symlink_metadata(path).is_ok_and(|metadata| metadata.is_dir())
 }
 
+fn is_real_file(path: &Path) -> bool {
+    fs::symlink_metadata(path).is_ok_and(|metadata| metadata.is_file())
+}
+
 fn read_real_file_to_string(path: &Path) -> io::Result<String> {
-    if !fs::symlink_metadata(path)?.is_file() {
+    if !is_real_file(path) {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
             "expected regular file",
@@ -481,43 +485,55 @@ pub async fn collect_test_patterns(base_dir: &Path) -> Vec<ContextItem> {
     let mut test_files = Vec::new();
 
     // Find test modules in src/
-    if let Ok(entries) = fs::read_dir(&src_dir) {
-        for entry in entries.flatten() {
-            let path = entry.path();
+    if is_real_dir(&src_dir) {
+        if let Ok(entries) = fs::read_dir(&src_dir) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                let Ok(file_type) = entry.file_type() else {
+                    continue;
+                };
 
-            if path.is_file() {
-                let file_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+                if file_type.is_file() {
+                    let file_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
 
-                if file_name.ends_with("_test.rs") || file_name == "tests.rs" {
-                    test_files.push((file_name.to_string(), path.display().to_string()));
-                }
-            } else if path.is_dir() {
-                // Check for tests.rs in subdirectories
-                let tests_rs = path.join("tests.rs");
-                if tests_rs.exists() {
-                    test_files.push((
-                        dir_tests_rs_label(&path).unwrap_or_else(|| "tests.rs".to_string()),
-                        tests_rs.display().to_string(),
-                    ));
+                    if file_name.ends_with("_test.rs") || file_name == "tests.rs" {
+                        test_files.push((file_name.to_string(), path.display().to_string()));
+                    }
+                } else if file_type.is_dir() {
+                    // Check for tests.rs in subdirectories
+                    let tests_rs = path.join("tests.rs");
+                    if is_real_file(&tests_rs) {
+                        test_files.push((
+                            dir_tests_rs_label(&path).unwrap_or_else(|| "tests.rs".to_string()),
+                            tests_rs.display().to_string(),
+                        ));
+                    }
                 }
             }
         }
     }
 
     // Check tests/ directory
-    if tests_dir.exists() {
+    if is_real_dir(&tests_dir) {
         if let Ok(entries) = fs::read_dir(&tests_dir) {
             for entry in entries.flatten() {
                 let path = entry.path();
-                if let Some(file_name) = path.file_name() {
-                    if let Some(ext) = path.extension() {
-                        if ext == "rs" {
-                            test_files.push((
-                                file_name.to_string_lossy().to_string(),
-                                path.display().to_string(),
-                            ));
-                        }
-                    }
+                let Ok(file_type) = entry.file_type() else {
+                    continue;
+                };
+
+                if !file_type.is_file() {
+                    continue;
+                }
+
+                let Some(file_name) = path.file_name() else {
+                    continue;
+                };
+                if path.extension().is_some_and(|ext| ext == "rs") {
+                    test_files.push((
+                        file_name.to_string_lossy().to_string(),
+                        path.display().to_string(),
+                    ));
                 }
             }
         }
@@ -537,7 +553,7 @@ pub async fn collect_test_patterns(base_dir: &Path) -> Vec<ContextItem> {
     let mut test_patterns = HashMap::new();
 
     for (_name, path) in &test_files {
-        if let Ok(test_content) = fs::read_to_string(path) {
+        if let Ok(test_content) = read_real_file_to_string(Path::new(path)) {
             // Extract test patterns
             for line in test_content.lines() {
                 let trimmed = line.trim();
@@ -871,6 +887,30 @@ mod tests {
             .join("\n");
 
         assert!(!content.contains("ExternalClaudeRule"));
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn test_collect_test_patterns_skips_symlinked_test_files() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let tests_dir = temp_dir.path().join("tests");
+        fs::create_dir_all(&tests_dir).unwrap();
+        fs::write(tests_dir.join("real.rs"), "#[test]\nfn real_test() {}\n").unwrap();
+
+        let outside_file = tempfile::NamedTempFile::new().unwrap();
+        fs::write(outside_file.path(), "#[test]\nfn outside_test() {}\n").unwrap();
+        std::os::unix::fs::symlink(outside_file.path(), tests_dir.join("linked.rs")).unwrap();
+
+        let items = collect_test_patterns(temp_dir.path()).await;
+        let content = items
+            .iter()
+            .map(|item| item.content.as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
+
+        assert!(content.contains("- **real.rs**:"));
+        assert!(content.contains("- **Unit Test**: 1 occurrences"));
+        assert!(!content.contains("linked.rs"));
     }
 
     #[cfg(unix)]
