@@ -6,6 +6,12 @@ use axum::{http::StatusCode, response::Json};
 use serde::{Deserialize, Serialize};
 
 use super::super::helpers::{find_specs_dir, parse_spec_metadata};
+use crate::commands::amen::{
+    generate::execute_generation,
+    plan::create_generation_plan,
+    types::{CodeType, GenerationPlan},
+};
+use crate::utils::LanguageTier;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 타입 정의
@@ -199,35 +205,12 @@ pub async fn execute_amen_handler(
     let content = std::fs::read_to_string(&req_path).unwrap_or_default();
     let (title, ..) = parse_spec_metadata(&content);
 
-    // dry_run이면 시뮬레이션만
+    // dry_run이면 생성 계획만 반환
     let is_dry_run = payload.dry_run.unwrap_or(false);
 
-    // 실제 코드 생성 (현재는 시뮬레이션)
-    // TODO: 실제 TDD 코드 생성 로직 연동
-    let files_generated = match payload.mode.as_str() {
-        "tests_only" => vec![GeneratedFile {
-            path: format!("tests/{}_test.rs", payload.spec_id.replace("-", "_")),
-            lines: 80,
-            file_type: "test".to_string(),
-        }],
-        "impl_only" => vec![GeneratedFile {
-            path: format!("src/{}.rs", payload.spec_id.replace("-", "_")),
-            lines: 150,
-            file_type: "source".to_string(),
-        }],
-        _ => vec![
-            GeneratedFile {
-                path: format!("src/{}.rs", payload.spec_id.replace("-", "_")),
-                lines: 150,
-                file_type: "source".to_string(),
-            },
-            GeneratedFile {
-                path: format!("tests/{}_test.rs", payload.spec_id.replace("-", "_")),
-                lines: 80,
-                file_type: "test".to_string(),
-            },
-        ],
-    };
+    let plan = create_web_generation_plan(&payload.spec_id, &req_path, &payload.mode)
+        .map_err(|_| StatusCode::BAD_REQUEST)?;
+    let files_generated = generated_files_from_plan(&plan);
 
     // 헌법 준수 검증
     let compliance = check_constitution_compliance(&payload.mode, &files_generated, &content);
@@ -250,6 +233,22 @@ pub async fn execute_amen_handler(
         }));
     }
 
+    let generation_result = if is_dry_run {
+        None
+    } else {
+        let output_dir = crate::gido_paths::project_root();
+        let output_dir = output_dir.to_string_lossy().to_string();
+        Some(
+            execute_generation(&plan, &output_dir, false)
+                .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?,
+        )
+    };
+
+    let tests_generated = generation_result
+        .as_ref()
+        .map(|result| result.tests_created as u32)
+        .unwrap_or_else(|| count_test_files(&files_generated));
+
     let result = AmenGeneration {
         id: gen_id.clone(),
         spec_id: payload.spec_id.clone(),
@@ -257,8 +256,8 @@ pub async fn execute_amen_handler(
         created_at: chrono::Local::now().format("%Y-%m-%d %H:%M").to_string(),
         status: "success".to_string(),
         files_generated,
-        tests_generated: 5,
-        tests_passed: 5,
+        tests_generated,
+        tests_passed: 0,
     };
 
     let message = if is_dry_run {
@@ -277,6 +276,49 @@ pub async fn execute_amen_handler(
         result: Some(result),
         compliance: Some(compliance),
     }))
+}
+
+fn create_web_generation_plan(
+    spec_id: &str,
+    req_path: &std::path::Path,
+    mode: &str,
+) -> Result<GenerationPlan, String> {
+    let tdd = mode != "impl_only";
+    let mut plan = create_generation_plan(spec_id, req_path, LanguageTier::Tier2, tdd)?;
+
+    match mode {
+        "full" => {}
+        "tests_only" => plan.items.retain(|item| item.code_type == CodeType::Test),
+        "impl_only" => plan.items.retain(|item| item.code_type != CodeType::Test),
+        _ => return Err(format!("지원하지 않는 생성 모드: {mode}")),
+    }
+
+    Ok(plan)
+}
+
+fn generated_files_from_plan(plan: &GenerationPlan) -> Vec<GeneratedFile> {
+    plan.items
+        .iter()
+        .map(|item| GeneratedFile {
+            path: item.file_path.clone(),
+            lines: estimated_lines_for_code_type(&item.code_type),
+            file_type: item.code_type.name().to_string(),
+        })
+        .collect()
+}
+
+fn estimated_lines_for_code_type(code_type: &CodeType) -> u32 {
+    match code_type {
+        CodeType::Test => 80,
+        CodeType::Model => 90,
+        CodeType::Service => 150,
+        CodeType::Handler => 120,
+        CodeType::Utility => 60,
+    }
+}
+
+fn count_test_files(files: &[GeneratedFile]) -> u32 {
+    files.iter().filter(|file| file.file_type == "test").count() as u32
 }
 
 pub async fn amen_handler() -> Json<AmenResponse> {
@@ -355,4 +397,58 @@ pub async fn amen_handler() -> Json<AmenResponse> {
         total_files_generated: total_files,
         generations,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::commands::amen::types::GenerationItem;
+
+    #[test]
+    fn generated_files_from_plan_maps_code_types() {
+        let plan = GenerationPlan {
+            spec_name: "auth-flow".to_string(),
+            items: vec![
+                GenerationItem {
+                    code_type: CodeType::Test,
+                    file_path: "tests/auth_flow_test.rs".to_string(),
+                    description: "tests".to_string(),
+                    requirement_ids: vec!["G-SFR-AUTH-001".to_string()],
+                    priority: "MUST".to_string(),
+                },
+                GenerationItem {
+                    code_type: CodeType::Service,
+                    file_path: "services/auth_flow.rs".to_string(),
+                    description: "service".to_string(),
+                    requirement_ids: vec!["G-SFR-AUTH-001".to_string()],
+                    priority: "MUST".to_string(),
+                },
+            ],
+            tier: LanguageTier::Tier2,
+            tdd_mode: true,
+        };
+
+        let files = generated_files_from_plan(&plan);
+
+        assert_eq!(files.len(), 2);
+        assert_eq!(files[0].file_type, "test");
+        assert_eq!(files[1].file_type, "service");
+        assert_eq!(count_test_files(&files), 1);
+    }
+
+    #[test]
+    fn create_web_generation_plan_rejects_unknown_mode() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let req_path = dir.path().join("requirements.md");
+        std::fs::write(
+            &req_path,
+            "🟢 **[G-SFR-AUTH-001]** MVP\nWHEN 사용자가 로그인하면,\nTHE SYSTEM MUST 토큰을 발급한다\n",
+        )
+        .expect("requirements fixture");
+
+        let err = create_web_generation_plan("auth-flow", &req_path, "unknown")
+            .expect_err("unknown mode should fail");
+
+        assert!(err.contains("지원하지 않는 생성 모드"));
+    }
 }
