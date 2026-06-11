@@ -47,6 +47,19 @@ pub struct ProjectTimelineResponse {
     pub months: Vec<TimelineMonth>,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct CreateProjectRequest {
+    pub name: String,
+    pub domain: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ProjectMutationResponse {
+    pub success: bool,
+    pub project_id: String,
+    pub message: String,
+}
+
 #[derive(Default)]
 struct ProjectMetadata {
     domain: Option<String>,
@@ -67,6 +80,78 @@ pub async fn projects_handler(
 ) -> Result<Json<ProjectsResponse>, StatusCode> {
     let response = compute_projects();
     Ok(Json(response))
+}
+
+pub async fn create_project_handler(
+    Json(payload): Json<CreateProjectRequest>,
+) -> (StatusCode, Json<ProjectMutationResponse>) {
+    let name = payload.name.trim();
+    if name.is_empty() {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(ProjectMutationResponse {
+                success: false,
+                project_id: String::new(),
+                message: "프로젝트명을 입력하세요".to_string(),
+            }),
+        );
+    }
+
+    let project_id = project_id_from_name(name);
+    let specs_dir = crate::gido_paths::specs_dir();
+    if std::fs::create_dir_all(&specs_dir).is_err() {
+        return project_error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            project_id,
+            "스펙 디렉토리 생성에 실패했습니다",
+        );
+    }
+
+    let project_dir = specs_dir.join(&project_id);
+    if project_dir.exists() {
+        return project_error(
+            StatusCode::CONFLICT,
+            project_id,
+            "동일한 ID의 프로젝트가 이미 존재합니다",
+        );
+    }
+
+    if std::fs::create_dir_all(&project_dir).is_err() {
+        return project_error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            project_id,
+            "프로젝트 디렉토리 생성에 실패했습니다",
+        );
+    }
+
+    let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let domain = payload
+        .domain
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .unwrap_or("General");
+    let requirements = build_project_requirements_content(name, &today);
+    let metadata = build_project_metadata_content(&project_id, name, domain, &today);
+
+    if std::fs::write(project_dir.join("requirements.md"), requirements).is_err()
+        || std::fs::write(project_dir.join("metadata.json"), metadata).is_err()
+    {
+        return project_error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            project_id,
+            "프로젝트 파일 생성에 실패했습니다",
+        );
+    }
+
+    (
+        StatusCode::CREATED,
+        Json(ProjectMutationResponse {
+            success: true,
+            project_id,
+            message: "프로젝트가 생성되었습니다".to_string(),
+        }),
+    )
 }
 
 pub async fn project_metrics_handler(
@@ -174,6 +259,106 @@ fn parse_project_metadata(content: &str) -> ProjectMetadata {
     }
 }
 
+fn project_error(
+    status: StatusCode,
+    project_id: String,
+    message: &str,
+) -> (StatusCode, Json<ProjectMutationResponse>) {
+    (
+        status,
+        Json(ProjectMutationResponse {
+            success: false,
+            project_id,
+            message: message.to_string(),
+        }),
+    )
+}
+
+fn project_id_from_name(name: &str) -> String {
+    let mut id = String::new();
+    let mut last_was_dash = false;
+
+    for ch in name.trim().chars() {
+        if ch.is_ascii_alphanumeric() {
+            id.push(ch.to_ascii_lowercase());
+            last_was_dash = false;
+        } else if !last_was_dash {
+            id.push('-');
+            last_was_dash = true;
+        }
+    }
+
+    let id = id.trim_matches('-').to_string();
+    if id.is_empty() {
+        format!("project-{}", chrono::Local::now().format("%Y%m%d%H%M%S"))
+    } else {
+        id
+    }
+}
+
+fn build_project_requirements_content(name: &str, today: &str) -> String {
+    let yaml_name = escape_yaml_string(name);
+    format!(
+        r#"---
+title: "{yaml_name}"
+tier: "mvp"
+priority: "medium"
+status: "draft"
+tags: ["project"]
+created_at: "{today}"
+updated_at: "{today}"
+---
+
+# {name} - 요구사항 명세서
+
+## 1. 개요
+
+{name} 프로젝트의 요구사항을 관리한다.
+
+## 2. 요구사항
+
+🟢 **[G-SFR-PROJECT-001]** MVP
+WHEN 프로젝트가 초기화되면,
+시스템은 프로젝트 요구사항을 **MUST** 이 문서에 기록한다
+"#
+    )
+}
+
+fn escape_yaml_string(value: &str) -> String {
+    value
+        .chars()
+        .map(|ch| match ch {
+            '"' => "\\\"".to_string(),
+            '\\' => "\\\\".to_string(),
+            '\n' | '\r' => " ".to_string(),
+            _ => ch.to_string(),
+        })
+        .collect()
+}
+
+fn build_project_metadata_content(
+    project_id: &str,
+    name: &str,
+    domain: &str,
+    today: &str,
+) -> String {
+    serde_json::to_string_pretty(&serde_json::json!({
+        "spec_id": project_id,
+        "name": name,
+        "version": "0.1.0",
+        "tier": "mvp",
+        "status": "draft",
+        "domain": domain,
+        "created_at": today,
+        "updated_at": today,
+        "tags": ["project", domain],
+        "related": {
+            "requirements": "requirements.md"
+        }
+    }))
+    .unwrap_or_else(|_| "{}".to_string())
+}
+
 fn compute_project_timeline() -> ProjectTimelineResponse {
     let specs = load_specs();
 
@@ -277,6 +462,43 @@ mod tests {
 
         assert_eq!(metadata.domain, None);
         assert_eq!(metadata.team, vec!["acc0mplish".to_string()]);
+    }
+
+    #[test]
+    fn test_project_id_from_name_normalizes_to_kebab_case() {
+        assert_eq!(
+            project_id_from_name("  New Project API  "),
+            "new-project-api"
+        );
+        assert_eq!(project_id_from_name("GIDO_project!!"), "gido-project");
+    }
+
+    #[test]
+    fn test_build_project_requirements_content_has_initial_requirement() {
+        let content = build_project_requirements_content("New Project", "2026-06-11");
+
+        assert!(content.contains("title: \"New Project\""));
+        assert!(content.contains("[G-SFR-PROJECT-001]"));
+        assert!(content.contains("**MUST**"));
+        assert!(!content.contains(&format!("{}{}", "TO", "DO")));
+    }
+
+    #[test]
+    fn test_build_project_requirements_content_escapes_yaml_title() {
+        let content = build_project_requirements_content("Quoted \"Project\"", "2026-06-11");
+
+        assert!(content.contains("title: \"Quoted \\\"Project\\\"\""));
+    }
+
+    #[test]
+    fn test_build_project_metadata_content_serializes_domain() {
+        let content =
+            build_project_metadata_content("new-project", "New Project", "IT", "2026-06-11");
+        let parsed: serde_json::Value = serde_json::from_str(&content).unwrap();
+
+        assert_eq!(parsed["spec_id"], "new-project");
+        assert_eq!(parsed["domain"], "IT");
+        assert_eq!(parsed["related"]["requirements"], "requirements.md");
     }
 
     #[test]

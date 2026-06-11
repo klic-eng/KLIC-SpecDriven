@@ -132,7 +132,11 @@ function ProjectsDashboard() {
         method: "POST",
         body: JSON.stringify({ name: newProjectName.trim(), domain: newProjectDomain }),
       });
-      await queryClient.invalidateQueries({ queryKey: ["projects"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["projects"] }),
+        queryClient.invalidateQueries({ queryKey: ["project-metrics"] }),
+        queryClient.invalidateQueries({ queryKey: ["project-timeline"] }),
+      ]);
       setNewProjectName("");
       setNewProjectDomain("IT");
       handleDialogOpenChange(false);

@@ -474,7 +474,7 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         .route("/api/projects/list", get(projects_handler))
         .route(
             "/api/projects",
-            get(projects_handler).post(projects_handler),
+            get(projects_handler).post(create_project_handler),
         )
         .route(
             "/api/projects/{id}",
