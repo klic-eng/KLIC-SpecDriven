@@ -130,6 +130,14 @@ pub struct InstinctStore {
     base_dir: std::path::PathBuf,
 }
 
+pub(crate) fn safe_instinct_file_name(id: &str) -> Result<String, String> {
+    if !is_safe_instinct_file_stem(id) {
+        return Err(format!("Unsafe instinct id: {}", id));
+    }
+
+    Ok(format!("{}.json", id))
+}
+
 fn is_safe_instinct_file_stem(id: &str) -> bool {
     !id.is_empty()
         && id != "."
@@ -141,11 +149,7 @@ fn is_safe_instinct_file_stem(id: &str) -> bool {
 }
 
 fn safe_instinct_file_path(base_dir: &Path, id: &str) -> Result<std::path::PathBuf, String> {
-    if !is_safe_instinct_file_stem(id) {
-        return Err(format!("Unsafe instinct id: {}", id));
-    }
-
-    Ok(base_dir.join("personal").join(format!("{}.json", id)))
+    Ok(base_dir.join("personal").join(safe_instinct_file_name(id)?))
 }
 
 impl InstinctStore {
