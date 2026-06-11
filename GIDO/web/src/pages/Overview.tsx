@@ -366,8 +366,8 @@ export default function Overview() {
             <section className="grid grid-cols-1 xl:grid-cols-3 gap-4">
               <Panel title="코드 품질 분석">
                 <div className="grid grid-cols-2 gap-3">
-                  <DenseMetric label="복잡도" value="18.7" />
-                  <DenseMetric label="중복률" value="3.2%" />
+                  <DenseMetric label="복잡도" value="--" />
+                  <DenseMetric label="중복률" value="--" />
                   <DenseMetric label="테스트 커버리지" value={formatPercent(dash.sync.rate)} tone={dash.sync.rate >= 80 ? "success" : "warning"} />
                   <DenseMetric label="코드 스멜" value={String(Math.max(dash.compliance.violations - 1, 0))} tone="warning" />
                 </div>

@@ -90,6 +90,8 @@ describe("Overview page — full-shot", () => {
 
     expect(screen.queryByText("0.78")).toBeNull();
     expect(screen.queryByText("31.0%")).toBeNull();
+    expect(screen.queryByText("18.7")).toBeNull();
+    expect(screen.queryByText("3.2%")).toBeNull();
     expect(screen.queryByText("LIVE")).toBeNull();
 
     const systemPanel = screen.getByText("시스템 상태").closest("section");
