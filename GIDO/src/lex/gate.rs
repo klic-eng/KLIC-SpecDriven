@@ -210,6 +210,10 @@ fn load_target_source(path: &Path, staged: bool) -> Result<String, String> {
         }
     }
 
+    if !is_real_file(path) {
+        return Err(format!("target is not a real file: {}", path.display()));
+    }
+
     fs::read_to_string(path)
         .map_err(|error| format!("failed to read {}: {}", path.display(), error))
 }
@@ -280,6 +284,12 @@ fn repo_root() -> PathBuf {
         .parent()
         .map(Path::to_path_buf)
         .unwrap_or_else(|| PathBuf::from("."))
+}
+
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
 }
 
 fn print_lex_check_summary(checked: usize, failures: &[LexCheckFailure]) {
@@ -385,5 +395,17 @@ mod tests {
             classify_parse_failure(&contract, Path::new(&outside)),
             "warn"
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn load_target_source_rejects_symlinked_file() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(outside.path(), "pub fn outside() {}\n").unwrap();
+        let link = dir.path().join("linked.rs");
+        std::os::unix::fs::symlink(outside.path(), &link).unwrap();
+
+        assert!(load_target_source(&link, false).is_err());
     }
 }
