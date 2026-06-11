@@ -23,6 +23,7 @@ use gido::muse::copula::types::{Confidence, CopulaEdge, CopulaNode, EdgeType, No
 use gido::muse::memvid_store::MuseStore;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
+use std::fs;
 use std::sync::Arc;
 
 // -- Response types ---------------------------------------------------------
@@ -241,6 +242,26 @@ pub struct AiGenerateResponse {
     pub edges: Vec<EdgeResponse>,
 }
 
+#[derive(Deserialize)]
+pub struct AssetCreateRequest {
+    pub id: Option<String>,
+    pub label: String,
+    pub node_type: Option<NodeType>,
+    pub domain: Option<String>,
+    pub summary: Option<String>,
+    pub source: Option<String>,
+    pub tier: Option<String>,
+    pub confidence: Option<Confidence>,
+    pub confidence_score: Option<f64>,
+}
+
+#[derive(Serialize)]
+pub struct AssetCreateResponse {
+    pub success: bool,
+    pub message: String,
+    pub node: NodeResponse,
+}
+
 #[derive(Serialize)]
 pub struct HealthResponse {
     pub score: f64,
@@ -256,6 +277,47 @@ pub struct ExportResponse {
     pub format: String,
     pub output_dir: String,
     pub files: Vec<String>,
+}
+
+#[derive(Serialize)]
+pub struct GraphShareResponse {
+    pub success: bool,
+    pub message: String,
+    pub share_id: String,
+    pub output_dir: String,
+    pub files: Vec<String>,
+}
+
+#[derive(Serialize)]
+pub struct EmbeddingAssetExport {
+    pub id: String,
+    pub label: String,
+    pub node_type: String,
+    pub domain: String,
+    pub source: String,
+    pub summary: String,
+    pub text: String,
+}
+
+#[derive(Serialize)]
+pub struct EmbeddingsExportDocument {
+    pub exported_at: String,
+    pub asset_count: usize,
+    pub node_count: usize,
+    pub edge_count: usize,
+    pub relationships: Vec<RelationshipResponse>,
+    pub assets: Vec<EmbeddingAssetExport>,
+}
+
+#[derive(Serialize)]
+pub struct EmbeddingsExportResponse {
+    pub success: bool,
+    pub format: String,
+    pub asset_count: usize,
+    pub node_count: usize,
+    pub edge_count: usize,
+    pub output_file: String,
+    pub message: String,
 }
 
 #[derive(Serialize)]
@@ -656,6 +718,142 @@ fn relationship_counts(edges: &[CopulaEdge]) -> Vec<RelationshipResponse> {
             .then_with(|| a.relationship_type.cmp(&b.relationship_type))
     });
     relationships
+}
+
+fn safe_asset_slug(label: &str) -> String {
+    let mut slug = String::new();
+    let mut last_was_dash = false;
+    for ch in label.chars() {
+        if ch.is_ascii_alphanumeric() {
+            slug.push(ch.to_ascii_lowercase());
+            last_was_dash = false;
+        } else if !last_was_dash && !slug.is_empty() {
+            slug.push('-');
+            last_was_dash = true;
+        }
+    }
+    while slug.ends_with('-') {
+        slug.pop();
+    }
+    if slug.is_empty() {
+        "asset".to_string()
+    } else {
+        slug
+    }
+}
+
+fn asset_node_from_request(
+    body: AssetCreateRequest,
+    now: chrono::DateTime<Utc>,
+) -> Result<CopulaNode, (StatusCode, String)> {
+    let label = body.label.trim().to_string();
+    if label.is_empty() {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            "asset label is required".to_string(),
+        ));
+    }
+
+    let id = match body.id {
+        Some(id) => {
+            let trimmed = id.trim().to_string();
+            if trimmed.is_empty() {
+                return Err((StatusCode::BAD_REQUEST, "asset id is empty".to_string()));
+            }
+            if !trimmed.starts_with("gido://copula/asset/") {
+                return Err((
+                    StatusCode::BAD_REQUEST,
+                    "asset id must start with gido://copula/asset/".to_string(),
+                ));
+            }
+            trimmed
+        }
+        None => format!(
+            "gido://copula/asset/{}-{}",
+            safe_asset_slug(&label),
+            now.timestamp_micros()
+        ),
+    };
+
+    let confidence = body.confidence.unwrap_or(Confidence::Inferred);
+    let confidence_score = body
+        .confidence_score
+        .unwrap_or_else(|| confidence.default_score());
+    if !confidence.validate_score(confidence_score) {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            format!(
+                "confidence score {} is invalid for {:?}",
+                confidence_score, confidence
+            ),
+        ));
+    }
+
+    let timestamp = now.to_rfc3339();
+    Ok(CopulaNode {
+        id,
+        label,
+        node_type: body.node_type.unwrap_or(NodeType::Concept),
+        confidence,
+        confidence_score,
+        source: body
+            .source
+            .map(|value| value.trim().to_string())
+            .filter(|value| !value.is_empty())
+            .unwrap_or_else(|| "copula-assets-api".to_string()),
+        domain: body
+            .domain
+            .map(|value| value.trim().to_string())
+            .filter(|value| !value.is_empty())
+            .unwrap_or_else(|| "manual".to_string()),
+        community: None,
+        tier: body
+            .tier
+            .map(|value| value.trim().to_string())
+            .filter(|value| !value.is_empty()),
+        summary: body
+            .summary
+            .map(|value| value.trim().to_string())
+            .filter(|value| !value.is_empty())
+            .unwrap_or_else(|| "Manual Copula asset".to_string()),
+        fingerprint: None,
+        created_at: timestamp.clone(),
+        updated_at: timestamp,
+    })
+}
+
+fn embedding_text(node: &CopulaNode) -> String {
+    format!(
+        "{}\nType: {:?}\nDomain: {}\nSource: {}\nSummary: {}",
+        node.label, node.node_type, node.domain, node.source, node.summary
+    )
+}
+
+fn build_embeddings_export_document(
+    nodes: &[CopulaNode],
+    edges: &[CopulaEdge],
+) -> EmbeddingsExportDocument {
+    let assets = nodes
+        .iter()
+        .map(|node| EmbeddingAssetExport {
+            id: node.id.clone(),
+            label: node.label.clone(),
+            node_type: format!("{:?}", node.node_type),
+            domain: node.domain.clone(),
+            source: node.source.clone(),
+            summary: node.summary.clone(),
+            text: embedding_text(node),
+        })
+        .collect::<Vec<_>>();
+
+    EmbeddingsExportDocument {
+        exported_at: Utc::now().to_rfc3339(),
+        asset_count: assets.len(),
+        node_count: nodes.len(),
+        edge_count: edges.len(),
+        relationships: relationship_counts(edges),
+        assets,
+    }
 }
 
 fn cluster_ring_slot(index: usize) -> (usize, usize, usize) {
@@ -1321,6 +1519,41 @@ pub async fn generate_with_ai(
     }))
 }
 
+pub async fn create_asset(
+    Extension(store): Extension<Arc<MuseStore>>,
+    Json(body): Json<AssetCreateRequest>,
+) -> Result<(StatusCode, Json<AssetCreateResponse>), (StatusCode, String)> {
+    let mut copula = open_copula(store).await.map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Failed to open Copula store".to_string(),
+        )
+    })?;
+    let node = asset_node_from_request(body, Utc::now())?;
+    if copula.get_node(&node.id).is_some() {
+        return Err((
+            StatusCode::CONFLICT,
+            format!("Copula asset already exists: {}", node.id),
+        ));
+    }
+
+    copula.add_node(&node).await.map_err(|e| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Copula asset persist failed: {e}"),
+        )
+    })?;
+
+    Ok((
+        StatusCode::CREATED,
+        Json(AssetCreateResponse {
+            success: true,
+            message: format!("Copula asset created: {}", node.id),
+            node: node_resp(&node),
+        }),
+    ))
+}
+
 pub async fn export_graph(
     Extension(store): Extension<Arc<MuseStore>>,
     Json(body): Json<ExportRequest>,
@@ -1354,6 +1587,81 @@ pub async fn export_graph(
         format: format_name,
         output_dir: output_dir.display().to_string(),
         files: export_files(&format, &output_dir),
+    }))
+}
+
+pub async fn share_graph(
+    Extension(store): Extension<Arc<MuseStore>>,
+) -> Result<Json<GraphShareResponse>, (StatusCode, String)> {
+    let copula = open_copula(store).await.map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Failed to open Copula store".to_string(),
+        )
+    })?;
+    let exporter = CopulaExporter::from_store(&copula).await;
+    let share_id = format!("share-{}", Utc::now().timestamp_micros());
+    let output_dir = copula_export_dir().join("shares").join(&share_id);
+    let format = ExportFormat::Html;
+    exporter
+        .export(format.clone(), &output_dir)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))?;
+
+    Ok(Json(GraphShareResponse {
+        success: true,
+        message: format!(
+            "Copula graph share artifact created: {}",
+            output_dir.display()
+        ),
+        share_id,
+        output_dir: output_dir.display().to_string(),
+        files: export_files(&format, &output_dir),
+    }))
+}
+
+pub async fn export_embeddings_manifest(
+    Extension(store): Extension<Arc<MuseStore>>,
+) -> Result<Json<EmbeddingsExportResponse>, (StatusCode, String)> {
+    let copula = open_copula(store).await.map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Failed to open Copula store".to_string(),
+        )
+    })?;
+    let (nodes, edges) = snapshot(&copula);
+    let document = build_embeddings_export_document(&nodes, &edges);
+    let output_dir = copula_export_dir().join("embeddings");
+    fs::create_dir_all(&output_dir).map_err(|e| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Create embeddings export dir: {e}"),
+        )
+    })?;
+    let output_file = output_dir.join("assets.json");
+    let json = serde_json::to_string_pretty(&document).map_err(|e| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Serialize embeddings export: {e}"),
+        )
+    })?;
+    fs::write(&output_file, json).map_err(|e| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Write embeddings export: {e}"),
+        )
+    })?;
+
+    Ok(Json(EmbeddingsExportResponse {
+        success: true,
+        format: "json".to_string(),
+        asset_count: document.asset_count,
+        node_count: document.node_count,
+        edge_count: document.edge_count,
+        output_file: output_file.display().to_string(),
+        message: format!(
+            "Copula embedding corpus exported: {}",
+            output_file.display()
+        ),
     }))
 }
 
@@ -1732,6 +2040,7 @@ fn parse_language(s: &str) -> Option<gido::muse::copula::config::SourceLanguage>
 #[cfg(test)]
 mod tests {
     use super::*;
+    use chrono::TimeZone;
     use gido::muse::copula::community::Community;
 
     fn make_node(id: &str, label: &str, confidence_score: f64) -> CopulaNode {
@@ -1881,6 +2190,95 @@ mod tests {
                     count: 1,
                 },
             ]
+        );
+    }
+
+    #[test]
+    fn test_asset_node_from_request_generates_scoped_id_and_defaults() {
+        let now = Utc.with_ymd_and_hms(2026, 1, 2, 3, 4, 5).unwrap();
+        let node = asset_node_from_request(
+            AssetCreateRequest {
+                id: None,
+                label: " Auth Flow! ".to_string(),
+                node_type: None,
+                domain: None,
+                summary: None,
+                source: None,
+                tier: None,
+                confidence: None,
+                confidence_score: None,
+            },
+            now,
+        )
+        .expect("asset request should produce a node");
+
+        assert!(node.id.starts_with("gido://copula/asset/auth-flow-"));
+        assert_eq!(node.label, "Auth Flow!");
+        assert_eq!(node.node_type, NodeType::Concept);
+        assert_eq!(node.confidence, Confidence::Inferred);
+        assert_eq!(node.confidence_score, Confidence::Inferred.default_score());
+        assert_eq!(node.domain, "manual");
+        assert_eq!(node.source, "copula-assets-api");
+        assert_eq!(node.summary, "Manual Copula asset");
+        assert_eq!(node.created_at, node.updated_at);
+    }
+
+    #[test]
+    fn test_asset_node_from_request_rejects_invalid_scope_and_confidence() {
+        let now = Utc.with_ymd_and_hms(2026, 1, 2, 3, 4, 5).unwrap();
+        let invalid_scope = asset_node_from_request(
+            AssetCreateRequest {
+                id: Some("gido://copula/spec/AUTH".to_string()),
+                label: "Auth".to_string(),
+                node_type: None,
+                domain: None,
+                summary: None,
+                source: None,
+                tier: None,
+                confidence: None,
+                confidence_score: None,
+            },
+            now,
+        )
+        .unwrap_err();
+        assert_eq!(invalid_scope.0, StatusCode::BAD_REQUEST);
+
+        let invalid_confidence = asset_node_from_request(
+            AssetCreateRequest {
+                id: None,
+                label: "Auth".to_string(),
+                node_type: None,
+                domain: None,
+                summary: None,
+                source: None,
+                tier: None,
+                confidence: Some(Confidence::Extracted),
+                confidence_score: Some(0.9),
+            },
+            now,
+        )
+        .unwrap_err();
+        assert_eq!(invalid_confidence.0, StatusCode::BAD_REQUEST);
+    }
+
+    #[test]
+    fn test_embeddings_export_document_uses_graph_assets() {
+        let nodes = vec![make_node("auth", "Auth Flow", 0.8)];
+        let edges = vec![make_typed_edge("e1", EdgeType::Implements)];
+
+        let document = build_embeddings_export_document(&nodes, &edges);
+
+        assert_eq!(document.asset_count, 1);
+        assert_eq!(document.node_count, 1);
+        assert_eq!(document.edge_count, 1);
+        assert_eq!(document.assets[0].id, "auth");
+        assert!(document.assets[0].text.contains("Auth Flow"));
+        assert_eq!(
+            document.relationships,
+            vec![RelationshipResponse {
+                relationship_type: "Implements".to_string(),
+                count: 1,
+            }]
         );
     }
 

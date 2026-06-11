@@ -195,22 +195,6 @@ pub async fn web_analysis_issues_handler() -> Json<Value> {
     }))
 }
 
-pub async fn copula_assets_handler() -> Json<Value> {
-    Json(json!({ "ok": true, "asset_id": "asset-new", "status": "accepted" }))
-}
-
-pub async fn copula_graph_save_handler() -> Json<Value> {
-    Json(json!({ "ok": true, "snapshot_id": "graph-current", "status": "saved" }))
-}
-
-pub async fn copula_graph_share_handler() -> Json<Value> {
-    Json(json!({ "ok": true, "share_id": "share-current", "url": "/copula?share=share-current" }))
-}
-
-pub async fn copula_embeddings_export_handler() -> Json<Value> {
-    Json(json!({ "format": "json", "asset_count": 24531, "download_url": "/api/copula/export" }))
-}
-
 pub async fn projects_portfolio_handler() -> Json<Value> {
     let projects = compute_projects().projects;
     let (domains, statuses) = project_portfolio_counts(&projects);

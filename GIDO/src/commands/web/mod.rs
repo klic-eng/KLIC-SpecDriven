@@ -691,14 +691,8 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         )
         // Copula Knowledge Graph API
         .route("/api/copula/graph", axum::routing::get(get_graph))
-        .route(
-            "/api/copula/graph/save",
-            axum::routing::post(copula_graph_save_handler),
-        )
-        .route(
-            "/api/copula/graph/share",
-            axum::routing::post(copula_graph_share_handler),
-        )
+        .route("/api/copula/graph/save", axum::routing::post(save_snapshot))
+        .route("/api/copula/graph/share", axum::routing::post(share_graph))
         .route("/api/copula/structure", axum::routing::get(get_structure))
         .route(
             "/api/copula/communities",
@@ -724,13 +718,10 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
             "/api/copula/relationships",
             axum::routing::get(get_relationships),
         )
-        .route(
-            "/api/copula/assets",
-            axum::routing::post(copula_assets_handler),
-        )
+        .route("/api/copula/assets", axum::routing::post(create_asset))
         .route(
             "/api/copula/embeddings/export",
-            axum::routing::get(copula_embeddings_export_handler),
+            axum::routing::get(export_embeddings_manifest),
         )
         .route("/api/copula/index", axum::routing::post(trigger_index))
         .route(
