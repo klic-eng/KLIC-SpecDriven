@@ -20,8 +20,14 @@ impl SpecIndexer {
     /// Returns (nodes, edges) for all parsed requirements.
     pub fn index(base_dir: &Path) -> Result<(Vec<CopulaNode>, Vec<CopulaEdge>), String> {
         let specs_dir = base_dir.join("specs");
-        if !specs_dir.exists() {
+        if !path_exists_no_follow(&specs_dir) {
             return Ok((vec![], vec![]));
+        }
+        if !is_real_dir(&specs_dir) {
+            return Err(format!(
+                "Specs path is not a real directory: {}",
+                specs_dir.display()
+            ));
         }
 
         let mut nodes = Vec::new();
@@ -36,8 +42,14 @@ impl SpecIndexer {
             }
 
             let req_file = entry.path().join("requirements.md");
-            if !req_file.exists() {
+            if !path_exists_no_follow(&req_file) {
                 continue;
+            }
+            if !is_real_file(&req_file) {
+                return Err(format!(
+                    "Requirements path is not a real file: {}",
+                    req_file.display()
+                ));
             }
 
             let spec_name = entry.file_name().to_string_lossy().to_string();
@@ -297,6 +309,22 @@ fn try_parse_req_id(text: &str) -> Option<String> {
     }
 }
 
+fn path_exists_no_follow(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_dir())
+        .unwrap_or(false)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -427,6 +455,40 @@ WHEN 사용자가 로그인하면 시스템은 SHALL 토큰을 발급한다
 
         // Same-spec edges (RelatedTo between requirements in same spec)
         assert!(!edges.is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn index_rejects_symlinked_specs_dir() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let outside = tempfile::TempDir::new().unwrap();
+        let spec_dir = outside.path().join("outside-spec");
+        std::fs::create_dir_all(&spec_dir).unwrap();
+        std::fs::write(
+            spec_dir.join("requirements.md"),
+            "🟢 **[G-SFR-AUTH-001]** MVP\n시스템은 SHALL 토큰을 발급한다",
+        )
+        .unwrap();
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("specs")).unwrap();
+
+        assert!(SpecIndexer::index(dir.path()).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn index_rejects_symlinked_requirements_file() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let specs_dir = dir.path().join("specs").join("user-auth");
+        std::fs::create_dir_all(&specs_dir).unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(
+            outside.path(),
+            "🟢 **[G-SFR-AUTH-001]** MVP\n시스템은 SHALL 토큰을 발급한다",
+        )
+        .unwrap();
+        std::os::unix::fs::symlink(outside.path(), specs_dir.join("requirements.md")).unwrap();
+
+        assert!(SpecIndexer::index(dir.path()).is_err());
     }
 
     #[test]
