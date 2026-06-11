@@ -14,6 +14,7 @@ use std::sync::mpsc::channel;
 use std::time::Duration;
 
 use crate::commands::impact::{handle_impact, ImpactAction};
+use crate::commands::spec::helpers::safe_spec_dir_path;
 
 const CODE_TERM_PATTERN: &str = r"`([a-zA-Z_][a-zA-Z0-9_]*)`";
 const NAMED_TERM_PATTERN: &str = r"\b([A-Z][a-z]+[A-Z][a-zA-Z]*|[a-z]+_[a-z_]+)\b";
@@ -192,9 +193,7 @@ fn handle_watch_start(
 
 /// 스펙 키워드 로드
 fn load_spec_keywords(spec_name: &str) -> Result<HashSet<String>, String> {
-    let spec_path = crate::gido_paths::specs_dir()
-        .join(spec_name)
-        .join("requirements.md");
+    let spec_path = watch_spec_requirements_path(spec_name)?;
 
     if !spec_path.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", spec_name));
@@ -204,6 +203,12 @@ fn load_spec_keywords(spec_name: &str) -> Result<HashSet<String>, String> {
         fs::read_to_string(&spec_path).map_err(|e| format!("스펙 파일 읽기 실패: {}", e))?;
 
     extract_watch_keywords(&content)
+}
+
+fn watch_spec_requirements_path(spec_name: &str) -> Result<PathBuf, String> {
+    safe_spec_dir_path(&crate::gido_paths::specs_dir(), spec_name)
+        .map(|path| path.join("requirements.md"))
+        .map_err(|_| format!("유효하지 않은 스펙 이름입니다: {}", spec_name))
 }
 
 fn extract_watch_keywords(content: &str) -> Result<HashSet<String>, String> {
@@ -373,5 +378,12 @@ mod tests {
         assert!(keywords.contains("sessionstore"));
         assert!(keywords.contains("user_session"));
         assert!(keywords.contains("otherthing"));
+    }
+
+    #[test]
+    fn watch_spec_requirements_path_rejects_traversal_names() {
+        for spec_name in ["", "../outside", "spec/../../outside", "/tmp/outside"] {
+            assert!(watch_spec_requirements_path(spec_name).is_err());
+        }
     }
 }
