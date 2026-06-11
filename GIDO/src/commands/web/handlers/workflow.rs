@@ -8,6 +8,7 @@ use axum::{
     response::Json,
 };
 use serde::{Deserialize, Serialize};
+use std::path::{Path as FsPath, PathBuf};
 use std::sync::Arc;
 
 use super::super::cache::ApiCache;
@@ -433,15 +434,10 @@ pub fn apply_trigger(req: &TriggerRequest) -> Result<TriggerResponse, TriggerErr
 
 fn apply_trigger_in_specs_dir(
     req: &TriggerRequest,
-    specs_dir: &std::path::Path,
+    specs_dir: &FsPath,
 ) -> Result<TriggerResponse, TriggerError> {
-    let spec_dir =
-        safe_spec_dir_path(specs_dir, &req.spec_id).map_err(|_| TriggerError::InvalidSpecId)?;
-    if !spec_dir.exists() {
-        return Err(TriggerError::SpecNotFound);
-    }
-
-    let req_path = spec_dir.join("requirements.md");
+    let spec_dir = trigger_spec_dir(specs_dir, &req.spec_id)?;
+    let req_path = trigger_requirements_path(&spec_dir)?;
     let mut content = std::fs::read_to_string(&req_path).map_err(|_| TriggerError::SpecNotFound)?;
 
     match req.action.as_str() {
@@ -470,6 +466,43 @@ fn apply_trigger_in_specs_dir(
         }),
         _ => Err(TriggerError::UnknownAction),
     }
+}
+
+fn trigger_spec_dir(specs_dir: &FsPath, spec_id: &str) -> Result<PathBuf, TriggerError> {
+    let spec_dir =
+        safe_spec_dir_path(specs_dir, spec_id).map_err(|_| TriggerError::InvalidSpecId)?;
+    if !path_exists_no_follow(&spec_dir) {
+        return Err(TriggerError::SpecNotFound);
+    }
+    if !is_real_dir(&spec_dir) {
+        return Err(TriggerError::InvalidSpecId);
+    }
+
+    Ok(spec_dir)
+}
+
+fn trigger_requirements_path(spec_dir: &FsPath) -> Result<PathBuf, TriggerError> {
+    let req_path = spec_dir.join("requirements.md");
+    if !path_exists_no_follow(&req_path) {
+        return Err(TriggerError::SpecNotFound);
+    }
+    if !is_real_file(&req_path) {
+        return Err(TriggerError::InvalidSpecId);
+    }
+
+    Ok(req_path)
+}
+
+fn path_exists_no_follow(path: &FsPath) -> bool {
+    std::fs::symlink_metadata(path).is_ok()
+}
+
+fn is_real_file(path: &FsPath) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_file())
+}
+
+fn is_real_dir(path: &FsPath) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_dir())
 }
 
 fn replace_spec_status(content: &str, next_status: &str) -> String {
@@ -743,6 +776,47 @@ mod tests {
         let req = TriggerRequest {
             stage: "code-review".to_string(),
             spec_id: "../outside".to_string(),
+            action: "approve".to_string(),
+        };
+        let result = apply_trigger_in_specs_dir(&req, tmp.path());
+
+        assert!(matches!(result, Err(TriggerError::InvalidSpecId)));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn test_trigger_rejects_symlinked_spec_dir() {
+        let tmp = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        std::fs::write(
+            outside.path().join("requirements.md"),
+            make_spec_content("review"),
+        )
+        .unwrap();
+        std::os::unix::fs::symlink(outside.path(), tmp.path().join("test-spec")).unwrap();
+
+        let req = TriggerRequest {
+            stage: "code-review".to_string(),
+            spec_id: "test-spec".to_string(),
+            action: "approve".to_string(),
+        };
+        let result = apply_trigger_in_specs_dir(&req, tmp.path());
+
+        assert!(matches!(result, Err(TriggerError::InvalidSpecId)));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn test_trigger_rejects_symlinked_requirements_file() {
+        let tmp = tempfile::tempdir().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        let spec_dir = tmp.path().join("test-spec");
+        std::fs::create_dir_all(&spec_dir).unwrap();
+        std::os::unix::fs::symlink(outside.path(), spec_dir.join("requirements.md")).unwrap();
+
+        let req = TriggerRequest {
+            stage: "code-review".to_string(),
+            spec_id: "test-spec".to_string(),
             action: "approve".to_string(),
         };
         let result = apply_trigger_in_specs_dir(&req, tmp.path());
