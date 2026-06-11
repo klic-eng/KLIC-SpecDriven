@@ -29,6 +29,8 @@ use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::commands::spec::helpers::safe_spec_dir_path;
+
 const SYNC_REQUIREMENT_LINE_PATTERN: &str = r"\*\*\[((G-(SFR|DAR|INR|COR|PER|SER|TER|ACR|OPR|MNR|USR|SUR|FUN|OPS|BIZ|DAT)|REQ|NFR|BIZ|DATA)-[A-Z0-9-]+)\]\*\*\s*(MVP|Core\+?|Product\+?|RFP)?\s*\n?(.*)";
 const SYNC_REQUIREMENT_ID_PATTERN: &str = r"(G-(SFR|DAR|INR|COR|PER|SER|TER|ACR|OPR|MNR|USR|SUR|FUN|OPS|BIZ|DAT)|REQ|NFR|BIZ|DATA)-[A-Z0-9-]+";
 
@@ -324,7 +326,7 @@ fn handle_report(name: &str, code_path: &str, output: Option<&str>) -> Result<()
     );
 
     let spec_dir = find_spec_dir()?;
-    let spec_path = spec_dir.join(name);
+    let spec_path = sync_spec_dir_path(&spec_dir, name)?;
     if !spec_path.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", name));
     }
@@ -454,7 +456,7 @@ fn handle_constitution(
 
     // 각 스펙 검증
     for spec_name in &specs {
-        let spec_path = spec_dir.join(spec_name);
+        let spec_path = sync_spec_dir_path(&spec_dir, spec_name)?;
         let req_path = spec_path.join("requirements.md");
 
         if !req_path.exists() {
@@ -911,10 +913,15 @@ fn collect_spec_names(spec_dir: &PathBuf) -> Result<Vec<String>, String> {
     Ok(names)
 }
 
+fn sync_spec_dir_path(spec_dir: &Path, name: &str) -> Result<PathBuf, String> {
+    safe_spec_dir_path(spec_dir, name)
+        .map_err(|_| format!("유효하지 않은 스펙 이름입니다: {}", name))
+}
+
 /// requirements.md에서 요구사항 ID 추출
 /// 12-카테고리 시스템 지원
 fn extract_requirements(spec_dir: &Path, name: &str) -> Result<Vec<Requirement>, String> {
-    let req_path = spec_dir.join(name).join("requirements.md");
+    let req_path = sync_spec_dir_path(spec_dir, name)?.join("requirements.md");
     if !req_path.exists() {
         return Ok(Vec::new());
     }
@@ -1077,5 +1084,14 @@ mod tests {
 
         assert!(json.contains("\"specs_checked\": 1"));
         Ok(())
+    }
+
+    #[test]
+    fn sync_spec_dir_path_rejects_traversal_names() {
+        let dir = tempfile::tempdir().unwrap();
+
+        for spec_name in ["", "../outside", "spec/../../outside", "/tmp/outside"] {
+            assert!(sync_spec_dir_path(dir.path(), spec_name).is_err());
+        }
     }
 }
