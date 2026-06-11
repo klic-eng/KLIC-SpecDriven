@@ -1044,7 +1044,8 @@ fn save_review(review: &HadaReview, target_name: &str) -> Result<(), String> {
     // UUID 사용 (파일명 충돌 방지)
     let id = Uuid::new_v4();
     let timestamp = Utc::now().format("%Y%m%d-%H%M%S");
-    let filename = format!("{}-{}-{}.json", target_name, timestamp, id);
+    let target_slug = review_target_file_stem(target_name);
+    let filename = format!("{}-{}-{}.json", target_slug, timestamp, id);
     let filepath = reviews_dir.join(&filename);
 
     // JSON 저장
@@ -1057,6 +1058,32 @@ fn save_review(review: &HadaReview, target_name: &str) -> Result<(), String> {
     println!("{} {}", "Review 결과 저장:".cyan(), filepath.display());
 
     Ok(())
+}
+
+fn review_target_file_stem(target_name: &str) -> String {
+    let mut stem = String::new();
+    let mut last_was_dash = false;
+
+    for ch in target_name.chars() {
+        if ch.is_ascii_alphanumeric() {
+            stem.push(ch.to_ascii_lowercase());
+            last_was_dash = false;
+        } else if !last_was_dash {
+            stem.push('-');
+            last_was_dash = true;
+        }
+
+        if stem.len() >= 80 {
+            break;
+        }
+    }
+
+    let stem = stem.trim_matches('-');
+    if stem.is_empty() {
+        "review".to_string()
+    } else {
+        stem.to_string()
+    }
 }
 
 fn json_pretty_string<T: serde::Serialize>(value: &T) -> Result<String, String> {
@@ -1074,6 +1101,22 @@ mod tests {
         let json = json_pretty_string(&value).expect("value should serialize");
 
         assert!(json.contains("\"status\""));
+    }
+
+    #[test]
+    fn review_target_file_stem_removes_path_syntax() {
+        for target in ["../outside", "nested/task", r"nested\task", "a..b"] {
+            let stem = review_target_file_stem(target);
+            assert!(!stem.contains('/'));
+            assert!(!stem.contains('\\'));
+            assert!(!stem.contains(".."));
+            assert!(!stem.is_empty());
+        }
+    }
+
+    #[test]
+    fn review_target_file_stem_falls_back_for_non_ascii_targets() {
+        assert_eq!(review_target_file_stem("하다 검토"), "review");
     }
 }
 
