@@ -157,11 +157,53 @@ impl MarkdownStorage {
         gido_paths::muse_dir()
     }
 
+    fn ensure_muse_dir(&self) -> Result<PathBuf, String> {
+        let dir = self.muse_dir();
+        fs::create_dir_all(&dir).map_err(|e| format!("Failed to create muse directory: {}", e))?;
+        if !is_real_dir(&dir) {
+            return Err(format!(
+                "MUSE path is not a real directory: {}",
+                dir.display()
+            ));
+        }
+
+        Ok(dir)
+    }
+
+    fn existing_markdown_file_path(&self, md_type: MarkdownType) -> Result<PathBuf, String> {
+        let path = self.muse_dir().join(md_type.filename());
+        if !path_exists_no_follow(&path) {
+            return Err(format!("{} does not exist", md_type.filename()));
+        }
+        if !is_real_file(&path) {
+            return Err(format!(
+                "{} is not a real file: {}",
+                md_type.filename(),
+                path.display()
+            ));
+        }
+
+        Ok(path)
+    }
+
+    fn writable_markdown_file_path(&self, md_type: MarkdownType) -> Result<PathBuf, String> {
+        let dir = self.ensure_muse_dir()?;
+        let path = dir.join(md_type.filename());
+        if path_exists_no_follow(&path) && !is_real_file(&path) {
+            return Err(format!(
+                "{} is not a real file: {}",
+                md_type.filename(),
+                path.display()
+            ));
+        }
+
+        Ok(path)
+    }
+
     /// 초기화 (파일 생성)
     pub async fn initialize(&self) -> Result<(), String> {
         // 디렉토리 생성
-        fs::create_dir_all(self.muse_dir())
-            .map_err(|e| format!("Failed to create muse directory: {}", e))?;
+        self.ensure_muse_dir()?;
 
         // 각 파일 초기화
         for md_type in [
@@ -177,9 +219,9 @@ impl MarkdownStorage {
 
     /// 개별 파일 초기화 (이미 존재하면 건너뜀)
     async fn initialize_file(&self, md_type: MarkdownType) -> Result<(), String> {
-        let path = self.muse_dir().join(md_type.filename());
+        let path = self.writable_markdown_file_path(md_type)?;
 
-        if path.exists() {
+        if path_exists_no_follow(&path) {
             return Ok(());
         }
 
@@ -194,7 +236,7 @@ impl MarkdownStorage {
 
     /// Markdown 파일 읽기
     pub async fn read(&self, md_type: MarkdownType) -> Result<String, String> {
-        let path = self.muse_dir().join(md_type.filename());
+        let path = self.existing_markdown_file_path(md_type)?;
 
         fs::read_to_string(&path)
             .map_err(|e| format!("Failed to read {}: {}", md_type.filename(), e))
@@ -202,7 +244,7 @@ impl MarkdownStorage {
 
     /// Markdown 파일에 엔트리 추가
     pub async fn append(&self, md_type: MarkdownType, entry: &MarkdownEntry) -> Result<(), String> {
-        let path = self.muse_dir().join(md_type.filename());
+        let path = self.writable_markdown_file_path(md_type)?;
 
         let mut file = OpenOptions::new()
             .create(true)
@@ -218,7 +260,7 @@ impl MarkdownStorage {
 
     /// Markdown 파일 전체 덮어쓰기
     pub async fn write(&self, md_type: MarkdownType, content: &str) -> Result<(), String> {
-        let path = self.muse_dir().join(md_type.filename());
+        let path = self.writable_markdown_file_path(md_type)?;
 
         fs::write(&path, content)
             .map_err(|e| format!("Failed to write {}: {}", md_type.filename(), e))
@@ -226,17 +268,29 @@ impl MarkdownStorage {
 
     /// 파일이 존재하는지 확인
     pub fn exists(&self, md_type: MarkdownType) -> bool {
-        self.muse_dir().join(md_type.filename()).exists()
+        self.existing_markdown_file_path(md_type).is_ok()
     }
 
     /// 파일 수정 시간 확인
     pub fn modified_time(&self, md_type: MarkdownType) -> Result<std::time::SystemTime, String> {
-        let path = self.muse_dir().join(md_type.filename());
+        let path = self.existing_markdown_file_path(md_type)?;
 
         fs::metadata(&path)
             .and_then(|m| m.modified())
             .map_err(|e| format!("Failed to get metadata: {}", e))
     }
+}
+
+fn path_exists_no_follow(path: &Path) -> bool {
+    fs::symlink_metadata(path).is_ok()
+}
+
+fn is_real_file(path: &Path) -> bool {
+    fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_file())
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_dir())
 }
 
 #[cfg(test)]
@@ -248,5 +302,22 @@ mod tests {
         assert_eq!(MarkdownType::Soul.filename(), "soul.md");
         assert_eq!(MarkdownType::Memory.filename(), "memory.md");
         assert_eq!(MarkdownType::Heartbeat.filename(), "heartbeat.md");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn writable_markdown_file_path_rejects_symlinked_files() {
+        let root = tempfile::tempdir().expect("root dir");
+        let muse_dir = root.path().join(".gido").join("muse");
+        std::fs::create_dir_all(&muse_dir).expect("muse dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside file");
+        std::os::unix::fs::symlink(outside.path(), muse_dir.join("memory.md"))
+            .expect("memory symlink");
+
+        let storage = MarkdownStorage::new(root.path());
+
+        assert!(storage
+            .writable_markdown_file_path(MarkdownType::Memory)
+            .is_err());
     }
 }
