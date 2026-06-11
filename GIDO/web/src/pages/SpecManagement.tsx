@@ -147,6 +147,7 @@ export default function SpecManagement() {
   const [statusFilter, setStatusFilter] = useState(ALL_FILTER);
   const [authorFilter, setAuthorFilter] = useState(ALL_FILTER);
   const [tagFilter, setTagFilter] = useState(ALL_FILTER);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
   const routeSelectedId = id ?? querySpecId;
   const selected = specs.find((spec) => spec.id === routeSelectedId) ?? specs[0];
   const { data: selectedDetail } = useSpec(selected?.id ?? "");
@@ -331,10 +332,7 @@ export default function SpecManagement() {
             <button
               type="button"
               onClick={() => {
-                if (!selected) {
-                  alert("내보낼 스펙을 먼저 선택하세요.");
-                  return;
-                }
+                if (!selected) return;
                 window.open(`/api/export/${encodeURIComponent(selected.id)}`, "_blank");
               }}
               disabled={!selected}
@@ -345,8 +343,8 @@ export default function SpecManagement() {
             </button>
             <button
               type="button"
-              onClick={() => alert("가져오기 기능은 준비 중입니다.")}
-              className="px-3 py-2 rounded border text-xs"
+              disabled
+              className="px-3 py-2 rounded border text-xs disabled:cursor-not-allowed disabled:opacity-50"
               style={{ borderColor: "var(--border-default)", color: "var(--text-muted)" }}
               title="준비 중"
             >
@@ -368,6 +366,7 @@ export default function SpecManagement() {
                 const title = prompt("스펙 제목:");
                 if (!title) return;
                 try {
+                  setActionMessage(null);
                   await createSpec({
                     id: specId,
                     title,
@@ -379,7 +378,7 @@ export default function SpecManagement() {
                   await queryClient.invalidateQueries({ queryKey: ["specs"] });
                   navigate(`/specs/${encodeURIComponent(specId)}`);
                 } catch (e) {
-                  alert(`스펙 생성 실패: ${e instanceof Error ? e.message : "알 수 없는 오류"}`);
+                  setActionMessage(`스펙 생성 실패: ${e instanceof Error ? e.message : "알 수 없는 오류"}`);
                 }
               }}
               className="px-3 py-2 rounded border text-xs font-semibold"
@@ -389,6 +388,21 @@ export default function SpecManagement() {
             </button>
           </div>
         </div>
+
+        {actionMessage && (
+          <div
+            role="alert"
+            data-testid="spec-action-message"
+            className="rounded-lg border px-4 py-3 text-xs"
+            style={{
+              borderColor: "var(--status-danger)",
+              backgroundColor: "color-mix(in srgb, var(--status-danger) 10%, transparent)",
+              color: "var(--status-danger)",
+            }}
+          >
+            {actionMessage}
+          </div>
+        )}
 
         <section aria-label="Spec KPIs" className="grid grid-cols-2 xl:grid-cols-4 gap-3">
           {kpis.map((kpi) => <KpiCard key={kpi.label} label={kpi.label} value={kpi.value} icon={kpi.icon} />)}

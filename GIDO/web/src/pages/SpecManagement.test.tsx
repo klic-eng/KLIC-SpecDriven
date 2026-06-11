@@ -3,7 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createSpec } from "@/api/specs";
 import { newSpecRequirementsContent } from "@/lib/spec-template";
 import SpecManagement from "./SpecManagement";
 
@@ -88,6 +89,11 @@ function renderAt(path: string) {
 }
 
 describe("SpecManagement", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.mocked(createSpec).mockReset();
+  });
+
   it("creates starter requirements without task markers", () => {
     const content = newSpecRequirementsContent("Auth Spec");
     const marker = ["TO", "DO"].join("");
@@ -133,6 +139,30 @@ describe("SpecManagement", () => {
 
     expect(screen.getByTestId("location")).toHaveTextContent("/specs/pay");
     expect(screen.getByTestId("spec-action-panel")).toHaveTextContent("Pay Spec");
+  });
+
+  it("does not expose unfinished import as an alert action", () => {
+    const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => undefined);
+
+    renderAt("/specs");
+
+    expect(screen.getByRole("button", { name: "가져오기" })).toBeDisabled();
+    expect(alertSpy).not.toHaveBeenCalled();
+  });
+
+  it("shows spec creation failures inline instead of using browser alert", async () => {
+    const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => undefined);
+    vi.spyOn(window, "prompt")
+      .mockImplementationOnce(() => "new-spec")
+      .mockImplementationOnce(() => "New Spec");
+    vi.mocked(createSpec).mockRejectedValueOnce(new Error("duplicate spec"));
+
+    renderAt("/specs");
+
+    await userEvent.click(screen.getByRole("button", { name: "+ 새 스펙 생성" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("스펙 생성 실패: duplicate spec");
+    expect(alertSpy).not.toHaveBeenCalled();
   });
 
   it("filters the spec table by search, tier, status, domain, and tag", async () => {
