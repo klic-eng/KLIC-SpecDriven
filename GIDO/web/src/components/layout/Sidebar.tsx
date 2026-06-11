@@ -162,7 +162,7 @@ export function Sidebar({
   const { data: specMetrics } = useSpecMetrics();
   const { data: workflowMetrics } = useWorkflowMetrics();
   const { data: workflowPipeline } = useWorkflowPipeline();
-  const { data: qualityDashboard } = useQualityDashboard();
+  const { data: qualityDashboard, isFallback: qualityDashboardIsFallback } = useQualityDashboard();
   const { data: engineStatus } = useEnginesStatus();
   const { data: projectMetrics } = useProjectMetrics();
   const sidebarGroups = useMemo(
@@ -176,6 +176,7 @@ export function Sidebar({
             workflowActive: workflowMetrics.active_tasks,
             reviewCount: getPipelineCount(workflowPipeline.stages, "code-review"),
             qualityScore: qualityDashboard.quality_score,
+            qualityIsFallback: qualityDashboardIsFallback,
             securityIssues: qualityDashboard.defect_rate,
             complianceRate: qualityDashboard.compliance_rate,
             gatePassRate: qualityDashboard.pass_rate,
@@ -189,6 +190,7 @@ export function Sidebar({
       projectMetrics.total_projects,
       qualityDashboard.compliance_rate,
       qualityDashboard.defect_rate,
+      qualityDashboardIsFallback,
       qualityDashboard.pass_rate,
       qualityDashboard.quality_score,
       specMetrics.total,
@@ -558,6 +560,7 @@ function getBackendBadge(
     workflowActive: number;
     reviewCount: number;
     qualityScore: number;
+    qualityIsFallback: boolean;
     securityIssues: number;
     complianceRate: number;
     gatePassRate: number;
@@ -573,8 +576,10 @@ function getBackendBadge(
     case "/workflow/code-review":
       return { badge: String(data.reviewCount), badgeTone: data.reviewCount > 0 ? "warning" : "default" };
     case "/quality":
+      if (data.qualityIsFallback) return {};
       return { badge: formatPercent(normalizePercent(data.qualityScore)), badgeTone: data.qualityScore >= 80 ? "success" : "warning" };
     case "/workflow/gate-check":
+      if (data.qualityIsFallback) return {};
       return { badge: formatPercent(normalizePercent(data.gatePassRate)), badgeTone: data.gatePassRate >= 80 ? "success" : "warning" };
     case "/projects":
       return { badge: String(data.projectTotal), badgeTone: "default" };

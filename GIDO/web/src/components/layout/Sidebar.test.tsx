@@ -101,6 +101,16 @@ describe("Sidebar (v2 — 5뷰)", () => {
     });
   });
 
+  it("does not render fallback quality values as sidebar badges", () => {
+    renderAt("/");
+
+    const quality = screen.getByRole("link", { name: exactLabel("Quality") });
+    const gate = screen.getByRole("link", { name: exactLabel("Gate") });
+
+    expect(quality.textContent).not.toContain("0.0%");
+    expect(gate.textContent).not.toContain("0.0%");
+  });
+
   it("marks nested AI engine routes active", () => {
     renderAt("/engines/muse");
     expect(screen.getByRole("link", { name: /muse/i })).toHaveAttribute("aria-current", "page");
