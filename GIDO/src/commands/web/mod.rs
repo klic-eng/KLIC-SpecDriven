@@ -403,6 +403,16 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
                 .delete(delete_plan_session_handler),
         )
         .route("/api/amen", get(amen_handler).post(execute_amen_handler))
+        // Auto-Fix API
+        .route("/api/autofix/issues", get(autofix_issues_handler))
+        .route("/api/autofix/analyze", post(autofix_analyze_handler))
+        .route("/api/autofix/generate", post(autofix_generate_handler))
+        .route("/api/autofix/apply", post(autofix_apply_handler))
+        .route("/api/autofix/sessions", get(autofix_sessions_handler))
+        .route(
+            "/api/autofix/sessions/{session_id}",
+            get(autofix_session_handler),
+        )
         // Dashboard Backend API (gido-dashboard-backend)
         .route("/api/kpi", get(kpi_handler))
         .route("/api/system/resources", get(system_resources_handler))

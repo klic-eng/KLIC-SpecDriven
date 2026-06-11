@@ -4,6 +4,7 @@
 
 pub mod amen;
 pub mod analysis;
+pub mod autofix;
 pub mod change;
 pub mod code_deps;
 pub mod copula;
@@ -30,10 +31,10 @@ pub mod spec_quality;
 pub mod steering;
 pub mod system;
 pub mod workflow;
-// pub mod autofix;  // TODO: 빌드 오류 수정 필요
 
 pub use amen::*;
 pub use analysis::*;
+pub use autofix::*;
 pub use change::*;
 pub use code_deps::*;
 pub use copula::*;
@@ -60,4 +61,3 @@ pub use spec_quality::*;
 pub use steering::*;
 pub use system::*;
 pub use workflow::*;
-// pub use autofix::*;
