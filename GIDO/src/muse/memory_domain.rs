@@ -467,6 +467,29 @@ fn remove_real_dir_all(path: &Path) -> Result<(), String> {
 
 /// Promote a skill from a domain to plugin paths (local mirror + cache).
 pub fn promote_skill(muse_dir: &Path, domain: &str, skill_name: &str) -> Result<(), String> {
+    let target_key = format!("muse-{}", domain);
+    let local_base = crate::gido_paths::muse_promotion_target_local(&target_key);
+    let cache_base = crate::gido_paths::muse_promotion_target_cache(&target_key);
+
+    promote_skill_to_paths(
+        muse_dir,
+        domain,
+        skill_name,
+        &local_base,
+        cache_base.as_deref(),
+    )?;
+
+    println!("Promoted {}:{} to plugin paths", domain, skill_name);
+    Ok(())
+}
+
+fn promote_skill_to_paths(
+    muse_dir: &Path,
+    domain: &str,
+    skill_name: &str,
+    local_base: &Path,
+    cache_base: Option<&Path>,
+) -> Result<(), String> {
     validate_memory_path_segment(domain, "memory domain")?;
     validate_memory_path_segment(skill_name, "skill")?;
 
@@ -476,48 +499,60 @@ pub fn promote_skill(muse_dir: &Path, domain: &str, skill_name: &str) -> Result<
         .join("skills")
         .join(skill_name)
         .join("SKILL.md");
-    if !source.exists() {
+    if !path_exists_no_follow(&source) {
         return Err(format!("Skill not found: {}", source.display()));
     }
-
-    let target_key = format!("muse-{}", domain);
-
-    // Sync to local mirror
-    let local = crate::gido_paths::muse_promotion_target_local(&target_key).join(skill_name);
-    std::fs::create_dir_all(&local).map_err(|e| e.to_string())?;
-    std::fs::copy(&source, local.join("SKILL.md")).map_err(|e| e.to_string())?;
-
-    // Sync to plugin cache
-    if let Some(cache_base) = crate::gido_paths::muse_promotion_target_cache(&target_key) {
-        let cache = cache_base.join(skill_name);
-        std::fs::create_dir_all(&cache).map_err(|e| e.to_string())?;
-        std::fs::copy(&source, cache.join("SKILL.md")).map_err(|e| e.to_string())?;
+    if !is_real_file(&source) {
+        return Err(format!(
+            "Skill source is not a real file: {}",
+            source.display()
+        ));
     }
 
-    println!("Promoted {}:{} to plugin paths", domain, skill_name);
+    // Sync to local mirror
+    let local = local_base.join(skill_name);
+    ensure_real_dir(&local)?;
+    copy_file_no_follow(&source, &local.join("SKILL.md"))?;
+
+    // Sync to plugin cache
+    if let Some(cache_base) = cache_base {
+        let cache = cache_base.join(skill_name);
+        ensure_real_dir(&cache)?;
+        copy_file_no_follow(&source, &cache.join("SKILL.md"))?;
+    }
+
     Ok(())
 }
 
 /// Demote a skill by removing it from plugin paths.
 pub fn demote_skill(domain: &str, skill_name: &str) -> Result<(), String> {
+    let target_key = format!("muse-{}", domain);
+    let local_base = crate::gido_paths::muse_promotion_target_local(&target_key);
+    let cache_base = crate::gido_paths::muse_promotion_target_cache(&target_key);
+
+    demote_skill_from_paths(domain, skill_name, &local_base, cache_base.as_deref())?;
+
+    println!("Demoted {}:{} from plugin paths", domain, skill_name);
+    Ok(())
+}
+
+fn demote_skill_from_paths(
+    domain: &str,
+    skill_name: &str,
+    local_base: &Path,
+    cache_base: Option<&Path>,
+) -> Result<(), String> {
     validate_memory_path_segment(domain, "memory domain")?;
     validate_memory_path_segment(skill_name, "skill")?;
 
-    let target_key = format!("muse-{}", domain);
+    let local = local_base.join(skill_name);
+    remove_real_dir_all(&local)?;
 
-    let local = crate::gido_paths::muse_promotion_target_local(&target_key).join(skill_name);
-    if local.exists() {
-        std::fs::remove_dir_all(&local).map_err(|e| e.to_string())?;
-    }
-
-    if let Some(cache_base) = crate::gido_paths::muse_promotion_target_cache(&target_key) {
+    if let Some(cache_base) = cache_base {
         let cache = cache_base.join(skill_name);
-        if cache.exists() {
-            std::fs::remove_dir_all(&cache).map_err(|e| e.to_string())?;
-        }
+        remove_real_dir_all(&cache)?;
     }
 
-    println!("Demoted {}:{} from plugin paths", domain, skill_name);
     Ok(())
 }
 
@@ -649,5 +684,33 @@ sync_on_promote = true
 
         assert!(migrate_to_domains(dir.path()).is_err());
         assert!(!dir.path().join("domains/skills/instincts.jsonl").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn promote_skill_to_paths_rejects_symlinked_source() {
+        let muse = TempDir::new().expect("muse dir");
+        let local = TempDir::new().expect("local dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside skill");
+        let source_dir = muse.path().join("domains/domain/skills/skill");
+        std::fs::create_dir_all(&source_dir).unwrap();
+        std::fs::write(outside.path(), "outside skill").unwrap();
+        std::os::unix::fs::symlink(outside.path(), source_dir.join("SKILL.md")).unwrap();
+
+        assert!(
+            promote_skill_to_paths(muse.path(), "domain", "skill", local.path(), None).is_err()
+        );
+        assert!(!local.path().join("skill/SKILL.md").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn demote_skill_from_paths_rejects_symlinked_target_dir() {
+        let local = TempDir::new().expect("local dir");
+        let outside = TempDir::new().expect("outside dir");
+        std::os::unix::fs::symlink(outside.path(), local.path().join("skill")).unwrap();
+
+        assert!(demote_skill_from_paths("domain", "skill", local.path(), None).is_err());
+        assert!(outside.path().exists());
     }
 }
