@@ -6,7 +6,7 @@ use axum::{http::StatusCode, response::Json};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
-use super::super::helpers::{find_specs_dir, parse_spec_metadata};
+use super::super::helpers::{find_specs_dir, parse_spec_metadata, safe_spec_dir_path};
 use crate::commands::amen::{
     generate::execute_generation,
     plan::create_generation_plan,
@@ -186,7 +186,7 @@ pub async fn execute_amen_handler(
     axum::extract::Json(payload): axum::extract::Json<ExecuteAmenRequest>,
 ) -> Result<Json<ExecuteAmenResponse>, StatusCode> {
     let specs_dir = find_specs_dir().ok_or(StatusCode::NOT_FOUND)?;
-    let spec_dir = specs_dir.join(&payload.spec_id);
+    let spec_dir = resolve_amen_spec_dir(&specs_dir, &payload.spec_id)?;
 
     if !spec_dir.exists() {
         return Ok(Json(ExecuteAmenResponse {
@@ -277,6 +277,10 @@ pub async fn execute_amen_handler(
         result: Some(result),
         compliance: Some(compliance),
     }))
+}
+
+fn resolve_amen_spec_dir(specs_dir: &Path, spec_id: &str) -> Result<PathBuf, StatusCode> {
+    safe_spec_dir_path(specs_dir, spec_id).map_err(|_| StatusCode::BAD_REQUEST)
 }
 
 fn create_web_generation_plan(
@@ -473,6 +477,18 @@ mod tests {
             .expect_err("unknown mode should fail");
 
         assert!(err.contains("지원하지 않는 생성 모드"));
+    }
+
+    #[test]
+    fn resolve_amen_spec_dir_rejects_traversal_ids() {
+        let base = Path::new("/tmp/specs");
+
+        for spec_id in ["../outside", "auth/../../outside", "/tmp/outside"] {
+            assert_eq!(
+                resolve_amen_spec_dir(base, spec_id),
+                Err(StatusCode::BAD_REQUEST)
+            );
+        }
     }
 
     #[test]
