@@ -15,8 +15,6 @@ use std::sync::Arc;
 
 use super::super::cache::ApiCache;
 
-const TRENDS_DIR: &str = ".gido/data/trends";
-
 #[derive(Debug, Deserialize)]
 pub struct TrendsQuery {
     spec: Option<String>,
@@ -79,6 +77,72 @@ fn build_trend_summary(
     })
 }
 
+fn trends_dir_path() -> PathBuf {
+    crate::gido_paths::data_dir().join("trends")
+}
+
+fn existing_trends_dir_path(trends_dir: &Path) -> Result<Option<PathBuf>, StatusCode> {
+    if !path_exists_no_follow(trends_dir) {
+        return Ok(None);
+    }
+    if !is_real_dir(trends_dir) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    Ok(Some(trends_dir.to_path_buf()))
+}
+
+fn writable_trends_dir_path(trends_dir: &Path) -> Result<PathBuf, String> {
+    if path_exists_no_follow(trends_dir) && !is_real_dir(trends_dir) {
+        return Err(format!(
+            "트렌드 경로가 실제 디렉토리가 아닙니다: {}",
+            trends_dir.display()
+        ));
+    }
+
+    fs::create_dir_all(trends_dir).map_err(|e| format!("트렌드 디렉토리 생성 실패: {}", e))?;
+
+    if !is_real_dir(trends_dir) {
+        return Err(format!(
+            "트렌드 경로가 실제 디렉토리가 아닙니다: {}",
+            trends_dir.display()
+        ));
+    }
+
+    Ok(trends_dir.to_path_buf())
+}
+
+fn writable_trend_snapshot_file_path(trends_dir: &Path, spec_id: &str) -> Result<PathBuf, String> {
+    if !is_real_dir(trends_dir) {
+        return Err(format!(
+            "트렌드 경로가 실제 디렉토리가 아닙니다: {}",
+            trends_dir.display()
+        ));
+    }
+
+    let path = trend_snapshot_file_path(trends_dir, spec_id)?;
+    if path_exists_no_follow(&path) && !is_real_file(&path) {
+        return Err(format!(
+            "스냅샷 경로가 실제 파일이 아닙니다: {}",
+            path.display()
+        ));
+    }
+
+    Ok(path)
+}
+
+fn path_exists_no_follow(path: &Path) -> bool {
+    fs::symlink_metadata(path).is_ok()
+}
+
+fn is_real_file(path: &Path) -> bool {
+    fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_file())
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_dir())
+}
+
 /// Quality Trends 핸들러 with caching
 pub async fn get_quality_trends(
     Query(query): Query<TrendsQuery>,
@@ -99,11 +163,9 @@ pub async fn get_quality_trends(
     }
 
     // Generate fresh data
-    let trends_dir = crate::gido_paths::project_root().join(TRENDS_DIR);
-
-    if !trends_dir.exists() {
+    let Some(trends_dir) = existing_trends_dir_path(&trends_dir_path())? else {
         return Ok(Json(vec![]));
-    }
+    };
 
     let days = query.days.unwrap_or(30);
     let since = Utc::now() - Duration::days(days as i64);
@@ -114,6 +176,10 @@ pub async fn get_quality_trends(
     let entries = fs::read_dir(&trends_dir).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     for entry in entries.flatten() {
+        if !entry.file_type().is_ok_and(|file_type| file_type.is_file()) {
+            continue;
+        }
+
         let path = entry.path();
         if path.extension().and_then(|s| s.to_str()) != Some("json") {
             continue;
@@ -167,13 +233,11 @@ pub async fn get_quality_trends(
 
 /// Save quality snapshot (internal use by quality checker)
 pub fn save_quality_snapshot(spec_id: &str, scores: &QualityScores) -> Result<(), String> {
-    let trends_dir = crate::gido_paths::project_root().join(TRENDS_DIR);
-    fs::create_dir_all(&trends_dir).map_err(|e| format!("트렌드 디렉토리 생성 실패: {}", e))?;
-
-    let snapshot_file = trend_snapshot_file_path(&trends_dir, spec_id)?;
+    let trends_dir = writable_trends_dir_path(&trends_dir_path())?;
+    let snapshot_file = writable_trend_snapshot_file_path(&trends_dir, spec_id)?;
 
     // Read existing snapshots
-    let mut snapshots: Vec<QualitySnapshot> = if snapshot_file.exists() {
+    let mut snapshots: Vec<QualitySnapshot> = if path_exists_no_follow(&snapshot_file) {
         let content =
             fs::read_to_string(&snapshot_file).map_err(|e| format!("스냅샷 읽기 실패: {}", e))?;
         serde_json::from_str(&content).unwrap_or_default()
@@ -297,5 +361,33 @@ mod tests {
         for spec_id in ["", "../outside", "nested/spec", r"nested\spec", "spec.json"] {
             assert!(trend_snapshot_file_path(dir, spec_id).is_err());
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn existing_trends_dir_path_rejects_symlinked_dirs() {
+        let dir = tempfile::tempdir().expect("trend root");
+        let outside = tempfile::tempdir().expect("outside dir");
+        let link = dir.path().join("trends");
+        std::os::unix::fs::symlink(outside.path(), &link).expect("trend dir symlink");
+
+        assert_eq!(
+            existing_trends_dir_path(&link).expect_err("symlinked trend dir must be rejected"),
+            StatusCode::BAD_REQUEST
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn writable_trend_snapshot_file_path_rejects_symlinked_files() {
+        let dir = tempfile::tempdir().expect("trends dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside file");
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("quality-spec.json"))
+            .expect("snapshot symlink");
+
+        assert!(
+            writable_trend_snapshot_file_path(dir.path(), "quality-spec").is_err(),
+            "symlinked snapshot file must be rejected"
+        );
     }
 }
