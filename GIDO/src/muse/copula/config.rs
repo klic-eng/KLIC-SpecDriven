@@ -141,7 +141,7 @@ impl ResolvedSource {
     /// Collect all scannable files in this source directory.
     pub fn collect_files(&self) -> Vec<PathBuf> {
         let dir = &self.absolute_path;
-        if !dir.exists() {
+        if !is_real_dir(dir) {
             return Vec::new();
         }
         let extensions = match self.language {
@@ -157,10 +157,19 @@ impl ResolvedSource {
 
     fn scan_dir(dir: &Path, extensions: &[&str]) -> Vec<PathBuf> {
         let mut files = Vec::new();
+        if !is_real_dir(dir) {
+            return files;
+        }
+
         if let Ok(entries) = std::fs::read_dir(dir) {
             for entry in entries.flatten() {
                 let path = entry.path();
-                if path.is_dir() {
+                let file_type = match entry.file_type() {
+                    Ok(file_type) => file_type,
+                    Err(_) => continue,
+                };
+
+                if file_type.is_dir() {
                     // Skip common non-source directories
                     let name = path
                         .file_name()
@@ -179,9 +188,11 @@ impl ResolvedSource {
                         continue;
                     }
                     files.extend(Self::scan_dir(&path, extensions));
-                } else if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
-                    if extensions.contains(&ext) {
-                        files.push(path);
+                } else if file_type.is_file() {
+                    if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
+                        if extensions.contains(&ext) {
+                            files.push(path);
+                        }
                     }
                 }
             }
@@ -195,7 +206,7 @@ impl ResolvedSource {
 /// Returns directories and files at the given level.
 pub fn browse_dir(base_path: &Path, depth: usize) -> Vec<DirEntry> {
     let mut entries = Vec::new();
-    if !base_path.exists() || depth == 0 {
+    if !is_real_dir(base_path) || depth == 0 {
         return entries;
     }
 
@@ -213,6 +224,13 @@ pub fn browse_dir(base_path: &Path, depth: usize) -> Vec<DirEntry> {
     if let Ok(dir_entries) = std::fs::read_dir(base_path) {
         for entry in dir_entries.flatten() {
             let path = entry.path();
+            let file_type = match entry.file_type() {
+                Ok(file_type) => file_type,
+                Err(_) => continue,
+            };
+            if !file_type.is_dir() && !file_type.is_file() {
+                continue;
+            }
             let name = path
                 .file_name()
                 .map(|n| n.to_string_lossy().to_string())
@@ -222,11 +240,11 @@ pub fn browse_dir(base_path: &Path, depth: usize) -> Vec<DirEntry> {
             if name.starts_with('.') && name != ".gido" {
                 continue;
             }
-            if path.is_dir() && skip_dirs.contains(&name.as_str()) {
+            if file_type.is_dir() && skip_dirs.contains(&name.as_str()) {
                 continue;
             }
 
-            let is_dir = path.is_dir();
+            let is_dir = file_type.is_dir();
             entries.push(DirEntry {
                 name,
                 path: path.to_string_lossy().to_string(),
@@ -250,6 +268,12 @@ pub fn browse_dir(base_path: &Path, depth: usize) -> Vec<DirEntry> {
     });
 
     entries
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_dir())
+        .unwrap_or(false)
 }
 
 /// A directory entry for the browse API.
@@ -329,6 +353,82 @@ mod tests {
 
         let files = source.collect_files();
         assert_eq!(files.len(), 3); // lib.rs, mod.rs, sub/helper.rs
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn collect_files_rejects_symlinked_source_dir() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let outside = tempfile::TempDir::new().unwrap();
+        std::fs::write(outside.path().join("lib.rs"), "").unwrap();
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("src")).unwrap();
+
+        let source = ResolvedSource {
+            name: "test".into(),
+            absolute_path: dir.path().join("src"),
+            relative_path: "src".into(),
+            language: SourceLanguage::Rust,
+        };
+
+        assert!(source.collect_files().is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn collect_files_skips_symlinked_entries() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let src = dir.path().join("src");
+        let outside_dir = tempfile::TempDir::new().unwrap();
+        let outside_file = tempfile::NamedTempFile::new().unwrap();
+        std::fs::create_dir_all(&src).unwrap();
+        std::fs::write(src.join("lib.rs"), "").unwrap();
+        std::fs::write(outside_dir.path().join("hidden.rs"), "").unwrap();
+        std::fs::write(outside_file.path(), "").unwrap();
+        std::os::unix::fs::symlink(outside_dir.path(), src.join("linked_dir")).unwrap();
+        std::os::unix::fs::symlink(outside_file.path(), src.join("linked.rs")).unwrap();
+
+        let source = ResolvedSource {
+            name: "test".into(),
+            absolute_path: src,
+            relative_path: "src".into(),
+            language: SourceLanguage::Rust,
+        };
+
+        let files = source.collect_files();
+
+        assert_eq!(files.len(), 1);
+        assert!(files[0].ends_with("lib.rs"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn browse_dir_skips_symlinked_entries() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let outside_dir = tempfile::TempDir::new().unwrap();
+        let outside_file = tempfile::NamedTempFile::new().unwrap();
+        std::fs::create_dir_all(dir.path().join("real")).unwrap();
+        std::fs::write(dir.path().join("local.md"), "").unwrap();
+        std::os::unix::fs::symlink(outside_dir.path(), dir.path().join("linked_dir")).unwrap();
+        std::os::unix::fs::symlink(outside_file.path(), dir.path().join("linked.md")).unwrap();
+
+        let entries = browse_dir(dir.path(), 2);
+        let names: Vec<_> = entries.iter().map(|entry| entry.name.as_str()).collect();
+
+        assert!(names.contains(&"real"));
+        assert!(names.contains(&"local.md"));
+        assert!(!names.contains(&"linked_dir"));
+        assert!(!names.contains(&"linked.md"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn browse_dir_rejects_symlinked_root() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let outside = tempfile::TempDir::new().unwrap();
+        std::fs::write(outside.path().join("local.md"), "").unwrap();
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("linked_root")).unwrap();
+
+        assert!(browse_dir(&dir.path().join("linked_root"), 2).is_empty());
     }
 
     #[test]
