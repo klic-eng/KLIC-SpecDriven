@@ -7,6 +7,7 @@ use crate::muse::memvid_store::{MemvidEntry, MuseStore};
 use crate::muse::scopes::ScopeRegistry;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::path::Path;
 
 /// 툴 출력
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -143,11 +144,23 @@ fn tool_string_arg(args: &str, options: Option<&Value>, key: &str) -> String {
 
 fn open_muse_store_for_tool() -> Result<(MuseStore, tokio::runtime::Runtime), String> {
     let path = crate::gido_paths::muse_memvid();
-    if !path.exists() {
+    open_muse_store_for_tool_path(&path)
+}
+
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+fn open_muse_store_for_tool_path(
+    path: &Path,
+) -> Result<(MuseStore, tokio::runtime::Runtime), String> {
+    if !is_real_file(path) {
         return Err("MUSE memvid store not found".to_string());
     }
 
-    let store = MuseStore::open(path)?;
+    let store = MuseStore::open(path.to_path_buf())?;
     let runtime =
         tokio::runtime::Runtime::new().map_err(|e| format!("Runtime creation failed: {e}"))?;
     Ok((store, runtime))
@@ -532,5 +545,16 @@ mod tests {
         assert_eq!(json[0]["title"], "Pattern");
         let score = json[0]["score"].as_f64().unwrap_or_default();
         assert!((score - 0.9).abs() < 1e-6);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn open_muse_store_for_tool_path_rejects_symlinked_store() {
+        let dir = tempfile::TempDir::new().expect("temp dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside store");
+        let link = dir.path().join("knowledge.muse");
+        std::os::unix::fs::symlink(outside.path(), &link).unwrap();
+
+        assert!(open_muse_store_for_tool_path(&link).is_err());
     }
 }
