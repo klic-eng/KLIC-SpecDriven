@@ -100,14 +100,8 @@ impl KoreanTokenizer {
 
     /// 형태소 분석 (BM25용)
     ///
-    /// Kiwi가 있으면 Kiwi 사용, 없으면 pure Rust fallback
+    /// Pure Rust fallback 형태소 분석 (BM25용)
     pub fn tokenize_for_fts(&self, text: &str) -> String {
-        if self.kiwi_available {
-            // TODO: Kiwi FFI 호출
-            // self.tokenize_with_kiwi(text)
-        }
-
-        // Pure Rust fallback
         text.chars()
             .map(|c| {
                 if c.is_whitespace() || c.is_ascii_punctuation() {
@@ -180,11 +174,9 @@ impl KoreanTokenizer {
         }
     }
 
-    /// 태그 기반 형태소 분석 (Kiwi 연동 시)
+    /// 태그 기반 형태소 분석 fallback
     #[allow(dead_code)]
     fn tokenize_with_tags(&self, text: &str) -> Vec<TagPair> {
-        // TODO: Kiwi FFI 구현 시
-        // 현재는 간단한 단어 분리
         let mut result = Vec::new();
         let mut pos = 0;
 
