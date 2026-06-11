@@ -11,6 +11,7 @@ const DOMAINS = [
 
 export function MuseInstincts() {
   const [selectedDomain, setSelectedDomain] = useState<string | undefined>();
+  const [actionMessage, setActionMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const queryClient = useQueryClient();
 
   const { data: instincts, isLoading } = useQuery({
@@ -33,8 +34,11 @@ export function MuseInstincts() {
   const importMutation = useMutation({
     mutationFn: importInstincts,
     onSuccess: (data) => {
-      alert(`Imported ${data.imported} instincts`);
+      setActionMessage({ tone: 'success', text: `${data.imported}개 본능을 가져왔습니다.` });
       queryClient.invalidateQueries({ queryKey: museKeys.instincts({}) });
+    },
+    onError: (error) => {
+      setActionMessage({ tone: 'error', text: `본능 가져오기에 실패했습니다: ${error instanceof Error ? error.message : '알 수 없는 오류'}` });
     },
   });
 
@@ -42,16 +46,13 @@ export function MuseInstincts() {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
+      setActionMessage(null);
       const text = await file.text();
       const data = JSON.parse(text);
       importMutation.mutate(Array.isArray(data) ? data : [data]);
     } catch {
-      alert('Failed to parse instincts file. Expected JSON array.');
+      setActionMessage({ tone: 'error', text: '본능 파일을 읽지 못했습니다. JSON 배열 형식이 필요합니다.' });
     }
-  };
-
-  const handleEvolve = (domain: string) => {
-    alert(`Evolution for ${domain} - coming soon!`);
   };
 
   return (
@@ -73,6 +74,7 @@ export function MuseInstincts() {
             <span>가져오기</span>
             <input
               type="file"
+              aria-label="본능 가져오기"
               accept=".tar.gz,.json"
               onChange={handleImport}
               className="hidden"
@@ -89,6 +91,20 @@ export function MuseInstincts() {
           </button>
         </div>
       </div>
+
+      {actionMessage && (
+        <div
+          role={actionMessage.tone === 'error' ? 'alert' : 'status'}
+          data-testid="muse-instincts-message"
+          className={`border px-4 py-3 text-sm ${
+            actionMessage.tone === 'error'
+              ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-200'
+              : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
+          }`}
+        >
+          {actionMessage.text}
+        </div>
+      )}
 
       {/* Domain Filter */}
       <div className="bg-white dark:bg-gray-800 p-4 border border-gray-200 dark:border-gray-700">
@@ -135,8 +151,8 @@ export function MuseInstincts() {
               </div>
             </div>
             <button
-              onClick={() => handleEvolve(selectedDomain)}
-              className="px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 transition-colors"
+              disabled
+              className="px-4 py-2 bg-blue-600 text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50"
             >
               진화
             </button>
