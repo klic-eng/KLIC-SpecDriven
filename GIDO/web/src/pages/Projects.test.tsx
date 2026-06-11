@@ -1,13 +1,12 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Projects from "./Projects";
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-
 function renderWithRouter(path: string) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
       <MemoryRouter initialEntries={[path]}>
@@ -21,7 +20,20 @@ function renderWithRouter(path: string) {
   );
 }
 
+function jsonResponse(body: unknown) {
+  return Promise.resolve({
+    ok: true,
+    status: 200,
+    json: () => Promise.resolve(body),
+  } as Response);
+}
+
 describe("Projects view — full-shot", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
   it("renders view-root with data-view=projects", () => {
     renderWithRouter("/projects");
     const root = screen.getByTestId("view-root");
@@ -101,6 +113,49 @@ describe("Projects view — full-shot", () => {
   it("opens CreateProjectDialog from global header create query", () => {
     renderWithRouter("/projects?create=1");
     expect(screen.getByTestId("create-project-dialog")).toBeTruthy();
+  });
+
+  it("shows create validation inline instead of using browser alert", async () => {
+    const user = userEvent.setup();
+    const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => undefined);
+
+    renderWithRouter("/projects");
+
+    await user.click(screen.getByTestId("create-project-btn"));
+    await user.click(screen.getByRole("button", { name: "생성" }));
+
+    expect(screen.getByTestId("create-project-message")).toHaveTextContent("프로젝트명을 입력하세요.");
+    expect(alertSpy).not.toHaveBeenCalled();
+  });
+
+  it("shows create failures inline instead of using browser alert", async () => {
+    const user = userEvent.setup();
+    const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => undefined);
+    const fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/projects" && init?.method === "POST") {
+        return Promise.resolve({
+          ok: false,
+          status: 409,
+          statusText: "Conflict",
+          json: () => Promise.resolve({ message: "project already exists" }),
+        } as Response);
+      }
+      if (url === "/api/projects/list") return jsonResponse({ projects: [] });
+      if (url === "/api/projects/metrics") return jsonResponse({ total_projects: 0, active_members: 0, tasks_due_today: 0, sprint_capacity: 0 });
+      if (url === "/api/projects/timeline") return jsonResponse({ months: [] });
+      return jsonResponse({});
+    });
+    vi.stubGlobal("fetch", fetch);
+
+    renderWithRouter("/projects");
+
+    await user.click(screen.getByTestId("create-project-btn"));
+    await user.type(screen.getByLabelText("프로젝트명"), "Existing Project");
+    await user.click(screen.getByRole("button", { name: "생성" }));
+
+    await screen.findByText("프로젝트 생성 실패: project already exists");
+    expect(alertSpy).not.toHaveBeenCalled();
   });
 
   it("renders project detail with 9-stage timeline when id param is present", () => {

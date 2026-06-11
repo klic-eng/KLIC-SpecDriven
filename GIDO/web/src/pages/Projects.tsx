@@ -107,6 +107,7 @@ function ProjectsDashboard() {
   const [newProjectName, setNewProjectName] = useState("");
   const [newProjectDomain, setNewProjectDomain] = useState("IT");
   const [creating, setCreating] = useState(false);
+  const [createMessage, setCreateMessage] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const { data: metrics } = useProjectMetrics();
   const { data: timeline } = useProjectTimeline();
@@ -114,10 +115,11 @@ function ProjectsDashboard() {
 
   const handleCreateProject = async () => {
     if (!newProjectName.trim()) {
-      alert("프로젝트명을 입력하세요.");
+      setCreateMessage("프로젝트명을 입력하세요.");
       return;
     }
     setCreating(true);
+    setCreateMessage(null);
     try {
       await fetchApi("/projects", {
         method: "POST",
@@ -132,7 +134,7 @@ function ProjectsDashboard() {
       setNewProjectDomain("IT");
       handleDialogOpenChange(false);
     } catch (e) {
-      alert(`프로젝트 생성 실패: ${e instanceof Error ? e.message : "알 수 없는 오류"}`);
+      setCreateMessage(`프로젝트 생성 실패: ${e instanceof Error ? e.message : "알 수 없는 오류"}`);
     } finally {
       setCreating(false);
     }
@@ -148,6 +150,9 @@ function ProjectsDashboard() {
 
   const handleDialogOpenChange = (open: boolean) => {
     setDialogOpen(open);
+    if (!open) {
+      setCreateMessage(null);
+    }
     if (!open && createRequested) {
       const next = new URLSearchParams(searchParams);
       next.delete("create");
@@ -271,6 +276,20 @@ function ProjectsDashboard() {
                   <option value="유통">유통</option>
                 </select>
               </label>
+              {createMessage && (
+                <div
+                  role="alert"
+                  data-testid="create-project-message"
+                  className="rounded border px-3 py-2 text-xs"
+                  style={{
+                    borderColor: "var(--status-danger)",
+                    backgroundColor: "color-mix(in srgb, var(--status-danger) 10%, transparent)",
+                    color: "var(--status-danger)",
+                  }}
+                >
+                  {createMessage}
+                </div>
+              )}
             </div>
             <DialogFooter>
               <button
