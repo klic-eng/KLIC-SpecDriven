@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::path::Path;
 use std::sync::Arc;
 
 use super::types::{CopulaEdge, CopulaNode, NodeFilter};
@@ -51,9 +52,7 @@ impl CopulaStore {
         }
 
         // Step 2: Delete the old file
-        if path.exists() {
-            std::fs::remove_file(&path).map_err(|e| format!("Remove old muse file: {}", e))?;
-        }
+        remove_file_if_real(&path).map_err(|e| format!("Remove old muse file: {}", e))?;
 
         // Step 3: Reopen — shared_muse_store() will call open_or_create → create
         Self::new().await
@@ -374,6 +373,28 @@ impl CopulaStore {
     }
 }
 
+fn path_exists_no_follow(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+fn remove_file_if_real(path: &Path) -> Result<bool, String> {
+    if !path_exists_no_follow(path) {
+        return Ok(false);
+    }
+    if !is_real_file(path) {
+        return Err(format!("path is not a real file: {}", path.display()));
+    }
+    std::fs::remove_file(path)
+        .map(|_| true)
+        .map_err(|e| e.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -385,6 +406,18 @@ mod tests {
         let path = dir.path().join("test.muse");
         let store = MuseStore::create(path).unwrap();
         (dir, Arc::new(store))
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn remove_file_if_real_rejects_symlinked_file() {
+        let dir = TempDir::new().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        let link = dir.path().join("knowledge.muse");
+        std::os::unix::fs::symlink(outside.path(), &link).unwrap();
+
+        assert!(remove_file_if_real(&link).is_err());
+        assert!(outside.path().exists());
     }
 
     fn sample_node(id: &str) -> CopulaNode {
