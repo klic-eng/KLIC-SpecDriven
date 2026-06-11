@@ -3,7 +3,7 @@
 //! 파일 I/O, ID 생성 등 유틸리티 함수
 
 use super::types::ChangeProposal;
-use std::path::{Component, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 /// .gido 디렉토리 경로
 pub fn gido_dir() -> PathBuf {
@@ -92,6 +92,53 @@ pub fn safe_delta_file_path(file_path: &str) -> Result<PathBuf, String> {
 
 pub fn delta_file_path(spec_id: &str, file_path: &str) -> Result<PathBuf, String> {
     Ok(safe_spec_dir(spec_id)?.join(safe_delta_file_path(file_path)?))
+}
+
+pub fn safe_delta_apply_path(spec_id: &str, file_path: &str) -> Result<PathBuf, String> {
+    let spec_dir = safe_spec_dir(spec_id)?;
+    safe_delta_apply_path_in_spec_dir(&spec_dir, file_path)
+}
+
+fn safe_delta_apply_path_in_spec_dir(spec_dir: &Path, file_path: &str) -> Result<PathBuf, String> {
+    let relative = safe_delta_file_path(file_path)?;
+    let unsafe_path = || format!("안전하지 않은 델타 파일 경로: {}", file_path);
+
+    if !is_real_dir(spec_dir) {
+        return Err(unsafe_path());
+    }
+
+    let mut current = spec_dir.to_path_buf();
+    let mut components = relative.components().peekable();
+    while let Some(component) = components.next() {
+        let Component::Normal(segment) = component else {
+            return Err(unsafe_path());
+        };
+
+        current.push(segment);
+        let is_leaf = components.peek().is_none();
+
+        if is_leaf {
+            if path_exists_no_follow(&current) && !is_real_file(&current) {
+                return Err(unsafe_path());
+            }
+        } else if path_exists_no_follow(&current) && !is_real_dir(&current) {
+            return Err(unsafe_path());
+        }
+    }
+
+    Ok(spec_dir.join(relative))
+}
+
+fn path_exists_no_follow(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok()
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_dir())
+}
+
+fn is_real_file(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_file())
 }
 
 /// 다음 변경 ID 생성
@@ -251,6 +298,58 @@ mod tests {
                 .join("docs")
                 .join("requirements.md")
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn safe_delta_apply_path_rejects_symlinked_leaf_files() {
+        let spec_dir = tempfile::tempdir().expect("spec dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside file");
+        std::os::unix::fs::symlink(outside.path(), spec_dir.path().join("requirements.md"))
+            .expect("leaf symlink");
+
+        let err = safe_delta_apply_path_in_spec_dir(spec_dir.path(), "requirements.md")
+            .expect_err("symlinked leaf must be rejected");
+
+        assert!(err.contains("안전하지 않은 델타 파일 경로"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn safe_delta_apply_path_rejects_symlinked_parent_dirs() {
+        let spec_dir = tempfile::tempdir().expect("spec dir");
+        let outside = tempfile::tempdir().expect("outside dir");
+        std::os::unix::fs::symlink(outside.path(), spec_dir.path().join("docs"))
+            .expect("parent symlink");
+
+        let err = safe_delta_apply_path_in_spec_dir(spec_dir.path(), "docs/requirements.md")
+            .expect_err("symlinked parent must be rejected");
+
+        assert!(err.contains("안전하지 않은 델타 파일 경로"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn safe_delta_apply_path_rejects_symlinked_spec_dirs() {
+        let root = tempfile::tempdir().expect("root dir");
+        let outside = tempfile::tempdir().expect("outside dir");
+        std::os::unix::fs::symlink(outside.path(), root.path().join("spec")).expect("spec symlink");
+
+        let err = safe_delta_apply_path_in_spec_dir(&root.path().join("spec"), "requirements.md")
+            .expect_err("symlinked spec dir must be rejected");
+
+        assert!(err.contains("안전하지 않은 델타 파일 경로"));
+    }
+
+    #[test]
+    fn safe_delta_apply_path_accepts_new_files_under_real_dirs() {
+        let spec_dir = tempfile::tempdir().expect("spec dir");
+        std::fs::create_dir_all(spec_dir.path().join("docs")).expect("docs dir");
+
+        let path = safe_delta_apply_path_in_spec_dir(spec_dir.path(), "docs/requirements.md")
+            .expect("safe new file");
+
+        assert_eq!(path, spec_dir.path().join("docs").join("requirements.md"));
     }
 
     #[test]

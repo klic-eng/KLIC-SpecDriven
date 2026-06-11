@@ -7,7 +7,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::commands::change::{
     helpers::{
-        delta_file_path, list_changes, load_change, next_change_id, save_change, spec_exists,
+        delta_file_path, list_changes, load_change, next_change_id, safe_delta_apply_path,
+        save_change, spec_exists,
     },
     types::{ChangeProposal, ChangeStatus, ChangeSummary},
 };
@@ -294,7 +295,12 @@ pub async fn apply_change_handler(
     let mut errors = Vec::new();
 
     for delta in &proposal.deltas {
-        let file_path = match delta_file_path(&delta.spec_id, &delta.file_path) {
+        let file_path_result = if req.dry_run {
+            delta_file_path(&delta.spec_id, &delta.file_path)
+        } else {
+            safe_delta_apply_path(&delta.spec_id, &delta.file_path)
+        };
+        let file_path = match file_path_result {
             Ok(path) => path,
             Err(e) => {
                 errors.push(format!("{}: {}", delta.file_path, e));
