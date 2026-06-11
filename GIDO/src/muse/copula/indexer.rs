@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::gido_paths;
 use crate::muse::copula::config::CopulaConfig;
@@ -270,34 +270,46 @@ impl CopulaIndexer {
         let project_root = gido_paths::project_root();
 
         // Specs
-        if let Ok(entries) = std::fs::read_dir(gido_dir.join("specs")) {
-            for entry in entries.flatten() {
-                let p = entry.path();
-                if p.extension().map(|e| e == "md") == Some(true) {
-                    files.push(p);
+        let specs_dir = gido_dir.join("specs");
+        if is_real_dir(&specs_dir) {
+            if let Ok(entries) = std::fs::read_dir(specs_dir) {
+                for entry in entries.flatten() {
+                    let p = entry.path();
+                    if entry.file_type().map(|t| t.is_file()).unwrap_or(false)
+                        && p.extension().map(|e| e == "md") == Some(true)
+                    {
+                        files.push(p);
+                    }
                 }
             }
         }
         // Mappings
-        if let Ok(entries) = std::fs::read_dir(gido_dir.join("mappings")) {
-            for entry in entries.flatten() {
-                let p = entry.path();
-                if p.extension().map(|e| e == "toml") == Some(true) {
-                    files.push(p);
+        let mappings_dir = gido_dir.join("mappings");
+        if is_real_dir(&mappings_dir) {
+            if let Ok(entries) = std::fs::read_dir(mappings_dir) {
+                for entry in entries.flatten() {
+                    let p = entry.path();
+                    if entry.file_type().map(|t| t.is_file()).unwrap_or(false)
+                        && p.extension().map(|e| e == "toml") == Some(true)
+                    {
+                        files.push(p);
+                    }
                 }
             }
         }
         // Config
         let config_path = gido_dir.join("config").join("constitution.toml");
-        if config_path.exists() {
+        if is_real_file(&config_path) {
             files.push(config_path);
         }
         // Docs
         let docs_dir = project_root.join("docs").join("plans");
-        if docs_dir.exists() {
+        if is_real_dir(&docs_dir) {
             if let Ok(entries) = std::fs::read_dir(&docs_dir) {
                 for entry in entries.flatten() {
-                    if entry.path().extension().map(|e| e == "md") == Some(true) {
+                    if entry.file_type().map(|t| t.is_file()).unwrap_or(false)
+                        && entry.path().extension().map(|e| e == "md") == Some(true)
+                    {
                         files.push(entry.path());
                     }
                 }
@@ -305,7 +317,7 @@ impl CopulaIndexer {
         }
         // Code
         let code_dir = project_root.join("GIDO").join("src");
-        if code_dir.exists() {
+        if is_real_dir(&code_dir) {
             Self::collect_rs_files(&code_dir, &mut files);
         }
         // Custom sources
@@ -318,12 +330,20 @@ impl CopulaIndexer {
 
     /// Collect .rs files recursively.
     fn collect_rs_files(dir: &PathBuf, files: &mut Vec<PathBuf>) {
+        if !is_real_dir(dir) {
+            return;
+        }
+
         if let Ok(entries) = std::fs::read_dir(dir) {
             for entry in entries.flatten() {
                 let path = entry.path();
-                if path.is_dir() {
+                let file_type = match entry.file_type() {
+                    Ok(file_type) => file_type,
+                    Err(_) => continue,
+                };
+                if file_type.is_dir() {
                     Self::collect_rs_files(&path, files);
-                } else if path.extension().map(|e| e == "rs") == Some(true) {
+                } else if file_type.is_file() && path.extension().map(|e| e == "rs") == Some(true) {
                     files.push(path);
                 }
             }
@@ -341,6 +361,18 @@ impl CopulaIndexer {
     }
 }
 
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_dir())
+        .unwrap_or(false)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -355,5 +387,41 @@ mod tests {
         let debug = format!("{:?}", result);
         assert!(debug.contains("42"));
         assert!(debug.contains("18"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn collect_rs_files_rejects_symlinked_root() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let outside = tempfile::TempDir::new().unwrap();
+        std::fs::write(outside.path().join("lib.rs"), "").unwrap();
+        let link = dir.path().join("linked-src");
+        std::os::unix::fs::symlink(outside.path(), &link).unwrap();
+
+        let mut files = Vec::new();
+        CopulaIndexer::collect_rs_files(&link, &mut files);
+
+        assert!(files.is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn collect_rs_files_skips_symlinked_entries() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let src = dir.path().join("src");
+        let outside_dir = tempfile::TempDir::new().unwrap();
+        let outside_file = tempfile::NamedTempFile::new().unwrap();
+        std::fs::create_dir_all(&src).unwrap();
+        std::fs::write(src.join("lib.rs"), "").unwrap();
+        std::fs::write(outside_dir.path().join("leaked.rs"), "").unwrap();
+        std::fs::write(outside_file.path(), "").unwrap();
+        std::os::unix::fs::symlink(outside_dir.path(), src.join("linked-dir")).unwrap();
+        std::os::unix::fs::symlink(outside_file.path(), src.join("linked.rs")).unwrap();
+
+        let mut files = Vec::new();
+        CopulaIndexer::collect_rs_files(&src, &mut files);
+
+        assert_eq!(files.len(), 1);
+        assert!(files[0].ends_with("lib.rs"));
     }
 }
