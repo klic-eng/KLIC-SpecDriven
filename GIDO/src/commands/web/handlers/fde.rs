@@ -4,6 +4,7 @@
 
 use axum::{extract::Path, http::StatusCode, response::Json};
 use serde::{Deserialize, Serialize};
+use std::path::{Component, Path as FsPath, PathBuf};
 
 use crate::gido_paths;
 
@@ -92,6 +93,42 @@ pub struct FdeShareResponse {
     pub message: String,
 }
 
+fn is_safe_path_segment(value: &str) -> bool {
+    !value.is_empty()
+        && !value.starts_with('/')
+        && !value.starts_with('\\')
+        && !value.contains('/')
+        && !value.contains('\\')
+        && FsPath::new(value)
+            .components()
+            .all(|component| matches!(component, Component::Normal(_)))
+}
+
+fn is_fde_prototype_name(name: &str) -> bool {
+    is_safe_path_segment(name) && !name.starts_with('_') && !name.starts_with('.')
+}
+
+fn is_fde_variant_name(variant: &str) -> bool {
+    is_safe_path_segment(variant) && variant.starts_with("variant-")
+}
+
+fn fde_prototype_path(proto_dir: &FsPath, name: &str) -> Result<PathBuf, StatusCode> {
+    if !is_fde_prototype_name(name) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    Ok(proto_dir.join(name))
+}
+
+fn fde_variant_path(proto_dir: &FsPath, name: &str, variant: &str) -> Result<PathBuf, StatusCode> {
+    let prototype_path = fde_prototype_path(proto_dir, name)?;
+    if !is_fde_variant_name(variant) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    Ok(prototype_path.join(variant))
+}
+
 /// 프로토타입 목록 조회
 pub async fn fde_list_handler() -> Result<Json<FdeListResponse>, StatusCode> {
     let proto_dir = gido_paths::prototypes_dir();
@@ -122,7 +159,7 @@ pub async fn fde_list_handler() -> Result<Json<FdeListResponse>, StatusCode> {
         if let Ok(sub_entries) = std::fs::read_dir(&path) {
             for sub in sub_entries.flatten() {
                 let sub_name = sub.file_name().to_string_lossy().to_string();
-                if sub_name.starts_with("variant-") && sub.path().is_dir() {
+                if is_fde_variant_name(&sub_name) && sub.path().is_dir() {
                     let has_index = sub.path().join("index.html").exists();
                     variants.push(FdeVariant {
                         preview_url: preview_url(&name, &sub_name, has_index),
@@ -172,7 +209,7 @@ pub async fn fde_export_handler(
     Path(name): Path<String>,
 ) -> Result<Json<FdeExportResponse>, StatusCode> {
     let proto_dir = gido_paths::prototypes_dir();
-    let target = proto_dir.join(&name);
+    let target = fde_prototype_path(&proto_dir, &name)?;
 
     if !target.is_dir() {
         return Err(StatusCode::NOT_FOUND);
@@ -205,7 +242,7 @@ pub async fn fde_design_tokens_handler(
     Path(name): Path<String>,
 ) -> Result<Json<FdeDesignTokensResponse>, StatusCode> {
     let proto_dir = gido_paths::prototypes_dir();
-    let target = proto_dir.join(&name);
+    let target = fde_prototype_path(&proto_dir, &name)?;
 
     if !target.is_dir() {
         return Err(StatusCode::NOT_FOUND);
@@ -261,7 +298,7 @@ pub async fn fde_share_handler(
     Path(name): Path<String>,
 ) -> Result<Json<FdeShareResponse>, StatusCode> {
     let proto_dir = gido_paths::prototypes_dir();
-    let target = proto_dir.join(&name);
+    let target = fde_prototype_path(&proto_dir, &name)?;
 
     if !target.is_dir() {
         return Err(StatusCode::NOT_FOUND);
@@ -295,7 +332,8 @@ pub async fn fde_brief_handler(
     }
 
     let proto_dir = gido_paths::prototypes_dir();
-    let brief_path = proto_dir.join(&name).join(&brief);
+    let target_dir = fde_prototype_path(&proto_dir, &name)?;
+    let brief_path = target_dir.join(&brief);
 
     if !brief_path.exists() {
         return Err(StatusCode::NOT_FOUND);
@@ -316,12 +354,12 @@ pub async fn fde_create_handler(
     Json(req): Json<FdeCreateRequest>,
 ) -> Result<Json<FdeMessageResponse>, StatusCode> {
     let name = req.name.trim().to_string();
-    if name.is_empty() || name.starts_with('_') || name.starts_with('.') || name.contains('/') {
+    if !is_fde_prototype_name(&name) {
         return Err(StatusCode::BAD_REQUEST);
     }
 
     let proto_dir = gido_paths::prototypes_dir();
-    let target = proto_dir.join(&name);
+    let target = fde_prototype_path(&proto_dir, &name)?;
 
     if target.exists() {
         return Err(StatusCode::CONFLICT);
@@ -344,7 +382,7 @@ pub async fn fde_delete_handler(
     Path(name): Path<String>,
 ) -> Result<Json<FdeMessageResponse>, StatusCode> {
     let proto_dir = gido_paths::prototypes_dir();
-    let target = proto_dir.join(&name);
+    let target = fde_prototype_path(&proto_dir, &name)?;
 
     if !target.is_dir() {
         return Err(StatusCode::NOT_FOUND);
@@ -373,17 +411,13 @@ pub async fn fde_rename_handler(
     Json(req): Json<FdeRenameRequest>,
 ) -> Result<Json<FdeMessageResponse>, StatusCode> {
     let new_name = req.new_name.trim().to_string();
-    if new_name.is_empty()
-        || new_name.starts_with('_')
-        || new_name.starts_with('.')
-        || new_name.contains('/')
-    {
+    if !is_fde_prototype_name(&new_name) {
         return Err(StatusCode::BAD_REQUEST);
     }
 
     let proto_dir = gido_paths::prototypes_dir();
-    let source = proto_dir.join(&name);
-    let dest = proto_dir.join(&new_name);
+    let source = fde_prototype_path(&proto_dir, &name)?;
+    let dest = fde_prototype_path(&proto_dir, &new_name)?;
 
     if !source.is_dir() {
         return Err(StatusCode::NOT_FOUND);
@@ -409,7 +443,7 @@ pub async fn fde_brief_save_handler(
     }
 
     let proto_dir = gido_paths::prototypes_dir();
-    let target_dir = proto_dir.join(&name);
+    let target_dir = fde_prototype_path(&proto_dir, &name)?;
 
     if !target_dir.is_dir() {
         return Err(StatusCode::NOT_FOUND);
@@ -432,7 +466,8 @@ pub async fn fde_brief_delete_handler(
     }
 
     let proto_dir = gido_paths::prototypes_dir();
-    let brief_path = proto_dir.join(&name).join(&brief);
+    let target_dir = fde_prototype_path(&proto_dir, &name)?;
+    let brief_path = target_dir.join(&brief);
 
     if !brief_path.is_file() {
         return Err(StatusCode::NOT_FOUND);
@@ -449,12 +484,12 @@ pub async fn fde_brief_delete_handler(
 pub async fn fde_variant_delete_handler(
     Path((name, variant)): Path<(String, String)>,
 ) -> Result<Json<FdeMessageResponse>, StatusCode> {
-    if !variant.starts_with("variant-") {
+    if !is_fde_variant_name(&variant) {
         return Err(StatusCode::BAD_REQUEST);
     }
 
     let proto_dir = gido_paths::prototypes_dir();
-    let variant_path = proto_dir.join(&name).join(&variant);
+    let variant_path = fde_variant_path(&proto_dir, &name, &variant)?;
 
     if !variant_path.is_dir() {
         return Err(StatusCode::NOT_FOUND);
@@ -481,7 +516,7 @@ fn collect_variants(name: &str, path: &std::path::Path) -> Vec<FdeVariant> {
     if let Ok(sub_entries) = std::fs::read_dir(path) {
         for sub in sub_entries.flatten() {
             let sub_name = sub.file_name().to_string_lossy().to_string();
-            if sub_name.starts_with("variant-") && sub.path().is_dir() {
+            if is_fde_variant_name(&sub_name) && sub.path().is_dir() {
                 let has_index = sub.path().join("index.html").exists();
                 variants.push(FdeVariant {
                     preview_url: preview_url(name, &sub_name, has_index),
@@ -520,7 +555,7 @@ fn collect_export_files(path: &std::path::Path) -> Vec<String> {
         let name = entry.file_name().to_string_lossy().to_string();
         if child.is_file() && (name.ends_with(".md") || name.ends_with(".json")) {
             files.push(name);
-        } else if child.is_dir() && name.starts_with("variant-") {
+        } else if child.is_dir() && is_fde_variant_name(&name) {
             let index = child.join("index.html");
             if index.is_file() {
                 files.push(format!("{}/index.html", name));
@@ -543,7 +578,11 @@ fn preview_url(name: &str, variant: &str, has_index: bool) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_fde_brief_file_name, preview_url};
+    use super::{
+        fde_prototype_path, fde_variant_path, is_fde_brief_file_name, is_fde_prototype_name,
+        is_fde_variant_name, preview_url,
+    };
+    use axum::http::StatusCode;
 
     #[test]
     fn accepts_root_and_generated_brief_names() {
@@ -560,6 +599,52 @@ mod tests {
         assert!(!is_fde_brief_file_name("BRIEF.txt"));
         assert!(!is_fde_brief_file_name("../BRIEF.md"));
         assert!(!is_fde_brief_file_name("nested/BRIEF.md"));
+    }
+
+    #[test]
+    fn rejects_unsafe_prototype_names() {
+        assert!(is_fde_prototype_name("sales-dashboard"));
+        assert!(is_fde_prototype_name("시니어 일자리 플랫폼"));
+
+        for unsafe_name in [
+            "",
+            "_vendor",
+            ".hidden",
+            "../outside",
+            "nested/name",
+            r"nested\name",
+        ] {
+            assert!(!is_fde_prototype_name(unsafe_name));
+        }
+    }
+
+    #[test]
+    fn prototype_path_rejects_traversal_names() {
+        let base = std::path::Path::new("/tmp/prototypes");
+
+        assert_eq!(
+            fde_prototype_path(base, "../outside").expect_err("invalid prototype name"),
+            StatusCode::BAD_REQUEST
+        );
+        assert_eq!(
+            fde_prototype_path(base, r"nested\name").expect_err("invalid prototype name"),
+            StatusCode::BAD_REQUEST
+        );
+    }
+
+    #[test]
+    fn variant_path_rejects_unsafe_variant_names() {
+        let base = std::path::Path::new("/tmp/prototypes");
+
+        assert!(is_fde_variant_name("variant-a"));
+        for unsafe_variant in ["variant-../x", "variant-a/b", r"variant-a\b", "draft-a"] {
+            assert!(!is_fde_variant_name(unsafe_variant));
+            assert_eq!(
+                fde_variant_path(base, "prototype", unsafe_variant)
+                    .expect_err("invalid variant name"),
+                StatusCode::BAD_REQUEST
+            );
+        }
     }
 
     #[test]
