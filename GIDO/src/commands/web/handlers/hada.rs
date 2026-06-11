@@ -6,7 +6,9 @@ use axum::{extract::Path, http::StatusCode, response::Json};
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::fs;
+use std::path::{Component, Path as FsPath};
 
+use crate::commands::web::helpers::is_safe_spec_id;
 use crate::gido_paths::hada_reviews_dir;
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -275,6 +277,10 @@ fn target_from_request(req: &CreateReviewRequest) -> Result<ReviewTarget, Status
                 .filter(|name| !name.is_empty())
                 .ok_or(StatusCode::BAD_REQUEST)?;
 
+            if !is_safe_spec_id(spec_name) {
+                return Err(StatusCode::BAD_REQUEST);
+            }
+
             Ok(ReviewTarget {
                 target_type: "spec".to_string(),
                 spec_name: Some(spec_name.to_string()),
@@ -294,6 +300,9 @@ fn target_from_request(req: &CreateReviewRequest) -> Result<ReviewTarget, Status
             if code_paths.is_empty() {
                 return Err(StatusCode::BAD_REQUEST);
             }
+            if code_paths.iter().any(|path| !is_safe_code_path(path)) {
+                return Err(StatusCode::BAD_REQUEST);
+            }
 
             Ok(ReviewTarget {
                 target_type: "code".to_string(),
@@ -303,6 +312,16 @@ fn target_from_request(req: &CreateReviewRequest) -> Result<ReviewTarget, Status
         }
         _ => Err(StatusCode::BAD_REQUEST),
     }
+}
+
+fn is_safe_code_path(path: &str) -> bool {
+    !path.is_empty()
+        && !path.starts_with('/')
+        && !path.starts_with('\\')
+        && !path.contains('\\')
+        && FsPath::new(path)
+            .components()
+            .all(|component| matches!(component, Component::Normal(_)))
 }
 
 fn target_label(target: &ReviewTarget) -> String {
@@ -401,6 +420,34 @@ mod tests {
         .expect_err("empty spec name should be rejected");
 
         assert_eq!(err, StatusCode::BAD_REQUEST);
+    }
+
+    #[test]
+    fn build_review_rejects_unsafe_spec_target() {
+        let err = build_review(CreateReviewRequest {
+            target_type: "spec".to_string(),
+            spec_name: Some("../auth".to_string()),
+            code_paths: None,
+            task: None,
+        })
+        .expect_err("path traversal spec name should be rejected");
+
+        assert_eq!(err, StatusCode::BAD_REQUEST);
+    }
+
+    #[test]
+    fn build_review_rejects_unsafe_code_paths() {
+        for unsafe_path in ["../src/main.rs", "/tmp/main.rs", r"src\main.rs"] {
+            let err = build_review(CreateReviewRequest {
+                target_type: "code".to_string(),
+                spec_name: None,
+                code_paths: Some(vec![unsafe_path.to_string()]),
+                task: None,
+            })
+            .expect_err("unsafe code path should be rejected");
+
+            assert_eq!(err, StatusCode::BAD_REQUEST);
+        }
     }
 
     #[tokio::test]
