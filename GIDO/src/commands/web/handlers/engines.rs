@@ -191,38 +191,17 @@ pub async fn engines_logs_handler(
 }
 
 fn all_engine_log_entries() -> Vec<EngineLogEntry> {
-    vec![
-        EngineLogEntry {
-            timestamp: "2026-05-24T00:32:01Z".to_string(),
-            level: "info".to_string(),
-            message: "Sponte experiment #47 started".to_string(),
-        },
-        EngineLogEntry {
-            timestamp: "2026-05-24T00:31:55Z".to_string(),
-            level: "info".to_string(),
-            message: "MUSE pattern extraction completed".to_string(),
-        },
-        EngineLogEntry {
-            timestamp: "2026-05-24T00:30:22Z".to_string(),
-            level: "warn".to_string(),
-            message: "Copula agent timeout — retrying".to_string(),
-        },
-        EngineLogEntry {
-            timestamp: "2026-05-24T00:29:18Z".to_string(),
-            level: "info".to_string(),
-            message: "FDE prototype generated: dashboard-v3".to_string(),
-        },
-        EngineLogEntry {
-            timestamp: "2026-05-24T00:28:05Z".to_string(),
-            level: "error".to_string(),
-            message: "LLM rate limit hit — backing off".to_string(),
-        },
-        EngineLogEntry {
-            timestamp: "2026-05-24T00:27:30Z".to_string(),
-            level: "info".to_string(),
-            message: "Orchestrator dispatch completed".to_string(),
-        },
+    let mut entries: Vec<_> = vec![
+        build_sponte_dashboard(),
+        build_muse_dashboard(),
+        build_copula_dashboard(),
+        build_fde_dashboard(),
     ]
+    .into_iter()
+    .flat_map(|dashboard| dashboard.activity)
+    .collect();
+    entries.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
+    entries
 }
 
 fn filter_engine_logs(
@@ -1168,11 +1147,35 @@ mod tests {
 
     #[test]
     fn test_logs_filter_by_engine() {
-        let filtered = filter_engine_logs(all_engine_log_entries(), None, Some("fde"));
-        assert!(!filtered.is_empty());
+        let entries = vec![
+            EngineLogEntry {
+                timestamp: "t1".to_string(),
+                level: "info".to_string(),
+                message: "FDE asset updated: prototype/index.html".to_string(),
+            },
+            EngineLogEntry {
+                timestamp: "t2".to_string(),
+                level: "info".to_string(),
+                message: "MUSE asset updated: memory.md".to_string(),
+            },
+        ];
+
+        let filtered = filter_engine_logs(entries, None, Some("fde"));
+        assert_eq!(filtered.len(), 1);
         assert!(filtered
             .iter()
             .all(|entry| entry.message.to_lowercase().contains("fde")));
+    }
+
+    #[test]
+    fn test_engine_logs_do_not_return_static_samples() {
+        let entries = all_engine_log_entries();
+        assert!(entries
+            .iter()
+            .all(|entry| !entry.message.contains("dashboard-v3")));
+        assert!(entries
+            .iter()
+            .all(|entry| !entry.message.contains("LLM rate limit hit")));
     }
 
     #[test]
