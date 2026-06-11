@@ -69,16 +69,12 @@ pub async fn migrate_muse() -> Result<MigrationResult, String> {
     let muse_dir = gido_paths::muse_dir();
 
     // Idempotent: skip if .muse already exists with data
-    if muse_path.exists() {
-        if let Ok(store) = MuseStore::open(muse_path.clone()) {
-            if store.frame_count().await.unwrap_or(0) > 0 {
-                return Ok(MigrationResult {
-                    entries: Vec::new(),
-                    total_records: 0,
-                    muse_path,
-                });
-            }
-        }
+    if existing_muse_has_frames(&muse_path).await? {
+        return Ok(MigrationResult {
+            entries: Vec::new(),
+            total_records: 0,
+            muse_path,
+        });
     }
 
     let store = crate::muse::shared_store::shared_muse_store()?;
@@ -137,6 +133,20 @@ fn rollback_muse_paths(muse_path: &Path, muse_dir: &Path) -> Result<(), String> 
     }
 
     Ok(())
+}
+
+async fn existing_muse_has_frames(path: &Path) -> Result<bool, String> {
+    if !path_exists_no_follow(path) {
+        return Ok(false);
+    }
+    if !is_real_file(path) {
+        return Err(format!("MUSE path is not a real file: {}", path.display()));
+    }
+
+    Ok(match MuseStore::open(path.to_path_buf()) {
+        Ok(store) => store.frame_count().await.unwrap_or(0) > 0,
+        Err(_) => false,
+    })
 }
 
 fn path_exists_no_follow(path: &Path) -> bool {
@@ -306,5 +316,16 @@ mod tests {
 
         assert!(rollback_muse_paths(&dir.path().join("knowledge.muse"), dir.path()).is_err());
         assert!(!dir.path().join("observations.jsonl").exists());
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn existing_muse_has_frames_rejects_symlinked_muse_file() {
+        let dir = TempDir::new().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        let muse_path = dir.path().join("knowledge.muse");
+        std::os::unix::fs::symlink(outside.path(), &muse_path).unwrap();
+
+        assert!(existing_muse_has_frames(&muse_path).await.is_err());
     }
 }
