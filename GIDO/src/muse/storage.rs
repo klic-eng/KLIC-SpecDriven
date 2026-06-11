@@ -27,15 +27,41 @@ impl JsonlStorage {
         Self { file_path }
     }
 
+    fn writable_file_path(&self) -> Result<&Path, String> {
+        if path_exists_no_follow(&self.file_path) && !is_real_file(&self.file_path) {
+            return Err(format!(
+                "Storage path is not a real file: {}",
+                self.file_path.display()
+            ));
+        }
+
+        Ok(&self.file_path)
+    }
+
+    fn existing_file_path(&self) -> Result<Option<&Path>, String> {
+        if !path_exists_no_follow(&self.file_path) {
+            return Ok(None);
+        }
+        if !is_real_file(&self.file_path) {
+            return Err(format!(
+                "Storage path is not a real file: {}",
+                self.file_path.display()
+            ));
+        }
+
+        Ok(Some(&self.file_path))
+    }
+
     /// Observation 추가 (append)
     pub async fn append<T: Serialize>(&self, item: &T) -> Result<(), String> {
         let json =
             serde_json::to_string(item).map_err(|e| format!("Failed to serialize: {}", e))?;
+        let path = self.writable_file_path()?;
 
         let mut file = OpenOptions::new()
             .create(true)
             .append(true)
-            .open(&self.file_path)
+            .open(path)
             .map_err(|e| format!("Failed to open file: {}", e))?;
 
         writeln!(file, "{}", json).map_err(|e| format!("Failed to write: {}", e))?;
@@ -45,12 +71,11 @@ impl JsonlStorage {
 
     /// 전체 아이템 로드 (파일 없으면 빈 Vec 반환)
     pub async fn load_all<T: DeserializeOwned>(&self) -> Result<Vec<T>, String> {
-        if !self.file_path.exists() {
+        let Some(path) = self.existing_file_path()? else {
             return Ok(Vec::new());
-        }
+        };
 
-        let file =
-            File::open(&self.file_path).map_err(|e| format!("Failed to open file: {}", e))?;
+        let file = File::open(path).map_err(|e| format!("Failed to open file: {}", e))?;
 
         let reader = std::io::BufReader::new(file);
         let mut items = Vec::new();
@@ -77,7 +102,13 @@ impl JsonlStorage {
     /// 전체 아이템 저장 (덮어쓰기)
     pub async fn save_all<T: Serialize>(&self, items: &[T]) -> Result<(), String> {
         // 파일 삭제 (존재하는 경우)
-        if self.file_path.exists() {
+        if path_exists_no_follow(&self.file_path) {
+            if !is_real_file(&self.file_path) {
+                return Err(format!(
+                    "Storage path is not a real file: {}",
+                    self.file_path.display()
+                ));
+            }
             std::fs::remove_file(&self.file_path)
                 .map_err(|e| format!("Failed to remove file: {}", e))?;
         }
@@ -93,5 +124,33 @@ impl JsonlStorage {
     /// 파일 경로 반환
     pub fn path(&self) -> &Path {
         &self.file_path
+    }
+}
+
+fn path_exists_no_follow(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok()
+}
+
+fn is_real_file(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_file())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn jsonl_storage_rejects_symlinked_files() {
+        let dir = tempfile::tempdir().expect("dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside file");
+        let link = dir.path().join("items.jsonl");
+        std::os::unix::fs::symlink(outside.path(), &link).expect("jsonl symlink");
+
+        let storage = JsonlStorage::new(link);
+
+        assert!(storage.append(&"item").await.is_err());
+        assert!(storage.load_all::<String>().await.is_err());
+        assert!(storage.save_all(&["item"]).await.is_err());
     }
 }
