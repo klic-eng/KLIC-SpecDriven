@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::fs::{self, File, OpenOptions};
-use std::io::{Read as IoRead, Write};
+use std::io::{ErrorKind, Read as IoRead, Write};
 use std::path::Path;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -66,13 +66,81 @@ fn parse_guards(s: &str) -> Vec<GuardCheck> {
         .collect()
 }
 
-/// 파일이 이미 존재하고 내용이 있으면 헤더를 덮어쓰지 않음
-pub fn write_header_tsv(path: &Path) -> Result<(), String> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("results 디렉토리 생성 실패: {e}"))?;
+fn path_exists_no_follow(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_dir())
+        .unwrap_or(false)
+}
+
+fn ensure_results_parent(path: &Path) -> Result<(), String> {
+    let Some(parent) = path.parent() else {
+        return Ok(());
+    };
+
+    if path_exists_no_follow(parent) {
+        if is_real_dir(parent) {
+            return Ok(());
+        }
+        return Err(format!(
+            "results 디렉토리가 실제 디렉토리가 아님: {}",
+            parent.display()
+        ));
     }
 
-    if path.exists() {
+    fs::create_dir_all(parent).map_err(|e| format!("results 디렉토리 생성 실패: {e}"))?;
+    if is_real_dir(parent) {
+        Ok(())
+    } else {
+        Err(format!(
+            "results 디렉토리가 실제 디렉토리가 아님: {}",
+            parent.display()
+        ))
+    }
+}
+
+fn writable_results_file(path: &Path) -> Result<(), String> {
+    ensure_results_parent(path)?;
+
+    match path.symlink_metadata() {
+        Ok(_) if is_real_file(path) => Ok(()),
+        Ok(_) => Err(format!(
+            "results 파일이 실제 파일이 아님: {}",
+            path.display()
+        )),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(format!("results 파일 확인 실패: {e}")),
+    }
+}
+
+fn existing_results_file(path: &Path) -> Result<(), String> {
+    match path.symlink_metadata() {
+        Ok(_) if is_real_file(path) => Ok(()),
+        Ok(_) => Err(format!(
+            "results 파일이 실제 파일이 아님: {}",
+            path.display()
+        )),
+        Err(e) if e.kind() == ErrorKind::NotFound => {
+            Err(format!("results 파일이 존재하지 않음: {}", path.display()))
+        }
+        Err(e) => Err(format!("results 파일 확인 실패: {e}")),
+    }
+}
+
+/// 파일이 이미 존재하고 내용이 있으면 헤더를 덮어쓰지 않음
+pub fn write_header_tsv(path: &Path) -> Result<(), String> {
+    writable_results_file(path)?;
+
+    if is_real_file(path) {
         let mut content = String::new();
         File::open(path)
             .map_err(|e| format!("results 파일 열기 실패: {e}"))?
@@ -97,8 +165,10 @@ pub fn write_header_tsv(path: &Path) -> Result<(), String> {
 
 /// 결과를 TSV에 한 줄 추가. 파일이 없으면 header 자동 생성.
 pub fn append_result_tsv(path: &Path, result: &HarnessResult) -> Result<(), String> {
-    if !path.exists() {
+    if !path_exists_no_follow(path) {
         write_header_tsv(path)?;
+    } else {
+        writable_results_file(path)?;
     }
     let scope_violations = if result.scope_violations.is_empty() {
         "none".to_string()
@@ -130,6 +200,7 @@ pub fn append_result_tsv(path: &Path, result: &HarnessResult) -> Result<(), Stri
 
 /// TSV 파일에서 결과 목록 로드
 pub fn load_results_tsv(path: &Path) -> Result<Vec<HarnessResult>, String> {
+    existing_results_file(path)?;
     let content = fs::read_to_string(path).map_err(|e| format!("results 파일 읽기 실패: {e}"))?;
 
     let mut results = Vec::new();
@@ -168,9 +239,7 @@ pub fn load_results_tsv(path: &Path) -> Result<Vec<HarnessResult>, String> {
 
 /// 결과를 JSONL에 한 줄 추가 (sponte/results.rs 패턴)
 pub fn append_result_jsonl(path: &Path, result: &HarnessResult) -> Result<(), String> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("results 디렉토리 생성 실패: {e}"))?;
-    }
+    writable_results_file(path)?;
     let json = serde_json::to_string(result).map_err(|e| format!("results 직렬화 실패: {e}"))?;
     let mut file = OpenOptions::new()
         .create(true)
@@ -268,5 +337,30 @@ mod tests {
 
         let results = load_results_tsv(&path).unwrap();
         assert_eq!(results.len(), 2);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn results_tsv_rejects_symlinked_result_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        fs::write(outside.path(), TSV_HEADER).unwrap();
+        let path = dir.path().join("results.tsv");
+        std::os::unix::fs::symlink(outside.path(), &path).unwrap();
+
+        assert!(write_header_tsv(&path).is_err());
+        assert!(append_result_tsv(&path, &sample_result(1, "KEEP")).is_err());
+        assert!(load_results_tsv(&path).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn results_jsonl_rejects_symlinked_result_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        let path = dir.path().join("results.jsonl");
+        std::os::unix::fs::symlink(outside.path(), &path).unwrap();
+
+        assert!(append_result_jsonl(&path, &sample_result(1, "KEEP")).is_err());
     }
 }
