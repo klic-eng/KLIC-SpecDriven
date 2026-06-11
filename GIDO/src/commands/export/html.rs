@@ -6,11 +6,12 @@ use colored::Colorize;
 use pulldown_cmark::{CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
 use regex::Regex;
 use std::fs;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use super::helpers::{
     collect_spec_names, escape_html, export_spec_dir_path, extract_toc_entries, find_specs_dir,
-    read_spec_file,
+    is_real_dir, read_spec_file,
 };
 use super::theme::load_theme;
 use super::types::{ThemeConfig, TocEntry};
@@ -40,7 +41,7 @@ pub fn handle_html(
     );
 
     let spec_dir = find_specs_dir();
-    if !spec_dir.exists() {
+    if !is_real_dir(&spec_dir) {
         return Err(
             "스펙 디렉토리가 존재하지 않습니다. (.gido/specs 또는 .gido/specs)".to_string(),
         );
@@ -80,24 +81,66 @@ pub fn handle_html(
 
         let out_path = if let Some(o) = output {
             if specs.len() == 1 {
-                o.to_string()
+                PathBuf::from(o)
             } else {
-                format!("{}/{}.html", o, spec_name)
+                PathBuf::from(o).join(format!("{}.html", spec_name))
             }
         } else {
-            format!("{}/{}/{}.html", spec_dir.display(), spec_name, spec_name)
+            spec_dir.join(spec_name).join(format!("{}.html", spec_name))
         };
 
-        // 디렉토리 생성
-        if let Some(parent) = PathBuf::from(&out_path).parent() {
-            fs::create_dir_all(parent).ok();
-        }
-
-        fs::write(&out_path, &html).map_err(|e| format!("파일 쓰기 실패: {}", e))?;
-        println!("  {} {} → {}", "✅".green(), spec_name, out_path);
+        write_html_output(&out_path, &html)?;
+        println!("  {} {} → {}", "✅".green(), spec_name, out_path.display());
     }
 
     Ok(())
+}
+
+fn ensure_output_parent(path: &Path) -> Result<(), String> {
+    let Some(parent) = path.parent() else {
+        return Ok(());
+    };
+    if parent.as_os_str().is_empty() {
+        return Ok(());
+    }
+
+    match parent.symlink_metadata() {
+        Ok(metadata) if metadata.file_type().is_dir() => Ok(()),
+        Ok(_) => Err(format!(
+            "출력 디렉토리가 실제 디렉토리가 아닙니다: {}",
+            parent.display()
+        )),
+        Err(e) if e.kind() == ErrorKind::NotFound => {
+            fs::create_dir_all(parent).map_err(|e| format!("출력 디렉토리 생성 실패: {}", e))?;
+            if is_real_dir(parent) {
+                Ok(())
+            } else {
+                Err(format!(
+                    "출력 디렉토리가 실제 디렉토리가 아닙니다: {}",
+                    parent.display()
+                ))
+            }
+        }
+        Err(e) => Err(format!("출력 디렉토리 확인 실패: {}", e)),
+    }
+}
+
+fn write_html_output(path: &Path, content: &str) -> Result<(), String> {
+    ensure_output_parent(path)?;
+
+    match path.symlink_metadata() {
+        Ok(metadata) if metadata.file_type().is_file() => {}
+        Ok(_) => {
+            return Err(format!(
+                "출력 파일이 실제 파일이 아닙니다: {}",
+                path.display()
+            ));
+        }
+        Err(e) if e.kind() == ErrorKind::NotFound => {}
+        Err(e) => return Err(format!("출력 파일 확인 실패: {}", e)),
+    }
+
+    fs::write(path, content).map_err(|e| format!("파일 쓰기 실패: {}", e))
 }
 
 /// 개선된 HTML 생성 (pulldown-cmark 기반)
@@ -592,6 +635,31 @@ mod tests {
         let err = compile_export_html_regex("(").unwrap_err();
 
         assert!(!err.to_string().is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn write_html_output_rejects_symlinked_output_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = dir.path().join("outside.html");
+        let output = dir.path().join("demo.html");
+        fs::write(&outside, "unchanged").unwrap();
+        std::os::unix::fs::symlink(&outside, &output).unwrap();
+
+        assert!(write_html_output(&output, "changed").is_err());
+        assert_eq!(fs::read_to_string(outside).unwrap(), "unchanged");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn write_html_output_rejects_symlinked_parent_dir() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let linked_parent = dir.path().join("out");
+        std::os::unix::fs::symlink(outside.path(), &linked_parent).unwrap();
+
+        assert!(write_html_output(&linked_parent.join("demo.html"), "changed").is_err());
+        assert!(!outside.path().join("demo.html").exists());
     }
 }
 
