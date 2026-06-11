@@ -47,6 +47,32 @@ pub fn legacy_spec_dir_path(name: &str) -> Result<PathBuf, String> {
     output_spec_dir_path(&legacy_specs_dir(), name)
 }
 
+pub fn safe_output_file_stem(value: &str, fallback: &str) -> String {
+    let mut stem = String::new();
+    let mut last_was_dash = false;
+
+    for ch in value.chars() {
+        if ch.is_ascii_alphanumeric() || ch == '_' || ch == '-' {
+            stem.push(ch.to_ascii_lowercase());
+            last_was_dash = false;
+        } else if !last_was_dash {
+            stem.push('-');
+            last_was_dash = true;
+        }
+
+        if stem.len() >= 96 {
+            break;
+        }
+    }
+
+    let stem = stem.trim_matches('-');
+    if stem.is_empty() {
+        fallback.to_string()
+    } else {
+        stem.to_string()
+    }
+}
+
 /// 스펙 메타데이터 저장
 pub fn save_spec_metadata(spec_dir: &Path, spec: &GeneratedSpec) -> Result<(), String> {
     let meta = format!(
@@ -240,5 +266,21 @@ mod tests {
         for spec_name in ["", "../outside", "spec/../../outside", "/tmp/outside"] {
             assert!(output_spec_dir_path(dir.path(), spec_name).is_err());
         }
+    }
+
+    #[test]
+    fn safe_output_file_stem_removes_path_syntax() {
+        for value in ["../outside", "nested/function", r"nested\function", "a..b"] {
+            let stem = safe_output_file_stem(value, "fallback");
+            assert!(!stem.contains('/'));
+            assert!(!stem.contains('\\'));
+            assert!(!stem.contains(".."));
+            assert!(!stem.is_empty());
+        }
+    }
+
+    #[test]
+    fn safe_output_file_stem_falls_back_for_non_ascii_values() {
+        assert_eq!(safe_output_file_stem("함수", "function"), "function");
     }
 }

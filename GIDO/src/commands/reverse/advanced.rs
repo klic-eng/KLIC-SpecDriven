@@ -7,6 +7,8 @@ use std::path::{Path, PathBuf};
 use crate::analyzers::binary::BinaryAnalysis;
 use crate::analyzers::{GraphvizConverter, RizinAnalyzer};
 
+use super::helpers::safe_output_file_stem;
+
 /// CFG 생성 핸들러
 pub fn handle_cfg_generation(
     rz: &mut RizinAnalyzer,
@@ -41,11 +43,7 @@ pub fn handle_cfg_generation(
                 .map(PathBuf::from)
                 .unwrap_or_else(|| PathBuf::from("."));
 
-            let func_name = cfg
-                .function_name
-                .replace("::", "_")
-                .replace("<", "_")
-                .replace(">", "_");
+            let func_name = safe_output_file_stem(&cfg.function_name, "function");
 
             match output_format {
                 "dot" => {

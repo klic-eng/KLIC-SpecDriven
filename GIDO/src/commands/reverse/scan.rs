@@ -10,7 +10,8 @@ use crate::analyzers::{AnalyzerRegistry, FileAnalysis};
 use crate::reverse::SpecGenerator;
 
 use super::helpers::{
-    is_excluded, output_spec_dir_path, print_ast_analysis_notice, save_spec_metadata,
+    is_excluded, output_spec_dir_path, print_ast_analysis_notice, safe_output_file_stem,
+    save_spec_metadata,
 };
 use crate::commands::spec::templates::generate_constitution_md;
 
@@ -168,7 +169,8 @@ pub fn handle_scan(
         let json_output = extraction.to_json();
 
         // JSON 파일로 저장
-        let json_path = output_path.join(format!("{}-symbols.json", name));
+        let json_stem = safe_output_file_stem(name, "symbols");
+        let json_path = output_path.join(format!("{}-symbols.json", json_stem));
         fs::create_dir_all(&output_path).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
         fs::write(&json_path, &json_output).map_err(|e| format!("JSON 저장 실패: {}", e))?;
 
