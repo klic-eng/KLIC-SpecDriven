@@ -6,7 +6,7 @@ use axum::{extract::Path, http::StatusCode, response::Json};
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::fs;
-use std::path::{Component, Path as FsPath};
+use std::path::{Component, Path as FsPath, PathBuf};
 
 use crate::commands::web::helpers::is_safe_spec_id;
 use crate::gido_paths::hada_reviews_dir;
@@ -133,15 +133,78 @@ fn default_target_type() -> String {
     "spec".to_string()
 }
 
-fn review_file_path(
-    reviews_dir: &std::path::Path,
-    id: &str,
-) -> Result<std::path::PathBuf, StatusCode> {
+fn review_file_path(reviews_dir: &FsPath, id: &str) -> Result<PathBuf, StatusCode> {
     if id.is_empty() || id.contains('/') || id.contains('\\') || id.contains("..") {
         return Err(StatusCode::BAD_REQUEST);
     }
 
     Ok(reviews_dir.join(format!("{}.json", id)))
+}
+
+fn existing_reviews_dir_path(reviews_dir: &FsPath) -> Result<Option<PathBuf>, StatusCode> {
+    if !path_exists_no_follow(reviews_dir) {
+        return Ok(None);
+    }
+    if !is_real_dir(reviews_dir) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    Ok(Some(reviews_dir.to_path_buf()))
+}
+
+fn writable_reviews_dir_path(reviews_dir: &FsPath) -> Result<PathBuf, StatusCode> {
+    if path_exists_no_follow(reviews_dir) && !is_real_dir(reviews_dir) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    fs::create_dir_all(reviews_dir).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    if !is_real_dir(reviews_dir) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    Ok(reviews_dir.to_path_buf())
+}
+
+fn existing_review_file_path(reviews_dir: &FsPath, id: &str) -> Result<PathBuf, StatusCode> {
+    let Some(reviews_dir) = existing_reviews_dir_path(reviews_dir)? else {
+        return Err(StatusCode::NOT_FOUND);
+    };
+
+    let path = review_file_path(&reviews_dir, id)?;
+    if !path_exists_no_follow(&path) {
+        return Err(StatusCode::NOT_FOUND);
+    }
+    if !is_real_file(&path) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    Ok(path)
+}
+
+fn writable_review_file_path(reviews_dir: &FsPath, id: &str) -> Result<PathBuf, StatusCode> {
+    if !is_real_dir(reviews_dir) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    let path = review_file_path(reviews_dir, id)?;
+    if path_exists_no_follow(&path) && !is_real_file(&path) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    Ok(path)
+}
+
+fn path_exists_no_follow(path: &FsPath) -> bool {
+    fs::symlink_metadata(path).is_ok()
+}
+
+fn is_real_file(path: &FsPath) -> bool {
+    fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_file())
+}
+
+fn is_real_dir(path: &FsPath) -> bool {
+    fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_dir())
 }
 
 fn build_review(req: CreateReviewRequest) -> Result<HadaReview, StatusCode> {
@@ -342,9 +405,8 @@ fn target_label(target: &ReviewTarget) -> String {
 }
 
 fn save_review(review: &HadaReview) -> Result<(), StatusCode> {
-    let reviews_dir = hada_reviews_dir();
-    fs::create_dir_all(&reviews_dir).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-    let path = review_file_path(&reviews_dir, &review.id)?;
+    let reviews_dir = writable_reviews_dir_path(&hada_reviews_dir())?;
+    let path = writable_review_file_path(&reviews_dir, &review.id)?;
     let content =
         serde_json::to_string_pretty(review).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     fs::write(path, content).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
@@ -370,6 +432,50 @@ mod tests {
         let path = review_file_path(base, "review-123").expect("plain id should be accepted");
 
         assert_eq!(path, base.join("review-123.json"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn existing_reviews_dir_path_rejects_symlinked_dirs() {
+        let dir = tempfile::tempdir().expect("reviews root");
+        let outside = tempfile::tempdir().expect("outside dir");
+        let link = dir.path().join("hada");
+        std::os::unix::fs::symlink(outside.path(), &link).expect("reviews dir symlink");
+
+        assert_eq!(
+            existing_reviews_dir_path(&link).expect_err("symlinked reviews dir must be rejected"),
+            StatusCode::BAD_REQUEST
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn existing_review_file_path_rejects_symlinked_files() {
+        let dir = tempfile::tempdir().expect("reviews dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside file");
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("review-123.json"))
+            .expect("review symlink");
+
+        assert_eq!(
+            existing_review_file_path(dir.path(), "review-123")
+                .expect_err("symlinked review file must be rejected"),
+            StatusCode::BAD_REQUEST
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn writable_review_file_path_rejects_symlinked_files() {
+        let dir = tempfile::tempdir().expect("reviews dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside file");
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("review-123.json"))
+            .expect("review symlink");
+
+        assert_eq!(
+            writable_review_file_path(dir.path(), "review-123")
+                .expect_err("symlinked review file must be rejected"),
+            StatusCode::BAD_REQUEST
+        );
     }
 
     #[test]
@@ -482,11 +588,7 @@ mod tests {
 
 fn load_review(id: &str) -> Result<HadaReview, StatusCode> {
     let reviews_dir = hada_reviews_dir();
-    let review_path = review_file_path(&reviews_dir, id)?;
-
-    if !review_path.exists() {
-        return Err(StatusCode::NOT_FOUND);
-    }
+    let review_path = existing_review_file_path(&reviews_dir, id)?;
 
     let content =
         fs::read_to_string(&review_path).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
@@ -495,11 +597,10 @@ fn load_review(id: &str) -> Result<HadaReview, StatusCode> {
 }
 
 fn list_all_reviews() -> Vec<HadaReview> {
-    let reviews_dir = hada_reviews_dir();
-
-    if !reviews_dir.exists() {
+    let Some(reviews_dir) = existing_reviews_dir_path(&hada_reviews_dir()).unwrap_or_default()
+    else {
         return Vec::new();
-    }
+    };
 
     fs::read_dir(&reviews_dir)
         .ok()
@@ -507,6 +608,10 @@ fn list_all_reviews() -> Vec<HadaReview> {
         .flatten()
         .filter_map(|entry| entry.ok())
         .filter_map(|entry| {
+            if !entry.file_type().is_ok_and(|file_type| file_type.is_file()) {
+                return None;
+            }
+
             let path = entry.path();
             if path.extension().and_then(|s| s.to_str()) != Some("json") {
                 return None;
@@ -614,11 +719,7 @@ pub async fn execute_agent_handler(
 /// 리뷰 삭제
 pub async fn delete_review_handler(Path(id): Path<String>) -> Result<StatusCode, StatusCode> {
     let reviews_dir = hada_reviews_dir();
-    let review_path = review_file_path(&reviews_dir, &id)?;
-
-    if !review_path.exists() {
-        return Err(StatusCode::NOT_FOUND);
-    }
+    let review_path = existing_review_file_path(&reviews_dir, &id)?;
 
     fs::remove_file(&review_path).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
