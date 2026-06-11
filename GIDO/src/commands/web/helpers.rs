@@ -489,12 +489,16 @@ impl Default for ProjectCompliance {
 
 /// 모든 스펙에 대해 ConstitutionChecker를 실행하여 프로젝트 준수율 계산
 pub fn calculate_project_compliance() -> ProjectCompliance {
-    use crate::compliance::constitution::ConstitutionChecker;
-
     let specs_dir = match find_specs_dir() {
         Some(d) => d,
         None => return ProjectCompliance::default(),
     };
+
+    calculate_project_compliance_for_specs_dir(&specs_dir)
+}
+
+pub fn calculate_project_compliance_for_specs_dir(specs_dir: &Path) -> ProjectCompliance {
+    use crate::compliance::constitution::ConstitutionChecker;
 
     let checker = ConstitutionChecker::new();
     let mut total_passed = 0usize;
@@ -502,7 +506,7 @@ pub fn calculate_project_compliance() -> ProjectCompliance {
     let mut total_violations = 0u32;
     let mut total_warnings = 0u32;
 
-    for entry in walkdir::WalkDir::new(&specs_dir)
+    for entry in walkdir::WalkDir::new(specs_dir)
         .max_depth(3)
         .into_iter()
         .filter_map(|e| e.ok())

@@ -9,12 +9,14 @@ use axum::{
     Extension,
 };
 use serde::{Deserialize, Serialize};
+use std::path::Path as FsPath;
 use std::sync::Arc;
 use std::time::Duration;
 
 use super::super::cache::ApiCache;
 use super::super::helpers::*;
 use super::super::types::*;
+use crate::compliance::pii_filter::{check_pii, PiiSeverity};
 
 fn spec_dir_path(specs_dir: &std::path::Path, id: &str) -> Result<std::path::PathBuf, StatusCode> {
     if id.is_empty() || id.starts_with('/') || id.starts_with('\\') || id.contains('\\') {
@@ -82,6 +84,62 @@ mod tests {
     #[test]
     fn compile_regex_reports_invalid_patterns() {
         assert!(compile_regex("(").is_err());
+    }
+
+    #[test]
+    fn ai_compliance_response_from_specs_dir_uses_real_specs_without_demo_values() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let spec_dir = dir.path().join("clean-spec");
+        std::fs::create_dir_all(&spec_dir).expect("spec dir");
+        std::fs::write(
+            spec_dir.join("requirements.md"),
+            "# Clean Spec\n\nWHEN 사용자가 요청하면,\n시스템은 결과를 MUST 반환한다\n",
+        )
+        .expect("requirements");
+
+        let response = ai_compliance_response_from_specs_dir(Some(dir.path()));
+
+        assert!(response
+            .checks
+            .iter()
+            .all(|check| !check.id.starts_with("AI-")));
+        assert!(response
+            .pii_findings
+            .iter()
+            .all(|finding| finding.file != "src/data/sample.json"));
+        assert!(response
+            .checks
+            .iter()
+            .any(|check| check.id == "K-LAW-PII" && check.status == "pass"));
+        assert_eq!(response.deepfake_risk.level, "low");
+    }
+
+    #[test]
+    fn ai_compliance_response_from_specs_dir_reports_real_pii_locations() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let spec_dir = dir.path().join("privacy");
+        std::fs::create_dir_all(&spec_dir).expect("spec dir");
+        std::fs::write(
+            spec_dir.join("requirements.md"),
+            "# Privacy\n\nWHEN 담당자가 테스트 데이터를 입력하면,\n시스템은 user@example.com 을 MUST 마스킹한다\n",
+        )
+        .expect("requirements");
+
+        let response = ai_compliance_response_from_specs_dir(Some(dir.path()));
+
+        let finding = response
+            .pii_findings
+            .iter()
+            .find(|finding| finding.pii_type == "이메일")
+            .expect("email finding");
+
+        assert_eq!(finding.file, "privacy/requirements.md");
+        assert_eq!(finding.line, 4);
+        assert_eq!(finding.severity, "high");
+        assert!(response
+            .checks
+            .iter()
+            .any(|check| check.id == "K-LAW-PII" && check.status == "warning"));
     }
 }
 
@@ -682,58 +740,315 @@ pub struct DeepfakeRisk {
     pub factors: Vec<String>,
 }
 
+#[derive(Default)]
+struct PiiScanSummary {
+    findings: Vec<PiiFinding>,
+    blocking_findings: u32,
+    caution_findings: u32,
+}
+
 pub async fn ai_compliance_handler() -> Json<AiComplianceResponse> {
-    // 데모 데이터
-    let checks = vec![
-        AiComplianceCheck {
-            id: "AI-001".to_string(),
-            name: "고위험 AI 판단".to_string(),
-            status: "pass".to_string(),
-            description: "고위험 AI 시스템에 해당하지 않음".to_string(),
-        },
-        AiComplianceCheck {
-            id: "AI-002".to_string(),
-            name: "투명성 요구사항".to_string(),
-            status: "pass".to_string(),
-            description: "AI 생성 콘텐츠 명시됨".to_string(),
-        },
-        AiComplianceCheck {
-            id: "AI-003".to_string(),
-            name: "데이터 품질".to_string(),
+    Json(ai_compliance_response_from_specs_dir(
+        find_specs_dir().as_deref(),
+    ))
+}
+
+fn ai_compliance_response_from_specs_dir(specs_dir: Option<&FsPath>) -> AiComplianceResponse {
+    let Some(specs_dir) = specs_dir else {
+        let checks = vec![AiComplianceCheck {
+            id: "K-LAW-SPEC-SCAN".to_string(),
+            name: "스펙 기반 준법성 점검".to_string(),
             status: "warning".to_string(),
-            description: "학습 데이터 문서화 필요".to_string(),
-        },
-        AiComplianceCheck {
-            id: "AI-004".to_string(),
-            name: "인간 감독".to_string(),
-            status: "pass".to_string(),
-            description: "인간 검토 프로세스 존재".to_string(),
-        },
-    ];
-
-    let pii_findings = vec![PiiFinding {
-        file: "src/data/sample.json".to_string(),
-        line: 42,
-        pii_type: "email".to_string(),
-        severity: "medium".to_string(),
-    }];
-
-    let deepfake_risk = DeepfakeRisk {
-        level: "low".to_string(),
-        score: 15.0,
-        factors: vec![
-            "텍스트 생성만 수행".to_string(),
-            "이미지/음성 생성 없음".to_string(),
-        ],
+            description: "스펙 디렉터리를 찾을 수 없어 자동 점검을 수행하지 못했습니다".to_string(),
+        }];
+        return AiComplianceResponse {
+            overall_score: score_ai_compliance_checks(&checks),
+            checks,
+            pii_findings: vec![],
+            deepfake_risk: DeepfakeRisk {
+                level: "low".to_string(),
+                score: 0.0,
+                factors: vec!["스펙 디렉터리 없음".to_string()],
+            },
+        };
     };
 
-    let pass_count = checks.iter().filter(|c| c.status == "pass").count();
-    let overall = (pass_count as f32 / checks.len() as f32) * 100.0;
+    let requirement_files = collect_requirement_files(specs_dir);
+    let project_compliance = calculate_project_compliance_for_specs_dir(specs_dir);
+    let pii_summary = scan_requirement_files_for_pii(specs_dir, &requirement_files);
+    let deepfake_risk = assess_deepfake_requirements(&requirement_files);
+    let checks = build_ai_compliance_checks(
+        requirement_files.len(),
+        &project_compliance,
+        &pii_summary,
+        &deepfake_risk,
+    );
 
-    Json(AiComplianceResponse {
-        overall_score: overall,
+    AiComplianceResponse {
+        overall_score: score_ai_compliance_checks(&checks),
         checks,
-        pii_findings,
+        pii_findings: pii_summary.findings,
         deepfake_risk,
-    })
+    }
+}
+
+fn collect_requirement_files(specs_dir: &FsPath) -> Vec<std::path::PathBuf> {
+    let mut files = Vec::new();
+
+    for entry in walkdir::WalkDir::new(specs_dir)
+        .max_depth(3)
+        .into_iter()
+        .filter_map(|entry| entry.ok())
+    {
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        if path.file_name().and_then(|name| name.to_str()) == Some("requirements.md") {
+            files.push(path.to_path_buf());
+        }
+    }
+
+    files.sort();
+    files
+}
+
+fn scan_requirement_files_for_pii(
+    specs_dir: &FsPath,
+    requirement_files: &[std::path::PathBuf],
+) -> PiiScanSummary {
+    let mut summary = PiiScanSummary::default();
+
+    for path in requirement_files {
+        let Ok(content) = std::fs::read_to_string(path) else {
+            continue;
+        };
+        let result = check_pii(&content);
+        if !result.has_pii {
+            continue;
+        }
+
+        let file = path
+            .strip_prefix(specs_dir)
+            .unwrap_or(path)
+            .to_string_lossy()
+            .replace('\\', "/");
+
+        for item in result.detected_items {
+            if matches!(item.severity, PiiSeverity::Absolute | PiiSeverity::Critical) {
+                summary.blocking_findings += 1;
+            } else {
+                summary.caution_findings += 1;
+            }
+
+            if summary.findings.len() >= 100 {
+                continue;
+            }
+
+            summary.findings.push(PiiFinding {
+                file: file.clone(),
+                line: line_number_for_position(&content, item.position),
+                pii_type: item.pii_type.as_str().to_string(),
+                severity: pii_severity_label(item.severity).to_string(),
+            });
+        }
+    }
+
+    summary
+}
+
+fn line_number_for_position(content: &str, position: usize) -> u32 {
+    1 + content
+        .char_indices()
+        .take_while(|(byte_index, _)| *byte_index < position)
+        .filter(|(_, ch)| *ch == '\n')
+        .count() as u32
+}
+
+fn pii_severity_label(severity: PiiSeverity) -> &'static str {
+    match severity {
+        PiiSeverity::Absolute | PiiSeverity::Critical | PiiSeverity::High => "high",
+        PiiSeverity::Medium => "medium",
+    }
+}
+
+fn assess_deepfake_requirements(requirement_files: &[std::path::PathBuf]) -> DeepfakeRisk {
+    let media_keywords = [
+        "딥페이크",
+        "deepfake",
+        "얼굴 합성",
+        "음성 합성",
+        "voice cloning",
+        "face swap",
+        "synthetic media",
+    ];
+    let disclosure_keywords = [
+        "ai 생성",
+        "ai로 생성",
+        "합성 표시",
+        "워터마크",
+        "watermark",
+        "disclosure",
+        "generated by ai",
+    ];
+    let high_risk_keywords = [
+        "성적",
+        "sexual",
+        "porn",
+        "선거",
+        "정치",
+        "정치인",
+        "election",
+    ];
+
+    let mut media_mentions = 0u32;
+    let mut missing_disclosure = 0u32;
+    let mut high_risk_mentions = 0u32;
+
+    for path in requirement_files {
+        let Ok(content) = std::fs::read_to_string(path) else {
+            continue;
+        };
+        let content_lower = content.to_lowercase();
+        let mentions_media = media_keywords
+            .iter()
+            .any(|keyword| content_lower.contains(keyword));
+
+        if !mentions_media {
+            continue;
+        }
+
+        media_mentions += 1;
+
+        if !disclosure_keywords
+            .iter()
+            .any(|keyword| content_lower.contains(keyword))
+        {
+            missing_disclosure += 1;
+        }
+        if high_risk_keywords
+            .iter()
+            .any(|keyword| content_lower.contains(keyword))
+        {
+            high_risk_mentions += 1;
+        }
+    }
+
+    if high_risk_mentions > 0 {
+        return DeepfakeRisk {
+            level: "high".to_string(),
+            score: 90.0,
+            factors: vec![format!(
+                "고위험 딥페이크/합성 콘텐츠 키워드가 포함된 스펙 {}개",
+                high_risk_mentions
+            )],
+        };
+    }
+
+    if missing_disclosure > 0 {
+        return DeepfakeRisk {
+            level: "medium".to_string(),
+            score: 50.0,
+            factors: vec![format!(
+                "합성 콘텐츠 표시 또는 워터마크 근거가 없는 스펙 {}개",
+                missing_disclosure
+            )],
+        };
+    }
+
+    if media_mentions > 0 {
+        return DeepfakeRisk {
+            level: "low".to_string(),
+            score: 15.0,
+            factors: vec![format!(
+                "합성 콘텐츠 요구사항에 표시 근거가 포함된 스펙 {}개",
+                media_mentions
+            )],
+        };
+    }
+
+    DeepfakeRisk {
+        level: "low".to_string(),
+        score: 0.0,
+        factors: vec!["스펙에서 딥페이크/합성 콘텐츠 요구사항이 감지되지 않음".to_string()],
+    }
+}
+
+fn build_ai_compliance_checks(
+    requirement_count: usize,
+    project_compliance: &ProjectCompliance,
+    pii_summary: &PiiScanSummary,
+    deepfake_risk: &DeepfakeRisk,
+) -> Vec<AiComplianceCheck> {
+    let constitution_status = if project_compliance.violations > 0 {
+        "fail"
+    } else if project_compliance.warnings > 0 || project_compliance.rate < 100.0 {
+        "warning"
+    } else {
+        "pass"
+    };
+    let pii_status = if pii_summary.blocking_findings > 0 {
+        "fail"
+    } else if pii_summary.caution_findings > 0 {
+        "warning"
+    } else {
+        "pass"
+    };
+    let deepfake_status = match deepfake_risk.level.as_str() {
+        "high" => "fail",
+        "medium" => "warning",
+        _ => "pass",
+    };
+
+    vec![
+        AiComplianceCheck {
+            id: "K-LAW-CONST".to_string(),
+            name: "헌법 준수 요구사항".to_string(),
+            status: constitution_status.to_string(),
+            description: format!(
+                "requirements.md {}개 기준: 준수율 {:.1}%, 위반 {}건, 경고 {}건",
+                requirement_count,
+                project_compliance.rate,
+                project_compliance.violations,
+                project_compliance.warnings
+            ),
+        },
+        AiComplianceCheck {
+            id: "K-LAW-PII".to_string(),
+            name: "PII 입력 금지".to_string(),
+            status: pii_status.to_string(),
+            description: format!(
+                "스펙에서 차단 대상 {}건, 주의 대상 {}건을 감지했습니다",
+                pii_summary.blocking_findings, pii_summary.caution_findings
+            ),
+        },
+        AiComplianceCheck {
+            id: "K-LAW-DEEPFAKE".to_string(),
+            name: "딥페이크/합성 콘텐츠 표시".to_string(),
+            status: deepfake_status.to_string(),
+            description: deepfake_risk
+                .factors
+                .first()
+                .cloned()
+                .unwrap_or_else(|| "스펙 기반 점검 결과 없음".to_string()),
+        },
+    ]
+}
+
+fn score_ai_compliance_checks(checks: &[AiComplianceCheck]) -> f32 {
+    if checks.is_empty() {
+        return 100.0;
+    }
+
+    let total: f32 = checks
+        .iter()
+        .map(|check| match check.status.as_str() {
+            "pass" => 100.0,
+            "warning" => 70.0,
+            "fail" => 0.0,
+            _ => 0.0,
+        })
+        .sum();
+
+    total / checks.len() as f32
 }
