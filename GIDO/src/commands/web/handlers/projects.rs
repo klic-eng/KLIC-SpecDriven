@@ -3,11 +3,12 @@
 //! fulfills: G-SFR-PROJ-001, G-SFR-PROJ-002, G-SFR-PROJ-003
 
 use axum::{extract::Extension, http::StatusCode, response::Json};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use super::super::cache::ApiCache;
-use super::super::helpers::load_specs;
+use super::super::helpers::{find_specs_dir, load_specs};
 
 // ── Response types ──
 
@@ -46,6 +47,19 @@ pub struct ProjectTimelineResponse {
     pub months: Vec<TimelineMonth>,
 }
 
+#[derive(Default)]
+struct ProjectMetadata {
+    domain: Option<String>,
+    team: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct ProjectMetadataFile {
+    domain: Option<String>,
+    team: Option<Vec<String>>,
+    owner: Option<String>,
+}
+
 // ── Handlers ──
 
 pub async fn projects_handler(
@@ -76,6 +90,7 @@ fn compute_projects() -> ProjectsResponse {
     let projects: Vec<ProjectEntry> = specs
         .iter()
         .map(|spec| {
+            let metadata = read_project_metadata(&spec.id);
             let progress = match spec.status.as_str() {
                 "implemented" => 100,
                 "approved" => 75,
@@ -85,9 +100,9 @@ fn compute_projects() -> ProjectsResponse {
             ProjectEntry {
                 id: spec.id.clone(),
                 name: spec.title.clone(),
-                domain: spec.tier.clone(),
+                domain: metadata.domain.unwrap_or_else(|| spec.tier.clone()),
                 progress,
-                team: Vec::new(),
+                team: metadata.team,
                 status: spec.status.clone(),
             }
         })
@@ -97,13 +112,65 @@ fn compute_projects() -> ProjectsResponse {
 }
 
 fn compute_project_metrics() -> ProjectMetricsResponse {
-    let specs = load_specs();
+    let projects = compute_projects();
+    let active_members = projects
+        .projects
+        .iter()
+        .flat_map(|project| project.team.iter())
+        .collect::<HashSet<_>>()
+        .len() as u32;
 
     ProjectMetricsResponse {
-        total_projects: specs.len() as u32,
-        active_members: 8,
+        total_projects: projects.projects.len() as u32,
+        active_members,
         tasks_due_today: 3,
         sprint_capacity: 45,
+    }
+}
+
+fn read_project_metadata(spec_id: &str) -> ProjectMetadata {
+    let Some(specs_dir) = find_specs_dir() else {
+        return ProjectMetadata::default();
+    };
+    let metadata_path = specs_dir.join(spec_id).join("metadata.json");
+    let Ok(content) = std::fs::read_to_string(metadata_path) else {
+        return ProjectMetadata::default();
+    };
+
+    parse_project_metadata(&content)
+}
+
+fn parse_project_metadata(content: &str) -> ProjectMetadata {
+    let Ok(file) = serde_json::from_str::<ProjectMetadataFile>(content) else {
+        return ProjectMetadata::default();
+    };
+
+    let mut team = file.team.unwrap_or_default();
+    if team.is_empty() {
+        if let Some(owner) = file.owner {
+            team.push(owner);
+        }
+    }
+
+    let mut seen = HashSet::new();
+    team.retain(|member| {
+        let trimmed = member.trim();
+        if trimmed.is_empty() || seen.contains(trimmed) {
+            return false;
+        }
+        seen.insert(trimmed.to_string());
+        true
+    });
+    for member in &mut team {
+        *member = member.trim().to_string();
+    }
+
+    ProjectMetadata {
+        domain: file.domain.and_then(|domain| {
+            let trimmed = domain.trim();
+            (!trimmed.is_empty()).then(|| trimmed.to_string())
+        }),
+        team,
     }
 }
 
@@ -188,6 +255,28 @@ mod tests {
         let json = serde_json::to_string(&r).unwrap();
         assert!(json.contains("months"));
         assert!(json.contains("project_count"));
+    }
+
+    #[test]
+    fn test_parse_project_metadata_prefers_domain_and_team() {
+        let metadata = parse_project_metadata(
+            r#"{
+                "domain": "IT",
+                "team": [" Alice ", "Bob", "Alice"],
+                "owner": "Carol"
+            }"#,
+        );
+
+        assert_eq!(metadata.domain.as_deref(), Some("IT"));
+        assert_eq!(metadata.team, vec!["Alice".to_string(), "Bob".to_string()]);
+    }
+
+    #[test]
+    fn test_parse_project_metadata_uses_owner_when_team_missing() {
+        let metadata = parse_project_metadata(r#"{ "owner": "acc0mplish" }"#);
+
+        assert_eq!(metadata.domain, None);
+        assert_eq!(metadata.team, vec!["acc0mplish".to_string()]);
     }
 
     #[test]

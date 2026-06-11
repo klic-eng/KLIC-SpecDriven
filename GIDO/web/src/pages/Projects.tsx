@@ -24,6 +24,7 @@ import { useProjects } from "@/hooks/useProjects";
 import { useProjectMetrics } from "@/hooks/useProjectMetrics";
 import { useProjectTimeline } from "@/hooks/useProjectTimeline";
 import { formatPercent } from "@/lib/number-format";
+import { buildProjectTeamMembers } from "@/lib/project-team";
 import { Guide } from "./Guide";
 
 // Fallback weekly data — replaced by timeline-derived data in ProjectsDashboard when API is available
@@ -75,15 +76,6 @@ const PROJECT_COLUMNS: Column<ProjectRow>[] = [
   },
   { key: "team", label: "팀" },
   { key: "status", label: "상태" },
-];
-
-// TODO: connect to team member API when available
-const TEAM_MEMBERS = [
-  { id: 1, name: "Alice", role: "리드", status: "active", tasks: 5 },
-  { id: 2, name: "Bob", role: "개발", status: "active", tasks: 3 },
-  { id: 3, name: "Carol", role: "QA", status: "away", tasks: 7 },
-  { id: 4, name: "Dave", role: "개발", status: "active", tasks: 4 },
-  { id: 5, name: "Eve", role: "디자인", status: "active", tasks: 2 },
 ];
 
 const STATUS_COLORS: Record<string, string> = {
@@ -204,6 +196,7 @@ function ProjectsDashboard() {
         created: m.project_count,
       }))
     : FALLBACK_WEEKLY_DATA;
+  const teamMembers = buildProjectTeamMembers(projects.projects, metrics.active_members);
 
   return (
     <>
@@ -314,7 +307,15 @@ function ProjectsDashboard() {
             팀 멤버
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
-            {TEAM_MEMBERS.map((member) => (
+            {teamMembers.length === 0 ? (
+              <div
+                data-testid="team-empty"
+                className="md:col-span-5 rounded border p-3 text-xs"
+                style={{ borderColor: "var(--border-default)", color: "var(--text-muted)" }}
+              >
+                팀 배정 없음
+              </div>
+            ) : teamMembers.map((member) => (
               <div
                 key={member.id}
                 className="flex items-center gap-2 p-2 rounded"
@@ -339,7 +340,7 @@ function ProjectsDashboard() {
                   </div>
                 </div>
                 <span className="text-xs font-mono" style={{ color: "var(--text-muted)" }}>
-                  {member.tasks}t
+                  {member.tasks}{member.unit}
                 </span>
               </div>
             ))}

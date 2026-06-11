@@ -15,18 +15,10 @@ import { useProjectMetrics } from "@/hooks/useProjectMetrics";
 import { useSystemResources } from "@/hooks/useSystemResources";
 import { useEnginesStatus } from "@/hooks/useEnginesStatus";
 import { fetchApi } from "@/api/client";
+import { useQualityTrends } from "@/api/quality";
 import { formatDecimal, formatPercent, formatSignedDecimal } from "@/lib/number-format";
+import { buildOverviewPerformanceData } from "@/lib/dashboard-performance";
 import type { Column } from "@/components/data-table/DataTable";
-
-// TODO: replace with trends API — useQualityTrends is per-spec; need aggregated dashboard trends endpoint
-const PERFORMANCE_DATA = [
-  { week: "W1", coverage: 62, tests: 45, quality: 71 },
-  { week: "W2", coverage: 68, tests: 52, quality: 74 },
-  { week: "W3", coverage: 71, tests: 58, quality: 78 },
-  { week: "W4", coverage: 75, tests: 61, quality: 82 },
-  { week: "W5", coverage: 79, tests: 65, quality: 85 },
-  { week: "W6", coverage: 84, tests: 70, quality: 88 },
-];
 
 const CATEGORY_COLORS = [
   "var(--brand-primary)",
@@ -170,6 +162,7 @@ export default function Overview() {
   const { data: projectMetricsData } = useProjectMetrics();
   const { data: systemData } = useSystemResources();
   const { data: enginesData } = useEnginesStatus();
+  const { data: trendsData } = useQualityTrends();
   const { data: alertsData } = useQuery({
     queryKey: ["dashboard-alerts"],
     queryFn: () => fetchApi<AlertsResponse>("/alerts"),
@@ -183,6 +176,11 @@ export default function Overview() {
   const dash = dashboardData!;
 
   // --- Global data (always computed) ---
+  const performanceData = useMemo(
+    () => buildOverviewPerformanceData(trendsData),
+    [trendsData],
+  );
+
   const categoryData = useMemo(() => {
     const entries = Object.entries(dash.categories);
     if (entries.length === 0) {
@@ -311,7 +309,7 @@ export default function Overview() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="md:col-span-2">
                 <LineChart
-                  data={PERFORMANCE_DATA}
+                  data={performanceData}
                   xAxisKey="week"
                   lines={[
                     { dataKey: "coverage", color: "var(--brand-primary)", name: "커버리지" },

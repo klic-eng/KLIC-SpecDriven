@@ -67,6 +67,11 @@ describe("Projects view — full-shot", () => {
     expect(screen.getByTestId("team-management")).toBeTruthy();
   });
 
+  it("renders empty team state when project API has no team members", () => {
+    renderWithRouter("/projects");
+    expect(screen.getByTestId("team-empty")).toHaveTextContent("팀 배정 없음");
+  });
+
   it("renders Create Project button", () => {
     renderWithRouter("/projects");
     expect(screen.getByTestId("create-project-btn")).toBeTruthy();
