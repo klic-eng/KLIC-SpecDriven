@@ -59,6 +59,17 @@ fn default_guard_mode() -> String {
 
 impl HarnessConfig {
     pub fn load(path: &Path) -> Result<Self, String> {
+        let is_real_file = path
+            .symlink_metadata()
+            .map(|metadata| metadata.file_type().is_file())
+            .unwrap_or(false);
+        if !is_real_file {
+            return Err(format!(
+                "harness 설정 파일이 실제 파일이 아님: {}",
+                path.display()
+            ));
+        }
+
         let content = std::fs::read_to_string(path)
             .map_err(|e| format!("harness 설정 파일 읽기 실패: {e}"))?;
         let config: HarnessConfig =
@@ -173,6 +184,29 @@ command = "echo 1"
             config.validate().is_err(),
             "empty scope should fail validation"
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn load_rejects_symlinked_config_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(
+            outside.path(),
+            r#"
+goal = "test"
+scope = ["src/**/*.rs"]
+max_iterations = 10
+
+[metric]
+command = "echo 1"
+"#,
+        )
+        .unwrap();
+        let config_path = dir.path().join("harness.toml");
+        std::os::unix::fs::symlink(outside.path(), &config_path).unwrap();
+
+        assert!(HarnessConfig::load(&config_path).is_err());
     }
 
     #[test]
