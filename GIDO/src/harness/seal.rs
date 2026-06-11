@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SealManifest {
@@ -39,6 +39,40 @@ fn compute_file_hash(path: &Path) -> Result<String, String> {
     Ok(hex::encode(result))
 }
 
+fn safe_manifest_rel_path(rel_path: &str) -> Result<PathBuf, String> {
+    if rel_path.trim().is_empty() || rel_path.contains('\\') {
+        return Err(format!("프로젝트 범위 밖 경로: {rel_path}"));
+    }
+
+    let path = PathBuf::from(rel_path);
+    if path.is_absolute()
+        || !path
+            .components()
+            .all(|component| matches!(component, Component::Normal(_)))
+    {
+        return Err(format!("프로젝트 범위 밖 경로: {rel_path}"));
+    }
+
+    Ok(path)
+}
+
+fn project_relative_existing_path(path: &Path, project_root: &Path) -> Result<PathBuf, String> {
+    let root = project_root
+        .canonicalize()
+        .map_err(|e| format!("프로젝트 루트 확인 실패 {}: {e}", project_root.display()))?;
+    let full = path
+        .canonicalize()
+        .map_err(|e| format!("파일 경로 확인 실패 {}: {e}", path.display()))?;
+
+    if !full.starts_with(&root) {
+        return Err(format!("프로젝트 범위 밖 경로: {}", path.display()));
+    }
+
+    full.strip_prefix(&root)
+        .map(|p| p.to_path_buf())
+        .map_err(|_| format!("프로젝트 범위 밖 경로: {}", path.display()))
+}
+
 /// 파일 목록의 SHA-256 해시를 계산하여 SealManifest 생성
 /// 매칭되는 파일이 없으면 에러 반환
 pub fn seal_files(paths: &[PathBuf], project_root: &Path) -> Result<SealManifest, String> {
@@ -72,12 +106,10 @@ pub fn seal_files(paths: &[PathBuf], project_root: &Path) -> Result<SealManifest
             };
 
             if full.is_dir() {
-                walk_dir(&full, project_root)?
+                let rel_dir = project_relative_existing_path(&full, project_root)?;
+                walk_dir(&project_root.join(rel_dir), project_root)?
             } else if full.is_file() {
-                vec![full
-                    .strip_prefix(project_root)
-                    .unwrap_or(path)
-                    .to_path_buf()]
+                vec![project_relative_existing_path(&full, project_root)?]
             } else {
                 unresolved.push(path.to_string_lossy().to_string());
                 vec![]
@@ -157,11 +189,22 @@ pub fn verify_seal(manifest: &SealManifest, project_root: &Path) -> SealVerifica
 
     // manifest의 각 파일 검사 + sealed 디렉토리 수집
     for (rel_path, expected_hash) in &manifest.entries {
-        let full_path = project_root.join(rel_path);
+        let safe_rel_path = match safe_manifest_rel_path(rel_path) {
+            Ok(path) => path,
+            Err(_) => {
+                violations.push(SealViolation {
+                    path: PathBuf::from(rel_path),
+                    expected_hash: expected_hash.clone(),
+                    actual_hash: None,
+                    kind: ViolationKind::Deleted,
+                });
+                continue;
+            }
+        };
+        let full_path = project_root.join(&safe_rel_path);
 
         // 부모 디렉토리를 sealed 영역으로 수집 (루트 레벨 파일은 제외)
-        let parent = PathBuf::from(rel_path);
-        if let Some(p) = parent.parent() {
+        if let Some(p) = safe_rel_path.parent() {
             if !p.as_os_str().is_empty() {
                 sealed_dirs.insert(p.to_path_buf());
             }
@@ -169,7 +212,7 @@ pub fn verify_seal(manifest: &SealManifest, project_root: &Path) -> SealVerifica
 
         if !full_path.exists() {
             violations.push(SealViolation {
-                path: PathBuf::from(rel_path),
+                path: safe_rel_path.clone(),
                 expected_hash: expected_hash.clone(),
                 actual_hash: None,
                 kind: ViolationKind::Deleted,
@@ -181,7 +224,7 @@ pub fn verify_seal(manifest: &SealManifest, project_root: &Path) -> SealVerifica
             Ok(actual_hash) => {
                 if actual_hash != *expected_hash {
                     violations.push(SealViolation {
-                        path: PathBuf::from(rel_path),
+                        path: safe_rel_path.clone(),
                         expected_hash: expected_hash.clone(),
                         actual_hash: Some(actual_hash),
                         kind: ViolationKind::Modified,
@@ -190,7 +233,7 @@ pub fn verify_seal(manifest: &SealManifest, project_root: &Path) -> SealVerifica
             }
             Err(_) => {
                 violations.push(SealViolation {
-                    path: PathBuf::from(rel_path),
+                    path: safe_rel_path,
                     expected_hash: expected_hash.clone(),
                     actual_hash: None,
                     kind: ViolationKind::Deleted,
@@ -200,8 +243,12 @@ pub fn verify_seal(manifest: &SealManifest, project_root: &Path) -> SealVerifica
     }
 
     // sealed 디렉토리 하위에 manifest에 없는 새 파일이 생겼는지 감지
-    let manifest_paths: std::collections::HashSet<String> =
-        manifest.entries.keys().cloned().collect();
+    let manifest_paths: std::collections::HashSet<String> = manifest
+        .entries
+        .keys()
+        .filter(|path| safe_manifest_rel_path(path).is_ok())
+        .cloned()
+        .collect();
     for dir in &sealed_dirs {
         let full_dir = project_root.join(dir);
         if let Ok(entries) = fs::read_dir(&full_dir) {
@@ -246,6 +293,57 @@ mod tests {
         let verification = verify_seal(&manifest, dir.path());
         assert!(verification.intact);
         assert!(verification.violations.is_empty());
+    }
+
+    #[test]
+    fn seal_files_rejects_absolute_paths_outside_project() {
+        let project = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let outside_file = outside.path().join("secret.txt");
+        fs::write(&outside_file, "secret").unwrap();
+
+        let err = seal_files(&[outside_file], project.path()).expect_err("outside path rejected");
+
+        assert!(err.contains("프로젝트 범위 밖"));
+    }
+
+    #[test]
+    fn seal_files_rejects_relative_parent_paths() {
+        let root = tempfile::tempdir().unwrap();
+        let project = root.path().join("project");
+        fs::create_dir_all(&project).unwrap();
+        let outside = root.path().join("outside-seal-test.txt");
+        fs::write(&outside, "outside").unwrap();
+
+        let err = seal_files(&[PathBuf::from("../outside-seal-test.txt")], &project)
+            .expect_err("parent path rejected");
+
+        assert!(err.contains("프로젝트 범위 밖"));
+    }
+
+    #[test]
+    fn verify_seal_rejects_unsafe_manifest_paths() {
+        let root = tempfile::tempdir().unwrap();
+        let project = root.path().join("project");
+        fs::create_dir_all(&project).unwrap();
+        let outside = root.path().join("outside-verify-test.txt");
+        fs::write(&outside, "outside").unwrap();
+        let hash = compute_file_hash(&outside).unwrap();
+        let mut entries = HashMap::new();
+        entries.insert("../outside-verify-test.txt".to_string(), hash);
+        let manifest = SealManifest {
+            sealed_at: "2026-01-01T00:00:00Z".to_string(),
+            entries,
+        };
+
+        let verification = verify_seal(&manifest, &project);
+
+        assert!(!verification.intact);
+        assert_eq!(verification.violations.len(), 1);
+        assert_eq!(
+            verification.violations[0].path,
+            PathBuf::from("../outside-verify-test.txt")
+        );
     }
 
     #[test]
