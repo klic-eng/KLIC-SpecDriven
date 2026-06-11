@@ -9,7 +9,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::helpers::{
-    collect_spec_names, escape_html, extract_toc_entries, find_specs_dir, read_spec_file,
+    collect_spec_names, escape_html, export_spec_dir_path, extract_toc_entries, find_specs_dir,
+    read_spec_file,
 };
 use super::theme::load_theme;
 use super::types::{ThemeConfig, TocEntry};
@@ -107,7 +108,7 @@ fn generate_html_v2(
     include_toc: bool,
     theme: &ThemeConfig,
 ) -> Result<String, String> {
-    let spec_path = spec_dir.join(name);
+    let spec_path = export_spec_dir_path(spec_dir, name)?;
 
     // 스펙 파일 읽기
     let req_content = read_spec_file(&spec_path, "requirements.md")?;

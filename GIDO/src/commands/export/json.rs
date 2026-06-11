@@ -6,7 +6,9 @@ use colored::Colorize;
 use std::fs;
 use std::path::Path;
 
-use super::helpers::{collect_spec_names, escape_json, extract_requirements, find_specs_dir};
+use super::helpers::{
+    collect_spec_names, escape_json, export_spec_dir_path, extract_requirements, find_specs_dir,
+};
 
 pub fn handle_json(name: Option<&str>, output: Option<&str>, pretty: bool) -> Result<(), String> {
     println!(
@@ -76,7 +78,7 @@ pub fn handle_json(name: Option<&str>, output: Option<&str>, pretty: bool) -> Re
 
 /// JSON 데이터 생성
 fn generate_json_data(spec_dir: &Path, name: &str) -> Result<String, String> {
-    let spec_path = spec_dir.join(name);
+    let spec_path = export_spec_dir_path(spec_dir, name)?;
     let reqs = extract_requirements(spec_dir, name)?;
     let has_design = spec_path.join("design.md").exists();
     let has_tasks = spec_path.join("tasks.md").exists();

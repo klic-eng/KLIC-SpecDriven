@@ -5,7 +5,7 @@
 use colored::Colorize;
 use std::fs;
 
-use super::helpers::{find_specs_dir, remove_first_heading};
+use super::helpers::{export_spec_dir_path, find_specs_dir, remove_first_heading};
 
 pub fn handle_markdown(name: &str, output: Option<&str>, toc: bool) -> Result<(), String> {
     println!(
@@ -18,7 +18,7 @@ pub fn handle_markdown(name: &str, output: Option<&str>, toc: bool) -> Result<()
         "═══════════════════════════════════════════════".cyan()
     );
 
-    let spec_dir = find_specs_dir().join(name);
+    let spec_dir = export_spec_dir_path(&find_specs_dir(), name)?;
     if !spec_dir.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", name));
     }

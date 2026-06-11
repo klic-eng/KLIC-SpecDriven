@@ -7,6 +7,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::types::{Requirement, TocEntry};
+use crate::commands::spec::helpers::safe_spec_dir_path;
 
 const REQUIREMENT_PATTERN: &str =
     r"\*\*((G-(FUN|OPS|BIZ|DAT)|REQ|NFR|BIZ|DATA)-[A-Z0-9-]+)\*\*[:\s]*(.*)";
@@ -48,6 +49,11 @@ pub fn collect_spec_names(spec_dir: &Path) -> Result<Vec<String>, String> {
     Ok(names)
 }
 
+pub fn export_spec_dir_path(spec_dir: &Path, name: &str) -> Result<PathBuf, String> {
+    safe_spec_dir_path(spec_dir, name)
+        .map_err(|_| format!("유효하지 않은 스펙 이름입니다: {}", name))
+}
+
 /// 스펙 파일 읽기
 pub fn read_spec_file(spec_path: &Path, filename: &str) -> Result<String, String> {
     let file_path = spec_path.join(filename);
@@ -59,7 +65,7 @@ pub fn read_spec_file(spec_path: &Path, filename: &str) -> Result<String, String
 
 /// 요구사항 추출
 pub fn extract_requirements(spec_dir: &Path, name: &str) -> Result<Vec<Requirement>, String> {
-    let req_path = spec_dir.join(name).join("requirements.md");
+    let req_path = export_spec_dir_path(spec_dir, name)?.join("requirements.md");
     if !req_path.exists() {
         return Ok(Vec::new());
     }
@@ -292,5 +298,14 @@ mod tests {
         let content = "Just text\nMore text";
         let result = remove_first_heading(content);
         assert_eq!(result, content);
+    }
+
+    #[test]
+    fn export_spec_dir_path_rejects_traversal_names() {
+        let dir = tempfile::tempdir().unwrap();
+
+        for spec_name in ["", "../outside", "spec/../../outside", "/tmp/outside"] {
+            assert!(export_spec_dir_path(dir.path(), spec_name).is_err());
+        }
     }
 }
