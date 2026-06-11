@@ -2,6 +2,7 @@
 //! bun, pip, cargo 등 패키지 매니저별 설치 처리
 
 use colored::Colorize;
+use dialoguer::{theme::ColorfulTheme, Confirm};
 use std::path::Path;
 use std::process::Command;
 
@@ -235,20 +236,36 @@ pub fn install_all_deps(
         }
 
         if interactive {
-            // 대화형: 사용자 확인
             println!();
-            println!("  {} {} 의존성 설치?", "?".cyan(), deps.name);
+            println!("  {} {} 의존성 설치", "?".cyan(), deps.name);
             println!("    타입: {:?}", deps.deps_type);
-            if let Some(cmd) = deps.global_install {
+            if let Some(cmd) = install_command_for_scope(deps, global) {
                 println!("    명령어: {}", cmd);
             }
-            // TODO: dialoguer로 확인
+
+            let proceed = Confirm::with_theme(&ColorfulTheme::default())
+                .with_prompt(format!("{} 의존성을 설치할까요?", deps.name))
+                .default(true)
+                .interact()?;
+
+            if !proceed {
+                println!("  {} {} 의존성 설치 건너뜀", "⊘".yellow(), deps.name);
+                continue;
+            }
         }
 
         install_submodule_deps(&submodule_path, deps.name, global)?;
     }
 
     Ok(())
+}
+
+fn install_command_for_scope(deps: &SubmoduleDeps, global: bool) -> Option<&'static str> {
+    if global {
+        deps.global_install
+    } else {
+        deps.local_install
+    }
 }
 
 /// 서브모듈 카테고리 조회
@@ -285,5 +302,36 @@ pub fn print_deps_summary() {
         let cmd = deps.global_install.unwrap_or("-");
 
         println!("  {:25} {:10} {}", deps.name, type_str, cmd);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn deps(name: &str) -> &'static SubmoduleDeps {
+        get_deps_info(name).expect("known submodule deps")
+    }
+
+    #[test]
+    fn install_command_for_scope_selects_global_command() {
+        assert_eq!(
+            install_command_for_scope(deps("moai-adk"), true),
+            Some("pip install moai-adk")
+        );
+    }
+
+    #[test]
+    fn install_command_for_scope_selects_local_command() {
+        assert_eq!(
+            install_command_for_scope(deps("moai-adk"), false),
+            Some("pip install -e .")
+        );
+    }
+
+    #[test]
+    fn get_category_routes_agent_browser_to_tools() {
+        assert_eq!(get_category("agent-browser"), "tools");
+        assert_eq!(get_category("moai-adk"), "workflow");
     }
 }
