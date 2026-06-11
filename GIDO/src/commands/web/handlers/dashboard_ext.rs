@@ -252,7 +252,16 @@ pub async fn projects_health_handler() -> Json<Value> {
     let health: Vec<Value> = load_specs()
         .iter()
         .take(8)
-        .map(|spec| json!({"project_id": spec.id, "requirements": spec.quality_score, "code_quality": "B", "security": "B", "schedule": 85}))
+        .map(|spec| {
+            let grade = score_grade(spec.quality_score);
+            json!({
+                "project_id": spec.id,
+                "requirements": spec.quality_score,
+                "code_quality": grade,
+                "security": grade,
+                "schedule": schedule_score(&spec.status)
+            })
+        })
         .collect();
     Json(json!({ "health": health }))
 }
@@ -318,6 +327,30 @@ fn project_detail_value(projects: &[ProjectEntry], id: &str) -> Option<Value> {
                 "status": project.status
             })
         })
+}
+
+fn score_grade(score: f64) -> &'static str {
+    if score >= 90.0 {
+        "A"
+    } else if score >= 80.0 {
+        "B"
+    } else if score >= 70.0 {
+        "C"
+    } else if score >= 60.0 {
+        "D"
+    } else {
+        "F"
+    }
+}
+
+fn schedule_score(status: &str) -> u32 {
+    match status {
+        "implemented" => 100,
+        "approved" => 85,
+        "review" => 70,
+        "draft" => 50,
+        _ => 40,
+    }
 }
 
 pub async fn project_detail_handler(Path(id): Path<String>) -> (StatusCode, Json<Value>) {
@@ -445,6 +478,24 @@ mod tests {
         assert_eq!(detail["domain"], "Finance");
         assert_eq!(detail["team"], json!(["Alice"]));
         assert_eq!(project_detail_value(&[], "missing"), None);
+    }
+
+    #[test]
+    fn score_grade_maps_quality_thresholds() {
+        assert_eq!(score_grade(94.0), "A");
+        assert_eq!(score_grade(84.0), "B");
+        assert_eq!(score_grade(74.0), "C");
+        assert_eq!(score_grade(64.0), "D");
+        assert_eq!(score_grade(54.0), "F");
+    }
+
+    #[test]
+    fn schedule_score_maps_spec_status() {
+        assert_eq!(schedule_score("implemented"), 100);
+        assert_eq!(schedule_score("approved"), 85);
+        assert_eq!(schedule_score("review"), 70);
+        assert_eq!(schedule_score("draft"), 50);
+        assert_eq!(schedule_score("unknown"), 40);
     }
 
     #[test]
