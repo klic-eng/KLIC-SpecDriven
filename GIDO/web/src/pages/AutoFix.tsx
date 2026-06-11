@@ -6,6 +6,7 @@ import { FixPreview } from '../components/autofix/FixPreview';
 import { useIssues, useGenerateFixes, useApplyFixes } from '../hooks/useAutofix';
 import type { FixIssue, FixSeverity } from '../types/autofix';
 import { FixIssueType as FixIssueTypeValues } from '../types/autofix';
+import { countGroupedIssues, groupSelectedIssuesBySpec } from '../lib/autofix-selection';
 import clsx from 'clsx';
 
 export function AutoFix() {
@@ -34,24 +35,29 @@ export function AutoFix() {
     filteredIssues.length > 0 &&
     filteredIssues.every((issue) => selectedIssues.has(issue.id));
 
-  const autoFixableSelected = Array.from(selectedIssues).filter((id) =>
-    filteredIssues.find((issue) => issue.id === id)?.auto_fixable
+  const selectedGroups = groupSelectedIssuesBySpec(filteredIssues, selectedIssues);
+  const autoFixableGroups = groupSelectedIssuesBySpec(
+    filteredIssues,
+    selectedIssues,
+    { autoFixableOnly: true },
   );
+  const autoFixableSelected = countGroupedIssues(autoFixableGroups);
 
   // 수정 제안 생성
   const handleGenerate = async () => {
-    if (selectedIssues.size === 0) return;
+    if (selectedGroups.length === 0) return;
 
     try {
-      const result = await generateMutation.mutateAsync({
-        spec_id: 'all', // 전체 스펙 대상
-        issue_ids: Array.from(selectedIssues),
-        use_llm: true,
-        style: 'template_compliant',
-      });
+      for (const group of selectedGroups) {
+        const result = await generateMutation.mutateAsync({
+          spec_id: group.specId,
+          issue_ids: group.issueIds,
+          use_llm: true,
+          style: 'template_compliant',
+        });
 
-      // 생성된 세션으로 이동
-      console.log('Session created:', result.session_id);
+        console.log('Auto-Fix session created:', result.session_id);
+      }
     } catch (error) {
       console.error('Generation failed:', error);
     }
@@ -59,14 +65,22 @@ export function AutoFix() {
 
   // 일괄 적용
   const handleApply = async () => {
-    if (selectedIssues.size === 0) return;
+    if (autoFixableGroups.length === 0) return;
 
     try {
-      await applyMutation.mutateAsync({
-        session_id: 'current', // 실제로는 세션 ID 필요
-        issue_ids: Array.from(selectedIssues),
-        backup: true,
-      });
+      for (const group of autoFixableGroups) {
+        const session = await generateMutation.mutateAsync({
+          spec_id: group.specId,
+          issue_ids: group.issueIds,
+          use_llm: false,
+        });
+
+        await applyMutation.mutateAsync({
+          session_id: session.session_id,
+          issue_ids: group.issueIds,
+          backup: true,
+        });
+      }
 
       setSelectedIssues(new Set());
       refetch();
@@ -180,7 +194,7 @@ export function AutoFix() {
 
               <button
                 onClick={handleApply}
-                disabled={applyMutation.isPending}
+                disabled={applyMutation.isPending || generateMutation.isPending || autoFixableSelected === 0}
                 className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
                aria-label="button">
                 <Play className="w-4 h-4" />

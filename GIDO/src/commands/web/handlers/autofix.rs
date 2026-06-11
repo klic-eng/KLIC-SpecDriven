@@ -8,6 +8,7 @@ use axum::{
 use chrono::Local;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::path::Component;
 use std::path::{Path as FsPath, PathBuf};
 use std::sync::{LazyLock, Mutex, MutexGuard};
 
@@ -115,6 +116,7 @@ pub struct FixSuggestion {
 #[derive(Debug, Clone, Serialize)]
 pub struct FixIssue {
     pub id: String,
+    pub spec_id: String,
     pub issue_type: FixIssueType,
     pub severity: FixSeverity,
     pub line: Option<usize>,
@@ -374,6 +376,10 @@ fn read_spec_requirements(spec_id: &str) -> Result<String, StatusCode> {
 }
 
 fn spec_requirements_path(spec_id: &str) -> Result<PathBuf, StatusCode> {
+    if !is_safe_spec_id(spec_id) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
     let specs_dir = find_specs_dir().ok_or(StatusCode::NOT_FOUND)?;
     let req_path = specs_dir.join(spec_id).join("requirements.md");
     if req_path.exists() {
@@ -381,6 +387,13 @@ fn spec_requirements_path(spec_id: &str) -> Result<PathBuf, StatusCode> {
     } else {
         Err(StatusCode::NOT_FOUND)
     }
+}
+
+fn is_safe_spec_id(spec_id: &str) -> bool {
+    !spec_id.trim().is_empty()
+        && FsPath::new(spec_id)
+            .components()
+            .all(|component| matches!(component, Component::Normal(_)))
 }
 
 fn analyze_spec_content(spec_id: &str, content: &str) -> Vec<FixIssue> {
@@ -418,6 +431,7 @@ fn analyze_spec_content(spec_id: &str, content: &str) -> Vec<FixIssue> {
             if let Some(first_line) = seen_ids.insert(req_id.clone(), line_no) {
                 issues.push(FixIssue {
                     id: format!("{spec_id}-duplicate-{line_no}"),
+                    spec_id: spec_id.to_string(),
                     issue_type: FixIssueType::DuplicateContent,
                     severity: FixSeverity::Error,
                     line: Some(line_no),
@@ -441,6 +455,7 @@ fn analyze_spec_content(spec_id: &str, content: &str) -> Vec<FixIssue> {
         if is_requirement_like(trimmed) && !has_rfc_keyword(trimmed) {
             issues.push(FixIssue {
                 id: format!("{spec_id}-rfc-{line_no}"),
+                spec_id: spec_id.to_string(),
                 issue_type: FixIssueType::RfcKeywordError,
                 severity: FixSeverity::Warning,
                 line: Some(line_no),
@@ -461,6 +476,7 @@ fn analyze_spec_content(spec_id: &str, content: &str) -> Vec<FixIssue> {
         if is_requirement_like(trimmed) && !has_ears_trigger(trimmed) {
             issues.push(FixIssue {
                 id: format!("{spec_id}-ears-{line_no}"),
+                spec_id: spec_id.to_string(),
                 issue_type: FixIssueType::EarsViolation,
                 severity: FixSeverity::Suggestion,
                 line: Some(line_no),
@@ -491,6 +507,7 @@ fn section_issue(
 ) -> FixIssue {
     FixIssue {
         id: format!("{spec_id}-missing-{suffix}"),
+        spec_id: spec_id.to_string(),
         issue_type: FixIssueType::MissingSection,
         severity: FixSeverity::Warning,
         line: None,
@@ -668,7 +685,7 @@ fn add_must_keyword(line: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{add_must_keyword, analyze_spec_content, apply_selected_issues};
+    use super::{add_must_keyword, analyze_spec_content, apply_selected_issues, is_safe_spec_id};
 
     #[test]
     fn analyze_spec_content_flags_rfc_keyword_gap() {
@@ -679,6 +696,7 @@ mod tests {
         assert!(issues
             .iter()
             .any(|issue| issue.id == "auth-rfc-3" && issue.auto_fixable));
+        assert!(issues.iter().all(|issue| issue.spec_id == "auth"));
     }
 
     #[test]
@@ -702,5 +720,14 @@ mod tests {
             add_must_keyword("G-SFR-AUTH-001 토큰을 발급한다"),
             "G-SFR-AUTH-001 토큰을 발급한다 **MUST**"
         );
+    }
+
+    #[test]
+    fn safe_spec_id_accepts_nested_specs_and_rejects_path_traversal() {
+        assert!(is_safe_spec_id("auth"));
+        assert!(is_safe_spec_id("product/auth"));
+        assert!(!is_safe_spec_id("../auth"));
+        assert!(!is_safe_spec_id("/tmp/auth"));
+        assert!(!is_safe_spec_id(""));
     }
 }

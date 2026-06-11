@@ -65,6 +65,7 @@ export interface FixSuggestion {
 
 export interface FixIssue {
   id: string;
+  spec_id: string;
   issue_type: FixIssueType;
   severity: FixSeverity;
   line?: number;
