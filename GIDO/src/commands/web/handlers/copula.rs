@@ -104,6 +104,19 @@ pub struct ClusterLayout {
     pub angle: f64,
 }
 
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct RelationshipResponse {
+    #[serde(rename = "type")]
+    pub relationship_type: String,
+    pub count: usize,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct RelationshipListResponse {
+    pub relationships: Vec<RelationshipResponse>,
+    pub total_edges: usize,
+}
+
 #[derive(Serialize)]
 pub struct GraphStats {
     pub total_nodes: usize,
@@ -624,6 +637,27 @@ fn cluster_layout(
     layouts
 }
 
+fn relationship_counts(edges: &[CopulaEdge]) -> Vec<RelationshipResponse> {
+    let mut counts = HashMap::<String, usize>::new();
+    for edge in edges {
+        *counts.entry(format!("{:?}", edge.edge_type)).or_insert(0) += 1;
+    }
+
+    let mut relationships: Vec<_> = counts
+        .into_iter()
+        .map(|(relationship_type, count)| RelationshipResponse {
+            relationship_type,
+            count,
+        })
+        .collect();
+    relationships.sort_by(|a, b| {
+        b.count
+            .cmp(&a.count)
+            .then_with(|| a.relationship_type.cmp(&b.relationship_type))
+    });
+    relationships
+}
+
 fn cluster_ring_slot(index: usize) -> (usize, usize, usize) {
     if index == 0 {
         return (0, 0, 0);
@@ -1066,6 +1100,18 @@ pub async fn get_clusters(
         average_nodes_per_cluster,
         overclustered,
         quality,
+    }))
+}
+
+pub async fn get_relationships(
+    Extension(store): Extension<Arc<MuseStore>>,
+) -> Result<impl IntoResponse, StatusCode> {
+    let copula = open_copula(store).await?;
+    let (raw_nodes, raw_edges) = snapshot(&copula);
+    let projection = project_graph(&raw_nodes, &raw_edges);
+    Ok(Json(RelationshipListResponse {
+        relationships: relationship_counts(&projection.edges),
+        total_edges: projection.edges.len(),
     }))
 }
 
@@ -1719,6 +1765,13 @@ mod tests {
         }
     }
 
+    fn make_typed_edge(id: &str, edge_type: EdgeType) -> CopulaEdge {
+        CopulaEdge {
+            edge_type,
+            ..make_edge(id, "a", "b")
+        }
+    }
+
     #[test]
     fn test_project_graph_filters_orphan_nodes() {
         let nodes = vec![
@@ -1806,6 +1859,29 @@ mod tests {
         assert_eq!(large.y, 0.0);
         assert!(large.radius > small.radius);
         assert_eq!(small.ring, 1);
+    }
+
+    #[test]
+    fn test_relationship_counts_groups_edges_by_type() {
+        let relationships = relationship_counts(&[
+            make_typed_edge("e1", EdgeType::Implements),
+            make_typed_edge("e2", EdgeType::RelatedTo),
+            make_typed_edge("e3", EdgeType::Implements),
+        ]);
+
+        assert_eq!(
+            relationships,
+            vec![
+                RelationshipResponse {
+                    relationship_type: "Implements".to_string(),
+                    count: 2,
+                },
+                RelationshipResponse {
+                    relationship_type: "RelatedTo".to_string(),
+                    count: 1,
+                },
+            ]
+        );
     }
 
     #[test]

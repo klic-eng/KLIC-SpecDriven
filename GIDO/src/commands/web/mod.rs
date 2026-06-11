@@ -722,7 +722,7 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
         .route("/api/copula/clusters", axum::routing::get(get_clusters))
         .route(
             "/api/copula/relationships",
-            axum::routing::get(copula_relationships_handler),
+            axum::routing::get(get_relationships),
         )
         .route(
             "/api/copula/assets",

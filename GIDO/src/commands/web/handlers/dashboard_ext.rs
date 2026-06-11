@@ -195,28 +195,6 @@ pub async fn web_analysis_issues_handler() -> Json<Value> {
     }))
 }
 
-pub async fn copula_clusters_handler() -> Json<Value> {
-    Json(json!({
-        "clusters": [
-            {"id": "auth", "name": "Authentication Cluster", "node_count": 342, "edge_count": 1248, "density": 0.82},
-            {"id": "ui", "name": "User Interface", "node_count": 225, "edge_count": 516, "density": 0.61}
-        ]
-    }))
-}
-
-pub async fn copula_relationships_handler() -> Json<Value> {
-    Json(json!({
-        "relationships": [
-            {"type": "implements", "count": 45},
-            {"type": "references", "count": 23},
-            {"type": "validates", "count": 8},
-            {"type": "elaborates", "count": 13},
-            {"type": "includes", "count": 6},
-            {"type": "generated_by", "count": 3}
-        ]
-    }))
-}
-
 pub async fn copula_assets_handler() -> Json<Value> {
     Json(json!({ "ok": true, "asset_id": "asset-new", "status": "accepted" }))
 }
