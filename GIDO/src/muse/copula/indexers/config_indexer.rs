@@ -10,8 +10,14 @@ pub struct ConfigIndexer;
 impl ConfigIndexer {
     pub fn index(base_dir: &Path) -> Result<(Vec<CopulaNode>, Vec<CopulaEdge>), String> {
         let config_path = base_dir.join("config").join("constitution.toml");
-        if !config_path.exists() {
+        if !path_exists_no_follow(&config_path) {
             return Ok((vec![], vec![]));
+        }
+        if !is_real_file(&config_path) {
+            return Err(format!(
+                "Constitution path is not a real file: {}",
+                config_path.display()
+            ));
         }
 
         let content = std::fs::read_to_string(&config_path)
@@ -251,6 +257,16 @@ impl ConfigIndexer {
     }
 }
 
+fn path_exists_no_follow(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -323,6 +339,27 @@ rule = "Rule 4"
         let (nodes, edges) = ConfigIndexer::index(dir.path()).unwrap();
         assert!(nodes.is_empty());
         assert!(edges.is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn index_rejects_symlinked_constitution_file() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let config_dir = dir.path().join("config");
+        std::fs::create_dir_all(&config_dir).unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(
+            outside.path(),
+            r#"
+[[chapter_9.rules]]
+id = "K-001"
+rule = "Rule 1"
+"#,
+        )
+        .unwrap();
+        std::os::unix::fs::symlink(outside.path(), config_dir.join("constitution.toml")).unwrap();
+
+        assert!(ConfigIndexer::index(dir.path()).is_err());
     }
 
     #[test]
