@@ -8,7 +8,7 @@ use crate::muse::instincts::{Instinct, InstinctStore};
 use crate::muse::memvid_store::{MemvidEntry, MuseStore};
 use crate::muse::scopes::ScopeRegistry;
 use anyhow::{Context, Result};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// MUSE Claude Code 스킬
 pub struct MuseSkill {
@@ -159,12 +159,11 @@ Last Analysis: {}
     fn cmd_memory(&self, _args: &[String]) -> Result<String> {
         // Read MEMORY.md
         let memory_path = self.base_path.join("memory.md");
-        if memory_path.exists() {
-            let content = std::fs::read_to_string(&memory_path)
-                .unwrap_or_else(|_| "Unable to read memory.md".to_string());
-            Ok(format!("=== MUSE Memory ===\n\n{}\n", content))
-        } else {
-            Ok("=== MUSE Memory ===\n\nNo memory file found.\n".to_string())
+        match read_optional_text_no_follow(&memory_path, "memory.md")
+            .map_err(|e| anyhow::anyhow!(e))?
+        {
+            Some(content) => Ok(format!("=== MUSE Memory ===\n\n{}\n", content)),
+            None => Ok("=== MUSE Memory ===\n\nNo memory file found.\n".to_string()),
         }
     }
 
@@ -224,19 +223,17 @@ Last Analysis: {}
     pub fn inject_context(&self, _current_query: Option<&str>) -> String {
         // Read SOUL.md
         let soul_path = self.base_path.join("soul.md");
-        let soul = if soul_path.exists() {
-            std::fs::read_to_string(&soul_path).unwrap_or_default()
-        } else {
-            "# GIDO MUSE Soul\n\nTDD Guide persona active.".to_string()
-        };
+        let soul = read_optional_text_no_follow(&soul_path, "soul.md")
+            .ok()
+            .flatten()
+            .unwrap_or_else(|| "# GIDO MUSE Soul\n\nTDD Guide persona active.".to_string());
 
         // Read MEMORY.md
         let memory_path = self.base_path.join("memory.md");
-        let memory = if memory_path.exists() {
-            std::fs::read_to_string(&memory_path).unwrap_or_default()
-        } else {
-            "# GIDO MUSE Memory\n\nProject patterns and learnings.".to_string()
-        };
+        let memory = read_optional_text_no_follow(&memory_path, "memory.md")
+            .ok()
+            .flatten()
+            .unwrap_or_else(|| "# GIDO MUSE Memory\n\nProject patterns and learnings.".to_string());
 
         format!(
             r#"
@@ -471,6 +468,31 @@ fn pattern_summary_from_value(value: &serde_json::Value) -> Option<PatternSummar
     })
 }
 
+fn path_exists_no_follow(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+fn read_optional_text_no_follow(
+    path: &Path,
+    label: &str,
+) -> std::result::Result<Option<String>, String> {
+    if !path_exists_no_follow(path) {
+        return Ok(None);
+    }
+    if !is_real_file(path) {
+        return Err(format!("{} is not a real file: {}", label, path.display()));
+    }
+    std::fs::read_to_string(path)
+        .map(Some)
+        .map_err(|e| format!("Failed to read {}: {}", label, e))
+}
+
 fn format_search_results(query: &str, results: &[MemvidEntry]) -> String {
     let mut output = format!("=== MUSE Search: {} ===\n\n", query);
 
@@ -561,5 +583,34 @@ mod tests {
         let output = format_search_results("missing", &[]);
 
         assert!(output.contains("No matching MUSE memories found."));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn cmd_memory_rejects_symlinked_memory_file() {
+        let dir = tempfile::TempDir::new().expect("temp dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside memory");
+        std::fs::write(outside.path(), "outside memory").unwrap();
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("memory.md")).unwrap();
+        let skill = MuseSkill::new(dir.path().to_path_buf()).expect("skill");
+
+        assert!(skill.cmd_memory(&[]).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn inject_context_ignores_symlinked_memory_files() {
+        let dir = tempfile::TempDir::new().expect("temp dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside memory");
+        std::fs::write(outside.path(), "outside memory").unwrap();
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("memory.md")).unwrap();
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("soul.md")).unwrap();
+        let skill = MuseSkill::new(dir.path().to_path_buf()).expect("skill");
+
+        let context = skill.inject_context(None);
+
+        assert!(!context.contains("outside memory"));
+        assert!(context.contains("GIDO MUSE Soul"));
+        assert!(context.contains("GIDO MUSE Memory"));
     }
 }
