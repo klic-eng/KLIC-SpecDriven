@@ -76,12 +76,10 @@ impl SessionIndexer {
     pub fn index_experiment(&mut self, summary: ExperimentSummary) -> Result<(), String> {
         let doc = serde_json::to_string_pretty(&summary)
             .map_err(|e| format!("serialize ExperimentSummary: {e}"))?;
-        let _ = std::fs::create_dir_all(&self.index_dir);
+        ensure_real_dir(&self.index_dir)?;
         let session_key = safe_index_file_stem(&summary.session_id, "session");
         let filename = format!("{}_R{}.json", session_key, summary.round);
-        if let Err(e) = std::fs::write(self.index_dir.join(&filename), &doc) {
-            eprintln!("  [session_indexer] write failed: {e}");
-        }
+        write_index_file_no_follow(&self.index_dir.join(&filename), &doc)?;
         if self.qmd.is_available() {
             let dir = self.index_dir.to_str().unwrap_or("/tmp/gido-session-index");
             if let Err(e) = self.qmd.add_collection(&self.collection, dir) {
@@ -165,6 +163,42 @@ fn is_real_file(path: &Path) -> bool {
     path.symlink_metadata()
         .map(|metadata| metadata.file_type().is_file())
         .unwrap_or(false)
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_dir())
+        .unwrap_or(false)
+}
+
+fn ensure_real_dir(path: &Path) -> Result<(), String> {
+    if path_exists_no_follow(path) {
+        if is_real_dir(path) {
+            return Ok(());
+        }
+        return Err(format!(
+            "index path is not a real directory: {}",
+            path.display()
+        ));
+    }
+
+    if let Some(parent) = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
+        ensure_real_dir(parent)?;
+    }
+    std::fs::create_dir(path).map_err(|e| format!("create index dir: {e}"))
+}
+
+fn write_index_file_no_follow(path: &Path, content: &str) -> Result<(), String> {
+    if path_exists_no_follow(path) && !is_real_file(path) {
+        return Err(format!("index path is not a real file: {}", path.display()));
+    }
+    if let Some(parent) = path.parent() {
+        ensure_real_dir(parent)?;
+    }
+    std::fs::write(path, content).map_err(|e| format!("write index file: {e}"))
 }
 
 fn parse_jsonl_to_summary(line: &str) -> Result<ExperimentSummary, String> {
@@ -329,5 +363,26 @@ mod tests {
         std::os::unix::fs::symlink(outside.path(), &link).unwrap();
 
         assert!(SessionIndexer::load_from_disk(&link).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn index_experiment_rejects_symlinked_index_dir() {
+        let root = tempfile::TempDir::new().unwrap();
+        let outside = tempfile::TempDir::new().unwrap();
+        let index_dir = root.path().join("index");
+        std::os::unix::fs::symlink(outside.path(), &index_dir).unwrap();
+        let mut indexer = SessionIndexer {
+            qmd: QmdClient::new(QmdConfig::default()),
+            collection: "test".to_string(),
+            summaries: Vec::new(),
+            index_dir,
+        };
+
+        assert!(indexer
+            .index_experiment(mk(1, "keep", "hypothesis"))
+            .is_err());
+        assert_eq!(indexer.summaries_count(), 0);
+        assert!(!outside.path().join("t-c_R1.json").exists());
     }
 }
