@@ -4,7 +4,7 @@
 
 use axum::{extract::Extension, http::StatusCode, response::Json};
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::path::{Component, PathBuf};
 use std::sync::Arc;
 
 use super::super::cache::ApiCache;
@@ -73,6 +73,63 @@ pub struct QualityReportResponse {
     pub format: String,
     pub content: String,
     pub generated_at: String,
+}
+
+fn safe_quality_relative_path(path: Option<&str>) -> Result<PathBuf, StatusCode> {
+    let trimmed = path.unwrap_or(".").trim();
+    if trimmed.is_empty() || trimmed == "." {
+        return Ok(PathBuf::from("."));
+    }
+    if trimmed.contains('\\') {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    let relative = PathBuf::from(trimmed);
+    let safe = relative
+        .components()
+        .all(|component| matches!(component, Component::Normal(_) | Component::CurDir));
+
+    if safe {
+        Ok(relative)
+    } else {
+        Err(StatusCode::BAD_REQUEST)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn safe_quality_relative_path_accepts_relative_paths() {
+        assert_eq!(
+            safe_quality_relative_path(Some("GIDO/src/main.rs")).expect("safe relative path"),
+            PathBuf::from("GIDO/src/main.rs")
+        );
+        assert_eq!(
+            safe_quality_relative_path(Some("")).expect("empty path defaults to root"),
+            PathBuf::from(".")
+        );
+        assert_eq!(
+            safe_quality_relative_path(None).expect("missing path defaults to root"),
+            PathBuf::from(".")
+        );
+    }
+
+    #[test]
+    fn safe_quality_relative_path_rejects_escape_paths() {
+        for path in [
+            "../Cargo.toml",
+            "src/../Cargo.toml",
+            "/tmp/file.rs",
+            r"src\main.rs",
+        ] {
+            assert_eq!(
+                safe_quality_relative_path(Some(path)).expect_err("unsafe path"),
+                StatusCode::BAD_REQUEST
+            );
+        }
+    }
 }
 
 pub async fn analyze_quality(
@@ -202,7 +259,8 @@ pub async fn check_quality(
 ) -> Result<Json<QualityCheckResponse>, StatusCode> {
     let project_root = std::env::current_dir().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let checker = RuleChecker::new();
-    let target_path = project_root.join(&payload.path);
+    let relative_path = safe_quality_relative_path(Some(&payload.path))?;
+    let target_path = project_root.join(&relative_path);
     let max_complexity = payload.max_complexity.unwrap_or(10);
 
     let mut all_violations = Vec::new();
@@ -214,7 +272,7 @@ pub async fn check_quality(
         }
     }
 
-    let display_path = payload.path.clone();
+    let display_path = relative_path.display().to_string();
     let violations: Vec<ViolationInfo> = all_violations
         .iter()
         .map(|v| ViolationInfo {
@@ -295,18 +353,7 @@ pub async fn code_quality(
     Extension(cache): Extension<Arc<ApiCache>>,
     axum::extract::Query(query): axum::extract::Query<CodeQualityQuery>,
 ) -> Result<Json<CodeQualityResponse>, StatusCode> {
-    let target_path = query
-        .path
-        .as_deref()
-        .map(|p| {
-            // Prevent path traversal — only allow relative paths
-            if p.starts_with('/') || p.starts_with("..") {
-                PathBuf::from(".")
-            } else {
-                PathBuf::from(p)
-            }
-        })
-        .unwrap_or_else(|| PathBuf::from("."));
+    let target_path = safe_quality_relative_path(query.path.as_deref())?;
 
     let cache_key = format!("quality_code_{}", target_path.display());
 
