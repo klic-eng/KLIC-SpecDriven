@@ -16,6 +16,10 @@ impl FunctionScanner {
     }
 
     pub fn scan_file(&self, file_path: &Path) -> std::result::Result<Vec<String>, String> {
+        if !is_real_file(file_path) {
+            return Err(format!("Not a real file: {}", file_path.display()));
+        }
+
         let extension = file_path
             .extension()
             .and_then(|e| e.to_str())
@@ -134,6 +138,12 @@ impl FunctionScanner {
     }
 }
 
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -157,5 +167,19 @@ mod tests {
 
         assert!(results.contains_key("local.rs"));
         assert!(!results.contains_key("linked/outside.rs"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn scan_file_rejects_symlinked_file() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside file");
+        std::fs::write(outside.path(), "pub fn outside_function() {}\n").expect("outside content");
+        let link = dir.path().join("linked.rs");
+        std::os::unix::fs::symlink(outside.path(), &link).expect("symlink file");
+
+        let scanner = FunctionScanner::new();
+
+        assert!(scanner.scan_file(&link).is_err());
     }
 }
