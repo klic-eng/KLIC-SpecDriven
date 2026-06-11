@@ -3,6 +3,7 @@
 //! requirements.md와 실제 구현 코드 간의 차이를 분석하고
 //! 매치율을 계산하여 보고서를 생성합니다.
 
+use crate::commands::spec::helpers::safe_spec_dir_path;
 use crate::requirement_ids::extract_first_requirement_id;
 use chrono::Local;
 use clap::Subcommand;
@@ -158,7 +159,7 @@ fn handle_analyze_single(
     flat: bool,
     json: bool,
 ) -> Result<(), String> {
-    let spec_dir = crate::gido_paths::specs_dir().join(spec_name);
+    let spec_dir = gap_spec_dir(spec_name)?;
     if !spec_dir.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", spec_name));
     }
@@ -207,6 +208,11 @@ fn handle_analyze_single(
     }
 
     Ok(())
+}
+
+fn gap_spec_dir(spec_name: &str) -> Result<std::path::PathBuf, String> {
+    safe_spec_dir_path(&crate::gido_paths::specs_dir(), spec_name)
+        .map_err(|_| format!("유효하지 않은 스펙 이름입니다: {}", spec_name))
 }
 
 // ============================================================================
@@ -1270,5 +1276,12 @@ mod tests {
         let lowest = lowest_match_rate_result(&results).expect("finite score should be selected");
 
         assert_eq!(lowest.spec_name, "low-score");
+    }
+
+    #[test]
+    fn gap_spec_dir_rejects_traversal_names() {
+        for spec_name in ["", "../outside", "spec/../../outside", "/tmp/outside"] {
+            assert!(gap_spec_dir(spec_name).is_err());
+        }
     }
 }
