@@ -121,7 +121,7 @@ pub async fn create_project_handler(
             );
         }
     };
-    if project_dir.exists() {
+    if path_exists_no_follow(&project_dir) {
         return project_error(
             StatusCode::CONFLICT,
             project_id,
@@ -134,6 +134,13 @@ pub async fn create_project_handler(
             StatusCode::INTERNAL_SERVER_ERROR,
             project_id,
             "프로젝트 디렉토리 생성에 실패했습니다",
+        );
+    }
+    if !is_real_dir(&project_dir) {
+        return project_error(
+            StatusCode::BAD_REQUEST,
+            project_id,
+            "프로젝트 경로가 실제 디렉토리가 아닙니다",
         );
     }
 
@@ -258,7 +265,9 @@ fn read_project_metadata(spec_id: &str) -> ProjectMetadata {
     let Ok(spec_dir) = project_spec_dir_path(&specs_dir, spec_id) else {
         return ProjectMetadata::default();
     };
-    let metadata_path = spec_dir.join("metadata.json");
+    let Ok(Some(metadata_path)) = existing_project_metadata_path(&spec_dir) else {
+        return ProjectMetadata::default();
+    };
     let Ok(content) = std::fs::read_to_string(metadata_path) else {
         return ProjectMetadata::default();
     };
@@ -317,6 +326,34 @@ fn project_error(
 
 fn project_spec_dir_path(specs_dir: &Path, project_id: &str) -> Result<PathBuf, ()> {
     safe_spec_dir_path(specs_dir, project_id).map_err(|_| ())
+}
+
+fn existing_project_metadata_path(project_dir: &Path) -> Result<Option<PathBuf>, ()> {
+    if !is_real_dir(project_dir) {
+        return Err(());
+    }
+
+    let path = project_dir.join("metadata.json");
+    if !path_exists_no_follow(&path) {
+        return Ok(None);
+    }
+    if !is_real_file(&path) {
+        return Err(());
+    }
+
+    Ok(Some(path))
+}
+
+fn path_exists_no_follow(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok()
+}
+
+fn is_real_file(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_file())
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_dir())
 }
 
 fn project_id_from_name(name: &str) -> String {
@@ -591,6 +628,17 @@ mod tests {
         for project_id in ["", "../outside", "project/../../outside", "/tmp/outside"] {
             assert!(project_spec_dir_path(dir.path(), project_id).is_err());
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn existing_project_metadata_path_rejects_symlinked_metadata() {
+        let project_dir = tempfile::tempdir().expect("project dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside file");
+        std::os::unix::fs::symlink(outside.path(), project_dir.path().join("metadata.json"))
+            .expect("metadata symlink");
+
+        assert!(existing_project_metadata_path(project_dir.path()).is_err());
     }
 
     #[test]
