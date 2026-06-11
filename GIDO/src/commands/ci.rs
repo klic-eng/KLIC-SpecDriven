@@ -6,8 +6,10 @@ use clap::Subcommand;
 use colored::Colorize;
 use serde::{Deserialize, Serialize};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process;
+
+use crate::commands::spec::helpers::safe_spec_dir_path;
 
 const REQUIREMENT_NUMBER_LINE_PATTERN: &str = r"(?m)^\d+\.\d+";
 
@@ -217,7 +219,7 @@ fn handle_ci_check(
 
     // 각 스펙 검증
     for spec_name in &specs {
-        let spec_path = specs_dir.join(spec_name);
+        let spec_path = ci_spec_path(&specs_dir, spec_name)?;
 
         // 스펙 검증
         if check_spec {
@@ -272,6 +274,20 @@ fn list_specs(specs_dir: &Path) -> Result<Vec<String>, String> {
     }
 
     Ok(specs)
+}
+
+fn specs_for_filter(specs_dir: &Path, spec_filter: Option<&str>) -> Result<Vec<String>, String> {
+    if let Some(name) = spec_filter {
+        ci_spec_path(specs_dir, name)?;
+        Ok(vec![name.to_string()])
+    } else {
+        list_specs(specs_dir)
+    }
+}
+
+fn ci_spec_path(specs_dir: &Path, spec_name: &str) -> Result<PathBuf, String> {
+    safe_spec_dir_path(specs_dir, spec_name)
+        .map_err(|_| format!("유효하지 않은 스펙 이름입니다: {}", spec_name))
 }
 
 /// 스펙 검증
@@ -452,11 +468,7 @@ fn handle_ci_report(
         return Err("스펙 디렉토리가 없습니다.".to_string());
     }
 
-    let specs = if let Some(name) = spec_filter {
-        vec![name.to_string()]
-    } else {
-        list_specs(&specs_dir)?
-    };
+    let specs = specs_for_filter(&specs_dir, spec_filter)?;
 
     let mut result = CiCheckResult {
         success: true,
@@ -470,7 +482,7 @@ fn handle_ci_report(
     };
 
     for spec_name in &specs {
-        let spec_path = specs_dir.join(spec_name);
+        let spec_path = ci_spec_path(&specs_dir, spec_name)?;
         let spec_result = validate_spec(&spec_path, spec_name, false);
         if spec_result.valid {
             result.passed_specs += 1;
@@ -661,17 +673,13 @@ fn handle_ci_gate(
         return Ok(());
     }
 
-    let specs = if let Some(name) = spec_filter {
-        vec![name.to_string()]
-    } else {
-        list_specs(&specs_dir)?
-    };
+    let specs = specs_for_filter(&specs_dir, spec_filter)?;
 
     let mut passed = true;
     let mut results: Vec<(String, u32, bool)> = Vec::new();
 
     for spec_name in &specs {
-        let spec_path = specs_dir.join(spec_name);
+        let spec_path = ci_spec_path(&specs_dir, spec_name)?;
         let gap = analyze_gap(&spec_path, spec_name, false);
         let gate_passed = gap.match_rate >= threshold;
 
@@ -877,6 +885,25 @@ mod tests {
 
         let score = calculate_overall_score(&result);
         assert!(score > 0 && score <= 100);
+    }
+
+    #[test]
+    fn ci_spec_path_rejects_traversal_names() {
+        let specs_dir = Path::new("/tmp/specs");
+
+        for spec_name in ["", "../outside", "spec/../../outside", "/tmp/outside"] {
+            assert!(ci_spec_path(specs_dir, spec_name).is_err());
+        }
+    }
+
+    #[test]
+    fn specs_for_filter_accepts_safe_nested_names() {
+        let specs_dir = Path::new("/tmp/specs");
+
+        assert_eq!(
+            specs_for_filter(specs_dir, Some("product/auth")).expect("safe spec filter"),
+            vec!["product/auth".to_string()]
+        );
     }
 
     #[test]
