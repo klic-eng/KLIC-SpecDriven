@@ -37,7 +37,7 @@ pub async fn collect_file_structure(base_dir: &Path) -> Vec<ContextItem> {
     let mut items = Vec::new();
     let src_dir = base_dir.join("src");
 
-    if !src_dir.exists() {
+    if !is_real_dir(&src_dir) {
         return items;
     }
 
@@ -79,19 +79,24 @@ fn build_directory_tree(dir: &Path, depth: usize) -> Result<String, std::io::Err
     let mut result = String::new();
     let indent = "  ".repeat(depth);
 
+    if !is_real_dir(dir) {
+        return Ok(result);
+    }
+
     for entry in fs::read_dir(dir)? {
         let entry = entry?;
         let name = entry.file_name();
         let name_str = name.to_string_lossy();
+        let file_type = entry.file_type()?;
 
-        if entry.file_type()?.is_dir() {
+        if file_type.is_dir() {
             // Skip target, build directories
             if name_str == "target" || name_str == "build" || name_str == "node_modules" {
                 continue;
             }
             result.push_str(&format!("{}{}/\n", indent, name_str));
             result.push_str(&build_directory_tree(&entry.path(), depth + 1)?);
-        } else if entry.file_type()?.is_file() {
+        } else if file_type.is_file() {
             // Only show source files
             if let Some(ext) = entry.path().extension() {
                 let ext_str = ext.to_string_lossy();
@@ -109,18 +114,27 @@ fn build_directory_tree(dir: &Path, depth: usize) -> Result<String, std::io::Err
 fn count_files_by_extension(dir: &Path) -> HashMap<String, usize> {
     let mut counts = HashMap::new();
 
+    if !is_real_dir(dir) {
+        return counts;
+    }
+
     if let Ok(entries) = fs::read_dir(dir) {
         for entry in entries.flatten() {
             let path = entry.path();
+            let Ok(file_type) = entry.file_type() else {
+                continue;
+            };
 
-            if path.is_dir() {
+            if file_type.is_dir() {
                 // Recurse into subdirectories
                 for (ext, count) in count_files_by_extension(&path) {
                     *counts.entry(ext).or_insert(0) += count;
                 }
-            } else if let Some(ext) = path.extension() {
-                let ext_str = ext.to_string_lossy().to_string();
-                *counts.entry(ext_str).or_insert(0) += 1;
+            } else if file_type.is_file() {
+                if let Some(ext) = path.extension() {
+                    let ext_str = ext.to_string_lossy().to_string();
+                    *counts.entry(ext_str).or_insert(0) += 1;
+                }
             }
         }
     }
@@ -133,13 +147,21 @@ fn analyze_module_relationships(src_dir: &Path) -> Result<String, std::io::Error
     let mut result = String::from("### Module Declarations\n\n");
     let mut modules: Vec<String> = Vec::new();
 
+    if !is_real_dir(src_dir) {
+        result.push_str("No module declarations found.\n");
+        return Ok(result);
+    }
+
     // Find all mod.rs files and extract module declarations
     if let Ok(entries) = fs::read_dir(src_dir) {
         for entry in entries.flatten() {
             let path = entry.path();
+            let Ok(file_type) = entry.file_type() else {
+                continue;
+            };
 
-            if path.is_file() && path.extension().is_some_and(|e| e == "rs") {
-                if let Ok(content) = fs::read_to_string(&path) {
+            if file_type.is_file() && path.extension().is_some_and(|e| e == "rs") {
+                if let Ok(content) = read_real_file_to_string(&path) {
                     // Extract module declarations
                     for line in content.lines() {
                         let line = line.trim();
@@ -800,6 +822,31 @@ mod tests {
         let items = collect_file_structure(temp_dir.path()).await;
         assert!(!items.is_empty());
         assert_eq!(items[0].layer, ContextLayer::FileStructure);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn test_collect_file_structure_skips_symlinked_rust_files() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let src_dir = temp_dir.path().join("src");
+        fs::create_dir_all(&src_dir).unwrap();
+        fs::write(src_dir.join("real.rs"), "pub mod real_module;\n").unwrap();
+
+        let outside_file = tempfile::NamedTempFile::new().unwrap();
+        fs::write(outside_file.path(), "pub mod outside_module;\n").unwrap();
+        std::os::unix::fs::symlink(outside_file.path(), src_dir.join("linked.rs")).unwrap();
+
+        let items = collect_file_structure(temp_dir.path()).await;
+        let content = items
+            .iter()
+            .map(|item| item.content.as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
+
+        assert!(content.contains("real_module"));
+        assert!(content.contains("- **rs**: 1 files"));
+        assert!(!content.contains("outside_module"));
+        assert!(!content.contains("linked.rs"));
     }
 
     #[tokio::test]
