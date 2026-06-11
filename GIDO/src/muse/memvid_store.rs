@@ -14,7 +14,7 @@ use memvid_core::{
 };
 use std::io::Read;
 use std::num::NonZeroU64;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use crate::muse::scope_index::ScopeIndex;
@@ -94,9 +94,7 @@ impl MuseStore {
 
     /// Create a new `.muse` file
     pub fn create(path: PathBuf) -> Result<Self, String> {
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-        }
+        writable_store_file(&path)?;
         let mut mem = memvid_with_lock_retry(|| Memvid::create(&path))?;
         Self::apply_local_ticket(&mut mem);
         Ok(Self {
@@ -108,6 +106,7 @@ impl MuseStore {
 
     /// Open an existing `.muse` file for read/write
     pub fn open(path: PathBuf) -> Result<Self, String> {
+        existing_store_file(&path)?;
         let mut mem = memvid_with_lock_retry(|| Memvid::open(&path))?;
         Self::apply_local_ticket(&mut mem);
 
@@ -123,7 +122,10 @@ impl MuseStore {
 
     /// Open existing or create if absent
     pub fn open_or_create(path: PathBuf) -> Result<Self, String> {
-        if path.exists() {
+        if path_exists_no_follow(&path) {
+            if !is_real_file(&path) {
+                return Err(format!("Muse path is not a real file: {}", path.display()));
+            }
             Self::open(path)
         } else {
             Self::create(path)
@@ -514,6 +516,59 @@ fn make_search_request(
     }
 }
 
+fn path_exists_no_follow(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_dir())
+        .unwrap_or(false)
+}
+
+fn ensure_real_dir(path: &Path) -> Result<(), String> {
+    if path_exists_no_follow(path) {
+        if is_real_dir(path) {
+            return Ok(());
+        }
+        return Err(format!(
+            "Muse parent is not a real directory: {}",
+            path.display()
+        ));
+    }
+
+    if let Some(parent) = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
+        ensure_real_dir(parent)?;
+    }
+    std::fs::create_dir(path).map_err(|e| e.to_string())
+}
+
+fn writable_store_file(path: &Path) -> Result<(), String> {
+    if let Some(parent) = path.parent() {
+        ensure_real_dir(parent)?;
+    }
+    if path_exists_no_follow(path) && !is_real_file(path) {
+        return Err(format!("Muse path is not a real file: {}", path.display()));
+    }
+    Ok(())
+}
+
+fn existing_store_file(path: &Path) -> Result<(), String> {
+    if !is_real_file(path) {
+        return Err(format!("Muse path is not a real file: {}", path.display()));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -543,6 +598,19 @@ mod tests {
 
         assert_eq!(result.unwrap(), "ok");
         assert_eq!(attempts.get(), 25);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn create_rejects_symlinked_store_path() {
+        let dir = TempDir::new().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(outside.path(), "outside").unwrap();
+        let link = dir.path().join("linked.muse");
+        std::os::unix::fs::symlink(outside.path(), &link).unwrap();
+
+        assert!(MuseStore::create(link).is_err());
+        assert_eq!(std::fs::read_to_string(outside.path()).unwrap(), "outside");
     }
 
     #[tokio::test]
