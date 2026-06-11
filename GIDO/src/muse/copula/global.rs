@@ -69,7 +69,7 @@ impl GlobalIndexer {
             let path = expand_path(path_str);
             let source_path = Path::new(&path);
 
-            if source_path.exists() {
+            if is_real_dir(source_path) {
                 let scope = ProjectDiscovery::knowledge_source_scope(source_path, label);
                 let (added, skipped) = self.index_knowledge_source(&scope, source_path).await?;
                 nodes_added += added;
@@ -164,6 +164,10 @@ impl GlobalIndexer {
         if depth > config.max_depth {
             return;
         }
+        if !is_real_dir(dir) {
+            *skipped += 1;
+            return;
+        }
 
         let entries = match std::fs::read_dir(dir) {
             Ok(e) => e,
@@ -172,13 +176,20 @@ impl GlobalIndexer {
 
         for entry in entries.flatten() {
             let path = entry.path();
+            let file_type = match entry.file_type() {
+                Ok(file_type) => file_type,
+                Err(_) => {
+                    *skipped += 1;
+                    continue;
+                }
+            };
 
             if exclusions.is_excluded(&path) {
                 *skipped += 1;
                 continue;
             }
 
-            if path.is_dir() {
+            if file_type.is_dir() {
                 Self::collect_source_files(
                     &path,
                     scope,
@@ -188,6 +199,10 @@ impl GlobalIndexer {
                     files,
                     skipped,
                 );
+                continue;
+            }
+            if !file_type.is_file() {
+                *skipped += 1;
                 continue;
             }
 
@@ -259,6 +274,9 @@ impl GlobalIndexer {
     ) -> Result<(usize, usize), String> {
         let mut nodes_added = 0;
         let mut files_skipped = 0;
+        if !is_real_dir(path) {
+            return Ok((nodes_added, 1));
+        }
 
         Self::walk_knowledge_dir(
             self,
@@ -286,24 +304,25 @@ impl GlobalIndexer {
         if depth > 10 {
             return Ok(());
         }
+        if !is_real_dir(path) {
+            *files_skipped += 1;
+            return Ok(());
+        }
 
         let entries = std::fs::read_dir(path)
             .map_err(|e| format!("Read knowledge source {}: {}", path.display(), e))?;
 
         for entry in entries.flatten() {
             let entry_path = entry.path();
+            let file_type = match entry.file_type() {
+                Ok(file_type) => file_type,
+                Err(_) => {
+                    *files_skipped += 1;
+                    continue;
+                }
+            };
 
-            // Skip symlinks to prevent infinite recursion
-            if entry_path
-                .symlink_metadata()
-                .map(|m| m.file_type().is_symlink())
-                .unwrap_or(false)
-            {
-                *files_skipped += 1;
-                continue;
-            }
-
-            if entry_path.is_dir() {
+            if file_type.is_dir() {
                 Box::pin(Self::walk_knowledge_dir(
                     indexer,
                     scope,
@@ -314,6 +333,10 @@ impl GlobalIndexer {
                     depth + 1,
                 ))
                 .await?;
+                continue;
+            }
+            if !file_type.is_file() {
+                *files_skipped += 1;
                 continue;
             }
 
@@ -376,6 +399,12 @@ impl GlobalIndexer {
     }
 }
 
+fn is_real_dir(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_dir())
+        .unwrap_or(false)
+}
+
 /// Expand ~ to home directory.
 fn expand_path(path: &str) -> String {
     if path.starts_with("~/") {
@@ -388,6 +417,7 @@ fn expand_path(path: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use super::super::project_scope::KnowledgeSource;
     use super::*;
     use std::sync::Arc;
     use tempfile::TempDir;
@@ -469,6 +499,64 @@ mod tests {
             .await
             .unwrap();
         assert!(added >= 1);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn index_all_skips_symlinked_knowledge_source_root() {
+        let source_dir = TempDir::new().unwrap();
+        let outside = TempDir::new().unwrap();
+        std::fs::write(outside.path().join("leaked.md"), "# Outside").unwrap();
+        let link = source_dir.path().join("linked-source");
+        std::os::unix::fs::symlink(outside.path(), &link).unwrap();
+
+        let (_dir, mut indexer) = make_indexer().await;
+        indexer.config.sources.push(KnowledgeSource {
+            path: link.to_string_lossy().to_string(),
+            format: "markdown".to_string(),
+            label: "Linked".to_string(),
+        });
+
+        let result = indexer.index_all().await.unwrap();
+
+        assert_eq!(result.projects_indexed, 0);
+        assert_eq!(result.nodes_added, 0);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn index_knowledge_source_rejects_symlinked_root() {
+        let source_dir = TempDir::new().unwrap();
+        let outside = TempDir::new().unwrap();
+        std::fs::write(outside.path().join("leaked.md"), "# Outside").unwrap();
+        let link = source_dir.path().join("linked-source");
+        std::os::unix::fs::symlink(outside.path(), &link).unwrap();
+
+        let scope = ProjectDiscovery::knowledge_source_scope(&link, "Linked");
+        let (_dir, mut indexer) = make_indexer().await;
+
+        let (added, skipped) = indexer.index_knowledge_source(&scope, &link).await.unwrap();
+
+        assert_eq!(added, 0);
+        assert_eq!(skipped, 1);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn index_project_skips_symlinked_source_dirs() {
+        let project_dir = TempDir::new().unwrap();
+        let outside = TempDir::new().unwrap();
+        std::fs::write(project_dir.path().join("main.rs"), "fn main() {}").unwrap();
+        std::fs::write(outside.path().join("leaked.rs"), "pub fn leaked() {}").unwrap();
+        std::os::unix::fs::symlink(outside.path(), project_dir.path().join("linked")).unwrap();
+
+        let scope = ProjectDiscovery::detect_project(project_dir.path()).unwrap();
+        let (_dir, mut indexer) = make_indexer().await;
+
+        let (added, skipped) = indexer.index_project(&scope).await.unwrap();
+
+        assert_eq!(added, 1);
+        assert_eq!(skipped, 1);
     }
 
     #[test]
