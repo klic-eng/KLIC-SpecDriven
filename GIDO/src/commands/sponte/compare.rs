@@ -5,6 +5,26 @@ use gido::gido_paths;
 use gido::sponte::comparison::{
     ComparisonConfig, ComparisonGroup, ComparisonReport, ComparisonResult, GroupRun,
 };
+use std::path::{Path, PathBuf};
+
+fn safe_compare_target_file_name(target: &str) -> Result<String, String> {
+    if target.is_empty()
+        || target == "."
+        || target == ".."
+        || target.contains('/')
+        || target.contains('\\')
+        || target.contains("..")
+        || target.chars().any(char::is_control)
+    {
+        return Err(format!("Unsafe comparison target: {}", target));
+    }
+
+    Ok(format!("compare-{}.json", target))
+}
+
+fn compare_report_path(output_dir: &Path, target: &str) -> Result<PathBuf, String> {
+    Ok(output_dir.join(safe_compare_target_file_name(target)?))
+}
 
 /// Handle `gido sponte compare` command.
 pub fn handle_compare(
@@ -73,7 +93,7 @@ pub fn handle_compare(
     let report = ComparisonReport::from_results(target, "code", repetitions, results);
 
     // Save report
-    let report_path = output_dir.join(format!("compare-{}.json", target));
+    let report_path = compare_report_path(&output_dir, target)?;
     report.save(&report_path)?;
     println!(
         "  {} Report saved: {}",
@@ -114,9 +134,7 @@ pub fn handle_compare(
 /// Handle `gido sponte compare-report` command.
 pub fn handle_compare_report(target: &str) -> Result<(), String> {
     let sponte_root = gido_paths::gido_dir().join("sponte");
-    let report_path = sponte_root
-        .join("comparison")
-        .join(format!("compare-{}.json", target));
+    let report_path = compare_report_path(&sponte_root.join("comparison"), target)?;
 
     if !report_path.exists() {
         return Err(format!(
@@ -144,4 +162,37 @@ pub fn handle_compare_report(target: &str) -> Result<(), String> {
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::TempDir;
+
+    #[test]
+    fn compare_report_path_rejects_path_like_targets() {
+        let dir = TempDir::new().expect("temp dir");
+
+        for target in [
+            "",
+            ".",
+            "..",
+            "../outside",
+            "nested/target",
+            r"nested\target",
+            "a..b",
+        ] {
+            assert!(compare_report_path(dir.path(), target).is_err());
+        }
+    }
+
+    #[test]
+    fn compare_report_path_keeps_target_under_output_dir() {
+        let dir = TempDir::new().expect("temp dir");
+
+        assert_eq!(
+            compare_report_path(dir.path(), "agent-harness").expect("safe target"),
+            dir.path().join("compare-agent-harness.json")
+        );
+    }
 }
