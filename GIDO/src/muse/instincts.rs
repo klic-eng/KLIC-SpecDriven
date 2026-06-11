@@ -148,10 +148,6 @@ fn is_safe_instinct_file_stem(id: &str) -> bool {
         && !id.chars().any(char::is_control)
 }
 
-fn safe_instinct_file_path(base_dir: &Path, id: &str) -> Result<std::path::PathBuf, String> {
-    Ok(base_dir.join("personal").join(safe_instinct_file_name(id)?))
-}
-
 fn path_exists_no_follow(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok()
 }
@@ -162,6 +158,41 @@ fn is_real_file(path: &Path) -> bool {
 
 fn is_real_dir(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_dir())
+}
+
+fn ensure_real_dir(path: &Path, label: &str) -> Result<(), String> {
+    if path_exists_no_follow(path) {
+        if is_real_dir(path) {
+            return Ok(());
+        }
+        return Err(format!(
+            "{} path is not a real directory: {}",
+            label,
+            path.display()
+        ));
+    }
+    std::fs::create_dir_all(path).map_err(|e| format!("Failed to create instincts dir: {}", e))?;
+    if is_real_dir(path) {
+        Ok(())
+    } else {
+        Err(format!(
+            "{} path is not a real directory: {}",
+            label,
+            path.display()
+        ))
+    }
+}
+
+fn require_real_dir(path: &Path, label: &str) -> Result<(), String> {
+    if is_real_dir(path) {
+        Ok(())
+    } else {
+        Err(format!(
+            "{} path is not a real directory: {}",
+            label,
+            path.display()
+        ))
+    }
 }
 
 impl InstinctStore {
@@ -202,21 +233,24 @@ impl InstinctStore {
     }
 
     fn ensure_personal_dir(&self) -> Result<std::path::PathBuf, String> {
+        ensure_real_dir(&self.base_dir, "Instincts base")?;
         let personal_dir = self.base_dir.join("personal");
-        std::fs::create_dir_all(&personal_dir)
-            .map_err(|e| format!("Failed to create instincts dir: {}", e))?;
-        if !is_real_dir(&personal_dir) {
-            return Err(format!(
-                "Instincts path is not a real directory: {}",
-                personal_dir.display()
-            ));
-        }
+        ensure_real_dir(&personal_dir, "Instincts personal")?;
 
         Ok(personal_dir)
     }
 
+    fn require_personal_dir(&self) -> Result<std::path::PathBuf, String> {
+        require_real_dir(&self.base_dir, "Instincts base")?;
+        let personal_dir = self.base_dir.join("personal");
+        require_real_dir(&personal_dir, "Instincts personal")?;
+        Ok(personal_dir)
+    }
+
     fn existing_instinct_file_path(&self, id: &str) -> Result<std::path::PathBuf, String> {
-        let file_path = safe_instinct_file_path(&self.base_dir, id)?;
+        let file_path = self
+            .require_personal_dir()?
+            .join(safe_instinct_file_name(id)?);
         if !path_exists_no_follow(&file_path) {
             return Err(format!(
                 "Instinct file does not exist: {}",
@@ -234,7 +268,9 @@ impl InstinctStore {
     }
 
     fn writable_instinct_file_path(&self, id: &str) -> Result<std::path::PathBuf, String> {
-        let file_path = safe_instinct_file_path(&self.base_dir, id)?;
+        let file_path = self
+            .ensure_personal_dir()?
+            .join(safe_instinct_file_name(id)?);
         if path_exists_no_follow(&file_path) && !is_real_file(&file_path) {
             return Err(format!(
                 "Instinct path is not a real file: {}",
@@ -440,6 +476,25 @@ mod tests {
         assert!(store.save(&instinct).is_err());
         assert!(store.load("lesson").is_err());
         assert!(store.delete("lesson").is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn test_instinct_store_rejects_symlinked_base_dir() {
+        let temp_dir = TempDir::new().unwrap();
+        let outside = TempDir::new().unwrap();
+        let base_dir = temp_dir.path().join("store");
+        std::os::unix::fs::symlink(outside.path(), &base_dir).unwrap();
+        let store = InstinctStore::new(&base_dir);
+        let instinct = Instinct::new(
+            "lesson".to_string(),
+            "testing".to_string(),
+            "Write tests first".to_string(),
+            0.8,
+        );
+
+        assert!(store.save(&instinct).is_err());
+        assert!(!outside.path().join("personal").exists());
     }
 
     #[test]
