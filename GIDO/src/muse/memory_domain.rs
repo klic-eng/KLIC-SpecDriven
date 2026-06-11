@@ -86,6 +86,12 @@ impl MemoryDomainManager {
     pub fn load(&self, name: &str) -> Result<MemoryDomain, String> {
         let domain_dir = memory_domain_path(&self.base_dir, name)?;
         let config_path = domain_dir.join("config.toml");
+        if !is_real_file(&config_path) {
+            return Err(format!(
+                "Config path is not a real file: {}",
+                config_path.display()
+            ));
+        }
         let content = std::fs::read_to_string(&config_path)
             .map_err(|e| format!("Cannot read {}: {}", config_path.display(), e))?;
         let config: DomainConfigFile =
@@ -102,7 +108,10 @@ impl MemoryDomainManager {
 
     pub fn list(&self) -> Result<Vec<MemoryDomain>, String> {
         let domains_dir = self.base_dir.join("domains");
-        if !domains_dir.exists() {
+        if !path_exists_no_follow(&domains_dir) {
+            return Ok(Vec::new());
+        }
+        if !is_real_dir(&domains_dir) {
             return Ok(Vec::new());
         }
         let mut domains = Vec::new();
@@ -143,6 +152,22 @@ fn memory_domain_path(base_dir: &Path, name: &str) -> Result<PathBuf, String> {
 fn path_file_name_string(path: &Path) -> Option<String> {
     path.file_name()
         .map(|name| name.to_string_lossy().to_string())
+}
+
+fn path_exists_no_follow(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_dir())
+        .unwrap_or(false)
 }
 
 // === Migration functions ===
@@ -416,5 +441,58 @@ mod tests {
             assert!(demote_skill(value, "skill").is_err());
             assert!(demote_skill("domain", value).is_err());
         }
+    }
+
+    fn valid_domain_config(name: &str) -> String {
+        format!(
+            r#"
+version = 1
+
+[domain]
+name = "{name}"
+description = "outside"
+
+[thresholds]
+min_occurrences = 1
+min_confidence = 0.5
+
+[promotion]
+enabled = true
+target_key = "muse-{name}"
+sync_on_promote = true
+"#
+        )
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn load_rejects_symlinked_domain_config() {
+        let dir = TempDir::new().expect("temp dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside config");
+        let domain_dir = dir.path().join("domains").join("linked");
+        std::fs::create_dir_all(&domain_dir).unwrap();
+        std::fs::write(outside.path(), valid_domain_config("linked")).unwrap();
+        std::os::unix::fs::symlink(outside.path(), domain_dir.join("config.toml")).unwrap();
+        let manager = MemoryDomainManager::new(dir.path().to_path_buf());
+
+        assert!(manager.load("linked").is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn list_ignores_symlinked_domains_root() {
+        let dir = TempDir::new().expect("temp dir");
+        let outside = TempDir::new().expect("outside domains");
+        let domain_dir = outside.path().join("linked");
+        std::fs::create_dir_all(&domain_dir).unwrap();
+        std::fs::write(
+            domain_dir.join("config.toml"),
+            valid_domain_config("linked"),
+        )
+        .unwrap();
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("domains")).unwrap();
+        let manager = MemoryDomainManager::new(dir.path().to_path_buf());
+
+        assert!(manager.list().unwrap().is_empty());
     }
 }
