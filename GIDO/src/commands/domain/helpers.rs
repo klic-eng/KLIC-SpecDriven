@@ -5,6 +5,8 @@
 use super::types::{Domain, DomainContext, DomainRegistry};
 use std::path::PathBuf;
 
+use crate::commands::spec::helpers::safe_spec_dir_path;
+
 /// .gido 디렉토리 경로
 pub fn gido_dir() -> PathBuf {
     crate::gido_paths::gido_dir()
@@ -194,7 +196,11 @@ tags: [{}]
 
 /// 스펙 존재 여부 확인
 pub fn spec_exists(spec_id: &str) -> bool {
-    specs_dir().join(spec_id).exists()
+    domain_spec_path(spec_id).is_ok_and(|path| path.exists())
+}
+
+fn domain_spec_path(spec_id: &str) -> Result<PathBuf, String> {
+    safe_spec_dir_path(&specs_dir(), spec_id)
 }
 
 /// 모든 스펙 ID 목록
@@ -241,4 +247,16 @@ pub fn validate_id(id: &str) -> Result<(), String> {
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn domain_spec_path_rejects_traversal_names() {
+        for spec_name in ["", "../outside", "spec/../../outside", "/tmp/outside"] {
+            assert!(domain_spec_path(spec_name).is_err());
+        }
+    }
 }
