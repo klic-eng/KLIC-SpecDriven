@@ -20,6 +20,79 @@ pub fn change_dir(id: &str) -> PathBuf {
     changes_dir().join(id)
 }
 
+fn change_dir_for_write(id: &str) -> Result<PathBuf, String> {
+    change_dir_for_write_in_base(&changes_dir(), id)
+}
+
+pub fn existing_change_dir(id: &str) -> Result<PathBuf, String> {
+    existing_change_dir_in_base(&changes_dir(), id)
+}
+
+fn change_dir_for_write_in_base(base: &Path, id: &str) -> Result<PathBuf, String> {
+    validate_change_id(id)?;
+
+    if path_exists_no_follow(base) && !is_real_dir(base) {
+        return Err(unsafe_change_dir_message(id));
+    }
+
+    let dir = base.join(id);
+    if path_exists_no_follow(&dir) && !is_real_dir(&dir) {
+        return Err(unsafe_change_dir_message(id));
+    }
+
+    Ok(dir)
+}
+
+fn existing_change_dir_in_base(base: &Path, id: &str) -> Result<PathBuf, String> {
+    validate_change_id(id)?;
+
+    if !path_exists_no_follow(base) {
+        return Err(format!("변경 제안을 찾을 수 없습니다: {}", id));
+    }
+    if !is_real_dir(base) {
+        return Err(unsafe_change_dir_message(id));
+    }
+
+    let dir = base.join(id);
+    if !path_exists_no_follow(&dir) {
+        return Err(format!("변경 제안을 찾을 수 없습니다: {}", id));
+    }
+    if !is_real_dir(&dir) {
+        return Err(unsafe_change_dir_message(id));
+    }
+
+    Ok(dir)
+}
+
+fn change_file_for_write(dir: &Path, file_name: &str) -> Result<PathBuf, String> {
+    let path = dir.join(file_name);
+    if path_exists_no_follow(&path) && !is_real_file(&path) {
+        return Err(unsafe_change_file_message(file_name));
+    }
+
+    Ok(path)
+}
+
+fn change_file_for_read(dir: &Path, file_name: &str) -> Result<PathBuf, String> {
+    let path = dir.join(file_name);
+    if !path_exists_no_follow(&path) {
+        return Err(format!("변경 파일을 찾을 수 없습니다: {}", file_name));
+    }
+    if !is_real_file(&path) {
+        return Err(unsafe_change_file_message(file_name));
+    }
+
+    Ok(path)
+}
+
+fn unsafe_change_dir_message(id: &str) -> String {
+    format!("안전하지 않은 변경 디렉토리: {}", id)
+}
+
+fn unsafe_change_file_message(file_name: &str) -> String {
+    format!("안전하지 않은 변경 파일: {}", file_name)
+}
+
 /// proposal.md 파일 경로
 pub fn proposal_path(id: &str) -> PathBuf {
     change_dir(id).join("proposal.md")
@@ -168,21 +241,22 @@ pub fn next_change_id() -> Result<String, String> {
 /// 변경 제안 저장
 pub fn save_change(proposal: &ChangeProposal) -> Result<(), String> {
     validate_change_id(&proposal.id)?;
-    let dir = change_dir(&proposal.id);
+    let dir = change_dir_for_write(&proposal.id)?;
     std::fs::create_dir_all(&dir).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
 
     // proposal.md 저장
     let proposal_content = generate_proposal_md(proposal);
-    std::fs::write(proposal_path(&proposal.id), proposal_content)
+    let proposal_md = change_file_for_write(&dir, "proposal.md")?;
+    std::fs::write(proposal_md, proposal_content)
         .map_err(|e| format!("proposal.md 저장 실패: {}", e))?;
 
     // delta.md 저장
     let delta_content = generate_delta_md(proposal);
-    std::fs::write(delta_path(&proposal.id), delta_content)
-        .map_err(|e| format!("delta.md 저장 실패: {}", e))?;
+    let delta_md = change_file_for_write(&dir, "delta.md")?;
+    std::fs::write(delta_md, delta_content).map_err(|e| format!("delta.md 저장 실패: {}", e))?;
 
     // JSON 저장 (머신 리더블)
-    let json_path = change_dir(&proposal.id).join("proposal.json");
+    let json_path = change_file_for_write(&dir, "proposal.json")?;
     let json_content =
         serde_json::to_string_pretty(proposal).map_err(|e| format!("JSON 변환 실패: {}", e))?;
     std::fs::write(json_path, json_content).map_err(|e| format!("JSON 저장 실패: {}", e))?;
@@ -192,12 +266,8 @@ pub fn save_change(proposal: &ChangeProposal) -> Result<(), String> {
 
 /// 변경 제안 로드
 pub fn load_change(id: &str) -> Result<ChangeProposal, String> {
-    validate_change_id(id)?;
-    let json_path = change_dir(id).join("proposal.json");
-
-    if !json_path.exists() {
-        return Err(format!("변경 제안을 찾을 수 없습니다: {}", id));
-    }
+    let dir = existing_change_dir(id)?;
+    let json_path = change_file_for_read(&dir, "proposal.json")?;
 
     let content =
         std::fs::read_to_string(&json_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
@@ -208,8 +278,11 @@ pub fn load_change(id: &str) -> Result<ChangeProposal, String> {
 /// 모든 변경 제안 목록
 pub fn list_changes() -> Result<Vec<ChangeProposal>, String> {
     let dir = changes_dir();
-    if !dir.exists() {
+    if !path_exists_no_follow(&dir) {
         return Ok(Vec::new());
+    }
+    if !is_real_dir(&dir) {
+        return Err("안전하지 않은 변경 디렉토리: changes".to_string());
     }
 
     let entries =
@@ -217,7 +290,7 @@ pub fn list_changes() -> Result<Vec<ChangeProposal>, String> {
 
     let mut proposals = Vec::new();
     for entry in entries.flatten() {
-        if entry.path().is_dir() {
+        if entry.file_type().is_ok_and(|file_type| file_type.is_dir()) {
             if let Some(name) = entry.file_name().to_str() {
                 if name.starts_with("CHG-") {
                     if let Ok(proposal) = load_change(name) {
@@ -237,7 +310,8 @@ pub fn list_changes() -> Result<Vec<ChangeProposal>, String> {
 pub fn delete_change(id: &str) -> Result<(), String> {
     validate_change_id(id)?;
     let dir = change_dir(id);
-    if dir.exists() {
+    if path_exists_no_follow(&dir) {
+        let dir = existing_change_dir(id)?;
         std::fs::remove_dir_all(&dir).map_err(|e| format!("삭제 실패: {}", e))?;
     }
     Ok(())
@@ -350,6 +424,34 @@ mod tests {
             .expect("safe new file");
 
         assert_eq!(path, spec_dir.path().join("docs").join("requirements.md"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn change_dir_for_write_rejects_symlinked_change_dirs() {
+        let changes = tempfile::tempdir().expect("changes dir");
+        let outside = tempfile::tempdir().expect("outside dir");
+        std::os::unix::fs::symlink(outside.path(), changes.path().join("CHG-001"))
+            .expect("change dir symlink");
+
+        let err = change_dir_for_write_in_base(changes.path(), "CHG-001")
+            .expect_err("symlinked change dir must be rejected");
+
+        assert!(err.contains("안전하지 않은 변경 디렉토리"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn change_file_for_write_rejects_symlinked_files() {
+        let change = tempfile::tempdir().expect("change dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside file");
+        std::os::unix::fs::symlink(outside.path(), change.path().join("proposal.json"))
+            .expect("proposal symlink");
+
+        let err = change_file_for_write(change.path(), "proposal.json")
+            .expect_err("symlinked change file must be rejected");
+
+        assert!(err.contains("안전하지 않은 변경 파일"));
     }
 
     #[test]

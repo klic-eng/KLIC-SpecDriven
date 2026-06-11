@@ -3,7 +3,7 @@
 //! archive, apply 명령어 구현
 
 use super::helpers::{
-    change_dir, delta_file_path, load_change, monthly_archive_dir, safe_delta_apply_path,
+    delta_file_path, existing_change_dir, load_change, monthly_archive_dir, safe_delta_apply_path,
     save_change,
 };
 use super::types::ChangeStatus;
@@ -130,7 +130,7 @@ pub fn handle_archive(id: &str) -> Result<(), String> {
     std::fs::create_dir_all(&archive_dir)
         .map_err(|e| format!("아카이브 디렉토리 생성 실패: {}", e))?;
 
-    let src_dir = change_dir(id);
+    let src_dir = existing_change_dir(id)?;
     let timestamp = chrono::Utc::now().format("%Y-%m-%d");
     let dest_name = format!("{}-{}", timestamp, id);
     let dest_dir = archive_dir.join(&dest_name);
@@ -160,15 +160,43 @@ fn copy_dir_all(src: &std::path::Path, dst: &std::path::Path) -> Result<(), Stri
     for entry in entries.flatten() {
         let src_path = entry.path();
         let dst_path = dst.join(entry.file_name());
+        let file_type = entry
+            .file_type()
+            .map_err(|e| format!("파일 타입 확인 실패: {}", e))?;
 
-        if src_path.is_dir() {
+        if file_type.is_dir() {
             copy_dir_all(&src_path, &dst_path)?;
-        } else {
+        } else if file_type.is_file() {
             std::fs::copy(&src_path, &dst_path).map_err(|e| format!("파일 복사 실패: {}", e))?;
+        } else {
+            return Err(format!(
+                "안전하지 않은 아카이브 항목: {}",
+                src_path.display()
+            ));
         }
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::copy_dir_all;
+
+    #[cfg(unix)]
+    #[test]
+    fn copy_dir_all_rejects_symlinked_entries() {
+        let src = tempfile::tempdir().expect("src dir");
+        let dst = tempfile::tempdir().expect("dst dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside file");
+        std::os::unix::fs::symlink(outside.path(), src.path().join("proposal.json"))
+            .expect("proposal symlink");
+
+        let err = copy_dir_all(src.path(), dst.path())
+            .expect_err("symlinked archive entry must be rejected");
+
+        assert!(err.contains("안전하지 않은 아카이브 항목"));
+    }
 }
 
 /// 변경 검증
