@@ -17,6 +17,8 @@ use regex::Regex;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::commands::spec::helpers::safe_spec_dir_path;
+
 const REQUIREMENT_COUNT_PATTERN: &str =
     r"\*\*(G-(FUN|OPS|BIZ|DAT)|REQ|NFR|BIZ|DATA)-[A-Z0-9-]+\*\*";
 
@@ -205,22 +207,17 @@ fn handle_query(
     };
 
     // 스펙 디렉토리 검색
-    let specs = if let Some(s) = spec {
-        vec![s.to_string()]
-    } else {
-        collect_spec_names(&spec_dir)?
-    };
+    let specs = resolve_query_specs(&spec_dir, spec)?;
 
     let mut total_results = 0;
     let mut seen_results = std::collections::HashSet::new();
 
-    for spec_name in &specs {
-        let spec_path = spec_dir.join(spec_name);
+    for (spec_name, spec_path) in &specs {
         let mut all_results = Vec::new();
 
         // 한국어 검색은 여러 패턴으로 검색
         for pattern in &patterns {
-            let results = search_in_directory(&spec_path, pattern, context)?;
+            let results = search_in_directory(spec_path, pattern, context)?;
             all_results.extend(results);
         }
 
@@ -570,6 +567,27 @@ fn collect_spec_names(spec_dir: &Path) -> Result<Vec<String>, String> {
     Ok(names)
 }
 
+fn resolve_query_specs(
+    spec_dir: &Path,
+    spec: Option<&str>,
+) -> Result<Vec<(String, PathBuf)>, String> {
+    if let Some(spec_name) = spec {
+        let spec_path = safe_spec_dir_path(spec_dir, spec_name)
+            .map_err(|_| format!("유효하지 않은 스펙 이름입니다: {}", spec_name))?;
+        Ok(vec![(spec_name.to_string(), spec_path)])
+    } else {
+        collect_spec_names(spec_dir).map(|names| {
+            names
+                .into_iter()
+                .map(|name| {
+                    let spec_path = spec_dir.join(&name);
+                    (name, spec_path)
+                })
+                .collect()
+        })
+    }
+}
+
 /// 디렉토리에서 패턴 검색
 fn search_in_directory(
     dir: &Path,
@@ -773,5 +791,14 @@ mod tests {
     #[test]
     fn highlight_first_pattern_handles_empty_patterns() {
         assert_eq!(highlight_first_pattern(&[], "plain text"), "plain text");
+    }
+
+    #[test]
+    fn resolve_query_specs_rejects_traversal_filters() {
+        let dir = tempfile::tempdir().unwrap();
+
+        for spec_name in ["", "../outside", "spec/../../outside", "/tmp/outside"] {
+            assert!(resolve_query_specs(dir.path(), Some(spec_name)).is_err());
+        }
     }
 }
