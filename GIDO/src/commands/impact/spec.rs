@@ -9,6 +9,7 @@ use std::process::Command;
 
 use super::helpers::{generate_recommendations, print_impact_analysis, scan_for_keywords};
 use super::types::{ImpactAnalysis, SpecChange};
+use crate::commands::spec::helpers::safe_spec_dir_path;
 
 const REQUIREMENT_LINE_PATTERN: &str = r"(?m)^(\d+\.\d+)\s+(.+)$";
 const ACTION_KEYWORD_PATTERN: &str = r"(?i)(shall|must|should|may)\s+(\w+)";
@@ -38,7 +39,7 @@ pub fn handle_spec_impact(
     );
 
     // 스펙 경로 확인
-    let spec_dir = crate::gido_paths::specs_dir().join(spec_name);
+    let spec_dir = impact_spec_dir(spec_name)?;
     if !spec_dir.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", spec_name));
     }
@@ -130,6 +131,11 @@ pub fn handle_spec_impact(
     }
 
     Ok(())
+}
+
+fn impact_spec_dir(spec_name: &str) -> Result<std::path::PathBuf, String> {
+    safe_spec_dir_path(&crate::gido_paths::specs_dir(), spec_name)
+        .map_err(|_| format!("유효하지 않은 스펙 이름입니다: {}", spec_name))
 }
 
 /// Git에서 스펙 변경 내역 가져오기
@@ -380,6 +386,13 @@ mod tests {
         let err = compile_regex("(").unwrap_err();
 
         assert!(!err.to_string().is_empty());
+    }
+
+    #[test]
+    fn impact_spec_dir_rejects_traversal_names() {
+        for spec_name in ["", "../outside", "spec/../../outside", "/tmp/outside"] {
+            assert!(impact_spec_dir(spec_name).is_err());
+        }
     }
 
     #[test]
