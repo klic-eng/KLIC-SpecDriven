@@ -162,8 +162,8 @@ function ProjectsDashboard() {
     { label: "보류 중", value: String(onHold), delta: "", icon: "AlertTriangle" },
     { label: "총 요구사항", value: String(totalRequirements), delta: "", icon: "ListChecks" },
     { label: "구현 완료율", value: formatPercent(avgProgress), delta: "", icon: "ShieldCheck" },
-    { label: "평균 리드타임", value: "18.4h", delta: "", icon: "Clock" },
-    { label: "품질 게이트 통과율", value: "92.1%", delta: "", icon: "BadgeCheck" },
+    { label: "평균 리드타임", value: "--", delta: "", icon: "Clock" },
+    { label: "품질 게이트 통과율", value: "--", delta: "", icon: "BadgeCheck" },
   ];
 
   const tableRows: ProjectRow[] = projects.projects.map((p) => ({

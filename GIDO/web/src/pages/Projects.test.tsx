@@ -39,6 +39,12 @@ describe("Projects view — full-shot", () => {
     expect(cards).toHaveLength(8);
   });
 
+  it("does not render synthetic lead time or quality gate KPI values", () => {
+    renderWithRouter("/projects");
+    expect(screen.queryByText("18.4h")).toBeNull();
+    expect(screen.queryByText("92.1%")).toBeNull();
+  });
+
   it("renders 2 CircularProgress gauges", () => {
     renderWithRouter("/projects");
     const gauges = screen.getAllByTestId("circular-progress");
