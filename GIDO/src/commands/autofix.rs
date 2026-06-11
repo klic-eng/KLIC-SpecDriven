@@ -10,6 +10,7 @@ use colored::Colorize;
 use std::path::{Path, PathBuf};
 
 use crate::commands::gap::analyze_spec;
+use crate::commands::spec::helpers::safe_spec_dir_path;
 use crate::llm::LlmClient;
 
 /// Evaluator 유형
@@ -256,7 +257,7 @@ fn handle_iterative_fix(
     }
 
     let target_specs: Vec<PathBuf> = if let Some(spec_name) = &name {
-        vec![specs_dir.join(spec_name)]
+        vec![autofix_spec_dir_path(&specs_dir, spec_name)?]
     } else {
         std::fs::read_dir(&specs_dir)
             .map_err(|e| e.to_string())?
@@ -1118,7 +1119,7 @@ fn handle_status(name: Option<String>) -> Result<(), String> {
     }
 
     let target_specs: Vec<PathBuf> = if let Some(spec_name) = &name {
-        vec![specs_dir.join(spec_name)]
+        vec![autofix_spec_dir_path(&specs_dir, spec_name)?]
     } else {
         std::fs::read_dir(&specs_dir)
             .map_err(|e| e.to_string())?
@@ -1196,6 +1197,25 @@ fn handle_status(name: Option<String>) -> Result<(), String> {
     );
 
     Ok(())
+}
+
+fn autofix_spec_dir_path(specs_dir: &Path, spec_name: &str) -> Result<PathBuf, String> {
+    safe_spec_dir_path(specs_dir, spec_name)
+        .map_err(|_| format!("유효하지 않은 스펙 이름입니다: {}", spec_name))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn autofix_spec_dir_path_rejects_traversal_names() {
+        let dir = tempfile::tempdir().unwrap();
+
+        for spec_name in ["", "../outside", "spec/../../outside", "/tmp/outside"] {
+            assert!(autofix_spec_dir_path(dir.path(), spec_name).is_err());
+        }
+    }
 }
 
 /// 반복 리포트 조회
