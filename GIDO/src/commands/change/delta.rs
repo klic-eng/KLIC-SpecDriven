@@ -2,7 +2,7 @@
 //!
 //! diff 포맷팅, 델타 계산 로직
 
-use super::helpers::{load_change, specs_dir};
+use super::helpers::{delta_file_path, load_change, safe_spec_dir};
 use super::types::DeltaItem;
 use colored::Colorize;
 
@@ -133,7 +133,10 @@ pub fn calculate_deltas(spec_ids: &[String]) -> Result<Vec<DeltaItem>, String> {
     let mut deltas = Vec::new();
 
     for spec_id in spec_ids {
-        let spec_dir = specs_dir().join(spec_id);
+        let spec_dir = match safe_spec_dir(spec_id) {
+            Ok(path) => path,
+            Err(_) => continue,
+        };
         if !spec_dir.exists() {
             continue;
         }
@@ -162,7 +165,10 @@ pub fn calculate_deltas(spec_ids: &[String]) -> Result<Vec<DeltaItem>, String> {
             let delta = match status {
                 "A" => {
                     // 새 파일
-                    let full_path = spec_dir.join(file_path);
+                    let full_path = match delta_file_path(spec_id, file_path) {
+                        Ok(path) => path,
+                        Err(_) => continue,
+                    };
                     let content = std::fs::read_to_string(&full_path).ok();
                     DeltaItem {
                         delta_type: super::types::DeltaType::Added,
@@ -175,7 +181,10 @@ pub fn calculate_deltas(spec_ids: &[String]) -> Result<Vec<DeltaItem>, String> {
                 }
                 "M" => {
                     // 수정된 파일
-                    let full_path = spec_dir.join(file_path);
+                    let full_path = match delta_file_path(spec_id, file_path) {
+                        Ok(path) => path,
+                        Err(_) => continue,
+                    };
                     let after = std::fs::read_to_string(&full_path).ok();
 
                     // HEAD에서 이전 내용 가져오기
@@ -203,6 +212,10 @@ pub fn calculate_deltas(spec_ids: &[String]) -> Result<Vec<DeltaItem>, String> {
                     }
                 }
                 "D" => {
+                    if delta_file_path(spec_id, file_path).is_err() {
+                        continue;
+                    }
+
                     // 삭제된 파일
                     let before_output = std::process::Command::new("git")
                         .args(["show", &format!("HEAD:{}", file_path)])

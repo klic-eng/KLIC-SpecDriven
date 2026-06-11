@@ -3,7 +3,7 @@
 //! 파일 I/O, ID 생성 등 유틸리티 함수
 
 use super::types::ChangeProposal;
-use std::path::PathBuf;
+use std::path::{Component, PathBuf};
 
 /// .gido 디렉토리 경로
 pub fn gido_dir() -> PathBuf {
@@ -44,6 +44,54 @@ pub fn monthly_archive_dir() -> PathBuf {
 /// 스펙 디렉토리 경로
 pub fn specs_dir() -> PathBuf {
     crate::gido_paths::specs_dir()
+}
+
+pub fn is_safe_change_spec_id(spec_id: &str) -> bool {
+    if spec_id.is_empty()
+        || spec_id.starts_with('/')
+        || spec_id.starts_with('\\')
+        || spec_id.contains('\\')
+    {
+        return false;
+    }
+
+    spec_id
+        .split('/')
+        .all(|segment| !segment.is_empty() && segment != "." && !segment.contains(".."))
+}
+
+pub fn safe_spec_dir(spec_id: &str) -> Result<PathBuf, String> {
+    if !is_safe_change_spec_id(spec_id) {
+        return Err(format!("안전하지 않은 스펙 ID: {}", spec_id));
+    }
+
+    let mut path = specs_dir();
+    for segment in spec_id.split('/') {
+        path.push(segment);
+    }
+    Ok(path)
+}
+
+pub fn safe_delta_file_path(file_path: &str) -> Result<PathBuf, String> {
+    let trimmed = file_path.trim();
+    if trimmed.is_empty() || trimmed.contains('\\') {
+        return Err(format!("안전하지 않은 델타 파일 경로: {}", file_path));
+    }
+
+    let relative = PathBuf::from(trimmed);
+    let safe = relative
+        .components()
+        .all(|component| matches!(component, Component::Normal(_)));
+
+    if safe {
+        Ok(relative)
+    } else {
+        Err(format!("안전하지 않은 델타 파일 경로: {}", file_path))
+    }
+}
+
+pub fn delta_file_path(spec_id: &str, file_path: &str) -> Result<PathBuf, String> {
+    Ok(safe_spec_dir(spec_id)?.join(safe_delta_file_path(file_path)?))
 }
 
 /// 다음 변경 ID 생성
@@ -164,6 +212,45 @@ mod tests {
     fn validate_change_id_accepts_generated_ids() {
         assert!(validate_change_id("CHG-001").is_ok());
         assert!(validate_change_id("CHG-123").is_ok());
+    }
+
+    #[test]
+    fn safe_spec_dir_rejects_path_traversal_specs() {
+        assert!(safe_spec_dir("../outside").is_err());
+        assert!(safe_spec_dir("spec/../../outside").is_err());
+        assert!(safe_spec_dir("/absolute").is_err());
+        assert!(safe_spec_dir(r"spec\phase").is_err());
+        assert!(safe_spec_dir("spec//phase").is_err());
+    }
+
+    #[test]
+    fn safe_spec_dir_accepts_nested_spec_ids() {
+        let path = safe_spec_dir("product/auth").expect("nested spec id");
+
+        assert_eq!(path, specs_dir().join("product").join("auth"));
+    }
+
+    #[test]
+    fn delta_file_path_rejects_escape_paths() {
+        assert!(delta_file_path("../outside", "requirements.md").is_err());
+        assert!(delta_file_path("spec", "../requirements.md").is_err());
+        assert!(delta_file_path("spec", "nested/../requirements.md").is_err());
+        assert!(delta_file_path("spec", "/tmp/requirements.md").is_err());
+        assert!(delta_file_path("spec", r"nested\requirements.md").is_err());
+    }
+
+    #[test]
+    fn delta_file_path_accepts_spec_local_files() {
+        let path = delta_file_path("product/auth", "docs/requirements.md").expect("safe delta");
+
+        assert_eq!(
+            path,
+            specs_dir()
+                .join("product")
+                .join("auth")
+                .join("docs")
+                .join("requirements.md")
+        );
     }
 
     #[test]
@@ -336,7 +423,9 @@ fn generate_delta_md(proposal: &ChangeProposal) -> String {
 
 /// 스펙 존재 여부 확인
 pub fn spec_exists(spec_id: &str) -> bool {
-    specs_dir().join(spec_id).exists()
+    safe_spec_dir(spec_id)
+        .map(|spec_dir| spec_dir.exists())
+        .unwrap_or(false)
 }
 
 /// ID 유효성 검사

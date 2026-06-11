@@ -2,7 +2,7 @@
 //!
 //! archive, apply 명령어 구현
 
-use super::helpers::{change_dir, load_change, monthly_archive_dir, save_change};
+use super::helpers::{change_dir, delta_file_path, load_change, monthly_archive_dir, save_change};
 use super::types::ChangeStatus;
 use colored::Colorize;
 
@@ -37,6 +37,8 @@ pub fn handle_apply(id: &str, dry_run: bool, force: bool) -> Result<(), String> 
                 super::types::DeltaType::Removed => "삭제",
             };
 
+            let file_path = delta_file_path(&delta.spec_id, &delta.file_path)?;
+
             if dry_run {
                 println!(
                     "  {} {} {}",
@@ -46,9 +48,6 @@ pub fn handle_apply(id: &str, dry_run: bool, force: bool) -> Result<(), String> 
                 );
             } else {
                 // 실제 파일 변경
-                let spec_dir = super::helpers::specs_dir().join(&delta.spec_id);
-                let file_path = spec_dir.join(&delta.file_path);
-
                 match delta.delta_type {
                     super::types::DeltaType::Added | super::types::DeltaType::Modified => {
                         if let Some(ref content) = delta.after {
