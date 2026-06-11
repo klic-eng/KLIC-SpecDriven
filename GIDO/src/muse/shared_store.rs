@@ -37,8 +37,7 @@ pub fn shared_muse_store() -> Result<Arc<MuseStore>, String> {
     }
     let path = gido_paths::muse_memvid();
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)
-            .map_err(|e| format!("Failed to create muse directory: {}", e))?;
+        ensure_real_dir(parent).map_err(|e| format!("Failed to create muse directory: {}", e))?;
     }
     let muse =
         open_or_recover(path).map_err(|e| format!("Failed to open knowledge.muse: {}", e))?;
@@ -63,8 +62,16 @@ fn open_or_recover(path: PathBuf) -> Result<MuseStore, String> {
 }
 
 fn recover_muse_store(path: PathBuf, primary_error: String) -> Result<MuseStore, String> {
+    if path_exists_no_follow(&path) && !is_real_file(&path) {
+        return Err(format!(
+            "{}; knowledge store path is not a real file: {}",
+            primary_error,
+            path.display()
+        ));
+    }
+
     let archive = corrupt_archive_path(&path);
-    if path.exists() {
+    if is_real_file(&path) {
         std::fs::rename(&path, &archive).map_err(|e| {
             format!(
                 "{}; failed to preserve corrupt store at {}: {}",
@@ -80,7 +87,7 @@ fn recover_muse_store(path: PathBuf, primary_error: String) -> Result<MuseStore,
     }
 
     let backup = backup_path(&path);
-    if backup.exists() {
+    if is_real_file(&backup) {
         std::fs::copy(&backup, &path).map_err(|e| {
             format!(
                 "{}; failed to restore backup {}: {}",
@@ -93,7 +100,7 @@ fn recover_muse_store(path: PathBuf, primary_error: String) -> Result<MuseStore,
             Ok(store) => return Ok(store),
             Err(backup_error) => {
                 let restored_archive = corrupt_archive_path(&path);
-                if path.exists() {
+                if is_real_file(&path) {
                     std::fs::rename(&path, &restored_archive).map_err(|e| {
                         format!(
                             "{}; restored backup {} failed to open: {}; failed to preserve restored copy at {}: {}",
@@ -143,6 +150,9 @@ fn corrupt_archive_path(path: &Path) -> PathBuf {
 
 fn running_web_pid() -> Option<u32> {
     let pid_path = gido_paths::web_pid_file();
+    if !is_real_file(&pid_path) {
+        return None;
+    }
     let pid = std::fs::read_to_string(pid_path)
         .ok()?
         .trim()
@@ -170,6 +180,39 @@ fn process_exists(pid: u32) -> bool {
 #[cfg(not(unix))]
 fn process_exists(_pid: u32) -> bool {
     false
+}
+
+fn path_exists_no_follow(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_dir())
+        .unwrap_or(false)
+}
+
+fn ensure_real_dir(path: &Path) -> Result<(), String> {
+    if path_exists_no_follow(path) {
+        if is_real_dir(path) {
+            return Ok(());
+        }
+        return Err(format!("path is not a real directory: {}", path.display()));
+    }
+
+    if let Some(parent) = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
+        ensure_real_dir(parent)?;
+    }
+    std::fs::create_dir(path).map_err(|e| e.to_string())
 }
 
 /// Reset shared store (테스트 전용)
@@ -222,5 +265,19 @@ mod tests {
         let store1 = MuseStore::create(path1).unwrap();
         let store2 = MuseStore::create(path2).unwrap();
         assert_ne!(store1.path(), store2.path());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn recover_muse_store_rejects_symlinked_store_path() {
+        let dir = TempDir::new().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(outside.path(), "outside").unwrap();
+        let link = dir.path().join("knowledge.muse");
+        std::os::unix::fs::symlink(outside.path(), &link).unwrap();
+
+        assert!(recover_muse_store(link.clone(), "primary".to_string()).is_err());
+        assert_eq!(std::fs::read_to_string(outside.path()).unwrap(), "outside");
+        assert!(link.symlink_metadata().unwrap().file_type().is_symlink());
     }
 }
