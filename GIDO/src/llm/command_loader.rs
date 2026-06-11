@@ -86,7 +86,7 @@ impl CommandLoader {
 
     /// 명령어 로드
     pub fn load(&self, command: &str) -> Result<CommandDefinition, String> {
-        let path = self.base_path.join(format!("{}.md", command));
+        let path = safe_command_path(&self.base_path, command)?;
 
         if !path.exists() {
             return Err(format!("Command '{}' not found at {:?}", command, path));
@@ -129,8 +129,38 @@ impl CommandLoader {
 
     /// 명령어 존재 여부 확인
     pub fn exists(&self, command: &str) -> bool {
-        self.base_path.join(format!("{}.md", command)).exists()
+        safe_command_path(&self.base_path, command)
+            .map(|path| path.exists())
+            .unwrap_or(false)
     }
+}
+
+fn safe_command_path(base_path: &Path, command: &str) -> Result<PathBuf, String> {
+    let trimmed = command.trim();
+    if trimmed.is_empty()
+        || trimmed.starts_with('/')
+        || trimmed.starts_with('\\')
+        || trimmed.contains('\\')
+    {
+        return Err(format!("Unsafe command name: {}", command));
+    }
+
+    let mut path = base_path.to_path_buf();
+    for segment in trimmed.split('/') {
+        let safe_segment = !segment.is_empty()
+            && segment != "."
+            && !segment.contains("..")
+            && segment
+                .chars()
+                .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | ':'));
+        if !safe_segment {
+            return Err(format!("Unsafe command name: {}", command));
+        }
+        path.push(segment);
+    }
+
+    path.set_extension("md");
+    Ok(path)
 }
 
 /// 명령어 정보 (목록용)
@@ -173,5 +203,46 @@ Just a simple command without frontmatter.
         let cmd = CommandDefinition::parse("simple", markdown).unwrap();
         assert_eq!(cmd.name, "simple");
         assert!(cmd.metadata.is_empty());
+    }
+
+    #[test]
+    fn safe_command_path_rejects_traversal() {
+        let base = Path::new("/tmp/commands");
+
+        for command in [
+            "",
+            "../secret",
+            "spec/../../secret",
+            "/tmp/secret",
+            r"spec\new",
+        ] {
+            assert!(safe_command_path(base, command).is_err());
+        }
+    }
+
+    #[test]
+    fn safe_command_path_accepts_nested_commands() {
+        let base = Path::new("/tmp/commands");
+
+        assert_eq!(
+            safe_command_path(base, "spec/new").expect("safe command"),
+            base.join("spec").join("new.md")
+        );
+        assert_eq!(
+            safe_command_path(base, "gido:help").expect("safe command"),
+            base.join("gido:help.md")
+        );
+    }
+
+    #[test]
+    fn load_rejects_traversal_before_filesystem_lookup() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let loader = CommandLoader::new(dir.path());
+
+        let err = loader
+            .load("../secret")
+            .expect_err("unsafe command should be rejected");
+
+        assert!(err.contains("Unsafe command name"));
     }
 }

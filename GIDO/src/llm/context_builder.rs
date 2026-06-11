@@ -107,7 +107,7 @@ impl ContextBuilder {
 
     /// 스펙 ID에 해당하는 컨텍스트 빌드
     pub fn build(&self, spec_id: &str) -> Result<SpecContext, String> {
-        let spec_dir = self.specs_dir.join(spec_id);
+        let spec_dir = safe_spec_context_dir(&self.specs_dir, spec_id)?;
 
         if !spec_dir.exists() {
             return Err(format!("Spec '{}' not found at {:?}", spec_id, spec_dir));
@@ -157,8 +157,30 @@ impl ContextBuilder {
 
     /// 스펙 존재 여부 확인
     pub fn exists(&self, spec_id: &str) -> bool {
-        self.specs_dir.join(spec_id).exists()
+        safe_spec_context_dir(&self.specs_dir, spec_id)
+            .map(|path| path.exists())
+            .unwrap_or(false)
     }
+}
+
+fn safe_spec_context_dir(specs_dir: &Path, spec_id: &str) -> Result<PathBuf, String> {
+    let trimmed = spec_id.trim();
+    if trimmed.is_empty()
+        || trimmed.starts_with('/')
+        || trimmed.starts_with('\\')
+        || trimmed.contains('\\')
+    {
+        return Err(format!("Unsafe spec id: {}", spec_id));
+    }
+
+    let mut path = specs_dir.to_path_buf();
+    for segment in trimmed.split('/') {
+        if segment.is_empty() || segment == "." || segment.contains("..") {
+            return Err(format!("Unsafe spec id: {}", spec_id));
+        }
+        path.push(segment);
+    }
+    Ok(path)
 }
 
 #[cfg(test)]
@@ -195,5 +217,42 @@ mod tests {
         };
 
         assert_eq!(ctx.estimated_tokens(), 100);
+    }
+
+    #[test]
+    fn safe_spec_context_dir_rejects_escape_ids() {
+        let base = Path::new("/tmp/specs");
+
+        for spec_id in [
+            "",
+            "../secret",
+            "spec/../../secret",
+            "/tmp/secret",
+            r"spec\phase",
+        ] {
+            assert!(safe_spec_context_dir(base, spec_id).is_err());
+        }
+    }
+
+    #[test]
+    fn safe_spec_context_dir_accepts_nested_ids() {
+        let base = Path::new("/tmp/specs");
+
+        assert_eq!(
+            safe_spec_context_dir(base, "product/auth").expect("safe spec id"),
+            base.join("product").join("auth")
+        );
+    }
+
+    #[test]
+    fn build_rejects_traversal_before_filesystem_lookup() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let builder = ContextBuilder::new(dir.path());
+
+        let err = builder
+            .build("../secret")
+            .expect_err("unsafe spec id should be rejected");
+
+        assert!(err.contains("Unsafe spec id"));
     }
 }

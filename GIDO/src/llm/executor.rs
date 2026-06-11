@@ -3,7 +3,7 @@
 //! 핵심 실행 엔진으로 명령어 로딩, 컨텍스트 빌드, LLM 호출을 담당
 
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::path::{Component, PathBuf};
 
 use super::command_loader::{CommandDefinition, CommandLoader};
 use super::context_builder::{ContextBuilder, SpecContext};
@@ -498,14 +498,44 @@ fn parse_file_block_header(header: &str) -> Option<(String, String)> {
     for action in ["create", "update"] {
         if let Some(path) = header.strip_prefix(&format!("{action}:")) {
             let path = path.trim();
-            if !path.is_empty() {
-                return Some((action.to_string(), path.to_string()));
-            }
-            return None;
+            let path = normalize_file_event_path(path)?;
+            return Some((action.to_string(), path));
         }
     }
 
-    Some(("create".to_string(), header.to_string()))
+    Some(("create".to_string(), normalize_file_event_path(header)?))
+}
+
+fn normalize_file_event_path(path: &str) -> Option<String> {
+    let trimmed = path.trim();
+    if trimmed.is_empty() || trimmed.contains('\\') {
+        return None;
+    }
+
+    let relative = PathBuf::from(trimmed);
+    let mut has_normal_component = false;
+    let safe = relative.components().all(|component| match component {
+        Component::Normal(_) => {
+            has_normal_component = true;
+            true
+        }
+        Component::CurDir => true,
+        _ => false,
+    });
+
+    if !safe || !has_normal_component {
+        return None;
+    }
+
+    let parts: Vec<String> = relative
+        .components()
+        .filter_map(|component| match component {
+            Component::Normal(part) => Some(part.to_string_lossy().to_string()),
+            _ => None,
+        })
+        .collect();
+
+    Some(parts.join("/"))
 }
 
 #[cfg(test)]
@@ -571,5 +601,20 @@ pub fn answer() -> u8 {
     fn parse_file_block_header_rejects_empty_paths() {
         assert!(parse_file_block_header("").is_none());
         assert!(parse_file_block_header("update:  ").is_none());
+    }
+
+    #[test]
+    fn parse_file_block_header_rejects_escape_paths() {
+        assert!(parse_file_block_header("../secret.md").is_none());
+        assert!(parse_file_block_header("update:/tmp/secret.md").is_none());
+        assert!(parse_file_block_header(r"create:src\secret.md").is_none());
+    }
+
+    #[test]
+    fn parse_file_block_header_normalizes_safe_paths() {
+        assert_eq!(
+            parse_file_block_header("update: ./src//lib.rs"),
+            Some(("update".to_string(), "src/lib.rs".to_string()))
+        );
     }
 }
