@@ -831,11 +831,30 @@ pub async fn delete_project_handler(Path(id): Path<String>) -> (StatusCode, Json
 }
 
 fn delete_project_in_specs_dir(specs_dir: &std::path::Path, id: &str) -> Result<(), StatusCode> {
-    let project_dir = safe_project_dir(specs_dir, id)?;
-    if !project_dir.exists() {
+    let project_dir = existing_project_dir(specs_dir, id)?;
+    std::fs::remove_dir_all(project_dir).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
+}
+
+fn existing_project_dir(
+    specs_dir: &std::path::Path,
+    id: &str,
+) -> Result<std::path::PathBuf, StatusCode> {
+    if !path_exists_no_follow(specs_dir) {
         return Err(StatusCode::NOT_FOUND);
     }
-    std::fs::remove_dir_all(project_dir).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
+    if !is_real_dir(specs_dir) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    let project_dir = safe_project_dir(specs_dir, id)?;
+    if !path_exists_no_follow(&project_dir) {
+        return Err(StatusCode::NOT_FOUND);
+    }
+    if !is_real_dir(&project_dir) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    Ok(project_dir)
 }
 
 fn safe_project_dir(
@@ -853,6 +872,14 @@ fn safe_project_dir(
         return Err(StatusCode::BAD_REQUEST);
     }
     Ok(specs_dir.join(id))
+}
+
+fn path_exists_no_follow(path: &std::path::Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok()
+}
+
+fn is_real_dir(path: &std::path::Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_dir())
 }
 
 fn project_delete_error_message(status: StatusCode) -> &'static str {
@@ -1396,6 +1423,24 @@ mod tests {
         assert_eq!(
             delete_project_in_specs_dir(tmp.path(), "missing-project"),
             Err(StatusCode::NOT_FOUND)
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn delete_project_in_specs_dir_rejects_symlinked_project_dir() {
+        let tmp = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let link = tmp.path().join("project-one");
+        std::os::unix::fs::symlink(outside.path(), &link).unwrap();
+
+        assert_eq!(
+            delete_project_in_specs_dir(tmp.path(), "project-one"),
+            Err(StatusCode::BAD_REQUEST)
+        );
+        assert!(
+            outside.path().exists(),
+            "outside directory must remain untouched"
         );
     }
 }
