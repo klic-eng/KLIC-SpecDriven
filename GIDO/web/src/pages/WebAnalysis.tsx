@@ -38,7 +38,7 @@ export default function WebAnalysis() {
   const ActivePanel = TABS[activeTab].Panel;
 
   async function handleStartAnalysis() {
-    const specId = status?.selected_spec ?? window.prompt("분석할 스펙 ID를 입력하세요.");
+    const specId = status?.selected_spec || window.prompt("분석할 스펙 ID를 입력하세요.");
     if (!specId) return;
 
     try {
