@@ -7,7 +7,10 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
-use super::helpers::{generate_recommendations, print_impact_analysis, scan_for_keywords};
+use super::helpers::{
+    generate_recommendations, is_real_file_path, path_exists_no_follow, print_impact_analysis,
+    scan_for_keywords,
+};
 use super::types::{ImpactAnalysis, SpecChange};
 use crate::commands::spec::helpers::safe_spec_dir_path;
 
@@ -40,9 +43,6 @@ pub fn handle_spec_impact(
 
     // 스펙 경로 확인
     let spec_dir = impact_spec_dir(spec_name)?;
-    if !spec_dir.exists() {
-        return Err(format!("스펙이 존재하지 않습니다: {}", spec_name));
-    }
 
     println!("\n  {} 스펙: {}", "📜".cyan(), spec_name);
     if simulate {
@@ -50,11 +50,7 @@ pub fn handle_spec_impact(
     }
 
     // requirements.md 읽기
-    let req_path = spec_dir.join("requirements.md");
-    if !req_path.exists() {
-        return Err("requirements.md가 없습니다.".to_string());
-    }
-
+    let req_path = impact_requirements_path(&spec_dir)?;
     let current_content =
         fs::read_to_string(&req_path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
 
@@ -138,8 +134,46 @@ fn impact_spec_dir(spec_name: &str) -> Result<std::path::PathBuf, String> {
         .map_err(|_| format!("유효하지 않은 스펙 이름입니다: {}", spec_name))
 }
 
+fn is_real_dir_path(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_dir())
+        .unwrap_or(false)
+}
+
+fn impact_requirements_path(spec_dir: &Path) -> Result<std::path::PathBuf, String> {
+    if !path_exists_no_follow(spec_dir) {
+        return Err("스펙이 존재하지 않습니다.".to_string());
+    }
+    if !is_real_dir_path(spec_dir) {
+        return Err(format!(
+            "스펙 경로가 실제 디렉토리가 아닙니다: {}",
+            spec_dir.display()
+        ));
+    }
+
+    let req_path = spec_dir.join("requirements.md");
+    if !path_exists_no_follow(&req_path) {
+        return Err("requirements.md가 없습니다.".to_string());
+    }
+    if !is_real_file_path(&req_path) {
+        return Err(format!(
+            "requirements.md가 실제 파일이 아닙니다: {}",
+            req_path.display()
+        ));
+    }
+
+    Ok(req_path)
+}
+
 /// Git에서 스펙 변경 내역 가져오기
 fn get_spec_changes(req_path: &Path, compare: &str) -> Result<SpecChange, String> {
+    if !is_real_file_path(req_path) {
+        return Err(format!(
+            "requirements.md가 실제 파일이 아닙니다: {}",
+            req_path.display()
+        ));
+    }
+
     let path_str = req_path.display().to_string();
 
     // Git에서 이전 버전 가져오기
@@ -393,6 +427,36 @@ mod tests {
         for spec_name in ["", "../outside", "spec/../../outside", "/tmp/outside"] {
             assert!(impact_spec_dir(spec_name).is_err());
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn impact_requirements_path_rejects_symlinked_spec_dir() {
+        let root = tempfile::tempdir().expect("root dir");
+        let outside = tempfile::tempdir().expect("outside spec");
+        std::fs::write(
+            outside.path().join("requirements.md"),
+            "1.1 THE SYSTEM MUST run",
+        )
+        .expect("outside requirements");
+        let spec_dir = root.path().join("auth");
+        std::os::unix::fs::symlink(outside.path(), &spec_dir).expect("spec dir symlink");
+
+        assert!(impact_requirements_path(&spec_dir).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn impact_requirements_path_rejects_symlinked_requirements_file() {
+        let root = tempfile::tempdir().expect("root dir");
+        let spec_dir = root.path().join("auth");
+        std::fs::create_dir_all(&spec_dir).expect("spec dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside requirements");
+        std::fs::write(outside.path(), "1.1 THE SYSTEM MUST run").expect("outside content");
+        std::os::unix::fs::symlink(outside.path(), spec_dir.join("requirements.md"))
+            .expect("requirements symlink");
+
+        assert!(impact_requirements_path(&spec_dir).is_err());
     }
 
     #[test]
