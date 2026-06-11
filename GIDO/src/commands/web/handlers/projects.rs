@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use super::super::cache::ApiCache;
 use super::super::helpers::{find_specs_dir, load_specs};
+use super::super::types::SpecSummary;
 
 // ── Response types ──
 
@@ -198,19 +199,44 @@ pub(super) fn compute_projects() -> ProjectsResponse {
 
 fn compute_project_metrics() -> ProjectMetricsResponse {
     let projects = compute_projects();
+    let specs = load_specs();
+    project_metrics_from(&projects.projects, &specs)
+}
+
+fn project_metrics_from(
+    projects: &[ProjectEntry],
+    specs: &[SpecSummary],
+) -> ProjectMetricsResponse {
     let active_members = projects
-        .projects
         .iter()
         .flat_map(|project| project.team.iter())
         .collect::<HashSet<_>>()
         .len() as u32;
+    let tasks_due_today = specs
+        .iter()
+        .filter(|spec| is_open_spec(spec) && is_urgent_priority(&spec.priority))
+        .map(|spec| spec.requirements.total)
+        .sum();
+    let sprint_capacity = specs
+        .iter()
+        .filter(|spec| is_open_spec(spec))
+        .map(|spec| spec.requirements.total)
+        .sum();
 
     ProjectMetricsResponse {
-        total_projects: projects.projects.len() as u32,
+        total_projects: projects.len() as u32,
         active_members,
-        tasks_due_today: 3,
-        sprint_capacity: 45,
+        tasks_due_today,
+        sprint_capacity,
     }
+}
+
+fn is_open_spec(spec: &SpecSummary) -> bool {
+    spec.status != "implemented"
+}
+
+fn is_urgent_priority(priority: &str) -> bool {
+    matches!(priority, "critical" | "high")
 }
 
 fn read_project_metadata(spec_id: &str) -> ProjectMetadata {
@@ -392,6 +418,38 @@ fn compute_project_timeline() -> ProjectTimelineResponse {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::commands::web::types::RequirementCounts;
+
+    fn metric_spec(
+        id: &str,
+        status: &str,
+        priority: &str,
+        requirements: RequirementCounts,
+    ) -> SpecSummary {
+        SpecSummary {
+            id: id.to_string(),
+            title: id.to_string(),
+            title_en: None,
+            tier: "mvp".to_string(),
+            status: status.to_string(),
+            priority: priority.to_string(),
+            created_at: "2026-06-11".to_string(),
+            updated_at: "2026-06-11".to_string(),
+            tags: vec![],
+            requirements,
+            quality_score: 80.0,
+        }
+    }
+
+    fn reqs(total: u32) -> RequirementCounts {
+        RequirementCounts {
+            total,
+            mvp: total,
+            core: 0,
+            product: 0,
+            rfp: 0,
+        }
+    }
 
     #[test]
     fn test_projects_response_serializes() {
@@ -426,6 +484,40 @@ mod tests {
         let json = serde_json::to_string(&r).unwrap();
         assert!(json.contains("total_projects"));
         assert!(json.contains("sprint_capacity"));
+    }
+
+    #[test]
+    fn project_metrics_from_uses_project_team_and_open_spec_requirements() {
+        let projects = vec![
+            ProjectEntry {
+                id: "alpha".to_string(),
+                name: "Alpha".to_string(),
+                domain: "IT".to_string(),
+                progress: 30,
+                team: vec!["Alice".to_string(), "Bob".to_string()],
+                status: "draft".to_string(),
+            },
+            ProjectEntry {
+                id: "beta".to_string(),
+                name: "Beta".to_string(),
+                domain: "IT".to_string(),
+                progress: 80,
+                team: vec!["Alice".to_string()],
+                status: "review".to_string(),
+            },
+        ];
+        let specs = vec![
+            metric_spec("alpha", "draft", "critical", reqs(5)),
+            metric_spec("beta", "review", "medium", reqs(3)),
+            metric_spec("done", "implemented", "high", reqs(8)),
+        ];
+
+        let metrics = project_metrics_from(&projects, &specs);
+
+        assert_eq!(metrics.total_projects, 2);
+        assert_eq!(metrics.active_members, 2);
+        assert_eq!(metrics.tasks_due_today, 5);
+        assert_eq!(metrics.sprint_capacity, 8);
     }
 
     #[test]
