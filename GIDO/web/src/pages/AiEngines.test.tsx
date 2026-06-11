@@ -302,6 +302,17 @@ describe("AiEngines view — full-shot", () => {
     expect(within(loop).getByText("루프 상태")).toBeTruthy();
   });
 
+  it("does not render fallback Sponte loop zeros as measured telemetry", () => {
+    renderWithRouter("/engines/sponte");
+    const loop = screen.getByTestId("sponte-loop-visualization");
+    const nodeStats = within(loop).getByTestId("sponte-loop-node-stats-card");
+
+    expect(within(loop).queryByText("#0")).toBeNull();
+    expect(within(loop).queryByText("0m 00s")).toBeNull();
+    expect(within(nodeStats).queryByText("+0")).toBeNull();
+    expect(within(nodeStats).getAllByText("--").length).toBeGreaterThanOrEqual(6);
+  });
+
   it("keeps Sponte operational cards and standard sections alongside the SVG loop", () => {
     renderWithRouter("/engines/sponte");
     const topGrid = screen.getByTestId("sponte-loop-and-activity");

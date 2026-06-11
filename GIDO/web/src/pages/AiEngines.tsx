@@ -796,9 +796,21 @@ const SPONTE_GRAPH_EDGE_RADIUS = 47;
 
 type SponteNodeViewModel = EngineLoopNode & {
   id: SponteLoopNodeId;
+  measured: boolean;
   color: string;
   glowColor: string;
   icon: ReactNode;
+};
+
+type SponteLoopNodeData = EngineLoopNode & {
+  id: SponteLoopNodeId;
+  measured: boolean;
+};
+
+type SponteLoopData = Omit<EngineAutonomousLoop, "nodes"> & {
+  nodes: SponteLoopNodeData[];
+  hasCycleData: boolean;
+  hasElapsedData: boolean;
 };
 
 function SponteAutonomousLoopDashboard({ dashboard }: { dashboard: EngineDashboardResponse }) {
@@ -857,7 +869,7 @@ function SponteAutonomousLoopDashboard({ dashboard }: { dashboard: EngineDashboa
   );
 }
 
-function sponteNodeView(id: SponteLoopNodeId, node: EngineLoopNode, icon: ReactNode): SponteNodeViewModel {
+function sponteNodeView(id: SponteLoopNodeId, node: SponteLoopNodeData, icon: ReactNode): SponteNodeViewModel {
   const config = SPONTE_GRAPH_CONFIG.nodes[id];
   return {
     ...node,
@@ -1014,6 +1026,9 @@ function SponteLoopNetworkGraph({
 
 function SponteGraphNode({ node, isRunning }: { node: SponteNodeViewModel; isRunning: boolean }) {
   const config = SPONTE_GRAPH_CONFIG.nodes[node.id];
+  const totalLabel = node.measured ? formatCount(node.total) : "--";
+  const deltaLabel = node.measured ? formatDelta(node.delta) : "--";
+  const deltaColor = !node.measured ? "#94a3b8" : node.delta >= 0 ? "#4ade80" : "#f87171";
 
   return (
     <div
@@ -1032,10 +1047,10 @@ function SponteGraphNode({ node, isRunning }: { node: SponteNodeViewModel; isRun
       <h3 className="text-[10px] font-bold text-white">{node.label}</h3>
       <span className="mt-0.5 text-[8px] text-slate-300">{node.role}</span>
       <div className="mt-0.5 flex items-baseline justify-center gap-1">
-        <span className="text-sm font-bold" style={{ color: node.color }}>{formatCount(node.total)}</span>
+        <span className="text-sm font-bold" style={{ color: node.measured ? node.color : "#94a3b8" }}>{totalLabel}</span>
       </div>
-      <span className="text-[8px] font-bold leading-none" style={{ color: node.delta >= 0 ? "#4ade80" : "#f87171" }}>
-        {formatDelta(node.delta)}
+      <span className="text-[8px] font-bold leading-none" style={{ color: deltaColor }}>
+        {deltaLabel}
       </span>
       <div
         className="absolute inset-[-6px] rounded-full border border-white/10"
@@ -1079,9 +1094,9 @@ function SponteLoopStatusPanel({
             {loop.status}
           </span>
         </div>
-        <SponteTelemetryRow icon={<Hash className="h-4 w-4" />} label="현재 사이클" value={`#${formatCount(loop.current_cycle)}`} />
+        <SponteTelemetryRow icon={<Hash className="h-4 w-4" />} label="현재 사이클" value={loop.hasCycleData ? `#${formatCount(loop.current_cycle)}` : "--"} />
         <SponteTelemetryRow icon={<Clock className="h-4 w-4" />} label="시작 시간" value={formatDateTimeFull(loop.started_at)} />
-        <SponteTelemetryRow icon={<Hourglass className="h-4 w-4" />} label="경과 시간" value={formatElapsed(elapsedSeconds)} />
+        <SponteTelemetryRow icon={<Hourglass className="h-4 w-4" />} label="경과 시간" value={loop.hasElapsedData ? formatElapsed(elapsedSeconds) : "--"} />
         <SponteTelemetryRow icon={<RefreshCw className="h-4 w-4" />} label="루프 상태" value={loop.status} valueColor={statusTone} last />
       </div>
 
@@ -1090,15 +1105,15 @@ function SponteLoopStatusPanel({
         className="flex min-w-0 flex-col gap-1.5 rounded-md border border-white/10 p-2"
       >
         {nodes.map((node) => (
-          <div key={node.id} className="flex items-center justify-between gap-3">
+          <div key={node.id} className="flex items-center justify-between gap-3" data-measured={node.measured}>
             <div className="flex min-w-0 items-center gap-2">
               <span className="h-2.5 w-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: node.color, boxShadow: `0 0 10px ${node.glowColor}` }} />
               <span className="truncate text-xs font-medium text-slate-300">{node.label}</span>
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-sm font-bold text-white">{formatCount(node.total)}</span>
-              <span className="text-xs font-semibold" style={{ color: node.delta >= 0 ? "#4ade80" : "#f87171" }}>
-                {formatDelta(node.delta)}
+              <span className="text-sm font-bold text-white">{node.measured ? formatCount(node.total) : "--"}</span>
+              <span className="text-xs font-semibold" style={{ color: node.measured ? node.delta >= 0 ? "#4ade80" : "#f87171" : "#94a3b8" }}>
+                {node.measured ? formatDelta(node.delta) : "--"}
               </span>
             </div>
           </div>
@@ -1132,42 +1147,49 @@ function SponteTelemetryRow({
   );
 }
 
-function buildSponteLoopData(dashboard: EngineDashboardResponse): EngineAutonomousLoop {
+function buildSponteLoopData(dashboard: EngineDashboardResponse): SponteLoopData {
   if (dashboard.autonomous_loop) {
     return {
       ...dashboard.autonomous_loop,
       nodes: normalizeLoopNodes(dashboard.autonomous_loop.nodes),
+      hasCycleData: true,
+      hasElapsedData: true,
     };
   }
 
-  const ratioTotal = metricNumber(dashboard, "누적 가설") || assetNumber(dashboard, "가설풀");
-  const corpusTotal = metricNumber(dashboard, "실험") || assetNumber(dashboard, "실험현황");
-  const veritasTotal = metricNumber(dashboard, "판정") || assetNumber(dashboard, "판정결과");
+  const ratioTotal = measuredMetricOrAssetNumber(dashboard, "누적 가설", "가설풀");
+  const corpusTotal = measuredMetricOrAssetNumber(dashboard, "실험", "실험현황");
+  const veritasTotal = measuredMetricOrAssetNumber(dashboard, "판정", "판정결과");
   const status = dashboard.status === "running" ? "RUNNING" : dashboard.status === "offline" ? "OFFLINE" : "STOPPED";
 
   return {
-    current_cycle: Math.max(corpusTotal, veritasTotal),
+    current_cycle: Math.max(corpusTotal.value, veritasTotal.value),
     started_at: dashboard.last_activity,
     elapsed_seconds: dashboard.uptime_seconds,
     status,
     nodes: normalizeLoopNodes([
-      { id: "ratio", label: "Ratio", role: SPONTE_GRAPH_CONFIG.nodes.ratio.role, total: ratioTotal, delta: 0, tone: "purple" },
-      { id: "corpus", label: "Corpus", role: SPONTE_GRAPH_CONFIG.nodes.corpus.role, total: corpusTotal, delta: 0, tone: "blue" },
-      { id: "veritas", label: "Veritas", role: SPONTE_GRAPH_CONFIG.nodes.veritas.role, total: veritasTotal, delta: 0, tone: "green" },
+      { id: "ratio", label: "Ratio", role: SPONTE_GRAPH_CONFIG.nodes.ratio.role, total: ratioTotal.value, delta: 0, tone: "purple", measured: ratioTotal.measured },
+      { id: "corpus", label: "Corpus", role: SPONTE_GRAPH_CONFIG.nodes.corpus.role, total: corpusTotal.value, delta: 0, tone: "blue", measured: corpusTotal.measured },
+      { id: "veritas", label: "Veritas", role: SPONTE_GRAPH_CONFIG.nodes.veritas.role, total: veritasTotal.value, delta: 0, tone: "green", measured: veritasTotal.measured },
     ]),
+    hasCycleData: corpusTotal.measured || veritasTotal.measured,
+    hasElapsedData: dashboard.last_activity !== null || dashboard.uptime_seconds > 0,
   };
 }
 
-function normalizeLoopNodes(nodes: EngineLoopNode[]): EngineLoopNode[] {
+function normalizeLoopNodes(nodes: Array<EngineLoopNode & { measured?: boolean }>): SponteLoopNodeData[] {
   const required = ["ratio", "corpus", "veritas"] as const;
-  return required.map((id) => nodes.find((node) => node.id === id) ?? fallbackLoopNode(id));
+  return required.map((id) => {
+    const node = nodes.find((item) => item.id === id);
+    return node ? { ...node, id, measured: node.measured ?? true } : fallbackLoopNode(id);
+  });
 }
 
-function fallbackLoopNode(id: "ratio" | "corpus" | "veritas"): EngineLoopNode {
+function fallbackLoopNode(id: "ratio" | "corpus" | "veritas"): SponteLoopNodeData {
   return ({
-    ratio: { id: "ratio", label: "Ratio", role: SPONTE_GRAPH_CONFIG.nodes.ratio.role, total: 0, delta: 0, tone: "purple" },
-    corpus: { id: "corpus", label: "Corpus", role: SPONTE_GRAPH_CONFIG.nodes.corpus.role, total: 0, delta: 0, tone: "blue" },
-    veritas: { id: "veritas", label: "Veritas", role: SPONTE_GRAPH_CONFIG.nodes.veritas.role, total: 0, delta: 0, tone: "green" },
+    ratio: { id: "ratio", label: "Ratio", role: SPONTE_GRAPH_CONFIG.nodes.ratio.role, total: 0, delta: 0, tone: "purple", measured: false },
+    corpus: { id: "corpus", label: "Corpus", role: SPONTE_GRAPH_CONFIG.nodes.corpus.role, total: 0, delta: 0, tone: "blue", measured: false },
+    veritas: { id: "veritas", label: "Veritas", role: SPONTE_GRAPH_CONFIG.nodes.veritas.role, total: 0, delta: 0, tone: "green", measured: false },
   })[id];
 }
 
@@ -1186,14 +1208,16 @@ function useLiveElapsedSeconds(startedAt: string | null, initialElapsed: number,
   return Math.max(initialElapsed, Math.floor((now - startMs) / 1000));
 }
 
-function metricNumber(dashboard: EngineDashboardResponse, label: string): number {
-  const metric = dashboard.headline_metrics.find((item) => item.label === label);
-  return metric ? parseMetricNumber(metric.value) : 0;
-}
-
-function assetNumber(dashboard: EngineDashboardResponse, label: string): number {
-  const asset = dashboard.assets.find((item) => item.label === label);
-  return asset ? parseMetricNumber(asset.value) : 0;
+function measuredMetricOrAssetNumber(
+  dashboard: EngineDashboardResponse,
+  metricLabel: string,
+  assetLabel: string,
+): { value: number; measured: boolean } {
+  const metric = dashboard.headline_metrics.find((item) => item.label === metricLabel);
+  if (metric) return { value: parseMetricNumber(metric.value), measured: true };
+  const asset = dashboard.assets.find((item) => item.label === assetLabel);
+  if (asset) return { value: parseMetricNumber(asset.value), measured: true };
+  return { value: 0, measured: false };
 }
 
 function parseMetricNumber(value: string): number {
