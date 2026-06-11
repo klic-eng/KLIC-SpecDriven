@@ -8,7 +8,10 @@
 
 use clap::Subcommand;
 use colored::Colorize;
+use std::path::PathBuf;
 use std::process::Command;
+
+use crate::commands::spec::helpers::safe_spec_dir_path;
 
 /// Dev 액션
 #[derive(Subcommand, Clone)]
@@ -156,7 +159,7 @@ fn handle_tdd(spec: &str, test: Option<&str>, phase: Option<&str>) -> Result<(),
         "═══════════════════════════════════════════════".cyan()
     );
 
-    let spec_dir = crate::gido_paths::specs_dir().join(spec);
+    let spec_dir = dev_spec_dir_path(spec)?;
     if !spec_dir.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", spec));
     }
@@ -419,6 +422,23 @@ fn handle_worktree(action: WorktreeAction) -> Result<(), String> {
             println!("    cd .gido/worktree/{}", branch);
 
             Ok(())
+        }
+    }
+}
+
+fn dev_spec_dir_path(spec: &str) -> Result<PathBuf, String> {
+    safe_spec_dir_path(&crate::gido_paths::specs_dir(), spec)
+        .map_err(|_| format!("유효하지 않은 스펙 이름입니다: {}", spec))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dev_spec_dir_path_rejects_traversal_names() {
+        for spec_name in ["", "../outside", "spec/../../outside", "/tmp/outside"] {
+            assert!(dev_spec_dir_path(spec_name).is_err());
         }
     }
 }
