@@ -13,6 +13,18 @@ import { MarkdownRenderer } from '../components/common/MarkdownRenderer';
 import type { FdePrototype } from '../api/fde';
 import clsx from 'clsx';
 
+type PendingDelete =
+  | { kind: 'prototype'; label: string; detail?: string }
+  | { kind: 'variant'; label: string }
+  | { kind: 'brief'; label: string }
+  | null;
+
+const PENDING_DELETE_KIND_LABEL = {
+  prototype: '프로토타입',
+  variant: '포트폴리오',
+  brief: '브리프',
+} as const;
+
 export function FdePage() {
   const { data, isLoading, error } = useFdePrototypes();
   const [selectedBrief, setSelectedBrief] = useState<{ name: string; brief: string } | null>(null);
@@ -233,6 +245,7 @@ function PrototypeCard({
   const hasVariants = proto.variant_count > 0;
   const [renaming, setRenaming] = useState(false);
   const [newName, setNewName] = useState(proto.name);
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete>(null);
   const deleteProto = useDeletePrototype();
   const rename = useRenamePrototype();
   const deleteBrief = useDeleteBrief();
@@ -248,16 +261,31 @@ function PrototypeCard({
   };
 
   const handleDelete = () => {
-    const msg = proto.variant_count > 0
-      ? `'${proto.name}' 프로토타입을 삭제하시겠습니까?\n(포트폴리오 ${proto.variant_count}개 포함)`
-      : `'${proto.name}' 프로토타입을 삭제하시겠습니까?`;
-    if (window.confirm(msg)) {
-      deleteProto.mutate(proto.name);
-    }
+    setPendingDelete({
+      kind: 'prototype',
+      label: proto.name,
+      detail: proto.variant_count > 0 ? `포트폴리오 ${proto.variant_count}개 포함` : undefined,
+    });
   };
 
+  const confirmDelete = () => {
+    if (!pendingDelete) return;
+    if (pendingDelete.kind === 'prototype') {
+      deleteProto.mutate(proto.name);
+    } else if (pendingDelete.kind === 'variant') {
+      deleteVariant.mutate({ name: proto.name, variant: pendingDelete.label });
+    } else {
+      deleteBrief.mutate({ name: proto.name, brief: pendingDelete.label });
+    }
+    setPendingDelete(null);
+  };
+  const pendingDeleteTypeLabel = pendingDelete ? PENDING_DELETE_KIND_LABEL[pendingDelete.kind] : '';
+
   return (
-    <div className="border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 flex flex-col">
+    <div
+      data-testid={`fde-prototype-card-${proto.name}`}
+      className="border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 flex flex-col"
+    >
       {/* 헤더: 이름 + 액션 */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-gray-700/50">
         {renaming ? (
@@ -294,6 +322,7 @@ function PrototypeCard({
             </button>
             <button
               onClick={handleDelete}
+              aria-label={`${proto.name} 프로토타입 삭제`}
               className="p-1.5 text-gray-400 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
               title="삭제"
             >
@@ -302,6 +331,35 @@ function PrototypeCard({
           </div>
         )}
       </div>
+
+      {pendingDelete && (
+        <div
+          role="alert"
+          data-testid="fde-delete-confirmation"
+          className="mx-4 mt-3 border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-900/20 dark:text-red-300"
+        >
+          <p>
+            <strong>{pendingDelete.label}</strong> {pendingDeleteTypeLabel}를 삭제하시겠습니까?
+          </p>
+          {pendingDelete.detail && <p className="mt-1 text-xs">{pendingDelete.detail}</p>}
+          <div className="mt-2 flex gap-2">
+            <button
+              type="button"
+              onClick={confirmDelete}
+              className="border border-red-300 px-2 py-1 text-xs font-semibold text-red-700 dark:border-red-800 dark:text-red-300"
+            >
+              삭제 확인
+            </button>
+            <button
+              type="button"
+              onClick={() => setPendingDelete(null)}
+              className="border border-gray-300 px-2 py-1 text-xs text-gray-700 dark:border-gray-600 dark:text-gray-300"
+            >
+              취소
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 포트폴리오 섹션 */}
       {proto.variants.length > 0 && (
@@ -330,11 +388,8 @@ function PrototypeCard({
                     </button>
                   )}
                   <button
-                    onClick={() => {
-                      if (window.confirm(`'${v.id}' 포트폴리오를 삭제하시겠습니까?`)) {
-                        deleteVariant.mutate({ name: proto.name, variant: v.id });
-                      }
-                    }}
+                    onClick={() => setPendingDelete({ kind: 'variant', label: v.id })}
+                    aria-label={`${v.id} 포트폴리오 삭제`}
                     className="p-1 text-gray-300 hover:text-red-500 dark:hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all"
                     title="삭제"
                   >
@@ -367,11 +422,8 @@ function PrototypeCard({
                   <span className="text-sm text-gray-700 dark:text-gray-300 truncate">{brief}</span>
                 </button>
                 <button
-                  onClick={() => {
-                    if (window.confirm(`'${brief}' 브리프를 삭제하시겠습니까?`)) {
-                      deleteBrief.mutate({ name: proto.name, brief });
-                    }
-                  }}
+                  onClick={() => setPendingDelete({ kind: 'brief', label: brief })}
+                  aria-label={`${brief} 브리프 삭제`}
                   className="p-1 text-gray-300 hover:text-red-500 dark:hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all"
                   title="삭제"
                 >
