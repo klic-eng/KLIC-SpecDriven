@@ -3,7 +3,7 @@
 //! create, list, show, delete, rename 명령어 구현
 
 use super::helpers::{
-    create_domain_dir, create_domain_metadata, load_registry, remove_domain_dir,
+    create_domain_dir, create_domain_metadata, load_registry, remove_domain_dir, rename_domain_dir,
     safe_domain_dir_path, save_registry, validate_id,
 };
 use super::types::Domain;
@@ -258,14 +258,7 @@ pub fn handle_rename(old_id: &str, new_id: &str) -> Result<(), String> {
     domain.updated_at = chrono::Utc::now().to_rfc3339();
 
     // 디렉토리 이름 변경
-    let old_dir = safe_domain_dir_path(old_id)?;
-    let new_dir = safe_domain_dir_path(new_id)?;
-    if old_dir.exists() {
-        std::fs::rename(&old_dir, &new_dir)
-            .map_err(|e| format!("디렉토리 이름 변경 실패: {}", e))?;
-    } else {
-        super::helpers::create_domain_dir(new_id)?;
-    }
+    rename_domain_dir(old_id, new_id)?;
 
     // 메타데이터 업데이트
     create_domain_metadata(&domain)?;
