@@ -579,9 +579,11 @@ fn build_fde_dashboard() -> EngineDashboardResponse {
 
 fn build_copula_dashboard() -> EngineDashboardResponse {
     let root = gido_paths::gido_dir();
+    let copula_dir = root.join("copula");
     let specs = count_files_under(&gido_paths::specs_dir());
     let mappings = count_files_under(&gido_paths::mappings_dir());
     let reports = count_files_under(&gido_paths::reports_dir());
+    let indexed_sources = count_manifest_fingerprints(&copula_dir.join("manifest.json"));
 
     EngineDashboardResponse {
         id: "copula".to_string(),
@@ -594,7 +596,12 @@ fn build_copula_dashboard() -> EngineDashboardResponse {
             metric("스펙 자산", specs, ".gido/specs", "primary"),
             metric("매핑", mappings, ".gido/mappings", "success"),
             metric("리포트", reports, ".gido/reports", "warning"),
-            metric("커뮤니티", 6, "graph clusters", "accent"),
+            metric(
+                "인덱스 소스",
+                indexed_sources,
+                ".gido/copula/manifest.json",
+                "accent",
+            ),
         ],
         stages: vec![
             stage("Index", specs > 0, 79, format!("{}개 스펙 파일", specs)),
@@ -604,7 +611,12 @@ fn build_copula_dashboard() -> EngineDashboardResponse {
                 67,
                 format!("{}개 매핑 파일", mappings),
             ),
-            stage("Cluster", true, 71, "지식 그래프 클러스터링".to_string()),
+            stage(
+                "Cluster",
+                indexed_sources > 0,
+                100,
+                format!("{}개 인덱스 소스", indexed_sources),
+            ),
             stage("Explain", reports > 0, 59, format!("{}개 리포트", reports)),
         ],
         assets: vec![
@@ -758,6 +770,21 @@ fn ratio_percent(done: usize, total: usize) -> u8 {
         return 0;
     }
     ((done.min(total) * 100) / total) as u8
+}
+
+fn count_manifest_fingerprints(manifest_path: &FsPath) -> usize {
+    let Ok(body) = std::fs::read_to_string(manifest_path) else {
+        return 0;
+    };
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(&body) else {
+        return 0;
+    };
+    value
+        .get("fingerprints")
+        .and_then(|fingerprints| fingerprints.get("cache"))
+        .and_then(|cache| cache.as_object())
+        .map(|cache| cache.len())
+        .unwrap_or(0)
 }
 
 fn sponte_recommendations(
@@ -1035,6 +1062,34 @@ mod tests {
         assert_eq!(ratio_percent(0, 0), 0);
         assert_eq!(ratio_percent(1, 4), 25);
         assert_eq!(ratio_percent(6, 4), 100);
+    }
+
+    #[test]
+    fn test_manifest_fingerprint_count_is_data_driven() {
+        let dir = tempfile::tempdir().unwrap();
+        let manifest = dir.path().join("manifest.json");
+        std::fs::write(
+            &manifest,
+            r#"{
+              "version": "1.0.0",
+              "fingerprints": {
+                "cache": {
+                  "/repo/specs/a/requirements.md": "a",
+                  "/repo/src/lib.rs": "b"
+                }
+              }
+            }"#,
+        )
+        .unwrap();
+
+        assert_eq!(count_manifest_fingerprints(&manifest), 2);
+        assert_eq!(
+            count_manifest_fingerprints(&dir.path().join("missing.json")),
+            0
+        );
+
+        std::fs::write(&manifest, "{not-json").unwrap();
+        assert_eq!(count_manifest_fingerprints(&manifest), 0);
     }
 
     #[test]
