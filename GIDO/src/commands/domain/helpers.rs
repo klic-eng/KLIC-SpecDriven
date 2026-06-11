@@ -27,9 +27,20 @@ pub fn domain_dir(id: &str) -> PathBuf {
     domains_dir().join(id)
 }
 
+/// 검증된 도메인 디렉토리 경로
+pub fn safe_domain_dir_path(id: &str) -> Result<PathBuf, String> {
+    validate_id(id)?;
+    Ok(domains_dir().join(id))
+}
+
 /// 도메인 메타데이터 파일 경로
 pub fn domain_metadata_path(id: &str) -> PathBuf {
     domain_dir(id).join("domain.md")
+}
+
+/// 검증된 도메인 메타데이터 파일 경로
+pub fn safe_domain_metadata_path(id: &str) -> Result<PathBuf, String> {
+    Ok(safe_domain_dir_path(id)?.join("domain.md"))
 }
 
 /// 컨텍스트 파일 경로
@@ -100,14 +111,14 @@ pub fn save_context(context: &DomainContext) -> Result<(), String> {
 
 /// 도메인 디렉토리 생성
 pub fn create_domain_dir(id: &str) -> Result<PathBuf, String> {
-    let dir = domain_dir(id);
+    let dir = safe_domain_dir_path(id)?;
     std::fs::create_dir_all(&dir).map_err(|e| format!("도메인 디렉토리 생성 실패: {}", e))?;
     Ok(dir)
 }
 
 /// 도메인 디렉토리 삭제
 pub fn remove_domain_dir(id: &str) -> Result<(), String> {
-    let dir = domain_dir(id);
+    let dir = safe_domain_dir_path(id)?;
     if dir.exists() {
         std::fs::remove_dir_all(&dir).map_err(|e| format!("도메인 디렉토리 삭제 실패: {}", e))?;
     }
@@ -116,7 +127,7 @@ pub fn remove_domain_dir(id: &str) -> Result<(), String> {
 
 /// 도메인 메타데이터 파일 생성
 pub fn create_domain_metadata(domain: &Domain) -> Result<(), String> {
-    let path = domain_metadata_path(&domain.id);
+    let path = safe_domain_metadata_path(&domain.id)?;
 
     // 디렉토리 생성
     if let Some(parent) = path.parent() {
@@ -258,5 +269,43 @@ mod tests {
         for spec_name in ["", "../outside", "spec/../../outside", "/tmp/outside"] {
             assert!(domain_spec_path(spec_name).is_err());
         }
+    }
+
+    #[test]
+    fn domain_path_helpers_reject_invalid_ids() {
+        for id in [
+            "",
+            ".",
+            "..",
+            "../outside",
+            "nested/domain",
+            r"nested\domain",
+            "-leading",
+            "_leading",
+        ] {
+            assert!(safe_domain_dir_path(id).is_err());
+            assert!(safe_domain_metadata_path(id).is_err());
+        }
+    }
+
+    #[test]
+    fn domain_path_helpers_accept_valid_ids() {
+        assert_eq!(
+            safe_domain_dir_path("billing-core").expect("safe domain dir"),
+            domains_dir().join("billing-core")
+        );
+        assert_eq!(
+            safe_domain_metadata_path("billing_core").expect("safe domain metadata"),
+            domains_dir().join("billing_core").join("domain.md")
+        );
+    }
+
+    #[test]
+    fn domain_file_operations_reject_invalid_ids_before_io() {
+        let domain = Domain::new("../outside", "unsafe domain");
+
+        assert!(create_domain_dir("../outside").is_err());
+        assert!(remove_domain_dir("../outside").is_err());
+        assert!(create_domain_metadata(&domain).is_err());
     }
 }

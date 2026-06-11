@@ -3,8 +3,8 @@
 //! create, list, show, delete, rename 명령어 구현
 
 use super::helpers::{
-    create_domain_dir, create_domain_metadata, load_registry, remove_domain_dir, save_registry,
-    validate_id,
+    create_domain_dir, create_domain_metadata, load_registry, remove_domain_dir,
+    safe_domain_dir_path, save_registry, validate_id,
 };
 use super::types::Domain;
 use colored::Colorize;
@@ -26,7 +26,7 @@ pub fn handle_create(id: &str, description: &str) -> Result<(), String> {
     let domain = Domain::new(id, description);
 
     // 디렉토리 생성
-    create_domain_dir(id)?;
+    let dir = create_domain_dir(id)?;
 
     // 메타데이터 파일 생성
     create_domain_metadata(&domain)?;
@@ -41,11 +41,7 @@ pub fn handle_create(id: &str, description: &str) -> Result<(), String> {
         id.cyan()
     );
     println!("  {} {}", "Description:".dimmed(), description);
-    println!(
-        "  {} {}/",
-        "Path:".dimmed(),
-        super::helpers::domain_dir(id).display()
-    );
+    println!("  {} {}/", "Path:".dimmed(), dir.display());
 
     Ok(())
 }
@@ -233,6 +229,9 @@ pub fn handle_delete(id: &str, force: bool) -> Result<(), String> {
 
 /// 도메인 이름 변경
 pub fn handle_rename(old_id: &str, new_id: &str) -> Result<(), String> {
+    // 기존 ID 유효성 검사
+    validate_id(old_id)?;
+
     // 새 ID 유효성 검사
     validate_id(new_id)?;
 
@@ -255,14 +254,12 @@ pub fn handle_rename(old_id: &str, new_id: &str) -> Result<(), String> {
 
     // ID와 경로 업데이트
     domain.id = new_id.to_string();
-    domain.path = super::helpers::domain_dir(new_id)
-        .to_string_lossy()
-        .to_string();
+    domain.path = safe_domain_dir_path(new_id)?.to_string_lossy().to_string();
     domain.updated_at = chrono::Utc::now().to_rfc3339();
 
     // 디렉토리 이름 변경
-    let old_dir = super::helpers::domain_dir(old_id);
-    let new_dir = super::helpers::domain_dir(new_id);
+    let old_dir = safe_domain_dir_path(old_id)?;
+    let new_dir = safe_domain_dir_path(new_id)?;
     if old_dir.exists() {
         std::fs::rename(&old_dir, &new_dir)
             .map_err(|e| format!("디렉토리 이름 변경 실패: {}", e))?;
