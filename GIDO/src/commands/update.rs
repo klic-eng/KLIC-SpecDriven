@@ -5,9 +5,10 @@ use chrono::Local;
 use clap::Subcommand;
 use colored::Colorize;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use crate::commands::spec::helpers::safe_spec_dir_path;
 use crate::utils::find_gido_source;
 
 /// 업데이트 액션 서브커맨드
@@ -56,6 +57,11 @@ fn submodule_dir_name(path: &Path) -> Option<String> {
         .map(|name| name.to_string_lossy().to_string())
 }
 
+fn safe_update_child_path(base: &Path, name: &str) -> Result<PathBuf, Box<dyn std::error::Error>> {
+    safe_spec_dir_path(base, name)
+        .map_err(|_| format!("유효하지 않은 경로 이름입니다: {}", name).into())
+}
+
 fn should_try_master(status: std::io::Result<std::process::ExitStatus>) -> bool {
     status.map_or(true, |status| !status.success())
 }
@@ -93,7 +99,9 @@ pub fn handle_changelog(action: ChangelogAction) -> Result<(), Box<dyn std::erro
 /// 단일 서브모듈 업데이트
 fn update_single_submodule(category: &str, name: &str) -> Result<(), Box<dyn std::error::Error>> {
     let gido_source = find_gido_source()?;
-    let submodule_path = gido_source.join("sub-modules").join(category).join(name);
+    let submodules_dir = gido_source.join("sub-modules");
+    let category_path = safe_update_child_path(&submodules_dir, category)?;
+    let submodule_path = safe_update_child_path(&category_path, name)?;
 
     if !submodule_path.exists() {
         return Err(format!("서브모듈을 찾을 수 없습니다: {}/{}", category, name).into());
@@ -163,7 +171,7 @@ fn update_single_submodule(category: &str, name: &str) -> Result<(), Box<dyn std
 /// 카테고리 전체 업데이트
 fn update_category(category: &str) -> Result<(), Box<dyn std::error::Error>> {
     let gido_source = find_gido_source()?;
-    let category_path = gido_source.join("sub-modules").join(category);
+    let category_path = safe_update_child_path(&gido_source.join("sub-modules"), category)?;
 
     if !category_path.exists() {
         return Err(format!("카테고리를 찾을 수 없습니다: {}", category).into());
@@ -319,6 +327,15 @@ mod tests {
     #[test]
     fn submodule_dir_name_skips_paths_without_file_name() {
         assert_eq!(submodule_dir_name(Path::new("/")), None);
+    }
+
+    #[test]
+    fn safe_update_child_path_rejects_traversal_names() {
+        let dir = tempfile::tempdir().unwrap();
+
+        for name in ["", "../outside", "module/../../outside", "/tmp/outside"] {
+            assert!(safe_update_child_path(dir.path(), name).is_err());
+        }
     }
 }
 
