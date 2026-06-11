@@ -71,6 +71,19 @@ mod tests {
     }
 
     #[test]
+    fn requirements_csv_uses_parsed_requirement_fields() {
+        let content = r#"🟢 **[G-SFR-AUTH-001]** MVP 사용자는 "로그인"할 수 있어야 한다 MUST"#;
+
+        let csv = requirements_csv(content);
+
+        assert!(csv.starts_with("ID,Type,Description,Priority\n"));
+        assert!(csv.contains(
+            "\"G-SFR-AUTH-001\",\"SFR\",\"MVP 사용자는 \"\"로그인\"\"할 수 있어야 한다 MUST\",\"mvp\""
+        ));
+        assert!(!csv.contains("\"Normal\""));
+    }
+
+    #[test]
     fn ai_compliance_response_from_specs_dir_uses_real_specs_without_demo_values() {
         let dir = tempfile::tempdir().expect("temp dir");
         let spec_dir = dir.path().join("clean-spec");
@@ -436,6 +449,38 @@ pub async fn diff_handler(Path(id): Path<String>) -> Result<Json<DiffResponse>, 
     }))
 }
 
+fn requirements_csv(content: &str) -> String {
+    let mut csv = String::from("ID,Type,Description,Priority\n");
+
+    for requirement in parse_requirements(content) {
+        csv.push_str(&format!(
+            "{},{},{},{}\n",
+            csv_field(&requirement.id),
+            csv_field(&requirement_type(&requirement.id)),
+            csv_field(&requirement.description),
+            csv_field(&requirement.tier)
+        ));
+    }
+
+    csv
+}
+
+fn requirement_type(requirement_id: &str) -> String {
+    requirement_id
+        .split('-')
+        .nth(1)
+        .filter(|part| !part.is_empty())
+        .unwrap_or("REQ")
+        .to_string()
+}
+
+fn csv_field(value: &str) -> String {
+    format!(
+        "\"{}\"",
+        value.replace('"', "\"\"").replace(['\r', '\n'], " ")
+    )
+}
+
 pub async fn export_handler(
     Path(id): Path<String>,
     Query(query): Query<ExportQuery>,
@@ -490,23 +535,7 @@ pub async fn export_handler(
             (html, format!("{}.html", id))
         }
         "csv" => {
-            // 요구사항 추출 (간단한 구현)
-            let mut csv = String::from("ID,Type,Description,Priority\n");
-            let re = regex::Regex::new(r"(G-[A-Z]+-[A-Z-]+-\d+)").ok();
-
-            for line in content.lines() {
-                if let Some(ref re) = re {
-                    if let Some(caps) = re.captures(line) {
-                        let req_id = &caps[1];
-                        let desc = line.trim();
-                        csv.push_str(&format!(
-                            "{},\"SFR\",\"{}\",\"Normal\"\n",
-                            req_id,
-                            desc.replace("\"", "\"\"")
-                        ));
-                    }
-                }
-            }
+            let csv = requirements_csv(&content);
             (csv, format!("{}.csv", id))
         }
         "markdown" => (content.clone(), format!("{}.md", id)),
