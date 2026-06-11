@@ -114,4 +114,42 @@ describe("FdeDashboard backend wiring", () => {
     expect(within(gateCard as HTMLElement).getByText("--")).toBeTruthy();
     expect(screen.queryByText("36%")).toBeNull();
   });
+
+  it("does not render a synthetic SaaS preview when a variant has no preview url", async () => {
+    const fetch = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === "/api/fde/prototypes") {
+        return jsonResponse({
+          prototypes: [
+            {
+              name: "draft",
+              variants: [{ id: "variant-a", has_index: false, preview_url: null }],
+              briefs: ["BRIEF.md"],
+              variant_count: 1,
+              brief_count: 1,
+            },
+          ],
+          total: 1,
+          prototypes_dir: "/tmp/.gido/prototypes",
+        });
+      }
+      if (url === "/api/engines/config") {
+        return jsonResponse({ model: "claude-sonnet-4-6", temperature: 0.7, max_tokens: 4096, autonomous_mode: false });
+      }
+      if (url === "/api/engines/logs?limit=20&engine=fde") {
+        return jsonResponse({ entries: [], total: 0 });
+      }
+      return jsonResponse({});
+    });
+    vi.stubGlobal("fetch", fetch);
+
+    renderDashboard();
+
+    await waitFor(() => expect(screen.getByTestId("fde-preview-unavailable")).toBeTruthy());
+    expect(screen.getByText("프리뷰 산출물이 없습니다")).toBeTruthy();
+    expect(screen.queryByText("Total Revenue")).toBeNull();
+    expect(screen.queryByText("$12,345")).toBeNull();
+    expect(screen.queryByText("Conversion Rate")).toBeNull();
+    expect(screen.queryByText("2.45%")).toBeNull();
+  });
 });

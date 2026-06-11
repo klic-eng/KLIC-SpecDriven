@@ -7,13 +7,9 @@ import {
   CheckCircle2,
   Code,
   ExternalLink,
-  FileText,
-  Folder,
   Laptop,
   Layers,
-  LayoutDashboard,
   Monitor,
-  Search,
   Settings,
   Smartphone,
   Tablet,
@@ -848,109 +844,44 @@ function PreviewPanel({
             />
           </div>
         ) : (
-        <div className="absolute inset-0 flex flex-col gap-6 overflow-y-auto bg-[#0F172A] p-4 text-slate-200 sm:p-6">
-          {isLoading ? (
-            <div className="flex h-full min-h-[360px] items-center justify-center text-sm text-slate-400">
-              프로토타입 데이터를 불러오는 중입니다.
-            </div>
-          ) : selectedPrototype ? (
-          <div className="flex min-h-[600px] gap-6">
-            <div className="hidden w-48 flex-shrink-0 flex-col gap-6 sm:flex">
-              <div className="flex items-center gap-2 text-lg font-bold text-white">
-                <div className="h-6 w-6 rounded bg-indigo-500" />
-                B
+          <div className="absolute inset-0 flex flex-col gap-6 overflow-y-auto bg-[#0F172A] p-4 text-slate-200 sm:p-6">
+            {isLoading ? (
+              <div className="flex h-full min-h-[360px] items-center justify-center text-sm text-slate-400">
+                프로토타입 데이터를 불러오는 중입니다.
               </div>
-              <div className="space-y-1">
-                <PreviewNav icon={LayoutDashboard} label="Dashboard" active />
-                <PreviewNav icon={Activity} label="Analytics" />
-                <PreviewNav icon={Folder} label="Products" />
-                <PreviewNav icon={Book} label="Orders" />
-                <PreviewNav icon={FileText} label="Reports" />
-                <PreviewNav icon={Settings} label="Settings" />
-              </div>
-            </div>
-
-            <div className="flex min-w-0 flex-1 flex-col gap-6">
-              <div className="flex items-center justify-between rounded-lg border border-slate-700/50 bg-[#1E293B] p-2 px-4">
-                <div className="flex items-center gap-2 text-xs text-slate-500">
-                  <Search className="h-3.5 w-3.5" />
-                  Search anything...
+            ) : selectedPrototype ? (
+              <div
+                data-testid="fde-preview-unavailable"
+                className="flex h-full min-h-[360px] flex-col items-center justify-center gap-4 text-center"
+              >
+                <Monitor className="h-10 w-10 text-slate-600" />
+                <div>
+                  <div className="text-sm font-semibold text-slate-200">프리뷰 산출물이 없습니다</div>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {selectedPrototype.name}의 선택된 variant에 index.html이 없습니다.
+                  </p>
                 </div>
-                <div className="flex items-center gap-3">
-                  <Bell className="h-4 w-4 text-slate-400" />
-                  <div className="flex items-center gap-2 border-l border-slate-700 pl-3">
-                    <div className="h-6 w-6 rounded-full bg-emerald-500" />
-                    <div className="text-xs">
-                      <div className="text-slate-200">John Doe</div>
-                      <div className="text-[10px] text-slate-500">Admin</div>
-                    </div>
+                <div className="grid w-full max-w-md gap-2 text-left text-xs text-slate-400 sm:grid-cols-2">
+                  <div className="rounded-lg border border-slate-800 bg-[#111827] p-3">
+                    <div className="font-medium text-slate-300">프로토타입</div>
+                    <div className="mt-1 font-mono">{selectedPrototype.name}</div>
+                  </div>
+                  <div className="rounded-lg border border-slate-800 bg-[#111827] p-3">
+                    <div className="font-medium text-slate-300">Variant</div>
+                    <div className="mt-1 font-mono">{selectedVariant?.id ?? selectedPrototype.variants[0]?.id ?? "--"}</div>
                   </div>
                 </div>
               </div>
-
-              <h1 className="text-xl font-bold text-white">Overview</h1>
-
-              <div className="grid grid-cols-2 gap-4 2xl:grid-cols-4">
-                {[
-                  { title: "Total Revenue", value: "$12,345", growth: "+12.5% vs last month" },
-                  { title: "Orders", value: "678", growth: "+8.2% vs last month" },
-                  { title: "Customers", value: "1,234", growth: "+15.3% vs last month" },
-                  { title: "Conversion Rate", value: "2.45%", growth: "+2.1% vs last month" },
-                ].map((stat) => (
-                  <div key={stat.title} className="rounded-xl bg-white p-4 text-slate-900 shadow-sm">
-                    <div className="mb-1 flex items-center gap-1.5 text-[10px] font-medium text-slate-500">
-                      <div className="flex h-3 w-3 items-center justify-center rounded bg-indigo-100 text-indigo-500">·</div>
-                      {stat.title}
-                    </div>
-                    <div className="mb-2 text-2xl font-bold">{stat.value}</div>
-                    <div className="text-[10px] font-medium text-emerald-500">{stat.growth}</div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="grid min-h-[220px] flex-1 grid-cols-1 gap-6 2xl:grid-cols-3">
-                <div className="flex flex-col overflow-hidden rounded-xl bg-white p-4 text-slate-800 2xl:col-span-2">
-                  <div className="mb-4 flex items-center justify-between text-xs font-semibold">
-                    <span>Revenue Overview</span>
-                    <span className="font-normal text-slate-500">This Week ▾</span>
-                  </div>
-                  <div className="relative mb-4 ml-4 flex-1 border-b border-l border-slate-200">
-                    <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="absolute inset-0 h-full w-full pb-2">
-                      <path d="M0,35 L10,25 L20,30 L30,20 L40,25 L50,15 L60,25 L70,10 L80,15 L90,5 L100,10" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                      <circle cx="90" cy="5" r="2" fill="#3b82f6" />
-                    </svg>
-                  </div>
-                </div>
-                <div className="flex flex-col rounded-xl bg-white p-4 text-slate-800">
-                  <div className="mb-4 flex items-center justify-between text-xs font-semibold">
-                    <span>Top Products</span>
-                    <span className="font-normal text-blue-500">View all</span>
-                  </div>
-                  <div className="mt-2 space-y-3">
-                    {["iPhone 15 Pro", "MacBook Air", "AirPods Pro"].map((product, index) => (
-                      <div key={product} className="flex items-center justify-between gap-3 text-xs">
-                        <div className="flex items-center gap-2">
-                          <div className={`${index === 0 ? "h-8 w-6 bg-slate-900" : index === 1 ? "h-6 w-8 border border-slate-300 bg-slate-200" : "h-6 w-6 rounded-full bg-slate-100"} rounded-sm`} />
-                          <span className="font-medium text-slate-600">{product}</span>
-                        </div>
-                        <span className="font-mono text-slate-700">+{12 - index * 3}%</span>
-                      </div>
-                    ))}
-                  </div>
+            ) : (
+              <div className="flex h-full min-h-[360px] flex-col items-center justify-center gap-3 text-center">
+                <Monitor className="h-10 w-10 text-slate-600" />
+                <div>
+                  <div className="text-sm font-semibold text-slate-200">프리뷰 가능한 FDE 프로토타입이 없습니다</div>
+                  <p className="mt-1 text-xs text-slate-500">/api/fde/prototypes 응답에 index.html 포함 variant가 생기면 여기에 iframe으로 연결됩니다.</p>
                 </div>
               </div>
-            </div>
+            )}
           </div>
-          ) : (
-            <div className="flex h-full min-h-[360px] flex-col items-center justify-center gap-3 text-center">
-              <Monitor className="h-10 w-10 text-slate-600" />
-              <div>
-                <div className="text-sm font-semibold text-slate-200">프리뷰 가능한 FDE 프로토타입이 없습니다</div>
-                <p className="mt-1 text-xs text-slate-500">/api/fde/prototypes 응답에 index.html 포함 variant가 생기면 여기에 iframe으로 연결됩니다.</p>
-              </div>
-            </div>
-          )}
-        </div>
         )}
       </div>
 
@@ -964,15 +895,6 @@ function PreviewPanel({
           <ActionButton icon={ExternalLink} label="공유 링크" onClick={onShare} disabled={!selectedPrototype} />
         </div>
       </div>
-    </div>
-  );
-}
-
-function PreviewNav({ icon: Icon, label, active = false }: { icon: LucideIcon; label: string; active?: boolean }) {
-  return (
-    <div className={`flex items-center gap-2 rounded px-3 py-2 text-xs ${active ? "bg-slate-800/80 text-white" : "text-slate-400"}`}>
-      <Icon className="h-3.5 w-3.5" />
-      {label}
     </div>
   );
 }
