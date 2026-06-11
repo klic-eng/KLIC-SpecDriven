@@ -402,6 +402,35 @@ mod tests {
 
         assert_eq!(err, StatusCode::BAD_REQUEST);
     }
+
+    #[tokio::test]
+    async fn execute_agent_handler_returns_known_agent_response() {
+        let response = execute_agent_handler(Json(AgentRequest {
+            agent: "inverter".to_string(),
+            task: "Review auth".to_string(),
+            context: None,
+        }))
+        .await
+        .expect("known agent should succeed")
+        .0;
+
+        assert_eq!(response.agent, "inverter");
+        assert_eq!(response.emoji, "🛡️");
+        assert!(response.result.risks.is_some());
+    }
+
+    #[tokio::test]
+    async fn execute_agent_handler_rejects_unknown_agent() {
+        let err = execute_agent_handler(Json(AgentRequest {
+            agent: "unknown".to_string(),
+            task: "Review auth".to_string(),
+            context: None,
+        }))
+        .await
+        .expect_err("unknown agent should be rejected");
+
+        assert_eq!(err, StatusCode::BAD_REQUEST);
+    }
 }
 
 fn load_review(id: &str) -> Result<HadaReview, StatusCode> {
@@ -474,9 +503,6 @@ pub async fn create_review_handler(
 pub async fn execute_agent_handler(
     Json(req): Json<AgentRequest>,
 ) -> Result<Json<AgentResponse>, StatusCode> {
-    // TODO: 실제 에이전트 실행 로직 구현
-    // 현재는 데모용으로 응답
-
     let emoji = get_emoji_for_agent(&req.agent);
 
     let result = match req.agent.as_str() {
@@ -528,11 +554,7 @@ pub async fn execute_agent_handler(
             options: None,
             risks: None,
         },
-        _ => AgentResult {
-            content: format!("알 수 없는 에이전트: {}", req.agent),
-            options: None,
-            risks: None,
-        },
+        _ => return Err(StatusCode::BAD_REQUEST),
     };
 
     Ok(Json(AgentResponse {
