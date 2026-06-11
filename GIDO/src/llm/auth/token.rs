@@ -5,7 +5,8 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::io::ErrorKind;
+use std::path::{Path, PathBuf};
 
 /// OAuth 자격증명
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -87,6 +88,77 @@ impl std::fmt::Display for TokenError {
 
 impl std::error::Error for TokenError {}
 
+fn storage_error(message: impl Into<String>) -> TokenError {
+    TokenError::StorageError(message.into())
+}
+
+fn path_exists_no_follow(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_dir())
+        .unwrap_or(false)
+}
+
+fn ensure_auth_parent(path: &Path) -> Result<(), TokenError> {
+    let Some(parent) = path.parent() else {
+        return Ok(());
+    };
+
+    if path_exists_no_follow(parent) {
+        if is_real_dir(parent) {
+            return Ok(());
+        }
+        return Err(storage_error(format!(
+            "auth parent path is not a real directory: {}",
+            parent.display()
+        )));
+    }
+
+    std::fs::create_dir_all(parent).map_err(|e| storage_error(e.to_string()))?;
+    if is_real_dir(parent) {
+        Ok(())
+    } else {
+        Err(storage_error(format!(
+            "auth parent path is not a real directory: {}",
+            parent.display()
+        )))
+    }
+}
+
+fn writable_auth_file(path: &Path) -> Result<(), TokenError> {
+    ensure_auth_parent(path)?;
+
+    match path.symlink_metadata() {
+        Ok(_) if is_real_file(path) => Ok(()),
+        Ok(_) => Err(storage_error(format!(
+            "auth path is not a real file: {}",
+            path.display()
+        ))),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(storage_error(e.to_string())),
+    }
+}
+
+fn existing_auth_file(path: &Path) -> Result<(), TokenError> {
+    match path.symlink_metadata() {
+        Ok(_) if is_real_file(path) => Ok(()),
+        Ok(_) => Err(storage_error(format!(
+            "auth path is not a real file: {}",
+            path.display()
+        ))),
+        Err(e) => Err(storage_error(e.to_string())),
+    }
+}
+
 /// TokenStore: .gido/auth.json 관리
 pub struct TokenStore {
     path: PathBuf,
@@ -101,7 +173,7 @@ impl TokenStore {
     /// 기본 경로 (.gido/auth.json) 사용
     pub fn from_gido_dir() -> Option<Self> {
         let gido_dir = crate::gido_paths::gido_dir();
-        if gido_dir.exists() {
+        if is_real_dir(&gido_dir) {
             Some(Self::new(gido_dir.join("auth.json")))
         } else {
             None
@@ -110,6 +182,8 @@ impl TokenStore {
 
     /// provider 토큰 저장
     pub fn save(&self, provider: &str, credential: &OAuthCredential) -> Result<(), TokenError> {
+        writable_auth_file(&self.path)?;
+
         let mut store = self.load_store().unwrap_or_default();
         store.providers.insert(
             provider.to_string(),
@@ -124,11 +198,6 @@ impl TokenStore {
 
         let json = serde_json::to_string_pretty(&store)
             .map_err(|e| TokenError::SerializeError(e.to_string()))?;
-
-        // 디렉토리 생성
-        if let Some(parent) = self.path.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| TokenError::StorageError(e.to_string()))?;
-        }
 
         std::fs::write(&self.path, json).map_err(|e| TokenError::StorageError(e.to_string()))?;
 
@@ -168,6 +237,8 @@ impl TokenStore {
 
     /// provider 토큰 삭제
     pub fn remove(&self, provider: &str) -> Result<(), TokenError> {
+        writable_auth_file(&self.path)?;
+
         let mut store = self.load_store().unwrap_or_default();
         store.providers.remove(provider);
 
@@ -195,6 +266,7 @@ impl TokenStore {
     }
 
     fn load_store(&self) -> Result<AuthStore, TokenError> {
+        existing_auth_file(&self.path)?;
         let content = std::fs::read_to_string(&self.path)
             .map_err(|e| TokenError::StorageError(e.to_string()))?;
         serde_json::from_str(&content).map_err(|e| TokenError::SerializeError(e.to_string()))
@@ -283,6 +355,50 @@ mod tests {
 
         let providers = store.list_providers();
         assert_eq!(providers.len(), 2);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn save_rejects_symlinked_auth_file() {
+        let tmp = TempDir::new().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(outside.path(), "outside").unwrap();
+        let path = tmp.path().join("auth.json");
+        std::os::unix::fs::symlink(outside.path(), &path).unwrap();
+        let store = TokenStore::new(path);
+
+        assert!(store.save("openai", &make_credential(24)).is_err());
+        assert_eq!(std::fs::read_to_string(outside.path()).unwrap(), "outside");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn load_rejects_symlinked_auth_file() {
+        let tmp = TempDir::new().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(
+            outside.path(),
+            r#"{"version":1,"providers":{"openai":{"auth_mode":"oauth","access_token":"outside","refresh_token":"outside","expires_at":"2999-01-01T00:00:00Z","email":null}}}"#,
+        )
+        .unwrap();
+        let path = tmp.path().join("auth.json");
+        std::os::unix::fs::symlink(outside.path(), &path).unwrap();
+        let store = TokenStore::new(path);
+
+        assert!(store.load("openai").is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn save_rejects_symlinked_auth_parent_dir() {
+        let tmp = TempDir::new().unwrap();
+        let outside = TempDir::new().unwrap();
+        let auth_dir = tmp.path().join(".gido");
+        std::os::unix::fs::symlink(outside.path(), &auth_dir).unwrap();
+        let store = TokenStore::new(auth_dir.join("auth.json"));
+
+        assert!(store.save("openai", &make_credential(24)).is_err());
+        assert!(!outside.path().join("auth.json").exists());
     }
 
     #[test]
