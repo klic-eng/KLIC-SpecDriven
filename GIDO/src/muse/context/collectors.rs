@@ -414,56 +414,48 @@ pub async fn collect_project_rules(base_dir: &Path) -> Vec<ContextItem> {
 
     // Collect CLAUDE.md rules
     let claude_md = base_dir.join("CLAUDE.md");
-    if claude_md.exists() {
-        if let Ok(content) = fs::read_to_string(&claude_md) {
-            items.push(ContextItem::new(
-                generate_id("project-rules", 1),
-                ContextLayer::ProjectRules,
-                format!("# CLAUDE.md Rules\n\n{}", content),
-                claude_md.clone(),
-            ));
-        }
+    if let Ok(content) = read_real_file_to_string(&claude_md) {
+        items.push(ContextItem::new(
+            generate_id("project-rules", 1),
+            ContextLayer::ProjectRules,
+            format!("# CLAUDE.md Rules\n\n{}", content),
+            claude_md.clone(),
+        ));
     }
 
     // Collect constitution.toml rules
     let constitution_toml = gido_paths::constitution_toml();
-    if constitution_toml.exists() {
-        if let Ok(content) = fs::read_to_string(&constitution_toml) {
-            items.push(ContextItem::new(
-                generate_id("project-rules", 2),
-                ContextLayer::ProjectRules,
-                format!("# Constitution Rules\n\n```toml\n{}\n```", content),
-                constitution_toml.clone(),
-            ));
-        }
+    if let Ok(content) = read_real_file_to_string(&constitution_toml) {
+        items.push(ContextItem::new(
+            generate_id("project-rules", 2),
+            ContextLayer::ProjectRules,
+            format!("# Constitution Rules\n\n```toml\n{}\n```", content),
+            constitution_toml.clone(),
+        ));
     }
 
     // Collect global CLAUDE.md
     if let Ok(home) = std::env::var("HOME") {
         let global_claude = PathBuf::from(home).join(".claude/CLAUDE.md");
-        if global_claude.exists() {
-            if let Ok(content) = fs::read_to_string(&global_claude) {
-                items.push(ContextItem::new(
-                    generate_id("project-rules", 3),
-                    ContextLayer::ProjectRules,
-                    format!("# Global CLAUDE.md Rules\n\n{}", content),
-                    global_claude.clone(),
-                ));
-            }
+        if let Ok(content) = read_real_file_to_string(&global_claude) {
+            items.push(ContextItem::new(
+                generate_id("project-rules", 3),
+                ContextLayer::ProjectRules,
+                format!("# Global CLAUDE.md Rules\n\n{}", content),
+                global_claude.clone(),
+            ));
         }
     }
 
     // Collect Cargo.toml metadata
     let cargo_toml = base_dir.join("Cargo.toml");
-    if cargo_toml.exists() {
-        if let Ok(content) = fs::read_to_string(&cargo_toml) {
-            items.push(ContextItem::new(
-                generate_id("project-rules", 4),
-                ContextLayer::ProjectRules,
-                format!("# Cargo.toml Metadata\n\n```toml\n{}\n```", content),
-                cargo_toml.clone(),
-            ));
-        }
+    if let Ok(content) = read_real_file_to_string(&cargo_toml) {
+        items.push(ContextItem::new(
+            generate_id("project-rules", 4),
+            ContextLayer::ProjectRules,
+            format!("# Cargo.toml Metadata\n\n```toml\n{}\n```", content),
+            cargo_toml.clone(),
+        ));
     }
 
     items
@@ -861,6 +853,24 @@ mod tests {
 
         let claude_item = items.iter().find(|i| i.source.ends_with("CLAUDE.md"));
         assert!(claude_item.is_some());
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn test_collect_project_rules_skips_symlinked_local_rules() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let outside_file = tempfile::NamedTempFile::new().unwrap();
+        fs::write(outside_file.path(), "# ExternalClaudeRule\n").unwrap();
+        std::os::unix::fs::symlink(outside_file.path(), temp_dir.path().join("CLAUDE.md")).unwrap();
+
+        let items = collect_project_rules(temp_dir.path()).await;
+        let content = items
+            .iter()
+            .map(|item| item.content.as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
+
+        assert!(!content.contains("ExternalClaudeRule"));
     }
 
     #[cfg(unix)]
