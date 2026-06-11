@@ -4,7 +4,10 @@ use colored::Colorize;
 use std::fs;
 use std::path::Path;
 
-use super::helpers::{format_status, read_spec_summary, truncate_str, update_spec_status};
+use super::helpers::{
+    format_status, legacy_spec_dir_path, legacy_specs_dir, output_spec_dir_path, read_spec_summary,
+    truncate_str, update_spec_status,
+};
 
 /// 스펙 리뷰 핸들러
 pub fn handle_review(spec_name: Option<&str>) -> Result<(), String> {
@@ -18,14 +21,14 @@ pub fn handle_review(spec_name: Option<&str>) -> Result<(), String> {
         "═══════════════════════════════════════════════".cyan()
     );
 
-    let legacy_dir = crate::gido_paths::specs_dir().join("legacy");
+    let legacy_dir = legacy_specs_dir();
     if !legacy_dir.exists() {
         return Err("생성된 스펙이 없습니다. 먼저 gido reverse scan을 실행하세요.".to_string());
     }
 
     if let Some(name) = spec_name {
         // 특정 스펙 리뷰
-        let spec_dir = legacy_dir.join(name);
+        let spec_dir = legacy_spec_dir_path(name)?;
         if !spec_dir.exists() {
             return Err(format!("스펙이 존재하지 않습니다: {}", name));
         }
@@ -175,7 +178,7 @@ pub fn handle_approve(name: &str) -> Result<(), String> {
         "═══════════════════════════════════════════════".cyan()
     );
 
-    let spec_dir = crate::gido_paths::specs_dir().join("legacy").join(name);
+    let spec_dir = legacy_spec_dir_path(name)?;
     if !spec_dir.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", name));
     }
@@ -212,7 +215,7 @@ pub fn handle_finalize(spec_name: Option<&str>) -> Result<(), String> {
         "═══════════════════════════════════════════════".cyan()
     );
 
-    let legacy_dir = crate::gido_paths::specs_dir().join("legacy");
+    let legacy_dir = legacy_specs_dir();
     let target_dir = crate::gido_paths::specs_dir();
 
     if let Some(name) = spec_name {
@@ -258,8 +261,8 @@ pub fn handle_finalize(spec_name: Option<&str>) -> Result<(), String> {
 
 /// 단일 스펙 확정
 fn finalize_single_spec(legacy_dir: &Path, target_dir: &Path, name: &str) -> Result<(), String> {
-    let source_dir = legacy_dir.join(name);
-    let dest_dir = target_dir.join(name);
+    let source_dir = output_spec_dir_path(legacy_dir, name)?;
+    let dest_dir = output_spec_dir_path(target_dir, name)?;
 
     if !source_dir.exists() {
         return Err(format!("스펙이 존재하지 않습니다: {}", name));

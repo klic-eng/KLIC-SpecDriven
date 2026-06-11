@@ -2,9 +2,10 @@
 
 use colored::Colorize;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::analyzers::AnalyzerRegistry;
+use crate::commands::spec::helpers::safe_spec_dir_path;
 use crate::reverse::GeneratedSpec;
 
 /// 제외할 경로 확인
@@ -31,6 +32,19 @@ pub fn is_excluded(path: &Path) -> bool {
         }
         false
     })
+}
+
+pub fn legacy_specs_dir() -> PathBuf {
+    crate::gido_paths::specs_dir().join("legacy")
+}
+
+pub fn output_spec_dir_path(output_path: &Path, name: &str) -> Result<PathBuf, String> {
+    safe_spec_dir_path(output_path, name)
+        .map_err(|_| format!("유효하지 않은 스펙 이름입니다: {}", name))
+}
+
+pub fn legacy_spec_dir_path(name: &str) -> Result<PathBuf, String> {
+    output_spec_dir_path(&legacy_specs_dir(), name)
 }
 
 /// 스펙 메타데이터 저장
@@ -213,4 +227,18 @@ pub fn print_ast_analysis_notice() {
         "❌".red()
     );
     println!("  {}", "─".repeat(50));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn output_spec_dir_path_rejects_traversal_names() {
+        let dir = tempfile::tempdir().unwrap();
+
+        for spec_name in ["", "../outside", "spec/../../outside", "/tmp/outside"] {
+            assert!(output_spec_dir_path(dir.path(), spec_name).is_err());
+        }
+    }
 }

@@ -9,7 +9,9 @@ use walkdir::WalkDir;
 use crate::analyzers::{AnalyzerRegistry, FileAnalysis};
 use crate::reverse::SpecGenerator;
 
-use super::helpers::{is_excluded, print_ast_analysis_notice, save_spec_metadata};
+use super::helpers::{
+    is_excluded, output_spec_dir_path, print_ast_analysis_notice, save_spec_metadata,
+};
 use crate::commands::spec::templates::generate_constitution_md;
 
 /// 코드 스캔 핸들러
@@ -254,8 +256,10 @@ pub fn handle_scan(
     // ========================================================================
     // Phase 6: Merge 모드 (기존 스펙과 병합)
     // ========================================================================
+    let spec_dir = output_spec_dir_path(&output_path, name)?;
+
     let final_spec = if merge_mode {
-        let existing_spec_path = output_path.join(name).join("metadata.json");
+        let existing_spec_path = spec_dir.join("metadata.json");
         if existing_spec_path.exists() {
             println!("\n  {} 기존 스펙과 병합 중...", "🔀".cyan());
 
@@ -346,7 +350,6 @@ pub fn handle_scan(
     }
 
     // 출력 디렉토리 생성
-    let spec_dir = output_path.join(name);
     fs::create_dir_all(&spec_dir).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
 
     // GIDO 템플릿 형식의 4개 파일 생성

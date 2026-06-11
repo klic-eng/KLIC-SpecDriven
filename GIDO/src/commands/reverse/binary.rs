@@ -10,7 +10,9 @@ use crate::analyzers::{
 use crate::reverse::SpecGenerator;
 
 use super::advanced::{handle_cfg_generation, handle_disassembly, handle_hexdump, handle_xrefs};
-use super::helpers::{print_ast_analysis_notice, save_spec_metadata, truncate_str};
+use super::helpers::{
+    output_spec_dir_path, print_ast_analysis_notice, save_spec_metadata, truncate_str,
+};
 
 /// 바이너리 분석 핸들러
 #[allow(clippy::too_many_arguments)]
@@ -323,7 +325,7 @@ pub fn handle_binary(
         let output_path = output_dir
             .map(PathBuf::from)
             .unwrap_or_else(|| crate::gido_paths::specs_dir().join("legacy"));
-        let spec_dir = output_path.join(name);
+        let spec_dir = output_spec_dir_path(&output_path, name)?;
         fs::create_dir_all(&spec_dir).map_err(|e| format!("디렉토리 생성 실패: {}", e))?;
 
         // FileAnalysis로 변환 후 스펙 생성
