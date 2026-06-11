@@ -76,6 +76,10 @@ const STAGE_TASK_COLUMNS: Column<StageTaskRow>[] = [
   },
 ];
 
+function formatDurationHours(value: number | null | undefined): string {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? formatUnit(value, "h") : "--";
+}
+
 export default function Workflow() {
   const { stage } = useParams<{ stage?: string }>();
   const navigate = useNavigate();
@@ -108,7 +112,7 @@ export default function Workflow() {
   const recentActivity = itemsData.items.slice(0, 6).map((item) => ({
     stage: item.stage,
     name: item.name,
-    label: `${item.stage} — ${item.name} — ${item.duration_hours}h`,
+    label: `${item.stage} — ${item.name} — ${formatDurationHours(item.duration_hours)}`,
   }));
 
   const sidebarSections = [
@@ -617,7 +621,7 @@ function StagePanel({ stageId }: { stageId: string }) {
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
         <KpiCard label="단계 스펙" value={String(stageMeta?.spec_count ?? stageItems.length)} delta="" icon="FileText" />
         <KpiCard label="열린 작업" value={String(openTasks)} delta={completedTasks ? `${completedTasks} 완료` : ""} icon="ListChecks" />
-        <KpiCard label="평균 소요" value={formatUnit(stageMeta?.avg_duration_hours ?? 0, "h")} delta="" icon="Clock" />
+        <KpiCard label="평균 소요" value={formatDurationHours(stageMeta?.avg_duration_hours)} delta="" icon="Clock" />
         <KpiCard label="전체 성공률" value={formatPercent(metrics.completion_rate)} delta="" icon="ShieldCheck" />
       </div>
 
@@ -778,7 +782,7 @@ function WorkflowDashboard({ stageDistribution }: { stageDistribution: { name: s
   const kpis = [
     { label: "전체 진행 중", value: String(metrics.active_tasks), delta: `+${metrics.active_tasks}`, icon: "FileText" },
     { label: "전체 완료", value: String(Math.max(metrics.total_workflows - metrics.active_tasks, 0)), delta: "", icon: "CheckCircle" },
-    { label: "평균 리드타임", value: formatUnit(metrics.avg_duration_hours, "h"), delta: "", icon: "Clock" },
+    { label: "평균 리드타임", value: formatDurationHours(metrics.avg_duration_hours), delta: "", icon: "Clock" },
     { label: "성공률", value: formatPercent(metrics.completion_rate), delta: "", icon: "ShieldCheck" },
     { label: "차단된 항목", value: String(blocked), delta: blocked > 0 ? `-${blocked}` : "0", icon: "AlertTriangle" },
     { label: "대기 중", value: String(waiting), delta: "", icon: "Timer" },

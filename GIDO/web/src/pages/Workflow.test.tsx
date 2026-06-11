@@ -138,6 +138,19 @@ describe("Workflow view — full-shot", () => {
     expect(cards).toHaveLength(7);
   });
 
+  it("does not render unavailable workflow duration as zero hours", () => {
+    renderWithRouter("/workflow");
+    const metricsSection = screen.getByLabelText("Workflow Metrics");
+    const leadTimeCard = within(metricsSection)
+      .getByText("평균 리드타임")
+      .closest("[data-testid='kpi-card']");
+
+    expect(leadTimeCard).toBeTruthy();
+    expect(within(leadTimeCard as HTMLElement).getByText("--")).toBeTruthy();
+    expect(within(metricsSection).queryByText("0h")).toBeNull();
+    expect(within(metricsSection).queryByText("0.0h")).toBeNull();
+  });
+
   it("renders LineChart for Performance Over Time", () => {
     renderWithRouter("/workflow");
     expect(screen.getByText("성능 추이")).toBeTruthy();
@@ -176,6 +189,19 @@ describe("Workflow view — full-shot", () => {
     renderWithRouter("/workflow/validate");
     const panel = screen.getByTestId("stage-content-panel");
     expect(panel).toHaveAttribute("data-stage", "validate");
+  });
+
+  it("does not render unavailable stage duration as zero hours", () => {
+    renderWithRouter("/workflow/validate");
+    const panel = screen.getByTestId("stage-content-panel");
+    const durationCard = within(panel)
+      .getByText("평균 소요")
+      .closest("[data-testid='kpi-card']");
+
+    expect(durationCard).toBeTruthy();
+    expect(within(durationCard as HTMLElement).getByText("--")).toBeTruthy();
+    expect(within(panel).queryByText("0h")).toBeNull();
+    expect(within(panel).queryByText("0.0h")).toBeNull();
   });
 
   it("renders targeted workflow panel from legacy stage query", () => {

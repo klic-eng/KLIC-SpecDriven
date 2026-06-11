@@ -85,4 +85,23 @@ describe("StageMinimap", () => {
     const bullets = minimap.querySelectorAll("li > span[aria-hidden='true']");
     expect(bullets).toHaveLength(4);
   });
+
+  it("does not render unavailable average time as zero hours", async () => {
+    const user = userEvent.setup({ delay: null });
+    renderStrip("code-create", {
+      "code-create": {
+        statusLabel: "진행 중",
+        avgDurationHours: 0,
+        recentLabel: "구현 작업",
+      },
+    });
+
+    await user.hover(screen.getByTestId("stage-card-active"));
+
+    const minimap = await screen.findByTestId("stage-minimap", undefined, { timeout: 1000 });
+    expect(minimap).toHaveTextContent("평균 시간");
+    expect(minimap).toHaveTextContent("--");
+    expect(minimap).not.toHaveTextContent("0h");
+    expect(minimap).not.toHaveTextContent("0.0h");
+  });
 });

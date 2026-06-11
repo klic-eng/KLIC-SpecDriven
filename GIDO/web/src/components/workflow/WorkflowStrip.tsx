@@ -218,7 +218,7 @@ function statusColor(statusLabel: string): string {
 }
 
 function formatStageHours(value?: number): string {
-  if (typeof value !== "number") return "—";
-  if (!Number.isFinite(value)) return "—";
+  if (typeof value !== "number") return "--";
+  if (!Number.isFinite(value) || value <= 0) return "--";
   return `${Number.isInteger(value) ? value : value.toFixed(1)}h`;
 }

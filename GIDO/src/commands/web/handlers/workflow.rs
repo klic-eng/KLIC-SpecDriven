@@ -153,7 +153,7 @@ fn compute_workflow_metrics() -> WorkflowMetricsResponse {
         total_workflows: specs.len() as u32,
         active_tasks: count_open_tasks(&specs),
         completion_rate,
-        avg_duration_hours: 2.4,
+        avg_duration_hours: 0.0,
     }
 }
 
@@ -179,7 +179,7 @@ fn compute_workflow_pipeline() -> WorkflowPipelineResponse {
                 id: id.to_string(),
                 name: name.to_string(),
                 spec_count: count,
-                avg_duration_hours: default_duration_for_stage(id),
+                avg_duration_hours: 0.0,
             }
         })
         .collect();
@@ -199,7 +199,7 @@ fn compute_workflow_items() -> WorkflowItemsResponse {
                 stage,
                 assignee: read_spec_owner(&spec.id).unwrap_or_default(),
                 status: spec.status.clone(),
-                duration_hours: 2.0,
+                duration_hours: 0.0,
             }
         })
         .collect();
@@ -252,21 +252,6 @@ fn status_to_stage(status: &str) -> String {
         "approved" => "code-create".to_string(),
         "implemented" => "code-ship".to_string(),
         _ => "brainstorm".to_string(),
-    }
-}
-
-fn default_duration_for_stage(stage: &str) -> f64 {
-    match stage {
-        "brainstorm" => 0.5,
-        "spec-new" => 1.2,
-        "validate" => 0.8,
-        "code-create" => 4.0,
-        "analyze-gap" => 1.2,
-        "code-review" => 2.0,
-        "quality-check" => 0.5,
-        "gate-check" => 0.4,
-        "code-ship" => 0.3,
-        _ => 1.0,
     }
 }
 
@@ -531,7 +516,7 @@ mod tests {
             total_workflows: 10,
             active_tasks: 3,
             completion_rate: 85.5,
-            avg_duration_hours: 2.4,
+            avg_duration_hours: 0.0,
         };
         let json = serde_json::to_string(&r).unwrap();
         assert!(json.contains("total_workflows"));
@@ -549,12 +534,26 @@ mod tests {
     }
 
     #[test]
+    fn test_workflow_durations_are_unavailable_until_measured() {
+        let metrics = compute_workflow_metrics();
+        let pipeline = compute_workflow_pipeline();
+        let items = compute_workflow_items();
+
+        assert_eq!(metrics.avg_duration_hours, 0.0);
+        assert!(pipeline
+            .stages
+            .iter()
+            .all(|stage| stage.avg_duration_hours == 0.0));
+        assert!(items.items.iter().all(|item| item.duration_hours == 0.0));
+    }
+
+    #[test]
     fn test_pipeline_stage_serializes() {
         let s = PipelineStage {
             id: "brainstorm".to_string(),
             name: "Brainstorm".to_string(),
             spec_count: 5,
-            avg_duration_hours: 0.5,
+            avg_duration_hours: 0.0,
         };
         let json = serde_json::to_string(&s).unwrap();
         assert!(json.contains("spec_count"));
@@ -618,14 +617,6 @@ mod tests {
         assert_eq!(status_to_stage("approved"), "code-create");
         assert_eq!(status_to_stage("implemented"), "code-ship");
         assert_eq!(status_to_stage("unknown"), "brainstorm");
-    }
-
-    #[test]
-    fn test_default_duration_for_stage() {
-        assert_eq!(default_duration_for_stage("brainstorm"), 0.5);
-        assert_eq!(default_duration_for_stage("code-create"), 4.0);
-        assert_eq!(default_duration_for_stage("quality-check"), 0.5);
-        assert_eq!(default_duration_for_stage("code-ship"), 0.3);
     }
 
     #[test]
