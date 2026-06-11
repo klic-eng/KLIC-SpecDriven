@@ -27,7 +27,7 @@ impl MemoryDomainManager {
         min_occurrences: usize,
         min_confidence: f64,
     ) -> Result<MemoryDomain, String> {
-        let domain_dir = self.base_dir.join("domains").join(name);
+        let domain_dir = memory_domain_path(&self.base_dir, name)?;
         std::fs::create_dir_all(&domain_dir).map_err(|e| e.to_string())?;
         std::fs::create_dir_all(domain_dir.join("skills")).map_err(|e| e.to_string())?;
         std::fs::create_dir_all(domain_dir.join("rules")).map_err(|e| e.to_string())?;
@@ -84,7 +84,7 @@ impl MemoryDomainManager {
     }
 
     pub fn load(&self, name: &str) -> Result<MemoryDomain, String> {
-        let domain_dir = self.base_dir.join("domains").join(name);
+        let domain_dir = memory_domain_path(&self.base_dir, name)?;
         let config_path = domain_dir.join("config.toml");
         let content = std::fs::read_to_string(&config_path)
             .map_err(|e| format!("Cannot read {}: {}", config_path.display(), e))?;
@@ -118,6 +118,26 @@ impl MemoryDomainManager {
         domains.sort_by(|a, b| a.name.cmp(&b.name));
         Ok(domains)
     }
+}
+
+pub(crate) fn validate_memory_path_segment(value: &str, label: &str) -> Result<(), String> {
+    if value.is_empty()
+        || value == "."
+        || value == ".."
+        || value.contains('/')
+        || value.contains('\\')
+        || value.contains("..")
+        || value.chars().any(char::is_control)
+    {
+        return Err(format!("Invalid {}: {}", label, value));
+    }
+
+    Ok(())
+}
+
+fn memory_domain_path(base_dir: &Path, name: &str) -> Result<PathBuf, String> {
+    validate_memory_path_segment(name, "memory domain")?;
+    Ok(base_dir.join("domains").join(name))
 }
 
 fn path_file_name_string(path: &Path) -> Option<String> {
@@ -198,6 +218,9 @@ pub fn migrate_to_domains(muse_dir: &Path) -> Result<(), String> {
                 let skill_name = filename
                     .trim_start_matches("muse:skill:")
                     .trim_end_matches(".md");
+                if validate_memory_path_segment(skill_name, "skill").is_err() {
+                    continue;
+                }
                 let target_dir = skills_dir.join("skills").join(skill_name);
                 std::fs::create_dir_all(&target_dir).map_err(|e| e.to_string())?;
                 let content = std::fs::read_to_string(entry.path()).map_err(|e| e.to_string())?;
@@ -290,6 +313,9 @@ fn copy_dir_recursive(src: &Path, dst: &Path) -> Result<(), String> {
 
 /// Promote a skill from a domain to plugin paths (local mirror + cache).
 pub fn promote_skill(muse_dir: &Path, domain: &str, skill_name: &str) -> Result<(), String> {
+    validate_memory_path_segment(domain, "memory domain")?;
+    validate_memory_path_segment(skill_name, "skill")?;
+
     let source = muse_dir
         .join("domains")
         .join(domain)
@@ -320,6 +346,9 @@ pub fn promote_skill(muse_dir: &Path, domain: &str, skill_name: &str) -> Result<
 
 /// Demote a skill by removing it from plugin paths.
 pub fn demote_skill(domain: &str, skill_name: &str) -> Result<(), String> {
+    validate_memory_path_segment(domain, "memory domain")?;
+    validate_memory_path_segment(skill_name, "skill")?;
+
     let target_key = format!("muse-{}", domain);
 
     let local = crate::gido_paths::muse_promotion_target_local(&target_key).join(skill_name);
@@ -341,9 +370,51 @@ pub fn demote_skill(domain: &str, skill_name: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tempfile::TempDir;
 
     #[test]
     fn path_file_name_string_skips_paths_without_file_name() {
         assert_eq!(path_file_name_string(Path::new("/")), None);
+    }
+
+    #[test]
+    fn memory_domain_manager_rejects_path_like_domain_names() {
+        let dir = TempDir::new().expect("temp dir");
+        let manager = MemoryDomainManager::new(dir.path().to_path_buf());
+
+        for name in [
+            "",
+            ".",
+            "..",
+            "../outside",
+            "nested/domain",
+            r"nested\domain",
+            "a..b",
+        ] {
+            assert!(manager.create(name, "desc", 3, 0.7).is_err());
+            assert!(manager.load(name).is_err());
+        }
+
+        assert!(!dir.path().join("outside").exists());
+    }
+
+    #[test]
+    fn promotion_rejects_path_like_domain_and_skill_names() {
+        let dir = TempDir::new().expect("temp dir");
+
+        for value in [
+            "",
+            ".",
+            "..",
+            "../outside",
+            "nested/value",
+            r"nested\value",
+            "a..b",
+        ] {
+            assert!(promote_skill(dir.path(), value, "skill").is_err());
+            assert!(promote_skill(dir.path(), "domain", value).is_err());
+            assert!(demote_skill(value, "skill").is_err());
+            assert!(demote_skill("domain", value).is_err());
+        }
     }
 }

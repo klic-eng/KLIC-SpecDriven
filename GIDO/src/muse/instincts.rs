@@ -270,6 +270,7 @@ impl InstinctStore {
 
     /// 메모리 도메인 전체 본능 목록
     pub fn list_all_for_domain(&self, memory_domain: &str) -> Result<Vec<Instinct>, String> {
+        crate::muse::memory_domain::validate_memory_path_segment(memory_domain, "memory domain")?;
         let instincts_file = crate::gido_paths::muse_instincts_file(memory_domain);
         let mut results = Vec::new();
         if instincts_file.exists() {
@@ -351,6 +352,24 @@ mod tests {
         }
 
         assert!(!base_dir.join("outside.json").exists());
+    }
+
+    #[test]
+    fn test_instinct_store_rejects_path_like_memory_domains() {
+        let temp_dir = TempDir::new().unwrap();
+        let store = InstinctStore::new(temp_dir.path());
+
+        for domain in [
+            "",
+            ".",
+            "..",
+            "../outside",
+            "nested/domain",
+            r"nested\domain",
+            "a..b",
+        ] {
+            assert!(store.list_all_for_domain(domain).is_err());
+        }
     }
 
     #[test]
