@@ -15,6 +15,7 @@ use colored::Colorize;
 use include_dir::{include_dir, Dir};
 use std::future::Future;
 use std::net::SocketAddr;
+use std::path::{Component, Path as FsPath, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use tower_http::cors::{Any, CorsLayer};
@@ -96,62 +97,66 @@ async fn static_handler(uri: Uri) -> Response {
 // .gido/prototypes/ 정적 파일 핸들러 (파일시스템에서 직접 서빙)
 async fn prototype_static_handler(Path(path): Path<String>) -> Response {
     let prototypes_dir = crate::gido_paths::prototypes_dir();
-    let file_path = prototypes_dir.join(&path);
-
-    // 디렉토리 트래버설 방지
-    match file_path.canonicalize() {
-        Ok(canonical) => {
-            if !canonical.starts_with(prototypes_dir.canonicalize().unwrap_or(prototypes_dir)) {
-                return StatusCode::FORBIDDEN.into_response();
-            }
-            if canonical.is_file() {
-                match std::fs::read(&canonical) {
-                    Ok(contents) => {
-                        let mime = mime_guess::from_path(&canonical).first_or_octet_stream();
-                        (
-                            [(header::CONTENT_TYPE, mime.as_ref().to_string())],
-                            contents,
-                        )
-                            .into_response()
-                    }
-                    Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
-                }
-            } else {
-                StatusCode::NOT_FOUND.into_response()
-            }
-        }
-        Err(_) => StatusCode::NOT_FOUND.into_response(),
-    }
+    filesystem_static_response(&prototypes_dir, &path)
 }
 
 // _vendor/ 정적 파일 핸들러 (프로토타입 공유 라이브러리)
 async fn vendor_static_handler(Path(path): Path<String>) -> Response {
     let vendor_dir = crate::gido_paths::prototypes_dir().join("_vendor");
-    let file_path = vendor_dir.join(&path);
+    filesystem_static_response(&vendor_dir, &path)
+}
 
-    match file_path.canonicalize() {
-        Ok(canonical) => {
-            if !canonical.starts_with(vendor_dir.canonicalize().unwrap_or(vendor_dir)) {
-                return StatusCode::FORBIDDEN.into_response();
+fn filesystem_static_response(base_dir: &FsPath, path: &str) -> Response {
+    match safe_static_file_path(base_dir, path) {
+        Ok(canonical) => match std::fs::read(&canonical) {
+            Ok(contents) => {
+                let mime = mime_guess::from_path(&canonical).first_or_octet_stream();
+                (
+                    [(header::CONTENT_TYPE, mime.as_ref().to_string())],
+                    contents,
+                )
+                    .into_response()
             }
-            if canonical.is_file() {
-                match std::fs::read(&canonical) {
-                    Ok(contents) => {
-                        let mime = mime_guess::from_path(&canonical).first_or_octet_stream();
-                        (
-                            [(header::CONTENT_TYPE, mime.as_ref().to_string())],
-                            contents,
-                        )
-                            .into_response()
-                    }
-                    Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
-                }
-            } else {
-                StatusCode::NOT_FOUND.into_response()
-            }
-        }
-        Err(_) => StatusCode::NOT_FOUND.into_response(),
+            Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+        },
+        Err(status) => status.into_response(),
     }
+}
+
+fn safe_static_file_path(base_dir: &FsPath, path: &str) -> Result<PathBuf, StatusCode> {
+    let trimmed = path.trim_start_matches('/');
+    if trimmed.is_empty() || trimmed.contains('\\') {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    let relative = PathBuf::from(trimmed);
+    let mut has_normal_component = false;
+    let safe = relative.components().all(|component| match component {
+        Component::Normal(_) => {
+            has_normal_component = true;
+            true
+        }
+        Component::CurDir => true,
+        _ => false,
+    });
+    if !safe || !has_normal_component {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    let base = base_dir.canonicalize().map_err(|_| StatusCode::NOT_FOUND)?;
+    let canonical = base_dir
+        .join(relative)
+        .canonicalize()
+        .map_err(|_| StatusCode::NOT_FOUND)?;
+
+    if !canonical.starts_with(base) {
+        return Err(StatusCode::FORBIDDEN);
+    }
+    if !canonical.is_file() {
+        return Err(StatusCode::NOT_FOUND);
+    }
+
+    Ok(canonical)
 }
 
 pub fn handle_web(action: WebAction) -> Result<(), String> {
@@ -868,5 +873,49 @@ mod tests {
 
         let message = result.unwrap_err();
         assert!(message.contains("handler unavailable"));
+    }
+
+    #[test]
+    fn safe_static_file_path_accepts_files_under_base_dir() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let file = dir.path().join("index.html");
+        std::fs::write(&file, "<h1>ok</h1>").expect("fixture file");
+
+        assert_eq!(
+            safe_static_file_path(dir.path(), "./index.html").expect("safe file"),
+            file.canonicalize().expect("canonical file")
+        );
+    }
+
+    #[test]
+    fn safe_static_file_path_rejects_traversal_paths() {
+        let dir = tempfile::tempdir().expect("temp dir");
+
+        for path in [
+            "",
+            "../secret.txt",
+            "nested/../../secret.txt",
+            r"nested\file.css",
+        ] {
+            assert_eq!(
+                safe_static_file_path(dir.path(), path),
+                Err(StatusCode::BAD_REQUEST)
+            );
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn safe_static_file_path_rejects_symlink_escape() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let outside = tempfile::tempdir().expect("outside dir");
+        let secret = outside.path().join("secret.txt");
+        std::fs::write(&secret, "secret").expect("outside file");
+        std::os::unix::fs::symlink(&secret, dir.path().join("link.txt")).expect("symlink");
+
+        assert_eq!(
+            safe_static_file_path(dir.path(), "link.txt"),
+            Err(StatusCode::FORBIDDEN)
+        );
     }
 }
