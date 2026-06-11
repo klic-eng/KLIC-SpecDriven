@@ -8,7 +8,7 @@ use std::path::Path;
 use std::sync::OnceLock;
 use walkdir::WalkDir;
 
-use super::helpers::{is_excluded_dir, normalize_path};
+use super::helpers::{is_excluded_dir, is_real_scan_path, is_real_walk_file, normalize_path};
 use super::types::{DependencyGraph, FileDependency};
 
 const RUST_IMPORT_PATTERN: &str = r#"(?:use|mod)\s+((?:crate|super|self)?(?:::\w+)+)"#;
@@ -83,15 +83,19 @@ pub fn handle_dependency_graph(
 pub fn build_dependency_graph(scan_path: &str, verbose: bool) -> Result<DependencyGraph, String> {
     let mut graph = DependencyGraph::default();
     let extensions = ["rs", "ts", "tsx", "js", "jsx", "py", "go"];
+    let scan_root = Path::new(scan_path);
+    if !is_real_scan_path(scan_root) {
+        return Ok(graph);
+    }
 
     // 1단계: 모든 파일 스캔
-    for entry in WalkDir::new(scan_path)
+    for entry in WalkDir::new(scan_root)
         .into_iter()
         .filter_entry(|e| !is_excluded_dir(e.path()))
         .filter_map(|e| e.ok())
     {
         let file_path = entry.path();
-        if !file_path.is_file() {
+        if !is_real_walk_file(&entry) {
             continue;
         }
 
@@ -272,5 +276,22 @@ mod tests {
         let err = compile_import_regex("(").unwrap_err();
 
         assert!(!err.to_string().is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn build_dependency_graph_skips_symlinked_source_files() {
+        let root = tempfile::tempdir().expect("scan root");
+        let outside = tempfile::NamedTempFile::new().expect("outside source");
+        std::fs::write(outside.path(), "use crate::secret;\npub fn leaked() {}\n")
+            .expect("outside content");
+        std::os::unix::fs::symlink(outside.path(), root.path().join("linked.rs"))
+            .expect("source symlink");
+
+        let graph =
+            build_dependency_graph(root.path().to_str().expect("root path"), false).unwrap();
+
+        assert!(graph.files.is_empty());
+        assert!(graph.edges.is_empty());
     }
 }

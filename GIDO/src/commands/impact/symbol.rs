@@ -3,9 +3,10 @@
 use colored::Colorize;
 use regex::Regex;
 use std::fs;
+use std::path::Path;
 use walkdir::WalkDir;
 
-use super::helpers::is_excluded_dir;
+use super::helpers::{is_excluded_dir, is_real_scan_path, is_real_walk_file};
 
 fn compile_symbol_usage_regex(symbol_name: &str) -> Result<Regex, regex::Error> {
     let usage_pattern = format!(r"\b{}\b", regex::escape(symbol_name));
@@ -35,6 +36,7 @@ pub fn handle_symbol_impact(
     let mut usages: Vec<(String, usize)> = Vec::new();
 
     let extensions = ["rs", "ts", "tsx", "js", "jsx", "py", "go", "java"];
+    let scan_root = Path::new(scan_path);
 
     // 정의 패턴
     let def_patterns = [
@@ -53,44 +55,46 @@ pub fn handle_symbol_impact(
     let usage_re = compile_symbol_usage_regex(symbol_name)
         .map_err(|e| format!("심볼 검색 정규식 생성 실패: {}", e))?;
 
-    for entry in WalkDir::new(scan_path)
-        .into_iter()
-        .filter_entry(|e| !is_excluded_dir(e.path()))
-        .filter_map(|e| e.ok())
-    {
-        let file_path = entry.path();
-        if !file_path.is_file() {
-            continue;
-        }
+    if is_real_scan_path(scan_root) {
+        for entry in WalkDir::new(scan_root)
+            .into_iter()
+            .filter_entry(|e| !is_excluded_dir(e.path()))
+            .filter_map(|e| e.ok())
+        {
+            let file_path = entry.path();
+            if !is_real_walk_file(&entry) {
+                continue;
+            }
 
-        let ext = file_path.extension().and_then(|e| e.to_str()).unwrap_or("");
-        if !extensions.contains(&ext) {
-            continue;
-        }
+            let ext = file_path.extension().and_then(|e| e.to_str()).unwrap_or("");
+            if !extensions.contains(&ext) {
+                continue;
+            }
 
-        if let Ok(content) = fs::read_to_string(file_path) {
-            let path_str = file_path.display().to_string();
+            if let Ok(content) = fs::read_to_string(file_path) {
+                let path_str = file_path.display().to_string();
 
-            // 정의 검색
-            for pattern in &def_patterns {
-                if let Ok(re) = Regex::new(pattern) {
-                    for (line_num, line) in content.lines().enumerate() {
-                        if re.is_match(line) {
-                            definitions.push((path_str.clone(), line_num + 1));
+                // 정의 검색
+                for pattern in &def_patterns {
+                    if let Ok(re) = Regex::new(pattern) {
+                        for (line_num, line) in content.lines().enumerate() {
+                            if re.is_match(line) {
+                                definitions.push((path_str.clone(), line_num + 1));
+                            }
                         }
                     }
                 }
-            }
 
-            // 사용 검색
-            for (line_num, line) in content.lines().enumerate() {
-                if usage_re.is_match(line) {
-                    // 정의가 아닌 경우만
-                    let is_def = def_patterns
-                        .iter()
-                        .any(|p| Regex::new(p).map(|re| re.is_match(line)).unwrap_or(false));
-                    if !is_def {
-                        usages.push((path_str.clone(), line_num + 1));
+                // 사용 검색
+                for (line_num, line) in content.lines().enumerate() {
+                    if usage_re.is_match(line) {
+                        // 정의가 아닌 경우만
+                        let is_def = def_patterns
+                            .iter()
+                            .any(|p| Regex::new(p).map(|re| re.is_match(line)).unwrap_or(false));
+                        if !is_def {
+                            usages.push((path_str.clone(), line_num + 1));
+                        }
                     }
                 }
             }

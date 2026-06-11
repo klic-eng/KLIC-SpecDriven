@@ -5,7 +5,7 @@ use std::fs;
 use std::path::Path;
 
 use super::graph::{build_dependency_graph, extract_imports};
-use super::helpers::normalize_path;
+use super::helpers::{is_real_file_path, normalize_path, path_exists_no_follow};
 use super::types::DependencyGraph;
 
 /// 파일 변경 영향 분석 핸들러
@@ -21,8 +21,11 @@ pub fn handle_file_impact(file_path: &str, reverse: bool, verbose: bool) -> Resu
     );
 
     let path = Path::new(file_path);
-    if !path.exists() {
+    if !path_exists_no_follow(path) {
         return Err(format!("파일이 존재하지 않습니다: {}", file_path));
+    }
+    if !is_real_file_path(path) {
+        return Err(format!("파일이 실제 파일이 아닙니다: {}", file_path));
     }
 
     println!("\n  {} 파일: {}", "📄".cyan(), file_path);

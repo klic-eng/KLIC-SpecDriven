@@ -4,7 +4,7 @@ use colored::Colorize;
 use regex::Regex;
 use std::fs;
 use std::path::Path;
-use walkdir::WalkDir;
+use walkdir::{DirEntry, WalkDir};
 
 use super::types::ImpactAnalysis;
 
@@ -36,6 +36,29 @@ pub fn normalize_path(path: &str) -> String {
     path.replace("\\", "/")
 }
 
+pub fn path_exists_no_follow(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+pub fn is_real_file_path(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+pub fn is_real_scan_path(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| {
+            let file_type = metadata.file_type();
+            file_type.is_file() || file_type.is_dir()
+        })
+        .unwrap_or(false)
+}
+
+pub fn is_real_walk_file(entry: &DirEntry) -> bool {
+    entry.file_type().is_file()
+}
+
 /// 키워드로 소스 파일 스캔
 pub fn scan_for_keywords(
     scan_path: &str,
@@ -44,7 +67,7 @@ pub fn scan_for_keywords(
     verbose: bool,
 ) -> Result<(), String> {
     let path = Path::new(scan_path);
-    if !path.exists() {
+    if !is_real_scan_path(path) {
         return Ok(());
     }
 
@@ -56,7 +79,7 @@ pub fn scan_for_keywords(
         .filter_map(|e| e.ok())
     {
         let file_path = entry.path();
-        if !file_path.is_file() {
+        if !is_real_walk_file(&entry) {
             continue;
         }
 
@@ -228,5 +251,37 @@ pub fn generate_recommendations(analysis: &mut ImpactAnalysis) {
         analysis
             .recommendations
             .push("높은 위험도: PR 리뷰 및 스테이징 테스트를 권장합니다.".to_string());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn scan_for_keywords_skips_symlinked_source_files() {
+        let root = tempfile::tempdir().expect("scan root");
+        let outside = tempfile::NamedTempFile::new().expect("outside source");
+        std::fs::write(
+            outside.path(),
+            "pub fn authenticate_user() { println!(\"auth token\"); }",
+        )
+        .expect("outside content");
+        std::os::unix::fs::symlink(outside.path(), root.path().join("linked.rs"))
+            .expect("source symlink");
+
+        let mut analysis = ImpactAnalysis::default();
+        scan_for_keywords(
+            root.path().to_str().expect("root path"),
+            &[String::from("auth")],
+            &mut analysis,
+            false,
+        )
+        .expect("scan succeeds");
+
+        assert!(analysis.direct_files.is_empty());
+        assert!(analysis.indirect_files.is_empty());
+        assert!(analysis.affected_functions.is_empty());
     }
 }
