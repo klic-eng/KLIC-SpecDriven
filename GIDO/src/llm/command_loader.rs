@@ -5,6 +5,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 /// 명령어 정의
@@ -88,12 +89,7 @@ impl CommandLoader {
     pub fn load(&self, command: &str) -> Result<CommandDefinition, String> {
         let path = safe_command_path(&self.base_path, command)?;
 
-        if !path.exists() {
-            return Err(format!("Command '{}' not found at {:?}", command, path));
-        }
-
-        let content =
-            fs::read_to_string(&path).map_err(|e| format!("Failed to read command file: {}", e))?;
+        let content = read_real_command_file(&path, command)?;
 
         CommandDefinition::parse(command, &content)
     }
@@ -105,6 +101,9 @@ impl CommandLoader {
         if let Ok(entries) = fs::read_dir(&self.base_path) {
             for entry in entries.filter_map(|e| e.ok()) {
                 let path = entry.path();
+                if !entry.file_type().is_ok_and(|file_type| file_type.is_file()) {
+                    continue;
+                }
                 if path.extension().is_some_and(|ext| ext == "md") {
                     if let Some(name) = path.file_stem().and_then(|s| s.to_str()) {
                         // index.md는 제외 (인덱스 파일)
@@ -130,9 +129,31 @@ impl CommandLoader {
     /// 명령어 존재 여부 확인
     pub fn exists(&self, command: &str) -> bool {
         safe_command_path(&self.base_path, command)
-            .map(|path| path.exists())
+            .map(|path| is_real_file(&path))
             .unwrap_or(false)
     }
+}
+
+fn read_real_command_file(path: &Path, command: &str) -> Result<String, String> {
+    match path.symlink_metadata() {
+        Ok(_) if is_real_file(path) => {
+            fs::read_to_string(path).map_err(|e| format!("Failed to read command file: {}", e))
+        }
+        Ok(_) => Err(format!(
+            "Command path is not a real file: {}",
+            path.display()
+        )),
+        Err(e) if e.kind() == ErrorKind::NotFound => {
+            Err(format!("Command '{}' not found at {:?}", command, path))
+        }
+        Err(e) => Err(format!("Failed to check command file: {}", e)),
+    }
+}
+
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
 }
 
 fn safe_command_path(base_path: &Path, command: &str) -> Result<PathBuf, String> {
@@ -244,5 +265,21 @@ Just a simple command without frontmatter.
             .expect_err("unsafe command should be rejected");
 
         assert!(err.contains("Unsafe command name"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn load_rejects_symlinked_command_file() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside file");
+        std::fs::write(outside.path(), "# Outside\n\nsecret").unwrap();
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("leak.md")).unwrap();
+        let loader = CommandLoader::new(dir.path());
+
+        let err = loader
+            .load("leak")
+            .expect_err("symlinked command should be rejected");
+
+        assert!(err.contains("not a real file"));
     }
 }
