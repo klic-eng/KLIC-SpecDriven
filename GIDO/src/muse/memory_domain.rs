@@ -28,9 +28,9 @@ impl MemoryDomainManager {
         min_confidence: f64,
     ) -> Result<MemoryDomain, String> {
         let domain_dir = memory_domain_path(&self.base_dir, name)?;
-        std::fs::create_dir_all(&domain_dir).map_err(|e| e.to_string())?;
-        std::fs::create_dir_all(domain_dir.join("skills")).map_err(|e| e.to_string())?;
-        std::fs::create_dir_all(domain_dir.join("rules")).map_err(|e| e.to_string())?;
+        ensure_real_dir(&domain_dir)?;
+        ensure_real_dir(&domain_dir.join("skills"))?;
+        ensure_real_dir(&domain_dir.join("rules"))?;
 
         let config = DomainConfigFile {
             version: 1,
@@ -50,7 +50,7 @@ impl MemoryDomainManager {
         };
 
         let toml_str = toml::to_string_pretty(&config).map_err(|e| e.to_string())?;
-        std::fs::write(domain_dir.join("config.toml"), toml_str).map_err(|e| e.to_string())?;
+        write_file_no_follow(&domain_dir.join("config.toml"), toml_str)?;
 
         // Create empty data files (only if they don't exist, for idempotency)
         for file in &[
@@ -60,8 +60,10 @@ impl MemoryDomainManager {
             "proposals.jsonl",
         ] {
             let path = domain_dir.join(file);
-            if !path.exists() {
-                std::fs::write(&path, "").map_err(|e| e.to_string())?;
+            if !path_exists_no_follow(&path) {
+                write_file_no_follow(&path, "")?;
+            } else if !is_real_file(&path) {
+                return Err(format!("Data path is not a real file: {}", path.display()));
             }
         }
 
@@ -72,7 +74,7 @@ impl MemoryDomainManager {
             chrono::Utc::now().format("%Y-%m-%d"),
             description
         );
-        std::fs::write(domain_dir.join("memory.md"), memory_content).map_err(|e| e.to_string())?;
+        write_file_no_follow(&domain_dir.join("memory.md"), memory_content)?;
 
         Ok(MemoryDomain {
             name: name.to_string(),
@@ -168,6 +170,33 @@ fn is_real_dir(path: &Path) -> bool {
     path.symlink_metadata()
         .map(|metadata| metadata.file_type().is_dir())
         .unwrap_or(false)
+}
+
+fn ensure_real_dir(path: &Path) -> Result<(), String> {
+    if path_exists_no_follow(path) {
+        if is_real_dir(path) {
+            return Ok(());
+        }
+        return Err(format!("Path is not a real directory: {}", path.display()));
+    }
+
+    if let Some(parent) = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
+        ensure_real_dir(parent)?;
+    }
+    std::fs::create_dir(path).map_err(|e| e.to_string())
+}
+
+fn write_file_no_follow(path: &Path, content: impl AsRef<[u8]>) -> Result<(), String> {
+    if path_exists_no_follow(path) && !is_real_file(path) {
+        return Err(format!("Path is not a real file: {}", path.display()));
+    }
+    if let Some(parent) = path.parent() {
+        ensure_real_dir(parent)?;
+    }
+    std::fs::write(path, content).map_err(|e| e.to_string())
 }
 
 // === Migration functions ===
@@ -494,5 +523,19 @@ sync_on_promote = true
         let manager = MemoryDomainManager::new(dir.path().to_path_buf());
 
         assert!(manager.list().unwrap().is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn create_rejects_symlinked_domain_dir() {
+        let dir = TempDir::new().expect("temp dir");
+        let outside = TempDir::new().expect("outside domain");
+        let domains_dir = dir.path().join("domains");
+        std::fs::create_dir_all(&domains_dir).unwrap();
+        std::os::unix::fs::symlink(outside.path(), domains_dir.join("linked")).unwrap();
+        let manager = MemoryDomainManager::new(dir.path().to_path_buf());
+
+        assert!(manager.create("linked", "desc", 1, 0.5).is_err());
+        assert!(!outside.path().join("config.toml").exists());
     }
 }
