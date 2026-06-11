@@ -76,6 +76,10 @@ impl PreconditionGate {
         let mut empty_patterns = Vec::new();
 
         for pattern in scope {
+            if let Err(message) = validate_scope_pattern(pattern) {
+                return CheckResult::fail("scope_files", &message);
+            }
+
             let full_pattern = dir.join(pattern).to_string_lossy().to_string();
             match glob::glob(&full_pattern) {
                 Ok(paths) => {
@@ -159,6 +163,26 @@ impl PreconditionGate {
     }
 }
 
+fn validate_scope_pattern(pattern: &str) -> Result<(), String> {
+    let trimmed = pattern.trim();
+    if trimmed.is_empty() {
+        return Err("scope 패턴이 비어있음".to_string());
+    }
+    if trimmed.contains("..") {
+        return Err(format!(
+            "scope 패턴에 상위 디렉토리 참조 금지: '{}'",
+            pattern
+        ));
+    }
+    if trimmed.contains('\\') || Path::new(trimmed).is_absolute() {
+        return Err(format!(
+            "scope 패턴은 프로젝트 상대 경로여야 함: '{}'",
+            pattern
+        ));
+    }
+    Ok(())
+}
+
 fn run_command_with_timeout(cmd: &str, timeout_seconds: u64) -> Result<String, String> {
     use std::sync::mpsc;
     use std::thread;
@@ -229,6 +253,20 @@ mod tests {
         git_ops::safe_add(&[std::path::PathBuf::from("initial.txt")], p).unwrap();
         git_ops::safe_commit("init", p).unwrap();
         dir
+    }
+
+    #[test]
+    fn check_scope_files_exist_rejects_parent_patterns() {
+        let root = tempfile::tempdir().unwrap();
+        let project = root.path().join("project");
+        fs::create_dir_all(&project).unwrap();
+        fs::write(root.path().join("outside.rs"), "fn outside() {}").unwrap();
+
+        let result =
+            PreconditionGate::check_scope_files_exist(&["../outside.rs".to_string()], &project);
+
+        assert!(!result.passed);
+        assert!(result.message.contains("상위 디렉토리"));
     }
 
     #[test]
