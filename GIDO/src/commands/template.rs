@@ -14,6 +14,8 @@ use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::commands::spec::helpers::safe_spec_dir_path;
+
 /// Template 액션
 #[derive(Subcommand, Clone)]
 pub enum TemplateAction {
@@ -163,6 +165,20 @@ fn get_sample_dirs(template_dir: &Path) -> Result<Vec<String>, String> {
     Ok(samples)
 }
 
+fn safe_template_sample_dir(base: &Path, sample_name: &str) -> Result<PathBuf, String> {
+    safe_spec_dir_path(base, sample_name)
+        .map_err(|_| format!("유효하지 않은 샘플 템플릿 이름입니다: {}", sample_name))
+}
+
+fn template_sample_names(template_dir: &Path, name: Option<&str>) -> Result<Vec<String>, String> {
+    if let Some(sample_name) = name {
+        safe_template_sample_dir(template_dir, sample_name)?;
+        Ok(vec![sample_name.to_string()])
+    } else {
+        get_sample_dirs(template_dir)
+    }
+}
+
 /// 프론트매터 파싱
 /// 템플릿 형식: # Title\n\n---\nyaml\n---\nbody
 /// Windows(\r\n)와 Unix(\n) 줄바꿈 모두 지원
@@ -220,7 +236,17 @@ fn extract_requirements_structure(yaml: &str) -> Option<Vec<String>> {
 
 /// 동기화 상태 확인
 fn check_sync_status(template_dir: &Path, sample_name: &str, main_template: &str) -> SyncStatus {
-    let sample_path = template_dir.join(sample_name).join(main_template);
+    let sample_path = match safe_template_sample_dir(template_dir, sample_name) {
+        Ok(path) => path.join(main_template),
+        Err(e) => {
+            return SyncStatus {
+                template_name: sample_name.to_string(),
+                file_name: main_template.to_string(),
+                status: SyncState::Error,
+                details: vec![e],
+            };
+        }
+    };
     let main_path = template_dir.join(main_template);
 
     if !sample_path.exists() {
@@ -312,11 +338,7 @@ fn handle_sync(name: Option<&str>, dry_run: bool, verbose: bool) -> Result<(), S
     );
 
     let main_templates = get_main_templates(&template_dir);
-    let samples = if let Some(n) = name {
-        vec![n.to_string()]
-    } else {
-        get_sample_dirs(&template_dir)?
-    };
+    let samples = template_sample_names(&template_dir, name)?;
 
     if samples.is_empty() {
         println!("\n  {} 샘플 템플릿이 없습니다.", "ℹ️".blue());
@@ -440,7 +462,7 @@ fn apply_sync(
     main_template: &str,
     issues: &[String],
 ) -> Result<(), String> {
-    let sample_path = template_dir.join(sample_name).join(main_template);
+    let sample_path = safe_template_sample_dir(template_dir, sample_name)?.join(main_template);
     let main_path = template_dir.join(main_template);
 
     let mut sample_content =
@@ -518,11 +540,7 @@ fn handle_check(name: Option<&str>, json: bool) -> Result<(), String> {
 
     let template_dir = find_template_dir()?;
     let main_templates = get_main_templates(&template_dir);
-    let samples = if let Some(n) = name {
-        vec![n.to_string()]
-    } else {
-        get_sample_dirs(&template_dir)?
-    };
+    let samples = template_sample_names(&template_dir, name)?;
 
     let mut all_status: Vec<SyncStatus> = Vec::new();
 
@@ -681,11 +699,7 @@ fn handle_export(
     }
 
     let main_templates = get_main_templates(&template_dir);
-    let samples = if let Some(n) = name {
-        vec![n.to_string()]
-    } else {
-        get_sample_dirs(&template_dir)?
-    };
+    let samples = template_sample_names(&template_dir, name)?;
 
     println!("  {} 소스: {}", "📁".cyan(), template_dir.display());
     println!("  {} 대상: {}", "📤".cyan(), output_path.display());
@@ -743,8 +757,8 @@ fn handle_export(
         println!("  {}", "─".repeat(40));
 
         for sample in &samples {
-            let sample_src = template_dir.join(sample);
-            let sample_dst = output_path.join(sample);
+            let sample_src = safe_template_sample_dir(&template_dir, sample)?;
+            let sample_dst = safe_template_sample_dir(&output_path, sample)?;
 
             // 샘플 디렉토리 생성
             if !sample_dst.exists() {
@@ -805,4 +819,18 @@ fn handle_export(
     );
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn safe_template_sample_dir_rejects_traversal_names() {
+        let dir = tempfile::tempdir().unwrap();
+
+        for sample_name in ["", "../outside", "sample/../../outside", "/tmp/outside"] {
+            assert!(safe_template_sample_dir(dir.path(), sample_name).is_err());
+        }
+    }
 }
