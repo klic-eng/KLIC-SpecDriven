@@ -646,7 +646,7 @@ fn stage(name: &str, active: bool, progress: u8, detail: String) -> EngineDashbo
     EngineDashboardStage {
         name: name.to_string(),
         status: if active { "active" } else { "pending" }.to_string(),
-        progress: progress.min(100),
+        progress: if active { progress.min(100) } else { 0 },
         detail,
     }
 }
@@ -1035,6 +1035,17 @@ mod tests {
         assert_eq!(ratio_percent(0, 0), 0);
         assert_eq!(ratio_percent(1, 4), 25);
         assert_eq!(ratio_percent(6, 4), 100);
+    }
+
+    #[test]
+    fn test_pending_stage_has_zero_progress() {
+        let pending = stage("Preview", false, 68, "0개 실행 가능".to_string());
+        assert_eq!(pending.status, "pending");
+        assert_eq!(pending.progress, 0);
+
+        let active = stage("Preview", true, 68, "1개 실행 가능".to_string());
+        assert_eq!(active.status, "active");
+        assert_eq!(active.progress, 68);
     }
 
     #[test]

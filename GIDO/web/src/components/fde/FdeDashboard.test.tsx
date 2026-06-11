@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FdeDashboard } from "./FdeDashboard";
@@ -35,13 +35,13 @@ function jsonResponse(body: unknown) {
   } as Response);
 }
 
-function renderDashboard() {
+function renderDashboard(dashboard: EngineDashboardResponse = DASHBOARD) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
-        <FdeDashboard dashboard={DASHBOARD} statusLabel="활성" />
+        <FdeDashboard dashboard={dashboard} statusLabel="활성" />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -102,5 +102,16 @@ describe("FdeDashboard backend wiring", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "공유 링크" }));
     await waitFor(() => expect(screen.getByText("프리뷰 링크 열기")).toBeTruthy());
+  });
+
+  it("does not invent a gate rate when variants are unavailable", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => jsonResponse({ prototypes: [], total: 0, prototypes_dir: "/tmp/.gido/prototypes" })));
+
+    renderDashboard({ ...DASHBOARD, headline_metrics: [], stages: [] });
+
+    const gateCard = screen.getByText("Gate 통과율").closest("div");
+    expect(gateCard).toBeTruthy();
+    expect(within(gateCard as HTMLElement).getByText("--")).toBeTruthy();
+    expect(screen.queryByText("36%")).toBeNull();
   });
 });

@@ -102,11 +102,7 @@ export function FdeDashboard({ dashboard, statusLabel, onRefresh }: FdeDashboard
   const readyTotal =
     prototypes.reduce((sum, proto) => sum + readyVariantCount(proto), 0) ||
     metricNumber(dashboard, "Ready");
-  const briefStage = stageProgress(dashboard, "Brief", briefTotal > 0 ? 100 : 35);
-  const designStage = stageProgress(dashboard, "Generate", variantTotal > 0 ? 85 : 48);
-  const previewStage = stageProgress(dashboard, "Preview", readyTotal > 0 ? 72 : 24);
-  const overallProgress = Math.round((briefStage + designStage + previewStage) / 3);
-  const gateRate = variantTotal > 0 ? Math.round((readyTotal / variantTotal) * 100) : overallProgress;
+  const gateRate = variantTotal > 0 ? `${Math.round((readyTotal / variantTotal) * 100)}%` : "--";
 
   return (
     <section
@@ -135,7 +131,7 @@ export function FdeDashboard({ dashboard, statusLabel, onRefresh }: FdeDashboard
           <KpiCard title="Variant 수" value={formatCount(variantTotal)} change="디자인 대안" />
           <KpiCard title="BRIEF 문서" value={formatCount(briefTotal)} change="요구/의도 문서" />
           <KpiCard title="Preview Ready" value={formatCount(readyTotal)} change="index.html 포함" />
-          <KpiCard title="Gate 통과율" value={`${gateRate}%`} change="검증 기준" />
+          <KpiCard title="Gate 통과율" value={gateRate} change="검증 기준" />
         </div>
 
         <div className="grid min-h-[820px] grid-cols-1 gap-6 lg:grid-cols-12">
@@ -1166,10 +1162,6 @@ function metricNumber(dashboard: EngineDashboardResponse, label: string): number
   if (!metric) return 0;
   const numeric = metric.value.replace(/[^\d.-]/g, "");
   return numeric ? Number(numeric) : 0;
-}
-
-function stageProgress(dashboard: EngineDashboardResponse, name: string, fallback: number): number {
-  return dashboard.stages.find((stage) => stage.name === name)?.progress ?? fallback;
 }
 
 function formatCount(value: number): string {
