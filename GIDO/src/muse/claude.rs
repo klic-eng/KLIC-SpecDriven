@@ -5,7 +5,7 @@
 pub mod hooks;
 
 use crate::muse::instincts::{Instinct, InstinctStore};
-use crate::muse::memvid_store::MuseStore;
+use crate::muse::memvid_store::{MemvidEntry, MuseStore};
 use crate::muse::scopes::ScopeRegistry;
 use anyhow::{Context, Result};
 use std::path::PathBuf;
@@ -174,14 +174,10 @@ Last Analysis: {}
             return Err(anyhow::anyhow!("Search query required"));
         }
 
-        let query = &args[0];
-        let _mode = args.get(1).map(|s| s.as_str()).unwrap_or("keyword");
+        let query = args.join(" ");
+        let results = self.search_store(&query).unwrap_or_default();
 
-        // TODO: Integrate with context search
-        Ok(format!(
-            "=== MUSE Search: {} ===\n\nSearch integration coming soon.\n",
-            query
-        ))
+        Ok(format_search_results(&query, &results))
     }
 
     /// 진화 명령
@@ -340,6 +336,15 @@ Last Analysis: {}
             .ok()
     }
 
+    fn search_store(&self, query: &str) -> Option<Vec<MemvidEntry>> {
+        let store = self.open_store_for_sync()?;
+        let runtime = tokio::runtime::Runtime::new().ok()?;
+
+        runtime
+            .block_on(async { store.search(query, 10, None, 200).await })
+            .ok()
+    }
+
     fn open_store_for_sync(&self) -> Option<MuseStore> {
         let memvid_path = self.base_path.join("knowledge.muse");
         if !memvid_path.exists() || tokio::runtime::Handle::try_current().is_ok() {
@@ -466,6 +471,26 @@ fn pattern_summary_from_value(value: &serde_json::Value) -> Option<PatternSummar
     })
 }
 
+fn format_search_results(query: &str, results: &[MemvidEntry]) -> String {
+    let mut output = format!("=== MUSE Search: {} ===\n\n", query);
+
+    if results.is_empty() {
+        output.push_str("No matching MUSE memories found.\n");
+        return output;
+    }
+
+    for result in results {
+        output.push_str(&format!(
+            "[{}] score: {:.2}\n{}\n\n",
+            result.uri,
+            result.score.unwrap_or(0.0),
+            result.text
+        ));
+    }
+
+    output
+}
+
 // Re-export from hooks module for convenience
 pub use hooks::SessionSummary;
 
@@ -513,5 +538,28 @@ mod tests {
         let value = serde_json::json!({"description": "missing id"});
 
         assert!(pattern_summary_from_value(&value).is_none());
+    }
+
+    #[test]
+    fn format_search_results_lists_entries() {
+        let mut entry = MemvidEntry::new(
+            1,
+            "gido://muse/pattern/1".to_string(),
+            "Use Result for fallible code".to_string(),
+        );
+        entry.score = Some(0.91);
+
+        let output = format_search_results("Result", &[entry]);
+
+        assert!(output.contains("=== MUSE Search: Result ==="));
+        assert!(output.contains("gido://muse/pattern/1"));
+        assert!(output.contains("score: 0.91"));
+    }
+
+    #[test]
+    fn format_search_results_handles_empty_results() {
+        let output = format_search_results("missing", &[]);
+
+        assert!(output.contains("No matching MUSE memories found."));
     }
 }
