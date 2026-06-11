@@ -37,6 +37,14 @@ pub fn safe_spec_dir_path(specs_dir: &Path, id: &str) -> Result<PathBuf, ()> {
     Ok(path)
 }
 
+fn is_real_file(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_file())
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_dir())
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // 스펙 디렉토리 관련
 // ═══════════════════════════════════════════════════════════════════════════
@@ -77,47 +85,53 @@ pub fn load_specs() -> Vec<SpecSummary> {
 pub fn collect_specs_recursive(base_dir: &Path, current_dir: &Path, specs: &mut Vec<SpecSummary>) {
     if let Ok(entries) = std::fs::read_dir(current_dir) {
         for entry in entries.flatten() {
-            let path = entry.path();
-            if path.is_dir() {
-                let req_path = path.join("requirements.md");
-
-                if req_path.exists() {
-                    // requirements.md가 있으면 스펙으로 인식
-                    // ID는 base_dir 기준 상대 경로 (예: edu-homepage-platform/phase-1-auth)
-                    let id = path
-                        .strip_prefix(base_dir)
-                        .map(|p| p.to_string_lossy().to_string().replace('\\', "/"))
-                        .unwrap_or_else(|_| entry.file_name().to_string_lossy().to_string());
-
-                    let content = std::fs::read_to_string(&req_path).unwrap_or_default();
-                    let (title, tier, status, priority, tags) = parse_spec_metadata(&content);
-                    let requirements = parse_requirements(&content);
-                    let req_counts = count_requirements(&requirements);
-
-                    // 스펙용 TRUST 5 품질 분석 수행
-                    let analyzer = SpecTrust10Analyzer::new(path.clone());
-                    let analysis = analyzer.analyze();
-                    let quality_score = analysis.overall_score();
-
-                    let (created_at, updated_at) = file_timestamps(&req_path);
-                    specs.push(SpecSummary {
-                        id,
-                        title,
-                        title_en: None,
-                        tier,
-                        status,
-                        priority,
-                        created_at,
-                        updated_at,
-                        tags,
-                        requirements: req_counts,
-                        quality_score,
-                    });
-                }
-
-                // 서브폴더도 계속 탐색 (스펙 내부의 서브 스펙도 찾기)
-                collect_specs_recursive(base_dir, &path, specs);
+            if !entry.file_type().is_ok_and(|file_type| file_type.is_dir()) {
+                continue;
             }
+
+            let path = entry.path();
+            if !is_real_dir(&path) {
+                continue;
+            }
+
+            let req_path = path.join("requirements.md");
+
+            if is_real_file(&req_path) {
+                // requirements.md가 있으면 스펙으로 인식
+                // ID는 base_dir 기준 상대 경로 (예: edu-homepage-platform/phase-1-auth)
+                let id = path
+                    .strip_prefix(base_dir)
+                    .map(|p| p.to_string_lossy().to_string().replace('\\', "/"))
+                    .unwrap_or_else(|_| entry.file_name().to_string_lossy().to_string());
+
+                let content = std::fs::read_to_string(&req_path).unwrap_or_default();
+                let (title, tier, status, priority, tags) = parse_spec_metadata(&content);
+                let requirements = parse_requirements(&content);
+                let req_counts = count_requirements(&requirements);
+
+                // 스펙용 TRUST 5 품질 분석 수행
+                let analyzer = SpecTrust10Analyzer::new(path.clone());
+                let analysis = analyzer.analyze();
+                let quality_score = analysis.overall_score();
+
+                let (created_at, updated_at) = file_timestamps(&req_path);
+                specs.push(SpecSummary {
+                    id,
+                    title,
+                    title_en: None,
+                    tier,
+                    status,
+                    priority,
+                    created_at,
+                    updated_at,
+                    tags,
+                    requirements: req_counts,
+                    quality_score,
+                });
+            }
+
+            // 서브폴더도 계속 탐색 (스펙 내부의 서브 스펙도 찾기)
+            collect_specs_recursive(base_dir, &path, specs);
         }
     }
 }
@@ -534,14 +548,15 @@ pub fn calculate_project_compliance_for_specs_dir(specs_dir: &Path) -> ProjectCo
     let mut total_warnings = 0u32;
 
     for entry in walkdir::WalkDir::new(specs_dir)
+        .follow_links(false)
         .max_depth(3)
         .into_iter()
         .filter_map(|e| e.ok())
     {
-        let path = entry.path();
-        if !path.is_file() {
+        if !entry.file_type().is_file() {
             continue;
         }
+        let path = entry.path();
         if path.file_name().and_then(|n| n.to_str()) != Some("requirements.md") {
             continue;
         }
@@ -612,5 +627,35 @@ mod tests {
             safe_spec_dir_path(base, "spec-a/phase-b").expect("phase id should be accepted"),
             base.join("spec-a").join("phase-b")
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn collect_specs_recursive_skips_symlinked_spec_dirs() {
+        let specs_dir = tempfile::tempdir().expect("specs dir");
+        let outside = tempfile::tempdir().expect("outside spec");
+        std::fs::write(
+            outside.path().join("requirements.md"),
+            "---\ntitle: \"Outside\"\n---\n\n## Requirements\n",
+        )
+        .expect("outside requirements");
+        std::os::unix::fs::symlink(outside.path(), specs_dir.path().join("outside"))
+            .expect("spec dir symlink");
+
+        let mut specs = Vec::new();
+        collect_specs_recursive(specs_dir.path(), specs_dir.path(), &mut specs);
+
+        assert!(specs.is_empty(), "symlinked spec dirs must not be loaded");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn is_real_file_rejects_symlinked_files() {
+        let dir = tempfile::tempdir().expect("dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside file");
+        let link = dir.path().join("requirements.md");
+        std::os::unix::fs::symlink(outside.path(), &link).expect("file symlink");
+
+        assert!(!is_real_file(&link));
     }
 }
