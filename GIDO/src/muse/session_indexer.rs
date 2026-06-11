@@ -30,15 +30,42 @@ pub struct SessionIndexer {
     index_dir: PathBuf,
 }
 
+fn safe_index_file_stem(value: &str, fallback: &str) -> String {
+    let mut stem = String::new();
+    let mut last_was_dash = false;
+
+    for ch in value.chars() {
+        if ch.is_ascii_alphanumeric() || ch == '_' || ch == '-' {
+            stem.push(ch.to_ascii_lowercase());
+            last_was_dash = false;
+        } else if !last_was_dash {
+            stem.push('-');
+            last_was_dash = true;
+        }
+
+        if stem.len() >= 96 {
+            break;
+        }
+    }
+
+    let stem = stem.trim_matches('-');
+    if stem.is_empty() {
+        fallback.to_string()
+    } else {
+        stem.to_string()
+    }
+}
+
 impl SessionIndexer {
     /// Creates a new indexer with default QMD config.
     pub fn new(project: &str) -> Self {
+        let project_key = safe_index_file_stem(project, "project");
         let index_dir = std::env::temp_dir()
             .join("gido-session-index")
-            .join(project);
+            .join(&project_key);
         Self {
             qmd: QmdClient::new(QmdConfig::default()),
-            collection: format!("sponte-sessions-{project}"),
+            collection: format!("sponte-sessions-{project_key}"),
             summaries: Vec::new(),
             index_dir,
         }
@@ -50,11 +77,8 @@ impl SessionIndexer {
         let doc = serde_json::to_string_pretty(&summary)
             .map_err(|e| format!("serialize ExperimentSummary: {e}"))?;
         let _ = std::fs::create_dir_all(&self.index_dir);
-        let filename = format!(
-            "{}_R{}.json",
-            summary.session_id.replace('/', "_"),
-            summary.round
-        );
+        let session_key = safe_index_file_stem(&summary.session_id, "session");
+        let filename = format!("{}_R{}.json", session_key, summary.round);
         if let Err(e) = std::fs::write(self.index_dir.join(&filename), &doc) {
             eprintln!("  [session_indexer] write failed: {e}");
         }
@@ -195,6 +219,34 @@ mod tests {
         assert_eq!(r[0].round, 2);
         assert_eq!(r[2].round, 4);
         assert_eq!(idx.recent_summaries(100).len(), 5);
+    }
+
+    #[test]
+    fn test_indexer_sanitizes_project_path_component() {
+        let idx = SessionIndexer::new("../outside");
+
+        assert!(idx.index_dir.ends_with("outside"));
+        assert_eq!(idx.collection, "sponte-sessions-outside");
+    }
+
+    #[test]
+    fn test_index_experiment_sanitizes_session_filename() {
+        let mut idx = SessionIndexer::new("session-index-test");
+        let mut summary = mk(7, "keep", "h");
+        summary.session_id = "../outside".to_string();
+
+        idx.index_experiment(summary).unwrap();
+
+        let expected = idx.index_dir.join("outside_R7.json");
+        assert!(expected.exists());
+        assert!(!idx
+            .index_dir
+            .parent()
+            .unwrap()
+            .join("outside_R7.json")
+            .exists());
+
+        let _ = std::fs::remove_file(expected);
     }
 
     #[test]
