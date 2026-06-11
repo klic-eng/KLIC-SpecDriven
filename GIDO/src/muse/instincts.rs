@@ -152,6 +152,18 @@ fn safe_instinct_file_path(base_dir: &Path, id: &str) -> Result<std::path::PathB
     Ok(base_dir.join("personal").join(safe_instinct_file_name(id)?))
 }
 
+fn path_exists_no_follow(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok()
+}
+
+fn is_real_file(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_file())
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_dir())
+}
+
 impl InstinctStore {
     /// 새 저장소 생성
     pub fn new(base_dir: &Path) -> Self {
@@ -168,12 +180,10 @@ impl InstinctStore {
     /// 본능 저장
     pub fn save(&self, instinct: &Instinct) -> Result<(), String> {
         // personal 디렉토리
-        let personal_dir = self.base_dir.join("personal");
-        std::fs::create_dir_all(&personal_dir)
-            .map_err(|e| format!("Failed to create instincts dir: {}", e))?;
+        self.ensure_personal_dir()?;
 
         // 파일 경로
-        let file_path = safe_instinct_file_path(&self.base_dir, &instinct.id)?;
+        let file_path = self.writable_instinct_file_path(&instinct.id)?;
 
         // JSON 파일 저장
         let json = instinct.to_json()?;
@@ -183,12 +193,56 @@ impl InstinctStore {
 
     /// 본능 로드
     pub fn load(&self, id: &str) -> Result<Instinct, String> {
-        let file_path = safe_instinct_file_path(&self.base_dir, id)?;
+        let file_path = self.existing_instinct_file_path(id)?;
 
         let json = std::fs::read_to_string(&file_path)
             .map_err(|e| format!("Failed to read instinct file: {}", e))?;
 
         Instinct::from_json(&json)
+    }
+
+    fn ensure_personal_dir(&self) -> Result<std::path::PathBuf, String> {
+        let personal_dir = self.base_dir.join("personal");
+        std::fs::create_dir_all(&personal_dir)
+            .map_err(|e| format!("Failed to create instincts dir: {}", e))?;
+        if !is_real_dir(&personal_dir) {
+            return Err(format!(
+                "Instincts path is not a real directory: {}",
+                personal_dir.display()
+            ));
+        }
+
+        Ok(personal_dir)
+    }
+
+    fn existing_instinct_file_path(&self, id: &str) -> Result<std::path::PathBuf, String> {
+        let file_path = safe_instinct_file_path(&self.base_dir, id)?;
+        if !path_exists_no_follow(&file_path) {
+            return Err(format!(
+                "Instinct file does not exist: {}",
+                file_path.display()
+            ));
+        }
+        if !is_real_file(&file_path) {
+            return Err(format!(
+                "Instinct path is not a real file: {}",
+                file_path.display()
+            ));
+        }
+
+        Ok(file_path)
+    }
+
+    fn writable_instinct_file_path(&self, id: &str) -> Result<std::path::PathBuf, String> {
+        let file_path = safe_instinct_file_path(&self.base_dir, id)?;
+        if path_exists_no_follow(&file_path) && !is_real_file(&file_path) {
+            return Err(format!(
+                "Instinct path is not a real file: {}",
+                file_path.display()
+            ));
+        }
+
+        Ok(file_path)
     }
 
     /// 전체 본능 목록 (personal/*.json + instincts.jsonl + domains/*/instincts.jsonl)
@@ -197,11 +251,15 @@ impl InstinctStore {
 
         // 1. personal/*.json 파일에서 로드
         let personal_dir = self.base_dir.join("personal");
-        if personal_dir.exists() {
+        if is_real_dir(&personal_dir) {
             for entry in std::fs::read_dir(&personal_dir)
                 .map_err(|e| format!("Failed to read instincts dir: {}", e))?
             {
                 let entry = entry.map_err(|e| format!("Failed to read dir entry: {}", e))?;
+                if !entry.file_type().is_ok_and(|file_type| file_type.is_file()) {
+                    continue;
+                }
+
                 let path = entry.path();
 
                 if path.extension().and_then(|s| s.to_str()) == Some("json") {
@@ -218,18 +276,18 @@ impl InstinctStore {
 
         // 2. Legacy root instincts.jsonl 파일에서 로드
         let legacy_jsonl = parent.join("instincts.jsonl");
-        if legacy_jsonl.exists() {
+        if is_real_file(&legacy_jsonl) {
             self.load_jsonl_file(&legacy_jsonl, &mut instincts)?;
         }
 
         // 3. Scan domain directories: domains/*/instincts.jsonl
         let domains_dir = parent.join("domains");
-        if domains_dir.exists() {
+        if is_real_dir(&domains_dir) {
             if let Ok(entries) = std::fs::read_dir(&domains_dir) {
                 for entry in entries.flatten() {
                     if entry.file_type().is_ok_and(|t| t.is_dir()) {
                         let domain_jsonl = entry.path().join("instincts.jsonl");
-                        if domain_jsonl.exists() {
+                        if is_real_file(&domain_jsonl) {
                             self.load_jsonl_file(&domain_jsonl, &mut instincts)?;
                         }
                     }
@@ -247,6 +305,13 @@ impl InstinctStore {
         path: &std::path::Path,
         results: &mut Vec<Instinct>,
     ) -> Result<(), String> {
+        if !is_real_file(path) {
+            return Err(format!(
+                "Instincts JSONL is not a real file: {}",
+                path.display()
+            ));
+        }
+
         let content = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
         for line in content.lines() {
             let line = line.trim();
@@ -273,7 +338,7 @@ impl InstinctStore {
         crate::muse::memory_domain::validate_memory_path_segment(memory_domain, "memory domain")?;
         let instincts_file = crate::gido_paths::muse_instincts_file(memory_domain);
         let mut results = Vec::new();
-        if instincts_file.exists() {
+        if is_real_file(&instincts_file) {
             let content = std::fs::read_to_string(&instincts_file)
                 .map_err(|e| format!("Failed to read {}: {}", instincts_file.display(), e))?;
             for line in content.lines() {
@@ -293,7 +358,7 @@ impl InstinctStore {
 
     /// 본능 삭제
     pub fn delete(&self, id: &str) -> Result<(), String> {
-        let file_path = safe_instinct_file_path(&self.base_dir, id)?;
+        let file_path = self.existing_instinct_file_path(id)?;
 
         std::fs::remove_file(&file_path)
             .map_err(|e| format!("Failed to delete instinct file: {}", e))
@@ -352,6 +417,29 @@ mod tests {
         }
 
         assert!(!base_dir.join("outside.json").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn test_instinct_store_rejects_symlinked_personal_files() {
+        let temp_dir = TempDir::new().unwrap();
+        let base_dir = temp_dir.path().join("store");
+        let personal_dir = base_dir.join("personal");
+        std::fs::create_dir_all(&personal_dir).unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        std::os::unix::fs::symlink(outside.path(), personal_dir.join("lesson.json")).unwrap();
+
+        let store = InstinctStore::new(&base_dir);
+        let instinct = Instinct::new(
+            "lesson".to_string(),
+            "testing".to_string(),
+            "Write tests first".to_string(),
+            0.8,
+        );
+
+        assert!(store.save(&instinct).is_err());
+        assert!(store.load("lesson").is_err());
+        assert!(store.delete("lesson").is_err());
     }
 
     #[test]
