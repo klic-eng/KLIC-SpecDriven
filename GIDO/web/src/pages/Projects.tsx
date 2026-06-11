@@ -27,15 +27,6 @@ import { formatPercent } from "@/lib/number-format";
 import { buildProjectTeamMembers } from "@/lib/project-team";
 import { Guide } from "./Guide";
 
-// Fallback weekly data — replaced by timeline-derived data in ProjectsDashboard when API is available
-const FALLBACK_WEEKLY_DATA = [
-  { day: "Mon", completed: 3, created: 5 },
-  { day: "Tue", completed: 5, created: 2 },
-  { day: "Wed", completed: 2, created: 4 },
-  { day: "Thu", completed: 7, created: 3 },
-  { day: "Fri", completed: 4, created: 6 },
-];
-
 interface ProjectRow extends Record<string, unknown> {
   id: string;
   name: string;
@@ -192,14 +183,11 @@ function ProjectsDashboard() {
 
   const progressPct = total > 0 ? (completed / total) * 100 : 0;
 
-  // Derive bar chart data from timeline when available, otherwise use fallback
-  const weeklyData = timeline.months.length > 0
-    ? timeline.months.slice(-5).map((m) => ({
-        day: m.month.length >= 7 ? m.month.substring(5, 7) : m.month,
-        completed: m.task_count,
-        created: m.project_count,
-      }))
-    : FALLBACK_WEEKLY_DATA;
+  const weeklyData = timeline.months.slice(-5).map((m) => ({
+    day: m.month.length >= 7 ? m.month.substring(5, 7) : m.month,
+    completed: m.task_count,
+    created: m.project_count,
+  }));
   const teamMembers = buildProjectTeamMembers(projects.projects, metrics.active_members);
 
   return (

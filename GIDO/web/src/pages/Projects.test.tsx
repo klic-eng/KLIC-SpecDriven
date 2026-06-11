@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -49,6 +49,14 @@ describe("Projects view — full-shot", () => {
     renderWithRouter("/projects");
     expect(screen.getByText("주간 진행")).toBeTruthy();
     expect(screen.getByTestId("bar-chart-wrapper")).toBeTruthy();
+  });
+
+  it("does not render synthetic weekly progress when timeline data is empty", () => {
+    renderWithRouter("/projects");
+    const chart = screen.getByTestId("bar-chart-wrapper");
+    expect(within(chart).queryByText("Mon")).toBeNull();
+    expect(within(chart).queryByText("Tue")).toBeNull();
+    expect(within(chart).queryByText("Fri")).toBeNull();
   });
 
   it("renders LineChart for project timeline", () => {
