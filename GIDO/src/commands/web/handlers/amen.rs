@@ -4,6 +4,7 @@
 
 use axum::{http::StatusCode, response::Json};
 use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
 
 use super::super::helpers::{find_specs_dir, parse_spec_metadata};
 use crate::commands::amen::{
@@ -322,81 +323,103 @@ fn count_test_files(files: &[GeneratedFile]) -> u32 {
 }
 
 pub async fn amen_handler() -> Json<AmenResponse> {
-    // 데모 데이터
-    let generations = vec![
-        AmenGeneration {
-            id: "amen-001".to_string(),
-            spec_id: "web-dashboard".to_string(),
-            spec_title: "Web Dashboard".to_string(),
-            created_at: "2026-01-25 14:30".to_string(),
-            status: "success".to_string(),
-            files_generated: vec![
-                GeneratedFile {
-                    path: "src/pages/Dashboard.tsx".to_string(),
-                    lines: 120,
-                    file_type: "source".to_string(),
-                },
-                GeneratedFile {
-                    path: "src/pages/Dashboard.test.tsx".to_string(),
-                    lines: 85,
-                    file_type: "test".to_string(),
-                },
-            ],
-            tests_generated: 5,
-            tests_passed: 5,
-        },
-        AmenGeneration {
-            id: "amen-002".to_string(),
-            spec_id: "spec-export".to_string(),
-            spec_title: "Spec Export".to_string(),
-            created_at: "2026-01-25 10:15".to_string(),
-            status: "success".to_string(),
-            files_generated: vec![
-                GeneratedFile {
-                    path: "src/commands/export.rs".to_string(),
-                    lines: 200,
-                    file_type: "source".to_string(),
-                },
-                GeneratedFile {
-                    path: "tests/export_test.rs".to_string(),
-                    lines: 150,
-                    file_type: "test".to_string(),
-                },
-                GeneratedFile {
-                    path: "src/templates/export.toml".to_string(),
-                    lines: 30,
-                    file_type: "config".to_string(),
-                },
-            ],
-            tests_generated: 8,
-            tests_passed: 8,
-        },
-        AmenGeneration {
-            id: "amen-003".to_string(),
-            spec_id: "cli-cicd".to_string(),
-            spec_title: "CLI CI/CD".to_string(),
-            created_at: "2026-01-24 16:45".to_string(),
-            status: "partial".to_string(),
-            files_generated: vec![GeneratedFile {
-                path: ".github/workflows/ci.yml".to_string(),
-                lines: 80,
-                file_type: "config".to_string(),
-            }],
-            tests_generated: 3,
-            tests_passed: 2,
-        },
-    ];
+    let response = find_specs_dir()
+        .map(|specs_dir| amen_response_from_specs_dir(&specs_dir))
+        .unwrap_or_else(|| AmenResponse {
+            generations: Vec::new(),
+            total_generations: 0,
+            total_files_generated: 0,
+        });
+
+    Json(response)
+}
+
+fn amen_response_from_specs_dir(specs_dir: &Path) -> AmenResponse {
+    let mut req_paths = Vec::new();
+    collect_requirement_paths(specs_dir, specs_dir, &mut req_paths);
+    req_paths.sort();
+
+    let generations: Vec<AmenGeneration> = req_paths
+        .into_iter()
+        .map(|req_path| amen_generation_from_requirements(specs_dir, &req_path))
+        .collect();
 
     let total_files: u32 = generations
         .iter()
         .map(|g| g.files_generated.len() as u32)
         .sum();
 
-    Json(AmenResponse {
+    AmenResponse {
         total_generations: generations.len() as u32,
         total_files_generated: total_files,
         generations,
-    })
+    }
+}
+
+fn collect_requirement_paths(base_dir: &Path, current_dir: &Path, req_paths: &mut Vec<PathBuf>) {
+    let Ok(entries) = std::fs::read_dir(current_dir) else {
+        return;
+    };
+
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !path.is_dir() {
+            continue;
+        }
+
+        let req_path = path.join("requirements.md");
+        if req_path.is_file() {
+            req_paths.push(req_path);
+        }
+
+        if path != base_dir {
+            collect_requirement_paths(base_dir, &path, req_paths);
+        }
+    }
+}
+
+fn amen_generation_from_requirements(specs_dir: &Path, req_path: &Path) -> AmenGeneration {
+    let spec_dir = req_path.parent().unwrap_or(specs_dir);
+    let spec_id = spec_dir
+        .strip_prefix(specs_dir)
+        .map(|path| path.to_string_lossy().replace('\\', "/"))
+        .unwrap_or_else(|_| spec_dir.to_string_lossy().to_string());
+    let content = std::fs::read_to_string(req_path).unwrap_or_default();
+    let (title, ..) = parse_spec_metadata(&content);
+    let created_at = req_path
+        .metadata()
+        .and_then(|metadata| metadata.modified())
+        .map(|time| {
+            let local: chrono::DateTime<chrono::Local> = time.into();
+            local.format("%Y-%m-%d %H:%M").to_string()
+        })
+        .unwrap_or_else(|_| "-".to_string());
+
+    match create_web_generation_plan(&spec_id, req_path, "full") {
+        Ok(plan) => {
+            let files_generated = generated_files_from_plan(&plan);
+            AmenGeneration {
+                id: format!("plan-{}", spec_id.replace('/', "-")),
+                spec_id,
+                spec_title: title,
+                created_at,
+                status: "planned".to_string(),
+                tests_generated: count_test_files(&files_generated),
+                tests_passed: 0,
+                files_generated,
+            }
+        }
+        Err(_) => AmenGeneration {
+            id: format!("plan-{}", spec_id.replace('/', "-")),
+            spec_id,
+            spec_title: title,
+            created_at,
+            status: "plan_error".to_string(),
+            files_generated: Vec::new(),
+            tests_generated: 0,
+            tests_passed: 0,
+        },
+    }
 }
 
 #[cfg(test)]
@@ -450,5 +473,46 @@ mod tests {
             .expect_err("unknown mode should fail");
 
         assert!(err.contains("지원하지 않는 생성 모드"));
+    }
+
+    #[test]
+    fn amen_response_from_specs_dir_uses_real_specs_instead_of_demo_history() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let spec_dir = dir.path().join("auth-flow");
+        std::fs::create_dir_all(&spec_dir).expect("spec dir");
+        std::fs::write(
+            spec_dir.join("requirements.md"),
+            r#"---
+tier: "mvp"
+status: "approved"
+---
+# Auth Flow
+
+### G-SFR-AUTH-001: Login token
+WHEN 사용자가 로그인하면,
+THE SYSTEM MUST issue an API token response.
+"#,
+        )
+        .expect("requirements fixture");
+
+        let response = amen_response_from_specs_dir(dir.path());
+
+        assert_eq!(response.total_generations, 1);
+        assert!(response.total_files_generated >= 1);
+        let generation = response.generations.first().expect("generation");
+        assert_eq!(generation.id, "plan-auth-flow");
+        assert_eq!(generation.spec_id, "auth-flow");
+        assert_eq!(generation.spec_title, "Auth Flow");
+        assert_eq!(generation.status, "planned");
+        assert!(generation
+            .files_generated
+            .iter()
+            .any(|file| file.file_type == "test"));
+        assert!(generation
+            .files_generated
+            .iter()
+            .any(|file| file.file_type == "service"));
+        assert_ne!(generation.id, "amen-001");
+        assert_ne!(generation.spec_id, "web-dashboard");
     }
 }
