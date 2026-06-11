@@ -24,6 +24,7 @@ use gido::muse::memvid_store::MuseStore;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::fs;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 // -- Response types ---------------------------------------------------------
@@ -2014,14 +2015,53 @@ pub async fn browse_directory(
     use gido::gido_paths;
     use gido::muse::copula::config::browse_dir;
 
-    let base = q
-        .path
-        .as_deref()
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(gido_paths::project_root);
-
+    let project_root = gido_paths::project_root();
+    let base = safe_browse_base(&project_root, q.path.as_deref())?;
     let depth = q.depth.unwrap_or(2).min(4);
     Ok(Json(browse_dir(&base, depth)))
+}
+
+fn safe_browse_base(
+    project_root: &Path,
+    requested: Option<&str>,
+) -> Result<PathBuf, (StatusCode, String)> {
+    let root = project_root.canonicalize().map_err(|e| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Project root is not readable: {e}"),
+        )
+    })?;
+
+    let candidate = match requested.map(str::trim).filter(|path| !path.is_empty()) {
+        Some(path) => {
+            if path.contains('\\') {
+                return Err((
+                    StatusCode::BAD_REQUEST,
+                    "Browse path must use forward slashes".to_string(),
+                ));
+            }
+            let path = PathBuf::from(path);
+            if path.is_absolute() {
+                path
+            } else {
+                project_root.join(path)
+            }
+        }
+        None => project_root.to_path_buf(),
+    };
+
+    let canonical = candidate
+        .canonicalize()
+        .map_err(|_| (StatusCode::NOT_FOUND, "Browse path not found".to_string()))?;
+
+    if canonical.starts_with(&root) {
+        Ok(canonical)
+    } else {
+        Err((
+            StatusCode::BAD_REQUEST,
+            "Browse path must stay inside the project root".to_string(),
+        ))
+    }
 }
 
 fn parse_language(s: &str) -> Option<gido::muse::copula::config::SourceLanguage> {
@@ -2079,6 +2119,42 @@ mod tests {
             edge_type,
             ..make_edge(id, "a", "b")
         }
+    }
+
+    #[test]
+    fn test_safe_browse_base_accepts_project_relative_paths() {
+        let root = tempfile::tempdir().expect("root tempdir");
+        let src = root.path().join("src");
+        std::fs::create_dir_all(&src).expect("src dir");
+
+        assert_eq!(
+            safe_browse_base(root.path(), Some("src")).expect("safe browse path"),
+            src.canonicalize().expect("canonical src")
+        );
+    }
+
+    #[test]
+    fn test_safe_browse_base_rejects_paths_outside_project() {
+        let root = tempfile::tempdir().expect("root tempdir");
+        let outside = tempfile::tempdir().expect("outside tempdir");
+
+        let outside_err =
+            safe_browse_base(root.path(), Some(outside.path().to_string_lossy().as_ref()))
+                .expect_err("outside absolute path should fail");
+        assert_eq!(outside_err.0, StatusCode::BAD_REQUEST);
+
+        let parent_err =
+            safe_browse_base(root.path(), Some("..")).expect_err("parent path should fail");
+        assert_eq!(parent_err.0, StatusCode::BAD_REQUEST);
+    }
+
+    #[test]
+    fn test_safe_browse_base_rejects_backslash_paths() {
+        let root = tempfile::tempdir().expect("root tempdir");
+
+        let err =
+            safe_browse_base(root.path(), Some(r"src\main.rs")).expect_err("backslash path fails");
+        assert_eq!(err.0, StatusCode::BAD_REQUEST);
     }
 
     #[test]
