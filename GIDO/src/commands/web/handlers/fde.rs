@@ -120,6 +120,20 @@ fn fde_prototype_path(proto_dir: &FsPath, name: &str) -> Result<PathBuf, StatusC
     Ok(proto_dir.join(name))
 }
 
+fn existing_fde_prototype_path(proto_dir: &FsPath, name: &str) -> Result<PathBuf, StatusCode> {
+    if !is_real_dir(proto_dir) {
+        return Err(StatusCode::NOT_FOUND);
+    }
+
+    let target = fde_prototype_path(proto_dir, name)?;
+    if !is_real_dir(&target) {
+        return Err(StatusCode::NOT_FOUND);
+    }
+    ensure_child_path(proto_dir, &target)?;
+
+    Ok(target)
+}
+
 fn fde_variant_path(proto_dir: &FsPath, name: &str, variant: &str) -> Result<PathBuf, StatusCode> {
     let prototype_path = fde_prototype_path(proto_dir, name)?;
     if !is_fde_variant_name(variant) {
@@ -129,11 +143,91 @@ fn fde_variant_path(proto_dir: &FsPath, name: &str, variant: &str) -> Result<Pat
     Ok(prototype_path.join(variant))
 }
 
+fn existing_fde_variant_path(
+    proto_dir: &FsPath,
+    name: &str,
+    variant: &str,
+) -> Result<PathBuf, StatusCode> {
+    let prototype_path = existing_fde_prototype_path(proto_dir, name)?;
+    let variant_path = fde_variant_path(proto_dir, name, variant)?;
+    if !is_real_dir(&variant_path) {
+        return Err(StatusCode::NOT_FOUND);
+    }
+    ensure_child_path(&prototype_path, &variant_path)?;
+
+    Ok(variant_path)
+}
+
+fn existing_fde_brief_path(target_dir: &FsPath, brief: &str) -> Result<PathBuf, StatusCode> {
+    if !is_fde_brief_file_name(brief) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    let brief_path = target_dir.join(brief);
+    if !is_real_file(&brief_path) {
+        return Err(StatusCode::NOT_FOUND);
+    }
+    ensure_child_path(target_dir, &brief_path)?;
+
+    Ok(brief_path)
+}
+
+fn writable_fde_brief_path(target_dir: &FsPath, brief: &str) -> Result<PathBuf, StatusCode> {
+    if !is_fde_brief_file_name(brief) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    let brief_path = target_dir.join(brief);
+    if path_exists_no_follow(&brief_path) {
+        if !is_real_file(&brief_path) {
+            return Err(StatusCode::FORBIDDEN);
+        }
+        ensure_child_path(target_dir, &brief_path)?;
+    }
+
+    Ok(brief_path)
+}
+
+fn ensure_child_path(parent: &FsPath, child: &FsPath) -> Result<(), StatusCode> {
+    let parent = parent
+        .canonicalize()
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let child = child
+        .canonicalize()
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    if !child.starts_with(&parent) || child == parent {
+        return Err(StatusCode::FORBIDDEN);
+    }
+
+    Ok(())
+}
+
+fn path_exists_no_follow(path: &FsPath) -> bool {
+    std::fs::symlink_metadata(path).is_ok()
+}
+
+fn is_real_dir(path: &FsPath) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_dir())
+}
+
+fn is_real_file(path: &FsPath) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_file())
+}
+
+fn entry_is_real_dir(entry: &std::fs::DirEntry) -> bool {
+    entry.file_type().is_ok_and(|file_type| file_type.is_dir())
+}
+
+fn entry_is_real_file(entry: &std::fs::DirEntry) -> bool {
+    entry.file_type().is_ok_and(|file_type| file_type.is_file())
+}
+
 /// 프로토타입 목록 조회
 pub async fn fde_list_handler() -> Result<Json<FdeListResponse>, StatusCode> {
     let proto_dir = gido_paths::prototypes_dir();
 
-    if !proto_dir.is_dir() {
+    if !is_real_dir(&proto_dir) {
         return Ok(Json(FdeListResponse {
             prototypes: vec![],
             total: 0,
@@ -147,7 +241,7 @@ pub async fn fde_list_handler() -> Result<Json<FdeListResponse>, StatusCode> {
 
     for entry in entries.flatten() {
         let path = entry.path();
-        if !path.is_dir() {
+        if !entry_is_real_dir(&entry) {
             continue;
         }
         let name = entry.file_name().to_string_lossy().to_string();
@@ -159,8 +253,8 @@ pub async fn fde_list_handler() -> Result<Json<FdeListResponse>, StatusCode> {
         if let Ok(sub_entries) = std::fs::read_dir(&path) {
             for sub in sub_entries.flatten() {
                 let sub_name = sub.file_name().to_string_lossy().to_string();
-                if is_fde_variant_name(&sub_name) && sub.path().is_dir() {
-                    let has_index = sub.path().join("index.html").exists();
+                if is_fde_variant_name(&sub_name) && entry_is_real_dir(&sub) {
+                    let has_index = is_real_file(&sub.path().join("index.html"));
                     variants.push(FdeVariant {
                         preview_url: preview_url(&name, &sub_name, has_index),
                         id: sub_name,
@@ -209,11 +303,7 @@ pub async fn fde_export_handler(
     Path(name): Path<String>,
 ) -> Result<Json<FdeExportResponse>, StatusCode> {
     let proto_dir = gido_paths::prototypes_dir();
-    let target = fde_prototype_path(&proto_dir, &name)?;
-
-    if !target.is_dir() {
-        return Err(StatusCode::NOT_FOUND);
-    }
+    let target = existing_fde_prototype_path(&proto_dir, &name)?;
 
     let variants = collect_variants(&name, &target);
     let briefs = collect_briefs(&target);
@@ -242,11 +332,7 @@ pub async fn fde_design_tokens_handler(
     Path(name): Path<String>,
 ) -> Result<Json<FdeDesignTokensResponse>, StatusCode> {
     let proto_dir = gido_paths::prototypes_dir();
-    let target = fde_prototype_path(&proto_dir, &name)?;
-
-    if !target.is_dir() {
-        return Err(StatusCode::NOT_FOUND);
-    }
+    let target = existing_fde_prototype_path(&proto_dir, &name)?;
 
     let candidates = [
         target.join("design-tokens.json"),
@@ -255,7 +341,7 @@ pub async fn fde_design_tokens_handler(
     ];
 
     for candidate in candidates {
-        if candidate.is_file() {
+        if is_real_file(&candidate) {
             let content = std::fs::read_to_string(&candidate)
                 .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
             let tokens: serde_json::Value =
@@ -298,11 +384,7 @@ pub async fn fde_share_handler(
     Path(name): Path<String>,
 ) -> Result<Json<FdeShareResponse>, StatusCode> {
     let proto_dir = gido_paths::prototypes_dir();
-    let target = fde_prototype_path(&proto_dir, &name)?;
-
-    if !target.is_dir() {
-        return Err(StatusCode::NOT_FOUND);
-    }
+    let target = existing_fde_prototype_path(&proto_dir, &name)?;
 
     let url = collect_variants(&name, &target)
         .into_iter()
@@ -332,12 +414,8 @@ pub async fn fde_brief_handler(
     }
 
     let proto_dir = gido_paths::prototypes_dir();
-    let target_dir = fde_prototype_path(&proto_dir, &name)?;
-    let brief_path = target_dir.join(&brief);
-
-    if !brief_path.exists() {
-        return Err(StatusCode::NOT_FOUND);
-    }
+    let target_dir = existing_fde_prototype_path(&proto_dir, &name)?;
+    let brief_path = existing_fde_brief_path(&target_dir, &brief)?;
 
     let content =
         std::fs::read_to_string(&brief_path).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
@@ -361,7 +439,11 @@ pub async fn fde_create_handler(
     let proto_dir = gido_paths::prototypes_dir();
     let target = fde_prototype_path(&proto_dir, &name)?;
 
-    if target.exists() {
+    if path_exists_no_follow(&proto_dir) && !is_real_dir(&proto_dir) {
+        return Err(StatusCode::FORBIDDEN);
+    }
+
+    if path_exists_no_follow(&target) {
         return Err(StatusCode::CONFLICT);
     }
 
@@ -382,21 +464,7 @@ pub async fn fde_delete_handler(
     Path(name): Path<String>,
 ) -> Result<Json<FdeMessageResponse>, StatusCode> {
     let proto_dir = gido_paths::prototypes_dir();
-    let target = fde_prototype_path(&proto_dir, &name)?;
-
-    if !target.is_dir() {
-        return Err(StatusCode::NOT_FOUND);
-    }
-
-    // 안전 검사: prototypes 디렉토리 하위인지 확인
-    if let (Ok(canonical), Ok(parent_canonical)) = (target.canonicalize(), proto_dir.canonicalize())
-    {
-        if !canonical.starts_with(&parent_canonical) || canonical == parent_canonical {
-            return Err(StatusCode::FORBIDDEN);
-        }
-    } else {
-        return Err(StatusCode::INTERNAL_SERVER_ERROR);
-    }
+    let target = existing_fde_prototype_path(&proto_dir, &name)?;
 
     std::fs::remove_dir_all(&target).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
@@ -416,13 +484,10 @@ pub async fn fde_rename_handler(
     }
 
     let proto_dir = gido_paths::prototypes_dir();
-    let source = fde_prototype_path(&proto_dir, &name)?;
+    let source = existing_fde_prototype_path(&proto_dir, &name)?;
     let dest = fde_prototype_path(&proto_dir, &new_name)?;
 
-    if !source.is_dir() {
-        return Err(StatusCode::NOT_FOUND);
-    }
-    if dest.exists() {
+    if path_exists_no_follow(&dest) {
         return Err(StatusCode::CONFLICT);
     }
 
@@ -443,13 +508,9 @@ pub async fn fde_brief_save_handler(
     }
 
     let proto_dir = gido_paths::prototypes_dir();
-    let target_dir = fde_prototype_path(&proto_dir, &name)?;
+    let target_dir = existing_fde_prototype_path(&proto_dir, &name)?;
 
-    if !target_dir.is_dir() {
-        return Err(StatusCode::NOT_FOUND);
-    }
-
-    let brief_path = target_dir.join(&brief);
+    let brief_path = writable_fde_brief_path(&target_dir, &brief)?;
     std::fs::write(&brief_path, &req.content).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     Ok(Json(FdeMessageResponse {
@@ -466,12 +527,8 @@ pub async fn fde_brief_delete_handler(
     }
 
     let proto_dir = gido_paths::prototypes_dir();
-    let target_dir = fde_prototype_path(&proto_dir, &name)?;
-    let brief_path = target_dir.join(&brief);
-
-    if !brief_path.is_file() {
-        return Err(StatusCode::NOT_FOUND);
-    }
+    let target_dir = existing_fde_prototype_path(&proto_dir, &name)?;
+    let brief_path = existing_fde_brief_path(&target_dir, &brief)?;
 
     std::fs::remove_file(&brief_path).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
@@ -489,11 +546,7 @@ pub async fn fde_variant_delete_handler(
     }
 
     let proto_dir = gido_paths::prototypes_dir();
-    let variant_path = fde_variant_path(&proto_dir, &name, &variant)?;
-
-    if !variant_path.is_dir() {
-        return Err(StatusCode::NOT_FOUND);
-    }
+    let variant_path = existing_fde_variant_path(&proto_dir, &name, &variant)?;
 
     std::fs::remove_dir_all(&variant_path).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
@@ -516,8 +569,8 @@ fn collect_variants(name: &str, path: &std::path::Path) -> Vec<FdeVariant> {
     if let Ok(sub_entries) = std::fs::read_dir(path) {
         for sub in sub_entries.flatten() {
             let sub_name = sub.file_name().to_string_lossy().to_string();
-            if is_fde_variant_name(&sub_name) && sub.path().is_dir() {
-                let has_index = sub.path().join("index.html").exists();
+            if is_fde_variant_name(&sub_name) && entry_is_real_dir(&sub) {
+                let has_index = is_real_file(&sub.path().join("index.html"));
                 variants.push(FdeVariant {
                     preview_url: preview_url(name, &sub_name, has_index),
                     id: sub_name,
@@ -535,7 +588,7 @@ fn collect_briefs(path: &std::path::Path) -> Vec<String> {
     if let Ok(files) = std::fs::read_dir(path) {
         for f in files.flatten() {
             let fname = f.file_name().to_string_lossy().to_string();
-            if is_fde_brief_file_name(&fname) {
+            if is_fde_brief_file_name(&fname) && entry_is_real_file(&f) {
                 briefs.push(fname);
             }
         }
@@ -553,11 +606,11 @@ fn collect_export_files(path: &std::path::Path) -> Vec<String> {
     for entry in entries.flatten() {
         let child = entry.path();
         let name = entry.file_name().to_string_lossy().to_string();
-        if child.is_file() && (name.ends_with(".md") || name.ends_with(".json")) {
+        if entry_is_real_file(&entry) && (name.ends_with(".md") || name.ends_with(".json")) {
             files.push(name);
-        } else if child.is_dir() && is_fde_variant_name(&name) {
+        } else if entry_is_real_dir(&entry) && is_fde_variant_name(&name) {
             let index = child.join("index.html");
-            if index.is_file() {
+            if is_real_file(&index) {
                 files.push(format!("{}/index.html", name));
             }
         }
@@ -579,8 +632,9 @@ fn preview_url(name: &str, variant: &str, has_index: bool) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::{
+        collect_briefs, collect_export_files, collect_variants, existing_fde_prototype_path,
         fde_prototype_path, fde_variant_path, is_fde_brief_file_name, is_fde_prototype_name,
-        is_fde_variant_name, preview_url,
+        is_fde_variant_name, preview_url, writable_fde_brief_path,
     };
     use axum::http::StatusCode;
 
@@ -654,5 +708,59 @@ mod tests {
             Some("/.gido/prototypes/%EC%8B%9C%EB%8B%88%EC%96%B4%20%EC%9D%BC%EC%9E%90%EB%A6%AC%20%ED%94%8C%EB%9E%AB%ED%8F%BC/variant-a/index.html")
         );
         assert!(preview_url("sample", "variant-a", false).is_none());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn collect_briefs_and_export_files_ignore_symlinked_files() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside file");
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("BRIEF.md"))
+            .expect("brief symlink");
+
+        assert!(collect_briefs(dir.path()).is_empty());
+        assert!(collect_export_files(dir.path()).is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn collect_variants_and_export_files_ignore_symlinked_dirs() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let outside = tempfile::tempdir().expect("outside dir");
+        std::fs::write(outside.path().join("index.html"), "<h1>outside</h1>")
+            .expect("outside index");
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("variant-a"))
+            .expect("variant symlink");
+
+        assert!(collect_variants("proto", dir.path()).is_empty());
+        assert!(collect_export_files(dir.path()).is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn existing_prototype_path_rejects_symlinked_prototype_dirs() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let outside = tempfile::tempdir().expect("outside dir");
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("proto"))
+            .expect("prototype symlink");
+
+        assert_eq!(
+            existing_fde_prototype_path(dir.path(), "proto").expect_err("symlink rejected"),
+            StatusCode::NOT_FOUND
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn writable_brief_path_rejects_symlinked_existing_files() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside file");
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("BRIEF.md"))
+            .expect("brief symlink");
+
+        assert_eq!(
+            writable_fde_brief_path(dir.path(), "BRIEF.md").expect_err("symlink rejected"),
+            StatusCode::FORBIDDEN
+        );
     }
 }
