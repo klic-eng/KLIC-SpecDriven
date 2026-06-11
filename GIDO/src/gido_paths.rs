@@ -168,7 +168,7 @@ pub fn contracts_dir() -> PathBuf {
 
 /// Contract file: `.gido/contracts/{spec_id}.toml`
 pub fn contract_file(spec_id: &str) -> PathBuf {
-    contracts_dir().join(format!("{}.toml", spec_id))
+    contracts_dir().join(format!("{}.toml", safe_file_stem(spec_id, "contract")))
 }
 
 /// Changes directory: `.gido/changes/`
@@ -421,6 +421,32 @@ fn sanitize_id(id: &str) -> Result<&str, std::io::Error> {
     Ok(id)
 }
 
+fn safe_file_stem(value: &str, fallback: &str) -> String {
+    let mut stem = String::new();
+    let mut last_was_dash = false;
+
+    for ch in value.chars() {
+        if ch.is_ascii_alphanumeric() || ch == '_' || ch == '-' {
+            stem.push(ch.to_ascii_lowercase());
+            last_was_dash = false;
+        } else if !last_was_dash {
+            stem.push('-');
+            last_was_dash = true;
+        }
+
+        if stem.len() >= 96 {
+            break;
+        }
+    }
+
+    let stem = stem.trim_matches('-');
+    if stem.is_empty() {
+        fallback.to_string()
+    } else {
+        stem.to_string()
+    }
+}
+
 /// 플래닝 디렉토리
 pub fn planning_dir() -> PathBuf {
     gido_dir().join("planning")
@@ -521,5 +547,12 @@ mod tests {
             Some(gido.as_path()),
             "artifacts는 .gido/ 아래여야 함"
         );
+    }
+
+    #[test]
+    fn contract_file_sanitizes_spec_id_file_stem() {
+        assert!(contract_file("../outside").ends_with("outside.toml"));
+        assert!(contract_file("product/auth").ends_with("product-auth.toml"));
+        assert!(contract_file("스펙").ends_with("contract.toml"));
     }
 }
