@@ -19,7 +19,7 @@ export function CodeCreatePanel({ onTrigger }: WorkflowStagePanelProps) {
         items={[
           { label: "대기 스펙", value: String(specs.length), icon: "FileText" },
           { label: "평균 복잡도", value: specComplexity(specs), icon: "ListChecks" },
-          { label: "예상 소요", value: `${Math.max(specs.length * 4, 0)}h`, icon: "Clock" },
+          { label: "예상 소요", value: "--", icon: "Clock" },
           { label: "완료율", value: `${completion}%`, icon: "ShieldCheck" },
         ]}
       />

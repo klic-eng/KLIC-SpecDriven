@@ -18,7 +18,7 @@ export function CodeReviewPanel({ onTrigger }: WorkflowStagePanelProps) {
           { label: "리뷰 대기", value: String(specs.length), icon: "FileText" },
           { label: "평균 품질", value: `${avgQuality(specs)}점`, icon: "ShieldCheck" },
           { label: "오픈 태스크", value: String(openTasks), icon: "ListChecks" },
-          { label: "평균 소요", value: "2h", icon: "Clock" },
+          { label: "평균 소요", value: "--", icon: "Clock" },
         ]}
       />
 

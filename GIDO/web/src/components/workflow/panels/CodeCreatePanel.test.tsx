@@ -18,6 +18,15 @@ describe("CodeCreatePanel", () => {
     expect(screen.getByText("TDD 먼저: K-TDD-001 · 테스트 없이 머지 금지")).toBeTruthy();
   });
 
+  it("does not render synthetic implementation duration", () => {
+    vi.mocked(useSpecs).mockReturnValue({ data: { specs: [spec()], total: 1, filters: { tier: null, status: "approved", search: null } } } as never);
+    render(<CodeCreatePanel onTrigger={vi.fn()} />, { wrapper: MemoryRouter });
+
+    expect(screen.getByText("예상 소요")).toBeTruthy();
+    expect(screen.getByText("--")).toBeTruthy();
+    expect(screen.queryByText("4h")).toBeNull();
+  });
+
   it("renders empty state", () => {
     vi.mocked(useSpecs).mockReturnValue({ data: { specs: [], total: 0, filters: { tier: null, status: "approved", search: null } } } as never);
     render(<CodeCreatePanel onTrigger={vi.fn()} />, { wrapper: MemoryRouter });
