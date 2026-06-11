@@ -8,6 +8,7 @@ use axum::{
     response::Json,
 };
 use serde::Deserialize;
+use std::path::{Path as FsPath, PathBuf};
 use std::sync::Arc;
 
 use super::super::cache::ApiCache;
@@ -96,6 +97,94 @@ fn upsert_frontmatter_line(content: &str, key: &str, new_line: &str) -> String {
     format!("---\n{new_line}\n---\n\n{content}")
 }
 
+fn existing_spec_dir_path(specs_dir: &FsPath, id: &str) -> Result<PathBuf, StatusCode> {
+    let spec_dir = safe_spec_dir_path(specs_dir, id).map_err(|_| StatusCode::BAD_REQUEST)?;
+    if !path_exists_no_follow(&spec_dir) {
+        return Err(StatusCode::NOT_FOUND);
+    }
+    if !is_real_dir(&spec_dir) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    Ok(spec_dir)
+}
+
+fn new_spec_dir_path(specs_dir: &FsPath, id: &str) -> Result<PathBuf, StatusCode> {
+    let spec_dir = safe_spec_dir_path(specs_dir, id).map_err(|_| StatusCode::BAD_REQUEST)?;
+    if path_exists_no_follow(&spec_dir) {
+        return Err(StatusCode::CONFLICT);
+    }
+
+    Ok(spec_dir)
+}
+
+fn existing_spec_markdown_file_path(
+    spec_dir: &FsPath,
+    file_name: &str,
+) -> Result<Option<PathBuf>, StatusCode> {
+    if !is_real_dir(spec_dir) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    let path = spec_dir.join(file_name);
+    if !path_exists_no_follow(&path) {
+        return Ok(None);
+    }
+    if !is_real_file(&path) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    Ok(Some(path))
+}
+
+fn required_spec_markdown_file_path(
+    spec_dir: &FsPath,
+    file_name: &str,
+) -> Result<PathBuf, StatusCode> {
+    existing_spec_markdown_file_path(spec_dir, file_name)?.ok_or(StatusCode::NOT_FOUND)
+}
+
+fn writable_spec_markdown_file_path(
+    spec_dir: &FsPath,
+    file_name: &str,
+) -> Result<PathBuf, StatusCode> {
+    if !is_real_dir(spec_dir) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    let path = spec_dir.join(file_name);
+    if path_exists_no_follow(&path) && !is_real_file(&path) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+
+    Ok(path)
+}
+
+fn read_optional_spec_markdown(
+    spec_dir: &FsPath,
+    file_name: &str,
+) -> Result<Option<String>, StatusCode> {
+    let Some(path) = existing_spec_markdown_file_path(spec_dir, file_name)? else {
+        return Ok(None);
+    };
+
+    std::fs::read_to_string(path)
+        .map(Some)
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
+}
+
+fn path_exists_no_follow(path: &FsPath) -> bool {
+    std::fs::symlink_metadata(path).is_ok()
+}
+
+fn is_real_file(path: &FsPath) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_file())
+}
+
+fn is_real_dir(path: &FsPath) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_dir())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -140,6 +229,50 @@ mod tests {
         let updated = update_frontmatter_tags(content, &["api".to_string(), "auth".to_string()]);
 
         assert!(updated.contains("tags: [\"api\", \"auth\"]"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn existing_spec_dir_path_rejects_symlinked_spec_dirs() {
+        let specs_dir = tempfile::tempdir().expect("specs dir");
+        let outside = tempfile::tempdir().expect("outside spec");
+        std::os::unix::fs::symlink(outside.path(), specs_dir.path().join("auth"))
+            .expect("spec dir symlink");
+
+        assert_eq!(
+            existing_spec_dir_path(specs_dir.path(), "auth").expect_err("symlinked spec dir"),
+            StatusCode::BAD_REQUEST
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn existing_spec_markdown_file_path_rejects_symlinked_files() {
+        let spec_dir = tempfile::tempdir().expect("spec dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside file");
+        std::os::unix::fs::symlink(outside.path(), spec_dir.path().join("requirements.md"))
+            .expect("requirements symlink");
+
+        assert_eq!(
+            existing_spec_markdown_file_path(spec_dir.path(), "requirements.md")
+                .expect_err("symlinked requirements"),
+            StatusCode::BAD_REQUEST
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn writable_spec_markdown_file_path_rejects_symlinked_files() {
+        let spec_dir = tempfile::tempdir().expect("spec dir");
+        let outside = tempfile::NamedTempFile::new().expect("outside file");
+        std::os::unix::fs::symlink(outside.path(), spec_dir.path().join("design.md"))
+            .expect("design symlink");
+
+        assert_eq!(
+            writable_spec_markdown_file_path(spec_dir.path(), "design.md")
+                .expect_err("symlinked design file"),
+            StatusCode::BAD_REQUEST
+        );
     }
 }
 
@@ -296,27 +429,20 @@ pub async fn spec_detail_with_phase_handler(
 
 async fn get_spec_detail(id: &str) -> Result<Json<SpecDetail>, StatusCode> {
     let specs_dir = find_specs_dir().ok_or(StatusCode::NOT_FOUND)?;
-    let spec_dir = safe_spec_dir_path(&specs_dir, id).map_err(|_| StatusCode::BAD_REQUEST)?;
-
-    if !spec_dir.exists() {
-        return Err(StatusCode::NOT_FOUND);
-    }
+    let spec_dir = existing_spec_dir_path(&specs_dir, id)?;
 
     // requirements.md 읽기
-    let req_path = spec_dir.join("requirements.md");
-    let requirements_content = std::fs::read_to_string(&req_path).unwrap_or_default();
+    let requirements_content =
+        read_optional_spec_markdown(&spec_dir, "requirements.md")?.unwrap_or_default();
 
     // design.md 읽기 (있으면)
-    let design_path = spec_dir.join("design.md");
-    let design_content = std::fs::read_to_string(&design_path).ok();
+    let design_content = read_optional_spec_markdown(&spec_dir, "design.md")?;
 
     // tasks.md 읽기 (있으면)
-    let tasks_path = spec_dir.join("tasks.md");
-    let tasks_content = std::fs::read_to_string(&tasks_path).ok();
+    let tasks_content = read_optional_spec_markdown(&spec_dir, "tasks.md")?;
 
     // acceptance.md 읽기 (있으면)
-    let acceptance_path = spec_dir.join("acceptance.md");
-    let acceptance_content = std::fs::read_to_string(&acceptance_path).ok();
+    let acceptance_content = read_optional_spec_markdown(&spec_dir, "acceptance.md")?;
 
     // 메타데이터 파싱
     let (title, tier, status, priority, tags) = parse_spec_metadata(&requirements_content);
@@ -439,20 +565,23 @@ pub async fn create_spec_handler(
         }));
     }
 
-    let spec_dir =
-        safe_spec_dir_path(&specs_dir, &payload.id).map_err(|_| StatusCode::BAD_REQUEST)?;
-
-    // 이미 존재하는지 확인
-    if spec_dir.exists() {
-        return Ok(Json(SpecMutationResponse {
-            success: false,
-            spec_id: payload.id,
-            message: "동일한 ID의 스펙이 이미 존재합니다".to_string(),
-        }));
-    }
+    let spec_dir = match new_spec_dir_path(&specs_dir, &payload.id) {
+        Ok(path) => path,
+        Err(StatusCode::CONFLICT) => {
+            return Ok(Json(SpecMutationResponse {
+                success: false,
+                spec_id: payload.id,
+                message: "동일한 ID의 스펙이 이미 존재합니다".to_string(),
+            }));
+        }
+        Err(status) => return Err(status),
+    };
 
     // 디렉토리 생성
     std::fs::create_dir_all(&spec_dir).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    if !is_real_dir(&spec_dir) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
 
     // YAML frontmatter + requirements 내용 생성
     let tags_str = payload
@@ -490,7 +619,7 @@ updated_at: "{}"
     );
 
     // requirements.md 파일 작성
-    let req_path = spec_dir.join("requirements.md");
+    let req_path = writable_spec_markdown_file_path(&spec_dir, "requirements.md")?;
     std::fs::write(&req_path, content).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     Ok(Json(SpecMutationResponse {
@@ -505,15 +634,15 @@ pub async fn update_spec_handler(
     Json(payload): Json<UpdateSpecRequest>,
 ) -> Result<Json<SpecMutationResponse>, StatusCode> {
     let specs_dir = find_specs_dir().ok_or(StatusCode::NOT_FOUND)?;
-    let spec_dir = safe_spec_dir_path(&specs_dir, &id).map_err(|_| StatusCode::BAD_REQUEST)?;
-
-    if !spec_dir.exists() {
-        return Err(StatusCode::NOT_FOUND);
-    }
+    let spec_dir = existing_spec_dir_path(&specs_dir, &id)?;
 
     // requirements.md 읽기
-    let req_path = spec_dir.join("requirements.md");
-    let mut content = std::fs::read_to_string(&req_path).unwrap_or_default();
+    let req_path = writable_spec_markdown_file_path(&spec_dir, "requirements.md")?;
+    let mut content = if path_exists_no_follow(&req_path) {
+        std::fs::read_to_string(&req_path).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
+    } else {
+        String::new()
+    };
 
     // requirements_content 업데이트
     if let Some(new_content) = &payload.requirements_content {
@@ -558,14 +687,14 @@ pub async fn update_spec_handler(
 
     // design.md 업데이트
     if let Some(design_content) = &payload.design_content {
-        let design_path = spec_dir.join("design.md");
+        let design_path = writable_spec_markdown_file_path(&spec_dir, "design.md")?;
         std::fs::write(&design_path, design_content)
             .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     }
 
     // tasks.md 업데이트
     if let Some(tasks_content) = &payload.tasks_content {
-        let tasks_path = spec_dir.join("tasks.md");
+        let tasks_path = writable_spec_markdown_file_path(&spec_dir, "tasks.md")?;
         std::fs::write(&tasks_path, tasks_content)
             .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     }
@@ -581,7 +710,7 @@ pub async fn delete_spec_handler(
     Path(id): Path<String>,
 ) -> Result<Json<SpecMutationResponse>, StatusCode> {
     let specs_dir = find_specs_dir().ok_or(StatusCode::NOT_FOUND)?;
-    let spec_dir = safe_spec_dir_path(&specs_dir, &id).map_err(|_| StatusCode::BAD_REQUEST)?;
+    let spec_dir = existing_spec_dir_path(&specs_dir, &id)?;
 
     // 안전 검증: 정규화된 경로가 specs_dir 내에 있는지 확인
     let canonical_specs = specs_dir
@@ -598,12 +727,8 @@ pub async fn delete_spec_handler(
         return Err(StatusCode::BAD_REQUEST);
     }
 
-    if !spec_dir.exists() {
-        return Err(StatusCode::NOT_FOUND);
-    }
-
     // requirements.md가 있는 실제 스펙 디렉토리인지 확인
-    if !spec_dir.join("requirements.md").exists() {
+    if required_spec_markdown_file_path(&spec_dir, "requirements.md").is_err() {
         return Err(StatusCode::BAD_REQUEST);
     }
 
