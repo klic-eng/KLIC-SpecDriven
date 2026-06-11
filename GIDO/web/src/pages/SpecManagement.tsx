@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { createSpec } from "@/api/specs";
@@ -148,6 +148,10 @@ export default function SpecManagement() {
   const [authorFilter, setAuthorFilter] = useState(ALL_FILTER);
   const [tagFilter, setTagFilter] = useState(ALL_FILTER);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isCreatingSpec, setIsCreatingSpec] = useState(false);
+  const [newSpecId, setNewSpecId] = useState("");
+  const [newSpecTitle, setNewSpecTitle] = useState("");
   const routeSelectedId = id ?? querySpecId;
   const selected = specs.find((spec) => spec.id === routeSelectedId) ?? specs[0];
   const { data: selectedDetail } = useSpec(selected?.id ?? "");
@@ -262,6 +266,38 @@ export default function SpecManagement() {
   const handleSpecSelect = (specId: string) => {
     navigate(`/specs/${encodeURIComponent(specId)}`);
   };
+  const handleCreateSpec = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const specId = newSpecId.trim();
+    const title = newSpecTitle.trim();
+
+    if (!specId || !title) {
+      setActionMessage("스펙 ID와 제목을 입력하세요.");
+      return;
+    }
+
+    try {
+      setIsCreatingSpec(true);
+      setActionMessage(null);
+      await createSpec({
+        id: specId,
+        title,
+        tier: "mvp",
+        priority: "medium",
+        tags: [],
+        requirements_content: newSpecRequirementsContent(title),
+      });
+      await queryClient.invalidateQueries({ queryKey: ["specs"] });
+      setNewSpecId("");
+      setNewSpecTitle("");
+      setIsCreateOpen(false);
+      navigate(`/specs/${encodeURIComponent(specId)}`);
+    } catch (e) {
+      setActionMessage(`스펙 생성 실패: ${e instanceof Error ? e.message : "알 수 없는 오류"}`);
+    } finally {
+      setIsCreatingSpec(false);
+    }
+  };
 
   const sidebarSections = [
     {
@@ -360,26 +396,11 @@ export default function SpecManagement() {
             </button>
             <button
               type="button"
-              onClick={async () => {
-                const specId = prompt("새 스펙 ID (kebab-case, 예: user-auth):");
-                if (!specId) return;
-                const title = prompt("스펙 제목:");
-                if (!title) return;
-                try {
-                  setActionMessage(null);
-                  await createSpec({
-                    id: specId,
-                    title,
-                    tier: "mvp",
-                    priority: "medium",
-                    tags: [],
-                    requirements_content: newSpecRequirementsContent(title),
-                  });
-                  await queryClient.invalidateQueries({ queryKey: ["specs"] });
-                  navigate(`/specs/${encodeURIComponent(specId)}`);
-                } catch (e) {
-                  setActionMessage(`스펙 생성 실패: ${e instanceof Error ? e.message : "알 수 없는 오류"}`);
-                }
+              aria-controls="spec-create-panel"
+              aria-expanded={isCreateOpen}
+              onClick={() => {
+                setActionMessage(null);
+                setIsCreateOpen((open) => !open);
               }}
               className="px-3 py-2 rounded border text-xs font-semibold"
               style={{ borderColor: "var(--brand-primary)", backgroundColor: "var(--brand-primary)", color: "var(--bg-base)" }}
@@ -388,6 +409,63 @@ export default function SpecManagement() {
             </button>
           </div>
         </div>
+
+        {isCreateOpen && (
+          <section
+            id="spec-create-panel"
+            aria-label="새 스펙 생성"
+            className="rounded-lg border p-4"
+            style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
+          >
+            <form className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(180px,1fr)_minmax(220px,2fr)_auto] lg:items-end" onSubmit={handleCreateSpec}>
+              <label className="text-xs font-medium" htmlFor="new-spec-id" style={{ color: "var(--text-muted)" }}>
+                <span>스펙 ID</span>
+                <input
+                  id="new-spec-id"
+                  aria-label="새 스펙 ID"
+                  value={newSpecId}
+                  onChange={(event) => setNewSpecId(event.target.value)}
+                  placeholder="user-auth"
+                  className="mt-1 h-10 w-full rounded-md border px-3 text-sm"
+                  style={{ backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+                />
+              </label>
+              <label className="text-xs font-medium" htmlFor="new-spec-title" style={{ color: "var(--text-muted)" }}>
+                <span>제목</span>
+                <input
+                  id="new-spec-title"
+                  aria-label="새 스펙 제목"
+                  value={newSpecTitle}
+                  onChange={(event) => setNewSpecTitle(event.target.value)}
+                  placeholder="User Authentication"
+                  className="mt-1 h-10 w-full rounded-md border px-3 text-sm"
+                  style={{ backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+                />
+              </label>
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={isCreatingSpec}
+                  className="h-10 rounded-md border px-3 text-xs font-semibold disabled:opacity-60"
+                  style={{ borderColor: "var(--brand-primary)", backgroundColor: "var(--brand-primary)", color: "var(--bg-base)" }}
+                >
+                  {isCreatingSpec ? "생성 중" : "생성"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsCreateOpen(false);
+                    setActionMessage(null);
+                  }}
+                  className="h-10 rounded-md border px-3 text-xs"
+                  style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+                >
+                  취소
+                </button>
+              </div>
+            </form>
+          </section>
+        )}
 
         {actionMessage && (
           <div

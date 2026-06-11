@@ -152,17 +152,27 @@ describe("SpecManagement", () => {
 
   it("shows spec creation failures inline instead of using browser alert", async () => {
     const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => undefined);
-    vi.spyOn(window, "prompt")
-      .mockImplementationOnce(() => "new-spec")
-      .mockImplementationOnce(() => "New Spec");
+    const promptSpy = vi.spyOn(window, "prompt").mockImplementation(() => "unused");
     vi.mocked(createSpec).mockRejectedValueOnce(new Error("duplicate spec"));
 
     renderAt("/specs");
 
     await userEvent.click(screen.getByRole("button", { name: "+ 새 스펙 생성" }));
+    await userEvent.type(screen.getByLabelText("새 스펙 ID"), "new-spec");
+    await userEvent.type(screen.getByLabelText("새 스펙 제목"), "New Spec");
+    await userEvent.click(screen.getByRole("button", { name: "생성" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("스펙 생성 실패: duplicate spec");
     expect(alertSpy).not.toHaveBeenCalled();
+    expect(promptSpy).not.toHaveBeenCalled();
+    expect(createSpec).toHaveBeenCalledWith({
+      id: "new-spec",
+      title: "New Spec",
+      tier: "mvp",
+      priority: "medium",
+      tags: [],
+      requirements_content: newSpecRequirementsContent("New Spec"),
+    });
   });
 
   it("filters the spec table by search, tier, status, domain, and tag", async () => {

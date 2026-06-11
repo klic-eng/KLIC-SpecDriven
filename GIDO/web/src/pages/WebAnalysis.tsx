@@ -33,14 +33,19 @@ const TABS: TabDefinition[] = [
 export default function WebAnalysis() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState(0);
+  const [analysisSpecId, setAnalysisSpecId] = useState("");
   const [analysisMessage, setAnalysisMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const { data: status } = useWebAnalysisStatus();
   const startAnalysis = useStartWebAnalysis();
   const ActivePanel = TABS[activeTab].Panel;
+  const selectedSpecId = status?.selected_spec?.trim() ?? "";
 
   async function handleStartAnalysis() {
-    const specId = status?.selected_spec || window.prompt("분석할 스펙 ID를 입력하세요.");
-    if (!specId) return;
+    const specId = selectedSpecId || analysisSpecId.trim();
+    if (!specId) {
+      setAnalysisMessage({ tone: "error", text: "웹 분석을 시작할 스펙 ID를 입력하세요." });
+      return;
+    }
 
     try {
       const result = await startAnalysis.mutateAsync(specId);
@@ -111,10 +116,31 @@ export default function WebAnalysis() {
       )}
 
       <section className="rounded-lg border px-4 py-3 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs" style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)", color: "var(--text-secondary)" }}>
-        <div>선택된 스펙: <strong style={{ color: "var(--text-primary)" }}>{status?.selected_spec ?? "-"}</strong></div>
+        <div>선택된 스펙: <strong style={{ color: "var(--text-primary)" }}>{selectedSpecId || "-"}</strong></div>
         <div>버전: <strong style={{ color: "var(--text-primary)" }}>{status?.version ?? "-"}</strong></div>
         <div>단계: <strong style={{ color: "var(--text-primary)" }}>{status?.stage ?? "-"}</strong></div>
       </section>
+
+      {!selectedSpecId && (
+        <section
+          aria-label="웹 분석 스펙 선택"
+          className="rounded-lg border px-4 py-3"
+          style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-default)" }}
+        >
+          <label className="block text-xs font-medium" htmlFor="web-analysis-spec-id" style={{ color: "var(--text-muted)" }}>
+            <span>스펙 ID</span>
+            <input
+              id="web-analysis-spec-id"
+              aria-label="웹 분석 스펙 ID"
+              value={analysisSpecId}
+              onChange={(event) => setAnalysisSpecId(event.target.value)}
+              placeholder="user-auth"
+              className="mt-1 h-10 w-full max-w-md rounded-md border px-3 text-sm"
+              style={{ backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+            />
+          </label>
+        </section>
+      )}
 
       <nav className="flex gap-2 overflow-x-auto" aria-label="Web analysis tabs">
         {TABS.map((tab, index) => (

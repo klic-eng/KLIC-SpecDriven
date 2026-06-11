@@ -7,6 +7,9 @@ import WebAnalysis from "./WebAnalysis";
 
 const mockNavigate = vi.fn();
 const mockMutateAsync = vi.fn();
+const mockStatusState = vi.hoisted(() => ({
+  data: { selected_spec: "G-SPEC-AUTH-001", version: "v2.1.0", stage: "screen-analysis" },
+}));
 
 vi.mock("react-router-dom", async () => {
   const actual = await vi.importActual<typeof import("react-router-dom")>("react-router-dom");
@@ -25,7 +28,7 @@ vi.mock("@/components/web-analysis/panels/PrototypesPanel", () => ({ PrototypesP
 vi.mock("@/components/web-analysis/panels/ReportPanel", () => ({ ReportPanel: () => <div>Report panel</div> }));
 
 vi.mock("@/hooks/useWebAnalysis", () => ({
-  useWebAnalysisStatus: () => ({ data: { selected_spec: "G-SPEC-AUTH-001", version: "v2.1.0", stage: "screen-analysis" } }),
+  useWebAnalysisStatus: () => ({ data: mockStatusState.data }),
   useStartWebAnalysis: () => ({ mutateAsync: mockMutateAsync, isPending: false }),
 }));
 
@@ -44,6 +47,7 @@ describe("WebAnalysis page", () => {
   afterEach(() => {
     mockNavigate.mockReset();
     mockMutateAsync.mockReset();
+    mockStatusState.data = { selected_spec: "G-SPEC-AUTH-001", version: "v2.1.0", stage: "screen-analysis" };
     vi.restoreAllMocks();
   });
 
@@ -62,6 +66,7 @@ describe("WebAnalysis page", () => {
 
   it("starts analysis through the backend mutation", async () => {
     const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => undefined);
+    const promptSpy = vi.spyOn(window, "prompt").mockImplementation(() => "unused");
     mockMutateAsync.mockResolvedValueOnce({ analysis_id: "web-analysis-current", status: "queued" });
     renderPage();
 
@@ -70,6 +75,21 @@ describe("WebAnalysis page", () => {
     await waitFor(() => expect(mockMutateAsync).toHaveBeenCalledWith("G-SPEC-AUTH-001"));
     expect(screen.getByRole("status")).toHaveTextContent("web-analysis-current");
     expect(alertSpy).not.toHaveBeenCalled();
+    expect(promptSpy).not.toHaveBeenCalled();
+  });
+
+  it("starts analysis from an inline spec id when status has no selected spec", async () => {
+    const promptSpy = vi.spyOn(window, "prompt").mockImplementation(() => "unused");
+    mockStatusState.data = { selected_spec: "", version: "", stage: "" };
+    mockMutateAsync.mockResolvedValueOnce({ analysis_id: "manual-analysis", status: "queued" });
+    renderPage();
+
+    fireEvent.change(screen.getByLabelText("웹 분석 스펙 ID"), { target: { value: "manual-spec" } });
+    fireEvent.click(screen.getByRole("button", { name: "+ 새 웹 분석" }));
+
+    await waitFor(() => expect(mockMutateAsync).toHaveBeenCalledWith("manual-spec"));
+    expect(screen.getByRole("status")).toHaveTextContent("manual-analysis");
+    expect(promptSpy).not.toHaveBeenCalled();
   });
 
   it("shows analysis start failures inline", async () => {
