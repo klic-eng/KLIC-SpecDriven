@@ -40,6 +40,9 @@ impl GenericSourceIndexer {
         let project_root = crate::gido_paths::project_root();
 
         for file_path in files {
+            if !is_real_file(file_path) {
+                continue;
+            }
             let content = match std::fs::read_to_string(file_path) {
                 Ok(c) => c,
                 Err(_) => continue,
@@ -329,6 +332,12 @@ impl GenericSourceIndexer {
     }
 }
 
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
 struct ParsedItem {
     name: String,
     kind: String,
@@ -395,5 +404,28 @@ class DataProcessor:
         assert_eq!(items[2].kind, "def");
         assert_eq!(items[2].name, "process");
         assert_eq!(items[1].kind, "class");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn index_files_skips_symlinked_files() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        let local = dir.path().join("local.rs");
+        let link = dir.path().join("linked.rs");
+        std::fs::write(&local, "pub fn local() {}").unwrap();
+        std::fs::write(outside.path(), "pub fn leaked() {}").unwrap();
+        std::os::unix::fs::symlink(outside.path(), &link).unwrap();
+        let source = ResolvedSource {
+            name: "test".to_string(),
+            absolute_path: dir.path().to_path_buf(),
+            relative_path: "src".to_string(),
+            language: SourceLanguage::Rust,
+        };
+
+        let (nodes, _) = GenericSourceIndexer::index_files(&[link, local], &source).unwrap();
+
+        assert_eq!(nodes.len(), 1);
+        assert!(nodes[0].label.contains("local"));
     }
 }
