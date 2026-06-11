@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useState } from 'react';
 import type { ReactNode } from 'react';
 import { parseJwt } from '../utils/jwt';
 
@@ -21,9 +21,11 @@ declare global {
 interface AuthContextType {
   isAuthenticated: boolean;
   user: google.accounts.oauth2.IdTokenResponse | null;
-  login: (response: google.accounts.oauth2.IdTokenResponse) => void;
+  authError: string | null;
+  login: (response: google.accounts.oauth2.IdTokenResponse) => boolean;
   logout: () => void;
   skipAuth: () => void; // 개발용 인증 건너뛰기
+  clearAuthError: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -57,48 +59,57 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     return null;
   });
+  const [authError, setAuthError] = useState<string | null>(null);
 
-  const login = (response: google.accounts.oauth2.IdTokenResponse) => {
+  const clearAuthError = useCallback(() => {
+    setAuthError(null);
+  }, []);
+
+  const login = useCallback((response: google.accounts.oauth2.IdTokenResponse) => {
     // 이메일 도메인 검증
     const payload = parseJwt(response.credential);
     const email = payload?.email;
     if (typeof email !== 'string' || !email.includes('@')) {
-      alert('Invalid token: 이메일 정보를 찾을 수 없습니다');
-      return;
+      setAuthError('Invalid token: 이메일 정보를 찾을 수 없습니다');
+      return false;
     }
-    const domain = email.split('@')[1];
+    const domain = email.split('@')[1].toLowerCase();
 
     if (!ALLOWED_DOMAINS.includes(domain)) {
-      alert(`접근이 허용되지 않은 도메인입니다.\n허용된 도메인: ${ALLOWED_DOMAINS.join(', ')}`);
-      return;
+      setAuthError(`접근이 허용되지 않은 도메인입니다. 허용된 도메인: ${ALLOWED_DOMAINS.join(', ')}`);
+      return false;
     }
 
+    setAuthError(null);
     setIsAuthenticated(true);
     setUser(response);
     sessionStorage.setItem('gido_auth', JSON.stringify(response));
-  };
+    return true;
+  }, []);
 
-  const skipAuth = () => {
+  const skipAuth = useCallback(() => {
     // 개발용 인증 건너뛰기 (localhost에서는 항상 허용)
     const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
     if (import.meta.env.PROD && !isLocalhost) {
       console.warn('skipAuth is disabled in production');
       return;
     }
+    setAuthError(null);
     setIsAuthenticated(true);
     setUser({ credential: 'dev-token', select_by: 'dev-skip' } as google.accounts.oauth2.IdTokenResponse);
     sessionStorage.setItem('gido_skip_auth', 'true');
-  };
+  }, []);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     setIsAuthenticated(false);
     setUser(null);
+    setAuthError(null);
     sessionStorage.removeItem('gido_auth');
     sessionStorage.removeItem('gido_skip_auth');
-  };
+  }, []);
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, user, login, logout, skipAuth }}>
+    <AuthContext.Provider value={{ isAuthenticated, user, authError, login, logout, skipAuth, clearAuthError }}>
       {children}
     </AuthContext.Provider>
   );

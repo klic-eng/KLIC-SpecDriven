@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { Database, Shield, Code } from 'lucide-react';
+import { Database, Shield, Code, X } from 'lucide-react';
 
 // Google OAuth 타입 정의
 declare global {
@@ -38,7 +38,7 @@ const isDevMode = import.meta.env.DEV || window.location.hostname === 'localhost
 export function Login() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login, skipAuth } = useAuth();
+  const { login, skipAuth, authError, clearAuthError } = useAuth();
   const returnPath = `${location.pathname}${location.search}`;
 
   // 개발 모드에서 자동 인증 건너뛰기
@@ -91,8 +91,10 @@ export function Login() {
     };
 
     const handleCredentialResponse = (response: { credential: string }) => {
-      login(response as google.accounts.oauth2.IdTokenResponse);
-      navigate(returnPath || '/');
+      const loggedIn = login(response as google.accounts.oauth2.IdTokenResponse);
+      if (loggedIn) {
+        navigate(returnPath || '/');
+      }
     };
 
     loadGoogleScript();
@@ -143,6 +145,24 @@ export function Login() {
               <li>• @gmail.com</li>
             </ul>
           </div>
+
+          {authError && (
+            <div
+              role="alert"
+              data-testid="auth-error"
+              className="mb-4 flex items-start gap-3 border border-red-200 bg-red-50 px-3 py-2 text-left text-sm text-red-700 dark:border-red-900/50 dark:bg-red-900/20 dark:text-red-300"
+            >
+              <p className="flex-1">{authError}</p>
+              <button
+                type="button"
+                onClick={clearAuthError}
+                className="p-1 text-red-500 hover:text-red-700 dark:text-red-300 dark:hover:text-red-100"
+                aria-label="인증 오류 닫기"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
 
           {/* 구글 로그인 버튼 */}
           <div className="flex justify-center mb-4">
