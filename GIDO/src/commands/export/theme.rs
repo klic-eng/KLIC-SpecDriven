@@ -10,9 +10,10 @@ use super::types::{ThemeColors, ThemeConfig};
 pub fn load_theme(theme_name: &str) -> ThemeConfig {
     // .gido/modules/themes/ 디렉토리에서 테마 탐색
     let themes_base = crate::gido_paths::modules_dir().join("themes");
-    let theme_dir = themes_base.join(theme_name);
+    let safe_theme_name = safe_theme_dir_name(theme_name).unwrap_or("default");
+    let theme_dir = themes_base.join(safe_theme_name);
     let mut config = ThemeConfig {
-        name: theme_name.to_string(),
+        name: safe_theme_name.to_string(),
         ..ThemeConfig::default()
     };
 
@@ -118,6 +119,18 @@ pub fn load_theme(theme_name: &str) -> ThemeConfig {
     config
 }
 
+fn safe_theme_dir_name(theme_name: &str) -> Option<&str> {
+    let is_safe = !theme_name.is_empty()
+        && theme_name != "."
+        && theme_name != ".."
+        && !theme_name.contains('/')
+        && !theme_name.contains('\\')
+        && !theme_name.contains("..")
+        && !theme_name.chars().any(char::is_control);
+
+    is_safe.then_some(theme_name)
+}
+
 fn load_colors(colors: &mut ThemeColors, table: &toml::Table) {
     if let Some(v) = table.get("primary").and_then(|v| v.as_str()) {
         colors.primary = v.to_string();
@@ -157,5 +170,30 @@ fn load_colors(colors: &mut ThemeColors, table: &toml::Table) {
     }
     if let Some(v) = table.get("kw_may").and_then(|v| v.as_str()) {
         colors.kw_may = v.to_string();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn safe_theme_dir_name_rejects_path_like_names() {
+        for name in [
+            "",
+            ".",
+            "..",
+            "../outside",
+            "nested/theme",
+            r"nested\theme",
+            "a..b",
+        ] {
+            assert!(safe_theme_dir_name(name).is_none());
+        }
+    }
+
+    #[test]
+    fn load_theme_falls_back_for_unsafe_theme_name() {
+        assert_eq!(load_theme("../outside").name, "default");
     }
 }
