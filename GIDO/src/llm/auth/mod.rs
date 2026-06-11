@@ -21,6 +21,8 @@ pub const OPENAI_AUTH_URL: &str = "https://auth.openai.com/oauth/authorize";
 pub const OPENAI_TOKEN_URL: &str = "https://auth.openai.com/oauth/token";
 
 use chrono::{Duration, Utc};
+use std::io::ErrorKind;
+use std::path::Path;
 
 /// 통합 인증 에러
 #[derive(Debug)]
@@ -194,15 +196,77 @@ fn ensure_gitignore_has_auth() {
     let gido_dir = crate::gido_paths::gido_dir();
     // 프로젝트 루트의 .gitignore 찾기
     if let Some(root) = gido_dir.parent() {
-        let gitignore = root.join(".gitignore");
-        let content = std::fs::read_to_string(&gitignore).unwrap_or_default();
-        if !content.contains("auth.json") {
-            let updated = if content.ends_with('\n') || content.is_empty() {
-                format!("{}# OAuth tokens (K-SEC-001)\n.gido/auth.json\n", content)
-            } else {
-                format!("{}\n# OAuth tokens (K-SEC-001)\n.gido/auth.json\n", content)
-            };
-            let _ = std::fs::write(&gitignore, updated);
+        let _ = ensure_gitignore_has_auth_at(root);
+    }
+}
+
+fn ensure_gitignore_has_auth_at(root: &Path) -> Result<(), String> {
+    ensure_real_root(root)?;
+
+    let gitignore = root.join(".gitignore");
+    let content = match gitignore.symlink_metadata() {
+        Ok(_) if is_real_file(&gitignore) => {
+            std::fs::read_to_string(&gitignore).map_err(|e| format!("Read .gitignore: {}", e))?
         }
+        Ok(_) => {
+            return Err(format!(
+                ".gitignore path is not a real file: {}",
+                gitignore.display()
+            ));
+        }
+        Err(e) if e.kind() == ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(format!("Check .gitignore: {}", e)),
+    };
+
+    if content.contains("auth.json") {
+        return Ok(());
+    }
+
+    let updated = if content.ends_with('\n') || content.is_empty() {
+        format!("{}# OAuth tokens (K-SEC-001)\n.gido/auth.json\n", content)
+    } else {
+        format!("{}\n# OAuth tokens (K-SEC-001)\n.gido/auth.json\n", content)
+    };
+    std::fs::write(&gitignore, updated).map_err(|e| format!("Write .gitignore: {}", e))?;
+    Ok(())
+}
+
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_dir())
+        .unwrap_or(false)
+}
+
+fn ensure_real_root(path: &Path) -> Result<(), String> {
+    if is_real_dir(path) {
+        Ok(())
+    } else {
+        Err(format!(
+            "project root is not a real directory: {}",
+            path.display()
+        ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn ensure_gitignore_has_auth_at_rejects_symlinked_gitignore() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(outside.path(), "outside").unwrap();
+        std::os::unix::fs::symlink(outside.path(), dir.path().join(".gitignore")).unwrap();
+
+        assert!(ensure_gitignore_has_auth_at(dir.path()).is_err());
+        assert_eq!(std::fs::read_to_string(outside.path()).unwrap(), "outside");
     }
 }
