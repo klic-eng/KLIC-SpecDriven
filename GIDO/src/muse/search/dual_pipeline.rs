@@ -68,12 +68,8 @@ impl DualPipeline {
         let tokenized_dir = documents_dir.join("tokenized");
 
         // 디렉토리 생성
-        fs::create_dir_all(&original_dir).map_err(|e| {
-            DualPipelineError::DirectoryError(format!("Failed to create original dir: {}", e))
-        })?;
-        fs::create_dir_all(&tokenized_dir).map_err(|e| {
-            DualPipelineError::DirectoryError(format!("Failed to create tokenized dir: {}", e))
-        })?;
+        ensure_real_dir(&original_dir)?;
+        ensure_real_dir(&tokenized_dir)?;
 
         Ok(Self {
             tokenizer: KoreanTokenizer::new()
@@ -87,16 +83,12 @@ impl DualPipeline {
     pub fn add_document(&self, name: &str, content: &str) -> Result<(), DualPipelineError> {
         // 1. 원문 저장
         let original_path = safe_document_path(&self.original_dir, name)?;
-        fs::write(&original_path, content).map_err(|e| {
-            DualPipelineError::WriteError(format!("Failed to write original: {}", e))
-        })?;
+        write_document_file_no_follow(&original_path, content)?;
 
         // 2. 형태소 토큰 저장
         let tokenized = self.tokenizer.tokenize_for_fts(content);
         let tokenized_path = safe_document_path(&self.tokenized_dir, name)?;
-        fs::write(&tokenized_path, tokenized).map_err(|e| {
-            DualPipelineError::WriteError(format!("Failed to write tokenized: {}", e))
-        })?;
+        write_document_file_no_follow(&tokenized_path, &tokenized)?;
 
         Ok(())
     }
@@ -106,19 +98,9 @@ impl DualPipeline {
         let original_path = safe_document_path(&self.original_dir, name)?;
         let tokenized_path = safe_document_path(&self.tokenized_dir, name)?;
 
-        // 원문 삭제
-        if original_path.exists() {
-            fs::remove_file(&original_path).map_err(|e| {
-                DualPipelineError::DirectoryError(format!("Failed to remove original: {}", e))
-            })?;
-        }
-
-        // 토큰 삭제
-        if tokenized_path.exists() {
-            fs::remove_file(&tokenized_path).map_err(|e| {
-                DualPipelineError::DirectoryError(format!("Failed to remove tokenized: {}", e))
-            })?;
-        }
+        // 원문/토큰 삭제
+        remove_document_file_no_follow(&original_path)?;
+        remove_document_file_no_follow(&tokenized_path)?;
 
         Ok(())
     }
@@ -126,15 +108,13 @@ impl DualPipeline {
     /// 원문 읽기
     pub fn read_original(&self, name: &str) -> Result<String, DualPipelineError> {
         let path = safe_document_path(&self.original_dir, name)?;
-        fs::read_to_string(&path)
-            .map_err(|e| DualPipelineError::ReadError(format!("Failed to read original: {}", e)))
+        read_document_file_no_follow(&path)
     }
 
     /// 형태소 토큰 읽기
     pub fn read_tokenized(&self, name: &str) -> Result<String, DualPipelineError> {
         let path = safe_document_path(&self.tokenized_dir, name)?;
-        fs::read_to_string(&path)
-            .map_err(|e| DualPipelineError::ReadError(format!("Failed to read tokenized: {}", e)))
+        read_document_file_no_follow(&path)
     }
 
     /// QMD 컬렉션 경로 반환
@@ -156,6 +136,13 @@ impl DualPipeline {
     pub fn list_documents(&self) -> Result<Vec<String>, DualPipelineError> {
         let mut docs = Vec::new();
 
+        if !is_real_dir(&self.original_dir) {
+            return Err(DualPipelineError::DirectoryError(format!(
+                "Original directory is not a real directory: {}",
+                self.original_dir.display()
+            )));
+        }
+
         let entries = fs::read_dir(&self.original_dir).map_err(|e| {
             DualPipelineError::DirectoryError(format!("Failed to read directory: {}", e))
         })?;
@@ -165,6 +152,9 @@ impl DualPipeline {
                 DualPipelineError::DirectoryError(format!("Failed to read entry: {}", e))
             })?;
 
+            if !entry.file_type().map(|t| t.is_file()).unwrap_or(false) {
+                continue;
+            }
             if let Some(name) = entry.file_name().to_str() {
                 docs.push(name.to_string());
             }
@@ -176,20 +166,20 @@ impl DualPipeline {
 
     /// 문서 존재 확인
     pub fn exists(&self, name: &str) -> bool {
-        safe_document_path(&self.original_dir, name).is_ok_and(|path| path.exists())
+        safe_document_path(&self.original_dir, name).is_ok_and(|path| is_real_file(&path))
     }
 
     /// 디스크 사용량 확인
     pub fn disk_usage(&self) -> Result<(u64, u64), DualPipelineError> {
         fn dir_size(path: &Path) -> io::Result<u64> {
             let mut size = 0u64;
-            if path.is_dir() {
+            if is_real_dir(path) {
                 for entry in fs::read_dir(path)? {
                     let entry = entry?;
-                    let path = entry.path();
-                    if path.is_dir() {
-                        size += dir_size(&path)?;
-                    } else {
+                    let file_type = entry.file_type()?;
+                    if file_type.is_dir() {
+                        size += dir_size(&entry.path())?;
+                    } else if file_type.is_file() {
                         size += entry.metadata()?.len();
                     }
                 }
@@ -204,6 +194,83 @@ impl DualPipeline {
 
         Ok((original_size, tokenized_size))
     }
+}
+
+fn path_exists_no_follow(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_dir())
+        .unwrap_or(false)
+}
+
+fn ensure_real_dir(path: &Path) -> Result<(), DualPipelineError> {
+    if path_exists_no_follow(path) {
+        if is_real_dir(path) {
+            return Ok(());
+        }
+        return Err(DualPipelineError::DirectoryError(format!(
+            "Path is not a real directory: {}",
+            path.display()
+        )));
+    }
+
+    if let Some(parent) = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
+        ensure_real_dir(parent)?;
+    }
+    fs::create_dir(path).map_err(|e| {
+        DualPipelineError::DirectoryError(format!("Failed to create directory: {}", e))
+    })
+}
+
+fn write_document_file_no_follow(path: &Path, content: &str) -> Result<(), DualPipelineError> {
+    if path_exists_no_follow(path) && !is_real_file(path) {
+        return Err(DualPipelineError::WriteError(format!(
+            "Document path is not a real file: {}",
+            path.display()
+        )));
+    }
+    if let Some(parent) = path.parent() {
+        ensure_real_dir(parent)?;
+    }
+    fs::write(path, content)
+        .map_err(|e| DualPipelineError::WriteError(format!("Failed to write document: {}", e)))
+}
+
+fn read_document_file_no_follow(path: &Path) -> Result<String, DualPipelineError> {
+    if !is_real_file(path) {
+        return Err(DualPipelineError::ReadError(format!(
+            "Document path is not a real file: {}",
+            path.display()
+        )));
+    }
+    fs::read_to_string(path)
+        .map_err(|e| DualPipelineError::ReadError(format!("Failed to read document: {}", e)))
+}
+
+fn remove_document_file_no_follow(path: &Path) -> Result<(), DualPipelineError> {
+    if !path_exists_no_follow(path) {
+        return Ok(());
+    }
+    if !is_real_file(path) {
+        return Err(DualPipelineError::DirectoryError(format!(
+            "Document path is not a real file: {}",
+            path.display()
+        )));
+    }
+    fs::remove_file(path)
+        .map_err(|e| DualPipelineError::DirectoryError(format!("Failed to remove document: {}", e)))
 }
 
 impl Default for DualPipeline {
@@ -289,6 +356,34 @@ mod tests {
         }
 
         assert!(!dir.path().join("outside.md").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn add_document_rejects_symlinked_original_file() {
+        let dir = TempDir::new().unwrap();
+        let pipeline = test_pipeline(&dir);
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        fs::write(outside.path(), "outside").unwrap();
+        std::os::unix::fs::symlink(outside.path(), pipeline.original_dir().join("test.md"))
+            .unwrap();
+
+        assert!(pipeline.add_document("test.md", "new content").is_err());
+        assert_eq!(fs::read_to_string(outside.path()).unwrap(), "outside");
+        assert!(!pipeline.exists("test.md"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn read_original_rejects_symlinked_original_file() {
+        let dir = TempDir::new().unwrap();
+        let pipeline = test_pipeline(&dir);
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        fs::write(outside.path(), "outside").unwrap();
+        std::os::unix::fs::symlink(outside.path(), pipeline.original_dir().join("test.md"))
+            .unwrap();
+
+        assert!(pipeline.read_original("test.md").is_err());
     }
 
     #[test]
