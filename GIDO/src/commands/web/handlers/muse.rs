@@ -347,8 +347,15 @@ fn collect_rule_files(dir: &FsPath, paths: &mut Vec<PathBuf>) {
 
     for entry in entries.flatten() {
         let path = entry.path();
-        if path.is_dir() {
+        let Ok(file_type) = entry.file_type() else {
+            continue;
+        };
+
+        if file_type.is_dir() {
             collect_rule_files(&path, paths);
+            continue;
+        }
+        if !file_type.is_file() {
             continue;
         }
 
@@ -1957,6 +1964,21 @@ echo ignored
         assert_eq!(rules[0].event, "high");
         assert_eq!(rules[0].matcher, "handler_not_async");
         assert!(!rules[0].enabled);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn collect_rule_files_does_not_follow_symlinked_dirs() {
+        let dir = tempfile::tempdir().expect("rules dir");
+        let outside = tempfile::tempdir().expect("outside dir");
+        std::fs::write(dir.path().join("local.md"), "# Local").expect("local rule");
+        std::fs::write(outside.path().join("outside.md"), "# Outside").expect("outside rule");
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("linked")).expect("linked dir");
+
+        let mut paths = Vec::new();
+        collect_rule_files(dir.path(), &mut paths);
+
+        assert_eq!(paths, vec![dir.path().join("local.md")]);
     }
 
     #[test]
