@@ -106,7 +106,7 @@ impl FunctionScanner {
         let mut results = std::collections::HashMap::new();
 
         for entry in walkdir::WalkDir::new(dir)
-            .follow_links(true)
+            .follow_links(false)
             .into_iter()
             .filter_map(|e| e.ok())
         {
@@ -131,5 +131,31 @@ impl FunctionScanner {
         }
 
         Ok(results)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn scan_directory_does_not_follow_symlinked_directories() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let outside = tempfile::tempdir().expect("outside dir");
+        std::fs::write(dir.path().join("local.rs"), "pub fn local_function() {}\n")
+            .expect("local file");
+        std::fs::write(
+            outside.path().join("outside.rs"),
+            "pub fn outside_function() {}\n",
+        )
+        .expect("outside file");
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("linked")).expect("symlink dir");
+
+        let scanner = FunctionScanner::new();
+        let results = scanner.scan_directory(dir.path()).expect("scan directory");
+
+        assert!(results.contains_key("local.rs"));
+        assert!(!results.contains_key("linked/outside.rs"));
     }
 }

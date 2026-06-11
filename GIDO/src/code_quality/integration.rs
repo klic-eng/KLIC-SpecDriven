@@ -142,7 +142,7 @@ impl MappingQualityIntegrator {
         let mut files = Vec::new();
 
         for entry in walkdir::WalkDir::new(&self.project_root)
-            .follow_links(true)
+            .follow_links(false)
             .max_depth(10)
             .into_iter()
             .filter_map(|e| e.ok())
@@ -479,6 +479,21 @@ mod tests {
         assert_eq!(summaries[0].spec_id, "low-score");
         assert_eq!(summaries[1].spec_id, "high-score");
         assert_eq!(summaries[2].spec_id, "nan-score");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn collect_source_files_does_not_follow_symlinked_directories() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let outside = tempfile::tempdir().expect("outside dir");
+        std::fs::write(dir.path().join("local.rs"), "fn local() {}").expect("local file");
+        std::fs::write(outside.path().join("outside.rs"), "fn outside() {}").expect("outside file");
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("linked")).expect("symlink dir");
+
+        let integrator = MappingQualityIntegrator::new(dir.path());
+        let files = integrator.collect_source_files().expect("source files");
+
+        assert_eq!(files, vec!["local.rs".to_string()]);
     }
 
     #[test]

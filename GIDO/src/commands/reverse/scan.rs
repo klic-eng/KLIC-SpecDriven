@@ -84,21 +84,11 @@ pub fn handle_scan(
     let mut scanned_files = 0;
     let mut skipped_files = 0;
 
-    for entry in WalkDir::new(path)
-        .follow_links(true)
-        .into_iter()
-        .filter_entry(|e| !is_excluded(e.path()))
-        .filter_map(|e| e.ok())
-    {
-        let file_path = entry.path();
-        if !file_path.is_file() {
-            continue;
-        }
-
+    for file_path in collect_scan_files(path, &registry) {
         // 분석기 확인
-        if let Some(analyzer) = registry.get_analyzer(file_path) {
-            match fs::read_to_string(file_path) {
-                Ok(content) => match analyzer.analyze_file(file_path, &content) {
+        if let Some(analyzer) = registry.get_analyzer(&file_path) {
+            match fs::read_to_string(&file_path) {
+                Ok(content) => match analyzer.analyze_file(&file_path, &content) {
                     Ok(analysis) => {
                         if verbose {
                             println!(
@@ -434,4 +424,42 @@ pub fn handle_scan(
     println!("    → 도메인 로직 추론 및 비즈니스 규칙 추출");
 
     Ok(())
+}
+
+fn collect_scan_files(path: &Path, registry: &AnalyzerRegistry) -> Vec<PathBuf> {
+    WalkDir::new(path)
+        .follow_links(false)
+        .into_iter()
+        .filter_entry(|entry| !is_excluded(entry.path()))
+        .filter_map(|entry| entry.ok())
+        .filter_map(|entry| {
+            let file_path = entry.path();
+            if file_path.is_file() && registry.get_analyzer(file_path).is_some() {
+                Some(file_path.to_path_buf())
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn collect_scan_files_does_not_follow_symlinked_directories() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let outside = tempfile::tempdir().expect("outside dir");
+        std::fs::write(dir.path().join("local.rs"), "pub fn local() {}\n").expect("local file");
+        std::fs::write(outside.path().join("outside.rs"), "pub fn outside() {}\n")
+            .expect("outside file");
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("linked")).expect("symlink dir");
+
+        let registry = AnalyzerRegistry::new();
+        let files = collect_scan_files(dir.path(), &registry);
+
+        assert_eq!(files, vec![dir.path().join("local.rs")]);
+    }
 }

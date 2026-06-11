@@ -305,7 +305,7 @@ impl QualityGate {
         let mut test_files = 0;
 
         for entry in walkdir::WalkDir::new(project_path)
-            .follow_links(true)
+            .follow_links(false)
             .max_depth(5)
             .into_iter()
             .filter_map(|e| e.ok())
@@ -363,7 +363,7 @@ impl QualityGate {
         // 전체 소스 파일 수
         let mut total_source_files = 0;
         for entry in walkdir::WalkDir::new(project_path)
-            .follow_links(true)
+            .follow_links(false)
             .max_depth(5)
             .into_iter()
             .filter_map(|e| e.ok())
@@ -406,7 +406,7 @@ impl QualityGate {
         };
 
         for entry in walkdir::WalkDir::new(project_path)
-            .follow_links(true)
+            .follow_links(false)
             .max_depth(5)
             .into_iter()
             .filter_map(|e| e.ok())
