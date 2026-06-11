@@ -207,15 +207,15 @@ function EngineCards() {
 }
 
 function AgentMetrics() {
-  const { data: metrics } = useEngineMetrics();
+  const { data: metrics, isFallback } = useEngineMetrics();
 
   const formatTokens = (n: number) => n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n.toLocaleString();
 
   const kpis = [
-    { label: "토큰", value: formatTokens(metrics.tokens), delta: "", icon: "Hash" },
-    { label: "태스크", value: String(metrics.tasks), delta: "", icon: "ListTodo" },
-    { label: "추론", value: String(metrics.inferences), delta: "", icon: "Cpu" },
-    { label: "지연 시간", value: `${metrics.latency_ms}ms`, delta: "", icon: "Timer" },
+    { label: "토큰", value: isFallback ? "--" : formatTokens(metrics.tokens), delta: "", icon: "Hash" },
+    { label: "태스크", value: isFallback ? "--" : String(metrics.tasks), delta: "", icon: "ListTodo" },
+    { label: "추론", value: isFallback ? "--" : String(metrics.inferences), delta: "", icon: "Cpu" },
+    { label: "지연 시간", value: isFallback ? "--" : `${metrics.latency_ms}ms`, delta: "", icon: "Timer" },
   ];
 
   return (

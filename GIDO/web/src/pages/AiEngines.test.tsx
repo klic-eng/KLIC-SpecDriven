@@ -49,6 +49,20 @@ describe("AiEngines view — full-shot", () => {
     }
   });
 
+  it("does not render fallback engine metrics as real telemetry", () => {
+    renderWithRouter("/engines");
+    const metricsSection = screen.getByLabelText("Agent Metrics");
+
+    for (const metric of METRICS) {
+      const card = within(metricsSection).getByText(metric).closest("[data-testid='kpi-card']");
+      expect(card).toBeTruthy();
+      expect(within(card as HTMLElement).getByText("--")).toBeTruthy();
+    }
+
+    expect(within(metricsSection).queryByText("0")).toBeNull();
+    expect(within(metricsSection).queryByText("0ms")).toBeNull();
+  });
+
   it("renders knowledge graph", () => {
     renderWithRouter("/engines");
     expect(screen.getByTestId("knowledge-graph")).toBeTruthy();
