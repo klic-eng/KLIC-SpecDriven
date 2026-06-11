@@ -30,7 +30,7 @@ impl CopulaIndexer {
         let store = CopulaStore::new().await?;
         let gido_dir = gido_paths::gido_dir();
         let copula_dir = gido_dir.join("copula");
-        std::fs::create_dir_all(&copula_dir).map_err(|e| format!("Create copula dir: {}", e))?;
+        ensure_copula_dir(&copula_dir)?;
         let manifest_path = copula_dir.join("manifest.json");
         let manifest = Manifest::load_or_create(&manifest_path);
 
@@ -373,6 +373,52 @@ fn is_real_dir(path: &Path) -> bool {
         .unwrap_or(false)
 }
 
+fn path_exists_no_follow(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+fn ensure_copula_dir(path: &Path) -> Result<(), String> {
+    if path_exists_no_follow(path) {
+        if is_real_dir(path) {
+            return Ok(());
+        }
+        return Err(format!(
+            "Copula dir is not a real directory: {}",
+            path.display()
+        ));
+    }
+
+    if let Some(parent) = path.parent() {
+        if path_exists_no_follow(parent) {
+            if !is_real_dir(parent) {
+                return Err(format!(
+                    "Copula parent dir is not a real directory: {}",
+                    parent.display()
+                ));
+            }
+        } else {
+            std::fs::create_dir_all(parent)
+                .map_err(|e| format!("Create copula parent dir: {}", e))?;
+            if !is_real_dir(parent) {
+                return Err(format!(
+                    "Copula parent dir is not a real directory: {}",
+                    parent.display()
+                ));
+            }
+        }
+    }
+
+    std::fs::create_dir(path).map_err(|e| format!("Create copula dir: {}", e))?;
+    if is_real_dir(path) {
+        Ok(())
+    } else {
+        Err(format!(
+            "Copula dir is not a real directory: {}",
+            path.display()
+        ))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -423,5 +469,30 @@ mod tests {
 
         assert_eq!(files.len(), 1);
         assert!(files[0].ends_with("lib.rs"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn ensure_copula_dir_rejects_symlinked_dir() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let outside = tempfile::TempDir::new().unwrap();
+        let gido_dir = dir.path().join(".gido");
+        std::fs::create_dir_all(&gido_dir).unwrap();
+        let copula_dir = gido_dir.join("copula");
+        std::os::unix::fs::symlink(outside.path(), &copula_dir).unwrap();
+
+        assert!(ensure_copula_dir(&copula_dir).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn ensure_copula_dir_rejects_symlinked_parent_dir() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let outside = tempfile::TempDir::new().unwrap();
+        let gido_dir = dir.path().join(".gido");
+        std::os::unix::fs::symlink(outside.path(), &gido_dir).unwrap();
+
+        assert!(ensure_copula_dir(&gido_dir.join("copula")).is_err());
+        assert!(!outside.path().join("copula").exists());
     }
 }
