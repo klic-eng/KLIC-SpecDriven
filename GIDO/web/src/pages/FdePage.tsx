@@ -176,7 +176,7 @@ function CreateModal({ onClose }: { onClose: () => void }) {
       >
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
           <h2 className="font-bold text-lg text-gray-900 dark:text-white">새 프로토타입 생성</h2>
-          <button onClick={onClose} className="p-3 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500 focus-visible:ring-2 focus-visible:ring-offset-1" aria-label="button">
+          <button onClick={onClose} className="p-3 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500 focus-visible:ring-2 focus-visible:ring-offset-1" aria-label="새 프로토타입 생성 닫기">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -217,14 +217,14 @@ function CreateModal({ onClose }: { onClose: () => void }) {
           <button
             onClick={onClose}
             className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 focus-visible:ring-2 focus-visible:ring-offset-1"
-           aria-label="button">
+          >
             취소
           </button>
           <button
             onClick={handleSubmit}
             disabled={!name.trim() || create.isPending}
             className="flex items-center gap-3 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium focus-visible:ring-2 focus-visible:ring-offset-1"
-           aria-label="button">
+          >
             {create.isPending ? '생성 중...' : '생성'}
           </button>
         </div>
@@ -488,7 +488,7 @@ function BriefModal({ name, brief, onClose }: { name: string; brief: string; onC
               <button
                 onClick={startEdit}
                 className="flex items-center gap-3 px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800/20 transition-colors"
-               aria-label="button">
+              >
                 <Pencil className="w-4 h-4" />
                 편집
               </button>
@@ -496,7 +496,8 @@ function BriefModal({ name, brief, onClose }: { name: string; brief: string; onC
             <button
               onClick={onClose}
               className="p-3 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500"
-             aria-label="button">
+              aria-label="브리프 닫기"
+            >
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -525,7 +526,7 @@ function BriefModal({ name, brief, onClose }: { name: string; brief: string; onC
                   onClick={handleSave}
                   disabled={save.isPending}
                   className="flex items-center gap-3 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-medium"
-                 aria-label="button">
+                >
                   <Save className="w-4 h-4" />
                   {save.isPending ? '저장 중...' : '저장'}
                 </button>
