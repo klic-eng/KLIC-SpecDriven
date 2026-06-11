@@ -1,6 +1,7 @@
 use crate::gido_paths;
 use crate::lex::artifacts::verify_rust_contract_against_source;
 use crate::lex::contract::parse_contract;
+use crate::lex::paths::{artifact_path_matches_file, safe_artifact_file_path};
 use crate::lex::report::format_report;
 use crate::lex::types::{
     LexArtifact, LexContract, LexFinding, LexFindingKind, LexVerificationReport,
@@ -15,6 +16,22 @@ pub fn run_lex_check(spec: Option<&str>, staged: bool) -> Result<(), String> {
     let mut failures = Vec::new();
 
     for (contract_path, contract) in contracts {
+        for (target, error) in contract_target_errors(&contract) {
+            checked += 1;
+            failures.push(LexCheckFailure {
+                contract_path: contract_path.clone(),
+                target,
+                report: LexVerificationReport {
+                    passed: false,
+                    summary: error.clone(),
+                    findings: vec![LexFinding {
+                        kind: LexFindingKind::ConstraintViolation,
+                        message: error,
+                    }],
+                },
+            });
+        }
+
         for target in contract_target_files(&contract) {
             checked += 1;
 
@@ -132,20 +149,58 @@ fn contract_target_files(contract: &LexContract) -> Vec<PathBuf> {
     let mut targets = Vec::new();
 
     for artifact in &contract.artifacts {
-        if artifact_looks_like_file_path(artifact) {
-            let path = repo_root.join(&artifact.path);
-            if !targets.contains(&path) {
-                targets.push(path);
-            }
+        let Ok(Some(relative_path)) = safe_artifact_file_path(&artifact.path) else {
+            continue;
+        };
+
+        let path = repo_root.join(relative_path);
+        if target_is_inside_repo(&repo_root, &path) && !targets.contains(&path) {
+            targets.push(path);
         }
     }
 
     targets
 }
 
-fn artifact_looks_like_file_path(artifact: &LexArtifact) -> bool {
-    let path = Path::new(&artifact.path);
-    artifact.path.contains('/') || path.extension().is_some()
+fn contract_target_errors(contract: &LexContract) -> Vec<(PathBuf, String)> {
+    let repo_root = repo_root();
+    let mut errors = Vec::new();
+
+    for artifact in &contract.artifacts {
+        match safe_artifact_file_path(&artifact.path) {
+            Ok(Some(relative_path)) => {
+                let path = repo_root.join(&relative_path);
+                if !target_is_inside_repo(&repo_root, &path) {
+                    errors.push((
+                        path,
+                        format!(
+                            "unsafe lex artifact path `{}`: target resolves outside repo root",
+                            artifact.path
+                        ),
+                    ));
+                }
+            }
+            Ok(None) => {}
+            Err(error) => errors.push((PathBuf::from(&artifact.path), error)),
+        }
+    }
+
+    errors
+}
+
+fn target_is_inside_repo(repo_root: &Path, target: &Path) -> bool {
+    if !target.exists() {
+        return true;
+    }
+
+    let Ok(canonical_repo_root) = repo_root.canonicalize() else {
+        return false;
+    };
+    let Ok(canonical_target) = target.canonicalize() else {
+        return false;
+    };
+
+    canonical_target.starts_with(canonical_repo_root)
 }
 
 fn load_target_source(path: &Path, staged: bool) -> Result<String, String> {
@@ -266,11 +321,69 @@ fn soften_static_claims(report: LexVerificationReport, path: &Path) -> LexVerifi
 }
 
 fn is_contract_target_file(artifact: &LexArtifact, path: &Path) -> bool {
-    path.ends_with(Path::new(&artifact.path))
+    artifact_path_matches_file(&artifact.path, path)
 }
 
 struct LexCheckFailure {
     contract_path: PathBuf,
     target: PathBuf,
     report: LexVerificationReport,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::lex::types::{LexConstraints, LexMeta, LexWhitelist};
+
+    fn contract_with_artifacts(paths: &[&str]) -> LexContract {
+        LexContract {
+            meta: LexMeta {
+                spec_id: "lex-path-test".to_string(),
+                version: "1.0.0".to_string(),
+            },
+            artifacts: paths
+                .iter()
+                .map(|path| LexArtifact {
+                    path: (*path).to_string(),
+                    kind: "rust:public_fn=expected".to_string(),
+                })
+                .collect(),
+            tests: Vec::new(),
+            constraints: LexConstraints::default(),
+            whitelist: LexWhitelist::default(),
+            findings: Vec::new(),
+            verification: LexVerificationReport::default(),
+        }
+    }
+
+    #[test]
+    fn contract_target_files_rejects_parent_artifact_paths() {
+        let contract = contract_with_artifacts(&["../outside.rs"]);
+
+        let targets = contract_target_files(&contract);
+
+        assert!(targets.is_empty());
+    }
+
+    #[test]
+    fn contract_target_errors_report_parent_artifact_paths() {
+        let contract = contract_with_artifacts(&["../outside.rs"]);
+
+        let errors = contract_target_errors(&contract);
+
+        assert_eq!(errors.len(), 1);
+        assert!(errors[0].1.contains("unsafe lex artifact path"));
+    }
+
+    #[test]
+    fn classify_parse_failure_ignores_absolute_artifact_paths() {
+        let outside = std::env::temp_dir().join("lex-outside.rs");
+        let outside = outside.to_string_lossy().to_string();
+        let contract = contract_with_artifacts(&[&outside]);
+
+        assert_eq!(
+            classify_parse_failure(&contract, Path::new(&outside)),
+            "warn"
+        );
+    }
 }

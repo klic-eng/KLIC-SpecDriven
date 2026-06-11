@@ -1,3 +1,4 @@
+use crate::lex::paths::artifact_path_matches_file;
 use crate::lex::types::{LexContract, LexFinding, LexFindingKind, LexVerificationReport};
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -36,7 +37,7 @@ pub fn verify_rust_contract_against_source(
     let expected_public_functions = contract
         .artifacts
         .iter()
-        .filter(|artifact| path.ends_with(Path::new(&artifact.path)))
+        .filter(|artifact| artifact_path_matches_file(&artifact.path, path))
         .flat_map(|artifact| artifact.kind.split(','))
         .filter_map(parse_public_function_requirement)
         .collect::<BTreeSet<_>>();
@@ -97,4 +98,35 @@ fn parse_public_function_requirement(kind: &str) -> Option<String> {
         .map(str::trim)
         .filter(|value| !value.is_empty())
         .map(ToString::to_string)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::lex::types::{LexArtifact, LexConstraints, LexMeta, LexWhitelist};
+
+    #[test]
+    fn unsafe_artifact_paths_do_not_contribute_expected_functions() {
+        let outside = std::env::temp_dir().join("lex-outside.rs");
+        let outside = outside.to_string_lossy().to_string();
+        let contract = LexContract {
+            meta: LexMeta {
+                spec_id: "lex-path-test".to_string(),
+                version: "1.0.0".to_string(),
+            },
+            artifacts: vec![LexArtifact {
+                path: outside.clone(),
+                kind: "rust:public_fn=must_not_match".to_string(),
+            }],
+            tests: Vec::new(),
+            constraints: LexConstraints::default(),
+            whitelist: LexWhitelist::default(),
+            findings: Vec::new(),
+            verification: LexVerificationReport::default(),
+        };
+
+        let report = verify_rust_contract_against_source(&contract, Path::new(&outside), "");
+
+        assert!(report.passed, "{:?}", report.findings);
+    }
 }
