@@ -39,6 +39,63 @@ fn is_valid_spec_id(id: &str) -> Result<bool, regex::Error> {
     Ok(regex::Regex::new(r"^[a-z0-9-]+$")?.is_match(id))
 }
 
+fn quote_yaml_value(value: &str) -> String {
+    format!("\"{}\"", value.replace('"', "\\\""))
+}
+
+fn update_frontmatter_field(content: &str, key: &str, value: &str) -> String {
+    let line_value = quote_yaml_value(value);
+    upsert_frontmatter_line(content, key, &format!("{key}: {line_value}"))
+}
+
+fn update_frontmatter_tags(content: &str, tags: &[String]) -> String {
+    let values = tags
+        .iter()
+        .map(|tag| quote_yaml_value(tag))
+        .collect::<Vec<_>>()
+        .join(", ");
+    upsert_frontmatter_line(content, "tags", &format!("tags: [{values}]"))
+}
+
+fn upsert_frontmatter_line(content: &str, key: &str, new_line: &str) -> String {
+    let lines: Vec<&str> = content.lines().collect();
+    if lines
+        .first()
+        .map(|line| line.trim() == "---")
+        .unwrap_or(false)
+    {
+        if let Some(end_index) = lines
+            .iter()
+            .enumerate()
+            .skip(1)
+            .find_map(|(index, line)| (line.trim() == "---").then_some(index))
+        {
+            let prefix = format!("{key}:");
+            let mut replaced = false;
+            let mut output = Vec::with_capacity(lines.len() + 1);
+
+            for (index, line) in lines.iter().enumerate() {
+                if index > 0 && index < end_index && line.trim_start().starts_with(&prefix) {
+                    if !replaced {
+                        output.push(new_line.to_string());
+                        replaced = true;
+                    }
+                } else if index == end_index && !replaced {
+                    output.push(new_line.to_string());
+                    output.push((*line).to_string());
+                    replaced = true;
+                } else {
+                    output.push((*line).to_string());
+                }
+            }
+
+            return output.join("\n");
+        }
+    }
+
+    format!("---\n{new_line}\n---\n\n{content}")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -48,6 +105,41 @@ mod tests {
         assert!(is_valid_spec_id("sample-spec-1").expect("regex should compile"));
         assert!(!is_valid_spec_id("../outside").expect("regex should compile"));
         assert!(!is_valid_spec_id("SampleSpec").expect("regex should compile"));
+    }
+
+    #[test]
+    fn update_frontmatter_field_replaces_only_frontmatter_value() {
+        let content = "---\nstatus: \"draft\"\n---\n\nstatus: \"draft\" in body\n";
+
+        let updated = update_frontmatter_field(content, "status", "approved");
+
+        assert!(updated.contains("status: \"approved\"\n---"));
+        assert!(updated.contains("status: \"draft\" in body"));
+    }
+
+    #[test]
+    fn update_frontmatter_field_inserts_missing_key_before_closing_marker() {
+        let content = "---\ntitle: \"Auth\"\n---\n\n# Body\n";
+
+        let updated = update_frontmatter_field(content, "status", "review");
+
+        assert!(updated.contains("title: \"Auth\"\nstatus: \"review\"\n---"));
+    }
+
+    #[test]
+    fn update_frontmatter_field_prepends_frontmatter_when_missing() {
+        let updated = update_frontmatter_field("# Body\n", "status", "approved");
+
+        assert!(updated.starts_with("---\nstatus: \"approved\"\n---\n\n# Body"));
+    }
+
+    #[test]
+    fn update_frontmatter_tags_writes_yaml_list() {
+        let content = "---\ntitle: \"Auth\"\n---\n";
+
+        let updated = update_frontmatter_tags(content, &["api".to_string(), "auth".to_string()]);
+
+        assert!(updated.contains("tags: [\"api\", \"auth\"]"));
     }
 }
 
@@ -441,41 +533,25 @@ pub async fn update_spec_handler(
         || payload.status.is_some()
         || payload.tags.is_some()
     {
-        // 간단한 YAML 업데이트 (실제 구현에서는 yaml 크레이트 사용)
         if let Some(ref title) = payload.title {
-            content = content.replace(
-                &format!("title: \"{}\"", extract_yaml_value(&content, "title")),
-                &format!("title: \"{}\"", title),
-            );
+            content = update_frontmatter_field(&content, "title", title);
         }
         if let Some(ref tier) = payload.tier {
-            let old_tier = extract_yaml_value(&content, "tier");
-            if !old_tier.is_empty() {
-                content = content.replace(
-                    &format!("tier: \"{}\"", old_tier),
-                    &format!("tier: \"{}\"", tier),
-                );
-            }
+            content = update_frontmatter_field(&content, "tier", tier);
+        }
+        if let Some(ref priority) = payload.priority {
+            content = update_frontmatter_field(&content, "priority", priority);
         }
         if let Some(ref status) = payload.status {
-            let old_status = extract_yaml_value(&content, "status");
-            if !old_status.is_empty() {
-                content = content.replace(
-                    &format!("status: \"{}\"", old_status),
-                    &format!("status: \"{}\"", status),
-                );
-            }
+            content = update_frontmatter_field(&content, "status", status);
+        }
+        if let Some(ref tags) = payload.tags {
+            content = update_frontmatter_tags(&content, tags);
         }
 
         // updated_at 업데이트
         let today = chrono::Local::now().format("%Y-%m-%d").to_string();
-        let old_date = extract_yaml_value(&content, "updated_at");
-        if !old_date.is_empty() {
-            content = content.replace(
-                &format!("updated_at: \"{}\"", old_date),
-                &format!("updated_at: \"{}\"", today),
-            );
-        }
+        content = update_frontmatter_field(&content, "updated_at", &today);
     }
 
     std::fs::write(&req_path, content).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
