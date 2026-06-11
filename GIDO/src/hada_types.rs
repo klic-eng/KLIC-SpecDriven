@@ -262,18 +262,23 @@ pub struct PhaseSummary {
 pub async fn check_principle_compliance(
     selection: &ReviewOption,
     principle: &Principle,
-    _context: &str,
+    context: &str,
 ) -> Result<PrincipleCheck, String> {
-    use std::time::Duration;
-    use tokio::time::sleep;
-
-    // TODO: 추후 LLM으로 실제 검사
-    // 현재는 mock 구현
-    sleep(Duration::from_millis(300)).await;
+    let review_text = format!(
+        "{} {} {} {}",
+        selection.title, selection.description, selection.from_agent, context
+    );
+    let review_text = review_text.to_lowercase();
 
     let (score, violation, severity) = match principle.name.as_str() {
         "사용자 가치 최우선" => {
-            if selection.from_agent.contains("moonshoter") {
+            if contains_any(&review_text, &["사용자 경험 저해", "user impact unknown"]) {
+                (
+                    0.65,
+                    Some("사용자 영향이 명확하지 않음".to_string()),
+                    Severity::High,
+                )
+            } else if selection.from_agent.contains("moonshoter") {
                 (
                     0.7,
                     Some("혁신적 접근은 사용자 경험을 저해할 수 있음".to_string()),
@@ -286,7 +291,9 @@ pub async fn check_principle_compliance(
             }
         }
         "기술적 탁월성 추구" => {
-            if selection.title.contains("빠른") {
+            if contains_any(&review_text, &["기술 부채", "technical debt", "임시 우회"])
+                || selection.title.contains("빠른")
+            {
                 (
                     0.6,
                     Some("기술적 부채 초래 가능".to_string()),
@@ -297,7 +304,9 @@ pub async fn check_principle_compliance(
             }
         }
         "투명한 의사결정" => {
-            if selection.description.len() < 20 {
+            if contains_any(&review_text, &["근거 없음", "근거 불충분", "unjustified"])
+                || selection.description.len() < 20
+            {
                 (0.75, Some("근거가 불충분함".to_string()), Severity::Medium)
             } else {
                 (0.92, None, Severity::Medium)
@@ -305,7 +314,13 @@ pub async fn check_principle_compliance(
         }
         // Phase 3: 품질 게이트 준수
         "품질 게이트 준수" => {
-            if selection.title.contains("품질 게이트") || selection.title.contains("Quality Gate")
+            if contains_any(
+                &review_text,
+                &["품질 게이트 실패", "quality gate failed", "ci failed"],
+            ) {
+                (0.6, Some("품질 게이트 실패는 CI/CD 파이프라인을 차단함. 실패 원인을 해결하거나 예외 처리 필요".to_string()), Severity::High)
+            } else if selection.title.contains("품질 게이트")
+                || selection.title.contains("Quality Gate")
             {
                 if selection.description.contains("통과") {
                     (0.95, None, Severity::Medium)
@@ -318,16 +333,15 @@ pub async fn check_principle_compliance(
         }
         // Phase 3: 주기 스캔 효율성
         "주기 스캔 효율성" => {
-            if selection.description.contains("hourly") || selection.description.contains("매시")
-            {
+            if contains_any(&review_text, &["hourly", "매시"]) {
                 (
                     0.5,
                     Some("매시 스캔은 시스템 부하를 유발할 수 있음".to_string()),
                     Severity::High,
                 )
-            } else if selection.description.contains("daily") {
+            } else if review_text.contains("daily") {
                 (0.85, None, Severity::Medium)
-            } else if selection.description.contains("weekly") {
+            } else if review_text.contains("weekly") {
                 (0.9, None, Severity::Medium)
             } else {
                 (0.8, None, Severity::Medium)
@@ -335,21 +349,19 @@ pub async fn check_principle_compliance(
         }
         // Phase 3: 스펙-코드 매핑 완결도
         "스펙-코드 매핑 완결도" => {
-            if selection.description.contains("0%")
-                || selection.description.contains("매핑되지 않음")
-            {
+            if review_text.contains("0%") || review_text.contains("매핑되지 않음") {
                 (
                     0.3,
                     Some("매핑되지 않은 코드는 품질 추적이 불가능함".to_string()),
                     Severity::Critical,
                 )
-            } else if selection.description.contains("50% 미만") {
+            } else if review_text.contains("50% 미만") {
                 (
                     0.6,
                     Some("매핑률이 낮아 품질 관리가 어려움".to_string()),
                     Severity::High,
                 )
-            } else if selection.description.contains("80% 이상") {
+            } else if review_text.contains("80% 이상") {
                 (0.95, None, Severity::Medium)
             } else {
                 (0.75, None, Severity::Medium)
@@ -364,6 +376,10 @@ pub async fn check_principle_compliance(
         violation,
         severity,
     })
+}
+
+fn contains_any(text: &str, needles: &[&str]) -> bool {
+    needles.iter().any(|needle| text.contains(needle))
 }
 
 /// 개선 권장사항 생성
@@ -404,4 +420,64 @@ pub fn generate_improvements(blockers: &[Blocker], scores: &[(String, f64)]) -> 
     }
 
     recommendations
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn option(title: &str, description: &str) -> ReviewOption {
+        ReviewOption {
+            id: "opt-1".to_string(),
+            title: title.to_string(),
+            description: description.to_string(),
+            pros: Vec::new(),
+            cons: Vec::new(),
+            from_agent: Agent::Lex.name().to_string(),
+        }
+    }
+
+    fn principle(name: &str) -> Principle {
+        Principle {
+            name: name.to_string(),
+            description: String::new(),
+            check_prompt: String::new(),
+        }
+    }
+
+    #[tokio::test]
+    async fn principle_compliance_uses_context_for_quality_gate_failures() {
+        let selection = option("릴리스 유지", "릴리스 절차를 계속 진행한다");
+        let check = check_principle_compliance(
+            &selection,
+            &principle("품질 게이트 준수"),
+            "quality gate failed: clippy warnings remain",
+        )
+        .await
+        .expect("quality gate context should be checked");
+
+        assert_eq!(check.score, 0.6);
+        assert_eq!(check.severity, Severity::High);
+        assert!(check
+            .violation
+            .is_some_and(|violation| violation.contains("품질 게이트 실패")));
+    }
+
+    #[tokio::test]
+    async fn principle_compliance_uses_context_for_mapping_completeness() {
+        let selection = option("코드 변경 적용", "구현을 완료한다");
+        let check = check_principle_compliance(
+            &selection,
+            &principle("스펙-코드 매핑 완결도"),
+            "현재 매핑률 0%",
+        )
+        .await
+        .expect("mapping context should be checked");
+
+        assert_eq!(check.score, 0.3);
+        assert_eq!(check.severity, Severity::Critical);
+        assert!(check
+            .violation
+            .is_some_and(|violation| violation.contains("매핑되지 않은 코드")));
+    }
 }

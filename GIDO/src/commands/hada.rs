@@ -850,7 +850,7 @@ pub async fn run_guardrail(
     context: &str,
 ) -> Result<(GuardrailResult, Vec<Blocker>), String> {
     println!();
-    println!("{}", "📜 Guardrail 검증 (원칙별 LLM 검사 중...)".yellow());
+    println!("{}", "📜 Guardrail 검증 (원칙별 로컬 검사 중...)".yellow());
     println!();
 
     let mut scores = Vec::new();
