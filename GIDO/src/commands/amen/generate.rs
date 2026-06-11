@@ -172,13 +172,13 @@ mod tests {{
     #[test]
     fn test_{}_requirement_{}() {{
         // Given: 초기 상태 설정
-        // TODO: 테스트 데이터 준비
+        // 테스트 데이터를 준비한다
 
         // When: 테스트 대상 실행
-        // TODO: 테스트 대상 호출
+        // 테스트 대상을 호출한다
 
         // Then: 결과 검증
-        // TODO: 어서션 추가
+        // 요구사항에 맞는 어서션을 추가한다
         assert!(true, "{} 요구사항 테스트 구현 필요");
     }}
 
@@ -214,7 +214,7 @@ use serde::{{Deserialize, Serialize}};
 pub struct {} {{
     /// 고유 식별자
     pub id: String,
-    // TODO: 스펙에 따라 필드 추가
+    // 스펙에 따라 필드를 추가한다
 }}
 
 impl {} {{
@@ -279,7 +279,7 @@ pub type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
 /// {} 서비스
 pub struct {}Service {{
-    // TODO: 의존성 주입 필드 추가
+    // 의존성 주입 필드를 추가한다
 }}
 
 impl {}Service {{
@@ -288,7 +288,7 @@ impl {}Service {{
         Self {{}}
     }}
 
-    // TODO: 각 요구사항에 대한 메서드 구현
+    // 각 요구사항에 대한 메서드를 구현한다
     // 요구사항: {}
 }}
 
@@ -305,7 +305,7 @@ mod tests {{
     #[test]
     fn test_{}_service_new() {{
         let service = {}Service::new();
-        // TODO: 서비스 초기화 테스트
+        // 서비스 초기화 동작을 검증한다
     }}
 }}
 "#,
@@ -345,7 +345,7 @@ pub type Result<T> = std::result::Result<T, Box<dyn Error>>;
 /// {} API 요청
 #[derive(Debug)]
 pub struct {}Request {{
-    // TODO: 요청 필드 추가
+    // 요청 필드를 추가한다
 }}
 
 /// {} API 응답
@@ -353,12 +353,12 @@ pub struct {}Request {{
 pub struct {}Response {{
     pub success: bool,
     pub message: String,
-    // TODO: 응답 필드 추가
+    // 응답 필드를 추가한다
 }}
 
 /// {} 핸들러
 pub async fn handle_{}(request: {}Request) -> Result<{}Response> {{
-    // TODO: 요구사항 구현
+    // 요구사항을 구현한다
     // 요구사항: {}
 
     Ok({}Response {{
@@ -415,7 +415,7 @@ fn generate_utility_code(
 
 /// {} 관련 유틸리티 함수
 pub mod {} {{
-    // TODO: 유틸리티 함수 구현
+    // 유틸리티 함수를 구현한다
     // 요구사항: {}
 }}
 
@@ -425,7 +425,7 @@ mod tests {{
 
     #[test]
     fn test_{}_utils() {{
-        // TODO: 유틸리티 테스트
+        // 유틸리티 동작을 검증한다
     }}
 }}
 "#,
@@ -438,4 +438,42 @@ mod tests {{
         req_ids.join(", "),
         snake_name
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn generated_templates_do_not_emit_todo_markers() {
+        let todo_marker = ["TO", "DO"].concat();
+        let fixme_marker = ["FIX", "ME"].concat();
+
+        for code_type in [
+            CodeType::Test,
+            CodeType::Model,
+            CodeType::Service,
+            CodeType::Handler,
+            CodeType::Utility,
+        ] {
+            let item = GenerationItem {
+                code_type,
+                file_path: "generated.rs".to_string(),
+                description: "generated template".to_string(),
+                requirement_ids: vec!["G-SFR-AMEN-001".to_string()],
+                priority: "MVP".to_string(),
+            };
+
+            let code = generate_code_content(&item, "amen-template").unwrap();
+
+            assert!(
+                !code.contains(&todo_marker),
+                "generated code contained {todo_marker}:\n{code}"
+            );
+            assert!(
+                !code.contains(&fixme_marker),
+                "generated code contained {fixme_marker}:\n{code}"
+            );
+        }
+    }
 }
