@@ -14,7 +14,7 @@ use std::sync::Arc;
 
 use super::super::cache::ApiCache;
 use gido::code_quality::{RuleChecker, RuleSeverity};
-use gido::mapping::{MappingEntry, MappingManager};
+use gido::mapping::{resolve_mapping_file_path, MappingEntry, MappingManager};
 
 /// Response for GET /api/quality/spec/:id
 #[derive(Serialize, Deserialize)]
@@ -124,7 +124,9 @@ fn analyze_spec_quality(
 
     // Analyze each mapped file
     for file_path in &entry.files {
-        let full_path = project_root.join(file_path);
+        let Ok(full_path) = resolve_mapping_file_path(project_root, file_path) else {
+            continue;
+        };
 
         if !full_path.exists() {
             // Skip non-existent files

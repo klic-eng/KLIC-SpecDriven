@@ -6,7 +6,10 @@ use axum::{extract::Path, http::StatusCode, response::Json};
 use serde::{Deserialize, Serialize};
 
 use gido::code_quality::{FileQualitySummary, MappingQualityReport, SpecQualitySummary};
-use gido::mapping::{FunctionScanner, MappingEntry, MappingManager};
+use gido::mapping::{
+    normalize_mapping_file_path, resolve_mapping_file_path, FunctionScanner, MappingEntry,
+    MappingManager,
+};
 
 #[derive(Serialize)]
 pub struct MappingListResponse {
@@ -99,7 +102,9 @@ pub async fn add_mapping(Json(payload): Json<AddMappingRequest>) -> Result<Statu
         .load()
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    let file_path = project_root.join(&payload.file);
+    let file = normalize_mapping_file_path(&payload.file).map_err(|_| StatusCode::BAD_REQUEST)?;
+    let file_path =
+        resolve_mapping_file_path(&project_root, &file).map_err(|_| StatusCode::BAD_REQUEST)?;
     let scanner = FunctionScanner::new();
     let functions = if file_path.exists() {
         scanner.scan_file(&file_path).unwrap_or_default()
@@ -117,8 +122,8 @@ pub async fn add_mapping(Json(payload): Json<AddMappingRequest>) -> Result<Statu
             quality_rules: vec![],
         });
 
-    if !entry.files.contains(&payload.file) {
-        entry.files.push(payload.file);
+    if !entry.files.contains(&file) {
+        entry.files.push(file);
     }
 
     for func in functions {
@@ -150,9 +155,10 @@ pub async fn remove_mapping(
     let mut mapping_file = manager
         .load()
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let file = normalize_mapping_file_path(&payload.file).map_err(|_| StatusCode::BAD_REQUEST)?;
 
     if let Some(entry) = mapping_file.mappings.get_mut(&payload.spec_id) {
-        entry.files.retain(|f| f != &payload.file);
+        entry.files.retain(|f| f != &file);
 
         if entry.files.is_empty() {
             mapping_file.mappings.remove(&payload.spec_id);
@@ -177,7 +183,10 @@ pub async fn sync_mappings() -> Result<Json<Vec<String>>, StatusCode> {
 
     for (spec_id, entry) in &mapping_file.mappings {
         for file in &entry.files {
-            let file_path = project_root.join(file);
+            let Ok(file_path) = resolve_mapping_file_path(&project_root, file) else {
+                missing_files.push(format!("{} -> {} (invalid path)", spec_id, file));
+                continue;
+            };
             if !file_path.exists() {
                 missing_files.push(format!("{} -> {}", spec_id, file));
             }

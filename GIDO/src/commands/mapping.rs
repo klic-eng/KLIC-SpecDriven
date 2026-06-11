@@ -1,7 +1,10 @@
 // src/commands/mapping.rs
 use clap::Subcommand;
 use colored::Colorize;
-use gido::mapping::{FunctionScanner, MappingEntry, MappingFile, MappingManager};
+use gido::mapping::{
+    normalize_mapping_file_path, resolve_mapping_file_path, FunctionScanner, MappingEntry,
+    MappingFile, MappingManager,
+};
 use std::path::{Path, PathBuf};
 
 #[derive(Subcommand, Clone)]
@@ -80,9 +83,10 @@ fn add_mapping(
 ) -> std::result::Result<(), String> {
     let manager = MappingManager::new();
     let mut mapping_file = manager.load()?;
+    let file = normalize_mapping_file_path(file)?;
 
     // Scan functions from file
-    let file_path = project_root.join(file);
+    let file_path = resolve_mapping_file_path(project_root, &file)?;
     let scanner = FunctionScanner::new();
     let functions = if file_path.exists() {
         scanner.scan_file(&file_path).unwrap_or_default()
@@ -100,8 +104,8 @@ fn add_mapping(
             quality_rules: vec![],
         });
 
-    if !entry.files.contains(&file.to_string()) {
-        entry.files.push(file.to_string());
+    if !entry.files.contains(&file) {
+        entry.files.push(file.clone());
     }
 
     for func in functions {
@@ -134,9 +138,10 @@ fn remove_mapping(
 ) -> std::result::Result<(), String> {
     let manager = MappingManager::new();
     let mut mapping_file = manager.load()?;
+    let file = normalize_mapping_file_path(file)?;
 
     if let Some(entry) = mapping_file.mappings.get_mut(spec_id) {
-        entry.files.retain(|f| f != file);
+        entry.files.retain(|f| f != &file);
 
         if entry.files.is_empty() {
             mapping_file.mappings.remove(spec_id);
@@ -159,7 +164,10 @@ fn sync_mappings(project_root: &Path) -> std::result::Result<(), String> {
 
     for (spec_id, entry) in &mapping_file.mappings {
         for file in &entry.files {
-            let file_path = project_root.join(file);
+            let Ok(file_path) = resolve_mapping_file_path(project_root, file) else {
+                missing_files.push((spec_id.clone(), format!("{} (invalid path)", file)));
+                continue;
+            };
             if !file_path.exists() {
                 missing_files.push((spec_id.clone(), file.clone()));
             }

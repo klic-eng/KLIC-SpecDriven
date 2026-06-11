@@ -3,7 +3,9 @@
 //! Combines mapping data with quality scores to provide spec-to-code quality insights.
 
 use crate::code_quality::{RuleChecker, RuleSeverity, Violation};
-use crate::mapping::{MappingFile, MappingManager};
+use crate::mapping::{
+    normalize_mapping_file_path, resolve_mapping_file_path, MappingFile, MappingManager,
+};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::HashSet;
@@ -182,7 +184,9 @@ impl MappingQualityIntegrator {
         let mut set = HashSet::new();
         for entry in mapping_file.mappings.values() {
             for file in &entry.files {
-                set.insert(file.clone());
+                if let Ok(file) = normalize_mapping_file_path(file) {
+                    set.insert(file);
+                }
             }
         }
         set
@@ -249,7 +253,9 @@ impl MappingQualityIntegrator {
         let mut issues = Vec::new();
 
         for file_path in unmapped_files {
-            let full_path = self.project_root.join(file_path);
+            let Ok(full_path) = resolve_mapping_file_path(&self.project_root, file_path) else {
+                continue;
+            };
             if !full_path.exists() {
                 continue;
             }
@@ -281,7 +287,10 @@ impl MappingQualityIntegrator {
         file_path: &str,
         is_mapped: bool,
     ) -> Result<Option<FileQualitySummary>> {
-        let full_path = self.project_root.join(file_path);
+        let full_path = match resolve_mapping_file_path(&self.project_root, file_path) {
+            Ok(path) => path,
+            Err(_) => return Ok(None),
+        };
         if !full_path.exists() {
             return Ok(None);
         }

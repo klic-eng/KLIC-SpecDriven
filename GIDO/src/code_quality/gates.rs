@@ -18,7 +18,7 @@
 //! ```
 
 use crate::gido_paths;
-use crate::mapping::MappingManager;
+use crate::mapping::{normalize_mapping_file_path, MappingManager};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
@@ -354,7 +354,9 @@ impl QualityGate {
         let mut mapped_files = std::collections::HashSet::new();
         for entry in mapping_data.mappings.values() {
             for file in &entry.files {
-                mapped_files.insert(file.clone());
+                if let Ok(file) = normalize_mapping_file_path(file) {
+                    mapped_files.insert(file);
+                }
             }
         }
 

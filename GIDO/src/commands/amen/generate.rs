@@ -6,7 +6,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use super::types::{CodeType, GenerationItem, GenerationPlan, GenerationResult};
-use gido::mapping::{MappingEntry, MappingManager};
+use gido::mapping::{normalize_mapping_file_path, MappingEntry, MappingManager};
 
 /// 코드 생성 실행
 pub fn execute_generation(
@@ -95,6 +95,9 @@ fn update_mapping_for_spec(
         });
 
     for file in generated_files {
+        let Ok(file) = normalize_mapping_file_path(&file) else {
+            continue;
+        };
         if !entry.files.contains(&file) {
             entry.files.push(file);
         }
