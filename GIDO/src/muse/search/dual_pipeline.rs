@@ -30,6 +30,24 @@ impl std::fmt::Display for DualPipelineError {
 
 impl std::error::Error for DualPipelineError {}
 
+fn safe_document_path(base_dir: &Path, name: &str) -> Result<PathBuf, DualPipelineError> {
+    if name.is_empty()
+        || name == "."
+        || name == ".."
+        || name.contains('/')
+        || name.contains('\\')
+        || name.contains("..")
+        || name.chars().any(char::is_control)
+    {
+        return Err(DualPipelineError::DirectoryError(format!(
+            "Invalid document name: {}",
+            name
+        )));
+    }
+
+    Ok(base_dir.join(name))
+}
+
 /// 듀얼 파이프라인
 ///
 /// QMD 검색을 위한 이중 저장소:
@@ -68,14 +86,14 @@ impl DualPipeline {
     /// 문서 추가 (이중 저장)
     pub fn add_document(&self, name: &str, content: &str) -> Result<(), DualPipelineError> {
         // 1. 원문 저장
-        let original_path = self.original_dir.join(name);
+        let original_path = safe_document_path(&self.original_dir, name)?;
         fs::write(&original_path, content).map_err(|e| {
             DualPipelineError::WriteError(format!("Failed to write original: {}", e))
         })?;
 
         // 2. 형태소 토큰 저장
         let tokenized = self.tokenizer.tokenize_for_fts(content);
-        let tokenized_path = self.tokenized_dir.join(name);
+        let tokenized_path = safe_document_path(&self.tokenized_dir, name)?;
         fs::write(&tokenized_path, tokenized).map_err(|e| {
             DualPipelineError::WriteError(format!("Failed to write tokenized: {}", e))
         })?;
@@ -85,8 +103,8 @@ impl DualPipeline {
 
     /// 문서 삭제 (이중 삭제)
     pub fn remove_document(&self, name: &str) -> Result<(), DualPipelineError> {
-        let original_path = self.original_dir.join(name);
-        let tokenized_path = self.tokenized_dir.join(name);
+        let original_path = safe_document_path(&self.original_dir, name)?;
+        let tokenized_path = safe_document_path(&self.tokenized_dir, name)?;
 
         // 원문 삭제
         if original_path.exists() {
@@ -107,14 +125,14 @@ impl DualPipeline {
 
     /// 원문 읽기
     pub fn read_original(&self, name: &str) -> Result<String, DualPipelineError> {
-        let path = self.original_dir.join(name);
+        let path = safe_document_path(&self.original_dir, name)?;
         fs::read_to_string(&path)
             .map_err(|e| DualPipelineError::ReadError(format!("Failed to read original: {}", e)))
     }
 
     /// 형태소 토큰 읽기
     pub fn read_tokenized(&self, name: &str) -> Result<String, DualPipelineError> {
-        let path = self.tokenized_dir.join(name);
+        let path = safe_document_path(&self.tokenized_dir, name)?;
         fs::read_to_string(&path)
             .map_err(|e| DualPipelineError::ReadError(format!("Failed to read tokenized: {}", e)))
     }
@@ -158,7 +176,7 @@ impl DualPipeline {
 
     /// 문서 존재 확인
     pub fn exists(&self, name: &str) -> bool {
-        self.original_dir.join(name).exists()
+        safe_document_path(&self.original_dir, name).is_ok_and(|path| path.exists())
     }
 
     /// 디스크 사용량 확인
@@ -206,6 +224,19 @@ mod tests {
     use super::*;
     use tempfile::TempDir;
 
+    fn test_pipeline(dir: &TempDir) -> DualPipeline {
+        let original_dir = dir.path().join("original");
+        let tokenized_dir = dir.path().join("tokenized");
+        fs::create_dir_all(&original_dir).unwrap();
+        fs::create_dir_all(&tokenized_dir).unwrap();
+
+        DualPipeline {
+            tokenizer: KoreanTokenizer::default(),
+            original_dir,
+            tokenized_dir,
+        }
+    }
+
     #[test]
     fn test_dual_pipeline_creation() {
         let _temp = TempDir::new().unwrap();
@@ -234,6 +265,30 @@ mod tests {
         let tokenized = pipeline.read_tokenized("test.md").unwrap();
         assert!(tokenized.contains("서울"));
         assert!(tokenized.contains("회의"));
+    }
+
+    #[test]
+    fn test_document_names_reject_path_syntax() {
+        let dir = TempDir::new().unwrap();
+        let pipeline = test_pipeline(&dir);
+
+        for name in [
+            "",
+            ".",
+            "..",
+            "../outside.md",
+            "nested/doc.md",
+            r"nested\doc.md",
+            "a..b.md",
+        ] {
+            assert!(pipeline.add_document(name, "content").is_err());
+            assert!(pipeline.remove_document(name).is_err());
+            assert!(pipeline.read_original(name).is_err());
+            assert!(pipeline.read_tokenized(name).is_err());
+            assert!(!pipeline.exists(name));
+        }
+
+        assert!(!dir.path().join("outside.md").exists());
     }
 
     #[test]
