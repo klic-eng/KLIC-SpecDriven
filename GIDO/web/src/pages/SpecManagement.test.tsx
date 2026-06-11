@@ -4,6 +4,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
+import { newSpecRequirementsContent } from "@/lib/spec-template";
 import SpecManagement from "./SpecManagement";
 
 const specs = [
@@ -87,6 +88,16 @@ function renderAt(path: string) {
 }
 
 describe("SpecManagement", () => {
+  it("creates starter requirements without task markers", () => {
+    const content = newSpecRequirementsContent("Auth Spec");
+    const marker = ["TO", "DO"].join("");
+
+    expect(content).toContain("## 요구사항");
+    expect(content).toContain("## 검증 기준");
+    expect(content).toContain("EARS + RFC 2119");
+    expect(content).not.toContain(marker);
+  });
+
   it("syncs the default selected spec into the route", async () => {
     renderAt("/specs");
 

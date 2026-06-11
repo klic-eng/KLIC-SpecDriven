@@ -10,6 +10,7 @@ import { RightSidebar } from "@/components/layout/RightSidebar";
 import { useSpecMetrics } from "@/hooks/useSpecMetrics";
 import { useSpecs, useSpec } from "@/hooks/useSpecs";
 import { formatPercent } from "@/lib/number-format";
+import { newSpecRequirementsContent } from "@/lib/spec-template";
 import type { SpecSummary } from "@/types/spec";
 import { Search, X } from "lucide-react";
 
@@ -373,7 +374,7 @@ export default function SpecManagement() {
                     tier: "mvp",
                     priority: "medium",
                     tags: [],
-                    requirements_content: `## 요구사항\n\n_TODO: ${title}의 요구사항을 작성하세요._\n`,
+                    requirements_content: newSpecRequirementsContent(title),
                   });
                   await queryClient.invalidateQueries({ queryKey: ["specs"] });
                   navigate(`/specs/${encodeURIComponent(specId)}`);
