@@ -54,6 +54,24 @@ describe("AiEngines view — full-shot", () => {
     expect(screen.getByTestId("knowledge-graph")).toBeTruthy();
   });
 
+  it("does not render synthetic engine status or graph topology when APIs are unavailable", async () => {
+    renderWithRouter("/engines");
+
+    expect(screen.getByTestId("engine-status-sponte")).toHaveTextContent("오프라인");
+    expect(screen.getByTestId("engine-status-muse")).toHaveTextContent("오프라인");
+    expect(screen.getByTestId("engine-status-copula")).toHaveTextContent("오프라인");
+    expect(screen.getByTestId("engine-status-fde")).toHaveTextContent("오프라인");
+
+    await waitFor(() => {
+      expect(screen.getByTestId("knowledge-graph-api-unavailable")).toBeInTheDocument();
+    });
+
+    const graph = screen.getByTestId("knowledge-graph");
+    expect(within(graph).queryByText("Orchestrator")).toBeNull();
+    expect(within(graph).queryByText("Repo")).toBeNull();
+    expect(within(graph).queryByText("Specs")).toBeNull();
+  });
+
   it("renders 3 CircularProgress gauges for Memory, CPU, Network", () => {
     renderWithRouter("/engines");
     const gauges = screen.getAllByTestId("circular-progress");

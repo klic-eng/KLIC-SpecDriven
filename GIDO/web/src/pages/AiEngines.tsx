@@ -38,7 +38,7 @@ import { useAutonomousMode } from "@/hooks/useAutonomousMode";
 import { copulaApi, type GraphResponse } from "@/api/copula";
 import type { EngineAutonomousLoop, EngineDashboardResponse, EngineLoopNode } from "@/api/engines";
 
-const FALLBACK_GRAPH: GraphResponse = { nodes: [], edges: [], communities: [], health_score: 0, stats: { total_nodes: 0, total_edges: 0, total_communities: 0, nodes_by_type: {}, edges_by_type: {} } };
+const EMPTY_GRAPH: GraphResponse = { nodes: [], edges: [], communities: [], health_score: 0, stats: { total_nodes: 0, total_edges: 0, total_communities: 0, nodes_by_type: {}, edges_by_type: {} } };
 
 function useKnowledgeGraph() {
   const query = useQuery({
@@ -46,7 +46,7 @@ function useKnowledgeGraph() {
     queryFn: () => copulaApi.graph(),
     refetchInterval: 60_000,
   });
-  return { ...query, data: query.data ?? FALLBACK_GRAPH, isFallback: !query.data };
+  return { ...query, data: query.data ?? EMPTY_GRAPH, isFallback: !query.data };
 }
 
 const ENGINES = [
@@ -57,13 +57,6 @@ const ENGINES = [
 ] as const;
 
 type EngineStatus = "활성" | "대기" | "제한" | "오프라인";
-
-const FALLBACK_STATUSES: Record<string, EngineStatus> = {
-  sponte: "대기",
-  muse: "활성",
-  copula: "대기",
-  fde: "대기",
-};
 
 function mapApiStatus(status: string): EngineStatus {
   switch (status) {
@@ -103,30 +96,6 @@ function formatDateTime(value: string | null): string {
     minute: "2-digit",
   });
 }
-
-const FALLBACK_KG_NODES: Node[] = [
-  { id: "orchestrator", data: { label: "Orchestrator" }, position: { x: 250, y: 0 } },
-  { id: "sponte", data: { label: "Sponte" }, position: { x: 0, y: 120 } },
-  { id: "muse", data: { label: "MUSE" }, position: { x: 170, y: 120 } },
-  { id: "copula", data: { label: "Copula" }, position: { x: 340, y: 120 } },
-  { id: "fde", data: { label: "FDE" }, position: { x: 510, y: 120 } },
-  { id: "llm", data: { label: "LLM" }, position: { x: 100, y: 260 } },
-  { id: "repo", data: { label: "Repo" }, position: { x: 300, y: 260 } },
-  { id: "spec", data: { label: "Specs" }, position: { x: 480, y: 260 } },
-];
-
-const FALLBACK_KG_EDGES: Edge[] = [
-  { id: "o-sp", source: "orchestrator", target: "sponte" },
-  { id: "o-mu", source: "orchestrator", target: "muse" },
-  { id: "o-co", source: "orchestrator", target: "copula" },
-  { id: "o-fd", source: "orchestrator", target: "fde" },
-  { id: "sp-llm", source: "sponte", target: "llm" },
-  { id: "mu-llm", source: "muse", target: "llm" },
-  { id: "mu-repo", source: "muse", target: "repo" },
-  { id: "co-repo", source: "copula", target: "repo" },
-  { id: "fd-spec", source: "fde", target: "spec" },
-  { id: "sp-spec", source: "sponte", target: "spec" },
-];
 
 function graphResponseToFlowNodes(graph: GraphResponse): Node[] {
   const cols = 5;
@@ -188,13 +157,11 @@ export default function AiEngines() {
 }
 
 function EngineCards() {
-  const { data: statusData, isFallback } = useEnginesStatus();
+  const { data: statusData } = useEnginesStatus();
 
-  const statusMap = isFallback
-    ? FALLBACK_STATUSES
-    : Object.fromEntries(
-        statusData.engines.map((e) => [e.name.toLowerCase(), mapApiStatus(e.status)])
-      );
+  const statusMap = Object.fromEntries(
+    statusData.engines.map((e) => [e.name.toLowerCase(), mapApiStatus(e.status)]),
+  );
 
   return (
     <section aria-label="Engines">
@@ -264,10 +231,10 @@ function AgentMetrics() {
 
 function KnowledgeGraphSection() {
   const { data: sysData, isFallback: sysIsFallback } = useSystemResources();
-  const { data: graphData, isFallback: graphIsFallback } = useKnowledgeGraph();
+  const { data: graphData, isFallback: graphIsFallback, isError: graphIsError } = useKnowledgeGraph();
 
-  const nodes = graphIsFallback ? FALLBACK_KG_NODES : graphResponseToFlowNodes(graphData);
-  const edges = graphIsFallback ? FALLBACK_KG_EDGES : graphResponseToFlowEdges(graphData);
+  const nodes = graphResponseToFlowNodes(graphData);
+  const edges = graphResponseToFlowEdges(graphData);
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -280,6 +247,20 @@ function KnowledgeGraphSection() {
           <h3 className="text-sm font-semibold p-3 pb-0" style={{ color: "var(--text-primary)" }}>
             지식 그래프
           </h3>
+          {graphIsFallback && graphIsError && (
+            <div
+              role="status"
+              data-testid="knowledge-graph-api-unavailable"
+              className="mx-3 mt-3 rounded border px-3 py-2 text-xs"
+              style={{
+                borderColor: "var(--status-warning)",
+                backgroundColor: "color-mix(in srgb, var(--status-warning) 10%, transparent)",
+                color: "var(--text-secondary)",
+              }}
+            >
+              Copula graph API 데이터를 가져오지 못해 지식 그래프를 비워 둡니다.
+            </div>
+          )}
           <div style={{ height: 300 }}>
             <ReactFlow nodes={nodes} edges={edges} fitView>
               <Background />
