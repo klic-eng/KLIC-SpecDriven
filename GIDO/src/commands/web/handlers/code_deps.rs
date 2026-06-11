@@ -9,7 +9,7 @@ use axum::{
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
-use std::path::{Path as StdPath, PathBuf};
+use std::path::{Component, Path as StdPath, PathBuf};
 
 use super::super::helpers::{find_specs_dir, safe_spec_dir_path};
 
@@ -60,11 +60,7 @@ pub async fn code_dependencies_handler(
     };
 
     let lang = query.lang.as_deref().unwrap_or("all");
-    let target_path = if let Some(ref p) = query.path {
-        project_base.join(p)
-    } else {
-        project_base
-    };
+    let target_path = resolve_code_deps_target_path(&project_base, query.path.as_deref())?;
 
     // 의존성 분석
     let deps = analyze_dependencies(&target_path, lang)?;
@@ -92,6 +88,35 @@ fn compile_regex(pattern: &str) -> Result<regex::Regex, regex::Error> {
     regex::Regex::new(pattern)
 }
 
+fn safe_code_deps_relative_path(path: &str) -> Option<PathBuf> {
+    let trimmed = path.trim();
+    if trimmed.is_empty() || trimmed == "." {
+        return Some(PathBuf::from("."));
+    }
+    if trimmed.contains('\\') {
+        return None;
+    }
+
+    let relative = PathBuf::from(trimmed);
+    let safe = relative
+        .components()
+        .all(|component| matches!(component, Component::Normal(_) | Component::CurDir));
+
+    safe.then_some(relative)
+}
+
+fn resolve_code_deps_target_path(
+    project_base: &StdPath,
+    query_path: Option<&str>,
+) -> Result<PathBuf, StatusCode> {
+    let Some(path) = query_path else {
+        return Ok(project_base.to_path_buf());
+    };
+
+    let relative = safe_code_deps_relative_path(path).ok_or(StatusCode::BAD_REQUEST)?;
+    Ok(project_base.join(relative))
+}
+
 /// requirements.md에서 프로젝트 경로 추출
 fn extract_project_path(content: &str, spec_id: &str) -> PathBuf {
     // related_files 필드에서 첫 번째 경로 추출
@@ -102,7 +127,7 @@ fn extract_project_path(content: &str, spec_id: &str) -> PathBuf {
         let first_file = &caps[1];
         // 파일 경로에서 프로젝트 루트 추출 (예: src/main/java/... → 프로젝트 루트)
         if let Some(idx) = first_file.find("src") {
-            PathBuf::from(&first_file[..idx])
+            safe_code_deps_relative_path(&first_file[..idx]).unwrap_or_else(current_dir_or_dot)
         } else {
             current_dir_or_dot()
         }
@@ -354,6 +379,68 @@ mod tests {
     #[test]
     fn compile_regex_reports_invalid_patterns() {
         assert!(compile_regex("(").is_err());
+    }
+
+    #[test]
+    fn safe_code_deps_relative_path_accepts_project_local_paths() {
+        assert_eq!(
+            safe_code_deps_relative_path("src/main.rs").expect("safe path"),
+            PathBuf::from("src/main.rs")
+        );
+        assert_eq!(
+            safe_code_deps_relative_path("").expect("empty path uses base"),
+            PathBuf::from(".")
+        );
+        assert_eq!(
+            safe_code_deps_relative_path(" . ").expect("dot path uses base"),
+            PathBuf::from(".")
+        );
+    }
+
+    #[test]
+    fn safe_code_deps_relative_path_rejects_escape_paths() {
+        for path in ["../src", "src/../Cargo.toml", "/tmp/src", r"src\main.rs"] {
+            assert!(safe_code_deps_relative_path(path).is_none());
+        }
+    }
+
+    #[test]
+    fn resolve_code_deps_target_path_rejects_unsafe_query_paths() {
+        let project_base = StdPath::new("/repo/project");
+
+        assert_eq!(
+            resolve_code_deps_target_path(project_base, Some("src")).expect("safe query path"),
+            PathBuf::from("/repo/project/src")
+        );
+        assert_eq!(
+            resolve_code_deps_target_path(project_base, Some("../outside"))
+                .expect_err("unsafe query path"),
+            StatusCode::BAD_REQUEST
+        );
+    }
+
+    #[test]
+    fn extract_project_path_normalizes_empty_src_prefix_to_dot() {
+        let content = r#"related_files:
+  - "src/main.rs"
+"#;
+
+        assert_eq!(
+            extract_project_path(content, "demo-spec"),
+            PathBuf::from(".")
+        );
+    }
+
+    #[test]
+    fn extract_project_path_falls_back_for_unsafe_related_prefix() {
+        let content = r#"related_files:
+  - "../src/main.rs"
+"#;
+
+        assert_eq!(
+            extract_project_path(content, "demo-spec"),
+            current_dir_or_dot()
+        );
     }
 }
 
