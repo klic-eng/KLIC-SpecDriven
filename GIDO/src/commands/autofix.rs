@@ -1216,12 +1216,20 @@ mod tests {
             assert!(autofix_spec_dir_path(dir.path(), spec_name).is_err());
         }
     }
+
+    #[test]
+    fn autofix_report_path_rejects_traversal_names() {
+        let dir = tempfile::tempdir().unwrap();
+
+        for report_name in ["", "../outside", "spec/../../outside", "/tmp/outside"] {
+            assert!(autofix_report_path(dir.path(), report_name).is_err());
+        }
+    }
 }
 
 /// 반복 리포트 조회
 fn handle_report(name: String) -> Result<(), String> {
-    let report_path =
-        crate::gido_paths::reports_dir().join(format!("{}.iteration-report.md", name));
+    let report_path = autofix_report_path(&crate::gido_paths::reports_dir(), &name)?;
 
     if !report_path.exists() {
         println!("\n  {} 리포트가 없습니다: {}", "ℹ️".blue(), name);
@@ -1240,6 +1248,13 @@ fn handle_report(name: String) -> Result<(), String> {
 
     println!("{}", content);
     Ok(())
+}
+
+fn autofix_report_path(reports_dir: &Path, name: &str) -> Result<PathBuf, String> {
+    let mut path = safe_spec_dir_path(reports_dir, name)
+        .map_err(|_| format!("유효하지 않은 리포트 이름입니다: {}", name))?;
+    path.set_extension("iteration-report.md");
+    Ok(path)
 }
 
 /// 반복 리포트 저장
