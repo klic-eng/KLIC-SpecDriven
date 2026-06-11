@@ -10,7 +10,7 @@ use std::path::Path;
 pub fn on_session_start(project_root: &Path) -> Result<String> {
     let muse_path = project_root.join(".gido").join("muse");
 
-    if !muse_path.exists() {
+    if !is_real_dir(&muse_path) {
         return Ok(String::new());
     }
 
@@ -25,7 +25,7 @@ pub fn on_session_start(project_root: &Path) -> Result<String> {
 pub fn on_query(project_root: &Path, query: &str) -> Result<String> {
     let muse_path = project_root.join(".gido").join("muse");
 
-    if !muse_path.exists() {
+    if !is_real_dir(&muse_path) {
         return Ok(String::new());
     }
 
@@ -51,14 +51,20 @@ pub fn on_session_end(project_root: &Path, session_summary: &SessionSummary) -> 
     );
 
     // 기존 내용이 있으면 추가, 없으면 새로 생성
-    if heartbeat_path.exists() {
+    if path_exists_no_follow(&heartbeat_path) {
+        if !is_real_file(&heartbeat_path) {
+            return Err(anyhow::anyhow!(
+                "heartbeat path is not a real file: {}",
+                heartbeat_path.display()
+            ));
+        }
         let mut content = std::fs::read_to_string(&heartbeat_path)?;
         content.push_str(&entry);
         std::fs::write(&heartbeat_path, content)?;
     } else {
         // 디렉토리 생성
         if let Some(parent) = heartbeat_path.parent() {
-            std::fs::create_dir_all(parent)?;
+            ensure_real_dir(parent)?;
         }
         std::fs::write(&heartbeat_path, entry)?;
     }
@@ -106,6 +112,43 @@ impl Default for SessionSummary {
     }
 }
 
+fn path_exists_no_follow(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+fn is_real_file(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_file())
+        .unwrap_or(false)
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    path.symlink_metadata()
+        .map(|metadata| metadata.file_type().is_dir())
+        .unwrap_or(false)
+}
+
+fn ensure_real_dir(path: &Path) -> Result<()> {
+    if path_exists_no_follow(path) {
+        if is_real_dir(path) {
+            return Ok(());
+        }
+        return Err(anyhow::anyhow!(
+            "path is not a real directory: {}",
+            path.display()
+        ));
+    }
+
+    if let Some(parent) = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
+        ensure_real_dir(parent)?;
+    }
+    std::fs::create_dir(path)?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -128,5 +171,22 @@ mod tests {
         assert!(summary.tasks.is_empty());
         assert!(summary.problems.is_empty());
         assert!(summary.learnings.is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn on_session_end_rejects_symlinked_heartbeat() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let muse_dir = dir.path().join(".gido").join("muse");
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        std::fs::create_dir_all(&muse_dir).unwrap();
+        std::fs::write(outside.path(), "outside").unwrap();
+        std::os::unix::fs::symlink(outside.path(), muse_dir.join("heartbeat.md")).unwrap();
+
+        let mut summary = SessionSummary::new();
+        summary.add_task("task");
+
+        assert!(on_session_end(dir.path(), &summary).is_err());
+        assert_eq!(std::fs::read_to_string(outside.path()).unwrap(), "outside");
     }
 }
