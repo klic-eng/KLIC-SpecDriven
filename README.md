@@ -1,3 +1,14 @@
+
+<!-- ARCHIFY-DIAGRAM:START -->
+## 워크플로우
+
+저장소 소스 구조를 조사해 [Archify](https://github.com/tt-a1i/archify) 스타일의 README-safe SVG로 정리했습니다.
+
+![KLIC-SpecDriven 워크플로우](docs/arch/architecture.svg)
+
+[인터랙티브 다이어그램 열기](docs/arch/architecture.html)
+<!-- ARCHIFY-DIAGRAM:END -->
+
 <div align="center">
 
 ```

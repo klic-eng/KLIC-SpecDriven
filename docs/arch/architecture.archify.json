@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "KLIC-SpecDriven 워크플로우",
+    "subtitle": "소스 조사 기반 Archify README 다이어그램",
+    "output": "docs/arch/architecture.html"
+  },
+  "source_scan": {
+    "lang": "Rust",
+    "desc": "KLIC-SpecDriven",
+    "entry": [
+      "React 앱",
+      "Shell 자동화"
+    ],
+    "routes": [],
+    "core": [
+      ".gido"
+    ],
+    "data": [
+      ".gido/config/copula.toml",
+      ".gido/config/constitution.toml",
+      ".gido/specs/시니어-일자리-플랫폼/metadata.json",
+      ".gido/specs/gido-dashboard-backend/metadata.json",
+      ".gido/specs/klic-migration/requirements.md",
+      ".gido/specs/klic-migration/metadata.json",
+      ".gido/specs/klic-migration/tasks.md",
+      ".gido/specs/klic-migration/design.md"
+    ],
+    "external": [
+      "외부 연동 명시 없음"
+    ],
+    "quality": [
+      "npm build",
+      "npm lint",
+      "npm test",
+      "tests"
+    ],
+    "libs": [
+      "react",
+      "tailwindcss",
+      "typescript",
+      "lucide-react"
+    ],
+    "diagram_type": "workflow"
+  }
+}
