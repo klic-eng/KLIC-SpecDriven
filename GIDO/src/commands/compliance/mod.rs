@@ -258,7 +258,11 @@ fn handle_constitution(
         {
             checker.check_spec(&content)
         } else {
-            checker.check_code(&content, Some(&scan_path))
+            // 코드 파일: spec 규칙(EARS/tier) 위양성 방지 — code_rules_only
+            checker
+                .clone()
+                .code_rules_only()
+                .check_code(&content, Some(&scan_path))
         };
 
         print_constitution_summary(&result);
@@ -363,7 +367,11 @@ fn scan_constitution_dir(
                     let result = if spec_exts.contains(&ext) {
                         checker.check_spec(&content)
                     } else {
-                        checker.check_code(&content, Some(&path))
+                        // 코드 파일: spec 규칙 위양성 방지 — code_rules_only
+                        checker
+                            .clone()
+                            .code_rules_only()
+                            .check_code(&content, Some(&path))
                     };
 
                     if result.passed {
